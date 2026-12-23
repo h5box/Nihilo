@@ -232,7 +232,7 @@ fn positions(chain: &[(f64, f64)]) -> Vec<f64> {
 mod tests {
     use super::*;
     use crate::tests::samples;
-    use nihilo_geom::exact::{circle, rounded_rect};
+    use nihilo_geom::exact::{circle, intersect, polygon, rounded_rect};
 
     /// A hole that reaches 0.01 mm past the side of a window: the plate ends
     /// there in two corners with almost no angle.
@@ -298,6 +298,26 @@ mod tests {
             assert!(m.is_closed(), "{}", s.name);
             assert!((volume(&m) / s.volume() - 1.0).abs() < 5e-3, "{}: {} {}", s.name, volume(&m), s.volume());
         }
+    }
+
+    /// The ledge around a post that is flush with the edge of its plate has no width in one
+    /// point. The arcs are turned a little, so that a corner of the mesh lies close to it.
+    #[test]
+    fn a_post_is_flush_with_an_edge() {
+        let mut open = Vec::new();
+        for i in 0..60 {
+            let (turn, half) = (1e-4 * (i % 6) as f64, 1.5 + 0.02 * i as f64);
+            let at = |x: f64, y: f64| (2.0 + x * turn.cos() - y * turn.sin(), 4.5 + x * turn.sin() + y * turn.cos());
+            let x = -2.0 * half.cos();
+            let kept = polygon(&[at(-3.0, -3.0), at(x, -3.0), at(x, 3.0), at(-3.0, 3.0)]);
+            let mut s = Solid::new("post", "");
+            s.add(0.0, 1.0, &[polygon(&[(0.0, 0.0), (9.0, 0.0), (9.0, 9.0), (0.0, 9.0)])]);
+            s.add(1.0, 2.0, &intersect(&[circle((2.0, 4.5), 2.0)], &[kept]));
+            if s.flaw().is_some() || !s.mesh().is_closed() {
+                open.push(i);
+            }
+        }
+        assert!(open.is_empty(), "{open:?}");
     }
 
     #[test]

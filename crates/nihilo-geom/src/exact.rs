@@ -232,6 +232,23 @@ impl Carrier {
         [0.25, 0.5, 0.75].into_iter().all(|t| gap(t) < 3.0 * CHORD)
     }
 
+    /// The point where the two touch without crossing each other.
+    fn touch(&self, o: &Carrier) -> Option<Point> {
+        match (self, o) {
+            (Carrier::Line { .. }, Carrier::Line { .. }) => None,
+            (Carrier::Line { .. }, Carrier::Circle(c)) => {
+                let foot = self.foot(c.centre);
+                ((length(sub(foot, c.centre)) - c.radius).abs() < NEAR).then_some(foot)
+            }
+            (Carrier::Circle(a), Carrier::Circle(b)) if a.radius >= b.radius => {
+                let d = length(sub(b.centre, a.centre));
+                let off = (d - a.radius - b.radius).abs().min((d - a.radius + b.radius).abs());
+                (off < NEAR && d > NEAR).then(|| self.foot(b.centre))
+            }
+            _ => o.touch(self),
+        }
+    }
+
     /// Where the two meet or touch, closest to `p`. `None` if they do not, or hardly.
     fn meet(&self, o: &Carrier, p: Point) -> Option<Point> {
         let closest = |a: Point, b: Point| if length(sub(a, p)) <= length(sub(b, p)) { a } else { b };
@@ -294,10 +311,20 @@ fn combine(a: &[Area], b: &[Area], rule: OverlayRule) -> Vec<Area> {
             }
         }
     }
+    // Polygons need a corner where their curves touch, or they pass each other there.
+    let mut touching = vec![Vec::new(); carriers.len()];
+    for (i, c) in carriers.iter().enumerate() {
+        for (j, o) in carriers.iter().enumerate().skip(i + 1) {
+            if let Some(p) = c.touch(o).map(|p| corners.add(p)) {
+                touching[i].push(p);
+                touching[j].push(p);
+            }
+        }
+    }
     let mut overlay = EdgeOverlay::<i64, Id>::new(256);
     for (i, c) in carriers.iter().enumerate() {
         let here: Vec<&Run> = runs.iter().filter(|r| r.carrier == i).collect();
-        let track = Track::new(*c, here.iter().flat_map(|r| [r.from, r.to]));
+        let track = Track::new(*c, here.iter().flat_map(|r| [r.from, r.to]).chain(touching[i].iter().copied()));
         let data = Id(i as u32);
         for r in here {
             overlay.add_edges(track.points(r).windows(2).map(|w| InputEdge { a: w[0], b: w[1], data }), r.side);
