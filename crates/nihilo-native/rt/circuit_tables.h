@@ -320,6 +320,9 @@ typedef struct nh_gauge_def {
     int meters, meter_count; /* in nh_design.gauge_meters */
 } nh_gauge_def;
 
+/* Most voltages that have a closed solution together. */
+#define NH_STATES 4
+
 typedef struct nh_cluster_def {
     nh_solver *solve;
     int at, nodes, coils, rails; /* first position, and how many of each */
@@ -336,6 +339,9 @@ typedef struct nh_cluster_def {
     int pins, pin_count; /* in nh_design.cluster_pins */
     int guarded;         /* the first so many of them have protection */
     bool simple;         /* one net whose equation has a closed solution */
+    int states;          /* several voltages that have one together, at most so many, or 0 */
+    int modal;           /* its number among those of this kind */
+    int terms;           /* and the first entry for its meters, see terms_of() */
 } nh_cluster_def;
 
 /* Something that switches when a voltage crosses a level: an input cell, the
@@ -413,7 +419,7 @@ typedef struct nh_tap_def {
 
 typedef struct nh_circuit_def {
     int positions, clusters, elements, cards, stores, meters, gauges, ties, watches, pins, loads, nets, parts, taps;
-    int params, regulators;
+    int params, regulators, modals, terms;
     const nh_cluster_def *cluster;
     const nh_element_def *element;
     const nh_meter_def *meter;

@@ -1,6 +1,6 @@
 //! The constant tables behind `nh_design`, see `rt/circuit_tables.h`.
 
-use super::plan::{Guard, Load, MeterKind, Plan, TieKind, WatchKind, has_cell};
+use super::plan::{Guard, Load, MeterKind, Plan, STATES, TieKind, WatchKind, has_cell};
 use super::solver::{body, card_size};
 use crate::number::values;
 use nihilo_ir::{ElementKind, NetKind, PinKind, Threshold};
@@ -19,6 +19,7 @@ const LEAST_OHMS: f64 = 1e-3;
 /// The whole generated file.
 pub fn source(plan: &Plan) -> String {
     let mut out = String::from("/* Tables and solvers of one circuit, made by Nihilo. */\n#include \"circuit_tables.h\"\n\n");
+    let _ = writeln!(out, "_Static_assert(NH_STATES == {STATES}, \"circuit.c counts on other tables\");\n");
     let solvers = solvers(plan, &mut out);
     let mut t = Tables { plan, out, first: First::of(plan) };
     t.elements();
@@ -436,13 +437,14 @@ impl Tables<'_, '_> {
     fn clusters(&mut self, solvers: &[String]) {
         let p = self.plan;
         let (mut rows, mut pins, mut shared) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut modal, mut terms) = (0, 0);
         for (k, c) in p.clusters.iter().enumerate() {
             let (first, first_shared) = (pins.len(), shared.len());
             pins.extend(c.pins.iter().map(|i| *i as i64));
             shared.extend(c.meters.clone().filter(|m| self.is_shared(p.meters[*m].kind)).map(|m| m as i64));
             let count = |fits: fn(MeterKind) -> bool| p.meters[c.meters.clone()].iter().filter(|m| fits(m.kind)).count();
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}}}",
                 solvers[k],
                 c.at,
                 c.nodes.len(),
@@ -466,8 +468,11 @@ impl Tables<'_, '_> {
                 c.watches.len(),
                 c.pins.len(),
                 c.pins.iter().filter(|i| p.pins[**i].guard != Guard::None).count(),
-                c.simple
+                c.simple,
+                c.states
             ));
+            modal += (c.states > 0) as usize;
+            terms += c.terms();
         }
         self.table("nh_cluster_def", "clusters", &rows);
         self.numbers("cluster_pins", &pins);
@@ -495,6 +500,8 @@ impl Tables<'_, '_> {
             ("taps", p.taps.len()),
             ("params", p.numbers.param_count()),
             ("regulators", self.first.regulators),
+            ("modals", p.clusters.iter().filter(|c| c.states > 0).count()),
+            ("terms", p.clusters.iter().map(|c| c.terms()).sum()),
         ];
         let tables = [
             ("cluster", "clusters"),

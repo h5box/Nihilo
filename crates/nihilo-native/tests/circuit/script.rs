@@ -92,7 +92,8 @@ impl Script {
         };
         let mut all: Vec<_> = self.changes.iter().filter(|(at, change)| is_on(*at, change)).copied().collect();
         for e in events.iter().filter(|e| e.power) {
-            let at = roughly(e.at, events.iter().filter(|o| o.power && o.index == e.index).map(|o| o.at));
+            let others = events.iter().filter(|o| o.power && o.index == e.index).map(|o| o.at);
+            let at = roughly(e.at, others.chain(self.changes.iter().map(|(at, _)| *at)));
             all.extend(self.reactions.iter().filter(|r| r.0 == e.index && r.1 == e.high).map(|r| (at, r.2)));
             if !e.high {
                 for pin in parts[e.index].0.clone() {
@@ -106,7 +107,8 @@ impl Script {
 }
 
 /// A moment to a nanosecond, so that the referee is not asked anew for each
-/// picosecond, or finer where the others are close.
+/// picosecond, or finer where the others are close: a supply that falls because of what
+/// has just been changed goes on falling until its part is off.
 fn roughly(at: u64, others: impl Iterator<Item = u64>) -> u64 {
     let gap = others.filter(|t| *t != at).map(|t| t.abs_diff(at)).min().unwrap_or(u64::MAX);
     let grain = [1000, 100, 10].into_iter().find(|g| g * 50 <= gap).unwrap_or(1);

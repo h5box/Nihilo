@@ -12,6 +12,9 @@ use std::collections::{BTreeMap, BTreeSet};
 /// A net, or behind them all a node inside a part.
 pub type NodeId = usize;
 
+/// Most voltages that have a closed solution together, `NH_STATES` in `rt/circuit_tables.h`.
+pub const STATES: usize = 4;
+
 pub struct Plan<'d> {
     pub design: &'d Design,
     pub numbers: Numbers,
@@ -54,11 +57,20 @@ pub struct Cluster {
     pub pins: Vec<usize>,
     /// A single net that has a closed solution.
     pub simple: bool,
+    /// Several voltages that have one together: those of its nets, and those inside its
+    /// capacitors if these have series resistance. 0 for every other cluster.
+    pub states: usize,
 }
 
 impl Cluster {
     pub fn positions(&self) -> usize {
         self.nodes.len() + self.coils.len() + self.rails.len()
+    }
+    /// Numbers that describe its meters in closed form: for each a constant, a factor for
+    /// each of what dies away, and one for each product of two of these.
+    pub fn terms(&self) -> usize {
+        let n = self.states;
+        if n == 0 { 0 } else { self.meters.len() * (1 + n + n * (n + 1) / 2) }
     }
 }
 
@@ -623,6 +635,7 @@ impl<'d> Plan<'d> {
         }
         for k in 0..self.clusters.len() {
             self.clusters[k].simple = self.is_simple(k);
+            self.clusters[k].states = if self.is_straight(k) { self.states(k) } else { 0 };
         }
     }
 
@@ -641,6 +654,35 @@ impl<'d> Plan<'d> {
             && c.nodes[0] < self.numbers.net_count()
             && c.ties.is_empty()
             && self.elements[c.elements.clone()].iter().all(fits)
+    }
+
+    /// Voltages that a cluster keeps while nothing flows.
+    fn states(&self, k: usize) -> usize {
+        let c = &self.clusters[k];
+        c.nodes.len() + self.elements[c.elements.clone()].iter().filter(|e| e.kind == ElementKind::Capacitor).count()
+    }
+
+    /// A few nets with nothing between and behind them but resistors and capacitors: each
+    /// of their voltages is a sum of a few that die away exponentially.
+    fn is_straight(&self, k: usize) -> bool {
+        use ElementKind::*;
+        let c = &self.clusters[k];
+        let is_no_supply = |n: &NodeId| *n == self.ground || c.nodes.contains(n);
+        let fits = |e: &PlacedElement| match e.kind {
+            Resistor | Switch => e.nodes[0] != e.nodes[1] && !self.is_fed_by_signal(e),
+            Capacitor => e.nodes[0] != e.nodes[1] && e.nodes.iter().all(is_no_supply) && !self.is_fed_by_signal(e),
+            _ => false,
+        };
+        k > 0
+            && (2..=STATES).contains(&self.states(k))
+            && c.nodes.iter().all(|n| *n < self.numbers.net_count())
+            && c.ties.is_empty()
+            && self.elements[c.elements.clone()].iter().all(fits)
+    }
+
+    /// Its part takes its supply current from a net that is no supply.
+    fn is_fed_by_signal(&self, e: &PlacedElement) -> bool {
+        (0..e.nodes.len()).any(|t| self.is_supply_terminal(e, t) && !self.is_supply(e.nodes[t]))
     }
 
     fn find_meters(&mut self) {
