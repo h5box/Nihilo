@@ -226,7 +226,7 @@ impl Writer<'_, '_> {
     /// A constant capacitance between two nodes.
     fn capacitance(&mut self, a: End, b: End, name: &str, farads: &str) {
         if a == b {
-            let _ = writeln!(self.out, "const double g{name} = 0, k{name} = 0;");
+            let _ = write!(self.out, "const double g{name} = 0;\nconst double k{name} = 0;\n");
             return;
         }
         let past = |e: End| match e {
@@ -239,13 +239,13 @@ impl Writer<'_, '_> {
             (None, Some(b)) => format!("-{b}"),
             (None, None) => unreachable!("only ground has no past"),
         };
-        let _ = writeln!(self.out, "const double g{name} = {farads} * s->rate, k{name} = -{farads} * {from};");
+        let _ = write!(self.out, "const double g{name} = {farads} * s->rate;\nconst double k{name} = -{farads} * {from};\n");
         self.straight.line(a, b, &format!("g{name}"), Some(&format!("k{name}")));
     }
 
     fn element(&mut self, i: usize, e: &PlacedElement, card: usize, store: usize, coil: usize) {
         use ElementKind::*;
-        let ends: Vec<End> = e.nodes.iter().map(|n| self.end(*n)).collect();
+        let ends: Vec<End> = e.carrying().map(|n| self.end(n)).collect();
         let (a, b) = (ends[0], ends[1]);
         let _ = writeln!(self.out, "/* {} */", e.kind.name());
         if !matches!(e.kind, Capacitor) && e.bends() {
@@ -256,7 +256,7 @@ impl Writer<'_, '_> {
             Resistor | Switch => {
                 let _ = writeln!(self.out, "const double g{i} = s->card[{card}];");
                 self.straight.line(a, b, &format!("g{i}"), None);
-                let _ = writeln!(self.finish, "const double d{i} = {}, i{i} = g{i} * d{i};", across(a, b));
+                let _ = write!(self.finish, "const double d{i} = {};\nconst double i{i} = g{i} * d{i};\n", across(a, b));
                 self.flow(e, 0, 1, &format!("i{i}"));
                 self.stress(e, &format!("i{i}"), &format!("d{i}"));
                 self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * d{i}"));
@@ -266,7 +266,7 @@ impl Writer<'_, '_> {
                 let _ = writeln!(self.out, "const double g{i} = 1 / (e{i}->henries * s->rate + e{i}->dcr);");
                 let _ = writeln!(self.out, "const double k{i} = g{i} * e{i}->henries * s->past[{coil}];");
                 self.straight.line(a, b, &format!("g{i}"), Some(&format!("k{i}")));
-                let _ = writeln!(self.finish, "const double d{i} = {}, i{i} = g{i} * d{i} + k{i};", across(a, b));
+                let _ = write!(self.finish, "const double d{i} = {};\nconst double i{i} = g{i} * d{i} + k{i};\n", across(a, b));
                 let _ = writeln!(self.finish, "s->y[{coil}] = i{i};");
                 self.flow(e, 0, 1, &format!("i{i}"));
                 self.stress(e, &format!("i{i}"), &format!("d{i}"));
@@ -274,9 +274,9 @@ impl Writer<'_, '_> {
             }
             Supply => {
                 self.out += &typed("supply");
-                let _ = writeln!(self.out, "const double g{i} = e{i}->siemens, k{i} = -g{i} * e{i}->volts;");
+                let _ = write!(self.out, "const double g{i} = e{i}->siemens;\nconst double k{i} = -g{i} * e{i}->volts;\n");
                 self.straight.line(a, b, &format!("g{i}"), Some(&format!("k{i}")));
-                let _ = writeln!(self.finish, "const double d{i} = {}, i{i} = g{i} * d{i} + k{i};", across(a, b));
+                let _ = write!(self.finish, "const double d{i} = {};\nconst double i{i} = g{i} * d{i} + k{i};\n", across(a, b));
                 self.flow(e, 0, 1, &format!("i{i}"));
                 self.stress(e, &format!("i{i}"), &format!("d{i}"));
                 self.measure(MeterKind::Heat(e.part), true, &format!("(e{i}->volts - d{i}) * -i{i}"));
@@ -291,7 +291,7 @@ impl Writer<'_, '_> {
                 let _ = writeln!(self.evaluate, "l{i} = nh_fade(e{i}->amps, e{i}->per_volt, {}, &z{i});", across(a, b));
                 self.pieces.push(format!("nh_sink_zone(e{i}->per_volt, {}) == z{i}", across(a, b)));
                 self.bent.line(a, b, &format!("l{i}.g"), Some(&format!("l{i}.k")));
-                let _ = writeln!(self.finish, "const double d{i} = {}, i{i} = l{i}.g * d{i} + l{i}.k;", across(a, b));
+                let _ = write!(self.finish, "const double d{i} = {};\nconst double i{i} = l{i}.g * d{i} + l{i}.k;\n", across(a, b));
                 self.flow(e, 0, 1, &format!("i{i}"));
                 self.stress(e, &format!("i{i}"), &format!("d{i}"));
                 self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * d{i}"));
@@ -318,7 +318,7 @@ impl Writer<'_, '_> {
                 self.bent.line(a, b, &format!("l{i}.g"), Some(&format!("l{i}.k")));
                 let _ = write!(
                     self.finish,
-                    "const double d{i} = {}, i{i} = l{i}.g * d{i} + l{i}.k;\n\
+                    "const double d{i} = {};\nconst double i{i} = l{i}.g * d{i} + l{i}.k;\n\
                      s->inner_next[{store}] = d{i} - e{i}->esr * i{i};\n\
                      s->took_next[{store}] = q{i}.coulombs + q{i}.farads * (s->inner_next[{store}] - n{i});\n",
                     across(a, b)
@@ -333,7 +333,7 @@ impl Writer<'_, '_> {
                 let _ = writeln!(self.declare, "nh_line l{i};");
                 let _ = writeln!(self.evaluate, "l{i} = nh_conduct(e{i}, {});", across(a, b));
                 self.bent.line(a, b, &format!("l{i}.g"), Some(&format!("l{i}.k")));
-                let _ = writeln!(self.finish, "const double d{i} = {}, i{i} = l{i}.g * d{i} + l{i}.k;", across(a, b));
+                let _ = write!(self.finish, "const double d{i} = {};\nconst double i{i} = l{i}.g * d{i} + l{i}.k;\n", across(a, b));
                 self.flow(e, 0, 1, &format!("(i{i} + g{i}c * d{i} + k{i}c)"));
                 self.stress(e, &format!("i{i}"), &format!("d{i}"));
                 self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * d{i}"));
@@ -351,7 +351,8 @@ impl Writer<'_, '_> {
                 self.bent.line(a, gnd, &format!("l{i}.g"), Some(&format!("l{i}.k")));
                 let _ = write!(
                     self.finish,
-                    "const double d{i} = {}, o{i} = {}, i{i} = p{i}.g1 * d{i} + p{i}.g2 * o{i} + p{i}.k;\n\
+                    "const double d{i} = {};\nconst double o{i} = {};\n\
+                     const double i{i} = p{i}.g1 * d{i} + p{i}.g2 * o{i} + p{i}.k;\n\
                      const double j{i} = l{i}.g * d{i} + l{i}.k;\n",
                     across(a, gnd),
                     across(b, gnd)
@@ -389,7 +390,8 @@ impl Writer<'_, '_> {
         }
         let _ = write!(
             self.finish,
-            "const double d{i} = {channel}, i{i} = p{i}.g1 * ({gate}) + p{i}.g2 * d{i} + p{i}.k;\n\
+            "const double d{i} = {channel};\n\
+             const double i{i} = p{i}.g1 * ({gate}) + p{i}.g2 * d{i} + p{i}.k;\n\
              const double j{i} = l{i}.g * -d{i} + l{i}.k;\n"
         );
         let through = format!("(i{i} - j{i})");
@@ -465,9 +467,8 @@ impl Writer<'_, '_> {
         }
         out += "return round;\n";
         let first_rail = n + c.coils.len();
-        let rails = (first_rail..first_rail + c.rails.len()).filter(|r| mentions(&out, &format!("u{r}")));
-        let rails: String = rails.map(|r| format!("const double u{r} = s->y[{r}];\n")).collect();
-        rails + &out
+        let rails: String = (first_rail..first_rail + c.rails.len()).map(|r| format!("const double u{r} = s->y[{r}];\n")).collect();
+        tidy(rails + &out)
     }
 
     /// Newton's method on the nodes that meet bent characteristics.
@@ -539,6 +540,19 @@ impl System {
             self.depends(row, b, !leaves, &g2);
             self.constant(row, leaves, &k);
         }
+    }
+}
+
+/// Leaves out constants that nobody uses.
+fn tidy(mut text: String) -> String {
+    loop {
+        let unused = |line: &&str| {
+            let name = line.strip_prefix("const double ").and_then(|l| l.split(' ').next());
+            name.is_some_and(|name| text.lines().filter(|l| mentions(l, name)).count() == 1)
+        };
+        let Some(line) = text.lines().find(unused) else { return text };
+        let at = line.as_ptr() as usize - text.as_ptr() as usize;
+        text.replace_range(at..at + line.len() + 1, "");
     }
 }
 

@@ -302,6 +302,13 @@ static nh_time after(nh_time from, double s) {
     whole += (double)whole < ticks;
     return whole < NH_NEVER - from ? from + whole : NH_NEVER;
 }
+/* Whole picoseconds that fit into `s` seconds after `from`, but at least one. */
+static nh_time within(nh_time from, double s) {
+    double ticks = s * (1 / TICK);
+    if (!(ticks < 9e18))
+        return NH_NEVER;
+    return from + (ticks < 1 ? 1 : (nh_time)ticks);
+}
 static inline nh_time earlier(nh_time a, nh_time b) {
     return a < b ? a : b;
 }
@@ -1658,7 +1665,7 @@ static void add_steps(nh_circuit *c, const cluster_state *s, int first, int coun
 }
 
 /* Solves cluster k for the time `end`. False when there is no solution. With
- * `hold` the supplies stay where they are. */
+ * `hold` the supplies stay where they are at its last point. */
 static bool solve(nh_circuit *c, int k, nh_time end, bool euler, bool hold, const double *guess) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     cluster_state *s = &cluster_of(c)[k];
@@ -1672,7 +1679,7 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, bool hold, cons
     for (int i = 0; i < unknown; i++)
         y[i] = guess[i];
     for (int i = unknown; i < all; i++)
-        y[i] = hold ? x[i] : supply_ahead(c, nh_design.tap_of[d->at + i], end);
+        y[i] = supply_ahead(c, nh_design.tap_of[d->at + i], hold ? s->at : end);
     for (int i = 0; i < all; i++)
         past[i] = s->rate * x[i] + s->back * (x[i] - x1[i]);
     if (s->moving)
@@ -1767,8 +1774,7 @@ static void step_ahead(nh_circuit *c, int k, nh_time limit) {
     double wanted = first ? TICK : smaller(s->step, longest_step(c, k));
     limit = earlier(limit, s->corner);
     for (;;) {
-        nh_time end = after(s->at, wanted);
-        end = earlier(end > s->at ? end : s->at + 1, limit);
+        nh_time end = earlier(within(s->at, wanted), limit);
         double h = seconds(s->at, end);
         forecast(c, k, h, guess);
         if (k == 0)
@@ -1950,8 +1956,8 @@ static void flatten(nh_circuit *c, int k) {
     s->order = 2;
 }
 
-/* Whether a cluster that hardly moves stays where it is. If so its meters show the
- * currents that go on for ever. */
+/* Whether a cluster that hardly moves stays where it is while the supplies stay
+ * where they are now. If so its meters show the currents that go on for ever. */
 static bool rests(nh_circuit *c, int k) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     cluster_state *s = &cluster_of(c)[k];
@@ -1962,14 +1968,18 @@ static bool rests(nh_circuit *c, int k) {
             return false;
         tap_of(c)[i].step = REST_SECONDS * tap_of(c)[i].assumed;
     }
-    const double *x = x_of(c) + d->at, *y = y_of(c) + d->at;
+    double *x = x_of(c) + d->at;
+    const double *y = y_of(c) + d->at;
     bool quiet = solve(c, k, after(s->at, REST_SECONDS), true, true, x);
     for (int i = 0; quiet && i < d->nodes + d->coils; i++)
         quiet = fabs(y[i] - x[i]) * (i < d->nodes ? 1 : coil_ohms(c, d->at + i)) < NH_STILL;
     s->tried = quiet ? 0 : s->span1;
-    if (quiet)
-        accept_readings(c, k);
-    return quiet;
+    if (!quiet)
+        return false;
+    accept_readings(c, k);
+    for (int i = d->nodes + d->coils; i < d->nodes + d->coils + d->rails; i++)
+        x[i] = y[i];
+    return true;
 }
 
 static void bound_meter(nh_circuit *c, int m, bool resting) {

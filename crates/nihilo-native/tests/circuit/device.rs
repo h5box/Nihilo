@@ -6,10 +6,14 @@ use nihilo_ir::{Design, NetId, PartId, PinRef};
 use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
 use nihilo_native::number::{Numbers, all_values};
 use nihilo_native::{HEADERS, circuit};
-use std::fmt::Write as _;
-use std::io::Write as _;
+use std::fmt::Write;
+use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
+use std::time::{Duration, Instant};
+
+/// No run takes longer, unless it hangs.
+const PATIENCE: Duration = Duration::from_secs(10);
 
 pub struct Device {
     pub numbers: Numbers,
@@ -70,6 +74,8 @@ impl Device {
         let objects: Vec<PathBuf> = objects.into_iter().map(|o| o.path).collect();
         let link: Vec<&str> = link.iter().copied().chain(["-lm"]).collect();
         let program = cc.link(&objects, &link, "exe").unwrap();
+        // To look at by hand.
+        std::fs::write(program.with_extension("c"), source + &values).unwrap();
         Device { numbers, design: design.clone(), program }
     }
 
@@ -96,23 +102,38 @@ impl Device {
         self.numbers.param(&self.design, self.part(part), element, param).unwrap_or_else(|| panic!("no parameter {path}"))
     }
 
-    /// Runs a script with these arguments of the driver.
+    /// Runs a script with these arguments of the driver. The script stays beside the
+    /// program, to run it again by hand.
     pub fn run(&self, script: &str, arguments: &[&str]) -> Run {
+        self.try_run(script, arguments).unwrap_or_else(|e| panic!("{e}"))
+    }
+
+    /// The error tells how the program died, or that it did not end.
+    pub fn try_run(&self, script: &str, arguments: &[&str]) -> Result<Run, String> {
+        let (input, output) = (self.program.with_extension("script"), self.program.with_extension("output"));
+        std::fs::write(&input, script).unwrap();
         let mut child = Command::new(&self.program)
             .args(arguments)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
+            .stdin(File::open(&input).unwrap())
+            .stdout(File::create(&output).unwrap())
             .spawn()
             .unwrap();
-        let mut input = child.stdin.take().unwrap();
-        let text = script.to_string();
-        let writer = std::thread::spawn(move || input.write_all(text.as_bytes()));
-        let output = child.wait_with_output().unwrap();
-        let _ = writer.join();
-        let errors = String::from_utf8_lossy(&output.stderr);
-        assert!(output.status.success(), "{:?}: {errors}", output.status);
-        Run { lines: String::from_utf8(output.stdout).unwrap().lines().map(str::to_string).collect() }
+        let started = Instant::now();
+        let status = loop {
+            if let Some(status) = child.try_wait().unwrap() {
+                break status;
+            }
+            if started.elapsed() > PATIENCE {
+                child.kill().unwrap();
+                child.wait().unwrap();
+                return Err(format!("no end after {PATIENCE:?}: {} {arguments:?} < {}", self.program.display(), input.display()));
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        };
+        if !status.success() {
+            return Err(format!("{status:?}: {} {arguments:?} < {}", self.program.display(), input.display()));
+        }
+        Ok(Run { lines: std::fs::read_to_string(output).unwrap().lines().map(str::to_string).collect() })
     }
 }
 
