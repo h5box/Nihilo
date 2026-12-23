@@ -43,7 +43,7 @@ bool buzzer_update(buzzer_state *b);
 void buzzer_stop(buzzer_state *b);
 
 /* The notes of octaves 0 to 8 in hertz; BUZZER_A(4) is 440, and S is for sharp. The MLT-8530
- * is loudest from E(7) to G(7), and some 15 dB quieter an octave below that. */
+ * is loudest from E(7) to G(7), and 10 to 15 dB quieter an octave below that. */
 #define BUZZER_C(octave) BUZZER_HERTZ(66976, octave)
 #define BUZZER_CS(octave) BUZZER_HERTZ(70959, octave)
 #define BUZZER_D(octave) BUZZER_HERTZ(75178, octave)
