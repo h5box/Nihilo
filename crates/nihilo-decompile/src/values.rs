@@ -61,10 +61,24 @@ fn is_size(word: &str) -> bool {
     SIZES.contains(&word)
 }
 
-/// `0603` in `R_0603_1608Metric` and `C0603`
+/// The same sizes in tenths of a millimetre, as some programs name them. The smallest
+/// share their names with larger ones in inches.
+const METRIC: [(&str, &str); 8] = [
+    ("1005", "0402"),
+    ("1608", "0603"),
+    ("2012", "0805"),
+    ("3216", "1206"),
+    ("3225", "1210"),
+    ("4532", "1812"),
+    ("5025", "2010"),
+    ("6332", "2512"),
+];
+
+/// `0603` in `R_0603_1608Metric`, `C0603` and `1608_C`
 pub fn size_code(footprint: &str) -> Option<&'static str> {
-    let words = || footprint.split(|c: char| !c.is_ascii_digit());
-    SIZES.into_iter().find(|s| words().any(|w| w == *s))
+    let has = |code: &str| footprint.split(|c: char| !c.is_ascii_digit()).any(|w| w == code);
+    let metric = || METRIC.into_iter().find(|(m, _)| has(m)).map(|(_, code)| code);
+    SIZES.into_iter().find(|s| has(s)).or_else(metric)
 }
 
 /// A value as a person writes it into a source: `4.7k`, `100nF`.
@@ -160,6 +174,7 @@ mod tests {
     fn sizes_in_names() {
         assert_eq!(size_code("R_0603_1608Metric"), Some("0603"));
         assert_eq!(size_code("C0805"), Some("0805"));
+        assert_eq!((size_code("1005_C"), size_code("C_1608")), (Some("0402"), Some("0603")));
         assert_eq!(size_code("TSSOP-20"), None);
     }
 

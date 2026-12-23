@@ -1,11 +1,13 @@
 //! Which way round a part stands whose pads look the same after a turn.
 
 use super::{Finder, own};
+use crate::lands::Land;
 use crate::layers::side_name;
 use crate::library::Library;
 use crate::locate::Ink;
 use crate::search::{Fit, placed, turn};
 use nihilo_ir::{Diag, Diags, Footprint, Layer, Pad, PartClass, SilkLine};
+use std::collections::BTreeMap;
 
 /// How the angles of a list are to be read on one side.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -90,6 +92,7 @@ impl Finder<'_> {
         }
         let conventions = Layer::ALL.map(|side| self.convention(library, side));
         let mut assumed: [Vec<String>; 2] = Default::default();
+        let sizes = Sizes::new(self.field.lands);
         for n in 0..self.parts.len() {
             let part = &self.parts[n];
             let side = part.fit.layer as usize;
@@ -128,6 +131,9 @@ impl Finder<'_> {
             );
             if narrow(&mut poses, by_list) && polar {
                 assumed[side].push(part.designator.clone());
+            }
+            if !polar {
+                poses.sort_by_key(|f| sizes.is_uphill(f, self.field.lands));
             }
             let unsure = polar && poses.len() > 1;
             if unsure {
@@ -200,6 +206,32 @@ impl Finder<'_> {
     pub(super) fn numbered(&self, pattern: &Footprint, fit: &Fit) -> bool {
         let same = |p: &Pad, l: usize| own::number(&self.field.lands[l]).is_none_or(|n| n == p.num);
         pattern.pads.iter().zip(&fit.lands).all(|(p, l)| l.is_none_or(|l| same(p, l)))
+    }
+}
+
+/// How many pads each net has.
+struct Sizes {
+    pads: BTreeMap<usize, usize>,
+    /// The net with the most, nearly always the ground.
+    largest: Option<usize>,
+}
+
+impl Sizes {
+    fn new(lands: &[Land]) -> Sizes {
+        let mut pads = BTreeMap::new();
+        for net in lands.iter().filter_map(|l| l.net) {
+            *pads.entry(net).or_insert(0) += 1;
+        }
+        let largest = pads.iter().rev().max_by_key(|(_, count)| **count).map(|(net, _)| *net);
+        Sizes { pads, largest }
+    }
+
+    /// Whether somebody would write a part with two pads the other way round, if that
+    /// makes no difference: from a supply to what it feeds, and to ground last.
+    fn is_uphill(&self, fit: &Fit, lands: &[Land]) -> bool {
+        let nets: Vec<Option<usize>> = fit.lands.iter().flatten().map(|l| lands[*l].net).collect();
+        let [Some(first), Some(last)] = nets[..] else { return false };
+        Some(first) == self.largest || Some(last) != self.largest && self.pads[&first] < self.pads[&last]
     }
 }
 

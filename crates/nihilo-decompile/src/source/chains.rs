@@ -238,7 +238,8 @@ impl Sheet<'_> {
             return Some(format!("{name} is not fitted"));
         }
         if part.by_pads {
-            return Some(format!("ASSUMED: {name} is on no list"));
+            let listed = part.listed.is_some_and(|i| !self.found.list[i].told().is_empty());
+            return Some(format!("ASSUMED: {name} is {}", if listed { "another part on the list" } else { "on no list" }));
         }
         None
     }

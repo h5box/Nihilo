@@ -728,16 +728,18 @@ at the place on the old board: a layer may be damaged, or the old board has a mi
 
 ### D010 - A listed part has no pads
 
-The list names a part, but where it should be there are no pads, or nothing says where that is.
-The list may belong to another version of the board. The part is missing in the source. So is what
-goes with another part and has no pads of its own, such as the socket `U3-1` of `U3`: name it in the
-package of that part as an `accessory`.
+The list names a part, but where it should be there are no pads, or nothing says where that is
+(D022). The list may belong to another version of the board. The part is missing in the source, and
+its pads are there without a value (D011): give them the value by hand, or find the placement list.
+What goes with another part and has no pads of its own, such as the socket `U3-1` of `U3`, is missing
+too: name it in the package of that part as an `accessory`.
 
 ### D011 - Pads that are on no list
 
 Parts soldered by hand are often on no list. Where the pads can only be those of one part of the
 registry, that part is assumed. Other pads become a part of the project's own, so that no wire gets
-lost; what it is has to be said in its package.
+lost; what it is has to be said in its package. If the list has a part with this designator that is
+something else, the message says so: one of the two is wrong.
 
 ### D012 - A part that the registry does not know
 
@@ -761,8 +763,9 @@ wrong way round does not work.
 ### D015 - The placement list and the pads disagree
 
 Positions are matched with the pads whatever unit, corner and side the list counts from. If only
-few match, the list belongs to another board. If a single part is listed on the other side, the pads
-count.
+few match, the list belongs to another board. So does a bill of materials without places if the
+board has not the designators or the pads of its parts; nothing is taken from it then. If a single
+part is listed on the other side, the pads count.
 
 ### D016 - An assumption
 
@@ -801,6 +804,15 @@ language prints on the component side only.
 Pads are copper that the solder mask leaves open, and none was found. Either the layers of the mask
 are wrong, or the board is all copper, like an antenna or a filter for microwaves: what such a board
 does lies in the shape of its copper, which the source has no words for.
+
+### D022 - A list does not say where its parts are
+
+Without a placement list and without X2 attributes nothing says which pads belong to a part of the
+bill of materials. It gets the pads beside its designator on the silkscreen if they are those of its
+type, or as far apart as the name of its footprint says (`0603`, `P10.16mm`, `DIP-14`), and if no
+other part could be meant. Parts of a type that fits on as many places as there are such parts need
+no designator. A designator may stand nearer to a neighbour than to its own part: compare the values
+with the old board before you build. All others are named by D010.
 
 ## Attacks
 

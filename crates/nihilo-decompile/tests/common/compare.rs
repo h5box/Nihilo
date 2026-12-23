@@ -179,3 +179,39 @@ pub fn other_error(old: &Design, new: &Design, but: &[&str]) -> Option<String> {
     }
     None
 }
+
+/// Like [`difference`], for files that do not say which way round a part stands: the
+/// parts by type, number and place, and the pads on each net, wherever they count from.
+pub fn difference_of_pads(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
+    let theirs = real(new);
+    if real(old).len() != theirs.len() {
+        return Some(format!("{} parts became {}", real(old).len(), theirs.len()));
+    }
+    for part in real(old) {
+        let p = layout.placement(part).expect("every part is placed");
+        let name = &old.parts[part].path;
+        let near = |q: &&usize| {
+            place(new, **q).is_some_and(|(x, y, _, layer)| (x - p.x_mm).abs() < 0.01 && (y - p.y_mm).abs() < 0.01 && layer == p.layer)
+        };
+        let Some(q) = theirs.iter().find(near).copied() else { return Some(format!("nothing at the place of {name}: {p:?}")) };
+        let (a, b) = (&old.parts[part], &new.parts[q]);
+        if old.def(part).name != new.def(q).name || a.source.lcsc != b.source.lcsc || a.source.mpn != b.source.mpn || a.value != b.value {
+            let (was, is) = (&old.def(part).name, &new.def(q).name);
+            return Some(format!("{name} {was} {:?} {:?} became {is} {:?} {:?}", a.value, a.source.lcsc, b.value, b.source.lcsc));
+        }
+    }
+    let there = pads(new);
+    let mut nets: BTreeMap<usize, usize> = BTreeMap::new();
+    for c in super::layout::contacts(old, layout) {
+        let name = format!("pad {} of {}", c.num, old.parts[c.part].path);
+        let near = |p: &&PadThere| (p.at.0 - c.at.0).hypot(p.at.1 - c.at.1) < 0.02 && c.layer.is_none_or(|l| p.sides[l as usize]);
+        let Some(pad) = there.iter().find(near) else { return Some(format!("{name} is missing")) };
+        match (c.net, pad.net) {
+            (None, None) => {}
+            (Some(a), Some(b)) if *nets.entry(a).or_insert(b) == b => {}
+            _ => return Some(format!("{name} is on another net")),
+        }
+    }
+    let joined = nets.values().collect::<BTreeSet<_>>().len() < nets.len();
+    joined.then(|| "two nets became one".to_string())
+}

@@ -32,6 +32,8 @@ pub fn names(found: &Found, library: &Library, modules: &[Placed]) -> Names {
             _ => None,
         }
     };
+    // `u1` would be taken for the U1 of a list, even if that has not been found.
+    let listed: BTreeSet<String> = found.list.iter().map(|l| pin_name(&l.designator).to_ascii_lowercase()).collect();
     let mut names = Names { parts: vec![String::new(); found.parts.len()], modules: Vec::new() };
     let designators = found.parts.iter().map(|p| pin_name(&p.designator).to_ascii_lowercase());
     let mut taken: BTreeSet<String> = designators.filter(|d| !d.is_empty()).collect();
@@ -59,7 +61,7 @@ pub fn names(found: &Found, library: &Library, modules: &[Placed]) -> Names {
             _ if own.starts_with(|c: char| c.is_ascii_alphabetic()) => own,
             _ => {
                 let letter = library.types[part.ty].def.class.prefix().to_ascii_lowercase();
-                (1..).map(|k| format!("{letter}{k}")).find(|n| !taken.contains(n)).unwrap_or(letter)
+                (1..).map(|k| format!("{letter}{k}")).find(|n| !taken.contains(n) && !listed.contains(n)).unwrap_or(letter)
             }
         };
         // Two parts may have the same designator.

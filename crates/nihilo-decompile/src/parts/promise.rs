@@ -85,9 +85,9 @@ fn in_name(name: &str) -> Option<usize> {
             return Some(rows * n);
         }
     }
-    const PACKAGES: [&str; 17] = [
-        "SOP", "SOIC", "SO", "SOL", "QFP", "QFN", "DFN", "SON", "DIP", "SIP", "SOJ", "PLCC", "SOT-353", "SOT-363", "SC-70", "TO-220",
-        "TO-92",
+    const PACKAGES: [&str; 18] = [
+        "SOP", "SOIC", "SO", "SOL", "QFP", "QFN", "DFN", "SON", "DIP", "DIL", "SIP", "SOJ", "PLCC", "SOT-353", "SOT-363", "SC-70",
+        "TO-220", "TO-92",
     ];
     for p in PACKAGES {
         for (i, _) in name.match_indices(p) {
@@ -126,6 +126,92 @@ pub fn distances(l: &Listed) -> Distances {
     }
 }
 
+/// Between the middles of the two pads of chips and of diodes: from, to.
+const CHIPS: [(&str, f64, f64); 9] = [
+    ("0201", 0.45, 0.8),
+    ("0402", 0.8, 1.3),
+    ("0603", 1.3, 1.95),
+    ("0805", 1.7, 2.45),
+    ("1206", 2.6, 3.6),
+    ("1210", 2.6, 3.6),
+    ("1812", 3.9, 5.0),
+    ("2010", 4.3, 5.4),
+    ("2512", 5.6, 6.9),
+];
+const DIODES: [(&str, f64, f64); 6] =
+    [("SOD-123", 3.0, 3.9), ("SOD-323", 2.0, 2.9), ("SOD-523", 1.2, 1.8), ("SMA", 3.8, 5.2), ("SMB", 4.0, 5.4), ("SMC", 6.2, 7.6)];
+
+/// What the name of a footprint says about the two pads of a part.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Apart {
+    /// Smallest and largest distance between their middles.
+    pub from: f64,
+    pub to: f64,
+    /// The pads of a chip are not longer than wide, seen from one to the other.
+    pub chip: bool,
+    /// The body, along the line from pad to pad and across it.
+    pub body: Option<(f64, f64)>,
+}
+
+/// Two rows of pins, 2.54 mm from one to the next.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rows {
+    pub pins: usize,
+    /// From one row to the other, where the name tells.
+    pub across: Option<f64>,
+}
+
+/// What the name of a footprint says about places of pads.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Pattern {
+    Two(Apart),
+    Rows(Rows),
+}
+
+pub fn pattern(l: &Listed) -> Option<Pattern> {
+    rows(l).map(Pattern::Rows).or_else(|| apart(l).map(Pattern::Two))
+}
+
+/// `DIP-8_W7.62mm`, `DIL14`
+fn rows(l: &Listed) -> Option<Rows> {
+    let name = l.footprint.to_ascii_uppercase();
+    let is_one = ["DIP", "DIL", "PDIP", "CDIP"].iter().any(|p| name.starts_with(p)) && !name.contains("SMD");
+    let pins = in_name(&name).filter(|n| is_one && n.is_multiple_of(2) && (4..=64).contains(n))?;
+    let across = words(l).find_map(|w| w.strip_prefix('W')?.strip_suffix("mm")?.parse().ok());
+    Some(Rows { pins, across })
+}
+
+fn apart(l: &Listed) -> Option<Apart> {
+    let name = l.footprint.to_ascii_uppercase();
+    if promise(l)?.pads != 2 || name.contains("ARRAY") || name.contains("NETWORK") {
+        return None;
+    }
+    let body = body(l);
+    let exactly = |pitch: f64| Some(Apart { from: pitch - 0.06, to: pitch + 0.06, chip: false, body });
+    let mut pitches = pitches(l);
+    if let (Some(pitch), None) = (pitches.next(), pitches.next()) {
+        return exactly(pitch);
+    }
+    // All of these have leads of one pitch.
+    if name.starts_with("LED") && ["D3.0MM", "D5.0MM", "3MM", "5MM"].iter().any(|d| name.split(['_', '-', ' ']).any(|w| w == *d)) {
+        return exactly(2.54);
+    }
+    let of = |known: &[(&str, f64, f64)], is: &dyn Fn(&str) -> bool| known.iter().find(|k| is(k.0)).map(|k| (k.1, k.2));
+    let code = crate::values::size_code(&name);
+    if let Some((from, to)) = of(&CHIPS, &|size| code == Some(size)) {
+        return Some(Apart { from, to, chip: true, body: None });
+    }
+    let word = |shape: &str| name.split(['_', ' ', ',']).any(|w| w.trim_start_matches("D-").starts_with(shape));
+    of(&DIODES, &word).map(|(from, to)| Apart { from, to, chip: false, body: None })
+}
+
+/// `L6.3mm_D2.5mm` of a resistor, `D10.0mm` of a can, `D4.7mm_W2.5mm` of a disc.
+fn body(l: &Listed) -> Option<(f64, f64)> {
+    let size = |letter: char| words(l).find_map(|w| w.strip_prefix(letter)?.strip_suffix("mm")?.parse::<f64>().ok());
+    let (long, wide, round) = (size('L'), size('W'), size('D'));
+    long.or(round).zip(wide.or(round)).filter(|(a, b)| (0.2..80.0).contains(a) && (0.2..80.0).contains(b))
+}
+
 fn pitches(l: &Listed) -> impl Iterator<Item = f64> {
     let number = |w: &str| {
         let w = w.strip_prefix('P')?;
@@ -151,6 +237,47 @@ mod tests {
         assert_eq!(p("SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL"), Some(1.27));
         assert_eq!((p("PLCC-44"), p("Conn_P2"), p("C_Rect_L7.0mm_W2.5mm")), (None, None, None));
         assert_eq!(of("DIP-28_W15.24mm_Socket"), Distances { pitch: Some(2.54), rows: Some(15.24) });
+    }
+
+    #[test]
+    fn two_pads_and_their_distance() {
+        let of = |designator: &str, footprint: &str| {
+            apart(&Listed { designator: designator.into(), footprint: footprint.into(), ..Default::default() })
+        };
+        let holds = |designator: &str, footprint: &str, far: f64| of(designator, footprint).is_some_and(|a| a.from < far && far < a.to);
+        // As KiCad draws them.
+        for (designator, footprint, far) in [
+            ("R1", "R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal", 10.16),
+            ("C1", "C_0402_1005Metric", 0.96),
+            ("C1", "1005_C", 1.0),
+            ("C2", "C_0603_1608Metric", 1.55),
+            ("L2", "L_0805_2012Metric", 2.125),
+            ("R7", "R_1206_3216Metric", 2.925),
+            ("D1", "D_SOD-123", 3.3),
+            ("D2", "D_SMA", 4.0),
+        ] {
+            assert!(holds(designator, footprint, far), "{footprint}: {:?}", of(designator, footprint));
+        }
+        assert!(!holds("R1", "R_0603_1608Metric", 0.96) && !holds("R1", "R_Axial_P10.16mm", 10.0));
+        for (designator, footprint) in [("RN1", "R_Array_Convex_4x0603"), ("U1", "SOIC-8_P1.27mm"), ("R1", ""), ("D1", "LED_Odd")] {
+            assert_eq!(of(designator, footprint), None, "{footprint}");
+        }
+        assert!(holds("D1", "LED_D5.0mm", 2.54));
+        let body = |footprint: &str| of("C1", footprint).and_then(|a| a.body);
+        assert_eq!(body("CP_Axial_L18.0mm_D6.5mm_P25.00mm_Horizontal"), Some((18.0, 6.5)));
+        assert_eq!(body("C_Disc_D4.7mm_W2.5mm_P5.00mm"), Some((4.7, 2.5)));
+        assert_eq!(body("CP_Radial_D10.0mm_P5.00mm"), Some((10.0, 10.0)));
+        assert_eq!(body("CP_P5.00mm"), None);
+    }
+
+    #[test]
+    fn two_rows_of_pins() {
+        let of = |footprint: &str| rows(&Listed { designator: "U1".into(), footprint: footprint.into(), ..Default::default() });
+        assert_eq!(of("DIP-8_W7.62mm_LongPads"), Some(Rows { pins: 8, across: Some(7.62) }));
+        assert_eq!((of("DIL14"), of("DIP-40")), (Some(Rows { pins: 14, across: None }), Some(Rows { pins: 40, across: None })));
+        for none in ["SOIC-8_P1.27mm", "DIP-16_W7.62mm_SMD", "DIPSWITCH", "PinHeader_2x05_P2.54mm"] {
+            assert_eq!(of(none), None, "{none}");
+        }
     }
 
     #[test]

@@ -232,12 +232,13 @@ fn counted(lands: &[&Land], points: &[Point], first: Option<usize>) -> Vec<Strin
         });
         around = points.iter().filter(|p| !within(**p)).count();
     }
-    // One pad of another shape marks the beginning of a row.
+    // One pad of another shape marks the beginning.
     let odd = |i: &usize| lands.iter().filter(|l| l.form.shape == lands[*i].form.shape).count() == 1;
     match first.and_then(|f| order.iter().position(|i| *i == f)) {
         Some(k) if row && k == n - 1 => order.reverse(),
         Some(k) if !row && k < around => order[..around].rotate_left(k),
         None if row && n > 2 && odd(&order[n - 1]) && !odd(&order[0]) => order.reverse(),
+        None if !row && around == n && n > 4 && n.is_multiple_of(2) && odd(&order[n / 2]) => order.rotate_left(n / 2),
         _ => {}
     }
     let mut out = vec![String::new(); n];
@@ -474,6 +475,27 @@ fn words(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gerber::Label;
+    use crate::lands::Measured;
+    use nihilo_ir::PadShape;
+
+    /// A chip with two columns of three pins, the first of them square.
+    #[test]
+    fn chips_are_counted_from_their_square_pin() {
+        let points: Vec<Point> = [(0.0, 5.08), (0.0, 2.54), (0.0, 0.0), (7.62, 0.0), (7.62, 2.54), (7.62, 5.08)].into();
+        let numbers = |square: Option<usize>| {
+            let land = |(i, p): (usize, &Point)| {
+                let shape = if square == Some(i) { PadShape::Rect } else { PadShape::Circle };
+                let form = Measured { shape, w: 1.6, h: 1.6, rot: 0.0, error: 0.0 };
+                Land { at: *p, layer: Layer::Top, hole: Some(i), ring: Vec::new(), form, net: None, paste: false, label: Label::default() }
+            };
+            let lands: Vec<Land> = points.iter().enumerate().map(land).collect();
+            counted(&lands.iter().collect::<Vec<_>>(), &points, None).concat()
+        };
+        assert_eq!((numbers(None), numbers(Some(0)), numbers(Some(3))), ("123456".into(), "123456".into(), "456123".into()));
+        // A square pin elsewhere means something else.
+        assert_eq!(numbers(Some(1)), "123456");
+    }
 
     #[test]
     fn names_of_types() {
