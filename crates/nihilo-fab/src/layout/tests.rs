@@ -100,7 +100,9 @@ fn what_this_machine_makes() {
         l.texts = letters::letters(&d, &l).texts;
         let letters = digest(serde_json::to_string(&l).unwrap());
         let whole = digest(serde_json::to_string(&layout(&d, &LayoutOptions { seed: 1, effort: 2 }).unwrap()).unwrap());
-        let line = format!("MACHINE {name}: design {design:x} search {search:x} improve {improve:x} route {routes:x} letters {letters:x} whole {whole:x}\n");
+        let line = format!(
+            "MACHINE {name}: design {design:x} search {search:x} improve {improve:x} route {routes:x} letters {letters:x} whole {whole:x}\n"
+        );
         std::io::stderr().write_all(line.as_bytes()).unwrap();
     }
 }
