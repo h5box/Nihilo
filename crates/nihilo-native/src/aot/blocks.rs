@@ -128,15 +128,17 @@ impl<'a> Finder<'a> {
 
     /// A function: every instruction in it, those behind a jump table too.
     pub fn function(&mut self, start: u32, size: u32) {
-        let Some(offset) = start.checked_sub(self.base).filter(|o| (*o as usize) < self.image.len()) else { return };
+        let length = self.image.len() as u32;
+        let Some(offset) = start.checked_sub(self.base).filter(|o| *o < length) else { return };
         self.follow(start);
-        let end = start + size.min(self.image.len() as u32 - offset);
-        let mut at = start;
+        let end = offset + size.min(length - offset);
+        let mut at = offset;
         while at < end {
-            if !self.ops.contains_key(&at) {
-                self.follow(at);
+            let address = self.base + at;
+            if !self.ops.contains_key(&address) {
+                self.follow(address);
             }
-            at += self.ops.get(&at).map_or(2, |op| op.length);
+            at += self.ops.get(&address).map_or(2, |op| op.length);
         }
     }
 
@@ -194,4 +196,22 @@ pub fn mark_frame(function: &mut [Block]) {
     let restores = |o: &&Op| matches!(o.kind, Kind::Load { .. }) && o.rs1 == 2;
     let framed = writes.iter().any(sets) && writes.iter().all(|o| sets(o) || restores(o));
     function.iter_mut().for_each(|b| b.framed = framed);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_function_that_ends_where_addresses_do() {
+        // c.li a0, 1; c.jr ra
+        let image = [0x05, 0x45, 0x82, 0x80];
+        let base = 0xffff_fffc;
+        let mut finder = Finder::new(&image, base, Isa::parse("rv32ec").unwrap());
+        for size in [4, 5, u32::MAX] {
+            finder.function(base, size);
+        }
+        let blocks = finder.blocks();
+        assert!(blocks.len() == 1 && blocks[0].start == base && blocks[0].ops.len() == 2 && blocks[0].end() == 0, "{blocks:?}");
+    }
 }
