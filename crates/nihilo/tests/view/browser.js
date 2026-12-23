@@ -305,6 +305,16 @@ checks.sentences = async (browser) => {
 // ---------------------------------------------------------------------------
 // Waves, pictures of displays
 
+/** The moment at which a page shows its first run. */
+checks.first = async (browser) => {
+  for (const [file, wanted] of job.opens) {
+    const page = await open(browser, file);
+    const [time, slider, step] = await page.evaluate(() => [state.time, Number(document.querySelector(".track input").value), run().seconds / 1000]);
+    if (!near(time, wanted, 1e-9) || !near(slider, wanted, step)) wrong(file, "opens at", time, "with the slider at", slider, "instead of", wanted);
+    await page.context().close();
+  }
+};
+
 /** Unpacked in the page is what was recorded. */
 checks.samples = async (browser) => {
   const page = await open(browser, job.page);
@@ -481,8 +491,8 @@ checks.places = async (browser) => {
     if (!(right > 0.75)) wrong(side, "at", turn, tilt, "is drawn unlike its picture:", right.toFixed(3));
     if (!(off < right - 0.2)) wrong(side, "shifted it looks as good:", off, "against", right);
 
-    // Every pad that no part covers is metal in both. One pixel beside a part may show it.
-    const seen = await page.evaluate((all) => all.map((p) => stage.pick(...stage.project(p), 1.5) === null), pads);
+    // Every pad that no part covers, not even the pixels beside it, is metal in both.
+    const seen = await page.evaluate((all) => all.map((p) => stage.pick(...stage.project(p), 2) === null), pads);
     const [now, was] = [drawn.slice(free.length), await page.evaluate(`(${painted})(${JSON.stringify(pads)}, ${top})`)];
     let bare = 0;
     pads.forEach((p, i) => {

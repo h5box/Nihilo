@@ -62,6 +62,7 @@ pub fn compile(project: &Project) -> Compiled {
         e.diags.extend(shorts);
         if ok {
             let inferred = infer::infer(&mut e);
+            e.apply_values(true);
             e.apply_places(true);
             let g = netlist::group(&e, None);
             if let Some(mut d) = netlist::build(&mut e, g) {

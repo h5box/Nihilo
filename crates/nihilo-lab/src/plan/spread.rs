@@ -126,6 +126,12 @@ pub fn at_high_edge(run: usize, factor: usize) -> bool {
     (run & (factor + 1)).count_ones() % 2 == 1
 }
 
+/// A few of all `runs` that between them have every factor at both edges: all are low
+/// on the first, and one with a single bit shows every factor high whose number has it.
+pub fn one_of_few(run: usize, runs: usize) -> bool {
+    run == 0 || run.is_power_of_two() || run + 1 == runs
+}
+
 /// The board and the room in which each factor has the value that `at` picks
 /// between its edges, 0..1; `asleep` for what is measured without power.
 pub fn board(d: &Design, factors: &[Factor], asleep: bool, at: impl Fn(usize) -> f64) -> (Design, Room) {
@@ -198,6 +204,18 @@ mod tests {
             assert_eq!((0..n).filter(|run| at_high_edge(*run, a)).count(), n / 2);
             for b in 0..a {
                 assert_eq!((0..n).filter(|run| at_high_edge(*run, a) == at_high_edge(*run, b)).count(), n / 2);
+            }
+        }
+    }
+
+    #[test]
+    fn a_few_boards_show_both_edges() {
+        for n in [2, 8, 64, 256] {
+            let few: Vec<usize> = (0..n).filter(|run| one_of_few(*run, n)).collect();
+            assert!(few.len() <= 10, "{few:?}");
+            for f in 0..n - 1 {
+                let high = few.iter().filter(|run| at_high_edge(**run, f)).count();
+                assert!(high > 0 && high < few.len(), "factor {f} of {n}");
             }
         }
     }

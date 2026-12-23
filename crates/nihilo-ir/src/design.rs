@@ -45,6 +45,25 @@ impl Design {
     pub fn net_of(&self, part: PartId, pin: &str) -> Option<NetId> {
         self.parts[part].pins[self.def(part).pin(pin)?]
     }
+    /// The net that a person means: by its name (`V3V3`), by the label of a function
+    /// (`led`, `bus.sda`) or by a pin (`mcu.VDD`).
+    pub fn net_called(&self, name: &str) -> Option<NetId> {
+        let by_label = || {
+            let (label, role) = name.split_once('.').map_or((name, None), |(l, r)| (l, Some(r)));
+            let f = self.functions.iter().find(|f| f.label == label)?;
+            let (_, pin) = match role {
+                Some(r) => f.pins.iter().find(|(x, _)| x == r)?,
+                None if f.pins.len() == 1 => &f.pins[0],
+                None => return None,
+            };
+            self.parts[f.part].pins[*pin]
+        };
+        let by_pin = || {
+            let (part, pin) = name.rsplit_once('.')?;
+            self.net_of(self.part_by_path(part)?, pin)
+        };
+        self.net_by_name(name).or_else(by_label).or_else(by_pin)
+    }
     /// Land pattern of a real part; parts of the harness have none.
     pub fn footprint(&self, part: PartId) -> &crate::Footprint {
         &self.def(part).footprints[self.parts[part].footprint]

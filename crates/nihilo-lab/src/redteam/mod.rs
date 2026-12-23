@@ -12,6 +12,8 @@ mod lists;
 mod moments;
 mod proof;
 mod random;
+#[cfg(test)]
+mod sample;
 mod stand;
 mod stop;
 
@@ -160,6 +162,7 @@ impl<'a> Crew<'a> {
             events: Vec::new(),
             commands: firmware.map_or(Vec::new(), |f| commands(d, &f.image)),
             resistors: resistors(p, d),
+            clamps: clamps(p),
             pressed: Vec::new(),
             surface,
             seed,
@@ -453,6 +456,20 @@ fn resistors(p: &Project, d: &Design) -> Vec<f64> {
     }
     out.sort_by(f64::total_cmp);
     out
+}
+
+/// Packages of diodes made to take the hardest spark. The one for the least current comes
+/// first: little silicon has little capacitance.
+fn clamps(p: &Project) -> Vec<String> {
+    let mut out: Vec<(f64, &str)> = Vec::new();
+    for path in p.registry.paths().filter(|path| path.starts_with("diode/")) {
+        let Ok(info) = describe(p, path) else { continue };
+        let ratings = info.parts.iter().map(|x| &x.def.ratings);
+        let clamps = ratings.filter(|r| r.esd_contact_volts.is_some_and(|v| v >= lists::HARDEST_SPARK));
+        out.extend(clamps.filter_map(|r| r.peak_amps).min_by(f64::total_cmp).map(|amps| (amps, path)));
+    }
+    out.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(b.1)));
+    out.into_iter().map(|(_, path)| path.to_string()).collect()
 }
 
 /// Words the firmware may listen to: what scenarios send, and what looks like a

@@ -19,7 +19,8 @@ pub struct Sim {
     /// Scenarios to run; all of them when none is named
     #[serde(default)]
     scenarios: Vec<String>,
-    /// Record the voltage of a net: a sketch, and a table in build/sim. May be repeated
+    /// Record the voltage of a net (`V3V3`, `bus.sda` or `mcu.PD4`): a sketch, and a table
+    /// in build/sim. May be repeated
     #[arg(long, value_name = "NET")]
     #[serde(default)]
     wave: Vec<String>,
@@ -47,7 +48,8 @@ impl Sim {
         }
         let chosen = if self.scenarios.is_empty() { (0..there.len()).collect() } else { by_name("scenario", &self.scenarios, &there)? };
         let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
-        let waves = by_name("net", &self.wave, &nets)?;
+        let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
+        let waves = by_name("net", &self.wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
 
         ctx.watch().say("building the simulator");
         let mut found = Diags::default();

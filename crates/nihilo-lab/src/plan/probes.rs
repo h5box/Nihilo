@@ -63,12 +63,42 @@ pub fn probes(d: &Design, l: &Layout, nets: &[NetId]) -> Vec<Probe> {
     named.map(|(i, p)| Probe { name: format!("P{}", i + 1), net: p.net, at_mm: p.at_mm, from_below: p.below }).collect()
 }
 
-/// Nets that can be reached at all, ground first, then supplies.
+/// Nets that have a place for a contact, ground first, then supplies.
 pub fn reachable(d: &Design, l: &Layout) -> Vec<NetId> {
     let places = places(d, l);
     let mut nets: Vec<NetId> = (0..d.nets.len()).filter(|n| places.iter().any(|p| p.net == *n)).collect();
     nets.sort_by_key(|n| (d.nets[*n].kind as usize, *n));
     nets
+}
+
+/// The contacts for `used`, some of the `nets` that have one each when all of them
+/// are in use.
+pub fn some(d: &Design, l: &Layout, nets: &[NetId], used: &[NetId]) -> Vec<Probe> {
+    let own = probes(d, l, used);
+    if own.len() == used.len() {
+        return own;
+    }
+    // Where there is hardly room the search may do better with more to choose from.
+    let shared = probes(d, l, nets).into_iter().filter(|p| used.contains(&p.net)).enumerate();
+    shared.map(|(i, p)| Probe { name: format!("P{}", i + 1), ..p }).collect()
+}
+
+/// A jig that touches the board from above and from below is dearer and slower to
+/// load. Often one test point is the only reason.
+pub fn both_sides(d: &Design, l: &Layout, probes: &[Probe]) -> Option<Diag> {
+    let above: Vec<&Probe> = probes.iter().filter(|p| !p.from_below).collect();
+    if above.is_empty() || above.len() == probes.len() {
+        return None;
+    }
+    let names: Vec<&str> = above.iter().map(|p| d.nets[p.net].name.as_str()).collect();
+    let on_top = |r: &PinRef| d.def(r.part).class == PartClass::TestPoint && l.placement(r.part).is_some_and(|p| p.layer == Layer::Top);
+    let point = above.iter().find_map(|p| d.pins_on(p.net).map(|(r, _)| r).find(on_top)).map(|r| &d.parts[r.part].path);
+    let help = match point {
+        Some(path) => format!("`place {path} bottom` puts the test point on the solder side, where the others are"),
+        None => "a test point for it on the solder side (`tp: TestPoint` and `place tp bottom`) brings all contacts to one side".into(),
+    };
+    let text = format!("the jig has to touch the board from both sides: only the component side offers a contact on {}", names.join(", "));
+    Some(Diag::note("Q009", text).help(help))
 }
 
 fn distance(a: (f64, f64), b: (f64, f64)) -> f64 {
@@ -84,16 +114,20 @@ mod tests {
          plug: Header4\n plug.P1 -- V\n plug.P2 -- GND\n plug.P3 -- A\n plug.P4 -- GND\n B -- r: Res(1k) -- GND\n \
          tpa: TestPoint\n tpa.P -- A\n tpb: TestPoint\n tpb.P -- B\n board { size 40mm x 20mm; test-points none }\n}\n";
 
-    /// Net, place and side of the contacts for a header at (10, 10), turned by 90°, and
-    /// two test points, each with its side.
-    fn contacts(plug: Layer, tpa: (f64, f64), tpb: (f64, f64), points: Layer) -> Vec<(String, (f64, f64), bool)> {
+    /// A header at (10, 10), turned by 90°, and two test points, each with its side.
+    fn board(plug: Layer, tpa: (f64, f64), tpb: (f64, f64), points: Layer) -> (Design, Layout) {
         let mut p = Project::detached();
         p.overlay.insert(p.manifest.device.hardware.clone(), BOARD.into());
         let compiled = compile(&p);
         let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
         let at = |path: &str, (x_mm, y_mm), rot_deg, layer| Placement { part: d.part_by_path(path).unwrap(), x_mm, y_mm, rot_deg, layer };
         let placements = vec![at("plug", (10.0, 10.0), 90.0, plug), at("tpa", tpa, 0.0, points), at("tpb", tpb, 0.0, points)];
-        let l = Layout { placements, ..Layout::default() };
+        (d, Layout { placements, ..Layout::default() })
+    }
+
+    /// Net, place and side of the contacts for it.
+    fn contacts(plug: Layer, tpa: (f64, f64), tpb: (f64, f64), points: Layer) -> Vec<(String, (f64, f64), bool)> {
+        let (d, l) = board(plug, tpa, tpb, points);
         let round = |v: f64| (v * 1000.0).round() / 1000.0;
         let one = |p: Probe| (d.nets[p.net].name.clone(), (round(p.at_mm.0), round(p.at_mm.1)), p.from_below);
         probes(&d, &l, &reachable(&d, &l)).into_iter().map(one).collect()
@@ -127,5 +161,29 @@ mod tests {
             [ground, on("V", 6.19, 10.0, true), on("A", 11.27, 10.0, true), on("B", 22.0, 5.0, true)],
             "too close"
         );
+    }
+
+    #[test]
+    fn a_jig_with_two_plates_is_mentioned() {
+        let of = |plug: Layer, points: Layer| {
+            let (d, l) = board(plug, (20.0, 5.0), (30.0, 5.0), points);
+            both_sides(&d, &l, &probes(&d, &l, &reachable(&d, &l)))
+        };
+        assert_eq!(of(Layer::Top, Layer::Bottom), None);
+        assert_eq!(of(Layer::Bottom, Layer::Top), None);
+        // The header is touched from below, its fourth signal only at a test point above.
+        let note = of(Layer::Top, Layer::Top).unwrap();
+        assert!(note.code == "Q009" && note.message.ends_with("a contact on B"), "{note:?}");
+        assert!(note.help.unwrap().starts_with("`place tpb bottom`"));
+    }
+
+    #[test]
+    fn a_net_without_room_for_a_contact_is_named() {
+        // 1.5 mm from the only place of V.
+        let (d, l) = board(Layer::Top, (20.0, 5.0), (6.19, 8.5), Layer::Bottom);
+        let mut notes = Vec::new();
+        let nets = super::super::wires::wires(&d, &l, None, &mut notes).nets;
+        assert_eq!(nets.iter().map(|n| d.nets[*n].name.as_str()).collect::<Vec<_>>(), ["GND", "V", "A"]);
+        assert!(notes.iter().any(|n| n.code == "Q008" && n.message.contains(" on B")), "{notes:?}");
     }
 }

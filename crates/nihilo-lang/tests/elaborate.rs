@@ -310,6 +310,37 @@ fn places_and_texts_may_name_what_inference_adds() {
     assert!(error(&device(&format!("V3 -- r: Res(1k) -- GND\n{twice}")), "E041").starts_with("r already has its place"));
 }
 
+/// Parts inside modules and those that inference adds.
+#[test]
+fn other_values_for_parts_that_are_declared_elsewhere() {
+    let modules = "module Half {\nport a\nport b\na -- r: Res(1k) -- b\n}\nmodule Whole {\nport a\nport b\nx: Half\ny: Half\n\
+                   a -- x.a\nx.b -- y.a\ny.b -- b\nvalue y.r 2.2k\n}\n";
+    let two = "m: Whole\nn: Whole\nm.a -- V3\nm.b -- GND\nn.a -- V3\nn.b -- GND\n";
+    let with = |more: &str| format!("{modules}{}", device(&format!("{two}{MCU}{more}")));
+    // The device has the last word, and only about the part that it names.
+    let d = design(&with("value m.x.r 4.7k\nvalue n.y.r 10k\nvalue mcu.c_vdd 10uF"));
+    let value = |path: &str| d.parts[d.part_by_path(path).unwrap()].value.unwrap().value;
+    assert_eq!(["m.x.r", "m.y.r", "n.x.r", "n.y.r", "mcu.c_vdd"].map(value), [4.7e3, 2.2e3, 1e3, 10e3, 1e-5]);
+    assert_eq!(d.parts[d.part_by_path("n.y.r").unwrap()].source.mpn, "R-10K");
+
+    for (more, code, about) in [
+        ("value m.x.r 1.5k", "E032", "the nearest stocked values are 1kΩ and 2.2kΩ"),
+        ("value m.x.r 1uF", "E021", "resistance"),
+        ("value m.x.q 1k", "E040", "did you mean `m.x.r`?"),
+        ("value m.x 1k", "E040", "is a module, not a part"),
+        ("value mcu.VDD 1k", "E021", "a part, not a pin"),
+        ("V3 -- own: Res(1k) -- GND\nvalue own 2.2k", "E041", "where it is declared"),
+        ("value m.x.r 2.2k\nvalue m.x.r 4.7k", "E041", "the value of m.x.r is given twice"),
+        ("value mcu.c_vd 10uF", "E040", "did you mean `mcu.c_vdd`?"),
+    ] {
+        let e = error(&with(more), code);
+        assert!(e.contains(about), "{more}: {e}");
+    }
+    // Said where the new value stands, not in the module.
+    let c = run(&with("value m.x.r 1.5k"));
+    assert_eq!(c.diags.0.iter().find(|d| d.is_error()).unwrap().span.as_ref().unwrap().line as usize, with("").lines().count() - 1);
+}
+
 #[test]
 fn an_unplaced_capacitor_is_offered() {
     let c = run(&device(&format!("{MCU} V3 -- bulk: Cap(100nF) -- GND")));

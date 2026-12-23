@@ -8,8 +8,8 @@ use nihilo_ir::*;
 const WHOLE_EDGE: f64 = 2.5;
 /// The usual edge of an output at 3.3 V, for signals of which none was timed.
 const USUAL_EDGE: f64 = 5e-9;
-/// Simulated outputs are mere resistances. The transistors of real ones need at
-/// least this long.
+/// Simulated outputs are mere resistances, and contacts close at once. The
+/// transistors of real outputs need at least this long, contacts are not much faster.
 const FASTEST_EDGE: f64 = 2.5e-9;
 /// Output resistance of a driver that does not say.
 pub(crate) const USUAL_OHMS: f64 = 25.0;
@@ -27,15 +27,10 @@ pub fn edges(d: &Design, runs: &[SimReport]) -> Vec<EdgeReport> {
 }
 
 fn edge(d: &Design, runs: &[SimReport], net: NetId) -> Option<EdgeReport> {
-    let receivers: Vec<PinRef> = d.pins_on(net).filter(|(r, p)| p.kind.has_input() && listens(d, *r)).map(|x| x.0).collect();
-    // The strictest thresholds at the nominal supply of each receiver.
-    let threshold = |of: fn(&PinDef) -> Option<Threshold>| {
-        receivers.iter().filter_map(move |r| Some(of(&d.def(r.part).pins[r.pin])?.at(volts(d, *r)?)))
-    };
-    let vih = threshold(|p| p.vih).reduce(f64::max)?;
-    let vil = threshold(|p| p.vil).reduce(f64::min)?;
+    let (_, vih) = strictest(d, net, true)?;
+    let (_, vil) = strictest(d, net, false)?;
     let switched: Vec<&NodeReport> = nodes(runs).filter(|n| n.nets.get(net).is_some_and(|s| s.edges > 0)).collect();
-    let supplies: Vec<NetId> = receivers.iter().filter_map(|r| d.supply_net(*r)).collect();
+    let supplies: Vec<NetId> = receivers(d, net).filter_map(|r| d.supply_net(r)).collect();
     let steady = |n: &&NodeReport| {
         let sinks = |(s, stress): (&NetId, &NetStress)| {
             stress.settled_at.is_some() && stress.settled_min_volts < STEADY * d.nets[*s].volts.unwrap_or(0.0)
@@ -47,14 +42,39 @@ fn edge(d: &Design, runs: &[SimReport], net: NetId) -> Option<EdgeReport> {
         quiet = switched;
     }
     let each = |of: fn(&NetStress) -> f64| quiet.iter().map(move |n| of(&n.nets[net]));
+    // Zero is an edge that no run has shown.
+    let real = |seconds: f64| if seconds > 0.0 { seconds.max(FASTEST_EDGE / WHOLE_EDGE) } else { 0.0 };
     Some(EdgeReport {
         net,
-        rise_seconds: each(|s| s.rise_seconds).reduce(f64::max)?,
-        fall_seconds: each(|s| s.fall_seconds).reduce(f64::max)?,
+        rise_seconds: each(|s| s.rise_seconds).reduce(f64::max).map(real)?,
+        fall_seconds: each(|s| s.fall_seconds).reduce(f64::max).map(real)?,
         limit_seconds: bus_of(d, net).filter(|b| b.interface == Interface::I2c).and_then(|b| b.hertz).map(i2c_rise_limit),
         high_margin_volts: each(|s| s.lowest_high.unwrap_or(s.max_volts)).reduce(f64::min)? - vih,
         low_margin_volts: vil - each(|s| s.highest_low.unwrap_or(s.min_volts)).reduce(f64::max)?,
     })
+}
+
+fn receivers(d: &Design, net: NetId) -> impl Iterator<Item = PinRef> {
+    d.pins_on(net).filter(|(r, p)| p.kind.has_input() && listens(d, *r)).map(|x| x.0)
+}
+
+/// The receiver that asks for the highest high level, or for the lowest low one, and
+/// what it asks for at its nominal supply, V.
+pub(crate) fn strictest(d: &Design, net: NetId, high: bool) -> Option<(PinRef, f64)> {
+    let asks = |r: PinRef| {
+        let pin = &d.def(r.part).pins[r.pin];
+        Some((r, if high { pin.vih } else { pin.vil }?.at(volts(d, r)?)))
+    };
+    let stricter = |a: (PinRef, f64), b: (PinRef, f64)| if (b.1 > a.1) == high && a.1 != b.1 { b } else { a };
+    receivers(d, net).filter_map(asks).reduce(stricter)
+}
+
+/// The output with the most resistance of those that drive a net, if there are
+/// several, and its ohms.
+pub(crate) fn weakest(d: &Design, net: NetId) -> Option<(PinRef, f64)> {
+    let ohms = |r: PinRef| (r, d.def(r.part).pins[r.pin].drive_ohms.unwrap_or(USUAL_OHMS));
+    let all: Vec<(PinRef, f64)> = d.pins_on(net).filter(|(r, _)| talks(d, *r)).map(|(r, _)| ohms(r)).collect();
+    all.iter().copied().reduce(|a, b| if b.1 > a.1 { b } else { a }).filter(|_| all.len() > 1)
 }
 
 fn nodes(runs: &[SimReport]) -> impl Iterator<Item = &NodeReport> {

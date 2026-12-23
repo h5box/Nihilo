@@ -122,6 +122,11 @@ function. `role: PIN` fixes a pin: `mcu.in(key, pin: PC5)`. A pin wired by name
 (`mcu.PD4 -- ..`) is taken and will not be assigned. Several `pwm` outputs get timers
 of their own as long as there are any; those that share one share its frequency.
 
+**Values inside a module.** `value usb.cout 22uF` gives a part inside a module another
+value than the module does. What else the module asks of that part stays, its voltage for
+instance. The same works for a part that the compiler adds: `value bus.r_sda 2.2k`. A part of
+your own has its value where it is declared.
+
 ### Board
 
 ```
@@ -252,8 +257,8 @@ has at least half the value and is placed `near` that pin.
 | `I004` | a level shifter where a driver's voltage does not suit an input |
 | `I005` | test points for supplies, programming and serial, unless a through-hole contact offers one |
 
-Added parts have paths such as `env.c_vdd`, `bus.r_sda`, `mcu.c_pd7` and can be
-placed, varied and measured like any other. Capacitors get at least twice the
+Added parts have paths such as `env.c_vdd`, `bus.r_sda`, `mcu.c_pd7` and can be placed,
+given another `value`, varied and measured like any other. Capacitors get at least twice the
 voltage they will see unless you name one.
 
 ## Packages

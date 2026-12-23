@@ -1,32 +1,62 @@
-//! What the runs of the simulator mean for heat and copper: the worst average
-//! over any scenario, which is what warms up and what lasts.
+//! What the runs of the simulator mean for heat and copper: averages over a
+//! scenario, which is what warms up and what lasts.
 
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
+/// Two scenarios are alike for a net if no pin differs by more than this share of
+/// its whole current.
+const ALIKE: f64 = 0.02;
+
 /// Heat of every part, by id, in the scenario that heats it most.
 pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64> {
-    worst(d, runs, |s| s.avg_watts)
-}
-
-fn worst(d: &Design, runs: &[SimReport], of: impl Fn(&PartStress) -> f64) -> Vec<f64> {
     let mut out = vec![0.0f64; d.parts.len()];
     for n in runs.iter().flat_map(|r| &r.nodes) {
         for (o, s) in out.iter_mut().zip(&n.parts) {
-            *o = o.max(of(s));
+            *o = o.max(s.avg_watts);
         }
     }
     out
 }
 
-/// Current that each pin takes out of its supply or ground net, negative where it
-/// feeds the net. The currents of a net add up to zero: what the parts take comes
-/// from the regulator that makes it or from the socket it enters the board by, and
-/// goes back there. Nets that nothing on the board feeds are left out.
-pub fn supply_amps(d: &Design, runs: &[SimReport]) -> Vec<(PinRef, f64)> {
-    let amps = worst(d, runs, |s| s.avg_amps);
+/// The currents of one net, per pin: what it takes out of the net, negative where it
+/// feeds it.
+pub(crate) type Currents = BTreeMap<PinRef, f64>;
+
+/// The currents of every supply net and of ground, scenario by scenario, the largest
+/// first. Scenarios in which every pin takes less than in an earlier one are left out.
+pub(crate) fn currents(d: &Design, runs: &[SimReport]) -> BTreeMap<NetId, Vec<Currents>> {
+    let through = |c: &Currents| c.values().filter(|a| **a > 0.0).sum::<f64>();
+    let mut all: BTreeMap<NetId, Vec<Currents>> = BTreeMap::new();
+    for n in runs.iter().flat_map(|r| &r.nodes) {
+        for (net, pins) in balanced(d, &n.parts) {
+            all.entry(net).or_default().push(pins);
+        }
+    }
+    for of_net in all.values_mut() {
+        of_net.sort_by(|a, b| through(b).total_cmp(&through(a)));
+        let mut kept: Vec<Currents> = Vec::new();
+        for c in std::mem::take(of_net) {
+            let covers = |k: &Currents| {
+                let slack = ALIKE * through(k);
+                c.iter().all(|(pin, a)| a.abs() <= k.get(pin).map_or(0.0, |x| x.abs()) + slack)
+            };
+            if !kept.iter().any(covers) {
+                kept.push(c);
+            }
+        }
+        *of_net = kept;
+    }
+    all
+}
+
+/// The currents of a net add up to zero: what the parts take comes from the
+/// regulator that makes it or from the socket it enters the board by, and goes back
+/// there. Nets that nothing on the board feeds are left out.
+fn balanced(d: &Design, parts: &[PartStress]) -> BTreeMap<NetId, Currents> {
+    let amps = |part: PartId| parts.get(part).map_or(0.0, |s| s.avg_amps);
     let rail = |pin: PinRef| d.parts[pin.part].pins[pin.pin].filter(|&n| d.nets[n].kind != NetKind::Signal);
-    let mut nets: BTreeMap<NetId, BTreeMap<PinRef, f64>> = BTreeMap::new();
+    let mut nets: BTreeMap<NetId, Currents> = BTreeMap::new();
     let mut add = |pin: PinRef, amps: f64| {
         if let Some(net) = rail(pin).filter(|_| amps != 0.0) {
             *nets.entry(net).or_default().entry(pin).or_default() += amps;
@@ -40,10 +70,10 @@ pub fn supply_amps(d: &Design, runs: &[SimReport]) -> Vec<(PinRef, f64)> {
         let def = d.def(part);
         let pin = |pin: usize| PinRef { part, pin };
         if let Some(supply) = def.behavior.as_ref().and_then(|b| b.supply) {
-            add(pin(supply), amps[part]);
+            add(pin(supply), amps(part));
             let grounds: Vec<usize> = (0..def.pins.len()).filter(|&i| def.pins[i].kind == PinKind::Ground && p.pins[i].is_some()).collect();
             for &g in &grounds {
-                add(pin(g), -amps[part] / grounds.len() as f64);
+                add(pin(g), -amps(part) / grounds.len() as f64);
             }
             continue;
         }
@@ -58,10 +88,10 @@ pub fn supply_amps(d: &Design, runs: &[SimReport]) -> Vec<(PinRef, f64)> {
         let [a, b] = ends.map(|i| (pin(i), rail(pin(i))));
         let volts = |n: Option<NetId>| n.map(|n| if d.nets[n].kind == NetKind::Ground { 0.0 } else { d.nets[n].volts.unwrap_or(0.0) });
         match (a.1, b.1) {
-            (Some(_), Some(_)) if e.kind == ElementKind::Ldo || volts(a.1) >= volts(b.1) => makers.push((a.0, b.0, amps[part])),
-            (Some(_), Some(_)) => makers.push((b.0, a.0, amps[part])),
-            (Some(n), None) => add(a.0, if d.nets[n].kind == NetKind::Ground { -amps[part] } else { amps[part] }),
-            (None, Some(n)) => add(b.0, if d.nets[n].kind == NetKind::Ground { -amps[part] } else { amps[part] }),
+            (Some(_), Some(_)) if e.kind == ElementKind::Ldo || volts(a.1) >= volts(b.1) => makers.push((a.0, b.0, amps(part))),
+            (Some(_), Some(_)) => makers.push((b.0, a.0, amps(part))),
+            (Some(n), None) => add(a.0, if d.nets[n].kind == NetKind::Ground { -amps(part) } else { amps(part) }),
+            (None, Some(n)) => add(b.0, if d.nets[n].kind == NetKind::Ground { -amps(part) } else { amps(part) }),
             (None, None) => {}
         }
     }
@@ -77,7 +107,7 @@ pub fn supply_amps(d: &Design, runs: &[SimReport]) -> Vec<(PinRef, f64)> {
         let on_feed = d.parts[part].pins.iter().flatten().any(|&n| d.nets[n].kind == NetKind::Power && fed_from_outside(n));
         d.def(part).class == PartClass::Connector && on_feed
     };
-    let mut out = Vec::new();
+    let mut out = BTreeMap::new();
     for (net, mut pins) in nets {
         let mut doors: Vec<PinRef> = d.pins_on(net).map(|(r, _)| r).filter(|r| socket(r.part)).collect();
         // The contacts of the cable, not the shell around them.
@@ -95,9 +125,8 @@ pub fn supply_amps(d: &Design, runs: &[SimReport]) -> Vec<(PinRef, f64)> {
         for p in &doors {
             pins.insert(*p, -rest / doors.len() as f64);
         }
-        out.extend(pins);
+        out.insert(net, pins);
     }
-    out.sort_by_key(|(p, _)| *p);
     out
 }
 
@@ -111,7 +140,7 @@ mod tests {
         c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
     }
 
-    fn run(d: &Design, amps: &[(&str, f64)]) -> SimReport {
+    fn one(d: &Design, amps: &[(&str, f64)]) -> SimReport {
         let mut parts = vec![PartStress::default(); d.parts.len()];
         for (path, a) in amps {
             parts[d.part_by_path(path).unwrap()] = PartStress { avg_amps: *a, avg_watts: a * 2.0, ..PartStress::default() };
@@ -130,33 +159,51 @@ mod tests {
     #[test]
     fn everything_comes_from_the_socket_and_returns() {
         let d = sample();
-        let runs = [
-            run(&d, &[("mcu", 5e-3), ("oled", 8e-3), ("usb.ldo", 13e-3), ("rtop", 34e-6), ("rbot", 34e-6)]),
-            run(&d, &[("mcu", 3e-3), ("oled", 12e-3), ("usb.ldo", 16e-3)]),
-        ];
-        let all: BTreeMap<String, f64> = supply_amps(&d, &runs).into_iter().map(|(p, a)| (d.pin_path(p), a)).collect();
+        let nets =
+            balanced(&d, &one(&d, &[("mcu", 5e-3), ("oled", 8e-3), ("usb.ldo", 14e-3), ("rtop", 34e-6), ("rbot", 34e-6)]).nodes[0].parts);
+        for (net, pins) in &nets {
+            let sum: f64 = pins.values().sum();
+            assert!(sum.abs() < 1e-12, "{} {sum}", d.nets[*net].name);
+        }
+        let all: BTreeMap<String, f64> = nets.into_values().flatten().map(|(p, a)| (d.pin_path(p), a)).collect();
         let near = |pin: &str, a: f64| assert!((all[pin] - a).abs() < 1e-9, "{pin} {all:?}");
         near("mcu.VDD", 5e-3);
-        near("oled.VCC", 12e-3);
-        near("oled.GND", -12e-3);
-        near("usb.ldo.VIN", 16e-3);
+        near("oled.VCC", 8e-3);
+        near("oled.GND", -8e-3);
+        near("usb.ldo.VIN", 14e-3);
         // Balanced against what is taken, not against what was measured in it.
-        near("usb.ldo.VOUT", -17e-3);
+        near("usb.ldo.VOUT", -13e-3);
         near("rbot.B", -34e-6);
-        near("usb.j.VBUS", -16.034e-3);
-        for net in 0..d.nets.len() {
-            let sum: f64 = supply_amps(&d, &runs).iter().filter(|(p, _)| d.parts[p.part].pins[p.pin] == Some(net)).map(|x| x.1).sum();
-            assert!(sum.abs() < 1e-12, "{} {sum}", d.nets[net].name);
-        }
-        near("usb.j.GND", 17.034e-3);
+        near("usb.j.VBUS", -14.034e-3);
+        near("usb.j.GND", 13.034e-3);
         assert!(!all.contains_key("usb.j.SHELL") && !all.contains_key("link.P4"), "{all:?}");
+    }
+
+    #[test]
+    fn scenarios_stay_apart() {
+        let d = sample();
+        let runs = [
+            one(&d, &[("mcu", 5e-3), ("oled", 8e-3), ("usb.ldo", 13e-3)]),
+            one(&d, &[("mcu", 3e-3), ("oled", 12e-3), ("usb.ldo", 15e-3)]),
+            // Hardly more than in the first at one pin, less at the other.
+            one(&d, &[("mcu", 5.1e-3), ("oled", 1e-3), ("usb.ldo", 6.1e-3)]),
+        ];
+        let all = currents(&d, &runs);
+        let of = |net: &str| -> Vec<Vec<f64>> {
+            all[&d.net_by_name(net).unwrap()].iter().map(|c| c.values().filter(|a| **a > 0.0).copied().collect()).collect()
+        };
+        let mut both = of("V3V3");
+        both.iter_mut().for_each(|c| c.sort_by(f64::total_cmp));
+        assert_eq!(both, [[3e-3, 12e-3], [5e-3, 8e-3]]);
+        // The regulator is all there is on it.
+        assert_eq!(of("VBUS"), [[15e-3]]);
         assert_eq!(watts(&d, &runs)[d.part_by_path("oled").unwrap()], 24e-3);
     }
 
     #[test]
     fn nothing_runs_nothing_flows() {
         let d = sample();
-        assert_eq!(supply_amps(&d, &[]), []);
+        assert!(currents(&d, &[]).is_empty() && currents(&d, &[one(&d, &[])]).is_empty());
         assert_eq!(watts(&d, &[]), vec![0.0; d.parts.len()]);
     }
 }

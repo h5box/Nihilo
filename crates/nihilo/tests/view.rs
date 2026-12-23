@@ -282,6 +282,26 @@ fn waves_and_pictures_are_those_that_were_recorded() {
     browse("samples", &dir, &json!({ "page": whole(&dir), "volts": volts.collect::<Vec<_>>(), "films": films, "dark": dark }));
 }
 
+/// A device that has gone to sleep is not shown asleep.
+#[test]
+fn a_run_opens_where_something_can_be_seen() {
+    let dir = Dir::new("first");
+    let mut s = Show::whole(sentinel());
+    s.runs.truncate(1);
+    let end = s.runs[0].seconds;
+    let awake = dir.write("awake.html", &page(&s.scene()));
+    let part = s.runs[0].nodes[0].frames[0].part;
+    let frame = |at: f64, shade: u8| Frame { part, at, width: 128, height: 64, channels: 1, pixels: base64::encode(&[shade; 128 * 64]) };
+    let n = &mut s.runs[0].nodes[0];
+    n.frames = vec![frame(0.0, 0), frame(0.2, 90), frame(0.3, 200), frame(0.7, 0)];
+    // Its lights do not count either: nobody knows when they were on.
+    n.waves.clear();
+    let asleep = dir.write("asleep.html", &page(&s.scene()));
+    s.runs[0].nodes[0].frames = vec![frame(0.0, 0)];
+    let never = dir.write("never.html", &page(&s.scene()));
+    browse("first", &dir, &json!({ "opens": [(awake, end), (asleep, 0.3), (never, end)] }));
+}
+
 /// The last thing that a display showed.
 fn screens(s: &Show) -> Vec<Value> {
     let lit = |f: &&Frame| base64::decode(&f.pixels).unwrap().iter().any(|v| *v > 0);

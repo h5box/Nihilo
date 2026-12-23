@@ -324,7 +324,8 @@ details[open] > summary > .kind::before { transform: rotate(45deg); }
   .two { grid-template-columns: minmax(0, 1fr); }
   .stage { height: min(440px, 62vh); }
   .tile { padding: 13px 14px; }
-  .tile .value { font-size: 23px; }
+  /* Three digits twice, and the sign behind them, in one line of the narrowest phone. */
+  .tile .value { font-size: clamp(16px, 5.2vw, 23px); }
   .tile.long .value { font-size: 17px; line-height: 1.75; }
   .verdict { padding: 16px; }
   .time { flex-wrap: wrap; gap: 8px 14px; }

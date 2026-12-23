@@ -1,4 +1,5 @@
 //! The program as a person or an agent uses it.
+#![allow(dead_code)] // no test needs all of it
 
 use serde_json::Value;
 use std::path::{Path, PathBuf};

@@ -736,9 +736,11 @@ tracks wider, use more than one via, or order thicker copper (`copper 70um`).
 A signal takes longer from low to high or back than its standard allows; there is one for
 I2C, by the clock of the bus. Or it does not reach a level that all of its receivers
 understand. As a warning: more than 80 % of the time, or less than a tenth of the supply
-between level and threshold. Slow I2C lines need smaller pull-ups or less capacitance; weak
-levels come from a load that is too strong for the driver, or from parts with different
-supplies on one net.
+between level and threshold, the reserve that I2C asks for against noise. Slow I2C lines need
+smaller pull-ups or less capacitance. Weak levels come from a load that is too strong for the
+driver, as a small pull-up is for a line that has to get low, or from parts with different
+supplies on one net. The message names the receiver that asks for most, the help the driver
+that can do least; whether the two ever talk to each other is not looked at.
 
 ### P005 - Radiates too much
 
@@ -1038,6 +1040,19 @@ chip empty until it writes it, and measures. The simulated good board does not g
 that. Most often a supply rises too slowly behind the current limit, or the chip holds its
 programming pin. The message names the step and what was read there. No plan is written,
 because it would fail every board.
+
+### Q008 - No room for a contact
+
+The net has a test point, but a contact there would stand less than 2.4 mm from the one of
+another net: the usual spring contacts do not fit any closer. The net is not measured. Move
+the test point, or give the net another one.
+
+### Q009 - Contacts on both sides
+
+Spring contacts reach most nets from the solder side, but the one named only from the
+component side, usually because the source has a test point of its own and does not say where
+it goes. The jig then needs a second plate that comes down on the board, which costs more
+and takes the operator longer. `place NAME bottom` brings the test point to the others.
 
 ## Files and tools
 

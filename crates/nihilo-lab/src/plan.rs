@@ -66,7 +66,8 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
     let seconds = station::time::LOAD + station::time::UNLOAD + choice.steps.iter().map(|s| all[*s].seconds).sum::<f64>();
     let steps = joined(&all, &steps, &choice.steps);
     let used = nets_of(&steps, &wires);
-    let probes = probes::probes(d, l, &used);
+    let probes = probes::some(d, l, &wires.nets, &used);
+    notes.extend(probes::both_sides(d, l, &probes));
     Ok(TestPlan { probes, serial: wires.serial, steps, seconds, notes })
 }
 
