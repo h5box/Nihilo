@@ -309,7 +309,7 @@ mod tests {
             assert!(text.len() < 12_000, "{word}: {} bytes", text.len());
         }
         assert!(found("expect lit").len() < found("expect").len());
-        assert!(found("hal_ms").contains("from `nihilo explain hal`"));
+        assert!(found("hal_millis").contains("from `nihilo explain hal`"));
         assert!(found("nh_wake_at").contains("from `nihilo explain model`"));
         for none in ["lorem", "", " ", "`"] {
             assert_eq!(passages(none), None, "{none:?}");

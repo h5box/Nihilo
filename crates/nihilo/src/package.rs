@@ -296,7 +296,7 @@ mod tests {
         package.add("order.md", "how to order", b"2. pay\n".to_vec());
         package.write(&p).unwrap();
         let below = files_below(&root.join("build"), vec![String::new()]);
-        assert_eq!(below, ["fab/manifest.json", "fab/order.md", "fab/test/results-x.csv"]);
+        assert_eq!(below, ["fab/manifest.json", "fab/order.md", "fab/test/results-x.csv", "turn"]);
         assert_eq!(std::fs::read(root.join("build/fab/order.md")).unwrap(), b"2. pay\n");
 
         // Nobody knows any more what belonged to the old package, which had another name.

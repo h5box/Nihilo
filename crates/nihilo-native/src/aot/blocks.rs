@@ -150,7 +150,7 @@ impl<'a> Finder<'a> {
     /// Words of the image that hold the address of an instruction: tables of a
     /// `switch`, of handlers.
     fn mark_addresses_in_data(&mut self) {
-        let words = self.image.chunks_exact(4).map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]]) & !1);
+        let words = self.image.as_chunks().0.iter().map(|w| u32::from_le_bytes(*w) & !1);
         let found: Vec<u32> = words.filter(|w| self.ops.contains_key(w)).collect();
         self.starts.extend(found);
     }

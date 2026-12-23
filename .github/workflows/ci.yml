@@ -23,9 +23,15 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang-format-18
+      # A fixed version: every new one finds something else.
+      - run: rustup toolchain install 1.100.0 --profile minimal -c clippy -c rustfmt && rustup default 1.100.0
       - run: cargo fmt --check
       - run: git ls-files '*.c' '*.h' | grep -v font8x8.h | xargs clang-format-18 --dry-run -Werror
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      # The oldest Rust that Cargo.toml promises.
+      - run: rustup toolchain install 1.89.0 --profile minimal
+      - run: cargo +1.89.0 check --workspace --locked
 
   test:
     name: ${{ matrix.part }}
@@ -50,6 +56,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Compiler and referees
+        timeout-minutes: 15
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 \

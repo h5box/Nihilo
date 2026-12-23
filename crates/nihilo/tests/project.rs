@@ -189,7 +189,7 @@ fn a_run_that_breaks_down_hides_no_other() {
     let main = std::fs::read_to_string(dir.0.join("hw/main.nhl")).unwrap();
     let host = "        host: UsbHost\n";
     assert!(main.contains(host));
-    let main = main.replace(host, &format!("{host}        bomb: Bomb\n        bomb.A -- status\n        bomb.GND -- GND\n"));
+    let main = main.replace(host, &format!("{host}        bomb: Bomb\n        bomb.A -- V3V3\n        bomb.GND -- GND\n"));
     write(
         "hw/main.nhl",
         &format!("use test/bomb\n{main}\nscenario bang for 100ms {{\n    at 50ms bomb.fuse = 1\n    expect volts GND 0V..0V\n}}\n"),

@@ -170,7 +170,7 @@ pub fn bounds(a: &[Polygon]) -> Option<Rect> {
 pub fn triangulate(p: &Polygon) -> (Vec<Point>, Vec<[u32; 3]>) {
     let t = rings(std::slice::from_ref(p)).triangulate().into_triangulation::<u32>();
     let points = t.points.into_iter().map(from_grid).collect();
-    (points, t.indices.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect())
+    (points, t.indices.as_chunks().0.to_vec())
 }
 
 #[cfg(test)]

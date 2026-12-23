@@ -248,7 +248,7 @@ fn crossings(a: &[Polygon], y: f64) -> Vec<(f64, f64)> {
     let hits = edges(a).filter(|(p, q)| (p.1 > y) != (q.1 > y));
     let mut x: Vec<f64> = hits.map(|(p, q)| p.0 + (y - p.1) / (q.1 - p.1) * (q.0 - p.0)).collect();
     x.sort_by(f64::total_cmp);
-    x.chunks_exact(2).map(|w| (w[0], w[1])).collect()
+    x.as_chunks().0.iter().map(|[from, to]| (*from, *to)).collect()
 }
 
 #[cfg(test)]

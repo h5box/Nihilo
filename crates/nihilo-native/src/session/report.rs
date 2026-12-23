@@ -179,7 +179,8 @@ fn wave(r: &mut Reader, step: f64, seconds: impl Fn(u64) -> f64) -> Option<Wave>
             point => points.push(point),
         }
     }
-    let stretches: Vec<(usize, usize)> = borders.chunks_exact(2).map(|b| (b[0], b[1])).filter(|(from, to)| from < to).collect();
+    let stretches: Vec<(usize, usize)> =
+        borders.as_chunks().0.iter().map(|[from, to]| (*from, *to)).filter(|(from, to)| from < to).collect();
     Some(Wave { net, points, pulses: (!stretches.is_empty()).then_some(Pulses { step, stretches }) })
 }
 

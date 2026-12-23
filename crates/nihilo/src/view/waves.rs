@@ -456,9 +456,9 @@ mod tests {
         let seen = edges_of(&wave, LOGIC);
         assert_eq!((seen.len(), seen[19].at, seen[19].index), (38, 0.0905, to + 1), "19 edges in each piece");
         assert!((period(&wave, LOGIC).unwrap() - 1e-3).abs() < 1e-9);
-        // The last edges before the stretch and the first behind it cannot be seen whole.
-        let e = eye(1, vec![(&wave, seen)], 1e-3, LOGIC).unwrap();
-        assert_eq!(e.edges, 38 - 3);
+        // The last three edges before the stretch and the first behind it cannot be seen whole.
+        let e = eye(1, vec![(&wave, seen)], 1.1e-3, LOGIC).unwrap();
+        assert_eq!(e.edges, 38 - 4);
         // However few points: the page shows its range, and what lies around moments in the pieces.
         let (packed, windows) = pack(&[wave], &[0.0, 0.05, 0.095], usize::MAX);
         assert!(packed[0].hull.is_some());

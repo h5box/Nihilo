@@ -64,8 +64,8 @@ impl Canvas {
             cover.fill(0.0);
             for crossing in &mut crossings[i * FINE..(i + 1) * FINE] {
                 crossing.sort_by(f64::total_cmp);
-                for pair in crossing.chunks_exact(2) {
-                    let (from, to) = (pair[0].clamp(left, right), pair[1].clamp(left, right));
+                for [from, to] in crossing.as_chunks().0 {
+                    let (from, to) = (from.clamp(left, right), to.clamp(left, right));
                     for x in (from as usize)..(to.ceil() as usize) {
                         let part = (to.min(x as f64 + 1.0) - from.max(x as f64)).max(0.0);
                         cover[x - columns.start] += part as f32 / FINE as f32;

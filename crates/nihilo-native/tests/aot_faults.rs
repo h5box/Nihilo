@@ -173,7 +173,7 @@ fn addresses(f: &Firmware, cases: usize) -> BTreeMap<String, u32> {
     let elf = Elf::parse(&std::fs::read(&f.elf).unwrap()).unwrap();
     let mut found: BTreeMap<String, u32> = elf.symbols.into_iter().map(|s| (s.name, s.address)).collect();
     let (main, places) = (found["main"], (found["places"] - f.base) as usize);
-    let words = f.image[places..].chunks_exact(4).map(|w| u32::from_le_bytes(w.try_into().unwrap()));
+    let words = f.image[places..].as_chunks().0.iter().map(|w| u32::from_le_bytes(*w));
     for (i, offset) in words.take(LABELS.len() * cases).enumerate().filter(|(_, offset)| *offset != 0) {
         found.insert(format!("{}_{}", LABELS[i % LABELS.len()], i / LABELS.len()), main + offset);
     }

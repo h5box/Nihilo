@@ -69,7 +69,7 @@ mod tests {
                 let p = (-10.0 + 0.13 * i as f64, -10.0 + 0.11 * j as f64);
                 let expected = polygons.iter().position(|q| contains(std::slice::from_ref(q), p));
                 assert_eq!(locator.find(p), expected, "{p:?}");
-                found[expected.map_or(3, |e| e)] += 1;
+                found[expected.unwrap_or(3)] += 1;
             }
         }
         assert!(found.iter().all(|f| *f > 100), "{found:?}");

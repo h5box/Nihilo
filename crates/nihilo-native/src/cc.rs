@@ -237,11 +237,14 @@ impl Cc {
     fn complaints(&self, said: &[u8], about: &Path) -> Diags {
         let mut diags = Diags::default();
         let text = String::from_utf8_lossy(said);
+        // `clang-18: error: linker command failed with exit code 1`
+        let program = Path::new(&self.clang).file_stem().unwrap_or_default().to_string_lossy();
         for line in text.lines() {
             if let (Some(user), Some(last)) = (line.strip_prefix(">>> referenced by "), diags.0.last_mut()) {
                 last.help.get_or_insert_with(|| format!("used in {user}"));
             }
-            if line.starts_with("clang: error: ") && line.contains(" command failed ") && !diags.0.is_empty() {
+            let own = line.strip_prefix(&*program).and_then(|l| l.strip_prefix(": error: "));
+            if own.is_some_and(|l| l.contains(" command failed ")) && !diags.0.is_empty() {
                 continue;
             }
             // fw/main.c:12:5: error: expected ';'

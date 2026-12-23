@@ -104,9 +104,7 @@ fn the_project_asks_for_what_the_factory_wants() {
 fn pads_of_one_pin_may_touch() {
     let mut b = bench();
     // Two pads of pin 4, which leads nowhere, overlap. A third without a pin is too much.
-    for part in 0..2 {
-        b.d.parts[part].pins[3] = None;
-    }
+    b.d.parts.iter_mut().take(2).for_each(|part| part.pins[3] = None);
     let t = b.net(T);
     b.cut(T);
     b.d.nets[t].pins.clear();
@@ -793,9 +791,7 @@ fn parts_and_wishes() {
     for (x, right) in [(12.001, true), (11.99, false)] {
         let mut b = bench();
         b.l.tracks.clear();
-        for part in 0..2 {
-            b.d.parts[part].pins.fill(None);
-        }
+        b.d.parts.iter_mut().take(2).for_each(|part| part.pins.fill(None));
         b.l.placements[1].x_mm = x;
         if right { b.is_right() } else { drop(b.is_wrong("F020")) }
     }
