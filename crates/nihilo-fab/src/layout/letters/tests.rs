@@ -161,6 +161,28 @@ fn designators_are_closest_to_their_parts() {
 }
 
 #[test]
+fn a_name_is_as_visible_as_its_part() {
+    let d = design_of(&Recipe { display: true, lights: 1, ..Recipe::default() }.source((60.0, 40.0)));
+    let part = |path: &str| d.part_by_path(path).unwrap();
+    let at = |part: PartId, x_mm: f64| Placement { part, x_mm, y_mm: 20.0, rot_deg: 0.0, layer: Layer::Top };
+    let display = at(part("oled"), 30.0);
+    let (plan, low, _) = place::needs(&d, display.part).body.unwrap();
+    let body = place::rect(&display, &plan);
+    assert!(low >= place::AIR_MM, "something fits below it");
+    let mut below = 0;
+    // A resistor comes out from below it, a tenth of a millimetre at a time.
+    for k in -20..=20 {
+        let r = at(part("rl0"), body.bounds().max.0 + 0.1 * f64::from(k));
+        let l = Layout { placements: vec![display, r], ..Layout::default() };
+        let sides = Layer::ALL.map(|layer| Side::new(&d, &l, layer));
+        let covered = offered(&designators(&d, &l, &sides, 0)[1]).filter(|t| legible::is_below(&d, t, &body)).count();
+        assert!(k <= 0 || covered == 0, "{covered} places below the display for the name of what stands beside it, step {k}");
+        below += covered;
+    }
+    assert!(below > 0, "what is below it is named there");
+}
+
+#[test]
 fn names_of_pins_are_closest_to_their_pads() {
     let board = "text \"GND\" near link0.P1\n text \"TX\" near link0.P2\n text \"7V\" near link0.P3\n text \"L\" near link0.P4";
     let d = design_of(&Recipe { dividers: 6, lights: 4, links: 1, board, ..Recipe::default() }.source((34.0, 26.0)));

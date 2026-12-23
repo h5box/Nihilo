@@ -2,16 +2,17 @@
 
 use super::alike::Order;
 use super::cost::Arrangement;
-use super::model::{Freedom, Model};
+use super::model::{Freedom, Model, Pose};
 use super::random::Random;
 use super::search::{Plan, Search};
 use super::{PLAN, Placer, placements};
-use crate::layout::{devices, side_by_side};
+use crate::layout::letters::letters;
+use crate::layout::{devices, legible, side_by_side};
 use nihilo_geom::Shape;
 use nihilo_geom::copper::Origin;
-use nihilo_geom::place::{Footing, misses, outline};
+use nihilo_geom::place::{Footing, clashes, fixed, misses, outline};
 use nihilo_geom::surface::{INK_GAP_MM, Mark, ink, openings};
-use nihilo_ir::{Design, Layout, Placement};
+use nihilo_ir::{Design, Layer, Layout, Placement};
 
 #[path = "../../../tests/layout/measure.rs"]
 #[allow(dead_code)]
@@ -94,6 +95,42 @@ fn wishes_agree_with_the_rules() {
             assert!((quick - slow).abs() < if odd { 2.0 } else { 0.01 }, "{quick} {slow}");
         }
     }
+}
+
+/// A header at the edge, and a resistor somewhere on its other side.
+#[test]
+fn room_for_the_names_of_pins_agrees_with_the_letters() {
+    const NAMES: [&str; 4] = ["GND", "TX", "RX", "3V3"];
+    let texts = [0, 1, 2, 3].map(|i| format!("text \"{}\" near link0.P{}\n", NAMES[i], i + 1)).concat();
+    let board = format!("place link0 edge right at 15mm\n {texts}");
+    let d = devices::design_of(&devices::Recipe { links: 1, lights: 1, board: board.leak(), ..Default::default() }.source((40.0, 30.0)));
+    let [header, resistor] = ["link0", "rl0"].map(|path| d.part_by_path(path).unwrap());
+    let m = Model::of(&d, &[header, resistor]);
+    let names = *m.letters_of[0].iter().find(|i| m.items[**i].stances[0].ink.len() == NAMES.len()).unwrap();
+    let mut r = Random::new(6);
+    let (mut roomy, mut unseen) = (0, 0);
+    for _ in 0..250 {
+        let (x, y, turn) = (29.0 + 8.0 * r.share(), 9.0 + 12.0 * r.share(), r.below(4));
+        let beside = Placement { part: resistor, x_mm: x, y_mm: y, rot_deg: 90.0 * turn as f64, layer: Layer::Top };
+        let mut l = Layout { placements: vec![fixed(&d, header).unwrap(), beside], ..Layout::default() };
+        if !clashes(&d, &l.placements).is_empty() {
+            continue;
+        }
+        let mut poses = vec![m.items[0].home; m.items.len()];
+        poses[1] = Pose { x, y, turn };
+        let room = (0..m.items[names].stances.len()).step_by(4).any(|way| {
+            poses[names].turn = way;
+            let a = Arrangement::new(&m, poses.clone());
+            let own = m.items[names].stances[way].cost;
+            own < 10.0 && a.between(names, names).soft == own && a.between(names, 1).soft == 0.0
+        });
+        l.texts = letters(&d, &l).texts;
+        let in_line = legible::in_line(&d, &l, &NAMES);
+        assert!(in_line || !room, "{:?} {:?}", l.placements, l.texts);
+        roomy += usize::from(room);
+        unseen += usize::from(in_line && !room);
+    }
+    assert!(roomy > 50 && unseen < roomy / 4, "{roomy} {unseen}");
 }
 
 /// The parts of every repeated circuit by their names, unit by unit.

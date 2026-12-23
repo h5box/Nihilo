@@ -505,8 +505,8 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
         let r = &d.board.rules;
         (font::width(text) * r.silk_text_mm + r.silk_width_mm, r.silk_text_mm + r.silk_width_mm)
     };
-    // Names of pins, by item: with their pads and sizes.
-    let mut pins: BTreeMap<usize, Vec<(usize, Size)>> = BTreeMap::new();
+    // Names of pins, by item.
+    let mut pins: BTreeMap<usize, Vec<PinName>> = BTreeMap::new();
     for t in &d.board.texts {
         match t.place {
             TextPlace::At { x_mm, y_mm, rot_deg } => {
@@ -520,15 +520,18 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
             TextPlace::Near { part, pin } => {
                 let Some(i) = index(part) else { continue };
                 match pin.and_then(|pin| pads_of(d, part, pin).first().copied()) {
-                    Some(pad) => pins.entry(i).or_default().push((pad, size(&t.text))),
+                    Some(pad) => {
+                        let copper = &d.footprint(part).pads[pad];
+                        let name = PinName { pad, half: copper.w.min(copper.h) / 2.0, size: size(&t.text) };
+                        pins.entry(i).or_default().push(name);
+                    }
                     None => add(Freedom::Beside(i), Layer::Top, nowhere, name(&parts[i], size(&t.text), Layer::Top), true),
                 }
             }
         }
     }
     for (i, texts) in pins {
-        let pads = &d.footprint(parts[i].part.expect("only parts so far")).pads;
-        add(Freedom::Beside(i), Layer::Top, nowhere, names_of_pins(&parts[i], pads, &texts, Layer::Top), true);
+        add(Freedom::Beside(i), Layer::Top, nowhere, names_of_pins(&parts[i], &texts, Layer::Top), true);
     }
     for (i, item) in parts.iter().enumerate() {
         let part = &d.parts[item.part.expect("only parts so far")];
@@ -563,24 +566,36 @@ fn name(item: &Item, size: Size, layer: Layer) -> Vec<Stance> {
     (0..4 * spots[0].len()).map(stance).collect()
 }
 
+struct PinName {
+    pad: usize,
+    /// From the middle of the pad to the side that is closest to it.
+    half: f64,
+    size: Size,
+}
+
 /// The names of pins stand all on the same side of their part.
-fn names_of_pins(item: &Item, pads: &[Pad], texts: &[(usize, Size)], layer: Layer) -> Vec<Stance> {
+fn names_of_pins(item: &Item, texts: &[PinName], layer: Layer) -> Vec<Stance> {
     /// Worse than any detour.
     const ENTANGLED: f64 = 100.0;
+    /// By how much what stands on their other side has to be farther away from
+    /// them than their pins.
+    const ALOOF_MM: f64 = 0.1;
     let spots = [0, 1, 2, 3].map(|turn| {
         let s = &item.stances[turn];
-        texts.iter().map(|(pad, size)| spots::beside(s.contacts[*pad].at, visible(s), *size, LETTER_GAP_MM)).collect::<Vec<_>>()
+        texts.iter().map(|t| spots::beside(s.contacts[t.pad].at, visible(s), t.size, LETTER_GAP_MM)).collect::<Vec<_>>()
     });
     let stance = |k: usize| {
         let all = spots[k % 4].iter().map(|s| &s[k / 4]);
-        let blocks: Vec<Block> = all.clone().zip(texts).map(|(s, (_, size))| letters_at(s, *size)).collect();
+        let blocks: Vec<Block> = all.clone().zip(texts).map(|(s, t)| letters_at(s, t.size)).collect();
         let entangled = blocks.iter().enumerate().any(|(i, a)| blocks[..i].iter().any(|b| a.gap(b) < LETTER_GAP_MM));
         let cost = if entangled { ENTANGLED } else { all.map(|s| s.cost).fold(0.0, f64::max) };
-        // Other pads have to be clearly farther from the middle of a name than its pin.
-        let rooms = |(b, (pad, _)): (&Block, &(usize, Size))| {
-            let (at, middle) = (item.stances[k % 4].contacts[*pad].at, ((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0));
-            let own = Block::new(at, at, pads[*pad].w.min(pads[*pad].h) / 2.0);
-            [Block { round: LETTER_GAP_MM, ..*b }, Block::new(middle, middle, own.gap_to(middle) + CLEARLY_CLOSER_MM)]
+        // What stands on their other side has to be clearly farther away from them than
+        // their pins, or they would name it: from the letters and from their middle.
+        let rooms = |(b, t): (&Block, &PinName)| {
+            let (at, middle) = (item.stances[k % 4].contacts[t.pad].at, ((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0));
+            let own = Block::new(at, at, t.half);
+            let round = LETTER_GAP_MM.max(own.gap(b) + ALOOF_MM);
+            [Block { round, ..*b }, Block::new(middle, middle, own.gap_to(middle) + CLEARLY_CLOSER_MM)]
         };
         let rooms = blocks.iter().zip(texts).flat_map(rooms).collect();
         Stance::of_letters(blocks, rooms, layer, cost)
