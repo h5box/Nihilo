@@ -10,6 +10,9 @@ use nihilo_ir::{Diags, Goal, Sense};
 const LISTED: usize = 3000;
 /// Share of the volume of the front that is worth a simulation.
 const WORTHWHILE: f64 = 1e-3;
+/// Volumes reach this far where the worst score lies at 1. Close to it, the ends of a
+/// front would hardly count, and would be looked for last.
+const REFERENCE: f64 = 1.4;
 /// Models err more than they think. Before the search ends, so many times more.
 const DOUBT: f64 = 3.0;
 /// Simulated at a time. Not the number of processors: what is tried must not depend
@@ -204,7 +207,7 @@ struct Outlook<'a> {
     /// Lines that rank.
     ranking: Vec<usize>,
     guesses: Vec<Guess>,
-    /// For each goal the best and the worst turned score of those that hold.
+    /// For each goal the best and the worst turned score of those that hold or may.
     spans: Vec<(f64, f64)>,
 }
 
@@ -214,7 +217,9 @@ impl<'a> Outlook<'a> {
         o.guesses = t.untried().into_iter().map(|i| o.guess(i)).collect();
         let holding = t.rows.iter().enumerate().filter_map(|(i, r)| Some((i, r.verdict.as_ref().filter(|v| v.holds())?)));
         let mut seen: Vec<Vec<f64>> = holding.filter_map(|(i, v)| Some(t.rated(models, i, v)?.scores)).collect();
-        seen.extend(o.guesses.iter().filter(|g| g.chance > 0.2).map(|g| o.hope(g, 0.0)));
+        // Of the others what they may reach, which after one run is a lot.
+        let likely = o.guesses.iter().filter(|g| g.chance > 0.2);
+        seen.extend(likely.flat_map(|g| [-1.0, 1.0].map(|bold| o.hope(g, bold))));
         let ends = |g: usize| {
             let all = seen.iter().map(|s| s[g]).filter(|x| x.is_finite());
             let (low, high) = all.fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), x| (a.min(x), b.max(x)));
@@ -270,7 +275,7 @@ impl<'a> Outlook<'a> {
         if front.is_empty() || self.ranking.is_empty() {
             return 1.0;
         }
-        let reference = vec![1.1; self.ranking.len()];
+        let reference = vec![REFERENCE; self.ranking.len()];
         let better = [front, &[self.unit(&self.hope(g, bold))]].concat();
         hypervolume(&better, &reference) - hypervolume(front, &reference)
     }
