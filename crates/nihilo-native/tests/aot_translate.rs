@@ -64,10 +64,12 @@ fn damaged_files() {
     let elf = directory("translate-damaged").join("damaged.elf");
     let mut random = Random(11);
     let mut fine = 0;
-    for flash_base in [good.base, 0xffff_0000] {
+    let flash_bytes = good.image.len() as u32;
+    // The second time it ends where the address space does.
+    for flash_base in [good.base, flash_bytes.wrapping_neg()] {
         let f = Firmware { elf: elf.clone(), base: flash_base, ..good.clone() };
-        let mcu = McuInfo { flash_base, flash_bytes: f.image.len().next_multiple_of(4) as u32, ..mcu("rv32ec") };
-        let end = flash_base.wrapping_add(mcu.flash_bytes);
+        let mcu = McuInfo { flash_base, flash_bytes, ..mcu("rv32ec") };
+        let end = flash_base.wrapping_add(flash_bytes);
         for _ in 0..300 {
             let mut bad = bytes.clone();
             for _ in 0..1 + random.below(20) {
