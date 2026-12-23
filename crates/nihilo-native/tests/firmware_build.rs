@@ -4,6 +4,7 @@ mod cpu;
 
 use nihilo_ir::{BehaviorKind, Design, Diag, Diags, McuInfo, Severity};
 use nihilo_lang::{Project, Registry};
+use nihilo_native::elf::Elf;
 use nihilo_native::{Firmware, build_firmware};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -454,6 +455,24 @@ fn full_memories() {
     ];
     assert_eq!(lines(&over), expected);
     assert_eq!(over.0[1].data, serde_json::json!({ "memory": "flash", "needed": 65540, "available": 65536 }));
+}
+
+/// Linker scripts of vendors keep room for heap and stack, which is not static
+/// data.
+#[test]
+fn room_for_the_stack() {
+    let plain = project("firmware-room", &[("fw/main.c", "int zeros[10];\nint main(void) { return zeros[3]; }\n")]);
+    let mut p = plain.clone();
+    with_script(&mut p, |s| {
+        let room = ".heap (NOLOAD) : { . = . + 1K; } > RAM\n.stack ORIGIN(RAM) + LENGTH(RAM) - 256 (NOLOAD) : { . = . + 256; } > RAM\n";
+        s.replace("_data_kept =", &format!("{room}_data_kept ="))
+    });
+    let (plain, f) = (built(&plain), built(&p));
+    let elf = Elf::parse(&std::fs::read(&f.elf).unwrap()).unwrap();
+    let room = |name: &str| elf.sections.iter().find(|s| s.name == name).map(|s| (s.address, s.size));
+    assert_eq!(room(".stack"), Some((0x2000_7f00, 256)));
+    assert_eq!(room(".heap"), Some((0x2000_0000 + f.ram_bytes, 1024)));
+    assert_eq!((f.ram_bytes, f.image), (plain.ram_bytes, plain.image));
 }
 
 /// The place in the text as it is now, also when the object comes from an
