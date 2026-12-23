@@ -27,13 +27,19 @@ enum {
 #define QUIET_AMPS 1e-6
 #define COLOUR_AMPS 12e-3
 
+/* Light in millicandela of green, red and blue at 3.0, 3.1, 3.2 and 3.3 V, read off a
+ * curve. It hardly grows beyond that. */
+enum { GREEN, RED, BLUE, COLOURS };
+static const uint16_t LIGHT[][COLOURS] = {{585, 300, 163}, {617, 308, 185}, {682, 315, 205}, {712, 315, 220}};
+#define LEAST_VOLTS 3.3
+
 enum { ALL_BITS = 24 };
 
 /* What the chip does next with the bit that began at `begin`. */
 typedef enum { REST, ECHO, DECIDE, FINISH } step;
 
 /* Things worth saying once. */
-enum { ODD_PULSE = 1, LONG_PULSE = 2, SHORT_PAUSE = 4, LONG_PAUSE = 8, SHORT_BIT = 16, CUT_OFF = 32 };
+enum { ODD_PULSE = 1, LONG_PULSE = 2, SHORT_PAUSE = 4, LONG_PAUSE = 8, SHORT_BIT = 16, CUT_OFF = 32, LOW_SUPPLY = 64 };
 
 typedef struct pixel {
     uint32_t kept;  /* green, red, blue, as received */
@@ -104,6 +110,12 @@ static void show(nh_part *p, pixel *x) {
     nh_load(p, PIN_VDD, QUIET_AMPS + COLOUR_AMPS * sum / 255);
 }
 
+static void check_supply(nh_part *p, pixel *x) {
+    double volts = nh_volts(p, PIN_VDD);
+    if (volts < LEAST_VOLTS && first(x, LOW_SUPPLY))
+        nh_note(p, "at %.2f V the colours are weaker, blue most of all: it needs at least %.1f V", volts, LEAST_VOLTS);
+}
+
 static void reset(nh_part *p, pixel *x) {
     if (x->bits == ALL_BITS)
         x->shown = x->kept;
@@ -112,6 +124,7 @@ static void reset(nh_part *p, pixel *x) {
     x->bits = 0;
     x->receiving = false;
     show(p, x);
+    check_supply(p, x);
 }
 
 static void decide(nh_part *p, pixel *x) {
@@ -182,14 +195,24 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     plan(p, state);
 }
 
+/* What the supply leaves of a colour. */
+static uint8_t weaken(double value, double volts, int colour) {
+    if (volts >= LEAST_VOLTS)
+        return (uint8_t)value;
+    double step = volts > 3 ? (volts - 3) * 10 : 0;
+    int row = (int)step;
+    double light = LIGHT[row][colour] + (step - row) * (LIGHT[row + 1][colour] - LIGHT[row][colour]);
+    return (uint8_t)(value * light / LIGHT[3][colour] + 0.5);
+}
+
 static void frame(nh_part *p, const void *state, nh_frame *out) {
     const pixel *x = state;
-    (void)p;
+    double volts = nh_volts(p, PIN_VDD);
     out->width = out->height = 1;
     out->rgb = true;
-    out->pixels[0] = (uint8_t)(x->shown >> 8);
-    out->pixels[1] = (uint8_t)(x->shown >> 16);
-    out->pixels[2] = (uint8_t)x->shown;
+    out->pixels[0] = weaken(x->shown >> 8 & 255, volts, RED);
+    out->pixels[1] = weaken(x->shown >> 16 & 255, volts, GREEN);
+    out->pixels[2] = weaken(x->shown & 255, volts, BLUE);
 }
 
 const nh_model ws2812b = {

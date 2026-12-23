@@ -56,6 +56,30 @@ static void shows_a_colour_after_the_reset(void) {
     bench_free(b);
 }
 
+/* Page 4, brightness over supply: 712, 315 and 220 mcd of green, red and blue at
+ * 3.3 V, not more above, and less below. */
+static void gets_weaker_below_its_supply(void) {
+    static const struct {
+        double volts, green, red, blue;
+    } curve[] = {{2.9, 585, 300, 163}, {3.0, 585, 300, 163},    {3.1, 617, 308, 185}, {3.15, 649.5, 311.5, 195},
+                 {3.2, 682, 315, 205}, {3.29, 709, 315, 218.5}, {3.3, 712, 315, 220}, {5.3, 712, 315, 220}};
+    for (int i = 0; i < 8; i++) {
+        bench *b = powered();
+        bench_volts(b, PIN_VDD, curve[i].volts);
+        send(b, 0xc8c8c8);
+        reset(b);
+        uint8_t *shown = bench_frame(b).pixels;
+        CHECK_NEAR(shown[0], 200 * curve[i].red / 315, 0.51);
+        CHECK_NEAR(shown[1], 200 * curve[i].green / 712, 0.51);
+        CHECK_NEAR(shown[2], 200 * curve[i].blue / 220, 0.51);
+        send(b, 0xffffff);
+        reset(b);
+        CHECK((strstr(bench_log(b), "at least 3.3 V") != NULL) == (curve[i].volts < 3.3));
+        CHECK(strlen(bench_log(b)) < 100 && bench_faults(b) == 0); /* once */
+        bench_free(b);
+    }
+}
+
 /* 12 mA per colour at full brightness, 1 uA for the chip. */
 static void draws_current_per_colour(void) {
     static const struct {
@@ -307,6 +331,7 @@ static void starts_with_a_high_line(void) {
 
 int main(void) {
     shows_a_colour_after_the_reset();
+    gets_weaker_below_its_supply();
     draws_current_per_colour();
     waits_for_the_whole_reset();
     a_frame_after_a_short_reset_is_lost();

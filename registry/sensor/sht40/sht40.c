@@ -44,6 +44,7 @@ enum { READ_SERIAL = 0x89, SOFT_RESET = 0x94 };
 #define KELVIN_PER_WATT 357
 #define TIME_CONSTANT 2.0
 
+#define LEAST_VOLTS 1.08
 #define HOTTEST_AIR 65
 #define HOTTEST_CHIP 125
 
@@ -69,7 +70,7 @@ typedef struct sensor {
 } sensor;
 
 /* Notes that are worth reading once. */
-enum { TOO_EARLY = 1, TOO_BUSY = 2, NO_RESULT = 4, TOO_HOT_FOR_LONG = 8 };
+enum { TOO_EARLY = 1, TOO_BUSY = 2, NO_RESULT = 4, TOO_HOT_FOR_LONG = 8, LOW_SUPPLY = 16 };
 
 static bool first(sensor *s, uint8_t what) {
     bool is = !(s->said & what);
@@ -223,6 +224,12 @@ static void soft_reset(nh_part *p, sensor *s) {
     enter(p, s, RESETTING, NH_MS); /* only the longest time is known */
 }
 
+static void check_supply(nh_part *p, sensor *s) {
+    double volts = nh_volts(p, PIN_VDD);
+    if (volts < LEAST_VOLTS && first(s, LOW_SUPPLY))
+        nh_note(p, "supply of %.2f V, specified from %.2f V on", volts, LEAST_VOLTS);
+}
+
 static bool carry_out(nh_part *p, sensor *s, uint8_t code) {
     for (uint8_t i = 0; i < PRECISIONS; i++)
         if (PRECISION[i].code == code) {
@@ -255,6 +262,7 @@ static bool take_command(nh_part *p, sensor *s, uint8_t code) {
         return false;
     }
     s->ready = false;
+    check_supply(p, s);
     return carry_out(p, s, code);
 }
 

@@ -11,6 +11,8 @@
 
 /* Slow inputs have arrived by then. */
 #define SETTLED NH_US
+/* The supply may change while the input stays high. */
+#define LOOK_AGAIN (10 * NH_MS)
 
 typedef struct shifter {
     bool passed; /* the last change of A has reached Y */
@@ -39,13 +41,15 @@ static void power(nh_part *p, void *state, bool on) {
 
 static void wake(nh_part *p, void *state) {
     shifter *s = state;
-    if (s->passed) {
-        set_load(p);
+    if (!s->passed) {
+        s->passed = true;
+        set_output(p);
+        nh_wake_at(p, nh_now(p) + SETTLED);
         return;
     }
-    s->passed = true;
-    set_output(p);
-    nh_wake_at(p, nh_now(p) + SETTLED);
+    set_load(p);
+    if (nh_level(p, PIN_A))
+        nh_wake_at(p, nh_now(p) + LOOK_AGAIN);
 }
 
 static void edge(nh_part *p, void *state, int pin, bool high) {

@@ -109,6 +109,22 @@ static void looks_at_the_input_when_it_has_settled(void) {
     bench_free(b);
 }
 
+/* The part comes on long before its supply is complete, and that may sag later. */
+static void follows_the_supply(void) {
+    bench *b = bench_new(&buffer, 5);
+    bench_volts(b, PIN_VCC, 1.7);
+    input(b, NH_HIGH, 3.3);
+    bench_power(b, true);
+    bench_run(b, 3 * NH_MS);
+    bench_volts(b, PIN_VCC, 5);
+    bench_run(b, 20 * NH_MS);
+    CHECK_NEAR(bench_load(b, PIN_VCC), 1.35e-3 * 1.7 / 2.1 + 1e-6, 1e-9);
+    bench_volts(b, PIN_VCC, 4.5);
+    bench_run(b, 40 * NH_MS);
+    CHECK_NEAR(bench_load(b, PIN_VCC), 1.35e-3 * 1.2 / 2.1 + 1e-6, 1e-9);
+    bench_free(b);
+}
+
 static void starts_with_the_level_it_finds(void) {
     bench *b = bench_new(&buffer, 5);
     bench_volts(b, PIN_VCC, 5);
@@ -128,6 +144,7 @@ int main(void) {
     passes_800_kilohertz();
     draws_more_when_the_input_is_only_half_high();
     looks_at_the_input_when_it_has_settled();
+    follows_the_supply();
     starts_with_the_level_it_finds();
     return 0;
 }

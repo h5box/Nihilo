@@ -301,6 +301,20 @@ static void heats_less_at_a_lower_supply(void) {
     bench_free(b);
 }
 
+/* It starts somewhere between 0.6 and 1.08 V, and is specified from there on. */
+static void notes_a_supply_below_the_specified_one(void) {
+    for (int low = 0; low < 2; low++) {
+        bench *b = ready(25, 50);
+        bench_volts(b, PIN_VDD, low ? 1.07 : 1.08);
+        for (int i = 0; i < 2; i++)
+            CHECK_NEAR(measure(b, FD).celsius, 25, 0.002);
+        CHECK((strstr(bench_log(b), "supply of 1.07 V, specified from 1.08 V on") != NULL) == low);
+        CHECK((bench_log(b)[0] != 0) == low);
+        CHECK(strlen(bench_log(b)) < 100 && bench_faults(b) == 0); /* once */
+        bench_free(b);
+    }
+}
+
 static void the_heater_has_limits(void) {
     bench *b = ready(64.9, 50);
     CHECK(command(b, 0x39));
@@ -430,6 +444,7 @@ int main(void) {
     draws_current();
     heats();
     heats_less_at_a_lower_supply();
+    notes_a_supply_below_the_specified_one();
     the_heater_has_limits();
     notes_a_heater_that_is_on_too_much();
     scatters(FD, 0.04, 0.08);
