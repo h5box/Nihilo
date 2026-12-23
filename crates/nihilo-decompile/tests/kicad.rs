@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::kicad::{SETTINGS, demo, demos, differences, plot, truth};
+use common::kicad::{SETTINGS, demo, demos, differences, pad_differences, plot, truth};
 use nihilo_decompile::Board;
 use std::time::Instant;
 
@@ -30,8 +30,12 @@ fn nets_of_a_board_in_inches() {
 #[ignore = "a campaign of some minutes"]
 fn nets_of_all_samples_in_all_settings() {
     let mut failed = 0;
+    let only = std::env::var("NIHILO_DEMO").unwrap_or_default();
     for board in demos() {
         let name = board.file_stem().unwrap().to_string_lossy().into_owned();
+        if !name.contains(&only) {
+            continue;
+        }
         let truth = truth(&board).expect("KiCad is installed");
         for (i, setting) in SETTINGS.iter().enumerate() {
             let files = plot(&board, i).expect("KiCad is installed");
@@ -44,12 +48,16 @@ fn nets_of_all_samples_in_all_settings() {
                 Err(e) => Err(e.render(&Default::default())),
                 Ok(_) if !two => Err("not refused".to_string()),
                 Ok((b, _)) => match differences(b, &truth) {
-                    w if w.is_empty() => Ok(format!("{} pads agree", truth["pads"].as_array().unwrap().len())),
+                    w if w.is_empty() => {
+                        let pads = pad_differences(b, &truth);
+                        let few = pads[..pads.len().min(20)].join("\n        ");
+                        Ok(format!("{} pads agree; places: {}\n        {few}", truth["pads"].as_array().unwrap().len(), pads.len()))
+                    }
                     w => Err(format!("{} pads\n    {}", w.len(), w[..w.len().min(12)].join("\n    "))),
                 },
             };
             failed += usize::from(verdict.is_err());
-            println!("{name} {}: {took} ms, {verdict:?}", setting.0);
+            println!("{name} {}: {took} ms, {}", setting.0, verdict.unwrap_or_else(|e| format!("WRONG {e}")));
         }
     }
     assert_eq!(failed, 0);

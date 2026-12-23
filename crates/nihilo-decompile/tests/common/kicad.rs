@@ -125,3 +125,26 @@ pub fn differences(board: &Board, truth: &Value) -> Vec<String> {
     }
     wrong
 }
+
+/// Pads that were not found, and pads found where KiCad has none.
+pub fn pad_differences(board: &Board, truth: &Value) -> Vec<String> {
+    let mut wrong = Vec::new();
+    let mut found: Vec<_> = board.pads().map(|(at, layer, _)| (at, layer, false)).collect();
+    for p in truth["pads"].as_array().unwrap() {
+        let pad = format!("{}.{}", p["ref"].as_str().unwrap(), p["num"].as_str().unwrap());
+        let on = [p["layers"][0] == true, p["layers"][1] == true];
+        if p["plated"] == false || !(on[0] || on[1]) {
+            continue;
+        }
+        let through = p["drill"][0].as_f64().unwrap() > 0.0;
+        let layer = if through { None } else { Some(if on[0] { Layer::Top } else { Layer::Bottom }) };
+        let at = point(&p["at"]);
+        let hit = found.iter_mut().find(|(q, l, _)| *l == layer && (q.0 - at.0).hypot(q.1 - at.1) < 0.03);
+        match hit {
+            Some(f) => f.2 = true,
+            None => wrong.push(format!("{pad} at {at:?} was not found")),
+        }
+    }
+    wrong.extend(found.iter().filter(|f| !f.2).map(|(at, layer, _)| format!("no pad of KiCad at {at:?}, {layer:?}")));
+    wrong
+}

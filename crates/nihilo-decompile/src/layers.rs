@@ -59,8 +59,7 @@ struct Named<'a> {
     certain: bool,
 }
 
-pub fn sort(files: &[File]) -> Result<(Layers, Diags), Diags> {
-    let mut notes = Diags::default();
+pub fn sort(files: &[File], notes: &mut Diags) -> Result<Layers, Diags> {
     let mut errors = Diags::default();
     let mut named = named(files);
     if !named.iter().any(|n| n.file.kind == Kind::Gerber) {
@@ -75,10 +74,10 @@ pub fn sort(files: &[File]) -> Result<(Layers, Diags), Diags> {
         let name = &n.file.path;
         match n.role {
             Some(Role::Other) => {}
-            Some(Role::Drill) => drills.extend(drill_file(n.file, &named, &mut notes, &mut errors)),
+            Some(Role::Drill) => drills.extend(drill_file(n.file, &named, notes, &mut errors)),
             Some(role) => {
                 let image = gerber::read(&n.file.text);
-                if !usable(name, role, &image, &mut notes, &mut errors) {
+                if !usable(name, role, &image, notes, &mut errors) {
                     continue;
                 }
                 match images.remove(&role) {
@@ -86,7 +85,7 @@ pub fn sort(files: &[File]) -> Result<(Layers, Diags), Diags> {
                         images.insert(role, (name.clone(), image));
                     }
                     Some(other) => {
-                        let kept = one_of_two(role, other, (name.clone(), image), &mut notes, &mut errors);
+                        let kept = one_of_two(role, other, (name.clone(), image), notes, &mut errors);
                         images.insert(role, kept);
                     }
                 }
@@ -94,22 +93,20 @@ pub fn sort(files: &[File]) -> Result<(Layers, Diags), Diags> {
             None => unknown.push((name.clone(), gerber::read(&n.file.text))),
         }
     }
-    by_content(unknown, &mut images, &drills, &mut notes, &mut errors);
-    missing(&images, &drills, &mut notes, &mut errors);
+    by_content(unknown, &mut images, &drills, notes, &mut errors);
+    missing(&images, &drills, notes, &mut errors);
     if errors.has_errors() {
-        errors.extend(notes);
         return Err(errors);
     }
     let mut take = |role: Role| images.remove(&role).map(|(_, image)| image);
-    let layers = Layers {
+    Ok(Layers {
         copper: SIDES.map(|s| take(Role::Copper(s)).unwrap_or_default()),
         mask: SIDES.map(|s| take(Role::Mask(s))),
         paste: SIDES.map(|s| take(Role::Paste(s))),
         silk: SIDES.map(|s| take(Role::Silk(s))),
         outline: take(Role::Outline),
         drills,
-    };
-    Ok((layers, notes))
+    })
 }
 
 const NEEDED: &str = "give the archive that went to the factory: copper of both sides, solder mask, silkscreen, outline and drill files";

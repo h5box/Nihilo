@@ -1,10 +1,12 @@
 //! From factory files back to a source.
 
 mod board;
+mod drills;
 pub mod excellon;
 mod geometry;
 pub mod gerber;
 mod intake;
+mod lands;
 mod layers;
 mod locate;
 mod names;
