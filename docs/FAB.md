@@ -107,27 +107,51 @@ go below the limit of the factory.
 
 | | our default | factory's limit |
 |---|---|---|
-| copper to copper of another net | 0.2 | 0.1 |
+| copper to copper of another net | 0.2 | 0.1; 0.15 between surface pads |
 | narrowest copper, pours included | 0.2 | 0.1 |
 | via, hole and pad | 0.3 and 0.6 | 0.15 and 0.25 |
 | ring around a plated hole | from the package | 0.18 |
-| copper to unplated hole | 0.2 | 0.2 |
+| ring of a via | half of what `via` is wider than its hole | 0.05 |
+| surface pad | from the package | 0.25 |
+| copper to a hole of another net, plated or not | 0.2 | 0.2 |
 | copper to board edge | 0.5 | 0.2 |
 | wall to wall of two holes | 0.5 | 0.45 between pads, 0.2 between vias |
-| width of a plated slot | from the package | 0.5 |
-| solder mask between two pads | what the pads leave | 0.1; white and black 0.13 |
+| hole of a pad | from the package | 0.15 |
+| any plated hole, against the thickness of the board | 0.3 to 1.6 | a tenth |
+| plated slot | from the package | 0.5 wide, twice as long |
+| unplated hole and unplated slot | from the package | 0.5 and 1.0 |
+| solder mask between two pads of different nets | what the pads leave | 0.1; white and black 0.13 |
+| opening of the solder mask to copper of another net | what `mask-margin` leaves | 0.09 |
 | line and text height on the silkscreen | 0.15 and 1.0 | 0.15 and 1.0 |
 | silkscreen to pad | 0.15 | 0.15 |
 
 Beyond the table:
 
 - Every net is one piece. Copper narrower than the narrowest track does not connect:
-  the layers are shrunk by `track / 2 - 0.002` before the pieces are counted.
-- No two nets touch. Nets are read from the copper, not from the layout's own claims.
+  the layers are shrunk by `track / 2 - 0.002` before the pieces are counted. Such a neck
+  is a fault by itself, also where the net has another way: the round end of a track has
+  to lie in the pad. Only the rim of a pinhole, shorter than two track widths, makes none.
+- No two nets touch. Nets are read from the copper, not from the layout's own claims:
+  a track that hangs only on pads of another net belongs to that net.
 - Keep-outs of the footprints hold for tracks, vias and pours of everybody; pads of
-  the part itself, and a track that ends on such a pad, are allowed.
+  the part itself, and a track that ends on such a pad, are allowed. The track has the
+  shortest way from the pad to the rim of the keep-out, and 0.2 mm around that.
+- The room for the head of a screw, `BoardHole::keepout_mm` wide, is a keep-out for all
+  copper on both sides.
+- An unplated hole stays 0.3 mm away from the edge of the board: the outline is milled to
+  0.2 mm and the hole drilled to 0.075 mm, and something has to be left between them.
+- Vias stay covered: between the hole of a via and a surface pad of its own net there is as
+  much solder mask as between two pads. Solder that runs into the hole is missing at the
+  pad, and the factory does not answer for it.
 - Parts stand where [`nihilo_geom::place`](../crates/nihilo-geom/src/place.rs) lets
-  them, and every placement wish of the source is kept.
+  them, and every placement wish of the source is kept. Without `bottom` a part stands
+  on the component side.
+- A part whose footprint has an `edge` reaches through an edge of the board, wished or not:
+  it faces the edge and ends at most 0.2 mm inside it, as exactly as outlines are milled.
+- Texts of the source are printed where it puts them. One that is `near` a pin is closer
+  to a pad of this pin than to any other pad of the part.
+- The dot beside pin 1 and letters are never cut, and letters lie over nothing else that
+  is printed. Lines of a footprint may be cut.
 - `power-track` is what supply tracks get from 1 mm beyond a pad on. Whether that
   suffices is decided by the computed voltage drop and current density.
 
