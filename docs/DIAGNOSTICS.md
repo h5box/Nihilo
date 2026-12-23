@@ -415,7 +415,8 @@ arithmetic takes one to three kilobytes on a processor without instructions for 
 The simulation runs firmware as translated code, and knows the instructions of RV32I and
 RV32E with the extensions M, C, Zicsr and Zifencei, flash and RAM as two memories that do
 not overlap, and an image that starts where the flash does. The package of the
-microcontroller asks for something else.
+microcontroller asks for something else, or the image holds more code than any
+microcontroller of this kind: millions of instructions.
 
 ### S020 - The simulation cannot go on
 
