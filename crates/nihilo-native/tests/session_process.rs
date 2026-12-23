@@ -588,6 +588,11 @@ fn snapshots_that_do_not_fit() {
     let file = fake::own_file("damaged.snapshot");
     assert_eq!(refused(kept.write(Path::new("/no/such/place"))).code, "T001");
     assert_eq!(refused(Snapshot::read(Path::new("/no/such/place"))).code, "T001");
+    // Nothing is left of a file that cannot take its place.
+    let taken = fake::own_file("a place").join("taken");
+    std::fs::create_dir_all(&taken).unwrap();
+    assert_eq!(refused(kept.write(&taken)).code, "T001");
+    assert_eq!(std::fs::read_dir(taken.parent().unwrap()).unwrap().count(), 1);
     kept.write(&file).unwrap();
     let whole = std::fs::read(&file).unwrap();
     let mut r = Random(99);
