@@ -15,6 +15,7 @@ enum {
     CALL_I2C_INIT,
     CALL_I2C_WRITE,
     CALL_I2C_READ,
+    CALL_I2C_WRITE_READ, /* argument[4] bytes, to data[] behind those that are written */
     CALL_UART_INIT,
     CALL_UART_WRITE,
     CALL_UART_PUTS,

@@ -61,6 +61,9 @@ bool hal_pin_read(hal_pin pin);
 void hal_i2c_init(hal_i2c bus, uint32_t hertz);
 int hal_i2c_write(hal_i2c bus, uint8_t address, const uint8_t *data, size_t n);
 int hal_i2c_read(hal_i2c bus, uint8_t address, uint8_t *data, size_t n);
+/* Writes `out` and then reads `in` with a repeated START, so nobody comes in between. This is
+ * how most sensors are asked for the contents of a register. */
+int hal_i2c_write_read(hal_i2c bus, uint8_t address, const uint8_t *out, size_t n, uint8_t *in, size_t m);
 
 /* Receiving is interrupt driven with a small ring buffer; sending waits. */
 void hal_uart_init(hal_uart port, uint32_t baud);

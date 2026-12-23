@@ -72,6 +72,8 @@ static uint32_t perform(uint32_t what, uint32_t a, uint32_t b, uint32_t c, uint3
         return (uint32_t)hal_i2c_write(bus, (uint8_t)c, data, d);
     case CALL_I2C_READ:
         return (uint32_t)hal_i2c_read(bus, (uint8_t)c, data, d);
+    case CALL_I2C_WRITE_READ:
+        return (uint32_t)hal_i2c_write_read(bus, (uint8_t)c, data, d, data + d, argument[4]);
     case CALL_UART_INIT:
         hal_uart_init(port, c);
         break;

@@ -505,6 +505,22 @@ int hal_i2c_read(hal_i2c bus, uint8_t address, uint8_t *data, size_t n) {
     return i2c_end(bus, e);
 }
 
+int hal_i2c_write_read(hal_i2c bus, uint8_t address, const uint8_t *out, size_t n, uint8_t *in, size_t m) {
+    int e = i2c_start(bus, address << 1);
+    while (!e && n--)
+        e = i2c_put(bus, *out++);
+    if (!e) {
+        /* This chip has let go of SDA for the last acknowledge. When SCL is up as well another
+         * START can follow. */
+        pause(STK_CNT, SDA_HOLD + i2c.low);
+        hal_pin_write(bus.scl, true);
+        e = scl_rises(bus);
+        if (!e && !hal_pin_read(bus.sda))
+            e = HAL_EBUS;
+    }
+    return e ? i2c_end(bus, e) : hal_i2c_read(bus, address, in, m);
+}
+
 /* ------------------------------------------------------------- serial port */
 
 static volatile struct {
