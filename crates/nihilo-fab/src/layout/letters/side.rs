@@ -130,6 +130,14 @@ impl Side {
         }
     }
 
+    /// The pads of a part on a board without end, and nothing else.
+    pub fn of_pads(d: &Design, at: &Placement, layer: Layer) -> Side {
+        const ENDLESS_MM: f64 = 1e4;
+        let alone = Side::new(d, &Layout { placements: vec![*at], ..Layout::default() }, layer);
+        let inside = Shape::rect((at.x_mm, at.y_mm), (ENDLESS_MM, ENDLESS_MM), 0.0, 0.0);
+        Side { inside, pins: alone.pins, taken: Vec::new(), screws: Vec::new(), vias: Vec::new(), seen: Vec::new() }
+    }
+
     /// What the eye takes for the part.
     pub fn plan(&self, part: PartId) -> Option<Rect> {
         self.seen.iter().find(|s| s.part == part).map(|s| s.plan.bounds)

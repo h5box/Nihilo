@@ -12,7 +12,7 @@ use nihilo_geom::Shape;
 use nihilo_geom::copper::Origin;
 use nihilo_geom::place::{Footing, clashes, fixed, misses, outline};
 use nihilo_geom::surface::{INK_GAP_MM, Mark, ink, openings};
-use nihilo_ir::{Design, Layer, Layout, Placement};
+use nihilo_ir::{Design, Layer, Layout, PinRef, Placement, SilkText};
 
 #[path = "../../../tests/layout/measure.rs"]
 #[allow(dead_code)]
@@ -94,6 +94,34 @@ fn wishes_agree_with_the_rules() {
             let odd = m.items.iter().any(|i| matches!(i.freedom, Freedom::Fixed)) && l.placements.iter().any(|p| p.rot_deg % 90.0 != 0.0);
             assert!((quick - slow).abs() < if odd { 2.0 } else { 0.01 }, "{quick} {slow}");
         }
+    }
+}
+
+/// Where the search would have the name of a pin, nobody takes it for that of
+/// another pin of the part.
+#[test]
+fn names_of_pins_are_beside_their_pins() {
+    let r = devices::Recipe { lights: 1, links: 1, outputs: 1, ..Default::default() };
+    let named = ["rl0.A", "rl0.B", "dl0.A", "q0.G", "q0.D", "link0.P1", "link0.P3", "link0.P4"];
+    for name in named {
+        let board: &str = format!("text \"N2\" near {name}").leak();
+        let d = devices::design_of(&devices::Recipe { board, ..r.clone() }.source((40.0, 30.0)));
+        let (path, pin) = name.split_once('.').unwrap();
+        let part = d.part_by_path(path).unwrap();
+        let pin = d.def(part).pins.iter().position(|p| p.name == pin).unwrap();
+        let m = Model::of(&d, &[part]);
+        let ways = m.items[1].stances.iter().enumerate().filter(|(_, s)| s.cost < 10.0);
+        let mut good = [0; 4];
+        for (k, s) in ways {
+            let (turn, b) = (k % 4, s.dark[0][0]);
+            let at = Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 90.0 * turn as f64, layer: Layer::Top };
+            let (x_mm, y_mm, rot_deg) = ((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0, if b.width() < b.height() { 90.0 } else { 0.0 });
+            let text = SilkText { text: "N2".into(), layer: Layer::Top, x_mm, y_mm, rot_deg };
+            let l = Layout { placements: vec![at], ..Layout::default() };
+            assert!(!legible::misnames(&d, &l, &text, PinRef { part, pin }), "{name} {at:?} {text:?}");
+            good[turn] += 1;
+        }
+        assert!(good.iter().all(|n| *n > 0), "{name} {good:?}");
     }
 }
 

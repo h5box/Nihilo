@@ -4,6 +4,7 @@
 use super::alike::{Alike, alike};
 use super::cost::{Cost, DEEP, INSIDE, OVERHANG, TOUCH_MM, UNREADABLE};
 use super::room::{Block, blocks};
+use crate::layout::letters::names_pin;
 use crate::layout::letters::spots::{self, Area, Spot};
 use nihilo_geom::place::{self, Claim, EXCESS_MM};
 use nihilo_geom::surface::INK_GAP_MM;
@@ -306,12 +307,8 @@ impl Item {
         let layer = place::layer(d, part);
         let fixed = place::fixed(d, part);
         let freedom = if fixed.is_some() { Freedom::Fixed } else { Freedom::of(d, part) };
-        let base = fixed.map_or(0.0, |p| p.rot_deg);
         let home = fixed.map_or(Pose { x: 0.0, y: 0.0, turn: 0 }, |p| Pose { x: p.x_mm, y: p.y_mm, turn: 0 });
-        let stance = |turn: f64| {
-            let at = Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: (base + turn).rem_euclid(360.0), layer };
-            Stance::of_part(d, &at, &needs)
-        };
+        let stance = |turn: usize| Stance::of_part(d, &at_origin(d, part, turn), &needs);
         let c = &fp.courtyard;
         let pads = fp.pads.len();
         let small = c.width().max(c.height()) < 6.0 && pads <= 3;
@@ -327,7 +324,7 @@ impl Item {
             plugged: d.def(part).class == PartClass::Connector && matches!(freedom, Freedom::Free),
             freedom,
             layer,
-            stances: [0.0, 90.0, 180.0, 270.0].map(stance).to_vec(),
+            stances: [0, 1, 2, 3].map(stance).to_vec(),
             home,
             body: needs.body.map_or((0.0, 0.0), |(_, low, top)| (low, top)),
             reaches_out: fp.edge.is_some(),
@@ -350,6 +347,12 @@ impl Item {
         let twice: f64 = floor.iter().enumerate().flat_map(|(i, a)| floor[..i].iter().map(move |b| shared(a, b))).sum();
         floor.iter().map(Block::surface).sum::<f64>() - twice
     }
+}
+
+/// A part at the origin of the board, after so many quarter turns.
+fn at_origin(d: &Design, part: PartId, turn: usize) -> Placement {
+    let base = place::fixed(d, part).map_or(0.0, |p| p.rot_deg);
+    Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: (base + 90.0 * turn as f64).rem_euclid(360.0), layer: place::layer(d, part) }
 }
 
 impl Freedom {
@@ -471,19 +474,17 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
             }
             TextPlace::Near { part, pin } => {
                 let Some(i) = index(part) else { continue };
-                match pin.and_then(|pin| pads_of(d, part, pin).first().copied()) {
-                    Some(pad) => {
-                        let copper = &d.footprint(part).pads[pad];
-                        let name = PinName { pad, half: copper.w.min(copper.h) / 2.0, size: size(&t.text) };
-                        pins.entry(i).or_default().push(name);
-                    }
-                    None => add(Freedom::Beside(i), Layer::Top, nowhere, name(&parts[i], size(&t.text), Layer::Top)),
+                let pads = pin.map_or(Vec::new(), |pin| pads_of(d, part, pin));
+                if pads.is_empty() {
+                    add(Freedom::Beside(i), Layer::Top, nowhere, name(&parts[i], size(&t.text), Layer::Top));
+                } else {
+                    pins.entry(i).or_default().push(PinName { text: &t.text, pads, size: size(&t.text) });
                 }
             }
         }
     }
     for (i, texts) in pins {
-        add(Freedom::Beside(i), Layer::Top, nowhere, names_of_pins(&parts[i], &texts, Layer::Top));
+        add(Freedom::Beside(i), Layer::Top, nowhere, names_of_pins(d, &parts[i], &texts));
     }
     for (i, item) in parts.iter().enumerate() {
         let part = &d.parts[item.part.expect("only parts so far")];
@@ -517,36 +518,44 @@ fn name(item: &Item, size: Size, layer: Layer) -> Vec<Stance> {
     (0..4 * spots[0].len()).map(stance).collect()
 }
 
-struct PinName {
-    pad: usize,
-    /// From the middle of the pad to the side that is closest to it.
-    half: f64,
+struct PinName<'a> {
+    text: &'a str,
+    /// Those of the pin, at least one.
+    pads: Vec<usize>,
     size: Size,
 }
 
 /// The names of pins stand all on the same side of their part.
-fn names_of_pins(item: &Item, texts: &[PinName], layer: Layer) -> Vec<Stance> {
-    /// Worse than any detour.
+fn names_of_pins(d: &Design, item: &Item, texts: &[PinName]) -> Vec<Stance> {
+    /// They run into each other, or name another pin: worse than any detour.
     const ENTANGLED: f64 = 100.0;
     /// By how much what stands on their other side has to be farther away from
     /// them than their pins.
     const ALOOF_MM: f64 = 0.1;
-    let spots = [0, 1, 2, 3].map(|turn| {
+    let part = item.part.expect("pins belong to a part");
+    let beside = |turn: usize, t: &PinName, size: Size| {
         let s = &item.stances[turn];
-        texts.iter().map(|t| spots::beside(s.contacts[t.pad].at, visible(s), t.size, LETTER_GAP_MM)).collect::<Vec<_>>()
+        spots::beside(s.contacts[t.pads[0]].at, visible(s), size, LETTER_GAP_MM)
+    };
+    let ways = [0, 1, 2, 3].map(|turn| {
+        let at = at_origin(d, part, turn);
+        let way = |t: &PinName| (beside(turn, t, t.size), names_pin(d, &at, &t.pads, t.text, |size| beside(turn, t, size)));
+        texts.iter().map(way).collect::<Vec<(Vec<Spot>, Vec<bool>)>>()
     });
     let stance = |k: usize| {
-        let all = spots[k % 4].iter().map(|s| &s[k / 4]);
-        let blocks: Vec<Block> = all.clone().zip(texts).map(|(s, t)| letters_at(s, t.size)).collect();
-        let entangled = blocks.iter().enumerate().any(|(i, a)| blocks[..i].iter().any(|b| a.gap(b) < LETTER_GAP_MM));
-        let cost = if entangled { ENTANGLED } else { all.map(|s| s.cost).fold(0.0, f64::max) };
+        let (turn, way) = (k % 4, k / 4);
+        let blocks: Vec<Block> = ways[turn].iter().zip(texts).map(|((s, _), t)| letters_at(&s[way], t.size)).collect();
+        let crowded = blocks.iter().enumerate().any(|(i, a)| blocks[..i].iter().any(|b| a.gap(b) < LETTER_GAP_MM));
+        let entangled = crowded || ways[turn].iter().any(|(_, clear)| !clear[way]);
+        let cost = if entangled { ENTANGLED } else { ways[turn].iter().map(|(s, _)| s[way].cost).fold(0.0, f64::max) };
         let aloof = |(b, t): (&Block, &PinName)| {
-            let pin = b.gap_to(item.stances[k % 4].contacts[t.pad].at) - t.half;
+            let copper = &d.footprint(part).pads[t.pads[0]];
+            let pin = b.gap_to(item.stances[turn].contacts[t.pads[0]].at) - copper.w.min(copper.h) / 2.0;
             Block { round: pin.max(0.0) + ALOOF_MM, ..*b }
         };
-        Stance::of_letters(blocks.iter().zip(texts).map(aloof).collect(), layer, cost)
+        Stance::of_letters(blocks.iter().zip(texts).map(aloof).collect(), Layer::Top, cost)
     };
-    (0..4 * spots[0][0].len()).map(stance).collect()
+    (0..4 * ways[0][0].0.len()).map(stance).collect()
 }
 
 /// For every pad the direction in which tracks leave it, and how far it is
