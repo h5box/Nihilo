@@ -94,6 +94,71 @@ pub fn both_sides() -> Design {
     device("mcu/ch32v003\nuse sensor/sht40\nuse led/indicator\nuse switch/ts1187a\nuse connector/header\nuse transistor/ao3400a", &body)
 }
 
+/// The same small circuit many times over: 15 parts on each of `columns * rows` fields.
+pub fn fields(columns: usize, rows: usize) -> Design {
+    const WIDE: usize = 30;
+    const HIGH: usize = 24;
+    let one = |i: usize| -> String {
+        let text = r#"
+        net #V 3.3V
+        #link: Header4
+        #link.P1 -- #V
+        #link.P4 -- GND
+        #c1: Cap(10uF)
+        #V -- #c1 -- GND
+        #c2: Cap(100nF)
+        #V -- #c2 -- GND
+        #link.P2 -- #r1: Res(1k) -- #red: Led(red) -- GND
+        #q: Ao3400a
+        #link.P3 -- #r2: Res(100) -- #q.G
+        #q.S -- GND
+        #V -- #r3: Res(1k) -- #blue: Led(red) -- #q.D
+        #r4: Res(10k)
+        #V -- #r4 -- #key
+        net #key
+        #sw: Button
+        #sw.A -- #key
+        #sw.B -- GND
+        #c3: Cap(100nF)
+        #key -- #c3 -- GND
+        #r5: Res(1k)
+        #V -- #r5 -- #white: Led(red) -- GND
+        #d: Diode4148
+        #link.P2 -- #d -- #V
+        "#;
+        text.replace('#', &format!("f{i}_"))
+    };
+    let all: String = (0..columns * rows).map(one).collect();
+    let below: String =
+        (0..columns * rows).map(|i| format!("place f{i}_c1 bottom\nplace f{i}_sw bottom\nplace f{i}_r5 bottom\n")).collect();
+    let board = format!("board {{ size {}mm x {}mm\ncorner 0mm\n{below} }}", WIDE * columns, HIGH * rows);
+    device(
+        "led/indicator\nuse switch/ts1187a\nuse connector/header\nuse transistor/ao3400a\nuse diode/1n4148w",
+        &format!("net GND ground\n{all}\n{board}"),
+    )
+}
+
+/// All fields of [`fields`] laid out like the first, ground poured over the whole board.
+pub fn repeated(columns: usize, rows: usize) -> (Design, Layout) {
+    let (one, d) = (fields(1, 1), fields(columns, rows));
+    let cell = finished(&one, 1);
+    let mut l = Layout::default();
+    for i in 0..columns * rows {
+        let (dx, dy) = ((i % columns) as f64 * one.board.width_mm, (i / columns) as f64 * one.board.height_mm);
+        let moved = |p: (f64, f64)| (p.0 + dx, p.1 + dy);
+        let name = |of: &str| of.replacen("f0_", &format!("f{i}_"), 1);
+        let part = |p: PartId| d.part_by_path(&name(&one.parts[p].path)).unwrap();
+        let net = |n: NetId| d.net_by_name(&name(&one.nets[n].name)).unwrap();
+        l.placements.extend(cell.placements.iter().map(|p| Placement { part: part(p.part), x_mm: p.x_mm + dx, y_mm: p.y_mm + dy, ..*p }));
+        l.tracks.extend(cell.tracks.iter().map(|t| Track { net: net(t.net), from: moved(t.from), to: moved(t.to), ..*t }));
+        l.vias.extend(cell.vias.iter().map(|v| Via { net: net(v.net), x_mm: v.x_mm + dx, y_mm: v.y_mm + dy, ..*v }));
+        l.texts.extend(cell.texts.iter().map(|t| SilkText { x_mm: t.x_mm + dx, y_mm: t.y_mm + dy, ..t.clone() }));
+    }
+    l.placements.sort_by_key(|p| p.part);
+    l.pours = poured(&d, &l);
+    (d, l)
+}
+
 /// Everything there is: placed, routed, poured, lettered.
 pub fn finished(d: &Design, seed: u64) -> Layout {
     finished_at(d, seed, &[0.0, 90.0, 180.0, 270.0])
@@ -579,18 +644,18 @@ pub fn routed(d: &Design, placements: Vec<Placement>, pitch: f64) -> Layout {
         let too_close = |(s, a): &(Shape, Option<Layer>), (t, b): &(Shape, Option<Layer>)| {
             (a.is_none() || b.is_none() || a == b) && s.distance(t) < d.board.rules.clearance_mm - 1e-6
         };
-        for other in 0..wires.len() {
-            let Some((w, _)) = &wires[other] else { continue };
-            let theirs = shapes(w);
-            let fights: Vec<Shape> = theirs.iter().filter(|t| mine.iter().any(|m| too_close(m, t))).map(|t| t.0.clone()).collect();
+        for (other, theirs) in wires.iter_mut().enumerate() {
+            let Some((w, _)) = theirs.as_ref() else { continue };
+            let copper = shapes(w);
+            let fights: Vec<Shape> = copper.iter().filter(|t| mine.iter().any(|m| too_close(m, t))).map(|t| t.0.clone()).collect();
             if fights.is_empty() {
                 continue;
             }
             for i in fights.iter().flat_map(|s| maze.around(s, 0.3)).collect::<Vec<_>>() {
                 maze.fought[i] = maze.fought[i].saturating_add(1);
             }
-            let (w, _) = wires[other].take().unwrap();
-            maze.mark(&w, -1);
+            maze.mark(w, -1);
+            *theirs = None;
             queue.push_back(other);
         }
         maze.mark(&wire, 1);

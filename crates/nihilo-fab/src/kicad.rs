@@ -11,12 +11,13 @@ mod slit;
 
 pub(crate) use project::mask_web_mm;
 
-use crate::drc::sound::sound;
+use crate::drc::{possible, sound::sound};
 use nihilo_ir::{Design, Layout};
 
 /// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`. What makes no sense in the
 /// layout is left out; [`drc`](crate::drc) tells what that is.
 pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)> {
+    let d = &possible(d);
     let (l, _) = sound(d, l);
     let name = file_name(&d.name);
     let project = format!("{name}.kicad_pro");

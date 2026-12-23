@@ -71,6 +71,8 @@ pub struct Faults(Vec<Fault>);
 
 /// Faults with one cause, the worst first.
 type Group = Vec<Fault>;
+/// Code and rule, and its faults by the two that are in conflict.
+type Rule = ((&'static str, &'static str), BTreeMap<Vec<Owner>, Group>);
 
 impl Faults {
     pub fn add(&mut self, f: Fault) {
@@ -90,7 +92,7 @@ impl Faults {
 
 /// Faults by rule, and in each rule by the two that are in conflict.
 fn by_rule(faults: Vec<Fault>) -> Vec<Vec<Group>> {
-    let mut rules: Vec<((&str, &str), BTreeMap<Vec<Owner>, Group>)> = Vec::new();
+    let mut rules: Vec<Rule> = Vec::new();
     for mut f in faults {
         f.owners.sort_unstable();
         f.owners.dedup();

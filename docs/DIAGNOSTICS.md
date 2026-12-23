@@ -417,6 +417,92 @@ There is no arrangement that keeps the parts, screws and wishes of the source cl
 other. Make the board larger, allow parts on the solder side (`place .. bottom`), or give up
 a wish that takes room.
 
+### F002 - A connection is not made
+
+The router found no way for this net and says so. `data` lists the missing connections with
+both of their ends. Move parts apart, let one of them turn or change sides, or allow finer
+tracks in `rules`.
+
+### F003 - The layout is damaged
+
+The layout contradicts itself or the design: coordinates that are no numbers, a part without a
+place or with two, an outline that crosses itself, copper that claims to be one net and hangs
+only on pads of another, a connection listed as missing where there is one. What is damaged is
+left out or, where only one reading is possible, corrected; the rest is checked as usual. Make
+the layout again. If Nihilo itself made it, this is a mistake of the placer or the router.
+
+### F010 - Copper too close to copper
+
+Two nets come closer than `clearance`, and the factory may leave copper between them. The
+place is halfway between the two, the message tells how much is missing. When several nets are
+too close to one part, it is the part that has to move.
+
+### F011 - Copper too close to a hole
+
+A drill wanders by up to 0.1 mm and must not cut foreign copper: `hole-clearance` around pegs,
+screw holes and the plated holes of other nets.
+
+### F012 - Copper too close to the edge of the board
+
+The edge is milled, and the mill wanders. `edge` stays free of copper all along the outline.
+The same code tells of a hole that breaks through the edge.
+
+### F013 - Holes too close to each other
+
+The wall between two holes is thinner than `hole-to-hole` and may break. This holds within one
+net as well: two vias side by side are one too many.
+
+### F014 - Copper too narrow
+
+Narrower than the rules or the factory allow: a track, the hole, size or ring of a via, the
+ring around the hole of a pad, a slot. Or a neck, where two pieces of one net meet with less
+than the width of a track: the round end of a track that only touches the rim of its pad, an
+area squeezed between two others. Let the end of a track lie inside the pad; widen or close a
+neck. Rings, slots and pads come from the package of the part.
+
+### F015 - A net is in pieces
+
+The copper of a net, holes through the board included, does not hang together. The message
+names the pads of each piece, `help` the shortest way between two of them, `data` all of them.
+
+### F016 - Two nets touch
+
+Copper of two nets is joined; this board would be a short circuit. Nets are read from the
+copper itself: a track belongs to the pads it touches.
+
+### F017 - Copper in a keep-out
+
+Some packages keep the board below them free, such as the sensor that must not feel the
+temperature of the copper. A track may end on a pad of the part itself, but not cross the area.
+Around screws the board is kept free on both sides, because their heads scratch through the
+solder mask.
+
+### F018 - The web of solder mask is too thin
+
+Between two pads stays less solder mask than the factory can print, 0.1 mm, on white and black
+boards 0.13 mm, and solder flows from one to the other. Or a via is so close to a pad of its own
+net that solder runs into the hole and is missing at the pad. Or an opening of the mask comes so
+close to copper of another net that it may uncover it. Choose another colour or a smaller
+`mask-margin`, or move the parts or the via.
+
+### F019 - The silkscreen cannot be read
+
+Letters that an opening of the solder mask or the edge of the board cuts, that lie over each
+other or over the lines of a part, or that are smaller than the factory prints; a dot beside
+pin 1 that would be cut. Without the dot nobody can tell which way round the part goes.
+
+### F020 - Parts are in each other's way
+
+Two parts need the same place on the board or run into each other above it, one hides what must
+be seen or pressed on another, or a part is in the way of a screw or reaches over the edge.
+
+### F021 - A placement wish is not kept
+
+The source says where a part or a text goes, and the layout does not do it; `misses_by_mm`
+tells by how much. A part on the solder side that nobody sent there counts as well: it costs a
+second pass at the factory. So does a socket that does not reach through the edge of the
+board, because no plug goes in. Relax the wish, or make room for it.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written

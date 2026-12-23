@@ -7,7 +7,8 @@ use nihilo_ir::*;
 use serde_json::json;
 use std::collections::BTreeMap;
 
-/// How far beyond the board something may lie and still be meant.
+/// How far beyond the board something may lie, and how wide a track or via may be, and
+/// still be meant.
 const BEYOND_MM: f64 = 50.0;
 /// Two ways to measure an area differ by less, unless its outline crosses itself.
 const CROSSED_MM2: f64 = 1e-3;
@@ -111,8 +112,8 @@ impl Judge<'_> {
     fn track(&mut self, i: usize, t: &Track) -> bool {
         let who = || format!("track {i} of {}", self.net(t.net));
         let [nan, far] = self.place(&[t.from, t.to]);
-        let width = (!(t.width_mm > 0.0 && t.width_mm.is_finite()), "copper without a width");
-        let complaints = [self.unknown(t.net), nan, far, width];
+        let [none, wide] = size(&[t.width_mm]);
+        let complaints = [self.unknown(t.net), nan, far, none, wide];
         let who = who();
         self.damage.passes(|| who.clone(), &complaints)
     }
@@ -120,9 +121,8 @@ impl Judge<'_> {
     fn via(&mut self, i: usize, v: &Via) -> bool {
         let who = format!("via {i} of {}", self.net(v.net));
         let [nan, far] = self.place(&[(v.x_mm, v.y_mm)]);
-        let positive = |x: f64| x > 0.0 && x.is_finite();
-        let size = (!(positive(v.drill_mm) && positive(v.diameter_mm)), "copper without a width");
-        let complaints = [self.unknown(v.net), nan, far, size];
+        let [none, wide] = size(&[v.drill_mm, v.diameter_mm]);
+        let complaints = [self.unknown(v.net), nan, far, none, wide];
         self.damage.passes(|| who.clone(), &complaints)
     }
 
@@ -138,24 +138,23 @@ impl Judge<'_> {
 
     fn polygon(&mut self, p: &Polygon, who: &str) -> Option<Vec<Polygon>> {
         let rings = || std::iter::once(&p.outer).chain(&p.holes);
-        let empty = |r: &Vec<Point>| r.len() < 3 || ring_area(r) == 0.0;
         let points: Vec<Point> = rings().flatten().copied().collect();
         let [nan, far] = self.place(&points);
-        let thin = (rings().any(empty), "an outline that surrounds nothing");
-        if !self.damage.passes(|| who.to_string(), &[nan, far, thin]) {
+        let empty = (!nan.0 && !far.0 && rings().any(|r| surrounds_nothing(r)), "an outline that surrounds nothing");
+        if !self.damage.passes(|| who.to_string(), &[nan, far, empty]) {
             return None;
         }
         let turned = |r: &Vec<Point>, positive: bool| {
             if (ring_area(r) > 0.0) == positive { r.clone() } else { r.iter().rev().copied().collect() }
         };
         let right = Polygon { outer: turned(&p.outer, true), holes: p.holes.iter().map(|h| turned(h, false)).collect() };
-        if right != *p {
-            self.damage.add("an outline that runs the wrong way round", who.to_string());
-        }
         let whole = union(std::slice::from_ref(&right), &[]);
         if (area(&whole) - area(std::slice::from_ref(&right))).abs() > CROSSED_MM2 {
             self.damage.add("an outline that crosses itself", who.to_string());
             return Some(whole);
+        }
+        if right != *p {
+            self.damage.add("an outline that runs the wrong way round", who.to_string());
         }
         Some(vec![right])
     }
@@ -172,6 +171,19 @@ impl Judge<'_> {
         let complaints = [self.unknown(u.net), nan, far];
         self.damage.passes(|| who.clone(), &complaints)
     }
+}
+
+/// Complaints about widths.
+fn size(all: &[f64]) -> [(bool, &'static str); 2] {
+    let some = all.iter().all(|x| *x > 0.0);
+    [(!some, "copper without a width"), (some && all.iter().any(|x| *x > BEYOND_MM), "copper wider than 50 mm")]
+}
+
+/// Also a ring like an 8 has no area in sum, but it does surround something.
+fn surrounds_nothing(r: &[Point]) -> bool {
+    let full = |r: Vec<Point>| area(&union(&[r.into()], &[])) > 0.0;
+    let some = ring_area(r).abs() > 1e-9 || full(r.to_vec()) || full(r.iter().rev().copied().collect());
+    r.len() < 3 || !some
 }
 
 /// Positive for a ring that runs counter-clockwise.

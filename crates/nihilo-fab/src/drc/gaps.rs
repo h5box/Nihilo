@@ -23,21 +23,25 @@ pub fn pairs<'s, 'a>(all: &'s [Copper<'a>], limit: f64, mut f: impl FnMut(&'s Co
     }
 }
 
+/// Between surface pads the factory wants more than between tracks.
+const PAD_TO_PAD_MM: f64 = 0.15;
+
 /// No two nets touch, and none comes too close to another.
 pub fn copper(s: &Scene, out: &mut Faults) {
-    let must = s.d.board.rules.clearance_mm;
-    let (mut touching, mut close): (Vec<([Side; 2], Fault)>, Vec<([Side; 2], Fault)>) = (Vec::new(), Vec::new());
+    type Found = Vec<([Side; 2], Fault)>;
+    let (mut touching, mut close) = (Found::new(), Found::new());
     for layer in Layer::ALL {
-        pairs(&s.copper[layer.index()], must, |a, b| {
+        pairs(&s.copper[layer.index()], s.d.board.rules.clearance_mm.max(PAD_TO_PAD_MM), |a, b| {
             if s.related(a, b) {
                 return;
             }
+            let must = clearance(s, a, b);
             let Some(gap) = a.gap(b, must - EPS_MM) else { return };
             // Tracks before pads, areas last: what is easiest to move comes first.
             let (a, b) = if order(a) <= order(b) { (a, b) } else { (b, a) };
             let mut sides = [a, b].map(|c| c.net.map_or(Side::Alone(c.what), Side::Net));
             sides.sort_unstable();
-            let fault = (sides, between(s, a, b, gap, layer));
+            let fault = (sides, between(s, a, b, (gap, must), layer));
             if gap.mm < EPS_MM { touching.push(fault) } else { close.push(fault) }
         });
     }
@@ -53,8 +57,14 @@ enum Side {
     Alone(What),
 }
 
-fn between(s: &Scene, a: &Copper, b: &Copper, gap: Gap, layer: Layer) -> Fault {
-    let (one, other, must) = (s.name(a), s.name(b), s.d.board.rules.clearance_mm);
+fn clearance(s: &Scene, a: &Copper, b: &Copper) -> f64 {
+    let surface = |c: &Copper| matches!(c.what, What::Pad(part, i) if s.d.footprint(part).pads[i].kind == PadKind::Smd);
+    let must = s.d.board.rules.clearance_mm;
+    if surface(a) && surface(b) { must.max(PAD_TO_PAD_MM) } else { must }
+}
+
+fn between(s: &Scene, a: &Copper, b: &Copper, (gap, must): (Gap, f64), layer: Layer) -> Fault {
+    let (one, other) = (s.name(a), s.name(b));
     let mut owners = vec![s.owner(a), s.owner(b)];
     owners.sort_unstable();
     let common = Fault {

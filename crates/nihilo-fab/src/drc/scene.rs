@@ -3,15 +3,15 @@
 
 use super::fault::Owner;
 use nihilo_geom::copper::{self, Hole, Origin};
-use nihilo_geom::{Grid, Point, Rect, Shape, contains, edges, point_segment};
+use nihilo_geom::{Grid, Point, Rect, Shape, TOLERANCE_MM, edges, point_segment, union};
 use nihilo_ir::*;
 
 /// Shortfalls up to this are rounding.
 pub const EPS_MM: f64 = 0.0005;
 /// Outlines of shapes, where a polygon has to stand for them, are this exact.
 const FINE_MM: f64 = 1e-5;
-/// About the length of the edges and tracks that are looked for.
-const CELL_MM: f64 = 1.0;
+/// Rims have many short edges, and between them long ones.
+const CELL_MM: f64 = 0.5;
 
 /// Finds the boxes near a place, by their number.
 pub fn grid(boxes: impl Iterator<Item = Rect>) -> Grid {
@@ -50,6 +50,8 @@ pub struct Area<'a> {
     pub polygon: &'a Polygon,
     pub edges: Vec<(Point, Point)>,
     grid: Grid,
+    /// Beyond this nothing of it is.
+    right: f64,
 }
 
 pub struct Scene<'a> {
@@ -82,6 +84,18 @@ impl<'a> Scene<'a> {
             solid.chain(areas).collect()
         };
         Scene { d, l, copper: Layer::ALL.map(layer), holes: copper::holes(d, l) }
+    }
+
+    /// All copper of one net on one layer, as areas that do not overlap.
+    pub fn of_net(&self, layer: Layer, net: NetId) -> Vec<Polygon> {
+        let (mut solid, mut poured): (Vec<Polygon>, Vec<Polygon>) = (Vec::new(), Vec::new());
+        for c in self.copper[layer.index()].iter().filter(|c| c.net == Some(net)) {
+            match &c.form {
+                Form::Solid(s) => solid.push(s.polygon(TOLERANCE_MM).into()),
+                Form::Area(a) => poured.push(a.polygon.clone()),
+            }
+        }
+        union(&solid, &poured)
     }
 
     /// Pads of one pin are one thing, connected or not.
@@ -175,11 +189,25 @@ impl Area<'_> {
     pub fn new(polygon: &Polygon) -> Area<'_> {
         let edges: Vec<(Point, Point)> = edges(std::slice::from_ref(polygon)).collect();
         let grid = grid(edges.iter().map(|(a, b)| Rect::around([*a, *b]).expect("two points")));
-        Area { polygon, edges, grid }
+        let right = polygon.outer.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max);
+        Area { polygon, edges, grid, right }
     }
 
+    /// Whether the point is inside or on the rim.
     pub fn contains(&self, p: Point) -> bool {
-        contains(std::slice::from_ref(self.polygon), p)
+        // On its way to the right a ray from inside crosses the rim an odd number of times.
+        let ray = Rect { min: p, max: (self.right.max(p.0), p.1) };
+        let mut inside = false;
+        for (s, t) in self.near(&ray) {
+            if point_segment(p, s, t) < 1e-9 {
+                return true;
+            }
+            if (s.1 > p.1) != (t.1 > p.1) {
+                let left = (t.0 - s.0) * (p.1 - s.1) - (t.1 - s.1) * (p.0 - s.0) > 0.0;
+                inside ^= left == (t.1 > s.1);
+            }
+        }
+        inside
     }
 
     /// Edges that come near a box.

@@ -97,8 +97,10 @@ fn via_missing(d: &Design, l: &mut Layout, r: &mut Random) -> Option<String> {
     (i < l.vias.len()).then(|| l.vias.remove(i)).map(|v| format!("{} at {} {}", d.nets[v.net].name, v.x_mm, v.y_mm))
 }
 
-/// Pads with their net, place and layers.
-fn pads(d: &Design, l: &Layout) -> Vec<(NetId, (f64, f64), &'static [Layer], Shape)> {
+/// A pad: its net, place, layers and copper.
+type PadAt = (NetId, (f64, f64), &'static [Layer], Shape);
+
+fn pads(d: &Design, l: &Layout) -> Vec<PadAt> {
     let of = |p: &Placement| -> Vec<_> {
         let own = d.footprint(p.part).pads.iter().filter(|x| x.kind != PadKind::Npth);
         own.filter_map(|x| Some((d.pad_net(p.part, x)?, p.apply((x.x, x.y)), p.pad_layers(x), place::pad(p, x)))).collect()
@@ -110,7 +112,7 @@ fn pads(d: &Design, l: &Layout) -> Vec<(NetId, (f64, f64), &'static [Layer], Sha
 fn bridge(d: &Design, l: &mut Layout, r: &mut Random) -> Option<String> {
     let all = pads(d, l);
     let (net, from, layers, _) = all[r.below(all.len())].clone();
-    let near = |x: &&(NetId, (f64, f64), &[Layer], Shape)| {
+    let near = |x: &&PadAt| {
         let far = (x.1.0 - from.0).hypot(x.1.1 - from.1);
         x.0 != net && far < 4.0 && x.2.contains(&layers[0])
     };

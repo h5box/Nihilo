@@ -1,11 +1,12 @@
 //! Every rule on a board drawn by hand, once just inside its limit and once just
 //! outside. All numbers are worked out here, none is taken from the rule check.
 
+#[path = "drc/bench.rs"]
+mod bench;
 #[path = "drc/board.rs"]
 mod board;
 
-use board::device;
-use nihilo_fab::drc;
+use bench::{Bench, G, S, T, V, bench, pad, rect};
 use nihilo_geom::Shape;
 use nihilo_geom::surface::letters;
 use nihilo_ir::*;
@@ -13,141 +14,6 @@ use nihilo_ir::*;
 /// What may be missing: 0.0005 mm.
 const JUST_INSIDE: f64 = 0.0004;
 const JUST_OUTSIDE: f64 = 0.0006;
-
-/// The heights at which the four nets run across the board.
-const V: f64 = 9.0;
-const G: f64 = 13.0;
-const S: f64 = 17.0;
-const T: f64 = 21.0;
-
-struct Bench {
-    d: Design,
-    l: Layout,
-}
-
-/// Two combs with four pads each, joined by four tracks:
-///
-/// ```text
-///  21  a4 ------ T ------ b4
-///  17  a3 ------ S ------ b3
-///  13  a2 ------ G ------ b2
-///   9  a1 ------ V ------ b1
-///      10        20       30
-/// ```
-fn bench() -> Bench {
-    let nets: String = ["V", "G", "S", "T"].iter().enumerate().map(|(i, n)| format!("a.P{p} -- {n}\nb.P{p} -- {n}\n", p = i + 1)).collect();
-    let body = format!("net V 3.3V\nnet G ground\nnet S\nnet T\na: Header4\nb: Header4\n{nets}board {{ size 40mm x 30mm; corner 0mm }}");
-    let mut d = device("connector/header", &body);
-    let pads = (0..4).map(|i| pad(&(i + 1).to_string(), PadKind::Smd, (0.0, 4.0 * f64::from(i)), (1.0, 1.0), None)).collect();
-    let comb = Footprint {
-        name: "Comb".into(),
-        pads,
-        courtyard: RectMm { x0: -1.0, y0: -1.0, x1: 1.0, y1: 13.0 },
-        silk: Vec::new(),
-        pin1_mark: None,
-        edge: None,
-        keepouts: Vec::new(),
-        body: Some(Body { size_mm: (1.0, 12.0, 1.0), offset_mm: (0.0, 6.0, 0.0), ..Body::default() }),
-    };
-    let def = d.parts[0].def;
-    let first = d.defs[def].footprints.len();
-    d.defs[def].footprints.extend([comb.clone(), comb]);
-    for i in 0..2 {
-        d.parts[i].footprint = first + i;
-    }
-    let at = |part: PartId, x_mm: f64| Placement { part, x_mm, y_mm: V, rot_deg: 0.0, layer: Layer::Top };
-    let l = Layout { placements: vec![at(0, 10.0), at(1, 30.0)], ..Layout::default() };
-    let mut b = Bench { d, l };
-    for y in [V, G, S, T] {
-        b.lay(y, Layer::Top, &[(10.0, y), (30.0, y)]);
-    }
-    b
-}
-
-fn pad(num: &str, kind: PadKind, (x, y): (f64, f64), (w, h): (f64, f64), drill: Option<(f64, f64)>) -> Pad {
-    let shape = if kind == PadKind::Smd { PadShape::Rect } else { PadShape::Oval };
-    Pad { num: num.into(), kind, shape, x, y, w, h, drill, paste: kind == PadKind::Smd }
-}
-
-fn rect(x0: f64, y0: f64, x1: f64, y1: f64) -> Polygon {
-    vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1)].into()
-}
-
-impl Bench {
-    /// The net that runs at this height.
-    fn net(&self, y: f64) -> NetId {
-        let name = ["V", "G", "S", "T"][[V, G, S, T].iter().position(|h| *h == y).unwrap()];
-        self.d.nets.iter().position(|n| n.name == name).unwrap()
-    }
-
-    /// Footprint of the left or the right comb.
-    fn comb(&mut self, i: usize) -> &mut Footprint {
-        let part = &self.d.parts[i];
-        &mut self.d.defs[part.def].footprints[part.footprint]
-    }
-
-    fn lay(&mut self, net: f64, layer: Layer, points: &[(f64, f64)]) {
-        let net = self.net(net);
-        self.l.tracks.extend(points.windows(2).map(|w| Track { net, layer, width_mm: 0.2, from: w[0], to: w[1] }));
-    }
-
-    fn cut(&mut self, net: f64) {
-        let net = self.net(net);
-        self.l.tracks.retain(|t| t.net != net);
-    }
-
-    /// The track of a net leaves its height between 15 and 25 mm and runs at `y`.
-    fn detour(&mut self, net: f64, y: f64) {
-        self.cut(net);
-        self.lay(net, Layer::Top, &[(10.0, net), (15.0, net), (15.0, y), (25.0, y), (25.0, net), (30.0, net)]);
-    }
-
-    fn via(&mut self, net: f64, x_mm: f64, y_mm: f64) -> &mut Via {
-        self.l.vias.push(Via { net: self.net(net), x_mm, y_mm, drill_mm: 0.3, diameter_mm: 0.6 });
-        self.l.vias.last_mut().unwrap()
-    }
-
-    fn pour(&mut self, net: f64, layer: Layer, polygons: Vec<Polygon>) {
-        self.l.pours.push(Pour { net: self.net(net), layer, polygons });
-    }
-
-    /// One more pad of the left comb, in coordinates of the board, without a net.
-    fn extra(&mut self, kind: PadKind, (x, y): (f64, f64), size: (f64, f64), drill: Option<(f64, f64)>) {
-        self.comb(0).pads.push(pad("9", kind, (x - 10.0, y - V), size, drill));
-    }
-
-    fn keepout(&mut self, (x0, y0, x1, y1): (f64, f64, f64, f64), tracks: bool, vias: bool, pour: bool) {
-        let area = RectMm { x0: x0 - 10.0, y0: y0 - V, x1: x1 - 10.0, y1: y1 - V };
-        self.comb(0).keepouts.push(Keepout { area, tracks, vias, pour });
-    }
-
-    fn screw(&mut self, x_mm: f64, y_mm: f64) {
-        self.d.board.holes.push(BoardHole { x_mm, y_mm, thread_mm: 2.0, drill_mm: 2.2, keepout_mm: 5.0 });
-    }
-
-    fn found(&self) -> Diags {
-        drc(&self.d, &self.l)
-    }
-
-    fn codes(&self) -> Vec<String> {
-        self.found().0.iter().map(|x| x.code.clone()).collect()
-    }
-
-    #[track_caller]
-    fn is_right(&self) {
-        let found = self.found();
-        assert!(found.0.is_empty(), "{}", found.render(&Default::default()));
-    }
-
-    /// Exactly one finding, with this code. It is returned.
-    #[track_caller]
-    fn is_wrong(&self, code: &str) -> Diag {
-        let found = self.found();
-        let said = found.render(&Default::default());
-        assert!(found.0.len() == 1 && found.0[0].code == code, "expected {code} alone: {said}");
-        found.0[0].clone()
-    }
-}
 
 /// A board whose rule asks for `must`: right with a little less, wrong with a little
 /// less than that, and then the numbers are told.
@@ -213,6 +79,25 @@ fn copper_to_copper() {
         b.d.board.rules.clearance_mm = 0.35;
         b.detour(S, G + 0.2 + gap);
     });
+    // The factory has the last word, and wants more between two surface pads.
+    limit("F010", 0.1, |b, gap| {
+        b.d.board.rules.clearance_mm = 0.05;
+        b.detour(S, G + 0.2 + gap);
+    });
+    limit("F010", 0.15, |b, gap| {
+        b.d.board.rules.clearance_mm = 0.1;
+        b.extra(PadKind::Smd, (10.0, T + 1.0 + gap), (1.0, 1.0), None);
+    });
+}
+
+#[test]
+fn the_project_asks_for_what_the_factory_wants() {
+    let mut b = bench();
+    let rules = &mut b.d.board.rules;
+    (rules.clearance_mm, rules.track_mm, rules.edge_mm) = (0.05, 0.05, 0.3);
+    let project: serde_json::Value = serde_json::from_slice(&nihilo_fab::kicad_project(&b.d, &b.l)[1].1).unwrap();
+    let rules = &project["board"]["design_settings"]["rules"];
+    assert_eq!([&rules["min_clearance"], &rules["min_track_width"], &rules["min_copper_edge_clearance"]], [0.1, 0.1, 0.3]);
 }
 
 #[test]
@@ -341,7 +226,7 @@ fn what_the_factory_cannot_make_of_a_package() {
     limit("F014", 0.5, |b, slot| b.extra(PadKind::Tht, place, (2.4, 1.4), Some((1.4, slot))));
     limit("F014", 0.5, |b, hole| b.extra(PadKind::Npth, place, (hole, hole), Some((hole, hole))));
     limit("F014", 1.0, |b, slot| b.extra(PadKind::Npth, place, (2.4, slot), Some((2.4, slot))));
-    limit("F014", 0.1, |b, width| b.extra(PadKind::Smd, place, (width, 1.0), None));
+    limit("F014", 0.25, |b, width| b.extra(PadKind::Smd, place, (width, 1.0), None));
     limit("F014", 0.5, |b, hole| {
         b.screw(20.0, 5.0);
         b.d.board.holes[0].drill_mm = hole;
@@ -547,15 +432,22 @@ fn room_for_the_heads_of_screws() {
 #[test]
 fn webs_of_solder_mask() {
     for (color, must) in [("green", 0.1), ("blue", 0.1), ("white", 0.13), ("black", 0.13)] {
-        // Openings are larger than their pads by 0.02 mm on each side.
+        // Openings are larger than their pads by 0.03 mm on each side.
         limit("F018", must, |b, web| {
             b.d.board.color = color.into();
-            (b.d.board.rules.clearance_mm, b.d.board.rules.mask_margin_mm) = (0.1, 0.02);
-            b.extra(PadKind::Smd, (11.0 + 2.0 * 0.02 + web, G), (1.0, 1.0), None);
+            (b.d.board.rules.clearance_mm, b.d.board.rules.mask_margin_mm) = (0.1, 0.03);
+            b.extra(PadKind::Smd, (11.0 + 2.0 * 0.03 + web, G), (1.0, 1.0), None);
             b.cut(G);
             b.lay(G, Layer::Top, &[(10.0, G), (10.0, 14.5), (14.0, 14.5), (14.0, G), (30.0, G)]);
         });
     }
+    // Solder must not run into the hole of a via beside its pad.
+    limit("F018", 0.1, |b, web| {
+        b.via(S, 10.5 + web + 0.15, S);
+    });
+    let mut b = bench();
+    b.via(S, 10.2, S);
+    assert!(b.is_wrong("F018").message.contains("opens into pad a.P3"));
     // Between pads of one net there is nothing to bridge.
     let mut b = bench();
     b.d.board.rules.mask_margin_mm = 0.06;
@@ -664,6 +556,76 @@ fn parts_and_wishes() {
     wish(away(18.0)).is_right();
     wish(away(18.01)).is_wrong("F021");
     wish(PlacementHint::Edge { side: Side::Right, at_mm: None }).is_wrong("F021");
+}
+
+/// Bodies, windows, the edge and the heads of screws. KiCad knows only the last.
+#[test]
+fn parts_in_each_others_way() {
+    let judge = |b: &Bench, wrong: Option<&str>| match wrong {
+        Some(what) => assert!(b.is_wrong("F020").message.contains(what)),
+        None => b.is_right(),
+    };
+    // A shelf that the right comb holds over the left one: from `x` on, `z` above the board.
+    let shelf = |x: f64, z: f64| {
+        let mut b = bench();
+        let body = b.comb(1).body.as_mut().unwrap();
+        (body.size_mm, body.offset_mm) = ((30.0 - x, 2.0, 1.0), ((x - 30.0) / 2.0, 6.0, z));
+        b
+    };
+    // The body of the left comb is 1 mm wide and high, and wants 0.3 mm of air.
+    let run = Some("run into each other above the board");
+    for (x, z, wrong) in [(5.0, 1.3, None), (5.0, 1.29, run), (10.51, 0.5, None), (10.49, 0.5, run)] {
+        judge(&shelf(x, z), wrong);
+    }
+    // Nothing may be above a window.
+    for (x, wrong) in [(10.51, None), (10.49, Some("needs an opening in the lid"))] {
+        let mut b = shelf(x, 2.0);
+        let window = Opening { kind: OpeningKind::Window, at_mm: (0.0, 6.0, 1.0), size_mm: (1.0, 1.0) };
+        b.comb(0).body.as_mut().unwrap().openings.push(window);
+        judge(&b, wrong);
+    }
+    // The courtyard, which reaches 1 mm to the left, ends 0.25 mm before the edge.
+    for (x, wrong) in [(1.25, None), (1.24, Some("does not fit inside the edge"))] {
+        let mut b = bench();
+        b.l.placements[0].x_mm = x;
+        b.l.tracks.iter_mut().for_each(|t| t.from.0 = x);
+        judge(&b, wrong);
+    }
+    for (x, wrong) in [(6.5, None), (6.51, Some("in the way of a screw"))] {
+        let mut b = bench();
+        b.screw(x, 15.0);
+        judge(&b, wrong);
+    }
+}
+
+/// The left comb becomes a socket whose mouth lies 1 mm to the left of its pads.
+#[test]
+fn sockets_reach_through_the_edge() {
+    let socket = |place: Placement| {
+        let mut b = bench();
+        b.comb(0).edge = Some(EdgeMount { faces: Side::Left, offset_mm: 1.0 });
+        b.l.placements[0] = place;
+        for (i, y) in [V, G, S, T].into_iter().enumerate() {
+            b.cut(y);
+            b.lay(y, Layer::Top, &[place.apply((0.0, 4.0 * i as f64)), (30.0, y)]);
+        }
+        b
+    };
+    let at = |x_mm: f64| Placement { part: 0, x_mm, y_mm: V, rot_deg: 0.0, layer: Layer::Top };
+    for (x, inside) in [(1.0, None), (1.2, None), (1.21, Some("ends 0.21 mm inside")), (10.0, Some("ends 9 mm inside"))] {
+        let b = socket(at(x));
+        match inside {
+            Some(what) => assert!(b.is_wrong("F021").message.contains(what)),
+            None => b.is_right(),
+        }
+    }
+    // Turned away from the edge.
+    let found = socket(Placement { rot_deg: 3.0, ..at(2.5) }).is_wrong("F021");
+    assert!(found.message.contains("but faces none"), "{}", found.message);
+    // A wish for this edge that is not kept says the same, and says it alone.
+    let mut b = socket(at(10.0));
+    b.d.parts[0].hints.push(PlacementHint::Edge { side: Side::Left, at_mm: None });
+    assert!(b.is_wrong("F021").message.contains("misses its place by 9 mm: edge left"));
 }
 
 #[test]

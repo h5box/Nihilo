@@ -104,6 +104,8 @@ fn unexplained(d: &Design, l: &Layout, own: &Diags, theirs: &[Value]) -> Vec<Str
                 "F012" => f.message.starts_with("the area") || f.message.contains("breaks through"),
                 // It looks for necks from corner to corner, and only where one points inwards.
                 "F014" => neck(f) && narrow(d, l, f),
+                // It lets vias stand in pads.
+                "F018" => f.message.contains("a via of"),
                 // Its courtyards know nothing of heights, lids and the edge.
                 "F020" => !f.message.contains("same place on the board"),
                 _ => false,
@@ -164,6 +166,8 @@ fn narrow(d: &Design, l: &Layout, f: &Diag) -> bool {
     !nihilo_geom::contains(&nihilo_geom::grow(&middles, half), at) || nihilo_geom::intersect(&middles, &[around.into()]).len() > 1
 }
 
+/// Judges boards with both checks. How many of them differ without a known reason, and
+/// everything that was found.
 fn compare(d: &Design, all: &[Mutant], name: &str) -> (usize, String) {
     let scratch = Scratch::new(name);
     let mut list = String::new();
@@ -203,25 +207,34 @@ fn compare(d: &Design, all: &[Mutant], name: &str) -> (usize, String) {
     (differ, said)
 }
 
+/// One of the two good boards and `n` damaged ones made of it.
+fn damaged(both: bool, seed: u64, n: usize) -> (Design, Vec<Mutant>) {
+    let d = if both { both_sides() } else { sentinel() };
+    let good = if both { finished_at(&d, seed, ODD) } else { finished(&d, seed) };
+    let all = mutants(&d, &good, seed, n);
+    (d, all)
+}
+
+/// Every kind of damage once; the campaign below has hundreds.
+#[test]
+fn kicad_comes_to_the_same_verdict() {
+    if !installed() {
+        return;
+    }
+    let (d, all) = damaged(true, 5, 22);
+    let (differ, said) = compare(&d, &all, "sample");
+    assert!(differ == 0, "{said}");
+    let wrong = all.iter().filter(|m| !drc(&d, &m.layout).0.is_empty()).count();
+    assert!(wrong > 11, "only {wrong} of these boards are damaged");
+}
+
 #[test]
 #[ignore = "a campaign: NIHILO_KEEP=dir NIHILO_MUTANTS=300 cargo test --test drc -- --ignored campaign"]
 fn campaign() {
     assert!(installed());
-    let n = std::env::var("NIHILO_MUTANTS").map_or(100, |n| n.parse().unwrap());
-    let seed = std::env::var("NIHILO_SEED").map_or(1, |n| n.parse().unwrap());
-    let (d, good) = match std::env::var("NIHILO_BOARD").as_deref() {
-        Ok("both") => {
-            let d = both_sides();
-            let good = finished_at(&d, seed, ODD);
-            (d, good)
-        }
-        _ => {
-            let d = sentinel();
-            let good = finished(&d, seed);
-            (d, good)
-        }
-    };
-    let mut all = mutants(&d, &good, seed, n);
+    let number = |name: &str, or: u64| std::env::var(name).map_or(or, |n| n.parse().unwrap());
+    let both = std::env::var("NIHILO_BOARD").is_ok_and(|b| b == "both");
+    let (d, mut all) = damaged(both, number("NIHILO_SEED", 1), number("NIHILO_MUTANTS", 100) as usize);
     if let Ok(only) = std::env::var("NIHILO_ONLY") {
         let only: Vec<usize> = only.split(',').map(|i| i.parse().unwrap()).collect();
         all = all.into_iter().enumerate().filter(|(i, _)| only.contains(i)).map(|(_, m)| m).collect();
@@ -230,17 +243,5 @@ fn campaign() {
     if let Ok(keep) = std::env::var("NIHILO_KEEP") {
         std::fs::write(std::path::Path::new(&keep).join("campaign.txt"), &said).unwrap();
     }
-    println!("{differ} of {n} differ");
-}
-
-#[test]
-#[ignore]
-fn clock() {
-    let d = sentinel();
-    let l = finished(&d, 1);
-    for _ in 0..3 {
-        let t = std::time::Instant::now();
-        drc(&d, &l);
-        eprintln!("total {:?}", t.elapsed());
-    }
+    println!("{differ} of {} differ", all.len());
 }

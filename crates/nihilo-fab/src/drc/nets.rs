@@ -4,7 +4,7 @@
 use super::fault::{Fault, Faults, Owner, list, short, side, spot};
 use super::scene::{Area, Scene, closest, pad_name, pad_path};
 use super::width::{Neck, necks, sturdy};
-use nihilo_geom::{Point, contains, copper};
+use nihilo_geom::Point;
 use nihilo_ir::*;
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -28,32 +28,27 @@ impl<'a> Net<'a> {
         let [top, bottom] = areas;
         let areas: Vec<(Layer, Polygon)> =
             top.into_iter().map(|p| (Layer::Top, p)).chain(bottom.into_iter().map(|p| (Layer::Bottom, p))).collect();
-        let root = (0..areas.len()).collect();
-        let mut n = Net { s, areas, pads: Vec::new(), root };
+        // The areas around a point.
+        let fast: Vec<(Layer, Area)> = areas.iter().map(|(layer, p)| (*layer, Area::new(p))).collect();
+        let at = |p: Point, layers: &[Layer]| -> Vec<usize> {
+            (0..fast.len()).filter(|i| layers.contains(&fast[*i].0) && fast[*i].1.contains(p)).collect()
+        };
+        let mut pads = Vec::new();
         for p in &s.l.placements {
             for (i, pad) in s.d.footprint(p.part).pads.iter().enumerate() {
                 if s.d.pad_net(p.part, pad) == Some(net) && pad.kind != PadKind::Npth {
-                    let at = p.apply((pad.x, pad.y));
-                    let on = n.at(at, p.pad_layers(pad));
-                    n.pads.push(((p.part, i), at, on));
+                    let middle = p.apply((pad.x, pad.y));
+                    pads.push(((p.part, i), middle, at(middle, p.pad_layers(pad))));
                 }
             }
         }
-        for v in s.l.vias.iter().filter(|v| v.net == net) {
-            let on = n.at((v.x_mm, v.y_mm), &Layer::ALL);
-            n.join(&on);
-        }
-        for i in 0..n.pads.len() {
-            let on = n.pads[i].2.clone();
-            n.join(&on);
-        }
+        let vias = s.l.vias.iter().filter(|v| v.net == net).map(|v| at((v.x_mm, v.y_mm), &Layer::ALL));
+        let joined: Vec<Vec<usize>> = vias.chain(pads.iter().map(|p| p.2.clone())).collect();
+        drop(fast);
+        let root = (0..areas.len()).collect();
+        let mut n = Net { s, areas, pads, root };
+        joined.iter().for_each(|on| n.join(on));
         n
-    }
-
-    /// The areas around a point.
-    fn at(&self, p: Point, layers: &[Layer]) -> Vec<usize> {
-        let here = |(layer, area): &(Layer, Polygon)| layers.contains(layer) && contains(std::slice::from_ref(area), p);
-        (0..self.areas.len()).filter(|i| here(&self.areas[*i])).collect()
     }
 
     fn find(&self, mut i: usize) -> usize {
@@ -96,9 +91,10 @@ struct Piece {
 
 pub fn check(s: &Scene, out: &mut Faults, whole: &mut Diags) {
     for net in 0..s.d.nets.len() {
+        let copper = Layer::ALL.map(|layer| s.of_net(layer, net));
         let thin: Vec<(Layer, Neck)> =
-            Layer::ALL.iter().flat_map(|l| necks(s, *l, net, s.d.board.rules.track_mm).into_iter().map(|n| (*l, n))).collect();
-        let full = Net::new(s, net, Layer::ALL.map(|l| copper::of_net(s.d, s.l, l, net)));
+            Layer::ALL.iter().flat_map(|l| necks(s, *l, net, &copper[l.index()]).into_iter().map(|n| (*l, n))).collect();
+        let full = Net::new(s, net, copper);
         let sturdy = Net::new(s, net, Layer::ALL.map(|l| sturdy(s, l, net)));
         let (apart, hanging) = (full.pieces(), sturdy.pieces());
         // Pieces that only a neck joins do not count as joined.

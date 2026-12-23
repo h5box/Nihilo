@@ -3,7 +3,7 @@
 
 use super::fault::{Fault, Faults, Owner, short};
 use super::scene::{Copper, EPS_MM, Form, Scene, What, closest, pad_name, pad_path};
-use nihilo_geom::{Grid, Point, Rect, Shape, copper, union};
+use nihilo_geom::{Grid, Point, Rect, Shape, union};
 use nihilo_ir::*;
 
 /// Half of what a neck may lack: polygons that stand for arcs come and go by as much.
@@ -13,6 +13,7 @@ const RING_MM: f64 = 0.18;
 const PLATED_SLOT_MM: f64 = 0.5;
 const PLAIN_HOLE_MM: f64 = 0.5;
 const PLAIN_SLOT_MM: f64 = 1.0;
+const SURFACE_PAD_MM: f64 = 0.25;
 /// Necks closer to each other are one.
 const SAME_NECK_MM: f64 = 1.0;
 
@@ -112,7 +113,7 @@ fn pad_fault(pad: &Pad) -> Option<(String, f64, f64)> {
         }
         (PadKind::Tht, Some((w, h))) if w != h && w.min(h) < PLATED_SLOT_MM - EPS_MM => (w.min(h), PLATED_SLOT_MM, " has a slot of {} mm"),
         (PadKind::Tht, Some(hole)) => (ring(pad, hole), RING_MM, " has a ring of {} mm around its hole"),
-        _ => (narrow, DesignRules::LIMIT.track_mm, " is {} mm wide"),
+        _ => (narrow, SURFACE_PAD_MM, " is {} mm wide"),
     };
     (is < must - EPS_MM).then(|| (what.replace("{}", &short(is)), is, must))
 }
@@ -140,11 +141,10 @@ pub struct Neck {
     pub at: Point,
 }
 
-/// All necks in the copper of one net on one layer, the narrowest first: lines from
-/// rim to rim through the copper, shorter than `must`, that do not just cut a corner.
-pub fn necks(s: &Scene, layer: Layer, net: NetId, must: f64) -> Vec<Neck> {
-    let limit = must - 2.0 * NECK_MM;
-    let copper = copper::of_net(s.d, s.l, layer, net);
+/// All necks in the copper of one net on one layer, the narrowest first: lines from rim
+/// to rim through the copper, shorter than a track is wide, that do not just cut a corner.
+pub fn necks(s: &Scene, layer: Layer, net: NetId, copper: &[Polygon]) -> Vec<Neck> {
+    let limit = s.d.board.rules.track_mm - 2.0 * NECK_MM;
     let own = s.copper[layer.index()].iter().filter(|c| c.net == Some(net));
     let slim: Vec<&Shape> = own.filter_map(|c| solid_width(s, c).filter(|(_, w)| *w < limit)).map(|(shape, _)| shape).collect();
     let mut found: Vec<Neck> = copper.iter().flat_map(|p| cuts(p, limit)).collect();
@@ -203,7 +203,7 @@ fn cuts(p: &Polygon, limit: f64) -> Vec<Neck> {
         }
         lengths.push(start);
     }
-    let mut grid = Grid::new(1.0);
+    let mut grid = Grid::new(2.0 * limit);
     let mut out = Vec::new();
     for b in &sides {
         let around = Rect::around([b.from, b.to]).expect("two points");

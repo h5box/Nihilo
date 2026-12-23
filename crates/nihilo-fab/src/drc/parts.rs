@@ -8,6 +8,10 @@ use serde_json::json;
 
 /// Places this close are the same.
 const SAME_MM: f64 = 0.001;
+/// Cosine of one degree.
+const STRAIGHT: f64 = 0.99985;
+/// Outlines are milled as exactly as this, so nobody can ask more of what stands at one.
+const MILLED_MM: f64 = 0.2;
 
 pub fn clashes(d: &Design, l: &Layout, out: &mut Diags) {
     for (a, b, clash) in place::clashes(d, &l.placements) {
@@ -31,7 +35,8 @@ pub fn clashes(d: &Design, l: &Layout, out: &mut Diags) {
 }
 
 pub fn wishes(d: &Design, l: &Layout, out: &mut Diags) {
-    for (part, hint, by) in place::misses(d, l) {
+    let misses = place::misses(d, l);
+    for &(part, hint, by) in &misses {
         let (p, at) = (&d.parts[part], l.placement(part).expect("only placed parts miss a wish"));
         let place = spot((at.x_mm, at.y_mm), Some(at.layer));
         let text = match p.hints[hint] {
@@ -41,12 +46,47 @@ pub fn wishes(d: &Design, l: &Layout, out: &mut Diags) {
         let diag = Diag::error("F021", text).about(p.path.clone()).at_opt(p.origin.as_ref());
         out.push(diag.help("move the part, or relax the wish in the source").data(json!({ "misses_by_mm": by, "at": [at.x_mm, at.y_mm] })));
     }
+    // Where a part misses its place, that is the fault.
+    let place = |h: &PlacementHint| matches!(h, PlacementHint::At { .. } | PlacementHint::Edge { .. });
+    let misplaced = |part: PartId| misses.iter().any(|m| m.0 == part && place(&d.parts[part].hints[m.1]));
+    for diag in l.placements.iter().filter(|p| !misplaced(p.part)).filter_map(|p| shut(d, p)) {
+        out.push(diag);
+    }
     for p in l.placements.iter().filter(|p| p.layer == Layer::Bottom && !d.is_below(p.part)) {
         let part = &d.parts[p.part];
         let text = format!("{} at {} is on the solder side, which nobody asked for", part.path, spot((p.x_mm, p.y_mm), None));
         let help = format!("put it on the component side, or write `place {} bottom`", part.path);
         out.push(Diag::error("F021", text).about(part.path.clone()).at_opt(part.origin.as_ref()).help(help));
     }
+}
+
+/// A socket that does not reach through the edge, whoever put it there: no plug goes in.
+fn shut(d: &Design, p: &Placement) -> Option<Diag> {
+    let part = &d.parts[p.part];
+    let what = match short_of_edge(&d.board, p, d.footprint(p.part).edge?) {
+        Some(inside) if inside < MILLED_MM + SAME_MM => return None,
+        Some(inside) => format!("ends {} mm inside", short(inside)),
+        None => "faces none".into(),
+    };
+    let text = format!("{} at {} has to reach through an edge of the board but {what}", part.path, spot((p.x_mm, p.y_mm), Some(p.layer)));
+    let help = format!("write `place {} edge` and the side, or leave the place to the compiler", part.path);
+    Some(Diag::error("F021", text).about(part.path.clone()).at_opt(part.origin.as_ref()).help(help))
+}
+
+/// How far inside the edge a part ends that should reach through it; negative if it ends
+/// beyond. None if it faces no edge.
+fn short_of_edge(b: &BoardSpec, p: &Placement, e: EdgeMount) -> Option<f64> {
+    let out = match e.faces {
+        Side::Left => (-1.0, 0.0),
+        Side::Right => (1.0, 0.0),
+        Side::Top => (0.0, 1.0),
+        Side::Bottom => (0.0, -1.0),
+    };
+    let at = |mm: f64| p.apply((mm * out.0, mm * out.1));
+    let (end, next) = (at(e.offset_mm), at(e.offset_mm + 1.0));
+    let sides = [((-1.0, 0.0), end.0), ((1.0, 0.0), b.width_mm - end.0), ((0.0, -1.0), end.1), ((0.0, 1.0), b.height_mm - end.1)];
+    let faced = sides.into_iter().find(|((x, y), _)| (next.0 - end.0) * x + (next.1 - end.1) * y > STRAIGHT);
+    faced.map(|(_, inside)| inside)
 }
 
 /// The wish in the words of the source.

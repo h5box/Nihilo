@@ -24,6 +24,12 @@ pub fn mask(s: &Scene, out: &mut Faults) {
             }
             assert_eq!(grid.insert(o.shape.bounds()), i);
         }
+        for v in &s.l.vias {
+            let hole = Shape::disc((v.x_mm, v.y_mm), v.drill_mm);
+            for i in grid.near(&hole.bounds().grown(must)) {
+                open_via(s, layer, &all[i], (v, &hole), must, out);
+            }
+        }
         for c in s.copper[layer.index()].iter().filter(|c| !matches!(c.what, What::Pad(..))) {
             for i in grid.near(&c.bounds.grown(COVER_MM)) {
                 uncovered(s, layer, &all[i], c, out);
@@ -74,6 +80,32 @@ fn web(s: &Scene, layer: Layer, a: &Opening, b: &Opening, must: f64, out: &mut F
             (false, _) => format!("move the parts {} mm apart; solder would flow from pad to pad", short(must - gap.mm)),
         },
         subject: vec![pad_path(s.d, p.0, p.1), pad_path(s.d, q.0, q.1)],
+    });
+}
+
+/// Vias stay covered: solder that runs into the hole is missing at the pad. Pads of other
+/// nets and pads with a hole keep a larger distance anyway.
+fn open_via(s: &Scene, layer: Layer, o: &Opening, (v, hole): (&Via, &Shape), must: f64, out: &mut Faults) {
+    let Some((part, i)) = pad_of(s, o, layer) else { return };
+    let pad = &s.d.footprint(part).pads[i];
+    if pad.kind != PadKind::Smd || s.d.pad_net(part, pad) != Some(v.net) {
+        return;
+    }
+    let Some(gap) = shape_gap(hole, &o.shape, must - EPS_MM) else { return };
+    let (net, name) = (s.d.nets[v.net].name.clone(), pad_name(s.d, part, i));
+    out.add(Fault {
+        code: "F018",
+        rule: "via",
+        owners: vec![Owner::Wires(v.net), Owner::Part(part)],
+        text: match gap.mm < EPS_MM {
+            true => format!("a via of {net} opens into {name}"),
+            false => format!("{} mm of solder mask are left between the hole of a via of {net} and {name}", short(gap.mm)),
+        },
+        at: if gap.mm < EPS_MM { (v.x_mm, v.y_mm) } else { gap.at },
+        layer: Some(layer),
+        mm: Some((gap.mm, must)),
+        help: "put the via beside the pad and lead a track to it; solder would run into the hole".into(),
+        subject: vec![pad_path(s.d, part, i), net],
     });
 }
 
