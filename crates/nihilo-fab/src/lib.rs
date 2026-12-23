@@ -8,18 +8,51 @@ mod drill;
 mod gerber;
 mod kicad;
 mod layout;
+mod markdown;
+mod order;
+mod purchase;
+mod sheet;
 mod zip;
 
-pub use assembly::order_sheet;
 pub use cost::cost;
 pub use drc::drc;
 pub use kicad::kicad_project;
 pub use layout::{LayoutOptions, layout, route};
+pub use sheet::{order_sheet, order_sheet_with_screws};
 
 use nihilo_ir::{Design, Layout};
 
 /// Board files, their archive, and the lists for assembly and purchase, by path
 /// below `electronics/`.
-pub fn factory_files(_d: &Design, _l: &Layout) -> Vec<(String, Vec<u8>)> {
-    Vec::new()
+pub fn factory_files(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)> {
+    let name = file_name(d);
+    let mut board: Vec<(String, Vec<u8>)> =
+        gerber::gerber_files(d, l).into_iter().map(|(kind, file)| (format!("{name}.{kind}"), file.into_bytes())).collect();
+    board.push((format!("{name}-PTH.drl"), drill::drill_file(d, l, true).into_bytes()));
+    board.push((format!("{name}-NPTH.drl"), drill::drill_file(d, l, false).into_bytes()));
+    let mut out = vec![(format!("{name}-gerber.zip"), zip::archive(&board))];
+    out.extend(board.into_iter().map(|(file, data)| (format!("gerber/{file}"), data)));
+    let placed = assembly::placed(d, l);
+    out.push((format!("{name}-bom.csv"), assembly::bill(d, &placed).into_bytes()));
+    out.push((format!("{name}-cpl.csv"), assembly::positions(&placed).into_bytes()));
+    let order = order::Order::new(d, l, d.limits.quantity);
+    out.push(("purchase.csv".into(), purchase::shopping_list(&order).into_bytes()));
+    out
+}
+
+/// The name of a device as the factory accepts it in the name of a file: letters,
+/// digits, `-`, `_` and `.`. Runs of anything else become one `-`.
+pub fn file_name(d: &Design) -> String {
+    let mut out = String::new();
+    for c in d.name.chars() {
+        match c {
+            'a'..='z' | 'A'..='Z' | '0'..='9' | '-' | '_' | '.' => out.push(c),
+            _ if out.ends_with('-') => {}
+            _ => out.push('-'),
+        }
+    }
+    match out.trim_matches(['-', '.']) {
+        "" => "board".into(),
+        name => name.into(),
+    }
 }

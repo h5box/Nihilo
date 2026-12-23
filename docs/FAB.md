@@ -33,7 +33,8 @@ Coordinates are those of the layout: millimetres, lower-left corner of the board
 
 **Gerber.** RS-274X, format 4.6, metric. All nine files are always written. A bottom
 mask left out because nothing sits there would come back as a board covered with
-mask, test points included.
+mask, test points included. An image with nothing on it still defines one aperture:
+gerbv takes a file without any for a broken one.
 
 | file | content | `TF.FileFunction` | polarity |
 |---|---|---|---|
@@ -43,14 +44,25 @@ mask, test points included.
 | `.GTP` `.GBP` | solder paste | `Paste,Top` `Paste,Bot` | Positive |
 | `.GKO` | outline | `Profile,NP` | - |
 
-The attribute wins over the file name, so it has to be right. The outline is one
-closed contour, 0.15 mm wide, whose centre is the edge. There is exactly one outline
-layer, and nothing else is on it.
+The attribute wins over the file name, so it has to be right. Attributes are written as
+comments, `G04 #@! TF.FileFunction,...*`, which by the standard (5.1.1) mean the same as
+commands and which readers that do not know them pass over. Copper says what each piece
+is, a pad also its part, pin and net; `.SameCoordinates` stands in every file. No file
+says when it was made. The outline is one closed contour, 0.15 mm wide, whose centre is
+the edge. There is exactly one outline layer, and nothing else is on it.
+
+An area of copper is a region, dark, followed by its holes as regions, clear; larger
+areas come first, because an area may lie in the hole of another. A contour that comes
+closer to itself than 1 um is invalid (4.10.3, 4.14.2), so an area whose rim does so is
+written as several contours that meet in that point. Tracks, vias and pads are drawn on
+top of all areas, pads as one aperture each, turned ones too.
 
 **Drill.** Excellon 2, `METRIC`, with decimal point, absolute, diameters of the
 finished hole. `<name>-PTH.drl` has vias, plated holes and plated slots,
 `<name>-NPTH.drl` everything unplated. A slot is `X..Y..G85X..Y..` between the centres
-of its two round ends, length minus width apart, with the width as tool.
+of its two round ends, length minus width apart, with the width as tool. Vias and leads
+have tools of their own even where the diameters are the same: the factory allows them
+different tolerances.
 
 **What goes where.**
 
@@ -64,27 +76,40 @@ of its two round ends, length minus width apart, with the width as tool.
   not be cut: when it contradicts the placement list, the factory believes the dot.
 
 **Archive.** `<name>-gerber.zip` holds the nine Gerber and the two drill files and
-nothing else. Names consist of letters, digits, `-`, `_` and `.`.
+nothing else. Names consist of letters, digits, `-`, `_` and `.`: anything else in the
+name of the device becomes one `-`, and `board` if nothing is left
+(`nihilo_fab::file_name`).
 
 ## Assembly files
 
-`<name>-bom.csv`, one line per part number:
+`<name>-bom.csv`, one line per part number, or one for every 200 designators:
 
 ```
 Comment,Designator,Footprint,JLCPCB Part #
 100nF,"C1,C2,C5",C0603,C14663
 ```
 
-`<name>-cpl.csv`, one line per part:
+The comment is the value, in ASCII (`470R`, `1k`, `100nF`), or else the maker's number.
+A land pattern whose name is only a size gets the letter of its class, `C0603`.
+
+`<name>-cpl.csv`, one line per part, both sides in one file:
 
 ```
 Designator,Mid X,Mid Y,Layer,Rotation
 C1,12.4000,8.1000,T,90
 ```
 
-The factory places what is in both files. Parts fitted by hand, their accessories
-and parts without an LCSC number are in neither; test points are bare copper.
-`purchase.csv` lists everything there is to buy, with quantity and price.
+The factory places what is in both files, parts with leads included. Parts fitted by
+hand, their accessories, parts without an LCSC number and parts of which nobody has said
+how the factory draws them are in neither; test points are bare copper.
+
+`purchase.csv` lists everything there is to buy for the quantity of the device: who fits
+it, `assembler` or `you`, how many a device needs, how many have to be bought, the price
+and its day, maker, numbers and data sheet. If both fit the same part, it is there twice,
+because they do not buy together. The screws of the enclosure are in it.
+
+All three are CSV after RFC 4180, in UTF-8 without a mark at the beginning; lines end with
+carriage return and line feed, as those of the tools do that the factory recommends.
 
 The assembler does not look at our land pattern. It puts its own drawing of the part
 number at the given place and angle. How that drawing lies on our pattern is stated in
@@ -96,8 +121,9 @@ placed at angle `a`:
 
 `Placement::cpl` computes both. The angle belongs to the part number, not to the name
 of the footprint: two voltage converters in SOT-23-5 need 270 and 180. Those in our
-packages were found by laying the drawings of the factory's library over our pads; the
-comments there tell which of them somebody has also seen in the factory's preview.
+packages were found by laying the drawings of the factory's library over our pads.
+Which of them somebody has also seen in the factory's preview is known for some numbers
+(`nihilo-fab/src/sheet.rs`); all others count as unseen, and `order.md` says so.
 
 ## Rules
 
@@ -192,53 +218,116 @@ component side.
 included; bare boards; assembly; printed plastic; screws. Not included are shipping,
 customs, taxes, spare parts for the feeders and the work of whoever puts it together.
 
+**Assembly.** For the whole order:
+
 | US dollars | Economic | Standard |
 |---|---|---|
 | setup and stencil, one side | 8.18 + 1.53 | 25.56 + 8.21 |
-| each further side | not offered | the same again |
+| the other side | not offered | the same again |
 | per part number, class Basic | 0 | 1.53 |
 | per part number, class Extended | 3.07 | 1.53 |
-| surface joint | 0.0016 | 0.0016, at least 0.48 per board |
-| joint soldered by hand | 0.0164, and 3.58 once | 0.0164, and 3.58 once |
+| surface joint | 0.0016 | 0.0016, from 50,001 on 0.0013, from 100,001 on 0.0012; at least 0.48 per board |
+| joint soldered by hand | 0.0164, from 10,001 on 0.015, from 30,001 on 0.012; and 3.58 once | the same |
 | packing | - | 0.50 |
+| Confirm Parts Placement | 0.45 | 0.45 |
+| board larger than 650 cm2 | 57.46 | 57.46 |
 
-Economic assembly takes 2 to 50 boards of 1.6 mm with parts on one side, green or
-black (blue and purple, or red and white with leaded finish: 5 to 30), and no part
-marked `standard-only`. Everything else is Standard, which adds rails of 5 mm on two
-sides and brings boards to at least 70 x 70 mm.
+A lower price holds for all joints of the order. Part numbers count once however many
+parts have them, and not at all if they have leads only, which need no feeder. Leads in
+plated holes are joints by hand, the shell tabs of a USB socket too. The class "Preferred
+Extended", which costs nothing with Economic, is not known to the packages and counts as
+Extended.
 
-Bare boards up to 100 x 100 mm, green, tin finish without lead: 5 for 3.30, 10 for 6.60;
-from there on the price goes by area.
+**Which service.** Economic takes parts on one side, no part marked `standard-only`,
+boards from 10 x 10 to 470 x 500 mm, and of these:
 
-Every item of the report says how it came about and from which day the number is.
+| thickness | colour | finish | pieces |
+|---|---|---|---|
+| 0.8 mm | green | tin, with or without lead | 2 to 30 |
+| 1.0 and 1.2 mm | green, black | tin, with or without lead | 2 to 30 |
+| 1.6 mm | green | any | 2 to 50 |
+| 1.6 mm | black | tin, with or without lead | 2 to 50 |
+| 1.6 mm | blue, purple | tin, with or without lead | 5 to 30 |
+| 1.6 mm | red, white | tin with lead | 5 to 30 |
+
+Everything else is Standard, up to 460 x 500 mm, which adds rails of 5 mm on two sides
+and brings boards to at least 70 x 70 mm. Neither puts parts on a single board. Where the
+order is for fewer than Economic takes, the few more are cheaper than Standard: three blue
+boards are ordered as five.
+
+**Bare boards.** Two layers, 1.6 mm, green, quoted for 100 x 100 mm:
+
+| pieces | engineering | area | film | tin without lead | gold |
+|---|---|---|---|---|---|
+| 5 | offer: 2.00 | - | - | 1.30 | 17.70 |
+| 10 | offer: 5.00 | - | - | 1.60 | 18.90 |
+| 30 | 4.00 | 28.90 | - | 2.50 | 23.50 |
+| 100 | 8.00 | 74.60 | 2.80 | 10.00 | 39.70 |
+
+The offers hold up to 100 x 100 mm and for 5 and 10 pieces; no fewer than 5 are sold.
+Beyond them area and film go by the area, which quotes for 50 x 50 and 80 x 60 mm confirm
+to 0.10. Between 30 and 100 pieces the rates are interpolated, further on they stay. The
+finish of boards smaller than 100 x 100 mm is taken as if they were that large, because
+nobody has asked: it is too high rather than too low. For other colours and thicknesses
+no price is known; the item says so.
+
+**Plastic** is counted as if it were printed solid, material only: PLA 1.24 g/cm3 at
+19.99 a kilogram, PETG 1.27 at 20.99, ABS 1.04 at 19.99, ASA 1.07 at 29.99. **Screws**
+cost 0.0069 from 50, the smallest order, 0.0064 from 500, 0.0054 from 10,000.
+
+Every item of the report says how it came about and from which day the number is. All
+prices here are of 2026-12-23; a report is as old as the oldest price in it. A part
+without a price is named, not counted as nothing.
 
 ## Ordering
 
 No factory we know of takes an order for an assembled board through an interface that
 is open to everyone. `nihilo deploy` therefore prepares the order, and a person places
-it. `order.md` tells what to choose: colour, finish, thickness, quantity, assembly
-service and side, and what to write into the order remark:
+it. `order.md` leads somebody who has never done it from the upload to the first device:
+which file goes where, what to choose in every field, what to compare in the viewer, in
+the list of parts and in the preview of the placement, what it will cost and how that
+comes about, what to buy and solder oneself. Its remarks are ready to be copied, and only
+those that are needed, because orders with a remark wait longer:
 
-- "solder mask bridge is required" when any web is narrower than 0.2 mm;
-- which two edges may carry the rails, namely those over which no part reaches.
+- "Solder mask bridge is required." when any web is narrower than 0.2 mm;
+- for the Standard service, which two edges may carry the rails, namely those over which
+  no part reaches.
 
-It also asks for "Confirm Parts Placement" and lists the parts whose angle is
-calculated but has never been seen in the preview.
+It asks for "Confirm Parts Placement". Parts with a direction are listed by how sure
+their angle is, first those that nobody has seen in the preview, each with what to look
+for: where pin 1 or the opening of a socket has to be. At the end stands what nobody has
+verified.
 
 ## Known gaps of these facts
 
 - Plated slots: the capability table allows 0.5 mm, two articles say 0.65 mm. The shell
   slots of our USB socket are 0.6 mm wide.
+- Holes without copper: the capability table wants them in the outline, the factory's
+  newer guide for KiCad has them in a drill file of their own, as we do. Slots without
+  copper "will be missed" outside the outline, says a third page. Ours would be in the
+  drill file; no part of the library has one, and `order.md` warns of it.
 - No page gives a distance from an ordinary hole to the edge of the board.
+- No page says from which corner of the board the placement list counts. The tools the
+  factory recommends count from the origin of the Gerber files, as we do.
 - Parts to edge: 0.3 to 2.5 mm, depending on the page. Sockets reach over the edge on
-  purpose.
-- Prices are quotes of one day. Those for 5 and 10 boards are a special offer.
+  purpose. Holders for such boards cost 16.42 (below 30 boards), 24.63 (below 100) or
+  41.04; no page says that our USB socket needs one.
+- X-ray pictures are taken of parts whose joints lie under them: 1.64 apiece up to 10,
+  0.82 up to 50, 0.49 up to 200, 0.33 beyond. Whether of the SHT40, no page says.
+- Packing: 0.50 is taken as once for an order. The page does not say so.
+- What it costs to dry parts that take up water, such as the WS2812B, is not public.
+- Prices are quotes of one day. Those for 5 and 10 boards are a special offer. No quote
+  has ever been made for an assembled board of ours.
 
 ## Sources
 
 JLCPCB: [capabilities](https://jlcpcb.com/capabilities/pcb-capabilities),
 [assembly capabilities](https://jlcpcb.com/capabilities/pcb-assembly-capabilities),
 [assembly prices](https://jlcpcb.com/help/article/pcb-assembly-price),
+[what counts as a joint](https://jlcpcb.com/blog/reduce-pcb-assembly-cost-prototype),
+[how an order for assembly is placed](https://jlcpcb.com/help/article/how-do-i-place-a-pcba-order),
+[rails](https://jlcpcb.com/help/article/how-to-add-edge-rails-fiducials-for-pcb-assembly-order),
+[tooling holes](https://jlcpcb.com/help/article/how-to-add-tooling-holes-for-pcb-assembly-order),
 [ordering](https://jlcpcb.com/help/article/instructions-for-ordering),
 [preparing Gerber files](https://jlcpcb.com/help/article/gerber-files-preparation),
 [Gerber and drill files from KiCad](https://jlcpcb.com/help/article/how-to-generate-gerber-and-drill-files-in-kicad-9),
@@ -250,3 +339,5 @@ Ucamco: [Gerber format 2026.05](https://www.ucamco.com/files/downloads/file_en/5
 Placement angles: the drawings of the part numbers in the library of EasyEDA, compared
 with previews published by
 [kicad-jlcpcb-tools](https://github.com/Bouni/kicad-jlcpcb-tools).
+Filament: [MH Build Series](https://www.matterhackers.com/store/c/1kg-filament-spools).
+Screws: LCSC C39675880.
