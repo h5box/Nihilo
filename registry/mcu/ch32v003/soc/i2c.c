@@ -214,6 +214,14 @@ static bool fetch(chip *c) {
     return true;
 }
 
+static void end_transfer(nh_part *p, chip *c) {
+    bool receives = !(c->i2c.star2 & TRA) && !(c->i2c.star1 & SB);
+    if (receives && !c->i2c.refused)
+        nh_fault(p, "I2C1 ends a reception whose last byte it has acknowledged; the target goes on and may hold SDA "
+                    "(RM 13.3)");
+    pulse(p, c, c->i2c.ctlr1 & START_BIT ? FOR_START : FOR_STOP);
+}
+
 /* The master holds SCL low between bytes. Goes on if nothing is left for the
  * program to do. */
 static void master_next(nh_part *p, chip *c) {
@@ -221,10 +229,8 @@ static void master_next(nh_part *p, chip *c) {
         return;
     if (c->i2c.loaded)
         begin_byte(p, c, c->i2c.stage);
-    else if (c->i2c.ctlr1 & START_BIT)
-        pulse(p, c, FOR_START);
-    else if (c->i2c.ctlr1 & STOP_BIT)
-        pulse(p, c, FOR_STOP);
+    else if (c->i2c.ctlr1 & (START_BIT | STOP_BIT))
+        end_transfer(p, c);
     else if (!(c->i2c.star2 & TRA) && c->i2c.full)
         c->i2c.star1 |= BTF;
     else if ((c->i2c.star1 & SB) || c->i2c.refused)

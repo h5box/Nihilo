@@ -742,6 +742,19 @@ TEST(rules) {
     fault("I2C1_STAR1 was not read before");
     set(RCC_APB1PCENR, 0);
     fault("is switched off in the middle of a transfer");
+    /* RM 13.3: the last byte has to be refused, or the target goes on and may hold SDA. */
+    for (uint32_t end = START; end <= STOP; end += STOP - START) {
+        start();
+        target.gives[0] = target.gives[1] = 0;
+        one(ACK, 0);
+        address(0x89);
+        flags();
+        get16(I2C_STAR2);
+        await(RXNE);
+        one(end, 0);
+        run_for(200 * NH_US);
+        fault("ends a reception whose last byte it has acknowledged");
+    }
 }
 
 TEST(wake_ups) {

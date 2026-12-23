@@ -35,6 +35,7 @@ static struct {
     void (*watchers[WATCHERS])(int pin, bool high);
     int watching, told; /* `told` edges have been shown to the watchers */
     void (*wires)(void);
+    bool moved; /* the model has been called since the wires settled */
     int faults_seen, wakes;
 
     struct {
@@ -287,6 +288,15 @@ static void outside_begins(void) {
 }
 static void outside_ends(void) {
     check_marks();
+    r.moved = true;
+}
+
+/* What the model has done to its pins reaches the wires, and through them the model again. Never
+ * in the middle of an instruction: there the registers of the core are not up to date. */
+static void outside_settles(void) {
+    if (!r.moved)
+        return;
+    r.moved = false;
     settle(b);
     if (r.wires)
         r.wires();
@@ -495,6 +505,7 @@ static void advance(nh_time until, bool (*done)(void)) {
             fetched i = fetch(cpu()->pc);
             if (core_time() < due || (due < until && lags(&i, due))) {
                 step(&i);
+                outside_settles();
                 continue;
             }
         }
@@ -507,6 +518,7 @@ static void advance(nh_time until, bool (*done)(void)) {
             r.wakes++;
             b->m->wake(&b->part, b->state);
             outside_ends();
+            outside_settles();
         } else if (outside >= 0 && other <= b->now) {
             event e = r.events[outside];
             r.events[outside] = r.events[--r.waiting];
@@ -532,6 +544,7 @@ bool run_until(bool (*done)(void), nh_time limit) {
 
 static void played(void) {
     outside_ends();
+    outside_settles();
     run_for(0);
 }
 
