@@ -115,7 +115,9 @@ typedef struct nh_firmware {
 extern const nh_firmware nh_image;
 
 /* For the SoC model, in any callback and in the five functions. They take
- * notes like all services: no instruction runs before the callback returns. */
+ * notes like all services: no instruction runs before the callback returns.
+ *
+ * nh_firmware_of() is NULL for a chip nobody has programmed. */
 const nh_firmware *nh_firmware_of(const nh_part *p);
 
 /* The only way to change the clock or the number of wait states. nh_now() does
