@@ -13,3 +13,6 @@ workspace = true
 nihilo-ir.workspace = true
 nihilo-geom.workspace = true
 nihilo-lang.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
