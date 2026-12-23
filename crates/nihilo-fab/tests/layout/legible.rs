@@ -102,6 +102,18 @@ fn seen(d: &Design, p: &Placement) -> Shape {
     place::rect(p, &RectMm { x0: least(|p| p.0), y0: least(|p| p.1), x1: most(|p| p.0), y1: most(|p| p.1) })
 }
 
+/// Whether letters that name a pin are closest to a pad of another one.
+pub fn misnames(d: &Design, l: &Layout, t: &SilkText, pin: PinRef) -> bool {
+    let letters = strokes(d, t);
+    let pads = l.placements.iter().flat_map(|p| d.footprint(p.part).pads.iter().map(move |pad| (p, pad)));
+    let copper: Vec<_> = pads.filter(|(p, pad)| p.pad_layers(pad).contains(&t.layer)).collect();
+    let named = |(p, pad): &&(&Placement, &Pad)| d.pad_pin(p.part, pad) == Some(pin);
+    let distance = |x: &(&Placement, &Pad)| gap(&letters, &place::pad(x.0, x.1));
+    let closest = copper.iter().min_by(|a, b| distance(a).total_cmp(&distance(b)));
+    // What is only on the other side has no neighbours on this one.
+    copper.iter().any(|x| named(&x)) && !closest.as_ref().is_some_and(named)
+}
+
 /// Texts of the source are there, where it says.
 fn sources(d: &Design, l: &Layout, out: &mut Vec<String>) {
     let mut found = Vec::new();
@@ -120,14 +132,7 @@ fn sources(d: &Design, l: &Layout, out: &mut Vec<String>) {
                 }
             }
             TextPlace::Near { part, pin: Some(pin) } => {
-                let own = strokes(d, &l.texts[i]);
-                let pads = l.placements.iter().flat_map(|p| d.footprint(p.part).pads.iter().map(move |pad| (p, pad)));
-                let copper: Vec<_> = pads.filter(|(p, pad)| p.pad_layers(pad).contains(&Layer::Top)).collect();
-                let named = |(p, pad): &&(&Placement, &Pad)| d.pad_pin(p.part, pad) == Some(PinRef { part, pin });
-                let distance = |x: &(&Placement, &Pad)| gap(&own, &place::pad(x.0, x.1));
-                let closest = copper.iter().min_by(|a, b| distance(a).total_cmp(&distance(b)));
-                // What is only on the other side has no neighbours on this one.
-                if copper.iter().any(|x| named(&x)) && !closest.as_ref().is_some_and(named) {
+                if misnames(d, l, &l.texts[i], PinRef { part, pin }) {
                     out.push(format!("{:?} is closer to another pad", t.text));
                 }
             }

@@ -136,6 +136,12 @@ fn scattered(d: &Design, r: &mut Random) -> Vec<Placement> {
     out
 }
 
+/// Where a label can stand.
+fn offered(label: &Label) -> impl Iterator<Item = SilkText> + '_ {
+    let there = |c: &Choice| SilkText { text: label.text.clone(), layer: label.layer, x_mm: c.at.0, y_mm: c.at.1, rot_deg: c.rot_deg };
+    label.choices.iter().map(there)
+}
+
 #[test]
 fn designators_are_closest_to_their_parts() {
     let d = design_of(&Recipe { dividers: 6, lights: 4, links: 1, ..Recipe::default() }.source((34.0, 26.0)));
@@ -145,14 +151,34 @@ fn designators_are_closest_to_their_parts() {
         let l = Layout { placements: scattered(&d, &mut r), ..Layout::default() };
         let sides = Layer::ALL.map(|layer| Side::new(&d, &l, layer));
         for label in designators(&d, &l, &sides, 0) {
-            for c in &label.choices {
-                let t = SilkText { text: label.text.clone(), layer: label.layer, x_mm: c.at.0, y_mm: c.at.1, rot_deg: c.rot_deg };
+            for t in offered(&label) {
                 count += 1;
                 wrong.extend(legible::rivals(&d, &l, &t).into_iter().map(|r| format!("{} {r}", t.text)));
             }
         }
     }
     assert!(count > 1000 && wrong.is_empty(), "{} of {count}: {:?}", wrong.len(), &wrong[..wrong.len().min(9)]);
+}
+
+#[test]
+fn names_of_pins_are_closest_to_their_pads() {
+    let board = "text \"GND\" near link0.P1\n text \"TX\" near link0.P2\n text \"7V\" near link0.P3\n text \"L\" near link0.P4";
+    let d = design_of(&Recipe { dividers: 6, lights: 4, links: 1, board, ..Recipe::default() }.source((34.0, 26.0)));
+    let mut r = Random::new(4);
+    let (mut count, mut wrong) = (0, 0);
+    for _ in 0..5 {
+        let l = Layout { placements: scattered(&d, &mut r), ..Layout::default() };
+        let sides = Layer::ALL.map(|layer| Side::new(&d, &l, layer));
+        for (label, t) in texts(&d, &l, &sides).iter().zip(&d.board.texts) {
+            let TextPlace::Near { part, pin: Some(pin) } = t.place else { panic!("{t:?} names a pin") };
+            // The best ones: farther away there are hundreds.
+            for t in offered(label).take(300) {
+                count += 1;
+                wrong += usize::from(legible::misnames(&d, &l, &t, PinRef { part, pin }));
+            }
+        }
+    }
+    assert!(count > 500 && wrong == 0, "{wrong} of {count}");
 }
 
 #[test]
