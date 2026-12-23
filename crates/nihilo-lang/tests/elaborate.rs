@@ -394,10 +394,31 @@ fn a_board_is_no_larger_than_the_machines() {
     assert_eq!(["44m x 30mm", "480mm x 490mm", "30mm x 501mm", "4mm x 30mm"].map(outline), [1; 4]);
 }
 
+#[test]
+fn a_setting_is_given_once() {
+    let twice = "board { size 50mm x 38mm; screws \"M2.5\" inset 3.5mm; hole \"M3\" at 25mm 19mm; size 80mm x 60mm }";
+    assert_eq!(error(&device(twice), "E041"), "`size` is given twice in `board`; keep one of them");
+    let apart = "limits { cost 1USD; quantity 50 }\nlimits { ambient 0C..40C; cost 9USD }";
+    assert_eq!(error(&device(apart), "E041"), "`cost` is given twice in `limits`; keep one of them");
+    design(&device(
+        "board { size 50mm x 38mm; corner 2mm; color black }\nenclosure { corner 3mm; color \"#000000\" }\nlimits { size 60mm x 50mm x 25mm }",
+    ));
+    // None of these has a size.
+    assert!(error("device T 50mm x 38mm { net GND ground }", "E021").starts_with("`device` takes a name and nothing else"));
+    assert!(error("module M 10k { net A }\ndevice T { net GND ground\nm: M }", "E021").starts_with("`module` takes a name"));
+}
+
+#[test]
+fn modules_do_not_fill_the_memory() {
+    let doubling: String = (0..40).map(|i| format!("module M{} {{\na: M{i}\nb: M{i}\n}}\n", i + 1)).collect();
+    let source = format!("module M0 {{ net A }}\n{doubling}device T {{\nnet GND ground\nm: M40\n}}");
+    assert!(error(&source, "E045").starts_with("the device has more than 10000 parts and modules"));
+}
+
 /// As with `board` and `limits`: what the second block does not name, the first decides.
 #[test]
 fn a_second_enclosure_adds_to_the_first() {
-    let e = design(&device("enclosure { wall 3mm; gap 2mm }\nenclosure { gap 1mm }")).enclosure.unwrap();
+    let e = design(&device("enclosure { wall 3mm }\nenclosure { gap 1mm }")).enclosure.unwrap();
     assert_eq!((e.wall_mm, e.gap_mm), (3.0, 1.0));
 }
 

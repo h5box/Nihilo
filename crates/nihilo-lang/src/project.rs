@@ -161,17 +161,29 @@ pub fn replace_file(path: &Path, text: &str) -> std::io::Result<()> {
     static NUMBER: AtomicU32 = AtomicU32::new(0);
     // A link stays a link.
     let path = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-    let mut beside = path.clone().into_os_string();
-    // Another command may be writing the same file.
-    beside.push(format!(".{}-{}", std::process::id(), NUMBER.fetch_add(1, Ordering::Relaxed)));
-    let beside = PathBuf::from(beside);
+    // A name of its own, because another command may be writing the same file, and a hidden
+    // one, because whatever else lies there belongs to the device.
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let beside = path.with_file_name(format!(".{name}.{}-{}", std::process::id(), NUMBER.fetch_add(1, Ordering::Relaxed)));
     let written = std::fs::write(&beside, text)
-        .and_then(|()| path.metadata().map_or(Ok(()), |old| std::fs::set_permissions(&beside, old.permissions())))
+        .and_then(|()| path.metadata().map_or(Ok(()), |old| give_like(&old, &beside)))
         .and_then(|()| std::fs::rename(&beside, &path));
     if written.is_err() {
         let _ = std::fs::remove_file(&beside);
     }
     written
+}
+
+/// Lets a new file belong to whoever had the old one, with the same rights.
+fn give_like(old: &std::fs::Metadata, new: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{MetadataExt, chown};
+        // Root in a container would otherwise take the source away from its owner. Nobody
+        // else may give a file away, and nobody else needs to.
+        let _ = chown(new, Some(old.uid()), Some(old.gid()));
+    }
+    std::fs::set_permissions(new, old.permissions())
 }
 
 #[cfg(test)]
@@ -228,6 +240,18 @@ mod tests {
         let text = std::fs::read_to_string(&file).unwrap();
         assert!(text == "a".repeat(1000) || text == "b".repeat(1000));
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "nothing is left behind");
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::{MetadataExt, PermissionsExt, chown};
+            // Only root can do this. For others it stays their own.
+            let _ = chown(&file, Some(4711), Some(4712));
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o640)).unwrap();
+            let rights = || file.metadata().map(|m| (m.uid(), m.gid(), m.mode())).unwrap();
+            let before = rights();
+            replace_file(&file, "new").unwrap();
+            assert_eq!(rights(), before);
+        }
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
