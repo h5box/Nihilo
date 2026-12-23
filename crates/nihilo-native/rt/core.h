@@ -260,7 +260,12 @@ void nh_core_run(nh_device *d, nh_time stop);
 void nh_core_power(nh_device *d);
 /* After a callback of any part: that of the chip may have put the core to
  * sleep. */
-void nh_core_settle(nh_device *d, int part);
+void nh_core_called(nh_device *d);
+static inline void nh_core_settle(nh_device *d, int part) {
+    if (part == nh_board.mcu) {
+        nh_core_called(d);
+    }
+}
 /* Something is due at t: the core has to stop there. */
 void nh_core_stop(nh_device *d, nh_time t);
 static inline void nh_core_due(nh_device *d, nh_time t) {
@@ -269,8 +274,30 @@ static inline void nh_core_due(nh_device *d, nh_time t) {
     }
 }
 /* It has to stop at once. */
-void nh_core_halt(nh_device *d);
-nh_time nh_core_now(const nh_device *d);
+static inline void nh_core_halt(nh_device *d) {
+    nh_cpu *c = nh_cpu_at(d);
+    if (d->running && c->budget > 0) {
+        d->stop = 0;
+        c->target -= c->budget;
+        c->budget = 0;
+    }
+}
+
+/* The cycle that the core has come to, and when one begins. */
+static inline int64_t nh_cycle_of(const nh_cpu *c) {
+    return c->target - c->budget;
+}
+static inline nh_time nh_time_at(const nh_cpu *c, int64_t cycle) {
+    uint64_t fs;
+    if (!__builtin_mul_overflow((uint64_t)cycle, c->period_fs, &fs)) {
+        return c->epoch + fs / 1000;
+    }
+    return c->epoch + (nh_time)((unsigned __int128)cycle * c->period_fs / 1000);
+}
+static inline nh_time nh_core_now(const nh_device *d) {
+    const nh_cpu *c = nh_cpu_at(d);
+    return nh_time_at(c, nh_cycle_of(c));
+}
 static inline nh_time nh_time_of(const nh_device *d) {
     return d->running ? nh_core_now(d) : d->now;
 }

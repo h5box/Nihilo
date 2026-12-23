@@ -84,6 +84,7 @@ static void wake(nh_part *p, void *state) {
 void chip_line(nh_part *p, chip *s) {
     trace(p, "line", 0, 0, 0);
     s->pending |= LINE;
+    s->level++;
     interrupt(p, s);
     arm(p, s);
 }
@@ -112,6 +113,13 @@ static uint32_t read_count(nh_part *p, const chip *s) {
     return value;
 }
 
+static uint32_t read_level(nh_part *p, const chip *s) {
+    if (s->shut)
+        return 0;
+    nh_core_shows(p, &s->level, sizeof s->level);
+    return s->level;
+}
+
 static uint32_t get(nh_part *p, chip *s, uint32_t address) {
     bool flag = nh_now(p) >= s->flag;
     switch (address) {
@@ -123,6 +131,8 @@ static uint32_t get(nh_part *p, chip *s, uint32_t address) {
     case REG_TAKE:
         s->flag = flag ? NH_NEVER : s->flag;
         return flag;
+    case REG_LEVEL:
+        return read_level(p, s);
     case REG_NOW:
         return (uint32_t)(nh_now(p) / NH_NS);
     case REG_READY:
@@ -187,6 +197,13 @@ void test_chip_write(nh_part *p, void *state, uint32_t address, uint32_t value, 
         break;
     case REG_FLAG:
         s->flag = nh_now(p) + value * NH_NS;
+        break;
+    case REG_LEVEL:
+        s->level = (uint16_t)value;
+        break;
+    case REG_GATE:
+        s->shut = value & 1;
+        nh_core_hides(p);
         break;
     case REG_RESET:
         s->reset = true;

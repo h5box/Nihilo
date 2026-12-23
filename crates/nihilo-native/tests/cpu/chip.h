@@ -21,6 +21,8 @@ typedef struct chip {
     nh_time since;
     uint64_t period_fs;
     nh_time flag; /* when it becomes 1 */
+    uint16_t level;
+    bool shut;
     _Alignas(8) uint8_t ram[RAM_SIZE];
 } chip;
 

@@ -188,22 +188,37 @@ static void clock_falls(nh_device *d, int port) {
     pull_later(d, port, low);
 }
 
+static void clock_moves(nh_device *d, int port, bool high) {
+    if (high) {
+        clock_rises(d, port);
+    } else {
+        clock_falls(d, port);
+    }
+}
+
+/* SDA has changed while SCL is high. */
+static void framed(nh_device *d, int port, bool high) {
+    if (high) {
+        stopped(d, port);
+    } else {
+        started(d, port);
+    }
+}
+
+/* A target that nobody has addressed only keeps the levels in mind until the next START, so of
+ * all on a bus one decodes what goes over it. */
 void nh_bus_edge(nh_device *d, int port, int pin, bool high) {
     nh_bus *b = nh_bus_at(d, port);
     if (pin == nh_ports[port].scl) {
         b->scl = high;
-        if (high) {
-            clock_rises(d, port);
-        } else {
-            clock_falls(d, port);
+        if (b->phase != NH_BUS_IDLE || b->low || b->next_low) {
+            clock_moves(d, port, high);
         }
     }
     if (pin == nh_ports[port].sda) {
         b->sda = high;
-        if (b->scl && high) {
-            stopped(d, port);
-        } else if (b->scl) {
-            started(d, port);
+        if (b->scl) {
+            framed(d, port, high);
         }
     }
 }

@@ -60,7 +60,7 @@ fn same(a: &Seen, b: &Seen, what: &str) {
 
 /// Without the reads of the registers of which the chip says what it knows.
 fn without_known(mut seen: Seen) -> Seen {
-    let known = [" 40000020 ", " 40000028 "];
+    let known = [" 40000020 ", " 40000028 ", " 40000030 "];
     seen.trace.retain(|l| !(l.contains(" r") && known.iter().any(|k| l.contains(k))));
     seen
 }
@@ -91,9 +91,11 @@ fn cut(mcu: &McuInfo, f: &Firmware, dir: &Path, name: &str) -> Seen {
     quiet
 }
 
-/// Loops that only wait, while interrupts change what they look at.
+/// Loops that only wait, while interrupts change what they look at. With every third seed
+/// they are in RAM and change as well.
 fn waiting_firmware(seed: u64, isa: &str, loops: u32, rounds: u32) -> Firmware {
-    let sources = [("waits.c", include_str!("cpu/waits.c").to_string()), ("loops.s", waits::program(seed, isa, loops, rounds))];
+    let sources =
+        [("waits.c", include_str!("cpu/waits.c").to_string()), ("loops.s", waits::program(seed, isa, loops, rounds, seed % 3 == 0))];
     let flags = [["-Os", "-O2"][seed as usize % 2], "-DTURNS=4"];
     firmware_for(&mcu(isa), &flags, &sources.each_ref().map(|(n, t)| (*n, t.as_str())))
 }
@@ -101,7 +103,7 @@ fn waiting_firmware(seed: u64, isa: &str, loops: u32, rounds: u32) -> Firmware {
 #[test]
 fn loops_that_wait() {
     let dir = directory("cutting-waits");
-    for (seed, isa) in [(1, "rv32ec"), (2, "rv32im")] {
+    for (seed, isa) in [(1, "rv32ec"), (2, "rv32im"), (3, "rv32imc")] {
         let seen = cut(&mcu(isa), &waiting_firmware(seed, isa, 40, 60), &dir, &format!("{isa}-{seed}"));
         println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
     }
@@ -115,7 +117,7 @@ fn waits_campaign() {
     let seeds = std::env::var("SEEDS").unwrap_or("0..20".into());
     let (from, to) = seeds.split_once("..").unwrap();
     for seed in from.parse().unwrap()..to.parse().unwrap() {
-        let isa = ["rv32ec", "rv32imc", "rv32emc", "rv32i", "rv32im", "rv32e"][seed as usize % 6];
+        let isa = ["rv32ec", "rv32imc", "rv32emc", "rv32i", "rv32im", "rv32e", "rv32imc"][seed as usize % 7];
         let seen = cut(&mcu(isa), &waiting_firmware(seed, isa, 120, 200), &dir, &format!("{isa}-{seed}"));
         println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
     }

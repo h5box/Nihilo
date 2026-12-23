@@ -12,19 +12,6 @@
 /* Cycles in one go: few enough for `retired`, and for an answer now and then. */
 #define STRETCH ((int64_t)1 << 24)
 
-static int64_t cycle_of(const nh_cpu *c) {
-    return c->target - c->budget;
-}
-
-/* When a cycle begins. */
-static nh_time time_of(const nh_cpu *c, int64_t cycle) {
-    uint64_t fs;
-    if (!__builtin_mul_overflow((uint64_t)cycle, c->period_fs, &fs)) {
-        return c->epoch + fs / 1000;
-    }
-    return c->epoch + (nh_time)((unsigned __int128)cycle * c->period_fs / 1000);
-}
-
 /* The first cycle that does not begin before t. */
 static int64_t cycle_at(const nh_cpu *c, nh_time t) {
     if (t <= c->epoch) {
@@ -39,29 +26,15 @@ static int64_t cycle_at(const nh_cpu *c, nh_time t) {
 }
 
 static void plan(const nh_device *d, nh_cpu *c) {
-    int64_t now = cycle_of(c), stop = cycle_at(c, d->stop);
+    int64_t now = nh_cycle_of(c), stop = cycle_at(c, d->stop);
     stop = stop > now + STRETCH ? now + STRETCH : stop;
     c->target = stop > now ? stop : now;
     c->budget = c->target - now;
 }
 
-nh_time nh_core_now(const nh_device *d) {
-    const nh_cpu *c = nh_cpu_at(d);
-    return time_of(c, cycle_of(c));
-}
-
 void nh_core_stop(nh_device *d, nh_time t) {
     d->stop = t;
     plan(d, nh_cpu_at(d));
-}
-
-void nh_core_halt(nh_device *d) {
-    nh_cpu *c = nh_cpu_at(d);
-    if (d->running && c->budget > 0) {
-        d->stop = nh_core_now(d);
-        c->target = cycle_of(c);
-        c->budget = 0;
-    }
 }
 
 /* ------------------------------------------------------------- measurements */
@@ -114,25 +87,21 @@ static void take_stock(nh_device *d, nh_cpu *c) {
     c->retired = 0;
 }
 
-static void set_off(nh_device *d, nh_cpu *c) {
-    plan(d, c);
-    nh_enter(nh_board.mcu, "the firmware");
-    d->running = true;
-}
-
 void nh_core_run(nh_device *d, nh_time stop) {
     nh_cpu *c = nh_cpu_at(d);
-    int64_t start = cycle_of(c);
+    int64_t start = nh_cycle_of(c);
     c->sp_min = UINT32_MAX;
     c->retired = 0;
     note_stack(d, c->x[2]);
     d->stop = stop;
-    set_off(d, c);
+    plan(d, c);
+    nh_enter(nh_board.mcu, "the firmware");
+    d->running = true;
     nh_program->run(nh_part_at(d, nh_board.mcu), c);
     d->running = false;
     d->stop = 0;
     take_stock(d, c);
-    c->target = cycle_of(c);
+    c->target = nh_cycle_of(c);
     c->budget = 0;
     if (c->target == start && d->awake && !c->asleep && !d->stale && d->reach == nh_core_now(d)) {
         nh_die("`%s`: the translated firmware stands still at 0x%08x", nh_parts[nh_board.mcu].path, c->pc);
@@ -146,21 +115,23 @@ void nh_core_run(nh_device *d, nh_time stop) {
 void nh_core_more(nh_part *p, uint64_t quiet, bool looks) {
     nh_device *d = (nh_device *)((uint8_t *)(p - p->index) - nh_at.parts);
     nh_cpu *c = nh_cpu_at(d);
-    int64_t cycle = cycle_of(c);
-    nh_time here = time_of(c, cycle), reach = quiet ? time_of(c, cycle + (int64_t)quiet) : here;
+    const char *path = nh_here.path, *what = nh_here.what;
+    int64_t cycle = nh_cycle_of(c);
+    nh_time here = nh_time_at(c, cycle), reach = quiet ? nh_time_at(c, cycle + (int64_t)quiet) : here;
     take_stock(d, c);
     d->running = false;
     d->stop = nh_meanwhile(d, here, reach, looks);
-    set_off(d, c);
+    plan(d, c);
+    d->running = true;
+    nh_here.path = path;
+    nh_here.what = what;
 }
 
-void nh_core_settle(nh_device *d, int part) {
-    if (part == nh_board.mcu) {
-        nh_cpu *c = nh_cpu_at(d);
-        c->steady = 0;
-        if (d->awake && c->asleep) {
-            fall_asleep(d);
-        }
+void nh_core_called(nh_device *d) {
+    nh_cpu *c = nh_cpu_at(d);
+    c->steady = 0;
+    if (d->awake && c->asleep) {
+        fall_asleep(d);
     }
 }
 
@@ -246,6 +217,20 @@ void nh_core_counts(nh_part *p, bool on) {
     } else {
         c->counter = NH_NO_COUNTER;
     }
+}
+
+void nh_core_shows(nh_part *p, const void *from, int width) {
+    nh_cpu *c = nh_cpu_at(chip(p, "nh_core_shows"));
+    size_t at = (size_t)((const uint8_t *)from - (const uint8_t *)c);
+    if ((width != 1 && width != 2 && width != 4) || at > nh_parts[p->index].model->state_size - (size_t)width) {
+        nh_die("`%s`: nh_core_shows() for %d bytes that are none of its state", nh_parts[p->index].path, width);
+    }
+    c->showing.from = (uint32_t)at;
+    c->showing.width = (uint32_t)width;
+}
+
+void nh_core_hides(nh_part *p) {
+    nh_cpu_at(ready_chip(p, "nh_core_hides"))->shows = 0;
 }
 
 void nh_core_lags(nh_part *p) {
