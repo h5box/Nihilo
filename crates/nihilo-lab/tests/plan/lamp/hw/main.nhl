@@ -1,0 +1,45 @@
+// A light with a button and no chip. A capacitor keeps it on for a moment.
+
+use passive
+use led/indicator
+use switch/ts1187a
+use transistor/ao3400a
+use connector/header
+use world/bench-supply
+
+device Lamp {
+    brief "Light with a button and no chip"
+
+    net VIN 5V
+    net GND ground
+    net GATE
+
+    plug: Header4
+    plug.P1 -- GND
+    plug.P2 -- VIN
+    plug.P3 -- GATE
+    plug.P4 -- GND
+
+    VIN -- cin: Cap(10uF) -- GND
+    VIN -- rled: Res(330ohm) -- dled: Led(red) -- q.D
+    q: Ao3400a
+    q.S -- GND
+    q.G -- GATE
+    VIN -- sw: Button -- GATE
+    GATE -- rg: Res(100k) -- GND
+    GATE -- cg: Cap(1uF) -- GND
+
+    harness {
+        bench: BenchSupply
+        bench.P -- VIN
+        bench.N -- GND
+    }
+
+    board { size 40mm x 25mm }
+}
+
+scenario light for 1s {
+    expect current dled ..10uA to 290ms
+    at 300ms press sw for 200ms
+    expect current dled 5mA..15mA from 350ms to 450ms
+}

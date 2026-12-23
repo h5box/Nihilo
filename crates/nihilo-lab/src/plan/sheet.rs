@@ -1,0 +1,68 @@
+//! The plan as the operator's script reads it: with names for the numbers, the
+//! places of the contacts, and what is probably wrong with a board that fails.
+
+use nihilo_ir::*;
+use serde_json::{Value, json};
+
+/// Version of the format. The script refuses any other.
+const FORMAT: u32 = 1;
+
+/// What goes into `test/plan.json`: the plan and everything about the board that
+/// a person at the jig asks for.
+pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage) -> Value {
+    let mut sheet = json!({
+        "format": FORMAT,
+        "device": d.name,
+        "version": d.version,
+        "board": { "width_mm": d.board.width_mm, "height_mm": d.board.height_mm },
+        "ground": d.ground,
+        "nets": d.nets.iter().map(|n| n.name.as_str()).collect::<Vec<_>>(),
+        "marks": marks(d, l),
+        "tool": tool(d),
+        "faults": faults(d, c),
+    });
+    if let (Value::Object(sheet), Value::Object(plan)) = (&mut sheet, json!(plan)) {
+        sheet.extend(plan);
+    }
+    sheet
+}
+
+/// Parts by which a person sees which way round the board lies.
+fn marks(d: &Design, l: &Layout) -> Vec<Value> {
+    let seen = |p: &&Placement| {
+        let class = d.def(p.part).class;
+        matches!(class, PartClass::Connector | PartClass::Display | PartClass::Switch | PartClass::Sounder) && p.layer == Layer::Top
+    };
+    let mark = |p: &Placement| {
+        let c = d.footprint(p.part).courtyard;
+        let at_mm = p.apply(((c.x0 + c.x1) / 2.0, (c.y0 + c.y1) / 2.0));
+        json!({ "name": d.parts[p.part].refdes, "at_mm": at_mm })
+    };
+    l.placements.iter().filter(seen).map(mark).collect()
+}
+
+/// Command that writes a file into the chip, for a tool everybody can get. The
+/// operator may set another one.
+fn tool(d: &Design) -> Option<&'static str> {
+    let ports = &d.def(d.mcu()?).ports;
+    ports.iter().any(|p| p.interface == Interface::Swio).then_some("wlink flash {image}")
+}
+
+/// Mistakes that the test finds, with the step and what is seen there.
+fn faults(d: &Design, c: &Coverage) -> Vec<Value> {
+    let part = |id: PartId| format!("{} ({})", d.parts[id].refdes, d.parts[id].path);
+    let pin = |r: PinRef| format!("{} {}", part(r.part), d.def(r.part).pins[r.pin].name);
+    let known = c.faults.iter().zip(&c.reasons).filter_map(|((fault, step), reads)| Some((fault, (*step)?, reads)));
+    let one = |(fault, step, reads): (&Fault, usize, &String)| {
+        let mut one = match *fault {
+            Fault::Missing { part: p } => json!({ "kind": "missing", "part": part(p) }),
+            Fault::Reversed { part: p } => json!({ "kind": "reversed", "part": part(p) }),
+            Fault::Open { pin: p } => json!({ "kind": "open", "pin": pin(p) }),
+            Fault::Bridge { a, b } => json!({ "kind": "bridge", "a": pin(a), "b": pin(b) }),
+        };
+        one["step"] = json!(step);
+        one["reads"] = json!(reads);
+        one
+    };
+    known.map(one).collect()
+}

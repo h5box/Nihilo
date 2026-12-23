@@ -3,8 +3,7 @@
 //!
 //! A column of a Hadamard matrix says for each board at which edge a value is.
 //! The columns are orthogonal, so the runs together give the effect of every
-//! single value, and the effects of all of them added up give the worst board
-//! without trying 2^n of them.
+//! single value, and with their signs the worst board without trying 2^n of them.
 
 use super::bench::Room;
 use super::station;
@@ -156,9 +155,26 @@ pub fn board(d: &Design, factors: &[Factor], asleep: bool, at: impl Fn(usize) ->
     (d, room)
 }
 
-/// The readings of the worst good boards on both sides, from those of the boards
-/// of [`at_high_edge`].
-pub fn worst(readings: &[f64], factors: usize) -> (f64, f64) {
+/// Everything a good board may read.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Spread {
+    pub low: f64,
+    pub high: f64,
+    /// Edge of every factor on the board that reads most, if one was sought. The
+    /// opposite edges make the board that reads least.
+    pub top: Vec<bool>,
+}
+
+impl Spread {
+    pub fn include(&mut self, v: f64) {
+        (self.low, self.high) = (self.low.min(v), self.high.max(v));
+    }
+}
+
+/// The spread of a reading from what the boards of [`at_high_edge`] read: every
+/// single effect added up, and what they leave unexplained. Where two values act
+/// on each other the board at `top` may still read more.
+pub fn worst(readings: &[f64], factors: usize) -> Spread {
     let n = readings.len();
     let mean = readings.iter().sum::<f64>() / n as f64;
     let signed = |run: usize, factor: usize| if at_high_edge(run, factor) { readings[run] } else { -readings[run] };
@@ -167,7 +183,7 @@ pub fn worst(readings: &[f64], factors: usize) -> (f64, f64) {
     let explained = |run: usize| effects.iter().enumerate().map(|(f, e)| if at_high_edge(run, f) { *e } else { -*e }).sum::<f64>();
     let interplay = (0..n).map(|run| (readings[run] - mean - explained(run)).abs()).fold(0.0, f64::max);
     let reach = effects.iter().map(|e| e.abs()).sum::<f64>() + interplay;
-    (mean - reach, mean + reach)
+    Spread { low: mean - reach, high: mean + reach, top: effects.iter().map(|e| *e > 0.0).collect() }
 }
 
 #[cfg(test)]
@@ -195,8 +211,12 @@ mod tests {
         let (low, high) = corners.iter().fold((f64::MAX, f64::MIN), |r, v| (r.0.min(*v), r.1.max(*v)));
         let n = runs(5);
         let readings: Vec<f64> = (0..n).map(|run| f(&|i| sign(at_high_edge(run, i)))).collect();
-        let (least, most) = worst(&readings, 5);
-        assert!(least <= low && most >= high, "{least}..{most} misses {low}..{high}");
-        assert!(most - least < 1.2 * (high - low), "{least}..{most} is far wider than {low}..{high}");
+        let mut found = worst(&readings, 5);
+        assert!(found.high - found.low < 1.2 * (high - low), "{found:?} is far wider than {low}..{high}");
+        // The product hides behind the third factor; the two boards at the ends show it.
+        let top = found.top.clone();
+        found.include(f(&|i| sign(top[i])));
+        found.include(f(&|i| sign(!top[i])));
+        assert!(found.low <= low && found.high >= high, "{found:?} misses {low}..{high}");
     }
 }

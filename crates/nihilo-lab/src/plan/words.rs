@@ -57,7 +57,7 @@ pub fn act(d: &Design, action: &Action) -> Option<(Words, f64)> {
             ),
             Some(_) => words(format!("Press {} once, briefly.", who.en), format!("短按一次{}。", who.zh), station::time::PRESS),
             None if value > 0.5 => {
-                words(format!("Press {} and keep it down.", who.en), format!("按住{}不放。", who.zh), station::time::PRESS)
+                words(format!("Press {} and keep it down.", who.en), format!("按住{} 不放。", who.zh), station::time::PRESS)
             }
             None => words(format!("Let go of {}.", who.en), format!("松开{}。", who.zh), station::time::PRESS),
         };
@@ -65,15 +65,26 @@ pub fn act(d: &Design, action: &Action) -> Option<(Words, f64)> {
     match s.default.unit {
         Unit::Celsius if value > station::ROOM.1 => words(
             format!("Blow hot air on {} with a hair dryer, up to {}.", who.en, celsius(value)),
-            format!("用电吹风对{}吹热风，直到约 {} °C。", who.zh, value),
+            format!("用电吹风对{} 吹热风，直到约 {} °C。", who.zh, value),
             station::time::WARM,
         ),
         // A room is as warm as it is.
         Unit::Celsius => None,
         Unit::Percent if value > s.default.value => {
-            words(format!("Breathe on {}.", who.en), format!("对{}哈气。", who.zh), station::time::PRESS)
+            words(format!("Breathe on {}.", who.en), format!("对{} 哈气。", who.zh), station::time::PRESS)
         }
         _ => None,
+    }
+}
+
+/// The same act for somebody who has to look while it lasts.
+pub fn held(d: &Design, action: &Action) -> Words {
+    match action {
+        Action::Pulse { part: id, stimulus, .. } if stimulus == "pressed" => {
+            let who = part(d, *id);
+            Words::new(format!("Hold {} down.", who.en), format!("按住{} 不放。", who.zh))
+        }
+        _ => act(d, action).map(|a| a.0).unwrap_or_default(),
     }
 }
 
@@ -96,12 +107,12 @@ pub enum Sign {
 pub fn sign(d: &Design, id: PartId, sign: Sign) -> Words {
     let who = part(d, id);
     let (en, zh) = match sign {
-        Sign::Shows => (format!("does {} show a clean picture", who.en), format!("{}显示是否清晰完整", who.zh)),
-        Sign::Lit => (format!("is {} lit", who.en), format!("{}是否亮着", who.zh)),
-        Sign::Flashes => (format!("does {} flash", who.en), format!("{}是否闪烁", who.zh)),
-        Sign::Dark => (format!("is {} dark", who.en), format!("{}是否熄灭", who.zh)),
-        Sign::Sounds => (format!("do you hear {}", who.en), format!("{}是否发声", who.zh)),
-        Sign::Silent => (format!("is {} silent", who.en), format!("{}是否安静", who.zh)),
+        Sign::Shows => (format!("does {} show a clean picture", who.en), format!("{} 显示是否清晰完整", who.zh)),
+        Sign::Lit => (format!("is {} lit", who.en), format!("{} 是否亮着", who.zh)),
+        Sign::Flashes => (format!("does {} flash", who.en), format!("{} 是否闪烁", who.zh)),
+        Sign::Dark => (format!("is {} dark", who.en), format!("{} 是否熄灭", who.zh)),
+        Sign::Sounds => (format!("do you hear {}", who.en), format!("{} 是否发声", who.zh)),
+        Sign::Silent => (format!("is {} silent", who.en), format!("{} 是否安静", who.zh)),
     };
     Words::new(en, zh)
 }

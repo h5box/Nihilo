@@ -6,7 +6,8 @@ use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, RunOptions, Session, SessionOptions, build_with, run_scenario};
 
-/// Enough for any board of this kind, A. The plan gets a limit that fits.
+/// Enough for any board of this kind, A. Shows what a good one takes; the plan
+/// gets a limit that fits.
 const PLENTY: f64 = 3.0;
 
 pub fn wires(d: &Design, l: &Layout, f: Option<&Firmware>, notes: &mut Vec<Diag>) -> Wires {
@@ -53,10 +54,16 @@ fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<SerialPor
     };
     let terminals = (0..d.parts.len()).filter(|p| d.def(*p).package == "world/terminal" && heard(*p) > 0);
     let Some(part) = terminals.max_by_key(|p| (heard(*p), std::cmp::Reverse(*p))) else {
-        if !d.firmware.sources.is_empty() {
-            let text = "no scenario says what the firmware sends to a terminal: the test sees of the firmware only what a person sees";
-            notes.push(Diag::note("Q003", text).help("connect a `Terminal` in `harness` and `expect` a line of text from it"));
-        }
+        let (text, help) = if d.firmware.sources.is_empty() {
+            ("there is no firmware: the test knows the board by voltages, currents and what a person sees", "")
+        } else {
+            (
+                "no scenario says what the firmware sends to a terminal: the test sees of the firmware only what a person sees",
+                "connect a `Terminal` in `harness` and `expect` a line of text from it",
+            )
+        };
+        let note = Diag::note("Q003", text);
+        notes.push(if help.is_empty() { note } else { note.help(help) });
         return None;
     };
     let baud = d.parts[part].params.get("baud").map_or(115200.0, |b| b.value) as u32;

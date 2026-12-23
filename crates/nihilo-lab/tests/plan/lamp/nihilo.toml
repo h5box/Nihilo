@@ -1,0 +1,4 @@
+[device]
+name = "lamp"
+version = "1.0.0"
+hardware = "hw/main.nhl"

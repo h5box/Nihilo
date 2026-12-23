@@ -5,7 +5,7 @@ use crate::stages::{Sound, built, laid_out, sound};
 use crate::{Context, Done, Outcome, board_picture, redteam, report, sim, view};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
-use nihilo_lab::{RedteamOptions, Watch, coverage, simulate, test_plan};
+use nihilo_lab::{RedteamOptions, Watch, coverage, sheet, simulate, test_plan};
 use nihilo_mech::{Enclosure, Solid, enclosure, jig};
 use nihilo_native::Firmware;
 use serde_json::json;
@@ -147,6 +147,7 @@ fn stages(s: &Sound, o: &LayoutOptions, found: &mut Diags, w: &mut Watch) -> Opt
     let attacks = take(nihilo_lab::redteam(&s.project, d, &RedteamOptions::default(), w), found)?;
     found.extend(redteam::findings(&attacks));
     let plan = take(test_plan(&s.project, d, &layout, firmware.as_ref(), w), found)?;
+    plan.notes.iter().for_each(|n| found.push(n.clone()));
     let jig = take(jig(d, &layout, &plan), found)?;
     let coverage = take(coverage(&s.project, d, &layout, &plan, firmware.as_ref(), w), found)?;
     Some(Results { layout, enclosure, firmware, runs, physics, cost, attacks, plan, coverage, jig })
@@ -260,7 +261,9 @@ fn package(s: &Sound, r: &Results, source: &Source, page: String, found: &Diags)
     for (name, png) in pictures(d, l) {
         p.add(&format!("report/{name}"), "how the board will look", png);
     }
-    p.add("test/plan.json", "what the jig does", serde_json::to_vec_pretty(&r.plan).unwrap_or_default());
+    let plan = serde_json::to_vec_pretty(&sheet(d, l, &r.plan, &r.coverage)).unwrap_or_default();
+    p.add("test/plan.json", "what the jig does", plan);
+    p.add("test/test.py", "leads the operator through the test", include_bytes!("../operator/test.py").to_vec());
     for solid in &r.jig {
         p.solid("test", "part of the jig, printed", solid);
     }

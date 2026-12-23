@@ -23,7 +23,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
-| `nihilo-lab` | whatever needs many simulations: evolve, redteam, test plan and its coverage | ir, lang, native, check |
+| `nihilo-lab` | whatever needs many simulations: evolve, redteam, test plan and its coverage | ir, geom, lang, native, check |
 | `nihilo-decompile` | factory files → source | ir, geom, lang |
 | `nihilo` | the CLI, the MCP server, the viewer, order packages, `init` | all |
 
@@ -449,24 +449,62 @@ plug in the next common voltages (5, 9, 12, 24 V) and exchange neighbouring wire
 
 ## Production test
 
-The jig holds the board on spring contacts: every supply, ground, the programming pin and
-the serial line. `TestPlan` says what happens, in the order that protects the board:
-resistances while it is off, power with a current limit, voltages, supply current,
-firmware, what the firmware says, and last what only a person can judge.
+The jig holds the board on spring contacts, at test points and round plated holes, below if
+one side reaches all of them. `TestPlan` says what happens, in the order that protects the
+board: resistances and capacitances while it is off, power with a current limit, voltages,
+supply current, firmware, what the firmware says, and last what only a person can do and
+judge. Every step is the result of simulations:
 
-The plan also runs against the simulated device: once against the good one, then against
-one with a single fault at a time - a part missing, a joint open, neighbouring pins
-bridged - which tells what the test is worth (`Coverage`). For these runs
+1. **Candidates.** Everything the contacts allow, against ground, and everything a person or
+   a terminal can follow of the scenarios with one device: texts that arrive (`{}` where a
+   number stands), a button pressed, hot air on a sensor, lights, displays and sounders before
+   and after. From a scenario with several devices comes one line that the first sends and
+   what the second makes of it. Texts that the source forbids fail the board at any time.
+2. **Limits.** Good boards differ in every value of every part (`plan/spread.rs` has the
+   shares), in the room (15 to 35 °C) and in the supply of the jig (±2 %). As many boards as
+   the next power of two are simulated, each value at one edge or the other as a Hadamard
+   matrix says. That gives the effect of every value by itself, their sum the worst board, and
+   the two boards at the ends of every chosen reading are simulated as well. Around that come
+   the error of a meter of the 3 1/2 digit class and a quarter of the spread, for what the
+   models leave out, but never more than half the way to the reading of the nearest board with
+   a fault.
+3. **Choice.** One board with each fault goes through the candidates. Steps are taken as they
+   find most faults per second of the operator's time, and go again if the others find
+   everything they do. What needs a person is only tried on boards that nothing else finds.
+   55 s is all a board may take (`Q006` if that costs anything).
+
+The current limit is 2.5 times what a good board takes on average over a step, rounded up,
+at least 50 mA. The resistances come first, so a short never gets any power that way; one
+that shows only under power gets `volts · limit_amps` at most, and for 0.1 s if the voltage
+does not come up.
+
+`Coverage` is what the finished plan finds, one fault at a time: every part missing, every
+part that does not fit both ways turned by 180°, every wired joint open, every two
+neighbouring pads bridged. Pads are neighbours if at most 1.4 mm of bare board lie between
+them and no third pad on that side is closer to both. Connectors and switches are not turned:
+people would see it, and most do not fit. `reasons` says what the failing step reads, or why a
+board passes; `harmless` names faults that are none, such as solder between two pins that
+nobody uses. For these runs
 
 - all pins of harness parts are unconnected; numbers of parts stay as they are. When the
   plan has a serial port, a `world/terminal` is added there, `connected` from `Power` on.
-- `Power` is a `Source` behind 0.1 ohm that stays on. `SupplyUse` counts it, so a supply
-  current is `reset_stats`, 100 ms, `report`; after every step the peak is held against
-  `limit_amps`.
+- `Power` is a `Source` behind 0.1 ohm, or behind as much more as keeps the current at
+  `limit_amps` while the voltage rises. It has to arrive within 0.1 s and stays on.
+  `SupplyUse` counts it; volts and amperes are averages over 0.5 s. No step may take more
+  than the limit on average.
 - `MeasureOhms` holds `to` at 0 V (nothing to do for ground), feeds `from` with 0.2 V
-  behind 1 kohm and reads `1000 v / (0.2 - v)` once `v` moves by less than 1 % in 50 ms.
-- `Session::hold_core` keeps the chip blank until `Flash`.
-- `Operator` does what `acts` says and checks what `sees` says.
+  behind 1 kohm and reads `1000 v / (0.2 - v)` once that moves by less than 1 % in 50 ms.
+  `MeasureFarads` takes the time to 63 % of the same curve. A chip far below its supply
+  voltage draws an unknown current; limits allow for anything between none and what its model
+  says or 10 kohm.
+- `Session::hold_core` keeps the chip blank until `Flash`, which asks whether the chip has
+  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm.
+- `Operator` does what `acts` says and checks what `sees` says, or the same a little earlier:
+  people answer as soon as it is so.
+
+`test/plan.json` is the plan with everything `test/test.py` tells the operator: names of nets,
+places, what is probably wrong with a board that fails a step (`plan/sheet.rs`). The script
+needs Python 3.8 and nothing else.
 
 ## The view
 
