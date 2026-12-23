@@ -58,9 +58,10 @@ pub struct Lands {
     pub vias: Vec<usize>,
 }
 
-pub fn find(layers: &Layers, holes: &[Hole], nets: &Nets) -> Lands {
+/// `copper` is the area of both layers.
+pub fn find(layers: &Layers, copper: &[Vec<Polygon>; 2], holes: &[Hole], nets: &Nets) -> Lands {
     let middles = Middles::new(holes);
-    let sides = SIDES.map(|s| side(layers, s, holes, &middles));
+    let sides = SIDES.map(|s| side(layers, s, &copper[s as usize], holes, &middles));
     let mut out = Lands::default();
     // Pads of surface parts come first: a hole inside of one is a via.
     let mut on_side = [flat(&sides[0], holes), flat(&sides[1], holes)];
@@ -106,7 +107,7 @@ pub fn find(layers: &Layers, holes: &[Hole], nets: &Nets) -> Lands {
 }
 
 /// Copper objects that may be pads, on one side.
-struct Side {
+struct Side<'a> {
     layer: Layer,
     objects: Vec<Object>,
     grid: Grid,
@@ -114,7 +115,7 @@ struct Side {
     mask: Option<Locator>,
     openings: Vec<Polygon>,
     paste: Option<Locator>,
-    copper: Vec<Polygon>,
+    copper: &'a [Polygon],
 }
 
 struct Object {
@@ -162,21 +163,14 @@ impl Middles {
     }
 }
 
-fn side(layers: &Layers, s: Layer, holes: &[Hole], middles: &Middles) -> Side {
+fn side<'a>(layers: &Layers, s: Layer, copper: &'a [Polygon], holes: &[Hole], middles: &Middles) -> Side<'a> {
     let i = s as usize;
     let image: &Image = &layers.copper[i];
     let openings = layers.mask[i].as_ref().map(Image::area);
     let mask = openings.as_ref().map(|m| Locator::new(m));
     let paste = layers.paste[i].as_ref().filter(|p| !p.objects.is_empty()).map(|p| Locator::new(&p.area()));
-    let mut side = Side {
-        layer: s,
-        objects: Vec::new(),
-        grid: Grid::new(2.0),
-        mask,
-        openings: openings.unwrap_or_default(),
-        paste,
-        copper: Vec::new(),
-    };
+    let mut side =
+        Side { layer: s, objects: Vec::new(), grid: Grid::new(2.0), mask, openings: openings.unwrap_or_default(), paste, copper };
     for o in image.objects.iter().filter(|o| o.dark) {
         let flash = match &o.form {
             Form::Flash(_) | Form::Region(_) => true,
@@ -198,7 +192,6 @@ fn side(layers: &Layers, s: Layer, holes: &[Hole], middles: &Middles) -> Side {
         side.grid.insert(r);
         side.objects.push(Object::new(o.area.clone(), flash, image.label(o).clone(), open));
     }
-    side.copper = image.area();
     for area in painted(&side, holes) {
         side.grid.insert(bounds(&area).expect("a pad has points"));
         side.objects.push(Object::new(area, true, Label::default(), 1.0));
@@ -213,7 +206,7 @@ fn side(layers: &Layers, s: Layer, holes: &[Hole], middles: &Middles) -> Side {
 }
 
 /// Open rings of holes that a point is in.
-fn rings_at(side: &Side, p: Point) -> impl Iterator<Item = &Object> {
+fn rings_at<'a>(side: &'a Side, p: Point) -> impl Iterator<Item = &'a Object> {
     let near = side.grid.near(&Rect { min: p, max: p }).into_iter().map(|i| &side.objects[i]);
     near.filter(move |o| o.ring && o.open >= OPEN_REGION && nihilo_geom::contains(&o.area, p))
 }
@@ -241,7 +234,7 @@ fn shown<'a>(side: &Side, openings: impl Iterator<Item = &'a Polygon>) -> Vec<Po
     }
     let opening = Locator::new(&openings);
     let mut pieces: Vec<Vec<Polygon>> = vec![Vec::new(); openings.len()];
-    for p in intersect(&side.copper, &openings) {
+    for p in intersect(side.copper, &openings) {
         if let Some(i) = inside(&p.outer).and_then(|at| opening.find(at)) {
             pieces[i].push(p);
         }
@@ -572,7 +565,7 @@ mod tests {
         let ring: Vec<_> = holes.iter().map(|h| (h.from, h.diameter + 0.3, None)).collect();
         let layers = Layers { copper: [layer(top), layer(&ring)], mask: [Some(layer(mask)), Some(layer(&[]))], ..Default::default() };
         let copper = [layers.copper[0].area(), layers.copper[1].area()];
-        find(&layers, holes, &Nets::new([&copper[0], &copper[1]], holes))
+        find(&layers, &copper, holes, &Nets::new([&copper[0], &copper[1]], holes))
     }
 
     #[test]
@@ -640,7 +633,7 @@ mod tests {
         let holes = [hole((0.0, 0.0), 0.8), hole((5.0, 5.0), 0.9), hole((9.0, 0.0), 0.4), hole((9.0, 5.0), 0.4), hole((20.0, 5.0), 0.4)];
         let areas = [copper.area(), below.area()];
         let layers = Layers { copper: [copper, below], mask: [Some(mask), Some(layer(&[]))], ..Default::default() };
-        let lands = find(&layers, &holes, &Nets::new([&areas[0], &areas[1]], &holes));
+        let lands = find(&layers, &areas, &holes, &Nets::new([&areas[0], &areas[1]], &holes));
         assert_eq!(lands.vias, [2, 3], "{lands:?}");
         let pads: Vec<_> = lands.pads.iter().map(|p| (p.hole, p.form.shape, p.form.w, p.form.h, p.at)).collect();
         let expected = [

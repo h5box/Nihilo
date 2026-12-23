@@ -46,7 +46,7 @@ impl Board {
         };
         let holes = drills::slots(joined(&layers));
         let nets = Nets::new([&copper[0], &copper[1]], &holes);
-        let lands = lands::find(&layers, &holes, &nets);
+        let lands = lands::find(&layers, &copper, &holes, &nets);
         let pads: Vec<Point> = lands.pads.iter().map(|l| l.at).collect();
         let outline = outline::find(layers.outline.as_ref(), extent, &pads, &holes, notes)?;
         Ok(Board { copper, holes, outline, layers, lands, nets })

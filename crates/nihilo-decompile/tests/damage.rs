@@ -205,6 +205,27 @@ fn nothing_and_too_much() {
     assert!(read(&Files::new()).unwrap_err().has_errors());
 }
 
+/// Pictures and hatched areas are made of strokes that cover each other many times.
+#[test]
+fn a_dense_drawing() {
+    let (old, layout) = board(1);
+    let mut all = files(&old, &layout, &PLAIN);
+    let mut dice = Dice::new(1);
+    let mut drawn = String::from("%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\n");
+    for _ in 0..20_000 {
+        let (x, y) = (20_000 + dice.roll(4000), 20_000 + dice.roll(4000));
+        let (to_x, to_y) = (x + dice.roll(600) - 300, y + dice.roll(600) - 300);
+        drawn += &format!("X{x}000Y{y}000D02*\nX{to_x}000Y{to_y}000D01*\n");
+    }
+    let print = all.iter_mut().find(|(n, _)| n.ends_with("GTO")).unwrap();
+    print.1 = (drawn + "M02*\n").into_bytes();
+    let start = busy();
+    let found = read(&all).unwrap();
+    let took = busy() - start;
+    assert!(took < Duration::from_secs(5), "it took {took:?}");
+    assert_eq!(changed(&old, &layout, &found), None);
+}
+
 /// Flips bits all over the files. The names in them show most of the damage; what
 /// they do not show must at least not stop the reader.
 fn flips(seeds: std::ops::Range<u64>) -> (usize, usize, usize) {

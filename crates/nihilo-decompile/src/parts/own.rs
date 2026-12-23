@@ -69,7 +69,7 @@ fn tidy(rot: f64) -> f64 {
 }
 
 /// Pads with holes this wide are for screws, not for wires.
-const SCREW_MM: f64 = 2.0;
+const SCREW_PAD_MM: f64 = 2.0;
 
 /// Where the numbers of pads come from.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -407,7 +407,7 @@ fn type_name(library: &Library, l: &Listed, class: PartClass, fitted: bool, seri
         PartClass::Connector => "Connector",
         PartClass::Switch => "Switch",
         PartClass::Sounder => "Sounder",
-        PartClass::TestPoint if f.pads.iter().any(|p| p.drill.is_some_and(|d| d.0 >= SCREW_MM)) => "MountingPad",
+        PartClass::TestPoint if f.pads.iter().any(|p| p.drill.is_some_and(|d| d.0 >= SCREW_PAD_MM)) => "MountingPad",
         PartClass::TestPoint => "BarePad",
         _ => "Part",
     };

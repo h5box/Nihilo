@@ -4,6 +4,7 @@
 use crate::board::Board;
 use crate::geometry::distance;
 use crate::intake::{File, Kind};
+use crate::lands::SCREW_MM;
 use crate::library::Library;
 use crate::outline::Outline;
 use crate::parts::Found;
@@ -171,7 +172,7 @@ fn is_screw_hole(board: &Board, i: usize, plated: Option<bool>) -> bool {
     let in_pad = board.lands.pads.iter().any(|l| l.hole == Some(i));
     let via = board.lands.vias.contains(&i);
     // A plated hole without any copper is no via.
-    let bare_via = via && board.holes[i].diameter > 1.5 && board.nets.of_hole(&board.holes[i]).is_empty();
+    let bare_via = via && board.holes[i].diameter > SCREW_MM && board.nets.of_hole(&board.holes[i]).is_empty();
     !in_pad && (plated == Some(false) || !via || bare_via)
 }
 
