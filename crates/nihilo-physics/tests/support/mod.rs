@@ -193,3 +193,62 @@ pub fn sentinel_run(d: &Design) -> SimReport {
     }
     run
 }
+
+/// Heat per part of the sample while everything runs at once, as the simulator
+/// adds it up.
+pub fn sentinel_watts(d: &Design) -> Vec<f64> {
+    sentinel_run(d).nodes[0].parts.iter().map(|p| p.avg_watts).collect()
+}
+
+/// Currents of the supply pins of the sample: everything enters by the USB socket
+/// and leaves there.
+pub fn sentinel_amps(d: &Design) -> Vec<(PinRef, f64)> {
+    let users = [("mcu.VDD", "mcu.VSS", 4.5e-3), ("oled.VCC", "oled.GND", 12e-3), ("env.VDD", "env.VSS", 0.3e-3)];
+    let mut all = Vec::new();
+    for (from, to, amps) in users {
+        all.extend([(pin(d, from), amps), (pin(d, to), -amps)]);
+    }
+    // The transistor returns what the sounder takes.
+    all.extend([(pin(d, "buzzer.bz.P"), 7e-3), (pin(d, "buzzer.q.S"), -7e-3)]);
+    let total: f64 = all.iter().map(|x| x.1).filter(|a| *a > 0.0).sum();
+    all.extend([
+        (pin(d, "usb.ldo.VOUT"), -total),
+        (pin(d, "usb.ldo.VIN"), total),
+        (pin(d, "usb.j.VBUS"), -total),
+        (pin(d, "usb.j.GND"), total),
+    ]);
+    all
+}
+
+/// Everything there is to say about a board.
+pub fn report(d: &Design, l: &Layout, watts: &[f64], amps: &[(PinRef, f64)], runs: &[SimReport]) -> PhysicsReport {
+    PhysicsReport {
+        thermal: Some(nihilo_physics::heat(d, l, watts, d.limits.ambient_c.max)),
+        rails: nihilo_physics::rail_drop(d, l, amps),
+        edges: nihilo_physics::edges(d, runs),
+        emissions: nihilo_physics::emissions(d, l, runs),
+    }
+}
+
+pub fn show(d: &Design, r: &PhysicsReport) {
+    if let Some(t) = &r.thermal {
+        let hottest = t.board_c.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+        println!("room {:.0} C, inside {:.1} C, board up to {hottest:.1} C, imbalance {:.1e}", t.ambient_c, t.inside_c, t.imbalance);
+        for p in t.parts.iter().filter(|p| p.watts > 0.0) {
+            let name = &d.parts[p.part].path;
+            println!("{name:14} {:7.4} W  board {:6.2} C  junction {:6.2} C  limit {:?}", p.watts, p.board_c, p.junction_c, p.limit_c);
+        }
+    }
+    for x in &r.rails {
+        let (lost, dense) = (x.worst_volts * 1e3, x.amps_per_mm);
+        println!("{:14} {:6.4} A  {lost:7.3} mV at {}, {dense:.3} A/mm", d.nets[x.net].name, x.amps, d.pin_path(x.at));
+    }
+    for e in &r.edges {
+        let (rise, fall) = (e.rise_seconds * 1e9, e.fall_seconds * 1e9);
+        let (high, low) = (e.high_margin_volts, e.low_margin_volts);
+        println!("{:14} rise {rise:.1} ns, fall {fall:.1} ns of {:?}, margins {high:.2} V {low:.2} V", d.nets[e.net].name, e.limit_seconds);
+    }
+    for e in &r.emissions {
+        println!("{:14} {:6.1} MHz {:6.1} of {:4.1} dBuV/m", d.nets[e.net].name, e.hertz / 1e6, e.dbuv_per_m, e.limit_dbuv_per_m);
+    }
+}

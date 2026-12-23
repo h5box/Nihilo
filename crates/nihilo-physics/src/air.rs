@@ -98,7 +98,9 @@ mod tests {
         let g = glow(EMISSIVITY, warm, room);
         assert!((6.0..6.5).contains(&g), "{g}");
         assert!((layer(0.005, warm, room) / (conductivity(313.0) / 0.005) - 1.0).abs() < 1e-9);
+        // Globe and Dropkin measured 0.069 Ra^1/3 Pr^0.074 for a thick layer.
         let turning = layer(0.05, warm, room) / (conductivity(313.0) / 0.05);
-        assert!((3.0..5.0).contains(&turning), "{turning}");
+        let measured = 0.069 * rayleigh(0.05, warm, room).cbrt() * PRANDTL.powf(0.074);
+        assert!((turning / measured - 1.0).abs() < 0.15, "{turning} {measured}");
     }
 }

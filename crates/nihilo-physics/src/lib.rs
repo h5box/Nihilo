@@ -11,6 +11,9 @@ mod network;
 mod returns;
 mod sheet;
 mod signal;
+
+#[cfg(test)]
+extern crate self as nihilo_physics;
 #[cfg(test)]
 #[path = "../tests/support/mod.rs"]
 mod support;
