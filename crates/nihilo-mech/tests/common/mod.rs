@@ -269,11 +269,14 @@ pub fn placed(name: &str, d: &Design, seed: u64) -> Option<(String, Design, Layo
 
 /// Ten placements of every device and of the sample. `NIHILO_SEED` picks one of the
 /// ten, `NIHILO_ONLY` one device. `NIHILO_LAYOUT` names the file of a finished layout
-/// of the sample, which then is the only case.
+/// of the sample, or of the project in the directory `NIHILO_PROJECT`, which then is the
+/// only case.
 pub fn campaign(devices: Vec<(&'static str, Design)>) -> Vec<(String, Design, Layout)> {
     if let Ok(path) = std::env::var("NIHILO_LAYOUT") {
+        let project = |dir: String| compile(&Project::load(Path::new(&dir)).expect("a project is there"));
+        let d = std::env::var("NIHILO_PROJECT").map_or_else(|_| sentinel(), project);
         let l = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-        return vec![("sentinel".into(), sentinel(), l)];
+        return vec![(d.name.clone(), d, l)];
     }
     let seeds = std::env::var("NIHILO_SEED").map_or(1..=10, |n| n.parse().map(|n| n..=n).unwrap());
     let only = std::env::var("NIHILO_ONLY").unwrap_or_default();
