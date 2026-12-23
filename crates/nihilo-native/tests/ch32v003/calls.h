@@ -29,4 +29,12 @@ void put_word_of(const char *name, uint32_t value);
 /* The numbers of hal_mcu.h for a pin of nihilo_native::names. */
 uint32_t pin_code(int pin);
 
+/* The other end of a serial line, 8N1; `bit` is the length of a bit in ps. line_sends() returns
+ * at once and sends the bytes one after the other from now on. */
+void line_sends(int pin, double bit, const void *bytes, int n);
+bool line_is_idle(void);
+/* What a pin has sent since `from`: the bytes, or 256 for a broken frame. Returns how many. No
+ * edge of the frames may be further from its place than `error` bits. */
+int line_heard(int pin, nh_time from, double bit, double error, int *bytes, int room);
+
 #endif

@@ -1,5 +1,8 @@
 #include "calls.h"
 
+#include <math.h>
+#include <string.h>
+
 const char *firmware[4];
 
 void calls_begin(int argc, char **argv) {
@@ -35,6 +38,7 @@ bool is_done(void) {
 uint32_t call(int function, uint32_t a, uint32_t b, uint32_t c, uint32_t d) {
     order(function, a, b, c, d);
     CHECK(run_until(is_done, 10 * NH_S));
+    run_for(NH_US); /* what comes now is later than all it did */
     return word_of("result", 0);
 }
 
@@ -71,4 +75,63 @@ uint32_t pin_code(int pin) {
             return codes[i][1];
     CHECK(!"a pin of a port");
     return 0;
+}
+
+/* --------------------------------------------------------- a serial line */
+
+static struct {
+    int pin, n, i; /* the next bit is number i */
+    double bit, start;
+    uint8_t bytes[1024];
+} line;
+
+static void next_bit(void *arg) {
+    (void)arg;
+    int byte = line.i / 10, k = line.i % 10;
+    bool high = byte >= line.n || k == 9 || (k && line.bytes[byte] >> (k - 1) & 1);
+    bench_wire(b, line.pin, high ? NH_HIGH : NH_LOW);
+    if (byte < line.n)
+        at((nh_time)(line.start + ++line.i * line.bit), next_bit, NULL);
+}
+
+void line_sends(int pin, double bit, const void *bytes, int n) {
+    CHECK(n <= (int)sizeof line.bytes && line_is_idle());
+    line.pin = pin, line.bit = bit, line.n = n, line.i = 0;
+    line.start = (double)bench_now(b);
+    memcpy(line.bytes, bytes, (size_t)n);
+    next_bit(NULL);
+}
+
+bool line_is_idle(void) {
+    return line.i >= 10 * line.n;
+}
+
+int line_heard(int pin, nh_time from, double bit, double error, int *bytes, int room) {
+    const bench_edge *edges;
+    int all = bench_edges(b, &edges), n = 0;
+    for (int i = 0; i < all;) {
+        if (edges[i].pin != pin || edges[i].at < from || edges[i].high) {
+            i++;
+            continue;
+        }
+        double start = (double)edges[i].at, now = 0;
+        int word = 0, level = 0, k = 0; /* k bits are known */
+        for (i++; k < 10; i++) {
+            while (i < all && edges[i].pin != pin)
+                i++;
+            now = i < all ? ((double)edges[i].at - start) / bit : 1e9;
+            if (now > 9.5)
+                break; /* the next frame */
+            CHECK(fabs(now - round(now)) <= error);
+            for (; k < (int)round(now); k++)
+                word |= level << k;
+            level = edges[i].high;
+        }
+        for (; k < 10; k++)
+            word |= level << k;
+        CHECK(n < room);
+        bytes[n++] = word >> 9 ? word >> 1 & 0xff : 256;
+        CHECK(now >= 10 - error); /* a whole stop bit */
+    }
+    return n;
 }

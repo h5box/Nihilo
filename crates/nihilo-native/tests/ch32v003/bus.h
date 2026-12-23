@@ -9,6 +9,8 @@
 /* Connects two pins to a bus on which nobody else is yet. A line is high `rise` after everybody
  * has let it go. */
 void bus_connect(int scl, int sda, nh_time rise);
+/* Gives one of the lines another time to rise. */
+void bus_rises(int line, nh_time rise);
 
 /* One of the devices outside, 0 to 7, pulls a line low or lets it go. The target is number 7. */
 enum { BUS_SCL, BUS_SDA };

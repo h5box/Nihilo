@@ -7,7 +7,7 @@ enum { TARGET = 7, LINES = 2 };
 
 static struct {
     int pin[LINES];
-    nh_time rise;
+    nh_time rise[LINES];
     uint32_t pulled[LINES]; /* a bit for each device outside */
     bool low[LINES], rising[LINES];
     uint64_t number[LINES]; /* of the last rise that began */
@@ -43,7 +43,7 @@ static void wires(void) {
             }
         } else if (bus.low[line] && !bus.rising[line]) {
             bus.rising[line] = true;
-            at(bench_now(b) + bus.rise, risen, (void *)((uintptr_t)++bus.number[line] << 1 | (uintptr_t)line));
+            at(bench_now(b) + bus.rise[line], risen, (void *)((uintptr_t)++bus.number[line] << 1 | (uintptr_t)line));
         }
     }
 }
@@ -153,13 +153,17 @@ void bus_connect(int scl, int sda, nh_time rise_time) {
     memset(&bus, 0, sizeof bus);
     bus.pin[BUS_SCL] = scl;
     bus.pin[BUS_SDA] = sda;
-    bus.rise = rise_time;
+    bus.rise[BUS_SCL] = bus.rise[BUS_SDA] = rise_time;
     bench_pull_up(b, sda); /* in this order it is no STOP */
     bench_pull_up(b, scl);
     rig_wires(wires);
     target.gone = true;
     watch(target_moves);
     run_for(NH_US);
+}
+
+void bus_rises(int line, nh_time rise) {
+    bus.rise[line] = rise;
 }
 
 /* ------------------------------------------------------------ instrument */
