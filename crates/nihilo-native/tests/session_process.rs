@@ -506,6 +506,25 @@ scenario quiet for 1s { }
     let (d, image) = fake::bench(alone, None);
     let mut s = open(&d, &image);
     let mut sc = fake::scenario(&d, "quiet").clone();
+    // Sums of seconds miss a picosecond now and then, but neither the end of a scenario
+    // nor the present.
+    let mut r = Random(4);
+    let mut missed = 0;
+    for _ in 0..200 {
+        sc.duration = r.below(1 << 40) as f64 / 1e8;
+        let check = Expectation::Volts { net: 0, range: Range::new(0.0, 5.0), from: 0.0, to: sc.duration };
+        sc.expects = vec![Expect { node: None, check, text: "to the end".into(), origin: None }];
+        let end = s.now() + sc.duration;
+        let at = run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap().checks[0].at;
+        assert!((at.expect("the window closes with the scenario") - sc.duration).abs() < 5e-12);
+        missed += (s.now() != end) as usize;
+        s.begin(&d, &sc, &RunOptions::default()).unwrap();
+        s.run_until(s.now()).unwrap();
+    }
+    assert!(missed > 0);
+
+    let mut s = open(&d, &image);
+    sc.expects.clear();
     let action = Action::Ambient { celsius: 30.0, over: LONGEST };
     (sc.duration, sc.steps) = (LONGEST, vec![Step { at: LONGEST, node: None, action }]);
     let options = RunOptions { waves: vec![], frames_every: Some(LONGEST) };
