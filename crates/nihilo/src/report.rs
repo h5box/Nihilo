@@ -41,7 +41,11 @@ pub fn size_and_cost(d: &Design, c: &CostReport) -> String {
             let _ = write!(s, ", no lower because of {}", d.parts[p].path);
         }
         for (p, deep) in d.windows_mm() {
-            let _ = write!(s, "; {} lies {deep:.1} mm deep in its window", d.parts[p].path);
+            let path = &d.parts[p].path;
+            let _ = match deep {
+                0.0.. => write!(s, "; {path} lies {deep:.1} mm deep in its window"),
+                _ => write!(s, "; {path} stands {:.1} mm out of its window", -deep),
+            };
         }
         s.push('\n');
     }
