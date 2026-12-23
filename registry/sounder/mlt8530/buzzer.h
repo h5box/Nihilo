@@ -1,6 +1,8 @@
-/* Driver for sounders on any hal.h: plays notes while the program does something else.
+/* Driver for sounders on any hal.h: plays notes while the program does something else. With
+ * `mcu.pwm(tone) -- buzzer.drive` in the hardware source:
  *
  *     static const buzzer_note tune[] = {{BUZZER_E(7), 120}, {0, 40}, {BUZZER_G(7), 200}};
+ *     static buzzer_state buzzer;
  *     buzzer_init(&buzzer, BOARD_TONE);
  *     buzzer_play(&buzzer, tune, 3);
  *     for (;;) {

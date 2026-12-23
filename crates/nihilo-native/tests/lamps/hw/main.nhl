@@ -1,0 +1,105 @@
+// Eight lamps at the 5 V of a USB socket, on a chip at 3.3 V. A button changes their
+// colours, a sounder says so, and there is a console.
+
+use mcu/ch32v003
+use led/ws2812b
+use switch/ts1187a
+use sounder/mlt8530
+use connector/header
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+// One lamp after the other: each keeps its colour and passes on the rest.
+module Two {
+    port vdd 5V
+    port gnd ground
+    port in
+    port out
+    a: Ws2812b
+    b: Ws2812b
+    a.VDD -- vdd
+    b.VDD -- vdd
+    a.VSS -- gnd
+    b.VSS -- gnd
+    in -- a.DIN
+    a.DOUT -- b.DIN
+    b.DOUT -- out
+}
+
+device Lamps {
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    row1: Two
+    row2: Two
+    row3: Two
+    row4: Two
+    row1.vdd -- VBUS
+    row2.vdd -- VBUS
+    row3.vdd -- VBUS
+    row4.vdd -- VBUS
+    row1.gnd -- GND
+    row2.gnd -- GND
+    row3.gnd -- GND
+    row4.gnd -- GND
+    mcu.pwm(strip) -- row1.in
+    row1.out -- row2.in
+    row2.out -- row3.in
+    row3.out -- row4.in
+
+    mcu.in(button) -- sw: Button -- GND
+    buzzer: Buzzer
+    buzzer.vcc -- V3V3
+    buzzer.gnd -- GND
+    mcu.pwm(tone) -- buzzer.drive
+
+    link: Header4
+    link.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- link.P2
+    mcu.uart(serial).rx -- rrx: Res(1k) -- link.P3
+    link.P4 -- V3V3
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- link.P2
+        term.TX -- link.P3
+    }
+}
+
+// The console is plugged in when there is power, or it would feed the device. The button turns
+// the colours by one lamp, and another colour comes over the console while they still light
+// up and the tune plays.
+scenario colours for 1.1s {
+    at 0s set term.connected 0
+    at 390ms set term.connected 1
+    at 400ms send term "version\n"
+    at 450ms press sw for 120ms
+    at 780ms press sw for 60ms
+    at 850ms send term "ff8000\n"
+    at 1s send term "0000zz\n"
+    expect frequency tone ..1Hz to 450ms
+    expect frequency tone 2.6kHz..2.7kHz from 490ms to 560ms
+    expect frequency tone ..1Hz from 586ms to 596ms
+    expect frequency tone 3.1kHz..3.2kHz from 620ms to 710ms
+    expect frequency tone ..1Hz from 740ms to 780ms
+    expect term "lamps 0.1.0" by 410ms
+    expect term "turned by 1" by 490ms
+    expect term "turned by 2" by 820ms
+    expect term "all ff8000" by 860ms
+    expect term "? 0000zz" by 1.01s
+    expect term never "ERR"
+}
