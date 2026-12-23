@@ -2,6 +2,7 @@
 //! layout says about itself: what makes no sense is reported and left out, nets are
 //! read from the copper. Shares nothing with the router but the geometry.
 
+mod claims;
 mod fault;
 mod gaps;
 pub(crate) mod keepout;
@@ -22,7 +23,12 @@ pub fn drc(d: &Design, l: &Layout) -> Diags {
     parts::clashes(d, &l, &mut out);
     parts::wishes(d, &l, &mut out);
     parts::texts(d, &l, &mut out);
-    let s = Scene::new(d, &l);
+    let mut s = Scene::new(d, &l);
+    let corrected = claims::corrected(&s);
+    if let Some((l, found)) = &corrected {
+        s = Scene::new(d, l);
+        out.extend(found.clone());
+    }
     let mut faults = Faults::default();
     gaps::copper(&s, &mut faults);
     nets::check(&s, &mut faults, &mut out);

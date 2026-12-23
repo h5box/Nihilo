@@ -10,7 +10,7 @@ use nihilo_ir::*;
 const CELL_MM: f64 = 2.0;
 
 /// Calls `f` with every two pieces whose boxes are closer than `limit`.
-fn pairs<'s, 'a>(all: &'s [Copper<'a>], limit: f64, mut f: impl FnMut(&'s Copper<'a>, &'s Copper<'a>)) {
+pub fn pairs<'s, 'a>(all: &'s [Copper<'a>], limit: f64, mut f: impl FnMut(&'s Copper<'a>, &'s Copper<'a>)) {
     let mut grid = Grid::new(CELL_MM);
     // Areas reach across the whole board; everything is near them.
     let (areas, solid): (Vec<&Copper>, Vec<&Copper>) = all.iter().partition(|c| matches!(c.form, Form::Area(_)));

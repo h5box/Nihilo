@@ -128,7 +128,10 @@ fn neck(s: &Scene, net: NetId, layer: Layer, n: &Neck, torn: bool) -> Fault {
         code: "F014",
         rule: "neck",
         owners: vec![Owner::Wires(net)],
-        text: format!("the copper of {name} narrows to {} mm between {}", short(n.mm), list(&parts, 3)),
+        text: match &parts[..] {
+            [_, _, ..] => format!("the copper of {name} narrows to {} mm between {}", short(n.mm), list(&parts, 3)),
+            _ => format!("the copper of {name} narrows to {} mm", short(n.mm)),
+        },
         at: n.at,
         layer: Some(layer),
         mm: Some((n.mm, must)),

@@ -23,7 +23,7 @@ pub fn grid(boxes: impl Iterator<Item = Rect>) -> Grid {
 }
 
 /// What a piece of copper is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum What {
     Pad(PartId, usize),
     /// Index in the layout.

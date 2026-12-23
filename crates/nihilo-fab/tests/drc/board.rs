@@ -4,11 +4,11 @@
 #![allow(dead_code)]
 
 use nihilo_geom::surface::{letters, openings, printed};
-use nihilo_geom::{Shape, contains, copper, grow, intersect, place, subtract, union};
+use nihilo_geom::{Grid, Shape, contains, copper, grow, intersect, place, subtract, union};
 use nihilo_ir::*;
 use nihilo_lang::{Project, compile};
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, VecDeque};
+use std::collections::{BinaryHeap, HashSet, VecDeque};
 use std::path::Path;
 
 /// Repeatable numbers: SplitMix64.
@@ -45,9 +45,63 @@ pub fn sentinel() -> Design {
     c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
 }
 
+/// A sensor node with half of its parts on the solder side, supply on short ways, and
+/// rules of its own.
+pub fn both_sides() -> Design {
+    let below = ["r1", "r2", "led", "c2", "sw", "q", "env"];
+    let below: String = below.iter().map(|p| format!("place {p} bottom\n")).collect();
+    let body = format!(
+        r#"
+        net V3V3 3.3V
+        net GND ground
+        link: Header4
+        link.P1 -- GND
+        link.P4 -- V3V3
+        mcu: Ch32v003
+        mcu.VDD -- V3V3
+        mcu.VSS -- GND
+        mcu.uart(serial).tx -- link.P2
+        mcu.uart(serial).rx -- link.P3
+        env: Sht40
+        env.VDD -- V3V3
+        env.VSS -- GND
+        mcu.i2c(bus) -- env.i2c
+        c1: Cap(10uF)
+        V3V3 -- c1 -- GND
+        c2: Cap(100nF)
+        V3V3 -- c2 -- GND
+        mcu.out(status) -- r1: Res(1k) -- led: Led(red) -- GND
+        mcu.in(button) -- sw: Button -- GND
+        q: Ao3400a
+        mcu.out(load) -- r2: Res(100) -- q.G
+        q.S -- GND
+        q.D -- out.P2
+        out: Header4
+        out.P1 -- V3V3
+        board {{
+            size 44mm x 34mm
+            corner 2mm
+            screws "M2" inset 3mm
+            color white
+            rules {{ track 0.22mm; clearance 0.21mm; via 0.7mm drill 0.35mm; edge 0.6mm }}
+            place link edge left at 17mm
+            {below}
+            text "IN" near link.P1
+            text "both sides" at 22mm 31mm
+        }}
+        "#
+    );
+    device("mcu/ch32v003\nuse sensor/sht40\nuse led/indicator\nuse switch/ts1187a\nuse connector/header\nuse transistor/ao3400a", &body)
+}
+
 /// Everything there is: placed, routed, poured, lettered.
 pub fn finished(d: &Design, seed: u64) -> Layout {
-    let placements = (0..30).find_map(|again| placed(d, 100 * seed + again)).expect("room for all parts");
+    finished_at(d, seed, &[0.0, 90.0, 180.0, 270.0])
+}
+
+/// The same with parts turned by one of these angles.
+pub fn finished_at(d: &Design, seed: u64, angles: &[f64]) -> Layout {
+    let placements = (0..30).find_map(|again| placed(d, 100 * seed + again, angles)).expect("room for all parts");
     let mut l = routed(d, placements, 0.1);
     l.pours = poured(d, &l);
     l.texts = lettered(d, &l);
@@ -58,16 +112,16 @@ pub fn finished(d: &Design, seed: u64) -> Layout {
 // Places
 
 /// Moves parts about, at first wildly, then less and less, until they stand well.
-pub fn placed(d: &Design, seed: u64) -> Option<Vec<Placement>> {
+pub fn placed(d: &Design, seed: u64, angles: &[f64]) -> Option<Vec<Placement>> {
     let mut r = Random(seed);
-    let mut table = Table::new(d, &mut r);
+    let mut table = Table::new(d, &mut r, angles);
     let free: Vec<usize> = (0..table.all.len()).filter(|i| place::fixed(d, table.all[*i].at.part).is_none()).collect();
     let steps = 6000 * free.len();
     for step in 0..steps {
         let left = 1.0 - step as f64 / steps as f64;
         let i = free[r.below(free.len().max(1))];
         let (before, old) = (table.price(i), table.all[i].clone());
-        table.all[i] = place::Footing::new(d, &elsewhere(d, &old.at, 1.0 + 25.0 * left * left, &mut r));
+        table.all[i] = place::Footing::new(d, &elsewhere(d, &old.at, 1.0 + 25.0 * left * left, &mut r, angles));
         let worse = table.price(i) - before;
         if worse > 0.0 && r.within(0.0, 1.0) >= (-worse / (30.0 * left * left * left + 0.01)).exp() {
             table.all[i] = old;
@@ -88,8 +142,8 @@ struct Table<'a> {
 }
 
 impl<'a> Table<'a> {
-    fn new(d: &'a Design, r: &mut Random) -> Table<'a> {
-        let start = |(id, _)| place::Footing::new(d, &place::fixed(d, id).unwrap_or_else(|| somewhere(d, id, r)));
+    fn new(d: &'a Design, r: &mut Random, angles: &[f64]) -> Table<'a> {
+        let start = |(id, _)| place::Footing::new(d, &place::fixed(d, id).unwrap_or_else(|| somewhere(d, id, r, angles)));
         let all: Vec<place::Footing> = d.real_parts().map(start).collect();
         let (mut pads, mut nets) = (vec![Vec::new(); d.nets.len()], vec![Vec::new(); all.len()]);
         for (i, f) in all.iter().enumerate() {
@@ -131,22 +185,22 @@ impl<'a> Table<'a> {
     }
 }
 
-fn elsewhere(d: &Design, p: &Placement, far: f64, r: &mut Random) -> Placement {
+fn elsewhere(d: &Design, p: &Placement, far: f64, r: &mut Random, angles: &[f64]) -> Placement {
     if r.below(12) == 0 || d.parts[p.part].hints.iter().any(|h| matches!(h, PlacementHint::Edge { .. })) {
-        return somewhere(d, p.part, r);
+        return somewhere(d, p.part, r, angles);
     }
     let on = |v: f64, size: f64| ((v * 10.0).round() / 10.0).clamp(0.0, size);
     let (x_mm, y_mm) = (on(p.x_mm + r.within(-far, far), d.board.width_mm), on(p.y_mm + r.within(-far, far), d.board.height_mm));
-    let rot_deg = if r.below(4) == 0 { 90.0 * r.below(4) as f64 } else { p.rot_deg };
+    let rot_deg = if r.below(4) == 0 { angles[r.below(angles.len())] } else { p.rot_deg };
     Placement { x_mm, y_mm, rot_deg, ..*p }
 }
 
-fn somewhere(d: &Design, part: PartId, r: &mut Random) -> Placement {
+fn somewhere(d: &Design, part: PartId, r: &mut Random, angles: &[f64]) -> Placement {
     let b = &d.board;
     // On a raster of a tenth, as a person would.
     let mut on = |size: f64| (r.within(0.0, size) * 10.0).round() / 10.0;
     let (x_mm, y_mm) = (on(b.width_mm), on(b.height_mm));
-    let rot_deg = 90.0 * r.below(4) as f64;
+    let rot_deg = angles[r.below(angles.len())];
     let side = d.parts[part].hints.iter().find_map(|h| match h {
         PlacementHint::Edge { side, at_mm: None } => Some(*side),
         _ => None,
@@ -178,6 +232,11 @@ struct Maze<'a> {
     soft: [Vec<u16>; 2],
     soft_via: Vec<u16>,
     fought: Vec<u16>,
+    /// Pads and their nets by layer, and steps that pass one of them too closely although
+    /// both of their ends keep away.
+    pads: [Vec<(Shape, u32)>; 2],
+    near: [Grid; 2],
+    shut: HashSet<(usize, usize, usize)>,
 }
 
 #[derive(Clone, Default)]
@@ -201,6 +260,9 @@ impl<'a> Maze<'a> {
             soft: [vec![0; n], vec![0; n]],
             soft_via: vec![0; n],
             fought: vec![0; n],
+            pads: [Vec::new(), Vec::new()],
+            near: [Grid::new(2.0), Grid::new(2.0)],
+            shut: HashSet::new(),
         };
         let (half, via) = (r.track_mm / 2.0, r.via_mm / 2.0);
         for i in 0..n {
@@ -216,6 +278,8 @@ impl<'a> Maze<'a> {
         for layer in Layer::ALL {
             for p in copper::pieces(d, l, layer) {
                 let own = p.net.map_or(SHUT, |n| n as u32 + 1);
+                m.near[layer.index()].insert(p.shape.bounds());
+                m.pads[layer.index()].push((p.shape.clone(), own));
                 for i in m.around(&p.shape, half + r.clearance_mm) {
                     join(&mut m.wall[layer.index()][i], own);
                 }
@@ -318,6 +382,27 @@ impl<'a> Maze<'a> {
         change(&mut on_via, &mut self.soft_via);
     }
 
+    /// The steps of a wire that come too close to the pads of others.
+    fn too_close(&self, w: &Wire, net: NetId) -> Vec<(usize, usize, usize)> {
+        let r = &self.d.board.rules;
+        let node = |p: (f64, f64)| (p.1 / self.pitch).round() as usize * self.nx + (p.0 / self.pitch).round() as usize;
+        let mut out = Vec::new();
+        for t in &w.tracks {
+            let steps = ((t.to.0 - t.from.0).abs().max((t.to.1 - t.from.1).abs()) / self.pitch).round();
+            let at = |k: f64| (t.from.0 + k / steps * (t.to.0 - t.from.0), t.from.1 + k / steps * (t.to.1 - t.from.1));
+            let layer = t.layer.index();
+            for k in 0..steps as usize {
+                let (a, b) = (at(k as f64), at(k as f64 + 1.0));
+                let step = Shape::stroke(a, b, t.width_mm);
+                let near = self.near[layer].near(&step.bounds().grown(r.clearance_mm)).into_iter().map(|i| &self.pads[layer][i]);
+                if near.into_iter().any(|(s, own)| *own != net as u32 + 1 && s.distance(&step) < r.clearance_mm - 2e-4) {
+                    out.extend([(layer, node(a), node(b)), (layer, node(b), node(a))]);
+                }
+            }
+        }
+        out
+    }
+
     /// Connects all pads of a net, or says from where to where it did not get.
     fn net(&self, net: NetId, pads: &[(Shape, &'static [Layer])]) -> (Wire, Vec<Unrouted>) {
         let n = self.nx * self.ny;
@@ -403,7 +488,7 @@ impl<'a> Maze<'a> {
                 }
                 let q = y * self.nx + x;
                 let wall = self.wall[layer][q];
-                if wall == 0 || wall == me {
+                if (wall == 0 || wall == me) && !self.shut.contains(&(layer, k, q)) {
                     let fight = u32::from(self.soft[layer][q]) * (60 + 20 * u32::from(self.fought[q]));
                     step(layer * n + q, price + fight);
                 }
@@ -478,7 +563,14 @@ pub fn routed(d: &Design, placements: Vec<Placement>, pitch: f64) -> Layout {
     let mut queue: VecDeque<NetId> = order.into();
     let mut turns = 40 * queue.len();
     while let Some(net) = queue.pop_front() {
-        let (wire, missing) = maze.net(net, &pads[net]);
+        let (wire, missing) = loop {
+            let found = maze.net(net, &pads[net]);
+            let shut = maze.too_close(&found.0, net);
+            if shut.is_empty() {
+                break found;
+            }
+            maze.shut.extend(shut);
+        };
         let shapes = |w: &Wire| -> Vec<(Shape, Option<Layer>)> {
             let tracks = w.tracks.iter().map(|t| (Shape::stroke(t.from, t.to, t.width_mm), Some(t.layer)));
             tracks.chain(w.vias.iter().map(|v| (Shape::disc((v.x_mm, v.y_mm), v.diameter_mm), None))).collect()

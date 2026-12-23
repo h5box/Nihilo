@@ -97,7 +97,7 @@ pub fn project(d: &Design, file: &str) -> Value {
                 "meta": { "version": 2 },
                 "rule_severities": severities,
                 "rules": {
-                    "max_error": 0.005,
+                    "max_error": 0.001,
                     "min_clearance": r.clearance_mm,
                     "min_connection": r.track_mm - 2.0 * NECK_MM,
                     "min_copper_edge_clearance": r.edge_mm,
