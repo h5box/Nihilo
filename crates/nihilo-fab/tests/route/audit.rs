@@ -93,18 +93,31 @@ fn to_board(d: &Design, l: &Layout, layer: Layer, pieces: &[Piece], out: &mut Ve
     }
 }
 
+/// Where tracks may lie that end on a pad inside a keep-out of its own part: around the
+/// pad as far as its shortest way out is, and 0.2 mm more. With the net of the pad.
+pub fn ways_out(d: &Design, p: &Placement, k: &Keepout) -> Vec<(Option<NetId>, Polygon)> {
+    let (closed, a) = (place::rect(p, &k.area), &k.area);
+    let pads = d.footprint(p.part).pads.iter().filter(|x| place::pad(p, x).distance(&closed) == 0.0);
+    let way = |x: &Pad| {
+        let (w, h) = (x.w / 2.0, x.h / 2.0);
+        [x.x - w - a.x0, a.x1 - x.x - w, x.y - h - a.y0, a.y1 - x.y - h].into_iter().fold(f64::INFINITY, f64::min).max(0.0)
+    };
+    pads.map(|x| (d.pad_net(p.part, x), place::pad(p, x).grown(way(x) + 0.2).polygon(0.001).into())).collect()
+}
+
 fn keepouts(d: &Design, l: &Layout, layer: Layer, out: &mut Vec<String>) {
     for p in l.placements.iter().filter(|p| p.layer == layer) {
-        let fp = d.footprint(p.part);
-        for k in &fp.keepouts {
+        for k in &d.footprint(p.part).keepouts {
             let area = place::rect(p, &k.area).grown(-FORGIVEN);
-            let on_own_pad = |t: &Track| {
-                [t.from, t.to]
-                    .into_iter()
-                    .any(|e| fp.pads.iter().any(|x| d.pad_net(p.part, x) == Some(t.net) && place::pad(p, x).distance_to(e) == 0.0))
-            };
+            let ways = ways_out(d, p, k);
             for t in l.tracks.iter().filter(|t| k.tracks && t.layer == layer) {
-                if Shape::stroke(t.from, t.to, t.width_mm).distance(&area) == 0.0 && !on_own_pad(t) {
+                let track = Shape::stroke(t.from, t.to, t.width_mm);
+                if track.distance(&area) > 0.0 {
+                    continue;
+                }
+                let own: Vec<Polygon> = ways.iter().filter(|w| w.0 == Some(t.net)).map(|w| w.1.clone()).collect();
+                let inside = intersect(&[track.polygon(0.001).into()], &[area.polygon(0.001).into()]);
+                if nihilo_geom::area(&subtract(&inside, &own)) > 1e-4 {
                     out.push(format!("a track of {} runs through the keep-out of {}", d.nets[t.net].name, d.parts[p.part].path));
                 }
             }
