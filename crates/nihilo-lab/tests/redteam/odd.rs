@@ -151,7 +151,10 @@ fn a_supply_that_takes_over() {
     let spare = &[
         ("use world/terminal", "use world/terminal\nuse world/bench-supply"),
         ("    link.P1 -- GND", "    link.P1 -- GND\n    link.P4 -- spare: Diode4148 -- VBUS"),
-        ("        term.GND -- GND", "        term.GND -- GND\n        battery: BenchSupply\n        battery.P -- link.P4\n        battery.N -- GND"),
+        (
+            "        term.GND -- GND",
+            "        term.GND -- GND\n        battery: BenchSupply\n        battery.P -- link.P4\n        battery.N -- GND",
+        ),
     ];
     stops_while_it_reads(spare, "all cables out");
 }
