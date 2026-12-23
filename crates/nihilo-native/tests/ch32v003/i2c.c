@@ -254,7 +254,7 @@ TEST(target_stretches) {
 /* RM 13.3: the master itself holds SCL low while the program is late. */
 TEST(program_is_late) {
     start();
-    nh_time from = bench_now(b);
+    nh_time begin = bench_now(b), from = begin;
     one(START, 0);
     run_for(500 * NH_US);
     bus_saw(from, "S");
@@ -281,7 +281,20 @@ TEST(program_is_late) {
     one(STOP, 0);
     run_for(500 * NH_US);
     bus_saw(from, "S 88+ 11+ 22+ 33+ P");
-    bus_check(from, 100);
+    /* A byte that the master has refused is the last one, however late the STOP comes. */
+    from = bench_now(b);
+    target.gives[0] = 0x4b;
+    address(0x89);
+    get16(I2C_STAR2);
+    run_for(500 * NH_US);
+    CHECK(get16(I2C_DATAR) == 0x4b);
+    run_for(500 * NH_US);
+    bus_saw(from, "S 89+ 4b-");
+    CHECK(!bus_level(BUS_SCL) && !(flags() & RXNE));
+    one(STOP, 0);
+    await_free();
+    bus_saw(from, "S 89+ 4b- P");
+    bus_check(begin, 100);
 }
 
 /* ------------------------------------------------------- errors on the bus */

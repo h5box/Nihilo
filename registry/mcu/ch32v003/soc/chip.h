@@ -226,7 +226,7 @@ typedef struct chip {
         bool answered;           /* the last byte sent was acknowledged */
         bool next_ack;           /* for the byte after the present one, see POS */
         bool loaded;             /* the shift register waits for the clock */
-        bool refused;            /* the target has not acknowledged */
+        bool refused;            /* the last byte was not acknowledged, by whoever took it */
         bool full;               /* the shift register holds a byte that DATAR has no room for */
         bool selected;           /* by a 10-bit address */
         bool late;               /* as slave that may not stretch: DATAR has had nothing for this byte */

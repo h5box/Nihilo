@@ -225,18 +225,16 @@ static void master_next(nh_part *p, chip *c) {
         pulse(p, c, FOR_START);
     else if (c->i2c.ctlr1 & STOP_BIT)
         pulse(p, c, FOR_STOP);
-    else if ((c->i2c.star1 & SB) || c->i2c.refused)
-        return;
-    else if (c->i2c.star2 & TRA) {
-        if (fetch(c))
-            begin_byte(p, c, DATA_OUT);
-        else if (c->i2c.stage == DATA_OUT)
-            c->i2c.star1 |= BTF;
-    } else if (c->i2c.full) {
+    else if (!(c->i2c.star2 & TRA) && c->i2c.full)
         c->i2c.star1 |= BTF;
-    } else {
+    else if ((c->i2c.star1 & SB) || c->i2c.refused)
+        return; /* only START or STOP go on from here, RM 13.3 and 13.5.2 */
+    else if (!(c->i2c.star2 & TRA))
         begin_byte(p, c, DATA_IN);
-    }
+    else if (fetch(c))
+        begin_byte(p, c, DATA_OUT);
+    else if (c->i2c.stage == DATA_OUT)
+        c->i2c.star1 |= BTF;
 }
 
 /* All 9 bits are through and SCL has been pulled low. */
@@ -244,12 +242,12 @@ static void master_byte_over(nh_part *p, chip *c) {
     uint32_t stage = c->i2c.stage;
     c->i2c.state = WAITS_SW;
     wait_for(c, WAIT_I2C, NEVER);
+    c->i2c.refused = stage == DATA_IN ? !c->i2c.pull_sda : !c->i2c.answered;
     if (stage == DATA_IN) {
         check_pec(c);
         deliver(c);
-    } else if (!c->i2c.answered) {
+    } else if (c->i2c.refused) {
         c->i2c.star1 |= AF;
-        c->i2c.refused = true; /* RM 13.5.2: only START or STOP go on from here */
     } else if (stage == HEADER && !(c->i2c.shift & 1)) {
         c->i2c.star1 |= ADD10;
     } else if (stage != DATA_OUT) {

@@ -531,10 +531,11 @@ static void restart(nh_part *p, chip *c, int n, bool by_software) {
     timer_note(p, c, n, what | refer(t, 0));
 }
 
-static void commutate(timer *t) {
+static void commutate(nh_part *p, chip *c) {
+    timer *t = &c->tim[0];
     t->chctlr_now = t->chctlr;
     t->ccer_now = t->ccer;
-    t->flags |= COMIF;
+    timer_note(p, c, 0, COMIF);
 }
 
 /* An edge of the trigger input, TRGI. */
@@ -545,8 +546,8 @@ static void timer_trigger(nh_part *p, chip *c, int n, bool high) {
     if (!mode || (!high && mode != GATED))
         return;
     timer_note(p, c, n, TIF);
-    if ((t->ctlr2 & (CCPC | CCUS)) == (CCPC | CCUS) && high)
-        commutate(t);
+    if (!n && (t->ctlr2 & (CCPC | CCUS)) == (CCPC | CCUS) && high)
+        commutate(p, c);
     if (mode == RESTART)
         restart(p, c, n, false);
     else if (mode == START)
@@ -814,7 +815,7 @@ static void timer_generate(nh_part *p, chip *c, int n, uint32_t value) {
     if (value & TIF)
         timer_note(p, c, n, TIF);
     if (!n && (value & COMIF))
-        commutate(t);
+        commutate(p, c);
     if (!n && (value & BIF))
         stop_outputs(p, c);
     if (value & UIF)

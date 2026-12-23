@@ -28,6 +28,8 @@ enum {
     RCC_APB1PCENR = 0x4002101c,
     RCC_RSTSCKR = 0x40021024,
 };
+/* Bits of RCC_AHBPCENR */
+enum { ON_DMA = 1 << 0, ON_SRAM = 1 << 2 };
 enum {
     ON_AFIO = 1 << 0,
     ON_PORT_A = 1 << 2,
