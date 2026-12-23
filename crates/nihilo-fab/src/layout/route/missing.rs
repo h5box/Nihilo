@@ -1,7 +1,7 @@
 //! Reads from the finished copper which pads are connected.
 
 use super::net::Sets;
-use super::scene::Scene;
+use super::scene::{Scene, Terminal};
 use crate::layout::pour::{Anchor, Fill, are_one};
 use nihilo_geom::{Shape, TOLERANCE_MM, point_segment, segments};
 use nihilo_ir::{Layout, NetId, Polygon, Track, Unrouted};
@@ -11,76 +11,120 @@ const TOUCH_MM: f64 = 1e-5;
 
 /// The shortest connections that would join what is still apart.
 pub fn missing(s: &Scene, l: &Layout, fills: &[Fill]) -> Vec<Unrouted> {
-    (0..s.kinds.len()).flat_map(|net| of_net(s, l, fills, net)).collect()
+    (0..s.kinds.len()).flat_map(|net| Copper::of(s, l, net).missing(fills)).collect()
 }
 
-fn overlap(a: &Shape, b: &Shape, half: f64) -> bool {
-    let copper = |s: &Shape| [Polygon::from(s.polygon(TOLERANCE_MM))];
-    a.distance(b) == 0.0 && are_one(&copper(a), &copper(b), half)
+/// What one net consists of, by numbers in the scene and in the layout, and
+/// what of it is connected: first the pads, then the vias, then the tracks.
+struct Copper<'a> {
+    s: &'a Scene<'a>,
+    l: &'a Layout,
+    net: NetId,
+    pads: Vec<usize>,
+    vias: Vec<usize>,
+    tracks: Vec<usize>,
+    sets: Sets,
 }
 
-fn of_net(s: &Scene, l: &Layout, fills: &[Fill], net: NetId) -> Vec<Unrouted> {
-    let pads: Vec<usize> = (0..s.pads.len()).filter(|i| s.pads[*i].net == Some(net)).collect();
-    let vias: Vec<usize> = (0..l.vias.len()).filter(|i| l.vias[*i].net == net).collect();
-    let numbers: Vec<usize> = (0..l.tracks.len()).filter(|i| l.tracks[*i].net == net).collect();
-    let tracks: Vec<&Track> = numbers.iter().map(|i| &l.tracks[*i]).collect();
-    let (first_via, first_track) = (pads.len(), pads.len() + vias.len());
-    let mut sets = Sets::new(first_track + tracks.len());
-    let rim = s.board.rules.track_mm / 2.0 - 0.01;
-    let covers = |a: &Shape, b: &Shape| overlap(a, b, s.board.rules.track_mm / 2.0);
-    for (i, a) in pads.iter().map(|p| &s.pads[*p]).enumerate() {
-        for (j, b) in pads.iter().map(|p| &s.pads[*p]).enumerate().skip(i + 1) {
-            let same_side = (0..2).any(|side| a.on[side] && b.on[side]);
-            if same_side && covers(&a.shape, &b.shape) {
-                sets.join(i, j);
-            }
-        }
+impl<'a> Copper<'a> {
+    fn of(s: &'a Scene<'a>, l: &'a Layout, net: NetId) -> Self {
+        let pads: Vec<usize> = (0..s.pads.len()).filter(|i| s.pads[*i].net == Some(net)).collect();
+        let vias: Vec<usize> = (0..l.vias.len()).filter(|i| l.vias[*i].net == net).collect();
+        let tracks: Vec<usize> = (0..l.tracks.len()).filter(|i| l.tracks[*i].net == net).collect();
+        let sets = Sets::new(pads.len() + vias.len() + tracks.len());
+        Copper { s, l, net, pads, vias, tracks, sets }
     }
-    for (i, t) in tracks.iter().enumerate() {
-        let gap = |shape: &Shape| shape.distance_to_segment(t.from, t.to);
-        for (j, p) in pads.iter().map(|p| &s.pads[*p]).enumerate() {
-            let ends_in =
-                || gap(&p.core(rim)) < TOUCH_MM || gap(&p.shape) == 0.0 && covers(&p.shape, &Shape::stroke(t.from, t.to, t.width_mm));
-            if p.on[t.layer.index()] && ends_in() {
-                sets.join(first_track + i, j);
-            }
+
+    fn missing(mut self, fills: &[Fill]) -> Vec<Unrouted> {
+        self.join_pads();
+        for i in 0..self.tracks.len() {
+            self.join_track(i);
         }
-        for (j, v) in vias.iter().map(|v| &l.vias[*v]).enumerate() {
-            if point_segment((v.x_mm, v.y_mm), t.from, t.to) < v.diameter_mm / 2.0 - rim {
-                sets.join(first_track + i, first_via + j);
-            }
+        let net = Some(self.net);
+        for piece in fills.iter().filter(|f| f.net == net).flat_map(|f| &f.pieces) {
+            self.join_anchors(piece);
         }
-        for (j, o) in tracks.iter().enumerate().skip(i + 1) {
-            if o.layer == t.layer && segments(t.from, t.to, o.from, o.to) < TOUCH_MM {
-                sets.join(first_track + i, first_track + j);
-            }
-        }
+        self.what_is_left()
     }
-    for piece in fills.iter().filter(|f| f.net == Some(net)).flat_map(|f| &f.pieces) {
-        let item = |a: &Anchor| match a {
-            Anchor::Pad(p) => pads.binary_search(p).ok(),
-            Anchor::Via(v) => vias.binary_search(v).ok().map(|i| first_via + i),
-            Anchor::Track(t) => numbers.binary_search(t).ok().map(|i| first_track + i),
-        };
-        let items: Vec<usize> = piece.iter().filter_map(item).collect();
-        items.windows(2).for_each(|w| sets.join(w[0], w[1]));
-    }
-    let mut out = Vec::new();
-    // The closest two groups first, until all belong together.
-    loop {
-        let mut best: Option<(f64, usize, usize)> = None;
-        for i in 0..pads.len() {
-            for j in i + 1..pads.len() {
-                if sets.root(i) != sets.root(j) {
-                    let gap = s.pads[pads[i]].shape.distance(&s.pads[pads[j]].shape);
-                    if best.is_none_or(|(least, ..)| gap < least) {
-                        best = Some((gap, i, j));
-                    }
+
+    /// Pads that lie on each other.
+    fn join_pads(&mut self) {
+        for i in 0..self.pads.len() {
+            for j in i + 1..self.pads.len() {
+                let (a, b) = (&self.s.pads[self.pads[i]], &self.s.pads[self.pads[j]]);
+                let same_side = (0..2).any(|side| a.on[side] && b.on[side]);
+                if same_side && self.overlap(&a.shape, &b.shape) {
+                    self.sets.join(i, j);
                 }
             }
         }
-        let Some((_, i, j)) = best else { return out };
-        sets.join(i, j);
-        out.push(Unrouted { net, from: s.pads[pads[i]].at, to: s.pads[pads[j]].at });
+    }
+
+    fn overlap(&self, a: &Shape, b: &Shape) -> bool {
+        let copper = |s: &Shape| [Polygon::from(s.polygon(TOLERANCE_MM))];
+        a.distance(b) == 0.0 && are_one(&copper(a), &copper(b), self.s.board.rules.track_mm / 2.0)
+    }
+
+    /// A track with the pads, vias and later tracks that it meets.
+    fn join_track(&mut self, i: usize) {
+        let t = &self.l.tracks[self.tracks[i]];
+        let rim = self.s.board.rules.track_mm / 2.0 - 0.01;
+        let (first_via, first_track) = (self.pads.len(), self.pads.len() + self.vias.len());
+        for j in 0..self.pads.len() {
+            let p = &self.s.pads[self.pads[j]];
+            if p.on[t.layer.index()] && self.ends_in(t, p, rim) {
+                self.sets.join(first_track + i, j);
+            }
+        }
+        for j in 0..self.vias.len() {
+            let v = &self.l.vias[self.vias[j]];
+            if point_segment((v.x_mm, v.y_mm), t.from, t.to) < v.diameter_mm / 2.0 - rim {
+                self.sets.join(first_track + i, first_via + j);
+            }
+        }
+        for j in i + 1..self.tracks.len() {
+            let o = &self.l.tracks[self.tracks[j]];
+            if o.layer == t.layer && segments(t.from, t.to, o.from, o.to) < TOUCH_MM {
+                self.sets.join(first_track + i, first_track + j);
+            }
+        }
+    }
+
+    fn ends_in(&self, t: &Track, pad: &Terminal, rim: f64) -> bool {
+        let gap = |shape: &Shape| shape.distance_to_segment(t.from, t.to);
+        gap(&pad.core(rim)) < TOUCH_MM || gap(&pad.shape) == 0.0 && self.overlap(&pad.shape, &Shape::stroke(t.from, t.to, t.width_mm))
+    }
+
+    fn join_anchors(&mut self, piece: &[Anchor]) {
+        let (first_via, first_track) = (self.pads.len(), self.pads.len() + self.vias.len());
+        let item = |a: &Anchor| match a {
+            Anchor::Pad(p) => self.pads.binary_search(p).ok(),
+            Anchor::Via(v) => self.vias.binary_search(v).ok().map(|i| first_via + i),
+            Anchor::Track(t) => self.tracks.binary_search(t).ok().map(|i| first_track + i),
+        };
+        let items: Vec<usize> = piece.iter().filter_map(item).collect();
+        items.windows(2).for_each(|w| self.sets.join(w[0], w[1]));
+    }
+
+    /// The closest two groups of pads first, until all belong together.
+    fn what_is_left(mut self) -> Vec<Unrouted> {
+        let pad = |i: usize| &self.s.pads[self.pads[i]];
+        let mut out = Vec::new();
+        loop {
+            let mut best: Option<(f64, usize, usize)> = None;
+            for i in 0..self.pads.len() {
+                for j in i + 1..self.pads.len() {
+                    if self.sets.root(i) != self.sets.root(j) {
+                        let gap = pad(i).shape.distance(&pad(j).shape);
+                        if best.is_none_or(|(least, ..)| gap < least) {
+                            best = Some((gap, i, j));
+                        }
+                    }
+                }
+            }
+            let Some((_, i, j)) = best else { return out };
+            self.sets.join(i, j);
+            out.push(Unrouted { net: self.net, from: pad(i).at, to: pad(j).at });
+        }
     }
 }

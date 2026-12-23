@@ -90,6 +90,22 @@ impl Shape {
         (d - self.radius - other.radius).max(0.0)
     }
 
+    /// Ends of the shortest line from this shape to another; `None` where they
+    /// touch or overlap.
+    pub fn closest(&self, other: &Shape) -> Option<(Point, Point)> {
+        if self.distance(other) == 0.0 {
+            return None;
+        }
+        // Two convex cores apart are closest at a corner of one of them.
+        let from = self.core.iter().flat_map(|p| other.edges().map(|e| (*p, foot(*p, e))));
+        let to = other.core.iter().flat_map(|q| self.edges().map(|e| (foot(*q, e), *q)));
+        let length = |(p, q): &(Point, Point)| (q.0 - p.0).hypot(q.1 - p.1);
+        let line = from.chain(to).min_by(|a, b| length(a).total_cmp(&length(b)))?;
+        let ((p, q), whole) = (line, length(&line));
+        let at = |t: f64| (p.0 + t / whole * (q.0 - p.0), p.1 + t / whole * (q.1 - p.1));
+        Some((at(self.radius), at(whole - other.radius)))
+    }
+
     /// A polygon that covers the shape and is nowhere more than `error` larger.
     pub fn polygon(&self, error: f64) -> Vec<Point> {
         let n = self.core.len();
@@ -118,6 +134,14 @@ impl Shape {
         }
         out
     }
+}
+
+/// The point of a segment that is closest to `p`.
+fn foot(p: Point, (a, b): (Point, Point)) -> Point {
+    let (way, to) = (sub(b, a), sub(p, a));
+    let length2 = way.0 * way.0 + way.1 * way.1;
+    let t = if length2 == 0.0 { 0.0 } else { ((to.0 * way.0 + to.1 * way.1) / length2).clamp(0.0, 1.0) };
+    (a.0 + t * way.0, a.1 + t * way.1)
 }
 
 #[cfg(test)]
@@ -193,6 +217,26 @@ mod tests {
             }
             assert!(found <= d + 1e-9 && found >= d - 2.1e-4, "{a:?} {b:?}: {d} but {found}");
         }
+    }
+
+    /// The shortest line begins and ends on the rims and is as long as the gap.
+    #[test]
+    fn closest_points_lie_on_the_rims() {
+        let mut r = Random::new(5);
+        let mut apart = 0;
+        for _ in 0..500 {
+            let (a, b) = (some_shape(&mut r), some_shape(&mut r));
+            let Some((p, q)) = a.closest(&b) else {
+                assert_eq!(a.distance(&b), 0.0);
+                continue;
+            };
+            apart += 1;
+            let length = (q.0 - p.0).hypot(q.1 - p.1);
+            assert!((length - a.distance(&b)).abs() < 1e-9, "{a:?} {b:?}");
+            assert!(a.distance_to(p) < 1e-9 && b.distance_to(q) < 1e-9);
+            assert!((a.distance_to(q) - length).abs() < 1e-9 && (b.distance_to(p) - length).abs() < 1e-9);
+        }
+        assert!(apart > 100);
     }
 
     #[test]

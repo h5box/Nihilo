@@ -249,13 +249,10 @@ impl Search {
     /// no way at all below the limit.
     fn survey(&mut self, w: &Walk<true>, margin: u32) -> Option<u32> {
         self.begin(w);
-        let (round, e) = (self.round, w.errand);
-        let mut most = e.limit;
+        let mut most = w.errand.limit;
         let mut reached = false;
-        for end in e.to {
-            let ahead = w.ahead(&mut self.ahead, round, end.node as usize);
-            self.by_node[end.node as usize] = Label::new(0, round, START, false).0;
-            self.heap.push(Reverse((ahead, ahead, end.node)));
+        for end in w.errand.to {
+            self.offer_before(w, end.node as usize, 0);
         }
         while let Some(Reverse((total, _, node))) = self.heap.pop() {
             let node = node as usize;
@@ -269,38 +266,44 @@ impl Search {
             self.by_node[node] |= FINAL;
             self.effort += 1;
             self.seen.add(w.raster.place(node));
-            let price = here.price();
-            if !reached && self.starts[node] >> 8 == round {
+            if !reached && self.starts[node] >> 8 == self.round {
                 reached = true;
-                most = most.min(price.saturating_add(margin));
+                most = most.min(here.price().saturating_add(margin));
             }
-            let mut offer = |before: usize, price: u32| {
-                let l = Label(self.by_node[before]);
-                if !l.of(round) || l.0 & FINAL == 0 && price < l.price() {
-                    self.by_node[before] = Label::new(price, round, START, false).0;
-                    let ahead = w.ahead(&mut self.ahead, round, before);
-                    self.heap.push(Reverse((price + ahead, ahead, before as u32)));
-                }
-            };
-            let goal = self.goals[node];
-            for d in 0..DIRECTIONS {
-                if goal >> 8 == round && goal >> ((d + 4) % DIRECTIONS) & 1 == 0 {
-                    continue;
-                }
-                let before = node.wrapping_add_signed(-w.step[d]);
-                if before < w.nodes
-                    && w.free(w.raster.tracks[0][before].owner)
-                    && let Some((step, _)) = w.step(before, node, d, self.near[node] == round)
-                {
-                    offer(before, price + step);
-                }
-            }
-            let other = w.raster.across(node);
-            if let Some(drop) = w.drop(other) {
-                offer(other, price + drop + w.prices.via);
-            }
+            self.spread_back(w, node, here.price());
         }
         reached.then_some(most)
+    }
+
+    /// Offers `price` for the rest of the way to all nodes before this one.
+    fn spread_back(&mut self, w: &Walk<true>, node: usize, price: u32) {
+        let goal = self.goals[node];
+        let near = self.near[node] == self.round;
+        for d in 0..DIRECTIONS {
+            if goal >> 8 == self.round && goal >> ((d + 4) % DIRECTIONS) & 1 == 0 {
+                continue;
+            }
+            let before = node.wrapping_add_signed(-w.step[d]);
+            if before < w.nodes
+                && w.free(w.raster.tracks[0][before].owner)
+                && let Some((step, _)) = w.step(before, node, d, near)
+            {
+                self.offer_before(w, before, price + step);
+            }
+        }
+        let other = w.raster.across(node);
+        if let Some(drop) = w.drop(other) {
+            self.offer_before(w, other, price + drop + w.prices.via);
+        }
+    }
+
+    fn offer_before(&mut self, w: &Walk<true>, node: usize, price: u32) {
+        let l = Label(self.by_node[node]);
+        if !l.of(self.round) || l.0 & FINAL == 0 && price < l.price() {
+            self.by_node[node] = Label::new(price, self.round, START, false).0;
+            let ahead = w.ahead(&mut self.ahead, self.round, node);
+            self.heap.push(Reverse((price + ahead, ahead, node as u32)));
+        }
     }
 
     fn start<const EXACT: bool>(&mut self, w: &Walk<EXACT>, labels: &mut [u64]) {
@@ -327,7 +330,6 @@ impl Search {
     /// The last state of the best way, whether a via to the plane follows, and
     /// the price.
     fn expand<const EXACT: bool>(&mut self, w: &Walk<EXACT>, labels: &mut [u64], most: u32) -> Option<(usize, bool, u32)> {
-        let (round, e) = (self.round, w.errand);
         let mut plane: Option<(u32, usize)> = None;
         while let Some(Reverse((total, _, i))) = self.heap.pop() {
             let i = i as usize;
@@ -348,44 +350,63 @@ impl Search {
                 return None;
             }
             let (node, came) = w.place(i, here);
-            if came != START && self.goals[node] >> 8 == round {
+            if came != START && self.goals[node] >> 8 == self.round {
                 return Some((i, false, price));
             }
-            let mut offer = |search: &mut Self, node: usize, d: usize, price: u32, wide: bool| {
-                let from = if EXACT { came.min(DROP) } else { d };
-                let i = w.state(node, d);
-                let l = Label(labels[i]);
-                if (!l.of(round) || l.0 & FINAL == 0 && price < l.price())
-                    && let Some(ahead) = search.left(w, node)
-                {
-                    labels[i] = Label::new(price, round, from, wide).0;
-                    search.heap.push(Reverse((price + ahead, ahead, i as u32)));
-                }
-            };
-            for d in 0..DIRECTIONS {
-                if came == START && self.starts[node] >> d & 1 == 0 {
-                    continue;
-                }
-                let Some(turn) = w.turn(came, d) else { continue };
-                let next = node.wrapping_add_signed(w.step[d]);
-                let goal = self.goals[next];
-                if goal >> 8 == round && goal >> ((d + 4) % DIRECTIONS) & 1 == 0 {
-                    continue;
-                }
-                let Some((step, wide)) = w.step(node, next, d, self.near[next] == round) else { continue };
-                offer(self, next, d, price + turn + step, wide);
-            }
-            if came == DROP {
-                continue;
-            }
-            let Some(drop) = w.drop(node) else { continue };
-            match e.to_plane {
-                Some(p) if plane.is_none_or(|(best, _)| price + drop + p < best) => plane = Some((price + drop + p, i)),
-                Some(_) => {}
-                None => offer(self, w.raster.across(node), DROP, price + drop + w.prices.via, false),
+            self.spread(w, labels, (node, came), price);
+            if let Some(p) = w.errand.to_plane
+                && came != DROP
+                && let Some(drop) = w.drop(node)
+                && plane.is_none_or(|(best, _)| price + drop + p < best)
+            {
+                plane = Some((price + drop + p, i));
             }
         }
         plane.filter(|(best, _)| *best < most).map(|(best, i)| (i, true, best))
+    }
+
+    /// Offers `price` for the way so far to all nodes after this one.
+    fn spread<const EXACT: bool>(&mut self, w: &Walk<EXACT>, labels: &mut [u64], (node, came): (usize, usize), price: u32) {
+        for d in 0..DIRECTIONS {
+            if came == START && self.starts[node] >> d & 1 == 0 {
+                continue;
+            }
+            let Some(turn) = w.turn(came, d) else { continue };
+            let next = node.wrapping_add_signed(w.step[d]);
+            let goal = self.goals[next];
+            if goal >> 8 == self.round && goal >> ((d + 4) % DIRECTIONS) & 1 == 0 {
+                continue;
+            }
+            if let Some((step, wide)) = w.step(node, next, d, self.near[next] == self.round) {
+                self.offer(w, labels, (next, d), came, price + turn + step, wide);
+            }
+        }
+        if w.errand.to_plane.is_none()
+            && came != DROP
+            && let Some(drop) = w.drop(node)
+        {
+            self.offer(w, labels, (w.raster.across(node), DROP), came, price + drop + w.prices.via, false);
+        }
+    }
+
+    fn offer<const EXACT: bool>(
+        &mut self,
+        w: &Walk<EXACT>,
+        labels: &mut [u64],
+        (node, d): (usize, usize),
+        came: usize,
+        price: u32,
+        wide: bool,
+    ) {
+        let i = w.state(node, d);
+        let l = Label(labels[i]);
+        if (!l.of(self.round) || l.0 & FINAL == 0 && price < l.price())
+            && let Some(ahead) = self.left(w, node)
+        {
+            let from = if EXACT { came.min(DROP) } else { d };
+            labels[i] = Label::new(price, self.round, from, wide).0;
+            self.heap.push(Reverse((price + ahead, ahead, i as u32)));
+        }
     }
 }
 

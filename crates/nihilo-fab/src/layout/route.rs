@@ -9,7 +9,7 @@ mod raster;
 pub(crate) mod scene;
 mod search;
 #[cfg(test)]
-mod trial;
+pub(crate) mod trial;
 mod zone;
 
 use super::pour::fill;

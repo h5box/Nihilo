@@ -20,10 +20,12 @@ pub fn audit(d: &Design, l: &Layout) -> Vec<String> {
         keepouts(d, l, layer, &mut out);
         bridges(d, l, layer, &mut out);
         poured(d, l, layer, &pieces, &holes, &mut out);
+        threads(d, l, layer, &pieces, &mut out);
     }
     drilled(d, &holes, &mut out);
     vias_in_pads(d, l, &mut out);
     drawing(d, l, &mut out);
+    circles(d, l, &mut out);
     connected(d, l, &mut out);
     out
 }
@@ -197,6 +199,35 @@ fn poured(d: &Design, l: &Layout, layer: Layer, pieces: &[Piece], holes: &[Hole]
     }
 }
 
+/// Neither threads of copper nor hairs of a gap: when the rim moves by less than
+/// what a track needs, or by a little outwards, there are as many pieces and holes
+/// as before.
+fn threads(d: &Design, l: &Layout, layer: Layer, pieces: &[Piece], out: &mut Vec<String>) {
+    let half = d.board.rules.track_mm / 2.0 - 0.003;
+    let hair = 0.05;
+    for pour in l.pours.iter().filter(|p| p.layer == layer) {
+        let own = pieces.iter().filter(|p| p.net == Some(pour.net));
+        let copper = union(&own.map(|p| p.shape.polygon(TOLERANCE_MM).into()).collect::<Vec<_>>(), &pour.polygons);
+        let count = |all: &[Polygon]| {
+            let real = || all.iter().filter(|p| area(std::slice::from_ref(p)) > 1e-6);
+            (real().count(), real().map(|p| p.holes.len()).sum::<usize>())
+        };
+        let (thin, fat) = (grow(&copper, -half), grow(&copper, hair));
+        let place = |all: Vec<Polygon>| {
+            let size = |p: &Polygon| area(std::slice::from_ref(p));
+            all.iter().max_by(|a, b| size(a).total_cmp(&size(b))).map_or((0.0, 0.0), |p| p.outer[0])
+        };
+        if count(&thin) != count(&copper) {
+            let at = place(subtract(&copper, &grow(&thin, half + 0.001)));
+            out.push(format!("a thread of copper in the ground, perhaps at {:.2} {:.2}", at.0, at.1));
+        }
+        if count(&fat) != count(&copper) {
+            let at = place(subtract(&grow(&fat, -hair - 0.001), &copper));
+            out.push(format!("a hair of a gap in the ground, perhaps at {:.2} {:.2}", at.0, at.1));
+        }
+    }
+}
+
 fn drilled(d: &Design, holes: &[Hole], out: &mut Vec<String>) {
     for (i, a) in holes.iter().enumerate() {
         for b in &holes[i + 1..] {
@@ -222,8 +253,7 @@ fn vias_in_pads(d: &Design, l: &Layout, out: &mut Vec<String>) {
     }
 }
 
-/// Straight and 45 degree tracks without loose ends, sharp corners or doubled
-/// copper.
+/// Straight and 45 degree tracks without loose ends or sharp corners.
 fn drawing(d: &Design, l: &Layout, out: &mut Vec<String>) {
     let r = &d.board.rules;
     let same = |a: Point, b: Point| (a.0 - b.0).hypot(a.1 - b.1) < 1e-6;
@@ -252,20 +282,72 @@ fn drawing(d: &Design, l: &Layout, out: &mut Vec<String>) {
             for (j, o) in l.tracks.iter().enumerate().filter(|(j, o)| *j != i && o.net == t.net && o.layer == t.layer) {
                 let ends = [(o.from, o.to), (o.to, o.from)].into_iter().filter(|(e, _)| same(*e, end));
                 let mut arms: Vec<Point> = ends.map(|(_, far)| far).collect();
-                if arms.is_empty() && nihilo_geom::point_segment(end, o.from, o.to) < 1e-6 {
+                let within = arms.is_empty() && nihilo_geom::point_segment(end, o.from, o.to) < 1e-6;
+                if within {
                     arms = vec![o.from, o.to];
                 }
                 met |= !arms.is_empty();
                 for far in arms.into_iter().filter(|_| !anchored(t.net, t.layer, end)) {
                     let (a, b) = ((away.0 - end.0, away.1 - end.1), (far.0 - end.0, far.1 - end.1));
                     let cos = (a.0 * b.0 + a.1 * b.1) / (a.0.hypot(a.1) * b.0.hypot(b.1));
-                    if cos > 1e-4 && i < j {
+                    // Where two ends meet, each finds the other.
+                    if cos > 1e-4 && (i < j || within) {
                         out.push(format!("tracks of {net} meet at a sharp angle at {:.3} {:.3}", end.0, end.1));
                     }
                 }
             }
             if !met {
                 out.push(format!("a track of {net} ends in nothing at {:.3} {:.3}", end.0, end.1));
+            }
+        }
+    }
+}
+
+/// Tracks of a net make a tree: none leads around in a circle, and none lies on
+/// another.
+fn circles(d: &Design, l: &Layout, out: &mut Vec<String>) {
+    for net in (0..d.nets.len()).filter(|net| l.pours.iter().all(|p| p.net != *net)) {
+        let pads = l.placements.iter().flat_map(|p| d.footprint(p.part).pads.iter().map(move |x| (p, x)));
+        let pads: Vec<(&[Layer], Shape)> =
+            pads.filter(|(p, x)| d.pad_net(p.part, x) == Some(net)).map(|(p, x)| (p.pad_layers(x), place::pad(p, x))).collect();
+        let tracks: Vec<&Track> = l.tracks.iter().filter(|t| t.net == net).collect();
+        let vias: Vec<Point> = l.vias.iter().filter(|v| v.net == net).map(|v| (v.x_mm, v.y_mm)).collect();
+        let apart = |a: Point, b: Point| (a.0 - b.0).hypot(a.1 - b.1);
+        // One node for every pad, every via, and every other place where tracks end.
+        let mut nodes = Union::new(pads.len() + vias.len());
+        for (i, (on, a)) in pads.iter().enumerate() {
+            for (j, (too, b)) in pads.iter().enumerate().skip(i + 1) {
+                if on.iter().any(|layer| too.contains(layer)) && a.distance(b) == 0.0 {
+                    nodes.join(i, j);
+                }
+            }
+        }
+        let mut places: Vec<(Layer, Point)> = Vec::new();
+        let mut node = |nodes: &mut Union, layer: Layer, p: Point| {
+            let pad = pads.iter().position(|(on, s)| on.contains(&layer) && s.distance_to(p) == 0.0);
+            let via = || vias.iter().position(|v| apart(*v, p) < 1e-6).map(|i| pads.len() + i);
+            pad.or_else(via).unwrap_or_else(|| {
+                let known = places.iter().position(|(on, q)| *on == layer && apart(*q, p) < 1e-6);
+                let i = known.unwrap_or_else(|| {
+                    places.push((layer, p));
+                    nodes.add();
+                    places.len() - 1
+                });
+                pads.len() + vias.len() + i
+            })
+        };
+        for t in &tracks {
+            let ends = tracks.iter().filter(|o| o.layer == t.layer).flat_map(|o| [o.from, o.to]);
+            let on_it = |p: &Point| nihilo_geom::point_segment(*p, t.from, t.to) < 1e-6;
+            let mut stops: Vec<Point> = ends.chain(vias.iter().copied()).filter(on_it).collect();
+            stops.sort_by(|a, b| apart(*a, t.from).total_cmp(&apart(*b, t.from)));
+            stops.dedup_by(|a, b| apart(*a, *b) < 1e-6);
+            let met: Vec<usize> = stops.iter().map(|p| node(&mut nodes, t.layer, *p)).collect();
+            for (w, p) in met.windows(2).zip(&stops).filter(|(w, _)| w[0] != w[1]) {
+                if nodes.joined(w[0], w[1]) {
+                    out.push(format!("tracks of {} lead around in a circle at {:.3} {:.3}", d.nets[net].name, p.0, p.1));
+                }
+                nodes.join(w[0], w[1]);
             }
         }
     }

@@ -10,7 +10,8 @@ mod paper;
 
 use boards::{Turns, Wanted, generated, placed, sentinel, tangled};
 use nihilo_fab::route;
-use nihilo_ir::{BoardHole, Design, Layer, Layout, NetKind, PadKind, Placement, Unrouted};
+use nihilo_geom::{Shape, grow, subtract};
+use nihilo_ir::{BoardHole, Design, Layer, Layout, NetKind, PadKind, Placement, Track, Unrouted, Via};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -94,6 +95,55 @@ fn small_boards_are_complete() {
     ask_kicad(&dir);
 }
 
+/// Faults planted in a good board: the audit is worth nothing if it misses them.
+#[test]
+fn the_audit_finds_planted_faults() {
+    let (d, p) = grown(Wanted { seed: 27, fill: 0.35, aspect: 1.0, below: 0.3, turns: Turns::Quarter });
+    let good = routed("good", &d, p, 1);
+    let long = |t: &Track| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1);
+    let i = (0..good.tracks.len())
+        .filter(|i| good.tracks[*i].net != d.ground)
+        .max_by(|a, b| long(&good.tracks[*a]).total_cmp(&long(&good.tracks[*b])));
+    let (i, ground) = (i.unwrap(), good.vias.iter().position(|v| v.net == d.ground).unwrap());
+    let t = good.tracks[i];
+    let aside = |p: (f64, f64), by: f64| (p.0 - by * (t.to.1 - t.from.1) / long(&t), p.1 + by * (t.to.0 - t.from.0) / long(&t));
+    let on = |k: f64| (t.from.0 + k * (t.to.0 - t.from.0), t.from.1 + k * (t.to.1 - t.from.1));
+    let (middle, track) = (on(0.5), |from, to| Track { from, to, ..t });
+    // A place in the middle of the pour, and what is cut out around it.
+    let wide = grow(&good.pours[1].polygons, -1.0)[0].outer[0];
+    let hole = |x: f64, width: f64| Shape::rect((wide.0 + x, wide.1), (width, 0.6), 0.0, 0.0).polygon(0.001).into();
+    type Fault<'a> = (&'a str, Box<dyn Fn(&mut Layout) + 'a>);
+    let faults: [Fault; 13] = [
+        ("a hair of a gap", Box::new(|l| l.pours[1].polygons = subtract(&l.pours[1].polygons, &[hole(0.0, 0.03)]))),
+        ("a thread of copper", Box::new(|l| l.pours[1].polygons = subtract(&l.pours[1].polygons, &[hole(-0.3, 0.41), hole(0.3, 0.41)]))),
+        ("connections are said to be missing", Box::new(|l| l.tracks.retain(|x| *x != t))),
+        ("ends in nothing", Box::new(|l| l.tracks.push(track(aside(t.from, 0.1), aside(t.to, 0.1))))),
+        ("wide", Box::new(|l| l.tracks[i].width_mm = d.board.rules.track_mm - 0.01)),
+        ("odd angle", Box::new(|l| l.tracks[i].to = aside(t.to, 0.1))),
+        ("sharp angle", Box::new(|l| l.tracks.push(track(middle, aside(on(0.7), 0.2 * long(&t)))))),
+        (
+            "circle",
+            Box::new(|l| {
+                l.tracks.extend(
+                    [(t.from, aside(t.from, 0.3)), (aside(t.from, 0.3), aside(t.to, 0.3)), (aside(t.to, 0.3), t.to)]
+                        .map(|(a, b)| track(a, b)),
+                )
+            }),
+        ),
+        ("clearance", Box::new(|l| l.vias[ground].net = t.net)),
+        ("holes", Box::new(|l| l.vias.push(Via { x_mm: l.vias[ground].x_mm + 0.4, ..l.vias[ground] }))),
+        ("too close to the edge", Box::new(|l| l.vias[ground].x_mm = 0.4)),
+        ("too thin", Box::new(|l| l.pours[0].polygons.push(vec![(0.0, 0.0), (0.1, 0.0), (0.1, 1.0), (0.0, 1.0)].into()))),
+        ("connected to nothing", Box::new(|l| l.pours[0].polygons.push(vec![(-3.0, 0.0), (-1.0, 0.0), (-1.0, 2.0), (-3.0, 2.0)].into()))),
+    ];
+    for (word, plant) in faults {
+        let mut bad = good.clone();
+        plant(&mut bad);
+        let found = audit::audit(&d, &bad);
+        assert!(found.iter().any(|f| f.contains(word)), "{word}: {found:#?}");
+    }
+}
+
 /// Connections that the pads of a design need.
 fn needed(d: &Design) -> usize {
     let pads = |part: usize| d.footprint(part).pads.iter().filter_map(move |pad| d.pad_net(part, pad));
@@ -172,8 +222,7 @@ fn strange_input_is_survived() {
     // middle, or with everything forbidden.
     let l = route(&d, at(&d, |i| (-50.0 - 4.0 * i as f64, 9.0, 0.0)), 1);
     assert!(l.tracks.is_empty() && l.vias.is_empty() && open(&l) == needed(&d), "{l:?}");
-    let l = route(&d, at(&d, |i| (0.0, 3.0 + 3.0 * i as f64, 0.0)), 1);
-    assert!(audit::audit(&d, &l).is_empty(), "{:#?}", audit::audit(&d, &l));
+    routed("edge", &d, at(&d, |i| (0.0, 3.0 + 3.0 * i as f64, 0.0)), 1);
     for (width, height) in [(0.0, 0.0), (0.9, 40.0), (f64::NAN, 5.0)] {
         let mut small = d.clone();
         (small.board.width_mm, small.board.height_mm) = (width, height);
