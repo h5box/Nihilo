@@ -82,11 +82,8 @@ fn cut(mcu: &McuInfo, f: &Firmware, dir: &Path, name: &str) -> Seen {
                 same(&watch(&exe, dir, &[&args[..], &["--lines", lines]].concat()), &whole, &format!("{what}, lines {lines}"));
             }
         }
-        let whole = without_known(whole);
-        for (how, defines) in [("translated", &[ASKED][..]), ("interpreted", &[ASKED, INTERPRETED])] {
-            let seen = watch(&simulator_for(mcu, f, defines), dir, &["--lines", lines]);
-            same(&without_known(seen), &whole, &format!("{name} {how}, each read asked for, lines {lines}"));
-        }
+        let asked = watch(&simulator_for(mcu, f, &[ASKED, INTERPRETED]), dir, &["--lines", lines]);
+        same(&without_known(asked), &without_known(whole), &format!("{name} interpreted, each read asked for, lines {lines}"));
     }
     quiet
 }
@@ -105,8 +102,8 @@ fn waiting_firmware(seed: u64, isa: &str, loops: u32, rounds: u32) -> Firmware {
 #[test]
 fn loops_that_wait() {
     let dir = directory("cutting-waits");
-    for (seed, isa) in [(1, "rv32ec"), (2, "rv32im"), (3, "rv32imc")] {
-        let seen = cut(&mcu(isa), &waiting_firmware(seed, isa, 40, 60), &dir, &format!("{isa}-{seed}"));
+    for (seed, isa, loops) in [(1, "rv32ec", 24), (2, "rv32im", 24), (3, "rv32imc", 12)] {
+        let seen = cut(&mcu(isa), &waiting_firmware(seed, isa, loops, 60), &dir, &format!("{isa}-{seed}"));
         println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
     }
 }

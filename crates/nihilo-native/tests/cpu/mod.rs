@@ -174,8 +174,11 @@ pub fn simulator_for(mcu: &McuInfo, f: &Firmware, defines: &[&str]) -> PathBuf {
     let code = aot::translate(f, mcu, "test_chip").unwrap_or_else(|e| panic!("{e:#?}"));
     let translated = cc.directory(code.iter().map(|(n, t)| (n, t))).unwrap();
     let mut units: Vec<(PathBuf, Vec<String>)> = ["chip.c", "runner.c"].map(|n| (own.join(n), of_chip.clone())).into();
-    flags.extend(defines.iter().map(|d| format!("-D{d}")));
-    units.extend(code.iter().map(|(n, _)| (translated.join(n), flags.clone())));
+    // Only `image.c` says where translated code can be entered, and if nowhere, that code does not matter.
+    let matters =
+        |n: &str, d: &str| n == "image.c" || !(d.starts_with("NH_START(") || n.starts_with("code-") && defines.contains(&INTERPRETED));
+    let told = |n: &str| defines.iter().filter(|d| matters(n, d)).map(|d| format!("-D{d}")).collect();
+    units.extend(code.iter().map(|(n, _)| (translated.join(n), [flags.clone(), told(n)].concat())));
     let objects = cc.objects(&units, Key::Text).unwrap_or_else(|e| panic!("{e:#?}"));
     let objects: Vec<PathBuf> = objects.into_iter().map(|b| b.path).collect();
     cc.link(&objects, &["-O2", "-fuse-ld=lld"], "exe").unwrap_or_else(|e| panic!("{e:#?}"))

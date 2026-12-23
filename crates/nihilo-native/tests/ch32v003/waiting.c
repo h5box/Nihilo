@@ -13,7 +13,7 @@
 #define BYTE(address) (*(volatile uint8_t *)(address))
 
 enum { STE = 1, STIE = 2, STCLK = 4, STRE = 8 };
-enum { CEN = 1, UIF = 1, TC = 64, TXE = 128, EOC = 2 };
+enum { CEN = 1, UIF = 1, IDLE = 16, RXNE = 32, TC = 64, TXE = 128, EOC = 2 };
 enum { PORT_C_MODES = 0x44444ff4 }; /* PC1, PC2 for I2C */
 enum { DMA_EN = 1, MINC = 128, PINC = 64, WORDS = 2 << 10 | 2 << 8, MEM2MEM = 1 << 14 };
 
@@ -109,6 +109,7 @@ __attribute__((interrupt)) void TIM2_IRQHandler(void) {
     HALF(TIM2 + ATRLR) = (uint16_t)next;
     HALF(TIM2 + CNT) = 0;
     HALF(TIM2 + INTFR) = 0;
+    add(REG(PFIC_GISR));
 }
 
 __attribute__((interrupt)) void SysTick_Handler(void) {
@@ -155,14 +156,23 @@ static bool flagged(uint32_t address, uint32_t mask, uint32_t cycles) {
         n_;                                                                                                            \
     })
 
+static void idle(uint32_t rounds) {
+    while (rounds--)
+        __asm__ volatile("nop");
+}
+
 static void wait_for_time(void) {
     turns(random() % 2000);
     until(REG(STK_CNTL) + random() % 2000);
     add(WAIT(REG(STK_SR) & 1, 1 + random() % 300));
     add(flagged(STK_SR, 1, random() % 1000));
+    uint32_t before = REG(STK_CMPLR);
+    add(WAIT(REG(STK_CMPLR) != before, 1 + random() % 1000));
+    add(WAIT(!(REG(STK_CTLR) & STCLK), 1 + random() % 1000));
     uint32_t now = ticks;
     while (ticks == now)
         ;
+    add(REG(PFIC_GISR)); /* the handler has looked at it last of all */
 }
 
 static void wait_for_units(void) {
@@ -185,6 +195,39 @@ static void wait_for_units(void) {
     REG(DMA_CFGR(1)) = DMA_EN | PINC | MINC | WORDS | MEM2MEM;
     add(WAIT(REG(DMA_INTFR) & 2, 100));
     add(copy[random() % 8]);
+}
+
+/* The flag of the timer and its interrupt, which nobody takes, show from the same cycle on. */
+static void wait_for_both(void) {
+    for (uint32_t n = 0; n < 8; n++) {
+        uint32_t phase = random() % 8, most = 50 + random() % 50, flags, pending;
+        add(HALF(TIM1 + INTFR));
+        HALF(TIM1 + CNT) = (uint16_t)(990 + random() % 8);
+        HALF(TIM1 + INTFR) = 0;
+        REG(PFIC_IPRR2) = BIT(V_TIM1_UPDATE - 32);
+        add(HALF(TIM1 + INTFR));
+        idle(phase);
+        do {
+            flags = HALF(TIM1 + INTFR);
+            pending = REG(PFIC_IPR2);
+        } while (!(flags & UIF) && --most);
+        add(flags);
+        add(pending ^ most << 16);
+    }
+}
+
+/* Whatever comes in at PD6 are characters, breaks and silence for the receiver. Reading the data takes
+ * flags away. */
+static void wait_for_line(void) {
+    uint32_t seen = 0;
+    for (uint32_t n = random() % 500; n--;) {
+        seen += HALF(USART_STATR) & (IDLE | RXNE) ? 1 : 0;
+        seen += HALF(USART_DATAR);
+    }
+    add(seen);
+    add(WAIT(HALF(USART_STATR) & RXNE, 1 + random() % 1000));
+    add(WAIT(HALF(USART_STATR) & IDLE, 1 + random() % 1000));
+    add(HALF(USART_DATAR));
 }
 
 /* The bus belongs to nobody else, and nobody answers. */
@@ -216,8 +259,25 @@ static void wait_for_others(void) {
     BYTE(RCC_CTLR + 3) = 0;
     uint32_t word = random() % 8, one = BIT(random() % 28);
     add(WAIT(words[word] & one, 1 + random() % 1000));
-    for (uint32_t n = random() % 100; n--;)
-        __asm__ volatile("nop");
+    idle(random() % 100);
+}
+
+/* It does not wait. Others have their turns between two levels, and whatever a write changes
+ * shows at once. */
+static void hurry(void) {
+    for (uint32_t n = random() % 20; n--;) {
+        REG(PORT_D + BSHR) = BIT(3);
+        REG(PORT_D + BCR) = BIT(3);
+        REG(PORT_D + BSHR) = BIT(3);
+        add(REG(STK_CNTL));
+    }
+    /* Another clock takes another current. */
+    REG(RCC_CFGR0) = random() % 4 << 4;
+    add(REG(STK_CNTL));
+    add(REG(RCC_AHBPCENR));
+    REG(RCC_AHBPCENR) = ON_SRAM;
+    add(REG(RCC_AHBPCENR));
+    REG(RCC_AHBPCENR) = ON_DMA | ON_SRAM;
 }
 
 /* -------------------------------------------------------------------- begin */
@@ -227,7 +287,6 @@ static void prepare(void) {
     REG(RCC_APB1PCENR) = ON_TIM2 | ON_I2C;
     REG(RCC_AHBPCENR) = ON_DMA | ON_SRAM;
     seed = (SEED + (REG(PORT_C + INDR) & 0x99)) * 0x9e3779b9u | 1;
-    REG(PORT_D + CFGLR) = 0x44901941; /* PD0, PD3 outputs, PD2 for TIM1, PD5 for USART1, PD4 analog */
     REG(PORT_C + CFGLR) = PORT_C_MODES;
     HALF(TIM1 + ATRLR) = 999;
     HALF(TIM1 + PSC) = 7;
@@ -236,9 +295,10 @@ static void prepare(void) {
     HALF(TIM1 + CHCTLR1) = 6 << 4;
     HALF(TIM1 + CCER) = 1;
     HALF(TIM1 + BDTR) = 1 << 15;
+    HALF(TIM1 + DMAINTENR) = 1;
     HALF(TIM1 + CTLR1) = CEN;
     HALF(USART_BRR) = 69;
-    HALF(USART_CTLR1) = 1 << 13 | 1 << 3;
+    HALF(USART_CTLR1) = 1 << 13 | 1 << 3 | 1 << 2;
     REG(ADC_CTLR2) = 1;
     REG(ADC_SAMPTR2) = 7 << 21;
     REG(ADC_RSQR3) = 7;
@@ -247,12 +307,16 @@ static void prepare(void) {
     REG(AFIO_EXTICR) = 0x8282; /* lines 0, 3, 4 and 7 from port C */
     REG(EXTI_FTENR) = REG(EXTI_INTENR) = 1 << 3 | 1 << 7;
     REG(STK_CTLR) = STE | STCLK;
-    HALF(TIM2 + ATRLR) = 4000;
+    /* Nothing has disturbed the clocks yet. */
+    for (uint32_t n = 100; n--;)
+        add(REG(STK_CNTL));
+    HALF(TIM2 + ATRLR) = 10000;
     HALF(TIM2 + DMAINTENR) = 1;
     HALF(TIM2 + CTLR1) = CEN;
     REG(PFIC_IENR1) = BIT(V_SYSTICK) | BIT(V_EXTI);
     REG(PFIC_IENR2) = BIT(V_TIM2 - 32);
-    REG(PORT_D + BCR) = BIT(0);
+    /* PD0, PD3 outputs, PD2 for TIM1, PD5 and PD6 for USART1, PD4 analog. */
+    REG(PORT_D + CFGLR) = 0x44901941;
     __asm__ volatile("csrsi mstatus, 8");
 }
 
@@ -261,9 +325,12 @@ int main(void) {
     for (uint32_t turn = 0; turn < TURNS; turn++) {
         wait_for_time();
         wait_for_units();
+        wait_for_both();
+        wait_for_line();
         wait_for_bus();
         wait_for_pads();
         wait_for_others();
+        hurry();
         add(ticks);
     }
     __asm__ volatile("csrci mstatus, 8");
