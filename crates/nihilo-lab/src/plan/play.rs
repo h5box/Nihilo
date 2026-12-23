@@ -206,7 +206,10 @@ impl<'a, 'n> Player<'a, 'n> {
         }
         for e in &stage.sees {
             if let Expectation::Lit { part, .. } = e {
-                questions.push(words::sign(d, *part, Sign::Shows));
+                let shows = words::sign(d, *part, Sign::Shows);
+                if !questions.contains(&shows) {
+                    questions.push(shows);
+                }
             }
         }
         let acts = if held { stage.acts.iter().map(|(_, a)| words::held(d, a)).collect() } else { stage.words.clone() };

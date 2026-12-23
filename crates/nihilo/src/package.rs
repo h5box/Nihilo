@@ -57,13 +57,18 @@ impl Package {
         self.add(&format!("{dir}/{}.stl", s.name), &format!("{what}, for a printer"), s.stl());
     }
 
-    /// Writes everything beside the old package and then takes its place.
+    /// Writes everything beside the old package and then takes its place. A file that
+    /// somebody put into the old one, such as the results of a production test, moves on.
     pub fn write(mut self, p: &Project) -> Result<Vec<Artifact>, Diags> {
         let _turn = turn();
-        let (dir, fresh) = (p.build_dir().join(DIR), p.build_dir().join("fab.new"));
+        let [dir, fresh, old] = [DIR, "fab.new", "fab.old"].map(|name| p.build_dir().join(name));
         let failed = |path: &Path, e: std::io::Error| Diags::from(Diag::error("T001", format!("cannot write {}: {e}", path.display())));
         let clear = |path: &Path| if path.exists() { std::fs::remove_dir_all(path) } else { Ok(()) };
-        clear(&fresh).map_err(|e| failed(&fresh, e))?;
+        // Interrupted between the last two steps, the time before.
+        if old.exists() && !dir.exists() {
+            std::fs::rename(&old, &dir).map_err(|e| failed(&dir, e))?;
+        }
+        clear(&fresh).and_then(|()| clear(&old)).map_err(|e| failed(&fresh, e))?;
         let manifest = serde_json::to_vec_pretty(&self.manifest).unwrap_or_default();
         let files = std::mem::take(&mut self.manifest.files);
         let named = files.iter().map(|f| f.path.as_str()).zip(&self.contents).chain([(MANIFEST, &manifest)]);
@@ -72,9 +77,44 @@ impl Package {
             let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, bytes));
             made.map_err(|e| failed(&path, e))?;
         }
-        clear(&dir).and_then(|()| std::fs::rename(&fresh, &dir)).map_err(|e| failed(&dir, e))?;
+        for name in foreign(&dir) {
+            let path = fresh.join(&name);
+            if !path.exists() {
+                let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::copy(dir.join(&name), &path));
+                made.map_err(|e| failed(&path, e))?;
+            }
+        }
+        if dir.exists() {
+            std::fs::rename(&dir, &old).map_err(|e| failed(&old, e))?;
+        }
+        std::fs::rename(&fresh, &dir).and_then(|()| clear(&old)).map_err(|e| failed(&dir, e))?;
         Ok(files)
     }
+}
+
+/// Files in a package that its manifest does not know.
+fn foreign(dir: &Path) -> Vec<String> {
+    let manifest = std::fs::read(dir.join(MANIFEST)).ok().and_then(|text| serde_json::from_slice::<Manifest>(&text).ok());
+    let own: BTreeSet<String> = manifest.into_iter().flat_map(|m| m.files).map(|f| f.path).chain([MANIFEST.to_string()]).collect();
+    files_below(dir, vec![String::new()]).into_iter().filter(|name| !own.contains(name)).collect()
+}
+
+/// Every file in these directories below `root` and in theirs, except what an editor
+/// keeps beside a file it has open.
+fn files_below(root: &Path, mut dirs: Vec<String>) -> Vec<String> {
+    let mut names = Vec::new();
+    while let Some(dir) = dirs.pop() {
+        for e in std::fs::read_dir(root.join(&dir)).into_iter().flatten().flatten() {
+            let file = e.file_name().to_string_lossy().into_owned();
+            if file.starts_with('.') {
+                continue;
+            }
+            let name = if dir.is_empty() { file } else { format!("{dir}/{file}") };
+            if e.path().is_dir() { dirs.push(name) } else { names.push(name) }
+        }
+    }
+    names.sort();
+    names
 }
 
 fn by_ending(path: &str) -> &'static str {
@@ -108,17 +148,7 @@ pub fn source_state(p: &Project) -> Result<Source, Diags> {
     }
     dirs.sort();
     dirs.dedup();
-    while let Some(dir) = dirs.pop() {
-        for e in std::fs::read_dir(p.root.join(&dir)).into_iter().flatten().flatten() {
-            let name = e.file_name().to_string_lossy().into_owned();
-            // What an editor keeps beside a file it has open. The packages leave it out as well.
-            if name.starts_with('.') {
-                continue;
-            }
-            let name = format!("{dir}/{name}");
-            if e.path().is_dir() { dirs.push(name) } else { names.push(name) }
-        }
-    }
+    names.extend(files_below(&p.root, dirs));
     // What is wrong with the firmware is said where it is built.
     names.extend(nihilo_native::firmware_files(p).unwrap_or_default());
     names.sort();
@@ -252,7 +282,18 @@ mod tests {
         assert!(!root.join("build/fab/old").exists() && !root.join("build/fab.new").exists());
         let text = std::fs::read(root.join("build/fab/manifest.json")).unwrap();
         let m: Manifest = serde_json::from_slice(&text).unwrap();
-        assert_eq!((m.files, m.source), (files, source));
+        assert_eq!((m.files, &m.source), (files, &source));
+
+        // Results of tested boards survive, what the package brought itself does not.
+        std::fs::create_dir_all(root.join("build/fab/test")).unwrap();
+        std::fs::write(root.join("build/fab/test/results-x.csv"), "1,PASS\n").unwrap();
+        std::fs::write(root.join("build/fab/order.md"), "changed by hand").unwrap();
+        let mut package = Package::new(&d, &source);
+        package.add("order.md", "how to order", b"2. pay\n".to_vec());
+        package.write(&p).unwrap();
+        let below = files_below(&root.join("build"), vec![String::new()]);
+        assert_eq!(below, ["fab/manifest.json", "fab/order.md", "fab/test/results-x.csv"]);
+        assert_eq!(std::fs::read(root.join("build/fab/order.md")).unwrap(), b"2. pay\n");
         std::fs::remove_dir_all(root).unwrap();
     }
 }

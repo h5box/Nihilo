@@ -9,6 +9,10 @@ const HEAT_ERROR: f64 = 0.25;
 /// What laminate of the usual grade stands for good, when the source sets no limit.
 const LAMINATE_C: f64 = 130.0;
 
+/// How far below the temperature at which a loaded bar gives way a case should stay,
+/// kelvin. Screws pull on it for years, and its posts touch the board.
+const SOFT_NEAR_K: f64 = 10.0;
+
 /// Shares of a supply voltage that copper may lose.
 const LOST_NEAR: f64 = 0.03;
 const LOST_FAR: f64 = 0.1;
@@ -35,6 +39,7 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     if let Some(t) = &r.thermal {
         out.0.extend(t.parts.iter().filter_map(|p| hot_part(d, t, p)));
         out.0.extend(hot_board(d, t));
+        out.0.extend(soft_case(d, t));
     }
     out.0.extend(r.rails.iter().filter_map(|x| lost_voltage(d, &r.rails, x)));
     out.0.extend(r.rails.iter().filter_map(|x| dense_current(d, x)));
@@ -89,6 +94,23 @@ fn hot_board(d: &Design, t: &ThermalReport) -> Option<Diag> {
     let help = "spread the heat: more copper around the hottest parts, or more room between them";
     let numbers = json!({ "board_c": hot, "limit_c": limit, "ambient_c": t.ambient_c, "x_mm": x, "y_mm": y });
     Some(diag.about("board").help(help).data(numbers))
+}
+
+fn soft_case(d: &Design, t: &ThermalReport) -> Option<Diag> {
+    let Plastic { name, soft_c: soft, .. } = Plastic::named(&d.enclosure.as_ref()?.material)?;
+    let (inside, room) = (t.inside_c, t.ambient_c);
+    let diag = graded("P006", inside >= soft, inside > soft - SOFT_NEAR_K, |broken| match broken {
+        true => format!("the enclosure goes soft: {inside:.0} C inside in a room of {room:.0} C, and {name} gives way at {soft:.0} C"),
+        false => format!(
+            "the enclosure comes close to going soft: {inside:.0} C inside in a room of {room:.0} C, {name} gives way at {soft:.0} C"
+        ),
+    })?;
+    let harder = PLASTICS.iter().find(|p| p.soft_c - SOFT_NEAR_K >= inside);
+    let help = match harder {
+        Some(p) => format!("print it from {}: `material \"{}\"` in `enclosure`", p.name, p.name),
+        None => "less heat inside, or no enclosure of plastic".into(),
+    };
+    Some(diag.about("enclosure").help(help).data(json!({ "inside_c": inside, "soft_c": soft, "ambient_c": room })))
 }
 
 /// What ground loses counts against the lowest supply.

@@ -586,8 +586,9 @@ impl<'a> Sheet<'a> {
                 Some(mm) => format!("They are {} mm long, without the head: longer ones come out of the lid.", number(mm)),
                 None => "How long they must be is said where the enclosure was built, not here.".into(),
             };
+            let plastic = self.d.enclosure.as_ref().map_or(String::new(), |e| format!(" in {}", e.material));
             p.say(format!(
-                "The enclosure is printed from the files in `mechanics/` and closed from below with {}. {length}",
+                "The enclosure is printed{plastic} from the files in `mechanics/` and closed from below with {}. {length}",
                 many(count, "screw")
             ));
         }

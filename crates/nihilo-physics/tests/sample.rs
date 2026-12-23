@@ -76,6 +76,22 @@ fn a_regulator_without_copper() {
     }
 }
 
+/// What the case is printed from matters in a warm room.
+#[test]
+fn a_case_that_goes_soft() {
+    let warning = Some(Severity::Warning);
+    for (plastic, room, severity) in
+        [("PLA", 40.0, None), ("PLA", 50.0, warning), ("PLA", 55.0, Some(Severity::Error)), ("PETG", 50.0, None)]
+    {
+        let mut s = Sample::new();
+        s.d.enclosure.as_mut().unwrap().material = plastic.into();
+        s.d.limits.ambient_c.max = room;
+        let found: Vec<_> = s.findings().into_iter().filter(|f| f.0 == "P006").collect();
+        let wanted: Vec<_> = severity.map(|x| ("P006".to_string(), x, "enclosure".to_string())).into_iter().collect();
+        assert_eq!(found, wanted, "{plastic} in a room of {room} C");
+    }
+}
+
 /// One ampere to the display.
 #[test]
 fn a_thin_supply_track() {

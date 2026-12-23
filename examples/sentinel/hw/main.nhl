@@ -92,7 +92,7 @@ device Sentinel {
         text "GND" near link.P4
     }
 
-    enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material "PLA" }
+    enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material "PETG" }
 
     limits {
         quantity 100

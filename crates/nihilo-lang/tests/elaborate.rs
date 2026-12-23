@@ -401,6 +401,14 @@ fn a_second_enclosure_adds_to_the_first() {
     assert_eq!((e.wall_mm, e.gap_mm), (3.0, 1.0));
 }
 
+/// Its price, and the heat it stands, have to be known.
+#[test]
+fn an_enclosure_is_of_a_known_plastic() {
+    assert_eq!(design(&device("enclosure { material \"petg\" }")).enclosure.unwrap().material, "PETG");
+    let text = error(&device("enclosure { material \"oak\" }"), "E021");
+    assert!(text.contains("\"PLA\", \"PETG\", \"ABS\", \"ASA\""), "{text}");
+}
+
 #[test]
 fn a_byte_order_mark_is_no_character() {
     assert!(run(&format!("\u{feff}{}", device("V3 -- r: Res(1k) -- GND"))).design.is_some());

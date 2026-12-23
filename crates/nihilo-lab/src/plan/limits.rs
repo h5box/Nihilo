@@ -154,17 +154,6 @@ pub fn ranges(action: &TestAction) -> Vec<(f64, f64)> {
     }
 }
 
-fn range(e: &Expectation) -> Option<Range> {
-    match e {
-        Expectation::Volts { range, .. }
-        | Expectation::Amps { range, .. }
-        | Expectation::Frequency { range, .. }
-        | Expectation::Pulses { range, .. }
-        | Expectation::Lit { range, .. } => Some(*range),
-        Expectation::Received { .. } | Expectation::NotReceived { .. } => None,
-    }
-}
-
 /// Whether the jig lets this reading pass.
 pub fn passes(action: &TestAction, r: &Reading) -> bool {
     let within = |v: f64, min: f64, max: f64| v >= min && v <= max;
@@ -178,7 +167,7 @@ pub fn passes(action: &TestAction, r: &Reading) -> bool {
         }
         (TestAction::Operator { sees, .. }, Reading::Seen(seen)) => {
             // Somebody may have looked at the board before there were limits.
-            let as_wanted = |(e, (ok, text)): (&Expectation, &(bool, String))| *ok && range(e).is_none_or(|r| r.contains(value(text)));
+            let as_wanted = |(e, (ok, text)): (&Expectation, &(bool, String))| *ok && e.range().is_none_or(|r| r.contains(value(text)));
             seen.len() == sees.len() && sees.iter().zip(seen).all(as_wanted)
         }
         (_, Reading::Done) => true,

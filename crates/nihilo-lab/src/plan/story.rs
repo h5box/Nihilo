@@ -59,7 +59,12 @@ pub fn stages(d: &Design, sc: &Scenario) -> Vec<Stage> {
         }
         match &e.check {
             Expectation::Received { text, .. } => stages[i].texts.push((text.clone(), to - starts[i])),
-            Expectation::Frequency { .. } | Expectation::Lit { .. } => stages[i].sees.push(moved(&e.check, starts[i])),
+            Expectation::Frequency { .. } => stages[i].sees.push(moved(&e.check, starts[i])),
+            // A person is asked whether a display shows anything, not whether it is dark.
+            Expectation::Lit { range, .. } if !range.contains(0.0) => stages[i].sees.push(moved(&e.check, starts[i])),
+            Expectation::LitThroughout { part, range, to, .. } if !range.contains(0.0) => {
+                stages[i].sees.push(Expectation::Lit { part: *part, range: *range, by: Some(to - starts[i]) });
+            }
             Expectation::Amps { part, .. } if matches!(d.def(*part).class, PartClass::Led | PartClass::Sounder) => {
                 stages[i].lights.push((*part, (from - starts[i], to - starts[i])));
             }
@@ -92,30 +97,21 @@ fn stage(d: &Design, action: &Action) -> Option<Stage> {
 }
 
 fn window(e: &Expectation, end: f64) -> (f64, f64) {
-    match *e {
-        Expectation::Received { by, .. } => (by, by),
-        Expectation::NotReceived { .. } => (0.0, end),
-        Expectation::Volts { from, to, .. }
-        | Expectation::Amps { from, to, .. }
-        | Expectation::Frequency { from, to, .. }
-        | Expectation::Pulses { from, to, .. }
-        | Expectation::LitThroughout { from, to, .. } => (from, to),
+    match e {
+        Expectation::Received { by, .. } => (*by, *by),
         Expectation::Lit { by, .. } => (by.unwrap_or(end), by.unwrap_or(end)),
+        _ => e.window().unwrap_or((0.0, end)),
     }
 }
 
 /// The same with times that count from `start`.
 fn moved(e: &Expectation, start: f64) -> Expectation {
     let mut e = e.clone();
-    match &mut e {
-        Expectation::Received { by, .. } => *by -= start,
-        Expectation::Volts { from, to, .. }
-        | Expectation::Amps { from, to, .. }
-        | Expectation::Frequency { from, to, .. }
-        | Expectation::Pulses { from, to, .. }
-        | Expectation::LitThroughout { from, to, .. } => (*from, *to) = (*from - start, *to - start),
-        Expectation::Lit { by: Some(by), .. } => *by -= start,
-        Expectation::Lit { by: None, .. } | Expectation::NotReceived { .. } => {}
+    if let Some((from, to)) = e.window_mut() {
+        (*from, *to) = (*from - start, *to - start);
+    }
+    if let Expectation::Received { by, .. } | Expectation::Lit { by: Some(by), .. } = &mut e {
+        *by -= start;
     }
     e
 }
@@ -190,5 +186,22 @@ mod tests {
         assert_eq!(line.pattern(|i| i == 1), "T=-3.5 H={} CO2=410 at 0.1.0");
         assert_eq!(line.resolution(), [0.1, 1.0, 1.0, 0.1, 1.0]);
         assert_eq!(Line::of("ALARM").pattern(|_| true), "ALARM");
+    }
+
+    #[test]
+    fn a_dark_display_is_no_question() {
+        let mut p = nihilo_lang::Project::detached();
+        let source = "use display/oled-096\nuse switch/ts1187a\ndevice X {\n net V 3.3V\n net GND ground\n net SDA\n net SCL\n net K\n \
+             oled: Oled096\n oled.VCC -- V\n oled.GND -- GND\n oled.SDA -- SDA\n oled.SCL -- SCL\n K -- key: Button -- GND\n}\n\
+             scenario touch for 9s {\n at 1s press key for 100ms\n at 2s press key for 100ms\n \
+             expect lit oled 0 by 1.5s\n expect lit oled 0 from 1.2s to 1.8s\n \
+             expect lit oled 50.. by 3s\n expect lit oled 100..200 from 4s to 5s\n}\n";
+        p.overlay.insert(p.manifest.device.hardware.clone(), source.into());
+        let compiled = nihilo_lang::compile(&p);
+        let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
+        let part = d.part_by_path("oled").unwrap();
+        let sees: Vec<Vec<Expectation>> = stages(&d, &d.scenarios[0]).into_iter().map(|s| s.sees).collect();
+        let lit = |min: f64, max: f64, by: f64| Expectation::Lit { part, range: Range::new(min, max), by: Some(by) };
+        assert_eq!(sees, [vec![], vec![], vec![lit(50.0, f64::INFINITY, 1.0), lit(100.0, 200.0, 3.0)]]);
     }
 }

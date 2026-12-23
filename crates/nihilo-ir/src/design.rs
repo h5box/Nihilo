@@ -567,6 +567,7 @@ pub struct EnclosureSpec {
     /// Air above the tallest part.
     pub above_mm: f64,
     pub corner_mm: f64,
+    /// One of [`PLASTICS`](crate::PLASTICS).
     pub material: String,
     pub color: String,
 }

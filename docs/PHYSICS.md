@@ -96,7 +96,7 @@ face.
 - Surfaces of the board and of raised bodies also radiate to the inner wall, as across a gap.
 - The narrow side of the board sees the wall across `gap`.
 - The walls conduct over the outside of lid and all four sides, through `wall`: PLA 0.13, ABS
-  and ASA 0.17, PETG and PC 0.20, nylon 0.25, aluminium 150 W/mK, unknown plastics 0.15.
+  and ASA 0.17, PETG 0.20 W/mK.
 - Outside, lid and sides lose heat to the room by the law for a cuboid with the outer size, at
   one temperature.
 
@@ -397,6 +397,7 @@ An error means that a limit is broken, a warning that it is close.
 | P003 | the densest copper would get more than 30 K warmer than the board, by IPC-2221 [17] | more than 10 K |
 | P004 | an edge takes longer than its standard allows (I2C may fall in 300 ns at most), or a level misses a threshold | more than 80 % of the time, or less than 10 % of the supply between level and threshold |
 | P005 | the estimate is more than 20 dB above the limit | it is above the limit |
+| P006 | the air in the enclosure is as hot as the plastic can stand: PLA 57, PETG 69, ABS 87, ASA 100 C | less than 10 K are left |
 
 - P002 for ground counts in shares of the lowest supply.
 - P003: `rise = (I / (0.048 a^0.725))^(1/0.44)`, `a` being the cross-section in square mils of a
@@ -405,6 +406,9 @@ An error means that a limit is broken, a warning that it is close.
 - P005: the estimate is an upper one, see its errors. Between the limit and 20 dB above it a
   device may well pass. Above, none of the errors that the method was found to make excuses it;
   slower edges than assumed still may.
+- P006: the temperatures are those at which a bar bends under 0.45 MPa, from the filament guide
+  of Bambu Lab; other makers differ by several degrees. The 10 K are for that, for screws that
+  pull for years, and for the posts, which touch the board.
 
 ## What the referees found
 

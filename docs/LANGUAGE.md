@@ -163,7 +163,7 @@ with their defaults: `hole-to-hole 0.5mm`, `hole-clearance 0.2mm`, `mask-margin 
 ### Enclosure, limits, search
 
 ```
-enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material "PLA"; color "#2b2f36" }
+enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material "PLA"; color "#2b2f36" }     // PLA, PETG, ABS or ASA
 
 limits { quantity 50; cost 8USD; ambient -10C..50C; supply-current 60mA; size 60mm x 50mm x 25mm; board-temperature 70C }
 

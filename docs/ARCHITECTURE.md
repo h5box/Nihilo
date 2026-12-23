@@ -349,12 +349,14 @@ prices.
 `fab` runs the stages in the order of their price: laws, firmware, all scenarios in
 `Exact`, layout, rules, enclosure, physics, cost. All of these report together, so that one
 run shows everything there is to repair. Only when none has an error do the long ones
-follow: attacks, test plan, jig, what the test is worth. A layout is kept under the hash of
-everything it depends on; a change of firmware or of a scenario does not route again.
+follow: the attacks, and if they change nothing in the circuit, test plan, jig and what the
+test is worth. A layout is kept under the hash of everything it depends on; a change of
+firmware or of a scenario does not route again.
 
 The package is written beside the old one and then takes its place, completely or not at
 all: not while any stage reports an error, a scenario fails or an attack does more than it
-may. `manifest.json` has the hash of every file in it and of every source file it was made
+may. Files that somebody added to the old one, such as the results of tested boards, move
+on. `manifest.json` has the hash of every file in it and of every source file it was made
 from. `deploy` checks both, so nobody orders what was not verified, and stops there: money
 is spent by people.
 

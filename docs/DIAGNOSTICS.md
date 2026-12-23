@@ -735,6 +735,13 @@ the estimate is an upper one, and the device may pass although it is above. Shor
 track, keep unbroken ground below it on its whole way, slow the edges with a resistor of 22
 to 100 ohms at the driver, or filter signals that leave the board.
 
+### P006 - The enclosure goes soft
+
+At the highest `ambient` of `limits` the air inside is as hot as the plastic can stand (an
+error), or less than 10 K cooler (a warning). A case in that state sags, and its screws lose
+their hold. Print it from another plastic: PLA gives way at 57 C, PETG at 69, ABS at 87, ASA at
+100. Sun on a dark case makes it hotter than any of this says.
+
 ## Reading boards back
 
 `nihilo decompile` tells with these what it could not read, what it assumed and what is left to

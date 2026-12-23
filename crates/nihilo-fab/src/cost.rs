@@ -206,14 +206,10 @@ fn between(known: [f64; 4], n: f64) -> f64 {
     known[i - 1] + t * (known[i] - known[i - 1])
 }
 
-/// Filament: grams per cubic centimetre, and dollars per kilogram for the MH Build
-/// series of matterhackers.com.
-const FILAMENTS: [(&str, f64, f64); 4] = [("PLA", 1.24, 19.99), ("PETG", 1.27, 20.99), ("ABS", 1.04, 19.99), ("ASA", 1.07, 29.99)];
-
 fn plastic(d: &Design, cm3: f64, devices: u32) -> Option<Charge> {
     let asked = d.enclosure.as_ref().map(|e| e.material.as_str()).filter(|_| cm3 > 0.0)?;
-    let known = FILAMENTS.iter().find(|f| f.0.eq_ignore_ascii_case(asked));
-    let (name, density, per_kg) = *known.unwrap_or(&FILAMENTS[0]);
+    let known = Plastic::named(asked);
+    let Plastic { name, density, usd_per_kg: per_kg, .. } = known.unwrap_or(PLASTICS[0]);
     let grams = cm3 * density;
     let mut basis = format!("{cm3:.1} cm3 of {name}, printed solid: {grams:.0} g a device at {per_kg} per kg, without the work");
     if known.is_none() {

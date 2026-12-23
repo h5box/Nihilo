@@ -380,7 +380,7 @@ impl<'a> Bench<'a> {
         let tries: Vec<Vec<Expectation>> = if acts.is_empty() || !sees.iter().any(demands) {
             vec![sees.to_vec()]
         } else {
-            let latest = sees.iter().filter_map(window).map(|w| w.0).fold(0.0, f64::max);
+            let latest = sees.iter().filter_map(Expectation::window).map(|w| w.0).fold(0.0, f64::max);
             let count = (latest / GLIMPSE + 1e-9) as usize;
             (0..=count).rev().map(|k| sees.iter().map(|e| earlier(e, k as f64 * GLIMPSE)).collect()).collect()
         };
@@ -415,39 +415,14 @@ impl<'a> Bench<'a> {
 /// Seconds between two tries of an operator who waits for something.
 const GLIMPSE: f64 = 0.1;
 
-/// The times between which a check looks.
-fn window(e: &Expectation) -> Option<(f64, f64)> {
-    match *e {
-        Expectation::Volts { from, to, .. }
-        | Expectation::Amps { from, to, .. }
-        | Expectation::Frequency { from, to, .. }
-        | Expectation::Pulses { from, to, .. }
-        | Expectation::LitThroughout { from, to, .. } => Some((from, to)),
-        _ => None,
-    }
-}
-
 /// Not everything passes.
 fn demands(e: &Expectation) -> bool {
-    match e {
-        Expectation::Volts { range, .. }
-        | Expectation::Amps { range, .. }
-        | Expectation::Frequency { range, .. }
-        | Expectation::Pulses { range, .. }
-        | Expectation::Lit { range, .. }
-        | Expectation::LitThroughout { range, .. } => range.min.is_finite() || range.max.is_finite(),
-        Expectation::Received { .. } | Expectation::NotReceived { .. } => true,
-    }
+    e.range().is_none_or(|r| r.min.is_finite() || r.max.is_finite())
 }
 
 fn earlier(e: &Expectation, by: f64) -> Expectation {
     let mut e = e.clone();
-    if let Expectation::Volts { from, to, .. }
-    | Expectation::Amps { from, to, .. }
-    | Expectation::Frequency { from, to, .. }
-    | Expectation::Pulses { from, to, .. }
-    | Expectation::LitThroughout { from, to, .. } = &mut e
-    {
+    if let Some((from, to)) = e.window_mut() {
         let by = by.min(*from);
         (*from, *to) = (*from - by, *to - by);
     }
@@ -466,7 +441,7 @@ pub fn span(acts: &[(f64, Action)], sees: &[Expectation]) -> f64 {
     let seen = sees.iter().filter_map(|e| match e {
         Expectation::Received { by, .. } => Some(*by),
         Expectation::Lit { by, .. } => *by,
-        other => window(other).map(|w| w.1),
+        other => other.window().map(|w| w.1),
     });
     done.chain(seen).fold(POLL, f64::max)
 }

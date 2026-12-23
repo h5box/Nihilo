@@ -158,7 +158,14 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                         "below" => s.below_mm = a.gap()?,
                         "above" => s.above_mm = a.gap()?,
                         "corner" => s.corner_mm = a.gap()?,
-                        "material" => s.material = a.string("a material in quotes")?.into(),
+                        "material" => {
+                            let arg = a.next("a plastic in quotes")?;
+                            let known = arg.str().and_then(Plastic::named).ok_or_else(|| {
+                                let names = PLASTICS.map(|p| format!("\"{}\"", p.name)).join(", ");
+                                wrong(arg, &format!("a plastic whose data are known: {names}"))
+                            })?;
+                            s.material = known.name.into();
+                        }
                         "color" => s.color = a.string("a colour such as \"#202020\"")?.into(),
                         _ => return Ok(false),
                     }

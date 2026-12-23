@@ -299,13 +299,13 @@ fn plastic_and_days() {
         let c = nihilo_fab::cost(d, l, 24.0, 100);
         c.extras.into_iter().find(|x| x.what == "printed plastic").expect("there is an enclosure")
     };
-    // 24 cm3 of 1.24 g at 19.99 a kilogram.
+    // 24 cm3 of 1.27 g at 20.99 a kilogram.
     let item = plastic(d);
-    assert_usd(item.usd, 24.0 * 1.24 * 0.01999);
-    assert!(item.basis.contains("PLA"));
+    assert_usd(item.usd, 24.0 * 1.27 * 0.02099);
+    assert!(item.basis.contains("PETG"));
     let mut other = d.clone();
-    other.enclosure.as_mut().unwrap().material = "petg".into();
-    assert_usd(plastic(&other).usd, 24.0 * 1.27 * 0.02099);
+    other.enclosure.as_mut().unwrap().material = "PLA".into();
+    assert_usd(plastic(&other).usd, 24.0 * 1.24 * 0.01999);
     // An unknown material is not passed off as a known one.
     other.enclosure.as_mut().unwrap().material = "oak".into();
     assert!(plastic(&other).basis.contains("no price is known for oak"));

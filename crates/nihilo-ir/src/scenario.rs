@@ -84,6 +84,37 @@ pub enum Expectation {
     LitThroughout { part: PartId, range: Range, from: f64, to: f64 },
 }
 
+impl Expectation {
+    /// What is measured has to lie in here.
+    pub fn range(&self) -> Option<Range> {
+        match self {
+            Expectation::Received { .. } | Expectation::NotReceived { .. } => None,
+            Expectation::Volts { range, .. }
+            | Expectation::Amps { range, .. }
+            | Expectation::Frequency { range, .. }
+            | Expectation::Pulses { range, .. }
+            | Expectation::Lit { range, .. }
+            | Expectation::LitThroughout { range, .. } => Some(*range),
+        }
+    }
+
+    /// Begin and end of the window, if there is one.
+    pub fn window(&self) -> Option<(f64, f64)> {
+        self.clone().window_mut().map(|(from, to)| (*from, *to))
+    }
+
+    pub fn window_mut(&mut self) -> Option<(&mut f64, &mut f64)> {
+        match self {
+            Expectation::Received { .. } | Expectation::NotReceived { .. } | Expectation::Lit { .. } => None,
+            Expectation::Volts { from, to, .. }
+            | Expectation::Amps { from, to, .. }
+            | Expectation::Frequency { from, to, .. }
+            | Expectation::Pulses { from, to, .. }
+            | Expectation::LitThroughout { from, to, .. } => Some((from, to)),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

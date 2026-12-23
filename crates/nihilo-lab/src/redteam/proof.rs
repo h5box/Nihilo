@@ -126,13 +126,7 @@ const FOLLOWS_AMBIENT: &str = "temperature";
 fn needs_life(e: &Expectation) -> bool {
     match e {
         Expectation::Received { .. } => true,
-        Expectation::NotReceived { .. } => false,
-        Expectation::Volts { range, .. }
-        | Expectation::Amps { range, .. }
-        | Expectation::Frequency { range, .. }
-        | Expectation::Pulses { range, .. }
-        | Expectation::Lit { range, .. }
-        | Expectation::LitThroughout { range, .. } => !range.contains(0.0),
+        _ => e.range().is_some_and(|r| !r.contains(0.0)),
     }
 }
 
