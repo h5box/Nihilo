@@ -1,0 +1,195 @@
+use crate::boundary::{Boundary, Curve, Surface, Use};
+use crate::solid::Solid;
+use nihilo_geom::exact::Edge;
+use nihilo_ir::Polygon;
+use std::collections::HashMap;
+
+/// Triangles, counter-clockwise seen from outside. Millimetres.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Mesh {
+    pub vertices: Vec<[f32; 3]>,
+    pub triangles: Vec<[u32; 3]>,
+}
+
+/// How far chords may be from the arcs they stand for: finer than any printer.
+const ERROR_MM: f64 = 0.01;
+
+/// Points on a nanometre grid, so that faces agree on them exactly.
+type Key = (i64, i64);
+
+fn key(p: (f64, f64)) -> Key {
+    ((p.0 * 1e6).round() as i64, (p.1 * 1e6).round() as i64)
+}
+
+struct Builder<'a> {
+    b: &'a Boundary,
+    index: HashMap<(Key, usize), u32>,
+    mesh: Mesh,
+}
+
+impl Solid {
+    pub fn mesh(&self) -> Mesh {
+        let b = Boundary::of(self);
+        let mut m = Builder { b: &b, index: HashMap::new(), mesh: Mesh::default() };
+        for f in &b.faces {
+            match f.surface {
+                Surface::Flat { level, up } => {
+                    let mut rings = f.loops.iter().map(|l| m.along(l));
+                    let mut p = Polygon { outer: rings.next().unwrap_or_default(), holes: rings.collect() };
+                    if !up {
+                        p.outer.reverse();
+                        p.holes.iter_mut().for_each(|h| h.reverse());
+                    }
+                    let (points, triangles) = nihilo_geom::triangulate(&p);
+                    let ids: Vec<u32> = points.iter().map(|q| m.vertex(key(*q), level)).collect();
+                    for [i, j, k] in triangles {
+                        let t = if up { [i, j, k] } else { [i, k, j] };
+                        m.mesh.triangles.push(t.map(|v| ids[v as usize]));
+                    }
+                }
+                _ => m.side(&f.loops[0]),
+            }
+        }
+        m.mesh
+    }
+
+    /// Binary STL.
+    pub fn stl(&self) -> Vec<u8> {
+        let m = self.mesh();
+        let mut out = vec![0u8; 80];
+        let title = format!("nihilo {}", self.name);
+        let title = &title.as_bytes()[..title.len().min(80)];
+        out[..title.len()].copy_from_slice(title);
+        out.extend((m.triangles.len() as u32).to_le_bytes());
+        for t in &m.triangles {
+            let [a, b, c] = t.map(|i| m.vertices[i as usize]);
+            let (u, v) = ([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
+            let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+            let l = n.iter().map(|x| x * x).sum::<f32>().sqrt().max(f32::MIN_POSITIVE);
+            for x in n.map(|x| x / l).into_iter().chain(a).chain(b).chain(c) {
+                out.extend(x.to_le_bytes());
+            }
+            out.extend([0, 0]);
+        }
+        out
+    }
+}
+
+impl Builder<'_> {
+    fn vertex(&mut self, k: Key, level: usize) -> u32 {
+        *self.index.entry((k, level)).or_insert_with(|| {
+            let z = self.b.levels[level];
+            self.mesh.vertices.push([(k.0 as f64 / 1e6) as f32, (k.1 as f64 / 1e6) as f32, z as f32]);
+            self.mesh.vertices.len() as u32 - 1
+        })
+    }
+
+    /// Points along horizontal edges, without the last one. An edge gives the
+    /// same points in both directions.
+    fn along(&self, uses: &[Use]) -> Vec<(f64, f64)> {
+        let mut out = Vec::new();
+        for u in uses {
+            let (a, b, arc) = match u.curve {
+                Curve::Line { a, b, .. } => (a, b, None),
+                Curve::Arc { a, b, circle, .. } => (a, b, Some((self.b.circles[circle], true))),
+                Curve::Upright { .. } => continue,
+            };
+            let (from, to) = (self.b.corners[a], self.b.corners[b]);
+            let mut points = Edge { from, to, arc }.points(ERROR_MM);
+            if !u.forward {
+                points.remove(0);
+                points.reverse();
+                points.insert(0, to);
+            }
+            out.extend(points);
+        }
+        out
+    }
+
+    /// A side face, laid out flat: a rectangle with further points on all four
+    /// sides, those on the upright ones from the levels between.
+    fn side(&mut self, uses: &[Use]) {
+        let level = |u: &Use| match u.curve {
+            Curve::Line { level, .. } | Curve::Arc { level, .. } => Some(level),
+            Curve::Upright { .. } => None,
+        };
+        let (bottom, rest) = uses.split_at(uses.iter().position(|u| level(u).is_none()).expect("a side has upright edges"));
+        let top: Vec<Use> = rest.iter().filter(|u| level(u).is_some()).copied().collect();
+        let (low, high) = (level(&bottom[0]).unwrap(), level(&top[0]).unwrap());
+        // Both chains from left to right, seen from outside.
+        let (mut lower, mut upper) = (self.along(bottom), self.along(&top));
+        let (left, right) = (lower[0], upper[0]);
+        lower.push(right);
+        upper.push(left);
+        upper.reverse();
+        let (at_lower, at_upper) = (positions(&lower), positions(&upper));
+        let below: Vec<u32> = lower.iter().map(|p| self.vertex(key(*p), low)).collect();
+        let above: Vec<u32> = upper.iter().map(|p| self.vertex(key(*p), high)).collect();
+        let (n, m) = (below.len() - 1, above.len() - 1);
+        let ladder = |b: &mut Self, p| (low..=high).map(|z| b.vertex(key(p), z)).collect::<Vec<u32>>();
+
+        // The left edge is seen from the second point below, the right edge from
+        // the last but one above; what is between them is a strip.
+        for w in ladder(self, left).windows(2) {
+            self.mesh.triangles.push([below[1], w[1], w[0]]);
+        }
+        let (mut i, mut j) = (1, 0);
+        while i < n || j + 1 < m {
+            if i < n && (j + 1 == m || at_lower[i + 1] <= at_upper[j + 1]) {
+                self.mesh.triangles.push([below[i], below[i + 1], above[j]]);
+                i += 1;
+            } else {
+                self.mesh.triangles.push([below[i], above[j + 1], above[j]]);
+                j += 1;
+            }
+        }
+        for w in ladder(self, right).windows(2) {
+            self.mesh.triangles.push([above[m - 1], w[0], w[1]]);
+        }
+    }
+}
+
+/// Share of the way at each point of a chain.
+fn positions(chain: &[(f64, f64)]) -> Vec<f64> {
+    let mut sum = 0.0;
+    let mut out = vec![0.0];
+    for w in chain.windows(2) {
+        sum += (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1);
+        out.push(sum);
+    }
+    out.iter().map(|v| v / sum).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tests::samples;
+
+    /// Every side of every triangle belongs to one other triangle, the other way
+    /// round, and the triangles enclose the right volume.
+    #[test]
+    fn meshes_are_closed() {
+        for s in samples() {
+            let m = s.mesh();
+            let mut sides: HashMap<(u32, u32), i32> = HashMap::new();
+            for t in &m.triangles {
+                for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+                    *sides.entry((a.min(b), a.max(b))).or_default() += if a < b { 1 } else { 0x1_0000 };
+                }
+            }
+            let open = sides.values().filter(|n| **n != 0x1_0001).count();
+            assert_eq!(open, 0, "{} of {} sides in {}", open, sides.len(), s.name);
+            let volume: f64 = m
+                .triangles
+                .iter()
+                .map(|t| {
+                    let [a, b, c] = t.map(|i| m.vertices[i as usize].map(f64::from));
+                    (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
+                        + a[2] * (b[0] * c[1] - b[1] * c[0]))
+                        / 6.0
+                })
+                .sum();
+            assert!((volume / s.volume() - 1.0).abs() < 1e-2, "{}: {volume} {}", s.name, s.volume());
+        }
+    }
+}

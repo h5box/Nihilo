@@ -6,7 +6,7 @@
 //! they came from; corners are then computed again from those.
 
 use crate::region::{from_grid, to_grid};
-use crate::{Point, cross, dot, length, sub};
+use crate::{Point, Rect, cross, dot, length, sub};
 use i_overlay::core::edge_data::{EdgeDataMerge, OverlayEdgeData};
 use i_overlay::core::edge_overlay::{EdgeOverlay, InputEdge};
 use i_overlay::core::fill_rule::FillRule;
@@ -67,6 +67,18 @@ impl Edge {
     }
 }
 
+impl Edge {
+    fn bounds(&self) -> Rect {
+        let turned = |k: i32| self.arc.map(|(c, ccw)| (on(c, f64::from(k) * PI / 2.0), c, ccw));
+        let inside = |(p, c, ccw)| {
+            let part = Edge { to: p, arc: Some((c, ccw)), ..*self }.sweep();
+            (part.abs() < self.sweep().abs()).then_some(p)
+        };
+        let extremes = (0..4).filter_map(turned).filter_map(inside);
+        Rect::around([self.from, self.to].into_iter().chain(extremes)).expect("two points at least")
+    }
+}
+
 impl From<&Area> for Polygon {
     fn from(a: &Area) -> Polygon {
         a.polygon(crate::TOLERANCE_MM)
@@ -84,7 +96,12 @@ impl Area {
     }
 
     pub fn size(&self) -> f64 {
-        self.rings().map(|r| ring_area(r)).sum()
+        self.rings().map(ring_area).sum()
+    }
+
+    pub fn bounds(&self) -> Rect {
+        let corners = self.outer.iter().map(Edge::bounds).flat_map(|r| [r.min, r.max]);
+        Rect::around(corners).expect("an area has a rim")
     }
 }
 
@@ -293,26 +310,17 @@ fn rebuild(sides: &[(Point, Point, usize)], carriers: &[Carrier], corners: &Hash
         return Vec::new();
     }
     // First sides of the joined edges.
-    let mut starts: Vec<usize> = (0..n).filter(|i| sides[*i].2 != sides[(i + n - 1) % n].2).collect();
-    if starts.is_empty() {
-        // One circle all the way round.
-        starts = vec![0, n / 2];
+    let starts: Vec<usize> = (0..n).filter(|i| sides[*i].2 != sides[(i + n - 1) % n].2).collect();
+    if let (true, Carrier::Circle(c)) = (starts.is_empty(), carriers[sides[0].2]) {
+        let whole = circle(c.centre, c.radius).outer;
+        let back = |e: &Edge| Edge { from: e.to, to: e.from, arc: Some((c, false)) };
+        return if area > 0.0 { whole } else { whole.iter().rev().map(back).collect() };
     }
     let corner = |i: usize| -> Point {
         let (before, (p, _, after)) = (sides[(i + n - 1) % n].2, sides[i]);
         let key = to_grid(p);
         if let Some(original) = corners.get(&(key.x, key.y)) {
             return *original;
-        }
-        if before == after {
-            return match carriers[after] {
-                Carrier::Circle(c) => {
-                    let d = sub(p, c.centre);
-                    let f = c.radius / length(d);
-                    (c.centre.0 + d.0 * f, c.centre.1 + d.1 * f)
-                }
-                Carrier::Line { .. } => p,
-            };
         }
         let exact = carriers[before].meet(&carriers[after], p);
         exact.filter(|q| length(sub(*q, p)) < 0.05).unwrap_or(p)
@@ -354,7 +362,9 @@ mod tests {
     #[test]
     fn areas_of_basic_shapes() {
         assert!((circle((3.0, 4.0), 2.0).size() - 4.0 * PI).abs() < 1e-12);
+        assert_eq!(circle((3.0, 4.0), 2.0).bounds(), Rect { min: (1.0, 2.0), max: (5.0, 6.0) });
         let r = rounded_rect((0.0, 0.0), (10.0, 6.0), 1.5);
+        assert_eq!(r.bounds(), Rect { min: (0.0, 0.0), max: (10.0, 6.0) });
         assert!((r.size() - (60.0 - (4.0 - PI) * 2.25)).abs() < 1e-12);
         let slot = rounded_rect((0.0, 0.0), (10.0, 2.0), 9.0);
         assert_eq!(slot.outer.len(), 6);
