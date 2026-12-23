@@ -2,7 +2,7 @@ use crate::boundary::{Boundary, Curve, Surface, Use};
 use crate::solid::Solid;
 use nihilo_geom::exact::Edge;
 use nihilo_ir::Polygon;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// Triangles, counter-clockwise seen from outside. Millimetres.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -15,6 +15,9 @@ pub struct Mesh {
 /// any printer; the others are for solids where chords would cross because two
 /// side faces almost touch.
 const ERRORS_MM: [f64; 4] = [0.01, 0.001, 1e-4, 1e-5];
+/// Share of the radius that a chord may be off, so that a thin shaft keeps its
+/// volume within 0.3 %.
+const ERROR_OF_RADIUS: f64 = 1.0 / 450.0;
 
 /// Points on a nanometre grid, so that faces agree on them exactly.
 type Key = (i64, i64);
@@ -45,17 +48,22 @@ impl Mesh {
     }
 }
 
-impl Solid {
-    pub fn mesh(&self) -> Mesh {
-        let b = Boundary::of(self);
+impl From<&Boundary> for Mesh {
+    fn from(b: &Boundary) -> Mesh {
         let mut mesh = Mesh::default();
         for error in ERRORS_MM {
-            mesh = Builder::run(&b, error);
+            mesh = Builder::run(b, error);
             if mesh.is_closed() {
                 break;
             }
         }
         mesh
+    }
+}
+
+impl Solid {
+    pub fn mesh(&self) -> Mesh {
+        Mesh::from(&self.boundary())
     }
 
     /// Binary STL.
@@ -99,11 +107,9 @@ impl Builder<'_> {
             p.outer.reverse();
             p.holes.iter_mut().for_each(|h| h.reverse());
         }
-        let (points, triangles) = nihilo_geom::triangulate(&p);
-        let ids: Vec<u32> = points.iter().map(|q| self.vertex(key(*q), level)).collect();
-        for [i, j, k] in triangles {
-            let t = if up { [i, j, k] } else { [i, k, j] };
-            self.mesh.triangles.push(t.map(|v| ids[v as usize]));
+        for t in triangles(&p) {
+            let [i, j, k] = t.map(|q| self.vertex(q, level));
+            self.mesh.triangles.push(if up { [i, j, k] } else { [i, k, j] });
         }
     }
 
@@ -126,7 +132,8 @@ impl Builder<'_> {
                 Curve::Upright { .. } => continue,
             };
             let (from, to) = (self.b.corners[a], self.b.corners[b]);
-            let mut points = Edge { from, to, arc }.points(self.error);
+            let error = arc.map_or(self.error, |(c, _)| self.error.min(c.radius * ERROR_OF_RADIUS));
+            let mut points = Edge { from, to, arc }.points(error);
             if !u.forward {
                 points.remove(0);
                 points.reverse();
@@ -180,6 +187,36 @@ impl Builder<'_> {
     }
 }
 
+/// Cuts a polygon into triangles that use all of its points, also those in the
+/// middle of a straight side, which `triangulate` leaves out: another face may end
+/// there.
+fn triangles(p: &Polygon) -> Vec<[Key; 3]> {
+    let (points, triangles) = nihilo_geom::triangulate(p);
+    let points: Vec<Key> = points.into_iter().map(key).collect();
+    let used: HashSet<Key> = points.iter().copied().collect();
+    // Where to cut a side in two, for each side that has such points.
+    let mut cuts: HashMap<(Key, Key), Key> = HashMap::new();
+    for ring in std::iter::once(&p.outer).chain(&p.holes) {
+        let ring: Vec<Key> = ring.iter().copied().map(key).collect();
+        for i in (0..ring.len()).filter(|i| !used.contains(&ring[*i])) {
+            let others = (1..ring.len()).map(|k| ring[(i + k) % ring.len()]);
+            if let Some(end) = others.into_iter().find(|q| used.contains(q)) {
+                cuts.insert((ring[(i + ring.len() - 1) % ring.len()], end), ring[i]);
+            }
+        }
+    }
+    let mut left: Vec<[Key; 3]> = triangles.into_iter().map(|t| t.map(|i| points[i as usize])).collect();
+    let mut out = Vec::with_capacity(left.len());
+    while let Some([a, b, c]) = left.pop() {
+        let turned = [[a, b, c], [b, c, a], [c, a, b]];
+        match turned.iter().find_map(|t| cuts.get(&(t[0], t[1])).map(|m| (*m, *t))) {
+            Some((m, [a, b, c])) => left.extend([[a, m, c], [m, b, c]]),
+            None => out.push([a, b, c]),
+        }
+    }
+    out
+}
+
 /// Share of the way at each point of a chain.
 fn positions(chain: &[(f64, f64)]) -> Vec<f64> {
     let mut sum = 0.0;
@@ -206,9 +243,19 @@ mod tests {
         s
     }
 
+    /// A lower block beside a post and another one below it: their faces end in the
+    /// middle of straight sides of each other.
+    fn stepped() -> Solid {
+        let mut s = Solid::new("stepped", "");
+        s.add(0.0, 2.0, &[rounded_rect((0.0, 0.0), (10.0, 10.0), 0.0)]);
+        s.add(0.0, 5.0, &[rounded_rect((-5.0, 2.0), (0.0, 5.0), 0.0), rounded_rect((-5.0, 7.0), (0.0, 8.0), 0.0)]);
+        s.add(-3.0, 0.0, &[rounded_rect((2.0, 0.0), (6.0, 10.0), 0.0)]);
+        s
+    }
+
     #[test]
     fn meshes_are_closed() {
-        for s in samples().into_iter().chain([thin()]) {
+        for s in samples().into_iter().chain([thin(), stepped()]) {
             let m = s.mesh();
             assert!(m.is_closed(), "{}", s.name);
             let volume: f64 = m
@@ -219,7 +266,7 @@ mod tests {
                     (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0
                 })
                 .sum();
-            assert!((volume / s.volume() - 1.0).abs() < 1e-2, "{}: {volume} {}", s.name, s.volume());
+            assert!((volume / s.volume() - 1.0).abs() < 5e-3, "{}: {volume} {}", s.name, s.volume());
         }
     }
 }

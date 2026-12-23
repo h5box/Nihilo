@@ -1,0 +1,207 @@
+mod common;
+
+use common::{Dir, describe, follow, scatter, sentinel, write};
+use nihilo_geom::exact::{circle, rounded_rect};
+use nihilo_ir::{Design, Diags, Layer, Layout};
+use nihilo_mech::{Enclosure, enclosure};
+use std::path::PathBuf;
+
+/// Diameter and height of the head that the screws are bought with.
+fn head(thread: f64) -> (f64, f64) {
+    [(2.0, (3.5, 1.3)), (2.5, (4.7, 1.5)), (3.0, (5.7, 1.65))].into_iter().find(|h| h.0 == thread).unwrap().1
+}
+
+fn hand_over(dir: PathBuf, d: &Design, l: &Layout, e: &Enclosure) -> PathBuf {
+    let mut about = describe(d, l);
+    let s = e.screws;
+    about["screws"] = serde_json::json!({ "count": s.count, "thread": s.thread_mm, "length": s.length_mm, "head": head(s.thread_mm) });
+    // Plungers stand on the end that touches the button.
+    let below = l.placements.iter().filter(|p| p.layer == Layer::Bottom).map(|p| format!("button-{}", d.parts[p.part].refdes));
+    about["upside_down"] = below.collect();
+    write(&dir, about, &[&e.base, &e.lid].into_iter().chain(&e.plungers).collect::<Vec<_>>());
+    dir
+}
+
+/// Closes a case around every device and returns what was refused. The referee, who
+/// takes his time, takes those apart again whose names begin like one of `closely`.
+fn try_out(name: &str, devices: &[(String, Design, Layout)], closely: &[&str]) -> Vec<(String, Diags)> {
+    let dir = Dir::new(name);
+    let (mut cases, mut refused) = (Vec::new(), Vec::new());
+    for (name, d, l) in devices {
+        match enclosure(d, l).map(|e| e.expect("every device here has an enclosure")) {
+            Ok(e) if closely.iter().any(|c| name.starts_with(c)) => cases.push(hand_over(dir.0.join(name.replace(' ', "-")), d, l, &e)),
+            Ok(_) => {}
+            Err(e) => refused.push((name.clone(), e)),
+        }
+    }
+    let found = common::referee("enclosure.py", &cases).unwrap_or_default();
+    found.iter().for_each(|f| println!("{f}"));
+    let wrong: Vec<String> = found.iter().filter(|f| f["wrong"] != serde_json::json!([])).map(|f| format!("{:#}", f)).collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    refused
+}
+
+fn placed(name: &str, d: &Design, seed: u64) -> Option<(String, Design, Layout)> {
+    Some((format!("{name} {seed}"), d.clone(), scatter(d, seed)?))
+}
+
+#[test]
+fn the_sample_closes() {
+    let d = sentinel();
+    let some: Vec<_> = (0..3).map(|seed| placed("sentinel", &d, seed).expect("there is room")).collect();
+    let refused = try_out("sample", &some, &["sentinel 0"]);
+    assert!(refused.is_empty(), "{refused:?}");
+}
+
+#[test]
+fn all_kinds_of_devices_close() {
+    let some: Vec<_> = common::devices().iter().map(|(name, d)| placed(name, d, 0).expect("there is room")).collect();
+    assert!(some.len() > 20);
+    let refused = try_out("devices", &some, &["socket on the solder side", "parts below", "two displays"]);
+    assert!(refused.is_empty(), "{refused:?}");
+}
+
+/// A referee that finds nothing wrong with broken parts would be worth nothing.
+#[test]
+fn the_referee_sees_faults() {
+    let (_, d) = common::devices().into_iter().find(|d| d.0 == "tiny").unwrap();
+    let l = scatter(&d, 0).unwrap();
+    type Damage = fn(&mut Enclosure);
+    let faults: [(&str, Damage, &str); 3] = [
+        ("thin", |e| e.base.cut(-4.0, 0.0, &[rounded_rect((8.0, -1.9), (14.0, 1.0), 0.0)]), "thinner than 0.8"),
+        ("tight", |e| e.base.add(-3.0, -1.0, &[rounded_rect((-1.0, 6.0), (0.3, 9.0), 0.0)]), "the board and base share"),
+        ("loose", |e| e.lid.cut(0.0, 5.0, &[circle((2.5, 2.5), 1.0)]), "the screw holds in only 0.00 mm"),
+    ];
+    let dir = Dir::new("faults");
+    let cases = faults.map(|(name, damage, _)| {
+        let mut e = enclosure(&d, &l).unwrap().unwrap();
+        damage(&mut e);
+        hand_over(dir.0.join(name), &d, &l, &e)
+    });
+    let found = common::referee("enclosure.py", &cases).unwrap_or_default();
+    for (f, (name, _, says)) in found.iter().zip(faults) {
+        assert!(f["wrong"].to_string().contains(says), "{name}: {f:#}");
+    }
+}
+
+/// All devices before the referee, in many placements: `NIHILO_SEEDS` says how many,
+/// `NIHILO_ONLY` of which device.
+#[test]
+#[ignore = "takes minutes"]
+fn campaign() {
+    let seeds = std::env::var("NIHILO_SEEDS").map_or(10, |n| n.parse().unwrap());
+    let only = std::env::var("NIHILO_ONLY").unwrap_or_default();
+    let all = common::devices().into_iter().chain([("sentinel", sentinel())]).filter(|(name, _)| name.contains(&only));
+    let some: Vec<_> = all.flat_map(|(name, d)| (1..=seeds).filter_map(move |seed| placed(name, &d, seed))).collect();
+    let refused = try_out("campaign", &some, &[""]);
+    refused.iter().for_each(|(name, e)| println!("refused: {name}: {}", e.render(&Default::default())));
+    println!("{} devices, {} refused", some.len(), refused.len());
+}
+
+/// Where the screw is that a message is about.
+fn screw_in(message: &str) -> Option<(f64, f64)> {
+    let mut words = message.split_once("screw post at ")?.1.split(' ');
+    Some((words.next()?.parse().ok()?, words.nth(1)?.parse().ok()?))
+}
+
+/// Everything that cannot be made is refused, and what the help says helps.
+#[test]
+fn a_refusal_says_what_to_do() {
+    let screws = "size 40mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm";
+    let (screw, middle) = ((3.5, 3.5), (20.0, 15.0));
+    // Parts, board, enclosure, where to move away from, what the message says.
+    let cases = [
+        (
+            "u: UsbC",
+            "hole \"M2.5\" at 16mm 1.9mm; place u edge bottom at 23.9mm",
+            "",
+            (16.0, 3.185),
+            "plug of u would cut through the screw post at 16.0 mm 1.9 mm",
+        ),
+        ("u: UsbC", "place u edge left at 9.5mm", "", screw, "stands where the screw post at 3.5 mm 3.5 mm goes"),
+        ("o: Oled096", "place o at 16mm 15mm", "", screw, "o stands where the screw post at 3.5 mm 3.5 mm goes"),
+        ("b: Button", "place b at 5.5mm 7.2mm", "", screw, "opening for b would cut through the screw post"),
+        ("h: Header4", "place h at 40.3mm 15mm", "", (49.0, 15.0), "opening for h would break through the edge of the case"),
+        ("u: UsbC", "place u edge bottom at 20mm", "wall 8.3mm; corner 6mm", middle, "8.2 mm deep"),
+        ("u: UsbC", "place u edge bottom at 20mm", "above 0.4mm", middle, "plug of u reaches 0.4 mm too far"),
+        ("u: UsbC", "place u edge bottom at 20mm; place u bottom", "below 3.5mm", middle, "plug of u reaches"),
+        ("u: UsbC", "place u at 20mm 12mm", "", (20.0, 40.0), "would hit the board"),
+        (
+            "u: UsbC; h: Header4",
+            "place u edge bottom at 20mm; place h at 20mm 1mm rot 90deg",
+            "",
+            (20.0, 0.0),
+            "h stands in the way of the plug of u",
+        ),
+        (
+            "a: Button; b: Button",
+            "place a at 16mm 15mm; place b at 20.5mm 15mm",
+            "",
+            (16.0, 15.0),
+            "only 0.5 mm would be left between the openings for a and b",
+        ),
+        (
+            "a: Button; b: Button",
+            "place a at 16mm 15mm; place b at 20.9mm 15mm rot 45deg",
+            "",
+            (16.0, 15.0),
+            "beside b there is no room for the collar that keeps the plunger of a in",
+        ),
+        ("a: Button; h: Header4", "place a at 16mm 15mm; place h at 19.9mm 15mm", "", (19.9, 15.0), "the lid is thinner than 0.8 mm"),
+        ("l: Led(red)", "place l at 3.6mm 5.5mm", "", screw, "no way for the light of l"),
+        ("e: Sht40", "place e at 1mm 7mm", "", (0.0, 5.0), "no way for the air of e"),
+        ("l: Led(red)", "place l at 20mm 15mm", "above 0.4mm", middle, "no M2.5 screw of a usual length holds the lid"),
+        ("l: Led(red)", "place l at 20mm 15mm", "wall 0.5mm", middle, "a wall of 0.5 mm is thinner than a printer makes it"),
+        ("l: Led(red)", "place l at 20mm 15mm", "gap 0mm", middle, "with a gap of 0 mm the board gets stuck"),
+        ("l: Led(red)", "place l at 20mm 15mm", "above 0mm", middle, "with 0 mm above the parts"),
+        ("h: Header4", "place h at 20mm 15mm", "below 1mm; above 4mm", middle, "reach 1.4 mm below the board, the case leaves 1.0 mm"),
+        ("l: Led(red)", "place l at 20mm 15mm", "corner 12mm; above 3mm", middle, "with corners of 12 mm the wall gets too thin"),
+    ];
+    for (parts, board, room, from, says) in cases {
+        let mut d = common::device(parts, &format!("{screws}; {board}"), room);
+        let fixed = |id| nihilo_geom::place::fixed(&d, id).expect("every part here has its place");
+        let mut l = Layout { placements: d.real_parts().map(|(id, _)| fixed(id)).collect(), ..Layout::default() };
+        let mut said = String::new();
+        let closed = (0..6).any(|_| match enclosure(&d, &l) {
+            Ok(_) => true,
+            Err(e) => {
+                assert!(e.0.iter().all(|x| x.code == "M001" && x.help.is_some()), "{e:?}");
+                said += &e.render(&Default::default());
+                for x in &e.0 {
+                    let from = screw_in(&x.message).unwrap_or(from);
+                    follow(x.help.as_deref().unwrap(), &mut d, &mut l, from);
+                }
+                false
+            }
+        });
+        assert!(closed && said.contains(says), "{says}, not:\n{said}");
+    }
+    // Nothing but another direction helps here.
+    let d = common::device("u: UsbC", &format!("{screws}; place u at 20mm 3mm rot 30deg"), "");
+    let l = Layout { placements: vec![nihilo_geom::place::fixed(&d, 0).unwrap()], ..Layout::default() };
+    assert!(enclosure(&d, &l).unwrap_err().0[0].message.contains("at a slant"));
+}
+
+/// What the sample takes, in time and in bytes.
+#[test]
+#[ignore = "only prints"]
+fn speed() {
+    let d = sentinel();
+    let l = scatter(&d, 1).unwrap();
+    let start = std::time::Instant::now();
+    let e = enclosure(&d, &l).unwrap().unwrap();
+    let solids = start.elapsed();
+    let bytes: usize = [&e.base, &e.lid].into_iter().chain(&e.plungers).map(|s| s.step().len() + s.stl().len()).sum();
+    println!("solids after {solids:.0?}, files after {:.0?}, {} kB in all", start.elapsed(), bytes / 1000);
+}
+
+#[test]
+fn the_same_input_gives_the_same_bytes() {
+    let d = sentinel();
+    let l = scatter(&d, 1).unwrap();
+    let bytes = || {
+        let e = enclosure(&d, &l).unwrap().unwrap();
+        [&e.base, &e.lid].into_iter().chain(&e.plungers).map(|s| (s.step(), s.stl())).collect::<Vec<_>>()
+    };
+    assert!(bytes() == bytes());
+}

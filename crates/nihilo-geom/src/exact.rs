@@ -103,9 +103,13 @@ impl Area {
     }
 
     pub fn bounds(&self) -> Rect {
-        let corners = self.outer.iter().map(Edge::bounds).flat_map(|r| [r.min, r.max]);
-        Rect::around(corners).expect("an area has a rim")
+        bounds(&self.outer)
     }
+}
+
+pub fn bounds(r: &Ring) -> Rect {
+    let corners = r.iter().map(Edge::bounds).flat_map(|r| [r.min, r.max]);
+    Rect::around(corners).expect("a ring has edges")
 }
 
 pub fn polygon(corners: &[Point]) -> Area {

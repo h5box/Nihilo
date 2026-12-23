@@ -417,6 +417,38 @@ There is no arrangement that keeps the parts, screws and wishes of the source cl
 other. Make the board larger, allow parts on the solder side (`place .. bottom`), or give up
 a wish that takes room.
 
+### M001 - The enclosure cannot be made as described
+
+The message names the place, the help says what to change and by how much. The reasons:
+
+- `wall`, `gap`, `above`, `below` or `corner` in `enclosure` leave too little for the printer
+  or for what stands there.
+- The lid is too low for a screw of a usual length to hold in it, or for the opening of a
+  plug. `above` raises it.
+- An opening would cut through a screw post, break the edge or a corner of the case, or leave
+  less than 0.8 mm to the next one.
+- A plug sits more than 8 mm deep in the case, comes in at a slant, or would hit the board or
+  another part before it reaches its socket.
+- A button lies so close to a tall part, a screw or a wall that the collar of its plunger has
+  no room.
+- A part stands where the case needs a screw post.
+
+### M002 - The test jig cannot be made
+
+`P1`, `P2` and so on are the spring contacts of the test plan; the part named is the one
+whose pad a contact touches. The reasons:
+
+- A contact would come up under a part or right beside it, over the edge of the board, or
+  where the board rests around a screw.
+- Two contacts are less than 2.4 mm apart: their receptacles do not fit side by side.
+- A part or its leads reach so far out of the board that there is no room for the receptacle
+  beside them.
+- There are fewer than three places, far enough apart, where nothing stands on either side,
+  and the board would tilt.
+- The board would go into the jig turned or upside down as well. Pins go through its screw
+  holes, so one hole that is 2 mm off the pattern is enough.
+- A plug comes in at a slant.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written

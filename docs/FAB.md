@@ -141,26 +141,62 @@ of `clearance`: solid copper on both sides takes the heat away from the iron.
 ## Enclosure
 
 Two printed parts and one plunger per button. Heights are counted from the component
-side of the board.
+side of the board. What cannot be made is refused with M001, which says what to change.
 
 - **Split.** The wall of the base ends at the surface of the board, the lid carries the
   rest. Openings for plugs are notches in both, so sockets may stand out over the edge,
   the board drops in from above, and both parts print without support: the base on
   its floor, the lid on its top.
 - **Screws** come from below, through floor, standoff and board, into posts of the lid.
-  Pilot holes are 0.84 of the thread, heads are sunk into the floor. Standoffs and posts
-  stay within `keepout` of the hole. At least two screws are needed (C036).
-- **Openings** follow the parts: plugs through the side wall, 0.2 mm larger all round
-  than the shell; windows, light holes, air slots and sound holes in the lid.
+  Pilot holes are 0.84 of the thread. Standoffs and posts stay 0.2 mm inside `keepout`, slits
+  narrower than 0.8 mm between them and the walls are filled. Heads are flat and round
+  (ISO 7380 and what shops sell like it: M2 3.5 x 1.3 mm, M2.5 4.7 x 1.5, M3 5.7 x 1.65) and
+  sunk into the floor, with a ring around them where it is too thin. The length is the
+  shortest usual one with two diameters of thread in the lid, or else the longest that fits,
+  with at least one. At least two screws are needed (C036), all of one thread.
+- **Openings** follow the parts, on whichever side these stand: what is on the solder side
+  looks out through the floor. Plugs go through the side wall. Their openings are as large
+  as the package says, which includes the grip of the cable; up to 0.1 mm of the height is
+  given up to keep 0.8 mm of the lid above. Windows and button holes are never cut short, and
+  two windows less than 0.8 mm apart become one. Light holes, air slots (1.2 mm wide, 1.2 mm
+  apart) and sound holes (1.2 mm, 2.2 mm from one to the next) make way for walls, screws and
+  windows down to half of their area. Lights in a row share a slot.
 - **Buttons.** Where the actuator is more than 1 mm below the outer face of the lid,
   there is a plunger: a shaft 0.4 mm thinner than the hole, from 0.2 mm above the
-  actuator to 1 mm above the lid, with a collar under the lid that keeps it in.
+  actuator to 1 mm above the lid, with a collar 0.1 mm under the lid that keeps it in. Where
+  there is little height the collar sits in a pocket of the lid. In the floor a plunger ends
+  flush, so that the device does not stand on it.
+- **Printing.** Nothing is thinner than 0.8 mm, nothing overhangs by more than 45 degrees
+  except bridges of up to 10 mm. Over the head of a screw the hole narrows in steps: strands
+  beside a slot, others across it, then the corners.
 - Sizes come from `Design::stack` and `Design::outer_mm`, so `check` and the finished
   solid agree.
 
 STEP files are exact solids of planes and cylinders in millimetres, STL files the same
 shape within 0.01 mm. The coordinates are those of the board, z counted from its
 component side.
+
+## Jig
+
+Five printed parts hold a finished board on the contacts of the test plan, without screws
+and with nothing to drill: `jig-foot`, a frame with room for the wires; `jig-bed`, in which the
+board lies between a rim and on pins through its screw holes; `jig-clamp`, which presses it
+down around the screws and between the parts; and two bars, `jig-key-1` and `jig-key-2`,
+that go through the four posts of the bed and hold the clamp. How it is put together stands
+at the top of `crates/nihilo-mech/src/jig.rs`.
+
+- **Contacts** are the size sold as P75 with receptacles R75. Those are pressed into the holes
+  until they are flush with the rings around them, 2.6 mm below what the contact touches,
+  and 3 mm beside something high. A contact of either common make is pushed in by 1.1 to 2 mm
+  then. Two on the same side need 2.4 mm from middle to middle.
+- **One way.** The board does not go in turned or upside down: a pin finds no hole, or a part
+  stands on a pillar that the right board leaves free. If only the clamp can tell, it does
+  not go down. The clamp itself fits over the posts in one way.
+- Plugs reach their sockets while the board is held, and displays, lights and buttons stay
+  open to the operator. The opening over a button is 12 mm wide, for a finger, or 8 mm or
+  just as wide as the button where more would leave too little of the clamp.
+
+What cannot be made is refused with M002.
 
 ## Cost
 

@@ -1,0 +1,117 @@
+//! Standoffs, posts and the screws through them.
+
+use super::{Case, Screws, post};
+use crate::device::{self, spot, tenth};
+use crate::print::{self, WALL_MM};
+use nihilo_geom::exact::{self, Area, circle};
+use nihilo_ir::BoardHole;
+
+/// Largest diameter and height of a flat round head. M3 is ISO 7380-1; smaller
+/// ones are not in the standard, but shops have them, and the largest they give
+/// are these (fastenright.com, accu-components.com, westfieldfasteners.co.uk).
+fn head(thread: f64) -> (f64, f64) {
+    match thread {
+        2.0 => (3.5, 1.3),
+        2.5 => (4.7, 1.5),
+        3.0 => (5.7, 1.65),
+        _ => (1.9 * thread, 0.65 * thread),
+    }
+}
+
+/// Radius and height of the ring on the floor around the hole for a head: the head
+/// sits so deep that it needs a wall there.
+pub(super) fn foot(h: &BoardHole, floor_mm: f64) -> (f64, f64) {
+    let (wide, deep) = head(h.thread_mm);
+    (wide / 2.0 + HEAD_AIR_MM + WALL_MM, (deep + NARROW_MM + WALL_MM - floor_mm).max(0.0))
+}
+
+/// Around the head.
+const HEAD_AIR_MM: f64 = 0.25;
+/// The first of the layers that narrow the hole down over the head.
+const NARROW_MM: f64 = 0.3;
+const LENGTHS_MM: [f64; 12] = [4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 25.0, 30.0, 35.0, 40.0];
+/// Pilot hole for a metric screw that cuts its own thread, as a share of the
+/// thread.
+const PILOT: f64 = 0.84;
+/// Depth of the wider mouth of the pilot hole. Without it the first turn raises a
+/// burr that keeps the post off the board.
+const MOUTH_MM: f64 = 0.4;
+/// Between the tip of the screw and the end of its hole.
+const TIP_MM: f64 = 0.2;
+/// Diameters of thread in the plastic: what is wanted, and what will do for a lid
+/// that is pulled by hand.
+const GRIP: (f64, f64) = (2.0, 1.0);
+
+impl Case<'_> {
+    pub(super) fn screws(&mut self) -> Option<Screws> {
+        let holes = self.d.board.holes.clone();
+        let thread_mm = holes[0].thread_mm;
+        let (wide, deep) = head(thread_mm);
+        let seat = self.base.solid.bounds()?.0[2] + deep;
+        // Three layers narrow the hole down, and one more carries the head.
+        let least = 1.2;
+        if -self.d.board.thickness_mm - seat < least {
+            let below = tenth(deep + least - self.spec.wall_mm);
+            self.refuse(
+                None,
+                format!("the head of an M{thread_mm} screw does not go into a floor of {} mm", self.spec.wall_mm),
+                format!("write `below {below}mm` in `enclosure`, or a thicker `wall`"),
+            );
+            return None;
+        }
+        let length_mm = self.length(thread_mm, seat)?;
+        let wide = wide / 2.0 + HEAD_AIR_MM;
+
+        let posts = |below: bool| holes.iter().flat_map(|h| self.joins(h, below).into_iter().chain([post(h)])).collect::<Vec<Area>>();
+        let (standoffs, posts) = (posts(true), posts(false));
+        self.lid.add(0.0, self.lid.inside, &posts);
+        self.base.add(0.0, self.base.inside, &standoffs);
+        let (radius, high) = foot(&holes[0], self.spec.wall_mm);
+        let feet: Vec<Area> = holes.iter().map(|h| circle(spot(h), radius)).collect();
+        self.base.add(self.base.inside - high, self.base.outside, &feet);
+
+        let discs = |diameter: &dyn Fn(&BoardHole) -> f64| holes.iter().map(|h| circle(spot(h), diameter(h) / 2.0)).collect::<Vec<Area>>();
+        let end = (seat + length_mm + 1.0).min(self.lid.outside - WALL_MM);
+        self.lid.cut(0.0, end, &discs(&|h| PILOT * h.thread_mm));
+        self.lid.cut(0.0, MOUTH_MM, &discs(&|h| h.thread_mm + 0.2));
+        let (bottom, top) = (self.base.z(self.base.outside), self.base.face);
+        self.base.solid.cut(bottom, seat, &discs(&|_| 2.0 * wide));
+        for h in &holes {
+            print::narrow(&mut self.base.solid, spot(h), wide, h.drill_mm / 2.0 + 0.1, (seat, top));
+        }
+        Some(Screws { count: holes.len() as u32, thread_mm, length_mm })
+    }
+
+    /// The shortest that holds well, or else the longest that fits if it will do.
+    fn length(&mut self, thread: f64, seat: f64) -> Option<f64> {
+        let grip = |l: &f64| seat + l - MOUTH_MM;
+        let end = self.lid.outside - WALL_MM - TIP_MM;
+        let fits = |l: &&f64| seat + **l <= end + 1e-9;
+        let good = LENGTHS_MM.iter().filter(fits).find(|l| grip(l) >= GRIP.0 * thread);
+        let found = good.or(LENGTHS_MM.iter().filter(fits).rfind(|l| grip(l) >= GRIP.1 * thread));
+        if found.is_none() {
+            let short = LENGTHS_MM.iter().find(|l| grip(l) >= GRIP.1 * thread).map(|l| seat + l - end);
+            let help = match short {
+                Some(mm) => format!("write `above {}mm` in `enclosure`", tenth(self.spec.above_mm + mm)),
+                None => "make the enclosure lower".into(),
+            };
+            self.refuse(None, format!("no M{thread} screw of a usual length holds the lid without coming out of it"), help);
+        }
+        found.copied()
+    }
+
+    /// Fills the slits between a post and the walls beside it, unless something
+    /// stands there.
+    fn joins(&self, h: &BoardHole, below: bool) -> Vec<Area> {
+        let rects = device::joins(self.d, self.spec.gap_mm, spot(h), h.keepout_mm / 2.0 - super::AIR_MM);
+        // The corners of the case may be rounder than those rectangles.
+        let mut out = exact::intersect(&rects, &[self.outline(0.0)]);
+        let half = if below { &self.base } else { &self.lid };
+        let (low, high) = half.span(0.0, half.inside);
+        let mut blocks = self.items.iter().flat_map(|i| i.blocks(super::AIR_MM)).filter(|b| b.low < high && b.high > low);
+        if blocks.any(|b| !exact::intersect(&out, &b.plan).is_empty()) {
+            out.clear();
+        }
+        out
+    }
+}
