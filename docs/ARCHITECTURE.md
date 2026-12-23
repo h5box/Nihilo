@@ -417,6 +417,39 @@ bridged - which tells what the test is worth (`Coverage`). For these runs
 - `Session::hold_core` keeps the chip blank until `Flash`.
 - `Operator` does what `acts` says and checks what `sees` says.
 
+## The view
+
+```rust
+// nihilo, view.rs
+pub struct Scene<'a> { pub design: &'a Design, pub layout: Option<&'a Layout>, pub enclosure: Option<&'a Enclosure>,
+                       pub runs: &'a [SimReport], /* physics, cost, attacks, plan, coverage, found */ pub package: bool }
+pub fn page(s: &Scene) -> String;            // one HTML file
+pub fn recording(d: &Design) -> RunOptions;  // what a run has to record for it
+```
+
+One page for the person who decides whether the device is built. Everything in `Scene`
+but the design may be missing; what is, the page names at its top. `fab` records its
+`Exact` runs with `recording` and puts the page into the package. `view` shows that page
+as long as the package is complete and belongs to the present source, otherwise a draft
+of what the quick stages find out, which says that it is one. A source that gives no
+device has no page; an older one is removed.
+
+- The file needs nothing else. Its Content-Security-Policy knows the hashes of its scripts
+  and its style and forbids the rest, so that no text of a device can do anything and
+  nothing is ever requested. Without scripts it shows the decision and the board, without
+  WebGL 2 a picture of the board in place of the device.
+- What is in no report as such is worked out in `view/data.rs`; the scripts only write it
+  down. Every number carries the path of its origin in `data-from`, and the sentences in
+  `texts.js` hold no digits, which is how the tests hold the page against the reports.
+- Triangles, waves and pictures of displays are whole numbers of variable length in an
+  LZ4 block. All waves of a page share a million points; one that would need more than its
+  share keeps them around the moments worth a look, and the lowest and highest voltage of
+  2000 steps elsewhere.
+- The device is drawn when something changes and while it is in sight. A still picture is
+  refined for a second and a half at most, then nothing runs.
+- The page itself judges only what a limit, a promise or a tolerated harm decides. Any of
+  them broken, any error found and any stage missing keeps it from saying "ready".
+
 ## Decompiling
 
 ```rust

@@ -19,7 +19,8 @@ build/fab/
                         <name>.kicad_pcb and .kicad_pro
   mechanics/            base, lid, one plunger per button: .step and .stl
   firmware/             <name>.bin and .elf, exactly what was simulated
-  report/               results of check, sim, redteam, heat, copper, cost
+  report/               results of check, sim, redteam, heat, copper, cost;
+                        view.html shows all of it to the person who decides
   test/                 test plan, script for the operator, jig: .step and .stl
 ```
 

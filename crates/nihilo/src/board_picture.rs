@@ -5,11 +5,12 @@ use nihilo_geom::surface::{openings, printed};
 use nihilo_geom::{Shape, bounds, copper, edges, place};
 use nihilo_ir::*;
 
-const MARGIN_MM: f64 = 1.0;
+/// White rim of the picture.
+pub const MARGIN_MM: f64 = 1.0;
 /// Lines of samples per pixel.
 const FINE: usize = 4;
 
-type Rgb = [f32; 3];
+pub type Rgb = [f32; 3];
 
 struct Canvas {
     width: usize,
@@ -39,9 +40,10 @@ impl Canvas {
     fn fill(&mut self, view: &View, area: &[Polygon], colour: Rgb, opacity: f32) {
         let Some(b) = bounds(area) else { return };
         let (p, q) = (view.at(b.min), view.at(b.max));
-        let (low, high) = (p.1.min(q.1), p.1.max(q.1));
-        let rows = (low.floor().max(0.0) as usize)..(high.ceil().max(0.0) as usize).min(self.height);
-        if rows.is_empty() {
+        // Every pixel that is touched between two places.
+        let touched = |a: f64, b: f64, all: usize| (a.min(b).floor().max(0.0) as usize)..(a.max(b).ceil().max(0.0) as usize).min(all);
+        let (rows, columns) = (touched(p.1, q.1, self.height), touched(p.0, q.0, self.width));
+        if rows.is_empty() || columns.is_empty() {
             return;
         }
         // Where the outline crosses the middle of each line of samples.
@@ -56,20 +58,21 @@ impl Canvas {
                 crossing.push(a.0 + (b.0 - a.0) * (place(line) - a.1) / (b.1 - a.1));
             }
         }
-        let mut cover = vec![0.0f32; self.width];
+        let (left, right) = (columns.start as f64, columns.end as f64);
+        let mut cover = vec![0.0f32; columns.len()];
         for (i, y) in rows.enumerate() {
             cover.fill(0.0);
             for crossing in &mut crossings[i * FINE..(i + 1) * FINE] {
                 crossing.sort_by(f64::total_cmp);
                 for pair in crossing.chunks_exact(2) {
-                    let (from, to) = (pair[0].clamp(0.0, self.width as f64), pair[1].clamp(0.0, self.width as f64));
-                    for (x, c) in cover.iter_mut().enumerate().take(to.ceil() as usize).skip(from as usize) {
+                    let (from, to) = (pair[0].clamp(left, right), pair[1].clamp(left, right));
+                    for x in (from as usize)..(to.ceil() as usize) {
                         let part = (to.min(x as f64 + 1.0) - from.max(x as f64)).max(0.0);
-                        *c += part as f32 / FINE as f32;
+                        cover[x - columns.start] += part as f32 / FINE as f32;
                     }
                 }
             }
-            for (pixel, c) in self.pixels[y * self.width..].iter_mut().zip(&cover) {
+            for (pixel, c) in self.pixels[y * self.width..][columns.clone()].iter_mut().zip(&cover) {
                 let c = (c * opacity).min(1.0);
                 for (value, new) in pixel.iter_mut().zip(colour) {
                     *value += (new - *value) * c;
@@ -100,6 +103,11 @@ fn colours(mask: &str) -> (Rgb, Rgb, Rgb) {
     }
 }
 
+/// What covers the pads.
+pub fn metal(b: &BoardSpec) -> Rgb {
+    if b.finish == Finish::Enig { [0.85, 0.7, 0.35] } else { [0.78, 0.78, 0.8] }
+}
+
 /// One side of the board as a PNG file, `scale` pixels per millimetre.
 pub fn board(d: &Design, l: &Layout, side: Layer, scale: f64) -> Vec<u8> {
     let view = View { scale, board: (d.board.width_mm, d.board.height_mm), from: side };
@@ -107,7 +115,6 @@ pub fn board(d: &Design, l: &Layout, side: Layer, scale: f64) -> Vec<u8> {
     let (width, height) = (size(d.board.width_mm), size(d.board.height_mm));
     let mut c = Canvas { width, height, pixels: vec![[1.0; 3]; width * height] };
     let (bare, over_copper, ink) = colours(&d.board.color);
-    let metal: Rgb = if d.board.finish == Finish::Enig { [0.85, 0.7, 0.35] } else { [0.78, 0.78, 0.8] };
 
     c.shapes(&view, [place::outline(&d.board, 0.0)], bare);
     let pieces = copper::pieces(d, l, side);
@@ -121,7 +128,7 @@ pub fn board(d: &Design, l: &Layout, side: Layer, scale: f64) -> Vec<u8> {
     let copper: Vec<Polygon> = pieces.iter().map(|p| p.shape.polygon(0.01).into()).collect();
     let copper =
         nihilo_geom::union(&copper, &l.pours.iter().filter(|p| p.layer == side).flat_map(|p| p.polygons.clone()).collect::<Vec<_>>());
-    c.fill(&view, &nihilo_geom::intersect(&copper, &open), metal, 1.0);
+    c.fill(&view, &nihilo_geom::intersect(&copper, &open), metal(&d.board), 1.0);
     c.shapes(&view, printed(d, l, side).iter().map(|i| i.shape()), ink);
     c.shapes(&view, copper::holes(d, l).into_iter().map(|h| h.shape), [0.15; 3]);
 
