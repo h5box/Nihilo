@@ -521,6 +521,12 @@ fn a_stack_of_fixed_size() {
     let expected = "S010 the sections `.bss` and `.stack` overlap [the firmware needs more memory than there is between them, or the \
                     linker script of `chip/small` puts both to the same place]";
     assert_eq!(complaints(&with(32600, "256")), [expected]);
+    // Others only ask whether enough is left.
+    let mut p = with(32000, "256");
+    with_script(&mut p, |s| {
+        s.to_string() + "ASSERT(LENGTH(RAM) - SIZEOF(.bss) >= 1K, \"less than 1024 bytes of RAM are left for the stack\")\n"
+    });
+    assert_eq!(complaints(&p), ["S010 less than 1024 bytes of RAM are left for the stack"]);
 }
 
 /// Linker scripts of vendors keep room for heap and stack, which is not static

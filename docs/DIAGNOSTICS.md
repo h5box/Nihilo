@@ -405,9 +405,11 @@ is no C library. The same code is used for the behavioural model of a package.
 
 ### S012 - The firmware does not fit
 
-`data` holds the memory, what the firmware needs of it and what the chip has. RAM counts
-static data only; the stack comes on top, and the simulation reports when it runs into
-static data. In flash, look for large tables first, then for `float` and `double`, whose
+`data` holds the memory, what the firmware needs of it and what is available: all that the
+chip has, or less if its linker script keeps a part. Both numbers are null if only the
+linker knows them; the message then says how many bytes are missing. RAM counts static
+data only; the stack comes on top, and the simulation reports when it runs into static
+data. In flash, look for large tables first, then for `float` and `double`, whose
 arithmetic takes one to three kilobytes on a processor without instructions for it.
 
 ### S013 - The firmware cannot be translated
