@@ -163,6 +163,31 @@ enum {
     DMAADR = 0x4c,
 };
 
+/* Vectors, RM table 6-1 */
+enum {
+    V_SYSTICK = 12,
+    V_SOFTWARE = 14,
+    V_WWDG = 16,
+    V_PVD,
+    V_FLASH,
+    V_RCC,
+    V_EXTI,
+    V_AWU,
+    V_DMA1,
+    V_ADC = 29,
+    V_I2C_EVENT,
+    V_I2C_ERROR,
+    V_USART,
+    V_TIM1_BREAK = 34,
+    V_TIM1_UPDATE,
+    V_TIM1_TRIGGER,
+    V_TIM1_COMPARE,
+    V_TIM2,
+    VECTORS,
+};
+/* CSRs */
+enum { MSTATUS = 0x300, MTVEC = 0x305, MEPC = 0x341, MCAUSE = 0x342, INTSYSCR = 0x804 };
+
 enum { EXTEN_CTR = 0x40023800, SPI_CTLR1 = 0x40013000 };
 
 #endif

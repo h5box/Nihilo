@@ -228,8 +228,8 @@ static double between(double a, double b, double part) {
 /* Which part of the difference between all clocks off and on is due. The
  * datasheet does not tell the peripherals apart, so each counts the same. */
 static double units_on(const chip *c) {
-    int all = __builtin_popcount(AHB_DMA | APB2_UNITS) + __builtin_popcount(APB1_UNITS);
-    int on = (int)(c->ahb_on & AHB_DMA) + __builtin_popcount(c->apb2_on) + __builtin_popcount(c->apb1_on);
+    int all = 1 + __builtin_popcount(APB2_UNITS) + __builtin_popcount(APB1_UNITS);
+    int on = (c->ahb_on & AHB_DMA ? 1 : 0) + __builtin_popcount(c->apb2_on) + __builtin_popcount(c->apb1_on);
     return (double)on / all;
 }
 

@@ -367,14 +367,16 @@ static void systick_sync(chip *c) {
         c->stk_base = c->cycle;
         return;
     }
-    uint64_t n = (c->cycle - c->stk_base) / systick_divider(c), far = systick_distance(c);
+    uint64_t n = (c->cycle - c->stk_base) / systick_divider(c);
+    /* Counts until it starts again from 0 */
+    uint64_t turn = (c->stk_ctlr & STRE && c->stk_cnt <= c->stk_cmp ? c->stk_cmp + 1ull : BIT64(32)) - c->stk_cnt;
     c->stk_base += n * systick_divider(c);
-    if (n >= far)
+    if (n >= systick_distance(c))
         c->stk_flag = true;
-    if (n > far && (c->stk_ctlr & STRE))
-        c->stk_cnt = (uint32_t)((n - far - 1) % ((uint64_t)c->stk_cmp + 1));
-    else
+    if (n < turn)
         c->stk_cnt += (uint32_t)n;
+    else
+        c->stk_cnt = (uint32_t)((n - turn) % (c->stk_ctlr & STRE ? c->stk_cmp + 1ull : BIT64(32)));
 }
 
 static void systick_plan(chip *c) {

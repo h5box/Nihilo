@@ -2,8 +2,6 @@
 
 #include "../bench/bench.c"
 
-NH_SOC_DECLARE(ch32v003);
-
 enum { FLASH = 16384, RAM = 2048, EVENTS = 256, WATCHERS = 4, SYMBOLS = 512 };
 #define RAM_AT 0x20000000u
 
@@ -562,27 +560,54 @@ void set8(uint32_t addr, uint32_t value) {
 }
 
 uint32_t csr(int number) {
+    moved(b);
     mark();
-    uint32_t v = ch32v003_csr(&b->part, moved(b), number, NH_CSR_SET, 0, false);
+    uint32_t v = ch32v003_csr(&b->part, b->state, number, NH_CSR_SET, 0, false);
     played();
     return v;
 }
 void set_csr(int number, uint32_t value) {
+    moved(b);
     mark();
-    ch32v003_csr(&b->part, moved(b), number, NH_CSR_WRITE, value, true);
+    ch32v003_csr(&b->part, b->state, number, NH_CSR_WRITE, value, true);
     played();
 }
 
-static void play(nh_cpu_event e) {
+void play(nh_cpu_event e, uint32_t arg) {
+    moved(b);
     mark();
-    ch32v003_event(&b->part, moved(b), e, 0);
+    ch32v003_event(&b->part, b->state, e, arg);
     played();
 }
 void wfi(void) {
-    play(NH_CPU_WFI);
+    play(NH_CPU_WFI, 0);
 }
 void mret(void) {
-    play(NH_CPU_MRET);
+    play(NH_CPU_MRET, 0);
+}
+
+enum { HANDLERS = 0x1000, HANDLER = 16 };
+
+void rig_play(uint32_t intsyscr) {
+    rig_start(NULL);
+    for (uint32_t n = 0; n < VECTORS; n++)
+        set(RAM_AT + 4 * n, HANDLERS + HANDLER * n);
+    set_csr(MTVEC, RAM_AT | 3);
+    set_csr(INTSYSCR, intsyscr);
+    set_csr(MSTATUS, 1 << 3);
+    cpu()->pc = 0x100;
+    cpu()->x[2] = RAM_AT + RAM;
+}
+
+void enable(int vector) {
+    set(vector < 32 ? PFIC_IENR1 : PFIC_IENR2, BIT(vector & 31));
+}
+void pend(int vector) {
+    set(vector < 32 ? PFIC_IPSR1 : PFIC_IPSR2, BIT(vector & 31));
+}
+int entered(void) {
+    uint32_t n = (cpu()->pc - HANDLERS) / HANDLER;
+    return cpu()->pc >= HANDLERS && n < VECTORS ? (int)n : -1;
 }
 
 /* ---------------------------------------------------------------- firmware */
@@ -645,6 +670,11 @@ int stack_used(void) {
 }
 
 /* ------------------------------------------------------------------- tests */
+
+uint32_t random_below(uint32_t *seed, uint32_t n) {
+    *seed = *seed * 1664525 + 1013904223;
+    return (uint32_t)((uint64_t)(*seed >> 4) * n >> 28);
+}
 
 void rig_new(const char *elf) {
     const char *test = r.test;

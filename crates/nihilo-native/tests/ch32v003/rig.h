@@ -14,6 +14,7 @@
 #include "regs.h"
 
 extern const nh_model ch32v003;
+NH_SOC_DECLARE(ch32v003);
 extern bench *b;
 
 /* A new chip with 3.3 V at VDD, off. `elf` is NULL if the test plays the program,
@@ -40,8 +41,17 @@ void set16(uint32_t addr, uint32_t value);
 void set8(uint32_t addr, uint32_t value);
 uint32_t csr(int number);
 void set_csr(int number, uint32_t value);
+void play(nh_cpu_event event, uint32_t arg);
 void wfi(void);
 void mret(void);
+
+/* A program with interrupts for the test to play: mtvec points to a table in
+ * RAM, interrupts are on, pc is 0x100. */
+void rig_play(uint32_t intsyscr);
+void enable(int vector);
+void pend(int vector);
+/* The vector whose handler the core has just entered, or -1. */
+int entered(void);
 
 /* The core as the model sees it. */
 nh_cpu *cpu(void);
@@ -68,6 +78,9 @@ uint32_t symbol(const char *name);
 uint32_t word_at(uint32_t addr);
 uint32_t word_of(const char *name, int index);
 int stack_used(void);
+
+/* A number from 0 to n - 1; the sequence depends on nothing but the seed. */
+uint32_t random_below(uint32_t *seed, uint32_t n);
 
 /* Checks a time in picoseconds. */
 #define CHECK_TIME(value, want, error) CHECK_NEAR((double)(value) / 1e6, (double)(want) / 1e6, (double)(error) / 1e6)

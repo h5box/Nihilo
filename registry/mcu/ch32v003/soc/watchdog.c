@@ -215,7 +215,7 @@ static uint32_t wwdg_read(nh_part *p, chip *c, uint32_t reg) {
 
 static void wwdg_write_ctlr(chip *c, uint32_t value) {
     uint32_t count = c->wwdg.ctlr & 0x7f;
-    /* RM 5.2.3: neither before the window opens nor with bit 6 clear. */
+    /* RM 5.2.1: neither before the window opens nor with bit 6 clear. */
     bool early = (c->wwdg.ctlr & WDGA) && count > (c->wwdg.cfgr & 0x7f);
     c->wwdg.ctlr = (c->wwdg.ctlr & WDGA) | (value & 0xff);
     if ((c->wwdg.ctlr & WDGA) && (early || !(value & WWDG_ALIVE)))
@@ -228,7 +228,7 @@ static void wwdg_write(nh_part *p, chip *c, uint32_t reg, uint32_t value) {
     case WWDG_CTLR:
         wwdg_write_ctlr(c, value);
         break;
-    case WWDG_CFGR: /* RM 5.4.2: EWI goes away by a reset only */
+    case WWDG_CFGR: /* RM 5.3.2: EWI goes away by a reset only */
         c->wwdg.cfgr = (value & 0x3ff) | (c->wwdg.cfgr & EWI);
         break;
     case WWDG_STATR:
