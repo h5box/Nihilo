@@ -134,10 +134,10 @@ fn comment(out: &mut String, t: &Type, own: &Own) {
         out.push_str("// Its pads were empty. To fit it, replace it in hw/main.nhl by the real part.\n");
     } else if !own.series {
         out.push_str(
-            "//\n// QUESTION: what does it do? Every pin is `passive` for now, which no check minds.\n\
-             // Take names and kinds from its datasheet (`power-in`, `ground`, `input supply ..`,\n\
-             // `output`) and add a `model` or a `behavior` if the simulation is to know it:\n\
-             // docs/LANGUAGE.md, \"Packages\".\n",
+            "//\n// QUESTION: what does it do? A pin that is not known to be ground is `passive` for\n\
+             // now, which no check minds. Take names and kinds from its datasheet (`power-in`,\n\
+             // `input supply ..`, `output`) and add a `model` or a `behavior` if the simulation is\n\
+             // to know it: docs/LANGUAGE.md, \"Packages\".\n",
         );
     }
     out.push('\n');

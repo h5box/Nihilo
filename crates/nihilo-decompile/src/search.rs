@@ -36,6 +36,17 @@ pub struct Fit {
 }
 
 impl Fit {
+    /// Turned a little around the middle of its pads.
+    pub fn turned_to(mut self, rot: f64, pattern: &Footprint) -> Fit {
+        let pads: Vec<Point> = pattern.pads.iter().filter(|p| p.kind != PadKind::Npth).map(|p| (p.x, p.y)).collect();
+        let n = pads.len().max(1) as f64;
+        let middle = pads.iter().fold((0.0, 0.0), |a, p| (a.0 + p.0 / n, a.1 + p.1 / n));
+        let on_board = placed(self.at, self.rot, self.layer, middle);
+        let offset = placed((0.0, 0.0), rot, self.layer, middle);
+        self.at = (on_board.0 - offset.0, on_board.1 - offset.1);
+        self.rot = rot.rem_euclid(360.0);
+        self
+    }
     /// The pads in ascending order: two poses with the same ones exclude each other.
     pub fn ground(&self) -> Vec<usize> {
         let mut out: Vec<usize> = self.lands.iter().flatten().copied().collect();
@@ -279,8 +290,8 @@ fn best_pose(pairs: &[(Point, Point)], rot: f64, layer: Layer) -> (Point, f64) {
 fn tidy(rot: f64, pairs: &[(Point, Point)]) -> f64 {
     let size = pairs.iter().map(|(p, _)| distance(*p, pairs[0].0)).fold(0.1, f64::max);
     let blur = (0.004 / size).to_degrees().max(0.003);
-    let near = |step: f64| Some((rot / step).round() * step).filter(|r| (r - rot).abs() <= blur);
-    let rot = near(45.0).or_else(|| near(1.0)).or_else(|| near(0.1)).unwrap_or((rot * 1000.0).round() / 1000.0);
+    let near = |step: f64, most: f64| Some((rot / step).round() * step).filter(|r| (r - rot).abs() <= blur.min(most));
+    let rot = near(45.0, 1.0).or_else(|| near(1.0, 0.04)).or_else(|| near(0.1, 0.04)).unwrap_or((rot * 1000.0).round() / 1000.0);
     rot.rem_euclid(360.0)
 }
 

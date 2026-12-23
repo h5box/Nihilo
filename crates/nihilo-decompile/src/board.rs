@@ -37,6 +37,7 @@ impl Board {
 
     pub(crate) fn from_files(files: &[File], notes: &mut Diags) -> Result<Board, Diags> {
         let mut layers = layers::sort(files, notes)?;
+        layers.unswap(notes)?;
         let [top, bottom] = &layers.copper;
         drills::fit(&mut layers.drills, [top, bottom], notes)?;
         let copper = [top.area(), bottom.area()];

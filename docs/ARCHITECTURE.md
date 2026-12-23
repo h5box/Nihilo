@@ -403,7 +403,8 @@ pub struct Recovered { pub project: Vec<(String, Vec<u8>)>, pub notes: Diags }
 Copper and holes give the nets, openings in the solder mask the pads, the lists and the
 land patterns of the registry the parts, the registry their meaning. Positions on a list
 are matched with the pads, so unit, origin, side and sense of rotation of the list do not
-matter. Two layers only: a board with more is refused, because its nets would be wrong.
+matter. A module of the registry is used where the board has exactly its parts with exactly
+its wires. Two layers only: a board with more is refused, because its nets would be wrong.
 
 Whatever is not known is marked in the new source: `ASSUMED` where something was taken for
 granted, `QUESTION` where the user has to answer. Parts that the registry does not have get

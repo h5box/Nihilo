@@ -32,22 +32,13 @@ pub struct Style {
     pub lists: Lists,
     /// `.GTL`, else `-F_Cu.gbr`.
     pub protel: bool,
-    /// The pour is drawn as one area out of which the clearances are cut.
-    pub carved: bool,
     pub one_drill_file: bool,
     /// Where the lower left corner of the board lies in the files.
     pub origin: Point,
 }
 
-pub const PLAIN: Style = Style {
-    labels: Labels::Comments,
-    inch: false,
-    lists: Lists::Assembler,
-    protel: true,
-    carved: false,
-    one_drill_file: false,
-    origin: (0.0, 0.0),
-};
+pub const PLAIN: Style =
+    Style { labels: Labels::Comments, inch: false, lists: Lists::Assembler, protel: true, one_drill_file: false, origin: (0.0, 0.0) };
 
 /// One Gerber file.
 struct Film<'a> {

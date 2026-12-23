@@ -14,7 +14,7 @@ use crate::search::{ALIKE, Field, Fit, SAME, Slack, placed};
 use crate::silk::Writing;
 use crate::tables::{Listed, Lists};
 use nihilo_geom::Point;
-use nihilo_ir::{Diag, Diags, Layer, PadKind, PinKind};
+use nihilo_ir::{Diag, Diags, PadKind, PinKind};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A part whose place, angle and pads are known.

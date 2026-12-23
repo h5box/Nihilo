@@ -97,6 +97,13 @@ fn moved(h: &Hole, by: Point) -> Hole {
     Hole { from: add(h.from), to: add(h.to), ..h.clone() }
 }
 
+/// What made the holes of a file fit.
+#[derive(Clone, Copy)]
+enum Correction {
+    Format(Format),
+    Shift(Point),
+}
+
 /// Brings the holes of all files onto the copper, or says why that cannot be.
 pub fn fit(files: &mut [DrillFile], copper: [&Image; 2], notes: &mut Diags) -> Result<(), Diags> {
     let spots = Spots::new(&copper);
@@ -104,6 +111,7 @@ pub fn fit(files: &mut [DrillFile], copper: [&Image; 2], notes: &mut Diags) -> R
         return Ok(());
     }
     let mut errors = Diags::default();
+    let mut correction = None;
     for f in files.iter_mut() {
         let plated = |holes: &[Hole]| holes.iter().filter(|h| h.plated != Some(false)).cloned().collect::<Vec<Hole>>();
         let holes = plated(&f.holes);
@@ -111,13 +119,14 @@ pub fn fit(files: &mut [DrillFile], copper: [&Image; 2], notes: &mut Diags) -> R
             continue;
         }
         if let Some((text, format)) = &f.guessed
-            && let Some((other, found)) = other_format(text, *format, &spots)
+            && let Some((other, format, found)) = other_format(text, *format, &spots)
         {
             notes.push(Diag::warning(
                 "D007",
                 format!("`{}` does not state how its numbers are meant; read as {found} they fit the copper", f.name),
             ));
             f.holes = other;
+            correction = Some(Correction::Format(format));
             continue;
         }
         let holes: Vec<&Hole> = holes.iter().collect();
@@ -128,6 +137,7 @@ pub fn fit(files: &mut [DrillFile], copper: [&Image; 2], notes: &mut Diags) -> R
                     format!("the holes in `{}` were shifted by {:.3}, {:.3} mm, which brings them onto their pads", f.name, by.0, by.1),
                 ));
                 f.holes = f.holes.iter().map(|h| moved(h, by)).collect();
+                correction = Some(Correction::Shift(by));
             }
             // Boards for test may really have holes beside pads.
             None if holes.len() < ENOUGH => notes.push(Diag::warning("D007", format!("the holes in `{}` do not meet the pads", f.name))),
@@ -137,18 +147,28 @@ pub fn fit(files: &mut [DrillFile], copper: [&Image; 2], notes: &mut Diags) -> R
             ),
         }
     }
+    // Holes without copper cannot be compared; the same program wrote them.
+    for f in files.iter_mut().filter(|f| f.holes.iter().all(|h| h.plated == Some(false))) {
+        match (correction, &f.guessed) {
+            (Some(Correction::Format(format)), Some((text, _))) => {
+                f.holes = read_as(text, Some(format)).holes.into_iter().map(|h| Hole { plated: Some(false), ..h }).collect();
+            }
+            (Some(Correction::Shift(by)), _) => f.holes = f.holes.iter().map(|h| moved(h, by)).collect(),
+            _ => {}
+        }
+    }
     if errors.0.is_empty() { one_side_off(files, copper) } else { Err(errors) }
 }
 
 /// Reads the text with other formats until the holes meet pads.
-fn other_format(text: &str, format: Format, spots: &Spots) -> Option<(Vec<Hole>, String)> {
+fn other_format(text: &str, format: Format, spots: &Spots) -> Option<(Vec<Hole>, Format, String)> {
     let others = [format.mm, if format.mm == 1.0 { 25.4 } else { 1.0 }];
     let formats = others.iter().flat_map(|mm| {
         let leading = (2..=6).map(|fraction| Format { mm: *mm, whole: 3, fraction, trailing_omitted: false });
         let trailing = (1..=4).map(|whole| Format { mm: *mm, whole, fraction: 3, trailing_omitted: true });
         leading.chain(trailing)
     });
-    let mut best: Option<(f64, Vec<Hole>, String)> = None;
+    let mut best: Option<(f64, Vec<Hole>, Format, String)> = None;
     for f in formats {
         let holes = read_as(text, Some(f)).holes;
         let share = spots.share(holes.iter().filter(|h| h.plated != Some(false)));
@@ -158,10 +178,10 @@ fn other_format(text: &str, format: Format, spots: &Spots) -> Option<(Vec<Hole>,
             } else {
                 format!("{} digits after the point", f.fraction)
             };
-            best = Some((share, holes, format!("{} with {digits}", if f.mm == 1.0 { "millimetres" } else { "inches" })));
+            best = Some((share, holes, f, format!("{} with {digits}", if f.mm == 1.0 { "millimetres" } else { "inches" })));
         }
     }
-    best.map(|(_, holes, name)| (holes, name))
+    best.map(|(_, holes, format, name)| (holes, format, name))
 }
 
 /// One layer may be mirrored or belong to another board.
@@ -182,4 +202,82 @@ fn one_side_off(files: &[DrillFile], copper: [&Image; 2]) -> Result<(), Diags> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{excellon, gerber};
+    use std::fmt::Write;
+
+    const PLACES: [Point; 7] = [(3.0, 4.0), (10.16, 4.0), (25.4, 12.7), (31.123, 40.0), (7.5, 33.02), (18.0, 21.0), (40.64, 8.5)];
+
+    /// Pads of 1.5 mm, those of the bottom mirrored if wanted.
+    fn copper(mirrored: bool) -> Image {
+        let mut file = String::from("%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,1.5*%\nD10*\n");
+        for (x, y) in PLACES {
+            let x = if mirrored { 50.0 - x } else { x };
+            let _ = writeln!(file, "X{}Y{}D03*", (x * 1e6) as i64, (y * 1e6) as i64);
+        }
+        gerber::read(&(file + "M02*\n"))
+    }
+
+    /// A drill file whose numbers `write` makes of millimetres.
+    fn drill(head: &str, by: Point, write: &dyn Fn(f64) -> String) -> DrillFile {
+        let mut text = format!("{head}T1\n");
+        for (x, y) in PLACES {
+            let _ = writeln!(text, "X{}Y{}", write(x + by.0), write(y + by.1));
+        }
+        let read = excellon::read(&(text.clone() + "M30\n"));
+        let guessed = read.guessed.then_some((text, read.format));
+        DrillFile { name: "holes.drl".into(), holes: read.holes, guessed }
+    }
+
+    fn all_fit(files: &[DrillFile]) -> bool {
+        files.iter().all(|f| f.holes.len() == 7 && f.holes.iter().zip(PLACES).all(|(h, p)| crate::geometry::distance(h.from, p) < 0.01))
+    }
+
+    #[test]
+    fn formats_that_nobody_states() {
+        let digits = |v: f64, factor: f64, width: usize| format!("{:0width$}", (v * factor).round() as i64);
+        // Thousandths of a millimetre, hundredths, ten-thousandths of an inch with the
+        // zeros at the end left out.
+        let ways: [(&str, &dyn Fn(f64) -> String); 3] = [
+            ("M48\nMETRIC\nT1C0.6\n%\n", &|v| digits(v, 1000.0, 1)),
+            ("M48\nT1C0.6\n%\n", &|v| digits(v, 1000.0, 6)),
+            ("M48\nINCH\nT1C0.024\n%\n", &|v| digits(v / 25.4, 10_000.0, 6).trim_end_matches('0').to_string()),
+        ];
+        for (head, write) in ways {
+            let mut files = [drill(head, (0.0, 0.0), write)];
+            let mut notes = Diags::default();
+            fit(&mut files, [&copper(false), &copper(false)], &mut notes).unwrap();
+            assert!(all_fit(&files), "{head}: {:?}\n{notes:?}", files[0].holes);
+        }
+    }
+
+    #[test]
+    fn another_origin() {
+        let decimal = |v: f64| format!("{v:.3}");
+        let head = "M48\nMETRIC\nT1C0.6\n%\n";
+        let plated = drill(head, (100.0, -20.5), &decimal);
+        let mut bare = drill(head, (100.0, -20.5), &decimal);
+        bare.holes.iter_mut().for_each(|h| h.plated = Some(false));
+        let mut files = [plated, bare];
+        let mut notes = Diags::default();
+        fit(&mut files, [&copper(false), &copper(false)], &mut notes).unwrap();
+        assert!(all_fit(&files), "{:?}", files[1].holes);
+        assert_eq!(notes.0.iter().map(|d| d.code.as_str()).collect::<Vec<_>>(), ["D007"]);
+    }
+
+    #[test]
+    fn mirrored_and_foreign_files() {
+        let decimal = |v: f64| format!("{v:.3}");
+        let mut files = [drill("M48\nMETRIC\nT1C0.6\n%\n", (0.0, 0.0), &decimal)];
+        files[0].holes.iter_mut().for_each(|h| h.plated = Some(true));
+        let refused = fit(&mut files, [&copper(false), &copper(true)], &mut Diags::default()).unwrap_err();
+        assert!(refused.0[0].message.contains("bottom"), "{refused:?}");
+        let odd = |v: f64| format!("{:.3}", (v * 7.3) % 40.0);
+        let mut files = [drill("M48\nMETRIC\nT1C0.6\n%\n", (0.0, 0.0), &odd)];
+        assert_eq!(fit(&mut files, [&copper(false), &copper(false)], &mut Diags::default()).unwrap_err().0[0].code, "D007");
+    }
 }

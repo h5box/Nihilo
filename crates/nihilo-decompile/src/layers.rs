@@ -3,6 +3,7 @@
 use crate::excellon::{self, Drill, Format, Hole};
 use crate::gerber::{self, Form, Image};
 use crate::intake::{File, Kind};
+use crate::locate::Locator;
 use crate::names::{self, Role};
 use nihilo_geom::area;
 use nihilo_ir::{Diag, Diags, Layer};
@@ -107,6 +108,55 @@ pub fn sort(files: &[File], notes: &mut Diags) -> Result<Layers, Diags> {
         outline: take(Role::Outline),
         drills,
     })
+}
+
+impl Layers {
+    /// Pads tell which copper a mask belongs to: every opening has copper under it.
+    /// Names of files, where they alone tell the side, are easily mixed up.
+    pub fn unswap(&mut self, notes: &mut Diags) -> Result<(), Diags> {
+        let copper = [0, 1].map(|s| Locator::new(&self.copper[s].area()));
+        let wrong = |images: &[Option<Image>; 2]| {
+            let (mut own, mut other) = (0, 0);
+            for (side, image) in images.iter().enumerate() {
+                for o in image.iter().flat_map(|i| &i.objects).filter(|o| o.dark) {
+                    let Some(r) = nihilo_geom::bounds(&o.area) else { continue };
+                    let at = ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0);
+                    match (copper[side].find(at).is_some(), copper[1 - side].find(at).is_some()) {
+                        (true, false) => own += 1,
+                        (false, true) => other += 1,
+                        _ => {}
+                    }
+                }
+            }
+            (own + other >= 4).then_some(other > 4 * own)
+        };
+        let text = |what: &str, by: &str| format!("the files for {what} are swapped: {by}");
+        match (wrong(&self.mask), wrong(&self.paste)) {
+            (Some(true), Some(true)) => {
+                self.copper.swap(0, 1);
+                let by = "the openings of mask and paste lie over the copper of the other side";
+                notes.push(Diag::warning("D004", text("the copper of top and bottom", by)).help("they were exchanged"));
+            }
+            (Some(true), Some(false)) => {
+                self.mask.swap(0, 1);
+                let by = "its openings lie over the copper of the other side, those of the paste do not";
+                notes.push(Diag::warning("D004", text("the solder mask", by)).help("they were exchanged"));
+            }
+            (Some(false), Some(true)) => {
+                self.paste.swap(0, 1);
+                let by = "its openings lie over the copper of the other side, those of the mask do not";
+                notes.push(Diag::warning("D004", text("the solder paste", by)).help("they were exchanged"));
+            }
+            (Some(true), None) => {
+                let by = "the openings of the solder mask lie over the copper of the other side";
+                let help =
+                    "rename them so that copper and mask of one side go together: .GTL and .GTS are the top, .GBL and .GBS the bottom";
+                return Err(Diag::error("D004", text("copper or solder mask", by)).help(help).into());
+            }
+            _ => {}
+        }
+        Ok(())
+    }
 }
 
 const NEEDED: &str = "give the archive that went to the factory: copper of both sides, solder mask, silkscreen, outline and drill files";

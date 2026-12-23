@@ -3,16 +3,17 @@
 
 mod common;
 
-use common::compare::{compiled, difference, rendered, text};
-use common::devices::{design, source};
+use common::compare::{compiled, difference, keep, rendered, text};
+use common::devices::{design, sentinel, source};
 use common::factory::{Labels, Lists, PLAIN, Style, files};
 use common::layout::{Wish, lay_out};
 use nihilo_ir::{Design, Layout};
 use nihilo_lang::Registry;
 
-fn there_and_back(old: &Design, layout: &Layout, style: &Style) -> Result<String, String> {
+fn there_and_back(name: &str, old: &Design, layout: &Layout, style: &Style) -> Result<String, String> {
     let files = files(old, layout, style);
     let found = nihilo_decompile::decompile(&files, &Registry::standard()).map_err(|e| rendered(&e))?;
+    keep(&found, name);
     let new = compiled(&found);
     let main = text(&found, "hw/main.nhl");
     let told = || format!("{main}\n{}\n{}", rendered(&found.notes), new.diags.render(&new.sources));
@@ -38,9 +39,21 @@ fn small_devices() {
         let (old, layout) = lay_out(design(&source(seed)), &wish(seed));
         for labels in [Labels::Comments, Labels::None] {
             let style = Style { labels, ..style(seed) };
-            if let Err(e) = there_and_back(&old, &layout, &style) {
+            if let Err(e) = there_and_back(&format!("{seed}"), &old, &layout, &style) {
                 panic!("device {seed} with {style:?}: {e}");
             }
+        }
+    }
+}
+
+#[test]
+fn the_sentinel() {
+    let wish = Wish { seed: 1, odd_angles: false, both_sides: false, pour: true, screws: true };
+    let (old, layout) = lay_out(sentinel(), &wish);
+    for labels in [Labels::Comments, Labels::None] {
+        let style = Style { labels, ..PLAIN };
+        if let Err(e) = there_and_back(&format!("sentinel-{labels:?}"), &old, &layout, &style) {
+            panic!("{style:?}: {e}");
         }
     }
 }
@@ -61,7 +74,7 @@ fn many_devices() {
         for labels in [Labels::Comments, Labels::Real, Labels::None] {
             let style = Style { labels, lists: Lists::Assembler, ..style(seed) };
             let begin = std::time::Instant::now();
-            let result = there_and_back(&old, &layout, &style);
+            let result = there_and_back(&format!("{seed}-{labels:?}"), &old, &layout, &style);
             line += &format!(" {labels:?} {} {:.0?}", if result.is_ok() { "same" } else { "DIFFERS" }, begin.elapsed());
             if let Err(e) = result {
                 failed += 1;

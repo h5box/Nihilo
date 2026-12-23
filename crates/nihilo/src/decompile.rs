@@ -1,7 +1,7 @@
 //! `nihilo decompile`
 
 use crate::{Context, Done, Outcome};
-use nihilo_decompile::{MAX_FILE, MAX_FILES, Recovered};
+use nihilo_decompile::{MAX_FILE, MAX_FILES, MAX_TOTAL, Recovered};
 use nihilo_ir::{Diag, Diags};
 use serde_json::{Value, json};
 use std::fmt::Write;
@@ -95,6 +95,7 @@ fn summary(out: &Path, names: &[&str], questions: &[Value], assumed: usize) -> S
 #[derive(Default)]
 struct Given {
     files: Vec<(String, Vec<u8>)>,
+    bytes: usize,
     /// What is far too large is not even read.
     refused: Diags,
 }
@@ -121,7 +122,100 @@ impl Given {
             self.refused.push(Diag::warning("D002", text).help("leave it out if it does not belong to the board"));
             return Ok(());
         }
-        self.files.push((name, std::fs::read(path).map_err(failed)?));
+        // The one that is too much is still handed over, so that its reader says so.
+        if self.bytes <= MAX_TOTAL {
+            self.files.push((name, std::fs::read(path).map_err(failed)?));
+            self.bytes += about.len() as usize;
+        }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::{Arc, atomic::AtomicBool};
+
+    /// A new directory that is removed in the end.
+    struct Temp(PathBuf);
+
+    impl Temp {
+        fn new(name: &str) -> Temp {
+            let dir = std::env::temp_dir().join(format!("nihilo-decompile-{}-{name}", std::process::id()));
+            std::fs::create_dir_all(&dir).expect("the temporary directory is writable");
+            Temp(dir)
+        }
+        fn write(&self, name: &str, text: &str) {
+            let path = self.0.join(name);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+    }
+
+    impl Drop for Temp {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    /// Four pads of an unknown part, two of them with holes, on a board of 20 x 10 mm.
+    fn board(dir: &Temp, folder: &str) {
+        let layer = |flashes: &[(i32, i32)]| {
+            let at: String = flashes.iter().map(|(x, y)| format!("X{x}000000Y{y}000000D03*\n")).collect();
+            format!("%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,1.5*%\nD10*\n{at}M02*\n")
+        };
+        let (top, plated) = (layer(&[(5, 5), (8, 5), (11, 5), (14, 5)]), layer(&[(5, 5), (8, 5)]));
+        for (name, text) in [("GTL", &top), ("GTS", &top), ("GBL", &plated), ("GBS", &plated)] {
+            dir.write(&format!("{folder}/old.{name}"), text);
+        }
+        let outline = "X0Y0D02*\nX20000000Y0D01*\nX20000000Y10000000D01*\nX0Y10000000D01*\nX0Y0D01*\n";
+        dir.write(&format!("{folder}/old.GKO"), &format!("%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\n{outline}M02*\n"));
+        dir.write(&format!("{folder}/old.DRL"), "M48\nMETRIC\nT1C0.8\n%\nT1\nX5.0Y5.0\nX8.0Y5.0\nM30\n");
+    }
+
+    fn run(dir: &Temp, files: &[&str]) -> Done {
+        let command = Decompile { files: files.iter().map(PathBuf::from).collect(), out: "new".into() };
+        let mut ctx = Context { dir: dir.0.clone(), progress: &mut |_| {}, cancel: Arc::new(AtomicBool::new(false)) };
+        command.run(&mut ctx)
+    }
+
+    #[test]
+    fn a_directory_becomes_a_project() {
+        let dir = Temp::new("project");
+        board(&dir, "order/gerber");
+        dir.write("order/.hidden", "%FSLAX46Y46*%");
+        dir.write("order/letter.txt", "Please make five of these.\n");
+        // An earlier result beside the files is none of them.
+        dir.write("order/other/nihilo.toml", "[device]\nname = \"other\"\n");
+        dir.write("order/other/old.GTL", "%FSLAX46Y46*%");
+        let done = run(&dir, &["order"]).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+        assert!(done.ok(), "{}", done.render());
+        assert!(done.text.contains("next: answer the questions"), "{}", done.text);
+        let note = done.diags.0.iter().find(|d| d.code == "D003").expect("the letter is of no use");
+        assert!(note.message.contains("letter.txt") && !note.message.contains("hidden"), "{}", note.message);
+        for f in done.result["files"].as_array().unwrap() {
+            assert!(dir.0.join("new").join(f.as_str().unwrap()).is_file(), "{f}");
+        }
+        for (mark, key) in [(QUESTION, "questions"), (ASSUMED, "assumed")] {
+            for q in done.result[key].as_array().unwrap() {
+                let text = std::fs::read_to_string(dir.0.join("new").join(q["file"].as_str().unwrap())).unwrap();
+                let line = text.lines().nth(q["line"].as_u64().unwrap() as usize - 1).unwrap();
+                assert!(line.contains(mark) && line.contains(q["text"].as_str().unwrap()), "{q}: {line}");
+            }
+        }
+        let project = nihilo_lang::Project::load(&dir.0.join("new")).expect("the result is a project");
+        let compiled = nihilo_lang::compile(&project);
+        assert!(!compiled.diags.has_errors(), "{}", compiled.diags.render(&compiled.sources));
+        // It is not written over.
+        assert_eq!(run(&dir, &["order"]).unwrap_err().0[0].code, "E001");
+    }
+
+    #[test]
+    fn what_cannot_be_read_leaves_nothing_behind() {
+        let dir = Temp::new("nothing");
+        dir.write("empty/readme.txt", "nothing here\n");
+        assert!(run(&dir, &["empty"]).unwrap_err().0.iter().any(|d| d.code == "D001"));
+        assert_eq!(run(&dir, &["missing.zip"]).unwrap_err().0[0].code, "T001");
+        assert!(!dir.0.join("new").exists());
     }
 }

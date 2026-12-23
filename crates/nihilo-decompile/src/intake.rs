@@ -9,7 +9,7 @@ use zip::Fault;
 
 /// A layer of the largest boards has some ten megabytes.
 pub const MAX_FILE: usize = 64 << 20;
-const MAX_TOTAL: usize = 256 << 20;
+pub const MAX_TOTAL: usize = 256 << 20;
 pub const MAX_FILES: usize = 1000;
 /// Archives in archives.
 const MAX_DEPTH: usize = 3;
@@ -51,6 +51,8 @@ struct Intake {
     unused: Vec<String>,
     total: usize,
     count: usize,
+    /// One of the limits is reached, and that was said.
+    full: bool,
 }
 
 /// Unpacks archives and tells what every file is. Files nothing is known about
@@ -71,20 +73,20 @@ pub fn take(files: &[(String, Vec<u8>)]) -> (Vec<File>, Diags) {
 
 impl Intake {
     fn file(&mut self, path: &str, data: &[u8], depth: usize) {
-        self.count += 1;
-        if self.count > MAX_FILES {
-            if self.count == MAX_FILES + 1 {
-                self.notes.push(
-                    Diag::warning("D002", format!("there are more than {MAX_FILES} files; the others were not read"))
-                        .help("give only the files of one board"),
-                );
-            }
+        if self.count == MAX_FILES {
+            self.stop(format!("there are more than {MAX_FILES} files; the others were not read"));
+        }
+        if self.full {
             return;
         }
-        self.total += data.len();
-        if data.len() > MAX_FILE || self.total > MAX_TOTAL {
-            return self.refuse(path, "is too large for a file of a board");
+        self.count += 1;
+        if data.len() > MAX_FILE {
+            return self.too_large(path, data.len());
         }
+        if data.len() > self.left() {
+            return self.stop_at(path);
+        }
+        self.total += data.len();
         // Programs leave files of their own beside those that count.
         if path.split('/').any(|p| p == "__MACOSX" || p == ".DS_Store" || p == "Thumbs.db") {
             return;
@@ -106,6 +108,26 @@ impl Intake {
         }
     }
 
+    /// Bytes that may still come.
+    fn left(&self) -> usize {
+        MAX_TOTAL.saturating_sub(self.total)
+    }
+
+    fn stop(&mut self, why: String) {
+        if !self.full {
+            self.notes.push(Diag::warning("D002", why).help("give only the files of one board"));
+        }
+        self.full = true;
+    }
+
+    fn stop_at(&mut self, path: &str) {
+        self.stop(format!("`{path}` and what follows was not read: a board has less than {} MB of files", MAX_TOTAL >> 20));
+    }
+
+    fn too_large(&mut self, path: &str, size: usize) {
+        self.refuse(path, &format!("has {} MB, too much for a file of a board", size >> 20));
+    }
+
     fn refuse(&mut self, path: &str, why: &str) {
         self.notes
             .push(Diag::warning("D002", format!("`{path}` {why}")).help("unpack it, or leave it out if it does not belong to the board"));
@@ -125,15 +147,16 @@ impl Intake {
         }
         for e in entries {
             let path = format!("{path}/{}", e.name);
-            let left = MAX_TOTAL.saturating_sub(self.total).min(MAX_FILE);
-            match e.unpack(left) {
+            let left = self.left();
+            match e.unpack(left.min(MAX_FILE)) {
                 Ok(data) => self.file(&path, &data, depth + 1),
-                Err(Fault::TooLarge) => self.refuse(&path, &format!("has {} MB, too much for a file of a board", e.size >> 20)),
+                Err(Fault::TooLarge) if e.size <= MAX_FILE => self.stop_at(&path),
+                Err(Fault::TooLarge) => self.too_large(&path, e.size),
                 Err(Fault::Damaged) => self.refuse(&path, "is damaged"),
                 Err(Fault::Encrypted) => self.refuse(&path, "is locked with a password"),
                 Err(Fault::Method(m)) => self.refuse(&path, &format!("is packed in a way that cannot be read here (method {m})")),
             }
-            if self.count > MAX_FILES {
+            if self.full {
                 return;
             }
         }

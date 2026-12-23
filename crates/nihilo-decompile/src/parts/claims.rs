@@ -411,8 +411,8 @@ fn add_row(rows: &mut Vec<crate::library::Row>, row: crate::library::Row) -> usi
 }
 
 /// `R1, R2, R3 and 12 more`
-pub fn some(names: &[&str]) -> String {
-    let mut names = names.to_vec();
+pub fn some<S: AsRef<str>>(names: &[S]) -> String {
+    let mut names: Vec<&str> = names.iter().map(AsRef::as_ref).collect();
     names.sort_by_key(|n| nihilo_ir::natural(n));
     match names.len() {
         n if n > 8 => format!("{} and {} more", names[..6].join(", "), n - 6),

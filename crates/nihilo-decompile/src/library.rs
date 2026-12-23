@@ -6,13 +6,19 @@ use crate::values;
 use nihilo_ir::{Diags, Footprint, PartClass, PartDef, Sourcing};
 pub use nihilo_lang::ParamInfo;
 use nihilo_lang::parser::{Arg, StmtKind, parse};
-use nihilo_lang::{PartInfo, Project, describe};
+use nihilo_lang::{ModuleInfo, PartInfo, Project, describe};
 use std::collections::BTreeMap;
 
 pub struct Library {
     pub types: Vec<Type>,
-    /// Names of modules and of parts that no board carries.
+    pub modules: Vec<Module>,
+    /// Names of parts that no board carries.
     pub reserved: Vec<String>,
+}
+
+pub struct Module {
+    pub package: String,
+    pub info: ModuleInfo,
 }
 
 /// A part of the registry, or a series of them.
@@ -136,8 +142,7 @@ impl Type {
 
 impl Library {
     pub fn new(project: &Project, notes: &mut Diags) -> Library {
-        let mut types = Vec::new();
-        let mut reserved = Vec::new();
+        let (mut types, mut modules, mut reserved) = (Vec::new(), Vec::new(), Vec::new());
         for path in project.registry.paths() {
             let info = match describe(project, path) {
                 Ok(info) => info,
@@ -146,7 +151,7 @@ impl Library {
                     continue;
                 }
             };
-            reserved.extend(info.modules.iter().map(|m| m.name.clone()));
+            modules.extend(info.modules.into_iter().map(|info| Module { package: path.to_string(), info }));
             let text = project.registry.get(path).and_then(|p| p.text("package.nhl")).unwrap_or_default();
             let catalogs = catalogs(text);
             for PartInfo { def, params, source, .. } in info.parts {
@@ -158,7 +163,13 @@ impl Library {
                 types.push(Type { def, source, rows: file.map(rows).unwrap_or_default(), params, own: None });
             }
         }
-        Library { types, reserved }
+        Library { types, modules, reserved }
+    }
+
+    /// Whether a type of this name exists.
+    pub fn is_taken(&self, name: &str) -> bool {
+        let known = self.types.iter().map(|t| &t.def.name).chain(self.modules.iter().map(|m| &m.info.name)).chain(&self.reserved);
+        known.into_iter().any(|n| n.eq_ignore_ascii_case(name))
     }
 
     /// What the numbers of a list mean.

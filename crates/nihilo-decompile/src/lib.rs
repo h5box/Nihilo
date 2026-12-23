@@ -11,6 +11,7 @@ mod lands;
 mod layers;
 mod library;
 mod locate;
+mod modules;
 mod names;
 mod nets;
 mod outline;
@@ -19,7 +20,7 @@ mod parts;
 mod recover;
 mod register;
 mod search;
-mod silk;
+pub mod silk;
 mod source;
 mod tables;
 mod text;
@@ -27,7 +28,7 @@ mod values;
 mod wiring;
 
 pub use board::Board;
-pub use intake::{MAX_FILE, MAX_FILES};
+pub use intake::{MAX_FILE, MAX_FILES, MAX_TOTAL};
 
 use nihilo_ir::Diags;
 use nihilo_lang::Registry;

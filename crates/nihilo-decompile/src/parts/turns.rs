@@ -23,7 +23,11 @@ impl Convention {
     }
     /// The angle on the board of a part that has no drawing but the list's.
     pub fn rot(&self, listed: f64) -> f64 {
-        (self.sign * (listed - self.offset)).rem_euclid(360.0)
+        self.placed(listed, 0.0)
+    }
+    /// The angle on the board that the list means.
+    fn placed(&self, listed: f64, drawing: f64) -> f64 {
+        (self.sign * (listed - self.offset - if self.drawing { drawing } else { 0.0 })).rem_euclid(360.0)
     }
 
     /// The likely ones first.
@@ -88,16 +92,23 @@ impl Finder<'_> {
             let t = &library.types[part.ty];
             let (convention, learned) = conventions[side];
             let listed = part.listed.and_then(|i| self.list[i].rot);
-            let by_list = |f: &Fit| listed.is_some_and(|l| same(convention.listed(f.rot, t.source.cpl.map_or(0.0, |c| c.rot_deg)), l));
+            let drawing = t.source.cpl.map_or(0.0, |c| c.rot_deg);
+            let by_list = |f: &Fit| listed.is_some_and(|l| same(convention.listed(f.rot, drawing), l));
+            let pattern = t.footprint(part.footprint);
+            // The list knows the angle better than two pads a millimetre apart.
+            let exact = |f: Fit| match listed.map(|l| convention.placed(l, drawing)) {
+                Some(rot) if learned && t.own.is_none() && turn(f.rot, rot).abs() < 0.3 => f.turned_to(rot, pattern),
+                _ => f,
+            };
             let mut poses = self.poses[n].clone();
             if poses.len() == 1 {
                 if t.own.is_none() && listed.is_some() && learned && !by_list(&poses[0]) {
                     let text = format!("the list turns {} by another angle than its pads show; the pads count", part.designator);
                     notes.push(Diag::note("D014", text).about(&part.designator));
                 }
+                self.parts[n].fit = exact(poses.swap_remove(0));
                 continue;
             }
-            let pattern = t.footprint(part.footprint);
             let marked = |f: &Fit| {
                 let at = |p| silk[side].as_ref().is_some_and(|s| s.find(placed(f.at, f.rot, f.layer, p)).is_some());
                 pattern.pin1_mark.is_some_and(at)
@@ -123,8 +134,9 @@ impl Finder<'_> {
                 notes.push(Diag::warning("D014", text).about(&name).help(help));
             }
             poses.sort_by(|a, b| a.rot.total_cmp(&b.rot));
+            let chosen = exact(poses.swap_remove(0));
             self.parts[n].turnable = unsure;
-            self.parts[n].fit = poses.swap_remove(0);
+            self.parts[n].fit = chosen;
         }
         for (names, side) in assumed.iter().zip(Layer::ALL).filter(|(n, _)| !n.is_empty()) {
             let text = format!(
@@ -175,7 +187,7 @@ impl Finder<'_> {
     }
 
     /// Designator of a part, or where it stands.
-    fn called(&self, n: usize) -> String {
+    pub(super) fn called(&self, n: usize) -> String {
         let part = &self.parts[n];
         if part.designator.is_empty() { format!("the part at {}", self.shown(part.fit.at)) } else { part.designator.clone() }
     }

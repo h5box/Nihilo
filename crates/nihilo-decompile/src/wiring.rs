@@ -302,7 +302,7 @@ fn nominal(lo: f64, hi: f64) -> Option<f64> {
     (middle.is_finite() && hi - lo < 0.12 * middle).then_some((middle * 100.0).round() / 100.0)
 }
 
-fn is_ground(name: &str) -> bool {
+pub fn is_ground(name: &str) -> bool {
     let last = name.rsplit('/').next().unwrap_or(name).to_ascii_uppercase();
     matches!(last.as_str(), "GND" | "VSS" | "0V" | "0" | "DGND" | "GNDD" | "GROUND" | "MASSE" | "AGND" | "GNDA" | "PGND" | "GNDREF")
 }

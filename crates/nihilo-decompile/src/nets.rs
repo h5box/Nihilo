@@ -2,7 +2,7 @@
 
 use crate::excellon::Hole;
 use crate::locate::Locator;
-use nihilo_geom::{Point, grow};
+use nihilo_geom::{Point, Shape, grow, subtract};
 use nihilo_ir::{Layer, Polygon};
 
 /// Narrowest copper that a factory makes (docs/FAB.md, "Rules"). What is narrower
@@ -23,21 +23,38 @@ pub struct Nets {
 
 #[derive(Default)]
 struct Side {
+    /// Number of the net of each piece of copper.
     net: Vec<usize>,
     locator: Locator,
+}
+
+impl Side {
+    /// The drill takes copper away that is in its way; without plating nothing
+    /// replaces it.
+    fn new(mut pieces: Vec<Polygon>, holes: &[Hole]) -> Side {
+        let mut locator = Locator::new(&pieces);
+        let in_copper = |h: &&Hole| h.plated == Some(false) && around(h).iter().any(|p| locator.find(*p).is_some());
+        let drilled: Vec<Polygon> = holes.iter().filter(in_copper).map(removed).collect();
+        if !drilled.is_empty() {
+            pieces = subtract(&pieces, &nihilo_geom::union(&drilled, &[]));
+            locator = Locator::new(&pieces);
+        }
+        Side { net: vec![0; pieces.len()], locator }
+    }
+}
+
+/// What a hole takes from copper that is drawn narrower than it is.
+fn removed(h: &Hole) -> Polygon {
+    Shape::stroke(h.from, h.to, h.diameter + 2.0 * SHRINK_MM).polygon(0.002).into()
 }
 
 impl Nets {
     /// `copper` as drawn, top and bottom. Holes whose plating the files leave open
     /// are plated where copper reaches them.
     pub fn new(copper: [&[Polygon]; 2], holes: &[Hole]) -> Nets {
-        let sides = copper.map(|c| {
-            let pieces = grow(c, -SHRINK_MM);
-            let locator = Locator::new(&pieces);
-            Side { net: Vec::new(), pieces, locator }
-        });
-        let first_below = sides[0].pieces.len();
-        let mut joined = Joined((0..first_below + sides[1].pieces.len()).collect());
+        let sides = copper.map(|c| Side::new(grow(c, -SHRINK_MM), holes));
+        let first_below = sides[0].net.len();
+        let mut joined = Joined((0..first_below + sides[1].net.len()).collect());
         for h in holes.iter().filter(|h| h.plated != Some(false)) {
             let mut touched = touched(&sides, h).map(|(side, piece)| piece + side * first_below);
             if let Some(first) = touched.next() {
@@ -133,7 +150,7 @@ impl Joined {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nihilo_geom::{Shape, union};
+    use nihilo_geom::union;
 
     fn stroke(from: Point, to: Point, width: f64) -> Polygon {
         Shape::stroke(from, to, width).polygon(0.001).into()
@@ -154,6 +171,19 @@ mod tests {
         assert_eq!(joined.at(Layer::Top, (1.0, 1.5)), None);
         assert_eq!(nets(Some(true), Some(false)).count, 2);
         assert_eq!(nets(Some(false), Some(false)).count, 3);
+    }
+
+    #[test]
+    fn a_hole_without_plating_cuts_a_track() {
+        let track = union(&[stroke((0.0, 0.0), (6.0, 0.0), 0.4)], &[]);
+        let nets = |diameter: f64, plated: bool| Nets::new([&track, &[]], &[hole((3.0, 0.1), diameter, Some(plated))]);
+        assert_eq!(nets(1.0, true).count, 1);
+        // What is left beside the smaller one is wide enough to be made.
+        assert_eq!(nets(0.3, false).count, 1);
+        assert_eq!(nets(0.5, false).count, 2);
+        let cut = nets(1.0, false);
+        assert_eq!((cut.count, cut.of_hole(&hole((3.0, 0.1), 1.0, Some(false)))), (2, vec![0, 1]));
+        assert_eq!(cut.at(Layer::Top, (3.0, 0.0)), None);
     }
 
     #[test]

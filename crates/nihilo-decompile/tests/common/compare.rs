@@ -2,10 +2,11 @@
 
 use super::layout::real;
 use nihilo_decompile::Recovered;
-use nihilo_ir::{Design, Diags, Layer, Layout, PlacementHint};
+use nihilo_ir::{Design, Diags, Layer, Layout, PlacementHint, TextPlace};
 use nihilo_lang::{Compiled, Package, Project, compile};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 /// Compiles a recovered project without a detour over the disk.
 pub fn compiled(found: &Recovered) -> Compiled {
@@ -22,6 +23,17 @@ pub fn compiled(found: &Recovered) -> Compiled {
     }
     packages.into_values().for_each(|p| project.registry.insert(p));
     compile(&project)
+}
+
+/// Leaves a project in a directory of the one that NIHILO_OUT names, to be read.
+pub fn keep(found: &Recovered, name: &str) {
+    let Ok(out) = std::env::var("NIHILO_OUT") else { return };
+    let dir = Path::new(&out).join(name);
+    for (file, data) in &found.project {
+        std::fs::create_dir_all(dir.join(file).parent().unwrap()).unwrap();
+        std::fs::write(dir.join(file), data).unwrap();
+    }
+    std::fs::write(dir.join("notes.txt"), rendered(&found.notes)).unwrap();
 }
 
 pub fn text(found: &Recovered, path: &str) -> String {
@@ -94,6 +106,26 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
     };
     if x.holes.len() != y.holes.len() || !x.holes.iter().all(|a| y.holes.iter().any(|b| same(a, b))) {
         return Some(format!("the holes {:?} became {:?}", x.holes, y.holes));
+    }
+    None
+}
+
+/// A text on the component side that did not come back. Designators are named by the
+/// parts, not by the board.
+pub fn missing_text(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
+    let names: BTreeSet<&str> = old.parts.iter().map(|p| p.refdes.as_str()).collect();
+    let own = layout.texts.iter().filter(|t| t.layer == Layer::Top && !names.contains(t.text.as_str()));
+    for t in own {
+        let same = |n: &nihilo_ir::BoardText| match n.place {
+            TextPlace::At { x_mm, y_mm, rot_deg } => {
+                let turned = (rot_deg - t.rot_deg + 180.0).rem_euclid(360.0) - 180.0;
+                n.text == t.text && (x_mm - t.x_mm).abs() < 0.02 && (y_mm - t.y_mm).abs() < 0.02 && turned.abs() < 0.2
+            }
+            TextPlace::Near { .. } => false,
+        };
+        if !new.board.texts.iter().any(same) {
+            return Some(format!("the text {t:?} is not among {:?}", new.board.texts));
+        }
     }
     None
 }

@@ -184,6 +184,10 @@ pub fn common_prefix<'a>(names: &[&'a str]) -> &'a str {
     let Some(first) = names.first().filter(|_| names.len() > 2) else { return "" };
     let same = |i: usize| names.iter().all(|n| n.as_bytes().get(i) == first.as_bytes().get(i));
     let length = (0..first.len()).take_while(|i| same(*i)).count();
+    let word = |b: Option<&u8>| b.is_some_and(u8::is_ascii_alphanumeric);
+    if first.is_char_boundary(length) && names.iter().all(|n| !word(n.as_bytes().get(length))) {
+        return &first[..length];
+    }
     let end = (0..=length).rev().find(|&i| i == 0 || first.is_char_boundary(i) && !first.as_bytes()[i - 1].is_ascii_alphanumeric());
     &first[..end.unwrap_or(0)]
 }

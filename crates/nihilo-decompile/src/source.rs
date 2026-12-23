@@ -3,6 +3,7 @@
 use crate::board::Board;
 use crate::geometry::distance;
 use crate::library::Library;
+use crate::modules::Placed;
 use crate::parts::{Found, Part, own::pin_name};
 use crate::wiring::{Kind, Wiring};
 use nihilo_geom::Point;
@@ -16,9 +17,10 @@ pub struct Sheet<'a> {
     pub found: &'a Found,
     pub library: &'a Library,
     pub wiring: &'a Wiring,
+    pub modules: Vec<Placed>,
     /// Name of the device, as a type.
     pub title: String,
-    pub names: Vec<String>,
+    pub names: Names,
     pub holes: Vec<ScrewHole>,
     pub texts: Vec<Text>,
     pub look: Look,
@@ -34,6 +36,8 @@ pub struct Look {
     pub thickness: Option<f64>,
     pub color: Option<&'static str>,
     pub finish: Option<&'static str>,
+    /// Height of the letters on the silkscreen, unless it is the usual one.
+    pub letters: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -47,6 +51,7 @@ pub struct Text {
     pub text: String,
     pub at: Point,
     pub rot: f64,
+    pub height: f64,
     /// Read without a doubt.
     pub sure: bool,
 }
@@ -62,9 +67,16 @@ fn deg(v: f64) -> String {
     format!("{}deg", v.rem_euclid(360.0) + 0.0)
 }
 
+/// What the source calls parts and modules.
+pub struct Names {
+    /// `r1`, or `usb.ldo` for a part of a module.
+    pub parts: Vec<String>,
+    pub modules: Vec<String>,
+}
+
 /// A name for every part: what it does where there is only one of its kind, else
 /// its designator.
-pub fn names(found: &Found, library: &Library) -> Vec<String> {
+pub fn names(found: &Found, library: &Library, modules: &[Placed]) -> Names {
     let role = |p: &Part| {
         let t = &library.types[p.ty];
         if t.own.is_some() {
@@ -81,32 +93,49 @@ pub fn names(found: &Found, library: &Library) -> Vec<String> {
             _ => None,
         }
     };
-    let roles: Vec<Option<String>> = found.parts.iter().map(role).collect();
+    let mut names = Names { parts: vec![String::new(); found.parts.len()], modules: Vec::new() };
+    let designators = found.parts.iter().map(|p| pin_name(&p.designator).to_ascii_lowercase());
+    let mut taken: BTreeSet<String> = designators.filter(|d| !d.is_empty()).collect();
+    // The first word of `UsbPower`.
+    for m in modules {
+        let name = &library.modules[m.module].info.name;
+        let word: String = name.chars().enumerate().take_while(|(i, c)| *i == 0 || !c.is_ascii_uppercase()).map(|(_, c)| c).collect();
+        let name = unused(&word.to_ascii_lowercase(), &taken);
+        for (p, inner) in &m.parts {
+            names.parts[*p] = format!("{name}.{inner}");
+        }
+        taken.insert(name.clone());
+        names.modules.push(name);
+    }
+    let alone = |p: &usize| names.parts[*p].is_empty();
+    let own: Vec<usize> = (0..found.parts.len()).filter(alone).collect();
+    let roles: Vec<Option<String>> = own.iter().map(|p| role(&found.parts[*p])).collect();
     let only = |r: &String| roles.iter().flatten().filter(|o| *o == r).count() == 1;
-    let mut taken: BTreeSet<String> = found.parts.iter().map(|p| pin_name(&p.designator).to_ascii_lowercase()).collect();
     let mut used: BTreeSet<String> = BTreeSet::new();
-    let mut out = Vec::new();
-    for (p, role) in found.parts.iter().zip(&roles) {
-        let own = pin_name(&p.designator).to_ascii_lowercase();
-        let mut name = match role {
+    for (p, role) in own.iter().zip(&roles) {
+        let part = &found.parts[*p];
+        let own = pin_name(&part.designator).to_ascii_lowercase();
+        let name = match role {
             Some(r) if only(r) && !taken.contains(r) => r.clone(),
-            _ if !own.is_empty() && own.starts_with(|c: char| c.is_ascii_alphabetic()) => own,
+            _ if own.starts_with(|c: char| c.is_ascii_alphabetic()) => own,
             _ => {
-                let letter = library.types[p.ty].def.class.prefix().to_ascii_lowercase();
+                let letter = library.types[part.ty].def.class.prefix().to_ascii_lowercase();
                 (1..).map(|k| format!("{letter}{k}")).find(|n| !taken.contains(n)).unwrap_or(letter)
             }
         };
-        let base = name.clone();
-        for k in 2.. {
-            if used.insert(name.clone()) {
-                break;
-            }
-            name = format!("{base}_{k}");
-        }
+        // Two parts may have the same designator.
+        let name = unused(&name, &used);
+        used.insert(name.clone());
         taken.insert(name.clone());
-        out.push(name);
+        names.parts[*p] = name;
     }
-    out
+    names
+}
+
+/// The name itself, or with a number that makes it new.
+fn unused(name: &str, taken: &BTreeSet<String>) -> String {
+    let numbered = (2..).map(|k| format!("{name}_{k}"));
+    std::iter::once(name.to_string()).chain(numbered).find(|n| !taken.contains(n)).unwrap_or_default()
 }
 
 impl Sheet<'_> {
@@ -114,8 +143,19 @@ impl Sheet<'_> {
         &self.library.types[self.found.parts[p].ty].def
     }
 
+    /// The module that a part belongs to.
+    fn module_of(&self, p: usize) -> Option<usize> {
+        self.modules.iter().position(|m| m.parts.iter().any(|(q, _)| *q == p))
+    }
+
+    /// `mcu.PD7`, or the port of a module that the pin hangs on.
     fn pin(&self, p: usize, pin: usize) -> String {
-        format!("{}.{}", self.names[p], self.def(p).pins[pin].name)
+        if let Some(m) = self.module_of(p)
+            && let Some((port, _)) = self.modules[m].ports.iter().find(|(_, net)| self.wiring.of[p][pin] == Some(*net))
+        {
+            return format!("{}.{port}", self.names.modules[m]);
+        }
+        format!("{}.{}", self.names.parts[p], self.def(p).pins[pin].name)
     }
 
     /// `r1: Res(10k)`
@@ -136,7 +176,7 @@ impl Sheet<'_> {
         let near: Vec<String> =
             self.served(p).into_iter().map(|(q, pin, within)| format!("near {} within {}", self.pin(q, pin), mm(within))).collect();
         let near = if near.is_empty() { String::new() } else { format!(" {{ {} }}", near.join("; ")) };
-        format!("{}: {}{args}{near}", self.names[p], t.def.name)
+        format!("{}: {}{args}{near}", self.names.parts[p], t.def.name)
     }
 
     /// Supply pins that a capacitor is there for.
@@ -144,30 +184,38 @@ impl Sheet<'_> {
         self.decoupling().into_iter().filter(|(c, ..)| *c == cap).map(|(_, q, pin, within)| (q, pin, within)).collect()
     }
 
-    /// The capacitor next to every pin that needs one: capacitor, part, pin and the
-    /// distance that is wanted.
+    /// The capacitor for every pin that needs one: capacitor, part, pin and the
+    /// distance that is wanted. Each serves one pin if there are enough of them.
     pub fn decoupling(&self) -> Vec<(usize, usize, usize, f64)> {
-        let mut out = Vec::new();
-        for (q, part) in self.found.parts.iter().enumerate() {
+        let mut out: Vec<(usize, usize, usize, f64)> = Vec::new();
+        // Modules bring their own.
+        let alone = |p: &usize| self.module_of(*p).is_none();
+        for (q, part) in self.found.parts.iter().enumerate().filter(|(q, _)| alone(q)) {
             for need in &self.library.types[part.ty].def.needs {
                 let Need::Decoupling { pin, farads, within_mm } = *need else { continue };
                 let Some(net) = self.wiring.of[q][pin] else { continue };
+                let value = |c: usize| {
+                    let p = &self.found.parts[c];
+                    p.rows.first().and_then(|r| crate::values::loose(self.library.types[p.ty].rows[*r].get("value"))).unwrap_or(0.0)
+                };
                 let serves = |c: &usize| {
-                    let p = &self.found.parts[*c];
-                    let def = self.def(*c);
                     let ends = &self.wiring.of[*c];
-                    let value = p.rows.first().and_then(|r| crate::values::loose(self.library.types[p.ty].rows[*r].get("value")));
-                    def.class == PartClass::Capacitor
+                    self.def(*c).class == PartClass::Capacitor
                         && ends.len() == 2
                         && ends.contains(&Some(net))
                         && ends.contains(&self.wiring.ground)
-                        && value.is_some_and(|v| v >= 0.5 * farads)
+                        && value(*c) >= 0.5 * farads
                 };
                 let at = self.pin_at(q, pin);
-                let caps = (0..self.found.parts.len()).filter(serves);
-                if let Some(c) =
-                    caps.min_by(|a, b| distance(self.found.parts[*a].fit.at, at).total_cmp(&distance(self.found.parts[*b].fit.at, at)))
-                {
+                // Another value than the data sheet names is there for something else.
+                let cost = |c: &usize| {
+                    let other = if value(*c) > 3.0 * farads { within_mm } else { 0.0 };
+                    let taken = out.iter().any(|(o, ..)| o == c);
+                    (taken, distance(self.found.parts[*c].fit.at, at) + other)
+                };
+                let caps = (0..self.found.parts.len()).filter(alone).filter(serves);
+                let best = caps.min_by(|a, b| cost(a).0.cmp(&cost(b).0).then(cost(a).1.total_cmp(&cost(b).1)));
+                if let Some(c) = best {
                     out.push((c, q, pin, within_mm));
                 }
             }
@@ -187,7 +235,15 @@ impl Sheet<'_> {
     /// Two pins, one way through.
     fn passes(&self, p: usize) -> Option<(usize, usize)> {
         let def = self.def(p);
-        def.through.filter(|_| def.pins.len() == 2)
+        def.through.filter(|_| def.pins.len() == 2 && self.module_of(p).is_none())
+    }
+
+    /// Parts that a block is written around; of a module the one that stands for it.
+    fn is_chip(&self, p: usize) -> bool {
+        match self.module_of(p) {
+            Some(m) => self.modules[m].key == p,
+            None => self.passes(p).is_none(),
+        }
     }
 
     /// The chip that each part belongs to: the nearest along wires that are no
@@ -195,7 +251,7 @@ impl Sheet<'_> {
     /// other.
     fn owners(&self) -> Vec<Option<usize>> {
         let n = self.found.parts.len();
-        let chip = |p: &usize| self.passes(*p).is_none();
+        let chip = |p: &usize| self.is_chip(*p);
         let mut owner: Vec<Option<usize>> = vec![None; n];
         let mut queue: VecDeque<usize> = VecDeque::new();
         let mut chips: Vec<usize> = (0..n).filter(chip).collect();
@@ -207,6 +263,12 @@ impl Sheet<'_> {
         for p in chips {
             owner[p] = Some(p);
             queue.push_back(p);
+        }
+        for m in &self.modules {
+            for (p, _) in &m.parts {
+                owner[*p] = Some(m.key);
+                queue.push_back(*p);
+            }
         }
         while let Some(p) = queue.pop_front() {
             for q in self.neighbours(p) {
@@ -226,8 +288,11 @@ impl Sheet<'_> {
                 continue;
             }
             let nets: Vec<usize> = self.wiring.of[p].iter().flatten().copied().filter(|n| Some(*n) != self.wiring.ground).collect();
-            let shares = |q: &usize| self.wiring.of[*q].iter().flatten().any(|n| nets.contains(n));
-            let far = |q: &usize| distance(self.found.parts[*q].fit.at, self.found.parts[p].fit.at);
+            let shares = |q: &usize| self.ends(*q).iter().any(|(_, n)| nets.contains(n));
+            let far = |q: &usize| {
+                let each = self.members(*q).into_iter().map(|m| distance(self.found.parts[m].fit.at, self.found.parts[p].fit.at));
+                each.fold(f64::INFINITY, f64::min)
+            };
             owner[p] = (0..n).filter(chip).filter(shares).min_by(|a, b| far(a).total_cmp(&far(b)));
         }
         owner
@@ -257,7 +322,7 @@ impl Sheet<'_> {
                 _ => 3,
             }
         };
-        let mut chips: Vec<usize> = (0..self.found.parts.len()).filter(|p| self.passes(*p).is_none()).collect();
+        let mut chips: Vec<usize> = (0..self.found.parts.len()).filter(|p| self.is_chip(*p)).collect();
         chips.sort_by_key(|p| (rank(*p), nihilo_ir::natural(&self.found.parts[*p].designator), *p));
         chips
     }
@@ -285,7 +350,7 @@ impl Sheet<'_> {
             self.title
         );
         let renamed =
-            self.found.parts.iter().zip(&self.names).any(|(p, n)| !p.designator.eq_ignore_ascii_case(n) && !p.designator.is_empty());
+            self.found.parts.iter().zip(&self.names.parts).any(|(p, n)| !p.designator.eq_ignore_ascii_case(n) && !p.designator.is_empty());
         if renamed {
             out.push_str(
                 "// Parts are named after what they do or after their old designator; a new board\n// counts its designators afresh.\n",
@@ -295,9 +360,13 @@ impl Sheet<'_> {
     }
 
     fn uses(&self, out: &mut String) {
-        let mut packages: BTreeSet<&str> = self.found.parts.iter().map(|p| self.library.types[p.ty].def.package.as_str()).collect();
+        let alone = (0..self.found.parts.len()).filter(|p| self.module_of(*p).is_none());
+        let mut packages: BTreeSet<&str> = alone.map(|p| self.def(p).package.as_str()).collect();
+        packages.extend(self.modules.iter().map(|m| self.library.modules[m.module].package.as_str()));
         if self.usb().is_some() {
             packages.insert("world/usb-host");
+        } else if !self.fed_from_outside().is_empty() {
+            packages.insert("world/bench-supply");
         }
         let own = |p: &&&str| self.library.types.iter().any(|t| t.own.is_some() && t.def.package == **p);
         for p in packages.iter().filter(|p| !own(p)) {
@@ -344,38 +413,33 @@ impl Sheet<'_> {
     fn blocks(&self, out: &mut String) -> Vec<usize> {
         let owners = self.owners();
         let mut state = Written { parts: BTreeSet::new(), nets: BTreeSet::new(), order: Vec::new() };
-        for chip in self.order() {
-            let mut lines: Vec<String> = Vec::new();
-            state.parts.insert(chip);
-            state.order.push(chip);
-            let own: Vec<usize> = (0..self.found.parts.len()).filter(|p| owners[*p] == Some(chip) && *p != chip).collect();
-            for (pin, net) in self.wiring.of[chip].iter().enumerate() {
-                if let Some(net) = net {
-                    self.wire((chip, pin), *net, &own, &mut state, &mut lines);
+        let needle = |p: &usize| self.def(*p).class == PartClass::TestPoint;
+        for group in self.order().chunk_by(|a, b| needle(a) && needle(b)) {
+            if group.len() > 1 {
+                out.push_str("    // Bare pads for test needles.\n");
+            }
+            for chip in group {
+                let lines = self.block(*chip, &owners, &mut state);
+                if group.len() == 1 {
+                    let _ = writeln!(out, "    // {}", self.describe(*chip));
                 }
-            }
-            for p in own {
-                if !state.parts.contains(&p) && self.passes(p).is_some() {
-                    lines.push(self.chain(p, &mut state).text());
+                for doubt in self.doubts(*chip) {
+                    let _ = writeln!(out, "    // {doubt}");
                 }
-            }
-            let _ = writeln!(out, "    // {}", self.describe(chip));
-            for doubt in self.doubts(chip) {
-                let _ = writeln!(out, "    // {doubt}");
-            }
-            let _ = writeln!(out, "    {}", self.instance(chip));
-            for l in lines {
-                let _ = writeln!(out, "    {l}");
+                for l in lines {
+                    let _ = writeln!(out, "    {l}");
+                }
             }
             out.push('\n');
         }
         if state.parts.len() < self.found.parts.len() {
             out.push_str("    // Between supplies, without a chip.\n");
+            let all: Vec<usize> = (0..self.found.parts.len()).collect();
             for p in 0..self.found.parts.len() {
                 let mut queue = VecDeque::from([p]);
                 while let Some(p) = queue.pop_front() {
                     if !state.parts.contains(&p) {
-                        let _ = writeln!(out, "    {}", self.chain(p, &mut state).text());
+                        let _ = writeln!(out, "    {}", self.chain(p, &all, &mut state).text());
                         queue.extend(self.neighbours(p));
                     }
                 }
@@ -385,8 +449,52 @@ impl Sheet<'_> {
         state.order
     }
 
+    /// A chip or a module, its wires and what hangs on them.
+    fn block(&self, chip: usize, owners: &[Option<usize>], state: &mut Written) -> Vec<String> {
+        let inside = self.members(chip);
+        state.parts.extend(&inside);
+        state.order.extend(&inside);
+        let mut lines = vec![match self.module_of(chip) {
+            Some(m) => format!("{}: {}", self.names.modules[m], self.library.modules[self.modules[m].module].info.name),
+            None => self.instance(chip),
+        }];
+        let own: Vec<usize> = (0..self.found.parts.len()).filter(|p| owners[*p] == Some(chip) && !inside.contains(p)).collect();
+        for (pin, net) in self.ends(chip) {
+            self.wire(pin, net, &own, state, &mut lines);
+        }
+        for p in &own {
+            if !state.parts.contains(p) && self.passes(*p).is_some() {
+                lines.push(self.chain(*p, &own, state).text());
+            }
+        }
+        lines
+    }
+
+    /// The chip itself, or all parts of the module that it stands for.
+    fn members(&self, chip: usize) -> Vec<usize> {
+        self.module_of(chip).map_or(vec![chip], |m| self.modules[m].parts.iter().map(|(p, _)| *p).collect())
+    }
+
+    /// The wires that leave a chip or a module, each with the pin that is on it.
+    fn ends(&self, chip: usize) -> Vec<((usize, usize), usize)> {
+        let Some(m) = self.module_of(chip) else {
+            return self.wiring.of[chip].iter().enumerate().filter_map(|(pin, net)| Some(((chip, pin), (*net)?))).collect();
+        };
+        let m = &self.modules[m];
+        let inside = |at: &&(usize, usize)| m.parts.iter().any(|(p, _)| *p == at.0);
+        m.ports.iter().filter_map(|(_, net)| Some((*self.wiring.nets[*net].pins.iter().find(inside)?, *net))).collect()
+    }
+
     /// `U2, CH32V003F4P6: 32-bit microcontroller`
     fn describe(&self, p: usize) -> String {
+        if let Some(m) = self.module_of(p) {
+            let m = &self.modules[m];
+            let mut old: Vec<&str> =
+                m.parts.iter().map(|(p, _)| self.found.parts[*p].designator.as_str()).filter(|d| !d.is_empty()).collect();
+            old.sort_by_key(|d| nihilo_ir::natural(d));
+            let brief = &self.library.modules[m.module].info.brief;
+            return if old.is_empty() { brief.clone() } else { format!("{}: {brief}", old.join(", ")) };
+        }
         let part = &self.found.parts[p];
         let t = &self.library.types[part.ty];
         let old = if part.designator.is_empty() { "Not on the lists".to_string() } else { part.designator.clone() };
@@ -423,9 +531,11 @@ impl Sheet<'_> {
         let pin = self.pin(at.0, at.1);
         let next = |q: &usize| self.passes(*q).is_some() && !state.parts.contains(q);
         if let Some(name) = &n.name {
-            let hanging = own.iter().copied().filter(next).find(|q| n.kind == Kind::Signal && self.wiring.of[*q].contains(&Some(net)));
+            let on_it = |q: &usize| n.kind == Kind::Signal && self.wiring.of[*q].contains(&Some(net));
+            // Resistors on both sides of a net are better read in one line.
+            let hanging = own.iter().copied().filter(next).filter(on_it).min_by_key(|q| self.def(*q).class != PartClass::Capacitor);
             let Some(q) = hanging else { return lines.push(format!("{pin} -- {name}")) };
-            let mut chain = self.chain(q, state);
+            let mut chain = self.chain(q, &[], state);
             if chain.items.front() == Some(name) {
                 chain.items.push_front(pin);
             } else if chain.items.back() == Some(name) {
@@ -441,14 +551,15 @@ impl Sheet<'_> {
         let Some((q, other)) = n.pins.iter().copied().find(|x| *x != at) else { return };
         if self.passes(q).is_some() && !state.parts.contains(&q) {
             state.nets.remove(&net);
-            lines.push(self.chain(q, state).text());
+            lines.push(self.chain(q, &[], state).text());
         } else {
             lines.push(format!("{pin} -- {}", self.pin(q, other)));
         }
     }
 
-    /// A row of parts from one named net or pin to the next.
-    fn chain(&self, p: usize, state: &mut Written) -> Chain {
+    /// A row of parts from one named net or pin to the next. Where one of `more`
+    /// goes on from a signal, so does the row: a divider is one line.
+    fn chain(&self, p: usize, more: &[usize], state: &mut Written) -> Chain {
         let mut items: VecDeque<String> = VecDeque::from([self.instance(p)]);
         state.parts.insert(p);
         let mut own = VecDeque::from([p]);
@@ -461,7 +572,16 @@ impl Sheet<'_> {
                 let mut put = |s: String| if forward { items.push_back(s) } else { items.push_front(s) };
                 if let Some(name) = &self.wiring.nets[net].name {
                     put(name.clone());
-                    break;
+                    let Some(q) = self.beyond(at, net, forward, more, state) else { break };
+                    put(self.instance(q));
+                    state.parts.insert(q);
+                    if forward {
+                        own.push_back(q)
+                    } else {
+                        own.push_front(q)
+                    }
+                    at = q;
+                    continue;
                 }
                 if !state.nets.insert(net) {
                     break;
@@ -487,11 +607,24 @@ impl Sheet<'_> {
         Chain { items, notes: own.iter().filter_map(|p| self.remark(*p)).collect() }
     }
 
+    /// The part that takes a row on from a named signal.
+    fn beyond(&self, p: usize, net: usize, forward: bool, more: &[usize], state: &Written) -> Option<usize> {
+        let blocks = |p: usize| self.def(p).class == PartClass::Capacitor;
+        if self.wiring.nets[net].kind != Kind::Signal || blocks(p) {
+            return None;
+        }
+        let goes_on = |q: &usize| {
+            let enters = self.passes(*q).map(|(a, b)| if forward { a } else { b });
+            !state.parts.contains(q) && !blocks(*q) && enters.is_some_and(|pin| self.wiring.of[*q][pin] == Some(net))
+        };
+        more.iter().copied().find(goes_on)
+    }
+
     /// What has to be said about a part in a chain.
     fn remark(&self, p: usize) -> Option<String> {
         let part = &self.found.parts[p];
         let t = &self.library.types[part.ty];
-        let name = if part.designator.is_empty() { &self.names[p] } else { &part.designator };
+        let name = if part.designator.is_empty() { &self.names.parts[p] } else { &part.designator };
         if part.turnable {
             return Some(format!("QUESTION: which way round does {name} stand?"));
         }
@@ -507,33 +640,69 @@ impl Sheet<'_> {
         None
     }
 
-    fn usb(&self) -> Option<(usize, String)> {
-        let port = |p: &usize| self.def(*p).ports.iter().find(|x| x.interface == Interface::Usb).map(|x| x.name.clone());
-        (0..self.found.parts.len()).find_map(|p| Some((p, port(&p)?)))
+    /// The first USB socket, as the harness names it.
+    fn usb(&self) -> Option<String> {
+        let in_module = self.modules.iter().zip(&self.names.modules).find_map(|(m, name)| {
+            let ports = &self.library.modules[m.module].info.ports;
+            Some(format!("{name}.{}", ports.iter().find(|p| p.interface.as_deref() == Some("usb"))?.name))
+        });
+        let port = |p: usize| self.def(p).ports.iter().find(|x| x.interface == Interface::Usb);
+        let alone = (0..self.found.parts.len()).filter(|p| self.module_of(*p).is_none());
+        in_module.or_else(|| alone.into_iter().find_map(|p| Some(format!("{}.{}", self.names.parts[p], port(p)?.name))))
+    }
+
+    /// Supplies that nothing on the board feeds, with their voltage: what a bench has
+    /// to give them. Boards with a USB socket get theirs from there.
+    fn fed_from_outside(&self) -> Vec<(&str, f64)> {
+        if self.usb().is_some() {
+            return Vec::new();
+        }
+        let fed = |n: &crate::wiring::Net| n.pins.iter().any(|(p, pin)| self.def(*p).pins[*pin].kind == PinKind::PowerOut);
+        let one = |n: &'_ crate::wiring::Net| match n.kind {
+            Kind::Supply(Some(v)) if (0.0..=30.0).contains(&v) && !fed(n) => Some(v),
+            _ => None,
+        };
+        self.wiring.nets.iter().filter_map(|n| Some((n.name.as_deref()?, one(n)?))).take(4).collect()
     }
 
     fn harness(&self, out: &mut String) {
-        let Some((p, port)) = self.usb() else { return };
-        let _ = writeln!(
-            out,
-            "    // ASSUMED: a USB host feeds the device.\n    harness {{\n        host: UsbHost\n        host.cable -- {}.{port}\n    }}\n",
-            self.names[p]
-        );
+        if let Some(socket) = self.usb() {
+            let _ = writeln!(
+                out,
+                "    // ASSUMED: a USB host feeds the device.\n    harness {{\n        host: UsbHost\n        host.cable -- {socket}\n    }}\n"
+            );
+        }
+        let supplies = self.fed_from_outside();
+        let ground = self.wiring.ground.and_then(|g| self.wiring.nets[g].name.as_deref());
+        let Some(ground) = ground.filter(|_| !supplies.is_empty()) else { return };
+        out.push_str("    // ASSUMED: the device is fed from outside, here from a laboratory supply.\n    harness {\n");
+        for (k, (net, _)) in supplies.iter().enumerate() {
+            let name = bench(k);
+            let _ = writeln!(out, "        {name}: BenchSupply\n        {name}.P -- {net}\n        {name}.N -- {ground}");
+        }
+        out.push_str("    }\n\n");
     }
 
     fn scenario(&self, out: &mut String) {
-        let Some(supply) = self.expected() else { return };
+        let supplies = self.fed_from_outside();
+        if self.usb().is_none() && supplies.is_empty() {
+            return;
+        }
         let what = if self.firmware {
-            "Runs the image that came with the files."
+            "runs the image that came with the files"
         } else {
-            "Only the supplies: there was no firmware with the files."
+            "only the supplies, because there was no firmware with the files"
         };
-        let _ = write!(out, "\n// ASSUMED: {what} What the device should do is for you to add.\nscenario runs for 2s {{\n{supply}}}\n");
+        let _ = write!(out, "\n// ASSUMED: {what}. What the device should do is for you to add.\nscenario runs for 2s {{\n");
+        for (k, (_, volts)) in supplies.iter().enumerate() {
+            let _ = writeln!(out, "    at 0s set {}.volts {volts}V", bench(k));
+        }
+        out.push_str(&self.expected());
+        out.push_str("}\n");
     }
 
     /// What must hold when the device runs: a regulator holds its voltage.
-    fn expected(&self) -> Option<String> {
-        self.usb()?;
+    fn expected(&self) -> String {
         let mut out = String::new();
         for (n, net) in self.wiring.nets.iter().enumerate() {
             let regulated =
@@ -543,7 +712,7 @@ impl Sheet<'_> {
             // Loads pull a little.
             let _ = writeln!(out, "    expect volts {name} {:.2}V..{:.2}V from 1s", r.min * 0.97, r.max * 1.03);
         }
-        Some(out)
+        out
     }
 
     fn layout(&self, out: &mut String, order: &[usize]) {
@@ -553,18 +722,18 @@ impl Sheet<'_> {
         self.look(out);
         self.screws(out);
         out.push_str("        // The board has the test points it had.\n        test-points none\n\n");
-        let width = self.names.iter().map(String::len).max().unwrap_or(0);
+        let width = self.names.parts.iter().map(String::len).max().unwrap_or(0);
         for p in order {
             let part = &self.found.parts[*p];
             let (x, y) = (part.fit.at.0 - b.min.0, part.fit.at.1 - b.min.1);
             let rot = if (part.fit.rot).rem_euclid(360.0) == 0.0 { String::new() } else { format!(" rot {}", deg(part.fit.rot)) };
-            let _ = writeln!(out, "        place {:width$} at {} {}{rot}", self.names[*p], mm(x), mm(y));
+            let _ = writeln!(out, "        place {:width$} at {} {}{rot}", self.names.parts[*p], mm(x), mm(y));
         }
         let below: Vec<&usize> = order.iter().filter(|p| self.found.parts[**p].fit.layer == Layer::Bottom).collect();
         if !below.is_empty() {
             out.push_str("\n        // On the solder side.\n");
             for p in below {
-                let _ = writeln!(out, "        place {} bottom", self.names[*p]);
+                let _ = writeln!(out, "        place {} bottom", self.names.parts[*p]);
             }
         }
         if !self.texts.is_empty() {
@@ -588,6 +757,9 @@ impl Sheet<'_> {
         }
         if let Some(f) = self.look.finish {
             let _ = writeln!(out, "        finish {f}");
+        }
+        if let Some(h) = self.look.letters {
+            let _ = writeln!(out, "        rules {{ silk-text {} }}", mm(h));
         }
     }
 
@@ -619,6 +791,10 @@ impl Sheet<'_> {
             let _ = writeln!(out, "        hole \"{}\" at {} {}", h.size, mm(h.at.0 - b.min.0), mm(h.at.1 - b.min.1));
         }
     }
+}
+
+fn bench(k: usize) -> String {
+    if k == 0 { "bench".into() } else { format!("bench{}", k + 1) }
 }
 
 /// Parts, pins and nets in a row, and what has to be said about them.

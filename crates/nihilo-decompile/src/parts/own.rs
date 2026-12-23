@@ -131,7 +131,7 @@ pub fn draw(name: &str, lands: &[&Land], bare: &[&Hole], holes: &[Hole], frame: 
     pads.sort_by_key(order);
     let r = Rect::around(pads.iter().flat_map(|p| [(p.x - p.w / 2.0, p.y - p.h / 2.0), (p.x + p.w / 2.0, p.y + p.h / 2.0)]))
         .unwrap_or(Rect { min: (0.0, 0.0), max: (0.0, 0.0) })
-        .grown(0.25);
+        .grown(0.1);
     let courtyard = RectMm { x0: micron(r.min.0), y0: micron(r.min.1), x1: micron(r.max.0), y1: micron(r.max.1) };
     let footprint = Footprint { name: name.to_string(), pads, courtyard, ..Default::default() };
     Drawing { footprint, counted: !told, approximate, names }
@@ -251,7 +251,7 @@ pub fn new(library: &Library, drawing: Drawing, l: &Listed, class: PartClass, fi
     let two = pins.len() == 2 && drawing.footprint.pads.iter().filter(|p| p.kind != PadKind::Npth).count() == 2;
     let plated = drawing.footprint.pads.iter().any(|p| p.kind == PadKind::Tht);
     let r = drawing.footprint.courtyard;
-    let size = ((r.x1 - r.x0 - 0.5).max(0.4), (r.y1 - r.y0 - 0.5).max(0.4), 1.0);
+    let size = ((r.x1 - r.x0 - 0.2).max(0.4), (r.y1 - r.y0 - 0.2).max(0.4), 1.0);
     let middle = ((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0, 0.0);
     let body = Body { size_mm: size, offset_mm: middle, leads_mm: if plated { 1.0 } else { 0.0 }, ..Default::default() };
     let path = name.to_ascii_lowercase();
@@ -358,12 +358,9 @@ fn type_name(library: &Library, l: &Listed, class: PartClass, fitted: bool, seri
         Some(c) if c.is_ascii_digit() => format!("{kind}{base}"),
         Some(_) => base,
     };
-    let taken = |n: &str| {
-        library.types.iter().any(|t| t.def.name.eq_ignore_ascii_case(n)) || library.reserved.iter().any(|r| r.eq_ignore_ascii_case(n))
-    };
     let mut name = base.clone();
     for k in 2.. {
-        if !taken(&name) {
+        if !library.is_taken(&name) {
             break;
         }
         name = format!("{base}V{k}");

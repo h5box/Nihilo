@@ -177,7 +177,7 @@ fn ring_of(side: &Side, h: &Hole) -> Option<usize> {
     let near = side.grid.near(&Rect { min: p, max: p });
     let holds = |i: &usize| {
         let o = &side.objects[*i];
-        o.flash && o.area.iter().any(|a| nihilo_geom::contains(&[a.outer.clone().into()], p))
+        o.flash && surrounds(&o.area, h) && o.area.iter().any(|a| nihilo_geom::contains(&[a.outer.clone().into()], p))
     };
     let centred = |i: &usize| {
         bounds(&side.objects[*i].area).is_some_and(|r| distance(((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0), p) < 0.03)
@@ -186,6 +186,12 @@ fn ring_of(side: &Side, h: &Hole) -> Option<usize> {
     let holders: Vec<usize> = near.into_iter().filter(holds).collect();
     let smallest = |of: Vec<usize>| of.into_iter().min_by(|a, b| size(a).total_cmp(&size(b)));
     smallest(holders.iter().copied().filter(centred).collect()).or_else(|| smallest(holders))
+}
+
+/// Whether an area is wide enough to go all the way around a hole. A small pad with a
+/// via in it is not.
+fn surrounds(area: &[Polygon], h: &Hole) -> bool {
+    bounds(area).is_some_and(|r| (r.max.0 - r.min.0).min(r.max.1 - r.min.1) > h.diameter + 0.05)
 }
 
 fn is_via(h: &Hole, sides: &[Side; 2], found: &[Option<usize>; 2], flat: &[Vec<Land>; 2]) -> bool {
@@ -430,6 +436,46 @@ fn hull(ring: &[Point]) -> Vec<Point> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gerber;
+
+    /// Flashes of rectangles and discs (no height) as a layer.
+    fn layer(flashes: &[(Point, f64, Option<f64>)]) -> Image {
+        let mut text = String::from("%FSLAX46Y46*%\n%MOMM*%\n");
+        for (i, (at, w, h)) in flashes.iter().enumerate() {
+            let shape = h.map_or(format!("C,{w}"), |h| format!("R,{w}X{h}"));
+            let at = format!("X{:.0}Y{:.0}", at.0 * 1e6, at.1 * 1e6);
+            text += &format!("%ADD{n}{shape}*%\nD{n}*\n{at}D03*\n", n = 10 + i);
+        }
+        gerber::read(&(text + "M02*\n"))
+    }
+
+    fn found(top: &[(Point, f64, Option<f64>)], mask: &[(Point, f64, Option<f64>)], holes: &[Hole]) -> Lands {
+        let ring: Vec<_> = holes.iter().map(|h| (h.from, h.diameter + 0.3, None)).collect();
+        let layers = Layers { copper: [layer(top), layer(&ring)], mask: [Some(layer(mask)), Some(layer(&[]))], ..Default::default() };
+        let copper = [layers.copper[0].area(), layers.copper[1].area()];
+        find(&layers, holes, &Nets::new([&copper[0], &copper[1]], holes))
+    }
+
+    #[test]
+    fn vias_in_pads_are_no_holes_for_leads() {
+        let hole = |at: Point, diameter: f64| Hole { from: at, to: at, diameter, plated: Some(true), function: None };
+        // In the middle of a pad that is no wider than the hole; its ring is under
+        // the solder mask.
+        let pad = ((0.0, 0.0), 0.5, Some(0.3));
+        let small = found(&[pad, ((0.01, 0.01), 0.6, None)], &[pad], &[hole((0.01, 0.01), 0.3)]);
+        assert_eq!((small.pads.len(), small.vias.len()), (1, 1), "{small:?}");
+        assert_eq!((small.pads[0].hole, small.pads[0].form.w, small.pads[0].form.h), (None, 0.5, 0.3));
+        // Four in a pad for heat.
+        let pad = ((0.0, 0.0), 3.0, Some(3.0));
+        let four: Vec<Hole> = [(-0.7, -0.7), (0.7, -0.7), (0.7, 0.7), (-0.7, 0.7)].map(|at| hole(at, 0.3)).into();
+        let heat = found(&[pad], &[pad], &four);
+        assert_eq!((heat.pads.len(), heat.vias.len()), (1, 4), "{heat:?}");
+        // A hole for a lead, with its ring open.
+        let ring = ((5.0, 5.0), 1.7, None);
+        let lead = found(&[ring], &[ring], &[hole((5.0, 5.0), 1.0)]);
+        assert_eq!((lead.pads.len(), lead.vias.len()), (1, 0), "{lead:?}");
+        assert_eq!(lead.pads[0].hole, Some(0));
+    }
 
     #[test]
     fn measures_what_was_drawn() {
