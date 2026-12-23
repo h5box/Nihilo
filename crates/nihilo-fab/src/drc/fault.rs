@@ -64,28 +64,28 @@ impl Fault {
     fn blame_the_rule(&mut self, asked: &DesignRules, b: &BoardSpec) {
         let must = &b.rules;
         let ring = |r: &DesignRules| (r.via_mm - r.via_drill_mm) / 2.0;
-        let (asked, must, words) = match (self.code, self.rule) {
-            ("F010", _) => (asked.clearance_mm, must.clearance_mm, format!("clearance {}mm", short(must.clearance_mm))),
-            ("F011", _) => (asked.hole_clearance_mm, must.hole_clearance_mm, format!("hole-clearance {}mm", short(must.hole_clearance_mm))),
-            ("F012", "copper") => (asked.edge_mm, must.edge_mm, format!("edge {}mm", short(must.edge_mm))),
-            ("F013", _) => (asked.hole_to_hole_mm, must.hole_to_hole_mm, format!("hole-to-hole {}mm", short(must.hole_to_hole_mm))),
-            ("F014", "track" | "neck") => (asked.track_mm, must.track_mm, format!("track {}mm", short(must.track_mm))),
-            ("F014", via) => {
-                let words = format!("via {}mm drill {}mm", short(must.via_mm), short(must.via_drill_mm));
-                match via {
-                    "via" => (asked.via_mm, must.via_mm, words),
-                    "via hole" => (asked.via_drill_mm, must.via_drill_mm, words),
-                    "via ring" => (ring(asked), ring(must), words),
-                    _ => return,
-                }
-            }
+        let (word, asked, needed) = match (self.code, self.rule) {
+            ("F010", _) => ("clearance", asked.clearance_mm, must.clearance_mm),
+            ("F011", _) => ("hole-clearance", asked.hole_clearance_mm, must.hole_clearance_mm),
+            ("F012", "copper") => ("edge", asked.edge_mm, must.edge_mm),
+            ("F013", _) => ("hole-to-hole", asked.hole_to_hole_mm, must.hole_to_hole_mm),
+            ("F014", "track" | "neck") => ("track", asked.track_mm, must.track_mm),
+            ("F014", "via") => ("via", asked.via_mm, must.via_mm),
+            ("F014", "via hole") => ("via", asked.via_drill_mm, must.via_drill_mm),
+            ("F014", "via ring") => ("via", ring(asked), ring(must)),
             _ => return,
         };
-        if asked < must - EPS_MM && self.mm.is_some_and(|(is, _)| is > asked - EPS_MM) {
-            self.owners = vec![Owner::Rules];
-            let board = format!("a board {} mm thick with copper of {} um", short(b.thickness_mm), short(b.copper_um));
-            self.help = format!("write `{words}` in `rules`: the factory makes nothing finer on {board}");
+        let kept = self.mm.is_some_and(|(is, _)| is > asked - EPS_MM);
+        if !kept || asked > needed - EPS_MM {
+            return;
         }
+        let line = match word {
+            "via" => format!("via {}mm drill {}mm", short(must.via_mm), short(must.via_drill_mm)),
+            _ => format!("{word} {}mm", short(needed)),
+        };
+        let board = format!("a board {} mm thick with copper of {} um", short(b.thickness_mm), short(b.copper_um));
+        (self.rule, self.owners) = (word, vec![Owner::Rules]);
+        self.help = format!("write `{line}` in `rules`: the factory makes nothing finer on {board}");
     }
 }
 

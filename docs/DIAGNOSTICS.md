@@ -585,7 +585,8 @@ copper itself: a track belongs to the pads it touches.
 Some packages keep the board below them free, such as the sensor that must not feel the
 temperature of the copper. A track may end on a pad of the part itself, but not cross the area.
 Around screws the board is kept free on both sides, because their heads scratch through the
-solder mask.
+solder mask. An area leaves a gap around a pad with a hole, also one of its own net, and only
+four spokes cross it: solid copper on both sides would take the heat away from the iron.
 
 ### F018 - The web of solder mask is too thin
 

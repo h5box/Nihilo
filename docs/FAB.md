@@ -156,10 +156,13 @@ The limits are those for copper of 35 um. Thicker copper is etched less finely:
 
 | copper | track and gap | ring around a plated hole | solder mask between pads |
 |---|---|---|---|
-| up to 70 um | 0.16 | 0.254 | 0.2 in any colour |
-| up to 87.5 um | 0.2 | 0.254 | 0.2 |
-| up to 122.5 um | 0.25 | 0.254 | 0.2 |
-| up to 157.5 um | 0.3 | 0.254 | 0.2 |
+| up to 70 um | 0.16 | 0.25 | 0.2 in any colour |
+| up to 87.5 um | 0.2 | 0.25 | 0.2 |
+| up to 122.5 um | 0.25 | 0.25 | 0.2 |
+| up to 157.5 um | 0.3 | 0.25 | 0.2 |
+
+The factory writes 0.254 for the ring, ten thousandths of an inch. We take 0.25, as its
+drills wander far more than the difference.
 
 Beyond the tables:
 
@@ -198,9 +201,12 @@ Beyond the tables:
 wide remains: the area shrunk by half of that, pieces without a pad or via of the net
 dropped, grown again and cut with the free area. Surface pads and vias
 are joined solidly. Pads with a hole get four spokes, `power-track` wide, across a gap
-of `clearance`: solid copper on both sides takes the heat away from the iron. Where a track
-leads from the pad into the area already and would leave less than 0.12 mm beside a spoke,
-there is none. Curves become polygons that err by at most 0.005 mm, away from other copper.
+of `clearance`: solid copper on both sides takes the heat away from the iron. `drc`
+measures along the middle of the gap. Copper of the area may cover six times
+`power-track` there, as a spoke covers one and a half times its width at a corner. Where a
+track leads from the pad into the area already and would leave less than 0.12 mm beside a
+spoke, there is none. Curves become polygons that err by at most 0.005 mm, away from other
+copper.
 
 **Tracks** end in the middle of pads. None runs between two surface pads of a part that are
 closer than `track` + 2 x `clearance`, whatever its net: it would look like a solder bridge.
