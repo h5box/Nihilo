@@ -337,7 +337,8 @@ fn another_design() {
     let part = |name: &str| d.part_by_path(name).unwrap();
     let (chip, key, term) = (part("chip"), part("key"), part("term"));
     let (of_chip, of_key) = (d.parts[chip].def, d.parts[key].def);
-    let changes: [(&str, &dyn Fn(&mut Design)); 12] = [
+    type Change<'a> = (&'a str, &'a dyn Fn(&mut Design));
+    let changes: [Change; 12] = [
         ("a name", &|d| d.parts[key].path.push('2')),
         ("a wire", &|d| d.parts[chip].pins.swap(0, 1)),
         ("a net more", &|d| d.nets.push(d.nets[0].clone())),
