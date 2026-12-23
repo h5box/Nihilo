@@ -1,85 +1,38 @@
-/* A push button whose contact bounces. How long is not specified by XKB; the
- * package has the limit of a comparable switch, the same for pressing and
- * releasing. */
-#include "nh_model.h"
+#include "button.h"
 
-typedef struct contact {
-    bool pressed; /* by the finger */
-    bool closed;  /* at this moment */
-    uint8_t bounces;
-    uint32_t noise;
-    nh_time rest; /* when the last bounce is over */
-} contact;
+enum { STEADY_MS = 20 }; /* contacts like this one bounce for up to 10 ms, see package.nhl */
 
-/* 32 bits that look random (xorshift). */
-static uint32_t noise(contact *c) {
-    c->noise ^= c->noise << 13;
-    c->noise ^= c->noise >> 17;
-    c->noise ^= c->noise << 5;
-    return c->noise;
+void button_init(button_state *b, hal_pin pin, hal_mode mode) {
+    hal_pin_mode(pin, mode);
+    *b = (button_state){.pin = pin, .high = mode == HAL_IN_PULLDOWN};
 }
 
-static void set_contact(nh_part *p, contact *c, bool closed) {
-    c->closed = closed;
-    nh_tune(p, ELEM_CONTACT_CLOSED, closed);
-}
-
-/* Up to the limit, and at least a quarter of it. */
-static nh_time bouncing_time(nh_part *p, contact *c) {
-    double seconds = nh_stimulus(p, STIM_BOUNCE);
-    if (!(seconds > 0))
-        return 0;
-    nh_time limit = seconds < 1 ? (nh_time)(seconds * (double)NH_S) : NH_S;
-    return limit / 4 + limit * 3 / 4 / 1024 * (noise(c) % 1025);
-}
-
-/* The changes to come lie at random distances, the last one at the end. */
-static void plan(nh_part *p, contact *c) {
-    nh_time left = c->rest - nh_now(p);
-    if (c->bounces > 1)
-        left = left / c->bounces * (1 + noise(c) % 15) / 8;
-    nh_wake_at(p, c->bounces ? nh_now(p) + left : NH_NEVER);
-}
-
-/* The contact follows the finger at once, and then lets go and comes back a few
- * times. */
-static void move(nh_part *p, contact *c, bool pressed) {
-    c->pressed = pressed;
-    if (c->closed != pressed)
-        set_contact(p, c, pressed);
-    nh_time time = bouncing_time(p, c);
-    c->bounces = time ? (uint8_t)(2 + 2 * (noise(c) % 4)) : 0;
-    c->rest = nh_now(p) + time;
-    plan(p, c);
-}
-
-static void power(nh_part *p, void *state, bool on) {
-    contact *c = state;
-    if (!on)
+/* The button follows the contact when that has not changed for long enough. Of the milliseconds
+ * that hal_millis() has counted the first may have been short. */
+static void look(button_state *b) {
+    uint32_t now = hal_millis();
+    bool closed = hal_pin_read(b->pin) == b->high;
+    if (closed != b->closed) {
+        b->closed = closed;
+        b->changed = now;
+    }
+    if (closed == b->down || now - b->changed <= STEADY_MS)
         return;
-    c->noise = 0x9e3779b9;
-    c->pressed = nh_stimulus(p, STIM_PRESSED) >= 0.5;
-    set_contact(p, c, c->pressed);
+    b->down = closed;
+    if (closed) {
+        b->began = b->changed;
+        b->news = true;
+    }
 }
 
-static void wake(nh_part *p, void *state) {
-    contact *c = state;
-    set_contact(p, c, !c->closed);
-    c->bounces--;
-    plan(p, c);
+bool button_pressed(button_state *b) {
+    look(b);
+    bool news = b->news;
+    b->news = false;
+    return news;
 }
 
-static void stimulus(nh_part *p, void *state, int index, double value) {
-    contact *c = state;
-    bool pressed = value >= 0.5;
-    if (index == STIM_PRESSED && pressed != c->pressed)
-        move(p, c, pressed);
+uint32_t button_held(button_state *b) {
+    look(b);
+    return b->down ? hal_millis() - b->began : 0;
 }
-
-const nh_model button = {
-    .name = "button",
-    .state_size = sizeof(contact),
-    .power = power,
-    .wake = wake,
-    .stimulus = stimulus,
-};
