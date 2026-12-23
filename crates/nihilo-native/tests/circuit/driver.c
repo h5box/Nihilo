@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/resource.h>
 #include <time.h>
 
 extern const double driver_params[];
@@ -262,6 +263,8 @@ static void ask(uint64_t *seed, nh_time t) {
 }
 
 int main(int argc, char **argv) {
+    /* Seconds. No run takes that long, unless it hangs. */
+    setrlimit(RLIMIT_CPU, &(struct rlimit){10, 20});
     uint64_t slice = 0, moves = 0, asks = 0;
     nh_fidelity fidelity = NH_EXACT;
     bool timed = false;

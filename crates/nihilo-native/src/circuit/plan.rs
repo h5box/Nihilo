@@ -159,18 +159,22 @@ pub enum MeterKind {
     Through(PartId),
     /// Into its supply pin.
     Amps(PartId),
-    Heat(PartId),
     /// Through the output stage of a pin, by number.
     Stage(usize),
     /// Current and power delivered by the supplies of the harness.
     Source,
     Power,
+    Heat(PartId),
     Volts(PartId),
     /// Current out of a supply node.
     Draw(NodeId),
 }
 
 impl MeterKind {
+    /// Added up by the formula for charge.
+    pub fn is_current(self) -> bool {
+        self < MeterKind::Heat(0)
+    }
     /// Added up over time.
     pub fn is_summed(self) -> bool {
         self < MeterKind::Volts(0)
