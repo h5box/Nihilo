@@ -274,7 +274,7 @@ details[open] > summary > .kind::before { transform: rotate(45deg); }
 /* Cost and test */
 .big { font-size: 30px; font-weight: 600; letter-spacing: -.01em; }
 .bars { display: grid; gap: 14px; margin: 18px 0; }
-.bars li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 92px 68px; gap: 0 14px; align-items: center; }
+.bars li { display: grid; grid-template-columns: clamp(150px, 21vw, 238px) minmax(0, 1fr) 92px 68px; gap: 0 14px; align-items: center; }
 .bars .label::first-letter, .missed li::first-letter { text-transform: uppercase; }
 .card > .bars:first-child { margin-top: 2px; }
 .bars.found li { grid-template-columns: 270px minmax(0, 1fr) 90px; }

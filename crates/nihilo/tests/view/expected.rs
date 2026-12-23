@@ -326,7 +326,7 @@ fn bars(c: &CostReport) -> Vec<Value> {
         "set-up and stencil" => "setting up the machines",
         "feeders" => "loading the parts into the machine",
         "surface joints" => "soldering by machine",
-        "joints by hand" => "soldering by hand",
+        "joints by hand" => "soldering by hand at the factory",
         "printed plastic" => "plastic for the enclosure",
         other => other,
     };
@@ -338,6 +338,10 @@ fn bars(c: &CostReport) -> Vec<Value> {
     all.into_iter().map(|(what, each, text)| json!([what, usd(each), percent(each, c.total_usd), basis(text)])).collect()
 }
 
+/// What the factory leaves to whoever orders: the transistor of which nobody knows
+/// how it lies, the display and its pins.
+const OWN: [&str; 3] = ["Q1", "U3", "U3-1"];
+
 fn bom(c: &CostReport) -> Vec<Value> {
     let mut lines: Vec<&BomLine> = c.lines.iter().collect();
     lines.sort_by(|a, b| b.usd.unwrap().total_cmp(&a.usd.unwrap()));
@@ -346,8 +350,12 @@ fn bom(c: &CostReport) -> Vec<Value> {
         if let Some(v) = l.value {
             what = format!("{what} {v}");
         }
-        if l.source.by_hand {
-            what += " by hand";
+        // Equal parts share a line even if the factory fits only some of them.
+        let own: Vec<&str> = l.refdes.iter().map(String::as_str).filter(|r| OWN.contains(r)).collect();
+        match own.len() {
+            0 => {}
+            n if n == l.refdes.len() => what += " solder it yourself",
+            _ => what += &format!(" {}: solder it yourself", own.join(", ")),
         }
         json!([
             l.refdes.join(", "),
@@ -420,8 +428,7 @@ fn missed(d: &Design, c: &Coverage) -> Vec<String> {
 /// Titles, and how many of what the sentence below speaks of.
 fn gaps(s: &Show) -> Vec<(&'static str, String)> {
     let d = &s.design;
-    let (by_hand, placed): (Vec<_>, Vec<_>) = d.real_parts().partition(|(_, p)| p.source.by_hand);
-    let copper = placed.iter().filter(|(id, _)| d.def(*id).class == PartClass::TestPoint).count();
+    let placed = d.real_parts().filter(|(id, p)| d.def(*id).class != PartClass::TestPoint && !OWN.contains(&p.refdes.as_str()));
     // The slots of the socket are 0.6 mm wide, where pages of the factory disagree.
     let slots =
         d.real_parts().flat_map(|(id, _)| &d.footprint(id).pads).filter(|p| p.drill.is_some_and(|(w, h)| w != h && w.min(h) == 0.6));
@@ -432,9 +439,9 @@ fn gaps(s: &Show) -> Vec<(&'static str, String)> {
         always("Nothing has been built yet"),
         counted("Situations nobody described", s.runs.len()),
         always("Real parts"),
-        counted("How the machine turns the parts", placed.len() - copper),
+        counted("How the machine turns the parts", placed.count()),
         counted("Narrow slots", slots.count()),
-        counted("Work by hand", by_hand.len()),
+        counted("What you solder yourself", OWN.len()),
         counted("Mistakes the factory test misses", missed),
         always("Other mistakes in assembly"),
         always("Real temperatures"),

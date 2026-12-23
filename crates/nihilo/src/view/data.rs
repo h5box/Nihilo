@@ -205,7 +205,8 @@ pub struct PartText<'a> {
     pub lcsc: Option<&'a str>,
     /// Exists only in the simulated world around the device.
     pub outside: bool,
-    pub by_hand: bool,
+    /// Bought and soldered by whoever orders.
+    pub own: bool,
     pub below: bool,
     /// Price of one piece in this order, accessories included.
     pub usd: Option<f64>,
@@ -232,6 +233,7 @@ fn parts<'a>(s: &Scene<'a>) -> Vec<PartText<'a>> {
         Some(c) => c.lines.clone(),
         None => d.bom(d.limits.quantity),
     };
+    let own = own(d);
     let of = |(id, p): (PartId, &'a Part)| {
         let def = d.def(id);
         let outside = def.is_virtual();
@@ -246,7 +248,7 @@ fn parts<'a>(s: &Scene<'a>) -> Vec<PartText<'a>> {
             mpn: &p.source.mpn,
             lcsc: p.source.lcsc.as_deref(),
             outside,
-            by_hand: p.source.by_hand,
+            own: own.contains_key(&p.refdes),
             below: s.layout.and_then(|l| l.placement(id)).map_or(d.is_below(id), |p| p.layer == Layer::Bottom),
             usd: if outside { None } else { price(&lines, &p.refdes) },
             heat: warm.get(&id).copied(),
@@ -254,6 +256,20 @@ fn parts<'a>(s: &Scene<'a>) -> Vec<PartText<'a>> {
         }
     };
     d.parts.iter().enumerate().map(of).collect()
+}
+
+/// What whoever orders buys and solders, by designator, with the number of pieces.
+/// The factory fits only what it knows by a number and of which somebody told how
+/// it lies, and never what is bought along with a part.
+fn own(d: &Design) -> BTreeMap<String, u32> {
+    let fitted = |s: &Sourcing| !s.by_hand && s.lcsc.is_some() && s.cpl.is_some();
+    let mut out = BTreeMap::new();
+    for (id, p) in d.real_parts().filter(|(id, _)| d.def(*id).class != PartClass::TestPoint) {
+        out.extend((!fitted(&p.source)).then(|| (p.refdes.clone(), 1)));
+        let along = d.def(id).accessories.iter().enumerate();
+        out.extend(along.map(|(i, a)| (format!("{}-{}", p.refdes, i + 1), a.count)));
+    }
+    out
 }
 
 /// Of a part and of what is bought with it, `U3` and `U3-1`.
@@ -445,6 +461,8 @@ pub struct Line<'a> {
     pub text: Option<String>,
     /// What the line adds to the price of one device.
     pub each_usd: Option<f64>,
+    /// Those that whoever orders buys and solders.
+    pub own: Vec<&'a str>,
 }
 
 fn cost<'a>(d: &Design, c: &'a CostReport) -> Cost<'a> {
@@ -457,8 +475,10 @@ fn cost<'a>(d: &Design, c: &'a CostReport) -> Cost<'a> {
     items.push(Item { what: None, usd: c.parts_usd, percent: percent(c.parts_usd), basis: None });
     items.sort_by(|a, b| b.usd.total_cmp(&a.usd));
     let each = |l: &BomLine| l.usd.map(|u| u / f64::from(c.quantity.max(1)));
-    let mut lines: Vec<Line> =
-        c.lines.iter().map(|line| Line { line, text: line.value.map(|v| v.to_string()), each_usd: each(line) }).collect();
+    let own = own(d);
+    let mine = |l: &'a BomLine| l.refdes.iter().map(String::as_str).filter(|r| own.contains_key(*r)).collect();
+    let line = |l: &'a BomLine| Line { line: l, text: l.value.map(|v| v.to_string()), each_usd: each(l), own: mine(l) };
+    let mut lines: Vec<Line> = c.lines.iter().map(line).collect();
     lines.sort_by(|a, b| b.each_usd.unwrap_or(f64::INFINITY).total_cmp(&a.each_usd.unwrap_or(f64::INFINITY)));
     Cost { fact: cost_fact(d, c), items, lines, as_of: c.as_of.as_deref() }
 }
@@ -560,9 +580,9 @@ pub enum Gap<'a> {
     Prices {
         as_of: Option<&'a str>,
     },
-    /// Soldered by hand after the machine.
+    /// Pieces that whoever orders buys and solders.
     Hand {
-        count: usize,
+        count: u32,
     },
     /// Assembly mistakes that the factory test lets through.
     Mistakes {
@@ -593,7 +613,8 @@ fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec
         out.push(Gap::Situations { count: s.runs.len(), attacked: s.attacks.is_some() });
     }
     out.push(Gap::Models);
-    let placed = d.real_parts().filter(|(id, p)| !p.source.by_hand && d.def(*id).class != PartClass::TestPoint);
+    let own = own(d);
+    let placed = d.real_parts().filter(|(id, p)| !own.contains_key(&p.refdes) && d.def(*id).class != PartClass::TestPoint);
     match placed.count() {
         0 => {}
         count => out.push(Gap::Angles { count }),
@@ -606,7 +627,7 @@ fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec
         0 => {}
         count => out.push(Gap::Slots { count }),
     }
-    match d.real_parts().filter(|(_, p)| p.source.by_hand).count() {
+    match own.values().sum() {
         0 => {}
         count => out.push(Gap::Hand { count }),
     }

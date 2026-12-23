@@ -22,7 +22,11 @@ const ZOO: &str = include_str!("view/zoo.nhl");
 
 /// The example with everything there is to show, and its page.
 static WHOLE: LazyLock<(Show, String)> = LazyLock::new(|| {
-    let show = Show::whole(sentinel());
+    let mut design = sentinel();
+    // The factory cannot fit what comes without an angle.
+    let q = design.part_by_path("buzzer.q").unwrap();
+    design.parts[q].source.cpl = None;
+    let show = Show::whole(design);
     let text = page(&show.scene());
     (show, text)
 });
