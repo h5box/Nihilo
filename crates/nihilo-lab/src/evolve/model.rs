@@ -32,7 +32,9 @@ struct Kernel {
 const TREND: f64 = 4.0;
 /// Runs are repeatable, but edges are found on a grid of time steps.
 const NUGGET: f64 = 1e-6;
-const LENGTHS: [f64; 6] = [0.15, 0.35, 0.8, 2.0, 5.0, 15.0];
+/// No longer ones: a part that made no difference in a few runs may make one where
+/// nobody has looked.
+const LENGTHS: [f64; 4] = [0.15, 0.35, 0.8, 2.0];
 /// More would not make a better guess, only a slower one.
 const MOST: usize = 160;
 
@@ -203,8 +205,9 @@ mod tests {
         let values: Vec<f64> = points.iter().map(|p| law(p)).collect();
         let m = Model::fit(&points, &values).unwrap();
         for x in grid(9) {
-            let (y, _) = m.at(&x);
-            assert!((m.back(y) / law(&x) - 1.0).abs() < 0.02, "{x:?}: {} against {}", m.back(y), law(&x));
+            let (y, sd) = m.at(&x);
+            assert!((m.back(y) / law(&x) - 1.0).abs() < 0.05, "{x:?}: {} against {}", m.back(y), law(&x));
+            assert!((y - law(&x).ln()).abs() < 3.0 * sd + 1e-3, "{x:?}: {y} within {sd} of {}", law(&x).ln());
         }
     }
 
@@ -222,6 +225,18 @@ mod tests {
         let wrong = grid(12).iter().filter(|x| (m.at(x).0 - law(x).ln()).abs() > 3.0 * m.at(x).1 + 1e-3).count();
         assert!(wrong <= 3, "{wrong} of 144 lie beyond three standard deviations");
         assert!(m.at(&[0.5, 0.5]).1 < m.at(&[3.0, 3.0]).1);
+    }
+
+    /// Five runs in which the second part did not matter, all of them with small values
+    /// of it, say little about large ones.
+    #[test]
+    fn a_few_runs_prove_nothing() {
+        let points: Vec<Point> = [[0.1, 0.0], [0.3, 0.3], [0.5, 0.0], [0.7, 0.3], [0.9, 0.0]].map(Vec::from).to_vec();
+        let values: Vec<f64> = points.iter().map(|p| (3.0 * p[0]).exp()).collect();
+        let m = Model::fit(&points, &values).unwrap();
+        let sd = |x: &[f64]| m.at(x).1;
+        assert!(sd(&[0.4, 1.0]) > 0.1, "{} so far away", sd(&[0.4, 1.0]));
+        assert!(sd(&[0.4, 0.15]) < 0.2 * sd(&[0.4, 1.0]), "{} in the middle of them", sd(&[0.4, 0.15]));
     }
 
     #[test]

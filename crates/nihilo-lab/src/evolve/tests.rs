@@ -19,7 +19,7 @@ struct Circuit {
 const OHMS: [f64; 17] = [100.0, 220.0, 330.0, 470.0, 680.0, 1e3, 1.5e3, 2.2e3, 3.3e3, 4.7e3, 5.1e3, 6.8e3, 10e3, 22e3, 47e3, 100e3, 1e6];
 /// Capacitors, the voltage that leaves half of each, and prices.
 const FARADS: [f64; 8] = [1e-9, 1e-8, 1e-7, 1e-6, 2.2e-6, 4.7e-6, 1e-5, 2.2e-5];
-const HALVES: [f64; 8] = [99.0, 99.0, 99.0, 11.25, 4.5, 7.55, 5.1, 3.85];
+const HALVES: [f64; 8] = [99.0, 99.0, 99.0, 11.25, 4.5, 7.55, 5.1, 4.5];
 const PRICES: [f64; 8] = [28e-4, 29e-4, 27e-4, 31e-4, 31e-4, 42e-4, 45e-4, 67e-4];
 
 /// Nearest entry of a list, also from the ends of a tolerance.
