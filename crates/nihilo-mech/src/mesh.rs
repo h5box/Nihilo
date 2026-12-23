@@ -11,8 +11,10 @@ pub struct Mesh {
     pub triangles: Vec<[u32; 3]>,
 }
 
-/// How far chords may be from the arcs they stand for: finer than any printer.
-const ERROR_MM: f64 = 0.01;
+/// How far chords may be from the arcs they stand for. The first is finer than
+/// any printer; the others are for solids where chords would cross because two
+/// side faces almost touch.
+const ERRORS_MM: [f64; 4] = [0.01, 0.001, 1e-4, 1e-5];
 
 /// Points on a nanometre grid, so that faces agree on them exactly.
 type Key = (i64, i64);
@@ -23,34 +25,37 @@ fn key(p: (f64, f64)) -> Key {
 
 struct Builder<'a> {
     b: &'a Boundary,
+    error: f64,
     index: HashMap<(Key, usize), u32>,
     mesh: Mesh,
+}
+
+impl Mesh {
+    /// Whether every side of every triangle belongs to one other triangle, the
+    /// other way round.
+    pub fn is_closed(&self) -> bool {
+        let mut sides: HashMap<(u32, u32), (u32, u32)> = HashMap::new();
+        for [a, b, c] in &self.triangles {
+            for (p, q) in [(a, b), (b, c), (c, a)] {
+                let n = sides.entry((*p.min(q), *p.max(q))).or_default();
+                if p < q { n.0 += 1 } else { n.1 += 1 }
+            }
+        }
+        sides.values().all(|n| *n == (1, 1))
+    }
 }
 
 impl Solid {
     pub fn mesh(&self) -> Mesh {
         let b = Boundary::of(self);
-        let mut m = Builder { b: &b, index: HashMap::new(), mesh: Mesh::default() };
-        for f in &b.faces {
-            match f.surface {
-                Surface::Flat { level, up } => {
-                    let mut rings = f.loops.iter().map(|l| m.along(l));
-                    let mut p = Polygon { outer: rings.next().unwrap_or_default(), holes: rings.collect() };
-                    if !up {
-                        p.outer.reverse();
-                        p.holes.iter_mut().for_each(|h| h.reverse());
-                    }
-                    let (points, triangles) = nihilo_geom::triangulate(&p);
-                    let ids: Vec<u32> = points.iter().map(|q| m.vertex(key(*q), level)).collect();
-                    for [i, j, k] in triangles {
-                        let t = if up { [i, j, k] } else { [i, k, j] };
-                        m.mesh.triangles.push(t.map(|v| ids[v as usize]));
-                    }
-                }
-                _ => m.side(&f.loops[0]),
+        let mut mesh = Mesh::default();
+        for error in ERRORS_MM {
+            mesh = Builder::run(&b, error);
+            if mesh.is_closed() {
+                break;
             }
         }
-        m.mesh
+        mesh
     }
 
     /// Binary STL.
@@ -76,6 +81,32 @@ impl Solid {
 }
 
 impl Builder<'_> {
+    fn run(b: &Boundary, error: f64) -> Mesh {
+        let mut m = Builder { b, error, index: HashMap::new(), mesh: Mesh::default() };
+        for f in &b.faces {
+            match f.surface {
+                Surface::Flat { level, up } => m.flat(&f.loops, level, up),
+                _ => m.side(&f.loops[0]),
+            }
+        }
+        m.mesh
+    }
+
+    fn flat(&mut self, loops: &[Vec<Use>], level: usize, up: bool) {
+        let mut rings = loops.iter().map(|l| self.along(l));
+        let mut p = Polygon { outer: rings.next().unwrap_or_default(), holes: rings.collect() };
+        if !up {
+            p.outer.reverse();
+            p.holes.iter_mut().for_each(|h| h.reverse());
+        }
+        let (points, triangles) = nihilo_geom::triangulate(&p);
+        let ids: Vec<u32> = points.iter().map(|q| self.vertex(key(*q), level)).collect();
+        for [i, j, k] in triangles {
+            let t = if up { [i, j, k] } else { [i, k, j] };
+            self.mesh.triangles.push(t.map(|v| ids[v as usize]));
+        }
+    }
+
     fn vertex(&mut self, k: Key, level: usize) -> u32 {
         *self.index.entry((k, level)).or_insert_with(|| {
             let z = self.b.levels[level];
@@ -95,7 +126,7 @@ impl Builder<'_> {
                 Curve::Upright { .. } => continue,
             };
             let (from, to) = (self.b.corners[a], self.b.corners[b]);
-            let mut points = Edge { from, to, arc }.points(ERROR_MM);
+            let mut points = Edge { from, to, arc }.points(self.error);
             if !u.forward {
                 points.remove(0);
                 points.reverse();
@@ -164,21 +195,22 @@ fn positions(chain: &[(f64, f64)]) -> Vec<f64> {
 mod tests {
     use super::*;
     use crate::tests::samples;
+    use nihilo_geom::exact::{circle, rounded_rect};
 
-    /// Every side of every triangle belongs to one other triangle, the other way
-    /// round, and the triangles enclose the right volume.
+    /// A hole that reaches 0.01 mm past the side of a window: the plate ends
+    /// there in two corners with almost no angle.
+    fn thin() -> Solid {
+        let mut s = Solid::new("thin", "");
+        s.add(0.0, 2.0, &[rounded_rect((0.0, 0.0), (30.0, 20.0), 3.0)]);
+        s.cut(0.0, 2.0, &[rounded_rect((10.0, 4.0), (13.0, 14.0), 0.5), circle((11.85, 13.0), 1.86)]);
+        s
+    }
+
     #[test]
     fn meshes_are_closed() {
-        for s in samples() {
+        for s in samples().into_iter().chain([thin()]) {
             let m = s.mesh();
-            let mut sides: HashMap<(u32, u32), i32> = HashMap::new();
-            for t in &m.triangles {
-                for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
-                    *sides.entry((a.min(b), a.max(b))).or_default() += if a < b { 1 } else { 0x1_0000 };
-                }
-            }
-            let open = sides.values().filter(|n| **n != 0x1_0001).count();
-            assert_eq!(open, 0, "{} of {} sides in {}", open, sides.len(), s.name);
+            assert!(m.is_closed(), "{}", s.name);
             let volume: f64 = m
                 .triangles
                 .iter()
