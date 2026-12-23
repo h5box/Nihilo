@@ -678,6 +678,75 @@ The device did not survive as well as it has to: most attacks may disturb it for
 it has to recover by itself, and nothing may be damaged. `nihilo redteam NAME` repeats a single
 attack and shows its waves.
 
+### R002 - A spark destroys something
+
+A contact discharge of 4 or 8 kV into a contact of a connector (IEC 61000-4-2: 150 pF behind
+330 ohm) drives more current or more charge through the protection of a pin than the pin is
+rated for: `esd-hbm` volts across 1500 ohm, and the charge of 100 pF at that voltage; 2 kV
+where the datasheet says nothing. Or it exceeds the `absolute` voltage of a pin without
+protection, or the `esd-contact` rating of a part that is there to take it. A TVS diode from
+the contact to ground, right at the connector (`diode/smf5v0a`), takes the spark; a series
+resistor behind it keeps the rest away from the chip. `data.value` and `data.limit` are the
+two numbers.
+
+### R003 - An attack drives something beyond its rating
+
+As S003, but only while somebody does what connectors allow: a contact on ground or on a
+supply, a foreign or reversed supply, a hot day. The message names what is overloaded, by how
+much, whose limit it is, and what helps. Averages (heat, average current) of less than a second
+are taken over a second, because parts need time to get hot.
+
+### R004 - The device does not find back to work
+
+The attack is over, and for 10 seconds the device did not keep the promises of the scenario
+that is named; before the attack it kept them at any time. `data.symptoms` tells in what
+state it is: supplies that are missing, bus lines that stay low, whether the firmware runs.
+`data.power_cut_helps` tells whether it works again once its supply was gone for 2 seconds.
+In the field somebody has to go there.
+
+### R005 - The device stumbles over something it must not notice
+
+Pieces within their tolerance, weather within `limits { ambient .. }`, a supply within what
+USB or the supply allows, a contact that bounces as long as its package says, a sensor at the
+end of its range: all this is everyday life, and a promise was broken meanwhile. The message
+has what was expected and what was seen.
+
+### R006 - An attack brings an input to a level nobody guarantees
+
+As S006. The simulated chip took it well, another piece may not. A warning, whatever became
+of the device.
+
+### R007 - An attack could not be simulated
+
+The simulator gave up, for the reason given, or the attack has nothing to take hold of: a
+supply of the harness without a source whose voltage could be changed. The device has not
+survived this attack; nobody knows.
+
+### R008 - Nobody can say whether the device works
+
+After an attack the device has to keep the promises of its own scenarios again. Here no
+scenario promises anything that a dead device, or one whose firmware stands still, would fail
+to do when it begins while the device is at work: there is none, or it only holds right after
+power-up. Write one about what the device does all the time: what it says, shows, switches.
+Until then the attacks tell what is damaged and nothing else, and none counts as survived.
+
+### R009 - Contacts that were not struck
+
+A spark into ground lifts the whole device above its surroundings, which a simulation of the
+device alone cannot show. Contacts on nothing lead nowhere as long as the board isolates
+them. Both are left to a measurement on the finished device.
+
+### R010 - A part complains during an attack
+
+As S002: the model of a part saw something its datasheet does not cover, for instance a
+command that exists only because a glitch made it up. What the real part does then is not
+known, so that the device came back in simulation is a hint and no proof.
+
+### R011 - An attack makes the stack run into the data
+
+As S005: stack and data together needed more RAM than there is. Usually a buffer grows with
+what comes in from outside. Whatever the device did afterwards is luck.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written
