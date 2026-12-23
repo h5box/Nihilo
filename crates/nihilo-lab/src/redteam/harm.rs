@@ -102,12 +102,14 @@ fn limits(d: &Design, n: &NodeReport, hottest: Option<f64>) -> Vec<Overload> {
 pub fn nearly(d: &Design, n: &NodeReport, seconds: f64, attack: f64, hottest: Option<f64>) -> Vec<Overload> {
     // The solver leaves a millivolt, and protection has 2 ohm.
     const VOLTS: f64 = 1.01;
+    const BELOW_GROUND: f64 = 0.01;
     const CLAMP_AMPS: f64 = 0.6e-3;
     const AMPS: f64 = 1.05;
     let crowded = seconds / attack.min(seconds).max(HEAT_SECONDS);
     let mut n = n.clone();
     for s in &mut n.pins {
         s.max_volts *= VOLTS;
+        s.min_volts -= BELOW_GROUND;
         s.drive_amps *= AMPS;
         if s.clamp_sustained_amps > 0.0 {
             s.clamp_sustained_amps += CLAMP_AMPS;
@@ -135,8 +137,10 @@ pub fn worst(all: impl IntoIterator<Item = Overload>) -> Vec<Overload> {
     out
 }
 
+/// Too much and too little of the same are two things.
 fn is_same(a: &Overload, b: &Overload) -> bool {
-    (&a.subject, a.what) == (&b.subject, b.what)
+    let is_above = |o: &Overload| o.value > o.limit;
+    (&a.subject, a.what, is_above(a)) == (&b.subject, b.what, is_above(b))
 }
 
 fn excess(o: &Overload) -> f64 {
@@ -164,13 +168,8 @@ pub fn amount(o: &Overload, value: f64) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::super::sample::healthy;
     use super::*;
-    use nihilo_lang::{Project, compile};
-
-    fn sample() -> Design {
-        let c = compile(&Project::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel").as_ref()).unwrap());
-        c.design.unwrap()
-    }
 
     /// A device at which nothing happens, but for what one pin and one part suffer.
     fn report(d: &Design, pin: PinStress, part: PartId, load: PartStress) -> NodeReport {
@@ -208,7 +207,7 @@ mod tests {
     /// The processor is rated for 4 kV of the human body model: 2.67 A and 0.4 uC.
     #[test]
     fn what_a_pin_takes_of_a_spark() {
-        let d = sample();
+        let d = healthy(&[]);
         let net = d.net_by_name("GND").unwrap();
         let what = |amps, coulombs| -> Vec<_> {
             let n = report(&d, spark(&d, "mcu.PD6", amps, coulombs), 0, PartStress::default());
@@ -224,7 +223,7 @@ mod tests {
     /// 1/8 W kills a resistor of 1/10 W, but not within a tenth of a second.
     #[test]
     fn heat_takes_time() {
-        let d = sample();
+        let d = healthy(&[]);
         let part = d.part_by_path("rled").unwrap();
         let load = PartStress { avg_watts: 0.125, ..PartStress::default() };
         let n = report(&d, spark(&d, "mcu.PD6", 0.0, 0.0), part, load);
@@ -244,10 +243,33 @@ mod tests {
             limit: 4e-3,
             unit: Unit::Ampere,
         };
-        let own = worst([load("mcu.PD6", 4.03e-3), load("mcu.PD6", -4.1e-3)]);
-        assert_eq!(own.iter().map(|o| o.value).collect::<Vec<_>>(), [-4.1e-3]);
+        let own = worst([load("mcu.PD6", 4.03e-3), load("mcu.PD6", 4.1e-3)]);
+        assert_eq!(own.iter().map(|o| o.value).collect::<Vec<_>>(), [4.1e-3]);
         let news = |subject: &str, value| is_news(&load(subject, value), &own);
         assert!(!news("mcu.PD6", 4.4e-3) && news("mcu.PD6", 5.2e-3) && news("mcu.PD5", 4.1e-3));
+    }
+
+    /// Who dips a little below ground is still killed by too much.
+    #[test]
+    fn two_limits_of_one_pin() {
+        let volts = |value, limit| {
+            let subject = "env.VDD".into();
+            Overload { part: 0, subject, what: "voltage", value, limit, unit: Unit::Volt }
+        };
+        let (low, high) = (volts(-0.36, -0.3), volts(5.0, 4.0));
+        assert!(is_news(&high, std::slice::from_ref(&low)) && is_news(&low, std::slice::from_ref(&high)));
+        assert_eq!(worst([low, high]).len(), 2);
+    }
+
+    /// What is 10 mV within its limits with coarse tolerances is worth a second look.
+    #[test]
+    fn close_to_either_limit() {
+        let d = healthy(&[]);
+        let near = |min_volts, max_volts| {
+            let supply = PinStress { min_volts, max_volts, clamp_amps: 0.0, ..spark(&d, "env.VDD", 0.0, 0.0) };
+            nearly(&d, &report(&d, supply, 0, PartStress::default()), 1.0, 1.0, None).len()
+        };
+        assert_eq!([near(0.0, 3.3), near(-0.295, 3.3), near(0.0, 3.99)], [0, 1, 1]);
     }
 
     /// A regulator at 145 of 150 degrees keeps its limit, so 155 are worth a second look.

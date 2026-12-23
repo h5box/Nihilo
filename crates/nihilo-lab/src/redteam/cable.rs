@@ -188,13 +188,8 @@ pub fn exchange(d: &Design, p: &Pair, crossed: bool) -> Vec<Move> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::sample::healthy;
     use super::*;
-    use nihilo_lang::{Project, compile};
-
-    fn sample() -> Design {
-        let c = compile(&Project::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel").as_ref()).unwrap());
-        c.design.unwrap()
-    }
 
     /// Every pin is on the net that lists it, and the other way round.
     fn assert_consistent(d: &Design) {
@@ -207,7 +202,7 @@ mod tests {
 
     #[test]
     fn a_plug_separates_the_harness_from_the_device() {
-        let d = sample();
+        let d = healthy(&[]);
         let vbus = d.net_by_name("VBUS").unwrap();
         let cut = with_plugs(&d, [vbus, vbus]);
         assert_consistent(&cut);
@@ -222,7 +217,7 @@ mod tests {
 
     #[test]
     fn neighbouring_wires_change_places() {
-        let d = sample();
+        let d = healthy(&[("    link.P1 -- GND\n", "    link.P1 -- GND\n    link.P4 -- V3V3\n")]);
         let names: Vec<_> = pairs(&d).into_iter().map(|p| p.names).collect();
         let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
         assert_eq!(names, [pair("link.P2", "link.P3"), pair("link.P3", "link.P4")]);
