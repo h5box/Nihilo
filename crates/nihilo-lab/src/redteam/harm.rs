@@ -128,3 +128,76 @@ pub fn amount(o: &Overload, value: f64) -> String {
     let rounded = format!("{value:.3e}").parse().unwrap_or(value);
     if o.what == SPARK_COULOMBS { format!("{}C", format_si(rounded, Unit::One)) } else { format_si(rounded, o.unit) }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::{Project, compile};
+
+    fn sample() -> Design {
+        let c = compile(&Project::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel").as_ref()).unwrap());
+        c.design.unwrap()
+    }
+
+    /// A device at which nothing happens, but for what one pin and one part suffer.
+    fn report(d: &Design, pin: PinStress, part: PartId, load: PartStress) -> NodeReport {
+        let mut parts = vec![PartStress::default(); d.parts.len()];
+        parts[part] = load;
+        NodeReport {
+            consoles: Default::default(),
+            log: Vec::new(),
+            supply: SupplyUse::default(),
+            parts,
+            pins: vec![pin],
+            nets: vec![NetStress::default(); d.nets.len()],
+            frames: Vec::new(),
+            firmware: None,
+            waves: Vec::new(),
+        }
+    }
+
+    fn spark(d: &Design, path: &str, clamp_amps: f64, clamp_coulombs: f64) -> PinStress {
+        let (part, pin) = path.split_once('.').unwrap();
+        let part = d.part_by_path(part).unwrap();
+        PinStress {
+            pin: PinRef { part, pin: d.def(part).pin(pin).unwrap() },
+            min_volts: 0.0,
+            max_volts: 3.9,
+            over_supply_volts: 0.6,
+            drive_amps: 0.0,
+            clamp_amps,
+            clamp_coulombs,
+            clamp_sustained_amps: 0.0,
+            doubtful: 0,
+        }
+    }
+
+    /// The processor is rated for 4 kV of the human body model: 2.67 A and 0.4 uC.
+    #[test]
+    fn what_a_pin_takes_of_a_spark() {
+        let d = sample();
+        let net = d.net_by_name("GND").unwrap();
+        let what = |amps, coulombs| -> Vec<_> {
+            let n = report(&d, spark(&d, "mcu.PD6", amps, coulombs), 0, PartStress::default());
+            struck(&d, &n, net, 8e3).into_iter().map(|o| (o.subject, o.what)).collect()
+        };
+        let pin = || "mcu.PD6".to_string();
+        assert!(what(2.6, 0.39e-6).is_empty());
+        assert_eq!(what(2.7, 0.39e-6), [(pin(), SPARK_AMPS)]);
+        assert_eq!(what(2.6, 0.41e-6), [(pin(), SPARK_COULOMBS)]);
+        assert_eq!(what(9.6, 1.2e-6), [(pin(), SPARK_AMPS)], "the one that is exceeded further");
+    }
+
+    /// 1/8 W kills a resistor of 1/10 W, but not within a tenth of a second.
+    #[test]
+    fn heat_takes_time() {
+        let d = sample();
+        let part = d.part_by_path("rled").unwrap();
+        let load = PartStress { avg_watts: 0.125, ..PartStress::default() };
+        let n = report(&d, spark(&d, "mcu.PD6", 0.0, 0.0), part, load);
+        assert!(loaded(&d, &n, 0.1, None).is_empty());
+        let found = loaded(&d, &n, 1.0, None);
+        assert_eq!(found.iter().map(|o| (o.subject.as_str(), o.what)).collect::<Vec<_>>(), [("rled", "heat")]);
+        assert!(close(&d, &n, 1.0, 1.0, None));
+    }
+}

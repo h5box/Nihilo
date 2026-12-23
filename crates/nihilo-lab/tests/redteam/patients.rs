@@ -2,6 +2,7 @@
 
 use crate::devices::{Case, HEALTHY, LAMP, alarms, bad, tell};
 use nihilo_ir::{Diag, Severity, Verdict};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -137,8 +138,8 @@ const PATIENTS: &[Patient] = &[
             hardware: LAMP,
             changes: &[
                 ("plug.P2 -- rin: Res(22) -- din: Diode4148 -- VIN", "plug.P2 -- VIN"),
-                // 2.7 V and 154 mA are 416 mW, and 77 C above the air.
-                ("    V3V3 -- rled", SEVEN_LOADS),
+                // 2.7 V and 150 mA are 405 mW, and 75 C above the air.
+                ("    V3V3 -- rled", TEN_LOADS),
                 ("ambient 0C..40C", "ambient 0C..70C"),
                 ("scenario shine for 200ms {", "scenario shine for 200ms {\n    at 0s set power.volts 6V"),
             ],
@@ -170,13 +171,17 @@ const PATIENTS: &[Patient] = &[
     },
 ];
 
-const SEVEN_LOADS: &str = "    V3V3 -- r1: Res(150) -- GND
-    V3V3 -- r2: Res(150) -- GND
-    V3V3 -- r3: Res(150) -- GND
-    V3V3 -- r4: Res(150) -- GND
-    V3V3 -- r5: Res(150) -- GND
-    V3V3 -- r6: Res(150) -- GND
-    V3V3 -- r7: Res(150) -- GND
+/// 15 mA each.
+const TEN_LOADS: &str = "    V3V3 -- r0: Res(220) -- GND
+    V3V3 -- r1: Res(220) -- GND
+    V3V3 -- r2: Res(220) -- GND
+    V3V3 -- r3: Res(220) -- GND
+    V3V3 -- r4: Res(220) -- GND
+    V3V3 -- r5: Res(220) -- GND
+    V3V3 -- r6: Res(220) -- GND
+    V3V3 -- r7: Res(220) -- GND
+    V3V3 -- r8: Res(220) -- GND
+    V3V3 -- r9: Res(220) -- GND
     V3V3 -- rled";
 
 /// Runs `f` for every job on a few threads; each attack uses all processors by
@@ -188,7 +193,9 @@ fn side_by_side<J: Sync>(jobs: &[J], f: impl Fn(&J) -> Result<(), String> + Sync
         for _ in 0..4 {
             s.spawn(|| {
                 while let Some(job) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    if let Err(text) = f(job) {
+                    // A panic would hide what the others have found.
+                    let result = catch_unwind(AssertUnwindSafe(|| f(job)));
+                    if let Err(text) = result.unwrap_or_else(|_| Err("panicked, see above".into())) {
                         failures.lock().unwrap().push(text);
                     }
                 }

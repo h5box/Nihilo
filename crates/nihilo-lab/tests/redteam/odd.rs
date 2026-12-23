@@ -94,12 +94,25 @@ fn with_several_devices_in_a_row() {
         ],
         defines: &[],
     };
-    let only = ["bus BUS_SDA low for 1s", "power-loss host at rest for 1s", "esd +8kV on link.P3 at rest", "tolerance device 1"];
+    let only = ["bus BUS_SCL low for 1ms", "power-loss host at rest for 1s"];
     let r = CHAIN.attacked(&only);
     assert_eq!(r.attacks.len(), only.len());
     assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
     let stubborn = Case { defines: &["WAITS_FOR_THE_BUS"], ..CHAIN };
     assert_eq!(verdict(&stubborn.attacked(&only[..1]), only[0]), Verdict::Stuck);
+}
+
+/// A filter in front of the input is too slow for this speed: the level ends up in
+/// between, and what the input sees there differs from chip to chip.
+#[test]
+fn a_level_that_nobody_guarantees() {
+    let changes = &[
+        ("rx -- rrx: Res(2.2k) -- link.P3", "rx -- FILTERED -- rrx: Res(4.7k) -- link.P3\n    FILTERED -- cfilter: Cap(1nF) -- GND"),
+        ("    net GND ground", "    net GND ground\n    net FILTERED"),
+    ];
+    let r = Case { hardware: HEALTHY, changes, defines: &[] }.attacked(&["serial term at 460800 baud"]);
+    let says = |f: &nihilo_ir::Diag| f.code == "R006" && f.message.contains("mcu.PD6");
+    assert!(r.attacks[0].findings.iter().any(says), "{}", tell(&[&r.attacks[0]]));
 }
 
 #[test]

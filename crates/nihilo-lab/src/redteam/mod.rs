@@ -293,12 +293,11 @@ impl<'a> Crew<'a> {
         let d = self.facts.d;
         let surface = &self.facts.surface;
         let mut nets = match &a.cause {
-            Cause::Spark { net, .. } | Cause::Wire { net, .. } => {
-                let near = surface.serials.iter().map(|s| s.net).filter(|n| n == net);
-                std::iter::once(*net).chain(near).chain(self.neighbours(*net)).collect()
-            }
+            Cause::Spark { net, .. } | Cause::Wire { net, .. } => self.with_neighbours(*net),
             Cause::Bus { .. } => surface.buses.iter().flat_map(|b| [b.sda, b.scl]).collect(),
-            Cause::Serial { .. } => surface.serials.iter().map(|s| s.net).collect(),
+            Cause::Serial { terminal } => {
+                surface.serials.iter().filter(|s| s.name == *terminal).flat_map(|s| self.with_neighbours(s.net)).collect()
+            }
             Cause::Finger { button } => {
                 let part = d.part_by_path(button);
                 part.into_iter().flat_map(|p| d.parts[p].pins.iter().flatten().copied()).filter(|n| *n != d.ground).collect()
@@ -320,10 +319,11 @@ impl<'a> Crew<'a> {
     }
 
     /// What is behind a resistor.
-    fn neighbours(&self, net: NetId) -> Vec<NetId> {
+    fn with_neighbours(&self, net: NetId) -> Vec<NetId> {
         let d = self.facts.d;
         let parts = d.pins_on(net).map(|(r, _)| r.part).filter(|p| d.def(*p).class == PartClass::Resistor);
-        parts.flat_map(|p| d.parts[p].pins.iter().flatten().copied()).filter(|n| *n != net && *n != d.ground).collect()
+        let behind = parts.flat_map(|p| d.parts[p].pins.iter().flatten().copied()).filter(|n| *n != net && *n != d.ground);
+        std::iter::once(net).chain(behind).collect()
     }
 }
 

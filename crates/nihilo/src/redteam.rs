@@ -229,9 +229,13 @@ fn waves(d: &Design, a: &AttackResult, out: &mut String) {
     let _ = writeln!(out, "{}, the first {}", a.name, short(end, Unit::Second));
     let width = a.waves.iter().map(|w| d.nets[w.net].name.chars().count()).max().unwrap_or(0);
     for w in &a.waves {
-        if let Some((line, low, high)) = picture::sketch(w, 60) {
-            let range = format!("{}..{}", level(low), level(high));
-            let _ = writeln!(out, "  {:width$}  {line}  {range}  build/redteam/{}", d.nets[w.net].name, file(d, a, w));
+        let Some((line, low, high)) = picture::sketch(w, 60) else { continue };
+        let name = &d.nets[w.net].name;
+        // Drawn from its lowest to its highest point, noise would look like an event.
+        if high - low < 0.01 {
+            let _ = writeln!(out, "  {name:width$}  stays at {}", level(high));
+        } else {
+            let _ = writeln!(out, "  {name:width$}  {line}  {}..{}  build/redteam/{}", level(low), level(high), file(d, a, w));
         }
     }
 }
