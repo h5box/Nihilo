@@ -60,3 +60,23 @@ fn a_race_ends_as_if_all_were_finished() {
         assert_eq!((best.found.seed, best.score), (expected.found.seed, expected.score), "{case:?}");
     }
 }
+
+#[test]
+fn what_almost_fits_is_tried_again() {
+    let recipes = devices::recipes();
+    let d = recipes.iter().find(|r| r.name == "bare").unwrap().design();
+    let one = Placer::new(&d).unwrap().search(1);
+    let clashes = |all: &[usize]| {
+        let search = |k: usize| {
+            let mut f = one.clone();
+            f.clashes = all[k];
+            f
+        };
+        fresh(2, all.len(), search).iter().map(|f| f.clashes).collect::<Vec<_>>()
+    };
+    assert_eq!(clashes(&[2, 5, 9, 1, 0]), [2, 5, 9, 1, 0]);
+    // It fits, or it is hopeless.
+    assert_eq!(clashes(&[2, 0, 1, 0]), [2, 0]);
+    assert_eq!(clashes(&[3, 4, 7, 0]), [3, 4]);
+    assert_eq!(clashes(&[1]), [1]);
+}
