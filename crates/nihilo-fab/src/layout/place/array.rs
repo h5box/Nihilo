@@ -1,13 +1,15 @@
 //! Units that are alike, in rows and columns.
 
-use super::alike::Alike;
+use super::alike::{Alike, Order};
 use super::model::{Item, Pose};
 use super::random::Random;
 use super::room::Block;
 use nihilo_geom::Point;
 
-/// Millimetres of track that a missing unit in the last row is worth.
+/// Millimetres of track that a missing unit in the last row is worth, and every
+/// row after the first: what repeats is easiest to follow in one line.
 const RAGGED: f64 = 1.0;
+const ROW: f64 = 6.0;
 /// Per millimetre by which units reach into each other, and by which they are
 /// farther apart than looks good.
 const ENTANGLED: f64 = 4.0;
@@ -20,7 +22,7 @@ const WITHIN_MM: f64 = 5.0;
 pub struct Array {
     /// Items by unit and role.
     units: Vec<Vec<usize>>,
-    chain: bool,
+    order: Order,
     /// The middle, and quarter turns of the whole.
     at: Pose,
     columns: usize,
@@ -29,9 +31,8 @@ pub struct Array {
     winding: bool,
     /// Where the parts of a unit stand, seen from its place.
     roles: Vec<Pose>,
-    /// The unit in every place: along the chain, or in the order in which people
-    /// read.
-    order: Vec<usize>,
+    /// The unit in every place.
+    places: Vec<usize>,
     /// Around the courtyard of every role in its four orientations.
     yards: Vec<[Block; 4]>,
 }
@@ -55,13 +56,13 @@ impl Array {
         };
         let mut array = Array {
             units: a.units.clone(),
-            chain: a.chain,
+            order: a.order,
             at: Pose { x: 0.0, y: 0.0, turn: r.below(4) },
             columns: a.units.len(),
             pitch: (0.0, 0.0),
-            winding: a.chain,
+            winding: a.order == Order::Chain,
             roles: (0..a.units[0].len()).map(role).collect(),
-            order: (0..a.units.len()).collect(),
+            places: (0..a.units.len()).collect(),
             yards: a.units[0].iter().map(|i| yard(&items[*i])).collect(),
         };
         array.pack();
@@ -76,10 +77,10 @@ impl Array {
         array
     }
 
-    /// Gives every place its unit. The first of several buttons stands on the
-    /// left or on top, whichever way the whole is turned.
+    /// Gives every place its unit if people count them: the first of several
+    /// buttons stands on the left or on top, whichever way the whole is turned.
     fn number(&mut self) {
-        if self.chain {
+        if self.order != Order::Reading {
             return;
         }
         let on_board = |place: usize| {
@@ -93,7 +94,7 @@ impl Array {
             (down, right)
         });
         for (unit, place) in places.into_iter().enumerate() {
-            self.order[place] = unit;
+            self.places[place] = unit;
         }
     }
 
@@ -168,7 +169,7 @@ impl Array {
     pub fn poses(&self) -> impl Iterator<Item = (usize, Pose)> + '_ {
         let rows = self.rows();
         let middle = |n: usize| (n as f64 - 1.0) / 2.0;
-        self.order.iter().enumerate().flat_map(move |(place, unit)| {
+        self.places.iter().enumerate().flat_map(move |(place, unit)| {
             let (row, mut column) = (place / self.columns, place % self.columns);
             let back = self.winding && row % 2 == 1;
             if back {
@@ -188,7 +189,7 @@ impl Array {
     /// Millimetres of track that it looks worse than it could.
     pub fn cost(&self) -> f64 {
         let missing = self.columns * self.rows() - self.units.len();
-        RAGGED * missing as f64 + self.untidy()
+        RAGGED * missing as f64 + ROW * (self.rows().min(self.columns) - 1) as f64 + self.untidy()
     }
 
     /// What it costs that units are entangled, or far from each other.
@@ -212,7 +213,7 @@ impl Array {
             34..39 => a.at.turn = (a.at.turn + 1 + r.below(3)) % 4,
             39..46 => {
                 a.columns = 1 + r.below(a.units.len());
-                a.winding = a.chain && r.below(3) > 0;
+                a.winding = a.order == Order::Chain && r.below(3) > 0;
                 a.pack();
             }
             46..58 => {
@@ -221,14 +222,23 @@ impl Array {
                 *pitch = (*pitch + by).max(0.0);
             }
             58..60 => a.pack(),
-            60..72 => {
+            60..65 if a.order == Order::Any => {
+                let (i, j) = (r.below(a.places.len()), r.below(a.places.len()));
+                a.places.swap(i, j);
+            }
+            60..70 => {
                 let k = r.below(a.roles.len());
                 a.roles[k].turn = (a.roles[k].turn + 1 + r.below(3)) % 4;
             }
             _ if a.roles.len() == 1 => a.shift(r, within, &snap),
-            72..76 if a.roles.len() > 2 => {
+            70..74 if a.roles.len() > 2 => {
                 let (i, j) = (1 + r.below(a.roles.len() - 1), 1 + r.below(a.roles.len() - 1));
                 (a.roles[i], a.roles[j]) = (a.roles[j], a.roles[i]);
+            }
+            74..82 => {
+                let k = 1 + r.below(a.roles.len() - 1);
+                let far = a.reach();
+                a.roles[k] = Pose { x: snap(r.about(far)), y: snap(r.about(far)), turn: r.below(4) };
             }
             _ => {
                 // The first role stands in the middle, so that rows align.
@@ -240,6 +250,36 @@ impl Array {
         a.number();
         a.onto(reach.board);
         a
+    }
+
+    /// How far from the first role others may be, along each axis.
+    fn reach(&self) -> f64 {
+        let main = &self.yards[0][0];
+        main.width().max(main.height()) / 2.0 + 2.0
+    }
+
+    /// This array with one of its roles everywhere around the first, on a raster
+    /// of `step`, or close to where it stands.
+    pub fn with_role(&self, role: usize, step: f64, close: bool, board: (f64, f64)) -> impl Iterator<Item = Array> + '_ {
+        let was = self.roles[role];
+        let (middle, far) = if close { ((was.x, was.y), 10.0 * step) } else { ((0.0, 0.0), self.reach()) };
+        let count = (far / step) as i32;
+        let steps = move || (-count..=count).map(move |k| f64::from(k) * step);
+        let poses =
+            (0..4).flat_map(move |turn| steps().flat_map(move |y| steps().map(move |x| Pose { x: middle.0 + x, y: middle.1 + y, turn })));
+        poses.map(move |pose| {
+            let mut a = self.clone();
+            a.roles[role] = pose;
+            // Units need as much room as before, or more.
+            let (x, y) = a.closest();
+            a.pitch = (a.pitch.0.max(x), a.pitch.1.max(y));
+            a.onto(board);
+            a
+        })
+    }
+
+    pub fn roles(&self) -> usize {
+        self.roles.len()
     }
 
     fn shift(&mut self, r: &mut Random, range: f64, snap: &dyn Fn(f64) -> f64) {

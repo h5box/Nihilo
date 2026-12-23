@@ -1,4 +1,5 @@
 use super::*;
+use crate::layout::devices::{Recipe, design_of};
 use crate::layout::place::Random;
 
 /// A few labels with a few places each, close enough to be in each other's way.
@@ -66,4 +67,25 @@ fn a_text_is_as_large_as_its_ink() {
             }
         }
     }
+}
+
+/// Of the texts "A" and "B" beside a button at 10 mm, 8 mm.
+fn lost(a: &str, b: &str) -> usize {
+    let board = format!("place sw0 at 10mm 8mm\n text \"A\" at {a}\n text \"B\" at {b}");
+    let d = design_of(&Recipe { buttons: 1, board: board.leak(), ..Recipe::default() }.source((40.0, 30.0)));
+    let button = place::fixed(&d, d.part_by_path("sw0").unwrap()).unwrap();
+    let found = letters(&d, &Layout { placements: vec![button], ..Layout::default() });
+    assert!(["A", "B", &d.parts[button.part].refdes].iter().all(|t| found.texts.iter().any(|x| x.text == *t)));
+    found.lost
+}
+
+#[test]
+fn texts_that_nobody_can_read_are_counted() {
+    assert_eq!(lost("20mm 8mm", "20mm 12mm rot 45deg"), 0);
+    // Below the button, and half beyond the edge of the board.
+    assert_eq!(lost("10mm 8mm", "20mm 0.3mm"), 2);
+    // Too close to the edge only when it stands upright: letters are higher than
+    // wide.
+    assert_eq!(lost("1mm 20mm", "39.35mm 20mm"), 0);
+    assert_eq!(lost("1mm 20mm", "39.35mm 20mm rot 90deg"), 1);
 }

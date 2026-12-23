@@ -1,6 +1,6 @@
 //! What a placement is worth, calculated a second time and without the placer.
 
-use nihilo_geom::Point;
+use nihilo_geom::{Point, place};
 use nihilo_ir::*;
 
 /// Centres of the pads of a net.
@@ -42,30 +42,69 @@ pub fn wire_length(d: &Design, placements: &[Placement]) -> f64 {
     wires(d, placements).iter().map(|(_, a, b)| distance(*a, *b)).sum()
 }
 
-/// For every decoupling capacitor: from the pin to the capacitor and from there
-/// back to the closest ground pin of the chip.
-pub fn loops(d: &Design, placements: &[Placement]) -> Vec<(PartId, f64)> {
-    let at = |part: PartId| placements.iter().find(|p| p.part == part).unwrap();
-    let pads = |part: PartId, wanted: &dyn Fn(&Pad) -> bool| -> Vec<Point> {
-        d.footprint(part).pads.iter().filter(|p| wanted(p)).map(|p| at(part).apply((p.x, p.y))).collect()
-    };
-    let shortest = |a: &[Point], b: &[Point]| a.iter().flat_map(|a| b.iter().map(|b| distance(*a, *b))).fold(f64::INFINITY, f64::min);
+/// A decoupling capacitor and the pin that it is for.
+#[derive(Clone, Copy, Debug)]
+pub struct Decoupling {
+    pub cap: PartId,
+    pub chip: PartId,
+    pub pin: usize,
+}
+
+pub fn decoupling(d: &Design) -> Vec<Decoupling> {
     let mut out = Vec::new();
     for (chip, _) in d.real_parts() {
         for need in &d.def(chip).needs {
             let Need::Decoupling { pin, .. } = *need else { continue };
-            let net = d.parts[chip].pins[pin];
-            for (cap, p) in d.real_parts() {
-                let serves = |h: &PlacementHint| matches!(h, PlacementHint::Near { part, pin: Some(q), .. } if *part == chip && *q == pin);
-                if d.def(cap).class != PartClass::Capacitor || !p.hints.iter().any(serves) {
-                    continue;
-                }
-                let on = |part: PartId, net: Option<NetId>| pads(part, &|pad: &Pad| net.is_some() && d.pad_net(part, pad) == net);
-                let there = shortest(&on(cap, net), &on(chip, net));
-                let back = shortest(&on(cap, Some(d.ground)), &on(chip, Some(d.ground)));
-                out.push((cap, there + back));
-            }
+            let serves = |h: &PlacementHint| matches!(h, PlacementHint::Near { part, pin: Some(q), .. } if *part == chip && *q == pin);
+            let caps = d.real_parts().filter(|(cap, p)| d.def(*cap).class == PartClass::Capacitor && p.hints.iter().any(serves));
+            out.extend(caps.map(|(cap, _)| Decoupling { cap, chip, pin }));
         }
     }
     out
+}
+
+/// The way of its current: from the pin to the capacitor, and from there back to
+/// the closest ground pin of the chip.
+fn way(d: &Design, x: &Decoupling, cap: &Placement, chip: &Placement) -> f64 {
+    let net = d.parts[x.chip].pins[x.pin];
+    let on = |p: &Placement, net: Option<NetId>| -> Vec<Point> {
+        let pads = d.footprint(p.part).pads.iter().filter(|pad| net.is_some() && d.pad_net(p.part, pad) == net);
+        pads.map(|pad| p.apply((pad.x, pad.y))).collect()
+    };
+    let shortest = |net: Option<NetId>| {
+        let (a, b) = (on(cap, net), on(chip, net));
+        a.iter().flat_map(|a| b.iter().map(|b| distance(*a, *b))).fold(f64::INFINITY, f64::min)
+    };
+    shortest(net) + shortest(Some(d.ground))
+}
+
+pub fn loops(d: &Design, placements: &[Placement]) -> Vec<(Decoupling, f64)> {
+    let at = |part: PartId| placements.iter().find(|p| p.part == part).unwrap();
+    decoupling(d).iter().map(|x| (*x, way(d, x, at(x.cap), at(x.chip)))).collect()
+}
+
+/// The shortest way there is if nothing else is on the board: tried out at all
+/// places around the chip.
+pub fn least_loop(d: &Design, x: &Decoupling) -> f64 {
+    const STEP: f64 = 0.1;
+    let layer = place::layer(d, x.chip);
+    let chip = Placement { part: x.chip, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, layer };
+    let (c, r) = (d.footprint(x.chip).courtyard, d.footprint(x.cap).courtyard);
+    let far = r.width().max(r.height()) + 0.5;
+    let steps = |from: f64, to: f64| (0..=((to - from) / STEP) as i32).map(move |k| from + f64::from(k) * STEP);
+    // Parts below are mirrored, their courtyards with them.
+    let (low, high) = if layer == Layer::Top { (c.x0, c.x1) } else { (-c.x1, -c.x0) };
+    let mut least = f64::INFINITY;
+    for rot_deg in [0.0, 90.0, 180.0, 270.0] {
+        for x_mm in steps(low - far, high + far) {
+            for y_mm in steps(c.y0 - far, c.y1 + far) {
+                let cap = Placement { part: x.cap, x_mm, y_mm, rot_deg, layer: place::layer(d, x.cap) };
+                let l = way(d, x, &cap, &chip);
+                if l < least && !place::clashes(d, &[chip, cap]).iter().any(|c| c.1.is_some()) {
+                    least = l;
+                }
+            }
+        }
+    }
+    least
 }

@@ -53,9 +53,12 @@ pub struct Text {
 
 impl Text {
     pub fn new(centre: Point, size: (f64, f64)) -> Text {
-        let (w, h) = (size.0 / 2.0, size.1 / 2.0);
-        let bounds = Rect { min: (centre.0 - w, centre.1 - h), max: (centre.0 + w, centre.1 + h) };
-        Text { bounds, centre, shape: Shape::rect(centre, size, 0.0, 0.0) }
+        Text::turned(centre, size, 0.0)
+    }
+
+    pub fn turned(centre: Point, size: (f64, f64), rot_deg: f64) -> Text {
+        let shape = Shape::rect(centre, size, rot_deg, 0.0);
+        Text { bounds: shape.bounds(), centre, shape }
     }
 }
 
@@ -113,17 +116,25 @@ impl<'a> Side<'a> {
     /// What it costs to print a text there; `None` if it could not be read or
     /// would mean something else. `under` allows it below the body of its part.
     pub fn cost(&self, text: &Text, names: Names, under: bool) -> Option<f64> {
-        let corners = [text.bounds.min, text.bounds.max, (text.bounds.min.0, text.bounds.max.1), (text.bounds.max.0, text.bounds.min.1)];
-        let printable = corners.iter().all(|c| self.inside.distance_to(*c) == 0.0)
-            && !self.taken.iter().any(|t| t.within(text, INK_GAP_MM))
-            && !self.screws.iter().any(|t| t.within(text, INK_GAP_MM));
-        if !printable || self.hidden(text, names.part(), under) {
+        if !self.printable(text) || self.hidden(text, names.part(), under) {
             return None;
         }
         let doubt = self.doubt(text, names)?;
         let vias = self.vias.iter().filter(|v| v.within(text, INK_GAP_MM)).count() as f64;
         let yards = self.seen.iter().filter(|s| s.part != names.part() && s.yard.within(text, 1e-6)).count() as f64;
         Some(OVER_VIA * vias + IN_YARD * yards + doubt)
+    }
+
+    /// Whether a text that names no part can be read there.
+    pub fn readable(&self, text: &Text) -> bool {
+        self.printable(text) && !self.seen.iter().any(|s| s.body.as_ref().is_some_and(|b| b.within(text, BODY_GAP_MM)))
+    }
+
+    /// Whether nothing cuts it.
+    fn printable(&self, text: &Text) -> bool {
+        let corners = text.shape.polygon(INK_GAP_MM);
+        let inside = corners.iter().all(|c| self.inside.distance_to(*c) == 0.0);
+        inside && !self.taken.iter().chain(&self.screws).any(|t| t.within(text, INK_GAP_MM))
     }
 
     /// Whether a body covers it, other than one that covers its part as well.
@@ -156,16 +167,19 @@ impl<'a> Side<'a> {
                 Some(sum)
             }
             Names::Pads(part, own) => {
-                let nearest = |wanted: &dyn Fn(PartId, usize) -> bool| {
-                    let pads = self.l.placements.iter().flat_map(|p| {
-                        let pads = self.d.footprint(p.part).pads.iter().enumerate();
-                        pads.filter(move |(i, pad)| pad.kind != PadKind::Npth && wanted(p.part, *i)).map(move |(_, pad)| place::pad(p, pad))
-                    });
-                    pads.map(|s| s.distance(&text.shape)).fold(f64::INFINITY, f64::min)
-                };
-                let is_own = |p: PartId, i: usize| p == part && own.contains(&i);
-                let closer = nearest(&|p, i| !is_own(p, i)) - nearest(&is_own);
-                (closer > CLOSER_MM).then(|| cost(closer))
+                let pads = self.l.placements.iter().flat_map(|p| {
+                    let all = self.d.footprint(p.part).pads.iter().enumerate().filter(|(_, pad)| pad.kind != PadKind::Npth);
+                    all.map(move |(i, pad)| (p.part == part && own.contains(&i), apart(&place::pad(p, pad))))
+                });
+                let (mut near, mut others) = ((f64::INFINITY, f64::INFINITY), (f64::INFINITY, f64::INFINITY));
+                for (is_own, d) in pads {
+                    let least = if is_own { &mut near } else { &mut others };
+                    *least = (least.0.min(d.0), least.1.min(d.1));
+                }
+                // Beside a row of pins every name faces its neighbours too: what
+                // counts is where its middle is.
+                let (edges, middle) = (others.0 - near.0, others.1 - near.1);
+                (edges > 0.01 && middle > CLEARLY_CLOSER_MM).then(|| cost(middle))
             }
         }
     }

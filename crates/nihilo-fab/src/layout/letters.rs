@@ -7,7 +7,8 @@ pub(crate) mod spots;
 use nihilo_geom::{Rect, font, place};
 use nihilo_ir::*;
 use side::{Names, Side, Text};
-use spots::{Spot, along, field, turned};
+use spots::{Spot, along, beside, field, turned};
+use std::collections::BTreeSet;
 
 /// Between a text and what it names.
 const GAP_MM: f64 = 0.15;
@@ -15,6 +16,10 @@ const GAP_MM: f64 = 0.15;
 const TEXT_GAP_MM: f64 = 0.2;
 /// How far from its pad a text of the source may be.
 const REACH_MM: f64 = 10.0;
+/// What it costs that the name of a pin is out of line with those of the others.
+const OUT_OF_LINE: f64 = 3.0;
+/// What a board is worse by for every part without its designator.
+const NAMELESS: f64 = 2.0;
 /// What a text is worth in millimetres of distance: a text of the source, the
 /// designator of a part that is soldered by hand, any other.
 const WORTH: [f64; 3] = [1000.0, 200.0, 12.0];
@@ -37,8 +42,10 @@ struct Choice {
 pub struct Letters {
     pub texts: Vec<SilkText>,
     /// Texts of the source, and designators of parts that are soldered by hand,
-    /// that found no place.
+    /// that found no place or cannot be read in theirs.
     pub lost: usize,
+    /// What they are worse than they could be, in millimetres of track.
+    pub cost: f64,
 }
 
 /// The texts of a finished layout.
@@ -50,8 +57,15 @@ pub fn letters(d: &Design, l: &Layout) -> Letters {
         let c = &l.choices[c?];
         Some(SilkText { text: l.text.clone(), layer: l.layer, x_mm: c.at.0, y_mm: c.at.1, rot_deg: c.rot_deg })
     };
-    let lost = labels.iter().zip(&chosen).filter(|(l, c)| l.worth > WORTH[2] && c.is_none()).count();
-    Letters { texts: labels.iter().zip(chosen).filter_map(print).collect(), lost }
+    let nowhere = labels.iter().zip(&chosen).filter(|(l, c)| l.worth > WORTH[2] && c.is_none()).count();
+    let lost = nowhere + d.board.texts.iter().filter(|t| is_lost(d, t, &sides)).count();
+    let cost = |(l, c): (&Label, &Option<usize>)| match c {
+        Some(c) if l.worth > WORTH[2] => l.choices[*c].cost,
+        Some(_) => 0.0,
+        None => NAMELESS,
+    };
+    let cost = labels.iter().zip(&chosen).map(cost).sum();
+    Letters { texts: labels.iter().zip(chosen).filter_map(print).collect(), lost, cost }
 }
 
 /// Width and height with the pen, and how far its middle is above that of the
@@ -65,38 +79,103 @@ fn size(text: &str, rules: &DesignRules) -> ((f64, f64), f64) {
     ((w, mm(b.max.1 - b.min.1) + rules.silk_width_mm), mm(b.max.1 + b.min.1) / 2.0)
 }
 
+/// The room of a text whose capital letters are centred there.
+fn there(d: &Design, text: &str, at: (f64, f64), rot_deg: f64) -> Text {
+    let (size, above) = size(text, &d.board.rules);
+    let (dx, dy) = Placement { part: 0, x_mm: 0.0, y_mm: 0.0, rot_deg, layer: Layer::Top }.apply((0.0, above));
+    Text::turned((at.0 + dx, at.1 + dy), size, rot_deg)
+}
+
+/// Whether a text of the source is where nobody can read it.
+fn is_lost(d: &Design, t: &BoardText, sides: &[Side; 2]) -> bool {
+    match t.place {
+        TextPlace::At { x_mm, y_mm, rot_deg } => !sides[0].readable(&there(d, &t.text, (x_mm, y_mm), rot_deg)),
+        TextPlace::Near { .. } => false,
+    }
+}
+
 /// Texts of the source.
 fn texts(d: &Design, l: &Layout, sides: &[Side; 2]) -> Vec<Label> {
     let one = |t: &BoardText| {
         let mut label = Label { text: t.text.clone(), layer: Layer::Top, worth: WORTH[0], choices: Vec::new() };
         match t.place {
             TextPlace::At { x_mm, y_mm, rot_deg } => {
-                let (size, _) = size(&t.text, &d.board.rules);
-                let upright = (rot_deg / 90.0).round() as i64 % 2 != 0;
-                let bounds = Text::new((x_mm, y_mm), turned(size, upright)).bounds;
+                let bounds = there(d, &t.text, (x_mm, y_mm), rot_deg).bounds;
                 label.choices = vec![Choice { at: (x_mm, y_mm), rot_deg, bounds, cost: 0.0 }];
             }
             TextPlace::Near { part, pin } => {
                 let Some(at) = l.placement(part) else { return label };
-                let fp = d.footprint(part);
-                let pads: Vec<usize> = match pin {
-                    Some(pin) => (0..fp.pads.len()).filter(|i| d.pad_pin(part, &fp.pads[*i]) == Some(PinRef { part, pin })).collect(),
-                    None => Vec::new(),
-                };
+                let pads = pin.map_or(Vec::new(), |pin| pads_of(d, PinRef { part, pin }));
                 let names = if pads.is_empty() { Names::Part(part) } else { Names::Pads(part, &pads) };
                 let spots = |size| match &pads[..] {
                     [] => {
                         let plan = sides[at.layer.index()].plan(part).expect("the part is on this side");
                         along((plan.min, plan.max), size, GAP_MM)
                     }
-                    _ => pads.iter().flat_map(|i| field(at.apply((fp.pads[*i].x, fp.pads[*i].y)), size, REACH_MM)).collect(),
+                    _ => pads.iter().flat_map(|i| field(middle(d, at, *i), size, REACH_MM)).collect(),
                 };
                 label.choices = choices(d, &t.text, &sides[0], Layer::Top, names, &spots);
             }
         }
         label
     };
-    d.board.texts.iter().map(one).collect()
+    let mut labels: Vec<Label> = d.board.texts.iter().map(one).collect();
+    let at_pins = |t: &BoardText| match t.place {
+        TextPlace::Near { part, pin: Some(_) } => Some(part),
+        _ => None,
+    };
+    for part in d.board.texts.iter().filter_map(at_pins).collect::<BTreeSet<PartId>>() {
+        if let Some(at) = l.placement(part) {
+            line_up(d, at, sides, &mut labels);
+        }
+    }
+    labels
+}
+
+fn pads_of(d: &Design, r: PinRef) -> Vec<usize> {
+    let fp = d.footprint(r.part);
+    (0..fp.pads.len()).filter(|i| d.pad_pin(r.part, &fp.pads[*i]) == Some(r)).collect()
+}
+
+fn middle(d: &Design, at: &Placement, pad: usize) -> (f64, f64) {
+    let pad = &d.footprint(at.part).pads[pad];
+    at.apply((pad.x, pad.y))
+}
+
+/// Gives the names of several pins of a part a common side, distance and
+/// direction, if there is one where all can be printed.
+fn line_up(d: &Design, at: &Placement, sides: &[Side; 2], labels: &mut [Label]) {
+    const FARTHER: [f64; 6] = [0.0, 0.25, 0.5, 1.0, 1.5, 2.0];
+    /// Of [`beside`].
+    const WAYS: usize = 8;
+    let plan = sides[at.layer.index()].plan(at.part).expect("the part is on this side");
+    let named = |t: &BoardText| match t.place {
+        TextPlace::Near { part, pin: Some(pin) } if part == at.part => Some(pads_of(d, PinRef { part, pin })),
+        _ => None,
+    };
+    let own: Vec<(usize, Vec<usize>)> = d.board.texts.iter().enumerate().filter_map(|(i, t)| Some((i, named(t)?))).collect();
+    if own.len() < 2 || own.iter().any(|(_, pads)| pads.is_empty()) {
+        return;
+    }
+    let one = |(i, pads): &(usize, Vec<usize>), way: usize, more: f64| {
+        let spot = |size| vec![beside(middle(d, at, pads[0]), (plan.min, plan.max), size, GAP_MM + more)[way]];
+        choices(d, &labels[*i].text, &sides[0], Layer::Top, Names::Pads(at.part, pads), &spot).pop()
+    };
+    let lines = (0..WAYS).flat_map(|way| FARTHER.map(|more| (way, more)));
+    let whole = lines.filter_map(|(way, more)| own.iter().map(|o| one(o, way, more)).collect::<Option<Vec<Choice>>>());
+    let apart = |line: &Vec<Choice>| {
+        let clear = |(i, c): (usize, &Choice)| line[..i].iter().all(|o| !o.bounds.grown(TEXT_GAP_MM).touches(&c.bounds));
+        line.iter().enumerate().all(clear)
+    };
+    let worst = |line: &Vec<Choice>| line.iter().map(|c| c.cost).fold(0.0, f64::max);
+    let Some(line) = whole.filter(apart).min_by(|a, b| worst(a).total_cmp(&worst(b))) else { return };
+    for ((i, _), choice) in own.iter().zip(line) {
+        let all = &mut labels[*i].choices;
+        for c in all.iter_mut() {
+            c.cost += choice.cost + OUT_OF_LINE;
+        }
+        all.insert(0, choice);
+    }
 }
 
 fn designators(d: &Design, l: &Layout, sides: &[Side; 2]) -> Vec<Label> {
@@ -168,7 +247,7 @@ fn assign(labels: &[Label]) -> Vec<Option<usize>> {
     for _ in 0..ROUNDS {
         let mut changed = false;
         for i in &order {
-            changed |= if a.chosen[*i].is_some() { a.improve(*i) } else { a.make_room(*i) };
+            changed |= a.improve(*i);
         }
         if !changed {
             break;
@@ -198,26 +277,22 @@ impl Assignment<'_> {
         (0..self.labels[i].choices.len()).find(|c| self.blockers(i, *c).next().is_none())
     }
 
-    fn improve(&mut self, i: usize) -> bool {
-        let before = self.chosen[i].take();
-        self.chosen[i] = self.best(i);
-        self.chosen[i] != before
-    }
-
     fn cost(&self, i: usize) -> f64 {
         self.chosen[i].map_or(self.labels[i].worth, |c| self.labels[i].choices[c].cost)
     }
 
-    /// Finds a place by sending a few others elsewhere.
-    fn make_room(&mut self, i: usize) -> bool {
+    /// Finds a better place, also by sending a few others elsewhere if that pays.
+    fn improve(&mut self, i: usize) -> bool {
         const MOST: usize = 3;
-        for c in 0..self.labels[i].choices.len() {
+        let (before, now) = (self.chosen[i], self.cost(i));
+        let better = self.labels[i].choices.iter().take_while(|c| c.cost < now).count();
+        for c in 0..better {
             let others: Vec<usize> = self.blockers(i, c).collect();
             if others.len() > MOST {
                 continue;
             }
-            let before: Vec<Option<usize>> = others.iter().map(|j| self.chosen[*j]).collect();
-            let paid = self.labels[i].worth + others.iter().map(|j| self.cost(*j)).sum::<f64>();
+            let sum = |a: &Self| a.cost(i) + others.iter().map(|j| a.cost(*j)).sum::<f64>();
+            let (paid, places) = (sum(self), others.iter().map(|j| self.chosen[*j]).collect::<Vec<_>>());
             for j in &others {
                 self.chosen[*j] = None;
             }
@@ -225,12 +300,11 @@ impl Assignment<'_> {
             for j in &others {
                 self.chosen[*j] = self.best(*j);
             }
-            let pays = self.cost(i) + others.iter().map(|j| self.cost(*j)).sum::<f64>();
-            if pays < paid {
+            if sum(self) < paid - 1e-9 {
                 return true;
             }
-            self.chosen[i] = None;
-            for (j, was) in others.iter().zip(before) {
+            self.chosen[i] = before;
+            for (j, was) in others.iter().zip(places) {
                 self.chosen[*j] = was;
             }
         }

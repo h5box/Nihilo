@@ -93,17 +93,34 @@ impl<'m, 'd> Search<'m, 'd> {
     /// The whole search. What does not fit at first gets a second chance, and
     /// patterns are given up only then.
     pub fn run(&mut self, plan: &Plan) {
-        let again = Plan { hot: WARM, strict: (plan.strict.1 / 10.0, plan.strict.1), ..*plan };
         self.anneal(plan);
-        if self.settle(plan) {
+        if self.settle(plan) || self.retry(plan) || self.arrays.is_empty() {
             return;
         }
-        self.anneal(&again);
-        if !self.settle(plan) && !self.arrays.is_empty() {
-            self.dissolve();
-            self.anneal(&again);
-            self.settle(plan);
+        self.dissolve();
+        self.retry(plan);
+    }
+
+    /// Puts what is in trouble where only smaller things are in its way, and lets
+    /// them look for other places.
+    fn retry(&mut self, plan: &Plan) -> bool {
+        let mut bad: Vec<usize> = self.loose.iter().copied().filter(|i| self.now.trouble(*i) > 0.0).collect();
+        bad.sort_by(|a, b| self.size(*b).total_cmp(&self.size(*a)).then(a.cmp(b)));
+        for i in bad {
+            let size = self.size(i);
+            let larger: Vec<bool> = (0..self.now.poses.len()).map(|j| self.size(j) >= size || self.now.m.items[j].is_fixed()).collect();
+            let places = self.everywhere(i, SCAN / 2.0);
+            // Among equals the one that is closest to where it was.
+            let was = self.now.poses[i];
+            let far = |p: &Pose| (p.x - was.x).abs() + (p.y - was.y).abs();
+            let cost = |s: &mut Self, p: &Pose| s.now.against(i, *p, &|j| larger[j]) + 1e-3 * far(p);
+            let costs: Vec<f64> = places.iter().map(|p| cost(self, p)).collect();
+            if let Some(k) = (0..places.len()).min_by(|a, b| costs[*a].total_cmp(&costs[*b])) {
+                self.step(vec![(i, places[k])], 0.0, f64::INFINITY);
+            }
         }
+        self.anneal(&Plan { hot: WARM, strict: (plan.strict.1 / 10.0, plan.strict.1), ..*plan });
+        self.settle(plan)
     }
 
     pub fn anneal(&mut self, plan: &Plan) {
@@ -174,6 +191,9 @@ impl<'m, 'd> Search<'m, 'd> {
             }
             for k in arrays {
                 self.shove(k, plan.strict.1);
+                if self.array_in_trouble(k) {
+                    self.mend(k, plan.strict.1);
+                }
             }
             // The smallest finds a place first.
             bad.sort_by(|a, b| self.size(*a).total_cmp(&self.size(*b)).then(a.cmp(b)));
@@ -183,6 +203,19 @@ impl<'m, 'd> Search<'m, 'd> {
             }
         }
         self.loose.iter().all(|i| self.now.trouble(*i) == 0.0) && (0..self.arrays.len()).all(|k| !self.array_in_trouble(k))
+    }
+
+    /// Looks for better places for the parts of all units, all at once.
+    fn mend(&mut self, k: usize, strict: f64) {
+        let board = (self.now.m.board.width, self.now.m.board.height);
+        for role in 1..self.arrays[k].roles() {
+            for (step, close) in [(0.5, false), (0.05, true)] {
+                let was = self.arrays[k].clone();
+                for new in was.with_role(role, step, close, board) {
+                    self.rearrange(k, new, strict, BETTER);
+                }
+            }
+        }
     }
 
     /// Moves a whole array to the best place nearby.
@@ -203,7 +236,7 @@ impl<'m, 'd> Search<'m, 'd> {
         let (mut best, mut least) = (self.now.poses[i], f64::INFINITY);
         for raster in [SCAN / 2.0, SCAN] {
             for p in self.everywhere(i, raster) {
-                let trouble = self.now.alone(i, p);
+                let trouble = self.alone(i, p);
                 if trouble == 0.0 {
                     return true;
                 }
@@ -212,7 +245,13 @@ impl<'m, 'd> Search<'m, 'd> {
                 }
             }
         }
-        self.around(i, best).into_iter().any(|p| self.now.alone(i, p) == 0.0)
+        self.around(i, best).into_iter().any(|p| self.alone(i, p) == 0.0)
+    }
+
+    /// By how much an item would clash there with the board and what is fixed.
+    fn alone(&mut self, i: usize, p: Pose) -> f64 {
+        let m = self.now.m;
+        self.now.against(i, p, &|j| m.items[j].is_fixed())
     }
 
     fn size(&self, i: usize) -> f64 {

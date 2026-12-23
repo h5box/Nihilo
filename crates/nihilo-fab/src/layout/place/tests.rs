@@ -1,5 +1,6 @@
 //! The quick calculations of the search against slow ones.
 
+use super::alike::Order;
 use super::cost::Arrangement;
 use super::model::{Freedom, Model};
 use super::random::Random;
@@ -96,22 +97,22 @@ fn wishes_agree_with_the_rules() {
 }
 
 /// The parts of every repeated circuit by their names, unit by unit.
-fn repeated(d: &Design) -> Vec<(bool, Vec<Vec<String>>)> {
+fn repeated(d: &Design) -> Vec<(Order, Vec<Vec<String>>)> {
     let m = Model::new(d);
     let name = |i: &usize| d.parts[m.items[*i].part.unwrap()].path.clone();
-    m.alike.iter().map(|a| (a.chain, a.units.iter().map(|u| u.iter().map(name).collect()).collect())).collect()
+    m.alike.iter().map(|a| (a.order, a.units.iter().map(|u| u.iter().map(name).collect()).collect())).collect()
 }
 
 #[test]
 fn repeated_circuits_are_found() {
     let all = repeated(&device("strip-8"));
-    let [(true, units)] = &all[..] else { panic!("{all:?}") };
+    let [(Order::Chain, units)] = &all[..] else { panic!("{all:?}") };
     for (k, u) in units.iter().enumerate() {
         assert!(units.len() == 8 && u[..] == [format!("px{k}"), format!("px{k}.c_vdd")], "{units:?}");
     }
     // Every switched output is a header, a diode, a transistor and two resistors.
     let all = repeated(&device("loads"));
-    let [(false, units)] = &all[..] else { panic!("{all:?}") };
+    let [(Order::Reading, units)] = &all[..] else { panic!("{all:?}") };
     for u in units {
         let number = u[0].strip_prefix("load").expect("the header is the largest");
         let mut own: Vec<&str> = u.iter().map(|p| p.strip_suffix(number).expect("one unit has one number")).collect();
@@ -121,6 +122,7 @@ fn repeated_circuits_are_found() {
     let mut kinds: Vec<(usize, usize)> = repeated(&device("panel")).iter().map(|(_, u)| (u.len(), u[0].len())).collect();
     kinds.sort_unstable();
     assert_eq!(kinds, [(6, 1), (6, 2)], "six buttons, and six lamps with their resistors");
+    assert!(repeated(&device("logger")).iter().all(|(order, _)| *order == Order::Any), "nobody counts voltage dividers");
     assert_eq!(repeated(&devices::sentinel()), []);
 }
 

@@ -11,8 +11,17 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct Alike {
     /// Items by unit and role. The first role is what the unit is about.
     pub units: Vec<Vec<usize>>,
+    pub order: Order,
+}
+
+/// What the order of the units means.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Order {
     /// Every unit hands something on to the next.
-    pub chain: bool,
+    Chain,
+    /// People count them.
+    Reading,
+    Any,
 }
 
 /// Fewer than this make no pattern.
@@ -202,6 +211,11 @@ impl Finder<'_> {
         })
     }
 
+    /// Whether somebody looks at it, presses it or plugs something in.
+    fn is_for_people(&self, part: PartId) -> bool {
+        matches!(self.d.def(part).class, PartClass::Led | PartClass::Switch | PartClass::Connector | PartClass::Display)
+    }
+
     /// Units in the order of their chain, or else of their designators.
     fn in_order(&self, mut units: Vec<Vec<PartId>>) -> Alike {
         let number = |p: PartId| {
@@ -223,7 +237,12 @@ impl Finder<'_> {
             units = path.iter().map(|k| units[*k].clone()).collect();
         }
         let items = |u: &Vec<PartId>| u.iter().map(|p| self.free[p]).collect();
-        Alike { units: units.iter().map(items).collect(), chain: whole }
+        let order = match whole {
+            true => Order::Chain,
+            false if units[0].iter().any(|p| self.is_for_people(*p)) => Order::Reading,
+            false => Order::Any,
+        };
+        Alike { units: units.iter().map(items).collect(), order }
     }
 }
 

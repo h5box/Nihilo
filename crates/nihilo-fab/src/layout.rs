@@ -51,17 +51,23 @@ fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Di
     Ok(race(d, threads, Some(best), &again).expect("there is one already").layout)
 }
 
-/// Finishes the arrangements that can win and returns the best of all.
-fn race(d: &Design, threads: usize, best: Option<Attempt>, found: &[Found]) -> Option<Attempt> {
-    // Repeated circuits in rows are worth more than a shorter track.
-    let merits = |f: &Found| (f.missed == 0, f.tidy);
-    let clear = || found.iter().filter(|f| f.clashes == 0);
-    let most = clear().chain(best.iter().map(|b| &b.found)).map(merits).max();
-    let chosen: Vec<&Found> = clear().filter(|f| Some(merits(f)) == most).collect();
-    let attempts = side_by_side(threads, chosen.len(), |k| Attempt::finish(d, chosen[k]));
-    let best = best.filter(|b| Some(merits(&b.found)) == most);
-    // The first of the best.
-    best.into_iter().chain(attempts).reduce(|a, b| if b.score < a.score { b } else { a })
+/// Finishes the arrangements that can win and returns the best of all, the first
+/// of the best.
+fn race(d: &Design, threads: usize, mut best: Option<Attempt>, found: &[Found]) -> Option<Attempt> {
+    let mut rest: Vec<&Found> = found.iter().filter(|f| f.clashes == 0).collect();
+    rest.sort_by_key(|f| (f.missed, !f.tidy));
+    while let Some(first) = rest.first() {
+        let hope = Score::least(first);
+        if best.as_ref().is_some_and(|b| b.score <= hope) {
+            break;
+        }
+        let alike = rest.iter().take_while(|f| Score::least(f) == hope).count();
+        let later = rest.split_off(alike);
+        let attempts = side_by_side(threads, alike, |k| Attempt::finish(d, rest[k]));
+        best = best.into_iter().chain(attempts).reduce(|a, b| if b.score < a.score { b } else { a });
+        rest = later;
+    }
+    best
 }
 
 /// Calls `f` with all numbers below `count` and returns the results in that order.
@@ -94,8 +100,17 @@ struct Score {
     /// Wishes of the source, among them its texts and the designators of parts
     /// that are soldered by hand.
     missed: usize,
-    /// Millimetres of track.
+    /// Circuits that repeat do not stand in rows.
+    untidy: bool,
+    /// Millimetres of track, with what vias and letters are worth in them.
     length: f64,
+}
+
+impl Score {
+    /// What an arrangement can come to at best.
+    fn least(f: &Found) -> Score {
+        Score { unrouted: 0, missed: f.missed, untidy: !f.tidy, length: 0.0 }
+    }
 }
 
 impl Attempt {
@@ -104,7 +119,8 @@ impl Attempt {
         let mut layout = route(d, found.placements.clone(), found.seed);
         let letters = letters::letters(d, &layout);
         layout.texts = letters.texts;
-        let score = Score { unrouted: layout.unrouted.len(), missed: found.missed + letters.lost, length: length(d, &layout) };
+        let score =
+            Score { unrouted: layout.unrouted.len(), missed: found.missed + letters.lost, untidy: !found.tidy, length: length(d, &layout) };
         Attempt { found: found.clone(), layout, score }
     }
 }

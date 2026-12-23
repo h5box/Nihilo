@@ -3,7 +3,7 @@
 
 use nihilo_geom::place::{self, AIR_MM};
 use nihilo_geom::surface::{self, Mark};
-use nihilo_geom::{Point, Shape};
+use nihilo_geom::{Point, Rect, Shape};
 use nihilo_ir::*;
 
 /// Ink closer than this to other ink runs into it.
@@ -156,4 +156,15 @@ fn designators(d: &Design, l: &Layout, out: &mut Vec<String>) {
 pub fn named_share(d: &Design, l: &Layout) -> f64 {
     let named = l.placements.iter().filter(|p| l.texts.iter().any(|t| t.text == d.parts[p.part].refdes));
     named.count() as f64 / l.placements.len().max(1) as f64
+}
+
+/// Whether these texts read the same way and end or begin on one line.
+pub fn in_line(d: &Design, l: &Layout, texts: &[&str]) -> bool {
+    let all: Vec<(f64, Rect)> = (0..l.texts.len())
+        .filter(|i| texts.contains(&&l.texts[*i].text[..]))
+        .map(|i| (l.texts[i].rot_deg, Rect::around(strokes(d, l, i).iter().flat_map(|s| [s.bounds().min, s.bounds().max])).unwrap()))
+        .collect();
+    let same = |f: fn(&(f64, Rect)) -> f64| all.iter().all(|t| (f(t) - f(&all[0])).abs() < 0.06);
+    let lines: [fn(&(f64, Rect)) -> f64; 4] = [|t| t.1.min.0, |t| t.1.min.1, |t| t.1.max.0, |t| t.1.max.1];
+    all.len() == texts.len() && same(|t| t.0) && lines.into_iter().any(same)
 }

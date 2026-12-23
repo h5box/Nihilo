@@ -4,11 +4,15 @@
 use super::alike::{Alike, alike};
 use super::cost::{Cost, TOUCH_MM};
 use super::room::{Block, blocks};
-use crate::layout::letters::spots::{self, Area};
+use crate::layout::letters::spots::{self, Area, Spot};
 use nihilo_geom::place::{self, Claim, EXCESS_MM};
 use nihilo_geom::surface::INK_GAP_MM;
 use nihilo_geom::{Point, font};
 use nihilo_ir::*;
+use std::collections::BTreeMap;
+
+/// Width and height.
+type Size = (f64, f64);
 
 /// Where an item stands: its origin, and which of its stances it takes.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -403,10 +407,9 @@ impl Stance {
         s
     }
 
-    fn of_letters(centre: Point, size: (f64, f64), layer: Layer, cost: f64) -> Stance {
-        let ((x, y), (w, h)) = (centre, (size.0 / 2.0, size.1 / 2.0));
+    fn of_letters(texts: Vec<Block>, layer: Layer, cost: f64) -> Stance {
         let mut dark = [Vec::new(), Vec::new()];
-        dark[layer.index()].push(Block::new((x - w, y - h), (x + w, y + h), 0.0));
+        dark[layer.index()] = texts;
         let mut s = Stance { dark, cost, ..Stance::default() };
         s.hull = s.around();
         s
@@ -430,54 +433,78 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
         let r = &d.board.rules;
         (font::width(text) * r.silk_text_mm + r.silk_width_mm, r.silk_text_mm + r.silk_width_mm)
     };
+    // Names of pins, by item: with their pads and sizes.
+    let mut pins: BTreeMap<usize, Vec<(usize, Size)>> = BTreeMap::new();
     for t in &d.board.texts {
         match t.place {
             TextPlace::At { x_mm, y_mm, rot_deg } => {
-                let upright = (rot_deg / 90.0).round() as i64 % 2 != 0;
-                let (w, h) = size(&t.text);
-                let size = if upright { (h, w) } else { (w, h) };
                 let home = Pose { x: x_mm, y: y_mm, turn: 0 };
-                add(Freedom::Fixed, Layer::Top, home, vec![Stance::of_letters((0.0, 0.0), size, Layer::Top, 0.0); 4]);
+                let (w, h) = size(&t.text);
+                let area = RectMm { x0: -w / 2.0, y0: -h / 2.0, x1: w / 2.0, y1: h / 2.0 };
+                let at = Placement { part: 0, x_mm: 0.0, y_mm: 0.0, rot_deg, layer: Layer::Top };
+                let text = blocks(&at, &Claim { area, corner_mm: 0.0 });
+                add(Freedom::Fixed, Layer::Top, home, vec![Stance::of_letters(text, Layer::Top, 0.0); 4]);
             }
             TextPlace::Near { part, pin } => {
-                if let Some(i) = index(part) {
-                    let pad = pin.and_then(|pin| pads_of(d, part, pin).first().copied());
-                    add(Freedom::Beside(i), Layer::Top, nowhere, beside(&parts[i], pad, size(&t.text), Layer::Top));
+                let Some(i) = index(part) else { continue };
+                match pin.and_then(|pin| pads_of(d, part, pin).first().copied()) {
+                    Some(pad) => pins.entry(i).or_default().push((pad, size(&t.text))),
+                    None => add(Freedom::Beside(i), Layer::Top, nowhere, name(&parts[i], size(&t.text), Layer::Top)),
                 }
             }
         }
     }
+    for (i, texts) in pins {
+        add(Freedom::Beside(i), Layer::Top, nowhere, names_of_pins(&parts[i], &texts, Layer::Top));
+    }
     for (i, item) in parts.iter().enumerate() {
         let part = &d.parts[item.part.expect("only parts so far")];
         if part.source.by_hand {
-            add(Freedom::Beside(i), item.layer, nowhere, beside(item, None, size(&part.refdes), item.layer));
+            add(Freedom::Beside(i), item.layer, nowhere, name(item, size(&part.refdes), item.layer));
         }
     }
     out
 }
 
-/// All places for a text at a part, or at one of its pads: four stances each,
-/// for the quarter turns of the part.
-fn beside(item: &Item, pad: Option<usize>, size: (f64, f64), layer: Layer) -> Vec<Stance> {
-    let spots = [0, 1, 2, 3].map(|turn| {
-        let s = &item.stances[turn];
-        let around = |all: &mut dyn Iterator<Item = &Block>| -> Area {
-            let b = all.copied().reduce(Block::around).expect("a part takes up room");
-            ((b.x0, b.y0), (b.x1, b.y1))
-        };
-        let visible = around(&mut s.dark.iter().flatten());
-        match pad {
-            Some(pad) => spots::beside(s.contacts[pad].at, visible, size, LETTER_GAP_MM),
-            None => spots::around(visible, size, LETTER_GAP_MM),
-        }
-    });
-    let count = spots[0].len();
+/// Everything of a part that letters cannot stand on.
+fn visible(s: &Stance) -> Area {
+    let b = s.dark.iter().flatten().copied().reduce(Block::around).expect("a part takes up room");
+    ((b.x0, b.y0), (b.x1, b.y1))
+}
+
+/// Where a text of this size is that stands there.
+fn letters_at(s: &Spot, size: Size) -> Block {
+    let (w, h) = spots::turned(size, s.upright);
+    Block::new((s.at.0 - w / 2.0, s.at.1 - h / 2.0), (s.at.0 + w / 2.0, s.at.1 + h / 2.0), 0.0)
+}
+
+/// All places for a text at a part: four stances each, for the quarter turns of
+/// the part.
+fn name(item: &Item, size: Size, layer: Layer) -> Vec<Stance> {
+    let spots = [0, 1, 2, 3].map(|turn| spots::around(visible(&item.stances[turn]), size, LETTER_GAP_MM));
     let stance = |k: usize| {
         let s = &spots[k % 4][k / 4];
-        let size = if s.upright { (size.1, size.0) } else { size };
-        Stance::of_letters(s.at, size, layer, s.cost)
+        Stance::of_letters(vec![letters_at(s, size)], layer, s.cost)
     };
-    (0..4 * count).map(stance).collect()
+    (0..4 * spots[0].len()).map(stance).collect()
+}
+
+/// The names of pins stand all on the same side of their part.
+fn names_of_pins(item: &Item, texts: &[(usize, Size)], layer: Layer) -> Vec<Stance> {
+    /// Worse than any detour.
+    const ENTANGLED: f64 = 100.0;
+    let spots = [0, 1, 2, 3].map(|turn| {
+        let s = &item.stances[turn];
+        texts.iter().map(|(pad, size)| spots::beside(s.contacts[*pad].at, visible(s), *size, LETTER_GAP_MM)).collect::<Vec<_>>()
+    });
+    let stance = |k: usize| {
+        let all = spots[k % 4].iter().map(|s| &s[k / 4]);
+        let blocks: Vec<Block> = all.clone().zip(texts).map(|(s, (_, size))| letters_at(s, *size)).collect();
+        let entangled = blocks.iter().enumerate().any(|(i, a)| blocks[..i].iter().any(|b| a.gap(b) < LETTER_GAP_MM));
+        let cost = if entangled { ENTANGLED } else { all.map(|s| s.cost).fold(0.0, f64::max) };
+        Stance::of_letters(blocks, layer, cost)
+    };
+    (0..4 * spots[0][0].len()).map(stance).collect()
 }
 
 /// For every pad the direction in which tracks leave it, and how far it is

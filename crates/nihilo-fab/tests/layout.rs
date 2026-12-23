@@ -4,6 +4,7 @@
 use nihilo_fab::{LayoutOptions, layout};
 use nihilo_geom::place;
 use nihilo_ir::*;
+use std::collections::BTreeSet;
 use std::time::Instant;
 
 #[allow(dead_code)]
@@ -59,6 +60,9 @@ fn the_example() {
     let l = laid_out("sentinel", &d, 2);
     let worst = measure::loops(&d, &l.placements).iter().map(|x| x.1).fold(0.0, f64::max);
     assert!(worst < 7.5, "a capacitor is {worst} mm away from its pins");
+    let names: Vec<&str> =
+        d.board.texts.iter().filter(|t| matches!(t.place, TextPlace::Near { pin: Some(_), .. })).map(|t| &t.text[..]).collect();
+    assert!(names.len() > 2 && legible::in_line(&d, &l, &names), "{:?}", l.texts);
 }
 
 #[test]
@@ -85,11 +89,11 @@ fn lights_of_a_chain_stand_in_a_row() {
     let d = device("strip-8");
     let l = laid_out("strip-8", &d, 2);
     let lights: Vec<Placement> = (0..8).map(|i| *l.placement(d.part_by_path(&format!("px{i}")).unwrap()).unwrap()).collect();
-    let steps: Vec<(f64, f64)> = lights.windows(2).map(|w| (w[1].x_mm - w[0].x_mm, w[1].y_mm - w[0].y_mm)).collect();
-    let turned = lights.iter().filter(|p| p.rot_deg != lights[0].rot_deg).count();
-    let same = steps.iter().filter(|s| (s.0 - steps[0].0).abs() < 1e-6 && (s.1 - steps[0].1).abs() < 1e-6).count();
-    // One row, or two that run back and forth.
-    assert!((turned == 0 && same == 7) || (turned == 4 && same == 3), "{lights:?}");
+    let distinct = |f: fn(&Placement) -> f64| lights.iter().map(|p| (f(p) * 1e6).round() as i64).collect::<BTreeSet<i64>>().len();
+    let (across, up) = (distinct(|p| p.x_mm), distinct(|p| p.y_mm));
+    assert!(across * up == 8 && across.min(up) <= 2, "one row, or two that run back and forth: {lights:?}");
+    let straight = |w: &[Placement]| (w[0].x_mm - w[1].x_mm).abs() < 1e-6 || (w[0].y_mm - w[1].y_mm).abs() < 1e-6;
+    assert!(lights.windows(2).all(straight), "from one to the next: {lights:?}");
 }
 
 /// A device with this board, `more` being lines of its board block.
@@ -165,7 +169,7 @@ fn campaign() {
     let own: [(&str, fn() -> Design); 3] = [("sentinel", devices::sentinel), ("guide", devices::guide), ("blank", devices::blank)];
     let mut all: Vec<(&str, Design)> = own.iter().filter(|x| wanted(x.0)).map(|x| (x.0, x.1())).collect();
     all.extend(devices::recipes().iter().filter(|r| wanted(r.name)).map(|r| (r.name, r.design())));
-    println!("device               parts cover  clash miss open  vias  track   wire  loop named    cpu   wall");
+    println!("device               parts cover  clash miss open  vias  track   wire  loop  over named    cpu   wall");
     let mut wrong = 0;
     for (name, d) in &all {
         let (started, before) = (Instant::now(), cpu());
@@ -180,8 +184,13 @@ fn campaign() {
         let (wall, cpu) = (started.elapsed().as_secs_f64(), cpu() - before);
         let area = d.board.width_mm * d.board.height_mm;
         let track: f64 = l.tracks.iter().map(|t| (t.from.0 - t.to.0).hypot(t.from.1 - t.to.1)).sum();
+        // The longest way through a decoupling capacitor, and by how much one is
+        // longer than it had to be.
+        let loops = measure::loops(d, &l.placements);
+        let longest = loops.iter().map(|x| x.1).fold(0.0, f64::max);
+        let over = loops.iter().map(|(x, l)| l - measure::least_loop(d, x)).fold(0.0, f64::max);
         println!(
-            "{name:20} {:5} {:4.0}% {:6} {:4} {:4} {:5} {track:6.0} {:6.0} {:5.1} {:4.0}% {cpu:6.1} {wall:6.1}",
+            "{name:20} {:5} {:4.0}% {:6} {:4} {:4} {:5} {track:6.0} {:6.0} {longest:5.1} {over:5.1} {:4.0}% {cpu:6.1} {wall:6.1}",
             l.placements.len(),
             100.0 * devices::covered(d) / area,
             place::clashes(d, &l.placements).len(),
@@ -189,7 +198,6 @@ fn campaign() {
             l.unrouted.len(),
             l.vias.iter().filter(|v| v.net != d.ground).count(),
             measure::wire_length(d, &l.placements),
-            measure::loops(d, &l.placements).iter().map(|x| x.1).fold(0.0, f64::max),
             100.0 * legible::named_share(d, &l),
         );
         for f in faults(d, &l) {
