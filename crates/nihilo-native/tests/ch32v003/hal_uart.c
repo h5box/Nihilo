@@ -250,7 +250,7 @@ TEST(remapped) {
 
 int main(int argc, char **argv) {
     calls_begin(argc, argv);
-    CHECK(argc == 4);
+    CHECK(firmware[2]);
     for (int lag = 0; lag < 2; lag++) {
         rig_lag(lag);
         RUN(rates);
