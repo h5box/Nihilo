@@ -52,6 +52,28 @@ does not change its edges.
 **HAL.** I2C is made in software and runs at 271 to 289 kHz where 400 are asked for, and at 80 to
 87 kHz for 100. The times of the bus are kept.
 
+## Attacks and production test
+
+`redteam` does to a device what its connectors, supplies, buses, tolerances and stimuli allow.
+What it does not do:
+
+- Sparks jump into the contacts of connectors only: not through the air, not into buttons,
+  screws or the enclosure, not into ground or contacts that lead nowhere. Whether a pin is
+  damaged is judged by the current and the charge its rating for handling (HBM) stands for.
+  Latch-up is not modelled, nor what the field of a spark does to a chip nearby.
+- Water, dust, falls, vibration, radio, lightning, ageing and parts that fail by themselves are
+  no attacks yet.
+- One thing at a time, to a device with nominal values. Devices at the edges of their
+  tolerance have to work, but nobody strikes them as well.
+- Where no package says how much pieces differ, it takes 20 % for capacitors, 4.75 V to 5.5 V for
+  USB and 5 % for other supplies.
+
+No jig has held a board yet. The limits of the test come from simulated boards whose parts
+differ by assumed shares and from the errors of a cheap meter; expect to move some after the
+first hundred. The coverage counts single faults: a part missing or turned, an open joint, a
+bridge between neighbours. It does not count parts of a wrong value, damaged ones, or a poor
+joint that still conducts.
+
 ## Board and order
 
 - No file has ever been uploaded to a factory. Programs of others (gerbv, gerbonara, KiCad)
