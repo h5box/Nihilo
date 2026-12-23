@@ -283,6 +283,44 @@ fn currents_of_protection() {
     }
 }
 
+/// What still goes through the protection of a pin that pulls its net out of it: 8 V
+/// are switched off, 1 uF is left at 4.44 V.
+#[test]
+fn the_end_of_protection() {
+    for (way, esr) in WAYS {
+        let mut b = Bench::new();
+        for (name, volts) in [("V3V3", 3.3), ("V8", 8.0)] {
+            b.supply(name, volts);
+            b.source(&format!("{name}.source"), name, volts, 1e-3);
+            b.capacitor(&format!("{name}.bulk"), name, "GND", 100e-6);
+        }
+        let pins = [
+            (pin("VDD", PinKind::PowerIn), Some("V3V3")),
+            (pin("VSS", PinKind::Ground), Some("GND")),
+            (io("P1", PinKind::Bidir), Some("OUT")),
+        ];
+        let u = b.chip("u1", Some("VDD"), 2.5, 2.4, &pins);
+        b.element("c", Capacitor, &["OUT", "GND"], &[("farads", 1e-6), ("esr", esr)]);
+        b.element("sw", Switch, &["V8", "OUT"], &[("ron", 10.0), ("roff", 1e12), ("closed", 1.0)]);
+        let d = Device::of(&b);
+        let p1 = d.pin("u1.P1");
+        let mut s = Script::default();
+        s.when_on(u, Change::Drive(p1, Out::Low));
+        s.at(1e-3, at_once(d.param("sw.e.closed"), 0.0));
+        // 40 ohms to ground, 2 ohms to 3.95 V, and at first 10 ohms to 8 V.
+        let start = (8.0 / 10.0 + 3.95 / 2.0) / (0.1 + 0.025 + 0.5);
+        let (goal, tau) = (3.95 / 2.0 / 0.525, 1e-6 / 0.525);
+        let until = tau * f64::ln((start - goal) / (3.95 - goal));
+        let charge = ((goal - 3.95) * until + (start - 3.95) * tau) / 2.0;
+        for fidelity in BOTH {
+            let text = format!("{}{} reset\n{t} stats\n{t} end\n", s.text(), ps(1e-3), t = ps(1.1e-3));
+            let pin = d.run(&text, &[fidelity]).pin(p1);
+            close(&format!("{way} {fidelity}: peak"), pin.clamp_amps, (start - 3.95) / 2.0, 2e-3);
+            close(&format!("{way} {fidelity}: charge"), pin.clamp_coulombs, charge, 5e-3);
+        }
+    }
+}
+
 /// Half a microsecond of current makes 1 - 1/sqrt(e) of a peak.
 #[test]
 fn peaks_of_short_pulses() {
@@ -651,6 +689,72 @@ fn energy_is_conserved() {
         }
     }
     assert!(judged >= 15, "{judged}");
+}
+
+/// A regulator pulls its output and what follows it up a ramp of 20 us. Where that ends
+/// nobody owes anybody a charge: the voltage stays.
+#[test]
+fn a_ramp_ends_where_it_should() {
+    let mut b = Bench::new();
+    b.supply("V5", 5.0).supply("V3V3", 3.3);
+    b.source("host", "V5", 5.0, 0.1);
+    b.capacitor("c5", "V5", "GND", 1e-6);
+    let ldo = [("volts", 3.3), ("dropout_ohms", 0.4), ("limit", 0.4), ("line", 0.0), ("soft_start", 20e-6)];
+    b.element("ldo", Ldo, &["V5", "V3V3", "GND", "V5"], &ldo);
+    b.capacitor("c33", "V3V3", "GND", 100e-12);
+    let pins = [
+        (pin("VDD", PinKind::PowerIn), Some("V3V3")),
+        (pin("VSS", PinKind::Ground), Some("GND")),
+        (io("P1", PinKind::Output), Some("HIGH")),
+    ];
+    let u = b.chip("u1", Some("VDD"), 1.0, 0.9, &pins);
+    let d = Device::of(&b);
+    let mut s = Script::default();
+    s.when_on(u, Change::Drive(d.pin("u1.P1"), Out::High));
+    for (fidelity, band) in [("fast", 1e-3), ("exact", 0.1e-3)] {
+        let mut text = s.text();
+        for i in 0..100 {
+            text += &format!("{} volts {}\n", ps(20.5e-6 + i as f64 * 0.1e-6), d.net("V3V3"));
+        }
+        let run = d.run(&format!("{text}{} end\n", ps(31e-6)), &[fidelity]);
+        assert!(run.error().is_none());
+        for (t, v) in run.volts() {
+            println!("{fidelity} {t} {:.6}", v[0]);
+            near(&format!("{fidelity} at {t}"), v[0], 3.3, 2.0 * band);
+        }
+    }
+}
+
+/// A supply behind 1 kilohm with 10 nF, and 100 uF from there to a net that a source of
+/// 1 V behind 100 ohms lifts: the supply goes up with it at once, because the large
+/// capacitor holds nothing against ground.
+#[test]
+fn a_supply_lifted_by_a_signal() {
+    let mut b = Bench::new();
+    b.supply("V3V3", 3.3);
+    b.source("weak", "V3V3", 3.3, 1e3);
+    b.capacitor("c", "V3V3", "GND", 10e-9);
+    b.capacitor("large", "V3V3", "OUT", 100e-6);
+    b.resistor("r", "OUT", "GND", 1e3);
+    let d = Device::of(&b);
+    let (v3v3, out) = (d.net("V3V3"), d.net("OUT"));
+    let mut s = Script::default();
+    s.at(4.0, Change::Inject(out, Injected::Source { volts: 1.0, ohms: 100.0 }));
+    // The source sees 500 ohms and 10 nF, and 2 pF for each pin on the two nets.
+    let (high, tau) = (1.0 / 1.2, 100.0 / 1.2 * 10.01e-9);
+    for (fidelity, band) in [("fast", 1e-3), ("exact", 0.1e-3)] {
+        let mut text = s.text();
+        for i in 1..50 {
+            text += &format!("{} volts {v3v3} {out}\n", ps(4.0 + i as f64 * 0.1e-6));
+        }
+        let run = d.run(&format!("{text}{} end\n", ps(4.0 + 5e-6)), &[fidelity]);
+        assert!(run.error().is_none());
+        for (i, (_, v)) in run.volts().iter().enumerate() {
+            let expected = high * (1.0 - (-(i as f64 + 1.0) * 0.1e-6 / tau).exp());
+            near(&format!("{fidelity}, supply after {}00 ns", i + 1), v[0] - 3.3, expected, 3.0 * band);
+            near(&format!("{fidelity}, signal after {}00 ns", i + 1), v[1], expected, 3.0 * band);
+        }
+    }
 }
 
 /// Ten thousand times 1 nF is charged from 3.3 V and emptied into ground: not a

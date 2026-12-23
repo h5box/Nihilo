@@ -510,6 +510,34 @@ pub fn back_feeding() -> Case {
     Case::new(b, s, 10e-3)
 }
 
+/// A supply the wrong way round: current flows from ground through both halves of the
+/// protection of every pin. Slowly, then at once.
+pub fn reversed() -> Case {
+    let mut b = Bench::new();
+    b.supply("V3V3", 3.3);
+    let bench = b.source("bench", "V3V3", 0.0, 1.0);
+    b.capacitor("c", "V3V3", "GND", 1e-6);
+    let pins = [
+        (pin("VDD", PinKind::PowerIn), Some("V3V3")),
+        (pin("VSS", PinKind::Ground), Some("GND")),
+        (io("P1", PinKind::Bidir), Some("A")),
+        (io("P2", PinKind::Input), Some("B")),
+        (io("P3", PinKind::Bidir), Some("C")),
+        (io("P4", PinKind::Bidir), None),
+    ];
+    b.chip("u1", Some("VDD"), 2.5, 2.4, &pins);
+    b.capacitor("ca", "A", "GND", 100e-12);
+    b.resistor("rb", "B", "V3V3", 4.7e3);
+    b.element("cc", Capacitor, &["C", "GND"], &[("farads", 1e-9), ("esr", 0.1)]);
+    b.element("d", Diode, &["C", "GND"], GREEN);
+    let param = b.numbers().param(&b.design, bench, "e", "volts").unwrap();
+    let mut s = Script::default();
+    s.at(10e-6, Change::Param { param, value: -3.3, until: 100e-6, tuned: false });
+    s.at(200e-6, Change::Param { param, value: 3.3, until: 0.0, tuned: false });
+    s.at(300e-6, Change::Param { param, value: -3.3, until: 0.0, tuned: false });
+    Case::new(b, s, 400e-6)
+}
+
 /// A tone from outside on a net with a bus pull-up, a source held against a pin, and
 /// one that touches a net to which nothing is connected.
 pub fn injections() -> Case {
