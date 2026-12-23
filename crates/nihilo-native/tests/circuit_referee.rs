@@ -92,6 +92,7 @@ cases! {
     spark_into_a_pin: spark(4000.0, 100e-12, 1500.0, None, false);
     spark_behind_470_ohms: spark(8000.0, 150e-12, 330.0, Some(470.0), true);
     negative_spark: spark(-8000.0, 150e-12, 330.0, Some(470.0), true);
+    sparks_into_open_connectors: sparks_into_connectors();
     chip_fed_through_a_pin: back_feeding();
     supply_the_wrong_way_round: reversed();
     sources_from_outside: injections();
