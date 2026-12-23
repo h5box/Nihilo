@@ -275,11 +275,16 @@ fn before_the_end() {
     let (d, image) = stage("idle");
     let (vdd, key, term) = (net(&d, "VDD"), net(&d, "KEY"), part(&d, "term"));
     let volts = |net, from, to| Expectation::Volts { net, range: Range::new(5.0, 5.0), from, to };
+    let lit = |min, max, by| Expectation::Lit { part: part(&d, "sign"), range: Range::new(min, max), by };
     judge(
         &d,
         &image,
         12.0 * MS,
         vec![
+            // Nobody has looked yet, so that happens now.
+            (lit(0.0, 0.0, None), (true, "0 pixels", None)),
+            (lit(1.0, 9.0, None), (false, "0 pixels", None)),
+            (lit(1.0, 9.0, Some(0.1)), (false, "0 pixels", None)),
             (volts(key, MS, 5.0 * MS), (true, "5V", Some(5.0 * MS))),
             // Still open: what has been seen so far.
             (volts(vdd, MS, 50.0 * MS), (true, "5V", None)),
