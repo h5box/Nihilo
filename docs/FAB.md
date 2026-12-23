@@ -117,6 +117,7 @@ go below the limit of the factory.
 | copper to board edge | 0.5 | 0.2 |
 | wall to wall of two holes | 0.5 | 0.45 between pads, 0.2 between vias |
 | hole of a pad | from the package | 0.15 |
+| any plated hole, against the thickness of the board | 0.3 to 1.6 | a tenth |
 | plated slot | from the package | 0.5 wide, twice as long |
 | unplated hole and unplated slot | from the package | 0.5 and 1.0 |
 | solder mask between two pads of different nets | what the pads leave | 0.1; white and black 0.13 |

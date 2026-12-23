@@ -52,12 +52,13 @@ pub fn drc(d: &Design, l: &Layout) -> Diags {
 pub(crate) fn possible(d: &Design) -> Design {
     const LIMIT: DesignRules = DesignRules::LIMIT;
     let (r, mut out) = (d.board.rules, d.clone());
+    let via_drill_mm = r.via_drill_mm.max(LIMIT.via_drill_mm).max(width::to_plate(&d.board));
     out.board.rules = DesignRules {
         track_mm: r.track_mm.max(LIMIT.track_mm),
         power_track_mm: r.power_track_mm.max(LIMIT.power_track_mm),
         clearance_mm: r.clearance_mm.max(LIMIT.clearance_mm),
-        via_drill_mm: r.via_drill_mm.max(LIMIT.via_drill_mm),
-        via_mm: r.via_mm.max(LIMIT.via_mm),
+        via_drill_mm,
+        via_mm: r.via_mm.max(via_drill_mm + LIMIT.via_mm - LIMIT.via_drill_mm),
         edge_mm: r.edge_mm.max(LIMIT.edge_mm),
         hole_to_hole_mm: r.hole_to_hole_mm.max(LIMIT.hole_to_hole_mm),
         hole_clearance_mm: r.hole_clearance_mm.max(LIMIT.hole_clearance_mm),

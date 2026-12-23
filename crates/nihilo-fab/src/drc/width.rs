@@ -20,6 +20,12 @@ const SURFACE_PAD_MM: f64 = 0.25;
 /// Necks closer to each other are one.
 const SAME_NECK_MM: f64 = 1.0;
 
+/// The narrowest hole that can be plated: into those that are more than ten times deeper
+/// than wide the copper does not get.
+pub fn to_plate(b: &BoardSpec) -> f64 {
+    b.thickness_mm / 10.0
+}
+
 pub fn tracks(s: &Scene, out: &mut Faults) {
     let must = s.d.board.rules.track_mm;
     for t in s.l.tracks.iter().filter(|t| t.width_mm < must - EPS_MM) {
@@ -41,6 +47,11 @@ pub fn tracks(s: &Scene, out: &mut Faults) {
 pub fn vias(s: &Scene, out: &mut Faults) {
     let r = &s.d.board.rules;
     let ring = (r.via_mm - r.via_drill_mm) / 2.0;
+    let (wide, hole) = (short(r.via_mm), short(r.via_drill_mm));
+    let help = match r.via_drill_mm > to_plate(&s.d.board) {
+        true => format!("make it {wide} mm wide with a hole of {hole} mm"),
+        false => format!("write `via {wide}mm drill {hole}mm` in `rules`: this board is too thick to plate narrower holes"),
+    };
     for v in &s.l.vias {
         let sizes = [
             ("via hole", format!("has a hole of {} mm", short(v.drill_mm)), v.drill_mm, r.via_drill_mm),
@@ -63,7 +74,7 @@ pub fn vias(s: &Scene, out: &mut Faults) {
             at: (v.x_mm, v.y_mm),
             layer: None,
             mm: Some((is, must)),
-            help: format!("make it {} mm wide with a hole of {} mm", short(r.via_mm), short(r.via_drill_mm)),
+            help: help.clone(),
             subject: vec![net],
         });
     }
@@ -73,7 +84,7 @@ pub fn vias(s: &Scene, out: &mut Faults) {
 pub fn packages(s: &Scene, out: &mut Faults) {
     for p in &s.l.placements {
         for (i, pad) in s.d.footprint(p.part).pads.iter().enumerate() {
-            let Some((what, is, must)) = pad_fault(pad) else { continue };
+            let Some((what, is, must)) = pad_fault(pad, PLATED_HOLE_MM.max(to_plate(&s.d.board))) else { continue };
             out.add(Fault {
                 code: "F014",
                 rule: "package",
@@ -106,14 +117,15 @@ pub fn packages(s: &Scene, out: &mut Faults) {
 }
 
 /// What the factory cannot make of a pad: the end of a sentence, what it is, what it must be.
-fn pad_fault(pad: &Pad) -> Option<(String, f64, f64)> {
+/// `narrowest` is the smallest hole that it can plate in this board.
+fn pad_fault(pad: &Pad, narrowest: f64) -> Option<(String, f64, f64)> {
     let all = match (pad.kind, pad.drill) {
         (PadKind::Npth, hole) => {
             let (w, h) = hole.unwrap_or((pad.w, pad.h));
             vec![(" is {} mm wide", w.min(h), if w == h { PLAIN_HOLE_MM } else { PLAIN_SLOT_MM })]
         }
         (PadKind::Tht, Some((w, h))) if w == h => {
-            vec![(" has a hole of {} mm", w, PLATED_HOLE_MM), (" has a ring of {} mm around its hole", ring(pad, (w, h)), RING_MM)]
+            vec![(" has a hole of {} mm", w, narrowest), (" has a ring of {} mm around its hole", ring(pad, (w, h)), RING_MM)]
         }
         (PadKind::Tht, Some((w, h))) => vec![
             (" has a slot {} mm wide", w.min(h), PLATED_SLOT_MM),

@@ -254,7 +254,10 @@ fn what_the_factory_cannot_make_of_a_package() {
     limit("F014", 0.18, |b, ring| b.extra(PadKind::Tht, place, (1.4, 1.4), Some((1.4 - 2.0 * ring, 1.4 - 2.0 * ring))));
     limit("F014", 0.18, |b, ring| b.extra(PadKind::Tht, place, (2.4, 1.4), Some((1.4 - 2.0 * ring, 1.4 - 2.0 * ring))));
     limit("F014", 0.18, |b, ring| b.extra(PadKind::Tht, place, (3.0, 1.4), Some((2.6, 1.4 - 2.0 * ring))));
-    limit("F014", 0.15, |b, hole| b.extra(PadKind::Tht, place, (1.0, 1.0), Some((hole, hole))));
+    limit("F014", 0.15, |b, hole| {
+        b.d.board.thickness_mm = 1.0;
+        b.extra(PadKind::Tht, place, (1.0, 1.0), Some((hole, hole)));
+    });
     limit("F014", 0.5, |b, slot| b.extra(PadKind::Tht, place, (2.4, 1.4), Some((1.4, slot))));
     limit("F014", 1.2, |b, long| b.extra(PadKind::Tht, place, (2.4, 1.4), Some((long, 0.6))));
     limit("F014", 1.2, |b, long| b.extra(PadKind::Tht, place, (1.4, 2.4), Some((0.6, long))));
@@ -265,6 +268,29 @@ fn what_the_factory_cannot_make_of_a_package() {
         b.screw(20.0, 5.0);
         b.d.board.holes[0].drill_mm = hole;
     });
+}
+
+#[test]
+fn holes_too_deep_to_plate() {
+    limit("F014", 0.2, |b, hole| {
+        b.d.board.thickness_mm = 2.0;
+        b.d.board.rules.via_drill_mm = 0.15;
+        b.via(G, 20.0, G).drill_mm = hole;
+    });
+    limit("F014", 0.2, |b, hole| {
+        b.d.board.thickness_mm = 2.0;
+        b.extra(PadKind::Tht, (15.0, 25.0), (1.0, 1.0), Some((hole, hole)));
+    });
+    // Where the source asks for such vias, it has to be changed. KiCad hears of it too.
+    let mut b = bench();
+    b.d.board.thickness_mm = 2.0;
+    (b.d.board.rules.via_mm, b.d.board.rules.via_drill_mm) = (0.25, 0.15);
+    let v = b.via(G, 20.0, G);
+    (v.diameter_mm, v.drill_mm) = (0.25, 0.15);
+    let found = b.is_wrong("F014");
+    assert!(found.help.as_ref().is_some_and(|h| h.contains("`via 0.3mm drill 0.2mm` in `rules`")), "{found:?}");
+    let project: serde_json::Value = serde_json::from_slice(&nihilo_fab::kicad_project(&b.d, &b.l)[1].1).unwrap();
+    assert_eq!(project["board"]["design_settings"]["rules"]["min_through_hole_diameter"], 0.2);
 }
 
 /// Two fields of an area of ground with a bridge between them.
