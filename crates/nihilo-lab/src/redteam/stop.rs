@@ -1,14 +1,38 @@
-//! The moment to cut a supply at, so that the processor stops in the middle of what a
-//! part tells it. The part has supply enough to go on: it holds the data line low and
-//! waits for a clock that does not come. In the field this takes some bad luck.
+//! What becomes of a supply when cables are out, and the worst moment to pull them: the
+//! processor stops in the middle of what a part tells it. The part has supply enough to go
+//! on: it holds the data line low and waits for a clock that does not come. In the field
+//! this takes some bad luck.
 
-use super::attack::Start;
-use super::device::{Feed, Surface};
-use super::moments::{falls_to, holds};
+use super::attack::{Move, Start};
+use super::device::{Surface, rails};
+use super::moments::{decay, falls_to, holds};
 use super::stand::Stand;
 use nihilo_ir::*;
 
-/// A cut that does this.
+/// What certain cables do to the device when they are pulled.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Cut {
+    /// How long they have to be out for the slowest net to fall to a level: its name, the
+    /// level, seconds.
+    pub falls: Vec<(String, f64, f64)>,
+    pub stop: Option<Stop>,
+}
+
+impl Cut {
+    /// From waves of the undisturbed device: `traffic`, and what follows after `start` when
+    /// the moves `out` are made. Leaves out what the cuts `known` do as well.
+    pub fn of(stand: &Stand, surface: &Surface, out: Vec<Move>, start: Start, traffic: &[Wave], known: &[Cut]) -> Result<Cut, Diag> {
+        let d = &stand.bench.d;
+        let out: Vec<(f64, Move)> = out.into_iter().map(|m| (0.0, m)).collect();
+        let rails: Vec<NetId> = rails(d).map(|(net, ..)| net).collect();
+        let mut falls = decay(d, &stand.watch(start, LONGEST, &rails, &out)?, &rails);
+        falls.retain(|(net, level, _)| !known.iter().flat_map(|c| &c.falls).any(|(n, l, _)| (n, l) == (net, level)));
+        let stop = if known.iter().any(|c| c.stop.is_some()) { None } else { find(stand, surface, &out, traffic)? };
+        Ok(Cut { falls, stop })
+    }
+}
+
+/// A cut that stops the processor like this.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Stop {
     /// Path of the processor, and address of the part it was reading.
@@ -25,16 +49,14 @@ const TRIES: usize = 6;
 /// Any longer and the line would be low for another reason.
 const LOOK: f64 = 0.5e-3;
 
-/// `traffic` are waves of the undisturbed device, `after` is roughly how long the
-/// processor runs on without the feed `f`.
-pub fn find(stand: &Stand, surface: &Surface, f: &Feed, traffic: &[Wave]) -> Result<Option<Stop>, Diag> {
+fn find(stand: &Stand, surface: &Surface, out: &[(f64, Move)], traffic: &[Wave]) -> Result<Option<Stop>, Diag> {
     let d = &stand.bench.d;
     let Some((mcu, net, level)) = processor(d) else { return Ok(None) };
     for bus in &surface.buses {
         let nets = [net, bus.sda, bus.scl];
         // Cut at any time, to learn how long the supply lasts.
         let lasts = |at: f64, seconds: f64| {
-            let waves = stand.watch(Start::Working(at), seconds, &nets, &[(0.0, f.pull())])?;
+            let waves = stand.watch(Start::Working(at), seconds, &nets, out)?;
             let after = waves.iter().find(|w| w.net == net).and_then(|w| Some(falls_to(w, &[level]).first()?.1));
             Ok::<_, Diag>((after, waves))
         };

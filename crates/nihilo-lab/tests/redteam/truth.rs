@@ -134,6 +134,19 @@ fn a_spark_into_a_clamp() {
     assert_near("voltage at the clamp, V", high, there["volts"], 0.1);
 }
 
+/// The terminal feeds the device through its input when the supply is gone. Only without
+/// any cable the voltage falls all the way, here to 8 % of 3.3 V.
+#[test]
+fn a_supply_that_falls_to_any_level() {
+    let lowest = |name: &str| {
+        let (d, a) = single(&Case::healthy(), name);
+        extremes(&d, &a, "V3V3", 0.0..f64::INFINITY).0
+    };
+    let kept = lowest("power-loss host at rest for 1s");
+    assert!((2.0..3.0).contains(&kept), "{kept}");
+    assert_near("lowest supply, V", lowest("power-loss all cables out at rest until V3V3 is at 264mV"), 0.264, 0.1);
+}
+
 /// 3.3 V through 40 ohm of the driver, the resistor and the wire.
 #[test]
 fn a_short_circuit() {

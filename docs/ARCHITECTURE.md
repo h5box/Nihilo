@@ -382,10 +382,12 @@ because that is what will be flashed.
 hit by sparks, every supply sags, every bus is disturbed, power fails at every moment of
 the start. An undisturbed run tells which moments hurt: the bits of a transfer, the voltages
 at which parts wake up, how long a supply takes to fall to each of them, and when to cut it so
-that the processor stops while a sensor holds the data line. The simulated design has a switch
-in every supply wire of the harness, and in each of two wires that are exchanged, so that a
-plug is pulled without touching the source behind it. Contacts on ground are not struck and
-are listed as not tested. What could not be simulated counts as `Stuck`.
+that the processor stops while a sensor holds the data line. A neighbour on a serial line goes
+on feeding a device that has lost its supply, through the input; levels that are not reached
+because of that are tried with all cables out. The simulated design has a switch in every
+supply wire of the harness, and in each of two wires that are exchanged, so that a plug is
+pulled without touching the source behind it. Contacts on ground are not struck and are listed
+as not tested. What could not be simulated counts as `Stuck`.
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.
 Before any attack one of them is tried on an undisturbed one, at four moments that have nothing

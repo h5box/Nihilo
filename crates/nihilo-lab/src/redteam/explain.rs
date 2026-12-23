@@ -364,6 +364,7 @@ fn at_least(ohms: f64, stock: &[f64]) -> f64 {
 mod tests {
     use super::super::device::Surface;
     use super::super::sample::healthy;
+    use super::super::stop::Cut;
     use super::*;
     use nihilo_lang::{Project, describe};
 
@@ -382,8 +383,8 @@ mod tests {
             idle: 0.0,
             busy: None,
             moments: Vec::new(),
-            decays: Vec::new(),
-            stops: Vec::new(),
+            cuts: Vec::new(),
+            blackout: Cut::default(),
             events: Vec::new(),
             commands: Vec::new(),
             resistors: Vec::new(),

@@ -1,6 +1,6 @@
 //! One thing that is done to a device, and what is asked of it.
 
-use super::device::{Contact, Feed};
+use super::device::{Contact, Feed, Serial, Surface};
 use nihilo_ir::*;
 use nihilo_native::Injection;
 use std::fmt;
@@ -222,6 +222,22 @@ impl Feed {
             None if out => self.pull(),
             None => self.plug(),
         }
+    }
+}
+
+impl Serial {
+    /// Takes the cable out or puts it back in, if the part knows what that is.
+    pub fn unplug(&self, d: &Design, out: bool) -> Option<Move> {
+        let can = d.def(self.part).stimuli.iter().any(|s| s.name == CONNECTED);
+        can.then(|| Move::Set { part: self.part, stimulus: CONNECTED.into(), value: f64::from(!out), over: 0.0 })
+    }
+}
+
+impl Surface {
+    /// Takes out every cable that could feed the device, or puts them all back in.
+    pub fn unplug(&self, d: &Design, out: bool) -> Vec<Move> {
+        let feeds = self.feeds.iter().map(|f| if out { f.pull() } else { f.plug() });
+        feeds.chain(self.serials.iter().filter_map(|s| s.unplug(d, out))).collect()
     }
 }
 
