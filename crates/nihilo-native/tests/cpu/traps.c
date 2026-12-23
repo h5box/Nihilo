@@ -19,6 +19,15 @@ static void add(uint32_t value) {
     sum = (sum << 5 | sum >> 27) ^ value;
 }
 
+static uint32_t length(uint32_t at) {
+#ifdef __riscv_compressed
+    return (*(uint16_t *)at & 3) == 3 ? 4 : 2;
+#else
+    (void)at;
+    return 4;
+#endif
+}
+
 __attribute__((interrupt("machine"), aligned(4))) static void handler(void) {
     uint32_t cause = CSR_READ("mcause"), at = CSR_READ("mepc");
     add(cause);
@@ -32,7 +41,7 @@ __attribute__((interrupt("machine"), aligned(4))) static void handler(void) {
         CHIP(REG_ACK) = 2;
     } else {
         faults++;
-        CSR_WRITE("mepc", cause == 1 ? way_back : at + ((*(uint16_t *)at & 3) == 3 ? 4 : 2));
+        CSR_WRITE("mepc", cause == 1 ? way_back : at + length(at));
     }
 }
 

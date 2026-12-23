@@ -55,6 +55,7 @@ fn same(a: &Seen, b: &Seen, what: &str) {
 fn cut(isa: &str, f: &Firmware, dir: &Path, name: &str) -> Seen {
     let usual = simulator(isa, f, &[]);
     let quiet = watch(&usual, dir, &[]);
+    assert!(quiet.numbers.starts_with("code 42 "), "{name}: {}", quiet.numbers);
     for lines in ["1", "2"] {
         let whole = watch(&usual, dir, &["--lines", lines]);
         for (how, define) in [("translated", None), ("interpreted", Some(INTERPRETED)), ("mixed", Some(MIXED))] {
@@ -81,7 +82,6 @@ fn random_programs() {
     for (seed, isa) in [(1, "rv32ec"), (2, "rv32imc")] {
         let seen = cut(isa, &random_firmware(seed, isa), &dir, &format!("{isa}-{seed}"));
         println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
-        assert!(seen.numbers.starts_with("code 42 "), "{}", seen.numbers);
         assert!(seen.trace.iter().filter(|l| l.contains(" trap 80000007 ")).count() > 5);
     }
 }
@@ -93,7 +93,6 @@ fn like_people_write_it() {
     let sources = [("device.c", include_str!("cpu/device.c")), ("traps.c", include_str!("cpu/traps.c"))];
     for (isa, optimize) in [("rv32ec", "-Os"), ("rv32im", "-O2")] {
         let seen = cut(isa, &firmware(isa, optimize, &sources), &dir, isa);
-        assert!(seen.numbers.starts_with("code 42 "), "{}", seen.numbers);
         let output = String::from_utf8(seen.output).unwrap();
         let mut lines = output.lines().map(|l| {
             let mut words = l.split(' ');
@@ -159,6 +158,5 @@ fn campaign() {
         let isa = ["rv32ec", "rv32imc", "rv32emc", "rv32i", "rv32im", "rv32e"][seed as usize % 6];
         let seen = cut(isa, &random_firmware(seed, isa), &dir, &format!("{isa}-{seed}"));
         println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
-        assert!(seen.numbers.starts_with("code 42 "), "{}", seen.numbers);
     }
 }
