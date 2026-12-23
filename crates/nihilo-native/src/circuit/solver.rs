@@ -199,7 +199,7 @@ impl Writer<'_, '_> {
     /// The element's own current and voltage when its part is measured there.
     fn stress(&mut self, e: &PlacedElement, amps: &str, volts: &str) {
         if e.measured {
-            self.measure(MeterKind::Amps(e.part), true, amps);
+            self.measure(MeterKind::Through(e.part), true, amps);
             self.measure(MeterKind::Volts(e.part), true, volts);
         }
     }

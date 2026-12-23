@@ -50,7 +50,7 @@ pub struct Cluster {
     pub ties: std::ops::Range<usize>,
     pub meters: std::ops::Range<usize>,
     pub watches: std::ops::Range<usize>,
-    /// Digital and analog pins on its nets, by number.
+    /// Digital and analog pins on its nets, by number, those with protection first.
     pub pins: Vec<usize>,
     /// A single net that has a closed solution.
     pub simple: bool,
@@ -151,7 +151,9 @@ pub struct Load {
 /// In the order in which the meters of a cluster stand.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum MeterKind {
-    /// Through the first element of a part, or into its supply pin.
+    /// Through the first element of a part.
+    Through(PartId),
+    /// Into its supply pin.
     Amps(PartId),
     Heat(PartId),
     /// Through the output stage of a pin, by number.
@@ -472,6 +474,9 @@ impl<'d> Plan<'d> {
                 self.clusters[k].pins.push(number);
             }
         }
+        for c in &mut self.clusters {
+            c.pins.sort_by_key(|i| self.pins[*i].guard == Guard::None);
+        }
     }
 
     /// Paths through pins whose far end is no fixed voltage.
@@ -618,7 +623,7 @@ impl<'d> Plan<'d> {
             for e in &self.elements[c.elements.clone()] {
                 kinds.insert(MeterKind::Heat(e.part));
                 if e.measured {
-                    kinds.extend([MeterKind::Amps(e.part), MeterKind::Volts(e.part)]);
+                    kinds.extend([MeterKind::Through(e.part), MeterKind::Volts(e.part)]);
                 }
                 if (0..e.nodes.len()).any(|t| self.is_supply_terminal(e, t)) {
                     kinds.insert(MeterKind::Amps(e.part));

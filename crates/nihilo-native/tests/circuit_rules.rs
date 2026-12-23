@@ -951,6 +951,8 @@ fn a_settled_circuit_is_free() {
         };
         let (short, long) = (rounds(1.0), rounds(1000.0));
         assert!(long - short < 10.0, "{fidelity}: {short}, then {long}");
-        assert!(short < 20e3, "{fidelity}: {short} rounds");
+        // On its way up a supply is told to the others whenever it has moved by the band.
+        let bands = (5.0 + 3.3) / if fidelity == "fast" { 1e-3 } else { 0.1e-3 };
+        assert!(short < 1.5 * bands, "{fidelity}: {short} rounds");
     }
 }

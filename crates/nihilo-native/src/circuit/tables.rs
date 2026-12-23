@@ -135,7 +135,7 @@ impl Tables<'_, '_> {
                 };
                 let measured = |kind| if e.measured { p.meter(k, kind) } else { None };
                 let enters = (0..e.nodes.len()).any(|t| p.is_supply_terminal(e, t));
-                let amps = if enters { p.meter(k, MeterKind::Amps(e.part)) } else { measured(MeterKind::Amps(e.part)) };
+                let amps = if enters { p.meter(k, MeterKind::Amps(e.part)) } else { measured(MeterKind::Through(e.part)) };
                 meters = [number(amps), number(measured(MeterKind::Volts(e.part))), number(p.meter(k, MeterKind::Heat(e.part)))];
             }
             rows.push(format!(
@@ -171,6 +171,7 @@ impl Tables<'_, '_> {
         let mut rows = Vec::new();
         for m in &p.meters {
             let (kind, part) = match m.kind {
+                MeterKind::Through(part) => ("THROUGH", part),
                 MeterKind::Amps(part) => ("AMPS", part),
                 MeterKind::Heat(part) => ("HEAT", part),
                 MeterKind::Stage(pin) => ("STAGE", p.pins[pin].r.part),
@@ -179,11 +180,19 @@ impl Tables<'_, '_> {
                 MeterKind::Volts(part) => ("VOLTS", part),
                 MeterKind::Draw(_) => ("DRAW", 0),
             };
-            let magnitude = matches!(m.kind, MeterKind::Amps(part) if p.behaviour_supply(part).is_none());
+            let shared = self.is_shared(m.kind);
             let gauge = number(gauge(parts, m.kind));
-            rows.push(format!("{{NH_{kind}, {magnitude}, {part}, {gauge}, {}}}", number(m.cluster)));
+            rows.push(format!("{{NH_{kind}, {shared}, {part}, {gauge}, {}}}", number(m.cluster)));
         }
         self.table("nh_meter_def", "meters", &rows);
+    }
+
+    /// Its gauge shows the sum of several. Any net may get a source, so that of the
+    /// supply always does.
+    fn is_shared(&self, kind: MeterKind) -> bool {
+        let p = self.plan;
+        let of = |kind| gauge(p.design.parts.len(), kind);
+        kind == MeterKind::Source || of(kind).is_some() && p.meters.iter().filter(|m| of(m.kind) == of(kind)).count() > 1
     }
 
     fn gauges(&mut self) {
@@ -259,6 +268,10 @@ impl Tables<'_, '_> {
             let ideal = if x.high.is_none() { part.params.get("volts").map_or(3.3, |v| v.value) } else { 0.0 };
             let meter = |kind| if cell { number(p.meter(home.unwrap(), kind)) } else { -1 };
             let tie = |kind| number(p.ties.iter().position(|t| t.pin == i && t.kind == kind));
+            let place_in_list = home.filter(|_| cell).map(|k| {
+                let before: usize = p.clusters[..k].iter().map(|c| c.pins.len()).sum();
+                before + p.clusters[k].pins.iter().position(|other| *other == i).unwrap()
+            });
             let ceiling = match x.guard {
                 Guard::Supply => GUARD_VOLTS,
                 Guard::Fixed(v) => v,
@@ -266,11 +279,12 @@ impl Tables<'_, '_> {
             };
             let siemens = |ohms: Option<f64>, usual: f64| 1.0 / ohms.unwrap_or(usual).max(LEAST_OHMS);
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {ideal:?}, {:?}, {:?}, {:?}, {:?}, {ceiling:?}, {}, {}, {}, {virt}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {ideal:?}, {:?}, {:?}, {:?}, {:?}, {ceiling:?}, {}, {}, {}, {virt}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}}}",
                 quoted(&p.design.pin_path(x.r)),
                 x.r.part,
                 x.net,
                 number(home),
+                number(place_in_list),
                 p.home(x.net).map_or(0, |(k, _)| p.position(k, x.net)),
                 x.high.map_or(0, place),
                 place(x.low),
@@ -340,13 +354,14 @@ impl Tables<'_, '_> {
         let mut rows = Vec::new();
         for (i, part) in p.design.parts.iter().enumerate() {
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}}}",
                 quoted(&part.path),
                 p.numbers.first_pin(i),
                 part.pins.len(),
                 self.watch(WatchKind::Powered(i)),
                 p.numbers.first_param(i),
-                values(&part.elements).count()
+                values(&part.elements).count(),
+                number(p.meters.iter().position(|m| m.kind == MeterKind::Volts(i)))
             ));
         }
         self.table("nh_part_def", "parts", &rows);
@@ -413,12 +428,14 @@ impl Tables<'_, '_> {
 
     fn clusters(&mut self, solvers: &[String]) {
         let p = self.plan;
-        let (mut rows, mut pins) = (Vec::new(), Vec::new());
+        let (mut rows, mut pins, mut shared) = (Vec::new(), Vec::new(), Vec::new());
         for (k, c) in p.clusters.iter().enumerate() {
-            let first = pins.len();
+            let (first, first_shared) = (pins.len(), shared.len());
             pins.extend(c.pins.iter().map(|i| *i as i64));
+            shared.extend(c.meters.clone().filter(|m| self.is_shared(p.meters[*m].kind)).map(|m| m as i64));
+            let count = |fits: fn(MeterKind) -> bool| p.meters[c.meters.clone()].iter().filter(|m| fits(m.kind)).count();
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first}, {}, {}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}}}",
                 solvers[k],
                 c.at,
                 c.nodes.len(),
@@ -431,17 +448,21 @@ impl Tables<'_, '_> {
                 self.first.store[k + 1] - self.first.store[k],
                 c.meters.start,
                 c.meters.len(),
-                p.meters[c.meters.clone()].iter().filter(|m| m.kind.is_summed()).count(),
+                count(|kind| matches!(kind, MeterKind::Through(_))),
+                count(MeterKind::is_summed),
+                shared.len() - first_shared,
                 c.ties.start,
                 c.ties.len(),
                 c.watches.start,
                 c.watches.len(),
                 c.pins.len(),
+                c.pins.iter().filter(|i| p.pins[**i].guard != Guard::None).count(),
                 c.simple
             ));
         }
         self.table("nh_cluster_def", "clusters", &rows);
         self.numbers("cluster_pins", &pins);
+        self.numbers("shared_meters", &shared);
     }
 
     fn design(&mut self) {
@@ -480,6 +501,7 @@ impl Tables<'_, '_> {
             ("tap", "taps"),
             ("gauge_meters", "gauge_meters"),
             ("cluster_pins", "cluster_pins"),
+            ("shared_meters", "shared_meters"),
             ("tap_copies", "tap_copies"),
             ("tap_stores", "tap_stores"),
             ("tap_loads", "tap_loads"),
@@ -505,7 +527,7 @@ impl Tables<'_, '_> {
 /// Number of the quantity whose peak a meter is part of.
 fn gauge(parts: usize, kind: MeterKind) -> Option<usize> {
     match kind {
-        MeterKind::Amps(part) => Some(2 * part),
+        MeterKind::Through(part) | MeterKind::Amps(part) => Some(2 * part),
         MeterKind::Heat(part) => Some(2 * part + 1),
         MeterKind::Source => Some(2 * parts),
         MeterKind::Stage(pin) => Some(2 * parts + 1 + pin),

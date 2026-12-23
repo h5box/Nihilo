@@ -292,19 +292,20 @@ typedef struct nh_element_def {
 } nh_element_def;
 
 /* What is measured in a cluster. The meters of a cluster stand in this order; the
- * first five kinds are added up over time. */
+ * first six kinds are added up over time. */
 typedef enum {
-    NH_AMPS,   /* A, first element of the part, or all that enters its supply pin */
-    NH_HEAT,   /* W, in the part */
-    NH_STAGE,  /* A, through the output stage of a pin into its net */
-    NH_SOURCE, /* A, delivered by supplies */
-    NH_POWER,  /* W, delivered by supplies */
-    NH_VOLTS,  /* V, across the first element of the part, or its supply */
-    NH_DRAW    /* A, leaves a supply node into this cluster; one for each of its rails */
+    NH_THROUGH, /* A, magnitude of the current through the first element of the part */
+    NH_AMPS,    /* A, all that enters the supply pin of the part */
+    NH_HEAT,    /* W, in the part */
+    NH_STAGE,   /* A, through the output stage of a pin into its net */
+    NH_SOURCE,  /* A, delivered by supplies */
+    NH_POWER,   /* W, delivered by supplies */
+    NH_VOLTS,   /* V, across the first element of the part, or its supply */
+    NH_DRAW     /* A, leaves a supply node into this cluster; one for each of its rails */
 } nh_meter_kind;
 typedef struct nh_meter_def {
     uint8_t kind;
-    bool magnitude; /* the direction of the current means nothing */
+    bool shared; /* its gauge shows the sum of several */
     int part;
     int gauge;   /* or -1 */
     int cluster; /* -1: a load on a supply node */
@@ -323,10 +324,13 @@ typedef struct nh_cluster_def {
     int card;
     int elements, element_count;
     int stores, store_count;
-    int meters, meter_count, summed; /* the first `summed` are added up over time */
+    int meters, meter_count;
+    int magnitudes, summed;   /* the first are NH_THROUGH, so many are added up over time */
+    int shared, shared_count; /* in nh_design.shared_meters: those of them whose gauge has others */
     int ties, tie_count;
     int watches, watch_count;
     int pins, pin_count; /* in nh_design.cluster_pins */
+    int guarded;         /* the first so many of them have protection */
     bool simple;         /* one net whose equation has a closed solution */
 } nh_cluster_def;
 
@@ -351,6 +355,7 @@ typedef struct nh_tie_def {
 typedef struct nh_pin_def {
     const char *name; /* with the path of its part */
     int part, net, cluster;
+    int place;                /* in nh_design.cluster_pins, or -1 */
     int at;                   /* position of its net */
     int high, low;            /* positions of the nets of its supply and ground pins */
     double high_volts;        /* of the ideal source without a supply pin, else 0 */
@@ -389,6 +394,7 @@ typedef struct nh_part_def {
     int pins, pin_count;
     int watch; /* its power-up, or -1 for parts that are always on */
     int params, param_count;
+    int volts; /* meter, or -1 */
 } nh_part_def;
 
 /* A supply node that signal clusters or loads draw from. */
@@ -413,7 +419,7 @@ typedef struct nh_circuit_def {
     const nh_net_def *net;
     const nh_part_def *part;
     const nh_tap_def *tap;
-    const int *gauge_meters, *cluster_pins, *tap_copies, *tap_stores, *tap_loads;
+    const int *gauge_meters, *cluster_pins, *shared_meters, *tap_copies, *tap_stores, *tap_loads;
     const int *param_element; /* element each parameter belongs to */
     const int *store;         /* element of each capacitor */
     const int *net_of;        /* net at each position, or -1 */
