@@ -85,6 +85,17 @@ mod tests {
         assert!((Cuboid::new(0.5, 0.05, 0.05).drive - 0.594).abs() < 0.002);
     }
 
+    /// Phoenix Contact, datasheet of housing 1019723: a board of 100 x 62 mm that
+    /// stands upright in the open and is heated evenly gives off 5.55 W when it is
+    /// 30 K warmer than the room.
+    #[test]
+    fn upright_board() {
+        let (w, d, h, warm, room) = (0.1, 0.0016, 0.062, 328.0, 298.0);
+        let all = Cuboid::new(w, d, h).coefficient(warm, room) + glow(EMISSIVITY, warm, room);
+        let watts = all * 2.0 * (w * d + h * (w + d)) * 30.0;
+        assert!((watts / 5.55 - 1.0).abs() < 0.1, "{watts}");
+    }
+
     /// Usual numbers: 5 to 10 for a small board, radiation about 6 near room
     /// temperature, and still air in a gap of a few millimetres.
     #[test]

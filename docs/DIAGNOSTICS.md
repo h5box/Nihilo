@@ -417,6 +417,44 @@ There is no arrangement that keeps the parts, screws and wishes of the source cl
 other. Make the board larger, allow parts on the solder side (`place .. bottom`), or give up
 a wish that takes room.
 
+### P001 - Too hot
+
+A part or the board gets hotter than its limit in the warmest room that `limit ambient`
+allows, with every part turning as much power into heat as in the hottest run. As a warning:
+it would with a rise that is a quarter larger, and the estimate can be that wrong. Parts
+that heat themselves want more copper around their pads, less power, or a larger package.
+Parts that heat nothing are warmed by their neighbours or by the air in the enclosure.
+
+### P002 - A supply loses too much voltage
+
+Copper between the source of a supply and a pin takes so much voltage that the pin gets less
+than its `operating` range asks for, or more than a tenth of the supply (a warning: 3 %).
+What ground loses counts too. Tracks need to be wider or shorter, or the net needs an area
+of copper. "No copper connects" means what it says: the layout is unfinished.
+
+### P003 - Copper carries too much current
+
+The current per width of copper is so large that by IPC-2221 a track gets more than 30 K
+warmer than the board around it (a warning: 10 K). Make the narrowest part of the net's
+tracks wider, use more than one via, or order thicker copper (`copper 70um`).
+
+### P004 - An edge is too slow or a level too weak
+
+A signal takes longer from low to high or back than its standard allows; there is one for
+I2C, by the clock of the bus. Or it does not reach a level that all of its receivers
+understand. As a warning: more than 80 % of the time, or less than a tenth of the supply
+between level and threshold. Slow I2C lines need smaller pull-ups or less capacitance; weak
+levels come from a load that is too strong for the driver, or from parts with different
+supplies on one net.
+
+### P005 - Radiates too much
+
+The estimate for this net lies above the limit for homes: 40 dBuV/m at 3 m below 230 MHz (a
+warning), or more than 20 dB above it (an error). It is an early hint and no measurement:
+the estimate is an upper one, and the device may pass although it is above. Shorten the
+track, keep unbroken ground below it on its whole way, slow the edges with a resistor of 22
+to 100 ohms at the driver, or filter signals that leave the board.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written

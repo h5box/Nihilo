@@ -202,10 +202,64 @@ mod tests {
         close(loop_field(30e6, 1.0 * 1.27e-3, 19.95e-3), 200e-6, 0.005);
     }
 
-    /// The same book: 7.96 uA at 30 MHz on a cable of a metre make 100 uV/m.
+    /// Largest field of a standing wave of one ampere on an upright wire of a metre
+    /// whose lower end is `foot` metres above a floor, seen `distance` metres away at
+    /// the given heights: Hertz's dipoles, near field included, and their images.
+    fn upright_wire(f: f64, foot: f64, distance: f64, heights: impl Iterator<Item = f64>) -> f64 {
+        const PARTS: usize = 100;
+        let (k, step) = (2.0 * PI * f / LIGHT, CABLE_M / PARTS as f64);
+        // Upward field of a dipole of one ampere metre, as real and imaginary part.
+        let dipole = |up: f64| {
+            let r = distance.hypot(up);
+            let (cos, sin, x) = (up / r, distance / r, k * r);
+            let radial = (2.0 * cos / (x * x), -2.0 * cos / (x * x * x));
+            let across = (sin / (x * x), sin / x - sin / (x * x * x));
+            let (re, im) = (radial.0 * cos - across.0 * sin, radial.1 * cos - across.1 * sin);
+            let (s, c) = (-x).sin_cos();
+            let size = WAVE_OHMS * k * k / (4.0 * PI);
+            (size * (re * c - im * s), size * (re * s + im * c))
+        };
+        let mut most = 0.0f64;
+        for height in heights {
+            let fields: Vec<(f64, (f64, f64))> = (0..PARTS)
+                .map(|i| {
+                    let z = (i as f64 + 0.5) * step;
+                    let (a, b) = (dipole(height - foot - z), dipole(height + foot + z));
+                    (z, (a.0 + b.0, a.1 + b.1))
+                })
+                .collect();
+            for phase in (0..18).map(|i| i as f64 * PI / 18.0) {
+                let (mut re, mut im, mut peak) = (0.0, 0.0, 0.0f64);
+                for (z, field) in &fields {
+                    let amps = (k * z + phase).cos();
+                    (re, im, peak) = (re + amps * field.0 * step, im + amps * field.1 * step, peak.max(amps.abs()));
+                }
+                most = most.max(re.hypot(im) / peak);
+            }
+        }
+        most
+    }
+
+    /// C. R. Paul's cable: 7.96 uA in each of two wires, a metre long, make 100 uV/m
+    /// at 3 m and 30 MHz in free space, far field only. At 30 m the near field is
+    /// gone, and a floor far below does nothing.
     #[test]
-    fn cable_of_the_textbook() {
-        println!("{:.1} uV/m", cable_field(30e6) * 7.96e-6 * 1e6);
+    fn wire_of_the_textbook() {
+        let height = 1e4;
+        let field = upright_wire(30e6, height, 30.0, std::iter::once(height + 0.5));
+        close(field * 2.0 * 7.96e-6, 10e-6, 0.03);
+    }
+
+    /// The estimate for a cable lies above the field of such a wire that ends on the
+    /// floor, with the antenna at 1 to 4 m as the standards want it.
+    #[test]
+    fn cable_above_a_floor() {
+        for mhz in (30..=1000).step_by(10) {
+            let f = f64::from(mhz) * 1e6;
+            let exact = upright_wire(f, 0.0, DISTANCE_M, (0..=20).map(|i| 1.0 + 0.15 * f64::from(i)));
+            let over = 20.0 * (cable_field(f) / exact).log10();
+            assert!((1.0..14.0).contains(&over), "{mhz} MHz: {over:.1} dB");
+        }
     }
 
     /// Lines of a symmetrical trapezoid, by their integral.

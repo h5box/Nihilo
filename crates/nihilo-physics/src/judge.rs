@@ -12,6 +12,8 @@ const LAMINATE_C: f64 = 130.0;
 /// Shares of a supply voltage that copper may lose.
 const LOST_NEAR: f64 = 0.03;
 const LOST_FAR: f64 = 0.1;
+/// What loses more than this is not connected.
+const LOST_ALL: f64 = 0.99;
 
 /// How much warmer than the board copper may get, kelvin.
 const WARM_K: f64 = 10.0;
@@ -25,7 +27,7 @@ const I2C_FALL: f64 = 300e-9;
 const MARGIN_NEAR: f64 = 0.1;
 
 /// Decibels by which the estimate of radiation may be too high.
-const EMISSION_ERROR_DB: f64 = 10.0;
+const EMISSION_ERROR_DB: f64 = 20.0;
 
 /// Errors where a limit is broken, warnings where it is close.
 pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
@@ -89,31 +91,37 @@ fn hot_board(d: &Design, t: &ThermalReport) -> Option<Diag> {
     Some(diag.about("board").help(help).data(numbers))
 }
 
-fn lost_voltage(d: &Design, rails: &[RailDrop], r: &RailDrop) -> Option<Diag> {
+/// What ground loses counts against the lowest supply.
+fn nominal(d: &Design, net: NetId) -> Option<f64> {
     let volts = |n: NetId| d.nets[n].volts.map(f64::abs).filter(|v| *v > 0.0);
-    let (net, pin) = (&d.nets[r.net].name, d.pin_path(r.at));
-    let is_ground = d.nets[r.net].kind == NetKind::Ground;
-    // What is lost in ground is missing from the lowest supply first.
-    let nominal = if is_ground { (0..d.nets.len()).filter_map(volts).reduce(f64::min)? } else { volts(r.net)? };
-    let back = if is_ground {
-        0.0
-    } else {
-        rails.iter().filter(|x| d.nets[x.net].kind == NetKind::Ground).map(|x| x.worst_volts).fold(0.0, f64::max)
-    };
-    let left = nominal - r.worst_volts - back;
-    let least = d.def(r.at.part).pins[r.at.pin].operating.as_ref().map(|o| o.min).filter(|_| !is_ground);
+    if d.nets[net].kind == NetKind::Ground { (0..d.nets.len()).filter_map(volts).reduce(f64::min) } else { volts(net) }
+}
+
+fn lost_voltage(d: &Design, rails: &[RailDrop], r: &RailDrop) -> Option<Diag> {
+    let ground = |x: &&RailDrop| d.nets[x.net].kind == NetKind::Ground;
+    let share = |x: &RailDrop| nominal(d, x.net).map_or(0.0, |v| x.worst_volts / v);
+    let (net, pin, supply) = (&d.nets[r.net].name, d.pin_path(r.at), nominal(d, r.net)?);
+    // A ground that is not connected is said once, about ground.
+    let back = rails.iter().filter(ground).filter(|x| share(x) <= LOST_ALL).map(|x| x.worst_volts).fold(0.0, f64::max);
+    let left = supply - r.worst_volts - back;
+    let least = d.def(r.at.part).pins[r.at.pin].operating.as_ref().map(|o| o.min).filter(|_| !ground(&r));
     let too_low = least.is_some_and(|min| left < min);
-    let lost = format_si(r.worst_volts, Unit::Volt);
-    let share = r.worst_volts / nominal;
+    let share = share(r);
+    let si = |volts: f64| format_si(volts, Unit::Volt);
+    let lost = si(r.worst_volts);
     let diag = graded("P002", too_low || share > LOST_FAR, share > LOST_NEAR, |_| match least {
-        _ if share > 0.99 => format!("no copper connects {pin} with the source of {net}"),
+        _ if share > LOST_ALL => format!("no copper connects {pin} with the source of {net}"),
         Some(min) if too_low => {
-            let (left, min) = (format_si(left, Unit::Volt), format_si(min, Unit::Volt));
-            format!("{pin} gets {left} of {net} and needs {min}: {lost} are lost in its copper")
+            format!(
+                "{pin} gets {} of {net} and needs {}: copper loses {lost} on the way there and {} in ground",
+                si(left),
+                si(min),
+                si(back)
+            )
         }
         _ => format!("{net} loses {lost} in its copper on the way to {pin}, {:.0} % of the supply", share * 100.0),
     })?;
-    let numbers = json!({ "lost_volts": r.worst_volts, "lost_in_ground_volts": back, "nominal_volts": nominal, "amps": r.amps });
+    let numbers = json!({ "lost_volts": r.worst_volts, "lost_in_ground_volts": back, "nominal_volts": supply, "amps": r.amps });
     Some(diag.about(net).about(pin).help("make its tracks wider or shorter, or give the net an area").data(numbers))
 }
 

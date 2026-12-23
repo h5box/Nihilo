@@ -1,39 +1,164 @@
-//! The sample with a finished layout.
+//! The sample with a finished layout, as it is and with mistakes.
 
 mod support;
 
+use nihilo_ir::*;
 use nihilo_physics::*;
 use support::*;
 
+struct Sample {
+    d: Design,
+    l: Layout,
+    watts: Vec<f64>,
+    amps: Vec<(PinRef, f64)>,
+    run: SimReport,
+}
+
+impl Sample {
+    fn new() -> Sample {
+        let (d, l) = sentinel();
+        Sample { watts: sentinel_watts(&d), amps: sentinel_amps(&d), run: sentinel_run(&d), d, l }
+    }
+
+    fn report(&self) -> PhysicsReport {
+        report(&self.d, &self.l, &self.watts, &self.amps, std::slice::from_ref(&self.run))
+    }
+
+    /// Codes, severities and subjects of what is found.
+    fn findings(&self) -> Vec<(String, Severity, String)> {
+        let r = self.report();
+        show(&self.d, &r);
+        let found = findings(&self.d, &r).0;
+        found.iter().for_each(|f| println!("{:?} {} {}", f.severity, f.code, f.message));
+        found.into_iter().map(|f| (f.code, f.severity, f.subject.first().cloned().unwrap_or_default())).collect()
+    }
+
+    /// The display takes this current, and everything on its way does.
+    fn load_display(&mut self, amps: f64) {
+        let more = [
+            ("oled.VCC", amps),
+            ("oled.GND", -amps),
+            ("usb.ldo.VOUT", -amps),
+            ("usb.ldo.VIN", amps),
+            ("usb.j.VBUS", -amps),
+            ("usb.j.GND", amps),
+        ];
+        for (name, more) in more {
+            let pin = pin(&self.d, name);
+            self.amps.iter_mut().find(|a| a.0 == pin).unwrap().1 += more;
+        }
+    }
+}
+
+fn has(found: &[(String, Severity, String)], code: &str, severity: Severity, about: &str) -> bool {
+    found.iter().any(|(c, s, a)| c == code && *s == severity && a == about)
+}
+
 #[test]
 fn nothing_to_complain_about() {
-    let (d, l) = sentinel();
-    let (watts, amps, runs) = (sentinel_watts(&d), sentinel_amps(&d), [sentinel_run(&d)]);
-    let clock = std::time::Instant::now();
-    let r = report(&d, &l, &watts, &amps, &runs);
-    println!("{:?}", clock.elapsed());
-    show(&d, &r);
-    let found = findings(&d, &r);
-    assert!(found.0.is_empty(), "{:?}", found.0);
+    let s = Sample::new();
+    assert_eq!(s.findings(), []);
+}
+
+/// The same power is fine with the ground area and too much without.
+#[test]
+fn a_regulator_without_copper() {
+    // The sample allows its board 75 C. Without that limit the part counts.
+    for (watts, board_c, about) in [(0.12, Some(75.0), "board"), (0.28, None, "usb.ldo")] {
+        let mut s = Sample::new();
+        let ldo = part(&s.d, "usb.ldo");
+        (s.watts[ldo], s.d.limits.board_c) = (watts, board_c);
+        assert_eq!(s.findings(), []);
+        s.l.pours.clear();
+        s.l.tracks.iter_mut().for_each(|t| t.width_mm = t.width_mm.min(0.2));
+        let found = s.findings();
+        assert!(has(&found, "P001", Severity::Error, about), "{watts} W: {found:?}");
+    }
+}
+
+/// One ampere to the display.
+#[test]
+fn a_thin_supply_track() {
+    let mut s = Sample::new();
+    s.load_display(1.0);
+    assert_eq!(s.findings(), []);
+    let v3v3 = net(&s.d, "V3V3");
+    s.l.tracks.iter_mut().filter(|t| t.net == v3v3).for_each(|t| t.width_mm = 0.15);
+    let found = s.findings();
+    assert!(has(&found, "P003", Severity::Error, "V3V3"), "{found:?}");
+    assert!(has(&found, "P002", Severity::Warning, "V3V3"), "{found:?}");
+    // A gap in the copper.
+    s.l.tracks.retain(|t| t.net != v3v3);
+    let found = s.findings();
+    assert!(has(&found, "P002", Severity::Error, "V3V3"), "{found:?}");
+}
+
+/// Pull-ups that are too weak for the bus: 0.85 RC from 30 to 70 %.
+#[test]
+fn slow_edges() {
+    for (ohms, severity) in [(4.7e3, None), (9.0e3, Some(Severity::Warning)), (15e3, Some(Severity::Error))] {
+        let mut s = Sample::new();
+        let sda = net(&s.d, "BUS_SDA");
+        s.run.nodes[0].nets[sda].rise_seconds = (7.0f64 / 3.0).ln() * ohms * 35e-12;
+        let found = s.findings();
+        match severity {
+            Some(severity) => assert!(found.len() == 1 && has(&found, "P004", severity, "BUS_SDA"), "{ohms}: {found:?}"),
+            None => assert_eq!(found, [], "{ohms}"),
+        }
+    }
+}
+
+/// A level that a receiver may not take for high.
+#[test]
+fn weak_levels() {
+    // The display wants 0.8 of its supply, 2.64 V.
+    for (high, severity) in [(3.0, None), (2.8, Some(Severity::Warning)), (2.6, Some(Severity::Error))] {
+        let mut s = Sample::new();
+        let sda = net(&s.d, "BUS_SDA");
+        s.run.nodes[0].nets[sda].lowest_high = Some(high);
+        let found = s.findings();
+        match severity {
+            Some(severity) => assert!(found.len() == 1 && has(&found, "P004", severity, "BUS_SDA"), "{high}: {found:?}"),
+            None => assert_eq!(found, [], "{high}"),
+        }
+    }
+}
+
+/// A clock of 8 MHz with quick edges on the track to the sounder: something to look
+/// at above ground, too loud where the ground has gone.
+#[test]
+fn a_long_loop() {
+    let mut s = Sample::new();
+    let tone = net(&s.d, "TONE");
+    s.run.nodes[0].nets[tone] = toggling(0.0, 3.3, 80_000_000, 1e-9, 1e-9);
+    let before = s.findings();
+    s.l.pours.clear();
+    let after = s.findings();
+    assert_eq!(before, [("P005".into(), Severity::Warning, "TONE".into())]);
+    assert!(has(&after, "P005", Severity::Error, "TONE"), "{after:?}");
 }
 
 /// Seconds this thread has computed: other programs do not count.
-fn busy() -> f64 {
-    let text = std::fs::read_to_string("/proc/thread-self/schedstat").unwrap_or_default();
-    text.split(' ').next().and_then(|t| t.parse::<f64>().ok()).unwrap_or(0.0) * 1e-9
+fn busy() -> Option<f64> {
+    let text = std::fs::read_to_string("/proc/thread-self/schedstat").ok()?;
+    Some(text.split(' ').next()?.parse::<f64>().ok()? * 1e-9)
 }
 
 #[test]
-fn timing() {
-    let (d, l) = sentinel();
-    let (watts, amps, runs) = (sentinel_watts(&d), sentinel_amps(&d), [sentinel_run(&d)]);
-    for _ in 0..3 {
-        let start = busy();
-        heat(&d, &l, &watts, 50.0);
-        let heat = busy();
-        rail_drop(&d, &l, &amps);
-        let rails = busy();
-        emissions(&d, &l, &runs);
-        println!("heat {:.3} s, rails {:.3} s, emissions {:.3} s", heat - start, rails - heat, busy() - rails);
-    }
+fn takes_less_than_a_second() {
+    let s = Sample::new();
+    let Some(start) = busy() else { return };
+    s.report();
+    let taken = busy().unwrap() - start;
+    println!("{taken:.3} s");
+    // Unoptimised builds take four times as long.
+    assert!(taken < if cfg!(debug_assertions) { 5.0 } else { 1.0 }, "{taken:.3} s");
+}
+
+/// The same bytes every time.
+#[test]
+fn repeats_itself() {
+    let s = Sample::new();
+    let text = || serde_json::to_string(&s.report()).unwrap();
+    assert_eq!(text(), text());
 }

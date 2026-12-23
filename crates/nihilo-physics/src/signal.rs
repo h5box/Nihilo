@@ -37,8 +37,10 @@ fn edge(d: &Design, runs: &[SimReport], net: NetId) -> Option<EdgeReport> {
     let switched: Vec<&NodeReport> = nodes(runs).filter(|n| n.nets.get(net).is_some_and(|s| s.edges > 0)).collect();
     let supplies: Vec<NetId> = receivers.iter().filter_map(|r| d.supply_net(*r)).collect();
     let steady = |n: &&NodeReport| {
-        let sinks = |s: &NetId| n.nets[*s].settled_at.is_some() && n.nets[*s].settled_min_volts < STEADY * d.nets[*s].volts.unwrap_or(0.0);
-        !supplies.iter().any(sinks)
+        let sinks = |(s, stress): (&NetId, &NetStress)| {
+            stress.settled_at.is_some() && stress.settled_min_volts < STEADY * d.nets[*s].volts.unwrap_or(0.0)
+        };
+        !supplies.iter().filter_map(|s| Some((s, n.nets.get(*s)?))).any(sinks)
     };
     let mut quiet: Vec<&NodeReport> = switched.iter().copied().filter(steady).collect();
     if quiet.is_empty() {
