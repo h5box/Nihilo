@@ -9,7 +9,7 @@ enum {
     REG_READY = 0x4000000c,   /* w: be ready in so many ns; r: 1 when that is over */
     REG_TIMER = 0x40000010,   /* w: interrupt every so many ns, 0 for never */
     REG_ACK = 0x40000014,     /* w: 1 for the timer, 2 for the line; r: what is pending */
-    REG_SPEED = 0x40000018,   /* w: bits 0-7 divide the clock, 8-15 wait states */
+    REG_SPEED = 0x40000018,   /* w: bits 0-7 divide the clock, 8-9 wait states */
     REG_RESET = 0x4000001c,   /* w: start again; r: how often it has started */
 
     /* Of the machine `virt` of QEMU. */

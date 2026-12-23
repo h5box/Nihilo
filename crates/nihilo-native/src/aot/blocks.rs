@@ -21,6 +21,10 @@ impl Block {
     pub fn end(&self) -> u32 {
         self.start.wrapping_add(self.ops.iter().map(|o| o.length).sum())
     }
+    /// Whether the program can go on behind it.
+    pub fn falls(&self) -> bool {
+        self.ops.last().is_none_or(|op| !matches!(op.kind, Kind::Jal | Kind::Jalr))
+    }
     /// The instructions with their addresses.
     pub fn each(&self) -> impl Iterator<Item = (u32, Op)> {
         self.ops.iter().scan(self.start, |at, op| {

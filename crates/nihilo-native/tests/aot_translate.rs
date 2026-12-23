@@ -63,6 +63,20 @@ fn at_the_end_of_the_address_space() {
     assert!(said.contains("code 42 "), "{said}");
 }
 
+/// Two ways through the same bytes that meet again: with a0 set, the half word
+/// makes a 4-byte instruction without effect out of itself and `c.addi a0, 1`.
+#[test]
+fn code_that_overlaps() {
+    let source = "#include \"firmware.h\"\nint over(int);\n\
+                  __asm__(\".text\\n.type over, @function\\nover: beqz a0, 1f\\n.half 0x0013\\n\"\n\
+                  \"1: c.addi a0, 1\\n c.addi a0, 2\\n ret\\n.size over, . - over\\n\");\n\
+                  int main(void) { return over(0) == 3 && over(5) == 7 ? 42 : 1; }\n";
+    let f = firmware("rv32ec", "-Os", &[("main.c", source)]);
+    let out = Command::new(simulator_for(&mcu("rv32ec"), &f, &[])).output().unwrap();
+    let said = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert!(said.contains("code 42 "), "{said}");
+}
+
 const FUNCTIONS: usize = 60;
 
 /// Many functions of about 40 instructions, one of which computes with `constant`.

@@ -58,8 +58,8 @@ extern const uint8_t nh_image_flash[NH_FLASH_SIZE];
 
 /* For each pair of bytes of the flash: what happens when the core goes there. */
 enum {
-    NH_UNKNOWN = 0, /* belongs to no translated block */
-    NH_INSIDE = 1,  /* within a translated block */
+    NH_UNKNOWN = 0, /* no instruction of a translated block begins here */
+    NH_INSIDE = 1,  /* one that is not the first of its block */
     /* Anything above: a block starts here. Bits 16 and up are the number of its
      * function plus one, the others the number of the block in there. */
 };

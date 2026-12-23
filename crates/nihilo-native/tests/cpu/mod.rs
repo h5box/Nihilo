@@ -2,6 +2,7 @@
 #![allow(dead_code)]
 
 pub mod count;
+pub mod noise;
 pub mod random;
 
 use nihilo_ir::McuInfo;

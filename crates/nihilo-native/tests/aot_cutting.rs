@@ -4,7 +4,8 @@
 
 mod cpu;
 
-use cpu::{INTERPRETED, MIXED, directory, firmware, random, simulator};
+use cpu::{INTERPRETED, MIXED, directory, firmware, firmware_for, mcu, noise, random, simulator_for};
+use nihilo_ir::McuInfo;
 use nihilo_native::Firmware;
 use std::path::Path;
 use std::process::Command;
@@ -52,14 +53,14 @@ fn same(a: &Seen, b: &Seen, what: &str) {
 
 /// The same image in all ways, with and without interruptions from outside.
 /// Gives what the runs without have in common.
-fn cut(isa: &str, f: &Firmware, dir: &Path, name: &str) -> Seen {
-    let usual = simulator(isa, f, &[]);
+fn cut(mcu: &McuInfo, f: &Firmware, dir: &Path, name: &str) -> Seen {
+    let usual = simulator_for(mcu, f, &[]);
     let quiet = watch(&usual, dir, &[]);
     assert!(quiet.numbers.starts_with("code 42 "), "{name}: {}", quiet.numbers);
     for lines in ["1", "2"] {
         let whole = watch(&usual, dir, &["--lines", lines]);
         for (how, define) in [("translated", None), ("interpreted", Some(INTERPRETED)), ("mixed", Some(MIXED))] {
-            let exe = simulator(isa, f, define.as_slice());
+            let exe = simulator_for(mcu, f, define.as_slice());
             for pieces in ["whole", "one", "1", "2", "3"] {
                 let args: Vec<&str> = if pieces == "whole" { vec![] } else { vec!["--cut", pieces] };
                 let what = format!("{name} {how}, pieces {pieces}");
@@ -80,10 +81,39 @@ fn random_firmware(seed: u64, isa: &str) -> Firmware {
 fn random_programs() {
     let dir = directory("cutting-random");
     for (seed, isa) in [(1, "rv32ec"), (2, "rv32imc")] {
-        let seen = cut(isa, &random_firmware(seed, isa), &dir, &format!("{isa}-{seed}"));
+        let seen = cut(&mcu(isa), &random_firmware(seed, isa), &dir, &format!("{isa}-{seed}"));
         println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
         assert!(seen.trace.iter().filter(|l| l.contains(" trap 80000007 ")).count() > 5);
     }
+}
+
+/// Any bytes are translated, and to what the interpreter does with them.
+#[test]
+fn noise_for_a_program() {
+    let dir = directory("cutting-noise");
+    for (seed, isa) in [(0, "rv32ec"), (4, "rv32im")] {
+        let seen = noisy(seed, isa, &dir);
+        println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
+        assert!(seen.trace.iter().filter(|l| l.contains(" trap ")).count() > 100 && seen.numbers.starts_with("code 42 "));
+    }
+}
+
+fn noisy(seed: u64, isa: &str, dir: &Path) -> Seen {
+    // Little RAM, because each piece of a run gets a copy of it.
+    let mcu = McuInfo { ram_bytes: 0x2000, ..mcu(isa) };
+    let f = firmware_for(&mcu, &["-Os"], &[("noise.c", include_str!("cpu/noise.c")), ("bytes.s", &noise::noise(seed, isa, 600))]);
+    let name = format!("{isa}-{seed}");
+    let for_a_while = |defines: &[&str]| watch(&simulator_for(&mcu, &f, defines), dir, &["--end", "20000"]);
+    let seen = for_a_while(&[]);
+    if seen.numbers.starts_with("code 42 ") {
+        return cut(&mcu, &f, dir, &name);
+    }
+    // The noise has broken its driver. How far a core is at a certain time depends
+    // on the blocks, but not what others see of it until then.
+    for define in [INTERPRETED, MIXED] {
+        assert!(for_a_while(&[define]).trace == seen.trace, "{name} never ends, and differs");
+    }
+    seen
 }
 
 /// Clock, sleep, code in RAM, reset. The numbers come from the table in `nh_cpu.h`.
@@ -92,7 +122,7 @@ fn like_people_write_it() {
     let dir = directory("cutting-device");
     let sources = [("device.c", include_str!("cpu/device.c")), ("traps.c", include_str!("cpu/traps.c"))];
     for (isa, optimize) in [("rv32ec", "-Os"), ("rv32im", "-O2")] {
-        let seen = cut(isa, &firmware(isa, optimize, &sources), &dir, isa);
+        let seen = cut(&mcu(isa), &firmware(isa, optimize, &sources), &dir, isa);
         let output = String::from_utf8(seen.output).unwrap();
         let mut lines = output.lines().map(|l| {
             let mut words = l.split(' ');
@@ -156,7 +186,21 @@ fn campaign() {
     let (from, to) = seeds.split_once("..").unwrap();
     for seed in from.parse().unwrap()..to.parse().unwrap() {
         let isa = ["rv32ec", "rv32imc", "rv32emc", "rv32i", "rv32im", "rv32e"][seed as usize % 6];
-        let seen = cut(isa, &random_firmware(seed, isa), &dir, &format!("{isa}-{seed}"));
+        let seen = cut(&mcu(isa), &random_firmware(seed, isa), &dir, &format!("{isa}-{seed}"));
+        println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
+    }
+}
+
+/// `SEEDS=100..200 cargo test --test aot_cutting noise_campaign -- --ignored --nocapture`
+#[test]
+#[ignore = "takes a long time"]
+fn noise_campaign() {
+    let dir = directory("cutting-noise-campaign");
+    let seeds = std::env::var("SEEDS").unwrap_or("0..20".into());
+    let (from, to) = seeds.split_once("..").unwrap();
+    for seed in from.parse().unwrap()..to.parse().unwrap() {
+        let isa = ["rv32ec", "rv32imc", "rv32emc", "rv32i", "rv32im", "rv32e"][seed as usize % 6];
+        let seen = noisy(seed, isa, &dir);
         println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
     }
 }

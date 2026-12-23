@@ -128,7 +128,7 @@ void test_chip_write(nh_part *p, void *state, uint32_t address, uint32_t value, 
         s->pending &= ~((value & 1 ? TIMER : 0) | (value & 2 ? LINE : 0));
         break;
     case REG_SPEED:
-        nh_core_clock(p, (uint64_t)FULL_SPEED_FS * (value & 0xff), value >> 8 & 0xff);
+        nh_core_clock(p, (uint64_t)FULL_SPEED_FS * (value & 0xff ? value & 0xff : 1), value >> 8 & 3);
         break;
     case REG_RESET:
         s->reset = true;

@@ -136,7 +136,7 @@ impl Chunk<'_> {
         for (i, b) in self.blocks.iter().enumerate() {
             let (at, last) = b.each().last().expect("blocks have instructions");
             labels.extend(target(at, &last));
-            labels.extend(Some(b.end()).filter(|e| self.blocks.get(i + 1).is_none_or(|n| n.start != *e)));
+            labels.extend(Some(b.end()).filter(|e| b.falls() && self.blocks.get(i + 1).is_none_or(|n| n.start != *e)));
         }
         let mut body = String::new();
         for (i, b) in self.blocks.iter().enumerate() {
@@ -236,10 +236,9 @@ impl Chunk<'_> {
                 known[usize::from(op.rd)] = value;
             }
         }
-        let falls = !matches!(b.ops[count - 1].kind, Kind::Jal | Kind::Jalr);
-        if falls && next != Some(b.end()) {
+        if b.falls() && next != Some(b.end()) {
             let _ = writeln!(out, "        {}", self.go(b.end()));
-        } else if falls {
+        } else if b.falls() {
             out.push_str("        __attribute__((fallthrough));\n");
         }
     }

@@ -9,7 +9,7 @@ use crate::rv32::Isa;
 use blocks::{Block, Finder};
 use code::Chunk;
 use nihilo_ir::{Diag, Diags, McuInfo};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::ops::Bound::{Excluded, Included};
 
@@ -156,20 +156,23 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Vec<Block>]) -> Stri
     if (f.image.len() as u32) < mcu.flash_bytes {
         let _ = writeln!(out, "[{} ... {}] = 0xff", f.image.len(), mcu.flash_bytes - 1);
     }
-    out.push_str("};\n\nconst uint32_t nh_image_map[NH_FLASH_SIZE / 2] = {\n");
-    if chunks.is_empty() {
-        out.push_str("NH_UNKNOWN,\n");
-    }
+    out.push_str("};\n\nconst uint32_t nh_image_map[NH_FLASH_SIZE / 2] = {");
+    // Code that overlaps may meet, so two blocks can have the same end.
+    let mut map: BTreeMap<u32, String> = BTreeMap::new();
     for (number, blocks) in chunks.iter().enumerate() {
         for (i, b) in blocks.iter().enumerate() {
-            for (at, _) in b.each() {
-                let what = if at == b.start { format!("NH_START({number}, {i})") } else { "NH_INSIDE".into() };
-                let _ = write!(out, "[{}] = {what},", (at - mcu.flash_base) / 2);
-            }
-            out.push('\n');
+            map.extend(b.each().map(|(at, _)| (at, "NH_INSIDE".into())));
+            map.insert(b.start, format!("NH_START({number}, {i})"));
         }
     }
-    out.push_str("};\n\n");
+    if map.is_empty() {
+        out.push_str("NH_UNKNOWN");
+    }
+    for (at, what) in &map {
+        let line = if what == "NH_INSIDE" { "" } else { "\n" };
+        let _ = write!(out, "{line}[{}] = {what},", (at - mcu.flash_base) / 2);
+    }
+    out.push_str("\n};\n\n");
     for i in 0..chunks.len() {
         let _ = writeln!(out, "nh_code nh_image_code_{i};");
     }
