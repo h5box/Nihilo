@@ -58,4 +58,4 @@ macro_rules! tests {
         })*
     };
 }
-tests!(registers);
+tests!(registers core clock pins power watchdog timer counting);

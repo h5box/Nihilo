@@ -414,6 +414,27 @@ static void timer_plan(chip *c, int n) {
 
 /* ------------------------------------------------------------ time passes */
 
+/* The counter has turned over without having met a compare value above its top. STM32
+ * timers set CCxIF there all the same; RM is silent. */
+static void check_compares(nh_part *p, const timer *t) {
+    uint32_t asked = (t->dier | t->dier >> 8) & CCIFS;
+    for (int i = 0; i < 4; i++)
+        if ((asked & CCIF(i)) && !is_input(t, i) && t->ccr_now[i] > t->arr_now)
+            nh_fault(p,
+                     "a timer is asked for an interrupt or a DMA request of channel %d, but its compare value %u is "
+                     "above the reload value %u; what happens then is not documented",
+                     i + 1, (unsigned)t->ccr_now[i], (unsigned)t->arr_now);
+}
+
+/* Leaves out whole rounds, all like the last one, which has ended at `at`. */
+static void skip_rounds(timer *t, uint64_t at, uint64_t now) {
+    uint64_t round = round_of(t), skipped = (now - at) / round * round;
+    t->base += skipped;
+    for (int i = 0; i < 4; i++)
+        if (t->turned[i] + round > at)
+            t->turned[i] += skipped;
+}
+
 /* Takes the state to now. Long spans in which nothing new happens are left
  * out once they repeat. */
 static void timer_sync(nh_part *p, chip *c, int n) {
@@ -430,13 +451,17 @@ static void timer_sync(nh_part *p, chip *c, int n) {
             break;
         }
         uint32_t what = next_event(t, counts, at);
+        if (what & TURNED)
+            check_compares(p, t);
         timer_note(p, c, n, what);
         if (!(what & UIF) && !((what & TURNED) && (t->ctlr1 & UDIS)))
             continue;
+        /* Centred, the way down from an earlier, higher top is not a part of the round. */
         if (loaded == NEVER)
-            loaded = at;
-        else if (at - loaded >= round_of(t))
-            t->base += (c->cycle - at) / round_of(t) * round_of(t);
+            loaded = t->cnt <= t->arr_now ? at : NEVER;
+        /* In the first round something may still happen that does not happen again. */
+        else if (at - loaded >= 2 * round_of(t))
+            skip_rounds(t, at, c->cycle);
     }
     t->base = c->cycle;
 }
@@ -721,7 +746,7 @@ static void write_smcfgr(nh_part *p, timer *t, uint32_t value) {
         refuse(p, "MSM in TIMx_SMCFGR");
     if (mode >= RESTART && source < 4)
         refuse(p, "one timer as trigger of the other (TS = ITRx in TIMx_SMCFGR)");
-    if ((t->smcfgr & SMS) && ((value ^ t->smcfgr) & 0x70))
+    if ((t->smcfgr & SMS) && mode && ((value ^ t->smcfgr) & 0x70))
         nh_fault(p, "TS in TIMx_SMCFGR changes while a slave mode is selected (RM 10.4.3)");
     t->smcfgr = value & 0xff77;
 }
