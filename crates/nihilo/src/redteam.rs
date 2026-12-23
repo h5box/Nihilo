@@ -184,15 +184,10 @@ pub fn word(v: Verdict) -> &'static str {
     match v {
         Verdict::Unharmed => "unharmed",
         Verdict::Recovered => "recovered",
+        Verdict::Unknown => "not judged",
         Verdict::Stuck => "stuck",
         Verdict::Damaged => "damaged",
     }
-}
-
-/// `Verdict` has no word for an attack nobody could judge; its findings have.
-fn outcome(a: &AttackResult) -> &'static str {
-    let unknown = |f: &Diag| f.code == "R007" || f.code == "R008";
-    if a.verdict == Verdict::Stuck && a.findings.iter().any(unknown) { "not judged" } else { word(a.verdict) }
 }
 
 /// One line per kind of attack; one per attack where something is wrong, or when
@@ -209,16 +204,16 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
     for kind in kinds {
         let of: Vec<&AttackResult> = r.attacks.iter().filter(|a| a.category == kind).collect();
         let bad = of.iter().filter(|a| a.verdict > a.tolerated).count();
-        let count = |what: &str| of.iter().filter(|a| outcome(a) == what).count();
-        let outcomes = ["unharmed", "recovered", "stuck", "not judged", "damaged"];
-        let seen: Vec<String> = outcomes.iter().filter(|o| count(o) > 0).map(|o| format!("{} {o}", count(o))).collect();
+        let count = |v: Verdict| of.iter().filter(|a| a.verdict == v).count();
+        let verdicts = [Verdict::Unharmed, Verdict::Recovered, Verdict::Unknown, Verdict::Stuck, Verdict::Damaged];
+        let seen: Vec<String> = verdicts.iter().filter(|v| count(**v) > 0).map(|v| format!("{} {}", count(*v), word(*v))).collect();
         let sign = if bad > 0 { "FAIL" } else { "ok  " };
         let attacks = if of.len() == 1 { "attack: " } else { "attacks:" };
         let _ = writeln!(out, "{sign}  {kind:width$}  {:4} {attacks} {}", of.len(), seen.join(", "));
         let shown: Vec<_> = of.iter().filter(|a| all || a.verdict > a.tolerated).collect();
         let most = if all { shown.len() } else { NAMED };
         for a in shown.iter().take(most) {
-            let _ = writeln!(out, "        {}: {}   {}", a.name, outcome(a), a.reproduce);
+            let _ = writeln!(out, "        {}: {}   {}", a.name, word(a.verdict), a.reproduce);
         }
         if shown.len() > most {
             let _ = writeln!(out, "        and {} more   nihilo redteam {kind}", shown.len() - most);
@@ -399,9 +394,9 @@ mod tests {
     }
 
     #[test]
-    fn what_nobody_could_judge_is_not_called_stuck() {
-        let r = report(vec![attack("bus noise", Verdict::Stuck, Verdict::Recovered, vec![Diag::error("R007", "no solution")])]);
-        assert!(text(&r, false).contains("1 attack:  1 not judged\n"), "{}", text(&r, false));
+    fn what_nobody_could_judge_has_not_passed() {
+        let r = report(vec![attack("bus noise", Verdict::Unknown, Verdict::Recovered, vec![Diag::error("R007", "no solution")])]);
+        assert!(!r.passed() && text(&r, false).starts_with("FAIL  bus     1 attack:  1 not judged\n"), "{}", text(&r, false));
     }
 
     #[test]

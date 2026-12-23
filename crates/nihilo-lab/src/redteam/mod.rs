@@ -257,7 +257,7 @@ impl<'a> Crew<'a> {
     fn judge(&self, a: &Attack, recorded: bool) -> Result<(AttackResult, f64), Diag> {
         let mut out = Judgement::default();
         if let Some(why) = &a.impossible {
-            out.stuck(explain::not_simulated(a, &Diag::error("S020", why)));
+            out.unknown(explain::not_simulated(a, &Diag::error("S020", why)));
             return Ok((out.result(a, Vec::new()), 0.0));
         }
         let main = self.stand_for(a);
@@ -280,7 +280,7 @@ impl<'a> Crew<'a> {
             out.findings.extend(loads.iter().map(|o| explain::damage(&self.facts, a, o)));
         }
         if let Some(why) = &self.mute {
-            out.stuck(why.clone());
+            out.unknown(why.clone());
         }
         out.findings.extend(explain::broken(main.measure(a)));
         if let Some(own) = out.unless(a, main.own_loads())? {
@@ -351,8 +351,8 @@ struct Judgement {
 
 impl Judgement {
     /// Nobody can say that the device survived.
-    fn stuck(&mut self, why: Diag) {
-        self.verdict = self.verdict.max(Some(Verdict::Stuck));
+    fn unknown(&mut self, why: Diag) {
+        self.verdict = self.verdict.max(Some(Verdict::Unknown));
         self.findings.push(why);
     }
 
@@ -362,7 +362,7 @@ impl Judgement {
             Ok(t) => Ok(Some(t)),
             Err(e) if e.code == INTERRUPTED => Err(e),
             Err(e) => {
-                self.stuck(explain::not_simulated(a, &e));
+                self.unknown(explain::not_simulated(a, &e));
                 Ok(None)
             }
         }
@@ -372,7 +372,7 @@ impl Judgement {
         AttackResult {
             name: a.name.clone(),
             category: a.category.into(),
-            verdict: self.verdict.unwrap_or(Verdict::Stuck),
+            verdict: self.verdict.unwrap_or(Verdict::Unknown),
             tolerated: a.tolerated(),
             findings: self.findings,
             reproduce: format!("nihilo redteam '{}'", a.name),

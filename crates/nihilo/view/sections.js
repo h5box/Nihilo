@@ -803,7 +803,8 @@ function emissionsView() {
 // ---------------------------------------------------------------------------
 // Attacks
 
-const VERDICT_ICONS = { unharmed: "good", recovered: "good", stuck: "warning", damaged: "bad" };
+// From best to worst.
+const VERDICT_ICONS = { unharmed: "good", recovered: "good", unknown: "warning", stuck: "warning", damaged: "bad" };
 
 /** The kinds of attacks that have a name in words, those first that need the least
  *  explanation. */
@@ -860,12 +861,13 @@ function attacksSection() {
     attacks: many("n_attacks", facts.attacks.all, { n: num("facts.attacks.all", "count") }),
     kinds: many("n_kinds", attacks.length, { n: count("attacks") }),
   });
+  const seen = (v) => v !== "unknown" || attacks.some((k) => k.attacks.some((a) => a.verdict === v));
   return section("attacks", "attacks_title", intro,
-    el("dl", { class: "meanings" }, ["unharmed", "recovered", "stuck", "damaged"].map((v) => el("div", null, el("dt", null, icon(VERDICT_ICONS[v]), say(`verdict_${v}`)), el("dd", null, say(`verdict_${v}_means`))))),
+    el("dl", { class: "meanings" }, Object.keys(VERDICT_ICONS).filter(seen).map((v) => el("div", null, el("dt", null, icon(VERDICT_ICONS[v]), say(`verdict_${v}`)), el("dd", null, say(`verdict_${v}_means`))))),
     el("div", { class: "card kinds" }, kinds));
 }
 
-const worse = (a, b) => ["unharmed", "recovered", "stuck", "damaged"].indexOf(a) > ["unharmed", "recovered", "stuck", "damaged"].indexOf(b);
+const worse = (a, b) => Object.keys(VERDICT_ICONS).indexOf(a) > Object.keys(VERDICT_ICONS).indexOf(b);
 
 // ---------------------------------------------------------------------------
 // Cost

@@ -120,6 +120,7 @@ fn verdict(v: Verdict) -> &'static str {
     match v {
         Verdict::Unharmed => "unharmed",
         Verdict::Recovered => "recovered by itself",
+        Verdict::Unknown => "not judged",
         Verdict::Stuck => "needed help",
         Verdict::Damaged => "damaged",
     }

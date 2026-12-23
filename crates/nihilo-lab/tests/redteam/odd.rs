@@ -39,7 +39,7 @@ fn without_scenario() {
     let r = lamp(changes).attacked(&["supply", "esd"]);
     assert!(r.attacks.len() > 20);
     for a in &r.attacks {
-        assert!(a.verdict >= Verdict::Stuck, "{}", tell(&[a]));
+        assert!(a.verdict >= Verdict::Unknown, "{}", tell(&[a]));
         assert!(a.findings.iter().any(|f| f.code == "R008"), "{}", tell(&[a]));
     }
     assert_eq!(verdict(&r, "supply power at 12V"), Verdict::Damaged);
@@ -53,7 +53,7 @@ fn a_scenario_that_does_not_look_at_the_firmware() {
     let to = HEALTHY.rfind('}').unwrap();
     let changes = Box::leak(Box::new([(&HEALTHY[from..to], "")]));
     let r = Case { hardware: HEALTHY, changes, defines: &[] }.attacked(&["bus BUS_SDA low for 1ms"]);
-    assert_eq!(r.attacks[0].verdict, Verdict::Stuck);
+    assert_eq!(r.attacks[0].verdict, Verdict::Unknown);
     assert!(r.attacks[0].findings.iter().any(|f| f.code == "R008"), "{}", tell(&bad(&r)));
 }
 
@@ -74,7 +74,7 @@ fn what_cannot_be_simulated() {
     let to = LAMP.find("    }\n\n    board").unwrap();
     let changes = Box::leak(Box::new([(&LAMP[from..to], "")]));
     let r = lamp(changes).attacked(&["supply"]);
-    assert_eq!((r.attacks.len(), r.attacks[0].verdict), (1, Verdict::Stuck));
+    assert_eq!((r.attacks.len(), r.attacks[0].verdict), (1, Verdict::Unknown));
     let f = &r.attacks[0].findings[0];
     assert!(f.code == "R007" && f.message.contains("no part of the harness feeds the device"), "{}", tell(&[&r.attacks[0]]));
 }

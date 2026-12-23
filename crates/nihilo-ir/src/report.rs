@@ -528,6 +528,8 @@ pub enum Verdict {
     Unharmed,
     /// Misbehaved during the attack and recovered by itself.
     Recovered,
+    /// Nobody could judge it: it could not be simulated, or no scenario would notice.
+    Unknown,
     /// Needs a person: power cycle, reflash.
     Stuck,
     /// Something was driven beyond what its datasheet says it survives.

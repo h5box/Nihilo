@@ -432,7 +432,7 @@ on feeding a device that has lost its supply, through the input. So levels that 
 because of that are tried with all cables out, and so is a plug that bounces. The simulated
 design has a switch in every supply wire of the harness, and in each of two wires that are
 exchanged, so that a plug is pulled without touching the source behind it. Contacts on ground
-are not struck and are listed as not tested. What could not be simulated counts as `Stuck`.
+are not struck and are listed as not tested. What could not be simulated is `Unknown`.
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.
 Before any attack one of them is tried on an undisturbed one, at four moments that have nothing
@@ -445,7 +445,8 @@ hang on what it measures do not count. An attack of less than 20 ms comes before
 a longer one while it runs. What holds throughout is `Unharmed`. After that a device has 10 s
 to keep all its promises again, `Recovered`; else it is `Stuck`, and its supply is cut for 2 s
 to tell the reader whether that helps. A scenario that a dead device would pass, or one whose
-firmware is held, proves nothing: then every attack counts as `Stuck`, with R008 as the reason.
+firmware is held, proves nothing: then no attack counts as survived, they are `Unknown` with
+R008 as the reason.
 
 This part runs with `Fast`. *Whether something was damaged* is judged on `Exact` runs,
 against the datasheets. They cost several times as much, so only sparks always get one; any
