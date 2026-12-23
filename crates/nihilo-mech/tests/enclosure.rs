@@ -84,15 +84,15 @@ fn the_referee_sees_faults() {
     }
 }
 
-/// All devices before the referee, in many placements: `NIHILO_SEEDS` says how many,
-/// `NIHILO_ONLY` of which device.
+/// All devices before the referee, in ten placements; `NIHILO_SEED` picks one of them,
+/// `NIHILO_ONLY` one device.
 #[test]
 #[ignore = "takes minutes"]
 fn campaign() {
-    let seeds = std::env::var("NIHILO_SEEDS").map_or(10, |n| n.parse().unwrap());
+    let seeds = std::env::var("NIHILO_SEED").map_or(1..=10, |n| n.parse().map(|n| n..=n).unwrap());
     let only = std::env::var("NIHILO_ONLY").unwrap_or_default();
     let all = common::devices().into_iter().chain([("sentinel", sentinel())]).filter(|(name, _)| name.contains(&only));
-    let some: Vec<_> = all.flat_map(|(name, d)| (1..=seeds).filter_map(move |seed| placed(name, &d, seed))).collect();
+    let some: Vec<_> = all.flat_map(|(name, d)| seeds.clone().filter_map(move |seed| placed(name, &d, seed))).collect();
     let refused = try_out("campaign", &some, &[""]);
     refused.iter().for_each(|(name, e)| println!("refused: {name}: {}", e.render(&Default::default())));
     println!("{} devices, {} refused", some.len(), refused.len());

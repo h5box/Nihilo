@@ -229,7 +229,7 @@ def hands(d, bed, foot, wrong):
     if not any(all(open_(4.5, (0, 9), bed, -t - 2.5, 0.9, axis, end) for end in (0, 1)) for axis in (0, 1)):
         wrong.append("no room for two fingers beside the board")
     far = max(bed.high[k] - bed.low[k] for k in (0, 1)) + 10
-    if not any(open_(3.5, (6, far), foot, foot.low[2], foot.low[2] + 7.5, axis, end) for axis in (0, 1) for end in (0, 1)):
+    if not any(open_(3.5, (0, far), foot, foot.low[2], foot.low[2] + 7.5, axis, end) for axis in (0, 1) for end in (0, 1)):
         wrong.append("the wires do not get out of the foot")
 
 

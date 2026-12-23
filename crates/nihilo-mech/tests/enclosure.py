@@ -43,8 +43,13 @@ def judge(case):
     slab = lambda by, name: rounded(-by, -by, w + by, h + by, r + by, -t, 0, name)
     apart(swept(slab(g - 0.02, "the board"), True), base)
     apart(swept(slab(g - 0.02, "the board").moved(z=-1e-3), False), lid)
-    if not slab(g + 0.1, "").hits(base):
-        wrong.append("the wall is farther from the board than its gap")
+    # Pushed to any side by a little more than the gap, it meets a wall along much of that side.
+    inner = slab(g - 0.02, "")
+    for half, up in ((base, 0), (lid, t)):
+        inside = inner.moved(z=up).common(half)
+        for x, y, side in ((0.1, 0, h), (-0.1, 0, h), (0, 0.1, w), (0, -0.1, w)):
+            if inner.moved(x, y, up).common(half) - inside < 0.2 * 0.08 * side * t:
+                wrong.append(f"a wall of the {half.name} is farther from the board than the gap")
     for i in items:
         for b in i.blocks(AIR):
             apart(swept(b, True), base, " on the way in")
