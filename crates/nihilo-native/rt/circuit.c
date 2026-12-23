@@ -120,16 +120,18 @@ typedef struct piece_state {
 } piece_state;
 
 /* Charge on its way out of a supply node. A small amount that a net takes over its
- * time constant is announced at once, and then owed until it has flowed. */
+ * time constant is announced at once, and then owed until it has flowed. What should
+ * have left already is late. */
 typedef struct tap_state {
     double seen;                   /* voltage the others reckon with */
     double farads, limit;          /* capacitance, and the charge that may be missing */
-    double gentle;                 /* s: what is owed never flows faster */
+    double gentle;                 /* s: nothing flows faster */
     nh_time at;                    /* moment of the next five */
-    double drawn;                  /* C: owed at the last point of the supply cluster and announced since */
+    double drawn;                  /* C: announced and not yet lost at the last point of the supply cluster */
     double amps, slope;            /* what is drawn */
     double owed, delay;            /* C that still has to flow, and its time constant */
-    double known, known_delay;     /* what was owed at the last point */
+    double known, known_delay;     /* what was owed at the last point, */
+    double late;                   /* C, and what was late there */
     double assumed, assumed_slope; /* A, A/s, what the supply cluster reckons with from there on */
     double step, answer;           /* C and F: it loses step + answer v in the step that ends at v, */
     double last;                   /* C: and that in the one before */
@@ -1072,7 +1074,7 @@ static double drawn(const tap_state *q, nh_time t) {
 /* The part of it that the supply cluster does not know of. */
 static double missing(const nh_circuit *c, const tap_state *q, nh_time t) {
     double h = seconds(cluster_of(c)[0].at, t);
-    return drawn(q, t) - q->known - h * (q->assumed + h / 2 * q->assumed_slope);
+    return drawn(q, t) - q->known - q->late - h * (q->assumed + h / 2 * q->assumed_slope);
 }
 
 /* What is left of a charge that flows for h seconds with a time constant. */
@@ -1082,7 +1084,8 @@ static double left_of(double charge, double delay, double h) {
 
 /* Charge the supply cluster expects to lose within h seconds. */
 static double expected(const tap_state *q, double h) {
-    return q->known - left_of(q->known, q->known_delay, h) + h * (q->assumed + h / 2 * q->assumed_slope);
+    double old = q->known - left_of(q->known, q->known_delay, h) + q->late - left_of(q->late, q->gentle, h);
+    return old + h * (q->assumed + h / 2 * q->assumed_slope);
 }
 
 static void count_steps(nh_circuit *c, int k, nh_time to);
@@ -1156,13 +1159,15 @@ static void draw(nh_circuit *c, int i, nh_time t, double amps, double slope, dou
     set_tap_due(c, i);
 }
 
-/* A charge that was just announced flows with this time constant. */
+/* A charge that was just announced flows with this time constant. The current of
+ * everything owed is the sum of the single ones, so that a net without any path,
+ * which takes hours, does not hold up the others. */
 static void owe(tap_state *q, double charge, double delay) {
     double old = fabs(q->owed), more = fabs(charge);
     if (more == 0)
         return;
     delay = larger(delay, q->gentle);
-    q->delay = (old * larger(q->delay, q->gentle) + more * delay) / (old + more);
+    q->delay = old == 0 ? delay : (old + more) / (old / larger(q->delay, q->gentle) + more / delay);
     q->owed += charge;
 }
 
@@ -1195,6 +1200,8 @@ static void settle_rail(nh_circuit *c, int p, nh_time from, nh_time to, double c
     double wrong = charge - told(q, from, to);
     if (wrong != 0)
         draw(c, nh_design.tap_of[p], to, 0, 0, wrong);
+    if (q->lump != 0)
+        tap_of(c)[nh_design.tap_of[p]].owed += wrong; /* what has not flowed yet is not coming any more */
     q->amps += q->slope * seconds(q->at, to);
     q->at = to;
     q->lump = 0;
@@ -1391,20 +1398,23 @@ static bool switches(const watch_state *q, double v, double up, double down) {
 }
 
 /* Seconds after the last point until a voltage gets to the level at which a watch
- * switches, not before `from`; or -1. The levels go from up0 and down0 to those of
- * the watch. */
+ * switches, not before `from`; or -1. In a step the levels go from up0 and down0 to
+ * those of the watch. */
 static double cross_at(const nh_circuit *c, int k, int at, const watch_state *q, double up0, double down0,
                        double from) {
     const cluster_state *s = &cluster_of(c)[k];
-    if (s->closed)
-        return switches(q, s->goal, q->up, q->down) ? larger(from, reach(c, k, at, up0, q->high ? q->down : q->up))
-                                                    : -1;
-    if (s->end == NH_NEVER)
-        return -1;
-    double h = seconds(s->at, s->end), x = x_of(c)[at], curve = bow(c, s, at, h);
-    double sign = q->high ? -1 : 1, level = q->high ? down0 : up0, last = q->high ? q->down : q->up;
-    double slope = (y_of(c)[at] - x - (last - level)) / h - h * curve;
-    return first_rise(sign * (x - level), sign * slope, sign * curve, from, h);
+    double x = x_of(c)[at];
+    if (!s->closed && s->end != NH_NEVER) {
+        double h = seconds(s->at, s->end), curve = bow(c, s, at, h);
+        double sign = q->high ? -1 : 1, level = q->high ? down0 : up0, last = q->high ? q->down : q->up;
+        double slope = (y_of(c)[at] - x - (last - level)) / h - h * curve;
+        return first_rise(sign * (x - level), sign * slope, sign * curve, from, h);
+    }
+    double now = s->closed ? s->goal + s->off * decay(from * s->per_tau) : x;
+    if (switches(q, now, q->up, q->down))
+        return from;
+    bool will = s->closed && switches(q, s->goal, q->up, q->down);
+    return will ? larger(from, reach(c, k, at, up0, q->high ? q->down : q->up)) : -1;
 }
 
 /* Finds out when the watches of a cluster are going to switch, from time t on.
@@ -1419,17 +1429,12 @@ static nh_time aim(nh_circuit *c, int k, nh_time t) {
         q->cross = NH_NEVER;
         if (!is_active(c, i))
             continue;
-        int at = nh_design.watch[i].at;
         double up, down;
         levels(c, i, x, t, &up, &down);
         levels(c, i, y, t, &q->up, &q->down);
-        if (switches(q, value_at(c, k, at, t), q->up, q->down)) {
-            q->cross = t;
-        } else {
-            double wait = cross_at(c, k, at, q, up, down, seconds(s->at, t));
-            if (wait >= 0)
-                q->cross = earlier(after(s->at, wait), s->end);
-        }
+        double wait = cross_at(c, k, nh_design.watch[i].at, q, up, down, seconds(s->at, t));
+        if (wait >= 0)
+            q->cross = earlier(after(s->at, wait), s->end);
         first = earlier(first, q->cross);
     }
     return first;
@@ -2098,7 +2103,7 @@ static bool rests(nh_circuit *c, int k) {
     }
     for (int i = 0; k == 0 && i < nh_design.taps; i++) {
         tap_state *q = &tap_of(c)[i];
-        if (q->assumed_slope != 0 || fabs(q->known) > NEGLIGIBLE * q->limit)
+        if (q->assumed_slope != 0 || fabs(q->known) + fabs(q->late) > NEGLIGIBLE * q->limit)
             return false;
         q->step = REST_SECONDS * q->assumed;
         q->answer = 0;
@@ -2416,14 +2421,15 @@ static void plan_supply(nh_circuit *c) {
     for (int i = 0; i < nh_design.taps; i++) {
         tap_state *q = &tap_of(c)[i];
         weigh_tap(c, i);
-        q->known = q->drawn;
+        q->known = q->owed;
         q->known_delay = larger(q->delay, q->gentle);
+        q->late = q->drawn - q->owed;
     }
     if (rests(c, 0)) {
         s->rest = true;
         flatten(c, 0);
         for (int i = 0; i < nh_design.taps; i++)
-            tap_of(c)[i].known = 0;
+            tap_of(c)[i].known = tap_of(c)[i].late = 0;
     } else {
         step_ahead(c, 0, limit);
         if (c->failed)
@@ -2444,8 +2450,7 @@ static void plan_supply(nh_circuit *c) {
         set_tap_due(c, i);
 }
 
-/* The last point of the supply cluster has moved by h seconds. What was announced
- * beyond what it has lost is owed. */
+/* The last point of the supply cluster has moved by h seconds. */
 static void close_books(nh_circuit *c, double h) {
     for (int i = 0; i < nh_design.taps; i++) {
         tap_state *q = &tap_of(c)[i];
@@ -2454,8 +2459,6 @@ static void close_books(nh_circuit *c, double h) {
         q->drawn -= q->lost;
         q->begun = q->drawn;
         q->lost = 0;
-        q->owed = q->drawn;
-        q->delay = larger(q->delay, q->gentle);
     }
 }
 
@@ -2489,7 +2492,7 @@ static void supply_to(nh_circuit *c, nh_time t) {
             tap_state *q = &tap_of(c)[i];
             double sure = expected(q, h), more = q->drawn - q->owed - sure;
             q->assumed = (sure + more * h / (h + q->gentle)) / h;
-            q->known = q->assumed_slope = 0;
+            q->known = q->late = q->assumed_slope = 0;
         }
         solve_to(c, 0, t);
         close_books(c, h);
