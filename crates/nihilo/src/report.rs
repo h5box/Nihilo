@@ -33,8 +33,9 @@ pub fn short(d: &Design, r: &Results) -> String {
     s
 }
 
-/// The document in the package.
-pub fn full(d: &Design, r: &Results) -> String {
+/// The document in the package. `remarks` are the warnings of all stages: nothing
+/// that stopped the package, but whoever pays should know.
+pub fn full(d: &Design, r: &Results, remarks: &Diags) -> String {
     let mut s = format!("# {} {}\n\n{}\n", d.name, d.version, d.brief);
     scenarios(r, &mut s);
     attacks(r, &mut s);
@@ -42,6 +43,10 @@ pub fn full(d: &Design, r: &Results) -> String {
     physics(d, &r.physics, &mut s);
     cost(&r.cost, &mut s);
     test(d, r, &mut s);
+    if !remarks.0.is_empty() {
+        s.push_str("\n## Remarks\n\n");
+        s.extend(remarks.0.iter().map(|x| format!("- {}: {}\n", x.code, x.message)));
+    }
     s
 }
 
@@ -179,5 +184,123 @@ pub fn fault(d: &Design, f: &Fault) -> String {
         Fault::Reversed { part } => format!("{} ({}) is turned around", d.parts[part].refdes, d.parts[part].path),
         Fault::Open { pin } => format!("{} is not soldered", d.pin_path(pin)),
         Fault::Bridge { a, b } => format!("solder between {} and {}", d.pin_path(a), d.pin_path(b)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::{Project, compile};
+
+    fn results(d: &Design) -> Results {
+        let part = |path: &str| d.part_by_path(path).unwrap();
+        let v3 = d.net_by_name("V3V3").unwrap();
+        let check = CheckResult {
+            text: "volts V3V3 3.2V..3.4V from 400ms".into(),
+            node: 0,
+            passed: true,
+            measured: "3.297V..3.303V".into(),
+            at: Some(2.5),
+            span: None,
+        };
+        let node = NodeReport {
+            supply: SupplyUse { avg_amps: 0.0213, peak_amps: 0.18, joules: 0.27 },
+            firmware: Some(FirmwareUse { flash_bytes: 9123, flash_total: 16384, ram_bytes: 811, ram_total: 2048, ..Default::default() }),
+            ..NodeReport::default()
+        };
+        let run = SimReport {
+            scenario: "boot".into(),
+            fidelity: Fidelity::Exact,
+            passed: true,
+            seconds: 2.5,
+            host_seconds: 0.4,
+            checks: vec![check],
+            nodes: vec![node],
+        };
+        let heat = |path: &str, watts, junction_c| PartHeat { part: part(path), watts, board_c: 55.0, junction_c, limit_c: Some(125.0) };
+        let sda = d.net_of(part("env"), "SDA").unwrap();
+        let attack = AttackResult {
+            name: "esd +8kV on link.P2".into(),
+            category: "esd".into(),
+            verdict: Verdict::Recovered,
+            tolerated: Verdict::Recovered,
+            findings: Vec::new(),
+            reproduce: String::new(),
+            waves: Vec::new(),
+        };
+        let pin = PinRef { part: part("mcu"), pin: 0 };
+        Results {
+            layout: Layout::default(),
+            enclosure: None,
+            firmware: None,
+            runs: vec![run],
+            physics: PhysicsReport {
+                thermal: Some(ThermalReport {
+                    ambient_c: 50.0,
+                    inside_c: 54.2,
+                    cell_mm: 1.0,
+                    columns: 2,
+                    rows: 1,
+                    board_c: vec![55.0, 57.5],
+                    parts: vec![heat("mcu", 0.03, 60.1), heat("usb.ldo", 0.043, 68.9)],
+                    imbalance: 0.0,
+                }),
+                rails: vec![RailDrop { net: v3, amps: 0.09, worst_volts: 0.0021, at: pin, amps_per_mm: 0.31 }],
+                edges: vec![EdgeReport {
+                    net: sda,
+                    rise_seconds: 210e-9,
+                    fall_seconds: 12e-9,
+                    limit_seconds: Some(300e-9),
+                    high_margin_volts: 0.9,
+                    low_margin_volts: 0.7,
+                }],
+                emissions: vec![EmissionReport { net: sda, hertz: 30e6, dbuv_per_m: 21.0, limit_dbuv_per_m: 40.0 }],
+            },
+            cost: CostReport {
+                quantity: 100,
+                parts_usd: 4.1,
+                extras: vec![CostItem { what: "bare board".into(), usd: 0.5, basis: "price list of 2026-12-23".into() }],
+                total_usd: 4.6,
+                as_of: Some("2026-12-23".into()),
+                ..CostReport::default()
+            },
+            attacks: RedteamReport { attacks: vec![attack], seconds: 5.0, host_seconds: 1.0 },
+            plan: TestPlan::default(),
+            coverage: Coverage { faults: vec![(Fault::Missing { part: part("mcu") }, Some(1)), (Fault::Open { pin }, None)] },
+            jig: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn everything_is_said_in_words() {
+        let c = compile(&Project::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel").as_ref()).unwrap());
+        let d = c.design.unwrap();
+        let r = results(&d);
+        let doubt = Diag::warning("S006", "sw.A left the guaranteed level 2 times in `boot` without switching");
+        let text = full(&d, &r, &doubt.into());
+        if std::env::var_os("SHOW").is_some() {
+            println!("{}\n{text}", short(&d, &r));
+        }
+        for line in [
+            "| boot | `volts V3V3 3.2V..3.4V from 400ms` | 3.297V..3.303V |",
+            "| esd | 1 | recovered | recovered |",
+            "Steady state with 50 C around the device: 54 C air inside, 58 C at the hottest spot of the board.",
+            "| usb.ldo | 43mW | 55 C | 69 C | 125 C |",
+            "| V3V3 | 90mA | 2.1mV | mcu.PD4 | 310mA per mm |",
+            "| BUS_SDA | 210ns | 12ns | 300ns | 900mV | 700mV |",
+            "| **total** | **4.60** | without shipping, customs and taxes |",
+            "- mcu.PD4 is not soldered",
+            "- S006: sw.A left the guaranteed level 2 times in `boot` without switching",
+        ] {
+            assert!(text.contains(line), "{line}\n{text}");
+        }
+        assert!(short(&d, &r).contains("heat      usb.ldo at 69 C inside, with 50 C around the device"));
+        // Tables have as many cells in every row as in the head.
+        let mut width = None;
+        for line in text.lines() {
+            let cells = line.starts_with('|').then(|| line.matches('|').count());
+            assert!(width.is_none() || cells.is_none() || width == cells, "{line}");
+            width = cells;
+        }
     }
 }

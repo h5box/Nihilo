@@ -1,0 +1,33 @@
+/* chip.h - a small made-up microcontroller, enough to try out translated code:
+ * traps and interrupts in machine mode, a timer, a line from outside, and a few
+ * registers. Without a trap handler, `ecall` is a system call of Linux. */
+#ifndef CHIP_H
+#define CHIP_H
+
+#include "chip_registers.h"
+#include "nh_cpu.h"
+
+/* FLASH_BASE, FLASH_SIZE, RAM_BASE and RAM_SIZE come with the compiler flags. */
+
+typedef struct chip {
+    nh_cpu cpu;
+    uint32_t mstatus, mie, mtvec, mscratch, mepc, mcause, mtval;
+    uint32_t scratch, pending, timer_ns, starts;
+    bool reset, finished;
+    int32_t code; /* given to exit() */
+    nh_time tick, ready;
+    _Alignas(8) uint8_t ram[RAM_SIZE];
+} chip;
+
+/* From runner.c: wait states after a reset, and one line for whatever leaves the
+ * core. */
+extern uint32_t chip_wait;
+void trace(nh_part *p, const char *what, uint32_t a, uint32_t b, uint32_t c);
+void trace_registers(nh_part *p, const nh_cpu *c);
+void say(nh_part *p, const uint8_t *bytes, uint32_t n);
+
+extern const nh_model test_chip;
+/* The line from outside. */
+void chip_line(nh_part *p, chip *s);
+
+#endif

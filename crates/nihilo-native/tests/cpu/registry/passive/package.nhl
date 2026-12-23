@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "Minimal passives for front-end tests"
+
+part Res {
+    class resistor
+    param value resistance
+    catalog "res.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms value }
+    footprint "0603" {
+        pad 1 roundrect 0.8mm x 0.95mm at -0.825mm 0mm
+        pad 2 roundrect 0.8mm x 0.95mm at 0.825mm 0mm
+    }
+}
+
+part Cap {
+    class capacitor
+    param value capacitance
+    param volts voltage at-least 6V
+    catalog "cap.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { capacitor c A B farads value esr 0.01ohm }
+    footprint "0603" {
+        pad 1 roundrect 0.8mm x 0.95mm at -0.825mm 0mm
+        pad 2 roundrect 0.8mm x 0.95mm at 0.825mm 0mm
+    }
+}
+
+part TestPoint {
+    class test-point
+    pin 1 P passive
+    footprint "tp" { pad 1 circle 1mm x 1mm at 0mm 0mm no-paste }
+}

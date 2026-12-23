@@ -93,15 +93,19 @@ impl Solid {
         self.layers.iter().map(of).sum()
     }
 
+    pub(crate) fn boundary(&self) -> Boundary {
+        Boundary::of(self)
+    }
+
     /// A point where the solid only touches itself along an edge, if there is
     /// one. No CAD program accepts that and no printer can make it.
     pub fn flaw(&self) -> Option<[f64; 3]> {
-        Boundary::of(self).flaw()
+        self.boundary().flaw()
     }
 
     /// Number of separate bodies.
     pub fn bodies(&self) -> usize {
-        Boundary::of(self).shells().len()
+        self.boundary().shells().len()
     }
 
     /// Lowest and highest corner of the box around it.

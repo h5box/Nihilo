@@ -436,11 +436,48 @@ Message and place come from clang. Firmware may use the freestanding headers (`s
 `stdbool.h`, `stddef.h`), `hal.h`, `board.h` and the drivers of the packages in use; there
 is no C library. The same code is used for the behavioural model of a package.
 
+### S012 - The firmware does not fit
+
+`data` holds the memory, what the firmware needs of it and what is available: all that the
+chip has, or less if its linker script keeps a part. Both numbers are null if only the
+linker knows them; the message then says how many bytes are missing. RAM counts static
+data only; the stack comes on top, and the simulation reports when it runs into static
+data. In flash, look for large tables first, then for `float` and `double`, whose
+arithmetic takes one to three kilobytes on a processor without instructions for it.
+
+### S013 - The firmware cannot be translated
+
+The simulation runs firmware as translated code, and knows the instructions of RV32I and
+RV32E with the extensions M, C, Zicsr and Zifencei, flash and RAM as two memories that do
+not overlap, and an image that starts where the flash does. The package of the
+microcontroller asks for something else, or the image holds more code than any
+microcontroller of this kind: millions of instructions.
+
 ### S020 - The simulation cannot go on
 
 The equations of the circuit have no solution at this moment, whatever the step. The
 message names the nets. Usual causes are two ideal sources against each other, or an
-element with an absurd value.
+element with an absurd value. The session answers nothing else from then on, but it can go
+back to a snapshot that was taken before.
+
+### S021 - The simulation died or answered nonsense
+
+A simulation is a program of its own, compiled from the runtime, the behavioural models
+and the firmware. It has ended, has been silent for too long, or has written something
+that is no answer. The message closes with the last thing it said; `data` holds how it
+ended and the end of its standard error. The usual cause is a mistake in a model: a
+callback that never returns, a wild pointer, a pin that does not exist. The session is
+over. A new one can go on from a snapshot that was taken before.
+
+It is also the answer when a million events come within 10 microseconds, because a model
+wants to be woken again and again within no time, or because the circuit does not come to
+rest. The message names the moment. This session itself can go back to a snapshot.
+
+### S022 - The simulation was asked for something impossible
+
+A net, part, stimulus or device that does not exist, a moment that is over, a value that
+is not a number or not within its range, a snapshot of another image. Nothing has
+happened, and the session goes on as before.
 
 ## Layout, enclosure, physics
 
@@ -449,6 +486,96 @@ element with an absurd value.
 There is no arrangement that keeps the parts, screws and wishes of the source clear of each
 other. Make the board larger, allow parts on the solder side (`place .. bottom`), or give up
 a wish that takes room.
+
+### F002 - A connection is not made
+
+The router found no way for this net and says so. `data` lists the missing connections with
+both of their ends. Move parts apart, let one of them turn or change sides, or allow finer
+tracks in `rules`.
+
+### F003 - The layout is damaged
+
+The layout contradicts itself or the design: coordinates that are no numbers, a part without a
+place or with two, an outline that crosses itself, copper that claims to be one net and hangs
+only on pads of another, a connection listed as missing where there is one. What is damaged is
+left out or, where only one reading is possible, corrected; the rest is checked as usual. Make
+the layout again. If Nihilo itself made it, this is a mistake of the placer or the router.
+
+### F010 - Copper too close to copper
+
+Two nets come closer than `clearance`, and the factory may leave copper between them. The
+place is halfway between the two, the message tells how much is missing. When several nets are
+too close to one part, it is the part that has to move.
+
+### F011 - Copper too close to a hole
+
+A drill wanders by up to 0.1 mm and must not cut foreign copper: `hole-clearance` around pegs,
+screw holes and the plated holes of other nets.
+
+### F012 - Copper too close to the edge of the board
+
+The edge is milled, and the mill wanders. `edge` stays free of copper all along the outline.
+The same code tells of an unplated hole that breaks through the edge or leaves less than
+0.3 mm beside it.
+
+### F013 - Holes too close to each other
+
+The wall between two holes is thinner than `hole-to-hole` and may break. This holds within one
+net as well: two vias side by side are one too many.
+
+### F014 - Copper too narrow
+
+Narrower than the rules or the factory allow: a track, the hole, size or ring of a via, the
+hole or slot of a pad and the ring around it. No plated hole is narrower than a tenth of the
+thickness of the board, because the plating does not get into it. Or a neck, where two pieces
+of one net meet with less than the width of a track: the round end of a track that only touches
+the rim of its pad, an area squeezed between two others. Let the end of a track lie inside the
+pad; widen or close a neck. Holes, slots and pads come from the package of the part.
+
+### F015 - A net is in pieces
+
+The copper of a net, holes through the board included, does not hang together. The message
+names the pads of each piece, `help` the shortest way between two of them, `data` all of them.
+Copper narrower than the narrowest track does not count: where nothing else joins a net, the
+message names the place.
+
+### F016 - Two nets touch
+
+Copper of two nets is joined; this board would be a short circuit. Nets are read from the
+copper itself: a track belongs to the pads it touches.
+
+### F017 - Copper in a keep-out
+
+Some packages keep the board below them free, such as the sensor that must not feel the
+temperature of the copper. A track may end on a pad of the part itself, but not cross the area.
+Around screws the board is kept free on both sides, because their heads scratch through the
+solder mask.
+
+### F018 - The web of solder mask is too thin
+
+Between two pads stays less solder mask than the factory can print, 0.1 mm, on white and black
+boards 0.13 mm, and solder flows from one to the other. Or a via is so close to a pad of its own
+net that solder runs into the hole and is missing at the pad. Or an opening of the mask comes so
+close to copper of another net that it may uncover it. Choose another colour or a smaller
+`mask-margin`, or move the parts or the via.
+
+### F019 - The silkscreen cannot be read
+
+Letters that an opening of the solder mask or the edge of the board cuts, that lie over each
+other or over the lines of a part, or that are smaller than the factory prints; a dot beside
+pin 1 that would be cut. Without the dot nobody can tell which way round the part goes.
+
+### F020 - Parts are in each other's way
+
+Two parts need the same place on the board or run into each other above it, one hides what must
+be seen or pressed on another, or a part is in the way of a screw or reaches over the edge.
+
+### F021 - A placement wish is not kept
+
+The source says where a part or a text goes, and the layout does not do it; `misses_by_mm`
+tells by how much. A part on the solder side that nobody sent there counts as well: it costs a
+second pass at the factory. So does a socket that does not reach through the edge of the
+board, because no plug goes in. Relax the wish, or make room for it.
 
 ### F030 - Dearer than the limit
 
@@ -460,6 +587,81 @@ shared by all pieces, so small quantities are expensive.
 
 `nihilo deploy` found no package, a file that differs from the manifest, or a source that was
 changed after the package was made. Run `nihilo fab` again.
+
+### M001 - The enclosure cannot be made as described
+
+The message names the place, the help says what to change and by how much. The reasons:
+
+- `wall`, `gap`, `above`, `below` or `corner` in `enclosure` leave too little for the printer
+  or for what stands there.
+- The lid is too low for a screw of a usual length to hold in it, or for the opening of a
+  plug. `above` raises it.
+- The holes of the board are for two kinds of screw.
+- An opening would cut through a screw post, break the edge or a corner of the case, or leave
+  less than 0.8 mm to the next one.
+- Walls, screws and other openings would hide more than half of a light, a vent or a sound hole.
+- A plug sits more than 8 mm deep in the case, comes in at a slant, or would hit the board or
+  another part before it reaches its socket.
+- A button lies so close to a tall part, a screw or a wall that the collar of its plunger has
+  no room, or the hole over it is too narrow for a plunger.
+- A part stands where the case needs a screw post or a wall.
+- What is left of a wall between all this would be thinner than 0.8 mm, hang in the air while it
+  is printed, or touch the rest in a line only.
+
+### M002 - The test jig cannot be made
+
+`P1`, `P2` and so on are the spring contacts of the test plan; the part named is the one
+whose pad a contact touches. The reasons:
+
+- A contact would come up under a part or right beside it, over the edge of the board, or
+  where the board rests around a screw.
+- Two contacts are less than 2.4 mm apart: their receptacles do not fit side by side.
+- A part or its leads reach so far out of the board that there is no room for the receptacle
+  beside them.
+- There are fewer than three places, far enough apart, where nothing stands on either side,
+  and the board would tilt.
+- The board would go into the jig turned or upside down as well. Pins go through its screw
+  holes, so one hole that is 2 mm off the pattern is enough.
+- A plug comes in at a slant, or so close to a corner that a part of the jig is in its way.
+- Beside a contact a wall would get too thin to be printed.
+
+### P001 - Too hot
+
+A part or the board gets hotter than its limit in the warmest room that `limit ambient`
+allows, with every part turning as much power into heat as in the hottest run. As a warning:
+it would with a rise that is a quarter larger, and the estimate can be that wrong. Parts
+that heat themselves want more copper around their pads, less power, or a larger package.
+Parts that heat nothing are warmed by their neighbours or by the air in the enclosure.
+
+### P002 - A supply loses too much voltage
+
+Copper between the source of a supply and a pin takes so much voltage that the pin gets less
+than its `operating` range asks for, or more than a tenth of the supply (a warning: 3 %).
+What ground loses counts too. Tracks need to be wider or shorter, or the net needs an area
+of copper. "No copper connects" means what it says: the layout is unfinished.
+
+### P003 - Copper carries too much current
+
+The current per width of copper is so large that by IPC-2221 a track gets more than 30 K
+warmer than the board around it (a warning: 10 K). Make the narrowest part of the net's
+tracks wider, use more than one via, or order thicker copper (`copper 70um`).
+
+### P004 - An edge is too slow or a level too weak
+
+A signal takes longer from low to high or back than its standard allows; there is one for
+I2C, by the clock of the bus. Or it does not reach a level that all of its receivers
+understand. As a warning: more than 80 % of the time, or less than a tenth of the supply
+between level and threshold. Slow I2C lines need smaller pull-ups or less capacitance; weak
+levels come from a load that is too strong for the driver, or from parts with different
+supplies on one net.
+
+### P005 - Radiates too much
+
+The estimate for this net lies above the limit for homes: 40 dBuV/m at 3 m below 230 MHz (a
+warning), or more than 15 dB above it (an error). It is an early hint and no measurement:
+the estimate is an upper one, and the device may pass although it is above. Shorten the
+track, keep unbroken ground below it on its whole way, slow the edges with a resistor of 22
+to 100 ohms at the driver, or filter signals that leave the board.
 
 ## Reading boards back
 

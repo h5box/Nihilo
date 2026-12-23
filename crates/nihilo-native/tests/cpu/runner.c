@@ -1,0 +1,245 @@
+/* runner.c - what nh_cpu.h promises to a processor and its model, without a
+ * circuit around it. Cuts the run into pieces wherever it is told to; then
+ * every piece also runs on a copy of the state, with the same result, and the
+ * state moves to another address after it.
+ *
+ *   --cut one | <seed>   pieces of one cycle, or of random length
+ *   --lines <seed>       pulls the line from outside at random times
+ *   --end <us>           gives up then; 1 s without
+ *   --wait <n>           wait states of the flash after a reset; 1 without
+ *   --trace <file>       everything that leaves the core, one line each
+ *   --registers          and a sum of all registers at each trap
+ *   --ram <file>         registers and RAM at the end
+ *   --quiet              no console output
+ *
+ * What the firmware says goes to stdout, a line of numbers to stderr. */
+#include "chip.h"
+
+#include <inttypes.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+typedef unsigned __int128 wide;
+
+uint32_t chip_wait = 1;
+
+struct nh_part {
+    chip *s;
+    bool running;
+    nh_time now, wake, due, line;
+    FILE *trace;
+    bool quiet, rehearsal, registers;
+    uint64_t retired, runs;
+    uint32_t sp_min, faults;
+    int64_t ahead;
+};
+
+static nh_time core_time(const nh_cpu *c) {
+    return c->epoch + (nh_time)((wide)(uint64_t)(c->target - c->budget) * c->period_fs / 1000);
+}
+
+/* Lets the budget end at the first cycle that is not before t. */
+static void aim(nh_cpu *c, nh_time t) {
+    int64_t position = c->target - c->budget;
+    wide cycles = t <= c->epoch ? 0 : ((wide)(t - c->epoch) * 1000 + c->period_fs - 1) / c->period_fs;
+    c->target = cycles > INT64_MAX / 2 ? INT64_MAX / 2 : (int64_t)cycles;
+    c->budget = c->target - position;
+}
+
+/* Cycles count from `t` on. */
+static void restart(nh_part *p, nh_time t) {
+    nh_cpu *c = &p->s->cpu;
+    c->epoch = t;
+    c->target = c->budget = 0;
+    if (p->running)
+        aim(c, p->due);
+}
+
+nh_time nh_now(const nh_part *p) {
+    return p->running ? core_time(&p->s->cpu) : p->now;
+}
+void nh_wake_at(nh_part *p, nh_time t) {
+    p->wake = t < nh_now(p) ? nh_now(p) : t;
+    if (p->running && p->wake < p->due) {
+        p->due = p->wake;
+        aim(&p->s->cpu, p->due);
+    }
+}
+const nh_firmware *nh_firmware_of(const nh_part *p) {
+    (void)p;
+    return &nh_image;
+}
+void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
+    nh_cpu *c = &p->s->cpu;
+    /* The core may be a little further than the event that is handled. */
+    nh_time reached = c->period_fs ? core_time(c) : 0;
+    c->period_fs = period_fs;
+    c->wait = wait;
+    restart(p, reached);
+}
+void nh_core_resume(nh_part *p, nh_time delay) {
+    nh_time reached = core_time(&p->s->cpu), now = nh_now(p);
+    p->s->cpu.asleep = 0;
+    restart(p, (reached > now ? reached : now) + delay);
+}
+
+static void message(nh_part *p, const char *kind, const char *format, va_list list) {
+    fprintf(stderr, "%s at %" PRIu64 " ps: ", kind, nh_now(p));
+    vfprintf(stderr, format, list);
+    fputc('\n', stderr);
+}
+void nh_fault(nh_part *p, const char *format, ...) {
+    va_list list;
+    va_start(list, format);
+    if (!p->rehearsal)
+        message(p, "fault", format, list);
+    va_end(list);
+    p->faults++;
+}
+void nh_note(nh_part *p, const char *format, ...) {
+    va_list list;
+    va_start(list, format);
+    if (!p->rehearsal)
+        message(p, "note", format, list);
+    va_end(list);
+}
+
+void trace(nh_part *p, const char *what, uint32_t a, uint32_t b, uint32_t c) {
+    if (p->trace && !p->rehearsal)
+        fprintf(p->trace, "%" PRIu64 " %s %x %x %x\n", nh_now(p), what, a, b, c);
+}
+void trace_registers(nh_part *p, const nh_cpu *c) {
+    uint32_t sum = 0;
+    for (int i = 1; i < 32; i++)
+        sum = (sum << 5 | sum >> 27) ^ c->x[i];
+    if (p->registers)
+        trace(p, "registers", sum, 0, 0);
+}
+void say(nh_part *p, const uint8_t *bytes, uint32_t n) {
+    if (!p->quiet && !p->rehearsal)
+        fwrite(bytes, 1, n, stdout);
+}
+
+static uint64_t next(uint64_t *seed) {
+    *seed ^= *seed << 13;
+    *seed ^= *seed >> 7;
+    return *seed ^= *seed << 17;
+}
+
+/* The state at another address, the old one spoiled. */
+static void move(nh_part *p) {
+    chip *to = malloc(sizeof *to);
+    memcpy(to, p->s, sizeof *to);
+    memset(p->s, 0xa5, sizeof *to);
+    free(p->s);
+    p->s = to;
+}
+
+static void run(nh_part *p, int64_t piece) {
+    nh_cpu *c = &p->s->cpu;
+    aim(c, p->due);
+    if (piece < c->budget) {
+        c->target -= c->budget - piece;
+        c->budget = piece;
+    }
+    c->sp_min = UINT32_MAX;
+    c->retired = 0;
+    p->running = true;
+    nh_image.run(p, p->s);
+    p->running = false;
+    c = &p->s->cpu;
+    p->ahead = -c->budget > p->ahead ? -c->budget : p->ahead;
+    p->retired += c->retired;
+    p->sp_min = c->sp_min < p->sp_min ? c->sp_min : p->sp_min;
+    p->runs++;
+}
+
+static void run_twice(nh_part *p, int64_t piece) {
+    nh_part copy = *p;
+    copy.rehearsal = true;
+    copy.s = malloc(sizeof *copy.s);
+    memcpy(copy.s, p->s, sizeof *copy.s);
+    run(&copy, piece);
+    run(p, piece);
+    if (memcmp(copy.s, p->s, sizeof *copy.s) != 0 || copy.wake != p->wake || copy.faults != p->faults) {
+        fprintf(stderr, "a second run from the same state differs\n");
+        exit(1);
+    }
+    free(copy.s);
+}
+
+int main(int argc, char **argv) {
+    uint64_t cuts = 0, lines = 0;
+    nh_time end = NH_S;
+    const char *ram = NULL;
+    nh_part p = {.wake = NH_NEVER, .line = NH_NEVER, .sp_min = UINT32_MAX};
+    for (int i = 1; i < argc; i++) {
+        const char *next_word = i + 1 < argc ? argv[i + 1] : "0";
+        if (strcmp(argv[i], "--quiet") == 0)
+            p.quiet = true;
+        if (strcmp(argv[i], "--registers") == 0)
+            p.registers = true;
+        if (strcmp(argv[i], "--cut") == 0)
+            cuts = strcmp(next_word, "one") == 0 ? 1 : 2 + strtoull(next_word, NULL, 0) * 0x9e3779b97f4a7c15;
+        if (strcmp(argv[i], "--lines") == 0)
+            lines = 1 + strtoull(next_word, NULL, 0) * 0x9e3779b97f4a7c15;
+        if (strcmp(argv[i], "--end") == 0)
+            end = strtoull(next_word, NULL, 0) * NH_US;
+        if (strcmp(argv[i], "--wait") == 0)
+            chip_wait = (uint32_t)strtoul(next_word, NULL, 0);
+        if (strcmp(argv[i], "--trace") == 0)
+            p.trace = fopen(next_word, "w");
+        if (strcmp(argv[i], "--ram") == 0)
+            ram = next_word;
+    }
+    p.s = calloc(1, sizeof *p.s);
+    p.s->cpu.asleep = 1;
+    test_chip.power(&p, p.s, true);
+    if (lines)
+        p.line = 50 * NH_US;
+    clock_t begun = clock();
+    while (!p.s->finished) {
+        nh_cpu *c = &p.s->cpu;
+        p.due = p.wake < p.line ? p.wake : p.line;
+        p.due = p.due < end ? p.due : end;
+        if (!c->asleep && core_time(c) < p.due) {
+            if (cuts == 0) {
+                run(&p, INT64_MAX);
+            } else {
+                run_twice(&p, cuts == 1 ? 1 : (int64_t)(next(&cuts) % 40) + 1);
+                move(&p);
+            }
+            continue;
+        }
+        p.now = p.due;
+        if (p.now == end)
+            break;
+        if (p.now == p.wake) {
+            p.wake = NH_NEVER;
+            test_chip.wake(&p, p.s);
+        } else {
+            p.line += next(&lines) % (15 * NH_US);
+            chip_line(&p, p.s);
+        }
+    }
+    double host = (double)(clock() - begun) / CLOCKS_PER_SEC;
+    nh_time reached = core_time(&p.s->cpu);
+    fflush(stdout);
+    fprintf(stderr,
+            "code %d time %" PRIu64 " retired %" PRIu64 " sp %x faults %u ahead %" PRId64 " runs %" PRIu64
+            " host %.6f\n",
+            p.s->finished ? p.s->code : -1, reached, p.retired, p.sp_min, p.faults, p.ahead, p.runs, host);
+    if (ram) {
+        FILE *f = fopen(ram, "wb");
+        fwrite(p.s->cpu.x, 1, sizeof p.s->cpu.x, f);
+        fwrite(p.s->ram, 1, sizeof p.s->ram, f);
+        fclose(f);
+    }
+    if (p.trace)
+        fclose(p.trace);
+    free(p.s);
+    return 0;
+}

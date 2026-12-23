@@ -1,17 +1,658 @@
 //! Temperatures of board and parts.
 
-use nihilo_ir::{Design, Layout, ThermalReport};
+use crate::air::{self, Cuboid, EMISSIVITY};
+use crate::copper::PLATING_MM;
+use crate::network::Network;
+use crate::sheet::{Lattice, Piece, Sheet};
+use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, intersect, place, subtract, union};
+use nihilo_ir::*;
+use std::f64::consts::PI;
+
+/// Watts per metre and kelvin.
+const COPPER: f64 = 385.0;
+/// Laminate along its glass fibres and across them: Azar and Graebner,
+/// "Experimental determination of thermal conductivity of printed wiring boards",
+/// SEMI-THERM 1996.
+const LAMINATE_ALONG: f64 = 0.81;
+const LAMINATE_ACROSS: f64 = 0.29;
+/// What fills a hole with a lead in it; the lead itself conducts better.
+const SOLDER: f64 = 50.0;
+const BRASS: f64 = 110.0;
+
+const CELL_MM: f64 = 1.0;
+/// Cells grow on large boards so that there are no more than this many. The field
+/// is solved on four times as many of half the size.
+const MOST_CELLS: f64 = 15_000.0;
+/// Bodies this far above the board give their heat to the air instead.
+const RAISED_MM: f64 = 0.5;
+
+/// Copper that covers its cell is as warm as the laminate below. This many times
+/// better than a layer of laminate is as good as perfect.
+const FIRM: f64 = 100.0;
+
+const KELVIN: f64 = 273.15;
+const SQUARE_MM: f64 = 1e-6;
 
 /// Steady state. `watts` per part, by id.
-pub fn heat(_d: &Design, _l: &Layout, _watts: &[f64], ambient_c: f64) -> ThermalReport {
-    ThermalReport {
-        ambient_c,
-        inside_c: ambient_c,
-        cell_mm: 1.0,
-        columns: 0,
-        rows: 0,
-        board_c: Vec::new(),
-        parts: Vec::new(),
-        imbalance: 0.0,
+pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport {
+    let size = d.board.width_mm * d.board.height_mm;
+    let coarser = (4.0 * (size / MOST_CELLS).sqrt()).ceil() / 4.0;
+    heat_at(d, l, watts, ambient_c, CELL_MM.max(coarser))
+}
+
+/// [`heat`] with cells of another size, to see what they do to the result.
+pub fn heat_at(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64, cell_mm: f64) -> ThermalReport {
+    let mut model = Model::new(d, l, watts, ambient_c + KELVIN, cell_mm / 2.0);
+    let imbalance = model.settle();
+    model.report(ambient_c, cell_mm, imbalance)
+}
+
+/// Kelvin per watt between the inside of a part and the board under its pads.
+///
+/// Packages state only the resistance to the air, measured on a board. In
+/// datasheets that state both, 0.2 to 0.7 of it lie between chip and board; we
+/// take 0.6. Where nothing is stated, resistance falls with the size of the body:
+/// 68 K/W for 1 mm2 of ceramic chip (Vishay, "Thermal management in surface-
+/// mounted resistor applications": 90 for 0402, 63 for 0603, 38 for 0805, 32 for
+/// 1206), five times as much for anything moulded.
+fn to_board(def: &PartDef, body: &Body) -> f64 {
+    let side = (body.size_mm.0 * body.size_mm.1).sqrt().max(0.3);
+    match (def.ratings.theta_ja, def.class) {
+        (Some(ja), _) => 0.6 * ja,
+        (None, PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor) => 68.0 / side,
+        _ => 340.0 / side,
+    }
+}
+
+/// Layers of laminate for a board that is `thickness` cells thick. Where they have
+/// this height, copper that covers whole cells ends exactly at the edge of the last one;
+/// see [`Model::contact`].
+fn layers(thickness: f64) -> usize {
+    (thickness / (3.0 * LAMINATE_ACROSS / LAMINATE_ALONG).sqrt()).round().clamp(2.0, 8.0) as usize
+}
+
+/// Conductivity of the walls of an enclosure, printed solid.
+fn wall_conductivity(material: &str) -> f64 {
+    let m = material.to_ascii_uppercase();
+    let known = [("PLA", 0.13), ("PETG", 0.20), ("ABS", 0.17), ("ASA", 0.17), ("PC", 0.20), ("PA", 0.25), ("NYLON", 0.25), ("ALU", 150.0)];
+    known.iter().find(|(name, _)| m.starts_with(name)).map_or(0.15, |k| k.1)
+}
+
+/// Where heat passes on in a way that depends on the temperatures.
+#[derive(Clone, Copy)]
+enum Law {
+    /// Into the open, by convection and radiation.
+    Open(Cuboid),
+    /// Up through a layer of air, metres, and by radiation across it.
+    Gap(f64),
+    /// Between a surface in the enclosure and the air inside.
+    Film,
+    /// Radiation between surfaces that face each other.
+    Glow,
+    /// The same everywhere, as closed solutions want it.
+    #[cfg(test)]
+    Even(f64),
+}
+
+struct Exchange {
+    from: usize,
+    /// None: the room.
+    to: Option<usize>,
+    /// Square metres.
+    area: f64,
+    law: Law,
+}
+
+/// Air inside an enclosure and the two faces of its lid and sides.
+#[derive(Clone, Copy)]
+struct Inside {
+    air: usize,
+    inner: usize,
+    outer: usize,
+    /// Metres of air between board and lid, and between its edge and the wall.
+    height: f64,
+    gap: f64,
+}
+
+struct PartNode {
+    part: PartId,
+    node: usize,
+    watts: f64,
+    /// Copper nodes under its pads and the share of its pads on them.
+    lands: Vec<(usize, f64)>,
+}
+
+/// Part of a cell that lies below a raised body.
+#[derive(Clone, Copy)]
+struct Cover {
+    share: f64,
+    body: usize,
+    gap: f64,
+}
+
+/// Nodes: the laminate plane by plane from the solder side up, the copper of both
+/// sides, parts, and the enclosure.
+struct Model<'a> {
+    d: &'a Design,
+    l: &'a Layout,
+    /// Kelvin.
+    room: f64,
+    lattice: Lattice,
+    laminate: Sheet,
+    layers: usize,
+    /// By [`Layer::index`].
+    copper: [Sheet; 2],
+    nodes: usize,
+    parts: Vec<PartNode>,
+    inside: Option<Inside>,
+    /// Conductances that do not depend on the temperatures.
+    links: Vec<(usize, usize, f64)>,
+    exchanges: Vec<Exchange>,
+    /// Kelvin above the room per node.
+    rise: Vec<f64>,
+}
+
+impl<'a> Model<'a> {
+    fn new(d: &'a Design, l: &'a Layout, watts: &[f64], room: f64, cell: f64) -> Model<'a> {
+        let polygon = |s: &Shape| Polygon::from(s.polygon(TOLERANCE_MM));
+        let holes: Vec<Polygon> = copper::holes(d, l).iter().filter(|h| !h.plated).map(|h| polygon(&h.shape)).collect();
+        let board = subtract(&[polygon(&place::outline(&d.board, 0.0))], &holes);
+        let lattice = Lattice::over(Rect { min: (0.0, 0.0), max: (d.board.width_mm, d.board.height_mm) }, cell);
+        let copper = Layer::ALL.map(|layer| {
+            let own: Vec<Polygon> = copper::pieces(d, l, layer).iter().map(|p| polygon(&p.shape)).collect();
+            let poured: Vec<Polygon> = l.pours.iter().filter(|p| p.layer == layer).flat_map(|p| p.polygons.clone()).collect();
+            Sheet::cut(&intersect(&union(&own, &poured), &board), &lattice)
+        });
+        let mut m = Model {
+            d,
+            l,
+            room,
+            laminate: Sheet::cut(&board, &lattice),
+            layers: layers(d.board.thickness_mm / lattice.cell),
+            lattice,
+            copper,
+            nodes: 0,
+            parts: Vec::new(),
+            inside: None,
+            links: Vec::new(),
+            exchanges: Vec::new(),
+            rise: Vec::new(),
+        };
+        m.nodes = m.copper_node(Layer::Top, m.copper[0].pieces.len());
+        m.add_board();
+        m.enclose();
+        let covers = m.add_parts(watts);
+        let body = Cuboid::new(d.board.width_mm * 1e-3, d.board.height_mm * 1e-3, d.board.thickness_mm * 1e-3);
+        Layer::ALL.into_iter().for_each(|side| m.add_surface(side, &covers[side.index()], body));
+        m.add_rim(body);
+        m
+    }
+
+    /// Planes are counted from 0, the solder side, to `layers`.
+    fn laminate_node(&self, plane: usize, piece: usize) -> usize {
+        plane * self.laminate.pieces.len() + piece
+    }
+
+    fn copper_node(&self, side: Layer, piece: usize) -> usize {
+        let below = self.laminate_node(self.layers + 1, 0);
+        match side {
+            Layer::Bottom => below + piece,
+            Layer::Top => below + self.copper[1].pieces.len() + piece,
+        }
+    }
+
+    /// The plane of laminate below the copper of a side.
+    fn face(&self, side: Layer) -> usize {
+        if side == Layer::Top { self.layers } else { 0 }
+    }
+
+    /// Metres of laminate per layer.
+    fn slice(&self) -> f64 {
+        self.d.board.thickness_mm * 1e-3 / self.layers as f64
+    }
+
+    /// Metres of laminate that belong to a plane.
+    fn thickness(&self, plane: usize) -> f64 {
+        self.slice() * if plane == 0 || plane == self.layers { 0.5 } else { 1.0 }
+    }
+
+    /// Watts per kelvin between a piece of copper and the laminate of its cell. Heat
+    /// crowds at the rim of copper within less than a cell; this makes up for it.
+    /// docs/PHYSICS.md derives both formulas. `wide`: it touches a piece without rim.
+    fn contact(&self, piece: &Piece, wide: bool) -> f64 {
+        let cell = self.lattice.cell;
+        let firm = FIRM * LAMINATE_ACROSS * piece.area * SQUARE_MM / self.slice();
+        let spread = if piece.rim == 0.0 {
+            return firm;
+        } else if wide {
+            // The edge of a plane.
+            let ratio = LAMINATE_ALONG / LAMINATE_ACROSS * (self.slice() * 1e3 / cell).powi(2);
+            let decay = 1.0 + 2.0 / ratio - ((1.0 + 2.0 / ratio).powi(2) - 1.0).sqrt();
+            let rim = piece.rim / cell;
+            let covered = piece.area / (cell * cell) + rim * (0.25 - decay / (2.0 * (1.0 - decay)));
+            LAMINATE_ALONG * self.slice() / (2.0 * decay.sqrt()) * rim * covered.max(0.0) / (1.0 - covered)
+        } else {
+            // A strip of width w is as good as a wire of radius w / 4, a node of a grid
+            // as one of 0.14 times the diagonal of its mesh (Peaceman 1983), in lengths
+            // scaled to the conductivities.
+            let mesh = cell.hypot(self.slice() * 1e3 * (LAMINATE_ALONG / LAMINATE_ACROSS).sqrt());
+            let narrowing = (4.0 * 0.1403 * mesh * cell / piece.area).ln();
+            PI * (LAMINATE_ALONG * LAMINATE_ACROSS).sqrt() * piece.rim / 2.0 * 1e-3 / narrowing
+        };
+        // Neither formula has anything to correct where it turns negative.
+        if spread < 0.0 { firm } else { spread.min(firm) }
+    }
+
+    /// Laminate of a cell and how it shares what lies on it.
+    fn shares(&self, cell: usize) -> impl Iterator<Item = (usize, f64)> + '_ {
+        let pieces = self.laminate.pieces_of(cell);
+        let total: f64 = self.laminate.pieces[pieces.clone()].iter().map(|p| p.area).sum();
+        pieces.filter(move |_| total > 0.0).map(move |p| (p, self.laminate.pieces[p].area / total))
+    }
+
+    /// Conduction in the laminate, in the copper, between them and through plated
+    /// holes.
+    fn add_board(&mut self) {
+        let (cell, slice) = (self.lattice.cell, self.slice());
+        let mut links = Vec::new();
+        for plane in 0..=self.layers {
+            let node = |p: usize| self.laminate_node(plane, p);
+            for j in &self.laminate.joints {
+                links.push((node(j.from), node(j.to), LAMINATE_ALONG * self.thickness(plane) * j.open / cell));
+            }
+            for (p, piece) in self.laminate.pieces.iter().enumerate().filter(|_| plane > 0) {
+                links.push((self.laminate_node(plane - 1, p), node(p), LAMINATE_ACROSS * piece.area * SQUARE_MM / slice));
+            }
+        }
+        for side in Layer::ALL {
+            let sheet = &self.copper[side.index()];
+            for j in &sheet.joints {
+                let conductance = COPPER * self.d.board.copper_um * 1e-6 * j.open / cell;
+                links.push((self.copper_node(side, j.from), self.copper_node(side, j.to), conductance));
+            }
+            let adjacent = sheet.adjacent();
+            for (c, piece) in sheet.pieces.iter().enumerate() {
+                let wide = adjacent.of(c).iter().any(|other| sheet.pieces[*other as usize].rim == 0.0);
+                let contact = self.contact(piece, wide);
+                for (p, share) in self.shares(piece.cell) {
+                    links.push((self.copper_node(side, c), self.laminate_node(self.face(side), p), contact * share));
+                }
+            }
+        }
+        for hole in copper::holes(self.d, self.l).iter().filter(|h| h.plated) {
+            let ends = Layer::ALL.map(|side| Some(self.copper_node(side, self.copper[side.index()].piece_at(middle(&hole.shape))?)));
+            if let [Some(top), Some(bottom)] = ends {
+                let area = |s: &Shape| nihilo_geom::area(&[s.polygon(TOLERANCE_MM / 10.0).into()]);
+                let (hollow, whole) = (area(&hole.shape), area(&hole.shape.grown(PLATING_MM)));
+                let filling = if matches!(hole.origin, copper::Origin::Pad(..)) { SOLDER * hollow } else { 0.0 };
+                let conductance = (COPPER * (whole - hollow) + filling) * SQUARE_MM / (self.d.board.thickness_mm * 1e-3);
+                links.push((top, bottom, conductance));
+            }
+        }
+        self.links = links;
+    }
+
+    /// Air and walls. The bottom stands on something and passes nothing on, so
+    /// what the solder side gives off comes back to it.
+    fn enclose(&mut self) {
+        let (Some(e), Some((x, y, z))) = (&self.d.enclosure, self.d.outer_mm()) else { return };
+        let height = (self.d.stack().above_mm + e.above_mm).max(0.1);
+        let node = self.nodes;
+        self.nodes += 3;
+        let inside = Inside { air: node, inner: node + 1, outer: node + 2, height: height * 1e-3, gap: e.gap_mm.max(0.1) * 1e-3 };
+        let (w, h) = (x - 2.0 * e.wall_mm, y - 2.0 * e.wall_mm);
+        let within = (w * h + 2.0 * (w + h) * height) * SQUARE_MM;
+        let outside = (x * y + 2.0 * (x + y) * z) * SQUARE_MM;
+        let open = Law::Open(Cuboid::new(x * 1e-3, y * 1e-3, z * 1e-3));
+        self.links.push((inside.inner, inside.outer, wall_conductivity(&e.material) * outside / (e.wall_mm.max(0.1) * 1e-3)));
+        self.exchanges.push(Exchange { from: inside.air, to: Some(inside.inner), area: within, law: Law::Film });
+        self.exchanges.push(Exchange { from: inside.outer, to: None, area: outside, law: open });
+        self.inside = Some(inside);
+    }
+
+    /// What a surface that looks into the air gives off.
+    fn give_off(&mut self, side: Layer, from: usize, area: f64, body: Cuboid) {
+        match self.inside {
+            None => self.exchanges.push(Exchange { from, to: None, area, law: Law::Open(body) }),
+            Some(inside) if side == Layer::Top => {
+                self.exchanges.push(Exchange { from, to: Some(inside.air), area, law: Law::Film });
+                self.exchanges.push(Exchange { from, to: Some(inside.inner), area, law: Law::Glow });
+            }
+            Some(_) => {}
+        }
+    }
+
+    /// Returns what raised bodies cover, per side and cell.
+    fn add_parts(&mut self, watts: &[f64]) -> [Vec<Option<Cover>>; 2] {
+        let mut covers = [vec![None; self.lattice.cells()], vec![None; self.lattice.cells()]];
+        for at in &self.l.placements {
+            let (def, body, node) = (self.d.def(at.part), self.d.body(at.part), self.nodes);
+            self.nodes += 1;
+            let lands = self.lands(at);
+            let leads: f64 =
+                self.d.footprint(at.part).pads.iter().filter(|p| p.kind == PadKind::Tht).filter_map(|p| p.drill).map(|(w, h)| w * h).sum();
+            let (w, h, tall) = body.size_mm;
+            let gap = body.offset_mm.2;
+            let raised = gap >= RAISED_MM && leads > 0.0;
+            let total = if raised {
+                // Leads take up about half of their holes.
+                BRASS * 0.5 * leads * 1e-3 / gap
+            } else {
+                1.0 / to_board(def, body)
+            };
+            for (land, share) in &lands {
+                self.links.push((node, *land, total * share));
+            }
+            if raised || lands.is_empty() {
+                let area = (w * h + 2.0 * (w + h) * tall).max(1.0) * SQUARE_MM;
+                let shape = Cuboid::new(w.max(0.5) * 1e-3, h.max(0.5) * 1e-3, tall.max(0.5) * 1e-3);
+                // Nothing else would take the heat of a part without pads.
+                self.give_off(if lands.is_empty() { Layer::Top } else { at.layer }, node, area, shape);
+            }
+            if raised {
+                let (x, y) = (body.offset_mm.0, body.offset_mm.1);
+                let shadow = place::rect(at, &RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 });
+                for (cell, area) in self.lattice.overlaps(&shadow.polygon(TOLERANCE_MM)) {
+                    let share = (area.0 / (self.lattice.cell * self.lattice.cell)).min(1.0);
+                    covers[at.layer.index()][cell].get_or_insert(Cover { share, body: node, gap: gap * 1e-3 });
+                }
+            }
+            let watts = watts.get(at.part).copied().filter(|w| w.is_finite()).unwrap_or(0.0);
+            self.parts.push(PartNode { part: at.part, node, watts, lands });
+        }
+        covers
+    }
+
+    /// Copper under the pads of a part.
+    fn lands(&self, at: &Placement) -> Vec<(usize, f64)> {
+        let mut lands: Vec<(usize, f64)> = Vec::new();
+        for pad in &self.d.footprint(at.part).pads {
+            let ring = place::pad(at, pad).polygon(TOLERANCE_MM);
+            for side in at.pad_layers(pad) {
+                for (_, (area, middle)) in self.lattice.overlaps(&ring) {
+                    if let Some(piece) = self.copper[side.index()].piece_at(middle) {
+                        lands.push((self.copper_node(*side, piece), area));
+                    }
+                }
+            }
+        }
+        let total: f64 = lands.iter().map(|l| l.1).sum();
+        lands.iter_mut().for_each(|l| l.1 /= total);
+        lands
+    }
+
+    /// Temperature nodes on the face of a side with their cells and square
+    /// millimetres: copper, and the laminate that it leaves bare.
+    fn surface(&self, side: Layer) -> Vec<(usize, usize, f64)> {
+        let mut bare: Vec<f64> = self.laminate.pieces.iter().map(|p| p.area).collect();
+        let mut out = Vec::new();
+        for (c, piece) in self.copper[side.index()].pieces.iter().enumerate() {
+            out.push((piece.cell, self.copper_node(side, c), piece.area));
+            self.shares(piece.cell).for_each(|(p, share)| bare[p] -= share * piece.area);
+        }
+        for (p, area) in bare.into_iter().enumerate().filter(|(_, a)| *a > 0.0) {
+            out.push((self.laminate.pieces[p].cell, self.laminate_node(self.face(side), p), area));
+        }
+        out
+    }
+
+    fn add_surface(&mut self, side: Layer, covers: &[Option<Cover>], board: Cuboid) {
+        for (cell, from, area) in self.surface(side) {
+            let area = area * SQUARE_MM;
+            let mut free = 1.0;
+            if let Some(cover) = covers[cell] {
+                free -= cover.share;
+                let (from, to) = if side == Layer::Top { (from, cover.body) } else { (cover.body, from) };
+                self.exchanges.push(Exchange { from, to: Some(to), area: area * cover.share, law: Law::Gap(cover.gap) });
+            }
+            if free > 0.0 {
+                self.give_off(side, from, area * free, board);
+            }
+        }
+    }
+
+    /// The narrow sides of the board and the walls of its holes.
+    fn add_rim(&mut self, board: Cuboid) {
+        let (to, law) = self.inside.map_or((None, Law::Open(board)), |i| (Some(i.inner), Law::Gap(i.gap)));
+        for plane in 0..=self.layers {
+            for (p, piece) in self.laminate.pieces.iter().enumerate().filter(|(_, p)| p.rim > 0.0) {
+                let area = piece.rim * 1e-3 * self.thickness(plane);
+                self.exchanges.push(Exchange { from: self.laminate_node(plane, p), to, area, law });
+            }
+        }
+    }
+
+    /// Watts per kelvin at the present temperatures. `film` is the coefficient
+    /// between any surface inside the enclosure and the air there.
+    fn conductance(&self, e: &Exchange, film: f64) -> f64 {
+        let (from, to) = (self.room + self.rise[e.from], self.room + e.to.map_or(0.0, |to| self.rise[to]));
+        let coefficient = match e.law {
+            Law::Open(body) => body.coefficient(from, to) + air::glow(EMISSIVITY, from, to),
+            Law::Gap(thickness) => air::layer(thickness, from, to) + air::glow_across(from, to),
+            Law::Film => film,
+            Law::Glow => air::glow_across(from, to),
+            #[cfg(test)]
+            Law::Even(coefficient) => coefficient,
+        };
+        e.area * coefficient
+    }
+
+    /// The air between board and lid as one layer, each surface with its half.
+    fn film(&self) -> f64 {
+        let Some(inside) = self.inside else { return 0.0 };
+        let top = self.face(Layer::Top);
+        let mean = self
+            .laminate
+            .pieces
+            .iter()
+            .enumerate()
+            .fold((0.0, 0.0), |(sum, area), (p, piece)| (sum + piece.area * self.rise[self.laminate_node(top, p)], area + piece.area));
+        let board = if mean.1 > 0.0 { mean.0 / mean.1 } else { 0.0 };
+        2.0 * air::layer(inside.height, self.room + board, self.room + self.rise[inside.inner])
+    }
+
+    /// Finds the temperatures at which everything gives off what it takes in, and
+    /// returns the share of the heat for which that is not so.
+    fn settle(&mut self) -> f64 {
+        let total: f64 = self.parts.iter().map(|p| p.watts).sum();
+        let produced: f64 = self.parts.iter().map(|p| p.watts.abs()).sum();
+        if produced == 0.0 {
+            self.rise = vec![0.0; self.nodes];
+            return 0.0;
+        }
+        self.rise = vec![10.0; self.nodes];
+        let mut off = 1.0f64;
+        for _ in 0..MOST_ROUNDS {
+            let film = self.film();
+            let mut net = Network::new(self.nodes);
+            self.links.iter().for_each(|(a, b, g)| net.link(*a, *b, *g));
+            let before: Vec<f64> = self.exchanges.iter().map(|e| self.conductance(e, film)).collect();
+            for (e, g) in self.exchanges.iter().zip(&before) {
+                match e.to {
+                    Some(to) => net.link(e.from, to, *g),
+                    None => net.hold(e.from, *g, 0.0),
+                }
+            }
+            self.parts.iter().for_each(|p| net.feed(p.node, p.watts));
+            net.solve(&mut self.rise, (0.01 * off).clamp(1e-6, 1e-3) * produced);
+            // What flows at the new temperatures, against what was assumed.
+            let film = self.film();
+            let wrong = |(e, g): (&Exchange, &f64)| {
+                ((self.conductance(e, film) - g) * (self.rise[e.from] - e.to.map_or(0.0, |to| self.rise[to]))).abs()
+            };
+            off = self.exchanges.iter().zip(&before).map(wrong).sum::<f64>() / produced;
+            if off < 1e-4 {
+                break;
+            }
+        }
+        let film = self.film();
+        let lost: f64 = self.exchanges.iter().filter(|e| e.to.is_none()).map(|e| self.conductance(e, film) * self.rise[e.from]).sum();
+        (lost - total).abs() / produced
+    }
+
+    fn report(&self, ambient_c: f64, cell_mm: f64, imbalance: f64) -> ThermalReport {
+        let inside_c = ambient_c + self.inside.map_or(0.0, |i| self.rise[i.air]);
+        let (columns, rows) = (self.lattice.columns.div_ceil(2), self.lattice.rows.div_ceil(2));
+        let mut board_c = vec![inside_c as f32; columns * rows];
+        let mut hottest = vec![f64::NEG_INFINITY; columns * rows];
+        for side in Layer::ALL {
+            for (at, mean) in self.means(side, columns, rows).into_iter().enumerate() {
+                if let Some(mean) = mean.filter(|m| *m > hottest[at]) {
+                    hottest[at] = mean;
+                    board_c[at] = (ambient_c + mean) as f32;
+                }
+            }
+        }
+        let part = |p: &PartNode| {
+            let board: f64 = p.lands.iter().map(|(land, share)| self.rise[*land] * share).sum();
+            let ratings = &self.d.def(p.part).ratings;
+            PartHeat {
+                part: p.part,
+                watts: p.watts,
+                board_c: if p.lands.is_empty() { inside_c } else { ambient_c + board },
+                junction_c: ambient_c + self.rise[p.node],
+                limit_c: ratings.junction_c.or(ratings.ambient_c).map(|r| r.max),
+            }
+        };
+        let parts = self.parts.iter().map(part).collect();
+        ThermalReport { ambient_c, inside_c, cell_mm, columns, rows, board_c, parts, imbalance }
+    }
+
+    /// Mean rise of one side per cell of the report, which has two by two of ours;
+    /// none where there is no board.
+    fn means(&self, side: Layer, columns: usize, rows: usize) -> Vec<Option<f64>> {
+        let mut sums = vec![(0.0, 0.0); columns * rows];
+        for (cell, node, area) in self.surface(side) {
+            let (column, row) = (cell % self.lattice.columns, cell / self.lattice.columns);
+            let sum = &mut sums[row / 2 * columns + column / 2];
+            *sum = (sum.0 + area * self.rise[node], sum.1 + area);
+        }
+        sums.into_iter().map(|(sum, area)| (area > 1e-6).then(|| sum / area)).collect()
+    }
+}
+
+/// Rounds until the coefficients fit the temperatures; five or six are usual.
+const MOST_ROUNDS: usize = 40;
+
+fn middle(s: &Shape) -> Point {
+    let b = s.bounds();
+    ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::support::{design, lug, part, put, rectangle};
+
+    /// What a square of a board conducts that is copper on both sides.
+    const SHEETS: f64 = 2.0 * COPPER * 35e-6 + LAMINATE_ALONG * 1.6e-3;
+    const EVEN: f64 = 12.0;
+
+    /// A board of nothing but copper with two lands on top of each other: with half
+    /// of the heat in each, the field has two dimensions and not three.
+    fn board(size: (f64, f64), corner: f64, land: (f64, f64), at: (f64, f64)) -> (Design, Layout) {
+        let mut d = design(&format!(
+            "{}device T {{ net V 3.3V; net GND ground; a: Lug; b: Lug {{ bottom }}; a.P -- V; b.P -- GND }}",
+            lug("Lug", land.0, land.1)
+        ));
+        (d.board.width_mm, d.board.height_mm, d.board.corner_mm) = (size.0, size.1, corner);
+        let mut l = Layout::default();
+        put(&d, &mut l, &[("a", at.0, at.1, 0.0), ("b", at.0, at.1, 0.0)]);
+        l.placements.iter_mut().find(|p| p.part == part(&d, "b")).unwrap().layer = Layer::Bottom;
+        let whole = vec![rectangle(0.0, 0.0, size.0, size.1)];
+        l.pours = Layer::ALL.map(|layer| Pour { net: 0, layer, polygons: whole.clone() }).to_vec();
+        (d, l)
+    }
+
+    /// 1 W into such a board, all surfaces cooled alike. Rise per cell and the
+    /// number of columns.
+    fn rise(d: &Design, l: &Layout, cell: f64) -> (Vec<f64>, usize) {
+        let mut m = Model::new(d, l, &vec![0.5; d.parts.len()], 293.0, cell / 2.0);
+        m.exchanges.iter_mut().for_each(|e| e.law = Law::Even(EVEN));
+        assert!(m.settle() < 1e-3);
+        let (columns, rows) = (m.lattice.columns.div_ceil(2), m.lattice.rows.div_ceil(2));
+        (m.means(Layer::Top, columns, rows).into_iter().map(|t| t.unwrap_or(f64::NAN)).collect(), columns)
+    }
+
+    /// 1 W into the first millimetre of a strip: a fin.
+    #[test]
+    fn strip_heated_at_its_end() {
+        let (d, l) = board((100.0, 4.0), 0.0, (1.0, 4.0), (0.5, 2.0));
+        for cell in [1.0, 0.5] {
+            let (rise, columns) = rise(&d, &l, cell);
+            let across = 4e-3 * SHEETS;
+            let m = (EVEN * 2.0 * (4e-3 + 1.6e-3) / across).sqrt();
+            // The ends give off heat, too: as a strip longer by A / P would.
+            let (end, land) = (4.0 * 1.6e-6 / (2.0 * 5.6e-3), 1e-3f64);
+            let length = 0.1 + 2.0 * end;
+            let source = ((m * (end + land)).sinh() - (m * end).sinh()) / (m * land);
+            let far = source / (m * across * (m * length).sinh());
+            for x in [10.0, 30.0, 60.0, 95.0] {
+                let column = (x / cell) as usize;
+                let exact = far * (m * (length - end - (column as f64 + 0.5) * 1e-3 * cell)).cosh();
+                let found = rise[columns + column];
+                println!("{cell} {x}: {found:.3} {exact:.3}");
+                assert!((found / exact - 1.0).abs() < 0.007, "{cell} {x}: {found} {exact}");
+            }
+        }
+    }
+
+    /// Modified Bessel functions of order 0 and 1, by their integrals.
+    fn bessel(x: f64) -> [f64; 4] {
+        let sum = |f: &dyn Fn(f64) -> f64, to: f64, n: usize| {
+            let step = to / n as f64;
+            (0..=n).map(|i| f(i as f64 * step) * if i % n == 0 { 0.5 } else { 1.0 }).sum::<f64>() * step
+        };
+        [
+            sum(&|t| (x * t.cos()).exp(), PI, 200) / PI,
+            sum(&|t| (x * t.cos()).exp() * t.cos(), PI, 200) / PI,
+            sum(&|t| (-x * t.cosh()).exp(), 12.0, 4000),
+            sum(&|t| (-x * t.cosh()).exp() * t.cosh(), 12.0, 4000),
+        ]
+    }
+
+    /// 1 W into the middle of a round board.
+    #[test]
+    fn disc_heated_in_its_middle() {
+        let (mut d, l) = board((40.0, 40.0), 20.0, (4.0, 4.0), (20.0, 20.0));
+        let pads = d.defs.iter_mut().flat_map(|d| &mut d.footprints).flat_map(|f| &mut f.pads);
+        pads.for_each(|p| p.shape = PadShape::Circle);
+        for cell in [1.0, 0.5] {
+            let (rise, columns) = rise(&d, &l, cell);
+            let m = (2.0 * EVEN / SHEETS).sqrt();
+            let (land, edge) = (2e-3, 20e-3);
+            let flat = 1.0 / (PI * land * land) / (2.0 * EVEN);
+            // Outside the land A I0 + B K0, where the edge gives off what arrives.
+            let [i0, i1, k0, k1] = bessel(m * edge);
+            let rim = EVEN * 1.6e-3 / (SHEETS * m);
+            let ratio = (i1 + rim * i0) / (k1 - rim * k0);
+            // Inside flat + C I0; both sides and their slopes agree at the rim.
+            let [li0, li1, lk0, lk1] = bessel(m * land);
+            let a = flat * li1 / (li1 * (li0 + ratio * lk0) - li0 * (li1 - ratio * lk1));
+            for r in [5.0, 10.0, 15.0, 18.0] {
+                let (column, row) = (((20.0 + r) / cell) as usize, columns / 2);
+                let at = |i: usize| (i as f64 + 0.5) * cell - 20.0;
+                let [i0, _, k0, _] = bessel(m * at(column).hypot(at(row)) * 1e-3);
+                let exact = a * (i0 + ratio * k0);
+                let found = rise[row * columns + column];
+                println!("{cell} {r}: {found:.3} {exact:.3}");
+                assert!((found / exact - 1.0).abs() < 0.002, "{cell} {r}: {found} {exact}");
+            }
+        }
+    }
+
+    /// Heat spread over the whole board: one temperature everywhere, at which
+    /// convection and radiation of all six faces take away what comes in.
+    #[test]
+    fn plate_cooled_evenly() {
+        let (d, l) = board((50.0, 38.0), 0.0, (50.0, 38.0), (25.0, 19.0));
+        let r = heat(&d, &l, &vec![0.5; d.parts.len()], 20.0);
+        let rise = r.board_c.iter().map(|t| *t as f64 - 20.0).sum::<f64>() / r.board_c.len() as f64;
+        let spread = r.board_c.iter().map(|t| (*t as f64 - 20.0 - rise).abs()).fold(0.0, f64::max);
+        let area = 2.0 * (50.0 * 38.0 + 88.0 * 1.6) * 1e-6;
+        let body = Cuboid::new(0.05, 0.038, 0.0016);
+        let lost = |rise: f64| area * rise * (body.coefficient(293.15 + rise, 293.15) + air::glow(EMISSIVITY, 293.15 + rise, 293.15));
+        println!("{rise:.2} +- {spread:.2} K, {:.4} W, {:e}", lost(rise), r.imbalance);
+        assert!((lost(rise) - 1.0).abs() < 0.003 && spread < 0.02 * rise && r.imbalance < 1e-3);
     }
 }

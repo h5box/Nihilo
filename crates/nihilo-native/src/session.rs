@@ -1,7 +1,23 @@
 //! One process that runs an [`Image`](crate::Image).
 
+mod link;
+mod report;
+mod snapshot;
+mod story;
+mod wire;
+
+use crate::board;
 use crate::build::Image;
-use nihilo_ir::{Design, Diag, Fidelity, NetId, NodeReport, PartId, Scenario, SimReport};
+use crate::number::{Numbers, all_values};
+use link::{Link, Request};
+use nihilo_ir::{Action, Design, Diag, Fidelity, NetId, NodeReport, PartId, Scenario, SimReport, Unit, format_si};
+use report::Layout;
+pub use report::Seen;
+pub use snapshot::Snapshot;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+use story::{Outcome, PARAM, Step};
+use wire::{Reader, Writer};
 
 #[derive(Clone, Debug)]
 pub struct SessionOptions {
@@ -15,7 +31,8 @@ pub struct SessionOptions {
 #[derive(Clone, Debug, Default)]
 pub struct RunOptions {
     pub waves: Vec<NetId>,
-    /// Seconds between two looks at each display; one at the end in any case.
+    /// Seconds between two looks at each display; one at the end in any case. A
+    /// picture that has not changed is not recorded again.
     pub frames_every: Option<f64>,
 }
 
@@ -41,83 +58,460 @@ pub enum Injection {
     },
 }
 
-/// Everything a session knows. Fits every session of the same image and number
-/// of nodes.
-#[derive(Clone, Debug)]
-pub struct Snapshot {}
+/// What only tests change.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug)]
+pub struct Tweaks {
+    /// The last device goes first.
+    pub backwards: bool,
+    /// Records every event; see [`Session::seen`].
+    pub witness: bool,
+    /// Seconds of computing after which something that does not come back is
+    /// taken for an endless loop.
+    pub patience: f64,
+    /// Seconds after which a silent process is given up.
+    pub silence: f64,
+}
 
-pub struct Session {}
+impl Default for Tweaks {
+    fn default() -> Tweaks {
+        Tweaks { backwards: false, witness: false, patience: 10.0, silence: 60.0 }
+    }
+}
+
+/// Longest run, in seconds. The clock of the runtime ends after 213 days, and sums of
+/// four such times must not reach its end.
+const LONGEST: f64 = 4e6;
+/// Hertz. The clock of the runtime ticks every picosecond.
+const FASTEST: f64 = 1e10;
+/// As many devices as a scenario may have.
+const NODES: usize = 64;
+const PROTOCOL: u32 = 1;
+/// Until a scenario says something else.
+const AMBIENT: f64 = 25.0;
+
+fn wrong(text: impl Into<String>) -> Diag {
+    Diag::error("S022", text)
+}
+
+fn picoseconds(seconds: f64) -> Option<u64> {
+    (0.0..=LONGEST).contains(&seconds).then(|| (seconds * 1e12).round() as u64)
+}
+
+fn finite(what: &str, value: f64) -> Result<f64, Diag> {
+    if value.is_finite() { Ok(value) } else { Err(wrong(format!("{what} of {value}"))) }
+}
+
+/// The design a session runs, to find what a request names and to refuse what is
+/// not there.
+struct Known {
+    design: Design,
+    numbers: Numbers,
+    nodes: usize,
+    /// Parts that show and take text, and parts that show pictures.
+    consoles: Vec<bool>,
+    displays: Vec<bool>,
+}
+
+impl Known {
+    fn node(&self, node: Option<usize>) -> Result<Option<usize>, Diag> {
+        match node {
+            Some(n) if n >= self.nodes => Err(wrong(format!("there is no node {n}, only {} of them", self.nodes))),
+            _ => Ok(node),
+        }
+    }
+
+    fn part(&self, part: PartId) -> Result<PartId, Diag> {
+        let count = self.design.parts.len();
+        if part < count { Ok(part) } else { Err(wrong(format!("there is no part {part}, only {count} of them"))) }
+    }
+
+    fn net(&self, net: NetId) -> Result<NetId, Diag> {
+        let count = self.design.nets.len();
+        if net < count { Ok(net) } else { Err(wrong(format!("there is no net {net}, only {count} of them"))) }
+    }
+
+    /// Number of a stimulus that can take this value.
+    fn stimulus(&self, part: PartId, name: &str, value: f64) -> Result<usize, Diag> {
+        let path = &self.design.parts[self.part(part)?].path;
+        let unknown = || wrong(format!("`{path}` has no stimulus `{name}`")).about(path);
+        let (number, def) = board::knob(&self.design, part, name).ok_or_else(unknown)?;
+        finite(&format!("`{path}.{name}`"), value)?;
+        match def.range {
+            Some(r) if !r.contains(value) => {
+                let unit = def.default.unit;
+                Err(wrong(format!("`{path}.{name}` goes from {}, not to {}", r.show(unit), format_si(value, unit))).about(path))
+            }
+            _ => Ok(number),
+        }
+    }
+
+    fn celsius(&self, value: f64) -> Result<f64, Diag> {
+        if value >= -273.15 { finite("an ambient", value) } else { Err(wrong(format!("an ambient of {value} °C"))) }
+    }
+
+    fn talks(&self, part: PartId, has: &[bool], what: &str) -> Result<PartId, Diag> {
+        let path = &self.design.parts[self.part(part)?].path;
+        if has[part] { Ok(part) } else { Err(wrong(format!("`{path}` is no {what}")).about(path)) }
+    }
+
+    fn terminal(&self, part: PartId) -> Result<PartId, Diag> {
+        self.talks(part, &self.consoles, "terminal")
+    }
+
+    fn display(&self, part: PartId) -> Result<PartId, Diag> {
+        self.talks(part, &self.displays, "display")
+    }
+
+    /// Number of an element's parameter that can take this value.
+    fn param(&self, part: PartId, element: &str, param: &str, value: f64) -> Result<usize, Diag> {
+        let p = &self.design.parts[self.part(part)?];
+        let name = format!("`{}.{element}.{param}`", p.path);
+        let number = self.numbers.param(&self.design, part, element, param);
+        let element = p.elements.iter().find(|e| e.name == element);
+        let (Some(number), Some(e)) = (number, element) else {
+            return Err(wrong(format!("there is no {name}")).about(&p.path));
+        };
+        if let Some(stimulus) = e.bind.get(param) {
+            return Err(wrong(format!("{name} follows the stimulus `{stimulus}`")).about(&p.path));
+        }
+        let unit = e.kind.param_unit(param);
+        if value < 0.0 && matches!(unit, Unit::Ohm | Unit::Farad | Unit::Henry) {
+            return Err(wrong(format!("{name} cannot be {}", format_si(value, unit))).about(&p.path));
+        }
+        finite(&name, value)?;
+        Ok(number)
+    }
+}
+
+/// A scenario under way.
+#[derive(Clone, Debug)]
+struct Story {
+    scenario: Scenario,
+    /// When it began and when it ends, in picoseconds.
+    origin: u64,
+    end: u64,
+}
+
+pub struct Session {
+    link: Link,
+    known: Known,
+    image: String,
+    fidelity: Fidelity,
+    chain: Option<PartId>,
+    now: u64,
+    story: Option<Arc<Story>>,
+    /// Host time of the runs since the scenario began.
+    spent: Duration,
+}
 
 impl Session {
     /// Takes all part values from `d`.
-    pub fn start(_image: &Image, _d: &Design, _o: &SessionOptions) -> Result<Session, Diag> {
-        Err(unbuilt())
+    pub fn start(image: &Image, d: &Design, o: &SessionOptions) -> Result<Session, Diag> {
+        Session::start_with(image, d, o, &Tweaks::default())
     }
+
+    #[doc(hidden)]
+    pub fn start_with(image: &Image, d: &Design, o: &SessionOptions, tweaks: &Tweaks) -> Result<Session, Diag> {
+        if !(1..=NODES).contains(&o.nodes) {
+            return Err(wrong(format!("{} devices; there can be 1 to {NODES}", o.nodes)));
+        }
+        let mut link = Link::open(&image.exe, Duration::from_secs_f64(tweaks.silence))?;
+        let greeting = link.answer()?.body;
+        let Some((protocol, identity, talents)) = read_greeting(&greeting) else { return Err(link.distrust()) };
+        if protocol != PROTOCOL {
+            return Err(wrong(format!("the image speaks protocol {protocol}, not {PROTOCOL}: build it again")));
+        }
+        if identity != board::identity(d).as_bytes() || talents.len() != d.parts.len() {
+            return Err(wrong("the image was built from another design"));
+        }
+        let talent = |bit: u8| talents.iter().map(|t| t & bit != 0).collect();
+        let known = Known { numbers: Numbers::of(d), design: d.clone(), nodes: o.nodes, consoles: talent(1), displays: talent(2) };
+        if let Some(part) = o.chain {
+            known.terminal(part)?;
+        }
+        let image = image.hash.clone();
+        let mut s = Session { link, known, image, fidelity: o.fidelity, chain: o.chain, now: 0, story: None, spent: Duration::ZERO };
+        s.tell(Request::Start, &first_request(d, o, tweaks))?;
+        Ok(s)
+    }
+
+    /// Number of the process, for a debugger and for tests that kill it.
+    #[doc(hidden)]
+    pub fn process(&self) -> u32 {
+        self.link.process()
+    }
+
     pub fn now(&self) -> f64 {
-        0.0
+        self.now as f64 / 1e12
     }
-    pub fn run_until(&mut self, _seconds: f64) -> Result<(), Diag> {
-        Err(unbuilt())
+
+    pub fn run_until(&mut self, seconds: f64) -> Result<(), Diag> {
+        let until = self.moment(seconds)?;
+        let start = Instant::now();
+        let mut w = Writer::default();
+        w.u64(until);
+        let done = self.move_to(until, Request::Run, &w.0);
+        self.spent += start.elapsed();
+        done
+    }
+
+    /// Sums of seconds may miss a moment by the last bit of the number, so the
+    /// present one and the end of the scenario are recognised.
+    fn moment(&self, seconds: f64) -> Result<u64, Diag> {
+        let t = picoseconds(seconds).ok_or_else(|| wrong(format!("{seconds} s is not a time to run to")))?;
+        let slack = (seconds * 2e12 * f64::EPSILON).round() as u64;
+        match &self.story {
+            Some(s) if s.end >= self.now && t.abs_diff(s.end) <= slack => return Ok(s.end),
+            _ if t >= self.now => return Ok(t),
+            _ if self.now - t <= slack => return Ok(self.now),
+            _ => {}
+        }
+        Err(wrong(format!("{seconds} s is over; it is {} s", self.now())))
     }
 
     /// Scenario time 0 is now. Sets the ambient, forgets statistics, consoles, log
     /// and waves, arms steps and expectations.
-    pub fn begin(&mut self, _d: &Design, _sc: &Scenario, _o: &RunOptions) -> Result<(), Diag> {
-        Err(unbuilt())
+    pub fn begin(&mut self, d: &Design, sc: &Scenario, o: &RunOptions) -> Result<(), Diag> {
+        let mine = &self.known.design;
+        if d.parts.len() != mine.parts.len()
+            || d.nets.len() != mine.nets.len()
+            || d.parts.iter().zip(&mine.parts).any(|(a, b)| a.path != b.path)
+        {
+            return Err(wrong("the scenario belongs to another design than the session"));
+        }
+        if sc.nodes != self.known.nodes || (sc.nodes > 1 && sc.chain != self.chain) {
+            let text = format!("`{}` wants {} devices and a chain of its own; the session has {}", sc.name, sc.nodes, self.known.nodes);
+            return Err(wrong(text).at_opt(sc.origin.as_ref()));
+        }
+        let look_every = match o.frames_every {
+            None => 0,
+            Some(s) => picoseconds(s).filter(|t| *t > 0).ok_or_else(|| wrong(format!("a picture every {s} s")))?,
+        };
+        let request = self.known.scenario(sc, &o.waves, look_every)?;
+        let origin = self.now;
+        let end = origin + picoseconds(sc.duration).unwrap_or(0);
+        // The scenario before is over, whatever becomes of this one.
+        self.story = None;
+        self.tell(Request::Begin, &request)?;
+        self.story = Some(Arc::new(Story { scenario: sc.clone(), origin, end }));
+        self.spent = Duration::ZERO;
+        Ok(())
     }
+
     /// Verdict on every expectation so far, and `report()`.
     pub fn finish(&mut self) -> Result<SimReport, Diag> {
-        Err(unbuilt())
+        let story = self.story.clone().ok_or_else(|| wrong("no scenario has begun"))?;
+        let answer = self.ask(Request::Finish, &Writer::default())?;
+        let mut r = Reader(&answer);
+        let Some((checks, nodes)) = self.read_checks(&mut r, &story).and_then(|c| Some((c, self.read_nodes(r)?))) else {
+            return Err(self.link.distrust());
+        };
+        let faults = nodes.iter().flat_map(|(n, _)| &n.log).filter(|l| l.fault).count();
+        Ok(SimReport {
+            scenario: story.scenario.name.clone(),
+            fidelity: self.fidelity,
+            passed: checks.iter().all(|c| c.passed) && faults == 0,
+            seconds: (self.now - story.origin) as f64 / 1e12,
+            host_seconds: self.spent.as_secs_f64(),
+            checks,
+            nodes: nodes.into_iter().map(|(n, _)| n).collect(),
+        })
+    }
+
+    /// In the order of the source, then by device.
+    fn read_checks(&self, r: &mut Reader, story: &Story) -> Option<Vec<nihilo_ir::CheckResult>> {
+        let expects = &story.scenario.expects;
+        let mut all = Vec::new();
+        for node in 0..self.known.nodes {
+            for _ in 0..r.u32()? {
+                let seen = Outcome::read(r)?;
+                all.push((seen.source, seen.verdict(expects.get(seen.source)?, node, story.origin, self.now)));
+            }
+        }
+        all.sort_by_key(|(source, _)| *source);
+        Some(all.into_iter().map(|(_, c)| c).collect())
+    }
+
+    fn read_nodes(&self, mut r: Reader) -> Option<Vec<(NodeReport, Vec<Seen>)>> {
+        let Known { design, numbers, nodes, consoles, .. } = &self.known;
+        let layout = Layout { d: design, numbers, consoles, now: self.now };
+        let all: Option<Vec<_>> = (0..*nodes).map(|_| layout.node(&mut r)).collect();
+        all.filter(|_| r.0.is_empty())
     }
 
     // `node: None` addresses all devices. `over` moves in a straight line.
 
-    pub fn stimulus(&mut self, _node: Option<usize>, _part: PartId, _name: &str, _value: f64, _over: f64) -> Result<(), Diag> {
-        Err(unbuilt())
+    pub fn stimulus(&mut self, node: Option<usize>, part: PartId, name: &str, value: f64, over: f64) -> Result<(), Diag> {
+        self.act(node, &Action::Set { part, stimulus: name.into(), value, over })
     }
-    pub fn pulse(&mut self, _node: Option<usize>, _part: PartId, _name: &str, _value: f64, _hold: f64) -> Result<(), Diag> {
-        Err(unbuilt())
+    pub fn pulse(&mut self, node: Option<usize>, part: PartId, name: &str, value: f64, hold: f64) -> Result<(), Diag> {
+        self.act(node, &Action::Pulse { part, stimulus: name.into(), value, hold })
     }
-    pub fn ambient(&mut self, _node: Option<usize>, _celsius: f64, _over: f64) -> Result<(), Diag> {
-        Err(unbuilt())
+    pub fn ambient(&mut self, node: Option<usize>, celsius: f64, over: f64) -> Result<(), Diag> {
+        self.act(node, &Action::Ambient { celsius, over })
     }
-    pub fn param(&mut self, _node: Option<usize>, _part: PartId, _element: &str, _param: &str, _value: f64) -> Result<(), Diag> {
-        Err(unbuilt())
+    pub fn send(&mut self, node: Option<usize>, part: PartId, bytes: &[u8]) -> Result<(), Diag> {
+        self.act(node, &Action::Send { part, bytes: bytes.into() })
     }
-    pub fn send(&mut self, _node: Option<usize>, _part: PartId, _bytes: &[u8]) -> Result<(), Diag> {
-        Err(unbuilt())
+    pub fn param(&mut self, node: Option<usize>, part: PartId, element: &str, param: &str, value: f64) -> Result<(), Diag> {
+        let index = self.known.param(part, element, param, value)?;
+        self.step(node, &Step { act: PARAM, index, value, span: 0, bytes: &[] })
     }
+
+    fn act(&mut self, node: Option<usize>, action: &Action) -> Result<(), Diag> {
+        let step = self.known.step(action)?;
+        self.step(node, &step)
+    }
+
+    fn step(&mut self, node: Option<usize>, step: &Step) -> Result<(), Diag> {
+        let mut w = Writer::default();
+        w.index(self.known.node(node)?);
+        step.write(&mut w);
+        self.tell(Request::Act, &w)
+    }
+
     /// Touches a net with something from outside: a probe, a short, a spark. Not
     /// the ground net: against itself it cannot be touched.
-    pub fn inject(&mut self, _node: Option<usize>, _net: NetId, _what: Injection) -> Result<(), Diag> {
-        Err(unbuilt())
+    pub fn inject(&mut self, node: Option<usize>, net: NetId, what: Injection) -> Result<(), Diag> {
+        if self.known.net(net)? == self.known.design.ground {
+            return Err(wrong("the ground net cannot be touched against itself"));
+        }
+        let mut w = Writer::default();
+        w.index(self.known.node(node)?);
+        w.u32(net);
+        let (kind, volts, amplitude, hertz, farads, ohms) = match what {
+            Injection::None => (0, 0.0, 0.0, 0.0, 0.0, 0.0),
+            Injection::Source { volts, ohms } => (1, volts, 0.0, 0.0, 0.0, ohms),
+            Injection::Sine { offset, amplitude, hertz, ohms } => (2, offset, amplitude, hertz, 0.0, ohms),
+            Injection::Discharge { volts, farads, ohms } => (3, volts, 0.0, 0.0, farads, ohms),
+        };
+        let impossible = match kind {
+            2 => hertz <= 0.0 || hertz > FASTEST,
+            3 => farads <= 0.0,
+            _ => false,
+        };
+        if impossible || ohms < 0.0 {
+            return Err(wrong(format!("{what:?} makes no sense")));
+        }
+        w.u8(kind);
+        for v in [volts, amplitude, hertz, farads, ohms] {
+            w.f64(finite("an injection", v)?);
+        }
+        self.tell(Request::Inject, &w)
     }
-    pub fn volts(&mut self, _node: usize, _net: NetId) -> Result<f64, Diag> {
-        Err(unbuilt())
+
+    pub fn volts(&mut self, node: usize, net: NetId) -> Result<f64, Diag> {
+        let mut w = Writer::default();
+        w.index(self.known.node(Some(node))?);
+        w.u32(self.known.net(net)?);
+        let answer = self.ask(Request::Volts, &w)?;
+        let volts = <[u8; 8]>::try_from(answer).map_err(|_| self.link.distrust())?;
+        Ok(f64::from_ne_bytes(volts))
     }
+
     /// Keeps the core from starting, as on a chip nobody has programmed yet. When
     /// released it starts like after power-up.
-    pub fn hold_core(&mut self, _node: Option<usize>, _hold: bool) -> Result<(), Diag> {
-        Err(unbuilt())
+    pub fn hold_core(&mut self, node: Option<usize>, hold: bool) -> Result<(), Diag> {
+        let mut w = Writer::default();
+        w.index(self.known.node(node)?);
+        w.u8(hold as u8);
+        self.tell(Request::Hold, &w)
     }
 
     /// Everything, including what `report` and `finish` return, parameters,
     /// stimuli, injections, steps to come and open windows.
     pub fn snapshot(&mut self) -> Result<Snapshot, Diag> {
-        Err(unbuilt())
+        let bytes = Arc::new(self.ask(Request::Snapshot, &Writer::default())?);
+        Ok(Snapshot {
+            image: self.image.clone(),
+            nodes: self.known.nodes,
+            fidelity: self.fidelity,
+            chain: self.chain,
+            now: self.now,
+            story: self.story.clone(),
+            spent: self.spent,
+            bytes,
+        })
     }
-    pub fn restore(&mut self, _s: &Snapshot) -> Result<(), Diag> {
-        Err(unbuilt())
+
+    pub fn restore(&mut self, s: &Snapshot) -> Result<(), Diag> {
+        if s.image != self.image || s.nodes != self.known.nodes {
+            return Err(wrong("the snapshot is from another image or number of devices"));
+        }
+        self.move_to(s.now, Request::Restore, &s.bytes)?;
+        (self.fidelity, self.chain, self.story, self.spent) = (s.fidelity, s.chain, s.story.clone(), s.spent);
+        Ok(())
     }
+
     /// Statistics since the start or the last `reset_stats`.
     pub fn report(&mut self) -> Result<Vec<NodeReport>, Diag> {
-        Err(unbuilt())
+        Ok(self.whole_report()?.into_iter().map(|(n, _)| n).collect())
     }
+
+    /// Everything that happened since the scenario began, if [`Tweaks::witness`] was
+    /// set; by device.
+    #[doc(hidden)]
+    pub fn seen(&mut self) -> Result<Vec<Vec<Seen>>, Diag> {
+        Ok(self.whole_report()?.into_iter().map(|(_, seen)| seen).collect())
+    }
+
+    fn whole_report(&mut self) -> Result<Vec<(NodeReport, Vec<Seen>)>, Diag> {
+        let answer = self.ask(Request::Report, &Writer::default())?;
+        self.read_nodes(Reader(&answer)).ok_or_else(|| self.link.distrust())
+    }
+
     pub fn reset_stats(&mut self) -> Result<(), Diag> {
-        Err(unbuilt())
+        self.tell(Request::Forget, &Writer::default())
+    }
+
+    /// Time stands still while the runtime answers.
+    fn ask(&mut self, what: Request, payload: &Writer) -> Result<Vec<u8>, Diag> {
+        let answer = self.link.ask(what, &payload.0)?;
+        if answer.now == self.now { Ok(answer.body) } else { Err(self.link.distrust()) }
+    }
+
+    /// A request that has nothing to answer.
+    fn tell(&mut self, what: Request, payload: &Writer) -> Result<(), Diag> {
+        self.move_to(self.now, what, &payload.0)
+    }
+
+    /// One after which it is another time.
+    fn move_to(&mut self, now: u64, what: Request, payload: &[u8]) -> Result<(), Diag> {
+        let answer = self.link.ask(what, payload)?;
+        if answer.now != now || !answer.body.is_empty() {
+            return Err(self.link.distrust());
+        }
+        self.now = now;
+        Ok(())
     }
 }
 
-fn unbuilt() -> Diag {
-    Diag::error("S020", "the simulator is not built yet")
+/// Protocol, identity of the design, and what each part can do.
+fn read_greeting(bytes: &[u8]) -> Option<(u32, &[u8], &[u8])> {
+    let mut r = Reader(bytes);
+    if r.take(6)? != b"nihilo" {
+        return None;
+    }
+    let (protocol, identity) = (r.u32()?, r.text()?);
+    let counts = r.take(5 * 4)?;
+    let parts = r.u32()? as usize;
+    (counts.len() == 20 && r.0.len() == parts).then_some((protocol, identity, r.0))
+}
+
+/// Everything that is a value.
+fn first_request(d: &Design, o: &SessionOptions, tweaks: &Tweaks) -> Writer {
+    let mut w = Writer::default();
+    w.u8((o.fidelity == Fidelity::Exact) as u8);
+    w.u32(o.nodes);
+    w.index(o.chain);
+    w.u8(tweaks.backwards as u8);
+    w.u8(tweaks.witness as u8);
+    w.u32((tweaks.patience * 4.0).ceil() as usize);
+    w.f64(AMBIENT);
+    all_values(d).into_iter().for_each(|v| w.f64(v));
+    let stimuli = d.parts.iter().flat_map(|p| &d.defs[p.def].stimuli);
+    stimuli.for_each(|s| w.f64(s.default.value));
+    d.parts.iter().flat_map(|p| p.params.values()).for_each(|q| w.f64(q.value));
+    w
 }

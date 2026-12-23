@@ -33,6 +33,15 @@ into the files a factory needs to build it. There is nothing to draw.
 `nihilo view` writes one page that shows the result to people. Every command takes
 `--json`. The same commands exist as MCP tools (`nihilo mcp`).
 
+## From an old board
+
+`nihilo decompile FILES --out DIR` turns the files a factory once got (Gerber, drill,
+BOM, placement list) into a project. It does not read photos. If a photo or the board
+itself is all there is, look at it yourself: read the markings, find the parts with
+`nihilo explain`, write circuit and board into a new project, and let `check` and `sim`
+tell whether it makes sense. Ask for what a picture cannot show, such as tracks under a
+part or the value of a capacitor.
+
 ## Rules
 
 - The scenarios are a promise. Do not weaken or delete an expectation to turn a run

@@ -1,0 +1,14 @@
+package "1.0.0"
+brief "Wires held by a test"
+
+part Hands {
+    class harness
+    brief "Each byte typed puts four wires where its bits say: A and B let go or low, C and D high or low; bit 4 tells A to be high"
+    param volts voltage 5V
+    pin 1 A open-drain vih 2V vil 0.8V
+    pin 2 B open-drain vih 2V vil 0.8V
+    pin 3 C output
+    pin 4 D output
+    pin 5 GND ground
+    behavior "hands.c" { symbol hands }
+}

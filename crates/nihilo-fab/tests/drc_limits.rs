@@ -1,0 +1,823 @@
+//! Every rule on a board drawn by hand, once just inside its limit and once just
+//! outside. All numbers are worked out here, none is taken from the rule check.
+
+#[path = "drc/bench.rs"]
+mod bench;
+#[path = "drc/board.rs"]
+mod board;
+
+use bench::{Bench, G, S, T, V, bench, pad, rect};
+use nihilo_geom::Shape;
+use nihilo_geom::surface::letters;
+use nihilo_ir::*;
+
+/// What may be missing: 0.0005 mm.
+const JUST_INSIDE: f64 = 0.0004;
+const JUST_OUTSIDE: f64 = 0.0006;
+
+/// A board whose rule asks for `must`: right with a little less, wrong with a little
+/// less than that, and then the numbers are told.
+#[track_caller]
+fn limit(code: &str, must: f64, make: impl Fn(&mut Bench, f64)) {
+    let with = |is: f64| {
+        let mut b = bench();
+        make(&mut b, is);
+        b
+    };
+    with(must).is_right();
+    with(must - JUST_INSIDE).is_right();
+    let found = with(must - JUST_OUTSIDE).is_wrong(code);
+    let number = |key: &str| found.data[key].as_f64().unwrap_or_else(|| panic!("no {key} in {}", found.data));
+    assert!((number("is_mm") - (must - JUST_OUTSIDE)).abs() < 2e-5, "{}", found.data);
+    assert!((number("must_mm") - must).abs() < 1e-9, "{}", found.data);
+}
+
+/// The same for a place where something must not be, whatever the numbers are.
+#[track_caller]
+fn border(code: &str, make: impl Fn(&mut Bench, f64)) {
+    for (overlap, wrong) in [(-1.0, false), (0.0, false), (JUST_INSIDE, false), (JUST_OUTSIDE, true), (0.1, true)] {
+        let mut b = bench();
+        make(&mut b, overlap);
+        if wrong { drop(b.is_wrong(code)) } else { b.is_right() }
+    }
+}
+
+#[test]
+fn the_bench_is_right() {
+    bench().is_right();
+}
+
+#[test]
+fn copper_to_copper() {
+    // Track to track, to a pad without a net, to a via, to an area.
+    limit("F010", 0.2, |b, gap| b.detour(S, G + 0.2 + gap));
+    limit("F010", 0.2, |b, gap| {
+        b.comb(0).pads.push(pad("9", PadKind::Smd, (10.0, 6.0), (1.0, 1.0), None));
+        b.detour(S, V + 6.0 + 0.5 + 0.1 + gap);
+    });
+    limit("F010", 0.2, |b, gap| {
+        b.via(G, 20.0, G);
+        b.detour(S, G + 0.3 + 0.1 + gap);
+    });
+    limit("F010", 0.2, |b, gap| b.pour(G, Layer::Top, vec![rect(16.0, 12.0, 24.0, S - 0.1 - gap)]));
+    // Two areas on the other side.
+    limit("F010", 0.2, |b, gap| {
+        b.via(G, 20.0, G);
+        b.via(S, 20.0, S);
+        b.pour(G, Layer::Bottom, vec![rect(16.0, 12.0, 24.0, 15.0)]);
+        b.pour(S, Layer::Bottom, vec![rect(16.0, 15.0 + gap, 24.0, 18.0)]);
+    });
+    // In a hole of an area.
+    limit("F010", 0.2, |b, gap| {
+        b.via(S, 20.0, S);
+        b.via(G, 20.0, G);
+        let hole = vec![(18.0, 16.0), (18.0, 18.0), (20.0 + 0.3 + gap, 18.0), (20.0 + 0.3 + gap, 16.0)];
+        b.pour(G, Layer::Bottom, vec![Polygon { outer: rect(12.0, 12.0, 28.0, 20.0).outer, holes: vec![hole] }]);
+    });
+    // Its own value in the source.
+    limit("F010", 0.35, |b, gap| {
+        b.d.board.rules.clearance_mm = 0.35;
+        b.detour(S, G + 0.2 + gap);
+    });
+    // The factory has the last word, and wants more between two surface pads.
+    limit("F010", 0.1, |b, gap| {
+        b.d.board.rules.clearance_mm = 0.05;
+        b.detour(S, G + 0.2 + gap);
+    });
+    limit("F010", 0.15, |b, gap| {
+        b.d.board.rules.clearance_mm = 0.1;
+        b.extra(PadKind::Smd, (10.0, T + 1.0 + gap), (1.0, 1.0), None);
+    });
+}
+
+#[test]
+fn the_project_asks_for_what_the_factory_wants() {
+    let mut b = bench();
+    let rules = &mut b.d.board.rules;
+    (rules.clearance_mm, rules.track_mm, rules.edge_mm) = (0.05, 0.05, 0.3);
+    let project: serde_json::Value = serde_json::from_slice(&nihilo_fab::kicad_project(&b.d, &b.l)[1].1).unwrap();
+    let rules = &project["board"]["design_settings"]["rules"];
+    assert_eq!([&rules["min_clearance"], &rules["min_track_width"], &rules["min_copper_edge_clearance"]], [0.1, 0.1, 0.3]);
+}
+
+#[test]
+fn pads_of_one_pin_may_touch() {
+    let mut b = bench();
+    // Two pads of pin 4, which leads nowhere, overlap. A third without a pin is too much.
+    for part in 0..2 {
+        b.d.parts[part].pins[3] = None;
+    }
+    let t = b.net(T);
+    b.cut(T);
+    b.d.nets[t].pins.clear();
+    b.comb(0).pads.push(pad("4", PadKind::Smd, (0.5, 12.0), (1.0, 1.0), None));
+    b.is_right();
+    b.comb(0).pads.push(pad("9", PadKind::Smd, (1.0, 12.0), (1.0, 1.0), None));
+    assert_eq!(b.is_wrong("F016").data["places"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn nets_that_touch() {
+    // From the side, from edge to edge, across, and an area on top of a track.
+    for y in [G + 0.2, G + 0.1, G] {
+        let mut b = bench();
+        b.detour(S, y);
+        let found = b.is_wrong("F016");
+        assert!(found.subject.contains(&"S".to_string()) && found.subject.contains(&"G".to_string()));
+    }
+    let mut b = bench();
+    b.pour(G, Layer::Top, vec![rect(16.0, 12.0, 24.0, 18.0)]);
+    b.is_wrong("F016");
+    // A via carries a net to an area of another on the far side.
+    let mut b = bench();
+    b.via(S, 20.0, S);
+    b.via(G, 20.0, G);
+    b.pour(G, Layer::Bottom, vec![rect(16.0, 12.0, 24.0, 18.0)]);
+    let found = b.is_wrong("F016");
+    assert_eq!(found.data["layer"], "bottom");
+    assert_eq!(found.data["at"][0].as_f64().unwrap().round(), 20.0);
+}
+
+#[test]
+fn copper_to_holes() {
+    // A peg without copper below the track.
+    limit("F011", 0.2, |b, gap| b.extra(PadKind::Npth, (20.0, S - 0.1 - gap - 0.5), (1.0, 1.0), Some((1.0, 1.0))));
+    limit("F011", 0.2, |b, gap| b.extra(PadKind::Npth, (20.0, S - 0.1 - gap - 0.5), (3.0, 1.0), Some((3.0, 1.0))));
+    // On the other side of the board just as well.
+    limit("F011", 0.2, |b, gap| {
+        b.extra(PadKind::Npth, (20.0, 15.0), (1.0, 1.0), Some((1.0, 1.0)));
+        b.via(G, 12.0, G);
+        b.pour(G, Layer::Bottom, vec![rect(11.0, 12.0, 28.0, 15.0 - 0.5 - gap)]);
+    });
+    // A plated hole counts too, where the rule asks for more than its pad gives.
+    limit("F011", 0.4, |b, gap| {
+        b.d.board.rules.hole_clearance_mm = 0.4;
+        b.via(G, 20.0, G);
+        b.detour(S, G + 0.15 + 0.1 + gap);
+    });
+    // Its own net may touch it.
+    let mut b = bench();
+    b.d.board.rules.hole_clearance_mm = 0.4;
+    b.via(G, 20.0, G);
+    b.is_right();
+}
+
+#[test]
+fn copper_to_the_edge() {
+    limit("F012", 0.5, |b, gap| b.detour(T, 30.0 - gap - 0.1));
+    limit("F012", 0.5, |b, gap| b.pour(T, Layer::Top, vec![rect(16.0, 20.5, 24.0, 30.0 - gap)]));
+    limit("F012", 0.5, |b, gap| {
+        b.via(T, 40.0 - gap - 0.3, T);
+        b.lay(T, Layer::Top, &[(30.0, T), (39.0, T)]);
+    });
+    // In a round corner.
+    limit("F012", 0.5, |b, gap| {
+        b.d.board.corner_mm = 6.0;
+        let far = (6.0 - gap - 0.3) * std::f64::consts::FRAC_1_SQRT_2;
+        b.via(T, 34.0 + far, 24.0 + far);
+        b.lay(T, Layer::Top, &[(30.0, T), (34.0 + far, 24.0 + far)]);
+    });
+    // Beyond the edge.
+    let mut b = bench();
+    b.detour(T, 31.0);
+    assert!((b.is_wrong("F012").data["is_mm"].as_f64().unwrap() + 1.1).abs() < 1e-9);
+}
+
+#[test]
+fn holes_to_the_edge() {
+    limit("F012", 0.3, |b, wall| b.screw(40.0 - wall - 1.1, 25.0));
+    // In a round corner.
+    limit("F012", 0.3, |b, wall| {
+        b.d.board.corner_mm = 6.0;
+        let far = (6.0 - wall - 1.1) * std::f64::consts::FRAC_1_SQRT_2;
+        b.screw(34.0 + far, 24.0 + far);
+    });
+    // The peg of a socket, which may stand closer to the edge than other parts.
+    limit("F012", 0.3, |b, wall| {
+        b.d.board.rules.edge_mm = 0.2;
+        at_the_left_edge(b, 1.0);
+        b.comb(0).pads.push(pad("9", PadKind::Npth, (wall + 0.6 - 1.0, 15.0), (1.2, 1.2), Some((1.2, 1.2))));
+    });
+    let mut b = bench();
+    b.screw(39.5, 25.0);
+    let found = b.is_wrong("F012");
+    assert!(found.message.contains("a screw hole breaks through the edge of the board"), "{found:?}");
+    assert!(found.help.as_ref().is_some_and(|h| h.contains("0.9 mm inwards with `screws .. inset`")), "{found:?}");
+    // Of a part that does not fit on the board nothing more is told.
+    let mut b = bench();
+    b.extra(PadKind::Npth, (20.0, 29.5), (1.2, 1.2), Some((1.2, 1.2)));
+    b.is_wrong("F020");
+}
+
+/// The left comb as a socket that faces the left edge, 1 mm from its middle to its mouth.
+fn at_the_left_edge(b: &mut Bench, x_mm: f64) {
+    b.comb(0).edge = Some(EdgeMount { faces: Side::Left, offset_mm: 1.0 });
+    put_the_socket(b, Placement { part: 0, x_mm, y_mm: V, rot_deg: 0.0, layer: Layer::Top });
+}
+
+fn put_the_socket(b: &mut Bench, place: Placement) {
+    b.l.placements[0] = place;
+    for (i, y) in [V, G, S, T].into_iter().enumerate() {
+        b.cut(y);
+        b.lay(y, Layer::Top, &[place.apply((0.0, 4.0 * i as f64)), (30.0, y)]);
+    }
+}
+
+#[test]
+fn hole_to_hole() {
+    limit("F013", 0.5, |b, wall| {
+        b.via(G, 18.0, G);
+        b.via(G, 18.3 + wall, G);
+    });
+    // A round hole and the side of a slot, one plated and one not.
+    limit("F013", 0.5, |b, wall| {
+        b.extra(PadKind::Tht, (20.0, 25.0), (2.5, 1.5), Some((2.0, 1.0)));
+        b.extra(PadKind::Npth, (20.0, 25.0 + 0.5 + 0.6 + wall), (1.2, 1.2), Some((1.2, 1.2)));
+    });
+}
+
+#[test]
+fn narrow_tracks_and_vias() {
+    limit("F014", 0.2, |b, width| b.l.tracks.iter_mut().for_each(|t| t.width_mm = if t.from.1 == S { width } else { 0.2 }));
+    limit("F014", 0.3, |b, drill| b.via(G, 20.0, G).drill_mm = drill);
+    limit("F014", 0.6, |b, size| b.via(G, 20.0, G).diameter_mm = size);
+    limit("F014", 0.15, |b, ring| {
+        let v = b.via(G, 20.0, G);
+        (v.diameter_mm, v.drill_mm) = (0.7, 0.7 - 2.0 * ring);
+    });
+}
+
+#[test]
+fn what_the_factory_cannot_make_of_a_package() {
+    let place = (15.0, 25.0);
+    // The ring of a round pad, and of an oblong one with a round hole and with a slot.
+    limit("F014", 0.18, |b, ring| b.extra(PadKind::Tht, place, (1.4, 1.4), Some((1.4 - 2.0 * ring, 1.4 - 2.0 * ring))));
+    limit("F014", 0.18, |b, ring| b.extra(PadKind::Tht, place, (2.4, 1.4), Some((1.4 - 2.0 * ring, 1.4 - 2.0 * ring))));
+    limit("F014", 0.18, |b, ring| b.extra(PadKind::Tht, place, (3.0, 1.4), Some((2.6, 1.4 - 2.0 * ring))));
+    limit("F014", 0.15, |b, hole| {
+        b.d.board.thickness_mm = 1.0;
+        b.extra(PadKind::Tht, place, (1.0, 1.0), Some((hole, hole)));
+    });
+    limit("F014", 0.5, |b, slot| b.extra(PadKind::Tht, place, (2.4, 1.4), Some((1.4, slot))));
+    limit("F014", 1.2, |b, long| b.extra(PadKind::Tht, place, (2.4, 1.4), Some((long, 0.6))));
+    limit("F014", 1.2, |b, long| b.extra(PadKind::Tht, place, (1.4, 2.4), Some((0.6, long))));
+    limit("F014", 0.5, |b, hole| b.extra(PadKind::Npth, place, (hole, hole), Some((hole, hole))));
+    limit("F014", 1.0, |b, slot| b.extra(PadKind::Npth, place, (2.4, slot), Some((2.4, slot))));
+    limit("F014", 0.25, |b, width| b.extra(PadKind::Smd, place, (width, 1.0), None));
+    limit("F014", 0.5, |b, hole| {
+        b.screw(20.0, 5.0);
+        b.d.board.holes[0].drill_mm = hole;
+    });
+}
+
+#[test]
+fn holes_too_deep_to_plate() {
+    limit("F014", 0.2, |b, hole| {
+        b.d.board.thickness_mm = 2.0;
+        b.d.board.rules.via_drill_mm = 0.15;
+        b.via(G, 20.0, G).drill_mm = hole;
+    });
+    limit("F014", 0.2, |b, hole| {
+        b.d.board.thickness_mm = 2.0;
+        b.extra(PadKind::Tht, (15.0, 25.0), (1.0, 1.0), Some((hole, hole)));
+    });
+    // Where the source asks for such vias, it has to be changed. KiCad hears of it too.
+    let mut b = bench();
+    b.d.board.thickness_mm = 2.0;
+    (b.d.board.rules.via_mm, b.d.board.rules.via_drill_mm) = (0.25, 0.15);
+    let v = b.via(G, 20.0, G);
+    (v.diameter_mm, v.drill_mm) = (0.25, 0.15);
+    let found = b.is_wrong("F014");
+    assert!(found.help.as_ref().is_some_and(|h| h.contains("`via 0.3mm drill 0.2mm` in `rules`")), "{found:?}");
+    let project: serde_json::Value = serde_json::from_slice(&nihilo_fab::kicad_project(&b.d, &b.l)[1].1).unwrap();
+    assert_eq!(project["board"]["design_settings"]["rules"]["min_through_hole_diameter"], 0.2);
+}
+
+/// Two fields of an area of ground with a bridge between them.
+fn bridge(b: &mut Bench, width: f64, long: f64) {
+    b.via(G, 12.0, G);
+    b.via(G, 28.0, G);
+    let (left, right) = (20.0 - long / 2.0, 20.0 + long / 2.0);
+    let all = [
+        rect(11.0, 12.0, left, 14.0),
+        rect(left - 0.1, 13.0 - width / 2.0, right + 0.1, 13.0 + width / 2.0),
+        rect(right, 12.0, 29.0, 14.0),
+    ];
+    b.pour(G, Layer::Bottom, nihilo_geom::union(&all, &[]));
+}
+
+#[test]
+fn necks_in_areas() {
+    // Half of 0.004 mm on each side goes for the corners of round shapes.
+    for (width, right) in [(0.2, true), (0.1962, true), (0.1958, false), (0.1, false), (0.02, false)] {
+        for long in [0.05, 0.5, 5.0] {
+            let mut b = bench();
+            bridge(&mut b, width, long);
+            // Without the track the area alone would join the pads.
+            if right {
+                b.is_right();
+                continue;
+            }
+            let found = b.is_wrong("F014");
+            assert!((found.data["is_mm"].as_f64().unwrap() - width).abs() < 1e-6, "{}", found.data);
+            assert!((found.data["at"][0].as_f64().unwrap() - 20.0).abs() <= long / 2.0 + 0.1, "{}", found.data);
+        }
+    }
+}
+
+#[test]
+fn necks_beside_pads() {
+    // The round end of a track lies in the pad, or only its rim touches it.
+    for (x, right) in [(10.4, true), (10.52, true), (10.56, false), (10.599, false)] {
+        let mut b = bench();
+        b.cut(S);
+        b.lay(S, Layer::Top, &[(x, S), (30.0, S)]);
+        if right {
+            b.is_right();
+        } else {
+            let found = b.is_wrong("F014");
+            // A chord of the round end, where the edge of the pad cuts it.
+            let chord = 2.0 * (0.1f64.powi(2) - (x - 10.5).powi(2)).sqrt();
+            assert!((found.data["is_mm"].as_f64().unwrap() - chord).abs() < 0.01, "{chord}: {}", found.data);
+            assert!(found.help.unwrap().contains("S is in pieces"));
+        }
+    }
+    // Beyond that the net is in pieces.
+    let mut b = bench();
+    b.cut(S);
+    b.lay(S, Layer::Top, &[(10.61, S), (30.0, S)]);
+    b.is_wrong("F015");
+}
+
+/// One that is no longer than a track is wide is only a corner of the area.
+#[test]
+fn an_area_that_ends_in_a_finger() {
+    for (width, long, right) in [(0.2, 2.5, true), (0.19, 2.5, false), (0.06, 0.19, true), (0.06, 0.2, false), (0.06, 0.3, false)] {
+        for (x, y) in [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)] {
+            let mut b = bench();
+            b.via(G, 20.0, 5.0);
+            b.lay(G, Layer::Bottom, &[(20.0, 5.0), (25.0, 10.0), (25.0, G)]);
+            b.via(G, 25.0, G);
+            // So far out of the middle of a field, and so far to the left.
+            let at = |out: f64, left: f64| (20.0 + out * x - left * y, 5.0 + out * y + left * x);
+            let (end, side) = (1.0 + long, width / 2.0);
+            let finger = vec![at(0.9, -side), at(end, -side), at(end, side), at(0.9, side)];
+            b.pour(G, Layer::Bottom, nihilo_geom::union(&[rect(19.0, 4.0, 21.0, 6.0), finger.into()], &[]));
+            if right {
+                b.is_right();
+                continue;
+            }
+            let found = b.is_wrong("F014");
+            let (is, must) = (&found.data["at"], at(1.0 + long / 2.0, 0.0));
+            let off = (is[0].as_f64().unwrap() - must.0).hypot(is[1].as_f64().unwrap() - must.1);
+            assert!(off < 1e-6, "{width} x {long} towards {x}, {y}: {is}");
+        }
+    }
+}
+
+/// Beside a hole so small that nobody misses the copper around it, an area may be thin.
+#[test]
+fn pinholes_make_no_necks() {
+    for (size, right) in [(0.1, true), (0.12, false), (0.5, false)] {
+        let mut b = bench();
+        b.via(G, 20.0, G);
+        let hole = rect(19.0, 14.95 - size, 19.0 + size, 14.95);
+        b.pour(G, Layer::Bottom, nihilo_geom::subtract(&[rect(18.0, 11.0, 22.0, 15.0)], &[hole]));
+        if right {
+            b.is_right();
+        } else {
+            assert!((b.is_wrong("F014").data["is_mm"].as_f64().unwrap() - 0.05).abs() < 1e-6);
+        }
+    }
+}
+
+/// Two round ends touch each other and the edge of a pad around a pinhole. Each neck is
+/// only the rim of the hole, but nothing else holds the net together.
+#[test]
+fn a_net_that_hangs_by_threads() {
+    let mut b = bench();
+    b.cut(S);
+    b.lay(S, Layer::Top, &[(10.63, S - 0.135), (29.0, S - 0.135), (30.0, S)]);
+    b.lay(S, Layer::Top, &[(10.63, S + 0.135), (11.0, S + 0.505)]);
+    let n = b.l.tracks.len();
+    b.l.tracks[n - 3..].iter_mut().for_each(|t| t.width_mm = 0.3);
+    let found = b.is_wrong("F015");
+    assert!(found.message.contains("hangs together only by copper narrower than 0.2 mm at (10."), "{}", found.message);
+    let at = (found.data["at"][0].as_f64().unwrap(), found.data["at"][1].as_f64().unwrap());
+    assert!((at.0 - 10.55).hypot(at.1 - S) < 0.2 && found.data["layer"] == "top", "{}", found.data);
+}
+
+#[test]
+fn nets_in_pieces() {
+    let mut b = bench();
+    b.cut(S);
+    let found = b.is_wrong("F015");
+    assert!(found.subject.iter().any(|s| s == "a.P3") && found.subject.iter().any(|s| s == "b.P3"), "{:?}", found.subject);
+    // From rim to rim: 20 mm less two halves of a pad.
+    assert!((found.data["ways"][0]["mm"].as_f64().unwrap() - 19.0).abs() < 1e-6, "{}", found.data);
+    // It goes down but not up again.
+    b.lay(S, Layer::Top, &[(10.0, S), (14.0, S)]);
+    b.lay(S, Layer::Bottom, &[(14.0, S), (26.0, S)]);
+    b.lay(S, Layer::Top, &[(26.0, S), (30.0, S)]);
+    b.via(S, 14.0, S);
+    b.is_wrong("F015");
+    b.via(S, 26.0, S);
+    b.is_right();
+    // Copper of the net that hangs on nothing.
+    b.lay(S, Layer::Top, &[(18.0, 25.0), (22.0, 25.0)]);
+    b.is_wrong("F015");
+}
+
+/// A pin with two pads that no copper joins: its name alone does not tell which is meant.
+#[test]
+fn pieces_with_pads_of_one_pin() {
+    for (num, said) in
+        [("9", "a.P3 and b.P3; pad 9 of a.P3"), ("3", "pad 3 of a.P3 at (10.00, 17.00) and b.P3; pad 3 of a.P3 at (5.00, 17.00)")]
+    {
+        let mut b = bench();
+        let def = b.d.parts[0].def;
+        let pin = b.d.defs[def].pins.iter_mut().find(|p| p.name == "P3").unwrap();
+        pin.pads.push("9".into());
+        b.comb(0).pads.push(pad(num, PadKind::Smd, (-5.0, 8.0), (1.0, 1.0), None));
+        let found = b.is_wrong("F015");
+        assert!(found.message.ends_with(said), "{}", found.message);
+    }
+}
+
+#[test]
+fn plated_holes_join_the_layers() {
+    let mut b = bench();
+    for part in 0..2 {
+        let x = &mut b.comb(part).pads[2];
+        (x.kind, x.shape, x.w, x.h, x.drill) = (PadKind::Tht, PadShape::Circle, 1.7, 1.7, Some((1.0, 1.0)));
+    }
+    b.cut(S);
+    b.lay(S, Layer::Bottom, &[(10.0, S), (30.0, S)]);
+    b.is_right();
+    // A pad on the surface is not reached from below.
+    let x = &mut b.comb(1).pads[2];
+    (x.kind, x.drill) = (PadKind::Smd, None);
+    b.is_wrong("F015");
+}
+
+#[test]
+fn what_the_layout_says_is_missing() {
+    let mut b = bench();
+    b.cut(S);
+    let net = b.net(S);
+    let missing = Unrouted { net, from: (10.0, S), to: (30.0, S) };
+    b.l.unrouted.push(missing.clone());
+    let found = b.is_wrong("F002");
+    assert!(found.message.contains("a.P3") && found.message.contains("b.P3"), "{}", found.message);
+    // Said of a net that is whole, and said of another than the one in pieces.
+    let mut b = bench();
+    b.l.unrouted.push(missing.clone());
+    b.is_wrong("F003");
+    b.cut(T);
+    let mut codes = b.codes();
+    codes.sort();
+    assert_eq!(codes, ["F003", "F015"]);
+}
+
+#[test]
+fn keepouts_of_footprints() {
+    let area = (18.0, 14.0, 22.0, 16.0);
+    border("F017", |b, over| {
+        b.keepout(area, true, false, false);
+        b.detour(S, 16.0 + 0.1 - over);
+    });
+    border("F017", |b, over| {
+        b.keepout(area, false, false, true);
+        b.pour(G, Layer::Top, vec![rect(16.0, 12.5, 24.0, 14.0 + over)]);
+    });
+    border("F017", |b, over| {
+        b.keepout(area, false, true, false);
+        b.via(G, 22.0 + 0.3 - over, 15.0);
+        b.lay(G, Layer::Top, &[(23.5, G), (23.5, 15.0), (22.3 - over, 15.0)]);
+    });
+    // What it does not forbid may be there, and so may anything on the other side.
+    let mut b = bench();
+    b.keepout(area, false, true, true);
+    b.detour(S, 15.0);
+    b.is_right();
+    let mut b = bench();
+    b.keepout((18.0, 14.0, 22.0, 18.0), true, false, true);
+    b.cut(S);
+    b.lay(S, Layer::Top, &[(10.0, S), (14.0, S)]);
+    b.lay(S, Layer::Bottom, &[(14.0, S), (26.0, S)]);
+    b.lay(S, Layer::Top, &[(26.0, S), (30.0, S)]);
+    b.via(S, 14.0, S);
+    b.via(S, 26.0, S);
+    b.is_right();
+}
+
+#[test]
+fn a_track_may_leave_a_pad_in_a_keepout() {
+    // The keep-out covers pad 3 of the left comb and reaches 0.3 mm beyond it.
+    let covers = |b: &mut Bench| b.keepout((9.2, S - 0.8, 10.8, S + 0.8), true, true, true);
+    let mut b = bench();
+    covers(&mut b);
+    b.is_right();
+    // Its net may not go on through the keep-out where it is wider.
+    let mut b = bench();
+    b.keepout((9.2, S - 0.8, 13.0, S + 0.8), true, true, true);
+    b.is_wrong("F017");
+    // Nor may another net pass, however far it keeps from the pad.
+    let mut b = bench();
+    b.keepout((9.2, S - 0.8, 10.8, S + 2.0), true, true, true);
+    b.cut(T);
+    b.lay(T, Layer::Top, &[(10.0, T), (12.0, T), (12.0, S + 1.8), (8.0, S + 1.8)]);
+    b.lay(T, Layer::Top, &[(12.0, T), (30.0, T)]);
+    assert!(b.is_wrong("F017").subject.contains(&"T".to_string()));
+}
+
+#[test]
+fn room_for_the_heads_of_screws() {
+    // A head of 5 mm at (20, 25): its rim is at 22.5.
+    border("F017", |b, over| {
+        b.screw(20.0, 25.0);
+        b.detour(T, 22.5 - 0.1 + over);
+    });
+    border("F017", |b, over| {
+        b.screw(20.0, 25.0);
+        b.via(T, 20.0, 22.5 - 0.3 + over);
+        b.lay(T, Layer::Top, &[(20.0, T), (20.0, 22.0)]);
+    });
+    for layer in Layer::ALL {
+        border("F017", |b, over| {
+            b.screw(20.0, 25.0);
+            b.via(T, 28.0, T);
+            b.pour(T, layer, vec![rect(16.0, 20.0, 28.5, 22.5 + over)]);
+        });
+    }
+}
+
+#[test]
+fn webs_of_solder_mask() {
+    for (color, must) in [("green", 0.1), ("blue", 0.1), ("white", 0.13), ("black", 0.13)] {
+        // Openings are larger than their pads by 0.03 mm on each side.
+        limit("F018", must, |b, web| {
+            b.d.board.color = color.into();
+            (b.d.board.rules.clearance_mm, b.d.board.rules.mask_margin_mm) = (0.1, 0.03);
+            b.extra(PadKind::Smd, (11.0 + 2.0 * 0.03 + web, G), (1.0, 1.0), None);
+            b.cut(G);
+            b.lay(G, Layer::Top, &[(10.0, G), (10.0, 14.5), (14.0, 14.5), (14.0, G), (30.0, G)]);
+        });
+    }
+    // Solder must not run into the hole of a via beside its pad.
+    limit("F018", 0.1, |b, web| {
+        b.via(S, 10.5 + web + 0.15, S);
+    });
+    let mut b = bench();
+    b.via(S, 10.2, S);
+    assert!(b.is_wrong("F018").message.contains("opens into pad a.P3"));
+    // Between pads of one net there is nothing to bridge.
+    let mut b = bench();
+    b.d.board.rules.mask_margin_mm = 0.06;
+    b.comb(0).pads.push(pad("2", PadKind::Smd, (1.05, 4.0), (1.0, 1.0), None));
+    b.is_right();
+}
+
+#[test]
+fn copper_beside_openings() {
+    // The mask opens 0.12 mm beyond the pad, and copper of others has to stay below it.
+    limit("F018", 0.09, |b, gap| {
+        b.d.board.rules.mask_margin_mm = 0.12;
+        b.extra(PadKind::Smd, (20.0, 15.0), (1.0, 1.0), None);
+        b.detour(S, 15.0 + 0.5 + 0.12 + 0.1 + gap);
+    });
+}
+
+#[test]
+fn lines_and_letters() {
+    let line = |width_mm: f64| SilkLine { from: (2.0, 2.0), to: (4.0, 2.0), width_mm };
+    limit("F019", 0.15, |b, width| b.comb(0).silk.push(line(width)));
+    let text = |text: &str, x_mm: f64, y_mm: f64| SilkText { text: text.into(), layer: Layer::Top, x_mm, y_mm, rot_deg: 0.0 };
+    limit("F019", 1.0, |b, high| {
+        b.d.board.rules.silk_text_mm = high;
+        b.l.texts.push(text("OK", 20.0, 15.0));
+    });
+    limit("F019", 0.15, |b, wide| {
+        b.d.board.rules.silk_width_mm = wide;
+        b.l.texts.push(text("OK", 20.0, 15.0));
+    });
+    // One text above the other.
+    let mut b = bench();
+    b.l.texts = vec![text("ONE", 20.0, 15.0), text("TWO", 20.0, 11.0)];
+    b.is_right();
+    b.l.texts[1].y_mm = 15.3;
+    b.is_wrong("F019");
+    // On the other side it is in nobody's way.
+    b.l.texts[1].layer = Layer::Bottom;
+    b.is_right();
+    // Across a line of a part.
+    let mut b = bench();
+    b.comb(0).silk.push(line(0.15));
+    b.l.texts.push(text("ONE", 13.0, 11.0));
+    b.is_wrong("F019");
+}
+
+/// Where the ink of a text ends.
+fn ink(b: &Bench, t: &SilkText) -> nihilo_geom::Rect {
+    let all = letters(t, &b.d.board.rules);
+    let width = b.d.board.rules.silk_width_mm;
+    nihilo_geom::Rect::around(all.iter().map(|(p, q)| Shape::stroke(*p, *q, width).bounds()).flat_map(|r| [r.min, r.max])).unwrap()
+}
+
+#[test]
+fn letters_that_are_cut() {
+    // The left stroke of an E stands beside a pad, then beside the edge of the board.
+    for (at, rim, turn) in [((11.4, G + 2.0), 10.5, 0.0), ((39.0, 25.0), 40.0, 180.0)] {
+        for (gap, right) in [(0.16, true), (0.1501, true), (0.149, false), (0.0, false), (-0.2, false)] {
+            let mut b = bench();
+            b.extra(PadKind::Smd, (10.0, G + 2.0), (1.0, 2.0), None);
+            let mut t = SilkText { text: "E".into(), layer: Layer::Top, x_mm: at.0, y_mm: at.1, rot_deg: turn };
+            let ink = ink(&b, &t);
+            t.x_mm += if turn == 0.0 { rim + gap - ink.min.0 } else { rim - gap - ink.max.0 };
+            b.l.texts.push(t);
+            if right { b.is_right() } else { drop(b.is_wrong("F019")) }
+        }
+    }
+}
+
+#[test]
+fn the_dot_beside_pin_1() {
+    limit("F019", 0.15, |b, gap| b.comb(0).pin1_mark = Some((-0.5 - gap - PIN1_DOT_MM / 2.0, 0.0)));
+    // Beside an unplated hole of somebody else, whose opening is 0.1 mm wider.
+    limit("F019", 0.15, |b, gap| {
+        b.comb(1).pads.push(pad("9", PadKind::Npth, (-10.0, 16.0), (1.0, 1.0), Some((1.0, 1.0))));
+        b.comb(0).pin1_mark = Some((10.0 - 0.6 - gap - PIN1_DOT_MM / 2.0, 16.0));
+    });
+    limit("F019", 0.15, |b, gap| b.comb(0).pin1_mark = Some((10.0, 21.0 - gap - PIN1_DOT_MM / 2.0)));
+}
+
+#[test]
+fn parts_and_wishes() {
+    // The courtyards of the combs reach 1 mm to each side.
+    for (x, right) in [(12.001, true), (11.99, false)] {
+        let mut b = bench();
+        b.l.tracks.clear();
+        for part in 0..2 {
+            b.d.parts[part].pins.fill(None);
+        }
+        b.l.placements[1].x_mm = x;
+        if right { b.is_right() } else { drop(b.is_wrong("F020")) }
+    }
+    let wish = |hint: PlacementHint| {
+        let mut b = bench();
+        b.d.parts[1].hints.push(hint);
+        b
+    };
+    let at = |x_mm: f64| PlacementHint::At { x_mm, y_mm: V, rot_deg: 0.0 };
+    wish(at(30.0)).is_right();
+    assert!((wish(at(30.01)).is_wrong("F021").data["misses_by_mm"].as_f64().unwrap() - 0.01).abs() < 1e-9);
+    // 18 mm lie between the courtyards.
+    let near = |within_mm: f64| PlacementHint::Near { part: 0, pin: None, within_mm };
+    let away = |at_least_mm: f64| PlacementHint::Away { part: 0, at_least_mm };
+    wish(near(18.0)).is_right();
+    wish(near(17.99)).is_wrong("F021");
+    wish(away(18.0)).is_right();
+    wish(away(18.01)).is_wrong("F021");
+    wish(PlacementHint::Edge { side: Side::Right, at_mm: None }).is_wrong("F021");
+}
+
+/// Bodies, windows, the edge and the heads of screws. KiCad knows only the last.
+#[test]
+fn parts_in_each_others_way() {
+    let judge = |b: &Bench, wrong: Option<&str>| match wrong {
+        Some(what) => assert!(b.is_wrong("F020").message.contains(what)),
+        None => b.is_right(),
+    };
+    // A shelf that the right comb holds over the left one: from `x` on, `z` above the board.
+    let shelf = |x: f64, z: f64| {
+        let mut b = bench();
+        let body = b.comb(1).body.as_mut().unwrap();
+        (body.size_mm, body.offset_mm) = ((30.0 - x, 2.0, 1.0), ((x - 30.0) / 2.0, 6.0, z));
+        b
+    };
+    // The body of the left comb is 1 mm wide and high, and wants 0.3 mm of air.
+    let run = Some("run into each other above the board");
+    for (x, z, wrong) in [(5.0, 1.3, None), (5.0, 1.29, run), (10.51, 0.5, None), (10.49, 0.5, run)] {
+        judge(&shelf(x, z), wrong);
+    }
+    // Nothing may be above a window.
+    for (x, wrong) in [(10.51, None), (10.49, Some("needs an opening in the lid"))] {
+        let mut b = shelf(x, 2.0);
+        let window = Opening { kind: OpeningKind::Window, at_mm: (0.0, 6.0, 1.0), size_mm: (1.0, 1.0) };
+        b.comb(0).body.as_mut().unwrap().openings.push(window);
+        judge(&b, wrong);
+    }
+    // The courtyard, which reaches 1 mm to the left, ends 0.25 mm before the edge.
+    for (x, wrong) in [(1.25, None), (1.24, Some("does not fit inside the edge"))] {
+        let mut b = bench();
+        b.l.placements[0].x_mm = x;
+        b.l.tracks.iter_mut().for_each(|t| t.from.0 = x);
+        judge(&b, wrong);
+    }
+    for (x, wrong) in [(6.5, None), (6.51, Some("in the way of a screw"))] {
+        let mut b = bench();
+        b.screw(x, 15.0);
+        judge(&b, wrong);
+    }
+}
+
+/// The left comb becomes a socket whose mouth lies 1 mm to the left of its pads.
+#[test]
+fn sockets_reach_through_the_edge() {
+    let socket = |x: f64| {
+        let mut b = bench();
+        at_the_left_edge(&mut b, x);
+        b
+    };
+    for (x, inside) in [(1.0, None), (1.2, None), (1.21, Some("ends 0.21 mm inside")), (10.0, Some("ends 9 mm inside"))] {
+        let b = socket(x);
+        match inside {
+            Some(what) => assert!(b.is_wrong("F021").message.contains(what)),
+            None => b.is_right(),
+        }
+    }
+    // Turned away from the edge.
+    let mut b = socket(2.5);
+    let turned = Placement { rot_deg: 3.0, ..b.l.placements[0] };
+    put_the_socket(&mut b, turned);
+    let found = b.is_wrong("F021");
+    assert!(found.message.contains("but faces none"), "{}", found.message);
+    // A wish for this edge that is not kept says the same, and says it alone.
+    let mut b = socket(10.0);
+    b.d.parts[0].hints.push(PlacementHint::Edge { side: Side::Left, at_mm: None });
+    assert!(b.is_wrong("F021").message.contains("misses its place by 9 mm: edge left"));
+}
+
+#[test]
+fn sides_of_the_board() {
+    // Whoever is below without a wish, and whoever is above in spite of one.
+    let mut b = bench();
+    b.l.tracks.iter_mut().for_each(|t| t.layer = Layer::Bottom);
+    b.l.placements.iter_mut().for_each(|p| p.layer = Layer::Bottom);
+    assert_eq!(b.codes(), ["F021", "F021"]);
+    b.d.parts.iter_mut().for_each(|p| p.hints.push(PlacementHint::Bottom));
+    b.is_right();
+    b.l.tracks.iter_mut().for_each(|t| t.layer = Layer::Top);
+    b.l.placements.iter_mut().for_each(|p| p.layer = Layer::Top);
+    assert_eq!(b.codes(), ["F021", "F021"]);
+}
+
+#[test]
+fn texts_of_the_source() {
+    let mut b = bench();
+    b.d.board.texts.push(BoardText { text: "HI".into(), place: TextPlace::At { x_mm: 20.0, y_mm: 15.0, rot_deg: 90.0 } });
+    b.is_wrong("F021");
+    let text = |x_mm: f64, y_mm: f64, rot_deg: f64| SilkText { text: "HI".into(), layer: Layer::Top, x_mm, y_mm, rot_deg };
+    for (t, right) in
+        [(text(20.0, 15.0, 90.0), true), (text(20.0, 15.0, -270.0), true), (text(20.01, 15.0, 90.0), false), (text(20.0, 15.0, 0.0), false)]
+    {
+        b.l.texts = vec![t];
+        if right { b.is_right() } else { drop(b.is_wrong("F021")) }
+    }
+    // Beside a pin: closer to its pad than to those of its neighbours.
+    b.d.board.texts[0].place = TextPlace::Near { part: 0, pin: Some(2) };
+    for (y, right) in [(S - 1.5, true), (G + 1.5, false)] {
+        b.l.texts = vec![text(8.0, y, 0.0)];
+        if right { b.is_right() } else { drop(b.is_wrong("F021")) }
+    }
+}
+
+#[test]
+fn a_wrong_claim_is_told_as_such() {
+    let mut b = bench();
+    let (s, t) = (b.net(S), b.net(T));
+    // The whole track of S says it belongs to T.
+    b.l.tracks.iter_mut().filter(|x| x.net == s).for_each(|x| x.net = t);
+    let found = b.is_wrong("F003");
+    assert!(found.message.contains('S') && found.message.contains('T'), "{}", found.message);
+    // A track that really joins two nets is a short, whatever it says.
+    let mut b = bench();
+    b.lay(S, Layer::Top, &[(20.0, S), (20.0, T)]);
+    b.is_wrong("F016");
+}
+
+#[test]
+fn distances_at_odd_angles_and_from_below() {
+    for (layer, rot_deg) in [(Layer::Top, 30.0), (Layer::Top, 217.0), (Layer::Bottom, 37.0), (Layer::Bottom, -71.3)] {
+        limit("F010", 0.2, |b, gap| {
+            // The right comb has no nets and stands alone. A track runs along its pads.
+            b.l.tracks.clear();
+            b.d.parts[1].pins.fill(None);
+            if layer == Layer::Bottom {
+                b.d.parts[1].hints.push(PlacementHint::Bottom);
+            }
+            let comb = Placement { part: 1, x_mm: 25.0, y_mm: 15.0, rot_deg, layer };
+            for pad in &mut b.comb(1).pads {
+                pad.y -= 6.0;
+            }
+            b.comb(1).courtyard = RectMm { x0: -1.0, y0: -7.0, x1: 1.0, y1: 7.0 };
+            b.l.placements[1] = comb;
+            let beside = -(0.5 + gap + 0.1);
+            let mut ends = [comb.apply((beside, -7.0)), comb.apply((beside, 7.0))];
+            ends.sort_by(|p, q| p.0.total_cmp(&q.0));
+            b.lay(S, Layer::Top, &[(10.0, S), (13.0, S)]);
+            b.via(S, 13.0, S);
+            b.lay(S, layer, &[(13.0, S), ends[0], ends[1]]);
+        });
+    }
+}

@@ -132,7 +132,8 @@ pub fn printed(d: &Design, l: &Layout, layer: Layer) -> Vec<Ink> {
             Some(keep) => left = vec![keep],
             None => left.clear(),
         }
-        for o in &openings {
+        let around = line.shape().bounds().grown(INK_GAP_MM);
+        for o in openings.iter().filter(|o| o.shape.bounds().touches(&around)) {
             if let Some(cut) = near(&o.shape, &line, gap) {
                 left = left.into_iter().flat_map(|span| without(span, cut)).collect();
             }

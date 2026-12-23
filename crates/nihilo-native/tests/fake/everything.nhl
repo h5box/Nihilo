@@ -1,0 +1,116 @@
+use test/chip, test/terminal, test/button, test/memory, test/display, test/witness
+use passive
+use world/bench-supply
+
+device Everything {
+    net VDD 5V
+    net GND ground
+    net SDA
+    net SCL
+    net TAP
+
+    chip: Chip
+    chip.VDD -- VDD
+    chip.VSS -- GND
+    chip.P4 -- SDA
+    chip.P5 -- SCL
+    chip.P1 -- key: Button -- GND
+    VDD -- rsda: Res(4.7k) -- SDA
+    VDD -- rscl: Res(4.7k) -- SCL
+
+    mem: Memory(200)
+    mem.VDD -- VDD
+    mem.VSS -- GND
+    mem.SDA -- SDA
+    mem.SCL -- SCL
+    oled: Display
+    oled.VDD -- VDD
+    oled.VSS -- GND
+    oled.SDA -- SDA
+    oled.SCL -- SCL
+    sign: Sign
+    sign.VDD -- VDD
+    sign.VSS -- GND
+
+    coil: Relay
+    coil.VDD -- VDD
+    coil.VSS -- GND
+    coil.IN -- chip.P6
+    VDD -- rtap: Res(10k) -- coil.A
+    coil.B -- TAP
+    TAP -- rdown: Res(100k) -- GND
+
+    // Two that watch each other and the rest.
+    a: Witness(1ms)
+    a.VDD -- VDD
+    a.VSS -- GND
+    b: Witness(0.7ms)
+    b.VDD -- VDD
+    b.VSS -- GND
+    chip.P0 -- a.X
+    a.OUT -- b.X
+    b.OUT -- a.Y
+    TAP -- b.Y
+
+    harness {
+        power: BenchSupply
+        power.P -- VDD
+        power.N -- GND
+        term: Terminal
+        term.GND -- GND
+        term.RX -- chip.P2
+        term.TX -- chip.P3
+    }
+}
+
+scenario everything for 60ms {
+    ambient 25C
+    at 2ms press key for 3ms
+    at 4ms press key for 1ms
+    at 5ms set a.knob 5 over 7.3ms
+    at 6ms pulse a.knob -3 for 2.5ms
+    at 8ms ambient 50C over 20ms
+    at 9ms send term "some words"
+    at 10ms set sign.lamps 20 over 15ms
+    at 12ms pulse b.temperature 80C for 4ms
+    at 14ms pulse b.temperature 70C for 1ms
+    at 15ms set power.volts 4V over 5ms
+    at 21ms set power.volts 5V
+    at 22ms set b.temperature 10C over 3.3ms
+    at 30ms pulse power.volts 0V for 1ms
+    at 31.5ms send term "and more of them"
+    at 33ms press key for 10ms
+    at 40ms pulse power.volts 1V for 40us
+    at 45ms set a.knob -5 over 10ms
+    at 50ms ambient 0C over 20ms
+
+    expect volts VDD 3.9V..5.1V from 1ms to 25ms
+    expect volts VDD 3.9V..5.1V from 25ms to 35ms
+    expect volts SDA -0.1V..5.1V from 100us to 59ms
+    expect volts TAP -0.1V..5.1V from 7ms to 7.5ms
+    expect current chip ..10mA from 3ms to 30.5ms
+    expect current chip 1uA.. from 30.5ms
+    expect frequency chip.P0 1Hz..1MHz from 1ms to 29ms
+    expect pulses a.OUT 10..30 from 5ms to 45ms
+    expect pulses SCL 1..1000
+    expect lit sign 5..32 by 30ms
+    expect lit sign 20..20
+    expect lit oled 0..0 by 10ms
+    expect term "A"
+    expect term never "neverever"
+}
+
+// The same three times, each talking to the next.
+scenario chain for 40ms {
+    nodes 3 chain term
+    at 1ms node 0 press key for 3ms
+    at 2ms node 1 send term "hello"
+    at 5ms node 2 pulse power.volts 0V for 1ms
+    at 6ms set sign.lamps 9 over 9ms
+    at 7ms ambient 40C over 9ms
+    expect node 1 volts VDD 3.9V..5.1V from 1ms
+    expect current chip ..10mA from 3ms to 30.5ms
+    expect pulses a.OUT 10..30 from 5ms to 35ms
+    expect node 2 term "A"
+    expect lit sign 9..9 by 20ms
+}

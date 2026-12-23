@@ -1,0 +1,773 @@
+//! Which unknowns are solved together, and where everything lies in memory.
+//!
+//! The nets and the nodes inside the parts are taken apart into clusters that
+//! share no unknown. Everything that touches a supply net sees it as a fixed
+//! voltage, see `rt/analog.md`; the supply nets themselves form cluster 0.
+
+use crate::number::Numbers;
+use nihilo_ir::bus::{PIN_FARADS, TRACE_FARADS_PER_PIN};
+use nihilo_ir::{Design, Element, ElementKind, Interface, NetKind, Node, PartId, PinDef, PinKind, PinRef};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// A net, or behind them all a node inside a part.
+pub type NodeId = usize;
+
+pub struct Plan<'d> {
+    pub design: &'d Design,
+    pub numbers: Numbers,
+    pub ground: NodeId,
+    /// Name of every node, for messages.
+    pub names: Vec<String>,
+    /// The first is the supply cluster, which may be empty.
+    pub clusters: Vec<Cluster>,
+    /// In the order of their clusters.
+    pub elements: Vec<PlacedElement>,
+    pub pins: Vec<PlacedPin>,
+    pub watches: Vec<Watch>,
+    pub ties: Vec<Tie>,
+    pub loads: Vec<Load>,
+    pub meters: Vec<Meter>,
+    /// Supply nodes that others draw from.
+    pub taps: Vec<NodeId>,
+    /// Cluster and place in it of every free node; `None` for ground.
+    home: Vec<Option<(usize, usize)>>,
+}
+
+/// Unknowns that are solved together.
+#[derive(Default)]
+pub struct Cluster {
+    /// First position in the vector of all unknowns.
+    pub at: usize,
+    /// In the order of elimination. The first `linear` of them meet nothing whose
+    /// characteristic bends.
+    pub nodes: Vec<NodeId>,
+    pub linear: usize,
+    /// Elements, by number, whose current is an unknown.
+    pub coils: Vec<usize>,
+    /// Supply nodes seen as fixed voltages.
+    pub rails: Vec<NodeId>,
+    pub elements: std::ops::Range<usize>,
+    pub ties: std::ops::Range<usize>,
+    pub meters: std::ops::Range<usize>,
+    pub watches: std::ops::Range<usize>,
+    /// Digital and analog pins on its nets, by number, those with protection first.
+    pub pins: Vec<usize>,
+    /// A single net that has a closed solution.
+    pub simple: bool,
+}
+
+impl Cluster {
+    pub fn positions(&self) -> usize {
+        self.nodes.len() + self.coils.len() + self.rails.len()
+    }
+}
+
+pub struct PlacedElement {
+    pub part: PartId,
+    /// Index in `Part::elements`.
+    pub index: usize,
+    pub kind: ElementKind,
+    pub harness: bool,
+    pub nodes: Vec<NodeId>,
+    /// `None` for one between grounded nodes, which carries no current.
+    pub cluster: Option<usize>,
+    /// The one its part is measured at.
+    pub measured: bool,
+}
+
+pub struct PlacedPin {
+    pub r: PinRef,
+    pub net: NodeId,
+    /// Nets of the pins its output stage switches to.
+    pub high: Option<NodeId>,
+    pub low: NodeId,
+    /// `high` is the supply pin at which the current of the part is measured.
+    pub enters: bool,
+    /// Nominal voltage of its supply.
+    pub volts: f64,
+    pub guard: Guard,
+    pub bus: bool,
+    pub farads: f64,
+}
+
+/// Where the protection of a pin leads.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Guard {
+    None,
+    /// To ground from below, nothing above.
+    Below,
+    /// And to the supply above it.
+    Supply,
+    /// And to ground above this voltage.
+    Fixed(f64),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum WatchKind {
+    /// Input cell of this pin.
+    Cell(usize),
+    /// Power-up of this part.
+    Powered(PartId),
+    /// Enable of this regulator, an element by number.
+    Enable(usize),
+}
+
+/// Something that switches when a voltage crosses a level.
+pub struct Watch {
+    pub kind: WatchKind,
+    pub cluster: Option<usize>,
+    pub at: NodeId,
+    pub ground: NodeId,
+    pub supply: NodeId,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum TieKind {
+    High,
+    Low,
+    Load,
+    /// Two supply nodes that another cluster connects.
+    Joint,
+}
+
+/// A path between two nodes of the same cluster: through a pin, or through a cluster
+/// that takes its steps with the supplies.
+pub struct Tie {
+    pub cluster: usize,
+    pub kind: TieKind,
+    /// `None` if it is [`TieKind::Joint`].
+    pub pin: Option<usize>,
+    pub from: NodeId,
+    pub to: NodeId,
+}
+
+/// A supply pin that a model may load.
+pub struct Load {
+    pub pin: usize,
+    pub part: PartId,
+    pub from: NodeId,
+    pub to: NodeId,
+    /// Meters, by number, of its current and heat.
+    pub amps: Option<usize>,
+    pub heat: Option<usize>,
+}
+
+/// In the order in which the meters of a cluster stand.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum MeterKind {
+    /// Through the first element of a part.
+    Through(PartId),
+    /// Into its supply pin.
+    Amps(PartId),
+    Heat(PartId),
+    /// Through the output stage of a pin, by number.
+    Stage(usize),
+    /// Current and power delivered by the supplies of the harness.
+    Source,
+    Power,
+    Volts(PartId),
+    /// Current out of a supply node.
+    Draw(NodeId),
+}
+
+impl MeterKind {
+    /// Added up over time.
+    pub fn is_summed(self) -> bool {
+        self < MeterKind::Volts(0)
+    }
+}
+
+pub struct Meter {
+    /// `None` for a load on a supply node, which is a time of its own.
+    pub cluster: Option<usize>,
+    pub kind: MeterKind,
+}
+
+struct Groups(Vec<usize>);
+
+impl Groups {
+    fn find(&mut self, mut x: usize) -> usize {
+        while self.0[x] != x {
+            self.0[x] = self.0[self.0[x]];
+            x = self.0[x];
+        }
+        x
+    }
+    fn join(&mut self, a: usize, b: usize) {
+        let (a, b) = (self.find(a), self.find(b));
+        self.0[a.max(b)] = a.min(b);
+    }
+}
+
+impl<'d> Plan<'d> {
+    pub fn of(design: &'d Design) -> Plan<'d> {
+        let numbers = Numbers::of(design);
+        let mut plan = Plan {
+            design,
+            ground: design.ground,
+            names: Vec::new(),
+            clusters: Vec::new(),
+            elements: Vec::new(),
+            pins: Vec::new(),
+            watches: Vec::new(),
+            ties: Vec::new(),
+            loads: Vec::new(),
+            meters: Vec::new(),
+            taps: Vec::new(),
+            home: Vec::new(),
+            numbers,
+        };
+        plan.names = net_names(design, &plan.numbers);
+        plan.place_elements();
+        plan.place_pins();
+        plan.find_loads();
+        plan.form_clusters();
+        plan.assign();
+        plan
+    }
+
+    /// Cluster and place in it of a free node.
+    pub fn home(&self, n: NodeId) -> Option<(usize, usize)> {
+        self.home[n]
+    }
+    /// Supply nodes: the free nodes of cluster 0.
+    pub fn is_supply(&self, n: NodeId) -> bool {
+        matches!(self.home[n], Some((0, _)))
+    }
+    /// Position of a node as a cluster sees it: its own, a copy, or 0 for ground.
+    pub fn position(&self, cluster: usize, n: NodeId) -> usize {
+        let c = &self.clusters[cluster];
+        match self.home[n] {
+            None => 0,
+            Some((home, i)) if home == cluster => c.at + i,
+            Some(_) => c.at + c.nodes.len() + c.coils.len() + c.rails.iter().position(|r| *r == n).expect("a rail of the cluster"),
+        }
+    }
+    pub fn definition(&self, e: &PlacedElement) -> &'d Element {
+        &self.design.parts[e.part].elements[e.index]
+    }
+    pub fn pin_def(&self, r: PinRef) -> &'d PinDef {
+        &self.design.def(r.part).pins[r.pin]
+    }
+    /// The supply pin of a part with a behavioural supply.
+    pub fn behaviour_supply(&self, part: PartId) -> Option<usize> {
+        self.design.def(part).behavior.as_ref()?.supply
+    }
+    /// Current into this end of an element enters its part at the supply pin.
+    pub fn is_supply_terminal(&self, e: &PlacedElement, terminal: usize) -> bool {
+        self.behaviour_supply(e.part).is_some_and(|pin| self.definition(e).nodes[terminal] == Node::Pin(pin))
+    }
+
+    fn place_elements(&mut self) {
+        for (part, p) in self.design.parts.iter().enumerate() {
+            let mut inner: BTreeMap<&str, NodeId> = BTreeMap::new();
+            for (index, e) in p.elements.iter().enumerate() {
+                let nodes = e
+                    .nodes
+                    .iter()
+                    .map(|n| match n {
+                        Node::Pin(pin) => self.numbers.net(PinRef { part, pin: *pin }),
+                        Node::Internal(name) => *inner.entry(name).or_insert_with(|| {
+                            self.names.push(format!("{}.{name}", p.path));
+                            self.names.len() - 1
+                        }),
+                    })
+                    .collect();
+                let measured = index == 0 && self.behaviour_supply(part).is_none();
+                let harness = self.design.def(part).is_virtual();
+                self.elements.push(PlacedElement { part, index, kind: e.kind, harness, nodes, cluster: None, measured });
+            }
+        }
+    }
+
+    fn place_pins(&mut self) {
+        let d = self.design;
+        let bus: BTreeSet<PinRef> = i2c_pins(d);
+        for (part, p) in d.parts.iter().enumerate() {
+            let def = d.def(part);
+            let low = ground_net(d, &self.numbers, part);
+            for (pin, wired) in p.pins.iter().enumerate() {
+                let (r, q) = (PinRef { part, pin }, &def.pins[pin]);
+                let supply = q.supply.as_deref().and_then(|s| def.pin(s));
+                let high = supply.map(|s| self.numbers.net(PinRef { part, pin: s }));
+                let nominal = high.and_then(|n| d.nets.get(n)?.volts).filter(|v| *v > 0.0);
+                let trace = if wired.is_some() { TRACE_FARADS_PER_PIN } else { 0.0 };
+                self.pins.push(PlacedPin {
+                    r,
+                    net: self.numbers.net(r),
+                    high,
+                    low,
+                    enters: supply.is_some() && supply == self.behaviour_supply(part),
+                    volts: nominal.unwrap_or(3.3),
+                    guard: if def.is_virtual() { Guard::None } else { guard(q) },
+                    bus: bus.contains(&r),
+                    farads: q.farads.unwrap_or(if has_cell(q) { PIN_FARADS } else { 0.0 }) + trace,
+                });
+            }
+        }
+    }
+
+    fn find_loads(&mut self) {
+        for (number, p) in self.pins.iter().enumerate() {
+            let part = p.r.part;
+            let def = self.design.def(part);
+            let q = &def.pins[p.r.pin];
+            let feeds = def.pins.iter().any(|x| x.supply.as_deref() == Some(&q.name));
+            if q.kind == PinKind::PowerIn || feeds || self.behaviour_supply(part) == Some(p.r.pin) {
+                self.loads.push(Load { pin: number, part, from: p.net, to: p.low, amps: None, heat: None });
+            }
+        }
+    }
+
+    /// Supply nets with a capacitor on them, which holds their voltage between two
+    /// exchanges. A supply net without one is solved together with what hangs on
+    /// it, like any other net.
+    fn supply_nets(&self) -> BTreeSet<NodeId> {
+        let mut found = BTreeSet::new();
+        for e in self.elements.iter().filter(|e| e.kind == ElementKind::Capacitor) {
+            for n in &e.nodes {
+                if *n != self.ground && self.design.nets.get(*n).is_some_and(|n| n.kind != NetKind::Signal) {
+                    found.insert(*n);
+                }
+            }
+        }
+        found
+    }
+
+    fn form_clusters(&mut self) {
+        let supplies = self.supply_nets();
+        let fixed = |n: NodeId| n == self.ground || supplies.contains(&n);
+        let mut groups = Groups((0..self.names.len()).collect());
+        // Nodes that belong to the supply cluster with everything around them.
+        let mut joined: Vec<NodeId> = Vec::new();
+
+        for e in &self.elements {
+            let free: Vec<NodeId> = e.carrying().filter(|n| !fixed(*n)).collect();
+            for w in free.windows(2) {
+                groups.join(w[0], w[1]);
+            }
+            if e.kind == ElementKind::Ldo {
+                joined.extend(&free);
+            }
+        }
+        for p in self.pins.iter().filter(|p| has_cell(self.pin_def(p.r))) {
+            for other in p.high.into_iter().chain([p.low]) {
+                match (fixed(p.net), fixed(other)) {
+                    (false, false) => groups.join(p.net, other),
+                    (true, false) => joined.push(other),
+                    _ => {}
+                }
+            }
+        }
+        for l in &self.loads {
+            if !fixed(l.from) && !fixed(l.to) {
+                groups.join(l.from, l.to);
+            }
+        }
+        joined.extend(self.between_supplies(&supplies));
+        joined.extend(self.inside_parts(&supplies, &mut groups));
+
+        let joined: BTreeSet<usize> = joined.into_iter().map(|n| groups.find(n)).collect();
+        let mut members: BTreeMap<usize, Vec<NodeId>> = BTreeMap::new();
+        let mut supply: Vec<NodeId> = supplies.iter().copied().collect();
+        for n in (0..self.names.len()).filter(|n| !fixed(*n)) {
+            let g = groups.find(n);
+            if joined.contains(&g) {
+                supply.push(n);
+            } else {
+                members.entry(g).or_default().push(n);
+            }
+        }
+        let all = std::iter::once(supply).chain(members.into_values());
+        self.clusters = all.map(|nodes| Cluster { nodes, ..Cluster::default() }).collect();
+    }
+
+    /// Free nodes on a path of transistors, diodes, coils and switches between two
+    /// supply nets, or at the gate of a transistor between two.
+    fn between_supplies(&self, supplies: &BTreeSet<NodeId>) -> Vec<NodeId> {
+        use ElementKind::*;
+        let free = |n: NodeId| n != self.ground && !supplies.contains(&n);
+        let mut strong = Groups((0..self.names.len()).collect());
+        let mut touches: Vec<(NodeId, NodeId)> = Vec::new();
+        let mut found = Vec::new();
+        for e in &self.elements {
+            let (a, b) = match e.kind {
+                Nmos | Pmos => (e.nodes[0], e.nodes[2]),
+                Diode | Inductor | Switch => (e.nodes[0], e.nodes[1]),
+                _ => continue,
+            };
+            match (free(a), free(b)) {
+                (true, true) => strong.join(a, b),
+                (true, false) if supplies.contains(&b) => touches.push((a, b)),
+                (false, true) if supplies.contains(&a) => touches.push((b, a)),
+                (false, false) if a != b && supplies.contains(&a) && supplies.contains(&b) => {
+                    found.extend(e.nodes.iter().copied().filter(|n| free(*n)));
+                }
+                _ => {}
+            }
+        }
+        let mut ends: BTreeMap<usize, BTreeSet<NodeId>> = BTreeMap::new();
+        for (n, supply) in touches {
+            ends.entry(strong.find(n)).or_default().insert(supply);
+        }
+        found.extend(ends.into_iter().filter(|(_, s)| s.len() > 1).map(|(n, _)| n));
+        found
+    }
+
+    /// Groups that touch a supply net and either lie inside parts entirely or hold
+    /// a source: what feeds a supply net is solved with it.
+    fn inside_parts(&self, supplies: &BTreeSet<NodeId>, groups: &mut Groups) -> Vec<NodeId> {
+        let nets = self.numbers.net_count();
+        let mut touching = BTreeSet::new();
+        let mut feeding = BTreeSet::new();
+        for e in &self.elements {
+            let Some(n) = e.carrying().find(|n| *n != self.ground && !supplies.contains(n)) else { continue };
+            let g = groups.find(n);
+            if e.nodes.iter().any(|n| supplies.contains(n)) {
+                touching.insert(g);
+            }
+            if e.kind == ElementKind::Supply {
+                feeding.insert(g);
+            }
+        }
+        let with_net: BTreeSet<usize> = (0..nets).map(|n| groups.find(n)).collect();
+        touching.into_iter().filter(|g| feeding.contains(g) || !with_net.contains(g)).collect()
+    }
+
+    /// Gives everything its cluster and its place in the tables.
+    fn assign(&mut self) {
+        self.home = vec![None; self.names.len()];
+        for (k, c) in self.clusters.iter().enumerate() {
+            for n in &c.nodes {
+                self.home[*n] = Some((k, 0));
+            }
+        }
+        self.sort_elements();
+        self.find_ties();
+        self.order_nodes();
+        self.find_watches();
+        self.find_rails();
+        self.find_meters();
+        let mut at = 1;
+        for c in &mut self.clusters {
+            c.at = at;
+            at += c.positions();
+        }
+        let taps: BTreeSet<NodeId> = self.clusters.iter().flat_map(|c| c.rails.iter().copied()).collect();
+        let loaded = self.loads.iter().filter(|l| self.draws_from_supply(l)).map(|l| l.from);
+        self.taps = taps.into_iter().chain(loaded).collect::<BTreeSet<_>>().into_iter().collect();
+    }
+
+    fn cluster_of(&self, nodes: impl Iterator<Item = NodeId>) -> Option<usize> {
+        // The supply nodes are fixed for all other clusters.
+        nodes.filter_map(|n| self.home[n]).map(|(k, _)| k).max()
+    }
+
+    fn sort_elements(&mut self) {
+        let clusters: Vec<Option<usize>> = self.elements.iter().map(|e| self.cluster_of(e.carrying())).collect();
+        for (e, k) in self.elements.iter_mut().zip(clusters) {
+            e.cluster = k;
+        }
+        self.elements.sort_by_key(|e| (e.cluster.unwrap_or(usize::MAX), e.part, e.index));
+        for (k, c) in self.clusters.iter_mut().enumerate() {
+            c.elements = range_of(&self.elements, |e| e.cluster == Some(k));
+            c.coils = c.elements.clone().filter(|i| self.elements[*i].kind == ElementKind::Inductor).collect();
+        }
+        for (number, p) in self.pins.iter().enumerate() {
+            if let (true, Some((k, _))) = (has_cell(self.pin_def(p.r)), self.home[p.net]) {
+                self.clusters[k].pins.push(number);
+            }
+        }
+        for c in &mut self.clusters {
+            c.pins.sort_by_key(|i| self.pins[*i].guard == Guard::None);
+        }
+    }
+
+    /// Paths whose far end is no fixed voltage.
+    fn find_ties(&mut self) {
+        let free = |k: usize, n: NodeId| matches!(self.home[n], Some((home, _)) if home == k);
+        for (k, c) in self.clusters.iter().enumerate() {
+            for &pin in &c.pins {
+                let p = &self.pins[pin];
+                if let Some(high) = p.high.filter(|n| free(k, *n) && *n != p.net) {
+                    self.ties.push(Tie { cluster: k, kind: TieKind::High, pin: Some(pin), from: p.net, to: high });
+                }
+                if free(k, p.low) && p.low != p.net {
+                    self.ties.push(Tie { cluster: k, kind: TieKind::Low, pin: Some(pin), from: p.net, to: p.low });
+                }
+            }
+        }
+        for l in &self.loads {
+            // From a supply net to ground the supply cluster counts it as current
+            // that is drawn from outside.
+            if let Some(k) = self.cluster_of([l.from, l.to].into_iter())
+                && !(k == 0 && l.to == self.ground)
+                && l.from != l.to
+            {
+                self.ties.push(Tie { cluster: k, kind: TieKind::Load, pin: Some(l.pin), from: l.from, to: l.to });
+            }
+        }
+        let joint: BTreeSet<(NodeId, NodeId)> = (1..self.clusters.len()).flat_map(|k| self.connected_supplies(k)).collect();
+        self.ties.extend(joint.into_iter().map(|(from, to)| Tie { cluster: 0, kind: TieKind::Joint, pin: None, from, to }));
+        self.ties.sort_by_key(|t| (t.cluster, t.kind, t.pin));
+        for (k, c) in self.clusters.iter_mut().enumerate() {
+            c.ties = range_of(&self.ties, |t| t.cluster == k);
+        }
+    }
+
+    /// Every pair of supply nodes between which current can flow through a cluster.
+    fn connected_supplies(&self, k: usize) -> Vec<(NodeId, NodeId)> {
+        let c = &self.clusters[k];
+        let elements = self.elements[c.elements.clone()].iter().flat_map(|e| e.carrying());
+        let pins = c.pins.iter().flat_map(|p| self.pins[*p].high.into_iter().chain([self.pins[*p].low]));
+        let ties = self.ties.iter().filter(|t| t.cluster == k).flat_map(|t| [t.from, t.to]);
+        let met: BTreeSet<NodeId> = elements.chain(pins).chain(ties).filter(|n| self.is_supply(*n)).collect();
+        met.iter().flat_map(|a| met.range(a + 1..).map(|b| (*a, *b))).collect()
+    }
+
+    /// Which pairs of free nodes of a cluster meet in an element or a tie, and
+    /// which nodes meet something with a bent characteristic.
+    fn neighbours(&self, k: usize) -> (BTreeMap<NodeId, BTreeSet<NodeId>>, BTreeSet<NodeId>) {
+        let c = &self.clusters[k];
+        let mine = |n: &NodeId| matches!(self.home[*n], Some((home, _)) if home == k);
+        let mut near: BTreeMap<NodeId, BTreeSet<NodeId>> = c.nodes.iter().map(|n| (*n, BTreeSet::new())).collect();
+        let mut bent = BTreeSet::new();
+        let mut meet = |nodes: Vec<NodeId>, bends: bool| {
+            for a in &nodes {
+                near.get_mut(a).unwrap().extend(nodes.iter().filter(|b| *b != a));
+                if bends {
+                    bent.insert(*a);
+                }
+            }
+        };
+        for e in &self.elements[c.elements.clone()] {
+            meet(e.carrying().filter(mine).collect(), e.bends());
+        }
+        for t in &self.ties[c.ties.clone()] {
+            meet([t.from, t.to].into_iter().filter(mine).collect(), false);
+        }
+        (near, bent)
+    }
+
+    /// Smallest degree first, the nodes with straight characteristics before the
+    /// others: they are eliminated once per step and not in every round.
+    fn order_nodes(&mut self) {
+        for k in 0..self.clusters.len() {
+            let (mut near, bent) = self.neighbours(k);
+            let mut order = Vec::new();
+            while let Some(n) = near.iter().min_by_key(|(n, s)| (bent.contains(n), s.len(), **n)).map(|(n, _)| *n) {
+                order.push(n);
+                let around = near.remove(&n).unwrap();
+                for a in &around {
+                    let s = near.get_mut(a).unwrap();
+                    s.remove(&n);
+                    s.extend(around.iter().filter(|b| *b != a));
+                }
+            }
+            for (i, n) in order.iter().enumerate() {
+                self.home[*n] = Some((k, i));
+            }
+            self.clusters[k].linear = order.len() - bent.len();
+            self.clusters[k].nodes = order;
+        }
+    }
+
+    fn find_watches(&mut self) {
+        let d = self.design;
+        for (number, p) in self.pins.iter().enumerate() {
+            if self.pin_def(p.r).kind.has_input() && self.home[p.net].is_some() {
+                let supply = p.high.unwrap_or(p.low);
+                self.watches.push(Watch { kind: WatchKind::Cell(number), cluster: None, at: p.net, ground: p.low, supply });
+            }
+        }
+        for part in 0..d.parts.len() {
+            if let Some(pin) = self.behaviour_supply(part) {
+                let p = &self.pins[self.numbers.pin(PinRef { part, pin })];
+                self.watches.push(Watch { kind: WatchKind::Powered(part), cluster: None, at: p.net, ground: p.low, supply: p.low });
+            }
+        }
+        for (i, e) in self.elements.iter().enumerate().filter(|(_, e)| e.kind == ElementKind::Ldo) {
+            let (gnd, en) = (e.nodes[2], e.nodes[3]);
+            self.watches.push(Watch { kind: WatchKind::Enable(i), cluster: None, at: en, ground: gnd, supply: gnd });
+        }
+        let clusters: Vec<Option<usize>> = self.watches.iter().map(|w| self.cluster_of([w.at, w.ground, w.supply].into_iter())).collect();
+        for (w, k) in self.watches.iter_mut().zip(clusters) {
+            w.cluster = k;
+        }
+        self.watches.sort_by_key(|w| (w.cluster.unwrap_or(usize::MAX), w.at, w.kind));
+        for (k, c) in self.clusters.iter_mut().enumerate() {
+            c.watches = range_of(&self.watches, |w| w.cluster == Some(k));
+        }
+    }
+
+    fn find_rails(&mut self) {
+        for k in 1..self.clusters.len() {
+            let c = &self.clusters[k];
+            let elements = self.elements[c.elements.clone()].iter().flat_map(|e| e.carrying());
+            let ties = self.ties[c.ties.clone()].iter().flat_map(|t| [t.from, t.to]);
+            let watches = self.watches[c.watches.clone()].iter().flat_map(|w| [w.at, w.ground, w.supply]);
+            let pins = c.pins.iter().flat_map(|p| self.pins[*p].high.into_iter().chain([self.pins[*p].low]));
+            let all = elements.chain(ties).chain(watches).chain(pins);
+            let rails: BTreeSet<NodeId> = all.filter(|n| self.is_supply(*n)).collect();
+            self.clusters[k].rails = rails.into_iter().collect();
+        }
+        for k in 0..self.clusters.len() {
+            self.clusters[k].simple = self.is_simple(k);
+        }
+    }
+
+    /// The closed form knows how high a supply is, not how fast it moves, which a
+    /// capacitor to it would feel.
+    fn is_simple(&self, k: usize) -> bool {
+        use ElementKind::*;
+        let c = &self.clusters[k];
+        let fits = |e: &PlacedElement| match e.kind {
+            Resistor | Switch => e.nodes[0] != e.nodes[1],
+            Capacitor => e.nodes[0] != e.nodes[1] && e.nodes.contains(&self.ground),
+            _ => false,
+        };
+        k > 0
+            && c.nodes.len() == 1
+            && c.nodes[0] < self.numbers.net_count()
+            && c.ties.is_empty()
+            && self.elements[c.elements.clone()].iter().all(fits)
+    }
+
+    fn find_meters(&mut self) {
+        for (k, c) in self.clusters.iter().enumerate() {
+            let mut kinds: BTreeSet<MeterKind> = c.rails.iter().map(|r| MeterKind::Draw(*r)).collect();
+            for e in &self.elements[c.elements.clone()] {
+                kinds.insert(MeterKind::Heat(e.part));
+                if e.measured {
+                    kinds.extend([MeterKind::Through(e.part), MeterKind::Volts(e.part)]);
+                }
+                if (0..e.nodes.len()).any(|t| self.is_supply_terminal(e, t)) {
+                    kinds.insert(MeterKind::Amps(e.part));
+                }
+                if e.kind == ElementKind::Supply && e.harness {
+                    kinds.extend([MeterKind::Source, MeterKind::Power]);
+                }
+            }
+            for (number, p) in c.pins.iter().map(|p| (*p, &self.pins[*p])) {
+                kinds.insert(MeterKind::Heat(p.r.part));
+                if self.drives(number) {
+                    kinds.insert(MeterKind::Stage(number));
+                }
+                if p.enters {
+                    kinds.insert(MeterKind::Amps(p.r.part));
+                }
+            }
+            for pin in self.ties[c.ties.clone()].iter().filter(|t| t.kind == TieKind::Load).filter_map(|t| t.pin) {
+                let p = &self.pins[pin];
+                kinds.insert(MeterKind::Heat(p.r.part));
+                if self.behaviour_supply(p.r.part) == Some(p.r.pin) {
+                    kinds.insert(MeterKind::Amps(p.r.part));
+                }
+            }
+            for w in &self.watches[c.watches.clone()] {
+                if let WatchKind::Powered(part) = w.kind {
+                    kinds.insert(MeterKind::Volts(part));
+                }
+            }
+            self.meters.extend(kinds.into_iter().map(|kind| Meter { cluster: Some(k), kind }));
+        }
+        for (k, c) in self.clusters.iter_mut().enumerate() {
+            c.meters = range_of(&self.meters, |m| m.cluster == Some(k));
+        }
+        for i in 0..self.loads.len() {
+            let (part, pin) = (self.loads[i].part, self.pins[self.loads[i].pin].r.pin);
+            let kinds = [(self.behaviour_supply(part) == Some(pin)).then_some(MeterKind::Amps(part)), Some(MeterKind::Heat(part))];
+            let tie = self.ties.iter().find(|t| t.kind == TieKind::Load && t.pin == Some(self.loads[i].pin));
+            let found = match tie.map(|t| t.cluster) {
+                Some(k) => kinds.map(|kind| self.meter(k, kind?)),
+                None if self.draws_from_supply(&self.loads[i]) => kinds.map(|kind| {
+                    self.meters.push(Meter { cluster: None, kind: kind? });
+                    Some(self.meters.len() - 1)
+                }),
+                None => [None, None],
+            };
+            [self.loads[i].amps, self.loads[i].heat] = found;
+        }
+    }
+
+    /// A pin with an output stage.
+    pub fn drives(&self, pin: usize) -> bool {
+        let q = self.pin_def(self.pins[pin].r);
+        q.kind.is_digital() && q.kind != PinKind::Input
+    }
+
+    /// A load that the supply cluster counts as current drawn from outside.
+    pub fn draws_from_supply(&self, l: &Load) -> bool {
+        self.is_supply(l.from) && l.to == self.ground
+    }
+
+    pub fn meter(&self, cluster: usize, kind: MeterKind) -> Option<usize> {
+        let range = self.clusters[cluster].meters.clone();
+        range.clone().find(|m| self.meters[*m].kind == kind)
+    }
+}
+
+impl PlacedElement {
+    /// Nodes a current flows through. The enable of a regulator only looks.
+    pub fn carrying(&self) -> impl Iterator<Item = NodeId> + '_ {
+        let n = if self.kind == ElementKind::Ldo { 3 } else { self.nodes.len() };
+        self.nodes[..n].iter().copied()
+    }
+    /// The current is no straight function of the voltages. Whether a capacitor
+    /// loses capacitance under bias is a matter of values, so any may bend.
+    pub fn bends(&self) -> bool {
+        use ElementKind::*;
+        matches!(self.kind, Capacitor | Diode | Nmos | Pmos | Ldo | Load)
+    }
+}
+
+/// Digital and analog pins have protection and capacitance of their own.
+pub fn has_cell(q: &PinDef) -> bool {
+    q.kind.is_digital() || q.kind == PinKind::Analog
+}
+
+fn guard(q: &PinDef) -> Guard {
+    if !has_cell(q) || q.absolute.is_some_and(|a| a.min < -1.0) {
+        return Guard::None;
+    }
+    match (q.supply.is_some(), q.absolute, q.absolute_over_supply) {
+        (true, _, Some(_)) | (true, None, None) => Guard::Supply,
+        (_, Some(a), _) => Guard::Fixed(a.max + 3.0),
+        (false, None, _) => Guard::Below,
+    }
+}
+
+/// Net of the ground pin of a part: the first that is wired, else the first. A
+/// part without one stands on ground.
+fn ground_net(d: &Design, numbers: &Numbers, part: PartId) -> NodeId {
+    let grounds = || (0..d.def(part).pins.len()).filter(|p| d.def(part).pins[*p].kind == PinKind::Ground);
+    let wired = grounds().find(|p| d.parts[part].pins[*p].is_some());
+    wired.or_else(|| grounds().next()).map_or(d.ground, |pin| numbers.net(PinRef { part, pin }))
+}
+
+fn i2c_pins(d: &Design) -> BTreeSet<PinRef> {
+    let of_ports = (0..d.parts.len()).flat_map(|part| {
+        let ports = d.def(part).ports.iter().filter(|p| p.interface == Interface::I2c);
+        ports.flat_map(move |p| p.roles.iter().map(move |(_, pin)| PinRef { part, pin: *pin }))
+    });
+    let functions = d.functions.iter().filter(|f| f.interface == Interface::I2c);
+    let of_functions = functions.flat_map(|f| f.pins.iter().map(|(_, pin)| PinRef { part: f.part, pin: *pin }));
+    of_ports.chain(of_functions).collect()
+}
+
+fn net_names(d: &Design, numbers: &Numbers) -> Vec<String> {
+    let mut names: Vec<String> = d.nets.iter().map(|n| n.name.clone()).collect();
+    names.resize(numbers.net_count(), String::new());
+    for (part, p) in d.parts.iter().enumerate() {
+        for pin in (0..p.pins.len()).filter(|pin| p.pins[*pin].is_none()) {
+            let r = PinRef { part, pin };
+            names[numbers.net(r)] = d.pin_path(r);
+        }
+    }
+    names
+}
+
+fn range_of<T>(sorted: &[T], mine: impl Fn(&T) -> bool) -> std::ops::Range<usize> {
+    let start = sorted.iter().position(&mine).unwrap_or(0);
+    start..start + sorted[start..].iter().take_while(|x| mine(x)).count()
+}

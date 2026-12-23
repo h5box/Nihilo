@@ -1,0 +1,440 @@
+//! `order.md`, read as a person reads it: every number and every direction in it is
+//! compared with the board, the lists and the cost.
+
+mod files;
+
+use files::*;
+use nihilo_fab::{cost, order_sheet, order_sheet_with_screws};
+use nihilo_ir::*;
+use std::collections::BTreeMap;
+
+/// The sheet, cut into its headings and the tables below them.
+struct Read {
+    text: String,
+    sections: Vec<(String, String)>,
+}
+
+impl Read {
+    fn new(text: String) -> Read {
+        let mut sections: Vec<(String, String)> = Vec::new();
+        for line in text.lines() {
+            match line.strip_prefix("# ").or(line.strip_prefix("## ")) {
+                Some(title) => sections.push((title.into(), String::new())),
+                None => {
+                    let body = &mut sections.last_mut().expect("the sheet begins with a title").1;
+                    *body += line;
+                    body.push('\n');
+                }
+            }
+        }
+        let read = Read { text, sections };
+        read.check_form();
+        read
+    }
+    /// The steps count up, tables have as many cells in every row, links lead somewhere.
+    fn check_form(&self) {
+        let steps: Vec<&str> = self.sections.iter().filter_map(|(t, _)| t.split_once(". ").map(|(n, _)| n)).collect();
+        let want: Vec<String> = (1..=steps.len()).map(|n| n.to_string()).collect();
+        assert_eq!(steps, want);
+        assert!(steps.len() >= 5);
+        for (title, body) in &self.sections {
+            assert!(!body.trim().is_empty(), "nothing below {title}");
+            for table in tables(body) {
+                assert!(table.len() > 1 && table.iter().all(|r| r.len() == table[0].len()), "{title}: {table:?}");
+            }
+        }
+        for link in self.text.split("](#").skip(1).map(|t| t.split(')').next().unwrap()) {
+            let anchor = |t: &str| t.to_lowercase().replace(' ', "-");
+            assert!(self.sections.iter().any(|(t, _)| anchor(t) == link), "#{link} leads nowhere");
+        }
+        assert!(self.text.lines().all(|l| l.starts_with('|') || l.chars().count() <= 100), "a long line");
+        assert!(!self.text.contains("\n\n\n") && self.text.ends_with('\n') && !self.text.ends_with("\n\n"));
+    }
+    fn section(&self, title: &str) -> &str {
+        let found = self.sections.iter().find(|(t, _)| t.ends_with(title));
+        &found.unwrap_or_else(|| panic!("no section {title}")).1
+    }
+    fn has(&self, title: &str) -> bool {
+        self.sections.iter().any(|(t, _)| t.ends_with(title))
+    }
+    /// The text on one line, as a reader sees it.
+    fn flat(&self, title: &str) -> String {
+        self.section(title).split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+    /// The value next to a field.
+    fn choice(&self, title: &str, field: &str) -> String {
+        let all = tables(self.section(title));
+        let row = all.iter().flatten().find(|r| r[0] == field).unwrap_or_else(|| panic!("no field {field}"));
+        row[1].clone()
+    }
+}
+
+/// Rows of all tables; the second line of each, dashes, is left out.
+fn tables(body: &str) -> Vec<Vec<Vec<String>>> {
+    let mut out: Vec<Vec<Vec<String>>> = Vec::new();
+    let mut inside = false;
+    for line in body.lines() {
+        let Some(row) = line.strip_prefix("| ").and_then(|l| l.strip_suffix(" |")) else {
+            inside &= line.starts_with("|---");
+            continue;
+        };
+        if !inside {
+            out.push(Vec::new());
+        }
+        inside = true;
+        let cells = row.replace("\\|", "\u{1}");
+        out.last_mut().unwrap().push(cells.split(" | ").map(|c| c.replace('\u{1}', "|")).collect());
+    }
+    out
+}
+
+fn placement(d: &Design, l: &Layout) -> BTreeMap<String, Vec<String>> {
+    let text = nihilo_fab::factory_files(d, l).into_iter().find(|(n, _)| n.ends_with("-cpl.csv")).unwrap().1;
+    let text = String::from_utf8(text).unwrap();
+    text.lines().skip(1).map(|l| l.split(',').map(String::from).collect::<Vec<_>>()).map(|r| (r[0].clone(), r)).collect()
+}
+
+/// Where a phrase of the sheet points to.
+fn direction(phrase: &str) -> (f64, f64) {
+    let words = [
+        ("at the upper left", (-1.0, 1.0)),
+        ("at the upper right", (1.0, 1.0)),
+        ("at the lower left", (-1.0, -1.0)),
+        ("at the lower right", (1.0, -1.0)),
+        ("on the left", (-1.0, 0.0)),
+        ("on the right", (1.0, 0.0)),
+        ("at the top", (0.0, 1.0)),
+        ("at the bottom", (0.0, -1.0)),
+        ("looks to the left", (-1.0, 0.0)),
+        ("looks to the right", (1.0, 0.0)),
+        ("looks up", (0.0, 1.0)),
+        ("looks down", (0.0, -1.0)),
+    ];
+    words.iter().find(|(w, _)| phrase.contains(w)).unwrap_or_else(|| panic!("no direction in {phrase}")).1
+}
+
+/// Every part with a direction is in one of the tables, at the place and the angle of the
+/// list, and its mark is where the words say.
+fn check_placement(d: &Design, l: &Layout, sheet: &Read) {
+    let listed = placement(d, l);
+    let body = sheet.section("Compare the placement");
+    let mut told: Vec<&str> = Vec::new();
+    let all = tables(body);
+    for row in all.iter().flat_map(|t| &t[1..]) {
+        let [refdes, _, at, angle, look] = &row[..] else { panic!("{row:?}") };
+        let own = &listed[refdes];
+        let near = |a: &str, b: &str| (a.parse::<f64>().unwrap() - b.parse::<f64>().unwrap()).abs() < 0.0051;
+        let (x, y) = at.trim_end_matches(", solder side").split_once(", ").unwrap();
+        assert!(near(x, &own[1]) && near(y, &own[2]) && angle == &own[4], "{row:?}: {own:?}");
+        assert_eq!(at.ends_with("solder side"), own[3] == "B");
+        told.push(refdes);
+
+        let id = d.parts.iter().position(|p| &p.refdes == refdes).unwrap();
+        let (f, p) = (d.footprint(id), l.placement(id).unwrap());
+        let (from, to) = match (&f.edge, f.pin1_mark) {
+            // Its opening is on the side away from the middle of the board.
+            (Some(_), _) => ((d.board.width_mm / 2.0, d.board.height_mm / 2.0), p.apply((0.0, 0.0))),
+            (None, Some(_)) => (p.apply((0.0, 0.0)), p.apply((f.pads[0].x, f.pads[0].y))),
+            (None, None) => {
+                assert!(look.contains("no dot is printed"), "{look}");
+                continue;
+            }
+        };
+        let seen = (if p.layer == Layer::Bottom { from.0 - to.0 } else { to.0 - from.0 }, to.1 - from.1);
+        let said = direction(look);
+        let cos = (seen.0 * said.0 + seen.1 * said.1) / seen.0.hypot(seen.1) / said.0.hypot(said.1);
+        assert!(cos > 0.8, "{refdes}: {look}, but it is towards {seen:?}");
+    }
+    let plain = sheet.flat("Compare the placement");
+    let plain = plain.split("lie along their two pads: ").nth(1).map_or(String::new(), |t| t.split('.').next().unwrap().to_string());
+    told.extend(plain.split(", ").filter(|r| !r.is_empty()));
+    told.sort_unstable();
+    assert_eq!(told, listed.keys().map(String::as_str).collect::<Vec<_>>());
+}
+
+fn usd(cell: &str) -> f64 {
+    cell.parse().unwrap_or_else(|_| panic!("{cell} is no price"))
+}
+
+#[test]
+fn five_of_the_example() {
+    let (d, l) = sentinel_board();
+    let s = Read::new(order_sheet(d, l, 5));
+    assert!(!s.text.contains("order 5 first"), "five is where one begins");
+
+    let board = |field: &str| s.choice("Choose the board", field);
+    assert_eq!(board("Layers"), "2");
+    assert_eq!(board("Dimensions"), "50 x 38 mm");
+    assert_eq!(board("PCB Qty"), "5");
+    assert_eq!(board("PCB Thickness"), "1.6 mm");
+    assert_eq!(board("PCB Color"), "Green");
+    assert_eq!(board("Silkscreen"), "White");
+    assert!(board("Surface Finish").contains("LeadFree HASL"));
+    assert_eq!(board("Outer Copper Weight"), "1 oz");
+    assert_eq!(board("Min via hole size/diameter"), "0.3 mm / (0.4/0.45 mm)");
+    // The contacts of the USB socket are 0.2 mm apart, less twice 0.05 mm of margin.
+    let web = s.flat("Choose the board");
+    assert!(web.contains("between pads of J2 is only 0.10 mm") && web.contains("Solder mask bridge is required."), "{web}");
+
+    let assembly = |field: &str| s.choice("Switch on the assembly", field);
+    assert_eq!(assembly("type of assembly"), "**Economic**");
+    assert_eq!(assembly("side"), "Top Side");
+    assert_eq!(assembly("how many boards get parts"), "5");
+    assert!(assembly("*Confirm Parts Placement*").starts_with("**Yes**"));
+
+    let parts = &tables(s.section("Compare the parts"))[0];
+    assert!(s.flat("Compare the parts").contains("**20 rows, every one ticked**") && parts.len() == 21);
+    assert!(parts.contains(&["C14663", "100nF", "4", "C2, C3, C4, C5"].map(String::from).to_vec()));
+    assert!(s.flat("Compare the parts").contains("Missing on purpose: U3 (fitted by hand)."));
+
+    check_placement(d, l, &s);
+    let look = |refdes: &str| {
+        let all = tables(s.section("Compare the placement"));
+        let table = all.iter().position(|t| t.iter().any(|r| r[0] == refdes)).unwrap();
+        (table, all[table].iter().find(|r| r[0] == refdes).unwrap()[4].clone())
+    };
+    // First those that nobody has seen, last those that were right.
+    for (refdes, table) in [("BZ1", 0), ("J1", 0), ("U1", 0), ("U2", 1), ("Q1", 1), ("D1", 2), ("J2", 2), ("U4", 2)] {
+        assert_eq!(look(refdes).0, table, "{refdes}");
+    }
+    assert!(look("J2").1.contains("looks down, over the edge"));
+    assert!(look("D1").1.contains("the cathode"));
+
+    let open = s.flat("What nobody has verified");
+    for word in ["The prices.", "slots of J2", "angles of BZ1, J1, U1", "in stock", "length of the screws", "X-ray pictures of U1"] {
+        assert!(open.contains(word), "{word} is missing in {open}");
+    }
+    let own = s.flat("What you buy and solder yourself");
+    for word in
+        ["C5248080", "C2691448", "**U3**", "Solder its 4 pins from the solder side", "4 screws", "It needs 1 x pin header", "stands 1.5 mm"]
+    {
+        assert!(own.contains(word), "{word} is missing in {own}");
+    }
+    // Its leads end 4.1 mm below the upper face of a board of 1.6 mm.
+    assert!(own.contains("No more than 2.5 mm may stand out there"), "{own}");
+    let with = Read::new(order_sheet_with_screws(d, l, 5, 10.0));
+    assert!(with.flat("What you buy and solder yourself").contains("M2.5 x 10 mm"));
+    assert!(!with.flat("What nobody has verified").contains("length of the screws"));
+    assert_eq!(order_sheet(d, l, 5), s.text, "two runs differ");
+}
+
+/// Everything that is copied from the tables to the page, for a board that has little in
+/// common with the usual one, and more bare boards than get parts.
+#[test]
+fn every_field() {
+    let (d, l) = sentinel_board();
+    let mut d = d.clone();
+    let b = &mut d.board;
+    (b.color, b.finish, b.thickness_mm, b.copper_um) = ("white".into(), Finish::Enig, 1.2, 70.0);
+    (b.rules.via_drill_mm, b.rules.via_mm) = (0.2, 0.4);
+    let s = Read::new(order_sheet(&d, l, 2));
+    let check = |title: &str, want: &[(&str, &str)]| {
+        let rows = tables(s.section(title)).remove(0);
+        let have: Vec<(&str, &str)> = rows[1..].iter().map(|r| (r[0].as_str(), r[1].as_str())).collect();
+        assert_eq!(have, want, "{title}");
+    };
+    check(
+        "Upload the board",
+        &[
+            ("component side", "the words \"GND\", \"TX\", \"RX\", \"3V3\" can be read, they are not mirrored"),
+            ("solder side", "the test points TP1, TP2, TP3, TP4 are blank metal, not covered"),
+            ("holes for screws", "4 of 2.7 mm"),
+            ("slots", "4 at J2"),
+            ("outline", "one closed line, corners rounded with 3 mm"),
+        ],
+    );
+    check(
+        "Choose the board",
+        &[
+            ("Base Material", "FR-4"),
+            ("Layers", "2"),
+            ("Dimensions", "50 x 38 mm"),
+            ("PCB Qty", "5"),
+            ("Different Design", "1"),
+            ("Delivery Format", "Single PCB"),
+            ("PCB Thickness", "1.2 mm"),
+            ("PCB Color", "White"),
+            ("Silkscreen", "Black"),
+            ("Material Type", "FR4 TG135"),
+            ("Surface Finish", "**ENIG**. The page comes with OSP, which is wrong here"),
+            ("Outer Copper Weight", "2 oz"),
+            ("Via Covering", "Tented"),
+            ("Min via hole size/diameter", "the one for holes of 0.2 mm in 0.4 mm; it costs extra"),
+            ("Mark on PCB", "Remove Mark"),
+            ("Electrical Test", "Flying Probe Fully Test"),
+        ],
+    );
+    check(
+        "Switch on the assembly",
+        &[
+            ("type of assembly", "**Standard**"),
+            ("side", "Top Side"),
+            ("how many boards get parts", "2"),
+            ("edge rails and fiducials", "added by the factory"),
+            ("*Confirm Parts Placement*", "**Yes**. You see the final placement before anything is soldered. It costs 0.45 USD"),
+        ],
+    );
+    let in_short = &tables(s.section("How to order sentinel 0.1.0"))[0];
+    assert_eq!(in_short[1][1], "5 of 50 x 38 mm, for 2 devices");
+    assert_eq!(in_short[2][1], "27 on each board, of 20 kinds, on the component side");
+    assert!(s.flat("When the boards arrive").contains("Sometimes fewer than the 2 come with parts on"));
+    assert!(s.flat("When the boards arrive").contains("3 bare boards are left over"));
+
+    d.board.finish = Finish::LeadedHasl;
+    let s = Read::new(order_sheet(&d, l, 2));
+    assert!(s.choice("Choose the board", "Surface Finish").starts_with("**HASL (with lead)**."));
+    assert!(s.flat("When the boards arrive").contains("There is lead in the solder."));
+}
+
+/// The dearer service, with its rails and its remarks.
+#[test]
+fn hundred_of_the_example() {
+    let (d, l) = sentinel_board();
+    let s = Read::new(order_sheet(d, l, 100));
+    assert!(s.text.contains("Then order 5 first"));
+    assert_eq!(s.choice("Switch on the assembly", "type of assembly"), "**Standard**");
+    assert_eq!(s.choice("Choose the board", "PCB Qty"), "100, or the next larger number there is");
+    let remark = s.flat("Switch on the assembly");
+    assert!(remark.contains("J2 over the bottom edge.") && remark.contains("on the left and right edges (38 mm long)"), "{remark}");
+    assert!(s.flat("When the boards arrive").contains("Break the strips off"));
+    // 100 pictures at 0.49, and a holder at the price for 100 boards and more.
+    let open = s.flat("What nobody has verified");
+    assert!(open.contains("49.00 USD more") && open.contains("41.04 USD"), "{open}");
+}
+
+#[test]
+fn both_sides() {
+    let (d, l) = lantern_board();
+    let s = Read::new(order_sheet(d, l, 5));
+    check_placement(d, l, &s);
+    assert_eq!(s.choice("Switch on the assembly", "side"), "Both Sides");
+    assert!(s.choice("Switch on the assembly", "baking of parts, among the advanced options").contains("D1, D2, D3"));
+    assert!(s.flat("Switch on the assembly").contains("Leave the remark for the assembly empty."));
+    assert_eq!(s.choice("Choose the board", "PCB Color"), "Black");
+    assert!(s.flat("What nobody has verified").contains("cost more with black mask"));
+    assert!(!s.has("What you buy and solder yourself"), "the assembler fits everything, and there is no enclosure");
+}
+
+/// The bill of the sheet is the one of the cost, less what the factory has nothing to do
+/// with.
+#[test]
+fn bill_agrees_with_cost() {
+    for (d, l) in [sentinel_board(), lantern_board()] {
+        for devices in [1, 5, 7, 100] {
+            let s = Read::new(order_sheet(d, l, devices));
+            let rows = tables(s.section("Compare the price")).remove(0);
+            let own: Vec<f64> = rows[1..rows.len() - 1].iter().map(|r| usd(&r[1])).collect();
+            let sum = usd(&rows.last().unwrap()[1]);
+            assert!((own.iter().sum::<f64>() - sum).abs() < 0.06, "{own:?} {sum}");
+            let (each, of) = rows.last().unwrap()[2].split_once(" for one of ").unwrap();
+            assert!((usd(each) - sum / f64::from(devices)).abs() < 0.011, "{each} is not {sum} / {devices}");
+            assert_eq!(of, if devices == 1 { "1 device".to_string() } else { format!("{devices} devices") });
+            assert!(s.text.contains(&format!("about {sum:.0} USD")) || (sum.fract() - 0.5).abs() < 0.01);
+
+            let c = cost(d, l, 0.0, devices);
+            let screws: f64 = c.extras.iter().filter(|x| x.what == "screws").map(|x| x.usd).sum();
+            let hand: f64 = match s.has("What you buy and solder yourself") {
+                true => tables(s.section("What you buy and solder yourself"))[0][1..].iter().map(|r| usd(&r[4])).sum(),
+                false => 0.0,
+            };
+            let all = c.total_usd * f64::from(devices);
+            let screws = screws * f64::from(devices);
+            assert!((sum + hand - all).abs() < 0.06, "{devices} of {}: {sum} + {hand} (screws {screws}) is not {all}", d.name);
+        }
+    }
+}
+
+/// One socket at every edge, on both sides, and which edges that leaves for the rails.
+#[test]
+fn sockets_at_every_edge() {
+    let sheet = |places: &str, count: usize| {
+        let sockets: String = (0..count).map(|i| format!("usb{i}: UsbC\n")).collect();
+        let source = format!(
+            "use connector/usb-c\n device Edges {{ net GND ground\n {sockets} board {{ size 90mm x 80mm; finish enig\n {places} }} }}"
+        );
+        let mut project = nihilo_lang::Project::detached();
+        project.overlay.insert("hw/main.nhl".into(), source);
+        let c = nihilo_lang::compile(&project);
+        let mut d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        // Only this makes the factory add rails to so few boards.
+        d.parts[0].source.standard_only = true;
+        let placements = d.real_parts().map(|(id, _)| nihilo_geom::place::fixed(&d, id).expect("it sits at an edge")).collect();
+        let l = Layout { placements, ..Layout::default() };
+        let s = Read::new(order_sheet(&d, &l, 5));
+        check_placement(&d, &l, &s);
+        s
+    };
+    for side in ["", "\n place usb0 bottom"] {
+        for (edge, free, over) in [
+            ("left at 40mm", "top and bottom edges (90 mm long)", "J1 over the left edge"),
+            ("right at 40mm", "top and bottom edges (90 mm long)", "J1 over the right edge"),
+            ("top at 45mm", "left and right edges (80 mm long)", "J1 over the top edge"),
+            ("bottom at 45mm", "left and right edges (80 mm long)", "J1 over the bottom edge"),
+        ] {
+            let s = sheet(&format!("place usb0 edge {edge}{side}"), 1);
+            let text = s.flat("Switch on the assembly");
+            assert!(text.contains(free) && text.contains(over), "{edge}{side}: {text}");
+            let open = s.flat("What nobody has verified");
+            assert_eq!(open.contains("The places of J1 on the solder side"), !side.is_empty(), "{edge}{side}: {open}");
+        }
+    }
+    let s = sheet("place usb0 edge left at 40mm\n place usb1 edge top at 45mm", 2);
+    let text = s.flat("Switch on the assembly");
+    assert!(text.contains("No two opposite edges are free") && text.contains("Ask the support") && text.contains("16.42 USD"), "{text}");
+}
+
+/// No parts at all, and only such that a person fits.
+#[test]
+fn without_assembler() {
+    let s = Read::new(order_sheet(&bare(20.0, 20.0, 0.0), &Layout::default(), 5));
+    assert!(s.text.contains("No parts belong on them") && !s.has("Switch on the assembly") && !s.has("What you buy and solder yourself"));
+    assert!(s.flat("Choose the board").contains("remark for the board (*PCB Remark*) empty"));
+
+    let mut d = lantern_board().0.clone();
+    d.parts.iter_mut().for_each(|p| p.source.by_hand = true);
+    let s = Read::new(order_sheet(&d, &lantern_board().1, 5));
+    assert!(s.text.contains("You buy and solder all parts yourself") && !s.has("Switch on the assembly"));
+    let own = s.flat("What you buy and solder yourself");
+    assert!(own.contains("**D2**, WS2812B-V6, 24 bit colour, one-wire chain: it goes on the solder side"), "{own}");
+}
+
+/// Names from the source cannot break the tables.
+#[test]
+fn awkward_names() {
+    let (d, l) = lantern_board();
+    let mut d = d.clone();
+    d.name = "a | b\n# c".into();
+    let part = d.parts.iter_mut().find(|p| p.refdes == "Q1").unwrap();
+    part.source.mpn = "x | y\n| z".into();
+    let s = Read::new(order_sheet(&d, l, 5));
+    let parts = &tables(s.section("Compare the parts"))[0];
+    assert!(parts.iter().any(|r| r[1] == "x | y | z" && r[3] == "Q1"), "{parts:?}");
+    assert!(s.text.starts_with("# How to order a | b # c 0.1.0\n"), "{}", s.text.lines().next().unwrap());
+    assert!(s.text.contains("`electronics/a-b-c-gerber.zip`"));
+}
+
+/// Boards nobody would order; the sheet must still be one that can be read.
+#[test]
+fn odd_boards() {
+    let (d, l) = crowd(300);
+    let s = Read::new(order_sheet(&d, &l, 30));
+    assert_eq!(s.choice("Switch on the assembly", "side"), "Both Sides");
+    assert!(s.flat("Compare the placement").contains("lie along their two pads: C1, C2, C3"));
+
+    // A layout that has no place for anything yet.
+    let d = &sentinel_board().0;
+    let s = Read::new(order_sheet(d, &Layout::default(), 5));
+    assert!(s.text.contains("You buy and solder all parts yourself"));
+    assert!(cost(d, &Layout::default(), 0.0, 5).total_usd > 0.0);
+
+    // Nothing is asked for: one is the least.
+    let (d, l) = lantern_board();
+    let s = Read::new(order_sheet(d, l, 0));
+    assert!(s.text.contains("for 1 device ") && s.text.contains("3 bare boards are left over"), "{}", s.text);
+
+    let mut d = bare(700.0, 20.0, 0.0);
+    (d.board.color, d.board.thickness_mm, d.board.copper_um) = (String::new(), 1.55, 70.0);
+    let s = Read::new(order_sheet(&d, &Layout::default(), 5));
+    let open = s.flat("What nobody has verified");
+    assert!(open.contains("Whether there are boards of 1.55 mm") && open.contains("copper of 70 um"), "{open}");
+}

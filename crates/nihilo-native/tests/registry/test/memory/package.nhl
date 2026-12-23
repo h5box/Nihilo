@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "256 bytes behind an I2C bus"
+
+part Memory {
+    class logic
+    brief "The first byte written is an address, the others are kept from there on"
+    param room number 256
+    pin 1 SDA open-drain supply VDD vih 0.7 vil 0.3 drive 50ohm
+    pin 2 SCL input supply VDD vih 0.7 vil 0.3
+    pin 3 VDD power-in operating 1.8V..5.5V
+    pin 4 VSS ground
+    port i2c I2C { sda SDA; scl SCL; address 0x50; max 1MHz }
+    behavior "memory.c" { symbol memory; supply VDD on 1.5V off 1.4V }
+    source {
+        maker "None"; mpn "MEMORY"; by-hand
+        price 1USD; as-of "2026-12-23"; datasheet "https://example.com/memory.pdf"
+    }
+    footprint "MEMORY" { dual 4 pitch 1mm span 4mm pad 1mm x 0.6mm }
+    body 3mm x 3mm x 1mm
+}
+
+part SlowMemory {
+    class logic
+    brief "The same at another address, for 100 kHz"
+    param room number 16
+    pin 1 SDA open-drain supply VDD vih 0.7 vil 0.3 drive 50ohm
+    pin 2 SCL input supply VDD vih 0.7 vil 0.3
+    pin 3 VDD power-in operating 1.8V..5.5V
+    pin 4 VSS ground
+    port i2c I2C { sda SDA; scl SCL; address 0x51; max 100kHz }
+    behavior "memory.c" { symbol memory; supply VDD on 1.5V off 1.4V }
+    source {
+        maker "None"; mpn "SLOW"; by-hand
+        price 1USD; as-of "2026-12-23"; datasheet "https://example.com/memory.pdf"
+    }
+    footprint "MEMORY" { dual 4 pitch 1mm span 4mm pad 1mm x 0.6mm }
+    body 3mm x 3mm x 1mm
+}

@@ -1,0 +1,242 @@
+//! Results must not depend on how a run is cut into pieces, nor on what was
+//! translated: the same accesses and events at the same times, the same
+//! registers and memory at the end.
+
+mod cpu;
+
+use cpu::{INTERPRETED, MIXED, directory, firmware, firmware_for, mcu, noise, random, simulator_for};
+use nihilo_ir::McuInfo;
+use nihilo_native::Firmware;
+use nihilo_native::elf::Elf;
+use std::collections::BTreeSet;
+use std::path::Path;
+use std::process::Command;
+
+/// Everything that can be seen of a run.
+#[derive(PartialEq)]
+struct Seen {
+    output: Vec<u8>,
+    trace: Vec<String>,
+    /// Registers and RAM.
+    memory: Vec<u8>,
+    numbers: String,
+    faults: Vec<String>,
+}
+
+fn watch(exe: &Path, dir: &Path, args: &[&str]) -> Seen {
+    let (trace, ram) = (dir.join("trace"), dir.join("ram"));
+    let out = Command::new(exe).args(args).args(["--registers", "--trace"]).arg(&trace).arg("--ram").arg(&ram).output().unwrap();
+    let said = String::from_utf8_lossy(&out.stderr).into_owned();
+    let last = said.lines().last().unwrap_or_default();
+    assert!(out.status.success(), "{} {args:?}: {}, last heard: {last}", exe.display(), out.status);
+    let (numbers, rest) = last.split_once(" ahead ").unwrap_or_else(|| panic!("{args:?}: {said}"));
+    let ahead: u32 = rest.split(' ').next().unwrap().parse().unwrap();
+    assert!(ahead <= 64, "{args:?}: {ahead} cycles ahead");
+    let trace: Vec<String> = std::fs::read_to_string(trace).unwrap().lines().map(String::from).collect();
+    // Whatever is due comes before the instruction that begins at the same time.
+    let time = |l: &String| l.split(' ').next().unwrap().parse::<u64>().unwrap();
+    let back = trace.windows(2).find(|w| time(&w[0]) > time(&w[1]));
+    assert_eq!(back, None, "{args:?}: back in time");
+    Seen {
+        output: out.stdout,
+        trace,
+        memory: std::fs::read(ram).unwrap(),
+        numbers: numbers.into(),
+        faults: said.lines().filter(|l| l.starts_with("fault")).map(String::from).collect(),
+    }
+}
+
+/// Where two runs part.
+fn same(a: &Seen, b: &Seen, what: &str) {
+    let n = a.trace.iter().zip(&b.trace).take_while(|(a, b)| a == b).count();
+    let around = |s: &Seen| s.trace[n.saturating_sub(3).min(s.trace.len())..(n + 3).min(s.trace.len())].join("\n");
+    assert!(a.trace == b.trace, "{what}: event {n} differs\n{}\ninstead of\n{}", around(a), around(b));
+    assert_eq!(a.numbers, b.numbers, "{what}");
+    assert_eq!(a.faults, b.faults, "{what}");
+    assert!(a.output == b.output, "{what}: output differs");
+    let differs = a.memory.iter().zip(&b.memory).position(|(a, b)| a != b);
+    assert_eq!(differs, None, "{what}: memory differs");
+}
+
+/// The same image in all ways, with and without interruptions from outside.
+/// Gives what the runs without have in common.
+fn cut(mcu: &McuInfo, f: &Firmware, dir: &Path, name: &str) -> Seen {
+    let usual = simulator_for(mcu, f, &[]);
+    let quiet = watch(&usual, dir, &[]);
+    assert!(quiet.numbers.starts_with("code 42 "), "{name}: {}", quiet.numbers);
+    for lines in ["1", "2"] {
+        let whole = watch(&usual, dir, &["--lines", lines]);
+        for (how, define) in [("translated", None), ("interpreted", Some(INTERPRETED)), ("mixed", Some(MIXED))] {
+            let exe = simulator_for(mcu, f, define.as_slice());
+            for pieces in ["whole", "one", "1", "2", "3"] {
+                let args: Vec<&str> = if pieces == "whole" { vec![] } else { vec!["--cut", pieces] };
+                let what = format!("{name} {how}, pieces {pieces}");
+                same(&watch(&exe, dir, &args), &quiet, &what);
+                same(&watch(&exe, dir, &[&args[..], &["--lines", lines]].concat()), &whole, &format!("{what}, lines {lines}"));
+            }
+        }
+    }
+    quiet
+}
+
+fn random_firmware(seed: u64, isa: &str) -> Firmware {
+    let sources = [("random.s", random::program(seed, isa, 10, true)), ("traps.c", include_str!("cpu/traps.c").to_string())];
+    firmware(isa, "-Os", &sources.each_ref().map(|(n, t)| (*n, t.as_str())))
+}
+
+#[test]
+fn random_programs() {
+    let dir = directory("cutting-random");
+    for (seed, isa) in [(1, "rv32ec"), (2, "rv32imc")] {
+        let seen = cut(&mcu(isa), &random_firmware(seed, isa), &dir, &format!("{isa}-{seed}"));
+        println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
+        assert!(seen.trace.iter().filter(|l| l.contains(" trap 80000007 ")).count() > 5);
+    }
+}
+
+/// An interrupt at each cycle of a sequence with every kind of instruction.
+#[test]
+fn at_every_moment() {
+    let dir = directory("cutting-moments");
+    let mcu = McuInfo { ram_bytes: 0x800, ..mcu("rv32ec") };
+    let f = firmware_for(&mcu, &["-Os"], &[("moments.c", include_str!("cpu/moments.c"))]);
+    let seen = cut(&mcu, &f, &dir, "moments");
+    // The instructions of the sequence in front of which an interrupt was taken.
+    let elf = Elf::parse(&std::fs::read(&f.elf).unwrap()).unwrap();
+    let start = elf.symbols.iter().find(|s| s.name == "sequence").unwrap().address;
+    let at = |l: &String| u32::from_str_radix(l.split_once(" trap 80000007 ")?.1.split(' ').next()?, 16).ok();
+    let hit: BTreeSet<u32> = seen.trace.iter().filter_map(at).collect();
+    // All that call the chip, targets of jumps into the middle of a block, and
+    // what a trap has returned to.
+    for n in [3, 4, 5, 6, 7, 14, 15, 18, 19, 24, 25, 26, 27, 28, 29, 32, 33] {
+        assert!(hit.contains(&(start + 4 * n)), "no interrupt at instruction {n} of the sequence, only at {hit:x?}");
+    }
+    assert_eq!(hit.range(mcu.ram_base..).count(), 4, "each one in RAM: {hit:x?}");
+}
+
+/// Any bytes are translated, and to what the interpreter does with them.
+#[test]
+fn noise_for_a_program() {
+    let dir = directory("cutting-noise");
+    for (seed, isa) in [(0, "rv32ec"), (4, "rv32im")] {
+        let seen = noisy(seed, isa, &dir);
+        println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
+        assert!(seen.trace.iter().filter(|l| l.contains(" trap ")).count() > 1000 && seen.numbers.starts_with("code 42 "));
+    }
+}
+
+fn noisy(seed: u64, isa: &str, dir: &Path) -> Seen {
+    // Little RAM, because each piece of a run gets a copy of it.
+    let mcu = McuInfo { ram_bytes: 0x2000, ..mcu(isa) };
+    let f = firmware_for(&mcu, &["-Os"], &[("noise.c", include_str!("cpu/noise.c")), ("bytes.s", &noise::noise(seed, isa, 400))]);
+    let ways = [("translated", None), ("interpreted", Some(INTERPRETED)), ("mixed", Some(MIXED))];
+    let ways = ways.map(|(how, define)| (format!("{isa}-{seed} {how}"), simulator_for(&mcu, &f, define.as_slice())));
+    for (name, exe) in &ways {
+        let whole = watch(exe, dir, &["--end", "2000", "--lines", "1"]);
+        for pieces in ["one", "1"] {
+            let cut = watch(exe, dir, &["--end", "2000", "--lines", "1", "--cut", pieces]);
+            same(&cut, &whole, &format!("{name}, pieces {pieces}"));
+        }
+    }
+    let all = ways.each_ref().map(|(name, exe)| (name, watch(exe, dir, &["--end", "200000"])));
+    let [first, others @ ..] = all;
+    for (name, seen) in others {
+        if first.1.numbers.starts_with("code 42 ") {
+            same(&seen, &first.1, name);
+        } else {
+            // The noise has broken its driver. How far a core is at a certain time
+            // depends on the blocks, but not what others see of it until then.
+            assert!(seen.trace == first.1.trace, "{name} never ends, and differs");
+        }
+    }
+    first.1
+}
+
+/// Clock, sleep, code in RAM, reset. The numbers come from the table in `nh_cpu.h`.
+#[test]
+fn like_people_write_it() {
+    let dir = directory("cutting-device");
+    let sources = [("device.c", include_str!("cpu/device.c")), ("traps.c", include_str!("cpu/traps.c"))];
+    for (isa, optimize) in [("rv32ec", "-Os"), ("rv32im", "-O2")] {
+        let seen = cut(&mcu(isa), &firmware(isa, optimize, &sources), &dir, isa);
+        let output = String::from_utf8(seen.output).unwrap();
+        let mut lines = output.lines().map(|l| {
+            let mut words = l.split(' ');
+            (words.next().unwrap(), words.map(|n| n.parse().unwrap()).collect::<Vec<u32>>())
+        });
+        assert_eq!(lines.next().unwrap(), ("start", vec![1]));
+        // A cycle at full speed takes 1000/48 ns; times are rounded down.
+        let near = |ns: u32, cycles: u32| (f64::from(ns) - f64::from(cycles) * 20.833_333).abs() < 2.0;
+        for (divide, wait) in (1..=3).flat_map(|d| (0..=3).map(move |w| (d, w))) {
+            let (word, n) = lines.next().unwrap();
+            assert_eq!((word, &n[..2]), ("clock", &[divide, wait][..]));
+            // addi; bnez with its jump
+            let cycles = 32 * ((1 + wait) + (1 + wait + 2 + wait)) * divide;
+            assert!(near(n[2], cycles), "{isa}, clock / {divide}, {wait} wait states: {} ns, not {cycles} cycles", n[2]);
+        }
+        // No wait states in RAM; half as many rounds after the change.
+        let (word, n) = lines.next().unwrap();
+        assert!(word == "ram" && near(n[0], 32 * 4) && near(n[1], 16 * 4), "{isa}: {n:?}");
+
+        // Reads of the flag follow each other evenly until 5 us are over.
+        let event = |l: &String| {
+            let mut words = l.split(' ').map(String::from);
+            (words.next().unwrap().parse::<u64>().unwrap(), words.collect::<Vec<_>>().join(" "))
+        };
+        let events: Vec<(u64, String)> = seen.trace.iter().map(event).collect();
+        let asked = events.iter().position(|(_, e)| e == "w4 4000000c 1388 0").unwrap();
+        let reads: Vec<_> = events[asked + 1..].iter().take_while(|(_, e)| e.starts_with("r4 4000000c ")).collect();
+        let (last, before) = reads.split_last().unwrap();
+        let end = events[asked].0 + 5_000_000;
+        assert!(last.1.ends_with(" 1 0") && last.0 >= end);
+        assert!(before.iter().all(|(t, e)| e.ends_with(" 0 0") && *t < end) && before.len() > 10);
+        let step = reads[1].0 - reads[0].0;
+        assert!(reads.windows(2).all(|w| (w[1].0 - w[0].0).abs_diff(step) <= 1), "{isa}: polls evenly");
+        assert_eq!(lines.next().unwrap(), ("polled", vec![before.len() as u32]));
+
+        // The core sleeps when one of the first twelve ticks comes, 7.3 us apart. It
+        // needs 3 ns to wake up; the instruction that lets interrupts in, the next
+        // one, does so at its start. After those it is busy printing.
+        let started = events.iter().find(|(_, e)| e == "w4 40000010 1c84 0").unwrap().0;
+        let traps: Vec<u64> = events.iter().filter(|(_, e)| e.starts_with("trap 80000007 ")).map(|(t, _)| *t).collect();
+        assert!(traps.len() > 12);
+        for (t, k) in traps.iter().zip(1..) {
+            let after = if k <= 12 { 3_000 } else { 0 };
+            assert!((t - started - k * 7_300_000).abs_diff(after) <= 2, "{isa}: tick {k} at {t} ps");
+        }
+        let (word, n) = lines.next().unwrap();
+        assert!(word == "slept" && (12 * 7300 - 1000..13 * 7300).contains(&n[0]), "{isa}: {n:?}");
+        // RAM survives a reset, .bss is cleared.
+        assert_eq!(lines.next().unwrap(), ("start", vec![2]));
+        assert_eq!(lines.next().unwrap(), ("kept", vec![0x600d, 0]));
+        assert_eq!(lines.next(), None);
+    }
+}
+
+/// `SEEDS=100..200 cargo test --test aot_cutting campaign -- --ignored --nocapture`
+#[test]
+#[ignore = "takes a long time"]
+fn campaign() {
+    let dir = directory("cutting-campaign");
+    let seeds = std::env::var("SEEDS").unwrap_or("0..20".into());
+    let (from, to) = seeds.split_once("..").unwrap();
+    for seed in from.parse().unwrap()..to.parse().unwrap() {
+        let isa = ["rv32ec", "rv32imc", "rv32emc", "rv32i", "rv32im", "rv32e"][seed as usize % 6];
+        let seen = cut(&mcu(isa), &random_firmware(seed, isa), &dir, &format!("{isa}-{seed}"));
+        println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
+    }
+}
+
+/// `SEEDS=100..200 cargo test --test aot_cutting noise_campaign -- --ignored --nocapture`
+#[test]
+#[ignore = "takes a long time"]
+fn noise_campaign() {
+    let dir = directory("cutting-noise-campaign");
+    let seeds = std::env::var("SEEDS").unwrap_or("0..20".into());
+    let (from, to) = seeds.split_once("..").unwrap();
+    for seed in from.parse().unwrap()..to.parse().unwrap() {
+        let isa = ["rv32ec", "rv32imc", "rv32emc", "rv32i", "rv32im", "rv32e"][seed as usize % 6];
+        let seen = noisy(seed, isa, &dir);
+        println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
+    }
+}

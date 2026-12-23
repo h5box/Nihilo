@@ -11,5 +11,6 @@ part Terminal {
     pin 3 GND ground
     // Seen from the device: what it sends arrives at RX.
     port uart UART { tx RX; rx TX }
+    stimulus connected 1 0..1 "cable plugged in"
     behavior "terminal.c" { symbol terminal }
 }

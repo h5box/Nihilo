@@ -1,0 +1,347 @@
+//! What an arrangement is worth, and what it is worth after a step. Everything
+//! is counted in millimetres of track.
+
+use super::model::{Contact, Freedom, Model, Pose, ROW_REACH_MM, Stance, TieKind};
+use super::room::Block;
+use super::wires::{Wiring, run};
+use nihilo_geom::Point;
+
+/// Things that only just clash are as wrong as others.
+pub const TOUCH_MM: f64 = 0.1;
+/// Less than this is rounding.
+const ROUNDING_MM: f64 = 1e-6;
+/// By less than this no wish is missed.
+const EXACT_MM: f64 = 0.0005;
+/// Per millimetre that is missing of the wished gap.
+const TIGHT: f64 = 1.0;
+/// Two small parts in line.
+const ROW: f64 = 0.8;
+/// How far neighbours may be off a common line to be worth something.
+const ROW_WIDTH_MM: f64 = 0.5;
+/// Per millimetre by which letters are covered.
+pub const UNREADABLE: f64 = 6.0;
+/// Per millimetre by which the dot beside pin 1 is in another part's outline.
+const MISLEADING: f64 = 4.0;
+/// Per millimetre by which a body reaches over the edge of the board.
+pub const OVERHANG: f64 = 5.0;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Cost {
+    /// Millimetres by which things clash or wishes are missed. 0 in the end.
+    pub hard: f64,
+    pub soft: f64,
+}
+
+impl std::ops::AddAssign for Cost {
+    fn add_assign(&mut self, o: Cost) {
+        self.hard += o.hard;
+        self.soft += o.soft;
+    }
+}
+
+/// Where everything stands, with the cost of every relation, so that a step
+/// needs to calculate only what it changes.
+pub struct Arrangement<'m, 'd> {
+    pub m: &'m Model<'d>,
+    pub poses: Vec<Pose>,
+    /// The room around every item, on the board.
+    hulls: Vec<Block>,
+    /// Of every pair of items; on the diagonal between an item and the board.
+    pairs: Vec<Cost>,
+    ties: Vec<Cost>,
+    pub wiring: Wiring<'m>,
+    trial: Trial,
+}
+
+/// What a step would change. Kept to save allocations.
+#[derive(Default)]
+struct Trial {
+    old: Vec<Pose>,
+    /// The step that an item makes, one more than its index; 0 if it stays.
+    moved: Vec<usize>,
+    pairs: Vec<(usize, Cost)>,
+    ties: Vec<(usize, Cost)>,
+}
+
+impl<'m, 'd> Arrangement<'m, 'd> {
+    pub fn new(m: &'m Model<'d>, poses: Vec<Pose>) -> Arrangement<'m, 'd> {
+        let items = m.items.len();
+        let mut a = Arrangement {
+            m,
+            hulls: (0..items).map(|i| m.items[i].stances[poses[i].turn].hull.shifted(poses[i].x, poses[i].y)).collect(),
+            wiring: Wiring::new(m, |item, contact| on_board(m, &poses, item, contact)),
+            poses,
+            pairs: vec![Cost::default(); items * items],
+            ties: vec![Cost::default(); m.ties.len()],
+            trial: Trial { moved: vec![0; items], ..Trial::default() },
+        };
+        for i in 0..items {
+            for j in 0..items {
+                a.pairs[i * items + j] = a.between(i, j);
+            }
+        }
+        for t in 0..m.ties.len() {
+            a.ties[t] = a.tie(t);
+        }
+        a
+    }
+
+    pub fn total(&self) -> Cost {
+        let items = self.poses.len();
+        let mut c = Cost { hard: 0.0, soft: self.wiring.cost() };
+        for i in 0..items {
+            for j in i..items {
+                c += self.pairs[i * items + j];
+            }
+        }
+        for t in &self.ties {
+            c += *t;
+        }
+        c
+    }
+
+    /// What an item contributes to clashes and missed wishes.
+    pub fn trouble(&self, i: usize) -> f64 {
+        let row = &self.pairs[i * self.poses.len()..][..self.poses.len()];
+        row.iter().map(|c| c.hard).sum::<f64>() + self.m.ties_of[i].iter().map(|t| self.ties[*t].hard).sum::<f64>()
+    }
+
+    /// By how much an item would clash there with the board and with those others
+    /// that count.
+    pub fn against(&mut self, i: usize, p: Pose, counts: &dyn Fn(usize) -> bool) -> f64 {
+        let before = self.poses[i];
+        self.stand(i, p);
+        let sum = (0..self.poses.len()).filter(|j| *j == i || counts(*j)).map(|j| self.between(i, j).hard).sum();
+        self.stand(i, before);
+        sum
+    }
+
+    /// Puts items elsewhere if that costs at most `limit` more, where a hard
+    /// millimetre counts `weight`.
+    pub fn step(&mut self, moves: &[(usize, Pose)], weight: f64, limit: f64) -> bool {
+        self.trial.old.clear();
+        for (k, (i, p)) in moves.iter().enumerate() {
+            self.trial.old.push(self.poses[*i]);
+            self.trial.moved[*i] = k + 1;
+            self.stand(*i, *p);
+        }
+        let good = self.weigh(moves, weight, limit);
+        if good {
+            self.accept();
+        }
+        for (k, (i, _)) in moves.iter().enumerate() {
+            self.trial.moved[*i] = 0;
+            if !good {
+                self.stand(*i, self.trial.old[k]);
+            }
+        }
+        self.wiring.finish();
+        good
+    }
+
+    fn stand(&mut self, i: usize, p: Pose) {
+        self.poses[i] = p;
+        self.hulls[i] = self.m.items[i].stances[p.turn].hull.shifted(p.x, p.y);
+    }
+
+    /// Calculates what a step changes, cheap things first, until it is clear that
+    /// it costs too much.
+    fn weigh(&mut self, moves: &[(usize, Pose)], weight: f64, limit: f64) -> bool {
+        let price = |c: Cost| weight * c.hard + c.soft;
+        let (m, items) = (self.m, self.poses.len());
+        self.trial.pairs.clear();
+        self.trial.ties.clear();
+        let mut more = -self.wiring.begin(moves.iter().flat_map(|(i, _)| m.ends_of[*i].iter().copied()));
+        // What was paid so far for all that changes.
+        for k in 0..moves.len() {
+            let row = &self.pairs[moves[k].0 * items..][..items];
+            more -= row.iter().zip(&self.trial.moved).filter(|(_, m)| **m == 0 || **m > k).map(|(c, _)| price(*c)).sum::<f64>();
+            more -= self.ties_from(moves, k).map(|t| price(self.ties[t])).sum::<f64>();
+        }
+        // From here on it only grows, but for rows of small parts.
+        let hopeless = limit + 2.0 * ROW * moves.len() as f64;
+        for k in 0..moves.len() {
+            let i = moves[k].0;
+            let hull = self.hulls[i];
+            for (j, reach) in m.reach(i).iter().enumerate() {
+                let earlier = (1..=k).contains(&self.trial.moved[j]);
+                let at = i * items + j;
+                if earlier || (hull.apart(&self.hulls[j]) >= *reach && self.pairs[at] == Cost::default()) {
+                    continue;
+                }
+                let new = self.between(i, j);
+                more += price(new);
+                self.trial.pairs.push((at, new));
+            }
+            let mut ties = std::mem::take(&mut self.trial.ties);
+            for t in self.ties_from(moves, k) {
+                let new = self.tie(t);
+                more += price(new);
+                ties.push((t, new));
+            }
+            self.trial.ties = ties;
+            if more > hopeless {
+                return false;
+            }
+        }
+        let poses = &self.poses;
+        self.wiring.weigh(more, limit, |item, contact| on_board(m, poses, item, contact)).is_some()
+    }
+
+    /// Ties of the item that moves as number `k`, without those that belong to an
+    /// earlier one too.
+    fn ties_from<'a>(&'a self, moves: &[(usize, Pose)], k: usize) -> impl Iterator<Item = usize> + 'a {
+        let later = move |i: usize| !(1..=k).contains(&self.trial.moved[i]);
+        let own = self.m.ties_of[moves[k].0].iter().copied();
+        own.filter(move |t| later(self.m.ties[*t].a) && later(self.m.ties[*t].b))
+    }
+
+    /// Makes the last step real.
+    fn accept(&mut self) {
+        let items = self.poses.len();
+        for (at, c) in &self.trial.pairs {
+            self.pairs[*at] = *c;
+            self.pairs[at % items * items + at / items] = *c;
+        }
+        for (t, c) in &self.trial.ties {
+            self.ties[*t] = *c;
+        }
+        self.wiring.accept();
+    }
+
+    /// How an item clashes with the board, screws and edge.
+    fn with_board(&self, i: usize) -> Cost {
+        let (item, p) = (&self.m.items[i], &self.poses[i]);
+        let mut c = if item.is_fixed() { Cost::default() } else { self.m.board.cost(item, &item.stances[p.turn], p) };
+        if let Freedom::Beside(part) = item.freedom {
+            // Letters go where their part goes.
+            debug_assert!((p.x, p.y, p.turn % 4) == (self.poses[part].x, self.poses[part].y, self.poses[part].turn));
+        }
+        c.hard = if c.hard < ROUNDING_MM { 0.0 } else { c.hard };
+        c
+    }
+
+    /// Two items against each other, or an item against the board.
+    pub fn between(&self, i: usize, j: usize) -> Cost {
+        if i == j {
+            return self.with_board(i);
+        }
+        let pair = self.m.pair(i, j);
+        let (a, b) = (&self.m.items[i], &self.m.items[j]);
+        let (p, q) = (&self.poses[i], &self.poses[j]);
+        let (s, t) = (&a.stances[p.turn], &b.stances[q.turn]);
+        let (dx, dy) = (q.x - p.x, q.y - p.y);
+        if self.hulls[i].apart(&self.hulls[j]) >= pair.reach {
+            return Cost::default();
+        }
+        let gap = |x: &[Block], y: &[Block]| least_gap(x.iter(), y.iter(), (dx, dy));
+        let depth = |gap: f64| if gap < -ROUNDING_MM { TOUCH_MM - gap } else { 0.0 };
+        let mut c = Cost::default();
+        if let Some(layer) = pair.letters {
+            c.soft = UNREADABLE * depth(gap(&s.dark[layer], &t.dark[layer]));
+            return c;
+        }
+        for layer in 0..2 {
+            if pair.floor[layer] {
+                c.hard += depth(gap(&s.floor[layer], &t.floor[layer]));
+            }
+        }
+        if pair.bodies {
+            c.hard += depth(gap(&s.body, &t.body));
+        }
+        // The openings that a body with this upper face would hide.
+        let under = |open: &'m [(Block, f64)], top: f64| open.iter().filter(move |(_, z)| top > *z).map(|(b, _)| b);
+        if pair.covers[0] {
+            c.hard += depth(least_gap(s.body.iter(), under(&t.open, a.body.1), (dx, dy)));
+        }
+        if pair.covers[1] {
+            c.hard += depth(least_gap(under(&s.open, b.body.1), t.body.iter(), (dx, dy)));
+        }
+        if let (Some(layer), Some(dot)) = (pair.dots[0], &s.dot) {
+            c += self.marked(dot, t, layer, (dx, dy));
+        }
+        if let (Some(layer), Some(dot)) = (pair.dots[1], &t.dot) {
+            c += self.marked(dot, s, layer, (-dx, -dy));
+        }
+        if pair.apart > 0.0 || pair.row {
+            let between = gap(&s.yard, &t.yard).max(0.0);
+            c.soft += TIGHT * (pair.apart - between).max(0.0);
+            if pair.row && between < ROW_REACH_MM && (p.turn + q.turn) % 2 == 0 {
+                let off = dx.abs().min(dy.abs());
+                c.soft -= ROW * (1.0 - off / ROW_WIDTH_MM).max(0.0);
+            }
+        }
+        c
+    }
+
+    /// The dot beside pin 1 of a part against another part: solder may not run
+    /// over it, and one inside of the other part's outline is misleading.
+    fn marked(&self, dot: &Block, other: &Stance, layer: usize, shift: Point) -> Cost {
+        let dot = std::slice::from_ref(dot);
+        let depth = |blocks: &[Block]| (-least_gap(dot.iter(), blocks.iter(), shift)).max(0.0);
+        let hard = depth(&other.openings[layer]);
+        Cost { hard: if hard > ROUNDING_MM { hard + TOUCH_MM } else { 0.0 }, soft: MISLEADING * depth(&other.yard) }
+    }
+
+    pub fn tie(&self, t: usize) -> Cost {
+        let tie = &self.m.ties[t];
+        let hard = |missing: f64| Cost { hard: if missing > EXACT_MM { missing } else { 0.0 }, soft: 0.0 };
+        match &tie.kind {
+            TieKind::Reach { from, to, limit } => hard(self.closest((tie.a, from), (tie.b, to), |a, b| straight(a.at, b.at)) - limit),
+            TieKind::Close { limit } => hard(self.yard_gap(tie.a, tie.b) - limit),
+            TieKind::Away { limit } => hard(limit - self.yard_gap(tie.a, tie.b)),
+            TieKind::Loop { out, back, weight } => {
+                let way = |(own, other): &(Vec<usize>, Vec<usize>)| self.closest((tie.a, own), (tie.b, other), run);
+                Cost { hard: 0.0, soft: weight * (way(out) + way(back)) }
+            }
+        }
+    }
+
+    /// Between the two contacts, one of each item, that are closest to each other.
+    fn closest(&self, a: (usize, &[usize]), b: (usize, &[usize]), way: impl Fn(&Contact, &Contact) -> f64) -> f64 {
+        let mut least = f64::INFINITY;
+        for i in a.1 {
+            let near = self.contact(a.0, *i);
+            for j in b.1 {
+                least = least.min(way(&near, &self.contact(b.0, *j)));
+            }
+        }
+        least
+    }
+
+    fn yard_gap(&self, a: usize, b: usize) -> f64 {
+        let yard = |i: usize| {
+            let p = &self.poses[i];
+            self.m.items[i].stances[p.turn].yard.iter().map(|b| b.shifted(p.x, p.y))
+        };
+        let gaps = yard(a).flat_map(|x| yard(b).map(move |y| x.gap(&y)));
+        gaps.fold(f64::INFINITY, f64::min).max(0.0)
+    }
+
+    fn contact(&self, item: usize, contact: usize) -> Contact {
+        on_board(self.m, &self.poses, item, contact)
+    }
+}
+
+/// A contact where its item stands.
+fn on_board(m: &Model, poses: &[Pose], item: usize, contact: usize) -> Contact {
+    let p = &poses[item];
+    let c = m.items[item].stances[p.turn].contacts[contact];
+    Contact { at: (c.at.0 + p.x, c.at.1 + p.y), ..c }
+}
+
+/// Between the closest two blocks, one of `a` and one of `b`, which is shifted.
+fn least_gap<'a>(a: impl Iterator<Item = &'a Block>, b: impl Iterator<Item = &'a Block> + Clone, shift: Point) -> f64 {
+    let mut least = f64::INFINITY;
+    for x in a {
+        for y in b.clone() {
+            least = least.min(x.gap(&y.shifted(shift.0, shift.1)));
+        }
+    }
+    least
+}
+
+fn straight(a: Point, b: Point) -> f64 {
+    let (x, y) = (a.0 - b.0, a.1 - b.1);
+    (x * x + y * y).sqrt()
+}

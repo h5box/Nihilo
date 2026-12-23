@@ -1,0 +1,676 @@
+//! The board as the search sees it: things that need room, wires between their
+//! contacts, wishes.
+
+use super::alike::{Alike, alike};
+use super::cost::{Cost, TOUCH_MM};
+use super::room::{Block, blocks};
+use crate::layout::letters::spots::{self, Area, Spot};
+use nihilo_geom::place::{self, Claim, EXCESS_MM};
+use nihilo_geom::surface::INK_GAP_MM;
+use nihilo_geom::{Point, font};
+use nihilo_ir::*;
+use std::collections::BTreeMap;
+
+/// Width and height.
+type Size = (f64, f64);
+
+/// Where an item stands: its origin, and which of its stances it takes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pose {
+    pub x: f64,
+    pub y: f64,
+    /// Quarter turns. Letters count in fours: the place they have beside their
+    /// part, and the quarter turns of the part.
+    pub turn: usize,
+}
+
+/// A pad, seen from the origin of its part.
+#[derive(Clone, Copy, Debug)]
+pub struct Contact {
+    pub at: Point,
+    /// Direction in which a track leaves it. A target behind the pad costs a way
+    /// around the part, `depth` at most.
+    pub out: Point,
+    pub depth: f64,
+}
+
+/// An item in one of its orientations, seen from its origin.
+#[derive(Clone, Debug, Default)]
+pub struct Stance {
+    /// Needed surface, per layer.
+    pub floor: [Vec<Block>; 2],
+    pub body: Vec<Block>,
+    /// Openings in the lid, and the height each starts at.
+    pub open: Vec<(Block, f64)>,
+    pub yard: Vec<Block>,
+    /// Where letters cannot be read, per layer. For letters: they themselves.
+    pub dark: [Vec<Block>; 2],
+    /// Of the solder mask, per layer.
+    pub openings: [Vec<Block>; 2],
+    /// The dot beside pin 1, with the room it needs to be printed whole.
+    pub dot: Option<Block>,
+    pub contacts: Vec<Contact>,
+    /// Around all of them.
+    pub hull: Block,
+    /// Millimetres that this stance is worse than others.
+    pub cost: f64,
+}
+
+#[derive(Clone, Debug)]
+pub enum Freedom {
+    /// The source says where.
+    Fixed,
+    /// It slides along one of these edges.
+    Edge(Vec<Rail>),
+    Free,
+    /// Letters beside this item.
+    Beside(usize),
+}
+
+/// Places at an edge: `start`, moved along it.
+#[derive(Clone, Copy, Debug)]
+pub struct Rail {
+    pub start: Pose,
+    pub upright: bool,
+}
+
+impl Rail {
+    pub fn at(&self, along: f64) -> Pose {
+        if self.upright { Pose { y: along, ..self.start } } else { Pose { x: along, ..self.start } }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Item {
+    /// `None` for letters.
+    pub part: Option<PartId>,
+    pub freedom: Freedom,
+    pub layer: Layer,
+    pub stances: Vec<Stance>,
+    /// Where it stands if that is fixed.
+    pub home: Pose,
+    /// Lower and upper face of the body.
+    pub body: (f64, f64),
+    /// It reaches over the edge of the board on purpose.
+    pub reaches_out: bool,
+    /// Small enough to stand in a row with others.
+    pub small: bool,
+    /// Room that routing wants around it.
+    pub apron: f64,
+}
+
+/// What two items have to do with each other.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Pair {
+    /// Farther apart than this they do not matter to each other.
+    pub reach: f64,
+    /// Both need the surface of this layer.
+    pub floor: [bool; 2],
+    pub bodies: bool,
+    /// The first may hide an opening of the second, and the other way round.
+    pub covers: [bool; 2],
+    /// Layer of the dot beside pin 1 of the first, and of the second.
+    pub dots: [Option<usize>; 2],
+    /// Letters, and something that would make them unreadable on this layer.
+    pub letters: Option<usize>,
+    /// Wished gap between the two.
+    pub apart: f64,
+    /// They look good in line.
+    pub row: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct Net {
+    /// Item and contact.
+    pub ends: Vec<(usize, usize)>,
+}
+
+/// What ties two items together besides wires.
+#[derive(Clone, Debug)]
+pub struct Tie {
+    pub a: usize,
+    pub b: usize,
+    pub kind: TieKind,
+}
+
+#[derive(Clone, Debug)]
+pub enum TieKind {
+    /// At most so far from the closest of these contacts of `a` to that of `b`.
+    Reach {
+        from: Vec<usize>,
+        to: Vec<usize>,
+        limit: f64,
+    },
+    /// Gap between the courtyards.
+    Close {
+        limit: f64,
+    },
+    Away {
+        limit: f64,
+    },
+    /// The way of a current from `b` through `a` and back.
+    Loop {
+        out: (Vec<usize>, Vec<usize>),
+        back: (Vec<usize>, Vec<usize>),
+        weight: f64,
+    },
+}
+
+pub struct Board {
+    pub width: f64,
+    pub height: f64,
+    corner: f64,
+    edge: f64,
+    screws: Vec<(Point, f64)>,
+    /// Nothing may stick out, not even above the board.
+    enclosed: bool,
+}
+
+pub struct Model<'a> {
+    pub d: &'a Design,
+    pub items: Vec<Item>,
+    pub board: Board,
+    pub nets: Vec<Net>,
+    /// Net and index of the end, for every end at an item.
+    pub ends_of: Vec<Vec<(usize, usize)>>,
+    pub ties: Vec<Tie>,
+    pub ties_of: Vec<Vec<usize>>,
+    /// Letters that go with an item.
+    pub letters_of: Vec<Vec<usize>>,
+    pub alike: Vec<Alike>,
+    pairs: Vec<Pair>,
+    /// Of every pair, for a quick look.
+    reaches: Vec<f64>,
+}
+
+/// Small parts closer than this are seen as neighbours.
+pub const ROW_REACH_MM: f64 = 2.0;
+/// Between a text and the part it stands at.
+const LETTER_GAP_MM: f64 = 0.15;
+
+impl<'a> Model<'a> {
+    pub fn new(d: &'a Design) -> Model<'a> {
+        Model::of(d, &d.real_parts().map(|(part, _)| part).collect::<Vec<PartId>>())
+    }
+
+    /// With some of the parts only, as if the others did not exist.
+    pub fn of(d: &'a Design, parts: &[PartId]) -> Model<'a> {
+        let mut items: Vec<Item> = parts.iter().map(|part| Item::of_part(d, *part)).collect();
+        let index = |part: PartId| items.iter().position(|i| i.part == Some(part));
+        let ties = ties(d, parts, &index);
+        let nets = nets(d, &index, &ties);
+        let letters = letters(d, &items, &index);
+        items.extend(letters);
+        let mut ends_of = vec![Vec::new(); items.len()];
+        for (n, net) in nets.iter().enumerate() {
+            for (k, (item, _)) in net.ends.iter().enumerate() {
+                ends_of[*item].push((n, k));
+            }
+        }
+        let mut ties_of = vec![Vec::new(); items.len()];
+        for (i, t) in ties.iter().enumerate() {
+            ties_of[t.a].push(i);
+            ties_of[t.b].push(i);
+        }
+        let mut letters_of = vec![Vec::new(); items.len()];
+        for (i, item) in items.iter().enumerate() {
+            if let Freedom::Beside(part) = item.freedom {
+                letters_of[part].push(i);
+            }
+        }
+        let mut m = Model {
+            d,
+            board: Board::new(d),
+            nets,
+            ends_of,
+            ties,
+            ties_of,
+            letters_of,
+            alike: alike(d, &items),
+            pairs: Vec::new(),
+            reaches: Vec::new(),
+            items,
+        };
+        let n = m.items.len();
+        m.pairs = (0..n * n).map(|k| m.relation(k / n, k % n)).collect();
+        m.reaches = m.pairs.iter().map(|p| p.reach).collect();
+        for i in 0..n {
+            // The board itself is never out of reach.
+            m.reaches[i * n + i] = f64::INFINITY;
+        }
+        m
+    }
+
+    pub fn pair(&self, a: usize, b: usize) -> &Pair {
+        &self.pairs[a * self.items.len() + b]
+    }
+
+    /// How close other items have to be to matter to this one.
+    pub fn reach(&self, a: usize) -> &[f64] {
+        &self.reaches[a * self.items.len()..(a + 1) * self.items.len()]
+    }
+
+    fn relation(&self, a: usize, b: usize) -> Pair {
+        let (i, j) = (&self.items[a], &self.items[b]);
+        if a == b || (i.is_fixed() && j.is_fixed()) {
+            return Pair::default();
+        }
+        if i.part.is_none() || j.part.is_none() {
+            return self.relation_of_letters(a, b);
+        }
+        let same_side = i.layer == j.layer;
+        let (s, t) = (&i.stances[0], &j.stances[0]);
+        let near = |k: usize| !s.floor[k].is_empty() && !t.floor[k].is_empty();
+        let hides = |over: &Item, under: &Item| {
+            same_side && !over.stances[0].body.is_empty() && under.stances[0].open.iter().any(|(_, z)| over.body.1 > *z)
+        };
+        let air = (j.body.0 - i.body.1).max(i.body.0 - j.body.1);
+        let tied = self.ties_of[a].iter().any(|t| {
+            let t = &self.ties[*t];
+            (t.a == b || t.b == b) && matches!(t.kind, TieKind::Reach { .. })
+        });
+        let dot = |i: &Item, s: &Stance| s.dot.map(|_| i.layer.index());
+        let apart = if !same_side || tied { 0.0 } else { i.apron + j.apron };
+        let row = same_side && i.small && j.small && !tied;
+        Pair {
+            reach: if row { apart.max(ROW_REACH_MM) } else { apart },
+            floor: [near(0), near(1)],
+            bodies: same_side && !s.body.is_empty() && !t.body.is_empty() && air < place::AIR_MM - 0.0005,
+            covers: [hides(i, j), hides(j, i)],
+            dots: [dot(i, s), dot(j, t)],
+            letters: None,
+            apart,
+            row,
+        }
+    }
+
+    fn relation_of_letters(&self, a: usize, b: usize) -> Pair {
+        let (i, j) = (&self.items[a], &self.items[b]);
+        let belongs = |i: &Item, b: usize| matches!(i.freedom, Freedom::Beside(part) if part == b);
+        let layer = if i.part.is_none() { i.layer } else { j.layer };
+        let dark = |i: &Item| i.stances.iter().any(|s| !s.dark[layer.index()].is_empty());
+        let apart = !belongs(i, b) && !belongs(j, a) && dark(i) && dark(j);
+        Pair { letters: apart.then_some(layer.index()), ..Pair::default() }
+    }
+}
+
+impl Item {
+    fn of_part(d: &Design, part: PartId) -> Item {
+        let (fp, needs) = (d.footprint(part), place::needs(d, part));
+        let layer = place::layer(d, part);
+        let fixed = place::fixed(d, part);
+        let freedom = if fixed.is_some() { Freedom::Fixed } else { Freedom::of(d, part) };
+        let base = fixed.map_or(0.0, |p| p.rot_deg);
+        let home = fixed.map_or(Pose { x: 0.0, y: 0.0, turn: 0 }, |p| Pose { x: p.x_mm, y: p.y_mm, turn: 0 });
+        let stance = |turn: f64| {
+            let at = Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: (base + turn).rem_euclid(360.0), layer };
+            Stance::of_part(d, &at, &needs)
+        };
+        let c = &fp.courtyard;
+        let pads = fp.pads.len();
+        let small = c.width().max(c.height()) < 6.0 && pads <= 3;
+        let apron = match pads {
+            // The needles of a test jig are a tenth of an inch apart.
+            _ if d.def(part).class == PartClass::TestPoint => 0.3,
+            0..=2 => 0.15,
+            3..=6 => 0.3,
+            _ => 0.6,
+        };
+        Item {
+            part: Some(part),
+            freedom,
+            layer,
+            stances: [0.0, 90.0, 180.0, 270.0].map(stance).to_vec(),
+            home,
+            body: needs.body.map_or((0.0, 0.0), |(_, low, top)| (low, top)),
+            reaches_out: fp.edge.is_some(),
+            small,
+            apron,
+        }
+    }
+
+    pub fn is_fixed(&self) -> bool {
+        matches!(self.freedom, Freedom::Fixed)
+    }
+
+    /// Square millimetres that it takes of the board's surface, never too many.
+    pub fn surface(&self, layer: Layer) -> f64 {
+        let floor = &self.stances[0].floor[layer.index()];
+        let shared = |a: &Block, b: &Block| {
+            let (a, b) = (a.hull(), b.hull());
+            (a.x1.min(b.x1) - a.x0.max(b.x0)).max(0.0) * (a.y1.min(b.y1) - a.y0.max(b.y0)).max(0.0)
+        };
+        let twice: f64 = floor.iter().enumerate().flat_map(|(i, a)| floor[..i].iter().map(move |b| shared(a, b))).sum();
+        floor.iter().map(Block::surface).sum::<f64>() - twice
+    }
+}
+
+impl Freedom {
+    fn of(d: &Design, part: PartId) -> Freedom {
+        let rail = |side: Side| {
+            let p = place::at_edge(d, part, side, 0.0);
+            let start = Pose { x: p.x_mm, y: p.y_mm, turn: (p.rot_deg / 90.0) as usize % 4 };
+            Rail { start, upright: matches!(side, Side::Left | Side::Right) }
+        };
+        let wished = d.parts[part].hints.iter().find_map(|h| match h {
+            PlacementHint::Edge { side, .. } => Some(*side),
+            _ => None,
+        });
+        match wished {
+            Some(side) => Freedom::Edge(vec![rail(side)]),
+            // A socket belongs to an edge, also when nobody says so.
+            None if d.footprint(part).edge.is_some() => {
+                Freedom::Edge([Side::Bottom, Side::Right, Side::Top, Side::Left].map(rail).to_vec())
+            }
+            None => Freedom::Free,
+        }
+    }
+}
+
+impl Stance {
+    fn of_part(d: &Design, at: &Placement, needs: &place::Needs) -> Stance {
+        let fp = d.footprint(at.part);
+        let sharp = |area: &RectMm| blocks(at, &Claim { area: *area, corner_mm: 0.0 });
+        let claimed = |all: &[Claim]| all.iter().flat_map(|c| blocks(at, c)).collect::<Vec<Block>>();
+        let mut floor = [claimed(&needs.own), claimed(&needs.other)];
+        if at.layer == Layer::Bottom {
+            floor.reverse();
+        }
+        let body: Vec<Block> = needs.body.iter().flat_map(|(plan, ..)| sharp(plan)).collect();
+        let open: Vec<(Block, f64)> = needs.open.iter().flat_map(|(plan, z)| sharp(plan).into_iter().map(|b| (b, *z))).collect();
+        let opening = |layer: Layer| {
+            let open = fp.pads.iter().filter(|p| layer == at.layer || p.kind != PadKind::Smd);
+            let margin = d.board.rules.mask_margin_mm;
+            let blocks = open.flat_map(|p| {
+                // Around holes without copper the mask stays away a little.
+                let more = if p.kind == PadKind::Npth { 0.1 } else { margin };
+                let (w, h) = (p.w / 2.0 + more, p.h / 2.0 + more);
+                let area = RectMm { x0: p.x - w, y0: p.y - h, x1: p.x + w, y1: p.y + h };
+                blocks(at, &Claim { area, corner_mm: place::corner(p) + more })
+            });
+            blocks.collect::<Vec<Block>>()
+        };
+        let openings = Layer::ALL.map(opening);
+        let dot = fp.pin1_mark.map(|m| at.apply(m)).map(|p| Block::new(p, p, PIN1_DOT_MM / 2.0 + INK_GAP_MM));
+        let turned = |v: Point| {
+            let (o, p) = (at.apply((0.0, 0.0)), at.apply(v));
+            (p.0 - o.0, p.1 - o.1)
+        };
+        let ways = ways_out(fp);
+        let contact = |(p, (out, depth)): (&Pad, &(Point, f64))| Contact { at: at.apply((p.x, p.y)), out: turned(*out), depth: *depth };
+        let contacts = fp.pads.iter().zip(&ways).map(contact).collect();
+        let mut dark = floor.clone();
+        dark[at.layer.index()].extend(&body);
+        dark[at.layer.index()].extend(&dot);
+        let mut s = Stance { floor, body, open, yard: sharp(&fp.courtyard), dark, openings, dot, contacts, ..Stance::default() };
+        s.hull = s.around();
+        s
+    }
+
+    fn of_letters(texts: Vec<Block>, layer: Layer, cost: f64) -> Stance {
+        let mut dark = [Vec::new(), Vec::new()];
+        dark[layer.index()] = texts;
+        let mut s = Stance { dark, cost, ..Stance::default() };
+        s.hull = s.around();
+        s
+    }
+
+    fn around(&self) -> Block {
+        let all = self.dark.iter().flatten().chain(&self.body).chain(self.open.iter().map(|(b, _)| b)).chain(&self.dot);
+        all.copied().reduce(Block::around).expect("an item takes up room")
+    }
+}
+
+/// Letters that have to find room: texts of the source, and the designators of
+/// what is soldered by hand.
+fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) -> Vec<Item> {
+    let mut out = Vec::new();
+    let mut add = |freedom: Freedom, layer: Layer, home: Pose, stances: Vec<Stance>| {
+        out.push(Item { part: None, freedom, layer, stances, home, body: (0.0, 0.0), reaches_out: false, small: false, apron: 0.0 })
+    };
+    let nowhere = Pose { x: 0.0, y: 0.0, turn: 0 };
+    let size = |text: &str| {
+        let r = &d.board.rules;
+        (font::width(text) * r.silk_text_mm + r.silk_width_mm, r.silk_text_mm + r.silk_width_mm)
+    };
+    // Names of pins, by item: with their pads and sizes.
+    let mut pins: BTreeMap<usize, Vec<(usize, Size)>> = BTreeMap::new();
+    for t in &d.board.texts {
+        match t.place {
+            TextPlace::At { x_mm, y_mm, rot_deg } => {
+                let home = Pose { x: x_mm, y: y_mm, turn: 0 };
+                let (w, h) = size(&t.text);
+                let area = RectMm { x0: -w / 2.0, y0: -h / 2.0, x1: w / 2.0, y1: h / 2.0 };
+                let at = Placement { part: 0, x_mm: 0.0, y_mm: 0.0, rot_deg, layer: Layer::Top };
+                let text = blocks(&at, &Claim { area, corner_mm: 0.0 });
+                add(Freedom::Fixed, Layer::Top, home, vec![Stance::of_letters(text, Layer::Top, 0.0); 4]);
+            }
+            TextPlace::Near { part, pin } => {
+                let Some(i) = index(part) else { continue };
+                match pin.and_then(|pin| pads_of(d, part, pin).first().copied()) {
+                    Some(pad) => pins.entry(i).or_default().push((pad, size(&t.text))),
+                    None => add(Freedom::Beside(i), Layer::Top, nowhere, name(&parts[i], size(&t.text), Layer::Top)),
+                }
+            }
+        }
+    }
+    for (i, texts) in pins {
+        add(Freedom::Beside(i), Layer::Top, nowhere, names_of_pins(&parts[i], &texts, Layer::Top));
+    }
+    for (i, item) in parts.iter().enumerate() {
+        let part = &d.parts[item.part.expect("only parts so far")];
+        if part.source.by_hand {
+            add(Freedom::Beside(i), item.layer, nowhere, name(item, size(&part.refdes), item.layer));
+        }
+    }
+    out
+}
+
+/// Everything of a part that letters cannot stand on.
+fn visible(s: &Stance) -> Area {
+    let b = s.dark.iter().flatten().copied().reduce(Block::around).expect("a part takes up room");
+    ((b.x0, b.y0), (b.x1, b.y1))
+}
+
+/// Where a text of this size is that stands there.
+fn letters_at(s: &Spot, size: Size) -> Block {
+    let (w, h) = spots::turned(size, s.upright);
+    Block::new((s.at.0 - w / 2.0, s.at.1 - h / 2.0), (s.at.0 + w / 2.0, s.at.1 + h / 2.0), 0.0)
+}
+
+/// All places for a text at a part: four stances each, for the quarter turns of
+/// the part.
+fn name(item: &Item, size: Size, layer: Layer) -> Vec<Stance> {
+    let spots = [0, 1, 2, 3].map(|turn| spots::around(visible(&item.stances[turn]), size, LETTER_GAP_MM));
+    let stance = |k: usize| {
+        let s = &spots[k % 4][k / 4];
+        Stance::of_letters(vec![letters_at(s, size)], layer, s.cost)
+    };
+    (0..4 * spots[0].len()).map(stance).collect()
+}
+
+/// The names of pins stand all on the same side of their part.
+fn names_of_pins(item: &Item, texts: &[(usize, Size)], layer: Layer) -> Vec<Stance> {
+    /// Worse than any detour.
+    const ENTANGLED: f64 = 100.0;
+    /// Pads on their other side have to be farther away than the pins.
+    const ALOOF_MM: f64 = 0.5;
+    let spots = [0, 1, 2, 3].map(|turn| {
+        let s = &item.stances[turn];
+        texts.iter().map(|(pad, size)| spots::beside(s.contacts[*pad].at, visible(s), *size, LETTER_GAP_MM)).collect::<Vec<_>>()
+    });
+    let stance = |k: usize| {
+        let all = spots[k % 4].iter().map(|s| &s[k / 4]);
+        let blocks: Vec<Block> = all.clone().zip(texts).map(|(s, (_, size))| letters_at(s, *size)).collect();
+        let entangled = blocks.iter().enumerate().any(|(i, a)| blocks[..i].iter().any(|b| a.gap(b) < LETTER_GAP_MM));
+        let cost = if entangled { ENTANGLED } else { all.map(|s| s.cost).fold(0.0, f64::max) };
+        Stance::of_letters(blocks.iter().map(|b| Block { round: ALOOF_MM, ..*b }).collect(), layer, cost)
+    };
+    (0..4 * spots[0][0].len()).map(stance).collect()
+}
+
+/// For every pad the direction in which tracks leave it, and how far it is
+/// across the part the other way.
+fn ways_out(fp: &Footprint) -> Vec<(Point, f64)> {
+    const FLUSH: f64 = 0.1;
+    let copper = fp.pads.iter().filter(|p| p.kind != PadKind::Npth);
+    let around = copper.map(|p| Block::new((p.x - p.w / 2.0, p.y - p.h / 2.0), (p.x + p.w / 2.0, p.y + p.h / 2.0), 0.0));
+    let Some(all) = around.reduce(Block::around) else { return vec![((0.0, 0.0), 0.0); fp.pads.len()] };
+    let way = |p: &Pad| {
+        let (left, right) = (p.x - p.w / 2.0 - all.x0 < FLUSH, all.x1 - p.x - p.w / 2.0 < FLUSH);
+        let (low, high) = (p.y - p.h / 2.0 - all.y0 < FLUSH, all.y1 - p.y - p.h / 2.0 < FLUSH);
+        let mut x = f64::from(right) - f64::from(left);
+        let mut y = f64::from(high) - f64::from(low);
+        // A long pad in a corner belongs to the row it stands across.
+        if x != 0.0 && y != 0.0 && p.w != p.h {
+            if p.w > p.h { y = 0.0 } else { x = 0.0 }
+        }
+        let l = (x * x + y * y).sqrt().max(1.0);
+        ((x / l, y / l), if x != 0.0 { all.width() } else { all.height() })
+    };
+    fp.pads.iter().map(way).collect()
+}
+
+/// Indices of the pads that carry a pin.
+fn pads_of(d: &Design, part: PartId, pin: usize) -> Vec<usize> {
+    let names = &d.def(part).pins[pin].pads;
+    let fp = d.footprint(part);
+    (0..fp.pads.len()).filter(|i| names.contains(&fp.pads[*i].num)).collect()
+}
+
+/// Pads of a part on a net.
+fn pads_on(d: &Design, part: PartId, net: Option<NetId>) -> Vec<usize> {
+    let pins = d.parts[part].pins.iter().enumerate().filter(|(_, n)| n.is_some() && **n == net);
+    pins.flat_map(|(pin, _)| pads_of(d, part, pin)).collect()
+}
+
+/// Ground is left out: it becomes an area that is close to everything. So are
+/// capacitors at a pin, whose way to it is a [`TieKind::Loop`].
+fn nets(d: &Design, index: &dyn Fn(PartId) -> Option<usize>, ties: &[Tie]) -> Vec<Net> {
+    let tied =
+        |item: usize, pad: usize| ties.iter().any(|t| t.a == item && matches!(&t.kind, TieKind::Loop { out, .. } if out.0.contains(&pad)));
+    let ends = |net: &nihilo_ir::Net| -> Vec<(usize, usize)> {
+        let pins = net.pins.iter().filter_map(|r| Some((index(r.part)?, *r)));
+        let mut ends: Vec<(usize, usize)> = pins
+            .flat_map(|(item, r)| pads_of(d, r.part, r.pin).into_iter().map(move |p| (item, p)))
+            .filter(|(item, pad)| !tied(*item, *pad))
+            .collect();
+        ends.sort_unstable();
+        ends.dedup();
+        ends
+    };
+    let wired = d.nets.iter().enumerate().filter(|(id, _)| *id != d.ground);
+    wired.map(|(_, n)| Net { ends: ends(n) }).filter(|n| n.ends.len() > 1).collect()
+}
+
+fn ties(d: &Design, parts: &[PartId], index: &dyn Fn(PartId) -> Option<usize>) -> Vec<Tie> {
+    let mut out = Vec::new();
+    for (a, part) in parts.iter().copied().enumerate() {
+        for h in &d.parts[part].hints {
+            match *h {
+                PlacementHint::Near { part: other, pin: Some(pin), within_mm } => {
+                    let Some(b) = index(other) else { continue };
+                    let net = d.parts[other].pins[pin];
+                    let to = pads_of(d, other, pin);
+                    let mut from = pads_on(d, part, net);
+                    if from.is_empty() {
+                        from = (0..d.footprint(part).pads.len()).collect();
+                    }
+                    out.extend(current_loop(d, part, other, net).map(|kind| Tie { a, b, kind }));
+                    out.push(Tie { a, b, kind: TieKind::Reach { from, to, limit: within_mm } });
+                }
+                PlacementHint::Near { part: other, pin: None, within_mm } => {
+                    out.extend(index(other).map(|b| Tie { a, b, kind: TieKind::Close { limit: within_mm } }));
+                }
+                PlacementHint::Away { part: other, at_least_mm } => {
+                    out.extend(index(other).map(|b| Tie { a, b, kind: TieKind::Away { limit: at_least_mm } }));
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
+/// A capacitor or a clamp from a pin to ground: what counts is the whole way of
+/// its current, there and back.
+fn current_loop(d: &Design, part: PartId, chip: PartId, net: Option<NetId>) -> Option<TieKind> {
+    let weight = match d.def(part).class {
+        PartClass::Capacitor => 1.5,
+        PartClass::Diode => 0.75,
+        _ => return None,
+    };
+    let ground = Some(d.ground);
+    let ends = (pads_on(d, part, net), pads_on(d, part, ground));
+    let there = (pads_on(d, chip, net), pads_on(d, chip, ground));
+    if net == ground || ends.0.is_empty() || ends.1.is_empty() || there.0.is_empty() || there.1.is_empty() {
+        return None;
+    }
+    Some(TieKind::Loop { out: (ends.0, there.0), back: (ends.1, there.1), weight })
+}
+
+impl Board {
+    fn new(d: &Design) -> Board {
+        let b = &d.board;
+        Board {
+            width: b.width_mm,
+            height: b.height_mm,
+            corner: b.corner_mm,
+            edge: b.rules.edge_mm,
+            screws: b.holes.iter().map(|h| ((h.x_mm, h.y_mm), h.keepout_mm / 2.0)).collect(),
+            enclosed: d.enclosure.is_some(),
+        }
+    }
+
+    /// Square millimetres on which parts can stand.
+    pub fn surface(&self) -> f64 {
+        const STEP: f64 = 0.2;
+        let rows = |length: f64| (0..(length / STEP) as usize).map(|k| (k as f64 + 0.5) * STEP);
+        let free = |p: Point| {
+            self.beyond(&Block::new(p, p, 0.0), EXCESS_MM) <= 0.0 && self.screws.iter().all(|(c, r)| Block::new(p, p, 0.0).gap_to(*c) > *r)
+        };
+        let count = rows(self.height).map(|y| rows(self.width).filter(|x| free((*x, y))).count()).sum::<usize>();
+        count as f64 * STEP * STEP
+    }
+
+    /// By how much a block reaches beyond the board without a rim of `inset`.
+    fn beyond(&self, b: &Block, inset: f64) -> f64 {
+        let inset = inset + b.round;
+        let (cx, cy) = (self.width / 2.0, self.height / 2.0);
+        let corner = (self.corner - inset).max(0.0);
+        // The corner farthest from the middle of the board.
+        let x = (b.x1 - cx).max(cx - b.x0) - (cx - inset - corner);
+        let y = (b.y1 - cy).max(cy - b.y0) - (cy - inset - corner);
+        let out = if x > 0.0 && y > 0.0 { (x * x + y * y).sqrt() } else { x.max(y) };
+        out - corner
+    }
+
+    /// What it costs that an item stands in screws and beyond the edge.
+    pub fn cost(&self, item: &Item, s: &Stance, p: &Pose) -> Cost {
+        const ROUNDING: f64 = 1e-6;
+        let deepest = |blocks: &mut dyn Iterator<Item = &Block>, depth: &dyn Fn(&Block) -> f64| {
+            let most = blocks.map(|b| depth(&b.shifted(p.x, p.y))).fold(0.0, f64::max);
+            if most > ROUNDING { most + TOUCH_MM } else { 0.0 }
+        };
+        let floor = if item.part.is_none() { &s.dark } else { &s.floor };
+        let hull = s.hull.shifted(p.x, p.y);
+        let (mut sum, mut overhang) = (0.0, 0.0);
+        for (centre, radius) in &self.screws {
+            if hull.gap_to(*centre) < *radius {
+                sum += deepest(&mut floor.iter().flatten().chain(&s.body).chain(&s.dot), &|b| radius - b.gap_to(*centre));
+            }
+        }
+        if item.reaches_out {
+            sum += deepest(&mut s.openings.iter().flatten(), &|b| self.beyond(b, self.edge));
+        } else if self.beyond(&hull, EXCESS_MM) > 0.0 {
+            sum += deepest(&mut floor.iter().flatten(), &|b| self.beyond(b, EXCESS_MM));
+            let out = deepest(&mut s.body.iter(), &|b| self.beyond(b, 0.0));
+            if self.enclosed { sum += out } else { overhang = out }
+        }
+        sum += deepest(&mut s.dot.iter(), &|b| self.beyond(b, 0.0));
+        match item.part {
+            Some(_) => Cost { hard: sum, soft: s.cost + super::cost::OVERHANG * overhang },
+            None => Cost { hard: 0.0, soft: s.cost + super::cost::UNREADABLE * sum },
+        }
+    }
+}
