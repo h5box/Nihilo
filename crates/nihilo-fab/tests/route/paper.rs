@@ -48,9 +48,12 @@ pub fn numbers(d: &Design, l: &Layout) -> Value {
     })
 }
 
-/// What KiCad finds on the boards in a directory, by name; `None` where KiCad
-/// is not installed.
-pub fn kicad(dir: &Path) -> Option<Vec<(String, Vec<(String, String)>)>> {
+/// Findings as pairs of kind and description, by name of the board.
+pub type Findings = Vec<(String, Vec<(String, String)>)>;
+
+/// What KiCad finds on the boards in a directory; `None` where KiCad is not
+/// installed.
+pub fn kicad(dir: &Path) -> Option<Findings> {
     let python = "/usr/bin/python3";
     let there = Command::new(python).args(["-c", "import pcbnew"]).output().is_ok_and(|o| o.status.success());
     if !there {
@@ -58,7 +61,9 @@ pub fn kicad(dir: &Path) -> Option<Vec<(String, Vec<(String, String)>)>> {
         return None;
     }
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/route/kicad.py");
-    let o = Command::new(python).arg(script).arg(dir).output().expect("python runs");
+    // KiCad 7 itself crashes now and then; that says nothing about the boards.
+    let run = || Command::new(python).arg(&script).arg(dir).output().expect("python runs");
+    let o = (0..4).map(|_| run()).find(|o| o.status.code().is_some()).expect("KiCad does not crash every time");
     let text = String::from_utf8_lossy(&o.stdout).into_owned();
     assert!(o.status.success(), "{text}\n{}", String::from_utf8_lossy(&o.stderr));
     let line = |l: &str| {

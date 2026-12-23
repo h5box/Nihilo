@@ -18,6 +18,7 @@ pub fn audit(d: &Design, l: &Layout) -> Vec<String> {
         to_holes(d, &pieces, &holes, &mut out);
         to_board(d, l, layer, &pieces, &mut out);
         keepouts(d, l, layer, &mut out);
+        bridges(d, l, layer, &mut out);
         poured(d, l, layer, &pieces, &holes, &mut out);
     }
     drilled(d, &holes, &mut out);
@@ -113,6 +114,35 @@ fn keepouts(d: &Design, l: &Layout, layer: Layer, out: &mut Vec<String>) {
             for pour in l.pours.iter().filter(|x| k.pour && x.layer == layer) {
                 if distance(&pour.polygons, &area) == 0.0 {
                     out.push(format!("the pour reaches into the keep-out of {}", d.parts[p.part].path));
+                }
+            }
+        }
+    }
+}
+
+/// A track across the narrow gap between two pads of a part looks like a solder
+/// bridge, whatever its net.
+fn bridges(d: &Design, l: &Layout, layer: Layer, out: &mut Vec<String>) {
+    let r = &d.board.rules;
+    for p in l.placements.iter().filter(|p| p.layer == layer) {
+        let pads: Vec<Shape> = d.footprint(p.part).pads.iter().filter(|x| x.kind == PadKind::Smd).map(|x| place::pad(p, x)).collect();
+        for (i, a) in pads.iter().enumerate() {
+            for b in &pads[i + 1..] {
+                let gap = a.distance(b);
+                if gap == 0.0 || gap >= r.track_mm + 2.0 * r.clearance_mm {
+                    continue;
+                }
+                // On the shortest ways from pad to pad both distances add up to the gap.
+                let between = |t: &&Track| {
+                    let n = ((t.to.0 - t.from.0).hypot(t.to.1 - t.from.1) / 0.02).ceil();
+                    let at = |k: usize| (t.from.0 + (t.to.0 - t.from.0) * k as f64 / n, t.from.1 + (t.to.1 - t.from.1) * k as f64 / n);
+                    (0..=n as usize).map(at).any(|q| {
+                        let (to_a, to_b) = (a.distance_to(q), b.distance_to(q));
+                        to_a.min(to_b) > 0.01 && to_a + to_b < gap + 1e-4
+                    })
+                };
+                for t in l.tracks.iter().filter(|t| t.layer == layer).filter(between) {
+                    out.push(format!("a track of {} runs between two pads of {}", d.nets[t.net].name, d.parts[p.part].path));
                 }
             }
         }
@@ -357,6 +387,9 @@ pub struct Quality {
     pub plane: f64,
     /// Pieces of ground on the upper and on the lower side.
     pub pieces: [usize; 2],
+    /// Tracks on the upper side that lead across a track below, which cuts the
+    /// ground under them.
+    pub crossings: usize,
     /// Millimetres of supply tracks narrower than `power-track` that are more than
     /// 1 mm away from their pads.
     pub narrow_mm: f64,
@@ -378,6 +411,11 @@ pub fn quality(d: &Design, l: &Layout) -> Quality {
         if p.layer == Layer::Bottom {
             q.plane = area(&p.polygons) / area(&[board.clone().into()]);
         }
+    }
+    let cuts = |t: &&Track| Some(t.net) != poured && t.layer == Layer::Bottom;
+    for t in l.tracks.iter().filter(|t| Some(t.net) != poured && t.layer == Layer::Top) {
+        let crossed = |b: &&Track| b.net != t.net && nihilo_geom::segments(t.from, t.to, b.from, b.to) == 0.0;
+        q.crossings += l.tracks.iter().filter(cuts).filter(crossed).count();
     }
     let r = &d.board.rules;
     for t in l.tracks.iter().filter(|t| d.nets[t.net].is_supply() && t.width_mm < r.power_track_mm - 1e-9) {

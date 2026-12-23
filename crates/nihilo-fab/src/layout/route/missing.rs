@@ -2,9 +2,9 @@
 
 use super::net::Sets;
 use super::scene::Scene;
-use crate::layout::pour::{Anchor, Fill};
-use nihilo_geom::{Shape, point_segment, segments};
-use nihilo_ir::{Layout, NetId, Track, Unrouted};
+use crate::layout::pour::{Anchor, Fill, are_one};
+use nihilo_geom::{Shape, TOLERANCE_MM, point_segment, segments};
+use nihilo_ir::{Layout, NetId, Polygon, Track, Unrouted};
 
 /// Rounding of coordinates.
 const TOUCH_MM: f64 = 1e-5;
@@ -12,6 +12,11 @@ const TOUCH_MM: f64 = 1e-5;
 /// The shortest connections that would join what is still apart.
 pub fn missing(s: &Scene, l: &Layout, fills: &[Fill]) -> Vec<Unrouted> {
     (0..s.kinds.len()).flat_map(|net| of_net(s, l, fills, net)).collect()
+}
+
+fn lie_on_each_other(a: &Shape, b: &Shape, half: f64) -> bool {
+    let copper = |s: &Shape| [Polygon::from(s.polygon(TOLERANCE_MM))];
+    a.distance(b) == 0.0 && are_one(&copper(a), &copper(b), half)
 }
 
 fn of_net(s: &Scene, l: &Layout, fills: &[Fill], net: NetId) -> Vec<Unrouted> {
@@ -25,7 +30,7 @@ fn of_net(s: &Scene, l: &Layout, fills: &[Fill], net: NetId) -> Vec<Unrouted> {
     for (i, a) in pads.iter().map(|p| &s.pads[*p]).enumerate() {
         for (j, b) in pads.iter().map(|p| &s.pads[*p]).enumerate().skip(i + 1) {
             let same_side = (0..2).any(|side| a.on[side] && b.on[side]);
-            if same_side && a.core(rim).distance(&b.core(rim)) < TOUCH_MM {
+            if same_side && lie_on_each_other(&a.shape, &b.shape, s.board.rules.track_mm / 2.0) {
                 sets.join(i, j);
             }
         }

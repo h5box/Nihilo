@@ -1,15 +1,19 @@
 //! Keeps the ground in one piece: finds out what the areas on both sides will
 //! connect, joins what they leave apart, and stitches the two sides together.
 
-use super::negotiate::Router;
+use super::negotiate::{PUSH, Router};
 use super::net::{Net, Sets};
 use super::raster::{FREE, Raster, owner};
 use super::scene::{CLEAR_OF_KEEPOUT, Scene};
 use super::search::{End, Errand, HARD, Path};
 use nihilo_geom::{Point, Shape};
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
 
 /// Nothing is poured here.
 const BARE: u32 = u32::MAX;
+/// Filled, but not yet known to belong to a piece.
+const FRESH: u32 = u32::MAX - 1;
 /// Way over the copper of one side to the nearest connection to the other.
 const STITCH_MM: f64 = 6.0;
 /// Smaller areas without any pad are not worth a via.
@@ -23,8 +27,8 @@ const HEAT_MM: f64 = 2.0;
 /// for every place that somebody else uses.
 const LIMIT: u32 = 8000;
 const PRESSURE: u32 = 60;
-/// The pressure under which the others then look for new places.
-const PUSH: u32 = 200;
+/// How often the others are asked to move for it.
+const JOINS: usize = 8;
 
 /// Nodes where no area may be although a track may: `true` for each.
 pub fn bare(s: &Scene, r: &Raster) -> Vec<bool> {
@@ -90,8 +94,14 @@ impl Areas {
     }
 }
 
-/// Filled, but not yet known to belong to a piece.
-const FRESH: u32 = u32::MAX - 1;
+/// What of a poured net is connected: a number for every piece of its areas,
+/// every pad, every chain and link, and the group with the most pads.
+struct Groups {
+    of_pieces: Vec<usize>,
+    of_pads: Vec<usize>,
+    of_paths: Vec<usize>,
+    main: usize,
+}
 
 impl Router<'_> {
     /// Joins pieces of the ground that contain pads. Tells whether anything had to
@@ -102,7 +112,7 @@ impl Router<'_> {
         for _ in 0..JOINS {
             self.lift(n);
             let hard = self.link(n, HARD);
-            let soft = !hard && self.link(n, PRESSURE);
+            let soft = !hard && self.search.effort < self.patience && self.link(n, PRESSURE);
             self.lay(n);
             if soft {
                 self.settle(order, PUSH);
@@ -118,63 +128,62 @@ impl Router<'_> {
     pub fn prune_links(&mut self) {
         let Some(n) = self.ground else { return };
         self.lift(n);
-        let split = |router: &Self| {
-            let net = &router.nets[n];
-            let areas = Areas::new(&router.raster, &router.bare, owner(Some(net.id)));
-            let first = areas.size.len();
-            let mut groups = router.ground_groups(net, &areas).0[first..first + net.pads.len()].to_vec();
-            groups.sort_unstable();
-            groups.dedup();
-            groups.len()
+        let areas = self.areas(n);
+        let groups = |router: &Self| {
+            let mut pads = router.ground_groups(&router.nets[n], &areas).of_pads;
+            pads.sort_unstable();
+            pads.dedup();
+            pads.len()
         };
-        let needed = if self.nets[n].links.is_empty() { 0 } else { split(self) };
+        let fewest = groups(self);
         for i in (0..self.nets[n].links.len()).rev() {
             let link = self.nets[n].links.remove(i);
-            if split(self) > needed {
+            if groups(self) > fewest {
                 self.nets[n].links.insert(i, link);
             }
         }
         self.lay(n);
     }
 
+    /// The areas of a net that is not on the board at the moment.
+    fn areas(&self, n: usize) -> Areas {
+        Areas::new(&self.raster, &self.bare, owner(Some(self.nets[n].id)))
+    }
+
     /// Finds a way from every loose group of ground pads to the largest one.
     fn link(&mut self, n: usize, pressure: u32) -> bool {
+        let areas = self.areas(n);
         let mut found = false;
         // Every way joins two groups; the others are looked at again after it.
-        for _ in 0..self.nets[n].pads.len() {
-            let net = &self.nets[n];
-            let areas = Areas::new(&self.raster, &self.bare, owner(Some(net.id)));
-            let (groups, main) = self.ground_groups(net, &areas);
-            let pads = areas.size.len()..areas.size.len() + net.pads.len();
-            let loose: Vec<usize> = groups[pads].iter().copied().filter(|g| *g != main).collect();
-            let mut tried: Vec<usize> = Vec::new();
-            let mut path = None;
-            for g in loose {
-                if path.is_none() && !tried.contains(&g) {
-                    tried.push(g);
-                    let from = self.ground_ends(net, &areas, &groups, g);
-                    let to = self.ground_ends(net, &areas, &groups, main);
-                    let vias = net.vias(&self.raster);
-                    let e = Errand {
-                        from: &from,
-                        to: &to,
-                        vias: &vias,
-                        limit: LIMIT.saturating_mul(pressure.min(PRESSURE)),
-                        ..net.errand(pressure)
-                    };
-                    path = self.search.quick(&self.raster, &self.calm, &self.prices, &e);
-                }
-            }
-            let Some((path, _)) = path else { break };
+        while let Some(path) = self.next_link(n, &areas, pressure) {
             self.nets[n].links.push(path);
             found = true;
         }
         found
     }
 
-    /// For every piece of the areas, every pad and every path the number of its
-    /// group, and the group with the most pads.
-    fn ground_groups(&self, net: &Net, areas: &Areas) -> (Vec<usize>, usize) {
+    fn next_link(&mut self, n: usize, areas: &Areas, pressure: u32) -> Option<Path> {
+        let net = &self.nets[n];
+        let groups = self.ground_groups(net, areas);
+        let mut loose: Vec<usize> = groups.of_pads.iter().copied().filter(|g| *g != groups.main).collect();
+        loose.sort_unstable();
+        loose.dedup();
+        if loose.is_empty() {
+            return None;
+        }
+        let (to, vias) = (self.ground_ends(net, areas, &groups, groups.main), net.vias(&self.raster));
+        let limit = LIMIT * pressure.min(PRESSURE);
+        for g in loose {
+            let from = self.ground_ends(net, areas, &groups, g);
+            let e = Errand { from: &from, to: &to, vias: &vias, limit, ..net.errand(pressure) };
+            if let Some((path, _)) = self.search.quick(&self.raster, &self.calm, &self.prices, &e) {
+                return Some(path);
+            }
+        }
+        None
+    }
+
+    fn ground_groups(&self, net: &Net, areas: &Areas) -> Groups {
         let r = &self.raster;
         let (pieces, pads) = (areas.size.len(), net.pads.len());
         let mut sets = Sets::new(pieces + pads + net.chains.len() + net.links.len());
@@ -196,11 +205,13 @@ impl Router<'_> {
                 areas.at(r, end).for_each(|p| sets.join(p, pieces + i));
             }
         }
-        let (groups, count) = sets.numbers();
+        let (mut of_pieces, count) = sets.numbers();
+        let of_paths = of_pieces.split_off(pieces + pads);
+        let of_pads = of_pieces.split_off(pieces);
         let mut members = vec![0; count];
-        groups[pieces..pieces + pads].iter().for_each(|g| members[*g] += 1);
-        let main = (0..count).max_by_key(|g| (members[*g], std::cmp::Reverse(*g))).unwrap_or(0);
-        (groups, main)
+        of_pads.iter().for_each(|g| members[*g] += 1);
+        let main = (0..count).max_by_key(|g| (members[*g], Reverse(*g))).unwrap_or(0);
+        Groups { of_pieces, of_pads, of_paths, main }
     }
 
     /// Nodes at the outer ends of the spokes that there is room for.
@@ -226,15 +237,13 @@ impl Router<'_> {
     }
 
     /// All nodes of a group, as beginnings or ends of a way.
-    fn ground_ends(&self, net: &Net, areas: &Areas, groups: &[usize], g: usize) -> Vec<End> {
-        let (r, pieces, pads) = (&self.raster, areas.size.len(), net.pads.len());
+    fn ground_ends(&self, net: &Net, areas: &Areas, groups: &Groups, g: usize) -> Vec<End> {
+        let r = &self.raster;
         let mut nodes: Vec<u32> = Vec::new();
-        for (i, p) in net.chains.iter().chain(&net.links).enumerate().filter(|(i, _)| groups[pieces + pads + i] == g) {
-            let _ = i;
-            nodes.extend(&p.nodes);
-        }
-        (0..pads).filter(|i| groups[pieces + i] == g).for_each(|i| nodes.extend(&net.inner[i]));
-        for (k, _) in areas.piece.iter().enumerate().filter(|(_, p)| **p != BARE && groups[**p as usize] == g) {
+        let paths = net.chains.iter().chain(&net.links).zip(&groups.of_paths);
+        paths.filter(|(_, group)| **group == g).for_each(|(p, _)| nodes.extend(&p.nodes));
+        net.inner.iter().zip(&groups.of_pads).filter(|(_, group)| **group == g).for_each(|(inner, _)| nodes.extend(inner));
+        for (k, _) in areas.piece.iter().enumerate().filter(|(_, p)| **p != BARE && groups.of_pieces[**p as usize] == g) {
             nodes.extend([k as u32, k as u32 + 1, (k + r.nx) as u32, (k + r.nx) as u32 + 1]);
         }
         nodes.sort_unstable();
@@ -248,9 +257,8 @@ impl Router<'_> {
     pub fn stitch(&mut self) {
         let Some(n) = self.ground else { return };
         self.lift(n);
-        let net = &self.nets[n];
-        let mut s = Stitcher::new(self, net);
-        for pad in net.pads.iter().map(|p| &self.scene.pads[*p]).filter(|p| p.hot && !p.through) {
+        let mut s = Stitcher::new(self, n);
+        for pad in self.nets[n].pads.iter().map(|p| &self.scene.pads[*p]).filter(|p| p.hot && !p.through) {
             s.spread_heat(&pad.shape);
         }
         s.fill(TIDY_MM, 0.0);
@@ -266,9 +274,6 @@ fn along(a: Point, b: Point, t: f64) -> Point {
     (a.0 + t * (b.0 - a.0), a.1 + t * (b.1 - a.1))
 }
 
-/// How often pieces are joined and the others moved out of the way for it.
-const JOINS: usize = 8;
-
 struct Stitcher<'a> {
     r: &'a Raster,
     who: u16,
@@ -277,23 +282,36 @@ struct Stitcher<'a> {
     live: Vec<bool>,
     /// Steps over the copper from each cell to the nearest connection.
     far: Vec<u32>,
-    vias: Vec<u32>,
+    /// Nodes of the upper side that are too close to a via of the net itself.
+    taken: Vec<bool>,
     new: Vec<usize>,
 }
 
 impl<'a> Stitcher<'a> {
-    fn new(router: &'a Router, net: &Net) -> Stitcher<'a> {
-        let r = &router.raster;
-        let who = owner(Some(net.id));
-        let areas = Areas::new(r, &router.bare, who);
-        let (groups, main) = router.ground_groups(net, &areas);
-        let live = groups[..areas.size.len()].iter().map(|g| *g == main).collect();
+    fn new(router: &'a Router, n: usize) -> Stitcher<'a> {
+        let (r, net) = (&router.raster, &router.nets[n]);
+        let areas = router.areas(n);
+        let groups = router.ground_groups(net, &areas);
+        let mut s = Stitcher {
+            r,
+            who: owner(Some(net.id)),
+            live: groups.of_pieces.iter().map(|g| *g == groups.main).collect(),
+            far: vec![u32::MAX; areas.piece.len()],
+            taken: vec![false; r.side()],
+            areas,
+            new: Vec::new(),
+        };
         let vias = net.vias(r);
-        let mut s = Stitcher { r, who, live, far: vec![u32::MAX; areas.piece.len()], areas, vias, new: Vec::new() };
-        let mut starts: Vec<usize> = s.vias.iter().flat_map(|k| [*k as usize, *k as usize + r.side()]).collect();
+        let mut starts: Vec<usize> = vias.iter().flat_map(|k| [*k as usize, *k as usize + r.side()]).collect();
         starts.extend(net.pads.iter().flat_map(|pad| router.spoke_ends(net, *pad)));
         s.reach(&starts);
+        vias.into_iter().for_each(|k| s.take(k as usize));
         s
+    }
+
+    fn take(&mut self, via: usize) {
+        let around = self.r.around(&Shape::disc(self.r.point(via), 0.0), self.r.via_apart);
+        around.filter(|k| self.r.too_close(via, *k)).for_each(|k| self.taken[k] = true);
     }
 
     /// Lets the distances know of new connections at these nodes.
@@ -327,20 +345,19 @@ impl<'a> Stitcher<'a> {
         let r = self.r;
         let v = r.vias[k];
         let around = |k: usize| [k, k - 1, k - r.nx, k - r.nx - 1].iter().all(|c| self.areas.piece[*c] != BARE);
-        v.busy == 0
-            && (v.owner == FREE || v.owner == self.who)
-            && around(k)
-            && around(k + r.side())
-            && !self.vias.iter().any(|v| r.too_close(*v as usize, k))
+        v.busy == 0 && (v.owner == FREE || v.owner == self.who) && around(k) && around(k + r.side()) && !self.taken[k]
     }
 
-    fn add(&mut self, k: usize) {
+    /// Puts a via here; tells whether that connected a further piece.
+    fn add(&mut self, k: usize) -> bool {
+        let mut woke = false;
         for node in [k, k + self.r.side()] {
-            self.live[self.areas.piece[node] as usize] = true;
+            woke |= !std::mem::replace(&mut self.live[self.areas.piece[node] as usize], true);
         }
-        self.vias.push(k as u32);
+        self.take(k);
         self.new.push(k);
         self.reach(&[k, k + self.r.side()]);
+        woke
     }
 
     /// Puts a via where the way to the next one is longest, again and again.
@@ -348,23 +365,34 @@ impl<'a> Stitcher<'a> {
     fn fill(&mut self, raster: f64, at_least: f64) {
         let r = self.r;
         let every = ((raster / r.pitch).round() as usize).max(1);
-        let worth = (WORTH_MM2 / r.pitch.powi(2)) as usize;
         let limit = (STITCH_MM.max(at_least) / r.pitch) as u32;
         let rows = (1..r.ny - 1).step_by(every).flat_map(|j| (1..r.nx - 1).step_by(every).map(move |i| j * r.nx + i));
-        let mut sites: Vec<usize> = rows.filter(|k| self.fits(*k)).collect();
-        loop {
-            let score = |k: usize| {
-                let side = |k: usize| match self.far[k] {
-                    u32::MAX if self.areas.size[self.areas.piece[k] as usize] < worth => 0,
-                    far => far.min(10 * limit),
-                };
-                side(k).max(side(k + r.side()))
-            };
-            sites.retain(|k| score(*k) > limit && self.fits(*k));
-            let live = sites.iter().copied().filter(|k| self.lives(*k));
-            let Some(best) = live.max_by_key(|k| (score(*k), std::cmp::Reverse(*k))) else { return };
-            self.add(best);
+        // Every via only shortens ways, so an old score is never too low.
+        let mut sites: BinaryHeap<(u32, Reverse<usize>)> = rows.filter(|k| self.fits(*k)).map(|k| (self.score(k), Reverse(k))).collect();
+        let mut asleep = Vec::new();
+        while let Some((before, Reverse(k))) = sites.pop() {
+            let score = self.score(k);
+            if score <= limit || !self.fits(k) {
+                continue;
+            }
+            if score < before {
+                sites.push((score, Reverse(k)));
+            } else if !self.lives(k) {
+                asleep.push((score, Reverse(k)));
+            } else if self.add(k) {
+                sites.extend(asleep.drain(..));
+            }
         }
+    }
+
+    /// The longer way of both sides from a node to the next connection.
+    fn score(&self, k: usize) -> u32 {
+        let worth = (WORTH_MM2 / self.r.pitch.powi(2)) as usize;
+        let side = |k: usize| match self.far[k] {
+            u32::MAX if self.areas.size[self.areas.piece[k] as usize] < worth => 0,
+            far => far,
+        };
+        side(k).max(side(k + self.r.side()))
     }
 
     /// Puts vias right beside a pad.

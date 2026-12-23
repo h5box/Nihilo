@@ -7,6 +7,9 @@ use nihilo_ir::*;
 pub const VIA_TO_OWN_PAD: f64 = 0.1;
 /// Beyond exact contact with a keep-out, where touching would count as inside.
 pub const CLEAR_OF_KEEPOUT: f64 = 0.002;
+/// Round corners reach the factory and other programs as arcs that they compute
+/// anew, or as polygons.
+const ROUND_EDGE: f64 = 0.002;
 /// How far a spoke reaches into the area, so that the two surely become one.
 const SPOKE_OVERLAP: f64 = 0.03;
 
@@ -65,6 +68,17 @@ impl Terminal {
         let rim = rim.min(0.3 * self.size.0.min(self.size.1));
         let size = (self.size.0 - 2.0 * rim, self.size.1 - 2.0 * rim);
         Shape::rect(self.at, size, self.rot_deg, (self.corner - rim).max(0.0))
+    }
+
+    /// Where the way from the middle to a point outside leaves the copper.
+    pub fn rim(&self, to: Point) -> Point {
+        let at = |t: f64| (self.at.0 + t * (to.0 - self.at.0), self.at.1 + t * (to.1 - self.at.1));
+        let (mut near, mut far) = (0.0, 1.0);
+        while far - near > 1e-4 {
+            let t = (near + far) / 2.0;
+            if self.shape.distance_to(at(t)) == 0.0 { near = t } else { far = t }
+        }
+        at(near)
     }
 
     /// Where spokes from a pad with a hole meet the area around it: straight
@@ -191,7 +205,9 @@ impl<'a> Scene<'a> {
     /// Whether a disc of this radius at `p` stays far enough from the edge.
     pub fn inside(&self, p: Point, radius: f64) -> bool {
         let b = self.board;
-        let inset = b.rules.edge_mm + radius;
+        let corner = |x: f64, size: f64| x.min(size - x) < b.corner_mm + ROUND_EDGE;
+        let curved = b.corner_mm > 0.0 && corner(p.0, b.width_mm) && corner(p.1, b.height_mm);
+        let inset = b.rules.edge_mm + radius + if curved { ROUND_EDGE } else { 0.0 };
         let corner = (b.corner_mm - inset).max(0.0);
         let half = (b.width_mm / 2.0 - inset, b.height_mm / 2.0 - inset);
         if half.0 < 0.0 || half.1 < 0.0 {
