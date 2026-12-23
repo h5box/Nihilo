@@ -2,6 +2,7 @@
 //! what to do about it.
 
 use super::attack::{Attack, Cause, During, volts};
+use super::device::rails;
 use super::harm::{self, HEAT_SECONDS};
 use super::lists::Facts;
 use super::proof::Proof;
@@ -212,11 +213,15 @@ fn clamp_limit(d: &Design, o: &Overload) -> Option<f64> {
 fn cure(facts: &Facts, a: &Attack, o: &Overload) -> String {
     let d = facts.d;
     match (&a.cause, o.what) {
-        (Cause::Spark { contact, .. }, _) => format!(
-            "put a TVS diode (`diode/smf5v0a`) from {contact} to ground, right at the connector, and a series resistor of 100 ohm or more \
-             between it and {}",
-            o.subject
-        ),
+        (Cause::Spark { contact, net }, _) => {
+            // A clamp for supplies would be 1200 pF on a signal.
+            let clamp = if rails(d).any(|(rail, ..)| rail == *net) { "diode/smf5v0a" } else { "diode/esd5z5v0" };
+            format!(
+                "put a TVS diode (`{clamp}`) from {contact} to ground, right at the connector, and a series resistor of 100 ohm or more \
+                 between it and {}",
+                o.subject
+            )
+        }
         (Cause::Wire { contact, volts: v, .. }, "current through the protection") => {
             // The resistance there is, from the current that flows.
             let driving = (v.abs() - PROTECTION_VOLTS).max(0.5);

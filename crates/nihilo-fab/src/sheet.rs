@@ -136,7 +136,13 @@ impl<'a> Sheet<'a> {
             number(b.height_mm)
         ));
         let mut rows: Vec<[String; 2]> = Vec::new();
-        let words: Vec<String> = b.texts.iter().map(|t| format!("\"{}\"", t.text)).collect();
+        let mut words: Vec<String> = Vec::new();
+        for text in &b.texts {
+            let word = format!("\"{}\"", text.text);
+            if !words.contains(&word) {
+                words.push(word);
+            }
+        }
         if !words.is_empty() {
             rows.push([side_name(Layer::Top).into(), format!("the words {} can be read, they are not mirrored", words.join(", "))]);
         }
@@ -514,7 +520,10 @@ impl<'a> Sheet<'a> {
         }
         let load = if d.mcu().is_some() { "Load the program from `firmware/` and test" } else { "Test" };
         let before = if d.enclosure.is_some() { ", before you close the enclosure" } else { "" };
-        todo.push(format!("{load} every board as the plan in `test/` says{before}."));
+        todo.push(format!(
+            "{load} every board{before}: `python3 test/test.py` leads through it and keeps the list. With `--practise` it shows how, without \
+             any board."
+        ));
         p.list(todo);
     }
 

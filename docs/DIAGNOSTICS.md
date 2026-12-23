@@ -843,7 +843,8 @@ A contact discharge of 4 or 8 kV into a contact of a connector (IEC 61000-4-2: 1
 rated for: `esd-hbm` volts across 1500 ohm, and the charge of 100 pF at that voltage; 2 kV
 where the datasheet says nothing. Or it exceeds the `absolute` voltage of a pin without
 protection, or the `esd-contact` rating of a part that is there to take it. A TVS diode from
-the contact to ground, right at the connector (`diode/smf5v0a`), takes the spark; a series
+the contact to ground, right at the connector, takes the spark: `diode/esd5z5v0` for signals,
+`diode/smf5v0a` for supplies, whose capacitance would be too much for a signal. A series
 resistor behind it keeps the rest away from the chip. `data.value` and `data.limit` are the
 two numbers.
 

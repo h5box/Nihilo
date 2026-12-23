@@ -146,6 +146,10 @@ fn stages(s: &Sound, o: &LayoutOptions, found: &mut Diags, w: &mut Watch) -> Opt
     // The long ones, once everything else is fine.
     let attacks = take(nihilo_lab::redteam(&s.project, d, &RedteamOptions::default(), w), found)?;
     found.extend(redteam::findings(&attacks));
+    // The test belongs to a circuit that is going to change now.
+    if found.has_errors() {
+        return None;
+    }
     let plan = take(test_plan(&s.project, d, &layout, firmware.as_ref(), w), found)?;
     plan.notes.iter().for_each(|n| found.push(n.clone()));
     let jig = take(jig(d, &layout, &plan), found)?;

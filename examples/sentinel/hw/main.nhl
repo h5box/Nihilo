@@ -9,6 +9,7 @@ use led/indicator
 use switch/ts1187a
 use sounder/mlt8530
 use connector/header
+use diode/esd5z5v0
 use power/usb-c-3v3
 use world/usb-host
 use world/terminal
@@ -52,12 +53,16 @@ device Sentinel {
     mcu.adc(vsense) -- cs: Cap(100nF) -- GND
 
     // Serial link: console, factory test, or the next device. The resistors
-    // survive a cable plugged into the wrong place.
+    // survive a cable plugged into the wrong place, the diodes a spark from a
+    // finger. Ground is at both ends: a flat cable turned round joins TX to RX,
+    // and there is no supply that somebody could feed from outside.
     link: Header4
     link.P1 -- GND
     mcu.uart(serial).tx -- rtx: Res(1k) -- link.P2
     mcu.uart(serial).rx -- rrx: Res(1k) -- link.P3
-    link.P4 -- V3V3
+    link.P2 -- dtx: Esd5z5v0 -- GND
+    link.P3 -- drx: Esd5z5v0 -- GND
+    link.P4 -- GND
 
     harness {
         host: UsbHost
@@ -78,11 +83,13 @@ device Sentinel {
         place link edge right at 19mm
         place oled at 25mm 23.6mm
         place env away usb.ldo 12mm
+        place dtx near link.P2 within 6mm
+        place drx near link.P3 within 6mm
 
         text "GND" near link.P1
         text "TX" near link.P2
         text "RX" near link.P3
-        text "3V3" near link.P4
+        text "GND" near link.P4
     }
 
     enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material "PLA" }

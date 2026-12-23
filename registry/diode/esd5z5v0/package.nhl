@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "Spark clamp for signals up to 5 V"
+
+part Esd5z5v0 {
+    class diode
+    brief "ESD5Z5.0T1G, unidirectional, 5 V stand-off, 80 pF"
+    pin 2 A passive
+    pin 1 K passive
+    // Written from the protected line to ground: `link.P2 -- clamp: Esd5z5v0 -- GND`.
+    through K A
+    // Reverse: 6.7 V, where 6.2 V are guaranteed at 1 mA, plus the slope that
+    // meets the guaranteed 18.6 V at 9.4 A. Forward: a usual junction, 0.8 V at
+    // 10 mA where the datasheet promises less than 1.1 V; the resistance is read
+    // from its picture of a spark of -8 kV.
+    model { diode d A K is 6.3e-14A n 1.2 rs 0.3ohm cj 80pF bv 6.7V rbv 1.27ohm }
+    rating { peak-amps 9.4A; watts 0.5W; theta-ja 250C/W; junction -55C..150C; ambient -55C..150C; esd-contact 30kV }
+    source {
+        maker "onsemi"; mpn "ESD5Z5.0T1G"; lcsc "C82044"
+        cpl 0deg alike
+        price 0.0335USD from 20; price 0.0254USD from 200; price 0.0218USD from 600
+        price 0.0176USD from 3000; price 0.0166USD from 9000; price 0.0159USD from 21000
+        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7836f8a2840843608627e5f99ee5ea93.pdf"
+    }
+    footprint "SOD-523" {
+        pad 1 rect 0.6mm x 0.5mm at -0.7mm 0mm
+        pad 2 rect 0.6mm x 0.5mm at 0.7mm 0mm
+        pin1 -1.4mm 0mm
+    }
+    body 1.2mm x 0.8mm x 0.7mm color "#202020"
+}
