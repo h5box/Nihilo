@@ -107,6 +107,8 @@ typedef struct cluster_state {
     int fresh;                  /* steps since the last jump */
     int row, low_row;           /* 0 or nh_circuit.meters: where its present readings are */
     int paths;                  /* ways through its pins that conduct, or -1 when they have changed */
+    int guards;                 /* protections that conduct */
+    double lowest, highest;     /* closed form: V between which none has to start */
     bool closed, rest, stale;
     bool jumped;  /* something in it was changed at once */
     bool moving;  /* parameters are ramping */
@@ -807,6 +809,13 @@ static void rewire(nh_circuit *c, int pin) {
     cluster_of(c)[d->cluster].paths = -1;
 }
 
+static void set_guard(nh_circuit *c, int pin, int guard) {
+    pin_state *p = &pin_of(c)[pin];
+    cluster_of(c)[nh_design.pin[pin].cluster].guards += (guard != 0) - (p->guard != 0);
+    p->guard = (int8_t)guard;
+    rewire(c, pin);
+}
+
 /* Protection that has to conduct, or not, at the present voltages. `late` as in
  * guard_at(): what it passes in the wrong direction is half of that in amperes,
  * and must be less than any leakage. */
@@ -817,12 +826,10 @@ static bool settle_guards(nh_circuit *c, int k, const double *v, double late) {
     for (int i = d->pins; i < d->pins + d->guarded; i++) {
         int pin = nh_design.cluster_pins[i];
         const nh_pin_def *q = &nh_design.pin[pin];
-        pin_state *p = &pin_of(c)[pin];
-        int guard = guard_at(q, p->guard, v[q->at], v[q->low], v[q->high], late);
-        if (guard == p->guard)
+        int now = pin_of(c)[pin].guard, guard = guard_at(q, now, v[q->at], v[q->low], v[q->high], late);
+        if (guard == now)
             continue;
-        p->guard = (int8_t)guard;
-        rewire(c, pin);
+        set_guard(c, pin, guard);
         moved = true;
     }
     return moved;
@@ -863,6 +870,8 @@ static double *low_now(const nh_circuit *c, int m) {
 }
 /* The meter stays below `top` until its cluster is planned again. */
 static void set_top(nh_circuit *c, int m, double top) {
+    if (top == top_of(c)[m])
+        return;
     gauge_of(c)[gauge_index(m)].tops += top - top_of(c)[m];
     top_of(c)[m] = top;
 }
@@ -1479,12 +1488,12 @@ static bool switches(const watch_state *q, double v, double up, double down) {
     return q->high ? v <= down && v < up : v >= up;
 }
 
-/* When a watch of a net in closed form is going to switch, from time t on. */
-static nh_time cross_closed(const nh_circuit *c, int k, int w, nh_time t) {
+/* When a watch of a net in closed form is going to switch, which is at v at time t. */
+static nh_time cross_closed(const nh_circuit *c, int k, int w, nh_time t, double v) {
     const cluster_state *s = &cluster_of(c)[k];
     const level_state *q = &level_of(c)[s->form * nh_design.watches + w];
     const watch_state *now = &watch_of(c)[w];
-    if (switches(now, value_at(c, k, nh_design.cluster[k].at, t), q->up, q->down))
+    if (switches(now, v, q->up, q->down))
         return t;
     if (!switches(now, s->goal, q->up, q->down))
         return NH_NEVER;
@@ -1517,6 +1526,7 @@ static nh_time aim(nh_circuit *c, int k, nh_time t) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     const cluster_state *s = &cluster_of(c)[k];
     const double *x = x_of(c), *y = s->closed || s->end == NH_NEVER ? x : y_of(c);
+    double v = s->closed && t > s->at ? value_at(c, k, d->at, t) : x[d->at];
     nh_time first = NH_NEVER;
     for (int i = d->watches; i < d->watches + d->watch_count; i++) {
         watch_state *q = &watch_of(c)[i];
@@ -1524,15 +1534,25 @@ static nh_time aim(nh_circuit *c, int k, nh_time t) {
         if (!is_active(c, i))
             continue;
         if (s->closed) {
-            q->up = level_of(c)[s->form * nh_design.watches + i].up;
-            q->down = level_of(c)[s->form * nh_design.watches + i].down;
-            q->cross = cross_closed(c, k, i, t);
+            const level_state *l = &level_of(c)[s->form * nh_design.watches + i];
+            q->up = l->up;
+            q->down = l->down;
+            q->cross = cross_closed(c, k, i, t, v);
         } else {
             levels(c, i, y, t, &q->up, &q->down);
             q->cross = cross_step(c, k, i, x, y, t);
         }
         first = earlier(first, q->cross);
     }
+    return first;
+}
+
+/* The first moment that aim() has found and that has not passed yet. */
+static nh_time next_cross(const nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    nh_time first = NH_NEVER;
+    for (int i = d->watches; i < d->watches + d->watch_count; i++)
+        first = earlier(first, watch_of(c)[i].cross);
     return first;
 }
 
@@ -1560,18 +1580,15 @@ static nh_time find_bend(nh_circuit *c, int k, nh_time now) {
     nh_time first = NH_NEVER;
     for (int i = d->pins; i < d->pins + d->guarded; i++) {
         int pin = nh_design.cluster_pins[i];
-        pin_state *p = &pin_of(c)[pin];
         double level;
         int next = next_guard(c, pin, s->goal, &level);
-        if (next == p->guard)
+        if (next == pin_of(c)[pin].guard)
             continue;
         nh_time t = after(s->at, reach(c, k, d->at, level, level));
         if (t <= s->at)
             t = s->at + 1;
-        if (t == now) {
-            p->guard = (int8_t)next;
-            rewire(c, pin);
-        }
+        if (t == now)
+            set_guard(c, pin, next);
         first = earlier(first, t);
     }
     return first;
@@ -1693,6 +1710,21 @@ static void shape_form(nh_circuit *c, int k, int form) {
     }
 }
 
+/* Finds the voltages between which no protection of a net has to start. */
+static void find_calm(nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    cluster_state *s = &cluster_of(c)[k];
+    const double *x = x_of(c);
+    s->lowest = -ALWAYS;
+    s->highest = ALWAYS;
+    for (int i = d->pins; i < d->pins + d->guarded; i++) {
+        const nh_pin_def *q = &nh_design.pin[nh_design.cluster_pins[i]];
+        s->lowest = larger(s->lowest, x[q->low] - GUARD_VOLTS);
+        if (q->guard_supply || q->guard_fixed)
+            s->highest = smaller(s->highest, x[q->guard_supply ? q->high : q->low] + q->ceiling);
+    }
+}
+
 /* The form of a net with its pins as they are, one of those that are kept or a new
  * one in the place of the oldest. */
 static int find_form(nh_circuit *c, int k) {
@@ -1792,6 +1824,7 @@ static void foresee_peaks(nh_circuit *c, int k) {
     for (int i = d->shared; i < d->shared + d->shared_count; i++) {
         int m = nh_design.shared_meters[i];
         crest_state *q = &crest_of(c)[m];
+        const gauge_state *g = &gauge_of(c)[gauge_index(m)];
         double p0 = row_of(shape0_of(c), s->form)[m], y0 = *low_now(c, m);
         double p1 = row_of(shape1_of(c), s->form)[m] * u, p2 = row_of(shape2_of(c), s->form)[m] * u * u;
         double input = p0 + p1 + p2, base = larger(fabs(y0), fabs(p0));
@@ -1801,8 +1834,11 @@ static void foresee_peaks(nh_circuit *c, int k) {
         set_top(c, m, top);
         if (fabs(input) <= fabs(y0) || !may_peak(c, m, top))
             continue;
-        q->start = towards(input, y0) + others(c, m, s->counted, true);
-        if (q->start <= room[m] + 1e-3 * gauge_of(c)[gauge_index(m)].peak)
+        double start = towards(input, y0), enough = room[m] + 1e-3 * g->peak;
+        if (start + (g->tops - top_of(c)[m]) <= enough)
+            continue;
+        q->start = start + others(c, m, s->counted, true);
+        if (q->start <= enough)
             continue;
         double wait = meeting(p0, p1, p2, s->tau, y0, 10 * (LAG + s->tau)), e = decay(wait / s->tau);
         q->at = after(s->counted, wait);
@@ -2312,30 +2348,35 @@ static void step_ahead(nh_circuit *c, int k, nh_time limit) {
     }
 }
 
-/* Nets on the way from one moment to another. */
-static void follow_nets(nh_circuit *c, int k, nh_time from, nh_time to) {
+/* Voltages of a cluster within its step, by their place in the cluster. */
+static const double *values_at(const nh_circuit *c, int k, nh_time t, double *out) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    for (int i = 0; i < d->nodes + d->coils + d->rails; i++)
+        out[i] = value_at(c, k, d->at + i, t);
+    return out;
+}
+
+/* Nets on the way from one moment to another. `a` and `b` hold the voltages of the
+ * cluster at these. */
+static void follow_nets(nh_circuit *c, int k, nh_time from, nh_time to, const double *a, const double *b) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     const cluster_state *s = &cluster_of(c)[k];
     double h = seconds(from, to);
-    for (int p = d->at; p < d->at + d->nodes; p++) {
-        int net = nh_design.net_of[p];
+    for (int i = 0; i < d->nodes; i++) {
+        int p = d->at + i, net = nh_design.net_of[p];
         if (net < 0)
             continue;
-        double v0 = x_of(c)[p], v1 = v0, area = v0 * h;
-        if (from == s->at && to == s->end) {
-            v1 = y_of(c)[p];
-            area = h * ((v0 + v1) / 2 - bow(c, s, p, h) * (h * h / 6));
-        } else if (s->end != NH_NEVER) {
-            v0 = value_at(c, k, p, from);
-            v1 = value_at(c, k, p, to);
-            area = (v0 + v1 + 4 * value_at(c, k, p, from + (to - from) / 2)) / 6 * h;
-        }
-        follow_net(c, k, p, net, from, to, v0, v1, area);
+        double area = a[i] * h;
+        if (from == s->at && to == s->end)
+            area = h * ((a[i] + b[i]) / 2 - bow(c, s, p, h) * (h * h / 6));
+        else if (s->end != NH_NEVER)
+            area = (a[i] + b[i] + 4 * value_at(c, k, p, from + (to - from) / 2)) / 6 * h;
+        follow_net(c, k, p, net, from, to, a[i], b[i], area);
     }
 }
 
 /* What happens above the supplies and in the protection of the pins. */
-static void follow_pins(nh_circuit *c, int k, nh_time from, nh_time to) {
+static void follow_pins(nh_circuit *c, int k, nh_time from, nh_time to, const double *a, const double *b) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     const cluster_state *s = &cluster_of(c)[k];
     double h = seconds(from, to), whole = s->end == NH_NEVER ? 0 : seconds(s->at, s->end);
@@ -2344,8 +2385,9 @@ static void follow_pins(nh_circuit *c, int k, nh_time from, nh_time to) {
         const nh_pin_def *q = &nh_design.pin[pin];
         pin_state *p = &pin_of(c)[pin];
         if (q->supplied) {
-            p->over = larger(p->over, value_at(c, k, q->at, from) - value_at(c, k, q->high, from));
-            p->over = larger(p->over, value_at(c, k, q->at, to) - value_at(c, k, q->high, to));
+            int at = q->at - d->at, high = q->high - d->at;
+            double over = q->high ? larger(a[at] - a[high], b[at] - b[high]) : larger(a[at], b[at]);
+            p->over = larger(p->over, over);
         }
         if (!s->clamped || i >= d->pins + d->guarded || (p->clamp == 0 && (whole == 0 || p->clamp_next == 0)))
             continue;
@@ -2364,6 +2406,13 @@ static void count_steps(nh_circuit *c, int k, nh_time to) {
     nh_time from = s->counted;
     if (to <= from)
         return;
+    int all = d->nodes + d->coils + d->rails;
+    double early[all + 1], late[all + 1];
+    const double *a = x_of(c) + d->at, *b = s->end == NH_NEVER ? a : y_of(c) + d->at;
+    if (s->end != NH_NEVER && from > s->at)
+        a = values_at(c, k, from, early);
+    if (s->end != NH_NEVER && to < s->end)
+        b = values_at(c, k, to, late);
     passage w = passage_of(seconds(from, to));
     if (from == s->at && to == s->end)
         count_step(c, k, &w);
@@ -2372,10 +2421,10 @@ static void count_steps(nh_circuit *c, int k, nh_time to) {
     for (int p = d->at; s->fed && p < d->at + d->nodes; p++)
         if (nh_design.net_of[p] >= 0)
             count_piece(c, k, source_meter(nh_design.net_of[p]), 2, &w, from, to);
-    follow_nets(c, k, from, to);
-    follow_pins(c, k, from, to);
+    follow_nets(c, k, from, to, a, b);
+    follow_pins(c, k, from, to, a, b);
     for (int i = d->watches; i < d->watches + d->watch_count; i++)
-        doubt(c, i, value_at(c, k, nh_design.watch[i].at, to));
+        doubt(c, i, b[nh_design.watch[i].at - d->at]);
     s->counted = to;
 }
 
@@ -2958,7 +3007,10 @@ static void plan_closed(nh_circuit *c, int k) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     cluster_state *s = &cluster_of(c)[k];
     double v = x_of(c)[d->at];
-    settle_guards(c, k, x_of(c), LATE);
+    if (s->forms == 0)
+        find_calm(c, k);
+    if (s->guards || v < s->lowest || v > s->highest)
+        settle_guards(c, k, x_of(c), LATE);
     s->form = find_form(c, k);
     form_state *f = form_now(c, k);
     s->goal = f->goal;
@@ -2976,7 +3028,7 @@ static void plan_closed(nh_circuit *c, int k) {
     s->piece = NH_NEVER;
     for (int p = d->at + 1; p < d->at + 1 + d->rails; p++)
         tell_decline(c, k, p, &rail_of(c)[s->form * nh_design.positions + p]);
-    if (d->guarded)
+    if (s->guards || s->clamped)
         watch_guards(c, k);
     foresee_peaks(c, k);
     s->bend = f->bends ? find_bend(c, k, NH_NEVER) : NH_NEVER;
@@ -3004,9 +3056,13 @@ static void plan_steps(nh_circuit *c, int k) {
 
 static void pass_corner(nh_circuit *c, int k);
 
+static bool is_planned(const nh_circuit *c) {
+    return (!c->stale_count && !cluster_of(c)[0].stale) || c->failed;
+}
+
 /* Computes ahead everything that was changed. */
 static void plan(nh_circuit *c) {
-    while ((c->stale_count || cluster_of(c)[0].stale) && !c->failed) {
+    while (!is_planned(c)) {
         int k = c->stale_count ? stale_of(c)[--c->stale_count] : 0;
         cluster_state *s = &cluster_of(c)[k];
         if (s->corner <= s->at)
@@ -3064,14 +3120,22 @@ static void flip_cell(nh_circuit *c, int w) {
     }
 }
 
-/* Cells whose net crosses their level now. */
-static void flip_cells(nh_circuit *c, int k, nh_time t) {
+/* Cells whose net crosses their level now. Returns whether something else in the
+ * cluster crosses its own. */
+static bool flip_cells(nh_circuit *c, int k, nh_time t) {
     const nh_cluster_def *d = &nh_design.cluster[k];
-    for (int i = d->watches; i < d->watches + d->watch_count; i++)
-        if (nh_design.watch[i].kind == NH_CELL && watch_of(c)[i].cross <= t) {
-            watch_of(c)[i].cross = NH_NEVER;
-            flip_cell(c, i);
+    bool more = false;
+    for (int i = d->watches; i < d->watches + d->watch_count; i++) {
+        if (watch_of(c)[i].cross > t)
+            continue;
+        if (nh_design.watch[i].kind != NH_CELL) {
+            more = true;
+            continue;
         }
+        watch_of(c)[i].cross = NH_NEVER;
+        flip_cell(c, i);
+    }
+    return more;
 }
 
 /* Looks again when the cells of a cluster will switch, whose voltages go on as
@@ -3194,11 +3258,6 @@ static void switch_regulator(nh_circuit *c, int element, bool on, nh_time t) {
  * when the clusters met the last time. */
 static void flip_supplies(nh_circuit *c, int k, nh_time t) {
     const nh_cluster_def *d = &nh_design.cluster[k];
-    bool due = false;
-    for (int i = d->watches; i < d->watches + d->watch_count; i++)
-        due |= nh_design.watch[i].kind != NH_CELL && watch_of(c)[i].cross <= t;
-    if (!due)
-        return;
     interrupt(c, k, t);
     int *part = switched_of(c), count = 0;
     for (int i = d->watches; i < d->watches + d->watch_count; i++) {
@@ -3285,8 +3344,8 @@ static bool supply_is_due(const nh_circuit *c, nh_time t) {
 static void run_supply(nh_circuit *c, nh_time t) {
     const nh_time *due = due_of(c) + c->leaves;
     const cluster_state *s = &cluster_of(c)[0];
-    flip_cells(c, 0, t);
-    flip_supplies(c, 0, t);
+    if (flip_cells(c, 0, t))
+        flip_supplies(c, 0, t);
     if (s->stale)
         return;
     bool exchange = s->end <= t;
@@ -3306,8 +3365,8 @@ static void run_supply(nh_circuit *c, nh_time t) {
 
 static void run_signal(nh_circuit *c, int k, nh_time t) {
     cluster_state *s = &cluster_of(c)[k];
-    flip_cells(c, k, t);
-    flip_supplies(c, k, t);
+    if (flip_cells(c, k, t))
+        flip_supplies(c, k, t);
     if (s->stale)
         return;
     if (s->closed && s->bend <= t)
@@ -3315,7 +3374,8 @@ static void run_signal(nh_circuit *c, int k, nh_time t) {
     if (s->closed ? earlier(s->bend, s->piece) <= t : s->end <= t)
         interrupt(c, k, t);
     else
-        set_cluster_due(c, k, aim(c, k, t));
+        /* On its way to a goal a net crosses each level once. */
+        set_cluster_due(c, k, s->closed ? next_cross(c, k) : aim(c, k, t));
 }
 
 /* Everything that happens at time t. */
@@ -3408,7 +3468,8 @@ void nh_circuit_start(nh_circuit *c, nh_fidelity f, const double *param, double 
 nh_time nh_circuit_next(nh_circuit *c) {
     if (c->polled < c->queued)
         return c->now;
-    plan(c);
+    if (!is_planned(c))
+        plan(c);
     return c->failed ? NH_NEVER : due_of(c)[1];
 }
 
