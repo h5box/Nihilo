@@ -116,7 +116,7 @@ pub fn check(s: &Scene, out: &mut Faults, whole: &mut Diags) {
 fn neck(s: &Scene, net: NetId, layer: Layer, n: &Neck, torn: bool) -> Fault {
     let (name, must) = (&s.d.nets[net].name, s.d.board.rules.track_mm);
     let near = s.copper[layer.index()].iter().filter(|c| c.net == Some(net));
-    let near = near.filter(|c| c.gap_to(&nihilo_geom::Shape::disc(n.at, 0.0), 0.05).is_some());
+    let near = near.filter(|c| c.gap_to(&nihilo_geom::Shape::disc(n.at(), 0.0), 0.05).is_some());
     let mut parts: Vec<String> = near.map(|c| s.name(c)).collect();
     parts.sort();
     parts.dedup();
@@ -128,7 +128,7 @@ fn neck(s: &Scene, net: NetId, layer: Layer, n: &Neck, torn: bool) -> Fault {
             [_, _, ..] => format!("the copper of {name} narrows to {} mm between {}", short(n.mm), list(&parts, 3)),
             _ => format!("the copper of {name} narrows to {} mm", short(n.mm)),
         },
-        at: n.at,
+        at: n.at(),
         layer: Some(layer),
         mm: Some((n.mm, must)),
         help: match torn {

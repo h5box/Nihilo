@@ -146,10 +146,16 @@ pub fn ring(pad: &Pad, (w, h): (f64, f64)) -> f64 {
 #[derive(Clone, Copy, Debug)]
 pub struct Neck {
     pub mm: f64,
-    /// Its middle.
-    pub at: Point,
+    /// Where it is, straight across from rim to rim.
+    pub rims: (Point, Point),
     /// From where to where it is as narrow as this.
     along: (Point, Point),
+}
+
+impl Neck {
+    pub fn at(&self) -> Point {
+        middle(self.rims.0, self.rims.1)
+    }
 }
 
 /// All necks in the copper of one net on one layer, the narrowest first: lines from rim
@@ -160,16 +166,16 @@ pub fn necks(s: &Scene, layer: Layer, net: NetId, copper: &[Polygon]) -> Vec<Nec
     let slim: Vec<&Shape> = own.filter_map(|c| solid_width(s, c).filter(|(_, w)| *w < limit)).map(|(shape, _)| shape).collect();
     let mut found: Vec<Neck> = copper.iter().flat_map(|p| cuts(p, limit)).collect();
     // What is narrow as a whole is told as a whole.
-    found.retain(|n| !slim.iter().any(|s| s.distance_to(n.at) < NECK_MM));
+    found.retain(|n| !slim.iter().any(|s| s.distance_to(n.at()) < NECK_MM));
     let about = |mm: f64| (mm / EPS_MM).round();
     let long = |n: &Neck| about(dist(n.along.0, n.along.1));
     found.sort_by(|a, b| {
         let same = about(a.mm).total_cmp(&about(b.mm)).then(long(b).total_cmp(&long(a)));
-        same.then(a.at.0.total_cmp(&b.at.0)).then(a.at.1.total_cmp(&b.at.1))
+        same.then(a.at().0.total_cmp(&b.at().0)).then(a.at().1.total_cmp(&b.at().1))
     });
     let mut out: Vec<Neck> = Vec::new();
     for n in found {
-        if !out.iter().any(|o| point_segment(n.at, o.along.0, o.along.1) < SAME_NECK_MM) {
+        if !out.iter().any(|o| point_segment(n.at(), o.along.0, o.along.1) < SAME_NECK_MM) {
             out.push(n);
         }
     }
@@ -205,7 +211,9 @@ struct Side {
     start: f64,
 }
 
-fn cuts(p: &Polygon, limit: f64) -> Vec<Neck> {
+/// Every line across a piece of copper, from side to side of its rim, that is shorter than
+/// `limit` and has more of the copper on both sides than a corner or the rim of a pinhole.
+pub fn cuts(p: &Polygon, limit: f64) -> Vec<Neck> {
     let rings: Vec<&Vec<Point>> = std::iter::once(&p.outer).chain(&p.holes).collect();
     let mut sides: Vec<Side> = Vec::new();
     let mut lengths: Vec<f64> = Vec::new();
@@ -245,7 +253,7 @@ fn cuts(p: &Polygon, limit: f64) -> Vec<Neck> {
             let (p, q) = (middle(ends[0].0, ends[1].0), middle(ends[0].1, ends[1].1));
             let along = (middle(ends[0].0, ends[0].1), middle(ends[1].0, ends[1].1));
             if a.inwards(p, (q.0 - p.0, q.1 - p.1)) && b.inwards(q, (p.0 - q.0, p.1 - q.1)) {
-                out.push(Neck { mm, at: middle(p, q), along });
+                out.push(Neck { mm, rims: (p, q), along });
             }
         }
         grid.insert(around);

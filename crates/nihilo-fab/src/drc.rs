@@ -11,7 +11,7 @@ mod parts;
 mod scene;
 pub(crate) mod sound;
 mod surface;
-mod width;
+pub(crate) mod width;
 
 use fault::Faults;
 use nihilo_ir::{Design, DesignRules, Diags, Layout};
