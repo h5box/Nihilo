@@ -4,7 +4,7 @@
 mod side;
 pub(crate) mod spots;
 
-use nihilo_geom::{Point, Rect, font, place};
+use nihilo_geom::{Point, Rect, font, place, surface};
 use nihilo_ir::*;
 use side::{Names, Side, Text};
 use spots::{Spot, along, beside, field, turned};
@@ -88,7 +88,7 @@ fn size(text: &str, rules: &DesignRules) -> ((f64, f64), f64) {
 }
 
 /// The room of a text whose capital letters are centred there.
-fn there(d: &Design, text: &str, at: (f64, f64), rot_deg: f64) -> Text {
+fn there(d: &Design, text: &str, at: (f64, f64), rot_deg: f64) -> Text<'static> {
     let (size, above) = size(text, &d.board.rules);
     let (dx, dy) = Placement { part: 0, x_mm: 0.0, y_mm: 0.0, rot_deg, layer: Layer::Top }.apply((0.0, above));
     Text::turned((at.0 + dx, at.1 + dy), size, rot_deg)
@@ -116,14 +116,14 @@ fn texts(d: &Design, l: &Layout, sides: &[Side; 2]) -> Vec<Label> {
                 let Some(at) = l.placement(part) else { return label };
                 let pads = pin.map_or(Vec::new(), |pin| pads_of(d, PinRef { part, pin }));
                 let names = if pads.is_empty() { Names::Part(part) } else { Names::Pads(part, &pads) };
-                let spots = |size| match &pads[..] {
+                let spots = |size: (f64, f64)| match &pads[..] {
                     [] => {
                         let plan = sides[at.layer.index()].plan(part).expect("the part is on this side");
                         along((plan.min, plan.max), size, GAP_MM)
                     }
                     _ => pads.iter().flat_map(|i| field(middle(d, at, *i), size, REACH_MM)).collect(),
                 };
-                label.choices = choices(d, &t.text, &sides[0], Layer::Top, names, &spots);
+                label.choices = choices(d, &sides[0], &Print { text: &t.text, layer: Layer::Top, names, under: false }, spots);
             }
         }
         label
@@ -172,7 +172,8 @@ fn line_up(d: &Design, at: &Placement, sides: &[Side; 2], labels: &mut [Label]) 
             let s = beside(middle(d, at, pads[0]), (plan.min, plan.max), size, GAP_MM + more)[way];
             vec![Spot { cost: s.cost + more, ..s }]
         };
-        choices(d, &labels[*i].text, &sides[0], Layer::Top, Names::Pads(at.part, pads), &spot).pop()
+        let print = Print { text: &labels[*i].text, layer: Layer::Top, names: Names::Pads(at.part, pads), under: false };
+        choices(d, &sides[0], &print, spot).pop()
     };
     let lines = (0..WAYS).flat_map(|way| (0..=STEPS).map(move |k| (way, k as f64 * STEP)));
     let whole = lines.filter_map(|(way, more)| own.iter().map(|o| one(o, way, more)).collect::<Option<Vec<Choice>>>());
@@ -200,11 +201,14 @@ fn designators(d: &Design, l: &Layout, sides: &[Side; 2], first: usize) -> Vec<L
         let part = &d.parts[p.part];
         let side = &sides[p.layer.index()];
         let plan = side.plan(p.part).expect("the part is on this side");
-        let spots = |size| along((plan.min, plan.max), size, GAP_MM);
+        let around = |b: Rect| move |size: (f64, f64)| along((b.min, b.max), size, GAP_MM);
+        let print = |under: bool| Print { text: &part.refdes, layer: p.layer, names: Names::Part(p.part), under };
         let worth = if part.source.by_hand { WORTH[1] } else { WORTH[2] };
-        let mut choices = choices(d, &part.refdes, side, p.layer, Names::Part(p.part), &spots);
+        let mut choices = choices(d, side, &print(false), around(plan));
         if choices.is_empty() && part.source.by_hand {
-            choices = under_its_body(d, p, side);
+            // Whoever solders it sees until then what is printed below its body.
+            let yard = place::rect(p, &d.footprint(p.part).courtyard).bounds();
+            choices = self::choices(d, side, &print(true), around(yard));
         }
         let home = ((plan.min.0 + plan.max.0) / 2.0, (plan.min.1 + plan.max.1) / 2.0);
         let row = rows[k].iter().map(|n| first + n).collect();
@@ -232,42 +236,39 @@ fn rows(d: &Design, all: &[Placement]) -> Vec<Vec<usize>> {
     all.iter().map(|p| ways.iter().filter_map(|w| next(p, *w)).collect()).collect()
 }
 
-/// Whoever solders a part by hand sees what is printed below it until then.
-fn under_its_body(d: &Design, p: &Placement, side: &Side) -> Vec<Choice> {
-    let part = &d.parts[p.part];
-    let (size, _) = size(&part.refdes, &d.board.rules);
-    let yard = place::rect(p, &d.footprint(p.part).courtyard).bounds();
-    let spots = along((yard.min, yard.max), size, GAP_MM);
-    judged(&spots, size, 0.0, side, p.layer, Names::Part(p.part), true)
+/// A text that looks for a place.
+struct Print<'a> {
+    text: &'a str,
+    layer: Layer,
+    names: Names<'a>,
+    /// It may stand below the body of its part.
+    under: bool,
 }
 
-/// The spots where a text can be read and understood.
-fn choices(d: &Design, text: &str, side: &Side, layer: Layer, names: Names, spots: &dyn Fn((f64, f64)) -> Vec<Spot>) -> Vec<Choice> {
-    let (size, above) = size(text, &d.board.rules);
-    judged(&spots(size), size, above, side, layer, names, false)
-}
-
-fn judged(spots: &[Spot], size: (f64, f64), above: f64, side: &Side, layer: Layer, names: Names, under: bool) -> Vec<Choice> {
+/// The spots where a text can be read and understood, the best one first. `spots`
+/// gets its width and height.
+fn choices(d: &Design, side: &Side, p: &Print, spots: impl Fn((f64, f64)) -> Vec<Spot>) -> Vec<Choice> {
+    let (size, above) = size(p.text, &d.board.rules);
+    // Seen from below as from above, upright letters read from the right. Letters
+    // with a tail are off the middle of the capitals.
+    let laid = |upright: bool| match (upright, p.layer) {
+        (false, _) => (0.0, (0.0, -above)),
+        (true, Layer::Top) => (90.0, (above, 0.0)),
+        (true, Layer::Bottom) => (-90.0, (-above, 0.0)),
+    };
+    let strokes = [false, true].map(|upright| {
+        let (rot_deg, (x_mm, y_mm)) = laid(upright);
+        surface::letters(&SilkText { text: p.text.into(), layer: p.layer, x_mm, y_mm, rot_deg }, &d.board.rules)
+    });
     let one = |s: &Spot| {
         let round = |v: f64| (v * 100.0).round() / 100.0;
         let centre = (round(s.at.0), round(s.at.1));
-        let box_ = Text::new(centre, turned(size, s.upright));
-        let cost = side.cost(&box_, names, under)? + s.cost;
-        // Seen from below as from above, upright letters read from the right.
-        let rot_deg = match (s.upright, layer) {
-            (false, _) => 0.0,
-            (true, Layer::Top) => 90.0,
-            (true, Layer::Bottom) => -90.0,
-        };
-        // Letters with a tail are off the middle of the capitals.
-        let at = match (s.upright, layer) {
-            (false, _) => (centre.0, centre.1 - above),
-            (true, Layer::Top) => (centre.0 + above, centre.1),
-            (true, Layer::Bottom) => (centre.0 - above, centre.1),
-        };
-        Some(Choice { at, rot_deg, bounds: box_.bounds, cost })
+        let text = Text::new(centre, turned(size, s.upright)).written(&strokes[usize::from(s.upright)]);
+        let cost = side.cost(&text, p.names, p.under)? + s.cost;
+        let (rot_deg, (dx, dy)) = laid(s.upright);
+        Some(Choice { at: (centre.0 + dx, centre.1 + dy), rot_deg, bounds: text.bounds, cost })
     };
-    let mut out: Vec<Choice> = spots.iter().filter_map(one).collect();
+    let mut out: Vec<Choice> = spots(size).iter().filter_map(one).collect();
     out.sort_by(|a, b| a.cost.total_cmp(&b.cost).then(a.at.0.total_cmp(&b.at.0)).then(a.at.1.total_cmp(&b.at.1)));
     out
 }

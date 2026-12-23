@@ -39,6 +39,9 @@ pub struct Found {
     pub untidy: usize,
     /// What the search thinks of it: the smaller, the better.
     pub cost: f64,
+    /// What it thinks of all but the wires, in millimetres of track: the ways of
+    /// capacitors, rows that are not straight, connectors away from the edge.
+    pub looks: f64,
     /// What it was drawn with.
     pub seed: u64,
     poses: Vec<Pose>,
@@ -72,6 +75,7 @@ impl<'d> Placer<'d> {
     fn follow(&self, plan: &Plan, mut s: Search, seed: u64) -> Found {
         s.run(plan);
         let (d, cost) = (self.m.d, s.now.total());
+        let arrays: f64 = s.arrays.iter().map(Array::cost).sum();
         let l = Layout { placements: placements(&s.now), ..Layout::default() };
         let (clashes, missed) = (place::clashes(d, &l.placements).len(), place::misses(d, &l).len());
         Found {
@@ -79,7 +83,8 @@ impl<'d> Placer<'d> {
             clashes,
             missed,
             untidy: self.m.alike.len() - s.arrays.len(),
-            cost: plan.strict.1 * cost.hard + cost.soft,
+            cost: plan.strict.1 * cost.hard + cost.soft + arrays,
+            looks: cost.soft - s.now.wiring.cost() + arrays,
             seed,
             poses: s.now.poses,
             arrays: s.arrays,

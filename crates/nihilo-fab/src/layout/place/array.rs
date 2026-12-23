@@ -8,7 +8,7 @@ use nihilo_geom::Point;
 
 /// Millimetres of track that a missing unit in the last row is worth, and every
 /// row after the first: what repeats is easiest to follow in one line.
-const RAGGED: f64 = 3.0;
+const RAGGED: f64 = 5.0;
 const ROW: f64 = 6.0;
 /// Per millimetre by which units reach into each other, and by which they are
 /// farther apart than looks good.

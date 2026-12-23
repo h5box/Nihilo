@@ -105,14 +105,15 @@ struct Score {
     missed: usize,
     /// Groups of circuits that repeat and do not stand in rows.
     untidy: usize,
-    /// Millimetres of track, with what vias and letters are worth in them.
+    /// Millimetres of track, with what vias, letters and the looks of the
+    /// arrangement are worth in them.
     length: f64,
 }
 
 impl Score {
     /// What an arrangement can come to at best.
     fn least(f: &Found) -> Score {
-        Score { unrouted: 0, faults: 0, missed: f.missed, untidy: f.untidy, length: 0.0 }
+        Score { unrouted: 0, faults: 0, missed: f.missed, untidy: f.untidy, length: f64::NEG_INFINITY }
     }
 }
 
@@ -129,7 +130,7 @@ impl Attempt {
             faults: drc(d, &layout).0.iter().filter(|f| !COUNTED.contains(&&f.code[..])).count(),
             missed: found.missed + letters.lost,
             untidy: found.untidy,
-            length: length(d, &layout) + letters.cost,
+            length: length(d, &layout) + letters.cost + found.looks,
         };
         Attempt { found: found.clone(), layout, score }
     }
@@ -156,5 +157,9 @@ impl Found {
 #[allow(dead_code)]
 #[path = "../tests/layout/devices.rs"]
 mod devices;
+#[cfg(test)]
+#[allow(dead_code)]
+#[path = "../tests/layout/legible.rs"]
+mod legible;
 #[cfg(test)]
 mod tests;
