@@ -1011,6 +1011,16 @@ impl<'p> Elab<'p> {
         }
     }
 
+    /// Adds to the notes about added parts what a `value` has made of them.
+    pub fn say_changes(&self, notes: &mut [Diag]) {
+        for p in self.parts.iter().filter(|p| p.changed_at.is_some()) {
+            let Some(value) = p.template.params.first().and_then(|first| p.given.get(&first.name)) else { continue };
+            for n in notes.iter_mut().filter(|n| n.subject.contains(&p.path)) {
+                n.message += &format!("; the source makes it {value}");
+            }
+        }
+    }
+
     fn new_value(&self, v: &NewValue) -> Result<(usize, (String, ParamValue)), Diag> {
         let at = &v.part.span;
         let (part, pin) = self.find_part(&v.part, &v.prefix)?;
