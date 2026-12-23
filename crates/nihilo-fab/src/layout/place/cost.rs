@@ -19,7 +19,7 @@ const ROW: f64 = 0.8;
 /// How far neighbours may be off a common line to be worth something.
 const ROW_WIDTH_MM: f64 = 0.5;
 /// Per millimetre by which letters are covered that could stand elsewhere.
-pub const UNREADABLE: f64 = 6.0;
+pub const UNREADABLE: f64 = 12.0;
 /// Per millimetre by which the dot beside pin 1 is in another part's outline.
 const MISLEADING: f64 = 4.0;
 /// Per millimetre by which a body reaches over the edge of the board.

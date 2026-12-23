@@ -457,8 +457,8 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
         let r = &d.board.rules;
         (font::width(text) * r.silk_text_mm + r.silk_width_mm, r.silk_text_mm + r.silk_width_mm)
     };
-    // Names of pins, by item: with their pads and sizes.
-    let mut pins: BTreeMap<usize, Vec<(usize, Size)>> = BTreeMap::new();
+    // Names of pins, by item.
+    let mut pins: BTreeMap<usize, Vec<PinName>> = BTreeMap::new();
     for t in &d.board.texts {
         match t.place {
             TextPlace::At { x_mm, y_mm, rot_deg } => {
@@ -472,7 +472,11 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
             TextPlace::Near { part, pin } => {
                 let Some(i) = index(part) else { continue };
                 match pin.and_then(|pin| pads_of(d, part, pin).first().copied()) {
-                    Some(pad) => pins.entry(i).or_default().push((pad, size(&t.text))),
+                    Some(pad) => {
+                        let copper = &d.footprint(part).pads[pad];
+                        let name = PinName { pad, half: copper.w.min(copper.h) / 2.0, size: size(&t.text) };
+                        pins.entry(i).or_default().push(name);
+                    }
                     None => add(Freedom::Beside(i), Layer::Top, nowhere, name(&parts[i], size(&t.text), Layer::Top)),
                 }
             }
@@ -513,22 +517,34 @@ fn name(item: &Item, size: Size, layer: Layer) -> Vec<Stance> {
     (0..4 * spots[0].len()).map(stance).collect()
 }
 
+struct PinName {
+    pad: usize,
+    /// From the middle of the pad to the side that is closest to it.
+    half: f64,
+    size: Size,
+}
+
 /// The names of pins stand all on the same side of their part.
-fn names_of_pins(item: &Item, texts: &[(usize, Size)], layer: Layer) -> Vec<Stance> {
+fn names_of_pins(item: &Item, texts: &[PinName], layer: Layer) -> Vec<Stance> {
     /// Worse than any detour.
     const ENTANGLED: f64 = 100.0;
-    /// Pads on their other side have to be farther away than the pins.
-    const ALOOF_MM: f64 = 0.5;
+    /// By how much what stands on their other side has to be farther away from
+    /// them than their pins.
+    const ALOOF_MM: f64 = 0.1;
     let spots = [0, 1, 2, 3].map(|turn| {
         let s = &item.stances[turn];
-        texts.iter().map(|(pad, size)| spots::beside(s.contacts[*pad].at, visible(s), *size, LETTER_GAP_MM)).collect::<Vec<_>>()
+        texts.iter().map(|t| spots::beside(s.contacts[t.pad].at, visible(s), t.size, LETTER_GAP_MM)).collect::<Vec<_>>()
     });
     let stance = |k: usize| {
         let all = spots[k % 4].iter().map(|s| &s[k / 4]);
-        let blocks: Vec<Block> = all.clone().zip(texts).map(|(s, (_, size))| letters_at(s, *size)).collect();
+        let blocks: Vec<Block> = all.clone().zip(texts).map(|(s, t)| letters_at(s, t.size)).collect();
         let entangled = blocks.iter().enumerate().any(|(i, a)| blocks[..i].iter().any(|b| a.gap(b) < LETTER_GAP_MM));
         let cost = if entangled { ENTANGLED } else { all.map(|s| s.cost).fold(0.0, f64::max) };
-        Stance::of_letters(blocks.iter().map(|b| Block { round: ALOOF_MM, ..*b }).collect(), layer, cost)
+        let aloof = |(b, t): (&Block, &PinName)| {
+            let pin = b.gap_to(item.stances[k % 4].contacts[t.pad].at) - t.half;
+            Block { round: pin.max(0.0) + ALOOF_MM, ..*b }
+        };
+        Stance::of_letters(blocks.iter().zip(texts).map(aloof).collect(), layer, cost)
     };
     (0..4 * spots[0][0].len()).map(stance).collect()
 }

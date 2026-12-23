@@ -120,6 +120,18 @@ fn nothing_covers_a_text_of_the_source() {
     }
 }
 
+/// Resistors that belong to its pins would like to stand where their names are.
+#[test]
+fn the_names_of_a_header_keep_their_room() {
+    let board = "text \"GND\" near link0.P1\n text \"TX\" near link0.P2\n text \"RX\" near link0.P3\n text \"3V3\" near link0.P4\n \
+        place rtx0 near link0.P2 within 4mm\n place rrx0 near link0.P3 within 4mm";
+    let d = Recipe { sensors: 1, links: 1, dividers: 2, density: 0.35, aspect: 3.0, board, ..Recipe::default() }.design();
+    for seed in 1..=4 {
+        let l = layout(&d, &LayoutOptions { effort: 1, seed }).unwrap_or_else(|e| panic!("{}", said(&e)));
+        assert_eq!(legible::faults(&d, &l), Vec::<String>::new(), "seed {seed}");
+    }
+}
+
 /// A device with this board, `more` being lines of its board block.
 fn on_board(r: Recipe, size: (f64, f64), more: &'static str) -> Design {
     design_of(&Recipe { board: more, ..r }.source(size))
