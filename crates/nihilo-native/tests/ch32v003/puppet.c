@@ -9,9 +9,9 @@ volatile uint32_t order, argument[ARGUMENTS], result;
 uint8_t data[DATA];
 uint32_t rounds;        /* of main() */
 uint32_t starts = 41;   /* 42 when main() has begun, whatever was before */
-volatile uint32_t busy; /* us that the interrupt of vector 20 takes */
+volatile uint32_t busy; /* us that the interrupt of the SPI takes, which nobody else uses */
 
-__attribute__((interrupt)) void EXTI7_0_IRQHandler(void) {
+__attribute__((interrupt)) void SPI1_IRQHandler(void) {
     hal_delay_us(busy);
 }
 

@@ -657,7 +657,7 @@ typedef struct {
     uint32_t end; /* and of the first after the data */
     uint32_t tim, dma;
     uint32_t eight; /* cycles for the pulses of a byte */
-    uint32_t due;   /* when the DMA comes to where the next byte goes */
+    uint32_t due;   /* when the DMA may come to where the next byte goes */
     uint16_t values[6];
     uint32_t zeros, differ; /* four times the length of a zero, and where a one is different */
     volatile uint32_t ring[RING / 4];
@@ -752,53 +752,60 @@ static uint32_t lengths(const train *t, uint32_t bits) {
     return t->zeros ^ (((ones << 8) - ones) & t->differ);
 }
 
-/* Puts the next byte into the ring, or periods without a pulse if there is none left. */
-static void put(train *t) {
-    volatile uint32_t *to = t->ring + t->at / 4 % (RING / 4);
-    uint32_t first = 0, second = 0;
-    if (t->at < t->end) {
-        uint32_t byte = t->next(t->state);
-        first = lengths(t, byte >> 4);
-        second = lengths(t, byte);
+/* Puts the next bytes into the ring, and periods without a pulse if there are none left.
+ * Returns false if the DMA may have come first. */
+static bool fill(train *t, uint32_t bytes) {
+    for (; bytes; bytes--) {
+        volatile uint32_t *to = t->ring + t->at / 4 % (RING / 4);
+        uint32_t first = 0, second = 0;
+        if (t->at < t->end) {
+            uint32_t byte = t->next(t->state);
+            first = lengths(t, byte >> 4);
+            second = lengths(t, byte);
+        }
+        to[0] = first;
+        to[1] = second;
+        t->at += 8;
+        if ((int32_t)(STK_CNT - t->due) >= 0)
+            return false;
+        t->due += t->eight;
     }
-    to[0] = first;
-    to[1] = second;
-    t->at += 8;
+    return true;
 }
 
-static bool is_late(const train *t) {
-    return (int32_t)(STK_CNT - t->due) >= 0;
+/* How many lengths the DMA has fetched from number `at` on, one round later included. */
+static uint32_t fetched(const train *t, uint32_t at) {
+    return (RING - DMA_CNTR(t->dma) - at) % RING;
 }
 
-/* Waits until the DMA has fetched `count` lengths from number `at` on, or it is late. */
-static void fetched(const train *t, uint32_t at, uint32_t count) {
-    while ((RING - DMA_CNTR(t->dma) - at) % RING < count && !is_late(t))
-        if ((int32_t)(t->due - STK_CNT) > 2 * PER_MS) /* it sleeps for a millisecond at a time */
-            hal_idle();
+/* Lets the DMA get on. Returns false if it must have done so by now. */
+static bool wait(const train *t) {
+    int32_t left = (int32_t)(t->due - STK_CNT);
+    if (left > 2 * PER_MS) /* it sleeps for a millisecond at a time */
+        hal_idle();
+    return left > 0;
 }
 
 /* Sends what is in the ring and all the rest, and a ring full of nothing after it. */
 static int send(train *t) {
-    int e = HAL_OK;
+    bool in_time = true;
     uint32_t old = irq_off(); /* or it might start long after the time has been taken */
     /* A period less than the ring is long: it is not documented whether the DMA fetches the
      * first length at the end of the running period, or at once because UIF is set. */
     t->due = STK_CNT + RING / 8 * t->eight - t->eight / 8;
     TIM_DMAINTENR(t->tim) = UDE;
     irq_restore(old);
-    while (!e && t->at < t->end + RING) {
-        fetched(t, t->at, 8);
-        put(t);
-        if (is_late(t))
-            e = HAL_ELATE;
-        t->due += t->eight;
+    while (in_time && t->at < t->end + RING) {
+        uint32_t bytes = fetched(t, t->at) / 8;
+        in_time = bytes ? fill(t, bytes) : wait(t);
     }
     /* From when a length is fetched until its period is over two others are fetched. */
-    fetched(t, t->end, 2);
+    while (fetched(t, t->end) < 2 && wait(t)) {
+    }
     TIM_DMAINTENR(t->tim) = 0;
     TIM_INTFR(t->tim) = 0;
     period_ends(t->tim); /* by then the DMA has answered the last request */
-    return e;
+    return in_time ? HAL_OK : HAL_ELATE;
 }
 
 int hal_pulses_from(hal_pwm out, uint8_t (*next)(void *state), void *state, size_t n, uint32_t zero_ns, uint32_t one_ns,
@@ -815,8 +822,9 @@ int hal_pulses_from(hal_pwm out, uint8_t (*next)(void *state), void *state, size
     configure(out.pin, PERIPHERAL);
     if (!n)
         return HAL_OK;
-    while (t.at < RING)
-        put(&t);
+    t.due = STK_CNT + HERTZ; /* nobody fetches anything yet, but next() should not take for ever */
+    if (!fill(&t, RING / 8))
+        return HAL_ELATE;
     uint32_t clocks = RCC_AHBPCENR;
     RCC_AHBPCENR = clocks | DMA1EN;
     DMA_CNTR(t.dma) = RING;

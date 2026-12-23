@@ -8,7 +8,7 @@
 #include <string.h>
 
 enum { OK = 0, ERANGE = -5, ELATE = -6 }; /* hal.h */
-enum { INTERRUPT = 20 };                  /* takes `busy` us */
+enum { INTERRUPT = 33 };                  /* takes `busy` us */
 
 typedef struct times {
     uint32_t zero, one, period; /* ns */
