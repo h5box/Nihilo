@@ -239,8 +239,9 @@ mod tests {
 
     #[test]
     fn worst_of_all_corners() {
-        // Five factors and a product of two of them: all 32 corners against 8 runs.
+        /// 1 for a factor at its high edge, -1 at its low one.
         type Signs<'a> = &'a dyn Fn(usize) -> f64;
+        // Five factors and a product of two of them: all 32 corners against 8 runs.
         let f = |s: Signs| 10.0 + 3.0 * s(0) - 2.0 * s(1) + 0.5 * s(2) + s(3) - 0.1 * s(4) + 0.2 * s(0) * s(1);
         let sign = |high: bool| if high { 1.0 } else { -1.0 };
         let corners: Vec<f64> = (0..32).map(|c| f(&|i| sign(c >> i & 1 == 1))).collect();
