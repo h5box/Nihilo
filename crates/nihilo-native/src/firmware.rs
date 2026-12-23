@@ -9,6 +9,7 @@ mod sources;
 use crate::aot;
 use crate::cc::{Built, Cc, Key, parallel};
 use crate::elf::{Elf, Section};
+use crate::rv32::Isa;
 use header::Header;
 use nihilo_ir::{BehaviorKind, Design, Diag, Diags, McuInfo, PartId};
 use nihilo_lang::Project;
@@ -28,7 +29,7 @@ pub struct Firmware {
     /// Of the image.
     pub sha256: String,
     pub flash_bytes: u32,
-    /// Static data.
+    /// Static data. Unknown and therefore 0 for a finished image.
     pub ram_bytes: u32,
     /// Parts whose value the sources use through `board.h`.
     pub value_parts: Vec<PartId>,
@@ -44,14 +45,27 @@ pub fn build_firmware(p: &Project, d: &Design) -> Result<Option<Firmware>, Diags
         let why = format!("package `{}` does not say how firmware for {} is made", chip.package, chip.name);
         return Err(Diag::error("E023", why).help("it needs a section `mcu { .. }`").into());
     };
-    aot::instruction_set(mcu)?;
+    let isa = aot::instruction_set(mcu)?;
+    let cc = Cc::new(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from));
+    if let Some(file) = d.firmware.image() {
+        return finished(&sources::image(p, file)?, mcu, isa, &cc?).map(Some);
+    }
 
     let packages = Packages::of(p, d, chip, mcu);
     let sources = Sources::of(p, &d.firmware.sources, packages.as_ref().ok());
     let macros = sources::macros(&d.firmware.defines);
     let (packages, sources, macros) = all(packages, sources, macros)?;
-    let cc = Cc::new(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from))?;
-    Job { p, mcu, cc, header: Header::of(d), packages, sources, macros }.run().map(Some)
+    Job { p, mcu, cc: cc?, header: Header::of(d), packages, sources, macros }.run().map(Some)
+}
+
+/// What somebody else has built. Nothing is known about it but its bytes, so all of
+/// them count as code.
+fn finished(image: &[u8], mcu: &McuInfo, isa: Isa, cc: &Cc) -> Result<Firmware, Diags> {
+    if image.len() > mcu.flash_bytes as usize {
+        return Err(too_large("flash", image.len() as u64, mcu.flash_bytes).into());
+    }
+    let dir = cc.directory([("firmware.elf", Elf::wrap(image, mcu.flash_base, isa))])?;
+    Firmware::read(&dir.join("firmware.elf"), mcu)
 }
 
 /// Three results in one, or what is wrong with any of them.

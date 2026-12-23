@@ -1,13 +1,13 @@
 //! `nihilo fab`: everything a factory needs, or nothing.
 
 use crate::package::{Package, Source, source_state};
-use crate::stages::{Sound, laid_out, sound};
+use crate::stages::{Sound, built, laid_out, sound};
 use crate::{Context, Done, Outcome, board_picture, redteam, report, sim};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
 use nihilo_lab::{RedteamOptions, Watch, coverage, simulate, test_plan};
 use nihilo_mech::{Enclosure, Solid, enclosure, jig};
-use nihilo_native::{Firmware, RunOptions, build_firmware, build_with};
+use nihilo_native::{Firmware, RunOptions};
 use serde_json::json;
 use std::fmt::Write as _;
 
@@ -98,8 +98,8 @@ fn stages(s: &Sound, o: &LayoutOptions, found: &mut Diags, w: &mut Watch) -> Opt
     }
 
     w.say("building firmware and simulator");
-    let firmware = take(build_firmware(&s.project, d), found)?;
-    let image = take(build_with(&s.project, d, firmware.as_ref()), found)?;
+    let made = built(s, found);
+    let (firmware, image) = take(made, found)?;
     let scenarios: Vec<&Scenario> = d.scenarios.iter().collect();
     let runs = take(simulate(&image, d, &scenarios, Fidelity::Exact, &RunOptions::default(), w), found)?;
     found.extend(nihilo_native::findings(d, &runs));
@@ -207,7 +207,9 @@ fn package(s: &Sound, r: &Results, source: &Source, found: &Diags) -> Result<Pac
     if let Some(f) = &r.firmware {
         let elf = std::fs::read(&f.elf).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", f.elf.display())))?;
         p.add(&format!("firmware/{}.bin", d.name), "what is flashed, as it was simulated", f.image.clone());
-        p.add(&format!("firmware/{}.elf", d.name), "the same with symbols, for a debugger", elf);
+        if d.firmware.image().is_none() {
+            p.add(&format!("firmware/{}.elf", d.name), "the same with symbols, for a debugger", elf);
+        }
     }
     for (name, what, value) in [
         ("sim", "all scenarios, fine tolerances", json!(sim::digest(d, &r.runs))),

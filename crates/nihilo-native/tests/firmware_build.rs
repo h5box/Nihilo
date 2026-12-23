@@ -409,9 +409,13 @@ fn mistakes_in_the_manifest() {
             &["fw/other.h", "fw/main", "fw/main.cpp"],
             &[
                 "E002 `firmware` in nihilo.toml: `fw/other.h` is a header [list the .c files only; headers are found by themselves]",
-                "E002 `firmware` in nihilo.toml: `fw/main` is not a C source [firmware consists of .c files]",
-                "E002 `firmware` in nihilo.toml: `fw/main.cpp` is not a C source [firmware consists of .c files]",
+                "E002 `firmware` in nihilo.toml: `fw/main` is not a C source [firmware consists of .c files, or of one finished image, a .bin file]",
+                "E002 `firmware` in nihilo.toml: `fw/main.cpp` is not a C source [firmware consists of .c files, or of one finished image, a .bin file]",
             ],
+        ),
+        (
+            &["fw/main.c", "fw/old.bin"],
+            &["E002 `firmware` in nihilo.toml: `fw/old.bin` is a finished image [list nothing else, or the .c files it is made from]"],
         ),
         (&["fw/main.c", "./fw/main.c"], &["E002 `firmware` in nihilo.toml: `./fw/main.c` is there twice"]),
         (&["../main.c"], &["E002 `firmware` in nihilo.toml: `../main.c` does not lie in the project [copy it into the project]"]),
@@ -441,6 +445,41 @@ fn mistakes_in_the_manifest() {
         "E002 `defines` in nihilo.toml: `two words` cannot be the name of a macro",
     ];
     assert_eq!(complaints(&p), expected);
+}
+
+/// The image alone, as somebody finds it on a chip or in a factory's folder.
+#[test]
+fn a_finished_image() {
+    let text = "#include \"board.h\"\n#include \"hal.h\"\nint main(void) { hal_pin_write(BOARD_LED, BOARD_RLED_OHMS > 0); return 0; }\n";
+    let mut p = project("firmware-image", &[("fw/main.c", text)]);
+    let of_sources = built(&p);
+    assert!(of_sources.value_parts.len() == 1 && !of_sources.image.is_empty());
+    std::fs::write(p.root.join("fw/main.bin"), &of_sources.image).unwrap();
+    p.manifest.device.firmware = vec!["fw/main.bin".into()];
+    let f = built(&p);
+    assert!(f.image == of_sources.image && f.sha256 == of_sources.sha256 && f.base == of_sources.base);
+    assert_eq!((f.flash_bytes, f.ram_bytes, f.value_parts.len(), f.warnings.0.len()), (of_sources.flash_bytes, 0, 0, 0));
+    // Other people's tools can read what stands for the sources.
+    let elf = Elf::parse(&std::fs::read(&f.elf).unwrap()).unwrap();
+    let all = f.image.len() as u32;
+    assert_eq!((elf.entry, elf.segments.len(), elf.segments[0].size), (f.base, 1, all));
+    assert_eq!(
+        elf.symbols.iter().map(|s| (s.name.as_str(), s.address, s.size, s.function)).collect::<Vec<_>>()[1],
+        ("image", f.base, all, true)
+    );
+
+    let plain = "it has to hold the bytes of the flash and nothing else; `objcopy -O binary` makes such a file";
+    let wrong = |bytes: &[u8]| {
+        std::fs::write(p.root.join("fw/main.bin"), bytes).unwrap();
+        complaints(&p)
+    };
+    assert_eq!(wrong(b""), ["E002 `firmware` in nihilo.toml: `fw/main.bin` is empty"]);
+    for other in [std::fs::read(&of_sources.elf).unwrap(), b":100000006F00800A000000000000000000000000D6\r\n:00000001FF\r\n".to_vec()] {
+        assert_eq!(wrong(&other), [format!("E002 `firmware` in nihilo.toml: `fw/main.bin` is not a plain image [{plain}]")]);
+    }
+    assert!(wrong(&[0xff; 1 << 20])[0].starts_with("S012 the firmware needs 1048576 bytes of flash"));
+    p.manifest.device.firmware = vec!["fw/gone.bin".into()];
+    assert_eq!(complaints(&p), ["T001 cannot read fw/gone.bin: No such file or directory (os error 2)"]);
 }
 
 /// Numbers up to which it fits, by building it.

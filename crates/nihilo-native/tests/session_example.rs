@@ -15,6 +15,25 @@ fn booting(d: &Design, image: &Image) -> Session {
     s
 }
 
+/// The bytes of the flash do what the sources do, to the last bit.
+#[test]
+fn an_image_without_sources() {
+    let Some((d, image)) = fake::example() else { return };
+    let mut p = fake::example_project();
+    let bytes = nihilo_native::build_firmware(&p, &d).unwrap().unwrap().image;
+    std::fs::write(p.root.join("fw/found.bin"), bytes).unwrap();
+    p.manifest.device.firmware = vec!["fw/found.bin".into()];
+    let alone = nihilo_native::build(&p, &fake::compile(&p)).unwrap();
+    let report = |image: &Image| {
+        let mut s = booting(&d, image);
+        s.run_until(1.2).unwrap();
+        let mut nodes = s.report().unwrap();
+        nodes.iter_mut().flat_map(|n| &mut n.firmware).for_each(|f| f.ram_bytes = 0);
+        serde_json::to_string(&nodes).unwrap()
+    };
+    assert_eq!(report(&alone), report(&image));
+}
+
 /// By how much a spark moves its net within so many seconds.
 fn moved_by(s: &mut Session, net: NetId, spark: Injection, seconds: f64) -> f64 {
     let kept = s.snapshot().unwrap();

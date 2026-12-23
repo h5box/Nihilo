@@ -362,10 +362,20 @@ pub struct Bus {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FirmwareSpec {
-    /// C sources relative to the project root. Empty for a device without
-    /// firmware.
+    /// C sources relative to the project root, or a finished image. Empty for a
+    /// device without firmware.
     pub sources: Vec<String>,
     pub defines: BTreeMap<String, String>,
+}
+
+impl FirmwareSpec {
+    /// The file with the bytes to be flashed that stands there in place of sources.
+    pub fn image(&self) -> Option<&str> {
+        match &self.sources[..] {
+            [only] if only.ends_with(".bin") => Some(only),
+            _ => None,
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
