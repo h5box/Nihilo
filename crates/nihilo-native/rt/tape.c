@@ -122,27 +122,31 @@ bool nh_first_time(nh_device *d, int part, const char *format) {
 
 /* ---------------------------------------------------------------- pictures */
 
+bool nh_still_shown(nh_device *d, int part, const nh_frame *f, nh_time *since) {
+    uint64_t last = nh_part_at(d, part)->picture;
+    if (!last) {
+        return false;
+    }
+    const uint8_t *recorded = nh_tape_at(d, NH_PICTURES)->bytes + last - 1;
+    nh_shot s;
+    memcpy(&s, recorded, sizeof s);
+    *since = s.at;
+    return s.width == f->width && s.height == f->height && (s.channels == 3) == f->rgb &&
+           !memcmp(recorded + sizeof s, f->pixels, (size_t)s.width * s.height * s.channels);
+}
+
 /* A picture that has not changed is not recorded again. */
 void nh_shoot(nh_device *d, int part) {
     nh_frame f;
-    if (!nh_picture(d, part, &f)) {
+    nh_time since;
+    if (!nh_picture(d, part, &f) || nh_still_shown(d, part, &f, &since)) {
         return;
     }
     nh_shot shot = {d->now, part, f.width, f.height, f.rgb ? 3 : 1};
-    size_t size = (size_t)f.width * f.height * shot.channels;
     nh_tape *t = nh_tape_at(d, NH_PICTURES);
-    uint64_t *last = &nh_part_at(d, part)->picture;
-    if (*last) {
-        nh_shot was;
-        memcpy(&was, t->bytes + *last - 1, sizeof was);
-        bool same = was.width == shot.width && was.height == shot.height && was.channels == shot.channels;
-        if (same && !memcmp(t->bytes + *last - 1 + sizeof was, f.pixels, size)) {
-            return;
-        }
-    }
-    *last = t->length + 1;
+    nh_part_at(d, part)->picture = t->length + 1;
     nh_add(t, &shot, sizeof shot);
-    nh_add(t, f.pixels, size);
+    nh_add(t, f.pixels, (size_t)f.width * f.height * shot.channels);
 }
 
 /* ------------------------------------------------------------------ curves */

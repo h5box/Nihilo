@@ -34,6 +34,8 @@ typedef struct nh_device {
     nh_time now;   /* of the event being handled, else the end of the last run */
     nh_time acted; /* when something last happened */
     nh_time due[NH_DUES];
+    nh_time counting; /* events of circuit and models, since then */
+    uint64_t events;
 
     /* Core. `awake`: it has something to execute and executes it. */
     bool awake, held, stack_told;
@@ -294,6 +296,8 @@ typedef struct nh_shot {
     uint64_t channels;
 } nh_shot;
 void nh_shoot(nh_device *d, int part);
+/* Whether `f` is what was last recorded of this display, and when that was. */
+bool nh_still_shown(nh_device *d, int part, const nh_frame *f, nh_time *since);
 
 typedef struct nh_point {
     nh_time at;

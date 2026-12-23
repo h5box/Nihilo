@@ -376,6 +376,7 @@ void nh_type(nh_device *d, int part, const uint8_t *bytes, size_t count) {
             nh_enter(part, "console()");
             info->model->console(p, nh_state_at(d, part), bytes[i]);
             nh_core_settle(d, part);
+            nh_breathe();
         } else if (!info->supplied) {
             nh_post(d, d->now + 1, part, bytes[i]);
         }
@@ -452,24 +453,35 @@ static void handle(nh_device *d, nh_due due) {
     handlers[due](d);
 }
 
-/* So many things at one moment never come to an end. */
-#define CROWD 1000000
+/* Whoever has so much to do in so little time does not get on: a model that wants
+ * to be woken at once each time it is woken, or a picosecond later. What a
+ * scenario holds comes to an end by itself. */
+static bool crowded(nh_device *d, nh_due due, nh_time t) {
+    if (due != NH_CIRCUIT && due != NH_WAKE) {
+        return false;
+    }
+    if (t - d->counting > 10 * NH_US) {
+        d->counting = t;
+        d->events = 0;
+    }
+    return ++d->events > 1000000;
+}
 
-static void crowded(nh_device *d, nh_due due) {
-    if (due != NH_WAKE) {
-        nh_give_up("the circuit comes to no end at %.12f s", (double)d->now * 1e-12);
+static void give_up(nh_device *d, nh_due due) {
+    static const char many[] = "a million events within 10 us, and";
+    if (due == NH_CIRCUIT) {
+        nh_give_up("%s the circuit has more to come", many);
         return;
     }
     int i = 0;
-    while (alarms_of(d)[i] != d->now) {
+    while (alarms_of(d)[i] != d->due[NH_WAKE]) {
         i++;
     }
-    nh_give_up("`%s` wants to be woken at once each time it is woken", nh_parts[alarm_infos[i].part].path);
+    nh_give_up("%s `%s` wants to be woken again", many, nh_parts[alarm_infos[i].part].path);
 }
 
 static void run_device(nh_device *d, nh_time until) {
-    nh_time last = NH_NEVER;
-    for (int same = 0;; nh_breathe()) {
+    for (;; nh_breathe()) {
         nh_due due = earliest(d);
         nh_time t = d->due[due], stop = t < until ? t : until;
         if (nh_trouble()) {
@@ -485,12 +497,11 @@ static void run_device(nh_device *d, nh_time until) {
         if (t < d->now) {
             nh_die("%s asks for a moment that is over", due == NH_CIRCUIT ? "the circuit" : "the runtime");
         }
-        same = t == last ? same + 1 : 0;
-        if (same > CROWD) {
-            crowded(d, due);
+        if (crowded(d, due, t)) {
+            give_up(d, due);
             return;
         }
-        last = d->now = d->acted = t;
+        d->now = d->acted = t;
         handle(d, due);
     }
     d->now = until;

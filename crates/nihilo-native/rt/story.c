@@ -130,12 +130,12 @@ static bool next_step(const nh_device *d, nh_step *s) {
     return true;
 }
 
-static bool next_letter(const nh_device *d, nh_letter *l) {
+static bool letter_at(const nh_device *d, size_t place, nh_letter *l) {
     const nh_tape *link = nh_tape_at(d, NH_LINK);
-    if (!link->length) {
+    if (place >= link->length) {
         return false;
     }
-    memcpy(l, link->bytes, sizeof *l);
+    memcpy(l, link->bytes + place, sizeof *l);
     return true;
 }
 
@@ -152,7 +152,7 @@ void nh_story_next(nh_device *d) {
         t = sooner(t, sooner(k->pulse_end, k->tick));
     }
     t = next_step(d, &s) ? sooner(t, s.at) : t;
-    t = next_letter(d, &l) ? sooner(t, l.at) : t;
+    t = letter_at(d, 0, &l) ? sooner(t, l.at) : t;
     d->due[NH_STORY] = t;
 }
 
@@ -175,20 +175,26 @@ static bool turn_due(nh_device *d) {
     return false;
 }
 
+static void deliver_letters(nh_device *d) {
+    size_t read = 0;
+    for (nh_letter l; letter_at(d, read, &l) && l.at == d->now; read += sizeof l) {
+        uint8_t byte = (uint8_t)l.byte;
+        nh_type(d, l.part, &byte, 1);
+    }
+    nh_cut(nh_tape_at(d, NH_LINK), 0, read);
+    nh_story_next(d);
+}
+
 void nh_story_due(nh_device *d) {
     nh_step s;
-    nh_letter l;
     if (turn_due(d)) {
         nh_story_next(d);
     } else if (next_step(d, &s) && s.at == d->now) {
         d->steps_done++;
         nh_saw_it(d, NH_STORY, NH_SAW_STEP, 0, (int)d->steps_done - 1);
         nh_do(d, &s, nh_tape_at(d, NH_TEXTS)->bytes + s.text);
-    } else if (next_letter(d, &l)) {
-        uint8_t byte = (uint8_t)l.byte;
-        nh_cut(nh_tape_at(d, NH_LINK), 0, sizeof l);
-        nh_type(d, l.part, &byte, 1);
-        nh_story_next(d);
+    } else {
+        deliver_letters(d);
     }
 }
 

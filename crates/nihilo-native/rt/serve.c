@@ -285,18 +285,14 @@ static void put_pictures(nh_device *d) {
     }
     for (int part = 0; part < nh_board.parts; part++) {
         nh_frame f;
-        uint64_t last = nh_part_at(d, part)->picture;
-        if (last) {
-            memcpy(&s, t->bytes + last - 1, sizeof s);
-        }
-        if (!nh_parts[part].model || !nh_parts[part].model->frame || (last && s.at == d->now)) {
+        nh_time since;
+        if (!nh_parts[part].model || !nh_parts[part].model->frame || !nh_picture(d, part, &f) ||
+            (nh_still_shown(d, part, &f, &since) && since == d->now)) {
             continue;
         }
-        if (nh_picture(d, part, &f)) {
-            s = (nh_shot){d->now, part, f.width, f.height, f.rgb ? 3 : 1};
-            put_u32(1);
-            put_shot(&s, f.pixels);
-        }
+        s = (nh_shot){d->now, part, f.width, f.height, f.rgb ? 3 : 1};
+        put_u32(1);
+        put_shot(&s, f.pixels);
     }
     put_u32(0);
 }

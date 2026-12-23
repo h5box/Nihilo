@@ -415,8 +415,8 @@ A simulation is a program of its own, compiled from the runtime, the behavioural
 and the firmware. It has ended, has been silent for too long, or has written something
 that is no answer. The message closes with the last thing it said; `data` holds how it
 ended and the end of its standard error. The usual cause is a mistake in a model: a
-callback that never returns, a wild pointer, a pin that does not exist, a part that asks
-to be woken again and again at the same moment. The session is over. A new one can go on
+callback that never returns, a wild pointer, a pin that does not exist, a part that wants
+to be woken again and again within no time. The session is over. A new one can go on
 from a snapshot that was taken before.
 
 ### S022 - The simulation was asked for something impossible

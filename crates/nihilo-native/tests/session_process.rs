@@ -191,11 +191,15 @@ fn back_from_a_dead_end() {
     let mut s = open(&d, &image);
     s.run_until(1e-3).unwrap();
     let kept = s.snapshot().unwrap();
-    s.stimulus(None, d.part_by_path("rogue").unwrap(), "mood", 2.0, 0.0).unwrap();
-    let e = refused(s.run_until(5e-3));
-    assert_eq!((e.code.as_str(), e.message.as_str()), ("S021", "`rogue` wants to be woken at once each time it is woken"));
-    assert_eq!(refused(s.run_until(6e-3)), e);
-    s.restore(&kept).unwrap();
+    // It is woken again at the same moment, or a picosecond later.
+    for mood in [2.0, 23.0] {
+        s.stimulus(None, d.part_by_path("rogue").unwrap(), "mood", mood, 0.0).unwrap();
+        let e = refused(s.run_until(5e-3));
+        let words = "a million events within 10 us, and `rogue` wants to be woken again";
+        assert_eq!((e.code.as_str(), e.message.as_str()), ("S021", words));
+        assert_eq!(refused(s.run_until(6e-3)), e);
+        s.restore(&kept).unwrap();
+    }
     s.run_until(5e-3).unwrap();
 
     // A circuit without a solution: the one of tests/fake gives up above 1000 V.

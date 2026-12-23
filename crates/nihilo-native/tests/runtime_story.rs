@@ -349,6 +349,46 @@ fn without_a_supply() {
     assert_eq!(shown.iter().map(|s| (s.0.round(), s.1, s.2, s.3, s.4)).collect::<Vec<_>>(), expected);
 }
 
+/// The last picture is what is there now, also when it has changed since the look at
+/// this very moment.
+#[test]
+fn a_picture_of_the_present() {
+    let (d, image) = stage("idle");
+    let sign = part(&d, "sign");
+    let sc = fake::scenario(&d, "empty");
+    let mut s = fake::start(&image, &d, sc);
+    s.begin(&d, sc, &RunOptions { waves: vec![], frames_every: Some(MS) }).unwrap();
+    s.stimulus(None, sign, "lamps", 3.0, 0.0).unwrap();
+    s.run_until(MS).unwrap();
+    s.stimulus(None, sign, "lamps", 9.0, 0.0).unwrap();
+    let shown = |s: &mut Session| -> Vec<(f64, usize)> {
+        let frames = s.report().unwrap().remove(0).frames;
+        let lit = |f| fake::pixels(f).iter().filter(|p| **p > 0).count();
+        frames.iter().filter(|f| f.part == sign).map(|f| (f.at / MS, lit(f))).collect()
+    };
+    assert_eq!(shown(&mut s), [(1.0, 3), (1.0, 9)]);
+    s.run_until(1.5 * MS).unwrap();
+    assert_eq!(shown(&mut s), [(1.0, 3), (1.5, 9)]);
+    s.run_until(2.0 * MS).unwrap();
+    assert_eq!(shown(&mut s), [(1.0, 3), (2.0, 9)]);
+}
+
+/// A terminal without a supply is not on yet at time 0, and still reads everything,
+/// however much it is.
+#[test]
+fn a_long_text_at_the_very_beginning() {
+    let (d, image) = stage("idle");
+    let mut sc = fake::scenario(&d, "empty").clone();
+    let bytes: Vec<u8> = (0..1_100_000u32).map(|i| (i % 251) as u8).collect();
+    sc.steps = vec![Step { at: 0.0, node: None, action: Action::Send { part: part(&d, "term"), bytes: bytes.clone() } }];
+    let mut s = fake::witnessed(&image, &d, &sc);
+    s.begin(&d, &sc, &RunOptions::default()).unwrap();
+    s.run_until(MS).unwrap();
+    let seen = s.seen().unwrap().remove(0);
+    let typed: Vec<u8> = seen.iter().filter(|e| e.what == 3).map(|e| e.detail as u8).collect();
+    assert!(typed == bytes, "{} of {} letters arrived as they were sent", typed.len(), bytes.len());
+}
+
 /// Voltages at given times.
 fn course(s: &mut Session, net: NetId, times: &[f64]) -> Vec<f64> {
     let mut out = Vec::new();

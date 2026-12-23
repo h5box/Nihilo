@@ -106,6 +106,9 @@ static void act(nh_part *p, state *s) {
         nh_note(p, "still here");
         nh_wake_at(p, nh_now(p) + NH_MS);
         break;
+    case 23: /* time goes on, but nobody lives to see it */
+        nh_wake_at(p, nh_now(p) + 1);
+        break;
     case 20: /* too large a picture, and acting where it should only look */
     case 21:
         break;
