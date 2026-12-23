@@ -13,7 +13,7 @@ use std::sync::OnceLock;
 
 /// Attacks shorter than this are over before a device could keep a promise; the
 /// scenario begins after them. Longer ones happen while it runs.
-const BRIEF: f64 = 0.02;
+pub const BRIEF: f64 = 0.02;
 /// How long a device may need to find its way back. Longer than usual watchdogs.
 const PATIENCE: f64 = 10.0;
 /// Without supply before it comes back, when nothing else helped.
@@ -22,6 +22,8 @@ const POWER_OFF: f64 = 2.0;
 const STRIKE: f64 = 10e-6;
 const AFTER_STRIKE: f64 = 1e-3;
 const STRIKE_LOOK: f64 = 5e-3;
+/// The capacitor of the gun is empty after 0.1 us.
+const SPARK_SHOWN: f64 = 1e-6;
 /// How long after its end an attack still charges and discharges something.
 const AFTERMATH: f64 = 0.05;
 
@@ -109,6 +111,7 @@ impl<'a> Stand<'a> {
         let d = &self.bench.d;
         let first = self.from(Start::Starting(0.0), Fidelity::Fast, |run| proof.run(d, run, None))?;
         proof.first = first.checks.iter().map(|c| c.passed).collect();
+        proof.broken = first.checks.iter().filter(|c| !c.passed).map(|c| (c.text.clone(), c.measured.clone())).collect();
         proof.again = vec![true; first.checks.len()];
         for offset in offsets {
             let r = self.from(Start::Working(*offset), Fidelity::Fast, |run| proof.run(d, run, None))?;
@@ -206,6 +209,8 @@ impl<'a> Stand<'a> {
     fn after(&self, a: &Attack, proof: &Proof, run: &mut Run, (kept, proven): (bool, bool), seen: &mut Seen) -> Result<(), Diag> {
         let over = run.s.now();
         let mut tries = 0;
+        // Another piece stays another piece, however long one waits.
+        let patience = if a.lasts { 0.0 } else { PATIENCE };
         let mut works = proven;
         while !works {
             let r = proof.run(&self.bench.d, run, None)?;
@@ -213,10 +218,12 @@ impl<'a> Stand<'a> {
             r.nodes.iter().for_each(|n| self.look(a, n, proof.seconds(), seen));
             let missed = proof.missed(&self.bench.d, &r, &proof.again, Eye::Strict);
             works = missed.is_empty();
-            if !works && run.s.now() - over > PATIENCE {
+            if !works && run.s.now() - over > patience {
                 seen.missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
                 seen.symptoms.extend(self.symptoms(run, &r)?);
-                seen.needs_power_cut = self.cut_supply(proof, run)?;
+                if !a.lasts {
+                    seen.needs_power_cut = self.cut_supply(proof, run)?;
+                }
                 seen.verdict = Some(Verdict::Stuck);
                 return Ok(());
             }
@@ -330,13 +337,19 @@ impl<'a> Stand<'a> {
 
     /// The attack as pictures: what the nets it is about do, from its beginning on.
     pub fn record(&self, a: &Attack, nets: &[NetId]) -> Result<Vec<Wave>, Diag> {
-        let brief = a.length < AFTER_STRIKE;
-        let fidelity = if brief { Fidelity::Exact } else { Fidelity::Fast };
-        let seconds = if a.is_spark() { 5e-6 } else { (a.length * 1.3).max(20e-6) };
+        let proof = self.measure(a);
+        let ambient_c = a.celsius().unwrap_or(proof.scenario.ambient_c);
+        let (fidelity, sc) = if a.length < BRIEF {
+            let seconds = if a.is_spark() { SPARK_SHOWN } else { (3.0 * a.length).max(20e-6) };
+            (Fidelity::Exact, Scenario { ambient_c, ..proof.quiet(seconds) })
+        } else {
+            // With whatever the scenario does meanwhile.
+            let duration = (1.3 * a.length).max(proof.seconds());
+            (Fidelity::Fast, Scenario { ambient_c, duration, expects: Vec::new(), ..proof.scenario.clone() })
+        };
         self.from(a.start, fidelity, |run| {
-            let quiet = Scenario { ambient_c: a.celsius().unwrap_or(self.proof.scenario.ambient_c), ..self.proof.quiet(seconds) };
-            run.s.begin(&self.bench.d, &quiet, &RunOptions { waves: nets.to_vec(), frames_every: None })?;
-            run.play(run.s.now(), &a.moves, seconds)?;
+            run.s.begin(&self.bench.d, &sc, &RunOptions { waves: nets.to_vec(), frames_every: None })?;
+            run.play(run.s.now(), &a.moves, sc.duration)?;
             Ok(run.s.finish()?.nodes.swap_remove(0).waves)
         })
     }

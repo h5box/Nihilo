@@ -59,7 +59,8 @@ device Healthy {
 scenario work for 700ms {
     ambient 23C
     at 400ms send term "ping\n"
-    at 450ms press sw for 60ms
+    // Both edges between two measurements, when the firmware looks at the button.
+    at 465ms press sw for 75ms
     expect volts V3V3 3.2V..3.4V from 300ms
     expect term "pong" by 500ms
     expect term "T=23.0" by 600ms

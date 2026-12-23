@@ -6,7 +6,7 @@
 #include "hal.h"
 
 #define PERIOD_MS 50
-#define FLASH_MS 5
+#define FLASH_MS 2
 #define LINE_BYTES 16
 
 /* ------------------------------------------------------------- the bus, by hand */
@@ -197,7 +197,9 @@ static void listen(void) {
 }
 
 #ifdef SHORT_DEBOUNCE
-#define DEBOUNCE_MS 1
+#define DEBOUNCE_MS 4 /* enough for a new button */
+#elif defined NO_DEBOUNCE
+#define DEBOUNCE_MS 0
 #else
 #define DEBOUNCE_MS 25
 #endif
@@ -231,6 +233,8 @@ int main(void) {
     hal_pin_mode(BOARD_BUS.sda, HAL_OUT_OPEN_DRAIN);
     hal_pin_mode(BOARD_BUS.scl, HAL_OUT_OPEN_DRAIN);
     input.answer = pong;
+    if (hal_reset_reason() == HAL_RESET_WATCHDOG)
+        hal_uart_puts(BOARD_SERIAL, "ERR watchdog\n");
 #ifdef JUDGES_THE_SUPPLY_ONCE
     if (hal_supply_mv() < 3000) {
         hal_uart_puts(BOARD_SERIAL, "ERR supply\n");

@@ -23,6 +23,17 @@ pub fn mute(d: &Design) -> Diag {
         .help("write a scenario about what the device does all the time, not only once after power-up")
 }
 
+/// Promises that say nothing about an attack, because the device breaks them anyway.
+pub fn broken(proof: &Proof) -> Option<Diag> {
+    let list = proof.broken.iter().map(|(e, s)| format!("{e} (seen: {s})")).collect::<Vec<_>>().join(", ");
+    let text = format!("`{}` breaks promises before anybody attacks the device: {list}", proof.scenario.name);
+    (!proof.broken.is_empty()).then(|| {
+        Diag::warning("R012", text)
+            .help("let the device pass `nihilo test` first: no attack was judged by these promises")
+            .data(json!({ "scenario": proof.scenario.name, "broken": proof.broken.iter().map(|b| &b.0).collect::<Vec<_>>() }))
+    })
+}
+
 pub fn not_simulated(a: &Attack, why: &Diag) -> Diag {
     let mut d = Diag::error("R007", format!("could not be simulated: {}", why.message));
     d.subject = why.subject.clone();
@@ -53,29 +64,28 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
     let mut out = Vec::new();
     let verdict = seen.verdict.unwrap_or(Verdict::Stuck);
     let list = |all: &[(String, String)]| all.iter().map(|(e, s)| format!("{e} (seen: {s})")).collect::<Vec<_>>().join(", ");
-    if verdict == Verdict::Stuck {
+    let data = json!({
+        "cause": a.cause.to_string(), "scenario": proof.scenario.name, "missed": missed(seen), "symptoms": seen.symptoms,
+        "power_cut_helps": seen.needs_power_cut,
+    });
+    let state = if seen.symptoms.is_empty() { String::new() } else { format!("; {}", seen.symptoms.join(", ")) };
+    if verdict == Verdict::Stuck && !a.lasts {
         let helped = match seen.needs_power_cut {
             Some(true) => "; it works again once the supply was gone for 2 s",
             Some(false) => "; not even without the supply for 2 s",
             None => "",
         };
-        let state = if seen.symptoms.is_empty() { String::new() } else { format!("; {}", seen.symptoms.join(", ")) };
         let text = format!(
             "the device does not find back to work within 10 s: `{}` misses {}{state}{helped}",
             proof.scenario.name,
             list(&seen.missed)
         );
-        out.push(Diag::error("R004", text).help(way_back(a)).data(json!({
-            "cause": a.cause.to_string(), "scenario": proof.scenario.name, "missed": missed(seen), "symptoms": seen.symptoms,
-            "power_cut_helps": seen.needs_power_cut,
-        })));
+        out.push(Diag::error("R004", text).help(way_back(a)).data(data));
     } else if verdict > a.tolerated() && a.during != During::Nothing {
         let trouble =
             if seen.missed.is_empty() { "it needs a while to work again".to_string() } else { format!("missed {}", list(&seen.missed)) };
-        let text = format!("the device has to work all the time here: `{}` {trouble}", proof.scenario.name);
-        out.push(Diag::error("R005", text).help(steadier(a)).data(json!({
-            "cause": a.cause.to_string(), "scenario": proof.scenario.name, "missed": missed(seen),
-        })));
+        let text = format!("the device has to work all the time here: `{}` {trouble}{state}", proof.scenario.name);
+        out.push(Diag::error("R005", text).help(steadier(a)).data(data));
     }
     for l in &seen.faults {
         let text = format!("{}: {}", l.part, l.text);
@@ -155,6 +165,9 @@ fn steadier(a: &Attack) -> String {
             "the device is within its own limits: find the part that changes with temperature, or narrow `ambient`".into()
         }
         Cause::Knob { name } => format!("this is within the declared range of `{name}`: the firmware has to cope with every value"),
+        Cause::Finger { button } => format!(
+            "contacts of the type of {button} may bounce this long: let the firmware take a new level only when it has lasted longer"
+        ),
         _ => "nothing of this is beyond what the device promises to stand".into(),
     }
 }

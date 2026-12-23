@@ -119,7 +119,7 @@ const PATIENTS: &[Patient] = &[
         category: "tolerance",
         case: firmware(&["TIGHT_WATCHDOG"]),
         code: "R005",
-        about: "T=23.0",
+        about: "ERR",
     },
     Patient {
         weakness: "waits only as long as the sensor usually takes",

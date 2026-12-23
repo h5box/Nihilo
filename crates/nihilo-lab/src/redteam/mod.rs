@@ -23,8 +23,8 @@ use lists::{CATEGORIES, Facts};
 use nihilo_ir::*;
 use nihilo_lang::{Project, closest};
 use nihilo_native::{Firmware, build_firmware, build_with};
-use proof::{OFFSETS, Proof, subject};
-use stand::Stand;
+use proof::{OFFSETS, Proof, edges, subject};
+use stand::{BRIEF, Stand};
 use std::time::Instant;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -268,7 +268,9 @@ impl<'a> Crew<'a> {
         if let Some(why) = &self.mute {
             out.stuck(why.clone());
         }
-        let waves = if recorded { out.unless(a, main.record(a, &self.interesting(a)))?.unwrap_or_default() } else { Vec::new() };
+        out.findings.extend(explain::broken(main.measure(a)));
+        let waves =
+            if recorded { out.unless(a, main.record(a, &self.interesting(a, main.measure(a))))?.unwrap_or_default() } else { Vec::new() };
         let seconds = out.seconds;
         Ok((out.result(a, waves), seconds))
     }
@@ -281,8 +283,8 @@ impl<'a> Crew<'a> {
         self.others.iter().find(shows).unwrap_or(&self.main)
     }
 
-    /// Nets on which one sees what an attack does.
-    fn interesting(&self, a: &Attack) -> Vec<NetId> {
+    /// Nets on which one sees what an attack does, and what comes of it.
+    fn interesting(&self, a: &Attack, proof: &Proof) -> Vec<NetId> {
         let d = self.facts.d;
         let surface = &self.facts.surface;
         let mut nets = match &a.cause {
@@ -299,6 +301,9 @@ impl<'a> Crew<'a> {
             _ => Vec::new(),
         };
         nets.extend(device::rails(d).map(|(net, ..)| net));
+        if a.length >= BRIEF {
+            nets.extend(proof.scenario.expects.iter().filter_map(|e| edges(&e.check)));
+        }
         let mut seen = Vec::new();
         nets.retain(|n| {
             !seen.contains(n) && {

@@ -57,6 +57,15 @@ fn a_scenario_that_does_not_look_at_the_firmware() {
     assert!(r.attacks[0].findings.iter().any(|f| f.code == "R008"), "{}", tell(&bad(&r)));
 }
 
+/// It fails its own scenario, so attacks prove nothing about this promise.
+#[test]
+fn a_promise_that_is_broken_without_any_attack() {
+    let r = Case { hardware: HEALTHY, changes: &[], defines: &["NO_DEBOUNCE"] }.attacked(&["operator sw bounces for 20ms"]);
+    let codes: Vec<&str> = r.attacks[0].findings.iter().map(|f| f.code.as_str()).collect();
+    assert_eq!((codes.as_slice(), r.attacks[0].verdict), (["R012"].as_slice(), Verdict::Unharmed), "{}", tell(&[&r.attacks[0]]));
+    assert!(r.attacks[0].findings[0].message.contains("pulses"));
+}
+
 /// Two supplies, each through a diode: what happens to one of them does not matter.
 #[test]
 fn with_two_supplies() {

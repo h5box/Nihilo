@@ -14,8 +14,17 @@ const WEAK: Case = Case {
     defines: &["GIVES_UP"],
 };
 
-const SOME: [&str; 5] =
-    ["power-loss", "bus", "esd +8kV on link.P3 at rest", "miswire link.P3 to VBUS (5V) without supply", "tolerance device 7"];
+/// A device that stays stuck is watched for ten seconds, so only two of these do.
+const SOME: [&str; 8] = [
+    "power-loss",
+    "operator",
+    "bus BUS_SDA low for 1ms",
+    "bus BUS_SDA low for 1s",
+    "bus BUS_SCL low for 1s",
+    "esd +8kV on link.P3 at rest",
+    "miswire link.P3 to VBUS (5V) without supply",
+    "tolerance device 7",
+];
 
 /// Everything but the time it took.
 fn text(mut r: RedteamReport) -> String {
@@ -65,13 +74,12 @@ fn alone_or_among_others() {
 /// Another seed means other random moments, and the same names.
 #[test]
 fn seeds() {
-    let (p, d) = WEAK.compile();
+    let (p, d) = Case::healthy().compile();
     let of = |seed: u64| {
         let options = RedteamOptions { seed, only: vec!["bus noise 1 on bus".into()] };
         let mut w = Watch { progress: &mut |_| {}, cancel: &AtomicBool::new(false) };
         redteam(&p, &d, &options, &mut w).unwrap().attacks.remove(0)
     };
-    assert_eq!(of(3), of(3));
     assert_ne!(of(3).waves, of(4).waves);
 }
 

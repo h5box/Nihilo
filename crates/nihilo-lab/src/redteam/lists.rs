@@ -368,8 +368,13 @@ impl Facts<'_> {
                 let set = |value: f64| Move::Set { part: b.part, stimulus: name.clone(), value, over: 0.0 };
                 let usual = self.surface.knobs.iter().find(|k| (k.part, &k.stimulus) == (b.part, name)).map_or(range.min, |k| k.default);
                 // The package says that contacts do this: it is no attack but everyday use.
-                let a = new(&format!("bounces for {}", time(range.max))).owes(During::Everything).from(Start::Starting(0.0));
-                out.push(Attack { measure: Some(measure.clone()), ..a.at(0.0, set(range.max)).at(*seconds, set(usual)) });
+                // Every length is another pattern, and not every pattern meets the firmware
+                // when it looks.
+                for share in [1.0, 0.7, 0.5] {
+                    let limit = range.max * share;
+                    let a = new(&format!("bounces for {}", time(limit))).owes(During::Everything).from(Start::Starting(0.0));
+                    out.push(Attack { measure: Some(measure.clone()), ..a.at(0.0, set(limit)).at(*seconds, set(usual)) });
+                }
             }
         }
     }

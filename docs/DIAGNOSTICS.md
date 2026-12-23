@@ -747,6 +747,12 @@ known, so that the device came back in simulation is a hint and no proof.
 As S005: stack and data together needed more RAM than there is. Usually a buffer grows with
 what comes in from outside. Whatever the device did afterwards is luck.
 
+### R012 - A promise is broken without any attack
+
+The scenario by which the attacks are judged fails on a device that nobody disturbs, as
+`nihilo test` shows as well. The attacks were judged by the other promises of the scenario
+only, so nobody knows what they do to the one that is named.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written

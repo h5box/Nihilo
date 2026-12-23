@@ -23,6 +23,8 @@ pub struct Proof {
     /// report; those of a device that has just started, and of one at work.
     pub first: Vec<bool>,
     pub again: Vec<bool>,
+    /// Promises broken right after power-up without any attack, and what was seen.
+    pub broken: Vec<(String, String)>,
 }
 
 /// How strictly a run is looked at.
@@ -63,7 +65,7 @@ impl Proof {
         }
         rest.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
         rest.dedup();
-        Proof { scenario, rest, first: Vec::new(), again: Vec::new() }
+        Proof { scenario, rest, first: Vec::new(), again: Vec::new(), broken: Vec::new() }
     }
 
     pub fn seconds(&self) -> f64 {
@@ -144,6 +146,14 @@ pub fn subject(e: &Expectation) -> Option<String> {
         Expectation::Lit { part, .. } => format!("light {part}"),
     };
     needs_life(e).then_some(about)
+}
+
+/// The net whose edges a promise counts.
+pub fn edges(e: &Expectation) -> Option<NetId> {
+    match e {
+        Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => Some(*net),
+        _ => None,
+    }
 }
 
 /// A promise that was broken in a way that does not matter here.
