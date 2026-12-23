@@ -101,8 +101,10 @@ cases! {
 }
 
 /// A dozen as they come, and some in which something was wrong once.
-const USUAL: [u64; 28] =
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 71, 86, 106, 109, 146, 148, 264, 304, 1000, 1008, 1010, 1036, 1041, 1102, 2001, 2003];
+const USUAL: [u64; 32] = [
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 71, 86, 106, 109, 146, 148, 264, 304, 1000, 1008, 1010, 1036, 1041, 1102, 2001, 2003, 2167, 2300,
+    2358, 2361,
+];
 
 /// What there is to say about one circuit, and whether it is bad.
 fn judge(seed: u64, fidelity: Fidelity) -> (String, bool) {

@@ -90,6 +90,10 @@
 #define ALWAYS 1e30
 /* Below that a supply, V, gives an input nothing to compare with. */
 #define DEAD_VOLTS 0.1
+/* A part or a regulator that goes on and off so many times within so many ticks finds
+ * no rest. Real ones need microseconds to start. */
+#define RESTLESS 1000
+#define RESTLESS_TIME ((nh_time)100000)
 
 /* Loops over rows of numbers, which are short. */
 #ifdef __clang__
@@ -187,7 +191,8 @@ typedef struct level_state {
 /* What several meters show together. */
 typedef struct gauge_state {
     double peak;
-    double tops; /* sum of what each of them can show at most */
+    double tops;    /* sum of what each of them can show at most */
+    nh_time looked; /* when the peak was compared with their sum the last time */
 } gauge_state;
 
 /* When such a gauge will turn, how high it is then, and from where it started. */
@@ -246,6 +251,8 @@ typedef struct pin_state {
 typedef struct watch_state {
     double up, down; /* levels, V */
     nh_time cross;   /* when it will switch, or NH_NEVER */
+    nh_time since;   /* a part or a regulator: it went on `times` times since then */
+    int times;
     bool high, doubt;
 } watch_state;
 
@@ -254,7 +261,7 @@ typedef struct net_state {
     nh_time inside; /* since when a supply net is close to its nominal voltage */
     nh_time settled_at;
     double settled_min, settled_max;
-    double level; /* voltage at which it left the last level */
+    double level; /* voltage at which it left the last level, NAN: it says nothing */
     int8_t way;   /* it falls, rises, or 0 */
     double lowest_high, highest_low;
     int8_t edge; /* between 30 and 70 %: 1 from below, -1 from above */
@@ -1053,13 +1060,18 @@ static bool may_peak(const nh_circuit *c, int m, double own) {
     return own + q->tops - top_of(c)[m] > q->peak * NOTABLE;
 }
 
-/* A meter stood at `own` at time t, which may make a new peak. */
+/* A meter stood at `own` at time t, which may make a new peak. What several show
+ * together is the same for each of them, and is looked at once. */
 static void notice(nh_circuit *c, int m, double own, nh_time t) {
-    double *peak = is_shared(m) ? &gauge_of(c)[gauge_index(m)].peak : &peak_of(c)[m];
-    if (!is_shared(m))
-        *peak = larger(*peak, fabs(own));
-    else if (may_peak(c, m, fabs(own)))
-        *peak = larger(*peak, fabs(own + others(c, m, t, false)));
+    if (!is_shared(m)) {
+        peak_of(c)[m] = larger(peak_of(c)[m], fabs(own));
+        return;
+    }
+    gauge_state *q = &gauge_of(c)[gauge_index(m)];
+    if (q->looked == t || !may_peak(c, m, fabs(own)))
+        return;
+    q->looked = t;
+    q->peak = larger(q->peak, fabs(own + others(c, m, t, false)));
 }
 
 /* The low-pass turns where it meets its input: on a straight line from a to b that
@@ -1189,11 +1201,18 @@ static bool is_active(const nh_circuit *c, int w) {
     return d->kind != NH_CELL || part_of(c)[nh_design.pin[d->index].part].on;
 }
 
+/* On its way up or down a supply takes its signals along. What they do meanwhile
+ * says nothing about their drivers. */
+static bool is_steady(const nh_circuit *c, int w) {
+    const nh_watch_def *d = &nh_design.watch[w];
+    return x_of(c)[d->supply] - x_of(c)[d->ground] >= d->steady;
+}
+
 /* The slowest way between 30 and 70 % of the supply of the first input. */
 static void follow_edge(nh_circuit *c, int k, int p, int net, double from, double to) {
     const nh_net_def *d = &nh_design.net[net];
     double lo = 0.3 * d->swing, hi = 0.7 * d->swing;
-    if (((from < lo) == (to < lo) && (from < hi) == (to < hi)) || !is_active(c, d->cell))
+    if (((from < lo) == (to < lo) && (from < hi) == (to < hi)) || !is_active(c, d->cell) || !is_steady(c, d->cell))
         return;
     net_state *n = &net_of(c)[net];
     const cluster_state *s = &cluster_of(c)[k];
@@ -1310,17 +1329,13 @@ static void follow_net(nh_circuit *c, int k, int p, int net, nh_time from, nh_ti
 
 /* The net starts to move. Remembers where, for the worst levels between edges. */
 static void leave_level(nh_circuit *c, int p, double v, int way, bool jumped) {
-    int net = nh_design.net_of[p];
-    if (net < 0 || nh_design.net[net].cell < 0 || way == 0)
+    int net = nh_design.net_of[p], cell = net < 0 ? -1 : nh_design.net[net].cell;
+    if (cell < 0 || way == 0)
         return;
     net_state *n = &net_of(c)[net];
-    if (way != n->way) {
-        n->level = v;
-    } else if (jumped) {
-        const watch_state *w = &watch_of(c)[nh_design.net[net].cell];
-        if (w->high ? v >= w->up : v <= w->down)
-            n->level = v;
-    }
+    const watch_state *w = &watch_of(c)[cell];
+    if (way != n->way || (jumped && (w->high ? v >= w->up : v <= w->down)))
+        n->level = is_steady(c, cell) ? v : NAN;
     n->way = (int8_t)way;
 }
 
@@ -1331,7 +1346,7 @@ static void doubt(nh_circuit *c, int w, double v) {
     if (sure != q->doubt)
         return;
     const nh_watch_def *d = &nh_design.watch[w];
-    if (d->kind != NH_CELL || !is_active(c, w))
+    if (d->kind != NH_CELL || !is_active(c, w) || (!sure && !is_steady(c, w)))
         return;
     if (sure)
         pin_of(c)[d->index].doubtful++;
@@ -2845,10 +2860,15 @@ static bool rests(nh_circuit *c, int k) {
     return quiet;
 }
 
+/* In a short step the low-pass goes only a short way towards its input. */
 static void bound_meter(nh_circuit *c, int k, int m) {
     const cluster_state *s = &cluster_of(c)[k];
-    double most = larger(fabs(low_of(c)[s->low_row + m]), fabs(now_of(c, s)[m]));
-    set_top(c, m, s->end == NH_NEVER ? most : larger(most, fabs(next_of(c, s)[m])));
+    double low = fabs(low_of(c)[s->low_row + m]), input = fabs(now_of(c, s)[m]), way = 1;
+    if (s->end != NH_NEVER) {
+        input = larger(input, fabs(next_of(c, s)[m]));
+        way = smaller(1, seconds(s->counted, s->end) * (1 / LAG));
+    }
+    set_top(c, m, input > low ? low + (input - low) * way : low);
 }
 
 /* Limits what the meters of a cluster that share their gauge with others can show
@@ -3523,11 +3543,11 @@ static void flip_cell(nh_circuit *c, int w) {
     if (q->high) {
         n->rises++;
         n->rises_ever++;
-        n->highest_low = larger(n->highest_low, n->level);
+        n->highest_low = n->level > n->highest_low ? n->level : n->highest_low;
     } else {
         n->falls++;
         n->falls_ever++;
-        n->lowest_high = smaller(n->lowest_high, n->level);
+        n->lowest_high = n->level < n->lowest_high ? n->level : n->lowest_high;
     }
 }
 
@@ -3666,6 +3686,25 @@ static void switch_regulator(nh_circuit *c, int element, bool on, nh_time t) {
     change_element(c, element, t);
 }
 
+/* A part or a regulator comes on once more. */
+static void count_start(nh_circuit *c, int w, nh_time t) {
+    const nh_watch_def *d = &nh_design.watch[w];
+    watch_state *q = &watch_of(c)[w];
+    if (t - q->since > RESTLESS_TIME) {
+        q->since = t;
+        q->times = 0;
+    }
+    if (++q->times < RESTLESS)
+        return;
+    bool regulator = d->kind == NH_ENABLE;
+    int part = regulator ? nh_design.element[d->index].part : d->index;
+    fail(c,
+         "%s%s goes on and off without end, %d times within the %.3g s up to %.9g s: %s keeps crossing %.3g V and %.3g "
+         "V",
+         regulator ? "the regulator " : "", nh_design.part[part].name, q->times, seconds(q->since, t), (double)t * TICK,
+         nh_design.node[d->at], q->down, q->up);
+}
+
 /* Regulators and parts whose level is reached now. The voltages at t are solved
  * with the charge that really was drawn, so that the moment does not depend on
  * when the clusters met the last time. */
@@ -3684,6 +3723,8 @@ static void flip_supplies(nh_circuit *c, int k, nh_time t) {
         if (q->high ? v > q->down + CLOSE_ENOUGH : v < q->up - CLOSE_ENOUGH)
             continue; /* not yet: it goes on from here */
         q->high = !q->high;
+        if (q->high)
+            count_start(c, i, t);
         if (f->kind == NH_POWERED)
             part[count++] = f->index;
         else
@@ -4181,7 +4222,7 @@ static void pin_stats(const nh_circuit *c, int i, nh_pin_stats *out) {
                           .clamp_amps = p->clamp_amps,
                           .clamp_sustained_amps = p->clamp_sustained,
                           .clamp_coulombs = p->clamp_coulombs,
-                          .doubtful = d->bus ? 0 : p->doubtful};
+                          .doubtful = d->lenient ? 0 : p->doubtful};
 }
 
 /* Integral of a quantity made of several meters. */

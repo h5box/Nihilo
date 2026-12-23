@@ -86,7 +86,7 @@ pub struct PlacedPin {
     /// Nominal voltage of its supply.
     pub volts: f64,
     pub guard: Guard,
-    pub bus: bool,
+    pub lenient: bool,
     pub farads: f64,
 }
 
@@ -282,7 +282,7 @@ impl<'d> Plan<'d> {
 
     fn place_pins(&mut self) {
         let d = self.design;
-        let bus: BTreeSet<PinRef> = i2c_pins(d);
+        let lenient: BTreeSet<PinRef> = lenient_pins(d);
         for (part, p) in d.parts.iter().enumerate() {
             let def = d.def(part);
             let low = ground_net(d, &self.numbers, part);
@@ -300,7 +300,7 @@ impl<'d> Plan<'d> {
                     enters: supply.is_some() && supply == self.behaviour_supply(part),
                     volts: nominal.unwrap_or(3.3),
                     guard: if def.is_virtual() { Guard::None } else { guard(q) },
-                    bus: bus.contains(&r),
+                    lenient: lenient.contains(&r),
                     farads: q.farads.unwrap_or(if has_cell(q) { PIN_FARADS } else { 0.0 }) + trace,
                 });
             }
@@ -745,12 +745,14 @@ fn ground_net(d: &Design, numbers: &Numbers, part: PartId) -> NodeId {
     wired.or_else(|| grounds().next()).map_or(d.ground, |pin| numbers.net(PinRef { part, pin }))
 }
 
-fn i2c_pins(d: &Design) -> BTreeSet<PinRef> {
+/// Pins that see levels in between without anybody's fault: the acknowledge on a bus
+/// makes some, and whoever measures a voltage expects any.
+fn lenient_pins(d: &Design) -> BTreeSet<PinRef> {
     let of_ports = (0..d.parts.len()).flat_map(|part| {
         let ports = d.def(part).ports.iter().filter(|p| p.interface == Interface::I2c);
         ports.flat_map(move |p| p.roles.iter().map(move |(_, pin)| PinRef { part, pin: *pin }))
     });
-    let functions = d.functions.iter().filter(|f| f.interface == Interface::I2c);
+    let functions = d.functions.iter().filter(|f| matches!(f.interface, Interface::I2c | Interface::Adc));
     let of_functions = functions.flat_map(|f| f.pins.iter().map(|(_, pin)| PinRef { part: f.part, pin: *pin }));
     of_ports.chain(of_functions).collect()
 }

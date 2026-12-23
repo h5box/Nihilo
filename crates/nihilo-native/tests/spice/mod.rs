@@ -10,8 +10,9 @@ use std::collections::hash_map::DefaultHasher;
 use std::fmt::Write;
 use std::hash::{Hash, Hasher};
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::sync::OnceLock;
+use std::time::{Duration, Instant};
 
 /// Voltages of all nets at the times the referee chose.
 pub struct Waves {
@@ -510,6 +511,9 @@ pub struct Trial<'d> {
     pub reltol: f64,
 }
 
+/// Longer than that nobody waits for an answer.
+const PATIENCE: Duration = Duration::from_secs(60);
+
 /// Runs the referee. When it does not get to the end it tries again in another
 /// way. The error is what it said last.
 pub fn judge(trial: &Trial, dir: &Path) -> Result<Waves, String> {
@@ -522,8 +526,11 @@ pub fn judge(trial: &Trial, dir: &Path) -> Result<Waves, String> {
         ("trap", 3.0 * strict),
         ("gear", 10.0 * strict),
     ];
-    let mut last = String::new();
+    let (mut last, begun) = (String::new(), Instant::now());
     for (method, reltol) in ways {
+        if begun.elapsed() > PATIENCE {
+            break;
+        }
         match judge_by(trial, dir, method, reltol) {
             Ok(waves) => return Ok(waves),
             Err(e) => last = e,
@@ -546,6 +553,31 @@ fn netlist(trial: &Trial, shown: &[usize], method: &str, reltol: f64) -> String 
     text
 }
 
+/// What it says goes to the file `words`, when it comes to an end.
+fn run(dir: &Path, words: &Path) -> Result<(), String> {
+    let draft = dir.join("saying.txt");
+    let file = std::fs::File::create(&draft).unwrap();
+    let mut child = Command::new("ngspice")
+        .args(["-b", "circuit.cir"])
+        .current_dir(dir)
+        .stdin(Stdio::null())
+        .stdout(file.try_clone().unwrap())
+        .stderr(file)
+        .spawn()
+        .unwrap();
+    let begun = Instant::now();
+    while child.try_wait().unwrap().is_none() {
+        if begun.elapsed() > PATIENCE {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            return Err(format!("no answer within {PATIENCE:?}"));
+        }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    std::fs::rename(draft, words).unwrap();
+    Ok(())
+}
+
 fn judge_by(trial: &Trial, dir: &Path, method: &str, reltol: f64) -> Result<Waves, String> {
     let nets = Numbers::of(trial.design).net_count();
     let shown: Vec<usize> = (0..nets).filter(|i| *i != trial.design.ground).collect();
@@ -558,8 +590,7 @@ fn judge_by(trial: &Trial, dir: &Path, method: &str, reltol: f64) -> Result<Wave
     if !words.exists() {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("circuit.cir"), text).unwrap();
-        let out = Command::new("ngspice").args(["-b", "circuit.cir"]).current_dir(&dir).output().unwrap();
-        std::fs::write(&words, [out.stdout, out.stderr].concat()).unwrap();
+        run(&dir, &words)?;
     }
     let said = String::from_utf8_lossy(&std::fs::read(&words).unwrap()).into_owned();
     let complaint = || said.lines().filter(|l| !l.trim().is_empty()).rev().take(6).collect::<Vec<_>>().join(" | ");
