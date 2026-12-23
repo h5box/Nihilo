@@ -8,6 +8,7 @@
  * runs twice, from copies of the same state at different addresses, and has to leave the
  * same bytes. */
 #include <inttypes.h>
+#include <stdarg.h>
 #include <stddef.h>
 
 #include "bench.h"
@@ -17,10 +18,12 @@
 #define nh_now now_at_rest
 #define nh_wake_at wake_at_rest
 #define nh_drive drive_at_rest
+#define nh_fault fault_at_rest
 #include "../bench/bench.c"
 #undef nh_now
 #undef nh_wake_at
 #undef nh_drive
+#undef nh_fault
 
 extern const nh_model ch32v003;
 NH_SOC_DECLARE(ch32v003);
@@ -31,7 +34,7 @@ typedef struct run {
     nh_time due, line, limit; /* what the core has to stop for; the next edge from outside;
                                  the end of the present piece */
     uint32_t seed;
-    uint64_t retired;
+    uint64_t retired, faults; /* of these a sum: a loop may run into one with every round */
     struct {
         bool waits, high;
         int pin;
@@ -116,6 +119,22 @@ void nh_drive(nh_part *p, int pin, nh_out out) {
     r.ended = r.ended || (pin == PIN_PD0 && out == NH_HIGH);
 }
 
+static void add_up(uint64_t value) {
+    r.faults = (r.faults ^ value) * 0x100000001b3;
+}
+
+void nh_fault(nh_part *p, const char *format, ...) {
+    char text[200];
+    va_list args;
+    va_start(args, format);
+    vsnprintf(text, sizeof text, format, args);
+    va_end(args);
+    add_up(nh_now(p));
+    for (const char *t = text; *t; t++)
+        add_up((uint8_t)*t);
+    b->faults++;
+}
+
 const nh_firmware *nh_firmware_of(const nh_part *p) {
     (void)p;
     return &nh_image;
@@ -162,6 +181,18 @@ void nh_core_counts(nh_part *p, bool on) {
         core()->counts = true;
     else
         core()->counter = NH_NO_COUNTER;
+}
+
+void nh_core_shows(nh_part *p, const void *from, int width) {
+    (void)p;
+    core()->showing.from = (uint32_t)((const uint8_t *)from - (const uint8_t *)b->state);
+    core()->showing.width = (uint32_t)width;
+}
+
+void nh_core_hides(nh_part *p) {
+    (void)p;
+    CHECK(core_is == HERE);
+    core()->shows = 0;
 }
 
 /* ----------------------------------------------------------------- edges */
@@ -277,7 +308,7 @@ static bool same(const snapshot *s) {
     return !memcmp(b->state, s->state, b->m->state_size) && !memcmp(b, s->told, TOLD) && strlen(b->log) == s->logged &&
            r.due == s->r.due && r.line == s->r.line && r.seed == s->r.seed && r.retired == s->r.retired &&
            r.changed == s->r.changed && r.aside.waits == s->r.aside.waits && r.ended == s->r.ended &&
-           r.stands == s->r.stands;
+           r.stands == s->r.stands && r.faults == s->r.faults;
 }
 
 static void go_twice(uint64_t cycles) {
@@ -350,6 +381,7 @@ int main(int argc, char **argv) {
     while (!r.ended)
         advance(&cuts);
     printf("%s", b->log);
+    printf("%d faults, %" PRIx64 "\n", b->faults, r.faults);
     printf("%" PRIu64 " ps, %" PRIu64 " instructions, at 0x%x\n", core_time(), r.retired, core()->pc);
     print_bytes("registers", core()->x, sizeof core()->x);
     print_bytes("RAM", ch32v003_ram(b->state), nh_image.ram_size);

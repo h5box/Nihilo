@@ -34,6 +34,8 @@ static struct {
     bool counts;
     struct nh_known steady[STEADY], counter; /* the value of the counter when r.cycles was 0 */
     int steadies, moves;                     /* `moves` of the bench when the last one was noted */
+    struct nh_shown shown[STEADY], showing;
+    int shows;
 
     /* Edges come while the core is on its way, see nh_core_lags(). */
     bool lags, behind, sent_back;
@@ -119,6 +121,19 @@ void nh_core_counts(nh_part *p, bool on) {
     r.counts = on;
     if (!on)
         r.counter.bytes = 0;
+}
+
+void nh_core_shows(nh_part *p, const void *from, int width) {
+    (void)p;
+    uint32_t at = (uint32_t)((const uint8_t *)from - (const uint8_t *)b->state);
+    CHECK((width == 1 || width == 2 || width == 4) && at + (uint32_t)width <= ch32v003.state_size);
+    r.showing = (struct nh_shown){.from = at, .width = (uint32_t)width};
+}
+
+void nh_core_hides(nh_part *p) {
+    (void)p;
+    CHECK(!r.behind);
+    r.shows = 0;
 }
 
 /* Between the bench and the chip. The core is never there at first. What the chip does then
@@ -372,8 +387,28 @@ static bool same_place(struct nh_known k, uint32_t addr, int bytes) {
     return k.address == addr && k.bytes == (uint64_t)bytes;
 }
 
+/* Whether the model has said that a register shows bytes of its state, and what they hold. */
+static bool shown(uint32_t addr, int bytes, uint32_t *v) {
+    for (int i = 0; i < r.shows; i++) {
+        const struct nh_shown *s = &r.shown[i];
+        if (s->address != addr || s->bytes != (uint32_t)bytes)
+            continue;
+        *v = 0;
+        memcpy(v, (const uint8_t *)b->state + s->from, s->width < s->bytes ? s->width : s->bytes);
+        return true;
+    }
+    return false;
+}
+
 /* Keeps what the model has said of a register whose value is `v`. */
 static void remember(uint32_t addr, int bytes, uint32_t v, uint64_t cycle) {
+    if (r.showing.width) {
+        CHECK(!r.stays && !r.counts);
+        r.showing.address = addr;
+        r.showing.bytes = (uint32_t)bytes;
+        r.shown[r.shows < STEADY ? r.shows++ : 0] = r.showing;
+        return;
+    }
     int i = 0;
     while (i < r.steadies && !same_place(r.steady[i], addr, bytes))
         i++;
@@ -391,12 +426,18 @@ static uint32_t ask(uint32_t addr, int bytes) {
     if (r.moves != b->moves)
         r.steadies = 0;
     r.moves = b->moves;
-    r.stays = 0;
+    r.stays = r.showing.width = 0;
     r.counts = false;
+    uint32_t expected;
+    bool known = shown(addr, bytes, &expected);
     outside_begins();
     uint64_t cycle = r.cycles;
     uint32_t v = ch32v003_read(&b->part, b->state, addr, bytes);
     outside_ends();
+    if (known) {
+        CHECK(v == expected);
+        return v;
+    }
     if (same_place(r.counter, addr, bytes)) {
         CHECK(v == r.counter.value + (uint32_t)cycle);
         return v;

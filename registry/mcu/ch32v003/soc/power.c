@@ -58,6 +58,7 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->cpu.asleep = 1;
     c->sleep = HALTED;
     initial_values(c);
+    units_open(p, c);
     clock_update(p, c);
     c->seen = 0;
     pads_refresh(p, c);
