@@ -215,16 +215,19 @@ fn a_run_that_breaks_down_hides_no_other() {
 #[test]
 fn names_of_all_scripts() {
     let dir = Dir::new("names");
-    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let made = nihilo(&dir.0, &["init", "小夜灯 2"]);
+    assert_eq!(made["result"]["name"], "小夜灯-2", "{made:#}");
+    let project = dir.0.join("小夜灯 2");
     let rename = |file: &str, pairs: &[(&str, &str)]| {
-        let path = dir.0.join(file);
+        let path = project.join(file);
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(pairs.iter().all(|(old, _)| text.contains(old)), "{text}");
         std::fs::write(&path, pairs.iter().fold(text, |t, (old, new)| t.replace(old, new))).unwrap();
     };
-    rename("hw/main.nhl", &[("status", "指示灯"), ("rled", "限流电阻"), ("V3V3", "主电源"), ("alive", "上电"), ("3s", "2s")]);
+    let names = [("device 小夜灯2", "device 夜灯"), ("status", "指示灯"), ("rled", "限流电阻"), ("V3V3", "主电源"), ("alive", "上电")];
+    rename("hw/main.nhl", &names);
     rename("fw/main.c", &[("BOARD_STATUS", "BOARD_指示灯")]);
-    let said = nihilo(&dir.0, &["sim"]);
+    let said = nihilo(&project, &["sim"]);
     assert_eq!((said["ok"].as_bool(), codes(&said)), (Some(true), vec![]), "{said:#}");
     assert_eq!(said["result"]["runs"][0]["scenario"], "上电");
 }

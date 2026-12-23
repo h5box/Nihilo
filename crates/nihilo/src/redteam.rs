@@ -226,7 +226,7 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
 
 /// A file or directory name that shells and people can handle.
 fn slug(name: &str) -> String {
-    let words = name.split(|c: char| !(c.is_ascii_alphanumeric() || "+-.".contains(c)));
+    let words = name.split(|c: char| !(c.is_alphanumeric() || "+-.".contains(c)));
     words.filter(|w| !w.is_empty()).collect::<Vec<_>>().join("_")
 }
 

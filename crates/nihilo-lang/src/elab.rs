@@ -916,8 +916,7 @@ impl<'p> Elab<'p> {
         // A module may get the label as a text parameter.
         let word = |a: &Arg| -> Option<String> {
             let s = a.word().or(a.str())?;
-            let plain =
-                s.starts_with(|c: char| c.is_ascii_alphabetic()) && s.chars().all(|c| c.is_ascii_alphanumeric() || "_-".contains(c));
+            let plain = s.starts_with(char::is_alphabetic) && s.chars().all(|c| c.is_alphanumeric() || "_-".contains(c));
             plain.then(|| s.to_string())
         };
         let Some(label) = args.first().filter(|a| a.name.is_none()).and_then(word) else {

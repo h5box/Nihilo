@@ -228,8 +228,8 @@ pub fn macros(defines: &BTreeMap<String, String>) -> Result<Vec<String>, Diags> 
     let mut wrong = Diags::default();
     for (name, value) in defines {
         let bad = |why: String| Diag::error("E002", format!("`defines` in nihilo.toml: {why}"));
-        let starts = name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_');
-        if !starts || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') || name == "defined" {
+        let starts = name.starts_with(|c: char| c.is_alphabetic() || c == '_');
+        if !starts || !name.chars().all(|c| c.is_alphabetic() || c.is_ascii_digit() || c == '_') || name == "defined" {
             wrong.push(bad(format!("`{name}` cannot be the name of a macro")));
         }
         if name.starts_with("BOARD_") {
