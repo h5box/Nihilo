@@ -425,13 +425,17 @@ The message names the place, the help says what to change and by how much. The r
   or for what stands there.
 - The lid is too low for a screw of a usual length to hold in it, or for the opening of a
   plug. `above` raises it.
+- The holes of the board are for two kinds of screw.
 - An opening would cut through a screw post, break the edge or a corner of the case, or leave
   less than 0.8 mm to the next one.
+- Walls, screws and other openings would hide more than half of a light, a vent or a sound hole.
 - A plug sits more than 8 mm deep in the case, comes in at a slant, or would hit the board or
   another part before it reaches its socket.
 - A button lies so close to a tall part, a screw or a wall that the collar of its plunger has
-  no room.
-- A part stands where the case needs a screw post.
+  no room, or the hole over it is too narrow for a plunger.
+- A part stands where the case needs a screw post or a wall.
+- What is left of a wall between all this would be thinner than 0.8 mm, hang in the air while it
+  is printed, or touch the rest in a line only.
 
 ### M002 - The test jig cannot be made
 
@@ -447,7 +451,8 @@ whose pad a contact touches. The reasons:
   and the board would tilt.
 - The board would go into the jig turned or upside down as well. Pins go through its screw
   holes, so one hole that is 2 mm off the pattern is enough.
-- A plug comes in at a slant.
+- A plug comes in at a slant, or so close to a corner that a part of the jig is in its way.
+- Beside a contact a wall would get too thin to be printed.
 
 ## Files and tools
 
