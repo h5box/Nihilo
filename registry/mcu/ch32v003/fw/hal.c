@@ -453,7 +453,7 @@ void hal_i2c_init(hal_i2c bus, uint32_t hertz) {
      * 100 kHz, 300 ns at 400 kHz. The pins see a level before it is as high as the standard
      * wants it. */
     bool fast = hertz > 100000;
-    uint32_t period = AT_LEAST_NS(1000000000) / hertz + 1;
+    uint32_t period = (uint32_t)AT_LEAST_NS(1000000000) / hertz + 1;
     uint32_t low = fast ? AT_LEAST_NS(1300) : AT_LEAST_NS(4700);
     uint32_t high = fast ? AT_LEAST_NS(600 + 200) : AT_LEAST_NS(4000 + 650);
     if (low < period / 2)
