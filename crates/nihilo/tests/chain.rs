@@ -61,8 +61,8 @@ fn from_nothing_to_an_order_and_back() {
     replace(&source, "use world/usb-host\n", "use world/usb-host\nuse world/terminal\n");
     replace(
         &source,
-        "host.cable -- usb.cable\n",
-        "host.cable -- usb.cable
+        "host.cable -- usb.usb\n",
+        "host.cable -- usb.usb
         term: Terminal(115200baud)
         term.GND -- GND
         term.RX -- j1.P2
