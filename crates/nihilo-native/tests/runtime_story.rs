@@ -382,6 +382,15 @@ fn a_picture_of_the_present() {
     assert_eq!(shown(&mut s), [(1.0, 3), (1.5, 9)]);
     s.run_until(2.0 * MS).unwrap();
     assert_eq!(shown(&mut s), [(1.0, 3), (2.0, 9)]);
+    // The last look is at the end; after it nobody looks until somebody asks.
+    s.run_until(99.5 * MS).unwrap();
+    s.stimulus(None, sign, "lamps", 11.0, 0.0).unwrap();
+    s.run_until(100.0 * MS).unwrap();
+    s.stimulus(None, sign, "lamps", 12.0, 0.0).unwrap();
+    s.run_until(105.0 * MS).unwrap();
+    s.stimulus(None, sign, "lamps", 15.0, 0.0).unwrap();
+    s.run_until(110.0 * MS).unwrap();
+    assert_eq!(shown(&mut s), [(1.0, 3), (2.0, 9), (100.0, 11), (110.0, 15)]);
 }
 
 /// A terminal without a supply is not on yet at time 0, and still reads everything,
