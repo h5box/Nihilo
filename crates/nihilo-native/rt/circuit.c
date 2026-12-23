@@ -254,7 +254,7 @@ typedef struct net_state {
     nh_time inside; /* since when a supply net is close to its nominal voltage */
     nh_time settled_at;
     double settled_min, settled_max;
-    double level; /* voltage at which it left the last level */
+    double level; /* voltage at which it left the last level, NAN: it says nothing */
     int8_t way;   /* it falls, rises, or 0 */
     double lowest_high, highest_low;
     int8_t edge; /* between 30 and 70 %: 1 from below, -1 from above */
@@ -1189,11 +1189,18 @@ static bool is_active(const nh_circuit *c, int w) {
     return d->kind != NH_CELL || part_of(c)[nh_design.pin[d->index].part].on;
 }
 
+/* On its way up or down a supply takes its signals along. What they do meanwhile
+ * says nothing about their drivers. */
+static bool is_steady(const nh_circuit *c, int w) {
+    const nh_watch_def *d = &nh_design.watch[w];
+    return x_of(c)[d->supply] - x_of(c)[d->ground] >= d->steady;
+}
+
 /* The slowest way between 30 and 70 % of the supply of the first input. */
 static void follow_edge(nh_circuit *c, int k, int p, int net, double from, double to) {
     const nh_net_def *d = &nh_design.net[net];
     double lo = 0.3 * d->swing, hi = 0.7 * d->swing;
-    if (((from < lo) == (to < lo) && (from < hi) == (to < hi)) || !is_active(c, d->cell))
+    if (((from < lo) == (to < lo) && (from < hi) == (to < hi)) || !is_active(c, d->cell) || !is_steady(c, d->cell))
         return;
     net_state *n = &net_of(c)[net];
     const cluster_state *s = &cluster_of(c)[k];
@@ -1310,17 +1317,13 @@ static void follow_net(nh_circuit *c, int k, int p, int net, nh_time from, nh_ti
 
 /* The net starts to move. Remembers where, for the worst levels between edges. */
 static void leave_level(nh_circuit *c, int p, double v, int way, bool jumped) {
-    int net = nh_design.net_of[p];
-    if (net < 0 || nh_design.net[net].cell < 0 || way == 0)
+    int net = nh_design.net_of[p], cell = net < 0 ? -1 : nh_design.net[net].cell;
+    if (cell < 0 || way == 0)
         return;
     net_state *n = &net_of(c)[net];
-    if (way != n->way) {
-        n->level = v;
-    } else if (jumped) {
-        const watch_state *w = &watch_of(c)[nh_design.net[net].cell];
-        if (w->high ? v >= w->up : v <= w->down)
-            n->level = v;
-    }
+    const watch_state *w = &watch_of(c)[cell];
+    if (way != n->way || (jumped && (w->high ? v >= w->up : v <= w->down)))
+        n->level = is_steady(c, cell) ? v : NAN;
     n->way = (int8_t)way;
 }
 
@@ -1331,7 +1334,7 @@ static void doubt(nh_circuit *c, int w, double v) {
     if (sure != q->doubt)
         return;
     const nh_watch_def *d = &nh_design.watch[w];
-    if (d->kind != NH_CELL || !is_active(c, w))
+    if (d->kind != NH_CELL || !is_active(c, w) || (!sure && !is_steady(c, w)))
         return;
     if (sure)
         pin_of(c)[d->index].doubtful++;
@@ -3523,11 +3526,11 @@ static void flip_cell(nh_circuit *c, int w) {
     if (q->high) {
         n->rises++;
         n->rises_ever++;
-        n->highest_low = larger(n->highest_low, n->level);
+        n->highest_low = n->level > n->highest_low ? n->level : n->highest_low;
     } else {
         n->falls++;
         n->falls_ever++;
-        n->lowest_high = smaller(n->lowest_high, n->level);
+        n->lowest_high = n->level < n->lowest_high ? n->level : n->lowest_high;
     }
 }
 
@@ -4181,7 +4184,7 @@ static void pin_stats(const nh_circuit *c, int i, nh_pin_stats *out) {
                           .clamp_amps = p->clamp_amps,
                           .clamp_sustained_amps = p->clamp_sustained,
                           .clamp_coulombs = p->clamp_coulombs,
-                          .doubtful = d->bus ? 0 : p->doubtful};
+                          .doubtful = d->lenient ? 0 : p->doubtful};
 }
 
 /* Integral of a quantity made of several meters. */

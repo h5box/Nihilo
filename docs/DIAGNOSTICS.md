@@ -429,6 +429,8 @@ In this run they met. What happens then depends on what was overwritten.
 The voltage of an input went back between `vih` and `vil` and returned without the input
 switching. The simulated chip took it well; the datasheet does not promise that another
 piece does. Typical causes are slow edges, noise coupled into a long wire, a weak driver.
+Inputs that measure a voltage are left out, and so is the time in which the supply of the
+input comes up or goes down.
 
 ### S010 - C code does not compile or link
 

@@ -25,9 +25,10 @@ mod spice;
 use bench::*;
 use device::*;
 use nihilo_ir::ElementKind::*;
-use nihilo_ir::{Node, PinDef, PinKind, PinRef, Threshold};
+use nihilo_ir::{Interface, Node, PinDef, PinFunction, PinKind, PinRef, Threshold};
 use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
 use script::*;
+use std::collections::BTreeMap;
 
 const BOTH: [&str; 2] = ["fast", "exact"];
 
@@ -163,7 +164,18 @@ fn levels_of_a_signal() {
         }
         b.resistor("low", "IN", "GND", 1e3);
         b.element("c", Capacitor, &["IN", "GND"], &[("farads", 1e-9), ("esr", esr)]);
-        b.chip("u", None, 0.0, 0.0, &[(input("P"), Some("IN"))]);
+        let u = b.chip("u", None, 0.0, 0.0, &[(input("P"), Some("IN")), (input("MEASURES"), Some("IN"))]);
+        b.design.functions.push(PinFunction {
+            part: u,
+            label: "level".into(),
+            interface: Interface::Adc,
+            pins: vec![("in".into(), 1)],
+            peripheral: String::new(),
+            channel: None,
+            remap: BTreeMap::new(),
+            attrs: BTreeMap::new(),
+            origin: None,
+        });
         let d = Device::of(&b);
         let (high, weak, volts) = (d.param("high.e.closed"), d.param("weak.e.closed"), d.param("host.e.volts"));
         let mut s = Script::default();
@@ -184,6 +196,47 @@ fn levels_of_a_signal() {
             close("lowest high", n.lowest_high, 2.5, share);
             near("highest low", n.highest_low, 0.0, 1e-3);
             assert_eq!(p.doubtful, 3.0, "{way} {fidelity}");
+            assert_eq!(run.pin(d.pin("u.MEASURES")).doubtful, 0.0, "{way} {fidelity}");
+        }
+    }
+}
+
+/// On its way up a supply takes its signals along; what they do then says nothing
+/// about their drivers.
+#[test]
+fn levels_while_a_supply_comes_up() {
+    for (way, esr) in WAYS {
+        let mut b = Bench::new();
+        b.supply("V3V3", 3.3);
+        b.source("host", "V3V3", 2.4, 0.01);
+        b.capacitor("bulk", "V3V3", "GND", 1e-6);
+        b.source("hand", "IN", 1.2, 1e3);
+        b.element("c", Capacitor, &["IN", "GND"], &[("farads", 1e-9), ("esr", esr)]);
+        let pins = [
+            (pin("VDD", PinKind::PowerIn), Some("V3V3")),
+            (pin("VSS", PinKind::Ground), Some("GND")),
+            (io("P", PinKind::Input), Some("IN")),
+        ];
+        b.chip("u", Some("VDD"), 2.0, 1.8, &pins);
+        let d = Device::of(&b);
+        let (host, hand) = (d.param("host.e.volts"), d.param("hand.e.volts"));
+        let mut s = Script::default();
+        // Levels between 0.72 V and 1.68 V nobody guarantees, a slow edge, and a high
+        // that sags.
+        s.at(10e-6, at_once(hand, 0.9)).at(20e-6, ramp(hand, 2.4, 120e-6));
+        s.at(150e-6, at_once(hand, 1.5)).at(170e-6, at_once(hand, 2.4));
+        // Then the supply is there and all is well.
+        s.at(300e-6, at_once(host, 3.3)).at(300e-6, at_once(hand, 3.3));
+        s.at(400e-6, at_once(hand, 0.0)).at(450e-6, at_once(hand, 3.3));
+        for fidelity in BOTH {
+            let run = d.run(&measured(&s, 500e-6), &[fidelity]);
+            let n = run.net(d.net("IN"));
+            // A source that moves is solved in steps in both ways.
+            let share = share("solver", fidelity);
+            assert_eq!((n.rises, n.falls, run.pin(d.pin("u.P")).doubtful), (2.0, 1.0, 0.0), "{way} {fidelity}");
+            close("lowest high", n.lowest_high, 3.3, share);
+            near("highest low", n.highest_low, 0.0, 1e-3);
+            close("rise", n.rise, 1e3 * (1e-9 + 5e-12 + 2.0 * 2e-12) * (0.7f64 / 0.3).ln(), share);
         }
     }
 }

@@ -11,6 +11,8 @@ use std::fmt::Write;
 const GUARD_VOLTS: f64 = 0.65;
 const DRIVE_OHMS: f64 = 40.0;
 const PULL_OHMS: f64 = 45e3;
+/// Share of the nominal voltage from which on a supply is there.
+const STEADY: f64 = 0.9;
 /// Lowest resistance of anything, ohms.
 const LEAST_OHMS: f64 = 1e-3;
 
@@ -238,8 +240,9 @@ impl Tables<'_, '_> {
                 WatchKind::Enable(e) => ("ENABLE", e, fixed(0.0), fixed(0.0)),
             };
             let place = |n| w.cluster.map_or(0, |k| p.position(k, n));
+            let nominal = p.design.nets.get(w.supply).and_then(|n| n.volts).filter(|_| w.supply != w.ground);
             rows.push(format!(
-                "{{NH_{kind}, {index}, {}, {}, {}, {}, {:?}, {:?}, {:?}, {:?}}}",
+                "{{NH_{kind}, {index}, {}, {}, {}, {}, {:?}, {:?}, {:?}, {:?}, {:?}}}",
                 number(w.cluster),
                 place(w.at),
                 place(w.ground),
@@ -247,7 +250,8 @@ impl Tables<'_, '_> {
                 up.ratio,
                 up.offset,
                 down.ratio,
-                down.offset
+                down.offset,
+                nominal.map_or(0.0, |volts| STEADY * volts)
             ));
         }
         self.table("nh_watch_def", "watches", &rows);
@@ -301,7 +305,7 @@ impl Tables<'_, '_> {
                 q.kind.is_digital(),
                 q.kind == PinKind::OpenDrain,
                 x.high.is_some() && cell,
-                x.bus,
+                x.lenient,
                 tie(TieKind::High),
                 tie(TieKind::Low),
                 meter(MeterKind::Heat(x.r.part)),
