@@ -1,0 +1,254 @@
+//! What signals do, as the runs have shown it.
+
+use nihilo_ir::bus::i2c_rise_limit;
+use nihilo_ir::*;
+
+/// Simulated edges are timed from 30 to 70 % of the swing; the whole of a straight
+/// one takes this many times as long.
+const WHOLE_EDGE: f64 = 2.5;
+/// The usual edge of an output at 3.3 V, for signals of which none was timed.
+const USUAL_EDGE: f64 = 5e-9;
+/// Simulated outputs are mere resistances. The transistors of real ones need at
+/// least this long.
+const FASTEST_EDGE: f64 = 2.5e-9;
+/// Output resistance of a driver that does not say.
+pub(crate) const USUAL_OHMS: f64 = 25.0;
+/// Serial lines are silent most of the time. While they talk they make at least
+/// this many edges per second.
+const TALKING: f64 = 1e4;
+/// Runs in which a supply sinks below this share of its voltage say nothing about
+/// levels: they sink with it.
+const STEADY: f64 = 0.9;
+
+/// From the slowest edges and worst levels of the runs: a report for every signal
+/// that switched and has a receiver whose thresholds are known.
+pub fn edges(d: &Design, runs: &[SimReport]) -> Vec<EdgeReport> {
+    (0..d.nets.len()).filter(|&n| d.nets[n].kind == NetKind::Signal).filter_map(|n| edge(d, runs, n)).collect()
+}
+
+fn edge(d: &Design, runs: &[SimReport], net: NetId) -> Option<EdgeReport> {
+    let receivers: Vec<PinRef> = d.pins_on(net).filter(|(r, p)| p.kind.has_input() && listens(d, *r)).map(|x| x.0).collect();
+    // The strictest thresholds at the nominal supply of each receiver.
+    let threshold = |of: fn(&PinDef) -> Option<Threshold>| {
+        receivers.iter().filter_map(move |r| Some(of(&d.def(r.part).pins[r.pin])?.at(volts(d, *r)?)))
+    };
+    let vih = threshold(|p| p.vih).reduce(f64::max)?;
+    let vil = threshold(|p| p.vil).reduce(f64::min)?;
+    let switched: Vec<&NodeReport> = nodes(runs).filter(|n| n.nets.get(net).is_some_and(|s| s.edges > 0)).collect();
+    let supplies: Vec<NetId> = receivers.iter().filter_map(|r| d.supply_net(*r)).collect();
+    let steady = |n: &&NodeReport| {
+        let sinks = |(s, stress): (&NetId, &NetStress)| {
+            stress.settled_at.is_some() && stress.settled_min_volts < STEADY * d.nets[*s].volts.unwrap_or(0.0)
+        };
+        !supplies.iter().filter_map(|s| Some((s, n.nets.get(*s)?))).any(sinks)
+    };
+    let mut quiet: Vec<&NodeReport> = switched.iter().copied().filter(steady).collect();
+    if quiet.is_empty() {
+        quiet = switched;
+    }
+    let each = |of: fn(&NetStress) -> f64| quiet.iter().map(move |n| of(&n.nets[net]));
+    Some(EdgeReport {
+        net,
+        rise_seconds: each(|s| s.rise_seconds).reduce(f64::max)?,
+        fall_seconds: each(|s| s.fall_seconds).reduce(f64::max)?,
+        limit_seconds: bus_of(d, net).filter(|b| b.interface == Interface::I2c).and_then(|b| b.hertz).map(i2c_rise_limit),
+        high_margin_volts: each(|s| s.lowest_high.unwrap_or(s.max_volts)).reduce(f64::min)? - vih,
+        low_margin_volts: vil - each(|s| s.highest_low.unwrap_or(s.min_volts)).reduce(f64::max)?,
+    })
+}
+
+fn nodes(runs: &[SimReport]) -> impl Iterator<Item = &NodeReport> {
+    runs.iter().flat_map(|r| &r.nodes)
+}
+
+fn bus_of(d: &Design, net: NetId) -> Option<&Bus> {
+    d.buses.iter().find(|b| b.nets.iter().any(|(_, n)| *n == net))
+}
+
+/// Nominal voltage at which a pin works.
+fn volts(d: &Design, r: PinRef) -> Option<f64> {
+    match d.supply_net(r) {
+        Some(net) => d.nets[net].volts,
+        // Thresholds that do not depend on a supply.
+        None => Some(0.0),
+    }
+}
+
+/// The role that the firmware gives to a pin of the microcontroller.
+fn role(d: &Design, r: PinRef) -> Option<(Interface, &str)> {
+    let mut all = d.functions.iter().filter(|f| f.part == r.part);
+    all.find_map(|f| f.pins.iter().find(|(_, pin)| *pin == r.pin).map(|(role, _)| (f.interface, role.as_str())))
+}
+
+fn listens(d: &Design, r: PinRef) -> bool {
+    !matches!(role(d, r), Some((Interface::Output | Interface::Pwm | Interface::Adc, _) | (Interface::Uart, "tx")))
+}
+
+fn talks(d: &Design, r: PinRef) -> bool {
+    let kind = d.def(r.part).pins[r.pin].kind;
+    kind.is_digital()
+        && kind != PinKind::Input
+        && !matches!(role(d, r), Some((Interface::Input | Interface::Adc, _) | (Interface::Uart, "rx")))
+}
+
+/// A signal as a source of radiation: the worst of what the runs have shown.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Signal {
+    pub net: NetId,
+    /// From its lowest to its highest level.
+    pub volts: f64,
+    /// Largest current of its loads; what charges pins and tracks comes on top.
+    pub amps: f64,
+    /// Transitions per second.
+    pub edges: f64,
+    /// Seconds of the fastest transition.
+    pub ramp: f64,
+}
+
+/// Every signal net that switches. The runs count the edges of nets with an input;
+/// a net without one follows its neighbour behind a resistor or the gate of its
+/// transistor.
+pub(crate) fn signals(d: &Design, runs: &[SimReport]) -> Vec<Signal> {
+    let mut found: Vec<Option<Signal>> = (0..d.nets.len()).map(|net| counted(d, runs, net)).collect();
+    let links = links(d);
+    for _ in 0..d.nets.len() {
+        let known = found.clone();
+        for l in links.iter().filter(|l| known[l.to].is_none()) {
+            let (volts, amps) = strongest(d, runs, l.to);
+            if let Some(from) = known[l.from].filter(|_| volts > 0.0) {
+                // From 10 to 90 % through a resistor into a capacitor.
+                let lag = 2.2 * l.ohms * farads(d, l.to);
+                found[l.to] = Some(Signal { net: l.to, volts, amps, edges: from.edges, ramp: from.ramp.hypot(lag) });
+            }
+        }
+        if found == known {
+            break;
+        }
+    }
+    found.into_iter().flatten().collect()
+}
+
+fn counted(d: &Design, runs: &[SimReport], net: NetId) -> Option<Signal> {
+    if d.nets[net].kind != NetKind::Signal {
+        return None;
+    }
+    let (mut edges, mut ramp) = (0.0f64, f64::INFINITY);
+    for r in runs.iter().filter(|r| r.seconds > 0.0) {
+        for s in r.nodes.iter().filter_map(|n| n.nets.get(net)).filter(|s| s.edges > 0) {
+            edges = edges.max(s.edges as f64 / r.seconds);
+            let timed = [s.rise_seconds, s.fall_seconds].into_iter().filter(|t| *t > 0.0);
+            ramp = ramp.min(timed.fold(f64::INFINITY, f64::min) * WHOLE_EDGE);
+        }
+    }
+    if edges == 0.0 {
+        return None;
+    }
+    let talking = d.pins_on(net).any(|(r, _)| matches!(role(d, r), Some((Interface::Uart | Interface::I2c | Interface::Swio, _))));
+    if talking {
+        edges = edges.max(TALKING).max(2.0 * bus_of(d, net).and_then(|b| b.hertz).unwrap_or(0.0));
+    }
+    let (volts, amps) = strongest(d, runs, net);
+    Some(Signal { net, volts, amps, edges, ramp: if ramp.is_finite() { ramp.max(FASTEST_EDGE) } else { USUAL_EDGE } })
+}
+
+/// Largest swing of a net and the largest current that lasted a microsecond.
+fn strongest(d: &Design, runs: &[SimReport], net: NetId) -> (f64, f64) {
+    let (mut volts, mut amps) = (0.0f64, 0.0f64);
+    for n in nodes(runs) {
+        volts = volts.max(n.nets.get(net).map_or(0.0, |s| s.max_volts - s.min_volts));
+        let driven = n.pins.iter().filter(|p| d.parts[p.pin.part].pins[p.pin.pin] == Some(net));
+        let through = d.pins_on(net).filter(|(r, _)| carries(d, *r)).filter_map(|(r, _)| n.parts.get(r.part)).map(|p| p.peak_amps);
+        amps = driven.map(|p| p.drive_amps).chain(through).fold(amps, f64::max);
+    }
+    (volts, amps)
+}
+
+/// Whether the current measured in a part is that of this pin.
+fn carries(d: &Design, r: PinRef) -> bool {
+    let Some(e) = d.parts[r.part].elements.first() else { return false };
+    let at = |i: usize| e.nodes.get(i) == Some(&Node::Pin(r.pin));
+    match e.kind {
+        ElementKind::Resistor | ElementKind::Inductor | ElementKind::Diode | ElementKind::Switch => at(0) || at(1),
+        ElementKind::Nmos | ElementKind::Pmos => at(0) || at(2),
+        _ => false,
+    }
+}
+
+struct Link {
+    from: NetId,
+    to: NetId,
+    ohms: f64,
+}
+
+/// Ways on which a signal gets from one net to another.
+fn links(d: &Design) -> Vec<Link> {
+    let mut out = Vec::new();
+    for (_, part) in d.real_parts() {
+        for e in &part.elements {
+            let signal = |i: usize| match e.nodes.get(i) {
+                Some(Node::Pin(p)) => part.pins[*p].filter(|n| d.nets[*n].kind == NetKind::Signal),
+                _ => None,
+            };
+            let mut link = |from: usize, to: usize, ohms: f64| {
+                if let (Some(from), Some(to)) = (signal(from), signal(to)) {
+                    out.push(Link { from, to, ohms });
+                }
+            };
+            let param = |name: &str| e.params.get(name).copied().unwrap_or(0.0);
+            match e.kind {
+                ElementKind::Resistor => [(0, 1), (1, 0)].into_iter().for_each(|(a, b)| link(a, b, param("ohms"))),
+                ElementKind::Inductor | ElementKind::Diode => [(0, 1), (1, 0)].into_iter().for_each(|(a, b)| link(a, b, 0.0)),
+                ElementKind::Nmos | ElementKind::Pmos => [(1, 0), (1, 2)].into_iter().for_each(|(a, b)| link(a, b, 0.0)),
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
+/// Pins, tracks and capacitors that a signal has to charge.
+pub(crate) fn farads(d: &Design, net: NetId) -> f64 {
+    let placed = d.pins_on(net).filter(|(r, _)| !d.def(r.part).is_virtual()).flat_map(|(r, _)| {
+        let on = move |n: &Node| *n == Node::Pin(r.pin);
+        d.parts[r.part].elements.iter().filter(move |e| e.kind == ElementKind::Capacitor && e.nodes.iter().any(on))
+    });
+    d.net_farads(net) + placed.filter_map(|e| e.params.get("farads")).sum::<f64>()
+}
+
+/// Ohms between each net and whatever on the board drives it; infinite where
+/// nothing does.
+pub(crate) fn source_ohms(d: &Design) -> Vec<f64> {
+    let mut out = vec![f64::INFINITY; d.nets.len()];
+    for (net, ohms) in out.iter_mut().enumerate().filter(|(n, _)| d.nets[*n].kind == NetKind::Signal) {
+        let own = d.pins_on(net).filter(|(r, _)| !d.def(r.part).is_virtual() && talks(d, *r));
+        *ohms = own.map(|(_, p)| p.drive_ohms.unwrap_or(USUAL_OHMS)).fold(f64::INFINITY, f64::min);
+    }
+    let transistors = d.real_parts().filter(|(_, p)| p.elements.iter().any(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos)));
+    for (_, part) in transistors {
+        for e in &part.elements {
+            for node in [0, 2] {
+                if let Some(Node::Pin(p)) = e.nodes.get(node)
+                    && let Some(net) = part.pins[*p].filter(|n| d.nets[*n].kind == NetKind::Signal)
+                {
+                    out[net] = out[net].min(e.params.get("rds").copied().unwrap_or(0.0));
+                }
+            }
+        }
+    }
+    let links = links(d);
+    for _ in 0..d.nets.len() {
+        let before = out.clone();
+        links.iter().for_each(|l| out[l.to] = out[l.to].min(before[l.from] + l.ohms));
+        if out == before {
+            break;
+        }
+    }
+    out
+}
+
+/// Pins of a net on the board: first those that drive it.
+pub(crate) fn drivers_first(d: &Design, net: NetId) -> Vec<PinRef> {
+    let mut pins: Vec<PinRef> = d.pins_on(net).map(|(r, _)| r).filter(|r| !d.def(r.part).is_virtual()).collect();
+    pins.sort_by_key(|r| (!talks(d, *r), *r));
+    pins
+}
