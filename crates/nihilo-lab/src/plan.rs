@@ -145,7 +145,8 @@ fn joined(d: &Design, all: &[Candidate], steps: &[TestAction], chosen: &[usize])
     let mut plan: Vec<TestStep> = Vec::new();
     let mut before: Option<usize> = None;
     for &i in chosen {
-        let looks = |i: usize| all[i].acts.is_empty() && !all[i].signs.is_empty();
+        // What is seen after a command waits for it.
+        let looks = |i: usize| all[i].acts.is_empty() && !all[i].signs.is_empty() && all[i].after.is_none();
         let mut step = TestStep { name: all[i].step.name.clone(), action: steps[i].clone() };
         if let (Some(c), TestAction::Expect { text, numbers, .. }) = (&all[i].line, &mut step.action) {
             let varies: Vec<bool> = numbers.iter().map(|r| r.min < r.max).collect();

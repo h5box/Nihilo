@@ -23,6 +23,8 @@ const ANSWER: f64 = 1.0;
 /// Seconds after an act when an operator looks, and for which he listens.
 const AFTER: f64 = 0.4;
 const LISTEN: f64 = 1.0;
+/// Who reads a question first looks this much later, s.
+const READ: f64 = 3.0;
 /// Shorter than this nobody keeps a button down, s.
 const TOUCH: f64 = 0.05;
 /// Who is to look while his finger is on the button leaves it there for this long, s.
@@ -163,7 +165,7 @@ impl<'a, 'n> Player<'a, 'n> {
             for stage in stages.into_iter().skip(1) {
                 let first = self.all.len();
                 let took_part = match &stage.sends {
-                    Some(text) => self.tell(text, after),
+                    Some(text) => self.tell(&stage, text, after)?,
                     None => self.act(&stage, after)?,
                 };
                 if !took_part {
@@ -178,16 +180,43 @@ impl<'a, 'n> Player<'a, 'n> {
         Ok(())
     }
 
-    /// Types a line into the terminal. False if there is none.
-    fn tell(&mut self, text: &str, after: Option<usize>) -> bool {
+    /// Types a line into the terminal, and asks what comes of it if that lasts: who reads
+    /// the question first would miss a short tone. False if there is no terminal.
+    fn tell(&mut self, stage: &Stage, text: &str, after: Option<usize>) -> Result<bool, Diag> {
         let send = TestAction::Send { text: text.into() };
-        let done = self.b.step(&send) == Reading::Done;
-        if done {
-            let mut c = Candidate::new(format!("told `{text}`"), send, 0.0);
-            c.after = after;
-            self.all.push(c);
+        if self.b.step(&send) != Reading::Done {
+            return Ok(false);
         }
-        done
+        let first = self.all.len();
+        let mut c = Candidate::new(format!("told `{text}`"), send, 0.0);
+        c.after = after;
+        self.all.push(c);
+        let pictures = pictures(stage);
+        let mut looks = self.afterwards(stage);
+        looks.extend(pictures.iter().map(|p| Look { part: p.0, window: (0.0, GAZE) }));
+        let soon = self.signs(&[], &looks)?;
+        let later: Vec<Look> = looks.iter().map(|l| Look { window: (READ, READ + GAZE), ..*l }).collect();
+        let later = self.signs(&[], &later)?;
+        let lasts: Vec<Option<Sign>> = soon.iter().zip(&later).map(|(a, b)| a.filter(|_| a == b)).collect();
+        let mut asked = self.changes(&looks, &lasts, tone(stage).is_some());
+        asked.extend(pictures.into_iter().filter(|p| looks.iter().zip(&lasts).any(|(l, s)| l.part == p.0 && s.is_some())));
+        self.remember(&looks, &later);
+        if !asked.is_empty() {
+            let parts: Vec<&str> = asked.iter().map(|a| self.d.parts[a.0].refdes.as_str()).collect();
+            let name = format!("{} after `{text}`", parts.join(" and "));
+            self.ask(name, Question { acts: Vec::new(), words: Vec::new(), asked }, 0.0, Some(first));
+        }
+        Ok(true)
+    }
+
+    /// What there is to see and hear from now on.
+    fn remember(&mut self, looks: &[Look], signs: &[Option<Sign>]) {
+        for (look, sign) in looks.iter().zip(signs) {
+            match sign {
+                Some(sign) => self.now.insert(look.part, *sign),
+                None => self.now.remove(&look.part),
+            };
+        }
     }
 
     /// Does what people do in this stage, and keeps what changes by it as questions.
@@ -197,23 +226,18 @@ impl<'a, 'n> Player<'a, 'n> {
         let signs = self.signs(&stage.acts, &looks)?;
         let (held, signs) = signs.split_at(during.len());
         let mut asked = self.changes(&later, signs, tone(stage).is_some());
-        let displays = stage.sees.iter().filter_map(|e| if let Expectation::Lit { part, .. } = e { Some((*part, e)) } else { None });
-        asked.extend(displays.map(|(part, e)| (part, Sign::Shows, e.clone())));
+        asked.extend(pictures(stage));
         // What goes away with the finger has to be watched while it is there.
         let question = if asked.is_empty() && !self.changes(&during, held, false).is_empty() {
             self.keep_down(stage)?
         } else {
-            for (look, sign) in later.iter().zip(signs) {
-                match sign {
-                    Some(sign) => self.now.insert(look.part, *sign),
-                    None => self.now.remove(&look.part),
-                };
-            }
+            self.remember(&later, signs);
             Question { acts: stage.acts.clone(), words: stage.words.clone(), asked }
         };
         // Until somebody does something else it stays like this, for as long as he likes.
         self.b.idle(GAZE);
-        self.ask(question, stage.seconds, after);
+        let name = question.words.iter().map(|w| w.en.as_str()).collect::<Vec<_>>().join(" ");
+        self.ask(name, question, stage.seconds, after);
         Ok(true)
     }
 
@@ -233,11 +257,10 @@ impl<'a, 'n> Player<'a, 'n> {
         Ok(Question { asked: self.changes(&looks, &signs, false), acts, words })
     }
 
-    fn ask(&mut self, q: Question, seconds: f64, after: Option<usize>) {
+    fn ask(&mut self, name: String, q: Question, seconds: f64, after: Option<usize>) {
         let signs: Vec<(PartId, Sign)> = q.asked.iter().map(|a| (a.0, a.1)).collect();
         let sees = q.asked.into_iter().map(|a| a.2).collect();
         let seconds = seconds + if signs.is_empty() { 0.0 } else { station::time::LOOK };
-        let name = q.words.iter().map(|w| w.en.as_str()).collect::<Vec<_>>().join(" ");
         let mut c = Candidate::new(name, operator(self.d, &q.acts, &q.words, &signs, sees, seconds), seconds);
         (c.after, c.acts, c.signs) = (after, q.words, signs);
         self.all.push(c);
@@ -335,6 +358,12 @@ fn tone_net(d: &Design, sounder: PartId) -> Option<NetId> {
 /// `T=..` for `T={}`: people see this name of a step in the list of results.
 fn readable(pattern: &str) -> String {
     pattern.replace(text::NUMBER, "..")
+}
+
+/// What the source wants to see on displays.
+fn pictures(stage: &Stage) -> Vec<Asked> {
+    let shown = |e: &Expectation| if let Expectation::Lit { part, .. } = e { Some((*part, Sign::Shows, e.clone())) } else { None };
+    stage.sees.iter().filter_map(shown).collect()
 }
 
 /// When the source listens for a tone, or for silence, after what is done.
@@ -460,6 +489,39 @@ mod tests {
         let told = checks.find_map(|e| if let Expectation::Frequency { net, .. } = e { Some(*net) } else { None });
         assert!(told.is_some(), "the source listens to the tone");
         assert_eq!(tone_net(&d, sounder), told);
+    }
+
+    /// The buzzer of the sample can be tried by a command. Nobody is asked about it if it
+    /// stops before he has read the question.
+    #[test]
+    fn a_command_is_worth_a_question() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel");
+        let asked = |longest: &str| {
+            let mut p = Project::load(&dir).unwrap();
+            let firmware = std::fs::read_to_string(dir.join("fw/main.c")).unwrap();
+            assert!(firmware.contains("#define BEEP_MS 60000"));
+            p.overlay.insert("fw/main.c".into(), firmware.replace("#define BEEP_MS 60000", &format!("#define BEEP_MS {longest}")));
+            let mut d = compile(&p).design.unwrap();
+            d.scenarios.retain(|s| s.name == "beep");
+            let f = nihilo_native::build_firmware(&p, &d).unwrap();
+            let net = |name: &str| d.net_by_name(name).unwrap();
+            let serial = Some(SerialPort { tx: net("SERIAL_TX"), rx: d.net_by_name("SERIAL_RX"), baud: 115200 });
+            let good = Stand::new(&p, &d, serial, f.as_ref()).unwrap();
+            let program = d.parts[d.mcu().unwrap()].pins[d.def(d.mcu().unwrap()).pin("PD1").unwrap()];
+            let wires = Wires { nets: Vec::new(), feeds: vec![(net("VBUS"), 5.0)], limit: 1.0, serial, program, first: Vec::new() };
+            let all = candidates(&d, &good, &wires, f.as_ref(), None, &mut Vec::new()).unwrap();
+            let from = all.iter().position(|c| c.step.action == TestAction::Send { text: "beep".into() }).expect("it is sent");
+            let asked = all[from + 1..].iter().map(|c| {
+                let TestAction::Operator { prompt, .. } = &c.step.action else { panic!("{c:?}") };
+                assert_eq!(c.after, Some(from));
+                (c.step.name.clone(), prompt.clone())
+            });
+            asked.collect::<Vec<_>>()
+        };
+        let press = "Press button SW1 once, briefly.";
+        let silent = (press.to_string(), format!("{press} Is buzzer BZ1 silent?"));
+        assert_eq!(asked("60000"), [("BZ1 after `beep`".to_string(), "Do you hear buzzer BZ1?".to_string()), silent.clone()]);
+        assert_eq!(asked("1500"), [silent]);
     }
 
     /// The button switches the light on and off again. Every question is about what is
