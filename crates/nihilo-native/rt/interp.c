@@ -130,6 +130,10 @@ static uint32_t low(uint32_t value, int bytes) {
     return bytes == 4 ? value : value & ((1u << 8 * bytes) - 1);
 }
 
+static bool aligned(uint32_t address, int bytes) {
+    return (address & (uint32_t)(bytes - 1)) == 0;
+}
+
 /* An aligned access. One to the SoC model takes place at c->budget. */
 static uint32_t load(nh_part *p, nh_cpu *c, uint32_t address, int bytes) {
     if (in_flash(address))
@@ -197,17 +201,16 @@ static nh_got refused(nh_cpu *c) {
 }
 
 NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes) {
-    bool aligned = address % (uint32_t)bytes == 0;
-    if (aligned && in_flash(address))
+    if (aligned(address, bytes) && in_flash(address))
         return (nh_got){left, load(p, c, address, bytes)};
-    if (!begin(c, left, place, aligned))
+    if (!begin(c, left, place, aligned(address, bytes)))
         return refused(c);
     return done(c, place, load(p, c, address, bytes));
 }
 
 NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes,
                               uint32_t value) {
-    if (!begin(c, left, place, address % (uint32_t)bytes == 0))
+    if (!begin(c, left, place, aligned(address, bytes)))
         return refused(c);
     store(p, c, address, bytes, value);
     return done(c, place, 0);
@@ -416,23 +419,25 @@ static outcome step(nh_part *p, nh_cpu *c) {
         next = jumped ? c->pc + extend(imm, 13) : next;
         break;
     case LOAD: {
-        uint32_t bytes = 1u << (function & 3), address = a + imm;
-        if (address & (bytes - 1))
+        int bytes = 1 << (function & 3);
+        uint32_t address = a + imm;
+        if (!aligned(address, bytes))
             return event(p, c, f, NH_CPU_LOAD_MISALIGNED, address);
         if (!in_ram(address) && !in_flash(address) && c->budget <= 0)
             return STAY;
-        value = load(p, c, address, (int)bytes);
-        value = function < 2 ? extend(value, 8 * (int)bytes) : value;
+        value = load(p, c, address, bytes);
+        value = function < 2 ? extend(value, 8 * bytes) : value;
         cycles++;
         break;
     }
     case STORE: {
-        uint32_t bytes = 1u << function, address = a + extend(upper << 5 | rd, 12);
-        if (address & (bytes - 1))
+        int bytes = 1 << function;
+        uint32_t address = a + extend(upper << 5 | rd, 12);
+        if (!aligned(address, bytes))
             return event(p, c, f, NH_CPU_STORE_MISALIGNED, address);
         if (!in_ram(address) && c->budget <= 0)
             return STAY;
-        store(p, c, address, (int)bytes, b);
+        store(p, c, address, bytes, b);
         cycles++;
         break;
     }

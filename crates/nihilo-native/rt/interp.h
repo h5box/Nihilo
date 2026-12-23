@@ -110,10 +110,11 @@ typedef struct nh_got {
 } nh_got;
 #define NH_REFUSED ((uint64_t)1 << 32)
 #if __has_attribute(preserve_most)
-/* A rare call in the middle of a loop must not cost the loop its registers. */
-#define NH_RARE __attribute__((preserve_most, cold))
+/* A rare call in the middle of a loop must not cost the loop its registers. The
+ * functions themselves are not `cold`: a loop may do nothing but poll. */
+#define NH_RARE __attribute__((preserve_most, noinline))
 #else
-#define NH_RARE __attribute__((cold))
+#define NH_RARE __attribute__((noinline))
 #endif
 NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes);
 NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes,
