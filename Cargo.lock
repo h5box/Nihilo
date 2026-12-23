@@ -372,9 +372,11 @@ dependencies = [
 name = "nihilo-decompile"
 version = "0.1.0"
 dependencies = [
+ "nihilo-fab",
  "nihilo-geom",
  "nihilo-ir",
  "nihilo-lang",
+ "serde_json",
 ]
 
 [[package]]

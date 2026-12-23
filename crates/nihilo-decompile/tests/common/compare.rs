@@ -1,0 +1,161 @@
+//! Whether a recovered project is the device that the files were made of.
+
+use super::layout::real;
+use nihilo_decompile::Recovered;
+use nihilo_ir::{Design, Diags, Layer, Layout, PadKind, Placement, PlacementHint, TextPlace};
+use nihilo_lang::{Compiled, Package, Project, compile};
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+/// Compiles a recovered project without a detour over the disk.
+pub fn compiled(found: &Recovered) -> Compiled {
+    let mut project = Project::detached();
+    let mut packages: BTreeMap<String, Package> = BTreeMap::new();
+    for (path, data) in &found.project {
+        let text = || String::from_utf8(data.clone()).expect("sources are text");
+        if path == "hw/main.nhl" {
+            project.overlay.insert(path.clone(), text());
+        } else if let Some((package, file)) = path.strip_prefix("packages/").and_then(|p| p.rsplit_once('/')) {
+            let p = packages.entry(package.into()).or_insert_with(|| Package { path: package.into(), files: BTreeMap::new() });
+            p.files.insert(file.into(), Cow::Owned(data.clone()));
+        }
+    }
+    packages.into_values().for_each(|p| project.registry.insert(p));
+    compile(&project)
+}
+
+/// Leaves a project in a directory of the one that NIHILO_OUT names, to be read.
+pub fn keep(found: &Recovered, name: &str) {
+    let Ok(out) = std::env::var("NIHILO_OUT") else { return };
+    let dir = Path::new(&out).join(name);
+    for (file, data) in &found.project {
+        std::fs::create_dir_all(dir.join(file).parent().unwrap()).unwrap();
+        std::fs::write(dir.join(file), data).unwrap();
+    }
+    std::fs::write(dir.join("notes.txt"), rendered(&found.notes)).unwrap();
+}
+
+pub fn text(found: &Recovered, path: &str) -> String {
+    let file = found.project.iter().find(|(n, _)| n == path).unwrap_or_else(|| panic!("no {path}"));
+    String::from_utf8(file.1.clone()).expect("sources are text")
+}
+
+pub fn rendered(d: &Diags) -> String {
+    d.render(&BTreeMap::new())
+}
+
+/// Where the source puts a part.
+pub fn place(design: &Design, part: usize) -> Option<(f64, f64, f64, Layer)> {
+    let layer = if design.is_below(part) { Layer::Bottom } else { Layer::Top };
+    design.parts[part].hints.iter().find_map(|h| match h {
+        PlacementHint::At { x_mm, y_mm, rot_deg } => Some((*x_mm, *y_mm, *rot_deg, layer)),
+        _ => None,
+    })
+}
+
+/// A pad of a compiled device: its middle, the sides that it is on, its net.
+pub struct PadThere {
+    pub part: usize,
+    pub name: String,
+    pub at: (f64, f64),
+    pub sides: [bool; 2],
+    pub net: Option<usize>,
+}
+
+/// Where all pads end up on a board that is made from the source.
+pub fn pads(design: &Design) -> Vec<PadThere> {
+    let mut out = Vec::new();
+    for (i, part) in design.parts.iter().enumerate() {
+        let Some((x_mm, y_mm, rot_deg, layer)) = place(design, i) else { continue };
+        let at = Placement { part: i, x_mm, y_mm, rot_deg, layer };
+        for pad in design.footprint(i).pads.iter().filter(|p| p.kind != PadKind::Npth) {
+            let r = nihilo_geom::place::pad(&at, pad).bounds();
+            let pin = design.def(i).pins.iter().position(|p| p.pads.contains(&pad.num));
+            out.push(PadThere {
+                part: i,
+                name: format!("{}.{}", part.path, pad.num),
+                at: ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0),
+                sides: if pad.kind == PadKind::Tht { [true; 2] } else { [layer == Layer::Top, layer == Layer::Bottom] },
+                net: pin.and_then(|p| part.pins[p]),
+            });
+        }
+    }
+    out
+}
+
+/// The first thing in which two devices differ: parts by type, value, product,
+/// place and angle, wires, outline, holes.
+pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
+    let (ours, theirs) = (real(old), real(new));
+    if let Some(p) = new.parts.iter().find(|p| p.inferred.is_some()) {
+        return Some(format!("{} was added", p.path));
+    }
+    if ours.len() != theirs.len() {
+        return Some(format!("{} parts became {}", ours.len(), theirs.len()));
+    }
+    let mut twin: BTreeMap<usize, usize> = BTreeMap::new();
+    for part in ours {
+        let p = layout.placement(part).expect("every part is placed");
+        let name = &old.parts[part].path;
+        let near = |q: &&usize| {
+            place(new, **q).is_some_and(|(x, y, _, layer)| (x - p.x_mm).abs() < 0.01 && (y - p.y_mm).abs() < 0.01 && layer == p.layer)
+        };
+        let Some(q) = theirs.iter().find(near).copied() else { return Some(format!("nothing at the place of {name}: {p:?}")) };
+        let (a, b) = (&old.parts[part], &new.parts[q]);
+        if old.def(part).name != new.def(q).name {
+            return Some(format!("{name} is a {}, not a {}", old.def(part).name, new.def(q).name));
+        }
+        if a.source.lcsc != b.source.lcsc || a.source.mpn != b.source.mpn || a.value != b.value || a.footprint != b.footprint {
+            return Some(format!("{name}: {:?} {:?} became {:?} {:?}", a.value, a.source.lcsc, b.value, b.source.lcsc));
+        }
+        let turned = (place(new, q).unwrap().2 - p.rot_deg + 180.0).rem_euclid(360.0) - 180.0;
+        if turned.abs() > 0.1 && old.def(part).name != "TestPoint" {
+            return Some(format!("{name} is turned by {turned} degrees"));
+        }
+        twin.insert(part, q);
+    }
+    let wires = |d: &Design, name: &dyn Fn(usize) -> Option<usize>| {
+        let own = d.nets.iter().map(|n| n.pins.iter().filter_map(|r| Some((name(r.part)?, r.pin))).collect::<BTreeSet<_>>());
+        own.filter(|s| s.len() > 1).collect::<BTreeSet<_>>()
+    };
+    let (a, b) = (wires(old, &|p| twin.get(&p).copied()), wires(new, &|p| twin.values().any(|q| *q == p).then_some(p)));
+    if let Some(net) = a.symmetric_difference(&b).next() {
+        let pins: Vec<String> = net.iter().map(|(p, pin)| format!("{}.{}", new.parts[*p].path, new.def(*p).pins[*pin].name)).collect();
+        return Some(format!("the wire {} is on one side only", pins.join(" ")));
+    }
+    let (x, y) = (&old.board, &new.board);
+    if (x.width_mm - y.width_mm).abs() > 0.01 || (x.height_mm - y.height_mm).abs() > 0.01 || (x.corner_mm - y.corner_mm).abs() > 0.05 {
+        return Some(format!(
+            "the outline {} x {} corner {} became {} x {} corner {}",
+            x.width_mm, x.height_mm, x.corner_mm, y.width_mm, y.height_mm, y.corner_mm
+        ));
+    }
+    let same = |a: &nihilo_ir::BoardHole, b: &nihilo_ir::BoardHole| {
+        (a.x_mm - b.x_mm).abs() < 0.01 && (a.y_mm - b.y_mm).abs() < 0.01 && a.drill_mm == b.drill_mm
+    };
+    if x.holes.len() != y.holes.len() || !x.holes.iter().all(|a| y.holes.iter().any(|b| same(a, b))) {
+        return Some(format!("the holes {:?} became {:?}", x.holes, y.holes));
+    }
+    None
+}
+
+/// A text on the component side that did not come back. Designators are named by the
+/// parts, not by the board.
+pub fn missing_text(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
+    let names: BTreeSet<&str> = old.parts.iter().map(|p| p.refdes.as_str()).collect();
+    let own = layout.texts.iter().filter(|t| t.layer == Layer::Top && !names.contains(t.text.as_str()));
+    for t in own {
+        let same = |n: &nihilo_ir::BoardText| match n.place {
+            TextPlace::At { x_mm, y_mm, rot_deg } => {
+                let turned = (rot_deg - t.rot_deg + 180.0).rem_euclid(360.0) - 180.0;
+                n.text == t.text && (x_mm - t.x_mm).abs() < 0.02 && (y_mm - t.y_mm).abs() < 0.02 && turned.abs() < 0.2
+            }
+            TextPlace::Near { .. } => false,
+        };
+        if !new.board.texts.iter().any(same) {
+            return Some(format!("the text {t:?} is not among {:?}", new.board.texts));
+        }
+    }
+    None
+}

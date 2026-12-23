@@ -667,10 +667,137 @@ to 100 ohms at the driver, or filter signals that leave the board.
 
 ## Reading boards back
 
+`nihilo decompile` tells with these what it could not read, what it assumed and what is left to
+answer. The same places are marked in the new source: `ASSUMED` where something was taken for
+granted, `QUESTION` where only somebody who knows the old device can say.
+
 ### D001 - There is no board in these files
 
 At least the copper of both sides, the outline and the drill files are needed, as Gerber and
 Excellon. A placement list and a bill of materials tell which parts they are for.
+
+### D002 - A file cannot be used
+
+It is damaged, locked, packed with a program whose archives are not read here, or far larger than
+a file of a board. ZIP archives are unpacked, others have to be unpacked first. A table made with
+an office program has to be saved as CSV.
+
+### D003 - Files that were not used
+
+They are neither factory files nor firmware, or nothing tells which layer they are. If one of them
+matters, give it the name that its layer usually has: `.GTL` and `.GBL` for copper, `.GTS` and
+`.GBS` for the solder mask, `.GKO` for the outline, `.DRL` for holes.
+
+### D004 - A layer is missing or not clear
+
+Two files claim to be the same layer, or none is a layer that is needed. Without copper or holes
+the board is refused, because its nets would be wrong. Without the solder mask the pads are taken
+from the copper, without the outline the size is a guess, without the silkscreen directions cannot
+be checked: the message says what it costs.
+
+### D005 - More than two layers of copper
+
+Boards with inner layers cannot be read back yet. The list of nets without them would be wrong, so
+they are refused, not ignored.
+
+### D006 - A file cannot be read to its end
+
+It is cut off, or holds something that the format does not have. Copper and holes have to be
+complete; the message names the line. Get the file again from where it came.
+
+### D007 - Holes that do not fit the copper
+
+The holes should meet the pads. If the file does not state its unit or format, or counts from
+another corner, that is found out and noted. If nothing makes them fit, the file belongs to another
+board or to another version of this one. A hole without plating has to keep away from copper: where
+it does not, a screw may join nets, and a track may be cut.
+
+### D008 - An outline or hole that Nihilo cannot make
+
+A board is a rectangle, with round corners if wanted, and holes for screws are M2, M2.5 or M3.
+Whatever else the old board has - another shape, cut-outs, slots, several boards in a panel - is
+named here and not in the source. Several boards beside each other are refused: give the files of
+one.
+
+### D009 - Copper and names of nets contradict each other
+
+The files give names to pads, and the copper joins pads of different names, or does not join those
+of one name; or a ground pin is cut off from the other grounds. The source follows the copper. Look
+at the place on the old board: a layer may be damaged, or the old board has a mistake.
+
+### D010 - A listed part has no pads
+
+The list names a part, but where it should be there are no pads, or nothing says where that is.
+The list may belong to another version of the board. The part is missing in the source. So is what
+goes with another part and has no pads of its own, such as the socket `U3-1` of `U3`: name it in the
+package of that part as an `accessory`.
+
+### D011 - Pads that are on no list
+
+Parts soldered by hand are often on no list. Where the pads can only be those of one part of the
+registry, that part is assumed. Other pads become a part of the project's own, so that no wire gets
+lost; what it is has to be said in its package.
+
+### D012 - A part that the registry does not know
+
+It got a package of its own below `packages/`: the pads as they are on the board, the pins with the
+names that the files give, and what the lists say about it. What the pins do, which voltages they
+bear and what the part contains nobody can read off a board. Answer the questions in the package
+from the data sheet, or replace it by a part of the registry (`nihilo parts`). A part with pads on
+both sides of the board, such as an edge connector, becomes two, one for each side.
+
+### D013 - Value, number and pads do not fit together
+
+A part number stands for another value than the list says, for a part with other pads, or two lists
+disagree. The number may be wrong, or the list may belong to another board.
+
+### D014 - Direction or side of a part is not certain
+
+The pads look the same after a turn, or from the other side of the board, and neither list nor
+silkscreen decides. Compare the marked parts with the old board: a diode, a chip or a socket the
+wrong way round does not work.
+
+### D015 - The placement list and the pads disagree
+
+Positions are matched with the pads whatever unit, corner and side the list counts from. If only
+few match, the list belongs to another board. If a single part is listed on the other side, the pads
+count.
+
+### D016 - An assumption
+
+Something that the files do not say was taken for granted: which net is the ground, which pads
+belong together, that an image of firmware is meant for this board. The message says what. Pads
+are taken for one part if they lie around its place on the list, look alike and are found around
+all parts with the same footprint. Where that is not convincing it is a warning, and the package
+of the part asks. Gerber files with X2 attributes name the part of every pad.
+
+### D017 - Compiling adds a part
+
+A data sheet asks for a part that the old board does not have, such as a capacitor next to a supply
+pin, and Nihilo adds it on its own. The new board would not be like the old one, which may be an
+improvement. `nihilo check` names the reason.
+
+### D018 - The source does not say what the board says
+
+The new source was compiled and compared with the board, and there is a difference that the
+language cannot express. Correct the source by hand at the place that is named.
+
+### D019 - Firmware that cannot be used
+
+A file looks like an image for a microcontroller but is damaged or too large, or there are several
+different ones. An image is an ELF, Intel HEX or raw binary file (`.bin`).
+
+### D020 - Texts on the silkscreen
+
+Texts in the letters of Nihilo are read exactly. Those of other programs are read if they look alike
+enough, and marked, because `O` and `0` are easily confused. The language prints on the component
+side only.
+
+### D021 - A board without pads
+
+Pads are copper that the solder mask leaves open, and none was found. Either the layers of the mask
+are wrong, or the board is all copper, like an antenna or a filter for microwaves: what such a board
+does lies in the shape of its copper, which the source has no words for.
 
 ## Attacks
 

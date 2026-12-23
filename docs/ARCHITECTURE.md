@@ -425,9 +425,21 @@ pub fn decompile(files: &[(String, Vec<u8>)], registry: &Registry) -> Result<Rec
 pub struct Recovered { pub project: Vec<(String, Vec<u8>)>, pub notes: Diags }
 ```
 
-Copper and drill files give nets, the placement list and the shapes of the pads give the
-parts, the registry gives their meaning. What it cannot know is written into the new
-source as a question, not guessed.
+Copper and holes give the nets, openings in the solder mask the pads, the lists and the
+land patterns of the registry the parts, the registry their meaning. Positions on a list
+are matched with the pads, so unit, origin, side and sense of rotation of the list do not
+matter. A module of the registry is used where the board has exactly its parts with exactly
+its wires. Two layers only: a board with more is refused, because its nets would be wrong.
+
+Whatever is not known is marked in the new source: `ASSUMED` where something was taken for
+granted, `QUESTION` where the user has to answer. Parts that the registry does not have get
+a package below `packages/` with their pads and what the lists say. Which pads are theirs
+the X2 attributes tell; without these it is the group of pads around the listed place that
+looks most like one part and is found around all parts with the same footprint. The result
+is compiled and compared with the copper before it is returned, so `notes` tells if the two
+differ. Texts end up in the source only if their letters are drawn with a pen. Firmware is
+taken along as a finished image (`firmware = ["fw/firmware.bin"]`), and pins of the
+microcontroller are wired by name.
 
 ## Numbers to beat
 

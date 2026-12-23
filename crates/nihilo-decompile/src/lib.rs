@@ -1,11 +1,38 @@
-//! From the files a factory got back to a source: nets from copper and holes,
-//! parts from placement list, part numbers and the shapes of the pads, meaning
-//! from the registry. What cannot be known is asked, not guessed.
+//! From factory files back to a source.
 
-use nihilo_ir::{Diag, Diags};
+mod board;
+mod drills;
+pub mod excellon;
+mod firmware;
+mod geometry;
+pub mod gerber;
+mod intake;
+mod lands;
+mod layers;
+mod library;
+mod locate;
+mod modules;
+mod names;
+mod nets;
+mod outline;
+mod packages;
+mod parts;
+mod recover;
+mod register;
+mod search;
+pub mod silk;
+mod source;
+mod tables;
+mod text;
+mod values;
+mod wiring;
+
+pub use board::Board;
+pub use intake::{MAX_FILE, MAX_FILES, MAX_TOTAL};
+
+use nihilo_ir::Diags;
 use nihilo_lang::Registry;
 
-/// A project that describes the same board.
 #[derive(Clone, Debug, Default)]
 pub struct Recovered {
     /// Files by path below the project directory.
@@ -15,6 +42,13 @@ pub struct Recovered {
 }
 
 /// `files` by name: Gerber, drill, BOM and placement files, alone or in archives.
-pub fn decompile(_files: &[(String, Vec<u8>)], _registry: &Registry) -> Result<Recovered, Diags> {
-    Err(Diag::error("D001", "reading boards back is not built yet").into())
+pub fn decompile(files: &[(String, Vec<u8>)], registry: &Registry) -> Result<Recovered, Diags> {
+    let (files, mut notes) = intake::take(files);
+    match recover::project(&files, registry, &mut notes) {
+        Ok(project) => Ok(Recovered { project, notes }),
+        Err(mut errors) => {
+            errors.extend(notes);
+            Err(errors)
+        }
+    }
 }
