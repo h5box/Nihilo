@@ -212,7 +212,8 @@ fn in_pieces(net: &Net, pieces: &[Piece], id: NetId, told: &[Point]) -> Diag {
     let mut order: Vec<&Piece> = pieces.iter().collect();
     order.sort_by_key(|p| std::cmp::Reverse(p.pads.len()));
     let title = |p: &Piece| -> String {
-        let pads: Vec<String> = p.pads.iter().map(|k| pad_path(d, net.pads[*k].0.0, net.pads[*k].0.1)).collect();
+        let mut pads: Vec<String> = p.pads.iter().map(|k| pad_path(d, net.pads[*k].0.0, net.pads[*k].0.1)).collect();
+        pads.dedup();
         match pads.is_empty() {
             true => {
                 let (layer, area) = &net.areas[p.areas[0]];
@@ -269,7 +270,7 @@ fn shortest(net: &Net, piece: &Piece, all: &[&Piece]) -> Option<Way> {
                 for i in 0..from.len() {
                     let (a, b) = (from[i], from[(i + 1) % from.len()]);
                     // Only what is closer than the best so far matters.
-                    let reach = best.as_ref().map_or(5.0, |w| w.mm);
+                    let reach = best.as_ref().map_or(net.s.d.board.width_mm + net.s.d.board.height_mm, |w| w.mm);
                     let around = nihilo_geom::Rect::around([a, b]).expect("two points").grown(reach);
                     for (c, e) in there.near(&around) {
                         let (p, q) = closest(a, b, c, e);

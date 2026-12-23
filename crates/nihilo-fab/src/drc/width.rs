@@ -213,11 +213,14 @@ fn cuts(p: &Polygon, limit: f64) -> Vec<Neck> {
             if mm <= 0.0 || mm >= limit {
                 continue;
             }
-            // Along the rim from one end of the cut to the other. Around a corner, or
-            // around a strip that is no longer than wide, the way is short.
+            // Along the rim from one end of the cut to the other. Around a corner, around a
+            // strip that is no longer than wide, and around a pinhole the way is short.
             let along = (a.start + dist(a.from, p) - b.start - dist(b.from, q)).abs();
-            let along = along.min(lengths[a.ring] - along);
-            if a.ring == b.ring && along < 2.0 * limit + mm {
+            let along = match a.ring == b.ring {
+                true => along.min(lengths[a.ring] - along),
+                false => lengths[a.ring].min(lengths[b.ring]),
+            };
+            if along < 2.0 * limit + mm {
                 continue;
             }
             if a.inwards(p, (q.0 - p.0, q.1 - p.1)) && b.inwards(q, (p.0 - q.0, p.1 - q.1)) {
@@ -255,11 +258,12 @@ fn dist(a: Point, b: Point) -> f64 {
     (a.0 - b.0).hypot(a.1 - b.1)
 }
 
-/// The copper of one net on one layer as far as it carries: shrunk by half a track.
+/// The copper of one net on one layer as far as it carries: shrunk by half a track, less
+/// what a neck may lack and the same again, so that whatever falls apart here is a neck.
 /// What is narrow as a whole, and told as such, is taken as wide as it ought to be.
 pub fn sturdy(s: &Scene, layer: Layer, net: NetId) -> Vec<Polygon> {
     let must = s.d.board.rules.track_mm;
-    let by = must / 2.0 - NECK_MM;
+    let by = must / 2.0 - 2.0 * NECK_MM;
     let own = s.copper[layer.index()].iter().filter(|c| c.net == Some(net));
     let whole = |c: &Copper| -> Polygon {
         match (&c.form, solid_width(s, c)) {

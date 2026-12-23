@@ -57,26 +57,21 @@ fn kicads(kind: &str) -> &'static str {
         "items_not_allowed" => "keep-out",
         "solder_mask_bridge" => "mask",
         "courtyards_overlap" => "parts",
+        "silk_over_copper" | "silk_edge_clearance" => "silk",
         // Hints of KiCad that no rule of ours stands behind.
         "track_dangling" | "via_dangling" | "starved_thermal" | "copper_sliver" | "silk_overlap" => "",
         _ => "other",
     }
 }
 
-/// Findings of KiCad that have no counterpart in ours, and rules that only we find
-/// broken, as far as there is no known reason.
+/// Findings of one check that have no counterpart in the other, as far as there is no
+/// known reason.
 fn unexplained(d: &Design, l: &Layout, own: &Diags, theirs: &[Value]) -> Vec<String> {
     let mut out = Vec::new();
-    let nets = |x: &Value| -> Vec<String> {
-        let items = x[3].as_array().unwrap().iter().map(|i| i[2].as_str().unwrap());
-        items.filter_map(|i| Some(i.split_once('[')?.1.split_once(']')?.0.to_string())).filter(|n| n != "<no net>").collect()
-    };
-    let told = |rule: &str, x: &Value| {
-        let names = nets(x);
-        own.0.iter().any(|f| ours(&f.code) == rule && names.iter().all(|n| f.subject.contains(n)))
-    };
-    // A neck that keeps a net together is a piece missing to KiCad, or the other way round.
-    let torn = own.0.iter().any(|f| f.code == "F014" && f.help.as_ref().is_some_and(|h| h.contains("in pieces")));
+    // Both speak of the same if ours names all nets of KiCad's.
+    let same = |rule: &str, f: &Diag, x: &Value| ours(&f.code) == rule && nets(x).iter().all(|n| f.subject.contains(n));
+    let told = |rule: &str, x: &Value| own.0.iter().any(|f| same(rule, f, x));
+    let neck = |f: &Diag| f.code == "F014" && f.message.contains(" narrows to ");
     for x in theirs {
         let (kind, text) = (x[0].as_str().unwrap(), x[2].as_str().unwrap());
         let rule = kicads(kind);
@@ -86,42 +81,87 @@ fn unexplained(d: &Design, l: &Layout, own: &Diags, theirs: &[Value]) -> Vec<Str
             // Copper that is too close to a pad is also too close to the hole in it and to
             // the opening around it. We say so once.
             || (rule == "mask" || (rule == "hole" && !peg)) && told("clearance", x)
-            || rule == "pieces" && torn
+            // Pieces that hang together by a neck are apart, whatever the finding is called.
+            || rule == "pieces" && own.0.iter().any(|f| same("narrow", f, x) && f.help.as_ref().is_some_and(|h| h.contains("in pieces")))
             // KiCad overlooks rounding everywhere but here.
-            || kind == "track_width" && text.split("actual ").nth(1).unwrap().starts_with("0.199") && l.tracks.iter().all(|t| t.width_mm > 0.1995)
+            || kind == "track_width" && lack(text) <= 0.0005
+            // Beside a neck it names whatever is near, of any net.
+            || kind == "connection_width" && own.0.iter().any(|f| neck(f) && beside(f, x))
             // It draws arcs up to 0.005 mm too large when it looks for necks.
-            || kind == "connection_width" && almost_touching(d, l);
+            || kind == "connection_width" && nets(x).iter().any(|n| almost_touching(d, l, n));
         if !fine {
             out.push(format!("only KiCad: {kind} {text} {}", x[3]));
         }
     }
-    let kicad: BTreeSet<&str> = theirs.iter().map(|x| kicads(x[0].as_str().unwrap())).collect();
-    for x in &own.0 {
-        let rule = ours(&x.code);
-        let fine = kicad.contains(rule)
-            || match &x.code[..] {
+    for f in &own.0 {
+        let rule = ours(&f.code);
+        let fine = theirs.iter().any(|x| kicads(x[0].as_str().unwrap()) == rule && (same(rule, f, x) || neck(f) && beside(f, x)))
+            || match &f.code[..] {
                 // Letters are strokes to KiCad, it repairs wrong nets while it loads a board,
                 // and it knows nothing of the source.
                 "F003" | "F019" | "F021" => true,
                 // It does not measure from areas to the edge.
-                "F012" => x.message.starts_with("the area") || x.message.contains("breaks through"),
+                "F012" => f.message.starts_with("the area") || f.message.contains("breaks through"),
                 // It looks for necks from corner to corner, and only where one points inwards.
-                "F014" => x.message.contains(" narrows to "),
+                "F014" => neck(f) && narrow(d, l, f),
                 // Its courtyards know nothing of heights, lids and the edge.
-                "F020" => !x.message.contains("same place on the board"),
+                "F020" => !f.message.contains("same place on the board"),
                 _ => false,
             };
         if !fine {
-            out.push(format!("only we: {} {}", x.code, x.message));
+            out.push(format!("only we: {} {}", f.code, f.message));
         }
     }
     out
 }
 
-/// Whether copper of one net comes closer to itself than KiCad can tell.
-fn almost_touching(d: &Design, l: &Layout) -> bool {
+/// The nets that a finding of KiCad names.
+fn nets(x: &Value) -> Vec<String> {
+    let items = x[3].as_array().unwrap().iter().map(|i| i[2].as_str().unwrap());
+    items.filter_map(|i| Some(i.split_once('[')?.1.split_once(']')?.0.to_string())).filter(|n| n != "<no net>").collect()
+}
+
+fn copper_of(d: &Design, l: &Layout, layer: Layer, net: &str) -> Vec<Polygon> {
+    let id = d.nets.iter().position(|n| n.name == net).unwrap();
+    nihilo_geom::copper::of_net(d, l, layer, id)
+}
+
+/// Whether copper of a net comes closer to itself than KiCad can tell.
+fn almost_touching(d: &Design, l: &Layout, net: &str) -> bool {
     let close = |all: &[Polygon]| (1..all.len()).any(|i| (0..i).any(|k| nihilo_geom::gap(&all[i..=i], &all[k..=k]) < 0.01));
-    Layer::ALL.iter().any(|layer| (0..d.nets.len()).any(|net| close(&nihilo_geom::copper::of_net(d, l, *layer, net))))
+    Layer::ALL.iter().any(|layer| close(&copper_of(d, l, *layer, net)))
+}
+
+/// By how much a finding of KiCad misses its limit: "min width 0.2200 mm; actual 0.2196 mm".
+fn lack(text: &str) -> f64 {
+    let number = |after: &str| text.split(after).nth(1).unwrap().split(' ').next().unwrap().parse::<f64>().unwrap();
+    number("min width ") - number("actual ") - 1e-9
+}
+
+/// Whether a neck of ours is at the things that a finding of KiCad names. It gives their
+/// places, which are the starts of tracks.
+fn beside(f: &Diag, x: &Value) -> bool {
+    let layer = if x[2].as_str().unwrap().contains("(F.Cu)") { "top" } else { "bottom" };
+    f.data["places"].as_array().unwrap().iter().any(|p| {
+        let far = |i: &Value| {
+            (i[0].as_f64().unwrap() - p["at"][0].as_f64().unwrap()).hypot(i[1].as_f64().unwrap() - p["at"][1].as_f64().unwrap())
+        };
+        let long = |i: &Value| {
+            i[2].as_str().unwrap().split("length ").nth(1).map_or(1.0, |t| 0.3 + t.split(' ').next().unwrap().parse::<f64>().unwrap())
+        };
+        p["layer"] == layer && x[3].as_array().unwrap().iter().all(|i| i[2].as_str().unwrap().starts_with("Zone") || far(i) < long(i))
+    })
+}
+
+/// Measures a neck another way than the check does, from rim to rim: a disc as wide as a
+/// track has no room there, or cannot pass from one side to the other.
+fn narrow(d: &Design, l: &Layout, f: &Diag) -> bool {
+    let at = (f.data["at"][0].as_f64().unwrap(), f.data["at"][1].as_f64().unwrap());
+    let layer = if f.data["layer"] == "top" { Layer::Top } else { Layer::Bottom };
+    let half = d.board.rules.track_mm / 2.0;
+    let middles = nihilo_geom::grow(&copper_of(d, l, layer, &f.subject[0]), -half);
+    let around = nihilo_geom::Shape::disc(at, 6.0 * half).polygon(0.001);
+    !nihilo_geom::contains(&nihilo_geom::grow(&middles, half), at) || nihilo_geom::intersect(&middles, &[around.into()]).len() > 1
 }
 
 fn compare(d: &Design, all: &[Mutant], name: &str) -> (usize, String) {

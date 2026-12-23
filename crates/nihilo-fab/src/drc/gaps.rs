@@ -1,7 +1,7 @@
 //! Distances: copper to copper, to holes, to the edge, and hole to hole.
 
-use super::fault::{Fault, Faults, Owner, short};
-use super::scene::{Copper, EPS_MM, Form, Scene, What, depth, grid, middle, shape_gap};
+use super::fault::{Fault, Faults, Owner, same_place, short};
+use super::scene::{Copper, EPS_MM, Form, Gap, Scene, What, depth, grid, middle, shape_gap};
 use nihilo_geom::copper::{Hole, Origin};
 use nihilo_geom::{Grid, Point};
 use nihilo_ir::*;
@@ -26,6 +26,7 @@ pub fn pairs<'s, 'a>(all: &'s [Copper<'a>], limit: f64, mut f: impl FnMut(&'s Co
 /// No two nets touch, and none comes too close to another.
 pub fn copper(s: &Scene, out: &mut Faults) {
     let must = s.d.board.rules.clearance_mm;
+    let (mut touching, mut close): (Vec<([Side; 2], Fault)>, Vec<([Side; 2], Fault)>) = (Vec::new(), Vec::new());
     for layer in Layer::ALL {
         pairs(&s.copper[layer.index()], must, |a, b| {
             if s.related(a, b) {
@@ -34,25 +35,44 @@ pub fn copper(s: &Scene, out: &mut Faults) {
             let Some(gap) = a.gap(b, must - EPS_MM) else { return };
             // Tracks before pads, areas last: what is easiest to move comes first.
             let (a, b) = if order(a) <= order(b) { (a, b) } else { (b, a) };
-            let touch = gap.mm < EPS_MM;
-            let (one, other) = (s.name(a), s.name(b));
-            out.add(Fault {
-                code: if touch { "F016" } else { "F010" },
-                rule: "copper",
-                owners: vec![s.owner(a), s.owner(b)],
-                text: if touch { format!("{one} touches {other}") } else { format!("{one} is {} mm from {other}", short(gap.mm)) },
-                at: gap.at,
-                layer: Some(layer),
-                mm: (!touch).then_some((gap.mm, must)),
-                help: if touch {
-                    "lay one of them somewhere else; both nets are one as it is".into()
-                } else {
-                    format!("move one of them {} mm away", short(must - gap.mm))
-                },
-                subject: [s.subject(a), s.subject(b)].concat(),
-            });
+            let mut sides = [a, b].map(|c| c.net.map_or(Side::Alone(c.what), Side::Net));
+            sides.sort_unstable();
+            let fault = (sides, between(s, a, b, gap, layer));
+            if gap.mm < EPS_MM { touching.push(fault) } else { close.push(fault) }
         });
     }
+    // Where two nets touch they are also too close all around, which goes without saying.
+    close.retain(|(sides, f)| !touching.iter().any(|(s, t)| s == sides && same_place(t, f)));
+    touching.into_iter().chain(close).for_each(|(_, f)| out.add(f));
+}
+
+/// Who comes too close to whom: a net, or a pad that has none.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Side {
+    Net(NetId),
+    Alone(What),
+}
+
+fn between(s: &Scene, a: &Copper, b: &Copper, gap: Gap, layer: Layer) -> Fault {
+    let (one, other, must) = (s.name(a), s.name(b), s.d.board.rules.clearance_mm);
+    let mut owners = vec![s.owner(a), s.owner(b)];
+    owners.sort_unstable();
+    let common = Fault {
+        code: "F010",
+        rule: "copper",
+        owners,
+        text: format!("{one} is {} mm from {other}", short(gap.mm)),
+        at: gap.at,
+        layer: Some(layer),
+        mm: Some((gap.mm, must)),
+        help: format!("move one of them {} mm away", short(must - gap.mm)),
+        subject: [s.subject(a), s.subject(b)].concat(),
+    };
+    if gap.mm >= EPS_MM {
+        return common;
+    }
+    let help = "lay one of them somewhere else; both nets are one as it is".into();
+    Fault { code: "F016", text: format!("{one} touches {other}"), mm: None, help, ..common }
 }
 
 fn order(c: &Copper) -> u8 {
@@ -162,6 +182,12 @@ fn shallowest(b: &BoardSpec, corners: Vec<Point>) -> Option<(f64, Point)> {
     corners.into_iter().map(|p| (depth(b, p), p)).min_by(|a, b| a.0.total_cmp(&b.0))
 }
 
+/// Whether one of two holes is a via that the other one replaces.
+fn spare(a: &Hole, b: &Hole) -> bool {
+    let via = |h: &Hole| matches!(h.origin, Origin::Via(_));
+    a.net.is_some() && a.net == b.net && (via(a) || via(b))
+}
+
 /// Walls between holes would break.
 pub fn between_holes(s: &Scene, out: &mut Faults) {
     let must = s.d.board.rules.hole_to_hole_mm;
@@ -181,9 +207,9 @@ pub fn between_holes(s: &Scene, out: &mut Faults) {
                 at: if gap.mm < EPS_MM { middle(&h.shape) } else { gap.at },
                 layer: None,
                 mm: Some((gap.mm, must)),
-                help: match (other.net, h.net) {
-                    (Some(a), Some(b)) if a == b => "leave one of them out: both are on the same net".into(),
-                    _ => format!("move one of them {} mm away", short(must - gap.mm)),
+                help: match (spare(other, h), short(must - gap.mm)) {
+                    (true, _) => "leave the via out: both holes are on the same net".into(),
+                    (false, by) => format!("move one of them {by} mm away"),
                 },
                 subject: [s.hole_subject(other), s.hole_subject(h)].concat(),
             });

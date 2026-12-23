@@ -40,7 +40,8 @@ pub fn check(s: &Scene, out: &mut Faults) {
 }
 
 fn footprint(s: &Scene, p: &Placement, k: &Keepout, out: &mut Faults) {
-    let (path, whole) = (&s.d.parts[p.part].path, place::rect(p, &k.area));
+    let (path, a) = (&s.d.parts[p.part].path, &k.area);
+    let whole = place::rect(p, &RectMm { x0: a.x0 + EPS_MM, y0: a.y0 + EPS_MM, x1: a.x1 - EPS_MM, y1: a.y1 - EPS_MM });
     let ways = ways_out(s.d, p, k);
     for c in &s.copper[p.layer.index()] {
         let kept_out = match c.what {
@@ -49,14 +50,21 @@ fn footprint(s: &Scene, p: &Placement, k: &Keepout, out: &mut Faults) {
             What::Via(_) => k.vias,
             What::Area(..) => k.pour,
         };
-        if !kept_out || c.gap_to(&whole, EPS_MM).is_none() {
+        if !kept_out || !touches(c, &whole) {
             continue;
         }
         // Copper that belongs there: the pads of the same net, and the ends of its tracks.
+        // Of a track that is too close to a pad this is told, and nothing more beside it.
+        let clearance = s.d.board.rules.clearance_mm - EPS_MM;
         let own = |(i, way): &(usize, Shape)| -> Option<Polygon> {
-            let pad = &s.d.footprint(p.part).pads[*i];
-            let shape = if matches!(c.what, What::Track(_)) { way.clone() } else { place::pad(p, pad) };
-            (s.d.pad_net(p.part, pad) == c.net && !matches!(c.what, What::Via(_))).then(|| shape.polygon(EPS_MM).into())
+            let x = &s.d.footprint(p.part).pads[*i];
+            let (pad, same) = (place::pad(p, x), s.d.pad_net(p.part, x) == c.net);
+            let shape = match c.what {
+                What::Track(_) if same || c.gap_to(&pad, clearance).is_some() => way.clone(),
+                What::Pad(..) | What::Area(..) if same => pad,
+                _ => return None,
+            };
+            Some(shape.polygon(EPS_MM).into())
         };
         let allowed: Vec<Polygon> = ways.iter().filter_map(own).collect();
         let Some(at) = overlap(c, &whole, &allowed) else { continue };
@@ -78,7 +86,7 @@ fn footprint(s: &Scene, p: &Placement, k: &Keepout, out: &mut Faults) {
 }
 
 fn screw(s: &Scene, i: usize, h: &BoardHole, out: &mut Faults) {
-    let head = Shape::disc((h.x_mm, h.y_mm), h.keepout_mm);
+    let head = Shape::disc((h.x_mm, h.y_mm), h.keepout_mm - 2.0 * EPS_MM);
     for layer in Layer::ALL {
         // Pads are in the way as parts are, and vias would be told twice.
         let copper = s.copper[layer.index()].iter().filter(|c| match c.what {
@@ -86,7 +94,7 @@ fn screw(s: &Scene, i: usize, h: &BoardHole, out: &mut Faults) {
             What::Via(_) => layer == Layer::Top,
             _ => true,
         });
-        for c in copper.filter(|c| c.gap_to(&head, EPS_MM).is_some()) {
+        for c in copper.filter(|c| touches(c, &head)) {
             let Some(at) = overlap(c, &head, &[]) else { continue };
             out.add(Fault {
                 code: "F017",
@@ -103,16 +111,25 @@ fn screw(s: &Scene, i: usize, h: &BoardHole, out: &mut Faults) {
     }
 }
 
-/// Where copper overlaps a forbidden place, if it does by more than rounding.
+fn touches(c: &Copper, place: &Shape) -> bool {
+    c.gap_to(place, EPS_MM).is_some_and(|g| g.mm == 0.0)
+}
+
+/// Where copper that touches a forbidden place is most in it. None if everything there
+/// is allowed.
 fn overlap(c: &Copper, place: &Shape, allowed: &[Polygon]) -> Option<Point> {
-    let inside = [Polygon::from(place.grown(-EPS_MM).polygon(EPS_MM / 10.0))];
+    let inside = [Polygon::from(place.polygon(EPS_MM / 10.0))];
     let copper = match &c.form {
         Form::Solid(s) => intersect(&[s.polygon(EPS_MM / 10.0).into()], &inside),
         Form::Area(a) => intersect(std::slice::from_ref(a.polygon), &inside),
     };
     let left = if allowed.is_empty() { copper } else { subtract(&copper, allowed) };
-    let worst = left.into_iter().map(|p| (area(std::slice::from_ref(&p)), p)).filter(|(size, _)| *size > CRUMB_MM2);
-    let (_, worst) = worst.max_by(|a, b| a.0.total_cmp(&b.0))?;
-    let b = bounds(&[worst])?;
-    Some(((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0))
+    let size = |p: &Polygon| area(std::slice::from_ref(p));
+    let worst = left.into_iter().max_by(|a, b| size(a).total_cmp(&size(b)));
+    let middle =
+        worst.as_ref().and_then(|p| bounds(std::slice::from_ref(p))).map(|b| ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0));
+    if allowed.is_empty() {
+        return middle.or_else(|| c.gap_to(place, EPS_MM).map(|g| g.at));
+    }
+    middle.filter(|_| worst.is_some_and(|p| size(&p) > CRUMB_MM2))
 }

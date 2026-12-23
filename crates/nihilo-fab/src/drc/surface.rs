@@ -51,6 +51,11 @@ fn web(s: &Scene, layer: Layer, a: &Opening, b: &Opening, must: f64, out: &mut F
         return;
     }
     let Some(gap) = shape_gap(&a.shape, &b.shape, must - EPS_MM) else { return };
+    // Where the pads themselves are too close, that is the fault.
+    let r = &s.d.board.rules;
+    if gap.mm + 2.0 * r.mask_margin_mm < r.clearance_mm - EPS_MM {
+        return;
+    }
     let (one, other) = (pad_name(s.d, p.0, p.1), pad_name(s.d, q.0, q.1));
     out.add(Fault {
         code: "F018",
@@ -63,7 +68,7 @@ fn web(s: &Scene, layer: Layer, a: &Opening, b: &Opening, must: f64, out: &mut F
         at: gap.at,
         layer: Some(layer),
         mm: Some((gap.mm, must)),
-        help: match (p.0 == q.0, s.d.board.rules.mask_margin_mm > 0.0) {
+        help: match (p.0 == q.0, r.mask_margin_mm > 0.0) {
             (_, true) => "make `mask-margin` smaller, or move the parts apart; solder would flow from pad to pad".into(),
             (true, _) => "choose a colour that allows finer webs (all but white and black), or another package".into(),
             (false, _) => format!("move the parts {} mm apart; solder would flow from pad to pad", short(must - gap.mm)),

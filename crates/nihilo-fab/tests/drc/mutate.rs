@@ -119,7 +119,7 @@ fn bridge(d: &Design, l: &mut Layout, r: &mut Random) -> Option<String> {
     // Ends somewhere between the two, or in the other pad.
     let part = 0.4 + 0.1 * r.below(7) as f64;
     let to = (from.0 + part * (to.0 - from.0), from.1 + part * (to.1 - from.1));
-    l.tracks.push(Track { net, layer: layers[0], width_mm: 0.2, from, to });
+    l.tracks.push(Track { net, layer: layers[0], width_mm: d.board.rules.track_mm, from, to });
     Some(format!("{} to {}, {part} of the way", d.nets[net].name, d.nets[*other].name))
 }
 
@@ -128,19 +128,19 @@ fn hole_near_hole(d: &Design, l: &mut Layout, r: &mut Random) -> Option<String> 
     let holes = copper::holes(d, l);
     let h = holes[r.below(holes.len())].shape.bounds();
     let wall = steps(r, 60);
-    let turn = (h.max.0 - h.min.0) / 2.0 + wall + 0.15;
+    let turn = (h.max.0 - h.min.0) / 2.0 + wall + d.board.rules.via_drill_mm / 2.0;
     let at = ((h.min.0 + h.max.0) / 2.0 + if r.below(2) == 0 { turn } else { -turn }, (h.min.1 + h.max.1) / 2.0);
-    l.vias.push(Via { net: d.ground, x_mm: at.0, y_mm: at.1, drill_mm: 0.3, diameter_mm: 0.6 });
+    l.vias.push(Via { net: d.ground, x_mm: at.0, y_mm: at.1, drill_mm: d.board.rules.via_drill_mm, diameter_mm: d.board.rules.via_mm });
     Some(format!("{wall} from the one at {:?}", h))
 }
 
 fn near_edge(d: &Design, l: &mut Layout, r: &mut Random) -> Option<String> {
     let gap = steps(r, 70);
-    let (x, y) = (r.within(8.0, d.board.width_mm - 8.0), gap + 0.1);
+    let (x, y) = (r.within(8.0, d.board.width_mm - 8.0), gap + d.board.rules.track_mm / 2.0);
     let layer = Layer::ALL[r.below(2)];
-    l.tracks.push(Track { net: d.ground, layer, width_mm: 0.2, from: (x, y), to: (x + 2.0, y) });
+    l.tracks.push(Track { net: d.ground, layer, width_mm: d.board.rules.track_mm, from: (x, y), to: (x + 2.0, y) });
     // Leads into the area.
-    l.tracks.push(Track { net: d.ground, layer, width_mm: 0.2, from: (x, y), to: (x, y + 0.8) });
+    l.tracks.push(Track { net: d.ground, layer, width_mm: d.board.rules.track_mm, from: (x, y), to: (x, y + 0.8) });
     Some(format!("{gap} at {x}"))
 }
 
@@ -221,16 +221,16 @@ fn track_in_keepout(d: &Design, l: &mut Layout, r: &mut Random) -> Option<String
     // Along the lower side, inside or outside.
     let y = k.area.y0 + steps(r, 30) - 0.25;
     let (from, to) = (p.apply((k.area.x0 - 1.0, y)), p.apply((k.area.x1 + 1.0, y)));
-    l.tracks.push(Track { net: d.ground, layer: p.layer, width_mm: 0.2, from, to });
+    l.tracks.push(Track { net: d.ground, layer: p.layer, width_mm: d.board.rules.track_mm, from, to });
     Some(format!("of {} at {y}", d.parts[p.part].path))
 }
 
 fn via_in_keepout(d: &Design, l: &mut Layout, r: &mut Random) -> Option<String> {
     let all = keepouts(d, l, |k| k.vias);
     let (p, k) = *all.get(r.below(all.len().max(1)))?;
-    let x = k.area.x1 + 0.3 - steps(r, 20) + 0.1;
+    let x = k.area.x1 + d.board.rules.via_mm / 2.0 - steps(r, 20) + 0.1;
     let at = p.apply((x, (k.area.y0 + k.area.y1) / 2.0));
-    l.vias.push(Via { net: d.ground, x_mm: at.0, y_mm: at.1, drill_mm: 0.3, diameter_mm: 0.6 });
+    l.vias.push(Via { net: d.ground, x_mm: at.0, y_mm: at.1, drill_mm: d.board.rules.via_drill_mm, diameter_mm: d.board.rules.via_mm });
     Some(format!("of {} at {x}", d.parts[p.part].path))
 }
 
@@ -267,16 +267,22 @@ fn track_beside_peg(d: &Design, l: &mut Layout, r: &mut Random) -> Option<String
     let gap = steps(r, 30);
     let x = b.max.0 + gap + 0.1;
     let y = (b.min.1 + b.max.1) / 2.0;
-    l.tracks.push(Track { net: d.ground, layer: Layer::ALL[r.below(2)], width_mm: 0.2, from: (x, y - 1.0), to: (x, y + 1.0) });
+    l.tracks.push(Track {
+        net: d.ground,
+        layer: Layer::ALL[r.below(2)],
+        width_mm: d.board.rules.track_mm,
+        from: (x, y - 1.0),
+        to: (x, y + 1.0),
+    });
     Some(format!("{gap} from {b:?}"))
 }
 
 fn track_under_screw(d: &Design, l: &mut Layout, r: &mut Random) -> Option<String> {
     let h = d.board.holes.get(r.below(d.board.holes.len().max(1)))?;
     let gap = steps(r, 30) - 0.2;
-    let x = h.x_mm + (h.keepout_mm / 2.0 + gap + 0.1) * if h.x_mm < d.board.width_mm / 2.0 { 1.0 } else { -1.0 };
+    let x = h.x_mm + (h.keepout_mm / 2.0 + gap + d.board.rules.track_mm / 2.0) * if h.x_mm < d.board.width_mm / 2.0 { 1.0 } else { -1.0 };
     let layer = Layer::ALL[r.below(2)];
-    l.tracks.push(Track { net: d.ground, layer, width_mm: 0.2, from: (x, h.y_mm - 1.0), to: (x, h.y_mm + 1.0) });
+    l.tracks.push(Track { net: d.ground, layer, width_mm: d.board.rules.track_mm, from: (x, h.y_mm - 1.0), to: (x, h.y_mm + 1.0) });
     Some(format!("{gap} from the head at {} {}", h.x_mm, h.y_mm))
 }
 

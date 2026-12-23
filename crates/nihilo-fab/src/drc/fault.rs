@@ -61,6 +61,11 @@ const SEVERAL: usize = 3;
 /// Places closer to each other are the same place.
 const SAME_PLACE_MM: f64 = 1.5;
 
+/// Whether two faults are at the same place of the same layer.
+pub fn same_place(a: &Fault, b: &Fault) -> bool {
+    a.layer == b.layer && (a.at.0 - b.at.0).hypot(a.at.1 - b.at.1) < SAME_PLACE_MM
+}
+
 #[derive(Default)]
 pub struct Faults(Vec<Fault>);
 
@@ -127,8 +132,7 @@ fn finding(d: &Design, group: Group) -> Diag {
     }
     let mut places: Vec<&Fault> = Vec::new();
     for f in &group {
-        let near = |p: &&Fault| (p.at.0 - f.at.0).hypot(p.at.1 - f.at.1) < SAME_PLACE_MM && p.layer == f.layer;
-        if !places.iter().any(|p| near(p)) {
+        if !places.iter().any(|p| same_place(p, f)) {
             places.push(f);
         }
     }
@@ -140,7 +144,8 @@ fn finding(d: &Design, group: Group) -> Diag {
     if !others.is_empty() {
         text += &format!("; the same with {}", list(&others, SEVERAL));
     } else if places.len() > 1 {
-        text += &format!("; the same at {} more places", places.len() - 1);
+        let more = places.len() - 1;
+        text += &format!("; the same at {more} more place{}", if more == 1 { "" } else { "s" });
     }
     let mut data = json!({
         "at": worst.at,

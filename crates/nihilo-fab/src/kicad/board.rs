@@ -101,8 +101,7 @@ impl Board<'_> {
         let (d, b, r) = (self.d, &self.d.board, &self.d.board.rules);
         let copper = b.copper_um / 1000.0;
         let core = (b.thickness_mm - 2.0 * copper - 2.0 * MASK_MM).max(0.0);
-        let mut color = b.color.clone();
-        color[..1].make_ascii_uppercase();
+        let color = quoted(&capital(&b.color));
         let finish = match b.finish {
             Finish::Hasl => "HAL lead-free",
             Finish::LeadedHasl => "HAL SnPb",
@@ -124,11 +123,11 @@ impl Board<'_> {
     (stackup
       (layer "F.SilkS" (type "Top Silk Screen"))
       (layer "F.Paste" (type "Top Solder Paste"))
-      (layer "F.Mask" (type "Top Solder Mask") (color "{color}") (thickness {MASK_MM}))
+      (layer "F.Mask" (type "Top Solder Mask") (color {color}) (thickness {MASK_MM}))
       (layer "F.Cu" (type "copper") (thickness {copper}))
       (layer "dielectric 1" (type "core") (thickness {}) (material "FR4") (epsilon_r 4.5) (loss_tangent 0.02))
       (layer "B.Cu" (type "copper") (thickness {copper}))
-      (layer "B.Mask" (type "Bottom Solder Mask") (color "{color}") (thickness {MASK_MM}))
+      (layer "B.Mask" (type "Bottom Solder Mask") (color {color}) (thickness {MASK_MM}))
       (layer "B.Paste" (type "Bottom Solder Paste"))
       (layer "B.SilkS" (type "Bottom Silk Screen"))
       (copper_finish "{finish}")
@@ -543,6 +542,12 @@ fn local_of(layer: Layer, (x, y): Point) -> Point {
 fn angle(p: &Placement) -> f64 {
     let turn = if p.layer == Layer::Bottom { p.rot_deg + 180.0 } else { p.rot_deg };
     turn.rem_euclid(360.0)
+}
+
+/// `Green`, as KiCad names colours.
+fn capital(name: &str) -> String {
+    let mut all = name.chars();
+    all.next().map_or(String::new(), |first| first.to_uppercase().chain(all).collect())
 }
 
 fn side(l: Layer) -> char {
