@@ -23,6 +23,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
 /// Nothing finer than the factory can make, which depends on copper and thickness.
 fn rules(b: &BoardSpec, out: &mut Diags) {
     const ROUNDING_MM: f64 = 1e-9;
+    let rounded_up = |mm: f64| ((mm - ROUNDING_MM) * 1000.0).ceil() / 1000.0;
     let limits = b.finest().named().into_iter().zip(DesignRules::LIMIT.named());
     for ((word, ours), ((_, limit), (_, usual))) in b.rules.named().into_iter().zip(limits) {
         if ours >= limit - ROUNDING_MM {
@@ -33,9 +34,9 @@ fn rules(b: &BoardSpec, out: &mut Diags) {
             "via" | "drill" => format!(" in a board of {} mm", b.thickness_mm),
             _ => format!(" in copper of {} um", (b.copper_um * 100.0).round() / 100.0),
         };
-        let limit = (limit * 1000.0).ceil() / 1000.0;
+        let limit = rounded_up(limit);
         let rule = if word == "drill" {
-            format!("via {}mm drill {limit}mm", b.rules.via_mm.max(limit + 0.1))
+            format!("via {}mm drill {limit}mm", rounded_up(b.rules.via_mm.max(limit + 0.1)))
         } else {
             format!("{word} {limit}mm")
         };

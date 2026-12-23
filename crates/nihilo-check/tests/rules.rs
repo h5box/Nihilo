@@ -115,6 +115,17 @@ fn power() {
     );
 }
 
+/// What the last module in a row passes on may lead nowhere, a net of the device not.
+#[test]
+fn an_output_to_spare() {
+    let stage = "module Stage {\nport vcc 3.3V\nport gnd ground\nport in\nport out\ng: Gate\ng.VCC -- vcc\ng.GND -- gnd\n\
+                 g.EN -- vcc\nin -- g.A\ng.Y -- out\n}";
+    let row = "a: Stage\nb: Stage\na.vcc -- V3\nb.vcc -- V3\na.gnd -- GND\nb.gnd -- GND\ng.Y -- a.in\na.out -- b.in";
+    let device = |more: &str| codes(&format!("use checked\n{stage}\ndevice T {{ {BASE}\n{row}\n{more}\n}}"));
+    assert_eq!(device(""), [""; 0]);
+    assert_eq!(device("net ready\nb.out -- ready"), ["C002"]);
+}
+
 /// The compiler has added what the datasheet asks for, a search changed it.
 #[test]
 fn capacitors_stay_as_large_as_the_datasheet_wants_them() {
@@ -264,18 +275,20 @@ fn transistors_can_be_switched_on() {
 /// Until the firmware runs nobody drives the pins of a microcontroller.
 #[test]
 fn gates_are_held() {
-    let found = |extra: &str| {
-        severity(&format!(
+    // The controller has no firmware here, and nobody sells it.
+    let found = |extra: &str| -> Vec<String> {
+        let all = severity(&format!(
             "use checked\nuse chip/tiny\ndevice T {{ {BASE}\nmcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- GND\n\
              q: Low\nq.S -- GND\nq.D -- r: Watt(1k) -- VIN\n{extra}\n}}"
-        ))
+        ));
+        all.into_iter().filter(|c| !["C041?", "C050?"].contains(&c.as_str())).collect()
     };
     assert_eq!(found("mcu.out(load) -- q.G"), ["C029?"]);
-    assert_eq!(found("mcu.out(load) -- s: Res(220) -- q.G"), ["C029?"]);
+    assert_eq!(found("mcu.out(load) -- s: Res(1k) -- q.G"), ["C029?"]);
     assert_eq!(found("mcu.P2 -- q.G"), ["C029?"]);
     // On either side of the resistor that slows the edges.
-    assert_eq!(found("mcu.out(load) -- s: Res(220) -- q.G\nq.G -- h: Res(100k) -- GND"), [""; 0]);
-    assert_eq!(found("mcu.out(load) -- s: Res(220) -- q.G\nmcu.out(load) -- h: Res(100k) -- GND"), [""; 0]);
+    assert_eq!(found("mcu.out(load) -- s: Res(1k) -- q.G\nq.G -- h: Res(10k) -- GND"), [""; 0]);
+    assert_eq!(found("mcu.out(load) -- s: Res(1k) -- q.G\nmcu.out(load) -- h: Res(10k) -- GND"), [""; 0]);
     // A gate of its own never lets go.
     assert_eq!(found("g.Y -- q.G"), [""; 0]);
 }
@@ -288,7 +301,8 @@ fn a_supply_has_one_source() {
     assert_eq!((d.0[0].code.as_str(), d.0[0].is_error(), d.0[0].message.as_str()), ("C016", false, "r2 and reg both feed V3"));
     // One socket feeds the device, two of them each other.
     let sockets = |names: &[&str]| {
-        let lines: String = names.iter().map(|n| format!("{n}: Socket\n{n}.VBUS -- VIN\n{n}.GND -- GND\nplace {n} edge top\n")).collect();
+        let one = |n: &&str| format!("{n}: Socket\n{n}.VBUS -- VIN\n{n}.GND -- GND\nboard {{ place {n} edge top }}\n");
+        let lines: String = names.iter().map(one).collect();
         with(&lines)
     };
     assert_eq!(sockets(&["a"]), [""; 0]);
@@ -315,7 +329,7 @@ fn commerce_and_space() {
     assert!(codes(&changed("40mm x 40mm", "13mm x 13mm")).contains(&"C031".to_string()));
     assert_eq!(codes(&changed("; place j edge left", "")), ["C033"]);
     let rules = |r: &str| with(&format!("board {{ rules {{ {r} }} }}"));
-    assert_eq!(rules("track 0.1mm; clearance 0.1mm; via 0.25mm drill 0.15mm; edge 0.2mm"), [""; 0]);
+    assert_eq!(rules("track 0.1mm; clearance 0.1mm; via 0.26mm drill 0.16mm; edge 0.2mm"), [""; 0]);
     assert_eq!(rules("track 0.09mm"), ["C037"]);
     assert_eq!(rules("via 0.4mm drill 0.1mm"), ["C037"]);
     // Thick copper is etched less finely, and deep holes are wide.
@@ -332,6 +346,7 @@ fn commerce_and_space() {
     );
     assert_eq!(thick.0[0].help.as_deref(), Some("write `rules { track 0.25mm }` in `board`"));
     assert_eq!(of("copper 122.5um; rules { track 0.25mm; clearance 0.25mm }").0.len(), 0);
+    assert_eq!(of("thickness 1.2mm; rules { via 0.25mm drill 0.15mm }").0.len(), 0);
     let deep = of("thickness 2mm; rules { via 0.3mm drill 0.18mm }");
     assert_eq!(deep.0.len(), 1);
     assert_eq!(deep.0[0].message, "`drill 0.18mm` is finer than a factory can make it in a board of 2 mm, 0.2 mm at best");

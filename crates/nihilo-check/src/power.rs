@@ -48,10 +48,11 @@ fn unconnected(f: &Facts, out: &mut Diags) {
         }
     }
     for n in &f.d.nets {
-        if let ([only], NetKind::Signal) = (n.pins.as_slice(), n.kind)
-            && !f.d.def(only.part).is_virtual()
-            && f.d.def(only.part).class != PartClass::TestPoint
-        {
+        let ([only], NetKind::Signal) = (n.pins.as_slice(), n.kind) else { continue };
+        let def = f.d.def(only.part);
+        // The last in a row of modules has an output to spare.
+        let spare = n.name.contains('.') && def.pins[only.pin].kind == PinKind::Output;
+        if !def.is_virtual() && def.class != PartClass::TestPoint && !spare {
             out.push(
                 Diag::warning("C002", format!("net {} ends at {}", n.name, f.d.pin_path(*only)))
                     .at_opt(n.origin.as_ref())
