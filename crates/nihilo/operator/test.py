@@ -1,0 +1,1361 @@
+#!/usr/bin/env python3
+"""Production test of a finished board, for the person at the test station.
+
+    python3 test.py               test boards, one after the other
+    python3 test.py --practise    learn it without any hardware
+    python3 test.py --check       see whether the station is ready
+    python3 test.py --lang zh     中文
+
+It leads through the steps of plan.json, which lies in the same folder, and says
+PASS or FAIL. Every board becomes one line of results-*.csv. It needs Python 3.8
+or later and nothing else; if pyserial is installed it is used.
+
+Settings are asked for once and kept in station.json:
+
+    "lang"         "en" or "zh"
+    "port"         serial port of the USB-serial adapter: COM5, /dev/ttyUSB0
+    "flash"        command that writes the firmware; {image} stands for the file:
+                   "wlink flash {image}"
+    "instruments"  Python file that reads your instruments, see below
+
+Instruments. Without this file you read the meter and type what it shows. With
+it the readings come by themselves. The file defines any of these functions; for
+those it does not define you are asked. A contact is the name of a probe, "P1",
+"P2"..; numbers are ohms, farads, volts and amperes.
+
+    def ohms(contact, ground): ...             # float("inf") for an open circuit
+    def farads(contact, ground): ...
+    def volts(contact, ground): ...
+    def amps(): ...                            # current of the supply
+    def power_on(contact, volts, limit): ...   # True if it holds its voltage
+    def power_off(): ...
+
+Resistances have to be measured with less than 0.3 V (many meters call it "low
+voltage ohms"): with more, the chips on the board start to conduct.
+"""
+
+import argparse
+import csv
+import datetime
+import glob
+import hashlib
+import json
+import locale
+import math
+import os
+import random
+import re
+import shlex
+import subprocess
+import sys
+import threading
+import time
+
+FORMAT = 1
+OPEN = 1e9
+# USB-serial adapters and people add a little to what the board takes.
+GRACE_SECONDS = 1.5
+
+# ---------------------------------------------------------------- words
+
+LANG = 0  # 0 English, 1 Chinese
+
+TEXT = {
+    "title": ("Production test of {device} {version}", "{device} {version} 出厂测试"),
+    "length": ("{steps} steps, about {seconds:.0f} seconds for a good board.", "共 {steps} 步，合格的板子约需 {seconds:.0f} 秒。"),
+    "need": ("On the table you need: {things}.", "工位上需要：{things}。"),
+    "need_jig": ("the jig", "测试治具"),
+    "need_supply": ("a supply set to {volts}, current limit {amps}", "直流电源，调到 {volts}，限流 {amps}"),
+    "need_meter": ("a multimeter", "万用表"),
+    "need_serial": ("a USB-serial adapter ({baud} baud, 3.3 V)", "USB 转串口线（{baud} 波特，3.3 V）"),
+    "need_tool": ("the programming tool", "烧录器"),
+    "need_hot": ("a hair dryer", "电吹风"),
+    "picture": ("The board in the jig, seen from above:", "板子在治具中的位置（俯视）："),
+    "picture_below": ("P1, P2.. are spring contacts under the board. Parts face up.", "P1、P2……是板子下方的探针。元件面朝上。"),
+    "picture_above": ("P1, P2.. are spring contacts on top of the board.", "P1、P2……是板子上方的探针。"),
+    "picture_both": ("Spring contacts under the board: {below}; on top: {above}.", "板子下方的探针：{below}；上方：{above}。"),
+    "wires": ("P1.. carry these signals:", "各探针对应的信号："),
+    "wire_serial": ("Serial adapter: its RX to {tx}, its TX to {rx}, its GND to {gnd}.", "串口线：RX 接 {tx}，TX 接 {rx}，GND 接 {gnd}。"),
+    "wire_flash": ("Programming tool: its data line to {pin}, its GND to {gnd}. Do not let it feed the board.", "烧录器：数据线接 {pin}，GND 接 {gnd}。不要让它给板子供电。"),
+    "keys": ("At any question: ? helps, stop ends this board.", "任何提问处：输入 ? 看帮助，输入 stop 结束这块板子。"),
+    "notes": ("What this test cannot see:", "本测试查不出的问题："),
+    "serial_no": ("Put the next board into the jig. Its number", "把下一块板子放进治具。板子编号"),
+    "serial_default": (" (Enter for {default}, q to finish): ", "（直接回车为 {default}，输入 q 结束）："),
+    "serial_plain": (" (q to finish): ", "（输入 q 结束）："),
+    "serial_bad": ("Letters, digits, . _ and - only, please.", "只能用字母、数字、. _ 和 -。"),
+    "serial_again": ("Board {serial} was tested before: {result} on {time}. Test it once more?", "编号 {serial} 已经测过：{time} {result}。要再测一次吗？"),
+    "unfinished": ("Board {serial} was not finished last time. Leave it in the jig, it is tested from the start.", "板子 {serial} 上次没有测完。请留在治具里，从头再测。"),
+    "step": ("Step {n} of {all}: ", "第 {n}/{all} 步："),
+    "ohms": ("Meter to ohms. Red to {contact} ({net}), black to {ground}.", "万用表打到电阻档。红表笔接 {contact}（{net}），黑表笔接 {ground}。"),
+    "farads": ("Meter to capacitance. Red to {contact} ({net}), black to {ground}.", "万用表打到电容档。红表笔接 {contact}（{net}），黑表笔接 {ground}。"),
+    "volts": ("Meter to DC volts. Red to {contact} ({net}), black to {ground}.", "万用表打到直流电压档。红表笔接 {contact}（{net}），黑表笔接 {ground}。"),
+    "amps": ("Read the current on the supply.", "读电源上显示的电流。"),
+    "ask_ohms": ("What does it show, in ohms? (for example 850, 147k, 1.2M; OL if open): ", "读数是多少欧姆？（例如 850、147k、1.2M；开路输入 OL）："),
+    "ask_farads": ("What does it show, in uF? (for example 4.7 or 100n): ", "读数是多少微法？（例如 4.7 或 100n）："),
+    "ask_volts": ("What does it show, in volts? (for example 3.3): ", "读数是多少伏？（例如 3.3）："),
+    "ask_amps": ("What does it show, in mA? (for example 12.5): ", "读数是多少毫安？（例如 12.5）："),
+    "not_number": ("`{text}` is not a number I understand.", "看不懂“{text}”。请输入数字。"),
+    "help_number": (
+        "Type the number on the meter. k, M, m, u and n may follow it: 4.7k is 4700. OL means the meter shows no value.",
+        "输入表上的数字，后面可以带 k、M、m、u、n：4.7k 就是 4700。OL 表示表上没有读数（开路）。",
+    ),
+    "good": ("good: {value}", "正常：{value}"),
+    "bad": ("{value}; good is {range}", "{value}；正常范围 {range}"),
+    "measure_again": (
+        "{value} is not within {range}. Press the contacts on and measure once more (Enter if it still shows the same): ",
+        "{value} 不在 {range} 之内。请压紧表笔再测一次（读数没变就直接回车）：",
+    ),
+    "power": ("Set the supply to {volts} and its current limit to {amps}. + to {contact} ({net}), - to {ground}. Switch it on.", "电源调到 {volts}，限流 {amps}。正极接 {contact}（{net}），负极接 {ground}。打开电源。"),
+    "ask_power": ("Does it stay at {volts}? (y/n): ", "电压是否稳定在 {volts}？(y/n)："),
+    "power_no": ("Switch the supply off now.", "请立刻关掉电源。"),
+    "power_bad": ("the supply does not hold {volts}", "电源不能保持 {volts}"),
+    "help_yes_no": ("Type y for yes or n for no, then Enter.", "输入 y（是）或 n（否），再按回车。"),
+    "flash": ("Writing the firmware. Do not touch the board.", "正在烧录固件，请勿触碰板子。"),
+    "flash_good": ("the firmware is written", "固件已写入"),
+    "flash_bad": ("the firmware cannot be written", "固件写入失败"),
+    "flash_tool": ("I cannot find the programming tool: `{tool}`.", "找不到烧录工具：{tool}。"),
+    "flash_failed": ("The programming tool says:", "烧录工具报告："),
+    "flash_which": (
+        "Which command writes the firmware? {{image}} stands for the file, for example: {example}\nCommand (Enter to keep `{now}`, hand if you write it yourself): ",
+        "用哪条命令烧录固件？{{image}} 代表固件文件，例如：{example}\n命令（直接回车保留 {now}，手动烧录输入 hand）：",
+    ),
+    "flash_next": ("Enter to try again, c for another command, n if this board cannot be written: ", "回车重试，c 更换命令，n 表示这块板子写不进去："),
+    "flash_hand": ("Write {image} into the board with your tool. Did it work? (y/n): ", "请用您的工具把 {image} 写入板子。成功了吗？(y/n)："),
+    "expect": ("Listening to the board ...", "正在接收板子的信息……"),
+    "expect_good": ("it says: {line}", "收到：{line}"),
+    "expect_none": ("the board says nothing within {seconds:.0f} s", "{seconds:.0f} 秒内没有收到任何信息"),
+    "expect_other": ("the board does not say `{text}`; the last it said was: {line}", "没有收到“{text}”；最后收到的是：{line}"),
+    "expect_never": ("the board reports a problem: {line}", "板子报告错误：{line}"),
+    "expect_number": ("{name} is {value}; good is {range}", "{name} 为 {value}；正常范围 {range}"),
+    "send": ("Talking to the board.", "正在向板子发送信息。"),
+    "yes_no": (" (y/n): ", "(y/n)："),
+    "said_no": ("you answered no", "操作员回答“否”"),
+    "sure": ("Wait a moment and look once more. Is it so now? (y/n): ", "请稍等再看一次。现在正常了吗？(y/n)："),
+    "off": ("Switch the supply off and take the board out.", "关掉电源，取出板子。"),
+    "out": ("Take the board out.", "取出板子。"),
+    "pass": ("Board {serial} is good. {seconds:.0f} seconds.", "板子 {serial} 合格。用时 {seconds:.0f} 秒。"),
+    "fail": ("Board {serial} is bad. Step {n}, {name}: {why}.", "板子 {serial} 不合格。第 {n} 步，{name}：{why}。"),
+    "aside": ("Put it with the bad ones.", "请放入不良品箱。"),
+    "hints": ("Boards with one of these mistakes fail here. Look there first:", "出现以下问题的板子会在这一步失败，请先检查："),
+    "more_hints": ("and {n} more", "以及另外 {n} 种"),
+    "stopped": ("Board {serial} was not finished.", "板子 {serial} 没有测完。"),
+    "bye": ("{good} good, {bad} bad. The list is in {file}.", "合格 {good} 块，不合格 {bad} 块。记录在 {file}。"),
+    "port_none": ("I see no serial port. Plug the USB-serial adapter in and press Enter (or type its name): ", "没有找到串口。请插上 USB 转串口线后按回车（或直接输入串口名）："),
+    "port_which": ("Which serial port leads to the jig?", "治具接在哪个串口上？"),
+    "port_number": ("Number or name: ", "输入序号或名称："),
+    "port_bad": ("I cannot open {port}: {why}", "无法打开 {port}：{why}"),
+    "port_gone": ("The serial cable came off ({why}). Plug it in again and press Enter. This board starts over.", "串口线断开了（{why}）。请重新插好后按回车，这块板子从头再测。"),
+    "power_cycle": ("Switch the supply off first.", "请先关掉电源。"),
+    "instruments_bad": ("The instrument does not answer ({why}). Read the meter yourself.", "仪器没有响应（{why}）。请自己读表。"),
+    "plan_none": ("plan.json is not in {folder}. Unpack the whole folder `test` again.", "{folder} 中没有 plan.json。请重新解压整个 test 文件夹。"),
+    "plan_bad": ("plan.json is damaged: {why}", "plan.json 已损坏：{why}"),
+    "image_none": ("The firmware {image} is missing. Unpack the whole package, not only the folder `test`.", "缺少固件 {image}。请解压整个文件包，而不只是 test 文件夹。"),
+    "image_bad": ("{image} is not the firmware that belongs to this plan. Unpack the package again.", "{image} 与本测试计划不符。请重新解压文件包。"),
+    "ready_port": ("serial port {port}: opens", "串口 {port}：可以打开"),
+    "ready_tool": ("programming tool {tool}: found", "烧录工具 {tool}：已找到"),
+    "ready": ("The station is ready.", "工位已就绪。"),
+    "not_ready": ("The station is not ready.", "工位还没有就绪。"),
+    "practise": (
+        "PRACTICE. No hardware is needed: lines that start with >> say what you would see. Some boards are bad.",
+        "练习模式。不需要任何硬件：以 >> 开头的行就是您会看到的现象。有些板子是坏的。",
+    ),
+    "practise_meter": (">> The meter shows {value}", ">> 万用表显示 {value}"),
+    "practise_supply": (">> The supply shows {value}", ">> 电源显示 {value}"),
+    "practise_steady": ("{volts} and stays there", "{volts}，并保持稳定"),
+    "practise_drops": ("the lamp of the current limit, and the voltage drops", "限流灯亮，电压掉下来"),
+    "practise_yes": (">> Everything is as asked", ">> 一切如提示所述"),
+    "practise_no": (">> It is not so", ">> 并不是这样"),
+    "practise_flash": (">> The programming tool writes the firmware", ">> 烧录工具写入固件"),
+    "practise_flash_bad": (">> The programming tool finds no chip", ">> 烧录工具找不到芯片"),
+    "practise_good": ("This was a good board.", "这是一块好板子。"),
+    "practise_bad": ("This was a bad board: {what}.", "这是一块坏板子：{what}。"),
+    "practise_right": ("Your verdict is right.", "判断正确。"),
+    "practise_wrong": ("Your verdict is wrong. Read the numbers and questions once more.", "判断错误。请再仔细看读数和问题。"),
+    "practise_twice": (">> The same", ">> 没有变化"),
+    "yes": ("yes", "是"),
+    "no": ("no", "否"),
+    "more": ("above {min}", "大于 {min}"),
+    "less": ("below {max}", "小于 {max}"),
+    "open": ("open (OL)", "开路 (OL)"),
+    "fault_missing": ("{part} is missing", "{part} 漏贴"),
+    "fault_reversed": ("{part} is turned around", "{part} 装反"),
+    "fault_open": ("{pin} is not soldered", "{pin} 虚焊"),
+    "fault_bridge": ("solder between {a} and {b}", "{a} 与 {b} 连锡"),
+}
+
+
+def say(key, **values):
+    return TEXT[key][LANG].format(**values)
+
+
+LETTERS = {
+    "P": ["####.", "#...#", "####.", "#....", "#...."],
+    "A": [".###.", "#...#", "#####", "#...#", "#...#"],
+    "S": [".####", "#....", ".###.", "....#", "####."],
+    "F": ["#####", "#....", "####.", "#....", "#...."],
+    "I": ["#####", "..#..", "..#..", "..#..", "#####"],
+    "L": ["#....", "#....", "#....", "#....", "#####"],
+}
+
+
+def banner(word, good):
+    """The word in letters that can be read across the room."""
+    lines = []
+    for row in range(5):
+        lines.append("  ".join("".join("##" if c == "#" else "  " for c in LETTERS[letter][row]) for letter in word))
+    text = "\n".join("   " + line.rstrip() for line in lines)
+    if sys.stdout.isatty():
+        text = "\033[1;%dm%s\033[0m" % (32 if good else 31, text)
+    print("\n" + text)
+    if LANG == 1:
+        print("\n   " + ("合 格" if good else "不 合 格"))
+    print()
+
+
+# ---------------------------------------------------------------- numbers
+
+PREFIXES = {"p": 1e-12, "n": 1e-9, "u": 1e-6, "µ": 1e-6, "μ": 1e-6, "m": 1e-3, "": 1.0, "k": 1e3, "K": 1e3, "M": 1e6, "G": 1e9}
+NUMBER = re.compile(r"^([+-]?[0-9]*[.,]?[0-9]+(?:[eE][+-]?[0-9]+)?)\s*([pnuµμmkKMG]?)\s*(Ω|Ω|ohms?|Ohms?|F|V|A|欧|伏|安)?$")
+OPEN_WORDS = ("ol", "0l", "o.l", "0.l", "o.l.", "open", "inf", "1.", "开路")
+
+
+def number(text, usual):
+    """What somebody typed. `usual` is the unit of a number without a prefix."""
+    text = text.strip()
+    if text.lower() in OPEN_WORDS:
+        return math.inf
+    found = NUMBER.match(text)
+    if not found:
+        raise ValueError(text)
+    value = float(found.group(1).replace(",", "."))
+    prefix = found.group(2)
+    if not prefix and not found.group(3):
+        return value * usual
+    return value * PREFIXES[prefix]
+
+
+def show(value, unit):
+    """`4.7 uF`, three digits."""
+    if unit == "Ω" and value >= OPEN:
+        return say("open")
+    if value == 0:
+        return "0 " + unit
+    steps = [(1e9, "G"), (1e6, "M"), (1e3, "k"), (1.0, ""), (1e-3, "m"), (1e-6, "u"), (1e-9, "n"), (1e-12, "p")]
+    for scale, prefix in steps:
+        if abs(value) >= scale * 0.9995:
+            break
+    digits = "%.3g" % (value / scale)
+    if "e" in digits:
+        digits = "%.0f" % (value / scale)
+    return "%s %s%s" % (digits, prefix, unit)
+
+
+def show_range(low, high, unit):
+    if high is None or high >= OPEN or high > 1e300:
+        return say("more", min=show(low, unit))
+    if low is None or low <= 0 and unit != "V":
+        return say("less", max=show(high, unit))
+    return "%s .. %s" % (show(low, unit), show(high, unit))
+
+
+# ---------------------------------------------------------------- the plan
+
+
+class Problem(Exception):
+    """Something the operator has to put right before testing can start."""
+
+
+class Plan:
+    def __init__(self, folder):
+        self.folder = folder
+        path = os.path.join(folder, "plan.json")
+        if not os.path.isfile(path):
+            raise Problem(say("plan_none", folder=folder))
+        try:
+            with open(path, encoding="utf-8") as f:
+                self.data = json.load(f)
+            if self.data.get("format") != FORMAT:
+                raise ValueError("format %s" % self.data.get("format"))
+            self.steps = self.data["steps"]
+            self.nets = self.data["nets"]
+            self.contacts = {p["net"]: p["name"] for p in self.data["probes"]}
+            self.ground = self.data["ground"]
+            self.actions = [s["action"] for s in self.steps]
+        except (ValueError, KeyError, TypeError) as e:
+            raise Problem(say("plan_bad", why=e))
+        self.image = self.find_image()
+
+    def find_image(self):
+        """The firmware, if the plan writes one, is the one it was made for."""
+        for a in self.actions:
+            if a["do"] != "flash":
+                continue
+            path = os.path.normpath(os.path.join(self.folder, "..", a["image"]))
+            if not os.path.isfile(path):
+                raise Problem(say("image_none", image=a["image"]))
+            with open(path, "rb") as f:
+                if hashlib.sha256(f.read()).hexdigest() != a["sha256"]:
+                    raise Problem(say("image_bad", image=a["image"]))
+            return os.path.abspath(path)
+        return None
+
+    def contact(self, net):
+        return self.contacts.get(net, self.nets[net])
+
+    def names(self, net):
+        return {"contact": self.contact(net), "net": self.nets[net], "ground": self.contact(self.ground)}
+
+    def does(self, *kinds):
+        return [a for a in self.actions if a["do"] in kinds]
+
+    def title(self, i):
+        """Name of a step for the list of results."""
+        return self.steps[i]["name"]
+
+    def faults(self, step):
+        return [f for f in self.data.get("faults", []) if f["step"] == step]
+
+
+def fault_words(f):
+    return say("fault_" + f["kind"], **{k: f[k] for k in ("part", "pin", "a", "b") if k in f})
+
+
+# ---------------------------------------------------------------- the serial port
+
+
+class CableGone(Exception):
+    pass
+
+
+class PySerialPort:
+    def __init__(self, serial, name, baud):
+        self.port = serial.Serial(name, baud, timeout=0.05)
+
+    def read(self):
+        return self.port.read(max(1, self.port.in_waiting))
+
+    def write(self, data):
+        self.port.write(data)
+
+    def hold_low(self, low):
+        self.port.break_condition = low
+
+    def close(self):
+        self.port.close()
+
+
+class PosixPort:
+    """Linux and macOS."""
+
+    def __init__(self, name, baud):
+        import termios
+
+        speed = getattr(termios, "B%d" % baud, None)
+        if speed is None:
+            raise OSError("%d baud needs pyserial: python3 -m pip install pyserial" % baud)
+        self.fd = os.open(name, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        try:
+            attributes = termios.tcgetattr(self.fd)
+        except termios.error as e:
+            os.close(self.fd)
+            raise OSError("%s is not a serial port (%s)" % (name, e))
+        control = termios.CS8 | termios.CREAD | termios.CLOCAL
+        attributes[0:6] = [0, 0, control, 0, speed, speed]
+        attributes[6][termios.VMIN] = 0
+        attributes[6][termios.VTIME] = 0
+        termios.tcsetattr(self.fd, termios.TCSANOW, attributes)
+        termios.tcflush(self.fd, termios.TCIOFLUSH)
+
+    def read(self):
+        import select
+
+        ready, _, _ = select.select([self.fd], [], [], 0.05)
+        if not ready:
+            return b""
+        data = os.read(self.fd, 4096)
+        if not data:
+            raise OSError("no longer there")
+        return data
+
+    def write(self, data):
+        while data:
+            data = data[os.write(self.fd, data):]
+
+    def hold_low(self, low):
+        import fcntl
+
+        mac = sys.platform == "darwin"
+        on, off = (0x2000747B, 0x2000747A) if mac else (0x5427, 0x5428)
+        fcntl.ioctl(self.fd, on if low else off)
+
+    def close(self):
+        os.close(self.fd)
+
+
+class WindowsPort:
+    """The calls of kernel32 that a serial port needs."""
+
+    def __init__(self, name, baud):
+        import ctypes
+        from ctypes import wintypes
+
+        class Control(ctypes.Structure):
+            _fields_ = [
+                ("DCBlength", wintypes.DWORD),
+                ("BaudRate", wintypes.DWORD),
+                ("flags", wintypes.DWORD),
+                ("wReserved", wintypes.WORD),
+                ("XonLim", wintypes.WORD),
+                ("XoffLim", wintypes.WORD),
+                ("ByteSize", ctypes.c_ubyte),
+                ("Parity", ctypes.c_ubyte),
+                ("StopBits", ctypes.c_ubyte),
+                ("XonChar", ctypes.c_char),
+                ("XoffChar", ctypes.c_char),
+                ("ErrorChar", ctypes.c_char),
+                ("EofChar", ctypes.c_char),
+                ("EvtChar", ctypes.c_char),
+                ("wReserved1", wintypes.WORD),
+            ]
+
+        class Timeouts(ctypes.Structure):
+            _fields_ = [(n, wintypes.DWORD) for n in ("interval", "read_each", "read_all", "write_each", "write_all")]
+
+        self.ctypes = ctypes
+        self.k = ctypes.WinDLL("kernel32", use_last_error=True)
+        self.k.CreateFileW.restype = wintypes.HANDLE
+        self.k.CreateFileW.argtypes = [
+            wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE,
+        ]
+        for call in (self.k.ReadFile, self.k.WriteFile):
+            call.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p]
+        for call in (self.k.GetCommState, self.k.SetCommState, self.k.SetCommTimeouts):
+            call.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
+        for call in (self.k.SetCommBreak, self.k.ClearCommBreak, self.k.CloseHandle):
+            call.argtypes = [wintypes.HANDLE]
+        self.count = wintypes.DWORD
+        # Read and write, nobody else, a file that exists.
+        self.handle = self.k.CreateFileW("\\\\.\\" + name, 0xC0000000, 0, None, 3, 0, None)
+        if self.handle is None or self.handle == wintypes.HANDLE(-1).value:
+            raise ctypes.WinError(ctypes.get_last_error())
+        control = Control()
+        control.DCBlength = ctypes.sizeof(control)
+        self.check(self.k.GetCommState(self.handle, ctypes.byref(control)))
+        # Eight bits, no parity, one stop bit; binary, DTR and RTS on.
+        control.BaudRate, control.ByteSize, control.Parity, control.StopBits = baud, 8, 0, 0
+        control.flags = 0x1 | 0x10 | 0x1000
+        self.check(self.k.SetCommState(self.handle, ctypes.byref(control)))
+        # A read returns what there is, after 50 ms at the latest.
+        times = Timeouts(0xFFFFFFFF, 0xFFFFFFFF, 50, 0, 1000)
+        self.check(self.k.SetCommTimeouts(self.handle, ctypes.byref(times)))
+
+    def check(self, fine):
+        if not fine:
+            raise self.ctypes.WinError(self.ctypes.get_last_error())
+
+    def read(self):
+        space, count = self.ctypes.create_string_buffer(4096), self.count()
+        self.check(self.k.ReadFile(self.handle, space, 4096, self.ctypes.byref(count), None))
+        return space.raw[: count.value]
+
+    def write(self, data):
+        count = self.count()
+        self.check(self.k.WriteFile(self.handle, data, len(data), self.ctypes.byref(count), None))
+
+    def hold_low(self, low):
+        self.check(self.k.SetCommBreak(self.handle) if low else self.k.ClearCommBreak(self.handle))
+
+    def close(self):
+        self.k.CloseHandle(self.handle)
+
+
+def open_port(name, baud):
+    try:
+        import serial
+    except ImportError:
+        serial = None
+    if serial is not None and hasattr(serial, "Serial"):
+        return PySerialPort(serial, name, baud)
+    return WindowsPort(name, baud) if os.name == "nt" else PosixPort(name, baud)
+
+
+def list_ports():
+    if os.name == "nt":
+        import winreg
+
+        names = []
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DEVICEMAP\SERIALCOMM") as key:
+                for i in range(winreg.QueryInfoKey(key)[1]):
+                    names.append(winreg.EnumValue(key, i)[1])
+        except OSError:
+            pass
+        return sorted(names)
+    if sys.platform == "darwin":
+        return sorted(glob.glob("/dev/cu.*usb*") + glob.glob("/dev/cu.*serial*") + glob.glob("/dev/cu.wch*"))
+    return sorted(glob.glob("/dev/ttyUSB*") + glob.glob("/dev/ttyACM*"))
+
+
+class Listener:
+    """Collects what the board sends, from another thread."""
+
+    def __init__(self, port):
+        self.port = port
+        self.text = ""
+        self.lock = threading.Lock()
+        self.error = None
+        self.open = True
+        self.thread = threading.Thread(target=self.listen, daemon=True)
+        self.thread.start()
+
+    def listen(self):
+        while self.open:
+            try:
+                data = self.port.read()
+            except Exception as e:  # pyserial, termios and Windows each have their own
+                if self.open:
+                    self.error = e
+                return
+            if data:
+                with self.lock:
+                    self.text += data.decode("latin-1")
+
+    def heard(self):
+        if self.error is not None:
+            raise CableGone(self.error)
+        with self.lock:
+            return self.text
+
+    def forget(self):
+        with self.lock:
+            self.text = ""
+
+    def write(self, text):
+        try:
+            self.port.write(text.encode("latin-1", "replace"))
+        except Exception as e:
+            raise CableGone(e)
+
+    def hold_low(self, low):
+        # An idle line feeds the board through its input while it has no power.
+        try:
+            self.port.hold_low(low)
+        except Exception:
+            pass
+
+    def close(self):
+        self.open = False
+        self.thread.join(1.0)
+        try:
+            self.port.close()
+        except Exception:
+            pass
+
+
+# ---------------------------------------------------------------- talking to the operator
+
+
+class Stop(Exception):
+    """The operator does not want to go on with this board."""
+
+
+def ask(question, helps=None):
+    while True:
+        try:
+            answer = input(question)
+        except EOFError:
+            raise KeyboardInterrupt
+        answer = answer.strip()
+        if answer in ("?", "？"):
+            print(helps or say("keys"))
+        elif answer.lower() == "stop":
+            raise Stop
+        else:
+            return answer
+
+
+def yes(question):
+    while True:
+        answer = ask(question, say("help_yes_no")).lower()
+        if answer in ("y", "yes", "j", "ja", "是", "好", "对"):
+            return True
+        if answer in ("n", "no", "nein", "否", "不", "不是"):
+            return False
+        print(say("help_yes_no"))
+
+
+METERS = {
+    # action: unit, unit of a bare number, entry of an instrument file
+    "measure_ohms": ("Ω", 1.0, "ohms"),
+    "measure_farads": ("F", 1e-6, "farads"),
+    "measure_volts": ("V", 1.0, "volts"),
+    "measure_supply_amps": ("A", 1e-3, "amps"),
+}
+
+
+class Bench:
+    """The real thing: a person with a meter, a serial port, a programming tool."""
+
+    practice = False
+
+    def __init__(self, plan, station):
+        self.plan = plan
+        self.station = station
+        self.instruments = self.load_instruments()
+        self.line = None
+
+    def load_instruments(self):
+        name = self.station.get("instruments")
+        if not name:
+            return None
+        import importlib.util
+
+        path = os.path.join(self.station.folder, name)
+        try:
+            spec = importlib.util.spec_from_file_location("instruments", path)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+        except Exception as e:
+            raise Problem("%s: %s" % (path, e))
+
+    def instrument(self, entry, *values):
+        """A reading of an instrument, or None if a person has to do it."""
+        call = getattr(self.instruments, entry, None) if self.instruments else None
+        if call is None:
+            return None
+        try:
+            return call(*values)
+        except Exception as e:
+            print("    " + say("instruments_bad", why=e))
+            return None
+
+    def new_board(self, _serial):
+        if self.plan.data.get("serial"):
+            self.connect()
+            self.line.hold_low(True)
+
+    def connect(self):
+        if self.line is not None:
+            self.line.close()
+            self.line = None
+        baud = self.plan.data["serial"]["baud"]
+        while True:
+            port = self.station.get("port") or self.choose_port()
+            try:
+                self.line = Listener(open_port(port, baud))
+                self.station.set("port", port)
+                return
+            except Exception as e:
+                print(say("port_bad", port=port, why=e))
+                self.station.set("port", None)
+
+    def choose_port(self):
+        while True:
+            ports = list_ports()
+            if not ports:
+                name = ask(say("port_none"))
+                if name:
+                    return name
+                continue
+            if len(ports) == 1:
+                return ports[0]
+            print(say("port_which"))
+            for i, name in enumerate(ports, 1):
+                print("  %d  %s" % (i, name))
+            answer = ask(say("port_number"))
+            if answer.isdigit() and 1 <= int(answer) <= len(ports):
+                return ports[int(answer) - 1]
+            if answer:
+                return answer
+
+    def read(self, a, _step):
+        """A number and whether an instrument read it."""
+        unit, usual, entry = METERS[a["do"]]
+        net = a.get("from", a.get("net"))
+        contacts = () if net is None else (self.plan.contact(net), self.plan.contact(self.plan.ground))
+        value = self.instrument(entry, *contacts)
+        if value is not None:
+            return float(value), True
+        print("    " + say(entry, **(self.plan.names(net) if net is not None else {})))
+        return self.type_number(say("ask_" + entry), usual), False
+
+    def read_again(self, a, _step, value, shown, wanted):
+        """The first reading was bad: contacts do not always touch."""
+        _, usual, entry = METERS[a["do"]]
+        question = "    " + say("measure_again", value=shown, range=wanted)
+        return self.type_number(question, usual, value, first="")
+
+    def type_number(self, question, usual, enter=None, first="    "):
+        while True:
+            text = ask(first + question, say("help_number"))
+            if not text and enter is not None:
+                return enter
+            try:
+                value = number(text, usual)
+                if value >= 0:
+                    return value
+            except ValueError:
+                pass
+            print("    " + say("not_number", text=text))
+            print("    " + say("help_number"))
+
+    def power(self, a, _step):
+        names = dict(self.plan.names(a["net"]), volts=show(a["volts"], "V"), amps=show(a["limit_amps"], "A"))
+        holds = self.instrument("power_on", names["contact"], a["volts"], a["limit_amps"])
+        if holds is None:
+            print("    " + say("power", **names))
+            holds = yes("    " + say("ask_power", **names))
+        if holds and self.line is not None:
+            self.line.hold_low(False)
+        return bool(holds)
+
+    def power_off(self):
+        """True if nobody has to be asked to do it."""
+        if self.line is not None:
+            self.line.hold_low(True)
+        return self.instrument("power_off") is not None or hasattr(self.instruments, "power_off")
+
+    def flash(self, a, _step):
+        if self.line is not None:
+            self.line.heard()
+            self.line.forget()
+        example = self.plan.data.get("tool") or "wlink flash {image}"
+        while True:
+            command = self.station.get("flash")
+            if not command:
+                command = self.ask_command(example, example)
+            if command == "hand":
+                if self.line is not None:
+                    self.line.forget()
+                return yes("    " + say("flash_hand", image=a["image"])), ""
+            words = [w.replace("{image}", self.plan.image) for w in shlex.split(command, posix=os.name != "nt")]
+            try:
+                done = subprocess.run(words, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=120)
+            except (OSError, IndexError):
+                print("    " + say("flash_tool", tool=words[0] if words else command))
+                self.ask_command(example, command)
+                continue
+            except subprocess.TimeoutExpired:
+                output, code = b"120 s", 1
+            else:
+                output, code = done.stdout, done.returncode
+            if code == 0:
+                return True, ""
+            tail = [l for l in output.decode("utf-8", "replace").splitlines() if l.strip()][-4:]
+            print("    " + say("flash_failed"))
+            for l in tail:
+                print("      | " + l)
+            answer = ask("    " + say("flash_next")).lower()
+            if answer.startswith("n"):
+                return False, tail[-1] if tail else ""
+            if answer.startswith("c"):
+                self.ask_command(example, command)
+            if self.line is not None:
+                self.line.forget()
+
+    def ask_command(self, example, now):
+        command = ask("    " + say("flash_which", example=example, now=now)) or now
+        self.station.set("flash", command)
+        return command
+
+    def heard(self):
+        return self.line.heard()
+
+    def send(self, text):
+        self.line.write(text + "\n")
+
+    def look(self, _step):
+        pass
+
+    def close(self):
+        if self.line is not None:
+            self.line.close()
+
+
+class PracticeBench(Bench):
+    """A board that exists only in plan.json, good or with one of its faults."""
+
+    practice = True
+
+    def __init__(self, plan, station, which):
+        self.plan = plan
+        self.station = station
+        self.instruments = None
+        self.line = None
+        self.which = which
+        self.fault = None
+        self.text = ""
+
+    def new_board(self, serial):
+        faults = [f for f in self.plan.data.get("faults", []) if f["step"] is not None]
+        chance = random.Random("%s %s" % (serial, self.which if self.which is not None else time.time()))
+        self.fault = chance.choice(faults) if faults and chance.random() < 0.5 else None
+        self.text = ""
+
+    def fails(self, step):
+        return self.fault is not None and self.fault["step"] == step
+
+    def typical(self, a):
+        low, high = a["min"], a["max"]
+        if high >= OPEN:
+            return math.inf if low >= 1e5 else low * 3
+        if a["do"] in ("measure_ohms", "measure_farads"):
+            return math.sqrt(max(low, 1e-12) * high)
+        return (low + high) / 2
+
+    def read(self, a, step):
+        unit, usual, entry = METERS[a["do"]]
+        net = a.get("from", a.get("net"))
+        print("    " + say(entry, **(self.plan.names(net) if net is not None else {})))
+        shown = self.fault["reads"] if self.fails(step) else show(self.typical(a), unit)
+        print("    " + say("practise_supply" if entry == "amps" else "practise_meter", value=shown))
+        return self.type_number(say("ask_" + entry), usual), False
+
+    def read_again(self, a, step, value, shown, wanted):
+        print("    " + say("practise_twice"))
+        return super().read_again(a, step, value, shown, wanted)
+
+    def power(self, a, step):
+        names = dict(self.plan.names(a["net"]), volts=show(a["volts"], "V"), amps=show(a["limit_amps"], "A"))
+        print("    " + say("power", **names))
+        shown = say("practise_drops") if self.fails(step) else say("practise_steady", **names)
+        print("    " + say("practise_supply", value=shown))
+        return yes("    " + say("ask_power", **names))
+
+    def power_off(self):
+        return False
+
+    def flash(self, a, step):
+        time.sleep(0.5)
+        bad = self.fails(step)
+        print("    " + say("practise_flash_bad" if bad else "practise_flash"))
+        return not bad, ""
+
+    def expecting(self, a, step):
+        """The board says what a good one would, or what is written about the bad one."""
+        if self.fails(step):
+            said = re.search("`([^`]*)`", self.fault["reads"])
+            self.text += (said.group(1) if said else "") + "\r\n"
+            return
+        middles = [(r["min"] + r["max"]) / 2 for r in a.get("numbers", [])]
+        pieces = a["text"].split("{}") if middles else [a["text"]]
+        text = pieces[0]
+        for value, piece in zip(middles, pieces[1:]):
+            text += "%.1f" % value + piece
+        self.text += text + "\r\n"
+
+    def heard(self):
+        return self.text
+
+    def send(self, text):
+        pass
+
+    def look(self, step):
+        print("    " + say("practise_no" if self.fails(step) else "practise_yes"))
+
+
+# ---------------------------------------------------------------- one board
+
+
+class Verdict(Exception):
+    """The board is bad."""
+
+
+def search(wanted, count, heard):
+    """The numbers of the text and where it ends, once it has come completely."""
+    if not count:
+        at = heard.find(wanted)
+        return None if at < 0 else ([], at, at + len(wanted))
+    pattern = "([-+]?[0-9]+(?:[.][0-9]+)?)".join(re.escape(p) for p in wanted.split("{}"))
+    for found in re.finditer(pattern, heard):
+        if wanted.endswith("{}") and found.end() == len(heard):
+            return None
+        return [float(g) for g in found.groups()], found.start(), found.end()
+    return None
+
+
+def line_at(heard, start, end):
+    first = heard.rfind("\n", 0, start) + 1
+    last = heard.find("\n", end)
+    return heard[first: len(heard) if last < 0 else last].strip()
+
+
+class Test:
+    """Takes one board through the plan."""
+
+    def __init__(self, plan, bench, serial):
+        self.plan = plan
+        self.bench = bench
+        self.serial = serial
+        self.readings = {}
+        self.powered = False
+        self.read_to = 0
+
+    def run(self):
+        """None for a good board, else the number of the step and the reason."""
+        for i, step in enumerate(self.plan.steps):
+            print("\n" + say("step", n=i + 1, all=len(self.plan.steps)) + (step["name"] if LANG == 0 else ""))
+            try:
+                self.step(i, step["action"])
+            except Verdict as v:
+                return i, str(v)
+        return None
+
+    def step(self, i, a):
+        kind = a["do"]
+        if kind in METERS:
+            self.measure(i, a)
+        elif kind == "power":
+            self.powered = True
+            if not self.bench.power(a, i):
+                if not self.bench.power_off():
+                    print("    " + say("power_no"))
+                self.powered = False
+                self.note(i, "no")
+                raise Verdict(say("power_bad", volts=show(a["volts"], "V")))
+            self.note(i, "yes")
+        elif kind == "flash":
+            print("    " + say("flash"))
+            self.read_to = 0
+            fine, why = self.bench.flash(a, i)
+            self.note(i, "yes" if fine else "no")
+            if not fine:
+                raise Verdict(say("flash_bad") + (" (%s)" % why if why else ""))
+            print("    " + say("flash_good"))
+        elif kind == "expect":
+            self.expect(i, a)
+        elif kind == "send":
+            print("    " + say("send"))
+            self.bench.send(a["text"])
+        elif kind == "operator":
+            self.operate(i, a)
+        else:
+            raise Problem(say("plan_bad", why=kind))
+
+    def note(self, i, value):
+        self.readings[i] = value
+
+    def measure(self, i, a):
+        unit = METERS[a["do"]][0]
+        low, high = a["min"], a["max"]
+        # A limit without an end has none in the file, or the largest number.
+        low = -math.inf if low is None or low < -1e300 else low
+        high = math.inf if high is None or high >= OPEN else high
+        wanted = show_range(low, high, unit)
+        value, by_instrument = self.bench.read(a, i)
+        if not low <= value <= high and not by_instrument:
+            value = self.bench.read_again(a, i, value, show(value, unit), wanted)
+        self.note(i, "open" if value == math.inf else "%.4g" % value)
+        if not low <= value <= high:
+            raise Verdict(say("bad", value=show(value, unit), range=wanted))
+        print("    " + say("good", value=show(value, unit)))
+
+    def expect(self, i, a):
+        print("    " + say("expect"))
+        if self.bench.practice:
+            self.bench.expecting(a, i)
+        ranges = a.get("numbers", [])
+        end = time.monotonic() + a["within_seconds"] + (0 if self.bench.practice else GRACE_SECONDS)
+        while True:
+            heard = self.bench.heard()
+            for bad in a.get("never", []):
+                at = heard.find(bad)
+                # The line may not be complete yet.
+                if at >= 0 and ("\n" in heard[at:] or time.monotonic() > end):
+                    line = line_at(heard, at, at + len(bad))
+                    self.note(i, line)
+                    raise Verdict(say("expect_never", line=line))
+            fresh = heard[self.read_to:]
+            found = search(a["text"], len(ranges), fresh)
+            if found:
+                break
+            if time.monotonic() > end:
+                lines = [l.strip() for l in fresh.splitlines() if l.strip()]
+                self.note(i, lines[-1] if lines else "")
+                if not lines:
+                    raise Verdict(say("expect_none", seconds=a["within_seconds"]))
+                raise Verdict(say("expect_other", text=a["text"], line=lines[-1]))
+            time.sleep(0.02)
+        numbers, start, stop = found
+        self.read_to += stop
+        line = line_at(fresh, start, stop)
+        self.note(i, line)
+        names = a["text"].split("{}")
+        for value, wanted, name in zip(numbers, ranges, names):
+            low = -math.inf if wanted["min"] is None else wanted["min"]
+            high = math.inf if wanted["max"] is None else wanted["max"]
+            if not low <= value <= high:
+                label = re.sub(r"[=:\s]+$", "", name).split()[-1:] or [name.strip()]
+                raise Verdict(say("expect_number", name=label[0], value="%g" % value, range="%g .. %g" % (low, high)))
+        print("    " + say("expect_good", line=line))
+
+    def operate(self, i, a):
+        prompt = a.get("prompt_zh") if LANG == 1 and a.get("prompt_zh") else a["prompt"]
+        self.bench.look(i)
+        fine = yes("    " + prompt + say("yes_no"))
+        if not fine and not self.bench.practice:
+            fine = yes("    " + say("sure"))
+        self.note(i, "yes" if fine else "no")
+        if not fine:
+            raise Verdict(say("said_no"))
+
+
+# ---------------------------------------------------------------- the station
+
+
+class Station:
+    """Settings, results, and the board that is being tested."""
+
+    def __init__(self, plan, folder, practice):
+        self.plan = plan
+        self.folder = folder
+        self.practice = practice
+        self.path = os.path.join(folder, "station.json")
+        self.unfinished_path = os.path.join(folder, "unfinished.json")
+        self.settings = self.load(self.path)
+        name = re.sub(r"[^A-Za-z0-9._-]+", "-", "%s-%s" % (plan.data["device"], plan.data["version"])).strip("-.")
+        self.header = ["serial", "time", "result", "failed_at", "why", "seconds"]
+        self.header += [plan.title(i) for i in range(len(plan.steps))]
+        self.results = self.results_file(name + ("-practice" if practice else ""))
+        self.good = self.bad = 0
+
+    @staticmethod
+    def load(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def get(self, name):
+        return self.settings.get(name)
+
+    def set(self, name, value):
+        if self.settings.get(name) == value:
+            return
+        self.settings[name] = value
+        if not self.practice:
+            self.save(self.path, self.settings)
+
+    @staticmethod
+    def save(path, data):
+        """All of it or nothing, whatever happens in between."""
+        with open(path + ".new", "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        os.replace(path + ".new", path)
+
+    def results_file(self, name):
+        """A list with the same columns; a new one if the plan has changed."""
+        n = 1
+        while True:
+            path = os.path.join(self.folder, "results-%s%s.csv" % (name, "" if n == 1 else "-%d" % n))
+            rows = self.rows(path)
+            if not rows or rows[0] == self.header:
+                return path
+            n += 1
+
+    @staticmethod
+    def rows(path):
+        try:
+            with open(path, newline="", encoding="utf-8-sig") as f:
+                return [r for r in csv.reader(f) if r]
+        except OSError:
+            return []
+
+    def before(self, serial):
+        """The last result of a board with this number."""
+        found = [r for r in self.rows(self.results)[1:] if r[0] == serial and len(r) > 2 and r[2] in ("PASS", "FAIL")]
+        return found[-1] if found else None
+
+    def next_serial(self):
+        rows = self.rows(self.results)[1:]
+        if not rows:
+            return "1"
+        found = re.match(r"^(.*?)([0-9]+)$", rows[-1][0])
+        if not found:
+            return None
+        return found.group(1) + str(int(found.group(2)) + 1).zfill(len(found.group(2)))
+
+    def write(self, test, result, failed, seconds):
+        row = [test.serial, datetime.datetime.now().isoformat(" ", "seconds"), result]
+        row += [self.plan.title(failed[0]), failed[1]] if failed else ["", ""]
+        row += ["%.0f" % seconds] + [test.readings.get(i, "") for i in range(len(self.plan.steps))]
+        while True:
+            try:
+                new = not os.path.exists(self.results) or os.path.getsize(self.results) == 0
+                torn = False
+                if not new:
+                    with open(self.results, "rb") as f:
+                        f.seek(-1, os.SEEK_END)
+                        torn = f.read(1) != b"\n"
+                # Excel takes a file for UTF-8 only if it starts with this mark.
+                with open(self.results, "a", newline="", encoding="utf-8-sig" if new else "utf-8") as f:
+                    if torn:
+                        f.write("\r\n")
+                    out = csv.writer(f)
+                    if new:
+                        out.writerow(self.header)
+                    out.writerow(row)
+                    f.flush()
+                    os.fsync(f.fileno())
+                return
+            except OSError as e:
+                # A spreadsheet that has the file open keeps others out of it.
+                ask("%s: %s. " % (self.results, e) + {0: "Close it and press Enter. ", 1: "请关闭该文件后按回车。"}[LANG])
+
+    def begin(self, serial):
+        if not self.practice:
+            self.save(self.unfinished_path, {"serial": serial, "time": time.time()})
+
+    def end(self):
+        try:
+            os.remove(self.unfinished_path)
+        except OSError:
+            pass
+
+
+def picture(plan):
+    """The board from above, with its contacts and what sticks out of it."""
+    data = plan.data
+    width, height = data["board"]["width_mm"], data["board"]["height_mm"]
+    # A character is about twice as high as wide.
+    columns = min(66, max(24, int(width * 1.2)))
+    rows = max(6, int(round(columns * height / width / 2)))
+    grid = [[" "] * (columns + 1) for _ in range(rows + 1)]
+
+    def put(x, y, text):
+        row = min(rows, max(0, int(round((1 - y / height) * rows))))
+        col = int(round(x / width * columns)) - len(text) // 2
+        col = min(columns + 1 - len(text), max(0, col))
+        # Next to something that is there already, or below it.
+        for r in [row] + [row + k * s for k in range(1, rows + 1) for s in (1, -1)]:
+            if 0 <= r <= rows and all(c == " " for c in grid[r][max(0, col - 1): col + len(text) + 1]):
+                grid[r][col: col + len(text)] = text
+                return
+
+    for p in data["probes"]:
+        put(p["at_mm"][0], p["at_mm"][1], p["name"])
+    for m in data.get("marks", []):
+        put(m["at_mm"][0], m["at_mm"][1], "[%s]" % m["name"])
+    edge = "+" + "-" * (columns + 3) + "+"
+    return "\n".join(["  " + edge] + ["  | " + "".join(r) + " |" for r in grid] + ["  " + edge])
+
+
+def introduce(plan, practice):
+    data = plan.data
+    print("\n" + say("title", device=data["device"], version=data["version"]))
+    print(say("length", steps=len(plan.steps), seconds=data["seconds"]))
+    things = [say("need_jig")]
+    things += [say("need_supply", volts=show(a["volts"], "V"), amps=show(a["limit_amps"], "A")) for a in plan.does("power")]
+    if plan.does("measure_ohms", "measure_farads", "measure_volts"):
+        things.append(say("need_meter"))
+    if plan.does("flash"):
+        things.append(say("need_tool"))
+    if data.get("serial"):
+        things.append(say("need_serial", baud=data["serial"]["baud"]))
+    if any("hair dryer" in a["prompt"] for a in plan.does("operator")):
+        things.append(say("need_hot"))
+    print(say("need", things=("、" if LANG else ", ").join(things)))
+    print("\n" + say("picture"))
+    print(picture(plan))
+    below = [p["name"] for p in data["probes"] if p["from_below"]]
+    above = [p["name"] for p in data["probes"] if not p["from_below"]]
+    if below and above:
+        print("  " + say("picture_both", below=" ".join(below), above=" ".join(above)))
+    else:
+        print("  " + say("picture_below" if below else "picture_above"))
+    print("  " + say("wires") + " " + ", ".join("%s %s" % (p["name"], plan.nets[p["net"]]) for p in data["probes"]))
+    ground = plan.contact(plan.ground)
+    if data.get("serial"):
+        port = data["serial"]
+        print("  " + say("wire_serial", tx=plan.contact(port["tx"]), rx=plan.contact(port["rx"]), gnd=ground))
+    for a in plan.does("flash"):
+        print("  " + say("wire_flash", pin=plan.contact(a["net"]), gnd=ground))
+    print("\n" + say("keys"))
+    if practice:
+        print("\n" + say("practise"))
+
+
+def ask_serial(station):
+    default = station.next_serial()
+    question = say("serial_no") + (say("serial_default", default=default) if default else say("serial_plain"))
+    while True:
+        print()
+        try:
+            serial = ask(question)
+        except Stop:
+            return None
+        if serial.lower() in ("q", "quit", "exit"):
+            return None
+        serial = serial or default or ""
+        if not re.match(r"^[A-Za-z0-9._-]{1,40}$", serial):
+            print(say("serial_bad"))
+            continue
+        before = station.before(serial)
+        if before is None or yes(say("serial_again", serial=serial, result=before[2], time=before[1]) + say("yes_no")):
+            return serial
+
+
+def test_board(plan, bench, station, serial):
+    """True if the board is good, None if nobody knows."""
+    while True:
+        station.begin(serial)
+        test = Test(plan, bench, serial)
+        start = time.monotonic()
+        try:
+            bench.new_board(serial)
+            failed = test.run()
+        except Stop:
+            if test.powered:
+                bench.power_off()
+                print("\n" + say("off"))
+            print("\n" + say("stopped", serial=serial))
+            station.write(test, "STOPPED", None, time.monotonic() - start)
+            station.end()
+            return None
+        except CableGone as e:
+            print()
+            if test.powered and not bench.power_off():
+                print(say("power_cycle"))
+            try:
+                ask(say("port_gone", why=e) + " ")
+            except Stop:
+                station.write(test, "STOPPED", None, time.monotonic() - start)
+                station.end()
+                return None
+            continue
+        break
+    seconds = time.monotonic() - start
+    result = "FAIL" if failed else "PASS"
+    station.write(test, result, failed, seconds)
+    station.end()
+    off = test.powered and not bench.power_off()
+    banner(result, not failed)
+    if failed:
+        print(say("fail", serial=serial, n=failed[0] + 1, name=plan.title(failed[0]), why=failed[1]))
+        show_hints(plan, failed[0])
+    else:
+        print(say("pass", serial=serial, seconds=seconds))
+    print(say("off" if off else "out") + (" " + say("aside") if failed else ""))
+    return not failed
+
+
+def show_hints(plan, step):
+    likely = plan.faults(step)
+    if not likely:
+        return
+    print("\n" + say("hints"))
+    for f in likely[:8]:
+        print("  - %s%s" % (fault_words(f), " (%s)" % f["reads"] if f.get("reads") else ""))
+    if len(likely) > 8:
+        print("  - " + say("more_hints", n=len(likely) - 8))
+    print()
+
+
+def check(plan, station):
+    """Whether everything is there before the first board comes."""
+    fine = True
+    if plan.data.get("serial"):
+        ports = [station.get("port")] if station.get("port") else list_ports()
+        for port in ports[:1]:
+            try:
+                open_port(port, plan.data["serial"]["baud"]).close()
+                print(say("ready_port", port=port))
+            except Exception as e:
+                print(say("port_bad", port=port, why=e))
+                fine = False
+        if not ports:
+            print(say("port_which"))
+            fine = False
+    if plan.does("flash"):
+        import shutil
+
+        command = station.get("flash") or plan.data.get("tool") or "wlink flash {image}"
+        tool = "hand" if command == "hand" else shlex.split(command, posix=os.name != "nt")[0]
+        if tool == "hand" or shutil.which(tool):
+            print(say("ready_tool", tool=tool))
+        else:
+            print(say("flash_tool", tool=tool))
+            fine = False
+    print(say("ready" if fine else "not_ready"))
+    return 0 if fine else 1
+
+
+def language(asked, settings):
+    if asked:
+        return 1 if asked.lower().startswith("zh") else 0
+    if settings.get("lang"):
+        return 1 if settings["lang"].startswith("zh") else 0
+    try:
+        system = locale.getlocale()[0] or os.environ.get("LANG", "")
+    except ValueError:
+        system = ""
+    return 1 if system.lower().startswith(("zh", "chinese")) else 0
+
+
+def main():
+    global LANG
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    if os.name == "nt":
+        os.system("")  # lets the console understand colours
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--practise", "--practice", nargs="?", const="", metavar="NUMBER", help="without hardware; a number repeats the same boards")
+    p.add_argument("--check", action="store_true", help="only see whether the station is ready")
+    p.add_argument("--lang", choices=["en", "zh"], help="language, 语言")
+    p.add_argument("--port", help="serial port")
+    p.add_argument("--flash", help="command that writes the firmware, with {image} for the file")
+    p.add_argument("--folder", help="where settings and results go; else next to this file")
+    o = p.parse_args()
+    here = os.path.dirname(os.path.abspath(__file__))
+    folder = os.path.abspath(o.folder or here)
+    LANG = language(o.lang, Station.load(os.path.join(folder, "station.json")))
+    practice = o.practise is not None
+    try:
+        plan = Plan(here)
+        station = Station(plan, folder, practice)
+        for name, value in (("lang", o.lang), ("port", o.port), ("flash", o.flash)):
+            if value:
+                station.set(name, value)
+        if o.check:
+            return check(plan, station)
+        bench = PracticeBench(plan, station, o.practise or None) if practice else Bench(plan, station)
+    except Problem as e:
+        print(e)
+        return 1
+    introduce(plan, practice)
+    unfinished = {} if practice else Station.load(station.unfinished_path)
+    try:
+        while True:
+            serial = unfinished.get("serial")
+            unfinished = {}
+            if serial:
+                print("\n" + say("unfinished", serial=serial))
+            else:
+                serial = ask_serial(station)
+            if serial is None:
+                break
+            good = test_board(plan, bench, station, serial)
+            station.good += good is True
+            station.bad += good is False
+            if practice and good is not None:
+                right = good == (bench.fault is None)
+                print("\n" + (say("practise_good") if bench.fault is None else say("practise_bad", what=fault_words(bench.fault))))
+                print(say("practise_right" if right else "practise_wrong"))
+    except KeyboardInterrupt:
+        print()
+    except Problem as e:
+        print(e)
+        return 1
+    finally:
+        bench.close()
+    if station.good or station.bad:
+        print("\n" + say("bye", good=station.good, bad=station.bad, file=station.results))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

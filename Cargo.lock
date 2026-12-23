@@ -412,6 +412,7 @@ name = "nihilo-lab"
 version = "0.1.0"
 dependencies = [
  "nihilo-check",
+ "nihilo-geom",
  "nihilo-ir",
  "nihilo-lang",
  "nihilo-native",

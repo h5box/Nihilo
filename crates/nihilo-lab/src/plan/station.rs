@@ -1,0 +1,71 @@
+//! The bench a board is tested on: what its instruments do, how exact they are,
+//! and how long a person takes. The limits of the plan leave room for all of it.
+
+/// A voltage too low to open any junction feeds the unpowered board through a
+/// known resistor.
+pub const OHMS_VOLTS: f64 = 0.2;
+pub const OHMS_SOURCE: f64 = 1000.0;
+/// A reading counts once it moves by less than this share within [`SETTLED`].
+pub const STEADY: f64 = 0.01;
+pub const SETTLED: f64 = 0.05;
+/// Seconds after which a reading counts that never came to rest.
+pub const PATIENCE: f64 = 5.0;
+/// Above this the source voltage and the voltage at the board differ by less
+/// than 40 uV, and a meter shows "open".
+pub const OPEN: f64 = 5e6;
+/// What the supply pins of a chip without power are to a meter: this much or
+/// more, ohms. No data sheet says; the models say nothing either.
+pub const ASLEEP: f64 = 10e3;
+/// The leakage of a chip is a largest value, so a board that shows this much may
+/// as well show more, ohms.
+pub const LEAKY: f64 = 1e6;
+
+/// Resistance of leads and contacts of the supply.
+pub const SUPPLY_OHMS: f64 = 0.1;
+/// Seconds in which the supply must reach its voltage. With the current limited,
+/// this is also how long a board with a short is fed.
+pub const RISE: f64 = 0.1;
+/// Setting of a bench supply and drop in its leads, as a share of the voltage.
+pub const SUPPLY_ERROR: f64 = 0.02;
+/// Seconds over which volts and amperes are averaged, as a hand-held meter does.
+pub const LOOK: f64 = 0.5;
+
+/// Temperature of a factory hall, °C.
+pub const ROOM: (f64, f64) = (15.0, 35.0);
+
+/// Error of a reading in its own unit, for a meter of the 3 1/2 digit class.
+pub fn ohms_error(r: f64) -> f64 {
+    // The last term is 10 uV of error at the end of the 1 kohm source.
+    0.01 * r + 0.3 + r * r / 20e6
+}
+pub fn farads_error(c: f64) -> f64 {
+    0.05 * c + 1e-9
+}
+pub fn volts_error(v: f64) -> f64 {
+    0.01 * v.abs() + 0.01
+}
+pub fn amps_error(i: f64) -> f64 {
+    0.02 * i.abs() + 0.1e-3
+}
+
+/// Seconds of the operator's time.
+pub mod time {
+    /// Put the board on the contacts, close the lid, type or scan the number.
+    pub const LOAD: f64 = 7.0;
+    /// Open the lid, sort the board into its box.
+    pub const UNLOAD: f64 = 3.0;
+    /// Turn the switch to the next contact, read the meter, type what it says.
+    pub const READING: f64 = 4.0;
+    /// Switch a supply on and see that it comes up.
+    pub const POWER: f64 = 2.0;
+    /// The programming tool, without anything to do.
+    pub const FLASH: f64 = 5.0;
+    /// Look at something or listen, and answer.
+    pub const LOOK: f64 = 2.5;
+    /// Press a button.
+    pub const PRESS: f64 = 1.5;
+    /// Hot air until a sensor has got warm.
+    pub const WARM: f64 = 8.0;
+    /// Plug a cable in.
+    pub const PLUG: f64 = 4.0;
+}
