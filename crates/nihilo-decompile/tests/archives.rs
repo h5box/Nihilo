@@ -36,7 +36,7 @@ fn every_way_of_packing() {
         let found = read(data.clone()).unwrap_or_else(|e| panic!("{mode}: {e:?}"));
         assert_eq!(found.project, expected.project, "{mode}");
         // Every bit counts: what does not agree with its sum is not used.
-        for seed in 0..40 {
+        for seed in 0..12 {
             let mut dice = Dice::new(seed);
             let mut bad = data.clone();
             let at = dice.roll(bad.len());

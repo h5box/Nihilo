@@ -59,6 +59,22 @@ fn the_sentinel() {
     }
 }
 
+#[test]
+fn an_image_comes_along() {
+    let (old, layout) = lay_out(design(&source(1)), &wish(1));
+    let mut files = files(&old, &layout, &PLAIN);
+    // A jump over a table of vectors, as the start of a program looks.
+    let image: Vec<u8> = [0x6f, 0x00, 0x00, 0x0a].into_iter().chain((0..2000).map(|i| (i * 7 % 251) as u8)).collect();
+    files.push(("old-device.bin".into(), image.clone()));
+    let found = nihilo_decompile::decompile(&files, &Registry::standard()).unwrap();
+    let kept = found.project.iter().find(|(n, _)| n == "fw/firmware.bin").expect("the image is part of the project");
+    assert_eq!(kept.1, image);
+    assert!(text(&found, "nihilo.toml").contains("firmware = [\"fw/firmware.bin\"]"), "{}", text(&found, "nihilo.toml"));
+    assert!(text(&found, "hw/main.nhl").contains("the image that came with the files runs"));
+    assert!(found.notes.0.iter().any(|d| d.code == "D016" && d.message.contains("old-device.bin")), "{:?}", found.notes);
+    assert!(!compiled(&found).diags.has_errors());
+}
+
 /// The long version: `cargo test --release -p nihilo-decompile --test round_trip --
 /// --ignored --nocapture`. NIHILO_SEEDS=10..20 picks devices.
 #[test]

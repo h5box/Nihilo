@@ -121,7 +121,7 @@ fn with_unit(word: &str) -> Option<(f64, Option<Unit>)> {
     let lower = suffix.to_ascii_lowercase();
     let (prefix, unit) =
         units.iter().find_map(|(s, u)| Some((&suffix[..lower.strip_suffix(s)?.len()], Some(*u)))).unwrap_or((&suffix, None));
-    let scale = match prefix {
+    let scale: f64 = match prefix {
         "" => 1.0,
         "p" | "P" => 1e-12,
         "n" | "N" => 1e-9,

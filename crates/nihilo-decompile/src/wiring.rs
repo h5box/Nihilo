@@ -206,18 +206,30 @@ impl Wiring {
             }
             self.nets[n].kind = Kind::Supply(volts);
             if volts.is_none() {
-                self.nets[n].assumed = Some(self.allowed(n, library, found));
+                let (volts, why) = self.allowed(n, library, found);
+                self.nets[n].kind = Kind::Supply(volts);
+                self.nets[n].assumed = Some(why);
             }
         }
     }
 
-    /// What the parts on a supply without a known voltage bear.
-    fn allowed(&self, n: usize, library: &Library, found: &Found) -> String {
+    /// The voltage of a supply that nothing names, if the parts on it bear only one
+    /// of the usual ones; and what they bear.
+    fn allowed(&self, n: usize, library: &Library, found: &Found) -> (Option<f64>, String) {
+        const USUAL: [f64; 9] = [1.2, 1.8, 2.5, 3.0, 3.3, 5.0, 9.0, 12.0, 24.0];
         let ranges = self.kinds(n, library, found).filter(|(p, _)| p.kind == PinKind::PowerIn).filter_map(|(p, _)| p.operating);
         let (lo, hi) = ranges.fold((f64::NEG_INFINITY, f64::INFINITY), |(lo, hi), r| (r.min.max(lo), r.max.min(hi)));
-        match lo.is_finite() && hi.is_finite() {
-            true => format!("the parts on it work from {lo}V to {hi}V; which voltage is it?"),
-            false => "which voltage is it?".into(),
+        if !lo.is_finite() || !hi.is_finite() {
+            return (None, "which voltage is it?".into());
+        }
+        if lo > hi {
+            return (None, "no voltage suits all parts on it; which one is it?".into());
+        }
+        let work = format!("the parts on it work from {lo}V to {hi}V");
+        let mut usual = USUAL.into_iter().filter(|v| (lo - 1e-9..=hi + 1e-9).contains(v));
+        match (usual.next(), usual.next()) {
+            (Some(one), None) => (Some(one), work),
+            _ => (None, format!("{work}; which voltage is it?")),
         }
     }
 
