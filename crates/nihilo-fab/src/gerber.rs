@@ -1,1 +1,411 @@
-//! Gerber files, RS-274X with X2 attributes.
+//! Gerber files with attributes, after revision 2026.05 of the format. Numbers in
+//! brackets are sections of its specification.
+//!
+//! Attributes are written as standard comments, `G04 #@! TF.. *`, which mean the same
+//! as commands (5.1.1) and which readers that do not know them pass over.
+
+use nihilo_geom::copper::{Origin, pieces};
+use nihilo_geom::surface::{Ink, Mark, Opening, openings, paste, printed};
+use nihilo_geom::{Point, Shape, area, place, union};
+use nihilo_ir::*;
+use std::collections::BTreeMap;
+use std::f64::consts::SQRT_2;
+use std::fmt::Write;
+
+/// The nine files that describe a board, by extension.
+pub fn gerber_files(d: &Design, l: &Layout) -> Vec<(&'static str, String)> {
+    let [top, bottom] = Layer::ALL;
+    vec![
+        ("GTL", copper(d, l, top)),
+        ("GBL", copper(d, l, bottom)),
+        ("GTS", mask(d, l, top)),
+        ("GBS", mask(d, l, bottom)),
+        ("GTO", legend(d, l, top)),
+        ("GBO", legend(d, l, bottom)),
+        ("GTP", stencil(d, l, top)),
+        ("GBP", stencil(d, l, bottom)),
+        ("GKO", profile(d)),
+    ]
+}
+
+fn side(layer: Layer) -> &'static str {
+    match layer {
+        Layer::Top => "Top",
+        Layer::Bottom => "Bot",
+    }
+}
+
+fn copper(d: &Design, l: &Layout, layer: Layer) -> String {
+    let mut image = Image::default();
+    pours(&mut image, d, l, layer);
+    let (pads, rest): (Vec<_>, Vec<_>) = pieces(d, l, layer).into_iter().partition(|p| matches!(p.origin, Origin::Pad(..)));
+    for piece in rest {
+        image.about(".N", piece.net.map(|n| text(&d.nets[n].name)));
+        match piece.origin {
+            Origin::Track(i) => image.draw(l.tracks[i].from, l.tracks[i].to, l.tracks[i].width_mm, "Conductor"),
+            _ => image.flash(&Blank::of(d, l, layer, piece.origin, &piece.shape), "ViaPad"),
+        }
+    }
+    // Pads come last, so that nothing else inherits what is said about their pins.
+    for piece in pads {
+        let Origin::Pad(part, i) = piece.origin else { continue };
+        let (def, pad) = (d.def(part), &d.footprint(part).pads[i]);
+        let pin = d.pad_pin(part, pad).map(|r| &def.pins[r.pin]);
+        let mut name = format!("{},{}", text(&d.parts[part].refdes), text(&pad.num));
+        name.extend(pin.map(|pin| format!(",{}", text(&pin.name))));
+        image.about(".P", Some(name));
+        // Without a net: `N/C` for a pin left open, nothing for a pad that has no
+        // part in the circuit (5.6.13).
+        let open = if pin.is_some() { "N/C" } else { "" };
+        image.about(".N", Some(piece.net.map_or(open.to_string(), |n| text(&d.nets[n].name))));
+        let function = match pad.kind {
+            _ if def.class == PartClass::TestPoint => "TestPad",
+            PadKind::Smd => "SMDPad,CuDef",
+            PadKind::Tht | PadKind::Npth => "ComponentPad",
+        };
+        image.flash(&Blank::of(d, l, layer, piece.origin, &piece.shape), function);
+    }
+    image.file(d, &format!("Copper,L{},{}", layer.index() + 1, side(layer)), Some("Positive"))
+}
+
+/// Areas of copper. Each is drawn in one piece, then its holes are taken out
+/// (4.10.5). What lies inside a hole is smaller than the area around it, so nothing
+/// is erased that was meant to stay when large areas come first.
+fn pours(image: &mut Image, d: &Design, l: &Layout, layer: Layer) {
+    let mut nets: BTreeMap<NetId, Vec<Polygon>> = BTreeMap::new();
+    for p in l.pours.iter().filter(|p| p.layer == layer) {
+        nets.entry(p.net).or_default().extend(p.polygons.iter().cloned());
+    }
+    let mut areas: Vec<(f64, NetId, Polygon)> = Vec::new();
+    for (net, own) in nets {
+        // Areas of one net may overlap; then the hole of one would cut the other.
+        let own = union(&own, &[]).into_iter();
+        areas.extend(own.map(|p| (area(&[p.outer.clone().into()]), net, p)));
+    }
+    areas.sort_by(|a, b| b.0.total_cmp(&a.0));
+    for (_, net, area) in areas {
+        image.about(".N", Some(text(&d.nets[net].name)));
+        image.body.push_str("G04 #@! TA.AperFunction,Conductor*\n");
+        image.region(&[area.outer]);
+        image.body.push_str("G04 #@! TD.AperFunction*\n");
+        if !area.holes.is_empty() {
+            image.about(".N", None);
+            image.body.push_str("%LPC*%\n");
+            image.region(&area.holes);
+            image.body.push_str("%LPD*%\n");
+        }
+    }
+}
+
+fn mask(d: &Design, l: &Layout, layer: Layer) -> String {
+    openings_file(d, l, layer, openings(d, l, layer)).file(d, &format!("Soldermask,{}", side(layer)), Some("Negative"))
+}
+
+fn stencil(d: &Design, l: &Layout, layer: Layer) -> String {
+    openings_file(d, l, layer, paste(d, l, layer)).file(d, &format!("Paste,{}", side(layer)), Some("Positive"))
+}
+
+fn openings_file(d: &Design, l: &Layout, layer: Layer, openings: Vec<Opening>) -> Image {
+    let mut image = Image::default();
+    for o in openings {
+        // The functions of pads are reserved for copper (5.6.10).
+        image.flash(&Blank::of(d, l, layer, o.origin, &o.shape), "Material");
+    }
+    image
+}
+
+fn legend(d: &Design, l: &Layout, layer: Layer) -> String {
+    let mut image = Image::default();
+    for ink in printed(d, l, layer) {
+        let part = match ink.mark {
+            Mark::Line(part, _) | Mark::Pin1(part) => Some(&d.parts[part].refdes),
+            Mark::Text(i) => d.parts.iter().map(|p| &p.refdes).find(|r| **r == l.texts[i].text),
+        };
+        image.about(".C", part.map(|r| text(r)));
+        let Ink { from, to, width_mm, .. } = ink;
+        if from == to {
+            image.flash(&Blank::upright(&ink.shape()), "Material");
+        } else {
+            image.draw(from, to, width_mm, "Material");
+        }
+    }
+    image.file(d, &format!("Legend,{}", side(layer)), Some("Positive"))
+}
+
+/// One line around the board, whose centre is the edge.
+fn profile(d: &Design) -> String {
+    let b = &d.board;
+    let corner = b.corner_mm.min(b.width_mm / 2.0).min(b.height_mm / 2.0);
+    let (w, h, r) = (steps(b.width_mm), steps(b.height_mm), steps(corner));
+    let mut image = Image::default();
+    image.tool("C,0.15".into(), "Profile");
+    image.body.push_str("G75*\n");
+    image.go((r, 0), "D02");
+    // To the end of each side, then around the corner. The centre of an arc is
+    // counted from where it begins.
+    image.line((w - r, 0));
+    image.arc((w, r), (0, r));
+    image.line((w, h - r));
+    image.arc((w - r, h), (-r, 0));
+    image.line((r, h));
+    image.arc((0, h - r), (0, -r));
+    image.line((0, r));
+    image.arc((r, 0), (r, 0));
+    image.file(d, "Profile,NP", None)
+}
+
+/// A rectangle with rounded corners, turned about its centre: what every pad and
+/// every opening is.
+#[derive(Clone, Copy, Debug)]
+struct Blank {
+    centre: Point,
+    size: (f64, f64),
+    corner: f64,
+    rot_deg: f64,
+}
+
+impl Blank {
+    /// A shape that is not turned, or by which angle does not matter.
+    fn upright(shape: &Shape) -> Blank {
+        let b = shape.bounds();
+        let (centre, size) = (((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0), (b.max.0 - b.min.0, b.max.1 - b.min.1));
+        Blank { centre, size, corner: 0.0, rot_deg: 0.0 }.rounded_like(shape)
+    }
+
+    /// A piece of copper or an opening. Its sides and its angle come from what it
+    /// belongs to, all else is measured: how much larger an opening is and how round
+    /// its corners are has been decided where the shape was made.
+    fn of(d: &Design, l: &Layout, layer: Layer, origin: Origin, shape: &Shape) -> Blank {
+        let upright = Blank::upright(shape);
+        let Origin::Pad(part, i) = origin else { return upright };
+        let (Some(p), pad) = (l.placement(part), &d.footprint(part).pads[i]) else { return upright };
+        let own = match place::hole(p, pad) {
+            Some(hole) if !p.pad_layers(pad).contains(&layer) => (pad.drill.unwrap_or_default(), hole),
+            _ => ((pad.w, pad.h), place::pad(p, pad)),
+        };
+        let margin = own.1.bounds().min.0 - shape.bounds().min.0;
+        let size = (own.0.0 + 2.0 * margin, own.0.1 + 2.0 * margin);
+        Blank { size, rot_deg: p.rot_deg, ..upright }.rounded_like(shape)
+    }
+
+    fn rounded_like(self, shape: &Shape) -> Blank {
+        let tip = self.at((self.size.0 / 2.0, self.size.1 / 2.0));
+        Blank { corner: shape.distance_to(tip) / (SQRT_2 - 1.0), ..self }
+    }
+
+    fn at(&self, (x, y): Point) -> Point {
+        let (s, c) = sin_cos_deg(self.rot_deg);
+        (self.centre.0 + c * x - s * y, self.centre.1 + s * x + c * y)
+    }
+
+    /// The aperture that prints it: a standard one if there is one, else the body of
+    /// a macro. Macros contain numbers only, no variables: every reader copes with
+    /// those.
+    fn aperture(&self) -> String {
+        let same = |a: f64, b: f64| (a - b).abs() < 1e-6;
+        let (w, h) = self.size;
+        let half_round = same(self.corner, w.min(h) / 2.0);
+        if half_round && same(w, h) {
+            return format!("C,{}", number(w));
+        }
+        if half_round || same(self.corner, 0.0) {
+            let form = if half_round { "O" } else { "R" };
+            if self.rot_deg.rem_euclid(180.0) == 0.0 {
+                return format!("{form},{}X{}", number(w), number(h));
+            }
+            if self.rot_deg.rem_euclid(180.0) == 90.0 {
+                return format!("{form},{}X{}", number(h), number(w));
+            }
+        }
+        // Two crossing rectangles (primitive 21) and a disc (1) in every corner.
+        let (x, y) = (w / 2.0 - self.corner, h / 2.0 - self.corner);
+        let mut out = Vec::new();
+        for (w, h) in [(w, 2.0 * y), (2.0 * x, h)] {
+            let bar = format!("21,1,{},{},0,0,{}*", number(w), number(h), number(self.rot_deg));
+            if !same(w, 0.0) && !same(h, 0.0) && !out.contains(&bar) {
+                out.push(bar);
+            }
+        }
+        for corner in [(x, y), (-x, y), (-x, -y), (x, -y)] {
+            let p = Blank { centre: (0.0, 0.0), ..*self }.at(corner);
+            let disc = format!("1,1,{},{},{}*", number(2.0 * self.corner), number(p.0), number(p.1));
+            if !same(self.corner, 0.0) && !out.contains(&disc) {
+                out.push(disc);
+            }
+        }
+        out.join("\n")
+    }
+}
+
+/// A file in the making: objects, and the apertures they have needed so far.
+#[derive(Default)]
+struct Image {
+    /// Definition and function; the number is the index plus [`FIRST_TOOL`].
+    tools: Vec<(String, &'static str)>,
+    body: String,
+    /// What is in force at the end of `body`: aperture, position, attributes.
+    tool: Option<usize>,
+    at: Option<(i64, i64)>,
+    about: BTreeMap<&'static str, String>,
+}
+
+const FIRST_TOOL: usize = 10;
+
+impl Image {
+    /// Says something about the objects that follow, or takes it back.
+    fn about(&mut self, attribute: &'static str, value: Option<String>) {
+        if self.about.get(attribute) == value.as_ref() {
+            return;
+        }
+        let _ = match &value {
+            Some(v) => writeln!(self.body, "G04 #@! TO{attribute},{v}*"),
+            None => writeln!(self.body, "G04 #@! TD{attribute}*"),
+        };
+        match value {
+            Some(v) => self.about.insert(attribute, v),
+            None => self.about.remove(attribute),
+        };
+    }
+
+    fn tool(&mut self, definition: String, function: &'static str) {
+        let tool = (definition, function);
+        let known = self.tools.iter().position(|t| *t == tool);
+        let index = known.unwrap_or(self.tools.len());
+        if known.is_none() {
+            self.tools.push(tool);
+        }
+        if self.tool != Some(index) {
+            self.tool = Some(index);
+            let _ = writeln!(self.body, "D{}*", FIRST_TOOL + index);
+        }
+    }
+
+    fn go(&mut self, to: (i64, i64), operation: &str) {
+        let _ = writeln!(self.body, "X{}Y{}{operation}*", to.0, to.1);
+        self.at = Some(to);
+    }
+
+    fn flash(&mut self, b: &Blank, function: &'static str) {
+        self.tool(b.aperture(), function);
+        self.go(grid(b.centre), "D03");
+        // Where a flash leaves the pen is clear, but readers have got it wrong.
+        self.at = None;
+    }
+
+    fn draw(&mut self, from: Point, to: Point, width_mm: f64, function: &'static str) {
+        self.tool(format!("C,{}", number(width_mm)), function);
+        if self.at != Some(grid(from)) {
+            self.go(grid(from), "D02");
+        }
+        self.go(grid(to), "D01");
+    }
+
+    /// Goes on in a straight line, unless it is there already.
+    fn line(&mut self, to: (i64, i64)) {
+        if self.at != Some(to) {
+            self.go(to, "D01");
+        }
+    }
+
+    /// Goes on counter-clockwise around a centre that is given from here.
+    fn arc(&mut self, to: (i64, i64), centre: (i64, i64)) {
+        // Below 2 um an arc could be read as a full circle (4.7.2).
+        if centre.0.abs() + centre.1.abs() < 2_000 {
+            return self.line(to);
+        }
+        let _ = writeln!(self.body, "G03*\nX{}Y{}I{}J{}D01*\nG01*", to.0, to.1, centre.0, centre.1);
+        self.at = Some(to);
+    }
+
+    /// Fills rings that do not overlap.
+    fn region(&mut self, rings: &[Vec<Point>]) {
+        let contours: Vec<Vec<(i64, i64)>> = rings.iter().map(|r| contour(r)).filter(|c| c.len() > 2).collect();
+        if contours.is_empty() {
+            return;
+        }
+        self.body.push_str("G36*\n");
+        for c in contours {
+            self.go(c[0], "D02");
+            c[1..].iter().chain([&c[0]]).for_each(|p| self.go(*p, "D01"));
+        }
+        self.body.push_str("G37*\n");
+        self.at = None;
+    }
+
+    fn file(mut self, d: &Design, function: &str, polarity: Option<&str>) -> String {
+        if self.tools.is_empty() {
+            // An image with nothing in it still has an aperture: by that, readers tell
+            // it from RS-274-D, which factories refuse.
+            self.tools.push(("C,0.1".into(), "Material"));
+        }
+        let mut out = format!("G04 {} {}*\n", text(&d.name), text(&d.version));
+        let _ = writeln!(out, "G04 #@! TF.GenerationSoftware,Nihilo,nihilo-fab,{}*", env!("CARGO_PKG_VERSION"));
+        let _ = writeln!(out, "G04 #@! TF.Part,Single*\nG04 #@! TF.SameCoordinates*\nG04 #@! TF.FileFunction,{function}*");
+        if let Some(p) = polarity {
+            let _ = writeln!(out, "G04 #@! TF.FilePolarity,{p}*");
+        }
+        out.push_str("%FSLAX46Y46*%\n%MOMM*%\n");
+        let mut last = "";
+        for (i, (definition, function)) in self.tools.iter().enumerate() {
+            let n = FIRST_TOOL + i;
+            if last != *function {
+                let _ = writeln!(out, "G04 #@! TA.AperFunction,{function}*");
+                last = function;
+            }
+            // The names of standard apertures are letters, macros consist of numbers.
+            let _ = match definition.starts_with(|c: char| c.is_ascii_digit()) {
+                true => writeln!(out, "%AMPad{n}*\n{definition}%\n%ADD{n}Pad{n}*%"),
+                false => writeln!(out, "%ADD{n}{definition}*%"),
+            };
+        }
+        out.push_str("G04 #@! TD*\n%LPD*%\nG01*\n");
+        out.push_str(&self.body);
+        out.push_str("M02*\n");
+        out
+    }
+}
+
+/// A coordinate in the format 4.6.
+fn grid(p: Point) -> (i64, i64) {
+    (steps(p.0), steps(p.1))
+}
+
+fn steps(mm: f64) -> i64 {
+    (mm * 1e6).round() as i64
+}
+
+/// A ring without points that are closer together than readers have to tell apart:
+/// 1 um (4.14.2).
+fn contour(ring: &[Point]) -> Vec<(i64, i64)> {
+    let apart = |a: (i64, i64), b: (i64, i64)| (a.0 - b.0).pow(2) + (a.1 - b.1).pow(2) >= 1_000_000;
+    let mut out: Vec<(i64, i64)> = Vec::with_capacity(ring.len());
+    for p in ring.iter().map(|p| grid(*p)) {
+        if out.last().is_none_or(|last| apart(*last, p)) {
+            out.push(p);
+        }
+    }
+    while out.len() > 1 && !apart(out[0], out[out.len() - 1]) {
+        out.pop();
+    }
+    out
+}
+
+/// Millimetres or degrees as a decimal without superfluous digits.
+fn number(v: f64) -> String {
+    let digits = format!("{v:.6}");
+    let digits = digits.trim_end_matches('0').trim_end_matches('.');
+    if digits == "-0" { "0".into() } else { digits.into() }
+}
+
+/// A field of an attribute, or a comment: plain ASCII, everything else escaped
+/// (3.4.3).
+pub fn text(s: &str) -> String {
+    s.chars().fold(String::new(), |mut out, c| {
+        let _ = match c {
+            ' '..='~' if !"%*,\\".contains(c) => write!(out, "{c}"),
+            '\0'..='\u{ffff}' => write!(out, "\\u{:04X}", c as u32),
+            _ => write!(out, "\\U{:08X}", c as u32),
+        };
+        out
+    })
+}
