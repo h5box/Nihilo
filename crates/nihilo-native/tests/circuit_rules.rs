@@ -461,6 +461,92 @@ fn peaks_of_pulses_long_over() {
     }
 }
 
+/// A current between two nets starts from nothing, grows and dies away until only a trickle
+/// is left, and so does what a meter behind the low-pass shows of it, again and again on top
+/// of what is there. Whoever asks on the way sees it as high as it is by then. Against a count
+/// in small steps.
+#[test]
+fn peaks_between_two_nets() {
+    const STEP: f64 = 1e-9;
+    const TRICKLE: f64 = 1e6;
+    const ENDS: [f64; 4] = [10.1e-6, 10.4e-6, 12.1e-6, 30e-6];
+    let long = vec![(10e-6, Out::High)];
+    let short =
+        [(10.0, Out::High), (10.3, Out::Low), (10.5, Out::High), (12.0, Out::Low), (12.2, Out::High), (12.4, Out::Z), (15.0, Out::Low)];
+    let short = short.map(|(at, out)| (at * 1e-6, out)).to_vec();
+    let burst = (0..40).map(|n| (10e-6 + n as f64 * 350e-9, if n % 2 == 0 { Out::High } else { Out::Low })).collect();
+    for (pattern, changes) in [("long", long), ("short", short), ("burst", burst)] {
+        for (big, ohms) in [(1e-9, 330.0), (1e-9, 2e3), (100e-12, 1e3), (100e-12, 4.7e3)] {
+            // Two pins of 2 pF and one of a chip with 7 at each net, 40 ohms in the output.
+            let (farads, stage) = (big + 11e-12, 40.0);
+            // Both voltages, and behind their low-passes the current and heat of the output,
+            // those of the resistor, and the current from the supply.
+            let mut x = [0.0f64; 7];
+            let (mut peak, mut charge, mut heat) = ([0.0f64; 7], 0.0, 0.0);
+            let mut seen = Vec::new();
+            for n in 0..=(30e-6 / STEP) as usize {
+                let t = n as f64 * STEP;
+                if ENDS.iter().any(|end| (end - t).abs() < STEP / 2.0) {
+                    seen.push((peak, charge, heat));
+                }
+                let out = changes.iter().rev().find(|(at, _)| *at <= t + STEP / 2.0).map_or(Out::Z, |(_, out)| *out);
+                let flows = |x: &[f64; 7]| {
+                    let drive = match out {
+                        Out::High => (3.3 - x[0]) / stage,
+                        Out::Low => -x[0] / stage,
+                        _ => 0.0,
+                    };
+                    (drive, (x[0] - x[1]) / ohms)
+                };
+                let slope = |x: &[f64; 7]| {
+                    let (i, j) = flows(x);
+                    let supply = if out == Out::High { i } else { 0.0 };
+                    let low = [i, i * i * stage, j, j * j * ohms, supply];
+                    let mut k = [(i - j) / farads, (j - x[1] / TRICKLE) / (farads + 2e-12), 0.0, 0.0, 0.0, 0.0, 0.0];
+                    (0..5).for_each(|m| k[2 + m] = (low[m] - x[2 + m]) / 1e-6);
+                    k
+                };
+                let ahead = |by: f64, k: &[f64; 7]| std::array::from_fn(|i| x[i] + by * k[i]);
+                let k1 = slope(&x);
+                let k2 = slope(&ahead(STEP / 2.0, &k1));
+                let k3 = slope(&ahead(STEP / 2.0, &k2));
+                let k4 = slope(&ahead(STEP, &k3));
+                let next: [f64; 7] = std::array::from_fn(|i| x[i] + STEP / 6.0 * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]));
+                let (a, b) = (flows(&x).1, flows(&next).1);
+                charge += (a.abs() + b.abs()) / 2.0 * STEP;
+                heat += (a * a + b * b) / 2.0 * ohms * STEP;
+                x = next;
+                (0..7).for_each(|i| peak[i] = peak[i].max(x[i].abs()));
+            }
+            for (way, kind) in WAYS {
+                let mut b = two_chips();
+                b.element("ca", Capacitor, &["OUT", "GND"], &[("farads", big), kind[0], kind[1]]);
+                b.element("cb", Capacitor, &["IN", "GND"], &[("farads", big), kind[0], kind[1]]);
+                b.resistor("r", "OUT", "IN", ohms);
+                b.resistor("trickle", "IN", "GND", TRICKLE);
+                let d = Device::of(&b);
+                let mut s = Script::default();
+                for (at, out) in &changes {
+                    s.at(*at, Change::Drive(d.pin("u1.P1"), *out));
+                }
+                for ((end, (peak, charge, heat)), fidelity) in ENDS.iter().zip(&seen).flat_map(|e| BOTH.map(|f| (e, f))) {
+                    let run = d.run(&measured(&s, *end), &[fidelity]);
+                    let (pin, chip, r) = (run.pin(d.pin("u1.P1")), run.part(d.part("u1")), run.part(d.part("r")));
+                    let off = if way == "solver" { 2e-2 } else { 4e-3 };
+                    let what = |name: &str| format!("{way} {fidelity}, {pattern}, {big} F, {ohms} ohms, {end} s: {name}");
+                    close(&what("stage"), pin.drive_amps, peak[2], off);
+                    close(&what("heat of the chip"), chip.peak_watts, peak[3], off);
+                    close(&what("current of the resistor"), r.peak_amps, peak[4], off);
+                    close(&what("heat of the resistor"), r.peak_watts, peak[5], off);
+                    close(&what("supply"), chip.peak_amps, peak[6], off);
+                    close(&what("charge"), r.coulombs, *charge, off);
+                    close(&what("energy"), r.joules, *heat, off);
+                }
+            }
+        }
+    }
+}
+
 /// Something is connected to a net of an output while its current rises, so that from then
 /// on the net is solved in steps: the peaks know nothing of it, whichever way a part lies.
 #[test]
