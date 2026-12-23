@@ -22,14 +22,18 @@ const ZOO: &str = include_str!("view/zoo.nhl");
 
 /// The example with everything there is to show, and its page.
 static WHOLE: LazyLock<(Show, String)> = LazyLock::new(|| {
+    let show = everything();
+    let text = page(&show.scene());
+    (show, text)
+});
+
+fn everything() -> Show {
     let mut design = sentinel();
     // The factory cannot fit what comes without an angle.
     let q = design.part_by_path("buzzer.q").unwrap();
     design.parts[q].source.cpl = None;
-    let show = Show::whole(design);
-    let text = page(&show.scene());
-    (show, text)
-});
+    Show::whole(design)
+}
 
 /// A directory that goes away with the test, unless the test fails: then one
 /// wants to look at the page.
@@ -475,7 +479,7 @@ fn large() -> Show {
 /// The same reports give the same bytes, however long the computer took.
 #[test]
 fn reproducible() {
-    let mut again = Show::whole(sentinel());
+    let mut again = everything();
     again.runs.iter_mut().for_each(|r| r.host_seconds *= 7.0);
     again.attacks.as_mut().unwrap().host_seconds = 0.5;
     assert!(page(&again.scene()) == WHOLE.1);
