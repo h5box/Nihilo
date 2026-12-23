@@ -2,14 +2,22 @@
  * of line. A queue in the RAM lies between the interrupt and the main loop. */
 #include "program.h"
 
+/* Femtoseconds per cycle, and cycles per bit at 115200 baud. */
+#ifndef CYCLE
+#define CYCLE 125000000
+#define BAUD 69
+#endif
+
 enum { IO = 3, RAM = 4, HEAD = 5, TAIL = 6, T = 7, U = 8, BYTE = 9 };
-enum { LOOP = 10, SOMETHING = 14, PLAIN = 23, SEND = 26, WAIT = SEND + 1, STORE = VECTOR + 1 };
+enum { LOOP = 12, SOMETHING = 16, PLAIN = 25, SEND = 28, WAIT = SEND + 1, STORE = VECTOR + 1 };
 
 static const instruction code[] = {
     LI(IO, CHIP_IO),
     LI(RAM, CHIP_RAM_BASE),
     LI(SP, CHIP_RAM_BASE + CHIP_RAM),
-    LI(T, 69), /* 8 MHz / 115200 */
+    LI(T, CYCLE),
+    SW(T, IO, IO_CYCLE),
+    LI(T, BAUD),
     SW(T, IO, IO_BAUD),
     LI(T, RECEIVED),
     SW(T, IO, IO_ENABLE),

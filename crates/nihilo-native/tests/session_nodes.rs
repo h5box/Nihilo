@@ -95,18 +95,22 @@ fn three_devices_pass_on_text() {
 
 #[test]
 fn neither_order_nor_threads_matter() {
-    let (d, image) = fake::bench(RELAY, Some(fake::program("relay", &[])));
-    let run = |backwards| {
-        let (r, state, _) = relayed(&image, &d, Tweaks { backwards, ..Tweaks::default() });
-        (r, state)
-    };
-    let one = run(false);
-    std::thread::scope(|scope| {
-        let others: Vec<_> = (0..8).map(|i| scope.spawn(move || run(i % 2 == 1))).collect();
-        for other in others {
-            assert!(other.join().unwrap() == one);
-        }
-    });
+    // At 91 MHz an instruction begins at 100 us, where the core is waiting.
+    for clock in [&[][..], &[("CYCLE", 11_000_000), ("BAUD", 789)]] {
+        let (d, image) = fake::bench(RELAY, Some(fake::program("relay", clock)));
+        let run = |backwards| {
+            let (r, state, _) = relayed(&image, &d, Tweaks { backwards, ..Tweaks::default() });
+            (r, state)
+        };
+        let one = run(false);
+        assert_eq!(one.0.nodes[2].consoles["term"], "a line+++\ntwo++\n");
+        std::thread::scope(|scope| {
+            let others: Vec<_> = (0..8).map(|i| scope.spawn(move || run(i % 2 == 1))).collect();
+            for other in others {
+                assert!(other.join().unwrap() == one);
+            }
+        });
+    }
 }
 
 #[test]
@@ -158,10 +162,10 @@ fn words_at_power_up() {
     assert_eq!(typed[4..7], [(100_000_000, b'!'); 3]);
 }
 
-/// A letter needs 100 us, which is also the longest turn of a device: here one is
-/// typed at the end of a turn, and at the same moment its reader wakes up.
+/// A letter takes 100 us, and devices go on in turns that are a little shorter: here
+/// its reader wakes up at the very moment when it arrives.
 #[test]
-fn a_letter_at_the_end_of_a_turn() {
+fn a_letter_after_the_end_of_a_turn() {
     let source = RELAY.replace("term: Terminal", "term: Terminal(115200baud, 5V, 1)");
     // The supply shows after 1 ns.
     let source = source.replace("    harness {", "    w: Witness(99.999us)\n    w.VDD -- VDD\n    w.VSS -- GND\n    harness {");
@@ -178,6 +182,22 @@ fn a_letter_at_the_end_of_a_turn() {
             assert_eq!(then, [TYPE, WAKE, WAKE], "backwards: {backwards}");
         }
     }
+}
+
+/// A core may stand right where a turn ends, with nothing else to come for long: at
+/// 1 GHz an instruction begins at most multiples of 100 us.
+#[test]
+fn a_core_at_the_end_of_a_turn() {
+    let (d, image) = fake::bench(RELAY, Some(fake::program("blink", &[("CYCLE", 1_000_000)])));
+    let mut sc = fake::scenario(&d, "alone").clone();
+    (sc.chain, sc.duration) = (d.part_by_path("term"), 2e-3);
+    let run = |backwards| {
+        let tweaks = Tweaks { backwards, patience: 1.0, ..Tweaks::default() };
+        let mut s = Session::start_with(&image, &d, &fake::options(&sc), &tweaks).unwrap();
+        nihilo_native::run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
+        s.snapshot().unwrap()
+    };
+    assert_eq!(run(false).bytes(), run(true).bytes());
 }
 
 /// A chain of the length that a scenario may have.

@@ -507,8 +507,9 @@ static void run_device(nh_device *d, nh_time until) {
     d->now = until;
 }
 
-/* Devices that talk go on in turns shorter than a letter takes, so that none
- * misses what another has sent; an idle time without letters is one turn. */
+/* Devices that talk go on in turns. One begins with the first thing that any of
+ * them has to do and is a little shorter than a letter takes, so what is sent in
+ * it arrives after it, in whatever order they take their turns. */
 static nh_time end_of_turn(nh_time until) {
     if (nh_chain < 0 || nh_nodes == 1) {
         return until;
@@ -520,7 +521,7 @@ static nh_time end_of_turn(nh_time until) {
         t = d->awake && d->reach < t ? d->reach : t;
         first = t < first ? t : first;
     }
-    nh_time end = (first + NH_LINK_DELAY - 1) / NH_LINK_DELAY * NH_LINK_DELAY;
+    nh_time end = first + NH_LINK_DELAY - 1;
     return end < until ? end : until;
 }
 
