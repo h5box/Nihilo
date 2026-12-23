@@ -439,7 +439,7 @@ fn odd_boards() {
     let s = Read::new(order_sheet(d, l, 0));
     assert!(s.text.contains("for 1 device ") && s.text.contains("3 bare boards are left over"), "{}", s.text);
 
-    let mut d = bare(700.0, 20.0, 0.0);
+    let mut d = bare(500.0, 20.0, 0.0);
     (d.board.color, d.board.thickness_mm, d.board.copper_um) = (String::new(), 1.2, 70.0);
     let s = Read::new(order_sheet(&d, &Layout::default(), 5));
     let open = s.flat("What nobody has verified");

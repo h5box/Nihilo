@@ -193,11 +193,11 @@ fn scenario_and_search_resolve_against_the_netlist() {
 /// Such a port takes a wire like a pin, and still knows what has to drive it.
 #[test]
 fn an_interface_of_one_wire() {
-    let lamp = "package \"1.0.0\"\nbrief \"x\"\npart Lamp {\n    class led\n    pin 1 DIN input vih 2V vil 0.8V\n    pin 2 VSS ground\n    \
+    let lamp = "package \"1.0.0\"\nbrief \"x\"\npart Pixel {\n    class led\n    pin 1 DIN input vih 2V vil 0.8V\n    pin 2 VSS ground\n    \
                 port data PWM { out DIN }\n    footprint \"x\" { dual 2 pitch 1mm span 1mm pad 0.5mm x 0.3mm }\n}\n";
     let with = |wire: &str| {
-        let source = device(&format!("{MCU} lamp: Lamp\nGND -- lamp.VSS\n{wire}")).replace(HEAD, &format!("{HEAD}use test/lamp\n"));
-        run_with(&[("test/lamp", lamp.to_string())], &source)
+        let source = device(&format!("{MCU} lamp: Pixel\nGND -- lamp.VSS\n{wire}")).replace(HEAD, &format!("{HEAD}use test/pixel\n"));
+        run_with(&[("test/pixel", lamp.to_string())], &source)
     };
     for good in ["mcu.pwm(strip) -- lamp.data", "mcu.pwm(strip) -- r: Res(1k) -- lamp.data", "mcu.out(strip) -- lamp.DIN"] {
         let c = with(good);
@@ -460,7 +460,7 @@ fn a_hole_stays_clear_of_a_round_corner() {
     assert_eq!(holes("10mm").len(), 4, "{:?}", holes("10mm"));
     // 5 - 1.5 * sqrt(2) = 2.88 mm, the hole takes 1.35 mm.
     assert_eq!(holes("5mm"), [""; 0]);
-    assert_eq!(holes("20mm"), ["the board outline is not buildable"]);
+    assert_eq!(holes("20mm"), ["corners of 20 mm do not fit on a board of 40 x 30 mm"]);
 }
 
 #[test]

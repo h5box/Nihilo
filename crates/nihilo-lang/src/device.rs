@@ -136,8 +136,15 @@ pub fn finish_board(b: &mut BoardSpec, diags: &mut Diags) {
         }
     }
     let (short, long) = (b.width_mm.min(b.height_mm), b.width_mm.max(b.height_mm));
-    if short < SMALLEST_MM || short > LARGEST_MM.0 || long > LARGEST_MM.1 || 2.0 * b.corner_mm > short {
-        diags.push(Diag::error("C030", "the board outline is not buildable").help("check `size` and `corner`"));
+    let size = format!("{} x {} mm", b.width_mm, b.height_mm);
+    if short < SMALLEST_MM || short > LARGEST_MM.0 || long > LARGEST_MM.1 {
+        let help = format!("a side may have {SMALLEST_MM} to {} mm, one of the two up to {} mm", LARGEST_MM.0, LARGEST_MM.1);
+        diags.push(Diag::error("C030", format!("a board of {size} does not fit the machines of a factory")).help(help));
+        return;
+    }
+    if 2.0 * b.corner_mm > short {
+        let help = format!("`corner` may have up to {} mm here", short / 2.0);
+        diags.push(Diag::error("C030", format!("corners of {} mm do not fit on a board of {size}", b.corner_mm)).help(help));
         return;
     }
     for h in &b.holes {

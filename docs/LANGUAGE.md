@@ -232,7 +232,14 @@ scenario too-hot for 4s {
 ```
 
 Nets are named by net name, function label (`led`, `bus.sda`) or pin
-(`mcu.PD4`). For several devices at once:
+(`mcu.PD4`).
+
+A terminal feeds the device through its serial input even while the supply is unplugged, in
+the simulation as on the bench: the supply then stops at about 2 V instead of falling to
+nothing. For a real start from nothing pull both cables, `at 1s set host.connected 0` and
+`at 1s set term.connected 0`.
+
+For several devices at once:
 
 ```
 scenario relay for 3s {
