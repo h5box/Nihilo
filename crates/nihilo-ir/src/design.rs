@@ -229,7 +229,8 @@ impl ElementKind {
                 ("tc_v", Some(-0.002)),
             ],
             // Level-1 square law; `kp` already includes W/L. The body diode
-            // runs source->drain (NMOS) or drain->source (PMOS).
+            // runs source->drain (NMOS) or drain->source (PMOS). `vto` of a
+            // PMOS is given as a positive number.
             Self::Nmos | Self::Pmos => &[
                 ("vto", None),
                 ("kp", None),
@@ -244,7 +245,8 @@ impl ElementKind {
             ],
             // Regulates `out` to `volts` while in-out exceeds
             // `dropout_ohms * I + dropout_volts`, limits at `limit` amps, draws
-            // `iq` from `in`. Off below `en_volts` on enable.
+            // `iq` from `in`. Off below `en_volts` on enable. `line` is the
+            // share of input ripple that gets through.
             Self::Ldo => &[
                 ("volts", None),
                 ("dropout_ohms", None),
@@ -253,6 +255,7 @@ impl ElementKind {
                 ("iq", Some(0.0)),
                 ("en_volts", Some(0.0)),
                 ("out_ohms", Some(0.02)),
+                ("line", Some(0.001)),
                 ("soft_start", Some(0.0)),
             ],
             Self::Switch => &[("ron", Some(0.05)), ("roff", Some(1e9)), ("closed", Some(0.0))],

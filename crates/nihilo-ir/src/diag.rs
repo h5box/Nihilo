@@ -148,6 +148,12 @@ impl Diags {
             self.push(d);
         }
     }
+    /// All of them as terminal text, quoting `sources` (file name to content)
+    /// where available.
+    pub fn render(&self, sources: &std::collections::BTreeMap<String, String>) -> String {
+        let one = |d: &Diag| d.render(d.span.as_ref().and_then(|s| sources.get(&s.file)).map(String::as_str));
+        self.0.iter().map(one).collect::<Vec<_>>().join("\n")
+    }
     pub fn has_errors(&self) -> bool {
         self.0.iter().any(Diag::is_error)
     }

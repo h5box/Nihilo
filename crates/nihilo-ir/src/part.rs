@@ -191,6 +191,8 @@ pub enum Interface {
     Adc,
     /// Single-wire programming and debug port.
     Swio,
+    /// A USB cable: supply, configuration channels, data pair.
+    Usb,
 }
 
 impl Interface {
@@ -205,6 +207,7 @@ impl Interface {
             "pwm" => Interface::Pwm,
             "adc" => Interface::Adc,
             "swio" => Interface::Swio,
+            "usb" => Interface::Usb,
             _ => return None,
         })
     }
@@ -218,6 +221,7 @@ impl Interface {
             Interface::Pwm => "pwm",
             Interface::Adc => "adc",
             Interface::Swio => "swio",
+            Interface::Usb => "usb",
         }
     }
 }

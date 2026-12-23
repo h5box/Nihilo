@@ -122,6 +122,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "nihilo-native"
+version = "0.1.0"
+dependencies = [
+ "nihilo-ir",
+ "nihilo-lang",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "proc-macro2"
 version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"

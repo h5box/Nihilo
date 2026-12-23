@@ -285,11 +285,24 @@ impl fmt::Display for Quantity {
     }
 }
 
-/// Closed interval in SI units.
+/// Closed interval in SI units. An end left open in source (`..300ns`) is
+/// infinite here and `null` in JSON, which has no infinity.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Range {
+    #[serde(deserialize_with = "open_min", serialize_with = "finite")]
     pub min: f64,
+    #[serde(deserialize_with = "open_max", serialize_with = "finite")]
     pub max: f64,
+}
+
+fn finite<S: serde::Serializer>(v: &f64, s: S) -> Result<S::Ok, S::Error> {
+    if v.is_finite() { s.serialize_some(v) } else { s.serialize_none() }
+}
+fn open_min<'de, D: serde::Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
+    Ok(Option::deserialize(d)?.unwrap_or(f64::NEG_INFINITY))
+}
+fn open_max<'de, D: serde::Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
+    Ok(Option::deserialize(d)?.unwrap_or(f64::INFINITY))
 }
 
 impl Range {
@@ -302,8 +315,10 @@ impl Range {
     pub fn mid(&self) -> f64 {
         0.5 * (self.min + self.max)
     }
+    /// As it would be written in source.
     pub fn show(&self, unit: Unit) -> String {
-        format!("{}..{}", format_si(self.min, unit), format_si(self.max, unit))
+        let end = |v: f64| if v.is_finite() { format_si(v, unit) } else { String::new() };
+        format!("{}..{}", end(self.min), end(self.max))
     }
 }
 
@@ -344,6 +359,15 @@ mod tests {
         assert_eq!(number_len("1..5"), 1);
         assert_eq!(number_len("1.08V..3.6V"), 4);
         assert_eq!(number_len("1e"), 1);
+    }
+
+    #[test]
+    fn open_ranges_survive_json() {
+        for r in [Range::new(f64::NEG_INFINITY, 3e-7), Range::new(1e-3, f64::INFINITY), Range::new(3.2, 3.4)] {
+            let text = serde_json::to_string(&r).unwrap();
+            assert_eq!(serde_json::from_str::<Range>(&text).unwrap(), r, "{text}");
+        }
+        assert_eq!(Range::new(f64::NEG_INFINITY, 3e-7).show(Unit::Second), "..300ns");
     }
 
     #[test]
