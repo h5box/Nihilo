@@ -1,0 +1,123 @@
+//! Everything there is to buy, and who buys it.
+
+use crate::assembly::{row, value};
+use crate::cost::AS_OF;
+use crate::gerber::number;
+use crate::order::Order;
+use nihilo_ir::*;
+use std::collections::BTreeMap;
+
+pub struct Purchase {
+    /// The assembler buys and fits it as part of the order.
+    pub by_assembler: bool,
+    /// Counts and prices are those of this buyer alone.
+    pub line: BomLine,
+}
+
+/// The parts for all devices. What the assembler fits in one place and a person in
+/// another is there twice: they do not buy together.
+pub fn parts(o: &Order) -> Vec<Purchase> {
+    let fitted: Vec<&str> = o.assembly.iter().flat_map(|a| &a.placed).map(|p| p.part.refdes.as_str()).collect();
+    let boards = o.assembly.as_ref().map_or(0, |a| a.boards);
+    let pieces = accessories(o.d);
+    let mut out = Vec::new();
+    for all in o.d.bom(o.devices) {
+        let (by_machine, by_hand): (Vec<String>, Vec<String>) = all.refdes.iter().cloned().partition(|r| fitted.contains(&r.as_str()));
+        for (refdes, by_assembler, boards) in [(by_hand, false, o.devices), (by_machine, true, boards)] {
+            if !refdes.is_empty() {
+                let count = refdes.iter().map(|r| pieces.get(r).copied().unwrap_or(1)).sum();
+                out.push(Purchase { by_assembler, line: priced(BomLine { refdes, count, ..all.clone() }, boards) });
+            }
+        }
+    }
+    // An accessory, `U3-1`, follows the part it goes with.
+    let place = |p: &Purchase| (p.by_assembler, natural(owner(&p.line.refdes[0])), p.line.refdes[0].len());
+    out.sort_by_key(place);
+    out
+}
+
+/// How many pieces an accessory consists of, by designator.
+fn accessories(d: &Design) -> BTreeMap<String, u32> {
+    let of = |(id, p): (PartId, &Part)| {
+        let named = |(i, a): (usize, &Accessory)| (format!("{}-{}", p.refdes, i + 1), a.count);
+        d.def(id).accessories.iter().enumerate().map(named).collect::<Vec<_>>()
+    };
+    d.real_parts().flat_map(of).collect()
+}
+
+/// The part that `U3-1` goes with.
+pub fn owner(refdes: &str) -> &str {
+    refdes.split('-').next().unwrap_or(refdes)
+}
+
+/// Fills in how many pieces have to be bought for `boards` boards and what they cost.
+fn priced(line: BomLine, boards: u32) -> BomLine {
+    let buy = line.source.buy(line.count.saturating_mul(boards));
+    let unit_usd = line.source.unit_price(buy);
+    BomLine { buy, unit_usd, usd: unit_usd.map(|u| u * f64::from(buy)), ..line }
+}
+
+/// The screws that close the enclosure, one line per thread. Their length is decided
+/// where the enclosure is built; the price hardly depends on it.
+pub fn screws(d: &Design, devices: u32) -> Vec<BomLine> {
+    let mut threads: BTreeMap<String, u32> = BTreeMap::new();
+    for h in d.board.holes.iter().filter(|_| d.enclosure.is_some()) {
+        *threads.entry(format!("M{}", number(h.thread_mm))).or_default() += 1;
+    }
+    let line = |(mpn, count)| {
+        let source = Sourcing {
+            mpn,
+            // LCSC C39675880, M2.5 x 8 mm.
+            price_usd: vec![(50, 0.0069), (500, 0.0064), (10_000, 0.0054)],
+            as_of: Some(AS_OF.into()),
+            ..Default::default()
+        };
+        priced(
+            BomLine { description: "screw with a flat round head, for the enclosure".into(), source, count, ..Default::default() },
+            devices,
+        )
+    };
+    threads.into_iter().map(line).collect()
+}
+
+/// `purchase.csv`
+pub fn shopping_list(o: &Order) -> String {
+    let mut out = row([
+        "Fitted by",
+        "Designator",
+        "Comment",
+        "Description",
+        "Per device",
+        "Buy",
+        "Unit USD",
+        "Total USD",
+        "Price from",
+        "Maker",
+        "Maker part #",
+        "LCSC part #",
+        "Datasheet",
+    ]);
+    let mut all = parts(o);
+    let first_of_assembler = all.iter().position(|p| p.by_assembler).unwrap_or(all.len());
+    let screws = screws(o.d, o.devices).into_iter().map(|line| Purchase { by_assembler: false, line });
+    all.splice(first_of_assembler..first_of_assembler, screws);
+    for Purchase { by_assembler, line: b } in all {
+        let s = &b.source;
+        out += &row([
+            if by_assembler { "assembler" } else { "you" },
+            &b.refdes.join(","),
+            &b.value.map_or(s.mpn.clone(), |v| value(&v)),
+            &b.description,
+            &b.count.to_string(),
+            &b.buy.to_string(),
+            &b.unit_usd.map_or(String::new(), number),
+            &b.usd.map_or(String::new(), number),
+            s.as_of.as_deref().unwrap_or_default(),
+            &s.maker,
+            &s.mpn,
+            s.lcsc.as_deref().unwrap_or_default(),
+            s.datasheet.as_deref().unwrap_or_default(),
+        ]);
+    }
+    out
+}

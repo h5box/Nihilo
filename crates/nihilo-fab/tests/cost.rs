@@ -1,0 +1,309 @@
+//! The cost of a device against quotes of the factory, against examples made from its
+//! price list, and against sums done by hand.
+
+mod files;
+
+use files::*;
+use nihilo_ir::*;
+use std::collections::BTreeMap;
+
+/// What a whole order costs, by position; without the parts.
+fn order(d: &Design, l: &Layout, devices: u32) -> BTreeMap<String, f64> {
+    let c = nihilo_fab::cost(d, l, 0.0, devices);
+    assert_eq!(c.quantity, devices);
+    let sum: f64 = c.extras.iter().map(|x| x.usd).sum();
+    assert!((c.total_usd - c.parts_usd - sum).abs() < 1e-9);
+    for x in &c.extras {
+        assert!(x.basis.len() > 20 && !x.basis.contains(['|', '\n']), "{x:?}");
+        assert!(x.usd == 0.0 || x.basis.ends_with("prices of 2026-12-23"), "{x:?}");
+    }
+    let out: BTreeMap<String, f64> = c.extras.iter().map(|x| (x.what.clone(), x.usd * f64::from(devices))).collect();
+    assert_eq!(out.len(), c.extras.len(), "a position is there twice");
+    out
+}
+
+/// The work of the assembler alone, without what is extra in the examples.
+fn assembly(d: &Design, l: &Layout, devices: u32) -> f64 {
+    let all = order(d, l, devices);
+    all.iter().filter(|(what, _)| !["bare boards", "placement check", "screws"].contains(&what.as_str())).map(|(_, usd)| usd).sum()
+}
+
+#[track_caller]
+fn assert_usd(is: f64, want: f64) {
+    assert!((is - want).abs() < 0.005, "{is:.4} USD instead of {want:.4}");
+}
+
+/// Resistors in rows. The first `numbers` have a part number of their own; the others
+/// share a Basic one.
+fn resistors(count: usize, numbers: usize, basic: bool) -> (Design, Layout) {
+    let mut source = String::from("device Rows {\n net V5 5V\n net GND ground\n board { size 100mm x 100mm; finish leaded-hasl }\n");
+    source.extend((0..count).map(|i| format!("V5 -- r{i}: Res(1k) -- GND\n")));
+    let mut d = compile(&(source + "}"));
+    for i in 0..numbers {
+        let part = d.part_by_path(&format!("r{i}")).unwrap();
+        let s = &mut d.parts[part].source;
+        (s.lcsc, s.mpn, s.basic) = (Some(format!("C{i}")), format!("own {i}"), basic);
+    }
+    let placements = d.real_parts().enumerate().map(|(i, (part, _))| Placement {
+        part,
+        x_mm: 3.0 + (i % 25) as f64 * 3.5,
+        y_mm: 3.0 + (i / 25) as f64 * 3.5,
+        rot_deg: 0.0,
+        layer: Layer::Top,
+    });
+    let l = Layout { placements: placements.collect(), ..Layout::default() };
+    (d, l)
+}
+
+fn service(d: &Design, l: &Layout, devices: u32) -> String {
+    let c = nihilo_fab::cost(d, l, 0.0, devices);
+    let basis = &c.extras.iter().find(|x| x.what == "set-up and stencil").expect("something is assembled").basis;
+    basis.split(' ').next().unwrap().into()
+}
+
+/// Read from the page for quotes: 100 x 100 mm, green, 1.6 mm.
+#[test]
+fn bare_boards_as_quoted() {
+    for (finish, totals) in
+        [(Finish::LeadedHasl, [2.0, 5.0, 32.9, 85.4]), (Finish::Hasl, [3.3, 6.6, 35.4, 95.4]), (Finish::Enig, [19.7, 23.9, 56.4, 125.1])]
+    {
+        for (count, want) in [5, 10, 30, 100].into_iter().zip(totals) {
+            let mut d = bare(100.0, 100.0, 0.0);
+            d.board.finish = finish;
+            assert_usd(order(&d, &Layout::default(), count)["bare boards"], want);
+        }
+    }
+    // Smaller ones were only asked for with a finish that costs nothing.
+    for (w, h, totals) in [(50.0, 50.0, [2.0, 5.0, 11.3, 27.4]), (80.0, 60.0, [2.0, 5.0, 17.9, 45.2])] {
+        for (count, want) in [5, 10, 30, 100].into_iter().zip(totals) {
+            let mut d = bare(w, h, 0.0);
+            d.board.finish = Finish::LeadedHasl;
+            let is = order(&d, &Layout::default(), count)["bare boards"];
+            assert!((is - want).abs() < 0.1, "{count} of {w} x {h}: {is} instead of {want}");
+        }
+    }
+}
+
+/// More boards cost more, and each of them no more than before.
+#[test]
+fn bare_boards_in_between() {
+    for (w, h, finish) in [(50.0, 38.0, Finish::Hasl), (100.0, 100.0, Finish::Enig), (200.0, 150.0, Finish::Hasl)] {
+        let mut d = bare(w, h, 0.0);
+        d.board.finish = finish;
+        let price = |n: u32| order(&d, &Layout::default(), n)["bare boards"];
+        for (n, next) in [(1, 5), (5, 6), (6, 10), (10, 11), (11, 30), (30, 31), (31, 99), (100, 101), (101, 1000), (1000, 1001)] {
+            assert!(price(n) <= price(next) + 1e-9, "{n} of {w} x {h}: {} and {}", price(n), price(next));
+        }
+        for (n, next) in [(1, 5), (5, 10), (30, 100), (100, 1000), (1000, 10_000)] {
+            assert!(price(n) / f64::from(n) > price(next) / f64::from(next) - 1e-9, "{n} of {w} x {h}");
+        }
+    }
+}
+
+/// Examples made from the factory's price list, not by this program: 200 joints a board.
+#[test]
+fn assembly_examples() {
+    let (d, l) = resistors(100, 5, false);
+    for (count, want) in [(5, 26.66), (10, 28.26), (30, 34.66)] {
+        assert_eq!(service(&d, &l, count), "Economic");
+        assert_usd(assembly(&d, &l, count), want);
+    }
+    // Twenty part numbers; whether they are Basic makes no difference to this service.
+    for basic in [true, false] {
+        let (mut d, l) = resistors(100, 19, basic);
+        d.parts[0].source.standard_only = true;
+        for (count, want) in [(5, 67.27), (10, 69.67), (30, 79.27), (100, 112.87)] {
+            assert_eq!(service(&d, &l, count), "Standard");
+            assert_usd(assembly(&d, &l, count), want);
+        }
+    }
+}
+
+/// Five small boards with parts on both sides, one of which needs the dearer service.
+/// On a board: 5 + 1 capacitors, 3 lights with 4 joints, a light with 2, a transistor
+/// with 3, 3 resistors, a button with 4: 39 joints. Nine numbers, and a socket with 4
+/// leads.
+#[test]
+fn small_two_sided_by_hand() {
+    let (d, l) = lantern_board();
+    let is = order(d, l, 5);
+    assert_usd(is["set-up and stencil"], 2.0 * (25.56 + 8.21));
+    assert_usd(is["feeders"], 9.0 * 1.53);
+    // 39 x 5 x 0.0016 = 0.31 is less than the least charge.
+    assert_usd(is["surface joints"], 5.0 * 0.48);
+    assert_usd(is["joints by hand"], 3.58 + 4.0 * 5.0 * 0.0164);
+    assert_usd(is["packing"], 0.50);
+    assert_usd(is["bare boards"], 3.30);
+    assert_usd(is["placement check"], 0.45);
+    assert!(!is.contains_key("screws"), "it has no enclosure");
+    assert_usd(is.values().sum(), 91.87);
+}
+
+/// A hundred of the example, 50 x 38 mm. On a board: buzzer 4, 7 capacitors, 2 diodes, a
+/// light, a transistor 3, 9 resistors, sensor 4, controller 20, button 4, socket 12,
+/// regulator 5: 90 joints of 19 numbers. By hand 4 pins and the 4 tabs of the socket.
+#[test]
+fn hundred_of_one_side_by_hand() {
+    let (d, l) = sentinel_board();
+    let is = order(d, l, 100);
+    assert_usd(is["set-up and stencil"], 25.56 + 8.21);
+    assert_usd(is["feeders"], 19.0 * 1.53);
+    // 90 x 100 x 0.0016 = 14.40 is less than the least charge.
+    assert_usd(is["surface joints"], 48.0);
+    assert_usd(is["joints by hand"], 3.58 + 8.0 * 100.0 * 0.0164);
+    // 19 square decimetres.
+    assert_usd(is["bare boards"], 8.0 + 19.0 * 0.746 + 19.0 * 0.028 + 10.0);
+    // Four to a device.
+    assert_usd(is["screws"], 400.0 * 0.0069);
+
+    // Five of them go through the cheaper service; seven numbers are not Basic.
+    let is = order(d, l, 5);
+    assert_usd(is["set-up and stencil"], 8.18 + 1.53);
+    assert_usd(is["feeders"], 7.0 * 3.07);
+    assert_usd(is["surface joints"], 90.0 * 5.0 * 0.0016);
+    assert_usd(is["joints by hand"], 3.58 + 8.0 * 5.0 * 0.0164);
+    assert!(!is.contains_key("packing"));
+    // Fifty is the smallest order.
+    assert_usd(is["screws"], 50.0 * 0.0069);
+}
+
+/// Prices that depend on size and number.
+#[test]
+fn large_boards_and_numbers() {
+    let (mut d, l) = resistors(100, 0, true);
+    (d.board.width_mm, d.board.height_mm) = (320.0, 220.0);
+    // 704 square centimetres; no special offer for boards this large.
+    let is = order(&d, &l, 5);
+    assert_usd(is["large board"], 57.46);
+    assert_usd(is["bare boards"], 4.0 + 5.0 * 7.04 * 0.96333);
+    assert!(!is.contains_key("feeders"), "a Basic number costs nothing here");
+
+    // 200 x 400 joints are more than 50,000, 200 x 1000 more than 100,000.
+    let (d, l) = resistors(200, 0, true);
+    assert_usd(order(&d, &l, 200)["surface joints"], 200.0 * 400.0 * 0.0013);
+    assert_usd(order(&d, &l, 1000)["surface joints"], 1000.0 * 400.0 * 0.0012);
+
+    // Leads: 10,000 at the full price, then less.
+    let (d, l) = sentinel_board();
+    assert_usd(order(d, l, 1250)["joints by hand"], 3.58 + 10_000.0 * 0.0164);
+    assert_usd(order(d, l, 1251)["joints by hand"], 3.58 + 10_008.0 * 0.015);
+    assert_usd(order(d, l, 4000)["joints by hand"], 3.58 + 32_000.0 * 0.012);
+}
+
+/// The table of boards that the cheaper service takes, row by row, and next to it.
+#[test]
+fn which_service() {
+    use Finish::*;
+    let (d, l) = resistors(4, 0, true);
+    for (mm, color, finish, devices, cheap) in [
+        (1.6, "green", Hasl, 2, true),
+        (1.6, "green", Enig, 50, true),
+        (1.6, "green", Hasl, 51, false),
+        (1.6, "black", LeadedHasl, 50, true),
+        (1.6, "black", Enig, 5, false),
+        (1.6, "blue", Hasl, 30, true),
+        (1.6, "blue", Hasl, 31, false),
+        (1.6, "purple", LeadedHasl, 5, true),
+        (1.6, "purple", Enig, 5, false),
+        (1.6, "red", LeadedHasl, 30, true),
+        (1.6, "red", Hasl, 5, false),
+        (1.6, "white", LeadedHasl, 5, true),
+        (1.6, "white", Hasl, 5, false),
+        (1.6, "yellow", Hasl, 5, false),
+        (0.8, "green", Hasl, 30, true),
+        (0.8, "green", Hasl, 31, false),
+        (0.8, "black", Hasl, 5, false),
+        (0.8, "green", Enig, 5, false),
+        (1.0, "black", Hasl, 30, true),
+        (1.2, "green", LeadedHasl, 2, true),
+        (1.2, "blue", Hasl, 5, false),
+        (2.0, "green", Hasl, 5, false),
+    ] {
+        let mut d = d.clone();
+        (d.board.thickness_mm, d.board.color, d.board.finish) = (mm, color.into(), finish);
+        let want = if cheap { "Economic" } else { "Standard" };
+        assert_eq!(service(&d, &l, devices), want, "{mm} mm {color} {finish:?}, {devices} pieces");
+    }
+
+    let with = |change: &dyn Fn(&mut Design, &mut Layout)| {
+        let (mut d, mut l) = (d.clone(), l.clone());
+        change(&mut d, &mut l);
+        service(&d, &l, 5)
+    };
+    assert_eq!(with(&|_, _| {}), "Economic");
+    assert_eq!(with(&|_, l| l.placements.iter_mut().for_each(|p| p.layer = Layer::Bottom)), "Economic");
+    assert_eq!(with(&|_, l| l.placements[0].layer = Layer::Bottom), "Standard");
+    assert_eq!(with(&|d, _| d.parts[0].source.standard_only = true), "Standard");
+    assert_eq!(with(&|d, _| d.board.width_mm = 501.0), "Standard");
+    assert_eq!(with(&|d, _| d.board.height_mm = 9.9), "Standard");
+    // What a person fits does not matter to the assembler.
+    assert_eq!(
+        with(&|d, l| {
+            l.placements[0].layer = Layer::Bottom;
+            (d.parts[0].source.by_hand, d.parts[0].source.standard_only) = (true, true);
+        }),
+        "Economic"
+    );
+}
+
+/// The cheaper service takes no fewer than five blue boards. Five there cost less than
+/// three from the other one, so five are fitted, and the parts bought for them.
+#[test]
+fn a_few_more_are_cheaper() {
+    let (mut d, l) = resistors(4, 0, true);
+    d.board.color = "blue".into();
+    d.parts[0].source.price_usd = vec![(1, 1.0)];
+    (d.parts[0].source.mpn, d.parts[0].source.lcsc) = ("dear".into(), Some("C1".into()));
+    let c = nihilo_fab::cost(&d, &l, 0.0, 3);
+    assert_eq!(service(&d, &l, 3), "Economic");
+    let dear = c.lines.iter().find(|b| b.source.mpn == "dear").unwrap();
+    assert_eq!((dear.buy, dear.usd), (5, Some(5.0)));
+    // One device: no assembler fits a single board.
+    d.board.color = "green".into();
+    let c = nihilo_fab::cost(&d, &l, 0.0, 1);
+    let dear = c.lines.iter().find(|b| b.source.mpn == "dear").unwrap();
+    assert_eq!((dear.buy, c.quantity), (2, 1));
+}
+
+#[test]
+fn plastic_and_days() {
+    let (d, l) = sentinel_board();
+    let plastic = |d: &Design| {
+        let c = nihilo_fab::cost(d, l, 24.0, 100);
+        c.extras.into_iter().find(|x| x.what == "printed plastic").expect("there is an enclosure")
+    };
+    // 24 cm3 of 1.24 g at 19.99 a kilogram.
+    let item = plastic(d);
+    assert_usd(item.usd, 24.0 * 1.24 * 0.01999);
+    assert!(item.basis.contains("PLA"));
+    let mut other = d.clone();
+    other.enclosure.as_mut().unwrap().material = "petg".into();
+    assert_usd(plastic(&other).usd, 24.0 * 1.27 * 0.02099);
+    // An unknown material is not passed off as a known one.
+    other.enclosure.as_mut().unwrap().material = "oak".into();
+    assert!(plastic(&other).basis.contains("no price is known for oak"));
+
+    // The report is as old as its oldest price.
+    assert_eq!(nihilo_fab::cost(d, l, 0.0, 5).as_of.as_deref(), Some("2026-12-23"));
+    let mut old = d.clone();
+    old.parts.iter_mut().find(|p| p.refdes == "U2").unwrap().source.as_of = Some("2026-10-01".into());
+    assert_eq!(nihilo_fab::cost(&old, l, 0.0, 5).as_of.as_deref(), Some("2026-10-01"));
+}
+
+/// A part without a price is named, not taken for nothing.
+#[test]
+fn unknown_prices_are_named() {
+    let (d, l) = sentinel_board();
+    let mut d = d.clone();
+    d.parts.iter_mut().find(|p| p.refdes == "U2").unwrap().source.price_usd.clear();
+    let c = nihilo_fab::cost(&d, l, 0.0, 5);
+    let named = c.extras.iter().find(|x| x.what == "parts without a price").expect("somebody has to say it");
+    assert!(named.basis.contains("U2"), "{named:?}");
+}
+
+/// Nothing to assemble, nothing to pay for it.
+#[test]
+fn bare_board_only() {
+    let is = order(&bare(20.0, 20.0, 0.0), &Layout::default(), 5);
+    assert_eq!(is.keys().collect::<Vec<_>>(), ["bare boards"]);
+}

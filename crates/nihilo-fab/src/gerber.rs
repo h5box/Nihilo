@@ -391,7 +391,7 @@ fn contour(ring: &[Point]) -> Vec<(i64, i64)> {
 }
 
 /// Millimetres or degrees as a decimal without superfluous digits.
-fn number(v: f64) -> String {
+pub fn number(v: f64) -> String {
     let digits = format!("{v:.6}");
     let digits = digits.trim_end_matches('0').trim_end_matches('.');
     if digits == "-0" { "0".into() } else { digits.into() }

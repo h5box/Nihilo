@@ -1,0 +1,780 @@
+//! `order.md`: for somebody who orders a board for the first time.
+//!
+//! How the pages of the factory follow each other and what they ask was read on
+//! 2026-12-23; docs/FAB.md has the sources.
+
+use crate::assembly::{Placed, comment, designators, kinds};
+use crate::cost::{AS_OF, charges, holder_usd, unlike_quoted, x_ray_usd};
+use crate::gerber::number;
+use crate::markdown::Page;
+use crate::order::{Assembly, Order, STANDARD_MM, Service};
+use crate::purchase::{owner, parts, screws};
+use nihilo_geom::copper::{Origin, holes};
+use nihilo_geom::surface::openings;
+use nihilo_geom::{Rect, place};
+use nihilo_ir::*;
+use std::collections::BTreeMap;
+
+/// `order.md`: what to upload, what to choose, what to look at before paying.
+pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String {
+    sheet(d, l, devices, None)
+}
+
+/// The same for a device whose enclosure is closed with screws of a known length.
+pub fn order_sheet_with_screws(d: &Design, l: &Layout, devices: u32, length_mm: f64) -> String {
+    sheet(d, l, devices, Some(length_mm))
+}
+
+/// Numbers whose angle somebody has seen to be right in the factory's preview.
+const SEEN: [&str; 7] = ["C81598", "C51118", "C14663", "C12624", "C2286", "C25804", "C165948"];
+/// Numbers that the factory draws like one that was right in its preview.
+const ALIKE: [&str; 6] = ["C20917", "C15127", "C5187096", "C151296", "C100024", "C318884"];
+/// What a wrong angle does, or why it is easily overlooked.
+const MIND: [(&str, &str); 4] = [
+    ("C94599", "that is its plus"),
+    ("C2909890", "turned by a quarter it covers its pads as well, only the dot tells"),
+    ("C52917433", "turned wrongly, supply and ground are swapped: look at every single one"),
+    ("C2691448", "its pins must lie on the holes, not beside them"),
+];
+/// Parts that take up so much water from the air that they are dried before soldering.
+const MOIST: [&str; 1] = ["C52917433"];
+
+/// Narrower webs of solder mask are only made when the order says so.
+const PLAIN_WEB_MM: f64 = 0.2;
+/// The factory contradicts itself about plated slots between 0.5 mm and this.
+const PLAIN_SLOT_MM: f64 = 0.65;
+const THICKNESSES_MM: [f64; 7] = [0.4, 0.6, 0.8, 1.0, 1.2, 1.6, 2.0];
+/// Nobody can measure less.
+const HAIR_MM: f64 = 5e-4;
+
+struct Sheet<'a> {
+    d: &'a Design,
+    l: &'a Layout,
+    o: Order<'a>,
+    file: String,
+    screw_mm: Option<f64>,
+}
+
+fn sheet(d: &Design, l: &Layout, devices: u32, screw_mm: Option<f64>) -> String {
+    let s = Sheet { d, l, o: Order::new(d, l, devices), file: crate::file_name(d), screw_mm };
+    let mut p = Page::default();
+    s.head(&mut p);
+    let mut count = 0;
+    let mut step = |title: &str, p: &mut Page| {
+        count += 1;
+        p.title(2, &format!("{count}. {title}"));
+    };
+    step("Upload the board", &mut p);
+    s.upload(&mut p);
+    step("Choose the board", &mut p);
+    s.board(&mut p);
+    if let Some(a) = &s.o.assembly {
+        step("Switch on the assembly", &mut p);
+        s.assembly(a, &mut p);
+        step("Upload the two lists", &mut p);
+        s.lists(&mut p);
+        step("Compare the parts", &mut p);
+        s.parts(a, &mut p);
+        step("Compare the placement", &mut p);
+        s.placement(a, &mut p);
+    }
+    step("Compare the price", &mut p);
+    s.price(&mut p);
+    step("Pay", &mut p);
+    p.say(
+        "Say what kind of product it is, save it to the cart, open the checkout, give address and way of shipping, and pay. \
+         An order cannot be cancelled once the boards are being made.",
+    );
+    if s.o.assembly.is_some() {
+        step("Confirm the placement", &mut p);
+        p.say(
+            "Read your mail during the next days. The factory sends you the final placement and waits until you confirm it; it \
+             may also have questions. Compare the placement with the tables above once more: this time it is the one the \
+             machines work from.",
+        );
+    }
+    step("When the boards arrive", &mut p);
+    s.arrival(&mut p);
+    s.by_hand(&mut p);
+    s.unverified(&mut p);
+    p.text()
+}
+
+impl<'a> Sheet<'a> {
+    fn head(&self, p: &mut Page) {
+        let (d, o, own) = (self.d, &self.o, self.own_parts());
+        let title = if d.name.is_empty() { "this board".into() } else { format!("{} {}", d.name, d.version) };
+        p.title(1, &format!("How to order {title}"));
+        let what = match (&o.assembly, own.is_empty()) {
+            (Some(_), _) => "finished boards at JLCPCB (jlcpcb.com): the factory makes the boards and puts the parts on",
+            (None, false) => "bare boards at JLCPCB (jlcpcb.com). You buy and solder all parts yourself",
+            (None, true) => "bare boards at JLCPCB (jlcpcb.com). No parts belong on them",
+        };
+        p.say(format!(
+            "This sheet orders {what}. Take the steps in turn. Nothing is bought before the step *Pay*. Rules and prices are those \
+             of {AS_OF}. The page may call a field a little differently; go by the meaning then."
+        ));
+        if o.devices > 5 {
+            p.say(format!(
+                "**Has nobody held a board of this version in hands yet? Then order 5 first.** Write `quantity 5` into `limits` of the \
+                 source, run `nihilo fab` again and use the new sheet. A mistake costs 5 boards then, not {}.",
+                o.boards
+            ));
+        }
+        let b = &d.board;
+        let mut rows = vec![[
+            "boards".into(),
+            format!("{} of {} x {} mm, for {}", o.boards, number(b.width_mm), number(b.height_mm), many(o.devices, "device")),
+        ]];
+        if let Some(a) = &o.assembly {
+            let side = if let [one] = a.sides[..] { format!("the {}", side_name(one)) } else { "both sides".into() };
+            let kinds = kinds(d, &a.placed).len();
+            rows.push(["parts".into(), format!("{} on each board, of {kinds} kinds, on {side}", a.placed.len())]);
+            rows.push(["service".into(), format!("{} ({})", a.service.name(), a.why)]);
+        }
+        if !own.is_empty() {
+            let own: Vec<&str> = own.iter().map(|(id, _)| d.parts[*id].refdes.as_str()).collect();
+            rows.push(["left to you".into(), format!("{}, see [below](#what-you-buy-and-solder-yourself)", own.join(", "))]);
+        }
+        rows.push(["bill".into(), format!("about {:.0} USD, without shipping, customs and taxes", self.bill().0)]);
+        p.table(["in short", ""], rows);
+    }
+
+    fn upload(&self, p: &mut Page) {
+        let b = &self.d.board;
+        p.say(format!(
+            "Open <https://cart.jlcpcb.com/quote>, sign in, and add the file `electronics/{}-gerber.zip` as it is. The page reads \
+             layers and size from it and must come to **2 layers** and **{} x {} mm**. Then open the viewer on the page and compare:",
+            self.file,
+            number(b.width_mm),
+            number(b.height_mm)
+        ));
+        let mut rows: Vec<[String; 2]> = Vec::new();
+        let words: Vec<String> = b.texts.iter().map(|t| format!("\"{}\"", t.text)).collect();
+        if !words.is_empty() {
+            rows.push([side_name(Layer::Top).into(), format!("the words {} can be read, they are not mirrored", words.join(", "))]);
+        }
+        for side in Layer::ALL {
+            let bare = self
+                .d
+                .real_parts()
+                .filter(|(id, _)| self.d.def(*id).class == PartClass::TestPoint && self.l.placement(*id).is_some_and(|p| p.layer == side));
+            let mut bare: Vec<&str> = bare.map(|(_, p)| p.refdes.as_str()).collect();
+            bare.sort_by_key(|r| natural(r));
+            if !bare.is_empty() {
+                rows.push([side_name(side).into(), format!("the test points {} are blank metal, not covered", bare.join(", "))]);
+            }
+        }
+        let mut wide: BTreeMap<String, usize> = BTreeMap::new();
+        for h in &b.holes {
+            *wide.entry(number(h.drill_mm)).or_default() += 1;
+        }
+        rows.extend(wide.into_iter().map(|(mm, n)| ["holes for screws".into(), format!("{n} of {mm} mm")]));
+        let slots = self.slots(|_, _| true);
+        if !slots.is_empty() {
+            rows.push(["slots".into(), slots.iter().map(|(refdes, n)| format!("{n} at {refdes}")).collect::<Vec<_>>().join(", ")]);
+        }
+        let corners = if b.corner_mm > 0.0 { format!("corners rounded with {} mm", number(b.corner_mm)) } else { "square corners".into() };
+        rows.push(["outline".into(), format!("one closed line, {corners}")]);
+        p.table(["where", "what to see"], rows);
+    }
+
+    /// Parts with slots of a kind, and how many each has.
+    fn slots(&self, wanted: impl Fn(PadKind, f64) -> bool) -> Vec<(&'a str, usize)> {
+        let one = |p: &Placement| {
+            let is_slot = |pad: &&Pad| pad.drill.is_some_and(|(w, h)| w != h && wanted(pad.kind, w.min(h)));
+            (self.d.parts[p.part].refdes.as_str(), self.d.footprint(p.part).pads.iter().filter(is_slot).count())
+        };
+        let mut out: Vec<(&str, usize)> = self.l.placements.iter().map(one).filter(|(_, n)| *n > 0).collect();
+        out.sort_by_key(|(refdes, _)| natural(refdes));
+        out
+    }
+
+    fn board(&self, p: &mut Page) {
+        let (b, o) = (&self.d.board, &self.o);
+        let surface = match b.finish {
+            Finish::Hasl => "LeadFree HASL",
+            Finish::LeadedHasl => "HASL (with lead)",
+            Finish::Enig => "ENIG",
+        };
+        let (hole, pad) = (b.rules.via_drill_mm, b.rules.via_mm);
+        let via = match hole >= 0.3 - 1e-6 && pad >= 0.45 - 1e-6 {
+            true => "0.3 mm / (0.4/0.45 mm)".into(),
+            false => format!("the one for holes of {} mm in {} mm; it costs extra", number(hole), number(pad)),
+        };
+        let mut color = b.color.clone();
+        color[..1].make_ascii_uppercase();
+        p.say("Choose this, and leave every field that is not in the table as it is.");
+        let rows = [
+            ("Base Material", "FR-4".into()),
+            ("Layers", b.layers.to_string()),
+            ("Dimensions", format!("{} x {} mm", number(b.width_mm), number(b.height_mm))),
+            ("PCB Qty", if o.boards > 10 { format!("{}, or the next larger number there is", o.boards) } else { o.boards.to_string() }),
+            ("Different Design", "1".into()),
+            ("Delivery Format", "Single PCB".into()),
+            ("PCB Thickness", format!("{} mm", number(b.thickness_mm))),
+            ("PCB Color", color),
+            ("Silkscreen", if b.color == "white" { "Black".into() } else { "White".into() }),
+            ("Material Type", "FR4 TG135".into()),
+            ("Surface Finish", format!("**{surface}**. The page comes with OSP, which is wrong here")),
+            ("Outer Copper Weight", format!("{} oz", number(b.copper_um / 35.0))),
+            ("Via Covering", "Tented".into()),
+            ("Min via hole size/diameter", via),
+            ("Mark on PCB", "Remove Mark".into()),
+            ("Electrical Test", "Flying Probe Fully Test".into()),
+        ];
+        p.table(["field", "choose"], rows.map(|(field, value)| [field.into(), value]));
+        match self.narrowest_web() {
+            Some((mm, whose)) => {
+                p.say(format!(
+                    "The solder mask between pads of {whose} is only {mm:.2} mm wide. The factory leaves such webs out unless it is \
+                     told not to, and solder then runs from pad to pad. Paste this into the remark for the board (*PCB Remark*):"
+                ));
+                p.copy("Solder mask bridge is required.");
+            }
+            None => p.say("Leave the remark for the board (*PCB Remark*) empty: orders with a remark wait longer."),
+        }
+    }
+
+    /// The narrowest web of solder mask that has to be asked for, and between whose
+    /// pads it is.
+    fn narrowest_web(&self) -> Option<(f64, String)> {
+        let mut found: Option<(f64, [Origin; 2])> = None;
+        for layer in Layer::ALL {
+            let all = openings(self.d, self.l, layer);
+            let near: Vec<Rect> = all.iter().map(|o| o.shape.bounds().grown(PLAIN_WEB_MM / 2.0)).collect();
+            for (i, a) in all.iter().enumerate() {
+                for (k, b) in all.iter().enumerate().skip(i + 1) {
+                    let web = if near[i].touches(&near[k]) { a.shape.distance(&b.shape) } else { f64::MAX };
+                    if web > HAIR_MM && web < found.map_or(PLAIN_WEB_MM - HAIR_MM, |f| f.0) {
+                        found = Some((web, [a.origin, b.origin]));
+                    }
+                }
+            }
+        }
+        let (web, origins) = found?;
+        let [a, b] = origins.map(|o| match o {
+            Origin::Pad(part, _) => self.d.parts[part].refdes.clone(),
+            _ => "a screw hole".into(),
+        });
+        Some((web, if a == b { a } else { format!("{a} and {b}") }))
+    }
+
+    fn assembly(&self, a: &Assembly<'a>, p: &mut Page) {
+        p.say("Boards and parts are ordered together, so do not pay yet. Further down on the same page, switch **PCB Assembly** on and choose:");
+        let side = match a.sides[..] {
+            [Layer::Top] => "Top Side",
+            [Layer::Bottom] => "Bottom Side",
+            _ => "Both Sides",
+        };
+        let mut rows = vec![
+            ["type of assembly".into(), format!("**{}**", a.service.name())],
+            ["side".into(), side.into()],
+            ["how many boards get parts".into(), a.boards.to_string()],
+        ];
+        rows.push(match a.service {
+            Service::Economic => ["tooling holes".into(), "added by the factory".into()],
+            Service::Standard => ["edge rails and fiducials".into(), "added by the factory".into()],
+        });
+        rows.push([
+            "*Confirm Parts Placement*".into(),
+            "**Yes**. You see the final placement before anything is soldered. It costs 0.45 USD".into(),
+        ]);
+        let moist: Vec<Placed> = a.placed.iter().filter(|p| MOIST.contains(&p.number)).copied().collect();
+        if !moist.is_empty() {
+            let why = format!("**Yes**, for {}: they take up water from the air, which bursts them in the oven", designators(&moist, ", "));
+            rows.push(["baking of parts, among the advanced options".into(), why]);
+        }
+        p.table(["field", "choose"], rows);
+        match a.service {
+            Service::Economic => p.say(
+                "Leave the remark for the assembly empty. The factory drills two or three holes of 1.15 mm of its own, where there is room, \
+                 to hold the board.",
+            ),
+            Service::Standard => self.rails(a, p),
+        }
+        p.say("Press *Confirm*. The page shows both sides of the board once more; go on with *Next*.");
+    }
+
+    /// The dearer service holds the boards by strips along the edges.
+    fn rails(&self, a: &Assembly<'a>, p: &mut Page) {
+        let b = &self.d.board;
+        let small = b.width_mm.min(b.height_mm) < STANDARD_MM[0].0;
+        let more = if small { ", and more where a board does not reach 70 x 70 mm" } else { "" };
+        p.say(format!("To hold the board, the factory adds strips of 5 mm to two opposite edges{more}. They are broken off later."));
+        let over = self.over_edges(a);
+        let names = ["left", "right", "bottom", "top"];
+        let taken: Vec<usize> = (0..4).filter(|i| !over[*i].is_empty()).collect();
+        if taken.is_empty() {
+            p.say("No part reaches over an edge, so they may be anywhere. Leave the remark for the assembly empty.");
+            return;
+        }
+        let reach: Vec<String> = taken.iter().map(|i| format!("{} over the {} edge", designators(&over[*i], ", "), names[*i])).collect();
+        let reach = format!("Seen from the top, parts reach over the board: {}.", reach.join("; "));
+        let sides = [("left and right", b.height_mm), ("top and bottom", b.width_mm)];
+        let free = [0, 1].into_iter().find(|i| !taken.contains(&(2 * i)) && !taken.contains(&(2 * i + 1)));
+        p.say("Parts that reach over an edge must not meet a strip. Paste this into the remark for the assembly:");
+        match free {
+            Some(i) => {
+                let (edges, mm) = sides[i];
+                p.copy(&format!(
+                    "{reach}\nPlease put the edge rails on the {edges} edges ({} mm long).\nAnything you add at the other edges must keep clear of these parts.",
+                    number(mm)
+                ));
+            }
+            None => {
+                p.copy(&format!(
+                    "{reach}\nNo two opposite edges are free for edge rails. Please tell us how you hold the board before you start."
+                ));
+                p.say(format!(
+                    "**Ask the support of the factory before you pay.** It may need a holder, for which it takes {:.2} USD.",
+                    holder_usd(a.boards)
+                ));
+            }
+        }
+    }
+
+    /// Parts that reach over the left, right, bottom and top edge.
+    fn over_edges(&self, a: &Assembly<'a>) -> [Vec<Placed<'a>>; 4] {
+        let b = &self.d.board;
+        let mut out = [const { Vec::new() }; 4];
+        for p in &a.placed {
+            let body = self.d.body(p.id);
+            let ((w, h, _), (x, y, _)) = (body.size_mm, body.offset_mm);
+            let r = place::rect(p.at, &RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 }).bounds();
+            let beyond = [-r.min.0, r.max.0 - b.width_mm, -r.min.1, r.max.1 - b.height_mm];
+            beyond.iter().zip(&mut out).filter(|(mm, _)| **mm > 0.01).for_each(|(_, edge)| edge.push(*p));
+        }
+        out
+    }
+
+    fn lists(&self, p: &mut Page) {
+        let row = |what: &str, kind: &str| [what.to_string(), format!("`electronics/{}-{kind}.csv`", self.file)];
+        p.table(["the page asks for", "file"], [row("BOM, the list of parts", "bom"), row("CPL, the list of places", "cpl")]);
+        p.say("Press *Process BOM & CPL*. The two files belong together: who changes one by hand has to change the other.");
+    }
+
+    fn parts(&self, a: &Assembly<'a>, p: &mut Page) {
+        let kinds = kinds(self.d, &a.placed);
+        p.say(format!(
+            "The page lists the parts it has found. There must be **{}, every one ticked**. What is not ticked stays off the board, and \
+             nobody asks again.",
+            many(kinds.len() as u32, "row")
+        ));
+        let row = |k: &crate::assembly::Kind| [k.number.into(), k.comment.clone(), k.parts.len().to_string(), designators(&k.parts, ", ")];
+        p.table(["part number", "part", "on a board", "designators"], kinds.iter().map(row));
+        p.say(
+            "Is one out of stock? Do not pick another one on this page: how a part lies, and which pin is which, belongs to its number. \
+             Choose another one in the source and run `nihilo fab` again.",
+        );
+        let own: Vec<String> = self.own_parts().iter().map(|(id, why)| format!("{} ({why})", self.d.parts[*id].refdes)).collect();
+        if !own.is_empty() {
+            p.say(format!("Missing on purpose: {}.", own.join(", ")));
+        }
+    }
+
+    fn placement(&self, a: &Assembly<'a>, p: &mut Page) {
+        p.say(
+            "The page draws its own pictures of the parts on the board. **This is the most important step: a mistake can still be seen here.** \
+             Zoom in until one part fills the window. From afar, even a socket that is turned by half looks right.",
+        );
+        p.say(
+            "Every part must lie on its pads, and its pin 1 or cathode must be where the table says. There our own printing has a round \
+             dot. The place of a part is shown when the pointer rests on it.",
+        );
+        if a.sides.contains(&Layer::Bottom) {
+            p.say("On the solder side, left and right are meant as you see them when you look at that side.");
+        }
+        let (plain, directed): (Vec<Placed>, Vec<Placed>) = a.placed.iter().partition(|p| self.has_no_direction(p));
+        for (sure, title) in [
+            (0, "Look at these first. We know of nobody who has seen them in this preview at the angle in our list:"),
+            (1, "Then at these. Parts that the factory draws alike were right in its preview:"),
+            (2, "These have been right in its preview before:"),
+        ] {
+            let rows: Vec<[String; 5]> = directed.iter().filter(|p| sureness(p.number) == sure).map(|p| self.look(p)).collect();
+            if !rows.is_empty() {
+                p.say(title);
+                p.table(["part", "what it is", "place in mm", "angle", "look for"], rows);
+            }
+        }
+        if !plain.is_empty() {
+            p.say(format!("These have no direction and only have to lie along their two pads: {}.", designators(&plain, ", ")));
+        }
+        p.say("**Something is wrong?** Do not pay.");
+        p.list([
+            "A part lies in the right place, but its pin 1 is elsewhere: the angle is wrong. It stands behind `cpl` in the package of the \
+             part. Add what is missing, counter-clockwise as you see it, run `nihilo fab` again and upload the new list."
+                .to_string(),
+            "A part lies beside its pads: its place is wrong. That is the pair of millimetres behind `cpl`.".into(),
+            "All parts are off by the same: the page counts from another corner than the lower left one of the board. Show it to the \
+             support of the factory."
+                .into(),
+        ]);
+    }
+
+    fn has_no_direction(&self, p: &Placed) -> bool {
+        matches!(self.d.def(p.id).class, PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor)
+            && self.d.footprint(p.id).pin1_mark.is_none()
+    }
+
+    fn look(&self, p: &Placed) -> [String; 5] {
+        let (x, y, rot) = p.listed();
+        let side = if p.at.layer == Layer::Bottom { ", solder side" } else { "" };
+        let mind = MIND.iter().find(|(n, _)| *n == p.number).map_or(String::new(), |(_, more)| format!("; {more}"));
+        let what = comment(p.part, self.d.def(p.id));
+        [p.part.refdes.clone(), what, format!("{x:.2}, {y:.2}{side}"), number(rot), self.direction(p) + &mind]
+    }
+
+    /// How one sees that a part lies the right way round.
+    fn direction(&self, p: &Placed) -> String {
+        let f = self.d.footprint(p.id);
+        // As seen from the side the part is on.
+        let seen = |from: (f64, f64), to: (f64, f64)| {
+            let (a, b) = (p.at.apply(from), p.at.apply(to));
+            (if p.at.layer == Layer::Bottom { a.0 - b.0 } else { b.0 - a.0 }, b.1 - a.1)
+        };
+        if let Some(e) = &f.edge {
+            let faces = match e.faces {
+                Side::Left => (-1.0, 0.0),
+                Side::Right => (1.0, 0.0),
+                Side::Top => (0.0, 1.0),
+                Side::Bottom => (0.0, -1.0),
+            };
+            return format!("its opening looks {}, over the edge", towards(seen((0.0, 0.0), faces)));
+        }
+        let Some(dot) = f.pin1_mark else { return "it covers its pads; no dot is printed for it".into() };
+        let (x, y, _) = self.d.body(p.id).offset_mm;
+        format!("{} {}, at the dot", self.pin_at(p.id, dot), corner(seen((x, y), dot)))
+    }
+
+    /// The pin next to the printed dot, in the words of a data sheet.
+    fn pin_at(&self, part: PartId, dot: (f64, f64)) -> String {
+        let away = |pad: &&Pad| ((pad.x - dot.0).hypot(pad.y - dot.1) * 1e6) as u64;
+        let Some(pad) = self.d.footprint(part).pads.iter().min_by_key(away) else { return "its mark".into() };
+        let name = self.d.pad_pin(part, pad).map_or("", |r| self.d.def(part).pins[r.pin].name.as_str());
+        match (self.d.def(part).class, name) {
+            (PartClass::Diode | PartClass::Led, "K") => "the cathode".into(),
+            (PartClass::Diode | PartClass::Led, "A") => "the anode".into(),
+            (_, name) if name.is_empty() || name == pad.num => format!("pin {}", pad.num),
+            (_, name) => format!("pin {} ({name})", pad.num),
+        }
+    }
+
+    /// The factory's bill: its sum, and its positions.
+    fn bill(&self) -> (f64, Vec<[String; 3]>) {
+        let mut rows: Vec<(String, f64, String)> = charges(&self.o).into_iter().map(|c| (c.what.into(), c.usd, c.basis)).collect();
+        let lines: Vec<BomLine> = parts(&self.o).into_iter().filter(|p| p.by_assembler).map(|p| p.line).collect();
+        if !lines.is_empty() {
+            let unknown: Vec<&str> = lines.iter().filter(|b| b.usd.is_none()).map(|b| b.refdes[0].as_str()).collect();
+            let more = if unknown.is_empty() { String::new() } else { format!("; the price of {} is not known", unknown.join(", ")) };
+            let basis = format!("smallest orders included, piece by piece in `electronics/purchase.csv`{more}");
+            rows.push(("parts".into(), lines.iter().filter_map(|b| b.usd).sum(), basis));
+        }
+        let sum: f64 = rows.iter().map(|r| r.1).sum();
+        let each = sum / f64::from(self.o.devices);
+        rows.push(("**together**".into(), sum, format!("{each:.2} for one of {}", many(self.o.devices, "device"))));
+        (sum, rows.into_iter().map(|(what, usd, basis)| [what, format!("{usd:.2}"), basis]).collect())
+    }
+
+    fn price(&self, p: &mut Page) {
+        p.say("This is what the public price lists of the factory give for this order:");
+        p.table(["position", "USD", "how it comes about"], self.bill().1);
+        p.say(
+            "Shipping, customs and taxes come on top. As a measure: 5 boards of 100 x 100 mm to the United States by UPS were estimated at \
+             26 USD, 100 of them at 55 USD. Add a few spare pieces of small parts, because machines lose some. Does the page ask for much \
+             more? See which position it is before you go on. Often a field of the steps above is set differently.",
+        );
+        if self.o.devices != self.d.limits.quantity {
+            p.say(format!(
+                "`electronics/purchase.csv` is for {}, as the source says, not for this order.",
+                many(self.d.limits.quantity, "device")
+            ));
+        }
+    }
+
+    fn arrival(&self, p: &mut Page) {
+        let (d, o) = (self.d, &self.o);
+        let mut todo: Vec<String> = Vec::new();
+        if let Some(a) = &o.assembly {
+            todo.push(format!(
+                "Count them. Sometimes fewer than the {} come with parts on; the factory refunds what is missing.",
+                a.boards
+            ));
+            if a.service == Service::Standard {
+                todo.push("Break the strips off the edges before you solder or fit anything.".into());
+            }
+            todo.push(
+                "Compare the direction of the parts with the pictures in `report/`. The factory has tried nothing: the boards have never \
+                 had power."
+                    .into(),
+            );
+        }
+        let bare = o.boards - o.assembly.as_ref().map_or(o.devices, |a| a.boards).min(o.boards);
+        if bare > 0 {
+            todo.push(format!(
+                "{} left over. Keep them for trying things out.",
+                if bare == 1 { "1 bare board is".into() } else { format!("{bare} bare boards are") }
+            ));
+        }
+        if d.board.finish == Finish::LeadedHasl {
+            todo.push("There is lead in the solder. Wash your hands after touching the boards.".into());
+        }
+        if !self.own_parts().is_empty() {
+            todo.push("Solder [what is left to you](#what-you-buy-and-solder-yourself).".into());
+        }
+        let load = if d.mcu().is_some() { "Load the program from `firmware/` and test" } else { "Test" };
+        let before = if d.enclosure.is_some() { ", before you close the enclosure" } else { "" };
+        todo.push(format!("{load} every board as the plan in `test/` says{before}."));
+        p.list(todo);
+    }
+
+    /// Real parts that the assembler does not fit, and why.
+    fn own_parts(&self) -> Vec<(PartId, &'static str)> {
+        let fitted: Vec<PartId> = self.o.assembly.iter().flat_map(|a| &a.placed).map(|p| p.id).collect();
+        let left = self.d.real_parts().filter(|(id, _)| self.d.def(*id).class != PartClass::TestPoint && !fitted.contains(id));
+        let mut out: Vec<(PartId, &str)> = left
+            .map(|(id, p)| match &p.source {
+                s if s.by_hand => (id, "fitted by hand"),
+                s if s.lcsc.is_none() => (id, "the factory has no number for it"),
+                s if s.cpl.is_none() => (id, "nobody knows how the factory draws it"),
+                _ => (id, "it has no place on the board"),
+            })
+            .collect();
+        out.sort_by_key(|(id, _)| natural(&self.d.parts[*id].refdes));
+        out
+    }
+
+    fn by_hand(&self, p: &mut Page) {
+        let screws = screws(self.d, self.o.devices);
+        let own = self.own_parts();
+        if own.is_empty() && screws.is_empty() {
+            return;
+        }
+        p.title(2, "What you buy and solder yourself");
+        let mut rows: Vec<[String; 5]> = Vec::new();
+        for b in parts(&self.o).into_iter().filter(|p| !p.by_assembler).map(|p| p.line) {
+            let mut wanted: Vec<&str> = b.refdes.iter().map(|r| owner(r)).collect();
+            wanted.dedup();
+            let name = [b.source.maker.as_str(), &b.source.mpn].join(" ");
+            let what = format!("{}{}, {}", b.value.map_or(String::new(), |v| format!("{v} ")), b.description, name.trim());
+            rows.push([
+                wanted.join(", "),
+                what.trim_end_matches([',', ' ']).into(),
+                b.source.lcsc.clone().unwrap_or_default(),
+                b.buy.to_string(),
+                price(&b),
+            ]);
+        }
+        for b in &screws {
+            let length = self.screw_mm.map_or(String::new(), |mm| format!(" x {} mm", number(mm)));
+            rows.push([
+                "enclosure".into(),
+                format!("{}, {}{length}", b.description, b.source.mpn),
+                String::new(),
+                b.buy.to_string(),
+                price(b),
+            ]);
+        }
+        p.table(["for", "what", "number at lcsc.com", "pieces", "USD"], rows);
+        p.say(format!("That is for {}. Any shop will do.", many(self.o.devices, "device")));
+        if !own.is_empty() {
+            p.say("How the parts are soldered:");
+            p.list(own.iter().map(|(id, _)| self.solder(*id)));
+        }
+        if !screws.is_empty() {
+            let count: u32 = screws.iter().map(|b| b.count).sum();
+            let length = match self.screw_mm {
+                Some(mm) => format!("They are {} mm long, without the head: longer ones come out of the lid.", number(mm)),
+                None => "How long they must be is said where the enclosure was built, not here.".into(),
+            };
+            p.say(format!(
+                "The enclosure is printed from the files in `mechanics/` and closed from below with {}. {length}",
+                many(count, "screw")
+            ));
+        }
+    }
+
+    fn solder(&self, id: PartId) -> String {
+        let (d, f, body) = (self.d, self.d.footprint(id), self.d.body(id));
+        let side = self.l.placement(id).map_or(place::layer(d, id), |p| p.layer);
+        let mut out = format!("**{}**, {}: it goes on the {}", d.parts[id].refdes, d.def(id).brief, side_name(side));
+        if let Some(dot) = f.pin1_mark {
+            out += &format!(", {} at the printed dot", self.pin_at(id, dot));
+        }
+        out += ".";
+        for a in &d.def(id).accessories {
+            out += &format!(" It needs {} x {}.", a.count, a.brief);
+        }
+        if body.offset_mm.2 > 0.0 {
+            out += &format!(" It stands {} mm above the board.", number(body.offset_mm.2));
+        }
+        let count = |kind: PadKind| f.pads.iter().filter(|p| p.kind == kind).count() as u32;
+        let (flat, through) = (count(PadKind::Smd), count(PadKind::Tht));
+        if flat > 0 {
+            out += &format!(" Solder its {} on the surface.", many(flat, "pad"));
+        }
+        if through > 0 {
+            out += &format!(" Solder its {} from the {}.", many(through, "pin"), side_name(side.other()));
+        }
+        let below = body.leads_mm - d.board.thickness_mm;
+        if below > 0.05 {
+            out += &format!(" No more than {} mm may stand out there; cut off the rest.", number((below * 10.0).round() / 10.0));
+        }
+        out
+    }
+
+    fn unverified(&self, p: &mut Page) {
+        let (d, o, b) = (self.d, &self.o, &self.d.board);
+        p.title(2, "What nobody has verified");
+        let mut open: Vec<String> = Vec::new();
+        open.push(format!(
+            "The prices. They were read from public lists on {AS_OF} and added up; the factory has not been asked about this board."
+        ));
+        if ![5, 10, 30, 100].contains(&o.boards) || b.width_mm.max(b.height_mm) > 100.0 {
+            open.push(
+                "The price of the bare boards. It lies between or beyond those that were read: 5, 10, 30 and 100 boards of 100 x 100 mm."
+                    .into(),
+            );
+        }
+        let unlike = unlike_quoted(b);
+        if !unlike.is_empty() {
+            open.push(format!(
+                "Whether the boards cost more with {}. The prices that were read are for green boards of 1.6 mm.",
+                unlike.join(", ")
+            ));
+        }
+        if !THICKNESSES_MM.iter().any(|mm| (mm - b.thickness_mm).abs() < 1e-6) {
+            open.push(format!(
+                "Whether there are boards of {} mm: the factory lists 0.4, 0.6, 0.8, 1, 1.2, 1.6 and 2 mm.",
+                number(b.thickness_mm)
+            ));
+        }
+        let least_web = if ["black", "white"].contains(&b.color.as_str()) { 0.13 } else { 0.1 };
+        if let Some((mm, whose)) = self.narrowest_web().filter(|w| w.0 < least_web - HAIR_MM) {
+            open.push(format!(
+                "The solder mask between pads of {whose}. It is {mm:.2} mm wide; the least the factory names for {} is {least_web} mm.",
+                b.color
+            ));
+        }
+        let narrow = self.slots(|kind, mm| kind == PadKind::Tht && mm < PLAIN_SLOT_MM - 1e-6);
+        if !narrow.is_empty() {
+            let who: Vec<&str> = narrow.iter().map(|(r, _)| *r).collect();
+            open.push(format!(
+                "The plated slots of {}. The factory's list of what it can make allows them from 0.5 mm, two of its articles from {PLAIN_SLOT_MM} mm.",
+                who.join(", ")
+            ));
+        }
+        let bare_slot = |h: &nihilo_geom::copper::Hole| {
+            let round = |part: PartId, i: usize| d.footprint(part).pads[i].drill.is_none_or(|(w, h)| w == h);
+            !h.plated && matches!(h.origin, Origin::Pad(part, i) if !round(part, i))
+        };
+        if holes(d, self.l).iter().any(bare_slot) {
+            open.push("The slots without copper. They are in the drill file, but the factory asks for them in the outline. Look for them in its viewer.".into());
+        }
+        if let Some(a) = &o.assembly {
+            self.unverified_assembly(a, &mut open);
+        }
+        if !screws(d, o.devices).is_empty() && self.screw_mm.is_none() {
+            open.push("The length of the screws: this sheet does not know it.".into());
+        }
+        open.push("That the finished board works. It was calculated and simulated; the first one in your hands is the first proof.".into());
+        p.list(open);
+    }
+
+    fn unverified_assembly(&self, a: &Assembly<'a>, open: &mut Vec<String>) {
+        let b = &self.d.board;
+        let unseen: Vec<Placed> = a.placed.iter().filter(|p| !self.has_no_direction(p) && sureness(p.number) == 0).copied().collect();
+        if !unseen.is_empty() {
+            open.push(format!(
+                "The angles of {}. They come from comparing drawings, not from the factory's preview.",
+                designators(&unseen, ", ")
+            ));
+        }
+        open.push(
+            "That the factory counts places from the lower left corner of the board. None of its pages says so; its own tools do. You see \
+             it as soon as parts lie on their pads."
+                .into(),
+        );
+        let (short, long) = (b.width_mm.min(b.height_mm), b.width_mm.max(b.height_mm));
+        let (most_short, most_long) = STANDARD_MM[1];
+        if short > most_short || long > most_long {
+            open.push(format!(
+                "Whether the factory puts parts on a board this large: it names {most_short} x {most_long} mm as the limit."
+            ));
+        }
+        if a.service == Service::Standard && self.over_edges(a).iter().any(|e| !e.is_empty()) {
+            open.push(format!(
+                "Whether parts over the edge need a holder, for which the factory takes {:.2} USD. Its pages about these parts do not ask for \
+                 one.",
+                holder_usd(a.boards)
+            ));
+        }
+        let hidden: Vec<Placed> = a.placed.iter().filter(|p| hides_its_joints(&self.d.footprint(p.id).name)).copied().collect();
+        if !hidden.is_empty() {
+            open.push(format!(
+                "Whether the factory takes X-ray pictures of {}, whose joints lie under the part. Then it asks for {:.2} USD more.",
+                designators(&hidden, ", "),
+                x_ray_usd(hidden.len() as u32 * a.boards)
+            ));
+        }
+        if a.placed.iter().any(|p| MOIST.contains(&p.number)) {
+            open.push("What the baking costs. The factory names no price.".into());
+        }
+        if let Some(day) = a.placed.iter().filter_map(|p| p.part.source.as_of.as_deref()).min() {
+            open.push(format!("Whether all parts are still in stock at these prices. The oldest was looked up on {day}."));
+        }
+    }
+}
+
+/// Packages without leads at their sides, by the name of the land pattern.
+fn hides_its_joints(footprint: &str) -> bool {
+    ["DFN", "QFN", "BGA", "LGA", "CSP"].iter().any(|kind| footprint.to_ascii_uppercase().contains(kind))
+}
+
+/// 0: nobody has seen it, 1: one that is drawn alike was right, 2: it was right.
+fn sureness(number: &str) -> u8 {
+    match number {
+        n if SEEN.contains(&n) => 2,
+        n if ALIKE.contains(&n) => 1,
+        _ => 0,
+    }
+}
+
+/// Which corner or side of a part a direction points to.
+fn corner((x, y): (f64, f64)) -> &'static str {
+    let along = |a: f64, b: f64| a.abs() < 0.35 * b.abs();
+    match (x < 0.0, y < 0.0) {
+        (true, _) if along(y, x) => "on the left",
+        (false, _) if along(y, x) => "on the right",
+        (_, true) if along(x, y) => "at the bottom",
+        (_, false) if along(x, y) => "at the top",
+        (true, false) => "at the upper left",
+        (false, false) => "at the upper right",
+        (true, true) => "at the lower left",
+        (false, true) => "at the lower right",
+    }
+}
+
+fn towards((x, y): (f64, f64)) -> &'static str {
+    match (x.abs() > y.abs(), x < 0.0, y < 0.0) {
+        (true, true, _) => "to the left",
+        (true, false, _) => "to the right",
+        (false, _, true) => "down",
+        (false, _, false) => "up",
+    }
+}
+
+fn side_name(side: Layer) -> &'static str {
+    match side {
+        Layer::Top => "component side",
+        Layer::Bottom => "solder side",
+    }
+}
+
+fn many(n: u32, word: &str) -> String {
+    if n == 1 { format!("1 {word}") } else { format!("{n} {word}s") }
+}
+
+fn price(b: &BomLine) -> String {
+    b.usd.map_or("not known".into(), |usd| format!("{usd:.2}"))
+}
