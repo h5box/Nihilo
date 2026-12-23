@@ -24,13 +24,15 @@ fn csv(text: &str) -> Rows {
                         c => cell.push(c),
                     }
                 }
-                assert!(matches!(chars.peek(), Some(',' | '\n')), "text behind a quote");
+                assert!(matches!(chars.peek(), Some(',' | '\r')), "text behind a quote");
             }
             ',' => row.push(std::mem::take(&mut cell)),
-            '\n' => {
+            '\r' => {
+                assert_eq!(chars.next(), Some('\n'), "a line that does not end with both characters");
                 row.push(std::mem::take(&mut cell));
                 rows.push(std::mem::take(&mut row));
             }
+            '\n' => panic!("a line that ends too early in {text}"),
             c => cell.push(c),
         }
     }
@@ -50,15 +52,18 @@ fn lists(d: &Design, l: &Layout) -> Lists {
     let files: BTreeMap<String, Vec<u8>> = nihilo_fab::factory_files(d, l).into_iter().collect();
     let read = |name: String, header: &str| {
         let text = String::from_utf8(files[&name].clone()).unwrap();
-        let (first, rest) = text.split_once('\n').unwrap();
-        assert!(first.starts_with(header), "{first}");
+        let (first, rest) = text.split_once("\r\n").unwrap();
+        assert_eq!(first, header);
         csv(rest)
     };
     let name = nihilo_fab::file_name(d);
     Lists {
         bom: read(format!("{name}-bom.csv"), "Comment,Designator,Footprint,JLCPCB Part #"),
         cpl: read(format!("{name}-cpl.csv"), "Designator,Mid X,Mid Y,Layer,Rotation"),
-        purchase: read("purchase.csv".into(), "Fitted by,Designator,Comment,Description,Per device,Buy,Unit USD,Total USD"),
+        purchase: read(
+            "purchase.csv".into(),
+            "Fitted by,Designator,Comment,Description,Per device,Buy,Unit USD,Total USD,Price from,Maker,Maker part #,LCSC part #,Datasheet",
+        ),
     }
 }
 

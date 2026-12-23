@@ -300,6 +300,8 @@ fn sockets_at_every_edge() {
             let s = sheet(&format!("place usb0 edge {edge}{side}"), 1);
             let text = s.flat("Switch on the assembly");
             assert!(text.contains(free) && text.contains(over), "{edge}{side}: {text}");
+            let open = s.flat("What nobody has verified");
+            assert_eq!(open.contains("The places of J1 on the solder side"), !side.is_empty(), "{edge}{side}: {open}");
         }
     }
     let s = sheet("place usb0 edge left at 40mm\n place usb1 edge top at 45mm", 2);

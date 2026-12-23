@@ -118,12 +118,12 @@ fn package(d: &Design, id: PartId) -> String {
     }
 }
 
-/// One line of a CSV file after RFC 4180.
+/// One line of a CSV file after RFC 4180, the end of the line included.
 pub fn row<const N: usize>(cells: [&str; N]) -> String {
     let quoted = cells.map(|c| {
         // A line break inside a cell is legal, but not every program knows it.
         let line = c.split(char::is_control).collect::<Vec<_>>().join(" ");
         if line.contains([',', ';', '"']) || line.trim() != line { format!("\"{}\"", line.replace('"', "\"\"")) } else { line }
     });
-    quoted.join(",") + "\n"
+    quoted.join(",") + "\r\n"
 }

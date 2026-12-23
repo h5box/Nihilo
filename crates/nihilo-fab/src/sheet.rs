@@ -694,6 +694,15 @@ impl<'a> Sheet<'a> {
                 designators(&unseen, ", ")
             ));
         }
+        let aside = |p: &&Placed| p.at.layer == Layer::Bottom && p.part.source.cpl.is_some_and(|c| (c.x_mm, c.y_mm) != (0.0, 0.0));
+        let below: Vec<Placed> = a.placed.iter().filter(aside).copied().collect();
+        if !below.is_empty() {
+            open.push(format!(
+                "The places of {} on the solder side. The factory draws them around another point than we do, and how it counts there was \
+                 read from the code of a tool, not seen.",
+                designators(&below, ", ")
+            ));
+        }
         open.push(
             "That the factory counts places from the lower left corner of the board. None of its pages says so; its own tools do. You see \
              it as soon as parts lie on their pads."

@@ -105,7 +105,8 @@ it, `assembler` or `you`, how many a device needs, how many have to be bought, t
 and its day, maker, numbers and data sheet. If both fit the same part, it is there twice,
 because they do not buy together. The screws of the enclosure are in it.
 
-All three are CSV after RFC 4180, in UTF-8.
+All three are CSV after RFC 4180, in UTF-8 without a mark at the beginning; lines end with
+carriage return and line feed, as those of the tools do that the factory recommends.
 
 The assembler does not look at our land pattern. It puts its own drawing of the part
 number at the given place and angle. How that drawing lies on our pattern is stated in
