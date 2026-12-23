@@ -81,7 +81,7 @@ pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<
     let cases = cases(d, &faults);
     let same = faults::wiring(d);
     let one = |c: &bad::Case| {
-        if faults::wiring(&c.design) == same {
+        if plan.steps.is_empty() || faults::wiring(&c.design) == same {
             return Ok(good.clone());
         }
         readings(&Stand::new(p, &c.design, plan.serial, f).map_err(first)?, plan)

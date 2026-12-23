@@ -81,7 +81,12 @@ fn half_turn(footprint: &str, pins: usize) -> Vec<(usize, Option<usize>)> {
     let table: &[(usize, Option<usize>)] = match footprint {
         // Leads 1 2 3 on one side, 4 5 on the other: 1 lands on 4, 3 on 5, 2 on nothing.
         "SOT-23-5" | "SOT-23-5-TI" => &[(0, Some(3)), (1, None), (2, Some(4)), (3, Some(0)), (4, Some(2))],
-        "DFN-4" => &[(0, Some(2)), (1, Some(3)), (2, Some(0)), (3, Some(1))],
+        // Two leads on one side, one on the other: each comes to lie between two pads.
+        "SOT-23" => &[(0, None), (1, None), (2, None)],
+        "DFN-4-1.5" => &[(0, Some(2)), (1, Some(3)), (2, Some(0)), (3, Some(1))],
+        // A row, or a square with one lead in each corner.
+        "OLED-0.96-4P" => &[(0, Some(3)), (1, Some(2)), (2, Some(1)), (3, Some(0))],
+        "BUZZER-8530" | "WS2812B" => &[(0, Some(2)), (1, Some(3)), (2, Some(0)), (3, Some(1))],
         "TSSOP-20" => return (0..20).map(|n| (n, Some((n + 10) % 20))).collect(),
         _ if pins == 2 => &[(0, Some(1)), (1, Some(0))],
         other => panic!("nobody has written down what half a turn does to {other} with {pins} pins"),
@@ -118,7 +123,7 @@ pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: Option<&Firmware>, fau
     assert!(added.is_empty(), "the compiler repaired the board: {added:?}");
     let image = build_with(&p, &copy, f).unwrap_or_else(|e| panic!("{e:?}\n{text}"));
     let s = Session::start(&image, &copy, &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None }).unwrap();
-    let mut judge = Judge { s, d: &copy, serial: plan.serial, amps: None, limit: 0.0, read: 0 };
+    let mut judge = Judge { s, d: &copy, amps: None, limit: 0.0, read: 0 };
     if copy.mcu().is_some() {
         judge.s.hold_core(None, true).unwrap();
     }
@@ -140,7 +145,6 @@ pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: Option<&Firmware>, fau
 struct Judge<'a> {
     s: Session,
     d: &'a Design,
-    serial: Option<SerialPort>,
     /// Supply current of the last look, once the board has power.
     amps: Option<f64>,
     limit: f64,
