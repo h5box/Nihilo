@@ -1,0 +1,191 @@
+/* cpu.c - the processor core between two events.
+ *
+ * The translated code counts `budget` down to the cycle `target`, the first one
+ * that does not begin before the next event. What happens on the way, a pin
+ * that changes or a timer that is set, only moves `target` closer: the core
+ * stops at the next instruction somebody could notice, the scheduler looks what
+ * comes first now, and the core goes on. */
+#include "core.h"
+
+#include <stdio.h>
+
+/* Cycles in one go: few enough for `retired`, and for an answer now and then. */
+#define STRETCH ((int64_t)1 << 24)
+
+static nh_cpu *cpu_of(const nh_device *d) {
+    return nh_state_at((nh_device *)(uintptr_t)d, nh_board.mcu);
+}
+
+static int64_t cycle_of(const nh_cpu *c) {
+    return c->target - c->budget;
+}
+
+/* When a cycle begins. */
+static nh_time time_of(const nh_cpu *c, int64_t cycle) {
+    uint64_t fs;
+    if (!__builtin_mul_overflow((uint64_t)cycle, c->period_fs, &fs)) {
+        return c->epoch + fs / 1000;
+    }
+    return c->epoch + (nh_time)((unsigned __int128)cycle * c->period_fs / 1000);
+}
+
+/* The first cycle that does not begin before t. */
+static int64_t cycle_at(const nh_cpu *c, nh_time t) {
+    if (t <= c->epoch) {
+        return 0;
+    }
+    uint64_t length = t - c->epoch, fs;
+    if (!__builtin_mul_overflow(length, 1000, &fs)) {
+        return (int64_t)(fs / c->period_fs + (fs % c->period_fs != 0));
+    }
+    unsigned __int128 cycle = ((unsigned __int128)length * 1000 + c->period_fs - 1) / c->period_fs;
+    return cycle > INT64_MAX ? INT64_MAX : (int64_t)cycle;
+}
+
+static void plan(const nh_device *d, nh_cpu *c) {
+    int64_t now = cycle_of(c), stop = cycle_at(c, d->stop);
+    stop = stop > now + STRETCH ? now + STRETCH : stop;
+    c->target = stop > now ? stop : now;
+    c->budget = c->target - now;
+}
+
+nh_time nh_core_now(const nh_device *d) {
+    const nh_cpu *c = cpu_of(d);
+    return time_of(c, cycle_of(c));
+}
+
+void nh_core_due(nh_device *d, nh_time t) {
+    if (d->running && t < d->stop) {
+        d->stop = t;
+        plan(d, cpu_of(d));
+    }
+}
+
+/* ------------------------------------------------------------- measurements */
+
+/* The stack is found too deep when the core comes back, which depends on how the
+ * run is cut; the last event before does not. */
+static void note_stack(nh_device *d, uint32_t sp) {
+    const nh_firmware *f = nh_program;
+    if (sp < f->ram_base || sp - f->ram_base > f->ram_size || sp >= d->sp_min) {
+        return;
+    }
+    d->sp_min = sp;
+    if (sp < f->stack_limit && !d->stack_told) {
+        static const char text[] = "the stack reaches static data";
+        d->stack_told = true;
+        nh_log(d, d->acted, nh_board.mcu, true, text, sizeof text - 1);
+    }
+}
+
+nh_time nh_core_busy(const nh_device *d) {
+    return d->awake_for + (d->awake && d->now > d->awake_since ? d->now - d->awake_since : 0);
+}
+
+void nh_core_reset_stats(nh_device *d) {
+    d->awake_for = 0;
+    d->awake_since = d->awake_since < d->now ? d->now : d->awake_since;
+    d->instructions = 0;
+    d->sp_min = UINT32_MAX;
+    d->stack_told = false;
+}
+
+static void fall_asleep(nh_device *d) {
+    if (d->awake) {
+        d->awake = false;
+        d->awake_for += d->reach > d->awake_since ? d->reach - d->awake_since : 0;
+    }
+}
+
+/* ----------------------------------------------------------------- running */
+
+void nh_core_run(nh_device *d, nh_time stop) {
+    nh_cpu *c = cpu_of(d);
+    int64_t start = cycle_of(c);
+    d->stop = stop;
+    plan(d, c);
+    c->sp_min = UINT32_MAX;
+    c->retired = 0;
+    note_stack(d, c->x[2]);
+    nh_enter(nh_board.mcu, "the firmware");
+    d->running = true;
+    nh_program->run(nh_part_at(d, nh_board.mcu), c);
+    d->running = false;
+    d->stop = 0;
+    note_stack(d, c->sp_min);
+    d->instructions += c->retired;
+    c->sp_min = UINT32_MAX;
+    c->retired = 0;
+    c->target = cycle_of(c);
+    c->budget = 0;
+    if (c->target == start && d->awake && !c->asleep && !d->stale && d->reach == nh_core_now(d)) {
+        nh_die("%s: the translated firmware stands still at 0x%08x", nh_parts[nh_board.mcu].path, c->pc);
+    }
+    d->reach = nh_core_now(d);
+    nh_core_settle(d, nh_board.mcu);
+}
+
+void nh_core_settle(nh_device *d, int part) {
+    if (part == nh_board.mcu && d->awake && cpu_of(d)->asleep) {
+        fall_asleep(d);
+    }
+}
+
+void nh_core_power(nh_device *d) {
+    d->reach = d->now;
+    fall_asleep(d);
+    d->reach = 0;
+}
+
+/* ---------------------------------------------------------------- services */
+
+static nh_device *chip(const nh_part *p, const char *service) {
+    if (p->index != nh_board.mcu) {
+        nh_die("%s: %s() is for microcontrollers", nh_parts[p->index].path, service);
+    }
+    const nh_part *first = p - p->index;
+    return (nh_device *)((uint8_t *)(uintptr_t)first - nh_at.parts);
+}
+
+const nh_firmware *nh_firmware_of(const nh_part *p) {
+    return chip(p, "nh_firmware_of")->held ? NULL : nh_program;
+}
+
+void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
+    nh_device *d = chip(p, "nh_core_clock");
+    nh_cpu *c = cpu_of(d);
+    if (!period_fs) {
+        nh_die("%s: nh_core_clock() with a period of 0", nh_parts[p->index].path);
+    }
+    c->epoch = nh_core_now(d);
+    c->target = c->budget = 0;
+    c->period_fs = period_fs;
+    c->wait = wait;
+    if (d->running) {
+        plan(d, c);
+    }
+}
+
+void nh_core_resume(nh_part *p, nh_time delay) {
+    nh_device *d = chip(p, "nh_core_resume");
+    nh_cpu *c = cpu_of(d);
+    if (!c->period_fs) {
+        nh_die("%s: nh_core_resume() before nh_core_clock()", nh_parts[p->index].path);
+    }
+    nh_time now = nh_time_of(d), reached = nh_core_now(d), from = reached > now ? reached : now;
+    if (c->asleep) {
+        d->reach = reached;
+        fall_asleep(d);
+        c->asleep = 0;
+    }
+    c->epoch = delay < NH_NEVER - from ? from + delay : NH_NEVER;
+    c->target = c->budget = 0;
+    d->reach = c->epoch;
+    if (!d->awake && nh_firmware_of(p) && p->on) {
+        d->awake = true;
+        d->awake_since = c->epoch;
+    }
+    if (d->running) {
+        plan(d, c);
+    }
+}

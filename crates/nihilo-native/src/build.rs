@@ -1,9 +1,25 @@
 //! From a design to an executable.
 
+use crate::board::{self, Model};
+use crate::cc::{Cc, HOST_FLAGS, Key};
 use crate::firmware::Firmware;
-use nihilo_ir::{Design, Diag, Diags};
+use crate::{HEADERS, aot, circuit};
+use nihilo_ir::{BehaviorKind, Design, Diag, Diags};
 use nihilo_lang::Project;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+
+/// Files of the runtime: scheduler, bus decoding, recordings, protocol.
+pub const FILES: &[(&str, &str)] = &[
+    ("board.h", include_str!("../rt/board.h")),
+    ("core.h", include_str!("../rt/core.h")),
+    ("core.c", include_str!("../rt/core.c")),
+    ("cpu.c", include_str!("../rt/cpu.c")),
+    ("bus.c", include_str!("../rt/bus.c")),
+    ("story.c", include_str!("../rt/story.c")),
+    ("tape.c", include_str!("../rt/tape.c")),
+    ("serve.c", include_str!("../rt/serve.c")),
+];
 
 #[derive(Clone, Debug)]
 pub struct Image {
@@ -22,6 +38,84 @@ pub fn build(p: &Project, d: &Design) -> Result<Image, Diags> {
 /// harness resistor of 50 mΩ a solder bridge. `Part::pins` and `Net::pins` are
 /// changed together. Dangling nets and unpowered parts are fine here, and only
 /// the board object is new.
-pub fn build_with(_p: &Project, _d: &Design, _f: Option<&Firmware>) -> Result<Image, Diags> {
-    Err(Diag::error("S020", "the simulator is not built yet").into())
+pub fn build_with(p: &Project, d: &Design, f: Option<&Firmware>) -> Result<Image, Diags> {
+    let code = match f {
+        Some(f) => Some(Code { files: translate(d, f)?, flash_bytes: f.flash_bytes }),
+        None => None,
+    };
+    assemble(p, d, &Pieces { circuit_files: circuit::FILES, circuit: circuit::source(d)?, code })
+}
+
+fn translate(d: &Design, f: &Firmware) -> Result<Vec<(String, String)>, Diags> {
+    let behavior = board::mcu(d)?.and_then(|part| d.def(part).behavior.as_ref());
+    match behavior.map(|b| (&b.kind, &b.symbol)) {
+        Some((BehaviorKind::Mcu(info), symbol)) => aot::translate(f, info, symbol),
+        _ => Err(Diag::error("C050", "there is firmware but no microcontroller to run it").into()),
+    }
+}
+
+/// What an image is made of besides the runtime and the models. Tests of the
+/// runtime put something of their own in its place.
+#[doc(hidden)]
+pub struct Pieces<'a> {
+    pub circuit_files: &'a [(&'a str, &'a str)],
+    /// C text that belongs to the design.
+    pub circuit: String,
+    pub code: Option<Code>,
+}
+
+/// What the chip is flashed with, translated: C files that define `nh_image`.
+#[doc(hidden)]
+pub struct Code {
+    pub files: Vec<(String, String)>,
+    pub flash_bytes: u32,
+}
+
+#[doc(hidden)]
+pub fn assemble(p: &Project, d: &Design, pieces: &Pieces) -> Result<Image, Diags> {
+    let cc = Cc::new(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from))?;
+    let runtime: BTreeMap<&str, &str> = [HEADERS, FILES, pieces.circuit_files, aot::FILES].into_iter().flatten().copied().collect();
+    let rt = cc.directory(&runtime)?;
+    let flags: Vec<String> = HOST_FLAGS.iter().map(|f| f.to_string()).chain([format!("-I{}", rt.display())]).collect();
+    let mut units: Vec<(PathBuf, Vec<String>)> = Vec::new();
+
+    let compiled = FILES.iter().chain(pieces.circuit_files).filter(|(name, _)| name.ends_with(".c"));
+    units.extend(compiled.map(|(name, _)| (rt.join(name), flags.clone())));
+    let models: BTreeSet<Model> = (0..d.parts.len()).filter_map(|part| Model::of(d, part)).collect();
+    for m in &models {
+        units.push(model_unit(p, &cc, m, &flags)?);
+    }
+    let own = cc.directory([("board.c", board::source(d)?), ("wires.c", pieces.circuit.clone())])?;
+    units.extend(["board.c", "wires.c"].map(|name| (own.join(name), flags.clone())));
+    let code = pieces.code.as_ref();
+    let mut files: Vec<(&str, String)> = code.iter().flat_map(|c| &c.files).map(|(name, text)| (name.as_str(), text.clone())).collect();
+    files.push(("program.c", program(code)));
+    let dir = cc.directory(files.iter().map(|(name, text)| (name, text)))?;
+    units.extend(files.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| (dir.join(name), flags.clone())));
+
+    let objects: Vec<PathBuf> = cc.objects(&units, Key::Path)?.into_iter().map(|b| b.path).collect();
+    let exe = cc.link(&objects, &["-O2", "-fuse-ld=lld", "-lm"], "exe")?;
+    let hash = exe.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+    Ok(Image { exe, hash })
+}
+
+/// Neither the board nor the code changes when the other does, so this stands
+/// between them.
+fn program(code: Option<&Code>) -> String {
+    let (address, bytes) = code.map_or(("0", 0), |c| ("&nh_image", c.flash_bytes));
+    format!("#include \"board.h\"\n\nconst nh_firmware *const nh_program = {address};\nconst uint32_t nh_program_bytes = {bytes};\n")
+}
+
+/// A model sees the files of its package and the names of its part type.
+/// `package.nhl` is left out: a new price does not change how a part behaves.
+fn model_unit(p: &Project, cc: &Cc, m: &Model, flags: &[String]) -> Result<(PathBuf, Vec<String>), Diag> {
+    let missing = || Diag::error("S010", format!("there is no package `{}`", m.package)).about(&m.package);
+    let package = p.registry.get(&m.package).ok_or_else(missing)?;
+    let files = package.files.iter().filter(|(name, _)| *name != "package.nhl");
+    let dir = cc.directory(files.map(|(name, text)| (format!("{}/{name}", m.package), text)))?;
+    let names = cc.directory([("names.h", &m.names)])?.join("names.h");
+    let mut flags = flags.to_vec();
+    flags.push(format!("-I{}", dir.join(&m.package).display()));
+    flags.extend(["-include".to_string(), names.display().to_string()]);
+    Ok((dir.join(&m.package).join(&m.file), flags))
 }

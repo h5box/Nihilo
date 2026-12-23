@@ -1,0 +1,302 @@
+/* core.h - what the files of the runtime share.
+ *
+ *   core.c   devices, the order of events, models and their services
+ *   cpu.c    the processor core
+ *   bus.c    I2C targets, bit by bit
+ *   story.c  stimuli, steps of a scenario, expectations
+ *   tape.c   what grows: consoles, log, pictures, curves
+ *   serve.c  requests of src/session.rs, reports, snapshots
+ *
+ * Everything that changes during a run belongs to a device: one block of bytes
+ * without pointers, laid out in the same way in every process of an image, and
+ * the tapes beside it. Copies of both are a snapshot. Bytes in them depend on
+ * what happened and when, never on how the run was cut into pieces. */
+#ifndef NH_CORE_H
+#define NH_CORE_H
+
+#include "board.h"
+#include "nh_circuit.h"
+
+/* What can be due. Of things due at the same time the first in this list comes
+ * first. */
+typedef enum { NH_CLOSE, NH_STORY, NH_CIRCUIT, NH_WAKE, NH_OPEN, NH_DUES } nh_due;
+
+/* From one value to another in a straight line. */
+typedef struct nh_ramp {
+    double from, to;
+    nh_time start, end;
+} nh_ramp;
+
+typedef struct nh_device {
+    int32_t node;
+    bool stale;    /* due[NH_CIRCUIT] has to be asked for again */
+    bool running;  /* inside translated code, whose clock counts then */
+    nh_time now;   /* of the event being handled, else the end of the last run */
+    nh_time acted; /* when something last happened */
+    nh_time due[NH_DUES];
+
+    /* Core. `awake`: it has something to execute and executes it. */
+    bool awake, held, stack_told;
+    uint32_t sp_min;
+    nh_time stop;  /* it runs until then */
+    nh_time reach; /* it has come so far */
+    nh_time awake_since, awake_for;
+    uint64_t instructions;
+
+    /* Scenario. */
+    nh_time origin, end;
+    nh_time look_every, next_look; /* at displays, for the report */
+    uint64_t steps_done;
+    nh_ramp ambient;
+
+    nh_time counted_from; /* statistics */
+    nh_time last_line;    /* of the log */
+    uint64_t lines, lines_lost;
+} nh_device;
+
+struct nh_part {
+    int32_t index;
+    bool on;
+    bool rgb;               /* the display, once it was on */
+    uint16_t width, height; /* 0: nothing is known about a picture */
+    uint64_t picture;       /* place of the last one on its tape, counted from 1 */
+};
+
+/* A stimulus: a base and at most one pulse on top. */
+typedef struct nh_knob {
+    nh_ramp base; /* unless it follows the ambient */
+    double pulse;
+    nh_time pulse_end; /* NH_NEVER: no pulse */
+    nh_time tick;      /* when the model hears about a moving value again */
+    bool follows;
+} nh_knob;
+
+typedef enum { NH_BUS_IDLE, NH_BUS_ADDRESS, NH_BUS_WRITE, NH_BUS_READ, NH_BUS_DEAF } nh_bus_phase;
+
+/* An I2C target. */
+typedef struct nh_bus {
+    nh_time rise;     /* last rising edge of SCL since START; 0: none */
+    nh_time shortest; /* distance of two of them */
+    uint8_t phase, bits, byte;
+    bool scl, sda;
+    bool addressed, agreed;
+    bool low, next_low; /* it pulls SDA, and will after the hold time */
+} nh_bus;
+
+typedef enum { NH_SET, NH_PULSE, NH_AMBIENT, NH_SEND, NH_PARAM } nh_act;
+
+typedef struct nh_step {
+    nh_time at;
+    int32_t act;
+    int32_t index; /* stimulus, part or element parameter */
+    double value;
+    nh_time span;          /* length of the ramp or of the pulse */
+    uint32_t text, length; /* bytes to send, on the tape of texts */
+} nh_step;
+
+typedef enum { NH_RECEIVED, NH_NEVER_RECEIVED, NH_VOLTS, NH_AMPS, NH_EDGES, NH_LIT } nh_check_kind;
+typedef enum { NH_WAITING, NH_WATCHING, NH_DECIDED } nh_check_state;
+
+typedef struct nh_check {
+    int32_t kind, state;
+    int32_t source; /* number of the expectation in the scenario */
+    int32_t index;  /* net or part */
+    int32_t slot;   /* window of the circuit */
+    int32_t held;   /* the number of lit pixels was right */
+    uint32_t text, length;
+    nh_time from, to; /* window; for pixels the next look and the last */
+    nh_time at;       /* when it was decided */
+    double low, high; /* pixels that will do */
+    double a, b;      /* seen: volts; coulombs; rises and falls; pixels */
+} nh_check;
+
+/* ------------------------------------------------------------------ core.c */
+
+/* Where the pieces of a block lie, in bytes. */
+typedef struct nh_layout {
+    size_t size, parts, knobs, buses, alarms, values, outs, circuit;
+    size_t *states; /* by part */
+    int *alarm_of;  /* wake-up of a part */
+    int alarm_count;
+} nh_layout;
+extern nh_layout nh_at;
+
+extern int nh_nodes;
+extern int nh_chain;      /* terminal through which devices talk, or -1 */
+extern bool nh_backwards; /* the last device goes first, for tests */
+
+typedef struct nh_setup {
+    nh_fidelity fidelity;
+    double ambient;
+    const double *params, *knobs, *values;
+} nh_setup;
+
+void nh_lay_out(void);
+void nh_make_devices(int nodes);
+void nh_start(nh_device *d, const nh_setup *s);
+
+nh_device *nh_device_at(int node);
+nh_part *nh_part_at(nh_device *d, int part);
+nh_knob *nh_knob_at(nh_device *d, int knob);
+nh_bus *nh_bus_at(nh_device *d, int port);
+void *nh_state_at(nh_device *d, int part);
+nh_circuit *nh_circuit_at(nh_device *d);
+double *nh_values_at(nh_device *d);
+
+/* Everything that is due no later than `until`, in all devices. False when
+ * the simulation cannot go on; nh_trouble() says why. */
+bool nh_run(nh_time until);
+
+/* At the present time of the device. */
+void nh_type(nh_device *d, int part, const uint8_t *bytes, size_t count);
+void nh_turn(nh_device *d, int knob, double value);
+void nh_hold(nh_device *d, bool hold);
+
+/* SDA of an I2C target changes at t; NH_NEVER: not. */
+void nh_bus_alarm(nh_device *d, int port, nh_time t);
+void nh_put(nh_device *d, int pin, nh_out out);
+/* A change that the circuit heard of. */
+void nh_disturbed(nh_device *d);
+nh_time nh_time_of(const nh_device *d);
+
+/* The picture on a display, black while it is off. False: it was never on. */
+bool nh_picture(nh_device *d, int part, nh_frame *out);
+int nh_lit(const nh_frame *f);
+
+/* A mistake in a model or in the runtime: the process ends with these words. */
+_Noreturn void nh_die(const char *format, ...) __attribute__((format(printf, 1, 2)));
+/* The simulation cannot go on, but the process answers. */
+void nh_give_up(const char *format, ...) __attribute__((format(printf, 1, 2)));
+const char *nh_trouble(void);
+void nh_recover(void);  /* the state is another one now */
+bool nh_unsolved(void); /* because the circuit has no solution */
+
+/* What the process is doing, for the message when it does not come back. */
+typedef struct nh_place {
+    const char *path, *what;
+    volatile uint64_t count;
+} nh_place;
+extern nh_place nh_here;
+void nh_enter(int part, const char *what);
+/* Called between events, from serve.c. */
+void nh_breathe(void);
+
+/* Every event as it is handled, for tests of the order. */
+typedef struct nh_seen {
+    nh_time at;
+    int32_t node;
+    uint8_t due, what;
+    uint16_t part;
+    int32_t detail;
+    int32_t pad;
+} nh_seen;
+typedef enum {
+    NH_SAW_CLOSE,
+    NH_SAW_TURN,
+    NH_SAW_STEP,
+    NH_SAW_TYPE,
+    NH_SAW_OFF,
+    NH_SAW_ON,
+    NH_SAW_EDGE,
+    NH_SAW_START,
+    NH_SAW_WRITE,
+    NH_SAW_READ,
+    NH_SAW_STOP,
+    NH_SAW_SDA,
+    NH_SAW_WAKE,
+    NH_SAW_OPEN,
+    NH_SAW_LOOK
+} nh_saw;
+extern bool nh_witness;
+void nh_saw_it(nh_device *d, nh_due due, nh_saw what, int part, int detail);
+
+/* ------------------------------------------------------------------- cpu.c */
+
+void nh_core_run(nh_device *d, nh_time stop);
+/* The chip has lost its supply or got it back: the core stands still. */
+void nh_core_power(nh_device *d);
+/* After a callback of any part: that of the chip may have put the core to
+ * sleep. */
+void nh_core_settle(nh_device *d, int part);
+/* Something is due at t: the core has to stop there. */
+void nh_core_due(nh_device *d, nh_time t);
+nh_time nh_core_now(const nh_device *d);
+nh_time nh_core_busy(const nh_device *d);
+void nh_core_reset_stats(nh_device *d);
+
+/* ------------------------------------------------------------------- bus.c */
+
+void nh_bus_edge(nh_device *d, int port, int pin, bool high);
+void nh_bus_hold_over(nh_device *d, int port);
+
+/* ----------------------------------------------------------------- story.c */
+
+double nh_ramp_at(const nh_ramp *r, nh_time t);
+double nh_knob_now(nh_device *d, int knob);
+void nh_do(nh_device *d, const nh_step *s, const uint8_t *text);
+void nh_story_next(nh_device *d);
+void nh_story_due(nh_device *d);
+void nh_check_next(nh_device *d);
+void nh_check_close(nh_device *d);
+void nh_check_open(nh_device *d);
+void nh_check_text(nh_device *d, int part);
+/* Statistics begin anew. */
+void nh_forget(nh_device *d);
+/* A new scenario: clears the tapes, takes what is put on them, begins. */
+void nh_clear_story(nh_device *d);
+void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every);
+/* How a check stands now, without touching the device. */
+nh_check nh_check_so_far(nh_device *d, size_t index);
+
+/* ------------------------------------------------------------------ tape.c */
+
+typedef struct nh_tape {
+    uint8_t *bytes;
+    size_t length, room;
+} nh_tape;
+
+/* One tape of each kind per device; then a console for every part and a curve
+ * for every net. */
+enum { NH_LOG, NH_TOLD, NH_PICTURES, NH_LINK, NH_STEPS, NH_TEXTS, NH_CHECKS, NH_TRACED, NH_SEEN, NH_CONSOLES };
+
+int nh_tape_count(void);
+nh_tape *nh_tape_at(const nh_device *d, int tape);
+nh_tape *nh_console_at(const nh_device *d, int part);
+nh_tape *nh_curve_at(const nh_device *d, int net);
+void nh_make_tapes(int nodes);
+
+void nh_add(nh_tape *t, const void *bytes, size_t count);
+void nh_insert(nh_tape *t, size_t at, const void *bytes, size_t count);
+void nh_cut(nh_tape *t, size_t at, size_t count);
+
+typedef struct nh_line {
+    nh_time at;
+    int32_t part;
+    uint32_t fault;
+    uint64_t length; /* of the text behind it */
+} nh_line;
+void nh_log(nh_device *d, nh_time at, int part, bool fault, const char *text, size_t length);
+/* False: this part has said the same before. */
+bool nh_first_time(nh_device *d, int part, const char *format);
+
+/* A byte on its way to a terminal. */
+typedef struct nh_letter {
+    nh_time at;
+    int32_t part;
+    uint32_t byte;
+} nh_letter;
+
+typedef struct nh_shot {
+    nh_time at;
+    int32_t part;
+    uint16_t width, height;
+    uint64_t channels;
+} nh_shot;
+void nh_shoot(nh_device *d, int part);
+
+typedef struct nh_point {
+    nh_time at;
+    double volts;
+} nh_point;
+
+#endif

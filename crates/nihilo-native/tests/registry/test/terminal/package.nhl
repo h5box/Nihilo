@@ -1,0 +1,14 @@
+package "1.0.0"
+brief "A serial terminal"
+
+part Terminal {
+    class harness
+    brief "8N1, a queue of 256 bytes to send"
+    param baud baud 115200baud
+    param volts voltage 5V
+    pin 1 TX output
+    pin 2 RX input vih 2V vil 0.8V
+    pin 3 GND ground
+    port uart UART { tx RX; rx TX }
+    behavior "terminal.c" { symbol terminal }
+}

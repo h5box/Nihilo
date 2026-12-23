@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "Contacts: one moved by a finger, one by a coil"
+
+part Button {
+    class switch
+    brief "Closed while it is pressed"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    stimulus pressed 0 0..1 "a finger on the button"
+    model { switch contact A B ron 0.1ohm roff 50Mohm closed pressed }
+    source {
+        maker "None"; mpn "BUTTON"; by-hand
+        price 1USD; as-of "2026-12-23"; datasheet "https://example.com/button.pdf"
+    }
+    footprint "BUTTON" { dual 2 pitch 1mm span 4mm pad 1mm x 0.6mm }
+    body 3mm x 3mm x 1mm
+}
+
+part Relay {
+    class switch
+    brief "Closed while its input is high, 100 us late"
+    pin 1 VDD power-in operating 1.8V..5.5V
+    pin 2 VSS ground
+    pin 3 IN input supply VDD vih 0.7 vil 0.3
+    pin 4 A passive
+    pin 5 B passive
+    pin 6 NC no-connect
+    model { switch contact A B ron 0.1ohm roff 50Mohm }
+    behavior "relay.c" { symbol relay; supply VDD on 1.5V off 1.4V }
+    source {
+        maker "None"; mpn "RELAY"; by-hand
+        price 1USD; as-of "2026-12-23"; datasheet "https://example.com/relay.pdf"
+    }
+    footprint "RELAY" { dual 6 pitch 1mm span 4mm pad 1mm x 0.6mm }
+    body 3mm x 3mm x 1mm
+}

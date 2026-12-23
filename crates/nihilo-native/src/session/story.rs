@@ -1,0 +1,256 @@
+//! A scenario as the runtime gets it, and what became of its expectations.
+
+use super::wire::{Reader, Writer};
+use super::{Known, picoseconds, wrong};
+use nihilo_ir::{Action, CheckResult, Diag, Expect, Expectation, Range, Scenario, Unit, format_si};
+
+/// Windows of voltages one device can watch at a time; `NH_WINDOWS`.
+const WINDOWS: usize = 64;
+
+/// Kinds of steps in `rt/core.h`.
+const SET: u8 = 0;
+const PULSE: u8 = 1;
+const AMBIENT: u8 = 2;
+const SEND: u8 = 3;
+pub const PARAM: u8 = 4;
+
+/// Kinds of expectations there.
+const RECEIVED: u8 = 0;
+const NEVER_RECEIVED: u8 = 1;
+const VOLTS: u8 = 2;
+const AMPS: u8 = 3;
+const EDGES: u8 = 4;
+const LIT: u8 = 5;
+
+/// What happens to a device, without its time.
+pub struct Step<'a> {
+    pub act: u8,
+    /// Stimulus, part or element parameter.
+    pub index: usize,
+    pub value: f64,
+    /// Length of a ramp or a pulse.
+    pub span: u64,
+    pub bytes: &'a [u8],
+}
+
+impl Step<'_> {
+    pub fn write(&self, w: &mut Writer) {
+        w.u8(self.act);
+        w.u32(self.index);
+        w.f64(self.value);
+        w.u64(self.span);
+        w.text(self.bytes);
+    }
+}
+
+impl Known {
+    pub fn step<'a>(&self, action: &'a Action) -> Result<Step<'a>, Diag> {
+        let span = |s: f64| picoseconds(s).ok_or_else(|| wrong(format!("{s} s is no length of time")));
+        let step = |act, index, value, over| Ok(Step { act, index, value, span: span(over)?, bytes: &[] });
+        match action {
+            Action::Set { part, stimulus, value, over } => step(SET, self.stimulus(*part, stimulus, *value)?, *value, *over),
+            Action::Pulse { part, stimulus, value, hold } => step(PULSE, self.stimulus(*part, stimulus, *value)?, *value, *hold),
+            Action::Ambient { celsius, over } => step(AMBIENT, 0, self.celsius(*celsius)?, *over),
+            Action::Send { part, bytes } => Ok(Step { act: SEND, index: self.terminal(*part)?, value: 0.0, span: 0, bytes }),
+        }
+    }
+
+    /// The request that begins a scenario.
+    pub fn scenario(&self, sc: &Scenario, waves: &[usize], look_every: u64) -> Result<Writer, Diag> {
+        let mut w = Writer::default();
+        w.u64(picoseconds(sc.duration).ok_or_else(|| wrong(format!("a scenario of {} s", sc.duration)))?);
+        w.f64(self.celsius(sc.ambient_c)?);
+        w.u64(look_every);
+        let mut nets: Vec<usize> = Vec::new();
+        for net in waves {
+            if !nets.contains(net) {
+                nets.push(self.net(*net)?);
+            }
+        }
+        w.u32(nets.len());
+        nets.iter().for_each(|net| w.u32(*net));
+
+        let mut steps = Vec::new();
+        for s in &sc.steps {
+            let at = picoseconds(s.at).ok_or_else(|| wrong(format!("a step at {} s", s.at)))?;
+            steps.push((at, self.node(s.node)?, self.step(&s.action)?));
+        }
+        steps.sort_by_key(|s| s.0);
+        w.u32(steps.len());
+        for (at, node, step) in &steps {
+            w.index(*node);
+            w.u64(*at);
+            step.write(&mut w);
+        }
+        self.expectations(sc, &mut w)?;
+        Ok(w)
+    }
+
+    fn expectations(&self, sc: &Scenario, w: &mut Writer) -> Result<(), Diag> {
+        let mut windows = Vec::new();
+        w.u32(sc.expects.len());
+        for (source, e) in sc.expects.iter().enumerate() {
+            let about = |d: Diag| d.at_opt(e.origin.as_ref());
+            let c = self.check(e, sc.duration).map_err(about)?;
+            let node = self.node(e.node).map_err(about)?;
+            if c.kind == VOLTS {
+                windows.push((node, c.from, c.to));
+            }
+            w.index(node);
+            w.u32(source);
+            w.u8(c.kind);
+            w.u32(c.index);
+            w.u64(c.from);
+            w.u64(c.to);
+            w.f64(c.low);
+            w.f64(c.high);
+            w.text(c.text.as_bytes());
+        }
+        match (0..self.nodes).map(|node| most_at_once(&windows, node)).max() {
+            Some(most) if most > WINDOWS => Err(wrong(format!("{most} voltages are watched at a time; {WINDOWS} are possible"))),
+            _ => Ok(()),
+        }
+    }
+
+    fn check<'a>(&self, e: &'a Expect, duration: f64) -> Result<Check<'a>, Diag> {
+        let time = |s: f64| picoseconds(s).filter(|_| s <= duration).ok_or_else(|| wrong(format!("{s} s is not within the scenario")));
+        let window = |kind, index, from: f64, to: f64| {
+            let (from, to) = (time(from)?, time(to)?);
+            let w = Check { kind, index, from, to, low: 0.0, high: 0.0, text: "" };
+            if from < to { Ok(w) } else { Err(wrong(format!("the window of `{}` is empty", e.text))) }
+        };
+        let text = |kind, part, text: &'a str, by| {
+            let index = self.terminal(part)?;
+            let c = Check { kind, index, from: 0, to: by, low: 0.0, high: 0.0, text };
+            if text.is_empty() { Err(wrong("an empty text is always there")) } else { Ok(c) }
+        };
+        match &e.check {
+            Expectation::Received { part, text: t, by } => text(RECEIVED, *part, t, time(*by)?),
+            Expectation::NotReceived { part, text: t } => text(NEVER_RECEIVED, *part, t, time(duration)?),
+            Expectation::Volts { net, from, to, .. } => window(VOLTS, self.net(*net)?, *from, *to),
+            Expectation::Amps { part, from, to, .. } => window(AMPS, self.part(*part)?, *from, *to),
+            Expectation::Frequency { net, from, to, .. } | Expectation::Pulses { net, from, to, .. } => {
+                window(EDGES, self.net(*net)?, *from, *to)
+            }
+            Expectation::Lit { part, range, by } => {
+                let to = time(by.unwrap_or(duration))?;
+                let from = if by.is_some() { 0 } else { to };
+                Ok(Check { kind: LIT, index: self.display(*part)?, from, to, low: range.min, high: range.max, text: "" })
+            }
+        }
+    }
+}
+
+struct Check<'a> {
+    kind: u8,
+    /// Net or part.
+    index: usize,
+    from: u64,
+    to: u64,
+    /// Pixels that will do.
+    low: f64,
+    high: f64,
+    text: &'a str,
+}
+
+/// Of windows that only touch, one closes before the other opens.
+fn most_at_once(windows: &[(Option<usize>, u64, u64)], node: usize) -> usize {
+    let mine = windows.iter().filter(|w| w.0.is_none_or(|n| n == node));
+    let starts: Vec<u64> = mine.clone().map(|w| w.1).collect();
+    starts.iter().map(|t| mine.clone().filter(|w| w.1 <= *t && *t < w.2).count()).max().unwrap_or(0)
+}
+
+/// How an expectation stands in one device.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum State {
+    Waiting,
+    Watching,
+    Decided,
+}
+
+pub struct Outcome {
+    pub source: usize,
+    state: State,
+    /// The number of lit pixels was right.
+    held: bool,
+    from: u64,
+    /// When it was decided.
+    at: u64,
+    /// What was seen: volts; coulombs; rises and falls; pixels.
+    a: f64,
+    b: f64,
+}
+
+impl Outcome {
+    pub fn read(r: &mut Reader) -> Option<Outcome> {
+        let source = r.u32()? as usize;
+        let state = match r.u32()? {
+            0 => State::Waiting,
+            1 => State::Watching,
+            2 => State::Decided,
+            _ => return None,
+        };
+        Some(Outcome { source, state, held: r.u32()? != 0, from: r.u64()?, at: r.u64()?, a: r.f64()?, b: r.f64()? })
+    }
+
+    /// `origin`: when the scenario began. A window that is still open counts as far
+    /// as it has come.
+    pub fn verdict(&self, e: &Expect, node: usize, origin: u64, now: u64) -> CheckResult {
+        let seconds = |t: u64| t.saturating_sub(origin) as f64 / 1e12;
+        let decided = self.state == State::Decided;
+        let length = (if decided { self.at } else { now }).saturating_sub(self.from) as f64 / 1e12;
+        let range = |r: &Range, low, high, unit| (r.contains(low) && r.contains(high), show(r, low, high, unit));
+        let when = format!("at {}", moment(seconds(self.at)));
+        let mut at = decided.then(|| seconds(self.at));
+        let (passed, measured) = match &e.check {
+            Expectation::Received { by, .. } => {
+                let limit = origin + picoseconds(*by).unwrap_or(0);
+                let passed = decided && self.at <= limit;
+                if !passed {
+                    at = (now >= limit).then_some(*by);
+                }
+                (passed, if decided { when } else { "not received".into() })
+            }
+            Expectation::NotReceived { .. } => (!decided, if decided { when } else { "not received".into() }),
+            Expectation::Lit { by, .. } => {
+                (self.held, pixels(self.a, self.b) + &if by.is_some() && self.held && decided { format!(" {when}") } else { String::new() })
+            }
+            _ if self.state == State::Waiting || length == 0.0 => (false, "not reached".into()),
+            Expectation::Volts { range: r, .. } => range(r, self.a, self.b, Unit::Volt),
+            Expectation::Amps { range: r, .. } => range(r, self.a / length, self.a / length, Unit::Ampere),
+            Expectation::Frequency { range: r, .. } => {
+                let hertz = (self.a + self.b) / 2.0 / length;
+                range(r, hertz, hertz, Unit::Hertz)
+            }
+            Expectation::Pulses { range: r, .. } => (r.contains(self.a), self.a.to_string()),
+        };
+        CheckResult { text: e.text.clone(), node, passed, measured, at, span: e.origin.clone() }
+    }
+}
+
+fn pixels(fewest: f64, most: f64) -> String {
+    if fewest < most { format!("{fewest}..{most} pixels") } else { format!("{most} pixels") }
+}
+
+/// A moment as it would be written, to the microsecond.
+fn moment(seconds: f64) -> String {
+    let text = format_si(seconds, Unit::Second);
+    let read = nihilo_ir::Quantity::parse(&text).map_or(f64::NAN, |q| q.value);
+    if (read - seconds).abs() < 1e-6 {
+        text
+    } else {
+        format!("{:.6}", seconds).trim_end_matches('0').trim_end_matches('.').to_string() + "s"
+    }
+}
+
+/// Four digits, as anywhere else, unless they would hide on which side of a limit
+/// a value lies.
+fn show(limits: &Range, low: f64, high: f64, unit: Unit) -> String {
+    let one = |v: f64| {
+        let text = format_si(v, unit);
+        let read = nihilo_ir::Quantity::parse(&text).map_or(f64::NAN, |q| q.value);
+        if limits.contains(read) == limits.contains(v) { text } else { format!("{v}{}", unit.symbol()) }
+    };
+    let (low, high) = (one(low), one(high));
+    if low == high { low } else { format!("{low}..{high}") }
+}

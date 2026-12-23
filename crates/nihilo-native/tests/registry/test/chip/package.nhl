@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "A microcontroller small enough to be written down for a test"
+
+part Chip {
+    class mcu
+    brief "Eight pins, a timer, a serial port, an I2C controller"
+    cell io { supply VDD; vih 0.7; vil 0.3; drive 40ohm; pull 45k }
+    pin 1 P0 bidir cell io
+    pin 2 P1 bidir cell io
+    pin 3 P2 bidir cell io
+    pin 4 P3 bidir cell io
+    pin 5 P4 bidir cell io
+    pin 6 P5 bidir cell io
+    pin 7 P6 bidir cell io
+    pin 8 P7 bidir cell io
+    pin 9 VDD power-in operating 1.8V..5.5V
+    pin 10 VSS ground
+    mcu {
+        isa rv32ec
+        flash 16KiB at 0x0
+        ram 2KiB at 0x20000000
+        startup "start.c"
+        linker-script "chip.ld"
+        include "."
+    }
+    behavior "chip.c" { symbol chip; supply VDD on 1.7V off 1.6V }
+    source {
+        maker "None"; mpn "CHIP"; by-hand
+        price 1USD; as-of "2026-12-23"; datasheet "https://example.com/chip.pdf"
+    }
+    footprint "CHIP" { dual 10 pitch 1mm span 6mm pad 1.5mm x 0.6mm }
+    body 5mm x 5mm x 1mm
+}

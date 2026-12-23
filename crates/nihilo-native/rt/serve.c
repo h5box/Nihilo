@@ -1,0 +1,800 @@
+/* serve.c - the process behind a Session of src/session.rs.
+ *
+ * One request, one answer, over the socket that is standard input. A message is
+ * its length (4 bytes, itself not counted), one byte that says what it is, and
+ * numbers in the order of the bytes of this machine. An answer begins with the
+ * present time. While a run takes long, BUSY comes now and then. The end of the
+ * socket is the end of the process. */
+#define _XOPEN_SOURCE 700
+#include "core.h"
+
+#include <errno.h>
+#include <fcntl.h>
+#include <math.h>
+#include <signal.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/time.h>
+#include <unistd.h>
+
+#define PROTOCOL 1
+
+enum { START, RUN, BEGIN, FINISH, ACT, INJECT, HOLD, VOLTS, SNAPSHOT, RESTORE, REPORT, FORGET, REQUESTS };
+enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
+
+static int wire;
+static nh_tape request, answer;
+static char refusal[300];
+static bool started;
+
+/* ---------------------------------------------------------------- messages */
+
+static bool refuse(const char *format, ...) {
+    va_list list;
+    va_start(list, format);
+    vsnprintf(refusal, sizeof refusal, format, list);
+    va_end(list);
+    return false;
+}
+
+static void receive(uint8_t *to, size_t size) {
+    while (size) {
+        ssize_t n = read(wire, to, size);
+        if (n == 0 || (n < 0 && errno != EINTR)) {
+            exit(0);
+        }
+        if (n > 0) {
+            to += n;
+            size -= (size_t)n;
+        }
+    }
+}
+
+static void put(const void *bytes, size_t size) {
+    nh_add(&answer, bytes, size);
+}
+
+static void put_u32(uint32_t v) {
+    put(&v, sizeof v);
+}
+
+static void put_u64(uint64_t v) {
+    put(&v, sizeof v);
+}
+
+static void put_f64(double v) {
+    put(&v, sizeof v);
+}
+
+static void put_text(const void *text, size_t size) {
+    put_u32((uint32_t)size);
+    put(text, size);
+}
+
+/* Room for length, kind and time, which finish_answer() fills in. */
+static void begin_answer(void) {
+    static const uint8_t head[13];
+    answer.length = 0;
+    put(head, sizeof head);
+}
+
+static void send_answer(uint8_t kind) {
+    uint32_t length = (uint32_t)(answer.length - 4);
+    nh_time now = started ? nh_device_at(0)->now : 0;
+    if (answer.length - 4 > UINT32_MAX) {
+        nh_die("an answer of %zu bytes is too long", answer.length);
+    }
+    memcpy(answer.bytes, &length, 4);
+    answer.bytes[4] = kind;
+    memcpy(answer.bytes + 5, &now, 8);
+    for (size_t sent = 0; sent < answer.length;) {
+        ssize_t n = write(wire, answer.bytes + sent, answer.length - sent);
+        if (n < 0 && errno != EINTR) {
+            exit(0);
+        }
+        sent += n > 0 ? (size_t)n : 0;
+    }
+}
+
+/* What is left of a request. `bad`: it was shorter than it should be. */
+typedef struct reader {
+    const uint8_t *at, *end;
+    bool bad;
+} reader;
+
+static const uint8_t *get(reader *r, size_t size) {
+    static const uint8_t nothing[8];
+    if ((size_t)(r->end - r->at) < size) {
+        r->bad = true;
+        r->at = r->end;
+        return size <= sizeof nothing ? nothing : NULL;
+    }
+    r->at += size;
+    return r->at - size;
+}
+
+static uint8_t get_u8(reader *r) {
+    return *get(r, 1);
+}
+
+static uint32_t get_u32(reader *r) {
+    uint32_t v;
+    memcpy(&v, get(r, sizeof v), sizeof v);
+    return v;
+}
+
+static int32_t get_i32(reader *r) {
+    return (int32_t)get_u32(r);
+}
+
+static uint64_t get_u64(reader *r) {
+    uint64_t v;
+    memcpy(&v, get(r, sizeof v), sizeof v);
+    return v;
+}
+
+static double get_f64(reader *r) {
+    double v;
+    memcpy(&v, get(r, sizeof v), sizeof v);
+    return v;
+}
+
+/* A request ends where it should. */
+static bool complete(const reader *r) {
+    return r->bad || r->at != r->end ? refuse("a request of the wrong length") : true;
+}
+
+/* ------------------------------------------------------------ watching over */
+
+static volatile sig_atomic_t beat;
+static int patience; /* quarters of a second of computing in one place */
+
+static void say_where(const char *what) {
+    char text[400];
+    const char *path = nh_here.path, *place = nh_here.what;
+    int n = snprintf(text, sizeof text, "%s%s%s: %s\n", place ? place : "the runtime", path ? " of " : "",
+                     path ? path : "", what);
+    if (write(2, text, (size_t)n) < 0) {
+        _exit(4);
+    }
+}
+
+static void on_tick(int signal) {
+    static uint64_t seen;
+    static int still;
+    (void)signal;
+    still = nh_here.count == seen ? still + 1 : 0;
+    seen = nh_here.count;
+    beat = 1;
+    if (patience && still >= patience && nh_here.what) {
+        say_where("does not come to an end");
+        _exit(3);
+    }
+}
+
+static void on_crash(int number) {
+    say_where(number == SIGFPE   ? "division by zero"
+              : number == SIGILL ? "gave up"
+                                 : "access to memory that is not there");
+    signal(number, SIG_DFL);
+    raise(number);
+}
+
+void nh_breathe(void) {
+    if (beat) {
+        beat = 0;
+        begin_answer();
+        send_answer(BUSY);
+    }
+}
+
+static void watch(void) {
+    static uint8_t stack[32768];
+    stack_t other = {.ss_sp = stack, .ss_size = sizeof stack};
+    struct sigaction tick = {.sa_handler = on_tick, .sa_flags = SA_RESTART};
+    struct itimerval quarter = {{0, 250000}, {0, 250000}};
+    signal(SIGPIPE, SIG_IGN);
+    sigaction(SIGPROF, &tick, NULL);
+    setitimer(ITIMER_PROF, &quarter, NULL);
+#ifndef __SANITIZE_ADDRESS__
+    static const int crashes[] = {SIGSEGV, SIGBUS, SIGFPE, SIGILL};
+    struct sigaction crash = {.sa_handler = on_crash, .sa_flags = SA_ONSTACK};
+    sigaltstack(&other, NULL);
+    for (size_t i = 0; i < sizeof crashes / sizeof *crashes; i++) {
+        sigaction(crashes[i], &crash, NULL);
+    }
+#else
+    (void)other;
+    (void)on_crash;
+#endif
+}
+
+/* ------------------------------------------------------------------ report */
+
+static void put_log(nh_device *d) {
+    const nh_tape *t = nh_tape_at(d, NH_LOG);
+    nh_line line;
+    put_u64(d->lines);
+    for (size_t i = 0; i < t->length; i += sizeof line + line.length) {
+        memcpy(&line, t->bytes + i, sizeof line);
+        put_u64(line.at);
+        put_u32((uint32_t)line.part);
+        put_u32(line.fault);
+        put_text(t->bytes + i + sizeof line, line.length);
+    }
+    put_u64(d->lines_lost);
+}
+
+static void put_consoles(nh_device *d) {
+    for (int part = 0; part < nh_board.parts; part++) {
+        const nh_tape *t = nh_console_at(d, part);
+        put_text(t->bytes, t->length);
+    }
+}
+
+static void put_stats(nh_device *d) {
+    size_t nets = (size_t)nh_board.nets, pins = (size_t)nh_board.pins, parts = (size_t)nh_board.parts;
+    nh_net_stats *n = calloc(nets + 1, sizeof *n);
+    nh_pin_stats *p = calloc(pins + 1, sizeof *p);
+    nh_part_stats *q = calloc(parts + 1, sizeof *q);
+    nh_supply_stats s = {0, 0, 0};
+    if (!n || !p || !q) {
+        nh_die("out of memory");
+    }
+    nh_circuit_stats(nh_circuit_at(d), d->now, n, p, q, &s);
+    put(&s, sizeof s);
+    put(q, parts * sizeof *q);
+    put(p, pins * sizeof *p);
+    put(n, nets * sizeof *n);
+    free(n);
+    free(p);
+    free(q);
+}
+
+static void put_core(nh_device *d) {
+    const nh_firmware *f = nh_program;
+    put_u32(f && nh_board.mcu >= 0);
+    if (f && nh_board.mcu >= 0) {
+        put_u64(nh_core_busy(d));
+        put_u64(d->instructions);
+        put_u32(d->sp_min);
+        put_u32(nh_program_bytes);
+        put_u32(f->flash_size);
+        put_u32(f->ram_base);
+        put_u32(f->ram_size);
+        put_u32(f->stack_limit);
+    }
+}
+
+static void put_shot(const nh_shot *s, const uint8_t *pixels) {
+    put(s, sizeof *s);
+    put_text(pixels, (size_t)s->width * s->height * s->channels);
+}
+
+/* What was recorded, then what every display shows now. */
+static void put_pictures(nh_device *d) {
+    const nh_tape *t = nh_tape_at(d, NH_PICTURES);
+    nh_shot s;
+    for (size_t i = 0, size; i < t->length; i += sizeof s + size) {
+        memcpy(&s, t->bytes + i, sizeof s);
+        size = (size_t)s.width * s.height * s.channels;
+        put_u32(1);
+        put_shot(&s, t->bytes + i + sizeof s);
+    }
+    for (int part = 0; part < nh_board.parts; part++) {
+        nh_frame f;
+        uint64_t last = nh_part_at(d, part)->picture;
+        if (last) {
+            memcpy(&s, t->bytes + last - 1, sizeof s);
+        }
+        if (!nh_parts[part].model || !nh_parts[part].model->frame || (last && s.at == d->now)) {
+            continue;
+        }
+        if (nh_picture(d, part, &f)) {
+            s = (nh_shot){d->now, part, f.width, f.height, f.rgb ? 3 : 1};
+            put_u32(1);
+            put_shot(&s, f.pixels);
+        }
+    }
+    put_u32(0);
+}
+
+/* Every curve goes on to the present moment. */
+static void put_curves(nh_device *d) {
+    const nh_tape *traced = nh_tape_at(d, NH_TRACED);
+    put_u32((uint32_t)(traced->length / sizeof(int32_t)));
+    for (size_t i = 0; i < traced->length; i += sizeof(int32_t)) {
+        int32_t net;
+        memcpy(&net, traced->bytes + i, sizeof net);
+        const nh_tape *t = nh_curve_at(d, net);
+        nh_point last = {d->now, nh_circuit_volts(nh_circuit_at(d), d->now, net)}, recorded;
+        memcpy(&recorded, t->bytes + t->length - sizeof recorded, sizeof recorded);
+        bool more = recorded.at < last.at;
+        put_u32((uint32_t)net);
+        put_u32((uint32_t)(t->length + (more ? sizeof last : 0)));
+        put(t->bytes, t->length);
+        put(&last, more ? sizeof last : 0);
+    }
+}
+
+static bool report(reader *r) {
+    if (!complete(r)) {
+        return false;
+    }
+    for (int node = 0; node < nh_nodes; node++) {
+        nh_device *d = nh_device_at(node);
+        put_u64(d->origin);
+        put_u64(d->counted_from);
+        put_log(d);
+        put_consoles(d);
+        put_stats(d);
+        put_core(d);
+        put_pictures(d);
+        put_curves(d);
+        const nh_tape *seen = nh_tape_at(d, NH_SEEN);
+        put_text(seen->bytes, seen->length);
+    }
+    return true;
+}
+
+/* How every expectation stands, then the report. */
+static bool finish(reader *r) {
+    for (int node = 0; node < nh_nodes; node++) {
+        nh_device *d = nh_device_at(node);
+        size_t count = nh_tape_at(d, NH_CHECKS)->length / sizeof(nh_check);
+        put_u32((uint32_t)count);
+        for (size_t i = 0; i < count; i++) {
+            nh_check k = nh_check_so_far(d, i);
+            put_u32((uint32_t)k.source);
+            put_u32((uint32_t)k.state);
+            put_u32((uint32_t)k.held);
+            put_u64(k.from);
+            put_u64(k.at);
+            put_f64(k.a);
+            put_f64(k.b);
+        }
+    }
+    return report(r);
+}
+
+/* --------------------------------------------------------------- requests */
+
+/* The devices a request is for: one, or all of them for -1. */
+static bool get_nodes(reader *r, int *first, int *last) {
+    int node = get_i32(r);
+    if (node < -1 || node >= nh_nodes) {
+        return refuse("there is no node %d", node);
+    }
+    *first = node < 0 ? 0 : node;
+    *last = node < 0 ? nh_nodes - 1 : node;
+    return true;
+}
+
+static bool in_range(const char *what, int index, int count) {
+    return index >= 0 && index < count ? true : refuse("there is no %s %d", what, index);
+}
+
+static const double *get_values(reader *r, int count, double **copy) {
+    const uint8_t *bytes = count ? get(r, (size_t)count * sizeof(double)) : NULL;
+    double *values = calloc((size_t)count + 1, sizeof *values);
+    if (!values) {
+        nh_die("out of memory");
+    }
+    if (bytes) {
+        memcpy(values, bytes, (size_t)count * sizeof *values);
+    }
+    *copy = values;
+    return values;
+}
+
+static bool start(reader *r) {
+    nh_setup s = {.fidelity = get_u8(r) ? NH_EXACT : NH_FAST};
+    uint32_t nodes = get_u32(r);
+    int chain = get_i32(r);
+    nh_backwards = get_u8(r);
+    nh_witness = get_u8(r);
+    patience = (int)get_u32(r);
+    s.ambient = get_f64(r);
+    double *params, *knobs, *values;
+    s.params = get_values(r, nh_board.params, &params);
+    s.knobs = get_values(r, nh_board.knobs, &knobs);
+    s.values = get_values(r, nh_board.values, &values);
+    bool good = complete(r) && (nodes >= 1 && nodes <= 64 ? true : refuse("%u devices", nodes)) &&
+                (chain < 0 || in_range("part", chain, nh_board.parts));
+    if (good && chain >= 0 && !(nh_parts[chain].model && nh_parts[chain].model->console)) {
+        good = refuse("`%s` is not a terminal", nh_parts[chain].path);
+    }
+    if (good) {
+        nh_chain = chain;
+        nh_make_devices((int)nodes);
+        for (int i = 0; i < nh_nodes; i++) {
+            nh_device_at(i)->node = i;
+            nh_start(nh_device_at(i), &s);
+        }
+        started = true;
+    }
+    free(params);
+    free(knobs);
+    free(values);
+    return good;
+}
+
+static bool run(reader *r) {
+    nh_time until = get_u64(r);
+    if (!complete(r)) {
+        return false;
+    }
+    if (until < nh_device_at(0)->now) {
+        return refuse("that moment is over");
+    }
+    nh_run(until);
+    return true;
+}
+
+/* A step without its time; the bytes to send stay in the request. */
+static bool get_step(reader *r, nh_step *s, const uint8_t **text) {
+    s->act = get_u8(r);
+    s->index = get_i32(r);
+    s->value = get_f64(r);
+    s->span = get_u64(r);
+    s->length = get_u32(r);
+    *text = get(r, s->length);
+    if (r->bad || !*text) {
+        return refuse("a step of the wrong length");
+    }
+    if (!isfinite(s->value) || s->span > NH_NEVER / 4) {
+        return refuse("a value that is not a number");
+    }
+    switch (s->act) {
+    case NH_SET:
+    case NH_PULSE:
+        return in_range("stimulus", s->index, nh_board.knobs);
+    case NH_PARAM:
+        return in_range("element parameter", s->index, nh_board.params);
+    case NH_AMBIENT:
+        return true;
+    case NH_SEND:
+        if (!in_range("part", s->index, nh_board.parts)) {
+            return false;
+        }
+        if (nh_parts[s->index].model && nh_parts[s->index].model->console) {
+            return true;
+        }
+        return refuse("`%s` is not a terminal", nh_parts[s->index].path);
+    default:
+        return refuse("there is no action %d", s->act);
+    }
+}
+
+static bool act(reader *r) {
+    int first, last;
+    nh_step s = {0};
+    const uint8_t *text;
+    if (!get_nodes(r, &first, &last) || !get_step(r, &s, &text) || !complete(r)) {
+        return false;
+    }
+    for (int i = first; i <= last; i++) {
+        nh_device *d = nh_device_at(i);
+        d->acted = d->now;
+        nh_do(d, &s, text);
+    }
+    return true;
+}
+
+static bool get_steps(reader *r, nh_time origin) {
+    for (uint32_t count = get_u32(r); count; count--) {
+        int first, last;
+        nh_step s = {0};
+        const uint8_t *text;
+        if (!get_nodes(r, &first, &last)) {
+            return false;
+        }
+        nh_time at = get_u64(r);
+        if (!get_step(r, &s, &text)) {
+            return false;
+        }
+        s.at = origin + at;
+        for (int i = first; i <= last; i++) {
+            nh_tape *texts = nh_tape_at(nh_device_at(i), NH_TEXTS);
+            s.text = (uint32_t)texts->length;
+            nh_add(texts, text, s.length);
+            nh_add(nh_tape_at(nh_device_at(i), NH_STEPS), &s, sizeof s);
+        }
+    }
+    return true;
+}
+
+static bool sensible(const nh_check *k) {
+    if (k->kind < NH_RECEIVED || k->kind > NH_LIT) {
+        return refuse("there is no expectation %d", k->kind);
+    }
+    if (k->kind == NH_VOLTS || k->kind == NH_EDGES) {
+        return in_range("net", k->index, nh_board.nets);
+    }
+    if (!in_range("part", k->index, nh_board.parts)) {
+        return false;
+    }
+    if (k->kind == NH_LIT && !(nh_parts[k->index].model && nh_parts[k->index].model->frame)) {
+        return refuse("`%s` is not a display", nh_parts[k->index].path);
+    }
+    return true;
+}
+
+static bool get_checks(reader *r, nh_time origin) {
+    for (uint32_t count = get_u32(r); count; count--) {
+        int first, last;
+        nh_check k = {.a = 0, .b = 0};
+        if (!get_nodes(r, &first, &last)) {
+            return false;
+        }
+        k.source = get_i32(r);
+        k.kind = get_u8(r);
+        k.index = get_i32(r);
+        k.from = origin + get_u64(r);
+        k.to = origin + get_u64(r);
+        k.low = get_f64(r);
+        k.high = get_f64(r);
+        k.length = get_u32(r);
+        const uint8_t *text = get(r, k.length);
+        if (r->bad || !text || !sensible(&k)) {
+            return *refusal ? false : refuse("an expectation of the wrong length");
+        }
+        if (k.kind == NH_LIT) {
+            k.a = INFINITY;
+            k.b = -INFINITY;
+        }
+        for (int i = first; i <= last; i++) {
+            nh_tape *texts = nh_tape_at(nh_device_at(i), NH_TEXTS);
+            k.text = (uint32_t)texts->length;
+            nh_add(texts, text, k.length);
+            nh_add(nh_tape_at(nh_device_at(i), NH_CHECKS), &k, sizeof k);
+        }
+    }
+    return true;
+}
+
+static bool get_traced(reader *r) {
+    for (uint32_t count = get_u32(r); count; count--) {
+        int32_t net = get_i32(r);
+        if (r->bad || !in_range("net", net, nh_board.nets)) {
+            return *refusal ? false : refuse("a list of nets of the wrong length");
+        }
+        for (int i = 0; i < nh_nodes; i++) {
+            nh_add(nh_tape_at(nh_device_at(i), NH_TRACED), &net, sizeof net);
+        }
+    }
+    return true;
+}
+
+static bool begin(reader *r) {
+    nh_time length = get_u64(r), origin = nh_device_at(0)->now;
+    double ambient = get_f64(r);
+    nh_time look_every = get_u64(r);
+    for (int i = 0; i < nh_nodes; i++) {
+        nh_clear_story(nh_device_at(i));
+    }
+    bool good = get_traced(r) && get_steps(r, origin) && get_checks(r, origin) && complete(r);
+    for (int i = 0; i < nh_nodes; i++) {
+        nh_device *d = nh_device_at(i);
+        if (!good) {
+            nh_clear_story(d);
+        }
+        nh_begin(d, length, ambient, look_every);
+    }
+    return good;
+}
+
+static bool inject(reader *r) {
+    int first, last, net;
+    if (!get_nodes(r, &first, &last)) {
+        return false;
+    }
+    net = get_i32(r);
+    nh_injection what;
+    memset(&what, 0, sizeof what); /* the circuit keeps it, padding included */
+    what.kind = get_u8(r);
+    what.volts = get_f64(r);
+    what.amplitude = get_f64(r);
+    what.hertz = get_f64(r);
+    what.farads = get_f64(r);
+    what.ohms = get_f64(r);
+    if (!complete(r) || !in_range("net", net, nh_board.nets) ||
+        !in_range("injection", what.kind, NH_INJ_DISCHARGE + 1)) {
+        return false;
+    }
+    for (int i = first; i <= last; i++) {
+        nh_device *d = nh_device_at(i);
+        nh_circuit_inject(nh_circuit_at(d), d->now, net, &what);
+        nh_disturbed(d);
+        d->acted = d->now;
+    }
+    return true;
+}
+
+static bool hold(reader *r) {
+    int first, last;
+    if (!get_nodes(r, &first, &last)) {
+        return false;
+    }
+    bool on = get_u8(r);
+    if (!complete(r)) {
+        return false;
+    }
+    if (nh_board.mcu < 0) {
+        return refuse("there is no microcontroller");
+    }
+    for (int i = first; i <= last; i++) {
+        nh_device_at(i)->acted = nh_device_at(i)->now;
+        nh_hold(nh_device_at(i), on);
+    }
+    return true;
+}
+
+static bool volts(reader *r) {
+    int node = get_i32(r), net = get_i32(r);
+    if (!complete(r) || !in_range("node", node, nh_nodes) || !in_range("net", net, nh_board.nets)) {
+        return false;
+    }
+    nh_device *d = nh_device_at(node);
+    put_f64(nh_circuit_volts(nh_circuit_at(d), d->now, net));
+    return true;
+}
+
+static bool forget(reader *r) {
+    if (!complete(r)) {
+        return false;
+    }
+    for (int i = 0; i < nh_nodes; i++) {
+        nh_forget(nh_device_at(i));
+    }
+    return true;
+}
+
+/* -------------------------------------------------------------- snapshots */
+
+/* Terminal of the chain, then block and tapes of every device. */
+static bool snapshot(reader *r) {
+    if (!complete(r)) {
+        return false;
+    }
+    put_u32((uint32_t)nh_chain);
+    for (int node = 0; node < nh_nodes; node++) {
+        const nh_device *d = nh_device_at(node);
+        put(d, nh_at.size);
+        for (int i = 0; i < nh_tape_count(); i++) {
+            put_u64(nh_tape_at(d, i)->length);
+        }
+        for (int i = 0; i < nh_tape_count(); i++) {
+            put(nh_tape_at(d, i)->bytes, nh_tape_at(d, i)->length);
+        }
+    }
+    return true;
+}
+
+/* Skips one device; false when it is not all there. */
+static bool skip_device(reader *r) {
+    uint64_t total = 0;
+    get(r, nh_at.size);
+    for (int i = 0; i < nh_tape_count(); i++) {
+        uint64_t length = get_u64(r);
+        if (r->bad || length > (uint64_t)(r->end - r->at) - total) {
+            return false;
+        }
+        total += length;
+    }
+    get(r, total);
+    return !r->bad;
+}
+
+static void load_device(reader *r, nh_device *d) {
+    memcpy(d, get(r, nh_at.size), nh_at.size);
+    reader lengths = *r;
+    get(r, (size_t)nh_tape_count() * sizeof(uint64_t));
+    for (int i = 0; i < nh_tape_count(); i++) {
+        nh_tape *t = nh_tape_at(d, i);
+        size_t length = get_u64(&lengths);
+        t->length = 0;
+        nh_add(t, get(r, length), length);
+    }
+}
+
+static bool restore(reader *r) {
+    int chain = get_i32(r);
+    reader ahead = *r;
+    for (int i = 0; i < nh_nodes; i++) {
+        if (!skip_device(&ahead)) {
+            return refuse("this snapshot is from another image or number of devices");
+        }
+    }
+    if (!complete(&ahead) || chain < -1 || chain >= nh_board.parts) {
+        return refuse("this snapshot is from another image or number of devices");
+    }
+    nh_chain = chain;
+    for (int i = 0; i < nh_nodes; i++) {
+        load_device(r, nh_device_at(i));
+    }
+    nh_recover();
+    return true;
+}
+
+/* -------------------------------------------------------------------- main */
+
+/* Who is speaking: protocol, design, sizes, and what each part can do. */
+static void greet(void) {
+    begin_answer();
+    put("nihilo", 6);
+    put_u32(PROTOCOL);
+    put_text(nh_board.identity, strlen(nh_board.identity));
+    put_u32((uint32_t)nh_board.params);
+    put_u32((uint32_t)nh_board.knobs);
+    put_u32((uint32_t)nh_board.values);
+    put_u32((uint32_t)nh_board.pins);
+    put_u32((uint32_t)nh_board.nets);
+    put_u32((uint32_t)nh_board.parts);
+    for (int i = 0; i < nh_board.parts; i++) {
+        const nh_model *m = nh_parts[i].model;
+        uint8_t talents = (uint8_t)((m && m->console ? 1 : 0) | (m && m->frame ? 2 : 0));
+        put(&talents, 1);
+    }
+    send_answer(DONE);
+}
+
+static void serve(void) {
+    static bool (*const handlers[REQUESTS])(reader *) = {
+        [START] = start,       [RUN] = run,         [BEGIN] = begin,   [FINISH] = finish,
+        [ACT] = act,           [INJECT] = inject,   [HOLD] = hold,     [VOLTS] = volts,
+        [SNAPSHOT] = snapshot, [RESTORE] = restore, [REPORT] = report, [FORGET] = forget,
+    };
+    uint32_t length;
+    receive((uint8_t *)&length, sizeof length);
+    request.length = 0;
+    if (length > request.room) {
+        free(request.bytes);
+        request.bytes = malloc(length);
+        request.room = request.bytes ? length : 0;
+    }
+    if (!length || !request.bytes) {
+        nh_die("a request of %u bytes", length);
+    }
+    receive(request.bytes, length);
+    reader r = {request.bytes + 1, request.bytes + length, false};
+    uint8_t what = request.bytes[0];
+    bool good;
+    *refusal = 0;
+    begin_answer();
+    if (what >= REQUESTS || started != (what != START)) {
+        good = refuse("request %d comes at the wrong time", what);
+    } else {
+        good = handlers[what](&r);
+    }
+    nh_here.what = NULL;
+    const char *trouble = nh_trouble();
+    if (trouble || !good) {
+        begin_answer();
+        put(trouble ? trouble : refusal, strlen(trouble ? trouble : refusal));
+    }
+    bool unsolved = trouble && nh_unsolved();
+    send_answer(unsolved ? UNSOLVED : trouble ? STUCK : good ? DONE : REFUSED);
+}
+
+/* Whatever a model prints goes to standard error, not into the protocol. */
+static void take_wire(void) {
+    int nothing = open("/dev/null", O_RDWR);
+    wire = fcntl(0, F_DUPFD, 3);
+    if (wire < 0 || nothing < 0 || dup2(nothing, 0) < 0 || dup2(2, 1) < 0) {
+        nh_die("no way to answer");
+    }
+    setvbuf(stdout, NULL, _IOLBF, 0);
+}
+
+int main(void) {
+    take_wire();
+    watch();
+    nh_lay_out();
+    greet();
+    for (;;) {
+        serve();
+    }
+}
