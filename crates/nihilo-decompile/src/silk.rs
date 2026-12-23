@@ -312,19 +312,23 @@ impl Letters {
             let p = (mirror * p.0, p.1);
             (c * p.0 - s * p.1, s * p.0 + c * p.1)
         };
+        let run_lines: Vec<Vec<Line>> = run.iter().map(|p| p.lines.iter().map(|(a, b)| (level(*a), level(*b))).collect()).collect();
+        let tall = |r: Rect| r.max.1 - r.min.1;
+        let tallest = run_lines.iter().map(|l| tall(bounds(l))).fold(0.0, f64::max);
         let mut texts: Vec<Vec<Vec<Line>>> = Vec::new();
         // Around the last text and its last letter.
         let (mut line, mut last) = (NOTHING, NOTHING);
-        for piece in run {
-            let lines: Vec<Line> = piece.lines.iter().map(|(a, b)| (level(*a), level(*b))).collect();
+        for lines in run_lines {
             let own = bounds(&lines);
             let Some(text) = texts.last_mut() else {
                 texts.push(vec![lines]);
                 (line, last) = (own, own);
                 continue;
             };
-            let height = (line.max.1 - line.min.1).max(own.max.1 - own.min.1);
-            let same_line = own.min.1 < line.max.1 + 0.4 * height && own.max.1 > line.min.1 - 0.4 * height;
+            let height = tall(line).max(tall(own));
+            // From the foot of a `y` to the top of a bracket is less than two capitals.
+            let same_line =
+                own.min.1 < line.max.1 + 0.4 * height && own.max.1 > line.min.1 - 0.4 * height && tall(around(line, own)) < 1.7 * tallest;
             let shared = last.max.0.min(own.max.0) - last.min.0.max(own.min.0);
             let narrow = (last.max.0 - last.min.0).min(own.max.0 - own.min.0);
             // The bars of an H only meet the line between them.
@@ -487,9 +491,11 @@ fn choose_zeros(read: &mut [Vec<Reading>]) {
     }
 }
 
-/// Whether a writing may say a text: in many hands `O` and `0` are the same.
+/// Whether a writing may say a text: in many hands `O` and `0` are the same, or `S` and
+/// `5`.
 pub fn may_say(w: &Writing, text: &str) -> bool {
-    w.readings.len() == text.chars().count() && w.readings.iter().zip(text.chars()).all(|(r, c)| r.contains(&c))
+    let letters = || text.chars().filter(|c| *c != ' ');
+    w.readings.len() == letters().count() && w.readings.iter().zip(letters()).all(|(r, c)| r.contains(&c))
 }
 
 /// A designator, if a writing can be one: letters are read as letters and digits as
@@ -572,6 +578,18 @@ mod tests {
             let file = drawn(&[("R4", (10.0, 10.0), 90.0, 1.0), ("R 5", (10.0, next), 90.0, 1.0)], Layer::Top);
             let found: Vec<String> = read(&file, Layer::Top).into_iter().map(|w| w.text).collect();
             assert_eq!(found, ["R4", "R 5"], "{gap} mm");
+        }
+    }
+
+    #[test]
+    fn texts_above_each_other() {
+        for (dx, dy) in [(0.0, 1.2), (1.01, 1.29), (-1.0, 1.3), (0.5, -1.25), (0.0, 2.0)] {
+            for rot in [0.0, 90.0] {
+                let turned = if rot == 0.0 { (dx, dy) } else { (-dy, dx) };
+                let file = drawn(&[("C2", (10.0, 10.0), rot, 1.0), ("C4", (10.0 + turned.0, 10.0 + turned.1), rot, 1.0)], Layer::Top);
+                let found: Vec<String> = read(&file, Layer::Top).into_iter().map(|w| w.text).collect();
+                assert_eq!(found, ["C2", "C4"], "{dx}, {dy} mm at {rot}");
+            }
         }
     }
 

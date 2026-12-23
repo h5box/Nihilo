@@ -1,5 +1,6 @@
 //! Writes the source a person would have written.
 
+mod analog;
 mod chains;
 mod names;
 mod plane;
@@ -303,6 +304,10 @@ impl Sheet<'_> {
             });
         }
         for (pin, net) in ends {
+            if let Some(volts) = self.measured(pin.0, pin.1) {
+                let volts = (volts * 100.0).round() / 100.0;
+                lines.push(format!("// ASSUMED: this pin measures a voltage; {volts}V may be too little for a digital high."));
+            }
             self.wire(pin, net, &own, state, &mut lines);
         }
         for p in &own {

@@ -4,7 +4,7 @@
 
 mod common;
 
-use common::compare::{compiled, difference, keep, keep_files, other_text, rendered, text};
+use common::compare::{compiled, difference, keep, keep_files, other_error, other_text, rendered, text};
 use common::devices::{design, sentinel, source};
 use common::kicad::{SETTINGS, plot};
 use common::scratch;
@@ -38,7 +38,7 @@ fn back(name: &str, old: &Design, l: &Layout, files: &Files) -> Result<Design, S
     let new = compiled(&found);
     let told = || format!("{}\n{}\n{}", text(&found, "hw/main.nhl"), rendered(&found.notes), new.diags.render(&new.sources));
     let design = new.design.as_ref().ok_or_else(told)?;
-    match difference(old, l, design).or_else(|| other_text(old, l, design)) {
+    match difference(old, l, design).or_else(|| other_text(old, l, design)).or_else(|| other_error(old, design, &[])) {
         Some(what) => Err(format!("{what}\n{}", told())),
         None => Ok(design.clone()),
     }

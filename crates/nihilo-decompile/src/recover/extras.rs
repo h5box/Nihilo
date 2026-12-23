@@ -10,6 +10,7 @@ use crate::parts::Found;
 use crate::silk::{self, Writing};
 use crate::source::{Look, ScrewHole, Text};
 use crate::wiring::Wiring;
+use nihilo_geom::Point;
 use nihilo_ir::{Diag, Diags, Layer};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -28,16 +29,16 @@ fn is_text(text: &str) -> bool {
 
 /// Texts of the board itself: neither designators nor values, nor what is written
 /// beside it.
-pub fn texts(board: &Board, writings: &[Writing], found: &Found, notes: &mut Diags) -> Vec<Text> {
-    let Outline { min, width, height, .. } = board.outline;
+pub fn texts(outline: &Outline, writings: &[Writing], found: &Found, notes: &mut Diags) -> Vec<Text> {
+    let Outline { min, width, height, .. } = *outline;
     let on_board = |w: &&Writing| (min.0..=min.0 + width).contains(&w.at.0) && (min.1..=min.1 + height).contains(&w.at.1);
-    let same = |a: &str, b: &str| a.eq_ignore_ascii_case(b);
-    let designators = || found.parts.iter().map(|p| &p.designator).chain(found.list.iter().map(|l| &l.designator));
-    let says =
-        |text: &str| designators().any(|d| same(d, text)) || found.list.iter().any(|l| same(&l.value, text) || same(&l.footprint, text));
+    let designators = found.parts.iter().map(|p| &p.designator).chain(found.list.iter().map(|l| &l.designator));
+    let listed: BTreeSet<&str> =
+        designators.chain(found.list.iter().flat_map(|l| [&l.value, &l.footprint])).map(String::as_str).filter(|t| !t.is_empty()).collect();
+    let says = |text: &str| listed.iter().any(|l| l.eq_ignore_ascii_case(text));
     let of_part = |w: &Writing| {
         says(&w.text)
-            || designators().any(|d| silk::may_say(w, d))
+            || listed.iter().any(|l| silk::may_say(w, l))
             // Of neighbours in a row.
             || w.text.contains(' ') && w.text.split(' ').all(says)
             // Of a part that was not found.
@@ -97,9 +98,14 @@ pub fn screw_holes(board: &Board, found: &Found, notes: &mut Diags) -> Vec<Screw
     let bare = board.holes.iter().enumerate().filter(|(i, h)| !used.contains(i) && is_screw_hole(board, *i, h.plated));
     for h in bare.map(|(_, h)| h).chain(&board.outline.holes) {
         let at = crate::search::middle(h);
-        let shown = format!("{:.2}, {:.2} mm", at.0 - min.0, at.1 - min.1);
+        let place = |at: Point| format!("{:.2}, {:.2} mm", at.0 - min.0, at.1 - min.1);
+        let shown = place(at);
         if out.iter().any(|o: &ScrewHole| distance(o.at, at) < 0.05) {
             continue;
+        }
+        if let Some(o) = out.iter().find(|o| distance(o.at, at) < h.diameter) {
+            let text = format!("the holes at {} and {shown} overlap", place(o.at));
+            notes.push(Diag::warning("D007", text).help("one of them may be damaged in the files, or be of another version of the board"));
         }
         let nearest = SIZES.iter().min_by(|a, b| (a.1 - h.diameter).abs().total_cmp(&(b.1 - h.diameter).abs())).expect("three sizes");
         let off = (nearest.1 - h.diameter).abs();
@@ -196,6 +202,7 @@ pub fn look(files: &[File]) -> Look {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tables::Listed;
 
     #[test]
     fn drawings_are_no_texts() {
@@ -205,5 +212,25 @@ mod tests {
         for text in ["IN", "TX", "5V", "GND", "REV_A2", "Relay 1"] {
             assert!(is_text(text), "{text}");
         }
+    }
+
+    #[test]
+    fn values_are_no_texts_of_the_board() {
+        let writing = |readings: &[&str], y: f64| Writing {
+            text: readings.iter().map(|r| r.chars().next().unwrap()).collect(),
+            at: (5.0, y),
+            rot: 0.0,
+            height: 1.0,
+            layer: Layer::Top,
+            exact: false,
+            readings: readings.iter().map(|r| r.chars().collect()).collect(),
+        };
+        let written =
+            [writing(&["5S", "U", "P", "P", "4", "0O"], 1.0), writing(&["5S", "P", "A", "R", "E"], 2.0), writing(&["R", "1"], 3.0)];
+        let listed = Listed { designator: "P3".into(), value: "SUPP40".into(), ..Default::default() };
+        let found = Found { parts: Vec::new(), list: vec![listed] };
+        let outline = Outline { min: (0.0, 0.0), width: 10.0, height: 10.0, corner: 0.0, holes: Vec::new() };
+        let texts = texts(&outline, &written, &found, &mut Diags::default());
+        assert_eq!(texts.iter().map(|t| t.text.as_str()).collect::<Vec<_>>(), ["5PARE"]);
     }
 }

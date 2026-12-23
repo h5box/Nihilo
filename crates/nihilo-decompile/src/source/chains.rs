@@ -35,7 +35,7 @@ pub(super) struct Written {
 
 impl Sheet<'_> {
     /// `mcu.PD7`, or the port of a module that the pin hangs on.
-    fn pin(&self, p: usize, pin: usize) -> String {
+    pub(super) fn pin(&self, p: usize, pin: usize) -> String {
         if let Some(m) = self.module_of(p)
             && let Some((port, _)) = self.modules[m].ports.iter().find(|(_, net)| self.wiring.of[p][pin] == Some(*net))
         {
@@ -80,10 +80,7 @@ impl Sheet<'_> {
             for need in &self.library.types[part.ty].def.needs {
                 let Need::Decoupling { pin, farads, within_mm } = *need else { continue };
                 let Some(net) = self.wiring.of[q][pin] else { continue };
-                let value = |c: usize| {
-                    let p = &self.found.parts[c];
-                    p.rows.first().and_then(|r| crate::values::loose(self.library.types[p.ty].rows[*r].get("value"))).unwrap_or(0.0)
-                };
+                let value = |c: usize| self.value(c).unwrap_or(0.0);
                 let serves = |c: &usize| {
                     let ends = &self.wiring.of[*c];
                     self.def(*c).class == PartClass::Capacitor
@@ -109,6 +106,12 @@ impl Sheet<'_> {
         out
     }
 
+    /// In ohms or farads, if the registry knows the product.
+    pub(super) fn value(&self, p: usize) -> Option<f64> {
+        let part = &self.found.parts[p];
+        crate::values::loose(self.library.types[part.ty].rows[*part.rows.first()?].get("value"))
+    }
+
     /// Middle of the first pad of a pin.
     fn pin_at(&self, p: usize, pin: usize) -> Point {
         let part = &self.found.parts[p];
@@ -128,7 +131,7 @@ impl Sheet<'_> {
     /// to the chip.
     pub(super) fn wire(&self, at: (usize, usize), net: usize, own: &[usize], state: &mut Written, lines: &mut Vec<String>) {
         let n = &self.wiring.nets[net];
-        let pin = self.pin(at.0, at.1);
+        let pin = self.end(at.0, at.1);
         let next = |q: &usize| self.passes(*q).is_some() && !state.parts.contains(q);
         if let Some(name) = &n.name {
             let on_it = |q: &usize| n.kind == Kind::Signal && self.wiring.of[*q].contains(&Some(net));
@@ -153,7 +156,7 @@ impl Sheet<'_> {
             state.nets.remove(&net);
             lines.push(self.chain(q, &[], state).text());
         } else {
-            lines.push(format!("{pin} -- {}", self.pin(q, other)));
+            lines.push(format!("{pin} -- {}", self.end(q, other)));
         }
     }
 
@@ -188,7 +191,7 @@ impl Sheet<'_> {
             }
             let (q, entered) = self.wiring.nets[net].pins.iter().copied().find(|x| *x != (at, pin))?;
             if end(q, !forward) != Some(entered) || state.parts.contains(&q) {
-                row.put(self.pin(q, entered), forward);
+                row.put(self.end(q, entered), forward);
                 return None;
             }
             q

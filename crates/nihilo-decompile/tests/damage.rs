@@ -4,7 +4,7 @@
 mod common;
 
 use common::busy;
-use common::compare::{compiled, difference};
+use common::compare::{compiled, difference, keep_files};
 use common::devices::{design, source};
 use common::factory::{Labels, PLAIN, Style, files};
 use common::layout::{Dice, Wish, lay_out};
@@ -228,6 +228,7 @@ fn flips(seeds: std::ops::Range<u64>) -> (usize, usize, usize) {
                 None => right += 1,
                 Some(what) if found.notes.0.iter().all(|d| ["D011", "D016"].contains(&d.code.as_str())) => {
                     println!("seed {seed}: {what}");
+                    keep_files(&bad, &format!("flipped-{seed}"));
                     silent += 1;
                 }
                 Some(_) => {}
@@ -242,10 +243,15 @@ fn flipped_bits() {
     flips(0..12);
 }
 
-/// `cargo test --release -p nihilo-decompile --test damage -- --ignored --nocapture`
+/// `cargo test --release -p nihilo-decompile --test damage -- --ignored --nocapture`.
+/// NIHILO_SEEDS=100..200 picks sets, NIHILO_OUT keeps those that fooled the reader.
 #[test]
 #[ignore = "takes minutes"]
 fn many_flipped_bits() {
-    let (refused, right, silent) = flips(100..1100);
-    println!("1000 damaged sets: {refused} refused, {right} read right, {silent} different without a word");
+    let range = std::env::var("NIHILO_SEEDS").unwrap_or("100..1100".into());
+    let (from, to) = range.split_once("..").expect("from..to");
+    let seeds = from.parse().unwrap()..to.parse().unwrap();
+    let count = seeds.end - seeds.start;
+    let (refused, right, silent) = flips(seeds);
+    println!("{count} damaged sets: {refused} refused, {right} read right, {silent} different without a word");
 }

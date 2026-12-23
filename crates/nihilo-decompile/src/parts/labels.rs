@@ -5,7 +5,7 @@ use super::{Finder, own, some};
 use crate::layers::side_name;
 use crate::library::Library;
 use crate::silk::{self, Writing};
-use nihilo_geom::Shape;
+use nihilo_geom::{Point, Shape};
 use nihilo_ir::{Diag, Diags, PartClass, RectMm};
 use std::collections::BTreeMap;
 
@@ -21,7 +21,8 @@ impl Finder<'_> {
         let known: Vec<String> = self.list.iter().map(|l| l.designator.to_ascii_uppercase()).collect();
         let free = writings.iter().filter_map(|w| Some((w, silk::designator(w)?))).filter(|(_, d)| !known.contains(d));
         let free: Vec<(&Writing, String)> = free.collect();
-        let outlines: Vec<Shape> = self.parts.iter().map(|p| outline(library, p)).collect();
+        let sides: Vec<Vec<Shape>> = self.parts.iter().map(|p| sides(library, p)).collect();
+        let gap = |n: usize, at: Point| sides[n].iter().map(|s| s.distance_to(at)).fold(f64::INFINITY, f64::min);
         let open: Vec<usize> = (0..self.parts.len()).filter(|n| self.parts[*n].designator.is_empty()).collect();
         let mut claims: BTreeMap<usize, Vec<&str>> = BTreeMap::new();
         for (w, name) in &free {
@@ -29,7 +30,7 @@ impl Finder<'_> {
                 let p = &self.parts[**n];
                 p.fit.layer == w.layer && may_be_called(library.types[p.ty].def.class, name)
             };
-            let mut near: Vec<(f64, usize)> = open.iter().filter(fits).map(|n| (outlines[*n].distance_to(w.at), *n)).collect();
+            let mut near: Vec<(f64, usize)> = open.iter().filter(fits).map(|n| (gap(*n, w.at), *n)).collect();
             near.sort_by(|a, b| a.0.total_cmp(&b.0));
             let alone = near.len() < 2 || near[1].0 > near[0].0 + CLEAR_MM;
             if let Some((_, n)) = near.first().filter(|(d, _)| *d < REACH * w.height && alone) {
@@ -80,9 +81,18 @@ fn may_be_called(class: PartClass, name: &str) -> bool {
     }
 }
 
-/// The room that a part takes on the board.
-fn outline(library: &Library, p: &super::Part) -> Shape {
-    let RectMm { x0, y0, x1, y1 } = library.types[p.ty].footprint(p.footprint).courtyard;
-    let middle = crate::search::placed(p.fit.at, p.fit.rot, p.fit.layer, ((x0 + x1) / 2.0, (y0 + y1) / 2.0));
-    Shape::rect(middle, (x1 - x0, y1 - y0), p.fit.rot, 0.0)
+/// Where a designator is printed beside: the room that a part takes on the board, and
+/// the edges of its body. A module that stands above the board has other parts, and their
+/// designators, below it.
+fn sides(library: &Library, p: &super::Part) -> Vec<Shape> {
+    let t = &library.types[p.ty];
+    let f = t.footprint(p.footprint);
+    let placed = |x: f64, y: f64| crate::search::placed(p.fit.at, p.fit.rot, p.fit.layer, (x, y));
+    let RectMm { x0, y0, x1, y1 } = f.courtyard;
+    let room = Shape::rect(placed((x0 + x1) / 2.0, (y0 + y1) / 2.0), (x1 - x0, y1 - y0), p.fit.rot, 0.0);
+    let body = f.body.as_ref().unwrap_or(&t.def.body);
+    let ((w, h, _), (x, y, _)) = (body.size_mm, body.offset_mm);
+    let corners = [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)].map(|(a, b)| placed(x + a * w, y + b * h));
+    let edges = (0..4).map(|i| Shape::stroke(corners[i], corners[(i + 1) % 4], 0.0));
+    std::iter::once(room).chain(edges).collect()
 }
