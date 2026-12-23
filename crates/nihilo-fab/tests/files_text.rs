@@ -29,8 +29,8 @@ fn small() -> (Design, Layout) {
     d.defs[def].footprints[choice] = Footprint {
         pads: vec![
             pad("1", PadKind::Smd, PadShape::Rect, (-1.5, 0.0), (1.0, 1.2), None),
-            pad("2", PadKind::Tht, PadShape::Oval, (1.5, 0.0), (1.2, 2.0), Some((0.6, 1.4))),
-            pad("", PadKind::Npth, PadShape::Circle, (0.0, 3.0), (1.0, 1.0), Some((1.0, 1.0))),
+            pad("2", PadKind::Tht, PadShape::Oval, (1.5, 0.0), (1.2, 2.0), Some((0.65, 1.45))),
+            pad("", PadKind::Npth, PadShape::Circle, (0.0, 3.0), (1.05, 1.05), Some((1.05, 1.05))),
         ],
         silk: vec![SilkLine { from: (-2.5, 1.5), to: (2.5, 1.5), width_mm: 0.15 }],
         pin1_mark: Some((-1.5, -1.5)),
@@ -151,10 +151,10 @@ fn areas_inside_each_other() {
 fn mask_and_paste() {
     let material = "G04 #@! TA.AperFunction,Material*\n";
     let top = "%AMPad10*\n21,1,1.1,1.2,0,0,90*\n21,1,1,1.3,0,0,90*\n1,1,0.1,-0.6,0.5*\n1,1,0.1,-0.6,-0.5*\n1,1,0.1,0.6,-0.5*\n\
-               1,1,0.1,0.6,0.5*%\n%ADD10Pad10*%\n%ADD11O,2.1X1.3*%\n%ADD12C,1.2*%\n";
+               1,1,0.1,0.6,0.5*%\n%ADD10Pad10*%\n%ADD11O,2.1X1.3*%\n%ADD12C,1.25*%\n";
     let flashes = "D10*\nX5000000Y3500000D03*\nD11*\nX5000000Y6500000D03*\nD12*\nX2000000Y5000000D03*\n";
     check("gerber/small.GTS", &(head("Soldermask,Top", "Negative") + material + top + START + flashes + "M02*\n"));
-    let bottom = "%ADD10O,2.1X1.3*%\n%ADD11C,1.2*%\n";
+    let bottom = "%ADD10O,2.1X1.3*%\n%ADD11C,1.25*%\n";
     let flashes = "D10*\nX5000000Y6500000D03*\nD11*\nX2000000Y5000000D03*\n";
     check("gerber/small.GBS", &(head("Soldermask,Bot", "Negative") + material + bottom + START + flashes + "M02*\n"));
     let paste = "%ADD10R,1.2X1*%\n";
@@ -173,7 +173,7 @@ fn ink_and_outline() {
     check("gerber/small.GKO", &(head("Profile,NP", "") + "G04 #@! TA.AperFunction,Profile*\n%ADD10C,0.15*%\n" + START + around + "M02*\n"));
 }
 
-/// The slot is 1.4 mm long and 0.6 mm wide, so its ends are 0.8 mm apart.
+/// The slot is 1.45 mm long and 0.65 mm wide, so its ends are 0.8 mm apart.
 #[test]
 fn drills() {
     let head = |kind: &str| {
@@ -182,10 +182,10 @@ fn drills() {
             "M48\n; small 1.2.3\n; #@! TF.GenerationSoftware,Nihilo,nihilo-fab,{version}\n; #@! TF.SameCoordinates\n; #@! TF.FileFunction,{kind}\nMETRIC\n"
         )
     };
-    let plated = "; #@! TA.AperFunction,ComponentDrill\nT01C0.600\n; #@! TA.AperFunction,ViaDrill\nT02C0.300\n%\nG05\n\
+    let plated = "; #@! TA.AperFunction,ComponentDrill\nT01C0.650\n; #@! TA.AperFunction,ViaDrill\nT02C0.300\n%\nG05\n\
                   T01\nX5.4000Y6.5000G85X4.6000Y6.5000\nT02\nX12.0000Y5.0000\nM30\n";
     check("gerber/small-PTH.drl", &(head("Plated,1,2,PTH") + plated));
-    let bare = "; #@! TA.AperFunction,MechanicalDrill\nT01C1.000\n%\nG05\nT01\nX2.0000Y5.0000\nM30\n";
+    let bare = "; #@! TA.AperFunction,MechanicalDrill\nT01C1.050\n%\nG05\nT01\nX2.0000Y5.0000\nM30\n";
     check("gerber/small-NPTH.drl", &(head("NonPlated,1,2,NPTH") + bare));
 }
 

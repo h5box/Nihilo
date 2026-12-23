@@ -171,6 +171,7 @@ fn five_of_the_example() {
     assert_eq!(board("Silkscreen"), "White");
     assert!(board("Surface Finish").contains("LeadFree HASL"));
     assert_eq!(board("Outer Copper Weight"), "1 oz");
+    assert_eq!(board("Min via hole size/diameter"), "0.3 mm / (0.4/0.45 mm)");
     // The contacts of the USB socket are 0.2 mm apart, less twice 0.05 mm of margin.
     let web = s.flat("Choose the board");
     assert!(web.contains("between pads of J2 is only 0.10 mm") && web.contains("Solder mask bridge is required."), "{web}");
