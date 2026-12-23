@@ -420,8 +420,9 @@ device has no page; an older one is removed.
   LZ4 block. All waves of a page share a million points; one that would need more than its
   share keeps them around the moments worth a look, and the lowest and highest voltage of
   2000 steps elsewhere.
-- The device is drawn when something changes and while it is in sight. A still picture is
-  refined for a second and a half at most, then nothing runs.
+- The device is drawn when something changes and while it is in sight; one picture is ready
+  for whoever jumps to it. A still picture is refined for a second and a half at most, then
+  nothing runs.
 - The page itself judges only what a limit, a promise or a tolerated harm decides. Any of
   them broken, any error found and any stage missing keeps it from saying "ready".
 

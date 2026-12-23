@@ -323,7 +323,8 @@ fn every_size_language_and_light() {
 #[test]
 fn rests_when_nobody_moves_it() {
     let dir = Dir::new("rest");
-    browse("rest", &dir, &json!({ "page": whole(&dir) }));
+    let open = dir.write("open.html", &page(&open_board().scene()));
+    browse("rest", &dir, &json!({ "page": whole(&dir), "open": open }));
 }
 
 #[test]

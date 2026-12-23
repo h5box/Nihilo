@@ -473,10 +473,12 @@ class Stage {
     });
     canvas.addEventListener("webglcontextrestored", () => this.start());
     new ResizeObserver(() => this.redraw()).observe(canvas);
-    // Nothing is drawn while another part of the page is read.
+    // Nothing is drawn while another part of the page is read, but one picture is
+    // ready for whoever comes.
     this.inSight = false;
     new IntersectionObserver((entries) => {
       this.inSight = entries.at(-1).isIntersecting;
+      this.unhurried = 0;
       this.tick();
     }, { rootMargin: "120px" }).observe(canvas);
     this.controls();
@@ -484,9 +486,9 @@ class Stage {
 
   /** Everything the graphics card needs; again when it has lost it all. */
   start() {
-    const gl = this.canvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, powerPreference: "low-power" });
+    const gl = this.canvas.getContext("webgl2", { antialias: false, depth: false, powerPreference: "low-power" });
     if (!gl) throw new Error("no WebGL 2");
-    [this.gl, this.painted] = [gl, 0];
+    [this.gl, this.painted, this.ready] = [gl, 0, false];
     // Averages of many pictures need more than 8 bits.
     this.fine = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float") ? gl.RGBA16F : gl.RGBA8;
     this.programs = {
@@ -770,16 +772,18 @@ class Stage {
   }
 
   tick() {
-    if (this.waiting || !this.gl || !this.inSight) return;
+    const due = this.inSight || (this.painted === 2 && !this.ready);
+    if (this.waiting || !this.gl || !due) return;
     this.waiting = requestAnimationFrame((now) => {
       this.waiting = 0;
       if (!this.gl || this.gl.isContextLost()) return;
       for (const step of [...this.motions.values()]) step(now);
-      const moving = this.motions.size > 0 || performance.now() - this.changed < STILL_MS;
+      const moving = this.inSight && (this.motions.size > 0 || performance.now() - this.changed < STILL_MS);
       this.fit(moving);
       if (moving) this.unhurried = 0;
       else this.unhurried ||= performance.now();
       this.draw(this.round++);
+      this.ready = this.painted === 2;
       clearTimeout(this.rest);
       if (this.motions.size) this.redraw();
       else if (moving) this.rest = setTimeout(() => this.tick(), STILL_MS);
