@@ -4,7 +4,7 @@ use nihilo_ir::*;
 use nihilo_native::findings;
 
 /// The unit a metric is counted in.
-pub fn unit(m: &Metric) -> Unit {
+pub fn metric_unit(m: &Metric) -> Unit {
     match m {
         Metric::Cost => Unit::Usd,
         Metric::BomLines => Unit::One,
@@ -156,12 +156,67 @@ pub struct Verdict {
     pub broken: Vec<(usize, f64)>,
     /// Promises, ratings and budgets that do not hold.
     pub findings: Vec<Diag>,
+    /// Parallel to [`pledges`]: the least and the most that was measured.
+    pub pledged: Vec<Option<(f64, f64)>>,
+    /// Something does not hold of which no number says by how much.
+    pub dark: bool,
 }
 
 impl Verdict {
     pub fn holds(&self) -> bool {
         self.broken.is_empty() && self.findings.is_empty()
     }
+
+    /// The simulator itself gave up.
+    pub fn failed(d: &Design, why: Diag) -> Verdict {
+        let scores = vec![None; d.search.goals.len()];
+        Verdict { scores, broken: Vec::new(), findings: vec![why], pledged: vec![None; pledges(d).len()], dark: true }
+    }
+}
+
+fn pledge(e: &Expect) -> Option<Range> {
+    match &e.check {
+        Expectation::Volts { range, .. }
+        | Expectation::Amps { range, .. }
+        | Expectation::Frequency { range, .. }
+        | Expectation::Pulses { range, .. }
+        | Expectation::Lit { range, .. } => Some(*range),
+        Expectation::Received { .. } | Expectation::NotReceived { .. } => None,
+    }
+}
+
+/// Promises of the scenarios that are about a number, in the order of the source:
+/// where it has to lie.
+pub fn pledges(d: &Design) -> Vec<Range> {
+    d.scenarios.iter().flat_map(|s| &s.expects).filter_map(pledge).collect()
+}
+
+/// The least and the most that was measured for each of them, in any device.
+fn pledged(d: &Design, runs: &[SimReport]) -> Vec<Option<(f64, f64)>> {
+    let of = |s: &Scenario, e: &Expect| {
+        let checks = runs.iter().filter(|r| r.scenario == s.name).flat_map(|r| &r.checks);
+        let mine = checks.filter(|c| c.text == e.text && c.span == e.origin);
+        mine.filter_map(|c| numbers(&c.measured)).reduce(|(a, b), (c, d)| (a.min(c), b.max(d)))
+    };
+    let expects = d.scenarios.iter().flat_map(|s| s.expects.iter().map(move |e| (s, e)));
+    expects.filter(|(_, e)| pledge(e).is_some()).map(|(s, e)| of(s, e)).collect()
+}
+
+/// `3.2V..3.4V`, `2.7kHz`, `12..14 pixels by 1s`.
+fn numbers(measured: &str) -> Option<(f64, f64)> {
+    let number = |t: &str| Some(Quantity::parse(t.split(' ').next()?).ok()?.value);
+    match measured.split_once("..") {
+        Some((low, high)) => Some((number(low)?, number(high)?)),
+        None => number(measured).map(|v| (v, v)),
+    }
+}
+
+/// Adds up what the runs say about promises.
+fn promises(d: &Design, runs: &[SimReport], v: &mut Verdict) {
+    v.findings = findings(d, runs).0.into_iter().filter(Diag::is_error).collect();
+    v.pledged = pledged(d, runs);
+    let missed = pledges(d).iter().zip(&v.pledged).filter(|(r, seen)| seen.is_some_and(|(a, b)| !r.contains(a) || !r.contains(b))).count();
+    v.dark = v.findings.iter().filter(|f| f.code != "S001").count() > 0 || v.findings.len() > missed;
 }
 
 /// Judges complete runs of all scenarios.
@@ -175,12 +230,9 @@ pub fn judge(d: &Design, runs: &[SimReport]) -> Verdict {
         (Sense::Within(_), None) => Some((i, f64::INFINITY)),
         _ => None,
     });
-    let broken = broken.collect();
-    Verdict { scores, broken, findings: errors(d, runs) }
-}
-
-fn errors(d: &Design, runs: &[SimReport]) -> Vec<Diag> {
-    findings(d, runs).0.into_iter().filter(Diag::is_error).collect()
+    let mut v = Verdict { broken: broken.collect(), scores, ..Verdict::default() };
+    promises(d, runs, &mut v);
+    v
 }
 
 /// Whether some of the scenarios already show that a variant cannot hold: `whole`
@@ -212,13 +264,22 @@ pub fn lost(d: &Design, whole: &[SimReport], underway: Option<&SimReport>) -> Op
         r
     });
     let runs: Vec<SimReport> = whole.iter().cloned().chain(decided).collect();
-    v.findings = errors(d, &runs);
+    promises(d, &runs, &mut v);
     (!v.holds()).then_some(v)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_checks_measured() {
+        assert_eq!(numbers("3.2V..3.4V"), Some((3.2, 3.4)));
+        assert_eq!(numbers("2.7kHz"), Some((2700.0, 2700.0)));
+        assert_eq!(numbers("12..14 pixels by 1s"), Some((12.0, 14.0)));
+        assert_eq!(numbers("210 pixels"), Some((210.0, 210.0)));
+        assert_eq!(numbers("not reached"), None);
+    }
 
     #[test]
     fn excess_is_a_share_of_the_limit() {

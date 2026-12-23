@@ -361,6 +361,8 @@ pub struct Watch<'a> { pub progress: &'a mut dyn FnMut(&str), pub cancel: &'a At
 
 pub fn simulate(i: &Image, d: &Design, scenarios: &[&Scenario], f: Fidelity, o: &RunOptions, w: &mut Watch) -> Result<Vec<SimReport>, Diags>;
 pub fn evolve(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<EvolveReport, Diags>;
+/// `evolve`, with an account of what was left out.
+pub fn explore(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<Evolution, Diags>;
 pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags>;
 pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &mut Watch) -> Result<TestPlan, Diags>;
 pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<&Firmware>, w: &mut Watch) -> Result<Coverage, Diags>;
@@ -371,12 +373,35 @@ What a run says about the device is decided in one place for all of them,
 ratings, budgets), `overloads` lists what no datasheet allows.
 
 **evolve** changes only what the source allows it to, to values that are on stock. A
-limit has to hold in the worst scenario and node, a goal counts as the mean over
-simulated time. It searches with `Fast` and confirms every candidate it proposes with
-`Exact`, all expectations included. A candidate that changes a part in
-`Firmware::value_parts` gets an image of its own; all others run on the first one with
-`Session::param`. Runs that spread values within their tolerance always keep the image,
-because that is what will be flashed.
+variant is what the front end makes of the source with other values in it, so inference,
+bus speeds and laws react as they will for the user; only a part that inference itself
+added is changed in the `Design`, for want of a place in the source. Each step is for
+those the one before has left:
+
+1. Laws (`nihilo_check`) and whatever is known without simulation: cost, lines of the
+   parts list.
+2. All scenarios with `Fast`, the shortest first, cut short at fixed moments of simulated
+   time once something is wrong that no later moment makes good.
+3. The best, with the parts that vary at the ends of their tolerance. Which combinations
+   of ends are worst follows from the runs so far; every part is tried at both.
+4. The best, with `Exact` and all expectations. This is what is reported.
+
+A limit has to hold in the worst scenario and node, a goal counts as the mean over
+simulated time. One variant beats another if it is better in a goal and worse in none,
+and only differences count that are larger than what step 3 did to both. The front holds
+one of each group that real parts cannot tell apart, the one with the fewest changes.
+
+A space no larger than the budget is simulated completely, except for variants that a
+cheaper one already beats when only laws rank them. Of a larger one the next batch is
+chosen by Gaussian processes over the logarithms of the values, one for each goal, limit
+and numeric promise, by the volume a variant is expected to add to the front. The search
+ends early when none is expected to add any; `Evolution`, from `explore`, says what
+nobody looked at.
+
+A variant gets an image of its own if its firmware would read something else in
+`board.h`: a part in `Firmware::value_parts`, the speed of a bus. All others run on the
+first one, with their own values from `Session::start`. Runs at the ends of a tolerance
+always keep the image, because that is what will be flashed.
 
 **redteam** derives its attacks from the device: every connector is touched, reversed and
 hit by sparks, every supply sags, every bus is disturbed, power fails at every moment of

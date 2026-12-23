@@ -1,0 +1,25 @@
+// Every value needs a reel on the machine: which few serve all three places?
+use world/bench-supply led/indicator
+
+device Reels {
+    net V 5V
+    net OUT
+    net GND ground
+    harness { bench: BenchSupply; bench.P -- V; bench.N -- GND }
+    V -- top: Res(22k) -- OUT -- bottom: Res(47k) -- GND
+    V -- r: Res(1k) -- d: Led(green) -- GND
+    limits { quantity 100 }
+    evolve {
+        vary top in [1k, 2.2k, 4.7k, 10k, 22k, 47k]
+        vary bottom in [1k, 2.2k, 4.7k, 10k, 22k, 47k]
+        vary r in [470ohm, 680ohm, 1k, 1.5k, 2.2k, 4.7k]
+        minimize bom-lines
+        minimize cost
+        require current d 1mA..4mA
+        require supply-current ..5mA
+    }
+}
+
+scenario on for 20ms {
+    expect volts OUT 3.2V..3.6V from 1ms
+}

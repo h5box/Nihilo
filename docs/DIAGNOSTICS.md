@@ -196,6 +196,30 @@ at an empty window, or counts edges on a net that no input listens to.
 `vary` needs a part with a catalog and a range that holds at least two stocked
 values.
 
+### E081 - No variant holds
+
+Each variant the source allows breaks a law, a limit of `require` or a promise of a
+scenario, or keeps them only while its parts have exactly their nominal values. The
+message names the variant that came closest and what it misses; `data` has the same in
+numbers, and how many variants each limit stopped. Widen a `vary`, vary another part,
+or let go of a limit.
+
+### E082 - Nobody can measure this
+
+A goal or limit of the `evolve` block has nothing to go by: a part without a price, a
+net to which no input listens, a part with neither a supply pin nor an electrical
+model, a supply that every scenario changes itself, or something that never happens in
+any scenario. Write a scenario in which it does, or ask for something else.
+
+### E083 - No scenario to judge variants by
+
+A cheaper variant is worth nothing if the device does not work with it, and only
+scenarios say what that means. Write at least one.
+
+### E084 - A budget of nothing
+
+`--budget` is the number of variants that may be simulated, so it is 1 or more.
+
 ## Additions
 
 ### I001 - Added a decoupling capacitor
