@@ -48,7 +48,7 @@ pub struct Stop {
 const TRIES: usize = 6;
 /// And each so many times: the supply lasts a little longer or shorter with what the device
 /// does meanwhile, and a bit is over in a few microseconds.
-const AIMS: usize = 5;
+const AIMS: usize = 10;
 /// Any longer and the line would be low for another reason.
 const LOOK: f64 = 0.5e-3;
 
@@ -60,24 +60,51 @@ fn find(stand: &Stand, surface: &Surface, out: &[(f64, Move)], traffic: &[Wave])
         // Cut at any time, to learn how long the supply lasts.
         let lasts = |at: f64, seconds: f64| {
             let waves = stand.watch(Start::Working(at), seconds, &nets, out)?;
-            let after = waves.iter().find(|w| w.net == net).and_then(|w| Some(falls_to(w, &[level]).first()?.1));
-            Ok::<_, Diag>((after, waves))
+            Ok::<_, Diag>((waves.iter().find(|w| w.net == net).and_then(|w| stops(w, level)), waves))
         };
+        let bit = 1.0 / bus.hertz;
         let (Some(about), _) = lasts(0.0, LONGEST)? else { continue };
         let moments: Vec<(u8, f64)> = holds(bus, traffic).into_iter().filter(|(_, t)| *t > about + LOOK).collect();
         for (address, moment) in moments.iter().step_by(moments.len().div_ceil(TRIES).max(1)) {
-            let mut at = moment - about;
-            for _ in 0..AIMS {
+            // By how much a cut that comes later stops it later, and what the last try taught.
+            let (mut at, mut pace, mut before) = (moment - about, 1.0, None);
+            for i in 0..AIMS {
                 let (Some(after), waves) = lasts(at, about + 2.0 * LOOK)? else { break };
-                let last = |net: NetId| waves.iter().find(|w| w.net == net).and_then(|w| w.points.last()).map_or(0.0, |p| p.1);
-                if last(bus.sda) < 0.3 * last(net) && last(bus.scl) > 0.7 * last(net) {
+                if let [Some(supply), Some(sda), Some(scl)] = nets.map(|net| settled(&waves, net))
+                    && sda < 0.3 * supply
+                    && scl > 0.7 * supply
+                {
                     return Ok(Some(Stop { mcu, address: *address, at, after }));
                 }
-                at = moment - after;
+                let late = at + after - moment;
+                if let Some((a, l)) = before.filter(|(a, _): &(f64, f64)| (at - a).abs() > 10.0 * bit) {
+                    pace = ((late - l) / (at - a)).clamp(0.3, 3.0);
+                }
+                before = Some((at, late));
+                at -= late / pace;
+                // What is left is chance: the clock is high for less than half of a bit.
+                if late.abs() < 2.0 * bit {
+                    at += bit * ((i as f64 * 0.38).fract() - 0.5);
+                }
             }
         }
     }
     Ok(None)
+}
+
+/// The voltage at the end, if it has been about the same for a while.
+fn settled(waves: &[Wave], net: NetId) -> Option<f64> {
+    let points = &waves.iter().find(|w| w.net == net)?.points;
+    let (end, volts) = *points.last()?;
+    points.iter().rev().take_while(|p| p.0 > end - LOOK).all(|p| (p.1 - volts).abs() < 0.2).then_some(volts)
+}
+
+/// When a processor stops that needs this voltage. As soon as it has stopped it draws next to
+/// nothing and the voltage may stay where it is: how it came down before tells the moment.
+fn stops(supply: &Wave, level: f64) -> Option<f64> {
+    let above = [level * 1.02, level * 1.005];
+    let [(high, first), (low, second)] = falls_to(supply, &above)[..] else { return None };
+    Some(second + (second - first) * (low - level) / (high - low))
 }
 
 /// Longest time a supply is waited for, seconds.

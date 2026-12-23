@@ -128,15 +128,32 @@ fn a_level_that_nobody_guarantees() {
     assert!(r.attacks[0].findings.iter().any(says), "{}", tell(&[&r.attacks[0]]));
 }
 
-/// With so small a resistor the terminal keeps the processor alive when the supply goes.
-/// Only without that cable it stops in the middle of what a sensor tells it.
+/// When the supply goes the processor stops in the middle of what a sensor tells it, and
+/// firmware that does not free the bus never gets on.
+fn stops_while_it_reads(changes: &'static [(&'static str, &'static str)], cable: &str) {
+    let cut = format!("power-loss {cable} stops mcu while it reads from 0x44");
+    let device = |defines| Case { hardware: HEALTHY, changes, defines };
+    assert_eq!(verdict(&device(&["NEEDS_A_FREE_BUS_AT_START"]).attacked(&[&cut]), &cut), Verdict::Stuck);
+    let r = device(&[]).attacked(&[&cut]);
+    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
+}
+
+/// With so small a resistor the terminal feeds the device through its input. That is too
+/// little for the processor, but it keeps the sensor alive for as long as one likes.
 #[test]
 fn a_neighbour_that_feeds_the_device() {
-    const CUT: &str = "power-loss all cables out stops mcu while it reads from 0x44";
-    let fed = |defines| Case { hardware: HEALTHY, changes: &[("rrx: Res(2.2k)", "rrx: Res(470)")], defines };
-    assert_eq!(verdict(&fed(&["NEEDS_A_FREE_BUS_AT_START"]).attacked(&[CUT]), CUT), Verdict::Stuck);
-    let r = fed(&[]).attacked(&[CUT]);
-    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
+    stops_while_it_reads(&[("rrx: Res(2.2k)", "rrx: Res(470)")], "host");
+}
+
+/// Without USB the other supply takes over. Only without both the processor stops.
+#[test]
+fn a_supply_that_takes_over() {
+    let spare = &[
+        ("use world/terminal", "use world/terminal\nuse world/bench-supply"),
+        ("    link.P1 -- GND", "    link.P1 -- GND\n    link.P4 -- spare: Diode4148 -- VBUS"),
+        ("        term.GND -- GND", "        term.GND -- GND\n        battery: BenchSupply\n        battery.P -- link.P4\n        battery.N -- GND"),
+    ];
+    stops_while_it_reads(spare, "all cables out");
 }
 
 /// The terminal feeds the processor through its input until USB comes, and then the
