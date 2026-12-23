@@ -1,0 +1,22 @@
+//! Hardware IR.
+//!
+//! Every stage of the compiler talks to the others through the types in this
+//! crate: the language front end produces a [`Design`], the physical back end
+//! adds a [`Layout`], and everything a stage wants to complain about is a
+//! [`Diag`]. Electrical values are SI base units (`f64`); geometry is in
+//! millimetres and every such field says so with an `_mm` suffix.
+
+mod design;
+mod diag;
+mod layout;
+mod part;
+mod scenario;
+pub mod series;
+mod units;
+
+pub use design::*;
+pub use diag::*;
+pub use layout::*;
+pub use part::*;
+pub use scenario::*;
+pub use units::*;

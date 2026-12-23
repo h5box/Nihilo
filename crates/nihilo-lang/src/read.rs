@@ -1,0 +1,217 @@
+//! Small helpers that turn syntax into checked values with useful complaints.
+
+use crate::parser::{Arg, Node, Stmt, StmtKind, Value, Word};
+use nihilo_ir::{Diag, Diags, Quantity, Range, Span, Unit};
+
+/// Millimetres from metres without binary dust (0.0318 m is 31.8 mm, not
+/// 31.799999999999997).
+pub fn mm(metres: f64) -> f64 {
+    (metres * 1e9).round() / 1e6
+}
+
+pub fn wrong(arg: &Arg, wanted: &str) -> Diag {
+    let got = match &arg.value {
+        Value::Num(q) if q.unit == Unit::One => format!("the bare number {q}"),
+        Value::Num(q) => format!("{q}, {}", q.unit.noun()),
+        Value::Str(_) => "a string".into(),
+        Value::Path(p) => match p.dotted() {
+            Some(d) => format!("`{d}`"),
+            None => "a call".into(),
+        },
+        Value::Range(..) => "a range".into(),
+        Value::List(_) => "a list".into(),
+        Value::Sym(s) => format!("`{s}`"),
+    };
+    Diag::error("E021", format!("expected {wanted}, found {got}")).at(&arg.span)
+}
+
+/// Checks the unit. A bare number is accepted only for resistances, where
+/// `Res(10k)` is how everybody writes it.
+pub fn unit_ok(q: Quantity, unit: Unit) -> bool {
+    q.unit == unit || (q.unit == Unit::One && unit == Unit::Ohm)
+}
+
+fn example(unit: Unit) -> &'static str {
+    match unit {
+        Unit::Volt => "3.3V",
+        Unit::Ampere => "20mA",
+        Unit::Watt => "100mW",
+        Unit::Ohm => "4.7k",
+        Unit::Farad => "100nF",
+        Unit::Henry => "10uH",
+        Unit::Second => "50ms",
+        Unit::Hertz => "400kHz",
+        Unit::Metre => "2.5mm",
+        Unit::Celsius => "25C",
+        Unit::Percent => "1%",
+        Unit::Usd => "0.12USD",
+        Unit::Byte => "16KiB",
+        Unit::Degree => "90deg",
+        Unit::CelsiusPerWatt => "250C/W",
+        Unit::Baud => "115200baud",
+        _ => "42",
+    }
+}
+
+pub fn quantity(arg: &Arg, unit: Unit) -> Result<f64, Diag> {
+    match arg.value {
+        Value::Num(q) if unit_ok(q, unit) => Ok(q.value),
+        _ => Err(wrong(arg, unit.noun()).help(format!("for example `{}`", example(unit)))),
+    }
+}
+
+pub fn range(arg: &Arg, unit: Unit) -> Result<Range, Diag> {
+    let check = |q: &Quantity| unit_ok(*q, unit) || (q.unit == Unit::One && q.value == 0.0);
+    match &arg.value {
+        Value::Range(a, b) if a.iter().chain(b.iter()).all(check) => {
+            let r = Range::new(a.map_or(f64::NEG_INFINITY, |q| q.value), b.map_or(f64::INFINITY, |q| q.value));
+            if r.min > r.max {
+                return Err(Diag::error("E021", "this range is upside down").at(&arg.span));
+            }
+            Ok(r)
+        }
+        _ => Err(wrong(arg, &format!("a range of {}", unit.noun().trim_start_matches("a ").trim_start_matches("an ")))
+            .help(format!("for example `0{}..{}`", unit.symbol(), example(unit)))),
+    }
+}
+
+/// Reads a node's arguments from left to right.
+pub struct Args<'a> {
+    head: &'a Word,
+    rest: std::slice::Iter<'a, Arg>,
+}
+
+impl<'a> Args<'a> {
+    pub fn new(node: &'a Node) -> Self {
+        Args { head: &node.head, rest: node.args.iter() }
+    }
+    pub fn next(&mut self, what: &str) -> Result<&'a Arg, Diag> {
+        self.rest.next().ok_or_else(|| {
+            Diag::error("E021", format!("`{}` needs {what}", self.head.text)).at(&self.head.span)
+        })
+    }
+    pub fn peek(&self) -> Option<&'a Arg> {
+        self.rest.as_slice().first()
+    }
+    pub fn quantity(&mut self, unit: Unit) -> Result<f64, Diag> {
+        quantity(self.next(unit.noun())?, unit)
+    }
+    /// A length, returned in millimetres.
+    pub fn mm(&mut self) -> Result<f64, Diag> {
+        self.quantity(Unit::Metre).map(mm)
+    }
+    pub fn range(&mut self, unit: Unit) -> Result<Range, Diag> {
+        range(self.next("a range")?, unit)
+    }
+    pub fn count(&mut self, what: &str) -> Result<u32, Diag> {
+        let a = self.next(what)?;
+        match a.value {
+            Value::Num(q) if q.unit == Unit::One && q.value >= 0.0 && q.value.fract() == 0.0 && q.value <= 4e9 => {
+                Ok(q.value as u32)
+            }
+            _ => Err(wrong(a, what)),
+        }
+    }
+    pub fn word(&mut self, what: &str) -> Result<&'a str, Diag> {
+        let a = self.next(what)?;
+        a.word().ok_or_else(|| wrong(a, what))
+    }
+    pub fn string(&mut self, what: &str) -> Result<&'a str, Diag> {
+        let a = self.next(what)?;
+        a.str().ok_or_else(|| wrong(a, what))
+    }
+    /// Consumes the next argument if it is exactly this word.
+    pub fn eat(&mut self, word: &str) -> bool {
+        let hit = self.peek().and_then(Arg::word) == Some(word);
+        if hit {
+            self.rest.next();
+        }
+        hit
+    }
+    /// The optional `x` in `44mm x 34mm`.
+    pub fn eat_x(&mut self) {
+        self.eat("x");
+    }
+    pub fn done(&self) -> Result<(), Diag> {
+        match self.peek() {
+            None => Ok(()),
+            Some(a) => {
+                Err(Diag::error("E021", format!("`{}` takes no further argument here", self.head.text)).at(&a.span))
+            }
+        }
+    }
+}
+
+/// Runs `f` for each plain statement in a block, turning errors into
+/// diagnostics. `f` returns `Ok(false)` for a statement it does not know.
+pub fn each_node<'a>(
+    block: &'a [Stmt],
+    place: &str,
+    known: &[&str],
+    diags: &mut Diags,
+    mut f: impl FnMut(&'a Node, &'a Span, &mut Diags) -> Result<bool, Diag>,
+) {
+    for s in block {
+        let StmtKind::Node(n) = &s.kind else {
+            diags.push(Diag::error("E020", format!("only plain statements are allowed in {place}")).at(&s.span));
+            continue;
+        };
+        match f(n, &s.span, diags) {
+            Ok(true) => {}
+            Ok(false) => diags.push(unknown(&n.head, place, known)),
+            Err(d) => diags.push(d),
+        }
+    }
+}
+
+pub fn unknown(head: &Word, place: &str, known: &[&str]) -> Diag {
+    let d = Diag::error("E020", format!("`{}` means nothing in {place}", head.text)).at(&head.span);
+    match closest(&head.text, known.iter().copied()) {
+        Some(k) => d.help(format!("did you mean `{k}`?")),
+        None => d.help(format!("known here: {}", known.join(", "))),
+    }
+}
+
+/// The candidate within a small edit distance, for "did you mean".
+pub fn closest<'a>(word: &str, candidates: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
+    let limit = (word.chars().count() / 3).clamp(1, 3);
+    candidates
+        .into_iter()
+        .map(|c| (edit_distance(&word.to_lowercase(), &c.to_lowercase()), c))
+        .filter(|(d, _)| *d <= limit)
+        .min_by_key(|(d, _)| *d)
+        .map(|(_, c)| c)
+}
+
+fn edit_distance(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, ca) in a.chars().enumerate() {
+        let mut diagonal = row[0];
+        row[0] = i + 1;
+        for (j, cb) in b.iter().enumerate() {
+            let subst = diagonal + usize::from(ca != *cb);
+            diagonal = row[j + 1];
+            row[j + 1] = subst.min(row[j] + 1).min(diagonal + 1);
+        }
+    }
+    row[b.len()]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn suggestions() {
+        assert_eq!(closest("decouplng", ["decoupling", "pull-up"]), Some("decoupling"));
+        assert_eq!(closest("xyz", ["decoupling", "pull-up"]), None);
+        assert_eq!(edit_distance("kitten", "sitting"), 3);
+    }
+
+    #[test]
+    fn millimetres_are_clean() {
+        assert_eq!(mm(0.0318), 31.8);
+        assert_eq!(mm(0.00065), 0.65);
+    }
+}

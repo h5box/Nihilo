@@ -1,0 +1,320 @@
+//! `scenario` blocks: stimuli over time and what must hold.
+
+use crate::parser::{Arg, Node as Syntax, StmtKind, Value};
+use crate::read::{Args, closest, each_node, range, unknown, wrong};
+use nihilo_ir::*;
+
+/// Looks a part up by its path, e.g. `usb.host`.
+pub fn find_part(d: &Design, arg: &Arg) -> Result<PartId, Diag> {
+    let name = match &arg.value {
+        Value::Path(p) => p.dotted(),
+        _ => None,
+    }
+    .ok_or_else(|| wrong(arg, "a part"))?;
+    d.part_by_path(&name).ok_or_else(|| {
+        let e = Diag::error("E040", format!("there is no part `{name}`")).at(&arg.span);
+        match closest(&name, d.parts.iter().map(|p| p.path.as_str())) {
+            Some(c) => e.help(format!("did you mean `{c}`?")),
+            None => e,
+        }
+    })
+}
+
+/// Accepts a net name (`V3V3`), a function label (`led`, `bus.sda`) or a pin
+/// (`mcu.VDD`).
+pub fn find_net(d: &Design, arg: &Arg) -> Result<NetId, Diag> {
+    let name = match &arg.value {
+        Value::Path(p) => p.dotted(),
+        Value::Str(s) => Some(s.clone()),
+        _ => None,
+    }
+    .ok_or_else(|| wrong(arg, "a net"))?;
+    let by_label = || {
+        let (label, role) = name.split_once('.').map_or((name.as_str(), None), |(l, r)| (l, Some(r)));
+        let f = d.functions.iter().find(|f| f.label == label)?;
+        let (_, pin) = match role {
+            Some(r) => f.pins.iter().find(|(x, _)| x == r)?,
+            None if f.pins.len() == 1 => &f.pins[0],
+            None => return None,
+        };
+        d.parts[f.part].pins[*pin]
+    };
+    let by_pin = || {
+        let (part, pin) = name.rsplit_once('.')?;
+        d.net_of(d.part_by_path(part)?, pin)
+    };
+    d.net_by_name(&name).or_else(by_label).or_else(by_pin).ok_or_else(|| {
+        let e = Diag::error("E040", format!("there is no net `{name}`")).at(&arg.span);
+        match closest(&name, d.nets.iter().map(|n| n.name.as_str())) {
+            Some(c) => e.help(format!("did you mean `{c}`?")),
+            None => e.help("use a net name, a function label or `part.PIN`"),
+        }
+    })
+}
+
+pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags: &mut Diags) -> Option<Scenario> {
+    let mut a = Args::new(n);
+    let head = (|| {
+        let name = a.word("a name")?.to_string();
+        a.eat("for");
+        let duration = a.quantity(Unit::Second)?;
+        a.done()?;
+        if duration <= 0.0 {
+            return Err(Diag::error("E070", "a scenario must last longer than zero").at(&n.head.span));
+        }
+        Ok((name, duration))
+    })();
+    let (name, duration) = match head {
+        Ok(x) => x,
+        Err(e) => {
+            diags.push(e);
+            return None;
+        }
+    };
+    let mut s = Scenario {
+        name,
+        duration,
+        ambient_c: 25.0,
+        nodes: 1,
+        chain: None,
+        steps: Vec::new(),
+        expects: Vec::new(),
+        origin: Some(n.head.span.clone()),
+    };
+    const WORDS: &[&str] = &["ambient", "nodes", "at", "set", "pulse", "press", "send", "expect"];
+    each_node(n.block.as_deref().unwrap_or(&[]), "a scenario", WORDS, diags, |x, span, diags| {
+        match x.head.text.as_str() {
+            // Sets the starting temperature; later changes use `at`.
+            "ambient" => {
+                let mut a = Args::new(x);
+                s.ambient_c = a.quantity(Unit::Celsius)?;
+                a.done()?;
+            }
+            // nodes 3 chain term
+            "nodes" => {
+                let mut a = Args::new(x);
+                s.nodes = a.count("a number of devices")?.max(1) as usize;
+                if a.eat("chain") {
+                    let arg = a.next("a terminal")?;
+                    let part = find_part(d, arg)?;
+                    if !d.def(part).is_virtual() {
+                        return Err(wrong(arg, "a virtual terminal from a `harness` block"));
+                    }
+                    s.chain = Some(part);
+                }
+                a.done()?;
+                if s.nodes > 64 {
+                    return Err(Diag::error("E070", "at most 64 nodes").at(span));
+                }
+            }
+            // at 500ms press sw for 80ms
+            // at 1s { set env.temperature 45C; send term "x" }
+            "at" => {
+                let mut a = Args::new(x);
+                let at = a.quantity(Unit::Second)?;
+                if at > duration {
+                    diags.push(Diag::warning("E071", "this step lies beyond the end of the scenario").at(span));
+                }
+                match &x.block {
+                    Some(b) => {
+                        a.done()?;
+                        for stmt in b {
+                            let StmtKind::Node(m) = &stmt.kind else { return Err(Diag::error("E020", "expected an action").at(&stmt.span)) };
+                            s.steps.push(step(at, m, d)?);
+                        }
+                    }
+                    None => {
+                        let word = a.next("an action")?;
+                        let head = crate::parser::Word {
+                            text: word.word().ok_or_else(|| wrong(word, "an action"))?.into(),
+                            span: word.span.clone(),
+                        };
+                        let m = Syntax { head, args: x.args[2..].to_vec(), block: None };
+                        s.steps.push(step(at, &m, d)?);
+                    }
+                }
+            }
+            "set" | "pulse" | "press" | "send" => s.steps.push(step(0.0, x, d)?),
+            "expect" => {
+                let (node, check) = expect(x, d, duration)?;
+                s.expects.push(Expect { node, check, text: sources(span), origin: Some(span.clone()) });
+            }
+            _ => return Ok(false),
+        }
+        Ok(true)
+    });
+    for (node, origin) in s.steps.iter().map(|x| (x.node, None)).chain(s.expects.iter().map(|x| (x.node, x.origin.as_ref()))) {
+        if node.is_some_and(|k| k >= s.nodes) {
+            diags.push(
+                Diag::error("E070", format!("node {} does not exist; this scenario has {}", node.unwrap(), s.nodes))
+                    .at_opt(origin.or(s.origin.as_ref()))
+                    .help("nodes count from 0"),
+            );
+        }
+    }
+    s.steps.sort_by(|a, b| a.at.total_cmp(&b.at));
+    Some(s)
+}
+
+/// `node 2` prefix shared by actions and expectations.
+fn node_prefix(a: &mut Args) -> Result<Option<usize>, Diag> {
+    if a.eat("node") { Ok(Some(a.count("a node number")? as usize)) } else { Ok(None) }
+}
+
+fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
+    // `node 1 set ..` arrives with `node` as the head.
+    if n.head.text == "node" {
+        let mut a = Args::new(n);
+        let node = a.count("a node number")? as usize;
+        let word = a.next("an action")?;
+        let head = crate::parser::Word {
+            text: word.word().ok_or_else(|| wrong(word, "an action"))?.into(),
+            span: word.span.clone(),
+        };
+        let inner = step(at, &Syntax { head, args: n.args[2..].to_vec(), block: None }, d)?;
+        return Ok(Step { node: Some(node), ..inner });
+    }
+    let mut a = Args::new(n);
+    let action = match n.head.text.as_str() {
+        // set env.temperature 45C over 2s
+        "set" => {
+            let (part, stimulus, unit) = stimulus(a.next("a stimulus")?, d)?;
+            let value = a.quantity(unit)?;
+            let over = if a.eat("over") { a.quantity(Unit::Second)? } else { 0.0 };
+            Action::Set { part, stimulus, value, over }
+        }
+        // pulse usb.host.volts 0V for 5ms
+        "pulse" => {
+            let (part, stimulus, unit) = stimulus(a.next("a stimulus")?, d)?;
+            let value = a.quantity(unit)?;
+            a.eat("for");
+            Action::Pulse { part, stimulus, value, hold: a.quantity(Unit::Second)? }
+        }
+        // press sw for 80ms
+        "press" => {
+            let arg = a.next("a switch")?;
+            let part = find_part(d, arg)?;
+            if !d.def(part).stimuli.iter().any(|s| s.name == "pressed") {
+                return Err(wrong(arg, "something that can be pressed"));
+            }
+            let hold = if a.eat("for") { a.quantity(Unit::Second)? } else { 0.1 };
+            Action::Pulse { part, stimulus: "pressed".into(), value: 1.0, hold }
+        }
+        "send" => {
+            let part = find_part(d, a.next("a terminal")?)?;
+            Action::Send { part, bytes: a.string("the text to send")?.as_bytes().to_vec() }
+        }
+        "ambient" => {
+            let celsius = a.quantity(Unit::Celsius)?;
+            let over = if a.eat("over") { a.quantity(Unit::Second)? } else { 0.0 };
+            Action::Ambient { celsius, over }
+        }
+        _ => return Err(unknown(&n.head, "an action", &["set", "pulse", "press", "send", "ambient", "node"])),
+    };
+    a.done()?;
+    Ok(Step { at, node: None, action })
+}
+
+fn stimulus(arg: &Arg, d: &Design) -> Result<(PartId, String, Unit), Diag> {
+    let path = match &arg.value {
+        Value::Path(p) => p.dotted(),
+        _ => None,
+    }
+    .ok_or_else(|| wrong(arg, "a stimulus such as `env.temperature`"))?;
+    let Some((part, name)) = path.rsplit_once('.') else {
+        return Err(wrong(arg, "`part.stimulus`"));
+    };
+    let Some(p) = d.part_by_path(part) else {
+        return Err(Diag::error("E040", format!("there is no part `{part}`")).at(&arg.span));
+    };
+    let def = d.def(p);
+    match def.stimuli.iter().find(|s| s.name == name) {
+        Some(s) => Ok((p, s.name.clone(), s.default.unit)),
+        None => {
+            let have: Vec<&str> = def.stimuli.iter().map(|s| s.name.as_str()).collect();
+            Err(Diag::error("E040", format!("{part} has no stimulus `{name}`")).at(&arg.span).help(if have.is_empty() {
+                "it has none".to_string()
+            } else {
+                format!("it has {}", have.join(", "))
+            }))
+        }
+    }
+}
+
+fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expectation), Diag> {
+    let mut a = Args::new(n);
+    let node = node_prefix(&mut a)?;
+    let first = a.next("what to expect")?;
+    let window = |a: &mut Args| -> Result<(f64, f64), Diag> {
+        let from = if a.eat("from") { a.quantity(Unit::Second)? } else { 0.0 };
+        let to = if a.eat("to") { a.quantity(Unit::Second)? } else { duration };
+        if from >= to {
+            return Err(Diag::error("E070", "this window is empty").at(&n.head.span));
+        }
+        Ok((from, to))
+    };
+    let check = match first.word().unwrap_or("") {
+        // expect volts V3V3 3.2V..3.4V from 10ms to 2s
+        "volts" => {
+            let net = find_net(d, a.next("a net")?)?;
+            let range = a.range(Unit::Volt)?;
+            let (from, to) = window(&mut a)?;
+            Expectation::Volts { net, range, from, to }
+        }
+        "current" => {
+            let part = find_part(d, a.next("a part")?)?;
+            let range = a.range(Unit::Ampere)?;
+            let (from, to) = window(&mut a)?;
+            Expectation::Amps { part, range, from, to }
+        }
+        "frequency" => {
+            let net = find_net(d, a.next("a net")?)?;
+            let range = a.range(Unit::Hertz)?;
+            let (from, to) = window(&mut a)?;
+            Expectation::Frequency { net, range, from, to }
+        }
+        "pulses" => {
+            let net = find_net(d, a.next("a net")?)?;
+            let range = range(a.next("a range")?, Unit::One)?;
+            let (from, to) = window(&mut a)?;
+            Expectation::Pulses { net, range, from, to }
+        }
+        "lit" => {
+            let part = find_part(d, a.next("a display")?)?;
+            Expectation::Lit { part, range: range(a.next("a range")?, Unit::One)? }
+        }
+        // expect term "T=25" by 1s
+        _ => {
+            let part = find_part(d, first)?;
+            if a.eat("never") {
+                Expectation::NotReceived { part, text: a.string("a text")?.into() }
+            } else {
+                let text = a.string("a text")?.to_string();
+                let by = if a.eat("by") { a.quantity(Unit::Second)? } else { duration };
+                Expectation::Received { part, text, by }
+            }
+        }
+    };
+    a.done()?;
+    Ok((node, check))
+}
+
+/// Text of a statement as written, for reports.
+pub fn source_text(sources: &std::collections::BTreeMap<String, String>, s: &Span) -> String {
+    let Some(text) = sources.get(&s.file) else { return String::new() };
+    let mut out = String::new();
+    for (i, line) in text.lines().enumerate() {
+        let n = i as u32 + 1;
+        if n < s.line || n > s.end_line {
+            continue;
+        }
+        let from = if n == s.line { s.col as usize - 1 } else { 0 };
+        let to = if n == s.end_line { s.end_col as usize - 1 } else { usize::MAX };
+        let part: String = line.chars().skip(from).take(to.saturating_sub(from)).collect();
+        if !out.is_empty() {
+            out.push(' ');
+        }
+        out.push_str(part.trim());
+    }
+    out
+}

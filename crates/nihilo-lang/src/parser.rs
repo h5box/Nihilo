@@ -1,0 +1,708 @@
+//! Lexer and parser. The grammar is deliberately tiny; meaning lives in
+//! elaboration.
+//!
+//! ```text
+//! file     := { stmt }
+//! block    := '{' { stmt } '}'
+//! stmt     := instance | chain | node            one per line, or split by ';'
+//! node     := WORD { arg } [ block ]             size 44mm x 34mm
+//! instance := WORD ':' WORD [ '(' args ')' ] [ block ]     rled: Res(1k)
+//! chain    := elem '--' elem { '--' elem }       mcu.out(led) -- rled: Res(1k) -- GND
+//! elem     := path | instance
+//! path     := WORD [ '(' args ')' ] { '.' WORD [ '(' args ')' ] }
+//! ```
+//!
+//! A line may be continued by ending it with `--` or starting the next one with
+//! it.
+
+use nihilo_ir::{Diag, Diags, Quantity, Span, Unit, number_len};
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Word {
+    pub text: String,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Stmt {
+    pub span: Span,
+    pub kind: StmtKind,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum StmtKind {
+    Node(Node),
+    Instance(Instance),
+    Chain(Vec<Elem>),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Node {
+    pub head: Word,
+    pub args: Vec<Arg>,
+    pub block: Option<Vec<Stmt>>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Instance {
+    pub name: Word,
+    pub ty: Word,
+    pub args: Vec<Arg>,
+    pub block: Option<Vec<Stmt>>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Elem {
+    Path(Path),
+    Instance(Instance),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Path {
+    pub segs: Vec<Seg>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Seg {
+    pub name: Word,
+    pub call: Option<Vec<Arg>>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Arg {
+    /// `volts: 16V` inside parentheses.
+    pub name: Option<Word>,
+    pub value: Value,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Value {
+    Num(Quantity),
+    Str(String),
+    Path(Path),
+    /// `a..b`; either end may be missing.
+    Range(Option<Quantity>, Option<Quantity>),
+    List(Vec<Arg>),
+    /// `/` and `@` and the like, kept for the few statements that use them.
+    Sym(&'static str),
+}
+
+impl Path {
+    /// `a.b.c` when no segment carries a call.
+    pub fn dotted(&self) -> Option<String> {
+        let mut out = String::new();
+        for (i, s) in self.segs.iter().enumerate() {
+            if s.call.is_some() {
+                return None;
+            }
+            if i > 0 {
+                out.push('.');
+            }
+            out.push_str(&s.name.text);
+        }
+        Some(out)
+    }
+    /// The word, if this is a single plain word.
+    pub fn word(&self) -> Option<&str> {
+        match self.segs.as_slice() {
+            [Seg { name, call: None }] => Some(&name.text),
+            _ => None,
+        }
+    }
+}
+
+impl Arg {
+    pub fn word(&self) -> Option<&str> {
+        match &self.value {
+            Value::Path(p) => p.word(),
+            _ => None,
+        }
+    }
+    pub fn num(&self) -> Option<Quantity> {
+        match self.value {
+            Value::Num(q) => Some(q),
+            _ => None,
+        }
+    }
+    pub fn str(&self) -> Option<&str> {
+        match &self.value {
+            Value::Str(s) => Some(s),
+            _ => None,
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Debug, PartialEq)]
+enum Tok {
+    Word(String),
+    Num(Quantity),
+    /// Digits as written, for pad numbers such as `01`.
+    Str(String),
+    Sym(&'static str),
+    Newline,
+    Eof,
+}
+
+struct Lexed {
+    tok: Tok,
+    span: Span,
+}
+
+const SYMBOLS: &[&str] =
+    &["--", "..", "{", "}", "(", ")", "[", "]", ",", ":", ";", ".", "@", "/", "="];
+
+fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
+    let chars: Vec<char> = text.chars().collect();
+    let (mut i, mut line, mut col) = (0usize, 1u32, 1u32);
+    let mut out: Vec<Lexed> = Vec::new();
+    let span = |l0: u32, c0: u32, l1: u32, c1: u32| Span {
+        file: file.to_string(),
+        line: l0,
+        col: c0,
+        end_line: l1,
+        end_col: c1,
+    };
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    while i < chars.len() {
+        let c = chars[i];
+        let (l0, c0) = (line, col);
+        if c == '\n' {
+            out.push(Lexed { tok: Tok::Newline, span: span(l0, c0, l0, c0 + 1) });
+            i += 1;
+            line += 1;
+            col = 1;
+            continue;
+        }
+        if c.is_whitespace() {
+            i += 1;
+            col += 1;
+            continue;
+        }
+        if c == '/' && chars.get(i + 1) == Some(&'/') {
+            while i < chars.len() && chars[i] != '\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if c == '"' {
+            let mut s = String::new();
+            i += 1;
+            col += 1;
+            let mut closed = false;
+            while i < chars.len() && chars[i] != '\n' {
+                let c = chars[i];
+                i += 1;
+                col += 1;
+                match c {
+                    '"' => {
+                        closed = true;
+                        break;
+                    }
+                    '\\' => {
+                        let e = chars.get(i).copied();
+                        i += 1;
+                        col += 1;
+                        match e {
+                            Some('n') => s.push('\n'),
+                            Some('r') => s.push('\r'),
+                            Some('t') => s.push('\t'),
+                            Some('0') => s.push('\0'),
+                            Some(e @ ('"' | '\\')) => s.push(e),
+                            _ => diags.push(
+                                Diag::error("L002", "unknown escape in string")
+                                    .at(&span(line, col - 2, line, col))
+                                    .help("use \\n, \\r, \\t, \\0, \\\" or \\\\"),
+                            ),
+                        }
+                    }
+                    c => s.push(c),
+                }
+            }
+            let sp = span(l0, c0, line, col);
+            if !closed {
+                diags.push(Diag::error("L001", "string is not closed on this line").at(&sp));
+            }
+            out.push(Lexed { tok: Tok::Str(s), span: sp });
+            continue;
+        }
+        let signed = c == '-' && chars.get(i + 1).is_some_and(|d| d.is_ascii_digit());
+        if c.is_ascii_digit() || signed {
+            let mut j = i + 1;
+            if c == '0' && matches!(chars.get(i + 1), Some('x' | 'X')) {
+                j += 1;
+                while j < chars.len() && chars[j].is_ascii_hexdigit() {
+                    j += 1;
+                }
+                let sp = span(l0, c0, l0, c0 + (j - i) as u32);
+                let digits: String = chars[i + 2..j].iter().collect();
+                match u32::from_str_radix(&digits, 16) {
+                    Ok(v) => out.push(Lexed { tok: Tok::Num(Quantity::new(v as f64, Unit::One)), span: sp }),
+                    Err(_) => diags.push(Diag::error("L003", "bad hexadecimal number").at(&sp)),
+                }
+                col += (j - i) as u32;
+                i = j;
+                continue;
+            }
+            let ahead: String = chars[i..].iter().take(64).take_while(|c| c.is_ascii()).collect();
+            j = i + number_len(&ahead);
+            while j < chars.len() && (is_word(chars[j]) || matches!(chars[j], '%' | '°')) {
+                j += 1;
+            }
+            // `246C/W` is the only unit with a slash.
+            if matches!(chars[j - 1], 'C' | 'K')
+                && chars.get(j) == Some(&'/')
+                && chars.get(j + 1) == Some(&'W')
+                && !chars.get(j + 2).copied().is_some_and(is_word)
+            {
+                j += 2;
+            }
+            let word: String = chars[i..j].iter().collect();
+            let sp = span(l0, c0, l0, c0 + (j - i) as u32);
+            match Quantity::parse(&word) {
+                Ok(q) => out.push(Lexed { tok: Tok::Num(q), span: sp }),
+                Err(e) => {
+                    diags.push(Diag::error("L003", e).at(&sp).help(
+                        "write a number with an optional prefix and unit: 10k, 4.7uF, 3.3V, 25C, 44mm. \
+                         Names that start with a digit need quotes",
+                    ));
+                    out.push(Lexed { tok: Tok::Num(Quantity::new(0.0, Unit::One)), span: sp });
+                }
+            }
+            col += (j - i) as u32;
+            i = j;
+            continue;
+        }
+        if c.is_alphabetic() || c == '_' {
+            let mut j = i + 1;
+            while j < chars.len() {
+                let inner_dash = chars[j] == '-' && chars.get(j + 1).copied().is_some_and(is_word);
+                if is_word(chars[j]) || inner_dash {
+                    j += 1;
+                } else {
+                    break;
+                }
+            }
+            let word: String = chars[i..j].iter().collect();
+            out.push(Lexed { tok: Tok::Word(word), span: span(l0, c0, l0, c0 + (j - i) as u32) });
+            col += (j - i) as u32;
+            i = j;
+            continue;
+        }
+        let sym = SYMBOLS.iter().find(|s| s.chars().enumerate().all(|(k, sc)| chars.get(i + k) == Some(&sc)));
+        match sym {
+            Some(s) => {
+                let n = s.len();
+                out.push(Lexed { tok: Tok::Sym(s), span: span(l0, c0, l0, c0 + n as u32) });
+                i += n;
+                col += n as u32;
+            }
+            None => {
+                diags.push(Diag::error("L004", format!("unexpected character `{c}`")).at(&span(l0, c0, l0, c0 + 1)));
+                i += 1;
+                col += 1;
+            }
+        }
+    }
+    out.push(Lexed { tok: Tok::Eof, span: span(line, col, line, col) });
+    out
+}
+
+// ---------------------------------------------------------------------------
+
+struct Parser<'a> {
+    toks: Vec<Lexed>,
+    pos: usize,
+    diags: &'a mut Diags,
+}
+
+type PResult<T> = Result<T, Diag>;
+
+pub fn parse(file: &str, text: &str, diags: &mut Diags) -> Vec<Stmt> {
+    let toks = lex(file, text, diags);
+    let mut p = Parser { toks, pos: 0, diags };
+    let stmts = p.stmts(true);
+    debug_assert!(matches!(p.peek(), Tok::Eof));
+    stmts
+}
+
+fn join(a: &Span, b: &Span) -> Span {
+    Span { file: a.file.clone(), line: a.line, col: a.col, end_line: b.end_line, end_col: b.end_col }
+}
+
+impl Parser<'_> {
+    fn peek(&self) -> &Tok {
+        &self.toks[self.pos].tok
+    }
+    fn peek_at(&self, n: usize) -> &Tok {
+        &self.toks[(self.pos + n).min(self.toks.len() - 1)].tok
+    }
+    fn span(&self) -> Span {
+        self.toks[self.pos].span.clone()
+    }
+    fn prev_span(&self) -> Span {
+        self.toks[self.pos.saturating_sub(1)].span.clone()
+    }
+    fn advance(&mut self) {
+        if self.pos + 1 < self.toks.len() {
+            self.pos += 1;
+        }
+    }
+    fn is(&self, s: &str) -> bool {
+        matches!(self.peek(), Tok::Sym(t) if *t == s)
+    }
+    fn eat(&mut self, s: &str) -> bool {
+        let hit = self.is(s);
+        if hit {
+            self.advance();
+        }
+        hit
+    }
+    fn skip_newlines(&mut self) {
+        while matches!(self.peek(), Tok::Newline) {
+            self.advance();
+        }
+    }
+    fn describe(&self) -> String {
+        match self.peek() {
+            Tok::Word(w) => format!("`{w}`"),
+            Tok::Num(q) => format!("`{q}`"),
+            Tok::Str(_) => "a string".into(),
+            Tok::Sym(s) => format!("`{s}`"),
+            Tok::Newline => "end of line".into(),
+            Tok::Eof => "end of file".into(),
+        }
+    }
+    fn unexpected(&self, wanted: &str) -> Diag {
+        Diag::error("L010", format!("expected {wanted}, found {}", self.describe())).at(&self.span())
+    }
+
+    /// Parses statements up to the closing brace (not consumed) or end of file.
+    fn stmts(&mut self, top: bool) -> Vec<Stmt> {
+        let mut out = Vec::new();
+        loop {
+            while matches!(self.peek(), Tok::Newline) || self.is(";") {
+                self.advance();
+            }
+            match self.peek() {
+                Tok::Eof => return out,
+                Tok::Sym("}") if !top => return out,
+                Tok::Sym("}") => {
+                    let d = Diag::error("L011", "`}` without a matching `{`").at(&self.span());
+                    self.diags.push(d);
+                    self.advance();
+                    continue;
+                }
+                _ => {}
+            }
+            match self.stmt() {
+                Ok(s) => {
+                    out.push(s);
+                    let ends = matches!(self.peek(), Tok::Newline | Tok::Eof | Tok::Sym(";" | "}"));
+                    if !ends {
+                        let d = self.unexpected("end of statement").help("put each statement on its own line or separate them with `;`");
+                        self.diags.push(d);
+                        self.recover();
+                    }
+                }
+                Err(d) => {
+                    self.diags.push(d);
+                    self.recover();
+                }
+            }
+        }
+    }
+
+    /// Skips to the end of the statement, stepping over whole blocks.
+    fn recover(&mut self) {
+        let mut depth = 0;
+        loop {
+            match self.peek() {
+                Tok::Eof => return,
+                Tok::Newline | Tok::Sym(";") if depth == 0 => return,
+                Tok::Sym("}") if depth == 0 => return,
+                Tok::Sym("{") => depth += 1,
+                Tok::Sym("}") => depth -= 1,
+                _ => {}
+            }
+            self.advance();
+        }
+    }
+
+    fn word(&mut self, what: &str) -> PResult<Word> {
+        if let Tok::Word(w) = self.peek() {
+            let w = Word { text: w.clone(), span: self.span() };
+            self.advance();
+            Ok(w)
+        } else {
+            Err(self.unexpected(what))
+        }
+    }
+
+    fn stmt(&mut self) -> PResult<Stmt> {
+        let start = self.span();
+        // Look ahead: is this the first element of a chain or an instance?
+        let is_instance = matches!((self.peek(), self.peek_at(1)), (Tok::Word(_), Tok::Sym(":")));
+        if is_instance || self.path_then_dashes() {
+            let first = self.elem()?;
+            if !self.chain_continues() {
+                return match first {
+                    Elem::Instance(i) => {
+                        Ok(Stmt { span: join(&start, &self.prev_span()), kind: StmtKind::Instance(i) })
+                    }
+                    Elem::Path(_) => Err(self.unexpected("`--`")),
+                };
+            }
+            let mut elems = vec![first];
+            while self.chain_continues() {
+                self.skip_newlines();
+                self.advance(); // --
+                self.skip_newlines();
+                elems.push(self.elem()?);
+            }
+            return Ok(Stmt { span: join(&start, &self.prev_span()), kind: StmtKind::Chain(elems) });
+        }
+        let head = self.word("a statement")?;
+        let mut args = Vec::new();
+        loop {
+            match self.peek() {
+                Tok::Newline | Tok::Eof | Tok::Sym(";" | "}" | "{") => break,
+                Tok::Sym(",") => self.advance(),
+                _ => args.push(self.arg(false)?),
+            }
+        }
+        let block = self.block()?;
+        Ok(Stmt { span: join(&start, &self.prev_span()), kind: StmtKind::Node(Node { head, args, block }) })
+    }
+
+    /// `--` here, or first thing on a following line.
+    fn chain_continues(&self) -> bool {
+        let mut n = 0;
+        while matches!(self.peek_at(n), Tok::Newline) {
+            n += 1;
+        }
+        matches!(self.peek_at(n), Tok::Sym("--"))
+    }
+
+    /// Whether the tokens ahead read as `path --`.
+    fn path_then_dashes(&self) -> bool {
+        let mut n = 0;
+        loop {
+            if !matches!(self.peek_at(n), Tok::Word(_)) {
+                return false;
+            }
+            n += 1;
+            if matches!(self.peek_at(n), Tok::Sym("(")) {
+                let mut depth = 0;
+                loop {
+                    match self.peek_at(n) {
+                        Tok::Sym("(") => depth += 1,
+                        Tok::Sym(")") => depth -= 1,
+                        Tok::Eof => return false,
+                        _ => {}
+                    }
+                    n += 1;
+                    if depth == 0 {
+                        break;
+                    }
+                }
+            }
+            if matches!(self.peek_at(n), Tok::Sym(".")) {
+                n += 1;
+                continue;
+            }
+            while matches!(self.peek_at(n), Tok::Newline) {
+                n += 1;
+            }
+            return matches!(self.peek_at(n), Tok::Sym("--"));
+        }
+    }
+
+    fn block(&mut self) -> PResult<Option<Vec<Stmt>>> {
+        let open = self.span();
+        if !self.eat("{") {
+            return Ok(None);
+        }
+        let stmts = self.stmts(false);
+        if !self.eat("}") {
+            return Err(Diag::error("L012", "`{` is never closed").at(&open));
+        }
+        Ok(Some(stmts))
+    }
+
+    fn elem(&mut self) -> PResult<Elem> {
+        if matches!((self.peek(), self.peek_at(1)), (Tok::Word(_), Tok::Sym(":"))) {
+            let name = self.word("a name")?;
+            self.advance(); // :
+            let ty = self.word("a part or module type")?;
+            let args = if self.is("(") { self.call()? } else { Vec::new() };
+            let block = self.block()?;
+            return Ok(Elem::Instance(Instance { name, ty, args, block }));
+        }
+        Ok(Elem::Path(self.path()?))
+    }
+
+    fn path(&mut self) -> PResult<Path> {
+        let start = self.span();
+        let mut segs = Vec::new();
+        loop {
+            let name = self.word("a name")?;
+            let call = if self.is("(") { Some(self.call()?) } else { None };
+            segs.push(Seg { name, call });
+            if !self.eat(".") {
+                break;
+            }
+        }
+        Ok(Path { segs, span: join(&start, &self.prev_span()) })
+    }
+
+    /// Parenthesised, comma-separated arguments; line breaks are free inside.
+    fn call(&mut self) -> PResult<Vec<Arg>> {
+        self.advance(); // (
+        self.args_until(")")
+    }
+
+    fn args_until(&mut self, close: &'static str) -> PResult<Vec<Arg>> {
+        let mut args = Vec::new();
+        loop {
+            self.skip_newlines();
+            if self.eat(close) {
+                return Ok(args);
+            }
+            args.push(self.arg(true)?);
+            self.skip_newlines();
+            if !self.is(close) && !self.eat(",") {
+                return Err(self.unexpected(&format!("`,` or `{close}`")));
+            }
+        }
+    }
+
+    fn arg(&mut self, named_ok: bool) -> PResult<Arg> {
+        let start = self.span();
+        let name = if named_ok && matches!((self.peek(), self.peek_at(1)), (Tok::Word(_), Tok::Sym(":"))) {
+            let w = self.word("a name")?;
+            self.advance();
+            Some(w)
+        } else {
+            None
+        };
+        let value = match self.peek() {
+            Tok::Num(q) => {
+                let q = *q;
+                self.advance();
+                if self.eat("..") { Value::Range(Some(q), self.range_end()) } else { Value::Num(q) }
+            }
+            Tok::Sym("..") => {
+                self.advance();
+                let end = self.range_end().ok_or_else(|| self.unexpected("the end of the range"))?;
+                Value::Range(None, Some(end))
+            }
+            Tok::Str(s) => {
+                let s = s.clone();
+                self.advance();
+                Value::Str(s)
+            }
+            Tok::Word(_) => Value::Path(self.path()?),
+            Tok::Sym("[") => {
+                self.advance();
+                Value::List(self.args_until("]")?)
+            }
+            Tok::Sym(s @ ("/" | "@" | "=")) => {
+                let s = *s;
+                self.advance();
+                Value::Sym(s)
+            }
+            _ => return Err(self.unexpected("a value")),
+        };
+        Ok(Arg { name, value, span: join(&start, &self.prev_span()) })
+    }
+
+    fn range_end(&mut self) -> Option<Quantity> {
+        if let Tok::Num(q) = self.peek() {
+            let q = *q;
+            self.advance();
+            Some(q)
+        } else {
+            None
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ok(src: &str) -> Vec<Stmt> {
+        let mut d = Diags::default();
+        let s = parse("t.nhl", src, &mut d);
+        assert!(d.0.is_empty(), "{:#?}", d.0);
+        s
+    }
+
+    fn codes(src: &str) -> Vec<String> {
+        let mut d = Diags::default();
+        parse("t.nhl", src, &mut d);
+        d.0.into_iter().map(|d| d.code).collect()
+    }
+
+    #[test]
+    fn three_statement_forms() {
+        let s = ok("size 44mm x 34mm\nusb: UsbC\nmcu.out(led) -- r: Res(1k, volts: 50V) -- GND\n");
+        assert!(matches!(&s[0].kind, StmtKind::Node(n) if n.head.text == "size" && n.args.len() == 3));
+        assert!(matches!(&s[1].kind, StmtKind::Instance(i) if i.name.text == "usb" && i.ty.text == "UsbC"));
+        let StmtKind::Chain(c) = &s[2].kind else { panic!() };
+        assert_eq!(c.len(), 3);
+        let Elem::Instance(r) = &c[1] else { panic!() };
+        assert_eq!(r.args[1].name.as_ref().unwrap().text, "volts");
+    }
+
+    #[test]
+    fn chains_span_lines() {
+        let s = ok("a -- b --\n  c\n  -- d\nsize 3mm\n");
+        assert_eq!(s.len(), 2);
+        assert!(matches!(&s[0].kind, StmtKind::Chain(c) if c.len() == 4));
+    }
+
+    #[test]
+    fn blocks_ranges_lists_and_hex() {
+        let s = ok("part X {\n  pin A4, B9 VBUS passive; operating 1.08V..3.6V\n  vary r in [1k, 2k]; address 0x44\n  tj ..125C\n}\n");
+        let StmtKind::Node(n) = &s[0].kind else { panic!() };
+        let b = n.block.as_ref().unwrap();
+        assert_eq!(b.len(), 5);
+        let StmtKind::Node(op) = &b[1].kind else { panic!() };
+        assert!(matches!(op.args[0].value, Value::Range(Some(a), Some(b)) if a.value == 1.08 && b.value == 3.6));
+        let StmtKind::Node(ad) = &b[3].kind else { panic!() };
+        assert_eq!(ad.args[0].num().unwrap().value, 68.0);
+        let StmtKind::Node(tj) = &b[4].kind else { panic!() };
+        assert!(matches!(tj.args[0].value, Value::Range(None, Some(q)) if q.value == 125.0));
+    }
+
+    #[test]
+    fn path_with_call_in_the_middle() {
+        let s = ok("mcu.uart(link).tx -- j.TX\n");
+        let StmtKind::Chain(c) = &s[0].kind else { panic!() };
+        let Elem::Path(p) = &c[0] else { panic!() };
+        assert_eq!(p.segs.len(), 3);
+        assert!(p.segs[1].call.is_some());
+        assert_eq!(p.dotted(), None);
+    }
+
+    #[test]
+    fn reports_and_recovers() {
+        // Every line has its own mistake; the parser must see all of them.
+        let c = codes("r: Res(1kk)\ns \"abc\n) x\na -- \n\nok 1\n");
+        assert_eq!(c, ["L003", "L001", "L010", "L010"], "{c:?}");
+        assert_eq!(codes("a { b"), ["L012"]);
+        assert_eq!(codes("}"), ["L011"]);
+    }
+
+    #[test]
+    fn spans_are_character_columns() {
+        let mut d = Diags::default();
+        parse("t.nhl", "brief \"温度\" $", &mut d);
+        assert_eq!((d.0[0].span.as_ref().unwrap().line, d.0[0].span.as_ref().unwrap().col), (1, 12));
+    }
+}

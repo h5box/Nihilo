@@ -1,0 +1,358 @@
+//! Physical quantities. A [`Quantity`] always stores its value in the SI base
+//! unit of its [`Unit`]; prefixes exist only in source text and in display.
+
+use serde::{Deserialize, Serialize};
+use std::fmt;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Unit {
+    /// Dimensionless, including bare `10k`.
+    One,
+    Volt,
+    Ampere,
+    Watt,
+    Ohm,
+    Farad,
+    Henry,
+    Second,
+    Hertz,
+    Metre,
+    Celsius,
+    /// Stored as a fraction: `1%` is `0.01`.
+    Percent,
+    Usd,
+    Gram,
+    Joule,
+    Byte,
+    Degree,
+    /// Thermal resistance.
+    CelsiusPerWatt,
+    Baud,
+    Decibel,
+}
+
+impl Unit {
+    pub fn symbol(self) -> &'static str {
+        match self {
+            Unit::One => "",
+            Unit::Volt => "V",
+            Unit::Ampere => "A",
+            Unit::Watt => "W",
+            Unit::Ohm => "Ω",
+            Unit::Farad => "F",
+            Unit::Henry => "H",
+            Unit::Second => "s",
+            Unit::Hertz => "Hz",
+            Unit::Metre => "m",
+            Unit::Celsius => "C",
+            Unit::Percent => "%",
+            Unit::Usd => "USD",
+            Unit::Gram => "g",
+            Unit::Joule => "J",
+            Unit::Byte => "B",
+            Unit::Degree => "deg",
+            Unit::CelsiusPerWatt => "C/W",
+            Unit::Baud => "baud",
+            Unit::Decibel => "dB",
+        }
+    }
+
+    pub fn noun(self) -> &'static str {
+        match self {
+            Unit::One => "a plain number",
+            Unit::Volt => "a voltage",
+            Unit::Ampere => "a current",
+            Unit::Watt => "a power",
+            Unit::Ohm => "a resistance",
+            Unit::Farad => "a capacitance",
+            Unit::Henry => "an inductance",
+            Unit::Second => "a time",
+            Unit::Hertz => "a frequency",
+            Unit::Metre => "a length",
+            Unit::Celsius => "a temperature",
+            Unit::Percent => "a percentage",
+            Unit::Usd => "a price",
+            Unit::Gram => "a mass",
+            Unit::Joule => "an energy",
+            Unit::Byte => "a size in bytes",
+            Unit::Degree => "an angle",
+            Unit::CelsiusPerWatt => "a thermal resistance",
+            Unit::Baud => "a baud rate",
+            Unit::Decibel => "a ratio in dB",
+        }
+    }
+
+    /// Units written without SI prefixes.
+    fn prefixless(self) -> bool {
+        matches!(
+            self,
+            Unit::Celsius
+                | Unit::Percent
+                | Unit::Usd
+                | Unit::Degree
+                | Unit::CelsiusPerWatt
+                | Unit::Baud
+                | Unit::Decibel
+        )
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Quantity {
+    pub value: f64,
+    pub unit: Unit,
+}
+
+impl Quantity {
+    pub const fn new(value: f64, unit: Unit) -> Self {
+        Quantity { value, unit }
+    }
+
+    /// Splits `10k`, `4.7uF`, `-20C`, `44mm` into value and unit. The number
+    /// part must already have been separated from anything that follows.
+    pub fn parse(text: &str) -> Result<Quantity, String> {
+        let digits = number_len(text);
+        if digits == 0 {
+            return Err(format!("`{text}` does not start with a number"));
+        }
+        let value: f64 =
+            text[..digits].parse().map_err(|_| format!("`{}` is not a number", &text[..digits]))?;
+        let (scale, unit) = parse_suffix(&text[digits..])
+            .ok_or_else(|| format!("`{}` is not a unit Nihilo knows", &text[digits..]))?;
+        // Parse `<digits>e<exp>` instead of multiplying, so 4.7uF is exactly the
+        // f64 closest to 4.7e-6 and compares equal to a catalog entry.
+        let scaled = match scale {
+            Scale::Pow10(0) => value,
+            Scale::Pow10(p) if !text[..digits].contains(['e', 'E']) => {
+                format!("{}e{}", &text[..digits], p).parse().unwrap_or(value)
+            }
+            Scale::Pow10(p) => value * 10f64.powi(p),
+            Scale::Factor(f) => value * f,
+        };
+        Ok(Quantity { value: scaled, unit })
+    }
+}
+
+/// Length in bytes of the leading decimal number in `text`.
+pub fn number_len(text: &str) -> usize {
+    let b = text.as_bytes();
+    let mut i = 0;
+    if i < b.len() && (b[i] == b'-' || b[i] == b'+') {
+        i += 1;
+    }
+    let start = i;
+    while i < b.len() && b[i].is_ascii_digit() {
+        i += 1;
+    }
+    if i == start {
+        return 0;
+    }
+    if i + 1 < b.len() && b[i] == b'.' && b[i + 1].is_ascii_digit() {
+        i += 1;
+        while i < b.len() && b[i].is_ascii_digit() {
+            i += 1;
+        }
+    }
+    if i < b.len() && (b[i] == b'e' || b[i] == b'E') {
+        let mut j = i + 1;
+        if j < b.len() && (b[j] == b'-' || b[j] == b'+') {
+            j += 1;
+        }
+        let exp = j;
+        while j < b.len() && b[j].is_ascii_digit() {
+            j += 1;
+        }
+        if j > exp {
+            i = j;
+        }
+    }
+    i
+}
+
+enum Scale {
+    Pow10(i32),
+    Factor(f64),
+}
+
+fn parse_suffix(s: &str) -> Option<(Scale, Unit)> {
+    use Unit::*;
+    let whole = match s {
+        "" => (Scale::Pow10(0), One),
+        "V" => (Scale::Pow10(0), Volt),
+        "A" => (Scale::Pow10(0), Ampere),
+        "W" => (Scale::Pow10(0), Watt),
+        // Greek omega and the dedicated ohm sign look the same but are not.
+        "\u{3a9}" | "\u{2126}" | "ohm" | "R" => (Scale::Pow10(0), Ohm),
+        "F" => (Scale::Pow10(0), Farad),
+        "H" => (Scale::Pow10(0), Henry),
+        "s" => (Scale::Pow10(0), Second),
+        "min" => (Scale::Factor(60.0), Second),
+        "h" => (Scale::Factor(3600.0), Second),
+        "Hz" => (Scale::Pow10(0), Hertz),
+        "m" => (Scale::Pow10(0), Metre),
+        "cm" => (Scale::Pow10(-2), Metre),
+        "mil" => (Scale::Factor(25.4e-6), Metre),
+        "in" => (Scale::Factor(25.4e-3), Metre),
+        "C" | "°C" | "degC" => (Scale::Pow10(0), Celsius),
+        "%" => (Scale::Pow10(-2), Percent),
+        "USD" => (Scale::Pow10(0), Usd),
+        "g" => (Scale::Pow10(0), Gram),
+        "J" => (Scale::Pow10(0), Joule),
+        "B" => (Scale::Pow10(0), Byte),
+        "KiB" => (Scale::Factor(1024.0), Byte),
+        "deg" | "°" => (Scale::Pow10(0), Degree),
+        "C/W" | "K/W" => (Scale::Pow10(0), CelsiusPerWatt),
+        "baud" => (Scale::Pow10(0), Baud),
+        "dB" => (Scale::Pow10(0), Decibel),
+        _ => {
+            let mut chars = s.chars();
+            let exp = match chars.next()? {
+                'p' => -12,
+                'n' => -9,
+                // Micro sign and Greek mu likewise.
+                'u' | '\u{b5}' | '\u{3bc}' => -6,
+                'm' => -3,
+                'k' => 3,
+                'M' => 6,
+                'G' => 9,
+                _ => return None,
+            };
+            let rest = chars.as_str();
+            if rest.is_empty() {
+                return Some((Scale::Pow10(exp), One));
+            }
+            let (inner, unit) = parse_suffix(rest)?;
+            // Only plain, unscaled SI units take a prefix: no `kmm`, no `m%`.
+            if !matches!(inner, Scale::Pow10(0)) || unit == One || unit.prefixless() {
+                return None;
+            }
+            return Some((Scale::Pow10(exp), unit));
+        }
+    };
+    Some(whole)
+}
+
+/// Rounds away binary noise and trailing zeros: at most four significant digits.
+pub fn format_si(value: f64, unit: Unit) -> String {
+    if value == 0.0 || !value.is_finite() {
+        return format!("{value}{}", unit.symbol());
+    }
+    if unit == Unit::Percent {
+        return format!("{}%", trim(value * 100.0));
+    }
+    if unit.prefixless() {
+        return format!("{}{}", trim(value), unit.symbol());
+    }
+    let (value, unit_text) = if unit == Unit::Metre {
+        // Hardware people read millimetres, not metres.
+        (value * 1e3, "mm")
+    } else {
+        (value, unit.symbol())
+    };
+    if unit == Unit::Metre {
+        return format!("{}{unit_text}", trim(value));
+    }
+    let mag = value.abs();
+    let steps =
+        [(1e9, "G"), (1e6, "M"), (1e3, "k"), (1.0, ""), (1e-3, "m"), (1e-6, "u"), (1e-9, "n"), (1e-12, "p")];
+    for (scale, prefix) in steps {
+        if mag >= scale * 0.99995 {
+            return format!("{}{prefix}{unit_text}", trim(value / scale));
+        }
+    }
+    format!("{value:e}{unit_text}")
+}
+
+fn trim(v: f64) -> String {
+    let mag = v.abs();
+    let decimals = if mag >= 1000.0 {
+        0
+    } else if mag >= 100.0 {
+        1
+    } else if mag >= 10.0 {
+        2
+    } else {
+        3
+    };
+    let s = format!("{v:.decimals$}");
+    if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.').to_string() } else { s }
+}
+
+impl fmt::Display for Quantity {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&format_si(self.value, self.unit))
+    }
+}
+
+/// Closed interval in SI units.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Range {
+    pub min: f64,
+    pub max: f64,
+}
+
+impl Range {
+    pub const fn new(min: f64, max: f64) -> Self {
+        Range { min, max }
+    }
+    pub fn contains(&self, v: f64) -> bool {
+        v >= self.min && v <= self.max
+    }
+    pub fn mid(&self) -> f64 {
+        0.5 * (self.min + self.max)
+    }
+    pub fn show(&self, unit: Unit) -> String {
+        format!("{}..{}", format_si(self.min, unit), format_si(self.max, unit))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn q(s: &str) -> (f64, Unit) {
+        let q = Quantity::parse(s).unwrap();
+        (q.value, q.unit)
+    }
+
+    #[test]
+    fn parses_prefixes_and_units() {
+        assert_eq!(q("10k"), (10e3, Unit::One));
+        assert_eq!(q("4.7uF"), (4.7e-6, Unit::Farad));
+        assert_eq!(q("4.7µF"), (4.7e-6, Unit::Farad));
+        assert_eq!(q("5.1kΩ"), (5.1e3, Unit::Ohm));
+        assert_eq!(q("-20C"), (-20.0, Unit::Celsius));
+        assert_eq!(q("44mm"), (0.044, Unit::Metre));
+        assert_eq!(q("5m"), (5.0, Unit::Metre));
+        assert_eq!(q("1%"), (0.01, Unit::Percent));
+        assert_eq!(q("48MHz"), (48e6, Unit::Hertz));
+        assert_eq!(q("246C/W"), (246.0, Unit::CelsiusPerWatt));
+        assert_eq!(q("1e-3"), (1e-3, Unit::One));
+        assert_eq!(q("16KiB"), (16384.0, Unit::Byte));
+    }
+
+    #[test]
+    fn rejects_nonsense() {
+        for bad in ["10kmm", "3Vx", "5mC", "V", "1kUSD"] {
+            assert!(Quantity::parse(bad).is_err(), "{bad} should not parse");
+        }
+    }
+
+    #[test]
+    fn number_stops_before_a_range() {
+        assert_eq!(number_len("1..5"), 1);
+        assert_eq!(number_len("1.08V..3.6V"), 4);
+        assert_eq!(number_len("1e"), 1);
+    }
+
+    #[test]
+    fn displays_readably() {
+        assert_eq!(Quantity::new(4.7e-6, Unit::Farad).to_string(), "4.7uF");
+        assert_eq!(Quantity::new(0.044, Unit::Metre).to_string(), "44mm");
+        assert_eq!(Quantity::new(3300.0, Unit::Ohm).to_string(), "3.3kΩ");
+        assert_eq!(Quantity::new(0.01, Unit::Percent).to_string(), "1%");
+        assert_eq!(Quantity::new(1000.0, Unit::Ohm).to_string(), "1kΩ");
+        assert_eq!(Quantity::new(-0.25, Unit::Volt).to_string(), "-250mV");
+    }
+}

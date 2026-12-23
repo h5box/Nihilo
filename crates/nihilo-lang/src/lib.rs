@@ -1,0 +1,95 @@
+//! Front end of the Nihilo compiler: project directory in, [`Design`] out.
+//!
+//! ```no_run
+//! let project = nihilo_lang::Project::load(std::path::Path::new(".")).unwrap();
+//! let result = nihilo_lang::compile(&project);
+//! if let Some(design) = &result.design {
+//!     println!("{} parts, {} nets", design.parts.len(), design.nets.len());
+//! }
+//! ```
+
+mod device;
+mod elab;
+mod infer;
+mod netlist;
+pub mod parser;
+mod partdef;
+pub mod pins;
+mod project;
+mod read;
+mod registry;
+mod scenario;
+
+pub use infer::i2c_pullup_window;
+pub use project::{DeviceSection, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, Manifest, Project};
+pub use registry::{Package, Registry};
+
+use nihilo_ir::{Design, Diag, Diags};
+use std::collections::BTreeMap;
+
+pub struct Compiled {
+    /// Present when elaboration found no error.
+    pub design: Option<Design>,
+    pub diags: Diags,
+    /// Text of every source file read, by the name used in spans.
+    pub sources: BTreeMap<String, String>,
+    /// What the lock file should say after this build. Write it with
+    /// [`Project::save_lock`] once the design is accepted.
+    pub lock: Lock,
+}
+
+/// Compiles a project's hardware source.
+pub fn compile(project: &Project) -> Compiled {
+    let mut e = elab::Elab::new(project);
+    e.run();
+    device::finish_board(&mut e.board, &mut e.diags);
+
+    let mut design = None;
+    if !e.diags.has_errors() {
+        // Report shorts on what the user wrote, before inference adds to it.
+        let mut shorts = Diags::default();
+        let g = netlist::group(&e, Some(&mut shorts));
+        if g.ground().is_none() {
+            shorts.push(
+                Diag::error("E022", "the device has no ground net")
+                    .help("declare it with `net GND ground` and wire every ground pin to it"),
+            );
+        }
+        let ok = !shorts.has_errors();
+        e.diags.extend(shorts);
+        if ok {
+            let inferred = infer::infer(&mut e);
+            let g = netlist::group(&e, None);
+            if let Some(mut d) = netlist::build(&mut e, g) {
+                device::deferred(&mut e, &mut d);
+                let sources = std::mem::take(&mut e.sources);
+                for n in std::mem::take(&mut e.scenarios) {
+                    let text = |s: &nihilo_ir::Span| scenario::source_text(&sources, s);
+                    if let Some(s) = scenario::scenario(&n, &d, text, &mut e.diags) {
+                        if d.scenarios.iter().any(|x| x.name == s.name) {
+                            e.diags.push(Diag::error("E041", format!("scenario {} is defined twice", s.name)).at_opt(s.origin.as_ref()));
+                        }
+                        d.scenarios.push(s);
+                    }
+                }
+                e.sources = sources;
+                d.notes = inferred.notes.clone();
+                design = Some(d);
+            }
+            for n in inferred.notes {
+                e.diags.push(n);
+            }
+        }
+    }
+    if e.diags.has_errors() {
+        design = None;
+    }
+    let mut lock = Lock { packages: e.locked.clone(), pins: BTreeMap::new() };
+    if let Some(d) = &design {
+        for f in &d.functions {
+            let names = f.pins.iter().map(|(_, p)| d.def(f.part).pins[*p].name.clone()).collect();
+            lock.pins.insert(format!("{}.{}", d.parts[f.part].path, f.label), names);
+        }
+    }
+    Compiled { design, diags: e.diags, sources: e.sources, lock }
+}

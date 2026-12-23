@@ -1,0 +1,15 @@
+package "1.0.0"
+part Bench {
+    class harness
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 5V 0V..30V "bench supply"
+    model { supply s P N volts volts ohms 0.1 }
+}
+part Terminal {
+    class harness
+    param baud baud 115200baud
+    pin 1 TX output
+    pin 2 RX input
+    port uart UART { tx RX; rx TX }
+}

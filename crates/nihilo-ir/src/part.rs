@@ -1,0 +1,520 @@
+//! Part definitions: everything Nihilo knows about one orderable component,
+//! across all physical domains (electrical, mechanical, thermal, commercial,
+//! behavioural).
+
+use crate::{Quantity, Range, Span};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+pub type DefId = usize;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PartClass {
+    Resistor,
+    Capacitor,
+    Inductor,
+    Diode,
+    Led,
+    Transistor,
+    Regulator,
+    Mcu,
+    Sensor,
+    Display,
+    Logic,
+    Connector,
+    Switch,
+    Sounder,
+    TestPoint,
+    /// Exists only in the simulated outside world: a USB host, a serial
+    /// terminal. Never bought, never placed.
+    Harness,
+    Other,
+}
+
+impl PartClass {
+    /// Reference-designator prefix.
+    pub fn prefix(self) -> &'static str {
+        match self {
+            PartClass::Resistor => "R",
+            PartClass::Capacitor => "C",
+            PartClass::Inductor => "L",
+            PartClass::Diode | PartClass::Led => "D",
+            PartClass::Transistor => "Q",
+            PartClass::Regulator
+            | PartClass::Mcu
+            | PartClass::Sensor
+            | PartClass::Display
+            | PartClass::Logic
+            | PartClass::Other => "U",
+            PartClass::Connector => "J",
+            PartClass::Switch => "SW",
+            PartClass::Sounder => "BZ",
+            PartClass::TestPoint => "TP",
+            PartClass::Harness => "X",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PartDef {
+    /// Type name in source, e.g. `Sht40`.
+    pub name: String,
+    /// Package that defines it, e.g. `sensor/sht40`.
+    pub package: String,
+    pub version: String,
+    pub brief: String,
+    pub class: PartClass,
+    pub pins: Vec<PinDef>,
+    pub ports: Vec<PortDef>,
+    /// Alternate-function table of a microcontroller.
+    pub functions: Vec<FunctionDef>,
+    /// Land patterns by name. The first is the default; a catalog row may pick
+    /// another.
+    pub footprints: Vec<Footprint>,
+    pub body: Body,
+    pub ratings: Ratings,
+    pub needs: Vec<Need>,
+    pub stimuli: Vec<StimulusDef>,
+    pub behavior: Option<Behavior>,
+    /// For a two-terminal part used inside a `--` chain: indices of the pin on
+    /// the left and on the right.
+    pub through: Option<(usize, usize)>,
+    /// Firmware driver files (paths inside the package).
+    pub drivers: Vec<String>,
+    #[serde(default)]
+    pub span: Option<Span>,
+}
+
+impl PartDef {
+    pub fn pin(&self, name: &str) -> Option<usize> {
+        self.pins.iter().position(|p| p.name == name)
+    }
+    pub fn is_virtual(&self) -> bool {
+        self.class == PartClass::Harness
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PinKind {
+    PowerIn,
+    PowerOut,
+    Ground,
+    /// Digital input.
+    Input,
+    /// Push-pull digital output.
+    Output,
+    /// Digital, direction set at run time.
+    Bidir,
+    /// Pulls low or lets go; may also be read.
+    OpenDrain,
+    Analog,
+    /// Has no direction of its own: resistor ends, connector contacts.
+    Passive,
+    /// Must stay unconnected.
+    NoConnect,
+}
+
+impl PinKind {
+    pub fn is_digital(self) -> bool {
+        matches!(self, PinKind::Input | PinKind::Output | PinKind::Bidir | PinKind::OpenDrain)
+    }
+}
+
+/// `ratio * supply + offset`, in volts.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Threshold {
+    pub ratio: f64,
+    pub offset: f64,
+}
+
+impl Threshold {
+    pub fn at(&self, supply: f64) -> f64 {
+        self.ratio * supply + self.offset
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PinDef {
+    pub name: String,
+    /// Footprint pads that carry this pin (USB-C has four VBUS contacts).
+    pub pads: Vec<String>,
+    pub kind: PinKind,
+    /// Name of the pin that powers this pin's I/O cell.
+    pub supply: Option<String>,
+    /// Recommended voltage at the pin. For `PowerOut` it is the output voltage.
+    pub operating: Option<Range>,
+    /// Absolute maximum, relative to ground.
+    pub absolute: Option<Range>,
+    /// Absolute maximum above the pin's own supply (`VDD + 0.3 V` style);
+    /// applies in addition to `absolute`.
+    pub absolute_over_supply: Option<f64>,
+    pub vih: Option<Threshold>,
+    pub vil: Option<Threshold>,
+    /// Output resistance when driving, ohms.
+    pub drive_ohms: Option<f64>,
+    /// Internal pull resistor when enabled, ohms.
+    pub pull_ohms: Option<f64>,
+    pub max_amps: Option<f64>,
+    pub leakage_amps: Option<f64>,
+    pub farads: Option<f64>,
+    /// Must be connected for the part to work even though nothing drives it.
+    pub required: bool,
+}
+
+/// A named bundle of pins that speaks a known interface.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PortDef {
+    pub name: String,
+    pub interface: Interface,
+    /// Role to pin index, e.g. `sda` -> 0.
+    pub roles: Vec<(String, usize)>,
+    /// 7-bit address of an I2C target.
+    pub address: Option<u8>,
+    pub max_hertz: Option<f64>,
+    /// Pull-ups the part already carries, ohms.
+    pub pullup_ohms: Option<f64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Interface {
+    I2c,
+    Uart,
+    Spi,
+    /// Digital input of a microcontroller.
+    Input,
+    /// Push-pull output of a microcontroller.
+    Output,
+    Pwm,
+    Adc,
+    /// Single-wire programming and debug port.
+    Swio,
+}
+
+impl Interface {
+    /// Name used in source: `mcu.pwm(buzz)`, `port i2c I2C { .. }`.
+    pub fn parse(s: &str) -> Option<Self> {
+        Some(match s.to_ascii_lowercase().as_str() {
+            "i2c" => Interface::I2c,
+            "uart" => Interface::Uart,
+            "spi" => Interface::Spi,
+            "in" => Interface::Input,
+            "out" => Interface::Output,
+            "pwm" => Interface::Pwm,
+            "adc" => Interface::Adc,
+            "swio" => Interface::Swio,
+            _ => return None,
+        })
+    }
+    pub fn name(self) -> &'static str {
+        match self {
+            Interface::I2c => "i2c",
+            Interface::Uart => "uart",
+            Interface::Spi => "spi",
+            Interface::Input => "in",
+            Interface::Output => "out",
+            Interface::Pwm => "pwm",
+            Interface::Adc => "adc",
+            Interface::Swio => "swio",
+        }
+    }
+}
+
+/// One peripheral function of a microcontroller and every way to route it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FunctionDef {
+    pub interface: Interface,
+    pub roles: Vec<String>,
+    pub maps: Vec<FunctionMap>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FunctionMap {
+    /// Pin index per role, parallel to [`FunctionDef::roles`].
+    pub pins: Vec<usize>,
+    /// Peripheral instance, e.g. `TIM1`. Two functions may share a peripheral
+    /// only when their `channel` differs.
+    pub peripheral: String,
+    pub channel: Option<u32>,
+    /// Pin-remap fields that must hold these values. Two functions are
+    /// compatible only if they agree on every field both mention.
+    pub remap: BTreeMap<String, u32>,
+    /// Facts firmware needs, exported as macros: `inverted`, `adc_channel`...
+    pub attrs: BTreeMap<String, i64>,
+}
+
+/// Something the part's datasheet requires around it. Inference satisfies
+/// these; `check` verifies them.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Need {
+    /// Capacitor from `pin` to ground, no further than `within_mm` away.
+    Decoupling { pin: usize, farads: f64, within_mm: f64 },
+    /// Resistor from `pin` to its supply.
+    PullUp { pin: usize, ohms: f64 },
+    PullDown { pin: usize, ohms: f64 },
+    /// The factory must be able to touch this pin: programming, test.
+    Access { pin: usize },
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Ratings {
+    /// Maximum dissipation at 25 °C ambient, watts.
+    pub watts: Option<f64>,
+    /// Maximum voltage across a two-terminal part.
+    pub volts: Option<f64>,
+    /// Maximum continuous current through the part.
+    pub amps: Option<f64>,
+    /// Peak (pulsed) current.
+    pub peak_amps: Option<f64>,
+    /// Junction-to-ambient thermal resistance on a typical board, °C/W.
+    pub theta_ja: Option<f64>,
+    pub junction_c: Option<Range>,
+    pub ambient_c: Option<Range>,
+    /// Human-body-model ESD rating, volts.
+    pub esd_hbm_volts: Option<f64>,
+}
+
+/// A knob the outside world turns while the device runs: a finger on a button,
+/// the room temperature, the voltage of a power supply.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct StimulusDef {
+    pub name: String,
+    pub default: Quantity,
+    pub range: Option<Range>,
+    pub brief: String,
+}
+
+/// Behavioural model written in C against `nh_model.h`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Behavior {
+    pub kind: BehaviorKind,
+    /// C file inside the package.
+    pub file: String,
+    /// The `const nh_model` symbol the file defines.
+    pub symbol: String,
+    /// Supply pin that powers the model.
+    pub supply: Option<usize>,
+    /// Model starts above `on` volts and stops below `off` volts.
+    pub supply_on: f64,
+    pub supply_off: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum BehaviorKind {
+    Device,
+    Mcu(McuInfo),
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct McuInfo {
+    /// Instruction set, e.g. `rv32ec`.
+    pub isa: String,
+    pub flash_base: u32,
+    pub flash_bytes: u32,
+    pub ram_base: u32,
+    pub ram_bytes: u32,
+    /// Files compiled into every firmware for this chip.
+    pub startup: Vec<String>,
+    pub linker_script: String,
+    /// Directory added to the firmware include path.
+    pub include: String,
+    pub cflags: Vec<String>,
+}
+
+// ---------------------------------------------------------------------------
+// Geometry. Millimetres, x right, y up, origin at the pick-and-place centre.
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Footprint {
+    pub name: String,
+    pub pads: Vec<Pad>,
+    /// Keep-out rectangle for other parts.
+    pub courtyard: RectMm,
+    /// Extra silkscreen strokes besides the courtyard-derived outline.
+    pub silk: Vec<SilkLine>,
+    /// Draw a polarity/pin-1 dot here.
+    pub pin1_mark: Option<(f64, f64)>,
+    /// For parts that must sit at the board edge.
+    pub edge: Option<EdgeMount>,
+    /// Clockwise-negative degrees to add to get from this library's zero
+    /// orientation to the assembly house's. See docs/FAB.md.
+    pub cpl_rotation_deg: f64,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RectMm {
+    pub x0: f64,
+    pub y0: f64,
+    pub x1: f64,
+    pub y1: f64,
+}
+
+impl RectMm {
+    pub fn centered(w: f64, h: f64) -> Self {
+        RectMm { x0: -w / 2.0, y0: -h / 2.0, x1: w / 2.0, y1: h / 2.0 }
+    }
+    pub fn width(&self) -> f64 {
+        self.x1 - self.x0
+    }
+    pub fn height(&self) -> f64 {
+        self.y1 - self.y0
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SilkLine {
+    pub from: (f64, f64),
+    pub to: (f64, f64),
+    pub width_mm: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PadKind {
+    Smd,
+    /// Plated through hole.
+    Tht,
+    /// Unplated hole, no copper.
+    Npth,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PadShape {
+    Rect,
+    /// Corner radius is 25 % of the short side.
+    RoundRect,
+    Oval,
+    Circle,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Pad {
+    /// Pad number as printed in the datasheet; empty for mechanical holes.
+    pub num: String,
+    pub kind: PadKind,
+    pub shape: PadShape,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    /// Drill size; the two values differ for a slot.
+    pub drill: Option<(f64, f64)>,
+    /// Solder paste is printed on this pad.
+    pub paste: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Side {
+    Left,
+    Right,
+    /// Positive y.
+    Top,
+    /// Negative y.
+    Bottom,
+}
+
+/// The part reaches over the board edge. In the footprint's own frame the edge
+/// is the line at `offset_mm` from the origin towards `faces`.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct EdgeMount {
+    pub faces: Side,
+    pub offset_mm: f64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Body {
+    /// Width (x), depth (y) and height (z) of the bounding box.
+    pub size_mm: (f64, f64, f64),
+    /// Centre of the body relative to the footprint origin; z is the gap
+    /// between board and body.
+    pub offset_mm: (f64, f64, f64),
+    /// `#rrggbb`, for the viewer.
+    pub color: String,
+    pub openings: Vec<Opening>,
+}
+
+/// What the enclosure must leave open for this part.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Opening {
+    pub kind: OpeningKind,
+    /// Centre relative to the footprint origin; z above the board surface.
+    pub at_mm: (f64, f64, f64),
+    /// Width and height of the opening. For a round one both are the diameter.
+    pub size_mm: (f64, f64),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OpeningKind {
+    /// Hole in the side wall the part faces (see [`EdgeMount`]).
+    Plug,
+    /// Rectangular window in the lid.
+    Window,
+    /// Round hole in the lid for a finger or a plunger.
+    Button,
+    /// Small round hole in the lid for light.
+    Light,
+    /// Air slots in the lid above the part.
+    Vent,
+    /// Small sound hole pattern in the lid.
+    Sound,
+}
+
+// ---------------------------------------------------------------------------
+// Commerce
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Lifecycle {
+    #[default]
+    Active,
+    NotRecommended,
+    Obsolete,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Sourcing {
+    pub maker: String,
+    pub mpn: String,
+    /// LCSC catalog number, e.g. `C165948`.
+    pub lcsc: Option<String>,
+    /// `(minimum quantity, unit price in USD)`, ascending by quantity.
+    pub price_usd: Vec<(u32, f64)>,
+    pub lifecycle: Lifecycle,
+    pub datasheet: Option<String>,
+    /// Date the price was looked up, `YYYY-MM-DD`.
+    pub as_of: Option<String>,
+    /// Stocked on the assembly line without a feeder fee.
+    pub basic: bool,
+}
+
+impl Sourcing {
+    /// Unit price when buying `quantity` pieces.
+    pub fn unit_price(&self, quantity: u32) -> Option<f64> {
+        let fits = self.price_usd.iter().rev().find(|(q, _)| *q <= quantity.max(1));
+        fits.or(self.price_usd.first()).map(|(_, p)| *p)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn price_breaks() {
+        let s = Sourcing { price_usd: vec![(1, 1.0), (10, 0.5), (100, 0.2)], ..Default::default() };
+        assert_eq!(s.unit_price(1), Some(1.0));
+        assert_eq!(s.unit_price(99), Some(0.5));
+        assert_eq!(s.unit_price(5000), Some(0.2));
+        // Below the first break you still pay the first price.
+        let reel = Sourcing { price_usd: vec![(100, 0.01)], ..Default::default() };
+        assert_eq!(reel.unit_price(5), Some(0.01));
+        assert_eq!(Sourcing::default().unit_price(5), None);
+    }
+}

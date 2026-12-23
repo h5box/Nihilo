@@ -1,0 +1,332 @@
+//! Groups wired-together terminals into nets and turns the elaborated design
+//! into the final [`Design`].
+
+use crate::elab::{Elab, Terminal};
+use crate::partdef::Resolved;
+use nihilo_ir::*;
+use std::collections::BTreeMap;
+
+pub struct Groups {
+    /// Group per terminal; `None` for a pin nothing is connected to.
+    pub of: Vec<Option<usize>>,
+    pub nets: Vec<GroupNet>,
+}
+
+#[derive(Clone, Debug)]
+pub struct GroupNet {
+    pub name: String,
+    pub kind: NetKind,
+    pub volts: Option<f64>,
+    pub pins: Vec<(usize, usize)>,
+    pub span: Option<Span>,
+}
+
+impl Groups {
+    pub fn ground(&self) -> Option<usize> {
+        self.nets.iter().position(|n| n.kind == NetKind::Ground)
+    }
+    pub fn of_pin(&self, e: &Elab, part: usize, pin: usize) -> Option<usize> {
+        self.of[e.pin_terminal(part, pin)]
+    }
+}
+
+/// Union-find over the wires. Reports supplies that were shorted together when
+/// `report` is given.
+pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
+    let n = e.terminals.len();
+    let mut parent: Vec<usize> = (0..n).collect();
+    fn find(p: &mut [usize], mut x: usize) -> usize {
+        while p[x] != x {
+            p[x] = p[p[x]];
+            x = p[x];
+        }
+        x
+    }
+    let mut touched = vec![false; n];
+    for (a, b, _) in &e.edges {
+        touched[*a] = true;
+        touched[*b] = true;
+        let (ra, rb) = (find(&mut parent, *a), find(&mut parent, *b));
+        // The lower index wins, so group order follows declaration order.
+        parent[ra.max(rb)] = ra.min(rb);
+    }
+    let mut ids: BTreeMap<usize, usize> = BTreeMap::new();
+    let mut of = vec![None; n];
+    let mut members: Vec<Vec<usize>> = Vec::new();
+    for t in 0..n {
+        if !touched[t] && !matches!(e.terminals[t], Terminal::Net(_)) {
+            continue;
+        }
+        let r = find(&mut parent, t);
+        let id = *ids.entry(r).or_insert_with(|| {
+            members.push(Vec::new());
+            members.len() - 1
+        });
+        members[id].push(t);
+        of[t] = Some(id);
+    }
+
+    let mut used: BTreeMap<String, usize> = BTreeMap::new();
+    let mut nets = Vec::new();
+    for m in &members {
+        let mut net = GroupNet { name: String::new(), kind: NetKind::Signal, volts: None, pins: Vec::new(), span: None };
+        let mut best = u32::MAX;
+        let mut declared: Option<(&str, f64, &Span)> = None;
+        for &t in m {
+            let (rank, name, span) = match &e.terminals[t] {
+                Terminal::Net(d) => {
+                    if d.kind != NetKind::Signal {
+                        let v = d.volts.unwrap_or(0.0);
+                        match declared {
+                            Some((other, w, _)) if (v - w).abs() > 0.01 * v.abs().max(w.abs()) => {
+                                if let Some(diags) = report.as_deref_mut() {
+                                    let edge = e.edges.iter().rev().find(|(a, b, _)| m.contains(a) && m.contains(b));
+                                    diags.push(
+                                        Diag::error(
+                                            "E050",
+                                            format!(
+                                                "{other} ({}) and {} ({}) are wired together",
+                                                format_si(w, Unit::Volt),
+                                                d.name,
+                                                format_si(v, Unit::Volt)
+                                            ),
+                                        )
+                                        .at(edge.map_or(&d.span, |x| &x.2))
+                                        .about(other)
+                                        .about(&d.name)
+                                        .help("different supplies must stay separate; put a regulator or a level shifter between them"),
+                                    );
+                                }
+                            }
+                            None => declared = Some((&d.name, v, &d.span)),
+                            _ => {}
+                        }
+                        if net.kind != NetKind::Ground {
+                            net.kind = d.kind;
+                        }
+                    }
+                    (if d.depth == 0 { 0 } else { 2 }, d.name.clone(), Some(d.span.clone()))
+                }
+                Terminal::Role { request, role } => {
+                    let r = &e.requests[*request];
+                    let def = &e.parts[r.part].template.def;
+                    let f = def.functions.iter().find(|f| f.interface == r.interface).unwrap();
+                    let label = r.label.to_uppercase().replace('-', "_");
+                    let name = if f.roles.len() == 1 { label } else { format!("{label}_{}", f.roles[*role].to_uppercase()) };
+                    (1, name, Some(r.span.clone()))
+                }
+                Terminal::Pin { part, pin } => {
+                    net.pins.push((*part, *pin));
+                    let p = &e.parts[*part];
+                    (3, format!("{}.{}", p.path, p.template.def.pins[*pin].name), p.at.clone())
+                }
+            };
+            if rank < best {
+                best = rank;
+                net.name = name;
+                net.span = span;
+            }
+        }
+        net.volts = declared.map(|(_, v, _)| v);
+        if net.kind == NetKind::Ground {
+            net.volts = Some(0.0);
+        }
+        // An undeclared net driven by a regulator is that regulator's supply.
+        if net.volts.is_none() {
+            for &(p, pin) in &net.pins {
+                let def = &e.parts[p].template.def.pins[pin];
+                if let (PinKind::PowerOut, Some(r)) = (def.kind, def.operating)
+                    && r.max <= 1.2 * r.min
+                {
+                    net.volts = Some(r.mid());
+                    net.kind = NetKind::Power;
+                }
+            }
+        }
+        let count = used.entry(net.name.clone()).or_insert(0);
+        *count += 1;
+        if *count > 1 {
+            net.name = format!("{}_{count}", net.name);
+        }
+        nets.push(net);
+    }
+    Groups { of, nets }
+}
+
+/// Values each part would get if the design were finished now.
+pub fn resolve_parts(e: &mut Elab, g: &Groups) -> Vec<Option<Resolved>> {
+    let highest = g.nets.iter().filter_map(|n| n.volts).fold(0.0, f64::max);
+    let mut out = Vec::new();
+    for i in 0..e.parts.len() {
+        let p = &e.parts[i];
+        let mut minimums = BTreeMap::new();
+        if p.template.params.iter().any(|x| x.name == "volts" && x.at_least) && p.template.def.pins.len() == 2 {
+            // Ceramic capacitors lose capacitance near their rating and fail
+            // short above it: insist on twice the voltage they will see.
+            let v = |pin| g.of_pin(e, i, pin).map(|n| g.nets[n].volts.unwrap_or(highest)).unwrap_or(0.0);
+            minimums.insert("volts".to_string(), 2.0 * (v(0) - v(1)).abs());
+        }
+        let at = p.at.clone().unwrap_or(Span { file: "<inferred>".into(), line: 1, col: 1, end_line: 1, end_col: 1 });
+        match p.template.clone().resolve_values(p.given.clone(), &at, &minimums) {
+            Ok(r) => out.push(Some(r)),
+            Err(d) => {
+                let d = d.about(p.path.clone());
+                e.diags.push(d);
+                out.push(None);
+            }
+        }
+    }
+    out
+}
+
+/// Builds the final IR. Parts are sorted by path and nets follow declaration
+/// order, so an unrelated edit does not reshuffle the output.
+pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
+    let resolved = resolve_parts(e, &g);
+    let resolved: Vec<Resolved> = resolved.into_iter().collect::<Option<_>>()?;
+    let ground = g.ground()?;
+
+    let mut order: Vec<usize> = (0..e.parts.len()).collect();
+    order.sort_by(|a, b| natural(&e.parts[*a].path).cmp(&natural(&e.parts[*b].path)));
+    let mut new_id = vec![0; order.len()];
+    for (new, &old) in order.iter().enumerate() {
+        new_id[old] = new;
+    }
+
+    let mut defs: Vec<PartDef> = Vec::new();
+    let mut counters: BTreeMap<&str, u32> = BTreeMap::new();
+    let mut parts = Vec::new();
+    for &old in &order {
+        let p = &e.parts[old];
+        let def = &p.template.def;
+        let d = defs.iter().position(|x| x.name == def.name).unwrap_or_else(|| {
+            defs.push(def.clone());
+            defs.len() - 1
+        });
+        let n = counters.entry(def.class.prefix()).or_insert(0);
+        *n += 1;
+        let r = &resolved[old];
+        let hints = p
+            .hints
+            .iter()
+            .cloned()
+            .map(|h| match h {
+                PlacementHint::Near { part, pin, within_mm } => PlacementHint::Near { part: new_id[part], pin, within_mm },
+                PlacementHint::Away { part, at_least_mm } => PlacementHint::Away { part: new_id[part], at_least_mm },
+                h => h,
+            })
+            .collect();
+        parts.push(Part {
+            path: p.path.clone(),
+            refdes: format!("{}{n}", def.class.prefix()),
+            def: d,
+            value: r.value,
+            pins: (0..def.pins.len()).map(|pin| g.of_pin(e, old, pin)).collect(),
+            source: r.source.clone(),
+            footprint: r.footprint,
+            elements: r.elements.clone(),
+            params: r.params.clone(),
+            options: r.options.clone(),
+            hints,
+            origin: p.at.clone(),
+            inferred: p.inferred.clone(),
+        });
+    }
+
+    let nets: Vec<Net> = g
+        .nets
+        .iter()
+        .map(|n| {
+            let mut pins: Vec<PinRef> = n.pins.iter().map(|&(p, pin)| PinRef { part: new_id[p], pin }).collect();
+            pins.sort();
+            Net { name: n.name.clone(), kind: n.kind, volts: n.volts, pins, origin: n.span.clone() }
+        })
+        .collect();
+
+    let mut functions = Vec::new();
+    let mut buses = Vec::new();
+    for r in &e.requests {
+        let Some(choice) = r.choice else { continue };
+        let def = &e.parts[r.part].template.def;
+        let f = def.functions.iter().find(|f| f.interface == r.interface)?;
+        let m = &f.maps[choice];
+        functions.push(PinFunction {
+            part: new_id[r.part],
+            label: r.label.clone(),
+            interface: r.interface,
+            pins: f.roles.iter().cloned().zip(m.pins.iter().copied()).collect(),
+            peripheral: m.peripheral.clone(),
+            channel: m.channel,
+            remap: m.remap.clone(),
+            attrs: m.attrs.clone(),
+        });
+        if f.roles.len() > 1 {
+            let on: Vec<(String, NetId)> = f
+                .roles
+                .iter()
+                .enumerate()
+                .filter_map(|(i, role)| Some((role.clone(), g.of[r.first_terminal + i]?)))
+                .collect();
+            let mut members = Vec::new();
+            for (id, p) in parts.iter().enumerate() {
+                let d = &defs[p.def];
+                if id == new_id[r.part] {
+                    continue;
+                }
+                for (k, port) in d.ports.iter().enumerate() {
+                    let all_on = port.roles.iter().all(|(_, pin)| {
+                        p.pins[*pin].is_some_and(|n| on.iter().any(|(_, m)| *m == n))
+                    });
+                    if port.interface == r.interface && all_on {
+                        members.push((id, k));
+                    }
+                }
+            }
+            buses.push(Bus { interface: r.interface, name: r.label.clone(), nets: on, members });
+        }
+    }
+
+    let m = &e.project.manifest.device;
+    Some(Design {
+        name: m.name.clone(),
+        version: m.version.clone(),
+        brief: e.brief.clone(),
+        defs,
+        parts,
+        nets,
+        ground,
+        functions,
+        buses,
+        board: e.board.clone(),
+        enclosure: None,
+        limits: Limits::default(),
+        firmware: FirmwareSpec { sources: m.firmware.clone(), defines: m.defines.clone() },
+        scenarios: Vec::new(),
+        search: SearchSpace::default(),
+        notes: Vec::new(),
+    })
+}
+
+/// `r2` sorts before `r10`.
+fn natural(s: &str) -> Vec<(String, u64)> {
+    let mut out = Vec::new();
+    let mut rest = s;
+    while !rest.is_empty() {
+        let text = rest.find(|c: char| c.is_ascii_digit()).unwrap_or(rest.len());
+        let (head, tail) = rest.split_at(text);
+        let digits = tail.find(|c: char| !c.is_ascii_digit()).unwrap_or(tail.len());
+        out.push((head.to_string(), tail[..digits].parse().unwrap_or(0)));
+        rest = &tail[digits..];
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn natural_order() {
+        let mut v = ["r10", "r2", "r2.a", "c1"];
+        v.sort_by_key(|s| super::natural(s));
+        assert_eq!(v, ["c1", "r2", "r2.a", "r10"]);
+    }
+}

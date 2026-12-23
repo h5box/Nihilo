@@ -1,0 +1,9 @@
+package "1.0.0"
+part LevelShift {
+    class logic
+    pin 1 A input supply VCC vih 1.4V
+    pin 2 GND ground
+    pin 3 Y output supply VCC
+    pin 4 VCC power-in operating 1.8V..5.5V
+    footprint "sot" { dual 4 pitch 0.95mm span 2.4mm pad 1mm x 0.6mm }
+}
