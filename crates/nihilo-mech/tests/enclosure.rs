@@ -53,7 +53,7 @@ fn the_sample_closes() {
 fn all_kinds_of_devices_close() {
     let some: Vec<_> = common::devices().iter().map(|(name, d)| placed(name, d, 0).expect("there is room")).collect();
     assert!(some.len() > 20);
-    let refused = try_out("devices", &some, &["socket on the solder side", "parts below", "two displays"]);
+    let refused = try_out("devices", &some, &["socket on the solder side", "parts below", "two displays", "low lid"]);
     assert!(refused.is_empty(), "{refused:?}");
 }
 
@@ -231,6 +231,41 @@ fn a_refusal_says_what_to_do() {
         let refused = enclosure(&d, &l).unwrap_err();
         assert!(refused.0[0].message.contains(says), "{refused:?}");
     }
+}
+
+/// However deep the case is, a screw of a usual length holds its lid, if need be with the
+/// head deeper in the floor. A part beside it can be in the way of that, but the case does
+/// not run into the part.
+#[test]
+fn a_screw_fits_every_depth() {
+    let mut deeper = 0;
+    for k in 0..56 {
+        let (below, beside) = (4.25 + 0.25 * f64::from(k / 2), k % 2 == 1);
+        let (parts, places) =
+            if beside { ("l: Led(red); s: Mlt8530", "; place s at 11mm 5mm; place s bottom") } else { ("l: Led(red)", "") };
+        let board = format!("size 40mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place l at 20mm 15mm{places}");
+        let d = common::device(parts, &board, &format!("below {below}mm; above 2.4mm"));
+        let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+        let e = match enclosure(&d, &l) {
+            Ok(e) => e.unwrap(),
+            Err(e) if beside && e.0[0].message.starts_with("no M2.5 screw") => continue,
+            Err(e) => panic!("{below}: {e:?}"),
+        };
+        let (floor, top) = (e.base.bounds().unwrap().0[2], e.lid.bounds().unwrap().1[2]);
+        let is_solid = |x: f64, y: f64, z: f64| {
+            let here: Vec<_> = e.base.section(z).iter().map(nihilo_ir::Polygon::from).collect();
+            nihilo_geom::contains(&here, (3.5 + x, 3.5 + y))
+        };
+        // The head bears on the first plastic above it.
+        let heights = || (0..).map(|k| floor + 0.05 * f64::from(k));
+        let seat = heights().take(400).find(|z| is_solid(2.0, 0.0, z + 0.01)).unwrap();
+        let tip = seat + e.screws.length_mm;
+        assert!(tip >= 0.4 + 2.5 - 1e-9 && tip <= top - 1.0 + 1e-9, "{below}: from {seat:.2} to {tip:.2} of {top:.2}");
+        let around = |z: f64| [2.7, 3.3].iter().all(|r| [(*r, 0.0), (-r, 0.0), (0.0, *r), (0.0, -r)].iter().all(|p| is_solid(p.0, p.1, z)));
+        assert!(heights().take_while(|z| *z < seat).all(|z| around(z + 0.01)), "{below}: the wall around the head has a hole");
+        deeper += usize::from(seat > floor + 1.55);
+    }
+    assert!(deeper > 20, "{deeper}");
 }
 
 /// However close a button is to a screw, on whichever side: either that is refused, or
