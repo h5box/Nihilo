@@ -381,7 +381,7 @@ those the one before has left:
 4. The best with `Exact` and all expectations. This is what is reported.
 
 Who fails leaves its place to the next, and the search goes on if there is budget. The
-budget counts variants, not the runs of 3 and 4.
+budget counts variants, not how often the best of them are run again.
 
 A limit has to hold in the worst scenario and node, a goal counts as the mean over
 simulated time. One variant beats another if it is better in a goal and worse in none,

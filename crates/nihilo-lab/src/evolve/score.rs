@@ -365,7 +365,7 @@ scenario long for 30ms { expect volts V 4.9V..5.1V from 1ms }
     fn lost_for_good() {
         let d = device();
         // Too much on average so far, and too dim so far: both may still change.
-        let mut early = ran(&d, 1, &[(9e-3, 0.5e-3)]);
+        let mut early = ran(&d, 1, &[(12e-3, 0.5e-3)]);
         early.checks[0].at = None;
         early.nodes[0].nets.iter_mut().for_each(|n| n.settled_at = None);
         assert_eq!(lost(&d, &[], Some(&early)), None);

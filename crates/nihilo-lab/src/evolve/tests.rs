@@ -183,6 +183,10 @@ impl Circuit {
         let mut s = Search::new(&self.goals.clone(), self, budget, seed).unwrap();
         let front = s.best(self).unwrap();
         assert!(self.asked <= budget, "{}: {} of {budget}", self.name, self.asked);
+        for pick in front.iter().map(|&i| &s.t.rows[i].pick) {
+            let lost = self.corners().into_iter().find(|e| !self.verdict(pick, e).holds());
+            assert_eq!(lost, None, "{}: {pick:?} does not hold there", self.name);
+        }
         let models = s.t.models();
         let scores = |i: usize| s.t.rated(&models, i, s.t.rows[i].verdict.as_ref().unwrap()).unwrap().scores;
         (front.into_iter().map(scores).collect(), s.settled)
@@ -258,6 +262,14 @@ fn it_ends_when_nothing_is_left() {
             assert!(share(&all, &found) >= 0.99, "{}: {}", c.name, share(&all, &found));
         }
     }
+}
+
+/// `Fast` is not trusted with the last percent.
+#[test]
+fn close_to_a_limit() {
+    let goals = [Goal { metric: Metric::Ripple { net: 0 }, sense: Sense::Within(Range::new(1.0, 5.0)) }];
+    let near = |x: f64| near(&goals, &Verdict { scores: vec![Some(x)], ..Verdict::default() });
+    assert_eq!([1.005, 1.02, 3.0, 4.94, 4.96].map(near), [true, false, false, false, true]);
 }
 
 /// The same seed gives the same front, another one may not.
