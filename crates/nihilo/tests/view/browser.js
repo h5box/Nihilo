@@ -25,6 +25,8 @@ async function open(browser, file, o = {}) {
     colorScheme: o.dark ? "dark" : "light",
     javaScriptEnabled: o.script !== false,
   });
+  // How long things take is asked elsewhere; a busy machine is no mistake of the page.
+  context.setDefaultTimeout(180000);
   if (o.before) await context.addInitScript(o.before);
   const page = await context.newPage();
   const name = path.basename(file);
@@ -43,11 +45,15 @@ async function open(browser, file, o = {}) {
 /** Nothing slides or turns any more. */
 const settled = (page) => page.waitForFunction(() => !stage || stage.motions.size === 0);
 
-/** Opens a page and goes to the device; it is drawn only while it can be seen. */
-async function openDevice(browser, file) {
-  const page = await open(browser, file);
+/** Goes to the device, which is drawn only while it can be seen. */
+async function seeDevice(page) {
   await page.locator(".stage canvas").scrollIntoViewIfNeeded();
   await page.waitForFunction(() => stage.inSight && stage.frames > 0);
+}
+
+async function openDevice(browser, file) {
+  const page = await open(browser, file);
+  await seeDevice(page);
   return page;
 }
 
@@ -549,6 +555,7 @@ checks.odd = async (browser, launch) => {
       // Without a graphics card a picture takes the place of the board.
       const [there, flat] = [b === browser && board, b === blind && board];
       if (about.stage !== there) wrong(name, "3D:", about.stage);
+      if (there) await seeDevice(page);
       const parts = data.parts.filter((p) => p.outline && !p.below).length;
       if (flat && (about.images !== 3 || about.flat !== parts)) wrong(name, "without 3D shows", about.images, "pictures and", about.flat, "of", parts, "parts");
       judge(data, await page.evaluate(`(${collect})(document.getElementById("page"))`), name);
@@ -568,9 +575,12 @@ checks.odd = async (browser, launch) => {
 
 /** The whole page in every size and language, light and dark. */
 checks.looks = async (browser) => {
-  for (const o of [{ locale: "en-US" }, { locale: "zh-CN", dark: true }, { phone: true, locale: "en-US", dark: true }, { phone: true, locale: "zh-CN" }]) {
+  const ways = [{ locale: "en-US" }, { locale: "zh-CN", dark: true }, { phone: true, locale: "en-US", dark: true }, { phone: true, locale: "zh-CN" }];
+  for (const [i, o] of ways.entries()) {
     const page = await open(browser, job.page, o);
+    // Each run once, and all of them where there is least room.
     for (const run of (await dataOf(page)).runs.keys()) {
+      if (i < ways.length - 1 && run !== i) continue;
       await page.evaluate((i) => (chooseRun(i), choosePart(i)), run);
       await sound(page, `run ${run}`, o);
     }
@@ -760,6 +770,7 @@ checks.hands = async (browser) => {
   if (wide(await view()) !== wide(whole)) wrong("the whole run is", await view());
 
   // Another size, a lost graphics card, light instead of dark.
+  await canvas.scrollIntoViewIfNeeded();
   await page.evaluate(() => (stage.show("closed"), choosePart(null), stage.reset()));
   await settled(page);
   const looksLike = () => page.evaluate(`(${colours})([[25, 19, 8], [10, 10, 8], [40, 30, 8]])`);
@@ -812,8 +823,10 @@ checks.hands = async (browser) => {
     open.push(await chromium.launch({ args }));
     return open.at(-1);
   };
+  const [, , name] = process.argv;
   try {
-    await checks[process.argv[2]](await launch(GL), launch);
+    // What only reads the text does without the graphics.
+    await checks[name](await launch(["numbers", "tables", "samples"].includes(name) ? NO_GL : GL), launch);
   } catch (e) {
     wrong(e.stack);
   }

@@ -541,7 +541,7 @@ pub enum Gap<'a> {
     },
     /// Parts are models made from their data sheets.
     Models,
-    /// Angles for the assembler, never seen in its preview.
+    /// Angles for the assembler, which only its preview confirms.
     Angles {
         count: usize,
     },
