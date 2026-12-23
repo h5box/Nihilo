@@ -1,0 +1,43 @@
+// One of each part with a behavioural model. The tests take the names and
+// numbers of its pins, knobs and parameters from here.
+
+use sensor/sht40
+use display/oled-096
+use led/ws2812b
+use logic/level-shift
+use switch/ts1187a
+use world/usb-host
+use world/terminal
+
+device Parts {
+    net V5 5V
+    net V3 3.3V
+    net GND ground
+
+    env: Sht40
+    env.VDD -- V3
+    env.VSS -- GND
+    oled: Oled096
+    oled.VCC -- V3
+    oled.GND -- GND
+    env.i2c.sda -- oled.i2c.sda
+    env.i2c.scl -- oled.i2c.scl
+
+    shift: LevelShift
+    shift.VCC -- V5
+    shift.GND -- GND
+    light: Ws2812b
+    light.VDD -- V5
+    light.VSS -- GND
+    shift.Y -- light.DIN
+
+    sw: Button
+    sw.A -- GND
+    sw.B -- shift.A
+
+    harness {
+        host: UsbHost
+        term: Terminal(115200baud)
+        term.GND -- GND
+    }
+}
