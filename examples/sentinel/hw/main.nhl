@@ -27,10 +27,8 @@ device Sentinel {
     usb.gnd -- GND
     // Two resistors in there ask a charger for power. Nothing else shows that one of
     // them is missing, so the test of a finished board has to reach them.
-    cc1: TestPoint
-    cc1.P -- usb.j.CC1
-    cc2: TestPoint
-    cc2.P -- usb.j.CC2
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
 
     mcu: Ch32v003
     mcu.VDD -- V3V3
