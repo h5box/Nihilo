@@ -368,6 +368,22 @@ fn nets_in_pieces() {
     b.is_wrong("F015");
 }
 
+/// A pin with two pads that no copper joins: its name alone does not tell which is meant.
+#[test]
+fn pieces_with_pads_of_one_pin() {
+    for (num, said) in
+        [("9", "a.P3 and b.P3; pad 9 of a.P3"), ("3", "pad 3 of a.P3 at (10.00, 17.00) and b.P3; pad 3 of a.P3 at (5.00, 17.00)")]
+    {
+        let mut b = bench();
+        let def = b.d.parts[0].def;
+        let pin = b.d.defs[def].pins.iter_mut().find(|p| p.name == "P3").unwrap();
+        pin.pads.push("9".into());
+        b.comb(0).pads.push(pad(num, PadKind::Smd, (-5.0, 8.0), (1.0, 1.0), None));
+        let found = b.is_wrong("F015");
+        assert!(found.message.ends_with(said), "{}", found.message);
+    }
+}
+
 #[test]
 fn plated_holes_join_the_layers() {
     let mut b = bench();

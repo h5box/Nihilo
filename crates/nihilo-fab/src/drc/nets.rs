@@ -7,7 +7,7 @@ use super::width::{Neck, necks, sturdy};
 use nihilo_geom::Point;
 use nihilo_ir::*;
 use serde_json::json;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// So many pads of a piece are named.
 const NAMED: usize = 4;
@@ -205,8 +205,9 @@ fn in_pieces(net: &Net, pieces: &[Piece], id: NetId, told: &[Point]) -> Diag {
     let d = net.s.d;
     let name = &d.nets[id].name;
     let order = by_size(pieces);
+    let names = distinct_names(net, pieces);
     let title = |p: &Piece| -> String {
-        let mut pads: Vec<String> = p.pads.iter().map(|k| pad_path(d, net.pads[*k].0.0, net.pads[*k].0.1)).collect();
+        let mut pads: Vec<String> = p.pads.iter().map(|k| names[*k].clone()).collect();
         pads.dedup();
         match pads.is_empty() {
             true => {
@@ -240,6 +241,22 @@ fn in_pieces(net: &Net, pieces: &[Piece], id: NetId, told: &[Point]) -> Diag {
     let pieces: Vec<Vec<String>> =
         order.iter().map(|p| p.pads.iter().map(|k| pad_name(d, net.pads[*k].0.0, net.pads[*k].0.1)).collect()).collect();
     diag.data(json!({ "pieces": pieces, "ways": ways, "listed_as_missing": told.len() / 2 }))
+}
+
+/// What to call each pad: the pin, unless other pads of that pin are in another piece.
+fn distinct_names(net: &Net, pieces: &[Piece]) -> Vec<String> {
+    let short = |k: usize| pad_path(net.s.d, net.pads[k].0.0, net.pads[k].0.1);
+    let long = |k: usize| pad_name(net.s.d, net.pads[k].0.0, net.pads[k].0.1);
+    let mut names: Vec<String> = (0..net.pads.len()).map(short).collect();
+    for more in [&long as &dyn Fn(usize) -> String, &|k| format!("{} at {}", long(k), spot(net.pads[k].1, None))] {
+        let mut homes: BTreeMap<&String, BTreeSet<usize>> = BTreeMap::new();
+        for (i, k) in pieces.iter().enumerate().flat_map(|(i, p)| p.pads.iter().map(move |k| (i, *k))) {
+            homes.entry(&names[k]).or_default().insert(i);
+        }
+        let shared: Vec<usize> = (0..names.len()).filter(|k| homes[&names[*k]].len() > 1).collect();
+        shared.into_iter().for_each(|k| names[k] = more(k));
+    }
+    names
 }
 
 /// The piece with most pads is the net; the others are what is missing from it.
