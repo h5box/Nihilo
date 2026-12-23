@@ -348,6 +348,9 @@ fn step(d: &Design, a: &TestAction) -> String {
         TestAction::MeasureOhms { from, to, min, max } => {
             format!("Without power: measure the resistance from {} to {}. It must be {}.", net(from), net(to), between(*min, *max, "Ω"))
         }
+        TestAction::MeasureFarads { net: n, min, max } => {
+            format!("Without power: measure the capacitance from {} to ground. It must be {}.", net(n), between(*min, *max, "F"))
+        }
         TestAction::Power { net: n, volts, limit_amps } => {
             format!("Switch on {} at {}, limited to {}.", si(*volts, "V"), net(n), si(*limit_amps, "A"))
         }
@@ -356,7 +359,7 @@ fn step(d: &Design, a: &TestAction) -> String {
         }
         TestAction::MeasureSupplyAmps { min, max } => format!("Measure the supply current. It must be {}.", between(*min, *max, "A")),
         TestAction::Flash { image, .. } => format!("Write the program {image} into the device."),
-        TestAction::Expect { text, within_seconds } => {
+        TestAction::Expect { text, within_seconds, .. } => {
             format!("Wait until the device says “{text}”, for {} at most.", si(*within_seconds, "s"))
         }
         TestAction::Send { text } => format!("Send “{text}” to the device."),

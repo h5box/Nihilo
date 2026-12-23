@@ -667,6 +667,7 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
         p.name = format!("P{}", i + 1);
     }
     let step = |name: &str, action| TestStep { name: name.into(), action };
+    let expect = |text: String, within_seconds| TestAction::Expect { text, within_seconds, numbers: vec![], never: vec![] };
     let volts = |n: &NetId| d.nets[*n].volts.unwrap_or(0.0);
     let plug = (0..d.nets.len()).max_by(|a, b| volts(a).total_cmp(&volts(b))).unwrap_or(d.ground);
     let button = (0..d.parts.len()).find(|p| d.def(*p).class == PartClass::Switch);
@@ -679,8 +680,8 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
     if thinks(d) {
         steps.extend([
             step("firmware", TestAction::Flash { net: net("mcu.PD1"), image: format!("{}.bin", d.name), sha256: "00".repeat(32) }),
-            step("greeting", TestAction::Expect { text: format!("{} {}", d.name, d.version), within_seconds: 2.0 }),
-            step("sensor", TestAction::Expect { text: "T=".into(), within_seconds: 1.5 }),
+            step("greeting", expect(format!("{} {}", d.name, d.version), 2.0)),
+            step("sensor", expect("T=".into(), 1.5)),
         ]);
     }
     if let Some(part) = button {
@@ -689,6 +690,7 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
             "button",
             TestAction::Operator {
                 prompt: "Press the button. Does the display change?".into(),
+                prompt_zh: "按一下按键。屏幕有变化吗？".into(),
                 acts: vec![(0.5, press)],
                 sees: vec![],
                 seconds: 5.0,
@@ -714,5 +716,5 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
         }
     }
     let serial = d.net_by_name("SERIAL_TX").zip(d.net_by_name("SERIAL_RX")).map(|(tx, rx)| SerialPort { tx, rx, baud: 115_200 });
-    (TestPlan { probes, serial, steps }, Coverage { faults })
+    (TestPlan { probes, serial, steps, ..TestPlan::default() }, Coverage { faults, ..Coverage::default() })
 }
