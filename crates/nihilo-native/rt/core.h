@@ -36,6 +36,7 @@ typedef struct nh_device {
     nh_time now;   /* of the event being handled, else the end of the last run */
     nh_time acted; /* when something last happened */
     nh_time due[NH_DUES];
+    nh_time others;   /* the first of them that is no event of the circuit */
     nh_time counting; /* events of circuit and models, since then */
     uint64_t events;
 
@@ -176,11 +177,6 @@ static inline nh_cpu *nh_cpu_at(const nh_device *d) {
 /* Everything that is due no later than `until`, in all devices. False when
  * the simulation cannot go on; nh_trouble() says why. */
 bool nh_run(nh_time until);
-/* While translated code is under way: handles what is due before `reach` and none of the
- * chip's business. The core has come to `here`, and until `reach` it does nothing but wait;
- * whether it `looks` at registers then. Returns when the core has to stop next. If that is
- * not after `here`, the chip has to hear of something. */
-nh_time nh_meanwhile(nh_device *d, nh_time here, nh_time reach, bool looks);
 /* Whether the core has come to the event being handled. If not, that comes again. */
 bool nh_core_waits(void);
 
@@ -194,6 +190,14 @@ void nh_bus_alarm(nh_device *d, int port, nh_time t);
 void nh_put(nh_device *d, int pin, nh_out out);
 /* A change that the circuit heard of. */
 void nh_disturbed(nh_device *d);
+
+/* due[] has changed, that of the circuit left aside. */
+static inline void nh_others_next(nh_device *d) {
+    const nh_time *due = d->due;
+    nh_time test = due[NH_CLOSE] < due[NH_OPEN] ? due[NH_CLOSE] : due[NH_OPEN];
+    nh_time act = due[NH_STORY] < due[NH_WAKE] ? due[NH_STORY] : due[NH_WAKE];
+    d->others = test < act ? test : act;
+}
 
 /* The picture on a display, black while it is off. False: it was never on. */
 bool nh_picture(nh_device *d, int part, nh_frame *out);
@@ -266,16 +270,54 @@ static inline void nh_saw_it(nh_device *d, nh_due due, nh_saw what, int part, in
 void nh_core_run(nh_device *d, nh_time stop);
 /* The chip has lost its supply or got it back: the core stands still. */
 void nh_core_power(nh_device *d);
+void nh_core_slept(nh_device *d);
 /* After a callback of any part: that of the chip may have put the core to
  * sleep. */
-void nh_core_called(nh_device *d);
 static inline void nh_core_settle(nh_device *d, int part) {
     if (part == nh_board.mcu) {
-        nh_core_called(d);
+        nh_cpu *c = nh_cpu_at(d);
+        c->steady = 0;
+        if (d->awake && c->asleep) {
+            nh_core_slept(d);
+        }
     }
 }
+
+/* The cycle that the core has come to, and when one begins. */
+static inline int64_t nh_cycle_of(const nh_cpu *c) {
+    return c->target - c->budget;
+}
+static inline nh_time nh_time_at(const nh_cpu *c, int64_t cycle) {
+    uint64_t fs;
+    if (!__builtin_mul_overflow((uint64_t)cycle, c->period_fs, &fs)) {
+        return c->epoch + fs / 1000;
+    }
+    return c->epoch + (nh_time)((unsigned __int128)cycle * c->period_fs / 1000);
+}
+/* The first one that does not begin before t. */
+static inline int64_t nh_cycle_at(const nh_cpu *c, nh_time t) {
+    if (t <= c->epoch) {
+        return 0;
+    }
+    uint64_t length = t - c->epoch, fs;
+    if (!__builtin_mul_overflow(length, 1000, &fs)) {
+        return (int64_t)(fs / c->period_fs + (fs % c->period_fs != 0));
+    }
+    unsigned __int128 cycle = ((unsigned __int128)length * 1000 + c->period_fs - 1) / c->period_fs;
+    return cycle > INT64_MAX ? INT64_MAX : (int64_t)cycle;
+}
+
+/* Cycles in one go: few enough for `retired`, and for an answer now and then. */
+#define NH_STRETCH ((int64_t)1 << 24)
 /* Something is due at t: the core has to stop there. */
-void nh_core_stop(nh_device *d, nh_time t);
+static inline void nh_core_stop(nh_device *d, nh_time t) {
+    nh_cpu *c = nh_cpu_at(d);
+    int64_t now = nh_cycle_of(c), stop = nh_cycle_at(c, t);
+    d->stop = t;
+    stop = stop > now + NH_STRETCH ? now + NH_STRETCH : stop;
+    c->target = stop > now ? stop : now;
+    c->budget = c->target - now;
+}
 static inline void nh_core_due(nh_device *d, nh_time t) {
     if (d->running && t < d->stop) {
         nh_core_stop(d, t);
@@ -291,16 +333,17 @@ static inline void nh_core_halt(nh_device *d) {
     }
 }
 
-/* The cycle that the core has come to, and when one begins. */
-static inline int64_t nh_cycle_of(const nh_cpu *c) {
-    return c->target - c->budget;
-}
-static inline nh_time nh_time_at(const nh_cpu *c, int64_t cycle) {
-    uint64_t fs;
-    if (!__builtin_mul_overflow((uint64_t)cycle, c->period_fs, &fs)) {
-        return c->epoch + fs / 1000;
+/* What the core has done since the last time. The stack is found too deep when the core comes
+ * back, which depends on how the run is cut; the last event before does not. Instructions may be
+ * counted ahead and taken back later. */
+void nh_core_stack(nh_device *d, uint32_t sp);
+static inline void nh_core_stock(nh_device *d, nh_cpu *c) {
+    if (c->sp_min < d->sp_min) {
+        nh_core_stack(d, c->sp_min);
     }
-    return c->epoch + (nh_time)((unsigned __int128)cycle * c->period_fs / 1000);
+    d->instructions += (uint64_t)(int32_t)c->retired;
+    c->sp_min = UINT32_MAX;
+    c->retired = 0;
 }
 static inline nh_time nh_core_now(const nh_device *d) {
     const nh_cpu *c = nh_cpu_at(d);
@@ -315,6 +358,18 @@ void nh_core_reset_stats(nh_device *d);
 /* ------------------------------------------------------------------- bus.c */
 
 void nh_bus_edge(nh_device *d, int port, int pin, bool high);
+/* If the target only has to keep a level in mind: that of SDA while SCL is low, and that of
+ * SCL (`clock`) as long as nobody has addressed it. Of all on a bus one decodes what goes
+ * over it. False if there is more to do. */
+static inline bool nh_bus_notes(nh_bus *b, bool clock, bool high) {
+    if (clock ? b->phase != NH_BUS_IDLE || b->low || b->next_low : b->scl) {
+        return false;
+    }
+    *(clock ? &b->scl : &b->sda) = high;
+    return true;
+}
+/* Does that. */
+void nh_bus_hears(nh_device *d, nh_bus *b, int port, bool clock, bool high);
 void nh_bus_hold_over(nh_device *d, int port);
 
 /* ----------------------------------------------------------------- story.c */

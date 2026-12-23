@@ -1,13 +1,14 @@
 //! Translates a firmware image into C; see `rt/nh_cpu.h` and `rt/interp.h`.
 
 mod blocks;
+mod calm;
 mod code;
 mod rounds;
 
 use crate::elf::{Elf, Segment};
 use crate::firmware::Firmware;
 use crate::rv32::Isa;
-use blocks::{Block, Finder};
+use blocks::{Block, Finder, Ops};
 use code::{Chunk, Source};
 use nihilo_ir::{Diag, Diags, McuInfo};
 use rounds::Loops;
@@ -33,8 +34,10 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
     let bytes = std::fs::read(&f.elf).map_err(|e| unreadable(e.to_string()))?;
     let elf = Elf::parse(&bytes).map_err(unreadable)?;
     let (functions, copied) = (find(f, mcu, isa, &elf), copied(mcu, isa, &elf));
-    let loops = Loops::find(functions.iter().flatten().chain(&copied));
-    let from = Source { mcu, isa, image: &f.image, loops: &loops };
+    let all = functions.iter().flatten().chain(&copied);
+    let ops: Ops = all.flat_map(|b| b.each().map(|(at, op)| (at, (op, b.copied)))).collect();
+    let loops = Loops::find(&ops);
+    let from = Source { mcu, isa, image: &f.image, ops: &ops, loops: &loops };
     let packed = pack(functions).into_iter().chain(pack(vec![copied]));
     let chunks: Vec<Chunk> = packed.enumerate().map(|(i, blocks)| Chunk::new(i, blocks, from)).collect();
     if chunks.len() >= 0x7fff {

@@ -70,7 +70,9 @@ typedef struct nh_cpu {
     uint32_t retired; /* instructions, without those that raised an event other
                          than WFI and MRET */
 
-    uint32_t lags; /* see nh_core_lags() */
+    uint32_t lags;  /* see nh_core_lags() */
+    int64_t charge; /* what translated code takes for a wait state */
+    uint32_t last;  /* what the word that counts is in the last cycle of what is left for it */
 
     /* What the model has said about its registers, see nh_core_steady(). */
     uint64_t stays;   /* cycles for which the _read under way would give the same */
@@ -79,15 +81,19 @@ typedef struct nh_cpu {
     uint64_t counter; /* its address, or NH_NO_COUNTER */
     uint32_t steady;  /* how many of these are true */
     struct nh_known {
-        uint64_t until, bytes; /* until: the cycle in which it ends */
-        uint32_t address, value;
+        uint64_t access, until, value; /* until: the cycle in which it ends */
     } known[NH_KNOWN];
-    uint32_t shows; /* how many of these are true, see nh_core_shows() */
+    uint32_t shows; /* which of these is replaced next, see nh_core_shows() */
     struct nh_shown {
-        uint32_t address, bytes;
+        uint64_t access;        /* 0 if it holds nothing */
         uint32_t from, width;   /* from: where in the state */
     } shown[NH_KNOWN], showing; /* showing: the _read under way, if it has a width */
 } nh_cpu;
+
+/* `access` of these: so many bytes at an address. */
+static inline uint64_t nh_access(uint32_t address, int bytes) {
+    return (uint64_t)bytes << 32 | address;
+}
 
 /* Costs in cycles, the same for translated and interpreted code:
  *

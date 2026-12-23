@@ -74,10 +74,12 @@ extern const uint32_t nh_image_copied_map[], nh_image_copied_base, nh_image_copi
 #define NH_ASK 0
 #endif
 
-/* What translated functions count with: cycles until something else is due in
- * the upper half, instructions in the lower one, so that one addition serves
- * both. c->budget holds the cycles beyond that meanwhile. */
+/* What translated functions count with: cycles until something else is due, less
+ * one, in the upper half, and instructions in the lower one, so that one addition
+ * serves both and the sign tells whether anything is left. Nobody hands out more
+ * than 1 << 30 cycles at a time. c->budget is 0 meanwhile. */
 #define NH_CYCLE ((int64_t)1 << 32)
+#define NH_LEFT(left) ((left) >= 0)
 
 /* Runs blocks, beginning at c->pc, for which the map says `where`, until nothing is
  * `left` or the way leads to another function. With `interpret` set, the
@@ -99,7 +101,7 @@ void nh_image_run(nh_part *p, void *state);
  * or will be in the next `quiet` cycles, in which the core does nothing but wait; whether
  * it `looks` at registers then, the word that counts apart. What the core does not hear of
  * takes place meanwhile. If it may go on, there is a budget afterwards. pc and x[] are not
- * up to date. */
+ * up to date, and c->retired counts the rest of a block already. */
 void nh_core_more(nh_part *p, uint64_t quiet, bool looks);
 
 static inline uint32_t nh_at(uint32_t pc) {
@@ -118,8 +120,9 @@ static inline uint32_t nh_at(uint32_t pc) {
     ((uint64_t)(at) | (uint64_t)(n) << 32 | (uint64_t)(cycles) << 40 | (uint64_t)(waits) << 48)
 
 /* Loads and stores with everything that is not aligned RAM, and control
- * registers. A block is charged for as a whole at its start, so these take back
- * what the rest of it costs while they call the SoC model.
+ * registers. A block is charged for as a whole at its start, so the caller takes back
+ * what the rest of it costs before (NH_THERE) and pays for it after (NH_REST), when the
+ * model may have changed the wait states.
  *
  * `value` has NH_REFUSED set if the instruction has not been carried out,
  * because something else is due or because an event has to be raised. */
@@ -136,8 +139,14 @@ typedef struct nh_got {
 #define NH_RARE __attribute__((noinline))
 #endif
 NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes);
-NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes,
+/* `how`: the number of bytes, and NH_CALM. `value` has no bits beyond them. */
+NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how,
                               uint32_t value);
+/* From the start of a store to that of the next instruction that anybody outside of the core
+ * could notice, a read of the word that counts left aside: cycles, and how often wait states
+ * come on top, both at the least. A store often makes something due for other parts. If they
+ * have all their turns until then at once, the core does not have to stop for each. */
+#define NH_CALM(cycles, waits) ((uint32_t)(cycles) << 8 | (uint32_t)(waits) << 16)
 NH_RARE nh_got nh_image_csr(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, int csr, nh_csr_op op, uint32_t value,
                             bool write);
 /* Leaves a block in front of the instruction at `place`. */
@@ -162,28 +171,27 @@ static inline uint32_t nh_peek(const uint8_t *from, uint32_t bytes) {
 
 /* The number of the cycle in which so much is left, and what the word that counts is in it. */
 static inline uint64_t nh_cycle(const nh_cpu *c, int64_t left) {
-    return (uint64_t)(c->target - c->budget - (left >> 32));
+    return (uint64_t)(c->target - 1 - (left >> 32));
 }
 static inline uint32_t nh_count(const nh_cpu *c, int64_t left) {
-    return c->counted + (uint32_t)nh_cycle(c, left);
+    return c->last - (uint32_t)(left >> 32);
 }
-/* Where in c->known stands what the model has said of a register; c->steady if nowhere. */
-static inline uint32_t nh_known_at(const nh_cpu *c, uint32_t address, int bytes) {
-    uint32_t i = 0;
-    while (i < c->steady && (c->known[i].address != address || c->known[i].bytes != (uint64_t)bytes))
-        i++;
-    return i;
+/* What the model has said of a register, NULL if nothing. */
+static inline const struct nh_known *nh_known(const nh_cpu *c, uint64_t access) {
+    for (const struct nh_known *k = c->known, *end = k + c->steady; k < end; k++)
+        if (k->access == access)
+            return k;
+    return NULL;
 }
-/* Whether a register shows bytes of the state, and what they hold. */
-static inline bool nh_shown(const nh_cpu *c, uint32_t address, int bytes, uint32_t *value) {
-    for (uint32_t i = 0; i < c->shows; i++) {
-        const struct nh_shown *s = &c->shown[i];
-        if (s->address == address && s->bytes == (uint32_t)bytes) {
-            *value = nh_peek((const uint8_t *)c + s->from, s->width);
-            return true;
-        }
-    }
-    return false;
+/* The same if it shows bytes of the state, which stand at the end of the result. */
+static inline const struct nh_shown *nh_shown(const nh_cpu *c, uint64_t access) {
+    for (const struct nh_shown *s = c->shown, *end = s + NH_KNOWN; s < end; s++)
+        if (s->access == access)
+            return s;
+    return NULL;
+}
+static inline uint32_t nh_show(const nh_cpu *c, const struct nh_shown *s) {
+    return nh_peek((const uint8_t *)c + s->from, s->width);
 }
 
 /* Instructions that take more than an operator of C. */
@@ -233,10 +241,10 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
     bool interpret = false;                                                                                            \
     (void)p, (void)ram, (void)f2, (void)f8, (void)place, (void)none;
 
-#define NH_COST(n, cycles, waits) ((cycles) * NH_CYCLE - (n) + (int64_t)c->wait * ((waits) * NH_CYCLE))
-/* What is left in front of the instruction at `place`. */
-#define NH_THERE(place)                                                                                                \
-    (left + ((int64_t)((place) >> 40 & 0xff) + (int64_t)((place) >> 48 & 0xff) * c->wait) * NH_CYCLE)
+#define NH_COST(n, cycles, waits) ((cycles) * NH_CYCLE - (n) + (waits) * c->charge)
+/* What the block costs from the instruction at `place` on, and what is left in front of that. */
+#define NH_REST(place) ((int64_t)((place) >> 40 & 0xff) * NH_CYCLE + (int64_t)((place) >> 48 & 0xff) * c->charge)
+#define NH_THERE(place) (left + NH_REST(place))
 
 #define NH_LEAVE(at)                                                                                                   \
     {                                                                                                                  \
@@ -261,13 +269,13 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
     }
 
 #define NH_BLOCK(at, n, cycles, waits)                                                                                 \
-    if (__builtin_expect(left < NH_CYCLE, 0) && (left = nh_image_more(p, c, left)) < NH_CYCLE)                         \
+    if (__builtin_expect(!NH_LEFT(left), 0) && !NH_LEFT(left = nh_image_more(p, c, left)))                             \
         NH_LEAVE(at)                                                                                                   \
     left -= NH_COST(n, cycles, waits);
 
 /* One instruction in RAM. If something else stands there by now, it is for the interpreter. */
 #define NH_COPIED(at, bytes, was, cycles)                                                                              \
-    if (__builtin_expect(left < NH_CYCLE, 0) && (left = nh_image_more(p, c, left)) < NH_CYCLE)                         \
+    if (__builtin_expect(!NH_LEFT(left), 0) && !NH_LEFT(left = nh_image_more(p, c, left)))                             \
         NH_LEAVE(at)                                                                                                   \
     if (__builtin_expect(NH_COPY##bytes(at) != (was), 0)) {                                                            \
         interpret = true;                                                                                              \
@@ -300,27 +308,32 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
         f = ram + o_;                                                                                                  \
     }
 
+#define NH_OUT(call, place)                                                                                            \
+    nh_got got_ = call;                                                                                                \
+    left = got_.left;                                                                                                  \
+    if (got_.value & NH_REFUSED)                                                                                       \
+        goto refused;                                                                                                  \
+    left -= NH_REST(place);
 #define NH_OUT_LOAD(to, type, bytes, address, place)                                                                   \
     {                                                                                                                  \
-        nh_got got_ = nh_image_load(p, c, left, place, address, bytes);                                                \
-        left = got_.left;                                                                                              \
-        if (got_.value & NH_REFUSED)                                                                                   \
-            goto refused;                                                                                              \
+        NH_OUT(nh_image_load(p, c, NH_THERE(place), place, address, bytes), place)                                     \
         to = (uint32_t)(type)got_.value;                                                                               \
     }
 /* Whether it is the word that counts, and the model need not be asked for it. */
 #define NH_COUNTS(bytes, address, place)                                                                               \
-    (!NH_ASK && (bytes) == 4 && (address) == c->counter && NH_THERE(place) >= NH_CYCLE)
+    (!NH_ASK && (bytes) == 4 && (address) == c->counter && NH_LEFT(NH_THERE(place)))
 #define NH_LOAD(to, type, bytes, address, place)                                                                       \
     {                                                                                                                  \
         uint32_t a_ = address, o_ = a_ - NH_RAM_BASE;                                                                  \
         if (__builtin_expect(NH_FITS##bytes(o_), 1))                                                                   \
             to = (uint32_t)(type)NH_RAM##bytes(ram + o_);                                                              \
+        else if (NH_COUNTS(bytes, a_, place))                                                                          \
+            to = nh_count(c, NH_THERE(place));                                                                         \
         else                                                                                                           \
             NH_OUT_LOAD(to, type, bytes, a_, place)                                                                    \
     }
 
-/* Where that word may well be read: in a loop that waits, or at an address known ahead of time. */
+/* The same where that word is likely: in a loop that waits, or at an address known ahead of time. */
 #define NH_POLL(to, type, bytes, address, place)                                                                       \
     {                                                                                                                  \
         uint32_t w_ = address;                                                                                         \
@@ -330,105 +343,126 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
             NH_LOAD(to, type, bytes, w_, place)                                                                        \
     }
 
-#define NH_OUT_STORE(bytes, address, from, place)                                                                      \
-    {                                                                                                                  \
-        nh_got got_ = nh_image_store(p, c, left, place, address, bytes, from);                                         \
-        left = got_.left;                                                                                              \
-        if (got_.value & NH_REFUSED)                                                                                   \
-            goto refused;                                                                                              \
-    }
-#define NH_STORE(bytes, address, from, place)                                                                          \
+#define NH_OUT_STORE(bytes, address, from, place, calm)                                                                \
+    { NH_OUT(nh_image_store(p, c, NH_THERE(place), place, address, (bytes) | (calm), NH_LOW##bytes(from)), place) }
+#define NH_STORE(bytes, address, from, place, calm)                                                                    \
     {                                                                                                                  \
         uint32_t a_ = address, o_ = a_ - NH_RAM_BASE;                                                                  \
         if (__builtin_expect(NH_FITS##bytes(o_), 1))                                                                   \
             NH_PUT##bytes(ram + o_, from);                                                                             \
         else                                                                                                           \
-            NH_OUT_STORE(bytes, a_, from, place)                                                                       \
+            NH_OUT_STORE(bytes, a_, from, place, calm)                                                                 \
     }
+#define NH_LOW1(from) (uint8_t)(from)
+#define NH_LOW2(from) (uint16_t)(from)
+#define NH_LOW4(from) from
 #define NH_PUT1(at, from) NH_RAM1(at) = (uint8_t)(from)
 #define NH_PUT2(at, from) NH_RAM2(at) = (uint16_t)(from)
 #define NH_PUT4(at, from) NH_RAM4(at) = from
 
 #define NH_CSR(to, csr, op, from, write, place)                                                                        \
     {                                                                                                                  \
-        nh_got got_ = nh_image_csr(p, c, left, place, csr, op, from, write);                                           \
-        left = got_.left;                                                                                              \
-        if (got_.value & NH_REFUSED)                                                                                   \
-            goto refused;                                                                                              \
+        NH_OUT(nh_image_csr(p, c, NH_THERE(place), place, csr, op, from, write), place)                                \
         to = (uint32_t)got_.value;                                                                                     \
     }
 
 /* ------------------------------------------------------ loops that only wait
  *
  * Firmware waits in loops that read registers and compare, and may count rounds.
- * src/aot/rounds.rs finds such loops and writes, at the jump back to the start,
- * what the values in there will be in the rounds to come: straight lines, if the
- * model has said so of the registers (nh_core_steady() and its like). From
+ * src/aot/rounds.rs finds such loops and writes, where a round begins, what the
+ * values in there will be in the rounds to come: straight lines, if the model
+ * has said so of the registers (nh_core_steady() and its like). From
  * that follows how many rounds are sure to go the same way, before the run ends too.
  * They are left out, and registers get the values that they would have had after them. If
  * there is no line for one of these, the last round is carried out instead.
  */
 
-/* A value: now, and what is added to it with each round. */
+/* A value: now, and what is added to it with each round. Both are numbers of 32 bits; each has
+ * a word of its own because compilers would keep the two in one register. */
 typedef struct nh_line {
-    uint32_t at, step;
+    uint64_t at, step;
 } nh_line;
+static inline nh_line nh_line_of(uint32_t at, uint32_t step) {
+    return (nh_line){at, step};
+}
 
 typedef struct nh_wait {
-    uint64_t cycle;  /* the number of the one in which the next round begins */
+    int64_t left;    /* where the next round begins */
     uint32_t length; /* of a round, in cycles */
     uint32_t rounds; /* that are sure to go the same way, as far as is known */
     bool looks;      /* at registers of the chip, see nh_core_more() */
 } nh_wait;
-
-/* Looking ahead costs as much as some rounds, so it is not done again before cycle
- * `again`. */
-#define NH_WORTH (!NH_ASK && nh_cycle(c, left) >= again)
 static inline nh_wait nh_ahead(const nh_cpu *c, int64_t left, uint32_t cycles, uint32_t waits) {
-    return (nh_wait){nh_cycle(c, left), cycles + waits * c->wait, UINT32_MAX, false};
+    uint32_t length = cycles + waits * c->wait;
+    if (length - 1 >= 1u << 16)
+        __builtin_unreachable(); /* it is a small number and not 0 */
+    return (nh_wait){left, length, UINT32_MAX, false};
 }
+
+/* Looking ahead costs as much as some rounds. If it was in vain, it is not done in the next
+ * `pause` ones, and twice as many after the next time in vain. A loop begins with registers of
+ * which the model has said nothing yet, so the first pause is short. */
+typedef struct nh_again {
+    uint32_t pause, next;
+} nh_again;
+#define NH_AT_ONCE ((nh_again){0, 1})
+static inline bool nh_worth(nh_again *again) {
+    if (again->pause) {
+        again->pause--;
+        return false;
+    }
+    return !NH_ASK;
+}
+static inline nh_again nh_in_vain(nh_again again) {
+    return (nh_again){again.next, again.next < 16 ? 2 * again.next : 16};
+}
+#define NH_WORTH(again) nh_worth(&(again))
+
 /* Leaves rounds out, at the end of all that is written about them; `last` is 1 if the last of
  * those that are sure has to be carried out. */
-#define NH_SKIP(n, cycles, waits, last)                                                                                \
-    if (w.rounds > 1 && left >> 32 <= (int64_t)nh_quiet(&w))                                                           \
-        left = nh_image_wait(p, c, left, nh_quiet(&w), w.looks);                                                       \
-    uint32_t skipped = nh_skipped(&w, left, last);                                                                     \
-    left -= skipped * NH_COST(n, cycles, waits);                                                                       \
-    again = w.cycle + (w.rounds ? skipped + 1ull + (last) : 16) * w.length;
+#define NH_SKIP(n, cycles, waits, last, again)                                                                         \
+    uint32_t skipped = 0;                                                                                              \
+    if (w.rounds > (last)) {                                                                                           \
+        int64_t quiet = (int64_t)((uint64_t)w.rounds * w.length);                                                      \
+        if (NH_LIKELY(left >> 32 >= quiet)) {                                                                          \
+            skipped = w.rounds - (last);                                                                               \
+        } else {                                                                                                       \
+            left = nh_image_wait(p, c, left, (uint64_t)quiet, w.looks);                                                \
+            skipped = nh_skipped(&w, left, last);                                                                      \
+        }                                                                                                              \
+        left -= skipped * NH_COST(n, cycles, waits);                                                                   \
+    }                                                                                                                  \
+    again = w.rounds ? NH_AT_ONCE : nh_in_vain(again);
 
-/* Cycles until the rounds are over. */
-static inline uint64_t nh_quiet(const nh_wait *w) {
-    return (uint64_t)w->rounds * w->length;
-}
+/* As many of them as end while something is left. */
 static inline uint32_t nh_skipped(const nh_wait *w, int64_t left, uint32_t last) {
-    if (left < NH_CYCLE)
+    if (!NH_LEFT(left))
         return 0;
-    /* So many end while something is left. */
-    uint32_t whole = ((uint32_t)(left >> 32) - 1) / w->length;
+    uint32_t whole = (uint32_t)(left >> 32) / w->length;
     uint32_t rounds = whole < w->rounds ? whole : w->rounds;
     return rounds > last ? rounds - last : 0;
 }
 /* What it was in the last of `rounds` rounds. */
 static inline uint32_t nh_last(nh_line l, uint32_t rounds) {
-    return l.at + l.step * (rounds - 1);
+    return (uint32_t)l.at + (uint32_t)l.step * (rounds - 1);
 }
 
 static inline nh_line nh_fixed(uint32_t v) {
-    return (nh_line){v, 0};
+    return nh_line_of(v, 0);
 }
 static inline nh_line nh_sum(nh_line a, nh_line b) {
-    return (nh_line){a.at + b.at, a.step + b.step};
+    return nh_line_of((uint32_t)(a.at + b.at), (uint32_t)(a.step + b.step));
 }
 static inline nh_line nh_difference(nh_line a, nh_line b) {
-    return (nh_line){a.at - b.at, a.step - b.step};
+    return nh_line_of((uint32_t)(a.at - b.at), (uint32_t)(a.step - b.step));
 }
 static inline nh_line nh_times(nh_line a, uint32_t b) {
-    return (nh_line){a.at * b, a.step * b};
+    return nh_line_of((uint32_t)a.at * b, (uint32_t)a.step * b);
 }
 /* For everything that does not make a line of a line. */
 static inline uint32_t nh_only(nh_wait *w, nh_line l) {
     w->rounds = l.step ? 0 : w->rounds;
-    return l.at;
+    return (uint32_t)l.at;
 }
 
 /* An instruction of the round stands in RAM, and maybe it has changed. */
@@ -436,43 +470,31 @@ static inline void nh_still(nh_wait *w, uint32_t is, uint32_t was) {
     w->rounds = is == was ? w->rounds : 0;
 }
 
-/* What is read so many cycles after the start of a round holds before cycle `until`. */
-static inline void nh_before(nh_wait *w, uint64_t until, uint32_t after) {
-    uint64_t first = w->cycle + after, rounds = until > first ? (until - first - 1) / w->length + 1 : 0;
-    w->rounds = rounds < w->rounds ? (uint32_t)rounds : w->rounds;
-}
+/* What a load finds in the rounds to come, except for the word that counts. */
+typedef struct nh_sight {
+    uint32_t value;
+    uint32_t rounds; /* that are sure to find it */
+    bool looks;
+} nh_sight;
+/* `first`: the cycle in which the next one begins; `length`: from one to the next. */
+NH_RARE nh_sight nh_image_look(const nh_cpu *c, uint32_t address, int bytes, uint64_t first, uint32_t length);
 
 /* A load that begins so many cycles after the round. */
-static inline nh_line nh_look(const nh_cpu *c, const uint8_t *ram, nh_wait *w, uint32_t address, int bytes,
-                              uint32_t after) {
-    uint32_t in_ram = address - NH_RAM_BASE, in_flash = address - NH_FLASH_BASE;
+static inline nh_line nh_look(const nh_cpu *c, nh_wait *w, uint32_t address, int bytes, uint32_t after) {
     if (bytes == 4 && address == c->counter)
-        return (nh_line){c->counted + (uint32_t)w->cycle + after, w->length};
-    uint32_t i = nh_known_at(c, address, bytes), shown;
-    if (i < c->steady) {
-        w->looks = true;
-        nh_before(w, c->known[i].until, after);
-        return nh_fixed(c->known[i].value);
-    }
-    if (nh_shown(c, address, bytes, &shown)) {
-        w->looks = true;
-        return nh_fixed(shown);
-    }
-    const uint8_t *from = in_ram < NH_RAM_SIZE       ? ram + in_ram
-                          : in_flash < NH_FLASH_SIZE ? nh_image_flash + in_flash
-                                                     : NULL;
-    if (!from || address % (uint32_t)bytes != 0) {
-        w->rounds = 0;
-        return nh_fixed(0);
-    }
-    return nh_fixed(nh_peek(from, (uint32_t)bytes));
+        return nh_line_of(nh_count(c, w->left) + after, w->length);
+    nh_sight s = nh_image_look(c, address, bytes, nh_cycle(c, w->left) + after, w->length);
+    w->rounds = s.rounds < w->rounds ? s.rounds : w->rounds;
+    w->looks = w->looks || s.looks;
+    return nh_fixed(s.value);
 }
 
 /* The rounds end at the latest when `l`, which is within these bounds now, leaves
  * them or passes the end of the numbers. */
 static inline void nh_between(nh_wait *w, nh_line l, uint32_t low, uint32_t high) {
-    if (l.step) {
-        uint32_t more = l.step >> 31 ? (l.at - low) / (0 - l.step) : (high - l.at) / l.step;
+    uint32_t at = (uint32_t)l.at, step = (uint32_t)l.step;
+    if (step) {
+        uint32_t more = step >> 31 ? (at - low) / (0 - step) : (high - at) / step;
         w->rounds = more < w->rounds ? more + 1 : w->rounds;
     }
 }
@@ -481,9 +503,9 @@ static inline void nh_while_below(nh_wait *w, nh_line a, nh_line b, bool below) 
     if ((a.at < b.at) != below || (a.step && b.step))
         w->rounds = 0;
     else if (a.step)
-        nh_between(w, a, below ? 0 : b.at, below ? b.at - 1 : UINT32_MAX);
+        nh_between(w, a, below ? 0 : (uint32_t)b.at, below ? (uint32_t)b.at - 1 : UINT32_MAX);
     else
-        nh_between(w, b, below ? a.at + 1 : 0, below ? UINT32_MAX : a.at);
+        nh_between(w, b, below ? (uint32_t)a.at + 1 : 0, below ? UINT32_MAX : (uint32_t)a.at);
 }
 /* The same for signed numbers. */
 static inline void nh_while_less(nh_wait *w, nh_line a, nh_line b, bool less) {

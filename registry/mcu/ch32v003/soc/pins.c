@@ -152,21 +152,36 @@ static void pad_refresh(nh_part *p, chip *c, int pad) {
         pad_seen(p, c, pad, seen);
 }
 
-/* The same after a new level in OUTDR alone. */
-static void pad_puts(nh_part *p, chip *c, int pad) {
-    uint32_t mode = pad_mode(c, pad);
-    if (!(mode & 3) || mode & 8 || pad_taken(c, pad) || !(BONDED & BIT(pad))) {
-        pad_refresh(p, c, pad);
-        return;
+/* The pads of a port that a peripheral drives. */
+static uint32_t alternates(const chip *c, int port) {
+    uint32_t fields = c->cfglr[port], set = 0;
+    for (uint32_t rest = (fields | fields >> 1) & fields >> 3 & 0x11111111; rest; rest &= rest - 1)
+        set |= BIT(__builtin_ctz(rest) / 4);
+    return set;
+}
+
+/* Keeps at hand what follows from the modes of the pads: in `special` those of a port that do
+ * more than to put out their bit of OUTDR, and whether a peripheral drives any; in `drains` those
+ * that only pull down; in `digital`, bit = pad, those whose Schmitt trigger is on. */
+#define PERIPHERAL BIT(8)
+static void port_sort(chip *c, int port) {
+    uint32_t special = alternates(c, port) ? PERIPHERAL : 0, drains = 0, digital = 0;
+    for (int bit = 0; bit < 8; bit++) {
+        int pad = 8 * port + bit;
+        uint32_t mode = pad_mode(c, pad);
+        if (!(mode & 3) || mode & 8 || pad_taken(c, pad) || !(BONDED & BIT(pad)))
+            special |= BIT(bit);
+        drains |= mode & 4 ? BIT(bit) : 0;
+        digital |= mode != ANALOG ? BIT(bit) : 0;
     }
-    bool high = c->outdr[pad >> 3] >> (pad & 7) & 1;
-    nh_out drive = !high ? NH_LOW : mode & 4 ? NH_Z : NH_HIGH;
-    if (c->drive[pad] != drive)
-        nh_drive(p, pin_of_pad[pad], drive);
-    c->drive[pad] = (uint8_t)drive;
+    c->special[port] = special;
+    c->drains[port] = drains;
+    c->digital = (c->digital & ~(0xffu << 8 * port)) | digital << 8 * port;
 }
 
 static void pads_refresh(nh_part *p, chip *c) {
+    for (int port = 0; port < 3; port++)
+        port_sort(c, port);
     for (int pad = 0; pad < PADS; pad++)
         pad_refresh(p, c, pad);
 }
@@ -184,9 +199,8 @@ static void pad_level(nh_part *p, chip *c, int pad, bool high) {
 
 /* The same for one that nobody listens to. */
 static void pad_shows(chip *c, int pad, bool high) {
-    uint32_t bit = BIT(pad), seen = pad_mode(c, pad) != ANALOG ? bit : 0;
-    c->raw = high ? c->raw | bit : c->raw & ~bit;
-    c->seen = high ? c->seen | seen : c->seen & ~bit;
+    c->raw = (c->raw & ~BIT(pad)) | (uint32_t)high << pad;
+    c->seen = c->raw & c->digital;
 }
 
 static bool sees(const chip *c, int pad) {
@@ -246,16 +260,9 @@ enum { GPIO_CFGLR = 0x00, GPIO_INDR = 0x08, GPIO_OUTDR = 0x0c, GPIO_BSHR = 0x10,
 #define LCKK BIT(16)
 
 static void port_refresh(nh_part *p, chip *c, int port) {
+    port_sort(c, port);
     for (int bit = 0; bit < 8; bit++)
         pad_refresh(p, c, 8 * port + bit);
-}
-
-/* The pads of a port that a peripheral drives. */
-static uint32_t alternates(const chip *c, int port) {
-    uint32_t fields = c->cfglr[port], set = 0;
-    for (uint32_t rest = (fields | fields >> 1) & fields >> 3 & 0x11111111; rest; rest &= rest - 1)
-        set |= BIT(__builtin_ctz(rest) / 4);
-    return set;
 }
 
 /* A port puts out other levels. The pads of peripherals are looked at each time: the dead time of
@@ -264,7 +271,22 @@ static void port_puts(nh_part *p, chip *c, int port, uint32_t levels) {
     uint32_t pads = (levels ^ c->outdr[port]) | alternates(c, port);
     c->outdr[port] = levels;
     for (; pads; pads &= pads - 1)
-        pad_puts(p, c, 8 * port + __builtin_ctz(pads));
+        pad_refresh(p, c, 8 * port + __builtin_ctz(pads));
+}
+
+/* The same if only pads change that do nothing else. False, and nothing is done, if others do. */
+static bool port_puts_plainly(nh_part *p, chip *c, int port, uint32_t levels) {
+    uint32_t pads = levels ^ c->outdr[port];
+    if ((pads | PERIPHERAL) & c->special[port])
+        return false;
+    c->outdr[port] = levels;
+    for (; pads; pads &= pads - 1) {
+        int bit = __builtin_ctz(pads), pad = 8 * port + bit;
+        nh_out drive = !(levels >> bit & 1) ? NH_LOW : c->drains[port] >> bit & 1 ? NH_Z : NH_HIGH;
+        c->drive[pad] = (uint8_t)drive;
+        nh_drive(p, pin_of_pad[pad], drive);
+    }
+    return true;
 }
 
 /* What OUTDR holds after a write of a register; false if that has nothing to do with it. */

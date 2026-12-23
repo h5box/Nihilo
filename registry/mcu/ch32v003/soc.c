@@ -86,9 +86,7 @@ static void wait_for(chip *c, int what, uint64_t when) {
 }
 
 /* A part has a single wake-up, so the earliest of all is asked for. */
-static void finish(nh_part *p, chip *c) {
-    if (!c->replan)
-        return;
+static __attribute__((noinline)) void plan(nh_part *p, chip *c) {
     c->replan = false;
     uint64_t cycle = NEVER;
     for (int i = 0; i < CLOCKED; i++)
@@ -102,6 +100,11 @@ static void finish(nh_part *p, chip *c) {
         return;
     c->asked = when;
     nh_wake_at(p, when);
+}
+
+static inline void finish(nh_part *p, chip *c) {
+    if (c->replan)
+        plan(p, c);
 }
 
 static void happens(nh_part *p, chip *c, int what) {
@@ -427,13 +430,10 @@ uint32_t ch32v003_read(nh_part *p, void *state, uint32_t addr, int bytes) {
  * leaves everything alone that begin() and finish() care for. False if it is another one. */
 static bool puts_levels(nh_part *p, chip *c, uint32_t addr, uint32_t value, int bytes) {
     int port = unit_at[PLACE(addr)];
-    uint32_t reg = addr - units[port].base, levels;
-    if (port > U_GPIOD || !(c->open & BIT(port)) || bytes != 4 || alternates(c, port))
+    uint32_t levels;
+    if (port > U_GPIOD || !(c->open >> port & 1) || bytes != 4)
         return false;
-    if (!port_levels(c, port, reg, value, &levels))
-        return false;
-    port_puts(p, c, port, levels);
-    return true;
+    return port_levels(c, port, addr - units[port].base, value, &levels) && port_puts_plainly(p, c, port, levels);
 }
 
 void ch32v003_write(nh_part *p, void *state, uint32_t addr, uint32_t value, int bytes) {

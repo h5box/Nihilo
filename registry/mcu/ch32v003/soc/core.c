@@ -63,9 +63,14 @@ static int irq_ready(const chip *c) {
     return (c->intsyscr & INESTEN) && its < 2 && mine >= 2 ? best : 0;
 }
 
+/* Whether something else than its instructions awaits the core. */
+static bool core_wanted(const chip *c) {
+    return irq_ready(c) || (c->sleep == IN_WFE && c->event);
+}
+
 /* Has the core looked after once the present callback allows it. */
 static void core_check(chip *c) {
-    if (irq_ready(c) || (c->sleep == IN_WFE && c->event))
+    if (core_wanted(c))
         wait_for(c, WAIT_CORE, c->now);
 }
 
@@ -292,10 +297,9 @@ void ch32v003_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) {
 
 /* ------------------------------------------------------------------- CSRs */
 
-/* QK table 7-1 and RM 18.2.1. */
+/* QK table 7-1 and RM 18.2.1. The time matters only if an interrupt can be taken now. */
 uint32_t ch32v003_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t value, bool write) {
     chip *c = state;
-    begin(p, c);
     uint32_t *at = NULL, constant = 0, can = ~0u, fixed = 0;
     switch (csr) {
     case 0x300:
@@ -352,8 +356,11 @@ uint32_t ch32v003_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t v
     *at = value & can;
     if (csr == 0x305 && (value & 0x3fc))
         nh_fault(p, "the vector table at 0x%08x is not aligned to 1 KiB (QK 2.2)", (unsigned)(value & ~3u));
-    core_check(c);
-    finish(p, c);
+    if (core_wanted(c)) {
+        begin(p, c);
+        core_check(c);
+        finish(p, c);
+    }
     return old;
 }
 
@@ -415,29 +422,24 @@ static bool in_step(const chip *c) {
     return ((core > here ? apart : period - apart) + 2000) % period >= 999;
 }
 
-/* What is known of the counter and of its flag when they are read again. */
-static void systick_tells(nh_part *p, const chip *c, uint32_t reg) {
-    bool on = c->stk_ctlr & STE;
-    if (reg == STK_CNTL && on) {
-        if ((c->stk_ctlr & STCLK) && !(c->stk_ctlr & STRE) && in_step(c))
-            nh_core_counts(p, true);
-        return;
-    }
-    bool rises = reg == STK_SR && on && !c->stk_flag;
-    stays(p, c, rises ? c->stk_base + systick_distance(c) * systick_divider(c) : NEVER);
-}
-
 static uint32_t systick_read(nh_part *p, chip *c, uint32_t reg) {
+    bool on = c->stk_ctlr & STE;
     systick_sync(c);
-    systick_tells(p, c, reg);
     switch (reg) {
     case STK_CTLR:
+        nh_core_shows(p, &c->stk_ctlr, 4);
         return c->stk_ctlr;
     case STK_SR:
+        stays(p, c, on && !c->stk_flag ? c->stk_base + systick_distance(c) * systick_divider(c) : NEVER);
         return c->stk_flag;
     case STK_CNTL:
+        if (!on)
+            stays(p, c, NEVER);
+        else if ((c->stk_ctlr & STCLK) && !(c->stk_ctlr & STRE) && in_step(c))
+            nh_core_counts(p, true);
         return c->stk_cnt;
     case STK_CMPLR:
+        nh_core_shows(p, &c->stk_cmp, 4);
         return c->stk_cmp;
     }
     no_register(p, "SysTick", reg);
