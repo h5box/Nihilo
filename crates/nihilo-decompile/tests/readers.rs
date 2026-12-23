@@ -124,9 +124,11 @@ fn files_of_a_directory() {
         let Some(b) = bounds(&area) else { continue };
         let b = b.grown(1.0);
         let window = [b.min.0, b.min.1, b.max.0, b.max.1];
+        // Drawings may be metres large.
+        let step = ((b.max.0 - b.min.0) * (b.max.1 - b.min.1) / 3e7).sqrt().max(0.02);
         let picture = dir.join(name.replace(['/', ' '], "_"));
         jobs.push(
-            json!({"name": name, "path": path, "kind": kind, "step": 0.02, "window": window, "rings": rings(&area), "picture": picture}),
+            json!({"name": name, "path": path, "kind": kind, "step": step, "window": window, "rings": rings(&area), "picture": picture}),
         );
     }
     println!("{read} files read, {failed} of them with fatal problems");

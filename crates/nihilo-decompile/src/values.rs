@@ -1,0 +1,159 @@
+//! Values as people write them into lists: `4k7`, `0.1uF 50V`, `10K 1%`.
+
+use nihilo_ir::{PartClass, Unit};
+
+/// The first number with a prefix in a text, whatever its unit.
+pub fn loose(text: &str) -> Option<f64> {
+    text.split(|c: char| c.is_whitespace() || matches!(c, '/' | ',' | '_' | '(' | ')')).find_map(number)
+}
+
+/// As [`loose`], but only if nothing in the text speaks against the unit of the
+/// class. The whole text must be understood: `10k NTC` is no plain resistor.
+pub fn of_class(text: &str, class: PartClass) -> Option<Read> {
+    let own = match class {
+        PartClass::Resistor => Unit::Ohm,
+        PartClass::Capacitor => Unit::Farad,
+        PartClass::Inductor => Unit::Henry,
+        _ => return None,
+    };
+    let mut read = Read::default();
+    let pieces = text.split(|c: char| c.is_whitespace() || matches!(c, ',' | '_' | '(' | ')')).filter(|w| !is_power(w));
+    for w in pieces.flat_map(|w| w.split('/')).filter(|w| !w.is_empty()) {
+        let lower = w.to_ascii_lowercase();
+        if let Some(percent) = lower.strip_suffix('%') {
+            read.tolerance = Some(percent.trim_start_matches(['±', '+', '-']).parse::<f64>().ok()? / 100.0);
+        } else if let Some(volts) = lower.strip_suffix('v').or_else(|| lower.strip_suffix("vdc")).and_then(|v| v.parse().ok()) {
+            read.volts = Some(volts);
+        } else if matches!(lower.as_str(), "x7r" | "x5r" | "np0" | "npo" | "c0g" | "cog" | "x7s" | "x6s" | "y5v") || is_size(&lower) {
+        } else if read.value.is_none() {
+            let (value, unit) = with_unit(w)?;
+            if unit.is_some_and(|u| u != own) {
+                return None;
+            }
+            // Plain numbers are ohms, picofarads and nothing for coils.
+            let plain = unit.is_none() && !w.contains(|c: char| c.is_ascii_alphabetic());
+            read.value = match own {
+                Unit::Farad if plain => with_unit(&format!("{w}p")).map(|(v, _)| v),
+                Unit::Henry if plain => None,
+                _ => Some(value),
+            };
+        } else {
+            return None;
+        }
+    }
+    read.value.is_some().then_some(read)
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Read {
+    pub value: Option<f64>,
+    pub tolerance: Option<f64>,
+    pub volts: Option<f64>,
+}
+
+pub fn equal(a: f64, b: f64) -> bool {
+    (a - b).abs() <= 1e-3 * a.abs().max(b.abs())
+}
+
+/// `0603`, `1608metric`
+fn is_size(word: &str) -> bool {
+    ["01005", "0201", "0402", "0603", "0805", "1206", "1210", "1812", "2010", "2512"].contains(&word)
+}
+
+/// `1/4W`, `100mW`
+fn is_power(word: &str) -> bool {
+    let word = word.to_ascii_lowercase();
+    word.strip_suffix("mw")
+        .or_else(|| word.strip_suffix('w'))
+        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit() || matches!(b, b'.' | b'/')))
+}
+
+fn number(word: &str) -> Option<f64> {
+    with_unit(word).map(|(v, _)| v)
+}
+
+/// `4k7`, `4.7k`, `4.7kohm`, `100nF`, `2u2`, `0R1`, `1M`, `47`
+fn with_unit(word: &str) -> Option<(f64, Option<Unit>)> {
+    let word = word.trim().replace(['µ', 'μ'], "u").replace(['Ω', '\u{3a9}'], "R");
+    let mut chars = word.char_indices();
+    let end = chars.find(|(_, c)| !(c.is_ascii_digit() || *c == '.')).map_or(word.len(), |(i, _)| i);
+    let digits: &str = &word[..end];
+    let rest = &word[end..];
+    if digits.is_empty() || digits == "." {
+        return None;
+    }
+    // A letter in the place of the point: `4k7`, `2R2`.
+    let letter = rest.chars().next();
+    let after: &str = letter.map_or("", |c| &rest[c.len_utf8()..]);
+    let tail = after.bytes().take_while(u8::is_ascii_digit).count();
+    let (number, suffix) = if tail > 0 && !digits.contains('.') {
+        (format!("{digits}.{}", &after[..tail]), format!("{}{}", letter?, &after[tail..]))
+    } else {
+        (digits.to_string(), rest.to_string())
+    };
+    let value: f64 = number.parse().ok()?;
+    let units = [("ohms", Unit::Ohm), ("ohm", Unit::Ohm), ("r", Unit::Ohm), ("f", Unit::Farad), ("h", Unit::Henry)];
+    let lower = suffix.to_ascii_lowercase();
+    let (prefix, unit) =
+        units.iter().find_map(|(s, u)| Some((&suffix[..lower.strip_suffix(s)?.len()], Some(*u)))).unwrap_or((&suffix, None));
+    let scale = match prefix {
+        "" => 1.0,
+        "p" | "P" => 1e-12,
+        "n" | "N" => 1e-9,
+        "u" | "U" => 1e-6,
+        "m" => 1e-3,
+        "k" | "K" => 1e3,
+        "M" | "Meg" | "MEG" | "meg" => 1e6,
+        "G" => 1e9,
+        _ => return None,
+    };
+    // Written out in decimal, so that 4.7u is the number closest to 4.7e-6.
+    let exact = format!("{number}e{}", (scale as f64).log10().round() as i32).parse().unwrap_or(value * scale);
+    Some((exact, unit))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn values() {
+        let r = |t: &str| of_class(t, PartClass::Resistor).and_then(|v| v.value);
+        let c = |t: &str| of_class(t, PartClass::Capacitor).and_then(|v| v.value);
+        for (text, value) in [
+            ("4k7", 4700.0),
+            ("4.7K", 4700.0),
+            ("4.7kohm", 4700.0),
+            ("10K 1%", 10000.0),
+            ("1K_1%", 1000.0),
+            ("0R1", 0.1),
+            ("0", 0.0),
+            ("330", 330.0),
+            ("330R", 330.0),
+            ("1M", 1e6),
+            ("2.2MΩ", 2.2e6),
+            ("100R 1/4W", 100.0),
+            ("5.1kΩ ±1%", 5100.0),
+        ] {
+            assert_eq!(r(text), Some(value), "{text}");
+        }
+        for (text, value) in [
+            ("100nF", 1e-7),
+            ("0.1uF 50V X7R 0603", 1e-7),
+            ("4u7", 4.7e-6),
+            ("10µF/25V", 1e-5),
+            ("22", 2.2e-11),
+            ("47p", 4.7e-11),
+            ("1nF_50V", 1e-9),
+        ] {
+            assert_eq!(c(text), Some(value), "{text}");
+        }
+        assert_eq!(of_class("1uF 10V", PartClass::Capacitor).unwrap().volts, Some(10.0));
+        assert_eq!(of_class("4.7uH", PartClass::Inductor).unwrap().value, Some(4.7e-6));
+        for text in ["100nF", "10k NTC", "LM358", "", "DNP", "ferrite", "10k 20k", "1..5"] {
+            assert_eq!(r(text), None, "{text}");
+        }
+        assert_eq!(loose("CP2102"), None);
+        assert_eq!(loose("100nF 50V"), Some(1e-7));
+    }
+}

@@ -51,7 +51,32 @@ def joined(board, connected):
                 for track in filter(here, board.GetTracks()):
                     if piece.Contains(track.GetStart()) or piece.Contains(track.GetEnd()):
                         join(track.m_Uuid.AsString(), key)
+    # Copper drawn inside of footprints has no net for KiCad, but it conducts.
+    drawn = [(g, layer) for f in board.GetFootprints() for g in f.GraphicalItems() for layer in (pcbnew.F_Cu, pcbnew.B_Cu) if g.GetLayer() == layer and isinstance(g, pcbnew.FP_SHAPE)]
+    areas = [(g.m_Uuid.AsString(), layer, area(g, layer)) for g, layer in drawn]
+    if drawn:
+        areas += [(p.m_Uuid.AsString(), layer, area(p, layer)) for p in pads for layer in (pcbnew.F_Cu, pcbnew.B_Cu) if p.IsOnLayer(layer)]
+    for n, (key, layer, shape) in enumerate(areas[: len(drawn)]):
+        for other, other_layer, other_shape in areas[n + 1 :]:
+            if layer == other_layer:
+                common = pcbnew.SHAPE_POLY_SET(shape)
+                common.BooleanIntersection(other_shape, pcbnew.SHAPE_POLY_SET.PM_FAST)
+                if common.Area() > 0:
+                    join(key, other)
     return group
+
+
+def area(item, layer):
+    shape = pcbnew.SHAPE_POLY_SET()
+    if isinstance(item, pcbnew.PAD):
+        item.TransformShapeToPolygon(shape, layer, 0, 5000)
+    elif item.GetShape() == pcbnew.SHAPE_T_POLY:
+        points = pcbnew.SHAPE_POLY_SET(item.GetPolyShape())
+        points.Rotate(item.GetParentFootprint().GetOrientation(), pcbnew.VECTOR2I(0, 0))
+        points.Move(item.GetParentFootprint().GetPosition())
+        points.Inflate(item.GetWidth() // 2, 32)
+        shape.Append(points)
+    return shape
 
 
 def main():

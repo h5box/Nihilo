@@ -114,6 +114,12 @@ pub fn signed_area(ring: &[Point]) -> f64 {
     ring.windows(2).map(|w| (w[0].0 - o.0) * (w[1].1 - o.1) - (w[1].0 - o.0) * (w[0].1 - o.1)).sum::<f64>() / 2.0
 }
 
+/// Distance of a point from a closed line.
+pub fn to_ring(p: Point, ring: &[Point]) -> f64 {
+    let next = ring.iter().skip(1).chain(ring.first());
+    ring.iter().zip(next).map(|(a, b)| nihilo_geom::point_segment(p, *a, *b)).fold(f64::INFINITY, f64::min)
+}
+
 /// Turned counter-clockwise around the origin.
 pub fn turned(p: Point, deg: f64) -> Point {
     let (s, c) = nihilo_ir::sin_cos_deg(deg);

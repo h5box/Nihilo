@@ -12,6 +12,7 @@ mod nets;
 mod outline;
 mod tables;
 mod text;
+mod values;
 
 pub use board::Board;
 
