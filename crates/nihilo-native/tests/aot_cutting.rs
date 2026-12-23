@@ -86,6 +86,68 @@ fn random_programs() {
     }
 }
 
+/// Clock, sleep, code in RAM, reset. The numbers come from the table in `nh_cpu.h`.
+#[test]
+fn like_people_write_it() {
+    let dir = directory("cutting-device");
+    let sources = [("device.c", include_str!("cpu/device.c")), ("traps.c", include_str!("cpu/traps.c"))];
+    for (isa, optimize) in [("rv32ec", "-Os"), ("rv32im", "-O2")] {
+        let seen = cut(isa, &firmware(isa, optimize, &sources), &dir, isa);
+        assert!(seen.numbers.starts_with("code 42 "), "{}", seen.numbers);
+        let output = String::from_utf8(seen.output).unwrap();
+        let mut lines = output.lines().map(|l| {
+            let mut words = l.split(' ');
+            (words.next().unwrap(), words.map(|n| n.parse().unwrap()).collect::<Vec<u32>>())
+        });
+        assert_eq!(lines.next().unwrap(), ("start", vec![1]));
+        // A cycle at full speed takes 1000/48 ns; times are rounded down.
+        let near = |ns: u32, cycles: u32| (f64::from(ns) - f64::from(cycles) * 20.833_333).abs() < 2.0;
+        for (divide, wait) in (1..=3).flat_map(|d| (0..=3).map(move |w| (d, w))) {
+            let (word, n) = lines.next().unwrap();
+            assert_eq!((word, &n[..2]), ("clock", &[divide, wait][..]));
+            // addi; bnez with its jump
+            let cycles = 32 * ((1 + wait) + (1 + wait + 2 + wait)) * divide;
+            assert!(near(n[2], cycles), "{isa}, clock / {divide}, {wait} wait states: {} ns, not {cycles} cycles", n[2]);
+        }
+        // No wait states in RAM; half as many rounds after the change.
+        let (word, n) = lines.next().unwrap();
+        assert!(word == "ram" && near(n[0], 32 * 4) && near(n[1], 16 * 4), "{isa}: {n:?}");
+
+        // Reads of the flag follow each other evenly until 5 us are over.
+        let event = |l: &String| {
+            let mut words = l.split(' ').map(String::from);
+            (words.next().unwrap().parse::<u64>().unwrap(), words.collect::<Vec<_>>().join(" "))
+        };
+        let events: Vec<(u64, String)> = seen.trace.iter().map(event).collect();
+        let asked = events.iter().position(|(_, e)| e == "w4 4000000c 1388 0").unwrap();
+        let reads: Vec<_> = events[asked + 1..].iter().take_while(|(_, e)| e.starts_with("r4 4000000c ")).collect();
+        let (last, before) = reads.split_last().unwrap();
+        let end = events[asked].0 + 5_000_000;
+        assert!(last.1.ends_with(" 1 0") && last.0 >= end);
+        assert!(before.iter().all(|(t, e)| e.ends_with(" 0 0") && *t < end) && before.len() > 10);
+        let step = reads[1].0 - reads[0].0;
+        assert!(reads.windows(2).all(|w| (w[1].0 - w[0].0).abs_diff(step) <= 1), "{isa}: polls evenly");
+        assert_eq!(lines.next().unwrap(), ("polled", vec![before.len() as u32]));
+
+        // The core sleeps when one of the first twelve ticks comes, 7.3 us apart. It
+        // needs 3 ns to wake up; the instruction that lets interrupts in, the next
+        // one, does so at its start. After those it is busy printing.
+        let started = events.iter().find(|(_, e)| e == "w4 40000010 1c84 0").unwrap().0;
+        let traps: Vec<u64> = events.iter().filter(|(_, e)| e.starts_with("trap 80000007 ")).map(|(t, _)| *t).collect();
+        assert!(traps.len() > 12);
+        for (t, k) in traps.iter().zip(1..) {
+            let after = if k <= 12 { 3_000 } else { 0 };
+            assert!((t - started - k * 7_300_000).abs_diff(after) <= 2, "{isa}: tick {k} at {t} ps");
+        }
+        let (word, n) = lines.next().unwrap();
+        assert!(word == "slept" && (12 * 7300 - 1000..13 * 7300).contains(&n[0]), "{isa}: {n:?}");
+        // RAM survives a reset, .bss is cleared.
+        assert_eq!(lines.next().unwrap(), ("start", vec![2]));
+        assert_eq!(lines.next().unwrap(), ("kept", vec![0x600d, 0]));
+        assert_eq!(lines.next(), None);
+    }
+}
+
 /// `SEEDS=100..200 cargo test --test aot_cutting campaign -- --ignored --nocapture`
 #[test]
 #[ignore = "takes a long time"]

@@ -33,7 +33,8 @@ static void interrupt(nh_part *p, chip *s) {
 
 static void start(nh_part *p, chip *s) {
     uint32_t starts = s->starts + 1;
-    memset(&s->mstatus, 0, sizeof *s - offsetof(chip, mstatus));
+    /* RAM keeps what it has. */
+    memset(&s->mstatus, 0, offsetof(chip, ram) - offsetof(chip, mstatus));
     s->starts = starts;
     s->tick = NH_NEVER;
     s->cpu.pc = nh_firmware_of(p)->flash_base;
