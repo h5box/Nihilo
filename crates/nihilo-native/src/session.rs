@@ -261,7 +261,7 @@ impl Session {
         let t = picoseconds(seconds).ok_or_else(|| wrong(format!("{seconds} s is not a time to run to")))?;
         let slack = (seconds * 2e12 * f64::EPSILON).round() as u64;
         match &self.story {
-            Some(s) if t.abs_diff(s.end) <= slack => return Ok(s.end.max(self.now)),
+            Some(s) if s.end >= self.now && t.abs_diff(s.end) <= slack => return Ok(s.end),
             _ if t >= self.now => return Ok(t),
             _ if self.now - t <= slack => return Ok(self.now),
             _ => {}

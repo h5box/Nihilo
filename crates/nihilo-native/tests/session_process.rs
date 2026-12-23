@@ -53,6 +53,15 @@ fn den() -> (Design, Image) {
     fake::bench(DEVICE, Some(fake::program("poll", &[])))
 }
 
+/// Sessions move from thread to thread, and what they start from is shared.
+const _: () = {
+    const fn moves<T: Send>() {}
+    const fn is_shared<T: Send + Sync + Clone>() {}
+    moves::<Session>();
+    is_shared::<Snapshot>();
+    is_shared::<Image>();
+};
+
 const ALONE: SessionOptions = SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None };
 
 /// Seconds without a word after which a process counts as stuck, where that is
@@ -388,6 +397,13 @@ fn wrong_requests() {
     // None of this has touched the device.
     assert_eq!(s.snapshot().unwrap().bytes(), before.bytes());
     assert!(run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap().passed);
+
+    // The end of a scenario is like any other moment when it is over.
+    let end = s.now();
+    s.run_until(end).unwrap();
+    s.run_until(end + 1e-3).unwrap();
+    let e = refused(s.run_until(end));
+    assert!(e.code == "S022" && e.message.contains("is over"), "{e:?}");
 
     for o in [SessionOptions { nodes: 0, ..ALONE }, SessionOptions { nodes: 65, ..ALONE }] {
         assert_eq!(refused(Session::start(&image, &d, &o)).code, "S022");
