@@ -20,6 +20,7 @@ use nihilo_lab::plan::{bench, good, passes, spread};
 use nihilo_lab::{Watch, coverage, test_plan};
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, build_firmware};
+use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
@@ -44,10 +45,17 @@ pub fn watched<T>(work: impl FnOnce(&mut Watch) -> Result<T, Diags>) -> Result<T
     work(&mut Watch { progress: &mut progress, cancel: &AtomicBool::new(false) })
 }
 
+/// Works out plan and coverage, or takes those that an earlier run has left in the
+/// directory `KEEP`: a campaign goes in parts.
 fn tested(name: &str) -> Tested {
     let (p, d) = device(name);
     let l = rows(&d);
     let f = build_firmware(&p, &d).unwrap();
+    let kept = std::env::var_os("KEEP").map(|dir| PathBuf::from(dir).join(format!("{name}.json")));
+    if let Some(text) = kept.as_ref().and_then(|file| std::fs::read(file).ok()) {
+        let (plan, coverage) = serde_json::from_slice(&text).unwrap();
+        return Tested { p, d, f, plan, coverage };
+    }
     let (start, busy) = (Instant::now(), processor_seconds());
     let plan = watched(|w| test_plan(&p, &d, &l, f.as_ref(), w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
     let (planned, busy_with_plan) = (start.elapsed().as_secs_f64(), processor_seconds());
@@ -58,6 +66,9 @@ fn tested(name: &str) -> Tested {
     println!("    processor time {:.1} s and {:.1} s", busy_with_plan - busy, processor_seconds() - busy_with_plan);
     t.show();
     t.inrush();
+    if let Some(file) = kept {
+        std::fs::write(file, serde_json::to_vec(&(&t.plan, &t.coverage)).unwrap()).unwrap();
+    }
     t
 }
 
@@ -207,11 +218,22 @@ fn a_chip_that_says_nothing() {
     t.no_false_alarms(20);
 }
 
-/// The example, as a campaign: `cargo test --release -- --ignored sentinel`.
+/// The example, as a campaign: `KEEP=<directory> cargo test --release -- --ignored
+/// sentinel --test-threads=1`.
+#[test]
+#[ignore = "takes a minute"]
+fn sentinel_plan() {
+    tested("sentinel");
+}
+
+#[test]
+#[ignore = "takes a minute"]
+fn sentinel_referee() {
+    tested("sentinel").second_opinion(24);
+}
+
 #[test]
 #[ignore = "takes minutes"]
-fn the_sentinel() {
-    let t = tested("sentinel");
-    t.second_opinion(24);
-    t.no_false_alarms(200);
+fn sentinels_two_hundred() {
+    tested("sentinel").no_false_alarms(200);
 }

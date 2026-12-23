@@ -1,7 +1,7 @@
 //! The simulated jig: does what a plan says to a simulated board and writes down
 //! what the instruments show.
 
-use super::faults::{add_part, unwire, wire};
+use super::faults::{self, add_part, unwire, wire};
 use super::{station, text};
 use nihilo_ir::*;
 use nihilo_lang::Project;
@@ -103,7 +103,7 @@ impl Stand {
 }
 
 fn is_world(d: &Design, part: PartId) -> bool {
-    d.def(part).is_virtual() && d.def(part).name != super::faults::BRIDGE
+    d.def(part).is_virtual() && d.def(part).name != faults::BRIDGE
 }
 
 /// A test under way.
@@ -312,13 +312,11 @@ impl<'a> Bench<'a> {
             Some(net) => self.s.volts(0, net)?,
             None => 0.0,
         };
-        let grounded = self.board.nets[self.board.ground].pins.iter().any(|r| r.part == mcu);
-        let lowest = def.pins[supply].operating.map_or(0.0, |r| r.min);
-        if !grounded || vdd < lowest {
-            return refused(format!("the chip has {}", volts_text(if grounded { vdd } else { 0.0 })));
+        if faults::starved(self.board, mcu) {
+            return refused("the chip has no supply or no ground".into());
         }
-        if !self.board.nets[net].pins.iter().any(|r| r.part == mcu) {
-            return refused("the contact does not reach the chip".into());
+        if vdd < def.pins[supply].operating.map_or(0.0, |r| r.min) {
+            return refused(format!("the chip has {}", volts_text(vdd)));
         }
         let level = |b: &mut Self, volts: f64, ohms: f64| -> Result<f64, Diag> {
             b.s.inject(None, net, Injection::Source { volts, ohms })?;
@@ -331,6 +329,9 @@ impl<'a> Bench<'a> {
         self.s.inject(None, net, Injection::None)?;
         if high < 0.7 * vdd || low > 0.3 * vdd {
             return refused(format!("the line to the chip only gets to {} and {}", volts_text(high), volts_text(low)));
+        }
+        if !self.board.nets[net].pins.iter().any(|r| r.part == mcu) {
+            return refused("the contact does not reach the chip".into());
         }
         self.s.hold_core(None, false)?;
         Ok(Reading::Done)

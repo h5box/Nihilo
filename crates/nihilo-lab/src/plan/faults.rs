@@ -13,6 +13,8 @@ const REACH_MM: f64 = 1.4;
 const MISS_MM: f64 = 0.35;
 /// Resistance of a blob of solder.
 const BRIDGE_OHMS: f64 = 0.05;
+/// Supply voltage that no chip ever gets.
+const NEVER: f64 = 1e6;
 /// Path of the part that [`join`] adds.
 pub const BRIDGE: &str = "~bridge";
 
@@ -155,8 +157,8 @@ fn node_name(n: &Node, lands_on: Option<&[Vec<usize>]>) -> String {
 }
 
 /// The design of a board with this fault.
-pub fn damaged(d: &Design, fault: Fault) -> Design {
-    let mut d = d.clone();
+pub fn damaged(good: &Design, fault: Fault) -> Design {
+    let mut d = good.clone();
     match fault {
         Fault::Missing { part } => {
             for pin in 0..d.parts[part].pins.len() {
@@ -174,6 +176,7 @@ pub fn damaged(d: &Design, fault: Fault) -> Design {
         }
     }
     isolate(&mut d);
+    starve(&mut d, good);
     d
 }
 
@@ -222,6 +225,30 @@ fn isolate(d: &mut Design) {
     }
 }
 
+/// Chips whose supply or ground is not where it belongs stay off. Their signals
+/// would feed them through the protection diodes up to the voltage at which they
+/// start, down again by what they draw then, and so on, some million times a second.
+fn starve(d: &mut Design, good: &Design) {
+    for (part, p) in good.parts.iter().enumerate() {
+        let def = good.def(part);
+        let Some(supply) = def.behavior.as_ref().and_then(|b| b.supply) else { continue };
+        let now = &d.parts[part].pins;
+        let fed = now[supply].is_some_and(|net| Some(net) == p.pins[supply] || d.nets[net].kind == NetKind::Power);
+        let mut grounds = (0..now.len()).filter(|pin| def.pins[*pin].kind == PinKind::Ground);
+        if !fed || !grounds.any(|pin| now[pin].is_some() && now[pin] == p.pins[pin]) {
+            let mut off = def.clone();
+            off.behavior.iter_mut().for_each(|b| b.supply_on = NEVER);
+            d.defs.push(off);
+            d.parts[part].def = d.defs.len() - 1;
+        }
+    }
+}
+
+/// Whether [`starve`] has switched this chip off.
+pub fn starved(d: &Design, part: PartId) -> bool {
+    d.def(part).behavior.as_ref().is_some_and(|b| b.supply_on >= NEVER)
+}
+
 pub fn unwire(d: &mut Design, r: PinRef) {
     if let Some(net) = d.parts[r.part].pins[r.pin].take() {
         d.nets[net].pins.retain(|p| *p != r);
@@ -247,8 +274,18 @@ fn net_of(d: &mut Design, r: PinRef) -> NetId {
     })
 }
 
-/// Solder between two nets.
+/// Solder between two nets. A signal on a supply moves over to it, and only the
+/// contact of the jig stays on the other side of the blob: the simulator solves
+/// signals and supplies apart, and a current through 50 mohm between them would make
+/// it compare the two every few nanoseconds.
 fn join(d: &mut Design, a: NetId, b: NetId) {
+    let kinds = |a: NetId, b: NetId| (d.nets[a].kind, d.nets[b].kind) == (NetKind::Power, NetKind::Signal);
+    if let Some((supply, signal)) = [(a, b), (b, a)].into_iter().find(|(a, b)| kinds(*a, *b)) {
+        for r in d.nets[signal].pins.clone() {
+            unwire(d, r);
+            wire(d, r, supply);
+        }
+    }
     let pins = vec![PinDef::new("A", "1", PinKind::Passive), PinDef::new("B", "2", PinKind::Passive)];
     let params = BTreeMap::from([("ohms".to_string(), BRIDGE_OHMS), ("tc".to_string(), 0.0)]);
     let blob =

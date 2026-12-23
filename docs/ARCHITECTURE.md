@@ -399,7 +399,8 @@ judge. Every step is the result of simulations:
 1. **Candidates.** Everything the contacts allow, against ground, and everything a person or
    a terminal can follow of the scenarios with one device: texts that arrive (`{}` where a
    number stands), a button pressed, hot air on a sensor, lights, displays and sounders before
-   and after. From a scenario with several devices comes one line that the first sends and
+   and after, and whether connectors and other big parts are there (`fitted`): of a connector
+   the jig feels nothing. From a scenario with several devices comes one line that the first sends and
    what the second makes of it. Texts that the source forbids fail the board at any time.
 2. **Limits.** Good boards differ in every value of every part (`plan/spread.rs` has the
    shares), in the room (15 to 35 °C) and in the supply of the jig (±2 %). As many boards as
@@ -423,12 +424,14 @@ does not come up.
 part that does not fit both ways turned by 180°, every wired joint open, every two
 neighbouring pads bridged. Pads are neighbours if at most 1.4 mm of bare board lie between
 them and no third pad on that side is closer to both. Connectors and switches are not turned:
-people would see it, and most do not fit. `reasons` says what the failing step reads, or why a
-board passes; `harmless` names faults that are none, such as solder between two pins that
-nobody uses. For these runs
+people would see it, and most do not fit. Solder is 50 mohm. A chip whose supply or ground is
+not where it belongs stays off: what would come in through its signals is not worked out.
+`reasons` says what the failing step reads, or why a board passes; `harmless` names faults that
+are none, such as solder between two pins that nobody uses. For these runs
 
 - all pins of harness parts are unconnected; numbers of parts stay as they are. When the
-  plan has a serial port, a `world/terminal` is added there, `connected` from `Power` on.
+  plan has a serial port, a `world/terminal` is added there, `connected` from `Power` on: a
+  jig that connects its serial adapter earlier feeds the board through the pull-up in it.
 - `Power` is a `Source` behind 0.1 ohm, or behind as much more as keeps the current at
   `limit_amps` while the voltage rises. It has to arrive within 0.1 s and stays on.
   `SupplyUse` counts it; volts and amperes are averages over 0.5 s. No step may take more

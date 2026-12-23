@@ -111,7 +111,7 @@ impl<'a, 'n> Player<'a, 'n> {
                 continue;
             }
             let words = words::sign(d, *id, sign);
-            let action = operator(&[], &[], &[words.clone()], vec![e], station::time::LOOK);
+            let action = operator(&[], &[], std::slice::from_ref(&words), vec![e], station::time::LOOK);
             let mut c = Candidate::new(format!("look at {}", d.parts[*id].refdes), action, station::time::LOOK);
             c.signs = vec![words];
             self.all.push(c);
