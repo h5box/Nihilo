@@ -92,10 +92,22 @@ fn judge(d: &Design, image: &Image, until: f64, cases: Vec<(Expectation, Verdict
         origin: None,
     };
     sc.expects = cases.iter().enumerate().map(expect).collect();
-    let mut s = fake::start(image, d, &sc);
-    s.begin(d, &sc, &RunOptions::default()).unwrap();
-    s.run_until(until).unwrap();
-    let r = s.finish().unwrap();
+    let run = |resets: &[f64]| {
+        let mut s = fake::start(image, d, &sc);
+        s.begin(d, &sc, &RunOptions::default()).unwrap();
+        for t in resets.iter().filter(|t| **t < until) {
+            s.run_until(*t).unwrap();
+            s.reset_stats().unwrap();
+        }
+        s.run_until(until).unwrap();
+        s.finish().unwrap()
+    };
+    let r = run(&[]);
+    // Whoever begins the statistics anew changes nothing for the expectations.
+    let ends = cases.iter().filter_map(|(_, (.., at))| *at);
+    let mut resets: Vec<f64> = ends.chain((0..12).map(|i| i as f64 * 8.7e-3)).collect();
+    resets.sort_by(f64::total_cmp);
+    assert_eq!(run(&resets).checks, r.checks);
     assert_eq!(r.checks.len(), cases.len());
     for (i, (c, (check, (passed, measured, at)))) in r.checks.iter().zip(&cases).enumerate() {
         assert_eq!((&c.text, c.node), (&format!("number {i}"), 0));
