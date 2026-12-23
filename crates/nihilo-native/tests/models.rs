@@ -108,3 +108,18 @@ fn check(part: &str, name: &str, program: &str) {
 fn terminal() {
     check("term", "terminal.c", include_str!("models/terminal.c"));
 }
+
+#[test]
+fn button() {
+    check("sw", "button.c", include_str!("models/button.c"));
+}
+
+#[test]
+fn buffer() {
+    check("shift", "buffer.c", include_str!("models/buffer.c"));
+}
+
+#[test]
+fn ws2812b() {
+    check("light", "ws2812b.c", include_str!("models/ws2812b.c"));
+}
