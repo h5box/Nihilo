@@ -114,6 +114,16 @@ pub fn signed_area(ring: &[Point]) -> f64 {
     ring.windows(2).map(|w| (w[0].0 - o.0) * (w[1].1 - o.1) - (w[1].0 - o.0) * (w[0].1 - o.1)).sum::<f64>() / 2.0
 }
 
+/// Points along a closed line, no further apart than `step`.
+pub fn along(ring: &[Point], step: f64) -> Vec<Point> {
+    let points = |(a, b): (&Point, &Point)| {
+        let ((x, y), steps) = (*a, (distance(*a, *b) / step).ceil().max(1.0));
+        let by = ((b.0 - x) / steps, (b.1 - y) / steps);
+        (0..steps as usize).map(move |k| (x + k as f64 * by.0, y + k as f64 * by.1))
+    };
+    ring.iter().zip(ring.iter().skip(1).chain(ring.first())).flat_map(points).collect()
+}
+
 /// Distance of a point from a closed line.
 pub fn to_ring(p: Point, ring: &[Point]) -> f64 {
     let next = ring.iter().skip(1).chain(ring.first());
