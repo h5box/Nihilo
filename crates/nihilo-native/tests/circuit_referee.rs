@@ -11,6 +11,8 @@ mod compare;
 #[path = "circuit/device.rs"]
 #[allow(dead_code)]
 mod device;
+#[path = "circuit/random.rs"]
+mod random;
 #[path = "circuit/script.rs"]
 #[allow(dead_code)]
 mod script;
@@ -76,4 +78,46 @@ cases! {
     sources_from_outside: injections();
     warmer_and_colder: warming();
     sentinel_board: sentinel();
+}
+
+/// Circuits put together at random. `NIHILO_SEEDS=0..300` chooses others than usual.
+#[test]
+fn random_circuits() {
+    if !referee() {
+        return;
+    }
+    let chosen = std::env::var("NIHILO_SEEDS").unwrap_or("0..24".into());
+    let (from, to) = chosen.split_once("..").expect("NIHILO_SEEDS is a range");
+    let (from, to): (u64, u64) = (from.parse().unwrap(), to.parse().unwrap());
+    let next = std::sync::atomic::AtomicU64::new(from);
+    let bad = std::sync::Mutex::new(Vec::new());
+    std::thread::scope(|threads| {
+        for _ in 0..3 {
+            threads.spawn(|| {
+                loop {
+                    let seed = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    if seed >= to {
+                        break;
+                    }
+                    for fidelity in [Fidelity::Exact, Fidelity::Fast] {
+                        let said = match compare(&format!("random-{seed}"), &random::circuit(seed), fidelity) {
+                            Ok(c) if c.share() <= 1.0 => format!("agrees {:.3} {}", c.share(), c.worst().what),
+                            Ok(c) => {
+                                bad.lock().unwrap().push(seed);
+                                format!("differs {:.3} {}\n{}", c.share(), c.worst().what, c.table())
+                            }
+                            Err(e) if e.starts_with("the referee gave up") => format!("not judged: {e}"),
+                            Err(e) => {
+                                bad.lock().unwrap().push(seed);
+                                format!("fails: {e}")
+                            }
+                        };
+                        println!("random {seed} {fidelity:?} {said}");
+                    }
+                }
+            });
+        }
+    });
+    let bad = bad.into_inner().unwrap();
+    assert!(bad.is_empty(), "{bad:?}");
 }

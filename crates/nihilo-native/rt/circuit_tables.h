@@ -33,6 +33,7 @@ typedef struct nh_step {
     const double *past;    /* rate x + back (x - x1) */
     const double *siemens; /* from each free node to fixed voltages through pins .. */
     const double *amps;    /* .. and what flows into it from there at 0 V */
+    const double *leads;   /* from each free node to each supply through pins, S, row by row */
     const nh_line *ties;   /* pins between two nodes of the cluster */
     const double *card;    /* constants of the elements */
     const double *inner;   /* voltage inside each capacitor at the last point */
@@ -40,6 +41,9 @@ typedef struct nh_step {
     double *y;             /* in: forecast, out: solution */
     double *inner_next, *took_next;
     double *meters; /* what is measured, at the end of the step */
+    /* For each supply how its current grows with its voltage, S: at once, and at the
+     * end of the step. */
+    double *at_once, *after;
 } nh_step;
 
 /* Newton's rounds, 0 when they did not get anywhere. */
@@ -159,9 +163,9 @@ static inline nh_plane nh_channel(const nh_fet *m, double vgs, double vds, int *
     return (nh_plane){gm, gds, k};
 }
 
-/* Output current of a regulator over vin and vout. The four straight pieces are
- * joined without rounding; `zone` as in nh_channel(). */
-enum { NH_REG_OFF, NH_REG_ON, NH_REG_DROPOUT, NH_REG_LIMIT };
+/* Output current of a regulator over vin and vout. Its straight pieces are joined
+ * without rounding. */
+enum { NH_REG_OFF, NH_REG_ON, NH_REG_DROPOUT, NH_REG_LIMIT, NH_REG_FOLDED, NH_REG_SHORTED };
 static inline int nh_regulator_zone(const nh_ldo *l, double vin, double vout) {
     double i = (l->ramp * (l->volts + l->line * (vin - l->volts)) - vout) * l->per_out;
     int zone = NH_REG_ON;
@@ -170,31 +174,56 @@ static inline int nh_regulator_zone(const nh_ldo *l, double vin, double vout) {
         i = drop;
         zone = NH_REG_DROPOUT;
     }
-    double share = l->per_volts == 0 || vout * l->per_volts > 1 ? 1 : vout < 0 ? 0 : vout * l->per_volts;
-    if (l->shorted + (l->limit - l->shorted) * share < i) {
-        i = l->shorted + (l->limit - l->shorted) * share;
-        zone = NH_REG_LIMIT;
+    double share = vout * l->per_volts; /* of the way from `shorted` to `limit` */
+    if (l->per_volts == 0 || share > 1) {
+        if (l->limit < i)
+            zone = NH_REG_LIMIT;
+    } else if (share < 0) {
+        if (l->shorted < i)
+            zone = NH_REG_SHORTED;
+    } else if (l->shorted + (l->limit - l->shorted) * share < i) {
+        zone = NH_REG_FOLDED;
     }
     return i > 0 ? zone : NH_REG_OFF;
 }
-static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, int *zone) {
+/* A piece and a point on it, from one round to the next. */
+typedef struct nh_footing {
+    int zone; /* -1 before the first round */
+    double vin, vout;
+} nh_footing;
+static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, nh_footing *at) {
     int z = nh_regulator_zone(l, vin, vout);
-    if ((z == NH_REG_OFF && *zone == NH_REG_LIMIT) || (z == NH_REG_LIMIT && *zone == NH_REG_OFF)) {
-        double target = l->ramp * (l->volts + l->line * (vin - l->volts));
-        z = (target - vout) * l->per_out < (vin - l->dropout_volts - vout) * l->per_drop ? NH_REG_ON : NH_REG_DROPOUT;
+    if (at->zone >= 0 && z != at->zone) {
+        /* Newton would jump to and fro over a short piece for ever, so it goes on
+         * with the first one that is found on the way. */
+        double from = 0, to = 1, in = at->vin, out = at->vout;
+        for (int i = 0; i < 30; i++) {
+            double half = (from + to) / 2, vin_half = in + half * (vin - in), vout_half = out + half * (vout - out);
+            int between = nh_regulator_zone(l, vin_half, vout_half);
+            if (between == at->zone) {
+                from = half;
+            } else if (between == z) {
+                to = half;
+            } else {
+                z = between;
+                vin = vin_half;
+                vout = vout_half;
+                break;
+            }
+        }
     }
-    *zone = z;
+    *at = (nh_footing){z, vin, vout};
     switch (z) {
     case NH_REG_ON:
         return (nh_plane){l->ramp * l->line * l->per_out, -l->per_out, l->ramp * l->volts * (1 - l->line) * l->per_out};
     case NH_REG_DROPOUT:
         return (nh_plane){l->per_drop, -l->per_drop, -l->dropout_volts * l->per_drop};
-    case NH_REG_LIMIT: {
-        double slope = (l->limit - l->shorted) * l->per_volts;
-        if (l->per_volts == 0 || vout * l->per_volts > 1)
-            return (nh_plane){0, 0, l->limit};
-        return vout < 0 ? (nh_plane){0, 0, l->shorted} : (nh_plane){0, slope, l->shorted};
-    }
+    case NH_REG_LIMIT:
+        return (nh_plane){0, 0, l->limit};
+    case NH_REG_FOLDED:
+        return (nh_plane){0, (l->limit - l->shorted) * l->per_volts, l->shorted};
+    case NH_REG_SHORTED:
+        return (nh_plane){0, 0, l->shorted};
     default:
         return (nh_plane){0, 0, 0};
     }

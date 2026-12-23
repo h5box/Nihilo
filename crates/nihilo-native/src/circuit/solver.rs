@@ -54,16 +54,24 @@ impl Sum {
 struct System {
     matrix: BTreeMap<(usize, usize), Sum>,
     right: BTreeMap<usize, Sum>,
+    /// What a volt at a given entry of `y` pushes into a node.
+    pushes: BTreeMap<(usize, usize), Sum>,
+    /// What a volt at a node, or at the entry itself, draws from a given entry.
+    draws: BTreeMap<(usize, Option<usize>), Sum>,
 }
 
 impl System {
     /// A current of `g` times the voltage at `of`, leaving node `row`.
     fn depends(&mut self, row: End, of: End, plus: bool, g: &str) {
-        let End::Free(row) = row else { return };
-        match of {
-            End::Free(col) => self.matrix.entry((row, col)).or_default().add(plus, g),
-            End::Fixed(_) => self.right.entry(row).or_default().add(!plus, &format!("{g} * {}", volts(of))),
-            End::Ground => {}
+        match (row, of) {
+            (End::Free(row), End::Free(col)) => self.matrix.entry((row, col)).or_default().add(plus, g),
+            (End::Free(row), End::Fixed(at)) => {
+                self.right.entry(row).or_default().add(!plus, &format!("{g} * {}", volts(of)));
+                self.pushes.entry((row, at)).or_default().add(!plus, g);
+            }
+            (End::Fixed(at), End::Free(col)) => self.draws.entry((at, Some(col))).or_default().add(plus, g),
+            (End::Fixed(at), End::Fixed(other)) if at == other => self.draws.entry((at, None)).or_default().add(plus, g),
+            _ => {}
         }
     }
     /// A constant current leaving node `row`.
@@ -342,10 +350,10 @@ impl Writer<'_, '_> {
             Ldo => {
                 self.out += &typed("ldo");
                 let gnd = ends[2];
-                let _ = write!(self.declare, "int z{i} = -1, y{i} = -1;\nnh_plane p{i};\nnh_line l{i};\n");
+                let _ = write!(self.declare, "nh_footing z{i} = {{-1, 0, 0}};\nint y{i} = -1;\nnh_plane p{i};\nnh_line l{i};\n");
                 let _ = writeln!(self.evaluate, "p{i} = nh_regulate(e{i}, {}, {}, &z{i});", across(a, gnd), across(b, gnd));
                 let _ = writeln!(self.evaluate, "l{i} = nh_fade(e{i}->iq, 1 / NH_IQ_VOLTS, {}, &y{i});", across(a, gnd));
-                self.pieces.push(format!("nh_regulator_zone(e{i}, {}, {}) == z{i}", across(a, gnd), across(b, gnd)));
+                self.pieces.push(format!("nh_regulator_zone(e{i}, {}, {}) == z{i}.zone", across(a, gnd), across(b, gnd)));
                 self.pieces.push(format!("nh_sink_zone(1 / NH_IQ_VOLTS, {}) == y{i}", across(a, gnd)));
                 self.bent.plane(a, b, (a, b, gnd), &format!("p{i}"));
                 self.bent.line(a, gnd, &format!("l{i}.g"), Some(&format!("l{i}.k")));
@@ -437,7 +445,7 @@ impl Writer<'_, '_> {
             let _ = writeln!(out, "double b{i} = {};", self.straight.right[&i].text());
         }
         for p in 0..linear {
-            eliminate(&mut out, &full, p, "a", "b");
+            eliminate(&mut out, &full, p, "a", |i| format!("b{i}"));
         }
 
         let mut names: Vec<String> = Vec::new();
@@ -448,14 +456,15 @@ impl Writer<'_, '_> {
             let _ = writeln!(out, "double {};", names.join(", "));
         }
         out += &self.declare;
+        let answers = self.answers(&full, linear);
         if linear < n {
-            self.rounds(&mut out, &full, linear);
+            self.rounds(&mut out, &full, linear, &answers);
         } else {
-            out += "const int round = 1;\n";
+            out += &format!("const int round = 1;\n{answers}");
         }
         for p in (0..linear).rev() {
             let terms: String = (p + 1..n).filter(|j| full[p][*j]).map(|j| format!(" - a{p}_{j} * v{j}")).collect();
-            let _ = writeln!(out, "const double v{p} = (b{p}{terms}) * p{p};");
+            let _ = writeln!(out, "const double v{p} = (b{p}{terms}) * a{p};");
         }
         for i in 0..n {
             let _ = writeln!(out, "s->y[{i}] = v{i};");
@@ -472,7 +481,7 @@ impl Writer<'_, '_> {
     }
 
     /// Newton's method on the nodes that meet bent characteristics.
-    fn rounds(&mut self, out: &mut String, full: &[Vec<bool>], linear: usize) {
+    fn rounds(&mut self, out: &mut String, full: &[Vec<bool>], linear: usize, answers: &str) {
         let n = full.len();
         *out += "int round = 1;\nfor (;; round++) {\n";
         *out += &self.evaluate;
@@ -491,11 +500,11 @@ impl Writer<'_, '_> {
             let _ = writeln!(out, "double r{i}_ = {};", sum.text());
         }
         for p in linear..n {
-            eliminate_named(out, full, p, "m", |i| format!("r{i}_"), "o");
+            eliminate(out, full, p, "m", |i| format!("r{i}_"));
         }
         for p in (linear..n).rev() {
             let terms: String = (p + 1..n).filter(|j| full[p][*j]).map(|j| format!(" - m{p}_{j} * w{j}")).collect();
-            let _ = writeln!(out, "const double w{p} = (r{p}_{terms}) * o{p};");
+            let _ = writeln!(out, "const double w{p} = (r{p}_{terms}) * m{p};");
         }
         let _ = writeln!(out, "double moved = fabs(w{linear} - v{linear});");
         for i in linear + 1..n {
@@ -504,16 +513,59 @@ impl Writer<'_, '_> {
         for i in linear..n {
             let _ = writeln!(out, "v{i} = w{i};");
         }
-        *out += "if (moved < NH_STILL)\nbreak;\n";
         let mut near = vec!["moved < NH_NEAR".to_string()];
         near.append(&mut self.pieces);
-        let _ = write!(out, "if ({})\nbreak;\n", near.join(" && "));
+        let mut done = vec!["moved < NH_STILL".to_string(), format!("({})", near.join(" && "))];
         if let Some(constant) = &self.constant {
-            let _ = write!(out, "if ({} && moved < 1e9)\nbreak;\n", constant.join(" && "));
+            done.push(format!("({} && moved < 1e9)", constant.join(" && ")));
         }
+        let _ = write!(out, "if ({}) {{\n{answers}break;\n}}\n", done.join(" || "));
         *out += "if (round == NH_ROUNDS)\nreturn 0;\n";
         *out += &self.refine();
         *out += "}\n";
+    }
+
+    /// How the current drawn from each supply answers its voltage: at once, and at the
+    /// end of the step, when the nodes have followed. Uses the factors of the matrix.
+    fn answers(&self, full: &[Vec<bool>], linear: usize) -> String {
+        let c = self.this();
+        let (n, first, count) = (full.len(), full.len() + c.coils.len(), c.rails.len());
+        let mut out = String::new();
+        for rail in 0..count {
+            let at = first + rail;
+            let sum = |straight: Option<&Sum>, bent: Option<&Sum>, lead: Option<(&str, usize)>| {
+                let known = [straight, bent].into_iter().flatten().map(|s| format!("({})", s.text()));
+                let pins = lead.map(|(sign, node)| format!("{sign}s->leads[{}]", node * count + rail));
+                known.chain(pins).collect::<Vec<_>>().join(" + ")
+            };
+            for i in 0..n {
+                let push = sum(self.straight.pushes.get(&(i, at)), self.bent.pushes.get(&(i, at)), Some(("", i)));
+                let _ = writeln!(out, "double t{rail}_{i} = {push};");
+            }
+            for p in 0..n {
+                for i in (p + 1..n).filter(|i| full[*i][p]) {
+                    let _ = writeln!(out, "t{rail}_{i} -= f{i}_{p} * t{rail}_{p};");
+                }
+            }
+            for p in (0..n).rev() {
+                let m = if p < linear { "a" } else { "m" };
+                let terms: String = (p + 1..n).filter(|j| full[p][*j]).map(|j| format!(" - {m}{p}_{j} * h{rail}_{j}")).collect();
+                let _ = writeln!(out, "const double h{rail}_{p} = (t{rail}_{p}{terms}) * {m}{p};");
+            }
+            let own = sum(self.straight.draws.get(&(at, None)), self.bent.draws.get(&(at, None)), None);
+            let pins: String = (0..n).map(|i| format!(" + s->leads[{}]", i * count + rail)).collect();
+            let own = if own.is_empty() { "0".into() } else { own };
+            let _ = writeln!(out, "s->at_once[{rail}] = {own}{pins};");
+            let later = (0..n).map(|i| {
+                let node = Some(i);
+                format!(
+                    " + ({}) * h{rail}_{i}",
+                    sum(self.straight.draws.get(&(at, node)), self.bent.draws.get(&(at, node)), Some(("-", i)))
+                )
+            });
+            let _ = writeln!(out, "s->after[{rail}] = s->at_once[{rail}]{};", later.collect::<String>());
+        }
+        out
     }
 
     /// Voltages inside the capacitors for the next round.
@@ -565,15 +617,11 @@ fn mentions(text: &str, name: &str) -> bool {
     })
 }
 
-fn eliminate(out: &mut String, full: &[Vec<bool>], p: usize, matrix: &str, right: &str) {
-    eliminate_named(out, full, p, matrix, |i| format!("{right}{i}"), "p");
-}
-
-fn eliminate_named(out: &mut String, full: &[Vec<bool>], p: usize, m: &str, right: impl Fn(usize) -> String, pivot: &str) {
+fn eliminate(out: &mut String, full: &[Vec<bool>], p: usize, m: &str, right: impl Fn(usize) -> String) {
     let n = full.len();
-    let _ = writeln!(out, "const double {pivot}{p} = 1 / {m}{p}_{p};");
+    let _ = writeln!(out, "const double {m}{p} = 1 / {m}{p}_{p};");
     for i in (p + 1..n).filter(|i| full[*i][p]) {
-        let _ = writeln!(out, "const double f{i}_{p} = {m}{i}_{p} * {pivot}{p};");
+        let _ = writeln!(out, "const double f{i}_{p} = {m}{i}_{p} * {m}{p};");
         for j in (p + 1..n).filter(|j| full[p][*j]) {
             let _ = writeln!(out, "{m}{i}_{j} -= f{i}_{p} * {m}{p}_{j};");
         }

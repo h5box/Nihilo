@@ -1,9 +1,10 @@
 //! The circuit against the referee, at every net and at many points in time.
 
 use crate::bench::Bench;
-use crate::device::{Device, Run};
+use crate::device::{Device, Event, Run, ps};
 use crate::script::Script;
 use crate::spice::{Trial, Waves, is_there, judge};
+use nihilo_ir::{PinRef, Threshold};
 use std::fmt::Write;
 use std::path::Path;
 
@@ -54,10 +55,10 @@ impl Fidelity {
     }
 }
 
-/// The worst point of one net. The time is -1 for an extreme.
+/// The worst point of one net, input or supply. The time is -1 for an extreme.
 #[derive(Clone, Debug)]
 pub struct Worst {
-    pub net: String,
+    pub what: String,
     pub at: f64,
     pub ours: f64,
     pub theirs: f64,
@@ -65,8 +66,16 @@ pub struct Worst {
     pub allowed: f64,
 }
 
+impl Worst {
+    fn see(&mut self, at: f64, ours: f64, theirs: f64, off: f64) {
+        if off > self.off || off.is_nan() {
+            *self = Worst { what: std::mem::take(&mut self.what), at, ours, theirs, off, allowed: self.allowed };
+        }
+    }
+}
+
 pub struct Comparison {
-    pub nets: Vec<Worst>,
+    pub rows: Vec<Worst>,
     pub points: usize,
     pub waves: Waves,
     pub run: Run,
@@ -76,18 +85,18 @@ pub struct Comparison {
 impl Comparison {
     /// The largest error as a share of what is allowed.
     pub fn worst(&self) -> &Worst {
-        self.nets.iter().max_by(|a, b| (a.off / a.allowed).total_cmp(&(b.off / b.allowed))).unwrap()
+        self.rows.iter().max_by(|a, b| (a.off / a.allowed).total_cmp(&(b.off / b.allowed))).unwrap()
     }
     pub fn share(&self) -> f64 {
         self.worst().off / self.worst().allowed
     }
     pub fn table(&self) -> String {
         let mut out = String::new();
-        for w in &self.nets {
+        for w in &self.rows {
             let _ = writeln!(
                 out,
                 "{:>14}: off by {:9.3} mV of {:8.3} mV at {:.9} s (ours {:.6} V, referee {:.6} V)",
-                w.net,
+                w.what,
                 w.off * 1e3,
                 w.allowed * 1e3,
                 w.at,
@@ -155,6 +164,81 @@ fn means(times: &[f64], volts: &[f64], width: f64) -> Vec<f64> {
         .collect()
 }
 
+/// Something with two states that switches where a voltage passes one of two levels:
+/// the supply of a part, or an input.
+struct Watch {
+    what: String,
+    /// The referee's voltage above the level that switches it on, and off.
+    above_on: Vec<f64>,
+    above_off: Vec<f64>,
+    /// When we saw it switch. The flag tells whether a level was passed: an input
+    /// also takes the level of its net when its part comes on.
+    turns: Vec<(u64, bool, bool)>,
+    /// While it was awake, ps.
+    awake: Vec<(u64, u64)>,
+}
+
+impl Watch {
+    /// Where we saw it switch the referee is at the level, and between two of these
+    /// moments it is not beyond.
+    fn judge(&self, times: &[f64], case: &Case, fidelity: Fidelity) -> Worst {
+        let (low, high) = extremes(&self.above_on);
+        let mut worst =
+            Worst { what: self.what.clone(), at: 0.0, ours: 0.0, theirs: 0.0, off: 0.0, allowed: fidelity.tolerance(high - low) };
+        for (at, on, passed) in self.turns.iter().filter(|t| t.2) {
+            debug_assert!(passed);
+            let t = *at as f64 * 1e-12;
+            let (low, high) = window(times, if *on { &self.above_on } else { &self.above_off }, t, case.slack);
+            worst.see(t, 0.0, (low + high) / 2.0, low.max(-high).max(0.0));
+        }
+        for (from, to) in &self.awake {
+            let inside = times.partition_point(|t| t * 1e12 < *from as f64)..times.partition_point(|t| t * 1e12 < *to as f64);
+            for i in inside {
+                let on = self.turns.iter().rfind(|(at, _, _)| *at as f64 <= times[i] * 1e12).is_some_and(|t| t.1);
+                let (low, _) = window(times, &self.above_on, times[i], case.slack);
+                let (_, high) = window(times, &self.above_off, times[i], case.slack);
+                worst.see(times[i], 0.0, if on { high } else { low }, if on { -high } else { low }.max(0.0));
+            }
+        }
+        worst
+    }
+}
+
+fn watches(device: &Device, waves: &Waves, events: &[Event]) -> Vec<Watch> {
+    let design = &device.design;
+    let mut all = Vec::new();
+    for (id, part) in design.parts.iter().enumerate() {
+        let def = &design.defs[part.def];
+        let Some(b) = &def.behavior else { continue };
+        let first = device.numbers.first_pin(id);
+        let wave = |pin: usize| &waves.volts[device.numbers.net(PinRef { part: id, pin })];
+        let mut awake = vec![(0, u64::MAX)];
+        if let Some(supply) = b.supply {
+            let turns: Vec<_> = events.iter().filter(|e| e.power && e.index == id).map(|e| (e.at, e.high, true)).collect();
+            awake = turns.chunks(2).map(|t| (t[0].0, t.get(1).map_or(u64::MAX, |off| off.0))).collect();
+            let above = |level: f64| wave(supply).iter().map(|v| v - level).collect();
+            let (above_on, above_off) = (above(b.supply_on), above(b.supply_off));
+            all.push(Watch { what: format!("{} on", part.path), above_on, above_off, turns, awake: vec![(0, u64::MAX)] });
+        }
+        for (i, pin) in def.pins.iter().enumerate().filter(|(_, p)| p.kind.has_input()) {
+            let fed = pin.supply.as_ref().and_then(|s| def.pins.iter().position(|p| p.name == *s));
+            let above = |level: Threshold| {
+                let volts = wave(i).iter().enumerate();
+                volts.map(|(k, v)| v - level.offset - fed.map_or(0.0, |s| level.ratio * wave(s)[k])).collect()
+            };
+            let high = pin.vih.unwrap_or(Threshold { ratio: 0.7, offset: 0.0 });
+            let low = pin.vil.unwrap_or(Threshold { ratio: 0.3, offset: 0.0 });
+            let mut turns: Vec<_> = awake.iter().map(|(from, _)| (*from, false, false)).collect();
+            let mine = events.iter().filter(|e| !e.power && e.index == first + i);
+            turns.extend(mine.map(|e| (e.at, e.high, awake.iter().all(|(from, _)| e.at != *from))));
+            turns.sort_by_key(|t| t.0);
+            let what = format!("{}.{} high", part.path, pin.name);
+            all.push(Watch { what, above_on: above(high), above_off: above(low), turns, awake: awake.clone() });
+        }
+    }
+    all
+}
+
 /// Whether there is a referee. Says so when there is none.
 pub fn referee() -> bool {
     let there = is_there();
@@ -167,21 +251,19 @@ pub fn referee() -> bool {
 /// The error tells why there is nothing to compare.
 pub fn compare(name: &str, case: &Case, fidelity: Fidelity) -> Result<Comparison, String> {
     let device = Device::at(&case.bench, case.celsius);
-    let end = format!("{} end\n", (case.seconds * 1e12) as u64);
+    let end = format!("{} end\n", ps(case.seconds));
     let argument = [fidelity.argument()];
-    let events = if case.script.reactions.is_empty() {
-        Vec::new()
-    } else {
-        let run = device.try_run(&(case.script.text() + &end), &argument)?;
-        if let Some(e) = run.error() {
-            return Err(e.into());
-        }
-        run.events()
-    };
-    let course = case.script.course(&events, |part| {
-        let first = device.numbers.first_pin(part);
-        (first..first + device.design.parts[part].pins.len()).collect()
+    let run = device.try_run(&(case.script.text() + &end), &argument)?;
+    if let Some(e) = run.error() {
+        return Err(e.into());
+    }
+    let events = run.events();
+    let parts = device.design.parts.iter().enumerate().map(|(id, part)| {
+        let first = device.numbers.first_pin(id);
+        let fed = device.design.defs[part.def].behavior.as_ref().is_some_and(|b| b.supply.is_some());
+        (first..first + part.pins.len(), fed)
     });
+    let course = case.script.course(&events, &parts.collect::<Vec<_>>());
     let changes: Vec<u64> = course.iter().map(|(t, _)| *t).collect();
     let trial = Trial { design: &case.bench.design, celsius: case.celsius, course, seconds: case.seconds, step: case.step, reltol: 1e-4 };
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("spice").join(name);
@@ -195,7 +277,7 @@ pub fn compare(name: &str, case: &Case, fidelity: Fidelity) -> Result<Comparison
     for i in &chosen {
         let _ = writeln!(script, "{} volts {list}", (waves.times[*i] * 1e12).round() as u64);
     }
-    let _ = write!(script, "{0} stats\n{end}", (case.seconds * 1e12) as u64);
+    let _ = write!(script, "{0} stats\n{end}", ps(case.seconds));
     let run = device.try_run(&script, &argument)?;
     if let Some(e) = run.error() {
         return Err(e.into());
@@ -204,37 +286,39 @@ pub fn compare(name: &str, case: &Case, fidelity: Fidelity) -> Result<Comparison
     assert_eq!(ours.len(), chosen.len(), "{name}");
 
     let times: Vec<f64> = chosen.iter().map(|i| waves.times[*i]).collect();
-    // The referee takes a moment to switch what we switch at once.
-    let fresh = |t: f64| changes.iter().rfind(|c| **c as f64 <= t * 1e12).is_some_and(|c| t * 1e12 - (*c as f64) < 200.0);
+    // The referee takes a moment to switch what we switch at once, and what a part
+    // does by itself comes to a nanosecond.
+    let fresh = |t: f64| {
+        let i = changes.partition_point(|c| *c as f64 <= t * 1e12 + 500.0);
+        i > 0 && t * 1e12 - (changes[i - 1] as f64) < 700.0
+    };
     let settled: Vec<bool> = times.iter().map(|t| !fresh(*t)).collect();
     let mut found = Vec::new();
     for (column, net) in nets.iter().enumerate() {
         let theirs = &waves.volts[*net];
         let (low, high) = extremes(theirs);
         let named = device.design.nets.get(*net).map_or_else(|| format!("net {net}"), |n| n.name.clone());
-        let mut worst = Worst { net: named.clone(), at: 0.0, ours: 0.0, theirs: 0.0, off: 0.0, allowed: fidelity.tolerance(high - low) };
-        let mut see = |at: f64, ours: f64, theirs: f64, off: f64| {
-            if off > worst.off || off.is_nan() {
-                worst = Worst { at, ours, theirs, off, ..worst.clone() };
-            }
-        };
+        let mut worst = Worst { what: named.clone(), at: 0.0, ours: 0.0, theirs: 0.0, off: 0.0, allowed: fidelity.tolerance(high - low) };
         let mine: Vec<f64> = ours.iter().map(|(_, v)| v[column]).collect();
         if case.ringing.1.contains(&named.as_str()) {
             let his: Vec<f64> = chosen.iter().map(|i| theirs[*i]).collect();
             let (a, b) = (means(&times, &mine, case.ringing.0), means(&times, &his, case.ringing.0));
             for (i, t) in times.iter().enumerate() {
-                see(*t, a[i], b[i], (a[i] - b[i]).abs());
+                worst.see(*t, a[i], b[i], (a[i] - b[i]).abs());
             }
             let seen = run.net(*net);
-            see(-1.0, seen.min, low, (seen.min - low).abs());
-            see(-1.0, seen.max, high, (seen.max - high).abs());
+            worst.see(-1.0, seen.min, low, (seen.min - low).abs());
+            worst.see(-1.0, seen.max, high, (seen.max - high).abs());
         } else {
             for (i, t) in times.iter().enumerate().filter(|(i, _)| settled[*i]) {
                 let (low, high) = window(&waves.times, theirs, *t, case.slack);
-                see(*t, mine[i], theirs[chosen[i]], (low - mine[i]).max(mine[i] - high).max(0.0));
+                worst.see(*t, mine[i], theirs[chosen[i]], (low - mine[i]).max(mine[i] - high).max(0.0));
             }
         }
         found.push(worst);
     }
-    Ok(Comparison { nets: found, points: chosen.len(), waves, run, device })
+    for watch in watches(&device, &waves, &run.events()) {
+        found.push(watch.judge(&waves.times, case, fidelity));
+    }
+    Ok(Comparison { rows: found, points: chosen.len(), waves, run, device })
 }

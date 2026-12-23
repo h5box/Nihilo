@@ -208,6 +208,10 @@ impl<'d> Netlist<'d> {
         for net in 0..self.numbers.net_count() {
             if net != self.design.ground {
                 self.resistor(&node(&net.to_string()), "0", 1e12);
+                // A net without a pin has no capacitance, but must keep its voltage.
+                if self.design.nets.get(net).is_some_and(|n| n.pins.is_empty()) {
+                    self.capacitor(&node(&net.to_string()), "0", 1e-15);
+                }
             }
         }
         for part in 0..self.design.parts.len() {
@@ -506,7 +510,14 @@ pub struct Trial<'d> {
 /// way. The error is what it said last.
 pub fn judge(trial: &Trial, dir: &Path) -> Result<Waves, String> {
     let strict = trial.reltol;
-    let ways = [("gear", strict), ("trap", strict), ("gear", strict / 5.0), ("gear", 10.0 * strict)];
+    let ways = [
+        ("gear", strict),
+        ("trap", strict),
+        ("gear", strict / 5.0),
+        ("gear", 3.0 * strict),
+        ("trap", 3.0 * strict),
+        ("gear", 10.0 * strict),
+    ];
     let mut last = String::new();
     for (method, reltol) in ways {
         match judge_by(trial, dir, method, reltol) {

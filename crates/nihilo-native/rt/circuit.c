@@ -113,6 +113,10 @@ typedef struct piece_state {
     nh_time at;
     double amps, slope, lump; /* A, A/s, and a charge at once, C */
     double steady, swing;     /* closed form: the truth is steady t + swing (1 - e^-t) */
+    /* How the current grows with the voltage of the tap, S: at once, later, and the
+     * time constant in between. */
+    double at_once, later, delay;
+    double until; /* s for which that holds; beyond it is `later` at most */
 } piece_state;
 
 /* Charge on its way out of a supply node. A small amount that a net takes over its
@@ -127,7 +131,9 @@ typedef struct tap_state {
     double owed, delay;            /* C that still has to flow, and its time constant */
     double known, known_delay;     /* what was owed at the last point */
     double assumed, assumed_slope; /* A, A/s, what the supply cluster reckons with from there on */
-    double step, last;             /* C drawn in its step solved ahead, and in the one before */
+    double step, answer;           /* C and F: it loses step + answer v in the step that ends at v, */
+    double last;                   /* C: and that in the one before */
+    double lost;                   /* C that left with the steps accepted since the last exchange */
     double flowed, span;           /* C and s of the last exchanges, for the mean current */
     int kicks;                     /* sudden changes since the last exchange */
     nh_time drift;                 /* when `seen` will be off by the band */
@@ -694,14 +700,14 @@ static int paths(const nh_circuit *c, int pin, path out[3]) {
     return n;
 }
 
-/* Which side of the protection conducts at voltage v. It takes a microvolt to
- * change its mind, so that rounding cannot keep it undecided. */
-static int guard_at(const nh_pin_def *d, int now, double v, double low, double high) {
-    const double slack = 1e-6;
+/* Which side of the protection conducts at voltage v. It starts a microvolt after
+ * its corner and ends `late` after it, so that rounding cannot keep it undecided. */
+static int guard_at(const nh_pin_def *d, int now, double v, double low, double high, double late) {
+    const double early = 1e-6;
     double floor = low - GUARD_VOLTS, ceiling = (d->guard_supply ? high : low) + d->ceiling;
-    if (d->guard_low && v < floor + (now < 0 ? slack : -slack))
+    if (d->guard_low && floor - v > (now < 0 ? -late : early))
         return -1;
-    if ((d->guard_supply || d->guard_fixed) && v > ceiling + (now > 0 ? -slack : slack))
+    if ((d->guard_supply || d->guard_fixed) && v - ceiling > (now > 0 ? -late : early))
         return 1;
     return 0;
 }
@@ -1176,7 +1182,10 @@ static void tell(nh_circuit *c, int p, nh_time t, double amps, double slope, dou
     owe(&tap_of(c)[tap], lump, delay);
     if (fabs(amps - now) * 1e-6 + fabs(lump) > tap_of(c)[tap].limit * 1e-3)
         tap_of(c)[tap].kicks++;
-    *q = (piece_state){.at = t, .amps = amps, .slope = slope, .lump = lump};
+    q->at = t;
+    q->amps = amps;
+    q->slope = slope;
+    q->lump = lump;
 }
 
 /* What really was taken up to t replaces what was announced. */
@@ -1464,8 +1473,11 @@ static void set_cluster_due(nh_circuit *c, int k, nh_time crossing) {
     set_due(c, k, s->closed ? earlier(t, earlier(s->bend, s->piece)) : t);
 }
 
-/* Protection that has to conduct, or not, at the present voltages. */
-static bool settle_guards(nh_circuit *c, int k, const double *v) {
+/* Protection that has to conduct, or not, at the present voltages. `late` as in
+ * guard_at(): what it passes in the wrong direction is half of that in amperes,
+ * and must be less than any leakage. */
+#define LATE 1e-12
+static bool settle_guards(nh_circuit *c, int k, const double *v, double late) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     bool moved = false;
     for (int i = d->pins; i < d->pins + d->pin_count; i++) {
@@ -1474,7 +1486,7 @@ static bool settle_guards(nh_circuit *c, int k, const double *v) {
         pin_state *p = &pin_of(c)[pin];
         if (!q->guard_low)
             continue;
-        int guard = guard_at(q, p->guard, v[q->at], v[q->low], v[q->high]);
+        int guard = guard_at(q, p->guard, v[q->at], v[q->low], v[q->high], late);
         moved |= guard != p->guard;
         p->guard = (int8_t)guard;
     }
@@ -1485,7 +1497,7 @@ static void plan_closed(nh_circuit *c, int k) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     cluster_state *s = &cluster_of(c)[k];
     double *x = x_of(c);
-    settle_guards(c, k, x);
+    settle_guards(c, k, x, LATE);
     branch b[d->element_count + 3 * d->pin_count + 1];
     int n = branches(c, k, b), net = nh_design.net_of[d->at], source = nh_design.meters + 2 * net;
     double siemens = leak_of(c)[d->at], farads = farads_of(c)[d->at], amps = 0;
@@ -1505,9 +1517,9 @@ static void plan_closed(nh_circuit *c, int k) {
     s->per_tau = siemens / farads;
     leave_level(c, d->at, x[d->at], s->off > 0 ? -1 : s->off < 0, s->jumped);
 
-    double steady[d->rails + 1], swing[d->rails + 1];
+    double steady[d->rails + 1], swing[d->rails + 1], direct[d->rails + 1];
     for (int i = 0; i < d->rails; i++)
-        steady[i] = swing[i] = 0;
+        steady[i] = swing[i] = direct[i] = 0;
     clear_shapes(c, d->meters, d->meter_count - d->rails);
     clear_shapes(c, source, 2);
     for (int i = 0; i < n; i++) {
@@ -1519,6 +1531,7 @@ static void plan_closed(nh_circuit *c, int k) {
         if (b[i].rail >= 0) {
             steady[b[i].rail] += i0;
             swing[b[i].rail] += i1;
+            direct[b[i].rail] += b[i].siemens;
         }
         if (b[i].amps == source)
             add_shape(c, source + 1, s->goal * i0, s->goal * i1 + s->off * i0, s->off * i1);
@@ -1529,6 +1542,11 @@ static void plan_closed(nh_circuit *c, int k) {
     s->piece = NH_NEVER;
     for (int i = 0; i < d->rails; i++) {
         tell_decline(c, k, d->at + 1 + i, steady[i], swing[i]);
+        piece_state *q = &piece_of(c)[d->at + 1 + i];
+        q->at_once = direct[i];
+        q->later = direct[i] * (1 - direct[i] / siemens);
+        q->delay = s->tau;
+        q->until = ALWAYS;
     }
     s->bend = find_bend(c, k, NH_NEVER);
     set_cluster_due(c, k, aim(c, k, s->at));
@@ -1557,7 +1575,11 @@ static double supply_ahead(const nh_circuit *c, int tap, nh_time t) {
     double x = x_of(c)[p];
     if (s->rest || s->order == 0 || !s->stale)
         return value_at(c, 0, p, t);
-    double move = (x - x1_of(c)[p]) / s->span1 * seconds(s->at, t), most = 2 * c->band;
+    /* Only as fast as both of the last steps went, or noise would feed itself. */
+    double x1 = x1_of(c)[p], slope = (x - x1) / s->span1;
+    double before = s->order > 1 ? (x1 - x2_of(c)[p]) / s->span2 : 0;
+    slope = slope * before <= 0 ? 0 : fabs(before) < fabs(slope) ? before : slope;
+    double move = slope * seconds(s->at, t), most = 2 * c->band;
     return x + (move > most ? most : move < -most ? -most : move);
 }
 
@@ -1576,7 +1598,7 @@ static void forecast(const nh_circuit *c, int k, double h, double *out) {
 
 /* Adds pins, loads and injections to a cluster that is about to be solved: what
  * leads to a fixed voltage as a sum for each node, the rest as ties. */
-static void lump(nh_circuit *c, int k, nh_time end, double *siemens, double *amps) {
+static void lump(nh_circuit *c, int k, nh_time end, double *siemens, double *amps, double *leads) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     const cluster_state *s = &cluster_of(c)[k];
     const double *y = y_of(c);
@@ -1597,8 +1619,11 @@ static void lump(nh_circuit *c, int k, nh_time end, double *siemens, double *amp
                 tie[way[j].tie].g += way[j].g;
                 tie[way[j].tie].k -= way[j].g * volts;
             } else if (way[j].to != nh_design.pin[pin].at) {
+                int rail = way[j].to - d->at - d->nodes - d->coils;
                 siemens[node] += way[j].g;
                 amps[node] += way[j].g * (y[way[j].to] + volts);
+                if (way[j].to && rail >= 0)
+                    leads[node * d->rails + rail] += way[j].g;
             }
         }
     }
@@ -1618,7 +1643,9 @@ static void lump(nh_circuit *c, int k, nh_time end, double *siemens, double *amp
     }
     for (int i = 0; k == 0 && i < nh_design.taps; i++) {
         const tap_state *q = &tap_of(c)[i];
-        amps[nh_design.tap[i].at - d->at] -= s->rate * q->step - s->back * q->last;
+        int node = nh_design.tap[i].at - d->at;
+        siemens[node] += s->rate * q->answer;
+        amps[node] -= s->rate * q->step - s->back * q->last;
     }
 }
 
@@ -1703,6 +1730,16 @@ static void add_steps(nh_circuit *c, const cluster_state *s, int first, int coun
     }
 }
 
+/* A step showed how the current answers the voltage of the tap: by `after` at its
+ * end, which makes `h` times that of charge. */
+static void set_answer(piece_state *q, double at_once, double after, double h) {
+    after = larger(after, 0);
+    q->at_once = larger(at_once, after);
+    q->later = after;
+    q->delay = q->at_once > after ? after * h / (q->at_once - after) : ALWAYS;
+    q->until = h;
+}
+
 /* Solves cluster k for the time `end`. False when there is no solution. With
  * `hold` the supplies stay where they are at its last point. */
 static bool solve(nh_circuit *c, int k, nh_time end, bool euler, bool hold, const double *guess) {
@@ -1712,7 +1749,8 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, bool hold, cons
     s->rate = (1 + 2 * r) / (1 + r) / h;
     s->back = r * r / (1 + r) / h;
     int unknown = d->nodes + d->coils, all = unknown + d->rails;
-    double past[all + 1], siemens[d->nodes + 1], amps[d->nodes + 1];
+    double past[all + 1], siemens[d->nodes + 1], amps[d->nodes + 1], leads[d->nodes * d->rails + 1];
+    double at_once[d->rails + 1], after[d->rails + 1];
     double *y = y_of(c) + d->at;
     const double *x = x_of(c) + d->at, *x1 = x1_of(c) + d->at;
     for (int i = 0; i < unknown; i++)
@@ -1729,6 +1767,7 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, bool hold, cons
                     .past = past,
                     .siemens = siemens,
                     .amps = amps,
+                    .leads = leads,
                     .ties = tie_of(c) + d->ties,
                     .card = card_of(c) + d->card,
                     .inner = inner_of(c) + d->stores,
@@ -1736,18 +1775,22 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, bool hold, cons
                     .y = y,
                     .inner_next = inner_next_of(c) + d->stores,
                     .took_next = took_next_of(c) + d->stores,
-                    .meters = reading_next_of(c) + d->meters};
+                    .meters = reading_next_of(c) + d->meters,
+                    .at_once = at_once,
+                    .after = after};
     bool moved = true;
     for (int i = 0; moved && i < NH_ROUNDS; i++) {
         for (int j = 0; j < d->nodes; j++) {
             siemens[j] = leak_of(c)[d->at + j] + s->rate * farads_of(c)[d->at + j];
             amps[j] = farads_of(c)[d->at + j] * past[j];
         }
-        lump(c, k, end, siemens, amps);
+        for (int j = 0; j < d->nodes * d->rails; j++)
+            leads[j] = 0;
+        lump(c, k, end, siemens, amps, leads);
         if (!d->solve(&step))
             return false;
         c->solves++;
-        moved = settle_guards(c, k, y_of(c));
+        moved = settle_guards(c, k, y_of(c), i < NH_ROUNDS / 2 ? LATE : 1e-6);
         moved |= settle_loads(c, k);
     }
     double sum = 0;
@@ -1756,6 +1799,8 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, bool hold, cons
     if (moved || !(sum < 1e12))
         return false;
     read_pins(c, k, end);
+    for (int i = 0; i < d->rails; i++)
+        set_answer(&piece_of(c)[d->at + unknown + i], at_once[i], after[i], 1 / s->rate);
     add_steps(c, s, d->meters, d->meter_count);
     for (int i = 0; i < d->nodes; i++)
         if (is_fed(c, nh_design.net_of[d->at + i]))
@@ -1766,6 +1811,15 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, bool hold, cons
 static double coil_ohms(const nh_circuit *c, int position) {
     const nh_coil *coil = (const nh_coil *)(card_of(c) + nh_design.element[nh_design.coil_at[position]].card);
     return coil->dcr;
+}
+
+/* Charge that a cluster takes within h seconds for each volt by which its supply
+ * rises, F. */
+static double answer(const piece_state *q, double h) {
+    if (h >= q->until)
+        return h * q->later;
+    double slow = q->until < ALWAYS ? 0 : q->later;
+    return h * (slow + (q->at_once - slow) * q->delay / (h + q->delay));
 }
 
 /* How far the solution is from the forecast, as a share of what is tolerated. */
@@ -1796,10 +1850,34 @@ static double longest_step(const nh_circuit *c, int k) {
     return most;
 }
 
-/* Charge expected to leave the supply cluster within a step of length h. */
-static void reckon(nh_circuit *c, double h) {
-    for (int i = 0; i < nh_design.taps; i++)
-        tap_of(c)[i].step = expected(&tap_of(c)[i], h);
+/* Voltage of a tap at time t with which the cluster of a copy reckons. */
+static double thought(const nh_circuit *c, int p, nh_time t) {
+    const cluster_state *s = &cluster_of(c)[nh_design.cluster_of[p]];
+    double x = x_of(c)[p];
+    if (s->closed || s->end == NH_NEVER || t <= s->at)
+        return x;
+    double y = y_of(c)[p];
+    return t < s->end ? x + (y - x) * seconds(s->at, t) / seconds(s->at, s->end) : y;
+}
+
+/* Charge expected to leave the supply cluster until `end`. The others learn the new
+ * voltage only afterwards. What they will answer is taken into account at once and
+ * owed to them until then, or else a strong transistor and a supply behind a weak
+ * capacitor would throw a charge to and fro for ever. */
+static void reckon(nh_circuit *c, nh_time end) {
+    double h = seconds(cluster_of(c)[0].at, end);
+    for (int i = 0; i < nh_design.taps; i++) {
+        const nh_tap_def *d = &nh_design.tap[i];
+        tap_state *q = &tap_of(c)[i];
+        q->step = expected(q, h);
+        q->answer = 0;
+        for (int j = d->copies; j < d->copies + d->copy_count; j++) {
+            int p = nh_design.tap_copies[j];
+            double farads = answer(&piece_of(c)[p], h);
+            q->answer += farads;
+            q->step -= farads * thought(c, p, end);
+        }
+    }
 }
 
 /* Solves one step ahead, as long as accuracy allows but not beyond `limit`. */
@@ -1815,7 +1893,7 @@ static void step_ahead(nh_circuit *c, int k, nh_time limit) {
         double h = seconds(s->at, end);
         forecast(c, k, h, guess);
         if (k == 0)
-            reckon(c, h);
+            reckon(c, end);
         bool solved = solve(c, k, end, first, false, guess);
         double off = !solved ? 1e30 : first ? 0 : miss(c, k, guess);
         if (solved && (off <= 1 || end - s->at == 1)) {
@@ -1960,8 +2038,11 @@ static void accept(nh_circuit *c, int k) {
         injection_of(c)[net].took = injection_of(c)[net].took_next;
     }
     accept_readings(c, k);
-    for (int i = 0; k == 0 && i < nh_design.taps; i++)
-        tap_of(c)[i].last = tap_of(c)[i].step;
+    for (int i = 0; k == 0 && i < nh_design.taps; i++) {
+        tap_state *q = &tap_of(c)[i];
+        q->last = q->step + q->answer * x[nh_design.tap[i].at];
+        q->lost += q->last;
+    }
     s->span2 = s->span1;
     s->span1 = seconds(s->at, s->end);
     s->at = s->end;
@@ -2019,6 +2100,7 @@ static bool rests(nh_circuit *c, int k) {
         if (q->assumed_slope != 0 || fabs(q->known) > NEGLIGIBLE * q->limit)
             return false;
         q->step = REST_SECONDS * q->assumed;
+        q->answer = 0;
     }
     double *x = x_of(c) + d->at;
     const double *y = y_of(c) + d->at;
@@ -2095,7 +2177,7 @@ static void solve_to(nh_circuit *c, int k, nh_time t) {
     for (int i = 0; i < d->nodes + d->coils; i++)
         guess[i] = value_at(c, k, d->at + i, t);
     if (k == 0)
-        reckon(c, seconds(s->at, t));
+        reckon(c, t);
     if (solve(c, k, t, s->order == 0, false, guess)) {
         s->end = t;
         accept(c, k);
@@ -2361,15 +2443,15 @@ static void plan_supply(nh_circuit *c) {
         set_tap_due(c, i);
 }
 
-/* The last point of the supply cluster has moved by h seconds, and lost what it
- * reckoned with. What was announced beyond that is owed. */
+/* The last point of the supply cluster has moved by h seconds. What was announced
+ * beyond what it has lost is owed. */
 static void close_books(nh_circuit *c, double h) {
     for (int i = 0; i < nh_design.taps; i++) {
         tap_state *q = &tap_of(c)[i];
-        double lost = expected(q, h);
-        q->flowed = q->flowed / 2 + lost;
+        q->flowed = q->flowed / 2 + q->lost;
         q->span = q->span / 2 + h;
-        q->drawn -= lost;
+        q->drawn -= q->lost;
+        q->lost = 0;
         q->owed = q->drawn;
         q->delay = larger(q->delay, q->gentle);
     }
@@ -2393,6 +2475,8 @@ static void supply_to(nh_circuit *c, nh_time t) {
     } else if (s->rest && unknown < NEGLIGIBLE) {
         count_steps(c, 0, t);
         s->at = t;
+        for (int i = 0; i < nh_design.taps; i++)
+            tap_of(c)[i].lost = expected(&tap_of(c)[i], h);
         close_books(c, h);
     } else if (t == s->end && wrong < 0.125) {
         accept(c, 0);

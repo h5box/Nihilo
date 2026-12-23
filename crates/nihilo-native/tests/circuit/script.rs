@@ -3,6 +3,7 @@
 use super::device::{Event, ps};
 use nihilo_ir::{NetId, PartId};
 use std::fmt::Write;
+use std::ops::Range;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Out {
@@ -79,14 +80,24 @@ impl Script {
     }
 
     /// Everything that changes, in order, once it is known when the parts came on
-    /// and went off. What a part does by itself ends with its supply.
-    pub fn course(&self, events: &[Event], pins_of: impl Fn(PartId) -> Vec<usize>) -> Vec<(u64, Change)> {
-        let mut all = self.changes.clone();
+    /// and went off. What a part does by itself ends with its supply, and what it is
+    /// told to do while it is off has no effect. `parts` gives the pins of each and
+    /// whether it depends on a supply.
+    pub fn course(&self, events: &[Event], parts: &[(Range<usize>, bool)]) -> Vec<(u64, Change)> {
+        let is_on = |at: u64, change: &Change| {
+            let (Change::Drive(pin, _) | Change::Pull(pin, _) | Change::Load(pin, _)) = change else { return true };
+            let part = parts.iter().position(|(pins, _)| pins.contains(pin)).unwrap();
+            let last = events.iter().rfind(|e| e.power && e.index == part && e.at <= at);
+            !parts[part].1 || last.is_some_and(|e| e.high)
+        };
+        let mut all: Vec<_> = self.changes.iter().filter(|(at, change)| is_on(*at, change)).copied().collect();
         for e in events.iter().filter(|e| e.power) {
-            all.extend(self.reactions.iter().filter(|r| r.0 == e.index && r.1 == e.high).map(|r| (e.at, r.2)));
+            // To a nanosecond, so that the referee is not asked anew for each picosecond.
+            let at = (e.at + 500) / 1000 * 1000;
+            all.extend(self.reactions.iter().filter(|r| r.0 == e.index && r.1 == e.high).map(|r| (at, r.2)));
             if !e.high {
-                for pin in pins_of(e.index) {
-                    all.extend([Change::Drive(pin, Out::Z), Change::Pull(pin, Out::Z), Change::Load(pin, 0.0)].map(|c| (e.at, c)));
+                for pin in parts[e.index].0.clone() {
+                    all.extend([Change::Drive(pin, Out::Z), Change::Pull(pin, Out::Z), Change::Load(pin, 0.0)].map(|c| (at, c)));
                 }
             }
         }
