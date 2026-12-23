@@ -155,7 +155,8 @@ fn branches() {
     }
 }
 
-/// The host time that a report gives is that of the runs, not of the pauses.
+/// The host time that a report gives is that of the runs, not of the pauses, and it is
+/// the same again on a branch.
 #[test]
 fn host_seconds() {
     let (d, image) = device("1us", "idle", &[]);
@@ -165,6 +166,12 @@ fn host_seconds() {
     let r = run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap();
     assert!(r.host_seconds > 0.0 && r.host_seconds <= start.elapsed().as_secs_f64());
     s.begin(&d, sc, &RunOptions::default()).unwrap();
-    std::thread::sleep(Duration::from_millis(20));
-    assert!(s.finish().unwrap().host_seconds < 0.02);
+    std::thread::sleep(Duration::from_millis(2));
+    assert_eq!(s.finish().unwrap().host_seconds, 0.0);
+    s.run_until(1.5).unwrap();
+    let (kept, half) = (s.snapshot().unwrap(), s.finish().unwrap().host_seconds);
+    s.run_until(2.0).unwrap();
+    assert!(half > 0.0 && s.finish().unwrap().host_seconds > half);
+    s.restore(&kept).unwrap();
+    assert_eq!(s.finish().unwrap().host_seconds, half);
 }
