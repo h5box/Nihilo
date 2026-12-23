@@ -24,6 +24,8 @@ part Sign {
     pin 1 VDD power-in operating 1.8V..5.5V
     pin 2 VSS ground
     stimulus lamps 0 0..32 "lamps that are on"
+    stimulus turned 0 0..1 "hangs on its side"
+    stimulus grey 0 0..1 "has no colours"
     behavior "sign.c" { symbol sign; supply VDD on 1.5V off 1.4V }
     source {
         maker "None"; mpn "SIGN"; by-hand

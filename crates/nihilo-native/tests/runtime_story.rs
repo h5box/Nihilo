@@ -451,6 +451,24 @@ fn a_picture_of_the_present() {
     assert_eq!(shown(&mut s), [(1.0, 3), (2.0, 9), (100.0, 11), (110.0, 15)]);
 }
 
+/// A picture is another one when its size changes, though all of it stays black.
+#[test]
+fn a_picture_of_another_size() {
+    let (d, image) = stage("idle");
+    let sign = part(&d, "sign");
+    let sc = fake::scenario(&d, "empty");
+    let mut s = fake::start(&image, &d, sc);
+    s.begin(&d, sc, &RunOptions { waves: vec![], frames_every: Some(MS) }).unwrap();
+    s.run_until(1.5 * MS).unwrap();
+    for (stimulus, until) in [("turned", 2.0), ("turned", 2.5), ("grey", 3.0), ("grey", 4.5)] {
+        s.stimulus(None, sign, stimulus, 1.0, 0.0).unwrap();
+        s.run_until(until * MS).unwrap();
+    }
+    let frames = s.report().unwrap().remove(0).frames;
+    let sizes: Vec<_> = frames.iter().filter(|f| f.part == sign).map(|f| (f.at / MS, f.width, f.height, f.channels)).collect();
+    assert_eq!(sizes, [(1.0, 8, 4, 3), (2.0, 4, 8, 3), (3.0, 4, 8, 1), (4.5, 4, 8, 1)]);
+}
+
 /// A terminal without a supply is not on yet at time 0, and still reads everything,
 /// however much it is.
 #[test]
