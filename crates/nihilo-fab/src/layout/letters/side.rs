@@ -10,7 +10,7 @@ const BODY_GAP_MM: f64 = 0.1;
 /// By how much a text has to be closer to what it names than to anything else,
 /// measured between the edges and from the middle of the text.
 const CLOSER_MM: f64 = 0.1;
-pub const CLEARLY_CLOSER_MM: f64 = 0.2;
+const CLEARLY_CLOSER_MM: f64 = 0.2;
 /// From this much on nobody is in doubt; what each missing millimetre costs.
 const NO_DOUBT_MM: f64 = 1.0;
 const DOUBT: f64 = 1.5;
@@ -128,6 +128,14 @@ impl Side {
             seen,
             pins: pins.collect(),
         }
+    }
+
+    /// The pads of a part on a board without end, and nothing else.
+    pub fn of_pads(d: &Design, at: &Placement, layer: Layer) -> Side {
+        const ENDLESS_MM: f64 = 1e4;
+        let alone = Side::new(d, &Layout { placements: vec![*at], ..Layout::default() }, layer);
+        let inside = Shape::rect((at.x_mm, at.y_mm), (ENDLESS_MM, ENDLESS_MM), 0.0, 0.0);
+        Side { inside, pins: alone.pins, taken: Vec::new(), screws: Vec::new(), vias: Vec::new(), seen: Vec::new() }
     }
 
     /// What the eye takes for the part.

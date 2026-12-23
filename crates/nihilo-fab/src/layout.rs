@@ -53,13 +53,13 @@ fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Di
 }
 
 /// Searches from scratch: half of all attempts, or all of them if none of those
-/// fits but one almost does.
+/// is right but one almost is.
 fn fresh(threads: usize, effort: usize, search: impl Fn(usize) -> Found + Sync) -> Vec<Found> {
     /// Clashes that are left.
     const ALMOST: usize = 2;
     let mut found = side_by_side(threads, effort.div_ceil(2), &search);
     let begun = found.len();
-    if found.iter().map(|f| f.clashes).min().is_some_and(|c| (1..=ALMOST).contains(&c)) {
+    if !found.iter().any(Found::is_right) && found.iter().any(|f| f.clashes <= ALMOST) {
         found.extend(side_by_side(threads, effort - begun, |k| search(begun + k)));
     }
     found
