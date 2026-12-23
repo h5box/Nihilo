@@ -285,6 +285,7 @@ typedef struct nh_letter {
     int32_t part;
     uint32_t byte;
 } nh_letter;
+void nh_post(nh_device *d, nh_time at, int part, uint8_t byte);
 
 typedef struct nh_shot {
     nh_time at;

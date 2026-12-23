@@ -377,8 +377,7 @@ void nh_type(nh_device *d, int part, const uint8_t *bytes, size_t count) {
             info->model->console(p, nh_state_at(d, part), bytes[i]);
             nh_core_settle(d, part);
         } else if (!info->supplied) {
-            nh_letter letter = {d->now + 1, part, bytes[i]};
-            nh_add(nh_tape_at(d, NH_LINK), &letter, sizeof letter);
+            nh_post(d, d->now + 1, part, bytes[i]);
         }
     }
     static const char lost[] = "off, so nobody reads what is typed";
@@ -691,8 +690,7 @@ void nh_console(nh_part *p, uint8_t byte) {
     nh_check_text(d, p->index);
     if (p->index == nh_chain && d->node + 1 < nh_nodes) {
         nh_device *next = nh_device_at(d->node + 1);
-        nh_letter letter = {nh_time_of(d) + NH_LINK_DELAY, p->index, byte};
-        nh_add(nh_tape_at(next, NH_LINK), &letter, sizeof letter);
+        nh_post(next, nh_time_of(d) + NH_LINK_DELAY, p->index, byte);
         nh_story_next(next);
     }
 }

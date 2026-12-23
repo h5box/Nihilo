@@ -68,6 +68,18 @@ void nh_cut(nh_tape *t, size_t at, size_t count) {
     memmove(t->bytes + at, t->bytes + at + count, t->length - at);
 }
 
+/* A terminal that is not on yet gets its letters before one that the neighbour
+ * has already sent. */
+void nh_post(nh_device *d, nh_time at, int part, uint8_t byte) {
+    nh_tape *link = nh_tape_at(d, NH_LINK);
+    nh_letter letter = {at, part, byte}, other;
+    size_t place = link->length;
+    while (place && (memcpy(&other, link->bytes + place - sizeof other, sizeof other), other.at > at)) {
+        place -= sizeof other;
+    }
+    nh_insert(link, place, &letter, sizeof letter);
+}
+
 /* --------------------------------------------------------------------- log */
 
 /* Behind everything that is not later. */

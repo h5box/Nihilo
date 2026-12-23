@@ -52,6 +52,9 @@ static void power(nh_part *p, void *memory, bool on) {
     s->send_at = s->look_at = NH_NEVER;
     if (on) {
         nh_drive(p, PIN_TX, NH_HIGH);
+        for (int i = 0; i < nh_param(p, PARAM_GREETS); i++) {
+            nh_console(p, '!');
+        }
     }
 }
 

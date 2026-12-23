@@ -133,6 +133,30 @@ fn one_of_several_is_touched() {
     assert_eq!(said, ["", "?", "?"]);
 }
 
+/// Terminals that say something as soon as they are on, while the one behind them
+/// has yet to come on and to read what was typed before.
+#[test]
+fn words_at_power_up() {
+    let source = RELAY.replace("term: Terminal", "term: Terminal(115200baud, 5V, 3)");
+    let (d, image) = fake::bench(&source, Some(fake::program("relay", &[])));
+    let mut sc = fake::scenario(&d, "alone").clone();
+    sc.chain = d.part_by_path("term");
+    let step = |node, at, text: &str| nihilo_ir::Step {
+        node: Some(node),
+        at,
+        action: nihilo_ir::Action::Send { part: sc.chain.unwrap(), bytes: text.into() },
+    };
+    sc.steps = vec![step(1, 0.0, "a\n"), step(2, 0.0, "b\n"), step(1, 99e-6, "c\n")];
+    let tweaks = Tweaks { witness: true, ..Tweaks::default() };
+    let mut s = Session::start_with(&image, &d, &fake::options(&sc), &tweaks).unwrap();
+    nihilo_native::run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
+    let typed: Vec<(u64, u8)> = s.seen().unwrap()[1].iter().filter(|e| e.what == TYPE).map(|e| (e.at, e.detail as u8)).collect();
+    // In the order of time: what the scenario typed at 0 and at 99 us, then the
+    // greeting of the neighbour, which takes 100 us.
+    assert_eq!(typed[..4], [(1, b'a'), (1, b'\n'), (99_000_000, b'c'), (99_000_000, b'\n')]);
+    assert_eq!(typed[4..7], [(100_000_000, b'!'); 3]);
+}
+
 /// A chain of the length that a scenario may have.
 #[test]
 fn a_long_chain() {
