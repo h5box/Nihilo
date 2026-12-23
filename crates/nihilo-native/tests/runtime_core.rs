@@ -4,7 +4,7 @@
 mod fake;
 
 use fake::Random;
-use nihilo_ir::{Action, Design, SimReport, Step};
+use nihilo_ir::{Action, Design, FirmwareUse, SimReport, Step};
 use nihilo_native::build::Code;
 use nihilo_native::session::Seen;
 use nihilo_native::{Image, Injection, RunOptions, Session, run_scenario};
@@ -258,7 +258,72 @@ fn a_stack_too_deep_is_a_fault() {
     assert_eq!(r.nodes[0].firmware.as_ref().unwrap().stack_bytes, 0x700);
     let r = deep(0x704);
     assert!(!r.passed);
+    let (d, image) = fake::bench(WATCHED, Some(fake::program("deep", &[("DEPTH", 0x700)])));
+    let mut s = started(&d, &image);
+    s.run_until(1e-3).unwrap();
+    s.reset_stats().unwrap();
+    s.run_until(2e-3).unwrap();
+    assert_eq!(used(&mut s).stack_bytes, 0);
     assert_eq!(fake::faults(&r.nodes[0]), ["chip: the stack reaches static data"]);
+}
+
+fn used(s: &mut Session) -> FirmwareUse {
+    s.report().unwrap()[0].firmware.clone().unwrap()
+}
+
+/// It is found when the core comes back, which must not depend on the cuts.
+#[test]
+fn a_stack_that_grows() {
+    let (d, image) = fake::bench(WATCHED, Some(fake::program("dig", &[])));
+    let mut r = Random(3);
+    let mut run = |pieces: u64| {
+        let mut s = started(&d, &image);
+        let mut stops: Vec<f64> = (0..pieces).map(|_| r.below(5_000_000) as f64 * 1e-9).collect();
+        stops.sort_by(f64::total_cmp);
+        stops.iter().for_each(|t| s.run_until(*t).unwrap());
+        s.run_until(5e-3).unwrap();
+        s
+    };
+    let mut s = run(0);
+    let whole = s.report().unwrap();
+    assert_eq!(run(2000).report().unwrap(), whole);
+    assert_eq!(fake::faults(&whole[0]), ["chip: the stack reaches static data"]);
+    // The fifth step is one too many; the two witnesses are never silent for long.
+    let at = whole[0].log.iter().find(|l| l.fault).unwrap().at;
+    let step = (CORE_STARTS + 5000 * FIRST_CLOCK) as f64 * 1e-12;
+    assert!(at < step && at > step - 1.7e-6, "{at}, not {step}");
+    assert_eq!(used(&mut s).stack_bytes, 0x6f0 + 20 * 4);
+    // Still in use, though nobody has touched the stack pointer since.
+    s.reset_stats().unwrap();
+    s.run_until(6e-3).unwrap();
+    assert_eq!(used(&mut s).stack_bytes, 0x6f0 + 20 * 4);
+}
+
+#[test]
+fn a_core_that_never_sleeps() {
+    let (d, image) = fake::bench(WATCHED, Some(fake::program("blink", &[])));
+    let mut s = started(&d, &image);
+    // One cycle into a turn, so that 4 of its 211 instructions are done: the one
+    // that moves P0, and three behind it that nobody can notice.
+    let turn = |n: u64| cycle(CORE_STARTS + 2 * FIRST_CLOCK, CLOCKS[0], 6 + 415 * n + 1) as f64 * 1e-12;
+    s.run_until(turn(10)).unwrap();
+    let start = CORE_STARTS as f64 * 1e-12;
+    let f = used(&mut s);
+    assert_eq!(f.instructions, 6 + 10 * 211 + 4);
+    assert!((f.busy - (turn(10) - start) / turn(10)).abs() < 1e-12, "{}", f.busy);
+
+    s.reset_stats().unwrap();
+    s.run_until(turn(30)).unwrap();
+    let f = used(&mut s);
+    assert_eq!((f.instructions, f.busy), (20 * 211, 1.0));
+
+    // The supply goes for a millisecond in the middle of its work.
+    s.reset_stats().unwrap();
+    s.pulse(None, d.part_by_path("power").unwrap(), "volts", 0.0, 1e-3).unwrap();
+    s.run_until(turn(30) + 2e-3).unwrap();
+    let busy = used(&mut s).busy;
+    let delay = DELAY as f64 * 1e-12;
+    assert!((busy - (delay + 1e-3 - start) / 2e-3).abs() < 1e-12, "{busy}");
 }
 
 fn started(d: &Design, image: &Image) -> Session {
