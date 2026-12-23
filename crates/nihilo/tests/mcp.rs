@@ -132,4 +132,8 @@ fn an_older_client_starts_with_a_handshake() {
     let answer = c.ask(3, "tools/call", json!({ "name": "explain", "arguments": { "what": "C013" } }));
     assert_eq!(answer["result"]["isError"], false);
     assert!(answer["result"].get("resultType").is_none());
+    // Several at once, as version 2025-03-26 had it.
+    let ping = |id: u32| json!({ "jsonrpc": "2.0", "id": id, "method": "ping" });
+    c.send(&json!([ping(4), ping(5)]).to_string());
+    assert_eq!([c.receive()["id"].clone(), c.receive()["id"].clone()], [4, 5]);
 }

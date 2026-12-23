@@ -192,7 +192,8 @@ fn test(d: &Design, r: &Results, s: &mut String) {
         let _ = writeln!(s, "- {}{why}", fault(d, f));
     }
     if !idle.is_empty() {
-        let _ = writeln!(s, "\n{} more pass and do no harm: nothing that works is connected there.", idle.len());
+        let pass = if idle.len() == 1 { "passes and does" } else { "pass and do" };
+        let _ = writeln!(s, "\n{} more {pass} no harm: nothing that works is connected there.", idle.len());
     }
 }
 
@@ -319,7 +320,7 @@ mod tests {
             "| BUS_SDA | 210ns | 12ns | 300ns | 900mV | 700mV |",
             "| **total** | **4.60** | without shipping, customs and taxes |",
             "- mcu.PD4 is not soldered: every step reads the same\n",
-            "\n1 more pass and do no harm: nothing that works is connected there.\n",
+            "\n1 more passes and does no harm: nothing that works is connected there.\n",
             "- S006: sw.A left the guaranteed level 2 times in `boot` without switching",
         ] {
             assert!(text.contains(line), "{line}\n{text}");

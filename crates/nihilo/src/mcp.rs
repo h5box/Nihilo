@@ -66,6 +66,8 @@ pub fn serve(dir: PathBuf) {
             continue;
         }
         match serde_json::from_slice::<Value>(&line) {
+            // Version 2025-03-26 let clients send several at once. Each gets its own answer.
+            Ok(Value::Array(batch)) if !batch.is_empty() => batch.into_iter().for_each(|m| server.receive(m, &mut initialized)),
             Ok(message) => server.receive(message, &mut initialized),
             Err(e) => server.reply(Value::Null, Err(error(PARSE_ERROR, format!("not a JSON message: {e}")))),
         }

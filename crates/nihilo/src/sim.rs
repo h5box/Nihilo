@@ -71,9 +71,6 @@ impl Sim {
         let images = shown(&files);
         found.extend(findings(d, &runs));
         for r in &runs {
-            let _ = std::fs::remove_dir_all(s.project.build_dir().join("sim").join(&r.scenario));
-        }
-        for r in &runs {
             let own =
                 |(name, bytes): &(String, Vec<u8>)| Some((name.strip_prefix(&format!("{}/", r.scenario))?.to_string(), bytes.clone()));
             write_all(&s.project, &format!("sim/{}", r.scenario), &files.iter().filter_map(own).collect::<Vec<_>>())?;
