@@ -15,6 +15,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+/// The longest run, in seconds.
+const LONGEST: f64 = 4e6;
+
 const DEVICE: &str = r#"
 use test/chip, test/rogue, test/terminal, test/button, test/display, test/witness, passive, world/bench-supply
 device Den {
@@ -332,7 +335,7 @@ fn wrong_requests() {
     };
 
     wrong(s.finish().map(|_| ()), "no scenario has begun");
-    for t in [0.5e-3, -1.0, f64::NAN, f64::INFINITY, 1e30] {
+    for t in [0.5e-3, -1.0, f64::NAN, f64::INFINITY, 1e30, LONGEST + 4e3] {
         wrong(s.run_until(t), if t == 0.5e-3 { "is over; it is 0.001 s" } else { "is not a time" });
     }
     wrong(s.stimulus(Some(1), part("key"), "pressed", 1.0, 0.0), "there is no node 1");
@@ -374,6 +377,10 @@ fn wrong_requests() {
     begin(&|_| (), RunOptions { waves: vec![nets], frames_every: None }, "there is no net");
     begin(&|_| (), RunOptions { waves: vec![], frames_every: Some(0.0) }, "a picture every 0 s");
     begin(&|sc| sc.duration = -1.0, plain(), "a scenario of -1 s");
+    begin(&|sc| sc.duration = LONGEST + 4e3, plain(), "a scenario of 4004000 s");
+    let slowly = Action::Ambient { celsius: 30.0, over: LONGEST + 4e3 };
+    begin(&|sc| sc.steps[0].action = slowly.clone(), plain(), "4004000 s is no length of time");
+    begin(&|sc| sc.steps[0].at = LONGEST + 4e3, plain(), "a step at 4004000 s");
     begin(&|sc| sc.ambient_c = f64::NAN, plain(), "an ambient of NaN");
     begin(&|sc| sc.steps[0].node = Some(3), plain(), "there is no node 3");
     begin(&|sc| sc.steps[0].at = f64::NAN, plain(), "a step at NaN s");
@@ -412,6 +419,41 @@ fn wrong_requests() {
         let o = SessionOptions { nodes: 2, chain: Some(part), ..ALONE };
         assert_eq!(refused(Session::start(&image, &d, &o)).code, "S022");
     }
+}
+
+/// What Rust lets through is not too long for the clock of the runtime, whose sums of
+/// two such times are times, too.
+#[test]
+fn the_longest_run() {
+    let alone = r#"
+use test/button, test/display, world/bench-supply
+device Alone {
+    net VDD 5V
+    net GND ground
+    sign: Sign
+    sign.VDD -- VDD
+    sign.VSS -- GND
+    VDD -- key: Button -- GND
+    harness {
+        power: BenchSupply
+        power.P -- VDD
+        power.N -- GND
+    }
+}
+scenario quiet for 1s { }
+"#;
+    let (d, image) = fake::bench(alone, None);
+    let mut s = open(&d, &image);
+    let mut sc = fake::scenario(&d, "quiet").clone();
+    let action = Action::Ambient { celsius: 30.0, over: LONGEST };
+    (sc.duration, sc.steps) = (LONGEST, vec![Step { at: LONGEST, node: None, action }]);
+    let options = RunOptions { waves: vec![], frames_every: Some(LONGEST) };
+    assert_eq!(run_scenario(&mut s, &d, &sc, &options).unwrap().seconds, LONGEST);
+    // Another one can begin, but not end.
+    s.begin(&d, &sc, &options).unwrap();
+    s.run_until(LONGEST).unwrap();
+    assert_eq!(refused(run_scenario(&mut s, &d, &sc, &options)).code, "S022");
+    assert_eq!(s.finish().unwrap().seconds, 0.0);
 }
 
 /// Whoever reads it meanwhile finds the one before or the one after.

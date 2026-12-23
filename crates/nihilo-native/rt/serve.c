@@ -368,7 +368,7 @@ static bool get_nodes(reader *r, int *first, int *last) {
     return true;
 }
 
-/* So that sums of two such times are times, and none is NH_NEVER. */
+/* So that sums of a few such times are times, and none is NH_NEVER. */
 static bool thinkable(nh_time t) {
     return t <= NH_NEVER / 4 ? true : refuse("a time that no clock will show");
 }

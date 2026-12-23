@@ -79,8 +79,9 @@ impl Default for Tweaks {
     }
 }
 
-/// Longest run, in seconds: the clock of the runtime ends after 213 days.
-const LONGEST: f64 = 1e7;
+/// Longest run, in seconds. The clock of the runtime ends after 213 days, and sums of
+/// four such times must not reach its end.
+const LONGEST: f64 = 4e6;
 /// Hertz. The clock of the runtime ticks every picosecond.
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
@@ -290,6 +291,8 @@ impl Session {
         let request = self.known.scenario(sc, &o.waves, look_every)?;
         let origin = self.now;
         let end = origin + picoseconds(sc.duration).unwrap_or(0);
+        // The scenario before is over, whatever becomes of this one.
+        self.story = None;
         self.tell(Request::Begin, &request)?;
         self.story = Some(Arc::new(Story { scenario: sc.clone(), origin, end }));
         self.spent = Duration::ZERO;
