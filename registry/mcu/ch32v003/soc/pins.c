@@ -274,6 +274,8 @@ static void gpio_write(nh_part *p, chip *c, int port, uint32_t reg, uint32_t val
         c->outdr[port] &= ~(value & 0xff);
         break;
     case GPIO_LCKR:
+        if (value & BIT(8))
+            nh_fault(p, "the key of the lock is bit 16 of GPIOx_LCKR (RM 7.3.1.6), not bit 8 as in WCH's header");
         gpio_lock(c, port, value);
         return;
     default:

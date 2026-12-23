@@ -112,6 +112,8 @@ TEST(lock) {
     set(PORT_D + LCKR, LCKK | 8);
     get(PORT_D + LCKR);
     CHECK(!(get(PORT_D + LCKR) & LCKK));
+    set(PORT_D + LCKR, 0x100 | 8); /* GPIO_LCKK of WCH's header */
+    fault("the key of the lock is bit 16");
     mode(2, 3, 3);
 }
 
