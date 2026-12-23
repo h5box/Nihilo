@@ -187,6 +187,28 @@ fn sleep_costs_nothing() {
     assert!((r.nodes[0].parts[chip].avg_amps - expected).abs() < 1e-12);
 }
 
+/// What comes while the core goes to sleep wakes it when it is asleep, not before.
+#[test]
+fn woken_while_it_falls_asleep() {
+    let device = WATCHED.replace("a.X -- chip.P0", "a.X -- chip.P1").replace("hands.C -- chip.P1", "hands.C -- chip.P0");
+    let (d, image) = fake::bench(&device, Some(fake::program("nap", &[])));
+    let hands = d.part_by_path("hands").unwrap();
+    let mut s = fake::witnessed(&image, &d, fake::scenario(&d, "watch"));
+    s.run_until(5e-6).unwrap();
+    let kept = s.snapshot().unwrap();
+    let (begins, ends) = (CORE_STARTS + 8 * FIRST_CLOCK, CORE_STARTS + 9 * FIRST_CLOCK);
+    let near = [begins - 1, begins, begins + 1, ends - 1, ends, ends + 1];
+    for at in (begins - 100_000..ends + 100_000).step_by(6_250).chain(near) {
+        s.restore(&kept).unwrap();
+        s.run_until((at - DELAY) as f64 * 1e-12).unwrap();
+        s.send(None, hands, &[4]).unwrap();
+        s.run_until(20e-6).unwrap();
+        // P1 is written in the fifth cycle of the handler.
+        let from = if at <= begins { begins } else { at.max(ends) };
+        assert_eq!(changes(&d, &s.seen().unwrap()[0]), [(from + 4 * FIRST_CLOCK + DELAY, true)], "at {at}");
+    }
+}
+
 const DISPLAY: &str = r#"
 use test/chip, test/display, passive, world/bench-supply
 device Panel {

@@ -228,7 +228,9 @@ static void run_code(nh_part *p, void *state, const instruction *code, size_t co
             }
         }
         x[0] = 0;
-        c->sp_min = x[SP] < c->sp_min ? x[SP] : c->sp_min;
+        if (o->d == SP && x[SP] < c->sp_min) {
+            c->sp_min = x[SP];
+        }
         pc++;
     }
     memcpy(c->x, x, sizeof x);
