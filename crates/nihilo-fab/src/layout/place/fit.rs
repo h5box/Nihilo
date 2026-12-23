@@ -173,16 +173,19 @@ fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
 }
 
 /// The wishes about the parts of the missed ones without any of which all others
-/// could be kept.
+/// could be kept. None if it would take too long to find out.
 fn guilty(d: &Design, parts: &[PartId], missed: &[(PartId, usize, f64)]) -> Vec<(PartId, usize)> {
-    const MOST: usize = 12;
+    /// Searches times parts.
+    const MOST: usize = 240;
     let about = |p: PartId, h: usize| [Some(p), partner(&d.parts[p].hints[h])].into_iter().flatten();
     let concerned: BTreeSet<PartId> = missed.iter().flat_map(|(p, h, _)| about(*p, *h)).collect();
     let all = parts.iter().flat_map(|p| (0..d.parts[*p].hints.len()).map(move |h| (*p, h)));
     let mut near: Vec<(PartId, usize)> = all.filter(|(p, h)| about(*p, *h).any(|x| concerned.contains(&x))).collect();
     // Those of the missed parts first.
     near.sort_by_key(|(p, h)| (!missed.iter().any(|m| m.0 == *p), *p, *h));
-    near.truncate(MOST);
+    if near.len() * parts.len() > MOST {
+        return Vec::new();
+    }
     near.retain(|(p, h)| {
         let mut without = d.clone();
         without.parts[*p].hints.remove(*h);

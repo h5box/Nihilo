@@ -24,6 +24,8 @@ pub const UNREADABLE: f64 = 6.0;
 const MISLEADING: f64 = 4.0;
 /// Per millimetre by which a body reaches over the edge of the board.
 pub const OVERHANG: f64 = 5.0;
+/// Per millimetre by which a connector stands away from the edge.
+pub const INSIDE: f64 = 2.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Cost {
