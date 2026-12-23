@@ -1,0 +1,41 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # The referees below are the versions of this release.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: always
+      NIHILO_CLANG: clang-18
+      NIHILO_PYTHON: ${{ github.workspace }}/.venv/bin/python
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler and referees
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 clang-format-18 \
+            ngspice qemu-user qemu-system-misc kicad kicad-demos gerbv poppler-utils
+          python3 -m venv .venv
+          .venv/bin/pip install cadquery-ocp gerbonara trimesh numpy scipy networkx pillow
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: cargo-${{ hashFiles('Cargo.lock') }}
+      - run: cargo fmt --check
+      - run: git ls-files '*.c' '*.h' | grep -v font8x8.h | xargs clang-format-18 --dry-run -Werror
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked

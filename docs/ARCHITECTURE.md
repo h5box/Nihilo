@@ -296,6 +296,10 @@ pub fn enclosure(d: &Design, l: &Layout) -> Result<Option<Enclosure>, Diags>;
 pub fn jig(d: &Design, l: &Layout, plan: &TestPlan) -> Result<Vec<Solid>, Diags>;
 
 // nihilo-physics
+/// What the next two are fed with: the heat of every part in its hungriest scenario,
+/// and what flows through every pin of a supply net, balanced net by net.
+pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
+pub fn supply_amps(d: &Design, runs: &[SimReport]) -> Vec<(PinRef, f64)>;
 /// Steady state; `watts` per part.
 pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport;
 /// `amps` into pins of supply nets and ground.
@@ -322,8 +326,21 @@ the geometry primitives; KiCad's checker confirms it in tests. Nets are extracte
 from the copper, so a layout that connects the wrong things cannot pass.
 
 [FAB.md](FAB.md) has the rules, the file formats, the shape of the enclosure and the
-prices. `fab` writes the whole package or nothing: not while any stage reports an error,
-a scenario fails or an attack does more than it may.
+prices.
+
+### From stages to a package
+
+`fab` runs the stages in the order of their price: laws, firmware, all scenarios in
+`Exact`, layout, rules, enclosure, physics, cost. All of these report together, so that one
+run shows everything there is to repair. Only when none has an error do the long ones
+follow: attacks, test plan, jig, what the test is worth. A layout is kept under the hash of
+everything it depends on; a change of firmware or of a scenario does not route again.
+
+The package is written beside the old one and then takes its place, completely or not at
+all: not while any stage reports an error, a scenario fails or an attack does more than it
+may. `manifest.json` has the hash of every file in it and of every source file it was made
+from. `deploy` checks both, so nobody orders what was not verified, and stops there: money
+is spent by people.
 
 ## Everything that needs many runs
 
