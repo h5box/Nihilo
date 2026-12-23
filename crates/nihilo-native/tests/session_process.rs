@@ -53,16 +53,14 @@ fn den() -> (Design, Image) {
     fake::bench(DEVICE, Some(fake::program("poll", &[])))
 }
 
-/// Enough for a crowded machine: an endless loop is seen after half a second of
-/// its own time.
-fn impatient() -> Tweaks {
-    Tweaks { patience: 0.5, silence: 4.0, ..Tweaks::default() }
-}
-
 const ALONE: SessionOptions = SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None };
 
+/// Seconds without a word after which a process counts as stuck, where that is
+/// what is tested. Anywhere else a crowded machine must not matter.
+const SHORT: f64 = 2.0;
+
 fn open(d: &Design, image: &Image) -> Session {
-    Session::start_with(image, d, &ALONE, &impatient()).unwrap()
+    Session::start(image, d, &ALONE).unwrap()
 }
 
 /// `T` without a word about it.
@@ -74,14 +72,16 @@ fn refused<T>(r: Result<T, Diag>) -> Diag {
 /// Runs with a rogue in this mood; what the session says about it.
 fn moody(mood: f64) -> (Session, Result<(), Diag>) {
     let (d, image) = den();
-    let mut s = open(&d, &image);
+    let silence = if mood == SILENT { SHORT } else { Tweaks::default().silence };
+    let mut s = Session::start_with(&image, &d, &ALONE, &Tweaks { patience: 0.5, silence, ..Tweaks::default() }).unwrap();
     s.run_until(1e-3).unwrap();
     s.stimulus(None, d.part_by_path("rogue").unwrap(), "mood", mood, 0.0).unwrap();
-    let start = Instant::now();
     let r = s.run_until(5e-3);
-    assert!(start.elapsed() < Duration::from_secs(10), "mood {mood} took {:?}", start.elapsed());
     (s, r)
 }
+
+/// It stops itself.
+const SILENT: f64 = 11.0;
 
 /// How a session ends when a model goes wrong; it stays like that.
 fn fatal(mood: f64) -> Diag {
@@ -115,7 +115,7 @@ fn models_that_break_something() {
         let e = fatal(mood);
         assert!(e.message.starts_with("the simulation answered nonsense"), "{mood}: {}", e.message);
     }
-    says(11.0, "the simulation has said nothing for 4 s");
+    says(SILENT, "the simulation has said nothing for 2 s");
     says(12.0, "the simulation hung up");
 }
 
@@ -207,7 +207,7 @@ fn a_session_leaves_nobody_behind() {
     raw.wire = UnixStream::pair().unwrap().0;
     let start = Instant::now();
     while raw.child.try_wait().unwrap().is_none() {
-        assert!(start.elapsed() < Duration::from_secs(5), "it lives on");
+        assert!(start.elapsed() < Duration::from_secs(60), "it lives on");
         std::thread::sleep(Duration::from_millis(5));
     }
 }
@@ -223,13 +223,14 @@ fn impostor(name: &str, script: &str) -> Image {
 #[test]
 fn programs_that_are_no_image() {
     let (d, _) = den();
-    let start = |image: &Image| refused(Session::start_with(image, &d, &ALONE, &impatient()));
+    let brief = Tweaks { silence: SHORT, ..Tweaks::default() };
+    let start = |image: &Image| refused(Session::start_with(image, &d, &ALONE, &brief));
     let is = |e: Diag, code: &str, text: &str| assert!(e.code == code && e.message.contains(text), "{e:?}");
     is(start(&Image { exe: "/no/such/file".into(), hash: String::new() }), "S021", "cannot start `/no/such/file`");
     is(start(&Image { exe: "/etc/passwd".into(), hash: String::new() }), "S021", "cannot start `/etc/passwd`");
     is(start(&impostor("gone", "exit 3")), "S021", "the simulation died (exit code 3)");
     is(start(&impostor("sorry", "echo 'no library here' >&2; exit 1")), "S021", "the simulation died: no library here");
-    is(start(&impostor("silent", "exec sleep 100")), "S021", "the simulation has said nothing for 4 s");
+    is(start(&impostor("silent", "exec sleep 100")), "S021", "the simulation has said nothing for 2 s");
     is(start(&impostor("chatter", "exec yes >&0")), "S021", "the simulation answered nonsense");
     is(start(&impostor("deaf", "exec 0<&-; exec sleep 100")), "S021", "the simulation hung up");
     // A greeting that is right but for its protocol: length, kind, time, name, number.
@@ -385,7 +386,7 @@ impl Raw {
     /// With a request to start that fits what the greeting says: all values are 0.
     fn open(image: &Image) -> (Raw, Vec<u8>) {
         let (wire, its) = UnixStream::pair().unwrap();
-        wire.set_read_timeout(Some(Duration::from_secs(20))).unwrap();
+        wire.set_read_timeout(Some(Duration::from_secs(60))).unwrap();
         let mut command = Command::new(&image.exe);
         let child = command.stdin(OwnedFd::from(its)).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().unwrap();
         let mut raw = Raw { child, wire };

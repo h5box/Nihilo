@@ -42,7 +42,7 @@ const STUCK: u8 = 4;
 /// Standard error is emptied at least so often.
 const PAUSE: Duration = Duration::from_millis(50);
 /// A process whose line is dead has so much time to end by itself.
-const GRACE: Duration = Duration::from_secs(1);
+const GRACE: Duration = Duration::from_secs(3);
 /// So many bytes of it are kept.
 const WORDS: usize = 4096;
 const CHUNK: usize = 1 << 18;

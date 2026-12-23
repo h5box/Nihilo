@@ -409,6 +409,22 @@ The equations of the circuit have no solution at this moment, whatever the step.
 message names the nets. Usual causes are two ideal sources against each other, or an
 element with an absurd value.
 
+### S021 - The simulation died or answered nonsense
+
+A simulation is a program of its own, compiled from the runtime, the behavioural models
+and the firmware. It has ended, has been silent for too long, or has written something
+that is no answer. The message closes with the last thing it said; `data` holds how it
+ended and the end of its standard error. The usual cause is a mistake in a model: a
+callback that never returns, a wild pointer, a pin that does not exist, a part that asks
+to be woken again and again at the same moment. The session is over. A new one can go on
+from a snapshot that was taken before.
+
+### S022 - The simulation was asked for something impossible
+
+A net, part, stimulus or device that does not exist, a moment that is over, a value that
+is not a number or not within its range, a snapshot of another image. Nothing has
+happened, and the session goes on as before.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written

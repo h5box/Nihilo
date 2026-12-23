@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Mutex;
 
-const CIRCUIT: &[(&str, &str)] = &[("fake.h", include_str!("fake.h")), ("circuit.c", include_str!("circuit.c"))];
+pub const CIRCUIT: &[(&str, &str)] = &[("fake.h", include_str!("fake.h")), ("circuit.c", include_str!("circuit.c"))];
 const CHIP: &str = include_str!("../registry/test/chip/chip.h");
 const PROGRAM: &str = include_str!("programs/program.h");
 
