@@ -153,6 +153,13 @@ fn a_part_larger_than_the_board() {
 }
 
 #[test]
+fn an_edge_that_screws_take_up() {
+    let r = Recipe { buttons: 1, screws: true, ..Recipe::default() };
+    let e = refused(&on_board(r, (12.0, 60.0), "place sw0 edge bottom"));
+    assert!(names(&e, &["sw0"]) && e[0].message.contains("`place sw0 edge bottom`"), "{e:?}");
+}
+
+#[test]
 fn wishes_that_contradict_each_other() {
     let r = Recipe { buttons: 1, ..Recipe::default() };
     let e = refused(&on_board(r.clone(), (40.0, 30.0), "place rl0 near mcu0.VDD within 2mm\n place rl0 away mcu0 10mm"));
