@@ -38,6 +38,9 @@ impl Block {
     }
 }
 
+/// Every instruction that is translated, by address, and its bits if it stands in RAM.
+pub type Ops = BTreeMap<u32, (Op, Option<u32>)>;
+
 /// Cycles without wait states, and how often these come on top.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Cost {

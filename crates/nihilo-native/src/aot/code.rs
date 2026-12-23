@@ -1,6 +1,7 @@
 //! Writes blocks as C, in the terms of `rt/interp.h`.
 
-use super::blocks::{Block, Cost, target};
+use super::blocks::{Block, Cost, Ops, target};
+use super::calm::{Calm, Place};
 use super::rounds::Loops;
 use crate::rv32::{Csr, Isa, Kind, Math, Op, Test};
 use nihilo_ir::McuInfo;
@@ -13,6 +14,7 @@ pub struct Source<'a> {
     pub mcu: &'a McuInfo,
     pub isa: Isa,
     pub image: &'a [u8],
+    pub ops: &'a Ops,
     pub loops: &'a Loops,
 }
 
@@ -24,6 +26,8 @@ pub struct Chunk<'a> {
     /// Instructions inside of blocks that may call the SoC model, by the numbers of
     /// block and instruction. A run can end in front of them, and go on there.
     entries: Vec<(usize, usize)>,
+    /// What its loops read while they wait: a register, and how far behind it.
+    awaited: BTreeSet<(u8, i32)>,
 }
 
 /// Accesses of a block relative to a register that points into the stack, up to
@@ -146,7 +150,9 @@ fn access(op: &Op) -> Option<u32> {
 
 impl<'a> Chunk<'a> {
     pub fn new(number: usize, blocks: Vec<Block>, from: Source<'a>) -> Self {
-        let mut chunk = Chunk { number, blocks, from, entries: Vec::new() };
+        let polls = blocks.iter().flat_map(|b| b.each()).filter(|(at, _)| from.loops.polls(*at));
+        let awaited = polls.map(|(_, op)| (op.rs1, op.imm)).collect();
+        let mut chunk = Chunk { number, blocks, from, entries: Vec::new(), awaited };
         let inside = |(n, b): (usize, &Block)| {
             let (frames, known) = (chunk.frames(b), chunk.known(b));
             let calls = |i: &usize| frames[*i].is_none() && chunk.may_call(&b.ops[*i], &known[*i]);
@@ -193,7 +199,8 @@ impl<'a> Chunk<'a> {
     pub fn write(&self, out: &mut String) {
         let ops = || self.blocks.iter().flat_map(|b| &b.ops);
         let last = |b: &Block| b.each().last().expect("blocks have instructions");
-        let rounds = || self.blocks.iter().filter_map(|b| self.from.loops.round(last(b).0));
+        let loops = self.from.loops;
+        let rounds = || self.blocks.iter().flat_map(|b| [loops.starting(b.start), loops.ending(last(b).0)]).flatten();
         let used: BTreeSet<u8> = ops().flat_map(|o| [o.rd, reads(o)[0], reads(o)[1]]).chain(rounds().flat_map(|r| r.registers())).collect();
         let used = || used.iter().filter(|r| **r != 0);
         // Targets of jumps within the function get a label.
@@ -217,8 +224,8 @@ impl<'a> Chunk<'a> {
         for r in used() {
             let _ = writeln!(out, "    uint32_t x{r} = c->x[{r}];");
         }
-        if uses(&["NH_WORTH"]) {
-            out.push_str("    uint64_t again = 0;\n");
+        for round in rounds() {
+            let _ = writeln!(out, "    nh_again {} = NH_AT_ONCE;", round.again());
         }
         if uses(&["goto find;"]) {
             out.push_str("find:\n");
@@ -233,7 +240,7 @@ impl<'a> Chunk<'a> {
         }
         if calls {
             // With nothing left the instruction comes next time. Otherwise it raises an event.
-            out.push_str("refused:\n    interpret = left >= NH_CYCLE;\n    goto keep;\n");
+            out.push_str("refused:\n    interpret = NH_LEFT(left);\n    goto keep;\n");
         }
         out.push_str("leave:\n    c->pc = pc;\n");
         if undoes || calls {
@@ -300,6 +307,9 @@ impl<'a> Chunk<'a> {
         }
         rest.reverse();
         let count = b.ops.len();
+        if let Some(round) = self.from.loops.starting(b.start) {
+            round.write(out);
+        }
         let _ = match b.copied {
             Some(word) => writeln!(out, "        NH_COPIED({:#x}u, {}, {word:#x}u, {})", b.start, b.ops[0].length, rest[0].cycles),
             None => writeln!(out, "        NH_BLOCK({:#x}u, {count}, {}, {})", b.start, rest[0].cycles, rest[0].waits),
@@ -319,7 +329,7 @@ impl<'a> Chunk<'a> {
                     let check = if f.first == i { self.frame(&op, f, &known[i], &place) + "\n        " } else { String::new() };
                     check + &self.framed(&op, f, &known[i])
                 }
-                None => self.op(at, &op, &place, &known[i]),
+                None => self.op(at, &op, &place, &known[i], b.copied.is_some()),
             };
             if !text.is_empty() {
                 let _ = writeln!(out, "        {text}");
@@ -410,7 +420,7 @@ impl<'a> Chunk<'a> {
         if op.rd == 2 && !matches!(op.kind, Kind::Lui | Kind::Auipc) { " NH_STACK" } else { "" }
     }
 
-    fn op(&self, at: u32, op: &Op, place: &str, known: &Known) -> String {
+    fn op(&self, at: u32, op: &Op, place: &str, known: &Known, copied: bool) -> String {
         let (a, b) = (register(op.rs1, known), register(op.rs2, known));
         if let Some(value) = self.result(at, op, known).filter(|_| !matches!(op.kind, Kind::Jal | Kind::Jalr)) {
             return self.set(op, &format!("{value:#x}u"));
@@ -438,12 +448,13 @@ impl<'a> Chunk<'a> {
             }
             Kind::Load { bytes, signed } => {
                 let kind = if signed { format!("int{}_t", 8 * bytes) } else { "uint32_t".into() };
-                let how = if address.is_some() || self.from.loops.polls(at) { "POLL" } else { "LOAD" };
+                let how = if address.is_some() || self.awaited.contains(&(op.rs1, op.imm)) { "POLL" } else { "LOAD" };
                 format!("NH_{how}({to}, {kind}, {bytes}, {}, {place}){}", plus(&a, op.imm), self.stack(op))
             }
             Kind::Store { bytes } => {
                 let how = if address.is_some() { "OUT_STORE" } else { "STORE" };
-                format!("NH_{how}({bytes}, {}, {b}, {place})", plus(&a, op.imm))
+                let calm = if copied { "NH_CALM(2, 0)".into() } else { self.calm(at, op, known) };
+                format!("NH_{how}({bytes}, {}, {b}, {place}, {calm})", plus(&a, op.imm))
             }
             Kind::MathImm(Math::Add) => self.set(op, &plus(&a, op.imm)),
             Kind::MathImm(m @ (Math::Sll | Math::Srl)) => {
@@ -458,10 +469,26 @@ impl<'a> Chunk<'a> {
         }
     }
 
-    /// Looks ahead in front of the jump at `at`, if that closes a loop that only waits.
+    /// What follows the store at `at`.
+    fn calm(&self, at: u32, op: &Op, known: &Known) -> String {
+        let text = |c: Cost| format!("NH_CALM({}, {})", c.cycles, c.waits);
+        let calm = Calm::after(self.from.ops, self.from.mcu, self.from.isa, at, op, known);
+        match calm.counter {
+            None => text(calm.cost),
+            Some((place, longer)) => {
+                let place = match place {
+                    Place::At(a) => format!("{a:#x}u"),
+                    Place::Behind(r, by) => plus(&format!("x{r}"), by),
+                };
+                format!("{place} == c->counter ? {} : {}", text(longer), text(calm.cost))
+            }
+        }
+    }
+
+    /// Looks ahead in front of the jump at `at`, if nobody does so at its target.
     fn ahead(&self, at: u32) -> String {
         let mut out = String::new();
-        if let Some(round) = self.from.loops.round(at) {
+        if let Some(round) = self.from.loops.ending(at) {
             out.push('\n');
             round.write(&mut out);
             out.push_str("       ");

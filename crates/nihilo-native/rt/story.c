@@ -154,6 +154,7 @@ void nh_story_next(nh_device *d) {
     t = next_step(d, &s) ? sooner(t, s.at) : t;
     t = letter_at(d, 0, &l) ? sooner(t, l.at) : t;
     d->due[NH_STORY] = t;
+    nh_others_next(d);
 }
 
 /* A pulse ends or a value has moved on; false when no stimulus has to do with
@@ -224,6 +225,7 @@ void nh_check_next(nh_device *d) {
             d->due[NH_CLOSE] = sooner(d->due[NH_CLOSE], k->to);
         }
     }
+    nh_others_next(d);
 }
 
 static void decide(nh_device *d, nh_check *k) {

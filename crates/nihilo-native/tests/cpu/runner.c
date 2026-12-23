@@ -23,6 +23,10 @@
 #include <string.h>
 #include <time.h>
 
+#ifndef NH_ASK
+#define NH_ASK 0
+#endif
+
 typedef unsigned __int128 wide;
 
 uint32_t chip_wait = 1;
@@ -38,6 +42,7 @@ struct nh_part {
     uint64_t retired, runs;
     uint32_t sp_min, faults;
     int64_t ahead;
+    nh_time calm; /* nobody notices anything of the core before that, unless something happens to it */
 };
 
 static nh_time later(const nh_cpu *c, uint64_t cycles) {
@@ -49,9 +54,9 @@ static nh_time core_time(const nh_cpu *c) {
 
 /* Lets the budget end at the first cycle that is not before t. */
 static void aim(nh_cpu *c, nh_time t) {
-    int64_t position = c->target - c->budget;
+    int64_t position = c->target - c->budget, most = position + (1 << 30);
     wide cycles = t <= c->epoch ? 0 : ((wide)(t - c->epoch) * 1000 + c->period_fs - 1) / c->period_fs;
-    c->target = cycles > INT64_MAX / 2 ? INT64_MAX / 2 : (int64_t)cycles;
+    c->target = cycles > (wide)most ? most : (int64_t)cycles;
     c->budget = c->target - position;
 }
 
@@ -107,7 +112,8 @@ void nh_core_shows(nh_part *p, const void *from, int width) {
     p->s->cpu.showing.width = (uint32_t)width;
 }
 void nh_core_hides(nh_part *p) {
-    p->s->cpu.shows = 0;
+    for (int i = 0; i < NH_KNOWN; i++)
+        p->s->cpu.shown[i].access = 0;
 }
 
 static void message(nh_part *p, const char *kind, const char *format, va_list list) {
@@ -142,6 +148,13 @@ void trace_registers(nh_part *p, const nh_cpu *c) {
     if (p->registers)
         trace(p, "registers", sum, 0, 0);
 }
+void noticed(nh_part *p) {
+    if (!NH_ASK && nh_now(p) < p->calm) {
+        fprintf(stderr, "the core does something at %" PRIu64 " ps and was to be calm until %" PRIu64 "\n", nh_now(p),
+                p->calm);
+        exit(1);
+    }
+}
 void say(nh_part *p, const uint8_t *bytes, uint32_t n) {
     if (!p->quiet && !p->rehearsal)
         fwrite(bytes, 1, n, stdout);
@@ -157,16 +170,28 @@ static nh_time first(nh_time a, nh_time b) {
     return a < b ? a : b;
 }
 
+/* The runtime dates a stack that is too deep by the last of these events. */
 static void other(nh_part *p) {
     p->now = p->other;
-    trace(p, "other", 0, 0, 0);
+    trace(p, "other", p->sp_min, 0, 0);
     p->other += next(&p->others) % (2 * NH_US);
+}
+
+/* What the core has done since the last time. */
+static void take_stock(nh_part *p) {
+    nh_cpu *c = &p->s->cpu;
+    p->sp_min = c->sp_min < p->sp_min ? c->sp_min : p->sp_min;
+    p->retired += (uint64_t)(int32_t)c->retired;
+    c->sp_min = UINT32_MAX;
+    c->retired = 0;
 }
 
 void nh_core_more(nh_part *p, uint64_t quiet, bool looks) {
     (void)looks;
     nh_cpu *c = &p->s->cpu;
     nh_time there = later(c, quiet), chips = first(p->wake, p->line);
+    take_stock(p);
+    p->calm = there > p->calm ? there : p->calm;
     p->running = false;
     while (p->other <= there && p->other < first(chips, p->limit))
         other(p);
@@ -196,8 +221,7 @@ static void run(nh_part *p, int64_t piece) {
     p->running = false;
     c = &p->s->cpu;
     p->ahead = -c->budget > p->ahead ? -c->budget : p->ahead;
-    p->retired += c->retired;
-    p->sp_min = c->sp_min < p->sp_min ? c->sp_min : p->sp_min;
+    take_stock(p);
     p->runs++;
 }
 
@@ -274,6 +298,7 @@ int main(int argc, char **argv) {
             continue;
         }
         p.s->cpu.steady = 0;
+        p.calm = 0;
     }
     double host = (double)(clock() - begun) / CLOCKS_PER_SEC;
     nh_time reached = core_time(&p.s->cpu);

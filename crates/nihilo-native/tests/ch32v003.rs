@@ -94,17 +94,18 @@ impl Lab {
         self.cc.link(&self.compile(&files, &flags), &link, "elf").unwrap()
     }
 
-    /// polls.c with the chip and this firmware. `defines` go to the translated code.
+    /// polls.c with the chip and this firmware, which gets to the chip only through polls.c.
     fn polls(&self, elf: &Path, defines: &[&str]) -> PathBuf {
         let firmware = Firmware::read(elf, &self.chip).unwrap_or_else(|e| panic!("{e:#?}"));
-        let code = aot::translate(&firmware, &self.chip, "ch32v003").unwrap_or_else(|e| panic!("{e:#?}"));
+        let code = aot::translate(&firmware, &self.chip, "watched").unwrap_or_else(|e| panic!("{e:#?}"));
         let dir = self.cc.directory(code.iter().map(|(name, text)| (name, text))).unwrap();
         let headers = self.cc.directory([HEADERS, aot::FILES].concat()).unwrap();
         let mut flags: Vec<String> = HOST_FLAGS.iter().map(|f| f.to_string()).collect();
         flags.extend(["-Werror".into(), format!("-I{}", headers.display())]);
-        flags.extend(defines.iter().map(|d| format!("-D{d}")));
-        let units: Vec<_> = code.iter().map(|(name, _)| (dir.join(name), flags.clone())).collect();
-        let mut objects = self.compile(&["chip/soc.c", "tests/polls.c"], &self.host_flags);
+        let with = |flags: &[String]| [flags, &defines.iter().map(|d| format!("-D{d}")).collect::<Vec<_>>()].concat();
+        let units: Vec<_> = code.iter().map(|(name, _)| (dir.join(name), with(&flags))).collect();
+        let mut objects = self.compile(&["chip/soc.c"], &self.host_flags);
+        objects.extend(self.compile(&["tests/polls.c"], &with(&self.host_flags)));
         objects.extend(self.cc.objects(&units, Key::Text).unwrap_or_else(|e| panic!("{e:#?}")).into_iter().map(|b| b.path));
         self.cc.link(&objects, &["-O2", "-fuse-ld=lld", "-lm"], "exe").unwrap()
     }

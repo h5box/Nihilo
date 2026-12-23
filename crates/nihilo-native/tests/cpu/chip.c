@@ -150,6 +150,7 @@ static uint32_t get(nh_part *p, chip *s, uint32_t address) {
 }
 
 uint32_t test_chip_read(nh_part *p, void *state, uint32_t address, int bytes) {
+    noticed(p);
     chip *s = state;
     uint32_t value = 0;
     if (is_scratch(address))
@@ -161,6 +162,7 @@ uint32_t test_chip_read(nh_part *p, void *state, uint32_t address, int bytes) {
 }
 
 void test_chip_write(nh_part *p, void *state, uint32_t address, uint32_t value, int bytes) {
+    noticed(p);
     chip *s = state;
     trace(p, bytes == 4 ? "w4" : bytes == 2 ? "w2" : "w1", address, value, 0);
     if (is_scratch(address)) {
@@ -219,6 +221,7 @@ void test_chip_write(nh_part *p, void *state, uint32_t address, uint32_t value, 
 }
 
 uint32_t test_chip_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t value, bool write) {
+    noticed(p);
     chip *s = state;
     trace(p, op == NH_CSR_WRITE ? "csrw" : op == NH_CSR_SET ? "csrs" : "csrc", (uint32_t)csr, value, write);
     uint32_t *r;
@@ -289,6 +292,7 @@ void test_chip_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) 
         [NH_CPU_ECALL] = 11,          [NH_CPU_EBREAK] = 3,           [NH_CPU_ILLEGAL] = 2,
         [NH_CPU_LOAD_MISALIGNED] = 4, [NH_CPU_STORE_MISALIGNED] = 6, [NH_CPU_BAD_FETCH] = 1,
     };
+    noticed(p);
     chip *s = state;
     /* A jump that does not hit a whole instruction is not at the address itself. */
     uint32_t why = event == NH_CPU_BAD_FETCH && arg != s->cpu.pc ? 0 : cause[event];

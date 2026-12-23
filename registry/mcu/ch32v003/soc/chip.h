@@ -197,6 +197,7 @@ typedef struct chip {
     /* Pins; index = port */
     uint32_t cfglr[3], outdr[3], lckr[3];
     uint8_t lock_step[3];
+    uint32_t special[3], drains[3], digital; /* see port_sort() */
     uint32_t seen;  /* levels as the digital part sees them, bit = pad; GPIOx_INDR is a byte of it */
     uint32_t heard; /* pads_heard(), or 0 when a register has changed since */
     uint32_t pcfr1, exticr;
@@ -275,7 +276,7 @@ typedef struct chip {
 
 /* soc.c: every callback stands between begin() and finish(). */
 static void begin(nh_part *p, chip *c);
-static void finish(nh_part *p, chip *c);
+static inline void finish(nh_part *p, chip *c);
 static void settle(nh_part *p, chip *c); /* finish() where the registers of the core may change */
 static void wait_for(chip *c, int what, uint64_t when);
 static nh_time time_of(const chip *c, uint64_t cycle);

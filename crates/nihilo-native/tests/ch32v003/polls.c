@@ -4,9 +4,10 @@
  *
  * The seed decides about the levels that waiting.c starts with, and about edges at its
  * pins. Those that the chip can take without the core come while translated code is under
- * way, as with the real runtime. With `cut` the run ends every few cycles. Then each piece
- * runs twice, from copies of the same state at different addresses, and has to leave the
- * same bytes. */
+ * way, as with the real runtime. While translated code promises to do nothing that anybody
+ * could notice, nothing may reach the chip. With `cut` the run ends every few cycles. Then
+ * each piece runs twice, from copies of the same state at different addresses, and has to
+ * leave the same bytes. */
 #include <inttypes.h>
 #include <stdarg.h>
 #include <stddef.h>
@@ -27,12 +28,19 @@
 
 extern const nh_model ch32v003;
 NH_SOC_DECLARE(ch32v003);
+NH_SOC_DECLARE(watched);
+
+/* 1 if translated code asks the chip for everything, also for what nobody would notice. */
+#ifndef NH_ASK
+#define NH_ASK 0
+#endif
 
 /* What a run changes besides the state of the chip and the bench. */
 typedef struct run {
     bool running, stands, changed, ended;
     nh_time due, line, limit; /* what the core has to stop for; the next edge from outside;
                                  the end of the present piece */
+    nh_time calm;             /* nobody notices anything of the core before that */
     uint32_t seed;
     uint64_t retired, faults; /* of these a sum: a loop may run into one with every round */
     struct {
@@ -192,7 +200,33 @@ void nh_core_shows(nh_part *p, const void *from, int width) {
 void nh_core_hides(nh_part *p) {
     (void)p;
     CHECK(core_is == HERE);
-    core()->shows = 0;
+    for (int i = 0; i < NH_KNOWN; i++)
+        core()->shown[i].access = 0;
+}
+
+/* ------------------------------------------- the chip as translated code sees it */
+
+static void noticed(void) {
+    CHECK(NH_ASK || core_time() >= r.calm);
+}
+uint32_t watched_read(nh_part *p, void *state, uint32_t addr, int bytes) {
+    noticed();
+    return ch32v003_read(p, state, addr, bytes);
+}
+void watched_write(nh_part *p, void *state, uint32_t addr, uint32_t value, int bytes) {
+    noticed();
+    ch32v003_write(p, state, addr, value, bytes);
+}
+uint32_t watched_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t value, bool write) {
+    noticed();
+    return ch32v003_csr(p, state, csr, op, value, write);
+}
+void watched_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) {
+    noticed();
+    ch32v003_event(p, state, event, arg);
+}
+uint8_t *watched_ram(void *state) {
+    return ch32v003_ram(state);
 }
 
 /* ----------------------------------------------------------------- edges */
@@ -237,6 +271,7 @@ static void edge_again(void) {
 void nh_core_more(nh_part *p, uint64_t quiet, bool looks) {
     (void)p;
     nh_time here = later(0), there = later(quiet);
+    r.calm = r.calm > there ? r.calm : there;
     r.running = false;
     core_is = looks ? LOOKING : BEHIND;
     if (r.aside.waits && here >= b->now)
@@ -308,7 +343,7 @@ static bool same(const snapshot *s) {
     return !memcmp(b->state, s->state, b->m->state_size) && !memcmp(b, s->told, TOLD) && strlen(b->log) == s->logged &&
            r.due == s->r.due && r.line == s->r.line && r.seed == s->r.seed && r.retired == s->r.retired &&
            r.changed == s->r.changed && r.aside.waits == s->r.aside.waits && r.ended == s->r.ended &&
-           r.stands == s->r.stands && r.faults == s->r.faults;
+           r.stands == s->r.stands && r.faults == s->r.faults && r.calm == s->r.calm;
 }
 
 static void go_twice(uint64_t cycles) {
@@ -328,6 +363,7 @@ static void go_twice(uint64_t cycles) {
 static void advance(uint32_t *cuts) {
     r.due = first(b->wake, r.line);
     if (r.aside.waits) {
+        r.calm = 0;
         edge_again();
     } else if (!r.stands && !core()->asleep && core_time() < r.due) {
         if (*cuts)
@@ -337,6 +373,7 @@ static void advance(uint32_t *cuts) {
     } else {
         CHECK(r.due < 10 * NH_S);
         b->now = r.due;
+        r.calm = 0;
         if (b->now == b->wake) {
             b->wake = NH_NEVER;
             b->m->wake(&b->part, moved(b));

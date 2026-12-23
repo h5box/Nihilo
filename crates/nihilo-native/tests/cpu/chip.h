@@ -32,6 +32,8 @@ extern uint32_t chip_wait;
 void trace(nh_part *p, const char *what, uint32_t a, uint32_t b, uint32_t c);
 void trace_registers(nh_part *p, const nh_cpu *c);
 void say(nh_part *p, const uint8_t *bytes, uint32_t n);
+/* The core does something of which others may hear: it is not to have promised otherwise. */
+void noticed(nh_part *p);
 
 extern const nh_model test_chip;
 /* The line from outside. */

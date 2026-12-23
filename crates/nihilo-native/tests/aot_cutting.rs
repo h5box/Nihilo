@@ -94,8 +94,10 @@ fn cut(mcu: &McuInfo, f: &Firmware, dir: &Path, name: &str) -> Seen {
 /// Loops that only wait, while interrupts change what they look at. With every third seed
 /// they are in RAM and change as well.
 fn waiting_firmware(seed: u64, isa: &str, loops: u32, rounds: u32) -> Firmware {
-    let sources =
-        [("waits.c", include_str!("cpu/waits.c").to_string()), ("loops.s", waits::program(seed, isa, loops, rounds, seed % 3 == 0))];
+    let sources = [
+        ("waits.c", include_str!("cpu/waits.c").to_string()),
+        ("loops.s", waits::program(seed, isa, loops, rounds, seed.is_multiple_of(3))),
+    ];
     let flags = [["-Os", "-O2"][seed as usize % 2], "-DTURNS=4"];
     firmware_for(&mcu(isa), &flags, &sources.each_ref().map(|(n, t)| (*n, t.as_str())))
 }

@@ -1,7 +1,7 @@
 //! Finds loops that only wait, and writes what their rounds to come will do; see
 //! "loops that only wait" in `rt/interp.h`.
 
-use super::blocks::{Block, Cost, target};
+use super::blocks::{Cost, Ops, target};
 use super::code::{Known, computed, math, plus, reads};
 use crate::rv32::{Kind, Math, Op, Test};
 use std::collections::{BTreeMap, BTreeSet};
@@ -11,9 +11,6 @@ use std::fmt::Write;
 const LONGEST: usize = 40;
 /// Instructions looked at in search of one round.
 const PATIENCE: usize = 4000;
-
-/// An instruction, and its bits if it stands in RAM.
-type Found = (Op, Option<u32>);
 
 /// An instruction on the way round.
 #[derive(Clone, Copy)]
@@ -34,26 +31,49 @@ pub struct Round {
 
 /// The loops of an image that only wait.
 pub struct Loops {
-    /// By the address of the jump back.
-    rounds: BTreeMap<u32, Round>,
-    /// The loads in them.
+    /// The shortest round of each, by the address where the loop starts: whoever comes there looks
+    /// ahead before the first round.
+    starts: BTreeMap<u32, Round>,
+    /// The others, by the address of their jump back.
+    jumps: BTreeMap<u32, Round>,
+    /// The loads in all of them.
     polls: BTreeSet<u32>,
 }
 
 impl Loops {
-    pub fn find<'a>(blocks: impl Iterator<Item = &'a Block>) -> Loops {
-        let ops: BTreeMap<u32, Found> = blocks.flat_map(|b| b.each().map(|(at, op)| (at, (op, b.copied)))).collect();
-        let back =
-            |(at, (op, _)): (&u32, &Found)| (op.rd == 0).then(|| target(*at, op)).flatten().filter(|to| to <= at).map(|to| (*at, to));
-        let round = |(last, head)| Some((last, Round::new(Search::shortest(&ops, head, last)?)?));
-        let rounds: BTreeMap<u32, Round> = ops.iter().filter_map(back).filter_map(round).collect();
-        let loads = |r: &Round| r.steps.iter().filter(|s| matches!(s.op.kind, Kind::Load { .. })).map(|s| s.at).collect::<Vec<_>>();
-        let polls = rounds.values().flat_map(loads).collect();
-        Loops { rounds, polls }
+    pub fn find(ops: &Ops) -> Loops {
+        let mut loops = Loops { starts: BTreeMap::new(), jumps: BTreeMap::new(), polls: BTreeSet::new() };
+        for (last, (op, _)) in ops {
+            let Some(head) = target(*last, op).filter(|to| op.rd == 0 && to <= last) else { continue };
+            let Some(round) = Search::shortest(ops, head, *last).and_then(Round::new) else { continue };
+            loops.polls.extend(round.steps.iter().filter(|s| matches!(s.op.kind, Kind::Load { .. })).map(|s| s.at));
+            loops.add(head, round);
+        }
+        loops
     }
 
-    pub fn round(&self, last: u32) -> Option<&Round> {
-        self.rounds.get(&last)
+    fn add(&mut self, head: u32, round: Round) {
+        let longer = match self.starts.remove(&head) {
+            Some(first) if first.steps.len() <= round.steps.len() => {
+                self.starts.insert(head, first);
+                Some(round)
+            }
+            first => {
+                self.starts.insert(head, round);
+                first
+            }
+        };
+        self.jumps.extend(longer.and_then(|r| Some((r.steps.last()?.at, r))));
+    }
+
+    /// The round of the loop that starts here.
+    pub fn starting(&self, at: u32) -> Option<&Round> {
+        self.starts.get(&at)
+    }
+
+    /// The round that this jump ends, unless that is the one of the start.
+    pub fn ending(&self, at: u32) -> Option<&Round> {
+        self.jumps.get(&at)
     }
 
     pub fn polls(&self, at: u32) -> bool {
@@ -63,7 +83,7 @@ impl Loops {
 
 /// Goes every way from the start of a loop.
 struct Search<'a> {
-    ops: &'a BTreeMap<u32, Found>,
+    ops: &'a Ops,
     head: u32,
     last: u32,
     way: Vec<Step>,
@@ -72,7 +92,7 @@ struct Search<'a> {
 }
 
 impl Search<'_> {
-    fn shortest(ops: &BTreeMap<u32, Found>, head: u32, last: u32) -> Option<Vec<Step>> {
+    fn shortest(ops: &Ops, head: u32, last: u32) -> Option<Vec<Step>> {
         let mut search = Search { ops, head, last, way: Vec::new(), found: None, patience: PATIENCE };
         let mut known: Known = [None; 32];
         known[0] = Some(0);
@@ -176,7 +196,12 @@ impl Round {
         changed.map(value).collect()
     }
 
-    /// What stands between the jump back and its target.
+    /// What keeps the cycle before which it is not worth while to look ahead again.
+    pub fn again(&self) -> String {
+        format!("again_{:x}", self.steps.last().map_or(0, |s| s.at))
+    }
+
+    /// What stands where a round begins.
     pub fn write(&self, out: &mut String) {
         let (needed, before) = self.needed();
         let leave = self.leave(&needed);
@@ -208,9 +233,10 @@ impl Round {
         let (n, Cost { cycles, waits }) = (self.steps.len(), cost);
         let _ = write!(
             out,
-            "        if (NH_WORTH) {{\n            nh_wait w = nh_ahead(c, left, {cycles}, {waits});\n            \
-             {declared}{body}            NH_SKIP({n}, {cycles}, {waits}, {})\n",
-            u32::from(leave.is_none())
+            "        if (NH_WORTH({again})) {{\n            nh_wait w = nh_ahead(c, left, {cycles}, {waits});\n            \
+             {declared}{body}            NH_SKIP({n}, {cycles}, {waits}, {}, {again})\n",
+            u32::from(leave.is_none()),
+            again = self.again()
         );
         for (r, step) in &self.counts {
             let _ = writeln!(out, "            x{r} += skipped * {step:#x}u;");
@@ -248,7 +274,7 @@ impl Step {
                 return Some(format!("nh_while_{test}(&w, {a}, {b}, {});", self.jumps == as_is));
             }
             Kind::Load { bytes, signed } => {
-                let look = format!("nh_look(c, ram, &w, {}, {bytes}, {} + {} * c->wait)", plus(&only(&a), op.imm), cost.cycles, cost.waits);
+                let look = format!("nh_look(c, &w, {}, {bytes}, {} + {} * c->wait)", plus(&only(&a), op.imm), cost.cycles, cost.waits);
                 match (needed, signed) {
                     (false, _) => return Some(format!("{look};")),
                     (true, true) => format!("nh_fixed((uint32_t)(int{}_t){})", 8 * bytes, only(&look)),

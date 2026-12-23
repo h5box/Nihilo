@@ -80,7 +80,7 @@ const nh_firmware *nh_firmware_of(const nh_part *p) {
 static void restart(nh_time t) {
     r.epoch = cpu()->epoch = t;
     r.cycles = 0;
-    r.counter.bytes = 0;
+    r.counter.access = 0;
 }
 
 void nh_core_lags(nh_part *p) {
@@ -120,7 +120,7 @@ void nh_core_counts(nh_part *p, bool on) {
     CHECK(!r.behind);
     r.counts = on;
     if (!on)
-        r.counter.bytes = 0;
+        r.counter.access = 0;
 }
 
 void nh_core_shows(nh_part *p, const void *from, int width) {
@@ -383,18 +383,14 @@ static void tell(nh_cpu_event e, uint32_t arg) {
     outside_ends();
 }
 
-static bool same_place(struct nh_known k, uint32_t addr, int bytes) {
-    return k.address == addr && k.bytes == (uint64_t)bytes;
-}
-
 /* Whether the model has said that a register shows bytes of its state, and what they hold. */
 static bool shown(uint32_t addr, int bytes, uint32_t *v) {
     for (int i = 0; i < r.shows; i++) {
         const struct nh_shown *s = &r.shown[i];
-        if (s->address != addr || s->bytes != (uint32_t)bytes)
+        if (s->access != nh_access(addr, bytes))
             continue;
         *v = 0;
-        memcpy(v, (const uint8_t *)b->state + s->from, s->width < s->bytes ? s->width : s->bytes);
+        memcpy(v, (const uint8_t *)b->state + s->from, s->width < (uint32_t)bytes ? s->width : (uint32_t)bytes);
         return true;
     }
     return false;
@@ -404,20 +400,20 @@ static bool shown(uint32_t addr, int bytes, uint32_t *v) {
 static void remember(uint32_t addr, int bytes, uint32_t v, uint64_t cycle) {
     if (r.showing.width) {
         CHECK(!r.stays && !r.counts);
-        r.showing.address = addr;
-        r.showing.bytes = (uint32_t)bytes;
+        r.showing.access = nh_access(addr, bytes);
         r.shown[r.shows < STEADY ? r.shows++ : 0] = r.showing;
         return;
     }
     int i = 0;
-    while (i < r.steadies && !same_place(r.steady[i], addr, bytes))
+    while (i < r.steadies && r.steady[i].access != nh_access(addr, bytes))
         i++;
     if (r.counts)
-        r.counter = (struct nh_known){NH_NEVER, (uint64_t)bytes, addr, v - (uint32_t)cycle};
+        r.counter = (struct nh_known){nh_access(addr, bytes), NH_NEVER, v - (uint32_t)cycle};
     else if (!r.stays)
         r.steadies = 0;
     else if (i < STEADY)
-        r.steady[i] = (struct nh_known){cycle + r.stays < cycle ? NH_NEVER : cycle + r.stays, (uint64_t)bytes, addr, v};
+        r.steady[i] =
+            (struct nh_known){nh_access(addr, bytes), cycle + r.stays < cycle ? NH_NEVER : cycle + r.stays, v};
     r.steadies += r.stays && i == r.steadies && i < STEADY;
 }
 
@@ -438,12 +434,12 @@ static uint32_t ask(uint32_t addr, int bytes) {
         CHECK(v == expected);
         return v;
     }
-    if (same_place(r.counter, addr, bytes)) {
-        CHECK(v == r.counter.value + (uint32_t)cycle);
+    if (r.counter.access == nh_access(addr, bytes)) {
+        CHECK(v == (uint32_t)r.counter.value + (uint32_t)cycle);
         return v;
     }
     for (int i = 0; i < r.steadies; i++) {
-        if (same_place(r.steady[i], addr, bytes) && cycle < r.steady[i].until) {
+        if (r.steady[i].access == nh_access(addr, bytes) && cycle < r.steady[i].until) {
             CHECK(v == r.steady[i].value);
             return v;
         }
