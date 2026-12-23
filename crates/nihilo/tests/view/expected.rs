@@ -5,6 +5,7 @@ use super::scene::Show;
 use nihilo_geom::copper;
 use nihilo_ir::*;
 use serde_json::{Value, json};
+use std::cmp::Reverse;
 use std::path::Path;
 
 // ---------------------------------------------------------------------------
@@ -289,15 +290,29 @@ fn bearable(r: &RedteamReport) -> Vec<String> {
     all
 }
 
-fn findings(r: &RedteamReport) -> Vec<String> {
+/// Each finding in full where a kind of attack shows it first, and after that
+/// only where that was.
+fn findings(r: &RedteamReport) -> (Vec<String>, Vec<String>) {
     let word = |s: Severity| match s {
         Severity::Error => "Error",
         Severity::Warning => "Warning",
         Severity::Note => "Note",
     };
-    let mut all: Vec<String> = r.attacks.iter().flat_map(|a| &a.findings).map(|f| format!("{}: {}", word(f.severity), f.message)).collect();
-    all.sort();
-    all
+    // A kind begins with what went worst.
+    let mut all: Vec<&AttackResult> = r.attacks.iter().collect();
+    all.sort_by_key(|a| (a.verdict <= a.tolerated, Reverse(a.verdict)));
+    let (mut told, mut again) = (Vec::new(), Vec::new());
+    for (i, a) in all.iter().enumerate() {
+        for f in &a.findings {
+            match all[..i].iter().find(|b| b.category == a.category && b.findings.contains(f)) {
+                Some(first) => again.push(format!("The same was found at {}.", first.name)),
+                None => told.push(format!("{}: {}", word(f.severity), f.message)),
+            }
+        }
+    }
+    told.sort();
+    again.sort();
+    (told, again)
 }
 
 fn bars(c: &CostReport) -> Vec<Value> {

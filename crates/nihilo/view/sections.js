@@ -107,8 +107,8 @@ function within(path, how) {
 }
 
 /** What a stage found. */
-function findings(path) {
-  return el("ul", { class: "findings" }, at(path).map((f, i) =>
+function findings(path, which = [...at(path).keys()]) {
+  return el("ul", { class: "findings" }, which.map((i) => [at(path)[i], i]).map(([f, i]) =>
     el("li", null, icon({ error: "bad", warning: "warning", note: "note" }[f.severity]),
       el("div", null,
         el("p", null, el("span", { class: "sr" }, say(`severity_${f.severity}`), colon()), raw(`${path}.${i}.message`)),
@@ -122,13 +122,11 @@ function findings(path) {
 function overview() {
   const { verdict, found, device, facts, runs, unplayed } = DATA;
   const [kind, key] = verdict.ready ? ["good", "ready"] : device.package ? ["bad", "not_ready"] : ["warning", "draft"];
-  const errors = found.filter((f) => f.severity === "error").length;
   const list = (severity, text) => {
-    const n = found.filter((f) => f.severity === severity).length;
-    // Errors come first in the list, warnings after them.
-    return n > 0 && fold(`found-${severity}`, many(text, n, { n: num(`verdict.${text}`, "count") }), findingsBetween(severity === "error" ? 0 : errors, n));
+    const which = [...found.keys()].filter((i) => found[i].severity === severity);
+    return which.length > 0 && fold(`found-${severity}`, many(text, which.length, { n: num(`verdict.${text}`, "count") }), findings("found", which));
   };
-  if (errors) state.open.add("found-error");
+  if (verdict.errors) state.open.add("found-error");
   /** "Not worked out yet: the enclosure, the test at the factory." */
   const listed = (list, key, prefix) => list.length > 0 &&
     el("p", null, say(key), colon(), list.map((m, i) => [i ? enumeration() : "", say(`${prefix}_${m}`)]), lang === "zh" ? "。" : ".");
@@ -176,12 +174,6 @@ function overview() {
         value: num("facts.test.percent", "percent"),
         notes: [note(say("mistakes_note", { good: num("facts.test.good", "count"), all: num("facts.test.all", "count") }))],
       })));
-}
-
-/** Some of the findings, by their places in the list. */
-function findingsBetween(from, count) {
-  const all = findings("found");
-  return el("ul", { class: "findings" }, [...all.children].slice(from, from + count));
 }
 
 const limit = (path, how) => (at(path) == null ? say("no_limit") : say("limit", { limit: num(path, how) }));
@@ -828,6 +820,8 @@ function attacksSection() {
     const known = KINDS.includes(k.name);
     const all = k.survived.good === k.survived.all;
     if (!all) state.open.add(path);
+    /** Where each finding is shown in full. */
+    const first = new Map();
     return fold(path, el("span", { class: "kind" },
       el("span", { class: "title" }, el("strong", null, known ? say(`kind_${keyOf(k.name)}`) : raw(`${path}.name`)), known && el("span", { class: "muted small" }, raw(`${path}.name`))),
       el("span", { class: "cell" }, el("span", { class: "muted small" }, say("survived")), el("span", null, icon(all ? "good" : "bad"), share(`${path}.survived`))),
@@ -835,10 +829,18 @@ function attacksSection() {
       el("span", { class: "cell" }, el("span", { class: "muted small" }, say("tolerated")), el("span", null, say(k.tolerated ? `verdict_${k.tolerated}` : "tolerated_varies")))),
     el("ul", { class: "attacks" }, k.attacks.map((a, j) => {
       const at_ = `${path}.attacks.${j}`;
+      const [fresh, again] = [[], new Set()];
+      a.findings.forEach((f, n) => {
+        const key = JSON.stringify(f);
+        if (first.has(key)) return again.add(first.get(key));
+        first.set(key, at_);
+        fresh.push(n);
+      });
       return el("li", null,
         el("p", null, el("span", null, raw(`${at_}.name`), bearable(a, k)), " ", verdict(a.verdict, !worse(a.verdict, a.tolerated))),
-        a.findings.length > 0 && findings(`${at_}.findings`),
-        (a.findings.length > 0 || worse(a.verdict, a.tolerated)) && el("p", { class: "muted small" }, say("repeat"), space(), raw(`${at_}.reproduce`, { class: "name" })));
+        fresh.length > 0 && findings(`${at_}.findings`, fresh),
+        [...again].map((p) => el("p", { class: "again muted small" }, say("found_again", { name: raw(`${p}.name`, { class: "name" }) }))),
+        (fresh.length > 0 || worse(a.verdict, a.tolerated)) && el("p", { class: "muted small" }, say("repeat"), space(), raw(`${at_}.reproduce`, { class: "name" })));
     })));
   });
   const intro = say("attacks_intro", {

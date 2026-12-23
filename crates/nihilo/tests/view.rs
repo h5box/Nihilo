@@ -190,7 +190,7 @@ fn sentences_fit_a_small_device() {
             "slips": [
                 "Every finished board goes through these steps. A board that fails one of them is set aside. A good one takes about 47 s.",
                 "Each possible mistake was built into the simulated device, one at a time, and the test was run on it.",
-                "What this board does not let the test do", "Which mistakes it finds", "What would slip through",
+                "What the test leaves out", "Which mistakes it finds", "What would slip through",
                 "2 others would slip through, too, but do no harm",
                 "a part is missing: C1", "14.1 uF is good, too",
                 "two neighbouring joints are connected: u.1 and u.2", "nothing is connected there",
@@ -227,7 +227,7 @@ fn sentences_fit_a_small_device() {
             "slips": [
                 "每块做好的电路板都要依次完成以下步骤。任何一步不合格，这块板就会被挑出。一块合格的板大约需要 47 s。",
                 "把每种可能的错误逐一放进仿真的设备，然后对它进行这套测试。",
-                "这块板让测试做不到的事", "能查出哪些错误", "查不出来的错误",
+                "测试没有做的事", "能查出哪些错误", "查不出来的错误",
                 "另有 2 种也查不出，但不影响使用",
                 "漏装元件：C1", "14.1 uF is good, too",
                 "相邻焊点连在一起：u.1 与 u.2", "nothing is connected there",

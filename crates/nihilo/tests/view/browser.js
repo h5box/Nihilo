@@ -240,7 +240,7 @@ checks.tables = async (browser) => {
       edges: all("#signals .card", rows).at(-1),
       attacks: all("#attacks .kinds > details", (d) => [...d.querySelectorAll("summary strong, summary .cell > :last-child")].map(text)),
       bearable: all("#attacks .attacks > li > p:first-child", text).filter((t) => t.includes("tolerated:")).sort(),
-      findings: all("#attacks .findings li", (li) => text(li.querySelector("p"))).sort(),
+      findings: [all("#attacks .findings li", (li) => text(li.querySelector("p"))).sort(), all("#attacks .again").sort()],
       bars: all("#cost .bars li", (li) => ["label", "value", "share", "basis"].map((c) => li.querySelector(`.${c}`)?.textContent ?? "")),
       bom: all("#cost .card", rows)[1],
       steps: all("#test .steps li", (li) => text(li.querySelector("p"))),
