@@ -302,8 +302,9 @@ other. Whole interfaces cannot be mixed up: `mcu.i2c(bus) -- env.i2c`.
 
 ### C020 - Too much for a diode or LED
 
-The current through it exceeds its rating, or a clamp conducts permanently. Choose a
-larger series resistor or another diode.
+The current through it exceeds its rating, or a clamp conducts permanently: it breaks down
+at this voltage, or stands the wrong way round. Choose a larger series resistor or another
+diode.
 
 ### C021 - Too much for a pin
 
@@ -331,6 +332,26 @@ The heat is (input - output) x current, here with all of `limits { supply-curren
 Lower one of them, or take a package with a better path into the board. The estimate uses
 the thermal resistance of the datasheet; `nihilo sim` knows the real current and `nihilo
 fab` the real board.
+
+### C026 - A light that never lights
+
+Whatever the outputs do, its cathode is no lower than its anode. Current enters a chain on
+the left: `V3V3 -- r: Res(1k) -- led: Led(green) -- GND`.
+
+### C027 - A transistor that is never off
+
+Something switches its gate, but it conducts either way:
+
+- The source of a P-channel transistor lies too far above the highest level of its gate. An
+  output of 3.3 V cannot switch off a supply of 5 V: a resistor to the source has to lift
+  the gate, and an N-channel transistor pulls it down.
+- Drain and source are swapped, so that the body diode conducts.
+
+### C028 - A button that shorts a supply
+
+Pressed, it connects two supplies, or a supply with ground. A button pulls an input of the
+microcontroller to ground, which reads high otherwise: `mcu.in(button) -- sw: Button -- GND`.
+What it switches stands in series with it.
 
 ## Static laws: board and enclosure
 

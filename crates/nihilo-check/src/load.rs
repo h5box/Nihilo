@@ -8,6 +8,8 @@ use nihilo_ir::*;
 const VT: f64 = 0.02569;
 /// Output resistance when the datasheet gives none.
 const DRIVE_OHMS: f64 = 40.0;
+/// More than any clamp takes for long.
+const SHORT_AMPS: f64 = 1.0;
 
 pub fn check(f: &Facts, out: &mut Diags) {
     for (id, p) in f.d.real_parts() {
@@ -21,6 +23,12 @@ pub fn check(f: &Facts, out: &mut Diags) {
                 (ElementKind::Resistor, Some(a), Some(b)) => resistor(f, id, e, a, b, out),
                 (ElementKind::Capacitor, Some(a), Some(b)) => capacitor(f, id, a, b, out),
                 (ElementKind::Ldo, Some(i), Some(o)) => regulator(f, id, e, i, o, out),
+                (ElementKind::Switch, Some(a), Some(b)) => switch(f, id, e, a, b, out),
+                (ElementKind::Nmos | ElementKind::Pmos, Some(drain), Some(gate)) => {
+                    if let Some(source) = net(2) {
+                        transistor(f, id, e, [drain, gate, source], out);
+                    }
+                }
                 _ => {}
             }
         }
@@ -98,7 +106,18 @@ fn diode(f: &Facts, id: PartId, e: &Element, a: NetId, k: NetId, out: &mut Diags
         }
     }
     let Some((i, up, down)) = worst else { return };
-    if let Some(max) = f.d.def(id).ratings.amps
+    let def = f.d.def(id);
+    let ends = format!("its anode is on {}, its cathode on {}", f.d.nets[a].name, f.d.nets[k].name);
+    let at_a_rail = f.d.nets[a].kind == NetKind::Ground || f.d.nets[k].kind == NetKind::Power;
+    if def.class == PartClass::Led && i == 0.0 && at_a_rail {
+        let d = Diag::warning("C026", format!("{} can never light: {ends}", f.path(id)));
+        out.push(f.about(d.help("current enters a chain on the left: `V3V3 -- r: Res(1k) -- led: Led(green) -- GND`"), id));
+    }
+    if def.ratings.amps.is_none() && i > SHORT_AMPS {
+        let d = Diag::error("C020", format!("{} conducts, and nothing limits the current: {ends}", f.path(id)));
+        out.push(f.about(d.help("turn it around"), id));
+    }
+    if let Some(max) = def.ratings.amps
         && i > max
     {
         let d = Diag::error("C020", format!("{} carries {}, its limit is {}", f.path(id), amps(i), amps(max)));
@@ -113,6 +132,51 @@ fn diode(f: &Facts, id: PartId, e: &Element, a: NetId, k: NetId, out: &mut Diags
     }
     for pin in [up.pin, down.pin].into_iter().flatten() {
         pin_limit(f, pin, i, f.path(id), out);
+    }
+}
+
+/// What happens when it closes between two supplies, or between a supply and an output.
+fn switch(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Diags) {
+    for (x, y) in [(a, b), (b, a)] {
+        for up in sources(f, x, true, id, 0) {
+            for down in sources(f, y, false, id, 0) {
+                let i = (up.volts - down.volts) / (up.ohms + down.ohms + e.params["ron"]).max(1e-3);
+                if up.pin.is_none() && down.pin.is_none() && i > SHORT_AMPS {
+                    let [x, y] = [x, y].map(|n| &f.d.nets[n].name);
+                    let d = Diag::error("C028", format!("{} shorts {x} to {y} when it closes", f.path(id)))
+                        .help("a button pulls an input to ground: `mcu.in(button) -- sw: Button -- GND`");
+                    out.push(f.about(d, id).about(x).about(y));
+                }
+                for pin in [up.pin, down.pin].into_iter().flatten() {
+                    pin_limit(f, pin, i, f.path(id), out);
+                }
+            }
+        }
+    }
+}
+
+/// Whether a transistor that something switches can be off at all.
+fn transistor(f: &Facts, id: PartId, e: &Element, [drain, gate, source]: [NetId; 3], out: &mut Diags) {
+    // With a gate that is wired to a rail it is on by intention.
+    if !sources(f, gate, false, id, 1).iter().any(|p| p.pin.is_some()) {
+        return;
+    }
+    let (d, s) = (&f.d.nets[drain], &f.d.nets[source]);
+    // Two of them source to source block in both directions.
+    let alone = !f.ways(source).iter().any(|w| w.part != id && w.element.kind == e.kind);
+    let swapped = match e.kind {
+        ElementKind::Nmos => d.kind == NetKind::Ground,
+        _ => d.kind == NetKind::Power && s.kind != NetKind::Power,
+    };
+    if swapped && alone {
+        let text = format!("{} is never off: with its drain on {} its body diode conducts", f.path(id), d.name);
+        out.push(f.about(Diag::warning("C027", text).help("swap drain and source"), id));
+    } else if let (ElementKind::Pmos, Some(vs), Some((vg, by))) = (e.kind, s.volts, f.high_level(gate))
+        && vs - vg > e.params["vto"]
+    {
+        let text = format!("{} is never off: {by} lifts its gate to {}, but its source is at {}", f.path(id), volts(vg), volts(vs));
+        let help = format!("let a resistor to {} lift the gate and an N-channel transistor pull it down", s.name);
+        out.push(f.about(Diag::warning("C027", text).help(help), id));
     }
 }
 
@@ -220,13 +284,11 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
     let headroom = vi - vo;
     let dropout = e.params["dropout_volts"] + e.params["dropout_ohms"] * load;
     if headroom < e.params["dropout_volts"] || headroom <= 0.0 {
-        out.push(f.about(
-            Diag::error(
-                "C024",
-                format!("{} cannot make {} from {}: it needs {} more", f.path(id), volts(vo), volts(vi), volts(e.params["dropout_volts"])),
-            ),
-            id,
-        ));
+        // Many datasheets give the dropout as a resistance, so that none is left without a load.
+        let least = e.params["dropout_volts"];
+        let needs = if least > 0.0 { format!("{} more", volts(least)) } else { "more than it makes".into() };
+        let text = format!("{} cannot make {} from {}: it needs {needs}", f.path(id), volts(vo), volts(vi));
+        out.push(f.about(Diag::error("C024", text), id));
     } else if headroom < dropout {
         let text = format!(
             "{} may not hold {}: at {} it needs {} more than that, and gets {}",

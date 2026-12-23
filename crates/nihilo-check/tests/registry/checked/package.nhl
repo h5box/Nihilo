@@ -45,6 +45,46 @@ part Glow {
     footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
 }
 
+part Clamp {
+    class diode
+    pin 1 K passive
+    pin 2 A passive
+    through K A
+    model { diode d A K is 1e-11A n 1.4 rs 0.06ohm bv 6.7V }
+    source { mpn "CLAMP"; price 0.1USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
+part Key {
+    class switch
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { switch s A B ron 0.1ohm roff 50Mohm }
+    source { mpn "KEY"; price 0.1USD }
+    footprint "key" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
+part Low {
+    class transistor
+    pin 1 G passive
+    pin 2 S passive
+    pin 3 D passive
+    model { nmos m D G S vto 1.4V kp 140 }
+    source { mpn "LOW"; price 0.1USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+}
+
+part High {
+    class transistor
+    pin 1 G passive
+    pin 2 S passive
+    pin 3 D passive
+    model { pmos m D G S vto 1.2V kp 37 }
+    source { mpn "HIGH"; price 0.1USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+}
+
 part Meter {
     class sensor
     param address_kind text low

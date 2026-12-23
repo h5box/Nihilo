@@ -186,12 +186,54 @@ fn loads() {
 }
 
 #[test]
+fn parts_the_wrong_way_round() {
+    let found = |extra: &str| severity(&format!("use checked\ndevice T {{ {BASE}\n{extra}\n}}"));
+    assert_eq!(found("V3 -- r: Watt(1k) -- d: Glow -- GND"), [""; 0]);
+    assert_eq!(found("V3 -- r: Watt(1k) -- d: Glow -- g.Y"), [""; 0]);
+    assert_eq!(found("GND -- d: Glow -- r: Watt(1k) -- V3"), ["C026?"]);
+    assert_eq!(found("g.Y -- r: Watt(1k) -- d: Glow -- V3"), ["C026?"]);
+    assert_eq!(found("VIN -- z: Clamp -- GND"), [""; 0]);
+    assert_eq!(found("GND -- z: Clamp -- VIN"), ["C020"]);
+}
+
+#[test]
+fn a_button_shorts_nothing() {
+    assert_eq!(with("V3 -- k: Key -- GND"), ["C028"]);
+    assert_eq!(with("V3 -- k: Key -- VIN"), ["C028"]);
+    // An output pushes the other way with all it has.
+    assert_eq!(with("g.Y -- k: Key -- GND"), ["C021"]);
+    // Limited, between two places with one voltage, or on an input that is pulled up.
+    assert_eq!(with("V3 -- k: Key -- r: Res(1k) -- GND"), [""; 0]);
+    assert_eq!(with("g.Y -- r: Res(1k) -- k: Key -- GND"), [""; 0]);
+    assert_eq!(with("k: Key\ng.A -- k.A\nk.B -- GND"), [""; 0]);
+}
+
+#[test]
+fn transistors_can_be_switched_off() {
+    let found = |extra: &str| severity(&format!("use checked\ndevice T {{ {BASE}\n{extra}\n}}"));
+    let high = |supply: &str, gate: &str| found(&format!("q: High\nq.S -- {supply}\nq.D -- r: Watt(1k) -- GND\n{gate}"));
+    assert_eq!(high("V3", "g.Y -- q.G"), [""; 0]);
+    // 3.3 V at the gate are 1.7 V below 5 V.
+    assert_eq!(high("VIN", "g.Y -- q.G"), ["C027?"]);
+    assert_eq!(high("VIN", "g.Y -- s: Watt(1k) -- q.G"), ["C027?"]);
+    assert_eq!(high("VIN", "n: Low\nn.S -- GND\nn.G -- g.Y\nn.D -- q.G\nq.G -- p: Watt(10k) -- VIN"), [""; 0]);
+    // On for good, as in a protection against a supply that is turned around.
+    assert_eq!(found("q: High\nq.D -- VIN\nq.G -- GND\nq.S -- r: Watt(1k) -- GND"), [""; 0]);
+    // Drain and source swapped, unless a second one blocks the other direction.
+    assert_eq!(found("n: Low\nn.D -- GND\nn.G -- g.Y\nn.S -- r: Watt(1k) -- VIN"), ["C027?"]);
+    assert_eq!(found("q: High\nq.D -- V3\nq.G -- g.Y\nq.S -- r: Watt(1k) -- GND"), ["C027?"]);
+    assert_eq!(found("a: High\nb: High\na.D -- V3\na.S -- b.S\nb.D -- r: Watt(1k) -- GND\ng.Y -- a.G\na.G -- b.G"), [""; 0]);
+}
+
+#[test]
 fn regulator() {
     // Whether all of the budget passes through it is not known here.
     assert_eq!(severity(&changed("supply-current 100mA", "supply-current 400mA")), ["C025?"]);
     assert_eq!(severity(&changed("supply-current 100mA", "supply-current 700mA")), ["C024?", "C025?"]);
     assert_eq!(severity(&changed("VIN 5V", "VIN 3.32V")), ["C024?"]);
-    assert_eq!(severity(&changed("VIN 5V", "VIN 3.2V")), ["C024"]);
+    let low = check(&changed("VIN 5V", "VIN 3.2V"));
+    assert_eq!(low.0.len(), 1);
+    assert!(low.0[0].message.ends_with("cannot make 3.3V from 3.2V: it needs more than it makes"), "{}", low.0[0].message);
     assert!(severity(&changed("V3 3.3V", "V3 3V")).contains(&"C024".to_string()));
 }
 
