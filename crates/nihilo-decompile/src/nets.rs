@@ -54,7 +54,7 @@ impl Nets {
     pub fn new(copper: [&[Polygon]; 2], holes: &[Hole]) -> Nets {
         let sides = copper.map(|c| Side::new(grow(c, -SHRINK_MM), holes));
         let first_below = sides[0].net.len();
-        let mut joined = Joined((0..first_below + sides[1].net.len()).collect());
+        let mut joined = Joined::new(first_below + sides[1].net.len());
         for h in holes.iter().filter(|h| h.plated != Some(false)) {
             let mut touched = touched(&sides, h).map(|(side, piece)| piece + side * first_below);
             if let Some(first) = touched.next() {
@@ -130,10 +130,14 @@ fn around(h: &Hole) -> Vec<Point> {
 }
 
 /// Which pieces belong together: each points to another one, or to itself.
-struct Joined(Vec<usize>);
+pub struct Joined(Vec<usize>);
 
 impl Joined {
-    fn root(&mut self, mut i: usize) -> usize {
+    pub fn new(count: usize) -> Joined {
+        Joined((0..count).collect())
+    }
+
+    pub fn root(&mut self, mut i: usize) -> usize {
         while self.0[i] != i {
             self.0[i] = self.0[self.0[i]];
             i = self.0[i];
@@ -141,7 +145,7 @@ impl Joined {
         i
     }
 
-    fn join(&mut self, a: usize, b: usize) {
+    pub fn join(&mut self, a: usize, b: usize) {
         let (a, b) = (self.root(a), self.root(b));
         self.0[a.max(b)] = a.min(b);
     }

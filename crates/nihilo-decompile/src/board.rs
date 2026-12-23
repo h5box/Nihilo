@@ -44,7 +44,7 @@ impl Board {
         let Some(extent) = bounds(&copper.concat()) else {
             return Err(Diag::error("D001", "the files for the copper are empty").into());
         };
-        let holes = joined(&layers);
+        let holes = drills::slots(joined(&layers));
         let nets = Nets::new([&copper[0], &copper[1]], &holes);
         let lands = lands::find(&layers, &holes, &nets);
         let pads: Vec<Point> = lands.pads.iter().map(|l| l.at).collect();

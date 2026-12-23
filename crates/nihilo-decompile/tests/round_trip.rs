@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::compare::{compiled, difference, keep, other_error, other_text, rendered, text};
+use common::compare::{compiled, difference, keep, keep_files, other_error, other_text, rendered, text};
 use common::devices::{design, sentinel, source};
 use common::factory::{Labels, Lists, PLAIN, Style, files};
 use common::layout::{Wish, lay_out};
@@ -12,6 +12,7 @@ use nihilo_lang::Registry;
 
 fn there_and_back(name: &str, old: &Design, layout: &Layout, style: &Style) -> Result<String, String> {
     let files = files(old, layout, style);
+    keep_files(&files, &format!("{name}/factory"));
     let found = nihilo_decompile::decompile(&files, &Registry::standard()).map_err(|e| rendered(&e))?;
     keep(&found, name);
     let new = compiled(&found);

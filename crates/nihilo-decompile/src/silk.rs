@@ -1,13 +1,17 @@
 //! Reads what is written on the silkscreen, as far as its letters are drawn with a
 //! pen.
 //!
-//! Programs draw a text letter by letter and in one go, so that strokes next to each
-//! other in the file belong together. Letters are compared with those that Nihilo
-//! prints: these are read without a doubt, others only if they look much alike.
+//! Most programs draw a text letter by letter and in one go, so that strokes next to each
+//! other in the file belong together. Eagle sorts the strokes, and only their places tell
+//! what belongs together. Letters are compared with those that Nihilo prints: these are
+//! read without a doubt, others only if they look much alike.
 
 use crate::gerber::{Form, Image};
-use nihilo_geom::{Point, Rect, font, point_segment, segments};
+use crate::nets::Joined;
+use nihilo_geom::{Grid, Point, Rect, font, point_segment, segments};
 use nihilo_ir::{Layer, sin_cos_deg};
+use std::cmp::Reverse;
+use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 /// A line of text.
@@ -34,8 +38,19 @@ struct Piece {
     width: f64,
 }
 
+/// Strokes side by side in one letter, or in one row, with the pieces they come from.
+struct Cell {
+    lines: Vec<Line>,
+    bounds: Rect,
+    pieces: Vec<usize>,
+}
+
 /// Letters are not larger than this, in millimetres.
 const MAX_SIZE: f64 = 8.0;
+/// No letter has more strokes.
+const STROKES: usize = 200;
+/// Largest distance between two letters of a text, in heights of its letters.
+const SPACE: f64 = 1.6;
 /// A stroke that misses its place by so much of the letter's height is another one.
 const EXACT: f64 = 0.02;
 /// How much a letter of another program may differ: the mean distance of its
@@ -43,13 +58,17 @@ const EXACT: f64 = 0.02;
 const LOOSE: f64 = 0.14;
 /// A reading that differs by so much more than the best one is out of the question.
 const AS_GOOD: f64 = 0.04;
+/// Next to a text there is more room than between its letters.
+const ROOM: f64 = 0.6;
+/// Without the help of their order, strokes have to be so much alike on average.
+const ALIKE: f64 = 0.1;
 /// Pens of letters, as part of their height. A thinner one draws outlines.
 const PENS: std::ops::Range<f64> = 0.06..0.35;
 
 /// How others draw letters that ours are not like. As in [`font`]: lines through
 /// points of a grid, two digits a point, the baseline at 2, small letters up to 6,
 /// capitals up to 8.
-const OTHERS: [(char, &str); 10] = [
+const OTHERS: [(char, &str); 22] = [
     ('0', "12 32 43 47 38 18 07 03 12"),
     ('1', "17 28 22"),
     ('3', "08 48 25 35 44 43 32 12 03"),
@@ -60,38 +79,77 @@ const OTHERS: [(char, &str); 10] = [
     ('Q', "12 32 43 47 38 18 07 03 12, 33 51"),
     ('a', "16 36 45 42, 44 14 03 12 32 43"),
     ('y', "06 22, 46 10 00"),
+    // Those of Eagle.
+    ('1', "06 28 22, 02 42"),
+    ('D', "02 32 43 47 38 08 02"),
+    ('M', "02 08 26 48 42"),
+    ('V', "08 04 22 44 48"),
+    ('W', "08 02 24 42 48"),
+    ('f', "28 17 12, 05 25"),
+    ('i', "06 16 12, 02 22, 18 19"),
+    ('j', "26 21 10 00, 28 29"),
+    ('l', "08 18 12, 02 22"),
+    ('t', "17 13 22, 06 26"),
+    ('w', "06 03 12 23 32 43 46"),
+    ('y', "06 03 12 42, 46 41 30 20"),
 ];
 
 pub fn read(image: &Image, layer: Layer) -> Vec<Writing> {
     static LETTERS: OnceLock<Letters> = OnceLock::new();
     let letters = LETTERS.get_or_init(Letters::new);
     let pieces = pieces(image);
-    let mut out: Vec<Writing> = Vec::new();
-    for run in pieces.chunk_by(|a, b| a.width == b.width && near(a, b)) {
-        let turned = angles(run).into_iter().flat_map(|a| [a, a + 90.0, a + 180.0, a + 270.0]);
-        let read = turned.map(|rot| letters.lines(run, rot.rem_euclid(360.0), layer));
-        // More letters are better, exact ones best, then what is most alike, then what
-        // stands upright.
-        let worth = |w: &Vec<Read>| {
-            let count = w.iter().map(|r| r.writing.readings.len() * if r.writing.exact { 3 } else { 2 }).sum::<usize>();
-            let off = w.iter().map(|r| (r.off / 0.02) as usize).max();
-            let upright = w.iter().filter(|r| (r.writing.rot + 89.0).rem_euclid(360.0) < 180.0).count();
-            (count, std::cmp::Reverse(off), upright)
-        };
-        out.extend(read.rev_max(worth).unwrap_or_default().into_iter().map(|r| r.writing));
+    let runs = pieces.chunk_by(|a, b| a.width == b.width && near(a, b));
+    let mut found: Vec<Read> = runs.flat_map(|run| letters.in_turn(run, layer)).collect();
+    if found.is_empty() || !found.iter().all(|r| r.writing.exact) {
+        let sorted: Vec<Read> = by_width(whole(&pieces)).iter().flat_map(|p| letters.sorted(p, layer)).collect();
+        // Letters that belong together make long texts, others only make short ones.
+        let told = |of: &[Read]| of.iter().filter(|r| r.is_sure()).map(|r| (r.writing.readings.len() - 1) * r.weight()).sum::<usize>();
+        if 10 * told(&sorted) > 11 * told(&found) {
+            found = sorted;
+        }
     }
-    out
+    found.into_iter().map(|r| r.writing).collect()
 }
 
-/// A writing and how much its letters differ from those we know, on average.
+/// A writing, how much its letters differ from those we know, on average, and the pieces
+/// it is made of.
 struct Read {
     writing: Writing,
     off: f64,
+    pieces: Vec<usize>,
+}
+
+impl Read {
+    /// Of a letter: exact ones are worth more.
+    fn weight(&self) -> usize {
+        if self.writing.exact { 3 } else { 2 }
+    }
+
+    /// In steps that make a difference.
+    fn doubt(&self) -> usize {
+        (self.off / 0.02) as usize
+    }
+
+    fn upright(&self) -> bool {
+        (self.writing.rot + 89.0).rem_euclid(360.0) < 180.0
+    }
+
+    /// Whether letters can be trusted that were only put together by their places. Few
+    /// people write upside down, but many letters are others then.
+    fn is_sure(&self) -> bool {
+        let text = &self.writing.text;
+        let letters = |t: &str| t.chars().filter(|c| c.is_alphanumeric()).count();
+        let words = letters(text) > 3 || text.split(' ').any(|w| letters(w) > 1);
+        // Lines and circles of a drawing.
+        let marks = text.contains(['|', '°', 'Ω', '~', '^', '`']);
+        let alike = if self.upright() { ALIKE } else { ALIKE / 2.0 };
+        self.writing.exact || self.off < alike && words && !marks && 2 * letters(text) > self.writing.readings.len()
+    }
 }
 
 /// The first of the best.
 trait FirstMax: Iterator + Sized {
-    fn rev_max<K: Ord>(self, key: impl Fn(&Self::Item) -> K) -> Option<Self::Item> {
+    fn first_max<K: Ord>(self, key: impl Fn(&Self::Item) -> K) -> Option<Self::Item> {
         self.fold(None, |best: Option<Self::Item>, x| match &best {
             Some(b) if key(b) >= key(&x) => best,
             _ => Some(x),
@@ -99,8 +157,6 @@ trait FirstMax: Iterator + Sized {
     }
 }
 impl<I: Iterator> FirstMax for I {}
-
-const NOTHING: Rect = Rect { min: (0.0, 0.0), max: (0.0, 0.0) };
 
 /// Around both.
 fn around(a: Rect, b: Rect) -> Rect {
@@ -127,8 +183,7 @@ fn pieces(image: &Image) -> Vec<Piece> {
         for w in points.windows(2) {
             let line = (w[0], w[1]);
             let meets = |l: &Line| segments(l.0, l.1, line.0, line.1) < 0.3 * width;
-            // No letter has more strokes than that.
-            let touches = |p: &Piece| p.width == *width && p.lines.iter().rev().take(200).any(meets);
+            let touches = |p: &Piece| p.width == *width && p.lines.iter().rev().take(STROKES).any(meets);
             match out.last_mut().filter(|p| open && touches(p)) {
                 Some(p) => p.lines.push(line),
                 None => out.push(Piece { lines: vec![line], width: *width }),
@@ -137,6 +192,45 @@ fn pieces(image: &Image) -> Vec<Piece> {
         }
     }
     // Outlines of parts and frames; a run ends where one of them stood.
+    out
+}
+
+/// Puts pieces together that touch, wherever they stand in the file.
+fn whole(pieces: &[Piece]) -> Vec<Piece> {
+    let mut grid = Grid::new(2.0);
+    for p in pieces {
+        grid.insert(bounds(&p.lines));
+    }
+    let letter = |p: &Piece| small(p) && p.lines.len() <= STROKES;
+    let mut joined = Joined::new(pieces.len());
+    for (i, p) in pieces.iter().enumerate().filter(|(_, p)| letter(p)) {
+        let reach = 0.3 * p.width;
+        for j in grid.near(&bounds(&p.lines).grown(reach)).into_iter().filter(|j| *j < i) {
+            let q = &pieces[j];
+            let meets = || p.lines.iter().any(|a| q.lines.iter().any(|b| segments(a.0, a.1, b.0, b.1) < reach));
+            if letter(q) && q.width == p.width && joined.root(i) != joined.root(j) && meets() {
+                joined.join(i, j);
+            }
+        }
+    }
+    let mut out: BTreeMap<usize, Piece> = BTreeMap::new();
+    for (i, p) in pieces.iter().enumerate() {
+        out.entry(joined.root(i)).or_insert(Piece { lines: Vec::new(), width: p.width }).lines.extend(&p.lines);
+    }
+    out.into_values().collect()
+}
+
+/// What can be letters, those of one pen together.
+fn by_width(mut pieces: Vec<Piece>) -> Vec<Vec<Piece>> {
+    pieces.retain(|p| small(p) && p.lines.len() <= STROKES);
+    pieces.sort_by(|a, b| a.width.total_cmp(&b.width));
+    let mut out: Vec<Vec<Piece>> = Vec::new();
+    for p in pieces {
+        match out.last_mut().filter(|l| l[0].width == p.width) {
+            Some(l) => l.push(p),
+            None => out.push(vec![p]),
+        }
+    }
     out
 }
 
@@ -159,7 +253,8 @@ fn near(a: &Piece, b: &Piece) -> bool {
     dx.hypot(dy) < 1.8 * size(p).max(size(q)).max(6.0 * a.width)
 }
 
-/// Directions of most strokes, from 0 to 90 degrees: letters stand on lines.
+/// Directions that a text may have: letters stand on lines, so it is one that most
+/// strokes have, or across, or the other way.
 fn angles(run: &[Piece]) -> Vec<f64> {
     let mut found: Vec<(f64, f64)> = Vec::new();
     for (a, b) in run.iter().flat_map(|p| &p.lines) {
@@ -173,7 +268,8 @@ fn angles(run: &[Piece]) -> Vec<f64> {
     }
     found.sort_by(|a, b| b.1.total_cmp(&a.1));
     let whole = |a: f64| if (a - a.round()).abs() < 0.05 { a.round() } else { (a * 100.0).round() / 100.0 };
-    found.into_iter().take(3).map(|f| whole(f.0)).collect()
+    let quarters = |f: (f64, f64)| [0.0, 90.0, 180.0, 270.0].map(|q| (whole(f.0) + q).rem_euclid(360.0));
+    found.into_iter().take(3).flat_map(quarters).collect()
 }
 
 /// One thing that a drawing of a letter may be.
@@ -296,14 +392,116 @@ const EXTENTS: [(f64, f64); 8] = [
     (-1.0 / 3.0, 7.0 / 6.0),
 ];
 
+fn tall(r: Rect) -> f64 {
+    r.max.1 - r.min.1
+}
+
+/// Letters that stand side by side.
+struct Row {
+    cells: Vec<Cell>,
+    all: Rect,
+    tallest: f64,
+}
+
+impl Row {
+    fn new(cell: Cell) -> Row {
+        Row { all: cell.bounds, tallest: tall(cell.bounds), cells: vec![cell] }
+    }
+
+    fn last(&self) -> Rect {
+        self.cells.last().expect("a row has letters").bounds
+    }
+
+    /// Takes strokes that belong to the last letter or are the next one; others it gives
+    /// back.
+    fn take(&mut self, cell: Cell, tallest: f64) -> Option<Cell> {
+        let (line, last, own) = (self.all, self.last(), cell.bounds);
+        let height = tall(line).max(tall(own));
+        let tallest = tallest.max(self.tallest).max(tall(own));
+        // From the foot of a `y` to the top of a bracket is less than two capitals.
+        let same_line =
+            own.min.1 < line.max.1 + 0.4 * height && own.max.1 > line.min.1 - 0.4 * height && tall(around(line, own)) < 1.7 * tallest;
+        let shared = last.max.0.min(own.max.0) - last.min.0.max(own.min.0);
+        let narrow = (last.max.0 - last.min.0).min(own.max.0 - own.min.0);
+        // The bars of an H only meet the line between them.
+        if same_line && shared > 0.5 * narrow - 0.02 * height {
+            let letter = self.cells.last_mut().expect("a row has letters");
+            letter.lines.extend(cell.lines);
+            letter.pieces.extend(cell.pieces);
+            letter.bounds = around(last, own);
+        } else if same_line && own.min.0 > last.max.0 && own.min.0 - last.max.0 < SPACE * height {
+            self.cells.push(cell);
+        } else {
+            return Some(cell);
+        }
+        self.all = around(line, own);
+        self.tallest = self.tallest.max(tall(self.last()));
+        None
+    }
+}
+
+/// Pieces as rows of letters. Those that the file has in turn only go on with the last
+/// row, the others with any.
+fn rows(mut cells: Vec<Cell>, in_turn: bool) -> Vec<Row> {
+    let tallest = if in_turn { cells.iter().map(|c| tall(c.bounds)).fold(0.0, f64::max) } else { 0.0 };
+    if !in_turn {
+        cells.sort_by(|a, b| a.bounds.min.0.total_cmp(&b.bounds.min.0));
+    }
+    let mut rows: Vec<Row> = Vec::new();
+    let mut open: Vec<usize> = Vec::new();
+    for cell in cells {
+        let left = cell.bounds.min.0;
+        let mut rest = Some(cell);
+        for r in open.iter().rev() {
+            let Some(cell) = rest else { break };
+            rest = rows[*r].take(cell, tallest);
+        }
+        let Some(cell) = rest else { continue };
+        open.retain(|r| !in_turn && left - rows[*r].last().max.0 < SPACE * MAX_SIZE);
+        open.push(rows.len());
+        rows.push(Row::new(cell));
+    }
+    rows
+}
+
 impl Letters {
     fn new() -> Letters {
         let ours = ('!'..='~').chain(['µ', 'Ω', '°', '±']).map(Glyph::ours);
         Letters { glyphs: ours.chain(OTHERS.iter().map(Glyph::other)).collect() }
     }
 
-    /// Reads a run as text that is turned by `rot`.
-    fn lines(&self, run: &[Piece], rot: f64, layer: Layer) -> Vec<Read> {
+    /// Reads pieces that follow each other in the file: all in the one direction that
+    /// says most.
+    fn in_turn(&self, run: &[Piece], layer: Layer) -> Vec<Read> {
+        let read = angles(run).into_iter().map(|rot| self.lines(run, rot, layer, true));
+        // More letters are better, exact ones best, then what is most alike, then what
+        // stands upright.
+        let worth = |w: &Vec<Read>| {
+            let count = w.iter().map(|r| r.writing.readings.len() * r.weight()).sum::<usize>();
+            (count, Reverse(w.iter().map(Read::doubt).max()), w.iter().filter(|r| r.upright()).count())
+        };
+        read.first_max(worth).unwrap_or_default()
+    }
+
+    /// Reads pieces that lie around in any order: the best text first, then the best of
+    /// what is left.
+    fn sorted(&self, pieces: &[Piece], layer: Layer) -> Vec<Read> {
+        let mut found: Vec<Read> = angles(pieces).into_iter().flat_map(|rot| self.lines(pieces, rot, layer, false)).collect();
+        let doubt = |r: &Read| ((r.off + if r.upright() { 0.0 } else { 0.03 }) / 0.01) as usize;
+        found.sort_by_key(|r| (Reverse(r.writing.readings.len() * r.weight()), doubt(r)));
+        let mut used = vec![false; pieces.len()];
+        found.retain(|r| {
+            let free = !r.pieces.iter().any(|i| used[*i]);
+            if free {
+                r.pieces.iter().for_each(|i| used[*i] = true);
+            }
+            free
+        });
+        found
+    }
+
+    /// Reads pieces as text that is turned by `rot`.
+    fn lines(&self, pieces: &[Piece], rot: f64, layer: Layer, in_turn: bool) -> Vec<Read> {
         let (s, c) = sin_cos_deg(-rot);
         let mirror = if layer == Layer::Bottom { -1.0 } else { 1.0 };
         let level = |p: Point| (mirror * (c * p.0 - s * p.1), s * p.0 + c * p.1);
@@ -312,58 +510,45 @@ impl Letters {
             let p = (mirror * p.0, p.1);
             (c * p.0 - s * p.1, s * p.0 + c * p.1)
         };
-        let run_lines: Vec<Vec<Line>> = run.iter().map(|p| p.lines.iter().map(|(a, b)| (level(*a), level(*b))).collect()).collect();
-        let tall = |r: Rect| r.max.1 - r.min.1;
-        let tallest = run_lines.iter().map(|l| tall(bounds(l))).fold(0.0, f64::max);
-        let mut texts: Vec<Vec<Vec<Line>>> = Vec::new();
-        // Around the last text and its last letter.
-        let (mut line, mut last) = (NOTHING, NOTHING);
-        for lines in run_lines {
-            let own = bounds(&lines);
-            let Some(text) = texts.last_mut() else {
-                texts.push(vec![lines]);
-                (line, last) = (own, own);
+        let cell = |(i, p): (usize, &Piece)| {
+            let lines: Vec<Line> = p.lines.iter().map(|(a, b)| (level(*a), level(*b))).collect();
+            Cell { bounds: bounds(&lines), lines, pieces: vec![i] }
+        };
+        let rows = rows(pieces.iter().enumerate().map(cell).collect(), in_turn);
+        let mut out = Vec::new();
+        // Parts of rows, and the room beside them where they were parted.
+        let mut open: Vec<(&[Cell], f64)> = rows.iter().map(|r| (r.cells.as_slice(), f64::INFINITY)).rev().collect();
+        while let Some((cells, room)) = open.pop() {
+            // A letter by itself among other strokes is a part of a drawing.
+            if cells.len() == 1 && rows.len() > 1 {
+                continue;
+            }
+            let read = self.text(cells, pieces[0].width).map(|mut r| {
+                (r.writing.at, r.writing.rot, r.writing.layer) = (board(r.writing.at), rot, layer);
+                r
+            });
+            let Some(mut read) = read.filter(|r| in_turn || r.is_sure()) else {
+                // A drawing may stand beside a text.
+                if !in_turn && let Some((i, gap)) = widest_gap(cells) {
+                    open.extend([(&cells[i..], gap.min(room)), (&cells[..i], gap.min(room))]);
+                }
                 continue;
             };
-            let height = tall(line).max(tall(own));
-            // From the foot of a `y` to the top of a bracket is less than two capitals.
-            let same_line =
-                own.min.1 < line.max.1 + 0.4 * height && own.max.1 > line.min.1 - 0.4 * height && tall(around(line, own)) < 1.7 * tallest;
-            let shared = last.max.0.min(own.max.0) - last.min.0.max(own.min.0);
-            let narrow = (last.max.0 - last.min.0).min(own.max.0 - own.min.0);
-            // The bars of an H only meet the line between them.
-            if same_line && shared > 0.5 * narrow - 0.02 * height {
-                text.last_mut().expect("a text has letters").extend(lines);
-                (line, last) = (around(line, own), around(last, own));
-            } else if same_line && own.min.0 > last.max.0 && own.min.0 - last.max.0 < 1.6 * height {
-                text.push(lines);
-                (line, last) = (around(line, own), own);
-            } else {
-                texts.push(vec![lines]);
-                (line, last) = (own, own);
+            let seam = seam(cells, &read.writing);
+            if let Some(i) = seam.filter(|_| in_turn) {
+                open.extend([(&cells[i..], room), (&cells[..i], room)]);
+            } else if room > ROOM * read.writing.height {
+                // Our letters, but not our spaces.
+                read.writing.exact &= seam.is_none();
+                out.push(read);
             }
-        }
-        let mut out = Vec::new();
-        let mut open: Vec<&[Vec<Line>]> = texts.iter().map(Vec::as_slice).rev().collect();
-        while let Some(cells) = open.pop() {
-            // A letter by itself among other strokes is a part of a drawing.
-            if cells.len() == 1 && texts.len() > 1 {
-                continue;
-            }
-            let Some(mut read) = self.text(cells, run[0].width) else { continue };
-            if let Some(i) = seam(cells, &read.writing) {
-                open.extend([&cells[i..], &cells[..i]]);
-                continue;
-            }
-            (read.writing.at, read.writing.rot, read.writing.layer) = (board(read.writing.at), rot, layer);
-            out.push(read);
         }
         out
     }
 
     /// Reads letters that stand upright side by side.
-    fn text(&self, cells: &[Vec<Line>], width: f64) -> Option<Read> {
-        let all = bounds(&cells.concat());
+    fn text(&self, cells: &[Cell], width: f64) -> Option<Read> {
+        let all = cells.iter().map(|c| c.bounds).reduce(around)?;
         let mut best: Option<(f64, f64, f64, Vec<Vec<Reading>>)> = None;
         for (low, high) in EXTENTS {
             let height = (all.max.1 - all.min.1) / (high - low);
@@ -371,7 +556,7 @@ impl Letters {
             if !(0.4..=MAX_SIZE).contains(&height) {
                 continue;
             }
-            let read: Option<Vec<_>> = cells.iter().map(|c| self.letter(c, base, height)).collect();
+            let read: Option<Vec<_>> = cells.iter().map(|c| self.letter(&c.lines, base, height)).collect();
             let Some(read) = read else { continue };
             if !PENS.contains(&(width / height)) && !read.iter().all(|r| r[0].exact) {
                 continue;
@@ -388,13 +573,13 @@ impl Letters {
             choose_zeros(&mut read);
         }
         // One stroke, or one letter that nearly fits, may be any drawing.
-        let strokes: usize = cells.iter().map(Vec::len).sum();
+        let strokes: usize = cells.iter().map(|c| c.lines.len()).sum();
         if strokes < 3 || cells.len() == 1 && !exact {
             return None;
         }
         let mut text = String::new();
         for (i, r) in read.iter().enumerate() {
-            let gap = if i > 0 { (bounds(&cells[i]).min.0 - bounds(&cells[i - 1]).max.0) / height } else { 0.0 };
+            let gap = if i > 0 { (cells[i].bounds.min.0 - cells[i - 1].bounds.max.0) / height } else { 0.0 };
             // The only letter that has its strokes side by side.
             if r[0].letter == '\'' && text.ends_with('\'') && gap < 0.45 {
                 text.pop();
@@ -414,7 +599,8 @@ impl Letters {
             ((all.min.0 + all.max.0) / 2.0, base + 0.5 * height)
         };
         let readings = read.into_iter().map(|r| r.into_iter().map(|x| x.letter).collect()).collect();
-        Some(Read { writing: Writing { text, at: middle, rot: 0.0, height, layer: Layer::Top, exact, readings }, off })
+        let pieces = cells.iter().flat_map(|c| c.pieces.iter().copied()).collect();
+        Some(Read { writing: Writing { text, at: middle, rot: 0.0, height, layer: Layer::Top, exact, readings }, off, pieces })
     }
 
     /// What a letter may be, the likeliest first.
@@ -452,7 +638,7 @@ impl Letters {
 
 /// Where a text in our letters ends and another one begins that only stands beside it:
 /// their distance is not that of letters or words.
-fn seam(cells: &[Vec<Line>], w: &Writing) -> Option<usize> {
+fn seam(cells: &[Cell], w: &Writing) -> Option<usize> {
     let width = |text: &str| Rect::around(font::strokes(text).into_iter().flatten()).map_or(0.0, |r| r.max.0 - r.min.0);
     // Every letter with the space before it.
     let mut letters: Vec<String> = Vec::new();
@@ -466,10 +652,16 @@ fn seam(cells: &[Vec<Line>], w: &Writing) -> Option<usize> {
         return None;
     }
     (1..cells.len()).find(|i| {
-        let own = bounds(&cells[*i]).max.0 - bounds(&cells[i - 1]).min.0;
+        let own = cells[*i].bounds.max.0 - cells[i - 1].bounds.min.0;
         let pair = format!("{}{}", letters[i - 1].trim(), letters[*i]);
         (own / w.height - width(&pair)).abs() > 0.03
     })
+}
+
+/// The letter before which most room is, and how much.
+fn widest_gap(cells: &[Cell]) -> Option<(usize, f64)> {
+    let gap = |i: usize| (i, cells[i].bounds.min.0 - cells[i - 1].bounds.max.0);
+    (1..cells.len()).map(gap).max_by(|a, b| a.1.total_cmp(&b.1))
 }
 
 /// Most letters for the silkscreen have the same drawing for O and 0. Next to a digit
@@ -528,21 +720,27 @@ mod tests {
     use super::*;
     use std::fmt::Write;
 
-    /// A silkscreen with texts: text, middle, angle, height.
-    fn drawn(texts: &[(&str, Point, f64, f64)], layer: Layer) -> Image {
-        let mut file = String::from("%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.15*%\nD10*\n");
-        let place = |p: Point, at: Point, rot: f64, height: f64| {
-            let q = crate::search::placed(at, rot, layer, (p.0 * height, p.1 * height));
-            format!("X{}Y{}", (q.0 * 1e6).round(), (q.1 * 1e6).round())
-        };
+    /// The strokes of texts: text, middle, angle, height.
+    fn strokes(texts: &[(&str, Point, f64, f64)], layer: Layer) -> Vec<Line> {
+        let mut out = Vec::new();
         for (text, at, rot, height) in texts {
-            for line in font::strokes(text) {
-                for w in line.windows(2) {
-                    let _ = writeln!(file, "{}D02*\n{}D01*", place(w[0], *at, *rot, *height), place(w[1], *at, *rot, *height));
-                }
-            }
+            let place = |p: Point| crate::search::placed(*at, *rot, layer, (p.0 * height, p.1 * height));
+            out.extend(font::strokes(text).iter().flat_map(|l| l.windows(2)).map(|w| (place(w[0]), place(w[1]))));
+        }
+        out
+    }
+
+    fn image(strokes: &[Line]) -> Image {
+        let mut file = String::from("%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.15*%\nD10*\n");
+        let place = |p: Point| format!("X{}Y{}", (p.0 * 1e6).round(), (p.1 * 1e6).round());
+        for (from, to) in strokes {
+            let _ = writeln!(file, "{}D02*\n{}D01*", place(*from), place(*to));
         }
         crate::gerber::read(&(file + "M02*\n"))
+    }
+
+    fn drawn(texts: &[(&str, Point, f64, f64)], layer: Layer) -> Image {
+        image(&strokes(texts, layer))
     }
 
     #[test]
@@ -565,6 +763,34 @@ mod tests {
                 assert!((w.at.0 - at.0).abs() < 0.01 && (w.at.1 - at.1).abs() < 0.01, "{text} is at {:?}, not {at:?}", w.at);
                 assert!(crate::search::turn(w.rot, *rot).abs() < 0.05, "{text} is turned by {}, not {rot}", w.rot);
                 assert!((w.height - height).abs() < 0.01, "{text}: {}", w.height);
+            }
+        }
+    }
+
+    #[test]
+    fn strokes_in_the_order_of_the_pen() {
+        for layer in Layer::ALL {
+            let texts = [
+                ("IOREF", (10.0, 10.0), 90.0, 1.0),
+                ("RESET", (12.54, 10.0), 90.0, 1.0),
+                ("ANALOG IN", (24.0, 10.0), 0.0, 1.5),
+                ("C12", (24.2, 12.2), 0.0, 1.5),
+                ("R7", (30.5, 12.0), 0.0, 1.0),
+            ];
+            let mut lines = strokes(&texts, layer);
+            // The outline of a part beside a text, drawn with the same pen.
+            lines.extend([((32.0, 11.0), (32.0, 13.0)), ((32.8, 11.0), (32.8, 13.0))]);
+            // From one end of the board to the other, whatever a stroke is a part of.
+            lines.sort_by(|a, b| (a.0.0 + 0.1 * a.0.1).total_cmp(&(b.0.0 + 0.1 * b.0.1)));
+            let mut found = read(&image(&lines), layer);
+            found.sort_by(|a, b| a.at.0.total_cmp(&b.at.0));
+            let names: Vec<&str> = found.iter().map(|w| w.text.as_str()).collect();
+            assert_eq!(names, ["IOREF", "RESET", "ANALOG IN", "C12", "R7"], "{layer:?}");
+            for (w, (text, at, rot, _)) in found.iter().zip(&texts) {
+                assert!(
+                    w.exact && (w.at.0 - at.0).hypot(w.at.1 - at.1) < 0.01 && crate::search::turn(w.rot, *rot).abs() < 0.05,
+                    "{text}: {w:?}"
+                );
             }
         }
     }

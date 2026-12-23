@@ -20,12 +20,25 @@ impl Finder<'_> {
     pub(super) fn label(&mut self, library: &Library, writings: &[Writing]) {
         let known: Vec<String> = self.list.iter().map(|l| l.designator.to_ascii_uppercase()).collect();
         let free = writings.iter().filter_map(|w| Some((w, silk::designator(w)?))).filter(|(_, d)| !known.contains(d));
-        let free: Vec<(&Writing, String)> = free.collect();
+        let mut free: Vec<(&Writing, String)> = free.collect();
+        let mut all: Vec<String> = free.iter().map(|(_, n)| n.clone()).collect();
+        all.sort_unstable();
+        let twice: Vec<&String> = all.windows(2).filter(|w| w[0] == w[1]).map(|w| &w[0]).collect();
+        free.retain(|(_, n)| !twice.contains(&n));
         let sides: Vec<Vec<Shape>> = self.parts.iter().map(|p| sides(library, p)).collect();
+        // What stands between two parts is clear once one of them has a name.
+        while self.name(library, &sides, &free) > 0 {
+            free.retain(|(_, n)| !self.parts.iter().any(|p| p.designator == *n));
+        }
+    }
+
+    /// Gives parts without a name the one that can only be meant for them. How many it
+    /// were.
+    fn name(&mut self, library: &Library, sides: &[Vec<Shape>], free: &[(&Writing, String)]) -> usize {
         let gap = |n: usize, at: Point| sides[n].iter().map(|s| s.distance_to(at)).fold(f64::INFINITY, f64::min);
         let open: Vec<usize> = (0..self.parts.len()).filter(|n| self.parts[*n].designator.is_empty()).collect();
         let mut claims: BTreeMap<usize, Vec<&str>> = BTreeMap::new();
-        for (w, name) in &free {
+        for (w, name) in free {
             let fits = |n: &&usize| {
                 let p = &self.parts[**n];
                 p.fit.layer == w.layer && may_be_called(library.types[p.ty].def.class, name)
@@ -37,18 +50,8 @@ impl Finder<'_> {
                 claims.entry(*n).or_default().push(name);
             }
         }
-        let twice: Vec<&str> = {
-            let mut all: Vec<&str> = free.iter().map(|(_, n)| n.as_str()).collect();
-            all.sort_unstable();
-            all.windows(2).filter(|w| w[0] == w[1]).map(|w| w[0]).collect()
-        };
-        for (n, names) in claims {
-            if let [name] = names[..]
-                && !twice.contains(&name)
-            {
-                self.parts[n].designator = name.to_string();
-            }
-        }
+        let single = claims.into_iter().filter_map(|(n, names)| if let [name] = names[..] { Some((n, name)) } else { None });
+        single.map(|(n, name)| self.parts[n].designator = name.to_string()).count()
     }
 
     /// Parts that only their pads tell of.

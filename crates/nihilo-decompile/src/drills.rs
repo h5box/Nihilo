@@ -2,6 +2,7 @@
 //! not state, files with another origin, mirrored and foreign ones.
 
 use crate::excellon::{Format, Hole, read_as};
+use crate::geometry::distance;
 use crate::gerber::{Form, Image};
 use crate::layers::{DrillFile, SIDES, side_name};
 use nihilo_geom::{Grid, Point, Rect, bounds};
@@ -41,7 +42,7 @@ impl Spots {
 
     fn hit(&self, p: Point) -> bool {
         let near = self.grid.near(&Rect { min: p, max: p }.grown(NEAR_MM));
-        near.iter().any(|i| crate::geometry::distance(self.at[*i], p) <= NEAR_MM)
+        near.iter().any(|i| distance(self.at[*i], p) <= NEAR_MM)
     }
 
     /// Share of the holes that sit in the middle of a pad.
@@ -73,11 +74,7 @@ impl Spots {
         for h in &shifted {
             let p = middle(h);
             let near = self.grid.near(&Rect { min: p, max: p }.grown(NEAR_MM));
-            if let Some(q) = near
-                .iter()
-                .map(|i| self.at[*i])
-                .min_by(|a, b| crate::geometry::distance(*a, p).total_cmp(&crate::geometry::distance(*b, p)))
-            {
+            if let Some(q) = near.iter().map(|i| self.at[*i]).min_by(|a, b| distance(*a, p).total_cmp(&distance(*b, p))) {
                 rest = (rest.0 + q.0 - p.0, rest.1 + q.1 - p.1, rest.2 + 1.0);
             }
         }
@@ -160,6 +157,51 @@ pub fn fit(files: &mut [DrillFile], copper: [&Image; 2], notes: &mut Diags) -> R
     if errors.0.is_empty() { one_side_off(files, copper) } else { Err(errors) }
 }
 
+/// Holes of one size that overlap in a straight row are a slot, written by a program that
+/// knows none.
+pub fn slots(holes: Vec<Hole>) -> Vec<Hole> {
+    let mut grid = Grid::new(2.0);
+    for h in &holes {
+        grid.insert(Rect { min: h.from, max: h.from });
+    }
+    let mut taken = vec![false; holes.len()];
+    let mut out = Vec::new();
+    for (i, h) in holes.iter().enumerate() {
+        if std::mem::replace(&mut taken[i], true) {
+            continue;
+        }
+        let row = overlapping(&holes, &grid, i, &mut taken);
+        let far = |from: Point| row.iter().map(|j| holes[*j].from).max_by(|a, b| distance(*a, from).total_cmp(&distance(*b, from)));
+        let from = far(h.from).unwrap_or(h.from);
+        let to = far(from).unwrap_or(h.to);
+        if row.len() > 1 && row.iter().all(|j| nihilo_geom::point_segment(holes[*j].from, from, to) < 0.05) {
+            out.push(Hole { from, to, ..h.clone() });
+        } else {
+            out.extend(row.iter().map(|j| holes[*j].clone()));
+        }
+    }
+    out
+}
+
+/// A hole and all that overlap it, or overlap such a one.
+fn overlapping(holes: &[Hole], grid: &Grid, first: usize, taken: &mut [bool]) -> Vec<usize> {
+    let h = &holes[first];
+    let like = |o: &Hole| o.from == o.to && (o.diameter - h.diameter).abs() < 0.01 && o.plated == h.plated;
+    let mut row = vec![first];
+    let mut next = 0;
+    while like(h) && next < row.len() {
+        let p = holes[row[next]].from;
+        for j in grid.near(&Rect { min: p, max: p }.grown(h.diameter)) {
+            if !taken[j] && like(&holes[j]) && distance(p, holes[j].from) < 0.95 * h.diameter {
+                taken[j] = true;
+                row.push(j);
+            }
+        }
+        next += 1;
+    }
+    row
+}
+
 /// Reads the text with other formats until the holes meet pads.
 fn other_format(text: &str, format: Format, spots: &Spots) -> Option<(Vec<Hole>, Format, String)> {
     let others = [format.mm, if format.mm == 1.0 { 25.4 } else { 1.0 }];
@@ -234,7 +276,7 @@ mod tests {
     }
 
     fn all_fit(files: &[DrillFile]) -> bool {
-        files.iter().all(|f| f.holes.len() == 7 && f.holes.iter().zip(PLACES).all(|(h, p)| crate::geometry::distance(h.from, p) < 0.01))
+        files.iter().all(|f| f.holes.len() == 7 && f.holes.iter().zip(PLACES).all(|(h, p)| distance(h.from, p) < 0.01))
     }
 
     #[test]
@@ -253,6 +295,19 @@ mod tests {
             fit(&mut files, [&copper(false), &copper(false)], &mut notes).unwrap();
             assert!(all_fit(&files), "{head}: {:?}\n{notes:?}", files[0].holes);
         }
+    }
+
+    #[test]
+    fn slots_of_overlapping_holes() {
+        let hole = |x: f64, y: f64, diameter: f64| Hole { from: (x, y), to: (x, y), diameter, plated: None, function: None };
+        let row: Vec<Hole> = [0.0, 1.2, 0.6].map(|x| hole(x, 5.0, 1.0)).into();
+        let corner: Vec<Hole> = [(10.0, 0.0), (10.6, 0.0), (10.6, 0.6)].map(|(x, y)| hole(x, y, 1.0)).into();
+        // Two sizes, and neighbours that do not touch.
+        let others = vec![hole(20.0, 0.0, 1.0), hole(20.6, 0.0, 0.6), hole(30.0, 0.0, 1.0), hole(31.0, 0.0, 1.0)];
+        let found = slots([row, corner.clone(), others.clone()].concat());
+        assert_eq!(found.len(), 8, "{found:?}");
+        assert_eq!((found[0].from.0.min(found[0].to.0), found[0].from.0.max(found[0].to.0), found[0].diameter), (0.0, 1.2, 1.0));
+        assert_eq!(found[1..], [corner, others].concat());
     }
 
     #[test]
