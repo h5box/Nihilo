@@ -46,6 +46,12 @@ const CASES: &[Case] = &[
     case("", "mv a3, sp\naddi sp, a1, 2\nlw a4, 0(a1)\nat: lw a0, 4(sp)\nmv sp, a3", &["trap 4 {at} {cell+6}"], 0x55),
     // And after the chip had its say in the same block.
     case("", "mv a3, sp\naddi sp, a1, 2\nsw a0, 8(s1)\nat: lw a0, 4(sp)\nmv sp, a3", &["w4 40000008 55 0", "trap 4 {at} {cell+6}"], 0x55),
+    // Partly outside of the RAM, at both ends.
+    case("", "mv a3, sp\nli sp, 0x20000008\nlw a4, 4(sp)\nlw a0, -12(sp)\nmv sp, a3", &["r4 1ffffffc deadbeef 0"], 0xdeadbeef),
+    case("", "mv a3, sp\nli sp, 0x20000008\nsb a0, -9(sp)\nlh a4, 6(sp)\nmv sp, a3", &["w1 1fffffff 55 0"], 0x55),
+    case("", "mv a3, sp\nli sp, 0x20007ff8\nlw a4, 4(sp)\nlw a0, 8(sp)\nmv sp, a3", &["r4 20008000 deadbeef 0"], 0xdeadbeef),
+    case("", "mv a3, sp\nli sp, 0x20007ffc\nsb a0, 3(sp)\nlbu a0, 4(sp)\nmv sp, a3", &["r1 20008000 deadbeef 0"], 0xef),
+    case("", "mv a3, sp\nli sp, 0x20007ff8\nsw a0, 8(sp)\nlbu a0, 7(sp)\nmv sp, a3", &["w4 20008000 55 0"], 0x55),
     // The cell has kept its value.
     case("", "lw a0, 0(a1)", &[], 0x12345678),
     // Instructions that are none.

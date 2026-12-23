@@ -25,6 +25,11 @@ uint32_t kept[16];
 static uint32_t values[3 * REGISTERS];
 /* Most pointers begin in the middle of it. */
 static uint32_t ground[1024];
+/* Nobody needs the ends of the RAM: .data begins with this, and above the stack
+ * of the C code stays as much. */
+enum { EDGE = 256 };
+uint8_t first[EDGE] = {1};
+extern uint8_t _stack[];
 
 /* Goes to an address with these registers and interrupts on, after it has set the
  * timer. */
@@ -49,6 +54,9 @@ void caught(void);
 /* Fewer than 16 of them: by the order in which they come. */
 #define PUSH(n) "sw x" #n ", (x15)\n addi x15, x15, 4\n"
 #define PULL(n) "lw x" #n ", (x15)\n addi x15, x15, 4\n"
+
+/* As much as EDGE */
+__asm__(".text\n.globl main\nmain:\n addi sp, sp, -256\n j trials\n");
 
 __asm__(".text\n.globl throw_to, caught\nthrow_to:\n"
         "csrw mepc, a0\n"
@@ -96,10 +104,12 @@ static uint32_t value(void) {
         return (uint32_t)noise + some % 1024;
     if (kind == 11)
         return REG_PAGE + 2048;
-    return kind < 13 ? some : some % 16 - 8;
+    if (kind == 12)
+        return (uint32_t)(some & 4 ? first : _stack) + some / 8 % 16 * 4 - 32;
+    return kind == 13 ? some : some % 16 - 8;
 }
 
-int main(void) {
+__attribute__((noreturn, used)) void trials(void) {
     uint32_t places = 1;
     while (2 * places * ALIGNMENT <= (uint32_t)(noise_end - noise))
         places *= 2;
@@ -115,5 +125,5 @@ int main(void) {
         put(registers, sizeof registers);
     }
     put(ground, sizeof ground);
-    return 42;
+    leave(42);
 }

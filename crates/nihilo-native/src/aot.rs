@@ -32,6 +32,10 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
     let elf = Elf::parse(&bytes).map_err(unreadable)?;
     let functions = find(f, mcu, isa, &elf);
     let chunks = pack(&functions);
+    if chunks.len() > usize::from(u16::MAX) {
+        // The map of the image has 16 bits for the number of a function.
+        return Err(refused(format!("{} KiB are too much code", f.image.len() / 1024)).into());
+    }
 
     let head = head(mcu, isa, soc);
     let mut files = vec![("interpreter.c".to_string(), format!("{head}#include \"interp.c\"\n"))];
