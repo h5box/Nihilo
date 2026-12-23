@@ -90,7 +90,7 @@ fn only_these_do_no_harm() {
     let mut wanted = drawn("mcu", "PC4-PC5 PC5-PC6 PC6-PC7");
     wanted.extend(drawn("usb", "ldo.NC-ldo.VOUT ldo.NC-rcc1.A"));
     wanted.extend(drawn("buzzer", "bz.NC1-cb.A"));
-    wanted.insert(sorted("buzzer.bz.NC2".into(), "mcu.PC1".into()));
+    wanted.insert(sorted("buzzer.bz.NC2".into(), "mcu.PC0".into()));
     assert_eq!(harmless, wanted);
 }
 
@@ -110,6 +110,7 @@ fn every_part_and_every_joint() {
     // Resistors, ceramic capacitors and the button work either way round, plugs do not fit.
     assert_eq!(turned, ["buzzer.bz", "buzzer.dfly", "buzzer.q", "dled", "drx", "dtx", "env", "mcu", "oled", "usb.ldo", "usb.tvs"]);
     // Supply 7, chip 3, sensor 2, display 1, button 1, light 2, buzzer 6, divider 3, link 5.
+    // A test point is bare copper.
     assert_eq!(missing, 30);
     // Wired pins in the same order; the chip uses 12 of its 20.
     assert_eq!(open, 19 + (12 + 4) + (4 + 2) + 4 + 2 + 4 + 13 + 6 + (4 + 4 + 4));

@@ -15,6 +15,7 @@
 #define ALARM_ON 4000 /* 40.00 C */
 #define ALARM_OFF 3800
 #define TONE_HZ 2700
+#define BEEP_MS 500
 #define DEBOUNCE_MS 20
 #define SUPPLY_LOW_MV 4400
 #define WATCHDOG_MS 4000
@@ -22,7 +23,8 @@
 typedef enum { QUIET, SOUNDING, MUTED } alarm_state;
 
 static alarm_state alarm;
-static int sensor_error; /* reported once, not every second */
+static uint32_t beep_end; /* 0: no beep */
+static int sensor_error;  /* reported once, not every second */
 
 /* Supply of the board in front of the regulator, through the divider. */
 static uint32_t supply_mv(void) {
@@ -30,11 +32,16 @@ static uint32_t supply_mv(void) {
     return pin * ((BOARD_RTOP_OHMS + BOARD_RBOT_OHMS) / 100) / (BOARD_RBOT_OHMS / 100);
 }
 
+static void sound(bool on) {
+    hal_pwm_set(BOARD_TONE, on ? TONE_HZ : 0, 500);
+}
+
 static void set_alarm(alarm_state next) {
     if (next == alarm)
         return;
     alarm = next;
-    hal_pwm_set(BOARD_TONE, next == SOUNDING ? TONE_HZ : 0, 500);
+    beep_end = 0;
+    sound(next == SOUNDING);
     hal_uart_puts(BOARD_SERIAL, next == SOUNDING ? "ALARM\n" : next == MUTED ? "MUTED\n" : "OK\n");
 }
 
@@ -122,6 +129,11 @@ static void receive(void) {
         if (text_equal(line, "mute")) {
             if (alarm == SOUNDING)
                 set_alarm(MUTED);
+        } else if (text_equal(line, "beep")) {
+            if (alarm != SOUNDING) {
+                sound(true);
+                beep_end = (hal_millis() + BEEP_MS) | 1;
+            }
         } else if (text_equal(line, "version")) {
             hal_uart_puts(BOARD_SERIAL, BOARD_NAME " " BOARD_VERSION "\n");
         } else if (line[0]) {
@@ -144,6 +156,10 @@ int main(void) {
         uint32_t now = hal_millis();
         hal_watchdog_feed();
         receive();
+        if (beep_end && (int32_t)(now - beep_end) >= 0) {
+            beep_end = 0;
+            sound(false);
+        }
         if (button_pressed(now) && alarm == SOUNDING)
             set_alarm(MUTED);
         if ((int32_t)(now - next) >= 0) {
