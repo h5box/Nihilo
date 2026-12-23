@@ -114,7 +114,7 @@ function compare(data, [place, scale, text], where) {
 /** Inside the page: all that shows data, and digits that do not say where they
  *  come from. */
 function collect(root) {
-  const all = (name) => [...root.querySelectorAll(`[${name}]`)].map((e) => [e.getAttribute(name), Number(e.dataset.scale ?? 0), e.textContent]);
+  const all = (name) => [...root.querySelectorAll(`[${name}]`)].map((e) => [e.getAttribute(name), Number(e.dataset.scale ?? 0), e.textContent, e.dataset.piece]);
   const loose = [];
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
@@ -134,7 +134,11 @@ const shownText = (t) => t.replace(/[\u2400-\u2421\ufffd\n\t]/g, "");
 
 function judge(data, seen, where) {
   seen.from.forEach((x) => compare(data, x, where));
-  for (const [place, , text] of seen.text) if (shownText(text) !== plainText(at(data, place))) wrong(where, place, JSON.stringify(at(data, place)), "shown as", JSON.stringify(text));
+  for (const [place, , text, piece] of seen.text) {
+    const whole = at(data, place);
+    const told = piece === undefined ? whole : whole.split(" ")[piece];
+    if (shownText(text) !== plainText(told)) wrong(where, place, JSON.stringify(told), "shown as", JSON.stringify(text));
+  }
   for (const [place, , text] of seen.count) if (Number(text) !== at(data, place).length) wrong(where, place, "has", at(data, place).length, "shown as", text);
   for (const text of seen.loose) wrong(where, "a number without origin:", JSON.stringify(text));
   for (const text of seen.broken) wrong(where, "broken text in", text);

@@ -194,6 +194,11 @@ const TEXTS = {
     broken: "broken",
     open: "not yet decided",
     measured: "measured: {value}",
+    seen_at: "at {at}",
+    seen_pixels: "{n} pixels",
+    seen_pixels_at: "{n} pixels at {at}",
+    seen_not_received: "not received",
+    seen_not_reached: "not reached",
     as_written: "As written in the source",
 
     between: "between {min} and {max}",
@@ -637,6 +642,11 @@ const TEXTS = {
     broken: "未兑现",
     open: "尚无结论",
     measured: "实测：{value}",
+    seen_at: "{at} 时收到",
+    seen_pixels: "{n} 个像素点亮",
+    seen_pixels_at: "{at} 时 {n} 个像素点亮",
+    seen_not_received: "没有收到",
+    seen_not_reached: "没有运行到这一步",
     as_written: "源文件中的写法",
 
     between: "在 {min} 与 {max} 之间",

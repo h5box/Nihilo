@@ -576,7 +576,7 @@ function promisesCard() {
       if (mark.dataset.now === now) return;
       mark.dataset.now = now;
       put(mark, icon(now), el("span", { class: "sr" }, say(open ? "open" : p.passed ? "kept" : "broken")));
-      put(result, open ? say("open") : [say(p.passed ? "kept" : "broken"), p.measured && [comma(), say("measured", { value: raw(`${path}.promises.${p.i}.measured`) })]]);
+      put(result, open ? say("open") : [say(p.passed ? "kept" : "broken"), p.measured && [comma(), say("measured", { value: measured(`${path}.promises.${p.i}.measured`) })]]);
     });
     return el("li", null, mark, el("div", null,
       el("p", null, promiseText(p, `${path}.promises.${p.i}`), r.devices.length > 1 && [space(), say("promise_on", { n: live(plain(p.device + 1)) })]), result));
@@ -584,6 +584,17 @@ function promisesCard() {
   return card(el("h3", null, say("promises_title")),
     rows.length ? el("ul", { class: "promises" }, rows) : el("p", { class: "muted" }, say("promises_none")),
     rows.length > 0 && fold("source", say("as_written"), el("ul", { class: "source" }, items.map((p) => el("li", null, raw(`${path}.promises.${p.i}.text`))))));
+}
+
+/** What the simulator saw. Its words are told in the language of the reader. */
+function measured(path) {
+  const text = at(path);
+  const seen = `seen_${keyOf(text)}`;
+  if (has(seen)) return say(seen);
+  if (/^at \S+$/.test(text)) return say("seen_at", { at: piece(path, 1) });
+  if (/^\S+ pixels$/.test(text)) return say("seen_pixels", { n: piece(path, 0) });
+  if (/^\S+ pixels at \S+$/.test(text)) return say("seen_pixels_at", { n: piece(path, 0), at: piece(path, 3) });
+  return raw(path);
 }
 
 function promiseText(p, path) {

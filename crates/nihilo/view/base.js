@@ -138,6 +138,9 @@ function num(path, how, ...more) {
 /** A name or text of the data, exactly as it is there. */
 const raw = (path, props) => el("span", { ...props, "data-text": path }, visible(at(path) ?? ""));
 
+/** One word of such a text. */
+const piece = (path, i) => el("span", { class: "n", "data-text": path, "data-piece": i }, visible(at(path).split(" ")[i]));
+
 /** What depends on the reader's choices, such as the time on a slider. */
 const live = (text) => el("span", { class: "n", "data-live": "" }, text);
 
