@@ -322,6 +322,8 @@ fn other_values_for_parts_that_are_declared_elsewhere() {
     let value = |path: &str| d.parts[d.part_by_path(path).unwrap()].value.unwrap().value;
     assert_eq!(["m.x.r", "m.y.r", "n.x.r", "n.y.r", "mcu.c_vdd"].map(value), [4.7e3, 2.2e3, 1e3, 10e3, 1e-5]);
     assert_eq!(d.parts[d.part_by_path("n.y.r").unwrap()].source.mpn, "R-10K");
+    let note = d.notes.iter().find(|n| n.subject == ["mcu.c_vdd"]).unwrap();
+    assert_eq!(note.message, "added 100nF from mcu.VDD to ground; the source makes it 10uF");
 
     for (more, code, about) in [
         ("value m.x.r 1.5k", "E032", "the nearest stocked values are 1kΩ and 2.2kΩ"),
