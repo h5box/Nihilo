@@ -1,0 +1,397 @@
+/* circuit_tables.h - what src/circuit.rs generates for one design, and the
+ * element models its solvers are made of. The equations are those of analog.md.
+ *
+ * Every unknown has a position in one long vector, cluster after cluster: first
+ * the free nodes in the order in which they are eliminated, then the currents of
+ * the coils, then a copy of every supply node the cluster sees as a fixed
+ * voltage. Position 0 is ground and always holds 0. Cluster 0 is the supply
+ * cluster.
+ */
+#ifndef NH_CIRCUIT_TABLES_H
+#define NH_CIRCUIT_TABLES_H
+
+#include "nh_circuit.h"
+#include "nh_math.h"
+
+/* ------------------------------------------------------- one implicit step */
+
+/* A straight piece of a characteristic: i = g v + k. */
+typedef struct nh_line {
+    double g, k;
+} nh_line;
+/* The same over two voltages: i = g1 v1 + g2 v2 + k. */
+typedef struct nh_plane {
+    double g1, g2, k;
+} nh_plane;
+
+/* Everything a solver works on starts at the first entry of its own cluster. The
+ * time derivative at the end of the step is rate (y - x) - back (x - x1), where x
+ * and x1 are the values at the last two points. */
+typedef struct nh_step {
+    double rate, back;     /* 1/s */
+    double per_span;       /* 1 / length of the step before, 1/s */
+    const double *past;    /* rate x + back (x - x1) */
+    const double *siemens; /* from each free node to fixed voltages through pins .. */
+    const double *amps;    /* .. and what flows into it from there at 0 V */
+    const nh_line *ties;   /* pins between two nodes of the cluster */
+    const double *card;    /* constants of the elements */
+    const double *inner;   /* voltage inside each capacitor at the last point */
+    const double *took;    /* charge it took in the step before */
+    double *y;             /* in: forecast, out: solution */
+    double *inner_next, *took_next;
+    double *meters; /* what is measured, at the end of the step */
+} nh_step;
+
+/* Newton's rounds, 0 when they did not get anywhere. */
+typedef int nh_solver(const nh_step *s);
+
+#define NH_ROUNDS 20
+/* Solved when no node moves by more than this. */
+#define NH_STILL 10e-6
+/* The curvature of a junction is 1/(2 n Vt), so after a move below 400 uV the next
+ * one stays below NH_STILL and need not be computed. */
+#define NH_NEAR 400e-6
+
+/* ----------------------------------------------------------- element models */
+
+/* Constants of the elements, prepared from parameters and temperature. */
+typedef struct nh_junction {
+    double is;       /* A */
+    double per_volt; /* 1 / (n Vt) */
+    double per_rs;   /* 1 / rs */
+    double scale;    /* n Vt / rs */
+    double shift;    /* ln(is / scale) + is / scale */
+} nh_junction;
+typedef struct nh_diode {
+    nh_junction forward;
+    double cj;
+    double bv, per_rbv; /* bv is huge without a breakdown */
+} nh_diode;
+typedef struct nh_fet {
+    double vto, kp, lambda, rds;
+    double cgs, cgd, cds;
+    nh_junction body;
+} nh_fet;
+typedef struct nh_ldo {
+    double volts, line;
+    double per_out, per_drop; /* 1 / out_ohms, 1 / dropout_ohms */
+    double dropout_volts;
+    double limit, shorted, per_volts; /* per_volts is 0 without foldback */
+    double iq;
+    double ramp; /* 0..1, set for every step */
+} nh_ldo;
+typedef struct nh_store {
+    double farads, per_half, esr; /* per_half is 0 for a constant capacitance */
+} nh_store;
+typedef struct nh_coil {
+    double henries, dcr;
+} nh_coil;
+typedef struct nh_supply {
+    double volts, siemens;
+} nh_supply;
+typedef struct nh_sink {
+    double amps, per_volt;
+} nh_sink;
+
+#define NH_VT 25.69e-3
+#define NH_BREAKDOWN 50e-3
+#define NH_CHANNEL 39e-3
+#define NH_IQ_VOLTS 0.5
+
+/* i = is (exp((v - rs i) / (n Vt)) - 1) */
+static inline nh_line nh_forward(const nh_junction *d, double v) {
+    double z = d->shift + v * d->per_volt;
+    if (z < -40)
+        return (nh_line){0, -d->is};
+    double w = nh_omega(z), g = w / (1 + w) * d->per_rs;
+    return (nh_line){g, w * d->scale - d->is - g * v};
+}
+
+/* Without the junction capacitance. */
+static inline nh_line nh_conduct(const nh_diode *d, double v) {
+    nh_line l = nh_forward(&d->forward, v);
+    double u = (-v - d->bv) / NH_BREAKDOWN;
+    if (u > -40) {
+        double slope, i = -NH_BREAKDOWN * d->per_rbv * nh_softplus(u, &slope), g = d->per_rbv * slope;
+        l.g += g;
+        l.k += i - g * v;
+    }
+    return l;
+}
+
+/* Current from drain to source of an n-channel transistor over vgs and vds.
+ * `side` is where it saturated the last time: Newton's method would jump back and
+ * forth between the two flat ends for ever, so between them it looks at the steep
+ * middle first. */
+static inline nh_plane nh_channel(const nh_fet *m, double vgs, double vds, int *side) {
+    if (*side * vds < 0) {
+        vgs -= vds;
+        vds = 0;
+    }
+    bool swapped = vds < 0;
+    double g = vgs, d = vds;
+    if (swapped) {
+        g = vgs - vds;
+        d = -vds;
+    }
+    *side = 0;
+    double u = (g - m->vto) / (2 * NH_CHANNEL);
+    if (u < -17)
+        return (nh_plane){0, 0, 0};
+    double slope, vov = 2 * NH_CHANNEL * nh_softplus(u, &slope), up = 1 + m->lambda * d;
+    double s, s_vov, s_d; /* conductance of the channel and its derivatives */
+    if (d < vov) {
+        s = m->kp * (vov - d / 2) * up;
+        s_vov = m->kp * up;
+        s_d = m->kp * (m->lambda * (vov - d / 2) - up / 2);
+    } else {
+        double half = m->kp / 2 * vov, per = 1 / d;
+        s = half * vov * up * per;
+        s_vov = 2 * half * up * per;
+        s_d = -half * vov * per * per;
+        *side = swapped ? -1 : 1;
+    }
+    double share = 1 / (1 + m->rds * s), by_s = d * share * share;
+    double i = s * d * share, gm = by_s * s_vov * slope, gds = s * share + by_s * s_d;
+    double k = i - gm * g - gds * d;
+    if (swapped)
+        return (nh_plane){-gm, gm + gds, -k};
+    return (nh_plane){gm, gds, k};
+}
+
+/* Output current of a regulator over vin and vout. The four straight pieces are
+ * joined without rounding; `zone` as in nh_channel(). */
+enum { NH_REG_OFF, NH_REG_ON, NH_REG_DROPOUT, NH_REG_LIMIT };
+static inline int nh_regulator_zone(const nh_ldo *l, double vin, double vout) {
+    double i = (l->ramp * (l->volts + l->line * (vin - l->volts)) - vout) * l->per_out;
+    int zone = NH_REG_ON;
+    double drop = (vin - l->dropout_volts - vout) * l->per_drop;
+    if (drop < i) {
+        i = drop;
+        zone = NH_REG_DROPOUT;
+    }
+    double share = l->per_volts == 0 || vout * l->per_volts > 1 ? 1 : vout < 0 ? 0 : vout * l->per_volts;
+    if (l->shorted + (l->limit - l->shorted) * share < i) {
+        i = l->shorted + (l->limit - l->shorted) * share;
+        zone = NH_REG_LIMIT;
+    }
+    return i > 0 ? zone : NH_REG_OFF;
+}
+static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, int *zone) {
+    int z = nh_regulator_zone(l, vin, vout);
+    if ((z == NH_REG_OFF && *zone == NH_REG_LIMIT) || (z == NH_REG_LIMIT && *zone == NH_REG_OFF)) {
+        double target = l->ramp * (l->volts + l->line * (vin - l->volts));
+        z = (target - vout) * l->per_out < (vin - l->dropout_volts - vout) * l->per_drop ? NH_REG_ON : NH_REG_DROPOUT;
+    }
+    *zone = z;
+    switch (z) {
+    case NH_REG_ON:
+        return (nh_plane){l->ramp * l->line * l->per_out, -l->per_out, l->ramp * l->volts * (1 - l->line) * l->per_out};
+    case NH_REG_DROPOUT:
+        return (nh_plane){l->per_drop, -l->per_drop, -l->dropout_volts * l->per_drop};
+    case NH_REG_LIMIT: {
+        double slope = (l->limit - l->shorted) * l->per_volts;
+        if (l->per_volts == 0 || vout * l->per_volts > 1)
+            return (nh_plane){0, 0, l->limit};
+        return vout < 0 ? (nh_plane){0, 0, l->shorted} : (nh_plane){0, slope, l->shorted};
+    }
+    default:
+        return (nh_plane){0, 0, 0};
+    }
+}
+
+/* amps clamp(v per_volt, 0, 1) */
+enum { NH_SINK_NONE, NH_SINK_SLOPE, NH_SINK_FULL };
+static inline int nh_sink_zone(double per_volt, double v) {
+    double share = v * per_volt;
+    return share <= 0 ? NH_SINK_NONE : share < 1 ? NH_SINK_SLOPE : NH_SINK_FULL;
+}
+static inline nh_line nh_fade(double amps, double per_volt, double v, int *zone) {
+    int z = nh_sink_zone(per_volt, v);
+    if (*zone >= 0 && z + *zone == NH_SINK_FULL && z != *zone)
+        z = NH_SINK_SLOPE;
+    *zone = z;
+    return z == NH_SINK_SLOPE ? (nh_line){amps * per_volt, 0} : (nh_line){0, z == NH_SINK_FULL ? amps : 0};
+}
+
+/* Charge that flows into a capacitor while the voltage inside it goes from `from`
+ * to v, and its capacitance there. */
+typedef struct nh_charge {
+    double coulombs, farads;
+} nh_charge;
+static inline nh_charge nh_fill(const nh_store *c, double from, double v) {
+    if (c->per_half == 0)
+        return (nh_charge){c->farads * (v - from), c->farads};
+    double a = v * c->per_half, b = from * c->per_half, d = a - b, one = 1 + a * b, angle;
+    if (fabs(d) < 0.05 * one) {
+        /* atan a - atan b = atan((a - b) / (1 + a b)) */
+        double t = d / one, t2 = t * t;
+        angle = t * (1 - t2 * (1.0 / 3 - t2 * (0.2 - t2 * (1.0 / 7))));
+    } else {
+        angle = nh_atan(a) - nh_atan(b);
+    }
+    return (nh_charge){c->farads / c->per_half * angle, c->farads / (1 + a * a)};
+}
+
+/* ----------------------------------------------------------------- tables */
+
+typedef enum {
+    NH_RESISTOR,
+    NH_CAPACITOR,
+    NH_INDUCTOR,
+    NH_DIODE,
+    NH_NMOS,
+    NH_PMOS,
+    NH_LDO,
+    NH_SWITCH,
+    NH_SUPPLY,
+    NH_LOAD
+} nh_element_kind;
+
+typedef struct nh_element_def {
+    uint8_t kind;
+    bool harness;
+    int part;
+    int param;   /* number of its first parameter */
+    int card;    /* first of its constants */
+    int cluster; /* -1: between fixed nodes, never used */
+    int at[4];   /* positions of its nodes */
+    int slot;    /* number among the capacitors or among the regulators, or -1 */
+    /* For clusters in closed form: meters for its current, the voltage across it
+     * and its heat, or -1. */
+    int amps, volts, heat;
+} nh_element_def;
+
+/* What is measured in a cluster. The meters of a cluster stand in this order; the
+ * first four kinds are added up over time. */
+typedef enum {
+    NH_AMPS,   /* A, first element of the part, or all that enters its supply pin */
+    NH_HEAT,   /* W, in the part */
+    NH_SOURCE, /* A, delivered by supplies */
+    NH_POWER,  /* W, delivered by supplies */
+    NH_VOLTS,  /* V, across the first element of the part, or its supply */
+    NH_DRAW    /* A, leaves a supply node into this cluster; one for each of its rails */
+} nh_meter_kind;
+typedef struct nh_meter_def {
+    uint8_t kind;
+    bool magnitude; /* the direction of the current means nothing */
+    int part;
+    int gauge;   /* or -1 */
+    int cluster; /* -1: a load on a supply node */
+} nh_meter_def;
+
+/* A quantity whose peak is reported: the sum of some meters. Two for each part,
+ * amperes and heat, and one for the current of all supplies. */
+typedef struct nh_gauge_def {
+    int meters, meter_count; /* in nh_design.gauge_meters */
+} nh_gauge_def;
+
+typedef struct nh_cluster_def {
+    nh_solver *solve;
+    int at, nodes, coils, rails; /* first position, and how many of each */
+    int card;
+    int elements, element_count;
+    int stores, store_count;
+    int meters, meter_count, summed; /* the first `summed` are added up over time */
+    int ties, tie_count;
+    int watches, watch_count;
+    int pins, pin_count; /* in nh_design.cluster_pins */
+    bool simple;         /* one net whose equation has a closed solution */
+} nh_cluster_def;
+
+/* Something that switches when a voltage crosses a level: an input cell, the
+ * power-up of a part, the enable of a regulator. The voltage is that at `at` above
+ * `ground`, the levels are ratio (supply - ground) + volts. */
+typedef enum { NH_CELL, NH_POWERED, NH_ENABLE } nh_watch_kind;
+typedef struct nh_watch_def {
+    uint8_t kind;
+    int index; /* pin, part or element */
+    int cluster;
+    int at, ground, supply;
+    double up_ratio, up_volts, down_ratio, down_volts;
+} nh_watch_def;
+
+/* A path through a pin between two nodes of one cluster. */
+typedef struct nh_tie_def {
+    int pin;
+    int from, to; /* positions */
+} nh_tie_def;
+
+typedef struct nh_pin_def {
+    const char *name; /* with the path of its part */
+    int part, net, cluster;
+    int at;                   /* position of its net */
+    int high, low;            /* positions of the nets of its supply and ground pins */
+    double high_volts;        /* of the ideal source without a supply pin, else 0 */
+    double drive, pull, leak; /* S */
+    double farads;            /* pin and its share of the trace */
+    double ceiling;           /* protection starts this much above `high` or `low` */
+    bool guard_low, guard_supply, guard_fixed;
+    bool harness, digital, open_drain;
+    bool supplied;           /* `high` is a supply pin: tell how far above it goes */
+    bool bus;                /* belongs to an I2C port */
+    int tie_high, tie_low;   /* or -1 */
+    int heat, enters;        /* meters: heat of the part, current into its supply pin; or -1 */
+    int draw_high, draw_low; /* meters of what it takes from there, or -1 */
+    int watch;               /* its input cell, or -1 */
+    int load;                /* or -1 */
+} nh_pin_def;
+
+/* A supply pin that a model may load. */
+typedef struct nh_load_def {
+    int pin, part;
+    int tap;        /* number of the supply node it draws from, or -1 */
+    int tie;        /* or -1 */
+    int amps, heat; /* meters or -1 */
+} nh_load_def;
+
+typedef struct nh_net_def {
+    const char *name;
+    int at, cluster; /* cluster -1: ground */
+    double volts;    /* nominal voltage of a supply net, else 0 */
+    int cell;        /* watch of the first pin with an input, or -1 */
+    double swing;    /* nominal voltage of that pin */
+} nh_net_def;
+
+typedef struct nh_part_def {
+    const char *name;
+    int pins, pin_count;
+    int watch; /* its power-up, or -1 for parts that are always on */
+    int params, param_count;
+} nh_part_def;
+
+/* A supply node that signal clusters or loads draw from. */
+typedef struct nh_tap_def {
+    int at;
+    int copies, copy_count;  /* in nh_design.tap_copies: positions of the copies */
+    int stores, store_count; /* in nh_design.tap_stores: capacitors on it, as elements */
+    int loads, load_count;   /* in nh_design.tap_loads */
+} nh_tap_def;
+
+typedef struct nh_circuit_def {
+    int positions, clusters, elements, cards, stores, meters, gauges, ties, watches, pins, loads, nets, parts, taps;
+    int params, regulators;
+    const nh_cluster_def *cluster;
+    const nh_element_def *element;
+    const nh_meter_def *meter;
+    const nh_gauge_def *gauge;
+    const nh_tie_def *tie;
+    const nh_watch_def *watch;
+    const nh_pin_def *pin;
+    const nh_load_def *load;
+    const nh_net_def *net;
+    const nh_part_def *part;
+    const nh_tap_def *tap;
+    const int *gauge_meters, *cluster_pins, *tap_copies, *tap_stores, *tap_loads;
+    const int *param_element; /* element each parameter belongs to */
+    const int *store;         /* element of each capacitor */
+    const int *net_of;        /* net at each position, or -1 */
+    const int *cluster_of;    /* cluster of each position */
+    const int *tap_of;        /* tap behind each copy, or -1 */
+    const int *coil_at;       /* element whose current lies at each position, or -1 */
+    const char *const *node;  /* name of each position, for messages */
+} nh_circuit_def;
+
+extern const nh_circuit_def nh_design;
+
+#endif

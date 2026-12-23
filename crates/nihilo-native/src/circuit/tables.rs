@@ -1,0 +1,538 @@
+//! The constant tables behind `nh_design`, see `rt/circuit_tables.h`.
+
+use super::plan::{Guard, Load, MeterKind, Plan, TieKind, WatchKind, has_cell};
+use super::solver::{body, card_size};
+use crate::number::values;
+use nihilo_ir::{ElementKind, NetKind, PinKind, Threshold};
+use std::collections::BTreeMap;
+use std::fmt::Write;
+
+/// Protection conducts this far below ground and above the supply, V.
+const GUARD_VOLTS: f64 = 0.65;
+const DRIVE_OHMS: f64 = 40.0;
+const PULL_OHMS: f64 = 45e3;
+/// Lowest resistance of anything, ohms.
+const LEAST_OHMS: f64 = 1e-3;
+
+/// The whole generated file.
+pub fn source(plan: &Plan) -> String {
+    let mut out = String::from("/* Tables and solvers of one circuit, made by Nihilo. */\n#include \"circuit_tables.h\"\n\n");
+    let solvers = solvers(plan, &mut out);
+    let mut t = Tables { plan, out, first: First::of(plan) };
+    t.elements();
+    t.meters();
+    t.gauges();
+    t.ties();
+    t.watches();
+    t.pins();
+    t.loads();
+    t.nets();
+    t.parts();
+    t.taps();
+    t.positions();
+    t.clusters(&solvers);
+    t.design();
+    t.out
+}
+
+/// Writes every solver once and returns the name of the one each cluster uses.
+fn solvers(plan: &Plan, out: &mut String) -> Vec<String> {
+    let mut known: BTreeMap<String, String> = BTreeMap::new();
+    let mut names = Vec::new();
+    for (k, c) in plan.clusters.iter().enumerate() {
+        if c.nodes.is_empty() {
+            names.push("0".into());
+            continue;
+        }
+        let body = body(plan, k);
+        let name = known.entry(body).or_insert_with_key(|body| {
+            let nodes: Vec<&str> = c.nodes.iter().map(|n| plan.names[*n].as_str()).collect();
+            let _ = writeln!(out, "/* {} */", comment(&nodes.join(", ")));
+            let _ = writeln!(out, "static int solve_{k}(const nh_step *s)\n{{");
+            let mut depth = 1;
+            for line in body.lines() {
+                depth -= line.starts_with('}') as usize;
+                let _ = writeln!(out, "{}{line}", "    ".repeat(depth));
+                depth += line.ends_with('{') as usize;
+            }
+            out.push_str("}\n\n");
+            format!("solve_{k}")
+        });
+        names.push(name.clone());
+    }
+    names
+}
+
+/// First number of each cluster among cards, capacitors.
+struct First {
+    card: Vec<usize>,
+    store: Vec<usize>,
+    regulators: usize,
+}
+
+impl First {
+    fn of(plan: &Plan) -> First {
+        let mut f = First { card: vec![0], store: vec![0], regulators: 0 };
+        for c in &plan.clusters {
+            let elements = &plan.elements[c.elements.clone()];
+            f.card.push(f.card[f.card.len() - 1] + elements.iter().map(|e| card_size(e.kind)).sum::<usize>());
+            f.store.push(f.store[f.store.len() - 1] + elements.iter().filter(|e| e.kind == ElementKind::Capacitor).count());
+            f.regulators += elements.iter().filter(|e| e.kind == ElementKind::Ldo).count();
+        }
+        f
+    }
+}
+
+struct Tables<'p, 'd> {
+    plan: &'p Plan<'d>,
+    out: String,
+    first: First,
+}
+
+impl Tables<'_, '_> {
+    /// An array of rows. C has no empty ones.
+    fn table(&mut self, kind: &str, name: &str, rows: &[String]) {
+        let _ = writeln!(self.out, "static const {kind} {name}[] = {{");
+        if rows.is_empty() {
+            self.out += "    {0},\n";
+        }
+        for r in rows {
+            let _ = writeln!(self.out, "    {r},");
+        }
+        self.out += "};\n";
+    }
+    fn numbers(&mut self, name: &str, numbers: &[i64]) {
+        let _ = write!(self.out, "static const int {name}[] = {{");
+        for (i, n) in numbers.iter().enumerate() {
+            let _ = write!(self.out, "{}{n},", if i % 20 == 0 { "\n    " } else { " " });
+        }
+        if numbers.is_empty() {
+            self.out += "0";
+        }
+        self.out += "\n};\n";
+    }
+
+    fn elements(&mut self) {
+        let p = self.plan;
+        let mut rows = Vec::new();
+        let (mut card, mut store, mut regulator) = (0, 0, 0);
+        for e in &p.elements {
+            let part = &p.design.parts[e.part];
+            let before = values(&part.elements[..e.index]).count();
+            let param = p.numbers.first_param(e.part) + before;
+            let (mut at, mut slot) = ([0; 4], -1);
+            let mut meters = [-1; 3];
+            if let Some(k) = e.cluster {
+                for (a, n) in at.iter_mut().zip(&e.nodes) {
+                    // Another cluster may watch the enable of a regulator.
+                    let seen = p.home(*n).is_none_or(|(home, _)| home == k || p.clusters[k].rails.contains(n));
+                    *a = if seen { p.position(k, *n) } else { 0 };
+                }
+                slot = match e.kind {
+                    ElementKind::Capacitor => store,
+                    ElementKind::Ldo => regulator,
+                    _ => -1,
+                };
+                let measured = |kind| if e.measured { p.meter(k, kind) } else { None };
+                let enters = (0..e.nodes.len()).any(|t| p.is_supply_terminal(e, t));
+                let amps = if enters { p.meter(k, MeterKind::Amps(e.part)) } else { measured(MeterKind::Amps(e.part)) };
+                meters = [number(amps), number(measured(MeterKind::Volts(e.part))), number(p.meter(k, MeterKind::Heat(e.part)))];
+            }
+            rows.push(format!(
+                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {}}}",
+                e.kind.name().to_uppercase(),
+                e.harness,
+                e.part,
+                number(e.cluster),
+                join(&at),
+                join(&meters)
+            ));
+            card += card_size(e.kind);
+            store += (e.kind == ElementKind::Capacitor) as i64;
+            regulator += (e.kind == ElementKind::Ldo) as i64;
+        }
+        self.table("nh_element_def", "elements", &rows);
+        let mut owner = vec![0; p.numbers.param_count()];
+        for (i, e) in p.elements.iter().enumerate() {
+            let elements = &p.design.parts[e.part].elements;
+            let first = p.numbers.first_param(e.part) + values(&elements[..e.index]).count();
+            for owner in &mut owner[first..first + e.kind.params().len()] {
+                *owner = i as i64;
+            }
+        }
+        self.numbers("param_element", &owner);
+        let stores = (0..p.elements.len()).filter(|i| p.elements[*i].kind == ElementKind::Capacitor && p.elements[*i].cluster.is_some());
+        self.numbers("stores", &stores.map(|i| i as i64).collect::<Vec<_>>());
+    }
+
+    fn meters(&mut self) {
+        let p = self.plan;
+        let parts = p.design.parts.len();
+        let mut rows = Vec::new();
+        for m in &p.meters {
+            let (kind, part) = match m.kind {
+                MeterKind::Amps(part) => ("AMPS", part),
+                MeterKind::Heat(part) => ("HEAT", part),
+                MeterKind::Source => ("SOURCE", 0),
+                MeterKind::Power => ("POWER", 0),
+                MeterKind::Volts(part) => ("VOLTS", part),
+                MeterKind::Draw(_) => ("DRAW", 0),
+            };
+            let magnitude = matches!(m.kind, MeterKind::Amps(part) if p.behaviour_supply(part).is_none());
+            let gauge = number(gauge(parts, m.kind));
+            rows.push(format!("{{NH_{kind}, {magnitude}, {part}, {gauge}, {}}}", number(m.cluster)));
+        }
+        self.table("nh_meter_def", "meters", &rows);
+    }
+
+    fn gauges(&mut self) {
+        let p = self.plan;
+        let parts = p.design.parts.len();
+        let (mut rows, mut list) = (Vec::new(), Vec::new());
+        for g in 0..2 * parts + 1 {
+            let first = list.len();
+            list.extend((0..p.meters.len()).filter(|m| gauge(parts, p.meters[*m].kind) == Some(g)).map(|m| m as i64));
+            rows.push(format!("{{{first}, {}}}", list.len() - first));
+        }
+        self.table("nh_gauge_def", "gauges", &rows);
+        self.numbers("gauge_meters", &list);
+    }
+
+    fn ties(&mut self) {
+        let p = self.plan;
+        let rows: Vec<String> =
+            p.ties.iter().map(|t| format!("{{{}, {}, {}}}", t.pin, p.position(t.cluster, t.from), p.position(t.cluster, t.to))).collect();
+        self.table("nh_tie_def", "ties", &rows);
+    }
+
+    fn watches(&mut self) {
+        let p = self.plan;
+        let mut rows = Vec::new();
+        for w in &p.watches {
+            let fixed = |volts| Threshold { ratio: 0.0, offset: volts };
+            let (kind, index, up, down) = match w.kind {
+                WatchKind::Cell(pin) => {
+                    let q = p.pin_def(p.pins[pin].r);
+                    let up = q.vih.unwrap_or(Threshold { ratio: 0.7, offset: 0.0 });
+                    let down = q.vil.unwrap_or(Threshold { ratio: 0.3, offset: 0.0 });
+                    ("CELL", pin, up, down)
+                }
+                WatchKind::Powered(part) => {
+                    let b = p.design.def(part).behavior.as_ref().unwrap();
+                    ("POWERED", part, fixed(b.supply_on), fixed(b.supply_off))
+                }
+                // The levels are parameters.
+                WatchKind::Enable(e) => ("ENABLE", e, fixed(0.0), fixed(0.0)),
+            };
+            let place = |n| w.cluster.map_or(0, |k| p.position(k, n));
+            rows.push(format!(
+                "{{NH_{kind}, {index}, {}, {}, {}, {}, {:?}, {:?}, {:?}, {:?}}}",
+                number(w.cluster),
+                place(w.at),
+                place(w.ground),
+                place(w.supply),
+                up.ratio,
+                up.offset,
+                down.ratio,
+                down.offset
+            ));
+        }
+        self.table("nh_watch_def", "watches", &rows);
+    }
+
+    fn watch(&self, kind: WatchKind) -> i64 {
+        number(self.plan.watches.iter().position(|w| w.kind == kind))
+    }
+
+    fn pins(&mut self) {
+        let p = self.plan;
+        let mut rows = Vec::new();
+        for (i, x) in p.pins.iter().enumerate() {
+            let q = p.pin_def(x.r);
+            let part = &p.design.parts[x.r.part];
+            let virt = p.design.def(x.r.part).is_virtual();
+            let home = p.home(x.net).map(|(k, _)| k);
+            let cell = has_cell(q) && home.is_some();
+            let place = |n: usize| if let (true, Some(k)) = (cell, home) { p.position(k, n) } else { 0 };
+            // A virtual part without a supply pin drives from an ideal source.
+            let ideal = if x.high.is_none() { part.params.get("volts").map_or(3.3, |v| v.value) } else { 0.0 };
+            let meter = |kind| if cell { number(p.meter(home.unwrap(), kind)) } else { -1 };
+            let tie = |kind| number(p.ties.iter().position(|t| t.pin == i && t.kind == kind));
+            let drives = q.kind.is_digital() && q.kind != PinKind::Input;
+            let ceiling = match x.guard {
+                Guard::Supply => GUARD_VOLTS,
+                Guard::Fixed(v) => v,
+                _ => 0.0,
+            };
+            let siemens = |ohms: Option<f64>, usual: f64| 1.0 / ohms.unwrap_or(usual).max(LEAST_OHMS);
+            rows.push(format!(
+                "{{{}, {}, {}, {}, {}, {}, {}, {ideal:?}, {:?}, {:?}, {:?}, {:?}, {ceiling:?}, {}, {}, {}, {virt}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}}}",
+                quoted(&p.design.pin_path(x.r)),
+                x.r.part,
+                x.net,
+                number(home),
+                p.home(x.net).map_or(0, |(k, _)| p.position(k, x.net)),
+                x.high.map_or(0, place),
+                place(x.low),
+                if drives { siemens(q.drive_ohms, DRIVE_OHMS) } else { 0.0 },
+                if q.kind.is_digital() { siemens(q.pull_ohms, PULL_OHMS) } else { 0.0 },
+                if q.kind.is_digital() { q.leakage_amps.unwrap_or(0.0) / x.volts } else { 0.0 },
+                x.farads,
+                x.guard != Guard::None,
+                x.guard == Guard::Supply,
+                matches!(x.guard, Guard::Fixed(_)),
+                q.kind.is_digital(),
+                q.kind == PinKind::OpenDrain,
+                x.high.is_some() && cell,
+                x.bus,
+                tie(TieKind::High),
+                tie(TieKind::Low),
+                meter(MeterKind::Heat(x.r.part)),
+                if x.enters { meter(MeterKind::Amps(x.r.part)) } else { -1 },
+                x.high.map_or(-1, |n| meter(MeterKind::Draw(n))),
+                meter(MeterKind::Draw(x.low)),
+                self.watch(WatchKind::Cell(i)),
+                number(p.loads.iter().position(|l| l.pin == i)),
+            ));
+        }
+        self.table("nh_pin_def", "pins", &rows);
+    }
+
+    fn loads(&mut self) {
+        let p = self.plan;
+        let mut rows = Vec::new();
+        for l in &p.loads {
+            let tie = p.ties.iter().position(|t| t.pin == l.pin && t.kind == TieKind::Load);
+            let tap = if p.draws_from_supply(l) { p.taps.iter().position(|t| *t == l.from) } else { None };
+            rows.push(format!("{{{}, {}, {}, {}, {}, {}}}", l.pin, l.part, number(tap), number(tie), number(l.amps), number(l.heat)));
+        }
+        self.table("nh_load_def", "loads", &rows);
+    }
+
+    fn nets(&mut self) {
+        let p = self.plan;
+        let mut on: Vec<Vec<usize>> = vec![Vec::new(); p.numbers.net_count()];
+        // In the order of the design, which decides who is the first input.
+        let listed = p.design.nets.iter().flat_map(|n| n.pins.iter().map(|r| p.numbers.pin(*r)));
+        let loose = (0..p.pins.len()).filter(|i| p.pins[*i].net >= p.design.nets.len());
+        for i in listed.chain(loose) {
+            on[p.pins[i].net].push(i);
+        }
+        let mut rows = Vec::new();
+        for (n, pins) in on.iter().enumerate() {
+            let cell = pins.iter().find(|i| p.pin_def(p.pins[**i].r).kind.has_input());
+            let nominal = p.design.nets.get(n).filter(|n| n.kind == NetKind::Power).and_then(|n| n.volts).unwrap_or(0.0);
+            rows.push(format!(
+                "{{{}, {}, {}, {nominal:?}, {}, {:?}}}",
+                quoted(&p.names[n]),
+                p.home(n).map_or(0, |(k, _)| p.position(k, n)),
+                number(p.home(n).map(|(k, _)| k)),
+                cell.map_or(-1, |i| self.watch(WatchKind::Cell(*i))),
+                cell.map_or(0.0, |i| p.pins[*i].volts),
+            ));
+        }
+        self.table("nh_net_def", "nets", &rows);
+    }
+
+    fn parts(&mut self) {
+        let p = self.plan;
+        let mut rows = Vec::new();
+        for (i, part) in p.design.parts.iter().enumerate() {
+            rows.push(format!(
+                "{{{}, {}, {}, {}, {}, {}}}",
+                quoted(&part.path),
+                p.numbers.first_pin(i),
+                part.pins.len(),
+                self.watch(WatchKind::Powered(i)),
+                p.numbers.first_param(i),
+                values(&part.elements).count()
+            ));
+        }
+        self.table("nh_part_def", "parts", &rows);
+    }
+
+    fn taps(&mut self) {
+        let p = self.plan;
+        let (mut rows, mut copies, mut stores, mut loads) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for t in &p.taps {
+            let (first, first_store, first_load) = (copies.len(), stores.len(), loads.len());
+            copies.extend((1..p.clusters.len()).filter(|k| p.clusters[*k].rails.contains(t)).map(|k| p.position(k, *t) as i64));
+            let on = |e: &super::plan::PlacedElement| e.kind == ElementKind::Capacitor && e.nodes.contains(t);
+            stores.extend((0..p.elements.len()).filter(|i| on(&p.elements[*i])).map(|i| i as i64));
+            let here = |l: &Load| p.draws_from_supply(l) && l.from == *t;
+            loads.extend((0..p.loads.len()).filter(|i| here(&p.loads[*i])).map(|i| i as i64));
+            rows.push(format!(
+                "{{{}, {first}, {}, {first_store}, {}, {first_load}, {}}}",
+                p.position(0, *t),
+                copies.len() - first,
+                stores.len() - first_store,
+                loads.len() - first_load
+            ));
+        }
+        self.table("nh_tap_def", "taps", &rows);
+        self.numbers("tap_copies", &copies);
+        self.numbers("tap_stores", &stores);
+        self.numbers("tap_loads", &loads);
+    }
+
+    /// What lies at each position.
+    fn positions(&mut self) {
+        let p = self.plan;
+        let (mut nets, mut clusters, mut taps, mut coils) = (vec![-1], vec![-1], vec![-1], vec![-1]);
+        let mut names = vec![p.names[p.ground].clone()];
+        for (k, c) in p.clusters.iter().enumerate() {
+            for n in &c.nodes {
+                nets.push(if *n < p.numbers.net_count() { *n as i64 } else { -1 });
+                taps.push(-1);
+                names.push(p.names[*n].clone());
+            }
+            for e in &c.coils {
+                nets.push(-1);
+                taps.push(-1);
+                let e = &p.elements[*e];
+                names.push(format!("{}.{}", p.design.parts[e.part].path, p.definition(e).name));
+            }
+            for r in &c.rails {
+                nets.push(-1);
+                taps.push(number(p.taps.iter().position(|t| t == r)));
+                names.push(p.names[*r].clone());
+            }
+            coils.resize(coils.len() + c.nodes.len(), -1);
+            coils.extend(c.coils.iter().map(|e| *e as i64));
+            coils.resize(coils.len() + c.rails.len(), -1);
+            clusters.resize(names.len(), k as i64);
+        }
+        self.numbers("net_of", &nets);
+        self.numbers("cluster_of", &clusters);
+        self.numbers("tap_of", &taps);
+        self.numbers("coil_at", &coils);
+        let rows: Vec<String> = names.iter().map(|n| quoted(n)).collect();
+        self.table("char *const", "nodes", &rows);
+    }
+
+    fn clusters(&mut self, solvers: &[String]) {
+        let p = self.plan;
+        let (mut rows, mut pins) = (Vec::new(), Vec::new());
+        for (k, c) in p.clusters.iter().enumerate() {
+            let first = pins.len();
+            pins.extend(c.pins.iter().map(|i| *i as i64));
+            rows.push(format!(
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first}, {}, {}}}",
+                solvers[k],
+                c.at,
+                c.nodes.len(),
+                c.coils.len(),
+                c.rails.len(),
+                self.first.card[k],
+                c.elements.start,
+                c.elements.len(),
+                self.first.store[k],
+                self.first.store[k + 1] - self.first.store[k],
+                c.meters.start,
+                c.meters.len(),
+                p.meters[c.meters.clone()].iter().filter(|m| m.kind.is_summed()).count(),
+                c.ties.start,
+                c.ties.len(),
+                c.watches.start,
+                c.watches.len(),
+                c.pins.len(),
+                c.simple
+            ));
+        }
+        self.table("nh_cluster_def", "clusters", &rows);
+        self.numbers("cluster_pins", &pins);
+    }
+
+    fn design(&mut self) {
+        let p = self.plan;
+        let positions = 1 + p.clusters.iter().map(|c| c.positions()).sum::<usize>();
+        let cards: usize = p.elements.iter().map(|e| card_size(e.kind)).sum();
+        let counts = [
+            ("positions", positions),
+            ("clusters", p.clusters.len()),
+            ("elements", p.elements.len()),
+            ("cards", cards),
+            ("stores", self.first.store[p.clusters.len()]),
+            ("meters", p.meters.len()),
+            ("gauges", 2 * p.design.parts.len() + 1),
+            ("ties", p.ties.len()),
+            ("watches", p.watches.len()),
+            ("pins", p.pins.len()),
+            ("loads", p.loads.len()),
+            ("nets", p.numbers.net_count()),
+            ("parts", p.design.parts.len()),
+            ("taps", p.taps.len()),
+            ("params", p.numbers.param_count()),
+            ("regulators", self.first.regulators),
+        ];
+        let tables = [
+            ("cluster", "clusters"),
+            ("element", "elements"),
+            ("meter", "meters"),
+            ("gauge", "gauges"),
+            ("tie", "ties"),
+            ("watch", "watches"),
+            ("pin", "pins"),
+            ("load", "loads"),
+            ("net", "nets"),
+            ("part", "parts"),
+            ("tap", "taps"),
+            ("gauge_meters", "gauge_meters"),
+            ("cluster_pins", "cluster_pins"),
+            ("tap_copies", "tap_copies"),
+            ("tap_stores", "tap_stores"),
+            ("tap_loads", "tap_loads"),
+            ("param_element", "param_element"),
+            ("store", "stores"),
+            ("net_of", "net_of"),
+            ("cluster_of", "cluster_of"),
+            ("tap_of", "tap_of"),
+            ("coil_at", "coil_at"),
+            ("node", "nodes"),
+        ];
+        self.out += "\nconst nh_circuit_def nh_design = {\n";
+        for (field, n) in counts {
+            let _ = writeln!(self.out, "    .{field} = {n},");
+        }
+        for (field, table) in tables {
+            let _ = writeln!(self.out, "    .{field} = {table},");
+        }
+        self.out += "};\n";
+    }
+}
+
+/// Number of the quantity whose peak a meter is part of.
+fn gauge(parts: usize, kind: MeterKind) -> Option<usize> {
+    match kind {
+        MeterKind::Amps(part) => Some(2 * part),
+        MeterKind::Heat(part) => Some(2 * part + 1),
+        MeterKind::Source => Some(2 * parts),
+        _ => None,
+    }
+}
+
+/// An index, -1 for none.
+fn number(i: Option<usize>) -> i64 {
+    i.map_or(-1, |i| i as i64)
+}
+fn join<T: ToString>(numbers: &[T]) -> String {
+    numbers.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(", ")
+}
+/// A string of C.
+fn quoted(s: &str) -> String {
+    let mut out = String::from("\"");
+    for b in s.bytes() {
+        match b {
+            b'"' | b'\\' => out.extend(['\\', b as char]),
+            b' '..=b'~' => out.push(b as char),
+            _ => {
+                let _ = write!(out, "\\{b:03o}");
+            }
+        }
+    }
+    out + "\""
+}
+/// Text that cannot end a comment.
+fn comment(s: &str) -> String {
+    s.replace("*/", "* /")
+}

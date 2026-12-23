@@ -1,0 +1,568 @@
+//! C code that solves one cluster for one implicit step. The matrix is written
+//! out element by element in the order of elimination, so nothing is looked up
+//! and nothing that is zero is computed.
+
+use super::plan::{Cluster, MeterKind, NodeId, PlacedElement, Plan, TieKind, WatchKind};
+use nihilo_ir::ElementKind;
+use std::collections::BTreeMap;
+use std::fmt::Write;
+
+/// Constants of an element in `nh_step.card`.
+pub fn card_size(kind: ElementKind) -> usize {
+    use ElementKind::*;
+    match kind {
+        Resistor | Switch => 1,
+        Inductor | Supply | Load => 2,
+        Capacitor => 3,
+        Diode => 8,
+        Nmos | Pmos => 12,
+        Ldo => 10,
+    }
+}
+
+/// Where a voltage comes from.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum End {
+    Ground,
+    /// Unknown, by its place in the order of elimination.
+    Free(usize),
+    /// Entry of `y` that is given.
+    Fixed(usize),
+}
+
+/// Sum of terms, each a product with its sign.
+#[derive(Clone, Default)]
+struct Sum(String);
+
+impl Sum {
+    fn add(&mut self, plus: bool, term: &str) {
+        let sign = match (plus, self.0.is_empty()) {
+            (true, true) => "",
+            (true, false) => " + ",
+            (false, true) => "-",
+            (false, false) => " - ",
+        };
+        let _ = write!(self.0, "{sign}{term}");
+    }
+    fn text(&self) -> &str {
+        if self.0.is_empty() { "0" } else { &self.0 }
+    }
+}
+
+/// Coefficients and right-hand sides collected from the elements.
+#[derive(Default)]
+struct System {
+    matrix: BTreeMap<(usize, usize), Sum>,
+    right: BTreeMap<usize, Sum>,
+}
+
+impl System {
+    /// A current of `g` times the voltage at `of`, leaving node `row`.
+    fn depends(&mut self, row: End, of: End, plus: bool, g: &str) {
+        let End::Free(row) = row else { return };
+        match of {
+            End::Free(col) => self.matrix.entry((row, col)).or_default().add(plus, g),
+            End::Fixed(_) => self.right.entry(row).or_default().add(!plus, &format!("{g} * {}", volts(of))),
+            End::Ground => {}
+        }
+    }
+    /// A constant current leaving node `row`.
+    fn constant(&mut self, row: End, plus: bool, k: &str) {
+        if let End::Free(row) = row {
+            self.right.entry(row).or_default().add(!plus, k);
+        }
+    }
+    /// `i = g (a - b) + k` from a to b.
+    fn line(&mut self, a: End, b: End, g: &str, k: Option<&str>) {
+        for (row, leaves) in [(a, true), (b, false)] {
+            self.depends(row, a, leaves, g);
+            self.depends(row, b, !leaves, g);
+            if let Some(k) = k {
+                self.constant(row, leaves, k);
+            }
+        }
+    }
+    /// `i = g1 (a - c) + g2 (b - c) + k` from `from` to `to`.
+    fn plane(&mut self, from: End, to: End, (a, b, c): (End, End, End), name: &str) {
+        let (g1, g2, k) = (format!("{name}.g1"), format!("{name}.g2"), format!("{name}.k"));
+        for (row, leaves) in [(from, true), (to, false)] {
+            self.depends(row, a, leaves, &g1);
+            self.depends(row, b, leaves, &g2);
+            self.depends(row, c, !leaves, &format!("({g1} + {g2})"));
+            self.constant(row, leaves, &k);
+        }
+    }
+}
+
+fn volts(e: End) -> String {
+    match e {
+        End::Ground => "0".into(),
+        End::Free(i) => format!("v{i}"),
+        End::Fixed(i) => format!("u{i}"),
+    }
+}
+/// Voltage from `a` to `b`.
+fn across(a: End, b: End) -> String {
+    match (a, b) {
+        (_, End::Ground) => volts(a),
+        (End::Ground, _) => format!("-{}", volts(b)),
+        _ => format!("{} - {}", volts(a), volts(b)),
+    }
+}
+/// The same as a factor or argument.
+fn drop(a: End, b: End) -> String {
+    let s = across(a, b);
+    if s.contains([' ', '-']) { format!("({s})") } else { s }
+}
+
+struct Writer<'p, 'd> {
+    plan: &'p Plan<'d>,
+    cluster: usize,
+    out: String,
+    /// Does not change while Newton iterates.
+    straight: System,
+    /// Does.
+    bent: System,
+    /// Evaluates the bent elements at the present voltages.
+    evaluate: String,
+    /// Lives as long as the solver runs.
+    declare: String,
+    /// Holds when every piecewise element is still on the piece it was solved on.
+    pieces: Vec<String>,
+    /// Holds when all bent elements are capacitors that happen to be constant.
+    constant: Option<Vec<String>>,
+    /// After the last round.
+    finish: String,
+    meters: BTreeMap<usize, Sum>,
+}
+
+/// Body of the solver of a cluster; the same for clusters that are built alike.
+pub fn body(plan: &Plan, cluster: usize) -> String {
+    let mut w = Writer {
+        plan,
+        cluster,
+        out: String::new(),
+        straight: System::default(),
+        bent: System::default(),
+        evaluate: String::new(),
+        declare: String::new(),
+        pieces: Vec::new(),
+        constant: Some(Vec::new()),
+        finish: String::new(),
+        meters: BTreeMap::new(),
+    };
+    w.collect();
+    w.write()
+}
+
+impl Writer<'_, '_> {
+    fn this(&self) -> &Cluster {
+        &self.plan.clusters[self.cluster]
+    }
+    fn end(&self, n: NodeId) -> End {
+        let c = self.this();
+        match self.plan.home(n) {
+            None => End::Ground,
+            Some((k, i)) if k == self.cluster => End::Free(i),
+            Some(_) => End::Fixed(self.plan.position(self.cluster, n) - c.at),
+        }
+    }
+    fn measure(&mut self, kind: MeterKind, plus: bool, term: &str) {
+        if let Some(m) = self.plan.meter(self.cluster, kind) {
+            let first = self.this().meters.start;
+            self.meters.entry(m - first).or_default().add(plus, term);
+        }
+    }
+    /// Counts a current from `a` to `b` as drawn from the supply nodes it leaves.
+    fn draw(&mut self, a: NodeId, b: NodeId, i: &str) {
+        self.measure(MeterKind::Draw(a), true, i);
+        self.measure(MeterKind::Draw(b), false, i);
+    }
+    /// Counts a current through an element from terminal `a` to terminal `b`: as
+    /// drawn from supply nodes, and as entering its part at the supply pin.
+    fn flow(&mut self, e: &PlacedElement, a: usize, b: usize, i: &str) {
+        self.draw(e.nodes[a], e.nodes[b], i);
+        for (terminal, enters) in [(a, true), (b, false)] {
+            if self.plan.is_supply_terminal(e, terminal) {
+                self.measure(MeterKind::Amps(e.part), enters, i);
+            }
+        }
+    }
+    /// The element's own current and voltage when its part is measured there.
+    fn stress(&mut self, e: &PlacedElement, amps: &str, volts: &str) {
+        if e.measured {
+            self.measure(MeterKind::Amps(e.part), true, amps);
+            self.measure(MeterKind::Volts(e.part), true, volts);
+        }
+    }
+
+    fn collect(&mut self) {
+        let plan = self.plan;
+        let c = &plan.clusters[self.cluster];
+        let (mut card, mut store, mut coil) = (0, 0, c.nodes.len());
+        for (i, e) in plan.elements[c.elements.clone()].iter().enumerate() {
+            self.element(i, e, card, store, coil);
+            card += card_size(e.kind);
+            store += (e.kind == ElementKind::Capacitor) as usize;
+            coil += (e.kind == ElementKind::Inductor) as usize;
+        }
+        for (i, t) in plan.ties[c.ties.clone()].iter().enumerate() {
+            let (a, b) = (self.end(t.from), self.end(t.to));
+            self.straight.line(a, b, &format!("s->ties[{i}].g"), Some(&format!("s->ties[{i}].k")));
+            // What flows here is measured with the pins; only what leaves a supply
+            // node towards a load of the cluster is not.
+            if t.kind == TieKind::Load {
+                let i = format!("(s->ties[{i}].g * {} + s->ties[{i}].k)", drop(a, b));
+                self.draw(t.from, t.to, &i);
+            }
+        }
+        for w in &plan.watches[c.watches.clone()] {
+            if let WatchKind::Powered(part) = w.kind {
+                self.measure(MeterKind::Volts(part), true, &drop(self.end(w.at), self.end(w.ground)));
+            }
+        }
+    }
+
+    /// A constant capacitance between two nodes.
+    fn capacitance(&mut self, a: End, b: End, name: &str, farads: &str) {
+        if a == b {
+            let _ = writeln!(self.out, "const double g{name} = 0, k{name} = 0;");
+            return;
+        }
+        let past = |e: End| match e {
+            End::Ground => None,
+            End::Free(i) | End::Fixed(i) => Some(format!("s->past[{i}]")),
+        };
+        let from = match (past(a), past(b)) {
+            (Some(a), Some(b)) => format!("({a} - {b})"),
+            (Some(a), None) => a,
+            (None, Some(b)) => format!("-{b}"),
+            (None, None) => unreachable!("only ground has no past"),
+        };
+        let _ = writeln!(self.out, "const double g{name} = {farads} * s->rate, k{name} = -{farads} * {from};");
+        self.straight.line(a, b, &format!("g{name}"), Some(&format!("k{name}")));
+    }
+
+    fn element(&mut self, i: usize, e: &PlacedElement, card: usize, store: usize, coil: usize) {
+        use ElementKind::*;
+        let ends: Vec<End> = e.nodes.iter().map(|n| self.end(*n)).collect();
+        let (a, b) = (ends[0], ends[1]);
+        let _ = writeln!(self.out, "/* {} */", e.kind.name());
+        if !matches!(e.kind, Capacitor) && e.bends() {
+            self.constant = None;
+        }
+        let typed = |t: &str| format!("const nh_{t} *const e{i} = (const nh_{t} *)(s->card + {card});\n");
+        match e.kind {
+            Resistor | Switch => {
+                let _ = writeln!(self.out, "const double g{i} = s->card[{card}];");
+                self.straight.line(a, b, &format!("g{i}"), None);
+                let _ = writeln!(self.finish, "const double d{i} = {}, i{i} = g{i} * d{i};", across(a, b));
+                self.flow(e, 0, 1, &format!("i{i}"));
+                self.stress(e, &format!("i{i}"), &format!("d{i}"));
+                self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * d{i}"));
+            }
+            Inductor => {
+                self.out += &typed("coil");
+                let _ = writeln!(self.out, "const double g{i} = 1 / (e{i}->henries * s->rate + e{i}->dcr);");
+                let _ = writeln!(self.out, "const double k{i} = g{i} * e{i}->henries * s->past[{coil}];");
+                self.straight.line(a, b, &format!("g{i}"), Some(&format!("k{i}")));
+                let _ = writeln!(self.finish, "const double d{i} = {}, i{i} = g{i} * d{i} + k{i};", across(a, b));
+                let _ = writeln!(self.finish, "s->y[{coil}] = i{i};");
+                self.flow(e, 0, 1, &format!("i{i}"));
+                self.stress(e, &format!("i{i}"), &format!("d{i}"));
+                self.measure(MeterKind::Heat(e.part), true, &format!("e{i}->dcr * i{i} * i{i}"));
+            }
+            Supply => {
+                self.out += &typed("supply");
+                let _ = writeln!(self.out, "const double g{i} = e{i}->siemens, k{i} = -g{i} * e{i}->volts;");
+                self.straight.line(a, b, &format!("g{i}"), Some(&format!("k{i}")));
+                let _ = writeln!(self.finish, "const double d{i} = {}, i{i} = g{i} * d{i} + k{i};", across(a, b));
+                self.flow(e, 0, 1, &format!("i{i}"));
+                self.stress(e, &format!("i{i}"), &format!("d{i}"));
+                self.measure(MeterKind::Heat(e.part), true, &format!("(e{i}->volts - d{i}) * -i{i}"));
+                if e.harness {
+                    self.measure(MeterKind::Source, false, &format!("i{i}"));
+                    self.measure(MeterKind::Power, false, &format!("i{i} * e{i}->volts"));
+                }
+            }
+            Load => {
+                self.out += &typed("sink");
+                let _ = write!(self.declare, "int z{i} = -1;\nnh_line l{i};\n");
+                let _ = writeln!(self.evaluate, "l{i} = nh_fade(e{i}->amps, e{i}->per_volt, {}, &z{i});", across(a, b));
+                self.pieces.push(format!("nh_sink_zone(e{i}->per_volt, {}) == z{i}", across(a, b)));
+                self.bent.line(a, b, &format!("l{i}.g"), Some(&format!("l{i}.k")));
+                let _ = writeln!(self.finish, "const double d{i} = {}, i{i} = l{i}.g * d{i} + l{i}.k;", across(a, b));
+                self.flow(e, 0, 1, &format!("i{i}"));
+                self.stress(e, &format!("i{i}"), &format!("d{i}"));
+                self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * d{i}"));
+            }
+            Capacitor => {
+                self.out += &typed("store");
+                if let Some(c) = &mut self.constant {
+                    c.push(format!("e{i}->per_half == 0"));
+                }
+                // The voltage inside is that at the terminals less what the series
+                // resistance takes.
+                let _ = write!(
+                    self.declare,
+                    "double n{i} = {} - e{i}->esr * s->took[{store}] * s->per_span, r{i};\nnh_charge q{i};\nnh_line l{i};\n",
+                    across(a, b)
+                );
+                let _ = write!(
+                    self.evaluate,
+                    "q{i} = nh_fill(e{i}, s->inner[{store}], n{i});\n\
+                     r{i} = 1 / (1 + s->rate * q{i}.farads * e{i}->esr);\n\
+                     l{i}.g = s->rate * q{i}.farads * r{i};\n\
+                     l{i}.k = (s->rate * (q{i}.coulombs - q{i}.farads * n{i}) - s->back * s->took[{store}]) * r{i};\n"
+                );
+                self.bent.line(a, b, &format!("l{i}.g"), Some(&format!("l{i}.k")));
+                let _ = write!(
+                    self.finish,
+                    "const double d{i} = {}, i{i} = l{i}.g * d{i} + l{i}.k;\n\
+                     s->inner_next[{store}] = d{i} - e{i}->esr * i{i};\n\
+                     s->took_next[{store}] = q{i}.coulombs + q{i}.farads * (s->inner_next[{store}] - n{i});\n",
+                    across(a, b)
+                );
+                self.flow(e, 0, 1, &format!("i{i}"));
+                self.stress(e, &format!("i{i}"), &format!("d{i}"));
+                self.measure(MeterKind::Heat(e.part), true, &format!("e{i}->esr * i{i} * i{i}"));
+            }
+            Diode => {
+                self.out += &typed("diode");
+                self.capacitance(a, b, &format!("{i}c"), &format!("e{i}->cj"));
+                let _ = writeln!(self.declare, "nh_line l{i};");
+                let _ = writeln!(self.evaluate, "l{i} = nh_conduct(e{i}, {});", across(a, b));
+                self.bent.line(a, b, &format!("l{i}.g"), Some(&format!("l{i}.k")));
+                let _ = writeln!(self.finish, "const double d{i} = {}, i{i} = l{i}.g * d{i} + l{i}.k;", across(a, b));
+                self.flow(e, 0, 1, &format!("(i{i} + g{i}c * d{i} + k{i}c)"));
+                self.stress(e, &format!("i{i}"), &format!("d{i}"));
+                self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * d{i}"));
+            }
+            Nmos | Pmos => self.transistor(i, e, &ends, &typed("fet")),
+            Ldo => {
+                self.out += &typed("ldo");
+                let gnd = ends[2];
+                let _ = write!(self.declare, "int z{i} = -1, y{i} = -1;\nnh_plane p{i};\nnh_line l{i};\n");
+                let _ = writeln!(self.evaluate, "p{i} = nh_regulate(e{i}, {}, {}, &z{i});", across(a, gnd), across(b, gnd));
+                let _ = writeln!(self.evaluate, "l{i} = nh_fade(e{i}->iq, 1 / NH_IQ_VOLTS, {}, &y{i});", across(a, gnd));
+                self.pieces.push(format!("nh_regulator_zone(e{i}, {}, {}) == z{i}", across(a, gnd), across(b, gnd)));
+                self.pieces.push(format!("nh_sink_zone(1 / NH_IQ_VOLTS, {}) == y{i}", across(a, gnd)));
+                self.bent.plane(a, b, (a, b, gnd), &format!("p{i}"));
+                self.bent.line(a, gnd, &format!("l{i}.g"), Some(&format!("l{i}.k")));
+                let _ = write!(
+                    self.finish,
+                    "const double d{i} = {}, o{i} = {}, i{i} = p{i}.g1 * d{i} + p{i}.g2 * o{i} + p{i}.k;\n\
+                     const double j{i} = l{i}.g * d{i} + l{i}.k;\n",
+                    across(a, gnd),
+                    across(b, gnd)
+                );
+                self.flow(e, 0, 1, &format!("i{i}"));
+                self.flow(e, 0, 2, &format!("j{i}"));
+                self.stress(e, &format!("i{i}"), &format!("(d{i} - o{i})"));
+                self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * (d{i} - o{i}) + j{i} * d{i}"));
+            }
+        }
+    }
+
+    fn transistor(&mut self, i: usize, e: &PlacedElement, ends: &[End], typed: &str) {
+        let (d, g, s) = (ends[0], ends[1], ends[2]);
+        self.out += typed;
+        for (a, b, c) in [(g, s, "cgs"), (g, d, "cgd"), (d, s, "cds")] {
+            self.capacitance(a, b, &format!("{i}{}", &c[1..]), &format!("e{i}->{c}"));
+        }
+        let _ = write!(self.declare, "int z{i} = 0;\nnh_plane p{i};\nnh_line l{i};\n");
+        // A p-channel transistor is the mirror image: its channel current runs from
+        // source to drain, its body diode from drain to source.
+        let n = e.kind == ElementKind::Nmos;
+        let (gate, channel, body) = match n {
+            true => (across(g, s), across(d, s), across(s, d)),
+            false => (across(s, g), across(s, d), across(d, s)),
+        };
+        let _ = writeln!(self.evaluate, "p{i} = nh_channel(e{i}, {gate}, {channel}, &z{i});");
+        let _ = writeln!(self.evaluate, "l{i} = nh_forward(&e{i}->body, {body});");
+        if n {
+            self.bent.plane(d, s, (g, d, s), &format!("p{i}"));
+            self.bent.line(s, d, &format!("l{i}.g"), Some(&format!("l{i}.k")));
+        } else {
+            self.bent.mirrored_plane(s, d, (g, d, s), &format!("p{i}"));
+            self.bent.line(d, s, &format!("l{i}.g"), Some(&format!("l{i}.k")));
+        }
+        let _ = write!(
+            self.finish,
+            "const double d{i} = {channel}, i{i} = p{i}.g1 * ({gate}) + p{i}.g2 * d{i} + p{i}.k;\n\
+             const double j{i} = l{i}.g * -d{i} + l{i}.k;\n"
+        );
+        let through = format!("(i{i} - j{i})");
+        let (from, to) = if n { (0, 2) } else { (2, 0) };
+        self.flow(e, from, to, &through);
+        for (a, b, c) in [(1, 2, "gs"), (1, 0, "gd"), (0, 2, "ds")] {
+            self.flow(e, a, b, &format!("(g{i}{c} * {} + k{i}{c})", drop(ends[a], ends[b])));
+        }
+        self.stress(e, &through, &format!("d{i}"));
+        self.measure(MeterKind::Heat(e.part), true, &format!("{through} * d{i}"));
+    }
+
+    fn write(mut self) -> String {
+        let c = &self.plan.clusters[self.cluster];
+        let (n, linear) = (c.nodes.len(), c.linear);
+        let mut out = std::mem::take(&mut self.out);
+
+        // Structure of the matrix, fill-in included.
+        let mut full = vec![vec![false; n]; n];
+        for (i, row) in full.iter_mut().enumerate() {
+            row[i] = true;
+        }
+        for (i, j) in self.straight.matrix.keys().chain(self.bent.matrix.keys()) {
+            full[*i][*j] = true;
+        }
+        for p in 0..n {
+            for i in p + 1..n {
+                for j in p + 1..n {
+                    full[i][j] |= full[i][p] && full[p][j];
+                }
+            }
+        }
+        for i in 0..n {
+            self.straight.matrix.entry((i, i)).or_default().add(true, &format!("s->siemens[{i}]"));
+            self.straight.right.entry(i).or_default().add(true, &format!("s->amps[{i}]"));
+        }
+
+        for i in 0..n {
+            for j in (0..n).filter(|j| full[i][*j]) {
+                let sum = self.straight.matrix.remove(&(i, j)).unwrap_or_default();
+                let _ = writeln!(out, "double a{i}_{j} = {};", sum.text());
+            }
+            let _ = writeln!(out, "double b{i} = {};", self.straight.right[&i].text());
+        }
+        for p in 0..linear {
+            eliminate(&mut out, &full, p, "a", "b");
+        }
+
+        let mut names: Vec<String> = Vec::new();
+        for i in linear..n {
+            names.push(format!("v{i} = s->y[{i}]"));
+        }
+        if linear < n {
+            let _ = writeln!(out, "double {};", names.join(", "));
+        }
+        out += &self.declare;
+        if linear < n {
+            self.rounds(&mut out, &full, linear);
+        } else {
+            out += "const int round = 1;\n";
+        }
+        for p in (0..linear).rev() {
+            let terms: String = (p + 1..n).filter(|j| full[p][*j]).map(|j| format!(" - a{p}_{j} * v{j}")).collect();
+            let _ = writeln!(out, "const double v{p} = (b{p}{terms}) * p{p};");
+        }
+        for i in 0..n {
+            let _ = writeln!(out, "s->y[{i}] = v{i};");
+        }
+        out += &self.finish;
+        for i in 0..self.plan.clusters[self.cluster].meters.len() {
+            let sum = self.meters.remove(&i).unwrap_or_default();
+            let _ = writeln!(out, "s->meters[{i}] = {};", sum.text());
+        }
+        out += "return round;\n";
+        let first_rail = n + c.coils.len();
+        let rails = (first_rail..first_rail + c.rails.len()).filter(|r| mentions(&out, &format!("u{r}")));
+        let rails: String = rails.map(|r| format!("const double u{r} = s->y[{r}];\n")).collect();
+        rails + &out
+    }
+
+    /// Newton's method on the nodes that meet bent characteristics.
+    fn rounds(&mut self, out: &mut String, full: &[Vec<bool>], linear: usize) {
+        let n = full.len();
+        *out += "int round = 1;\nfor (;; round++) {\n";
+        *out += &self.evaluate;
+        for i in linear..n {
+            for j in (linear..n).filter(|j| full[i][*j]) {
+                let mut sum = Sum(format!("a{i}_{j}"));
+                if let Some(s) = self.bent.matrix.remove(&(i, j)) {
+                    sum.0 += &format!(" + ({})", s.text());
+                }
+                let _ = writeln!(out, "double m{i}_{j} = {};", sum.text());
+            }
+            let mut sum = Sum(format!("b{i}"));
+            if let Some(s) = self.bent.right.remove(&i) {
+                sum.0 += &format!(" + ({})", s.text());
+            }
+            let _ = writeln!(out, "double r{i}_ = {};", sum.text());
+        }
+        for p in linear..n {
+            eliminate_named(out, full, p, "m", |i| format!("r{i}_"), "o");
+        }
+        for p in (linear..n).rev() {
+            let terms: String = (p + 1..n).filter(|j| full[p][*j]).map(|j| format!(" - m{p}_{j} * w{j}")).collect();
+            let _ = writeln!(out, "const double w{p} = (r{p}_{terms}) * o{p};");
+        }
+        let _ = writeln!(out, "double moved = fabs(w{linear} - v{linear});");
+        for i in linear + 1..n {
+            let _ = writeln!(out, "moved = fabs(w{i} - v{i}) > moved ? fabs(w{i} - v{i}) : moved;");
+        }
+        for i in linear..n {
+            let _ = writeln!(out, "v{i} = w{i};");
+        }
+        *out += "if (moved < NH_STILL)\nbreak;\n";
+        let mut near = vec!["moved < NH_NEAR".to_string()];
+        near.append(&mut self.pieces);
+        let _ = write!(out, "if ({})\nbreak;\n", near.join(" && "));
+        if let Some(constant) = &self.constant {
+            let _ = write!(out, "if ({} && moved < 1e9)\nbreak;\n", constant.join(" && "));
+        }
+        *out += "if (round == NH_ROUNDS)\nreturn 0;\n";
+        *out += &self.refine();
+        *out += "}\n";
+    }
+
+    /// Voltages inside the capacitors for the next round.
+    fn refine(&self) -> String {
+        let mut text = String::new();
+        let c = self.this();
+        for (i, e) in self.plan.elements[c.elements.clone()].iter().enumerate() {
+            if e.kind == ElementKind::Capacitor {
+                let v = across(self.end(e.nodes[0]), self.end(e.nodes[1]));
+                let _ = writeln!(text, "n{i} = {v} - e{i}->esr * (l{i}.g * ({v}) + l{i}.k);");
+            }
+        }
+        text
+    }
+}
+
+impl System {
+    /// `i = g1 (c - a) + g2 (c - b) + k` from `from` to `to`.
+    fn mirrored_plane(&mut self, from: End, to: End, (a, b, c): (End, End, End), name: &str) {
+        let (g1, g2, k) = (format!("{name}.g1"), format!("{name}.g2"), format!("{name}.k"));
+        for (row, leaves) in [(from, true), (to, false)] {
+            self.depends(row, c, leaves, &format!("({g1} + {g2})"));
+            self.depends(row, a, !leaves, &g1);
+            self.depends(row, b, !leaves, &g2);
+            self.constant(row, leaves, &k);
+        }
+    }
+}
+
+/// The text uses this variable.
+fn mentions(text: &str, name: &str) -> bool {
+    text.match_indices(name).any(|(at, _)| {
+        let before = text[..at].chars().next_back();
+        let after = text[at + name.len()..].chars().next();
+        !before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_') && !after.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+    })
+}
+
+fn eliminate(out: &mut String, full: &[Vec<bool>], p: usize, matrix: &str, right: &str) {
+    eliminate_named(out, full, p, matrix, |i| format!("{right}{i}"), "p");
+}
+
+fn eliminate_named(out: &mut String, full: &[Vec<bool>], p: usize, m: &str, right: impl Fn(usize) -> String, pivot: &str) {
+    let n = full.len();
+    let _ = writeln!(out, "const double {pivot}{p} = 1 / {m}{p}_{p};");
+    for i in (p + 1..n).filter(|i| full[*i][p]) {
+        let _ = writeln!(out, "const double f{i}_{p} = {m}{i}_{p} * {pivot}{p};");
+        for j in (p + 1..n).filter(|j| full[p][*j]) {
+            let _ = writeln!(out, "{m}{i}_{j} -= f{i}_{p} * {m}{p}_{j};");
+        }
+        let _ = writeln!(out, "{} -= f{i}_{p} * {};", right(i), right(p));
+    }
+}
