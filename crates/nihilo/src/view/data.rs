@@ -449,8 +449,11 @@ pub struct Line<'a> {
 
 fn cost<'a>(d: &Design, c: &'a CostReport) -> Cost<'a> {
     let percent = |usd: f64| 100.0 * usd / c.total_usd.max(f64::MIN_POSITIVE);
+    // The page gives the day of the prices once; only another day stays at its item.
+    let dated = c.as_of.as_ref().map_or(String::new(), |day| format!("; prices of {day}"));
+    let basis = |x: &'a CostItem| Some(x.basis.strip_suffix(&dated).unwrap_or(&x.basis));
     let mut items: Vec<Item> =
-        c.extras.iter().map(|x| Item { what: Some(&x.what), usd: x.usd, percent: percent(x.usd), basis: Some(&x.basis) }).collect();
+        c.extras.iter().map(|x| Item { what: Some(&x.what), usd: x.usd, percent: percent(x.usd), basis: basis(x) }).collect();
     items.push(Item { what: None, usd: c.parts_usd, percent: percent(c.parts_usd), basis: None });
     items.sort_by(|a, b| b.usd.total_cmp(&a.usd));
     let each = |l: &BomLine| l.usd.map(|u| u / f64::from(c.quantity.max(1)));

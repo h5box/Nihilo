@@ -333,7 +333,9 @@ fn bars(c: &CostReport) -> Vec<Value> {
     let mut all: Vec<(&str, f64, &str)> = c.extras.iter().map(|x| (plain(x.what.as_str()), x.usd, x.basis.as_str())).collect();
     all.push(("parts", c.parts_usd, ""));
     all.sort_by(|a, b| b.1.total_cmp(&a.1));
-    all.into_iter().map(|(what, each, basis)| json!([what, usd(each), percent(each, c.total_usd), basis])).collect()
+    // The day most prices are of stands below them, once.
+    let basis = |text: &str| text.replace("; prices of 2026-12-23", "");
+    all.into_iter().map(|(what, each, text)| json!([what, usd(each), percent(each, c.total_usd), basis(text)])).collect()
 }
 
 fn bom(c: &CostReport) -> Vec<Value> {
