@@ -5,6 +5,7 @@ use super::bench::{Bench, Reading};
 use super::draft::{Candidate, value};
 use super::station::{self, GAZE, NOTICED};
 use super::story::{self, Line, Stage};
+use super::text;
 use super::words::{self, Sign, Words};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
@@ -100,7 +101,7 @@ impl<'a, 'n> Player<'a, 'n> {
         };
         let line = Line::of(line);
         let whole = line.pattern(|_| true);
-        let mut c = Candidate::new(format!("says `{whole}`"), self.wait(&whole, within), within.min(by));
+        let mut c = Candidate::new(format!("says `{}`", readable(&whole)), self.wait(&whole, within), within.min(by));
         (c.needed, c.after, c.line) = (after.is_none(), after, Some(line));
         self.all.push(c);
     }
@@ -148,7 +149,7 @@ impl<'a, 'n> Player<'a, 'n> {
         }
         let first = self.all.len();
         self.all.push(Candidate::new("speaks like the device before it".into(), send, 0.0));
-        let mut c = Candidate::new(format!("answers `{answer}`"), wait, 0.2);
+        let mut c = Candidate::new(format!("answers `{}`", readable(&answer)), wait, 0.2);
         c.after = Some(first);
         self.all.push(c);
     }
@@ -293,6 +294,11 @@ impl<'a, 'n> Player<'a, 'n> {
         let new = seen.filter(|(l, s)| other(l.part, s) || (heard && self.sounds(l.part)));
         new.map(|(l, s)| (l.part, s, watch(self.d, l.part, l.window))).collect()
     }
+}
+
+/// `T=..` for `T={}`: people see this name of a step in the list of results.
+fn readable(pattern: &str) -> String {
+    pattern.replace(text::NUMBER, "..")
 }
 
 /// When the source listens for a tone, or for silence, after what is done.
