@@ -137,6 +137,12 @@ hal! {
         "#define BOARD_REMAP_TIM1 2\n#define BOARD_REMAP_TIM2 2\n",
         "#define BOARD_REMAP_TIM1 3\n#define BOARD_REMAP_TIM2 3\n"
     ]
+    hal_pulses [
+        PLAIN,
+        "#define BOARD_REMAP_TIM1 1\n#define BOARD_REMAP_TIM2 1\n",
+        "#define BOARD_REMAP_TIM1 2\n#define BOARD_REMAP_TIM2 2\n",
+        "#define BOARD_REMAP_TIM1 3\n#define BOARD_REMAP_TIM2 3\n"
+    ]
     hal_adc [PLAIN]
     hal_start [PLAIN]
 }

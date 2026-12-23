@@ -20,6 +20,8 @@ enum {
     CALL_UART_PUTS,
     CALL_UART_GET,
     CALL_PWM_SET,
+    CALL_PULSES,
+    CALL_PULSES_FROM, /* hal_pulses_from() with the complement of data[] */
     CALL_ADC_READ,
     CALL_SUPPLY_MV,
     CALL_RESET_REASON,
@@ -33,6 +35,6 @@ enum {
     CALL_LOOP,        /* for ever */
 };
 
-enum { ARGUMENTS = 4, DATA = 512 };
+enum { ARGUMENTS = 6, DATA = 512 };
 
 #endif
