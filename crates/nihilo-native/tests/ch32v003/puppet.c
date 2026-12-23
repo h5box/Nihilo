@@ -38,9 +38,6 @@ static uint32_t perform(uint32_t what, uint32_t a, uint32_t b, uint32_t c, uint3
     case CALL_SLEEP_MS:
         hal_sleep_ms(a);
         break;
-    case CALL_IDLE:
-        hal_idle();
-        break;
     case CALL_PIN_MODE:
         hal_pin_mode((hal_pin)a, (hal_mode)b);
         break;

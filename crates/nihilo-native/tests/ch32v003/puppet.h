@@ -9,7 +9,6 @@ enum {
     CALL_MICROS,
     CALL_DELAY_US,
     CALL_SLEEP_MS,
-    CALL_IDLE,
     CALL_PIN_MODE,
     CALL_PIN_WRITE,
     CALL_PIN_READ,
@@ -34,6 +33,6 @@ enum {
     CALL_LOOP,        /* for ever */
 };
 
-enum { ARGUMENTS = 6, DATA = 512 };
+enum { ARGUMENTS = 4, DATA = 512 };
 
 #endif
