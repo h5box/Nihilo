@@ -166,8 +166,13 @@ fn stages(s: &Sound, o: &LayoutOptions, found: &mut Diags, w: &mut Watch) -> Opt
     if found.has_errors() {
         return None;
     }
-    let plan = take(test_plan(&s.project, d, &layout, firmware.as_ref(), w), found)?;
+    let mut plan = take(test_plan(&s.project, d, &layout, firmware.as_ref(), w), found)?;
     plan.notes.iter().for_each(|n| found.push(n.clone()));
+    for step in &mut plan.steps {
+        if let TestAction::Flash { image, .. } = &mut step.action {
+            *image = image_path(d);
+        }
+    }
     let jig = take(jig(d, &layout, &plan), found)?;
     let coverage = take(coverage(&s.project, d, &layout, &plan, firmware.as_ref(), w), found)?;
     Some(Results { layout, enclosure, firmware, runs, physics, cost, attacks, plan, coverage, jig })
@@ -259,6 +264,11 @@ fn page(s: &Sound, r: &mut Results, found: &Diags) -> String {
     page
 }
 
+/// Where the package keeps the firmware.
+fn image_path(d: &Design) -> String {
+    format!("firmware/{}.bin", nihilo_fab::file_name(d))
+}
+
 fn package(s: &Sound, r: &Results, source: &Source, page: String, found: &Diags) -> Result<Package, Diags> {
     let (d, l) = (&s.design, &r.layout);
     let mut p = Package::new(d, source);
@@ -271,7 +281,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: String, found: &Diags)
     let name = nihilo_fab::file_name(d);
     if let Some(f) = &r.firmware {
         let elf = std::fs::read(&f.elf).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", f.elf.display())))?;
-        p.add(&format!("firmware/{name}.bin"), "what is flashed, as it was simulated", f.image.clone());
+        p.add(&image_path(d), "what is flashed, as it was simulated", f.image.clone());
         if d.firmware.image().is_none() {
             p.add(&format!("firmware/{name}.elf"), "the same with symbols, for a debugger", elf);
         }
