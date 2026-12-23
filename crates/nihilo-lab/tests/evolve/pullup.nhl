@@ -1,0 +1,27 @@
+// The pull-up of a slow line: a strong one makes steep edges, a weak one saves
+// current.
+use world/bench-supply switch/ts1187a led/ws2812b
+
+device PullUp {
+    net V 5V
+    net LINE
+    net GND ground
+    harness { bench: BenchSupply; bench.P -- V; bench.N -- GND }
+    V -- r: Res(1k) -- LINE -- sw: Button -- GND
+    LINE -- c: Cap(1nF) -- GND
+    lamp: Ws2812b
+    lamp.VDD -- V
+    lamp.VSS -- GND
+    lamp.DIN -- LINE
+    limits { quantity 100 }
+    evolve {
+        vary r in 100ohm..1M
+        vary c in [100pF, 1nF, 10nF]
+        minimize current r
+        require rise-time LINE ..10us
+    }
+}
+
+scenario on for 60ms {
+    at 10ms press sw for 20ms
+}

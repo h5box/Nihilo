@@ -1,0 +1,19 @@
+// How dark may a lamp be, and which resistor makes it so?
+use world/bench-supply led/indicator
+
+device Lamp {
+    net V 5V
+    net GND ground
+    harness { bench: BenchSupply; bench.P -- V; bench.N -- GND }
+    V -- r: Res(1k) -- d: Led(green) -- GND
+    limits { quantity 100 }
+    evolve {
+        vary r in 22ohm..1M
+        minimize supply-current
+        require peak-current d 1mA..20mA
+    }
+}
+
+scenario on for 20ms {
+    expect volts V 4.9V..5.1V from 1ms
+}

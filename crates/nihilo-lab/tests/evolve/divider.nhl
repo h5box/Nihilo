@@ -1,0 +1,23 @@
+// A divider that has to hold its voltage under load, with as little current as
+// possible.
+use world/bench-supply
+
+device Divider {
+    net V 5V
+    net OUT
+    net GND ground
+    harness { bench: BenchSupply; bench.P -- V; bench.N -- GND }
+    V -- top: Res(1k) -- OUT -- bottom: Res(1k) -- GND
+    OUT -- load: Res(100k) -- GND
+    limits { quantity 100 }
+    evolve {
+        vary top in 100ohm..1M
+        vary bottom in 100ohm..1M
+        minimize supply-current
+        minimize cost
+    }
+}
+
+scenario on for 20ms {
+    expect volts OUT 2.3V..2.6V from 1ms
+}

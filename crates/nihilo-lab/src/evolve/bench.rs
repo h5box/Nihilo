@@ -1,0 +1,225 @@
+//! Runs variants, each on an image that was made for it.
+
+use super::score::{Verdict, judge, lost};
+use crate::Watch;
+use nihilo_ir::*;
+use nihilo_lang::Project;
+use nihilo_native::{Firmware, Image, RunOptions, Session, SessionOptions, board, build_firmware, build_with};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
+
+pub struct Bench {
+    p: Project,
+    /// What the source says now, and its firmware.
+    d: Design,
+    firmware: Option<Firmware>,
+    /// Macros that follow from values and that the firmware does not use.
+    unread: BTreeSet<String>,
+    /// By [`Bench::key`].
+    images: BTreeMap<String, Image>,
+}
+
+pub struct Job<'a> {
+    pub design: &'a Design,
+    pub fidelity: Fidelity,
+    /// Whether to stop when the variant can no longer hold.
+    pub short: bool,
+}
+
+/// Looks at a scenario on its way, to see whether the variant is lost. At fixed
+/// moments of simulated time, so that a fast machine sees what a slow one does.
+const LOOKS: usize = 24;
+
+impl Bench {
+    pub fn new(p: &Project, d: &Design, w: &mut Watch) -> Result<Bench, Diags> {
+        w.say("building the device as it is");
+        let (q, e) = (p.clone(), d.clone());
+        let firmware = aside(w.cancel, move || build_firmware(&q, &e))?;
+        let unread = unread(d, firmware.as_ref());
+        let mut b = Bench { p: p.clone(), d: d.clone(), firmware, unread, images: BTreeMap::new() };
+        b.prepare(&[d], w)?;
+        Ok(b)
+    }
+
+    /// Builds the images these designs need, as far as there are none yet.
+    pub fn prepare(&mut self, designs: &[&Design], w: &mut Watch) -> Result<(), Diags> {
+        let mut missing: BTreeMap<String, &Design> = designs.iter().map(|d| (self.key(d), *d)).collect();
+        missing.retain(|key, _| !self.images.contains_key(key));
+        let jobs: Vec<(String, &Design)> = missing.into_iter().collect();
+        let cancel = w.cancel;
+        let build = |(key, d): &(String, &Design)| {
+            let (p, d, firmware) = (self.p.clone(), (*d).clone(), self.firmware.clone());
+            // Behind the first line stands what this firmware would not know.
+            let anew = key.contains('\n');
+            aside(cancel, move || {
+                let firmware = if anew { build_firmware(&p, &d)? } else { firmware };
+                build_with(&p, &d, firmware.as_ref())
+            })
+        };
+        let total = jobs.len();
+        let images = w.each(&jobs, build, |done, _| (total > 1).then(|| format!("{done} of {total} firmware images built")))?;
+        for ((key, _), image) in jobs.into_iter().zip(images) {
+            self.images.insert(key, image?);
+        }
+        Ok(())
+    }
+
+    /// Names an image: the design apart from its values, and a line for each thing
+    /// the firmware is told that it is not told now.
+    fn key(&self, d: &Design) -> String {
+        let told = |d: &Design| -> BTreeMap<String, String> { d.defines().into_iter().map(|m| (m.name, m.value)).collect() };
+        let (now, then) = (told(&self.d), told(d));
+        let names: BTreeSet<&String> = now.keys().chain(then.keys()).filter(|n| !self.unread.contains(*n)).collect();
+        let changed = names.into_iter().filter(|n| now.get(*n) != then.get(*n));
+        let line = |n: &String| format!("\n{n} {}", then.get(n).map_or("", String::as_str));
+        board::identity(d) + &changed.map(line).collect::<String>()
+    }
+
+    /// Runs all scenarios of each job and judges them, in the order of the jobs.
+    pub fn run(&self, jobs: &[Job], w: &mut Watch, news: impl Fn(usize) -> Option<String>) -> Result<Vec<Verdict>, Diags> {
+        let cancel = w.cancel;
+        let mut tasks: Vec<(usize, Vec<&Scenario>)> = Vec::new();
+        for (i, j) in jobs.iter().enumerate() {
+            let mut scenarios: Vec<&Scenario> = j.design.scenarios.iter().collect();
+            // Cheap ones first: whoever fails there is spared the others.
+            scenarios.sort_by(|a, b| (a.duration * a.nodes as f64).total_cmp(&(b.duration * b.nodes as f64)));
+            match j.short {
+                true => tasks.push((i, scenarios)),
+                // Nothing to spare: side by side.
+                false => tasks.extend(scenarios.into_iter().map(|s| (i, vec![s]))),
+            }
+        }
+        let done = w.each(&tasks, |(i, scenarios)| self.trial(&jobs[*i], scenarios, cancel), |n, _| news(n))?;
+        let mut parts: Vec<Vec<Ran>> = jobs.iter().map(|_| Vec::new()).collect();
+        for ((i, _), ran) in tasks.iter().zip(done) {
+            parts[*i].push(ran.ok_or_else(interrupted)?);
+        }
+        Ok(jobs.iter().zip(parts).map(|(j, ran)| together(j.design, ran)).collect())
+    }
+
+    /// `None` when interrupted.
+    fn trial(&self, j: &Job, scenarios: &[&Scenario], cancel: &AtomicBool) -> Option<Ran> {
+        // A simulator that gives up has not shown that the variant works.
+        self.scenarios(j, scenarios, cancel).unwrap_or_else(|e| Some(Ran::Broken(e)))
+    }
+
+    fn scenarios(&self, j: &Job, scenarios: &[&Scenario], cancel: &AtomicBool) -> Result<Option<Ran>, Diag> {
+        let d = j.design;
+        let image = self.images.get(&self.key(d)).ok_or_else(|| Diag::error("S010", "no image was built for this variant"))?;
+        let mut whole: Vec<SimReport> = Vec::new();
+        for (i, sc) in scenarios.iter().enumerate() {
+            let mut s = Session::start(image, d, &SessionOptions { fidelity: j.fidelity, nodes: sc.nodes, chain: sc.chain })?;
+            s.begin(d, sc, &RunOptions::default())?;
+            let mut pace = Pace { step: 1e-3, cancel };
+            let looks = if j.short { LOOKS } else { 1 };
+            for look in 1..=looks {
+                if !pace.go(&mut s, sc.duration * look as f64 / looks as f64)? {
+                    return Ok(None);
+                }
+                if look < looks
+                    && let Some(v) = lost(d, &whole, Some(&s.finish()?))
+                {
+                    return Ok(Some(Ran::Lost(v)));
+                }
+            }
+            whole.push(s.finish()?);
+            if j.short
+                && i + 1 < scenarios.len()
+                && let Some(v) = lost(d, &whole, None)
+            {
+                return Ok(Some(Ran::Lost(v)));
+            }
+        }
+        Ok(Some(Ran::Whole(whole)))
+    }
+}
+
+/// How scenarios ended.
+enum Ran {
+    Whole(Vec<SimReport>),
+    /// Cut short: the variant cannot hold any more.
+    Lost(Verdict),
+    Broken(Diag),
+}
+
+fn together(d: &Design, ran: Vec<Ran>) -> Verdict {
+    let mut whole: Vec<SimReport> = Vec::new();
+    for r in ran {
+        match r {
+            Ran::Whole(more) => whole.extend(more),
+            Ran::Lost(v) => return v,
+            Ran::Broken(e) => return Verdict { scores: vec![None; d.search.goals.len()], broken: Vec::new(), findings: vec![e] },
+        }
+    }
+    // As the source has them, for messages.
+    whole.sort_by_key(|r| d.scenarios.iter().position(|s| s.name == r.scenario));
+    judge(d, &whole)
+}
+
+/// Lets time pass in steps that are short for whoever waits.
+struct Pace<'a> {
+    /// Simulated seconds.
+    step: f64,
+    cancel: &'a AtomicBool,
+}
+
+impl Pace<'_> {
+    /// False when nobody waits any more.
+    fn go(&mut self, s: &mut Session, until: f64) -> Result<bool, Diag> {
+        loop {
+            if self.cancel.load(Ordering::Relaxed) {
+                return Ok(false);
+            }
+            let next = (s.now() + self.step).min(until);
+            let start = Instant::now();
+            s.run_until(next)?;
+            match start.elapsed().as_millis() {
+                0..50 => self.step *= 2.0,
+                200.. => self.step *= 0.5,
+                _ => {}
+            }
+            if next == until {
+                return Ok(true);
+            }
+        }
+    }
+}
+
+fn unread(d: &Design, f: Option<&Firmware>) -> BTreeSet<String> {
+    let mut unread = BTreeSet::new();
+    let read = |id: PartId| f.is_some_and(|f| f.value_parts.contains(&id));
+    for (_, p) in d.real_parts().filter(|(id, _)| !read(*id)) {
+        for unit in ["ohms", "milliohms", "picofarads"] {
+            unread.insert(macro_name(&format!("{}_{unit}", p.path)));
+        }
+    }
+    for bus in &d.buses {
+        let on_bus = |net: &Option<NetId>| bus.nets.iter().any(|(_, n)| Some(*n) == *net);
+        if !d.real_parts().any(|(id, p)| read(id) && p.pins.iter().any(on_bus)) {
+            unread.insert(macro_name(&format!("{}_hertz", bus.name)));
+        }
+    }
+    unread
+}
+
+fn interrupted() -> Diags {
+    Diag::error("T011", "interrupted").into()
+}
+
+/// Works on another thread and stops waiting for it when nobody wants the result
+/// any more. Compilers cannot be interrupted; what they still write is a cache.
+fn aside<R: Send + 'static>(cancel: &AtomicBool, f: impl FnOnce() -> Result<R, Diags> + Send + 'static) -> Result<R, Diags> {
+    let (send, receive) = mpsc::channel();
+    std::thread::spawn(move || send.send(f()));
+    loop {
+        match receive.recv_timeout(Duration::from_millis(50)) {
+            Ok(r) => return r,
+            Err(mpsc::RecvTimeoutError::Timeout) if !cancel.load(Ordering::Relaxed) => {}
+            Err(mpsc::RecvTimeoutError::Timeout) => return Err(interrupted()),
+            // It ended without a result.
+            Err(mpsc::RecvTimeoutError::Disconnected) => return Err(Diag::error("S010", "the build broke off").into()),
+        }
+    }
+}

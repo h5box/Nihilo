@@ -1,0 +1,232 @@
+//! What runs say about the goals and limits of an `evolve` block.
+
+use nihilo_ir::*;
+use nihilo_native::findings;
+
+/// The unit a metric is counted in.
+pub fn unit(m: &Metric) -> Unit {
+    match m {
+        Metric::Cost => Unit::Usd,
+        Metric::BomLines => Unit::One,
+        Metric::SupplyCurrent | Metric::PartCurrent { .. } | Metric::PartPeakCurrent { .. } => Unit::Ampere,
+        Metric::RiseTime { .. } => Unit::Second,
+        Metric::Ripple { .. } => Unit::Volt,
+    }
+}
+
+/// A metric in the words of the source: `peak-current dled`.
+pub fn name(d: &Design, m: &Metric) -> String {
+    let part = |p: &PartId| &d.parts[*p].path;
+    match m {
+        Metric::Cost => "cost".into(),
+        Metric::BomLines => "bom-lines".into(),
+        Metric::SupplyCurrent => "supply-current".into(),
+        Metric::PartCurrent { part: p } => format!("current {}", part(p)),
+        Metric::PartPeakCurrent { part: p } => format!("peak-current {}", part(p)),
+        Metric::RiseTime { net } => format!("rise-time {}", net_name(d, *net)),
+        Metric::Ripple { net } => format!("ripple {}", net_name(d, *net)),
+    }
+}
+
+/// `bus.sda` rather than `BUS_SDA` for a net that only a function names.
+fn net_name(d: &Design, net: NetId) -> String {
+    let named = &d.nets[net].name;
+    let labels = d.functions.iter().flat_map(|f| {
+        let label = move |role: &String| if f.pins.len() == 1 { f.label.clone() } else { format!("{}.{role}", f.label) };
+        f.pins.iter().filter(move |(_, pin)| d.parts[f.part].pins[*pin] == Some(net)).map(move |(role, _)| label(role))
+    });
+    labels.into_iter().find(|l| macro_name(l) == *named).unwrap_or_else(|| named.clone())
+}
+
+/// Needs no simulation.
+pub fn is_static(m: &Metric) -> bool {
+    matches!(m, Metric::Cost | Metric::BomLines)
+}
+
+/// What is known without a simulation.
+pub fn known(d: &Design, m: &Metric) -> Option<f64> {
+    match m {
+        Metric::Cost => d.parts_usd(d.limits.quantity),
+        Metric::BomLines => Some(d.bom(d.limits.quantity).len() as f64),
+        _ => None,
+    }
+}
+
+/// Why nothing can ever be measured here, if so.
+pub fn unmeasurable(d: &Design, m: &Metric) -> Option<String> {
+    match m {
+        Metric::Cost if d.parts_usd(d.limits.quantity).is_none() => {
+            let bom = d.bom(d.limits.quantity);
+            let unknown: Vec<&str> = bom.iter().filter(|l| l.usd.is_none()).flat_map(|l| &l.refdes).map(String::as_str).collect();
+            Some(format!("no price is known for {}", unknown.join(", ")))
+        }
+        Metric::PartCurrent { part } | Metric::PartPeakCurrent { part } => {
+            let fed = d.def(*part).pins.iter().any(|p| p.kind == PinKind::PowerIn);
+            let silent = !fed && d.parts[*part].elements.is_empty();
+            silent.then(|| format!("{} has neither a supply nor an electrical model", d.parts[*part].path))
+        }
+        Metric::RiseTime { net } if !d.pins_on(*net).any(|(_, p)| p.kind.has_input()) => {
+            Some(format!("no input is on {}, so nobody sees its edges", net_name(d, *net)))
+        }
+        Metric::Ripple { net } if d.nets[*net].volts.is_none() || !d.nets[*net].is_supply() => {
+            Some(format!("{} is no supply with a nominal voltage", net_name(d, *net)))
+        }
+        Metric::Ripple { .. } if d.scenarios.iter().all(|s| shakes_supply(d, s)) => {
+            Some("every scenario changes the voltage of the supply itself".into())
+        }
+        _ => None,
+    }
+}
+
+/// The scenario turns a knob of whatever feeds the device.
+fn shakes_supply(d: &Design, s: &Scenario) -> bool {
+    s.steps.iter().any(|step| match &step.action {
+        Action::Set { part, .. } | Action::Pulse { part, .. } => {
+            let def = d.def(*part);
+            def.is_virtual() && def.pins.iter().any(|p| p.kind == PinKind::PowerOut)
+        }
+        Action::Send { .. } | Action::Ambient { .. } => false,
+    })
+}
+
+/// Value of a metric in every device of every run that has something to say about
+/// it, and the simulated seconds behind it. A supply that never settles has
+/// infinite ripple.
+fn samples(d: &Design, m: &Metric, runs: &[SimReport]) -> Vec<(f64, f64)> {
+    let mut out = Vec::new();
+    for r in runs {
+        let story = d.scenarios.iter().find(|s| s.name == r.scenario);
+        for n in &r.nodes {
+            let value = match m {
+                Metric::Cost | Metric::BomLines => known(d, m),
+                Metric::SupplyCurrent => Some(n.supply.avg_amps),
+                Metric::PartCurrent { part } => Some(n.parts[*part].avg_amps),
+                Metric::PartPeakCurrent { part } => Some(n.parts[*part].peak_amps),
+                Metric::RiseTime { net } => Some(n.nets[*net].rise_seconds).filter(|t| *t > 0.0),
+                Metric::Ripple { net } => {
+                    let s = &n.nets[*net];
+                    let swing = s.settled_at.map_or(f64::INFINITY, |_| s.settled_max_volts - s.settled_min_volts);
+                    Some(swing).filter(|_| !story.is_some_and(|s| shakes_supply(d, s)))
+                }
+            };
+            out.extend(value.map(|v| (v, r.seconds)));
+        }
+    }
+    out
+}
+
+/// How far a value lies beyond a limit, as a share of the limit; 0 when it holds.
+pub fn excess(r: &Range, v: f64) -> f64 {
+    let beyond = |over: f64, limit: f64| if over <= 0.0 { 0.0 } else { over / limit.abs().max(1e-12) };
+    beyond(v - r.max, r.max).max(beyond(r.min - v, v.abs().min(r.min.abs())))
+}
+
+/// What runs say about one line of the `evolve` block: for a limit the value in the
+/// worst scenario and device, for a goal the mean over simulated time. `None`: they
+/// have nothing to say.
+pub fn score(d: &Design, g: &Goal, runs: &[SimReport]) -> Option<f64> {
+    if is_static(&g.metric) {
+        return known(d, &g.metric);
+    }
+    let seen = samples(d, &g.metric, runs);
+    match &g.sense {
+        Sense::Within(r) => {
+            // When all of them hold, the one closest to an end.
+            let margin = |v: f64| {
+                let ends = [(r.max - v) / r.max.abs().max(1e-12), (v - r.min) / r.min.abs().max(1e-12)];
+                ends.into_iter().filter(|m| !m.is_nan()).fold(f64::INFINITY, f64::min)
+            };
+            let worse = |a: &f64, b: &f64| excess(r, *b).total_cmp(&excess(r, *a)).then(margin(*a).total_cmp(&margin(*b)));
+            seen.into_iter().map(|(v, _)| v).min_by(worse)
+        }
+        Sense::Minimize | Sense::Maximize => {
+            let seconds: f64 = seen.iter().map(|(_, t)| t).sum();
+            (seconds > 0.0).then(|| seen.iter().map(|(v, t)| v * t).sum::<f64>() / seconds)
+        }
+    }
+}
+
+/// What runs of one variant came to.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Verdict {
+    /// Parallel to the lines of the `evolve` block. `None`: not seen, because the
+    /// runs were cut short or nothing happened there.
+    pub scores: Vec<Option<f64>>,
+    /// Limits that do not hold: line and excess.
+    pub broken: Vec<(usize, f64)>,
+    /// Promises, ratings and budgets that do not hold.
+    pub findings: Vec<Diag>,
+}
+
+impl Verdict {
+    pub fn holds(&self) -> bool {
+        self.broken.is_empty() && self.findings.is_empty()
+    }
+}
+
+/// Judges complete runs of all scenarios.
+pub fn judge(d: &Design, runs: &[SimReport]) -> Verdict {
+    let goals = &d.search.goals;
+    let scores: Vec<Option<f64>> = goals.iter().map(|g| score(d, g, runs)).collect();
+    let limits = goals.iter().zip(&scores).enumerate();
+    let broken = limits.filter_map(|(i, (g, s))| match (&g.sense, s) {
+        (Sense::Within(r), Some(v)) if !r.contains(*v) => Some((i, excess(r, *v))),
+        // What was never seen is not proven.
+        (Sense::Within(_), None) => Some((i, f64::INFINITY)),
+        _ => None,
+    });
+    let broken = broken.collect();
+    Verdict { scores, broken, findings: errors(d, runs) }
+}
+
+fn errors(d: &Design, runs: &[SimReport]) -> Vec<Diag> {
+    findings(d, runs).0.into_iter().filter(Diag::is_error).collect()
+}
+
+/// Whether some of the scenarios already show that a variant cannot hold: `whole`
+/// ones, and one on its way. Of the latter only what no later moment makes good
+/// counts: decided expectations, faults, and extremes, which never shrink.
+pub fn lost(d: &Design, whole: &[SimReport], underway: Option<&SimReport>) -> Option<Verdict> {
+    let mut v = Verdict { scores: vec![None; d.search.goals.len()], ..Verdict::default() };
+    for (i, g) in d.search.goals.iter().enumerate() {
+        let Sense::Within(limit) = &g.sense else { continue };
+        let done = samples(d, &g.metric, whole).into_iter().filter(|(v, _)| !limit.contains(*v));
+        let extreme = matches!(g.metric, Metric::PartPeakCurrent { .. } | Metric::RiseTime { .. } | Metric::Ripple { .. });
+        let so_far = underway.filter(|_| extreme).map(|r| samples(d, &g.metric, std::slice::from_ref(r))).unwrap_or_default();
+        // A supply that has not settled yet may still do so.
+        let grown = so_far.into_iter().filter(|(v, _)| v.is_finite() && *v > limit.max);
+        let worst = done.chain(grown).map(|(v, _)| v).max_by(|a, b| excess(limit, *a).total_cmp(&excess(limit, *b)));
+        if let Some(worst) = worst {
+            v.scores[i] = Some(worst);
+            v.broken.push((i, excess(limit, worst)));
+        }
+    }
+    let decided = underway.map(|r| {
+        let mut r = r.clone();
+        r.checks.retain(|c| c.at.is_some());
+        for n in &mut r.nodes {
+            // Averages may still go down.
+            n.supply.avg_amps = 0.0;
+            n.parts.iter_mut().for_each(|p| (p.avg_amps, p.avg_watts) = (0.0, 0.0));
+        }
+        r
+    });
+    let runs: Vec<SimReport> = whole.iter().cloned().chain(decided).collect();
+    v.findings = errors(d, &runs);
+    (!v.holds()).then_some(v)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn excess_is_a_share_of_the_limit() {
+        let r = Range::new(1e-3, 5e-3);
+        assert_eq!((excess(&r, 1e-3), excess(&r, 5e-3)), (0.0, 0.0));
+        assert!((excess(&r, 6e-3) - 0.2).abs() < 1e-12);
+        assert!((excess(&r, 0.5e-3) - 1.0).abs() < 1e-12);
+        assert_eq!(excess(&Range::new(f64::NEG_INFINITY, 0.1), f64::INFINITY), f64::INFINITY);
+        assert!(excess(&Range::new(1e-3, f64::INFINITY), 0.0) > 1e6);
+    }
+}
