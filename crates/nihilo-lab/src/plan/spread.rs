@@ -240,12 +240,13 @@ mod tests {
     #[test]
     fn worst_of_all_corners() {
         // Five factors and a product of two of them: all 32 corners against 8 runs.
-        let f = |s: &dyn Fn(usize) -> f64| 10.0 + 3.0 * s(0) - 2.0 * s(1) + 0.5 * s(2) + s(3) - 0.1 * s(4) + 0.2 * s(0) * s(1);
+        type Signs<'a> = &'a dyn Fn(usize) -> f64;
+        let f = |s: Signs| 10.0 + 3.0 * s(0) - 2.0 * s(1) + 0.5 * s(2) + s(3) - 0.1 * s(4) + 0.2 * s(0) * s(1);
         let sign = |high: bool| if high { 1.0 } else { -1.0 };
         let corners: Vec<f64> = (0..32).map(|c| f(&|i| sign(c >> i & 1 == 1))).collect();
         let (low, high) = corners.iter().fold((f64::MAX, f64::MIN), |r, v| (r.0.min(*v), r.1.max(*v)));
         let n = runs(5);
-        let read = |f: &dyn Fn(&dyn Fn(usize) -> f64) -> f64| (0..n).map(|run| f(&|i| sign(at_high_edge(run, i)))).collect::<Vec<f64>>();
+        let read = |f: &dyn Fn(Signs) -> f64| (0..n).map(|run| f(&|i| sign(at_high_edge(run, i)))).collect::<Vec<f64>>();
         // Without the product the runs alone say it exactly.
         let exact = worst(&read(&|s| f(s) - 0.2 * s(0) * s(1)), 5);
         assert!((exact.low - 3.4).abs() < 1e-9 && (exact.high - 16.6).abs() < 1e-9, "{exact:?}");
