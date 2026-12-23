@@ -8,7 +8,7 @@ const tip = {
   node: el("div", { class: "tip", role: "status", hidden: true }),
   show(x, y, ...content) {
     const { node } = this;
-    node.replaceChildren(...content.flat(Infinity));
+    put(node, content);
     node.hidden = false;
     const { width, height } = node.getBoundingClientRect();
     node.style.setProperty("left", `${clamp(x + 14, 8, innerWidth - width - 8)}px`);
@@ -179,13 +179,15 @@ class Waves {
     c.stroke();
     c.setLineDash([]);
     waves.forEach(({ wave }, i) => this.lane(c, wave, i * (LANE + GAP) + GAP - 4, width, x));
-    this.labels.replaceChildren(...waves.map(({ wave, name }, i) =>
+    put(this.labels, waves.map(({ wave, name }, i) =>
       el("div", { class: "lane", style: { top: `${i * (LANE + GAP)}px`, height: `${LANE + GAP}px` } }, name,
         el("span", { class: "range" }, tick(wave.low, "volts"), " \u2026 ", tick(wave.high, "volts")))));
-    this.axis.replaceChildren(...ticks.at.map((t, i) => {
+    // Where the moments differ only in their last digits, they are counted from the first.
+    const near = to / ticks.step > 2000;
+    put(this.axis, ticks.at.map((t, i) => {
       const at = x(t);
-      const text = i === 0 ? tick(t, "exact", ticks.step) : tick(t - ticks.at[0], "seconds", 4, "+");
-      return el("span", { class: at < 40 ? "first" : at > width - 40 ? "last" : "", style: { left: `${at}px` } }, text);
+      const text = near && i ? tick(t - ticks.at[0], "seconds", 4, "+") : tick(t, "exact", ticks.step);
+      return el("span", { class: at < 40 ? "first" : at > width - 40 ? "last" : null, style: { left: `${at}px` } }, text);
     }));
   }
 
@@ -330,7 +332,7 @@ function niceTicks(from, to, many) {
   const size = 10 ** Math.floor(Math.log10(rough));
   const step = [1, 2, 5, 10].map((v) => v * size).find((v) => v >= rough * 0.999);
   const at = [];
-  for (let i = Math.ceil(from / step - 1e-6); i * step <= to + step * 1e-6; i++) at.push(i * step);
+  for (let i = Math.max(Math.ceil(from / step - 1e-6), 0); i * step <= to + step * 1e-6; i++) at.push(i * step);
   return { at, step };
 }
 
@@ -359,7 +361,7 @@ function eyePicture(eye, path) {
     }
     c.putImageData(image, 0, 0);
   };
-  repaint.push(paint);
+  repaint.set(path, paint);
   paint();
   const top = (v) => `${(1 - (v - eye.from_volts) / (eye.to_volts - eye.from_volts)) * 100}%`;
   const level = (key, name) =>
@@ -368,4 +370,4 @@ function eyePicture(eye, path) {
 }
 
 /** What has to be drawn again when light turns to dark. */
-const repaint = [];
+const repaint = new Map();

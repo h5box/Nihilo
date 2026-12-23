@@ -20,12 +20,12 @@ function safely(id, make) {
 
 function render() {
   pause();
-  repaint.length = 0;
+  repaint.clear();
   document.documentElement.lang = LOCALES[lang];
   document.title = `${visible(DATA.device.name)} ${visible(DATA.device.version)}`;
   const links = SECTIONS.map(([id]) => el("a", { href: `#${id}` }, say(`nav_${id}`)));
   const header = el("header", null, el("nav", { "aria-label": words("sections") }, links),
-    choice("language", [["en", ["English"]], ["zh", ["\u4e2d\u6587"]]], lang, (l) => ((lang = l), remember(l), render())));
+    choice("language", [["en", [el("abbr", { title: "English" }, "EN")]], ["zh", ["\u4e2d\u6587"]]], lang, (l) => ((lang = l), remember(l), render())));
   const main = el("main", null, SECTIONS.map(([id, make]) => safely(id, make)));
   document.getElementById("page").replaceChildren(header, main,
     el("footer", null, say("footer", { version: raw("device.nihilo") })), tip.node);
@@ -62,7 +62,9 @@ function remember(value) {
 lang = remember() ?? (navigator.languages ?? [navigator.language]).map((l) => l.slice(0, 2)).find((l) => l in TEXTS) ?? "en";
 if (!(lang in TEXTS)) lang = "en";
 render();
+// After the page has been painted for the first time.
+requestAnimationFrame(() => setTimeout(wakeStage));
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-  for (const paint of repaint) paint();
+  for (const paint of repaint.values()) paint();
   if (stage) stage.redraw();
 });

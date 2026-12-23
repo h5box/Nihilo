@@ -218,8 +218,8 @@ pub fn period(points: &[Point], l: Levels) -> Option<f64> {
     gaps.get(gaps.len() / 2).copied().filter(|g| *g > 0.0)
 }
 
-const COLUMNS: usize = 200;
-const ROWS: usize = 100;
+const COLUMNS: usize = 400;
+const ROWS: usize = 200;
 /// Edges laid over each other at most. More change nothing one could see.
 const MOST_EDGES: usize = 50_000;
 

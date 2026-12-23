@@ -12,6 +12,9 @@ function section(id, title, intro, ...content) {
     el("h2", { id: `${id}-title` }, say(title)), intro && el("p", { class: "intro" }, intro), content);
 }
 
+/** Makes one section again, in the place where it is. */
+const renew = (id, make) => put(document.getElementById(id), [...safely(id, make).childNodes]);
+
 const card = (...content) => el("div", { class: "card" }, content);
 const empty = (key) => el("p", { class: "empty" }, say(key));
 
@@ -47,6 +50,12 @@ function table(heads, rows, props) {
       (row.cells ?? row).map((cell, i) => el("td", { class: named[i][1], "data-label": named[i][0] && words(named[i][0]) }, cell))))));
 }
 
+/** Between parts of a sentence, and before what explains the first of them. */
+const comma = () => (lang === "zh" ? "\uff0c" : ", ");
+const colon = () => (lang === "zh" ? "\uff1a" : ": ");
+
+const brackets = (...content) => (lang === "zh" ? ["\uff08", content, "\uff09"] : ["(", content, ")"]);
+
 const partName = (id) => raw(`parts.${id}.path`, { class: "name" });
 const netName = (id) => raw(`nets.${id}.name`, { class: "name" });
 
@@ -68,7 +77,7 @@ function findings(path) {
   return el("ul", { class: "findings" }, at(path).map((f, i) =>
     el("li", null, icon({ error: "bad", warning: "warning", note: "note" }[f.severity]),
       el("div", null,
-        el("p", null, el("span", { class: "sr" }, say(`severity_${f.severity}`), ": "), raw(`${path}.${i}.message`)),
+        el("p", null, el("span", { class: "sr" }, say(`severity_${f.severity}`), colon()), raw(`${path}.${i}.message`)),
         f.help && el("p", { class: "muted" }, say("advice"), " ", raw(`${path}.${i}.help`)),
         el("p", { class: "muted small" }, raw(`${path}.${i}.code`), f.place && ["  ", raw(`${path}.${i}.place`)])))));
 }
@@ -93,7 +102,7 @@ function overview() {
       el("div", null,
         el("h2", null, say(key)),
         el("p", null, say(`${key}_why`)),
-        verdict.missing.length > 0 && el("p", null, say("missing"), ": ", verdict.missing.map((m, i) => [i ? (lang === "zh" ? "、" : ", ") : "", say(`stage_${m}`)]), lang === "zh" ? "。" : "."),
+        verdict.missing.length > 0 && el("p", null, say("missing"), colon(), verdict.missing.map((m, i) => [i ? (lang === "zh" ? "、" : ", ") : "", say(`stage_${m}`)]), lang === "zh" ? "。" : "."),
         list("error", "errors"), list("warning", "warnings"))),
     el("div", { class: "tiles" },
       tile("cost", "cost", facts.cost && {
@@ -141,7 +150,7 @@ function tile(target, name, fact, title = name) {
     el("span", { class: "label" }, say(title)),
     el("span", { class: "value" }, fact ? fact.value : "\u2013", bad && icon("bad"), fact?.done && icon("good")),
     fact?.bar && meter(...fact.bar),
-    fact?.limit && el("span", { class: `note${over ? " bad" : ""}` }, fact.limit, over && [lang === "zh" ? "，" : ", ", say("over")]),
+    fact?.limit && el("span", { class: `note${over ? " bad" : ""}` }, fact.limit, over && [comma(), say("over")]),
     el("span", { class: "note" }, fact ? fact.note : say("unknown")));
 }
 
@@ -164,33 +173,40 @@ function deviceSection() {
     el("div", { class: "bar" }, stateSwitch(view), heatSwitch(), el("label", { class: "find" }, el("span", null, say("find")), list)),
     el("div", { class: "show" }, view, info));
   putStage(view);
-  info.replaceChildren(...partCard(state.part));
+  put(info, partCard(state.part));
   list.value = state.part ?? "";
   return node;
 }
 
+/** Makes the 3D picture. That takes longer than all the rest, which is there
+ *  before it. */
+function wakeStage() {
+  if (!DATA.model) return;
+  try {
+    stage = new Stage(el("canvas", { tabindex: 0, role: "application" }), DATA.model, {
+      picked: (part) => choosePart(part),
+      hovered(part, x, y) {
+        stage.canvas.style.setProperty("cursor", part == null ? "" : "pointer");
+        if (part == null) return tip.hide();
+        const { left, top } = stage.canvas.getBoundingClientRect();
+        tip.show(left + x, top + y, el("strong", null, partName(part)), el("div", null, say(`class_${DATA.parts[part].class}`)));
+      },
+    });
+  } catch (e) {
+    // Without the graphics card there is still the picture of the board.
+    stage = false;
+  }
+  renew("device", deviceSection);
+  moveTo(state.time);
+}
+
 /** The canvas is made once and moves along when the page is made again. */
 function putStage(view) {
-  if (stage === null) {
-    try {
-      stage = new Stage(el("canvas", { tabindex: 0, role: "application" }), DATA.model, {
-        picked: (part) => choosePart(part),
-        hovered(part, x, y) {
-          stage.canvas.style.setProperty("cursor", part == null ? "" : "pointer");
-          if (part == null) return tip.hide();
-          const { left, top } = stage.canvas.getBoundingClientRect();
-          tip.show(left + x, top + y, el("strong", null, partName(part)), el("div", null, say(`class_${DATA.parts[part].class}`)));
-        },
-      });
-    } catch (e) {
-      // Without the graphics card there is still the picture of the board.
-      stage = false;
-    }
-  }
-  if (!stage) return view.replaceChildren(flatBoard());
+  if (stage === null) return;
+  if (stage === false) return put(view, flatBoard());
   stage.canvas.setAttribute("aria-label", words("canvas"));
   const button = (key, sign, act) => el("button", { type: "button", title: words(key), "aria-label": words(key), on: { click: act } }, svg("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" }, svg("path", { d: sign })));
-  view.replaceChildren(stage.canvas,
+  put(view, stage.canvas,
     el("div", { class: "tools" },
       button("zoom_in", "M10 4v12M4 10h12", () => stage.zoom(0.8)),
       button("zoom_out", "M4 10h12", () => stage.zoom(1.25)),
@@ -202,7 +218,7 @@ function putStage(view) {
 function stateSwitch(view) {
   if (stage === false || !DATA.model.items.some((i) => i.kind === "lid")) return null;
   const mode = stage?.mode ?? "closed";
-  return choice("state", [["closed", "closed"], ["opened", "opened"], ["board", "board_only"]], mode, (m) => stage.show(m));
+  return choice("state", [["closed", "closed"], ["opened", "opened"], ["board", "board_only"]], mode, (m) => stage?.show(m));
 }
 
 /** A row of buttons of which one is down. */
@@ -252,32 +268,31 @@ function choosePart(part, fromList) {
     if (fromList && part !== null && stage.mode === "closed") document.querySelectorAll("#device .choice button")[1]?.click();
     stage.choose(part);
   }
-  document.getElementById("info").replaceChildren(...partCard(part));
+  put(document.getElementById("info"), partCard(part));
   document.querySelector(".find select").value = part ?? "";
   for (const p of document.querySelectorAll(".flat polygon")) p.classList.toggle("chosen", Number(p.dataset.part) === part);
 }
 
 function partCard(id) {
-  if (id === null) return [el("p", { class: "muted" }, say(stage === false ? "hint_card" : "hint_card")), stage !== false && el("p", { class: "muted small" }, say("hint"))];
+  if (id === null) return [el("p", { class: "muted" }, say("hint_card")), stage !== false && el("p", { class: "muted small" }, say(matchMedia("(pointer: coarse)").matches ? "hint_touch" : "hint"))];
   const p = DATA.parts[id];
   const path = `parts.${id}`;
-  const row = (key, ...value) => [el("dt", null, say(key)), el("dd", null, value)];
+  const row = (key, ...value) => el("div", null, el("dt", null, say(key)), el("dd", null, value));
   const bare = p.class === "test_point";
   return [
     el("button", { type: "button", class: "close", "aria-label": words("close"), on: { click: () => choosePart(null) } }, icon("bad")),
     el("h3", null, raw(`${path}.path`), " ", el("small", null, raw(`${path}.refdes`))),
-    el("p", null, el("strong", null, say(`class_${p.class}`)), p.value && [" ", raw(`${path}.value`)], `class_${p.class}_does` in TEXTS[lang] && TEXTS[lang][`class_${p.class}_does`] && [lang === "zh" ? "：" : ": ", say(`class_${p.class}_does`)]),
+    el("p", null, el("strong", null, say(`class_${p.class}`)), p.value && [" ", raw(`${path}.value`)], `class_${p.class}_does` in TEXTS[lang] && TEXTS[lang][`class_${p.class}_does`] && [colon(), say(`class_${p.class}_does`)]),
     p.about && el("p", { class: "muted" }, raw(`${path}.about`)),
     el("dl", null,
       !bare && row("price", p.usd == null ? say("price_unknown") : num(`${path}.usd`, "usd")),
-      p.heat && row("chip_heat", num(`${path}.heat.chip_c`, "celsius"), p.heat.limit_c != null && [
-        el("div", { class: "muted small" }, say("chip_limit", { limit: num(`${path}.heat.limit_c`, "celsius") })), meter(p.heat.chip_c, p.heat.limit_c, DATA.heat.ambient_c)]),
+      p.heat && row("chip_heat", num(`${path}.heat.chip_c`, "celsius"), p.heat.limit_c != null && [" ", el("span", { class: "muted small" }, brackets(limit(`${path}.heat.limit_c`, "celsius")))]),
       p.heat && row("board_heat", num(`${path}.heat.board_c`, "celsius")),
       p.heat?.watts > 0 && row("watts", num(`${path}.heat.watts`, "watts")),
       !bare && p.mpn && row("number", raw(`${path}.maker`), " ", raw(`${path}.mpn`)),
       row("side", say(p.below ? "side_below" : "side_above"))),
     p.heat && el("p", { class: "muted small" }, say("heat_room", { ambient: num("heat.ambient_c", "celsius") })),
-    p.by_hand && el("p", { class: "hand" }, el("strong", null, say("by_hand")), lang === "zh" ? "：" : ": ", say("by_hand_note")),
+    p.by_hand && el("p", { class: "hand" }, el("strong", null, say("by_hand")), colon(), say("by_hand_note")),
     bare && el("p", { class: "muted small" }, say("bare_copper")),
   ];
 }
@@ -296,7 +311,7 @@ function flatBoard() {
       "data-part": i, class: i === state.part ? "chosen" : null, on: { click: () => choosePart(i) },
     }, svg("title", null, visible(p.path))));
     const image = el("img", { src: PICTURES[above ? "board-top" : "board-bottom"].src, alt: words(above ? "from_above" : "from_below") });
-    picture.replaceChildren(image, svg("svg", { viewBox: `0 0 ${w} ${h}` }, outlines));
+    put(picture, image, svg("svg", { viewBox: `0 0 ${w} ${h}` }, outlines));
   };
   paint();
   return el("div", null, el("p", { class: "muted" }, say("no_3d")),
@@ -321,7 +336,7 @@ function doesSection() {
       icon(r.passed ? "good" : "bad"), raw(`runs.${i}.name`), el("span", { class: "sr" }, " (", say(r.passed ? "all_kept" : "not_all_kept"), ")"))));
   const body = el("div", { id: "run", role: "tabpanel" });
   const node = section("does", "does_title", say("does_intro"), tabs, body);
-  body.replaceChildren(...runView());
+  put(body, runView());
   return node;
 }
 
@@ -329,8 +344,8 @@ function chooseRun(i, device = 0) {
   pause();
   Object.assign(state, { run: i, device, time: null, view: null });
   document.querySelectorAll("#does .tabs button").forEach((b, k) => b.setAttribute("aria-selected", String(k === i)));
-  document.getElementById("run").replaceChildren(...runView());
-  document.getElementById("signals").replaceWith(signalsSection());
+  put(document.getElementById("run"), runView());
+  renew("signals", signalsSection);
   moveTo(state.time ?? run().seconds);
 }
 
@@ -368,11 +383,11 @@ function timeline() {
     slider.value = t;
     slider.style.setProperty("--share", `${(100 * t) / r.seconds}%`);
     slider.setAttribute("aria-valuetext", SHOW.moment(t));
-    clock.replaceChildren(...say("now", { t: live(SHOW.moment(t)), end: num(`${path}.seconds`, "moment") }));
+    put(clock, say("now", { t: live(SHOW.moment(t)), end: num(`${path}.seconds`, "moment") }));
     items.forEach((li, i) => li.classList.toggle("past", events[i].at <= t));
   });
   showPlaying = () => {
-    button.replaceChildren(svg("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" }, svg("path", { d: playing ? "M6 4h3v12H6zM11 4h3v12h-3z" : "M6 3.500 16 10 6 16.500z" })), el("span", { class: "sr" }, say(playing ? "pause" : "play")));
+    put(button, svg("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" }, svg("path", { d: playing ? "M6 4h3v12H6zM11 4h3v12h-3z" : "M6 3.500 16 10 6 16.500z" })), el("span", { class: "sr" }, say(playing ? "pause" : "play")));
   };
   showPlaying();
   return card(
@@ -380,21 +395,21 @@ function timeline() {
       el("div", { class: "track" }, slider, events.map((e) => el("i", { class: "mark", style: { left: `${(100 * e.at) / r.seconds}%` } }))), clock),
     el("div", { class: "events" },
       el("h3", null, say("happens")),
-      el("p", { class: "muted" }, r.ambient_c != null && say("room_at", { ambient: num(`${path}.ambient_c`, "celsius") }), " ", !events.length && say("happens_nothing")),
+      el("p", { class: "muted" }, r.ambient_c != null && say("room_at", { ambient: num(`${path}.ambient_c`, "celsius") }), lang === "zh" ? "" : " ", !events.length && say("happens_nothing")),
       events.length > 0 && el("ol", null, items)));
 }
 
 function eventText(e, path) {
   const part = e.part == null ? null : partName(e.part);
-  const over = e.over > 0 ? "_over" : "";
-  const values = { part, what: e.stimulus && raw(`${path}.stimulus`), over: over && num(`${path}.over`, "seconds") };
+  const time = e.over > 0 ? say("within_time", { t: num(`${path}.over`, "seconds") }) : e.hold > 0 ? say("for_time", { t: num(`${path}.hold`, "seconds") }) : [];
   const to = () => el("span", null, " ", e.device != null && run().devices.length > 1 && say("to_device", { n: live(plain(e.device + 1)) }));
-  if (e.do === "ambient") return [say(`event_ambient${over}`, { ...values, value: num(`${path}.celsius`, "celsius") }), to()];
-  if (e.do === "send") return [say("event_send", { ...values, text: quote(`${path}.text`) }), to()];
-  values.value = num(`${path}.value`, "quantity", e.unit);
-  if (e.do === "set") return [say(`event_set${over}`, values), to()];
-  values.hold = num(`${path}.hold`, "seconds");
-  return [say(e.stimulus === "pressed" && e.value === 1 ? "event_press" : "event_pulse", values), to()];
+  if (e.do === "ambient") return [say("event_room", { value: num(`${path}.celsius`, "celsius"), time }), to()];
+  if (e.do === "send") return [say("event_send", { part, text: quote(`${path}.text`) }), to()];
+  // A finger, a plug: things that are one way or the other.
+  const turned = `event_${e.stimulus}_${e.value ? "on" : "off"}`;
+  if (has(turned) && [0, 1].includes(e.value)) return [say(turned, { part, time }), to()];
+  const what = has(`what_${e.stimulus}`) ? `what_${e.stimulus}` : "what_other";
+  return [say("event_set", { what: say(what, { part, name: raw(`${path}.stimulus`) }), value: num(`${path}.value`, "quantity", e.unit), time }), to()];
 }
 
 /** The pictures of a display, each as its bytes. */
@@ -460,7 +475,7 @@ function consoleCard() {
       if (box.dataset.shown === String(n)) return;
       box.dataset.shown = n;
       const text = visible(lines.slice(0, n).map((l) => l.replace(/\r$/, "")).join("\n"));
-      box.replaceChildren(text || el("span", { class: "muted" }, say("says_silent")));
+      put(box, text || el("span", { class: "muted" }, say("says_silent")));
       box.scrollTop = box.scrollHeight;
     });
     return [consoles.length > 1 && el("p", { class: "muted" }, raw(`${path}.consoles.${i}.part`)), box, !c.at && el("p", { class: "muted small" }, say("says_whole"))];
@@ -474,7 +489,7 @@ function consoleCard() {
 function promisesCard() {
   const r = run();
   const path = runPath();
-  const items = r.promises.map((p, i) => ({ ...p, i })).filter((p) => p.device === state.device || r.devices.length === 1 || true);
+  const items = r.promises.map((p, i) => ({ ...p, i }));
   const rows = items.map((p) => {
     const mark = el("span", { class: "mark" });
     const result = el("span", { class: "muted small" });
@@ -483,8 +498,8 @@ function promisesCard() {
       const now = open ? "open" : p.passed ? "good" : "bad";
       if (mark.dataset.now === now) return;
       mark.dataset.now = now;
-      mark.replaceChildren(icon(now), el("span", { class: "sr" }, say(open ? "open" : p.passed ? "kept" : "broken")));
-      result.replaceChildren(...(open ? say("open") : [say(p.passed ? "kept" : "broken"), p.measured && [lang === "zh" ? "，" : ", ", say("measured", { value: raw(`${path}.promises.${p.i}.measured`) })]].flat(Infinity)));
+      put(mark, icon(now), el("span", { class: "sr" }, say(open ? "open" : p.passed ? "kept" : "broken")));
+      put(result, open ? say("open") : [say(p.passed ? "kept" : "broken"), p.measured && [comma(), say("measured", { value: raw(`${path}.promises.${p.i}.measured`) })]]);
     });
     return el("li", null, mark, el("div", null,
       el("p", null, promiseText(p, `${path}.promises.${p.i}`), r.devices.length > 1 && [" ", say("promise_on", { n: live(plain(p.device + 1)) })]), result));
@@ -601,7 +616,7 @@ function signalsSection() {
     if (e.target.value === "") return;
     const l = looks[Number(e.target.value)];
     waves.look(l.from, l.to);
-  } } }, el("option", { value: "" }, "\u2026"), looks.map((l, i) => el("option", { value: i, "data-live": "" }, words(`look_${l.what}`, { name: visible(l.name), at: SHOW.moment(l.at) }))));
+  } } }, el("option", { value: "" }, say("jump_none")), looks.map((l, i) => el("option", { value: i, "data-live": "" }, words(`look_${l.what}`, { name: visible(l.name), at: SHOW.moment(l.at) }))));
   waves.changed = () => (state.view = waves.view);
   waves.view = state.view ?? [0, r.seconds];
   const button = (key, sign, act) => el("button", { type: "button", "aria-label": words(key), title: words(key), on: { click: act } }, svg("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" }, svg("path", { d: sign })));
@@ -617,7 +632,7 @@ function signalsSection() {
       el("p", { class: "muted small" }, say("waves_hint"), recorded.some((w) => w.hull) && [" ", say("waves_hull")])),
     eyesView(), edgesView());
   show();
-  repaint.push(() => waves.draw());
+  repaint.set("waves", () => waves.draw());
   return node;
 }
 
@@ -631,7 +646,7 @@ function eyesView() {
       const role = wires.find((w) => w.net === e.net)?.role;
       return el("figure", { class: "card" }, el("figcaption", null, netName(e.net), " ", el("span", { class: "muted" }, role && say(`role_${role}`))), eyePicture(e, path),
         el("p", { class: "muted small" },
-          say(e.drawn < e.edges ? "eye_note_some" : "eye_note", { n: num(`${path}.edges`, "count"), drawn: num(`${path}.drawn`, "count") }), lang === "zh" ? "，" : ", ",
+          say(e.drawn < e.edges ? "eye_note_some" : "eye_note", { n: num(`${path}.edges`, "count"), drawn: num(`${path}.drawn`, "count") }), comma(),
           say("eye_bit", { bit: num(`${path}.bit_seconds`, "seconds") })));
     }))];
 }
@@ -679,10 +694,10 @@ function heatView() {
     el("h3", null, say("heat_title"), " ", estimate()),
     el("p", { class: "intro" }, say("heat_intro", { ambient: num("heat.ambient_c", "celsius"), inside: num("heat.inside_c", "celsius") })),
     card(
-      el("p", null, say("heat_board"), ": ", el("strong", null, num("heat.board_c", "celsius")), over && icon("bad"), " ", el("span", { class: over ? "bad" : "muted" }, "(", limit("heat.limit_c", "celsius"), ")"), " ",
+      el("p", null, say("heat_board"), colon(), el("strong", null, num("heat.board_c", "celsius")), over && icon("bad"), " ", el("span", { class: over ? "bad" : "muted" }, brackets(limit("heat.limit_c", "celsius"))), " ",
         stage && el("button", { type: "button", class: "link", on: { click: () => (showHeat(true), document.getElementById("device").scrollIntoView()) } }, say("show_on_device"))),
       few.length ? table(heads, few.map(row)) : el("p", { class: "muted" }, say("heat_none")),
-      rest.length > 0 && fold("heat", [say("heat_parts"), " +", live(plain(rest.length))], table(heads, rest.map(row)))),
+      rest.length > 0 && fold("heat", say("more", { n: live(plain(rest.length)) }), table(heads, rest.map(row)))),
   ];
 }
 
@@ -775,7 +790,7 @@ function costSection() {
   };
   return section("cost", "cost_title", many("cost_intro", cost.quantity, { n: num("cost.quantity", "count") }),
     card(
-      el("p", { class: "sum" }, el("strong", { class: "big" }, num("cost.each_usd", "usd")), over && icon("bad"), " ", el("span", { class: over ? "bad" : "muted" }, limit("cost.limit_usd", "usd"), over && [lang === "zh" ? "，" : ", ", say("over")])),
+      el("p", { class: "sum" }, el("strong", { class: "big" }, num("cost.each_usd", "usd")), over && icon("bad"), " ", el("span", { class: over ? "bad" : "muted" }, limit("cost.limit_usd", "usd"), over && [comma(), say("over")])),
       el("ul", { class: "bars" }, cost.items.map(item)),
       el("p", { class: "muted small" }, say("cost_not"), " ", cost.as_of && say("as_of", { day: num("cost.as_of", "day") }))),
     el("h3", null, say("bom_title")),
@@ -808,7 +823,7 @@ function testSection() {
     el("span", { class: "label" }, say(`fault_${f.kind}`)),
     el("span", { class: "bar-track whole" }, el("i", { style: { width: `${f.percent}%` } })),
     el("span", { class: "value" }, share(`test.faults.${i}`)));
-  const missed = (m, i) => el("li", null, say(`fault_${m.kind}`), ": ", m.and
+  const missed = (m, i) => el("li", null, say(`fault_${m.kind}`), colon(), m.and
     ? say("missed_and", { a: raw(`test.missed.${i}.at`, { class: "name" }), b: raw(`test.missed.${i}.and`, { class: "name" }) })
     : raw(`test.missed.${i}.at`, { class: "name" }));
   return section("test", "test_title", say("test_intro", { n: num("test.contacts", "count") }),
@@ -831,7 +846,7 @@ const FEW = 8;
 
 function missedList(items) {
   const [few, rest] = [items.slice(0, FEW), items.slice(FEW)];
-  return [el("ul", { class: "missed" }, few), rest.length > 0 && fold("missed", ["+", live(plain(rest.length))], el("ul", { class: "missed" }, rest))];
+  return [el("ul", { class: "missed" }, few), rest.length > 0 && fold("missed", say("more", { n: live(plain(rest.length)) }), el("ul", { class: "missed" }, rest))];
 }
 
 // ---------------------------------------------------------------------------

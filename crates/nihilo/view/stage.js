@@ -39,6 +39,8 @@ const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)
 
 /** Two faces that meet more sharply than this have an edge between them. */
 const CREASE = Math.cos((38 * Math.PI) / 180);
+/** Triangles lower than this have no direction of their own. */
+const FLAT_MM = 0.003;
 
 /** Corners of all triangles of a mesh with the direction the surface faces there. */
 function corners(m) {
@@ -65,6 +67,17 @@ function corners(m) {
     const n = v3.cross(v3.add(b, a, -1), v3.add(c, a, -1));
     faces.set([...n, Math.hypot(...n) || 1], 4 * f);
     for (let k = 0; k < 3; k++) around[place[index[3 * f + k]]].push(f);
+  }
+  // A triangle without an area closes a gap and may still cover a pixel. It faces
+  // where its largest neighbour does.
+  for (let f = 0; f < count; f++) {
+    const own = [0, 1, 2].map((k) => place[index[3 * f + k]]);
+    const spread = Math.max(...[0, 1, 2].map((k) => Math.hypot(...[0, 1, 2].map((i) => points[3 * index[3 * f + k] + i] - points[3 * index[3 * f + ((k + 1) % 3)] + i]))));
+    if (faces[4 * f + 3] > FLAT_MM * spread) continue;
+    const shared = own.flatMap((p) => around[p]).filter((g) => own.filter((p) => around[p].includes(g)).length > 1);
+    const best = shared.reduce((a, b) => (faces[4 * b + 3] > faces[4 * a + 3] ? b : a), f);
+    const size = faces[4 * best + 3];
+    faces.set([...faces.subarray(4 * best, 4 * best + 3)].map((v) => (v / size) * 1e-6).concat(1e-6), 4 * f);
   }
   const normals = new Float32Array(count * 9);
   for (let f = 0; f < count; f++) {
@@ -263,7 +276,7 @@ vec3 painted(vec2 p, bool top) {
 
 void main() {
   if (here < 1. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > here) discard;
-  vec3 n = normalize(gl_FrontFacing ? facing : -facing);
+  vec3 n = normalize(facing);
   vec3 toEye = normalize(eye - spot);
   vec3 base = pow(colour.rgb, vec3(2.2));
   float rough = colour.a;
@@ -442,6 +455,8 @@ class Stage {
     this.chosen = null;
     [this.frames, this.scale, this.pace, this.round] = [0, 1, 16, 0];
     [this.shots, this.shining] = [new Map(), new Map()];
+    /** What moves by itself: the parts of the device, and the eye. */
+    this.motions = new Map();
     this.pose = this.goal(this.mode);
     this.eye = { ...HOME, near: 1, shift: [0, 0] };
     this.start();
@@ -458,7 +473,7 @@ class Stage {
   start() {
     const gl = this.canvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, powerPreference: "low-power" });
     if (!gl) throw new Error("no WebGL 2");
-    this.gl = gl;
+    [this.gl, this.painted] = [gl, 0];
     // Averages of many pictures need more than 8 bits.
     this.fine = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float") ? gl.RGBA16F : gl.RGBA8;
     this.programs = {
@@ -493,7 +508,7 @@ class Stage {
     this.pictures = new Map(this.model.screens.map((s) => [s.part, this.texture(gl.NEAREST)]));
     this.table = this.texture(gl.LINEAR);
     gl.texStorage2D(gl.TEXTURE_2D, 1, this.fine, TABLE_PIXELS, TABLE_PIXELS);
-    this.canvasSize = null;
+    [this.canvasSize, this.frame, this.layers, this.pictureLayers] = [null, {}, [], []];
     this.warmMap();
     this.moment(this.shots, this.shining);
     this.unlit();
@@ -542,7 +557,7 @@ class Stage {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
       if (sharp) gl.texParameteri(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
-      this.painted = (this.painted ?? 0) + 1;
+      this.painted++;
       this.redraw();
     });
     return t;
@@ -643,17 +658,17 @@ class Stage {
   /** Lets the device slide open, shut, or down to the board. */
   show(mode) {
     if (mode === this.mode) return;
-    const [from, before, eye, flat] = [this.framing(this.pose), this.pose, this.eye, this.homeTilt()];
+    const [from, before, flat] = [this.between ?? this.framing(this.pose), this.pose, this.homeTilt()];
     this.mode = mode;
     const goal = this.goal(mode);
-    const [to, lean] = [this.framing(goal), this.homeTilt() - flat];
-    this.animate((s) => {
+    const to = this.framing(goal);
+    this.look({ tilt: clamp(this.eye.tilt + this.homeTilt() - flat, -1.55, 1.55), near: 1, shift: [0, 0] });
+    this.animate("pose", (s) => {
       this.pose = {
         lift: goal.lift.map((v, i) => mix(before.lift[i], v, s)),
         here: goal.here.map((v, i) => mix(before.here[i], v, v < before.here[i] ? Math.min(1.6 * s, 1) : s)),
       };
       this.between = s < 1 ? { centre: from.centre.map((v, k) => mix(v, to.centre[k], s)), far: mix(from.far, to.far, s) } : null;
-      this.eye = { ...eye, tilt: clamp(eye.tilt + lean * s, -1.55, 1.55), near: mix(eye.near, 1, s), shift: eye.shift.map((v) => v * (1 - s)) };
       this.unlit();
     });
   }
@@ -661,7 +676,7 @@ class Stage {
   /** Swings the eye to another place. */
   look(to) {
     const from = this.eye;
-    this.animate((s) => {
+    this.animate("eye", (s) => {
       this.eye = {
         turn: mix(from.turn, to.turn ?? from.turn, s),
         tilt: mix(from.tilt, to.tilt ?? from.tilt, s),
@@ -680,19 +695,20 @@ class Stage {
   }
 
   zoom(by) {
+    this.motions.delete("eye");
     this.eye = { ...this.eye, near: clamp(this.eye.near * by, 0.12, 2.2) };
     this.redraw();
   }
 
   /** Calls `step` with 0 to 1 until it has arrived. */
-  animate(step) {
+  animate(what, step) {
     const begin = performance.now();
     const time = still.matches ? 0 : MOVE_MS;
-    this.step = (now) => {
+    this.motions.set(what, (now) => {
       const s = time ? clamp((now - begin) / time, 0, 1) : 1;
-      if (s === 1) this.step = null;
+      if (s === 1) this.motions.delete(what);
       step(smooth(s));
-    };
+    });
     this.redraw();
   }
 
@@ -745,14 +761,14 @@ class Stage {
     this.waiting = requestAnimationFrame((now) => {
       this.waiting = 0;
       if (!this.gl || this.gl.isContextLost()) return;
-      this.step?.(now);
-      const moving = this.step || performance.now() - this.changed < STILL_MS;
+      for (const step of [...this.motions.values()]) step(now);
+      const moving = this.motions.size > 0 || performance.now() - this.changed < STILL_MS;
       this.fit(moving);
       if (moving) this.unhurried = 0;
       else this.unhurried ||= performance.now();
       this.draw(this.round++);
       clearTimeout(this.rest);
-      if (this.step) this.redraw();
+      if (this.motions.size) this.redraw();
       else if (moving) this.rest = setTimeout(() => this.tick(), STILL_MS);
       else if (this.round < ROUNDS && performance.now() - this.unhurried < PATIENCE_MS) this.tick();
     });
@@ -773,7 +789,9 @@ class Stage {
     [canvas.width, canvas.height] = this.canvasSize = size;
     this.round = 0;
     const { gl } = this;
-    for (const t of this.layers ?? []) gl.deleteTexture(t), gl.deleteRenderbuffer(t);
+    for (const r of this.layers) gl.deleteRenderbuffer(r);
+    for (const t of this.pictureLayers) gl.deleteTexture(t);
+    for (const f of Object.values(this.frame)) gl.deleteFramebuffer(f);
     const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
     const layer = (format) => {
       const r = gl.createRenderbuffer();
@@ -795,7 +813,6 @@ class Stage {
     const flat = (t) => target(() => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0));
     const [colours, depths] = [layer(gl.RGBA8), layer(gl.DEPTH_COMPONENT24)];
     const [fresh, sum, mask] = [picture(gl.RGBA8), picture(this.fine), picture(gl.R8)];
-    for (const f of Object.values(this.frame ?? {})) gl.deleteFramebuffer(f);
     this.frame = {
       scene: target(() => {
         gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, colours);
@@ -804,7 +821,7 @@ class Stage {
       fresh: flat(fresh), sum: flat(sum), mask: flat(mask),
     };
     [this.fresh, this.sum, this.mask] = [fresh, sum, mask];
-    this.layers = [colours, depths, fresh, sum, mask];
+    [this.layers, this.pictureLayers] = [[colours, depths], [fresh, sum, mask]];
   }
 
   /** One picture; from the second round on it is laid over those before. */
@@ -1084,7 +1101,7 @@ class Stage {
       return [e.clientX - box.left, e.clientY - box.top];
     };
     const change = (eye) => {
-      this.step = null;
+      this.motions.delete("eye");
       this.eye = { ...this.eye, ...eye };
       this.redraw();
     };

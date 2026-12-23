@@ -2,12 +2,12 @@
 
 use crate::package::{Package, Source, source_state};
 use crate::stages::{Sound, laid_out, sound};
-use crate::{Context, Done, Outcome, board_picture, redteam, report, sim};
+use crate::{Context, Done, Outcome, board_picture, redteam, report, sim, view};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
 use nihilo_lab::{RedteamOptions, Watch, coverage, simulate, test_plan};
 use nihilo_mech::{Enclosure, Solid, enclosure, jig};
-use nihilo_native::{Firmware, RunOptions, build_firmware, build_with};
+use nihilo_native::{Firmware, build_firmware, build_with};
 use serde_json::json;
 use std::fmt::Write as _;
 
@@ -53,6 +53,24 @@ pub struct Results {
     pub jig: Vec<Solid>,
 }
 
+impl Results {
+    fn scene<'a>(&'a self, d: &'a Design, found: &'a Diags) -> view::Scene<'a> {
+        view::Scene {
+            design: d,
+            layout: Some(&self.layout),
+            enclosure: self.enclosure.as_ref(),
+            runs: &self.runs,
+            physics: Some(&self.physics),
+            cost: Some(&self.cost),
+            attacks: Some(&self.attacks),
+            plan: Some(&self.plan),
+            coverage: Some(&self.coverage),
+            found,
+            package: true,
+        }
+    }
+}
+
 impl Fab {
     pub fn run(&self, ctx: &mut Context) -> Done {
         let s = match sound(ctx)? {
@@ -67,8 +85,16 @@ impl Fab {
         let source = source_state(&s.project)?;
         let mut found = Diags::default();
         match stages(&s, &options, &mut found, &mut ctx.watch()) {
-            Some(results) if !found.has_errors() => {
-                let package = package(&s, &results, &source)?;
+            Some(mut results) if !found.has_errors() => {
+                let mut all = s.diags.clone();
+                all.extend(found.clone());
+                let page = view::page(&results.scene(&s.design, &all));
+                // Whatever was recorded is in the page; the files keep the numbers.
+                for n in results.runs.iter_mut().flat_map(|r| &mut r.nodes) {
+                    n.waves.clear();
+                    n.frames.clear();
+                }
+                let package = package(&s, &results, &source, page)?;
                 let written = package.write(&s.project)?;
                 let images = pictures(&s.design, &results.layout);
                 let text = format!(
@@ -101,7 +127,7 @@ fn stages(s: &Sound, o: &LayoutOptions, found: &mut Diags, w: &mut Watch) -> Opt
     let firmware = take(build_firmware(&s.project, d), found)?;
     let image = take(build_with(&s.project, d, firmware.as_ref()), found)?;
     let scenarios: Vec<&Scenario> = d.scenarios.iter().collect();
-    let runs = take(simulate(&image, d, &scenarios, Fidelity::Exact, &RunOptions::default(), w), found)?;
+    let runs = take(simulate(&image, d, &scenarios, Fidelity::Exact, &view::recording(d), w), found)?;
     found.extend(nihilo_native::findings(d, &runs));
 
     let layout = take(laid_out(s, o, w), found)?;
@@ -195,7 +221,7 @@ fn pictures(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)> {
         .to_vec()
 }
 
-fn package(s: &Sound, r: &Results, source: &Source) -> Result<Package, Diags> {
+fn package(s: &Sound, r: &Results, source: &Source, page: String) -> Result<Package, Diags> {
     let (d, l) = (&s.design, &r.layout);
     let mut p = Package::new(d, source);
     for (name, bytes) in nihilo_fab::factory_files(d, l).into_iter().chain(nihilo_fab::kicad_project(d, l)) {
@@ -219,6 +245,7 @@ fn package(s: &Sound, r: &Results, source: &Source) -> Result<Package, Diags> {
         p.add(&format!("report/{name}.json"), what, serde_json::to_vec_pretty(&value).unwrap_or_default());
     }
     p.add("report/report.md", "all results in words", report::full(d, r).into_bytes());
+    p.add(view::IN_PACKAGE, "the device for those who decide: open it in a browser", page.into_bytes());
     for (name, png) in pictures(d, l) {
         p.add(&format!("report/{name}"), "how the board will look", png);
     }

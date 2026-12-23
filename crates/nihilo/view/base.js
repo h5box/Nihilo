@@ -21,6 +21,9 @@ function make(node, props, children) {
   return node;
 }
 
+/** Gives a node other children. */
+const put = (node, ...children) => (node.replaceChildren(), make(node, null, children));
+
 const el = (tag, props, ...children) => make(document.createElement(tag), props, children);
 const svg = (tag, props, ...children) => make(document.createElementNS("http://www.w3.org/2000/svg", tag), props, children);
 
@@ -75,7 +78,10 @@ function si(value, unit, digits = 3) {
 
 const SHOW = {
   count: (v) => plain(v),
-  usd: (v) => plain(v, { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: Math.abs(v) < 0.1 && v !== 0 ? 4 : 2 }),
+  usd: (v) => {
+    const digits = Math.abs(v) < 0.1 && v !== 0 ? 4 : 2;
+    return plain(v, { style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits });
+  },
   /** Rounded down: 99.97 % is not everything. */
   percent: (v) => `${plain(v > 99 && v < 100 ? Math.floor(v * 10) / 10 : v, { maximumFractionDigits: v > 99 || v < 10 ? 1 : 0 })}\u00a0%`,
   mm: (v) => `${plain(v, { maximumFractionDigits: 1 })}\u00a0mm`,
@@ -87,7 +93,7 @@ const SHOW = {
   ohms: (v) => si(v, "\u03a9"),
   seconds: (v, digits) => si(v, "s", digits),
   /** A moment as exact as the steps around it. */
-  exact: (v, step) => `${plain(v, { minimumFractionDigits: 1, maximumFractionDigits: clamp(2 - Math.floor(Math.log10(step)), 1, 9) })}\u00a0s`,
+  exact: (v, step) => `${plain(v, { maximumFractionDigits: clamp(2 - Math.floor(Math.log10(step)), 1, 9) })}\u00a0s`,
   hertz: (v) => si(v, "Hz"),
   decibel: (v) => `${plain(v, { maximumFractionDigits: 1 })}\u00a0dB\u00b5V/m`,
   moment: (v) => `${plain(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0s`,
