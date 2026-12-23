@@ -214,15 +214,20 @@ fn back_from_a_dead_end() {
     s.run_until(1e-3).unwrap();
     let kept = s.snapshot().unwrap();
     // It is woken again at the same moment, or a picosecond later.
-    for mood in [2.0, 23.0] {
-        s.stimulus(None, d.part_by_path("rogue").unwrap(), "mood", mood, 0.0).unwrap();
+    let rogue = d.part_by_path("rogue").unwrap();
+    for (mood, last) in [(2.0, "0.001000001"), (23.0, "0.001001000997")] {
+        s.stimulus(None, rogue, "mood", mood, 0.0).unwrap();
         let e = refused(s.run_until(5e-3));
-        let words = "a million events within 10 us, and `rogue` wants to be woken again";
-        assert_eq!((e.code.as_str(), e.message.as_str()), ("S021", words));
+        let words = format!("a million events within 10 us, the last at {last} s, and `rogue` wants to be woken again");
+        assert_eq!((e.code.as_str(), &e.message), ("S021", &words));
         assert_eq!(refused(s.run_until(6e-3)), e);
         s.restore(&kept).unwrap();
     }
     s.run_until(5e-3).unwrap();
+    let mut pair = Session::start(&image, &d, &SessionOptions { nodes: 2, ..ALONE }).unwrap();
+    pair.run_until(1e-3).unwrap();
+    pair.stimulus(Some(1), rogue, "mood", 2.0, 0.0).unwrap();
+    assert!(refused(pair.run_until(5e-3)).message.starts_with("node 1: a million events"));
 
     // A circuit without a solution: the one of tests/fake gives up above 1000 V.
     let mut spare = d.clone();

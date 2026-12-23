@@ -137,13 +137,14 @@ static nh_device *device_of(const nh_part *p) {
 static char trouble[600];
 static bool unsolved;
 
-void nh_give_up(const char *format, ...) {
+void nh_give_up(const nh_device *d, const char *format, ...) {
     if (*trouble) {
         return;
     }
+    int used = nh_nodes > 1 ? snprintf(trouble, sizeof trouble, "node %d: ", d->node) : 0;
     va_list list;
     va_start(list, format);
-    vsnprintf(trouble, sizeof trouble, format, list);
+    vsnprintf(trouble + used, sizeof trouble - (size_t)used, format, list);
     va_end(list);
 }
 
@@ -223,7 +224,7 @@ static nh_due earliest(nh_device *d) {
         const char *error = nh_circuit_error(c);
         if (error && !nh_trouble()) {
             unsolved = true;
-            nh_give_up("%s", error);
+            nh_give_up(d, "%s", error);
         }
     }
     nh_due first = 0;
@@ -470,16 +471,17 @@ static bool crowded(nh_device *d, nh_due due, nh_time t) {
 }
 
 static void give_up(nh_device *d, nh_due due) {
-    static const char many[] = "a million events within 10 us, and";
+    char many[80];
+    snprintf(many, sizeof many, "a million events within 10 us, the last at %.12g s", (double)d->now / NH_S);
     if (due == NH_CIRCUIT) {
-        nh_give_up("%s the circuit has more to come", many);
+        nh_give_up(d, "%s, and the circuit has more to come", many);
         return;
     }
     int i = 0;
     while (alarms_of(d)[i] != d->due[NH_WAKE]) {
         i++;
     }
-    nh_give_up("%s `%s` wants to be woken again", many, nh_parts[alarm_infos[i].part].path);
+    nh_give_up(d, "%s, and `%s` wants to be woken again", many, nh_parts[alarm_infos[i].part].path);
 }
 
 static void run_device(nh_device *d, nh_time until) {

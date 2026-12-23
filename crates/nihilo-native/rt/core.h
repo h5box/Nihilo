@@ -168,8 +168,8 @@ int nh_lit(const nh_frame *f);
 
 /* A mistake in a model or in the runtime: the process ends with these words. */
 _Noreturn void nh_die(const char *format, ...) __attribute__((format(printf, 1, 2)));
-/* The simulation cannot go on, but the process answers. */
-void nh_give_up(const char *format, ...) __attribute__((format(printf, 1, 2)));
+/* The simulation cannot go on because of this device, but the process answers. */
+void nh_give_up(const nh_device *d, const char *format, ...) __attribute__((format(printf, 2, 3)));
 const char *nh_trouble(void);
 void nh_recover(void);  /* the state is another one now */
 bool nh_unsolved(void); /* because the circuit has no solution */

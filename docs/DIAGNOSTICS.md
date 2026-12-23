@@ -407,7 +407,8 @@ is no C library. The same code is used for the behavioural model of a package.
 
 The equations of the circuit have no solution at this moment, whatever the step. The
 message names the nets. Usual causes are two ideal sources against each other, or an
-element with an absurd value.
+element with an absurd value. The session answers nothing else from then on, but it can go
+back to a snapshot that was taken before.
 
 ### S021 - The simulation died or answered nonsense
 
@@ -415,9 +416,12 @@ A simulation is a program of its own, compiled from the runtime, the behavioural
 and the firmware. It has ended, has been silent for too long, or has written something
 that is no answer. The message closes with the last thing it said; `data` holds how it
 ended and the end of its standard error. The usual cause is a mistake in a model: a
-callback that never returns, a wild pointer, a pin that does not exist, a part that wants
-to be woken again and again within no time. The session is over. A new one can go on
-from a snapshot that was taken before.
+callback that never returns, a wild pointer, a pin that does not exist. The session is
+over. A new one can go on from a snapshot that was taken before.
+
+It is also the answer when a million events come within 10 microseconds, because a model
+wants to be woken again and again within no time, or because the circuit does not come to
+rest. The message names the moment. This session itself can go back to a snapshot.
 
 ### S022 - The simulation was asked for something impossible
 
