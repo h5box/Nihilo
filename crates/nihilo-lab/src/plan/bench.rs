@@ -42,6 +42,8 @@ pub struct Stand {
     pub design: Design,
     image: Image,
     terminal: Option<PartId>,
+    /// Whether a contact reaches the line on which the board listens.
+    talks: bool,
 }
 
 /// The surroundings of one test.
@@ -89,8 +91,8 @@ impl Stand {
                 let id = add_part(&mut design, "~terminal", def, part.elements);
                 design.parts[id].params = part.params;
                 design.parts[id].options = part.options;
-                for (pin, net) in [(tx, port.rx), (rx, port.tx), (gnd, d.ground)] {
-                    if let Some(pin) = pin {
+                for (pin, net) in [(tx, port.rx), (rx, Some(port.tx)), (gnd, Some(d.ground))] {
+                    if let (Some(pin), Some(net)) = (pin, net) {
                         wire(&mut design, PinRef { part: id, pin }, net);
                     }
                 }
@@ -98,7 +100,7 @@ impl Stand {
             }
         };
         let image = build_with(p, &design, f)?;
-        Ok(Stand { design, image, terminal })
+        Ok(Stand { design, image, terminal, talks: serial.is_some_and(|port| port.rx.is_some()) })
     }
 }
 
@@ -371,7 +373,9 @@ impl<'a> Bench<'a> {
     }
 
     fn send(&mut self, text: &str) -> Result<Reading, Diag> {
-        let Some(t) = self.stand.terminal else { return Ok(Reading::Refused("the jig has no terminal".into())) };
+        let Some(t) = self.stand.terminal.filter(|_| self.stand.talks) else {
+            return Ok(Reading::Refused("the jig cannot talk to the board".into()));
+        };
         self.s.send(None, t, format!("{text}\n").as_bytes())?;
         Ok(Reading::Done)
     }

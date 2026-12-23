@@ -1027,10 +1027,13 @@ noticing.
 
 What the firmware says on a serial line tells more about a board than anything else: that
 the chip runs, that the sensor answers, that a divider has the right resistors. Here there
-is no firmware, or no scenario says what a terminal receives, or no contacts reach the
-line. The test then knows the board by its voltages, its current and what a person sees.
-Connect a `Terminal` in `harness` and `expect` a line of text from it; test points on both
-wires come by themselves.
+is no firmware, or no scenario says what a terminal receives, or no contact reaches the
+wire on which the board sends. The test then knows the board by its voltages, its current
+and what a person sees. Connect a `Terminal` in `harness` and `expect` a line of text from
+it; test points on both wires come by themselves.
+
+As a note: a contact reaches that wire but not the one on which the board listens. The jig
+hears the firmware and cannot talk to it, so nothing that needs an answer is tested.
 
 ### Q004 - The jig cannot write the firmware
 

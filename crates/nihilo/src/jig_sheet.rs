@@ -90,7 +90,7 @@ fn leads_to(d: &Design, plan: &TestPlan, net: NetId) -> Vec<String> {
     out.extend(fed.map(|volts| format!("plus of the supply, {}", format_si(volts, Unit::Volt))));
     if let Some(s) = &plan.serial {
         out.extend((s.tx == net).then(|| "RX of the serial adapter".into()));
-        out.extend((s.rx == net).then(|| "TX of the serial adapter".into()));
+        out.extend((s.rx == Some(net)).then(|| "TX of the serial adapter".into()));
     }
     if actions().any(|a| matches!(a, TestAction::Flash { net: n, .. } if *n == net)) {
         out.push("the tool that writes the firmware".into());
@@ -99,4 +99,49 @@ fn leads_to(d: &Design, plan: &TestPlan, net: NetId) -> Vec<String> {
         out.push("the meter, when the script asks for it".into());
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::{Project, compile};
+
+    #[test]
+    fn every_contact_has_its_wire() {
+        let sample = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel");
+        let d = compile(&Project::load(sample.as_ref()).unwrap()).design.unwrap();
+        let net = |name: &str| d.net_by_name(name).unwrap_or_else(|| panic!("no net {name}"));
+        let at = |part: &str, pin: &str| d.net_of(d.part_by_path(part).unwrap(), pin).unwrap();
+        let (tx, rx, program) = (at("link", "P2"), at("link", "P3"), at("mcu", "PD1"));
+        let nets = [d.ground, net("VBUS"), net("V3V3"), program, tx, rx];
+        let probe =
+            |(i, net): (usize, &NetId)| Probe { name: format!("P{}", i + 1), net: *net, at_mm: (5.0 + i as f64, 8.25), from_below: i != 3 };
+        let step = |action| TestStep { name: String::new(), action };
+        let plan = TestPlan {
+            probes: nets.iter().enumerate().map(probe).collect(),
+            serial: Some(SerialPort { tx, rx: Some(rx), baud: 115200 }),
+            steps: vec![
+                step(TestAction::Power { net: nets[1], volts: 5.0, limit_amps: 0.2 }),
+                step(TestAction::MeasureVolts { net: nets[2], min: 3.2, max: 3.4 }),
+                step(TestAction::Flash { net: program, image: "sentinel.bin".into(), sha256: String::new() }),
+            ],
+            ..TestPlan::default()
+        };
+        let text = sheet(&d, &plan, &[]);
+        for line in [
+            "| P1 | GND | 5.0 mm, 8.2 mm, from below | minus of the supply, and the ground of everything else |",
+            "| P2 | VBUS | 6.0 mm, 8.2 mm, from below | plus of the supply, 5V |",
+            "| P3 | V3V3 | 7.0 mm, 8.2 mm, from below | the meter, when the script asks for it |",
+            "from above | the tool that writes the firmware |",
+            "from below | RX of the serial adapter |",
+            "from below | TX of the serial adapter |",
+            "Press the receptacles for P4 into the clamp in the same way",
+            "| 6 |",
+        ] {
+            assert!(text.contains(line), "{line}\n{text}");
+        }
+        // One that is reached from above only needs no bed with contacts.
+        let above = TestPlan { probes: plan.probes[3..4].to_vec(), ..plan };
+        assert!(sheet(&d, &above, &[]).contains("Lay the bed into the foot."));
+    }
 }

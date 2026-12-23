@@ -12,7 +12,12 @@ const PLENTY: f64 = 3.0;
 
 pub fn wires(d: &Design, l: &Layout, f: Option<&Firmware>, notes: &mut Vec<Diag>) -> Wires {
     let (wanted, closed) = probes::reachable(d, l);
-    let mut nets: Vec<NetId> = probes::probes(d, l, &wanted).into_iter().map(|p| p.net).collect();
+    // Without ground there is no test, without power no firmware, and nothing says more
+    // about a board than what it sends.
+    let supplies = wanted.iter().copied().filter(|n| d.nets[*n].kind != NetKind::Signal);
+    let speaks = terminal(d).map(|part| lines(d, part)).unwrap_or_default();
+    let first: Vec<NetId> = supplies.chain(f.and_then(|_| program_net(d))).chain(speaks.iter().map(|line| line.0)).collect();
+    let mut nets: Vec<NetId> = probes::probes(d, l, &wanted, &first).into_iter().map(|p| p.net).collect();
     for net in wanted.iter().filter(|n| !nets.contains(n)) {
         let text = format!("no room for a contact on {}: it would stand less than 2.4 mm from another", d.nets[*net].name);
         notes.push(Diag::note("Q008", text).help("move its test point"));
@@ -28,7 +33,7 @@ pub fn wires(d: &Design, l: &Layout, f: Option<&Firmware>, notes: &mut Vec<Diag>
     let feeds = feeds(d, &nets, notes);
     let serial = serial(d, &nets, notes);
     let program = f.and_then(|_| program(d, &nets, notes));
-    Wires { nets, feeds, limit: PLENTY, serial, program }
+    Wires { nets, feeds, limit: PLENTY, serial, program, first }
 }
 
 /// Supplies that no part of the board makes, and their voltage.
@@ -53,15 +58,31 @@ fn feeds(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Vec<Feed> {
     feeds
 }
 
-/// Where the terminal of the source is connected, or the pins of the chip
-/// behind it.
-fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<SerialPort> {
+/// The terminal that the scenarios listen to most.
+fn terminal(d: &Design) -> Option<PartId> {
     let heard = |part: PartId| {
         let checks = d.scenarios.iter().flat_map(|s| &s.expects);
         checks.filter(|e| matches!(&e.check, Expectation::Received { part: p, .. } if *p == part)).count()
     };
     let terminals = (0..d.parts.len()).filter(|p| d.def(*p).package == "world/terminal" && heard(*p) > 0);
-    let Some(part) = terminals.max_by_key(|p| (heard(*p), std::cmp::Reverse(*p))) else {
+    terminals.max_by_key(|p| (heard(*p), std::cmp::Reverse(*p)))
+}
+
+/// Where the board sends and, if it does, listens: at the terminal, and at the pins of
+/// the chip behind it.
+fn lines(d: &Design, terminal: PartId) -> Vec<(NetId, Option<NetId>)> {
+    let role = |name: &str| {
+        let uart = d.functions.iter().find(|f| f.interface == Interface::Uart)?;
+        let pin = uart.pins.iter().find(|(role, _)| role == name)?.1;
+        d.parts[uart.part].pins[pin]
+    };
+    let ends = [(d.net_of(terminal, "RX"), d.net_of(terminal, "TX")), (role("tx"), role("rx"))];
+    ends.into_iter().filter_map(|(tx, rx)| Some((tx?, rx))).collect()
+}
+
+/// The lines that the jig listens on and talks on.
+fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<SerialPort> {
+    let Some(part) = terminal(d) else {
         let (text, help) = if d.firmware.sources.is_empty() {
             ("there is no firmware: the test knows the board by voltages, currents and what a person sees", "")
         } else {
@@ -74,31 +95,35 @@ fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<SerialPor
         notes.push(if help.is_empty() { note } else { note.help(help) });
         return None;
     };
-    let baud = d.parts[part].params.get("baud").map_or(115200.0, |b| b.value) as u32;
-    let port = |tx: Option<NetId>, rx: Option<NetId>| {
-        let (tx, rx) = (tx?, rx?);
-        (nets.contains(&tx) && nets.contains(&rx)).then_some(SerialPort { tx, rx, baud })
-    };
-    let role = |name: &str| {
-        let uart = d.functions.iter().find(|f| f.interface == Interface::Uart)?;
-        let pin = uart.pins.iter().find(|(role, _)| role == name)?.1;
-        d.parts[uart.part].pins[pin]
-    };
-    let found = port(d.net_of(part, "RX"), d.net_of(part, "TX")).or_else(|| port(role("tx"), role("rx")));
-    if found.is_none() {
-        let text = "no contacts reach the serial line: the test sees of the firmware only what a person sees";
+    let reached = |net: &NetId| nets.contains(net);
+    let lines = lines(d, part);
+    let whole = lines.iter().find(|(tx, rx)| reached(tx) && rx.iter().all(reached));
+    let Some((tx, rx)) = whole.or_else(|| lines.iter().find(|(tx, _)| reached(tx))) else {
+        let text = "no contact reaches the line on which the board sends: the test sees of the firmware only what a person sees";
         notes.push(Diag::warning("Q003", text).help("add test points to both lines, or a connector with round holes"));
+        return None;
+    };
+    if whole.is_none() {
+        let text = "no contact reaches the line on which the board listens: the jig hears it and cannot talk to it";
+        notes.push(Diag::note("Q003", text).help("add a test point to it, or move the one it has"));
     }
-    found
+    let baud = d.parts[part].params.get("baud").map_or(115200.0, |b| b.value) as u32;
+    Some(SerialPort { tx: *tx, rx: rx.filter(reached), baud })
 }
 
 /// The net through which the chip gets its firmware.
-fn program(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<NetId> {
+fn program_net(d: &Design) -> Option<NetId> {
     let mcu = d.mcu()?;
     let def = d.def(mcu);
     let port = def.ports.iter().find(|p| p.interface == Interface::Swio).and_then(|p| p.roles.first()).map(|r| r.1);
     let access = def.needs.iter().find_map(|n| if let Need::Access { pin } = n { Some(*pin) } else { None });
-    let net = port.or(access).and_then(|pin| d.parts[mcu].pins[pin]).filter(|n| nets.contains(n));
+    port.or(access).and_then(|pin| d.parts[mcu].pins[pin])
+}
+
+/// The same if a contact reaches it.
+fn program(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<NetId> {
+    d.mcu()?;
+    let net = program_net(d).filter(|n| nets.contains(n));
     if net.is_none() {
         let text = "no contact reaches the programming pin: the jig cannot write the firmware, and nothing that needs it is tested";
         notes.push(Diag::warning("Q004", text).help("add a test point to it, or order chips that are programmed already"));
@@ -110,7 +135,7 @@ fn program(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<NetId> {
 /// and what the next makes of it. On the jig the terminal is the device before.
 pub fn relay(p: &Project, d: &Design, f: Option<&Firmware>, serial: Option<SerialPort>) -> Result<Option<(String, String)>, Diags> {
     let chained = d.scenarios.iter().find_map(|s| Some((s, s.chain?)).filter(|(s, _)| s.nodes > 1));
-    let (Some((sc, terminal)), Some(_), Some(f)) = (chained, serial, f) else { return Ok(None) };
+    let (Some((sc, terminal)), Some(_), Some(f)) = (chained, serial.and_then(|s| s.rx), f) else { return Ok(None) };
     let image = build_with(p, d, Some(f))?;
     let options = SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain };
     let r = run_scenario(&mut Session::start(&image, d, &options)?, d, sc, &RunOptions::default())?;
@@ -120,4 +145,56 @@ pub fn relay(p: &Project, d: &Design, f: Option<&Firmware>, serial: Option<Seria
     let passed_on = |line: &&str| said(1).lines().map(str::trim).find(|a| a.contains(*line) && a != line && !own.contains(a));
     // The last one: by then all devices have started.
     Ok(own.iter().rev().find_map(|line| Some((line.to_string(), passed_on(line)?.to_string()))))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::compile;
+
+    /// The sensor node with a test point for the line it sends on and one for the line it
+    /// listens on, here: what the jig can do with them, and the notes about it. The holes
+    /// of the plug are at 16.19 (ground), 18.73, 21.27 and 23.81 mm, all at 5 mm.
+    fn node(tx: (f64, f64), rx: (f64, f64), change: (&str, &str)) -> (Design, Option<SerialPort>, Vec<Diag>) {
+        let mut p = Project::load(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/plan/node")).unwrap();
+        let file = p.manifest.device.hardware.clone();
+        let text = std::fs::read_to_string(p.root.join(&file)).unwrap();
+        assert!(text.contains(change.0));
+        p.overlay.insert(file, text.replace(change.0, change.1));
+        let d = compile(&p).design.unwrap();
+        let on = |net: &str| {
+            let point = |id: &PartId| d.def(*id).class == PartClass::TestPoint && d.net_of(*id, "P").is_some_and(|n| d.nets[n].name == net);
+            (0..d.parts.len()).find(point)
+        };
+        let at = |part: PartId, (x_mm, y_mm), layer| Placement { part, x_mm, y_mm, rot_deg: 90.0, layer };
+        let mut l = Layout::default();
+        l.placements.push(at(d.part_by_path("plug").unwrap(), (20.0, 5.0), Layer::Top));
+        l.placements.extend(on("SERIAL_TX").map(|id| at(id, tx, Layer::Bottom)));
+        l.placements.extend(on("SERIAL_RX").map(|id| at(id, rx, Layer::Bottom)));
+        let mut notes = Vec::new();
+        let serial = wires(&d, &l, None, &mut notes).serial;
+        (d, serial, notes)
+    }
+
+    #[test]
+    fn who_cannot_talk_still_listens() {
+        let port = |d: &Design, rx: bool| {
+            let rx = d.net_by_name("SERIAL_RX").filter(|_| rx);
+            Some(SerialPort { tx: d.net_by_name("SERIAL_TX").unwrap(), rx, baud: 115200 })
+        };
+        let codes = |notes: &[Diag]| notes.iter().map(|n| (n.code.clone(), n.severity)).collect::<Vec<_>>();
+        let (d, serial, notes) = node((5.0, 5.0), (8.0, 5.0), ("", ""));
+        assert_eq!((serial, codes(&notes)), (port(&d, true), vec![]));
+        // No room for two contacts.
+        let (d, serial, notes) = node((5.0, 5.0), (7.0, 5.0), ("", ""));
+        let two = [("Q008".into(), Severity::Note), ("Q003".into(), Severity::Note)];
+        assert_eq!((serial, codes(&notes)), (port(&d, false), two.to_vec()));
+        // A board that never listens lacks nothing.
+        let (d, serial, notes) = node((5.0, 5.0), (8.0, 5.0), ("        mcu.uart(serial).rx -- term.TX\n", ""));
+        assert_eq!((serial, codes(&notes)), (port(&d, false), vec![]));
+        // Ground has one hole, and it keeps that.
+        let (_, serial, notes) = node((16.19, 6.5), (5.0, 5.0), ("", ""));
+        let two = [("Q008".into(), Severity::Note), ("Q003".into(), Severity::Warning)];
+        assert_eq!((serial, codes(&notes)), (None, two.to_vec()));
+    }
 }

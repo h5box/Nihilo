@@ -31,7 +31,9 @@ fn from_nothing_to_an_order_and_back() {
     let ready = fine(nihilo(&project, &["deploy"]));
     assert_eq!(ready["result"]["state"], "waiting for a person");
     let fab = project.join("build/fab");
-    for file in ["order.md", "report/view.html", "electronics/sentinel-gerber.zip", "test/plan.json", "firmware/sentinel.bin"] {
+    for file in
+        ["order.md", "report/view.html", "electronics/sentinel-gerber.zip", "test/plan.json", "test/jig.md", "firmware/sentinel.bin"]
+    {
         assert!(fab.join(file).exists(), "{file}");
     }
     assert_eq!(fine(nihilo(&project, &["view"]))["result"]["package"], true);

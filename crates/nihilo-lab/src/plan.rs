@@ -48,14 +48,12 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
     let budget = choose::BUDGET - station::time::LOAD - station::time::UNLOAD;
     let quick = good::quick(&all);
     shop.test(quick, &ranges, &vec![true; shop.cases.len()], w)?;
-    let (_, finds) = shop.verdicts(quick, &ranges);
-    let first = choose::choose(&all[..quick], &finds, budget);
-    // Only what they do not find is worth the longer steps.
-    let escapes = |fault: &usize| first.steps.iter().all(|s| !finds[*s][*fault]);
-    let slow: Vec<bool> = shop.cases.iter().map(|c| c.faults.iter().any(escapes)).collect();
-    shop.test(all.len(), &ranges, &slow, w)?;
-    let (_, finds) = shop.verdicts(all.len(), &ranges);
-    let choice = choose::choose(&all, &finds, budget);
+    let known = shop.verdicts(quick, &ranges).1;
+    let boards: Vec<Vec<usize>> = shop.cases.iter().map(|c| c.faults.clone()).collect();
+    let choice = choose::in_rounds(&all, known, budget, &boards, |boards| {
+        shop.test(all.len(), &ranges, boards, w)?;
+        Ok::<_, Diags>(shop.verdicts(all.len(), &ranges).1)
+    })?;
 
     good::extremes(&good, &factors, &all, &choice.steps, &mut ranges, w)?;
     let (steps, _) = shop.verdicts(all.len(), &ranges);
@@ -67,7 +65,7 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
     let mut steps = joined(d, &all, &steps, &choice.steps);
     draft::spare(&good, &mut steps)?;
     let used = nets_of(&steps, &wires);
-    let probes = probes::some(d, l, &wires.nets, &used);
+    let probes = probes::some(d, l, &wires.nets, &used, &wires.first);
     notes.extend(probes::both_sides(d, l, &probes));
     Ok(TestPlan { probes, serial: wires.serial, steps, seconds, notes })
 }
@@ -177,9 +175,11 @@ fn joined(d: &Design, all: &[Candidate], steps: &[TestAction], chosen: &[usize])
     plan
 }
 
-/// Nets that the plan touches.
+/// Nets that the plan touches. The serial lines are among them whatever the steps are:
+/// every board has been tried with the adapter on them.
 fn nets_of(steps: &[TestStep], wires: &draft::Wires) -> Vec<NetId> {
     let mut used: Vec<NetId> = wires.nets.first().copied().into_iter().collect();
+    used.extend(wires.serial.iter().flat_map(|s| [Some(s.tx), s.rx]).flatten());
     for s in steps {
         match &s.action {
             TestAction::MeasureOhms { from, to, .. } => used.extend([*from, *to]),
@@ -187,9 +187,7 @@ fn nets_of(steps: &[TestStep], wires: &draft::Wires) -> Vec<NetId> {
             | TestAction::Power { net, .. }
             | TestAction::MeasureVolts { net, .. }
             | TestAction::Flash { net, .. } => used.push(*net),
-            TestAction::Send { .. } => used.extend(wires.serial.map(|s| s.rx)),
-            TestAction::Expect { .. } => used.extend(wires.serial.map(|s| s.tx)),
-            TestAction::MeasureSupplyAmps { .. } | TestAction::Operator { .. } => {}
+            TestAction::Send { .. } | TestAction::Expect { .. } | TestAction::MeasureSupplyAmps { .. } | TestAction::Operator { .. } => {}
         }
     }
     wires.nets.iter().filter(|n| used.contains(n)).copied().collect()

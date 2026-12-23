@@ -477,7 +477,7 @@ mod tests {
         let good = Stand::new(&p, &d, None, f.as_ref()).unwrap();
         let program = d.parts[d.mcu().unwrap()].pins[d.def(d.mcu().unwrap()).pin("PD1").unwrap()];
         let feeds = vec![(d.net_by_name("VBUS").unwrap(), 5.0)];
-        let wires = Wires { nets: Vec::new(), feeds, limit: 1.0, serial: None, program };
+        let wires = Wires { nets: Vec::new(), feeds, limit: 1.0, serial: None, program, first: Vec::new() };
         let all = candidates(&d, &good, &wires, f.as_ref(), None, &mut Vec::new()).unwrap();
         let asked = all.iter().filter(|c| !c.acts.is_empty()).map(|c| match &c.step.action {
             TestAction::Operator { prompt, .. } => prompt.as_str(),
