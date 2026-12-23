@@ -252,3 +252,22 @@ pub fn show(d: &Design, r: &PhysicsReport) {
         println!("{:14} {:6.1} MHz {:6.1} of {:4.1} dBuV/m", d.nets[e.net].name, e.hertz / 1e6, e.dbuv_per_m, e.limit_dbuv_per_m);
     }
 }
+
+/// How far the estimate of a field lies above an exact solution, in decibels. Not as far
+/// as what is called an error, and not much below.
+pub fn decibels(what: &str, estimate: f64, exact: f64) -> f64 {
+    let over = 20.0 * (estimate / exact).log10();
+    println!("{what}: {estimate:.3} mV/m instead of {exact}, {over:+.1} dB");
+    assert!((-6.0..20.0).contains(&over), "{what}: {over:+.1} dB");
+    over
+}
+
+/// Mean and standard deviation.
+pub fn spread(what: &str, all: &[f64]) -> (f64, f64) {
+    let count = all.len() as f64;
+    let mean = all.iter().sum::<f64>() / count;
+    let deviation = (all.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / count).sqrt();
+    let ends = all.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |e, x| (e.0.min(*x), e.1.max(*x)));
+    println!("{count} {what}: {mean:+.1} dB on average, standard deviation {deviation:.1}, {:+.1} to {:+.1}", ends.0, ends.1);
+    (mean, deviation)
+}

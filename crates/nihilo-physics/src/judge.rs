@@ -27,7 +27,7 @@ const I2C_FALL: f64 = 300e-9;
 const MARGIN_NEAR: f64 = 0.1;
 
 /// Decibels by which the estimate of radiation may be too high.
-pub(crate) const EMISSION_ERROR_DB: f64 = 15.0;
+pub(crate) const EMISSION_ERROR_DB: f64 = 20.0;
 
 /// Errors where a limit is broken, warnings where it is close.
 pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {

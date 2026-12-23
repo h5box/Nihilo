@@ -450,7 +450,7 @@ supplies on one net.
 ### P005 - Radiates too much
 
 The estimate for this net lies above the limit for homes: 40 dBuV/m at 3 m below 230 MHz (a
-warning), or more than 15 dB above it (an error). It is an early hint and no measurement:
+warning), or more than 20 dB above it (an error). It is an early hint and no measurement:
 the estimate is an upper one, and the device may pass although it is above. Shorten the
 track, keep unbroken ground below it on its whole way, slow the edges with a resistor of 22
 to 100 ohms at the driver, or filter signals that leave the board.
