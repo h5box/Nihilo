@@ -95,8 +95,13 @@ fn succeed(exe: &Path, args: &[&str]) -> Output {
 
 /// Runs a program that ends with 0 when every check in it holds.
 fn check(part: &str, name: &str, program: &str) {
+    check_with(part, name, program, &[]);
+}
+
+fn check_with(part: &str, name: &str, program: &str, headers: &[(&str, &str)]) {
     let rig = Rig::new();
     let mut files = rig.sources(rig.part(part));
+    files.extend(headers.iter().map(|(name, text)| (name.to_string(), text.to_string())));
     files.push((format!("test_{name}"), program.into()));
     succeed(&rig.build(&files, &[]), &[]);
     if let Some(exe) = rig.build_checked(&files, &[]) {
@@ -132,4 +137,10 @@ fn usb_host() {
 #[test]
 fn sht40() {
     check("env", "sht40.c", include_str!("models/sht40.c"));
+}
+
+#[test]
+fn ssd1306() {
+    let rows = ("ssd1315_rows.h", include_str!("models/ssd1315_rows.h"));
+    check_with("oled", "ssd1306.c", include_str!("models/ssd1306.c"), &[rows]);
 }
