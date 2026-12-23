@@ -15,6 +15,7 @@ part Mlt8530 {
     // The maker does not publish the inductance; 500 uH is an assumption. It
     // decides how hard the coil kicks back, hardly the current.
     model { inductor coil P N henries 500uH dcr 16ohm }
+    driver "buzzer.c" "buzzer.h"
     rating { volts 4.5V; amps 130mA; ambient -20C..70C }
     source {
         maker "Jiangsu Huaneng Electronics Co., Ltd."; mpn "MLT-8530"; lcsc "C94599"
