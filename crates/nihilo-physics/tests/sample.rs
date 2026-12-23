@@ -151,8 +151,8 @@ fn takes_less_than_a_second() {
     s.report();
     let taken = busy().unwrap() - start;
     println!("{taken:.3} s");
-    // Unoptimised builds take four times as long.
-    assert!(taken < if cfg!(debug_assertions) { 5.0 } else { 1.0 }, "{taken:.3} s");
+    // Builds for tests are optimised less.
+    assert!(taken < if cfg!(debug_assertions) { 2.0 } else { 1.0 }, "{taken:.3} s");
 }
 
 /// The same bytes every time.

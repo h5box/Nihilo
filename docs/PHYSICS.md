@@ -139,12 +139,13 @@ board.
 
 ### Errors
 
-- **The method.** Finite elements (below) agree with it on 36 random boards of 11 to 17 by 9 to
-  14 mm, a third of them in an enclosure: the rise of parts is 0.8 % too small on average and
-  never more than 3.3 % off, cells of the map miss by up to 3.2 % of the largest rise. Cells of
-  half the size change no rise by more than 0.8 %. The smaller the only copper is, the more is
-  missing. Compared once with a series solution, a pad alone on a bare board came out up to
-  2.4 % too cool with a side of 1 mm or more, up to 5.3 % with 0.6 mm.
+- **The method** is good to 4 % of a rise. Finite elements (below) agree with it on 46 random
+  boards of 11 to 18 by 9 to 14 mm, a third of them in an enclosure: the rise of parts is 0.7 %
+  too small on average and never more than 3.3 % off, cells of the map miss by up to 3.2 % of
+  the largest rise. Cells of half the size change the rises on 48 such boards and on the sample
+  by 1.6 % at most. The smaller the only copper is, the more is missing. Compared once with a
+  series solution, a pad alone on a bare board came out up to 2.4 % too cool with a side of 1 mm
+  or more, up to 5.3 % with 0.6 mm.
 - **The numbers that go in** weigh more: conductivity of the laminate, thickness of the foil,
   how the air moves. Against measurements of others (below) rises come out between 20 % too
   small and 19 % too large; only the old curve of IPC-2221 for tracks lies further off, and on
@@ -194,11 +195,12 @@ Cells of 0.2 mm, cut as above, no more than 200 000 per side.
 
 ### Errors
 
-- **The method.** A straight strip has its resistance within 0.5 %, whatever its width and
-  angle; half a ring within 0.1 %. A contact smaller than two cells adds an error of its own,
-  3.3 % between two round lands of 0.34 mm, 0.6 % from 0.6 mm on. On the 36 random boards the
-  worst drop is 0.3 % too large on average, between 0.6 % too small and 1.6 % too large. Cells
-  of half the size change no drop by more than 1.9 %.
+- **The method** is good to 3 % of a drop. A straight strip has its resistance within 0.5 %,
+  whatever its width and angle; half a ring within 0.1 %. A contact smaller than two cells adds
+  an error of its own, 3.3 % between two round lands of 0.34 mm, 0.6 % from 0.6 mm on. On the 46
+  random boards the worst drop is 0.4 % too large on average, between 0.6 % too small and 2.3 %
+  too large. Cells of half the size change drops by 2.3 % at most and bring all of them within
+  0.8 % of the finite elements, for five times the time.
 - **The numbers that go in** make the true loss 10 to 20 % larger than the computed one, see
   "left out". The limits of P002 leave room for that.
 - `amps_per_mm` is a mean over half a millimetre. Right at an inner corner the current is
@@ -420,7 +422,7 @@ An error means that a limit is broken, a warning that it is close.
 | a strip that changes sides through 1, 2 and 4 vias of 0.3 and 0.6 mm, by mirror images | 0.3 % |
 | loop of a metre by 1.27 mm, Paul's 100 uV/m [13] | 0.5 % |
 | cable of a metre, Paul's 100 uV/m [13], against the wire that tests ours | 3 % |
-| field for each ampere of a wire of a metre on a floor, by the sum of its dipoles, 30 to 1000 MHz | 0 to 9.1 dB above it |
+| field for each ampere of a wire of a metre on a floor, by the sum of its dipoles, 30 to 1000 MHz | 1.8 to 9.7 dB above it |
 | what a driver behind 5 to 500 ohms can give, `U^2/4R` | never above it |
 | resistance of a wire 1 to 13 quarter waves long, by the integral of its field | 2 % |
 | envelope of a trapezoid against its integral | never below it |
@@ -432,8 +434,8 @@ that follow every outline, 0.1 mm long at the copper for heat and 0.05 mm for vo
 layers of laminate. It solves everything twice, the second time with elements twice as large,
 and extrapolates. Coarser by another factor of two, its own numbers change by 0.3 %, by 1 % for
 a single pad of 0.6 mm. Boards are random: 4 to 6 parts with pads of 0.6 to 3 mm, a module on
-leads, tracks from 0.5 mm at any angle, areas with windows, vias, enclosures. 350 temperatures
-of parts, 6244 cells and 36 drops were compared; the tests repeat two of the boards.
+leads, tracks from 0.5 mm at any angle, areas with windows, vias, enclosures. 442 temperatures
+of parts, 7825 cells and 46 drops were compared; the tests repeat two of the boards.
 
 It found that tracks were up to 30 % too hot as long as cells joined narrow copper with the
 laminate below without the resistance of narrowing, and small pads up to 5 % off before the rim
@@ -483,6 +485,11 @@ loses 1.3 mV of 3.3 V; the loudest signal is 2.5 dB below the limit: the serial 
 out of the case. No finding. Each mistake made on purpose gives the one it should: a regulator
 without copper, a thin supply track, weak pull-ups, weak levels, a fast clock, a fast clock
 without ground. The whole report takes 0.7 s of computing.
+
+The board that `nihilo fab` places and routes for it, 50 x 38 mm with 80 vias, was judged once
+with the watts and currents of its exact simulation: 54 C inside, the board up to 60 C, the
+regulator 65 C, the sounder 62 C of 70 allowed, 0.6 mV lost, the loudest signal 12 dB below the
+limit, no finding.
 
 ## Sources
 
