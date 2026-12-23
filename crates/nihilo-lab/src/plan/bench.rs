@@ -193,6 +193,15 @@ impl<'a> Bench<'a> {
         }
     }
 
+    /// Leaves the board alone for so many seconds; `most_amps` knows what it took.
+    pub fn idle(&mut self, seconds: f64) {
+        let end = self.s.now() + seconds;
+        while self.lost.is_none() && self.s.now() < end {
+            self.look = None;
+            self.step(&TestAction::MeasureSupplyAmps { min: 0.0, max: f64::MAX });
+        }
+    }
+
     /// Seconds that this board has seen.
     pub fn now(&self) -> f64 {
         self.s.now()

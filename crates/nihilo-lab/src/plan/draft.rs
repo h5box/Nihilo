@@ -160,6 +160,24 @@ fn fitted(d: &Design) -> Vec<Candidate> {
     d.real_parts().map(|(id, _)| id).filter(seen).map(one).collect()
 }
 
+/// Lowers the current limit to what these steps take: a fault that shows only under
+/// power gets no more.
+pub fn spare(good: &Stand, steps: &mut [TestStep]) -> Result<(), Diag> {
+    let mut b = Bench::new(good, &good.design, Room::USUAL)?;
+    for s in steps.iter() {
+        b.step(&s.action);
+        if let TestAction::Operator { .. } = s.action {
+            b.idle(station::GAZE);
+        }
+    }
+    for s in steps {
+        if let TestAction::Power { limit_amps, .. } = &mut s.action {
+            *limit_amps = fitting(b.most_amps);
+        }
+    }
+    Ok(())
+}
+
 /// Setting of the supply for a board that takes `amps` at most, averaged over half a
 /// second: enough for every good one, and no more than a short can bear.
 fn fitting(amps: f64) -> f64 {

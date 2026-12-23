@@ -505,10 +505,11 @@ judge. Every step is the result of simulations:
    everything they do. What needs a person is only tried on boards that nothing else finds.
    55 s is all a board may take (`Q006` if that costs anything).
 
-The current limit is twice what a good board takes when it takes most (an alarm sounds until
-somebody stops it), averaged over half a second and rounded up, at least 50 mA. The
-resistances come first, so a short never gets any power that way; one that shows only under
-power gets `volts · limit_amps` at most, and for 0.1 s if the voltage does not come up.
+The current limit is twice the most that a good board takes during this plan or while it waits
+for the operator (an alarm sounds until somebody stops it), averaged over half a second and
+rounded up, at least 50 mA. The resistances come first, so a short never gets any power that
+way; one that shows only under power gets `volts · limit_amps` at most, and for 0.1 s if the
+voltage does not come up.
 
 `Coverage` is what the finished plan finds, one fault at a time: every part missing, every
 part that does not fit both ways turned by 180°, every wired joint open, every two
@@ -537,7 +538,8 @@ are none, such as solder between two pins that nobody uses. For these runs
   people answer as soon as it is so. Every question has one check. It asks for what is not as
   it was before the act, at the pace of a person: a light is watched for 2 s, for it may
   flash, and one that goes out with the finger is watched while the button stays down for
-  1.5 s. Of a tone people hear that it is there.
+  1.5 s. Of a tone people hear that it is there. That it has stopped is measured on the net
+  where the chip makes it: direct current through a sounder is silent.
 
 `test/plan.json` is the plan with everything `test/test.py` tells the operator: names of nets,
 places, what is probably wrong with a board that fails a step (`plan/sheet.rs`). The script

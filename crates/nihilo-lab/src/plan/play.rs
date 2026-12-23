@@ -27,6 +27,8 @@ const LISTEN: f64 = 1.0;
 const TOUCH: f64 = 0.05;
 /// Who is to look while his finger is on the button leaves it there for this long, s.
 const HELD: f64 = 1.5;
+/// Nobody hears anything lower, Hz.
+const AUDIBLE: f64 = 20.0;
 
 pub struct Player<'a, 'n> {
     d: &'a Design,
@@ -210,7 +212,7 @@ impl<'a, 'n> Player<'a, 'n> {
             Question { acts: stage.acts.clone(), words: stage.words.clone(), asked }
         };
         // Until somebody does something else it stays like this, for as long as he likes.
-        self.b.step(&TestAction::MeasureSupplyAmps { min: 0.0, max: f64::MAX });
+        self.b.idle(GAZE);
         self.ask(question, stage.seconds, after);
         Ok(true)
     }
@@ -292,8 +294,42 @@ impl<'a, 'n> Player<'a, 'n> {
         let seen = looks.iter().zip(signs).filter_map(|(l, s)| s.map(|s| (l, s)));
         let other = |part: PartId, sign: &Sign| self.now.get(&part).is_some_and(|before| before != sign);
         let new = seen.filter(|(l, s)| other(l.part, s) || (heard && self.sounds(l.part)));
-        new.map(|(l, s)| (l.part, s, watch(self.d, l.part, l.window))).collect()
+        new.map(|(l, s)| (l.part, s, self.check(l, s))).collect()
     }
+
+    /// What tells whether a person finds this sign. Direct current through a sounder
+    /// makes no sound: it is silent once nothing drives it any more.
+    fn check(&self, look: &Look, sign: Sign) -> Expectation {
+        let (from, to) = look.window;
+        match tone_net(self.d, look.part).filter(|_| sign == Sign::Silent) {
+            Some(net) => Expectation::Frequency { net, range: Range::new(f64::NEG_INFINITY, AUDIBLE), from, to },
+            None => watch(self.d, look.part, look.window),
+        }
+    }
+}
+
+/// The net on which the chip makes the tone of a sounder: the closest one with a pin of
+/// the chip, through resistors and transistors.
+fn tone_net(d: &Design, sounder: PartId) -> Option<NetId> {
+    let mcu = d.mcu()?;
+    let (mut parts, mut nets) = (vec![sounder], Vec::new());
+    let mut next = 0;
+    while next < parts.len() {
+        for net in d.parts[parts[next]].pins.iter().flatten().copied() {
+            if d.nets[net].kind != NetKind::Signal || nets.contains(&net) {
+                continue;
+            }
+            let near = || d.nets[net].pins.iter().map(|r| r.part);
+            if near().any(|part| part == mcu) {
+                return Some(net);
+            }
+            nets.push(net);
+            let new: Vec<PartId> = near().filter(|part| !parts.contains(part)).collect();
+            parts.extend(new);
+        }
+        next += 1;
+    }
+    None
 }
 
 /// `T=..` for `T={}`: people see this name of a step in the list of results.
@@ -412,6 +448,15 @@ mod tests {
         assert_eq!(seen(every(5.0, 0.03)), None);
         // It takes a while to come on.
         assert_eq!(seen(|t| if t > 1.5 { 5e-3 } else { 0.0 }), Some(Sign::Lit));
+    }
+
+    /// A transistor that stays on gives a buzzer the largest current and no sound.
+    #[test]
+    fn direct_current_is_silent() {
+        let p = Project::load(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel")).unwrap();
+        let d = compile(&p).design.unwrap();
+        let sounder = d.real_parts().map(|(id, _)| id).find(|id| d.def(*id).class == PartClass::Sounder).unwrap();
+        assert_eq!(tone_net(&d, sounder), d.net_by_name("tone"));
     }
 
     /// The button switches the light on and off again. Every question is about what is
