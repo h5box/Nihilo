@@ -417,24 +417,29 @@ static void remember(uint32_t addr, int bytes, uint32_t v, uint64_t cycle) {
     r.steadies += r.stays && i == r.steadies && i < STEADY;
 }
 
-/* Asks the model each time, also for what it has said ahead, which has to be true. */
-static uint32_t ask(uint32_t addr, int bytes) {
+/* What the model has said of its registers is over with every other call of it. */
+static void forget_after_calls(void) {
     if (r.moves != b->moves)
         r.steadies = 0;
     r.moves = b->moves;
+}
+
+/* Asks the model each time, also for what it has said ahead, which has to be true. A test that
+ * plays the program does not come at the start of a cycle, where alone it is known how far the
+ * counter is. */
+static uint32_t ask(uint32_t addr, int bytes, uint64_t cycle, bool played) {
     r.stays = r.showing.width = 0;
     r.counts = false;
     uint32_t expected;
     bool known = shown(addr, bytes, &expected);
-    outside_begins();
-    uint64_t cycle = r.cycles;
     uint32_t v = ch32v003_read(&b->part, b->state, addr, bytes);
-    outside_ends();
     if (known) {
         CHECK(v == expected);
         return v;
     }
-    if (r.counter.access == nh_access(addr, bytes)) {
+    if (played && r.counts)
+        return v;
+    if (!played && r.counter.access == nh_access(addr, bytes)) {
         CHECK(v == (uint32_t)r.counter.value + (uint32_t)cycle);
         return v;
     }
@@ -452,10 +457,14 @@ static uint32_t load(uint32_t addr, uint32_t f) {
     int bytes = 1 << (f & 3);
     uint8_t *m = memory(addr, (uint32_t)bytes);
     uint32_t v = 0;
-    if (m)
+    if (m) {
         memcpy(&v, m, (size_t)bytes);
-    else
-        v = ask(addr, bytes);
+    } else {
+        forget_after_calls();
+        outside_begins();
+        v = ask(addr, bytes, r.cycles, false);
+        outside_ends();
+    }
     return f & 4 || bytes == 4 ? v : extend(v, 8 * bytes);
 }
 
@@ -687,10 +696,18 @@ static void played(void) {
     run_for(0);
 }
 
+/* The cycle of the core that is under way. */
+static uint64_t cycle_now(void) {
+    bool runs = r.period_fs && b->now > r.epoch;
+    return runs ? (uint64_t)((unsigned __int128)(b->now - r.epoch) * 1000 / r.period_fs) : 0;
+}
+
 static uint32_t get_bytes(uint32_t addr, int bytes) {
+    forget_after_calls();
     moved(b);
+    r.moves = b->moves;
     mark();
-    uint32_t v = ch32v003_read(&b->part, b->state, addr, bytes);
+    uint32_t v = ask(addr, bytes, cycle_now(), true);
     played();
     return v;
 }

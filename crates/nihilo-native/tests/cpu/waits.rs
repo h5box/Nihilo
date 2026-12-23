@@ -114,7 +114,8 @@ impl Writer {
     fn step(&mut self, n: u32, ahead: u32, first: bool, wild: bool) {
         let (d, a, b) = (self.free(), self.free(), self.free());
         let small = self.r.below(64) as i32 - 16;
-        let text = match self.r.below(32) {
+        let changes = self.changing.is_some() && self.r.below(6) == 0;
+        let text = match if changes { 23 } else { self.r.below(32) } {
             0..=5 => format!("lw {d}, 0x20(x8)"),
             6..=8 => {
                 let register = self.r.pick(&["0x28", "0x30"]);

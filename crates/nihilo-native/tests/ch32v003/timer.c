@@ -483,6 +483,21 @@ TEST(wake_ups) {
     CHECK_NEAR(rig_wakes() - before, edges, 3);
 }
 
+/* Times are rounded to picoseconds, so the core may see a cycle begin shortly before the wake-up
+ * for what happens in it. The read that finds it changes more than what it reads. */
+TEST(seen_first_by_the_core) {
+    start();
+    tim(TIM1, ATRLR, 99);
+    tim(TIM1, DMAINTENR, UIF);
+    tim(TIM1, CTLR1, CEN);
+    run_for(100 * CYCLE - 1);
+    int wakes = rig_wakes();
+    CHECK(!(get(PFIC_IPR2) & BIT(V_TIM1_UPDATE - 32)));
+    CHECK(get16(TIM1 + INTFR) & UIF);
+    CHECK(get(PFIC_IPR2) & BIT(V_TIM1_UPDATE - 32));
+    CHECK(rig_wakes() == wakes);
+}
+
 int main(void) {
     RUN(pwm);
     RUN(preload);
@@ -503,5 +518,6 @@ int main(void) {
     RUN(repetition);
     RUN(an_interrupt_that_may_never_come);
     RUN(wake_ups);
+    RUN(seen_first_by_the_core);
     puts("ok");
 }

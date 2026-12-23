@@ -119,6 +119,21 @@ fn code_that_overlaps() {
     assert!(said.contains("code 42 "), "{said}");
 }
 
+/// What follows a store may stand in another C function, and read through a register for which the one
+/// with the store has no use.
+#[test]
+fn a_store_and_what_follows() {
+    let between = "addi a5, a5, 1\n".repeat(400);
+    let source = format!(
+        ".text\n.globl main\n.type main, @function\nmain: lui a2, 0x40000\naddi t1, a2, 0x20\nlw a0, (t1)\nj 2f\n\
+         1: lw a1, (t1)\nsub a0, a1, a0\naddi a0, a0, 42\nret\n{between}2: sw a1, 8(a2)\nj 1b\n.size main, . - main\n"
+    );
+    let f = firmware("rv32ec", "-Os", &[("main.s", &source)]);
+    let out = Command::new(simulator_for(&mcu("rv32ec"), &f, &[])).output().unwrap();
+    let said = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert!(said.contains("code 42 "), "{said}");
+}
+
 const FUNCTIONS: usize = 60;
 
 /// Many functions of about 40 instructions, one of which computes with `constant`.
