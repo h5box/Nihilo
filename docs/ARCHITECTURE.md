@@ -425,10 +425,10 @@ judge. Every step is the result of simulations:
    everything they do. What needs a person is only tried on boards that nothing else finds.
    55 s is all a board may take (`Q006` if that costs anything).
 
-The current limit is twice what a good board takes when it takes most (an alarm sounds until
-somebody stops it), averaged over half a second and rounded up, at least 50 mA. The
-resistances come first, so a short never gets any power that way; one that shows only under
-power gets `volts · limit_amps` at most, and for 0.1 s if the voltage does not come up.
+The current limit is twice what a good board takes in that step of the plan in which it takes
+most, averaged over half a second and rounded up, at least 50 mA. The resistances come first,
+so a short never gets any power that way; one that shows only under power gets
+`volts · limit_amps` at most, and for 0.1 s if the voltage does not come up.
 
 `Coverage` is what the finished plan finds, one fault at a time: every part missing, every
 part that does not fit both ways turned by 180°, every wired joint open, every two

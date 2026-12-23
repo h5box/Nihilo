@@ -64,7 +64,8 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
         notes.push(Diag::note("Q006", text));
     }
     let seconds = station::time::LOAD + station::time::UNLOAD + choice.steps.iter().map(|s| all[*s].seconds).sum::<f64>();
-    let steps = joined(d, &all, &steps, &choice.steps);
+    let mut steps = joined(d, &all, &steps, &choice.steps);
+    draft::spare(&good, &mut steps)?;
     let used = nets_of(&steps, &wires);
     let probes = probes::some(d, l, &wires.nets, &used);
     Ok(TestPlan { probes, serial: wires.serial, steps, seconds, notes })

@@ -152,7 +152,8 @@ impl Tested {
         }
     }
 
-    /// How long the supplies work at their limit until a good board has its voltages.
+    /// How long the supplies work at their limit until a good board has its voltages, and
+    /// that the limit is no larger than this plan needs.
     fn inrush(&self) {
         let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, self.f.as_ref()).unwrap();
         let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
@@ -167,6 +168,13 @@ impl Tested {
             }
         }
         println!("    a good board takes {:.1} mA at most, averaged over a step", b.most_amps * 1e3);
+        for step in &self.plan.steps {
+            if let TestAction::Power { limit_amps, .. } = step.action {
+                // Twice what it takes, on the next mark of 1, 2, 5, 10.
+                let fits = 2.0 * b.most_amps..=(5.0 * b.most_amps).max(0.05);
+                assert!(fits.contains(&limit_amps), "{}: {limit_amps} A for a board that takes {} A", step.name, b.most_amps);
+            }
+        }
     }
 
     /// What somebody sees on a good board stays true until he does something else, the
