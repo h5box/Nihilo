@@ -74,7 +74,7 @@ fn copper(d: &Design, l: &Layout, layer: Layer) -> String {
 fn pours(image: &mut Image, d: &Design, l: &Layout, layer: Layer) {
     let mut nets: BTreeMap<NetId, Vec<Polygon>> = BTreeMap::new();
     for p in l.pours.iter().filter(|p| p.layer == layer) {
-        nets.entry(p.net).or_default().extend(p.polygons.iter().cloned());
+        nets.entry(p.net).or_default().extend(p.polygons.iter().map(directed));
     }
     let mut areas: Vec<(f64, NetId, Polygon)> = Vec::new();
     for (net, own) in nets {
@@ -95,6 +95,19 @@ fn pours(image: &mut Image, d: &Design, l: &Layout, layer: Layer) {
             image.body.push_str("%LPD*%\n");
         }
     }
+}
+
+/// The same area with every ring running as the IR wants it. A hole that runs like its
+/// outline would silently be filled by [`union`]: a short circuit in the factory.
+fn directed(p: &Polygon) -> Polygon {
+    let turned = |ring: &Vec<Point>, outline: bool| {
+        let mut ring = ring.clone();
+        if (area(&[ring.clone().into()]) > 0.0) != outline {
+            ring.reverse();
+        }
+        ring
+    };
+    Polygon { outer: turned(&p.outer, true), holes: p.holes.iter().map(|h| turned(h, false)).collect() }
 }
 
 fn mask(d: &Design, l: &Layout, layer: Layer) -> String {

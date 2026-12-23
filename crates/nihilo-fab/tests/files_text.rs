@@ -98,7 +98,8 @@ fn copper() {
 }
 
 /// An area may lie in the hole of another. The larger ones have to come first: their
-/// holes erase what is there already.
+/// holes erase what is there already. And a hole is a hole whichever way its ring runs;
+/// here all rings run counter-clockwise, against the promise of the IR.
 #[test]
 fn areas_inside_each_other() {
     let (d, mut l) = small();

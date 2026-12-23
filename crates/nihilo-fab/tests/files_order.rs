@@ -209,10 +209,80 @@ fn five_of_the_example() {
     {
         assert!(own.contains(word), "{word} is missing in {own}");
     }
+    // Its leads end 4.1 mm below the upper face of a board of 1.6 mm.
+    assert!(own.contains("No more than 2.5 mm may stand out there"), "{own}");
     let with = Read::new(order_sheet_with_screws(d, l, 5, 10.0));
     assert!(with.flat("What you buy and solder yourself").contains("M2.5 x 10 mm"));
     assert!(!with.flat("What nobody has verified").contains("length of the screws"));
     assert_eq!(order_sheet(d, l, 5), s.text, "two runs differ");
+}
+
+/// Everything that is copied from the tables to the page, for a board that has little in
+/// common with the usual one, and more bare boards than get parts.
+#[test]
+fn every_field() {
+    let (d, l) = sentinel_board();
+    let mut d = d.clone();
+    let b = &mut d.board;
+    (b.color, b.finish, b.thickness_mm, b.copper_um) = ("white".into(), Finish::Enig, 1.2, 70.0);
+    (b.rules.via_drill_mm, b.rules.via_mm) = (0.2, 0.4);
+    let s = Read::new(order_sheet(&d, l, 2));
+    let check = |title: &str, want: &[(&str, &str)]| {
+        let rows = tables(s.section(title)).remove(0);
+        let have: Vec<(&str, &str)> = rows[1..].iter().map(|r| (r[0].as_str(), r[1].as_str())).collect();
+        assert_eq!(have, want, "{title}");
+    };
+    check(
+        "Upload the board",
+        &[
+            ("component side", "the words \"GND\", \"TX\", \"RX\", \"3V3\" can be read, they are not mirrored"),
+            ("solder side", "the test points TP1, TP2, TP3, TP4 are blank metal, not covered"),
+            ("holes for screws", "4 of 2.7 mm"),
+            ("slots", "4 at J2"),
+            ("outline", "one closed line, corners rounded with 3 mm"),
+        ],
+    );
+    check(
+        "Choose the board",
+        &[
+            ("Base Material", "FR-4"),
+            ("Layers", "2"),
+            ("Dimensions", "50 x 38 mm"),
+            ("PCB Qty", "5"),
+            ("Different Design", "1"),
+            ("Delivery Format", "Single PCB"),
+            ("PCB Thickness", "1.2 mm"),
+            ("PCB Color", "White"),
+            ("Silkscreen", "Black"),
+            ("Material Type", "FR4 TG135"),
+            ("Surface Finish", "**ENIG**. The page comes with OSP, which is wrong here"),
+            ("Outer Copper Weight", "2 oz"),
+            ("Via Covering", "Tented"),
+            ("Min via hole size/diameter", "the one for holes of 0.2 mm in 0.4 mm; it costs extra"),
+            ("Mark on PCB", "Remove Mark"),
+            ("Electrical Test", "Flying Probe Fully Test"),
+        ],
+    );
+    check(
+        "Switch on the assembly",
+        &[
+            ("type of assembly", "**Standard**"),
+            ("side", "Top Side"),
+            ("how many boards get parts", "2"),
+            ("edge rails and fiducials", "added by the factory"),
+            ("*Confirm Parts Placement*", "**Yes**. You see the final placement before anything is soldered. It costs 0.45 USD"),
+        ],
+    );
+    let in_short = &tables(s.section("How to order sentinel 0.1.0"))[0];
+    assert_eq!(in_short[1][1], "5 of 50 x 38 mm, for 2 devices");
+    assert_eq!(in_short[2][1], "27 on each board, of 20 kinds, on the component side");
+    assert!(s.flat("When the boards arrive").contains("Sometimes fewer than the 2 come with parts on"));
+    assert!(s.flat("When the boards arrive").contains("3 bare boards are left over"));
+
+    d.board.finish = Finish::LeadedHasl;
+    let s = Read::new(order_sheet(&d, l, 2));
+    assert!(s.choice("Choose the board", "Surface Finish").starts_with("**HASL (with lead)**."));
+    assert!(s.flat("When the boards arrive").contains("There is lead in the solder."));
 }
 
 /// The dearer service, with its rails and its remarks.
@@ -226,7 +296,7 @@ fn hundred_of_the_example() {
     let remark = s.flat("Switch on the assembly");
     assert!(remark.contains("J2 over the bottom edge.") && remark.contains("on the left and right edges (38 mm long)"), "{remark}");
     assert!(s.flat("When the boards arrive").contains("Break the strips off"));
-    // 100 pictures are 0.49 each, and five holders do for 100 boards.
+    // 100 pictures at 0.49, and a holder at the price for 100 boards and more.
     let open = s.flat("What nobody has verified");
     assert!(open.contains("49.00 USD more") && open.contains("41.04 USD"), "{open}");
 }
@@ -255,6 +325,9 @@ fn bill_agrees_with_cost() {
             let own: Vec<f64> = rows[1..rows.len() - 1].iter().map(|r| usd(&r[1])).collect();
             let sum = usd(&rows.last().unwrap()[1]);
             assert!((own.iter().sum::<f64>() - sum).abs() < 0.06, "{own:?} {sum}");
+            let (each, of) = rows.last().unwrap()[2].split_once(" for one of ").unwrap();
+            assert!((usd(each) - sum / f64::from(devices)).abs() < 0.011, "{each} is not {sum} / {devices}");
+            assert_eq!(of, if devices == 1 { "1 device".to_string() } else { format!("{devices} devices") });
             assert!(s.text.contains(&format!("about {sum:.0} USD")) || (sum.fract() - 0.5).abs() < 0.01);
 
             let c = cost(d, l, 0.0, devices);
