@@ -31,7 +31,7 @@ fn check(name: &str, case: Case) {
         match compare(name, &case, fidelity) {
             Ok(c) => {
                 println!("{name} {fidelity:?}: {:.3} of what is allowed, {} points\n{}", c.share(), c.points, c.table());
-                if !(c.share() <= 1.0) {
+                if !c.agrees() {
                     bad.push(format!("{name} {fidelity:?}\n{}", c.table()));
                 }
             }
@@ -69,6 +69,14 @@ cases! {
     capacitance_under_bias: bias();
     buzzer_at_2700_hertz: buzzer().ringing(RINGING, &["N", "G", "TONE"]);
     pull_ups_of_a_bus: bus();
+    supply_with_10_nanofarads: little_capacitance(10e-9);
+    supply_with_1_nanofarad: little_capacitance(1e-9);
+    supply_with_100_picofarads: little_capacitance(100e-12);
+    weak_supply_with_100_nanofarads: weak_supply(1e3, 100e-9);
+    weak_supply_with_1_nanofarad: weak_supply(1e3, 1e-9);
+    weak_supply_with_100_picofarads: weak_supply(10e3, 100e-12);
+    reservoir_behind_100_milliohms: remote_reservoir(100e-12, 0.1);
+    reservoir_behind_1_milliohm: remote_reservoir(10e-9, 1e-3);
     button_that_bounces: button();
     level_shifter: level_shift();
     spark_into_a_pin: spark(4000.0, 100e-12, 1500.0, None, false);
@@ -81,44 +89,43 @@ cases! {
     sentinel_board: sentinel();
 }
 
+/// A dozen as they come, and some in which something was wrong once.
+const USUAL: [u64; 20] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 71, 86, 106, 109, 146, 148, 264, 304];
+
+/// What there is to say about one circuit, and whether it is bad.
+fn judge(seed: u64, fidelity: Fidelity) -> (String, bool) {
+    match compare(&format!("random-{seed}"), &random::circuit(seed), fidelity) {
+        Ok(c) if c.agrees() => (format!("agrees {:.3} {}", c.share(), c.worst().what), false),
+        Ok(c) => (format!("differs {:.3} {}\n{}", c.share(), c.worst().what, c.table()), true),
+        Err(e) if e.starts_with("the referee gave up") => (format!("not judged: {e}"), false),
+        Err(e) => (format!("fails: {e}"), true),
+    }
+}
+
 /// Circuits put together at random. `NIHILO_SEEDS=0..300` chooses others than usual.
 #[test]
 fn random_circuits() {
     if !referee() {
         return;
     }
-    let chosen = std::env::var("NIHILO_SEEDS").unwrap_or("0..24".into());
-    let (from, to) = chosen.split_once("..").expect("NIHILO_SEEDS is a range");
-    let (from, to): (u64, u64) = (from.parse().unwrap(), to.parse().unwrap());
-    let next = std::sync::atomic::AtomicU64::new(from);
+    let seeds = random::seeds(&USUAL);
+    let next = std::sync::atomic::AtomicUsize::new(0);
     let bad = std::sync::Mutex::new(Vec::new());
     std::thread::scope(|threads| {
         for _ in 0..3 {
             threads.spawn(|| {
-                loop {
-                    let seed = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    if seed >= to {
-                        break;
-                    }
+                while let Some(&seed) = seeds.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
                     for fidelity in [Fidelity::Exact, Fidelity::Fast] {
-                        let said = match compare(&format!("random-{seed}"), &random::circuit(seed), fidelity) {
-                            Ok(c) if c.share() <= 1.0 => format!("agrees {:.3} {}", c.share(), c.worst().what),
-                            Ok(c) => {
-                                bad.lock().unwrap().push(seed);
-                                format!("differs {:.3} {}\n{}", c.share(), c.worst().what, c.table())
-                            }
-                            Err(e) if e.starts_with("the referee gave up") => format!("not judged: {e}"),
-                            Err(e) => {
-                                bad.lock().unwrap().push(seed);
-                                format!("fails: {e}")
-                            }
-                        };
+                        let (said, wrong) = judge(seed, fidelity);
                         println!("random {seed} {fidelity:?} {said}");
+                        if wrong {
+                            bad.lock().unwrap().push(format!("{seed} {fidelity:?} {said}"));
+                        }
                     }
                 }
             });
         }
     });
     let bad = bad.into_inner().unwrap();
-    assert!(bad.is_empty(), "{bad:?}");
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
 }

@@ -97,6 +97,11 @@ impl Comparison {
     pub fn share(&self) -> f64 {
         self.worst().off / self.worst().allowed
     }
+    /// Never when a number is none.
+    pub fn agrees(&self) -> bool {
+        self.share() <= 1.0
+    }
+    /// The worst point of each net, and the program, beside which its script lies.
     pub fn table(&self) -> String {
         let mut out = String::new();
         for w in &self.rows {
@@ -111,8 +116,18 @@ impl Comparison {
                 w.theirs
             );
         }
+        let _ = writeln!(out, "{:>14}  {}", "", self.device.program().display());
         out
     }
+}
+
+/// Whether the referee has a point between any two changes. It joins what follows
+/// within a small part of its largest step, and may then miss a pulse altogether.
+fn saw_everything(waves: &Waves, changes: &[u64]) -> bool {
+    changes.windows(2).filter(|w| w[1] - w[0] >= 50).all(|w| {
+        let after = waves.times.partition_point(|t| t * 1e12 <= w[0] as f64 + 10.0);
+        waves.times.get(after).is_none_or(|t| t * 1e12 <= w[1] as f64 + 10.0)
+    })
 }
 
 /// Points of the referee at which both are looked at: as many as asked for, dense
@@ -272,9 +287,17 @@ pub fn compare(name: &str, case: &Case, fidelity: Fidelity) -> Result<Comparison
     });
     let course = case.script.course(&events, &parts.collect::<Vec<_>>());
     let changes: Vec<u64> = course.iter().map(|(t, _)| *t).collect();
-    let trial = Trial { design: &case.bench.design, celsius: case.celsius, course, seconds: case.seconds, step: case.step, reltol: 1e-4 };
+    let mut trial =
+        Trial { design: &case.bench.design, celsius: case.celsius, course, seconds: case.seconds, step: case.step, reltol: 1e-4 };
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("spice").join(name);
-    let waves = judge(&trial, &dir).map_err(|e| format!("the referee gave up: {e}"))?;
+    let mut waves = judge(&trial, &dir).map_err(|e| format!("the referee gave up: {e}"))?;
+    while !saw_everything(&waves, &changes) {
+        trial.step /= 4.0;
+        if trial.step < 1e-9 {
+            return Err("the referee gave up: it steps over changes".into());
+        }
+        waves = judge(&trial, &dir).map_err(|e| format!("the referee gave up: {e}"))?;
+    }
 
     // A mean needs all points.
     let chosen = choose(&waves, if case.ringing.1.is_empty() { 4000 } else { usize::MAX });

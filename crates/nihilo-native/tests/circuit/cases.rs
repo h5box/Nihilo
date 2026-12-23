@@ -4,7 +4,7 @@ use crate::bench::*;
 use crate::compare::Case;
 use crate::script::*;
 use nihilo_ir::ElementKind::*;
-use nihilo_ir::{ElementKind, PartClass, PinDef, PinKind, PinRef, Range, Threshold};
+use nihilo_ir::{PartClass, PinDef, PinKind, PinRef, Range, Threshold};
 use std::path::Path;
 
 /// Parameters of parts from the registry.
@@ -141,7 +141,7 @@ pub fn diode(celsius: f64) -> Case {
 }
 
 /// Elements between P and N.
-type Between = &'static [(ElementKind, &'static [&'static str], &'static [(&'static str, f64)])];
+type Between = &'static [Inside<'static>];
 pub const HEATER: Between = &[(Resistor, &["P", "N"], &[("ohms", 10.0)])];
 /// With its flyback diode.
 pub const COIL: Between = &[(Inductor, &["P", "N"], &[("henries", 100e-6), ("dcr", 5.0)]), (Diode, &["N", "P"], D4148)];
@@ -277,6 +277,94 @@ pub fn bus() -> Case {
     x.case(200e-6)
 }
 
+/// A supply net that is held by next to nothing: the outputs of the chip and its own
+/// current pull at it.
+pub fn little_capacitance(farads: f64) -> Case {
+    let mut b = Bench::new();
+    b.supply("V5", 5.0).supply("V3V3", 3.3);
+    b.source("host", "V5", 5.0, 0.05);
+    b.capacitor("bulk", "V5", "GND", 10e-6);
+    b.resistor("feed", "V5", "V3V3", 47.0);
+    b.capacitor("c", "V3V3", "GND", farads);
+    b.element("z", Diode, &["GND", "V3V3"], &[("is", 1e-9), ("n", 1.5), ("bv", 3.3), ("rbv", 2.0)]);
+    let pins = [
+        (pin("VDD", PinKind::PowerIn), Some("V3V3")),
+        (pin("VSS", PinKind::Ground), Some("GND")),
+        (io("P1", PinKind::Output), Some("FAST")),
+        (io("P2", PinKind::Output), Some("LED")),
+        (io("P3", PinKind::OpenDrain), Some("OD")),
+    ];
+    let chip = b.chip("u1", Some("VDD"), 2.0, 1.8, &pins);
+    b.capacitor("cl", "FAST", "GND", 47e-12);
+    b.resistor("rl", "LED", "A", 220.0);
+    b.element("d", Diode, &["A", "GND"], GREEN);
+    b.resistor("up", "OD", "V3V3", 2.2e3);
+    let first = b.numbers().first_pin(chip);
+    let mut s = Script::default();
+    s.square(first + 2, 20e-6, 60e-6, 1e6, 0.5);
+    s.square(first + 3, 20.3e-6, 100e-6, 50e3, 0.5);
+    s.square(first + 4, 20.1e-6, 100e-6, 200e3, 0.4);
+    s.at(70e-6, Change::Load(first, 5e-3));
+    s.at(90e-6, Change::Load(first, 0.0));
+    Case::new(b, s, 100e-6)
+}
+
+/// A supply behind a filter, which takes its time to recover from every edge.
+pub fn weak_supply(ohms: f64, farads: f64) -> Case {
+    let mut b = Bench::new();
+    b.supply("V3V3", 3.3).supply("VREF", 3.3);
+    b.source("bench", "V3V3", 3.3, 0.05);
+    b.capacitor("bulk", "V3V3", "GND", 10e-6);
+    b.resistor("feed", "V3V3", "VREF", ohms);
+    b.capacitor("c", "VREF", "GND", farads);
+    let pins = [
+        (pin("VDD", PinKind::PowerIn), Some("VREF")),
+        (pin("VSS", PinKind::Ground), Some("GND")),
+        (io("P1", PinKind::Output), Some("FAST")),
+        (io("P2", PinKind::OpenDrain), Some("OD")),
+    ];
+    let chip = b.chip("u1", Some("VDD"), 2.0, 1.0, &pins);
+    b.capacitor("cl", "FAST", "GND", 10e-12);
+    b.resistor("up", "OD", "VREF", 100.0 * ohms);
+    let first = b.numbers().first_pin(chip);
+    let (tau, mut s) = (ohms * farads, Script::default());
+    s.square(first + 2, 10.0 * tau, 20.0 * tau, 1.0 / tau, 0.5);
+    s.square(first + 3, 12.0 * tau, 30.0 * tau, 0.3 / tau, 0.4);
+    s.at(25.0 * tau, Change::Load(first, 0.3 / ohms));
+    s.at(28.0 * tau, Change::Load(first, 0.0));
+    Case::new(b, s, 40.0 * tau)
+}
+
+/// A supply net with next to no capacitance of its own, and a large capacitor behind a
+/// small resistor on a net that is none.
+pub fn remote_reservoir(farads: f64, ohms: f64) -> Case {
+    let mut b = Bench::new();
+    b.supply("V3V3", 3.3).supply("VREF", 3.3);
+    b.source("bench", "V3V3", 3.3, 0.05);
+    b.capacitor("bulk", "V3V3", "GND", 10e-6);
+    b.resistor("feed", "V3V3", "VREF", 1.0);
+    b.capacitor("c", "VREF", "GND", farads);
+    b.resistor("r", "VREF", "FAR", ohms);
+    b.capacitor("reservoir", "FAR", "GND", 10e-6);
+    let pins = [
+        (pin("VDD", PinKind::PowerIn), Some("VREF")),
+        (pin("VSS", PinKind::Ground), Some("GND")),
+        (io("P1", PinKind::Output), Some("OUT")),
+        (io("P2", PinKind::Output), Some("LED")),
+    ];
+    let chip = b.chip("u1", Some("VDD"), 2.0, 1.0, &pins);
+    b.capacitor("cl", "OUT", "GND", 47e-12);
+    b.resistor("rl", "LED", "A", 47.0);
+    b.element("d", Diode, &["A", "GND"], GREEN);
+    let first = b.numbers().first_pin(chip);
+    let mut s = Script::default();
+    s.square(first + 2, 60e-6, 100e-6, 1e6, 0.5);
+    s.square(first + 3, 70e-6, 140e-6, 100e3, 0.5);
+    s.at(110e-6, Change::Load(first, 0.2));
+    s.at(130e-6, Change::Load(first, 0.0));
+    Case::new(b, s, 150e-6)
+}
+
 pub fn button() -> Case {
     let mut x = Board::new(&[(io("P1", PinKind::Input), Some("BTN"))]);
     let sw = x.b.element("sw", Switch, &["BTN", "GND"], &[("ron", 0.1), ("roff", 100e6)]);
@@ -360,7 +448,8 @@ pub fn back_feeding() -> Case {
     Case::new(b, s, 10e-3)
 }
 
-/// A tone from outside on a net with a bus pull-up, and a source held against a pin.
+/// A tone from outside on a net with a bus pull-up, a source held against a pin, and
+/// one that touches a net to which nothing is connected.
 pub fn injections() -> Case {
     let mut x = Board::new(&[(io("P1", PinKind::Bidir), Some("LINE")), (io("P2", PinKind::Bidir), Some("OTHER"))]);
     x.b.resistor("r1", "LINE", "V3V3", 4.7e3);
@@ -371,6 +460,9 @@ pub fn injections() -> Case {
     x.s.at(150e-6, Change::Inject(other, Injected::Source { volts: 6.0, ohms: 220.0 }));
     x.s.at(250e-6, Change::Drive(x.first + 1, Out::Low));
     x.s.at(350e-6, Change::Inject(other, Injected::Source { volts: -3.0, ohms: 220.0 }));
+    let bare = x.b.net("BARE");
+    x.s.at(120e-6, Change::Inject(bare, Injected::Source { volts: 5.0, ohms: 1e3 }));
+    x.s.at(130e-6, Change::Inject(bare, Injected::None));
     x.case(400e-6)
 }
 

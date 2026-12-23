@@ -437,8 +437,8 @@ impl Writer<'_, '_> {
             self.straight.right.entry(i).or_default().add(true, &format!("s->amps[{i}]"));
         }
 
-        for i in 0..n {
-            for j in (0..n).filter(|j| full[i][*j]) {
+        for (i, row) in full.iter().enumerate() {
+            for j in (0..n).filter(|j| row[*j]) {
                 let sum = self.straight.matrix.remove(&(i, j)).unwrap_or_default();
                 let _ = writeln!(out, "double a{i}_{j} = {};", sum.text());
             }
@@ -485,8 +485,8 @@ impl Writer<'_, '_> {
         let n = full.len();
         *out += "int round = 1;\nfor (;; round++) {\n";
         *out += &self.evaluate;
-        for i in linear..n {
-            for j in (linear..n).filter(|j| full[i][*j]) {
+        for (i, row) in full.iter().enumerate().skip(linear) {
+            for j in (linear..n).filter(|j| row[*j]) {
                 let mut sum = Sum(format!("a{i}_{j}"));
                 if let Some(s) = self.bent.matrix.remove(&(i, j)) {
                     sum.0 += &format!(" + ({})", s.text());
@@ -542,8 +542,8 @@ impl Writer<'_, '_> {
                 let push = sum(self.straight.pushes.get(&(i, at)), self.bent.pushes.get(&(i, at)), Some(("", i)));
                 let _ = writeln!(out, "double t{rail}_{i} = {push};");
             }
-            for p in 0..n {
-                for i in (p + 1..n).filter(|i| full[*i][p]) {
+            for (i, row) in full.iter().enumerate() {
+                for p in (0..i).filter(|p| row[*p]) {
                     let _ = writeln!(out, "t{rail}_{i} -= f{i}_{p} * t{rail}_{p};");
                 }
             }

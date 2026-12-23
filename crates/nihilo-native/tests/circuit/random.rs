@@ -44,6 +44,13 @@ impl Dice {
     }
 }
 
+/// The circuits to try: the usual ones, or those of a campaign, `NIHILO_SEEDS=0..300`.
+pub fn seeds(usual: &[u64]) -> Vec<u64> {
+    let Ok(chosen) = std::env::var("NIHILO_SEEDS") else { return usual.to_vec() };
+    let (from, to) = chosen.split_once("..").expect("NIHILO_SEEDS is a range");
+    (from.parse().unwrap()..to.parse().unwrap()).collect()
+}
+
 const SIGNALS: [&str; 7] = ["S1", "S2", "S3", "S4", "S5", "S6", "S7"];
 
 /// The circuit under construction: 5 V, 3.3 V made from it or not, some signal
@@ -53,15 +60,19 @@ struct Maker {
     b: Bench,
     s: Script,
     signals: &'static [&'static str],
+    /// Smallest and largest capacitor on a supply.
+    bulk: (f64, f64),
     seconds: f64,
     made: usize,
 }
 
+/// From 1000 on with supplies that next to nothing holds.
 pub fn circuit(seed: u64) -> Case {
+    let bulk = if seed < 1000 { (1e-6, 22e-6) } else { (20e-12, 1e-6) };
     let mut d = Dice::new(seed);
     let signals = &SIGNALS[..2 + d.below(6)];
     let seconds = d.decade(20e-6, 1e-3);
-    let mut m = Maker { d, b: Bench::new(), s: Script::default(), signals, seconds, made: 0 };
+    let mut m = Maker { d, b: Bench::new(), s: Script::default(), signals, bulk, seconds, made: 0 };
     m.supplies();
     for _ in 0..3 + m.d.below(9) {
         m.element();
@@ -116,7 +127,7 @@ impl Maker {
         self.b.supply("V5", 5.0).supply("V3V3", 3.3);
         let ohms = self.d.decade(0.05, 1.0);
         let host = self.b.source("host", "V5", 5.0, ohms);
-        let farads = self.d.decade(1e-6, 22e-6);
+        let farads = self.d.decade(self.bulk.0, self.bulk.1);
         self.b.capacitor("bulk", "V5", "GND", farads);
         if self.d.chance(0.5) {
             let ldo = [("volts", 3.3), ("dropout_ohms", 0.43), ("limit", 0.4), ("iq", 50e-6), ("out_ohms", 0.01), ("line", 1e-3)];
@@ -128,7 +139,7 @@ impl Maker {
         } else {
             self.b.source("bench", "V3V3", 3.3, 0.1);
         }
-        let (farads, esr) = (self.d.decade(1e-6, 22e-6), self.d.decade(1e-3, 0.1));
+        let (farads, esr) = (self.d.decade(self.bulk.0, self.bulk.1), self.d.decade(1e-3, 0.1));
         self.b.element("c33", Capacitor, &["V3V3", "GND"], &[("farads", farads), ("esr", esr), ("v_half", 8.0)]);
         if self.d.chance(0.3) {
             let volts = self.number(host, "volts");

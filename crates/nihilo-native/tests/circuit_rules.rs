@@ -699,24 +699,29 @@ fn undisturbed(name: &str, d: &Device, script: &str) {
     }
 }
 
+/// Every net traced, all measurements ten times, some of them starting anew.
+fn observed(c: &compare::Case, nets: usize) -> String {
+    let mut text = c.script.text();
+    for n in 0..nets {
+        text += &format!("0 trace {n} 1\n");
+    }
+    for i in 1..10 {
+        let t = ps(c.seconds * i as f64 / 10.0);
+        text += &format!("{t} stats\n{t} volts 1 2 3\n");
+        if i % 3 == 0 {
+            text += &format!("{t} reset\n");
+        }
+    }
+    format!("{text}{} end\n", ps(c.seconds))
+}
+
 #[test]
 fn nothing_depends_on_who_looks() {
-    for seed in 0..30 {
-        let c = random::circuit(seed);
+    let mut all = vec![("bus".into(), cases::bus()), ("buzzer".into(), cases::buzzer()), ("sentinel".into(), cases::sentinel())];
+    all.extend(random::seeds(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).into_iter().map(|seed| (format!("circuit {seed}"), random::circuit(seed))));
+    for (name, c) in all {
         let d = Device::at(&c.bench, c.celsius);
-        let nets = d.numbers.net_count();
-        let mut text = c.script.text();
-        for n in 0..nets {
-            text += &format!("0 trace {n} 1\n");
-        }
-        for i in 1..10 {
-            let t = ps(c.seconds * i as f64 / 10.0);
-            text += &format!("{t} stats\n{t} volts 1 2 3\n");
-            if i % 3 == 0 {
-                text += &format!("{t} reset\n");
-            }
-        }
-        undisturbed(&format!("circuit {seed}"), &d, &format!("{text}{} end\n", ps(c.seconds)));
+        undisturbed(&name, &d, &observed(&c, d.numbers.net_count()));
     }
 }
 
@@ -913,7 +918,7 @@ fn text_without_values() {
     let mut again = sentinel();
     assert_eq!(text(&sentinel()), text(&again));
     for e in again.design.parts.iter_mut().flat_map(|p| &mut p.elements) {
-        for (_, v) in &mut e.params {
+        for v in e.params.values_mut() {
             *v *= 1.01;
         }
     }

@@ -25,7 +25,7 @@
 
 /* To ground from every node, so that one without any path has a solution. */
 #define STRAY_SIEMENS 1e-12
-/* Smallest capacitance of a net in closed form. */
+/* A net to which nothing is connected keeps its voltage for a while, too. */
 #define LEAST_FARADS 1e-15
 #define LEAST_OHMS 1e-3
 #define GUARD_VOLTS 0.65
@@ -45,16 +45,22 @@
 #define NOTHING 1e-30
 /* So many forms of a net in closed form are kept. */
 #define FORMS 4
-/* Exact steps, and those of supplies, use this share of their tolerance. */
-#define CAUTION 0.25
+/* Errors of many steps can add up. So each uses only this share of what is tolerated. */
+#define FAST_SHARE 0.4
+#define EXACT_SHARE 0.15
 /* Share of what the last step missed that counts for the next one. */
 #define REMEMBERED 0.5
 /* Second step after a jump as long as nothing better is known, s. */
 #define FIRST_STEP 10e-12
 /* Shorter steps, s, draw their mean current. */
 #define LEAST_SLOPE 100e-9
+/* How the current of a cluster answers the voltage of its supply is known for this
+ * many times as long as the step that showed it, */
+#define FARTHER 3
+/* and what may be wrong about it later stays below this share of the capacitance. */
+#define TRUST 1
 /* A supply net counts with at least this capacitance, F. */
-#define LEAST_TAP 100e-9
+#define LEAST_TAP 10e-12
 /* With so many sudden changes between two exchanges only the mean of a current
  * matters. */
 #define MANY_KICKS 3
@@ -186,7 +192,7 @@ typedef struct tap_state {
     double amps, slope;            /* what is drawn */
     double owed, delay;            /* C that still has to flow, and its time constant */
     double known, known_delay;     /* what was owed at the last point, */
-    double late;                   /* C, and what was late there */
+    double late, late_delay;       /* and what was late there; it leaves as slowly as it came up */
     double assumed, assumed_slope; /* A, A/s, what the supply cluster reckons with from there on */
     double step, answer;           /* C and F: it loses step + answer v in the step that ends at v, */
     double last;                   /* C: and that in the one before */
@@ -335,12 +341,15 @@ static int queue_length(void) {
     X(int, switched, nh_design.parts)                                                                                  \
     X(queued, queue, queue_length())
 
+/* By how much a step may miss its forecast: V, and a share of where it ends. */
+typedef struct tolerance {
+    double volts, share;
+} tolerance;
+
 struct nh_circuit {
-    size_t size;
     nh_time now; /* last nh_circuit_advance() */
-    nh_fidelity fidelity;
-    double band;               /* V, see "Clusters" in analog.md */
-    double absolute, relative; /* tolerance of a step */
+    double band; /* V, see "Clusters" in analog.md */
+    tolerance signals, supplies;
     nh_ramp ambient;
     int leaves, meters, stale_count;
     int injections; /* that act now */
@@ -666,6 +675,9 @@ static void weigh_nets(nh_circuit *c) {
         farads[d->at] += d->farads;
         leak[d->at] += d->leak;
     }
+    for (int p = 1; p < nh_design.positions; p++)
+        if (nh_design.net_of[p] >= 0)
+            farads[p] = at_least(farads[p], LEAST_FARADS);
 }
 
 /* -------------------------------------------------- voltages between points */
@@ -1318,7 +1330,7 @@ static double foreseen(const tap_state *q, double h) {
 }
 /* With what it makes up for in that time. */
 static double expected(const tap_state *q, double h) {
-    return foreseen(q, h) + q->late - left_of(q->late, q->gentle, h);
+    return foreseen(q, h) + q->late - left_of(q->late, q->late_delay, h);
 }
 
 static void count_steps(nh_circuit *c, int k, nh_time to);
@@ -1413,16 +1425,26 @@ static void draw(nh_circuit *c, int i, nh_time t, double amps, double slope, dou
     q->slope += slope;
 }
 
-/* A charge that was just announced flows with this time constant. The current of
- * everything owed is the sum of the single ones, so that a net without any path,
- * which takes hours, does not hold up the others. */
+/* Time constant of two charges together. Their current is the sum of the single ones,
+ * so that a net without any path, which takes hours, does not hold up the others. */
+static double joint_delay(double charge, double delay, double more, double more_delay) {
+    if (more == 0 || charge == 0)
+        return more == 0 ? delay : more_delay;
+    return (fabs(charge) + fabs(more)) / (fabs(charge) / delay + fabs(more) / more_delay);
+}
+
+/* A charge that was just announced flows with this time constant. */
 static void owe(tap_state *q, double charge, double delay) {
-    double old = fabs(q->owed), more = fabs(charge);
-    if (more == 0)
-        return;
-    delay = larger(delay, q->gentle);
-    q->delay = old == 0 ? delay : (old + more) / (old / larger(q->delay, q->gentle) + more / delay);
+    q->delay = joint_delay(q->owed, larger(q->delay, q->gentle), charge, larger(delay, q->gentle));
     q->owed += charge;
+}
+
+/* What should have left the tap by now. It comes from answers that were not quite as
+ * expected in a step of h seconds. There it did no harm, but all at once it might. */
+static void find_late(tap_state *q, double h) {
+    double late = q->drawn - q->owed, slow = larger(h, q->gentle);
+    q->late_delay = joint_delay(q->late, larger(q->late_delay, q->gentle), late - q->late, slow);
+    q->late = late;
 }
 
 /* What was announced for the time between two moments. */
@@ -1667,7 +1689,7 @@ static void shape_form(nh_circuit *c, int k, int form) {
         amps += b[i].siemens * b[i].volts;
     }
     f->goal = amps / siemens;
-    f->tau = unlike(at_least(farads, LEAST_FARADS) / siemens);
+    f->tau = unlike(farads / siemens);
     f->lag1 = f->tau / (f->tau - LAG);
     f->lag2 = f->tau / (f->tau - 2 * LAG);
     f->farthest = 0;
@@ -2232,25 +2254,48 @@ static double answer(const piece_state *q, double h) {
 }
 
 /* How far the solution is from the forecast, as a share of what is tolerated. With
- * four points to start from that is the error of the step itself, so that it is held
- * well below. */
+ * four points to start from that is the error of the step itself. */
 static double miss(const nh_circuit *c, int k, const double *guess) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     const double *y = y_of(c) + d->at;
-    double absolute = k ? c->absolute : CAUTION * 200e-6, relative = k ? c->relative : CAUTION * 0.05e-2;
+    const tolerance *most = k ? &c->signals : &c->supplies;
     double worst = 0;
     for (int i = 0; i < d->nodes + d->coils; i++) {
         double ohms = i < d->nodes ? 1 : coil_ohms(c, d->at + i);
-        double off = ohms * fabs(y[i] - guess[i]) / (absolute + relative * ohms * fabs(y[i]));
+        double off = ohms * fabs(y[i] - guess[i]) / (most->volts + most->share * ohms * fabs(y[i]));
         worst = off > worst || off != off ? off : worst;
     }
     return worst;
 }
 
+/* For so long, h at most, the answers to the voltages of the supplies are known well
+ * enough. */
+static double foreseeable(const nh_circuit *c, double h) {
+    for (int i = 0; i < nh_design.taps; i++) {
+        const nh_tap_def *d = &nh_design.tap[i];
+        double siemens = 1, room = 0;
+        while (siemens > 0) {
+            siemens = 0;
+            room = TRUST * tap_of(c)[i].farads;
+            for (int j = d->copies; j < d->copies + d->copy_count; j++) {
+                const piece_state *q = &piece_of(c)[nh_design.tap_copies[j]];
+                if (FARTHER * q->until >= h)
+                    continue;
+                siemens += q->later;
+                room += q->later * FARTHER * q->until;
+            }
+            if (siemens * h <= room * (1 + 1e-9))
+                break;
+            h = room / siemens;
+        }
+    }
+    return h;
+}
+
 /* A sine needs points, and a spark small steps however smooth it looks. */
 static double longest_step(const nh_circuit *c, int k) {
     const nh_cluster_def *d = &nh_design.cluster[k];
-    double most = k ? REST_SECONDS : 1e-3;
+    double most = k ? REST_SECONDS : foreseeable(c, 1e-3);
     for (int i = 0; cluster_of(c)[k].fed && i < d->nodes; i++) {
         int net = nh_design.net_of[d->at + i];
         const injection_state *in = net < 0 ? 0 : &injection_of(c)[net];
@@ -2313,7 +2358,7 @@ static void set_step(cluster_state *s, double h, double wanted, bool cut, double
     if (s->order == 0)
         s->step = s->start;
     else
-        s->step = !cut ? wanted * grow : larger(wanted, h * grow);
+        s->step = at_least(!cut ? wanted * grow : larger(wanted, h * grow), TICK);
     if (s->fresh == 1)
         s->start = at_least(h * smaller(grow, 2), 2 * TICK);
 }
@@ -2642,9 +2687,11 @@ static void solve_to(nh_circuit *c, int k, nh_time t) {
     double guess[d->nodes + d->coils + 1];
     for (int i = 0; i < d->nodes + d->coils; i++)
         guess[i] = value_at(c, k, d->at + i, t);
+    double h = seconds(s->at, t);
+    bool whole = k > 0 || foreseeable(c, h) == h;
     if (k == 0)
         reckon(c, t);
-    if (solve(c, k, t, s->order == 0, false, guess)) {
+    if (whole && solve(c, k, t, s->order == 0, false, guess)) {
         s->end = t;
         accept(c, k);
         return;
@@ -2889,7 +2936,7 @@ static void plan_supply(nh_circuit *c) {
         weigh_tap(c, i);
         q->known = q->owed;
         q->known_delay = larger(q->delay, q->gentle);
-        q->late = q->drawn - q->owed;
+        find_late(q, s->span1);
     }
     if (rests(c, 0)) {
         s->rest = true;
@@ -2924,13 +2971,15 @@ static void plan_supply(nh_circuit *c) {
         set_tap_due(c, i);
 }
 
-/* The last point of the supply cluster has moved by h seconds. */
-static void close_books(nh_circuit *c, double h) {
+/* The last point of the supply cluster has moved by h seconds. `late` is what is left
+ * of what was late before. */
+static void close_books(nh_circuit *c, double h, const double *late) {
     for (int i = 0; i < nh_design.taps; i++) {
         tap_state *q = &tap_of(c)[i];
         q->taken = q->taken / 2 + (q->drawn - q->begun);
         q->span = q->span / 2 + h;
         q->drawn -= q->lost;
+        q->late = late[i];
         q->begun = q->drawn;
         q->lost = 0;
     }
@@ -2942,11 +2991,12 @@ static void supply_to(nh_circuit *c, nh_time t) {
     cluster_state *s = &cluster_of(c)[0];
     if (s->stale)
         return;
-    double h = seconds(s->at, t), news = 0;
+    double h = seconds(s->at, t), news = 0, late[nh_design.taps + 1];
     for (int i = 0; i < nh_design.taps; i++) {
         tap_state *q = &tap_of(c)[i];
         tap_to(q, t);
         news = larger(news, fabs(q->drawn - q->owed - foreseen(q, h) - q->late) / q->limit);
+        late[i] = left_of(q->late, q->late_delay, h);
     }
     if (t == s->at) {
         s->end = NH_NEVER;
@@ -2955,20 +3005,20 @@ static void supply_to(nh_circuit *c, nh_time t) {
         s->at = t;
         for (int i = 0; i < nh_design.taps; i++)
             tap_of(c)[i].lost = expected(&tap_of(c)[i], h);
-        close_books(c, h);
+        close_books(c, h, late);
     } else if (t == s->end && news < 0.125) {
         accept(c, 0);
-        close_books(c, h);
+        close_books(c, h, late);
     } else {
         s->rest = false;
         for (int i = 0; i < nh_design.taps; i++) {
             tap_state *q = &tap_of(c)[i];
-            double sure = foreseen(q, h), more = q->drawn - q->owed - sure;
+            double sure = expected(q, h), more = q->drawn - q->owed - foreseen(q, h) - q->late;
             q->assumed = (sure + more - left_of(more, q->gentle, h)) / h;
             q->known = q->late = q->assumed_slope = 0;
         }
         solve_to(c, 0, t);
-        close_books(c, h);
+        close_books(c, h, late);
     }
     mark(c, 0);
 }
@@ -3421,10 +3471,10 @@ void nh_circuit_start(nh_circuit *c, nh_fidelity f, const double *param, double 
     at += (uint32_t)aligned(sizeof(type) * (size_t)(count));
     ARRAYS(X)
 #undef X
-    c->fidelity = f;
     c->band = f == NH_FAST ? 1e-3 : 0.1e-3;
-    c->absolute = f == NH_FAST ? 1e-3 : CAUTION * 200e-6;
-    c->relative = f == NH_FAST ? 0.2e-2 : CAUTION * 0.05e-2;
+    double share = f == NH_FAST ? FAST_SHARE : EXACT_SHARE;
+    c->supplies = (tolerance){200e-6 * share, 0.05e-2 * share};
+    c->signals = f == NH_FAST ? (tolerance){1e-3 * share, 0.2e-2 * share} : c->supplies;
     c->ambient.from = c->ambient.to = ambient_c;
     c->leaves = leaves();
     c->meters = meter_count();

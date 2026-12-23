@@ -12,6 +12,8 @@ pub struct Bench {
 
 /// A pin of a chip: definition and net.
 pub type Pin<'a> = (PinDef, Option<&'a str>);
+/// An element of a part: kind, nodes, parameters that are not the usual ones.
+pub type Inside<'a> = (ElementKind, &'a [&'a str], &'a [(&'a str, f64)]);
 
 impl Bench {
     pub fn new() -> Bench {
@@ -125,7 +127,7 @@ impl Bench {
 
     /// Several elements between pins and inner nodes. `nodes` of an element are
     /// names of pins, or else of nodes inside.
-    pub fn assembly(&mut self, path: &str, class: PartClass, pins: &[Pin], elements: &[(ElementKind, &[&str], &[(&str, f64)])]) -> PartId {
+    pub fn assembly(&mut self, path: &str, class: PartClass, pins: &[Pin], elements: &[Inside]) -> PartId {
         let names: Vec<String> = pins.iter().map(|(p, _)| p.name.clone()).collect();
         let node = |n: &&str| names.iter().position(|p| p == n).map_or_else(|| Node::Internal(n.to_string()), Node::Pin);
         let elements = elements.iter().enumerate();
