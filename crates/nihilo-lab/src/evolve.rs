@@ -244,7 +244,10 @@ impl Shop<'_, '_, '_> {
     /// Runs the best with `Exact`. Their rows, best first, or nothing when one of them
     /// failed.
     fn confirm(&mut self, t: &mut Table, best: &[usize]) -> Result<Option<Vec<(usize, Verdict)>>, Diags> {
-        self.w.say(format!("{} of the best run with `Exact`", best.len()));
+        if best.is_empty() {
+            return Ok(Some(Vec::new()));
+        }
+        self.w.say(format!("running the best {} with `Exact`", best.len()));
         let picks: Vec<Pick> = best.iter().map(|&i| t.rows[i].pick.clone()).collect();
         let designs = self.designs(&picks)?;
         let verdicts = self.run(&designs, Fidelity::Exact, false)?;
@@ -264,7 +267,7 @@ impl Shop<'_, '_, '_> {
     /// What the source says now, with `Exact` like all that is reported, and what is
     /// wrong with it.
     fn baseline(&mut self, t: &Table, now: Verdict) -> Result<(Candidate, Vec<String>), Diags> {
-        self.w.say("the device as it is, with `Exact`");
+        self.w.say("running the device as it is with `Exact`");
         let d = self.space.d.clone();
         let exact = self.run(&[d.clone()], Fidelity::Exact, false)?.remove(0);
         let laws = nihilo_check::check(&d).0.into_iter().filter(Diag::is_error);
@@ -286,14 +289,8 @@ impl Shop<'_, '_, '_> {
     /// Why there is no front.
     fn nothing_holds(&mut self, t: &Table) -> Result<Diag, Diags> {
         let d = self.space.d;
-        let laws: Vec<_> =
-            self.forbidden.values().map(|(n, law)| json!({ "count": n, "code": law.code, "message": law.message })).collect();
         if t.rows.is_empty() {
-            let Some((n, law)) = self.forbidden.values().max_by_key(|(n, _)| *n) else {
-                return Ok(Diag::error("E081", "there is no variant to look at"));
-            };
-            let text = format!("no variant is allowed: {n} of {} break {}, {}", t.size, law.code, law.message);
-            return Ok(Diag { code: "E081".into(), message: text, data: json!({ "laws": laws }), ..law.clone() });
+            return Ok(self.nothing_allowed(t.size));
         }
         if let Some(why) = t.hopeless() {
             let text = format!("no variant changes that {}: {}", why.code, why.message);
@@ -301,41 +298,43 @@ impl Shop<'_, '_, '_> {
             return Ok(Diag { code: "E081".into(), message: text, help: Some(help), ..why.clone() });
         }
         let verdicts: Vec<&Verdict> = t.rows.iter().filter_map(|r| r.verdict.as_ref()).collect();
-        for (line, g) in d.search.goals.iter().enumerate().filter(|(_, g)| !is_static(&g.metric)) {
-            // Only runs that came to their end say that there was nothing to see.
-            if verdicts.iter().all(|v| v.scores[line].is_none()) && verdicts.iter().any(|v| !v.cut) {
-                return Ok(never_seen(d, &g.metric));
-            }
+        // Only runs that came to their end say that there was nothing to see.
+        let unseen = |line: usize| verdicts.iter().all(|v| v.scores[line].is_none()) && verdicts.iter().any(|v| !v.cut);
+        let mut goals = d.search.goals.iter().enumerate().filter(|(_, g)| !is_static(&g.metric));
+        if let Some((_, g)) = goals.find(|(line, _)| unseen(*line)) {
+            return Ok(never_seen(d, &g.metric));
         }
+        let counts = stopped_by(d, &verdicts);
+        let seen: Vec<String> = counts.iter().map(|(what, n)| format!("{n} break {what}")).collect();
+        let help = format!("of {} variants simulated {}; vary another part, or let go of a limit", t.tried(), seen.join(", "));
         let (row, v) = self.closest(t)?;
-        let mut counts: BTreeMap<String, usize> = BTreeMap::new();
-        for v in verdicts {
-            let limits = v.broken.iter().map(|(line, _)| name(d, &d.search.goals[*line].metric));
-            // A promise in the words of the source, a rating by its place.
-            let finding = |f: &Diag| match f.message.split_once("; seen: ") {
-                Some((promise, _)) => promise.to_string(),
-                None => format!("{} {}", f.code, f.subject.join(" ")).trim_end().to_string(),
-            };
-            for what in limits.chain(v.findings.iter().map(finding)) {
-                *counts.entry(what).or_default() += 1;
-            }
-        }
-        let misses: Vec<serde_json::Value> = v.broken.iter().map(|(line, _)| miss(d, *line, v.scores[*line]).1).collect();
-        let closest: serde_json::Map<_, _> =
-            self.space.values(&t.rows[row].pick).into_iter().map(|(p, v)| (p, v.to_string().into())).collect();
         let ends = if !t.rows[row].ends.is_empty() { " at the ends of its tolerance" } else { "" };
         let text = format!(
             "no variant keeps every limit and promise; the closest is {}{ends}: {}",
             self.space.show(&t.rows[row].pick),
             wrong(d, &v).join("; ")
         );
-        let seen: Vec<String> = counts.iter().map(|(what, n)| format!("{n} break {what}")).collect();
-        let help = format!("of {} variants simulated {}; vary another part, or let go of a limit", t.tried(), seen.join(", "));
+        let misses: Vec<serde_json::Value> = v.broken.iter().map(|(line, _)| miss(d, *line, v.scores[*line]).1).collect();
+        let values = self.space.values(&t.rows[row].pick).into_iter().map(|(p, v)| (p, v.to_string().into()));
+        let closest: serde_json::Map<_, _> = values.collect();
         let origin = d.search.vars.first().and_then(|v| v.origin.as_ref());
         Ok(Diag::error("E081", text)
             .at_opt(origin)
             .help(help)
-            .data(json!({ "closest": closest, "misses": misses, "broken": counts, "laws": laws })))
+            .data(json!({ "closest": closest, "misses": misses, "broken": counts, "laws": self.laws_broken() })))
+    }
+
+    fn laws_broken(&self) -> Vec<serde_json::Value> {
+        let laws = self.forbidden.values();
+        laws.map(|(n, law)| json!({ "count": n, "code": law.code, "message": law.message })).collect()
+    }
+
+    fn nothing_allowed(&self, size: usize) -> Diag {
+        let Some((n, law)) = self.forbidden.values().max_by_key(|(n, _)| *n) else {
+            return Diag::error("E081", "there is no variant to look at");
+        };
+        let text = format!("no variant is allowed: {n} of {size} break {}, {}", law.code, law.message);
+        Diag { code: "E081".into(), message: text, data: json!({ "laws": self.laws_broken() }), ..law.clone() }
     }
 
     /// The variant that comes closest to what is asked for, and how it ends when it
@@ -359,6 +358,23 @@ impl Shop<'_, '_, '_> {
         let (row, v) = rows.into_iter().zip(&verdicts).min_by(sort).expect("something was tried");
         Ok((row, v.clone()))
     }
+}
+
+/// How many variants each limit, promise and rating stopped.
+fn stopped_by(d: &Design, verdicts: &[&Verdict]) -> BTreeMap<String, usize> {
+    let mut counts = BTreeMap::new();
+    for v in verdicts {
+        let limits = v.broken.iter().map(|(line, _)| name(d, &d.search.goals[*line].metric));
+        // A promise in the words of the source, a rating by its place.
+        let finding = |f: &Diag| match f.message.split_once("; seen: ") {
+            Some((promise, _)) => promise.to_string(),
+            None => format!("{} {}", f.code, f.subject.join(" ")).trim_end().to_string(),
+        };
+        for what in limits.chain(v.findings.iter().map(finding)) {
+            *counts.entry(what).or_default() += 1;
+        }
+    }
+    counts
 }
 
 /// A line of the `evolve` block nobody could judge.
