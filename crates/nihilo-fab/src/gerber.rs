@@ -6,8 +6,9 @@
 
 use nihilo_geom::copper::{Origin, pieces};
 use nihilo_geom::surface::{Ink, Mark, Opening, openings, paste, printed};
-use nihilo_geom::{Point, Shape, area, place, union};
+use nihilo_geom::{Point, Shape, area, place, point_segment, union};
 use nihilo_ir::*;
+use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::f64::consts::SQRT_2;
 use std::fmt::Write;
@@ -68,25 +69,24 @@ fn copper(d: &Design, l: &Layout, layer: Layer) -> String {
     image.file(d, &format!("Copper,L{},{}", layer.index() + 1, side(layer)), Some("Positive"))
 }
 
-/// Areas of copper. Each is drawn in one piece, then its holes are taken out
-/// (4.10.5). What lies inside a hole is smaller than the area around it, so nothing
-/// is erased that was meant to stay when large areas come first.
+/// Areas of copper. Each is filled first, then its holes are taken out (4.10.5). What
+/// lies inside a hole is smaller than the area around it, so nothing is erased that was
+/// meant to stay when large areas come first.
 fn pours(image: &mut Image, d: &Design, l: &Layout, layer: Layer) {
     let mut nets: BTreeMap<NetId, Vec<Polygon>> = BTreeMap::new();
     for p in l.pours.iter().filter(|p| p.layer == layer) {
         nets.entry(p.net).or_default().extend(p.polygons.iter().map(directed));
     }
-    let mut areas: Vec<(f64, NetId, Polygon)> = Vec::new();
+    let mut areas: Vec<(NetId, Area)> = Vec::new();
     for (net, own) in nets {
         // Areas of one net may overlap; then the hole of one would cut the other.
-        let own = union(&own, &[]).into_iter();
-        areas.extend(own.map(|p| (area(&[p.outer.clone().into()]), net, p)));
+        areas.extend(union(&own, &[]).iter().flat_map(Area::of).map(|a| (net, a)));
     }
-    areas.sort_by(|a, b| b.0.total_cmp(&a.0));
-    for (_, net, area) in areas {
+    areas.sort_by_cached_key(|(_, a)| Reverse(a.size()));
+    for (net, area) in areas {
         image.about(".N", Some(text(&d.nets[net].name)));
         image.body.push_str("G04 #@! TA.AperFunction,Conductor*\n");
-        image.region(&[area.outer]);
+        image.region(&area.filled);
         image.body.push_str("G04 #@! TD.AperFunction*\n");
         if !area.holes.is_empty() {
             image.about(".N", None);
@@ -108,6 +108,30 @@ fn directed(p: &Polygon) -> Polygon {
         ring
     };
     Polygon { outer: turned(&p.outer, true), holes: p.holes.iter().map(|h| turned(h, false)).collect() }
+}
+
+/// An area as it is painted.
+struct Area {
+    filled: Vec<Vec<Spot>>,
+    holes: Vec<Vec<Spot>>,
+}
+
+impl Area {
+    /// What hangs on the rim of a hole by one point becomes an area of its own, because
+    /// it has to be painted after the hole.
+    fn of(p: &Polygon) -> Vec<Area> {
+        let copper = |c: &Vec<Spot>| doubled(c) > 0;
+        let (filled, mut holes): (Vec<_>, Vec<_>) = contours(&p.outer).into_iter().partition(copper);
+        let (islands, more): (Vec<_>, Vec<_>) = p.holes.iter().flat_map(|h| contours(h)).partition(copper);
+        holes.extend(more);
+        let islands = islands.into_iter().map(|i| Area { filled: vec![i], holes: Vec::new() });
+        [Area { filled, holes }].into_iter().chain(islands).filter(|a| !a.filled.is_empty()).collect()
+    }
+
+    /// Of what is filled, holes included.
+    fn size(&self) -> i128 {
+        self.filled.iter().map(|c| doubled(c)).sum()
+    }
 }
 
 fn mask(d: &Design, l: &Layout, layer: Layer) -> String {
@@ -258,7 +282,7 @@ struct Image {
     body: String,
     /// What is in force at the end of `body`: aperture, position, attributes.
     tool: Option<usize>,
-    at: Option<(i64, i64)>,
+    at: Option<Spot>,
     about: BTreeMap<&'static str, String>,
 }
 
@@ -293,7 +317,7 @@ impl Image {
         }
     }
 
-    fn go(&mut self, to: (i64, i64), operation: &str) {
+    fn go(&mut self, to: Spot, operation: &str) {
         let _ = writeln!(self.body, "X{}Y{}{operation}*", to.0, to.1);
         self.at = Some(to);
     }
@@ -314,14 +338,14 @@ impl Image {
     }
 
     /// Goes on in a straight line, unless it is there already.
-    fn line(&mut self, to: (i64, i64)) {
+    fn line(&mut self, to: Spot) {
         if self.at != Some(to) {
             self.go(to, "D01");
         }
     }
 
     /// Goes on counter-clockwise around a centre that is given from here.
-    fn arc(&mut self, to: (i64, i64), centre: (i64, i64)) {
+    fn arc(&mut self, to: Spot, centre: (i64, i64)) {
         // Below 2 um an arc could be read as a full circle (4.7.2).
         if centre.0.abs() + centre.1.abs() < 2_000 {
             return self.line(to);
@@ -330,12 +354,7 @@ impl Image {
         self.at = Some(to);
     }
 
-    /// Fills rings that do not overlap.
-    fn region(&mut self, rings: &[Vec<Point>]) {
-        let contours: Vec<Vec<(i64, i64)>> = rings.iter().map(|r| contour(r)).filter(|c| c.len() > 2).collect();
-        if contours.is_empty() {
-            return;
-        }
+    fn region(&mut self, contours: &[Vec<Spot>]) {
         self.body.push_str("G36*\n");
         for c in contours {
             self.go(c[0], "D02");
@@ -378,8 +397,10 @@ impl Image {
     }
 }
 
-/// A coordinate in the format 4.6.
-fn grid(p: Point) -> (i64, i64) {
+/// A place in the format 4.6: millionths of a millimetre.
+type Spot = (i64, i64);
+
+fn grid(p: Point) -> Spot {
     (steps(p.0), steps(p.1))
 }
 
@@ -387,20 +408,55 @@ fn steps(mm: f64) -> i64 {
     (mm * 1e6).round() as i64
 }
 
-/// A ring without points that are closer together than readers have to tell apart:
-/// 1 um (4.14.2).
-fn contour(ring: &[Point]) -> Vec<(i64, i64)> {
-    let apart = |a: (i64, i64), b: (i64, i64)| (a.0 - b.0).pow(2) + (a.1 - b.1).pow(2) >= 1_000_000;
-    let mut out: Vec<(i64, i64)> = Vec::with_capacity(ring.len());
-    for p in ring.iter().map(|p| grid(*p)) {
-        if out.last().is_none_or(|last| apart(*last, p)) {
-            out.push(p);
+/// Corners and sides of a contour that do not coincide have to be 1 um apart: programs
+/// may move each of them by half of that (4.14.2).
+const APART: i64 = 1_000;
+
+/// A ring as contours that keep this distance. Where a corner comes closer to a side,
+/// the side is led through the corner, and the ring falls apart there: a contour that
+/// meets itself has no specified meaning (4.10.3).
+fn contours(ring: &[Point]) -> Vec<Vec<Spot>> {
+    let mut out = Vec::new();
+    let mut todo: Vec<Vec<Spot>> = vec![ring.iter().map(|p| grid(*p)).collect()];
+    while let Some(mut ring) = todo.pop() {
+        // Points close to the one before are contacts, too, but quicker to find here.
+        ring.dedup_by(|p, last| (p.0 - last.0).pow(2) + (p.1 - last.1).pow(2) < APART * APART);
+        if ring.len() < 3 {
+            continue;
         }
-    }
-    while out.len() > 1 && !apart(out[0], out[out.len() - 1]) {
-        out.pop();
+        let Some((corner, side)) = contact(&ring) else {
+            out.push(ring);
+            continue;
+        };
+        // From the corner to where the side begins, and from its end back to the corner.
+        let side = (side + ring.len() - corner) % ring.len();
+        ring.rotate_left(corner);
+        let mut back = ring.split_off(side + 1);
+        back.push(ring[0]);
+        todo.extend([back, ring]);
     }
     out
+}
+
+/// A corner that is too close to a side it does not belong to, and this side.
+fn contact(ring: &[Spot]) -> Option<(usize, usize)> {
+    let mut by_x: Vec<usize> = (0..ring.len()).collect();
+    by_x.sort_by_key(|i| ring[*i]);
+    let place = |i: usize| (ring[i].0 as f64, ring[i].1 as f64);
+    (0..ring.len()).find_map(|side| {
+        let end = (side + 1) % ring.len();
+        let (low, high) = (ring[side].0.min(ring[end].0) - APART, ring[side].0.max(ring[end].0) + APART);
+        let first = by_x.partition_point(|i| ring[*i].0 < low);
+        let mut near = by_x[first..].iter().copied().take_while(|i| ring[*i].0 <= high);
+        let corner = near.find(|c| *c != side && *c != end && point_segment(place(*c), place(side), place(end)) < APART as f64)?;
+        Some((corner, side))
+    })
+}
+
+/// Twice the area of a contour, positive if it runs counter-clockwise.
+fn doubled(contour: &[Spot]) -> i128 {
+    let next = contour.iter().cycle().skip(1);
+    contour.iter().zip(next).map(|(a, b)| i128::from(a.0) * i128::from(b.1) - i128::from(b.0) * i128::from(a.1)).sum()
 }
 
 /// Millimetres or degrees as a decimal without superfluous digits.

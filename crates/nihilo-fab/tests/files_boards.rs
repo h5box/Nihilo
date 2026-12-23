@@ -24,10 +24,12 @@ fn judge(dir: &std::path::Path, expected: Value, step_mm: f64) -> Option<Value> 
     Some(serde_json::from_str(&text).unwrap())
 }
 
-/// No warning, no pixel that differs away from an edge.
+/// No warning, no contour that a reader may misunderstand, no pixel that differs away
+/// from an edge.
 fn assert_same(seen: &Value) {
     for (file, report) in seen.as_object().unwrap() {
         assert_eq!(report["warnings"], json!([]), "{file}");
+        assert!(report.get("tight").is_none_or(|t| *t == json!([])), "{file}: contours meet themselves at {}", report["tight"]);
         assert!(agrees(&report["gerbonara"]) && agrees(&report["gerbv"]), "{file}: {} {}", report["gerbonara"], report["gerbv"]);
     }
 }

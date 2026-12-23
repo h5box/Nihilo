@@ -51,8 +51,11 @@ is, a pad also its part, pin and net; `.SameCoordinates` stands in every file. N
 says when it was made. The outline is one closed contour, 0.15 mm wide, whose centre is
 the edge. There is exactly one outline layer, and nothing else is on it.
 
-An area of copper is a region, dark, followed by its holes as regions, clear. Tracks,
-vias and pads are drawn on top of all areas, pads as one aperture each, turned ones too.
+An area of copper is a region, dark, followed by its holes as regions, clear; larger
+areas come first, because an area may lie in the hole of another. A contour that comes
+closer to itself than 1 um is invalid (4.10.3, 4.14.2), so an area whose rim does so is
+written as several contours that meet in that point. Tracks, vias and pads are drawn on
+top of all areas, pads as one aperture each, turned ones too.
 
 **Drill.** Excellon 2, `METRIC`, with decimal point, absolute, diameters of the
 finished hole. `<name>-PTH.drl` has vias, plated holes and plated slots,

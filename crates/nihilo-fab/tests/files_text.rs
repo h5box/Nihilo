@@ -97,13 +97,47 @@ fn copper() {
     check("gerber/small.GBL", &(head("Copper,L2,Bot", "Positive") + bottom + START + area + on_top + "M02*\n"));
 }
 
+/// Whether it paints or erases, and its contours, whose ends are repeated.
+type Region = (bool, Vec<Vec<(f64, f64)>>);
+
+/// What the regions of a file do, in their order.
+fn regions(file: &str) -> Vec<Region> {
+    let mut out: Vec<Region> = Vec::new();
+    let (mut dark, mut inside) = (true, false);
+    for line in file.lines() {
+        match line {
+            "%LPD*%" => dark = true,
+            "%LPC*%" => dark = false,
+            "G37*" => inside = false,
+            "G36*" => {
+                inside = true;
+                out.push((dark, Vec::new()));
+            }
+            corner if inside => {
+                let (place, operation) = corner[1..].split_at(corner.len() - 5);
+                let (x, y) = place.split_once('Y').unwrap();
+                let contours = &mut out.last_mut().unwrap().1;
+                if operation == "D02*" {
+                    contours.push(Vec::new());
+                }
+                contours.last_mut().unwrap().push((x.parse::<f64>().unwrap() / 1e6, y.parse::<f64>().unwrap() / 1e6));
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+fn frame([x0, y0, x1, y1]: [f64; 4]) -> Vec<(f64, f64)> {
+    vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+}
+
 /// An area may lie in the hole of another. The larger ones have to come first: their
 /// holes erase what is there already. And a hole is a hole whichever way its ring runs;
 /// here all rings run counter-clockwise, against the promise of the IR.
 #[test]
 fn areas_inside_each_other() {
     let (d, mut l) = small();
-    let frame = |[x0, y0, x1, y1]: [f64; 4]| vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1)];
     let area = |net, outer, holes: &[[f64; 4]]| {
         let polygon = Polygon { outer: frame(outer), holes: holes.iter().map(|h| frame(*h)).collect() };
         Pour { net, layer: Layer::Bottom, polygons: vec![polygon] }
@@ -113,35 +147,127 @@ fn areas_inside_each_other() {
         area(d.net_by_name("V5").unwrap(), [4.0, 3.0, 16.0, 7.0], &[[6.0, 4.0, 14.0, 6.0]]),
         area(d.ground, [1.0, 1.0, 19.0, 9.0], &[[3.0, 2.0, 17.0, 8.0]]),
     ];
-    // Polarity and extent of every region, in the order of the file.
-    let mut seen: Vec<(bool, [f64; 4])> = Vec::new();
-    let (mut dark, mut inside) = (true, false);
-    for line in file(&d, &l, "gerber/small.GBL").lines() {
-        match line {
-            "%LPD*%" => dark = true,
-            "%LPC*%" => dark = false,
-            "G37*" => inside = false,
-            "G36*" => {
-                inside = true;
-                seen.push((dark, [f64::MAX, f64::MAX, f64::MIN, f64::MIN]));
-            }
-            corner if inside => {
-                let (x, y) = corner[1..corner.len() - 4].split_once('Y').unwrap();
-                let (x, y) = (x.parse::<f64>().unwrap() / 1e6, y.parse::<f64>().unwrap() / 1e6);
-                let [x0, y0, x1, y1] = seen.last().unwrap().1;
-                seen.last_mut().unwrap().1 = [x0.min(x), y0.min(y), x1.max(x), y1.max(y)];
-            }
-            _ => {}
-        }
-    }
+    let extent = |ring: &Vec<(f64, f64)>| {
+        ring.iter().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)])
+    };
+    let seen: Vec<(bool, Vec<[f64; 4]>)> =
+        regions(&file(&d, &l, "gerber/small.GBL")).iter().map(|(dark, rings)| (*dark, rings.iter().map(extent).collect())).collect();
     let want = [
-        (true, [1.0, 1.0, 19.0, 9.0]),
-        (false, [3.0, 2.0, 17.0, 8.0]),
-        (true, [4.0, 3.0, 16.0, 7.0]),
-        (false, [6.0, 4.0, 14.0, 6.0]),
-        (true, [8.0, 4.5, 12.0, 5.5]),
+        (true, vec![[1.0, 1.0, 19.0, 9.0]]),
+        (false, vec![[3.0, 2.0, 17.0, 8.0]]),
+        (true, vec![[4.0, 3.0, 16.0, 7.0]]),
+        (false, vec![[6.0, 4.0, 14.0, 6.0]]),
+        (true, vec![[8.0, 4.5, 12.0, 5.5]]),
     ];
     assert_eq!(seen, want);
+}
+
+/// A contour that meets itself has no specified meaning (4.10.3). Areas can have such an
+/// outline: when a hole reaches the rim in a corner, or two arms meet.
+#[test]
+fn areas_that_touch_themselves() {
+    let (d, mut l) = small();
+    let area = |outer: &[(f64, f64)], holes: &[&[(f64, f64)]]| Polygon {
+        outer: outer.to_vec(),
+        holes: holes.iter().map(|h| h.iter().rev().copied().collect()).collect(),
+    };
+    // The rest of the copper around this hole is smaller than the island in it.
+    let to_the_rim = [(2.0, 5.0), (3.0, 1.5), (9.5, 1.5), (9.5, 8.5), (3.0, 8.5)];
+    let arms = [(2.0, 1.0), (18.0, 1.0), (18.0, 9.0), (10.0, 6.0), (15.0, 3.0), (5.0, 3.0), (10.0, 6.0), (2.0, 9.0)];
+    let cases: [(&str, Vec<Polygon>); 5] = [
+        (
+            "a hole at the rim, an island in it",
+            vec![area(&frame([2.0, 1.0, 10.0, 9.0]), &[&to_the_rim]), frame([4.0, 2.0, 9.0, 8.0]).into()],
+        ),
+        ("two arms that meet", vec![area(&arms, &[])]),
+        (
+            "an island that touches the rim of its hole",
+            vec![area(&frame([1.0, 1.0, 19.0, 9.0]), &[&frame([3.0, 2.0, 17.0, 8.0])]), area(&[(3.0, 2.0), (9.0, 3.0), (8.0, 7.0)], &[])],
+        ),
+        (
+            "holes in a chain from rim to rim",
+            vec![area(
+                &frame([1.0, 1.0, 19.0, 9.0]),
+                &[&[(1.0, 5.0), (5.0, 3.0), (10.0, 5.0), (5.0, 7.0)], &[(10.0, 5.0), (15.0, 2.0), (19.0, 5.0), (15.0, 8.0)]],
+            )],
+        ),
+        ("two areas that meet", vec![frame([1.0, 1.0, 10.0, 5.0]).into(), frame([10.0, 5.0, 19.0, 9.0]).into()]),
+    ];
+    for (name, polygons) in cases {
+        paints_what_is_meant(name, &d, &mut l, &polygons);
+    }
+}
+
+/// Heaps of triangles and frames with corners on a coarse grid, which meet and overlap
+/// in every way there is. In every other heap they miss each other by less than 1 um.
+#[test]
+fn heaps_of_areas() {
+    let (d, mut l) = small();
+    let mut dice = Dice(1);
+    for heap in 0..400 {
+        let miss = if heap % 2 == 0 { 0.0 } else { 1.5e-4 };
+        let polygons: Vec<Polygon> = (0..2 + dice.below(5)).map(|_| piece(&mut dice, miss)).collect();
+        paints_what_is_meant(&format!("heap {heap}"), &d, &mut l, &polygons);
+    }
+}
+
+/// Throws that are the same every time.
+struct Dice(u64);
+
+impl Dice {
+    fn below(&mut self, n: u64) -> u64 {
+        self.0 = self.0.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        (self.0 >> 33) % n
+    }
+}
+
+/// A frame or a triangle with whole coordinates, each of them moved by up to three
+/// times `miss`.
+fn piece(dice: &mut Dice, miss: f64) -> Polygon {
+    let (x, y, w, h) = (1 + dice.below(12), 1 + dice.below(5), 3 + dice.below(5), 3 + dice.below(2));
+    let corners = [(); 3].map(|_| (x + dice.below(w + 1), y + dice.below(h + 1)));
+    let is_frame = dice.below(2) == 0;
+    let mut at = |v: u64| v as f64 + miss * dice.below(4) as f64;
+    if is_frame {
+        let hole = frame([at(x + 1), at(y + 1), at(x + w - 1), at(y + h - 1)]);
+        return Polygon { outer: frame([at(x), at(y), at(x + w), at(y + h)]), holes: vec![hole] };
+    }
+    corners.map(|(x, y)| (at(x), at(y))).to_vec().into()
+}
+
+/// Reads the areas back from the file: every contour is one that readers have to
+/// understand, and together they show copper where it was meant to be. Corners and sides
+/// closer together than 1 um are not allowed (4.14.2).
+fn paints_what_is_meant(name: &str, d: &Design, l: &mut Layout, polygons: &[Polygon]) {
+    l.pours = vec![Pour { net: d.ground, layer: Layer::Bottom, polygons: polygons.to_vec() }];
+    let regions = regions(&file(d, l, "gerber/small.GBL"));
+    assert!(regions.iter().all(|r| !r.1.is_empty()), "{name}: a region without a contour");
+    for ring in regions.iter().flat_map(|r| &r.1) {
+        let n = ring.len() - 1;
+        assert!(n > 2 && ring[0] == ring[n], "{name}: an open contour: {ring:?}");
+        for side in 0..n {
+            let (from, to) = (ring[side], ring[side + 1]);
+            for corner in (0..n).filter(|c| *c != side && *c != (side + 1) % n) {
+                let apart = nihilo_geom::point_segment(ring[corner], from, to);
+                assert!(apart > 0.001 - 1e-9, "{name}: corner {corner} is {apart} mm from side {side}: {ring:?}");
+                let crossing = nihilo_geom::segments(from, to, ring[corner], ring[corner + 1]) == 0.0;
+                assert!(!crossing || (corner + 1) % n == side, "{name}: sides {side} and {corner} cross: {ring:?}");
+            }
+        }
+    }
+    // What was painted last is there in the end.
+    let painted = |p| regions.iter().rfind(|r| r.1.iter().any(|ring| inside(ring, p))).is_some_and(|r| r.0);
+    let meant = |p| polygons.iter().any(|a| inside(&a.outer, p) && !a.holes.iter().any(|h| inside(h, p)));
+    // These places keep 1.8 um away from all lines between corners of the grid.
+    for p in (0..80 * 40).map(|i| (0.112 + f64::from(i % 80) * 0.25, 0.125 + f64::from(i / 80) * 0.25)) {
+        assert_eq!(painted(p), meant(p), "{name}: at {p:?} of {polygons:?}");
+    }
+}
+
+/// Whether a ray to the right leaves the ring an odd number of times.
+fn inside(ring: &[(f64, f64)], (x, y): (f64, f64)) -> bool {
+    let sides = ring.iter().zip(ring.iter().cycle().skip(1));
+    sides.filter(|(a, b)| (a.1 > y) != (b.1 > y) && x < a.0 + (y - a.1) / (b.1 - a.1) * (b.0 - a.0)).count() % 2 == 1
 }
 
 /// Pads 0.05 mm larger all around, the peg 0.1 mm, no opening over the via. What has

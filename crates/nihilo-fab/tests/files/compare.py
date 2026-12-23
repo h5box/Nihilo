@@ -40,6 +40,23 @@ def regions(path):
     return out
 
 
+def tight(path):
+    """Corners of regions that are closer than 1 um to a side they do not belong to:
+    a reader need not understand such a contour (4.10.3, 4.14.2)."""
+    out = []
+    for region in re.findall(r"G36\*\n(.*?)G37\*", contents(path), re.S):
+        for contour in region.split("D02*\n")[1:]:
+            a = np.array(re.findall(r"X(-?\d+)Y(-?\d+)D01", contour), float)
+            along = np.roll(a, -1, axis=0) - a
+            for i, corner in enumerate(a):
+                t = ((corner - a) * along).sum(1) / (along**2).sum(1)
+                apart = np.hypot(*(corner - a - along * np.clip(t, 0, 1)[:, None]).T)
+                apart[[i, i - 1]] = np.inf
+                if apart.min() < 1000:
+                    out.append([*corner / 1e6, apart.min() / 1e6])
+    return out
+
+
 folder, expected, step = sys.argv[1], json.load(open(sys.argv[2])), float(sys.argv[3])
 size = expected["size"]
 
@@ -63,6 +80,7 @@ def judge(name, polygons, image, said):
         report["attributes"] = {k: list(v) for k, v in image.file_attrs.items()}
         report["tags"] = [tag(o) for o in image.objects if not isinstance(o, Region)]
         report["regions"] = regions(path)
+        report["tight"] = tight(path)
     return report
 
 
