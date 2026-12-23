@@ -3,7 +3,7 @@
 
 mod cpu;
 
-use cpu::{INTERPRETED, MIXED, count, directory, firmware, for_qemu, random, referee, simulator};
+use cpu::{INTERPRETED, MIXED, count, directory, firmware, for_qemu, known, random, referee, simulator};
 use nihilo_native::Firmware;
 use std::path::Path;
 use std::process::{Command, Output};
@@ -82,6 +82,28 @@ fn random_programs() {
     for (seed, isa) in [(1, "rv32ec"), (2, "rv32imc")] {
         let f = firmware(isa, "-Os", &[("random.s", &random::program(seed, isa, 8, false))]);
         compare(&who, isa, &f, &dir, &format!("{isa}-{seed}"));
+    }
+}
+
+/// Values, branches and addresses that are worked out by the translator.
+#[test]
+fn what_is_known_ahead_of_time() {
+    let Some(who) = referees() else { return };
+    for (seed, isa) in [(1, "rv32ec"), (2, "rv32imc")] {
+        let f = firmware(isa, "-Os", &[("known.s", &known::known(seed, isa))]);
+        let theirs = Command::new(&who.qemu).arg(for_qemu(isa, &f)).output().unwrap();
+        assert_eq!(theirs.status.code(), Some(42), "{isa}");
+        let ours = Command::new(simulator(isa, &f, &[])).output().unwrap();
+        let results = |out: &Output| out.stdout.chunks(4).map(|w| u32::from_le_bytes(w.try_into().unwrap())).collect::<Vec<_>>();
+        let (theirs, ours) = (results(&theirs), results(&ours));
+        let differ: Vec<_> = (0..theirs.len()).filter(|i| ours.get(*i) != Some(&theirs[*i])).collect();
+        assert!(
+            theirs.len() > 300 && differ.is_empty(),
+            "{isa}: {} of {} results differ, first {:?}",
+            differ.len(),
+            theirs.len(),
+            differ.first()
+        );
     }
 }
 
