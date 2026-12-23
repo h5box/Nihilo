@@ -8,6 +8,6 @@ mod plan;
 mod redteam;
 
 pub use crew::{Watch, simulate};
-pub use evolve::{EvolveOptions, evolve};
+pub use evolve::{Evolution, EvolveOptions, evolve, explore, metric_unit};
 pub use plan::{coverage, test_plan};
 pub use redteam::{RedteamOptions, redteam};

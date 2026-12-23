@@ -46,8 +46,10 @@ impl Kernel {
 impl Model {
     /// `None` without measurements.
     pub fn fit(points: &[Point], values: &[f64]) -> Option<Model> {
-        let keep = points.len().saturating_sub(MOST);
-        let (points, values) = (points[keep..].to_vec(), &values[keep..]);
+        // Of too many, some from everywhere.
+        let some: Vec<usize> = (0..points.len().min(MOST)).map(|i| i * points.len() / points.len().min(MOST)).collect();
+        let points: Vec<Point> = some.iter().map(|&i| points[i].clone()).collect();
+        let values: Vec<f64> = some.iter().map(|&i| values[i]).collect();
         let logarithmic = values.iter().all(|v| *v > 0.0);
         let ys: Vec<f64> = values.iter().map(|v| if logarithmic { v.ln() } else { *v }).collect();
         let n = ys.len() as f64;
@@ -90,6 +92,12 @@ impl Model {
     pub fn mean(&self, x: &[f64]) -> f64 {
         let sum: f64 = self.points.iter().zip(&self.weights).map(|(p, w)| self.kernel.of(p, x) * w).sum();
         self.mean + self.scale * sum
+    }
+
+    /// Whether a change of the value, in the scale of [`Model::natural`], is more than
+    /// the last digits of a run.
+    pub fn matters(&self, shift: f64) -> bool {
+        shift.abs() > 1e-4 * if self.logarithmic { 1.0 } else { self.mean.abs().max(self.scale) }
     }
 
     /// The scale in which the model thinks: logarithms, when no measurement was 0 or

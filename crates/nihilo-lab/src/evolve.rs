@@ -6,11 +6,14 @@
 //! to the next.
 
 mod bench;
+mod cache;
 mod front;
 mod model;
 mod score;
 mod search;
 mod source;
+#[cfg(test)]
+mod tests;
 mod variant;
 
 use crate::Watch;
@@ -18,7 +21,8 @@ use bench::{Bench, Job};
 use front::{Rated, front};
 use nihilo_ir::*;
 use nihilo_lang::Project;
-use score::{Verdict, is_static, name, unit, unmeasurable};
+pub use score::metric_unit;
+use score::{Verdict, is_static, name, unmeasurable};
 use search::{Field, Table, best, search};
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -46,9 +50,10 @@ pub struct Evolution {
     pub space: usize,
     /// Of these, as many break a law and were not simulated.
     pub unlawful: usize,
-    /// As many nobody looked at, because the budget was used up or the search
-    /// expected nothing of them.
+    /// As many nobody looked at.
     pub unseen: usize,
+    /// Nothing better is expected of those. Otherwise the budget ended the search.
+    pub settled: bool,
 }
 
 pub fn evolve(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<EvolveReport, Diags> {
@@ -78,7 +83,7 @@ pub fn explore(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Res
     let evaluated = shop.known.len();
     let goals = d.search.goals.iter().map(|g| name(d, &g.metric)).collect();
     let report = EvolveReport { goals, baseline, front, evaluated, host_seconds: start.elapsed().as_secs_f64() };
-    Ok(Evolution { report, space: table.size, unlawful: table.ruled_out, unseen })
+    Ok(Evolution { report, space: table.size, unlawful: table.ruled_out, unseen, settled: table.settled })
 }
 
 /// Refuses what no search can answer.
@@ -129,6 +134,9 @@ impl Field for Shop<'_, '_, '_> {
     }
     fn now(&self) -> Option<Pick> {
         self.space.now()
+    }
+    fn pledges(&self) -> Vec<Range> {
+        score::pledges(self.space.d)
     }
     fn changes(&self, pick: &[usize]) -> usize {
         self.space.changes(pick)
@@ -190,7 +198,7 @@ impl Shop<'_, '_, '_> {
     fn run(&mut self, designs: &[Design], fidelity: Fidelity, short: bool) -> Result<Vec<Verdict>, Diags> {
         self.bench.prepare(&designs.iter().collect::<Vec<_>>(), self.w)?;
         let jobs: Vec<Job> = designs.iter().map(|design| Job { design, fidelity, short }).collect();
-        self.bench.run(&jobs, self.w, |_| None)
+        self.bench.run(&jobs, self.w)
     }
 
     /// The device of the source, run to the end whatever happens.
@@ -243,7 +251,7 @@ impl Shop<'_, '_, '_> {
         let designs = self.designs(&picks)?;
         let mut corners = Vec::new();
         for (&i, d) in rows.iter().zip(&designs) {
-            corners.extend(ends(&t.slopes_at(&models, i), d.search.vars.len()).into_iter().map(|e| (i, spread(d, &e))));
+            corners.extend(ends(&t.slopes_at(&models, &t.rows[i].point), d.search.vars.len()).into_iter().map(|e| (i, spread(d, &e))));
         }
         let (of, designs): (Vec<usize>, Vec<Design>) = corners.into_iter().unzip();
         let mut verdicts = self.run(&designs, Fidelity::Fast, true)?;
@@ -268,8 +276,7 @@ impl Shop<'_, '_, '_> {
             let models = t.models();
             let logs: Vec<f64> = d.search.vars.iter().map(|v| d.parts[v.part].value.map_or(0.0, |q| q.value.ln())).collect();
             let point = t.point(self, &logs);
-            let slopes = models.iter().map(|(g, m)| (*g, t.slopes(m, &point))).collect();
-            let corners: Vec<Design> = ends(&slopes, d.search.vars.len()).iter().map(|e| spread(&d, e)).collect();
+            let corners: Vec<Design> = ends(&t.slopes_at(&models, &point), d.search.vars.len()).iter().map(|e| spread(&d, e)).collect();
             feasible = self.run(&corners, Fidelity::Fast, true)?.iter().all(Verdict::holds);
         }
         let choices = d.search.vars.iter().filter_map(|v| Some((d.parts[v.part].path.clone(), d.parts[v.part].value?))).collect();
@@ -287,6 +294,12 @@ impl Shop<'_, '_, '_> {
             };
             let text = format!("no variant is allowed: {n} of {} break {}, {}", t.size, law.code, law.message);
             return Ok(Diag { code: "E081".into(), message: text, data: json!({ "laws": laws }), ..law.clone() });
+        }
+        if let Some(why) = t.hopeless() {
+            let text = format!("no variant changes that {}: {}", why.code, why.message);
+            let help =
+                format!("{} variants far from each other have it in common; repair it first, or vary the part it depends on", t.tried());
+            return Ok(Diag { code: "E081".into(), message: text, help: Some(help), ..why.clone() });
         }
         let verdicts: Vec<&Verdict> = t.rows.iter().filter_map(|r| r.verdict.as_ref()).collect();
         for (line, g) in d.search.goals.iter().enumerate().filter(|(_, g)| !is_static(&g.metric)) {
@@ -358,7 +371,7 @@ fn never_seen(d: &Design, m: &Metric) -> Diag {
 /// `ripple V3V3` is 112mV, `require` allows ..100mV; for people and for programs.
 fn miss(d: &Design, line: usize, score: Option<f64>) -> (String, serde_json::Value) {
     let Goal { metric, sense } = &d.search.goals[line];
-    let (what, u) = (name(d, metric), unit(metric));
+    let (what, u) = (name(d, metric), metric_unit(metric));
     let Sense::Within(limit) = sense else { return (what.clone(), json!({ "goal": what })) };
     let is = score.map_or("was not seen".into(), |v| format!("is {}", shown(v, limit, u)));
     let text = format!("`{what}` {is}, `require` allows {}", limit.show(u));
@@ -386,9 +399,9 @@ fn near(goals: &[Goal], v: &Verdict) -> bool {
     })
 }
 
-/// Which ends of the tolerance to try: for each line the combination that moves it
-/// most, to either side. `slopes` say how each part moves it.
-fn ends(slopes: &BTreeMap<usize, Vec<f64>>, vars: usize) -> Vec<Vec<i8>> {
+/// Which ends of the tolerance to try: for each number that counts the combination
+/// that moves it most, to either side. `slopes` say how each part moves it.
+fn ends(slopes: &[Vec<f64>], vars: usize) -> Vec<Vec<i8>> {
     if vars <= 2 {
         let all = (0..1usize << vars).map(|bits| (0..vars).map(|v| if bits >> v & 1 == 1 { 1 } else { -1 }).collect());
         return all.collect();
@@ -402,7 +415,7 @@ fn ends(slopes: &BTreeMap<usize, Vec<f64>>, vars: usize) -> Vec<Vec<i8>> {
             None => out.push(signs),
         }
     };
-    for s in slopes.values() {
+    for s in slopes {
         let most = s.iter().fold(0.0f64, |m, x| m.max(x.abs()));
         let sign = |x: &f64| if x.abs() < 0.03 * most || most == 0.0 { 0 } else { x.signum() as i8 };
         let signs: Vec<i8> = s.iter().map(sign).collect();

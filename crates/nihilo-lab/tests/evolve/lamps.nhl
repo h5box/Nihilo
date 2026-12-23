@@ -1,0 +1,34 @@
+// Two lamps, one behind a module: bright, but not on the cost of the battery.
+use world/bench-supply led/indicator
+
+module Lamp {
+    param ohms resistance 1k
+    port plus
+    port minus
+    plus -- r: Res(ohms) -- d: Led(green) -- minus
+}
+
+device Lamps {
+    net V 5V
+    net GND ground
+    harness { bench: BenchSupply; bench.P -- V; bench.N -- GND }
+    left: Lamp
+    right: Lamp(ohms: 2.2k)
+    left.plus -- V
+    right.plus -- V
+    left.minus -- GND
+    right.minus -- GND
+    limits { quantity 100 }
+    evolve {
+        vary left.r in 100ohm..1M
+        vary right.r in 100ohm..1M
+        minimize supply-current
+        maximize current left.d
+        require peak-current left.d ..20mA
+        require peak-current right.d 0.5mA..20mA
+    }
+}
+
+scenario on for 20ms {
+    expect volts V 4.9V..5.1V from 1ms
+}
