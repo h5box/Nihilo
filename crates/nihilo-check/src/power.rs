@@ -8,6 +8,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
     unconnected(f, out);
     voltages(f, out);
     unfed(f, out);
+    decoupled(f, out);
 }
 
 fn unconnected(f: &Facts, out: &mut Diags) {
@@ -100,6 +101,36 @@ fn voltages(f: &Facts, out: &mut Diags) {
             }
         }
     }
+}
+
+/// The capacitors that datasheets ask for. The compiler adds those that are missing, but
+/// a search or a `value` can make one too small.
+fn decoupled(f: &Facts, out: &mut Diags) {
+    for (id, p) in f.d.real_parts() {
+        for need in &f.d.def(id).needs {
+            if let Need::Decoupling { pin, farads, .. } = *need
+                && let Some(net) = p.pins[pin]
+                && let Some((c, there)) = capacitor_at(f, id, pin, net)
+                // The compiler takes half of it for enough, too.
+                && there < 0.5 * farads
+            {
+                let (name, show) = (f.d.pin_path(PinRef { part: id, pin }), |x| format_si(x, Unit::Farad));
+                let text = format!("{} has {}, but {name} asks for {}", f.path(c), show(there), show(farads));
+                out.push(f.about(Diag::error("C015", text), c).about(name).help(format!("give {} {} or more", f.path(c), show(farads))));
+            }
+        }
+    }
+}
+
+/// The largest capacitor from this net to ground that belongs to the pin, and its farads.
+fn capacitor_at(f: &Facts, part: PartId, pin: usize, net: NetId) -> Option<(PartId, f64)> {
+    let near = |h: &PlacementHint| matches!(h, PlacementHint::Near { part: p, pin: q, .. } if *p == part && q.is_none_or(|q| q == pin));
+    let ground = |n: &NetId| f.d.nets[*n].kind == NetKind::Ground;
+    f.d.real_parts()
+        .filter(|(c, x)| f.d.def(*c).class == PartClass::Capacitor && x.hints.iter().any(near))
+        .filter(|(_, x)| x.pins.contains(&Some(net)) && x.pins.iter().flatten().any(ground))
+        .filter_map(|(c, x)| Some((c, x.value?.value)))
+        .max_by(|a, b| a.1.total_cmp(&b.1))
 }
 
 /// Every supply net must be reachable from something that delivers power.
