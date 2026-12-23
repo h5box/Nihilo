@@ -269,6 +269,31 @@ fn mistakes_in_sources() {
             &["S010 fw/main.c:2:25: use of undeclared identifier 'BOARD_RLED_OHM' [board.h has BOARD_RLED_OHMS]"],
         ),
         (
+            &[("fw/main.c", "#include \"board.h\"\nint main(void) { return BOARD_LVL + BOARD_SPEED; }\n")],
+            &[
+                "S010 fw/main.c:2:25: use of undeclared identifier 'BOARD_LVL' [board.h has BOARD_LEVEL]",
+                "S010 fw/main.c:2:37: use of undeclared identifier 'BOARD_SPEED' [board.h has BOARD_BUS, BOARD_LED, BOARD_LEVEL, BOARD_REMAP_I2C1, BOARD_BUS_HERTZ, BOARD_ENV_ADDRESS, BOARD_BUS_R_SCL_OHMS, BOARD_BUS_R_SDA_OHMS, BOARD_CS_PICOFARADS, BOARD_RLED_OHMS, BOARD_RUP_OHMS, BOARD_V3_MILLIVOLTS]",
+            ],
+        ),
+        (
+            &[(
+                "fw/main.c",
+                "#include \"hal.h\"\nint main(void) {\n    hal_pin_mode(1, HAL_OUTPUT);\n    hal_pin_set(1, 1);\n    \
+                 hal_spi_write(1);\n    return 0;\n}\n",
+            )],
+            &[
+                "S010 fw/main.c:3:21: use of undeclared identifier 'HAL_OUTPUT'; did you mean 'HAL_OUT'?",
+                "S010 fw/main.c:4:5: call to undeclared function 'hal_pin_set'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration] [hal.h has hal_pin_mode, hal_pin_read, hal_pin_write]",
+                "S010 fw/main.c:5:5: call to undeclared function 'hal_spi_write'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration] [hal.h has no such thing]",
+            ],
+        ),
+        (
+            &[("fw/main.c", "int main(void) {\n    hal_delay_us(3);\n    return 0;\n}\n")],
+            &[
+                "S010 fw/main.c:2:5: call to undeclared function 'hal_delay_us'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration] [include \"hal.h\"]",
+            ],
+        ),
+        (
             &[("fw/main.c", "#include \"board.h\"\nint main(void) { return BOARD_LED; }\n")],
             &[
                 "S010 fw/main.c:2:25: call to undeclared function 'HAL_PIN'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration] [include \"hal.h\"]",

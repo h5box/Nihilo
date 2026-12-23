@@ -32,16 +32,22 @@ fn advice(message: &str, job: &Job) -> Option<String> {
     if message.ends_with("file not found") {
         return Some(missing_header(name, job));
     }
-    if !message.starts_with("use of undeclared identifier") && !message.starts_with("call to undeclared function") {
+    let unknown = message.starts_with("use of undeclared identifier") || message.starts_with("call to undeclared function");
+    if !unknown || message.contains("; did you mean") {
         return None;
     }
     if name.starts_with("BOARD_") {
         let all: Vec<&str> = job.header.names().collect();
-        let near = all.iter().map(|n| (distance(name, n), *n)).filter(|(d, _)| *d <= 2).min();
-        return Some(near.map_or(format!("board.h has {}", all.join(", ")), |(_, n)| format!("board.h has {n}")));
+        let near = similar(name, &all);
+        return Some(format!("board.h has {}", if near.is_empty() { all } else { near }.join(", ")));
     }
     if name.starts_with("HAL_") || name.starts_with("hal_") {
-        return Some("include \"hal.h\"".into());
+        let all = job.packages.hal_names();
+        if all.contains(name) {
+            return Some("include \"hal.h\"".into());
+        }
+        let near = similar(name, &all.into_iter().collect::<Vec<_>>());
+        return Some(if near.is_empty() { "hal.h has no such thing".into() } else { format!("hal.h has {}", near.join(", ")) });
     }
     FUNCTIONS.contains(&name).then(|| NO_LIBRARY.into())
 }
@@ -67,19 +73,57 @@ fn package_with<'a>(p: &'a Project, header: &str) -> Option<&'a str> {
     p.registry.paths().find(has)
 }
 
-/// How many letters have to change to get from one name to the other.
+/// Names someone may have meant who wrote this one. All of them have the same
+/// first word, which does not count.
+fn similar<'a>(name: &str, all: &[&'a str]) -> Vec<&'a str> {
+    let rest = |n: &str| n.split_once('_').map_or(n, |(_, rest)| rest).to_lowercase();
+    let near = |other: &str| {
+        let (a, b) = (rest(name), rest(other));
+        let begun = b.strip_prefix(&a).is_some_and(|more| more.starts_with('_'));
+        if begun || shortened(&a, &b) || shortened(&b, &a) { Some(a.len().abs_diff(b.len())) } else { misspelt(&a, &b) }
+    };
+    let mut found: Vec<(usize, &str)> = all.iter().filter_map(|n| Some((near(n)?, *n))).collect();
+    found.sort();
+    if !found.is_empty() {
+        return found.into_iter().take(3).map(|(_, n)| n).collect();
+    }
+    // hal_pin_ for hal_pin_set
+    let Some(family) = name.match_indices('_').nth(1).map(|(at, _)| &name[..=at]) else { return Vec::new() };
+    all.iter().filter(|n| n.starts_with(family)).copied().collect()
+}
+
+/// How many letters differ, if each word can still be recognized.
+fn misspelt(a: &str, b: &str) -> Option<usize> {
+    let (a, b): (Vec<&str>, Vec<&str>) = (a.split('_').collect(), b.split('_').collect());
+    let changes: Vec<usize> = a.iter().zip(&b).map(|(a, b)| distance(a, b)).collect();
+    let few = changes.iter().zip(&a).all(|(changes, word)| *changes <= 1 + word.len() / 5);
+    (a.len() == b.len() && few).then(|| changes.iter().sum())
+}
+
+/// Whether `short` is `long` with letters left out, but not most of them.
+fn shortened(short: &str, long: &str) -> bool {
+    let mut left = long.chars();
+    2 * short.len() >= long.len() && short.chars().all(|c| left.any(|l| l == c))
+}
+
+/// How many letters have to change, to go, to come or to swap with the next one
+/// to get from one word to the other.
 fn distance(a: &str, b: &str) -> usize {
-    let b: Vec<char> = b.chars().collect();
-    let mut row: Vec<usize> = (0..=b.len()).collect();
-    for (i, x) in a.chars().enumerate() {
-        let mut before = std::mem::replace(&mut row[0], i + 1);
-        for (j, y) in b.iter().enumerate() {
-            let changed = before + usize::from(x != *y);
-            before = row[j + 1];
-            row[j + 1] = changed.min(row[j] + 1).min(before + 1);
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    let mut least = vec![vec![0; b.len() + 1]; a.len() + 1];
+    for i in 0..=a.len() {
+        for j in 0..=b.len() {
+            least[i][j] = if i == 0 || j == 0 {
+                i + j
+            } else {
+                let changed = least[i - 1][j - 1] + usize::from(a[i - 1] != b[j - 1]);
+                let swapped = i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1];
+                let swapped = if swapped { least[i - 2][j - 2] + 1 } else { usize::MAX };
+                changed.min(swapped).min(least[i - 1][j] + 1).min(least[i][j - 1] + 1)
+            };
         }
     }
-    row[b.len()]
+    least[a.len()][b.len()]
 }
 
 /// Turns the words of the linker into something that names a place and a way
@@ -196,4 +240,37 @@ fn in_script(d: Diag, job: &Job) -> Diag {
     };
     let Some((line, message)) = place(&d.message) else { return d };
     Diag { message, ..d }.at(&Span { file: script.clone(), line, col: 1, end_line: line, end_col: 1 })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::similar;
+
+    #[test]
+    fn names_someone_may_have_meant() {
+        let board = ["BOARD_BUS", "BOARD_BUTTON", "BOARD_RBOT_OHMS", "BOARD_RTOP_OHMS", "BOARD_SERIAL"];
+        for (wrong, right) in [
+            ("BOARD_BTN", vec!["BOARD_BUTTON"]),
+            ("BOARD_RTOP_OHM", vec!["BOARD_RTOP_OHMS"]),
+            ("BOARD_RTOP", vec!["BOARD_RTOP_OHMS"]),
+            ("BOARD_Serial", vec!["BOARD_SERIAL"]),
+            ("BOARD_BUZ", vec!["BOARD_BUS"]),
+            ("BOARD_LAMP", vec![]),
+            ("BOARD_", vec![]),
+        ] {
+            assert_eq!(similar(wrong, &board), right, "{wrong}");
+        }
+        let hal = ["hal_delay_us", "hal_pin", "hal_pin_mode", "hal_pin_read", "hal_pin_write", "hal_pwm_set", "hal_sleep_ms"];
+        for (wrong, right) in [
+            ("hal_pin_get", vec!["hal_pin_mode", "hal_pin_read", "hal_pin_write"]),
+            ("hal_delay_ms", vec!["hal_delay_us"]),
+            ("hal_pin_raed", vec!["hal_pin_read"]),
+            ("hal_pin_set", vec!["hal_pin_mode", "hal_pin_read", "hal_pin_write"]),
+            ("hal_sleep", vec!["hal_sleep_ms"]),
+            ("hal_spi", vec![]),
+            ("hal_spi_write", vec![]),
+        ] {
+            assert_eq!(similar(wrong, &hal), right, "{wrong}");
+        }
+    }
 }

@@ -1,12 +1,12 @@
 //! What firmware gets from elsewhere: start-up code and `hal.h` for the chip,
 //! drivers of the parts, routines for what the processor cannot do itself.
 
-use super::Unit;
 use super::sources::hidden_file;
+use super::{Unit, place};
 use crate::cc::Cc;
 use nihilo_ir::{Design, Diag, Diags, McuInfo, PartDef};
 use nihilo_lang::Project;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 const HAL: &str = include_str!("../../fw/hal.h");
@@ -140,6 +140,13 @@ impl Packages {
         };
         let drivers = self.drivers.iter().map(|(name, path)| (name.clone(), there(path)));
         drivers.chain([("hal.h".to_string(), HAL.to_string())]).collect()
+    }
+
+    /// Everything `hal.h` declares, together with what the chip adds to it.
+    pub fn hal_names(&self) -> BTreeSet<&str> {
+        let of_chip = self.files.keys().filter(|f| f.ends_with(".h") && f.rsplit_once('/').is_some_and(|(dir, _)| dir == self.include));
+        let texts = of_chip.filter_map(|f| self.text(f)).chain([HAL]);
+        texts.flat_map(place::names).filter(|n| n.starts_with("hal_") || n.starts_with("HAL_")).collect()
     }
 
     /// Names of the headers of drivers.

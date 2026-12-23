@@ -1,5 +1,7 @@
 //! Where a name stands in C text. The linker knows only the file.
 
+use std::collections::BTreeSet;
+
 struct Token<'a> {
     text: &'a str,
     line: u32,
@@ -65,6 +67,13 @@ fn end_of_line(bytes: &[u8], from: usize) -> usize {
     (from + 1..bytes.len()).find(ends).unwrap_or(bytes.len())
 }
 
+/// All names that a header mentions or defines as a macro.
+pub fn names(text: &str) -> BTreeSet<&str> {
+    let is_sign = |c: char| !c.is_ascii_alphanumeric() && c != '_';
+    let macros = text.lines().filter_map(|l| l.trim_start().strip_prefix("#define ")?.trim_start().split(is_sign).next());
+    tokens(text).iter().map(|t| t.text).chain(macros).filter(|n| !n.is_empty() && !n.starts_with(is_sign)).collect()
+}
+
 /// Where a function or variable is used first.
 pub fn usage(text: &str, name: &str) -> Option<Place> {
     let tokens = tokens(text);
@@ -115,6 +124,13 @@ mod tests {
         assert_eq!(definition(TEXT, "other"), None);
         assert_eq!(usage(TEXT, "nothing"), None);
         assert_eq!(usage("int f(void);\nint (*g)(void) = f;\n", "f"), Some((2, 18)));
+    }
+
+    #[test]
+    fn all_names() {
+        let expected = ["TWICE", "a", "brace", "buffer", "char", "const", "extern", "helper", "int", "main", "other", "p", "return"];
+        let found: Vec<&str> = names(TEXT).into_iter().filter(|n| n.as_bytes()[0].is_ascii_alphabetic()).collect();
+        assert_eq!(found, [&expected[..], &["static", "table", "text", "void"]].concat());
     }
 
     #[test]
