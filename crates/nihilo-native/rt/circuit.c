@@ -57,6 +57,11 @@
 #define FORMS 4
 /* So many pins of a net have six bits each in cluster_state.wiring. */
 #define WIRED 10
+/* So many terms make a current or a power in a cluster with modes: one for each of these and
+ * one for each product of two. */
+#define TERMS (NH_STATES * (NH_STATES + 3) / 2)
+/* Shortest time constant of a mode, s. */
+#define LEAST_TAU 1e-15
 /* Errors of many steps can add up. So each uses only this share of what is tolerated. */
 #define FAST_SHARE 0.4
 #define EXACT_SHARE 0.15
@@ -183,6 +188,7 @@ typedef struct cluster_state {
     int guards;                 /* protections that conduct */
     double lowest, highest;     /* closed form: V between which none has to start */
     bool closed, rest, stale;
+    bool several;  /* closed form with several modes, see modal_state */
     bool fenced;   /* these are those for the present voltages of the supplies */
     bool doubtful; /* one of its inputs may be in doubt */
     bool even;     /* the step solved ahead goes over a rest: its end shows the mean of it */
@@ -193,7 +199,8 @@ typedef struct cluster_state {
     bool moving;   /* parameters are ramping */
     bool driven;   /* a sine or a discharge acts on it */
     bool fed;      /* something is injected into it, or its meters still feel that */
-    bool ideal;    /* no capacitor has series resistance or loses capacitance */
+    bool ideal;    /* no capacitor has series resistance or loses capacitance, */
+    bool constant; /* or at least the latter holds */
     bool still;    /* hardly moved in the last step */
     bool clamped;  /* protection conducts, or did at the last point */
 } cluster_state;
@@ -260,6 +267,7 @@ typedef struct gain_state {
 typedef struct rail_state {
     double steady, swing;  /* A at the goal, and A for each volt above it */
     double at_once, later; /* as in piece_state */
+    double delay;          /* and this too, for a cluster with modes */
 } rail_state;
 
 /* The levels of a watch for a net in closed form. */
@@ -269,6 +277,28 @@ typedef struct level_state {
     int8_t way;      /* the goal is above them, 1, or below, -1, or not clear of them */
     nh_time wait;    /* ticks from form_state.start to the one that the net reaches first */
 } level_state;
+
+/* A few nets with nothing but resistors and capacitors between them. Their states are the
+ * voltages of the nets and, behind these, those inside some of the capacitors. Each state is a
+ * constant and a sum of modes: patterns of voltages that die away as a whole, each with a time
+ * constant of its own. */
+typedef struct modal_state {
+    bool formed; /* all down to `top` belongs to the pins and elements as they are */
+    int states, terms;
+    int from[NH_STATES], to[NH_STATES]; /* nets between which each state lies, -1 for ground */
+    int slot[NH_STATES];                /* number of the capacitor that a state behind the nets belongs to */
+    double ohms[NH_STATES][NH_STATES];  /* V of net i for 1 A into net j */
+    double shape[NH_STATES][NH_STATES]; /* V of state i in mode j, */
+    double share[NH_STATES][NH_STATES]; /* and how much of mode i is in 1 V of state j */
+    double rate[TERMS];                 /* 1/s at which each term dies away, the slowest mode first */
+    double lag[TERMS], top[TERMS];      /* as lag1 and top1 in form_state */
+    double goal[NH_STATES];             /* V in the end */
+    double part[NH_STATES][NH_STATES];  /* V of state i that mode j makes at the last point */
+    nh_time gone[NH_STATES];            /* when nothing is left of a mode */
+    double left[NH_STATES];             /* of each mode when it was measured the last time, as a share */
+    nh_time turn;                       /* when the first of its nets turns around, or NH_NEVER */
+    int gains;                          /* how many gauges it adds to */
+} modal_state;
 
 /* What several meters show together. Those of nets in closed form and of loads are taken
  * together: they show steady + slow E(t), where E falls with the time constant of the
@@ -293,7 +323,7 @@ typedef struct gauge_state {
 typedef struct piece_state {
     nh_time at;
     double amps, slope, lump; /* A, A/s, and a charge at once, C */
-    double steady, swing;     /* closed form: the truth is steady t + swing (1 - e^-t) */
+    double steady, swing;     /* closed form: A in the end, and C on top of these until then */
     /* How the current grows with the voltage of the tap, S: at once, later, and the
      * time constant in between. */
     double at_once, later, delay;
@@ -340,7 +370,8 @@ typedef struct tap_state {
 typedef struct pin_state {
     uint8_t out, pull;        /* nh_out */
     uint8_t guard;            /* the halves of its protection that conduct */
-    double clamp, clamp_next; /* A through them now and at the end of the step */
+    double clamp, clamp_next; /* A through them now and at the end of the step, */
+    double clamp_slope;       /* and in closed form with modes for each V of the net */
     double over;              /* V above supply */
     double clamp_amps, clamp_low, clamp_sustained, clamp_coulombs;
     nh_time clamp_at; /* time of clamp_low */
@@ -463,6 +494,9 @@ static int queue_length(void) {
     X(double, shape2, form_meters())                                                                                   \
     X(gain_state, gain, form_meters())                                                                                 \
     X(rail_state, rail, FORMS *nh_design.positions)                                                                    \
+    X(double, pull, NH_STATES *nh_design.positions) /* A that each mode takes at a copy of a supply */                 \
+    X(modal_state, modal, nh_design.modals)                                                                            \
+    X(double, term, nh_design.terms) /* see terms_of() */                                                              \
     X(level_state, level, FORMS *nh_design.watches)                                                                    \
     X(uint8_t, wiring, (FORMS + 1) * nh_design.pins) /* of the pins now, and in each form */                           \
     X(path, path, PATHS *nh_design.pins)                                                                               \
@@ -785,7 +819,7 @@ static void examine(nh_circuit *c, int k) {
     drop_forms(c, k);
     s->paths = -1;
     s->corner = NH_NEVER;
-    s->ideal = true;
+    s->ideal = s->constant = true;
     if (k == 0)
         c->probed = false;
     for (int i = d->elements; i < d->elements + d->element_count; i++) {
@@ -793,6 +827,7 @@ static void examine(nh_circuit *c, int k) {
         s->corner = earlier(s->corner, ramp_end(c, i, s->at));
         if (e->kind == NH_CAPACITOR) {
             const nh_store *store = (const nh_store *)(card_of(c) + e->card);
+            s->constant &= store->per_half == 0;
             s->ideal &= store->esr == 0 && store->per_half == 0;
         }
     }
@@ -836,7 +871,147 @@ static void weigh_nets(nh_circuit *c) {
             farads[p] = at_least(farads[p], LEAST_FARADS);
 }
 
+/* ------------------------------------------------------ sums of exponentials */
+
+/* a[0] e^(-r[0] t) + .. + a[n - 1] e^(-r[n - 1] t), with r from small to large. Something
+ * constant has r = 0. */
+static double sum_at(int n, const double *a, const double *r, double t) {
+    double sum = 0;
+    for (int i = 0; i < n; i++)
+        sum += a[i] * decay(r[i] * t);
+    return sum;
+}
+
+/* Such a sum goes from one sign to the other between `lo` and `hi`, in one direction. Finds
+ * out when. */
+static double find_zero(int n, const double *a, const double *r, double lo, double hi) {
+    bool above = sum_at(n, a, r, lo) > 0;
+    /* What is fast is over when what is slow has hardly begun, so first find out between
+     * which of them it happens. */
+    for (int i = n - 1; i >= 0 && r[i] > 0; i--) {
+        double t = 30 / r[i];
+        if (t <= lo)
+            continue;
+        if (t >= hi)
+            break;
+        if ((sum_at(n, a, r, t) > 0) != above) {
+            hi = t;
+            break;
+        }
+        lo = t;
+    }
+    double t = lo;
+    for (int i = 0; i < 100; i++) {
+        double f = 0, slope = 0, bend = 0;
+        for (int j = 0; j < n; j++) {
+            double now = a[j] * decay(r[j] * t);
+            f += now;
+            slope -= r[j] * now;
+            bend += r[j] * r[j] * now;
+        }
+        if (f == 0)
+            return t;
+        if ((f > 0) == above)
+            lo = t;
+        else
+            hi = t;
+        /* Where a single exponential with this slope and curvature is zero, or, on the first
+         * way down from a turn, a parabola. */
+        double z = f * bend / (slope * slope), next;
+        if (f * bend < 0 && (f > 0) == above)
+            next = t + 2 * fabs(f) / (fabs(slope) + sqrt(slope * slope - 2 * f * bend));
+        else
+            next = t + (fabs(z) < 1e-6 ? -f / slope * (1 + z / 2) : nh_log(1 - z) * slope / bend);
+        if (!(next > lo && next < hi))
+            next = lo > 0 ? sqrt(lo) * sqrt(hi) : hi / 2;
+        if (fabs(next - t) <= 1e-3 * TICK + 1e-15 * t)
+            return next;
+        t = next;
+    }
+    return t;
+}
+
+/* The moments between 0 and h at which such a sum passes zero, n - 1 at most. When its slowest
+ * part is divided out, it turns around between two of them, and its slope is a sum of one part
+ * less. */
+static int zeros_of(int n, const double *a, const double *r, double h, double *zero) {
+    while (n > 0 && a[0] == 0) {
+        a++;
+        r++;
+        n--;
+    }
+    if (n < 2)
+        return 0;
+    double rate[n], slope[n], turn[n], from = 0;
+    for (int i = 0; i < n; i++) {
+        rate[i] = r[i] - r[0];
+        slope[i] = a[i] * rate[i];
+    }
+    int turns = n > 2 ? zeros_of(n - 1, slope + 1, rate + 1, h, turn) : 0, found = 0;
+    turn[turns] = h;
+    bool above = sum_at(n, a, rate, 0) > 0;
+    for (int i = 0; i <= turns; i++) {
+        bool next = sum_at(n, a, rate, turn[i]) > 0;
+        if (next != above)
+            zero[found++] = n == 2 ? nh_log(-a[1] / a[0]) / rate[1] : find_zero(n, a, rate, from, turn[i]);
+        from = turn[i];
+        above = next;
+    }
+    return found;
+}
+
 /* -------------------------------------------------- voltages between points */
+
+static modal_state *modal_now(const nh_circuit *c, int k) {
+    return &modal_of(c)[nh_design.cluster[k].modal];
+}
+
+/* What is left of each mode of a cluster at time t, as a share of what there was at its last
+ * point. */
+static void find_shares(const cluster_state *s, const modal_state *m, nh_time t, double *share) {
+    double h = t > s->at ? seconds(s->at, t) : 0;
+    for (int i = 0; i < m->states; i++)
+        share[i] = t >= m->gone[i] ? 0 : decay(h * m->rate[i]);
+}
+
+/* State i of a cluster when so much of its modes is left. */
+static double state_at(const modal_state *m, int i, const double *share) {
+    double v = m->goal[i];
+    for (int j = 0; j < m->states; j++)
+        v += m->part[i][j] * share[j];
+    return v;
+}
+
+/* The way of net i from the last point on, in V above `level`, as a sum of exponentials. */
+static int way_of(const cluster_state *s, const modal_state *m, int i, double level, double *a, double *r) {
+    int n = 1;
+    a[0] = m->goal[i] - level;
+    r[0] = 0;
+    for (int j = 0; j < m->states; j++) {
+        if (m->gone[j] <= s->at)
+            continue;
+        a[n] = m->part[i][j];
+        r[n++] = m->rate[j];
+    }
+    return n;
+}
+
+/* Seconds from the last point until all nets of a cluster with modes go on in the same
+ * direction. */
+static double before_turn(const cluster_state *s, const modal_state *m) {
+    return m->turn == NH_NEVER ? ALWAYS : seconds(s->at, m->turn);
+}
+
+/* Seconds from the last point, but at least `from`, until net i is at a level that lies on its
+ * way to the next turn. */
+static double reach_level(const cluster_state *s, const modal_state *m, int i, double level, double from) {
+    double a[NH_STATES + 1], r[NH_STATES + 1], zero[NH_STATES], h = before_turn(s, m);
+    int n = way_of(s, m, i, level, a, r), found = zeros_of(n, a, r, h, zero);
+    for (int j = 0; j < found; j++)
+        if (zero[j] >= from)
+            return zero[j];
+    return fabs(sum_at(n, a, r, from)) < fabs(sum_at(n, a, r, h)) ? from : h;
+}
 
 /* Half the curvature of the parabola through the last two points and the end of
  * the step solved ahead, which is h long. */
@@ -856,6 +1031,11 @@ static double value_at(const nh_circuit *c, int k, int p, nh_time t) {
     double x = x_of(c)[p];
     if (t <= s->at)
         return x;
+    if (s->several && p < nh_design.cluster[k].at + nh_design.cluster[k].nodes) {
+        double share[NH_STATES];
+        find_shares(s, modal_now(c, k), t, share);
+        return state_at(modal_now(c, k), p - nh_design.cluster[k].at, share);
+    }
     if (s->closed)
         return p == nh_design.cluster[k].at ? s->goal + swing_at(s, t) : x;
     if (s->end == NH_NEVER)
@@ -900,6 +1080,8 @@ static double first_rise(double a, double b, double c, double from, double to) {
  * itself moves from l0 to l1 during the step. The caller knows that it does. */
 static double reach(const nh_circuit *c, int k, int p, double l0, double l1) {
     const cluster_state *s = &cluster_of(c)[k];
+    if (s->several)
+        return reach_level(s, modal_now(c, k), p - nh_design.cluster[k].at, l1, 0);
     if (s->closed) {
         double ratio = s->off / (l1 - s->goal);
         return ratio > 1 ? s->tau * nh_log(ratio) : 0;
@@ -1146,6 +1328,21 @@ static inline double *row_of(double *rows, int form) {
     return rows + form * nh_design.meters;
 }
 
+/* What meter m of a cluster with modes shows from its last point on: a constant, one entry for
+ * what each mode adds to it, and one for each product of two modes. */
+static double *terms_of(const nh_circuit *c, int k, int m) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    return term_of(c) + d->terms + (m - d->meters) * (1 + modal_now(c, k)->terms);
+}
+/* What is left of all these terms at time t. */
+static void find_term_shares(const nh_circuit *c, int k, nh_time t, double *share) {
+    const modal_state *m = modal_now(c, k);
+    find_shares(&cluster_of(c)[k], m, t, share);
+    for (int i = 0, at = m->states; i < m->states; i++)
+        for (int j = i; j < m->states; j++)
+            share[at++] = share[i] * share[j];
+}
+
 /* The integral of a current over the step solved ahead, by the same formula as the
  * voltages, so that charge is conserved to the last digit. */
 static inline double step_charge(const nh_circuit *c, const cluster_state *s, int m) {
@@ -1243,6 +1440,20 @@ typedef struct outlook {
     double low, rise, drop;
 } outlook;
 
+/* The same for meter m of a cluster with modes. */
+static void add_modes(const nh_circuit *c, int k, int m, nh_time t, outlook *sum) {
+    const modal_state *q = modal_now(c, k);
+    const double *in = terms_of(c, k, m) + 1;
+    double share[TERMS];
+    find_term_shares(c, k, t, share);
+    for (int i = 0; i < q->terms; i++) {
+        double now = in[i] * share[i];
+        sum->low += now * q->lag[i];
+        sum->rise += larger(now, 0) * q->top[i];
+        sum->drop += larger(-now, 0) * q->top[i];
+    }
+}
+
 static outlook outlook_at(const nh_circuit *c, int g, nh_time t) {
     const nh_gauge_def *d = &nh_design.gauge[g];
     outlook sum = {0, 0, 0};
@@ -1251,6 +1462,10 @@ static outlook outlook_at(const nh_circuit *c, int g, nh_time t) {
         if (!is_moving(c, k, t))
             continue;
         const cluster_state *s = &cluster_of(c)[k];
+        if (s->several) {
+            add_modes(c, k, m, t, &sum);
+            continue;
+        }
         const form_state *f = form_now(c, k);
         double u = swing_at(s, t);
         double in1 = row_of(shape1_of(c), s->form)[m] * u, in2 = row_of(shape2_of(c), s->form)[m] * u * u;
@@ -1381,26 +1596,48 @@ static meeting meeting_of(int n, const mover *net, double y0, double h) {
     return found;
 }
 
+/* Lists what meter m of a cluster with modes adds to its gauge as if each term came from a net of
+ * its own. */
+static int list_modes(const nh_circuit *c, int k, int m, mover *net) {
+    const modal_state *q = modal_now(c, k);
+    const double *in = terms_of(c, k, m) + 1;
+    double share[TERMS];
+    int n = 0;
+    find_term_shares(c, k, c->clock, share);
+    for (int i = 0; i < q->terms; i++) {
+        double now = in[i] * share[i];
+        if (now != 0)
+            net[n++] = (mover){q->rate[i], now, 0, now * q->lag[i], 0};
+    }
+    return n;
+}
+
 /* Finds when a gauge turns while several nets are on their way. */
 static void find_crest(nh_circuit *c, int g) {
     const nh_gauge_def *d = &nh_design.gauge[g];
     gauge_state *q = &gauge_of(c)[g];
     nh_time t = c->clock;
-    mover net[d->meter_count + 1];
-    double y = q->slow * c->fade, input = 0, longest = LAG;
+    mover net[d->meter_count * TERMS + 1];
     int n = 0;
     for (int i = d->meters; i < d->meters + d->meter_count; i++) {
         int m = nh_design.gauge_meters[i], k = nh_design.meter[m].cluster;
         if (!is_moving(c, k, t))
             continue;
         const cluster_state *s = &cluster_of(c)[k];
+        if (s->several) {
+            n += list_modes(c, k, m, net + n);
+            continue;
+        }
         const form_state *f = form_now(c, k);
         double u = swing_at(s, t);
         double in1 = row_of(shape1_of(c), s->form)[m] * u, in2 = row_of(shape2_of(c), s->form)[m] * u * u;
         net[n++] = (mover){f->per_tau, in1, in2, in1 * f->lag1, in2 * f->lag2};
-        y += in1 * f->lag1 + in2 * f->lag2;
-        input += in1 + in2;
-        longest = larger(longest, f->tau);
+    }
+    double y = q->slow * c->fade, input = 0, longest = LAG;
+    for (int i = 0; i < n; i++) {
+        y += net[i].low1 + net[i].low2;
+        input += net[i].in1 + net[i].in2;
+        longest = larger(longest, 1 / net[i].per_tau);
     }
     if (n == 0 || (input - y) * input <= 0)
         return;
@@ -1693,7 +1930,9 @@ static int follow_edge(nh_circuit *c, int k, int p, int net, double from, double
     double near = up ? lo : hi, far = up ? hi : lo, *slowest = up ? &n->rise : &n->fall;
     bool enters = (from < near) != (to < near), leaves = (from < far) != (to < far);
     if (enters && leaves && s->closed) {
-        *slowest = larger(*slowest, s->tau * nh_log((s->goal - near) / (s->goal - far)));
+        double wait = s->several ? reach(c, k, p, far, far) - reach(c, k, p, near, near)
+                                 : s->tau * nh_log((s->goal - near) / (s->goal - far));
+        *slowest = larger(*slowest, wait);
         n->edge = 0;
         return WHOLE_EDGE;
     }
@@ -1751,7 +1990,21 @@ static void trace_to(nh_circuit *c, int k, int p, int net, nh_time to) {
     net_state *n = &net_of(c)[net];
     double rough = larger(1e-3, 0.005 * (n->max - n->min));
     nh_time from = n->traced_until > s->at ? n->traced_until : s->at;
-    if (s->closed) {
+    if (s->several) {
+        const modal_state *m = modal_now(c, k);
+        double share[NH_STATES];
+        for (nh_time t = from;;) {
+            find_shares(s, m, t, share);
+            double fast = 0;
+            for (int j = 0; j < m->states; j++)
+                if (fabs(m->part[p - nh_design.cluster[k].at][j]) * share[j] > rough)
+                    fast = larger(fast, m->rate[j]);
+            t = fast > 0 ? within(t, 0.2 / fast) : to;
+            if (t >= to)
+                break;
+            send_point(c, net, t, value_at(c, k, p, t));
+        }
+    } else if (s->closed) {
         /* The chord over a fifth of tau is off by 1/200 of what is left. */
         double left = fabs(s->off) * decay(seconds(s->at, from) * s->per_tau);
         for (int i = 1; i < 60 && left > rough; i++, left *= 0.8187) {
@@ -2067,17 +2320,16 @@ static void settle_rail(nh_circuit *c, int p, nh_time from, nh_time to, double c
     q->lump = 0;
 }
 
-/* The same for a net in closed form, when `left` is left of its swing. A charge that was
- * told as a whole is short by that share of it. */
+/* The same for a cluster in closed form of whose swing `left` C have not flowed yet. */
 static void settle_decline(nh_circuit *c, int p, nh_time from, nh_time to, double left) {
     piece_state *q = &piece_of(c)[p];
     if (q->lump != q->swing) {
-        settle_rail(c, p, from, to, q->steady * seconds(from, to) + q->swing * (1 - left));
+        settle_rail(c, p, from, to, q->steady * seconds(from, to) + (q->swing - left));
         return;
     }
     tap_state *r = &tap_of(c)[nh_design.tap_of[p]];
-    r->drawn -= q->swing * left;
-    r->owed -= q->swing * left; /* what has not flowed yet is not coming any more */
+    r->drawn -= left;
+    r->owed -= left; /* it is not coming any more */
     q->at = to;
     q->lump = 0;
 }
@@ -2119,6 +2371,27 @@ static nh_time cross_closed(const nh_circuit *c, int k, int w, nh_time t, double
     return cross > t ? cross : t;
 }
 
+/* Where the net at position p of a cluster with modes is going until the next turn, V. */
+static double heading_of(const nh_circuit *c, int k, int p) {
+    const modal_state *m = modal_now(c, k);
+    return m->turn == NH_NEVER ? m->goal[p - nh_design.cluster[k].at] : value_at(c, k, p, m->turn);
+}
+
+/* The same for a cluster with modes. */
+static nh_time cross_modes(const nh_circuit *c, int k, int w, nh_time t) {
+    const cluster_state *s = &cluster_of(c)[k];
+    const watch_state *q = &watch_of(c)[w];
+    int at = nh_design.watch[w].at;
+    if (switches(q, value_at(c, k, at, t), q->up, q->down))
+        return t;
+    if (!switches(q, heading_of(c, k, at), q->up, q->down))
+        return NH_NEVER;
+    const modal_state *m = modal_now(c, k);
+    double wait = reach_level(s, m, at - nh_design.cluster[k].at, q->high ? q->down : q->up, seconds(s->at, t));
+    nh_time cross = earlier(after(s->at, wait), m->turn == NH_NEVER ? s->arrives : m->turn);
+    return cross > t ? cross : t;
+}
+
 /* The same for a cluster that is solved in steps, whose nodes have the values x at
  * its last point and y at the end of its step. The levels move with the supply. */
 static nh_time cross_step(const nh_circuit *c, int k, int w, const double *x, const double *y, nh_time t) {
@@ -2150,14 +2423,17 @@ static nh_time aim(nh_circuit *c, int k, nh_time t) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     const cluster_state *s = &cluster_of(c)[k];
     const double *x = x_of(c), *y = s->closed || s->end == NH_NEVER ? x : y_of(c);
-    double v = s->closed && t > s->at ? value_at(c, k, d->at, t) : x[d->at];
+    double v = s->closed && !s->several && t > s->at ? value_at(c, k, d->at, t) : x[d->at];
     nh_time first = NH_NEVER;
     for (int i = d->watches; i < d->watches + d->watch_count; i++) {
         watch_state *q = &watch_of(c)[i];
         q->cross = NH_NEVER;
         if (!is_active(c, i))
             continue;
-        if (s->closed) {
+        if (s->several) {
+            levels(c, i, x, t, &q->up, &q->down);
+            q->cross = cross_modes(c, k, i, t);
+        } else if (s->closed) {
             const level_state *l = &level_of(c)[s->form * nh_design.watches + i];
             q->up = l->up;
             q->down = l->down;
@@ -2198,12 +2474,13 @@ static nh_time find_bend(nh_circuit *c, int k, nh_time now) {
     const cluster_state *s = &cluster_of(c)[k];
     nh_time first = NH_NEVER;
     for (int i = d->pins; i < d->pins + d->guarded; i++) {
-        int pin = nh_design.cluster_pins[i], bends = bends_at(c, pin, s->goal);
+        int pin = nh_design.cluster_pins[i], at = nh_design.pin[pin].at;
+        int bends = bends_at(c, pin, s->several ? heading_of(c, k, at) : s->goal);
         for (int half = BELOW; half <= ABOVE; half++) {
             if (!(bends & half))
                 continue;
             double corner = corner_of(&nh_design.pin[pin], half, x_of(c));
-            nh_time t = after(s->at, reach(c, k, d->at, corner, corner));
+            nh_time t = after(s->at, reach(c, k, at, corner, corner));
             if (t <= s->at)
                 t = s->at + 1;
             if (t == now)
@@ -2345,7 +2622,7 @@ static void shape_form(nh_circuit *c, int k, int form) {
     for (int m = d->meters; m < d->meters + d->meter_count; m++)
         p0[m] = p1[m] = p2[m] = 0;
     for (int p = d->at + 1; p < d->at + 1 + d->rails; p++)
-        rail[p] = (rail_state){0, 0, 0, 0};
+        rail[p] = (rail_state){.steady = 0};
     for (int i = 0; i < n; i++) {
         /* What flows into the net is i0 + i1 u, driven by w - u. */
         double w = b[i].volts - f->goal, g = b[i].siemens, i0 = g * w, i1 = b[i].farads * f->per_tau - g;
@@ -2447,6 +2724,8 @@ static void drop_forms(nh_circuit *c, int k) {
         settle_form(c, k, form);
     s->forms = 0;
     s->fenced = false;
+    if (nh_design.cluster[k].states)
+        modal_now(c, k)->formed = false;
 }
 
 /* The supplies of a net have moved. */
@@ -2675,6 +2954,8 @@ static void follow_closed(nh_circuit *c, int k, nh_time from, nh_time to, double
     }
 }
 
+static void count_modes(nh_circuit *c, int k, nh_time to);
+
 /* Counts what a net in closed form does up to a moment. Its meters are told later, see
  * settle_form(). */
 static void count_closed(nh_circuit *c, int k, nh_time to) {
@@ -2684,6 +2965,10 @@ static void count_closed(nh_circuit *c, int k, nh_time to) {
     nh_time from = s->counted;
     if (to <= from)
         return;
+    if (s->several) {
+        count_modes(c, k, to);
+        return;
+    }
     stretch w = stretch_of(s, f, to);
     double v0 = s->goal + w.u0, v1 = s->goal + w.u1;
     bool turns = w.u0 < f->below || w.u0 > f->above;
@@ -2713,6 +2998,716 @@ static void count_closed(nh_circuit *c, int k, nh_time to) {
         count_guards(c, k, &w, to);
     s->counted = to;
     s->left = w.to;
+}
+
+/* -------------------------------------------- closed form with several modes */
+
+/* The number of the net at position p within its cluster, or -1 for a fixed voltage. */
+static inline int net_in(const nh_cluster_def *d, int p) {
+    return p >= d->at && p < d->at + d->nodes ? p - d->at : -1;
+}
+
+/* V of each net of a cluster for 1 A into each other one. One net after the other is taken
+ * away as Gauss does it, but what leads from the others to ground is kept apart. So nothing is
+ * ever subtracted, and nets that float together behind a small resistor keep all digits. */
+static void find_ohms(nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    int n = d->nodes;
+    double g[NH_STATES][NH_STATES] = {{0}}, ground[NH_STATES], all[NH_STATES];
+    for (int i = 0; i < n; i++)
+        ground[i] = leak_of(c)[d->at + i];
+    for (int i = d->elements; i < d->elements + d->element_count; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        int a = net_in(d, e->at[0]), b = net_in(d, e->at[1]);
+        double siemens = card_of(c)[e->card];
+        if (e->kind == NH_CAPACITOR)
+            continue;
+        if (a < 0 || b < 0) {
+            ground[a < 0 ? b : a] += siemens;
+            continue;
+        }
+        g[a][b] += siemens;
+        g[b][a] += siemens;
+    }
+    const path *w = paths_of(c, k);
+    for (int i = 0; i < cluster_of(c)[k].paths; i++, w++)
+        ground[w->at - d->at] += w->g;
+    for (int i = 0; i < n; i++) {
+        all[i] = ground[i];
+        for (int j = i + 1; j < n; j++)
+            all[i] += g[i][j];
+        for (int j = i + 1; j < n; j++) {
+            ground[j] += g[j][i] / all[i] * ground[i];
+            for (int l = i + 1; l < n; l++)
+                g[j][l] += l == j ? 0 : g[j][i] / all[i] * g[i][l];
+        }
+    }
+    for (int into = 0; into < n; into++) {
+        double amps[NH_STATES] = {0};
+        amps[into] = 1;
+        for (int i = 0; i < n; i++)
+            for (int j = i + 1; j < n; j++)
+                amps[j] += g[j][i] / all[i] * amps[i];
+        for (int i = n - 1; i >= 0; i--) {
+            for (int j = i + 1; j < n; j++)
+                amps[i] += g[i][j] * modal_now(c, k)->ohms[j][into];
+            modal_now(c, k)->ohms[i][into] = amps[i] / all[i];
+        }
+    }
+}
+
+/* What 1 A through one capacitor does to the voltage over another, V. */
+static double ohms_between(const modal_state *m, int i, int j) {
+    const int net[2][2] = {{m->from[i], m->to[i]}, {m->from[j], m->to[j]}};
+    double sum = 0;
+    for (int a = 0; a < 2; a++)
+        for (int b = 0; b < 2; b++)
+            if (net[0][a] >= 0 && net[1][b] >= 0)
+                sum += (a == b ? 1 : -1) * m->ohms[net[0][a]][net[1][b]];
+    return sum;
+}
+
+/* Jacobi's method: turns a symmetric matrix until only its diagonal is left, the eigenvalues.
+ * The eigenvectors are the columns of `turn`. */
+static void diagonalize(int n, double (*a)[NH_STATES], double (*turn)[NH_STATES]) {
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++)
+            turn[i][j] = i == j;
+    bool done = false;
+    for (int round = 0; !done && round < 30; round++) {
+        done = true;
+        for (int p = 0; p < n; p++) {
+            for (int q = p + 1; q < n; q++) {
+                if (fabs(a[p][q]) <= 1e-17 * sqrt(fabs(a[p][p] * a[q][q])))
+                    continue;
+                done = false;
+                double half = (a[q][q] - a[p][p]) / (2 * a[p][q]);
+                double t = (half < 0 ? -1 : 1) / (fabs(half) + sqrt(1 + half * half));
+                double along = 1 / sqrt(1 + t * t), across = t * along;
+                a[p][p] -= t * a[p][q];
+                a[q][q] += t * a[p][q];
+                a[p][q] = a[q][p] = 0;
+                for (int i = 0; i < n; i++) {
+                    double u = turn[i][p], v = turn[i][q];
+                    turn[i][p] = along * u - across * v;
+                    turn[i][q] = across * u + along * v;
+                    if (i == p || i == q)
+                        continue;
+                    u = a[i][p];
+                    v = a[i][q];
+                    a[i][p] = a[p][i] = along * u - across * v;
+                    a[i][q] = a[q][i] = across * u + along * v;
+                }
+            }
+        }
+    }
+}
+
+/* Lists what stores charge in a cluster: every net, and each capacitor that cannot be seen as
+ * a part of one. `behind` is the time constant of a capacitor with its own series resistance. */
+static void find_states(nh_circuit *c, int k, double *farads, double *behind) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    modal_state *m = modal_now(c, k);
+    int n = d->nodes;
+    for (int i = 0; i < n; i++) {
+        farads[i] = farads_of(c)[d->at + i];
+        behind[i] = 0;
+        m->from[i] = i;
+        m->to[i] = -1;
+    }
+    for (int i = d->stores; i < d->stores + d->store_count; i++) {
+        const nh_element_def *e = &nh_design.element[nh_design.store[i]];
+        const nh_store *q = (const nh_store *)(card_of(c) + e->card);
+        int a = net_in(d, e->at[0]), b = net_in(d, e->at[1]);
+        if (q->esr == 0 && (a < 0 || b < 0)) {
+            farads[a < 0 ? b : a] += q->farads;
+        } else if (q->farads > 0) {
+            m->slot[n] = i;
+            m->from[n] = a;
+            m->to[n] = b;
+            behind[n] = q->farads * q->esr;
+            farads[n++] = q->farads;
+        }
+    }
+    m->states = n;
+}
+
+/* The rate of each term, and what the low-pass before the peaks makes of it. Like in unlike(),
+ * no term may have the time constant of that. */
+static void find_rates(modal_state *m) {
+    int n = m->states;
+    m->terms = n * (n + 3) / 2;
+    for (bool alike = true; alike;) {
+        alike = false;
+        for (int i = 0, at = n; i < n; i++)
+            for (int j = i; j < n; j++)
+                m->rate[at++] = m->rate[i] + m->rate[j];
+        for (int i = 0; i < m->terms; i++)
+            alike |= fabs(m->rate[i] * LAG - 1) < 1e-6;
+        for (int i = 0; alike && i < n; i++)
+            m->rate[i] *= 1 + 3e-6;
+    }
+    for (int i = 0; i < m->terms; i++) {
+        m->lag[i] = 1 / (1 - m->rate[i] * LAG);
+        m->top[i] = highest_lagged(1 / m->rate[i]);
+    }
+}
+
+/* How the current out of each supply of a cluster answers its voltage. */
+static void find_answers(nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    const modal_state *m = modal_now(c, k);
+    for (int p = d->at + d->nodes; p < d->at + d->nodes + d->rails; p++) {
+        double lead[NH_STATES] = {0}, lift[NH_STATES], at_once = 0, later = 0, charge = 0;
+        for (int i = d->elements; i < d->elements + d->element_count; i++) {
+            const nh_element_def *e = &nh_design.element[i];
+            if (e->kind != NH_CAPACITOR && (e->at[0] == p || e->at[1] == p))
+                lead[net_in(d, e->at[e->at[0] == p])] += card_of(c)[e->card];
+        }
+        const path *w = paths_of(c, k);
+        for (int i = 0; i < cluster_of(c)[k].paths; i++, w++)
+            lead[w->at - d->at] += w->to == p ? w->g : 0;
+        for (int i = 0; i < m->states; i++) {
+            lift[i] = i < d->nodes ? 0 : (m->from[i] < 0 ? 0 : lift[m->from[i]]) - (m->to[i] < 0 ? 0 : lift[m->to[i]]);
+            for (int j = 0; i < d->nodes && j < d->nodes; j++)
+                lift[i] += m->ohms[i][j] * lead[j];
+            at_once += i < d->nodes ? lead[i] : 0;
+            later += i < d->nodes ? lead[i] * (1 - lift[i]) : 0;
+        }
+        for (int j = 0; j < m->states; j++) {
+            double size = 0, amps = 0;
+            for (int i = 0; i < m->states; i++)
+                size += m->share[j][i] * lift[i];
+            for (int i = 0; i < d->nodes; i++)
+                amps += lead[i] * m->shape[i][j] * size;
+            charge += amps / m->rate[j];
+        }
+        rail_state *r = &rail_of(c)[p];
+        r->at_once = at_once;
+        r->later = larger(later, 0);
+        r->delay = at_once > r->later ? larger(charge, 0) / (at_once - r->later) : ALWAYS;
+    }
+}
+
+/* Finds the modes of a cluster. A state u lies over C with r in series. The current C u' of
+ * each capacitor lowers the voltages at all of them, so that u = end - Z C u', where Z has the
+ * ohms between them, and r. With u = w / sqrt(C) that matrix becomes sqrt(C) Z sqrt(C), which is
+ * symmetric, and its eigenvalues are the time constants. */
+static void form_modes(nh_circuit *c, int k) {
+    modal_state *m = modal_now(c, k);
+    double farads[NH_STATES], behind[NH_STATES], tau[NH_STATES][NH_STATES], turn[NH_STATES][NH_STATES];
+    find_states(c, k, farads, behind);
+    find_ohms(c, k);
+    int n = m->states;
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++)
+            tau[i][j] = sqrt(farads[i] * farads[j]) * ohms_between(m, i, j) + (i == j ? behind[i] : 0);
+    diagonalize(n, tau, turn);
+    for (int j = 0; j < n; j++) {
+        int slowest = 0;
+        for (int i = 1; i < n; i++)
+            if (tau[i][i] > tau[slowest][slowest])
+                slowest = i;
+        m->rate[j] = 1 / larger(tau[slowest][slowest], LEAST_TAU);
+        tau[slowest][slowest] = -1;
+        for (int i = 0; i < n; i++) {
+            m->shape[i][j] = turn[i][slowest] / sqrt(farads[i]);
+            m->share[j][i] = turn[i][slowest] * sqrt(farads[i]);
+        }
+    }
+    find_rates(m);
+    find_answers(c, k);
+    m->formed = true;
+}
+
+/* Where the states of a cluster go from its last point on, what each mode adds to them there,
+ * and when nothing is left of it. */
+static void find_parts(nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    cluster_state *s = &cluster_of(c)[k];
+    modal_state *m = modal_now(c, k);
+    const double *x = x_of(c), log_arrived = -13.815510557964274; /* ln ARRIVED */
+    double amps[NH_STATES] = {0}, off[NH_STATES];
+    for (int i = d->elements; i < d->elements + d->element_count; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        int a = net_in(d, e->at[0]), b = net_in(d, e->at[1]);
+        if (e->kind != NH_CAPACITOR && (a < 0 || b < 0))
+            amps[a < 0 ? b : a] += card_of(c)[e->card] * x[e->at[a >= 0]];
+    }
+    const path *w = paths_of(c, k);
+    for (int i = 0; i < s->paths; i++, w++)
+        amps[w->at - d->at] += w->g * (x[w->to] + w->volts);
+    for (int i = 0; i < m->states; i++) {
+        bool net = i < d->nodes;
+        m->goal[i] = net ? 0 : (m->from[i] < 0 ? 0 : m->goal[m->from[i]]) - (m->to[i] < 0 ? 0 : m->goal[m->to[i]]);
+        for (int j = 0; net && j < d->nodes; j++)
+            m->goal[i] += m->ohms[i][j] * amps[j];
+        off[i] = (net ? x[d->at + i] : inner_of(c)[m->slot[i]]) - m->goal[i];
+    }
+    s->arrives = s->at;
+    for (int j = 0; j < m->states; j++) {
+        double size = 0, most = 0;
+        for (int i = 0; i < m->states; i++)
+            size += m->share[j][i] * off[i];
+        for (int i = 0; i < m->states; i++) {
+            m->part[i][j] = m->shape[i][j] * size;
+            most = larger(most, fabs(m->part[i][j]));
+        }
+        m->left[j] = 1;
+        m->gone[j] = most > ARRIVED ? after(s->at, (nh_log(most) - log_arrived) / m->rate[j]) : s->at;
+        s->arrives = s->arrives > m->gone[j] ? s->arrives : m->gone[j];
+    }
+}
+
+/* When the first net of a cluster turns around. Less than NH_STILL is no turn. */
+static nh_time find_turn(const nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    const cluster_state *s = &cluster_of(c)[k];
+    double first = ALWAYS;
+    for (int i = 0; i < d->nodes; i++) {
+        double a[NH_STATES + 1], r[NH_STATES + 1], slope[NH_STATES + 1], zero[NH_STATES];
+        int n = way_of(s, modal_now(c, k), i, x_of(c)[d->at + i], a, r);
+        for (int j = 0; j < n; j++)
+            slope[j] = a[j] * r[j];
+        int found = zeros_of(n - 1, slope + 1, r + 1, ALWAYS, zero);
+        for (int j = 0; j < found && zero[j] < first; j++)
+            if (fabs(sum_at(n, a, r, zero[j])) >= NH_STILL)
+                first = zero[j];
+    }
+    nh_time turn = first < ALWAYS ? after(s->at, first) : NH_NEVER;
+    return turn > s->at ? turn : s->at + 1;
+}
+
+/* A voltage or a current: a constant, and what each mode adds to it. */
+typedef struct blend {
+    double v[NH_STATES + 1];
+} blend;
+
+static blend volts_between(const nh_circuit *c, int k, int from, int to) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    const modal_state *m = modal_now(c, k);
+    int a = net_in(d, from), b = net_in(d, to);
+    blend u = {{(a < 0 ? x_of(c)[from] : m->goal[a]) - (b < 0 ? x_of(c)[to] : m->goal[b])}};
+    for (int j = 0; j < m->states; j++)
+        u.v[1 + j] = (a < 0 ? 0 : m->part[a][j]) - (b < 0 ? 0 : m->part[b][j]);
+    return u;
+}
+
+static blend times(double factor, blend a, int n) {
+    for (int j = 0; j <= n; j++)
+        a.v[j] *= factor;
+    return a;
+}
+
+/* The current through an element from its first node to its second, between which the voltage
+ * is u. */
+static blend amps_through(const nh_circuit *c, int k, const nh_element_def *e, blend u) {
+    const modal_state *m = modal_now(c, k);
+    double value = card_of(c)[e->card];
+    if (e->kind != NH_CAPACITOR)
+        return times(value, u, m->states);
+    for (int i = nh_design.cluster[k].nodes; i < m->states; i++)
+        for (int j = 0; m->slot[i] == e->slot && j < m->states; j++)
+            u.v[1 + j] = m->part[i][j];
+    u.v[0] = 0;
+    for (int j = 0; j < m->states; j++)
+        u.v[1 + j] *= -value * m->rate[j];
+    return u;
+}
+
+/* Adds a voltage or a current to what a meter shows, or the product of both. */
+static void add_blend(double *term, int n, double sign, const blend *a) {
+    for (int j = 0; j <= n; j++)
+        term[j] += sign * a->v[j];
+}
+static void add_product(double *term, int n, const blend *a, const blend *b) {
+    const double *i = a->v, *u = b->v;
+    term[0] += i[0] * u[0];
+    for (int j = 1, at = n + 1; j <= n; j++) {
+        term[j] += i[0] * u[j] + i[j] * u[0];
+        term[at++] += i[j] * u[j];
+        for (int l = j + 1; l <= n; l++)
+            term[at++] += i[j] * u[l] + i[l] * u[j];
+    }
+}
+
+/* The current i leaves the node at position p, or enters it. If that is a supply it has to
+ * come from there. */
+static void draw_blend(nh_circuit *c, int k, int p, double sign, const blend *i) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    if (p < d->at + d->nodes || p >= d->at + d->nodes + d->rails)
+        return;
+    rail_of(c)[p].steady += sign * i->v[0];
+    for (int j = 0; j < modal_now(c, k)->states; j++)
+        pull_of(c)[NH_STATES * p + j] += sign * i->v[1 + j];
+}
+
+/* Works out what the meters of a cluster show from its last point on, and what it takes from
+ * its supplies. */
+static void find_terms(nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    int n = modal_now(c, k)->states, meters = d->meter_count - d->rails;
+    double *first = terms_of(c, k, d->meters);
+    for (int i = 0; i < meters * (1 + modal_now(c, k)->terms); i++)
+        first[i] = 0;
+    for (int p = d->at + d->nodes; p < d->at + d->nodes + d->rails; p++) {
+        rail_of(c)[p].steady = 0;
+        for (int j = 0; j < n; j++)
+            pull_of(c)[NH_STATES * p + j] = 0;
+    }
+    for (int j = d->elements; j < d->elements + d->element_count; j++) {
+        const nh_element_def *e = &nh_design.element[j];
+        blend u = volts_between(c, k, e->at[0], e->at[1]), i = amps_through(c, k, e, u);
+        if (e->volts >= 0)
+            add_blend(terms_of(c, k, e->volts), n, 1, &u);
+        /* A part with a supply pin is measured where current enters it, which is no net of the
+         * cluster. */
+        bool along = e->amps >= 0 && (nh_design.meter[e->amps].kind == NH_THROUGH || net_in(d, e->at[0]) < 0);
+        if (e->amps >= 0)
+            add_blend(terms_of(c, k, e->amps), n, along ? 1 : -1, &i);
+        if (e->kind == NH_CAPACITOR)
+            u = times(((const nh_store *)(card_of(c) + e->card))->esr, i, n);
+        if (e->heat >= 0)
+            add_product(terms_of(c, k, e->heat), n, &i, &u);
+        draw_blend(c, k, e->at[0], 1, &i);
+        draw_blend(c, k, e->at[1], -1, &i);
+    }
+    const path *w = paths_of(c, k);
+    for (int j = 0; j < cluster_of(c)[k].paths; j++, w++) {
+        blend u = volts_between(c, k, w->to, w->at), i = u;
+        i.v[0] += w->volts;
+        i = times(w->g, i, n);
+        u.v[0] += w->guard < 0 ? w->volts : 0;
+        if (w->heat >= 0)
+            add_product(terms_of(c, k, w->heat), n, &i, &u);
+        if (w->amps >= 0)
+            add_blend(terms_of(c, k, w->amps), n, 1, &i);
+        if (w->stage >= 0)
+            add_blend(terms_of(c, k, w->stage), n, 1, &i);
+        draw_blend(c, k, w->to, 1, &i);
+    }
+}
+
+/* Announces what a cluster takes from the supply behind its copy at p, like tell_decline(). */
+static void tell_modes(nh_circuit *c, int k, int p) {
+    cluster_state *s = &cluster_of(c)[k];
+    const modal_state *m = modal_now(c, k);
+    const rail_state *r = &rail_of(c)[p];
+    const double *pull = pull_of(c) + NH_STATES * p;
+    piece_state *q = &piece_of(c)[p];
+    double limit = tap_of(c)[nh_design.tap_of[p]].limit / 8, swing = 0, size = 0, amps = 0, fast = 0;
+    for (int j = 0; j < m->states; j++) {
+        double charge = pull[j] / m->rate[j];
+        swing += charge;
+        size += fabs(charge);
+        amps += fabs(pull[j]);
+        fast = fabs(charge) * m->states > limit ? m->rate[j] : fast;
+    }
+    if (size <= limit) {
+        tell(c, p, s->at, r->steady, 0, swing, swing == 0 ? 0 : size / amps);
+    } else {
+        nh_time end = after(s->at, 0.5 / fast);
+        double h = seconds(s->at, end), charge = r->steady * h, first = r->steady;
+        for (int j = 0; j < m->states; j++) {
+            charge += pull[j] / m->rate[j] * (1 - decay(h * m->rate[j]));
+            first += h * m->rate[j] < 1 ? pull[j] : 0;
+        }
+        tell(c, p, s->at, first, 2 * (charge - first * h) / (h * h), 0, 0);
+        s->piece = earlier(s->piece, end);
+    }
+    q->at_once = r->at_once;
+    q->later = r->later;
+    q->delay = r->delay;
+    q->until = ALWAYS;
+}
+
+/* The current through protection, now and in the end. */
+static void find_clamps(nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    cluster_state *s = &cluster_of(c)[k];
+    s->clamped = false;
+    for (int i = d->pins; i < d->pins + d->guarded; i++) {
+        pin_state *p = &pin_of(c)[nh_design.cluster_pins[i]];
+        p->clamp = p->clamp_next = p->clamp_slope = 0;
+    }
+    const path *w = paths_of(c, k);
+    for (int i = 0; i < s->paths; i++, w++) {
+        if (w->guard < 0)
+            continue;
+        pin_state *p = &pin_of(c)[w->guard];
+        double g = w->forward * w->g, volts = x_of(c)[w->to] + w->volts;
+        p->clamp += g * (volts - x_of(c)[w->at]);
+        p->clamp_next += g * (volts - modal_now(c, k)->goal[w->at - d->at]);
+        p->clamp_slope -= g;
+        s->clamped = true;
+    }
+}
+
+/* From its last point on a cluster shows its gauges what its terms say, as in put_in(). */
+static void put_in_modes(nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    const cluster_state *s = &cluster_of(c)[k];
+    modal_state *m = modal_now(c, k);
+    gain_state *g = gains_of(c, k, 0);
+    double share[TERMS];
+    find_term_shares(c, k, s->at, share);
+    set_clock(c, s->at);
+    m->gains = 0;
+    for (int i = d->meters; i < d->meters + d->summed; i++) {
+        const double *term = terms_of(c, k, i);
+        double steady = exactly(term[0]), low = 0, stir = 0;
+        for (int j = 0; j < m->terms; j++) {
+            double now = term[1 + j] * share[j];
+            low += now * m->lag[j];
+            stir += fabs(now) * (fabs(m->lag[j]) + m->top[j]);
+        }
+        int gauge = nh_design.meter[i].gauge;
+        if (gauge < 0 || (steady == 0 && stir == 0))
+            continue;
+        stir = stir > 0 ? exactly(stir) + 0x1p-44 : 0;
+        g[m->gains++] = (gain_state){.gauge = gauge, .meter = i, .steady = steady, .stir = stir};
+        gauge_state *q = open_gauge(c, gauge);
+        q->steady += steady;
+        q->slow -= (steady + low) * c->per_fade;
+        q->stir += stir;
+        q->until = q->until < s->arrives ? s->arrives : q->until;
+        close_gauge(c, gauge, 0, 0);
+    }
+}
+
+/* At time t it stops to do that, as in take_out(). */
+static void take_out_modes(nh_circuit *c, int k, nh_time t) {
+    cluster_state *s = &cluster_of(c)[k];
+    const modal_state *m = modal_now(c, k);
+    const gain_state *g = gains_of(c, k, 0);
+    double share[TERMS];
+    find_term_shares(c, k, t, share);
+    set_clock(c, t);
+    for (int i = 0; i < m->gains; i++) {
+        const double *term = terms_of(c, k, g[i].meter);
+        gauge_state *q = open_gauge(c, g[i].gauge);
+        double low = g[i].steady;
+        for (int j = 0; j < m->terms; j++)
+            low += term[1 + j] * share[j] * m->lag[j];
+        q->steady -= g[i].steady;
+        q->slow += low * c->per_fade;
+        q->stir -= g[i].stir;
+    }
+    s->arrives = 0;
+}
+
+/* Some time in which the modes of a cluster fall from one share of what they were at its last
+ * point to another: with the integral of each term. */
+typedef struct decline {
+    double h, from[NH_STATES], to[NH_STATES];
+    double once[TERMS];
+} decline;
+
+static decline decline_of(const nh_circuit *c, int k, nh_time to) {
+    const cluster_state *s = &cluster_of(c)[k];
+    const modal_state *m = modal_now(c, k);
+    decline w = {.h = seconds(s->counted, to)};
+    find_shares(s, m, to, w.to);
+    for (int i = 0, at = m->states; i < m->states; i++) {
+        w.from[i] = m->left[i];
+        w.once[i] = (w.from[i] - w.to[i]) / m->rate[i];
+        for (int j = i; j < m->states; j++, at++)
+            w.once[at] = (w.from[i] * m->left[j] - w.to[i] * w.to[j]) / m->rate[at];
+    }
+    return w;
+}
+
+/* The integral of the first n terms of a meter over that time. */
+static double integral_of(const decline *w, const double *term, int n) {
+    double sum = term[0] * w->h;
+    for (int j = 0; j < n; j++)
+        sum += term[1 + j] * w->once[j];
+    return sum;
+}
+
+/* What a meter shows from the beginning of that time on, as a sum of exponentials. */
+static int sum_of(const modal_state *m, const decline *w, const double *term, double *a, double *r) {
+    a[0] = term[0];
+    r[0] = 0;
+    for (int j = 0; j < m->states; j++) {
+        a[1 + j] = term[1 + j] * w->from[j];
+        r[1 + j] = m->rate[j];
+    }
+    return 1 + m->states;
+}
+
+/* The charge that flows in either direction. */
+static double both_ways(const modal_state *m, const decline *w, const double *term) {
+    double low = term[0], high = term[0], sum = 0, before = 0;
+    for (int j = 0; j < m->states; j++) {
+        low += smaller(term[1 + j] * w->from[j], term[1 + j] * w->to[j]);
+        high += larger(term[1 + j] * w->from[j], term[1 + j] * w->to[j]);
+    }
+    double a[NH_STATES + 1], r[NH_STATES + 1], zero[NH_STATES + 1];
+    int n = sum_of(m, w, term, a, r), found = low < 0 && high > 0 ? zeros_of(n, a, r, w->h, zero) : 0;
+    /* Up to each moment at which it turns, and to the end. */
+    for (int i = 0; i <= found; i++) {
+        double all = integral_of(w, term, m->states), t = i < found ? zero[i] : w->h;
+        if (i < found) {
+            all = a[0] * t;
+            for (int j = 1; j < n; j++)
+                all += a[j] / r[j] * (1 - decay(r[j] * t));
+        }
+        sum += fabs(all - before);
+        before = all;
+    }
+    return sum;
+}
+
+/* The highest magnitude of a voltage in that time, if it is above `peak`. */
+static double highest_volts(const modal_state *m, const decline *w, const double *term, double peak) {
+    double first = term[0], last = term[0], most = fabs(term[0]);
+    for (int j = 0; j < m->states; j++) {
+        first += term[1 + j] * w->from[j];
+        last += term[1 + j] * w->to[j];
+        most += fabs(term[1 + j] * w->from[j]);
+    }
+    peak = larger(peak, larger(fabs(first), fabs(last)));
+    if (most <= peak)
+        return peak;
+    double a[NH_STATES + 1], r[NH_STATES + 1], slope[NH_STATES + 1], zero[NH_STATES];
+    int n = sum_of(m, w, term, a, r);
+    for (int j = 0; j < n; j++)
+        slope[j] = a[j] * r[j];
+    int found = zeros_of(n - 1, slope + 1, r + 1, w->h, zero);
+    for (int i = 0; i < found; i++)
+        peak = larger(peak, fabs(sum_at(n, a, r, zero[i])));
+    return peak;
+}
+
+/* What has gone through the protection of a pin at net i. */
+static void count_guard_modes(const modal_state *m, int i, pin_state *p, const decline *w, nh_time to) {
+    if (p->clamp == 0 && p->clamp_next == 0)
+        return;
+    double ef = decay(w->h * (1 / SLOW_LAG)), low = p->clamp_next * (1 - ef), charge = p->clamp_next * w->h;
+    double first = p->clamp_next, last = p->clamp_next;
+    for (int j = 0; j < m->states; j++) {
+        double amps = p->clamp_slope * m->part[i][j], share = w->from[j] > 0 ? w->to[j] / w->from[j] : 0;
+        first += amps * w->from[j];
+        last += amps * w->to[j];
+        low += amps * w->from[j] * lagged(1 / m->rate[j], share, ef, w->h, SLOW_LAG);
+        charge += amps * w->once[j];
+    }
+    count_clamp(p, larger(first, last), charge, low, to);
+}
+
+/* Counts what a cluster does up to a moment. Its nets go on in one direction until then. */
+static void count_modes(nh_circuit *c, int k, nh_time to) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    cluster_state *s = &cluster_of(c)[k];
+    modal_state *m = modal_now(c, k);
+    nh_time from = s->counted;
+    decline w = decline_of(c, k, to);
+    double v0[NH_STATES], v1[NH_STATES];
+    for (int i = d->meters; i < d->meters + d->meter_count - d->rails; i++) {
+        const double *term = terms_of(c, k, i);
+        if (i < d->meters + d->magnitudes)
+            ever_of(c)[i] += both_ways(m, &w, term);
+        else if (i < d->meters + d->summed)
+            ever_of(c)[i] += integral_of(&w, term, m->terms);
+        else
+            peak_of(c)[i] = highest_volts(m, &w, term, peak_of(c)[i]);
+    }
+    for (int i = 0; i < d->nodes; i++) {
+        double area = m->goal[i] * w.h;
+        for (int j = 0; j < m->states; j++)
+            area += m->part[i][j] * w.once[j];
+        v0[i] = state_at(m, i, w.from);
+        v1[i] = state_at(m, i, w.to);
+        follow_net(c, k, d->at + i, nh_design.net_of[d->at + i], from, to, v0[i], v1[i], area);
+    }
+    for (int i = d->pins; i < d->pins + d->pin_count; i++) {
+        int pin = nh_design.cluster_pins[i];
+        const nh_pin_def *q = &nh_design.pin[pin];
+        double high = larger(v0[q->at - d->at], v1[q->at - d->at]);
+        if (q->supplied)
+            pin_of(c)[pin].over = larger(pin_of(c)[pin].over, high - x_of(c)[q->high]);
+        if (s->clamped && i < d->pins + d->guarded)
+            count_guard_modes(m, q->at - d->at, &pin_of(c)[pin], &w, to);
+    }
+    for (int i = d->watches; i < d->watches + d->watch_count; i++)
+        doubt(c, i, v1[nh_design.watch[i].at - d->at]);
+    for (int j = 0; j < m->states; j++)
+        m->left[j] = w.to[j];
+    s->counted = to;
+}
+
+/* Moves the last point of a cluster with modes to t. */
+static void bring_modes(nh_circuit *c, int k, nh_time t) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    cluster_state *s = &cluster_of(c)[k];
+    const modal_state *m = modal_now(c, k);
+    double share[NH_STATES], h = seconds(s->at, t), *x = x_of(c), *inner = inner_of(c);
+    if (t > s->counted)
+        count_modes(c, k, t);
+    find_shares(s, m, t, share);
+    take_out_modes(c, k, t);
+    for (int p = d->at + d->nodes; p < d->at + d->nodes + d->rails; p++) {
+        double charge = rail_of(c)[p].steady * h;
+        for (int j = 0; t > s->at && j < m->states; j++)
+            charge += pull_of(c)[NH_STATES * p + j] / m->rate[j] * (1 - share[j]);
+        settle_rail(c, p, s->at, t, charge);
+    }
+    for (int i = 0; t > s->at && i < d->nodes; i++)
+        x[d->at + i] = state_at(m, i, share);
+    for (int i = d->stores; t > s->at && i < d->stores + d->store_count; i++) {
+        const nh_element_def *e = &nh_design.element[nh_design.store[i]];
+        inner[i] = x[e->at[0]] - x[e->at[1]];
+    }
+    for (int i = d->nodes; t > s->at && i < m->states; i++)
+        inner[m->slot[i]] = state_at(m, i, share);
+    s->at = t;
+}
+
+/* How far the nets of a cluster are in the end from everything at which something switches. */
+static double margin_of(const nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    const modal_state *m = modal_now(c, k);
+    double least = ALWAYS;
+    for (int i = d->watches; i < d->watches + d->watch_count; i++) {
+        double goal = m->goal[nh_design.watch[i].at - d->at], up, down;
+        levels(c, i, x_of(c), cluster_of(c)[k].at, &up, &down);
+        least = smaller(least, smaller(fabs(goal - up), fabs(goal - down)));
+    }
+    for (int i = d->pins; i < d->pins + d->guarded; i++) {
+        const nh_pin_def *q = &nh_design.pin[nh_design.cluster_pins[i]];
+        double goal = m->goal[q->at - d->at];
+        least = smaller(least, fabs(goal - corner_of(q, BELOW, x_of(c))));
+        least = smaller(least, fabs(goal - corner_of(q, ABOVE, x_of(c))));
+    }
+    return least;
+}
+
+static void plan_modes(nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    cluster_state *s = &cluster_of(c)[k];
+    modal_state *m = modal_now(c, k);
+    settle_guards(c, k, x_of(c), LATE);
+    if (!m->formed || s->paths < 0)
+        form_modes(c, k);
+    find_parts(c, k);
+    m->turn = find_turn(c, k);
+    for (int p = d->at; p < d->at + d->nodes; p++) {
+        double v = x_of(c)[p], move = heading_of(c, k, p) - v;
+        leave_level(c, p, v, move > NH_STILL ? 1 : move < -NH_STILL ? -1 : 0, s->jumped);
+    }
+    s->jumped = false;
+    find_terms(c, k);
+    s->piece = NH_NEVER;
+    for (int p = d->at + d->nodes; p < d->at + d->nodes + d->rails; p++)
+        tell_modes(c, k, p);
+    if (s->guards || s->clamped)
+        find_clamps(c, k);
+    put_in_modes(c, k);
+    s->bend = earlier(m->turn, find_bend(c, k, NH_NEVER));
+    nh_time crossing = aim(c, k, s->at);
+    form_now(c, k)->margin = margin_of(c, k);
+    set_cluster_due(c, k, crossing);
 }
 
 /* ------------------------------------------------------------------ steps */
@@ -3744,6 +4739,10 @@ static void bring(nh_circuit *c, int k, nh_time t) {
     cluster_state *s = &cluster_of(c)[k];
     int first = d->at + d->nodes + d->coils;
     nh_time from = s->at;
+    if (s->several) {
+        bring_modes(c, k, t);
+        return;
+    }
     if (s->closed) {
         count_closed(c, k, t);
         take_out(c, k, t, s->left);
@@ -3751,7 +4750,7 @@ static void bring(nh_circuit *c, int k, nh_time t) {
         x_of(c)[d->at] = s->goal + s->off;
         s->at = t;
         for (int p = first; p < first + d->rails; p++)
-            settle_decline(c, p, from, t, s->left);
+            settle_decline(c, p, from, t, piece_of(c)[p].swing * s->left);
         return;
     }
     bool resting = s->end == NH_NEVER;
@@ -4514,25 +5513,32 @@ static void choose_way(nh_circuit *c, int k) {
         for (int p = d->at; p < d->at + d->nodes; p++)
             s->fed |= nh_design.net_of[p] >= 0 && is_fed(c, nh_design.net_of[p]);
     }
-    bool closed = d->simple && s->ideal && !s->moving && !s->fed && !s->joined;
-    if (closed == s->closed)
+    bool free = !s->moving && !s->fed && !s->joined, simple = d->simple && s->ideal;
+    bool closed = free && (simple || (d->states && s->constant)), several = closed && !simple;
+    if (closed == s->closed && several == s->several)
         return;
-    s->closed = closed;
+    double *x = x_of(c);
     drop_forms(c, k);
-    hand_over(c, k);
+    for (int i = d->stores; i < d->stores + d->store_count; i++) {
+        /* A single net does not follow what is inside its capacitors. */
+        const nh_element_def *e = &nh_design.element[nh_design.store[i]];
+        if (s->closed && !s->several)
+            inner_of(c)[i] = x[e->at[0]] - x[e->at[1]];
+        took_of(c)[i] = 0;
+    }
+    s->several = several;
+    if (closed != s->closed) {
+        s->closed = closed;
+        hand_over(c, k);
+    }
     for (int m = d->meters; m < d->meters + d->meter_count; m++)
         reading_of(c)[m] = reading_of(c)[c->meters + m] = 0;
     s->end = s->bend = s->piece = NH_NEVER;
     s->doubtful = true;
     start_anew(s);
-    double *x = x_of(c);
-    for (int p = d->at + 1; closed && p < d->at + 1 + d->rails; p++)
+    int first = d->at + d->nodes + d->coils;
+    for (int p = first; closed && p < first + d->rails; p++)
         x[p] = tap_of(c)[nh_design.tap_of[p]].seen;
-    for (int i = d->stores; !closed && i < d->stores + d->store_count; i++) {
-        const nh_element_def *e = &nh_design.element[nh_design.store[i]];
-        inner_of(c)[i] = x[e->at[0]] - x[e->at[1]];
-        took_of(c)[i] = 0;
-    }
 }
 
 static void plan_closed(nh_circuit *c, int k) {
@@ -4602,7 +5608,9 @@ static void plan(nh_circuit *c) {
         }
         s->stale = false;
         choose_way(c, k);
-        if (s->closed)
+        if (s->several)
+            plan_modes(c, k);
+        else if (s->closed)
             plan_closed(c, k);
         else
             plan_steps(c, k);
