@@ -192,7 +192,7 @@ pub fn tables(s: &Show) -> Value {
         "steps": s.plan.as_ref().unwrap().steps.iter().map(|x| step(d, &x.action)).collect::<Vec<_>>(),
         "faults": faults(s.coverage.as_ref().unwrap()),
         "missed": missed(d, s.coverage.as_ref().unwrap()),
-        "gaps": gaps(d),
+        "gaps": gaps(s),
     })
 }
 
@@ -396,27 +396,34 @@ fn missed(d: &Design, c: &Coverage) -> Vec<String> {
     c.faults.iter().filter(|f| f.1.is_none()).map(|f| row(&f.0)).collect()
 }
 
-fn gaps(d: &Design) -> Vec<&'static str> {
+/// Titles, and how many of what the sentence below speaks of.
+fn gaps(s: &Show) -> Vec<(&'static str, String)> {
+    let d = &s.design;
+    let (by_hand, placed): (Vec<_>, Vec<_>) = d.real_parts().partition(|(_, p)| p.source.by_hand);
+    let copper = placed.iter().filter(|(id, _)| d.def(*id).class == PartClass::TestPoint).count();
     // The slots of the socket are 0.6 mm wide, where pages of the factory disagree.
-    let narrow = d.real_parts().flat_map(|(id, _)| &d.footprint(id).pads).any(|p| p.drill.is_some_and(|(w, h)| w != h && w.min(h) == 0.6));
-    let by_hand = d.real_parts().any(|(_, p)| p.source.by_hand);
+    let slots =
+        d.real_parts().flat_map(|(id, _)| &d.footprint(id).pads).filter(|p| p.drill.is_some_and(|(w, h)| w != h && w.min(h) == 0.6));
+    let missed = s.coverage.as_ref().unwrap().faults.iter().filter(|f| f.1.is_none()).count();
+    let counted = |title, n: usize| (n > 0).then(|| (title, if n == 1 { "one".to_string() } else { n.to_string() }));
+    let always = |title| Some((title, String::new()));
     [
-        ("Situations nobody described", true),
-        ("Real parts", true),
-        ("How the machine turns the parts", true),
-        ("Narrow slots", narrow),
-        ("Work by hand", by_hand),
-        ("Mistakes the factory test misses", true),
-        ("Real temperatures", true),
-        ("Radio emissions", true),
-        ("Sparks into ground contacts", true),
-        ("How the enclosure fits", true),
-        ("Years of use", true),
-        ("Permission to sell it", true),
-        ("Prices", true),
+        counted("Situations nobody described", s.runs.len()),
+        always("Real parts"),
+        counted("How the machine turns the parts", placed.len() - copper),
+        counted("Narrow slots", slots.count()),
+        counted("Work by hand", by_hand.len()),
+        counted("Mistakes the factory test misses", missed),
+        always("Real temperatures"),
+        always("Radio emissions"),
+        always("Sparks into ground contacts"),
+        always("How the enclosure fits"),
+        always("Years of use"),
+        always("Permission to sell it"),
+        always("Prices"),
     ]
     .into_iter()
-    .filter_map(|(text, there)| there.then_some(text))
+    .flatten()
     .collect()
 }
 

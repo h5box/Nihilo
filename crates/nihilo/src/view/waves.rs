@@ -247,18 +247,19 @@ pub struct Eye {
 }
 
 /// `lines` are the recordings of the net, each with the edges to show.
-pub fn eye(net: NetId, lines: &[(&[Point], Vec<Edge>)], bit: f64, levels: Levels) -> Option<Eye> {
+pub fn eye(net: NetId, lines: &[(&Wave, Vec<Edge>)], bit: f64, levels: Levels) -> Option<Eye> {
     let total: usize = lines.iter().map(|(_, e)| e.len()).sum();
     if total == 0 {
         return None;
     }
-    let (low, high) = lines.iter().map(|(p, _)| range(p)).fold((f64::INFINITY, f64::NEG_INFINITY), |a, b| (a.0.min(b.0), a.1.max(b.1)));
+    let (low, high) =
+        lines.iter().map(|(w, _)| range(&w.points)).fold((f64::INFINITY, f64::NEG_INFINITY), |a, b| (a.0.min(b.0), a.1.max(b.1)));
     let border = ((high - low) * 0.05).max(1e-3);
     let (from, to) = (low - border, high + border);
     let mut cells = Cells::new(from, to);
-    for (points, edges) in lines {
+    for (wave, edges) in lines {
         for e in edges {
-            cells.trace(points, e, bit);
+            cells.trace(&wave.points, e, bit);
         }
     }
     let (columns, rows, cells) = (COLUMNS, ROWS, blob(&cells.shades()));
@@ -443,11 +444,11 @@ mod tests {
 
     #[test]
     fn an_open_eye() {
-        let points = line(&[0x55; 40], 115_200.0, 0.001);
-        let e = eye(3, &[(&points, edges(&points, LOGIC))], 1.0 / 115_200.0, LOGIC).unwrap();
+        let wave = Wave { net: 3, points: line(&[0x55; 40], 115_200.0, 0.001) };
+        let e = eye(3, &[(&wave, edges(&wave.points, LOGIC))], 1.0 / 115_200.0, LOGIC).unwrap();
         assert_eq!(e.edges, 400);
-        assert!(eye(3, &[(&points, Vec::new())], 1e-5, LOGIC).is_none());
-        assert_eq!(period(&points, LOGIC).map(|t| (t * 1e8).round()), Some(1736.0));
+        assert!(eye(3, &[(&wave, Vec::new())], 1e-5, LOGIC).is_none());
+        assert_eq!(period(&wave.points, LOGIC).map(|t| (t * 1e8).round()), Some(1736.0));
     }
 
     /// The same as `Cells`, one column of one edge after the other.
