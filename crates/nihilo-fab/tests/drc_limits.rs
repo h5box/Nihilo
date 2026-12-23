@@ -222,8 +222,11 @@ fn what_the_factory_cannot_make_of_a_package() {
     // The ring of a round pad, and of an oblong one with a round hole and with a slot.
     limit("F014", 0.18, |b, ring| b.extra(PadKind::Tht, place, (1.4, 1.4), Some((1.4 - 2.0 * ring, 1.4 - 2.0 * ring))));
     limit("F014", 0.18, |b, ring| b.extra(PadKind::Tht, place, (2.4, 1.4), Some((1.4 - 2.0 * ring, 1.4 - 2.0 * ring))));
-    limit("F014", 0.18, |b, ring| b.extra(PadKind::Tht, place, (2.4, 1.4), Some((2.0, 1.4 - 2.0 * ring))));
+    limit("F014", 0.18, |b, ring| b.extra(PadKind::Tht, place, (3.0, 1.4), Some((2.6, 1.4 - 2.0 * ring))));
+    limit("F014", 0.15, |b, hole| b.extra(PadKind::Tht, place, (1.0, 1.0), Some((hole, hole))));
     limit("F014", 0.5, |b, slot| b.extra(PadKind::Tht, place, (2.4, 1.4), Some((1.4, slot))));
+    limit("F014", 1.2, |b, long| b.extra(PadKind::Tht, place, (2.4, 1.4), Some((long, 0.6))));
+    limit("F014", 1.2, |b, long| b.extra(PadKind::Tht, place, (1.4, 2.4), Some((0.6, long))));
     limit("F014", 0.5, |b, hole| b.extra(PadKind::Npth, place, (hole, hole), Some((hole, hole))));
     limit("F014", 1.0, |b, slot| b.extra(PadKind::Npth, place, (2.4, slot), Some((2.4, slot))));
     limit("F014", 0.25, |b, width| b.extra(PadKind::Smd, place, (width, 1.0), None));

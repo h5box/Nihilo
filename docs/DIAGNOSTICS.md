@@ -455,10 +455,10 @@ net as well: two vias side by side are one too many.
 ### F014 - Copper too narrow
 
 Narrower than the rules or the factory allow: a track, the hole, size or ring of a via, the
-ring around the hole of a pad, a slot. Or a neck, where two pieces of one net meet with less
-than the width of a track: the round end of a track that only touches the rim of its pad, an
-area squeezed between two others. Let the end of a track lie inside the pad; widen or close a
-neck. Rings, slots and pads come from the package of the part.
+hole or slot of a pad and the ring around it. Or a neck, where two pieces of one net meet with
+less than the width of a track: the round end of a track that only touches the rim of its pad,
+an area squeezed between two others. Let the end of a track lie inside the pad; widen or close
+a neck. Holes, slots and pads come from the package of the part.
 
 ### F015 - A net is in pieces
 

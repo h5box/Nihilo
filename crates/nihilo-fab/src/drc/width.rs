@@ -10,7 +10,10 @@ use nihilo_ir::*;
 pub const NECK_MM: f64 = 0.002;
 /// Limits of the factory that no rule of the source covers.
 const RING_MM: f64 = 0.18;
+const PLATED_HOLE_MM: f64 = 0.15;
 const PLATED_SLOT_MM: f64 = 0.5;
+/// How many times longer than wide a plated slot is at least.
+const SLOT_LENGTH: f64 = 2.0;
 const PLAIN_HOLE_MM: f64 = 0.5;
 const PLAIN_SLOT_MM: f64 = 1.0;
 const SURFACE_PAD_MM: f64 = 0.25;
@@ -104,18 +107,23 @@ pub fn packages(s: &Scene, out: &mut Faults) {
 
 /// What the factory cannot make of a pad: the end of a sentence, what it is, what it must be.
 fn pad_fault(pad: &Pad) -> Option<(String, f64, f64)> {
-    let narrow = pad.w.min(pad.h);
-    let (is, must, what) = match (pad.kind, pad.drill) {
+    let all = match (pad.kind, pad.drill) {
         (PadKind::Npth, hole) => {
             let (w, h) = hole.unwrap_or((pad.w, pad.h));
-            let must = if w == h { PLAIN_HOLE_MM } else { PLAIN_SLOT_MM };
-            (w.min(h), must, " is {} mm wide")
+            vec![(" is {} mm wide", w.min(h), if w == h { PLAIN_HOLE_MM } else { PLAIN_SLOT_MM })]
         }
-        (PadKind::Tht, Some((w, h))) if w != h && w.min(h) < PLATED_SLOT_MM - EPS_MM => (w.min(h), PLATED_SLOT_MM, " has a slot of {} mm"),
-        (PadKind::Tht, Some(hole)) => (ring(pad, hole), RING_MM, " has a ring of {} mm around its hole"),
-        _ => (narrow, SURFACE_PAD_MM, " is {} mm wide"),
+        (PadKind::Tht, Some((w, h))) if w == h => {
+            vec![(" has a hole of {} mm", w, PLATED_HOLE_MM), (" has a ring of {} mm around its hole", ring(pad, (w, h)), RING_MM)]
+        }
+        (PadKind::Tht, Some((w, h))) => vec![
+            (" has a slot {} mm wide", w.min(h), PLATED_SLOT_MM),
+            (" has a slot {} mm long, less than twice its width", w.max(h), SLOT_LENGTH * w.min(h)),
+            (" has a ring of {} mm around its slot", ring(pad, (w, h)), RING_MM),
+        ],
+        _ => vec![(" is {} mm wide", pad.w.min(pad.h), SURFACE_PAD_MM)],
     };
-    (is < must - EPS_MM).then(|| (what.replace("{}", &short(is)), is, must))
+    let (what, is, must) = all.into_iter().find(|(_, is, must)| *is < must - EPS_MM)?;
+    Some((what.replace("{}", &short(is)), is, must))
 }
 
 /// Copper around the hole of a pad where there is least. Hole and pad share their
