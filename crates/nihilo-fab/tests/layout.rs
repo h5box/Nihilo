@@ -98,15 +98,13 @@ fn lights_of_a_chain_stand_in_a_row() {
 
 #[test]
 fn cables_come_to_the_edge() {
-    for name in ["bare", "thermometer"] {
+    for name in ["bare", "thermometer", "two-chips"] {
         let d = device(name);
         let l = laid_out(name, &d, 2);
         for p in l.placements.iter().filter(|p| d.def(p.part).class == PartClass::Connector) {
             let b = place::rect(p, &d.footprint(p.part).courtyard).bounds();
-            // How far all of it is from the closest edge, with its longer side along it.
-            let far = [b.max.0, d.board.width_mm - b.min.0, b.max.1, d.board.height_mm - b.min.1];
-            let (deep, short) = (far.into_iter().fold(f64::INFINITY, f64::min), (b.max.0 - b.min.0).min(b.max.1 - b.min.1));
-            assert!(deep < short + 1.0, "{name}: {}", d.parts[p.part].path);
+            let away = [b.min.0, d.board.width_mm - b.max.0, b.min.1, d.board.height_mm - b.max.1];
+            assert!(away.iter().any(|mm| *mm < 1.0), "{name}: {} {away:?}", d.parts[p.part].path);
         }
     }
 }
