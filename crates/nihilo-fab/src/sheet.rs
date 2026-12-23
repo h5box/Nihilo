@@ -202,8 +202,6 @@ impl<'a> Sheet<'a> {
             true => "0.3 mm / (0.4/0.45 mm)".into(),
             false => format!("the one for holes of {} mm in {} mm; it costs extra", number(hole), number(pad)),
         };
-        let mut color = b.color.clone();
-        color[..1].make_ascii_uppercase();
         p.say("Choose this, and leave every field that is not in the table as it is.");
         let rows = [
             ("Base Material", "FR-4".into()),
@@ -213,7 +211,7 @@ impl<'a> Sheet<'a> {
             ("Different Design", "1".into()),
             ("Delivery Format", "Single PCB".into()),
             ("PCB Thickness", format!("{} mm", number(b.thickness_mm))),
-            ("PCB Color", color),
+            ("PCB Color", capital(&b.color)),
             ("Silkscreen", if b.color == "white" { "Black".into() } else { "White".into() }),
             ("Material Type", "FR4 TG135".into()),
             ("Surface Finish", format!("**{surface}**. The page comes with OSP, which is wrong here")),
@@ -487,8 +485,8 @@ impl<'a> Sheet<'a> {
         p.table(["position", "USD", "how it comes about"], self.bill().1);
         p.say(
             "Shipping, customs and taxes come on top. As a measure: 5 boards of 100 x 100 mm to the United States by UPS were estimated at \
-             26 USD, 100 of them at 55 USD. Add a few spare pieces of small parts, because machines lose some. Does the page ask for much \
-             more? See which position it is before you go on. Often a field of the steps above is set differently.",
+             26 USD, 100 of them at 55 USD. The factory also takes a few pieces more of small parts, because machines lose some. Does the \
+             page ask for much more? See which position it is before you go on. Often a field of the steps above is set differently.",
         );
         if self.o.devices != self.d.limits.quantity {
             p.say(format!(
@@ -775,6 +773,11 @@ fn side_name(side: Layer) -> &'static str {
         Layer::Top => "component side",
         Layer::Bottom => "solder side",
     }
+}
+
+fn capital(word: &str) -> String {
+    let mut letters = word.chars();
+    letters.next().map_or(String::new(), |first| first.to_uppercase().collect::<String>() + letters.as_str())
 }
 
 fn many(n: u32, word: &str) -> String {

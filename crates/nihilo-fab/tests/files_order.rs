@@ -336,3 +336,29 @@ fn awkward_names() {
     assert!(s.text.starts_with("# How to order a | b # c 0.1.0\n"), "{}", s.text.lines().next().unwrap());
     assert!(s.text.contains("`electronics/a-b-c-gerber.zip`"));
 }
+
+/// Boards nobody would order; the sheet must still be one that can be read.
+#[test]
+fn odd_boards() {
+    let (d, l) = crowd(300);
+    let s = Read::new(order_sheet(&d, &l, 30));
+    assert_eq!(s.choice("Switch on the assembly", "side"), "Both Sides");
+    assert!(s.flat("Compare the placement").contains("lie along their two pads: C1, C2, C3"));
+
+    // A layout that has no place for anything yet.
+    let d = &sentinel_board().0;
+    let s = Read::new(order_sheet(d, &Layout::default(), 5));
+    assert!(s.text.contains("You buy and solder all parts yourself"));
+    assert!(cost(d, &Layout::default(), 0.0, 5).total_usd > 0.0);
+
+    // Nothing is asked for: one is the least.
+    let (d, l) = lantern_board();
+    let s = Read::new(order_sheet(d, l, 0));
+    assert!(s.text.contains("for 1 device ") && s.text.contains("3 bare boards are left over"), "{}", s.text);
+
+    let mut d = bare(700.0, 20.0, 0.0);
+    (d.board.color, d.board.thickness_mm, d.board.copper_um) = (String::new(), 1.55, 70.0);
+    let s = Read::new(order_sheet(&d, &Layout::default(), 5));
+    let open = s.flat("What nobody has verified");
+    assert!(open.contains("Whether there are boards of 1.55 mm") && open.contains("copper of 70 um"), "{open}");
+}
