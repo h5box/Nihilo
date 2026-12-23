@@ -106,7 +106,7 @@ fn samples(d: &Design, m: &Metric, runs: &[SimReport]) -> Vec<(f64, f64)> {
                 Metric::Ripple { net } => {
                     let s = &n.nets[*net];
                     let swing = s.settled_at.map_or(f64::INFINITY, |_| s.settled_max_volts - s.settled_min_volts);
-                    Some(swing).filter(|_| !story.is_some_and(|s| shakes_supply(d, s)))
+                    (!story.is_some_and(|s| shakes_supply(d, s))).then_some(swing)
                 }
             };
             out.extend(value.map(|v| (v, r.seconds)));
