@@ -10,8 +10,12 @@ use std::fmt::Write;
 
 const VT: f64 = 25.69e-3;
 const LEAST_OHMS: f64 = 1e-3;
+/// V by which any voltage may be off.
+const NOBODY_KNOWS: f64 = 1e-5;
 /// Time constant of the low-pass for peaks, s.
 const LAG: f64 = 1e-6;
+/// Time is counted in these, s.
+const SHORTEST: f64 = 1e-12;
 
 /// A current or a power over time.
 #[derive(Clone, Default)]
@@ -29,9 +33,10 @@ struct Flow {
 
 impl Flow {
     /// It goes in a straight line from a to b within h seconds, or on another one that
-    /// is as likely.
+    /// is as likely. Nobody sees what happens within the shortest time there is.
     fn goes(&mut self, a: f64, b: f64, h: f64, lag: f64, other: [f64; 2]) {
-        let doubt = ((other[0] - a).abs() + (other[1] - b).abs()) / 2.0;
+        let hidden = if h < 1.5 * SHORTEST { (b - a).abs() } else { 0.0 };
+        let doubt = ((other[0] - a).abs() + (other[1] - b).abs() + hidden) / 2.0;
         self.doubt = doubt + (self.doubt - doubt) * (-h / lag).exp();
         self.doubt_sum += doubt * h;
         self.doubt_peak = self.doubt_peak.max(self.doubt);
@@ -99,7 +104,8 @@ struct Books<'a> {
     inner: Vec<f64>,
     amps: Vec<Flow>,
     watts: Vec<Flow>,
-    volts: Vec<f64>,
+    /// The highest, and by how much that may be wrong.
+    volts: Vec<(f64, f64)>,
     stage: Vec<Flow>,
     clamp: Vec<Flow>,
     over: Vec<f64>,
@@ -126,11 +132,11 @@ fn junction(v: f64, is: f64, n: f64, rs: f64) -> f64 {
 }
 
 /// The lone element of a part, of which the values are known.
-struct Values<'v>(&'v dyn Fn(&str) -> f64);
+pub struct Values<'v>(pub &'v dyn Fn(&str) -> f64);
 
 impl Values<'_> {
     /// Current that flows at these voltages, from the first terminal on.
-    fn conducts(&self, kind: ElementKind, v: &[f64], celsius: f64) -> f64 {
+    pub fn conducts(&self, kind: ElementKind, v: &[f64], celsius: f64) -> f64 {
         let p = self.0;
         let across = v[0] - v[v.len() - 1];
         match kind {
@@ -230,21 +236,21 @@ impl Books<'_> {
         if self.fast { 1e-3 } else { 1e-4 }
     }
 
-    /// Voltages that are as likely: signals see a supply up to a band away, and each
-    /// other as precisely as equations are solved.
-    fn shifted(&self, v: &[f64]) -> Vec<f64> {
-        let nets = &self.device.design.nets;
-        let is_signal = |n: usize| nets.get(n).is_none_or(|n| n.kind == NetKind::Signal);
-        let off = |n: usize| if is_signal(n) { self.band() + 1e-5 * (n % 3) as f64 } else { 0.0 };
-        v.iter().enumerate().map(|(n, v)| v + off(n)).collect()
+    /// Voltages that are as likely as v: signals see a supply up to a band away and a
+    /// picosecond later, and nothing is known better than to 10 uV. `sign` is 1 or -1.
+    fn shifted(&self, v: &[f64], sign: f64, later: &[f64]) -> Vec<f64> {
+        let design = &self.device.design;
+        let is_signal = |n: usize| design.nets.get(n).is_none_or(|n| n.kind == NetKind::Signal);
+        let off = |n: usize| if is_signal(n) { self.band() + later[n] } else { 0.0 } + NOBODY_KNOWS * (1 + n % 3) as f64;
+        v.iter().enumerate().map(|(n, v)| if n == design.ground { *v } else { v + sign * off(n) }).collect()
     }
 
     /// Everything goes on from the voltages a at time t to the voltages b.
     fn interval(&mut self, a: &[f64], b: &[f64], t: f64, end: f64) {
         let h = end - t;
-        let around = [a, b, &self.shifted(a)[..], &self.shifted(b)[..]];
-        let mut sources = [0.0; 2];
-        let mut power = [0.0; 2];
+        let later: Vec<f64> = a.iter().zip(b).map(|(a, b)| (b - a).abs() * SHORTEST / h).collect();
+        let around = [a, b, &self.shifted(a, 1.0, &later)[..], &self.shifted(b, -1.0, &later)[..]];
+        let (mut sources, mut power) = ([0.0; 4], [0.0; 4]);
         for id in 0..self.device.design.parts.len() {
             if self.is_chip(id) {
                 self.chip(id, around, h);
@@ -255,7 +261,7 @@ impl Books<'_> {
                 let amps = self.element(id, &e, around, t, h);
                 if e.kind == ElementKind::Supply && self.part(id).1.class == nihilo_ir::PartClass::Harness {
                     let volts = self.world.params[self.device.numbers.param(&self.device.design, id, &e.name, "volts").unwrap()];
-                    for (i, at) in [t, end].into_iter().enumerate() {
+                    for (i, at) in [t, end, t, end].into_iter().enumerate() {
                         sources[i] -= amps[i];
                         power[i] -= amps[i] * volts.at(at);
                     }
@@ -264,15 +270,15 @@ impl Books<'_> {
         }
         for (net, what) in self.world.injected.iter().enumerate() {
             if let Injected::Source { volts, ohms } = *what {
-                for (i, v) in [a[net], b[net]].into_iter().enumerate() {
+                for (i, v) in around.iter().map(|v| v[net]).enumerate() {
                     let amps = (volts - v) / ohms.max(LEAST_OHMS);
                     sources[i] += amps;
                     power[i] += amps * v;
                 }
             }
         }
-        self.sources.goes(sources[0], sources[1], h, LAG, sources);
-        self.power.goes(power[0], power[1], h, LAG, power);
+        self.sources.goes(sources[0], sources[1], h, LAG, [sources[2], sources[3]]);
+        self.power.goes(power[0], power[1], h, LAG, [power[2], power[3]]);
     }
 
     /// Current and heat of an element that remembers nothing.
@@ -283,8 +289,8 @@ impl Books<'_> {
         [amps, amps * volts]
     }
 
-    /// Returns the current at the beginning and at the end.
-    fn element(&mut self, id: PartId, e: &Element, around: [&[f64]; 4], t: f64, h: f64) -> [f64; 2] {
+    /// Returns the current at the beginning and at the end, and what is as likely.
+    fn element(&mut self, id: PartId, e: &Element, around: [&[f64]; 4], t: f64, h: f64) -> [f64; 4] {
         let ends = |v: &[f64]| -> Vec<f64> {
             let node = |n: &Node| if let Node::Pin(pin) = n { self.at(v, id, *pin) } else { unreachable!("no node inside") };
             e.nodes.iter().map(node).collect()
@@ -293,7 +299,7 @@ impl Books<'_> {
         if matches!(e.kind, ElementKind::Diode | ElementKind::Nmos | ElementKind::Pmos) {
             // An exponential current: what a step may be off matters.
             for (i, v) in at[2..].iter_mut().flat_map(|v| v.iter_mut().enumerate()) {
-                *v += 5.0 * self.band() * i as f64;
+                *v += self.band() * i as f64;
             }
         }
         let across = |v: &[f64]| v[0] - v[v.len() - 1];
@@ -304,32 +310,41 @@ impl Books<'_> {
                 let (farads, esr, half) = (value("farads"), value("esr"), value("v_half"));
                 let was = self.inner[id];
                 let charge = |v: f64| if half > 0.0 { farads * half * (v / half).atan() } else { farads * v };
-                let now = if esr > 0.0 {
+                let (mut now, mut heat) = (last, 0.0);
+                if esr > 0.0 {
+                    // Across the resistance there are lags + jumps e^(-t / tau).
                     let tau = esr.max(1e-9) * if half > 0.0 { farads / (1.0 + (was / half).powi(2)) } else { farads };
-                    let slope = (last - first) / h;
-                    last - slope * tau + (was - first + slope * tau) * (-h / tau).exp()
-                } else {
-                    last
-                };
+                    let lags = (last - first) / h * tau;
+                    let (jumps, gone) = (first - was - lags, -(-h / tau).exp_m1());
+                    now = last - lags - jumps * (1.0 - gone);
+                    let twice = -(-2.0 * h / tau).exp_m1();
+                    heat = (lags * lags * h + 2.0 * lags * jumps * tau * gone + jumps * jumps * tau / 2.0 * twice) / esr.max(1e-9) / h;
+                }
                 let amps = (charge(now) - charge(was)) / h;
                 self.inner[id] = now;
                 // What the others take from a supply is settled a band at a time.
                 let on_supply = e.nodes.iter().any(|n| matches!(n, Node::Pin(pin) if self.is_supply(id, *pin)));
-                let other = amps + if on_supply { self.band() / (esr + h / farads) } else { 0.0 };
-                [amps, amps, other, other].map(|amps| [amps, esr * amps * amps])
+                let off = if on_supply { self.band() / (esr + h / farads) } else { 0.0 };
+                let hidden = if h < 1.5 * SHORTEST { heat } else { 0.0 };
+                let (at_least, at_most) = ([amps, heat], [amps + off, heat + hidden + esr * off * (2.0 * amps.abs() + off)]);
+                [at_least, at_least, at_most, at_most]
             }
             ElementKind::Inductor => {
                 let (henries, dcr, was) = (value("henries").max(1e-12), value("dcr"), self.inner[id]);
                 let now = was + ((first + last) / 2.0 - dcr * was) * h / henries / (1.0 + dcr * h / henries / 2.0);
                 self.inner[id] = now;
-                [was, now, was, now].map(|amps| [amps, dcr * amps * amps])
+                let off = self.band() / 10.0 / dcr.max(1e-3);
+                [was, now, was + off, now + off].map(|amps| [amps, dcr * amps * amps])
             }
             _ => [0, 1, 2, 3].map(|i| self.conducts(id, e, &at[i], t + if i % 2 == 0 { 0.0 } else { h })),
         };
         self.amps[id].goes(from[0], to[0], h, LAG, [other_from[0], other_to[0]]);
         self.watts[id].goes(from[1], to[1], h, LAG, [other_from[1], other_to[1]]);
-        self.volts[id] = self.volts[id].max(first.abs()).max(last.abs());
-        [from[0], to[0]]
+        // Who sees a supply learns of a jump a picosecond later.
+        let jump = if h < 1.5 * SHORTEST { (last - first).abs() } else { 0.0 };
+        self.volts[id].0 = self.volts[id].0.max(first.abs()).max(last.abs());
+        self.volts[id].1 = self.volts[id].1.max(jump);
+        [from[0], to[0], other_from[0], other_to[0]]
     }
 
     /// What enters a chip with a supply pin and pins with the usual stages, pulls and
@@ -387,7 +402,7 @@ impl Books<'_> {
         self.watts[id].goes(from.1, to.1, h, LAG, [other_from.1, other_to.1]);
         for v in &around[..2] {
             let high = self.at(v, id, supply);
-            self.volts[id] = self.volts[id].max((high - self.at(v, id, ground)).abs());
+            self.volts[id].0 = self.volts[id].0.max((high - self.at(v, id, ground)).abs());
             for (pin, _) in cells(def) {
                 let number = self.number(id, pin);
                 self.over[number] = self.over[number].max(self.at(v, id, pin) - high);
@@ -431,7 +446,7 @@ impl Books<'_> {
             let charge = if self.is_chip(id) { amps.sum } else { amps.magnitude };
             enter(format!("{} charge", part.path), seen.coulombs, charge, 1e-3 * amps.magnitude + 1e-13 + amps.doubt_sum);
             enter(format!("{} amps", part.path), seen.peak_amps, amps.peak, 1e-7 + amps.doubt_peak);
-            enter(format!("{} volts", part.path), seen.peak_volts, self.volts[id], 2e-3);
+            enter(format!("{} volts", part.path), seen.peak_volts, self.volts[id].0, 2e-3 + self.volts[id].1);
             enter(format!("{} heat", part.path), seen.joules, watts.sum, 1e-13 + watts.doubt_sum);
             enter(format!("{} watts", part.path), seen.peak_watts, watts.peak, 1e-7 + watts.doubt_peak);
         }
@@ -448,9 +463,10 @@ impl Books<'_> {
             }
         }
         let [coulombs, peak, joules] = run.supply();
-        enter("sources charge".into(), coulombs, self.sources.sum, 1e-3 * self.sources.magnitude + 1e-13);
-        enter("sources amps".into(), peak, self.sources.peak, 1e-7);
-        enter("sources energy".into(), joules, self.power.sum, 1e-3 * self.power.magnitude + 1e-13);
+        let (sources, power) = (&self.sources, &self.power);
+        enter("sources charge".into(), coulombs, sources.sum, 1e-3 * sources.magnitude + 1e-13 + sources.doubt_sum);
+        enter("sources amps".into(), peak, sources.peak, 1e-7 + sources.doubt_peak);
+        enter("sources energy".into(), joules, power.sum, 1e-3 * power.magnitude + 1e-13 + power.doubt_sum);
         all
     }
 }
@@ -514,7 +530,7 @@ pub fn check(case: &Case, fidelity: &str) -> Result<Vec<Entry>, String> {
         inner: vec![0.0; parts],
         amps: vec![Flow::default(); parts],
         watts: vec![Flow::default(); parts],
-        volts: vec![0.0; parts],
+        volts: vec![(0.0, 0.0); parts],
         stage: vec![Flow::default(); pins],
         clamp: vec![Flow::default(); pins],
         over: vec![f64::NEG_INFINITY; pins],
@@ -537,7 +553,7 @@ pub fn check(case: &Case, fidelity: &str) -> Result<Vec<Entry>, String> {
         }
     }
     if std::env::var("NIHILO_SHOW").is_ok() {
-        println!("{} {fidelity}", device.program().display());
+        println!("{} {fidelity}\n{}{end} end", device.program().display(), case.script.text());
     }
     Ok(books.compare(&run, &times, &volts))
 }

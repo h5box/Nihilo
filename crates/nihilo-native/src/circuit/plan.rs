@@ -155,7 +155,7 @@ pub struct Load {
 /// In the order in which the meters of a cluster stand.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum MeterKind {
-    /// Through the first element of a part.
+    /// Through the first element of a part, unless that is steep.
     Through(PartId),
     /// Into its supply pin.
     Amps(PartId),
@@ -165,6 +165,8 @@ pub enum MeterKind {
     Source,
     Power,
     Heat(PartId),
+    /// Through an element that is steep, by number.
+    Steep(usize),
     Volts(PartId),
     /// Current out of a supply node.
     Draw(NodeId),
@@ -174,6 +176,10 @@ impl MeterKind {
     /// Added up by the formula for charge.
     pub fn is_current(self) -> bool {
         self < MeterKind::Heat(0)
+    }
+    /// Its element, if it has one, is not steep.
+    pub fn is_gentle(self) -> bool {
+        self < MeterKind::Steep(0)
     }
     /// Added up over time.
     pub fn is_summed(self) -> bool {
@@ -640,10 +646,15 @@ impl<'d> Plan<'d> {
     fn find_meters(&mut self) {
         for (k, c) in self.clusters.iter().enumerate() {
             let mut kinds: BTreeSet<MeterKind> = c.rails.iter().map(|r| MeterKind::Draw(*r)).collect();
-            for e in &self.elements[c.elements.clone()] {
+            for (number, e) in c.elements.clone().map(|i| (i, &self.elements[i])) {
                 kinds.insert(MeterKind::Heat(e.part));
+                if e.is_steep() {
+                    kinds.insert(MeterKind::Steep(number));
+                } else if e.measured {
+                    kinds.insert(MeterKind::Through(e.part));
+                }
                 if e.measured {
-                    kinds.extend([MeterKind::Through(e.part), MeterKind::Volts(e.part)]);
+                    kinds.insert(MeterKind::Volts(e.part));
                 }
                 if (0..e.nodes.len()).any(|t| self.is_supply_terminal(e, t)) {
                     kinds.insert(MeterKind::Amps(e.part));
@@ -722,6 +733,10 @@ impl PlacedElement {
     pub fn bends(&self) -> bool {
         use ElementKind::*;
         matches!(self.kind, Capacitor | Diode | Nmos | Pmos | Ldo | Load)
+    }
+    /// The current grows exponentially with a voltage, somewhere.
+    pub fn is_steep(&self) -> bool {
+        matches!(self.kind, ElementKind::Diode | ElementKind::Nmos | ElementKind::Pmos)
     }
 }
 

@@ -293,7 +293,7 @@ typedef struct nh_element_def {
 } nh_element_def;
 
 /* What is measured in a cluster. The meters of a cluster stand in this order; the
- * first six kinds are added up over time. */
+ * first seven kinds are added up over time. */
 typedef enum {
     NH_THROUGH, /* A, magnitude of the current through the first element of the part */
     NH_AMPS,    /* A, all that enters the supply pin of the part */
@@ -301,6 +301,7 @@ typedef enum {
     NH_SOURCE,  /* A, delivered by supplies */
     NH_POWER,   /* W, delivered by supplies: such a current times their voltage */
     NH_HEAT,    /* W, in the part */
+    NH_STEEP,   /* A, magnitude of the current through a diode or a transistor */
     NH_VOLTS,   /* V, across the first element of the part, or its supply */
     NH_DRAW     /* A, leaves a supply node into this cluster; one for each of its rails */
 } nh_meter_kind;
@@ -327,7 +328,8 @@ typedef struct nh_cluster_def {
     int stores, store_count;
     int meters, meter_count;
     int magnitudes;           /* the first are NH_THROUGH, */
-    int currents, summed;     /* so many come before NH_HEAT, so many are added up over time */
+    int currents, powers;     /* so many come before NH_HEAT, so many before NH_STEEP, */
+    int summed;               /* so many are added up over time */
     int shared, shared_count; /* in nh_design.shared_meters: those of them whose gauge has others */
     int ties, tie_count;
     int watches, watch_count;

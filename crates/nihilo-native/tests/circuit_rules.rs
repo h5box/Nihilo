@@ -285,6 +285,28 @@ fn currents_of_protection() {
     }
 }
 
+/// A source of a milliohm goes straight to 5 V and back within 2 ms, past the 3.95 V at
+/// which the protection of a pin begins. The supply behind it has 10 milliohms.
+#[test]
+fn protection_on_a_slope() {
+    let mut b = two_chips();
+    b.source("slope", "OUT", 0.0, 0.001);
+    let d = Device::of(&b);
+    let (volts, p1) = (d.param("slope.e.volts"), d.pin("u1.P1"));
+    let mut s = Script::default();
+    s.at(1e-3, ramp(volts, 5.0, 2e-3)).at(2e-3, ramp(volts, 0.0, 3e-3));
+    let (most, span) = ((5.0 - 3.95) / 2.011, 2e-3 * (5.0 - 3.95) / 5.0);
+    let heat = span * (0.65 * most / 2.0 + 2.0 * most * most / 3.0);
+    for (fidelity, share) in [("fast", 0.02), ("exact", 5e-3)] {
+        let run = d.run(&measured(&s, 4e-3), &[fidelity]);
+        let pin = run.pin(p1);
+        close(&format!("{fidelity}: peak"), pin.clamp_amps, most, 1e-3);
+        close(&format!("{fidelity}: charge"), pin.clamp_coulombs, most * span / 2.0, share);
+        close(&format!("{fidelity}: over the supply"), pin.over_supply, 0.65 + 2.0 * most, 1e-3);
+        close(&format!("{fidelity}: heat"), run.part(d.part("u1")).joules, heat, share);
+    }
+}
+
 /// What still goes through the protection of a pin that pulls its net out of it: 8 V
 /// are switched off, 1 uF is left at 4.44 V.
 #[test]
@@ -405,6 +427,47 @@ fn peaks_go_on_when_steps_begin() {
         }
         close(&format!("{fidelity}: the output"), run.pin(d.pin("u1.P1")).drive_amps, 2.0 * amps, 5e-3);
         close(&format!("{fidelity}: its chip"), run.part(d.part("u1")).peak_amps, 2.0 * amps, 5e-3);
+    }
+}
+
+/// Voltages rise and fall in straight lines, whatever flows. The currents that run away
+/// with them are added up here in small pieces.
+#[test]
+fn currents_that_follow_a_voltage() {
+    let diode = [("is", 1e-9), ("n", 1.5), ("rs", 0.5)];
+    let transistor = [("vto", 1.6), ("kp", 0.4), ("lambda", 0.02), ("rds", 1.0)];
+    let (none, one) = (0.0, 1.0);
+    for (kind, params, most, drain) in
+        [(Diode, &diode[..], 0.7, none), (Nmos, &transistor[..], 3.0, one), (Pmos, &transistor[..], -3.0, -one)]
+    {
+        let mut b = Bench::new();
+        b.source("host", "A", 0.0, 0.001);
+        b.source("bench", "D", drain, 0.001);
+        let nets: &[&str] = if kind == Diode { &["A", "GND"] } else { &["D", "A", "GND"] };
+        let part = b.element("part", kind, nets, params);
+        let values = b.design.parts[part].elements[0].params.clone();
+        let d = Device::of(&b);
+        let (volts, from, span) = (d.param("host.e.volts"), 10e-6, 20e-6);
+        let mut s = Script::default();
+        s.at(from, ramp(volts, most, from + span)).at(from + span, ramp(volts, 0.0, from + 2.0 * span));
+        let (pieces, mut charge, mut heat, mut low, mut peak) = (40_000, 0.0, 0.0, 0.0, 0.0f64);
+        let h = 2.0 * span / pieces as f64;
+        for i in 0..pieces {
+            let share = 2.0 * (i as f64 + 0.5) / pieces as f64;
+            let source = most * if share < 1.0 { share } else { 2.0 - share };
+            let at = if kind == Diode { vec![source, 0.0] } else { vec![drain, source, 0.0] };
+            let amps = books::Values(&|name| values[name]).conducts(kind, &at, 25.0);
+            charge += amps.abs() * h;
+            heat += amps * at[0] * h;
+            low += (amps - low) * h / 1e-6;
+            peak = peak.max(low.abs());
+        }
+        for (fidelity, share) in [("fast", 1e-2), ("exact", 5e-3)] {
+            let run = d.run(&measured(&s, 60e-6), &[fidelity]).part(part);
+            close(&format!("{kind:?} {fidelity}: charge"), run.coulombs, charge, share);
+            close(&format!("{kind:?} {fidelity}: peak"), run.peak_amps, peak, share);
+            close(&format!("{kind:?} {fidelity}: heat"), run.joules, heat, share);
+        }
     }
 }
 
