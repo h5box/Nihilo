@@ -1,8 +1,9 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,21 +12,47 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
 jobs:
+  style:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang-format-18
+      - run: cargo fmt --check
+      - run: git ls-files '*.c' '*.h' | grep -v font8x8.h | xargs clang-format-18 --dry-run -Werror
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
   test:
+    name: ${{ matrix.part }}
     # The referees below are the versions of this release.
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: language and board
+            crates: -p nihilo-ir -p nihilo-lang -p nihilo-check -p nihilo-geom -p nihilo-fab
+          - part: simulator
+            crates: -p nihilo-native
+          - part: case, heat, attacks and production test
+            crates: -p nihilo-mech -p nihilo-physics -p nihilo-lab
+          - part: program and decompiler
+            crates: -p nihilo-decompile -p nihilo
     env:
-      CARGO_TERM_COLOR: always
       NIHILO_CLANG: clang-18
       NIHILO_PYTHON: ${{ github.workspace }}/.venv/bin/python
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Compiler and referees
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang-18 lld-18 clang-format-18 \
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 \
             ngspice qemu-user qemu-system-misc kicad kicad-demos gerbv poppler-utils
           python3 -m venv .venv
           .venv/bin/pip install cadquery-ocp==8.0.1.1.0 gerbonara==1.6.3 trimesh==5.2.6 numpy==2.5.5 \
@@ -33,13 +60,8 @@ jobs:
           sudo npm install --global playwright@1.63.0
           npx playwright@1.63.0 install --with-deps chromium
           echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
-          path: |
-            ~/.cargo/registry
-            target
+          path: ~/.cargo/registry
           key: cargo-${{ hashFiles('Cargo.lock') }}
-      - run: cargo fmt --check
-      - run: git ls-files '*.c' '*.h' | grep -v font8x8.h | xargs clang-format-18 --dry-run -Werror
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
+      - run: cargo test --locked --no-fail-fast ${{ matrix.crates }}
