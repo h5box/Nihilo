@@ -494,14 +494,14 @@ const SUPPLIED: f64 = 0.9;
 
 /// The edges of a net, without those that only follow a supply as it comes or
 /// goes: nobody listens then.
-fn edges_at_work<'a>(d: &Design, n: &'a NodeReport, net: NetId, levels: Levels) -> Option<(&'a [(f64, f64)], Vec<Edge>)> {
-    let wave = |net| n.waves.iter().find(|w| w.net == net).map(|w| &w.points[..]);
-    let points = wave(net)?;
-    let mut seen = edges(points, levels);
+fn edges_at_work<'a>(d: &Design, n: &'a NodeReport, net: NetId, levels: Levels) -> Option<(&'a Wave, Vec<Edge>)> {
+    let wave = |net| n.waves.iter().find(|w| w.net == net);
+    let of = wave(net)?;
+    let mut seen = edges(&of.points, levels);
     for (volts, supply) in supplies(d, net).into_iter().filter_map(|s| d.nets[s].volts.zip(wave(s))) {
-        seen.retain(|e| waves::at(supply, e.at) >= SUPPLIED * volts);
+        seen.retain(|e| waves::at(&supply.points, e.at) >= SUPPLIED * volts);
     }
-    Some((points, seen))
+    Some((of, seen))
 }
 
 /// What feeds the chips on a net, be it that a resistor stands between.

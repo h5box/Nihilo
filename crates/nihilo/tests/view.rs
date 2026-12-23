@@ -260,10 +260,12 @@ fn open_board() -> Show {
     ))
 }
 
+type Change = fn(&mut Show);
+
 /// Whatever does not hold is named and keeps the device from being ordered.
 #[test]
 fn only_what_holds_is_ready() {
-    let told = |change: fn(&mut Show)| {
+    let told = |change: Change| {
         let mut s = open_board();
         change(&mut s);
         let verdict = data(&page(&s.scene()))["verdict"].clone();
@@ -275,7 +277,7 @@ fn only_what_holds_is_ready() {
     assert_eq!(told(|s| s.design.limits.cost_usd = Some(s.cost.as_ref().unwrap().total_usd)), is(true, &[]));
     assert_eq!(told(|s| s.found.push(Diag::error("P001", "two tracks touch"))), is(false, &[]));
     assert_eq!(told(|s| s.package = false), is(false, &[]));
-    let cases: [(&str, fn(&mut Show)); 7] = [
+    let cases: [(&str, Change); 7] = [
         ("promises", |s| s.runs[0].checks[0].passed = false),
         ("attacks", |s| s.attacks.as_mut().unwrap().attacks[0].verdict = Verdict::Damaged),
         ("cost", |s| s.design.limits.cost_usd = Some(s.cost.as_ref().unwrap().total_usd - 0.01)),
@@ -398,8 +400,9 @@ fn eyes_wait_for_the_supply() {
         let eyes = data(&page(&s.scene()))["signals"]["eyes"].clone();
         eyes.as_array().unwrap().iter().map(|e| (e["net"].as_u64().unwrap(), e["edges"].as_u64().unwrap())).collect()
     };
-    let wave = |s: &mut Show, net: NetId, change: &dyn Fn(&mut Vec<(f64, f64)>)| {
-        s.runs[0].nodes[0].waves.iter_mut().filter(|w| w.net == net).for_each(|w| change(&mut w.points));
+    let wave = |s: &mut Show, net: NetId, change: fn(&mut Wave)| {
+        let waves = s.runs[0].nodes[0].waves.iter_mut();
+        waves.filter(|w| w.net == net).for_each(change);
     };
     // The chip that drives the second one is behind a resistor.
     for name in ["BUS_SCL", "link.P2"] {
@@ -407,11 +410,11 @@ fn eyes_wait_for_the_supply() {
         s.runs.truncate(1);
         let before = seen(&s);
         let (line, supply) = (net(&s, name), net(&s, "V3V3"));
-        wave(&mut s, line, &|p| drop(p.splice(..1, [(0.0, 0.0), (0.0006, 0.3), (0.0022, 3.1), (0.0028, 3.3)])));
+        wave(&mut s, line, |w| drop(w.points.splice(..1, [(0.0, 0.0), (0.0006, 0.3), (0.0022, 3.1), (0.0028, 3.3)])));
         assert!(before.iter().any(|e| e.0 == line as u64 && e.1 > 100), "{before:?}");
         assert_eq!(seen(&s), before, "{name}");
         // With the supply there from the beginning somebody has pulled the line up.
-        wave(&mut s, supply, &|p| p.iter_mut().take_while(|x| x.0 < 0.01).for_each(|x| x.1 = 3.3));
+        wave(&mut s, supply, |w| w.points.iter_mut().take_while(|x| x.0 < 0.01).for_each(|x| x.1 = 3.3));
         let one_more: Vec<(u64, u64)> = before.iter().map(|e| (e.0, e.1 + u64::from(e.0 == line as u64))).collect();
         assert_eq!(seen(&s), one_more, "{name}");
     }

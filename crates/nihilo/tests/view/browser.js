@@ -245,7 +245,10 @@ checks.tables = async (browser) => {
       steps: all("#test .steps li", (li) => text(li.querySelector("p"))),
       faults: all("#test .found li", (li) => ["label", "value"].map((c) => text(li.querySelector(`.${c}`)))),
       missed: all("#test .missed li"),
-      gaps: all("#gaps li strong"),
+      gaps: all("#gaps li", (li) => {
+        const many = /(\d+|one) (?=(parts?|slots?|possible|situations?)\b)/i.exec(text(li.querySelector("p")));
+        return [text(li.querySelector("strong")), many?.[1].toLowerCase() ?? ""];
+      }),
     };
   });
   for (const [name, wanted] of Object.entries(job.wanted)) {
@@ -780,15 +783,17 @@ checks.hands = async (browser) => {
   await page.emulateMedia({ colorScheme: "dark" });
   const paper = await page.evaluate(() => {
     dispatchEvent(new Event("beforeprint"));
-    const { canvas } = stage;
-    const copy = canvas.nextElementSibling;
-    const at = (x, y) => [...copy.getContext("2d").getImageData(x * canvas.width, y * canvas.height, 1, 1).data];
-    const seen = copy.matches("canvas") ? [at(0.02, 0.02), at(0.5, 0.5)] : [];
+    const copies = document.querySelectorAll("canvas.paper");
+    const seen = [...copies].map((copy) => {
+      const { width, height, data } = copy.getContext("2d").getImageData(0, 0, copy.width, copy.height);
+      const at = (x, y) => [...data.subarray(4 * (width * y + x)).subarray(0, 3)];
+      return [at(9, 9), at(width >> 1, height >> 1)];
+    });
     dispatchEvent(new Event("afterprint"));
     return { seen, left: document.querySelectorAll("canvas.paper").length };
   });
   await page.emulateMedia({ colorScheme: "light" });
-  const [around, board] = paper.seen.map(light);
+  const [around, board] = (paper.seen[0] ?? []).map(light);
   if (!(around > 750 && board < 600) || paper.left) wrong("the device on paper looks like", JSON.stringify(paper));
 
   // Another language keeps what one has chosen.
