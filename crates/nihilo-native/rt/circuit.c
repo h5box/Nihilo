@@ -1797,6 +1797,7 @@ typedef struct branch {
     double siemens, farads;
     double volts;                  /* of the far end */
     double drop;                   /* part of these that turns into heat */
+    double counts;                 /* -1 when `amps` counts what leaves the net, else 1 */
     int amps, heat, across, stage; /* meters, or -1 */
     int to;                        /* position of the far end */
 } branch;
@@ -1808,12 +1809,17 @@ static int branches(nh_circuit *c, int k, branch *out) {
     int n = 0;
     for (int i = d->elements; i < d->elements + d->element_count; i++) {
         const nh_element_def *e = &nh_design.element[i];
-        int far = e->at[0] == d->at ? e->at[1] : e->at[0];
+        bool first = e->at[0] == d->at;
+        int far = first ? e->at[1] : e->at[0];
         double value = card_of(c)[e->card];
         bool store = e->kind == NH_CAPACITOR;
+        /* An element is measured from its first node to its second, a part with a supply
+         * pin where current enters it, which is the far end. */
+        bool leaves = first && e->amps >= 0 && nh_design.meter[e->amps].kind == NH_THROUGH;
         out[n++] = (branch){.siemens = store ? 0 : value,
                             .farads = store ? value : 0,
                             .volts = x[far],
+                            .counts = leaves ? -1 : 1,
                             .amps = e->amps,
                             .heat = store ? -1 : e->heat,
                             .across = e->volts,
@@ -1825,6 +1831,7 @@ static int branches(nh_circuit *c, int k, branch *out) {
         out[n++] = (branch){.siemens = w->g,
                             .volts = x[w->to] + w->volts,
                             .drop = w->guard >= 0 ? w->volts : 0,
+                            .counts = 1,
                             .amps = w->amps,
                             .heat = w->heat,
                             .across = -1,
@@ -1870,8 +1877,10 @@ static void shape_form(nh_circuit *c, int k, int form) {
         rail[p] = (rail_state){0, 0, 0, 0};
     for (int i = 0; i < n; i++) {
         double w = b[i].volts - f->goal, g = b[i].siemens, i0 = g * w, i1 = b[i].farads / f->tau - g;
-        double shows[4][3] = {
-            {i0, i1, 0}, {i0 * (w - b[i].drop), i1 * (w - b[i].drop) - i0, -i1}, {w, -1, 0}, {i0, i1, 0}};
+        double shows[4][3] = {{i0 * b[i].counts, i1 * b[i].counts, 0},
+                              {i0 * (w - b[i].drop), i1 * (w - b[i].drop) - i0, -i1},
+                              {w, -1, 0},
+                              {i0, i1, 0}};
         int meter[4] = {b[i].amps, b[i].heat, b[i].across, b[i].stage};
         for (int j = 0; j < 4; j++)
             for (int part = 0; meter[j] >= 0 && part < 3; part++)

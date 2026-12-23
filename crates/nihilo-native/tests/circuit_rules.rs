@@ -381,6 +381,33 @@ fn peaks_of_pulses_long_over() {
     }
 }
 
+/// Something is connected to a net of an output while its current rises, so that from then
+/// on the net is solved in steps: the peaks know nothing of it, whichever way a part lies.
+#[test]
+fn peaks_go_on_when_steps_begin() {
+    let mut b = two_chips();
+    b.resistor("there", "OUT", "GND", 1e3);
+    b.resistor("back", "GND", "OUT", 1e3);
+    let d = Device::of(&b);
+    let mut s = Script::default();
+    s.at(100e-6, Change::Drive(d.pin("u1.P1"), Out::High));
+    s.at(100.5e-6, Change::Inject(d.net("OUT"), Injected::Source { volts: 0.0, ohms: 1e12 }));
+    // Half a microsecond each way. The output has 40 ohms.
+    let volts = 3.3 * 500.0 / 540.0;
+    let amps = volts / 1e3 * (1.0 - (-1.0f64).exp());
+    for fidelity in BOTH {
+        let run = d.run(&measured(&s, 101e-6), &[fidelity]);
+        for name in ["there", "back"] {
+            let part = run.part(d.part(name));
+            close(&format!("{fidelity}: {name}"), part.peak_amps, amps, 5e-3);
+            close(&format!("{fidelity}: heat of {name}"), part.peak_watts, amps * volts, 5e-3);
+            close(&format!("{fidelity}: charge of {name}"), part.coulombs, volts / 1e3 * 1e-6, 5e-3);
+        }
+        close(&format!("{fidelity}: the output"), run.pin(d.pin("u1.P1")).drive_amps, 2.0 * amps, 5e-3);
+        close(&format!("{fidelity}: its chip"), run.part(d.part("u1")).peak_amps, 2.0 * amps, 5e-3);
+    }
+}
+
 /// A load on 5 V behind an ohm: what the source delivers, where it turns into heat.
 /// Forgetting everything in the middle halves it.
 #[test]
