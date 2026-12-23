@@ -5,6 +5,8 @@
 #[path = "circuit/bench.rs"]
 #[allow(dead_code)]
 mod bench;
+#[path = "circuit/books.rs"]
+mod books;
 #[path = "circuit/cases.rs"]
 #[allow(dead_code)]
 mod cases;
@@ -349,6 +351,36 @@ fn peaks_of_short_pulses() {
     }
 }
 
+/// An output charges 109 pF through 40 ohms, once, and nobody looks for a long time. What
+/// the low-pass makes of that turns after some 20 ns.
+#[test]
+fn peaks_of_pulses_long_over() {
+    for (way, esr) in WAYS {
+        let mut b = two_chips();
+        b.element("c", Capacitor, &["OUT", "GND"], &[("farads", 100e-12), ("esr", esr)]);
+        let d = Device::of(&b);
+        let mut s = Script::default();
+        s.at(100e-6, Change::Drive(d.pin("u1.P1"), Out::High));
+        let (farads, lag) = (109e-12, 1e-6);
+        // a (e^(-t/tau) - e^(-t/lag)) where its two parts fall equally fast.
+        let crest = |tau: f64, a: f64| {
+            let turn = f64::ln(lag / tau) * lag * tau / (lag - tau);
+            a * tau / (lag - tau) * ((-turn / lag).exp() - (-turn / tau).exp())
+        };
+        let tau = 40.0 * farads;
+        let (amps, watts) = (crest(tau, 3.3 / 40.0), crest(tau / 2.0, 3.3 * 3.3 / 40.0));
+        for fidelity in BOTH {
+            for later in [30e-9, 1e-6, 50e-6, 5e-3] {
+                let run = d.run(&measured(&s, 100e-6 + later), &[fidelity]);
+                let (pin, chip) = (run.pin(d.pin("u1.P1")), run.part(d.part("u1")));
+                close(&format!("{way} {fidelity}: stage after {later} s"), pin.drive_amps, amps, 0.01);
+                close(&format!("{way} {fidelity}: supply after {later} s"), chip.peak_amps, amps, 0.01);
+                close(&format!("{way} {fidelity}: heat after {later} s"), chip.peak_watts, watts, 0.01);
+            }
+        }
+    }
+}
+
 /// A load on 5 V behind an ohm: what the source delivers, where it turns into heat.
 /// Forgetting everything in the middle halves it.
 #[test]
@@ -374,6 +406,33 @@ fn a_supply_and_what_it_feeds() {
         let all = run.answers("coulombs", d.part("r"))[0].1[0];
         close("charge since the start", all, 0.5 * (2e-3 - 0.9e-6), 1e-3);
     }
+}
+
+/// Everything measured in circuits put together at random, against sums over their
+/// voltages. `NIHILO_SEEDS` chooses others, `NIHILO_SHOW` prints all values.
+#[test]
+fn measurements_follow_from_the_voltages() {
+    let mut bad = Vec::new();
+    for seed in random::seeds(&[0, 1, 2, 3, 4, 5]) {
+        let case = random::circuit(seed);
+        for fidelity in BOTH {
+            match books::check(&case, fidelity) {
+                Err(e) => println!("books {seed} {fidelity}: {e}"),
+                Ok(all) => {
+                    let worst = all.iter().max_by(|a, b| a.share().total_cmp(&b.share())).unwrap();
+                    println!("books {seed} {fidelity}: {} values, worst {:.3} {}", all.len(), worst.share(), worst.what);
+                    if std::env::var("NIHILO_SHOW").is_ok() {
+                        for e in &all {
+                            println!("  {} {:.6e} {:.6e} {:.3}", e.what, e.circuit, e.books, e.share());
+                        }
+                    }
+                    let wrong = all.iter().filter(|e| e.share().is_nan() || e.share() > 1.0);
+                    bad.extend(wrong.map(|e| format!("{seed} {fidelity} {}: {:.6e} instead of {:.6e}", e.what, e.circuit, e.books)));
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
 
 /// Extremes between two moments, and totals.
@@ -672,7 +731,7 @@ fn balance(d: &Device, script: &str, seconds: f64, fidelity: &str) -> Result<[f6
 #[test]
 fn energy_is_conserved() {
     let mut judged = 0;
-    for seed in 0..60 {
+    for seed in random::seeds(&Vec::from_iter(0..60)) {
         let c = random::circuit(seed);
         // Batteries on the board, tones and sparks do not count as supplies.
         let battery = |p: &nihilo_ir::Part| p.elements.iter().any(|e| e.kind == Supply) && !c.bench.design.defs[p.def].is_virtual();

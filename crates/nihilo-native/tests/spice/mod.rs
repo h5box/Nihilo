@@ -9,10 +9,10 @@ use std::collections::BTreeMap;
 use std::collections::hash_map::DefaultHasher;
 use std::fmt::Write;
 use std::hash::{Hash, Hasher};
+use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::OnceLock;
-use std::time::{Duration, Instant};
 
 /// Voltages of all nets at the times the referee chose.
 pub struct Waves {
@@ -511,11 +511,12 @@ pub struct Trial<'d> {
     pub reltol: f64,
 }
 
-/// Longer than that nobody waits for an answer.
-const PATIENCE: Duration = Duration::from_secs(60);
+/// Processor time for an answer, s. The clock on the wall says little on a busy machine.
+const PATIENCE: u32 = 60;
+const TOO_LONG: &str = "it takes too long";
 
 /// Runs the referee. When it does not get to the end it tries again in another
-/// way. The error is what it said last.
+/// way, unless it was too slow. The error is what it said last.
 pub fn judge(trial: &Trial, dir: &Path) -> Result<Waves, String> {
     let strict = trial.reltol;
     let ways = [
@@ -526,14 +527,11 @@ pub fn judge(trial: &Trial, dir: &Path) -> Result<Waves, String> {
         ("trap", 3.0 * strict),
         ("gear", 10.0 * strict),
     ];
-    let (mut last, begun) = (String::new(), Instant::now());
+    let mut last = String::new();
     for (method, reltol) in ways {
-        if begun.elapsed() > PATIENCE {
-            break;
-        }
         match judge_by(trial, dir, method, reltol) {
-            Ok(waves) => return Ok(waves),
-            Err(e) => last = e,
+            Err(e) if e != TOO_LONG => last = e,
+            other => return other,
         }
     }
     Err(last)
@@ -557,22 +555,17 @@ fn netlist(trial: &Trial, shown: &[usize], method: &str, reltol: f64) -> String 
 fn run(dir: &Path, words: &Path) -> Result<(), String> {
     let draft = dir.join("saying.txt");
     let file = std::fs::File::create(&draft).unwrap();
-    let mut child = Command::new("ngspice")
-        .args(["-b", "circuit.cir"])
+    let status = Command::new("sh")
+        .args(["-c", &format!("ulimit -t {PATIENCE} && exec ngspice -b circuit.cir")])
         .current_dir(dir)
         .stdin(Stdio::null())
         .stdout(file.try_clone().unwrap())
         .stderr(file)
-        .spawn()
+        .status()
         .unwrap();
-    let begun = Instant::now();
-    while child.try_wait().unwrap().is_none() {
-        if begun.elapsed() > PATIENCE {
-            child.kill().unwrap();
-            child.wait().unwrap();
-            return Err(format!("no answer within {PATIENCE:?}"));
-        }
-        std::thread::sleep(Duration::from_millis(2));
+    const KILL: i32 = 9;
+    if status.signal() == Some(KILL) {
+        return Err(TOO_LONG.into());
     }
     std::fs::rename(draft, words).unwrap();
     Ok(())

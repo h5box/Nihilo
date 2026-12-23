@@ -439,7 +439,7 @@ impl Tables<'_, '_> {
             shared.extend(c.meters.clone().filter(|m| self.is_shared(p.meters[*m].kind)).map(|m| m as i64));
             let count = |fits: fn(MeterKind) -> bool| p.meters[c.meters.clone()].iter().filter(|m| fits(m.kind)).count();
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}}}",
                 solvers[k],
                 c.at,
                 c.nodes.len(),
@@ -453,6 +453,7 @@ impl Tables<'_, '_> {
                 c.meters.start,
                 c.meters.len(),
                 count(|kind| matches!(kind, MeterKind::Through(_))),
+                count(MeterKind::is_current),
                 count(MeterKind::is_summed),
                 shared.len() - first_shared,
                 c.ties.start,
