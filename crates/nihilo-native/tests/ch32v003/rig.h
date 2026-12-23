@@ -69,6 +69,8 @@ int rig_wakes(void); /* number of wake-ups of the model so far */
 /* The outside: f(arg) at time t, and w(pin, high) for every change of a level. */
 void at(nh_time t, void (*f)(void *), void *arg);
 void watch(void (*w)(int pin, bool high));
+/* w() after everything the chip has done, for wires that do not follow at once. */
+void rig_wires(void (*w)(void));
 /* Changes of one pin. The n-th since time `from`; NH_NEVER if there is none. */
 nh_time edge_of(int pin, bool high, nh_time from, int n);
 int edges_of(int pin, nh_time from, nh_time to);

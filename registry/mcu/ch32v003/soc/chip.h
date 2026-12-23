@@ -229,6 +229,7 @@ typedef struct chip {
         bool refused;            /* the target has not acknowledged */
         bool full;               /* the shift register holds a byte that DATAR has no room for */
         bool selected;           /* by a 10-bit address */
+        bool late;               /* as slave that may not stretch: DATAR has had nothing for this byte */
         uint64_t since;          /* start of the present phase of SCL */
         uint64_t free_at;        /* when the next START may come */
     } i2c;

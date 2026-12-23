@@ -42,7 +42,7 @@ fn run(name: &str) {
     let names = dir.join("names.h").display().to_string();
     let mut flags: Vec<String> = HOST_FLAGS.iter().map(|s| s.to_string()).collect();
     flags.extend(["-Werror".into(), "-include".into(), names, include(""), include("bench")]);
-    let units = ["chip/soc.c", "ch32v003/rig.c", &format!("ch32v003/{name}.c")].map(|f| (dir.join(f), flags.clone()));
+    let units = ["chip/soc.c", "ch32v003/rig.c", "ch32v003/bus.c", &format!("ch32v003/{name}.c")].map(|f| (dir.join(f), flags.clone()));
     let objects: Vec<PathBuf> = cc.objects(&units, Key::Text).unwrap().into_iter().map(|b| b.path).collect();
     let exe = cc.link(&objects, &["-lm"], "exe").unwrap();
     let out = Command::new(exe).output().unwrap();
@@ -58,4 +58,4 @@ macro_rules! tests {
         })*
     };
 }
-tests!(registers core clock pins power watchdog timer counting usart);
+tests!(registers core clock pins power watchdog timer counting usart i2c);

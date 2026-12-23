@@ -292,7 +292,7 @@ static void start_if_free(nh_part *p, chip *c) {
 /* Lets go of the bus and forgets the transfer; flags of DATAR stay. */
 static void leave_bus(nh_part *p, chip *c) {
     c->i2c.state = LISTENS;
-    c->i2c.loaded = c->i2c.refused = false;
+    c->i2c.loaded = c->i2c.refused = c->i2c.late = false;
     c->i2c.star2 &= BUSY;
     wait_for(c, WAIT_I2C, NEVER);
     pull(p, c, false, false);
@@ -338,8 +338,7 @@ static void master_due(nh_part *p, chip *c) {
 
 static void master_rise(nh_part *p, chip *c) {
     c->i2c.state = IS_HIGH;
-    c->i2c.since = c->cycle;
-    wait_for(c, WAIT_I2C, c->cycle + high_time(c));
+    wait_for(c, WAIT_I2C, c->cycle + 1 + high_time(c)); /* the next clock edge sees it */
     if (c->i2c.job != FOR_BIT)
         return;
     /* RM 13.5.3: another master pulls low what this one has let go. */
@@ -412,6 +411,14 @@ static void slave_next(nh_part *p, chip *c) {
     slave_place(c);
 }
 
+/* SCL rises for a slave. */
+static void slave_rise(chip *c) {
+    if (c->i2c.late)
+        c->i2c.star1 |= OVR;
+    c->i2c.late = false;
+    sample(c);
+}
+
 /* The address byte is through, acknowledged by this chip. */
 static void slave_addressed(chip *c) {
     uint32_t byte = c->i2c.shift & 0xff;
@@ -430,18 +437,17 @@ static void slave_addressed(chip *c) {
     c->i2c.state = S_STRETCH;
 }
 
-/* RM 13.5.4: without stretching the bus does not wait for the program. */
+/* RM 13.5.4: without stretching the bus does not wait for the program. A byte to send may come
+ * until the first pulse for it, else the last one goes out once more. */
 static void slave_hurries(chip *c) {
     if (c->i2c.state != S_STRETCH || !(c->i2c.ctlr1 & NOSTRETCH))
         return;
     bool gives = c->i2c.star2 & TRA;
-    if (gives ? (c->i2c.star1 & TxE) != 0 : c->i2c.full) {
-        if (c->i2c.stage == DATA_OUT || !gives)
-            c->i2c.star1 |= OVR;
+    if (!gives && c->i2c.full) {
+        c->i2c.star1 |= OVR;
         c->i2c.full = false;
     }
-    if (gives && !fetch(c))
-        c->i2c.star1 |= TxE; /* the last byte goes out once more */
+    c->i2c.late = gives && !fetch(c);
     c->i2c.stage = gives ? DATA_OUT : DATA_IN;
     c->i2c.state = gives ? S_GIVES : S_TAKES;
     c->i2c.bit = 0;
@@ -541,7 +547,7 @@ static void i2c_lines(nh_part *p, chip *c, bool scl, bool sda) {
         if (c->i2c.state == RISES)
             master_rise(p, c);
         else if (is_slave(c) && c->i2c.state != S_STRETCH)
-            sample(c);
+            slave_rise(c);
     } else if (scl != was_scl) {
         if (c->i2c.state == IS_HIGH)
             pulse_over(p, c); /* another master has the shorter high time */
@@ -581,6 +587,7 @@ static uint32_t read_star2(nh_part *p, chip *c) {
         c->i2c.star1 &= ~ADDR;
         c->i2c.read_flags &= ~ADDR;
         c->i2c.stage = c->i2c.stage == DATA_OUT ? ADDRESS : c->i2c.stage;
+        c->i2c.next_ack = c->i2c.ctlr1 & ACK; /* with POS, for the first byte */
         master_next(p, c);
         slave_next(p, c);
     }
@@ -651,6 +658,10 @@ static void write_datar(nh_part *p, chip *c, uint32_t value) {
     }
     master_next(p, c);
     slave_next(p, c);
+    if (c->i2c.late && fetch(c)) {
+        c->i2c.late = false;
+        slave_place(c);
+    }
 }
 
 static void write_i2c_ctlr1(nh_part *p, chip *c, uint32_t value) {

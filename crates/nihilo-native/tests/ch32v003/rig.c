@@ -34,6 +34,7 @@ static struct {
     uint64_t numbers;
     void (*watchers[WATCHERS])(int pin, bool high);
     int watching, told; /* `told` edges have been shown to the watchers */
+    void (*wires)(void);
     int faults_seen, wakes;
 
     struct {
@@ -287,6 +288,8 @@ static void outside_begins(void) {
 static void outside_ends(void) {
     check_marks();
     settle(b);
+    if (r.wires)
+        r.wires();
 }
 
 static void tell(nh_cpu_event e, uint32_t arg) {
@@ -451,6 +454,10 @@ void watch(void (*w)(int, bool)) {
     r.watchers[r.watching++] = w;
 }
 
+void rig_wires(void (*w)(void)) {
+    r.wires = w;
+}
+
 /* Index of the event outside that comes first, or -1. */
 static int first_event(void) {
     int best = -1;
@@ -499,8 +506,7 @@ static void advance(nh_time until, bool (*done)(void)) {
             mark();
             r.wakes++;
             b->m->wake(&b->part, b->state);
-            check_marks();
-            settle(b);
+            outside_ends();
         } else if (outside >= 0 && other <= b->now) {
             event e = r.events[outside];
             r.events[outside] = r.events[--r.waiting];
