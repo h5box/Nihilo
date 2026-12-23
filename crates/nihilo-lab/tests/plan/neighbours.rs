@@ -87,11 +87,13 @@ fn only_these_do_no_harm() {
         Fault::Missing { part } | Fault::Reversed { part } => (d.parts[part].path.clone(), "missing or reversed".into()),
     };
     let harmless: BTreeSet<_> = faults(&d, &rows(&d)).into_iter().filter(|f| !matters(&d, *f)).map(pair).collect();
-    let mut wanted = drawn("mcu", "PC4-PC5 PC5-PC6 PC6-PC7");
-    wanted.extend(drawn("usb", "ldo.NC-ldo.VOUT ldo.NC-rcc1.A"));
-    wanted.extend(drawn("buzzer", "bz.NC1-cb.A"));
-    wanted.insert(sorted("buzzer.bz.NC2".into(), "mcu.PC0".into()));
-    assert_eq!(harmless, wanted);
+    // Which pads lie beside those that end inside is up to the placer.
+    let ends_inside = |(a, b): &(String, String)| [a, b].iter().any(|p| p.rsplit('.').next().unwrap().starts_with("NC"));
+    let (inside, free): (BTreeSet<_>, BTreeSet<_>) = harmless.into_iter().partition(ends_inside);
+    assert_eq!(free, drawn("mcu", "PC4-PC5 PC5-PC6 PC6-PC7"));
+    let bridges = faults(&d, &rows(&d)).into_iter().filter(|f| matches!(f, Fault::Bridge { .. }));
+    assert_eq!(inside, bridges.map(pair).filter(ends_inside).collect());
+    assert!(inside.contains(&sorted("usb.ldo.NC".into(), "usb.ldo.VOUT".into())), "{inside:?}");
 }
 
 /// Every share of faults that a report names is a share of this list.
