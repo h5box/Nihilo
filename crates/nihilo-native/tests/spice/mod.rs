@@ -70,8 +70,7 @@ struct Netlist<'d> {
     injections: Vec<(u64, u64, usize, Injected)>,
     /// Harness parts on a net are cut off while this is 0.
     present: BTreeMap<usize, Course>,
-    /// Keeps what it tries for voltages within reason.
-    gentle: bool,
+    style: Style,
     text: String,
     count: usize,
 }
@@ -80,9 +79,23 @@ fn node(n: &str) -> String {
     format!("n{n}")
 }
 
+/// Ways of writing the same down. What stops the referee in one may not in another.
+#[derive(Clone, Copy, PartialEq)]
+enum Style {
+    /// One expression for both sides of a corner.
+    Whole,
+    /// The same, and it does not try voltages out of all reason at a transistor.
+    Gentle,
+    /// An expression for each side of a corner.
+    Split,
+}
+
 /// `ln(1 + exp u)`, for any u.
-fn softplus(u: &str) -> String {
-    format!("(max({u}, 0) + ln(1 + exp(-abs({u}))))")
+fn softplus(u: &str, style: Style) -> String {
+    match style {
+        Style::Split => format!("(({u}) > 0 ? ({u}) + ln(1 + exp(-({u}))) : ln(1 + exp({u})))"),
+        _ => format!("(max({u}, 0) + ln(1 + exp(-abs({u}))))"),
+    }
 }
 
 impl<'d> Netlist<'d> {
@@ -95,7 +108,7 @@ impl<'d> Netlist<'d> {
             ambient: Course::constant(celsius),
             injections: Vec::new(),
             present: BTreeMap::new(),
-            gentle: false,
+            style: Style::Whole,
             text: String::new(),
             count: 0,
         };
@@ -375,7 +388,7 @@ impl<'d> Netlist<'d> {
         if first("bv") != 0.0 {
             let u = format!("((-V({a}) + V({k}) - {:e}) / 50e-3)", first("bv"));
             let gate = presence.map_or(String::new(), |g| format!(" * {g}"));
-            self.current(k, a, &format!("50e-3 / {:e} * {}{gate}", first("rbv").max(LEAST_OHMS), softplus(&u)));
+            self.current(k, a, &format!("50e-3 / {:e} * {}{gate}", first("rbv").max(LEAST_OHMS), softplus(&u, self.style)));
         }
         self.capacitor(a, k, first("cj"));
     }
@@ -387,7 +400,8 @@ impl<'d> Netlist<'d> {
         let low = if sign > 0.0 { format!("min(V({d}), V({s}))") } else { format!("(-max(V({d}), V({s})))") };
         let vds = self.value(&format!("abs(V({d}) - V({s}))"));
         let u = self.value(&format!("({sign} * V({g}) - {low} - {:e}) / 78e-3", p("vto")));
-        let vov = self.value(&format!("78e-3 * {}", softplus(&if self.gentle { format!("min({u}, 1e3)") } else { u })));
+        let u = if self.style == Style::Gentle { format!("min({u}, 1e3)") } else { u };
+        let vov = self.value(&format!("78e-3 * {}", softplus(&u, self.style)));
         let (kp, lambda) = (p("kp"), p("lambda"));
         let linear = format!("{kp:e} * ({vov} - {vds} / 2) * (1 + {lambda:e} * {vds})");
         let flat = format!("{kp:e} / 2 * {vov} * {vov} * (1 + {lambda:e} * {vds}) / max({vds}, 1e-9)");
@@ -549,41 +563,34 @@ pub struct Trial<'d> {
 const PATIENCE: u32 = 60;
 const TOO_LONG: &str = "it takes too long";
 
+/// Methods of integration and tolerances, as multiples of the one asked for.
+const WAYS: [(&str, f64); 6] = [("gear", 1.0), ("trap", 1.0), ("gear", 0.2), ("gear", 3.0), ("trap", 3.0), ("gear", 10.0)];
+
 /// Runs the referee. When it does not get to the end it tries again in another
 /// way, unless it was too slow. The error is what it said last.
 pub fn judge(trial: &Trial, dir: &Path) -> Result<Waves, String> {
-    let strict = trial.reltol;
-    let ways = [
-        ("gear", strict, false),
-        ("trap", strict, false),
-        ("gear", strict / 5.0, false),
-        ("gear", 3.0 * strict, false),
-        ("trap", 3.0 * strict, false),
-        ("gear", 10.0 * strict, false),
-        ("gear", strict, true),
-        ("trap", strict, true),
-        ("gear", 10.0 * strict, true),
-    ];
     let mut last = String::new();
-    for (method, reltol, gentle) in ways {
-        match judge_by(trial, dir, method, reltol, gentle) {
-            Err(e) if e != TOO_LONG => last = e,
-            other => return other,
+    for style in [Style::Whole, Style::Gentle, Style::Split] {
+        for (method, share) in WAYS {
+            match judge_by(trial, dir, method, share * trial.reltol, style) {
+                Err(e) if e != TOO_LONG => last = e,
+                other => return other,
+            }
         }
     }
     Err(last)
 }
 
-fn netlist(trial: &Trial, shown: &[usize], method: &str, reltol: f64, gentle: bool) -> String {
+fn netlist(trial: &Trial, shown: &[usize], method: &str, reltol: f64, style: Style) -> String {
     let mut n = Netlist::new(trial.design, trial.celsius, &trial.course);
-    n.gentle = gentle;
+    n.style = style;
     n.write();
     let mut text = format!("nihilo\n{}", n.text);
     let _ = writeln!(text, ".options reltol={reltol:e} vntol=1e-6 abstol=1e-11 chgtol=1e-17 trtol=1 gmin=1e-15");
     let _ = writeln!(text, ".options method={method} maxord=2 itl4=200 temp={CELSIUS} tnom={CELSIUS}");
     let _ = writeln!(text, ".control\nset wr_singlescale\nset numdgt=12\nset filetype=ascii");
     // Its first step is a tenth of the first number.
-    let first = if gentle { "1e-14" } else { "1e-11" };
+    let first = if style == Style::Gentle { "1e-14" } else { "1e-11" };
     let _ = writeln!(text, "tran {first} {:e} 0 {:e} uic", trial.seconds, trial.step);
     let list: Vec<String> = shown.iter().map(|i| format!("v({})", node(&i.to_string()))).collect();
     let _ = writeln!(text, "wrdata out.txt {}\nquit\n.endc\n.end", list.join(" "));
@@ -610,10 +617,10 @@ fn run(dir: &Path, words: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn judge_by(trial: &Trial, dir: &Path, method: &str, reltol: f64, gentle: bool) -> Result<Waves, String> {
+fn judge_by(trial: &Trial, dir: &Path, method: &str, reltol: f64, style: Style) -> Result<Waves, String> {
     let nets = Numbers::of(trial.design).net_count();
     let shown: Vec<usize> = (0..nets).filter(|i| *i != trial.design.ground).collect();
-    let text = netlist(trial, &shown, method, reltol, gentle);
+    let text = netlist(trial, &shown, method, reltol, style);
     // The same question has the same answer.
     let mut key = DefaultHasher::new();
     (version(), &text).hash(&mut key);
