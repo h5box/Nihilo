@@ -1,16 +1,20 @@
 //! The board as the search sees it: things that need room, wires between their
 //! contacts, wishes.
 
+use super::cost::{Cost, TOUCH_MM};
 use super::room::{Block, blocks};
-use nihilo_geom::Point;
+use crate::layout::letters::spots::{self, Area};
 use nihilo_geom::place::{self, Claim, EXCESS_MM};
+use nihilo_geom::{Point, font};
 use nihilo_ir::*;
 
-/// Where an item stands: its origin and how many quarter turns it is turned.
+/// Where an item stands: its origin, and which of its stances it takes.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pose {
     pub x: f64,
     pub y: f64,
+    /// Quarter turns. Letters count in fours: the place they have beside their
+    /// part, and the quarter turns of the part.
     pub turn: usize,
 }
 
@@ -24,8 +28,8 @@ pub struct Contact {
     pub depth: f64,
 }
 
-/// An item in one of its four orientations, seen from its origin.
-#[derive(Clone, Debug)]
+/// An item in one of its orientations, seen from its origin.
+#[derive(Clone, Debug, Default)]
 pub struct Stance {
     /// Needed surface, per layer.
     pub floor: [Vec<Block>; 2],
@@ -33,19 +37,25 @@ pub struct Stance {
     /// Openings in the lid, and the height each starts at.
     pub open: Vec<(Block, f64)>,
     pub yard: Vec<Block>,
+    /// Where letters cannot be read, per layer. For letters: they themselves.
+    pub dark: [Vec<Block>; 2],
     pub copper: Vec<Block>,
     pub contacts: Vec<Contact>,
     /// Around all of them.
     pub hull: Block,
+    /// Millimetres that this stance is worse than others.
+    pub cost: f64,
 }
 
 #[derive(Clone, Debug)]
 pub enum Freedom {
     /// The source says where.
-    Fixed(Placement),
+    Fixed,
     /// It slides along one of these edges.
     Edge(Vec<Rail>),
     Free,
+    /// Letters beside this item.
+    Beside(usize),
 }
 
 /// Places at an edge: `start`, moved along it.
@@ -57,10 +67,13 @@ pub struct Rail {
 
 #[derive(Clone, Debug)]
 pub struct Item {
-    pub part: PartId,
+    /// `None` for letters.
+    pub part: Option<PartId>,
     pub freedom: Freedom,
     pub layer: Layer,
-    pub stances: [Stance; 4],
+    pub stances: Vec<Stance>,
+    /// Where it stands if that is fixed.
+    pub home: Pose,
     /// Lower and upper face of the body.
     pub body: (f64, f64),
     /// It reaches over the edge of the board on purpose.
@@ -74,11 +87,15 @@ pub struct Item {
 /// What two items have to do with each other.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Pair {
+    /// Farther apart than this they do not matter to each other.
+    pub reach: f64,
     /// Both need the surface of this layer.
     pub floor: [bool; 2],
     pub bodies: bool,
     /// The first may hide an opening of the second, and the other way round.
     pub covers: [bool; 2],
+    /// Letters, and something that would make them unreadable on this layer.
+    pub letters: Option<usize>,
     /// Wished gap between the two.
     pub apart: f64,
     /// They look good in line.
@@ -140,15 +157,26 @@ pub struct Model<'a> {
     pub nets_of: Vec<Vec<usize>>,
     pub ties: Vec<Tie>,
     pub ties_of: Vec<Vec<usize>>,
+    /// Letters that go with an item.
+    pub letters_of: Vec<Vec<usize>>,
     pairs: Vec<Pair>,
+    /// Of every pair, for a quick look.
+    reaches: Vec<f64>,
 }
+
+/// Small parts closer than this are seen as neighbours.
+pub const ROW_REACH_MM: f64 = 2.0;
+/// Between a text and the part it stands at.
+const LETTER_GAP_MM: f64 = 0.15;
 
 impl<'a> Model<'a> {
     pub fn new(d: &'a Design) -> Model<'a> {
-        let items: Vec<Item> = d.real_parts().map(|(part, _)| Item::new(d, part)).collect();
-        let index = |part: PartId| items.iter().position(|i| i.part == part);
+        let mut items: Vec<Item> = d.real_parts().map(|(part, _)| Item::of_part(d, part)).collect();
+        let index = |part: PartId| items.iter().position(|i| i.part == Some(part));
         let nets = nets(d, &index);
         let ties = ties(d, &index);
+        let letters = letters(d, &items, &index);
+        items.extend(letters);
         let mut nets_of = vec![Vec::new(); items.len()];
         for (n, net) in nets.iter().enumerate() {
             for (item, _) in &net.ends {
@@ -162,9 +190,21 @@ impl<'a> Model<'a> {
             ties_of[t.a].push(i);
             ties_of[t.b].push(i);
         }
-        let mut m = Model { d, board: Board::new(d), nets, nets_of, ties, ties_of, pairs: Vec::new(), items };
+        let mut letters_of = vec![Vec::new(); items.len()];
+        for (i, item) in items.iter().enumerate() {
+            if let Freedom::Beside(part) = item.freedom {
+                letters_of[part].push(i);
+            }
+        }
+        let mut m =
+            Model { d, board: Board::new(d), nets, nets_of, ties, ties_of, letters_of, pairs: Vec::new(), reaches: Vec::new(), items };
         let n = m.items.len();
         m.pairs = (0..n * n).map(|k| m.relation(k / n, k % n)).collect();
+        m.reaches = m.pairs.iter().map(|p| p.reach).collect();
+        for i in 0..n {
+            // The board itself is never out of reach.
+            m.reaches[i * n + i] = f64::INFINITY;
+        }
         m
     }
 
@@ -172,11 +212,18 @@ impl<'a> Model<'a> {
         &self.pairs[a * self.items.len() + b]
     }
 
+    /// How close other items have to be to matter to this one.
+    pub fn reach(&self, a: usize) -> &[f64] {
+        &self.reaches[a * self.items.len()..(a + 1) * self.items.len()]
+    }
+
     fn relation(&self, a: usize, b: usize) -> Pair {
         let (i, j) = (&self.items[a], &self.items[b]);
-        let fixed = |i: &Item| matches!(i.freedom, Freedom::Fixed(_));
-        if a == b || (fixed(i) && fixed(j)) {
+        if a == b || (i.is_fixed() && j.is_fixed()) {
             return Pair::default();
+        }
+        if i.part.is_none() || j.part.is_none() {
+            return self.relation_of_letters(a, b);
         }
         let same_side = i.layer == j.layer;
         let (s, t) = (&i.stances[0], &j.stances[0]);
@@ -189,29 +236,41 @@ impl<'a> Model<'a> {
             let t = &self.ties[*t];
             (t.a == b || t.b == b) && matches!(t.kind, TieKind::Reach { .. })
         });
+        let apart = if !same_side || tied { 0.0 } else { i.apron + j.apron };
+        let row = same_side && i.small && j.small && !tied;
         Pair {
+            reach: if row { apart.max(ROW_REACH_MM) } else { apart },
             floor: [near(0), near(1)],
             bodies: same_side && !s.body.is_empty() && !t.body.is_empty() && air < place::AIR_MM - 0.0005,
             covers: [hides(i, j), hides(j, i)],
-            apart: if !same_side || tied { 0.0 } else { i.apron + j.apron },
-            row: same_side && i.small && j.small && !tied,
+            letters: None,
+            apart,
+            row,
         }
+    }
+
+    fn relation_of_letters(&self, a: usize, b: usize) -> Pair {
+        let (i, j) = (&self.items[a], &self.items[b]);
+        let belongs = |i: &Item, b: usize| matches!(i.freedom, Freedom::Beside(part) if part == b);
+        let layer = if i.part.is_none() { i.layer } else { j.layer };
+        let dark = |i: &Item| i.stances.iter().any(|s| !s.dark[layer.index()].is_empty());
+        let apart = !belongs(i, b) && !belongs(j, a) && dark(i) && dark(j);
+        Pair { letters: apart.then_some(layer.index()), ..Pair::default() }
     }
 }
 
 impl Item {
-    fn new(d: &Design, part: PartId) -> Item {
+    fn of_part(d: &Design, part: PartId) -> Item {
         let (fp, needs) = (d.footprint(part), place::needs(d, part));
-        let freedom = Freedom::of(d, part);
-        let base = match &freedom {
-            Freedom::Fixed(p) => p.rot_deg,
-            _ => 0.0,
-        };
         let layer = place::layer(d, part);
-        let stances = [0.0, 90.0, 180.0, 270.0].map(|turn| {
+        let fixed = place::fixed(d, part);
+        let freedom = if fixed.is_some() { Freedom::Fixed } else { Freedom::of(d, part) };
+        let base = fixed.map_or(0.0, |p| p.rot_deg);
+        let home = fixed.map_or(Pose { x: 0.0, y: 0.0, turn: 0 }, |p| Pose { x: p.x_mm, y: p.y_mm, turn: 0 });
+        let stance = |turn: f64| {
             let at = Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: (base + turn).rem_euclid(360.0), layer };
-            Stance::new(d, &at, &needs)
-        });
+            Stance::of_part(d, &at, &needs)
+        };
         let c = &fp.courtyard;
         let pads = fp.pads.len();
         let small = c.width().max(c.height()) < 6.0 && pads <= 3;
@@ -220,27 +279,26 @@ impl Item {
             3..=6 => 0.3,
             _ => 0.6,
         };
-        let body = needs.body.map_or((0.0, 0.0), |(_, low, top)| (low, top));
-        Item { part, freedom, layer, stances, body, reaches_out: fp.edge.is_some(), small, apron }
+        Item {
+            part: Some(part),
+            freedom,
+            layer,
+            stances: [0.0, 90.0, 180.0, 270.0].map(stance).to_vec(),
+            home,
+            body: needs.body.map_or((0.0, 0.0), |(_, low, top)| (low, top)),
+            reaches_out: fp.edge.is_some(),
+            small,
+            apron,
+        }
     }
 
     pub fn is_fixed(&self) -> bool {
-        matches!(self.freedom, Freedom::Fixed(_))
-    }
-
-    pub fn placement(&self, p: &Pose) -> Placement {
-        match self.freedom {
-            Freedom::Fixed(at) => at,
-            _ => Placement { part: self.part, x_mm: p.x, y_mm: p.y, rot_deg: 90.0 * p.turn as f64, layer: self.layer },
-        }
+        matches!(self.freedom, Freedom::Fixed)
     }
 }
 
 impl Freedom {
     fn of(d: &Design, part: PartId) -> Freedom {
-        if let Some(p) = place::fixed(d, part) {
-            return Freedom::Fixed(p);
-        }
         let rail = |side: Side| {
             let p = place::at_edge(d, part, side, 0.0);
             let start = Pose { x: p.x_mm, y: p.y_mm, turn: (p.rot_deg / 90.0) as usize % 4 };
@@ -262,7 +320,7 @@ impl Freedom {
 }
 
 impl Stance {
-    fn new(d: &Design, at: &Placement, needs: &place::Needs) -> Stance {
+    fn of_part(d: &Design, at: &Placement, needs: &place::Needs) -> Stance {
         let fp = d.footprint(at.part);
         let sharp = |area: &RectMm| blocks(at, &Claim { area: *area, corner_mm: 0.0 });
         let claimed = |all: &[Claim]| all.iter().flat_map(|c| blocks(at, c)).collect::<Vec<Block>>();
@@ -276,8 +334,6 @@ impl Stance {
             let area = RectMm { x0: p.x - p.w / 2.0, y0: p.y - p.h / 2.0, x1: p.x + p.w / 2.0, y1: p.y + p.h / 2.0 };
             blocks(at, &Claim { area, corner_mm: if p.shape == PadShape::Rect { 0.0 } else { p.w.min(p.h) / 2.0 } })
         });
-        let all = floor.iter().flatten().chain(&body).chain(open.iter().map(|(b, _)| b));
-        let hull = all.copied().reduce(Block::around).expect("every part has a courtyard");
         let turned = |v: Point| {
             let (o, p) = (at.apply((0.0, 0.0)), at.apply(v));
             (p.0 - o.0, p.1 - o.1)
@@ -285,8 +341,88 @@ impl Stance {
         let ways = ways_out(fp);
         let contact = |(p, (out, depth)): (&Pad, &(Point, f64))| Contact { at: at.apply((p.x, p.y)), out: turned(*out), depth: *depth };
         let contacts = fp.pads.iter().zip(&ways).map(contact).collect();
-        Stance { floor, body, open, yard: sharp(&fp.courtyard), copper: copper.collect(), contacts, hull }
+        let mut dark = floor.clone();
+        dark[at.layer.index()].extend(&body);
+        let mut s = Stance { floor, body, open, yard: sharp(&fp.courtyard), dark, copper: copper.collect(), contacts, ..Stance::default() };
+        s.hull = s.around();
+        s
     }
+
+    fn of_letters(centre: Point, size: (f64, f64), layer: Layer, cost: f64) -> Stance {
+        let ((x, y), (w, h)) = (centre, (size.0 / 2.0, size.1 / 2.0));
+        let mut dark = [Vec::new(), Vec::new()];
+        dark[layer.index()].push(Block::new((x - w, y - h), (x + w, y + h), 0.0));
+        let mut s = Stance { dark, cost, ..Stance::default() };
+        s.hull = s.around();
+        s
+    }
+
+    fn around(&self) -> Block {
+        let all = self.dark.iter().flatten().chain(&self.body).chain(self.open.iter().map(|(b, _)| b));
+        all.copied().reduce(Block::around).expect("an item takes up room")
+    }
+}
+
+/// Letters that have to find room: texts of the source, and the designators of
+/// what is soldered by hand.
+fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) -> Vec<Item> {
+    let mut out = Vec::new();
+    let mut add = |freedom: Freedom, layer: Layer, home: Pose, stances: Vec<Stance>| {
+        out.push(Item { part: None, freedom, layer, stances, home, body: (0.0, 0.0), reaches_out: false, small: false, apron: 0.0 })
+    };
+    let nowhere = Pose { x: 0.0, y: 0.0, turn: 0 };
+    let size = |text: &str| {
+        let r = &d.board.rules;
+        (font::width(text) * r.silk_text_mm + r.silk_width_mm, r.silk_text_mm + r.silk_width_mm)
+    };
+    for t in &d.board.texts {
+        match t.place {
+            TextPlace::At { x_mm, y_mm, rot_deg } => {
+                let upright = (rot_deg / 90.0).round() as i64 % 2 != 0;
+                let (w, h) = size(&t.text);
+                let size = if upright { (h, w) } else { (w, h) };
+                let home = Pose { x: x_mm, y: y_mm, turn: 0 };
+                add(Freedom::Fixed, Layer::Top, home, vec![Stance::of_letters((0.0, 0.0), size, Layer::Top, 0.0); 4]);
+            }
+            TextPlace::Near { part, pin } => {
+                if let Some(i) = index(part) {
+                    let pad = pin.and_then(|pin| pads_of(d, part, pin).first().copied());
+                    add(Freedom::Beside(i), Layer::Top, nowhere, beside(&parts[i], pad, size(&t.text), Layer::Top));
+                }
+            }
+        }
+    }
+    for (i, item) in parts.iter().enumerate() {
+        let part = &d.parts[item.part.expect("only parts so far")];
+        if part.source.by_hand {
+            add(Freedom::Beside(i), item.layer, nowhere, beside(item, None, size(&part.refdes), item.layer));
+        }
+    }
+    out
+}
+
+/// All places for a text at a part, or at one of its pads: four stances each,
+/// for the quarter turns of the part.
+fn beside(item: &Item, pad: Option<usize>, size: (f64, f64), layer: Layer) -> Vec<Stance> {
+    let spots = [0, 1, 2, 3].map(|turn| {
+        let s = &item.stances[turn];
+        let around = |all: &mut dyn Iterator<Item = &Block>| -> Area {
+            let b = all.copied().reduce(Block::around).expect("a part takes up room");
+            ((b.x0, b.y0), (b.x1, b.y1))
+        };
+        let visible = around(&mut s.dark.iter().flatten());
+        match pad {
+            Some(pad) => spots::beside(s.contacts[pad].at, visible, size, LETTER_GAP_MM),
+            None => spots::around(visible, size, LETTER_GAP_MM),
+        }
+    });
+    let count = spots[0].len();
+    let stance = |k: usize| {
+        let s = &spots[k % 4][k / 4];
+        let size = if s.upright { (size.1, size.0) } else { size };
+        Stance::of_letters(s.at, size, layer, s.cost)
+    };
+    (0..4 * count).map(stance).collect()
 }
 
 /// For every pad the direction in which tracks leave it, and how far it is
@@ -409,15 +545,15 @@ impl Board {
         out - corner
     }
 
-    /// How deep an item stands in screws and beyond the edge, millimetres.
-    pub fn clash(&self, item: &Item, s: &Stance, p: &Pose) -> f64 {
+    /// How deep an item stands in screws and beyond the edge.
+    pub fn cost(&self, item: &Item, s: &Stance, p: &Pose) -> Cost {
         const ROUNDING: f64 = 1e-6;
         let mut sum = 0.0;
-        let mut add = |deep: f64| sum += if deep > ROUNDING { deep + super::cost::TOUCH_MM } else { 0.0 };
+        let mut add = |deep: f64| sum += if deep > ROUNDING { deep + TOUCH_MM } else { 0.0 };
         let hull = s.hull.shifted(p.x, p.y);
         for (centre, radius) in &self.screws {
             if hull.gap_to(*centre) < *radius {
-                let taken = s.floor.iter().flatten().chain(&s.body);
+                let taken = s.floor.iter().chain(if item.part.is_none() { &s.dark[..] } else { &[] }).flatten().chain(&s.body);
                 let deepest = taken.map(|b| radius - b.shifted(p.x, p.y).gap_to(*centre)).fold(0.0, f64::max);
                 add(deepest);
             }
@@ -425,11 +561,16 @@ impl Board {
         if item.reaches_out {
             add(s.copper.iter().map(|b| self.beyond(&b.shifted(p.x, p.y), self.edge)).fold(0.0, f64::max));
         } else if self.beyond(&hull, EXCESS_MM) > 0.0 {
-            add(s.floor.iter().flatten().map(|b| self.beyond(&b.shifted(p.x, p.y), EXCESS_MM)).fold(0.0, f64::max));
+            let floor = if item.part.is_none() { &s.dark } else { &s.floor };
+            add(floor.iter().flatten().map(|b| self.beyond(&b.shifted(p.x, p.y), EXCESS_MM)).fold(0.0, f64::max));
             if self.enclosed {
                 add(s.body.iter().map(|b| self.beyond(&b.shifted(p.x, p.y), 0.0)).fold(0.0, f64::max));
             }
         }
-        sum
+        if item.part.is_none() {
+            Cost { hard: 0.0, soft: s.cost + super::cost::UNREADABLE * sum }
+        } else {
+            Cost { hard: sum, soft: s.cost }
+        }
     }
 }

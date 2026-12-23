@@ -5,7 +5,7 @@ use nihilo_geom::{Point, place::Claim};
 use nihilo_ir::{Placement, RectMm};
 
 /// Everything closer than `round` to a rectangle.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Block {
     pub x0: f64,
     pub y0: f64,
@@ -42,10 +42,6 @@ impl Block {
         self.y1 - self.y0
     }
 
-    pub fn centre(&self) -> Point {
-        ((self.x0 + self.x1) / 2.0, (self.y0 + self.y1) / 2.0)
-    }
-
     /// The gap between two blocks. Below zero: by how much one has to be shifted
     /// until they only touch.
     pub fn gap(&self, o: &Block) -> f64 {
@@ -53,6 +49,11 @@ impl Block {
         let dy = (self.y0 - o.y1).max(o.y0 - self.y1);
         let between = if dx > 0.0 && dy > 0.0 { (dx * dx + dy * dy).sqrt() } else { dx.max(dy) };
         between - self.round - o.round
+    }
+
+    /// Like `gap` for sharp corners, but along the axes only: never more.
+    pub fn apart(&self, o: &Block) -> f64 {
+        (self.x0 - o.x1).max(o.x0 - self.x1).max(self.y0 - o.y1).max(o.y0 - self.y1)
     }
 
     pub fn gap_to(&self, p: Point) -> f64 {

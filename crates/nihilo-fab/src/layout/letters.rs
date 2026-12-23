@@ -1,7 +1,11 @@
-//! Finds a place for designators and for the texts of the source.
+//! Texts on the silkscreen.
+
+pub(crate) mod spots;
 
 use nihilo_ir::{Design, Layout, SilkText};
 
-pub fn letters(_d: &Design, _l: &Layout) -> Vec<SilkText> {
+/// The texts of a finished layout.
+pub fn letters(d: &Design, l: &Layout) -> Vec<SilkText> {
+    let _ = (d, l);
     Vec::new()
 }

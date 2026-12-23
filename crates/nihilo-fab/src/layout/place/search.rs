@@ -1,7 +1,7 @@
 //! Simulated annealing: many small changes, of which bad ones are accepted
 //! while it is hot.
 
-use super::cost::{Arrangement, first_pose};
+use super::cost::Arrangement;
 use super::model::{Freedom, Model, Pose, TieKind};
 use super::random::Random;
 
@@ -22,6 +22,10 @@ pub struct Plan {
 
 /// Share of steps that should be accepted; how far they go is chosen by it.
 const LIVELY: f64 = 0.35;
+/// What stands farther from its leader does not follow it, millimetres.
+const NEARBY_MM: f64 = 6.0;
+
+type Moves = Vec<(usize, Pose)>;
 
 pub struct Search<'m, 'd> {
     pub now: Arrangement<'m, 'd>,
@@ -35,7 +39,11 @@ pub struct Search<'m, 'd> {
 impl<'m, 'd> Search<'m, 'd> {
     /// Starts with everything somewhere on the board.
     pub fn new(m: &'m Model<'d>, mut random: Random) -> Search<'m, 'd> {
-        let poses = (0..m.items.len()).map(|i| anywhere(m, i, &mut random)).collect();
+        let mut poses: Vec<Pose> = Vec::with_capacity(m.items.len());
+        for i in 0..m.items.len() {
+            let pose = anywhere(m, i, &poses, &mut random);
+            poses.push(pose);
+        }
         Search::from(Arrangement::new(m, poses), random)
     }
 
@@ -55,12 +63,13 @@ impl<'m, 'd> Search<'m, 'd> {
         let cooling = root(plan.cold / plan.hot, last);
         let hardening = root(plan.strict.1 / plan.strict.0, last);
         let (mut heat, mut strict, mut range) = (plan.hot, plan.strict.0, size);
+        let steps = plan.steps * self.loose.len();
         for stage in 0..plan.stages {
             let raster = if stage * 2 < plan.stages { plan.raster.min(2.0) } else { plan.raster };
-            let steps = plan.steps * self.loose.len();
             let mut accepted = 0;
             for _ in 0..steps {
-                let moves = self.propose(range, raster);
+                let mut moves = self.propose(range, raster);
+                self.with_letters(&mut moves);
                 let limit = heat * self.random.patience();
                 accepted += usize::from(!moves.is_empty() && self.now.step(&moves, strict, limit));
             }
@@ -71,16 +80,36 @@ impl<'m, 'd> Search<'m, 'd> {
         }
     }
 
-    fn propose(&mut self, range: f64, raster: f64) -> Vec<(usize, Pose)> {
+    fn propose(&mut self, range: f64, raster: f64) -> Moves {
         let i = self.loose[self.random.below(self.loose.len())];
-        let kind = self.random.below(100);
-        match kind {
-            0..50 => vec![(i, self.shifted(i, range, raster))],
-            50..62 => vec![(i, self.turned(i))],
-            62..74 => self.swapped(i),
-            74..88 => self.beside(i, raster),
-            _ => self.group(i, range, raster),
+        if matches!(self.now.m.items[i].freedom, Freedom::Beside(_)) {
+            return self.relabelled(i);
         }
+        match self.random.below(100) {
+            0..45 => vec![(i, self.shifted(i, range, raster))],
+            45..55 => vec![(i, self.turned(i))],
+            55..67 => self.swapped(i),
+            67..81 => self.beside(i, raster),
+            81..93 => self.group(i, range, raster),
+            _ => vec![(i, self.thrown(i, raster))],
+        }
+    }
+
+    /// Letters stay with their part.
+    fn with_letters(&self, moves: &mut Moves) {
+        for k in 0..moves.len() {
+            let (i, p) = moves[k];
+            for l in &self.now.m.letters_of[i] {
+                moves.push((*l, Pose { turn: self.now.poses[*l].turn / 4 * 4 + p.turn, ..p }));
+            }
+        }
+    }
+
+    /// Another place beside the same part.
+    fn relabelled(&mut self, i: usize) -> Moves {
+        let p = self.now.poses[i];
+        let places = self.now.m.items[i].stances.len() / 4;
+        vec![(i, Pose { turn: 4 * self.random.below(places) + p.turn % 4, ..p })]
     }
 
     fn shifted(&mut self, i: usize, range: f64, raster: f64) -> Pose {
@@ -89,40 +118,48 @@ impl<'m, 'd> Search<'m, 'd> {
         self.placed(i, p.x + dx, p.y + dy, p.turn, raster)
     }
 
+    /// Anywhere: the way out for something that is trapped.
+    fn thrown(&mut self, i: usize, raster: f64) -> Pose {
+        let b = &self.now.m.board;
+        let (x, y) = (self.random.share() * b.width, self.random.share() * b.height);
+        let turn = self.random.below(4);
+        self.placed(i, x, y, turn, raster)
+    }
+
     /// On the raster and not off the board.
     fn placed(&self, i: usize, x: f64, y: f64, turn: usize, raster: f64) -> Pose {
         let b = &self.now.m.board;
         let snap = |v: f64, most: f64| (v.clamp(0.0, most) * raster).round() / raster;
         let (x, y) = (snap(x, b.width), snap(y, b.height));
         match &self.now.m.items[i].freedom {
-            Freedom::Fixed(_) => self.now.poses[i],
             Freedom::Edge(rails) => {
                 let r = rails.iter().find(|r| r.start.turn == self.now.poses[i].turn).unwrap_or(&rails[0]);
                 if r.upright { Pose { y, ..r.start } } else { Pose { x, ..r.start } }
             }
             Freedom::Free => Pose { x, y, turn },
+            Freedom::Fixed | Freedom::Beside(_) => self.now.poses[i],
         }
     }
 
     fn turned(&mut self, i: usize) -> Pose {
         let p = self.now.poses[i];
-        let by = 1 + self.random.below(3);
         match &self.now.m.items[i].freedom {
-            Freedom::Edge(rails) if rails.len() > 1 => {
-                let share = self.random.share();
+            Freedom::Edge(rails) => {
                 let b = &self.now.m.board;
-                first_pose(self.now.m, i, (share * b.width).round(), (share * b.height).round(), by + self.random.below(4))
+                let r = &rails[self.random.below(rails.len())];
+                let along = self.random.share() * if r.upright { b.height } else { b.width };
+                if r.upright { Pose { y: along.round(), ..r.start } } else { Pose { x: along.round(), ..r.start } }
             }
-            Freedom::Free => Pose { turn: (p.turn + by) % 4, ..p },
-            _ => p,
+            _ => Pose { turn: (p.turn + 1 + self.random.below(3)) % 4, ..p },
         }
     }
 
     /// Two items change places; each keeps its orientation or takes over the other's.
-    fn swapped(&mut self, i: usize) -> Vec<(usize, Pose)> {
+    fn swapped(&mut self, i: usize) -> Moves {
+        let m = self.now.m;
         let j = self.loose[self.random.below(self.loose.len())];
-        let free = |i: usize| matches!(self.now.m.items[i].freedom, Freedom::Free);
-        if i == j || !free(i) || !free(j) || self.now.m.items[i].layer != self.now.m.items[j].layer {
+        let free = |i: usize| matches!(m.items[i].freedom, Freedom::Free);
+        if i == j || !free(i) || !free(j) || m.items[i].layer != m.items[j].layer {
             return Vec::new();
         }
         let (p, q) = (self.now.poses[i], self.now.poses[j]);
@@ -131,14 +168,14 @@ impl<'m, 'd> Search<'m, 'd> {
     }
 
     /// Next to something it is connected to.
-    fn beside(&mut self, i: usize, raster: f64) -> Vec<(usize, Pose)> {
+    fn beside(&mut self, i: usize, raster: f64) -> Moves {
         let m = self.now.m;
         if m.nets_of[i].is_empty() {
             return Vec::new();
         }
         let net = &m.nets[m.nets_of[i][self.random.below(m.nets_of[i].len())]];
-        let (own, other) = (net.ends[self.random.below(net.ends.len())], net.ends[self.random.below(net.ends.len())]);
-        let Some(own) = [own, other].into_iter().chain(net.ends.iter().copied()).find(|e| e.0 == i) else { return Vec::new() };
+        let other = net.ends[self.random.below(net.ends.len())];
+        let Some(own) = net.ends.iter().find(|e| e.0 == i) else { return Vec::new() };
         if other.0 == i {
             return Vec::new();
         }
@@ -153,18 +190,18 @@ impl<'m, 'd> Search<'m, 'd> {
     }
 
     /// An item with what belongs to it and stands near, shifted or turned together.
-    fn group(&mut self, i: usize, range: f64, raster: f64) -> Vec<(usize, Pose)> {
+    fn group(&mut self, i: usize, range: f64, raster: f64) -> Moves {
         let m = self.now.m;
         if self.followers[i].is_empty() || !matches!(m.items[i].freedom, Freedom::Free) {
             return Vec::new();
         }
         let centre = self.now.poses[i];
-        let to = self.shifted(i, range, raster);
+        let to = if self.random.below(3) == 0 { self.thrown(i, raster) } else { self.shifted(i, range, raster) };
         let turns = [0, 0, 1, 2, 3][self.random.below(5)];
         let mut out = vec![(i, Pose { turn: (centre.turn + turns) % 4, ..to })];
         for &f in &self.followers[i] {
             let p = self.now.poses[f];
-            let near = m.items[i].stances[centre.turn].hull.shifted(centre.x, centre.y).gap_to((p.x, p.y)) < 6.0;
+            let near = m.items[i].stances[centre.turn].hull.shifted(centre.x, centre.y).gap_to((p.x, p.y)) < NEARBY_MM;
             if near && matches!(m.items[f].freedom, Freedom::Free) {
                 let (x, y) = (p.x - centre.x, p.y - centre.y);
                 let (x, y) = [(x, y), (-y, x), (-x, -y), (y, -x)][turns];
@@ -188,9 +225,19 @@ fn root(x: f64, n: f64) -> f64 {
     (low + high) / 2.0
 }
 
-fn anywhere(m: &Model, i: usize, r: &mut Random) -> Pose {
-    let (x, y) = (r.share() * m.board.width, r.share() * m.board.height);
-    first_pose(m, i, x.round(), y.round(), r.below(4))
+/// Letters come after the part they belong to, whose pose is in `earlier`.
+fn anywhere(m: &Model, i: usize, earlier: &[Pose], r: &mut Random) -> Pose {
+    let (x, y) = ((r.share() * m.board.width).round(), (r.share() * m.board.height).round());
+    let turn = r.below(4);
+    match &m.items[i].freedom {
+        Freedom::Fixed => m.items[i].home,
+        Freedom::Edge(rails) => {
+            let r = &rails[turn % rails.len()];
+            if r.upright { Pose { y, ..r.start } } else { Pose { x, ..r.start } }
+        }
+        Freedom::Free => Pose { x, y, turn },
+        Freedom::Beside(part) => earlier[*part],
+    }
 }
 
 /// Small parts that hang on a larger one by a wish or by a wire of their own.

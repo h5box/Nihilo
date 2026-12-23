@@ -7,7 +7,7 @@ mod room;
 mod search;
 
 use cost::Arrangement;
-use model::Model;
+use model::{Freedom, Model};
 use nihilo_ir::{Design, Diag, Diags, Placement};
 use random::Random;
 use search::{Plan, Search};
@@ -16,19 +16,17 @@ use search::{Plan, Search};
 pub fn place(d: &Design, seed: u64) -> Result<Vec<Placement>, Diags> {
     let m = Model::new(d);
     let mut s = Search::new(&m, Random::new(seed));
-    s.anneal(&Plan { stages: 100, steps: 100, hot: 12.0, cold: 0.05, strict: (2.0, 100.0), raster: 4.0 });
+    s.anneal(&Plan { stages: 100, steps: 400, hot: 25.0, cold: 0.05, strict: (4.0, 200.0), raster: 4.0 });
     let c = s.now.total();
     if std::env::var("LAB").is_ok() {
         eprintln!("hard {:.3} soft {:.1}", c.hard, c.soft);
         let a = &s.now;
-        let name = |i: usize| &d.parts[m.items[i].part].path;
+        let name = |i: usize| m.items[i].part.map_or("letters", |p| &d.parts[p].path);
         for i in 0..m.items.len() {
-            if a.with_board(i) > 0.0 {
-                eprintln!("  board {} {:.2}", name(i), a.with_board(i));
-            }
-            for j in i + 1..m.items.len() {
-                if a.between(i, j).hard > 0.0 {
-                    eprintln!("  {} {} {:.2}", name(i), name(j), a.between(i, j).hard);
+            for j in i..m.items.len() {
+                let c = a.between(i, j);
+                if c.hard > 0.0 || (m.items[i].part.is_none() || m.items[j].part.is_none()) && c.soft > 1.0 {
+                    eprintln!("  {} {} {:.2} {:.2}", name(i), name(j), c.hard, c.soft);
                 }
             }
         }
@@ -46,5 +44,10 @@ pub fn place(d: &Design, seed: u64) -> Result<Vec<Placement>, Diags> {
 }
 
 fn placements(a: &Arrangement) -> Vec<Placement> {
-    a.m.items.iter().zip(&a.poses).map(|(i, p)| i.placement(p)).collect()
+    let place = |(i, p): (&model::Item, &model::Pose)| {
+        let part = i.part?;
+        let fixed = nihilo_geom::place::fixed(a.m.d, part).filter(|_| matches!(i.freedom, Freedom::Fixed));
+        Some(fixed.unwrap_or(Placement { part, x_mm: p.x, y_mm: p.y, rot_deg: 90.0 * p.turn as f64, layer: i.layer }))
+    };
+    a.m.items.iter().zip(&a.poses).filter_map(place).collect()
 }
