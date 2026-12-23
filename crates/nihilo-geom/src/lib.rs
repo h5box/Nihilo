@@ -6,6 +6,7 @@
 //! on integers, one nanometre apart.
 
 pub mod exact;
+pub mod font;
 mod grid;
 pub mod place;
 #[cfg(test)]
