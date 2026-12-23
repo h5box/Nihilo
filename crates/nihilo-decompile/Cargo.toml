@@ -15,5 +15,6 @@ nihilo-geom.workspace = true
 nihilo-lang.workspace = true
 
 [dev-dependencies]
+nihilo-check.workspace = true
 nihilo-fab.workspace = true
 serde_json.workspace = true

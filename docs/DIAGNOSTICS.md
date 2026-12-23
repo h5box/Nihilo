@@ -803,7 +803,8 @@ complete; the message names the line. Get the file again from where it came.
 The holes should meet the pads. If the file does not state its unit or format, or counts from
 another corner, that is found out and noted. If nothing makes them fit, the file belongs to another
 board or to another version of this one. A hole without plating has to keep away from copper: where
-it does not, a screw may join nets, and a track may be cut.
+it does not, a screw may join nets, and a track may be cut. Where two holes for screws overlap, one
+is wrong.
 
 ### D008 - An outline or hole that Nihilo cannot make
 

@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::compare::{compiled, difference, keep, rendered, text};
+use common::compare::{compiled, difference, keep, other_error, other_text, rendered, text};
 use common::devices::{design, sentinel, source};
 use common::factory::{Labels, Lists, PLAIN, Style, files};
 use common::layout::{Wish, lay_out};
@@ -18,7 +18,9 @@ fn there_and_back(name: &str, old: &Design, layout: &Layout, style: &Style) -> R
     let main = text(&found, "hw/main.nhl");
     let told = || format!("{main}\n{}\n{}", rendered(&found.notes), new.diags.render(&new.sources));
     let design = new.design.as_ref().ok_or_else(told)?;
-    match difference(old, layout, design) {
+    // The crude layout knows nothing of courtyards.
+    let other = || other_text(old, layout, design).or_else(|| other_error(old, design, &["C035"]));
+    match difference(old, layout, design).or_else(other) {
         Some(what) => Err(format!("{what}\n{}", told())),
         None => Ok(main),
     }

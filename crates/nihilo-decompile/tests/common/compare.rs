@@ -2,7 +2,7 @@
 
 use super::layout::real;
 use nihilo_decompile::Recovered;
-use nihilo_ir::{Design, Diags, Layer, Layout, PadKind, Placement, PlacementHint, TextPlace};
+use nihilo_ir::{Design, Diags, Layer, Layout, PadKind, Placement, PlacementHint, Severity, TextPlace};
 use nihilo_lang::{Compiled, Package, Project, compile};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -163,4 +163,19 @@ pub fn other_text(old: &Design, layout: &Layout, new: &Design) -> Option<String>
     }
     let known = |t: &&nihilo_ir::BoardText| old.board.texts.iter().any(|o| o.text == t.text);
     new.board.texts.iter().find(|t| !known(t)).map(|t| format!("nobody asked for the text {:?}", t.text))
+}
+
+/// An error that `nihilo check` finds in the new device and not in the old one, those
+/// aside that `but` names.
+pub fn other_error(old: &Design, new: &Design, but: &[&str]) -> Option<String> {
+    let errors = |d: &Design| nihilo_check::check(d).0.into_iter().filter(|e| e.severity == Severity::Error).collect::<Vec<_>>();
+    let mut known: Vec<String> = errors(old).into_iter().map(|e| e.code).collect();
+    for e in errors(new) {
+        match known.iter().position(|k| *k == e.code) {
+            Some(i) => drop(known.swap_remove(i)),
+            None if but.contains(&e.code.as_str()) => {}
+            None => return Some(format!("only the new device has the error {}: {}", e.code, e.message)),
+        }
+    }
+    None
 }

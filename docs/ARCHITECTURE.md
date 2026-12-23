@@ -592,7 +592,8 @@ looks most like one part and is found around all parts with the same footprint. 
 is compiled and compared with the copper before it is returned, so `notes` tells if the two
 differ. Texts end up in the source only if their letters are drawn with a pen. Firmware is
 taken along as a finished image (`firmware = ["fw/firmware.bin"]`), and pins of the
-microcontroller are wired by name.
+microcontroller are wired by name: what the image does with them nobody knows. Only a pin
+to which resistors give a voltage between the levels becomes an analog input.
 
 ## Numbers to beat
 
