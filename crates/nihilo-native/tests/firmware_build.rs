@@ -471,6 +471,58 @@ fn memories_with_other_names() {
     assert!(found.len() == 2 && found[0].contains(" bytes of RAM, the chip has 32768 "), "{found:#?}");
 }
 
+/// Some packages keep a part of the flash for settings or a boot loader.
+#[test]
+fn a_part_of_the_memory() {
+    let with = |table: u32, region: &str| {
+        let main = format!("const char big[{table}] = {{1}};\nint main(void) {{ return big[main()]; }}\n");
+        let mut p = project("firmware-part", &[("fw/main.c", &main)]);
+        with_script(&mut p, |s| s.replace("ORIGIN = 0x10000, LENGTH = 64K", region));
+        p
+    };
+    let needed = built(&with(1000, "ORIGIN = 0x10000, LENGTH = 63K")).flash_bytes + 69000;
+    let too_large = |what: &str, room: u32| {
+        format!("S012 the firmware needs {needed} bytes of flash, {what} [save {} bytes, or take a larger chip]", needed - room)
+    };
+    for (region, room) in [
+        ("ORIGIN = 0x10000, LENGTH = 63K", 0xfc00),
+        ("ORIGIN = 0x10000, LENGTH = 64K - 0x400 /* settings */", 0xfc00),
+        ("ORIGIN = 0x11000, LENGTH = 61440", 0xf000),
+    ] {
+        let what = format!("the linker script leaves it {room} of 65536");
+        assert_eq!(complaints(&with(70000, region)), [too_large(&what, room)], "{region}");
+    }
+    let longer = with(70000, "ORIGIN = 0x10000, LENGTH = 66K");
+    assert_eq!(complaints(&longer), [too_large("the chip has 65536", 0x10000)]);
+    // Only the linker knows how long this one is.
+    let more = needed - 0x10000;
+    let expected = format!(
+        "S012 the firmware needs {more} bytes of flash more than there are in `FLASH` of the linker script [save {more} bytes, or take a larger chip]"
+    );
+    assert_eq!(complaints(&with(70000, "ORIGIN = 0x10000, LENGTH = 2 * 32K")), [expected]);
+}
+
+/// Linker scripts of vendors put the stack to the end of the RAM.
+#[test]
+fn a_stack_of_fixed_size() {
+    let with = |table: u32, stack: &str| {
+        let main = format!("char ram[{table}];\nint main(void) {{ return ram[main()]; }}\n");
+        let mut p = project("firmware-fixed", &[("fw/main.c", &main)]);
+        let stack = format!(".stack ORIGIN(RAM) + LENGTH(RAM) - 256 (NOLOAD) : {{ . = . + {stack}; }} > RAM\n");
+        let small = "RAM2 (rwx) : ORIGIN = 0x20000000, LENGTH = 1K\n    RAM (rwx)";
+        with_script(&mut p, |s| s.replace("_data_kept =", &format!("{stack}_data_kept =")).replace("RAM (rwx)", small));
+        p
+    };
+    let needed = built(&with(1000, "256")).ram_bytes + 31868;
+    // Both do not fit; the stack comes last, but the table needs more.
+    let expected =
+        format!("S012 the firmware needs {needed} bytes of RAM, the chip has 32768 [save {} bytes, or take a larger chip]", needed - 32768);
+    assert_eq!(complaints(&with(32868, "260")), [expected]);
+    let expected = "S010 the sections `.bss` and `.stack` overlap [the firmware needs more memory than there is between them, or the \
+                    linker script of `chip/small` puts both to the same place]";
+    assert_eq!(complaints(&with(32600, "256")), [expected]);
+}
+
 /// Linker scripts of vendors keep room for heap and stack, which is not static
 /// data.
 #[test]

@@ -3,9 +3,10 @@
 
 use super::{Job, Unit, place, too_large};
 use crate::elf::Elf;
-use nihilo_ir::{Diag, Diags, McuInfo, Span};
+use nihilo_ir::{Diag, Diags, Span};
 use nihilo_lang::Project;
-use std::collections::BTreeMap;
+use serde_json::json;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 /// Headers and functions of a C library that people miss first.
@@ -130,12 +131,14 @@ fn distance(a: &str, b: &str) -> usize {
 /// out.
 pub fn linking(found: Diags, job: &Job, units: &[Unit], objects: &[PathBuf]) -> Diags {
     let mut said = Diags::default();
-    let mut over: BTreeMap<&str, u64> = BTreeMap::new();
-    let script = job.packages.text(&job.packages.script_file).unwrap_or_default();
+    let mut over: BTreeMap<String, u64> = BTreeMap::new();
+    let mut overlapping = BTreeSet::new();
     for d in found.0 {
         if let Some((region, bytes)) = overflow(&d.message) {
-            let most = over.entry(memory(script, region, job.mcu)).or_default();
+            let most = over.entry(region.into()).or_default();
             *most = bytes.max(*most);
+        } else if let Some(sections) = overlap(&d.message) {
+            overlapping.insert(sections);
         } else if let Some(name) = d.message.strip_prefix("undefined symbol: ") {
             said.push(undefined(name, job, units, objects));
         } else if let Some(name) = d.message.strip_prefix("duplicate symbol: ") {
@@ -144,10 +147,11 @@ pub fn linking(found: Diags, job: &Job, units: &[Unit], objects: &[PathBuf]) -> 
             said.push(in_script(d, job));
         }
     }
-    for (memory, bytes) in over {
-        let available = if memory == "RAM" { job.mcu.ram_bytes } else { job.mcu.flash_bytes };
-        said.push(too_large(memory, u64::from(available) + bytes, available));
+    if over.is_empty() {
+        // Otherwise most likely what does not fit runs into what comes next.
+        overlapping.iter().for_each(|(a, b)| said.push(on_top(a, b, job)));
     }
+    over.iter().for_each(|(region, bytes)| said.push(too_small(region, *bytes, job)));
     if said.0.is_empty() {
         said.push(Diag::error("S010", "the linker fails without saying why"));
     }
@@ -163,21 +167,69 @@ fn overflow(message: &str) -> Option<(&str, u64)> {
     Some((section.rsplit_once('\'')?.1, bytes.strip_suffix(" bytes")?.parse().ok()?))
 }
 
-/// Which memory a region of the linker script is, by its address or else by its
-/// name.
-fn memory(script: &str, region: &str, mcu: &McuInfo) -> &'static str {
-    // RAM (rwx) : ORIGIN = 0x20000000, LENGTH = 2K
-    let origin = |line: &str| {
-        let rest = line.trim_start().strip_prefix(region)?.split_once("ORIGIN")?.1;
-        let number = rest.trim_start().strip_prefix('=')?.trim_start();
-        let (digits, base) = number.strip_prefix("0x").map_or((number, 10), |hex| (hex, 16));
-        u32::from_str_radix(digits.split(|c: char| !c.is_digit(base)).next()?, base).ok()
+/// `section .bss virtual address range overlaps with .stack`, the same for load
+/// addresses.
+fn overlap(message: &str) -> Option<(String, String)> {
+    let (section, other) = message.strip_prefix("section ")?.split_once(" range overlaps with ")?;
+    Some((section.split(' ').next()?.into(), other.into()))
+}
+
+fn on_top(section: &str, other: &str, job: &Job) -> Diag {
+    let help = format!(
+        "the firmware needs more memory than there is between them, or the linker script of `{}` puts both to the same place",
+        job.packages.chip
+    );
+    Diag::error("S010", format!("the sections `{section}` and `{other}` overlap")).help(help)
+}
+
+/// The complaint about a region of the linker script, which may be a part of a
+/// memory.
+fn too_small(name: &str, over: u64, job: &Job) -> Diag {
+    let mcu = job.mcu;
+    let (start, length) = region(job.packages.text(&job.packages.script_file).unwrap_or_default(), name);
+    let is_ram = match start {
+        Some(at) => at >= mcu.ram_base.into() && at - u64::from(mcu.ram_base) < mcu.ram_bytes.into(),
+        None => name.to_uppercase().contains("RAM"),
     };
-    let is_ram = match script.lines().find_map(origin) {
-        Some(at) => at >= mcu.ram_base && at - mcu.ram_base < mcu.ram_bytes,
-        None => region.to_uppercase().contains("RAM"),
+    let (memory, whole) = if is_ram { ("RAM", mcu.ram_bytes) } else { ("flash", mcu.flash_bytes) };
+    let what = match length {
+        Some(length) if length >= whole.into() => return too_large(memory, length + over, whole),
+        Some(length) => format!("{} bytes of {memory}, the linker script leaves it {length} of {whole}", length + over),
+        None => format!("{over} bytes of {memory} more than there are in `{name}` of the linker script"),
     };
-    if is_ram { "RAM" } else { "flash" }
+    Diag::error("S012", format!("the firmware needs {what}"))
+        .help(format!("save {over} bytes, or take a larger chip"))
+        .data(json!({ "memory": memory, "needed": length.map(|l| l + over), "available": length }))
+}
+
+/// Start and length of a region, if the linker script has them in numbers and on
+/// one line: `RAM (rwx) : ORIGIN = 0x20000000, LENGTH = 2K`
+fn region(script: &str, name: &str) -> (Option<u64>, Option<u64>) {
+    let line = script.lines().find_map(|l| {
+        let rest = l.trim_start().strip_prefix(name)?;
+        rest.starts_with([' ', '\t', '(', ':']).then(|| rest.split("/*").next())?
+    });
+    let value = |key| sum(line?.split_once(key)?.1.trim_start().strip_prefix('=')?.split(',').next()?);
+    (value("ORIGIN"), value("LENGTH"))
+}
+
+/// `0x2000`, `16K`, `64K - 1K`
+fn sum(text: &str) -> Option<u64> {
+    let mut all: u64 = 0;
+    for part in text.replace('-', "+-").split('+').map(str::trim) {
+        all = match part.strip_prefix('-') {
+            Some(less) => all.checked_sub(number(less.trim_start())?)?,
+            None => all.checked_add(number(part)?)?,
+        };
+    }
+    Some(all)
+}
+
+fn number(text: &str) -> Option<u64> {
+    let units = [(['K', 'k'], 1 << 10), (['M', 'm'], 1 << 20)];
+    let (digits, unit) = units.iter().find_map(|(u, n)| Some((text.strip_suffix(*u)?, *n))).unwrap_or((text, 1));
+    let (digits, base) = digits.strip_prefix("0x").map_or((digits, 10), |hex| (hex, 16));
+    Some(u64::from(u32::from_str_radix(digits, base).ok()?) * unit)
 }
 
 /// Files whose objects define a symbol, or else only refer to it.
