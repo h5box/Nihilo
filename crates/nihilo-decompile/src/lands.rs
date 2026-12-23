@@ -12,7 +12,8 @@ use nihilo_ir::{Layer, PadShape, Polygon};
 /// Part of a flash that has to be free of solder mask to be a pad. Some pads are
 /// larger than their opening.
 const OPEN: f64 = 0.4;
-/// The same for an area drawn as a region, which is more often a pour.
+/// The same for an area drawn as a region, which is more often a pour, and for a ring
+/// with other pads in it.
 const OPEN_REGION: f64 = 0.85;
 /// Copper beyond this is a pour, not a pad.
 const LARGEST_PAD_MM: f64 = 30.0;
@@ -122,6 +123,20 @@ struct Object {
     flash: bool,
     label: Label,
     open: f64,
+    /// It goes around a hole.
+    ring: bool,
+}
+
+impl Object {
+    fn new(area: Vec<Polygon>, flash: bool, label: Label, open: f64) -> Object {
+        Object { area, flash, label, open, ring: false }
+    }
+
+    /// Whether it is the ring of a hole in it, and not a large pad with a via.
+    fn goes_around(&self, h: &Hole) -> bool {
+        let own = bounds(&self.area).map_or(0.0, |r| (r.max.0 - r.min.0).min(r.max.1 - r.min.1));
+        centred_on(&self.area, h) || own < h.diameter + 1.5
+    }
 }
 
 /// Where holes have their middle.
@@ -181,14 +196,26 @@ fn side(layers: &Layers, s: Layer, holes: &[Hole], middles: &Middles) -> Side {
             continue;
         }
         side.grid.insert(r);
-        side.objects.push(Object { area: o.area.clone(), flash, label: image.label(o).clone(), open });
+        side.objects.push(Object::new(o.area.clone(), flash, image.label(o).clone(), open));
     }
     side.copper = image.area();
     for area in painted(&side, holes) {
         side.grid.insert(bounds(&area).expect("a pad has points"));
-        side.objects.push(Object { area, flash: true, label: Label::default(), open: 1.0 });
+        side.objects.push(Object::new(area, true, Label::default(), 1.0));
+    }
+    for h in holes {
+        if let Some(o) = ring_of(&side, h).map(|i| &mut side.objects[i]) {
+            let flat = |f: &str| ["SMDPad", "BGAPad", "HeatsinkPad"].iter().any(|p| f.starts_with(p));
+            o.ring |= !o.label.function.as_deref().is_some_and(flat) && o.goes_around(h);
+        }
     }
     side
+}
+
+/// Open rings of holes that a point is in.
+fn rings_at(side: &Side, p: Point) -> impl Iterator<Item = &Object> {
+    let near = side.grid.near(&Rect { min: p, max: p }).into_iter().map(|i| &side.objects[i]);
+    near.filter(move |o| o.ring && o.open >= OPEN_REGION && nihilo_geom::contains(&o.area, p))
 }
 
 /// Pads around holes that are filled with many lines: what the mask shows of the
@@ -309,6 +336,10 @@ fn is_via(h: &Hole, sides: &[Side; 2], found: &[Option<usize>; 2], flat: &[Vec<L
     if flat.iter().flatten().any(inside) {
         return true;
     }
+    // Around the hole for a screw, in its pad.
+    if sides.iter().any(|s| rings_at(s, middle(h)).any(|o| !o.goes_around(h))) {
+        return true;
+    }
     if sides.iter().all(|s| s.mask.is_none()) {
         return h.from == h.to && h.diameter <= LARGEST_VIA_MM;
     }
@@ -321,23 +352,13 @@ fn is_via(h: &Hole, sides: &[Side; 2], found: &[Option<usize>; 2], flat: &[Vec<L
 
 /// Pads without holes.
 fn flat(side: &Side, holes: &[Hole]) -> Vec<Land> {
+    // A slot may have a flash at each end, inside of its pad.
+    let in_ring = |o: &Object| {
+        let middle = o.area.first().map(|p| centroid(&p.outer));
+        side.mask.is_some() && middle.is_some_and(|p| rings_at(side, p).any(|r| area(&r.area) > area(&o.area)))
+    };
     // Rings around holes are dealt with there.
-    let mut around = vec![false; side.objects.len()];
-    for h in holes {
-        if let Some(i) = ring_of(side, h) {
-            let o = &side.objects[i];
-            let own = bounds(&o.area).map_or(0.0, |r| (r.max.0 - r.min.0).min(r.max.1 - r.min.1));
-            // A via in a large pad does not make a ring of it.
-            let centred = centred_on(&o.area, h);
-            let says_flat = o
-                .label
-                .function
-                .as_deref()
-                .is_some_and(|f| f.starts_with("SMDPad") || f.starts_with("BGAPad") || f.starts_with("HeatsinkPad"));
-            around[i] |= !says_flat && (centred || own < h.diameter + 1.5);
-        }
-    }
-    let open = |i: &usize| side.objects[*i].open >= OPEN && !around[*i];
+    let open = |i: &usize| Some(&side.objects[*i]).is_some_and(|o| o.open >= OPEN && !o.ring && !in_ring(o));
     let mut lands: Vec<Land> = Vec::new();
     let candidates: Vec<usize> = (0..side.objects.len()).filter(open).collect();
     // Some programs put a pad together from several pieces, one in the middle of
@@ -577,6 +598,26 @@ mod tests {
         let lead = found(&[ring], &[ring], &[hole((5.0, 5.0), 1.0)]);
         assert_eq!((lead.pads.len(), lead.vias.len()), (1, 0), "{lead:?}");
         assert_eq!(lead.pads[0].hole, Some(0));
+    }
+
+    #[test]
+    fn several_flashes_or_holes_in_one_pad() {
+        let hole = |from: Point, to: Point, diameter: f64| Hole { from, to, diameter, plated: None, function: None };
+        // A slot whose ends have rings of their own: Eagle makes it of three holes.
+        let flashes = [((0.0, 0.0), 4.0, None), ((0.0, -0.76), 1.95, None), ((0.0, 0.76), 1.95, None)];
+        let slot = found(&flashes, &flashes, &[hole((0.0, -0.76), (0.0, 0.76), 1.3)]);
+        assert_eq!((slot.pads.len(), slot.vias.len()), (1, 0), "{slot:?}");
+        assert!((slot.pads[0].form.w - 4.0).abs() < 0.01, "{slot:?}");
+        // A plated hole for a screw with vias around it, with and without rings of their own.
+        let screw = ((0.0, 0.0), 6.4, None);
+        let around = [(2.4, 0.0), (0.0, 2.4), (-2.4, 0.0), (0.0, -2.4)];
+        let holes: Vec<Hole> = std::iter::once(hole(screw.0, screw.0, 3.2)).chain(around.map(|p| hole(p, p, 0.5))).collect();
+        let rings: Vec<_> = std::iter::once(screw).chain(around.map(|p| (p, 0.8, None))).collect();
+        for top in [&rings[..1], &rings] {
+            let lands = found(top, &[screw], &holes);
+            assert_eq!((lands.pads.len(), lands.vias.len()), (1, 4), "{lands:?}");
+            assert_eq!(lands.pads[0].hole, Some(0));
+        }
     }
 
     #[test]
