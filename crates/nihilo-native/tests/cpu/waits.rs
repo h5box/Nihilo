@@ -36,7 +36,7 @@ impl Writer {
     }
 
     fn free(&mut self) -> &'static str {
-        *self.r.pick(&FREE)
+        self.r.pick(&FREE)
     }
 
     /// A number near a border, a small one, or any.

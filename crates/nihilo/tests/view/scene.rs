@@ -695,6 +695,7 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
                 prompt_zh: "按一下按键。屏幕有变化吗？".into(),
                 acts: vec![(0.5, press)],
                 sees: vec![],
+                fitted: vec![],
                 seconds: 5.0,
             },
         ));
