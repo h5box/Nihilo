@@ -82,8 +82,15 @@ fn alone(m: &Model) -> Diags {
     for i in 0..m.items.len() {
         let Some(part) = m.items[i].part.filter(|_| !m.items[i].is_fixed() && !s.finds_room(i)) else { continue };
         let (w, h) = extent(m.d, part);
+        let edge = m.d.parts[part].hints.iter().position(|h| matches!(h, PlacementHint::Edge { .. }));
+        let (place, help) = match edge {
+            Some(h) => {
+                (format!("where `{}` wants it", wish(m.d, part, h)), "make the board larger, move what is fixed, or choose another edge")
+            }
+            None => ("on the board".to_string(), "make the board larger, or move what is fixed"),
+        };
         let text = format!(
-            "{} does not fit on the board: it takes {} x {}, and the board of {} x {} has no such place clear of its edge, its screws and what the source fixes",
+            "{} does not fit {place}: it takes {} x {}, and the board of {} x {} has no such place clear of its edge, its screws and what the source fixes",
             m.d.parts[part].path,
             mm(w),
             mm(h),
@@ -91,7 +98,7 @@ fn alone(m: &Model) -> Diags {
             mm(m.board.height)
         );
         let data = json!({ "part_mm": [w, h], "board_mm": [m.board.width, m.board.height] });
-        out.push(about(m.d, part, None, text).data(data).help("make the board larger, or move what is fixed"));
+        out.push(about(m.d, part, None, text).data(data).help(help));
     }
     out
 }
