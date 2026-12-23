@@ -298,9 +298,16 @@ fn programs_that_are_no_image() {
     is(start(&impostor("silent", "exec sleep 100")), "S021", "the simulation has said nothing for 2 s");
     is(start(&impostor("chatter", "exec yes >&0")), "S021", "the simulation answered nonsense");
     is(start(&impostor("deaf", "exec 0<&-; exec sleep 100")), "S021", "the simulation hung up");
-    // A greeting that is right but for its protocol: length, kind, time, name, number.
-    let greeting = r"printf '\043\0\0\0\0\0\0\0\0\0\0\0\0nihilo\011\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0' >&0; exec sleep 100";
-    is(start(&impostor("later", greeting)), "S021", "nonsense");
+    // Greetings: length, kind, time, name, protocol, and then everything is 0.
+    let greeting = |protocol: u32, length: u32| {
+        let zeros = vec![0; length as usize - 9 - 10];
+        let bytes = [&length.to_ne_bytes()[..], &[0; 9], b"nihilo", &protocol.to_ne_bytes(), &zeros].concat();
+        let octal: String = bytes.iter().map(|b| format!("\\{b:03o}")).collect();
+        format!("printf '{octal}' >&0; exec sleep 100")
+    };
+    is(start(&impostor("short", &greeting(1, 40))), "S021", "nonsense");
+    is(start(&impostor("later", &greeting(9, 47))), "S022", "the image speaks protocol 9, not 1: build it again");
+    is(start(&impostor("empty", &greeting(1, 47))), "S022", "the image was built from another design");
 }
 
 #[test]
