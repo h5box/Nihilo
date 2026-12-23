@@ -34,6 +34,7 @@ code, pre, .source { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas,
 /* Text of the device may be one long word. */
 [data-text] { overflow-wrap: anywhere; }
 code { padding: .1em .3em; border-radius: 4px; background: var(--hover); overflow-wrap: anywhere; white-space: pre-wrap; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+code .range { padding: 0 .3em; border-radius: 3px; background: var(--track); }
 .muted { color: var(--muted); }
 .small { font-size: 13.5px; }
 .bad { color: var(--bad); }

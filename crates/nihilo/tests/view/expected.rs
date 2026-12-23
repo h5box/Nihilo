@@ -408,17 +408,19 @@ fn gaps(s: &Show) -> Vec<(&'static str, String)> {
     let counted = |title, n: usize| (n > 0).then(|| (title, if n == 1 { "one".to_string() } else { n.to_string() }));
     let always = |title| Some((title, String::new()));
     [
+        always("Nothing has been built yet"),
         counted("Situations nobody described", s.runs.len()),
         always("Real parts"),
         counted("How the machine turns the parts", placed.len() - copper),
         counted("Narrow slots", slots.count()),
         counted("Work by hand", by_hand.len()),
         counted("Mistakes the factory test misses", missed),
+        always("Other mistakes in assembly"),
         always("Real temperatures"),
         always("Radio emissions"),
-        always("Sparks into ground contacts"),
+        always("Sparks beside the contacts"),
         always("How the enclosure fits"),
-        always("Years of use"),
+        always("Wear and accidents"),
         always("Permission to sell it"),
         always("Prices"),
     ]

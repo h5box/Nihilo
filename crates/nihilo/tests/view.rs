@@ -121,6 +121,27 @@ fn sentences_fit_a_small_device() {
     let spared = dir.write("spared.html", &page(&s.scene()));
     s.runs.clear();
     let never_tried = dir.write("never.html", &page(&s.scene()));
+    // What a plan can hold besides that of the example. Nobody has thought of the
+    // last step yet.
+    let plan = json!({
+        "steps": [
+            { "name": "short", "do": "measure_ohms", "from": 0, "to": 0, "min": 4100.0, "max": 1e9 },
+            { "name": "capacitors", "do": "measure_farads", "net": 0, "min": 11.2e-6, "max": 21.6e-6 },
+            { "name": "report", "do": "expect", "text": "T={} H={}\tV={} 5\n", "within_seconds": 1.5, "never": ["ERR", "LOW 1"],
+              "numbers": [{ "min": -3.25, "max": 35.75 }, { "min": 8, "max": null }, { "min": null, "max": 5.3 }] },
+            { "name": "braces", "do": "expect", "text": "{}", "within_seconds": 2.0 },
+            { "name": "button", "do": "operator", "prompt": "Press button SW1. Is light D2 lit?", "prompt_zh": "短按按键 SW1。指示灯 D2 是否亮着？" },
+            { "name": "smell of smoke", "do": "sniff" },
+        ],
+        "seconds": 46.8,
+        "notes": [{ "severity": "note", "code": "Q006", "message": "`light` would take 71 s", "place": null, "help": null }],
+        "missed": [
+            { "kind": "missing", "at": "C1", "and": null, "harmless": false, "why": "14.1 uF is good, too" },
+            { "kind": "bridge", "at": "u.1", "and": "u.2", "harmless": true, "why": "nothing is connected there" },
+            { "kind": "bridge", "at": "u.3", "and": "u.4", "harmless": true, "why": null },
+        ],
+    });
+    let net = s.design.nets[0].name.clone();
     let looks = json!([
         { "page": small, "locale": "en-US", "wanted": {
             "does": ["Every situation was played through on a simulated copy of the device. Choose one, then move through time and watch."],
@@ -143,6 +164,30 @@ fn sentences_fit_a_small_device() {
             ],
             "nameless": [],
             "spaces": ["term never receives ERR", "电脑 never receives ERR"],
+            "steps": [
+                format!("Without power: measure the resistance from {net} to {net}. It must be at least 4.1 kΩ."),
+                format!("Without power: measure the capacitance from {net} to ground. It must be between 11.2 µF and 21.6 µF."),
+                "Wait until the device says “T=-3.25 … 35.75 H=≥ 8␉V=≤ 5.3 5␊”, for 1.5 s at most. \
+                 Where a range stands, any number within it is right. It must not have said “ERR”, “LOW 1” by then.",
+                "Wait until the device says “{}”, for 2 s at most.",
+                "A person does this: Press button SW1. Is light D2 lit?",
+                "smell of smoke",
+            ],
+            "slips": [
+                "Every finished board goes through these steps. A board that fails one of them is set aside. A good one takes about 47 s.",
+                "Each possible mistake was built into the simulated device, one at a time, and the test was run on it.",
+                "What this board does not let the test do", "Which mistakes it finds", "What would slip through",
+                "2 others would slip through, too, but do no harm",
+                "a part is missing: C1", "14.1 uF is good, too",
+                "two neighbouring joints are connected: u.1 and u.2", "nothing is connected there",
+                "two neighbouring joints are connected: u.3 and u.4",
+                "Note: `light` would take 71 s",
+            ],
+            "harmless": [
+                "two neighbouring joints are connected: u.3 and u.4",
+                "No mistake that does harm slips through.",
+                "One other would slip through, too, but does no harm",
+            ],
             "situations": ["The device was tried in the one situation above, and in the attacks. In any other situation nobody knows what it does."],
         } },
         { "page": small, "locale": "zh-CN", "wanted": {
@@ -155,13 +200,32 @@ fn sentences_fit_a_small_device() {
             ],
             // A space beside a Latin name, none between Chinese words.
             "spaces": ["term 始终不会收到 ERR", "电脑始终不会收到 ERR"],
+            "steps": [
+                format!("不通电，测量 {net} 到 {net} 的电阻，必须不低于 4.1 kΩ。"),
+                format!("不通电，测量 {net} 对地的电容，必须在 11.2 µF 与 21.6 µF 之间。"),
+                "等待设备发出 “T=-3.25 … 35.75 H=≥ 8␉V=≤ 5.3 5␊”，最多 1.5 s。标出范围的地方，数值落在范围之内即可。在此之前不得发出 “ERR”、“LOW 1”。",
+                "等待设备发出 “{}”，最多 2 s。",
+                "由人来做：短按按键 SW1。指示灯 D2 是否亮着？",
+                "smell of smoke",
+            ],
+            "slips": [
+                "每块做好的电路板都要依次完成以下步骤。任何一步不合格，这块板就会被挑出。一块合格的板大约需要 47 s。",
+                "把每种可能的错误逐一放进仿真的设备，然后对它进行这套测试。",
+                "这块板让测试做不到的事", "能查出哪些错误", "查不出来的错误",
+                "另有 2 种也查不出，但不影响使用",
+                "漏装元件：C1", "14.1 uF is good, too",
+                "相邻焊点连在一起：u.1 与 u.2", "nothing is connected there",
+                "相邻焊点连在一起：u.3 与 u.4",
+                "说明：`light` would take 71 s",
+            ],
+            "harmless": ["相邻焊点连在一起：u.3 与 u.4", "凡是有害的错误都能查出。", "另有 1 种也查不出，但不影响使用"],
         } },
         { "page": spared, "locale": "en-US", "wanted": {
             "situations": ["The device was tried in the one situation above. In any other situation nobody knows what it does."],
         } },
         { "page": never_tried, "locale": "en-US", "wanted": { "situations": [] } },
     ]);
-    browse("sentences", &dir, &json!({ "looks": looks }));
+    browse("sentences", &dir, &json!({ "looks": looks, "plan": plan }));
 }
 
 #[test]

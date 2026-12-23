@@ -536,6 +536,8 @@ pub enum Gap<'a> {
     Stage {
         stage: &'static str,
     },
+    /// Nothing of the kind exists yet, see docs/STATUS.md.
+    First,
     /// Situations that no scenario describes.
     Situations {
         count: usize,
@@ -561,15 +563,17 @@ pub enum Gap<'a> {
     Mistakes {
         count: usize,
     },
+    /// Assembly mistakes that nobody tried.
+    Untried,
     /// Plated slots about which the factory's own pages disagree.
     Slots {
         count: usize,
     },
     /// Printed parts nobody has fitted together.
     Fit,
-    /// Sparks into contacts that lie on ground.
-    Ground,
-    /// Ageing, moisture, falls.
+    /// Sparks into anything but the contacts of sockets.
+    Sparks,
+    /// Ageing, water, falls.
     Wear,
     Approval,
 }
@@ -579,7 +583,7 @@ const SURE_SLOT_MM: f64 = 0.65;
 
 fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec<Gap<'a>> {
     let d = s.design;
-    let mut out: Vec<Gap> = missing.iter().map(|stage| Gap::Stage { stage }).collect();
+    let mut out: Vec<Gap> = missing.iter().map(|stage| Gap::Stage { stage }).chain([Gap::First]).collect();
     if !s.runs.is_empty() {
         out.push(Gap::Situations { count: s.runs.len(), attacked: s.attacks.is_some() });
     }
@@ -605,11 +609,14 @@ fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec
         0 => {}
         count => out.push(Gap::Mistakes { count }),
     }
+    if test.is_some_and(|t| !t.faults.is_empty()) {
+        out.push(Gap::Untried);
+    }
     if let Some(p) = s.physics {
         out.extend(p.thermal.is_some().then_some(Gap::Heat));
         out.push(Gap::Emissions);
     }
-    out.push(Gap::Ground);
+    out.push(Gap::Sparks);
     if d.enclosure.is_some() {
         out.push(Gap::Fit);
     }

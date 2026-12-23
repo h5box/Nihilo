@@ -74,15 +74,29 @@ const brackets = (...content) => (lang === "zh" ? ["\uff08", content, "\uff09"] 
 const partName = (id) => raw(`parts.${id}.path`, { class: "name" });
 const netName = (id) => raw(`nets.${id}.name`, { class: "name" });
 
+const oneLine = (text) => visible(text ?? "").replace(/\n/g, "\u240a").replace(/\t/g, "\u2409");
+const quoted = (code) => ["\u201c", code, "\u201d"];
+
 /** Text of the device in quotes, on one line. */
-function quote(path) {
-  const text = visible(at(path) ?? "").replace(/\n/g, "\u240a").replace(/\t/g, "\u2409");
-  return ["\u201c", el("code", { "data-text": path }, text), "\u201d"];
+const quote = (path) => quoted(el("code", { "data-text": path }, oneLine(at(path))));
+
+/** The same with a range in the place of every `{}`, which stands for a number. */
+function quoteRanges(path, ranges) {
+  const range = (i) => {
+    const { min, max } = at(ranges)[i] ?? {};
+    const [low, high] = ["min", "max"].map((end) => num(`${ranges}.${i}.${end}`, "count"));
+    return el("span", { class: "range" }, min == null ? (max == null ? "\u2026" : ["\u2264\u00a0", high]) : max == null ? ["\u2265\u00a0", low] : [low, "\u00a0\u2026\u00a0", high]);
+  };
+  return quoted(el("code", { "data-pattern": path }, oneLine(at(path)).split("{}").map((text, i) => [i > 0 && range(i - 1), text])));
 }
+
+/** What a meter calls open. */
+const OPEN_OHMS = 1e9;
 
 /** "between 3.2 V and 3.4 V" */
 function within(path, how) {
-  const { min, max } = at(path);
+  const { min, max: most } = at(path);
+  const max = how === "ohms" && most >= OPEN_OHMS ? null : most;
   const key = min == null ? (max == null ? "any" : "at_most") : max == null ? "at_least" : "between";
   return say(key, { min: num(`${path}.min`, how), max: num(`${path}.max`, how) });
 }
@@ -876,34 +890,44 @@ function testSection() {
   const step = (s, i) => {
     const path = `test.steps.${i}`;
     const range = (how) => el("span", null, within(path, how));
+    const all = (key) => s[key].map((_, k) => [k ? enumeration() : "", quote(`${path}.${key}.${k}`)]);
     const parts = {
       measure_ohms: () => ({ from: netName(s.from), to: netName(s.to), range: range("ohms") }),
+      measure_farads: () => ({ net: netName(s.net), range: range("farads") }),
       power: () => ({ net: netName(s.net), volts: num(`${path}.volts`, "volts"), amps: num(`${path}.limit_amps`, "amps") }),
       measure_volts: () => ({ net: netName(s.net), range: range("volts") }),
       measure_supply_amps: () => ({ range: range("amps") }),
       flash: () => ({ image: raw(`${path}.image`, { class: "name" }) }),
-      expect: () => ({ text: quote(`${path}.text`), seconds: num(`${path}.within_seconds`, "seconds") }),
+      expect: () => ({ text: s.numbers?.length ? quoteRanges(`${path}.text`, `${path}.numbers`) : quote(`${path}.text`), seconds: num(`${path}.within_seconds`, "seconds") }),
       send: () => ({ text: quote(`${path}.text`) }),
-      operator: () => ({ prompt: raw(`${path}.prompt`) }),
-    }[s.do]();
-    return el("li", null, el("p", null, say(`step_${s.do}`, parts)),
+      operator: () => ({ prompt: raw(`${path}.${lang === "zh" && s.prompt_zh ? "prompt_zh" : "prompt"}`) }),
+    }[s.do];
+    return el("li", null,
+      el("p", null, parts ? say(`step_${s.do}`, parts()) : raw(`${path}.name`),
+        s.numbers?.length > 0 && [space(), say("step_numbers")], s.never?.length > 0 && [space(), say("step_never", { texts: all("never") })]),
       s.finds > 0 && el("p", { class: "muted small" }, many("step_finds", s.finds, { n: num(`${path}.finds`, "count") })));
   };
   const kind = (f, i) => el("li", null,
     el("span", { class: "label" }, say(`fault_${f.kind}`)),
     el("span", { class: "bar-track whole" }, el("i", { style: { width: `${f.percent}%` } })),
     el("span", { class: "value" }, share(`test.faults.${i}`)));
-  const missed = (m, i) => el("li", null, say(`fault_${m.kind}`), colon(), m.and
+  const missed = (m, i) => el("li", null, el("p", null, say(`fault_${m.kind}`), colon(), m.and
     ? say("missed_and", { a: raw(`test.missed.${i}.at`, { class: "name" }), b: raw(`test.missed.${i}.and`, { class: "name" }) })
-    : raw(`test.missed.${i}.at`, { class: "name" }));
-  const intro = test.contacts > 0 ? many("test_intro", test.contacts, { n: num("test.contacts", "count") }) : say("test_intro_none");
+    : raw(`test.missed.${i}.at`, { class: "name" })), m.why && el("p", { class: "muted small" }, raw(`test.missed.${i}.why`)));
+  const slips = (harmless) => test.missed.map((m, i) => !m.harmless === !harmless && missed(m, i)).filter(Boolean);
+  const [bad, idle] = [slips(false), slips(true)];
+  const intro = [
+    test.contacts > 0 ? many("test_intro", test.contacts, { n: num("test.contacts", "count") }) : say("test_intro_none"),
+    test.seconds > 0 && [space(), say("test_seconds", { time: num("test.seconds", "seconds", 2) })]];
   return section("test", "test_title", intro,
     card(el("ol", { class: "steps" }, test.steps.map(step))),
+    test.notes?.length > 0 && [el("h3", null, say("test_notes")), card(findings("test.notes"))],
     test.faults.length > 0 && [
       el("h3", null, say("found_title")), el("p", { class: "intro" }, say("found_intro")),
       card(el("ul", { class: "bars found" }, test.faults.map(kind)),
         el("h3", null, say("missed_title")),
-        test.missed.length ? missedList(test.missed.map(missed)) : el("p", { class: "muted" }, say("missed_none")))]);
+        bad.length ? missedList(bad) : el("p", { class: "muted" }, say(idle.length ? "missed_none_bad" : "missed_none")),
+        idle.length > 0 && fold("harmless", many("missed_harmless", idle.length, { n: live(plain(idle.length)) }), el("ul", { class: "missed" }, idle)))]);
 }
 
 function missedList(items) {
