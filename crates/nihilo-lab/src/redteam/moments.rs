@@ -48,6 +48,18 @@ impl Transfer {
         Some(first.iter().fold(0, |byte, bit| byte << 1 | u8::from(*bit)))
     }
 
+    /// Clocks at which the target holds the data line low, and goes on to do so with
+    /// the next one: whoever stops the transfer here finds the line taken.
+    fn holds(&self) -> impl Iterator<Item = f64> + '_ {
+        let reads = self.address().is_some_and(|byte| byte & 1 == 1);
+        let low = |i: usize| i % 9 != 8 && self.bits.get(i) == Some(&false);
+        (9..self.clocks.len()).filter(move |i| reads && low(*i) && low(i + 1)).map(|i| self.clocks[i])
+    }
+
+    fn held(&self) -> Option<f64> {
+        self.holds().next()
+    }
+
     fn moments(&self) -> Vec<Moment> {
         let Some(byte) = self.address() else { return Vec::new() };
         let to = format!("0x{:02x} {}", byte >> 1, if byte & 1 == 1 { "read" } else { "write" });
@@ -57,7 +69,7 @@ impl Transfer {
             ("start", Some(self.start)),
             ("address", self.clocks.get(3).copied()),
             ("acknowledge", self.clocks.get(8).copied()),
-            ("data", self.clocks.get(12).copied()),
+            ("data", self.held().or(self.clocks.get(12).copied())),
             ("end", self.clocks.get(last.wrapping_sub(1)).copied().filter(|_| last > 9)),
             ("stop", self.stop),
         ];
@@ -121,6 +133,11 @@ fn traffic(w: &Wires, waves: &[Wave]) -> Vec<Transfer> {
     let (Some(sda), Some(scl)) = (wave(w.sda), wave(w.scl)) else { return Vec::new() };
     let high = sda.points.iter().map(|p| p.1).fold(0.0, f64::max);
     if high < 0.5 { Vec::new() } else { transfers(sda, scl, high / 2.0) }
+}
+
+/// Addresses of targets that are being read, and when they hold the data line low.
+pub fn holds(w: &Wires, waves: &[Wave]) -> Vec<(u8, f64)> {
+    traffic(w, waves).iter().flat_map(|t| t.holds().map(|at| (t.address().unwrap_or(0) >> 1, at)).collect::<Vec<_>>()).collect()
 }
 
 /// Middle of the longest time in which no bus does anything.

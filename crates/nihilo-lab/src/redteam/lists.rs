@@ -5,6 +5,7 @@ use super::cable::{exchange, pairs};
 use super::device::{Button, Contact, Feed, Serial, Surface, rails};
 use super::moments::Moment;
 use super::random::Random;
+use super::stop::Stop;
 use nihilo_ir::*;
 use nihilo_native::Injection;
 use std::collections::BTreeMap;
@@ -30,6 +31,8 @@ pub struct Facts<'a> {
     /// Per feed: how long the supply has to be gone for the slowest net behind it to
     /// fall to a level. Net, level, seconds.
     pub decays: Vec<Vec<(String, f64, f64)>>,
+    /// Per feed, if there is such a moment.
+    pub stops: Vec<Option<Stop>>,
     /// Seconds after power-up at which something begins: a part starts, a bus
     /// awakes.
     pub events: Vec<f64>,
@@ -154,7 +157,7 @@ impl Facts<'_> {
                     let cause = Cause::Spark { contact: c.name.clone(), net: c.net, volts: v };
                     let spark = Injection::Discharge { volts: v, farads: 150e-12, ohms: 330.0 };
                     let a = Attack::new("esd", format!("{sign}{} on {} {when}", volts(v), c.name), cause);
-                    out.push(a.from(Start::Working(at)).speaks(v == 8e3 && at == self.idle).at(0.0, Move::Inject(c.net, spark)));
+                    out.push(a.from(Start::Working(at)).at(0.0, Move::Inject(c.net, spark)));
                 }
             }
         }
@@ -162,6 +165,7 @@ impl Facts<'_> {
 
     fn miswire(&self, out: &mut Vec<Attack>) {
         let fed = |net| self.surface.feeds.iter().any(|f| f.net == net);
+        let is_serial = |net| self.surface.serials.iter().any(|s| s.net == net);
         // A short of the supply itself is a loss of power, and has its own attacks.
         for c in self.surface.contacts.iter().filter(|c| !fed(c.net)) {
             let mut targets = vec![(self.d.nets[self.d.ground].name.as_str(), 0.0)];
@@ -169,7 +173,9 @@ impl Facts<'_> {
             for (name, v) in targets {
                 let to = if v == 0.0 { name.to_string() } else { format!("{name} ({})", volts(v)) };
                 for (how, seconds) in [("for 1s", 1.0), ("for good", self.for_good())] {
-                    let a = Attack::new("miswire", format!("{} to {to} {how}", c.name), c.wire(v, true)).speaks(seconds == 1.0);
+                    let a = Attack::new("miswire", format!("{} to {to} {how}", c.name), c.wire(v, true));
+                    // A receiver may stay deaf.
+                    let a = a.speaks(is_serial(c.net) && v == 0.0 && seconds == 1.0);
                     out.push(a.hold(0.0, seconds, c.net, v, WIRE_OHMS));
                 }
                 if v > 0.0 {
@@ -295,7 +301,7 @@ impl Facts<'_> {
     }
 
     fn power_loss(&self, out: &mut Vec<Attack>) {
-        for (f, decay) in self.surface.feeds.iter().zip(&self.decays) {
+        for (i, (f, decay)) in self.surface.feeds.iter().zip(&self.decays).enumerate() {
             let cause = || Cause::Supply { feed: f.name.clone() };
             let cut = |a: Attack, seconds: f64| a.at(0.0, f.pull()).at(seconds, f.plug());
             // While it works: long enough for the supply to fall to each level.
@@ -307,6 +313,11 @@ impl Facts<'_> {
                 }
                 let a = Attack::new("power-loss", format!("{} {when} for {}", f.name, time(LONG_CUT)), cause());
                 out.push(cut(a.from(Start::Working(at)), LONG_CUT));
+            }
+            if let Some(Some(s)) = self.stops.get(i) {
+                let what = format!("{} stops {} while it reads from 0x{:02x}", f.name, s.mcu, s.address);
+                let a = Attack::new("power-loss", what, cause()).from(Start::Working(s.at)).speaks(true);
+                out.push(cut(a, s.after + REST));
             }
             // While it starts: at moments spread evenly over the orders of magnitude,
             // and shortly after something has begun.
@@ -494,6 +505,9 @@ const RIPPLE_PERIODS: f64 = 2000.0;
 const STRONG_OHMS: f64 = 10.0;
 const NOISE_PULSES: usize = 60;
 const LONG_CUT: f64 = 1.0;
+/// The supply comes back so soon after a processor stopped: other parts have not
+/// noticed anything.
+const REST: f64 = 0.2e-3;
 /// Moments of the start at which power is cut.
 const STARTS: usize = 16;
 /// Random devices.

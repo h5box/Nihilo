@@ -6,6 +6,7 @@ use super::bench::{Bench, Run};
 use super::device::{Feed, rails};
 use super::harm;
 use super::proof::{Eye, Proof};
+use crate::Watch;
 use nihilo_ir::*;
 use nihilo_native::judge::Overload;
 use nihilo_native::{RunOptions, Snapshot};
@@ -107,17 +108,18 @@ impl<'a> Stand<'a> {
 
     /// Notes which promises of a scenario an undisturbed device keeps, wherever in its
     /// work the scenario finds it.
-    pub fn learn(&self, proof: &mut Proof, offsets: &[f64]) -> Result<(), Diag> {
-        let d = &self.bench.d;
-        let first = self.from(Start::Starting(0.0), Fidelity::Fast, |run| proof.run(d, run, None))?;
-        proof.first = first.checks.iter().map(|c| c.passed).collect();
-        proof.broken = first.checks.iter().filter(|c| !c.passed).map(|c| (c.text.clone(), c.measured.clone())).collect();
-        proof.again = vec![true; first.checks.len()];
-        for offset in offsets {
-            let r = self.from(Start::Working(*offset), Fidelity::Fast, |run| proof.run(d, run, None))?;
-            proof.again.iter_mut().zip(&r.checks).for_each(|(held, c)| *held &= c.passed);
+    pub fn learn(&self, mut proof: Proof, offsets: &[f64], w: &mut Watch) -> Result<Proof, Diags> {
+        let starts: Vec<Start> = std::iter::once(Start::Starting(0.0)).chain(offsets.iter().map(|t| Start::Working(*t))).collect();
+        let checks = |start: &Start| self.from(*start, Fidelity::Fast, |run| Ok(proof.run(&self.bench.d, run, None)?.checks));
+        let mut runs = w.each(&starts, checks, |_, _| None)?.into_iter();
+        let first = runs.next().transpose()?.unwrap_or_default();
+        proof.again = vec![true; first.len()];
+        for r in runs {
+            proof.again.iter_mut().zip(&r?).for_each(|(held, c)| *held &= c.passed);
         }
-        Ok(())
+        proof.first = first.iter().map(|c| c.passed).collect();
+        proof.broken = first.into_iter().filter(|c| !c.passed).map(|c| (c.text, c.measured)).collect();
+        Ok(proof)
     }
 
     /// Whether the usual scenario misses anything when the firmware stands still.
@@ -222,7 +224,7 @@ impl<'a> Stand<'a> {
                 seen.missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
                 seen.symptoms.extend(self.symptoms(run, &r)?);
                 if !a.lasts {
-                    seen.needs_power_cut = self.cut_supply(proof, run)?;
+                    self.cut_supply(proof, run, seen)?;
                 }
                 seen.verdict = Some(Verdict::Stuck);
                 return Ok(());
@@ -262,22 +264,35 @@ impl<'a> Stand<'a> {
         Ok(())
     }
 
-    /// Whether the device works again once its supply was gone; None when nobody can
-    /// take it away.
-    fn cut_supply(&self, proof: &Proof, run: &mut Run) -> Result<Option<bool>, Diag> {
+    /// Finds out whether the device works again once its supply was gone, if somebody
+    /// can take it away.
+    fn cut_supply(&self, proof: &Proof, run: &mut Run, seen: &mut Seen) -> Result<(), Diag> {
+        let d = &self.bench.d;
         if self.feeds.is_empty() {
-            return Ok(None);
+            return Ok(());
         }
         for f in &self.feeds {
-            run.act(&f.unplug(&self.bench.d, true))?;
+            run.act(&f.unplug(d, true))?;
         }
         run.wait(POWER_OFF)?;
+        let mut kept = Vec::new();
+        for (net, name, nominal) in rails(d) {
+            let now = run.s.volts(0, net)?;
+            if now > 0.25 * nominal {
+                kept.push(format!("without the supply {name} stays at {}, because something else feeds it", volts(now)));
+            }
+        }
         for f in &self.feeds {
-            run.act(&f.unplug(&self.bench.d, false))?;
+            run.act(&f.unplug(d, false))?;
         }
         run.wait(proof.seconds())?;
-        let r = proof.run(&self.bench.d, run, None)?;
-        Ok(Some(proof.missed(&self.bench.d, &r, &proof.again, Eye::Strict).is_empty()))
+        let r = proof.run(d, run, None)?;
+        let helps = proof.missed(d, &r, &proof.again, Eye::Strict).is_empty();
+        seen.needs_power_cut = Some(helps);
+        if !helps {
+            seen.symptoms.extend(kept);
+        }
+        Ok(())
     }
 
     /// Collects what a report says besides promises.

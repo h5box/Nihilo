@@ -86,6 +86,9 @@ struct Cause {
     subjects: Vec<String>,
 }
 
+/// Findings that would be the same whatever the attack.
+const ABOUT_THE_DEVICE: [&str; 3] = ["R008", "R009", "R012"];
+
 /// Two findings with the same key are one explanation: the same place of the device
 /// has to be changed.
 fn key(a: &AttackResult, f: &Diag) -> String {
@@ -123,6 +126,9 @@ impl Cause {
 
     fn told(self) -> Diag {
         let mut f = self.worst;
+        if ABOUT_THE_DEVICE.contains(&f.code.as_str()) {
+            return f;
+        }
         let others: Vec<String> = self.attacks.iter().filter(|a| **a != self.attack).cloned().collect();
         let harmed: Vec<String> = self.subjects.into_iter().filter(|s| !f.subject.contains(s)).collect();
         f.message = format!("{}: {}", self.attack, f.message);
@@ -308,6 +314,13 @@ mod tests {
     fn what_nobody_could_judge_is_not_called_stuck() {
         let r = report(vec![attack("bus noise", Verdict::Stuck, Verdict::Recovered, vec![Diag::error("R007", "no solution")])]);
         assert!(text(&r, false).contains("1 attacks: 1 not judged\n"), "{}", text(&r, false));
+    }
+
+    #[test]
+    fn what_is_wrong_with_the_device_is_told_without_an_attack() {
+        let of = |name: &str| attack(name, Verdict::Unharmed, Verdict::Recovered, vec![Diag::warning("R012", "`work` breaks promises")]);
+        let found = findings(&report(vec![of("bus noise"), of("operator sw hammered")]));
+        assert_eq!(found.0.iter().map(|f| f.message.as_str()).collect::<Vec<_>>(), ["`work` breaks promises"]);
     }
 
     #[test]
