@@ -464,6 +464,8 @@ neck. Rings, slots and pads come from the package of the part.
 
 The copper of a net, holes through the board included, does not hang together. The message
 names the pads of each piece, `help` the shortest way between two of them, `data` all of them.
+Copper narrower than the narrowest track does not count: where nothing else joins a net, the
+message names the place.
 
 ### F016 - Two nets touch
 

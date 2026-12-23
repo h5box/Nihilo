@@ -108,7 +108,7 @@ pub fn check(s: &Scene, out: &mut Faults, whole: &mut Diags) {
         if left > 1 {
             whole.push(in_pieces(&full, &apart, net, &missing.ends));
         } else if torn && thin.is_empty() {
-            whole.push(by_a_thread(s, net, hanging.len()));
+            whole.push(by_a_thread(&sturdy, &hanging, net));
         }
     }
 }
@@ -204,9 +204,7 @@ fn closest_pad(net: &Net, pieces: &[Piece], p: Point) -> (usize, String) {
 fn in_pieces(net: &Net, pieces: &[Piece], id: NetId, told: &[Point]) -> Diag {
     let d = net.s.d;
     let name = &d.nets[id].name;
-    // The piece with most pads is the net; the others are what is missing from it.
-    let mut order: Vec<&Piece> = pieces.iter().collect();
-    order.sort_by_key(|p| std::cmp::Reverse(p.pads.len()));
+    let order = by_size(pieces);
     let title = |p: &Piece| -> String {
         let mut pads: Vec<String> = p.pads.iter().map(|k| pad_path(d, net.pads[*k].0.0, net.pads[*k].0.1)).collect();
         pads.dedup();
@@ -222,7 +220,7 @@ fn in_pieces(net: &Net, pieces: &[Piece], id: NetId, told: &[Point]) -> Diag {
     let shown = titles.len().min(NAMED);
     let more = if titles.len() > shown { format!("; {} more", titles.len() - shown) } else { String::new() };
     let text = format!("{name} is in {} pieces: {}{more}", pieces.len(), titles[..shown].join("; "));
-    let ways: Vec<Way> = order[1..].iter().filter_map(|p| shortest(net, p, &order)).collect();
+    let ways: Vec<Way> = order[1..].iter().filter_map(|p| shortest(net, p, &order, true)).collect();
     let mut diag = Diag::error("F015", text).about(name.clone());
     for p in order.iter().flat_map(|p| &p.pads) {
         let path = pad_path(d, net.pads[*p].0.0, net.pads[*p].0.1);
@@ -244,14 +242,22 @@ fn in_pieces(net: &Net, pieces: &[Piece], id: NetId, told: &[Point]) -> Diag {
     diag.data(json!({ "pieces": pieces, "ways": ways, "listed_as_missing": told.len() / 2 }))
 }
 
+/// The piece with most pads is the net; the others are what is missing from it.
+fn by_size(pieces: &[Piece]) -> Vec<&Piece> {
+    let mut order: Vec<&Piece> = pieces.iter().collect();
+    order.sort_by_key(|p| std::cmp::Reverse(p.pads.len()));
+    order
+}
+
 struct Way {
     from: (Point, Layer),
     to: (Point, Layer),
     mm: f64,
 }
 
-/// The shortest way from one piece to any other, straight through whatever is there.
-fn shortest(net: &Net, piece: &Piece, all: &[&Piece]) -> Option<Way> {
+/// The shortest way from one piece to any other, straight through whatever is there and,
+/// if `down`, through the board.
+fn shortest(net: &Net, piece: &Piece, all: &[&Piece], down: bool) -> Option<Way> {
     let rims = |p: &Piece| -> Vec<(Layer, Vec<Point>)> {
         let areas = p.areas.iter().map(|i| (net.areas[*i].0, net.areas[*i].1.outer.clone()));
         areas.collect()
@@ -262,7 +268,7 @@ fn shortest(net: &Net, piece: &Piece, all: &[&Piece]) -> Option<Way> {
         for (to_layer, to) in rims(other) {
             let to = Polygon::from(to);
             let there = Area::new(&to);
-            for (layer, from) in &mine {
+            for (layer, from) in mine.iter().filter(|m| down || m.0 == to_layer) {
                 for i in 0..from.len() {
                     let (a, b) = (from[i], from[(i + 1) % from.len()]);
                     // Only what is closer than the best so far matters.
@@ -282,8 +288,24 @@ fn shortest(net: &Net, piece: &Piece, all: &[&Piece]) -> Option<Way> {
     best
 }
 
-fn by_a_thread(s: &Scene, net: NetId, pieces: usize) -> Diag {
-    let (name, must) = (&s.d.nets[net].name, s.d.board.rules.track_mm);
-    let text = format!("{name} hangs together only by copper narrower than {} mm; without that it is in {pieces} pieces", short(must));
-    Diag::error("F015", text).about(name.clone()).help("widen the narrow places").data(json!({ "pieces": pieces }))
+/// For necks that are no fault by themselves, such as the rims of a pinhole, where there is
+/// nothing else. `net` holds what is left of the copper without them.
+fn by_a_thread(net: &Net, pieces: &[Piece], id: NetId) -> Diag {
+    let (name, must) = (&net.s.d.nets[id].name, net.s.d.board.rules.track_mm);
+    let order = by_size(pieces);
+    let ways = order[1..].iter().filter_map(|p| shortest(net, p, &order, false));
+    let places: Vec<(Point, Layer)> = ways.map(|w| (((w.from.0.0 + w.to.0.0) / 2.0, (w.from.0.1 + w.to.0.1) / 2.0), w.from.1)).collect();
+    let first = places.first().map_or(String::new(), |(p, layer)| format!(" at {}", spot(*p, Some(*layer))));
+    let n = pieces.len();
+    let text = format!("{name} hangs together only by copper narrower than {} mm{first}; without that it is in {n} pieces", short(must));
+    let mut data = json!({
+        "pieces": n,
+        "must_mm": must,
+        "places": places.iter().map(|(at, layer)| json!({ "at": at, "layer": layer })).collect::<Vec<_>>(),
+    });
+    if let Some((at, layer)) = places.first() {
+        data["at"] = json!(at);
+        data["layer"] = json!(layer);
+    }
+    Diag::error("F015", text).about(name.clone()).help("widen the narrow places, or let the copper overlap further").data(data)
 }

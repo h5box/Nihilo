@@ -83,8 +83,8 @@ fn unexplained(d: &Design, l: &Layout, own: &Diags, theirs: &[Value]) -> Vec<Str
             || (rule == "mask" || (rule == "hole" && !peg)) && told("clearance", x)
             // Pieces that hang together by a neck are apart, whatever the finding is called.
             || rule == "pieces" && own.0.iter().any(|f| same("narrow", f, x) && f.help.as_ref().is_some_and(|h| h.contains("in pieces")))
-            // KiCad overlooks rounding everywhere but here.
-            || kind == "track_width" && lack(text) <= 0.0005
+            // KiCad overlooks rounding everywhere but in these two.
+            || matches!(kind, "track_width" | "copper_edge_clearance") && lack(text) <= 0.0005
             // Beside a neck it names whatever is near, of any net.
             || kind == "connection_width" && own.0.iter().any(|f| neck(f) && beside(f, x))
             // It draws arcs up to 0.005 mm too large when it looks for necks.
@@ -102,8 +102,11 @@ fn unexplained(d: &Design, l: &Layout, own: &Diags, theirs: &[Value]) -> Vec<Str
                 "F003" | "F019" | "F021" => true,
                 // It does not measure from areas to the edge.
                 "F012" => f.message.starts_with("the area") || f.message.contains("breaks through"),
+                // Slots are milled, so it does not count them as holes.
+                "F013" => at_slot(d, l, f),
                 // It looks for necks from corner to corner, and only where one points inwards.
                 "F014" => neck(f) && narrow(d, l, f),
+                "F015" => f.message.contains("hangs together only") && narrow(d, l, f),
                 // It lets vias stand in pads.
                 "F018" => f.message.contains("a via of"),
                 // Its courtyards know nothing of heights, lids and the edge.
@@ -115,6 +118,13 @@ fn unexplained(d: &Design, l: &Layout, own: &Diags, theirs: &[Value]) -> Vec<Str
         }
     }
     out
+}
+
+fn at_slot(d: &Design, l: &Layout, f: &Diag) -> bool {
+    let at = (f.data["at"][0].as_f64().unwrap(), f.data["at"][1].as_f64().unwrap());
+    let pads = l.placements.iter().flat_map(|p| d.footprint(p.part).pads.iter().map(move |x| (p, x)));
+    let mut slots = pads.filter(|(_, x)| x.drill.is_some_and(|(w, h)| w != h)).filter_map(|(p, x)| nihilo_geom::place::hole(p, x));
+    slots.any(|s| s.distance_to(at) < d.board.rules.hole_to_hole_mm)
 }
 
 /// The nets that a finding of KiCad names.
@@ -134,10 +144,11 @@ fn almost_touching(d: &Design, l: &Layout, net: &str) -> bool {
     Layer::ALL.iter().any(|layer| close(&copper_of(d, l, *layer, net)))
 }
 
-/// By how much a finding of KiCad misses its limit: "min width 0.2200 mm; actual 0.2196 mm".
+/// By how much a finding of KiCad misses its limit: "min width 0.2200 mm; actual 0.2196 mm)".
 fn lack(text: &str) -> f64 {
-    let number = |after: &str| text.split(after).nth(1).unwrap().split(' ').next().unwrap().parse::<f64>().unwrap();
-    number("min width ") - number("actual ") - 1e-9
+    let (must, is) = text.split_once(" mm; actual ").unwrap();
+    let must: f64 = must.rsplit(' ').next().unwrap().parse().unwrap();
+    must - is.split(' ').next().unwrap().parse::<f64>().unwrap() - 1e-9
 }
 
 /// Whether a neck of ours is at the things that a finding of KiCad names. It gives their
@@ -162,8 +173,9 @@ fn narrow(d: &Design, l: &Layout, f: &Diag) -> bool {
     let layer = if f.data["layer"] == "top" { Layer::Top } else { Layer::Bottom };
     let half = d.board.rules.track_mm / 2.0;
     let middles = nihilo_geom::grow(&copper_of(d, l, layer, &f.subject[0]), -half);
-    let around = nihilo_geom::Shape::disc(at, 6.0 * half).polygon(0.001);
-    !nihilo_geom::contains(&nihilo_geom::grow(&middles, half), at) || nihilo_geom::intersect(&middles, &[around.into()]).len() > 1
+    let around = |r: f64| [Polygon::from(nihilo_geom::Shape::disc(at, r).polygon(0.001))];
+    let parted = [1.5, 2.0, 3.0, 4.0, 6.0].iter().any(|r| nihilo_geom::intersect(&middles, &around(r * half)).len() > 1);
+    parted || !nihilo_geom::contains(&nihilo_geom::grow(&middles, half), at)
 }
 
 /// Judges boards with both checks. How many of them differ without a known reason, and

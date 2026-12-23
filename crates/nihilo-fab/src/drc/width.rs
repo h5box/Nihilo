@@ -2,8 +2,8 @@
 //! tools, and necks where copper hangs together by a thread.
 
 use super::fault::{Fault, Faults, Owner, short};
-use super::scene::{Copper, EPS_MM, Form, Scene, What, closest, pad_name, pad_path};
-use nihilo_geom::{Grid, Point, Rect, Shape, union};
+use super::scene::{Copper, EPS_MM, Form, Scene, What, closest, pad_name, pad_path, side_by_side};
+use nihilo_geom::{Grid, Point, Rect, Shape, point_segment, union};
 use nihilo_ir::*;
 
 /// Half of what a neck may lack: polygons that stand for arcs come and go by as much.
@@ -138,7 +138,10 @@ pub fn ring(pad: &Pad, (w, h): (f64, f64)) -> f64 {
 #[derive(Clone, Copy, Debug)]
 pub struct Neck {
     pub mm: f64,
+    /// Its middle.
     pub at: Point,
+    /// From where to where it is as narrow as this.
+    along: (Point, Point),
 }
 
 /// All necks in the copper of one net on one layer, the narrowest first: lines from rim
@@ -150,10 +153,15 @@ pub fn necks(s: &Scene, layer: Layer, net: NetId, copper: &[Polygon]) -> Vec<Nec
     let mut found: Vec<Neck> = copper.iter().flat_map(|p| cuts(p, limit)).collect();
     // What is narrow as a whole is told as a whole.
     found.retain(|n| !slim.iter().any(|s| s.distance_to(n.at) < NECK_MM));
-    found.sort_by(|a, b| a.mm.total_cmp(&b.mm).then(a.at.0.total_cmp(&b.at.0)).then(a.at.1.total_cmp(&b.at.1)));
+    let about = |mm: f64| (mm / EPS_MM).round();
+    let long = |n: &Neck| about(dist(n.along.0, n.along.1));
+    found.sort_by(|a, b| {
+        let same = about(a.mm).total_cmp(&about(b.mm)).then(long(b).total_cmp(&long(a)));
+        same.then(a.at.0.total_cmp(&b.at.0)).then(a.at.1.total_cmp(&b.at.1))
+    });
     let mut out: Vec<Neck> = Vec::new();
     for n in found {
-        if !out.iter().any(|o| (o.at.0 - n.at.0).hypot(o.at.1 - n.at.1) < SAME_NECK_MM) {
+        if !out.iter().any(|o| point_segment(n.at, o.along.0, o.along.1) < SAME_NECK_MM) {
             out.push(n);
         }
     }
@@ -209,22 +217,27 @@ fn cuts(p: &Polygon, limit: f64) -> Vec<Neck> {
         let around = Rect::around([b.from, b.to]).expect("two points");
         for a in grid.near(&around.grown(limit)).into_iter().map(|i: usize| &sides[i]) {
             let (p, q) = closest(a.from, a.to, b.from, b.to);
-            let mm = (p.0 - q.0).hypot(p.1 - q.1);
+            let mm = dist(p, q);
             if mm <= 0.0 || mm >= limit {
                 continue;
             }
+            let ends = side_by_side(a.from, a.to, b.from, b.to);
             // Along the rim from one end of the cut to the other. Around a corner, around a
             // strip that is no longer than wide, and around a pinhole the way is short.
-            let along = (a.start + dist(a.from, p) - b.start - dist(b.from, q)).abs();
-            let along = match a.ring == b.ring {
-                true => along.min(lengths[a.ring] - along),
-                false => lengths[a.ring].min(lengths[b.ring]),
+            let way = |(p, q): (Point, Point)| {
+                let way = (a.start + dist(a.from, p) - b.start - dist(b.from, q)).abs();
+                match a.ring == b.ring {
+                    true => way.min(lengths[a.ring] - way),
+                    false => lengths[a.ring].min(lengths[b.ring]),
+                }
             };
-            if along < 2.0 * limit + mm {
+            if way(ends[0]).max(way(ends[1])) < 2.0 * limit + mm {
                 continue;
             }
+            let (p, q) = (middle(ends[0].0, ends[1].0), middle(ends[0].1, ends[1].1));
+            let along = (middle(ends[0].0, ends[0].1), middle(ends[1].0, ends[1].1));
             if a.inwards(p, (q.0 - p.0, q.1 - p.1)) && b.inwards(q, (p.0 - q.0, p.1 - q.1)) {
-                out.push(Neck { mm, at: ((p.0 + q.0) / 2.0, (p.1 + q.1) / 2.0) });
+                out.push(Neck { mm, at: middle(p, q), along });
             }
         }
         grid.insert(around);
@@ -256,6 +269,10 @@ impl Side {
 
 fn dist(a: Point, b: Point) -> f64 {
     (a.0 - b.0).hypot(a.1 - b.1)
+}
+
+fn middle(a: Point, b: Point) -> Point {
+    ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0)
 }
 
 /// The copper of one net on one layer as far as it carries: shrunk by half a track, less

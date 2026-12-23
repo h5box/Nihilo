@@ -289,15 +289,62 @@ fn necks_beside_pads() {
     b.is_wrong("F015");
 }
 
+/// One that is no longer than a track is wide is only a corner of the area.
 #[test]
 fn an_area_that_ends_in_a_finger() {
-    for (width, right) in [(0.2, true), (0.19, false)] {
+    for (width, long, right) in [(0.2, 2.5, true), (0.19, 2.5, false), (0.06, 0.19, true), (0.06, 0.2, false), (0.06, 0.3, false)] {
+        for (x, y) in [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)] {
+            let mut b = bench();
+            b.via(G, 20.0, 5.0);
+            b.lay(G, Layer::Bottom, &[(20.0, 5.0), (25.0, 10.0), (25.0, G)]);
+            b.via(G, 25.0, G);
+            // So far out of the middle of a field, and so far to the left.
+            let at = |out: f64, left: f64| (20.0 + out * x - left * y, 5.0 + out * y + left * x);
+            let (end, side) = (1.0 + long, width / 2.0);
+            let finger = vec![at(0.9, -side), at(end, -side), at(end, side), at(0.9, side)];
+            b.pour(G, Layer::Bottom, nihilo_geom::union(&[rect(19.0, 4.0, 21.0, 6.0), finger.into()], &[]));
+            if right {
+                b.is_right();
+                continue;
+            }
+            let found = b.is_wrong("F014");
+            let (is, must) = (&found.data["at"], at(1.0 + long / 2.0, 0.0));
+            let off = (is[0].as_f64().unwrap() - must.0).hypot(is[1].as_f64().unwrap() - must.1);
+            assert!(off < 1e-6, "{width} x {long} towards {x}, {y}: {is}");
+        }
+    }
+}
+
+/// Beside a hole so small that nobody misses the copper around it, an area may be thin.
+#[test]
+fn pinholes_make_no_necks() {
+    for (size, right) in [(0.1, true), (0.12, false), (0.5, false)] {
         let mut b = bench();
         b.via(G, 20.0, G);
-        let all = [rect(18.0, 12.0, 22.0, 14.0), rect(21.9, 13.0, 25.0, 13.0 + width)];
-        b.pour(G, Layer::Bottom, nihilo_geom::union(&all, &[]));
-        if right { b.is_right() } else { drop(b.is_wrong("F014")) }
+        let hole = rect(19.0, 14.95 - size, 19.0 + size, 14.95);
+        b.pour(G, Layer::Bottom, nihilo_geom::subtract(&[rect(18.0, 11.0, 22.0, 15.0)], &[hole]));
+        if right {
+            b.is_right();
+        } else {
+            assert!((b.is_wrong("F014").data["is_mm"].as_f64().unwrap() - 0.05).abs() < 1e-6);
+        }
     }
+}
+
+/// Two round ends touch each other and the edge of a pad around a pinhole. Each neck is
+/// only the rim of the hole, but nothing else holds the net together.
+#[test]
+fn a_net_that_hangs_by_threads() {
+    let mut b = bench();
+    b.cut(S);
+    b.lay(S, Layer::Top, &[(10.63, S - 0.135), (29.0, S - 0.135), (30.0, S)]);
+    b.lay(S, Layer::Top, &[(10.63, S + 0.135), (11.0, S + 0.505)]);
+    let n = b.l.tracks.len();
+    b.l.tracks[n - 3..].iter_mut().for_each(|t| t.width_mm = 0.3);
+    let found = b.is_wrong("F015");
+    assert!(found.message.contains("hangs together only by copper narrower than 0.2 mm at (10."), "{}", found.message);
+    let at = (found.data["at"][0].as_f64().unwrap(), found.data["at"][1].as_f64().unwrap());
+    assert!((at.0 - 10.55).hypot(at.1 - S) < 0.2 && found.data["layer"] == "top", "{}", found.data);
 }
 
 #[test]

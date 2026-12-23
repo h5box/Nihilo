@@ -329,9 +329,24 @@ pub fn closest(a: Point, b: Point, c: Point, d: Point) -> (Point, Point) {
             return (p, p);
         }
     }
-    let ends = [(a, foot(a, c, d)), (b, foot(b, c, d)), (foot(c, a, b), c), (foot(d, a, b), d)];
     let far = |(p, q): &(Point, Point)| (p.0 - q.0).hypot(p.1 - q.1);
-    ends.into_iter().min_by(|x, y| far(x).total_cmp(&far(y))).expect("four pairs")
+    feet(a, b, c, d).into_iter().min_by(|x, y| far(x).total_cmp(&far(y))).expect("four pairs")
+}
+
+/// The first and the last of the closest points of two segments that do not cross. They
+/// differ if the segments run along each other.
+pub fn side_by_side(a: Point, b: Point, c: Point, d: Point) -> [(Point, Point); 2] {
+    let far = |(p, q): &(Point, Point)| (p.0 - q.0).hypot(p.1 - q.1);
+    let mut all = feet(a, b, c, d).to_vec();
+    let least = all.iter().map(far).fold(f64::INFINITY, f64::min);
+    all.retain(|x| far(x) <= least + EPS_MM);
+    all.sort_by(|x, y| x.0.0.total_cmp(&y.0.0).then(x.0.1.total_cmp(&y.0.1)));
+    [all[0], all[all.len() - 1]]
+}
+
+/// Each end of two segments with the closest point of the other one.
+fn feet(a: Point, b: Point, c: Point, d: Point) -> [(Point, Point); 4] {
+    [(a, foot(a, c, d)), (b, foot(b, c, d)), (foot(c, a, b), c), (foot(d, a, b), d)]
 }
 
 /// The point of a segment that is closest to `p`.
