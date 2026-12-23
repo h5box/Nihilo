@@ -55,8 +55,8 @@ device Sentinel {
     // survive a cable plugged into the wrong place.
     link: Header4
     link.P1 -- GND
-    mcu.uart(serial).tx -- rtx: Res(470) -- link.P2
-    mcu.uart(serial).rx -- rrx: Res(470) -- link.P3
+    mcu.uart(serial).tx -- rtx: Res(1k) -- link.P2
+    mcu.uart(serial).rx -- rrx: Res(1k) -- link.P3
     link.P4 -- V3V3
 
     harness {
