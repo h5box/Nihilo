@@ -193,8 +193,9 @@ at the top of `crates/nihilo-mech/src/jig.rs`.
   stands on a pillar that the right board leaves free. If only the clamp can tell, it does
   not go down. The clamp itself fits over the posts in one way.
 - Plugs reach their sockets while the board is held, and displays, lights and buttons stay
-  open to the operator. The opening over a button is 12 mm wide, for a finger, or 8 mm or
-  just as wide as the button where more would leave too little of the clamp.
+  open to the operator; a contact right beside a light takes less than half of it. The
+  opening over a button is 12 mm wide, for a finger, or 8 mm or just as wide as the button
+  where more would leave too little of the clamp.
 
 What cannot be made is refused with M002.
 

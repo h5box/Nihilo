@@ -1,7 +1,7 @@
 mod common;
 
 use common::{Dir, describe, devices_with, follow, placed, scatter, sentinel, write};
-use nihilo_geom::exact::{circle, rounded_rect};
+use nihilo_geom::exact::{circle, intersect, rounded_rect, subtract};
 use nihilo_ir::{Design, Diags, Layer, Layout, PadKind, PartClass, Probe, TestPlan};
 use nihilo_mech::jig;
 use std::path::PathBuf;
@@ -172,6 +172,13 @@ fn a_refusal_says_what_to_do() {
             "",
         ),
         (
+            "t: TestPoint; l: Led(red)",
+            format!("{three}; place l at 25mm 18mm; place t at 25mm 19.5mm"),
+            (25.0, 18.0),
+            "P1 would hide the light of l",
+            "",
+        ),
+        (
             "t: TestPoint; u: UsbC",
             format!("{three}; place t at 25mm 18mm; place u at 25mm 3mm rot 30deg"),
             (0.0, 0.0),
@@ -215,6 +222,29 @@ fn a_refusal_says_what_to_do() {
             }
         });
         assert!(made && said.contains(says), "{says}, not:\n{said}");
+    }
+}
+
+/// Contacts from above, close to a light: the clamp hides no more of it than the ring
+/// around the receptacle needs.
+#[test]
+fn a_light_stays_in_sight() {
+    for (k, by) in [1.61, 1.9, 2.3, 2.6, 2.8, 3.3].into_iter().enumerate() {
+        let (sin, cos) = (0.5 * k as f64 + 1.2).sin_cos();
+        let (x, y) = (25.0 + by * cos, 18.0 + by * sin);
+        let board =
+            "size 50mm x 36mm; corner 2mm; hole \"M2.5\" at 3.5mm 3.5mm; hole \"M2.5\" at 46.5mm 3.5mm; hole \"M2.5\" at 10mm 32.5mm";
+        let d = common::device("l: Led(red); t: TestPoint", &format!("{board}; place l at 25mm 18mm; place t at {x:.3}mm {y:.3}mm"), "");
+        let fixed = d.real_parts().map(|(id, _)| nihilo_geom::place::fixed(&d, id).expect("both have their place"));
+        let l = Layout { placements: fixed.collect(), ..Layout::default() };
+        let solids = jig(&d, &l, &plan(&d, &l)).unwrap();
+        let clamp = solids.iter().find(|s| s.name == "jig-clamp").unwrap();
+        let free = subtract(&[circle((25.0, 18.0), 1.0)], &[circle((x, y), 1.61)]);
+        let top = clamp.bounds().unwrap().1[2];
+        for z in (0..).map(|i| 0.05 + 0.1 * f64::from(i)).take_while(|z| *z < top) {
+            let hidden: f64 = intersect(clamp.section(z), &free).iter().map(|a| a.size()).sum();
+            assert!(hidden < 1e-6, "{by}: {hidden:.2} mm2 hidden at {z:.2}");
+        }
     }
 }
 
