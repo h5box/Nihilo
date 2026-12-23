@@ -121,7 +121,11 @@ fn enclosure(f: &Facts, out: &mut Diags) {
         && (outer.0 > limit.0 || outer.1 > limit.1 || outer.2 > limit.2)
     {
         let show = |(x, y, z): (f64, f64, f64)| format!("{x:.1} x {y:.1} x {z:.1} mm");
-        out.push(Diag::error("C032", format!("the enclosure becomes {}, the limit is {}", show(outer), show(limit))));
+        let mut d = Diag::error("C032", format!("the enclosure becomes {}, the limit is {}", show(outer), show(limit)));
+        if let Some(id) = f.d.tallest().filter(|_| outer.2 > limit.2) {
+            d = f.about(d.help(format!("nothing stands higher than {}", f.path(id))), id);
+        }
+        out.push(d);
     }
     let reach = |id: PartId| if d.is_below(id) { d.body(id).top_mm() } else { d.body(id).leads_mm - b.thickness_mm };
     let deepest = d.real_parts().map(|(id, _)| (id, reach(id))).max_by(|a, b| a.1.total_cmp(&b.1));

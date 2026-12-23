@@ -27,6 +27,17 @@ way there:
 - Nothing comes back from devices in the field. What happened there has to be written down as
   a scenario by whoever looks at the measurements.
 
+## What the source cannot say
+
+- An enclosure is a box of two halves with openings. It has no clear pane over a display or a
+  lamp, no text, no feet, no hooks and no place for a magnet. Its holes stay open to water.
+- A promise looks at a fixed stretch of its story, not at one that begins with an event, and it
+  counts pulses, not bursts or pauses. `sim` and `fab` can differ by milliseconds, so leave
+  some room at both ends.
+- A warning cannot be accepted with a reason. It comes with every run and is in the report.
+- Nothing complains about ceramic capacitors or crystals so close to the edge of the board that
+  they can crack where boards are separated. Give them a `place`.
+
 ## What the simulation leaves out
 
 **Circuit.** The equations are in `crates/nihilo-native/rt/analog.md`.
@@ -95,6 +106,21 @@ joint that still conducts.
   docs/PHYSICS.md says how far each of them can be trusted; where a model is coarse it
   warns too early. Passing P005 is no proof of passing a test laboratory.
 - The compiler does not know the laws for selling a device: safety, radio, waste, batteries.
+
+## Reading boards back
+
+`decompile` is exact about the copper and has to guess about the rest.
+
+- It reads what a factory gets: Gerber, drill files, lists of parts, and an image of the
+  firmware. No photographs and no project files of other programs.
+- Two copper layers on a rectangular board. More layers are refused; another outline and
+  cut-outs are named, but do not come back.
+- Nets follow from copper and holes and can be relied on. Parts and values come from the
+  lists. A part that the registry does not know comes back with its pads, its pins and
+  questions, and does nothing in the simulation until somebody answers them.
+- Firmware comes back as an image, which runs as it is. There is no way back to its source.
+- It was tried with boards of this compiler and with the sample boards of KiCad. No files
+  that a stranger had sent to a factory have been read.
 
 ## Numbers nobody has published
 

@@ -416,13 +416,15 @@ the bare part) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).
 **`source`** says where to buy it. `lifecycle` is `active`, `not-recommended` or `obsolete`.
 What the assembly line does with it: `basic` stands on the line already, `standard-only`
 needs the dearer line, `by-hand` is soldered afterwards. Everything else with an `lcsc`
-number needs `cpl ANGLE [at X Y] [seen]`: how far the assembler's drawing is turned against
-this footprint, and where its middle lies. `seen` says that somebody has held this very number
-against the assembler's preview and found it right, `alike` that this was so for a part which
-the assembler draws alike. `look-for "..."` tells the person who compares the preview what a
-mistake looks like, `bake` has the part dried before soldering, `fitting "..."` says what to
-mind when it is soldered by hand. `accessory 2 "what it is" { .. }` names what has to be bought
-along with the part, in the words of `source`.
+number needs `cpl ANGLE [at X Y] [seen]`: how far the assembler's drawing has to be turned,
+counter-clockwise and seen from above, to lie on this footprint, and where its middle is then.
+With pin 1 at the upper left here and at the lower left there, that is `270deg`. `seen` says
+that somebody has held this very number against the assembler's preview and found it right,
+`alike` that this was so for a part which the assembler draws alike. `look-for "..."` tells
+the person who compares the preview what a mistake looks like, `bake` has the part dried
+before soldering, `fitting "..."` says what to mind when it is soldered by hand.
+`accessory 2 "what it is" { .. }` names what has to be bought along with the part, in the
+words of `source`.
 
 **Footprints** are drawn in millimetres, y up, seen from above:
 

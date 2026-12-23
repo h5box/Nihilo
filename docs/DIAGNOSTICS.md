@@ -187,7 +187,8 @@ regulator, or choose a part for a voltage the device has.
 
 The pins in `nihilo.lock` no longer work, because the source now needs one of them for
 something else. A board that was built with the old ones does not run the new firmware. To
-keep a function where it is, fix its pin (`out: PD2`) and let the other one give way.
+keep a function where it is, fix its pin (`out: PD2`) and let the other one give way. This is
+said once, by the command that writes the new pins into `nihilo.lock`.
 
 ### E063 - Two outputs share a timer
 

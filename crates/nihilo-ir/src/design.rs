@@ -1,7 +1,7 @@
 //! The elaborated device: a flat list of parts and nets plus every constraint
 //! the source put on it. This is what all back ends compile from.
 
-use crate::{Body, Diag, Interface, PartClass, PartDef, PinDef, PinKind, Quantity, Range, Scenario, Side, Sourcing, Span};
+use crate::{Body, Diag, Interface, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, Scenario, Side, Sourcing, Span};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -88,6 +88,20 @@ impl Design {
             *other = other.max(body.leads_mm - self.board.thickness_mm);
         }
         s
+    }
+    /// The part without which the enclosure could be lower.
+    pub fn tallest(&self) -> Option<PartId> {
+        let counts = |id: &PartId| !self.is_below(*id) && !self.body(*id).reaches_through_lid();
+        let parts = self.real_parts().map(|(id, _)| id).filter(counts);
+        parts.max_by(|a, b| self.body(*a).top_mm().total_cmp(&self.body(*b).top_mm())).filter(|_| self.enclosure.is_some())
+    }
+    /// How far behind the outside of the lid lies what each window shows.
+    pub fn windows_mm(&self) -> Vec<(PartId, f64)> {
+        let Some(e) = &self.enclosure else { return Vec::new() };
+        let outside = self.stack().above_mm + e.above_mm + e.wall_mm;
+        let glass = |id: PartId| self.body(id).openings.iter().find(|o| o.kind == OpeningKind::Window).map(|o| o.at_mm.2);
+        let above = self.real_parts().map(|(id, _)| id).filter(|id| !self.is_below(*id));
+        above.filter_map(|id| Some((id, outside - glass(id)?))).collect()
     }
     /// Outside of the enclosure (x, y, z).
     pub fn outer_mm(&self) -> Option<(f64, f64, f64)> {

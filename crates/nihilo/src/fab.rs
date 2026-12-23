@@ -206,8 +206,11 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
 fn board(d: &Design, l: &Layout) -> serde_json::Value {
     let length: f64 = l.tracks.iter().map(|t| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1)).sum();
     let place = |p: &Placement| json!({ "part": d.parts[p.part].path, "refdes": d.parts[p.part].refdes, "x_mm": p.x_mm, "y_mm": p.y_mm, "rot_deg": p.rot_deg, "layer": p.layer });
+    let windows = d.windows_mm();
     json!({
         "width_mm": d.board.width_mm, "height_mm": d.board.height_mm, "outer_mm": d.outer_mm(), "vias": l.vias.len(),
+        "tallest": d.tallest().map(|p| &d.parts[p].path),
+        "windows_mm": windows.iter().map(|(p, deep)| (d.parts[*p].path.clone(), json!(deep))).collect::<serde_json::Map<_, _>>(),
         "tracks_mm": length, "unrouted": l.unrouted.len(), "placements": l.placements.iter().map(place).collect::<Vec<_>>(),
     })
 }

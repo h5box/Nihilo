@@ -28,7 +28,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 clang-format-18 \
             ngspice qemu-user qemu-system-misc kicad kicad-demos gerbv poppler-utils
           python3 -m venv .venv
-          .venv/bin/pip install cadquery-ocp gerbonara trimesh numpy scipy networkx pillow
+          .venv/bin/pip install cadquery-ocp==8.0.1.1.0 gerbonara==1.6.3 trimesh==5.2.6 numpy==2.5.5 \
+            scipy==1.18.1 networkx==3.7 pillow==13.0.0
           sudo npm install --global playwright@1.63.0
           npx playwright@1.63.0 install --with-deps chromium
           echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"

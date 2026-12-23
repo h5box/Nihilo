@@ -36,7 +36,14 @@ pub fn short(d: &Design, r: &Results) -> String {
 pub fn size_and_cost(d: &Design, c: &CostReport) -> String {
     let mut s = String::new();
     if let Some((x, y, z)) = d.outer_mm() {
-        let _ = writeln!(s, "outside   {x:.1} x {y:.1} x {z:.1} mm");
+        let _ = write!(s, "outside   {x:.1} x {y:.1} x {z:.1} mm");
+        if let Some(p) = d.tallest() {
+            let _ = write!(s, ", no lower because of {}", d.parts[p].path);
+        }
+        for (p, deep) in d.windows_mm() {
+            let _ = write!(s, "; {} lies {deep:.1} mm deep in its window", d.parts[p].path);
+        }
+        s.push('\n');
     }
     let _ = writeln!(s, "cost      {:.2} USD per device at {} pieces, shipping and taxes not included", c.total_usd, c.quantity);
     s
@@ -325,9 +332,13 @@ mod tests {
             assert!(text.contains(line), "{line}\n{text}");
         }
         assert!(!text.contains("solder between"), "what does no harm is only counted: {text}");
-        for line in
-            ["heat      usb.ldo at 69 C inside, with 50 C around the device", "cost      4.60 USD per device at 100 pieces", "outside   "]
-        {
+        for line in [
+            "heat      usb.ldo at 69 C inside, with 50 C around the device",
+            "cost      4.60 USD per device at 100 pieces",
+            "outside   ",
+            " mm, no lower because of ",
+            "; oled lies ",
+        ] {
             assert!(short(&d, &r).contains(line), "{line}");
         }
         // Tables have as many cells in every row as in the head.
