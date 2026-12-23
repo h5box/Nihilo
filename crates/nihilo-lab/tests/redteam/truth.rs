@@ -1,6 +1,6 @@
 //! What the attacks measure, against ngspice and against calculations by hand.
 
-use crate::devices::{Case, HEALTHY, LAMP, attack, tell};
+use crate::devices::{Case, HEALTHY, LAMP, attack, bad, tell};
 use nihilo_ir::{AttackResult, Design};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -138,16 +138,16 @@ fn a_spark_into_a_clamp() {
 /// any cable the voltage falls all the way, here to 8 % of 3.3 V.
 #[test]
 fn a_supply_that_falls_to_any_level() {
-    const SLOW: &str = "supply host falls and rises slowly with all other cables out";
     const LONG: &str = "power-loss host at rest for 1s";
     const DEEP: &str = "power-loss all cables out at rest until V3V3 is at 264mV";
+    const BOUNCE: &str = "supply host bounces while it is plugged in";
     let (p, d) = Case::healthy().compile();
-    let r = attack(&p, &d, &[SLOW, LONG, DEEP]);
+    let r = attack(&p, &d, &[LONG, DEEP, BOUNCE]);
+    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
     let lowest = |name: &str| extremes(&d, r.attacks.iter().find(|a| a.name == name).unwrap(), "V3V3", 0.0..f64::INFINITY).0;
     assert!((2.0..3.0).contains(&lowest(LONG)), "{}", lowest(LONG));
-    // A regulator without input lets its output go down to a diode's voltage.
-    assert!(lowest(SLOW) < 0.8, "{}", lowest(SLOW));
     assert_near("lowest supply, V", lowest(DEEP), 0.264, 0.1);
+    assert!(lowest(BOUNCE) < 0.8, "{}", lowest(BOUNCE));
 }
 
 /// 3.3 V through 40 ohm of the driver, the resistor and the wire.
