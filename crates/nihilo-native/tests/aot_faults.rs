@@ -244,6 +244,34 @@ fn one_at_a_time() {
     }
 }
 
+/// What an instruction would have done has not happened, so `retired` does not
+/// count it.
+#[test]
+fn what_fails_is_not_counted() {
+    // With the instructions that come before.
+    let cases = [("ecall", 0), ("ebreak", 0), (".4byte -1", 0), ("lw a0, 1(a1)", 0), ("sh a0, 1(a1)", 0), ("lui t0, 0x30000\njr t0", 2)];
+    const HANDLER: u64 = 2;
+    let image = |failing: bool| {
+        let mut text = ".option norvc\n.text\n.p2align 2\nhandler: csrw mepc, s0\nmret\n.globl main\n.type main, @function\nmain:\n\
+                        la a1, handler\ncsrw mtvec, a1\n"
+            .to_string();
+        for (n, (code, _)) in cases.iter().enumerate() {
+            text += &format!("la s0, after_{n}\n{}\nafter_{n}:\n", if failing { code } else { "" });
+        }
+        firmware("rv32ec", "-Os", &[("count.s", &(text + "csrw mtvec, x0\nli a0, 42\nj leave\n.size main, . - main\n"))])
+    };
+    let (with, without) = (image(true), image(false));
+    for (way, defines) in WAYS {
+        let retired = |f: &Firmware| -> u64 {
+            let out = Command::new(simulator("rv32ec", f, defines)).output().unwrap();
+            let said = String::from_utf8_lossy(&out.stderr).into_owned();
+            said.split_once(" retired ").and_then(|(_, n)| n.split(' ').next()?.parse().ok()).unwrap_or_else(|| panic!("{said}"))
+        };
+        let expected: u64 = cases.iter().map(|(_, before)| before + HANDLER).sum();
+        assert_eq!(retired(&with) - retired(&without), expected, "{way}");
+    }
+}
+
 /// Cycles from one read of the clock to the next, with something in between, by
 /// the table in `nh_cpu.h` and what `interp.h` adds to it for events. All
 /// instructions have 4 bytes unless said otherwise.
