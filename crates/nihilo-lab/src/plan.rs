@@ -48,14 +48,12 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
     let budget = choose::BUDGET - station::time::LOAD - station::time::UNLOAD;
     let quick = good::quick(&all);
     shop.test(quick, &ranges, &vec![true; shop.cases.len()], w)?;
-    let (_, finds) = shop.verdicts(quick, &ranges);
-    let first = choose::choose(&all[..quick], &finds, budget);
-    // Only what they do not find is worth the longer steps.
-    let escapes = |fault: &usize| first.steps.iter().all(|s| !finds[*s][*fault]);
-    let slow: Vec<bool> = shop.cases.iter().map(|c| c.faults.iter().any(escapes)).collect();
-    shop.test(all.len(), &ranges, &slow, w)?;
-    let (_, finds) = shop.verdicts(all.len(), &ranges);
-    let choice = choose::choose(&all, &finds, budget);
+    let known = shop.verdicts(quick, &ranges).1;
+    let boards: Vec<Vec<usize>> = shop.cases.iter().map(|c| c.faults.clone()).collect();
+    let choice = choose::in_rounds(&all, known, budget, &boards, |boards| {
+        shop.test(all.len(), &ranges, boards, w)?;
+        Ok::<_, Diags>(shop.verdicts(all.len(), &ranges).1)
+    })?;
 
     good::extremes(&good, &factors, &all, &choice.steps, &mut ranges, w)?;
     let (steps, _) = shop.verdicts(all.len(), &ranges);

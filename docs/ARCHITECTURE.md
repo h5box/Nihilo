@@ -428,8 +428,9 @@ of simulations:
    a fault.
 3. **Choice.** One board with each fault goes through the candidates. Steps are taken as they
    find most faults per second of the operator's time, and go again if the others find
-   everything they do. What needs a person is only tried on boards that nothing else finds.
-   55 s is all a board may take (`Q006` if that costs anything).
+   everything they do. What needs a person is only tried on boards that the plan so far lets
+   through, in rounds, for such a step may push another one out. 55 s is all a board may take
+   (`Q006` if that costs anything).
 
 The current limit is twice the most that a good board takes during this plan or while it waits
 for the operator (an alarm sounds until somebody stops it), averaged over half a second and
