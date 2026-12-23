@@ -345,7 +345,7 @@ function partCard(id) {
       !bare && p.mpn && row("number", raw(`${path}.maker`), " ", raw(`${path}.mpn`, { class: "whole" })),
       row("side", say(p.below ? "side_below" : "side_above"))),
     p.heat && el("p", { class: "muted small" }, say("heat_room", { ambient: num("heat.ambient_c", "celsius") })),
-    p.by_hand && el("p", { class: "hand" }, el("strong", null, say("by_hand")), colon(), say("by_hand_note")),
+    p.own && el("p", { class: "own" }, el("strong", null, say("own")), colon(), say("own_note")),
     bare && el("p", { class: "muted small" }, say("bare_copper")),
   ];
 }
@@ -887,11 +887,14 @@ function costSection() {
     el("span", { class: "value" }, num(`cost.items.${i}.usd`, "usd")),
     el("span", { class: "muted share" }, num(`cost.items.${i}.percent`, "percent")),
     x.basis && el("span", { class: "muted small basis" }, raw(`cost.items.${i}.basis`)));
+  /** Names the designators if the factory fits the others of the line. */
+  const mark = (l, path) => l.own.length > 0 && [" ", el("span", { class: "badge" },
+    l.own.length < l.refdes.length && [l.own.map((_, k) => [k ? ", " : "", raw(`${path}.own.${k}`)]), colon()], say("own_mark"))];
   const line = (l, i) => {
     const path = `cost.lines.${i}`;
     return { cells: [
       l.refdes.map((_, k) => [k ? ", " : "", raw(`${path}.refdes.${k}`)]),
-      [raw(`${path}.description`), l.text && [" ", el("strong", null, raw(`${path}.text`))], l.source.by_hand && [" ", el("span", { class: "badge" }, say("hand_mark"))]],
+      [raw(`${path}.description`), l.text && [" ", el("strong", null, raw(`${path}.text`))], mark(l, path)],
       [raw(`${path}.source.maker`), " ", raw(`${path}.source.mpn`, { class: "whole" })],
       l.source.lcsc ? raw(`${path}.source.lcsc`, { class: "whole" }) : "\u2013",
       num(`${path}.count`, "count"), num(`${path}.buy`, "count"),
