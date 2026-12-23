@@ -117,6 +117,16 @@ TEST(vector_modes) {
     pend(V_EXTI);
     CHECK(cpu()->pc == 0x400 + 4 * V_EXTI);
     mret();
+    /* WCH's library writes the numbers byte by byte. */
+    set8(PFIC_VTFIDR + 1, V_TIM2);
+    CHECK(get(PFIC_VTFIDR) == (V_TIM2 << 8 | V_EXTI) && get8(PFIC_VTFIDR + 1) == V_TIM2);
+    set(PFIC_VTFADDRR1, 0x2101);
+    enable(V_TIM2);
+    pend(V_TIM2);
+    CHECK(cpu()->pc == 0x2100);
+    mret();
+    set8(PFIC_IENR1, 1);
+    fault("only IPRIOR and VTFIDR take accesses of 1 byte");
     set_csr(MTVEC, 0x500);
     fault("not aligned");
 }

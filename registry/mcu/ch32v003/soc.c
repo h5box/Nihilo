@@ -114,6 +114,9 @@ static void happens(nh_part *p, chip *c, int what) {
     case WAIT_ADC:
         adc_due(p, c);
         break;
+    case WAIT_ADC_DELAY:
+        adc_delay_due(p, c);
+        break;
     case WAIT_DMA:
         dma_due(p, c);
         break;
@@ -192,7 +195,7 @@ static const unit units[UNITS] = {
     [U_EXTI] = {0x40010400, 0x18, ALWAYS, 0, 4, "EXTI"},
     [U_IWDG] = {0x40003000, 0x10, ALWAYS, 0, 2, "IWDG"},
     [U_WWDG] = {0x40002c00, 0x0c, APB1, APB1_WWDG, 2, "WWDG"},
-    [U_RCC] = {0x40021000, 0x28, ALWAYS, 0, 4, "RCC"},
+    [U_RCC] = {0x40021000, 0x28, ALWAYS, 0, 1, "RCC"},
     [U_AFIO] = {0x40010000, 0x0c, APB2, APB2_AFIO, 4, "AFIO"},
     [U_PWR] = {0x40007000, 0x14, APB1, APB1_PWR, 4, "PWR"},
     [U_FLASH] = {0x40022000, 0x2c, ALWAYS, 0, 4, "the flash interface"},
@@ -227,7 +230,7 @@ static int unit_of(nh_part *p, chip *c, uint32_t addr, int bytes) {
     return -1;
 }
 
-static uint32_t unit_read(nh_part *p, chip *c, int n, uint32_t reg) {
+static uint32_t unit_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     switch (n) {
     case U_GPIOA:
     case U_GPIOC:
@@ -253,7 +256,7 @@ static uint32_t unit_read(nh_part *p, chip *c, int n, uint32_t reg) {
     case U_WWDG:
         return wwdg_read(p, c, reg);
     case U_RCC:
-        return rcc_read(p, c, reg);
+        return rcc_read(p, c, reg & ~3u) >> 8 * (reg & 3) & lanes(bytes);
     case U_AFIO:
         return afio_read(p, c, reg);
     case U_PWR:
@@ -266,11 +269,12 @@ static uint32_t unit_read(nh_part *p, chip *c, int n, uint32_t reg) {
         refuse(p, "SPI1");
         return 0;
     default:
-        return pfic_read(p, c, reg);
+        return pfic_read(p, c, reg, bytes);
     }
 }
 
 static void unit_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
+    uint32_t word = reg & ~3u;
     switch (n) {
     case U_GPIOA:
     case U_GPIOC:
@@ -305,8 +309,8 @@ static void unit_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value,
     case U_WWDG:
         wwdg_write(p, c, reg, value);
         break;
-    case U_RCC:
-        rcc_write(p, c, reg, value);
+    case U_RCC: /* WCH's library writes single bytes of it. */
+        rcc_write(p, c, word, merged(rcc_read(p, c, word), value, reg & 3, bytes));
         break;
     case U_AFIO:
         afio_write(p, c, reg, value);
@@ -328,6 +332,17 @@ static void unit_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value,
     }
 }
 
+/* The bits of a word that its first `bytes` bytes have */
+static uint32_t lanes(int bytes) {
+    return ~0u >> (32 - 8 * bytes);
+}
+
+/* A word after some of its bytes, from number `at` on, were written */
+static uint32_t merged(uint32_t word, uint32_t value, uint32_t at, int bytes) {
+    uint32_t mask = lanes(bytes) << 8 * at;
+    return (word & ~mask) | (value << 8 * at & mask);
+}
+
 static uint32_t assemble(const uint8_t *from, int bytes) {
     uint32_t v = 0;
     for (int i = 0; i < bytes; i++)
@@ -342,12 +357,12 @@ static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
     uint32_t at = addr < FLASH_BASE ? addr : addr - FLASH_BASE;
     if (at <= (uint32_t)(FLASH_BYTES - bytes)) {
         const nh_firmware *f = nh_firmware_of(p);
-        return f ? assemble(f->flash + at, bytes) : ~0u >> (32 - 8 * bytes);
+        return f ? assemble(f->flash + at, bytes) : lanes(bytes);
     }
     if (addr >> 12 == 0x1ffff)
         return factory_read(p, c, addr, bytes);
     int n = unit_of(p, c, addr, bytes);
-    return n < 0 ? 0 : unit_read(p, c, n, addr - units[n].base);
+    return n < 0 ? 0 : unit_read(p, c, n, addr - units[n].base, bytes);
 }
 
 static void bus_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int bytes) {

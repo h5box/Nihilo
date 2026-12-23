@@ -454,13 +454,31 @@ enum {
     PFIC_SCTLR = 0xd10,
 };
 
-static uint32_t pfic_read(nh_part *p, chip *c, uint32_t reg) {
+/* Whether this access is to the numbers of the vector table free interrupts,
+ * which WCH's library writes byte by byte */
+static bool to_vtfidr(uint32_t reg) {
+    return reg >= PFIC_VTFIDR && reg < PFIC_VTFIDR + 4;
+}
+
+static bool pfic_takes(nh_part *p, int bytes) {
+    if (bytes == 4)
+        return true;
+    nh_fault(p, "of the interrupt controller only IPRIOR and VTFIDR take accesses of %d byte%s", bytes,
+             bytes > 1 ? "s" : "");
+    return false;
+}
+
+static uint32_t pfic_read(nh_part *p, chip *c, uint32_t reg, int bytes) {
     if (reg >= PFIC_IPRIOR && reg < PFIC_IPRIOR + 256) {
         uint32_t v = 0;
         for (uint32_t i = 0, n = reg - PFIC_IPRIOR; i < 4; i++)
             v |= n + i < IRQ_COUNT ? (uint32_t)c->priority[n + i] << (8 * i) : 0;
         return v;
     }
+    if (to_vtfidr(reg))
+        return c->vtfidr >> 8 * (reg - PFIC_VTFIDR);
+    if (!pfic_takes(p, bytes))
+        return 0;
     uint32_t half = reg & 4 ? 32 : 0;
     switch (reg & ~4u) {
     case PFIC_ISR:
@@ -483,8 +501,6 @@ static uint32_t pfic_read(nh_part *p, chip *c, uint32_t reg) {
         return 0;
     case PFIC_GISR:
         return (c->level > 1 ? 3 : c->level) | (c->level ? BIT(8) : 0) | (c->pending ? BIT(9) : 0);
-    case PFIC_VTFIDR:
-        return c->vtfidr;
     case PFIC_SCTLR:
         return c->sctlr;
     }
@@ -504,10 +520,12 @@ static void pfic_write(nh_part *p, chip *c, uint32_t reg, uint32_t value, int by
         pfic_priority(c, reg - PFIC_IPRIOR, value, bytes);
         return;
     }
-    if (bytes != 4) {
-        nh_fault(p, "only the priorities of the interrupt controller take accesses of %d bytes", bytes);
+    if (to_vtfidr(reg)) {
+        c->vtfidr = merged(c->vtfidr, value, reg - PFIC_VTFIDR, bytes) & 0xffff;
         return;
     }
+    if (!pfic_takes(p, bytes))
+        return;
     uint32_t half = reg & 4 ? 32 : 0;
     uint64_t set = (uint64_t)value << half;
     switch (reg & ~4u) {
@@ -540,9 +558,6 @@ static void pfic_write(nh_part *p, chip *c, uint32_t reg, uint32_t value, int by
             ask_reset(c, RESET_SOFTWARE);
         else
             nh_fault(p, "PFIC_CFGR only takes 0xbeef0080, not 0x%08x", (unsigned)value);
-        return;
-    case PFIC_VTFIDR:
-        c->vtfidr = value & 0xffff;
         return;
     case PFIC_SCTLR:
         c->sctlr = value & (SLEEPONEXIT | SLEEPDEEP | WFITOWFE | SEVONPEND);

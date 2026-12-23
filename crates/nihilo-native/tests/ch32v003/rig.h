@@ -36,6 +36,7 @@ void rig_lag(bool on);
 /* What the program does, at the present moment. */
 uint32_t get(uint32_t addr);
 uint32_t get16(uint32_t addr);
+uint32_t get8(uint32_t addr);
 void set(uint32_t addr, uint32_t value);
 void set16(uint32_t addr, uint32_t value);
 void set8(uint32_t addr, uint32_t value);

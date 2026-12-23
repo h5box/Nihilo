@@ -47,6 +47,9 @@ enum {
 #define JSWSTART BIT(21)
 #define SWSTART BIT(22)
 #define ADC_STARTS (JSWSTART | SWSTART)
+/* DLYR */
+#define DLYVLU 0x1ffu
+#define DLYSRC BIT(9)
 
 /* `doing`; the first two are the groups REGULAR and INJECTED */
 enum { CALIBRATES = 2, FORGETS, RESTS };
@@ -88,7 +91,8 @@ static void check_adc_clock(nh_part *p, chip *c) {
 }
 
 static void adc_clock_changes(nh_part *p, chip *c, uint32_t cfgr0) {
-    if (c->adc.doing != RESTS && adc_divider(cfgr0) != adc_divider(c->cfgr0))
+    bool works = c->adc.doing != RESTS || c->due[WAIT_ADC_DELAY] != NEVER;
+    if (works && adc_divider(cfgr0) != adc_divider(c->cfgr0))
         nh_fault(p, "ADCPRE changes while the ADC is at work");
 }
 
@@ -99,8 +103,9 @@ static void adc_irqs(chip *c) {
 
 /* ----------------------------------------------------------------- groups */
 
+/* RM table 9-5: without SCAN and outside of the intermittent mode a group is one channel. */
 static int group_length(const chip *c, int group) {
-    if (!(c->adc.ctlr1 & SCAN))
+    if (!(c->adc.ctlr1 & (SCAN | (group == REGULAR ? DISCEN : JDISCEN))))
         return 1;
     return (int)(group == REGULAR ? c->adc.rsqr[0] >> 20 & 15 : c->adc.isqr >> 20 & 3) + 1;
 }
@@ -174,6 +179,8 @@ static void adc_next(nh_part *p, chip *c) {
 /* RM table 9-5 and the notes below it: what must not be combined */
 static void check_modes(nh_part *p, const chip *c) {
     uint32_t one = c->adc.ctlr1, parts = one & (DISCEN | JDISCEN);
+    if (parts && (one & SCAN))
+        nh_fault(p, "SCAN and an intermittent mode are set together, which RM table 9-5 calls no such mode");
     if (parts == (DISCEN | JDISCEN) || (parts && (one & JAUTO)) || ((one & DISCEN) && (c->adc.ctlr2 & CONT)))
         nh_fault(p, "the intermittent mode of the ADC goes with one group only, and neither with JAUTO nor with CONT");
     if ((one & JAUTO) && (c->adc.ctlr2 & JEXTTRIG))
@@ -212,11 +219,27 @@ static void sequence_changes(nh_part *p, chip *c, int group) {
     adc_start(p, c, group);
 }
 
+/* RM 9.3.15: one of the groups can start later than its external trigger. */
+static int delayed_group(const chip *c) {
+    return c->adc.dlyr & DLYSRC ? INJECTED : REGULAR;
+}
+
 static void adc_trigger(nh_part *p, chip *c, int group, int source) {
     uint32_t two = c->adc.ctlr2, on = group == REGULAR ? two & EXTTRIG : two & JEXTTRIG;
     int selected = group == REGULAR ? two >> 17 & 7 : two >> 12 & 7;
-    if (on && selected == source)
+    if (!on || selected != source)
+        return;
+    uint32_t delay = c->adc.dlyr & DLYVLU;
+    if (source == BY_SOFTWARE || !delay || delayed_group(c) != group)
         adc_start(p, c, group);
+    else if (c->due[WAIT_ADC_DELAY] == NEVER)
+        wait_for(c, WAIT_ADC_DELAY, c->cycle + delay * adc_divider(c->cfgr0));
+    else
+        nh_fault(p, "the ADC is triggered again within the delay of ADC_DLYR; what comes of that is not documented");
+}
+
+static void adc_delay_due(nh_part *p, chip *c) {
+    adc_start(p, c, delayed_group(c));
 }
 
 /* RM 9.2.3: a rising edge starts the conversion. */
@@ -245,6 +268,7 @@ static void adc_halt(chip *c) {
     c->adc.follows = false;
     c->adc.left[0] = c->adc.left[1] = c->adc.rank[0] = c->adc.rank[1] = 0;
     wait_for(c, WAIT_ADC, NEVER);
+    wait_for(c, WAIT_ADC_DELAY, NEVER);
 }
 
 /* ---------------------------------------------------------------- results */
@@ -366,7 +390,7 @@ static uint32_t adc_read(nh_part *p, chip *c, uint32_t reg) {
         adc_irqs(c);
         return c->adc.data;
     case ADC_DLYR:
-        return 0;
+        return c->adc.dlyr;
     }
     no_register(p, "the ADC", reg);
     return 0;
@@ -374,13 +398,18 @@ static uint32_t adc_read(nh_part *p, chip *c, uint32_t reg) {
 
 static void adc_work(nh_part *p, chip *c, int what, uint32_t clocks) {
     check_adc_clock(p, c);
-    if (c->adc.doing != RESTS || c->now < c->adc.stable) {
-        nh_fault(p, "the ADC is calibrated while it is busy, or before it is stable (RM 9.2.2)");
+    uint32_t clock = adc_divider(c->cfgr0);
+    bool early = what == CALIBRATES && c->cycle < c->adc.on_since + 2 * clock;
+    if (early)
+        nh_fault(p, "the ADC is calibrated less than two of its clocks after ADON (RM 9.2.2)");
+    if (c->adc.doing != RESTS)
+        nh_fault(p, "the ADC is calibrated while it is busy; what comes of that is not documented");
+    if (early || c->adc.doing != RESTS) {
         c->adc.ctlr2 &= ~(CAL | RSTCAL);
         return;
     }
     c->adc.doing = (uint8_t)what;
-    wait_for(c, WAIT_ADC, c->cycle + clocks * adc_divider(c->cfgr0));
+    wait_for(c, WAIT_ADC, c->cycle + clocks * clock);
 }
 
 static void write_ctlr2(nh_part *p, chip *c, uint32_t value) {
@@ -393,6 +422,7 @@ static void write_ctlr2(nh_part *p, chip *c, uint32_t value) {
         return;
     }
     if (!(old & ADON)) {
+        c->adc.on_since = c->cycle;
         c->adc.stable = c->now + ADC_STABLE;
         supply_current(p, c);
     }
@@ -455,8 +485,7 @@ static void adc_write(nh_part *p, chip *c, uint32_t reg, uint32_t value) {
         sequence_changes(p, c, INJECTED);
         break;
     case ADC_DLYR:
-        if (value)
-            refuse(p, "the delay of the ADC's external trigger (ADC_DLYR)");
+        c->adc.dlyr = value & (DLYSRC | DLYVLU);
         break;
     default:
         no_register(p, "the ADC", reg);

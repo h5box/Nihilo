@@ -148,6 +148,21 @@ TEST(interrupts_of_the_clock) {
 
 /* The only oscillator there is cannot be switched off, and reserved values are not taken in
  * silence. */
+/* WCH's library enables and clears these interrupts by writing single bytes (ch32v00x_rcc.c). The
+ * others keep their value. */
+TEST(single_bytes) {
+    enum { PLLRDYF = 1 << 4 };
+    rig_play(0);
+    set8(RCC_INTR + 1, PLLRDYF);
+    CHECK(get(RCC_INTR) == PLLRDYF << 8 && get8(RCC_INTR + 1) == PLLRDYF);
+    set(RCC_CTLR, HSION | TRIM | PLLON);
+    run_for(NH_MS);
+    CHECK(get8(RCC_INTR) == PLLRDYF && get16(RCC_INTR) == (PLLRDYF << 8 | PLLRDYF));
+    CHECK(get8(RCC_CTLR + 3) == 3); /* PLLRDY, PLLON */
+    set8(RCC_INTR + 2, PLLRDYF);
+    CHECK(get(RCC_INTR) == PLLRDYF << 8);
+}
+
 TEST(what_cannot_be) {
     rig_start(NULL);
     set(RCC_CTLR, TRIM);
@@ -165,6 +180,7 @@ int main(void) {
     RUN(trimming_and_tolerance);
     RUN(changes_while_counting);
     RUN(interrupts_of_the_clock);
+    RUN(single_bytes);
     RUN(what_cannot_be);
     puts("ok");
 }

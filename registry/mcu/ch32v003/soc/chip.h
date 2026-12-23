@@ -79,6 +79,7 @@ enum {
     WAIT_RECEIVE,
     WAIT_I2C,
     WAIT_ADC,
+    WAIT_ADC_DELAY,
     WAIT_DMA,
     WAIT_WWDG,
     WAIT_SWITCH, /* of the system clock */
@@ -235,18 +236,19 @@ typedef struct chip {
     } i2c;
 
     struct {
-        uint32_t statr, ctlr1, ctlr2, samptr1, samptr2, offset[4], high, low, rsqr[3], isqr, injected[4], data;
-        uint32_t error;  /* in steps, until the converter has been calibrated */
-        nh_time stable;  /* when it may be used after ADON */
-        uint32_t code;   /* what the present conversion will give */
-        uint8_t doing;   /* a conversion of a group, or calibration */
-        uint8_t rank[2]; /* the next conversion of the regular and the injected group */
-        uint8_t left[2]; /* conversions until the present run of each group ends */
-        uint8_t last;    /* group of the last conversion */
-        bool follows;    /* that one ends as the next begins */
-        bool sampled;    /* the input has been taken, the conversion goes on */
-        bool request;    /* to the DMA controller */
-        bool pins[2];    /* levels of the trigger inputs */
+        uint32_t statr, ctlr1, ctlr2, samptr1, samptr2, offset[4], high, low, rsqr[3], isqr, injected[4], data, dlyr;
+        uint32_t error;    /* in steps, until the converter has been calibrated */
+        uint64_t on_since; /* the cycle of ADON */
+        nh_time stable;    /* when it may be used after that */
+        uint32_t code;     /* what the present conversion will give */
+        uint8_t doing;     /* a conversion of a group, or calibration */
+        uint8_t rank[2];   /* the next conversion of the regular and the injected group */
+        uint8_t left[2];   /* conversions until the present run of each group ends */
+        uint8_t last;      /* group of the last conversion */
+        bool follows;      /* that one ends as the next begins */
+        bool sampled;      /* the input has been taken, the conversion goes on */
+        bool request;      /* to the DMA controller */
+        bool pins[2];      /* levels of the trigger inputs */
     } adc;
 
     struct {
@@ -279,6 +281,8 @@ static void set_clock(nh_part *p, chip *c, uint64_t period_fs, uint32_t wait);
 static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes);
 static void bus_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int bytes);
 static uint32_t assemble(const uint8_t *from, int bytes);
+static uint32_t lanes(int bytes);
+static uint32_t merged(uint32_t word, uint32_t value, uint32_t at, int bytes);
 static void refuse(nh_part *p, const char *what);
 static void no_register(nh_part *p, const char *unit, uint32_t reg);
 
@@ -345,6 +349,7 @@ static nh_out i2c_out(const chip *c, bool scl);
 
 static void adc_reset(nh_part *p, chip *c);
 static void adc_due(nh_part *p, chip *c);
+static void adc_delay_due(nh_part *p, chip *c);
 enum { REGULAR, INJECTED };
 static void adc_trigger(nh_part *p, chip *c, int group, int source);
 static void adc_pin(nh_part *p, chip *c, int group, bool high);

@@ -143,7 +143,6 @@ TEST(refusals) {
         {USART_CTLR1, 0x2002, "USART1"},
         {USART_CTLR2, 0x4000, "USART1"},
         {USART_CTLR3, 0x100, "USART1"},
-        {ADC_DLYR, 1, "ADC_DLYR"},
     };
     for (unsigned i = 0; i < sizeof list / sizeof *list; i++) {
         start();

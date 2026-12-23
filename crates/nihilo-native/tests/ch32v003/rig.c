@@ -555,6 +555,9 @@ uint32_t get(uint32_t addr) {
 uint32_t get16(uint32_t addr) {
     return get_bytes(addr, 2);
 }
+uint32_t get8(uint32_t addr) {
+    return get_bytes(addr, 1);
+}
 void set(uint32_t addr, uint32_t value) {
     set_bytes(addr, value, 4);
 }

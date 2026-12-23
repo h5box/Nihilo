@@ -145,6 +145,27 @@ TEST(calibration) {
     fault("while the ADC is calibrated");
 }
 
+/* RM 9.2.2: ADON has to be set for two clocks of the ADC, not for the 7 us that a conversion needs.
+ * WCH's examples calibrate this way. */
+TEST(calibration_right_after_switching_on) {
+    for (int wait = 0; wait <= 16; wait += 8) { /* cycles; the clock of the ADC is 8 of them */
+        rig_play(0);
+        set(RCC_APB2PCENR, ON_APB2);
+        set(RCC_CFGR0, ADCPRE(0x18));
+        set(PORT_A + CFGLR, 0x44444004);
+        bench_volts(b, PIN_PA2, 1.65);
+        set(ADC_CTLR2, ADON);
+        run_for((nh_time)wait * CYCLE);
+        set(ADC_CTLR2, ON | CAL);
+        if (wait < 16) {
+            fault("less than two of its clocks after ADON");
+            continue;
+        }
+        run_for(NH_MS);
+        CHECK(convert(0) == 512);
+    }
+}
+
 /* RM 9.2.2 and 9.3.3: the first write of ADON switches on, the next one starts, but only if
  * nothing else changes. */
 TEST(adon) {
@@ -271,7 +292,7 @@ TEST(intermittent) {
     start();
     fill();
     static const int last[] = {2, 4, 6, 2};
-    set(ADC_CTLR1, SCAN | DISCEN | 2 << 13);
+    set(ADC_CTLR1, DISCEN | 2 << 13);
     set(ADC_RSQR1, 7 << 20);
     set(ADC_RSQR3, 1 | 3 << 5 | 2 << 10 | 5 << 15 | 8 << 20 | 4 << 25);
     set(ADC_RSQR1 + 4, 7 | 6 << 5);
@@ -285,7 +306,7 @@ TEST(intermittent) {
     }
     start();
     fill();
-    set(ADC_CTLR1, SCAN | JDISCEN);
+    set(ADC_CTLR1, JDISCEN);
     set(ADC_ISQR, 2 << 20 | 2 << 15 | 3 << 10 | 1 << 5);
     for (int i = 0; i < 3; i++) {
         CHECK(injected(i) == 0);
@@ -294,6 +315,9 @@ TEST(intermittent) {
         CHECK(((get(ADC_STATR) & JEOC) != 0) == (i == 2));
     }
     CHECK((int)injected(0) == code_of(1) && (int)injected(1) == code_of(3) && (int)injected(2) == code_of(2));
+    set(ADC_CTLR1, SCAN | JDISCEN);
+    set(ADC_CTLR2, ON | JSWSTART);
+    fault("SCAN and an intermittent mode are set together, which RM table 9-5 calls no such mode");
 }
 
 TEST(continuous) {
@@ -455,6 +479,38 @@ static void complains(const char *text) {
     fault(text);
 }
 
+/* RM 9.3.15: a delay in clocks of the ADC between an external trigger and one of the groups */
+TEST(delay_after_a_trigger) {
+    enum { DLYSRC = 1 << 9 };
+    static const uint32_t clocks[] = {0, 1, 16, 511};
+    for (uint32_t injected = 0; injected < 2; injected++)
+        for (uint32_t delayed = 0; delayed < 2; delayed++)
+            for (uint32_t i = 0; i < 4; i++) {
+                start();
+                set(ADC_CTLR2, ADON | (injected ? JEXTTRIG | 2 << 12 : EXTTRIG | 4 << 17)); /* TIM2 */
+                set(ADC_RSQR3, 9);
+                set(ADC_ISQR, 9 << 15);
+                set(ADC_DLYR, clocks[i] | (delayed ? DLYSRC : 0));
+                CHECK(get(ADC_DLYR) == (clocks[i] | (delayed ? DLYSRC : 0)));
+                set16(TIM2 + ATRLR, 0xffff);
+                set16(TIM2 + CH1CVR, 300);
+                set16(TIM2 + CH3CVR, 300);
+                set16(TIM2 + CTLR1, 1);
+                CHECK(until(EOC) == 300 + 28 + (injected == delayed ? 2 * clocks[i] : 0));
+                rig_end();
+            }
+    start();
+    set(ADC_DLYR, 511);
+    set(ADC_CTLR2, ON | SWSTART);
+    CHECK(until(EOC) == 28);
+    set(ADC_CTLR2, ADON | EXTTRIG | 4 << 17);
+    set16(TIM2 + ATRLR, 99);
+    set16(TIM2 + CH1CVR, 50);
+    set16(TIM2 + CTLR1, 1);
+    run_for(200 * CYCLE);
+    fault("triggered again within the delay");
+}
+
 TEST(rules) {
     start();
     set(ADC_CTLR2, 0);
@@ -533,6 +589,7 @@ int main(void) {
     RUN(values);
     RUN(sample_and_hold);
     RUN(calibration);
+    RUN(calibration_right_after_switching_on);
     RUN(adon);
     RUN(scan);
     RUN(injected_group);
@@ -543,6 +600,7 @@ int main(void) {
     RUN(analog_watchdog);
     RUN(interrupts);
     RUN(triggers);
+    RUN(delay_after_a_trigger);
     RUN(rules);
     RUN(clock_limits);
     RUN(wake_ups);
