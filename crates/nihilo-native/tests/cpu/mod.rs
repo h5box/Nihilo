@@ -101,6 +101,7 @@ fn memories(isa: &str, flash: (u32, u32), ram: (u32, u32)) -> McuInfo {
         linker_script: String::new(),
         include: String::new(),
         cflags: Vec::new(),
+        program: None,
     }
 }
 
