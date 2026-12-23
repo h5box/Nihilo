@@ -61,6 +61,8 @@ cases! {
     nmos_and_coil: low_side(COIL, 1e-3, 5e3).ringing(RINGING, &["D", "G", "DRV"]);
     pmos_and_resistor: high_side(HEATER, 1e-3, 5e3);
     pmos_and_coil: high_side(COIL, 1e-3, 5e3).ringing(RINGING, &["D", "G"]);
+    switched_supply: load_switch(10e-3, 10e-6, 47e-6, 1e-9);
+    switched_supply_without_capacitors: load_switch(1e-3, 1e-12, 100e-9, 100e-12);
     diodes_in_transistors: body_diodes();
     regulator_starts: start_up();
     regulator_into_a_short: short_circuit();
@@ -77,6 +79,8 @@ cases! {
     weak_supply_with_100_picofarads: weak_supply(10e3, 100e-12);
     reservoir_behind_100_milliohms: remote_reservoir(100e-12, 0.1);
     reservoir_behind_1_milliohm: remote_reservoir(10e-9, 1e-3);
+    supplies_in_series_over_100_milliohms: supplies_in_series(100e-12, 0.1);
+    supplies_in_series_over_1_milliohm: supplies_in_series(1e-12, 1e-3);
     button_that_bounces: button();
     level_shifter: level_shift();
     spark_into_a_pin: spark(4000.0, 100e-12, 1500.0, None, false);
@@ -90,7 +94,8 @@ cases! {
 }
 
 /// A dozen as they come, and some in which something was wrong once.
-const USUAL: [u64; 20] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 71, 86, 106, 109, 146, 148, 264, 304];
+const USUAL: [u64; 28] =
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 71, 86, 106, 109, 146, 148, 264, 304, 1000, 1008, 1010, 1036, 1041, 1102, 2001, 2003];
 
 /// What there is to say about one circuit, and whether it is bad.
 fn judge(seed: u64, fidelity: Fidelity) -> (String, bool) {

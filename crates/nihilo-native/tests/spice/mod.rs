@@ -560,7 +560,8 @@ fn judge_by(trial: &Trial, dir: &Path, method: &str, reltol: f64) -> Result<Wave
     let said = String::from_utf8_lossy(&std::fs::read(&words).unwrap()).into_owned();
     let complaint = || said.lines().filter(|l| !l.trim().is_empty()).rev().take(6).collect::<Vec<_>>().join(" | ");
     let Ok(table) = std::fs::read_to_string(answer) else { return Err(complaint()) };
-    let mut waves = Waves { times: Vec::new(), volts: vec![Vec::new(); nets] };
+    // It does not show where it starts from: everything is empty.
+    let mut waves = Waves { times: vec![0.0], volts: vec![vec![0.0]; nets] };
     for line in table.lines() {
         let v: Vec<f64> = line.split_whitespace().map(|w| w.parse().unwrap()).collect();
         waves.times.push(v[0]);

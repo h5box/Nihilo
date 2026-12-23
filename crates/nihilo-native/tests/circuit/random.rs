@@ -62,18 +62,24 @@ struct Maker {
     signals: &'static [&'static str],
     /// Smallest and largest capacitor on a supply.
     bulk: (f64, f64),
+    /// A third supply hangs behind the second.
+    chain: bool,
     seconds: f64,
     made: usize,
 }
 
-/// From 1000 on with supplies that next to nothing holds.
+/// From 1000 on with supplies that next to nothing holds, from 2000 on with one more
+/// that hangs behind one of them.
 pub fn circuit(seed: u64) -> Case {
     let bulk = if seed < 1000 { (1e-6, 22e-6) } else { (20e-12, 1e-6) };
     let mut d = Dice::new(seed);
     let signals = &SIGNALS[..2 + d.below(6)];
     let seconds = d.decade(20e-6, 1e-3);
-    let mut m = Maker { d, b: Bench::new(), s: Script::default(), signals, bulk, seconds, made: 0 };
+    let mut m = Maker { d, b: Bench::new(), s: Script::default(), signals, bulk, chain: seed >= 2000, seconds, made: 0 };
     m.supplies();
+    if m.chain {
+        m.chained();
+    }
     for _ in 0..3 + m.d.below(9) {
         m.element();
     }
@@ -104,6 +110,7 @@ impl Maker {
     fn net(&mut self) -> &'static str {
         match self.d.below(20) {
             0..12 => self.signal(),
+            12..15 if self.chain && self.d.chance(0.5) => "VSW",
             12..15 => "V3V3",
             15 => "V5",
             _ => "GND",
@@ -146,6 +153,49 @@ impl Maker {
             let (at, value) = (self.moment(), self.d.between(3.0, 5.5));
             let until = if self.d.chance(0.5) { 0.0 } else { self.moment() };
             self.s.at(at, Change::Param { param: volts, value, until, tuned: false });
+        }
+    }
+
+    /// A supply behind a shunt and something that conducts, most of the time.
+    fn chained(&mut self) {
+        let volts = *self.d.pick(&[3.3, 5.0]);
+        let from = if volts == 5.0 { "V5" } else { "V3V3" };
+        self.b.supply("VSW", volts);
+        let farads = self.d.decade(self.bulk.0, self.bulk.1);
+        let esr = if self.d.chance(0.5) { self.d.decade(1e-3, 0.1) } else { 0.0 };
+        self.b.element("csw", Capacitor, &["VSW", "GND"], &[("farads", farads), ("esr", esr)]);
+        let shunt = self.d.decade(1e-3, 1.0);
+        self.b.resistor("shunt", from, "SENSE", shunt);
+        match self.d.below(5) {
+            0 => {
+                let ohms = self.d.decade(1e-3, 10.0);
+                self.b.resistor("wire", "SENSE", "VSW", ohms);
+            }
+            1 => {
+                let (henries, dcr) = (self.d.decade(1e-7, 1e-5), self.d.decade(0.05, 1.0));
+                self.b.element("bead", Inductor, &["SENSE", "VSW"], &[("henries", henries), ("dcr", dcr)]);
+                self.b.resistor("bead.r", "SENSE", "VSW", 100.0);
+            }
+            2 => {
+                let params = [("is", 2e-7), ("n", 1.05), ("rs", 0.1), ("cj", 100e-12)];
+                self.b.element("or", Diode, &["SENSE", "VSW"], &params);
+            }
+            3 => {
+                let (ron, closed) = (self.d.decade(1e-3, 1.0), self.d.below(2) as f64);
+                let part = self.b.element("link", Switch, &["SENSE", "VSW"], &[("ron", ron), ("roff", 1e9), ("closed", closed)]);
+                let param = self.number(part, "closed");
+                for i in 0..self.d.below(4) {
+                    let at = self.moment();
+                    self.s.at(at, Change::Param { param, value: (i % 2) as f64, until: 0.0, tuned: false });
+                }
+            }
+            _ => {
+                let params = [("vto", 1.2), ("kp", 40.0), ("lambda", 0.05), ("rds", 0.03), ("cgs", 800e-12), ("cgd", 90e-12)];
+                let body = [("cds", 40e-12), ("body_is", 1e-10), ("body_n", 1.2), ("body_rs", 0.05)];
+                let gate = self.signal();
+                self.b.element("rail", Pmos, &["VSW", gate, "SENSE"], &params.into_iter().chain(body).collect::<Vec<_>>());
+                self.b.resistor("rail.g", gate, "SENSE", 10e3);
+            }
         }
     }
 
@@ -208,7 +258,7 @@ impl Maker {
             }
             Load => {
                 let (amps, least) = (self.d.decade(1e-4, 0.2), self.d.between(0.3, 2.0));
-                let net = *self.d.pick(&["V3V3", "V3V3", "V5", a]);
+                let net = *self.d.pick(&["V3V3", if self.chain { "VSW" } else { "V3V3" }, "V5", a]);
                 let part =
                     self.b.element(&name, kind, &[if net == "GND" { b } else { net }, "GND"], &[("amps", amps), ("volts_min", least)]);
                 let param = self.number(part, "amps");

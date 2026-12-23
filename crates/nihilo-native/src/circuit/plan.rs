@@ -126,13 +126,17 @@ pub enum TieKind {
     High,
     Low,
     Load,
+    /// Two supply nodes that another cluster connects.
+    Joint,
 }
 
-/// A path through a pin between two nodes of the same cluster.
+/// A path between two nodes of the same cluster: through a pin, or through a cluster
+/// that takes its steps with the supplies.
 pub struct Tie {
     pub cluster: usize,
     pub kind: TieKind,
-    pub pin: usize,
+    /// `None` if it is [`TieKind::Joint`].
+    pub pin: Option<usize>,
     pub from: NodeId,
     pub to: NodeId,
 }
@@ -479,17 +483,17 @@ impl<'d> Plan<'d> {
         }
     }
 
-    /// Paths through pins whose far end is no fixed voltage.
+    /// Paths whose far end is no fixed voltage.
     fn find_ties(&mut self) {
         let free = |k: usize, n: NodeId| matches!(self.home[n], Some((home, _)) if home == k);
         for (k, c) in self.clusters.iter().enumerate() {
             for &pin in &c.pins {
                 let p = &self.pins[pin];
                 if let Some(high) = p.high.filter(|n| free(k, *n) && *n != p.net) {
-                    self.ties.push(Tie { cluster: k, kind: TieKind::High, pin, from: p.net, to: high });
+                    self.ties.push(Tie { cluster: k, kind: TieKind::High, pin: Some(pin), from: p.net, to: high });
                 }
                 if free(k, p.low) && p.low != p.net {
-                    self.ties.push(Tie { cluster: k, kind: TieKind::Low, pin, from: p.net, to: p.low });
+                    self.ties.push(Tie { cluster: k, kind: TieKind::Low, pin: Some(pin), from: p.net, to: p.low });
                 }
             }
         }
@@ -500,13 +504,25 @@ impl<'d> Plan<'d> {
                 && !(k == 0 && l.to == self.ground)
                 && l.from != l.to
             {
-                self.ties.push(Tie { cluster: k, kind: TieKind::Load, pin: l.pin, from: l.from, to: l.to });
+                self.ties.push(Tie { cluster: k, kind: TieKind::Load, pin: Some(l.pin), from: l.from, to: l.to });
             }
         }
+        let joint: BTreeSet<(NodeId, NodeId)> = (1..self.clusters.len()).flat_map(|k| self.connected_supplies(k)).collect();
+        self.ties.extend(joint.into_iter().map(|(from, to)| Tie { cluster: 0, kind: TieKind::Joint, pin: None, from, to }));
         self.ties.sort_by_key(|t| (t.cluster, t.kind, t.pin));
         for (k, c) in self.clusters.iter_mut().enumerate() {
             c.ties = range_of(&self.ties, |t| t.cluster == k);
         }
+    }
+
+    /// Every pair of supply nodes between which current can flow through a cluster.
+    fn connected_supplies(&self, k: usize) -> Vec<(NodeId, NodeId)> {
+        let c = &self.clusters[k];
+        let elements = self.elements[c.elements.clone()].iter().flat_map(|e| e.carrying());
+        let pins = c.pins.iter().flat_map(|p| self.pins[*p].high.into_iter().chain([self.pins[*p].low]));
+        let ties = self.ties.iter().filter(|t| t.cluster == k).flat_map(|t| [t.from, t.to]);
+        let met: BTreeSet<NodeId> = elements.chain(pins).chain(ties).filter(|n| self.is_supply(*n)).collect();
+        met.iter().flat_map(|a| met.range(a + 1..).map(|b| (*a, *b))).collect()
     }
 
     /// Which pairs of free nodes of a cluster meet in an element or a tie, and
@@ -641,8 +657,8 @@ impl<'d> Plan<'d> {
                     kinds.insert(MeterKind::Amps(p.r.part));
                 }
             }
-            for t in self.ties[c.ties.clone()].iter().filter(|t| t.kind == TieKind::Load) {
-                let p = &self.pins[t.pin];
+            for pin in self.ties[c.ties.clone()].iter().filter(|t| t.kind == TieKind::Load).filter_map(|t| t.pin) {
+                let p = &self.pins[pin];
                 kinds.insert(MeterKind::Heat(p.r.part));
                 if self.behaviour_supply(p.r.part) == Some(p.r.pin) {
                     kinds.insert(MeterKind::Amps(p.r.part));
@@ -661,7 +677,7 @@ impl<'d> Plan<'d> {
         for i in 0..self.loads.len() {
             let (part, pin) = (self.loads[i].part, self.pins[self.loads[i].pin].r.pin);
             let kinds = [(self.behaviour_supply(part) == Some(pin)).then_some(MeterKind::Amps(part)), Some(MeterKind::Heat(part))];
-            let tie = self.ties.iter().find(|t| t.kind == TieKind::Load && t.pin == self.loads[i].pin);
+            let tie = self.ties.iter().find(|t| t.kind == TieKind::Load && t.pin == Some(self.loads[i].pin));
             let found = match tie.map(|t| t.cluster) {
                 Some(k) => kinds.map(|kind| self.meter(k, kind?)),
                 None if self.draws_from_supply(&self.loads[i]) => kinds.map(|kind| {

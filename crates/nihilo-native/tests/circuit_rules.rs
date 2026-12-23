@@ -791,6 +791,17 @@ fn hostile_circuits() {
     b.element("c4", Capacitor, &["Z", "GND"], &[("farads", 1e-12), ("esr", 1e6), ("v_half", 0.01)]);
     survives("far apart", &b, "");
 
+    // The same on a supply net itself, without anything that would hold it.
+    let mut b = Bench::new();
+    b.supply("V", 5.0).supply("W", 5.0);
+    b.source("s", "V", 5.0, 0.5);
+    b.capacitor("tiny", "V", "GND", 1e-12);
+    b.element("huge", Capacitor, &["V", "GND"], &[("farads", 1.0), ("esr", 0.01)]);
+    b.resistor("r1", "V", "P", 0.0);
+    b.resistor("r2", "P", "W", 0.0);
+    b.capacitor("tiny2", "W", "GND", 1e-12);
+    survives("far apart on a supply", &b, "");
+
     // Nothing leads to ground.
     let mut b = stiff();
     b.capacitor("c1", "F", "G", 1e-9);
@@ -828,6 +839,24 @@ fn hostile_circuits() {
     b.element("w", Ldo, &["V", "W", "GND", "V"], &[("volts", 1.8), ("dropout_ohms", 0.0), ("limit", 0.3), ("short", 0.5)]);
     b.element("sw", Switch, &["W", "O"], &[("ron", 0.0), ("roff", 0.0)]);
     survives("odd values", &b, "");
+}
+
+/// Supplies with next to no capacitance, and what stands behind a few milliohms: they
+/// are solved together, in steps that suit the whole and not the smallest part.
+#[test]
+fn supplies_without_capacitors_cost_little() {
+    let far = cases::remote_reservoir(100e-12, 0.1);
+    let series = cases::supplies_in_series(1e-12, 1e-3);
+    for (name, c, most) in [("reservoir", far, 150e3), ("in series", series, 350e3), ("random", random::circuit(1036), 10e3)] {
+        let d = Device::at(&c.bench, c.celsius);
+        for fidelity in BOTH {
+            let run = d.run(&format!("{}{} end\n", c.script.text(), ps(c.seconds)), &[fidelity, "time"]);
+            assert!(run.error().is_none(), "{name}: {:?}", run.error());
+            let solves = run.time().solves;
+            println!("{name} {fidelity}: {solves} calls of a solver");
+            assert!(solves < most, "{name} {fidelity}: {solves} calls of a solver");
+        }
+    }
 }
 
 /// A chip whose own current takes its supply away, on a net without a capacitor. It

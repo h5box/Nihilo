@@ -210,8 +210,11 @@ impl Tables<'_, '_> {
 
     fn ties(&mut self) {
         let p = self.plan;
-        let rows: Vec<String> =
-            p.ties.iter().map(|t| format!("{{{}, {}, {}}}", t.pin, p.position(t.cluster, t.from), p.position(t.cluster, t.to))).collect();
+        let rows: Vec<String> = p
+            .ties
+            .iter()
+            .map(|t| format!("{{{}, {}, {}}}", number(t.pin), p.position(t.cluster, t.from), p.position(t.cluster, t.to)))
+            .collect();
         self.table("nh_tie_def", "ties", &rows);
     }
 
@@ -267,7 +270,7 @@ impl Tables<'_, '_> {
             // A virtual part without a supply pin drives from an ideal source.
             let ideal = if x.high.is_none() { part.params.get("volts").map_or(3.3, |v| v.value) } else { 0.0 };
             let meter = |kind| if cell { number(p.meter(home.unwrap(), kind)) } else { -1 };
-            let tie = |kind| number(p.ties.iter().position(|t| t.pin == i && t.kind == kind));
+            let tie = |kind| number(p.ties.iter().position(|t| t.pin == Some(i) && t.kind == kind));
             let place_in_list = home.filter(|_| cell).map(|k| {
                 let before: usize = p.clusters[..k].iter().map(|c| c.pins.len()).sum();
                 before + p.clusters[k].pins.iter().position(|other| *other == i).unwrap()
@@ -317,7 +320,7 @@ impl Tables<'_, '_> {
         let p = self.plan;
         let mut rows = Vec::new();
         for l in &p.loads {
-            let tie = p.ties.iter().position(|t| t.pin == l.pin && t.kind == TieKind::Load);
+            let tie = p.ties.iter().position(|t| t.pin == Some(l.pin) && t.kind == TieKind::Load);
             let tap = if p.draws_from_supply(l) { p.taps.iter().position(|t| *t == l.from) } else { None };
             rows.push(format!("{{{}, {}, {}, {}, {}, {}}}", l.pin, l.part, number(tap), number(tie), number(l.amps), number(l.heat)));
         }

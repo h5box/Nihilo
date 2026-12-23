@@ -34,7 +34,7 @@ typedef struct nh_step {
     const double *siemens; /* from each free node to fixed voltages through pins .. */
     const double *amps;    /* .. and what flows into it from there at 0 V */
     const double *leads;   /* from each free node to each supply through pins, S, row by row */
-    const nh_line *ties;   /* pins between two nodes of the cluster */
+    const nh_line *ties;   /* paths between two nodes of the cluster */
     const double *card;    /* constants of the elements */
     const double *inner;   /* voltage inside each capacitor at the last point */
     const double *took;    /* charge it took in the step before */
@@ -44,6 +44,7 @@ typedef struct nh_step {
     /* For each supply how its current grows with its voltage, S: at once, and at the
      * end of the step. */
     double *at_once, *after;
+    double *mutual; /* and how much it falls with that of each other one, row by row; or NULL */
 } nh_step;
 
 /* Newton's rounds, 0 when they did not get anywhere. */
@@ -346,9 +347,10 @@ typedef struct nh_watch_def {
     double up_ratio, up_volts, down_ratio, down_volts;
 } nh_watch_def;
 
-/* A path through a pin between two nodes of one cluster. */
+/* A path between two nodes of one cluster, through a pin. Or between two supplies,
+ * through a cluster that takes its steps with them. */
 typedef struct nh_tie_def {
-    int pin;
+    int pin;      /* or -1 */
     int from, to; /* positions */
 } nh_tie_def;
 

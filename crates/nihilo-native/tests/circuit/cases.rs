@@ -167,6 +167,39 @@ pub fn high_side(load: Between, seconds: f64, hertz: f64) -> Case {
     x.case(seconds)
 }
 
+/// A shunt and a transistor between two supplies, the second of them with the larger
+/// capacitor: what every switched rail looks like.
+pub fn load_switch(shunt: f64, near: f64, far: f64, gate: f64) -> Case {
+    let mut b = Bench::new();
+    b.supply("VIN", 5.0).supply("VSYS", 5.0);
+    b.source("bench", "VIN", 5.0, 0.1);
+    b.capacitor("cin", "VIN", "GND", near);
+    b.resistor("shunt", "VIN", "SENSE", shunt);
+    b.element("q", Pmos, &["VSYS", "G", "SENSE"], AO3401A);
+    b.resistor("rg", "G", "SENSE", 100e3);
+    b.capacitor("cg", "G", "SENSE", gate);
+    b.resistor("rd", "G", "EN", 10e3);
+    b.capacitor("cout", "VSYS", "GND", far);
+    let pins = |out: &'static str| {
+        [
+            (pin("VDD", PinKind::PowerIn), Some(if out == "EN" { "VIN" } else { "VSYS" })),
+            (pin("VSS", PinKind::Ground), Some("GND")),
+            (io("P1", if out == "EN" { PinKind::OpenDrain } else { PinKind::Output }), Some(out)),
+        ]
+    };
+    let host = b.chip("host", Some("VDD"), 2.0, 1.8, &pins("EN"));
+    let guest = b.chip("guest", Some("VDD"), 2.7, 2.4, &pins("LED"));
+    b.resistor("rl", "LED", "A", 100.0);
+    b.element("d", Diode, &["A", "GND"], GREEN);
+    let (first, other) = (b.numbers().first_pin(host), b.numbers().first_pin(guest));
+    let mut s = Script::default();
+    s.at(50e-6, Change::Drive(first + 2, Out::Low));
+    s.at(600e-6, Change::Drive(first + 2, Out::Z));
+    s.when_on(guest, Change::Load(other, 0.3));
+    s.when_on(guest, Change::Drive(other + 2, Out::High));
+    Case::new(b, s, 1e-3)
+}
+
 /// Current through the channel, then through the body of the same transistor.
 pub fn body_diodes() -> Case {
     let mut b = Bench::new();
@@ -363,6 +396,35 @@ pub fn remote_reservoir(farads: f64, ohms: f64) -> Case {
     s.at(110e-6, Change::Load(first, 0.2));
     s.at(130e-6, Change::Load(first, 0.0));
     Case::new(b, s, 150e-6)
+}
+
+/// Two supply nets with next to no capacitance that hang together through a net that
+/// is none: each follows the other at once.
+pub fn supplies_in_series(farads: f64, ohms: f64) -> Case {
+    let mut b = Bench::new();
+    b.supply("VIN", 5.0).supply("VOUT", 5.0);
+    b.source("bench", "VIN", 5.0, 1.0);
+    b.capacitor("near", "VIN", "GND", farads);
+    b.resistor("in", "VIN", "MID", ohms);
+    b.resistor("out", "MID", "VOUT", ohms);
+    b.capacitor("far", "VOUT", "GND", farads);
+    let pins = [
+        (pin("VDD", PinKind::PowerIn), Some("VOUT")),
+        (pin("VSS", PinKind::Ground), Some("GND")),
+        (io("P1", PinKind::Output), Some("OUT")),
+        (io("P2", PinKind::Output), Some("LED")),
+    ];
+    let chip = b.chip("u1", Some("VDD"), 2.0, 1.0, &pins);
+    b.capacitor("cl", "OUT", "GND", 47e-12);
+    b.resistor("rl", "LED", "A", 47.0);
+    b.element("d", Diode, &["A", "GND"], GREEN);
+    let first = b.numbers().first_pin(chip);
+    let mut s = Script::default();
+    s.square(first + 2, 10e-6, 30e-6, 1e6, 0.5);
+    s.square(first + 3, 15e-6, 45e-6, 200e3, 0.5);
+    s.at(35e-6, Change::Load(first, 0.2));
+    s.at(40e-6, Change::Load(first, 0.0));
+    Case::new(b, s, 50e-6)
 }
 
 pub fn button() -> Case {

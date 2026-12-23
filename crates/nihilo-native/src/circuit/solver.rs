@@ -58,6 +58,8 @@ struct System {
     pushes: BTreeMap<(usize, usize), Sum>,
     /// What a volt at a node, or at the entry itself, draws from a given entry.
     draws: BTreeMap<(usize, Option<usize>), Sum>,
+    /// What a volt at another given entry draws from it without any node between.
+    direct: BTreeMap<(usize, usize), Sum>,
 }
 
 impl System {
@@ -71,7 +73,8 @@ impl System {
             }
             (End::Fixed(at), End::Free(col)) => self.draws.entry((at, Some(col))).or_default().add(plus, g),
             (End::Fixed(at), End::Fixed(other)) if at == other => self.draws.entry((at, None)).or_default().add(plus, g),
-            _ => {}
+            (End::Fixed(at), End::Fixed(other)) => self.direct.entry((at, other)).or_default().add(plus, g),
+            (End::Ground, _) | (_, End::Ground) => {}
         }
     }
     /// A constant current leaving node `row`.
@@ -564,6 +567,27 @@ impl Writer<'_, '_> {
                 )
             });
             let _ = writeln!(out, "s->after[{rail}] = s->at_once[{rail}]{};", later.collect::<String>());
+        }
+        if count > 1 {
+            let _ = write!(out, "if (s->mutual) {{\n{}}}\n", self.mutual(n, first, count));
+        }
+        out
+    }
+
+    /// How much less is drawn from each supply for a volt at another one.
+    fn mutual(&self, n: usize, first: usize, count: usize) -> String {
+        let mut out = String::new();
+        for (rail, other) in (0..count).flat_map(|r| (0..count).map(move |o| (r, o))).filter(|(r, o)| r != o) {
+            let _ = write!(out, "s->mutual[{}] = 0", rail * count + other);
+            for s in [&self.straight, &self.bent].into_iter().filter_map(|s| s.direct.get(&(first + rail, first + other))) {
+                let _ = write!(out, " - ({})", s.text());
+            }
+            for i in 0..n {
+                let known = [&self.straight, &self.bent].into_iter().filter_map(|s| s.draws.get(&(first + rail, Some(i))));
+                let known: String = known.map(|s| format!(" - ({})", s.text())).collect();
+                let _ = write!(out, " + (s->leads[{}]{known}) * h{other}_{i}", i * count + rail);
+            }
+            out += ";\n";
         }
         out
     }
