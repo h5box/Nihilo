@@ -22,9 +22,10 @@ pub fn writings(board: &Board) -> Vec<Writing> {
 
 /// Whether a reading is a text, and not lines and circles that look like letters.
 fn is_text(text: &str) -> bool {
-    let telling = text.chars().filter(|c| c.is_alphanumeric() && !"Il1Oo0".contains(*c)).count();
-    let marks = text.chars().filter(|c| "_|°~^`".contains(*c)).count();
-    telling >= if marks > 0 { 3 } else { 1 }
+    let telling = |t: &str| t.chars().filter(|c| c.is_alphanumeric() && !"Il1Oo0".contains(*c)).count();
+    let word = |w: &str| w.chars().count() > 1 && telling(w) > 0;
+    let marks = text.contains(['_', '|', '°', '~', '^', '`', '\\', '{', '}', '@']);
+    telling(text) >= 3 || !marks && text.split(|c: char| !c.is_alphanumeric()).any(word)
 }
 
 /// Texts of the board itself: neither designators nor values, nor what is written
