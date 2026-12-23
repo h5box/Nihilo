@@ -118,9 +118,12 @@ fn sources(d: &Design, l: &Layout, out: &mut Vec<String>) {
             TextPlace::Near { part, pin: Some(pin) } => {
                 let own = strokes(d, &l.texts[i]);
                 let pads = l.placements.iter().flat_map(|p| d.footprint(p.part).pads.iter().map(move |pad| (p, pad)));
-                let copper = pads.filter(|(_, pad)| pad.kind != PadKind::Npth);
-                let closest = copper.min_by(|a, b| gap(&own, &place::pad(a.0, a.1)).total_cmp(&gap(&own, &place::pad(b.0, b.1))));
-                if closest.is_none_or(|(p, pad)| d.pad_pin(p.part, pad) != Some(PinRef { part, pin })) {
+                let copper: Vec<_> = pads.filter(|(p, pad)| p.pad_layers(pad).contains(&Layer::Top)).collect();
+                let named = |(p, pad): &&(&Placement, &Pad)| d.pad_pin(p.part, pad) == Some(PinRef { part, pin });
+                let distance = |x: &(&Placement, &Pad)| gap(&own, &place::pad(x.0, x.1));
+                let closest = copper.iter().min_by(|a, b| distance(a).total_cmp(&distance(b)));
+                // What is only on the other side has no neighbours on this one.
+                if copper.iter().any(|x| named(&x)) && !closest.as_ref().is_some_and(named) {
                     out.push(format!("{:?} is closer to another pad", t.text));
                 }
             }
