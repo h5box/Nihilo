@@ -456,7 +456,10 @@ mod tests {
         let p = Project::load(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel")).unwrap();
         let d = compile(&p).design.unwrap();
         let sounder = d.real_parts().map(|(id, _)| id).find(|id| d.def(*id).class == PartClass::Sounder).unwrap();
-        assert_eq!(tone_net(&d, sounder), d.net_by_name("tone"));
+        let mut checks = d.scenarios.iter().flat_map(|s| &s.expects).map(|e| &e.check);
+        let told = checks.find_map(|e| if let Expectation::Frequency { net, .. } = e { Some(*net) } else { None });
+        assert!(told.is_some(), "the source listens to the tone");
+        assert_eq!(tone_net(&d, sounder), told);
     }
 
     /// The button switches the light on and off again. Every question is about what is
