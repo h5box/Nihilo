@@ -2,7 +2,7 @@
 
 use super::{Case, Screws, post};
 use crate::device::{self, spot, tenth};
-use crate::print::{self, WALL_MM};
+use crate::print::{self, COARSE_MM, NARROWING_MM, WALL_MM};
 use nihilo_geom::exact::{self, Area, circle};
 use nihilo_ir::BoardHole;
 
@@ -22,13 +22,16 @@ fn head(thread: f64) -> (f64, f64) {
 /// sits so deep that it needs a wall there.
 pub(super) fn foot(h: &BoardHole, floor_mm: f64) -> (f64, f64) {
     let (wide, deep) = head(h.thread_mm);
-    (wide / 2.0 + HEAD_AIR_MM + WALL_MM, (deep + NARROW_MM + WALL_MM - floor_mm).max(0.0))
+    (wide / 2.0 + HEAD_AIR_MM + WALL_MM, (deep + COARSE_MM + WALL_MM - floor_mm).max(0.0))
+}
+
+/// From one screw to the next: the holes for the heads need a wall between them.
+pub(super) fn apart(h: &BoardHole) -> f64 {
+    head(h.thread_mm).0 + 2.0 * HEAD_AIR_MM + WALL_MM
 }
 
 /// Around the head.
 const HEAD_AIR_MM: f64 = 0.25;
-/// The first of the layers that narrow the hole down over the head.
-const NARROW_MM: f64 = 0.3;
 const LENGTHS_MM: [f64; 12] = [4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 25.0, 30.0, 35.0, 40.0];
 /// Pilot hole for a metric screw that cuts its own thread, as a share of the
 /// thread.
@@ -48,9 +51,9 @@ impl Case<'_> {
         let thread_mm = holes[0].thread_mm;
         let (wide, deep) = head(thread_mm);
         let seat = self.base.solid.bounds()?.0[2] + deep;
-        // Three layers narrow the hole down, and one more carries the head.
-        let least = 1.2;
-        if -self.d.board.thickness_mm - seat < least {
+        // Between the corners of the narrowing hole only what is above them carries.
+        let least = NARROWING_MM + WALL_MM;
+        if -self.d.board.thickness_mm - seat < least - 1e-9 {
             let below = tenth(deep + least - self.spec.wall_mm);
             self.refuse(
                 None,

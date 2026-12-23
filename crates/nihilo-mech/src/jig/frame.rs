@@ -199,6 +199,11 @@ pub(super) fn pin(h: &BoardHole) -> f64 {
     (h.drill_mm - PIN_MM.0) / 2.0
 }
 
+/// From one such pin to the next: the clamp needs a wall between their holes.
+pub(super) fn apart(h: &BoardHole) -> f64 {
+    2.0 * (pin(h) + PIN_MM.2) + WALL_MM
+}
+
 /// What has to stay open in the clamp for an opening of the case, `by` larger all
 /// round than it has to be. The opening over a button is `finger` wide, unless a
 /// contact stands beside it.

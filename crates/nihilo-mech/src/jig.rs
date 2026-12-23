@@ -65,6 +65,11 @@ pub fn jig(d: &Design, l: &Layout, plan: &TestPlan) -> Result<Vec<Solid>, Diags>
     if plan.probes.is_empty() {
         return Ok(Vec::new());
     }
+    let apart = d.board.holes.iter().map(frame::apart).fold(0.0, f64::max);
+    if let Some((message, help)) = device::crowded(&d.board.holes, apart) {
+        let message = format!("the screw holes {message}, the pins of the jig need {apart:.1} mm");
+        return Err(Diag::error("M002", message).help(help).into());
+    }
     let contacts = contacts::contacts(d, &items, plan)?;
     // Smaller openings over the buttons leave more room for what holds the board.
     let has_buttons = items.iter().any(|i| !i.is_below() && i.body.openings.iter().any(|o| o.kind == OpeningKind::Button));
@@ -224,6 +229,8 @@ impl<'a> Jig<'a> {
 
     /// Looks for everything that the steps before could not foresee.
     fn inspect(&mut self, others: &[Solid]) {
+        // Beyond that no contact is the reason for anything.
+        const FAR_MM: f64 = 10.0;
         let plates = [&self.bed.half, &self.clamp.half].map(|h| (&h.solid, h.bed()));
         let printed: Vec<_> = plates.into_iter().chain(others.iter().map(|s| (s, print::Bed::Lowest))).collect();
         let mut found = Vec::new();
@@ -244,8 +251,11 @@ impl<'a> Jig<'a> {
             let Some(f) = print::fault(solid, bed) else { continue };
             let gap = |c: &&Contact| between(c.at, (f.at[0], f.at[1]));
             let near = self.contacts.iter().min_by(|a, b| gap(a).total_cmp(&gap(b))).expect("a jig has contacts");
-            let help = format!("move {}, which {} touches, a little", self.name_of(near), near.name);
-            found.push((near.part, f.about(&solid.name), help));
+            found.push(if gap(&near) < FAR_MM {
+                (near.part, f.about(&solid.name), format!("move {}, which {} touches, a little", self.name_of(near), near.name))
+            } else {
+                (None, f.about(&solid.name), "change the outline of the board or its screw holes a little".into())
+            });
         }
         found.into_iter().for_each(|(part, what, help)| self.refuse(part, what, help));
     }

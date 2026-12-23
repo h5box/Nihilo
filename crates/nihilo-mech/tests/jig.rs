@@ -96,6 +96,7 @@ fn the_referee_sees_faults() {
         ("loose", "jig-bed", false, (-1.6, 5.0), rounded_rect((-0.7, -0.7), (22.7, 16.7), 0.0), "the board lies loose"),
         ("bump", "jig-clamp", true, (1.0, 6.0), circle(button, 1.0), "sw and jig-clamp share"),
         ("hole", "jig-bed", false, (-20.0, 0.0), circle(contact, 1.1), "is too wide"),
+        ("dark", "jig-clamp", true, (2.0, 12.0), circle((11.0, 12.0), 1.7), "of the light of led"),
         // What keeps the button out of the clamp when the board lies turned.
         ("turned", "jig-clamp", false, (0.0, 2.0), rounded_rect((6.5, 7.5), (15.5, 15.5), 0.0), "goes in turned by 180"),
     ];
@@ -122,8 +123,7 @@ fn the_referee_sees_faults() {
 fn campaign() {
     let some = common::campaign(devices());
     let refused = try_out("jig-campaign", &some, &[""]);
-    refused.iter().for_each(|(name, e)| println!("refused: {name}: {}", e.render(&Default::default())));
-    println!("{} devices, {} refused", some.len(), refused.len());
+    common::print_refused(&some, &refused);
 }
 
 /// Everything that cannot be made is refused, and what the help says helps.
@@ -186,6 +186,13 @@ fn a_refusal_says_what_to_do() {
             "place u edge bottom at 25mm; place t at 25mm 18mm",
         ),
         (
+            "t: TestPoint",
+            format!("{three}; place t at 25mm 18mm; hole \"M2.5\" at 30mm 10mm; hole \"M2.5\" at 33.2mm 10mm"),
+            (0.0, 0.0),
+            "the screw holes at 30.0 mm 10.0 mm and 33.2 mm 10.0 mm are 3.2 mm apart, the pins of the jig need 3.6 mm",
+            "place t at 25mm 18mm",
+        ),
+        (
             "t: TestPoint; l: Led(red)",
             four.into(),
             (0.0, 0.0),
@@ -244,6 +251,27 @@ fn a_light_stays_in_sight() {
         for z in (0..).map(|i| 0.05 + 0.1 * f64::from(i)).take_while(|z| *z < top) {
             let hidden: f64 = intersect(clamp.section(z), &free).iter().map(|a| a.size()).sum();
             assert!(hidden < 1e-6, "{by}: {hidden:.2} mm2 hidden at {z:.2}");
+        }
+    }
+}
+
+/// Parts may come up to the edge of what the board keeps free around a screw.
+#[test]
+fn a_part_may_stand_beside_a_screw() {
+    for (thread, keepout) in [("M2", 4.4), ("M2.5", 5.4), ("M3", 6.4)] {
+        for side in ["", "; place o bottom"] {
+            // The body of the display ends 13.9 mm beside its middle.
+            let x = 18.0 + 13.9 + keepout / 2.0;
+            let holes = [(4.0, 4.0), (56.0, 4.0), (45.0, 46.0), (x, 25.0)].map(|(x, y)| format!("hole \"{thread}\" at {x}mm {y}mm"));
+            let board =
+                format!("size 60mm x 50mm; corner 2mm; {}; place o at 18mm 25mm rot 90deg{side}; place t at 45mm 25mm", holes.join("; "));
+            let d = common::device("o: Oled096; t: TestPoint", &board, "below 8mm; above 3mm");
+            let fixed = d.real_parts().map(|(id, _)| nihilo_geom::place::fixed(&d, id).expect("both have their place"));
+            let l = Layout { placements: fixed.collect(), ..Layout::default() };
+            let gap = l.placements.iter().map(|p| nihilo_geom::place::Footing::new(&d, p)).find_map(|f| f.clash_with_board(&d));
+            assert!(gap.is_none(), "{thread}{side}");
+            let made = [jig(&d, &l, &plan(&d, &l)).map(|_| ()), nihilo_mech::enclosure(&d, &l).map(|_| ())];
+            assert!(made.iter().all(|m| m.is_ok()), "{thread}{side}: {made:?}");
         }
     }
 }

@@ -210,18 +210,41 @@ fn pattern(centre: Point, reach: f64) -> Vec<Point> {
     all.filter(|p| p.0.hypot(p.1) <= reach.max(0.0) + 1e-9).map(|p| (centre.0 + p.0, centre.1 + p.1)).collect()
 }
 
-/// The stretches between two values that are free, those too short for a hole left
-/// out.
+/// The stretches between two values that are free, with a wall between them. Those
+/// too short for a hole are left out.
 fn runs(from: f64, to: f64, free: impl Fn(f64) -> bool) -> Vec<(f64, f64)> {
     const STEP: f64 = 0.1;
     let n = ((to - from) / STEP).round().max(1.0) as usize;
     let at = |k: usize| from + (to - from) * k as f64 / n as f64;
-    let mut out: Vec<(usize, usize)> = Vec::new();
+    let mut whole: Vec<(usize, usize)> = Vec::new();
     for k in (0..=n).filter(|k| free(at(*k))) {
-        match out.last_mut() {
+        match whole.last_mut() {
             Some((_, end)) if *end + 1 == k => *end = k,
-            _ => out.push((k, k)),
+            _ => whole.push((k, k)),
         }
     }
-    out.iter().map(|(a, b)| (at(*a), at(*b))).filter(|(a, b)| b - a >= SLOT_MM - 1e-9).collect()
+    let mut out: Vec<(f64, f64)> = Vec::new();
+    for (a, b) in whole {
+        let start = out.last().map_or(at(a), |before| at(a).max(before.1 + WALL_MM));
+        if at(b) - start >= SLOT_MM - 1e-9 {
+            out.push((start, at(b)));
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A screw that a slot only grazes interrupts it by a wall, too, not by a hair.
+    #[test]
+    fn a_slot_is_parted_by_a_wall_or_not_at_all() {
+        for (from, to, pieces) in [(3.0, 3.2, 2), (2.0, 5.0, 1), (5.0, 5.1, 1), (0.3, 0.4, 1), (9.0, 9.0, 1)] {
+            let left = runs(0.0, 6.0, |y| !(from..to).contains(&y));
+            assert_eq!(left.len(), pieces, "{from} to {to}: {left:?}");
+            assert!(left.windows(2).all(|w| w[1].0 - w[0].1 >= WALL_MM - 1e-9), "{from} to {to}: {left:?}");
+            assert!(left.iter().all(|r| r.1 - r.0 >= SLOT_MM - 1e-9), "{from} to {to}: {left:?}");
+        }
+    }
 }

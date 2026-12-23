@@ -2,14 +2,15 @@
 //! have to leave.
 
 use crate::Solid;
-use crate::print::WALL_MM;
+use crate::print::{self, WALL_MM};
 use nihilo_geom::exact::{self, Area, polygon, rounded_rect};
 use nihilo_geom::{Point, Rect, TOLERANCE_MM, contains, edges, grow};
 use nihilo_ir::{BoardHole, Body, Design, Diag, Diags, Layer, Layout, Opening, OpeningKind, PartId, Placement, Polygon, Side};
 
-/// The next tenth of a millimetre.
+/// The next tenth of a millimetre, and never none: what is too much by a hair is
+/// too much.
 pub fn tenth(v: f64) -> f64 {
-    (v * 10.0 - 1e-6).ceil() / 10.0
+    ((v * 10.0 - 1e-6).ceil() / 10.0).max(0.1)
 }
 
 pub fn show(at: Point) -> String {
@@ -86,16 +87,69 @@ pub fn gap(a: &Area, b: &Area) -> f64 {
 }
 
 /// The plastic between two openings that is too narrow to print, as straight
-/// pieces that go from one to the other.
+/// pieces that go from one to the other and a hair into both.
 pub fn webs(a: &Area, b: &Area) -> Vec<Area> {
     // A disc a little wider than the thinnest wall does not get in there.
     const REACH_MM: f64 = 0.45;
-    // A corner of 45 degrees between two openings that overlap may stay.
+    // It leaves as much of a corner of 45 degrees, which can be printed.
     const CORNER_MM2: f64 = 0.25;
-    let both = nihilo_geom::union(&[Polygon::from(a)], &[Polygon::from(b)]);
-    let closed = grow(&grow(&both, REACH_MM), -REACH_MM);
-    let between = nihilo_geom::subtract(&closed, &both);
-    between.iter().filter(|p| nihilo_geom::area(std::slice::from_ref(*p)) > CORNER_MM2).map(|p| hull(&p.outer)).collect()
+    // Width of the slivers that rounding leaves along the openings.
+    const SLIVER_MM: f64 = 0.01;
+    const HAIR_MM: f64 = 0.03;
+    let apart = [Polygon::from(a), Polygon::from(b)];
+    let mut out: Vec<Area> = Vec::new();
+    // One piece may leave a narrow corner beside it.
+    for _ in 0..4 {
+        let pieces: Vec<Polygon> = out.iter().map(Polygon::from).collect();
+        let both = nihilo_geom::union(&apart, &pieces);
+        let closed = grow(&grow(&both, REACH_MM), -REACH_MM);
+        let core = grow(&both, print::DISC_MM);
+        // The distance alone looks through a narrow opening to the plastic behind it.
+        let far = |p: &Polygon| print::farthest(p, &core) > 0.95 * print::CORNER_MM;
+        let narrow = |p: &&Polygon| nihilo_geom::area(std::slice::from_ref(*p)) > CORNER_MM2 || far(p);
+        let between = grow(&nihilo_geom::subtract(&closed, &both), -SLIVER_MM);
+        let mut more: Vec<Area> = between.iter().filter(narrow).map(|p| wider(&hull(&p.outer), SLIVER_MM + HAIR_MM)).collect();
+        // What the pieces cut off on all sides would fall out.
+        more.extend(both.iter().flat_map(|p| &p.holes).map(|island| wider(&hull(island), HAIR_MM)));
+        // Between two tips the disc gets to the middle from both sides, but not through.
+        if more.is_empty() && both.len() > 1 {
+            more.extend(print::closest(both.iter().map(|p| &p.outer), WALL_MM).map(|(p, q)| neck(p, q, a, b)));
+        }
+        if more.is_empty() {
+            break;
+        }
+        out.extend(more);
+    }
+    out
+}
+
+/// A piece between two openings at the points where they are closest to each other.
+fn neck(p: Point, q: Point, a: &Area, b: &Area) -> Area {
+    let middle = |a: &Area| {
+        let r = a.bounds();
+        ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0)
+    };
+    let u = if between(p, q) > 0.01 { unit(p, q) } else { unit(middle(a), middle(b)) };
+    // Tips are as sharp as a right angle: so far behind them the piece is no wider.
+    let into = WALL_MM / 2.0;
+    bar((p.0 - into * u.0, p.1 - into * u.1), (q.0 + into * u.0, q.1 + into * u.1), WALL_MM)
+}
+
+/// A convex polygon with every side moved outwards.
+fn wider(a: &Area, by: f64) -> Area {
+    let sides = || a.outer.iter().map(|e| (e.from, unit(e.from, e.to)));
+    let before = sides().cycle().skip(a.outer.len() - 1);
+    // Two sides that meet at an angle move their corner along the middle of it.
+    let corner = |((_, p), (at, q)): ((Point, Point), (Point, Point))| {
+        let far = by / (1.0 + p.0 * q.0 + p.1 * q.1).max(0.1);
+        (at.0 + far * (p.1 + q.1), at.1 - far * (p.0 + q.0))
+    };
+    polygon(&before.zip(sides()).map(corner).collect::<Vec<Point>>())
+}
+
+fn unit(a: Point, b: Point) -> Point {
+    let l = between(a, b).max(1e-9);
+    ((b.0 - a.0) / l, (b.1 - a.1) / l)
 }
 
 /// Convex outline of some points. Corners that hardly stand out are left out.
@@ -156,6 +210,18 @@ pub fn joins(d: &Design, gap: f64, at: Point, radius: f64) -> Vec<Area> {
     }
     out.extend(near(at.1, b.height_mm).map(|y| rect((at.0 - r, y), (at.0 + r, at.1))));
     out
+}
+
+/// Two screw holes closer together than something in the middle of each allows:
+/// the first half of a sentence about them, and the help.
+pub fn crowded(holes: &[BoardHole], least: f64) -> Option<(String, String)> {
+    let pairs = holes.iter().enumerate().flat_map(|(i, a)| holes[i + 1..].iter().map(move |b| (spot(a), spot(b))));
+    let (a, b) = pairs.min_by(|p, q| between(p.0, p.1).total_cmp(&between(q.0, q.1)))?;
+    let gap = between(a, b);
+    (gap < least - 1e-9).then(|| {
+        let message = format!("at {} and {} are {gap:.1} mm apart", show(a), show(b));
+        (message, format!("move one of them {} mm away from the other", tenth(least - gap)))
+    })
 }
 
 /// An upright prism.
@@ -326,7 +392,9 @@ mod tests {
         for (gap, gone) in [(0.5, true), (1.0, false)] {
             let right = rounded_rect((10.0 + gap, 0.0), (20.0, 6.0), 0.0);
             let cut = webs(&left, &right);
-            assert!((size(&cut) - if gone { 6.0 * gap } else { 0.0 }).abs() < 1e-3, "{gap}: {cut:?}");
+            // A hair more on every side.
+            let web = if gone { 6.06 * (gap + 0.06) } else { 0.0 };
+            assert!((size(&cut) - web).abs() < 0.01, "{gap}: {cut:?}");
         }
         // A round one beside a straight one: what stays is nowhere narrower than a
         // wall, and the piece has four corners.
@@ -339,5 +407,37 @@ mod tests {
         // Where two round ones overlap a little, the sharp tips beside go.
         assert_eq!(webs(&circle((0.0, 0.0), 6.0), &circle((11.8, 0.0), 6.0)).len(), 2);
         assert!(webs(&circle((0.0, 0.0), 6.0), &circle((7.0, 0.0), 6.0)).is_empty());
+    }
+
+    /// Whatever two openings are and wherever they lie, a plate with both of them and
+    /// without the webs between them can be printed.
+    #[test]
+    fn a_plate_with_two_openings_prints() {
+        let mut seed = 7u64;
+        let mut within = |low: f64, high: f64| {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            low + (high - low) * ((seed >> 40) as f64 / (1u64 << 24) as f64)
+        };
+        let bad: Vec<String> = (0..400)
+            .filter_map(|k| {
+                let mut one = |x: f64| {
+                    let (at, w, h) = ((x + within(-7.0, 7.0), within(-7.0, 7.0)), within(1.0, 6.0), within(1.0, 6.0));
+                    match (within(0.0, 3.0), within(0.0, 90.0)) {
+                        (kind, _) if kind < 1.0 => circle(at, w),
+                        (kind, turn) => {
+                            let (s, c) = if kind < 2.0 { (0.0, 1.0) } else { nihilo_ir::sin_cos_deg(turn) };
+                            polygon(&[(-w, -h), (w, -h), (w, h), (-w, h)].map(|(x, y)| (at.0 + c * x - s * y, at.1 + s * x + c * y)))
+                        }
+                    }
+                };
+                let (a, b) = (one(-3.0), one(3.0));
+                let mut plate = Solid::new("plate", "");
+                plate.add(0.0, 2.0, &[rounded_rect((-30.0, -30.0), (30.0, 30.0), 1.0)]);
+                plate.cut(0.0, 2.0, &exact::union(&[a.clone(), b.clone()], &webs(&a, &b)));
+                let fault = print::fault(&plate, print::Bed::Lowest)?;
+                Some(format!("{k}: {fault:?} {:?} {:?}", a.bounds(), b.bounds()))
+            })
+            .collect();
+        assert!(bad.is_empty(), "{} of 400\n{}", bad.len(), bad.join("\n"));
     }
 }

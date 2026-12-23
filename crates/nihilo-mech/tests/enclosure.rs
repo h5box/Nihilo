@@ -1,6 +1,6 @@
 mod common;
 
-use common::{Dir, describe, follow, placed, scatter, sentinel, write};
+use common::{Dir, Random, describe, follow, placed, scatter, sentinel, write};
 use nihilo_geom::exact::{circle, rounded_rect};
 use nihilo_ir::{Design, Diags, Layer, Layout};
 use nihilo_mech::{Enclosure, enclosure};
@@ -86,8 +86,50 @@ fn the_referee_sees_faults() {
 fn campaign() {
     let some = common::campaign(common::devices());
     let refused = try_out("campaign", &some, &[""]);
-    refused.iter().for_each(|(name, e)| println!("refused: {name}: {}", e.render(&Default::default())));
-    println!("{} devices, {} refused", some.len(), refused.len());
+    common::print_refused(&some, &refused);
+}
+
+/// Cases of random sizes around all devices. What is wrong with the sizes is said
+/// with other sizes, those are right, and what closes then does so for the referee, too.
+#[test]
+#[ignore = "takes minutes"]
+fn any_sizes() {
+    let mut counts = std::collections::BTreeMap::<String, usize>::new();
+    let (mut wrong, mut fit) = (Vec::new(), Vec::new());
+    for (name, mut d, mut l) in common::campaign(common::devices()) {
+        let mut r = Random::new(name.bytes().fold(0, |sum, b| sum * 31 % 1_000_003 + u64::from(b)));
+        let e = d.enclosure.as_mut().unwrap();
+        (e.wall_mm, e.gap_mm, e.corner_mm) = (r.within(0.6, 3.0), r.within(0.0, 1.5), r.within(0.0, 10.0));
+        (e.above_mm, e.below_mm) = (r.within(0.0, 6.0), r.within(0.0, 8.0));
+        let first = format!("{e:?}");
+        let mut said = String::new();
+        let mut turns = 0;
+        while let Err(e) = enclosure(&d, &l) {
+            for x in &e.0 {
+                said += &format!("  {}\n    {}\n", x.message, x.help.as_deref().unwrap());
+                let general =
+                    x.message.split(' ').filter(|w| !w.contains(|c: char| c.is_ascii_digit()) && d.parts.iter().all(|p| p.path != *w));
+                *counts.entry(general.collect::<Vec<_>>().join(" ")).or_default() += 1;
+            }
+            // Where a part has to go is another question.
+            let sizes: Vec<_> = e.0.iter().filter_map(|x| x.help.as_deref().filter(|h| h.starts_with("write `"))).collect();
+            sizes.iter().for_each(|h| follow(h, &mut d, &mut l, (0.0, 0.0)));
+            turns += 1;
+            if sizes.is_empty() || turns > 6 {
+                break;
+            }
+        }
+        if enclosure(&d, &l).is_ok() {
+            fit.push((name.clone(), d.clone(), l.clone()));
+        }
+        if turns > 4 || said.contains("a little") || said.contains("need the same place") || said.contains("`wall` in") {
+            wrong.push(format!("{name}: {first}\n{said}"));
+        }
+    }
+    counts.iter().for_each(|(message, n)| println!("{n:5} {message}"));
+    println!("{} fit", fit.len());
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert!(try_out("sizes", &fit, &[""]).is_empty());
 }
 
 /// Where the screw is that a message is about.
@@ -118,6 +160,7 @@ fn a_refusal_says_what_to_do() {
         ("u: UsbC", "place u edge bottom at 20mm", "above 0.4mm", middle, "plug of u reaches 0.4 mm too far"),
         ("u: UsbC", "place u edge bottom at 20mm; place u bottom", "below 3.5mm", middle, "plug of u reaches"),
         ("u: UsbC", "place u at 20mm 12mm", "", (20.0, 40.0), "would hit the board"),
+        ("u: UsbC", "place u edge bottom at 4.5mm", "", (-1000.0, 3.0), "plug of u would break the corner of the case"),
         (
             "u: UsbC; h: Header4",
             "place u edge bottom at 20mm; place h at 20mm 1mm rot 90deg",
@@ -140,9 +183,18 @@ fn a_refusal_says_what_to_do() {
             "beside b there is no room for the collar that keeps the plunger of a in",
         ),
         ("a: Button; h: Header4", "place a at 16mm 15mm; place h at 19.9mm 15mm", "", (19.9, 15.0), "the lid is thinner than 0.8 mm"),
+        ("b: Button", "place b at 20mm 15mm", "wall 1.2mm; above 0.5mm; below 4mm", middle, "no room for a plunger between the button b"),
         ("l: Led(red)", "place l at 3.6mm 5.5mm", "", screw, "no way for the light of l"),
         ("e: Sht40", "place e at 1mm 7mm", "", (0.0, 5.0), "no way for the air of e"),
         ("l: Led(red)", "place l at 20mm 15mm", "above 0.4mm", middle, "no M2.5 screw of a usual length holds the lid"),
+        ("l: Led(red)", "place l at 20mm 15mm", "below 0.5mm; above 3mm", (0.0, 0.0), "M2.5 screw does not go into a floor of 2 mm"),
+        (
+            "s: Mlt8530",
+            "place s at 11mm 5mm; place s bottom",
+            "below 3.6mm",
+            middle,
+            "s reaches into the ring around the head of the screw at 3.5 mm 3.5 mm",
+        ),
         ("l: Led(red)", "place l at 20mm 15mm", "wall 0.5mm", middle, "a wall of 0.5 mm is thinner than a printer makes it"),
         ("l: Led(red)", "place l at 20mm 15mm", "gap 0mm", middle, "with a gap of 0 mm the board gets stuck"),
         ("l: Led(red)", "place l at 20mm 15mm", "above 0mm", middle, "with 0 mm above the parts"),
@@ -168,10 +220,22 @@ fn a_refusal_says_what_to_do() {
         });
         assert!(closed && said.contains(says), "{says}, not:\n{said}");
     }
-    // Nothing but another direction helps here.
-    let d = common::device("u: UsbC", &format!("{screws}; place u at 20mm 3mm rot 30deg"), "");
-    let l = Layout { placements: vec![nihilo_geom::place::fixed(&d, 0).unwrap()], ..Layout::default() };
-    assert!(enclosure(&d, &l).unwrap_err().0[0].message.contains("at a slant"));
+    // Nothing but another direction helps here, and nothing but other screws there.
+    let others = [
+        ("u: UsbC", "place u at 20mm 3mm rot 30deg", "at a slant"),
+        ("l: Led(red)", "place l at 20mm 20mm; hole \"M3\" at 20mm 10mm", "one kind of screw, the board has holes for M2.5 and M3"),
+        (
+            "l: Led(red)",
+            "place l at 30mm 20mm; hole \"M2.5\" at 20mm 10mm; hole \"M2.5\" at 20mm 15.5mm",
+            "the screws at 20.0 mm 10.0 mm and 20.0 mm 15.5 mm are 5.5 mm apart, their heads need 6.0 mm",
+        ),
+    ];
+    for (part, board, says) in others {
+        let d = common::device(part, &format!("{screws}; {board}"), "");
+        let l = Layout { placements: vec![nihilo_geom::place::fixed(&d, 0).unwrap()], ..Layout::default() };
+        let refused = enclosure(&d, &l).unwrap_err();
+        assert!(refused.0[0].message.contains(says), "{refused:?}");
+    }
 }
 
 /// What the sample takes, in time and in bytes.

@@ -11,8 +11,8 @@ use nihilo_ir::{BoardHole, Design, Polygon};
 /// Radius of a pillar, and of a pin that presses from the other side.
 const PILLAR_MM: f64 = 1.5;
 /// Around a screw the board rests on a ring this much smaller than what is free of
-/// parts there.
-const INSIDE_MM: f64 = 0.2;
+/// parts there: the least air that `inspect` wants beside a part.
+const INSIDE_MM: f64 = 0.5 * AIR_MM;
 /// Farther than this from a contact the board has to be held at another place: it
 /// would bend.
 const REACH_MM: f64 = 12.0;
@@ -220,7 +220,9 @@ impl Jig<'_> {
 
 /// Whether a column hits the part wherever the board is pushed to.
 fn covers(part: &Area, at: Point, radius: f64) -> bool {
-    between(nearest(part, at), at) + PLAY_MM.0 + INSIDE_MM <= radius
+    // With less than this over the edge one could slip off the other.
+    const OVER_MM: f64 = 0.2;
+    between(nearest(part, at), at) + PLAY_MM.0 + OVER_MM <= radius
 }
 
 impl Plate {
