@@ -170,8 +170,11 @@ impl<'a> Filler<'a> {
     /// The anchors that a piece of the area, still without its rim, is connected
     /// with.
     fn held(&self, piece: &Polygon, anchors: &[(Anchor, Shape)]) -> Vec<Anchor> {
-        let touches = |s: &Shape| distance(std::slice::from_ref(piece), s) == 0.0;
-        let mut held: Vec<Anchor> = anchors.iter().filter(|(_, s)| touches(s)).map(|(a, _)| *a).collect();
+        // A track may lie on the rim of what the area reaches with its own rim. The
+        // curves around it err inwards twice.
+        let rounding = |a: &Anchor| if matches!(a, Anchor::Track(_)) { 2.0 * ERROR_MM + 1e-4 } else { 0.0 };
+        let touches = |(a, s): &&(Anchor, Shape)| distance(std::slice::from_ref(piece), s) <= rounding(a);
+        let mut held: Vec<Anchor> = anchors.iter().filter(touches).map(|(a, _)| *a).collect();
         if held.iter().any(|a| !matches!(a, Anchor::Track(_))) {
             let rest = self.own().filter(|(i, p)| !p.through && !held.contains(&Anchor::Pad(*i)));
             let more: Vec<Anchor> = rest.filter(|(_, p)| self.overlaps(piece, p)).map(|(i, _)| Anchor::Pad(i)).collect();
@@ -257,6 +260,31 @@ mod tests {
         let fills = fill(&d, &scene, &l);
         for (i, t) in l.tracks.iter().enumerate() {
             assert!(fills[t.layer.index()].pieces.iter().any(|p| p.contains(&Anchor::Track(i))), "{t:?}");
+        }
+    }
+
+    /// The router lays tracks as close to others as an area may come. One that runs
+    /// along the rim of an area there belongs to it.
+    #[test]
+    fn areas_hold_tracks_on_their_rim() {
+        let mut d = device();
+        d.board.holes.clear();
+        let mut scene = Scene::new(&d, &[]);
+        scene.poured = Some(d.ground);
+        let r = &d.board.rules;
+        let other = (0..d.nets.len()).find(|n| *n != d.ground).expect("more than one net");
+        let apart = (r.power_track_mm + r.track_mm) / 2.0 + r.clearance_mm;
+        for turn in 0..24 {
+            let (s, c) = nihilo_ir::sin_cos_deg(15.0 * f64::from(turn));
+            let at = |x: f64, y: f64| (13.0 + c * x - s * y, 10.5 + s * x + c * y);
+            let track = |net, width_mm, from, to| Track { net, layer: Layer::Bottom, width_mm, from, to };
+            let along = track(d.ground, r.track_mm, at(-1.0, apart), at(1.0, apart));
+            // Around the end of the other track the rim is round.
+            let end = track(d.ground, r.track_mm, at(3.0 + apart, 0.0), at(3.0 + apart, 0.0));
+            let tracks = vec![track(other, r.power_track_mm, at(-3.0, 0.0), at(3.0, 0.0)), along, end];
+            let far = Via { net: d.ground, x_mm: 3.0, y_mm: 3.0, drill_mm: r.via_drill_mm, diameter_mm: r.via_mm };
+            let [_, below] = fill(&d, &scene, &Layout { tracks, vias: vec![far], ..Layout::default() });
+            assert_eq!(below.pieces, [[Anchor::Via(0), Anchor::Track(1), Anchor::Track(2)]], "{turn}");
         }
     }
 

@@ -1,10 +1,22 @@
 //! Layouts on paper: as numbers for KiCad and for whoever draws them.
 
-use nihilo_geom::{Shape, place};
+use super::audit::ways_out;
+use nihilo_geom::{Point, Shape, place, subtract};
 use nihilo_ir::*;
 use serde_json::{Value, json};
 use std::path::Path;
 use std::process::Command;
+
+/// A keep-out as rule areas. The one for tracks has gaps where tracks reach the pads.
+fn closed(d: &Design, p: &Placement, k: &Keepout) -> Vec<Value> {
+    let whole = Polygon::from(place::rect(p, &k.area).polygon(0.005));
+    let ways: Vec<Polygon> = ways_out(d, p, k).into_iter().map(|(_, way)| way).collect();
+    let area = |ring: &[Point], tracks: bool, vias: bool, pour: bool| json!({ "ring": ring, "layer": p.layer, "tracks": tracks, "vias": vias, "pour": pour });
+    let rest = if k.tracks { subtract(std::slice::from_ref(&whole), &ways) } else { Vec::new() };
+    let mut out = vec![area(&whole.outer, false, k.vias, k.pour)];
+    out.extend(rest.iter().map(|r| area(&r.outer, true, false, false)));
+    out
+}
 
 /// Everything on the board in board coordinates.
 pub fn numbers(d: &Design, l: &Layout) -> Value {
@@ -20,11 +32,7 @@ pub fn numbers(d: &Design, l: &Layout) -> Value {
                 })
             })
             .collect();
-        let keepouts: Vec<Value> = fp
-            .keepouts
-            .iter()
-            .map(|k| json!({ "ring": ring(place::rect(p, &k.area)), "layer": p.layer, "tracks": k.tracks, "vias": k.vias, "pour": k.pour }))
-            .collect();
+        let keepouts: Vec<Value> = fp.keepouts.iter().flat_map(|k| closed(d, p, k)).collect();
         let body = d.body(p.part);
         let (x, y, z) = body.offset_mm;
         let body = Shape::rect(p.apply((x, y)), (body.size_mm.0, body.size_mm.1), p.rot_deg, 0.0);

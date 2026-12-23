@@ -11,8 +11,12 @@ import sys
 
 import pcbnew
 
-MM = pcbnew.FromMM
 LAYERS = {"top": pcbnew.F_Cu, "bottom": pcbnew.B_Cu}
+
+
+def MM(mm):
+    """Nanometres. pcbnew.FromMM cuts off instead of rounding."""
+    return round(mm * 1e6)
 
 
 class Board:
