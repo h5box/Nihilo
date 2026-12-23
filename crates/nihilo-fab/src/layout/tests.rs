@@ -29,8 +29,9 @@ fn results_come_in_order() {
 
 #[test]
 fn connections_count_before_wishes_and_wishes_before_length() {
-    let s = |unrouted, missed, untidy, length| Score { unrouted, missed, untidy, length };
-    let order = [s(0, 0, 0, 90.0), s(0, 0, 0, 100.0), s(0, 0, 1, 50.0), s(0, 1, 0, 40.0), s(1, 0, 0, 10.0)];
+    let s = |unrouted, faults, missed, untidy, length| Score { unrouted, faults, missed, untidy, length };
+    let order =
+        [s(0, 0, 0, 0, 90.0), s(0, 0, 0, 0, 100.0), s(0, 0, 0, 1, 50.0), s(0, 0, 1, 0, 40.0), s(0, 1, 0, 0, 30.0), s(1, 0, 0, 0, 10.0)];
     assert!(order.windows(2).all(|w| w[0] < w[1]));
 }
 

@@ -8,6 +8,7 @@ mod route;
 
 pub use route::route;
 
+use crate::drc::drc;
 use nihilo_ir::{Design, Diags, Layout, Track};
 use place::{Found, Placer, Random};
 use std::num::NonZero;
@@ -97,6 +98,8 @@ struct Attempt {
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 struct Score {
     unrouted: usize,
+    /// Other findings of the rule check, but for missed wishes.
+    faults: usize,
     /// Wishes of the source, among them its texts and the designators of parts
     /// that are soldered by hand.
     missed: usize,
@@ -109,18 +112,21 @@ struct Score {
 impl Score {
     /// What an arrangement can come to at best.
     fn least(f: &Found) -> Score {
-        Score { unrouted: 0, missed: f.missed, untidy: f.untidy, length: 0.0 }
+        Score { unrouted: 0, faults: 0, missed: f.missed, untidy: f.untidy, length: 0.0 }
     }
 }
 
 impl Attempt {
     /// Routes and letters an arrangement.
     fn finish(d: &Design, found: &Found) -> Attempt {
+        /// Connections that are missing, and wishes.
+        const COUNTED: [&str; 2] = ["F002", "F021"];
         let mut layout = route(d, found.placements.clone(), found.seed);
         let letters = letters::letters(d, &layout);
         layout.texts = letters.texts;
         let score = Score {
             unrouted: layout.unrouted.len(),
+            faults: drc(d, &layout).0.iter().filter(|f| !COUNTED.contains(&&f.code[..])).count(),
             missed: found.missed + letters.lost,
             untidy: found.untidy,
             length: length(d, &layout) + letters.cost,
