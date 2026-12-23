@@ -42,6 +42,12 @@ impl Block {
         self.y1 - self.y0
     }
 
+    /// In square millimetres.
+    pub fn surface(&self) -> f64 {
+        let r = self.round;
+        (self.width() + 2.0 * r) * (self.height() + 2.0 * r) - (4.0 - std::f64::consts::PI) * r * r
+    }
+
     /// The gap between two blocks. Below zero: by how much one has to be shifted
     /// until they only touch.
     pub fn gap(&self, o: &Block) -> f64 {

@@ -106,6 +106,16 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         row.iter().map(|c| c.hard).sum::<f64>() + self.m.ties_of[i].iter().map(|t| self.ties[*t].hard).sum::<f64>()
     }
 
+    /// By how much an item would clash there with the board and what is fixed.
+    pub fn alone(&mut self, i: usize, p: Pose) -> f64 {
+        let before = self.poses[i];
+        self.stand(i, p);
+        let others = (0..self.poses.len()).filter(|j| *j == i || self.m.items[*j].is_fixed());
+        let sum = others.map(|j| self.between(i, j).hard).sum();
+        self.stand(i, before);
+        sum
+    }
+
     /// Puts items elsewhere if that costs at most `limit` more, where a hard
     /// millimetre counts `weight`.
     pub fn step(&mut self, moves: &[(usize, Pose)], weight: f64, limit: f64) -> bool {

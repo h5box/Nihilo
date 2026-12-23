@@ -1,6 +1,7 @@
 //! Finds a place for every part.
 
 mod cost;
+mod fit;
 mod model;
 mod random;
 mod room;
@@ -8,48 +9,71 @@ mod search;
 mod wires;
 
 use cost::Arrangement;
-use model::{Freedom, Model};
-use nihilo_ir::{Design, Diag, Diags, Placement};
-use random::Random;
+use model::{Freedom, Model, Pose};
+use nihilo_geom::place;
+use nihilo_ir::{Design, Diags, Layout, Placement};
+pub use random::Random;
 use search::{Plan, Search};
 
-/// One placement per real part, ascending by part.
-pub fn place(d: &Design, seed: u64) -> Result<Vec<Placement>, Diags> {
-    let m = Model::new(d);
-    let mut s = Search::new(&m, Random::new(seed));
-    let plan = Plan { stages: 100, steps: 200, hot: 25.0, cold: 0.05, strict: (4.0, 200.0), raster: 4.0 };
-    s.anneal(&plan);
-    s.settle(&plan);
-    let c = s.now.total();
-    if std::env::var("LAB").is_ok() {
-        eprintln!("hard {:.3} soft {:.1}", c.hard, c.soft);
-        let a = &s.now;
-        let name = |i: usize| m.items[i].part.map_or("letters", |p| &d.parts[p].path);
-        for i in 0..m.items.len() {
-            for j in i..m.items.len() {
-                let c = a.between(i, j);
-                if c.hard > 0.0 || (m.items[i].part.is_none() || m.items[j].part.is_none()) && c.soft > 1.0 {
-                    eprintln!("  {} {} {:.2} {:.2}", name(i), name(j), c.hard, c.soft);
-                }
-            }
-        }
-        for (k, t) in m.ties.iter().enumerate() {
-            if a.tie(k).hard > 0.0 {
-                eprintln!("  tie {} {} {:?} {:.2}", name(t.a), name(t.b), t.kind, a.tie(k).hard);
-            }
-        }
-        return Ok(placements(&s.now));
+/// From an arrangement at random.
+const PLAN: Plan = Plan { stages: 100, steps: 200, hot: 25.0, cold: 0.05, strict: (4.0, 200.0), raster: 4.0 };
+/// From one that is good already.
+const AGAIN: Plan = Plan { stages: 60, steps: 200, hot: 3.0, cold: 0.05, strict: (20.0, 200.0), raster: 4.0 };
+
+/// Looks for places for the parts of one design.
+pub struct Placer<'d> {
+    m: Model<'d>,
+}
+
+/// What a search came to.
+#[derive(Clone, Debug)]
+pub struct Found {
+    /// One for every real part, ascending by part.
+    pub placements: Vec<Placement>,
+    pub clashes: usize,
+    pub missed: usize,
+    /// What the search thinks of it: the smaller, the better.
+    pub cost: f64,
+    poses: Vec<Pose>,
+}
+
+impl<'d> Placer<'d> {
+    /// Refuses with F001 what cannot fit.
+    pub fn new(d: &'d Design) -> Result<Placer<'d>, Diags> {
+        let m = Model::new(d);
+        fit::certain(&m)?;
+        Ok(Placer { m })
     }
-    if c.hard > 0.0 {
-        return Err(Diag::error("F001", "the parts do not fit").into());
+
+    pub fn search(&self, seed: u64) -> Found {
+        self.follow(&PLAN, Search::new(&self.m, Random::new(seed)))
     }
-    Ok(placements(&s.now))
+
+    /// Looks for something better near to what was found.
+    pub fn improve(&self, from: &Found, seed: u64) -> Found {
+        self.follow(&AGAIN, Search::from(Arrangement::new(&self.m, from.poses.clone()), Random::new(seed)))
+    }
+
+    /// Why this is not good enough; `None` if it only misses wishes that could be
+    /// kept on a larger board.
+    pub fn excuse(&self, f: &Found) -> Option<Diags> {
+        fit::excuse(&self.m, &f.placements)
+    }
+
+    fn follow(&self, plan: &Plan, mut s: Search) -> Found {
+        s.anneal(plan);
+        s.settle(plan);
+        let (d, cost) = (self.m.d, s.now.total());
+        let l = Layout { placements: placements(&s.now), ..Layout::default() };
+        let (clashes, missed) = (place::clashes(d, &l.placements).len(), place::misses(d, &l).len());
+        Found { placements: l.placements, clashes, missed, cost: plan.strict.1 * cost.hard + cost.soft, poses: s.now.poses }
+    }
 }
 
 fn placements(a: &Arrangement) -> Vec<Placement> {
-    let place = |(i, p): (&model::Item, &model::Pose)| {
+    let place = |(i, p): (&model::Item, &Pose)| {
         let part = i.part?;
-        let fixed = nihilo_geom::place::fixed(a.m.d, part).filter(|_| matches!(i.freedom, Freedom::Fixed));
+        let fixed = place::fixed(a.m.d, part).filter(|_| matches!(i.freedom, Freedom::Fixed));
         Some(fixed.unwrap_or(Placement { part, x_mm: p.x, y_mm: p.y, rot_deg: 90.0 * p.turn as f64, layer: i.layer }))
     };
     a.m.items.iter().zip(&a.poses).filter_map(place).collect()

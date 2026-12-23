@@ -34,8 +34,15 @@ struct Choice {
     cost: f64,
 }
 
+pub struct Letters {
+    pub texts: Vec<SilkText>,
+    /// Texts of the source, and designators of parts that are soldered by hand,
+    /// that found no place.
+    pub lost: usize,
+}
+
 /// The texts of a finished layout.
-pub fn letters(d: &Design, l: &Layout) -> Vec<SilkText> {
+pub fn letters(d: &Design, l: &Layout) -> Letters {
     let sides = Layer::ALL.map(|layer| Side::new(d, l, layer));
     let labels: Vec<Label> = texts(d, l, &sides).into_iter().chain(designators(d, l, &sides)).collect();
     let chosen = assign(&labels);
@@ -43,7 +50,8 @@ pub fn letters(d: &Design, l: &Layout) -> Vec<SilkText> {
         let c = &l.choices[c?];
         Some(SilkText { text: l.text.clone(), layer: l.layer, x_mm: c.at.0, y_mm: c.at.1, rot_deg: c.rot_deg })
     };
-    labels.iter().zip(chosen).filter_map(print).collect()
+    let lost = labels.iter().zip(&chosen).filter(|(l, c)| l.worth > WORTH[2] && c.is_none()).count();
+    Letters { texts: labels.iter().zip(chosen).filter_map(print).collect(), lost }
 }
 
 /// Width and height with the pen, and how far its middle is above that of the

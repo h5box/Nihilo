@@ -22,6 +22,8 @@ pub struct Plan {
 
 /// Share of steps that should be accepted; how far they go is chosen by it.
 const LIVELY: f64 = 0.35;
+/// Places per millimetre when the whole board is looked through.
+const SCAN: f64 = 2.0;
 /// What stands farther from its leader does not follow it, millimetres.
 const NEARBY_MM: f64 = 6.0;
 
@@ -84,8 +86,6 @@ impl<'m, 'd> Search<'m, 'd> {
     /// board, then around where it stands on a finer raster. Returns whether
     /// none is left.
     pub fn settle(&mut self, plan: &Plan) -> bool {
-        const FINER: f64 = 5.0;
-        const AROUND_MM: f64 = 0.6;
         const ROUNDS: usize = 4;
         for _ in 0..ROUNDS {
             let mut bad: Vec<usize> = self.loose.iter().copied().filter(|i| self.now.trouble(*i) > 0.0).collect();
@@ -95,14 +95,29 @@ impl<'m, 'd> Search<'m, 'd> {
             // The smallest finds a place first.
             bad.sort_by(|a, b| self.size(*a).total_cmp(&self.size(*b)).then(a.cmp(b)));
             for i in bad {
-                let b = &self.now.m.board;
-                self.scan(i, (0.0, 0.0), (b.width, b.height), plan.raster.min(2.0), plan.strict.1);
-                let p = self.now.poses[i];
-                let (from, to) = ((p.x - AROUND_MM, p.y - AROUND_MM), (p.x + AROUND_MM, p.y + AROUND_MM));
-                self.scan(i, from, to, plan.raster * FINER, plan.strict.1);
+                self.scan(i, self.everywhere(i, SCAN), plan.strict.1);
+                self.scan(i, self.around(i, self.now.poses[i]), plan.strict.1);
             }
         }
         self.loose.iter().all(|i| self.now.trouble(*i) == 0.0)
+    }
+
+    /// Whether an item has a place with nothing else on the board but what is
+    /// fixed.
+    pub fn finds_room(&mut self, i: usize) -> bool {
+        let (mut best, mut least) = (self.now.poses[i], f64::INFINITY);
+        for raster in [SCAN / 2.0, SCAN] {
+            for p in self.everywhere(i, raster) {
+                let trouble = self.now.alone(i, p);
+                if trouble == 0.0 {
+                    return true;
+                }
+                if trouble < least {
+                    (best, least) = (p, trouble);
+                }
+            }
+        }
+        self.around(i, best).into_iter().any(|p| self.now.alone(i, p) == 0.0)
     }
 
     fn size(&self, i: usize) -> f64 {
@@ -110,19 +125,51 @@ impl<'m, 'd> Search<'m, 'd> {
         hull.width() * hull.height()
     }
 
-    /// Moves an item to the best place in an area.
-    fn scan(&mut self, i: usize, from: (f64, f64), to: (f64, f64), raster: f64, strict: f64) {
+    /// Moves an item to the best of these places.
+    fn scan(&mut self, i: usize, places: Vec<Pose>, strict: f64) {
         const BETTER: f64 = -1e-6;
-        let steps = |a: f64, b: f64| ((b - a) * raster).round() as usize;
-        for row in 0..=steps(from.1, to.1) {
-            for column in 0..=steps(from.0, to.0) {
-                for turn in 0..4 {
-                    let (x, y) = (from.0 + column as f64 / raster, from.1 + row as f64 / raster);
-                    let mut moves = vec![(i, self.placed(i, x, y, turn, raster))];
-                    self.with_letters(&mut moves);
-                    self.now.step(&moves, strict, BETTER);
-                }
+        for p in places {
+            let mut moves = vec![(i, p)];
+            self.with_letters(&mut moves);
+            self.now.step(&moves, strict, BETTER);
+        }
+    }
+
+    /// All places on the board that an item can have, on a raster.
+    fn everywhere(&self, i: usize, raster: f64) -> Vec<Pose> {
+        let b = &self.now.m.board;
+        let rows = |from: f64, to: f64| {
+            let count = ((to - from) * raster).round() as usize;
+            (0..=count).map(move |k| from + k as f64 / raster)
+        };
+        match &self.now.m.items[i].freedom {
+            Freedom::Free => {
+                let all = rows(0.0, b.height).flat_map(|y| rows(0.0, b.width).map(move |x| (x, y)));
+                all.flat_map(|(x, y)| (0..4).map(move |turn| Pose { x, y, turn })).collect()
             }
+            Freedom::Edge(rails) => {
+                rails.iter().flat_map(|r| rows(0.0, if r.upright { b.height } else { b.width }).map(|v| r.at(v))).collect()
+            }
+            Freedom::Beside(_) => (0..self.now.m.items[i].stances.len() / 4).map(|k| self.labelled(i, k)).collect(),
+            Freedom::Fixed => Vec::new(),
+        }
+    }
+
+    /// Places close to one, on a fine raster.
+    fn around(&self, i: usize, p: Pose) -> Vec<Pose> {
+        const STEP: f64 = 0.05;
+        const STEPS: i32 = 12;
+        let steps = || (-STEPS..=STEPS).map(|k| f64::from(k) * STEP);
+        match &self.now.m.items[i].freedom {
+            Freedom::Free => {
+                let all = steps().flat_map(|y| steps().map(move |x| (p.x + x, p.y + y)));
+                all.flat_map(|(x, y)| (0..4).map(move |turn| Pose { x, y, turn })).collect()
+            }
+            Freedom::Edge(rails) => {
+                let rail = rails.iter().find(|r| r.start.turn == p.turn).unwrap_or(&rails[0]);
+                steps().map(|v| rail.at(v + if rail.upright { p.y } else { p.x })).collect()
+            }
+            Freedom::Beside(_) | Freedom::Fixed => Vec::new(),
         }
     }
 
@@ -153,9 +200,14 @@ impl<'m, 'd> Search<'m, 'd> {
 
     /// Another place beside the same part.
     fn relabelled(&mut self, i: usize) -> Moves {
-        let p = self.now.poses[i];
         let places = self.now.m.items[i].stances.len() / 4;
-        vec![(i, Pose { turn: 4 * self.random.below(places) + p.turn % 4, ..p })]
+        let k = self.random.below(places);
+        vec![(i, self.labelled(i, k))]
+    }
+
+    fn labelled(&self, i: usize, place: usize) -> Pose {
+        let p = self.now.poses[i];
+        Pose { turn: 4 * place + p.turn % 4, ..p }
     }
 
     fn shifted(&mut self, i: usize, range: f64, raster: f64) -> Pose {
@@ -180,7 +232,7 @@ impl<'m, 'd> Search<'m, 'd> {
         match &self.now.m.items[i].freedom {
             Freedom::Edge(rails) => {
                 let r = rails.iter().find(|r| r.start.turn == self.now.poses[i].turn).unwrap_or(&rails[0]);
-                if r.upright { Pose { y, ..r.start } } else { Pose { x, ..r.start } }
+                r.at(if r.upright { y } else { x })
             }
             Freedom::Free => Pose { x, y, turn },
             Freedom::Fixed | Freedom::Beside(_) => self.now.poses[i],
@@ -194,7 +246,7 @@ impl<'m, 'd> Search<'m, 'd> {
                 let b = &self.now.m.board;
                 let r = &rails[self.random.below(rails.len())];
                 let along = self.random.share() * if r.upright { b.height } else { b.width };
-                if r.upright { Pose { y: along.round(), ..r.start } } else { Pose { x: along.round(), ..r.start } }
+                r.at(along.round())
             }
             _ => Pose { turn: (p.turn + 1 + self.random.below(3)) % 4, ..p },
         }
@@ -276,7 +328,7 @@ fn anywhere(m: &Model, i: usize, earlier: &[Pose], r: &mut Random) -> Pose {
         Freedom::Fixed => m.items[i].home,
         Freedom::Edge(rails) => {
             let r = &rails[turn % rails.len()];
-            if r.upright { Pose { y, ..r.start } } else { Pose { x, ..r.start } }
+            r.at(if r.upright { y } else { x })
         }
         Freedom::Free => Pose { x, y, turn },
         Freedom::Beside(part) => earlier[*part],

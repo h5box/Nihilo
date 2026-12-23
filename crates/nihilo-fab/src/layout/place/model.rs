@@ -69,6 +69,12 @@ pub struct Rail {
     pub upright: bool,
 }
 
+impl Rail {
+    pub fn at(&self, along: f64) -> Pose {
+        if self.upright { Pose { y: along, ..self.start } } else { Pose { x: along, ..self.start } }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Item {
     /// `None` for letters.
@@ -178,9 +184,14 @@ const LETTER_GAP_MM: f64 = 0.15;
 
 impl<'a> Model<'a> {
     pub fn new(d: &'a Design) -> Model<'a> {
-        let mut items: Vec<Item> = d.real_parts().map(|(part, _)| Item::of_part(d, part)).collect();
+        Model::of(d, &d.real_parts().map(|(part, _)| part).collect::<Vec<PartId>>())
+    }
+
+    /// With some of the parts only, as if the others did not exist.
+    pub fn of(d: &'a Design, parts: &[PartId]) -> Model<'a> {
+        let mut items: Vec<Item> = parts.iter().map(|part| Item::of_part(d, *part)).collect();
         let index = |part: PartId| items.iter().position(|i| i.part == Some(part));
-        let ties = ties(d, &index);
+        let ties = ties(d, parts, &index);
         let nets = nets(d, &index, &ties);
         let letters = letters(d, &items, &index);
         items.extend(letters);
@@ -301,6 +312,17 @@ impl Item {
 
     pub fn is_fixed(&self) -> bool {
         matches!(self.freedom, Freedom::Fixed)
+    }
+
+    /// Square millimetres that it takes of the board's surface, never too many.
+    pub fn surface(&self, layer: Layer) -> f64 {
+        let floor = &self.stances[0].floor[layer.index()];
+        let shared = |a: &Block, b: &Block| {
+            let (a, b) = (a.hull(), b.hull());
+            (a.x1.min(b.x1) - a.x0.max(b.x0)).max(0.0) * (a.y1.min(b.y1) - a.y0.max(b.y0)).max(0.0)
+        };
+        let twice: f64 = floor.iter().enumerate().flat_map(|(i, a)| floor[..i].iter().map(move |b| shared(a, b))).sum();
+        floor.iter().map(Block::surface).sum::<f64>() - twice
     }
 }
 
@@ -495,10 +517,10 @@ fn nets(d: &Design, index: &dyn Fn(PartId) -> Option<usize>, ties: &[Tie]) -> Ve
     wired.map(|(_, n)| Net { ends: ends(n) }).filter(|n| n.ends.len() > 1).collect()
 }
 
-fn ties(d: &Design, index: &dyn Fn(PartId) -> Option<usize>) -> Vec<Tie> {
+fn ties(d: &Design, parts: &[PartId], index: &dyn Fn(PartId) -> Option<usize>) -> Vec<Tie> {
     let mut out = Vec::new();
-    for (a, (part, p)) in d.real_parts().enumerate() {
-        for h in &p.hints {
+    for (a, part) in parts.iter().copied().enumerate() {
+        for h in &d.parts[part].hints {
             match *h {
                 PlacementHint::Near { part: other, pin: Some(pin), within_mm } => {
                     let Some(b) = index(other) else { continue };
@@ -552,6 +574,17 @@ impl Board {
             screws: b.holes.iter().map(|h| ((h.x_mm, h.y_mm), h.keepout_mm / 2.0)).collect(),
             enclosed: d.enclosure.is_some(),
         }
+    }
+
+    /// Square millimetres on which parts can stand.
+    pub fn surface(&self) -> f64 {
+        const STEP: f64 = 0.2;
+        let rows = |length: f64| (0..(length / STEP) as usize).map(|k| (k as f64 + 0.5) * STEP);
+        let free = |p: Point| {
+            self.beyond(&Block::new(p, p, 0.0), EXCESS_MM) <= 0.0 && self.screws.iter().all(|(c, r)| Block::new(p, p, 0.0).gap_to(*c) > *r)
+        };
+        let count = rows(self.height).map(|y| rows(self.width).filter(|x| free((*x, y))).count()).sum::<usize>();
+        count as f64 * STEP * STEP
     }
 
     /// By how much a block reaches beyond the board without a rim of `inset`.
