@@ -47,6 +47,8 @@ pub struct Decision {
     pub ready: bool,
     /// Stages without a result, in the order in which they run.
     pub missing: Vec<&'static str>,
+    /// Limits and promises that are not kept.
+    pub broken: Vec<&'static str>,
     pub errors: usize,
     pub warnings: usize,
 }
@@ -90,6 +92,8 @@ pub struct CostFact {
     pub lot_usd: f64,
     pub quantity: u32,
     pub limit_usd: Option<f64>,
+    /// Lines of the parts list whose price nobody knows; the sums lack them.
+    pub unpriced: usize,
 }
 
 #[derive(Default, Serialize)]
@@ -160,7 +164,13 @@ fn heat_fact(t: &ThermalReport, much: impl Fn(&PartHeat) -> f64) -> Option<HeatF
 }
 
 fn cost_fact(d: &Design, c: &CostReport) -> CostFact {
-    CostFact { each_usd: c.total_usd, lot_usd: c.total_usd * f64::from(c.quantity), quantity: c.quantity, limit_usd: d.limits.cost_usd }
+    CostFact {
+        each_usd: c.total_usd,
+        lot_usd: c.total_usd * f64::from(c.quantity),
+        quantity: c.quantity,
+        limit_usd: d.limits.cost_usd,
+        unpriced: c.lines.iter().filter(|l| l.usd.is_none()).count(),
+    }
 }
 
 fn size(d: &Design) -> SizeFact {
@@ -617,9 +627,27 @@ pub fn missing(s: &Scene) -> Vec<&'static str> {
     all.into_iter().filter(|x| x.1).map(|x| x.0).collect()
 }
 
+/// Limits and promises that are not kept, as far as anybody knows.
+fn broken(f: &Facts, heat: Option<&Heat>) -> Vec<&'static str> {
+    let over = |value: f64, limit: Option<f64>| limit.is_some_and(|l| value > l);
+    let short = |s: Option<Share>| s.is_some_and(|s| s.good < s.all);
+    let all = [
+        ("promises", short(f.promises)),
+        ("attacks", short(f.attacks)),
+        ("cost", f.cost.as_ref().is_some_and(|c| over(c.each_usd, c.limit_usd))),
+        ("size", f.size.limit_mm.is_some_and(|l| (0..3).any(|k| f.size.mm[k] > l[k] + 1e-9))),
+        ("supply", f.supply.as_ref().is_some_and(|s| over(s.avg_amps, s.limit_amps))),
+        ("heat", [&f.hottest, &f.tightest].into_iter().flatten().any(|h| over(h.chip_c, h.limit_c))),
+        ("board", heat.is_some_and(|h| over(h.board_c, h.limit_c))),
+    ];
+    all.into_iter().filter(|x| x.1).map(|x| x.0).collect()
+}
+
 pub fn data<'a>(s: &Scene<'a>) -> Data<'a> {
     let d = s.design;
     let missing = missing(s);
+    let (facts, heat) = (facts(s), heat(s));
+    let broken = broken(&facts, heat.as_ref());
     let errors = s.found.count(Severity::Error);
     let pixels: BTreeMap<PartId, (u32, u32)> =
         s.runs.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.frames).map(|f| (f.part, (f.width, f.height))).collect();
@@ -637,19 +665,20 @@ pub fn data<'a>(s: &Scene<'a>) -> Data<'a> {
             package: s.package,
         },
         verdict: Decision {
-            ready: s.package && errors == 0 && missing.is_empty(),
+            ready: s.package && errors == 0 && missing.is_empty() && broken.is_empty(),
             errors,
             warnings: s.found.count(Severity::Warning),
+            broken,
             missing: missing.clone(),
         },
-        facts: facts(s),
+        facts,
         found,
         parts: parts(s),
         nets: d.nets.iter().map(|n| NetText { name: &n.name, kind: n.kind, volts: n.volts }).collect(),
         model: s.layout.map(|l| model(d, l, s.enclosure, &pixels)),
         runs: runs(s),
         signals: signals(s),
-        heat: heat(s),
+        heat,
         rails: s.physics.iter().flat_map(|p| &p.rails).map(rail).collect(),
         edges: s.physics.map_or(&[], |p| &p.edges),
         emissions: s.physics.map_or(&[], |p| &p.emissions),

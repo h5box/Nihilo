@@ -11,6 +11,7 @@ use nihilo::view::page;
 use nihilo_ir::*;
 use scene::{Show, device, sentinel};
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{LazyLock, Mutex};
@@ -24,7 +25,8 @@ static WHOLE: LazyLock<(Show, String)> = LazyLock::new(|| {
     (show, text)
 });
 
-/// A directory that goes away with the test.
+/// A directory that goes away with the test, unless the test fails: then one
+/// wants to look at the page.
 struct Dir(PathBuf);
 
 impl Dir {
@@ -45,7 +47,11 @@ impl Dir {
 
 impl Drop for Dir {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
+        if std::thread::panicking() {
+            println!("the page is in {}", self.0.display());
+        } else {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
     }
 }
 
@@ -106,7 +112,9 @@ fn waves_and_pictures_are_those_that_were_recorded() {
     let volts = nodes().flat_map(|(run, device, n)| {
         n.waves.iter().flat_map(move |w| {
             let all = expected::moments(&w.points);
-            all.into_iter().map(move |(at, volts)| json!({ "run": run, "device": device, "net": w.net, "at": at, "volts": volts }))
+            all.into_iter().map(
+                move |(at, volts, steep)| json!({ "run": run, "device": device, "net": w.net, "at": at, "volts": volts, "steep": steep }),
+            )
         })
     });
     let films = nodes().flat_map(|(run, device, n)| {
@@ -138,7 +146,7 @@ fn everything_is_in_its_place() {
 #[test]
 fn everything_is_in_its_place_on_both_sides() {
     let dir = Dir::new("zoo");
-    let show = Show::whole(device(ZOO));
+    let show = Show::whole(device("百宝箱", ZOO));
     let file = dir.write("zoo.html", &page(&show.scene()));
     browse("places", &dir, &expected::places(&show, &file, screens(&show)));
 }
@@ -183,6 +191,7 @@ fn copes_with_odd_devices() {
 /// A device without a case, without a display and without a word.
 fn open_board() -> Show {
     Show::whole(device(
+        "lamp",
         "use power/usb-c-3v3\nuse led/indicator\nuse passive\nuse world/usb-host\n\
          device Lamp {\n net V3V3 3.3V\n net GND ground\n usb: UsbPower\n usb.v3v3 -- V3V3\n usb.gnd -- GND\n\
          V3V3 -- r: Res(1k) -- d: Led(red) -- GND\n harness {\n host: UsbHost\n host.cable -- usb.cable\n }\n\
@@ -191,9 +200,38 @@ fn open_board() -> Show {
     ))
 }
 
+/// Whatever does not hold is named and keeps the device from being ordered.
+#[test]
+fn only_what_holds_is_ready() {
+    let told = |change: fn(&mut Show)| {
+        let mut s = open_board();
+        change(&mut s);
+        let verdict = data(&page(&s.scene()))["verdict"].clone();
+        (verdict["ready"] == true, verdict["broken"].as_array().unwrap().iter().map(|b| b.as_str().unwrap().into()).collect())
+    };
+    let is = |ready: bool, broken: &[&str]| (ready, broken.iter().map(|b| b.to_string()).collect::<Vec<String>>());
+    assert_eq!(told(|_| ()), is(true, &[]));
+    // Exactly at the limit is within it.
+    assert_eq!(told(|s| s.design.limits.cost_usd = Some(s.cost.as_ref().unwrap().total_usd)), is(true, &[]));
+    assert_eq!(told(|s| s.found.push(Diag::error("P001", "two tracks touch"))), is(false, &[]));
+    assert_eq!(told(|s| s.package = false), is(false, &[]));
+    let cases: [(&str, fn(&mut Show)); 7] = [
+        ("promises", |s| s.runs[0].checks[0].passed = false),
+        ("attacks", |s| s.attacks.as_mut().unwrap().attacks[0].verdict = Verdict::Damaged),
+        ("cost", |s| s.design.limits.cost_usd = Some(s.cost.as_ref().unwrap().total_usd - 0.01)),
+        ("size", |s| s.design.limits.size_mm = Some((30.0, 19.9, 10.0))),
+        ("supply", |s| s.design.limits.supply_amps = Some(0.02)),
+        ("heat", |s| s.physics.as_mut().unwrap().thermal.as_mut().unwrap().parts[0].junction_c = 300.0),
+        ("board", |s| s.design.limits.board_c = Some(41.0)),
+    ];
+    for (name, change) in cases {
+        assert_eq!(told(change), is(false, &[name]));
+    }
+}
+
 /// Everything goes wrong, and the texts want to do harm.
 fn failed() -> Show {
-    let mut s = Show::whole(device(ZOO));
+    let mut s = Show::whole(device("百宝箱", ZOO));
     let evil = "</script><script>hacked=1</script>\u{0}\u{1b}[31m\u{202e}<img src=x onerror=hacked=1>\u{7f}";
     for run in &mut s.runs {
         run.passed = false;
@@ -237,18 +275,21 @@ fn large() -> Show {
     for i in 0..150 {
         let (x, y) = (8.0 + 7.0 * f64::from(i % 15), 12.0 + 7.0 * f64::from(i / 15));
         parts.push_str(&format!(
-            " V3V3 -- r{i}: Res(1k) {{ at {x}mm {y}mm }} -- d{i}: Led(blue) {{ at {}mm {y}mm rot 90deg }} -- GND\n",
+            " V3V3 -- r{i}: Res(1k) {{ at {x}mm {y}mm }} -- d{i}: Led(red) {{ at {}mm {y}mm rot 90deg }} -- GND\n",
             x + 3.0
         ));
     }
-    Show::whole(device(&format!(
-        "use power/usb-c-3v3\nuse led/indicator\nuse passive\nuse world/usb-host\n\
+    Show::whole(device(
+        "wall",
+        &format!(
+            "use power/usb-c-3v3\nuse led/indicator\nuse passive\nuse world/usb-host\n\
          device Wall {{\n net V3V3 3.3V\n net GND ground\n usb: UsbPower\n usb.v3v3 -- V3V3\n usb.gnd -- GND\n{parts}\
          harness {{\n host: UsbHost\n host.cable -- usb.cable\n }}\n\
          board {{\n size 120mm x 110mm\n corner 3mm\n screws \"M3\" inset 4mm\n color black\n place usb.j edge top at 60mm\n }}\n\
          enclosure {{ wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material \"PLA\" }}\n}}\n\
          scenario on for 1s {{\n expect volts V3V3 3.2V..3.4V from 100ms\n}}\n"
-    )))
+        ),
+    ))
 }
 
 // ---------------------------------------------------------------------------
@@ -278,6 +319,19 @@ fn one_small_file() {
     assert_eq!(rest.matches("://").count(), rest.matches("http://www.w3.org/2000/svg").count());
     for forbidden in ["src=\"http", "url(", "@import", "fetch(", "XMLHttpRequest", "WebSocket", "sendBeacon", "eval(", "innerHTML"] {
         assert!(!rest.contains(forbidden), "{forbidden}");
+    }
+}
+
+/// Of two texts with the same name one would never be seen.
+#[test]
+fn every_text_has_a_name_of_its_own() {
+    for language in include_str!("../view/texts.js").split("\n  zh: {") {
+        let mut seen = BTreeSet::new();
+        for (i, _) in language.match_indices(": \"") {
+            let name = language[..i].rsplit(|c: char| !c.is_alphanumeric() && c != '_').next().unwrap();
+            assert!(seen.insert(name), "{name}");
+        }
+        assert!(seen.len() > 300);
     }
 }
 
@@ -381,7 +435,7 @@ fn write_pages() {
     }
     let pages = [
         ("whole", show),
-        ("zoo", Show::whole(device(ZOO))),
+        ("zoo", Show::whole(device("百宝箱", ZOO))),
         ("failed", failed()),
         ("large", large()),
         ("open-board", open_board()),

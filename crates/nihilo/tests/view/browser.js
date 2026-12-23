@@ -43,6 +43,14 @@ async function open(browser, file, o = {}) {
 /** Nothing slides or turns any more. */
 const settled = (page) => page.waitForFunction(() => !stage || stage.motions.size === 0);
 
+/** Opens a page and goes to the device; it is drawn only while it can be seen. */
+async function openDevice(browser, file) {
+  const page = await open(browser, file);
+  await page.locator(".stage canvas").scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => stage.inSight && stage.frames > 0);
+  return page;
+}
+
 const dataOf = async (page) => JSON.parse(await page.locator("#data").evaluate((e) => e.textContent));
 const at = (data, place) => place.split(".").reduce((o, key) => o?.[key], data);
 const tidy = (text) => text.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
@@ -119,12 +127,30 @@ function judge(data, seen, where) {
   for (const text of seen.broken) wrong(where, "broken text in", text);
 }
 
+/** Inside the page: what is wrong with its dictionaries. Digits in a sentence
+ *  would be numbers that come from nowhere. */
+function dictionaries() {
+  const [en, zh] = [TEXTS.en, TEXTS.zh];
+  const places = (text) => String((text.match(/\{\w+\}/g) ?? []).sort());
+  const out = [];
+  // English tells one from many, Chinese does not.
+  for (const key of new Set([...Object.keys(en), ...Object.keys(zh)])) {
+    if (!(key in en)) out.push(`${key} is not there in English`);
+    else if (!(key in zh)) key.endsWith("_1") || out.push(`${key} is not there in Chinese`);
+    else if (places(en[key]) !== places(zh[key])) out.push(`${key} says something else in the other language`);
+    if (/\d/.test((en[key] ?? "") + (zh[key] ?? ""))) out.push(`${key} holds a number`);
+  }
+  return out;
+}
+
 const checks = {};
 
 /** Every number in the text is the one of the data, in both languages and at any
  *  moment of any run. */
 checks.numbers = async (browser) => {
   let compared = 0;
+  const first = await open(browser, job.page);
+  for (const text of await first.evaluate(dictionaries)) wrong(text);
   for (const locale of ["en-US", "zh-CN"]) {
     const page = await open(browser, job.page, { locale });
     const data = await dataOf(page);
@@ -161,7 +187,7 @@ checks.numbers = async (browser) => {
   numbers.compared = compared;
 };
 
-const MARKS = { "en-US": ["not yet decided", "kept", "broken"], "zh-CN": ["\u5c1a\u672a\u51b3\u5b9a", "\u5df2\u5151\u73b0", "\u672a\u5151\u73b0"] };
+const MARKS = { "en-US": ["not yet decided", "kept", "broken"], "zh-CN": ["\u5c1a\u65e0\u7ed3\u8bba", "\u5df2\u5151\u73b0", "\u672a\u5151\u73b0"] };
 
 /** What is shown of a run at one moment. */
 function moment(data, i, k, t, s, locale) {
@@ -229,10 +255,10 @@ checks.samples = async (browser) => {
   job.volts.forEach((s, i) => {
     const wave = data.runs[s.run].devices[s.device].waves.find((w) => w.net === s.net);
     const [low, high] = volts[i];
-    // Known to the point, or, in a wave that is too long, within the range of a
-    // two-thousandth of the run.
+    // Known to the point and the nanosecond, or, in a wave that is too long,
+    // within the range of a two-thousandth of the run.
     exact += low === high;
-    const slack = 1.01 * wave.unit + 1e-5;
+    const slack = 1.01 * wave.unit + 1e-5 + s.steep * 1e-9;
     if (s.volts < low - slack || s.volts > high + slack) wrong("net", s.net, "at", s.at, "has", s.volts, "but shows", volts[i]);
   });
   numbers.points = job.volts.length;
@@ -284,17 +310,34 @@ async function painted(points, top) {
   c.drawImage(image, 0, 0);
   const all = c.getImageData(0, 0, copy.width, copy.height).data;
   return points.map(([x, y]) => {
-    const [px, py] = [(top ? x : board.width - x) + board.margin, board.height - y + board.margin].map((v) => Math.round(v * board.pixels_per_mm));
-    return [...all.subarray(4 * (py * copy.width + px), 4 * (py * copy.width + px) + 3)];
+    // A pixel on the screen covers some of the picture.
+    const covered = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map((d) => {
+      const [px, py] = [(top ? x : board.width - x) + board.margin, board.height - y + board.margin].map((v, k) => Math.round(v * board.pixels_per_mm) + d[k]);
+      return all.subarray(4 * (py * copy.width + px), 4 * (py * copy.width + px) + 3);
+    });
+    return [0, 1, 2].map((k) => covered.reduce((sum, c) => sum + c[k], 0) / covered.length);
   });
 }
 
-/** Metal reflects grey or gold, the mask is green: told apart by what green has
- *  more than red. */
-const metallic = ([r, g, b]) => r > 45 && g - r < 0.16 * Math.max(r, g, b);
+/** Metal reflects grey or gold, the mask is green or blue: told apart by what
+ *  they have more than red. */
+const metallic = ([r, g, b]) => r > 45 && Math.max(g, b) - r < 0.16 * Math.max(r, g, b);
+
+/** Around a place of the board, mm. */
+const STEPS = [-1.5, -1, -0.5, 0, 0.5, 1, 1.5];
+/** So much beside it the picture must not fit any more, mm. */
+const SHIFT = 0.25;
+const bright = ([r, g, b]) => r + g + b;
+
+function correlation(pairs) {
+  const mean = (k) => pairs.reduce((sum, p) => sum + p[k], 0) / pairs.length;
+  const [a, b] = [mean(0), mean(1)];
+  const sum = (of) => pairs.reduce((sum, p) => sum + of(p[0] - a, p[1] - b), 0);
+  return sum((x, y) => x * y) / Math.sqrt(sum((x) => x * x) * sum((_, y) => y * y));
+}
 
 checks.places = async (browser) => {
-  const page = await open(browser, job.page);
+  const page = await openDevice(browser, job.page);
   const data = await dataOf(page);
   const bodies = await page.evaluate(() => stage.shape.bodies.filter((b) => b.part !== undefined).map((b) => ({ part: b.part, low: b.low, high: b.high, group: b.group })));
 
@@ -313,7 +356,7 @@ checks.places = async (browser) => {
 
   // Closed means closed, with everything inside.
   const boxes = await page.evaluate(() => ({ groups: stage.shape.groups, pose: stage.pose, mode: stage.mode }));
-  if (boxes.mode !== "closed" || boxes.pose.lift.some((v) => v)) wrong("the device is not closed at first");
+  if (boxes.mode !== "closed" || boxes.pose.lift.some((v) => Math.abs(v) > 0.2)) wrong("the device is not closed at first");
   const [, lid, base] = boxes.groups;
   if (!near(lid.low[2], base.high[2], 0.02)) wrong("a gap between base and lid:", base.high[2], lid.low[2]);
   // Buttons stand out of the lid and do not count.
@@ -335,43 +378,40 @@ checks.places = async (browser) => {
     await page.evaluate(([turn, tilt]) => stage.look({ turn, tilt }), [turn, tilt]);
     await settled(page);
     const z = top ? 0 : -board.thickness;
-    const grid = [];
-    for (let x = 0.7; x < board.width - 0.7; x += 0.55) for (let y = 0.7; y < board.height - 0.7; y += 0.55) grid.push([x, y, z]);
-    const open = await page.evaluate((all) => all.filter((p) => stage.pick(...stage.project(p)) === null && [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]].every(([dx, dy]) => stage.pick(...stage.project([p[0] + dx, p[1] + dy, p[2]])) === null)), grid);
-    const shown = await page.evaluate(`(${colours})(${JSON.stringify(open)})`);
-    const around = [[0, 0], [0.12, 0], [-0.12, 0], [0, 0.12], [0, -0.12]].map(([dx, dy]) => open.map((p) => [p[0] + dx, p[1] + dy]));
-    const wanted = await page.evaluate(`Promise.all(${JSON.stringify(around)}.map((all) => (${painted})(all, ${top})))`);
-    // Only where the picture is the same all around: edges depend on a pixel.
-    // Of all places that are bright in either, how many are bright in both.
-    const share = (shift) => {
-      let [both, either, all] = [0, 0, 0];
-      open.forEach((p, i) => {
-        const kinds = wanted.map((w) => metallic(w[i]));
-        if (!shown[i] || kinds.some((k) => k !== kinds[0])) return;
-        const j = shift ? open.findIndex((q) => near(q[0], p[0] + shift, 0.01) && q[1] === p[1]) : i;
-        if (j < 0 || !shown[j]) return;
-        const [a, b] = [kinds[0], metallic(shown[j])];
-        [both, either, all] = [both + (a && b), either + (a || b), all + 1];
-      });
-      return [both / either, either, all];
+    const free = await page.evaluate(([all, z]) => {
+      const bare = (x, y) => stage.pick(...stage.project([x, y, z])) === null;
+      return all.filter(([x, y]) => bare(x, y) && bare(x + 0.5, y) && bare(x - 0.5, y) && bare(x, y + 0.5) && bare(x, y - 0.5));
+    }, [job.grid, z]);
+    const shown = await page.evaluate(`(${colours})(${JSON.stringify(free.map((p) => [...p, z]))})`);
+    // Light and shadow lie softly over the picture, so a place counts by how much
+    // brighter it is than its surroundings.
+    const places = new Map(free.map((p, i) => [String(p), i]));
+    const beside = free.map(([x, y]) => STEPS.flatMap((dx) => STEPS.map((dy) => places.get(String([x + dx, y + dy])))).filter((j) => j !== undefined && shown[j]));
+    const contrast = (of) => beside.map((all, i) => bright(of[i]) - all.reduce((sum, j) => sum + bright(of[j]), 0) / all.length);
+    const is = contrast(shown);
+    const alike = async (dx, dy) => {
+      const at = free.map(([x, y]) => [x + dx, y + dy]);
+      const should = contrast(await page.evaluate(`(${painted})(${JSON.stringify(at)}, ${top})`));
+      return correlation(is.map((v, i) => [v, should[i]]));
     };
-    const [right, bright, all] = share(0);
-    const [off] = share(0.55);
-    numbers[`${side} ${tilt}`] = { places: all, bright, agree: right, "half a millimetre off": off };
-    if (all < 300 || bright < 20) wrong(side, "only", all, "places of the board to compare,", bright, "of them bright");
-    if (right < 0.9) wrong(side, "at", turn, tilt, "only", right.toFixed(4), "of the bright places are where the picture has them");
-    if (off > right - 0.2) wrong(side, "half a millimetre off looks as good:", off, "against", right);
+    const right = await alike(0, 0);
+    let off = 0;
+    for (const [dx, dy] of [[SHIFT, 0], [-SHIFT, 0], [0, SHIFT], [0, -SHIFT]]) off = Math.max(off, await alike(dx, dy));
+    numbers[`${side} ${tilt}`] = { places: free.length, alike: right, shifted: off };
+    if (free.length < 1000) wrong(side, "only", free.length, "places of the board to compare");
+    if (!(right > 0.75)) wrong(side, "at", turn, tilt, "is drawn unlike its picture:", right.toFixed(3));
+    if (!(off < right - 0.2)) wrong(side, "shifted it looks as good:", off, "against", right);
 
     // Every pad that no part covers is metal in both.
     const pads = job.pads.filter((p) => p.top === top).map((p) => [...p.at, z]);
-    const free = await page.evaluate((all) => all.map((p) => stage.pick(...stage.project(p)) === null), pads);
-    const [is, should] = [await page.evaluate(`(${colours})(${JSON.stringify(pads)})`), await page.evaluate(`(${painted})(${JSON.stringify(pads)}, ${top})`)];
+    const seen = await page.evaluate((all) => all.map((p) => stage.pick(...stage.project(p)) === null), pads);
+    const [now, was] = [await page.evaluate(`(${colours})(${JSON.stringify(pads)})`), await page.evaluate(`(${painted})(${JSON.stringify(pads)}, ${top})`)];
     let bare = 0;
     pads.forEach((p, i) => {
-      if (!free[i] || !is[i]) return;
+      if (!seen[i] || !now[i]) return;
       bare++;
-      if (!metallic(should[i])) wrong("the picture has no metal at the pad", p);
-      if (!metallic(is[i])) wrong(side, "no metal is drawn at the pad", p, is[i]);
+      if (!metallic(was[i])) wrong("the picture has no metal at the pad", p);
+      if (!metallic(now[i])) wrong(side, "no metal is drawn at the pad", p, now[i]);
     });
     numbers[`pads ${side} ${tilt}`] = bare;
   }
@@ -552,36 +592,51 @@ const WATCH = () => {
 
 checks.rest = async (browser) => {
   const page = await open(browser, job.page, { before: WATCH });
-  const times = await page.evaluate(() => {
+  Object.assign(numbers, await page.evaluate(() => {
     const [n] = performance.getEntriesByType("navigation");
     return { ready: n.domContentLoadedEventEnd, painted: performance.getEntriesByName("first-contentful-paint")[0]?.startTime };
-  });
-  Object.assign(numbers, times);
-  // At least as long as the picture may take to become fine.
-  const state = () => page.evaluate(() => [stage.frames, window.done, stage.waiting]);
-  let before = await state();
-  for (let i = 0; i < 40; i++) {
-    await page.waitForTimeout(500);
-    const now = await state();
-    if (String(now) === String(before)) break;
-    before = now;
-  }
+  }));
   const session = await page.context().newCDPSession(page);
   await session.send("Performance.enable");
-  const busy = async () => (await session.send("Performance.getMetrics")).metrics.find((m) => m.name === "ScriptDuration").value;
-  const [first, spent] = [await state(), await busy()];
-  await page.waitForTimeout(1500);
-  const [last, after] = [await state(), await busy()];
-  if (String(first) !== String(last) || last[2]) wrong("the page works while nobody moves it: frames, calls, waiting", first, last);
-  numbers.idle = after - spent;
-  if (after - spent > 0.05) wrong("scripts ran for", after - spent, "s of an idle second and a half");
-  // It wakes up again when somebody does.
+  const state = async () => page.evaluate(() => [stage.frames, window.done, stage.waiting]);
+  const spent = async () => (await session.send("Performance.getMetrics")).metrics.find((m) => m.name === "ScriptDuration").value;
+  const rests = async (where) => {
+    // The picture may become finer for a while.
+    let before = await state();
+    for (let i = 0; i < 40; i++) {
+      await page.waitForTimeout(400);
+      const now = await state();
+      if (String(now) === String(before)) break;
+      before = now;
+    }
+    const busy = await spent();
+    await page.waitForTimeout(1500);
+    const [now, idle] = [await state(), (await spent()) - busy];
+    if (String(now) !== String(before) || now[2]) wrong(where, "the page works while nobody moves it: frames, calls, waiting", before, now);
+    if (idle > 0.05) wrong(where, "scripts ran for", idle, "s of an idle second and a half");
+    numbers[`idle ${where}`] = idle;
+    return now[0];
+  };
+  const frames = () => page.evaluate(() => stage.frames);
+  await page.locator(".stage canvas").scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => stage.frames > 0);
+  const still = await rests("at the device");
+  // It wakes up when somebody does something, but only where one sees it.
   await page.evaluate(() => stage.zoom(0.9));
-  await page.waitForFunction((n) => stage.frames > n, last[0]);
+  await page.waitForFunction((n) => stage.frames > n, still);
+  await page.evaluate(() => document.getElementById("cost").scrollIntoView({ behavior: "instant" }));
+  await page.waitForFunction(() => !stage.inSight);
+  await rests("elsewhere");
+  const unseen = await frames();
+  await page.evaluate(() => stage.show("opened"));
+  await rests("elsewhere, while the device is open");
+  if ((await frames()) !== unseen) wrong("the device is drawn where nobody sees it");
+  await page.locator(".stage canvas").scrollIntoViewIfNeeded();
+  await page.waitForFunction((n) => stage.frames > n && stage.motions.size === 0, unseen);
 };
 
 checks.hands = async (browser) => {
-  const page = await open(browser, job.page);
+  const page = await openDevice(browser, job.page);
   const eye = () => page.evaluate(() => ({ ...stage.eye }));
   const changed = async (what, act, test) => {
     const before = await eye();
@@ -663,13 +718,19 @@ checks.hands = async (browser) => {
   await page.getByRole("radio", { name: "EN" }).click();
 
   // Time: play, pause, a click on an event.
-  await page.evaluate(() => moveTo(0));
-  await page.locator(".play").click();
-  await page.waitForFunction(() => state.time > 0.3);
-  await page.locator(".play").click();
-  const stopped = await page.evaluate(() => state.time);
-  await page.waitForTimeout(150);
-  if ((await page.evaluate(() => state.time)) !== stopped) wrong("pause does not pause");
+  const played = await page.evaluate(async () => {
+    moveTo(0);
+    const button = document.querySelector(".play");
+    const frame = () => new Promise(requestAnimationFrame);
+    button.click();
+    while (state.time < 0.1) await frame();
+    const [now, end] = [state.time, run().seconds];
+    if (now < end) button.click();
+    for (let i = 0; i < 5; i++) await frame();
+    return { now, end, later: state.time };
+  });
+  if (played.now >= played.end) wrong("the machine is too slow to play", played.end, "s");
+  if (played.later !== played.now) wrong("pause does not pause", played.now, played.later);
   await page.locator(".events button").first().click();
   if (!near(await page.evaluate(() => state.time), job.event, 1e-9)) wrong("the event leads to", await page.evaluate(() => state.time));
   await page.locator(".track input").focus();

@@ -45,7 +45,7 @@ impl Show {
     /// Everything there is to show about a design.
     pub fn whole(design: Design) -> Show {
         let layout = layout(&design);
-        let enclosure = case(&design, &layout);
+        let enclosure = design.enclosure.is_some().then(|| case(&design, &layout));
         let runs = design.scenarios.iter().map(|s| run(&design, s)).collect();
         let (physics, cost) = (physics(&design, &layout), cost(&design));
         let (plan, coverage) = plan(&design, &layout);
@@ -54,7 +54,7 @@ impl Show {
         ]);
         Show {
             layout: Some(layout),
-            enclosure: Some(enclosure),
+            enclosure,
             runs,
             physics: Some(physics),
             cost: Some(cost),
@@ -90,8 +90,9 @@ pub fn sentinel() -> Design {
     c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
 }
 
-pub fn device(source: &str) -> Design {
+pub fn device(name: &str, source: &str) -> Design {
     let mut p = Project::detached();
+    p.manifest.device.name = name.into();
     p.overlay.insert("hw/main.nhl".into(), source.into());
     let c = compile(&p);
     c.design.unwrap_or_else(|| panic!("{}\n{source}", c.diags.render(&c.sources)))
@@ -363,6 +364,10 @@ pub fn run(d: &Design, sc: &Scenario) -> SimReport {
     SimReport { scenario: sc.name.clone(), fidelity: Fidelity::Exact, passed, seconds: sc.duration, host_seconds: 0.1234, checks, nodes }
 }
 
+fn thinks(d: &Design) -> bool {
+    d.real_parts().any(|(id, _)| d.def(id).class == PartClass::Mcu)
+}
+
 fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
     let end = sc.duration;
     let high = 3.3;
@@ -370,7 +375,7 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
         parts: vec![PartStress::default(); d.parts.len()],
         nets: vec![NetStress::default(); d.nets.len()],
         supply: SupplyUse { avg_amps: 0.018_43 + 0.002 * sc.duration, peak_amps: 0.0871, joules: 0.0921 * end },
-        firmware: Some(FirmwareUse {
+        firmware: thinks(d).then_some(FirmwareUse {
             busy: 0.183,
             instructions: 21_000_000,
             flash_bytes: 9_416,
@@ -588,10 +593,14 @@ pub fn cost(d: &Design) -> CostReport {
     let parts_usd = lines.iter().filter_map(|l| l.usd).sum::<f64>() / f64::from(quantity.max(1));
     let item = |what: &str, usd: f64, basis: &str| CostItem { what: what.into(), usd, basis: basis.into() };
     let extras = vec![
-        item("assembly", 1.7312, "setup 25.56, stencil 8.21, 14 part numbers, 131 joints; quote of 2026-12-23"),
-        item("bare board", 0.4168, "50 x 38 mm, 2 layers, green; quote of 2026-12-23"),
-        item("enclosure", 0.9035, "14.2 cm3 of PLA at 0.0636 USD; estimate"),
-        item("screws", 0.0480, "4 x M2.5 x 10; quote of 2026-12-23"),
+        item("bare boards", 0.4168, "100 boards of 50 x 38 mm: 8.00 engineering, 14.17 area; prices of 2026-12-23"),
+        item("set-up and stencil", 0.3377, "Standard service, 25.56 + 8.21; prices of 2026-12-23"),
+        item("feeders", 0.2142, "14 part numbers at 1.53; prices of 2026-12-23"),
+        item("surface joints", 0.4800, "131 joints on 100 boards at 0.0016; prices of 2026-12-23"),
+        item("joints by hand", 0.2325, "12 joints on 100 boards at 0.0164, and 3.58 once: J2, U3; prices of 2026-12-23"),
+        item("printed plastic", 0.3520, "14.2 cm3 of PLA, printed solid: 18 g a device at 19.99 per kg; prices of 2026-12-23"),
+        item("screws", 0.0480, "4 x M2.5 x 10 a device, 400 pieces at 0.012; prices of 2026-12-23"),
+        item("x-ray pictures", 0.0033, "one kind of part whose joints nobody can see; prices of 2026-12-23"),
     ];
     let total_usd = parts_usd + extras.iter().map(|x| x.usd).sum::<f64>();
     CostReport { quantity, lines, parts_usd, extras, total_usd, as_of: Some("2026-12-23".into()) }
@@ -655,11 +664,15 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
         step("no short", TestAction::MeasureOhms { from: net("VBUS"), to: d.ground, min: 400.0, max: f64::INFINITY }),
         step("supply", TestAction::Power { net: net("VBUS"), volts: 5.0, limit_amps: 0.15 }),
         step("regulator", TestAction::MeasureVolts { net: net("V3V3"), min: 3.2, max: 3.4 }),
-        step("firmware", TestAction::Flash { net: net("mcu.PD1"), image: format!("{}.bin", d.name), sha256: "00".repeat(32) }),
-        step("greeting", TestAction::Expect { text: format!("{} {}", d.name, d.version), within_seconds: 2.0 }),
         step("current", TestAction::MeasureSupplyAmps { min: 0.004, max: 0.04 }),
-        step("sensor", TestAction::Expect { text: "T=".into(), within_seconds: 1.5 }),
     ];
+    if thinks(d) {
+        steps.extend([
+            step("firmware", TestAction::Flash { net: net("mcu.PD1"), image: format!("{}.bin", d.name), sha256: "00".repeat(32) }),
+            step("greeting", TestAction::Expect { text: format!("{} {}", d.name, d.version), within_seconds: 2.0 }),
+            step("sensor", TestAction::Expect { text: "T=".into(), within_seconds: 1.5 }),
+        ]);
+    }
     if let Some(part) = button {
         let press = Action::Pulse { part, stimulus: "pressed".into(), value: 1.0, hold: 0.1 };
         steps.push(step(

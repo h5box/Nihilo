@@ -14,6 +14,8 @@ const PATIENCE_MS = 1500;
  *  base, the screws. */
 const GROUP = { board: 0, part: 0, lid: 1, plunger: 1, base: 2, screw: 3 };
 const PRINTED = new Set(["lid", "plunger", "base"]);
+/** Between lid and base one sees a line even when they touch, millimetres. */
+const SEAM = 0.15;
 const MOVE_MS = 550;
 /** Half the angle of view, as a tangent. */
 const LENS = Math.tan((14 * Math.PI) / 180);
@@ -278,6 +280,9 @@ void main() {
   if (here < 1. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > here) discard;
   vec3 n = normalize(facing);
   vec3 toEye = normalize(eye - spot);
+  // Triangles without an area, which close gaps, face where a neighbour does. At
+  // the outline of a body that may be the wall behind.
+  if (dot(n, toEye) < -.1) discard;
   vec3 base = pow(colour.rgb, vec3(2.2));
   float rough = colour.a;
   float shiny = float(flags & 1);
@@ -302,7 +307,8 @@ void main() {
   vec3 light = arriving(spot, n, vec2(0.), room, lamp);
   float bright = dot(light, vec3(.3333));
   float slant = max(dot(n, toEye), 1e-3);
-  vec3 own = mix(vec3(.04), base, shiny);
+  // The mask of a board is a little matt, which keeps its colour deep.
+  vec3 own = mix(vec3(kind == 1 ? .018 : .04), base, shiny);
   vec3 c = base * (1. - shiny) * (light + .07 * (.3 + room));
   // How much a surface mirrors, by how flat one looks at it.
   vec4 r = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04);
@@ -324,7 +330,8 @@ void main() {
     if (kind == 1) tint *= mix(1., .55 + dot(base, vec3(.3, .6, .1)), .6);
     c = mix(c, tint + mirrored * .2, .9);
   }
-  if (chosen == part && chosen >= 3) c = mix(c, accent * (.25 + bright), .2);
+  // Not over a temperature, which would become another one.
+  else if (chosen == part && chosen >= 3) c = mix(c, accent * (.25 + bright), .2);
   result = vec4(toned(c), 1.);
 }`;
 
@@ -466,6 +473,12 @@ class Stage {
     });
     canvas.addEventListener("webglcontextrestored", () => this.start());
     new ResizeObserver(() => this.redraw()).observe(canvas);
+    // Nothing is drawn while another part of the page is read.
+    this.inSight = false;
+    new IntersectionObserver((entries) => {
+      this.inSight = entries.at(-1).isIntersecting;
+      this.tick();
+    }, { rootMargin: "120px" }).observe(canvas);
     this.controls();
   }
 
@@ -580,7 +593,7 @@ class Stage {
     const [board, lid, base] = this.shape.groups;
     const height = (g) => (g.count ? g.high[2] - g.low[2] : 0);
     const wide = Math.max(board.high[0] - board.low[0], board.high[1] - board.low[1]);
-    if (mode === "closed") return { lift: [0, 0, 0, 0], here: [1, 1, 1, 1] };
+    if (mode === "closed") return { lift: [0, SEAM, 0, 0], here: [1, 1, 1, 1] };
     const up = 0.42 * wide + 0.6 * height(lid);
     const down = -0.3 * wide - 0.4 * height(base);
     return { lift: [0, up, down, down - 0.24 * wide], here: mode === "opened" ? [1, 1, 1, 1] : [1, 0, 0, 0] };
@@ -757,7 +770,7 @@ class Stage {
   }
 
   tick() {
-    if (this.waiting || !this.gl) return;
+    if (this.waiting || !this.gl || !this.inSight) return;
     this.waiting = requestAnimationFrame((now) => {
       this.waiting = 0;
       if (!this.gl || this.gl.isContextLost()) return;
@@ -875,7 +888,11 @@ class Stage {
     gl.uniform4fv(at("glow"), [0, 1, 2, 3].flatMap((i) => (shining[i] ? [...shining[i].at, 0.55] : [0, 0, 0, 0])));
     gl.uniform3fv(at("hue"), [0, 1, 2, 3].flatMap((i) => shining[i]?.hue ?? [0, 0, 0]));
     gl.bindVertexArray(this.bodies);
+    // All bodies are closed: whoever sees a back looks through a gap finer than a
+    // pixel.
+    gl.enable(gl.CULL_FACE);
     this.groups(at, 0.01);
+    gl.disable(gl.CULL_FACE);
     this.flats(lens, shining);
     if (this.chosen != null && this.items.has(this.chosen)) this.outline(lens);
 

@@ -53,8 +53,13 @@ fn count(v: impl TryInto<u32>) -> String {
 }
 
 fn usd(v: f64) -> String {
-    let places = if v != 0.0 && v.abs() < 0.1 { 4 } else { 2 };
-    format!("${}", decimal(v, places, places as usize))
+    format!("${}", decimal(v, if v.abs() < 0.1 { 4 } else { 2 }, 2))
+}
+
+/// In a column, where digits stand under each other.
+fn price(v: f64) -> String {
+    let places = if v.abs() < 0.1 { 4 } else { 2 };
+    format!("${}", decimal(v, places as i32, places))
 }
 
 fn celsius(v: f64) -> String {
@@ -74,6 +79,8 @@ fn percent(good: f64, all: f64) -> String {
     let v = 100.0 * good / all;
     match v {
         _ if v > 99.0 && v < 100.0 => format!("{} %", decimal((v * 10.0).floor() / 10.0, 1, 0)),
+        // Two digits of what is small.
+        _ if v > 0.0 && v < 1.0 => format!("{} %", decimal(v, 1 - v.log10().floor() as i32, 0)),
         _ if v < 10.0 => format!("{} %", decimal(v, 1, 0)),
         _ => format!("{} %", decimal(v, 0, 0)),
     }
@@ -280,7 +287,17 @@ fn findings(r: &RedteamReport) -> Vec<String> {
 }
 
 fn bars(c: &CostReport) -> Vec<Value> {
-    let mut all: Vec<(&str, f64, &str)> = c.extras.iter().map(|x| (x.what.as_str(), x.usd, x.basis.as_str())).collect();
+    // In words for everybody, but for what the page has never heard of.
+    let plain = |what| match what {
+        "bare boards" => "bare circuit boards",
+        "set-up and stencil" => "setting up the machines",
+        "feeders" => "loading the parts into the machine",
+        "surface joints" => "soldering by machine",
+        "joints by hand" => "soldering by hand",
+        "printed plastic" => "plastic for the enclosure",
+        other => other,
+    };
+    let mut all: Vec<(&str, f64, &str)> = c.extras.iter().map(|x| (plain(x.what.as_str()), x.usd, x.basis.as_str())).collect();
     all.push(("parts", c.parts_usd, ""));
     all.sort_by(|a, b| b.1.total_cmp(&a.1));
     all.into_iter().map(|(what, each, basis)| json!([what, usd(each), percent(each, c.total_usd), basis])).collect()
@@ -304,8 +321,8 @@ fn bom(c: &CostReport) -> Vec<Value> {
             l.source.lcsc.as_deref().unwrap_or("–"),
             count(l.count),
             count(l.buy),
-            usd(l.unit_usd.unwrap()),
-            usd(l.usd.unwrap() / f64::from(c.quantity)),
+            price(l.unit_usd.unwrap()),
+            price(l.usd.unwrap() / f64::from(c.quantity)),
         ])
     };
     lines.into_iter().map(row).collect()
@@ -392,12 +409,18 @@ fn gaps(d: &Design) -> Vec<&'static str> {
 // ---------------------------------------------------------------------------
 // Waves
 
-/// Moments of a wave with their voltages: some that were recorded and some
-/// halfway to the next.
-pub fn moments(points: &[(f64, f64)]) -> Vec<(f64, f64)> {
+/// Moments of a wave, some that were recorded and some halfway to the next, with
+/// their voltages and the volts by which these change in a second.
+pub fn moments(points: &[(f64, f64)]) -> Vec<(f64, f64, f64)> {
     let step = (points.len() / 40).max(1);
-    let pairs = points.windows(2).step_by(step).filter(|w| w[1].0 > w[0].0 + 2e-9);
-    pairs.flat_map(|w| [w[0], ((w[0].0 + w[1].0) / 2.0, (w[0].1 + w[1].1) / 2.0)]).filter(|p| p.0 > 0.0).collect()
+    let around = points.windows(3).step_by(step).filter(|w| w[2].0 > w[1].0 + 2e-9 && w[1].0 > w[0].0);
+    let steep = |a: (f64, f64), b: (f64, f64)| ((b.1 - a.1) / (b.0 - a.0)).abs();
+    around
+        .flat_map(|w| {
+            let (a, b) = (steep(w[0], w[1]), steep(w[1], w[2]));
+            [(w[1].0, w[1].1, a.max(b)), ((w[1].0 + w[2].0) / 2.0, (w[1].1 + w[2].1) / 2.0, b)]
+        })
+        .collect()
 }
 
 // ---------------------------------------------------------------------------
@@ -475,7 +498,24 @@ pub fn places(s: &Show, page: &Path, screens: Vec<Value>) -> Value {
             }
         }
     }
-    json!({ "page": page, "parts": parts, "pads": pads, "screens": screens })
+    // Places of the board itself: neither in a hole nor at the edge.
+    let (w, h) = (d.board.width_mm, d.board.height_mm);
+    let mut grid = Vec::new();
+    for i in 1..(2.0 * w) as i32 {
+        for k in 1..(2.0 * h) as i32 {
+            let at = (f64::from(i) / 2.0, f64::from(k) / 2.0);
+            let corner = |v: f64, size: f64| (d.board.corner_mm - v.min(size - v)).max(0.0);
+            let inside = at.0 > 0.9
+                && at.1 > 0.9
+                && at.0 < w - 0.9
+                && at.1 < h - 0.9
+                && corner(at.0, w).hypot(corner(at.1, h)) < d.board.corner_mm - 0.9;
+            if inside && holes.iter().all(|h| h.shape.distance_to(at) > 0.9) {
+                grid.push(at);
+            }
+        }
+    }
+    json!({ "page": page, "parts": parts, "pads": pads, "grid": grid, "screens": screens })
 }
 
 /// What `hands` in browser.js touches.

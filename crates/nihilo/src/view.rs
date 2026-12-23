@@ -16,13 +16,14 @@ use crate::stages::{Sound, laid_out, sound};
 use crate::{Context, Done, Outcome};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
-use nihilo_lab::{Watch, simulate};
+use nihilo_lab::Watch;
 use nihilo_lang::Project;
 use nihilo_mech::{Enclosure, Solid, enclosure};
-use nihilo_native::{RunOptions, build};
+use nihilo_native::{RunOptions, Session, SessionOptions, build, run_scenario};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::path::Path;
+use std::sync::atomic::Ordering;
 
 /// The page inside a package, and the page that people open.
 pub const IN_PACKAGE: &str = "report/view.html";
@@ -213,7 +214,7 @@ fn nothing(d: &Design) -> Scene<'_> {
 fn draft(s: Sound, w: &mut Watch) -> Done {
     let d = &s.design;
     let mut found = Diags::default();
-    let runs = take(played(&s, w), &mut found).unwrap_or_default();
+    let runs = played(&s, &mut found, w);
     found.extend(nihilo_native::findings(d, &runs));
     let layout = take(laid_out(&s, &LayoutOptions::default(), w), &mut found);
     let (mut printed_parts, mut physics, mut cost) = (None, None, None);
@@ -235,6 +236,9 @@ fn draft(s: Sound, w: &mut Watch) -> Done {
         physics = Some(p);
     }
     found.extend(Diags(cost.iter().filter_map(|c| too_dear(d, c)).collect()));
+    if w.cancel.load(Ordering::Relaxed) {
+        return Err(Diag::error("T011", "interrupted").into());
+    }
 
     let mut all = s.diags.clone();
     all.extend(found.clone());
@@ -255,17 +259,29 @@ fn take<T>(r: Result<T, Diags>, found: &mut Diags) -> Option<T> {
     r.map_err(|diags| found.extend(diags)).ok()
 }
 
-/// All scenarios with coarse tolerances.
-fn played(s: &Sound, w: &mut Watch) -> Result<Vec<SimReport>, Diags> {
+/// All scenarios with coarse tolerances. A simulation that breaks down does not
+/// take away what the others have shown.
+fn played(s: &Sound, found: &mut Diags, w: &mut Watch) -> Vec<SimReport> {
     let d = &s.design;
     if d.scenarios.is_empty() {
         let help = "write down what the device must do; `nihilo explain language` shows how";
-        return Err(Diag::error("E040", "the device has no scenario, so nothing shows that it works").help(help).into());
+        found.push(Diag::error("E040", "the device has no scenario, so nothing shows that it works").help(help));
+        return Vec::new();
     }
     w.say("building firmware and simulator");
-    let image = build(&s.project, d)?;
-    let scenarios: Vec<&Scenario> = d.scenarios.iter().collect();
-    simulate(&image, d, &scenarios, Fidelity::Fast, &recording(d), w)
+    let Some(image) = take(build(&s.project, d), found) else { return Vec::new() };
+    let o = recording(d);
+    let run = |sc: &Scenario| {
+        let options = SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain };
+        let report = Session::start(&image, d, &options).and_then(|mut s| run_scenario(&mut s, d, sc, &o));
+        report.map_err(|e| Diags::from(Diag { message: format!("scenario `{}`: {}", sc.name, e.message), ..e }))
+    };
+    let news = |done, r: &Result<SimReport, Diags>| {
+        let r = r.as_ref().ok()?;
+        Some(format!("{done}/{}: {} {}", d.scenarios.len(), r.scenario, if r.passed { "passed" } else { "failed" }))
+    };
+    let runs = take(w.each(&d.scenarios, run, news), found).unwrap_or_default();
+    runs.into_iter().filter_map(|r| take(r, found)).collect()
 }
 
 /// Writes the page of a draft. Returns what to tell people and programs.
@@ -284,4 +300,48 @@ fn write(p: &Project, page: &[u8]) -> Result<(), Diags> {
     let failed = |path: &Path, e: std::io::Error| Diags::from(Diag::error("T001", format!("cannot write {}: {e}", path.display())));
     std::fs::create_dir_all(&dir).map_err(|e| failed(&dir, e))?;
     std::fs::write(dir.join(PAGE), page).map_err(|e| failed(&dir.join(PAGE), e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::package::Package;
+
+    #[test]
+    fn a_package_counts_only_for_its_own_source() {
+        let root = std::env::temp_dir().join(format!("nihilo-view-package-{}", std::process::id()));
+        for (name, text) in [
+            ("nihilo.toml", "[device]\nname = \"x\"\nfirmware = [\"fw/main.c\"]\n"),
+            ("nihilo.lock", ""),
+            ("hw/main.nhl", "device X { net GND ground }"),
+            ("fw/main.c", "int main(void) { }"),
+        ] {
+            std::fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
+            std::fs::write(root.join(name), text).unwrap();
+        }
+        let p = Project::load(&root).unwrap();
+        let d = nihilo_lang::compile(&p).design.unwrap();
+        let make = |files: &[(&str, &[u8])]| {
+            let mut package = Package::new(&d, &source_state(&p).unwrap());
+            files.iter().for_each(|(name, bytes)| package.add(name, "", bytes.to_vec()));
+            package.write(&p).unwrap();
+        };
+        let page = || packaged(&p).unwrap();
+        assert_eq!(page(), None, "there is no package");
+        make(&[("order.md", b"1. wait")]);
+        assert_eq!(page(), None, "the package has no page");
+        make(&[(IN_PACKAGE, b"<p>"), ("order.md", b"1. wait")]);
+        assert_eq!(page().unwrap(), b"<p>");
+
+        let order = p.build_dir().join(DIR).join("order.md");
+        std::fs::write(&order, "2. go").unwrap();
+        assert_eq!(page(), None, "a file of the package has changed");
+        std::fs::remove_file(&order).unwrap();
+        assert_eq!(page(), None, "a file of the package is gone");
+        std::fs::write(&order, "1. wait").unwrap();
+        assert!(page().is_some());
+        std::fs::write(root.join("fw/main.c"), "int main(void) { return 1; }").unwrap();
+        assert_eq!(page(), None, "the source has changed");
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }

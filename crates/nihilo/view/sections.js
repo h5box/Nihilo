@@ -47,7 +47,7 @@ function table(heads, rows, props) {
   return el("table", { class: "stack", ...props },
     el("thead", null, el("tr", null, named.map(([key, kind]) => el("th", { scope: "col", class: kind }, key && say(key))))),
     el("tbody", null, rows.map((row) => el("tr", { class: row.kind },
-      (row.cells ?? row).map((cell, i) => el("td", { class: named[i][1], "data-label": named[i][0] && words(named[i][0]) }, cell))))));
+      (row.cells ?? row).map((cell, i) => el("td", { class: named[i][1], "data-label": named[i][0] && words(named[i][0]) }, el("div", null, cell)))))));
 }
 
 /** Between parts of a sentence, and before what explains the first of them. */
@@ -95,6 +95,9 @@ function overview() {
     return n > 0 && fold(`found-${severity}`, many(text, n, { n: num(`verdict.${text}`, "count") }), findingsBetween(severity === "error" ? 0 : errors, n));
   };
   if (errors) state.open.add("found-error");
+  /** "Not worked out yet: the enclosure, the test at the factory." */
+  const listed = (list, key, prefix) => list.length > 0 &&
+    el("p", null, say(key), colon(), list.map((m, i) => [i ? (lang === "zh" ? "、" : ", ") : "", say(`${prefix}_${m}`)]), lang === "zh" ? "。" : ".");
   return el("section", { id: "overview", "aria-label": words("nav_overview") },
     el("h1", null, raw("device.name"), " ", el("small", null, raw("device.version"))),
     el("p", { class: "brief" }, raw("device.brief")),
@@ -102,38 +105,43 @@ function overview() {
       el("div", null,
         el("h2", null, say(key)),
         el("p", null, say(`${key}_why`)),
-        verdict.missing.length > 0 && el("p", null, say("missing"), colon(), verdict.missing.map((m, i) => [i ? (lang === "zh" ? "、" : ", ") : "", say(`stage_${m}`)]), lang === "zh" ? "。" : "."),
+        listed(verdict.broken, "unkept", "unkept"), listed(verdict.missing, "missing", "stage"),
         list("error", "errors"), list("warning", "warnings"))),
     el("div", { class: "tiles" },
-      tile("cost", "cost", facts.cost && {
-        value: num("facts.cost.each_usd", "usd"), limit: limit("facts.cost.limit_usd", "usd"), bar: [facts.cost.each_usd, facts.cost.limit_usd],
-        note: many("cost_lot", facts.cost.quantity, { lot: num("facts.cost.lot_usd", "usd"), n: num("facts.cost.quantity", "count") }), wide: true,
-      }, "cost_each"),
-      tile("device", "size", {
-        value: box("facts.size.mm"), limit: facts.size.limit_mm ? say("limit", { limit: box("facts.size.limit_mm") }) : say("no_limit"),
-        over: facts.size.limit_mm?.some((v, k) => facts.size.mm[k] > v + 1e-9),
-      }, facts.size.enclosed ? "size" : "size_board"),
-      tile("does", "supply", facts.supply && {
-        value: num("facts.supply.avg_amps", "amps"), limit: limit("facts.supply.limit_amps", "amps"), bar: [facts.supply.avg_amps, facts.supply.limit_amps],
-        note: say("supply_note", { peak: num("facts.supply.peak_amps", "amps") }),
+      tile("cost", "cost", "cost_each", facts.cost && {
+        value: num("facts.cost.each_usd", "usd"), bar: [facts.cost.each_usd, facts.cost.limit_usd], wide: true,
+        notes: [
+          note(limit("facts.cost.limit_usd", "usd"), broken("cost")),
+          note(many("cost_lot", facts.cost.quantity, { lot: num("facts.cost.lot_usd", "usd"), n: num("facts.cost.quantity", "count") })),
+          unpriced("facts.cost.unpriced"),
+        ],
       }),
-      tile("physics", "hottest", facts.hottest && {
+      tile("device", "size", facts.size.enclosed ? "size" : "size_board", {
+        value: box("facts.size.mm"),
+        notes: [note(facts.size.limit_mm ? say("limit", { limit: box("facts.size.limit_mm") }) : say("no_limit"), broken("size"))],
+      }),
+      tile("does", "supply", "supply", facts.supply && {
+        value: num("facts.supply.avg_amps", "amps"), bar: [facts.supply.avg_amps, facts.supply.limit_amps],
+        notes: [note(limit("facts.supply.limit_amps", "amps"), broken("supply")), note(say("supply_note", { peak: num("facts.supply.peak_amps", "amps") }))],
+      }),
+      tile("physics", "heat", "hottest", facts.hottest && {
         value: num("facts.hottest.chip_c", "celsius"), bar: [facts.hottest.chip_c, facts.hottest.limit_c, facts.hottest.ambient_c],
-        limit: facts.hottest.limit_c == null ? say("no_chip_limit") : limit("facts.hottest.limit_c", "celsius"),
-        note: say("hottest_note", { part: partName(facts.hottest.part), ambient: num("facts.hottest.ambient_c", "celsius") }),
-        more: facts.tightest && say("tightest_note", {
-          part: partName(facts.tightest.part), chip: num("facts.tightest.chip_c", "celsius"), limit: num("facts.tightest.limit_c", "celsius"),
-        }),
-        over: [facts.hottest, facts.tightest].some((h) => h?.limit_c != null && h.chip_c > h.limit_c),
+        notes: [
+          note(facts.hottest.limit_c == null ? say("no_chip_limit") : limit("facts.hottest.limit_c", "celsius"), tooWarm(facts.hottest)),
+          note(say("hottest_note", { part: partName(facts.hottest.part), ambient: num("facts.hottest.ambient_c", "celsius") })),
+          facts.tightest && note(say("tightest_note", {
+            part: partName(facts.tightest.part), chip: num("facts.tightest.chip_c", "celsius"), limit: num("facts.tightest.limit_c", "celsius"),
+          }), tooWarm(facts.tightest)),
+        ],
       }),
-      tile("does", "promises", facts.promises && {
-        value: share("facts.promises"), done: facts.promises.good === facts.promises.all,
-        note: many("promises_note", runs.length, { n: el("span", { class: "n", "data-count": "runs" }, plain(runs.length)) }),
+      tile("does", "promises", "promises", facts.promises && {
+        value: share("facts.promises"), all: true,
+        notes: [note(many("promises_note", runs.length, { n: el("span", { class: "n", "data-count": "runs" }, plain(runs.length)) }))],
       }),
-      tile("attacks", "attacks", facts.attacks && { value: share("facts.attacks"), done: facts.attacks.good === facts.attacks.all, note: say("attacks_note") }),
-      tile("test", "mistakes", facts.test && {
+      tile("attacks", "attacks", "attacks", facts.attacks && { value: share("facts.attacks"), all: true, notes: [note(say("attacks_note"))] }),
+      tile("test", "mistakes", "mistakes", facts.test && {
         value: num("facts.test.percent", "percent"),
-        note: say("mistakes_note", { good: num("facts.test.good", "count"), all: num("facts.test.all", "count") }),
+        notes: [note(say("mistakes_note", { good: num("facts.test.good", "count"), all: num("facts.test.all", "count") }))],
       })));
 }
 
@@ -147,16 +155,23 @@ const limit = (path, how) => (at(path) == null ? say("no_limit") : say("limit", 
 const share = (path) => say("share", { good: num(`${path}.good`, "count"), all: num(`${path}.all`, "count") });
 const box = (path) => [0, 1, 2].map((i) => [i ? " \u00d7 " : "", num(`${path}.${i}`, "length")]).concat("\u00a0mm");
 
-function tile(target, name, fact, title = name) {
-  const over = fact?.over ?? (fact?.bar?.[1] != null && fact.bar[0] > fact.bar[1]);
-  const bad = over || fact?.done === false;
+/** Whether a limit or promise does not hold. */
+const broken = (what) => DATA.verdict.broken.includes(what);
+const tooWarm = (h) => h.limit_c != null && h.chip_c > h.limit_c;
+/** What a value is held against, with a mark if it does not hold. */
+const bound = (text, over, kind = "") => el("span", { class: `${kind} ${over ? "bad" : "muted"}` }, over && [icon("bad"), " "], text, over && [comma(), say("over")]);
+const note = (text, over) => bound(text, over, "note");
+
+/** What a sum of money lacks. */
+const unpriced = (path) => at(path) > 0 && el("span", { class: "note" }, icon("warning"), " ", many("unpriced", at(path), { n: num(path, "count") }));
+
+/** A key figure, which leads to the section that explains it. */
+function tile(target, name, title, fact) {
   return el("a", { class: `tile${fact?.wide ? " wide" : ""}${name === "size" ? " long" : ""}`, href: `#${target}` },
     el("span", { class: "label" }, say(title)),
-    el("span", { class: "value" }, fact ? fact.value : "\u2013", bad && icon("bad"), fact?.done && icon("good")),
+    el("span", { class: "value" }, fact ? fact.value : "\u2013", fact?.all && icon(broken(name) ? "bad" : "good")),
     fact?.bar && meter(...fact.bar),
-    fact?.limit && el("span", { class: `note${over ? " bad" : ""}` }, fact.limit, over && [comma(), say("over")]),
-    (!fact || fact.note) && el("span", { class: "note" }, fact ? fact.note : say("unknown")),
-    fact?.more && el("span", { class: "note" }, fact.more));
+    fact ? fact.notes : note(say("unknown")));
 }
 
 // ---------------------------------------------------------------------------
@@ -291,7 +306,7 @@ function partCard(id) {
     p.about && el("p", { class: "muted" }, raw(`${path}.about`)),
     el("dl", null,
       !bare && row("price", p.usd == null ? say("price_unknown") : num(`${path}.usd`, "usd")),
-      p.heat && row("chip_heat", num(`${path}.heat.chip_c`, "celsius"), p.heat.limit_c != null && [" ", el("span", { class: "muted small" }, brackets(limit(`${path}.heat.limit_c`, "celsius")))]),
+      p.heat && row("chip_heat", num(`${path}.heat.chip_c`, "celsius"), p.heat.limit_c != null && [" ", bound(brackets(limit(`${path}.heat.limit_c`, "celsius")), tooWarm(p.heat), "small")]),
       p.heat && row("board_heat", num(`${path}.heat.board_c`, "celsius")),
       p.heat?.watts > 0 && row("watts", num(`${path}.heat.watts`, "watts")),
       !bare && p.mpn && row("number", raw(`${path}.maker`), " ", raw(`${path}.mpn`)),
@@ -311,10 +326,13 @@ function flatBoard() {
     const [w, h] = [board.width + 2 * board.margin, board.height + 2 * board.margin];
     // The lower side is shown as if the board were turned over.
     const x = (v) => (above ? v : board.width - v) + board.margin;
-    const outlines = DATA.parts.map((p, i) => p.outline && p.below !== above && svg("polygon", {
+    // Large parts first, so that one can point at the small ones beside and below.
+    const size = ({ outline: [a, b, c] }) => Math.hypot(b[0] - a[0], b[1] - a[1]) * Math.hypot(c[0] - b[0], c[1] - b[1]);
+    const here = DATA.parts.map((p, i) => [p, i]).filter(([p]) => p.outline && p.below !== above).sort(([a], [b]) => size(b) - size(a));
+    const outlines = here.map(([p, i]) => svg("polygon", {
       points: p.outline.map(([px, py]) => `${x(px)},${board.height - py + board.margin}`).join(" "),
       "data-part": i, class: i === state.part ? "chosen" : null, on: { click: () => choosePart(i) },
-    }, svg("title", null, visible(p.path))));
+    }, svg("title", { "data-text": `parts.${i}.path` }, visible(p.path))));
     const image = el("img", { src: PICTURES[above ? "board-top" : "board-bottom"].src, alt: words(above ? "from_above" : "from_below") });
     put(picture, image, svg("svg", { viewBox: `0 0 ${w} ${h}` }, outlines));
   };
@@ -526,12 +544,13 @@ function promiseText(p, path) {
 }
 
 function energyCard() {
-  const { firmware } = deviceRun();
+  const { firmware, supply } = deviceRun();
+  const [used, most] = [supply.avg_amps, DATA.facts.supply?.limit_amps];
   const path = devicePath();
   return card(el("h3", null, say("draws")),
     el("p", null, say("draws_note", { avg: num(`${path}.supply.avg_amps`, "amps"), peak: num(`${path}.supply.peak_amps`, "amps") })),
-    meter(deviceRun().supply.avg_amps, DATA.facts.supply?.limit_amps),
-    DATA.facts.supply?.limit_amps != null && el("p", { class: "muted small" }, limit("facts.supply.limit_amps", "amps")),
+    meter(used, most),
+    most != null && el("p", { class: "small" }, bound(limit("facts.supply.limit_amps", "amps"), used > most)),
     firmware && [el("h3", null, say("program")), el("p", null, say("program_note", {
       busy: el("span", { class: "n", "data-from": `${path}.firmware.busy`, "data-scale": 100 }, SHOW.percent(100 * firmware.busy)),
       flash: num(`${path}.firmware.flash_bytes`, "bytes"), flash_total: num(`${path}.firmware.flash_total`, "bytes"),
@@ -651,15 +670,15 @@ function eyesView() {
       const role = wires.find((w) => w.net === e.net)?.role;
       return el("figure", { class: "card" }, el("figcaption", null, netName(e.net), " ", el("span", { class: "muted" }, role && say(`role_${role}`))), eyePicture(e, path),
         el("p", { class: "muted small" },
-          say(e.drawn < e.edges ? "eye_note_some" : "eye_note", { n: num(`${path}.edges`, "count"), drawn: num(`${path}.drawn`, "count") }), comma(),
+          say("eye_note", { n: num(`${path}.edges`, "count") }), comma(),
           say("eye_bit", { bit: num(`${path}.bit_seconds`, "seconds") })));
     }))];
 }
 
 function edgesView() {
   if (!DATA.edges.length) return null;
-  const margin = (path) => [num(path, "volts"), at(path) <= 0 && icon("bad")];
-  const time = (path, most) => [num(path, "seconds"), most != null && at(path) > most && icon("bad")];
+  const margin = (path) => [at(path) <= 0 && icon("bad"), num(path, "volts")];
+  const time = (path, most) => [most != null && at(path) > most && icon("bad"), num(path, "seconds")];
   return [
     el("h3", null, say("edges_title")), el("p", { class: "intro" }, say("edges_intro")),
     card(table([["signal"], ["rise", "r"], ["fall", "r"], ["allowed", "r"], ["reserve_high", "r"], ["reserve_low", "r"]], DATA.edges.map((e, i) => [
@@ -687,9 +706,9 @@ function heatView() {
     const h = parts[id].heat;
     const path = `parts.${id}.heat`;
     return [
-      [partName(id), " ", el("span", { class: "muted" }, say(`class_${parts[id].class}`))], num(`${path}.watts`, "watts"), num(`${path}.chip_c`, "celsius"),
+      [partName(id), " ", el("span", { class: "muted" }, say(`class_${parts[id].class}`))], num(`${path}.watts`, "watts"), [tooWarm(h) && icon("bad"), num(`${path}.chip_c`, "celsius")],
       h.limit_c == null ? el("span", { class: "muted" }, say("none_stated")) : num(`${path}.limit_c`, "celsius"),
-      [meter(h.chip_c, h.limit_c, heat.ambient_c), h.limit_c != null && h.chip_c > h.limit_c && icon("bad")],
+      meter(h.chip_c, h.limit_c, heat.ambient_c),
     ];
   };
   const heads = [["part"], ["makes", "r"], ["chip", "r"], ["limit_head", "r"], ["of_limit", "bar-cell"]];
@@ -699,7 +718,7 @@ function heatView() {
     el("h3", null, say("heat_title"), " ", estimate()),
     el("p", { class: "intro" }, say("heat_intro", { ambient: num("heat.ambient_c", "celsius"), inside: num("heat.inside_c", "celsius") })),
     card(
-      el("p", null, say("heat_board"), colon(), el("strong", null, num("heat.board_c", "celsius")), over && icon("bad"), " ", el("span", { class: over ? "bad" : "muted" }, brackets(limit("heat.limit_c", "celsius"))), " ",
+      el("p", null, say("heat_board"), colon(), el("strong", null, num("heat.board_c", "celsius")), " ", bound(brackets(limit("heat.limit_c", "celsius")), over), " ",
         stage && el("button", { type: "button", class: "link", on: { click: () => (showHeat(true), document.getElementById("device").scrollIntoView()) } }, say("show_on_device"))),
       few.length ? table(heads, few.map(row)) : el("p", { class: "muted" }, say("heat_none")),
       rest.length > 0 && fold("heat", say("more", { n: live(plain(rest.length)) }), table(heads, rest.map(row)))),
@@ -711,7 +730,7 @@ function railsView() {
   return [
     el("h3", null, say("rails_title"), " ", estimate()), el("p", { class: "intro" }, say(rails.length ? "rails_intro" : "rails_none")),
     rails.length > 0 && card(table([["supply_line"], ["carries", "r"], ["loses", "r"], ["at_pin"], ["reserve", "r"], ["of_limit", "bar-cell"]], rails.map((r, i) => [
-      netName(r.net), num(`rails.${i}.amps`, "amps"), [num(`rails.${i}.worst_volts`, "volts"), r.spare_volts != null && r.worst_volts > r.spare_volts && icon("bad")], raw(`rails.${i}.pin`),
+      netName(r.net), num(`rails.${i}.amps`, "amps"), [r.spare_volts != null && r.worst_volts > r.spare_volts && icon("bad"), num(`rails.${i}.worst_volts`, "volts")], raw(`rails.${i}.pin`),
       r.spare_volts == null ? el("span", { class: "muted" }, say("none_stated")) : num(`rails.${i}.spare_volts`, "volts"), meter(r.worst_volts, r.spare_volts),
     ])))];
 }
@@ -721,7 +740,7 @@ function emissionsView() {
   return [
     el("h3", null, say("emissions_title"), " ", estimate()), el("p", { class: "intro" }, say(emissions.length ? "emissions_intro" : "emissions_none")),
     emissions.length > 0 && card(table([["signal"], ["frequency", "r"], ["level", "r"], ["limit_head", "r"], ["of_limit", "bar-cell"]], emissions.map((e, i) => [
-      netName(e.net), num(`emissions.${i}.hertz`, "hertz"), [num(`emissions.${i}.dbuv_per_m`, "decibel"), e.dbuv_per_m > e.limit_dbuv_per_m && icon("bad")],
+      netName(e.net), num(`emissions.${i}.hertz`, "hertz"), [e.dbuv_per_m > e.limit_dbuv_per_m && icon("bad"), num(`emissions.${i}.dbuv_per_m`, "decibel")],
       num(`emissions.${i}.limit_dbuv_per_m`, "decibel"), meter(e.dbuv_per_m, e.limit_dbuv_per_m),
     ])))];
 }
@@ -770,13 +789,19 @@ const worse = (a, b) => ["unharmed", "recovered", "stuck", "damaged"].indexOf(a)
 // ---------------------------------------------------------------------------
 // Cost
 
+/** The names that the cost report uses, in words for everybody; `undefined` for
+ *  one that is new. */
+function costName(what) {
+  const key = what === null ? "cost_parts" : `cost_of_${what.toLowerCase().replace(/\W+/g, "_")}`;
+  return key in TEXTS.en ? say(key) : undefined;
+}
+
 function costSection() {
   const { cost, parts } = DATA;
   if (!cost) return section("cost", "cost_title", null, empty("cost_none"));
-  const over = cost.limit_usd != null && cost.each_usd > cost.limit_usd;
   const most = Math.max(...cost.items.map((x) => x.usd), 1e-9);
   const item = (x, i) => el("li", null,
-    el("span", { class: "label" }, x.what === null ? say("cost_parts") : raw(`cost.items.${i}.what`)),
+    el("span", { class: "label" }, costName(x.what) ?? raw(`cost.items.${i}.what`)),
     el("span", { class: "bar-track" }, el("i", { style: { width: `${(100 * x.usd) / most}%` } })),
     el("span", { class: "value" }, num(`cost.items.${i}.usd`, "usd")),
     el("span", { class: "muted share" }, num(`cost.items.${i}.percent`, "percent")),
@@ -786,16 +811,17 @@ function costSection() {
     return { cells: [
       l.refdes.map((_, k) => [k ? ", " : "", raw(`${path}.refdes.${k}`)]),
       [raw(`${path}.description`), l.text && [" ", el("strong", null, raw(`${path}.text`))], l.source.by_hand && [" ", el("span", { class: "badge" }, say("hand_mark"))]],
-      [raw(`${path}.source.maker`), " ", raw(`${path}.source.mpn`)],
-      l.source.lcsc ? raw(`${path}.source.lcsc`) : "\u2013",
+      [raw(`${path}.source.maker`), " ", raw(`${path}.source.mpn`, { class: "whole" })],
+      l.source.lcsc ? raw(`${path}.source.lcsc`, { class: "whole" }) : "\u2013",
       num(`${path}.count`, "count"), num(`${path}.buy`, "count"),
-      l.unit_usd == null ? el("span", { class: "bad" }, say("unknown_price")) : num(`${path}.unit_usd`, "usd"),
-      l.each_usd == null ? "\u2013" : num(`${path}.each_usd`, "usd"),
+      l.unit_usd == null ? el("span", { class: "bad" }, say("unknown_price")) : num(`${path}.unit_usd`, "price"),
+      l.each_usd == null ? "\u2013" : num(`${path}.each_usd`, "price"),
     ] };
   };
   return section("cost", "cost_title", many("cost_intro", cost.quantity, { n: num("cost.quantity", "count") }),
     card(
-      el("p", { class: "sum" }, el("strong", { class: "big" }, num("cost.each_usd", "usd")), over && icon("bad"), " ", el("span", { class: over ? "bad" : "muted" }, limit("cost.limit_usd", "usd"), over && [comma(), say("over")])),
+      el("p", { class: "sum" }, el("strong", { class: "big" }, num("cost.each_usd", "usd")), " ", bound(limit("cost.limit_usd", "usd"), broken("cost"))),
+      cost.unpriced > 0 && el("p", null, unpriced("cost.unpriced")),
       el("ul", { class: "bars" }, cost.items.map(item)),
       el("p", { class: "muted small" }, say("cost_not"), " ", cost.as_of && say("as_of", { day: num("cost.as_of", "day") }))),
     el("h3", null, say("bom_title")),

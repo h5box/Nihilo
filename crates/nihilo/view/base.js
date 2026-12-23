@@ -78,12 +78,15 @@ function si(value, unit, digits = 3) {
 
 const SHOW = {
   count: (v) => plain(v),
-  usd: (v) => {
-    const digits = Math.abs(v) < 0.1 && v !== 0 ? 4 : 2;
-    return plain(v, { style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits });
+  usd: (v) => plain(v, { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: Math.abs(v) < 0.1 ? 4 : 2 }),
+  /** The same in a column, where digits stand under each other. */
+  price: (v) => plain(v, { style: "currency", currency: "USD", minimumFractionDigits: Math.abs(v) < 0.1 ? 4 : 2, maximumFractionDigits: Math.abs(v) < 0.1 ? 4 : 2 }),
+  /** Rounded down near the end: 99.97 % is not everything. */
+  percent: (v) => {
+    const [value, digits] = v > 99 && v < 100 ? [Math.floor(v * 10) / 10, { maximumFractionDigits: 1 }]
+      : [v, v < 1 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: v < 10 ? 1 : 0 }];
+    return `${plain(value, digits)}\u00a0%`;
   },
-  /** Rounded down: 99.97 % is not everything. */
-  percent: (v) => `${plain(v > 99 && v < 100 ? Math.floor(v * 10) / 10 : v, { maximumFractionDigits: v > 99 || v < 10 ? 1 : 0 })}\u00a0%`,
   length: (v) => plain(v, { maximumFractionDigits: 1 }),
   celsius: (v) => `${plain(v, { maximumFractionDigits: 1 })}\u00a0\u00b0C`,
   amps: (v) => si(v, "A"),

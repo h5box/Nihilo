@@ -218,10 +218,8 @@ pub fn period(points: &[Point], l: Levels) -> Option<f64> {
     gaps.get(gaps.len() / 2).copied().filter(|g| *g > 0.0)
 }
 
-const COLUMNS: usize = 400;
-const ROWS: usize = 200;
-/// Edges laid over each other at most. More change nothing one could see.
-const MOST_EDGES: usize = 50_000;
+const COLUMNS: usize = 800;
+const ROWS: usize = 400;
 
 /// All edges of a net laid over each other.
 #[derive(Clone, Debug, Serialize)]
@@ -237,9 +235,8 @@ pub struct Eye {
     /// Per cell, lowest row first, how many edges run through it: 0 for none, 255
     /// for the most, evenly by the logarithm.
     pub cells: String,
-    /// Edges seen, and how many of them are in the picture.
+    /// Edges in the picture.
     pub edges: usize,
-    pub drawn: usize,
     #[serde(flatten)]
     pub levels: Levels,
 }
@@ -251,46 +248,87 @@ pub fn eye<'a>(net: NetId, waves: impl Iterator<Item = &'a Wave> + Clone, bit: f
         return None;
     }
     let (low, high) = all.iter().map(|(p, _)| range(p)).fold((f64::INFINITY, f64::NEG_INFINITY), |a, b| (a.0.min(b.0), a.1.max(b.1)));
-    let edge = ((high - low) * 0.05).max(1e-3);
-    let (from, to) = (low - edge, high + edge);
-    let row = |v: f64| ((v - from) / (to - from) * ROWS as f64) as usize;
-    // Every edge adds one from the lowest to the highest row it covers in a
-    // column: written down as the change from row to row.
-    let mut change = vec![[0i32; ROWS + 1]; COLUMNS];
-    let every = total.div_ceil(MOST_EDGES);
-    let mut drawn = 0;
+    let border = ((high - low) * 0.05).max(1e-3);
+    let (from, to) = (low - border, high + border);
+    let mut cells = Cells::new(from, to);
     for (points, edges) in &all {
-        for e in edges.iter().step_by(every) {
-            drawn += 1;
-            let start = e.at - bit / 2.0;
-            let mut i = points[..=e.index].partition_point(|p| p.0 <= start).saturating_sub(1);
-            let mut last = value(points, i, start);
-            for (c, column) in change.iter_mut().enumerate() {
-                let end = start + 2.0 * bit * (c + 1) as f64 / COLUMNS as f64;
-                let (mut a, mut b) = (last, last);
-                while i + 1 < points.len() && points[i + 1].0 <= end {
-                    i += 1;
-                    (a, b) = (a.min(points[i].1), b.max(points[i].1));
+        for e in edges {
+            cells.trace(points, e, bit);
+        }
+    }
+    let (columns, rows, cells) = (COLUMNS, ROWS, blob(&cells.shades()));
+    Some(Eye { net, bit_seconds: bit, from_volts: from, to_volts: to, columns, rows, cells, edges: total, levels })
+}
+
+/// How many edges run through each cell. Every edge counts once from the lowest
+/// to the highest row that it covers in a column. Written down are the corners
+/// of rectangles, because a line rests most of the time.
+struct Cells {
+    corners: Vec<i32>,
+    from: f64,
+    per_volt: f64,
+}
+
+impl Cells {
+    fn new(from: f64, to: f64) -> Cells {
+        Cells { corners: vec![0; (COLUMNS + 1) * (ROWS + 1)], from, per_volt: ROWS as f64 / (to - from) }
+    }
+
+    /// Columns `c0` up to but not including `c1`, all rows between two voltages.
+    fn add(&mut self, (c0, c1): (usize, usize), (low, high): (f64, f64)) {
+        let row = |v: f64| ((v - self.from) * self.per_volt) as usize;
+        let (r0, r1) = (row(low), row(high) + 1);
+        for (c, r, n) in [(c0, r0, 1), (c0, r1, -1), (c1, r0, -1), (c1, r1, 1)] {
+            self.corners[r * (COLUMNS + 1) + c] += n;
+        }
+    }
+
+    fn trace(&mut self, points: &[Point], e: &Edge, bit: f64) {
+        let start = e.at - bit / 2.0;
+        let border = |c: usize| start + 2.0 * bit * c as f64 / COLUMNS as f64;
+        let mut i = points[..=e.index].partition_point(|p| p.0 <= start).saturating_sub(1);
+        let mut last = value(points, i, start);
+        let mut c = 0;
+        while c < COLUMNS {
+            let resting = points.get(i + 1).is_none_or(|next| next.1 == last && points[i].1 == last);
+            let next = points.get(i + 1).map_or(f64::INFINITY, |p| p.0);
+            if resting && border(c + 1) < next {
+                // The columns that end before the next point.
+                let mut end = (((next - start) / (2.0 * bit) * COLUMNS as f64).min(COLUMNS as f64) as usize).max(c + 1);
+                while end > c + 1 && border(end) >= next {
+                    end -= 1;
                 }
-                last = value(points, i, end);
-                (a, b) = (a.min(last), b.max(last));
-                column[row(a)] += 1;
-                column[row(b) + 1] -= 1;
+                self.add((c, end), (last, last));
+                c = end;
+                continue;
             }
+            let (mut low, mut high) = (last, last);
+            while points.get(i + 1).is_some_and(|p| p.0 <= border(c + 1)) {
+                i += 1;
+                (low, high) = (low.min(points[i].1), high.max(points[i].1));
+            }
+            last = value(points, i, border(c + 1));
+            self.add((c, c + 1), (low.min(last), high.max(last)));
+            c += 1;
         }
     }
-    let mut count = vec![0i32; ROWS * COLUMNS];
-    for (c, column) in change.iter().enumerate() {
-        let mut n = 0;
-        for r in 0..ROWS {
-            n += column[r];
-            count[r * COLUMNS + c] = n;
+
+    fn counts(mut self) -> Vec<i32> {
+        let wide = COLUMNS + 1;
+        for at in 0..self.corners.len() {
+            let left = if at % wide > 0 { self.corners[at - 1] } else { 0 };
+            let below = if at >= wide { self.corners[at - wide] } else { 0 };
+            let both = if at % wide > 0 && at >= wide { self.corners[at - wide - 1] } else { 0 };
+            self.corners[at] += left + below - both;
         }
+        (0..ROWS).flat_map(|r| self.corners[r * wide..][..COLUMNS].to_vec()).collect()
     }
-    let most = f64::from(*count.iter().max().unwrap_or(&1)).ln_1p();
-    let cells: Vec<u8> = count.iter().map(|n| (f64::from(*n).ln_1p() / most * 255.0).ceil() as u8).collect();
-    let (columns, rows, cells) = (COLUMNS, ROWS, blob(&cells));
-    Some(Eye { net, bit_seconds: bit, from_volts: from, to_volts: to, columns, rows, cells, edges: total, drawn, levels })
+
+    fn shades(self) -> Vec<u8> {
+        let count = self.counts();
+        let most = f64::from(*count.iter().max().unwrap_or(&1)).ln_1p();
+        count.iter().map(|n| (f64::from(*n).ln_1p() / most * 255.0).ceil() as u8).collect()
+    }
 }
 
 /// What a receiver of 8 data bits without parity reads, and when each character
@@ -402,9 +440,51 @@ mod tests {
     fn an_open_eye() {
         let w = Wave { net: 3, points: line(&[0x55; 40], 115_200.0, 0.001) };
         let e = eye(3, std::iter::once(&w), 1.0 / 115_200.0, LOGIC).unwrap();
-        assert_eq!((e.edges, e.drawn), (400, 400));
+        assert_eq!(e.edges, 400);
         assert!(eye(4, std::iter::once(&w), 1e-5, LOGIC).is_none());
         assert_eq!(period(&w.points, LOGIC).map(|t| (t * 1e8).round()), Some(1736.0));
+    }
+
+    /// The same as `Cells`, one column of one edge after the other.
+    fn counted(points: &[Point], bit: f64, from: f64, to: f64) -> Vec<i32> {
+        let row = |v: f64| ((v - from) * (ROWS as f64 / (to - from))) as usize;
+        let mut count = vec![0; ROWS * COLUMNS];
+        for e in edges(points, LOGIC) {
+            let start = e.at - bit / 2.0;
+            let at = |t: f64| value(points, points.partition_point(|p| p.0 <= t).saturating_sub(1), t);
+            for c in 0..COLUMNS {
+                let (a, b) = (start + 2.0 * bit * c as f64 / COLUMNS as f64, start + 2.0 * bit * (c + 1) as f64 / COLUMNS as f64);
+                let inside = points.iter().filter(|p| a < p.0 && p.0 <= b).map(|p| p.1);
+                let (low, high) = inside.chain([at(a), at(b)]).fold((f64::MAX, f64::MIN), |(l, h), v| (l.min(v), h.max(v)));
+                (row(low)..=row(high)).for_each(|r| count[r * COLUMNS + c] += 1);
+            }
+        }
+        count
+    }
+
+    #[test]
+    fn eyes_count_every_edge_once_in_a_cell() {
+        // Slow and fast edges, a ripple, a spike that is shorter than a column.
+        let mut points = line(b"U3\x00", 115_200.0, 0.0001);
+        let bit = 1.0 / 115_200.0;
+        let ripple = (0..60).map(|i| (0.0002 + 0.03 * f64::from(i) * bit, 3.3 - 0.01 * f64::from(i % 7)));
+        points.extend(ripple);
+        points.extend([
+            (0.0004, 3.3),
+            (0.0004 + 0.4 * bit, 0.0),
+            (0.0004 + 0.9 * bit, 0.0),
+            (0.0004 + 0.9001 * bit, 3.0),
+            (0.0004 + 0.9002 * bit, 0.0),
+        ]);
+        points.extend([(0.0004 + 1.5 * bit, 0.0), (0.0004 + 1.6 * bit, 3.3), (0.0006, 3.3)]);
+        points.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let (from, to) = (-0.2, 3.5);
+        let mut cells = Cells::new(from, to);
+        edges(&points, LOGIC).iter().for_each(|e| cells.trace(&points, e, bit));
+        let (is, should) = (cells.counts(), counted(&points, bit, from, to));
+        let wrong: Vec<(usize, usize)> = (0..is.len()).filter(|i| is[*i] != should[*i]).map(|i| (i % COLUMNS, i / COLUMNS)).collect();
+        assert!(wrong.is_empty(), "{} cells, first {:?}", wrong.len(), &wrong[..wrong.len().min(9)]);
+        assert!(should.iter().max() > Some(&10));
     }
 
     /// A clock that is low twice as long as it is high, with a pause.
