@@ -285,7 +285,8 @@ fn more_resistance(facts: &Facts, a: Option<&Attack>, o: &Overload) -> Option<St
         (driving / (0.8 * o.limit) - driving / o.value.abs()).max(0.0)
     };
     if let Some((name, volts)) = contact(net) {
-        return Some(format!("put {} in series between {name} and {}", format_si(at_least(needed(volts)), Unit::Ohm), o.subject));
+        let ohms = format_si(at_least(needed(volts), &facts.resistors), Unit::Ohm);
+        return Some(format!("put {ohms} in series between {name} and {}", o.subject));
     }
     let resistors = d.pins_on(net).filter(|(r, _)| d.def(r.part).class == PartClass::Resistor);
     let (part, name, volts) = resistors
@@ -300,7 +301,7 @@ fn more_resistance(facts: &Facts, a: Option<&Attack>, o: &Overload) -> Option<St
         "raise {} from {} to {} or more: it limits what {name} drives into {}",
         d.parts[part].path,
         format_si(ohms, Unit::Ohm),
-        format_si(at_least(ohms + needed(volts)), Unit::Ohm),
+        format_si(at_least(ohms + needed(volts), &facts.resistors), Unit::Ohm),
         o.subject
     ))
 }
@@ -309,8 +310,21 @@ const PROTECTION: &str = "current through the protection";
 /// What protection and supply take of a voltage at a contact, roughly.
 const PROTECTION_VOLTS: f64 = 0.65;
 
-/// The next value one can buy.
-fn at_least(ohms: f64) -> f64 {
-    let all = (1..6).flat_map(|p| series::E12.into_iter().map(move |v| v * 10f64.powi(p)));
-    all.filter(|r| *r >= 0.999 * ohms).fold(f64::INFINITY, f64::min)
+/// The next value on `stock`, or the next usual one.
+fn at_least(ohms: f64, stock: &[f64]) -> f64 {
+    let enough = |r: &f64| *r >= 0.999 * ohms;
+    let usual = || (0..7).flat_map(|p| series::E12.into_iter().map(move |v| v * 10f64.powi(p))).find(enough);
+    stock.iter().copied().find(enough).or_else(usual).unwrap_or(ohms)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resistors_that_one_can_order() {
+        let stock = [470.0, 1e3, 2.2e3];
+        assert_eq!([400.0, 470.0, 480.0, 2.2e3].map(|r| at_least(r, &stock)), [470.0, 470.0, 1e3, 2.2e3]);
+        assert_eq!([at_least(2.3e3, &stock), at_least(641.0, &[])], [2.7e3, 680.0]);
+    }
 }

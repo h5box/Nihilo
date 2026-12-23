@@ -223,3 +223,19 @@ fn ripple_at_a_regulator() {
     assert_near("crest, V", high, there["high"], 0.02);
     assert_near("ripple, V", high - low, there["high"] - there["low"], 0.1);
 }
+
+/// Whoever does what the finding says is rid of it.
+#[test]
+fn advice_that_helps() {
+    const WRONG: &str = "miswire link.P3 to VBUS (5V) without supply";
+    let of = |ohms: &str| {
+        let ohms = Box::leak(format!("rrx: Res({ohms})").into_boxed_str());
+        let changes: &[(&str, &str)] = Box::leak(Box::new([("link.P3 -- trx: Smf5v0a -- GND", ""), ("rrx: Res(2.2k)", ohms)]));
+        let mut r = Case { hardware: HEALTHY, changes, defines: &[] }.attacked(&[WRONG]);
+        r.attacks.remove(0).findings.into_iter().find(|f| f.code == "R003").and_then(|f| f.help)
+    };
+    let help = of("470").expect("470 ohm are too little");
+    // 4.35 V minus what is left on the supply, over 80 % of 4 mA.
+    assert_eq!(help, "raise rrx from 470Ω to 1.5kΩ or more: it limits what link.P3 drives into mcu.PD6");
+    assert_eq!(of("1.5k"), None);
+}

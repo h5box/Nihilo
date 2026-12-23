@@ -22,10 +22,11 @@ use cable::{with_crossing, with_plugs};
 use device::Surface;
 use lists::{CATEGORIES, Facts};
 use nihilo_ir::*;
-use nihilo_lang::{Project, closest};
+use nihilo_lang::{Project, closest, describe};
 use nihilo_native::{Firmware, build_firmware, build_with};
 use proof::{OFFSETS, Proof, edges, subject};
 use stand::{BRIEF, Stand};
+use std::collections::BTreeSet;
 use std::time::Instant;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -51,7 +52,7 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
     let image = build_with(p, &wired, firmware.as_ref())?;
     w.say("watching the undisturbed device");
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
-    let crew = Crew::gather(&wired, surface, &bench, firmware.as_ref(), o.seed, w)?;
+    let crew = Crew::gather(p, &wired, surface, &bench, firmware.as_ref(), o.seed, w)?;
     let attacks = select(crew.facts.attacks(), &o.only)?;
     let mut crew = crew.ready(&bench, &attacks, w)?;
     if attacks.iter().any(|a| a.crossed) {
@@ -125,6 +126,7 @@ struct Crew<'a> {
 
 impl<'a> Crew<'a> {
     fn gather(
+        p: &Project,
         d: &'a Design,
         surface: Surface,
         bench: &impl Fn(usize, Option<PartId>) -> Bench<'a>,
@@ -157,6 +159,7 @@ impl<'a> Crew<'a> {
             stops: Vec::new(),
             events: Vec::new(),
             commands: firmware.map_or(Vec::new(), |f| commands(d, &f.image)),
+            resistors: resistors(p, d),
             pressed: Vec::new(),
             surface,
             seed,
@@ -436,6 +439,20 @@ fn silent(d: &Design) -> Scenario {
         expects: Vec::new(),
         origin: None,
     }
+}
+
+/// Values of the resistors on stock, of the types the device already uses.
+fn resistors(p: &Project, d: &Design) -> Vec<f64> {
+    let types = d.real_parts().map(|(id, _)| d.def(id)).filter(|def| def.class == PartClass::Resistor);
+    let types: BTreeSet<(&str, &str)> = types.map(|def| (def.package.as_str(), def.name.as_str())).collect();
+    let mut out = Vec::new();
+    for (package, name) in types {
+        let Ok(info) = describe(p, package) else { continue };
+        let values = info.parts.iter().filter(|x| x.def.name == name).flat_map(|x| &x.values);
+        out.extend(values.filter_map(|v| Some(Quantity::parse(v).ok()?.value)));
+    }
+    out.sort_by(f64::total_cmp);
+    out
 }
 
 /// Words the firmware may listen to: what scenarios send, and what looks like a

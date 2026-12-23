@@ -318,13 +318,10 @@ impl<'a> Stand<'a> {
                 seen.faults.push(l.clone());
             }
         }
-        // No level is promised while the supply moves. When it comes up, or goes and comes
-        // back, every pin passes through the levels in between.
-        let moves = rails(d).any(|(net, _, nominal)| n.nets[net].min_volts < 0.9 * nominal);
-        let usual = if moves { 2 } else { 0 };
-        // A pin on nothing has no level either.
+        // No level is promised while the supply is out of its range, and a pin on nothing
+        // has none.
         let connected = |p: &PinStress| d.parts[p.pin.part].pins[p.pin.pin].is_some_and(|net| d.nets[net].pins.len() > 1);
-        for p in n.pins.iter().filter(|p| p.doubtful > usual && !a.moves_supply() && connected(p)) {
+        for p in n.pins.iter().filter(|p| p.doubtful > 0 && !a.moves_supply() && connected(p)) {
             match seen.doubts.iter_mut().find(|(pin, _)| *pin == p.pin) {
                 Some((_, count)) => *count += p.doubtful,
                 None => seen.doubts.push((p.pin, p.doubtful)),

@@ -38,6 +38,8 @@ pub struct Facts<'a> {
     pub events: Vec<f64>,
     /// What the firmware understands, as far as one can see.
     pub commands: Vec<Vec<u8>>,
+    /// Resistors one can order, ohms, in ascending order.
+    pub resistors: Vec<f64>,
     /// Buttons that a scenario presses, with its name and length.
     pub pressed: Vec<(PartId, String, f64)>,
     pub seed: u64,
