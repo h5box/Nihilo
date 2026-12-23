@@ -354,6 +354,7 @@ mod tests {
             }
         }
     }
+
     /// Two tracks that leave a pad side by side do not end up on each other.
     #[test]
     fn neighbours_stay_apart() {
