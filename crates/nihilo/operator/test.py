@@ -67,9 +67,9 @@ LANG = 0  # 0 English, 1 Chinese
 TEXT = {
     "title": ("Production test of {device} {version}", "{device} {version} 出厂测试"),
     "length": ("{steps} steps, about {seconds:.0f} seconds for a good board.", "共 {steps} 步，合格的板子约需 {seconds:.0f} 秒。"),
-    "need": ("On the table you need: {things}.", "工位上需要：{things}。"),
+    "need": ("On the table you need:", "工位上需要："),
     "need_jig": ("the jig", "测试治具"),
-    "need_supply": ("a supply set to {volts}, current limit {amps}", "直流电源，调到 {volts}，限流 {amps}"),
+    "need_supply": ("a power supply that gives {volts} and can limit its current to {amps}", "可调到 {volts}、可限流到 {amps} 的直流电源"),
     "need_meter": ("a multimeter", "万用表"),
     "need_low_ohms": (
         "a multimeter that measures ohms with less than 0.3 V (test.py --help tells how to find out)",
@@ -104,7 +104,7 @@ TEXT = {
     "name_measure_supply_amps": ("", "电源电流"),
     "name_power": ("", "{net} 上电"),
     "name_flash": ("", "烧录固件"),
-    "name_expect": ("", "板子发来的信息"),
+    "name_expect": ("what the board says", "板子发来的信息"),
     "name_send": ("", "向板子发送信息"),
     "name_operator": ("do and look", "操作与观察"),
     "ohms": ("Meter to ohms. Red to {contact} ({net}), black to {ground}.", "万用表打到电阻档。红表笔接 {contact}（{net}），黑表笔接 {ground}。"),
@@ -123,8 +123,8 @@ TEXT = {
     "good": ("good: {value}", "正常：{value}"),
     "bad": ("{value}; good is {range}", "{value}；正常范围 {range}"),
     "measure_again": (
-        "{value} is not within {range}. Press the contacts on and measure once more (Enter if it still shows the same): ",
-        "{value} 不在 {range} 之内。请压紧表笔再测一次（读数没变就直接回车）：",
+        "{value} is not within {range}. See that the board sits right and the leads touch, and measure once more (Enter if it still shows the same): ",
+        "{value} 不在 {range} 之内。请确认板子放正、表笔接触良好，再测一次（读数没变就直接回车）：",
     ),
     "power": ("Set the supply to {volts} and its current limit to {amps}. + to {contact} ({net}), - to {ground}. Switch it on.", "电源调到 {volts}，限流 {amps}。正极接 {contact}（{net}），负极接 {ground}。打开电源。"),
     "ask_power": ("Does it stay at {volts}? (y/n): ", "电压是否稳定在 {volts}？(y/n)："),
@@ -154,7 +154,7 @@ TEXT = {
     "sure": ("Wait a moment and look once more. Is it so now? (y/n): ", "请稍等再看一次。现在正常了吗？(y/n)："),
     "off": ("Switch the supply off and take the board out.", "关掉电源，取出板子。"),
     "out": ("Take the board out.", "取出板子。"),
-    "pass": ("Board {serial} is good. {seconds:.0f} seconds.", "板子 {serial} 合格。用时 {seconds:.0f} 秒。"),
+    "pass": ("Board {serial} is good. It took {seconds:.0f} s.", "板子 {serial} 合格。用时 {seconds:.0f} 秒。"),
     "fail": ("Board {serial} is bad. Step {n}, {name}: {why}.", "板子 {serial} 不合格。第 {n} 步，{name}：{why}。"),
     "aside": ("Put it with the bad ones.", "请放入不良品箱。"),
     "hints": ("Boards with one of these mistakes fail here. Look there first:", "出现以下问题的板子会在这一步失败，请先检查："),
@@ -334,8 +334,9 @@ class Plan:
     def name(self, i):
         """Name of a step for the operator."""
         a = self.actions[i]
-        # Some are called like the first words of the question that follows.
-        if LANG == 0 and not a.get("prompt", "").startswith(self.title(i)):
+        # Some have the title of the first words of the question that follows, others
+        # a pattern in it that only this program understands.
+        if LANG == 0 and a["do"] != "expect" and not a.get("prompt", "").startswith(self.title(i)):
             return self.title(i)
         net = a.get("from", a.get("net"))
         return say("name_" + a["do"], net="" if net is None else self.nets[net])
@@ -732,7 +733,8 @@ class Bench:
                     return value
             except ValueError:
                 pass
-            print("    " + say("not_number", text=text))
+            if text:
+                print("    " + say("not_number", text=text))
             print("    " + say("help_number"))
 
     def power(self, a, _step):
@@ -1024,7 +1026,7 @@ class Test:
                 self.note(i, lines[-1] if lines else "")
                 if not lines:
                     raise Verdict(say("expect_none", seconds=a["within_seconds"]))
-                raise Verdict(say("expect_other", text=a["text"], line=lines[-1]))
+                raise Verdict(say("expect_other", text=a["text"].replace("{}", "..") if ranges else a["text"], line=lines[-1]))
             time.sleep(0.02)
         numbers, start, stop = found
         self.read_to += stop
@@ -1209,7 +1211,9 @@ def introduce(plan, practice):
         things.append(say("need_serial_volts" if volts else "need_serial", baud=data["serial"]["baud"], volts=show(volts or 0, "V")))
     if any("hair dryer" in a["prompt"] for a in plan.does("operator")):
         things.append(say("need_hot"))
-    print(say("need", things=("、" if LANG else ", ").join(things)))
+    print(say("need"))
+    for thing in things:
+        print("  - " + thing)
     print("\n" + say("picture"))
     print(picture(plan))
     below = [p["name"] for p in data["probes"] if p["from_below"]]
