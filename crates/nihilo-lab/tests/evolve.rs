@@ -265,7 +265,7 @@ impl Space {
             values.push(q.value);
         }
         let mut p = self.p.clone();
-        p.overlay.insert("hw/main.nhl".into(), text.into());
+        p.overlay.insert("hw/main.nhl".into(), text);
         let c = compile(&p);
         let d = c.design.filter(|_| !c.diags.has_errors())?;
         if nihilo_check::check(&d).has_errors() {
