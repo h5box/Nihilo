@@ -3,7 +3,7 @@
 use crate::device::{foot, show};
 use crate::{Mesh, Solid};
 use nihilo_geom::exact::{self, Area, circle, polygon};
-use nihilo_geom::{Point, bounds, contains, edges, grow, subtract};
+use nihilo_geom::{Point, Rect, bounds, contains, edges, grow, subtract};
 use nihilo_ir::Polygon;
 
 /// Thinnest wall: two passes of the nozzle.
@@ -69,6 +69,10 @@ pub fn fault(s: &Solid, bed: Bed) -> Option<Fault> {
         return Some(Fault { kind: Kind::Touch, at: low });
     }
     let layers: Vec<(f64, f64, Vec<Polygon>)> = s.layers().iter().map(|l| (l.from, l.to, polygons(&l.area))).collect();
+    let touch = layers.iter().find_map(|(from, to, a)| closest(a.iter().flat_map(rings), SLACK_MM).map(|p| [p.0, p.1, (from + to) / 2.0]));
+    if let Some(at) = touch {
+        return Some(Fault { kind: Kind::Touch, at });
+    }
     let thin = layers.iter().find_map(|(from, to, a)| thin(a).map(|p| [p.0, p.1, (from + to) / 2.0]));
     if let Some(at) = thin.or_else(|| shallow(&layers)) {
         return Some(Fault { kind: Kind::Thin, at });
@@ -137,7 +141,8 @@ fn thin(a: &[Polygon]) -> Option<Point> {
     let rest: Vec<Polygon> = rest.into_iter().filter(far).collect();
     somewhere(&rest).or_else(|| {
         let whole = core.len() == a.len() && holes(&core) == holes(a);
-        if whole { None } else { closest(a.iter().flat_map(rings)).or(closest(core.iter().flat_map(rings))) }
+        let narrowest = |a: &[Polygon]| closest(a.iter().flat_map(rings), WALL_MM);
+        if whole { None } else { narrowest(a).or(narrowest(&core)) }
     })
 }
 
@@ -145,13 +150,13 @@ fn rings(p: &Polygon) -> impl Iterator<Item = &Vec<Point>> {
     std::iter::once(&p.outer).chain(&p.holes)
 }
 
-/// The middle of the narrowest place between two rings, if it is too narrow.
-fn closest<'a>(rings: impl Iterator<Item = &'a Vec<Point>>) -> Option<Point> {
-    let rings: Vec<_> = rings.collect();
+/// The middle of the narrowest place between two rings, if it is narrower than `limit`.
+fn closest<'a>(rings: impl Iterator<Item = &'a Vec<Point>>, limit: f64) -> Option<Point> {
+    let rings: Vec<(Rect, &Vec<Point>)> = rings.filter_map(|r| Some((Rect::around(r.iter().copied())?, r))).collect();
     let sides = |r: &'a Vec<Point>| (0..r.len()).map(move |i| (r[i], r[(i + 1) % r.len()]));
-    let mut best = (WALL_MM, None);
-    for (i, a) in rings.iter().enumerate() {
-        for b in &rings[i + 1..] {
+    let mut best = (limit, None);
+    for (i, (around, a)) in rings.iter().enumerate() {
+        for (_, b) in rings[i + 1..].iter().filter(|(o, _)| around.grown(limit).touches(o)) {
             for (corners, others) in [(a, b), (b, a)] {
                 for p in corners.iter() {
                     for (s, t) in sides(others) {
@@ -278,6 +283,12 @@ mod tests {
         let mut s = tray();
         s.add(12.0, 14.0, &[block(5.0, 5.0, 9.0, 9.0)]);
         assert_eq!(kind(&s, Bed::Lowest), Some(Kind::Pieces(2)));
+        // A post that touches the wall in one point.
+        for (x, y) in [(3.5, 15.0), (36.5, 15.0), (20.0, 3.5), (20.0, 26.5)] {
+            let mut s = tray();
+            s.add(2.0, 8.0, &[circle((x, y), 1.5)]);
+            assert_eq!(kind(&s, Bed::Lowest), Some(Kind::Touch), "{x} {y}");
+        }
     }
 
     #[test]
