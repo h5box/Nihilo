@@ -356,3 +356,31 @@ pub fn matters(d: &Design, fault: Fault) -> bool {
     let idle = matches!(fault, Fault::Bridge { a, b } if unused(a) && unused(b));
     !idle && wiring(&damaged(d, fault)) != wiring(d)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::{Project, compile};
+
+    /// Read off the drawings of the footprints. Pins are counted from 0.
+    #[test]
+    fn half_a_turn() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel");
+        let d = compile(&Project::load(&root).unwrap()).design.unwrap();
+        let on = |path: &str| turned(&d, d.part_by_path(path).unwrap_or_else(|| panic!("no {path}")));
+        let pads = |to: &[Option<usize>]| Some(to.iter().map(|pad| Vec::from_iter(*pad)).collect::<Vec<_>>());
+        // Two rows of ten, numbered round the chip: 1 comes to lie on 11.
+        assert_eq!(on("mcu"), pads(&(0..20).map(|pin| Some((pin + 10) % 20)).collect::<Vec<_>>()));
+        // Leads 1 2 3 on one side, 4 5 on the other: 1 on 4, 3 on 5, 2 on nothing.
+        assert_eq!(on("usb.ldo"), pads(&[Some(3), None, Some(4), Some(0), Some(2)]));
+        // Two and one: each between two pads.
+        assert_eq!(on("buzzer.q"), pads(&[None; 3]));
+        // One in each corner, and four in a row.
+        assert_eq!(on("env"), pads(&[Some(2), Some(3), Some(0), Some(1)]));
+        assert_eq!(on("oled"), pads(&[Some(3), Some(2), Some(1), Some(0)]));
+        // A resistor works either way round, and nobody turns plugs and buttons.
+        for path in ["rled", "usb.j", "link", "sw"] {
+            assert_eq!(on(path), None, "{path}");
+        }
+    }
+}

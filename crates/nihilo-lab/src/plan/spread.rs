@@ -15,14 +15,24 @@ const CAPACITOR: f64 = 0.2;
 /// Resistors inside a part, of which the data sheet names no tolerance.
 const INNER_RESISTOR: f64 = 0.3;
 const INDUCTOR: f64 = 0.2;
-const COIL_OHMS: f64 = 0.1;
+/// The buzzer MLT-8530 has 16 ± 3 ohm.
+const COIL_OHMS: f64 = 0.2;
 /// Saturation current of junctions, times or divided by: ±30 mV.
 const JUNCTION: f64 = 3.0;
+/// Forward voltage of an indicator below and above the typical curve, V. Makers sort them,
+/// and any bin may come: 1.8 to 2.4 V for KT-0603R, 2.5 to 3.1 V for KT-0603G.
+const LIGHT_VOLTS: (f64, f64) = (0.3, 0.46);
+/// kT/q at 25 °C.
+const THERMAL_VOLTS: f64 = 0.0257;
 const SERIES_OHMS: f64 = 0.3;
 /// Threshold and gain of field-effect transistors.
 const TRANSISTOR: f64 = 0.3;
 const REGULATOR_VOLTS: f64 = 0.02;
-const REGULATOR_OTHER: f64 = 0.3;
+/// What a regulator takes for itself: 55 uA as a rule and 80 uA at most for the AP2112K.
+const REGULATOR_OWN: f64 = 0.5;
+/// Its drop: 125 mV as a rule and 200 mV at most for the same.
+const REGULATOR_DROP: f64 = 0.6;
+const REGULATOR_LIMIT: f64 = 0.3;
 const LOAD_AMPS: f64 = 0.3;
 
 /// Something that is not the same on every board.
@@ -102,6 +112,11 @@ fn edges(d: &Design, part: PartId, e: &Element, param: &str, value: f64) -> Opti
         (ElementKind::Capacitor, "farads") => by(CAPACITOR),
         (ElementKind::Inductor, "henries") => by(INDUCTOR),
         (ElementKind::Inductor, "dcr") => by(COIL_OHMS),
+        // More voltage for the same current is less saturation current.
+        (ElementKind::Diode, "is") if d.def(part).class == PartClass::Led => {
+            let at = |volts: f64| value * (-volts / (e.params.get("n").unwrap_or(&1.0) * THERMAL_VOLTS)).exp();
+            Some((at(LIGHT_VOLTS.1), at(-LIGHT_VOLTS.0)))
+        }
         (ElementKind::Diode, "is") => Some((value / JUNCTION, value * JUNCTION)),
         (ElementKind::Diode, "rs") => by(SERIES_OHMS),
         (ElementKind::Nmos | ElementKind::Pmos, "vto" | "kp") => by(TRANSISTOR),
@@ -109,7 +124,9 @@ fn edges(d: &Design, part: PartId, e: &Element, param: &str, value: f64) -> Opti
             let output = d.def(part).pins.iter().find(|p| p.kind == PinKind::PowerOut).and_then(|p| p.operating);
             output.filter(|r| r.min.is_finite() && r.max.is_finite()).map_or(by(REGULATOR_VOLTS), |r| Some((r.min, r.max)))
         }
-        (ElementKind::Ldo, "iq" | "limit" | "short" | "dropout_ohms") => by(REGULATOR_OTHER),
+        (ElementKind::Ldo, "iq") => by(REGULATOR_OWN),
+        (ElementKind::Ldo, "dropout_ohms") => by(REGULATOR_DROP),
+        (ElementKind::Ldo, "limit" | "short") => by(REGULATOR_LIMIT),
         (ElementKind::Load, "amps") => by(LOAD_AMPS),
         _ => None,
     }
@@ -228,8 +245,11 @@ mod tests {
         let corners: Vec<f64> = (0..32).map(|c| f(&|i| sign(c >> i & 1 == 1))).collect();
         let (low, high) = corners.iter().fold((f64::MAX, f64::MIN), |r, v| (r.0.min(*v), r.1.max(*v)));
         let n = runs(5);
-        let readings: Vec<f64> = (0..n).map(|run| f(&|i| sign(at_high_edge(run, i)))).collect();
-        let mut found = worst(&readings, 5);
+        let read = |f: &dyn Fn(&dyn Fn(usize) -> f64) -> f64| (0..n).map(|run| f(&|i| sign(at_high_edge(run, i)))).collect::<Vec<f64>>();
+        // Without the product the runs alone say it exactly.
+        let exact = worst(&read(&|s| f(s) - 0.2 * s(0) * s(1)), 5);
+        assert!((exact.low - 3.4).abs() < 1e-9 && (exact.high - 16.6).abs() < 1e-9, "{exact:?}");
+        let mut found = worst(&read(&f), 5);
         assert!(found.high - found.low < 1.2 * (high - low), "{found:?} is far wider than {low}..{high}");
         // The product hides behind the third factor; the two boards at the ends show it.
         let top = found.top.clone();
