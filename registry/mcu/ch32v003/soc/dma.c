@@ -2,10 +2,8 @@
 
 enum { DMA_INTFR = 0x00, DMA_INTFCR = 0x04, DMA_CHANNELS = 0x08, DMA_STRIDE = 0x14 };
 enum { DMA_CFGR = 0x00, DMA_CNTR = 0x04, DMA_PADDR = 0x08, DMA_MADDR = 0x0c };
-/* CFGR */
+/* CFGR; TCIE, HTIE and TEIE are the same bits as the flags below */
 #define D_EN BIT(0)
-#define TCIE_D BIT(1)
-#define TEIE BIT(3)
 #define D_DIR BIT(4)
 #define CIRC BIT(5)
 #define PINC BIT(6)

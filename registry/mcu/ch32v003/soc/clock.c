@@ -29,8 +29,7 @@ enum {
 #define ADCPRE 0xf800u
 #define PLLSRC BIT(16)
 #define MCO (7u << 24)
-#define SW_HSI 0u
-#define SW_HSE 1u
+#define SW_HSE 1u /* 0 is the internal oscillator */
 #define SW_PLL 2u
 /* RCC_INTR: flags, their enables 8 bits up, what clears them 16 bits up */
 #define LSIRDYF BIT(0)

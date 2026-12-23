@@ -291,7 +291,7 @@ static uint32_t usart_read(nh_part *p, chip *c, uint32_t reg) {
     case USART_CTLR3:
         return c->usart.ctlr3;
     case USART_GPR:
-        return c->usart.gpr;
+        return 0;
     }
     no_register(p, "USART1", reg);
     return 0;

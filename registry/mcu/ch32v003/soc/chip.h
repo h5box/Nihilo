@@ -203,7 +203,7 @@ typedef struct chip {
     timer tim[2];
 
     struct {
-        uint32_t statr, ctlr1, ctlr2, ctlr3, brr, gpr;
+        uint32_t statr, ctlr1, ctlr2, ctlr3, brr;
         uint32_t tdr, rdr;
         uint32_t read_flags;    /* STATR as it was last read */
         uint32_t frame, halves; /* levels being sent, lowest bit first; length in half bits */
