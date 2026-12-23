@@ -735,6 +735,12 @@ that. Most often a supply rises too slowly behind the current limit, or the chip
 programming pin. The message names the step and what was read there. No plan is written,
 because it would fail every board.
 
+### Q008 - No room for a contact
+
+The net has a test point, but a contact there would stand less than 2.4 mm from the one of
+another net: the usual spring contacts do not fit any closer. The net is not measured. Move
+the test point, or give the net another one.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written

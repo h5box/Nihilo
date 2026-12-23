@@ -406,7 +406,9 @@ judge. Every step is the result of simulations:
    shares), in the room (15 to 35 °C) and in the supply of the jig (±2 %). As many boards as
    the next power of two are simulated, each value at one edge or the other as a Hadamard
    matrix says. That gives the effect of every value by itself, their sum the worst board, and
-   the two boards at the ends of every chosen reading are simulated as well. Around that come
+   the two boards at the ends of every chosen reading are simulated as well. What follows
+   when a person does something is tried on a few boards that have every value at both edges
+   between them; the numbers they say count with twice their spread. Around that come
    the error of a meter of the 3 1/2 digit class and a quarter of the spread, for what the
    models leave out, but never more than half the way to the reading of the nearest board with
    a fault.

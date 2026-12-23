@@ -9,6 +9,9 @@ use nihilo_ir::*;
 /// Between the worst good board and the limit lies a quarter of the spread of
 /// good boards, for what the models of the parts leave out.
 const GUARD: f64 = 0.25;
+/// A few boards hardly meet the one on which all effects add up. How far they lie
+/// apart counts this many times.
+const UNSEEN: f64 = 2.0;
 /// Consumption of a chip from piece to piece. Its model has a single value.
 const CHIPS: f64 = 0.3;
 /// A person notices when a light or a tone is this many times stronger or weaker.
@@ -38,7 +41,7 @@ pub fn numbers(r: &Reading) -> Option<Vec<f64>> {
 }
 
 /// The range of a number over all good boards, from its readings on the boards of
-/// [`at_high_edge`](super::spread::at_high_edge).
+/// [`at_high_edge`](super::spread::at_high_edge), or with 0 `factors` on a few of them.
 pub fn spread(action: &TestAction, readings: &[f64], factors: usize) -> Spread {
     let mut seen = Spread { low: f64::INFINITY, high: f64::NEG_INFINITY, top: Vec::new() };
     readings.iter().for_each(|v| seen.include(*v));
@@ -54,6 +57,11 @@ pub fn spread(action: &TestAction, readings: &[f64], factors: usize) -> Spread {
             let logs: Vec<f64> = readings.iter().map(|v| v.max(1e-12).ln()).collect();
             let logs = worst(&logs, factors);
             Spread { low: logs.low.exp(), high: logs.high.exp(), top: logs.top }
+        }
+        // Lights and tones have wide limits anyway.
+        TestAction::Expect { .. } if factors == 0 => {
+            let (middle, reach) = ((seen.low + seen.high) / 2.0, (seen.high - seen.low) / 2.0);
+            Spread { low: middle - UNSEEN * reach, high: middle + UNSEEN * reach, top: Vec::new() }
         }
         _ => worst(readings, factors),
     }
@@ -263,6 +271,16 @@ mod tests {
         assert!(passes(&look, &good) && passes(&look, &dark));
         let look = limited(&look, &[Spread { low: 1e-3, high: 1.5e-3, top: Vec::new() }], &[], &[]);
         assert!(passes(&look, &good) && !passes(&look, &dark));
+    }
+
+    #[test]
+    fn few_boards_prove_less() {
+        let said = TestAction::Expect { text: "V={}".into(), within_seconds: 1.0, numbers: Vec::new(), never: Vec::new() };
+        let few = spread(&said, &[4.9, 5.1, 5.0], 0);
+        assert!((few.low - 4.8).abs() < 1e-9 && (few.high - 5.2).abs() < 1e-9, "{few:?}");
+        // A number that never changes stays part of the text.
+        let same = spread(&said, &[2.0, 2.0], 0);
+        assert_eq!((same.low, same.high), (2.0, 2.0));
     }
 
     #[test]
