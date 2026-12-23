@@ -1,5 +1,5 @@
 /* rogue.c - mistakes, by number. */
-#include "nh_model.h"
+#include "nh_cpu.h"
 
 #include <signal.h>
 #include <stdio.h>
@@ -87,6 +87,21 @@ static void act(nh_part *p, state *s) {
     case 15:
         forge(5 * NH_MS, 8);
         break;
+    case 16: /* asks for the level of its ground */
+        nh_level(p, PIN_GND);
+        break;
+    case 17: /* takes itself for a processor */
+        nh_core_clock(p, 1000000, 0);
+        break;
+    case 18: /* a stimulus and a parameter that it does not have */
+        nh_stimulus(p, 1);
+        break;
+    case 19:
+        nh_param(p, 0);
+        break;
+    case 20: /* too large a picture, and acting where it should only look */
+    case 21:
+        break;
     default:
         nh_note(p, "mood %d", s->mood);
     }
@@ -102,4 +117,22 @@ static void wake(nh_part *p, void *memory) {
     act(p, memory);
 }
 
-const nh_model rogue = {.name = "rogue", .state_size = sizeof(state), .stimulus = stimulus, .wake = wake};
+/* Nothing to see as long as it behaves. */
+static void frame(nh_part *p, const void *memory, nh_frame *out) {
+    const state *s = memory;
+    if (s->mood == 20) {
+        out->width = 1000;
+        out->height = 1000;
+        out->rgb = true;
+    } else if (s->mood == 21) {
+        nh_console(p, 'x');
+    }
+}
+
+const nh_model rogue = {
+    .name = "rogue",
+    .state_size = sizeof(state),
+    .stimulus = stimulus,
+    .wake = wake,
+    .frame = frame,
+};

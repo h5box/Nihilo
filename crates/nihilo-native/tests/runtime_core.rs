@@ -5,10 +5,13 @@ mod fake;
 
 use fake::Random;
 use nihilo_ir::{Action, Design, SimReport, Step};
+use nihilo_native::build::Code;
 use nihilo_native::session::Seen;
-use nihilo_native::{Image, RunOptions, Session, run_scenario};
+use nihilo_native::{Image, Injection, RunOptions, Session, run_scenario};
 
 /// Numbers of `nh_saw` in rt/core.h.
+const OFF: u8 = 4;
+const ON: u8 = 5;
 const EDGE: u8 = 6;
 const WRITE: u8 = 8;
 
@@ -263,6 +266,63 @@ fn a_blank_chip_waits_for_its_program() {
     s.hold_core(Some(0), false).unwrap();
     s.run_until(3.03e-3).unwrap();
     assert_eq!(edges(&mut s), 4 * 9 + 4 + 4);
+}
+
+/// What the chip did to its pins ends when it is held, and it begins like after
+/// power-up: with the levels that are there.
+#[test]
+fn a_held_chip_lets_go() {
+    let (d, image) = fake::bench(WATCHED, Some(fake::program("hold", &[])));
+    let chip = d.part_by_path("chip").unwrap();
+    let pin = |name: &str| d.def(chip).pin(name).unwrap();
+    let net = |name: &str| d.parts[chip].pins[pin(name)].unwrap();
+    let mut s = fake::witnessed(&image, &d, fake::scenario(&d, "watch"));
+    // Weaker than anything the chip does, so that it shows when it does nothing.
+    for name in ["P0", "P1"] {
+        s.inject(None, net(name), Injection::Source { volts: 0.0, ohms: 1e6 }).unwrap();
+    }
+    s.run_until(1e-3).unwrap();
+    let state = |s: &mut Session| {
+        s.reset_stats().unwrap();
+        s.run_until(s.now() + 1e-3).unwrap();
+        let amps = s.report().unwrap()[0].parts[chip].avg_amps;
+        (s.volts(0, net("P0")).unwrap(), s.volts(0, net("P1")).unwrap(), (amps * 1e9).round())
+    };
+    let events = |s: &mut Session, since: usize| -> Vec<(u8, i32)> {
+        s.seen().unwrap()[0][since..].iter().filter(|e| e.part as usize == chip).map(|e| (e.what, e.detail)).collect()
+    };
+    assert_eq!(state(&mut s), (5.0, 5.0, 2e7));
+    s.hold_core(None, true).unwrap();
+    assert_eq!(state(&mut s), (0.0, 0.0, 0.0));
+    s.send(None, d.part_by_path("hands").unwrap(), &[4]).unwrap();
+    s.run_until(s.now() + 1e-6).unwrap();
+    let since = s.seen().unwrap()[0].len();
+    s.hold_core(None, true).unwrap();
+    assert_eq!(events(&mut s, since), []);
+    s.hold_core(None, false).unwrap();
+    assert_eq!(events(&mut s, since), [(OFF, 0), (ON, 0), (EDGE, 2 * pin("P1") as i32 + 1)]);
+    s.run_until(s.now() + 1e-3).unwrap();
+    assert_eq!(state(&mut s), (5.0, 5.0, 2e7));
+}
+
+/// Mistakes of a translator or of the model of a chip have names.
+#[test]
+fn a_processor_that_breaks_down() {
+    let words = |code: Code| {
+        let (d, image) = fake::bench(WATCHED, Some(code));
+        started(&d, &image).run_until(1e-3).unwrap_err().message
+    };
+    let clock = "the simulation died: `chip`: nh_core_clock() with a period of 0";
+    assert_eq!(words(fake::program("blink", &[("CYCLE", 0)])), clock);
+    let mut code = fake::program("idle", &[]);
+    let text = r#"
+        #include "nh_cpu.h"
+        static const uint8_t flash[4];
+        static void run(nh_part *p, void *state) { (void)p, (void)state; }
+        const nh_firmware nh_image = {.flash = flash, .flash_base = 0x40, .ram_size = 4, .run = run};
+    "#;
+    code.files.last_mut().unwrap().1 = text.into();
+    assert_eq!(words(code), "the simulation died: `chip`: the translated firmware stands still at 0x00000040");
 }
 
 #[test]

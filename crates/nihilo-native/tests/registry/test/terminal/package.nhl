@@ -13,3 +13,17 @@ part Terminal {
     port uart UART { tx RX; rx TX }
     behavior "terminal.c" { symbol terminal }
 }
+
+part Modem {
+    class harness
+    brief "The same, but it needs a supply"
+    param baud baud 115200baud
+    param volts voltage 5V
+    param greets number 0
+    pin 1 TX output
+    pin 2 RX input vih 2V vil 0.8V
+    pin 3 GND ground
+    pin 4 VDD power-in operating 3V..5.5V
+    port uart UART { tx RX; rx TX }
+    behavior "terminal.c" { symbol terminal; supply VDD on 3V off 2.5V }
+}

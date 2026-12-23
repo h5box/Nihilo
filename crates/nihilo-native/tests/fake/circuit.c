@@ -710,8 +710,49 @@ void nh_circuit_reset_stats(nh_circuit *c, nh_time t) {
     }
 }
 
+/* A number for every field, which says where it was. */
+static void put_labels(nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *parts, nh_supply_stats *supply) {
+    *supply = (nh_supply_stats){.coulombs = 1, .peak_amps = 2, .joules = 3};
+    for (int i = 0; i < fake_part_count; i++) {
+        double n = 100 * i;
+        parts[i] = (nh_part_stats){
+            .coulombs = n + 1, .peak_amps = n + 2, .peak_volts = n + 3, .joules = n + 4, .peak_watts = n + 5};
+    }
+    for (int i = 0; i < fake_pin_count; i++) {
+        double n = 100 * i;
+        pins[i] = (nh_pin_stats){.min = n + 1,
+                                 .max = n + 2,
+                                 .over_supply = n + 3,
+                                 .drive_amps = n + 4,
+                                 .clamp_amps = n + 5,
+                                 .clamp_sustained_amps = n + 6,
+                                 .clamp_coulombs = n + 7,
+                                 .doubtful = n + 8};
+    }
+    for (int i = 0; i < fake_net_count; i++) {
+        double n = 100 * i;
+        nets[i] = (nh_net_stats){.min = n + 1,
+                                 .max = n + 2,
+                                 .volt_seconds = n + 3,
+                                 .last = n + 4,
+                                 .settled_at = i ? n + 5 : NAN,
+                                 .settled_min = n + 6,
+                                 .settled_max = n + 7,
+                                 .lowest_high = i ? n + 8 : NAN,
+                                 .highest_low = i ? n + 9 : NAN,
+                                 .rise = n + 10,
+                                 .fall = n + 11,
+                                 .rises = n + 12,
+                                 .falls = n + 13};
+    }
+}
+
 void nh_circuit_stats(const nh_circuit *c, nh_time t, nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *parts,
                       nh_supply_stats *supply) {
+    if (fake_labelled) {
+        put_labels(nets, pins, parts, supply);
+        return;
+    }
     size_t size = nh_circuit_size();
     _Alignas(16) uint8_t copy[size];
     nh_circuit *then = (nh_circuit *)(void *)copy;

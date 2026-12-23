@@ -5,6 +5,7 @@ part Witness {
     class logic
     brief "Notes every callback with its time; its output changes whenever it wakes up"
     param period time 1ms
+    param quiet number 0
     pin 1 VDD power-in operating 1.8V..5.5V
     pin 2 VSS ground
     pin 3 X input supply VDD vih 0.7 vil 0.3

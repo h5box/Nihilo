@@ -21,9 +21,12 @@ static void power(nh_part *p, void *memory, bool on) {
 
 static void wake(nh_part *p, void *memory) {
     state *s = memory;
-    SAY("wake %u", (unsigned)++s->wakes);
-    nh_drive(p, PIN_OUT, s->wakes % 2 ? NH_HIGH : NH_LOW);
     nh_wake_at(p, nh_now(p) + period(p));
+    s->wakes++;
+    if (nh_param(p, PARAM_QUIET) == 0) {
+        SAY("wake %u", (unsigned)s->wakes);
+        nh_drive(p, PIN_OUT, s->wakes % 2 ? NH_HIGH : NH_LOW);
+    }
 }
 
 static void edge(nh_part *p, void *memory, int pin, bool high) {

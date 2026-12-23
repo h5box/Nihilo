@@ -119,6 +119,31 @@ fn models_that_break_something() {
     says(12.0, "the simulation hung up");
 }
 
+/// Services that a model must not ask for, or not so: it is told by name.
+#[test]
+fn models_that_ask_for_the_wrong_thing() {
+    let words = [
+        (16.0, "nh_level() for pin 1, which has no input"),
+        (17.0, "nh_core_clock() is for microcontrollers"),
+        (18.0, "nh_stimulus() for number 1 of 1"),
+        (19.0, "nh_param() for number 0 of 0"),
+    ];
+    for (mood, text) in words {
+        assert_eq!(fatal(mood).message, format!("the simulation died: `rogue`: {text}"));
+    }
+    // These two show when somebody looks.
+    for (mood, text) in
+        [(20.0, "a picture of 1000 x 1000 pixels is too large"), (21.0, "frame() only looks; it must not call nh_console()")]
+    {
+        let (mut s, r) = moody(mood);
+        r.unwrap();
+        assert_eq!(refused(s.report()).message, format!("the simulation died: `rogue`: {text}"));
+    }
+    let (d, image) = fake::bench(&DEVICE.replace("rogue: Rogue", "rogue: Dreamer"), None);
+    let e = refused(open(&d, &image).run_until(1e-3));
+    assert_eq!(e.message, "the simulation died: `rogue`: asks to be woken, but has no wake()");
+}
+
 #[test]
 fn models_that_only_make_noise() {
     for mood in [5.0, 8.0] {

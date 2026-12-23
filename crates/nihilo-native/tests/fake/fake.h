@@ -37,5 +37,6 @@ extern const fake_pin fake_pins[];
 extern const fake_part fake_parts[];
 extern const fake_element fake_elements[];
 extern const char *const fake_net_names[];
+extern const bool fake_labelled; /* statistics are labels instead of measurements */
 
 #endif

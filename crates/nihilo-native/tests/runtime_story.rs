@@ -42,6 +42,9 @@ device Stage {
         power: BenchSupply
         power.P -- VDD
         power.N -- GND
+        modem: Modem
+        modem.VDD -- VDD
+        modem.GND -- GND
         // It hears itself.
         term: Terminal
         term.GND -- GND
@@ -304,6 +307,46 @@ fn a_scenario_begins_anew() {
     assert_eq!(r.nodes[0].consoles["term"], "");
     assert_eq!(fake::pixels(&r.nodes[0].frames[1]).iter().filter(|p| **p > 0).count() % 9, 0);
     assert_eq!(r.nodes[0].waves[0].points, [(0.0, 4.0), (0.1, 4.0)]);
+}
+
+/// What a display shows and a terminal reads without a supply.
+#[test]
+fn without_a_supply() {
+    let (d, image) = stage("idle");
+    let (power, modem) = (part(&d, "power"), part(&d, "modem"));
+    let mut sc = fake::scenario(&d, "empty").clone();
+    let step = |at, action| Step { at, node: None, action };
+    let volts = |value| Action::Set { part: power, stimulus: "volts".into(), value, over: 0.0 };
+    let send = |text: &str| Action::Send { part: modem, bytes: text.into() };
+    let lamps = Action::Set { part: part(&d, "sign"), stimulus: "lamps".into(), value: 5.0, over: 0.0 };
+    sc.steps = vec![
+        step(MS, lamps),
+        step(10.0 * MS, send("a")),
+        step(20.0 * MS, volts(0.0)),
+        step(25.0 * MS, send("bc")),
+        step(30.0 * MS, volts(5.0)),
+        step(35.0 * MS, send("d")),
+    ];
+    let mut s = fake::witnessed(&image, &d, &sc);
+    // Nobody has ever seen a picture on it.
+    s.begin(&d, &sc, &RunOptions::default()).unwrap();
+    assert_eq!(s.report().unwrap()[0].frames, []);
+    let r = run_scenario(&mut s, &d, &sc, &RunOptions { waves: vec![], frames_every: Some(12.0 * MS) }).unwrap();
+    let typed: Vec<char> = s.seen().unwrap()[0].iter().filter(|e| e.what == 3).map(|e| e.detail as u8 as char).collect();
+    assert_eq!(typed, ['a', 'd']);
+    let lost: Vec<String> = fake::log(&r.nodes[0]).into_iter().filter(|l| l.starts_with("modem")).collect();
+    assert_eq!(lost, ["modem: off, so nobody reads what is typed"]);
+    // Black while it is off, and of the size that it had.
+    let sign = part(&d, "sign");
+    let shown: Vec<(f64, u32, u32, u8, usize)> = r.nodes[0]
+        .frames
+        .iter()
+        .filter(|f| f.part == sign)
+        .map(|f| (f.at / MS, f.width, f.height, f.channels, fake::pixels(f).iter().filter(|p| **p > 0).count()))
+        .collect();
+    let picture = |ms: f64, lit| (ms, 8, 4, 3, lit);
+    let expected = [picture(12.0, 5), picture(24.0, 0), picture(36.0, 5), picture(100.0, 5)];
+    assert_eq!(shown.iter().map(|s| (s.0.round(), s.1, s.2, s.3, s.4)).collect::<Vec<_>>(), expected);
 }
 
 /// Voltages at given times.

@@ -252,6 +252,6 @@ pub fn circuit(d: &Design) -> String {
     for (what, count) in counts.into_iter().chain([("net", nets), ("node", names.len())]) {
         let _ = writeln!(out, "const int fake_{what}_count = {count};");
     }
-    let _ = writeln!(out, "const int fake_ground = {};", d.ground);
+    let _ = writeln!(out, "const int fake_ground = {};\nconst bool fake_labelled = false;", d.ground);
     out
 }
