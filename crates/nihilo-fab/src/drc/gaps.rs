@@ -150,10 +150,7 @@ fn too_close_already(s: &Scene, h: &Hole, c: &Copper, layer: Layer) -> bool {
     around.is_some_and(|x| x.gap(c, s.d.board.rules.clearance_mm - EPS_MM).is_some())
 }
 
-/// Between an unplated hole and the edge: outlines are milled to 0.2 mm, holes drilled to
-/// 0.075 mm, and a wall has to be left. Plated holes have copper around them that keeps more.
-const WALL_MM: f64 = 0.3;
-
+/// Copper keeps away from the edge: the mill that cuts it wanders.
 pub fn edge(s: &Scene, out: &mut Faults) {
     let (b, must) = (&s.d.board, s.d.board.rules.edge_mm);
     for layer in Layer::ALL {
@@ -175,16 +172,16 @@ pub fn edge(s: &Scene, out: &mut Faults) {
             });
         }
     }
-    // Of a part that does not fit on the board nothing more is told.
-    let outside = |h: &Hole| match h.origin {
-        Origin::Pad(part, _) => s.l.placement(part).is_some_and(|p| Footing::new(s.d, p).clash_with_board(s.d) == Some(Clash::Outline)),
-        _ => false,
-    };
-    for h in s.holes.iter().filter(|h| !h.plated) {
-        let Some((is, at)) = shallowest(b, h.shape.polygon(1e-5)).filter(|x| x.0 < WALL_MM - EPS_MM) else { continue };
-        if outside(h) {
-            continue;
-        }
+}
+
+/// Between an unplated hole and the edge: outlines are milled to 0.2 mm, holes drilled to
+/// 0.075 mm, and a wall has to be left. Plated holes have copper around them that keeps more.
+const WALL_MM: f64 = 0.3;
+
+/// Unplated holes keep away from the edge as well, or it breaks out there.
+pub fn holes_at_the_edge(s: &Scene, out: &mut Faults) {
+    for h in s.holes.iter().filter(|h| !h.plated && !beyond(s, h)) {
+        let Some((is, at)) = shallowest(&s.d.board, h.shape.polygon(1e-5)).filter(|x| x.0 < WALL_MM - EPS_MM) else { continue };
         out.add(Fault {
             code: "F012",
             rule: "hole",
@@ -200,6 +197,12 @@ pub fn edge(s: &Scene, out: &mut Faults) {
             subject: s.hole_subject(h),
         });
     }
+}
+
+/// Whether the hole is in a part that does not fit on the board, which is said elsewhere.
+fn beyond(s: &Scene, h: &Hole) -> bool {
+    let Origin::Pad(part, _) = h.origin else { return false };
+    s.l.placement(part).is_some_and(|p| Footing::new(s.d, p).clash_with_board(s.d) == Some(Clash::Outline))
 }
 
 /// The point closest to the outside of the board. The outline is convex, so it is

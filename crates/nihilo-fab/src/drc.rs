@@ -35,6 +35,7 @@ pub fn drc(d: &Design, l: &Layout) -> Diags {
     nets::check(&s, &mut faults, &mut out);
     gaps::holes(&s, &mut faults);
     gaps::edge(&s, &mut faults);
+    gaps::holes_at_the_edge(&s, &mut faults);
     gaps::between_holes(&s, &mut faults);
     width::tracks(&s, &mut faults);
     width::vias(&s, &mut faults);
