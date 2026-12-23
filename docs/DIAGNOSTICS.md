@@ -754,7 +754,7 @@ what comes in from outside. Whatever the device did afterwards is luck.
 ### R012 - A promise is broken without any attack
 
 The scenario by which the attacks are judged fails on a device that nobody disturbs, as
-`nihilo test` shows as well. The attacks were judged by the other promises of the scenario
+`nihilo sim` shows as well. The attacks were judged by the other promises of the scenario
 only, so nobody knows what they do to the one that is named.
 
 ### R013 - The device overloads a part without any attack

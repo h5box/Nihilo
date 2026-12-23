@@ -29,7 +29,7 @@ pub fn broken(proof: &Proof) -> Option<Diag> {
     let text = format!("`{}` breaks promises before anybody attacks the device: {list}", proof.scenario.name);
     (!proof.broken.is_empty()).then(|| {
         Diag::warning("R012", text)
-            .help("let the device pass `nihilo test` first: no attack was judged by these promises")
+            .help("let the device pass `nihilo sim` first: no attack was judged by these promises")
             .data(json!({ "scenario": proof.scenario.name, "broken": proof.broken.iter().map(|b| &b.0).collect::<Vec<_>>() }))
     })
 }
@@ -233,7 +233,8 @@ fn cure(facts: &Facts, a: &Attack, o: &Overload) -> String {
         return cure;
     }
     match (&a.cause, o.what) {
-        (Cause::Spark { contact, net, .. }, _) => against_sparks(d, contact, *net, o),
+        (Cause::Spark { .. }, harm::SPARK) => "take a clamp that is rated for a contact discharge of so many volts".into(),
+        (Cause::Spark { contact, net, .. }, _) => against_sparks(facts, contact, *net, o),
         (Cause::Wire { contact, net, .. }, "voltage") => {
             let name = &d.nets[*net].name;
             format!(
@@ -245,18 +246,38 @@ fn cure(facts: &Facts, a: &Attack, o: &Overload) -> String {
             "give the connector a shape or an order in which {contacts} cannot be mixed up, or limit the current with series resistors"
         ),
         (Cause::Wire { contact, .. }, _) => format!("limit the current at {contact} with a series resistor or a switch that opens"),
-        (Cause::Supply { feed }, "voltage") => format!(
-            "clamp the supply behind {feed} with a TVS diode (`diode/smf5v0a`), or keep the wrong one away with a P-channel transistor \
-             (`transistor/ao3401a`)"
-        ),
+        (Cause::Supply { feed }, "voltage") => {
+            let net = facts.surface.feeds.iter().find(|f| f.name == *feed).map(|f| f.net);
+            let clamp = net.map_or("a TVS diode".to_string(), |net| clamp(facts, net));
+            format!(
+                "clamp the supply behind {feed} with {clamp}, or keep the wrong one away with a P-channel transistor \
+                 (`transistor/ao3401a`)"
+            )
+        }
         _ => usual_cure(o),
+    }
+}
+
+/// What to put between a net and ground against too much voltage.
+fn clamp(facts: &Facts, net: NetId) -> String {
+    // Those on stock block 5 V, and begin to conduct a little above that.
+    const CLAMP_VOLTS: f64 = 5.5;
+    let fed = || facts.surface.feeds.iter().find(|f| f.net == net).map(|f| f.volts);
+    let supply = facts.d.nets[net].volts.filter(|v| *v > 0.0).or_else(fed);
+    // On a signal a large one would be a large capacitor.
+    let package = if supply.is_some() { facts.clamps.last() } else { facts.clamps.first() };
+    match (supply, package) {
+        (Some(v), _) if v > CLAMP_VOLTS => format!("a TVS diode for {}", volts(v)),
+        (_, Some(package)) => format!("a TVS diode (`{package}`)"),
+        (_, None) => "a TVS diode".into(),
     }
 }
 
 /// A clamp at the contact takes the spark, a resistor behind it what is left. Says
 /// which of them is missing.
-fn against_sparks(d: &Design, contact: &str, net: NetId, o: &Overload) -> String {
+fn against_sparks(facts: &Facts, contact: &str, net: NetId, o: &Overload) -> String {
     const ENOUGH_OHMS: f64 = 100.0;
+    let d = facts.d;
     let clamped = d.pins_on(net).any(|(r, _)| d.def(r.part).ratings.esd_contact_volts.is_some());
     let resistor = pin_net(d, o).and_then(|pin| {
         let between = |part: PartId| d.parts[part].pins.contains(&Some(pin)) && d.def(part).class == PartClass::Resistor;
@@ -264,7 +285,7 @@ fn against_sparks(d: &Design, contact: &str, net: NetId, o: &Overload) -> String
         d.pins_on(net).map(|(r, _)| r.part).find(|p| between(*p) && ohms(*p) >= ENOUGH_OHMS)
     });
     let resistor = resistor.map(|p| &d.parts[p].path);
-    let clamp = format!("put a TVS diode (`diode/smf5v0a`) from {contact} to ground, right at the connector");
+    let clamp = format!("put {} from {contact} to ground, right at the connector", clamp(facts, net));
     let resist = format!("a series resistor of 100 ohm or more between it and {}", o.subject);
     match (clamped, resistor) {
         (false, Some(r)) => format!("{clamp}; {r} keeps what it leaves away from {}", o.subject),
@@ -341,8 +362,10 @@ fn at_least(ohms: f64, stock: &[f64]) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use super::super::device::Surface;
+    use super::super::sample::healthy;
     use super::*;
-    use nihilo_lang::{Project, compile};
+    use nihilo_lang::{Project, describe};
 
     #[test]
     fn resistors_that_one_can_order() {
@@ -351,33 +374,69 @@ mod tests {
         assert_eq!([at_least(2.3e3, &stock), at_least(641.0, &[])], [2.7e3, 680.0]);
     }
 
-    /// The healthy device of the tests, wired differently between contact and input.
-    fn device(clamp: &str, input: &str) -> Design {
-        let text = include_str!("../../tests/redteam/healthy.nhl")
-            .replace("    link.P3 -- trx: Smf5v0a -- GND\n", clamp)
-            .replace("mcu.uart(serial).rx -- rrx: Res(2.2k) -- link.P3", input);
-        let mut p = Project::detached();
-        p.overlay.insert(p.manifest.device.hardware.clone(), text);
-        let c = compile(&p);
-        c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
+    fn facts(d: &Design) -> Facts<'_> {
+        Facts {
+            d,
+            surface: Surface::of(d),
+            seconds: 1.0,
+            idle: 0.0,
+            busy: None,
+            moments: Vec::new(),
+            decays: Vec::new(),
+            stops: Vec::new(),
+            events: Vec::new(),
+            commands: Vec::new(),
+            resistors: Vec::new(),
+            clamps: ["diode/small", "diode/large"].map(String::from).to_vec(),
+            pressed: Vec::new(),
+            seed: 1,
+        }
+    }
+
+    fn net_at(d: &Design, contact: &str) -> NetId {
+        let (part, pin) = contact.rsplit_once('.').unwrap();
+        let part = d.part_by_path(part).unwrap();
+        d.parts[part].pins[d.def(part).pin(pin).unwrap()].unwrap()
     }
 
     #[test]
     fn only_what_is_missing_is_advised() {
         const CLAMP: &str = "    link.P3 -- trx: Smf5v0a -- GND\n";
+        const INPUT: &str = "mcu.uart(serial).rx -- rrx: Res(2.2k) -- link.P3";
         let advice = |clamp: &str, input: &str| {
-            let d = device(clamp, input);
-            let part = |path: &str| d.part_by_path(path).unwrap();
-            let link = part("link");
-            let contact = d.parts[link].pins[d.def(link).pin("P3").unwrap()].unwrap();
-            let (what, unit) = (harm::SPARK_AMPS, Unit::Ampere);
-            let o = Overload { part: part("mcu"), subject: "mcu.PD6".into(), what, value: 9.0, limit: 2.7, unit };
-            against_sparks(&d, "link.P3", contact, &o)
+            let d = healthy(&[(CLAMP, clamp), (INPUT, input)]);
+            let (part, what, unit) = (d.part_by_path("mcu").unwrap(), harm::SPARK_AMPS, Unit::Ampere);
+            let o = Overload { part, subject: "mcu.PD6".into(), what, value: 9.0, limit: 2.7, unit };
+            against_sparks(&facts(&d), "link.P3", net_at(&d, "link.P3"), &o)
         };
         let (bare, resistor) = ("mcu.uart(serial).rx -- link.P3", "mcu.uart(serial).rx -- rrx: Res(470) -- link.P3");
         assert!(advice("", bare).contains("right at the connector, and a series resistor of 100 ohm"), "{}", advice("", bare));
         assert!(advice("", resistor).ends_with("right at the connector; rrx keeps what it leaves away from mcu.PD6"));
         assert!(advice(CLAMP, bare).starts_with("the clamp at link.P3 leaves a few volts: put a series resistor"));
         assert_eq!(advice(CLAMP, resistor), "choose a part that stands this, or limit what reaches it");
+    }
+
+    /// A large clamp is a large capacitor, and one for 5 V burns at 12 V.
+    #[test]
+    fn a_clamp_suits_its_net() {
+        let mut d = healthy(&[]);
+        let (signal, supply) = (net_at(&d, "link.P2"), net_at(&d, "usb.j.VBUS"));
+        assert_eq!(clamp(&facts(&d), signal), "a TVS diode (`diode/small`)");
+        assert_eq!(clamp(&facts(&d), supply), "a TVS diode (`diode/large`)");
+        d.nets[supply].volts = Some(12.0);
+        assert_eq!(clamp(&facts(&d), supply), "a TVS diode for 12V");
+    }
+
+    #[test]
+    fn packages_that_are_advised_exist() {
+        let p = Project::detached();
+        let named = include_str!("explain.rs").split('`').filter(|w| w.starts_with("diode/") || w.starts_with("transistor/"));
+        let named: Vec<&str> = named.filter(|w| !["diode/small", "diode/large"].contains(w)).collect();
+        assert!(named.len() >= 2, "{named:?}");
+        for package in named {
+            assert!(describe(&p, package).is_ok(), "{package}");
+        }
+        let clamps = super::super::clamps(&p);
+        assert_eq!(clamps.last().map(String::as_str), Some("diode/smf5v0a"), "{clamps:?}");
     }
 }

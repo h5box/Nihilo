@@ -40,6 +40,8 @@ pub struct Facts<'a> {
     pub commands: Vec<Vec<u8>>,
     /// Resistors one can order, ohms, in ascending order.
     pub resistors: Vec<f64>,
+    /// Packages of diodes that take a spark, the smallest first.
+    pub clamps: Vec<String>,
     /// Buttons that a scenario presses, with its name and length.
     pub pressed: Vec<(PartId, String, f64)>,
     pub seed: u64,
@@ -152,7 +154,7 @@ impl Facts<'_> {
 
     fn sparks(&self, out: &mut Vec<Attack>) {
         for c in &self.surface.contacts {
-            for v in [4e3, -4e3, 8e3, -8e3] {
+            for v in [HARDEST_SPARK / 2.0, -HARDEST_SPARK / 2.0, HARDEST_SPARK, -HARDEST_SPARK] {
                 for (when, at) in [("at rest", Some(self.idle)), ("while the bus is busy", self.busy)] {
                     let Some(at) = at else { continue };
                     let sign = if v > 0.0 { "+" } else { "" };
@@ -497,6 +499,8 @@ fn shown(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).chars().map(harmless).collect()
 }
 
+/// Volts of a contact discharge at the highest level of IEC 61000-4-2.
+pub const HARDEST_SPARK: f64 = 8e3;
 /// Seconds for a supply to come or go when it does so slowly.
 const SLOWLY: f64 = 2.0;
 /// USB Type-C allows 250 mV in the ground and 500 mV in VBUS at 3 A.
