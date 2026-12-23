@@ -738,7 +738,51 @@ checks.rest = async (browser) => {
   if ((await frames()) !== unseen) wrong("the device is drawn where nobody sees it");
   await page.locator(".stage canvas").scrollIntoViewIfNeeded();
   await page.waitForFunction((n) => stage.frames > n && stage.motions.size === 0, unseen);
+  // Whoever left a picture that was still coarse, and comes back much later, sees it
+  // become fine: the time for that begins anew.
+  await page.evaluate(() => document.getElementById("cost").scrollIntoView({ behavior: "instant" }));
+  await page.waitForFunction(() => !stage.inSight);
+  const left = await page.evaluate(() => ((stage.round = 1), (stage.unhurried = -1e6), stage.frames));
+  await page.locator(".stage canvas").scrollIntoViewIfNeeded();
+  await page.waitForFunction((n) => stage.frames > n, left);
+  if (await page.evaluate(() => stage.unhurried < 0)) wrong("whoever comes back late sees a coarse picture");
+  await page.context().close();
+  for (const name of ["page", "open"]) await waitsBelow(browser, name);
 };
+
+/** On a phone the device lies below the first screen. Whoever jumps there finds it
+ *  drawn at once: what waits there is what one sees after scrolling. */
+async function waitsBelow(browser, name) {
+  const page = await open(browser, job[name], { phone: true });
+  // Taking a picture may change the size of the window; no slow machine is to
+  // draw the device in fewer pixels because of that.
+  await page.waitForFunction(() => stage.ready);
+  await page.evaluate(() => (stage.fit = () => Stage.prototype.fit.call(stage, false)));
+  const place = await page.locator(".stage").boundingBox();
+  const shot = async () => (await page.screenshot({ fullPage: true, clip: place })).toString("base64");
+  const waiting = await shot();
+  if (await page.evaluate(() => stage.inSight)) wrong(name, "is seen on this phone without scrolling");
+  await seeDevice(page);
+  await page.waitForFunction(() => stage.frames > 1 && !stage.waiting);
+  await page.evaluate(() => {
+    stage.fit();
+    for (let round = 0; round < 8; round++) stage.draw(round);
+  });
+  const apart = await page.evaluate(async (pictures) => {
+    const [a, b] = await Promise.all(pictures.map(async (png) => {
+      const image = Object.assign(new Image(), { src: `data:image/png;base64,${png}` });
+      await image.decode();
+      const { width, height } = image;
+      const c = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d", { willReadFrequently: true });
+      c.drawImage(image, 0, 0);
+      return c.getImageData(0, 0, width, height).data;
+    }));
+    return a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
+  }, [waiting, await shot()]);
+  numbers[`waiting ${name}`] = apart;
+  if (!(apart < 0.8)) wrong(name, "waits below the first screen with another picture:", apart);
+  await page.context().close();
+}
 
 checks.hands = async (browser) => {
   const page = await openDevice(browser, job.page, { coarse: true });
