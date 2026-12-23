@@ -1,6 +1,6 @@
 use clap::Parser;
 use nihilo::{Command, Context};
-use std::io::Write as _;
+use std::io::{ErrorKind, Write as _};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -38,7 +38,13 @@ fn main() -> ExitCode {
     let mut progress = |what: &str| eprintln!("{what}");
     let outcome = command.run(&mut Context { dir: cli.dir, progress: &mut progress, cancel: Default::default() });
     let text = if cli.json { format!("{:#}\n", outcome.json(command.name())) } else { outcome.render() };
-    // Whoever reads this may stop early, as `head` does.
-    let _ = std::io::stdout().write_all(text.as_bytes());
-    if outcome.ok() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+    let told = match std::io::stdout().write_all(text.as_bytes()) {
+        // Whoever reads this may stop early, as `head` does.
+        Err(e) if e.kind() != ErrorKind::BrokenPipe => {
+            eprintln!("cannot write the answer: {e}");
+            false
+        }
+        _ => true,
+    };
+    if outcome.ok() && told { ExitCode::SUCCESS } else { ExitCode::FAILURE }
 }

@@ -143,6 +143,19 @@ fn a_package_takes_a_promise() {
     assert_eq!(codes(&nihilo(&dir.0, &["fab"])), ["E040", "F040"]);
 }
 
+/// `nihilo check --json > answer.json` on a full disk.
+#[cfg(target_os = "linux")]
+#[test]
+fn an_answer_that_gets_lost_is_a_failure() {
+    let dir = Dir::new("lost");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let full = std::fs::File::options().write(true).open("/dev/full").unwrap();
+    let mut check = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    let out = check.current_dir(&dir.0).args(["check", "--json"]).stdout(full).output().unwrap();
+    assert!(!out.status.success());
+    assert!(String::from_utf8(out.stderr).unwrap().starts_with("cannot write the answer"));
+}
+
 #[test]
 fn mistakes_have_codes() {
     let dir = Dir::new("mistakes");
