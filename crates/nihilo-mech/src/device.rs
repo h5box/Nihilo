@@ -7,9 +7,10 @@ use nihilo_geom::exact::{self, Area, polygon, rounded_rect};
 use nihilo_geom::{Point, Rect, TOLERANCE_MM, contains, edges, grow};
 use nihilo_ir::{BoardHole, Body, Design, Diag, Diags, Layer, Layout, Opening, OpeningKind, PartId, Placement, Polygon, Side};
 
-/// The next tenth of a millimetre.
+/// The next tenth of a millimetre, and never none: what is too much by a hair is
+/// too much.
 pub fn tenth(v: f64) -> f64 {
-    (v * 10.0 - 1e-6).ceil() / 10.0
+    ((v * 10.0 - 1e-6).ceil() / 10.0).max(0.1)
 }
 
 pub fn show(at: Point) -> String {

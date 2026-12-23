@@ -87,7 +87,7 @@ impl Case<'_> {
         if limits.iter().any(|l| l.1 < shaft - 0.1 - 1e-9) || !holds(&limits, collar, h.size.0 / 2.0) {
             let close = beside.iter().min_by(|a, b| a.gap.total_cmp(&b.gap)).expect("there are four walls");
             let free = h.size.0 / 2.0 + COLLAR_MM / 2.0 + BESIDE_MM;
-            let (who, by) = (&close.who, tenth((free - close.gap).max(0.1)));
+            let (who, by) = (&close.who, tenth(free - close.gap));
             let message = format!("beside {who} there is no room for the collar that keeps the plunger of {name} in");
             let help = format!("move {name} {by} mm away from {who}; with {free:.1} mm free all around its middle it fits");
             self.refuse(Some(h.part), message, help);

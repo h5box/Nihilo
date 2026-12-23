@@ -13,6 +13,10 @@ pub const BRIDGE_MM: f64 = 10.0;
 /// Height of a printed layer. At 45 degrees each reaches out this far over the
 /// one before.
 pub const STEP_MM: f64 = 0.2;
+/// The same for a printer that is set to coarse layers.
+pub const COARSE_MM: f64 = 0.3;
+/// Height in which [`narrow`] gets from the wide hole to the narrow one.
+pub const NARROWING_MM: f64 = 3.0 * COARSE_MM;
 
 /// Rounding of curves and corners in the polygons compared here.
 const SLACK_MM: f64 = 0.02;
@@ -94,8 +98,6 @@ pub fn fault(s: &Solid, bed: Bed) -> Option<Fault> {
 /// open and run beside it, the next ones run across, the third cut the corners,
 /// and the round hole follows on top of those.
 pub fn narrow(s: &mut Solid, centre: Point, wide: f64, narrow: f64, z: (f64, f64)) {
-    // A printed layer, for coarse layers, too.
-    const EACH: f64 = 0.3;
     // Just wide enough that the corners stay within a step of the round hole.
     let w = narrow + 0.05;
     let at = |x: f64, y: f64| (centre.0 + x, centre.1 + y);
@@ -104,10 +106,10 @@ pub fn narrow(s: &mut Solid, centre: Point, wide: f64, narrow: f64, z: (f64, f64
     let octagon = [(w, -v), (w, v), (v, w), (-v, w), (-w, v), (-w, -v), (-v, -w), (v, -w)].map(|(x, y)| at(x, y));
     let slot = exact::intersect(&[circle(centre, wide)], &[rect(w, wide + 1.0)]);
     for (k, open) in [slot, vec![rect(w, w)], vec![polygon(&octagon)]].iter().enumerate() {
-        let from = z.0 + EACH * k as f64;
-        s.cut(from, from + EACH, open);
+        let from = z.0 + COARSE_MM * k as f64;
+        s.cut(from, from + COARSE_MM, open);
     }
-    s.cut(z.0 + 3.0 * EACH, z.1, &[circle(centre, narrow)]);
+    s.cut(z.0 + NARROWING_MM, z.1, &[circle(centre, narrow)]);
 }
 
 fn polygons(a: &[Area]) -> Vec<Polygon> {

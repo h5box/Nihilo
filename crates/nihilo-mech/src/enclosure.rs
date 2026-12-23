@@ -263,7 +263,7 @@ impl<'a> Case<'a> {
             let at = (f.at[0], f.at[1]);
             let near = part.or_else(|| self.nearest(at));
             let what = f.about(&solid.name);
-            let help = near.map_or("make the walls thicker".into(), |p| format!("move {} a little", self.d.parts[p].path));
+            let help = near.map_or("make `wall` in `enclosure` larger".into(), |p| format!("move {} a little", self.d.parts[p].path));
             found.push((near, what, help));
         }
         for (part, what, help) in found {
@@ -271,11 +271,13 @@ impl<'a> Case<'a> {
         }
     }
 
-    /// The part with an opening, or else any, that is closest to a point.
+    /// The part with an opening, or else any, that is closest to a point, unless it
+    /// is so far away that it cannot have to do with it.
     fn nearest(&self, at: Point) -> Option<PartId> {
-        let gap = |i: &Item| (i.at.x_mm - at.0).hypot(i.at.y_mm - at.1);
+        const FAR_MM: f64 = 10.0;
+        let gap = |i: &Item| (i.at.x_mm - at.0).hypot(i.at.y_mm - at.1) - i.body.size_mm.0.hypot(i.body.size_mm.1) / 2.0;
         let closest = |open: bool| {
-            let some = self.items.iter().filter(|i| i.body.openings.is_empty() != open);
+            let some = self.items.iter().filter(|i| i.body.openings.is_empty() != open && gap(i) < FAR_MM);
             some.min_by(|a, b| gap(a).total_cmp(&gap(b))).map(|i| i.part)
         };
         closest(true).or(closest(false))
