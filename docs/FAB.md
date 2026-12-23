@@ -123,8 +123,8 @@ placed at angle `a`:
 `Placement::cpl` computes both. The angle belongs to the part number, not to the name
 of the footprint: two voltage converters in SOT-23-5 need 270 and 180. Those in our
 packages were found by laying the drawings of the factory's library over our pads.
-Which of them somebody has also seen in the factory's preview is known for some numbers
-(`nihilo-fab/src/sheet.rs`); all others count as unseen, and `order.md` says so.
+Which of them somebody has also seen in the factory's preview is known for some numbers and
+stands in the package, `cpl 270deg seen`; all others count as unseen, and `order.md` says so.
 
 ## Rules
 

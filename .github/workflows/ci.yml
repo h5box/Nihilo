@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
   pull_request:
 
 permissions:
@@ -29,6 +29,9 @@ jobs:
             ngspice qemu-user qemu-system-misc kicad kicad-demos gerbv poppler-utils
           python3 -m venv .venv
           .venv/bin/pip install cadquery-ocp gerbonara trimesh numpy scipy networkx pillow
+          sudo npm install --global playwright@1.63.0
+          npx playwright@1.63.0 install --with-deps chromium
+          echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
         with:
           path: |
