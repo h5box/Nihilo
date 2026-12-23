@@ -277,11 +277,15 @@ pub struct LayoutOptions { pub seed: u64, pub effort: u32 }              // more
 pub fn layout(d: &Design, o: &LayoutOptions) -> Result<Layout, Diags>;
 /// Everything docs/FAB.md demands, measured on the finished geometry.
 pub fn drc(d: &Design, l: &Layout) -> Diags;
-/// Gerber, drill, BOM and placement files, by name.
+/// Board files, their archive, and the lists for assembly and purchase, by path
+/// below `electronics/`.
 pub fn factory_files(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
 /// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`.
 pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
+/// `plastic_cm3`: volume of the printed parts of one device.
 pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostReport;
+/// `order.md`.
+pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String;
 
 // nihilo-mech
 pub struct Enclosure { pub base: Solid, pub lid: Solid, pub plungers: Vec<Solid>, pub screws: Screws }
@@ -296,6 +300,8 @@ pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalRep
 pub fn rail_drop(d: &Design, l: &Layout, amps: &[(PinRef, f64)]) -> Vec<RailDrop>;
 pub fn edges(d: &Design, runs: &[SimReport]) -> Vec<EdgeReport>;
 pub fn emissions(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<EmissionReport>;
+/// Errors where a limit is broken, warnings where it is close.
+pub fn findings(d: &Design, r: &PhysicsReport) -> Diags;
 ```
 
 Board coordinates: millimetres, lower-left corner of the outline at (0, 0), y up, seen
@@ -306,6 +312,7 @@ is `rot_deg` on F.Cu and `rot_deg + 180` on B.Cu.
 
 `nihilo_geom::place` says where a part may stand and how far a layout is from what the
 source wishes. The placer minimises that, `drc` and `check` report it.
+`nihilo_geom::copper` says what a finished layout is in copper and in holes.
 
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again

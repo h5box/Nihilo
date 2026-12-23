@@ -87,6 +87,14 @@ impl Design {
     pub fn pins_on(&self, net: NetId) -> impl Iterator<Item = (PinRef, &PinDef)> {
         self.nets[net].pins.iter().map(|r| (*r, &self.def(r.part).pins[r.pin]))
     }
+    /// The pin that a pad of the part's footprint belongs to.
+    pub fn pad_pin(&self, part: PartId, pad: &crate::Pad) -> Option<PinRef> {
+        let pin = self.def(part).pins.iter().position(|p| p.pads.contains(&pad.num))?;
+        Some(PinRef { part, pin })
+    }
+    pub fn pad_net(&self, part: PartId, pad: &crate::Pad) -> Option<NetId> {
+        self.parts[part].pins[self.pad_pin(part, pad)?.pin]
+    }
     /// `mcu.PD4`
     pub fn pin_path(&self, r: PinRef) -> String {
         format!("{}.{}", self.parts[r.part].path, self.def(r.part).pins[r.pin].name)

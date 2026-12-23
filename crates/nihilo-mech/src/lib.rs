@@ -2,10 +2,14 @@
 //! is also how it is printed; its side faces are planes and cylinders.
 
 mod boundary;
+mod enclosure;
+mod jig;
 mod mesh;
 mod solid;
 mod step;
 
+pub use enclosure::{Enclosure, Screws, enclosure};
+pub use jig::jig;
 pub use mesh::Mesh;
 pub use solid::Solid;
 

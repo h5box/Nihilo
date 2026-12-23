@@ -1,0 +1,18 @@
+[package]
+name = "nihilo-physics"
+description = "Heat, voltage drop in copper, edges and emissions of a finished board"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+nihilo-ir.workspace = true
+nihilo-geom.workspace = true
+
+[dev-dependencies]
+nihilo-lang.workspace = true
+serde_json.workspace = true

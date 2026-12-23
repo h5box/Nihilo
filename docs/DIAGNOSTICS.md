@@ -409,6 +409,14 @@ The equations of the circuit have no solution at this moment, whatever the step.
 message names the nets. Usual causes are two ideal sources against each other, or an
 element with an absurd value.
 
+## Layout, enclosure, physics
+
+### F001 - The parts do not fit on the board
+
+There is no arrangement that keeps the parts, screws and wishes of the source clear of each
+other. Make the board larger, allow parts on the solder side (`place .. bottom`), or give up
+a wish that takes room.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written

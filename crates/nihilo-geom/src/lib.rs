@@ -5,6 +5,7 @@
 //! as in [`nihilo_ir::Polygon`]. Everything is deterministic: set operations run
 //! on integers, one nanometre apart.
 
+pub mod copper;
 pub mod exact;
 pub mod font;
 mod grid;

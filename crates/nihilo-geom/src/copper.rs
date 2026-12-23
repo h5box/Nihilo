@@ -1,0 +1,85 @@
+//! What a layout means in copper and in holes. Everybody who looks at a finished
+//! board starts here: rule check, factory files, heat, voltage drop.
+
+use crate::{Shape, place, union};
+use nihilo_ir::*;
+
+/// What a piece of copper or a hole is part of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Origin {
+    /// Part and index of the pad in its footprint.
+    Pad(PartId, usize),
+    /// Index in the layout.
+    Track(usize),
+    Via(usize),
+    /// Index in the board's holes.
+    Screw(usize),
+}
+
+/// A pad, a track or a via on one layer.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Piece {
+    /// None: a pad that is connected to nothing.
+    pub net: Option<NetId>,
+    pub shape: Shape,
+    pub origin: Origin,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Hole {
+    pub net: Option<NetId>,
+    pub shape: Shape,
+    pub plated: bool,
+    pub origin: Origin,
+}
+
+/// Copper of one layer without the pours, holes not cut out.
+pub fn pieces(d: &Design, l: &Layout, layer: Layer) -> Vec<Piece> {
+    let mut out = Vec::new();
+    for p in &l.placements {
+        for (i, pad) in d.footprint(p.part).pads.iter().enumerate() {
+            if p.pad_layers(pad).contains(&layer) {
+                out.push(Piece { net: d.pad_net(p.part, pad), shape: place::pad(p, pad), origin: Origin::Pad(p.part, i) });
+            }
+        }
+    }
+    for (i, t) in l.tracks.iter().enumerate().filter(|(_, t)| t.layer == layer) {
+        out.push(Piece { net: Some(t.net), shape: Shape::stroke(t.from, t.to, t.width_mm), origin: Origin::Track(i) });
+    }
+    for (i, v) in l.vias.iter().enumerate() {
+        out.push(Piece { net: Some(v.net), shape: Shape::disc((v.x_mm, v.y_mm), v.diameter_mm), origin: Origin::Via(i) });
+    }
+    out
+}
+
+/// All copper of one net on one layer, pours included, as areas that do not
+/// overlap. Holes are not cut out.
+pub fn of_net(d: &Design, l: &Layout, layer: Layer, net: NetId) -> Vec<Polygon> {
+    let own = pieces(d, l, layer).into_iter().filter(|p| p.net == Some(net));
+    let solid: Vec<Polygon> = own.map(|p| p.shape.polygon(crate::TOLERANCE_MM).into()).collect();
+    let poured = l.pours.iter().filter(|p| p.net == net && p.layer == layer);
+    let poured: Vec<Polygon> = poured.flat_map(|p| p.polygons.iter().cloned()).collect();
+    union(&solid, &poured)
+}
+
+/// Every hole in the board.
+pub fn holes(d: &Design, l: &Layout) -> Vec<Hole> {
+    let mut out = Vec::new();
+    for p in &l.placements {
+        for (i, pad) in d.footprint(p.part).pads.iter().enumerate() {
+            if let Some(shape) = place::hole(p, pad) {
+                let plated = pad.kind == PadKind::Tht;
+                let net = d.pad_net(p.part, pad).filter(|_| plated);
+                out.push(Hole { net, shape, plated, origin: Origin::Pad(p.part, i) });
+            }
+        }
+    }
+    for (i, v) in l.vias.iter().enumerate() {
+        let shape = Shape::disc((v.x_mm, v.y_mm), v.drill_mm);
+        out.push(Hole { net: Some(v.net), shape, plated: true, origin: Origin::Via(i) });
+    }
+    for (i, h) in d.board.holes.iter().enumerate() {
+        out.push(Hole { net: None, shape: Shape::disc((h.x_mm, h.y_mm), h.drill_mm), plated: false, origin: Origin::Screw(i) });
+    }
+    out
+}

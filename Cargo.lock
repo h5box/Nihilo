@@ -299,6 +299,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nihilo-fab"
+version = "0.1.0"
+dependencies = [
+ "nihilo-geom",
+ "nihilo-ir",
+ "nihilo-lang",
+ "serde_json",
+]
+
+[[package]]
 name = "nihilo-geom"
 version = "0.1.0"
 dependencies = [
@@ -333,6 +343,7 @@ version = "0.1.0"
 dependencies = [
  "nihilo-geom",
  "nihilo-ir",
+ "nihilo-lang",
  "serde_json",
 ]
 
@@ -345,6 +356,16 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+]
+
+[[package]]
+name = "nihilo-physics"
+version = "0.1.0"
+dependencies = [
+ "nihilo-geom",
+ "nihilo-ir",
+ "nihilo-lang",
+ "serde_json",
 ]
 
 [[package]]
