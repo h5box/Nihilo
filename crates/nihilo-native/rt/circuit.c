@@ -2668,8 +2668,9 @@ static double miss(const nh_circuit *c, int k, const double *guess) {
 }
 
 /* Voltages may go in straight lines while a current follows them exponentially. How far
- * its curve over a step of h seconds is from a line, as a share of what is tolerated, in
- * the measure of miss(): its fourth power of the length is the square of this one. */
+ * its curve over a step of h seconds is from a line, as a share of what is tolerated.
+ * That grows with the square of the length and a miss with the fourth power, so this is
+ * the square of the share. */
 static double stray(const nh_circuit *c, int k, double h) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     const cluster_state *s = &cluster_of(c)[k];
