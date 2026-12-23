@@ -18,7 +18,7 @@ mod stand;
 mod stop;
 
 use crate::Watch;
-use attack::{Attack, Cause, Start};
+use attack::{Attack, Cause, Move, Start};
 use bench::{Bench, INTERRUPTED};
 use cable::{with_crossing, with_plugs};
 use device::Surface;
@@ -30,6 +30,7 @@ use proof::{OFFSETS, Proof, edges, subject};
 use stand::{BRIEF, Stand};
 use std::collections::BTreeSet;
 use std::time::Instant;
+use stop::Cut;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RedteamOptions {
@@ -157,8 +158,8 @@ impl<'a> Crew<'a> {
             idle: 0.0,
             busy: None,
             moments: Vec::new(),
-            decays: Vec::new(),
-            stops: Vec::new(),
+            cuts: Vec::new(),
+            blackout: Cut::default(),
             events: Vec::new(),
             commands: firmware.map_or(Vec::new(), |f| commands(d, &f.image)),
             resistors: resistors(p, d),
@@ -229,11 +230,13 @@ impl<'a> Crew<'a> {
         let start = self.main.watch(Start::Starting(0.0), facts.seconds, &nets, &[])?;
         facts.events = moments::events(d, &start, &rails);
         facts.events.extend(facts.surface.buses.iter().filter_map(|b| Some(moments::hurts(b, &start).first()?.at)));
-        for f in &facts.surface.feeds {
-            let decay = self.main.watch(Start::Working(facts.busy.unwrap_or(facts.idle)), DECAY, &rails, &[(0.0, f.pull())])?;
-            facts.decays.push(moments::decay(d, &decay, &rails));
-            facts.stops.push(stop::find(&self.main, &facts.surface, f, &traffic)?);
-        }
+        let start = Start::Working(facts.busy.unwrap_or(facts.idle));
+        let cut = |out: Vec<Move>, known: &[Cut]| Cut::of(&self.main, &facts.surface, out, start, &traffic, known);
+        let cuts = facts.surface.feeds.iter().map(|f| cut(vec![f.pull()], &[])).collect::<Result<Vec<_>, _>>()?;
+        let all = facts.surface.unplug(d, true);
+        // One cable is dealt with already.
+        let blackout = if cuts.is_empty() || all.len() == 1 { Cut::default() } else { cut(all, &cuts)? };
+        (facts.cuts, facts.blackout) = (cuts, blackout);
         Ok(())
     }
 
@@ -377,9 +380,6 @@ impl Judgement {
         }
     }
 }
-
-/// Seconds for which a falling supply is watched.
-const DECAY: f64 = 3.0;
 
 /// A stand for this scenario, with what an undisturbed device makes of it.
 fn first_look<'a>(

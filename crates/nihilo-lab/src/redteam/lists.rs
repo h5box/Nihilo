@@ -5,7 +5,7 @@ use super::cable::{exchange, pairs};
 use super::device::{Button, Contact, Feed, Serial, Surface, rails};
 use super::moments::Moment;
 use super::random::Random;
-use super::stop::Stop;
+use super::stop::Cut;
 use nihilo_ir::*;
 use nihilo_native::Injection;
 use std::collections::BTreeMap;
@@ -28,11 +28,11 @@ pub struct Facts<'a> {
     pub busy: Option<f64>,
     /// Per bus.
     pub moments: Vec<Vec<Moment>>,
-    /// Per feed: how long the supply has to be gone for the slowest net behind it to
-    /// fall to a level. Net, level, seconds.
-    pub decays: Vec<Vec<(String, f64, f64)>>,
-    /// Per feed, if there is such a moment.
-    pub stops: Vec<Option<Stop>>,
+    /// Per feed, what it does when it goes.
+    pub cuts: Vec<Cut>,
+    /// What only happens when every cable goes: a neighbour on a serial line feeds the
+    /// device through its input, and so does a second supply.
+    pub blackout: Cut,
     /// Seconds after power-up at which something begins: a part starts, a bus
     /// awakes.
     pub events: Vec<f64>,
@@ -69,6 +69,12 @@ impl Facts<'_> {
     /// something that stays. How long a round is shows in its scenario.
     fn for_good(&self) -> f64 {
         (2.4 * self.seconds).max(2.0)
+    }
+
+    /// The two states in which most attacks find a device at work.
+    fn phases(&self) -> impl Iterator<Item = (&'static str, f64)> {
+        let both = [("at rest", Some(self.idle)), ("while the bus is busy", self.busy)];
+        both.into_iter().filter_map(|(when, at)| Some((when, at?)))
     }
 
     fn random(&self, name: &str) -> Random {
@@ -155,8 +161,7 @@ impl Facts<'_> {
     fn sparks(&self, out: &mut Vec<Attack>) {
         for c in &self.surface.contacts {
             for v in [HARDEST_SPARK / 2.0, -HARDEST_SPARK / 2.0, HARDEST_SPARK, -HARDEST_SPARK] {
-                for (when, at) in [("at rest", Some(self.idle)), ("while the bus is busy", self.busy)] {
-                    let Some(at) = at else { continue };
+                for (when, at) in self.phases() {
                     let sign = if v > 0.0 { "+" } else { "" };
                     let cause = Cause::Spark { contact: c.name.clone(), net: c.net, volts: v };
                     let spark = Injection::Discharge { volts: v, farads: 150e-12, ohms: 330.0 };
@@ -281,13 +286,8 @@ impl Facts<'_> {
 
     /// The terminal is pulled out and something else drives the line, bit by bit.
     fn wrong_speed(&self, s: &Serial, mut a: Attack, baud: f64) -> Attack {
-        let plug = |v: f64| Move::Set { part: s.part, stimulus: CONNECTED.into(), value: v, over: 0.0 };
-        let can_unplug = self.d.def(s.part).stimuli.iter().any(|x| x.name == CONNECTED);
         let level = |high: bool| Move::Inject(s.net, Injection::Source { volts: if high { s.volts } else { 0.0 }, ohms: WIRE_OHMS });
-        a = a.at(0.0, level(true));
-        if can_unplug {
-            a = a.at(0.0, plug(0.0));
-        }
+        a = a.at(0.0, level(true)).all_at(0.0, s.unplug(self.d, true));
         let mut t = 1e-3;
         // `U` has an edge at every bit.
         let known = self.commands.first().map_or(b"hello".as_slice(), Vec::as_slice);
@@ -298,30 +298,17 @@ impl Facts<'_> {
                 t += 1.0 / baud;
             }
         }
-        if can_unplug {
-            a = a.at(t, plug(1.0));
-        }
-        a.at(t, Move::Inject(s.net, Injection::None))
+        a.all_at(t, s.unplug(self.d, false)).at(t, Move::Inject(s.net, Injection::None))
     }
 
     fn power_loss(&self, out: &mut Vec<Attack>) {
-        for (i, (f, decay)) in self.surface.feeds.iter().zip(&self.decays).enumerate() {
+        for (f, known) in self.surface.feeds.iter().zip(&self.cuts) {
             let cause = || Cause::Supply { feed: f.name.clone() };
             let cut = |a: Attack, seconds: f64| a.at(0.0, f.pull()).at(seconds, f.plug());
-            // While it works: long enough for the supply to fall to each level.
-            for (when, at) in [("at rest", Some(self.idle)), ("while the bus is busy", self.busy)] {
-                let Some(at) = at else { continue };
-                for (i, (net, level, seconds)) in decay.iter().enumerate() {
-                    let a = Attack::new("power-loss", format!("{} {when} until {net} is at {}", f.name, volts(*level)), cause());
-                    out.push(cut(a.from(Start::Working(at)).speaks(i == decay.len() / 2), *seconds));
-                }
+            self.cuts_at_work(&f.name, cause(), known, cut, out);
+            for (when, at) in self.phases() {
                 let a = Attack::new("power-loss", format!("{} {when} for {}", f.name, time(LONG_CUT)), cause());
                 out.push(cut(a.from(Start::Working(at)), LONG_CUT));
-            }
-            if let Some(Some(s)) = self.stops.get(i) {
-                let what = format!("{} stops {} while it reads from 0x{:02x}", f.name, s.mcu, s.address);
-                let a = Attack::new("power-loss", what, cause()).from(Start::Working(s.at)).speaks(true);
-                out.push(cut(a, s.after + REST));
             }
             // While it starts: at moments spread evenly over the orders of magnitude,
             // and shortly after something has begun.
@@ -334,6 +321,26 @@ impl Facts<'_> {
                 let a = Attack::new("power-loss", format!("{} {at} after power-up for {}", f.name, time(seconds)), cause());
                 out.push(cut(a.from(Start::Starting(t)), seconds));
             }
+        }
+        if let Some(f) = self.surface.feeds.first() {
+            let all = |out: bool| self.surface.unplug(self.d, out);
+            let cut = |a: Attack, seconds: f64| a.all_at(0.0, all(true)).all_at(seconds, all(false));
+            self.cuts_at_work("all cables out", Cause::Supply { feed: f.name.clone() }, &self.blackout, cut, out);
+        }
+    }
+
+    /// Long enough for the supply to fall to each level, and at the worst moment.
+    fn cuts_at_work(&self, name: &str, cause: Cause, known: &Cut, cut: impl Fn(Attack, f64) -> Attack, out: &mut Vec<Attack>) {
+        for (when, at) in self.phases() {
+            for (i, (net, level, seconds)) in known.falls.iter().enumerate() {
+                let a = Attack::new("power-loss", format!("{name} {when} until {net} is at {}", volts(*level)), cause.clone());
+                out.push(cut(a.from(Start::Working(at)).speaks(i == known.falls.len() / 2), *seconds));
+            }
+        }
+        if let Some(s) = &known.stop {
+            let what = format!("{name} stops {} while it reads from 0x{:02x}", s.mcu, s.address);
+            let a = Attack::new("power-loss", what, cause).from(Start::Working(s.at)).speaks(true);
+            out.push(cut(a, s.after + REST));
         }
     }
 
