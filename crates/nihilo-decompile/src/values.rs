@@ -1,6 +1,6 @@
 //! Values as people write them into lists: `4k7`, `0.1uF 50V`, `10K 1%`.
 
-use nihilo_ir::{PartClass, Unit};
+use nihilo_ir::{PartClass, Quantity, Unit, format_si};
 
 /// The first number with a prefix in a text, whatever its unit.
 pub fn loose(text: &str) -> Option<f64> {
@@ -55,9 +55,34 @@ pub fn equal(a: f64, b: f64) -> bool {
     (a - b).abs() <= 1e-3 * a.abs().max(b.abs())
 }
 
-/// `0603`, `1608metric`
+const SIZES: [&str; 10] = ["01005", "0201", "0402", "0603", "0805", "1206", "1210", "1812", "2010", "2512"];
+
 fn is_size(word: &str) -> bool {
-    ["01005", "0201", "0402", "0603", "0805", "1206", "1210", "1812", "2010", "2512"].contains(&word)
+    SIZES.contains(&word)
+}
+
+/// `0603` in `R_0603_1608Metric` and `C0603`
+pub fn size_code(footprint: &str) -> Option<&'static str> {
+    let words = || footprint.split(|c: char| !c.is_ascii_digit());
+    SIZES.into_iter().find(|s| words().any(|w| w == *s))
+}
+
+/// A value as a person writes it into a source: `4.7k`, `100nF`.
+pub fn written(value: f64, class: PartClass) -> String {
+    let unit = match class {
+        PartClass::Resistor => Unit::Ohm,
+        PartClass::Capacitor => Unit::Farad,
+        _ => Unit::Henry,
+    };
+    let text = format_si(value, unit);
+    let text = match text.strip_suffix('Ω') {
+        // `100m` alone would be metres.
+        Some(short) if !short.ends_with('m') => short.to_string(),
+        Some(short) => format!("{short}ohm"),
+        None => text,
+    };
+    let exact = |t: &str| Quantity::parse(t).is_ok_and(|q| equal(q.value, value));
+    if exact(&text) { text } else { format!("{value:e}{}", unit.symbol().replace('Ω', "ohm")) }
 }
 
 /// `1/4W`, `100mW`
@@ -115,6 +140,28 @@ fn with_unit(word: &str) -> Option<(f64, Option<Unit>)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn written_as_people_do() {
+        for (v, class, text) in [
+            (4700.0, PartClass::Resistor, "4.7k"),
+            (330.0, PartClass::Resistor, "330"),
+            (0.1, PartClass::Resistor, "100mohm"),
+            (1e6, PartClass::Resistor, "1M"),
+            (1e-7, PartClass::Capacitor, "100nF"),
+            (4.7e-6, PartClass::Capacitor, "4.7uF"),
+            (1e-5, PartClass::Inductor, "10uH"),
+        ] {
+            assert_eq!(written(v, class), text);
+        }
+    }
+
+    #[test]
+    fn sizes_in_names() {
+        assert_eq!(size_code("R_0603_1608Metric"), Some("0603"));
+        assert_eq!(size_code("C0805"), Some("0805"));
+        assert_eq!(size_code("TSSOP-20"), None);
+    }
 
     #[test]
     fn values() {

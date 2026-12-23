@@ -1,0 +1,226 @@
+//! Puts the project together and compiles it, to see that it says what the board
+//! says.
+
+use crate::board::Board;
+use crate::firmware;
+use crate::geometry::distance;
+use crate::intake::{File, Kind};
+use crate::library::Library;
+use crate::outline::Outline;
+use crate::parts::{self, Found, own::pin_name, some};
+use crate::source::{self, Look, ScrewHole, Sheet};
+use crate::tables;
+use crate::wiring;
+use crate::packages;
+use nihilo_ir::{Design, Diag, Diags, Severity};
+use nihilo_lang::{Package, Project, Registry, compile};
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet};
+
+type Files = Vec<(String, Vec<u8>)>;
+
+const MAIN: &str = "hw/main.nhl";
+const FIRMWARE: &str = "fw/firmware.bin";
+
+pub fn project(files: &[File], registry: &Registry, notes: &mut Diags) -> Result<Files, Diags> {
+    let board = Board::from_files(files, notes)?;
+    let mut base = Project::detached();
+    base.registry = registry.clone();
+    let mut library = Library::new(&base, notes);
+    let found = parts::find(&board, tables::read(files, notes), &mut library, notes);
+    let wiring = wiring::wire(&board, &found, &library, notes);
+    let image = firmware::find(files, notes);
+    let title = title(&board, files);
+    let mut sheet = Sheet {
+        holes: screw_holes(&board, &found, notes),
+        texts: Vec::new(),
+        look: look(files),
+        names: source::names(&found, &library),
+        firmware: image.is_some(),
+        insist: BTreeSet::new(),
+        board: &board,
+        found: &found,
+        library: &library,
+        wiring: &wiring,
+        title: title.clone(),
+    };
+    let mut out = own_packages(&found, &library);
+    base.manifest.device.name = title.to_ascii_lowercase();
+    for (path, files) in &out {
+        let files = files.iter().map(|(n, t)| (n.clone(), Cow::Owned(t.clone().into_bytes()))).collect();
+        base.registry.insert(Package { path: path.clone(), files });
+    }
+    // The compiler may prefer another product of the same value: then the list's
+    // number has to be named.
+    for _ in 0..2 {
+        base.overlay.insert(MAIN.into(), sheet.text());
+        let (others, errors) = review(&base, &sheet);
+        match others {
+            Some(others) if !others.is_empty() && sheet.insist.is_empty() => sheet.insist = others,
+            _ => {
+                notes.extend(errors);
+                break;
+            }
+        }
+    }
+    let mut project: Files = Vec::new();
+    let manifest = manifest(&base.manifest.device.name, image.is_some());
+    project.push(("nihilo.toml".into(), manifest.into_bytes()));
+    project.push((MAIN.into(), sheet.text().into_bytes()));
+    for (path, files) in std::mem::take(&mut out) {
+        project.extend(files.into_iter().map(|(n, t)| (format!("packages/{path}/{n}"), t.into_bytes())));
+    }
+    if let Some(i) = image {
+        let text = format!("{} was taken along as the firmware; that it belongs to this board is an assumption", i.from);
+        notes.push(Diag::note("D016", text));
+        project.push((FIRMWARE.into(), i.data));
+    }
+    Ok(project)
+}
+
+fn manifest(name: &str, firmware: bool) -> String {
+    let line = if firmware { format!("firmware = [\"{FIRMWARE}\"]\n") } else { String::new() };
+    format!("[device]\nname = \"{name}\"\nversion = \"0.1.0\"\nhardware = \"{MAIN}\"\n{line}")
+}
+
+/// Files of every new type in use, by the path of its package.
+fn own_packages(found: &Found, library: &Library) -> BTreeMap<String, Vec<(String, String)>> {
+    let used: BTreeSet<usize> = found.parts.iter().map(|p| p.ty).collect();
+    let own = used.into_iter().filter_map(|t| Some((&library.types[t], library.types[t].own.as_ref()?)));
+    own.map(|(t, own)| (own.path.clone(), packages::files(t, own))).collect()
+}
+
+/// Compiles the project and compares it with the board. The first value: parts for
+/// which the compiler took another product than the list.
+fn review(project: &Project, sheet: &Sheet) -> (Option<BTreeSet<usize>>, Diags) {
+    let mut out = Diags::default();
+    let compiled = compile(project);
+    let wrong = |d: &&Diag| d.severity == Severity::Error;
+    if let Some(d) = compiled.diags.0.iter().find(wrong) {
+        let text = format!("the source does not compile as it stands: {} {}", d.code, d.message);
+        out.push(Diag::warning("D018", text).help("the board has something the language cannot say; correct the source by hand"));
+    }
+    let Some(design) = compiled.design else { return (None, out) };
+    let mut others = BTreeSet::new();
+    for (p, name) in sheet.names.iter().enumerate() {
+        let part = &sheet.found.parts[p];
+        let Some(row) = part.rows.first().map(|r| &sheet.library.types[part.ty].rows[*r]).filter(|_| part.certain) else { continue };
+        let Some(id) = design.part_by_path(name) else { continue };
+        let s = &design.parts[id].source;
+        let same = if row.get("lcsc").is_empty() { s.mpn == row.get("mpn") } else { s.lcsc.as_deref() == Some(row.get("lcsc")) };
+        if !same {
+            others.insert(p);
+        }
+    }
+    let added: Vec<&str> = design.parts.iter().filter(|p| p.inferred.is_some()).map(|p| p.path.as_str()).collect();
+    if !added.is_empty() {
+        let text = format!("compiling adds {}: a datasheet asks for it, and the board has nothing that serves", some(&added));
+        out.push(Diag::warning("D017", text).help("`nihilo check` gives the reason for each; a board like the old one would do without"));
+    }
+    if let Some(what) = difference(&design, sheet) {
+        out.push(Diag::warning("D018", format!("the source does not say the same as the board: {what}")));
+    }
+    (Some(others), out)
+}
+
+/// The first wire that the source has and the board has not, or the other way
+/// round.
+fn difference(design: &Design, sheet: &Sheet) -> Option<String> {
+    let mut of_net: BTreeMap<usize, usize> = BTreeMap::new();
+    for (p, name) in sheet.names.iter().enumerate() {
+        let Some(id) = design.part_by_path(name) else { return Some(format!("{name} is missing")) };
+        for (pin, net) in sheet.wiring.of[p].iter().enumerate() {
+            let theirs = design.parts[id].pins.get(pin).copied().flatten();
+            let pin_name = &sheet.library.types[sheet.found.parts[p].ty].def.pins[pin].name;
+            match (net, theirs) {
+                (None, _) => {}
+                (Some(_), None) => return Some(format!("{name}.{pin_name} is not connected")),
+                (Some(ours), Some(theirs)) => {
+                    if *of_net.entry(theirs).or_insert(*ours) != *ours {
+                        return Some(format!("{name}.{pin_name} is on the net {}", design.nets[theirs].name));
+                    }
+                }
+            }
+        }
+    }
+    let mut seen: BTreeMap<usize, usize> = BTreeMap::new();
+    for (theirs, ours) in of_net {
+        if let Some(other) = seen.insert(ours, theirs) {
+            return Some(format!("{} and {} are one net on the board", design.nets[other].name, design.nets[theirs].name));
+        }
+    }
+    None
+}
+
+/// Holes without copper that no part has: for screws, as far as the language knows
+/// their size.
+fn screw_holes(board: &Board, found: &Found, notes: &mut Diags) -> Vec<ScrewHole> {
+    const SIZES: [(&str, f64); 3] = [("M2", 2.2), ("M2.5", 2.7), ("M3", 3.2)];
+    let used: BTreeSet<usize> = found.parts.iter().flat_map(|p| p.fit.holes.iter().copied()).collect();
+    let mut out = Vec::new();
+    let Outline { min, .. } = board.outline;
+    let bare = board.holes.iter().enumerate().filter(|(i, h)| !used.contains(i) && is_screw_hole(board, *i, h.plated));
+    for h in bare.map(|(_, h)| h).chain(&board.outline.holes) {
+        let at = crate::search::middle(h);
+        let shown = format!("{:.2}, {:.2} mm", at.0 - min.0, at.1 - min.1);
+        if out.iter().any(|o: &ScrewHole| distance(o.at, at) < 0.05) {
+            continue;
+        }
+        let nearest = SIZES.iter().min_by(|a, b| (a.1 - h.diameter).abs().total_cmp(&(b.1 - h.diameter).abs())).expect("three sizes");
+        let off = (nearest.1 - h.diameter).abs();
+        if distance(h.from, h.to) > 0.01 || off > 0.35 {
+            let size = if distance(h.from, h.to) > 0.01 { format!("slot of {:.2} mm", h.diameter) } else { format!("hole of {:.2} mm", h.diameter) };
+            let text = format!("the {size} at {shown} has no counterpart in the language and is left out");
+            notes.push(Diag::warning("D008", text).help("`hole` knows M2, M2.5 and M3"));
+            continue;
+        }
+        if off > 0.06 {
+            let text = format!("the hole of {:.2} mm at {shown} becomes one for {}, {} mm wide", h.diameter, nearest.0, nearest.1);
+            notes.push(Diag::note("D008", text));
+        }
+        out.push(ScrewHole { size: nearest.0, at });
+    }
+    out
+}
+
+fn is_screw_hole(board: &Board, i: usize, plated: Option<bool>) -> bool {
+    let in_pad = board.lands.pads.iter().any(|l| l.hole == Some(i));
+    let via = board.lands.vias.contains(&i);
+    // A plated hole without any copper is no via.
+    let bare_via = via && board.holes[i].diameter > 1.5 && board.nets.of_hole(&board.holes[i]).is_empty();
+    !in_pad && (plated == Some(false) || !via || bare_via)
+}
+
+/// Thickness, colour and finish from the job file.
+fn look(files: &[File]) -> Look {
+    let mut out = Look::default();
+    for f in files.iter().filter(|f| f.kind == Kind::Job) {
+        let after = |key: &str| f.text.find(&format!("\"{key}\"")).map(|i| f.text[i + key.len() + 2..].trim_start_matches([':', ' ', '\t', '\r', '\n']));
+        let word = |key: &str| after(key).and_then(|t| t.strip_prefix('"')).and_then(|t| t.split('"').next()).unwrap_or("").to_ascii_lowercase();
+        let thickness = after("BoardThickness").and_then(|t| t.split(|c: char| !c.is_ascii_digit() && c != '.').next()?.parse::<f64>().ok());
+        out.thickness = thickness.filter(|t| (0.4..=3.2).contains(t));
+        out.finish = match word("Finish") {
+            w if w.contains("enig") => Some("enig"),
+            w if w.contains("hal lead-free") || w.contains("hasl lead-free") => Some("hasl"),
+            w if w.contains("hal snpb") || w.contains("hasl") => Some("leaded-hasl"),
+            _ => None,
+        };
+        let mask = f.text.find("\"SolderMask\"").map(|i| f.text[i..].to_ascii_lowercase());
+        let color = mask.as_deref().and_then(|m| m.split("\"color\"").nth(1)?.split('"').nth(1));
+        out.color = nihilo_ir::MASK_COLORS.iter().copied().find(|c| Some(*c) == color);
+    }
+    out
+}
+
+/// A name for the device: what the files call the project, else what their names
+/// have in common.
+fn title(board: &Board, files: &[File]) -> String {
+    let told = board.layers.copper.iter().filter_map(|i| i.attribute("ProjectId")?.first().cloned()).find(|n| !n.is_empty());
+    let names: Vec<&str> = files.iter().filter(|f| matches!(f.kind, Kind::Gerber | Kind::Drill)).map(File::name).collect();
+    let stem = told.unwrap_or_else(|| crate::names::common_prefix(&names).to_string());
+    let words = stem.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty());
+    let capital = |w: &str| w[..1].to_ascii_uppercase() + &w[1..];
+    let name: String = words.map(capital).collect::<String>().chars().take(40).collect();
+    let name = pin_name(&name);
+    if name.len() < 3 { "Recovered".into() } else { name }
+}

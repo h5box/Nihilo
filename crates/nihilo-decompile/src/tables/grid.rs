@@ -50,7 +50,7 @@ pub fn read(text: &str) -> Option<Grid> {
 }
 
 /// Fields between `delimiter`, with quotes as in CSV.
-fn records(text: &str, delimiter: char) -> Vec<Vec<String>> {
+pub fn records(text: &str, delimiter: char) -> Vec<Vec<String>> {
     let mut out = Vec::new();
     let (mut record, mut field) = (Vec::new(), String::new());
     let mut quoted = false;

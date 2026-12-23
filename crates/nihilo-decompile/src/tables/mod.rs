@@ -6,6 +6,7 @@ mod grid;
 use crate::intake::{File, Kind};
 use columns::Column;
 use grid::Grid;
+pub use grid::records;
 use nihilo_ir::{Diag, Diags, Layer};
 use std::collections::BTreeMap;
 

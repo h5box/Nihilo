@@ -124,8 +124,9 @@ fn files_of_a_directory() {
         let Some(b) = bounds(&area) else { continue };
         let b = b.grown(1.0);
         let window = [b.min.0, b.min.1, b.max.0, b.max.1];
-        // Drawings may be metres large.
+        // Drawings may be metres large. gerbv wants whole dots per inch.
         let step = ((b.max.0 - b.min.0) * (b.max.1 - b.min.1) / 3e7).sqrt().max(0.02);
+        let step = 25.4 / (25.4 / step + 1e-6).floor();
         let picture = dir.join(name.replace(['/', ' '], "_"));
         jobs.push(
             json!({"name": name, "path": path, "kind": kind, "step": step, "window": window, "rings": rings(&area), "picture": picture}),
