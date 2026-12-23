@@ -345,7 +345,7 @@ impl Board<'_> {
                 self.rule_area(&all, &[p.layer], [false, k.vias, false, k.pour], &format!("{name}/keepout/{i}"));
             }
             if k.tracks {
-                let ways: Vec<Polygon> = keepout::ways_out(self.d, p, k).iter().map(|w| w.polygon(ROUND_MM).into()).collect();
+                let ways: Vec<Polygon> = keepout::ways_out(self.d, p, k).iter().map(|(_, w)| w.polygon(ROUND_MM).into()).collect();
                 self.rule_area(&subtract(&all, &ways), &[p.layer], [true, false, false, false], &format!("{name}/keepout/{i}/tracks"));
             }
         }

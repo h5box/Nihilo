@@ -9,6 +9,8 @@ mod board;
 mod project;
 mod slit;
 
+pub(crate) use project::mask_web_mm;
+
 use crate::drc::sound::sound;
 use nihilo_ir::{Design, Layout};
 

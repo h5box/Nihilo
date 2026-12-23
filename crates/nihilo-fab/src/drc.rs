@@ -1,12 +1,40 @@
-//! Measures a finished layout against the rules of docs/FAB.md. Shares nothing
-//! with the router but the geometry.
+//! Measures a finished layout against the rules of docs/FAB.md. Trusts nothing the
+//! layout says about itself: what makes no sense is reported and left out, nets are
+//! read from the copper. Shares nothing with the router but the geometry.
 
-pub mod keepout;
-pub mod sound;
+mod fault;
+mod gaps;
+pub(crate) mod keepout;
+mod nets;
+mod parts;
+mod scene;
+pub(crate) mod sound;
+mod surface;
+mod width;
 
+use fault::Faults;
 use nihilo_ir::{Design, Diags, Layout};
+use scene::Scene;
 
+/// Everything that keeps this layout from being made. Empty for a good one.
 pub fn drc(d: &Design, l: &Layout) -> Diags {
-    let (_, out) = sound::sound(d, l);
+    let (l, mut out) = sound::sound(d, l);
+    parts::clashes(d, &l, &mut out);
+    parts::wishes(d, &l, &mut out);
+    parts::texts(d, &l, &mut out);
+    let s = Scene::new(d, &l);
+    let mut faults = Faults::default();
+    gaps::copper(&s, &mut faults);
+    nets::check(&s, &mut faults, &mut out);
+    gaps::holes(&s, &mut faults);
+    gaps::edge(&s, &mut faults);
+    gaps::between_holes(&s, &mut faults);
+    width::tracks(&s, &mut faults);
+    width::vias(&s, &mut faults);
+    width::packages(&s, &mut faults);
+    keepout::check(&s, &mut faults);
+    surface::mask(&s, &mut faults);
+    surface::silk(&s, &mut faults);
+    out.extend(faults.findings(d));
     out
 }

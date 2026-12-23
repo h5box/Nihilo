@@ -1,0 +1,193 @@
+//! Distances: copper to copper, to holes, to the edge, and hole to hole.
+
+use super::fault::{Fault, Faults, Owner, short};
+use super::scene::{Copper, EPS_MM, Form, Scene, What, depth, grid, middle, shape_gap};
+use nihilo_geom::copper::{Hole, Origin};
+use nihilo_geom::{Grid, Point};
+use nihilo_ir::*;
+
+/// Cells for looking up neighbours, about the size of a part.
+const CELL_MM: f64 = 2.0;
+
+/// Calls `f` with every two pieces whose boxes are closer than `limit`.
+fn pairs<'s, 'a>(all: &'s [Copper<'a>], limit: f64, mut f: impl FnMut(&'s Copper<'a>, &'s Copper<'a>)) {
+    let mut grid = Grid::new(CELL_MM);
+    // Areas reach across the whole board; everything is near them.
+    let (areas, solid): (Vec<&Copper>, Vec<&Copper>) = all.iter().partition(|c| matches!(c.form, Form::Area(_)));
+    for (i, c) in solid.iter().enumerate() {
+        grid.near(&c.bounds.grown(limit)).into_iter().for_each(|k| f(solid[k], c));
+        assert_eq!(grid.insert(c.bounds), i);
+    }
+    for (i, a) in areas.iter().enumerate() {
+        solid.iter().chain(&areas[i + 1..]).for_each(|c| f(a, c));
+    }
+}
+
+/// No two nets touch, and none comes too close to another.
+pub fn copper(s: &Scene, out: &mut Faults) {
+    let must = s.d.board.rules.clearance_mm;
+    for layer in Layer::ALL {
+        pairs(&s.copper[layer.index()], must, |a, b| {
+            if s.related(a, b) {
+                return;
+            }
+            let Some(gap) = a.gap(b, must - EPS_MM) else { return };
+            // Tracks before pads, areas last: what is easiest to move comes first.
+            let (a, b) = if order(a) <= order(b) { (a, b) } else { (b, a) };
+            let touch = gap.mm < EPS_MM;
+            let (one, other) = (s.name(a), s.name(b));
+            out.add(Fault {
+                code: if touch { "F016" } else { "F010" },
+                rule: "copper",
+                owners: vec![s.owner(a), s.owner(b)],
+                text: if touch { format!("{one} touches {other}") } else { format!("{one} is {} mm from {other}", short(gap.mm)) },
+                at: gap.at,
+                layer: Some(layer),
+                mm: (!touch).then_some((gap.mm, must)),
+                help: if touch {
+                    "lay one of them somewhere else; both nets are one as it is".into()
+                } else {
+                    format!("move one of them {} mm away", short(must - gap.mm))
+                },
+                subject: [s.subject(a), s.subject(b)].concat(),
+            });
+        });
+    }
+}
+
+fn order(c: &Copper) -> u8 {
+    match c.what {
+        What::Track(_) => 0,
+        What::Via(_) => 1,
+        What::Pad(..) => 2,
+        What::Area(..) => 3,
+    }
+}
+
+/// Copper keeps away from holes that are not its own: the drill wanders.
+pub fn holes(s: &Scene, out: &mut Faults) {
+    let r = &s.d.board.rules;
+    let must = r.hole_clearance_mm;
+    let grid = grid(s.holes.iter().map(|h| h.shape.bounds()));
+    for layer in Layer::ALL {
+        for c in &s.copper[layer.index()] {
+            for h in grid.near(&c.bounds.grown(must)).into_iter().map(|i| &s.holes[i]) {
+                if own(s, h, c) {
+                    continue;
+                }
+                let Some(gap) = c.gap_to(&h.shape, must - EPS_MM) else { continue };
+                if h.plated && too_close_already(s, h, c, layer) {
+                    continue;
+                }
+                out.add(Fault {
+                    code: "F011",
+                    rule: "hole",
+                    owners: vec![s.owner(c), s.hole_owner(h)],
+                    text: match gap.mm < EPS_MM {
+                        true => format!("{} is cut by {}", s.name(c), s.hole_name(h)),
+                        false => format!("{} is {} mm from {}", s.name(c), short(gap.mm), s.hole_name(h)),
+                    },
+                    at: gap.at,
+                    layer: Some(layer),
+                    mm: Some((gap.mm, must)),
+                    help: format!("move the copper {} mm away", short(must - gap.mm)),
+                    subject: [s.subject(c), s.hole_subject(h)].concat(),
+                });
+            }
+        }
+    }
+}
+
+/// Whether the hole belongs to the net or to the pin of the copper.
+fn own(s: &Scene, h: &Hole, c: &Copper) -> bool {
+    let pin = |part: PartId, i: usize| s.d.pad_pin(part, &s.d.footprint(part).pads[i]);
+    let same_pin = match (h.origin, c.what) {
+        (Origin::Pad(p, i), What::Pad(q, k)) => (p, i) == (q, k) || (pin(p, i).is_some() && pin(p, i) == pin(q, k)),
+        _ => false,
+    };
+    h.plated && (same_pin || (h.net.is_some() && h.net == c.net))
+}
+
+/// Whether the pad around a hole is too close to the copper itself, which is said
+/// elsewhere.
+fn too_close_already(s: &Scene, h: &Hole, c: &Copper, layer: Layer) -> bool {
+    let around = s.copper[layer.index()].iter().find(|x| match (h.origin, x.what) {
+        (Origin::Pad(p, i), What::Pad(q, k)) => (p, i) == (q, k),
+        (Origin::Via(i), What::Via(k)) => i == k,
+        _ => false,
+    });
+    around.is_some_and(|x| x.gap(c, s.d.board.rules.clearance_mm - EPS_MM).is_some())
+}
+
+pub fn edge(s: &Scene, out: &mut Faults) {
+    let (b, must) = (&s.d.board, s.d.board.rules.edge_mm);
+    for layer in Layer::ALL {
+        for c in &s.copper[layer.index()] {
+            let Some((is, at)) = shallowest(b, c.corners()).filter(|x| x.0 < must - EPS_MM) else { continue };
+            out.add(Fault {
+                code: "F012",
+                rule: "copper",
+                owners: vec![s.owner(c), Owner::Edge],
+                text: match is < 0.0 {
+                    true => format!("{} reaches {} mm beyond the edge of the board", s.name(c), short(-is)),
+                    false => format!("{} is {} mm from the edge of the board", s.name(c), short(is)),
+                },
+                at,
+                layer: Some(layer),
+                mm: Some((is, must)),
+                help: format!("move it {} mm inwards", short(must - is)),
+                subject: s.subject(c),
+            });
+        }
+    }
+    for h in &s.holes {
+        let Some((is, at)) = shallowest(b, h.shape.polygon(1e-5)).filter(|x| x.0 < EPS_MM) else { continue };
+        out.add(Fault {
+            code: "F012",
+            rule: "hole",
+            owners: vec![s.hole_owner(h), Owner::Edge],
+            text: format!("{} breaks through the edge of the board", s.hole_name(h)),
+            at,
+            layer: None,
+            mm: None,
+            help: format!("move it at least {} mm inwards", short(b.rules.hole_to_hole_mm - is)),
+            subject: s.hole_subject(h),
+        });
+    }
+}
+
+/// The point closest to the outside of the board. The outline is convex, so it is
+/// one of the corners.
+fn shallowest(b: &BoardSpec, corners: Vec<Point>) -> Option<(f64, Point)> {
+    corners.into_iter().map(|p| (depth(b, p), p)).min_by(|a, b| a.0.total_cmp(&b.0))
+}
+
+/// Walls between holes would break.
+pub fn between_holes(s: &Scene, out: &mut Faults) {
+    let must = s.d.board.rules.hole_to_hole_mm;
+    let mut grid = Grid::new(CELL_MM);
+    for (i, h) in s.holes.iter().enumerate() {
+        for k in grid.near(&h.shape.bounds().grown(must)) {
+            let other = &s.holes[k];
+            let Some(gap) = shape_gap(&other.shape, &h.shape, must - EPS_MM) else { continue };
+            out.add(Fault {
+                code: "F013",
+                rule: "hole",
+                owners: vec![s.hole_owner(other), s.hole_owner(h)],
+                text: match gap.mm < EPS_MM {
+                    true => format!("{} runs into {}", s.hole_name(other), s.hole_name(h)),
+                    false => format!("{} is {} mm from {}", s.hole_name(other), short(gap.mm), s.hole_name(h)),
+                },
+                at: if gap.mm < EPS_MM { middle(&h.shape) } else { gap.at },
+                layer: None,
+                mm: Some((gap.mm, must)),
+                help: match (other.net, h.net) {
+                    (Some(a), Some(b)) if a == b => "leave one of them out: both are on the same net".into(),
+                    _ => format!("move one of them {} mm away", short(must - gap.mm)),
+                },
+                subject: [s.hole_subject(other), s.hole_subject(h)].concat(),
+            });
+        }
+        assert_eq!(grid.insert(h.shape.bounds()), i);
+    }
+}

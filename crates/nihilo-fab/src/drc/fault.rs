@@ -1,0 +1,200 @@
+//! Collects what is wrong and says it once for each cause.
+
+use nihilo_geom::Point;
+use nihilo_ir::*;
+use serde_json::json;
+use std::collections::BTreeMap;
+
+/// Whom a fault concerns. Faults between the same two are repaired together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Owner {
+    Part(PartId),
+    /// Tracks and vias of a net.
+    Wires(NetId),
+    /// Poured copper of a net.
+    Area(NetId),
+    Screw(usize),
+    Edge,
+    /// Index in the texts of the layout.
+    Text(usize),
+}
+
+impl Owner {
+    fn name(self, d: &Design) -> String {
+        match self {
+            Owner::Part(p) => d.parts[p].path.clone(),
+            Owner::Wires(n) => d.nets[n].name.clone(),
+            Owner::Area(n) => format!("the area of {}", d.nets[n].name),
+            Owner::Screw(_) => "a screw".into(),
+            Owner::Edge => "the edge".into(),
+            Owner::Text(_) => "a text".into(),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Fault {
+    pub code: &'static str,
+    /// Which of the rules behind the code. Different ones are not lumped together.
+    pub rule: &'static str,
+    pub owners: Vec<Owner>,
+    /// What is wrong, without place and limit.
+    pub text: String,
+    pub at: Point,
+    pub layer: Option<Layer>,
+    /// What was measured and what is demanded, where the rule has a number.
+    pub mm: Option<(f64, f64)>,
+    pub help: String,
+    /// Paths of parts, pins and nets.
+    pub subject: Vec<String>,
+}
+
+impl Fault {
+    /// What is missing, for finding the worst.
+    fn lack(&self) -> f64 {
+        self.mm.map_or(0.0, |(is, must)| must - is)
+    }
+}
+
+/// So many partners of one culprit are named one by one.
+const SEVERAL: usize = 3;
+/// Places closer to each other are the same place.
+const SAME_PLACE_MM: f64 = 1.5;
+
+#[derive(Default)]
+pub struct Faults(Vec<Fault>);
+
+/// Faults with one cause, the worst first.
+type Group = Vec<Fault>;
+
+impl Faults {
+    pub fn add(&mut self, f: Fault) {
+        self.0.push(f);
+    }
+
+    pub fn findings(self, d: &Design) -> Diags {
+        let mut out = Diags::default();
+        for groups in by_rule(self.0) {
+            for group in blame(groups) {
+                out.push(finding(d, group));
+            }
+        }
+        out
+    }
+}
+
+/// Faults by rule, and in each rule by the two that are in conflict.
+fn by_rule(faults: Vec<Fault>) -> Vec<Vec<Group>> {
+    let mut rules: Vec<((&str, &str), BTreeMap<Vec<Owner>, Group>)> = Vec::new();
+    for mut f in faults {
+        f.owners.sort_unstable();
+        f.owners.dedup();
+        let key = (f.code, f.rule);
+        let i = rules.iter().position(|r| r.0 == key).unwrap_or_else(|| {
+            rules.push((key, BTreeMap::new()));
+            rules.len() - 1
+        });
+        rules[i].1.entry(f.owners.clone()).or_default().push(f);
+    }
+    rules.into_iter().map(|(_, groups)| groups.into_values().collect()).collect()
+}
+
+/// Whoever is in conflict with many is the cause of all of it.
+fn blame(mut groups: Vec<Group>) -> Vec<Group> {
+    let mut out = Vec::new();
+    loop {
+        let mut count: BTreeMap<Owner, usize> = BTreeMap::new();
+        groups.iter().filter(|g| g[0].owners.len() > 1).flat_map(|g| &g[0].owners).for_each(|o| *count.entry(*o).or_default() += 1);
+        // The first of those with the most.
+        let worst = count.into_iter().rev().max_by_key(|(_, n)| *n).filter(|(_, n)| *n > SEVERAL);
+        let Some((culprit, _)) = worst else { break };
+        let (his, rest) = groups.into_iter().partition(|g: &Group| g[0].owners.len() > 1 && g[0].owners.contains(&culprit));
+        groups = rest;
+        out.push(his.concat());
+    }
+    out.extend(groups);
+    for g in &mut out {
+        g.sort_by(|a, b| b.lack().total_cmp(&a.lack()).then(a.at.0.total_cmp(&b.at.0)).then(a.at.1.total_cmp(&b.at.1)));
+    }
+    out
+}
+
+fn finding(d: &Design, group: Group) -> Diag {
+    let worst = &group[0];
+    let mut text = format!("{} at {}", worst.text, spot(worst.at, worst.layer));
+    if let Some((_, must)) = worst.mm.filter(|m| m.1 > 0.0) {
+        text += &format!("; {} mm are needed", short(must));
+    }
+    let mut places: Vec<&Fault> = Vec::new();
+    for f in &group {
+        let near = |p: &&Fault| (p.at.0 - f.at.0).hypot(p.at.1 - f.at.1) < SAME_PLACE_MM && p.layer == f.layer;
+        if !places.iter().any(|p| near(p)) {
+            places.push(f);
+        }
+    }
+    // With whom else, and how often.
+    let mut others: Vec<String> = group.iter().flat_map(|f| &f.owners).map(|o| o.name(d)).collect();
+    others.sort();
+    others.dedup();
+    others.retain(|o| !worst.owners.iter().any(|w| w.name(d) == *o));
+    if !others.is_empty() {
+        text += &format!("; the same with {}", list(&others, SEVERAL));
+    } else if places.len() > 1 {
+        text += &format!("; the same at {} more places", places.len() - 1);
+    }
+    let mut data = json!({
+        "at": worst.at,
+        "layer": worst.layer,
+        "places": places.iter().map(|f| json!({ "at": f.at, "layer": f.layer, "is_mm": f.mm.map(|m| m.0) })).collect::<Vec<_>>(),
+    });
+    if let Some((is, must)) = worst.mm {
+        data["is_mm"] = json!(is);
+        data["must_mm"] = json!(must);
+    }
+    let mut diag = Diag::error(worst.code, text).data(data);
+    if !worst.help.is_empty() {
+        diag = diag.help(worst.help.clone());
+    }
+    for s in group.iter().flat_map(|f| &f.subject) {
+        if !diag.subject.contains(s) {
+            diag = diag.about(s.clone());
+        }
+    }
+    diag
+}
+
+/// `(12.30, 8.75) on the component side`
+pub fn spot(p: Point, layer: Option<Layer>) -> String {
+    let side = match layer {
+        Some(l) => format!(" on {}", side(l)),
+        None => String::new(),
+    };
+    format!("({:.2}, {:.2}){side}", p.0, p.1)
+}
+
+pub fn side(l: Layer) -> &'static str {
+    match l {
+        Layer::Top => "the component side",
+        Layer::Bottom => "the solder side",
+    }
+}
+
+/// Millimetres to a thousandth, without zeros at the end.
+pub fn short(mm: f64) -> String {
+    let text = format!("{mm:.3}");
+    let text = text.trim_end_matches('0').trim_end_matches('.');
+    if text == "-0" { "0".into() } else { text.into() }
+}
+
+/// `a, b, c and 7 more`
+pub fn list(names: &[String], at_most: usize) -> String {
+    let shown = if names.len() > at_most + 1 { at_most } else { names.len() };
+    let rest = names.len() - shown;
+    let shown = &names[..shown];
+    match (shown, rest) {
+        (all, 1..) => format!("{} and {rest} more", all.join(", ")),
+        ([one], _) => one.clone(),
+        ([first @ .., last], _) => format!("{} and {last}", first.join(", ")),
+        ([], _) => String::new(),
+    }
+}
