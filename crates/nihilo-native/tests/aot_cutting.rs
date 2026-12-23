@@ -94,7 +94,7 @@ fn noise_for_a_program() {
     for (seed, isa) in [(0, "rv32ec"), (4, "rv32im")] {
         let seen = noisy(seed, isa, &dir);
         println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
-        assert!(seen.trace.iter().filter(|l| l.contains(" trap ")).count() > 100 && seen.numbers.starts_with("code 42 "));
+        assert!(seen.trace.iter().filter(|l| l.contains(" trap ")).count() > 1000 && seen.numbers.starts_with("code 42 "));
     }
 }
 
@@ -102,18 +102,27 @@ fn noisy(seed: u64, isa: &str, dir: &Path) -> Seen {
     // Little RAM, because each piece of a run gets a copy of it.
     let mcu = McuInfo { ram_bytes: 0x2000, ..mcu(isa) };
     let f = firmware_for(&mcu, &["-Os"], &[("noise.c", include_str!("cpu/noise.c")), ("bytes.s", &noise::noise(seed, isa, 600))]);
-    let name = format!("{isa}-{seed}");
-    let for_a_while = |defines: &[&str]| watch(&simulator_for(&mcu, &f, defines), dir, &["--end", "20000"]);
-    let seen = for_a_while(&[]);
-    if seen.numbers.starts_with("code 42 ") {
-        return cut(&mcu, &f, dir, &name);
+    let ways = [("translated", None), ("interpreted", Some(INTERPRETED)), ("mixed", Some(MIXED))];
+    let ways = ways.map(|(how, define)| (format!("{isa}-{seed} {how}"), simulator_for(&mcu, &f, define.as_slice())));
+    for (name, exe) in &ways {
+        let whole = watch(exe, dir, &["--end", "2000", "--lines", "1"]);
+        for pieces in ["one", "1"] {
+            let cut = watch(exe, dir, &["--end", "2000", "--lines", "1", "--cut", pieces]);
+            same(&cut, &whole, &format!("{name}, pieces {pieces}"));
+        }
     }
-    // The noise has broken its driver. How far a core is at a certain time depends
-    // on the blocks, but not what others see of it until then.
-    for define in [INTERPRETED, MIXED] {
-        assert!(for_a_while(&[define]).trace == seen.trace, "{name} never ends, and differs");
+    let all = ways.each_ref().map(|(name, exe)| (name, watch(exe, dir, &["--end", "200000"])));
+    let [first, others @ ..] = all;
+    for (name, seen) in others {
+        if first.1.numbers.starts_with("code 42 ") {
+            same(&seen, &first.1, name);
+        } else {
+            // The noise has broken its driver. How far a core is at a certain time
+            // depends on the blocks, but not what others see of it until then.
+            assert!(seen.trace == first.1.trace, "{name} never ends, and differs");
+        }
     }
-    seen
+    first.1
 }
 
 /// Clock, sleep, code in RAM, reset. The numbers come from the table in `nh_cpu.h`.

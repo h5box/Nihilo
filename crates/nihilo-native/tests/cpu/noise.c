@@ -3,9 +3,7 @@
 #include "chip_registers.h"
 #include "firmware.h"
 
-#ifndef TRIALS
-#define TRIALS 30
-#endif
+enum { TRIALS = 1000 };
 #ifdef __riscv_32e
 enum { REGISTERS = 16 };
 #else
@@ -97,7 +95,7 @@ static uint32_t value(void) {
     if (kind == 10)
         return (uint32_t)noise + some % 1024;
     if (kind == 11)
-        return REG_SCRATCH;
+        return REG_PAGE + 2048;
     return kind < 13 ? some : some % 16 - 8;
 }
 

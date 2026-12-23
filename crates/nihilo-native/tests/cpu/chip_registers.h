@@ -11,6 +11,7 @@ enum {
     REG_ACK = 0x40000014,     /* w: 1 for the timer, 2 for the line; r: what is pending */
     REG_SPEED = 0x40000018,   /* w: bits 0-7 divide the clock, 8-9 wait states */
     REG_RESET = 0x4000001c,   /* w: start again; r: how often it has started */
+    REG_PAGE = 0x40002000,    /* rw: 4 KiB full of REG_SCRATCH */
 
     /* Of the machine `virt` of QEMU. */
     VIRT_SERIAL = 0x10000000, /* w: a byte for the console */

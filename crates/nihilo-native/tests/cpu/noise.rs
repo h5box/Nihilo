@@ -55,8 +55,8 @@ fn word(r: &mut Random, isa: &str, framed: bool) -> u32 {
         },
         9 | 10 => three(r.below(8), 0x33),
         11 => *r.pick(&[1 << 25, 1 << 25, 1 << 30]) | three(r.below(8), 0x33),
-        // The middle of the RAM, nothing, code nearby, anything
-        12 => *r.pick(&[0x2000_1037, 0x4000_1037, 0x0000_0017, anywhere]) | rd << 7,
+        // The middle of the RAM, the start of REG_PAGE, code nearby, anything
+        12 => *r.pick(&[0x2000_1037, 0x4000_2037, 0x0000_0017, anywhere]) | rd << 7,
         // Up to 120 bytes ahead, or back.
         13 | 14 => {
             let (back, by) = (r.below(4) == 0, r.below(60) * 2);

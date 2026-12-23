@@ -76,6 +76,10 @@ static void finish(chip *s, int32_t code) {
     s->finished = true;
 }
 
+static bool is_scratch(uint32_t address) {
+    return (address & ~3u) == REG_SCRATCH || address - REG_PAGE < 4096;
+}
+
 static uint32_t get(nh_part *p, chip *s, uint32_t address) {
     switch (address) {
     case REG_NOW:
@@ -97,7 +101,7 @@ static uint32_t get(nh_part *p, chip *s, uint32_t address) {
 uint32_t test_chip_read(nh_part *p, void *state, uint32_t address, int bytes) {
     chip *s = state;
     uint32_t value = 0;
-    if ((address & ~3u) == REG_SCRATCH)
+    if (is_scratch(address))
         value = s->scratch >> 8 * (address & 3); /* bits above the size are not cleared */
     else
         value = get(p, s, address);
@@ -108,7 +112,7 @@ uint32_t test_chip_read(nh_part *p, void *state, uint32_t address, int bytes) {
 void test_chip_write(nh_part *p, void *state, uint32_t address, uint32_t value, int bytes) {
     chip *s = state;
     trace(p, bytes == 4 ? "w4" : bytes == 2 ? "w2" : "w1", address, value, 0);
-    if ((address & ~3u) == REG_SCRATCH) {
+    if (is_scratch(address)) {
         memcpy((uint8_t *)&s->scratch + (address & 3), &value, (size_t)bytes);
         return;
     }
