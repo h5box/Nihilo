@@ -792,8 +792,9 @@ different ones. An image is an ELF, Intel HEX or raw binary file (`.bin`).
 ### D020 - Texts on the silkscreen
 
 Texts in the letters of Nihilo are read exactly. Those of other programs are read if they look alike
-enough, and marked, because `O` and `0` are easily confused. The language prints on the component
-side only.
+enough, and marked, because `O` and `0` are easily confused. A sign by itself, such as the `+` beside
+a connector, is read from files of Nihilo only: in others it could be any line of a drawing. The
+language prints on the component side only.
 
 ### D021 - A board without pads
 

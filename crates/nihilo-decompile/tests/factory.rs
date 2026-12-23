@@ -58,6 +58,37 @@ fn the_sentinel() {
     once_more("sentinel", &new).unwrap_or_else(|e| panic!("{e}"));
 }
 
+/// Texts of a single sign, which could be any line in the files of others.
+#[test]
+fn signs_beside_a_connector() {
+    let source = r#"
+use connector/header
+use led/indicator
+use passive
+
+device Lamp {
+    net VIN 5V
+    net GND ground
+    j: Header4
+    j.P1 -- VIN
+    j.P2 -- GND
+    j.P3 -- VIN
+    j.P4 -- GND
+    VIN -- r: Res(1k) -- d: Led(green) -- GND
+    board {
+        size 30mm x 20mm
+        text "+" near j.P1
+        text "-" near j.P2
+        text "1" at 25mm 16mm
+    }
+}
+"#;
+    let old = design(source);
+    let Some(l) = laid_out(&old) else { return };
+    assert_eq!(l.texts.iter().filter(|t| ["+", "-", "1"].contains(&t.text.as_str())).count(), 3, "{:?}", l.texts);
+    back("signs", &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{e}"));
+}
+
 /// Plots of KiCad, from the project that Nihilo writes for it. Its lists have no
 /// part numbers, so ours go with them.
 fn through_kicad(name: &str, old: &Design, l: &Layout, setting: usize) -> Option<Result<Design, String>> {
