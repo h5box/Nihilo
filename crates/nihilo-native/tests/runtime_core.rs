@@ -351,6 +351,31 @@ fn a_stack_that_grows() {
     assert_eq!(used(&mut s).stack_bytes, 0x6f0 + 20 * 4);
 }
 
+/// It has the time of the last event, so it stands before what the core has said since,
+/// and behind what was said at that event.
+#[test]
+fn a_fault_that_is_found_late() {
+    let (d, image) = fake::bench(&WATCHED.replace("a.X -- chip.P0", "a.X -- b.OUT"), Some(fake::program("sink", &[])));
+    let run = |stops: &[u64]| {
+        let mut s = started(&d, &image);
+        stops.iter().for_each(|t| s.run_until(*t as f64 * 1e-12).unwrap());
+        s.run_until(1e-3).unwrap();
+        s.report().unwrap()
+    };
+    let whole = run(&[]);
+    let log = &whole[0].log;
+    let fault = log.iter().position(|l| l.fault).unwrap();
+    assert!(log.is_sorted_by(|a, b| a.at <= b.at));
+    assert_eq!(log[fault].text, "the stack reaches static data");
+    assert!(log[fault - 1].text.starts_with("edge") && log[fault - 1].at == log[fault].at, "{:?}", log[fault - 1]);
+    let measured: Vec<usize> = (0..log.len()).filter(|i| log[*i].part == "chip" && *i != fault).collect();
+    assert_eq!(measured.len(), 20);
+    // The core has said this before anybody looked at its stack.
+    assert!(fault < measured[4]);
+    let stops: Vec<u64> = (0..2000).map(|i| CORE_STARTS + i * 10_000).collect();
+    assert_eq!(run(&stops), whole);
+}
+
 #[test]
 fn a_core_that_never_sleeps() {
     let (d, image) = fake::bench(WATCHED, Some(fake::program("blink", &[])));
