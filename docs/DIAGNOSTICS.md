@@ -598,6 +598,10 @@ shared by all pieces, so small quantities are expensive.
 `nihilo deploy` found no package, a file that differs from the manifest, or a source that was
 changed after the package was made. Run `nihilo fab` again.
 
+`nihilo fab` says it when the source changed under its hands: some stages have seen the old
+one and some the new one. As a note it tells that a run made no package and that `build/fab`
+still holds an earlier one.
+
 ### M001 - The enclosure cannot be made as described
 
 The message names the place, the help says what to change and by how much. The reasons:

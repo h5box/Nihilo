@@ -1,13 +1,13 @@
 //! The production package: files, their hashes, and the state of the source they
 //! were made from.
 
-use crate::stages::hex;
+use crate::stages::{hex, turn};
 use nihilo_ir::*;
 use nihilo_lang::{LOCK_FILE, MANIFEST_FILE, Project};
 use nihilo_mech::Solid;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub const DIR: &str = "fab";
@@ -59,6 +59,7 @@ impl Package {
 
     /// Writes everything beside the old package and then takes its place.
     pub fn write(mut self, p: &Project) -> Result<Vec<Artifact>, Diags> {
+        let _turn = turn();
         let (dir, fresh) = (p.build_dir().join(DIR), p.build_dir().join("fab.new"));
         let failed = |path: &Path, e: std::io::Error| Diags::from(Diag::error("T001", format!("cannot write {}: {e}", path.display())));
         let clear = |path: &Path| if path.exists() { std::fs::remove_dir_all(path) } else { Ok(()) };
@@ -95,7 +96,8 @@ pub fn sha256(bytes: &[u8]) -> String {
 }
 
 /// The files that decide what is built: manifest, lock, everything beside the
-/// hardware and firmware sources, and the project's own packages.
+/// hardware and firmware sources, what the firmware includes from elsewhere, and
+/// the project's own packages.
 pub fn source_state(p: &Project) -> Result<Source, Diags> {
     let device = &p.manifest.device;
     let mut names: Vec<String> = vec![MANIFEST_FILE.into(), LOCK_FILE.into()];
@@ -108,10 +110,17 @@ pub fn source_state(p: &Project) -> Result<Source, Diags> {
     dirs.dedup();
     while let Some(dir) = dirs.pop() {
         for e in std::fs::read_dir(p.root.join(&dir)).into_iter().flatten().flatten() {
-            let name = format!("{dir}/{}", e.file_name().to_string_lossy());
+            let name = e.file_name().to_string_lossy().into_owned();
+            // What an editor keeps beside a file it has open. The packages leave it out as well.
+            if name.starts_with('.') {
+                continue;
+            }
+            let name = format!("{dir}/{name}");
             if e.path().is_dir() { dirs.push(name) } else { names.push(name) }
         }
     }
+    // What is wrong with the firmware is said where it is built.
+    names.extend(nihilo_native::firmware_files(p).unwrap_or_default());
     names.sort();
     names.dedup();
     let mut out = Source::new();
@@ -124,9 +133,94 @@ pub fn source_state(p: &Project) -> Result<Source, Diags> {
     Ok(out)
 }
 
+/// Files that are not the same in two states of the source.
+pub fn changed<'a>(then: &'a Source, now: &'a Source) -> Vec<&'a str> {
+    let names: BTreeSet<&str> = then.keys().chain(now.keys()).map(String::as_str).collect();
+    names.into_iter().filter(|n| then.get(*n) != now.get(*n)).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{Context, stages::sound};
+
+    /// A project of these files, in a directory of its own.
+    fn project(name: &str, files: &[(&str, &str)]) -> Project {
+        let root = std::env::temp_dir().join(format!("nihilo-{name}-{}", std::process::id()));
+        for (name, text) in files {
+            std::fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
+            std::fs::write(root.join(name), text).unwrap();
+        }
+        Project::load(&root).unwrap()
+    }
+
+    #[test]
+    fn the_state_covers_every_file_of_the_firmware() {
+        let p = project(
+            "state",
+            &[
+                ("nihilo.toml", "[device]\nname = \"x\"\nfirmware = [\"main.c\", \"fw/a.c\"]\n"),
+                ("nihilo.lock", ""),
+                ("hw/main.nhl", "device X { net GND ground }"),
+                ("main.c", "#include \"limits.h\"\nint main(void) { }"),
+                ("limits.h", "#define HOT 30"),
+                ("fw/a.c", "#include \"../common/table.h\""),
+                ("common/table.h", "1"),
+                ("fw/.a.c.swp", "an editor has the file open"),
+                ("notes.txt", "not part of the device"),
+            ],
+        );
+        let source = source_state(&p).unwrap();
+        let names: Vec<&str> = source.keys().map(String::as_str).collect();
+        assert_eq!(names, ["common/table.h", "fw/a.c", "hw/main.nhl", "limits.h", "main.c", "nihilo.lock", "nihilo.toml"]);
+        std::fs::write(p.root.join("limits.h"), "#define HOT 40").unwrap();
+        std::fs::write(p.root.join("fw/b.h"), "").unwrap();
+        assert_eq!(changed(&source, &source_state(&p).unwrap()), ["fw/b.h", "limits.h"]);
+        assert_eq!(changed(&source, &source), [""; 0]);
+        std::fs::remove_dir_all(&p.root).unwrap();
+    }
+
+    #[test]
+    fn an_edit_behind_the_back_of_the_compiler_is_noticed() {
+        let p = project(
+            "edit",
+            &[
+                ("nihilo.toml", "[device]\nname = \"x\"\n"),
+                ("hw/main.nhl", "use my/chip\ndevice X { net GND ground }"),
+                ("packages/my/chip/package.nhl", "package \"1.0.0\"\n"),
+            ],
+        );
+        let ctx = Context { dir: p.root.clone(), progress: &mut |_| {}, cancel: Default::default() };
+        let Ok(Ok(s)) = sound(&ctx) else { panic!("nothing is wrong with it") };
+        assert_eq!(s.outdated(&source_state(&p).unwrap()), [""; 0]);
+        for file in ["hw/main.nhl", "packages/my/chip/package.nhl"] {
+            std::fs::write(p.root.join(file), "// Something else.").unwrap();
+        }
+        assert_eq!(s.outdated(&source_state(&p).unwrap()), ["hw/main.nhl", "packages/my/chip/package.nhl"]);
+        std::fs::remove_dir_all(&p.root).unwrap();
+    }
+
+    /// The MCP server runs commands side by side.
+    #[test]
+    fn packages_are_written_one_after_the_other() {
+        let p = project("turns", &[("nihilo.toml", "[device]\nname = \"x\"\n"), ("hw/main.nhl", "device X { net GND ground }")]);
+        let d = nihilo_lang::compile(&p).design.unwrap();
+        let write = |mark: u8| {
+            for _ in 0..20 {
+                let mut package = Package::new(&d, &Source::new());
+                (0..20).for_each(|i| package.add(&format!("electronics/{i}"), "x", vec![mark; 1000]));
+                package.write(&p).unwrap();
+            }
+        };
+        std::thread::scope(|s| {
+            s.spawn(|| write(1));
+            s.spawn(|| write(2));
+        });
+        let dir = p.build_dir().join(DIR);
+        let m: Manifest = serde_json::from_slice(&std::fs::read(dir.join(MANIFEST)).unwrap()).unwrap();
+        assert!(m.files.iter().all(|f| sha256(&std::fs::read(dir.join(&f.path)).unwrap()) == f.sha256));
+        std::fs::remove_dir_all(&p.root).unwrap();
+    }
 
     #[test]
     fn a_package_replaces_the_old_one() {

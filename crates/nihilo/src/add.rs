@@ -8,7 +8,7 @@ use crate::explain::packages;
 use crate::{Context, Done, Outcome, card, fail};
 use nihilo_ir::*;
 use nihilo_lang::parser::{Elem, Node as Syntax, Stmt, StmtKind, parse};
-use nihilo_lang::{ModuleInfo, PackageInfo, PartInfo, Project, describe};
+use nihilo_lang::{ModuleInfo, PackageInfo, PartInfo, Project, describe, replace_file};
 use serde_json::json;
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -61,6 +61,10 @@ impl Add {
         if self.packages.len() > 1 && (self.name.is_some() || self.ty.is_some()) {
             return fail(Diag::error("E031", "--name and --type go with a single package"));
         }
+        if let Some(name) = self.name.as_ref().filter(|n| !is_name(n)) {
+            let help = "a letter, then letters, digits and `_`, such as `climate`";
+            return fail(Diag::error("E021", format!("`{name}` cannot name a part")).help(help));
+        }
 
         let file = project.manifest.device.hardware.clone();
         let (compiled, found) = checked(&project);
@@ -82,7 +86,7 @@ impl Add {
         diags.0.retain(|d| !before.0.iter().any(|b| same(b, d)));
 
         let path = project.root.join(&file);
-        if let Err(e) = std::fs::write(&path, &project.overlay[&file]) {
+        if let Err(e) = replace_file(&path, &project.overlay[&file]) {
             return fail(Diag::error("T001", format!("cannot write {file}: {e}")));
         }
         if compiled.design.is_some() {
@@ -235,7 +239,8 @@ impl Plan<'_> {
                     self.lines.push(format!("{ground} -- {at}"));
                 }
                 PinKind::PowerIn => {
-                    let net = self.supply(pin.operating).ok_or_else(|| one(self.no_supply(&p.def.name, pin)))?;
+                    let net = if def.class == PartClass::Regulator { self.highest(pin.operating) } else { self.supply(pin.operating) };
+                    let net = net.ok_or_else(|| one(self.no_supply(&p.def.name, pin)))?;
                     self.lines.push(format!("{net} -- {at}"));
                 }
                 PinKind::NoConnect => {}
@@ -311,16 +316,25 @@ impl Plan<'_> {
         self.d.nets[self.d.ground].name.clone()
     }
 
+    /// The supplies for something that takes `range`.
+    fn fitting(&self, range: Option<Range>) -> impl Iterator<Item = &Net> {
+        let nets = self.d.nets.iter().filter(|n| n.kind == NetKind::Power && !n.name.contains('.'));
+        nets.filter(move |n| n.volts.is_some_and(|v| range.is_none_or(|r| r.contains(v))))
+    }
+
+    /// The one with the most to spare, for a part that makes a lower one of it.
+    fn highest(&self, range: Option<Range>) -> Option<String> {
+        self.fitting(range).max_by(|a, b| a.volts.unwrap_or(0.0).total_cmp(&b.volts.unwrap_or(0.0))).map(|n| n.name.clone())
+    }
+
     /// The supply to use for something that takes `range`: the one the
     /// microcontroller runs on if possible, so that their signals match.
     fn supply(&self, range: Option<Range>) -> Option<String> {
-        let nets = || (self.d.nets.iter()).filter(|n| n.kind == NetKind::Power && !n.name.contains('.'));
-        let fits = |n: &&Net| n.volts.is_some_and(|v| range.is_none_or(|r| r.contains(v)));
         let powers_mcu = |n: &&Net| {
             let is_supply = |r: &PinRef| Some(r.part) == self.d.mcu() && self.d.def(r.part).pins[r.pin].kind == PinKind::PowerIn;
             n.pins.iter().any(is_supply)
         };
-        nets().filter(fits).find(powers_mcu).or_else(|| nets().find(fits)).map(|n| n.name.clone())
+        self.fitting(range).find(powers_mcu).or_else(|| self.fitting(range).next()).map(|n| n.name.clone())
     }
 
     fn no_supply(&self, ty: &str, pin: &PinDef) -> Diag {
@@ -333,6 +347,13 @@ impl Plan<'_> {
         Diag::error("E061", format!("nothing in the device can power {ty}: {} takes {needs}, the supplies are {have}", pin.name))
             .help("add a package that makes this voltage, or choose another part")
     }
+}
+
+/// Whether the language reads this as one name.
+fn is_name(text: &str) -> bool {
+    let mut diags = Diags::default();
+    let stmts = parse("", &format!("{text}: Part"), &mut diags);
+    diags.0.is_empty() && matches!(&stmts[..], [Stmt { kind: StmtKind::Instance(i), .. }] if i.name.text == text)
 }
 
 fn free(wish: &str, taken: impl Fn(&str) -> bool) -> String {
@@ -361,7 +382,7 @@ impl Source {
         match device.and_then(|(d, span)| Some((d.block.as_ref()?, span))) {
             _ if diags.has_errors() => return Err(diags),
             None => return Err(one(Diag::error("E022", format!("{} has no `device {{ .. }}` block", s.file)))),
-            Some((_, span)) if span.line == span.end_line => {
+            Some((block, span)) if last_line(block, span) == span.end_line => {
                 return Err(one(Diag::error("E020", "write the closing brace of `device` on a line of its own").at(span)));
             }
             _ => {}
@@ -373,12 +394,17 @@ impl Source {
         parse(&self.file, &self.text, &mut Diags::default())
     }
 
-    /// Inserts lines behind line `after` (1-based; 0 is the top).
+    /// Inserts lines behind line `after` (1-based; 0 is the top). They end the way
+    /// those of the file do.
     fn insert(&mut self, after: u32, lines: &[String], indent: &str) {
-        let mut out: Vec<String> = self.text.lines().map(str::to_string).collect();
+        let end = if self.text.contains("\r\n") { "\r\n" } else { "\n" };
+        if !self.text.ends_with('\n') {
+            self.text += end;
+        }
+        let mut out: Vec<String> = self.text.split_inclusive('\n').map(str::to_string).collect();
         let at = (after as usize).min(out.len());
-        out.splice(at..at, lines.iter().map(|l| if l.is_empty() { String::new() } else { format!("{indent}{l}") }));
-        self.text = out.join("\n") + "\n";
+        out.splice(at..at, lines.iter().map(|l| if l.is_empty() { end.to_string() } else { format!("{indent}{l}{end}") }));
+        self.text = out.concat();
     }
 
     fn use_package(&mut self, path: &str) {
@@ -404,13 +430,7 @@ impl Source {
 
     /// Behind the last part, wire or net of the device.
     fn statements(&mut self, lines: &[String]) {
-        let after = self.device(|block, span| {
-            let mine = |s: &&Stmt| match &s.kind {
-                StmtKind::Node(n) => matches!(n.head.text.as_str(), "net" | "brief"),
-                _ => true,
-            };
-            block.iter().filter(mine).map(|s| s.span.end_line).max().unwrap_or(span.line)
-        });
+        let after = self.device(last_line);
         let mut lines = lines.to_vec();
         lines.insert(0, String::new());
         self.insert(after, &lines, "    ");
@@ -488,6 +508,15 @@ fn nodes(stmts: &[Stmt]) -> impl Iterator<Item = (&Syntax, &Span)> {
         StmtKind::Node(n) => Some((n, &s.span)),
         _ => None,
     })
+}
+
+/// Where the last part, wire or net of a block ends.
+fn last_line(block: &[Stmt], span: &Span) -> u32 {
+    let mine = |s: &&Stmt| match &s.kind {
+        StmtKind::Node(n) => matches!(n.head.text.as_str(), "net" | "brief"),
+        _ => true,
+    };
+    block.iter().filter(mine).map(|s| s.span.end_line).max().unwrap_or(span.line)
 }
 
 fn find<'a>(stmts: &'a [Stmt], head: &str) -> Option<(&'a Syntax, &'a Span)> {

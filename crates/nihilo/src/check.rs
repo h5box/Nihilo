@@ -23,12 +23,12 @@ impl Check {
     pub fn run(&self, ctx: &mut Context) -> Done {
         let mut project = ctx.project()?;
         let (compiled, found) = checked(&project);
-        let Some(d) = &compiled.design else {
-            return Ok(Outcome { diags: compiled.diags, sources: compiled.sources, ..Outcome::default() });
-        };
         let mut diags = compiled.diags;
         // What inference added is part of the answer, not a complaint.
         diags.0.retain(|x| x.severity > Severity::Note || !x.code.starts_with('I'));
+        let Some(d) = &compiled.design else {
+            return Ok(Outcome { diags, sources: compiled.sources, ..Outcome::default() });
+        };
         diags.extend(found);
 
         if project.lock != compiled.lock && !diags.has_errors() {

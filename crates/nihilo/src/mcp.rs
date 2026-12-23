@@ -141,18 +141,22 @@ impl Server {
             Some(Value::Object(m)) => m.clone(),
             Some(_) => return self.reply(id, Err(error(INVALID_PARAMS, "`arguments` must be an object"))),
         };
+        let wrong = |e: String| {
+            let content = json!([{ "type": "text", "text": format!("wrong arguments for `{name}`: {e}") }]);
+            finish(json!({ "content": content, "isError": true }), era)
+        };
         // Not arguments of the command itself, as on the command line.
-        let dir = args.remove("dir");
+        let dir = match args.remove("dir") {
+            None | Some(Value::Null) => self.dir.clone(),
+            Some(Value::String(d)) => self.dir.join(d),
+            Some(other) => return self.reply(id, Ok(wrong(format!("`dir` is a path, not {other}")))),
+        };
         let as_json = args.remove("json").is_some_and(|v| v == true);
         let command = match Command::parse(&name, args.into()) {
             None => return self.reply(id, Err(error(INVALID_PARAMS, format!("Unknown tool: {name}")))),
-            Some(Err(e)) => {
-                let content = json!([{ "type": "text", "text": format!("wrong arguments for `{name}`: {e}") }]);
-                return self.reply(id, Ok(finish(json!({ "content": content, "isError": true }), era)));
-            }
+            Some(Err(e)) => return self.reply(id, Ok(wrong(e.to_string()))),
             Some(Ok(c)) => c,
         };
-        let dir = dir.as_ref().and_then(Value::as_str).map_or_else(|| self.dir.clone(), |d| self.dir.join(d));
         let token = params["_meta"].get("progressToken").cloned();
         let cancel = Arc::new(AtomicBool::new(false));
         let key = id.to_string();

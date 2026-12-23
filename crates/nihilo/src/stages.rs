@@ -1,6 +1,7 @@
 //! What many commands begin with: a device without errors.
 
 use crate::check::{checked, save_lock};
+use crate::package::{Source, sha256};
 use crate::{Context, Outcome};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
@@ -10,6 +11,7 @@ use nihilo_native::{Firmware, Image, build_firmware, build_with};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// A device that `check` has nothing against.
 pub struct Sound {
@@ -27,7 +29,8 @@ pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
     let (compiled, found) = checked(&project);
     let (mut diags, sources) = (compiled.diags, compiled.sources);
     diags.extend(found);
-    diags.0.retain(|x| x.severity > Severity::Note);
+    // What updates the lock file is said, all other notes are for `check`.
+    diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
     let design = match compiled.design {
         Some(d) if !diags.has_errors() => d,
         _ => return Ok(Err(Outcome { diags, sources, text: "nothing is built from a device with errors\n".into(), ..Outcome::default() })),
@@ -52,6 +55,14 @@ impl Sound {
             }
         }
         Outcome { diags, sources, ..Outcome::default() }
+    }
+
+    /// Files that say something else by now than what this device was compiled from.
+    pub fn outdated<'a>(&self, now: &'a Source) -> Vec<&'a str> {
+        // The compiler names the files of a package without the directory `packages`.
+        let read = |file: &str| self.sources.get(file.strip_prefix("packages/").unwrap_or(file));
+        let differs = |file: &str, hash: &str| read(file).is_some_and(|text| sha256(text.as_bytes()) != hash);
+        now.iter().filter(|(file, hash)| differs(file, hash)).map(|(file, _)| file.as_str()).collect()
     }
 }
 
@@ -98,7 +109,7 @@ fn layout_key(d: &Design, o: &LayoutOptions) -> String {
     d.parts.iter_mut().for_each(|x| x.origin = None);
     let program = std::env::current_exe().and_then(std::fs::metadata).ok().and_then(|m| Some((m.len(), m.modified().ok()?)));
     let mut hash = Sha256::new();
-    hash.update(serde_json::to_vec(&d).unwrap_or_default());
+    hash.update(serde_json::to_vec(&d).expect("a design can be written as JSON"));
     hash.update(format!("{o:?} {program:?}"));
     hex(&hash.finalize())
 }
@@ -128,9 +139,17 @@ pub fn by_name(what: &str, wanted: &[String], there: &[&str]) -> Result<Vec<usiz
     if diags.0.is_empty() { Ok(found) } else { Err(diags) }
 }
 
+/// Commands that replace a directory take turns: the MCP server runs them side by
+/// side.
+pub fn turn() -> MutexGuard<'static, ()> {
+    static TURN: Mutex<()> = Mutex::new(());
+    TURN.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// Writes generated files below `dir`, which is emptied first so that nothing
 /// old is taken for new. Returns their paths relative to the project.
 pub fn write_all(project: &Project, dir: &str, files: &[(String, Vec<u8>)]) -> Result<Vec<PathBuf>, Diags> {
+    let _turn = turn();
     let root = project.build_dir().join(dir);
     let failed = |path: &Path, e: std::io::Error| Diags::from(Diag::error("T001", format!("cannot write {}: {e}", path.display())));
     if root.exists() {

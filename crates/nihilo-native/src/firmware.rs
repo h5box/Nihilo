@@ -37,6 +37,11 @@ pub struct Firmware {
     pub warnings: Diags,
 }
 
+/// The files of the project that its firmware is compiled from, headers included.
+pub fn firmware_files(p: &Project) -> Result<Vec<String>, Diags> {
+    Ok(Sources::of(p, &p.manifest.device.firmware, None)?.files.into_keys().collect())
+}
+
 /// None for a device without a microcontroller or without sources.
 pub fn build_firmware(p: &Project, d: &Design) -> Result<Option<Firmware>, Diags> {
     let Some(chip) = d.mcu().filter(|_| !d.firmware.sources.is_empty()) else { return Ok(None) };
