@@ -324,7 +324,7 @@ impl<'a> Sheet<'a> {
             }
             None => {
                 p.copy(&format!(
-                    "{reach}\nNo two opposite edges are free for edge rails. Please tell us how you hold the board before you start."
+                    "{reach}\nNo two opposite edges are free for edge rails.\nPlease tell us how you will hold the board before you start."
                 ));
                 p.say(format!(
                     "**Ask the support of the factory before you pay.** It may need a holder, for which it takes {:.2} USD.",
@@ -442,17 +442,23 @@ impl<'a> Sheet<'a> {
             };
             return format!("its opening looks {}, over the edge", towards(seen((0.0, 0.0), faces)));
         }
-        let Some(dot) = f.pin1_mark else { return "it covers its pads; no dot is printed for it".into() };
+        let Some(pad) = self.marked(p.id) else { return "it covers its pads; no dot is printed for it".into() };
         let (x, y, _) = self.d.body(p.id).offset_mm;
-        format!("{} {}, at the dot", self.pin_at(p.id, dot), corner(seen((x, y), dot)))
+        format!("{} {}, at the dot", self.pin_name(p.id, pad), corner(seen((x, y), (pad.x, pad.y))))
     }
 
-    /// The pin next to the printed dot, in the words of a data sheet.
-    fn pin_at(&self, part: PartId, dot: (f64, f64)) -> String {
-        let away = |pad: &&Pad| ((pad.x - dot.0).hypot(pad.y - dot.1) * 1e6) as u64;
-        let Some(pad) = self.d.footprint(part).pads.iter().min_by_key(away) else { return "its mark".into() };
-        let name = self.d.pad_pin(part, pad).map_or("", |r| self.d.def(part).pins[r.pin].name.as_str());
-        match (self.d.def(part).class, name) {
+    /// The pad next to the printed dot.
+    fn marked(&self, part: PartId) -> Option<&'a Pad> {
+        let f = self.d.footprint(part);
+        let (x, y) = f.pin1_mark?;
+        f.pads.iter().min_by(|a, b| (a.x - x).hypot(a.y - y).total_cmp(&(b.x - x).hypot(b.y - y)))
+    }
+
+    /// A pin in the words of a data sheet.
+    fn pin_name(&self, part: PartId, pad: &Pad) -> String {
+        let def = self.d.def(part);
+        let name = self.d.pad_pin(part, pad).map_or("", |r| def.pins[r.pin].name.as_str());
+        match (def.class, name) {
             (PartClass::Diode | PartClass::Led, "K") => "the cathode".into(),
             (PartClass::Diode | PartClass::Led, "A") => "the anode".into(),
             (_, name) if name.is_empty() || name == pad.num => format!("pin {}", pad.num),
@@ -598,8 +604,8 @@ impl<'a> Sheet<'a> {
         let (d, f, body) = (self.d, self.d.footprint(id), self.d.body(id));
         let side = self.l.placement(id).map_or(place::layer(d, id), |p| p.layer);
         let mut out = format!("**{}**, {}: it goes on the {}", d.parts[id].refdes, d.def(id).brief, side_name(side));
-        if let Some(dot) = f.pin1_mark {
-            out += &format!(", {} at the printed dot", self.pin_at(id, dot));
+        if let Some(pad) = self.marked(id) {
+            out += &format!(", {} at the printed dot", self.pin_name(id, pad));
         }
         out += ".";
         for a in &d.def(id).accessories {
