@@ -90,6 +90,10 @@
 #define ALWAYS 1e30
 /* Below that a supply, V, gives an input nothing to compare with. */
 #define DEAD_VOLTS 0.1
+/* A part or a regulator that goes on and off so many times within so many ticks finds
+ * no rest. Real ones need microseconds to start. */
+#define RESTLESS 1000
+#define RESTLESS_TIME ((nh_time)100000)
 
 /* Loops over rows of numbers, which are short. */
 #ifdef __clang__
@@ -187,7 +191,8 @@ typedef struct level_state {
 /* What several meters show together. */
 typedef struct gauge_state {
     double peak;
-    double tops; /* sum of what each of them can show at most */
+    double tops;    /* sum of what each of them can show at most */
+    nh_time looked; /* when the peak was compared with their sum the last time */
 } gauge_state;
 
 /* When such a gauge will turn, how high it is then, and from where it started. */
@@ -246,6 +251,8 @@ typedef struct pin_state {
 typedef struct watch_state {
     double up, down; /* levels, V */
     nh_time cross;   /* when it will switch, or NH_NEVER */
+    nh_time since;   /* a part or a regulator: it went on `times` times since then */
+    int times;
     bool high, doubt;
 } watch_state;
 
@@ -1053,13 +1060,18 @@ static bool may_peak(const nh_circuit *c, int m, double own) {
     return own + q->tops - top_of(c)[m] > q->peak * NOTABLE;
 }
 
-/* A meter stood at `own` at time t, which may make a new peak. */
+/* A meter stood at `own` at time t, which may make a new peak. What several show
+ * together is the same for each of them, and is looked at once. */
 static void notice(nh_circuit *c, int m, double own, nh_time t) {
-    double *peak = is_shared(m) ? &gauge_of(c)[gauge_index(m)].peak : &peak_of(c)[m];
-    if (!is_shared(m))
-        *peak = larger(*peak, fabs(own));
-    else if (may_peak(c, m, fabs(own)))
-        *peak = larger(*peak, fabs(own + others(c, m, t, false)));
+    if (!is_shared(m)) {
+        peak_of(c)[m] = larger(peak_of(c)[m], fabs(own));
+        return;
+    }
+    gauge_state *q = &gauge_of(c)[gauge_index(m)];
+    if (q->looked == t || !may_peak(c, m, fabs(own)))
+        return;
+    q->looked = t;
+    q->peak = larger(q->peak, fabs(own + others(c, m, t, false)));
 }
 
 /* The low-pass turns where it meets its input: on a straight line from a to b that
@@ -2843,10 +2855,15 @@ static bool rests(nh_circuit *c, int k) {
     return quiet;
 }
 
+/* In a short step the low-pass goes only a short way towards its input. */
 static void bound_meter(nh_circuit *c, int k, int m) {
     const cluster_state *s = &cluster_of(c)[k];
-    double most = larger(fabs(low_of(c)[s->low_row + m]), fabs(now_of(c, s)[m]));
-    set_top(c, m, s->end == NH_NEVER ? most : larger(most, fabs(next_of(c, s)[m])));
+    double low = fabs(low_of(c)[s->low_row + m]), input = fabs(now_of(c, s)[m]), way = 1;
+    if (s->end != NH_NEVER) {
+        input = larger(input, fabs(next_of(c, s)[m]));
+        way = smaller(1, seconds(s->counted, s->end) * (1 / LAG));
+    }
+    set_top(c, m, input > low ? low + (input - low) * way : low);
 }
 
 /* Limits what the meters of a cluster that share their gauge with others can show
@@ -3664,6 +3681,25 @@ static void switch_regulator(nh_circuit *c, int element, bool on, nh_time t) {
     change_element(c, element, t);
 }
 
+/* A part or a regulator comes on once more. */
+static void count_start(nh_circuit *c, int w, nh_time t) {
+    const nh_watch_def *d = &nh_design.watch[w];
+    watch_state *q = &watch_of(c)[w];
+    if (t - q->since > RESTLESS_TIME) {
+        q->since = t;
+        q->times = 0;
+    }
+    if (++q->times < RESTLESS)
+        return;
+    bool regulator = d->kind == NH_ENABLE;
+    int part = regulator ? nh_design.element[d->index].part : d->index;
+    fail(c,
+         "%s%s goes on and off without end, %d times within the %.3g s up to %.9g s: %s keeps crossing %.3g V and %.3g "
+         "V",
+         regulator ? "the regulator " : "", nh_design.part[part].name, q->times, seconds(q->since, t), (double)t * TICK,
+         nh_design.node[d->at], q->down, q->up);
+}
+
 /* Regulators and parts whose level is reached now. The voltages at t are solved
  * with the charge that really was drawn, so that the moment does not depend on
  * when the clusters met the last time. */
@@ -3682,6 +3718,8 @@ static void flip_supplies(nh_circuit *c, int k, nh_time t) {
         if (q->high ? v > q->down + CLOSE_ENOUGH : v < q->up - CLOSE_ENOUGH)
             continue; /* not yet: it goes on from here */
         q->high = !q->high;
+        if (q->high)
+            count_start(c, i, t);
         if (f->kind == NH_POWERED)
             part[count++] = f->index;
         else
