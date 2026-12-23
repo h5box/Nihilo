@@ -19,6 +19,9 @@ const PEG_MM: f64 = 1.5;
 /// Larger holes are for screws.
 const LARGEST_PEG_MM: f64 = 2.0;
 
+/// Pads for lines of the list, and what speaks against them.
+type Guess = (f64, Vec<(usize, Vec<usize>)>);
+
 impl Finder<'_> {
     pub(super) fn claimed(&mut self, library: &mut Library, notes: &mut Diags) {
         for i in 0..self.list.len() {
@@ -160,7 +163,7 @@ impl Finder<'_> {
         while !groups.is_empty() {
             // What fits most parts and is small is the safest; it narrows the choice
             // for the others.
-            let offers: Vec<Option<(f64, Vec<(usize, Vec<usize>)>)>> = groups.iter().map(|g| self.guess(g)).collect();
+            let offers: Vec<Option<Guess>> = groups.iter().map(|g| self.guess(g)).collect();
             let best = (0..offers.len()).filter(|k| offers[*k].is_some()).min_by(|a, b| {
                 let cost = |k: &usize| offers[*k].as_ref().map_or(f64::MAX, |o| o.0);
                 cost(a).total_cmp(&cost(b))
@@ -194,11 +197,10 @@ impl Finder<'_> {
         }
     }
 
-    /// Pads for as many parts with the same footprint as possible, and what
-    /// speaks against them.
-    fn guess(&self, group: &[usize]) -> Option<(f64, Vec<(usize, Vec<usize>)>)> {
+    /// Pads for as many parts with the same footprint as possible.
+    fn guess(&self, group: &[usize]) -> Option<Guess> {
         let count = pads_of(&self.list[group[0]]);
-        let mut best: Option<(f64, Vec<(usize, Vec<usize>)>)> = None;
+        let mut best: Option<Guess> = None;
         for i in group.iter().take(4) {
             for (cost, lands) in self.boxes(*i, count).into_iter().take(6) {
                 let on: Vec<&Land> = lands.iter().map(|l| &self.field.lands[*l]).collect();

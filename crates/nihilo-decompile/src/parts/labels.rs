@@ -6,7 +6,7 @@ use crate::layers::side_name;
 use crate::library::Library;
 use crate::silk::{self, Writing};
 use nihilo_geom::Shape;
-use nihilo_ir::{Diag, Diags, RectMm};
+use nihilo_ir::{Diag, Diags, PartClass, RectMm};
 use std::collections::BTreeMap;
 
 /// A designator is not further from the drawing of its part than this, in heights of
@@ -27,7 +27,7 @@ impl Finder<'_> {
         for (w, name) in &free {
             let fits = |n: &&usize| {
                 let p = &self.parts[**n];
-                p.fit.layer == w.layer && library.types[p.ty].def.class == own::class(name)
+                p.fit.layer == w.layer && may_be_called(library.types[p.ty].def.class, name)
             };
             let mut near: Vec<(f64, usize)> = open.iter().filter(fits).map(|n| (outlines[*n].distance_to(w.at), *n)).collect();
             near.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -68,6 +68,15 @@ impl Finder<'_> {
             };
             notes.push(Diag::note("D011", text).about(names[0]));
         }
+    }
+}
+
+/// Whether the letters of a designator suit a part.
+fn may_be_called(class: PartClass, name: &str) -> bool {
+    let letters = name.trim_end_matches(|c: char| c.is_ascii_digit());
+    match class.prefix() {
+        "U" => matches!(letters, "U" | "IC" | "DS" | "LCD" | "OLED" | "DISP" | "M" | "MOD" | "A"),
+        letter => own::class(name).prefix() == letter,
     }
 }
 

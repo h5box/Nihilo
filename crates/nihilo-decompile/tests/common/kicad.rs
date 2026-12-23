@@ -8,9 +8,11 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Ways to plot a board: arguments of `gerbers`, `drill` and `pos`, and the extension
-/// of the placement list.
-pub const SETTINGS: [(&str, &[&str], &[&str], &[&str], &str); 5] = [
+/// A way to plot a board: its name, arguments of `gerbers`, `drill` and `pos`, and the
+/// extension of the placement list.
+type Setting = (&'static str, &'static [&'static str], &'static [&'static str], &'static [&'static str], &'static str);
+
+pub const SETTINGS: [Setting; 5] = [
     ("default", &[], &[], &["--format", "csv", "--units", "mm"], "csv"),
     (
         "inch",

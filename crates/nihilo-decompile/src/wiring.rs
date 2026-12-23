@@ -3,7 +3,7 @@
 use crate::board::Board;
 use crate::library::Library;
 use crate::parts::{Found, own::pin_name};
-use nihilo_ir::{Diag, Diags, Interface, PadKind, PinKind};
+use nihilo_ir::{Diag, Diags, Interface, PadKind, PartClass, PinKind};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -278,7 +278,13 @@ impl Wiring {
         if let Some((name, _)) = votes.into_iter().rev().max_by_key(|(_, k)| *k) {
             return name;
         }
-        // Else after the part with the most pins on it.
+        // Else after the pin of the microcontroller, or of the part with the most pins.
+        let is_mcu = |p: usize| library.types[found.parts[p].ty].def.class == PartClass::Mcu;
+        if (0..found.parts.len()).filter(|p| is_mcu(*p)).count() == 1
+            && let Some((p, pin)) = self.nets[n].pins.iter().find(|(p, _)| is_mcu(*p))
+        {
+            return library.types[found.parts[*p].ty].def.pins[*pin].name.clone();
+        }
         let of = |(p, pin): &(usize, usize)| {
             let part = &found.parts[*p];
             let def = &library.types[part.ty].def;

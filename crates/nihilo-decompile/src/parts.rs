@@ -94,6 +94,8 @@ pub fn find(board: &Board, lists: Lists, writings: &[Writing], library: &mut Lib
 
 /// A type and size that a line of the list may mean, with the rows it may be.
 type Options = BTreeMap<(usize, usize), Vec<usize>>;
+/// A type, one of its footprints, and the ways in which that fits.
+type Offer = (usize, usize, Vec<Fit>);
 
 impl Finder<'_> {
     /// Pads by the part that the files say they belong to. Such a part is as good
@@ -149,7 +151,7 @@ impl Finder<'_> {
             return false;
         }
         let free = |l: usize| self.owner[l].is_none() && own.is_none_or(|o| o.contains(&l));
-        let mut best: Option<(f64, usize, usize, Vec<Fit>)> = None;
+        let mut best: Option<(f64, Offer)> = None;
         for slack in [SAME, self.slack(i, certain)] {
             for (ty, footprint) in options.keys() {
                 let pattern = library.types[*ty].footprint(*footprint);
@@ -165,7 +167,7 @@ impl Finder<'_> {
                     if best.as_ref().is_none_or(|b| score < b.0 - 1e-6) {
                         let ground = fit.ground();
                         let poses = fits.iter().filter(|f| f.ground() == ground).cloned().collect();
-                        best = Some((score, *ty, *footprint, poses));
+                        best = Some((score, (*ty, *footprint, poses)));
                     }
                 }
             }
@@ -173,7 +175,7 @@ impl Finder<'_> {
                 break;
             }
         }
-        let Some((_, ty, footprint, poses)) = best else { return false };
+        let Some((_, (ty, footprint, poses))) = best else { return false };
         let rows = options[&(ty, footprint)].clone();
         self.add(
             Part {
@@ -229,7 +231,7 @@ impl Finder<'_> {
 
     fn misfit(&self, library: &Library, i: usize, options: &Options, notes: &mut Diags) {
         let l = &self.list[i];
-        if self.named.get(&l.designator).is_none() && self.places[i].is_none() {
+        if !self.named.contains_key(&l.designator) && self.places[i].is_none() {
             return;
         }
         let Some((ty, _)) = options.keys().next() else { return };
@@ -254,7 +256,7 @@ impl Finder<'_> {
         patterns.sort_by_key(|(n, ty, i)| (std::cmp::Reverse(*n), *ty, *i));
         for size in patterns.chunk_by(|a, b| a.0 == b.0) {
             // Several types may share a pattern.
-            let mut offers: BTreeMap<Vec<usize>, Vec<(usize, usize, Vec<Fit>)>> = BTreeMap::new();
+            let mut offers: BTreeMap<Vec<usize>, Vec<Offer>> = BTreeMap::new();
             for (_, ty, footprint) in size {
                 let pattern = library.types[*ty].footprint(*footprint);
                 let free = |l: usize| self.owner[l].is_none();
@@ -278,7 +280,7 @@ impl Finder<'_> {
     }
 
     /// Takes a pattern for a part, if it can only be one.
-    fn offer(&mut self, library: &Library, ground: &[usize], types: Vec<(usize, usize, Vec<Fit>)>) {
+    fn offer(&mut self, library: &Library, ground: &[usize], types: Vec<Offer>) {
         let label = self.field.lands[ground[0]].label.part.clone();
         let listed = label.as_ref().and_then(|l| self.list.iter().position(|e| e.designator == *l));
         if listed.is_some_and(|i| self.done(i)) {

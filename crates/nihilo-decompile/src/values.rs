@@ -133,7 +133,7 @@ fn with_unit(word: &str) -> Option<(f64, Option<Unit>)> {
         _ => return None,
     };
     // Written out in decimal, so that 4.7u is the number closest to 4.7e-6.
-    let exact = format!("{number}e{}", (scale as f64).log10().round() as i32).parse().unwrap_or(value * scale);
+    let exact = format!("{number}e{}", scale.log10().round() as i32).parse().unwrap_or(value * scale);
     Some((exact, unit))
 }
 

@@ -283,10 +283,8 @@ impl Sheet<'_> {
         for (c, q, ..) in self.decoupling().into_iter().rev() {
             owner[c] = Some(q);
         }
-        for p in 0..n {
-            if owner[p].is_some() || !self.neighbours(p).is_empty() {
-                continue;
-            }
+        let alone: Vec<usize> = (0..n).filter(|p| owner[*p].is_none() && self.neighbours(*p).is_empty()).collect();
+        for p in alone {
             let nets: Vec<usize> = self.wiring.of[p].iter().flatten().copied().filter(|n| Some(*n) != self.wiring.ground).collect();
             let shares = |q: &usize| self.ends(*q).iter().any(|(_, n)| nets.contains(n));
             let far = |q: &usize| {
@@ -382,9 +380,18 @@ impl Sheet<'_> {
         out.push('\n');
     }
 
+    /// Whether a net is a matter of one module alone.
+    fn is_hidden(&self, net: usize) -> bool {
+        let owners: BTreeSet<Option<usize>> = self.wiring.nets[net].pins.iter().map(|(p, _)| self.module_of(*p)).collect();
+        match owners.first() {
+            Some(Some(m)) if owners.len() == 1 => !self.modules[*m].ports.iter().any(|(_, n)| *n == net),
+            _ => false,
+        }
+    }
+
     fn nets(&self, out: &mut String) {
         let mut lines: Vec<(u8, String, String)> = Vec::new();
-        for n in &self.wiring.nets {
+        for (i, n) in self.wiring.nets.iter().enumerate().filter(|(i, _)| !self.is_hidden(*i)) {
             let Some(name) = &n.name else { continue };
             let (rank, line) = match n.kind {
                 Kind::Ground => (1, format!("net {name} ground")),
@@ -392,9 +399,9 @@ impl Sheet<'_> {
                 Kind::Supply(None) => (0, format!("net {name}")),
                 Kind::Signal => (2, format!("net {name}")),
             };
-            lines.push((rank, line, n.assumed.clone().unwrap_or_default()));
+            lines.push((rank, line, self.wiring.nets[i].assumed.clone().unwrap_or_default()));
         }
-        lines.sort_by(|a, b| (a.0, nihilo_ir::natural(&a.1)).cmp(&(b.0, nihilo_ir::natural(&b.1))));
+        lines.sort_by_key(|l| (l.0, nihilo_ir::natural(&l.1)));
         let mut before = 0;
         for (rank, line, assumed) in lines {
             if rank == 2 && before < 2 {
@@ -459,7 +466,16 @@ impl Sheet<'_> {
             None => self.instance(chip),
         }];
         let own: Vec<usize> = (0..self.found.parts.len()).filter(|p| owners[*p] == Some(chip) && !inside.contains(p)).collect();
-        for (pin, net) in self.ends(chip) {
+        let mut ends = self.ends(chip);
+        if self.def(chip).class != PartClass::Connector {
+            // Supplies first, as in a schematic.
+            ends.sort_by_key(|(_, net)| match self.wiring.nets[*net].kind {
+                Kind::Supply(_) => 0,
+                Kind::Ground => 1,
+                Kind::Signal => 2,
+            });
+        }
+        for (pin, net) in ends {
             self.wire(pin, net, &own, state, &mut lines);
         }
         for p in &own {
@@ -497,7 +513,7 @@ impl Sheet<'_> {
         }
         let part = &self.found.parts[p];
         let t = &self.library.types[part.ty];
-        let old = if part.designator.is_empty() { "Not on the lists".to_string() } else { part.designator.clone() };
+        let old = part.designator.clone();
         let listed = part.listed.map(|i| &self.found.list[i]);
         let what = match &t.own {
             Some(own) if !own.fitted => {
@@ -506,7 +522,8 @@ impl Sheet<'_> {
             Some(_) => listed.map_or(String::new(), |l| first_of(&[&l.value, &l.mpn, &l.lcsc, &l.footprint])),
             None => t.def.brief.clone(),
         };
-        if what.is_empty() { old } else { format!("{old}: {what}") }
+        let known: Vec<&str> = [old.as_str(), &what].into_iter().filter(|t| !t.is_empty()).collect();
+        if known.is_empty() { "Not on the lists".into() } else { known.join(": ") }
     }
 
     fn doubts(&self, p: usize) -> Vec<String> {
@@ -689,11 +706,11 @@ impl Sheet<'_> {
             return;
         }
         let what = if self.firmware {
-            "runs the image that came with the files"
+            "the image that came with the files runs"
         } else {
-            "only the supplies, because there was no firmware with the files"
+            "supplies only, as there was no firmware with the files"
         };
-        let _ = write!(out, "\n// ASSUMED: {what}. What the device should do is for you to add.\nscenario runs for 2s {{\n");
+        let _ = write!(out, "\n// ASSUMED: {what}.\n// What the device should do is for you to add.\nscenario runs for 2s {{\n");
         for (k, (_, volts)) in supplies.iter().enumerate() {
             let _ = writeln!(out, "    at 0s set {}.volts {volts}V", bench(k));
         }

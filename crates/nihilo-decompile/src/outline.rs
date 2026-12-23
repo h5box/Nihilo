@@ -217,7 +217,7 @@ fn disc(ring: &[Point]) -> Option<Hole> {
     let (w, h) = (r.max.0 - r.min.0, r.max.1 - r.min.1);
     let c = ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0);
     let round = ring.len() > 8 && ring.iter().all(|p| (distance(*p, c) - w / 2.0).abs() < 0.02 + 0.002 * w);
-    (round && (w - h).abs() < 0.05).then(|| Hole { from: c, to: c, diameter: w, plated: Some(false), function: None })
+    (round && (w - h).abs() < 0.05).then_some(Hole { from: c, to: c, diameter: w, plated: Some(false), function: None })
 }
 
 #[cfg(test)]

@@ -25,12 +25,13 @@ fn there_and_back(name: &str, old: &Design, layout: &Layout, style: &Style) -> R
 }
 
 fn wish(seed: u64) -> Wish {
-    Wish { seed, odd_angles: seed % 3 > 0, both_sides: seed % 2 > 0, pour: seed % 4 > 1, screws: seed % 3 == 1 }
+    let every = |n: u64| seed.is_multiple_of(n);
+    Wish { seed, odd_angles: !every(3), both_sides: !every(2), pour: seed % 4 > 1, screws: seed % 3 == 1 }
 }
 
 fn style(seed: u64) -> Style {
     let origin = if seed % 5 == 4 { (100.0, 50.0) } else { (0.0, 0.0) };
-    Style { inch: seed % 3 == 2, protel: seed % 2 == 0, one_drill_file: seed % 7 == 3, origin, ..PLAIN }
+    Style { inch: seed % 3 == 2, protel: seed.is_multiple_of(2), one_drill_file: seed % 7 == 3, origin, ..PLAIN }
 }
 
 #[test]
