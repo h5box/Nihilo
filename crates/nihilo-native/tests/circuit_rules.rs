@@ -551,6 +551,46 @@ fn a_supply_and_what_it_feeds() {
     }
 }
 
+/// What a load draws goes up and down all the time, but hardly moves the supplies. They
+/// rest, and still all that flows through the parts in front of it is counted.
+#[test]
+fn a_supply_rests_while_its_load_changes() {
+    let mut b = stiff();
+    b.supply("V3V3", 3.3);
+    let regulator = [("volts", 3.3), ("dropout_ohms", 0.4), ("limit", 0.6), ("iq", 50e-6), ("out_ohms", 0.01), ("line", 0.0)];
+    b.element("reg", Ldo, &["V5", "V3V3", "GND", "V5"], &regulator);
+    b.capacitor("c33", "V3V3", "GND", 10e-6);
+    let pins = [(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("VSS", PinKind::Ground), Some("GND"))];
+    let u = b.chip("u", Some("VDD"), 2.5, 2.4, &pins);
+    let d = Device::of(&b);
+    let vdd = d.pin("u.VDD");
+    let mut s = Script::default();
+    // 2 mA to 32 mA, every 7 us another one, and for a while more on average.
+    let amps = |i: usize| 2e-3 + 1e-3 * (i * i % 31) as f64 * if (3000..5000).contains(&i) { 1.0 } else { 0.3 };
+    let (count, every) = (7000, 7e-6);
+    for i in 0..count {
+        s.at(5e-3 + i as f64 * every, Change::Load(vdd, amps(i)));
+    }
+    let (from, until) = (5e-3, 5e-3 + count as f64 * every);
+    let text = format!("{}{} reset\n{2} stats\n{2} end\n", s.text(), ps(from), ps(until));
+    let charge = (0..count).map(amps).sum::<f64>() * every;
+    let squares = (0..count).map(|i| amps(i) * amps(i)).sum::<f64>() * every;
+    for fidelity in BOTH {
+        let run = d.run(&text, &[fidelity, "time"]);
+        let all = charge + 50e-6 * (until - from);
+        let (load, reg, host) = (run.part(u), run.part(d.part("reg")), run.supply());
+        // What is still in the capacitors when it ends: 1 mV of 10 uF.
+        close(&format!("{fidelity} charge of the load"), load.coulombs, charge, 1e-6);
+        close(&format!("{fidelity} charge of the source"), host[0], all, 1e-3);
+        close(&format!("{fidelity} heat of the load"), load.joules, 3.3 * charge - 0.01 * squares, 1e-3);
+        close(&format!("{fidelity} heat of the regulator"), reg.joules, 1.7 * charge + 5.0 * 50e-6 * (until - from), 2e-3);
+        close(&format!("{fidelity} energy of the source"), host[2], 5.0 * all, 1e-3);
+        // 30 mA through 10 milliohm are less than the band of one, and more than that of the other.
+        let most = if fidelity == "fast" { 0.1 } else { 5.0 } * count as f64;
+        assert!(run.time().solves < most, "{fidelity}: {} calls of a solver", run.time().solves);
+    }
+}
+
 /// Everything measured in circuits put together at random, against sums over their
 /// voltages. `NIHILO_SEEDS` chooses others, `NIHILO_SHOW` prints all values.
 #[test]
@@ -1192,44 +1232,118 @@ fn supplies_without_capacitors_cost_little() {
     }
 }
 
+/// Times at which a part comes on, and goes off, s.
+fn turns(run: &Run, part: usize) -> [Vec<f64>; 2] {
+    let of =
+        |high: bool| run.events().iter().filter(|e| e.power && e.index == part && e.high == high).map(|e| e.at as f64 * 1e-12).collect();
+    [of(true), of(false)]
+}
+
+/// How long a part stays off at least, s.
+const PAUSE: f64 = compare::PAUSE as f64 * 1e-12;
+
 /// A chip whose own current takes its supply away, on a net without a capacitor. It
-/// goes on and off for ever, but time passes.
+/// goes on and off for ever, but pauses each time.
 #[test]
 fn a_chip_that_starves_itself() {
-    let mut b = Bench::new();
-    b.supply("V", 3.3);
-    b.source("weak", "V", 3.3, 1e3);
-    let u = b.chip("u", Some("VDD"), 2.5, 2.4, &[(pin("VDD", PinKind::PowerIn), Some("V")), (pin("VSS", PinKind::Ground), Some("GND"))]);
-    let d = Device::of(&b);
-    let mut s = Script::default();
-    s.when_on(u, Change::Load(d.pin("u.VDD"), 2e-3));
-    for fidelity in BOTH {
-        let run = d.run(&measured(&s, 1e-6), &[fidelity]);
-        assert!(run.error().is_none());
-        // 4 pF from 2.4 V to 2.5 V with 0.8 mA, and back with 1.2 mA.
-        let period = 4e-12 * 1e3 * ((0.9f64 / 0.8).ln() + ((2.5f64 - 1.3) / (2.4 - 1.3)).ln());
-        let ons = run.events().iter().filter(|e| e.power && e.index == u && e.high).count();
-        close(&format!("{fidelity}: how often"), ons as f64, 1e-6 / period, 0.05);
+    let supply = |ohms: f64| {
+        let mut b = Bench::new();
+        b.supply("V", 3.3);
+        b.source("weak", "V", 3.3, ohms);
+        let u =
+            b.chip("u", Some("VDD"), 2.5, 2.4, &[(pin("VDD", PinKind::PowerIn), Some("V")), (pin("VSS", PinKind::Ground), Some("GND"))]);
+        (Device::of(&b), u)
+    };
+    // 1 kilohm and 2 mA, or 1 ohm and 2 A: it ends at 1.3 V.
+    for (ohms, amps) in [(1e3, 2e-3), (1.0, 2.0)] {
+        let (d, u) = supply(ohms);
+        let mut s = Script::default();
+        s.when_on(u, Change::Load(d.pin("u.VDD"), amps));
+        for fidelity in BOTH {
+            let run = d.run(&measured(&s, 1e-3), &[fidelity]);
+            assert!(run.error().is_none(), "{:?}", run.error());
+            let [ons, offs] = turns(&run, u);
+            // 4 pF from 2.5 V to 2.4 V the first time, and from 3.3 V later.
+            let tau = 4e-12 * ohms;
+            let (first, later) = (tau * (1.2f64 / 1.1).ln(), tau * (2.0f64 / 1.1).ln());
+            assert_eq!(ons.len(), 100, "{fidelity}");
+            near("first", offs[0] - ons[0], first, 0.05 * first + 2e-12);
+            for i in 1..offs.len() {
+                near("pause", ons[i] - offs[i - 1], PAUSE, 1e-15);
+                near("run", offs[i] - ons[i], later, 0.05 * later + 2e-12);
+            }
+        }
     }
 }
 
-/// No real part does that every few picoseconds. It would take for ever, so that is the
-/// end. The same goes for a regulator that takes away what enables it.
+/// Whatever the supply does while a part pauses has no effect, unless it is away again
+/// when the pause ends. The first time there is none.
+#[test]
+fn a_part_pauses() {
+    for bulk in [None, Some(100e-12)] {
+        let mut b = Bench::new();
+        b.supply("V", 3.3);
+        b.source("host", "V", 0.0, 1.0);
+        if let Some(farads) = bulk {
+            b.capacitor("bulk", "V", "GND", farads);
+        }
+        b.resistor("up", "IN", "V", 1e3);
+        let pins =
+            [(pin("VDD", PinKind::PowerIn), Some("V")), (pin("VSS", PinKind::Ground), Some("GND")), (io("P", PinKind::Bidir), Some("IN"))];
+        let u = b.chip("u", Some("VDD"), 2.5, 2.4, &pins);
+        let d = Device::of(&b);
+        let (volts, p) = (d.param("host.e.volts"), d.pin("u.P"));
+        let mut s = Script::default();
+        for (at, v) in [
+            (1e-6, 3.3),
+            // Back after 3 us, and once more away and back before the pause is over.
+            (100e-6, 0.0),
+            (103e-6, 3.3),
+            (105e-6, 0.0),
+            (106e-6, 3.3),
+            // Away when it ends.
+            (200e-6, 0.0),
+            (204e-6, 3.3),
+            (209e-6, 0.0),
+            (213e-6, 3.3),
+            // Between both levels when it ends: it has not gone.
+            (300e-6, 0.0),
+            (304e-6, 3.3),
+            (308e-6, 2.45),
+            // And never there before it ends.
+            (400e-6, 0.0),
+            (404e-6, 2.45),
+            (415e-6, 3.3),
+        ] {
+            s.at(at, at_once(volts, v));
+        }
+        s.when_on(u, Change::Drive(p, Out::High));
+        let text = measured(&s, 500e-6);
+        for fidelity in BOTH {
+            let run = d.run(&text, &[fidelity]);
+            let [ons, offs] = turns(&run, u);
+            let wanted = [1e-6, 100e-6 + PAUSE, 213e-6, 300e-6 + PAUSE, 415e-6];
+            assert_eq!(ons.len(), wanted.len(), "{ons:?}");
+            for (got, want) in ons.iter().zip(wanted) {
+                near("on", *got, want, 1e-9);
+            }
+            assert_eq!(offs.len(), 4, "{offs:?}");
+            for (i, off) in offs.iter().enumerate() {
+                near("off", *off, 100e-6 * (i + 1) as f64, 1e-9);
+            }
+            near("the end of a pause", ons[1] - offs[0], PAUSE, 1e-15);
+            // Its input reads high right after it came on, never while it is off.
+            let highs = run.events().iter().filter(|e| !e.power && e.index == p && e.high).count();
+            assert_eq!(highs, ons.len());
+        }
+        undisturbed("a part that pauses", &d, &text);
+    }
+}
+
+/// A regulator that takes away what enables it does so every few picoseconds. It would
+/// take for ever, so that is the end.
 #[test]
 fn parts_that_find_no_rest() {
-    let mut b = Bench::new();
-    b.supply("V", 3.3);
-    b.source("strong", "V", 3.3, 1.0);
-    let u = b.chip("u", Some("VDD"), 2.5, 2.4, &[(pin("VDD", PinKind::PowerIn), Some("V")), (pin("VSS", PinKind::Ground), Some("GND"))]);
-    let d = Device::of(&b);
-    let mut s = Script::default();
-    s.when_on(u, Change::Load(d.pin("u.VDD"), 2.0));
-    for fidelity in BOTH {
-        let run = d.run(&measured(&s, 1e-3), &[fidelity]);
-        let e = run.error().expect("it goes on and off all the time");
-        assert!(e.starts_with("u goes on and off without end") && e.contains("V keeps crossing 2.4 V and 2.5 V"), "{e}");
-    }
-
     let mut b = Bench::new();
     b.supply("V", 3.3).supply("OUT", 1.8);
     b.source("strong", "V", 3.3, 1.0);
