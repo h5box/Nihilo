@@ -196,11 +196,17 @@ class Board:
         self.board.Add(zone)
 
 
+# These boards have no library that their footprints could be compared with.
+NOT_MEANT = {"lib_footprint_issues"}
+
+
 def findings(report):
     """The report is a list of blocks `[kind]: text`, then what it is about."""
     out = []
     for block in report.split("\n[")[1:]:
         kind, rest = block.split("]", 1)
+        if kind in NOT_MEANT:
+            continue
         lines = [line.strip() for line in rest.splitlines()]
         out.append([kind, " | ".join(line.lstrip(": ") for line in lines[:4] if not line.startswith("**"))])
     return out

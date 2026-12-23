@@ -1,13 +1,19 @@
 //! Connects the pads of placed parts.
 
+mod draw;
+mod ground;
+mod missing;
 mod negotiate;
+mod net;
 mod raster;
 pub(crate) mod scene;
 mod search;
+mod zone;
 
-use super::pour::pour;
+use super::pour::fill;
+use missing::missing;
 use negotiate::Router;
-use nihilo_ir::{Design, Layer, Layout, Placement, Track, Unrouted, Via};
+use nihilo_ir::{Design, Layout, Placement, Pour};
 use scene::Scene;
 use search::Prices;
 
@@ -20,44 +26,10 @@ pub fn route(d: &Design, placements: Vec<Placement>, _seed: u64) -> Layout {
     let mut router = Router::new(&scene, prices);
     let order: Vec<usize> = (0..router.nets.len()).collect();
     router.run(&order);
-    draw(&router, &mut l);
-    l.pours = pour(d, &l);
+    draw::draw(&router, &mut l);
+    let fills = fill(d, &scene, &l);
+    l.unrouted = missing(&scene, &l, &fills);
+    let pours = fills.into_iter().filter(|f| !f.polygons.is_empty());
+    l.pours = pours.filter_map(|f| f.net.map(|net| Pour { net, layer: f.layer, polygons: f.polygons })).collect();
     l
-}
-
-fn draw(r: &Router, l: &mut Layout) {
-    let rules = &r.scene.board.rules;
-    for net in &r.nets {
-        for w in &net.ways {
-            let nodes: Vec<usize> = w.path.nodes.iter().map(|n| *n as usize).collect();
-            let mut i = 0;
-            while i + 1 < nodes.len() {
-                let step = negotiate::direction(nodes[i], nodes[i + 1], r.raster.nx);
-                let Some(step) = step else {
-                    let (x_mm, y_mm) = r.raster.point(nodes[i]);
-                    let via = Via { net: net.id, x_mm, y_mm, drill_mm: rules.via_drill_mm, diameter_mm: rules.via_mm };
-                    if !l.vias.contains(&via) {
-                        l.vias.push(via);
-                    }
-                    i += 1;
-                    continue;
-                };
-                let mut j = i + 1;
-                while j + 1 < nodes.len()
-                    && negotiate::direction(nodes[j], nodes[j + 1], r.raster.nx) == Some(step)
-                    && w.path.wide[j] == w.path.wide[i]
-                {
-                    j += 1;
-                }
-                let layer = Layer::ALL[nodes[i] / r.raster.side()];
-                let width_mm = if w.path.wide[i] { rules.power_track_mm } else { rules.track_mm };
-                l.tracks.push(Track { net: net.id, layer, width_mm, from: r.raster.point(nodes[i]), to: r.raster.point(nodes[j]) });
-                i = j;
-            }
-        }
-        for (a, b) in &net.missing {
-            let at = |i: usize| r.scene.pads[net.pads[i]].at;
-            l.unrouted.push(Unrouted { net: net.id, from: at(*a), to: at(*b) });
-        }
-    }
 }
