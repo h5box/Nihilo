@@ -1,11 +1,233 @@
-//! Texts on the silkscreen.
+//! Texts on the silkscreen: those of the source, and the designators of parts,
+//! as many as there is room for.
 
+mod side;
 pub(crate) mod spots;
 
-use nihilo_ir::{Design, Layout, SilkText};
+use nihilo_geom::{Rect, font, place};
+use nihilo_ir::*;
+use side::{Names, Side, Text};
+use spots::{Spot, along, field, turned};
+
+/// Between a text and what it names.
+const GAP_MM: f64 = 0.15;
+/// Between two texts.
+const TEXT_GAP_MM: f64 = 0.2;
+/// How far from its pad a text of the source may be.
+const REACH_MM: f64 = 10.0;
+/// What a text is worth in millimetres of distance: a text of the source, the
+/// designator of a part that is soldered by hand, any other.
+const WORTH: [f64; 3] = [1000.0, 200.0, 12.0];
+
+struct Label {
+    text: String,
+    layer: Layer,
+    worth: f64,
+    /// Where it can stand, the best one first.
+    choices: Vec<Choice>,
+}
+
+struct Choice {
+    at: (f64, f64),
+    rot_deg: f64,
+    bounds: Rect,
+    cost: f64,
+}
 
 /// The texts of a finished layout.
 pub fn letters(d: &Design, l: &Layout) -> Vec<SilkText> {
-    let _ = (d, l);
-    Vec::new()
+    let sides = Layer::ALL.map(|layer| Side::new(d, l, layer));
+    let labels: Vec<Label> = texts(d, l, &sides).into_iter().chain(designators(d, l, &sides)).collect();
+    let chosen = assign(&labels);
+    let print = |(l, c): (&Label, Option<usize>)| {
+        let c = &l.choices[c?];
+        Some(SilkText { text: l.text.clone(), layer: l.layer, x_mm: c.at.0, y_mm: c.at.1, rot_deg: c.rot_deg })
+    };
+    labels.iter().zip(chosen).filter_map(print).collect()
+}
+
+/// Width and height with the pen, and how far its middle is above that of the
+/// capital letters.
+fn size(text: &str, rules: &DesignRules) -> ((f64, f64), f64) {
+    let points = font::strokes(text).concat();
+    let Some(b) = Rect::around(points) else { return ((0.0, 0.0), 0.0) };
+    let mm = |v: f64| v * rules.silk_text_mm;
+    // Texts are centred already across.
+    let w = 2.0 * mm(b.max.0.max(-b.min.0)) + rules.silk_width_mm;
+    ((w, mm(b.max.1 - b.min.1) + rules.silk_width_mm), mm(b.max.1 + b.min.1) / 2.0)
+}
+
+/// Texts of the source.
+fn texts(d: &Design, l: &Layout, sides: &[Side; 2]) -> Vec<Label> {
+    let one = |t: &BoardText| {
+        let mut label = Label { text: t.text.clone(), layer: Layer::Top, worth: WORTH[0], choices: Vec::new() };
+        match t.place {
+            TextPlace::At { x_mm, y_mm, rot_deg } => {
+                let (size, _) = size(&t.text, &d.board.rules);
+                let upright = (rot_deg / 90.0).round() as i64 % 2 != 0;
+                let bounds = Text::new((x_mm, y_mm), turned(size, upright)).bounds;
+                label.choices = vec![Choice { at: (x_mm, y_mm), rot_deg, bounds, cost: 0.0 }];
+            }
+            TextPlace::Near { part, pin } => {
+                let Some(at) = l.placement(part) else { return label };
+                let fp = d.footprint(part);
+                let pads: Vec<usize> = match pin {
+                    Some(pin) => (0..fp.pads.len()).filter(|i| d.pad_pin(part, &fp.pads[*i]) == Some(PinRef { part, pin })).collect(),
+                    None => Vec::new(),
+                };
+                let names = if pads.is_empty() { Names::Part(part) } else { Names::Pads(part, &pads) };
+                let centre = |i: &usize| at.apply((fp.pads[*i].x, fp.pads[*i].y));
+                let from: Vec<(f64, f64)> = if pads.is_empty() { vec![middle(d, at)] } else { pads.iter().map(centre).collect() };
+                let spots = |size| from.iter().flat_map(|p| field(*p, size, REACH_MM)).collect::<Vec<Spot>>();
+                label.choices = choices(d, &t.text, &sides[0], Layer::Top, names, &spots);
+            }
+        }
+        label
+    };
+    d.board.texts.iter().map(one).collect()
+}
+
+fn middle(d: &Design, p: &Placement) -> (f64, f64) {
+    let c = &d.footprint(p.part).courtyard;
+    let (a, b) = (p.apply((c.x0, c.y0)), p.apply((c.x1, c.y1)));
+    ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0)
+}
+
+fn designators(d: &Design, l: &Layout, sides: &[Side; 2]) -> Vec<Label> {
+    let one = |p: &Placement| {
+        let part = &d.parts[p.part];
+        let side = &sides[p.layer.index()];
+        let plan = side.plan(p.part).expect("the part is on this side");
+        let spots = |size| along((plan.min, plan.max), size, GAP_MM);
+        let worth = if part.source.by_hand { WORTH[1] } else { WORTH[2] };
+        let mut choices = choices(d, &part.refdes, side, p.layer, Names::Part(p.part), &spots);
+        if choices.is_empty() && part.source.by_hand {
+            choices = under_its_body(d, p, side);
+        }
+        Label { text: part.refdes.clone(), layer: p.layer, worth, choices }
+    };
+    l.placements.iter().map(one).collect()
+}
+
+/// Whoever solders a part by hand sees what is printed below it until then.
+fn under_its_body(d: &Design, p: &Placement, side: &Side) -> Vec<Choice> {
+    let part = &d.parts[p.part];
+    let (size, _) = size(&part.refdes, &d.board.rules);
+    let yard = place::rect(p, &d.footprint(p.part).courtyard).bounds();
+    let spots = along((yard.min, yard.max), size, GAP_MM);
+    judged(&spots, size, 0.0, side, p.layer, Names::Part(p.part), true)
+}
+
+/// The spots where a text can be read and understood.
+fn choices(d: &Design, text: &str, side: &Side, layer: Layer, names: Names, spots: &dyn Fn((f64, f64)) -> Vec<Spot>) -> Vec<Choice> {
+    let (size, above) = size(text, &d.board.rules);
+    judged(&spots(size), size, above, side, layer, names, false)
+}
+
+fn judged(spots: &[Spot], size: (f64, f64), above: f64, side: &Side, layer: Layer, names: Names, under: bool) -> Vec<Choice> {
+    let one = |s: &Spot| {
+        let round = |v: f64| (v * 100.0).round() / 100.0;
+        let centre = (round(s.at.0), round(s.at.1));
+        let box_ = Text::new(centre, turned(size, s.upright));
+        let cost = side.cost(&box_, names, under)? + s.cost;
+        // Seen from below as from above, upright letters read from the right.
+        let rot_deg = match (s.upright, layer) {
+            (false, _) => 0.0,
+            (true, Layer::Top) => 90.0,
+            (true, Layer::Bottom) => -90.0,
+        };
+        // Letters with a tail are off the middle of the capitals.
+        let at = match (s.upright, layer) {
+            (false, _) => (centre.0, centre.1 - above),
+            (true, Layer::Top) => (centre.0 + above, centre.1),
+            (true, Layer::Bottom) => (centre.0 - above, centre.1),
+        };
+        Some(Choice { at, rot_deg, bounds: box_.bounds, cost })
+    };
+    let mut out: Vec<Choice> = spots.iter().filter_map(one).collect();
+    out.sort_by(|a, b| a.cost.total_cmp(&b.cost).then(a.at.0.total_cmp(&b.at.0)).then(a.at.1.total_cmp(&b.at.1)));
+    out
+}
+
+/// One choice for every label that finds one. Those that are worth most come
+/// first, then those that have the fewest places to go.
+fn assign(labels: &[Label]) -> Vec<Option<usize>> {
+    const ROUNDS: usize = 6;
+    let mut a = Assignment { labels, chosen: vec![None; labels.len()] };
+    let mut order: Vec<usize> = (0..labels.len()).collect();
+    order.sort_by(|i, j| labels[*j].worth.total_cmp(&labels[*i].worth).then(labels[*i].choices.len().cmp(&labels[*j].choices.len())));
+    for i in &order {
+        a.chosen[*i] = a.best(*i);
+    }
+    for _ in 0..ROUNDS {
+        let mut changed = false;
+        for i in &order {
+            changed |= if a.chosen[*i].is_some() { a.improve(*i) } else { a.make_room(*i) };
+        }
+        if !changed {
+            break;
+        }
+    }
+    a.chosen
+}
+
+struct Assignment<'a> {
+    labels: &'a [Label],
+    chosen: Vec<Option<usize>>,
+}
+
+impl Assignment<'_> {
+    /// Labels in the way of a choice.
+    fn blockers(&self, i: usize, choice: usize) -> impl Iterator<Item = usize> + '_ {
+        let (own, room) = (&self.labels[i], self.labels[i].choices[choice].bounds.grown(TEXT_GAP_MM));
+        (0..self.labels.len()).filter(move |j| {
+            let other = &self.labels[*j];
+            let taken = self.chosen[*j].map(|c| &other.choices[c].bounds);
+            *j != i && other.layer == own.layer && taken.is_some_and(|b| b.touches(&room))
+        })
+    }
+
+    /// The best choice that nothing is in the way of.
+    fn best(&self, i: usize) -> Option<usize> {
+        (0..self.labels[i].choices.len()).find(|c| self.blockers(i, *c).next().is_none())
+    }
+
+    fn improve(&mut self, i: usize) -> bool {
+        let before = self.chosen[i].take();
+        self.chosen[i] = self.best(i);
+        self.chosen[i] != before
+    }
+
+    fn cost(&self, i: usize) -> f64 {
+        self.chosen[i].map_or(self.labels[i].worth, |c| self.labels[i].choices[c].cost)
+    }
+
+    /// Finds a place by sending a few others elsewhere.
+    fn make_room(&mut self, i: usize) -> bool {
+        const MOST: usize = 3;
+        for c in 0..self.labels[i].choices.len() {
+            let others: Vec<usize> = self.blockers(i, c).collect();
+            if others.len() > MOST {
+                continue;
+            }
+            let before: Vec<Option<usize>> = others.iter().map(|j| self.chosen[*j]).collect();
+            let paid = self.labels[i].worth + others.iter().map(|j| self.cost(*j)).sum::<f64>();
+            for j in &others {
+                self.chosen[*j] = None;
+            }
+            self.chosen[i] = Some(c);
+            for j in &others {
+                self.chosen[*j] = self.best(*j);
+            }
+            let pays = self.cost(i) + others.iter().map(|j| self.cost(*j)).sum::<f64>();
+            if pays < paid {
+                return true;
+            }
+            self.chosen[i] = None;
+            for (j, was) in others.iter().zip(before) {
+                self.chosen[*j] = was;
+            }
+        }
+        false
+    }
 }

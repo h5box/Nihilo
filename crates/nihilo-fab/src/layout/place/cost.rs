@@ -1,7 +1,7 @@
 //! What an arrangement is worth, and what it is worth after a step. Everything
 //! is counted in millimetres of track.
 
-use super::model::{Contact, Freedom, Model, Pose, ROW_REACH_MM, TieKind};
+use super::model::{Contact, Freedom, Model, Pose, ROW_REACH_MM, Stance, TieKind};
 use super::room::Block;
 use super::wires::{Wiring, run};
 use nihilo_geom::Point;
@@ -20,6 +20,8 @@ const ROW: f64 = 0.8;
 const ROW_WIDTH_MM: f64 = 0.5;
 /// Per millimetre by which letters are covered.
 pub const UNREADABLE: f64 = 6.0;
+/// Per millimetre by which the dot beside pin 1 is in another part's outline.
+const MISLEADING: f64 = 4.0;
 /// Per millimetre by which a body reaches over the edge of the board.
 pub const OVERHANG: f64 = 5.0;
 
@@ -245,6 +247,12 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         if pair.covers[1] {
             c.hard += depth(least_gap(under(&s.open, b.body.1), t.body.iter(), (dx, dy)));
         }
+        if let (Some(layer), Some(dot)) = (pair.dots[0], &s.dot) {
+            c += self.marked(dot, t, layer, (dx, dy));
+        }
+        if let (Some(layer), Some(dot)) = (pair.dots[1], &t.dot) {
+            c += self.marked(dot, s, layer, (-dx, -dy));
+        }
         if pair.apart > 0.0 || pair.row {
             let between = gap(&s.yard, &t.yard).max(0.0);
             c.soft += TIGHT * (pair.apart - between).max(0.0);
@@ -254,6 +262,15 @@ impl<'m, 'd> Arrangement<'m, 'd> {
             }
         }
         c
+    }
+
+    /// The dot beside pin 1 of a part against another part: solder may not run
+    /// over it, and one inside of the other part's outline is misleading.
+    fn marked(&self, dot: &Block, other: &Stance, layer: usize, shift: Point) -> Cost {
+        let dot = std::slice::from_ref(dot);
+        let depth = |blocks: &[Block]| (-least_gap(dot.iter(), blocks.iter(), shift)).max(0.0);
+        let hard = depth(&other.openings[layer]);
+        Cost { hard: if hard > ROUNDING_MM { hard + TOUCH_MM } else { 0.0 }, soft: MISLEADING * depth(&other.yard) }
     }
 
     pub fn tie(&self, t: usize) -> Cost {

@@ -20,7 +20,7 @@ pub fn pad(p: &Placement, pad: &Pad) -> Shape {
 }
 
 /// Radius of a pad's corners.
-fn corner(pad: &Pad) -> f64 {
+pub fn corner(pad: &Pad) -> f64 {
     let short = pad.w.min(pad.h);
     match pad.shape {
         PadShape::Rect => 0.0,

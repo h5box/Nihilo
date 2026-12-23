@@ -5,6 +5,7 @@ use super::cost::{Cost, TOUCH_MM};
 use super::room::{Block, blocks};
 use crate::layout::letters::spots::{self, Area};
 use nihilo_geom::place::{self, Claim, EXCESS_MM};
+use nihilo_geom::surface::INK_GAP_MM;
 use nihilo_geom::{Point, font};
 use nihilo_ir::*;
 
@@ -39,7 +40,10 @@ pub struct Stance {
     pub yard: Vec<Block>,
     /// Where letters cannot be read, per layer. For letters: they themselves.
     pub dark: [Vec<Block>; 2],
-    pub copper: Vec<Block>,
+    /// Of the solder mask, per layer.
+    pub openings: [Vec<Block>; 2],
+    /// The dot beside pin 1, with the room it needs to be printed whole.
+    pub dot: Option<Block>,
     pub contacts: Vec<Contact>,
     /// Around all of them.
     pub hull: Block,
@@ -94,6 +98,8 @@ pub struct Pair {
     pub bodies: bool,
     /// The first may hide an opening of the second, and the other way round.
     pub covers: [bool; 2],
+    /// Layer of the dot beside pin 1 of the first, and of the second.
+    pub dots: [Option<usize>; 2],
     /// Letters, and something that would make them unreadable on this layer.
     pub letters: Option<usize>,
     /// Wished gap between the two.
@@ -235,6 +241,7 @@ impl<'a> Model<'a> {
             let t = &self.ties[*t];
             (t.a == b || t.b == b) && matches!(t.kind, TieKind::Reach { .. })
         });
+        let dot = |i: &Item, s: &Stance| s.dot.map(|_| i.layer.index());
         let apart = if !same_side || tied { 0.0 } else { i.apron + j.apron };
         let row = same_side && i.small && j.small && !tied;
         Pair {
@@ -242,6 +249,7 @@ impl<'a> Model<'a> {
             floor: [near(0), near(1)],
             bodies: same_side && !s.body.is_empty() && !t.body.is_empty() && air < place::AIR_MM - 0.0005,
             covers: [hides(i, j), hides(j, i)],
+            dots: [dot(i, s), dot(j, t)],
             letters: None,
             apart,
             row,
@@ -329,10 +337,18 @@ impl Stance {
         }
         let body: Vec<Block> = needs.body.iter().flat_map(|(plan, ..)| sharp(plan)).collect();
         let open: Vec<(Block, f64)> = needs.open.iter().flat_map(|(plan, z)| sharp(plan).into_iter().map(|b| (b, *z))).collect();
-        let copper = fp.pads.iter().flat_map(|p| {
-            let area = RectMm { x0: p.x - p.w / 2.0, y0: p.y - p.h / 2.0, x1: p.x + p.w / 2.0, y1: p.y + p.h / 2.0 };
-            blocks(at, &Claim { area, corner_mm: if p.shape == PadShape::Rect { 0.0 } else { p.w.min(p.h) / 2.0 } })
-        });
+        let opening = |layer: Layer| {
+            let open = fp.pads.iter().filter(|p| layer == at.layer || p.kind != PadKind::Smd);
+            let blocks = open.flat_map(|p| {
+                // Around holes without copper the mask stays away a little.
+                let (w, h) = if p.kind == PadKind::Npth { (p.w + 0.2, p.h + 0.2) } else { (p.w, p.h) };
+                let area = RectMm { x0: p.x - w / 2.0, y0: p.y - h / 2.0, x1: p.x + w / 2.0, y1: p.y + h / 2.0 };
+                blocks(at, &Claim { area, corner_mm: place::corner(p) })
+            });
+            blocks.collect::<Vec<Block>>()
+        };
+        let openings = Layer::ALL.map(opening);
+        let dot = fp.pin1_mark.map(|m| at.apply(m)).map(|p| Block::new(p, p, PIN1_DOT_MM / 2.0 + INK_GAP_MM));
         let turned = |v: Point| {
             let (o, p) = (at.apply((0.0, 0.0)), at.apply(v));
             (p.0 - o.0, p.1 - o.1)
@@ -342,7 +358,8 @@ impl Stance {
         let contacts = fp.pads.iter().zip(&ways).map(contact).collect();
         let mut dark = floor.clone();
         dark[at.layer.index()].extend(&body);
-        let mut s = Stance { floor, body, open, yard: sharp(&fp.courtyard), dark, copper: copper.collect(), contacts, ..Stance::default() };
+        dark[at.layer.index()].extend(&dot);
+        let mut s = Stance { floor, body, open, yard: sharp(&fp.courtyard), dark, openings, dot, contacts, ..Stance::default() };
         s.hull = s.around();
         s
     }
@@ -357,7 +374,7 @@ impl Stance {
     }
 
     fn around(&self) -> Block {
-        let all = self.dark.iter().flatten().chain(&self.body).chain(self.open.iter().map(|(b, _)| b));
+        let all = self.dark.iter().flatten().chain(&self.body).chain(self.open.iter().map(|(b, _)| b)).chain(&self.dot);
         all.copied().reduce(Block::around).expect("an item takes up room")
     }
 }
@@ -561,16 +578,17 @@ impl Board {
         let (mut sum, mut overhang) = (0.0, 0.0);
         for (centre, radius) in &self.screws {
             if hull.gap_to(*centre) < *radius {
-                sum += deepest(&mut floor.iter().flatten().chain(&s.body), &|b| radius - b.gap_to(*centre));
+                sum += deepest(&mut floor.iter().flatten().chain(&s.body).chain(&s.dot), &|b| radius - b.gap_to(*centre));
             }
         }
         if item.reaches_out {
-            sum += deepest(&mut s.copper.iter(), &|b| self.beyond(b, self.edge));
+            sum += deepest(&mut s.openings.iter().flatten(), &|b| self.beyond(b, self.edge));
         } else if self.beyond(&hull, EXCESS_MM) > 0.0 {
             sum += deepest(&mut floor.iter().flatten(), &|b| self.beyond(b, EXCESS_MM));
             let out = deepest(&mut s.body.iter(), &|b| self.beyond(b, 0.0));
             if self.enclosed { sum += out } else { overhang = out }
         }
+        sum += deepest(&mut s.dot.iter(), &|b| self.beyond(b, 0.0));
         match item.part {
             Some(_) => Cost { hard: sum, soft: s.cost + super::cost::OVERHANG * overhang },
             None => Cost { hard: 0.0, soft: s.cost + super::cost::UNREADABLE * sum },

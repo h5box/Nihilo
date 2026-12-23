@@ -5,8 +5,11 @@ use super::model::{Freedom, Model};
 use super::random::Random;
 use super::search::{Plan, Search};
 use super::{placements, tests::devices::Recipe};
-use nihilo_geom::place::{Footing, misses};
-use nihilo_ir::{Design, Layout};
+use nihilo_geom::Shape;
+use nihilo_geom::copper::Origin;
+use nihilo_geom::place::{Footing, misses, outline};
+use nihilo_geom::surface::{INK_GAP_MM, Mark, ink, openings};
+use nihilo_ir::{Design, Layout, Placement};
 
 #[path = "../../../tests/layout/devices.rs"]
 #[allow(dead_code)]
@@ -32,6 +35,19 @@ fn steps_agree_with_a_fresh_calculation() {
     }
 }
 
+/// Whether the dot beside pin 1 of the first cannot be printed whole because of
+/// the second, or because of the edge of the board.
+fn dot_is_cut(d: &Design, p: &Placement, q: Option<&Placement>) -> bool {
+    let alone = |p: &Placement| Layout { placements: vec![*p], ..Layout::default() };
+    let Some(dot) = ink(d, &alone(p), p.layer).into_iter().find(|i| matches!(i.mark, Mark::Pin1(_))) else { return false };
+    let near = |s: &Shape| dot.shape().distance(s) < INK_GAP_MM - 1e-6;
+    let Some(q) = q else {
+        let rim = outline(&d.board, dot.width_mm / 2.0 + INK_GAP_MM - 1e-6);
+        return rim.distance_to(dot.from) > 0.0 || d.board.holes.iter().any(|h| near(&Shape::disc((h.x_mm, h.y_mm), h.keepout_mm)));
+    };
+    openings(d, &alone(q), p.layer).iter().any(|o| matches!(o.origin, Origin::Pad(..)) && near(&o.shape))
+}
+
 #[test]
 fn clashes_agree_with_the_rules() {
     let (mut free, mut clashing) = (0, 0);
@@ -48,11 +64,12 @@ fn clashes_agree_with_the_rules() {
                     *if slow { &mut clashing } else { &mut free } += 1;
                 };
                 if !m.items[i].is_fixed() {
-                    agree(a.between(i, i).hard, f.clash_with_board(&d).is_some(), odd(f), None);
+                    agree(a.between(i, i).hard, f.clash_with_board(&d).is_some() || dot_is_cut(&d, &f.at, None), odd(f), None);
                 }
                 for (j, g) in footings.iter().enumerate().take(i) {
                     if !m.items[i].is_fixed() || !m.items[j].is_fixed() {
-                        agree(a.between(i, j).hard, f.clash(g).is_some(), odd(f) || odd(g), Some(g));
+                        let cut = dot_is_cut(&d, &f.at, Some(&g.at)) || dot_is_cut(&d, &g.at, Some(&f.at));
+                        agree(a.between(i, j).hard, f.clash(g).is_some() || cut, odd(f) || odd(g), Some(g));
                     }
                 }
             }
