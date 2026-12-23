@@ -44,6 +44,14 @@ fn hardware(p: &mut Project, body: &str) {
     p.overlay.insert("hw/main.nhl".into(), format!("use chip/small\nuse sensor/thermo\ndevice Tester {{\n{body}}}\n"));
 }
 
+/// The chip with another linker script.
+fn with_script(p: &mut Project, change: impl Fn(&str) -> String) {
+    let mut chip = p.registry.get("chip/small").unwrap().clone();
+    let text = change(chip.text("fw/link.ld").unwrap());
+    chip.files.insert("fw/link.ld".into(), text.into_bytes().into());
+    p.registry.insert(chip);
+}
+
 fn design(p: &Project) -> Design {
     let c = nihilo_lang::compile(p);
     c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0))
@@ -176,6 +184,32 @@ static inline char *decimal(char *to, uint32_t value) {
     let sha256: String = nihilo_native::cc::hash([&f.image[..]]);
     assert_ne!(f.sha256, sha256, "that hash has the length in it");
     assert_eq!(f.sha256.len(), 64);
+}
+
+/// Image and hash as other tools make them from the same program.
+#[test]
+fn others_flash_the_same() {
+    let tools = (cpu::referee(&["llvm-objcopy", "llvm-objcopy-18"]), cpu::referee(&["sha256sum"]));
+    let (Some(objcopy), Some(sha256sum)) = tools else { return };
+    let mut gaps = 0;
+    for length in 1..=4 {
+        let main = format!(
+            "const char odd[{length}] = {{1, 2, 3, 4}};\nint numbers[3] = {{5, 6, 7}};\nint zeros[10];\n\
+             int main(void) {{ volatile int i = 0; return odd[i] + numbers[i] + zeros[i]; }}\n"
+        );
+        let mut p = project("firmware-others", &[("fw/main.c", &main)]);
+        // The start values of variables lie at a multiple of 4, wherever the code
+        // ends.
+        with_script(&mut p, |s| s.replacen(" . = ALIGN(4); } > FLASH", " } > FLASH", 1));
+        let f = built(&p);
+        let file = f.elf.with_extension("bin").display().to_string();
+        cpu::run(&objcopy, &["-O", "binary", "--gap-fill", "0xff", &f.elf.display().to_string(), &file]);
+        assert!(f.image == std::fs::read(&file).unwrap(), "{length}");
+        let said = String::from_utf8(cpu::run(&sha256sum, &[&file]).stdout).unwrap();
+        assert_eq!(said.split_whitespace().next(), Some(f.sha256.as_str()));
+        gaps += usize::from(f.image[..f.image.len() - 12].ends_with(&[0xff]));
+    }
+    assert!(gaps > 0, "nothing to fill");
 }
 
 #[test]
@@ -600,10 +634,7 @@ fn mistakes_in_packages() {
 
     let script = |change: &dyn Fn(&str) -> String| {
         let mut p = p.clone();
-        let mut chip = p.registry.get("chip/small").unwrap().clone();
-        let text = change(chip.text("fw/link.ld").unwrap());
-        chip.files.insert("fw/link.ld".into(), text.into_bytes().into());
-        p.registry.insert(chip);
+        with_script(&mut p, change);
         complain(&p, &|_| ())
     };
     assert_eq!(
