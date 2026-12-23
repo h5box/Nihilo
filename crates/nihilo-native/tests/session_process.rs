@@ -159,11 +159,15 @@ fn models_that_ask_for_the_wrong_thing() {
 
 #[test]
 fn models_that_only_make_noise() {
-    for mood in [5.0, 8.0] {
+    for (mood, kept) in [(5.0, "a word on standard output\n".len()), (8.0, 4096)] {
         let (mut s, r) = moody(mood);
         r.unwrap();
         s.run_until(6e-3).unwrap();
         assert!(s.report().unwrap()[0].log.iter().all(|l| !l.fault));
+        // Of megabytes only the end is kept.
+        assert!(Command::new("kill").args(["-9", &s.process().to_string()]).status().unwrap().success());
+        let e = refused(s.run_until(7e-3));
+        assert_eq!(e.data["stderr"].as_str().map(str::len), Some(kept));
     }
 }
 
