@@ -348,8 +348,14 @@ prices.
 `Exact`, layout, rules, enclosure, physics, cost. All of these report together, so that one
 run shows everything there is to repair. Only when none has an error do the long ones
 follow: the attacks, and if they change nothing in the circuit, test plan, jig and what the
-test is worth. A layout is kept under the hash of everything it depends on; a change of
-firmware or of a scenario does not route again.
+test is worth. Whatever the stages found out is on the page `build/view.html`, with or
+without a package.
+
+Layouts, runs of scenarios, attacks and the verdicts of `evolve` can be repeated to the last
+digit, so `build/cache` keeps each under the hash of all it follows from, this very program
+included (`nihilo_lab::kept`). A change of the board plays no scenario again, a change of
+one scenario only that one, and neither firmware nor scenarios route anything again. All
+kinds have room for 256 MB each; what has not been used for longest goes first.
 
 The package is written beside the old one and then takes its place, completely or not at
 all: not while any stage reports an error, a scenario fails or an attack does more than it
@@ -367,7 +373,8 @@ from snapshots, and puts the results in order before anyone sees them.
 /// Whom to tell what is going on, and whether anybody still waits.
 pub struct Watch<'a> { pub progress: &'a mut dyn FnMut(&str), pub cancel: &'a AtomicBool }
 
-pub fn simulate(i: &Image, d: &Design, scenarios: &[&Scenario], f: Fidelity, o: &RunOptions, w: &mut Watch) -> Result<Vec<SimReport>, Diags>;
+/// One result for every scenario, so that one that breaks down does not hide the others.
+pub fn play(i: &Image, d: &Design, scenarios: &[&Scenario], f: Fidelity, o: &RunOptions, w: &mut Watch) -> Result<Vec<Result<SimReport, Diag>>, Diags>;
 pub fn evolve(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<EvolveReport, Diags>;
 /// `evolve`, with an account of what was left out.
 pub fn explore(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<Evolution, Diags>;
@@ -414,8 +421,7 @@ A variant gets an image of its own if its firmware would read something else in
 `board.h`: a part in `Firmware::value_parts`, the speed of a bus. All others run on the
 first one, with their own values from `Session::start`. Runs at the ends of a tolerance
 always keep the image, because that is what will be flashed. Verdicts without findings
-stay in `build/cache/evolve`, named by image, design, fidelity and the program that
-judged.
+are kept.
 
 **redteam** derives its attacks from the device: every connector is touched, reversed and
 hit by sparks, every supply sags, every bus is disturbed, power fails at every moment of

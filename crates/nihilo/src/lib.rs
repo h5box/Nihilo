@@ -11,6 +11,7 @@ mod evolve;
 mod explain;
 mod fab;
 mod init;
+mod known;
 pub mod mcp;
 mod package;
 mod picture;

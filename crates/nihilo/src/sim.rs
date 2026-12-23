@@ -1,9 +1,8 @@
 //! `nihilo sim`
 
-use crate::stages::{built, by_name, sound, write_all};
+use crate::stages::{Played, built, by_name, played, sound, write_all};
 use crate::{Context, Done, picture};
 use nihilo_ir::*;
-use nihilo_lab::simulate;
 use nihilo_native::{RunOptions, findings};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
@@ -61,13 +60,17 @@ impl Sim {
         let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &d.scenarios[i]).collect();
         let options = RunOptions { waves, frames_every: self.frames.then_some(LOOK_EVERY) };
         let fidelity = if self.exact { Fidelity::Exact } else { Fidelity::Fast };
-        let mut runs = simulate(&image, d, &scenarios, fidelity, &options, &mut ctx.watch())?;
+        let Played { mut runs, kept } = played(&s, &image, &scenarios, fidelity, &options, &mut found, &mut ctx.watch());
         for n in runs.iter_mut().flat_map(|r| &mut r.nodes) {
             only_changes(&mut n.frames);
         }
 
         let detailed = runs.len() == 1 || self.frames || !self.wave.is_empty();
-        let (text, result, files) = (self.text(d, &runs, detailed), json!({ "runs": digest(d, &runs) }), files(d, &runs));
+        let mut text = self.text(d, &runs, detailed);
+        if !kept.is_empty() {
+            let _ = writeln!(text, "nothing has changed for {} since an earlier run, so it was not repeated", kept.join(", "));
+        }
+        let (result, files) = (json!({ "runs": digest(d, &runs), "kept": kept }), files(d, &runs));
         let images = shown(&files);
         found.extend(findings(d, &runs));
         for r in &runs {

@@ -5,9 +5,10 @@ use crate::package::{Source, sha256};
 use crate::{Context, Outcome};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
-use nihilo_lab::Watch;
+use nihilo_lab::kept::{self, Kept};
+use nihilo_lab::{RedteamOptions, Watch, play};
 use nihilo_lang::{Project, closest};
-use nihilo_native::{Firmware, Image, build_firmware, build_with};
+use nihilo_native::{Firmware, Image, RunOptions, build_firmware, build_with};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -43,6 +44,13 @@ pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
 }
 
 impl Sound {
+    /// The warnings of `check`, and what was found later.
+    pub fn remarks(&self, found: &Diags) -> Diags {
+        let mut all = self.diags.clone();
+        all.extend(found.clone());
+        all
+    }
+
     /// Everything found, with the lines of source it points to.
     pub fn outcome(self, found: Diags) -> Outcome {
         let Sound { project, mut diags, mut sources, .. } = self;
@@ -76,42 +84,101 @@ pub fn built(s: &Sound, found: &mut Diags) -> Result<(Option<Firmware>, Image), 
     Ok((firmware, image))
 }
 
-/// The layout of the device; from the cache when nothing it depends on changed.
+/// What scenarios showed, and which of them did not have to run again.
+pub struct Played {
+    pub runs: Vec<SimReport>,
+    pub kept: Vec<String>,
+}
+
+/// Plays scenarios side by side, unless nothing they depend on has changed since they were
+/// played. A simulation that breaks down does not take away what the others have shown.
+pub fn played(
+    s: &Sound,
+    image: &Image,
+    scenarios: &[&Scenario],
+    fidelity: Fidelity,
+    o: &RunOptions,
+    found: &mut Diags,
+    w: &mut Watch,
+) -> Played {
+    let store = Kept::new(&s.project, "runs");
+    let name = |sc: &&Scenario| kept::name(&[&image.hash, &kept::device(&circuit(&s.design, sc)), &format!("{fidelity:?} {o:?}")]);
+    let names: Vec<String> = scenarios.iter().map(name).collect();
+    let mut all: Vec<Option<SimReport>> = names.iter().map(|n| store.get(n)).collect();
+    let mut kept = Vec::new();
+    for (sc, r) in scenarios.iter().zip(&mut all).filter_map(|(sc, r)| Some((sc, r.as_mut()?))) {
+        kept.push(sc.name.clone());
+        // Its lines may stand elsewhere by now.
+        for c in &mut r.checks {
+            c.span = sc.expects.iter().find(|e| e.text == c.text).and_then(|e| e.origin.clone());
+        }
+    }
+    let new: Vec<usize> = (0..scenarios.len()).filter(|&i| all[i].is_none()).collect();
+    let fresh = if new.is_empty() {
+        Vec::new()
+    } else {
+        match play(image, &s.design, &new.iter().map(|&i| scenarios[i]).collect::<Vec<_>>(), fidelity, o, w) {
+            Ok(fresh) => fresh,
+            Err(diags) => {
+                found.extend(diags);
+                return Played { runs: Vec::new(), kept: Vec::new() };
+            }
+        }
+    };
+    for (i, r) in new.into_iter().zip(fresh) {
+        match r {
+            Ok(r) => {
+                store.put(&names[i], &r);
+                all[i] = Some(r);
+            }
+            Err(e) => found.push(Diag { message: format!("scenario `{}`: {}", scenarios[i].name, e.message), ..e }),
+        }
+    }
+    Played { runs: all.into_iter().flatten().collect(), kept }
+}
+
+/// All that a run of one scenario reads of a design.
+fn circuit(d: &Design, sc: &Scenario) -> Design {
+    let (board, enclosure) = (BoardSpec::default(), None);
+    let (limits, search, notes) = (Limits::default(), SearchSpace::default(), Vec::new());
+    let mut d = Design { scenarios: vec![sc.clone()], board, enclosure, limits, search, notes, ..d.clone() };
+    d.parts.iter_mut().for_each(|p| p.hints.clear());
+    d
+}
+
+/// What the attacks did, unless they were made before.
+pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
+    let store = Kept::new(&s.project, "redteam");
+    // With the places in the source, because findings point to them.
+    let design = serde_json::to_string(&s.design).expect("a design is plain data");
+    let name = kept::name(&[&image.hash, &design, &format!("{o:?}")]);
+    if let Some(r) = store.get(&name) {
+        return Ok(r);
+    }
+    let r = nihilo_lab::redteam(&s.project, &s.design, o, w)?;
+    store.put(&name, &r);
+    Ok(r)
+}
+
+/// The layout of the device, unless it was made before.
 pub fn laid_out(s: &Sound, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, Diags> {
-    let key = layout_key(&s.design, o);
-    let file = s.project.build_dir().join("cache/layout").join(format!("{key}.json"));
-    let kept = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice(&b).ok());
-    if let Some(l) = kept {
+    let store = Kept::new(&s.project, "layout");
+    let d = Design {
+        scenarios: Vec::new(),
+        notes: Vec::new(),
+        search: SearchSpace::default(),
+        firmware: FirmwareSpec::default(),
+        limits: Limits::default(),
+        ..s.design.clone()
+    };
+    let name = kept::name(&[&kept::device(&d), &format!("{o:?}")]);
+    if let Some(l) = store.get(&name) {
         return Ok(l);
     }
     w.say("placing and routing the board");
     let l = nihilo_fab::layout(&s.design, o)?;
-    // A cache that cannot be written costs time, nothing else.
-    if let Some(dir) = file.parent()
-        && std::fs::create_dir_all(dir).is_ok()
-    {
-        let _ = std::fs::write(&file, serde_json::to_vec(&l).unwrap_or_default());
-    }
+    store.put(&name, &l);
     Ok(l)
-}
-
-/// Hash over everything a layout can depend on: the design without what only
-/// other stages read, the options, and this very program.
-fn layout_key(d: &Design, o: &LayoutOptions) -> String {
-    let mut d = d.clone();
-    d.scenarios.clear();
-    d.notes.clear();
-    d.search = SearchSpace::default();
-    d.firmware = FirmwareSpec::default();
-    d.limits = Limits::default();
-    d.defs.iter_mut().for_each(|x| x.span = None);
-    d.nets.iter_mut().for_each(|x| x.origin = None);
-    d.parts.iter_mut().for_each(|x| x.origin = None);
-    let program = std::env::current_exe().and_then(std::fs::metadata).ok().and_then(|m| Some((m.len(), m.modified().ok()?)));
-    let mut hash = Sha256::new();
-    hash.update(serde_json::to_vec(&d).expect("a design can be written as JSON"));
-    hash.update(format!("{o:?} {program:?}"));
-    hex(&hash.finalize())
 }
 
 pub fn hex(bytes: &[u8]) -> String {
@@ -168,16 +235,6 @@ pub fn write_all(project: &Project, dir: &str, files: &[(String, Vec<u8>)]) -> R
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// The first `fab` works with the layout it made, the next one with what the cache
-    /// kept of it.
-    #[test]
-    fn a_kept_layout_is_the_same() {
-        let at = |x_mm| Placement { part: 0, x_mm, y_mm: 7.8999999999999995, rot_deg: 0.0, layer: Layer::Top };
-        let l = Layout { placements: [27.099999999999998, 13.299999999999999, 19.099999999999998].map(at).to_vec(), ..Layout::default() };
-        let kept: Layout = serde_json::from_slice(&serde_json::to_vec(&l).unwrap()).unwrap();
-        assert_eq!(kept.placements, l.placements);
-    }
 
     #[test]
     fn names() {

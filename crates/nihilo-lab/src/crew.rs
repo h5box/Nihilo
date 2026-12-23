@@ -132,26 +132,6 @@ pub fn play(
     if cancel.load(Ordering::Relaxed) { Err(interrupted().into()) } else { Ok(done) }
 }
 
-/// The same when all of them are needed.
-pub fn simulate(
-    image: &Image,
-    d: &Design,
-    scenarios: &[&Scenario],
-    fidelity: Fidelity,
-    o: &RunOptions,
-    w: &mut Watch,
-) -> Result<Vec<SimReport>, Diags> {
-    let mut reports = Vec::new();
-    let mut diags = Diags::default();
-    for r in play(image, d, scenarios, fidelity, o, w)? {
-        match r {
-            Ok(r) => reports.push(r),
-            Err(d) => diags.push(d),
-        }
-    }
-    if diags.0.is_empty() { Ok(reports) } else { Err(diags) }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

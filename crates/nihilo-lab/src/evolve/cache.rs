@@ -3,43 +3,26 @@
 //! need not repeat it.
 
 use super::score::Verdict;
+use crate::kept::{self, Kept};
 use nihilo_ir::{Design, Fidelity};
 use nihilo_lang::Project;
-use nihilo_native::cc::hash;
 use serde_json::{Value, json};
-use std::path::PathBuf;
-use std::sync::OnceLock;
 
-pub struct Cache {
-    /// Named after this program, because another version may judge otherwise. `None`
-    /// when nothing can be kept.
-    dir: Option<PathBuf>,
-}
+pub struct Cache(Kept);
 
 impl Cache {
     pub fn new(p: &Project) -> Cache {
-        let root = std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from);
-        let (all, Some(name)) = (root.join("evolve"), program()) else { return Cache { dir: None } };
-        // What other versions left behind is of no use to anybody.
-        for old in std::fs::read_dir(&all).into_iter().flatten().flatten().filter(|e| e.file_name() != **name) {
-            let _ = std::fs::remove_dir_all(old.path());
-        }
-        Cache { dir: Some(all.join(name)) }
+        Cache(Kept::new(p, "evolve"))
     }
 
     pub fn get(&self, key: &str) -> Option<Verdict> {
-        let text = std::fs::read_to_string(self.dir.as_ref()?.join(key)).ok()?;
-        read(&serde_json::from_str(&text).ok()?)
+        read(&self.0.get(key)?)
     }
 
-    /// A verdict that cannot be kept is found again, so nobody hears of it. Those with
-    /// findings are not kept: they came cheap.
+    /// Those with findings are not kept: they came cheap.
     pub fn put(&self, key: &str, v: &Verdict) {
-        let Some(dir) = self.dir.as_ref().filter(|dir| v.findings.is_empty() && std::fs::create_dir_all(dir).is_ok()) else { return };
-        // Whole files only, whoever else is writing.
-        let beside = dir.join(format!("{key}.{}", std::process::id()));
-        if std::fs::write(&beside, write(v).to_string()).is_ok() {
-            let _ = std::fs::rename(&beside, dir.join(key));
+        if v.findings.is_empty() {
+            self.0.put(key, &write(v));
         }
     }
 }
@@ -47,29 +30,7 @@ impl Cache {
 /// Names a verdict by everything it follows from: simulator and firmware are in the
 /// image, all else in the design. `short` runs end at the first fault.
 pub fn key(image: &str, d: &Design, fidelity: Fidelity, short: bool) -> String {
-    let mut design = serde_json::to_value(d).expect("a design is plain data");
-    forget_places(&mut design);
-    hash([image, &format!("{fidelity:?} {short}"), &design.to_string()].map(str::as_bytes))
-}
-
-/// Hash of the running program.
-fn program() -> Option<&'static String> {
-    static HASH: OnceLock<Option<String>> = OnceLock::new();
-    let read = || std::env::current_exe().and_then(std::fs::read).ok();
-    HASH.get_or_init(|| Some(hash([&read()?[..]]))).as_ref()
-}
-
-/// Where something stands in the source changes nothing about the device.
-fn forget_places(v: &mut Value) {
-    match v {
-        Value::Object(o) => {
-            o.remove("origin");
-            o.remove("span");
-            o.values_mut().for_each(forget_places);
-        }
-        Value::Array(a) => a.iter_mut().for_each(forget_places),
-        _ => {}
-    }
+    kept::name(&[image, &format!("{fidelity:?} {short}"), &kept::device(d)])
 }
 
 /// Numbers as their bits: decimal digits could lose the last one.
@@ -136,24 +97,5 @@ mod tests {
         names.sort();
         names.dedup();
         assert_eq!(names.len(), all);
-    }
-
-    #[test]
-    fn kept_and_found() {
-        let dir = std::env::temp_dir().join(format!("nihilo-verdicts-{}", std::process::id()));
-        let c = Cache { dir: Some(dir.clone()) };
-        let v = Verdict { scores: vec![Some(1.5)], ..Verdict::default() };
-        assert_eq!(c.get("a"), None);
-        c.put("a", &v);
-        assert_eq!(c.get("a"), Some(v.clone()));
-        c.put("b", &Verdict { findings: vec![nihilo_ir::Diag::error("S001", "")], ..v.clone() });
-        assert_eq!(c.get("b"), None);
-        std::fs::write(dir.join("a"), r#"{"scores": [46"#).unwrap();
-        assert_eq!(c.get("a"), None);
-        std::fs::remove_dir_all(&dir).unwrap();
-        // Without a place to keep anything the search goes on all the same.
-        let nowhere = Cache { dir: None };
-        nowhere.put("a", &v);
-        assert_eq!(nowhere.get("a"), None);
     }
 }

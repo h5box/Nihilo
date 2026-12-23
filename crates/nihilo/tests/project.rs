@@ -161,6 +161,50 @@ fn a_package_takes_a_promise() {
     assert_eq!(codes(&nihilo(&dir.0, &["fab"])), ["E040", "F040"]);
 }
 
+/// Whoever repairs a device wants to know what the others did.
+#[test]
+fn a_run_that_breaks_down_hides_no_other() {
+    let dir = Dir::new("bomb");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let write = |name: &str, text: &str| {
+        let path = dir.0.join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    };
+    write(
+        "packages/test/bomb/package.nhl",
+        "package \"1.0.0\"\npart Bomb {\n    class harness\n    pin 1 A input vih 2V vil 0.8V\n    pin 2 GND ground\n\
+         \x20   stimulus fuse 0 0..1 \"lit or not\"\n    behavior \"bomb.c\" { symbol bomb }\n}\n",
+    );
+    write(
+        "packages/test/bomb/bomb.c",
+        "#include \"nh_model.h\"\n\nstatic void stimulus(nh_part *p, void *memory, int id, double value) {\n    (void)p, (void)memory, (void)id;\n\
+         \x20   if (value > 0.5) {\n        *(volatile int *)(uintptr_t)16 = 1;\n    }\n}\n\n\
+         const nh_model bomb = {.name = \"bomb\", .state_size = 1, .stimulus = stimulus};\n",
+    );
+    let main = std::fs::read_to_string(dir.0.join("hw/main.nhl")).unwrap();
+    let host = "        host: UsbHost\n";
+    assert!(main.contains(host));
+    let main = main.replace(host, &format!("{host}        bomb: Bomb\n        bomb.A -- status\n        bomb.GND -- GND\n"));
+    write(
+        "hw/main.nhl",
+        &format!("use test/bomb\n{main}\nscenario bang for 100ms {{\n    at 50ms bomb.fuse = 1\n    expect volts GND 0V..0V\n}}\n"),
+    );
+
+    let said = nihilo(&dir.0, &["sim"]);
+    assert_eq!(codes(&said), ["E012", "S021"], "{said:#}");
+    assert!(said["diagnostics"][1]["message"].as_str().unwrap().starts_with("scenario `bang`: "), "{said:#}");
+    let runs: Vec<_> = said["result"]["runs"].as_array().unwrap().iter().map(|r| (&r["scenario"], &r["passed"])).collect();
+    assert_eq!(runs, [(&"alive".into(), &true.into())]);
+    // There is no package, and a page of all that is known.
+    let said = nihilo(&dir.0, &["fab"]);
+    assert_eq!(codes(&said), ["S021"], "{said:#}");
+    assert_eq!((&said["result"]["page"], &said["result"]["package"]), (&"build/view.html".into(), &false.into()));
+    let missing: Vec<&str> = said["result"]["missing"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert_eq!(missing, ["situations", "attacks", "plan", "coverage"]);
+    assert!(dir.0.join("build/view.html").exists() && !dir.0.join("build/fab").exists());
+}
+
 /// `nihilo check --json > answer.json` on a full disk.
 #[cfg(target_os = "linux")]
 #[test]

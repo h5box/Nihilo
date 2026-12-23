@@ -1,6 +1,6 @@
 //! `nihilo redteam`
 
-use crate::stages::{sound, write_all};
+use crate::stages::{attacked, built, sound, write_all};
 use crate::{Context, Done, Outcome, picture};
 use nihilo_ir::*;
 use nihilo_lab::RedteamOptions;
@@ -34,7 +34,9 @@ impl Redteam {
             Err(outcome) => return Ok(outcome),
         };
         let options = RedteamOptions { seed: self.seed, only: self.attacks.clone() };
-        let report = match nihilo_lab::redteam(&s.project, &s.design, &options, &mut ctx.watch()) {
+        ctx.watch().say("building the device");
+        let image = built(&s, &mut Diags::default()).map(|made| made.1);
+        let report = match image.and_then(|image| attacked(&s, &image, &options, &mut ctx.watch())) {
             Ok(r) => r,
             Err(diags) => return Ok(Outcome { refused: true, ..s.outcome(diags) }),
         };
