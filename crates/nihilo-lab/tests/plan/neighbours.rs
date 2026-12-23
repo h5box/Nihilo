@@ -1,4 +1,5 @@
-//! Where solder may flow, drawn by hand from the footprints.
+//! What can go wrong, by hand: where solder may flow, from the footprints, and the parts and
+//! joints, from the source.
 
 use crate::common::*;
 use nihilo_ir::*;
@@ -90,4 +91,25 @@ fn only_these_do_no_harm() {
     wanted.extend(drawn("usb", "ldo.NC-ldo.VOUT ldo.NC-rcc1.A"));
     wanted.extend(drawn("buzzer", "bz.NC1-cb.A"));
     assert_eq!(harmless, wanted);
+}
+
+/// Every share of faults that a report names is a share of this list.
+#[test]
+fn every_part_and_every_joint() {
+    let (_, d) = device("sentinel");
+    let (mut missing, mut open, mut turned) = (0, 0, Vec::new());
+    for f in faults(&d, &rows(&d)) {
+        match f {
+            Fault::Missing { .. } => missing += 1,
+            Fault::Open { .. } => open += 1,
+            Fault::Reversed { part } => turned.push(d.parts[part].path.clone()),
+            Fault::Bridge { .. } => {}
+        }
+    }
+    // Resistors, ceramic capacitors and the button work either way round, plugs do not fit.
+    assert_eq!(turned, ["buzzer.bz", "buzzer.dfly", "buzzer.q", "dled", "env", "mcu", "oled", "usb.ldo", "usb.tvs"]);
+    // Supply 7, chip 3, sensor 2, display 1, button 1, light 2, buzzer 6, divider 3, link 3.
+    assert_eq!(missing, 28);
+    // Wired pins in the same order; the chip uses 12 of its 20.
+    assert_eq!(open, 19 + (12 + 4) + (4 + 2) + 4 + 2 + 4 + 13 + 6 + (4 + 4));
 }
