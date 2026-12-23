@@ -74,3 +74,58 @@ pub fn reachable(d: &Design, l: &Layout) -> Vec<NetId> {
 fn distance(a: (f64, f64), b: (f64, f64)) -> f64 {
     (a.0 - b.0).hypot(a.1 - b.1)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::{Project, compile};
+
+    const BOARD: &str = "use passive\nuse connector/header\ndevice Board {\n net V 5V\n net GND ground\n net A\n net B\n \
+         plug: Header4\n plug.P1 -- V\n plug.P2 -- GND\n plug.P3 -- A\n plug.P4 -- GND\n B -- r: Res(1k) -- GND\n \
+         tpa: TestPoint\n tpa.P -- A\n tpb: TestPoint\n tpb.P -- B\n board { size 40mm x 20mm; test-points none }\n}\n";
+
+    /// Net, place and side of the contacts for a header at (10, 10), turned by 90°, and
+    /// two test points, each with its side.
+    fn contacts(plug: Layer, tpa: (f64, f64), tpb: (f64, f64), points: Layer) -> Vec<(String, (f64, f64), bool)> {
+        let mut p = Project::detached();
+        p.overlay.insert(p.manifest.device.hardware.clone(), BOARD.into());
+        let compiled = compile(&p);
+        let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
+        let at = |path: &str, (x_mm, y_mm), rot_deg, layer| Placement { part: d.part_by_path(path).unwrap(), x_mm, y_mm, rot_deg, layer };
+        let placements = vec![at("plug", (10.0, 10.0), 90.0, plug), at("tpa", tpa, 0.0, points), at("tpb", tpb, 0.0, points)];
+        let l = Layout { placements, ..Layout::default() };
+        let round = |v: f64| (v * 1000.0).round() / 1000.0;
+        let one = |p: Probe| (d.nets[p.net].name.clone(), (round(p.at_mm.0), round(p.at_mm.1)), p.from_below);
+        probes(&d, &l, &reachable(&d, &l)).into_iter().map(one).collect()
+    }
+
+    /// Pins of the header stand 3.81, 1.27, -1.27 and -3.81 mm from its middle.
+    #[test]
+    fn contacts_stand_where_the_copper_is() {
+        let on = |net: &str, x: f64, y: f64, below: bool| (net.to_string(), (x, y), below);
+        let (tpa, tpb) = ((20.0, 5.0), (25.0, 5.0));
+        let ground = on("GND", 13.81, 10.0, true);
+        assert_eq!(
+            contacts(Layer::Top, tpa, tpb, Layer::Bottom),
+            [ground.clone(), on("V", 6.19, 10.0, true), on("A", 20.0, 5.0, true), on("B", 25.0, 5.0, true)],
+            "all from below"
+        );
+        assert_eq!(
+            contacts(Layer::Bottom, tpa, tpb, Layer::Top),
+            [on("GND", 13.81, 10.0, false), on("V", 6.19, 10.0, false), on("A", 20.0, 5.0, false), on("B", 25.0, 5.0, false)],
+            "all from above, for there is no contact below"
+        );
+        // Only the upper side has a contact for B, and only the lower one for V.
+        assert_eq!(
+            contacts(Layer::Top, tpa, tpb, Layer::Top),
+            [ground.clone(), on("V", 6.19, 10.0, true), on("A", 11.27, 10.0, true), on("B", 25.0, 5.0, false)],
+            "from both sides"
+        );
+        // Two contacts do not fit 2 mm from each other, and A has another place.
+        assert_eq!(
+            contacts(Layer::Top, tpa, (22.0, 5.0), Layer::Bottom),
+            [ground, on("V", 6.19, 10.0, true), on("A", 11.27, 10.0, true), on("B", 22.0, 5.0, true)],
+            "too close"
+        );
+    }
+}

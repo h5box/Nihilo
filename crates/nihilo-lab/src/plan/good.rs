@@ -125,7 +125,7 @@ pub fn extremes(
         let edge = |f: usize| if boards[*board][f] { 1.0 } else { 0.0 };
         run(good, factors, if *board < FEW / 2 { &actions } else { &actions[..quick] }, edge)
     };
-    let news = |n: usize, _: &_| (n % 8 == 0).then(|| format!("test plan: {n} of {} extreme boards", boards.len()));
+    let news = |n: usize, _: &_| n.is_multiple_of(8).then(|| format!("test plan: {n} of {} extreme boards", boards.len()));
     for readings in w.each(&jobs, one, news)? {
         for (step, r) in chosen.iter().zip(readings?) {
             for (range, v) in ranges[*step].iter_mut().zip(limits::numbers(&r).unwrap_or_default()) {

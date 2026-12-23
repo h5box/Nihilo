@@ -20,6 +20,7 @@ use nihilo_lab::plan::{bench, good, passes, spread};
 use nihilo_lab::{Watch, coverage, test_plan};
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, build_firmware};
+use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
@@ -44,10 +45,17 @@ pub fn watched<T>(work: impl FnOnce(&mut Watch) -> Result<T, Diags>) -> Result<T
     work(&mut Watch { progress: &mut progress, cancel: &AtomicBool::new(false) })
 }
 
+/// Works out plan and coverage, or takes those that an earlier run has left in the
+/// directory `KEEP`: a campaign goes in parts.
 fn tested(name: &str) -> Tested {
     let (p, d) = device(name);
     let l = rows(&d);
     let f = build_firmware(&p, &d).unwrap();
+    let kept = std::env::var_os("KEEP").map(|dir| PathBuf::from(dir).join(format!("{name}.json")));
+    if let Some(text) = kept.as_ref().and_then(|file| std::fs::read(file).ok()) {
+        let (plan, coverage) = serde_json::from_slice(&text).unwrap();
+        return Tested { p, d, f, plan, coverage };
+    }
     let (start, busy) = (Instant::now(), processor_seconds());
     let plan = watched(|w| test_plan(&p, &d, &l, f.as_ref(), w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
     let (planned, busy_with_plan) = (start.elapsed().as_secs_f64(), processor_seconds());
@@ -58,6 +66,9 @@ fn tested(name: &str) -> Tested {
     println!("    processor time {:.1} s and {:.1} s", busy_with_plan - busy, processor_seconds() - busy_with_plan);
     t.show();
     t.inrush();
+    if let Some(file) = kept {
+        std::fs::write(file, serde_json::to_vec(&(&t.plan, &t.coverage)).unwrap()).unwrap();
+    }
     t
 }
 
@@ -79,6 +90,12 @@ impl Tested {
             Fault::Bridge { a, b } => format!("{} - {}", self.d.pin_path(a), self.d.pin_path(b)),
         }
     }
+    /// What the plan does not find, except what is none.
+    fn escapes(&self) -> Vec<String> {
+        let c = &self.coverage;
+        let all = c.faults.iter().enumerate().filter(|(i, f)| f.1.is_none() && !c.harmless.contains(i));
+        all.map(|(_, f)| self.fault(f.0)).collect()
+    }
     fn show(&self) {
         let c = &self.coverage;
         println!("{:.0} s for the operator, {:.1} % of {} faults", self.plan.seconds, 100.0 * c.share(), c.faults.len());
@@ -98,12 +115,14 @@ impl Tested {
     fn inrush(&self) {
         let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, self.f.as_ref()).unwrap();
         let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
+        let mut from = 0.0;
         for step in &self.plan.steps {
-            let from = b.now();
             b.step(&step.action);
+            // Power starts on a fresh board.
             if let TestAction::Power { volts, limit_amps, .. } = step.action {
                 let watts = volts * limit_amps;
                 println!("    {}: {:.0} ms at {limit_amps} A, a bad board gets {watts:.2} W at most", step.name, (b.now() - from) * 1e3);
+                from = b.now();
             }
         }
         println!("    a good board takes {:.1} mA at most, averaged over a step", b.most_amps * 1e3);
@@ -180,6 +199,8 @@ impl Random {
 #[test]
 fn a_light_without_a_chip() {
     let t = tested("lamp");
+    // The jig touches the board and not the plug.
+    assert_eq!(t.escapes(), ["plug.P2 open"]);
     t.second_opinion(usize::MAX);
     t.no_false_alarms(20);
 }
@@ -194,6 +215,17 @@ fn two_supplies() {
 #[test]
 fn parts_on_both_sides() {
     let t = tested("node");
+    let filter = ["mcu.c_pd7 missing", "mcu.PD7 open", "mcu.c_pd7.A open", "mcu.c_pd7.B open"];
+    // The firmware listens to nobody, and the jig touches the board and not the plug.
+    let unheard = ["mcu.PD6 open", "plug.P1 open", "plug.P2 open"];
+    let spare = ["mcu.PD7 - mcu.PA1", "mcu.PA2 - mcu.VSS", "mcu.VSS - mcu.PD0", "mcu.PD0 - mcu.VDD", "mcu.PC2 - mcu.PC3"];
+    // The light is on as it should be, and 43 mA flow only while the firmware starts.
+    let hidden = ["env.SCL - rled.B", "mcu.VDD - mcu.PC0"];
+    let mut known = [&filter[..], &unheard, &spare, &hidden].concat();
+    known.sort();
+    let mut escapes = t.escapes();
+    escapes.sort();
+    assert_eq!(escapes, known);
     t.second_opinion(30);
     t.no_false_alarms(20);
 }
@@ -205,11 +237,22 @@ fn a_chip_that_says_nothing() {
     t.no_false_alarms(20);
 }
 
-/// The example, as a campaign: `cargo test --release -- --ignored sentinel`.
+/// The example, as a campaign: `KEEP=<directory> cargo test --release -- --ignored
+/// sentinel --test-threads=1`.
+#[test]
+#[ignore = "takes a minute"]
+fn sentinel_plan() {
+    tested("sentinel");
+}
+
+#[test]
+#[ignore = "takes a minute"]
+fn sentinel_referee() {
+    tested("sentinel").second_opinion(24);
+}
+
 #[test]
 #[ignore = "takes minutes"]
-fn the_sentinel() {
-    let t = tested("sentinel");
-    t.second_opinion(24);
-    t.no_false_alarms(200);
+fn sentinels_two_hundred() {
+    tested("sentinel").no_false_alarms(200);
 }

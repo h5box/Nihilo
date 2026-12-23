@@ -13,6 +13,8 @@ const REACH_MM: f64 = 1.4;
 const MISS_MM: f64 = 0.35;
 /// Resistance of a blob of solder.
 const BRIDGE_OHMS: f64 = 0.05;
+/// Supply voltage that no chip ever gets.
+const NEVER: f64 = 1e6;
 /// Path of the part that [`join`] adds.
 pub const BRIDGE: &str = "~bridge";
 
@@ -155,8 +157,8 @@ fn node_name(n: &Node, lands_on: Option<&[Vec<usize>]>) -> String {
 }
 
 /// The design of a board with this fault.
-pub fn damaged(d: &Design, fault: Fault) -> Design {
-    let mut d = d.clone();
+pub fn damaged(good: &Design, fault: Fault) -> Design {
+    let mut d = good.clone();
     match fault {
         Fault::Missing { part } => {
             for pin in 0..d.parts[part].pins.len() {
@@ -174,6 +176,7 @@ pub fn damaged(d: &Design, fault: Fault) -> Design {
         }
     }
     isolate(&mut d);
+    starve(&mut d, good);
     d
 }
 
@@ -220,6 +223,30 @@ fn isolate(d: &mut Design) {
             unwire(d, PinRef { part, pin: *pin });
         }
     }
+}
+
+/// Chips whose supply or ground is not where it belongs stay off. Their signals
+/// would feed them through the protection diodes up to the voltage at which they
+/// start, down again by what they draw then, and so on, some million times a second.
+fn starve(d: &mut Design, good: &Design) {
+    for (part, p) in good.parts.iter().enumerate() {
+        let def = good.def(part);
+        let Some(supply) = def.behavior.as_ref().and_then(|b| b.supply) else { continue };
+        let now = &d.parts[part].pins;
+        let kept = |pin: usize| now[pin].is_some() && now[pin] == p.pins[pin];
+        let mut grounds = (0..now.len()).filter(|pin| def.pins[*pin].kind == PinKind::Ground);
+        if !kept(supply) || !grounds.any(kept) {
+            let mut off = def.clone();
+            off.behavior.iter_mut().for_each(|b| b.supply_on = NEVER);
+            d.defs.push(off);
+            d.parts[part].def = d.defs.len() - 1;
+        }
+    }
+}
+
+/// Whether [`starve`] has switched this chip off.
+pub fn starved(d: &Design, part: PartId) -> bool {
+    d.def(part).behavior.as_ref().is_some_and(|b| b.supply_on >= NEVER)
 }
 
 pub fn unwire(d: &mut Design, r: PinRef) {
@@ -316,6 +343,11 @@ pub fn wiring(d: &Design) -> Vec<Vec<PinRef>> {
     let mut nets: Vec<Vec<PinRef>> = d.nets.iter().map(|n| n.pins.iter().copied().filter(|r| works(d, *r)).collect()).collect();
     nets.iter_mut().for_each(|pins| pins.sort());
     nets
+}
+
+/// Whether the person who is asked at this step sees that the part is missing.
+pub fn absent(action: &TestAction, fault: Fault) -> bool {
+    matches!((action, fault), (TestAction::Operator { fitted, .. }, Fault::Missing { part }) if fitted.contains(&part))
 }
 
 /// Whether the fault is one: solder between two pins that nobody uses is not.

@@ -95,6 +95,7 @@ fn celsius(v: f64) -> String {
 /// Something that is to be seen or heard.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sign {
+    Fitted,
     Shows,
     Lit,
     Flashes,
@@ -107,6 +108,7 @@ pub enum Sign {
 pub fn sign(d: &Design, id: PartId, sign: Sign) -> Words {
     let who = part(d, id);
     let (en, zh) = match sign {
+        Sign::Fitted => (format!("is {} in its place", who.en), format!("{} 是否装好", who.zh)),
         Sign::Shows => (format!("does {} show a clean picture", who.en), format!("{} 显示是否清晰完整", who.zh)),
         Sign::Lit => (format!("is {} lit", who.en), format!("{} 是否亮着", who.zh)),
         Sign::Flashes => (format!("does {} flash", who.en), format!("{} 是否闪烁", who.zh)),

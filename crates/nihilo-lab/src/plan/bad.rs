@@ -2,7 +2,7 @@
 
 use super::bench::{Bench, Reading, Room, Stand};
 use super::draft::Candidate;
-use super::faults::{damaged, wiring};
+use super::faults::{absent, damaged, wiring};
 use super::limits::{self, passes};
 use super::spread::Spread;
 use super::story::Line;
@@ -40,8 +40,7 @@ pub struct Shop<'a> {
     pub f: Option<&'a Firmware>,
     pub serial: Option<SerialPort>,
     pub all: &'a [Candidate],
-    /// Number of the faults.
-    pub faults: usize,
+    pub faults: &'a [Fault],
     pub cases: Vec<Case>,
     /// For each case what it read at the first steps.
     pub readings: Vec<Vec<Reading>>,
@@ -86,7 +85,7 @@ impl Shop<'_> {
         };
         let steps: Vec<TestAction> = (0..count).map(limited).collect();
         let finds = |s: usize| {
-            let mut found = vec![false; self.faults];
+            let mut found: Vec<bool> = self.faults.iter().map(|f| absent(&steps[s], *f)).collect();
             for (case, readings) in self.cases.iter().zip(&self.readings) {
                 if readings.get(s).is_some_and(|r| !passes(&steps[s], r)) {
                     case.faults.iter().for_each(|f| found[*f] = true);

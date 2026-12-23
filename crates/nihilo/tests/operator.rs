@@ -38,8 +38,9 @@ fn board(p: &Project, d: &Design, f: Option<&Firmware>, plan: &TestPlan, fault: 
     let mut failed = None;
     for (i, step) in plan.steps.iter().enumerate() {
         let r = bench.step(&step.action);
-        readings.push(shown(&step.action, &r));
-        if !passes(&step.action, &r) {
+        let absent = fault.is_some_and(|f| faults::absent(&step.action, f));
+        readings.push(if absent { json!({ "seen": false }) } else { shown(&step.action, &r) });
+        if absent || !passes(&step.action, &r) {
             failed = Some(i);
             break;
         }

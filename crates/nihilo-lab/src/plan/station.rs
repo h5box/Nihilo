@@ -69,6 +69,8 @@ pub mod time {
     pub const FLASH: f64 = 5.0;
     /// Look at something or listen, and answer.
     pub const LOOK: f64 = 2.5;
+    /// See that one part is there, and answer.
+    pub const GLANCE: f64 = 1.5;
     /// Press a button.
     pub const PRESS: f64 = 1.5;
     /// Hot air until a sensor has got warm.

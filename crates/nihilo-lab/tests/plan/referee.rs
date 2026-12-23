@@ -44,7 +44,9 @@ pub fn source(d: &Design, serial: Option<SerialPort>, fault: Option<Fault>) -> S
         };
         writeln!(s, " net n{i}{kind}").unwrap();
     }
-    for (id, _) in d.real_parts().filter(|(id, _)| nets[*id].iter().any(Option::is_some) || solder.iter().any(|r| r.part == *id)) {
+    // A chip that nothing leads to is as good as none, and firmware needs one.
+    let there = |id: PartId| nets[id].iter().any(Option::is_some) || solder.iter().any(|r| r.part == id) || d.mcu() == Some(id);
+    for (id, _) in d.real_parts().filter(|(id, _)| there(*id)) {
         writeln!(s, " p{id}: {}{}", d.def(id).name, arguments(d, id)).unwrap();
         for (pin, net) in nets[id].iter().enumerate() {
             if let Some(net) = net {
@@ -94,15 +96,36 @@ fn half_turn(footprint: &str, pins: usize) -> Vec<(usize, Option<usize>)> {
     table.to_vec()
 }
 
+/// The package of a chip that this fault cuts off from its supply or from ground.
+/// It stays off, whatever comes in through its signals.
+fn cut_off(d: &Design, fault: Option<Fault>) -> Option<&str> {
+    let part = match fault? {
+        Fault::Reversed { part } => part,
+        Fault::Open { pin } if ["VDD", "VCC", "VSS", "GND"].contains(&d.def(pin.part).pins[pin.pin].name.as_str()) => pin.part,
+        _ => return None,
+    };
+    let package = d.def(part).package.as_str();
+    if d.def(part).behavior.as_ref().is_none_or(|b| b.supply.is_none()) {
+        return None;
+    }
+    assert_eq!(d.real_parts().filter(|(id, _)| d.def(*id).package == package).count(), 1, "{package} is there more than once");
+    Some(package)
+}
+
 /// The standard packages without their demands: the compiler must not repair what
-/// was damaged.
-fn undemanding(p: &Project) -> Project {
+/// was damaged. `off` never starts to work.
+fn undemanding(p: &Project, off: Option<&str>) -> Project {
     let mut p = p.clone();
     let paths: Vec<String> = p.registry.paths().map(str::to_string).collect();
     for path in paths {
         let mut package = p.registry.get(&path).unwrap().clone();
         let text = package.text("package.nhl").unwrap();
-        let without: Vec<&str> = text.lines().filter(|l| !l.trim_start().starts_with("need ")).collect();
+        let mut without: Vec<&str> = text.lines().filter(|l| !l.trim_start().starts_with("need ")).collect();
+        let idle;
+        if let Some(line) = without.iter_mut().find(|l| off == Some(path.as_str()) && l.trim_start().starts_with("behavior ")) {
+            idle = format!("{} on 900V off 800V }}", line.split_once(" on ").expect("a chip has a supply").0);
+            *line = &idle;
+        }
         let text = without.join("\n").replace(" required", "");
         package.files.insert("package.nhl".into(), Cow::Owned(text.into_bytes()));
         p.registry.insert(package);
@@ -114,7 +137,7 @@ fn undemanding(p: &Project) -> Project {
 
 /// The first step that the damaged board fails.
 pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: Option<&Firmware>, fault: Option<Fault>) -> Option<usize> {
-    let mut p = undemanding(p);
+    let mut p = undemanding(p, cut_off(d, fault));
     let text = source(d, plan.serial, fault);
     p.overlay.insert(p.manifest.device.hardware.clone(), text.clone());
     let compiled = compile(&p);
@@ -123,7 +146,7 @@ pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: Option<&Firmware>, fau
     assert!(added.is_empty(), "the compiler repaired the board: {added:?}");
     let image = build_with(&p, &copy, f).unwrap_or_else(|e| panic!("{e:?}\n{text}"));
     let s = Session::start(&image, &copy, &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None }).unwrap();
-    let mut judge = Judge { s, d: &copy, amps: None, limit: 0.0, read: 0 };
+    let mut judge = Judge { s, d: &copy, fault, amps: None, limit: 0.0, read: 0 };
     if copy.mcu().is_some() {
         judge.s.hold_core(None, true).unwrap();
     }
@@ -145,6 +168,7 @@ pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: Option<&Firmware>, fau
 struct Judge<'a> {
     s: Session,
     d: &'a Design,
+    fault: Option<Fault>,
     /// Supply current of the last look, once the board has power.
     amps: Option<f64>,
     limit: f64,
@@ -251,7 +275,11 @@ impl Judge<'_> {
                 self.s.send(None, t, format!("{text}\n").as_bytes()).unwrap();
                 true
             }
-            TestAction::Operator { acts, sees, .. } => {
+            TestAction::Operator { acts, sees, fitted, .. } => {
+                // Nobody needs a simulator to see a hole where a part should be.
+                if fitted.iter().any(|p| self.fault == Some(Fault::Missing { part: *p })) {
+                    return false;
+                }
                 let start = self.s.snapshot().unwrap();
                 let fine = sees.iter().all(|e| {
                     self.s.restore(&start).unwrap();

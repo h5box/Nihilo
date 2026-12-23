@@ -44,15 +44,15 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
     let faults = faults::faults(d, l);
     let cases = cases(d, &faults);
     let readings = vec![Vec::new(); cases.len()];
-    let mut shop = Shop { p, f, serial: wires.serial, all: &all, faults: faults.len(), cases, readings };
+    let mut shop = Shop { p, f, serial: wires.serial, all: &all, faults: &faults, cases, readings };
     let budget = choose::BUDGET - station::time::LOAD - station::time::UNLOAD;
     let quick = good::quick(&all);
     shop.test(quick, &ranges, &vec![true; shop.cases.len()], w)?;
-    let (steps, finds) = shop.verdicts(quick, &ranges);
+    let (_, finds) = shop.verdicts(quick, &ranges);
     let first = choose::choose(&all[..quick], &finds, budget);
     // Only what they do not find is worth the longer steps.
-    let escapes = |r: &Vec<Reading>| first.steps.iter().all(|s| r.get(*s).is_none_or(|r| passes(&steps[*s], r)));
-    let slow: Vec<bool> = shop.readings.iter().map(escapes).collect();
+    let escapes = |fault: &usize| first.steps.iter().all(|s| !finds[*s][*fault]);
+    let slow: Vec<bool> = shop.cases.iter().map(|c| c.faults.iter().any(escapes)).collect();
     shop.test(all.len(), &ranges, &slow, w)?;
     let (_, finds) = shop.verdicts(all.len(), &ranges);
     let choice = choose::choose(&all, &finds, budget);
@@ -106,6 +106,14 @@ pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<
             };
         }
     }
+    // What is not there is seen, whatever the instruments say.
+    for (i, fault) in faults.iter().enumerate() {
+        let looked = plan.steps.iter().position(|s| faults::absent(&s.action, *fault));
+        if looked.is_some_and(|step| all.faults[i].1.is_none_or(|known| step < known)) {
+            all.faults[i].1 = looked;
+            all.reasons[i] = "it is not there".into();
+        }
+    }
     Ok(all)
 }
 
@@ -146,11 +154,14 @@ fn joined(all: &[Candidate], steps: &[TestAction], chosen: &[usize]) -> Vec<Test
             step.name = format!("says `{text}`");
         }
         match (plan.last_mut(), before) {
-            (Some(TestStep { name, action: TestAction::Operator { sees, seconds, prompt, prompt_zh, .. } }), Some(b))
+            (Some(TestStep { name, action: TestAction::Operator { sees, fitted, seconds, prompt, prompt_zh, .. } }), Some(b))
                 if looks(b) && looks(i) =>
             {
-                let TestAction::Operator { sees: more, seconds: longer, .. } = &step.action else { unreachable!("it is looked at") };
+                let TestAction::Operator { sees: more, fitted: others, seconds: longer, .. } = &step.action else {
+                    unreachable!("it is looked at")
+                };
                 sees.extend(more.iter().cloned());
+                fitted.extend(others);
                 *seconds += longer;
                 let signs: Vec<_> = chosen.iter().filter(|c| **c <= i && looks(**c)).flat_map(|c| all[*c].signs.clone()).collect();
                 let words = words::prompt(&[], &signs);

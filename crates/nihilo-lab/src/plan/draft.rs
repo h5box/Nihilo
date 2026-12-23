@@ -4,7 +4,7 @@
 use super::bench::{Bench, Reading, Room, Stand};
 use super::play::Player;
 use super::story::Line;
-use super::words::Words;
+use super::words::{self, Words};
 use super::{station, text};
 use nihilo_ir::*;
 use nihilo_native::Firmware;
@@ -67,6 +67,7 @@ pub fn candidates(
 ) -> Result<Vec<Candidate>, Diag> {
     let mut all = at_rest(d, wires);
     if wires.feeds.is_empty() {
+        all.extend(fitted(d).into_iter().filter(|_| !wires.nets.is_empty()));
         return Ok(all);
     }
     let first = all.len();
@@ -117,12 +118,16 @@ fn powered(
             true
         }
         // An empty chip does nothing that a scenario tells of.
-        _ if d.mcu().is_some() => return Ok((all, b.most_amps)),
+        _ if d.mcu().is_some() => {
+            all.extend(fitted(d));
+            return Ok((all, b.most_amps));
+        }
         _ => false,
     };
     let mut player = Player::new(d, b, all, wires.serial.is_some(), notes);
     player.start()?;
     player.look()?;
+    player.all.extend(fitted(d));
     if written {
         player.all.extend(meters(d, wires, ", running"));
     }
@@ -131,6 +136,28 @@ fn powered(
     }
     player.play()?;
     Ok((player.all, player.b.most_amps))
+}
+
+/// Whether everything that a person sees from afar is there. Of a connector the jig
+/// feels nothing.
+fn fitted(d: &Design) -> Vec<Candidate> {
+    let seen = |id: &PartId| matches!(d.def(*id).class, PartClass::Connector | PartClass::Switch | PartClass::Display | PartClass::Sounder);
+    let one = |id: PartId| {
+        let sign = words::sign(d, id, words::Sign::Fitted);
+        let prompt = words::prompt(&[], std::slice::from_ref(&sign));
+        let action = TestAction::Operator {
+            prompt: prompt.en,
+            prompt_zh: prompt.zh,
+            acts: Vec::new(),
+            sees: Vec::new(),
+            fitted: vec![id],
+            seconds: station::time::GLANCE,
+        };
+        let mut c = Candidate::new(format!("look for {}", d.parts[id].refdes), action, station::time::GLANCE);
+        c.signs = vec![sign];
+        c
+    };
+    d.real_parts().map(|(id, _)| id).filter(seen).map(one).collect()
 }
 
 /// Setting of the supply for a board that takes `amps` at most, averaged over

@@ -463,6 +463,10 @@ pub enum TestAction {
         prompt_zh: String,
         acts: Vec<(f64, Action)>,
         sees: Vec<Expectation>,
+        /// Parts that have to be in their places, such as a connector that carries
+        /// nothing while the board is in the jig.
+        #[serde(default)]
+        fitted: Vec<PartId>,
         seconds: f64,
     },
 }
