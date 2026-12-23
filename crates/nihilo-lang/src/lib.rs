@@ -23,6 +23,7 @@ mod scenario;
 
 pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, brief, describe};
 pub use project::{DeviceSection, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, Manifest, Project};
+pub use read::closest;
 pub use registry::{Package, Registry};
 
 use nihilo_ir::{Design, Diag, Diags};

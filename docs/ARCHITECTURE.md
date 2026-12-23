@@ -331,11 +331,19 @@ a scenario fails or an attack does more than it may.
 from snapshots, and puts the results in order before anyone sees them.
 
 ```rust
-pub fn evolve(p: &Project, d: &Design, o: &EvolveOptions) -> Result<EvolveReport, Diags>;
-pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions) -> Result<RedteamReport, Diags>;
-pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>) -> Result<TestPlan, Diags>;
-pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<&Firmware>) -> Result<Coverage, Diags>;
+/// Whom to tell what is going on, and whether anybody still waits.
+pub struct Watch<'a> { pub progress: &'a mut dyn FnMut(&str), pub cancel: &'a AtomicBool }
+
+pub fn simulate(i: &Image, d: &Design, scenarios: &[&Scenario], f: Fidelity, o: &RunOptions, w: &mut Watch) -> Result<Vec<SimReport>, Diags>;
+pub fn evolve(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<EvolveReport, Diags>;
+pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags>;
+pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &mut Watch) -> Result<TestPlan, Diags>;
+pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<&Firmware>, w: &mut Watch) -> Result<Coverage, Diags>;
 ```
+
+What a run says about the device is decided in one place for all of them,
+`nihilo_native::judge`: `findings` turns reports into diagnostics (promises, faults,
+ratings, budgets), `overloads` lists what no datasheet allows.
 
 **evolve** changes only what the source allows it to, to values that are on stock. A
 limit has to hold in the worst scenario and node, a goal counts as the mean over

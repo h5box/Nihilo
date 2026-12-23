@@ -133,7 +133,7 @@ The catalog has no row with these values. The message names the nearest ones.
 Nihilo does not invent part numbers: choose a stocked value, or add a row to the
 catalog of a package of your own.
 
-### E040 - No such part, pin, net or function
+### E040 - No such part, pin, net, function or scenario
 
 Paths are written from the device down: `usb.ldo.VIN`. Pins carry the names of the
 datasheet; `nihilo explain` lists them.
@@ -450,6 +450,13 @@ There is no arrangement that keeps the parts, screws and wishes of the source cl
 other. Make the board larger, allow parts on the solder side (`place .. bottom`), or give up
 a wish that takes room.
 
+## Reading boards back
+
+### D001 - There is no board in these files
+
+At least the copper of both sides, the outline and the drill files are needed, as Gerber and
+Excellon. A placement list and a bill of materials tell which parts they are for.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written
@@ -461,3 +468,7 @@ The message carries the reason given by the operating system.
 Nihilo compiles firmware and simulations with clang and lld, version 18 or later; older
 ones do not know the smallest RISC-V cores. Install them, or let the environment variable
 `NIHILO_CLANG` name the program.
+
+### T011 - Interrupted
+
+Whoever started the command no longer waits for its result.

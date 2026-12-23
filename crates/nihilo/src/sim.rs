@@ -1,0 +1,319 @@
+//! `nihilo sim`
+
+use crate::stages::{by_name, sound, write_all};
+use crate::{Context, Done, picture};
+use nihilo_ir::*;
+use nihilo_lab::simulate;
+use nihilo_native::{RunOptions, build, findings};
+use serde_json::{Value, json};
+use std::fmt::Write as _;
+
+/// Seconds between two looks at the displays with `--frames`.
+const LOOK_EVERY: f64 = 0.1;
+/// Pictures handed to an agent; all of them are files.
+const SHOWN: usize = 6;
+
+#[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Sim {
+    /// Scenarios to run; all of them when none is named
+    #[serde(default)]
+    scenarios: Vec<String>,
+    /// Record the voltage of a net: a sketch, and a table in build/sim. May be repeated
+    #[arg(long, value_name = "NET")]
+    #[serde(default)]
+    wave: Vec<String>,
+    /// Show what displays and lights look like whenever it changes; pictures are in build/sim
+    #[arg(long)]
+    #[serde(default)]
+    frames: bool,
+    /// Use the finer tolerances `fab` and `redteam` insist on
+    #[arg(long)]
+    #[serde(default)]
+    exact: bool,
+}
+
+impl Sim {
+    pub fn run(&self, ctx: &mut Context) -> Done {
+        let s = match sound(ctx)? {
+            Ok(s) => s,
+            Err(outcome) => return Ok(outcome),
+        };
+        let d = &s.design;
+        let there: Vec<&str> = d.scenarios.iter().map(|s| s.name.as_str()).collect();
+        if there.is_empty() {
+            let help = "write a `scenario`: what happens, and what has to be true; `nihilo explain language` shows how";
+            return Err(Diag::error("E040", "the device has no scenario, so there is nothing to simulate").help(help).into());
+        }
+        let chosen = if self.scenarios.is_empty() { (0..there.len()).collect() } else { by_name("scenario", &self.scenarios, &there)? };
+        let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
+        let waves = by_name("net", &self.wave, &nets)?;
+
+        ctx.watch().say("building the simulator");
+        let image = match build(&s.project, d) {
+            Ok(image) => image,
+            // Errors in the firmware are findings like any other.
+            Err(diags) => return Ok(s.outcome(diags)),
+        };
+        let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &d.scenarios[i]).collect();
+        let options = RunOptions { waves, frames_every: self.frames.then_some(LOOK_EVERY) };
+        let fidelity = if self.exact { Fidelity::Exact } else { Fidelity::Fast };
+        let mut runs = simulate(&image, d, &scenarios, fidelity, &options, &mut ctx.watch())?;
+        for n in runs.iter_mut().flat_map(|r| &mut r.nodes) {
+            only_changes(&mut n.frames);
+        }
+
+        let detailed = runs.len() == 1 || self.frames || !self.wave.is_empty();
+        let (text, result, files) = (self.text(d, &runs, detailed), json!({ "runs": digest(d, &runs) }), files(d, &runs));
+        let images = shown(&files);
+        let found = findings(d, &runs);
+        for r in &runs {
+            let _ = std::fs::remove_dir_all(s.project.build_dir().join("sim").join(&r.scenario));
+        }
+        for r in &runs {
+            let own =
+                |(name, bytes): &(String, Vec<u8>)| Some((name.strip_prefix(&format!("{}/", r.scenario))?.to_string(), bytes.clone()));
+            write_all(&s.project, &format!("sim/{}", r.scenario), &files.iter().filter_map(own).collect::<Vec<_>>())?;
+        }
+        Ok(crate::Outcome { text, result, images, ..s.outcome(found) })
+    }
+
+    fn text(&self, d: &Design, runs: &[SimReport], detailed: bool) -> String {
+        let mut out = String::new();
+        for r in runs {
+            let verdict = if r.passed { "passed" } else { "FAILED" };
+            let speed = r.seconds / r.host_seconds.max(1e-9);
+            let _ = writeln!(out, "{:12} {verdict}   {} s simulated, {speed:.0} times real time", r.scenario, short(r.seconds));
+            let width = r.checks.iter().map(|c| c.text.chars().count()).max().unwrap_or(0);
+            for c in &r.checks {
+                let sign = if c.passed { "ok  " } else { "FAIL" };
+                let _ = writeln!(out, "  {sign}  {:width$}  {}", c.text, c.measured);
+            }
+            if detailed {
+                for (i, n) in r.nodes.iter().enumerate() {
+                    if r.nodes.len() > 1 {
+                        let _ = writeln!(out, "  node {i}");
+                    }
+                    self.node(d, r, i, n, &mut out);
+                }
+            }
+        }
+        out
+    }
+
+    fn node(&self, d: &Design, r: &SimReport, node: usize, n: &NodeReport, out: &mut String) {
+        let amps = |a: f64| format_si(rounded(a), Unit::Ampere);
+        let _ = writeln!(out, "  supply    {} on average, {} at most", amps(n.supply.avg_amps), amps(n.supply.peak_amps));
+        if let Some(f) = &n.firmware {
+            let _ = writeln!(
+                out,
+                "  firmware  {} of {} bytes flash, {} of {} bytes RAM ({} of them stack), core busy {:.1} % of the time",
+                f.flash_bytes,
+                f.flash_total,
+                f.ram_bytes,
+                f.ram_total,
+                f.stack_bytes,
+                100.0 * f.busy
+            );
+        }
+        for (part, text) in &n.consoles {
+            let _ = writeln!(out, "  {part} received");
+            for line in text.lines() {
+                let _ = writeln!(out, "    | {}", line.escape_debug());
+            }
+        }
+        for l in &n.log {
+            let sign = if l.fault { "FAULT " } else { "" };
+            let _ = writeln!(out, "  {:>9}  {sign}{}: {}", format_si(rounded(l.at), Unit::Second), l.part, l.text);
+        }
+        for w in &n.waves {
+            if let Some((line, low, high)) = picture::sketch(w, 60) {
+                let range = format!("{}..{}", format_si(rounded(low), Unit::Volt), format_si(rounded(high), Unit::Volt));
+                let _ = writeln!(out, "  {}  {line}  {range}  {}", d.nets[w.net].name, wave_file(d, r, node, w));
+            }
+        }
+        let mut parts: Vec<PartId> = n.frames.iter().map(|f| f.part).collect();
+        parts.dedup();
+        for part in parts {
+            let all: Vec<&Frame> = n.frames.iter().filter(|f| f.part == part).collect();
+            let Some(last) = all.last() else { continue };
+            if picture::is_picture(last) {
+                let _ = writeln!(out, "  {} at {} s  {}", d.parts[part].path, short(last.at), frame_file(d, r, node, last));
+                if last.channels == 1 {
+                    let lines = picture::braille(last).unwrap_or_default();
+                    out.extend(lines.lines().map(|l| format!("    {l}\n")));
+                }
+            } else if self.frames {
+                let seen = all.iter().filter_map(|f| Some(format!("{} s {}", short(f.at), picture::colour(f)?)));
+                let _ = writeln!(out, "  {}  {}", d.parts[part].path, listed(seen, 12));
+            }
+        }
+    }
+}
+
+/// The first few, and how many more there are.
+fn listed(items: impl Iterator<Item = String>, most: usize) -> String {
+    let mut all: Vec<String> = items.collect();
+    let more = all.len().saturating_sub(most);
+    all.truncate(most);
+    if more > 0 {
+        all.push(format!("and {more} more"));
+    }
+    all.join(", ")
+}
+
+/// Frames of each display without those that look like the one before.
+fn only_changes(frames: &mut Vec<Frame>) {
+    frames.sort_by(|a, b| a.part.cmp(&b.part).then(a.at.total_cmp(&b.at)));
+    frames.dedup_by(|b, a| a.part == b.part && a.pixels == b.pixels && (a.width, a.height) == (b.width, b.height));
+}
+
+fn short(seconds: f64) -> String {
+    let text = format!("{seconds:.3}");
+    text.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+/// Four digits are enough to read.
+fn rounded(v: f64) -> f64 {
+    format!("{v:.3e}").parse().unwrap_or(v)
+}
+
+fn folder(r: &SimReport, node: usize) -> String {
+    if r.nodes.len() > 1 { format!("{}/{node}", r.scenario) } else { r.scenario.clone() }
+}
+fn wave_file(d: &Design, r: &SimReport, node: usize, w: &Wave) -> String {
+    format!("build/sim/{}/{}.csv", folder(r, node), d.nets[w.net].name)
+}
+fn frame_file(d: &Design, r: &SimReport, node: usize, f: &Frame) -> String {
+    format!("build/sim/{}/{}-{:.1}s.png", folder(r, node), d.parts[f.part].path, f.at)
+}
+
+/// Waves as tables, frames as pictures, by path below `build/sim`.
+fn files(d: &Design, runs: &[SimReport]) -> Vec<(String, Vec<u8>)> {
+    let mut out = Vec::new();
+    let mut put = |path: String, bytes: Vec<u8>| out.push((path.trim_start_matches("build/sim/").to_string(), bytes));
+    for r in runs {
+        for (i, n) in r.nodes.iter().enumerate() {
+            for w in &n.waves {
+                let mut table = String::from("seconds,volts\n");
+                for (t, v) in &w.points {
+                    let _ = writeln!(table, "{t:.9},{v:.5}");
+                }
+                put(wave_file(d, r, i, w), table.into_bytes());
+            }
+            for f in n.frames.iter().filter(|f| picture::is_picture(f)) {
+                if let Some(png) = picture::png(f, 4) {
+                    put(frame_file(d, r, i, f), png);
+                }
+            }
+        }
+    }
+    out
+}
+
+/// A few pictures from the whole run, the last one among them.
+fn shown(files: &[(String, Vec<u8>)]) -> Vec<(String, Vec<u8>)> {
+    let all: Vec<_> = files.iter().filter(|(name, _)| name.ends_with(".png")).collect();
+    let n = all.len().min(SHOWN);
+    (1..=n).map(|i| all[i * all.len() / n - 1].clone()).collect()
+}
+
+/// The reports with names in place of numbers.
+fn digest(d: &Design, runs: &[SimReport]) -> Vec<Value> {
+    let node = |r: &SimReport, i: usize, n: &NodeReport| {
+        let parts: serde_json::Map<String, Value> = d.parts.iter().zip(&n.parts).map(|(p, s)| (p.path.clone(), json!(s))).collect();
+        let nets: serde_json::Map<String, Value> = d.nets.iter().zip(&n.nets).map(|(x, s)| (x.name.clone(), json!(s))).collect();
+        let waves: Vec<Value> = n.waves.iter().map(|w| json!({ "net": d.nets[w.net].name, "file": wave_file(d, r, i, w) })).collect();
+        let frame = |f: &Frame| match picture::is_picture(f) {
+            true => json!({ "part": d.parts[f.part].path, "at": f.at, "file": frame_file(d, r, i, f) }),
+            false => json!({ "part": d.parts[f.part].path, "at": f.at, "colour": picture::colour(f) }),
+        };
+        json!({
+            "consoles": n.consoles, "log": n.log, "supply": n.supply, "firmware": n.firmware,
+            "parts": parts, "nets": nets, "waves": waves, "frames": n.frames.iter().map(frame).collect::<Vec<_>>(),
+        })
+    };
+    let run = |r: &SimReport| {
+        json!({
+            "scenario": r.scenario, "passed": r.passed, "fidelity": r.fidelity, "seconds": r.seconds,
+            "host_seconds": r.host_seconds, "checks": r.checks,
+            "nodes": r.nodes.iter().enumerate().map(|(i, n)| node(r, i, n)).collect::<Vec<_>>(),
+        })
+    };
+    runs.iter().map(run).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::{Project, compile};
+
+    /// What a run looks like to a person and to a program.
+    #[test]
+    fn report_of_a_run() {
+        let c = compile(&Project::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel").as_ref()).unwrap());
+        let d = c.design.unwrap();
+        let (oled, dled, rail) = (d.part_by_path("oled").unwrap(), d.part_by_path("dled").unwrap(), d.net_by_name("V3V3").unwrap());
+        let picture = |at, first: u8| {
+            let mut pixels = vec![0; 128 * 64];
+            pixels[0] = first;
+            Frame { part: oled, at, width: 128, height: 64, channels: 1, pixels: base64::encode(&pixels) }
+        };
+        let light = |at, g| Frame { part: dled, at, width: 1, height: 1, channels: 3, pixels: base64::encode(&[0, g, 0]) };
+        let mut frames = vec![picture(0.1, 0), light(0.1, 0), picture(0.2, 0), light(0.2, 0), picture(0.3, 255), light(0.3, 200)];
+        only_changes(&mut frames);
+        assert_eq!(frames.iter().map(|f| (f.part, f.at)).collect::<Vec<_>>(), {
+            let mut all = vec![(oled, 0.1), (oled, 0.3), (dled, 0.1), (dled, 0.3)];
+            all.sort_by_key(|(part, _)| *part);
+            all
+        });
+        let node = NodeReport {
+            consoles: [("term".to_string(), "sentinel\nT=23.0\n".to_string())].into(),
+            supply: SupplyUse { avg_amps: 0.0123456, peak_amps: 0.05, joules: 0.1 },
+            waves: vec![Wave { net: rail, points: vec![(0.0, 0.0), (0.1, 3.3), (1.0, 3.3)] }],
+            frames,
+            ..NodeReport::default()
+        };
+        let check = CheckResult { text: "lit oled 200..".into(), node: 0, passed: false, measured: "1".into(), at: None, span: None };
+        let run = SimReport {
+            scenario: "boot".into(),
+            fidelity: Fidelity::Fast,
+            passed: false,
+            seconds: 2.5,
+            host_seconds: 0.025,
+            checks: vec![check],
+            nodes: vec![node],
+        };
+        let runs = [run];
+
+        let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), frames: true, exact: false };
+        let text = sim.text(&d, &runs, true);
+        for line in [
+            "boot         FAILED   2.5 s simulated, 100 times real time",
+            "  FAIL  lit oled 200..  1",
+            "  supply    12.35mA on average, 50mA at most",
+            "    | T=23.0",
+            "  0V..3.3V  build/sim/boot/V3V3.csv",
+            "  oled at 0.3 s  build/sim/boot/oled-0.3s.png",
+            "    ⠁⠀",
+            "  dled  0.1 s #000000, 0.3 s #00c800",
+        ] {
+            assert!(text.contains(line), "{line}\n{text}");
+        }
+        let files = files(&d, &runs);
+        assert_eq!(files.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["boot/V3V3.csv", "boot/oled-0.1s.png", "boot/oled-0.3s.png"]);
+        assert_eq!(shown(&files).len(), 2);
+        let digest = digest(&d, &runs);
+        assert_eq!(digest[0]["nodes"][0]["frames"].as_array().unwrap().len(), 4);
+        assert_eq!(digest[0]["nodes"][0]["waves"][0]["net"], "V3V3");
+    }
+
+    #[test]
+    fn some_of_many_pictures() {
+        let files: Vec<_> = (0..20).map(|i| (format!("{i}.png"), Vec::new())).chain([("a.csv".to_string(), Vec::new())]).collect();
+        let names: Vec<String> = shown(&files).into_iter().map(|f| f.0).collect();
+        assert_eq!(names, ["2.png", "5.png", "9.png", "12.png", "15.png", "19.png"]);
+        assert_eq!(listed((0..5).map(|i| i.to_string()), 3), "0, 1, 2, and 2 more");
+        assert_eq!((short(2.0), short(0.25), rounded(0.0123456)), ("2".into(), "0.25".into(), 0.01235));
+    }
+}

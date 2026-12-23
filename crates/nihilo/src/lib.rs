@@ -7,8 +7,12 @@ mod check;
 mod explain;
 mod init;
 pub mod mcp;
+mod picture;
+mod sim;
+mod stages;
 
 use nihilo_ir::{Diag, Diags, Summary};
+use nihilo_lab::Watch;
 use nihilo_lang::Project;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -63,6 +67,8 @@ commands! {
     add: Add, Effect::Source;
     /// Compile the hardware source and hold it against the static laws; takes milliseconds
     check: Check, Effect::Build;
+    /// Run the real firmware on the simulated circuit, scenario by scenario, and hold it to its promises
+    sim: Sim, Effect::Build;
     /// Look up a diagnostic code, a package, or a topic such as `language`
     explain: Explain, Effect::None;
 }
@@ -102,6 +108,8 @@ pub struct Outcome {
     pub text: String,
     /// For programs.
     pub result: Value,
+    /// PNG files worth looking at, by name. An agent gets them with the answer.
+    pub images: Vec<(String, Vec<u8>)>,
 }
 
 impl Outcome {
@@ -136,6 +144,9 @@ impl Context<'_> {
     }
     fn project(&self) -> Result<Project, Diags> {
         Project::load(&self.dir)
+    }
+    fn watch(&mut self) -> Watch<'_> {
+        Watch { progress: self.progress, cancel: &self.cancel }
     }
 }
 

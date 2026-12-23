@@ -150,6 +150,14 @@ pub struct Frame {
     pub pixels: String,
 }
 
+impl Frame {
+    /// The pixels as bytes. None when their number does not fit the size.
+    pub fn bytes(&self) -> Option<Vec<u8>> {
+        let bytes = crate::base64::decode(&self.pixels)?;
+        (bytes.len() == self.width as usize * self.height as usize * usize::from(self.channels)).then_some(bytes)
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FirmwareUse {
     /// Share of time the core was executing, 0..1.
