@@ -1234,6 +1234,13 @@ impl PartTemplate {
         Ok(given)
     }
 
+    /// The parameter that comes first, set to what `arg` says.
+    pub fn bind_value(&self, arg: &Arg) -> Result<(String, ParamValue), Diag> {
+        let none = || Diag::error("E031", format!("{} has no value that could be another", self.def.name)).at(&arg.span);
+        let p = self.params.first().ok_or_else(none)?;
+        Ok((p.name.clone(), param_value(arg, p.unit)?))
+    }
+
     /// Picks a catalog row for bound arguments. `minimums` raises at-least
     /// parameters that the user left open.
     pub fn resolve_values(&self, given: Row, at: &Span, minimums: &BTreeMap<String, f64>) -> Result<Resolved, Diag> {

@@ -60,6 +60,8 @@ pub struct PartBuild {
     pub template: Rc<PartTemplate>,
     pub given: Row,
     pub at: Option<Span>,
+    /// The `value` statement that has changed what was given.
+    pub changed_at: Option<Span>,
     /// Part indices in hints are positions in `Elab::parts`.
     pub hints: Vec<PlacementHint>,
     pub inferred: Option<String>,
@@ -89,6 +91,13 @@ struct Place {
     prefix: String,
     part: Path,
     hint: Syntax,
+}
+
+/// `value usb.cout 22uF`: waits until the part exists.
+struct NewValue {
+    prefix: String,
+    part: Path,
+    value: Arg,
 }
 
 /// What a source file can see besides its own definitions.
@@ -156,6 +165,7 @@ pub struct Elab<'p> {
     /// What the device says about itself, such as `board size`.
     settings: BTreeSet<String>,
     places: Vec<Place>,
+    values: Vec<NewValue>,
     texts: Vec<(String, Syntax)>,
 }
 
@@ -163,8 +173,8 @@ pub struct Elab<'p> {
 /// the memory otherwise.
 const MOST_INSTANCES: usize = 10_000;
 
-const DEVICE_WORDS: &[&str] = &["brief", "net", "harness", "board", "enclosure", "limits", "evolve"];
-const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "harness", "layout"];
+const DEVICE_WORDS: &[&str] = &["brief", "net", "value", "harness", "board", "enclosure", "limits", "evolve"];
+const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "value", "harness", "layout"];
 
 impl<'p> Elab<'p> {
     pub fn new(project: &'p Project) -> Self {
@@ -190,6 +200,7 @@ impl<'p> Elab<'p> {
             instances: 0,
             settings: BTreeSet::new(),
             places: Vec::new(),
+            values: Vec::new(),
             texts: Vec::new(),
         }
     }
@@ -238,6 +249,7 @@ impl<'p> Elab<'p> {
         self.only_a_name(&device);
         let mut scope = Scope::default();
         self.block(device.block.as_deref().unwrap_or(&[]), &mut scope, true);
+        self.apply_values(false);
         self.apply_places(false);
         if !self.diags.has_errors() {
             self.assign_pins();
@@ -540,6 +552,7 @@ impl<'p> Elab<'p> {
             template,
             given,
             at,
+            changed_at: None,
             hints: Vec::new(),
             inferred: inferred.map(str::to_string),
             minimums: BTreeMap::new(),
@@ -617,6 +630,14 @@ impl<'p> Elab<'p> {
                 }
             }
             "port" if !device => {}
+            "value" => {
+                let mut a = Args::new(n);
+                let arg = a.next("a part")?;
+                let Value::Path(part) = &arg.value else { return Err(wrong(arg, "a part")) };
+                let value = a.next("its new value")?.clone();
+                a.done()?;
+                self.values.push(NewValue { prefix: scope.prefix.clone(), part: part.clone(), value });
+            }
             "layout" if !device => {
                 for s in block {
                     match &s.kind {
@@ -956,6 +977,48 @@ impl<'p> Elab<'p> {
         let hint = Syntax { head, args: n.args[2..].to_vec(), block: None };
         self.places.push(Place { prefix: prefix.into(), part: part.clone(), hint });
         Ok(())
+    }
+
+    /// Gives parts their new values. Those of parts that only inference adds are kept
+    /// until the `last` call, which complains about what is left.
+    pub fn apply_values(&mut self, last: bool) {
+        let mut done: BTreeSet<(usize, String)> = BTreeSet::new();
+        // Statements of an outer block come later and have the last word.
+        for v in std::mem::take(&mut self.values) {
+            let (part, new) = match self.new_value(&v) {
+                Ok(x) => x,
+                Err(d) if last || d.code != "E040" => {
+                    self.diags.push(d);
+                    continue;
+                }
+                Err(_) => {
+                    self.values.push(v);
+                    continue;
+                }
+            };
+            let p = &mut self.parts[part];
+            if !done.insert((part, v.prefix)) {
+                self.diags.push(Diag::error("E041", format!("the value of {} is given twice", p.path)).at(&v.part.span));
+                continue;
+            }
+            p.given.extend([new]);
+            p.changed_at = Some(v.value.span);
+        }
+    }
+
+    fn new_value(&self, v: &NewValue) -> Result<(usize, (String, ParamValue)), Diag> {
+        let at = &v.part.span;
+        let (part, pin) = self.find_part(&v.part, &v.prefix)?;
+        let p = &self.parts[part];
+        if pin.is_some() {
+            return Err(Diag::error("E021", "expected a part, not a pin").at(at));
+        }
+        if p.inferred.is_none() && v.part.segs.len() == 1 {
+            return Err(Diag::error("E041", format!("`{}` has its value where it is declared", v.part.segs[0].name.text))
+                .at(at)
+                .help("change it there; `value` is for parts inside a module and for those that the compiler adds"));
+        }
+        Ok((part, p.template.bind_value(&v.value)?))
     }
 
     /// Attaches hints to their parts. Those about parts that only inference adds

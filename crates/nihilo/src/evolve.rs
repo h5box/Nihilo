@@ -100,7 +100,18 @@ fn table(d: &Design, e: &Evolution) -> String {
     if r.front.len() > SHOWN {
         let _ = writeln!(out, "and {} more", r.front.len() - SHOWN);
     }
-    out + "\n" + &account(e)
+    out + "\n" + &account(e) + &adopted(d)
+}
+
+/// How a variant gets into the source when the device does not declare the parts.
+fn adopted(d: &Design) -> String {
+    let elsewhere = |p: &&Part| p.path.contains('.') || p.inferred.is_some();
+    let inner = d.search.vars.iter().map(|v| &d.parts[v.part]).find(elsewhere);
+    let line = |p: &Part| {
+        let value = p.value.map_or(String::new(), |v| format!(" {v}"));
+        format!("Write the value of a part like {0} into the device as `value {0}{value}`.\n", p.path)
+    };
+    inner.map(line).unwrap_or_default()
 }
 
 /// How far the table can be trusted.
@@ -153,6 +164,7 @@ mod tests {
         let account =
             "40 of 250 variants simulated in 3 s, 10 ruled out by laws. The budget ended the search: nobody looked at the other 200.";
         assert_eq!(lines[6], account, "{text}");
+        assert!(text.ends_with("Write the value of a part like usb.cout into the device as `value usb.cout 10uF`.\n"), "{text}");
     }
 
     #[test]

@@ -229,7 +229,8 @@ pub fn resolve_parts(e: &mut Elab, g: &Groups) -> Vec<Option<Resolved>> {
             let v = |pin| g.of_pin(e, i, pin).map(|n| g.nets[n].volts.unwrap_or(highest)).unwrap_or(0.0);
             minimums.insert("volts".to_string(), 2.0 * (v(0) - v(1)).abs());
         }
-        let at = p.at.clone().unwrap_or(Span { file: "<inferred>".into(), line: 1, col: 1, end_line: 1, end_col: 1 });
+        let at =
+            p.changed_at.clone().or(p.at.clone()).unwrap_or(Span { file: "<inferred>".into(), line: 1, col: 1, end_line: 1, end_col: 1 });
         let resolved = p.template.clone().resolve_values(p.given.clone(), &at, &minimums);
         e.parts[i].minimums = minimums;
         let p = &e.parts[i];

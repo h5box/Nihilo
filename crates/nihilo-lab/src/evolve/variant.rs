@@ -3,7 +3,6 @@
 use super::source::written;
 use nihilo_ir::*;
 use nihilo_lang::{Project, compile};
-use std::collections::BTreeMap;
 
 /// The choice each variable takes, in the order of the source.
 pub type Pick = Vec<usize>;
@@ -12,9 +11,6 @@ pub struct Space<'a> {
     pub p: &'a Project,
     /// What the source says now.
     pub d: &'a Design,
-    /// What a catalog says about each choice for a part that inference added, by
-    /// variable. The front end offers no way to ask for such a part.
-    added: BTreeMap<usize, Vec<BTreeMap<String, Quantity>>>,
 }
 
 impl<'a> Space<'a> {
@@ -27,12 +23,7 @@ impl<'a> Space<'a> {
                 return Err(twice.help("one `vary` with a list can name every value").into());
             }
         }
-        let mut added = BTreeMap::new();
-        for (i, v) in vars.iter().enumerate().filter(|(_, v)| d.parts[v.part].inferred.is_some()) {
-            let params = v.choices.iter().map(|c| ratings(p, d, v.part, c)).collect::<Result<_, _>>()?;
-            added.insert(i, params);
-        }
-        Ok(Space { p, d, added })
+        Ok(Space { p, d })
     }
 
     pub fn vars(&self) -> &'a [SearchVar] {
@@ -41,10 +32,6 @@ impl<'a> Space<'a> {
 
     pub fn sizes(&self) -> Vec<usize> {
         self.vars().iter().map(|v| v.choices.len()).collect()
-    }
-
-    pub fn path(&self, var: usize) -> &'a str {
-        &self.d.parts[self.vars()[var].part].path
     }
 
     /// What the source says now, when it is one of the choices.
@@ -72,27 +59,10 @@ impl<'a> Space<'a> {
 
     /// What the front end makes of the source with these values, if no law forbids it.
     pub fn design(&self, pick: &[usize]) -> Result<Design, Diags> {
-        let (mut own, mut added) = (Vec::new(), Vec::new());
-        for (i, (v, &k)) in self.vars().iter().zip(pick).enumerate() {
-            let value = v.choices[k].value;
-            match self.added.get(&i) {
-                _ if Some(value) == self.d.parts[v.part].value => {}
-                Some(params) => added.push((v, &v.choices[k], &params[k])),
-                None => own.push((self.path(i), value)),
-            }
-        }
-        let mut d = if own.is_empty() { self.d.clone() } else { compiled(&written(self.p, &own)?)? };
-        for (v, choice, params) in added {
-            let path = &self.d.parts[v.part].path;
-            let gone = || Diag::error("E040", format!("`{path}` is not there with these values")).about(path);
-            let part = d.part_by_path(path).ok_or_else(gone)?;
-            let part = &mut d.parts[part];
-            part.value = Some(choice.value);
-            part.source = choice.source.clone();
-            part.footprint = choice.footprint;
-            part.elements = choice.elements.clone();
-            part.params = params.clone();
-        }
+        let all = self.vars().iter().zip(pick).map(|(v, k)| (&self.d.parts[v.part], v.choices[*k].value));
+        let new: Vec<(&str, Quantity)> =
+            all.filter(|(part, value)| part.value != Some(*value)).map(|(p, v)| (p.path.as_str(), v)).collect();
+        let d = if new.is_empty() { self.d.clone() } else { compiled(&written(self.p, &new)?)? };
         let wrong: Vec<Diag> = nihilo_check::check(&d).0.into_iter().filter(Diag::is_error).collect();
         if wrong.is_empty() { Ok(d) } else { Err(Diags(wrong)) }
     }
@@ -104,26 +74,6 @@ fn compiled(p: &Project) -> Result<Design, Diags> {
         Some(d) if !c.diags.has_errors() => Ok(d),
         _ => Err(c.diags),
     }
-}
-
-/// Parameters of a catalog part, as an instance of its own in the source has them.
-fn ratings(p: &Project, d: &Design, part: PartId, c: &SearchChoice) -> Result<BTreeMap<String, Quantity>, Diags> {
-    let def = d.def(part);
-    let mut p = p.clone();
-    let file = p.manifest.device.hardware.clone();
-    let text = format!(
-        "use {}\ndevice {} {{ net P 1V; net GND ground\n x: {}({:e}{}, mpn: {:?}); x.1 -- P; x.2 -- GND }}\n",
-        def.package,
-        p.manifest.device.name,
-        def.name,
-        c.value.value,
-        c.value.unit.symbol(),
-        c.source.mpn
-    );
-    p.overlay.insert(file, text);
-    let found = compile(&p);
-    let part = found.design.as_ref().and_then(|d| Some(&d.parts[d.part_by_path("x")?]));
-    part.map(|x| x.params.clone()).ok_or(found.diags)
 }
 
 /// The same device with varied parts at an end of their tolerance: -1 for the low
@@ -156,6 +106,7 @@ pub fn tolerance(d: &Design, part: PartId) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeMap;
 
     const DEVICE: &str = "use world/bench-supply led/indicator
 device T {
