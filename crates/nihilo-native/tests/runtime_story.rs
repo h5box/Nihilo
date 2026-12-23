@@ -310,20 +310,52 @@ fn a_scenario_begins_anew() {
     s.send(None, term, b"x").unwrap();
     s.run_until(5e-3).unwrap();
     assert_eq!(s.report().unwrap()[0].consoles["term"], "x");
-    let r = run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
+    let key = RunOptions { waves: vec![net(&d, "KEY")], frames_every: None };
+    let r = run_scenario(&mut s, &d, &sc, &key).unwrap();
     assert!(r.passed);
     assert_eq!((r.seconds, s.now()), (0.1, 0.105));
     assert_eq!(r.nodes[0].consoles["term"], "hello");
+    assert_eq!(r.nodes[0].waves[0].points[0], (0.0, 5.0));
     // The supply stands at 4 V now, and the lamps at 9: only the story is new.
     let mut sc = fake::scenario(&d, "empty").clone();
     let range = Range::new(4.0, 4.0);
     let check = Expectation::Volts { net: net(&d, "VDD"), range, from: 0.0, to: 0.1 };
     sc.expects = vec![Expect { node: None, check, text: "4 V".into(), origin: None }];
-    let r = run_scenario(&mut s, &d, &sc, &RunOptions { waves: vec![net(&d, "KEY")], frames_every: None }).unwrap();
+    let r = run_scenario(&mut s, &d, &sc, &key).unwrap();
     assert!(r.passed, "{:?}", r.checks);
     assert_eq!(r.nodes[0].consoles["term"], "");
     assert_eq!(fake::pixels(&r.nodes[0].frames[1]).iter().filter(|p| **p > 0).count() % 9, 0);
     assert_eq!(r.nodes[0].waves[0].points, [(0.0, 4.0), (0.1, 4.0)]);
+}
+
+/// What was watched in one scenario is neither seen in the next nor paid for there.
+#[test]
+fn nothing_is_left_of_a_scenario() {
+    let (d, image) = stage("idle");
+    let nets: Vec<NetId> = (0..d.nets.len()).filter(|n| *n != d.ground).collect();
+    let run = |watched: bool| {
+        let mut s = fake::start(&image, &d, fake::scenario(&d, "stage"));
+        let mut sc = fake::scenario(&d, "stage").clone();
+        let mut options = RunOptions::default();
+        if watched {
+            let (range, from, to) = (Range::new(0.0, 1.0), MS, 0.1);
+            let amps = (0..d.parts.len()).map(|part| Expectation::Amps { part, range, from, to });
+            let volts = nets.iter().map(|n| Expectation::Volts { net: *n, range, from, to });
+            let hertz = nets.iter().map(|n| Expectation::Frequency { net: *n, range, from, to });
+            let all = amps.chain(volts).chain(hertz);
+            sc.expects = all.map(|check| Expect { node: None, check, text: String::new(), origin: None }).collect();
+            options = RunOptions { waves: nets.clone(), frames_every: Some(MS) };
+        }
+        // Cut short, so that everything is still being watched.
+        s.begin(&d, &sc, &options).unwrap();
+        s.run_until(90.0 * MS).unwrap();
+        let mut r = run_scenario(&mut s, &d, fake::scenario(&d, "empty"), &RunOptions::default()).unwrap();
+        r.host_seconds = 0.0;
+        (r, s.snapshot().unwrap().bytes().to_vec())
+    };
+    let (watched, unwatched) = (run(true), run(false));
+    assert_eq!(watched.0, unwatched.0);
+    assert!(watched.1 == unwatched.1, "{} and {} bytes", watched.1.len(), unwatched.1.len());
 }
 
 /// What a display shows and a terminal reads without a supply.
