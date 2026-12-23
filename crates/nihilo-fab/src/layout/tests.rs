@@ -66,19 +66,23 @@ fn what_almost_fits_is_tried_again() {
     let recipes = devices::recipes();
     let d = recipes.iter().find(|r| r.name == "bare").unwrap().design();
     let one = Placer::new(&d).unwrap().search(1);
-    let clashes = |all: &[usize]| {
+    // Searches that come to so many clashes and missed wishes: how many are made.
+    let made = |all: &[(usize, usize)]| {
         let search = |k: usize| {
             let mut f = one.clone();
-            f.clashes = all[k];
+            (f.clashes, f.missed) = all[k];
             f
         };
-        fresh(2, all.len(), search).iter().map(|f| f.clashes).collect::<Vec<_>>()
+        let found = fresh(2, all.len(), search);
+        assert!(found.iter().zip(all).all(|(f, a)| (f.clashes, f.missed) == *a));
+        found.len()
     };
-    assert_eq!(clashes(&[2, 5, 9, 1, 0]), [2, 5, 9, 1, 0]);
+    assert_eq!(made(&[(2, 0), (5, 1), (9, 0), (1, 0), (0, 0)]), 5);
+    assert_eq!(made(&[(0, 1), (3, 0), (0, 0), (0, 0)]), 4);
     // It fits, or it is hopeless.
-    assert_eq!(clashes(&[2, 0, 1, 0]), [2, 0]);
-    assert_eq!(clashes(&[3, 4, 7, 0]), [3, 4]);
-    assert_eq!(clashes(&[1]), [1]);
+    assert_eq!(made(&[(2, 0), (0, 0), (1, 0), (0, 0)]), 2);
+    assert_eq!(made(&[(3, 0), (4, 0), (7, 0), (0, 0)]), 2);
+    assert_eq!(made(&[(1, 0)]), 1);
 }
 
 /// Digests of every step, to compare machines by.
