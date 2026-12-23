@@ -463,8 +463,8 @@ hide a short overload, and an event of less than a second counts as spread over 
 heat needs time. A state in which the device is used, such as the hottest day or another piece,
 counts as lasting. What the device overloads when nobody attacks it is told once (R013) and
 is no attack's fault, unless the attack makes it 10 % worse. A pin that was `doubtful` is a
-finding even when all went well. Every result can be repeated alone, with the command line the
-report gives.
+finding even when all went well, unless a supply that came or went took it through the levels
+in between. Every result can be repeated alone, with the command line the report gives.
 
 Where no package says how much pieces differ, redteam assumes: capacitors 20 %, USB sources
 4.75 V to 5.5 V at the plug, other supplies 5 %. A connector that is no USB socket lets people
