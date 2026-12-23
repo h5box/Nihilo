@@ -1,7 +1,11 @@
 //! What the tests of this crate share.
 #![allow(dead_code)]
 
+pub mod compare;
+pub mod devices;
+pub mod factory;
 pub mod kicad;
+pub mod layout;
 
 use nihilo_geom::{Shape, TOLERANCE_MM, union};
 use nihilo_ir::Polygon;

@@ -5,7 +5,7 @@ use crate::layers::side_name;
 use crate::library::Library;
 use crate::locate::Locator;
 use crate::search::{Fit, placed, turn};
-use nihilo_ir::{Diag, Diags, Layer, PartClass};
+use nihilo_ir::{Diag, Diags, Layer, Pad, PartClass, SilkLine};
 
 /// How the angles of a list are to be read on one side.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -77,16 +77,19 @@ impl Finder<'_> {
 
     pub(super) fn turn(&mut self, library: &Library, notes: &mut Diags) {
         let silk = [0, 1].map(|s| self.board.layers.silk[s].as_ref().map(|i| Locator::new(&i.area())));
+        for n in 0..self.parts.len() {
+            self.settle_side(library, n, &silk, notes);
+        }
         let conventions = Layer::ALL.map(|side| self.convention(library, side));
         let mut assumed: [Vec<String>; 2] = Default::default();
         for n in 0..self.parts.len() {
             let part = &self.parts[n];
-            let (side, side_index) = (part.fit.layer, part.fit.layer as usize);
-            let poses = &self.poses[n];
+            let side = part.fit.layer as usize;
             let t = &library.types[part.ty];
+            let (convention, learned) = conventions[side];
             let listed = part.listed.and_then(|i| self.list[i].rot);
-            let (convention, learned) = conventions[side_index];
             let by_list = |f: &Fit| listed.is_some_and(|l| same(convention.listed(f.rot, t.source.cpl.map_or(0.0, |c| c.rot_deg)), l));
+            let mut poses = self.poses[n].clone();
             if poses.len() == 1 {
                 if t.own.is_none() && listed.is_some() && learned && !by_list(&poses[0]) {
                     let text = format!("the list turns {} by another angle than its pads show; the pads count", part.designator);
@@ -94,70 +97,120 @@ impl Finder<'_> {
                 }
                 continue;
             }
-            let sensible: Vec<&Fit> = poses.iter().filter(|f| self.sensible(library, part.ty, part.footprint, f)).collect();
-            let only = |found: Vec<&Fit>| if let [one] = found[..] { Some(one.clone()) } else { None };
-            let marked = |f: &&Fit| {
-                let dot = t.footprint(part.footprint).pin1_mark;
-                dot.zip(silk[side_index].as_ref()).is_some_and(|(p, s)| s.find(placed(f.at, f.rot, f.layer, p)).is_some())
+            let pattern = t.footprint(part.footprint);
+            let marked = |f: &Fit| {
+                let at = |p| silk[side].as_ref().is_some_and(|s| s.find(placed(f.at, f.rot, f.layer, p)).is_some());
+                pattern.pin1_mark.is_some_and(at)
             };
-            let told = self.by_numbers(library, n);
-            let turned = only(poses.iter().filter(|f| by_list(f)).collect());
+            // What is certain comes first.
+            narrow(&mut poses, |f| self.numbered(library, n, f));
+            narrow(&mut poses, |f| learned && by_list(f));
+            narrow(&mut poses, marked);
+            narrow(&mut poses, |f| self.sensible(library, part.ty, part.footprint, f));
             let polar = !matches!(
                 t.def.class,
                 PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Switch | PartClass::TestPoint
             );
-            let mut unsure = false;
-            let chosen = if let Some(f) = told {
-                f
-            } else if let Some(f) = turned.clone().filter(|_| learned) {
-                f
-            } else if let Some(f) = only(poses.iter().filter(marked).collect()).or_else(|| only(sensible)) {
-                f
-            } else if let Some(f) = turned {
-                if polar {
-                    assumed[side_index].push(part.designator.clone());
-                }
-                f
-            } else {
-                unsure = polar;
-                poses.iter().min_by(|a, b| a.rot.total_cmp(&b.rot)).unwrap_or(&poses[0]).clone()
-            };
-            if unsure {
-                let text = format!(
-                    "{} may stand another way round: its pads look the same after a turn, and nothing in the files tells",
-                    part.designator
-                );
-                notes.push(
-                    Diag::warning("D014", text)
-                        .about(&part.designator)
-                        .help("compare with the old board and correct the angle in the source"),
-                );
+            if narrow(&mut poses, by_list) && polar {
+                assumed[side].push(part.designator.clone());
             }
+            let unsure = polar && poses.len() > 1;
+            if unsure {
+                let name = self.called(n);
+                let text =
+                    format!("{name} may stand another way round: its pads look the same after a turn, and nothing in the files tells");
+                let help = "compare with the old board and correct the angle in the source";
+                notes.push(Diag::warning("D014", text).about(&name).help(help));
+            }
+            poses.sort_by(|a, b| a.rot.total_cmp(&b.rot));
             self.parts[n].turnable = unsure;
-            self.parts[n].fit = chosen;
+            self.parts[n].fit = poses.swap_remove(0);
         }
         for (names, side) in assumed.iter().zip(Layer::ALL).filter(|(n, _)| !n.is_empty()) {
             let text = format!(
                 "no part on the {} shows how the list counts angles; the assembler's way was assumed for {}",
                 side_name(side),
-                names.join(", ")
+                super::some(names)
             );
             notes.push(Diag::warning("D014", text).help("compare the direction of these parts with the old board"));
         }
     }
 
-    /// The pose whose pads have the numbers that the files give them.
-    fn by_numbers(&self, library: &Library, n: usize) -> Option<Fit> {
+    /// Plated holes look the same from both sides. The list tells on which one the
+    /// part is, else its drawing on the silkscreen.
+    fn settle_side(&mut self, library: &Library, n: usize, silk: &[Option<Locator>; 2], notes: &mut Diags) {
         let part = &self.parts[n];
-        let f = library.types[part.ty].footprint(part.footprint);
-        let agrees = |fit: &&Fit| {
-            f.pads
-                .iter()
-                .zip(&fit.lands)
-                .all(|(p, l)| l.is_none_or(|l| self.field.lands[l].label.pin.as_ref().is_some_and(|(num, _)| *num == p.num)))
+        let told = part.listed.and_then(|i| self.list[i].side);
+        let has = |side: Layer| self.poses[n].iter().any(|f| f.layer == side);
+        if !(has(Layer::Top) && has(Layer::Bottom)) {
+            if let Some(side) = told.filter(|s| !has(*s)) {
+                let text = format!(
+                    "the list puts {} on the {}, but its pads are on the {}; the pads count",
+                    part.designator,
+                    side_name(side),
+                    side_name(part.fit.layer)
+                );
+                notes.push(Diag::warning("D015", text).about(&part.designator));
+            }
+            return;
+        }
+        let pattern = library.types[part.ty].footprint(part.footprint);
+        let drawn = |side: Layer| {
+            let poses = self.poses[n].iter().filter(|f| f.layer == side);
+            poses.map(|f| covered(&pattern.silk, f, silk[side as usize].as_ref())).fold(0.0, f64::max)
         };
-        let mut found = self.poses[n].iter().filter(agrees);
-        let first = found.next()?;
-        found.next().is_none().then(|| first.clone())
+        let (top, bottom) = (drawn(Layer::Top), drawn(Layer::Bottom));
+        let seen = ((top - bottom).abs() > 0.3).then_some(if top > bottom { Layer::Top } else { Layer::Bottom });
+        let side = told.or(seen);
+        if side.is_none() {
+            let name = self.called(n);
+            let text = format!(
+                "nothing in the files tells on which side {name} stands; plated holes look the same from both. The top was assumed"
+            );
+            notes.push(Diag::warning("D014", text).about(&name).help("compare with the old board"));
+            self.parts[n].side_assumed = true;
+        }
+        self.poses[n].retain(|f| f.layer == side.unwrap_or(Layer::Top));
+        self.parts[n].fit = self.poses[n][0].clone();
     }
+
+    /// Designator of a part, or where it stands.
+    fn called(&self, n: usize) -> String {
+        let part = &self.parts[n];
+        if part.designator.is_empty() { format!("the part at {}", self.shown(part.fit.at)) } else { part.designator.clone() }
+    }
+
+    /// Whether the pads have the numbers that the files give them.
+    fn numbered(&self, library: &Library, n: usize, fit: &Fit) -> bool {
+        let part = &self.parts[n];
+        let pattern = library.types[part.ty].footprint(part.footprint);
+        let same = |p: &Pad, l: usize| self.field.lands[l].label.pin.as_ref().is_some_and(|(num, _)| *num == p.num);
+        pattern.pads.iter().zip(&fit.lands).all(|(p, l)| l.is_none_or(|l| same(p, l)))
+    }
+}
+
+/// Keeps the poses for which something holds, if it holds for some and not for
+/// others. True if that left fewer.
+fn narrow(poses: &mut Vec<Fit>, holds: impl Fn(&Fit) -> bool) -> bool {
+    let left: Vec<Fit> = poses.iter().filter(|f| holds(f)).cloned().collect();
+    let tells = !left.is_empty() && left.len() < poses.len();
+    if tells {
+        *poses = left;
+    }
+    tells
+}
+
+/// The share of a pattern's drawing that is on the silkscreen.
+fn covered(lines: &[SilkLine], fit: &Fit, silk: Option<&Locator>) -> f64 {
+    let Some(silk) = silk else { return 0.0 };
+    let mut count = [0, 0];
+    for l in lines {
+        let steps = (crate::geometry::distance(l.from, l.to) / 0.2).ceil().max(1.0);
+        for k in 0..=steps as usize {
+            let t = k as f64 / steps;
+            let p = (l.from.0 + t * (l.to.0 - l.from.0), l.from.1 + t * (l.to.1 - l.from.1));
+            count[usize::from(silk.find(placed(fit.at, fit.rot, fit.layer, p)).is_some())] += 1;
+        }
+    }
+    count[1] as f64 / (count[0] + count[1]).max(1) as f64
 }

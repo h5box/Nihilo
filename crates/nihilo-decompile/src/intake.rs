@@ -8,9 +8,9 @@ use nihilo_ir::{Diag, Diags};
 use zip::Fault;
 
 /// A layer of the largest boards has some ten megabytes.
-const MAX_FILE: usize = 64 << 20;
+pub const MAX_FILE: usize = 64 << 20;
 const MAX_TOTAL: usize = 256 << 20;
-const MAX_FILES: usize = 1000;
+pub const MAX_FILES: usize = 1000;
 /// Archives in archives.
 const MAX_DEPTH: usize = 3;
 
@@ -74,7 +74,10 @@ impl Intake {
         self.count += 1;
         if self.count > MAX_FILES {
             if self.count == MAX_FILES + 1 {
-                self.notes.push(Diag::error("D002", format!("more than {MAX_FILES} files")).help("give only the files of one board"));
+                self.notes.push(
+                    Diag::warning("D002", format!("there are more than {MAX_FILES} files; the others were not read"))
+                        .help("give only the files of one board"),
+                );
             }
             return;
         }
@@ -105,7 +108,7 @@ impl Intake {
 
     fn refuse(&mut self, path: &str, why: &str) {
         self.notes
-            .push(Diag::error("D002", format!("`{path}` {why}")).help("unpack it, or leave it out if it does not belong to the board"));
+            .push(Diag::warning("D002", format!("`{path}` {why}")).help("unpack it, or leave it out if it does not belong to the board"));
     }
 
     fn archive(&mut self, path: &str, data: &[u8], depth: usize) {

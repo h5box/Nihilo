@@ -19,6 +19,7 @@ mod parts;
 mod recover;
 mod register;
 mod search;
+mod silk;
 mod source;
 mod tables;
 mod text;
@@ -26,6 +27,7 @@ mod values;
 mod wiring;
 
 pub use board::Board;
+pub use intake::{MAX_FILE, MAX_FILES};
 
 use nihilo_ir::Diags;
 use nihilo_lang::Registry;

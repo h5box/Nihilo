@@ -1,6 +1,7 @@
 //! Which part stands on which pads.
 
 mod claims;
+mod labels;
 pub mod own;
 mod turns;
 
@@ -8,9 +9,9 @@ pub use claims::some;
 
 use crate::board::Board;
 use crate::geometry::distance;
-use crate::layers::side_name;
 use crate::library::{Candidate, Library};
 use crate::search::{ALIKE, Field, Fit, SAME, Slack, placed};
+use crate::silk::Writing;
 use crate::tables::{Listed, Lists};
 use nihilo_geom::Point;
 use nihilo_ir::{Diag, Diags, Layer, PadKind, PinKind};
@@ -32,8 +33,10 @@ pub struct Part {
     pub certain: bool,
     /// It could as well stand the other way round.
     pub turnable: bool,
-    /// How far the pads differ from the pattern, where they do.
-    pub differs: Option<f64>,
+    /// Nothing tells on which side of its holes it stands.
+    pub side_assumed: bool,
+    /// No list has it: its pads alone say what it is.
+    pub by_pads: bool,
 }
 
 #[derive(Default)]
@@ -62,7 +65,7 @@ struct Finder<'a> {
     poses: Vec<Vec<Fit>>,
 }
 
-pub fn find(board: &Board, lists: Lists, library: &mut Library, notes: &mut Diags) -> Found {
+pub fn find(board: &Board, lists: Lists, writings: &[Writing], library: &mut Library, notes: &mut Diags) -> Found {
     let field = Field::new(&board.lands.pads, &board.holes);
     let places = crate::register::register(&lists.parts, &field, board.outline.min, notes);
     let mut finder = Finder {
@@ -78,11 +81,13 @@ pub fn find(board: &Board, lists: Lists, library: &mut Library, notes: &mut Diag
     };
     finder.names();
     finder.known(library, notes);
-    finder.patterns(library, 3, notes);
+    finder.patterns(library, 3);
     finder.claimed(library, notes);
-    finder.patterns(library, 1, notes);
+    finder.patterns(library, 1);
     finder.rest(library, notes);
     finder.turn(library, notes);
+    finder.label(library, writings);
+    finder.unlisted(library, notes);
     finder.missing(notes);
     Found { parts: finder.parts, list: finder.list }
 }
@@ -144,7 +149,7 @@ impl Finder<'_> {
             return false;
         }
         let free = |l: usize| self.owner[l].is_none() && own.is_none_or(|o| o.contains(&l));
-        let mut best: Option<(f64, usize, usize, Vec<Fit>, bool)> = None;
+        let mut best: Option<(f64, usize, usize, Vec<Fit>)> = None;
         for slack in [SAME, self.slack(i, certain)] {
             for (ty, footprint) in options.keys() {
                 let pattern = library.types[*ty].footprint(*footprint);
@@ -160,7 +165,7 @@ impl Finder<'_> {
                     if best.as_ref().is_none_or(|b| score < b.0 - 1e-6) {
                         let ground = fit.ground();
                         let poses = fits.iter().filter(|f| f.ground() == ground).cloned().collect();
-                        best = Some((score, *ty, *footprint, poses, slack == SAME));
+                        best = Some((score, *ty, *footprint, poses));
                     }
                 }
             }
@@ -168,9 +173,8 @@ impl Finder<'_> {
                 break;
             }
         }
-        let Some((_, ty, footprint, poses, exact)) = best else { return false };
+        let Some((_, ty, footprint, poses)) = best else { return false };
         let rows = options[&(ty, footprint)].clone();
-        let differs = (!exact).then(|| self.difference(library, ty, footprint, &poses[0]));
         self.add(
             Part {
                 designator: self.list[i].designator.clone(),
@@ -181,7 +185,8 @@ impl Finder<'_> {
                 fit: poses[0].clone(),
                 certain,
                 turnable: false,
-                differs,
+                side_assumed: false,
+                by_pads: false,
             },
             poses,
         );
@@ -208,17 +213,6 @@ impl Finder<'_> {
             .flatten()
             .map(|q| distance(placed(fit.at, fit.rot, fit.layer, q), p))
             .fold(f64::MAX, f64::min)
-    }
-
-    /// Largest distance between the edge of a pad and that of the pattern.
-    fn difference(&self, library: &Library, ty: usize, footprint: usize, fit: &Fit) -> f64 {
-        let f = library.types[ty].footprint(footprint);
-        let spin = if fit.layer == Layer::Bottom { fit.rot + 180.0 } else { fit.rot };
-        let one = |(p, l): (&nihilo_ir::Pad, &Option<usize>)| {
-            let shape = crate::lands::drawn(p.shape, placed(fit.at, fit.rot, fit.layer, (p.x, p.y)), p.w, p.h, spin);
-            l.map_or(0.0, |l| crate::lands::deviation(&self.field.lands[l].ring, &shape))
-        };
-        f.pads.iter().zip(&fit.lands).map(one).fold(0.0, f64::max)
     }
 
     fn add(&mut self, part: Part, poses: Vec<Fit>) {
@@ -249,7 +243,7 @@ impl Finder<'_> {
 
     /// Patterns of the registry with at least so many pads on pads that nobody has
     /// claimed: parts that are soldered by hand are on no list.
-    fn patterns(&mut self, library: &Library, least: usize, notes: &mut Diags) {
+    fn patterns(&mut self, library: &Library, least: usize) {
         let mut patterns: Vec<(usize, usize, usize)> = Vec::new();
         for (ty, t) in library.types.iter().enumerate().filter(|(_, t)| t.own.is_none()) {
             for (i, f) in t.def.footprints.iter().enumerate() {
@@ -278,13 +272,13 @@ impl Finder<'_> {
                 if ground.iter().any(|l| self.owner[*l].is_some()) {
                     continue;
                 }
-                self.offer(library, &ground, types, notes);
+                self.offer(library, &ground, types);
             }
         }
     }
 
     /// Takes a pattern for a part, if it can only be one.
-    fn offer(&mut self, library: &Library, ground: &[usize], types: Vec<(usize, usize, Vec<Fit>)>, notes: &mut Diags) {
+    fn offer(&mut self, library: &Library, ground: &[usize], types: Vec<(usize, usize, Vec<Fit>)>) {
         let label = self.field.lands[ground[0]].label.part.clone();
         let listed = label.as_ref().and_then(|l| self.list.iter().position(|e| e.designator == *l));
         if listed.is_some_and(|i| self.done(i)) {
@@ -298,14 +292,7 @@ impl Finder<'_> {
         }
         let Some((ty, footprint, poses)) = types.into_iter().next() else { return };
         let designator = label.unwrap_or_default();
-        let t = &library.types[ty];
-        if designator.is_empty() || listed.is_none_or(|i| self.places[i].is_none() && self.list[i].value.is_empty()) {
-            let at = self.shown(poses[0].at);
-            let name =
-                if designator.is_empty() { format!("the part at {at} on the {}", side_name(poses[0].layer)) } else { designator.clone() };
-            let text = format!("{name} is on no list; its pads are those of {}, so it is taken for one", t.def.name);
-            notes.push(Diag::note("D011", text).about(&name));
-        }
+        let by_pads = listed.is_none_or(|i| self.places[i].is_none() && self.list[i].value.is_empty());
         self.add(
             Part {
                 designator,
@@ -316,7 +303,8 @@ impl Finder<'_> {
                 fit: poses[0].clone(),
                 certain: false,
                 turnable: false,
-                differs: None,
+                side_assumed: false,
+                by_pads,
             },
             poses,
         );

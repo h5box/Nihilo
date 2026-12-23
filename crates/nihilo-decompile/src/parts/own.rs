@@ -276,7 +276,13 @@ pub fn new(library: &Library, drawing: Drawing, l: &Listed, class: PartClass, fi
         name,
     };
     let own = Own { path, counted: drawing.counted, approximate: drawing.approximate, listed: l.clone(), fitted, series };
-    Type { def, source: Sourcing::default(), rows: Vec::new(), params: series.then(|| parameter(class)).into_iter().collect(), own: Some(own) }
+    Type {
+        def,
+        source: Sourcing::default(),
+        rows: Vec::new(),
+        params: series.then(|| parameter(class)).into_iter().collect(),
+        own: Some(own),
+    }
 }
 
 fn parameter(class: PartClass) -> crate::library::ParamInfo {

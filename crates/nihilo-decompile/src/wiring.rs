@@ -126,11 +126,16 @@ fn names_in_files(board: &Board, groups: &mut Groups, notes: &mut Diags) -> BTre
     for names in on.values().filter(|n| n.len() > 1) {
         let list: Vec<&str> = names.keys().copied().collect();
         let text = format!("the copper joins the nets {}, which the files keep apart by name", list.join(" and "));
-        notes.push(Diag::warning("D009", text).about(list[0]).help("a short in the files; the source has one net where the copper has one"));
+        notes
+            .push(Diag::warning("D009", text).about(list[0]).help("a short in the files; the source has one net where the copper has one"));
     }
     for (name, roots) in spread.iter().filter(|(_, r)| r.len() > 1) {
         let text = format!("the copper of the net {name} falls into {} pieces that nothing joins", roots.len());
-        notes.push(Diag::warning("D009", text).about(name).help("a track or a pour is missing in the files; the source has as many nets as the copper"));
+        notes.push(
+            Diag::warning("D009", text)
+                .about(*name)
+                .help("a track or a pour is missing in the files; the source has as many nets as the copper"),
+        );
     }
     let most = |names: BTreeMap<&str, usize>| names.into_iter().rev().max_by_key(|(_, n)| *n).map(|(n, _)| n.to_string());
     let mut out: BTreeMap<usize, String> = on.into_iter().filter_map(|(root, names)| Some((root, most(names)?))).collect();
@@ -154,7 +159,8 @@ impl Wiring {
     fn supplies(&mut self, library: &Library, found: &Found, said: &[Option<String>], notes: &mut Diags) {
         let grounds = |w: &Wiring, n: usize| w.kinds(n, library, found).filter(|(p, _)| p.kind == PinKind::Ground).count();
         let named = |n: usize| said[n].as_deref().is_some_and(is_ground);
-        let own_names = |w: &Wiring, n: usize| w.kinds(n, library, found).filter(|(p, _)| p.kind != PinKind::Ground && is_ground(&p.name)).count();
+        let own_names =
+            |w: &Wiring, n: usize| w.kinds(n, library, found).filter(|(p, _)| p.kind != PinKind::Ground && is_ground(&p.name)).count();
         let score = |w: &Wiring, n: usize| (named(n), grounds(w, n), own_names(w, n), w.nets[n].pins.len());
         let Some(ground) = (0..self.nets.len()).rev().max_by_key(|n| score(self, *n)) else { return };
         let (by_name, pins, own, _) = score(self, ground);
@@ -162,11 +168,17 @@ impl Wiring {
         self.nets[ground].kind = Kind::Ground;
         if !by_name && pins == 0 && own == 0 {
             self.nets[ground].assumed = Some("nothing in the files names the ground; this net has the most pins".into());
-            notes.push(Diag::warning("D016", "nothing in the files names the ground; the net with the most pins was taken for it").help("correct the net marked with `ground` in the source"));
+            notes.push(
+                Diag::warning("D016", "nothing in the files names the ground; the net with the most pins was taken for it")
+                    .help("correct the net marked with `ground` in the source"),
+            );
         }
         for n in 0..self.nets.len() {
-            let away: Vec<&str> =
-                self.kinds(n, library, found).filter(|(p, _)| n != ground && p.kind == PinKind::Ground).map(|(_, p)| found.parts[p].designator.as_str()).collect();
+            let away: Vec<&str> = self
+                .kinds(n, library, found)
+                .filter(|(p, _)| n != ground && p.kind == PinKind::Ground)
+                .map(|(_, p)| found.parts[p].designator.as_str())
+                .collect();
             if !away.is_empty() {
                 let text = format!("the ground pin of {} is not connected with the other grounds", crate::parts::some(&away));
                 notes.push(Diag::warning("D009", text).about(away[0]).help("a track or a pour may be missing in the files"));
@@ -182,7 +194,10 @@ impl Wiring {
                     _ => {}
                 }
                 let own = def.pins.iter().position(|q| q.name == pin.name);
-                usb |= def.ports.iter().any(|port| port.interface == Interface::Usb && port.roles.iter().any(|(role, x)| role == "vbus" && Some(*x) == own));
+                usb |= def
+                    .ports
+                    .iter()
+                    .any(|port| port.interface == Interface::Usb && port.roles.iter().any(|(role, x)| role == "vbus" && Some(*x) == own));
             }
             let by_name = said[n].as_deref().and_then(volts);
             let volts = output.or(usb.then_some(5.0)).or(by_name);
@@ -315,7 +330,9 @@ pub fn volts(name: &str) -> Option<f64> {
 
 /// A name for the source, or nothing if a program made it up.
 fn net_name(text: &str) -> String {
-    let made_up = ["Net-(", "UNCONNECTED-(", "N$", "NET", "$", "NO_NET"].iter().any(|p| text.to_ascii_uppercase().starts_with(&p.to_ascii_uppercase()));
+    let made_up = ["Net-(", "UNCONNECTED-(", "N$", "NET", "$", "NO_NET"]
+        .iter()
+        .any(|p| text.to_ascii_uppercase().starts_with(&p.to_ascii_uppercase()));
     let last = text.rsplit('/').next().unwrap_or(text);
     // `mcu.PD7`: the pin itself says it better.
     if made_up || last.contains('.') && volts(last).is_none() || last.is_empty() {
@@ -325,7 +342,11 @@ fn net_name(text: &str) -> String {
         let number = format!("{}", v.abs()).replacen('.', "V", 1);
         let rest = last.trim_start_matches(['+', '-']).trim_start_matches(|c: char| c.is_ascii_digit() || c == '.' || c == 'V' || c == 'v');
         let rest = if number.contains('V') || rest.starts_with('_') { pin_name(rest) } else { rest.to_string() };
-        return format!("{}{number}{}", if v < 0.0 { "VN" } else { "V" }, if rest.is_empty() { String::new() } else { format!("_{}", pin_name(&rest)) });
+        return format!(
+            "{}{number}{}",
+            if v < 0.0 { "VN" } else { "V" },
+            if rest.is_empty() { String::new() } else { format!("_{}", pin_name(&rest)) }
+        );
     }
     let name = pin_name(last);
     if name.starts_with(|c: char| c.is_ascii_alphabetic()) { name } else { String::new() }

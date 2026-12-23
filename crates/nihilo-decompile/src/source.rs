@@ -47,6 +47,8 @@ pub struct Text {
     pub text: String,
     pub at: Point,
     pub rot: f64,
+    /// Read without a doubt.
+    pub sure: bool,
 }
 
 /// Millimetres with at most three decimals.
@@ -131,7 +133,8 @@ impl Sheet<'_> {
         let main = t.params.first().map(|p| p.name.as_str());
         let args: Vec<String> = args.iter().map(|(n, v)| if Some(n.as_str()) == main { v.clone() } else { format!("{n}: {v}") }).collect();
         let args = if args.is_empty() { String::new() } else { format!("({})", args.join(", ")) };
-        let near: Vec<String> = self.served(p).into_iter().map(|(q, pin, within)| format!("near {} within {}", self.pin(q, pin), mm(within))).collect();
+        let near: Vec<String> =
+            self.served(p).into_iter().map(|(q, pin, within)| format!("near {} within {}", self.pin(q, pin), mm(within))).collect();
         let near = if near.is_empty() { String::new() } else { format!(" {{ {} }}", near.join("; ")) };
         format!("{}: {}{args}{near}", self.names[p], t.def.name)
     }
@@ -162,7 +165,9 @@ impl Sheet<'_> {
                 };
                 let at = self.pin_at(q, pin);
                 let caps = (0..self.found.parts.len()).filter(serves);
-                if let Some(c) = caps.min_by(|a, b| distance(self.found.parts[*a].fit.at, at).total_cmp(&distance(self.found.parts[*b].fit.at, at))) {
+                if let Some(c) =
+                    caps.min_by(|a, b| distance(self.found.parts[*a].fit.at, at).total_cmp(&distance(self.found.parts[*b].fit.at, at)))
+                {
                     out.push((c, q, pin, within_mm));
                 }
             }
@@ -186,7 +191,8 @@ impl Sheet<'_> {
     }
 
     /// The chip that each part belongs to: the nearest along wires that are no
-    /// supply, then the nearest on the board.
+    /// supply, then the nearest on the board. None for parts that only have each
+    /// other.
     fn owners(&self) -> Vec<Option<usize>> {
         let n = self.found.parts.len();
         let chip = |p: &usize| self.passes(*p).is_none();
@@ -203,15 +209,11 @@ impl Sheet<'_> {
             queue.push_back(p);
         }
         while let Some(p) = queue.pop_front() {
-            let mut next: Vec<usize> = Vec::new();
-            for net in self.wiring.of[p].iter().flatten().filter(|n| self.wiring.nets[**n].kind == Kind::Signal) {
-                next.extend(self.wiring.nets[*net].pins.iter().map(|(q, _)| *q).filter(|q| owner[*q].is_none()));
-            }
-            next.sort_unstable();
-            next.dedup();
-            for q in next {
-                owner[q] = owner[p];
-                queue.push_back(q);
+            for q in self.neighbours(p) {
+                if owner[q].is_none() {
+                    owner[q] = owner[p];
+                    queue.push_back(q);
+                }
             }
         }
         // Capacitors at a supply belong to the pin they serve, the rest to what is
@@ -220,7 +222,7 @@ impl Sheet<'_> {
             owner[c] = Some(q);
         }
         for p in 0..n {
-            if owner[p].is_some() {
+            if owner[p].is_some() || !self.neighbours(p).is_empty() {
                 continue;
             }
             let nets: Vec<usize> = self.wiring.of[p].iter().flatten().copied().filter(|n| Some(*n) != self.wiring.ground).collect();
@@ -229,6 +231,15 @@ impl Sheet<'_> {
             owner[p] = (0..n).filter(chip).filter(shares).min_by(|a, b| far(a).total_cmp(&far(b)));
         }
         owner
+    }
+
+    /// Parts on the same wires, supplies aside.
+    fn neighbours(&self, p: usize) -> Vec<usize> {
+        let signals = self.wiring.of[p].iter().flatten().filter(|n| self.wiring.nets[**n].kind == Kind::Signal);
+        let mut out: Vec<usize> = signals.flat_map(|n| self.wiring.nets[*n].pins.iter().map(|(q, _)| *q)).filter(|q| *q != p).collect();
+        out.sort_unstable();
+        out.dedup();
+        out
     }
 
     /// Chips in the order of the text: where the power comes from, what turns it
@@ -273,9 +284,12 @@ impl Sheet<'_> {
              // marked ASSUMED or QUESTION: look at these lines before you rely on them.",
             self.title
         );
-        let renamed = self.found.parts.iter().zip(&self.names).any(|(p, n)| !p.designator.eq_ignore_ascii_case(n) && !p.designator.is_empty());
+        let renamed =
+            self.found.parts.iter().zip(&self.names).any(|(p, n)| !p.designator.eq_ignore_ascii_case(n) && !p.designator.is_empty());
         if renamed {
-            out.push_str("// Parts are named after what they do or after their old designator; a new board\n// counts its designators afresh.\n");
+            out.push_str(
+                "// Parts are named after what they do or after their old designator; a new board\n// counts its designators afresh.\n",
+            );
         }
         out.push('\n');
     }
@@ -330,50 +344,45 @@ impl Sheet<'_> {
     fn blocks(&self, out: &mut String) -> Vec<usize> {
         let owners = self.owners();
         let mut state = Written { parts: BTreeSet::new(), nets: BTreeSet::new(), order: Vec::new() };
-        // Small things of one kind share a block.
         for chip in self.order() {
             let mut lines: Vec<String> = Vec::new();
             state.parts.insert(chip);
             state.order.push(chip);
+            let own: Vec<usize> = (0..self.found.parts.len()).filter(|p| owners[*p] == Some(chip) && *p != chip).collect();
             for (pin, net) in self.wiring.of[chip].iter().enumerate() {
                 if let Some(net) = net {
-                    self.wire(chip, pin, *net, &mut state, &mut lines);
+                    self.wire((chip, pin), *net, &own, &mut state, &mut lines);
                 }
             }
-            for p in (0..self.found.parts.len()).filter(|p| owners[*p] == Some(chip)) {
+            for p in own {
                 if !state.parts.contains(&p) && self.passes(p).is_some() {
-                    lines.push(self.chain(p, &mut state));
+                    lines.push(self.chain(p, &mut state).text());
                 }
             }
-            self.block(out, chip, &lines);
+            let _ = writeln!(out, "    // {}", self.describe(chip));
+            for doubt in self.doubts(chip) {
+                let _ = writeln!(out, "    // {doubt}");
+            }
+            let _ = writeln!(out, "    {}", self.instance(chip));
+            for l in lines {
+                let _ = writeln!(out, "    {l}");
+            }
+            out.push('\n');
         }
-        let left: Vec<usize> = (0..self.found.parts.len()).filter(|p| !state.parts.contains(p)).collect();
-        if !left.is_empty() {
-            for p in left {
-                if !state.parts.contains(&p) {
-                    let line = self.chain(p, &mut state);
-                    let _ = writeln!(out, "    {line}");
+        if state.parts.len() < self.found.parts.len() {
+            out.push_str("    // Between supplies, without a chip.\n");
+            for p in 0..self.found.parts.len() {
+                let mut queue = VecDeque::from([p]);
+                while let Some(p) = queue.pop_front() {
+                    if !state.parts.contains(&p) {
+                        let _ = writeln!(out, "    {}", self.chain(p, &mut state).text());
+                        queue.extend(self.neighbours(p));
+                    }
                 }
             }
             out.push('\n');
         }
         state.order
-    }
-
-    fn block(&self, out: &mut String, chip: usize, lines: &[String]) {
-        let part = &self.found.parts[chip];
-        let t = &self.library.types[part.ty];
-        let title = self.describe(chip);
-        let _ = writeln!(out, "    // {title}");
-        for doubt in self.doubts(chip) {
-            let _ = writeln!(out, "    // {doubt}");
-        }
-        let _ = writeln!(out, "    {}", self.instance(chip));
-        for l in lines {
-            let _ = writeln!(out, "    {l}");
-        }
-        let _ = t;
-        out.push('\n');
     }
 
     /// `U2, CH32V003F4P6: 32-bit microcontroller`
@@ -383,7 +392,9 @@ impl Sheet<'_> {
         let old = if part.designator.is_empty() { "Not on the lists".to_string() } else { part.designator.clone() };
         let listed = part.listed.map(|i| &self.found.list[i]);
         let what = match &t.own {
-            Some(own) if !own.fitted => format!("not fitted on the old board: {}", first_of(&[&own.listed.value, &own.listed.mpn, "no value given"])),
+            Some(own) if !own.fitted => {
+                format!("not fitted on the old board: {}", first_of(&[&own.listed.value, &own.listed.mpn, "no value given"]))
+            }
             Some(_) => listed.map_or(String::new(), |l| first_of(&[&l.value, &l.mpn, &l.lcsc, &l.footprint])),
             None => t.def.brief.clone(),
         };
@@ -396,36 +407,51 @@ impl Sheet<'_> {
         if part.turnable {
             out.push("QUESTION: does it stand this way round? Its pads look the same after a turn.".to_string());
         }
-        if part.listed.is_none() && self.library.types[part.ty].own.is_none() {
+        if part.side_assumed {
+            out.push("QUESTION: does it stand on the component side? Its holes look the same from both.".to_string());
+        }
+        if part.by_pads && self.def(p).class != PartClass::TestPoint {
             out.push("ASSUMED from its pads alone: it is on no list.".to_string());
         }
         out
     }
 
-    /// Everything that hangs on one pin of a chip.
-    fn wire(&self, p: usize, pin: usize, net: usize, state: &mut Written, lines: &mut Vec<String>) {
+    /// Everything that hangs on one pin of a chip. `own` are the parts that belong
+    /// to the chip.
+    fn wire(&self, at: (usize, usize), net: usize, own: &[usize], state: &mut Written, lines: &mut Vec<String>) {
         let n = &self.wiring.nets[net];
+        let pin = self.pin(at.0, at.1);
+        let next = |q: &usize| self.passes(*q).is_some() && !state.parts.contains(q);
         if let Some(name) = &n.name {
-            lines.push(format!("{} -- {name}", self.pin(p, pin)));
-            return;
+            let hanging = own.iter().copied().filter(next).find(|q| n.kind == Kind::Signal && self.wiring.of[*q].contains(&Some(net)));
+            let Some(q) = hanging else { return lines.push(format!("{pin} -- {name}")) };
+            let mut chain = self.chain(q, state);
+            if chain.items.front() == Some(name) {
+                chain.items.push_front(pin);
+            } else if chain.items.back() == Some(name) {
+                chain.items.push_back(pin);
+            } else {
+                lines.push(format!("{pin} -- {name}"));
+            }
+            return lines.push(chain.text());
         }
         if !state.nets.insert(net) {
             return;
         }
-        let Some((q, other)) = n.pins.iter().copied().find(|x| *x != (p, pin)) else { return };
+        let Some((q, other)) = n.pins.iter().copied().find(|x| *x != at) else { return };
         if self.passes(q).is_some() && !state.parts.contains(&q) {
             state.nets.remove(&net);
-            lines.push(self.chain(q, state));
+            lines.push(self.chain(q, state).text());
         } else {
-            lines.push(format!("{} -- {}", self.pin(p, pin), self.pin(q, other)));
+            lines.push(format!("{pin} -- {}", self.pin(q, other)));
         }
     }
 
     /// A row of parts from one named net or pin to the next.
-    fn chain(&self, p: usize, state: &mut Written) -> String {
+    fn chain(&self, p: usize, state: &mut Written) -> Chain {
         let mut items: VecDeque<String> = VecDeque::from([self.instance(p)]);
         state.parts.insert(p);
-        let mut own = vec![p];
+        let mut own = VecDeque::from([p]);
         for forward in [false, true] {
             let mut at = p;
             loop {
@@ -445,7 +471,11 @@ impl Sheet<'_> {
                 if entered == Some(other) && !state.parts.contains(&q) {
                     put(self.instance(q));
                     state.parts.insert(q);
-                    own.push(q);
+                    if forward {
+                        own.push_back(q)
+                    } else {
+                        own.push_front(q)
+                    }
                     at = q;
                 } else {
                     put(self.pin(q, other));
@@ -453,11 +483,8 @@ impl Sheet<'_> {
                 }
             }
         }
-        own.sort_unstable();
         state.order.extend(own.iter().copied());
-        let text = Vec::from(items).join(" -- ");
-        let notes: Vec<String> = own.iter().flat_map(|p| self.remark(*p)).collect();
-        if notes.is_empty() { text } else { format!("{text}    // {}", notes.join("; ")) }
+        Chain { items, notes: own.iter().filter_map(|p| self.remark(*p)).collect() }
     }
 
     /// What has to be said about a part in a chain.
@@ -468,10 +495,13 @@ impl Sheet<'_> {
         if part.turnable {
             return Some(format!("QUESTION: which way round does {name} stand?"));
         }
+        if part.side_assumed {
+            return Some(format!("QUESTION: does {name} stand on the component side?"));
+        }
         if t.own.as_ref().is_some_and(|o| !o.fitted) {
             return Some(format!("{name} is not fitted"));
         }
-        if part.designator.is_empty() && t.own.is_none() {
+        if part.by_pads {
             return Some(format!("ASSUMED: {name} is on no list"));
         }
         None
@@ -493,7 +523,11 @@ impl Sheet<'_> {
 
     fn scenario(&self, out: &mut String) {
         let Some(supply) = self.expected() else { return };
-        let what = if self.firmware { "Runs the image that came with the files." } else { "Only the supplies: there was no firmware with the files." };
+        let what = if self.firmware {
+            "Runs the image that came with the files."
+        } else {
+            "Only the supplies: there was no firmware with the files."
+        };
         let _ = write!(out, "\n// ASSUMED: {what} What the device should do is for you to add.\nscenario runs for 2s {{\n{supply}}}\n");
     }
 
@@ -502,7 +536,8 @@ impl Sheet<'_> {
         self.usb()?;
         let mut out = String::new();
         for (n, net) in self.wiring.nets.iter().enumerate() {
-            let regulated = net.pins.iter().find(|(p, pin)| self.def(*p).pins[*pin].kind == PinKind::PowerOut && self.wiring.of[*p][*pin] == Some(n));
+            let regulated =
+                net.pins.iter().find(|(p, pin)| self.def(*p).pins[*pin].kind == PinKind::PowerOut && self.wiring.of[*p][*pin] == Some(n));
             let Some((p, pin)) = regulated else { continue };
             let (Some(name), Some(r)) = (&net.name, self.def(*p).pins[*pin].operating) else { continue };
             // Loads pull a little.
@@ -538,7 +573,8 @@ impl Sheet<'_> {
         for t in &self.texts {
             let rot = if t.rot == 0.0 { String::new() } else { format!(" rot {}", deg(t.rot)) };
             let text = t.text.replace('\\', "\\\\").replace('"', "\\\"");
-            let _ = writeln!(out, "        text \"{text}\" at {} {}{rot}", mm(t.at.0 - b.min.0), mm(t.at.1 - b.min.1));
+            let doubt = if t.sure { "" } else { "    // ASSUMED: read from the drawing of its letters" };
+            let _ = writeln!(out, "        text \"{text}\" at {} {}{rot}{doubt}", mm(t.at.0 - b.min.0), mm(t.at.1 - b.min.1));
         }
         out.push_str("    }\n");
     }
@@ -582,6 +618,19 @@ impl Sheet<'_> {
         for h in left {
             let _ = writeln!(out, "        hole \"{}\" at {} {}", h.size, mm(h.at.0 - b.min.0), mm(h.at.1 - b.min.1));
         }
+    }
+}
+
+/// Parts, pins and nets in a row, and what has to be said about them.
+struct Chain {
+    items: VecDeque<String>,
+    notes: Vec<String>,
+}
+
+impl Chain {
+    fn text(self) -> String {
+        let text = Vec::from(self.items).join(" -- ");
+        if self.notes.is_empty() { text } else { format!("{text}    // {}", self.notes.join("; ")) }
     }
 }
 

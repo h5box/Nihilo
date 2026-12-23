@@ -204,6 +204,10 @@ fn rounded(ring: &[Point], r: Rect) -> Option<f64> {
     // Of each line towards the other: bulges and notches both count.
     let ideal = ideal.polygon(0.002);
     let near = |line: &[Point], other: &[Point]| line.iter().all(|p| to_ring(*p, other) <= FIT_MM);
+    // The area of a circle in many corners is a little small; people choose round
+    // numbers.
+    let round = (corner * 20.0).round() / 20.0;
+    let corner = if (round - corner).abs() < 0.01 { round } else { corner };
     (near(ring, &ideal) && near(&ideal, ring)).then_some(corner)
 }
 

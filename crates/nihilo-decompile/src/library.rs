@@ -4,9 +4,9 @@
 use crate::tables::Listed;
 use crate::values;
 use nihilo_ir::{Diags, Footprint, PartClass, PartDef, Sourcing};
+pub use nihilo_lang::ParamInfo;
 use nihilo_lang::parser::{Arg, StmtKind, parse};
 use nihilo_lang::{PartInfo, Project, describe};
-pub use nihilo_lang::ParamInfo;
 use std::collections::BTreeMap;
 
 pub struct Library {

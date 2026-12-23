@@ -1,0 +1,99 @@
+//! Whether a recovered project is the device that the files were made of.
+
+use super::layout::real;
+use nihilo_decompile::Recovered;
+use nihilo_ir::{Design, Diags, Layer, Layout, PlacementHint};
+use nihilo_lang::{Compiled, Package, Project, compile};
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Compiles a recovered project without a detour over the disk.
+pub fn compiled(found: &Recovered) -> Compiled {
+    let mut project = Project::detached();
+    let mut packages: BTreeMap<String, Package> = BTreeMap::new();
+    for (path, data) in &found.project {
+        let text = || String::from_utf8(data.clone()).expect("sources are text");
+        if path == "hw/main.nhl" {
+            project.overlay.insert(path.clone(), text());
+        } else if let Some((package, file)) = path.strip_prefix("packages/").and_then(|p| p.rsplit_once('/')) {
+            let p = packages.entry(package.into()).or_insert_with(|| Package { path: package.into(), files: BTreeMap::new() });
+            p.files.insert(file.into(), Cow::Owned(data.clone()));
+        }
+    }
+    packages.into_values().for_each(|p| project.registry.insert(p));
+    compile(&project)
+}
+
+pub fn text(found: &Recovered, path: &str) -> String {
+    let file = found.project.iter().find(|(n, _)| n == path).unwrap_or_else(|| panic!("no {path}"));
+    String::from_utf8(file.1.clone()).expect("sources are text")
+}
+
+pub fn rendered(d: &Diags) -> String {
+    d.render(&BTreeMap::new())
+}
+
+/// Where the source puts a part.
+pub fn place(design: &Design, part: usize) -> Option<(f64, f64, f64, Layer)> {
+    let layer = if design.is_below(part) { Layer::Bottom } else { Layer::Top };
+    design.parts[part].hints.iter().find_map(|h| match h {
+        PlacementHint::At { x_mm, y_mm, rot_deg } => Some((*x_mm, *y_mm, *rot_deg, layer)),
+        _ => None,
+    })
+}
+
+/// The first thing in which two devices differ: parts by type, value, product,
+/// place and angle, wires, outline, holes.
+pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
+    let (ours, theirs) = (real(old), real(new));
+    if let Some(p) = new.parts.iter().find(|p| p.inferred.is_some()) {
+        return Some(format!("{} was added", p.path));
+    }
+    if ours.len() != theirs.len() {
+        return Some(format!("{} parts became {}", ours.len(), theirs.len()));
+    }
+    let mut twin: BTreeMap<usize, usize> = BTreeMap::new();
+    for part in ours {
+        let p = layout.placement(part).expect("every part is placed");
+        let name = &old.parts[part].path;
+        let near = |q: &&usize| {
+            place(new, **q).is_some_and(|(x, y, _, layer)| (x - p.x_mm).abs() < 0.01 && (y - p.y_mm).abs() < 0.01 && layer == p.layer)
+        };
+        let Some(q) = theirs.iter().find(near).copied() else { return Some(format!("nothing at the place of {name}: {p:?}")) };
+        let (a, b) = (&old.parts[part], &new.parts[q]);
+        if old.def(part).name != new.def(q).name {
+            return Some(format!("{name} is a {}, not a {}", old.def(part).name, new.def(q).name));
+        }
+        if a.source.lcsc != b.source.lcsc || a.source.mpn != b.source.mpn || a.value != b.value || a.footprint != b.footprint {
+            return Some(format!("{name}: {:?} {:?} became {:?} {:?}", a.value, a.source.lcsc, b.value, b.source.lcsc));
+        }
+        let turned = (place(new, q).unwrap().2 - p.rot_deg + 180.0).rem_euclid(360.0) - 180.0;
+        if turned.abs() > 0.1 && old.def(part).name != "TestPoint" {
+            return Some(format!("{name} is turned by {turned} degrees"));
+        }
+        twin.insert(part, q);
+    }
+    let wires = |d: &Design, name: &dyn Fn(usize) -> Option<usize>| {
+        let own = d.nets.iter().map(|n| n.pins.iter().filter_map(|r| Some((name(r.part)?, r.pin))).collect::<BTreeSet<_>>());
+        own.filter(|s| s.len() > 1).collect::<BTreeSet<_>>()
+    };
+    let (a, b) = (wires(old, &|p| twin.get(&p).copied()), wires(new, &|p| twin.values().any(|q| *q == p).then_some(p)));
+    if let Some(net) = a.symmetric_difference(&b).next() {
+        let pins: Vec<String> = net.iter().map(|(p, pin)| format!("{}.{}", new.parts[*p].path, new.def(*p).pins[*pin].name)).collect();
+        return Some(format!("the wire {} is on one side only", pins.join(" ")));
+    }
+    let (x, y) = (&old.board, &new.board);
+    if (x.width_mm - y.width_mm).abs() > 0.01 || (x.height_mm - y.height_mm).abs() > 0.01 || (x.corner_mm - y.corner_mm).abs() > 0.05 {
+        return Some(format!(
+            "the outline {} x {} corner {} became {} x {} corner {}",
+            x.width_mm, x.height_mm, x.corner_mm, y.width_mm, y.height_mm, y.corner_mm
+        ));
+    }
+    let same = |a: &nihilo_ir::BoardHole, b: &nihilo_ir::BoardHole| {
+        (a.x_mm - b.x_mm).abs() < 0.01 && (a.y_mm - b.y_mm).abs() < 0.01 && a.drill_mm == b.drill_mm
+    };
+    if x.holes.len() != y.holes.len() || !x.holes.iter().all(|a| y.holes.iter().any(|b| same(a, b))) {
+        return Some(format!("the holes {:?} became {:?}", x.holes, y.holes));
+    }
+    None
+}

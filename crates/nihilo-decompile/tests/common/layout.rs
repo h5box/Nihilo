@@ -44,10 +44,13 @@ pub struct Wish {
 /// Places and routes a design on a board as large as it needs.
 pub fn lay_out(mut design: Design, wish: &Wish) -> (Design, Layout) {
     let mut dice = Dice::new(wish.seed);
-    let room: f64 = real(&design).iter().map(|p| {
-        let r = design.footprint(*p).courtyard;
-        (r.x1 - r.x0 + 1.0) * (r.y1 - r.y0 + 1.0)
-    }).sum();
+    let room: f64 = real(&design)
+        .iter()
+        .map(|p| {
+            let r = design.footprint(*p).courtyard;
+            (r.x1 - r.x0 + 1.0) * (r.y1 - r.y0 + 1.0)
+        })
+        .sum();
     let mut side = (room * 2.2).sqrt().max(20.0);
     loop {
         design.board.width_mm = (side * 2.4).round() / 2.0;
@@ -73,9 +76,11 @@ pub fn real(design: &Design) -> Vec<usize> {
 
 fn screws(design: &Design) -> Vec<BoardHole> {
     let (w, h, i) = (design.board.width_mm, design.board.height_mm, 3.5);
-    let mut out: Vec<BoardHole> =
-        [(i, i), (w - i, i), (w - i, h - i), (i, h - i)].iter().map(|(x, y)| BoardHole { x_mm: *x, y_mm: *y, drill_mm: 2.7, keepout_mm: 5.4 }).collect();
-    out.push(BoardHole { x_mm: w / 2.0 + 0.37, y_mm: h - 3.0, drill_mm: 3.2, keepout_mm: 6.4 });
+    let mut out: Vec<BoardHole> = [(i, i), (w - i, i), (w - i, h - i), (i, h - i)]
+        .iter()
+        .map(|(x, y)| BoardHole { x_mm: *x, y_mm: *y, thread_mm: 2.5, drill_mm: 2.7, keepout_mm: 5.4 })
+        .collect();
+    out.push(BoardHole { x_mm: w / 2.0 + 0.37, y_mm: h - 3.0, thread_mm: 3.0, drill_mm: 3.2, keepout_mm: 6.4 });
     out
 }
 

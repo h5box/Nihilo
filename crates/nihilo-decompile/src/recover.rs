@@ -7,12 +7,13 @@ use crate::geometry::distance;
 use crate::intake::{File, Kind};
 use crate::library::Library;
 use crate::outline::Outline;
+use crate::packages;
 use crate::parts::{self, Found, own::pin_name, some};
-use crate::source::{self, Look, ScrewHole, Sheet};
+use crate::silk::{self, Writing};
+use crate::source::{self, Look, ScrewHole, Sheet, Text};
 use crate::tables;
 use crate::wiring;
-use crate::packages;
-use nihilo_ir::{Design, Diag, Diags, Severity};
+use nihilo_ir::{Design, Diag, Diags, Layer, Severity};
 use nihilo_lang::{Package, Project, Registry, compile};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -27,13 +28,15 @@ pub fn project(files: &[File], registry: &Registry, notes: &mut Diags) -> Result
     let mut base = Project::detached();
     base.registry = registry.clone();
     let mut library = Library::new(&base, notes);
-    let found = parts::find(&board, tables::read(files, notes), &mut library, notes);
+    let writings = writings(&board);
+    let found = parts::find(&board, tables::read(files, notes), &writings, &mut library, notes);
+    strangers(&found, &library, notes);
     let wiring = wiring::wire(&board, &found, &library, notes);
     let image = firmware::find(files, notes);
     let title = title(&board, files);
     let mut sheet = Sheet {
         holes: screw_holes(&board, &found, notes),
-        texts: Vec::new(),
+        texts: texts(&writings, &found, notes),
         look: look(files),
         names: source::names(&found, &library),
         firmware: image.is_some(),
@@ -81,6 +84,20 @@ pub fn project(files: &[File], registry: &Registry, notes: &mut Diags) -> Result
 fn manifest(name: &str, firmware: bool) -> String {
     let line = if firmware { format!("firmware = [\"{FIRMWARE}\"]\n") } else { String::new() };
     format!("[device]\nname = \"{name}\"\nversion = \"0.1.0\"\nhardware = \"{MAIN}\"\n{line}")
+}
+
+/// Asks for the meaning of what the registry does not know.
+fn strangers(found: &Found, library: &Library, notes: &mut Diags) {
+    let own = found.parts.iter().filter(|p| library.types[p.ty].own.as_ref().is_some_and(|o| o.fitted));
+    let names: Vec<&str> =
+        own.map(|p| if p.designator.is_empty() { library.types[p.ty].def.name.as_str() } else { &p.designator }).collect();
+    let (are, their) = match names.len() {
+        0 => return,
+        1 => ("is not in the registry and got a package of its", "its"),
+        _ => ("are not in the registry and got packages of their", "their"),
+    };
+    let text = format!("{} {are} own; what {their} pins do is for you to say", some(&names));
+    notes.push(Diag::warning("D012", text).about(names[0]).help("answer the questions in packages/*/package.nhl from the data sheets"));
 }
 
 /// Files of every new type in use, by the path of its package.
@@ -152,6 +169,51 @@ fn difference(design: &Design, sheet: &Sheet) -> Option<String> {
     None
 }
 
+/// What is written on both sides.
+fn writings(board: &Board) -> Vec<Writing> {
+    let of = |side: Layer| board.layers.silk[side as usize].iter().flat_map(move |i| silk::read(i, side));
+    Layer::ALL.into_iter().flat_map(of).collect()
+}
+
+/// Texts of the board itself: neither designators nor values.
+fn texts(writings: &[Writing], found: &Found, notes: &mut Diags) -> Vec<Text> {
+    let same = |a: &str, b: &str| a.eq_ignore_ascii_case(b);
+    let of_part = |w: &Writing| {
+        let name = silk::designator(w);
+        let known = |d: &str| same(d, &w.text) || name.as_deref().is_some_and(|n| same(d, n));
+        found.parts.iter().any(|p| known(&p.designator))
+            || found.list.iter().any(|l| known(&l.designator) || same(&l.value, &w.text) || same(&l.footprint, &w.text))
+            // Of a part that was not found.
+            || !w.exact && name.is_some()
+    };
+    let mut out = Vec::new();
+    let mut below: Vec<&str> = Vec::new();
+    for w in writings.iter().filter(|w| !of_part(w)) {
+        if w.layer == Layer::Bottom {
+            below.push(&w.text);
+        } else {
+            out.push(Text { text: w.text.clone(), at: w.at, rot: w.rot, sure: w.exact });
+        }
+    }
+    if !below.is_empty() {
+        let text = format!("the solder side says {}, which the language has no word for", quoted(&below));
+        notes.push(Diag::warning("D020", text).help("`text` prints on the component side; give the text a place there if it matters"));
+    }
+    let unsure: Vec<&str> = out.iter().filter(|t| !t.sure).map(|t| t.text.as_str()).collect();
+    if !unsure.is_empty() {
+        let text = format!("the silkscreen was read as {}; its letters are not ours", quoted(&unsure));
+        notes.push(Diag::note("D020", text).help("compare these texts with the old board"));
+    }
+    out
+}
+
+/// `"REV A", "24V" and 3 more`
+fn quoted(texts: &[&str]) -> String {
+    let shown: Vec<String> = texts.iter().take(5).map(|t| format!("{t:?}")).collect();
+    let more = texts.len() - shown.len();
+    if more == 0 { shown.join(", ") } else { format!("{} and {more} more", shown.join(", ")) }
+}
+
 /// Holes without copper that no part has: for screws, as far as the language knows
 /// their size.
 fn screw_holes(board: &Board, found: &Found, notes: &mut Diags) -> Vec<ScrewHole> {
@@ -169,7 +231,11 @@ fn screw_holes(board: &Board, found: &Found, notes: &mut Diags) -> Vec<ScrewHole
         let nearest = SIZES.iter().min_by(|a, b| (a.1 - h.diameter).abs().total_cmp(&(b.1 - h.diameter).abs())).expect("three sizes");
         let off = (nearest.1 - h.diameter).abs();
         if distance(h.from, h.to) > 0.01 || off > 0.35 {
-            let size = if distance(h.from, h.to) > 0.01 { format!("slot of {:.2} mm", h.diameter) } else { format!("hole of {:.2} mm", h.diameter) };
+            let size = if distance(h.from, h.to) > 0.01 {
+                format!("slot of {:.2} mm", h.diameter)
+            } else {
+                format!("hole of {:.2} mm", h.diameter)
+            };
             let text = format!("the {size} at {shown} has no counterpart in the language and is left out");
             notes.push(Diag::warning("D008", text).help("`hole` knows M2, M2.5 and M3"));
             continue;
@@ -195,9 +261,13 @@ fn is_screw_hole(board: &Board, i: usize, plated: Option<bool>) -> bool {
 fn look(files: &[File]) -> Look {
     let mut out = Look::default();
     for f in files.iter().filter(|f| f.kind == Kind::Job) {
-        let after = |key: &str| f.text.find(&format!("\"{key}\"")).map(|i| f.text[i + key.len() + 2..].trim_start_matches([':', ' ', '\t', '\r', '\n']));
-        let word = |key: &str| after(key).and_then(|t| t.strip_prefix('"')).and_then(|t| t.split('"').next()).unwrap_or("").to_ascii_lowercase();
-        let thickness = after("BoardThickness").and_then(|t| t.split(|c: char| !c.is_ascii_digit() && c != '.').next()?.parse::<f64>().ok());
+        let after = |key: &str| {
+            f.text.find(&format!("\"{key}\"")).map(|i| f.text[i + key.len() + 2..].trim_start_matches([':', ' ', '\t', '\r', '\n']))
+        };
+        let word =
+            |key: &str| after(key).and_then(|t| t.strip_prefix('"')).and_then(|t| t.split('"').next()).unwrap_or("").to_ascii_lowercase();
+        let thickness =
+            after("BoardThickness").and_then(|t| t.split(|c: char| !c.is_ascii_digit() && c != '.').next()?.parse::<f64>().ok());
         out.thickness = thickness.filter(|t| (0.4..=3.2).contains(t));
         out.finish = match word("Finish") {
             w if w.contains("enig") => Some("enig"),

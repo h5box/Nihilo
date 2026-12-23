@@ -36,9 +36,6 @@ pub struct Fit {
 }
 
 impl Fit {
-    pub fn placement(&self) -> Placement {
-        Placement { part: 0, x_mm: self.at.0, y_mm: self.at.1, rot_deg: self.rot, layer: self.layer }
-    }
     /// The pads in ascending order: two poses with the same ones exclude each other.
     pub fn ground(&self) -> Vec<usize> {
         let mut out: Vec<usize> = self.lands.iter().flatten().copied().collect();

@@ -2,7 +2,7 @@
 
 use crate::excellon::Hole;
 use crate::locate::Locator;
-use nihilo_geom::{Point, area, grow};
+use nihilo_geom::{Point, grow};
 use nihilo_ir::{Layer, Polygon};
 
 /// Narrowest copper that a factory makes (docs/FAB.md, "Rules"). What is narrower
@@ -23,7 +23,6 @@ pub struct Nets {
 
 #[derive(Default)]
 struct Side {
-    pieces: Vec<Polygon>,
     net: Vec<usize>,
     locator: Locator,
 }
@@ -75,22 +74,6 @@ impl Nets {
         nets.sort_unstable();
         nets.dedup();
         nets
-    }
-
-    /// Copper of every net in square millimetres.
-    pub fn areas(&self) -> Vec<f64> {
-        let mut out = vec![0.0; self.count];
-        for side in &self.sides {
-            for (piece, net) in side.pieces.iter().zip(&side.net) {
-                out[*net] += area(std::slice::from_ref(piece));
-            }
-        }
-        out
-    }
-
-    pub fn pieces(&self, layer: Layer) -> impl Iterator<Item = (&Polygon, usize)> {
-        let side = &self.sides[layer as usize];
-        side.pieces.iter().zip(side.net.iter().copied())
     }
 }
 

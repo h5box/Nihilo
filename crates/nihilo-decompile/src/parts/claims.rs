@@ -108,7 +108,8 @@ impl Finder<'_> {
             fit: fit.clone(),
             certain: true,
             turnable: false,
-            differs: None,
+            side_assumed: false,
+            by_pads: false,
         }
     }
 

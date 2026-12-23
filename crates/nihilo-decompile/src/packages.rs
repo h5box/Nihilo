@@ -119,7 +119,9 @@ fn comment(out: &mut String, t: &Type, own: &Own) {
         let _ = writeln!(out, "// The lists say: {told}.");
     }
     if own.counted && t.def.pins.len() > 2 {
-        out.push_str("// The files do not number the pads; they are counted here, counter-clockwise from\n// the upper left or along the row.\n");
+        out.push_str(
+            "// The files do not number the pads; they are counted here, counter-clockwise from\n// the upper left or along the row.\n",
+        );
     }
     if !own.approximate.is_empty() {
         let _ = writeln!(

@@ -72,16 +72,16 @@ fn elf(data: &[u8]) -> Result<Vec<u8>, String> {
         let bytes = data.get(at..at.saturating_add(n)).ok_or_else(cut)?;
         Ok(bytes.iter().rev().fold(0, |v, b| v << 8 | u64::from(*b)))
     };
-    let (table, size, count) = if wide {
-        (number(0x20, 8)?, number(0x36, 2)?, number(0x38, 2)?)
-    } else {
-        (number(0x1c, 4)?, number(0x2a, 2)?, number(0x2c, 2)?)
-    };
+    let (table, size, count) =
+        if wide { (number(0x20, 8)?, number(0x36, 2)?, number(0x38, 2)?) } else { (number(0x1c, 4)?, number(0x2a, 2)?, number(0x2c, 2)?) };
     let mut pieces = Vec::new();
     for i in 0..count {
         let at = usize::try_from(table.saturating_add(i * size)).map_err(|_| cut())?;
-        let (offset, address, length) =
-            if wide { (number(at + 8, 8)?, number(at + 24, 8)?, number(at + 32, 8)?) } else { (number(at + 4, 4)?, number(at + 12, 4)?, number(at + 16, 4)?) };
+        let (offset, address, length) = if wide {
+            (number(at + 8, 8)?, number(at + 24, 8)?, number(at + 32, 8)?)
+        } else {
+            (number(at + 4, 4)?, number(at + 12, 4)?, number(at + 16, 4)?)
+        };
         const LOAD: u64 = 1;
         if number(at, 4)? != LOAD || length == 0 {
             continue;
