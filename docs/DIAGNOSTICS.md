@@ -424,7 +424,7 @@ The message names the place, the help says what to change and by how much. The r
 - `wall`, `gap`, `above`, `below` or `corner` in `enclosure` leave too little for the printer
   or for what stands there.
 - The lid is too low for a screw of a usual length to hold in it, or for the opening of a
-  plug. `above` raises it.
+  plug: `above` raises it. Or the floor is too thin for the heads of the screws.
 - The holes of the board are for two kinds of screw, or so close to each other that the heads
   do not fit side by side.
 - An opening would cut through a screw post, break the edge or a corner of the case, or leave
