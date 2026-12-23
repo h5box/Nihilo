@@ -17,7 +17,9 @@ use search::{Plan, Search};
 pub fn place(d: &Design, seed: u64) -> Result<Vec<Placement>, Diags> {
     let m = Model::new(d);
     let mut s = Search::new(&m, Random::new(seed));
-    s.anneal(&Plan { stages: 100, steps: 400, hot: 25.0, cold: 0.05, strict: (4.0, 200.0), raster: 4.0 });
+    let plan = Plan { stages: 100, steps: 200, hot: 25.0, cold: 0.05, strict: (4.0, 200.0), raster: 4.0 };
+    s.anneal(&plan);
+    s.settle(&plan);
     let c = s.now.total();
     if std::env::var("LAB").is_ok() {
         eprintln!("hard {:.3} soft {:.1}", c.hard, c.soft);

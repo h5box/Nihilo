@@ -306,6 +306,6 @@ pub fn recipes() -> Vec<Recipe> {
             ..r()
         },
         Recipe { name: "loads", outputs: 6, density: 0.45, supply: Supply::Bench, aspect: 2.2, ..r() },
-        Recipe { name: "sensor-pair", chips: 2, sensors: 2, buzzer: true, display: true, density: 0.35, screws: true, corner: 2.0, ..r() },
+        Recipe { name: "sensor-pair", chips: 2, sensors: 2, buzzer: true, display: true, density: 0.22, screws: true, corner: 2.0, ..r() },
     ]
 }

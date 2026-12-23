@@ -10,6 +10,8 @@ use nihilo_geom::Point;
 pub const TOUCH_MM: f64 = 0.1;
 /// Less than this is rounding.
 const ROUNDING_MM: f64 = 1e-6;
+/// By less than this no wish is missed.
+const EXACT_MM: f64 = 0.0005;
 /// Per millimetre that is missing of the wished gap.
 const TIGHT: f64 = 1.0;
 /// Two small parts in line.
@@ -18,6 +20,8 @@ const ROW: f64 = 0.8;
 const ROW_WIDTH_MM: f64 = 0.5;
 /// Per millimetre by which letters are covered.
 pub const UNREADABLE: f64 = 6.0;
+/// Per millimetre by which a body reaches over the edge of the board.
+pub const OVERHANG: f64 = 5.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Cost {
@@ -92,6 +96,12 @@ impl<'m, 'd> Arrangement<'m, 'd> {
             c += *t;
         }
         c
+    }
+
+    /// What an item contributes to clashes and missed wishes.
+    pub fn trouble(&self, i: usize) -> f64 {
+        let row = &self.pairs[i * self.poses.len()..][..self.poses.len()];
+        row.iter().map(|c| c.hard).sum::<f64>() + self.m.ties_of[i].iter().map(|t| self.ties[*t].hard).sum::<f64>()
     }
 
     /// Puts items elsewhere if that costs at most `limit` more, where a hard
@@ -248,7 +258,7 @@ impl<'m, 'd> Arrangement<'m, 'd> {
 
     pub fn tie(&self, t: usize) -> Cost {
         let tie = &self.m.ties[t];
-        let hard = |missing: f64| Cost { hard: if missing > ROUNDING_MM { missing } else { 0.0 }, soft: 0.0 };
+        let hard = |missing: f64| Cost { hard: if missing > EXACT_MM { missing } else { 0.0 }, soft: 0.0 };
         match &tie.kind {
             TieKind::Reach { from, to, limit } => hard(self.closest((tie.a, from), (tie.b, to), |a, b| straight(a.at, b.at)) - limit),
             TieKind::Close { limit } => hard(self.yard_gap(tie.a, tie.b) - limit),

@@ -549,32 +549,31 @@ impl Board {
         out - corner
     }
 
-    /// How deep an item stands in screws and beyond the edge.
+    /// What it costs that an item stands in screws and beyond the edge.
     pub fn cost(&self, item: &Item, s: &Stance, p: &Pose) -> Cost {
         const ROUNDING: f64 = 1e-6;
-        let mut sum = 0.0;
-        let mut add = |deep: f64| sum += if deep > ROUNDING { deep + TOUCH_MM } else { 0.0 };
+        let deepest = |blocks: &mut dyn Iterator<Item = &Block>, depth: &dyn Fn(&Block) -> f64| {
+            let most = blocks.map(|b| depth(&b.shifted(p.x, p.y))).fold(0.0, f64::max);
+            if most > ROUNDING { most + TOUCH_MM } else { 0.0 }
+        };
+        let floor = if item.part.is_none() { &s.dark } else { &s.floor };
         let hull = s.hull.shifted(p.x, p.y);
+        let (mut sum, mut overhang) = (0.0, 0.0);
         for (centre, radius) in &self.screws {
             if hull.gap_to(*centre) < *radius {
-                let taken = s.floor.iter().chain(if item.part.is_none() { &s.dark[..] } else { &[] }).flatten().chain(&s.body);
-                let deepest = taken.map(|b| radius - b.shifted(p.x, p.y).gap_to(*centre)).fold(0.0, f64::max);
-                add(deepest);
+                sum += deepest(&mut floor.iter().flatten().chain(&s.body), &|b| radius - b.gap_to(*centre));
             }
         }
         if item.reaches_out {
-            add(s.copper.iter().map(|b| self.beyond(&b.shifted(p.x, p.y), self.edge)).fold(0.0, f64::max));
+            sum += deepest(&mut s.copper.iter(), &|b| self.beyond(b, self.edge));
         } else if self.beyond(&hull, EXCESS_MM) > 0.0 {
-            let floor = if item.part.is_none() { &s.dark } else { &s.floor };
-            add(floor.iter().flatten().map(|b| self.beyond(&b.shifted(p.x, p.y), EXCESS_MM)).fold(0.0, f64::max));
-            if self.enclosed {
-                add(s.body.iter().map(|b| self.beyond(&b.shifted(p.x, p.y), 0.0)).fold(0.0, f64::max));
-            }
+            sum += deepest(&mut floor.iter().flatten(), &|b| self.beyond(b, EXCESS_MM));
+            let out = deepest(&mut s.body.iter(), &|b| self.beyond(b, 0.0));
+            if self.enclosed { sum += out } else { overhang = out }
         }
-        if item.part.is_none() {
-            Cost { hard: 0.0, soft: s.cost + super::cost::UNREADABLE * sum }
-        } else {
-            Cost { hard: sum, soft: s.cost }
+        match item.part {
+            Some(_) => Cost { hard: sum, soft: s.cost + super::cost::OVERHANG * overhang },
+            None => Cost { hard: 0.0, soft: s.cost + super::cost::UNREADABLE * sum },
         }
     }
 }

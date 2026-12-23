@@ -80,6 +80,52 @@ impl<'m, 'd> Search<'m, 'd> {
         }
     }
 
+    /// Looks for a better place for everything that is in trouble: all over the
+    /// board, then around where it stands on a finer raster. Returns whether
+    /// none is left.
+    pub fn settle(&mut self, plan: &Plan) -> bool {
+        const FINER: f64 = 5.0;
+        const AROUND_MM: f64 = 0.6;
+        const ROUNDS: usize = 4;
+        for _ in 0..ROUNDS {
+            let mut bad: Vec<usize> = self.loose.iter().copied().filter(|i| self.now.trouble(*i) > 0.0).collect();
+            if bad.is_empty() {
+                return true;
+            }
+            // The smallest finds a place first.
+            bad.sort_by(|a, b| self.size(*a).total_cmp(&self.size(*b)).then(a.cmp(b)));
+            for i in bad {
+                let b = &self.now.m.board;
+                self.scan(i, (0.0, 0.0), (b.width, b.height), plan.raster.min(2.0), plan.strict.1);
+                let p = self.now.poses[i];
+                let (from, to) = ((p.x - AROUND_MM, p.y - AROUND_MM), (p.x + AROUND_MM, p.y + AROUND_MM));
+                self.scan(i, from, to, plan.raster * FINER, plan.strict.1);
+            }
+        }
+        self.loose.iter().all(|i| self.now.trouble(*i) == 0.0)
+    }
+
+    fn size(&self, i: usize) -> f64 {
+        let hull = &self.now.m.items[i].stances[0].hull;
+        hull.width() * hull.height()
+    }
+
+    /// Moves an item to the best place in an area.
+    fn scan(&mut self, i: usize, from: (f64, f64), to: (f64, f64), raster: f64, strict: f64) {
+        const BETTER: f64 = -1e-6;
+        let steps = |a: f64, b: f64| ((b - a) * raster).round() as usize;
+        for row in 0..=steps(from.1, to.1) {
+            for column in 0..=steps(from.0, to.0) {
+                for turn in 0..4 {
+                    let (x, y) = (from.0 + column as f64 / raster, from.1 + row as f64 / raster);
+                    let mut moves = vec![(i, self.placed(i, x, y, turn, raster))];
+                    self.with_letters(&mut moves);
+                    self.now.step(&moves, strict, BETTER);
+                }
+            }
+        }
+    }
+
     fn propose(&mut self, range: f64, raster: f64) -> Moves {
         let i = self.loose[self.random.below(self.loose.len())];
         if matches!(self.now.m.items[i].freedom, Freedom::Beside(_)) {
