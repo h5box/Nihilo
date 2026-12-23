@@ -20,8 +20,6 @@ pub fn find_part(d: &Design, arg: &Arg) -> Result<PartId, Diag> {
     })
 }
 
-/// Accepts a net name (`V3V3`), a function label (`led`, `bus.sda`) or a pin
-/// (`mcu.VDD`).
 pub fn find_net(d: &Design, arg: &Arg) -> Result<NetId, Diag> {
     let name = match &arg.value {
         Value::Path(p) => p.dotted(),
@@ -29,21 +27,7 @@ pub fn find_net(d: &Design, arg: &Arg) -> Result<NetId, Diag> {
         _ => None,
     }
     .ok_or_else(|| wrong(arg, "a net"))?;
-    let by_label = || {
-        let (label, role) = name.split_once('.').map_or((name.as_str(), None), |(l, r)| (l, Some(r)));
-        let f = d.functions.iter().find(|f| f.label == label)?;
-        let (_, pin) = match role {
-            Some(r) => f.pins.iter().find(|(x, _)| x == r)?,
-            None if f.pins.len() == 1 => &f.pins[0],
-            None => return None,
-        };
-        d.parts[f.part].pins[*pin]
-    };
-    let by_pin = || {
-        let (part, pin) = name.rsplit_once('.')?;
-        d.net_of(d.part_by_path(part)?, pin)
-    };
-    d.net_by_name(&name).or_else(by_label).or_else(by_pin).ok_or_else(|| {
+    d.net_called(&name).ok_or_else(|| {
         let e = Diag::error("E040", format!("there is no net `{name}`")).at(&arg.span);
         match closest(&name, d.nets.iter().map(|n| n.name.as_str())) {
             Some(c) => e.help(format!("did you mean `{c}`?")),

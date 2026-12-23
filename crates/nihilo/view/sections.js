@@ -405,7 +405,20 @@ function chooseRun(i, device = 0) {
   document.querySelectorAll("#does .tabs button").forEach((b, k) => b.setAttribute("aria-selected", String(k === i)));
   put(document.getElementById("run"), runView());
   renew("signals", signalsSection);
-  moveTo(state.time ?? run().seconds);
+  moveTo(firstLook());
+}
+
+/** Where a run is shown first: at its end or, when everything is dark by then, where one
+ *  picture or light was to be seen the longest. */
+function firstLook() {
+  if (!DATA.runs.length) return 0;
+  const { films, lights } = deviceRun();
+  const spans = (at, lit) => at.map((from, i) => ({ from, to: at[i + 1] ?? Infinity, lit: lit(i) })).filter((x) => x.lit);
+  const seen = [
+    ...films.flatMap((film) => spans(film.at, (i) => pictures(film)[i].some((v) => v !== 0))),
+    ...lights.flatMap((l) => spans(l.at, (i) => l.colours[i] !== "#000000"))];
+  if (!seen.length || seen.some((x) => x.to === Infinity)) return run().seconds;
+  return seen.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a)).from;
 }
 
 function runView() {
@@ -432,7 +445,7 @@ function timeline() {
     type: "range", min: 0, max: r.seconds, step: r.seconds / 1000, "aria-label": words("time"),
     on: { input: (e) => (pause(), moveTo(Number(e.target.value))) },
   });
-  slider.value = state.time ?? r.seconds;
+  slider.value = state.time ?? firstLook();
   const clock = el("span", { class: "clock" });
   const button = el("button", { type: "button", class: "play", on: { click: () => (playing ? pause() : play()) } });
   const events = r.events.map((e, i) => ({ ...e, i })).sort((a, b) => a.at - b.at);

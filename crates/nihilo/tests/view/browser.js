@@ -305,6 +305,16 @@ checks.sentences = async (browser) => {
 // ---------------------------------------------------------------------------
 // Waves, pictures of displays
 
+/** The moment at which a page shows its first run. */
+checks.first = async (browser) => {
+  for (const [file, wanted] of job.opens) {
+    const page = await open(browser, file);
+    const [time, slider, step] = await page.evaluate(() => [state.time, Number(document.querySelector(".track input").value), run().seconds / 1000]);
+    if (!near(time, wanted, 1e-9) || !near(slider, wanted, step)) wrong(file, "opens at", time, "with the slider at", slider, "instead of", wanted);
+    await page.context().close();
+  }
+};
+
 /** Unpacked in the page is what was recorded. */
 checks.samples = async (browser) => {
   const page = await open(browser, job.page);
