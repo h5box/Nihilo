@@ -44,8 +44,8 @@
 
 #include "nh_model.h"
 
-/* So many registers with a steady value are remembered; a loop that waits looks
- * at one or two. */
+/* So many registers with a steady value are remembered, and so many that show bytes of the
+ * state; a loop that waits looks at one or two. */
 #define NH_KNOWN 4
 
 typedef struct nh_cpu {
@@ -82,6 +82,11 @@ typedef struct nh_cpu {
         uint64_t until, bytes; /* until: the cycle in which it ends */
         uint32_t address, value;
     } known[NH_KNOWN];
+    uint32_t shows; /* how many of these are true, see nh_core_shows() */
+    struct nh_shown {
+        uint32_t address, bytes;
+        uint32_t from, width;   /* from: where in the state */
+    } shown[NH_KNOWN], showing; /* showing: the _read under way, if it has a width */
 } nh_cpu;
 
 /* Costs in cycles, the same for translated and interpreted code:
@@ -180,10 +185,16 @@ void nh_core_resume(nh_part *p, nh_time delay);
  *
  * nh_core_counts(p, true): this word goes up by one with each cycle of the core, and
  * reading it has no effect, until nh_core_clock(), nh_core_resume() or
- * nh_core_counts(p, false), which any function may call. */
+ * nh_core_counts(p, false), which any function may call.
+ *
+ * nh_core_shows(): the value is what these 1, 2 or 4 bytes of the state hold, the lowest
+ * first, whatever happens to them, and reading it has no effect, until nh_core_hides(), which
+ * any function may call. */
 void nh_core_steady(nh_part *p, uint64_t cycles);
 void nh_core_counts(nh_part *p, bool on);
 #define NH_NO_COUNTER UINT64_MAX
+void nh_core_shows(nh_part *p, const void *from, int width);
+void nh_core_hides(nh_part *p);
 
 /* For each edge() the core has to stop so that its registers are up to date, though most
  * edges only change what the next read will give. A model that calls nh_core_lags() in

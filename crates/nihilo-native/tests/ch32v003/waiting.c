@@ -14,6 +14,7 @@
 
 enum { STE = 1, STIE = 2, STCLK = 4, STRE = 8 };
 enum { CEN = 1, UIF = 1, TC = 64, TXE = 128, EOC = 2 };
+enum { PORT_C_MODES = 0x44444ff4 }; /* PC1, PC2 for I2C */
 enum { DMA_EN = 1, MINC = 128, PINC = 64, WORDS = 2 << 10 | 2 << 8, MEM2MEM = 1 << 14 };
 
 /* What startup.c asks for: this program does without the HAL. */
@@ -89,6 +90,12 @@ static void change(uint32_t kind, uint32_t some) {
     case 7:
         HALF(USART_DATAR) = (uint16_t)(some & 0xff);
         break;
+    case 20: /* port C without its clock, or held in reset */
+        REG(RCC_APB2PCENR) = some & 1 ? ON_APB2 : ON_APB2 & ~ON_PORT_C;
+        break;
+    case 21:
+        REG(RCC_APB2PRSTR) = some & 1 ? ON_PORT_C : 0;
+        break;
     default:
         change_timer(kind & 7, some);
     }
@@ -97,7 +104,7 @@ static void change(uint32_t kind, uint32_t some) {
 __attribute__((interrupt)) void TIM2_IRQHandler(void) {
     ticks++;
     uint32_t some = random(), next = 1000 + random() % 8000;
-    change(some % 20, some / 20);
+    change(some % 22, some / 22);
     /* Last of all, so that the program gets on. */
     HALF(TIM2 + ATRLR) = (uint16_t)next;
     HALF(TIM2 + CNT) = 0;
@@ -191,10 +198,19 @@ static void wait_for_bus(void) {
     add(WAIT(!(HALF(I2C_STAR2) & 2), 1 + random() % 3000));
 }
 
-static void wait_for_others(void) {
+static void wait_for_pads(void) {
     uint32_t before = REG(PORT_C + INDR), mask = random() % 256;
     add(WAIT(REG(PORT_C + INDR) != before, 1 + random() % 1000));
     add(flagged(PORT_C + INDR, mask, random() % 3000));
+    before = REG(PORT_D + OUTDR);
+    add(WAIT(REG(PORT_D + OUTDR) != before, 1 + random() % 1000));
+    add(REG(PORT_C + CFGLR));
+    REG(RCC_APB2PCENR) = ON_APB2;
+    REG(RCC_APB2PRSTR) = 0;
+    REG(PORT_C + CFGLR) = PORT_C_MODES;
+}
+
+static void wait_for_others(void) {
     BYTE(RCC_CTLR + 3) = 1; /* the PLL */
     add(WAIT(BYTE(RCC_CTLR + 3) & 2, 1 + random() % 500));
     BYTE(RCC_CTLR + 3) = 0;
@@ -212,7 +228,7 @@ static void prepare(void) {
     REG(RCC_AHBPCENR) = ON_DMA | ON_SRAM;
     seed = (SEED + (REG(PORT_C + INDR) & 0x99)) * 0x9e3779b9u | 1;
     REG(PORT_D + CFGLR) = 0x44901941; /* PD0, PD3 outputs, PD2 for TIM1, PD5 for USART1, PD4 analog */
-    REG(PORT_C + CFGLR) = 0x44444ff4; /* PC1, PC2 for I2C */
+    REG(PORT_C + CFGLR) = PORT_C_MODES;
     HALF(TIM1 + ATRLR) = 999;
     HALF(TIM1 + PSC) = 7;
     HALF(TIM1 + CH1CVR) = 300;
@@ -246,6 +262,7 @@ int main(void) {
         wait_for_time();
         wait_for_units();
         wait_for_bus();
+        wait_for_pads();
         wait_for_others();
         add(ticks);
     }

@@ -211,11 +211,28 @@ static void nowhere(nh_part *p, chip *c, uint32_t addr) {
     c->bad_access = true;
 }
 
+static bool unit_on(const chip *c, const unit *u) {
+    return !(u->enable & ~(u->bus == APB2 ? c->apb2_on : u->bus == APB1 ? c->apb1_on : c->ahb_on));
+}
+
+static bool unit_held(const chip *c, const unit *u) {
+    return u->enable & (u->bus == APB2 ? c->apb2_reset : u->bus == APB1 ? c->apb1_reset : 0);
+}
+
+/* Clocks or resets of units have changed. */
+static void units_open(nh_part *p, chip *c) {
+    c->open = 0;
+    for (int n = 0; n < UNITS; n++)
+        if (unit_on(c, &units[n]) && !unit_held(c, &units[n]))
+            c->open |= BIT(n);
+    nh_core_hides(p);
+}
+
 /* Why a unit does not take an access. */
-static void complain_of(nh_part *p, const unit *u, bool on, bool held, int bytes) {
-    if (!on)
+static void complain_of(nh_part *p, const chip *c, const unit *u, int bytes) {
+    if (!unit_on(c, u))
         nh_fault(p, "%s is used while its clock is off (RM 3.3.5.2)", u->name);
-    else if (held)
+    else if (unit_held(c, u))
         nh_fault(p, "%s is used while it is held in reset", u->name);
     else
         nh_fault(p, "%s does not take accesses of %d byte%s", u->name, bytes, bytes > 1 ? "s" : "");
@@ -232,12 +249,9 @@ static int unit_of(nh_part *p, chip *c, uint32_t addr, int bytes) {
         nowhere(p, c, addr);
         return -1;
     }
-    bool two = u->bus == APB2, one = u->bus == APB1;
-    bool on = !(u->enable & ~(two ? c->apb2_on : one ? c->apb1_on : c->ahb_on));
-    bool held = u->enable & (two ? c->apb2_reset : one ? c->apb1_reset : 0);
-    if (on && !held && bytes >= u->width)
+    if ((c->open & BIT(n)) && bytes >= u->width)
         return n;
-    complain_of(p, u, on, held, bytes);
+    complain_of(p, c, u, bytes);
     return -1;
 }
 
@@ -409,8 +423,23 @@ uint32_t ch32v003_read(nh_part *p, void *state, uint32_t addr, int bytes) {
     return value;
 }
 
+/* The most frequent of all accesses: new levels for pins on which no peripheral has a say. It
+ * leaves everything alone that begin() and finish() care for. False if it is another one. */
+static bool puts_levels(nh_part *p, chip *c, uint32_t addr, uint32_t value, int bytes) {
+    int port = unit_at[PLACE(addr)];
+    uint32_t reg = addr - units[port].base, levels;
+    if (port > U_GPIOD || !(c->open & BIT(port)) || bytes != 4 || alternates(c, port))
+        return false;
+    if (!port_levels(c, port, reg, value, &levels))
+        return false;
+    port_puts(p, c, port, levels);
+    return true;
+}
+
 void ch32v003_write(nh_part *p, void *state, uint32_t addr, uint32_t value, int bytes) {
     chip *c = state;
+    if (puts_levels(p, c, addr, value, bytes))
+        return;
     begin(p, c);
     bus_write(p, c, addr, value, bytes);
     core_access(c, 7);

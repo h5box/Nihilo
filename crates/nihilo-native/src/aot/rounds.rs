@@ -12,11 +12,15 @@ const LONGEST: usize = 40;
 /// Instructions looked at in search of one round.
 const PATIENCE: usize = 4000;
 
+/// An instruction, and its bits if it stands in RAM.
+type Found = (Op, Option<u32>);
+
 /// An instruction on the way round.
 #[derive(Clone, Copy)]
 struct Step {
     at: u32,
     op: Op,
+    copied: Option<u32>,
     jumps: bool,
 }
 
@@ -38,8 +42,9 @@ pub struct Loops {
 
 impl Loops {
     pub fn find<'a>(blocks: impl Iterator<Item = &'a Block>) -> Loops {
-        let ops: BTreeMap<u32, Op> = blocks.flat_map(Block::each).collect();
-        let back = |(at, op): (&u32, &Op)| (op.rd == 0).then(|| target(*at, op)).flatten().filter(|to| to <= at).map(|to| (*at, to));
+        let ops: BTreeMap<u32, Found> = blocks.flat_map(|b| b.each().map(|(at, op)| (at, (op, b.copied)))).collect();
+        let back =
+            |(at, (op, _)): (&u32, &Found)| (op.rd == 0).then(|| target(*at, op)).flatten().filter(|to| to <= at).map(|to| (*at, to));
         let round = |(last, head)| Some((last, Round::new(Search::shortest(&ops, head, last)?)?));
         let rounds: BTreeMap<u32, Round> = ops.iter().filter_map(back).filter_map(round).collect();
         let loads = |r: &Round| r.steps.iter().filter(|s| matches!(s.op.kind, Kind::Load { .. })).map(|s| s.at).collect::<Vec<_>>();
@@ -58,7 +63,7 @@ impl Loops {
 
 /// Goes every way from the start of a loop.
 struct Search<'a> {
-    ops: &'a BTreeMap<u32, Op>,
+    ops: &'a BTreeMap<u32, Found>,
     head: u32,
     last: u32,
     way: Vec<Step>,
@@ -67,7 +72,7 @@ struct Search<'a> {
 }
 
 impl Search<'_> {
-    fn shortest(ops: &BTreeMap<u32, Op>, head: u32, last: u32) -> Option<Vec<Step>> {
+    fn shortest(ops: &BTreeMap<u32, Found>, head: u32, last: u32) -> Option<Vec<Step>> {
         let mut search = Search { ops, head, last, way: Vec::new(), found: None, patience: PATIENCE };
         let mut known: Known = [None; 32];
         known[0] = Some(0);
@@ -77,13 +82,13 @@ impl Search<'_> {
 
     fn follow(&mut self, mut at: u32, mut known: Known) {
         let start = self.way.len();
-        while let Some(op) = self.ops.get(&at).copied().filter(|op| self.goes_on(at, op)) {
+        while let Some((op, copied)) = self.ops.get(&at).copied().filter(|(op, _)| self.goes_on(at, op)) {
             self.patience -= 1;
             let to = match op.kind {
                 Kind::Jalr => known[usize::from(op.rs1)].map(|a| a.wrapping_add_signed(op.imm) & !1),
                 _ => target(at, &op),
             };
-            let step = |jumps| Step { at, op, jumps };
+            let step = |jumps| Step { at, op, copied, jumps };
             if at == self.last {
                 self.way.push(step(true));
                 self.found = (to == Some(self.head)).then(|| self.way.clone()).or(self.found.take());
@@ -159,9 +164,22 @@ impl Round {
         (needed, registers)
     }
 
+    /// Gives the registers what the last of the rounds left out would have left in them, those
+    /// that count apart. None if there is one of which that is not known.
+    fn leave(&self, needed: &[bool]) -> Option<String> {
+        let last: BTreeMap<u8, (&Step, bool)> = self.steps.iter().zip(needed).map(|(s, needed)| (s.op.rd, (s, *needed))).collect();
+        let changed = last.into_iter().filter(|(r, _)| *r != 0 && !self.counts.contains_key(r));
+        let value = |(r, (step, needed)): (u8, (&Step, bool))| {
+            let line = needed.then(|| format!(" x{r} = nh_last(r{r}, skipped);"));
+            line.or_else(|| Some(format!(" x{r} = {:#x}u;", step.constant()?)))
+        };
+        changed.map(value).collect()
+    }
+
     /// What stands between the jump back and its target.
     pub fn write(&self, out: &mut String) {
         let (needed, before) = self.needed();
+        let leave = self.leave(&needed);
         let mut lines: BTreeMap<u8, String> = BTreeMap::new();
         for (s, _) in self.steps.iter().zip(&needed).filter(|(_, needed)| **needed) {
             lines.insert(s.op.rd, format!("r{}", s.op.rd));
@@ -179,25 +197,42 @@ impl Round {
         let mut body = String::new();
         let mut cost = Cost::default();
         for (s, needed) in self.steps.iter().zip(needed) {
+            if let Some(word) = s.copied {
+                let _ = writeln!(body, "            nh_still(&w, NH_COPY{}({:#x}u), {word:#x}u);", s.op.length, s.at);
+            }
             if let Some(text) = s.write(&line, needed, cost) {
                 let _ = writeln!(body, "            {text}");
             }
-            cost = cost.plus(Cost::of(&s.op, s.jumps));
+            cost = cost.plus(Cost::of(&s.op, s.jumps, s.copied.is_some()));
         }
         let (n, Cost { cycles, waits }) = (self.steps.len(), cost);
         let _ = write!(
             out,
             "        if (NH_WORTH) {{\n            nh_wait w = nh_ahead(c, left, {cycles}, {waits});\n            \
-             {declared}{body}            NH_SKIP({n}, {cycles}, {waits})\n"
+             {declared}{body}            NH_SKIP({n}, {cycles}, {waits}, {})\n",
+            u32::from(leave.is_none())
         );
         for (r, step) in &self.counts {
             let _ = writeln!(out, "            x{r} += skipped * {step:#x}u;");
+        }
+        if let Some(values) = leave.filter(|v| !v.is_empty()) {
+            let _ = writeln!(out, "            if (skipped) {{{values} }}");
         }
         out.push_str("        }\n");
     }
 }
 
 impl Step {
+    /// What it leaves in `rd`, if that is the same every time.
+    fn constant(&self) -> Option<u32> {
+        match self.op.kind {
+            Kind::Lui => Some(self.op.imm as u32),
+            Kind::Auipc => Some(self.at.wrapping_add(self.op.imm as u32)),
+            Kind::Jal | Kind::Jalr => Some(self.at.wrapping_add(self.op.length)),
+            _ => None,
+        }
+    }
+
     /// What it does to the lines, so many cycles after the start of the round.
     fn write(&self, line: &dyn Fn(u8) -> String, needed: bool, cost: Cost) -> Option<String> {
         let op = &self.op;
@@ -221,9 +256,7 @@ impl Step {
                 }
             }
             _ if !needed => return None,
-            Kind::Lui => format!("nh_fixed({:#x}u)", op.imm as u32),
-            Kind::Auipc => format!("nh_fixed({:#x}u)", self.at.wrapping_add(op.imm as u32)),
-            Kind::Jal | Kind::Jalr => format!("nh_fixed({:#x}u)", self.at.wrapping_add(op.length)),
+            Kind::Lui | Kind::Auipc | Kind::Jal | Kind::Jalr => format!("nh_fixed({:#x}u)", self.constant()?),
             Kind::MathImm(Math::Add) => format!("nh_sum({a}, nh_fixed({:#x}u))", op.imm as u32),
             Kind::MathImm(Math::Sll) => format!("nh_times({a}, {:#x}u)", 1u32 << (op.imm & 31)),
             Kind::MathImm(m) => format!("nh_fixed({})", math(m, &only(&a), &format!("{:#x}u", op.imm as u32))),

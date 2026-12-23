@@ -296,11 +296,14 @@ impl<'a> Chunk<'a> {
         // What the block costs from each instruction on, and at the end.
         let mut rest = vec![Cost::default()];
         for op in b.ops.iter().rev() {
-            rest.push(rest[rest.len() - 1].plus(Cost::of(op, false)));
+            rest.push(rest[rest.len() - 1].plus(Cost::of(op, false, b.copied.is_some())));
         }
         rest.reverse();
         let count = b.ops.len();
-        let _ = writeln!(out, "        NH_BLOCK({:#x}u, {count}, {}, {})", b.start, rest[0].cycles, rest[0].waits);
+        let _ = match b.copied {
+            Some(word) => writeln!(out, "        NH_COPIED({:#x}u, {}, {word:#x}u, {})", b.start, b.ops[0].length, rest[0].cycles),
+            None => writeln!(out, "        NH_BLOCK({:#x}u, {count}, {}, {})", b.start, rest[0].cycles, rest[0].waits),
+        };
         let (frames, known) = (self.frames(b), self.known(b));
         for (i, (at, op)) in b.each().enumerate() {
             let whole = format!("{at:#x}u, {}, {}, {}", count - i, rest[i].cycles, rest[i].waits);
@@ -427,14 +430,15 @@ impl<'a> Chunk<'a> {
             }
             Kind::Branch(t) => {
                 let condition = decided(t, op, known).map_or_else(|| holds(t, &a, &b), |taken| taken.to_string());
-                format!("if ({condition}) {{ NH_TAKEN{} {} }}", self.ahead(at), self.go(at.wrapping_add_signed(op.imm)))
+                let waits = u32::from(!self.in_ram(at, 2));
+                format!("if ({condition}) {{ NH_TAKEN({waits}){} {} }}", self.ahead(at), self.go(at.wrapping_add_signed(op.imm)))
             }
             Kind::Load { bytes, .. } | Kind::Store { bytes } if address.is_some_and(|a| self.in_ram(a, bytes)) => {
                 self.plain(op, &format!("ram + {}", address.unwrap_or(0) - self.from.mcu.ram_base), known)
             }
             Kind::Load { bytes, signed } => {
                 let kind = if signed { format!("int{}_t", 8 * bytes) } else { "uint32_t".into() };
-                let how = if self.from.loops.polls(at) { "POLL" } else { "LOAD" };
+                let how = if address.is_some() || self.from.loops.polls(at) { "POLL" } else { "LOAD" };
                 format!("NH_{how}({to}, {kind}, {bytes}, {}, {place}){}", plus(&a, op.imm), self.stack(op))
             }
             Kind::Store { bytes } => {

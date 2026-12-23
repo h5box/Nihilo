@@ -102,6 +102,13 @@ void nh_core_counts(nh_part *p, bool on) {
     else
         p->s->cpu.counter = NH_NO_COUNTER;
 }
+void nh_core_shows(nh_part *p, const void *from, int width) {
+    p->s->cpu.showing.from = (uint32_t)((const uint8_t *)from - (const uint8_t *)p->s);
+    p->s->cpu.showing.width = (uint32_t)width;
+}
+void nh_core_hides(nh_part *p) {
+    p->s->cpu.shows = 0;
+}
 
 static void message(nh_part *p, const char *kind, const char *format, va_list list) {
     fprintf(stderr, "%s at %" PRIu64 " ps: ", kind, nh_now(p));

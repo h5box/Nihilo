@@ -189,6 +189,7 @@ typedef struct chip {
     /* Clocks, flash, power */
     uint32_t rcc_ctlr, cfgr0, rcc_intr, rstsckr;
     uint32_t apb2_reset, apb1_reset, ahb_on, apb2_on, apb1_on;
+    uint32_t open; /* units that take accesses, bit = number of the unit */
     uint32_t latency;
     uint32_t pwr_ctlr, awucsr, awuwr, awupsc;
     bool low_supply; /* output of the voltage detector */
@@ -196,7 +197,7 @@ typedef struct chip {
     /* Pins; index = port */
     uint32_t cfglr[3], outdr[3], lckr[3];
     uint8_t lock_step[3];
-    uint32_t seen;  /* levels as the digital part sees them, bit = pad */
+    uint32_t seen;  /* levels as the digital part sees them, bit = pad; GPIOx_INDR is a byte of it */
     uint32_t heard; /* pads_heard(), or 0 when a register has changed since */
     uint32_t pcfr1, exticr;
     uint32_t inten, even, rten, ften, extif;
@@ -279,6 +280,7 @@ static void settle(nh_part *p, chip *c); /* finish() where the registers of the 
 static void wait_for(chip *c, int what, uint64_t when);
 static nh_time time_of(const chip *c, uint64_t cycle);
 static void set_clock(nh_part *p, chip *c, uint64_t period_fs, uint32_t wait);
+static void units_open(nh_part *p, chip *c);
 static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes);
 static void bus_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int bytes);
 static uint32_t assemble(const uint8_t *from, int bytes);

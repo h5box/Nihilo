@@ -220,6 +220,7 @@ static void units_switched(nh_part *p, chip *c, uint32_t ahb, uint32_t apb2, uin
     c->ahb_on = ahb & AHB_UNITS;
     c->apb2_on = apb2 & APB2_UNITS;
     c->apb1_on = apb1 & APB1_UNITS;
+    units_open(p, c);
     pins_inputs(p, c);
     timer_plan(c, 0);
     timer_plan(c, 1);
@@ -268,10 +269,12 @@ static void rcc_write(nh_part *p, chip *c, uint32_t reg, uint32_t value) {
         return;
     case RCC_APB2PRSTR:
         c->apb2_reset = value & APB2_UNITS;
+        units_open(p, c);
         rcc_reset_units(p, c);
         return;
     case RCC_APB1PRSTR:
         c->apb1_reset = value & APB1_UNITS;
+        units_open(p, c);
         rcc_reset_units(p, c);
         return;
     case RCC_AHBPCENR:

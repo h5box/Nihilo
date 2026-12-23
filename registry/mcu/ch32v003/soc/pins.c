@@ -152,6 +152,20 @@ static void pad_refresh(nh_part *p, chip *c, int pad) {
         pad_seen(p, c, pad, seen);
 }
 
+/* The same after a new level in OUTDR alone. */
+static void pad_puts(nh_part *p, chip *c, int pad) {
+    uint32_t mode = pad_mode(c, pad);
+    if (!(mode & 3) || mode & 8 || pad_taken(c, pad) || !(BONDED & BIT(pad))) {
+        pad_refresh(p, c, pad);
+        return;
+    }
+    bool high = c->outdr[pad >> 3] >> (pad & 7) & 1;
+    nh_out drive = !high ? NH_LOW : mode & 4 ? NH_Z : NH_HIGH;
+    if (c->drive[pad] != drive)
+        nh_drive(p, pin_of_pad[pad], drive);
+    c->drive[pad] = (uint8_t)drive;
+}
+
 static void pads_refresh(nh_part *p, chip *c) {
     for (int pad = 0; pad < PADS; pad++)
         pad_refresh(p, c, pad);
@@ -250,7 +264,24 @@ static void port_puts(nh_part *p, chip *c, int port, uint32_t levels) {
     uint32_t pads = (levels ^ c->outdr[port]) | alternates(c, port);
     c->outdr[port] = levels;
     for (; pads; pads &= pads - 1)
-        pad_refresh(p, c, 8 * port + __builtin_ctz(pads));
+        pad_puts(p, c, 8 * port + __builtin_ctz(pads));
+}
+
+/* What OUTDR holds after a write of a register; false if that has nothing to do with it. */
+static bool port_levels(const chip *c, int port, uint32_t reg, uint32_t value, uint32_t *levels) {
+    uint32_t low = value & 0xff, out = c->outdr[port];
+    switch (reg) {
+    case GPIO_OUTDR:
+        *levels = low;
+        return true;
+    case GPIO_BSHR: /* RM 7.3.1.4: setting wins */
+        *levels = (out & ~(value >> 16)) | low;
+        return true;
+    case GPIO_BCR:
+        *levels = out & ~low;
+        return true;
+    }
+    return false;
 }
 
 static void gpio_clear(chip *c, int port) {
@@ -269,17 +300,19 @@ static void gpio_reset(nh_part *p, chip *c, int port) {
 enum { UNLOCKED, KEY_1, KEY_10, KEY_101, FIXED_PINS };
 
 static uint32_t gpio_read(nh_part *p, chip *c, int port, uint32_t reg) {
-    if (reg != GPIO_LCKR)
-        stays(p, c, NEVER);
     switch (reg) {
     case GPIO_CFGLR:
+        nh_core_shows(p, &c->cfglr[port], 4);
         return c->cfglr[port];
     case GPIO_INDR:
+        nh_core_shows(p, (const uint8_t *)&c->seen + port, 1);
         return c->seen >> (8 * port) & 0xff;
     case GPIO_OUTDR:
+        nh_core_shows(p, &c->outdr[port], 4);
         return c->outdr[port];
     case GPIO_BSHR:
     case GPIO_BCR:
+        stays(p, c, NEVER);
         return 0;
     case GPIO_LCKR:
         if (c->lock_step[port] == FIXED_PINS)
@@ -324,20 +357,15 @@ static void gpio_configure(nh_part *p, chip *c, int port, uint32_t value) {
 }
 
 static void gpio_write(nh_part *p, chip *c, int port, uint32_t reg, uint32_t value) {
-    uint32_t low = value & 0xff, out = c->outdr[port];
+    uint32_t levels;
+    if (port_levels(c, port, reg, value, &levels)) {
+        port_puts(p, c, port, levels);
+        return;
+    }
     switch (reg) {
     case GPIO_CFGLR:
         gpio_configure(p, c, port, value);
         port_refresh(p, c, port);
-        break;
-    case GPIO_OUTDR:
-        port_puts(p, c, port, low);
-        break;
-    case GPIO_BSHR: /* RM 7.3.1.4: setting wins */
-        port_puts(p, c, port, (out & ~(value >> 16)) | low);
-        break;
-    case GPIO_BCR:
-        port_puts(p, c, port, out & ~low);
         break;
     case GPIO_LCKR:
         if (value & BIT(8))

@@ -1,6 +1,6 @@
 //! Random loops in assembly of the kind that firmware waits in: they read registers,
 //! compute, compare, count rounds, and seldom do more. The handler in `waits.c` changes
-//! under their hands what they look at.
+//! under their hands what they look at, and some of their instructions if they are in RAM.
 
 use super::Random;
 use std::fmt::Write;
@@ -15,18 +15,26 @@ struct Writer {
     multiply: bool,
     text: String,
     labels: u32,
+    /// Instructions of 4 bytes that the handler may change.
+    changing: Option<u32>,
 }
 
 /// Assembly with a function `loops`, for `waits.c`. No loop takes more rounds.
-pub fn program(seed: u64, isa: &str, loops: u32, rounds: u32) -> String {
-    let mut w = Writer { r: Random(seed), multiply: isa.contains('m'), text: String::new(), labels: 0 };
-    w.text += ".text\n.globl loops\n.type loops, @function\nloops:\naddi sp, sp, -16\nsw ra, 12(sp)\nsw x8, 8(sp)\nsw x9, 4(sp)\n\
+pub fn program(seed: u64, isa: &str, loops: u32, rounds: u32, in_ram: bool) -> String {
+    let mut w = Writer { r: Random(seed), multiply: isa.contains('m'), text: String::new(), labels: 0, changing: in_ram.then_some(0) };
+    w.text += if in_ram { ".section .ramcode, \"ax\"\n" } else { ".text\n" };
+    w.text += ".globl loops\n.type loops, @function\nloops:\naddi sp, sp, -16\nsw ra, 12(sp)\nsw x8, 8(sp)\nsw x9, 4(sp)\n\
                lui x8, 0x40000\nla x9, words\n";
     for _ in 0..loops {
         w.one(rounds);
     }
     w.text += "lw ra, 12(sp)\nlw x8, 8(sp)\nlw x9, 4(sp)\naddi sp, sp, 16\nret\n.size loops, . - loops\n\
-               look: lw x10, 0x28(x8)\nret\nsince: lw x11, 0x20(x8)\nsub x11, x11, x5\nret\n";
+               look: lw x10, 0x28(x8)\nret\nsince: lw x11, 0x20(x8)\nsub x11, x11, x5\nret\n\
+               .section .rodata\n.globl changing\n.p2align 2\nchanging:\n";
+    for n in 0..w.changing.unwrap_or(0) {
+        w.line(format!(".word changing_{n}"));
+    }
+    w.text += ".word 0\n";
     w.text
 }
 
@@ -108,7 +116,10 @@ impl Writer {
         let small = self.r.below(64) as i32 - 16;
         let text = match self.r.below(32) {
             0..=5 => format!("lw {d}, 0x20(x8)"),
-            6..=8 => format!("{} {d}, 0x28(x8)", self.r.pick(&["lw", "lh", "lhu", "lb", "lbu"])),
+            6..=8 => {
+                let register = self.r.pick(&["0x28", "0x30"]);
+                format!("{} {d}, {register}(x8)", self.r.pick(&["lw", "lh", "lhu", "lb", "lbu"]))
+            }
             9 | 10 => {
                 let word = self.r.below(8) * 4 + 4;
                 format!("{} {d}, {word}(x9)", self.r.pick(&["lw", "lh", "lhu", "lb", "lbu"]))
@@ -126,13 +137,19 @@ impl Writer {
             20 => format!("jal ra, {}", self.r.pick(&["look", "since"])),
             21 => format!("lui {d}, {}", self.r.below(1 << 20)),
             22 => "fence".into(),
-            23 => format!("addi {d}, {d}, {small}"),
+            23 => match &mut self.changing {
+                Some(n) => {
+                    *n += 1;
+                    format!("changing_{}: .option push\n.option norvc\naddi {d}, {d}, {small}\n.option pop", *n - 1)
+                }
+                None => format!("addi {d}, {d}, {small}"),
+            },
             24 => format!("{} {a}, {b}, {n}{ahead}f", self.r.pick(&TESTS)),
             25 if first => format!("{} {a}, {b}, {n}0b", self.r.pick(&TESTS)),
             // More than waiting.
             26 | 27 if wild => {
                 let done = ["sw x5, 8(x8)", "lw x6, 8(x8)", "lw x6, 4(x8)", "lw x6, 0x2c(x8)", "csrr x6, mscratch", "sw x5, 4(x9)"];
-                let turned = ["sw x7, 0x20(x8)", "sw x7, 0x28(x8)", "csrw mscratch, x5"];
+                let turned = ["sw x7, 0x20(x8)", "sw x7, 0x28(x8)", "sw x7, 0x30(x8)", "sw x7, 0x34(x8)", "csrw mscratch, x5"];
                 self.r.pick(&[&done[..], &turned[..]].concat()).to_string()
             }
             _ => format!("{} {a}, {b}, {n}9f", self.r.pick(&TESTS)),
