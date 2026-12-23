@@ -14,8 +14,8 @@ typedef struct times {
     uint32_t zero, one, period; /* ns */
 } times;
 
-/* What WS2812B lamps take. */
-static const times lamps = {350, 650, 1300};
+/* What WS2812B lamps take, and the shortest period there is */
+static const times lamps = {350, 650, 1300}, shortest = {250, 500, 800};
 
 static const output strip = {PIN_PC4, 1, 4, 0, 0};
 /* Two more of the same timer, and one of the other */
@@ -210,7 +210,10 @@ TEST(from_a_function) {
 
 /* ---------------------------------------------------------------- interrupts */
 
-enum { LONGEST = 52 }; /* us: 40 periods, as hal_mcu.h says */
+/* As hal_mcu.h says, in us */
+static uint32_t allowed(times t) {
+    return 40 * t.period / 1000;
+}
 
 static void interrupt(uint32_t us) {
     put_word_of("busy", us);
@@ -224,22 +227,23 @@ TEST(interrupts) {
     call(CALL_UART_INIT, pin_code(PIN_PD5), pin_code(PIN_PD6), 115200, 0);
     int hits = 0;
     for (int i = 0; i < 40; i++) {
+        times t = i % 2 ? shortest : lamps;
         any_bytes(60);
         uint8_t noise[8];
         for (int k = 0; k < 8; k++)
             noise[k] = (uint8_t)random_below(&seed, 256);
         if (line_is_idle())
             line_sends(PIN_PD6, 1e12 / 115200, noise, 8);
-        order_pulses(strip, 60, lamps);
+        order_pulses(strip, 60, t);
         reaches("hal_pulses");
         run_for(random_below(&seed, 100) * NH_US);
         while (!is_done()) {
-            uint32_t us = 1 + random_below(&seed, LONGEST);
+            uint32_t us = 1 + random_below(&seed, allowed(t));
             interrupt(us);
             hits++;
             run_for((us + (us < 10 ? 10 : us) + random_below(&seed, 40)) * NH_US);
         }
-        CHECK(result() == OK && reads(strip, bytes, 60, lamps));
+        CHECK(result() == OK && reads(strip, bytes, 60, t));
     }
     CHECK(hits > 200);
 }
@@ -252,7 +256,7 @@ TEST(interrupt_at_any_cycle) {
         order_pulses(strip, 24, lamps);
         reaches("hal_pulses");
         run_for(120 * NH_US + cycle * NH_US / 48);
-        interrupt(LONGEST);
+        interrupt(allowed(lamps));
         CHECK(result() == OK && reads(strip, bytes, 24, lamps));
     }
 }
