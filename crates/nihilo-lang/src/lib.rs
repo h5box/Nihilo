@@ -11,6 +11,7 @@
 mod device;
 mod elab;
 mod infer;
+mod inspect;
 mod netlist;
 pub mod parser;
 mod partdef;
@@ -20,6 +21,7 @@ mod read;
 mod registry;
 mod scenario;
 
+pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, brief, describe};
 pub use project::{DeviceSection, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, Manifest, Project};
 pub use registry::{Package, Registry};
 

@@ -63,9 +63,31 @@ pub struct Project {
     pub manifest: Manifest,
     pub lock: Lock,
     pub registry: Registry,
+    /// Source files, relative to the root, whose text here counts instead of
+    /// what is on disk. For trying a change before making it.
+    pub overlay: BTreeMap<String, String>,
 }
 
 impl Project {
+    /// No directory, no device: just the standard packages.
+    pub fn detached() -> Project {
+        Project {
+            root: PathBuf::new(),
+            manifest: Manifest {
+                device: DeviceSection {
+                    name: String::new(),
+                    version: default_version(),
+                    hardware: default_hardware(),
+                    firmware: Vec::new(),
+                    defines: BTreeMap::new(),
+                },
+            },
+            lock: Lock::default(),
+            registry: Registry::standard(),
+            overlay: BTreeMap::new(),
+        }
+    }
+
     /// Loads the project that contains `dir`, looking upwards for its manifest.
     pub fn load(dir: &Path) -> Result<Project, Diags> {
         let fail = |d: Diag| Err(Diags(vec![d]));
@@ -98,7 +120,15 @@ impl Project {
         };
         let mut registry = Registry::standard();
         registry.add_dir(&root.join("packages"));
-        Ok(Project { root: root.to_path_buf(), manifest, lock, registry })
+        Ok(Project { root: root.to_path_buf(), manifest, lock, registry, overlay: BTreeMap::new() })
+    }
+
+    /// Text of a source file, `path` relative to the root.
+    pub fn source(&self, path: &str) -> Result<String, Diag> {
+        if let Some(text) = self.overlay.get(path) {
+            return Ok(text.clone());
+        }
+        std::fs::read_to_string(self.root.join(path)).map_err(|e| Diag::error("T001", format!("cannot read {path}: {e}")))
     }
 
     pub fn save_lock(&self) -> std::io::Result<()> {

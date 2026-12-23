@@ -1,0 +1,112 @@
+//! `nihilo init`: an empty directory becomes a project whose device already
+//! works, so that every later change starts from green.
+
+use crate::{Context, Done, Outcome, fail};
+use nihilo_ir::Diag;
+use serde_json::json;
+use std::path::{Path, PathBuf};
+
+#[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
+pub struct Init {
+    /// Directory to start in, created if missing; the current one by default
+    #[serde(default)]
+    path: Option<PathBuf>,
+    /// Name of the device; that of the directory by default
+    #[arg(long)]
+    #[serde(default)]
+    name: Option<String>,
+    /// What to start from
+    #[arg(long, value_enum, default_value_t)]
+    #[serde(default)]
+    from: Template,
+}
+
+#[derive(Clone, Copy, Debug, Default, clap::ValueEnum, serde::Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum Template {
+    /// USB-C supply, microcontroller, one light that blinks
+    #[default]
+    Blank,
+    /// The climate monitor from the documentation, complete
+    Sentinel,
+}
+
+type Files = &'static [(&'static str, &'static str)];
+
+/// What every project gets.
+const COMMON: Files = &[
+    ("AGENTS.md", include_str!("../templates/blank/AGENTS.md")),
+    ("CLAUDE.md", "@AGENTS.md\n"),
+    (".mcp.json", include_str!("../templates/blank/mcp.json")),
+    (".gitignore", "/build/\n"),
+];
+const BLANK: Files = &[
+    ("nihilo.toml", include_str!("../templates/blank/nihilo.toml")),
+    ("hw/main.nhl", include_str!("../templates/blank/hw/main.nhl")),
+    ("fw/main.c", include_str!("../templates/blank/fw/main.c")),
+];
+const SENTINEL: Files = &[
+    ("nihilo.toml", include_str!("../../../examples/sentinel/nihilo.toml")),
+    ("hw/main.nhl", include_str!("../../../examples/sentinel/hw/main.nhl")),
+    ("fw/main.c", include_str!("../../../examples/sentinel/fw/main.c")),
+    ("fw/screen.c", include_str!("../../../examples/sentinel/fw/screen.c")),
+    ("fw/screen.h", include_str!("../../../examples/sentinel/fw/screen.h")),
+    ("fw/text.c", include_str!("../../../examples/sentinel/fw/text.c")),
+    ("fw/text.h", include_str!("../../../examples/sentinel/fw/text.h")),
+];
+
+impl Init {
+    pub fn run(&self, ctx: &mut Context) -> Done {
+        let root = ctx.dir.join(self.path.as_deref().unwrap_or(Path::new(".")));
+        let io = |what: &Path, e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", what.display()));
+        if let Err(e) = std::fs::create_dir_all(&root) {
+            return fail(io(&root, e));
+        }
+        let folder = std::fs::canonicalize(&root).ok().and_then(|p| Some(p.file_name()?.to_string_lossy().into_owned()));
+        let name = slug(self.name.as_deref().or(folder.as_deref()).unwrap_or_default());
+        if name.is_empty() {
+            return fail(Diag::error("E002", "the device needs a name with at least one letter").help("give one with --name"));
+        }
+        let project = match self.from {
+            Template::Blank => BLANK,
+            Template::Sentinel => SENTINEL,
+        };
+        if let Some((taken, _)) = project.iter().find(|(f, _)| root.join(f).exists()) {
+            return fail(
+                Diag::error("E001", format!("{} already holds a project: {taken} exists", root.display()))
+                    .help("choose an empty directory"),
+            );
+        }
+        let mut written = Vec::new();
+        for (file, text) in project.iter().chain(COMMON) {
+            let path = root.join(file);
+            if path.exists() {
+                continue; // Such as a .gitignore the repository already has.
+            }
+            let text = text.replace("{{name}}", &name).replace("{{Name}}", &type_name(&name));
+            let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, text));
+            if let Err(e) = made {
+                return fail(io(&path, e));
+            }
+            written.push(*file);
+        }
+        let text = format!(
+            "{name}: {}\n\nnext: `nihilo check`, `nihilo sim`, then make it yours; AGENTS.md says how\n",
+            written.join(", ")
+        );
+        Ok(Outcome { text, result: json!({ "name": name, "root": root, "files": written }), ..Outcome::default() })
+    }
+}
+
+/// `My Thing 2` to `my-thing-2`.
+fn slug(name: &str) -> String {
+    let words = name.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty());
+    let s = words.map(str::to_ascii_lowercase).collect::<Vec<_>>().join("-");
+    s.trim_start_matches(|c: char| !c.is_ascii_alphabetic()).to_string()
+}
+
+/// `my-thing-2` to `MyThing2`.
+fn type_name(slug: &str) -> String {
+    let capital = |w: &str| w[..1].to_ascii_uppercase() + &w[1..];
+    slug.split('-').map(capital).collect()
+}

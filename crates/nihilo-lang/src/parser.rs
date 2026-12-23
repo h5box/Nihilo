@@ -89,6 +89,31 @@ pub enum Value {
     Sym(&'static str),
 }
 
+impl Node {
+    /// `use a/b c/d`: the paths, each with the place where it starts. Hands
+    /// anything else to `bad`.
+    pub fn package_paths(&self, mut bad: impl FnMut(&Arg)) -> Vec<(String, Span)> {
+        let mut out: Vec<(String, Span)> = Vec::new();
+        let mut joined = false;
+        for a in &self.args {
+            match (&a.value, a.word(), out.last_mut()) {
+                (Value::Sym("/"), ..) => joined = true,
+                (_, Some(w), Some((path, _))) if joined => {
+                    path.push('/');
+                    path.push_str(w);
+                    joined = false;
+                }
+                (_, Some(w), _) => {
+                    out.push((w.to_string(), a.span.clone()));
+                    joined = false;
+                }
+                _ => bad(a),
+            }
+        }
+        out
+    }
+}
+
 impl Path {
     /// `a.b.c` when no segment carries a call.
     pub fn dotted(&self) -> Option<String> {

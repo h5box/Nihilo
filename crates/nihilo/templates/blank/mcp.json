@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "nihilo": { "command": "nihilo", "args": ["mcp"] }
+  }
+}

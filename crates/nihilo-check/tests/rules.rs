@@ -1,30 +1,17 @@
 //! One small device per rule. The base design is clean; every test breaks
 //! exactly one thing.
 
-use nihilo_lang::{DeviceSection, Lock, Manifest, Project, Registry, compile};
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicU32, Ordering};
+use nihilo_lang::{Project, Registry, compile};
+use std::path::Path;
 
 fn check(source: &str) -> nihilo_ir::Diags {
-    static COUNT: AtomicU32 = AtomicU32::new(0);
-    let n = COUNT.fetch_add(1, Ordering::Relaxed);
-    let root = std::env::temp_dir().join(format!("nihilo-check-{}-{n}", std::process::id()));
-    std::fs::create_dir_all(&root).unwrap();
-    std::fs::write(root.join("main.nhl"), source).unwrap();
-    let here = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let mut registry = Registry::default();
-    registry.add_dir(&here.join("../nihilo-lang/tests/registry"));
-    registry.add_dir(&here.join("tests/registry"));
-    let device = DeviceSection {
-        name: "t".into(),
-        version: "0.1.0".into(),
-        hardware: "main.nhl".into(),
-        firmware: vec![],
-        defines: Default::default(),
-    };
-    let project = Project { root: root.clone(), manifest: Manifest { device }, lock: Lock::default(), registry };
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut project = Project::detached();
+    project.registry = Registry::default();
+    project.registry.add_dir(&here.join("../nihilo-lang/tests/registry"));
+    project.registry.add_dir(&here.join("tests/registry"));
+    project.overlay.insert("hw/main.nhl".into(), source.into());
     let c = compile(&project);
-    std::fs::remove_dir_all(&root).unwrap();
     let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
     nihilo_check::check(&d)
 }

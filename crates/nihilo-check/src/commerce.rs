@@ -5,8 +5,6 @@ use nihilo_ir::*;
 
 pub fn check(f: &Facts, out: &mut Diags) {
     let limits = &f.d.limits;
-    let mut total = 0.0;
-    let mut unknown = Vec::new();
     for (id, p) in f.d.real_parts() {
         let def = f.d.def(id);
         if def.class == PartClass::TestPoint {
@@ -25,10 +23,6 @@ pub fn check(f: &Facts, out: &mut Diags) {
                     .help("choose a current part"),
             ),
         }
-        match p.source.unit_price(limits.quantity) {
-            Some(usd) => total += usd,
-            None => unknown.push(p.path.as_str()),
-        }
         if let Some(r) = def.ratings.ambient_c {
             let a = limits.ambient_c;
             if a.min < r.min || a.max > r.max {
@@ -46,18 +40,18 @@ pub fn check(f: &Facts, out: &mut Diags) {
         }
     }
     if let Some(max) = limits.cost_usd {
+        let bom = f.d.bom(limits.quantity);
+        let total: f64 = bom.iter().filter_map(|l| Some(l.unit_usd? * f64::from(l.count))).sum();
         if total > max {
             out.push(
                 Diag::error("C043", format!("the parts alone cost {total:.2} USD at {} pieces, the limit is {max:.2} USD", limits.quantity))
                     .data(serde_json::json!({ "parts_usd": total, "limit_usd": max })),
             );
         }
+        let unknown: Vec<&str> = bom.iter().filter(|l| l.unit_usd.is_none()).flat_map(|l| &l.refdes).map(String::as_str).collect();
         if !unknown.is_empty() {
-            let mut d = Diag::warning("C041", format!("{} parts have no price, so the cost limit is not proven", unknown.len()));
-            for u in unknown {
-                d = d.about(u);
-            }
-            out.push(d);
+            let names = unknown.join(", ");
+            out.push(Diag::warning("C041", format!("no price is known for {names}, so the cost limit is not proven")));
         }
     }
     match (f.d.mcu(), f.d.firmware.sources.is_empty()) {

@@ -1,38 +1,16 @@
 //! Front end from project directory to design, against a small made-up registry.
 
 use nihilo_ir::*;
-use nihilo_lang::{Compiled, DeviceSection, Lock, Manifest, Project, Registry, compile};
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicU32, Ordering};
+use nihilo_lang::{Compiled, Lock, Project, Registry, compile};
+use std::path::Path;
 
 fn run_locked(source: &str, lock: Lock) -> Compiled {
-    static COUNT: AtomicU32 = AtomicU32::new(0);
-    let root = std::env::temp_dir().join(format!(
-        "nihilo-lang-{}-{}",
-        std::process::id(),
-        COUNT.fetch_add(1, Ordering::Relaxed)
-    ));
-    std::fs::create_dir_all(&root).unwrap();
-    std::fs::write(root.join("main.nhl"), source).unwrap();
-    let mut registry = Registry::default();
-    registry.add_dir(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/registry"));
-    let project = Project {
-        root: root.clone(),
-        manifest: Manifest {
-            device: DeviceSection {
-                name: "t".into(),
-                version: "0.1.0".into(),
-                hardware: "main.nhl".into(),
-                firmware: vec![],
-                defines: Default::default(),
-            },
-        },
-        lock,
-        registry,
-    };
-    let c = compile(&project);
-    std::fs::remove_dir_all(&root).unwrap();
-    c
+    let mut project = Project::detached();
+    project.registry = Registry::default();
+    project.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry"));
+    project.overlay.insert("hw/main.nhl".into(), source.into());
+    project.lock = lock;
+    compile(&project)
 }
 
 fn run(source: &str) -> Compiled {

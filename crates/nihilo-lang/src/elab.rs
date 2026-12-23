@@ -20,6 +20,8 @@ pub enum TypeDef {
 
 pub struct ModuleDef {
     pub name: String,
+    /// Empty for a module of the project's own source.
+    pub package: String,
     pub params: Vec<Param>,
     pub block: Vec<Stmt>,
 }
@@ -146,12 +148,9 @@ impl<'p> Elab<'p> {
     /// elaborates its `device`.
     pub fn run(&mut self) {
         let file = self.project.manifest.device.hardware.clone();
-        let text = match std::fs::read_to_string(self.project.root.join(&file)) {
+        let text = match self.project.source(&file) {
             Ok(t) => t,
-            Err(e) => {
-                self.diags.push(Diag::error("T001", format!("cannot read {file}: {e}")));
-                return;
-            }
+            Err(d) => return self.diags.push(d),
         };
         let stmts = parse(&file, &text, &mut self.diags);
         self.sources.insert(file.clone(), text);
@@ -189,31 +188,7 @@ impl<'p> Elab<'p> {
     }
 
     fn use_statement(&mut self, n: &Syntax) {
-        let mut path = String::new();
-        let mut start: Option<Span> = None;
-        let mut paths: Vec<(String, Span)> = Vec::new();
-        let mut joined = false;
-        for a in &n.args {
-            match (&a.value, a.word()) {
-                (Value::Sym("/"), _) => joined = true,
-                (_, Some(w)) => {
-                    if joined {
-                        path = format!("{path}/{w}");
-                    } else {
-                        if let Some(s) = start.take() {
-                            paths.push((std::mem::take(&mut path), s));
-                        }
-                        path = w.to_string();
-                        start = Some(a.span.clone());
-                    }
-                    joined = false;
-                }
-                _ => self.diags.push(wrong(a, "a package path such as sensor/sht40")),
-            }
-        }
-        if let Some(s) = start {
-            paths.push((path, s));
-        }
+        let paths = n.package_paths(|a| self.diags.push(wrong(a, "a package path such as sensor/sht40")));
         for (p, s) in paths {
             self.load_package(&p, Some(&s));
         }
@@ -307,7 +282,7 @@ impl<'p> Elab<'p> {
                     _ => rest.push(s.clone()),
                 }
             }
-            TypeDef::Module(Rc::new(ModuleDef { name: name.text.clone(), params, block: rest }))
+            TypeDef::Module(Rc::new(ModuleDef { name: name.text.clone(), package: package.into(), params, block: rest }))
         };
         self.types.insert(name.text, def);
     }

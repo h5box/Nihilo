@@ -1,0 +1,173 @@
+//! What a package offers, without using it: for `nihilo explain` and
+//! `nihilo add`, and for agents choosing between packages.
+
+use crate::elab::{Elab, TypeDef};
+use crate::parser::{Arg, Node as Syntax, StmtKind, parse};
+use crate::partdef::{Param, ParamValue};
+use crate::project::Project;
+use nihilo_ir::{Diags, NetKind, PartDef, Sourcing, Unit, format_si};
+use serde::Serialize;
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct PackageInfo {
+    pub path: String,
+    pub version: String,
+    pub brief: String,
+    pub parts: Vec<PartInfo>,
+    pub modules: Vec<ModuleInfo>,
+    /// Models, drivers, catalogs.
+    pub files: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct PartInfo {
+    pub def: PartDef,
+    pub params: Vec<ParamInfo>,
+    /// Values on stock, when the part has a catalog.
+    pub values: Vec<String>,
+    /// How to order it; for a part with a catalog see `values`.
+    pub source: Sourcing,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct ParamInfo {
+    pub name: String,
+    /// `resistance`, `voltage`, .. or `text`.
+    pub kind: String,
+    pub default: Option<String>,
+    /// The catalog supplies at least this much.
+    pub at_least: bool,
+}
+
+/// Several parts wired together, used like one.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct ModuleInfo {
+    pub name: String,
+    pub brief: String,
+    pub params: Vec<ParamInfo>,
+    pub ports: Vec<ModulePort>,
+    /// Names and types of the parts inside.
+    pub parts: Vec<(String, String)>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct ModulePort {
+    pub name: String,
+    /// `None` for a bundle of wires.
+    pub net: Option<NetKind>,
+    /// Nominal voltage of a supply.
+    pub volts: Option<f64>,
+    /// `usb`, `i2c`, .. for a bundle, with its wires in `roles`.
+    pub interface: Option<String>,
+    pub roles: Vec<String>,
+}
+
+impl PackageInfo {
+    /// Every type the package defines.
+    pub fn types(&self) -> impl Iterator<Item = &str> {
+        self.modules.iter().map(|m| m.name.as_str()).chain(self.parts.iter().map(|p| p.def.name.as_str()))
+    }
+}
+
+/// Reads one package of the project's registry.
+pub fn describe(project: &Project, path: &str) -> Result<PackageInfo, Diags> {
+    let mut e = Elab::new(project);
+    e.require_package(path);
+    if e.diags.has_errors() {
+        return Err(e.diags);
+    }
+    let package = project.registry.get(path).expect("it was just loaded");
+    let mut info = PackageInfo {
+        path: path.to_string(),
+        version: e.locked[path].version.clone(),
+        brief: brief(package.text("package.nhl").unwrap_or_default()),
+        parts: Vec::new(),
+        modules: Vec::new(),
+        files: package.files.keys().filter(|f| *f != "package.nhl").cloned().collect(),
+    };
+    for ty in e.types.values() {
+        match ty {
+            TypeDef::Part(t) if t.def.package == path => {
+                let unit = t.params.first().and_then(|p| p.unit).unwrap_or(Unit::One);
+                info.parts.push(PartInfo {
+                    def: t.def.clone(),
+                    params: t.params.iter().map(param).collect(),
+                    values: t.values().iter().map(|v| format_si(*v, unit)).collect(),
+                    source: t.source.clone(),
+                });
+            }
+            TypeDef::Module(m) if m.package == path => {
+                let mut module = ModuleInfo {
+                    name: m.name.clone(),
+                    brief: String::new(),
+                    params: m.params.iter().map(param).collect(),
+                    ports: Vec::new(),
+                    parts: Vec::new(),
+                };
+                for s in &m.block {
+                    match &s.kind {
+                        StmtKind::Node(n) if n.head.text == "brief" => module.brief = first_text(n),
+                        StmtKind::Node(n) if n.head.text == "port" => module.ports.extend(port(n)),
+                        StmtKind::Instance(i) => module.parts.push((i.name.text.clone(), i.ty.text.clone())),
+                        StmtKind::Chain(elems) => module.parts.extend(elems.iter().filter_map(|e| match e {
+                            crate::parser::Elem::Instance(i) => Some((i.name.text.clone(), i.ty.text.clone())),
+                            _ => None,
+                        })),
+                        _ => {}
+                    }
+                }
+                info.modules.push(module);
+            }
+            _ => {}
+        }
+    }
+    Ok(info)
+}
+
+/// The one line that says what a package is for.
+pub fn brief(text: &str) -> String {
+    let nodes = parse("", text, &mut Diags::default());
+    let found = nodes.iter().find_map(|s| match &s.kind {
+        StmtKind::Node(n) if n.head.text == "brief" => Some(first_text(n)),
+        _ => None,
+    });
+    found.unwrap_or_default()
+}
+
+fn first_text(n: &Syntax) -> String {
+    n.args.first().and_then(Arg::str).unwrap_or_default().to_string()
+}
+
+fn param(p: &Param) -> ParamInfo {
+    ParamInfo {
+        name: p.name.clone(),
+        kind: p.unit.map_or("text", Unit::noun).to_string(),
+        default: p.default.as_ref().map(|d| match d {
+            ParamValue::Num(q) => format_si(q.value, q.unit),
+            ParamValue::Text(t) => t.clone(),
+        }),
+        at_least: p.at_least,
+    }
+}
+
+/// `port v3v3 3.3V`, `port gnd ground`, `port drive`, `port cable USB { .. }`.
+fn port(n: &Syntax) -> Option<ModulePort> {
+    let name = n.args.first()?.word()?.to_string();
+    let second = n.args.get(1);
+    let mut p = ModulePort { name, net: None, volts: None, interface: None, roles: Vec::new() };
+    if let Some(block) = &n.block {
+        p.interface = second?.word().map(str::to_ascii_lowercase);
+        p.roles = block.iter().filter_map(|s| match &s.kind {
+            StmtKind::Node(r) => Some(r.head.text.clone()),
+            _ => None,
+        }).collect();
+    } else {
+        p.volts = second.and_then(Arg::num).map(|q| q.value);
+        p.net = Some(match second.and_then(Arg::word) {
+            Some("ground") => NetKind::Ground,
+            _ if p.volts.is_some() => NetKind::Power,
+            _ => NetKind::Signal,
+        });
+    }
+    Some(p)
+}

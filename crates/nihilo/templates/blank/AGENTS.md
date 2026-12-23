@@ -1,0 +1,46 @@
+# A hardware project
+
+The device in this directory exists as text. `hw/main.nhl` holds the circuit, the
+board, the enclosure, the limits and the scenarios; `fw/` holds the firmware in C.
+`nihilo` compiles both into a native program that behaves like the device, and
+into the files a factory needs to build it. There is nothing to draw.
+
+## From a wish to a device
+
+1. **Write the wish down so that it can fail.** Budgets go into `limits`: cost,
+   size, supply current, ambient temperature, quantity. Everything the device must
+   do becomes a `scenario`. Do this first and show it to whoever asked: it is the
+   contract.
+2. **Choose parts.** `nihilo explain` lists the packages, `nihilo explain
+   sensor/sht40` shows one: pins, limits, price, driver. `nihilo add sensor/sht40
+   --name env` brings it in and wires supply, ground and bus.
+3. **Write circuit and firmware.** `nihilo explain language` is the reference.
+   Firmware includes `board.h`, which is generated: a function wired as
+   `mcu.pwm(tone)` is `BOARD_TONE` there. Never write a pin name into firmware.
+4. **`nihilo check`** after every edit. It takes milliseconds. `nihilo explain
+   C013` tells what a code means and what to do about it.
+5. **`nihilo sim`** runs the real firmware on the whole circuit, for every
+   scenario. `nihilo sim boot --wave V3V3 --frames` shows what happened.
+6. **`nihilo evolve`** tries the variants the `evolve` block allows and lists those
+   that no other beats.
+7. **`nihilo redteam`** attacks the device: reversed and noisy supply, sparks, heat,
+   cold, cut power, garbage on the buses. Fix what breaks and run it again.
+8. **`nihilo fab`** lays out the board, builds the enclosure and the test jig, and
+   writes everything to `build/fab/`. It refuses while anything above fails.
+9. **`nihilo deploy`** prepares the order. Ordering costs money: a person decides.
+
+`nihilo view` writes one page that shows the result to people. Every command takes
+`--json`. The same commands exist as MCP tools (`nihilo mcp`).
+
+## Rules
+
+- The scenarios are a promise. Do not weaken or delete an expectation to turn a run
+  green. If one is wrong, say so and why.
+- Fix causes. An added pull-up that silences C013 on a bus that is wired to the
+  wrong pin helps nobody.
+- If the registry lacks a part, write a package in `packages/` (see "Packages" in
+  the language reference). Take every number from the datasheet, link it, and say
+  in a comment what you had to assume.
+- Report what was not verified. `nihilo explain status` lists what the simulation
+  does not cover.
+- Commit `nihilo.lock`; do not commit `build/`.

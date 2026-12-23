@@ -83,7 +83,9 @@ calls it `bus`. The compiler picks pins and peripherals so that everything fits,
 writes the choice to `nihilo.lock`, keeps it stable from then on, and tells the
 firmware through `board.h` (`BOARD_BUS`). Kinds: `out`, `in`, `pwm` (role `out`),
 `adc` (role `in`), `i2c` (`sda`, `scl`), `uart` (`tx`, `rx`), `spi` (`sck`,
-`mosi`, `miso`). The same label always means the same function. `role: PIN` fixes
+`mosi`, `miso`). Wires are named from the microcontroller's side on both ends: `tx` is
+the one it sends on, so whole interfaces connect without crossing. The same label
+always means the same function. `role: PIN` fixes
 a pin. A pin wired by name (`mcu.PD4 -- ..`) is taken and will not be assigned.
 
 ### Board

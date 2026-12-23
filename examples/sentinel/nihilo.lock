@@ -1,0 +1,73 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."connector/header"]
+version = "1.0.0"
+sha256 = "57cfd5e20191dfb62e8bf87ff1bff3d43e850722ab76f1e223930a8035a220f2"
+
+[packages."connector/usb-c"]
+version = "1.0.0"
+sha256 = "94d0650f82b016ab0dac1f9decc32c09aaa6803e73df50fd800710bf06e37a2e"
+
+[packages."diode/1n4148w"]
+version = "1.0.0"
+sha256 = "683e1fc6cf8d58dbdc98e082aea5aa489c92826d502beb8bddd509cb7118703a"
+
+[packages."diode/smf5v0a"]
+version = "1.0.0"
+sha256 = "e9eef3e8a129cca6890c6d43a8122a2b007214c3f1c8e64d6a40553d091dda90"
+
+[packages."display/oled-096"]
+version = "1.0.0"
+sha256 = "3ab635eb2464fb7c10d4928a617bca4830414114ac04ec425163712b1faaa406"
+
+[packages."led/indicator"]
+version = "1.0.0"
+sha256 = "dc6407e79edb8eb70673c4d98452d2303af482549fee7f3717e2208bf6573e26"
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "5cad04e54199f890baaf89764d1cac7665ea3076bc31119dab9368261c73594f"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "cdb5f1c288de8d8cfb37cdba48f494d6dc23dd4f4456e001550a643315f82d32"
+
+[packages."power/ap2112k"]
+version = "1.0.0"
+sha256 = "ef3dc52fd5030d90472ae5cf102f88cfac1f69612333b216906aa0679c7bcefa"
+
+[packages."power/usb-c-3v3"]
+version = "1.0.0"
+sha256 = "9b158336a67d9203e22d72f073a6e03071c0e5bd410dfdf9ae8f10a38b8320b3"
+
+[packages."sensor/sht40"]
+version = "1.0.0"
+sha256 = "a2065f866047cdf80c4d287ab8ffe0a99b3664c2c4fb84e64006b00dbdb6e07c"
+
+[packages."sounder/mlt8530"]
+version = "1.0.0"
+sha256 = "b7ada9616d30ea5259b795ee9a75a9c305075533e207ccdf1d1990ced6a9f6f1"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "ea446461eceb5f5a448d3612fc274847157e83c622c3331fcf2a1b8eb052c878"
+
+[packages."transistor/ao3400a"]
+version = "1.0.0"
+sha256 = "d9f188eccad284738522150c691fb42cf19d726eff8952c22709fa1b1f9664f6"
+
+[packages."world/terminal"]
+version = "1.0.0"
+sha256 = "ede46ea18bc556429394030475ebe70382f807b973cbf63160f0cc9f52943ca8"
+
+[packages."world/usb-host"]
+version = "1.0.0"
+sha256 = "8f1ba6ab0daf927d3229712901a8880f52f9f5d99132cb18ca93c44c5cea7ee1"
+
+[pins]
+"mcu.bus" = ["PC1", "PC2"]
+"mcu.button" = ["PC0"]
+"mcu.serial" = ["PD5", "PD6"]
+"mcu.status" = ["PC3"]
+"mcu.tone" = ["PD2"]
+"mcu.vsense" = ["PA2"]

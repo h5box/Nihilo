@@ -1,0 +1,19 @@
+[package]
+name = "nihilo"
+description = "Compile pure intent into physical reality: the command line and the agent interface"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+nihilo-ir.workspace = true
+nihilo-lang.workspace = true
+nihilo-check.workspace = true
+clap.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
