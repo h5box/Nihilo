@@ -100,6 +100,7 @@ fn the_referee_sees_faults() {
     ];
     let other = [
         ("jig-clamp", true, (1.0, 6.0), circle(button, 1.0), "sw and jig-clamp share"),
+        ("jig-bed", false, (-1.6, 5.0), circle((2.5, 2.5), 1.5), "no pin fills the screw hole at 2.5 2.5"),
         // What keeps the button out of the clamp when the board lies turned.
         ("jig-clamp", false, (0.0, 2.0), rounded_rect((6.5, 7.5), (15.5, 15.5), 0.0), "goes in turned by 180"),
     ];

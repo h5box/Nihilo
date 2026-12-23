@@ -46,6 +46,11 @@ def judge(case):
     upper = plate(d, 0, 0.5)
     if not all(upper.moved(x, y).hits(bed) for x, y in ((0.35, 0), (-0.35, 0), (0, 0.35), (0, -0.35))):
         wrong.append("the board lies loose in the bed")
+    # So do the pins through its screw holes.
+    for o in d["holes"]:
+        pin = cylinder(o["x"], o["y"], o["drill"] / 2 - 0.2, -d["thickness"], 0.3)
+        if pin.common(bed) < 0.99 * pin.volume():
+            wrong.append(f"no pin fills the screw hole at {o['x']:.1f} {o['y']:.1f}")
 
     together(bed, clamp, foot, keys, wrong)
     contacts(d, items, bed, clamp, foot, printed, wrong, found)
