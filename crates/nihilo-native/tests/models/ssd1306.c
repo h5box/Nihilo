@@ -634,16 +634,17 @@ static void refuses_what_scrolling_forbids(void) {
         const char *bytes, *text;
     } cases[] = {
         {"00 2F", "never set up"},
-        {"00 26 00 03 07 02 00 7F", "pages 3 to 2"},
-        {"00 26 00 00 07 07 10 0F", "columns 16 to 15"},
-        {"00 A3 01 40", "1 fixed and 64 scrolled rows, the display has 64"},
-        {"00 A8 2F A3 00 31", "the display has 48"},
+        {"00 26 00 03 07 02 00 7F 2F", "pages 3 to 2"},
+        {"00 26 00 00 07 07 10 0F 2F", "columns 16 to 15"},
+        {"00 A3 01 40", "command 0xa3 with 0x01, 0x40: the display does not have that many rows"},
+        {"00 A8 2F A3 00 31", "command 0xa3 with 0x00, 0x31"},
         {"00 A3 00 10 29 01 00 07 07 10 00 7F 2F", "must be less than the 16 rows"},
         {"00 50 A3 00 10 29 01 00 07 07 01 00 7F 2F", "from line 16 on"},
     };
     for (int i = 0; i < 7; i++) {
         bench *b = started(false);
         CHECK(send(b, cases[i].bytes));
+        wait_ms(b, 25);
         CHECK(bench_faults(b) == 1 && said(b, cases[i].text));
         go_to(b, 0, 10); /* nothing moves, so writing is allowed */
         fill(b, 0x01, 1);
@@ -745,14 +746,15 @@ static void refuses_invalid_settings(void) {
         const char *bytes, *text;
         int faults;
     } cases[] = {
-        {"00 20 03", "addressing mode 3 is invalid", 1},
-        {"00 A8 0E", "a display of 15 rows", 1},
+        {"00 20 03", "command 0x20 with 0x03", 1},
+        {"00 A8 0E", "a display has 16 rows at least", 1},
         {"00 DA 10", "only 0x02, 0x12, 0x22 and 0x32 exist", 1},
         {"00 DA 42", "only 0x02, 0x12, 0x22 and 0x32 exist", 1},
         {"00 D9 F0", "neither phase may last 0 clocks", 1},
         {"00 D9 0F", "neither phase may last 0 clocks", 1},
-        {"00 20 00 21 05 04", "the window goes from 5 to 4", 1},
-        {"00 20 01 22 03 02", "the window goes from 3 to 2", 1},
+        {"00 20 00 21 05 04", "command 0x21 with 0x05, 0x04: the window ends", 1},
+        {"00 20 01 22 03 02", "command 0x22 with 0x03, 0x02: the window ends", 1},
+        {"00 2C 00 03 01 02 00 7F", "ends before it begins", 0},
         {"00 81 00", "starts at 1", 0},
         {"00 DB 40", "a level that the datasheet does not have", 0},
         {"00 8D 15", "no setting of the charge pump", 0},
@@ -763,6 +765,7 @@ static void refuses_invalid_settings(void) {
     for (size_t i = 0; i < sizeof cases / sizeof *cases; i++) {
         bench *b = started(false);
         CHECK(send(b, cases[i].bytes));
+        wait_ms(b, 25);
         CHECK(bench_faults(b) == cases[i].faults && said(b, cases[i].text));
         bench_free(b);
     }
@@ -770,7 +773,51 @@ static void refuses_invalid_settings(void) {
                                        "00 DB 20", "00 AD 00", "00 81 01", "00 E3",    "00 20 00 21 05 05 22 07 07"};
     for (size_t i = 0; i < sizeof fine / sizeof *fine; i++) {
         bench *b = started(false);
-        CHECK(send(b, fine[i]) && bench_log(b)[0] == 0);
+        CHECK(send(b, fine[i]));
+        wait_ms(b, 25);
+        CHECK(bench_log(b)[0] == 0);
+        bench_free(b);
+    }
+}
+
+/* What is invalid is forgiven until the display shows a frame with it. */
+static void forgives_what_is_corrected(void) {
+    static const char *const invalid[] = {"20 03", "20 00 21 05 04", "20 00 22 03 02", "A3 01 40",
+                                          "A8 0E", "D9 F0",          "DA 10"};
+    static const char *const valid[] = {"20 02", "21 04 05", "22 02 03", "A3 00 40", "A8 3F", "D9 F1", "DA 12"};
+    for (int i = 0; i < 7; i++)
+        for (int corrected = 0; corrected < 2; corrected++) {
+            bench *b = started(false);
+            commands(b, invalid[i]);
+            wait_ms(b, 5);
+            if (corrected)
+                commands(b, valid[i]);
+            wait_ms(b, 100);
+            CHECK(bench_faults(b) == !corrected);
+            commands(b, "AE"); /* nor does it matter while the display is off */
+            commands(b, invalid[i]);
+            wait_ms(b, 1000);
+            CHECK(bench_faults(b) == !corrected);
+            commands(b, corrected ? valid[i] : "E3");
+            commands(b, "AF");
+            wait_ms(b, 25);
+            CHECK(bench_faults(b) == 2 * !corrected);
+            bench_free(b);
+        }
+}
+/* A whole frame of 10.7 ms, not the rest of one that has begun. */
+static void judges_whole_frames(void) {
+    for (int corrected = 0; corrected < 2; corrected++) {
+        bench *b = started(false);
+        commands(b, "81 40"); /* a frame begins */
+        wait_ms(b, 10);
+        commands(b, "A8 0E");
+        wait_ms(b, 5);
+        CHECK(bench_faults(b) == 0);
+        if (corrected)
+            commands(b, "A8 3F");
+        wait_ms(b, 25);
+        CHECK(bench_faults(b) == !corrected);
         bench_free(b);
     }
 }
@@ -857,6 +904,8 @@ int main(void) {
     fades();
     zooms();
     refuses_invalid_settings();
+    forgives_what_is_corrected();
+    judges_whole_frames();
     takes_a_place_in_any_mode();
     says_when_a_place_is_unknown();
     cannot_be_read();

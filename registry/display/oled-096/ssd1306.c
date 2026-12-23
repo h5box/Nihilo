@@ -38,6 +38,18 @@ typedef struct motion {
     uint16_t frames; /* from step to step, 0: never set up */
 } motion;
 
+/* Commands whose parameters can be invalid. */
+enum { CHECKED = 7 };
+static const struct {
+    uint8_t code;
+    const char *rule;
+} RULES[CHECKED] = {
+    {0x20, "there is no addressing mode 3"},        {0x21, "the window ends before it begins"},
+    {0x22, "the window ends before it begins"},     {0xa3, "the display does not have that many rows"},
+    {0xa8, "a display has 16 rows at least"},       {0xd9, "neither phase may last 0 clocks"},
+    {0xda, "only 0x02, 0x12, 0x22 and 0x32 exist"},
+};
+
 typedef struct controller {
     bool is_1306;
     uint64_t memory[COLUMNS]; /* one word per segment, one bit per row */
@@ -65,6 +77,10 @@ typedef struct controller {
     uint8_t offset, clock, precharge;  /* d3, d5, d9 */
     bool zoomed;                       /* d6 */
     uint8_t com_pins;                  /* da */
+
+    uint8_t invalid;           /* a bit for each of RULES */
+    uint8_t wrong[CHECKED][2]; /* and what was sent */
+    nh_time invalid_since;
 
     bool pump_runs;
     nh_time ready_at, lit_at, moved_at;
@@ -235,6 +251,33 @@ static void fade(controller *s) {
         s->dimmed++;
 }
 
+/* An invalid value does harm when a frame is shown with it. Until then a valid one
+ * may follow: the processor was reset in the middle of a command, and the program
+ * starts with bytes that complete it, whatever it was. */
+static bool accept(nh_part *p, controller *s, bool valid) {
+    int i = 0;
+    while (RULES[i].code != s->code)
+        i++;
+    s->invalid &= (uint8_t) ~(1 << i);
+    if (!valid) {
+        s->invalid |= (uint8_t)(1 << i);
+        s->wrong[i][0] = s->args[0];
+        s->wrong[i][1] = s->args[1];
+        s->invalid_since = nh_now(p);
+    }
+    return valid;
+}
+
+static void judge(nh_part *p, controller *s) {
+    if (nh_now(p) < s->invalid_since + frame_time(s))
+        return;
+    for (int i = 0; i < CHECKED; i++)
+        if (s->invalid >> i & 1)
+            nh_fault(p, "command 0x%02x with 0x%02x, 0x%02x: %s", RULES[i].code, s->wrong[i][0], s->wrong[i][1],
+                     RULES[i].rule);
+    s->invalid = 0;
+}
+
 static void wake(nh_part *p, void *state) {
     controller *s = state;
     s->frame_due = false;
@@ -248,9 +291,10 @@ static void wake(nh_part *p, void *state) {
         s->frames_to_fade = fade_frames(s);
         fade(s);
     }
+    judge(p, s);
     check_supply(p, s);
     set_load(p, s);
-    if (s->scrolling || fades(s) || nh_now(p) < s->lit_at)
+    if (s->scrolling || fades(s) || s->invalid || nh_now(p) < s->lit_at)
         expect_frame(p, s);
 }
 
@@ -352,10 +396,8 @@ static void odd_value(nh_part *p, controller *s, const char *why) {
 
 static void set_mode(nh_part *p, controller *s) {
     mode wanted = s->args[0] & 3;
-    if (wanted > BY_PAGE) {
-        nh_fault(p, "addressing mode 3 is invalid");
+    if (!accept(p, s, wanted <= BY_PAGE))
         return;
-    }
     if (wanted != s->mode)
         s->place = 0;
     s->mode = wanted;
@@ -371,8 +413,7 @@ static void set_window(nh_part *p, controller *s) {
             nh_note(p, "command 0x%02x does nothing in page addressing mode, send 0x20 0x00 first", s->code);
         return;
     }
-    if (from > to)
-        nh_fault(p, "command 0x%02x: the window goes from %d to %d", s->code, from, to);
+    accept(p, s, from <= to);
     if (columns)
         s->first_column = s->column = from, s->last_column = to;
     else
@@ -420,57 +461,53 @@ static motion read_motion(const controller *s) {
     return m;
 }
 
-static bool is_window(nh_part *p, const controller *s, const motion *m) {
-    if (m->first_page > m->last_page || m->first_column > m->last_column) {
-        nh_fault(p, "command 0x%02x: pages %d to %d, columns %d to %d", s->code, m->first_page, m->last_page,
-                 m->first_column, m->last_column);
-        return false;
-    }
-    return true;
+static bool is_window(const motion *m) {
+    return m->first_page <= m->last_page && m->first_column <= m->last_column;
 }
 
 static void set_scroll(nh_part *p, controller *s) {
-    motion m = read_motion(s);
     if (s->scrolling)
         nh_fault(p, "command 0x%02x while the picture scrolls: prohibited between 0x2f and 0x2e", s->code);
-    else if (is_window(p, s, &m))
-        s->scroll = m;
+    else
+        s->scroll = read_motion(s);
 }
 
 /* 0x2c and 0x2d move the picture themselves, by one column. */
 static void move_once(nh_part *p, controller *s) {
     motion m = read_motion(s);
     check_moved(p, s);
-    if (!is_window(p, s, &m))
-        return;
-    move(s, &m);
-    s->moved_at = nh_now(p);
+    if (is_window(&m)) {
+        move(s, &m);
+        s->moved_at = nh_now(p);
+    } else {
+        odd_value(p, s, "its window ends before it begins");
+    }
 }
 
 static void set_scroll_area(nh_part *p, controller *s) {
     int fixed = s->args[0] & 63, scrolled = s->args[1] & 127;
     if (s->scrolling) {
         nh_fault(p, "command 0xa3 while the picture scrolls: prohibited between 0x2f and 0x2e");
-    } else if (fixed + scrolled > s->rows) {
-        nh_fault(p, "command 0xa3: %d fixed and %d scrolled rows, the display has %d", fixed, scrolled, s->rows);
-    } else {
+    } else if (accept(p, s, fixed + scrolled <= s->rows)) {
         s->fixed_rows = (uint8_t)fixed;
         s->scrolled_rows = (uint8_t)scrolled;
     }
 }
 
 static void start_scrolling(nh_part *p, controller *s) {
-    if (!s->scroll.frames) {
+    const motion *m = &s->scroll;
+    if (!m->frames) {
         nh_fault(p, "scrolling started with 0x2f, but never set up");
-        return;
+    } else if (!is_window(m)) {
+        nh_fault(p, "scrolling started in the pages %d to %d, columns %d to %d", m->first_page, m->last_page,
+                 m->first_column, m->last_column);
+    } else if (m->rows && (m->rows >= s->scrolled_rows || s->start_line >= s->scrolled_rows)) {
+        nh_fault(p, "scrolling by %d rows from line %d on: both must be less than the %d rows of the area", m->rows,
+                 s->start_line, s->scrolled_rows);
+    } else {
+        s->scrolling = true;
+        s->frames_to_scroll = m->frames;
     }
-    if (s->scroll.rows && (s->scroll.rows >= s->scrolled_rows || s->start_line >= s->scrolled_rows)) {
-        nh_fault(p, "scrolling by %d rows from line %d on: both must be less than the %d rows of the area",
-                 s->scroll.rows, s->start_line, s->scrolled_rows);
-        return;
-    }
-    s->scrolling = true;
-    s->frames_to_scroll = s->scroll.frames;
 }
 
 static void set_fade(nh_part *p, controller *s) {
@@ -512,22 +549,17 @@ static void switch_off(nh_part *p, controller *s) {
 
 static void set_rows(nh_part *p, controller *s) {
     uint8_t rows = (s->args[0] & 63) + 1;
-    if (rows < 16)
-        nh_fault(p, "command 0xa8 0x%02x: a display of %d rows, 16 are the least", s->args[0], rows);
-    else
+    if (accept(p, s, rows >= 16))
         s->rows = rows;
 }
 
 static void set_com_pins(nh_part *p, controller *s) {
-    if ((s->args[0] & 0xcf) != 0x02)
-        nh_fault(p, "command 0xda 0x%02x: only 0x02, 0x12, 0x22 and 0x32 exist", s->args[0]);
-    s->com_pins = s->args[0];
+    if (accept(p, s, (s->args[0] & 0xcf) == 0x02))
+        s->com_pins = s->args[0];
 }
 
 static void set_precharge(nh_part *p, controller *s) {
-    if (!(s->args[0] & 15) || !(s->args[0] >> 4))
-        nh_fault(p, "command 0xd9 0x%02x: neither phase may last 0 clocks", s->args[0]);
-    else
+    if (accept(p, s, s->args[0] & 15 && s->args[0] >> 4))
         s->precharge = s->args[0];
 }
 

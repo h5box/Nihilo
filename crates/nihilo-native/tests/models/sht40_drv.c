@@ -140,18 +140,19 @@ static void interrupts_a_busy_sensor(void) {
         }
 }
 
-/* Each byte of a measurement refused once: a retry or an error, but no wrong
- * value, and the next call finds everything in order. */
+/* The sensor acknowledges three bytes: its address, the command, its address. One
+ * of them lost makes a second try or an error, but no wrong value, and the next
+ * call finds everything in order. */
 static void survives_a_refused_byte(void) {
-    for (long byte = 0; byte < 12; byte++) {
+    for (long byte = 0; byte < 3; byte++) {
         bench *b = connected(25, 50);
         wait_ms(b, 10);
         BUS.refused = byte;
         sht40_sample s = {1, 2};
-        int e = sht40_read(0, ADDRESS, &s);
-        CHECK(e == HAL_OK ? s.centi_celsius == 2500 && s.centi_percent == 5000
-                          : e == HAL_ENACK && s.centi_celsius == 1 && s.centi_percent == 2);
+        CHECK(sht40_read(0, ADDRESS, &s) == (byte < 2 ? HAL_OK : HAL_ENACK));
+        CHECK(s.centi_celsius == (byte < 2 ? 2500 : 1) && s.centi_percent == (byte < 2 ? 5000 : 2));
         CHECK(sht40_read(0, ADDRESS, &s) == HAL_OK && s.centi_celsius == 2500);
+        CHECK(bench_faults(b) == 0);
         bench_free(b);
     }
 }

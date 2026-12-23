@@ -16,6 +16,7 @@ typedef struct bus {
 
     int error;             /* if not 0, every transfer ends with it at once */
     long refused;          /* number of the byte that is not acknowledged, -1: none */
+    long limit;            /* if not 0, no transfer gets more bytes than this acknowledged */
     long reset_at;         /* the processor is reset in front of this byte, -1: never */
     jmp_buf reset;         /* and goes on here */
     const uint8_t *answer; /* bytes for the next read, instead of those of the part */

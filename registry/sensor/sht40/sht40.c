@@ -208,7 +208,8 @@ static void check_duty(nh_part *p, sensor *s) {
 }
 
 static void start_heating(nh_part *p, sensor *s, const struct heating *h) {
-    double share = nh_volts(p, PIN_VDD) / 3.3; /* the heater is a resistor */
+    double volts = nh_volts(p, PIN_VDD);
+    double share = volts > 0 ? volts / 3.3 : 0; /* the heater is a resistor */
     if (air_celsius(p) >= HOTTEST_AIR)
         nh_fault(p, "heater switched on at %.1f C, allowed is less than %d", air_celsius(p), HOTTEST_AIR);
     check_duty(p, s);

@@ -11,54 +11,58 @@ void bus_new(bench *part, int port, uint8_t address) {
 static void pass(double seconds) {
     bench_run(BUS.part, bench_now(BUS.part) + (nh_time)(seconds * (double)NH_S));
 }
-
-/* Sends up to n bytes, the address first. Returns how many of them arrive before
- * something happens. */
-static long arrive(long n) {
-    long first = BUS.bytes, until = first + n;
-    BUS.transfers++;
-    if (BUS.refused >= first && BUS.refused < until)
-        until = BUS.refused;
-    if (BUS.reset_at >= first && BUS.reset_at < until)
-        until = BUS.reset_at;
-    BUS.bytes = until + (until == BUS.refused); /* that one was sent, too */
-    pass((double)(BUS.bytes - first) * 9 / BUS.hertz);
-    return until - first;
+static void pass_bytes(long n) {
+    BUS.bytes += n;
+    pass((double)n * 9 / BUS.hertz);
 }
 
-int hal_i2c_write(hal_i2c handle, uint8_t address, const uint8_t *data, size_t n) {
+/* How many of the next n bytes come before that one. */
+static long before(long byte, long n) {
+    return byte >= BUS.bytes && byte < BUS.bytes + n ? byte - BUS.bytes : n;
+}
+
+/* Like a real controller this one ends a transfer with the first byte that is not
+ * acknowledged. */
+int hal_i2c_write(hal_i2c handle, uint8_t address, const uint8_t *data, size_t size) {
     (void)handle;
     if (BUS.error)
         return BUS.error;
-    if ((int)n > BUS.longest)
-        BUS.longest = (int)n;
-    long whole = (long)n + 1, arrived = arrive(address == BUS.address ? whole : 1);
-    if (address != BUS.address)
-        return HAL_ENACK;
-    bool reset = arrived < whole && BUS.bytes == BUS.reset_at;
-    int taken = arrived ? bench_i2c_write(BUS.part, BUS.port, data, (int)arrived - 1, !reset) : -1;
-    if (reset)
+    long n = (long)size, refused = before(BUS.refused, n + 1), reset = before(BUS.reset_at, n + 1);
+    if (BUS.limit && n > BUS.limit)
+        refused = BUS.limit + 1;
+    BUS.transfers++;
+    BUS.longest = n > BUS.longest ? (int)n : BUS.longest;
+    if (reset == 0)
         longjmp(BUS.reset, 1);
-    return taken == (int)n ? HAL_OK : HAL_ENACK;
+    pass_bytes(1);
+    if (address != BUS.address || refused == 0)
+        return HAL_ENACK;
+    long arrive = (refused < reset ? refused : reset) - 1;
+    int taken = bench_i2c_write(BUS.part, BUS.port, data, (int)arrive, reset > n);
+    if (taken < 0)
+        return HAL_ENACK;
+    pass_bytes(taken < n && reset > n ? taken + 1 : taken);
+    if (reset <= n)
+        longjmp(BUS.reset, 1);
+    return taken == n ? HAL_OK : HAL_ENACK;
 }
 
 int hal_i2c_read(hal_i2c handle, uint8_t address, uint8_t *data, size_t n) {
     (void)handle;
     if (BUS.error)
         return BUS.error;
-    long arrived = arrive(1);
-    if (BUS.bytes == BUS.reset_at)
+    bool refused = before(BUS.refused, 1) == 0;
+    BUS.transfers++;
+    if (before(BUS.reset_at, 1) == 0)
         longjmp(BUS.reset, 1);
-    if (address != BUS.address || !arrived)
+    pass_bytes(1);
+    if (address != BUS.address || refused)
         return HAL_ENACK;
-    if (BUS.answer) {
+    if (!BUS.answer && bench_i2c_read(BUS.part, BUS.port, data, (int)n) < 0)
+        return HAL_ENACK;
+    if (BUS.answer)
         memcpy(data, BUS.answer, n);
-        return HAL_OK;
-    }
-    if (bench_i2c_read(BUS.part, BUS.port, data, (int)n) != (int)n)
-        return HAL_ENACK;
-    BUS.bytes += (long)n;
-    pass((double)n * 9 / BUS.hertz);
+    pass_bytes((long)n);
     return HAL_OK;
 }
 

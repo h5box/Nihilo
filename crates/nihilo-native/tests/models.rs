@@ -6,6 +6,7 @@ use nihilo_lang::Project;
 use nihilo_native::HEADERS;
 use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
 use nihilo_native::names::model_header;
+use nihilo_native::number::values;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -115,56 +116,164 @@ fn check(part: &str, name: &str, program: &str) {
     check_with(part, name, program, |_, _| Vec::new());
 }
 
-fn check_with(part: &str, name: &str, program: &str, more: impl Fn(&Rig, PartId) -> Vec<(String, String)>) {
+/// The same with more files. Returns the program.
+fn check_with(part: &str, name: &str, program: &str, more: impl Fn(&Rig, PartId) -> Vec<(String, String)>) -> PathBuf {
     let rig = Rig::new();
     let id = rig.part(part);
     let mut files = rig.sources(id);
     files.extend(more(&rig, id));
     files.push((format!("test_{name}"), program.into()));
-    succeed(&rig.build(&files, &[]), &[]);
-    if let Some(exe) = rig.build_checked(&files, &[]) {
-        succeed(&exe, &[]);
+    let exe = rig.build(&files, &[]);
+    succeed(&exe, &[]);
+    if let Some(checked) = rig.build_checked(&files, &[]) {
+        succeed(&checked, &[]);
     }
+    exe
 }
 
 #[test]
 fn terminal() {
     check("term", "terminal.c", include_str!("models/terminal.c"));
+    fuzz("term", 1, 10, 1000);
 }
 
 #[test]
 fn button() {
     check("sw", "button.c", include_str!("models/button.c"));
+    fuzz("sw", 1, 10, 1000);
 }
 
 #[test]
 fn buffer() {
     check("shift", "buffer.c", include_str!("models/buffer.c"));
+    fuzz("shift", 1, 10, 1000);
 }
 
 #[test]
 fn ws2812b() {
     check("light", "ws2812b.c", include_str!("models/ws2812b.c"));
+    fuzz("light", 1, 10, 1000);
 }
 
 #[test]
 fn usb_host() {
     check("host", "usb_host.c", include_str!("models/usb_host.c"));
+    fuzz("host", 1, 10, 1000);
 }
 
 #[test]
 fn sht40() {
     check("env", "sht40.c", include_str!("models/sht40.c"));
+    fuzz("env", 1, 10, 1000);
 }
 
 #[test]
 fn ssd1306() {
     let rows = ("ssd1315_rows.h", include_str!("models/ssd1315_rows.h"));
     check_with("oled", "ssd1306.c", include_str!("models/ssd1306.c"), |_, _| owned(&[rows]));
+    fuzz("oled", 1, 10, 1000);
 }
 
 #[test]
 fn sht40_driver() {
     let driver = ["sht40_drv.c", "sht40_drv.h"];
     check_with("env", "sht40_drv.c", include_str!("models/sht40_drv.c"), |rig, part| [owned(HAL), rig.driver(part, &driver)].concat());
+}
+
+/// Besides the checks two pictures, as a person sees them: two rows of pixels in one
+/// line of text. Look at a new one before it replaces the old.
+#[test]
+fn oled_driver() {
+    let driver = ["oled.c", "oled.h", "font8x8.h"];
+    let exe = check_with("oled", "oled.c", include_str!("models/oled.c"), |rig, part| [owned(HAL), rig.driver(part, &driver)].concat());
+    let known = [("characters", include_str!("models/characters.txt")), ("sizes", include_str!("models/sizes.txt"))];
+    for (name, picture) in known {
+        let shown = String::from_utf8(succeed(&exe, &[name]).stdout).unwrap();
+        assert!(shown == picture, "models/{name}.txt no longer shows what the display does:\n{shown}");
+    }
+}
+
+/// A part for `fuzz.c`, with what means something to it: times in seconds, voltages at
+/// its pins, bytes sent to it.
+struct Fuzzed {
+    part: &'static str,
+    times: &'static [f64],
+    volts: &'static [f64],
+    words: &'static [u8],
+}
+
+const FUZZED: &[Fuzzed] = &[
+    Fuzzed { part: "term", times: &[8.68e-6, 86.8e-6], volts: &[3.3], words: b"\r\n~" },
+    Fuzzed { part: "sw", times: &[1e-3, 10e-3], volts: &[3.3], words: &[0] },
+    Fuzzed { part: "shift", times: &[2e-9, 3e-9], volts: &[2.4, 3.3, 5.0], words: &[0] },
+    Fuzzed { part: "light", times: &[300e-9, 480e-9, 800e-9, 280e-6], volts: &[5.0], words: &[0] },
+    Fuzzed { part: "host", times: &[5e-3, 0.2], volts: &[0.0, 0.95, 4.6, 4.98], words: &[0] },
+    Fuzzed {
+        part: "env",
+        times: &[10e-6, 1e-3, 8.3e-3, 0.11, 1.1],
+        volts: &[3.3],
+        words: &[0xfd, 0xf6, 0xe0, 0x89, 0x94, 0x39, 0x32, 0x2f, 0x24, 0x1e, 0x15],
+    },
+    Fuzzed {
+        part: "oled",
+        times: &[25e-6, 8e-3, 11e-3, 0.1],
+        volts: &[2.7, 3.3],
+        words: &[
+            0x00, 0x00, 0x00, 0x40, 0x80, 0xc0, 0x01, 0x05, 0x07, 0x10, 0x14, 0x3f, 0x7f, 0x20, 0x21, 0x22, 0x23, 0x26, 0x27, 0x29, 0x2a,
+            0x2c, 0x2d, 0x2e, 0x2f, 0x81, 0x8d, 0xa0, 0xa1, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xad, 0xae, 0xaf, 0xb0, 0xb7, 0xc0, 0xc8,
+            0xd3, 0xd5, 0xd6, 0xd9, 0xda, 0xdb, 0xe3,
+        ],
+    },
+];
+
+/// What `fuzz.c` has to know about a part.
+fn fuzz_plan(d: &Design, id: PartId, own: &Fuzzed) -> String {
+    let (def, part) = (d.def(id), &d.parts[id]);
+    let knobs = def.stimuli.iter();
+    let ranges = knobs.clone().map(|s| s.range.as_ref().map_or((0.0, 1.0), |r| (r.min, r.max)));
+    let list = |kind: &str, name: &str, of: Vec<String>| {
+        format!("enum {{ {name}S = {} }};\nstatic const {kind} {name}[] = {{{}0}};\n", of.len(), of.concat())
+    };
+    let numbers = |of: Vec<f64>| of.iter().map(|v| format!("{v:?}, ")).collect::<Vec<_>>();
+    [
+        format!("#define MODEL {}\n", def.behavior.as_ref().unwrap().symbol),
+        format!("enum {{ PINS = {}, PORTS = {} }};\n", def.pins.len(), def.ports.len()),
+        format!("enum {{ STIMULI = {}, VALUES = {} }};\n", def.stimuli.len(), values(&part.elements).count()),
+        list("double", "PARAM", numbers(part.params.values().map(|q| q.value).collect())),
+        list("double", "DEFAULT", numbers(knobs.map(|s| s.default.value).collect())),
+        list("double", "LOW", numbers(ranges.clone().map(|r| r.0).collect())),
+        list("double", "HIGH", numbers(ranges.map(|r| r.1).collect())),
+        list("double", "TIME", numbers(own.times.to_vec())),
+        list("double", "VOLT", numbers(own.volts.to_vec())),
+        list("uint8_t", "WORD", own.words.iter().map(|w| format!("{w}, ")).collect()),
+    ]
+    .concat()
+}
+
+/// With the sanitizers if gcc is there, otherwise only for hangs and differences. A
+/// variable without a value has another one in each of the two programs.
+fn fuzz(part: &str, seed: u32, rounds: u32, events: u32) {
+    let rig = Rig::new();
+    let id = rig.part(part);
+    let own = FUZZED.iter().find(|f| f.part == part).unwrap();
+    let mut files = rig.sources(id);
+    files.push(("plan.h".into(), fuzz_plan(&rig.design, id, own)));
+    files.push(("test_fuzz.c".into(), include_str!("models/fuzz.c").into()));
+    let args = [seed, rounds, events].map(|n| n.to_string());
+    let said = ["-ftrivial-auto-var-init=zero", "-ftrivial-auto-var-init=pattern"].map(|flag| {
+        let exe = rig.build_checked(&files, &[flag]).unwrap_or_else(|| rig.build(&files, &[flag]));
+        let out = succeed(&exe, &args.each_ref().map(|a| a.as_str()));
+        String::from_utf8(out.stdout).unwrap()
+    });
+    println!("{part}: {}", said[0].trim_end());
+    assert_eq!(said[0], said[1], "{part}: something depends on a variable without a value");
+}
+
+/// A campaign of some minutes: `cargo test --test models -- --ignored`.
+#[test]
+#[ignore]
+fn many_random_events_do_no_harm() {
+    for f in FUZZED {
+        fuzz(f.part, 2, 1000, 3000);
+    }
 }
