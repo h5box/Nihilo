@@ -13,8 +13,6 @@ mod score;
 mod search;
 mod source;
 mod table;
-#[cfg(test)]
-mod tests;
 mod variant;
 
 use crate::Watch;
@@ -234,7 +232,7 @@ impl Shop<'_, '_, '_> {
     /// The device of the source, run to the end whatever happens.
     fn now_as_it_is(&mut self) -> Result<Verdict, Diags> {
         self.w.say("running the device as it is");
-        let now = self.run(&[self.space.d.clone()], Fidelity::Fast, false)?.remove(0);
+        let now = self.run(std::slice::from_ref(self.space.d), Fidelity::Fast, false)?.remove(0);
         if let Some(pick) = self.space.now() {
             self.known.insert(pick, now.clone());
         }
@@ -269,7 +267,7 @@ impl Shop<'_, '_, '_> {
     fn baseline(&mut self, t: &Table, now: Verdict) -> Result<(Candidate, Vec<String>), Diags> {
         self.w.say("running the device as it is with `Exact`");
         let d = self.space.d.clone();
-        let exact = self.run(&[d.clone()], Fidelity::Exact, false)?.remove(0);
+        let exact = self.run(std::slice::from_ref(&d), Fidelity::Exact, false)?.remove(0);
         let laws = nihilo_check::check(&d).0.into_iter().filter(Diag::is_error);
         let mut faults: Vec<String> = laws.map(|f| format!("{}: {}", f.code, f.message)).collect();
         faults.extend(wrong(&d, if exact.holds() { &now } else { &exact }));
@@ -430,3 +428,6 @@ fn over(d: &Design, line: usize, score: Option<f64>) -> Diag {
     let (text, data) = miss(d, line, score);
     Diag::error("E081", text).about(name(d, &d.search.goals[line].metric)).data(data)
 }
+
+#[cfg(test)]
+mod tests;

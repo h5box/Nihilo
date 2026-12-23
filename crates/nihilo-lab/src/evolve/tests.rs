@@ -5,14 +5,16 @@ use super::*;
 use front::hypervolume;
 use search::nth;
 
+/// From the values of the parts to the scores of the goals and the promised numbers.
+type Formula = fn(&[f64]) -> (Vec<f64>, Vec<f64>);
+
 struct Circuit {
     name: &'static str,
     /// Values of each variable, ascending, and its tolerance.
     vars: Vec<(Vec<f64>, f64)>,
     goals: Vec<Goal>,
     pledges: Vec<Range>,
-    /// Scores of the goals and the promised numbers.
-    formula: fn(&[f64]) -> (Vec<f64>, Vec<f64>),
+    formula: Formula,
     asked: usize,
 }
 
@@ -54,7 +56,7 @@ fn circuits() -> Vec<Circuit> {
         circuit(
             "a divider with a load of 100k that has to give 2.3 V to 2.6 V",
             vec![ohms(0, 17), ohms(0, 17)],
-            vec![goal(Metric::SupplyCurrent, least.clone()), goal(Metric::Cost, least.clone())],
+            vec![goal(Metric::SupplyCurrent, least), goal(Metric::Cost, least)],
             vec![Range::new(2.3, 2.6)],
             |v| {
                 let low = 1.0 / (1.0 / v[1] + 1e-5);
@@ -64,7 +66,7 @@ fn circuits() -> Vec<Circuit> {
         circuit(
             "a filter for a load that comes for 50 us",
             vec![farads(0, 8), (vec![22.0, 47.0, 100.0], 0.01), (vec![330.0, 470.0, 680.0, 1e3, 1.5e3, 2.2e3], 0.01)],
-            vec![goal(Metric::Cost, least.clone()), goal(part(0), most.clone()), goal(Metric::Ripple { net: 0 }, up_to(0.06))],
+            vec![goal(Metric::Cost, least), goal(part(0), most), goal(Metric::Ripple { net: 0 }, up_to(0.06))],
             vec![],
             |v| {
                 let k = nearest(&FARADS, v[0]);
@@ -77,7 +79,7 @@ fn circuits() -> Vec<Circuit> {
         circuit(
             "two lamps of which the dimmer one counts",
             vec![ohms(0, 17), ohms(0, 17)],
-            vec![goal(Metric::SupplyCurrent, least.clone()), goal(part(0), most.clone())],
+            vec![goal(Metric::SupplyCurrent, least), goal(part(0), most)],
             vec![Range::new(2e-4, f64::INFINITY)],
             |v| {
                 let (a, b) = (lamp(5.0, v[0]), lamp(5.0, v[1]));
@@ -87,7 +89,7 @@ fn circuits() -> Vec<Circuit> {
         circuit(
             "a relay driver: two promises about switching, and laws alone rank",
             vec![(OHMS[5..15].to_vec(), 0.01), (OHMS[5..15].to_vec(), 0.01), (OHMS[3..10].to_vec(), 0.01)],
-            vec![goal(Metric::BomLines, least.clone()), goal(Metric::Cost, least.clone())],
+            vec![goal(Metric::BomLines, least), goal(Metric::Cost, least)],
             vec![Range::new(3.3, 3.5), Range::new(1e-3, 3e-3)],
             |v| {
                 let kinds: BTreeMap<usize, ()> = v.iter().map(|r| (nearest(&OHMS, *r), ())).collect();
@@ -98,7 +100,7 @@ fn circuits() -> Vec<Circuit> {
             "a gate driver: three goals, and a voltage that must arrive",
             vec![ohms(0, 9), ohms(6, 15), farads(0, 3)],
             vec![
-                goal(part(0), least.clone()),
+                goal(part(0), least),
                 goal(Metric::SupplyCurrent, least),
                 goal(Metric::Cost, Sense::Minimize),
                 goal(Metric::RiseTime { net: 0 }, up_to(3e-6)),
@@ -139,12 +141,12 @@ impl Circuit {
         });
         let known = |v: &f64| Some((*v, *v));
         if let Some((line, by)) = broken.next() {
-            let scores = scores.iter().enumerate().map(|(i, s)| Some(*s).filter(|_| i == line)).collect();
+            let scores = scores.iter().enumerate().map(|(i, s)| (i == line).then_some(*s)).collect();
             return Verdict { scores, broken: vec![(line, by)], pledged: vec![None; pledged.len()], cut: true, ..Verdict::default() };
         }
         let missed = self.pledges.iter().zip(&pledged).find(|(r, v)| !r.contains(**v));
         Verdict {
-            scores: scores.iter().map(|s| Some(*s).filter(|_| missed.is_none())).collect(),
+            scores: scores.iter().map(|s| missed.is_none().then_some(*s)).collect(),
             findings: missed.iter().map(|_| Diag::error("S001", "")).collect(),
             pledged: pledged.iter().map(known).collect(),
             cut: missed.is_some(),
