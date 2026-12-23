@@ -17,7 +17,7 @@ mod spice;
 use common::*;
 use nihilo_ir::*;
 use nihilo_lab::plan::{bench, good, passes, spread};
-use nihilo_lab::{Watch, coverage, test_plan};
+use nihilo_lab::{Watch, coverage, sheet, test_plan};
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, build_firmware};
 use std::path::PathBuf;
@@ -46,30 +46,34 @@ pub fn watched<T>(work: impl FnOnce(&mut Watch) -> Result<T, Diags>) -> Result<T
 }
 
 /// Works out plan and coverage, or takes those that an earlier run has left in the
-/// directory `KEEP`: a campaign goes in parts.
+/// directory `KEEP`: a campaign goes in parts. `name-sheet.json` there is what the
+/// operator's script gets.
 fn tested(name: &str) -> Tested {
     let (p, d) = device(name);
     let l = rows(&d);
     let f = build_firmware(&p, &d).unwrap();
-    let kept = std::env::var_os("KEEP").map(|dir| PathBuf::from(dir).join(format!("{name}.json")));
+    let keep = std::env::var_os("KEEP").map(PathBuf::from);
+    let kept = keep.as_ref().map(|dir| dir.join(format!("{name}.json")));
     if let Some(text) = kept.as_ref().and_then(|file| std::fs::read(file).ok()) {
         let (plan, coverage) = serde_json::from_slice(&text).unwrap();
         return Tested { p, d, f, plan, coverage };
     }
     let (start, busy) = (Instant::now(), processor_seconds());
     let plan = watched(|w| test_plan(&p, &d, &l, f.as_ref(), w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
-    let (planned, busy_with_plan) = (start.elapsed().as_secs_f64(), processor_seconds());
-    let coverage = watched(|w| coverage(&p, &d, &l, &plan, f.as_ref(), w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
-    let t = Tested { p, d, f, plan, coverage };
-    let tried = start.elapsed().as_secs_f64() - planned;
-    println!("{name}: plan {planned:.1} s, coverage {tried:.1} s, {:.1} faults per second", t.coverage.faults.len() as f64 / tried);
-    println!("    processor time {:.1} s and {:.1} s", busy_with_plan - busy, processor_seconds() - busy_with_plan);
-    t.show();
+    println!("{name}: plan {:.1} s, processor time {:.1} s", start.elapsed().as_secs_f64(), processor_seconds() - busy);
+    let mut t = Tested { p, d, f, plan, coverage: Coverage::default() };
     t.contacts();
     t.inrush();
     t.nobody_hurries();
-    if let Some(file) = kept {
-        std::fs::write(file, serde_json::to_vec(&(&t.plan, &t.coverage)).unwrap()).unwrap();
+    let (start, busy) = (Instant::now(), processor_seconds());
+    t.coverage = watched(|w| coverage(&t.p, &t.d, &l, &t.plan, t.f.as_ref(), w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+    let (tried, faults) = (start.elapsed().as_secs_f64(), t.coverage.faults.len() as f64);
+    println!("    coverage {tried:.1} s, processor time {:.1} s, {:.1} faults per second", processor_seconds() - busy, faults / tried);
+    t.show();
+    if let Some(dir) = keep {
+        let sheet = sheet(&t.d, &l, &t.plan, &t.coverage);
+        std::fs::write(dir.join(format!("{name}.json")), serde_json::to_vec(&(&t.plan, &t.coverage)).unwrap()).unwrap();
+        std::fs::write(dir.join(format!("{name}-sheet.json")), serde_json::to_string_pretty(&sheet).unwrap() + "\n").unwrap();
     }
     t
 }
