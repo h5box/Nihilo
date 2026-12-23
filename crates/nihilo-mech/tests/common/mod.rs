@@ -66,7 +66,7 @@ fn thrown(k: u64) -> Option<Design> {
     let (corner, thickness) = (r.within(0.0, 5.0), r.one_of(&[0.8, 1.0, 1.2, 1.6, 2.0]));
     let mut parts = "t: TestPoint; s: TestPoint".to_string();
     let mut board = format!("size {w}mm x {h}mm; corner {corner:.2}mm; thickness {thickness}mm; place s bottom");
-    if r.next() % 2 == 0 {
+    if r.next().is_multiple_of(2) {
         board += &format!("; screws \"{thread}\" inset {inset:.2}mm");
     } else {
         let mut holes: Vec<(f64, f64)> = Vec::new();
@@ -81,7 +81,7 @@ fn thrown(k: u64) -> Option<Design> {
     for k in 0..r.within(1.0, 8.9) as u32 {
         let kind = r.one_of(&["UsbC", "Oled096", "Header4", "Mlt8530", "Button", "Button", "Sht40", "Led(red)", "Ws2812b"]);
         parts += &format!("; p{k}: {kind}");
-        if r.next() % 3 == 0 {
+        if r.next().is_multiple_of(3) {
             board += &format!("; place p{k} bottom");
         }
         if kind == "UsbC" {
