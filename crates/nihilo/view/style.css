@@ -343,7 +343,7 @@ details[open] > summary > .kind::before { transform: rotate(45deg); }
   .stack tr:last-child { padding-bottom: 0; border: 0; }
   .stack td { display: flex; gap: 14px; justify-content: space-between; padding: 2px 0; border: 0; text-align: right; }
   .stack td > div { min-width: 0; }
-  .stack .whole { white-space: normal; }
+  .stack .whole { max-width: 100%; white-space: normal; }
   .stack td::before { content: attr(data-label); flex: none; max-width: 46%; color: var(--muted); text-align: left; }
   .stack td:first-child { display: block; font-weight: 600; text-align: left; }
   .stack td:first-child::before { content: none; }

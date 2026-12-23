@@ -630,15 +630,20 @@ async function sound(page, name, o) {
   return about;
 }
 
-/** A window as it is dragged smaller: down to the smallest phone. */
+/** A window as it is dragged smaller: down to the smallest phone, and there with letters
+ *  as wide as those of another system. */
 async function narrowed(page, name) {
   const usual = page.viewportSize();
-  for (const width of [1024, 768, 360, 320]) {
+  for (const [width, spacing] of [[1024, ""], [768, ""], [360, ""], [320, ""], [320, "0.06em"]]) {
     await page.setViewportSize({ width, height: 800 });
     // Charts follow the window before the next frame is over.
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    for (const c of await page.evaluate(crowded)) wrong(name, "in a window of", width, c);
+    await page.evaluate((s) => new Promise((done) => {
+      document.body.style.letterSpacing = s;
+      requestAnimationFrame(() => requestAnimationFrame(done));
+    }), spacing);
+    for (const c of await page.evaluate(crowded)) wrong(name, "in a window of", width, spacing && "with wide letters", c);
   }
+  await page.evaluate(() => (document.body.style.letterSpacing = ""));
   await page.setViewportSize(usual);
 }
 
