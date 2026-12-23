@@ -73,8 +73,12 @@ impl Registry {
                     pkg.files.insert(rel, Cow::Owned(data));
                 }
             }
-            self.packages.insert(path, pkg);
+            self.insert(pkg);
         }
+    }
+
+    pub fn insert(&mut self, p: Package) {
+        self.packages.insert(p.path.clone(), p);
     }
 
     fn add_file(&mut self, package: &str, full: &str, data: Cow<'static, [u8]>) {

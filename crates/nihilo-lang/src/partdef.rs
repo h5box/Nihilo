@@ -2,7 +2,9 @@
 //! instance arguments into a concrete orderable component.
 
 use crate::parser::{Arg, Node as Syntax, Stmt, StmtKind, Value, Word};
-use crate::read::{Args, closest, each_node, mm, quantity, unit_ok, unknown, wrong};
+use crate::read::{
+    Args, Words, closest, each_node, interface, listed, lookup, mm, quantity, unit_ok, unknown, wrong,
+};
 use crate::registry::Package;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
@@ -127,10 +129,7 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
         let def = &mut t.def;
         match n.head.text.as_str() {
             "brief" => def.brief = a.string("a description")?.into(),
-            "class" => {
-                let arg = a.next("a part class")?;
-                def.class = arg.word().and_then(class).ok_or_else(|| wrong(arg, "a part class"))?;
-            }
+            "class" => def.class = a.one_of("a part class", CLASSES)?,
             "param" => t.params.push(param(&mut a)?),
             "catalog" => {
                 let arg = a.next("a CSV file name")?;
@@ -202,16 +201,7 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
                 }
             }
             "opening" => {
-                let arg = a.next("an opening kind")?;
-                let kind = match arg.word() {
-                    Some("plug") => OpeningKind::Plug,
-                    Some("window") => OpeningKind::Window,
-                    Some("button") => OpeningKind::Button,
-                    Some("light") => OpeningKind::Light,
-                    Some("vent") => OpeningKind::Vent,
-                    Some("sound") => OpeningKind::Sound,
-                    _ => return Err(wrong(arg, "plug, window, button, light, vent or sound")),
-                };
+                let kind = a.one_of("an opening kind", OPENINGS)?;
                 let w = a.mm()?;
                 a.eat_x();
                 let h = a.mm()?;
@@ -311,28 +301,25 @@ fn default_courtyard(fp: &Footprint, body: &Body) -> RectMm {
     RectMm { x0: r.x0 - EXCESS, y0: r.y0 - EXCESS, x1: r.x1 + EXCESS, y1: r.y1 + EXCESS }
 }
 
-fn class(w: &str) -> Option<PartClass> {
-    Some(match w {
-        "resistor" => PartClass::Resistor,
-        "capacitor" => PartClass::Capacitor,
-        "inductor" => PartClass::Inductor,
-        "diode" => PartClass::Diode,
-        "led" => PartClass::Led,
-        "transistor" => PartClass::Transistor,
-        "regulator" => PartClass::Regulator,
-        "mcu" => PartClass::Mcu,
-        "sensor" => PartClass::Sensor,
-        "display" => PartClass::Display,
-        "logic" => PartClass::Logic,
-        "connector" => PartClass::Connector,
-        "switch" => PartClass::Switch,
-        "sounder" => PartClass::Sounder,
-        "test-point" => PartClass::TestPoint,
-        "harness" => PartClass::Harness,
-        "other" => PartClass::Other,
-        _ => return None,
-    })
-}
+const CLASSES: &Words<PartClass> = &[
+    ("resistor", PartClass::Resistor),
+    ("capacitor", PartClass::Capacitor),
+    ("inductor", PartClass::Inductor),
+    ("diode", PartClass::Diode),
+    ("led", PartClass::Led),
+    ("transistor", PartClass::Transistor),
+    ("regulator", PartClass::Regulator),
+    ("mcu", PartClass::Mcu),
+    ("sensor", PartClass::Sensor),
+    ("display", PartClass::Display),
+    ("logic", PartClass::Logic),
+    ("connector", PartClass::Connector),
+    ("switch", PartClass::Switch),
+    ("sounder", PartClass::Sounder),
+    ("test-point", PartClass::TestPoint),
+    ("harness", PartClass::Harness),
+    ("other", PartClass::Other),
+];
 
 // ------------------------------------------------------------------- pins
 
@@ -341,29 +328,34 @@ const PIN_ATTRS: &[&str] = &[
     "capacitance", "required",
 ];
 
-fn pin_kind(w: &str) -> Option<PinKind> {
-    Some(match w {
-        "power-in" => PinKind::PowerIn,
-        "power-out" => PinKind::PowerOut,
-        "ground" => PinKind::Ground,
-        "input" => PinKind::Input,
-        "output" => PinKind::Output,
-        "bidir" => PinKind::Bidir,
-        "open-drain" => PinKind::OpenDrain,
-        "analog" => PinKind::Analog,
-        "passive" => PinKind::Passive,
-        "no-connect" => PinKind::NoConnect,
-        _ => return None,
-    })
-}
+const OPENINGS: &Words<OpeningKind> = &[
+    ("plug", OpeningKind::Plug),
+    ("window", OpeningKind::Window),
+    ("button", OpeningKind::Button),
+    ("light", OpeningKind::Light),
+    ("vent", OpeningKind::Vent),
+    ("sound", OpeningKind::Sound),
+];
+
+const PIN_KINDS: &Words<PinKind> = &[
+    ("power-in", PinKind::PowerIn),
+    ("power-out", PinKind::PowerOut),
+    ("ground", PinKind::Ground),
+    ("input", PinKind::Input),
+    ("output", PinKind::Output),
+    ("bidir", PinKind::Bidir),
+    ("open-drain", PinKind::OpenDrain),
+    ("analog", PinKind::Analog),
+    ("passive", PinKind::Passive),
+    ("no-connect", PinKind::NoConnect),
+];
 
 /// `pin 3 VDD power-in operating 1.08V..3.6V`; several pads: `pin A4 B9 VBUS passive`.
 fn pin(n: &Syntax, cells: &BTreeMap<String, PinDef>) -> Result<PinDef, Diag> {
     // Everything before the kind word is pads and then the name.
-    let kind_at = n.args.iter().position(|a| a.word().and_then(pin_kind).is_some()).ok_or_else(|| {
-        Diag::error("E021", "a pin needs a kind").at(&n.head.span).help(
-            "power-in, power-out, ground, input, output, bidir, open-drain, analog, passive or no-connect",
-        )
+    let pin_kind = |a: &Arg| lookup(PIN_KINDS, a.word()?);
+    let (kind_at, kind) = n.args.iter().enumerate().find_map(|(i, a)| Some((i, pin_kind(a)?))).ok_or_else(|| {
+        Diag::error("E021", "a pin needs a kind").at(&n.head.span).help(format!("one of {}", listed(PIN_KINDS)))
     })?;
     if kind_at < 2 {
         return Err(Diag::error("E021", "a pin needs a pad number and a name before its kind")
@@ -378,7 +370,6 @@ fn pin(n: &Syntax, cells: &BTreeMap<String, PinDef>) -> Result<PinDef, Diag> {
     };
     let name = text(&n.args[kind_at - 1])?;
     let pads = n.args[..kind_at - 1].iter().map(text).collect::<Result<Vec<_>, _>>()?;
-    let kind = n.args[kind_at].word().and_then(pin_kind).unwrap();
     let mut p = PinDef::new(&name, "", kind);
     let rest = Syntax { head: n.head.clone(), args: n.args[kind_at + 1..].to_vec(), block: None };
     let mut a = Args::new(&rest);
@@ -457,31 +448,26 @@ pub fn pin_arg(arg: &Arg, pins: &[PinDef]) -> Result<usize, Diag> {
 
 // ------------------------------------------------------------------- params, catalog, source
 
+const PARAM_TYPES: &Words<Option<Unit>> = &[
+    ("resistance", Some(Unit::Ohm)),
+    ("capacitance", Some(Unit::Farad)),
+    ("inductance", Some(Unit::Henry)),
+    ("voltage", Some(Unit::Volt)),
+    ("current", Some(Unit::Ampere)),
+    ("power", Some(Unit::Watt)),
+    ("frequency", Some(Unit::Hertz)),
+    ("time", Some(Unit::Second)),
+    ("length", Some(Unit::Metre)),
+    ("temperature", Some(Unit::Celsius)),
+    ("ratio", Some(Unit::Percent)),
+    ("baud", Some(Unit::Baud)),
+    ("number", Some(Unit::One)),
+    ("text", None),
+];
+
 pub fn param(a: &mut Args) -> Result<Param, Diag> {
     let name = a.word("a parameter name")?.to_string();
-    let arg = a.next("a parameter type")?;
-    let unit = match arg.word() {
-        Some("resistance") => Some(Unit::Ohm),
-        Some("capacitance") => Some(Unit::Farad),
-        Some("inductance") => Some(Unit::Henry),
-        Some("voltage") => Some(Unit::Volt),
-        Some("current") => Some(Unit::Ampere),
-        Some("power") => Some(Unit::Watt),
-        Some("frequency") => Some(Unit::Hertz),
-        Some("time") => Some(Unit::Second),
-        Some("length") => Some(Unit::Metre),
-        Some("temperature") => Some(Unit::Celsius),
-        Some("ratio") => Some(Unit::Percent),
-        Some("baud") => Some(Unit::Baud),
-        Some("number") => Some(Unit::One),
-        Some("text") => None,
-        _ => {
-            return Err(wrong(arg, "a parameter type").help(
-                "resistance, capacitance, inductance, voltage, current, power, frequency, time, length, temperature, \
-                 ratio, baud, number or text",
-            ));
-        }
-    };
+    let unit = a.one_of("a parameter type", PARAM_TYPES)?;
     let at_least = a.eat("at-least");
     let default = match a.peek() {
         None => None,
@@ -565,10 +551,7 @@ fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
             s.price_usd.push((quantity, usd));
             s.price_usd.sort_by_key(|(q, _)| *q);
         }
-        "lifecycle" => {
-            let arg = a.next("a lifecycle state")?;
-            s.lifecycle = arg.word().and_then(lifecycle).ok_or_else(|| wrong(arg, "active, not-recommended or obsolete"))?;
-        }
+        "lifecycle" => s.lifecycle = a.one_of("a lifecycle state", LIFECYCLES)?,
         "datasheet" => s.datasheet = Some(a.string("a URL")?.into()),
         "as-of" => s.as_of = Some(a.string("a date")?.into()),
         "basic" => s.basic = true,
@@ -578,21 +561,17 @@ fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
     Ok(true)
 }
 
-fn lifecycle(w: &str) -> Option<Lifecycle> {
-    Some(match w {
-        "active" => Lifecycle::Active,
-        "not-recommended" => Lifecycle::NotRecommended,
-        "obsolete" => Lifecycle::Obsolete,
-        _ => return None,
-    })
-}
+const LIFECYCLES: &Words<Lifecycle> = &[
+    ("active", Lifecycle::Active),
+    ("not-recommended", Lifecycle::NotRecommended),
+    ("obsolete", Lifecycle::Obsolete),
+];
 
 // ------------------------------------------------------------------- ports, functions, needs
 
 fn port(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Result<PortDef, Diag> {
     let name = a.word("a port name")?.to_string();
-    let arg = a.next("an interface")?;
-    let interface = arg.word().and_then(Interface::parse).ok_or_else(|| wrong(arg, "an interface such as I2C"))?;
+    let interface = interface(a.next("an interface")?, "an interface")?;
     let mut port =
         PortDef { name, interface, roles: Vec::new(), address: None, max_hertz: None, pullup_ohms: None };
     for s in n.block.iter().flatten() {
@@ -624,8 +603,7 @@ fn port(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Result<Po
 /// }
 /// ```
 fn function(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Result<FunctionDef, Diag> {
-    let arg = a.next("a function name")?;
-    let interface = arg.word().and_then(Interface::parse).ok_or_else(|| wrong(arg, "a function such as pwm"))?;
+    let interface = interface(a.next("a function")?, "a function")?;
     let mut roles = Vec::new();
     while a.peek().is_some() {
         roles.push(a.word("a role name")?.to_string());
@@ -863,7 +841,7 @@ fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
                     a.eat("smd");
                     PadKind::Smd
                 };
-                let shape = pad_shape(&mut a)?;
+                let shape = a.one_of("a pad shape", PAD_SHAPES)?;
                 let w = a.mm()?;
                 a.eat_x();
                 let h = a.mm()?;
@@ -906,7 +884,7 @@ fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
                 let w = a.mm()?;
                 a.eat_x();
                 let h = a.mm()?;
-                let shape = if a.peek().is_some() { pad_shape(&mut a)? } else { PadShape::RoundRect };
+                let shape = if a.peek().is_some() { a.one_of("a pad shape", PAD_SHAPES)? } else { PadShape::RoundRect };
                 let half = count / 2;
                 for i in 0..count {
                     let left = i < half;
@@ -943,8 +921,7 @@ fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
             "pin1" => fp.pin1_mark = Some((a.mm()?, a.mm()?)),
             // edge bottom 3.65mm
             "edge" => {
-                let arg = a.next("a direction")?;
-                let faces = arg.word().and_then(side).ok_or_else(|| wrong(arg, "left, right, top or bottom"))?;
+                let faces = a.one_of("a side", SIDES)?;
                 fp.edge = Some(EdgeMount { faces, offset_mm: a.mm()? });
             }
             "cpl-rotation" => fp.cpl_rotation_deg = a.quantity(Unit::Degree)?,
@@ -956,37 +933,24 @@ fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
     fp
 }
 
-pub fn side(w: &str) -> Option<Side> {
-    Some(match w {
-        "left" => Side::Left,
-        "right" => Side::Right,
-        "top" => Side::Top,
-        "bottom" => Side::Bottom,
-        _ => return None,
-    })
-}
+pub const SIDES: &Words<Side> = &[
+    ("left", Side::Left),
+    ("right", Side::Right),
+    ("top", Side::Top),
+    ("bottom", Side::Bottom),
+];
 
 fn drill(a: &mut Args) -> Result<(f64, f64), Diag> {
     let w = a.mm()?;
     if a.eat("x") { Ok((w, a.mm()?)) } else { Ok((w, w)) }
 }
 
-fn pad_shape(a: &mut Args) -> Result<PadShape, Diag> {
-    for (word, shape) in [
-        ("rect", PadShape::Rect),
-        ("roundrect", PadShape::RoundRect),
-        ("oval", PadShape::Oval),
-        ("circle", PadShape::Circle),
-    ] {
-        if a.eat(word) {
-            return Ok(shape);
-        }
-    }
-    Err(match a.peek() {
-        Some(arg) => wrong(arg, "rect, roundrect, oval or circle"),
-        None => a.next("a pad shape").unwrap_err(),
-    })
-}
+const PAD_SHAPES: &Words<PadShape> = &[
+    ("rect", PadShape::Rect),
+    ("roundrect", PadShape::RoundRect),
+    ("oval", PadShape::Oval),
+    ("circle", PadShape::Circle),
+];
 
 // ------------------------------------------------------------------- instantiation
 
@@ -1222,7 +1186,7 @@ fn row_source(row: &Row, s: &mut Sourcing) -> Result<(), String> {
         s.basic = q.value != 0.0;
     }
     if let Some(v) = text("lifecycle") {
-        s.lifecycle = lifecycle(&v).ok_or_else(|| format!("unknown lifecycle `{v}`"))?;
+        s.lifecycle = lookup(LIFECYCLES, &v).ok_or_else(|| format!("unknown lifecycle `{v}`"))?;
     }
     Ok(())
 }

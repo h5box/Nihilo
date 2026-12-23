@@ -3,10 +3,10 @@
 //! `infer` completes and `build` turns into a [`Design`](nihilo_ir::Design).
 
 use crate::parser::{Arg, Elem, Instance, Node as Syntax, Path, Stmt, StmtKind, Value, Word, parse};
-use crate::partdef::{Param, ParamValue, PartTemplate, Row, part_template, side};
+use crate::partdef::{Param, ParamValue, PartTemplate, Row, SIDES, part_template};
 use crate::pins::{self, Failure, Request};
 use crate::project::{LockedPackage, Project};
-use crate::read::{Args, closest, quantity, unknown, wrong};
+use crate::read::{Args, closest, interface, quantity, unknown, wrong};
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -534,8 +534,7 @@ impl<'p> Elab<'p> {
     fn interface_port(&mut self, n: &Syntax, scope: &mut Scope) -> Result<(), Diag> {
         let mut a = Args::new(n);
         let name = a.word("a port name")?.to_string();
-        let arg = a.next("an interface")?;
-        let interface = arg.word().and_then(Interface::parse).ok_or_else(|| wrong(arg, "an interface such as I2C"))?;
+        let interface = interface(a.next("an interface")?, "an interface")?;
         a.done()?;
         let mut roles = Vec::new();
         for s in n.block.iter().flatten() {
@@ -837,8 +836,7 @@ impl<'p> Elab<'p> {
                 Ok(PlacementHint::At { x_mm, y_mm, rot_deg })
             }
             "edge" => {
-                let s = a.next("a side of the board")?;
-                let side = s.word().and_then(side).ok_or_else(|| wrong(s, "left, right, top or bottom"))?;
+                let side = a.one_of("a side of the board", SIDES)?;
                 let at_mm = if a.eat("at") { Some(a.mm()?) } else { None };
                 Ok(PlacementHint::Edge { side, at_mm })
             }

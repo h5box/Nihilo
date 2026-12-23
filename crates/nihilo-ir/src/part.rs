@@ -207,20 +207,21 @@ pub enum Interface {
 }
 
 impl Interface {
+    pub const ALL: [Interface; 9] = [
+        Interface::I2c,
+        Interface::Uart,
+        Interface::Spi,
+        Interface::Input,
+        Interface::Output,
+        Interface::Pwm,
+        Interface::Adc,
+        Interface::Swio,
+        Interface::Usb,
+    ];
+
     /// Name used in source: `mcu.pwm(buzz)`, `port i2c I2C { .. }`.
     pub fn parse(s: &str) -> Option<Self> {
-        Some(match s.to_ascii_lowercase().as_str() {
-            "i2c" => Interface::I2c,
-            "uart" => Interface::Uart,
-            "spi" => Interface::Spi,
-            "in" => Interface::Input,
-            "out" => Interface::Output,
-            "pwm" => Interface::Pwm,
-            "adc" => Interface::Adc,
-            "swio" => Interface::Swio,
-            "usb" => Interface::Usb,
-            _ => return None,
-        })
+        Interface::ALL.into_iter().find(|i| i.name().eq_ignore_ascii_case(s))
     }
     pub fn name(self) -> &'static str {
         match self {

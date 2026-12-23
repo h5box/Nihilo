@@ -45,16 +45,28 @@ starts with a digit.
 ## A device
 
 ```
+use passive
 use mcu/ch32v003
 use sensor/sht40
-use connector/usb-c
+use display/oled-096
+use led/indicator
+use sounder/mlt8530
+use switch/ts1187a
+use connector/header
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
 
 device Sentinel {
     brief "Room climate monitor"
 
     net V3V3 3.3V                    // a supply with its nominal voltage
     net GND ground
-    net SENSE                        // a plain signal
+    net VREF                         // a plain signal
+
+    usb: UsbPower                    // a module: socket, regulator and what they need
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
 
     mcu: Ch32v003
     env: Sht40
@@ -65,8 +77,25 @@ device Sentinel {
 
     mcu.i2c(bus) -- env.i2c                         // a whole interface at once
     mcu.out(led) -- rled: Res(1k) -- dled: Led(green) -- GND
-    mcu.pwm(buzz, out: PD2) -- SENSE                // insist on a pin
-    mcu.uart(link).tx -- rtx: Res(330) -- hdr.TX    // one wire of an interface
+    mcu.in(key) -- sw: Button -- GND
+    V3V3 -- rtop: Res(10k) -- VREF -- rbot: Res(10k) -- GND
+    mcu.adc(level) -- VREF
+
+    buzzer: Buzzer
+    buzzer.vcc -- V3V3
+    buzzer.gnd -- GND
+    mcu.pwm(buzz, out: PD2) -- buzzer.drive         // insist on a pin
+
+    link: Header4
+    link.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(470) -- link.P2   // one wire of an interface
+    mcu.uart(serial).rx -- rrx: Res(470) -- link.P3
+
+    oled: Oled096
+    oled.VCC -- V3V3
+    oled.GND -- GND
+    mcu.i2c(bus) -- oled.i2c                        // the same function once more
+    V3V3 -- c1: Cap(100nF) -- GND
 }
 ```
 
@@ -92,7 +121,7 @@ a pin. A pin wired by name (`mcu.PD4 -- ..`) is taken and will not be assigned.
 
 ```
 board {
-    size 44mm x 34mm
+    size 50mm x 38mm
     corner 2mm
     screws "M2.5" inset 3.5mm            // one hole in every corner
     hole "M2.5" at 10mm 20mm             // a single one
@@ -100,11 +129,11 @@ board {
     test-points auto                     // or none
     rules { track 0.2mm; power-track 0.4mm; clearance 0.2mm; via 0.6mm drill 0.3mm; edge 0.3mm; silk-text 1mm }
 
-    place usb.j edge left at 17mm        // reaches through this edge; `at` runs along it
-    place oled at 25mm 20mm rot 90deg    // exact
+    place usb.j edge bottom at 22mm      // reaches through this edge; `at` runs along it
+    place oled at 22mm 19mm rot 180deg   // exact
     place c1 near mcu.VDD within 2mm
     place env away usb.ldo 12mm          // at least
-    place tp1 bottom
+    place rled bottom
 }
 ```
 
@@ -116,11 +145,11 @@ behind a part: `c1: Cap(100nF) { near mcu.VDD within 2mm }`.
 ```
 enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material "PLA"; color "#2b2f36" }
 
-limits { quantity 100; cost 8USD; ambient -10C..50C; supply-current 60mA; size 50mm x 40mm x 20mm; board-temperature 70C }
+limits { quantity 100; cost 8USD; ambient -10C..50C; supply-current 60mA; size 60mm x 50mm x 25mm; board-temperature 70C }
 
 evolve {
     vary rled in 220ohm..4.7k            // every stocked value in the range
-    vary bus.r_sda in [2.2k, 4.7k, 10k]  // inferred parts too
+    vary usb.cout in [4.7uF, 10uF, 22uF] // parts inside modules too
     minimize cost
     minimize supply-current
     require current dled 1mA..5mA
@@ -141,7 +170,9 @@ harness {
     host: UsbHost
     host.cable -- usb.cable
     term: Terminal(115200baud)
-    term.uart -- hdr.uart
+    term.GND -- GND
+    term.RX -- link.P2
+    term.TX -- link.P3
 }
 ```
 
@@ -195,7 +226,7 @@ duplicated.
 | `I004` | a level shifter where a driver's voltage does not suit an input |
 | `I005` | test points for supplies, programming and serial, unless a through-hole contact offers one |
 
-Added parts have paths such as `env.c_vdd`, `bus.r_sda`, `mcu.r_nrst` and can be
+Added parts have paths such as `env.c_vdd`, `bus.r_sda`, `mcu.c_pd7` and can be
 placed, varied and measured like any other. Capacitors get at least twice the
 voltage they will see unless you name one.
 
@@ -233,6 +264,11 @@ part Sht40 {
     body 1.5mm x 1.5mm x 0.54mm color "#202020"
 }
 ```
+
+**`class`** sets the letter of the designator and what the checks expect: `resistor`,
+`capacitor`, `inductor`, `diode`, `led`, `transistor`, `regulator`, `mcu`, `sensor`,
+`display`, `logic`, `connector`, `switch`, `sounder`, `test-point`, `harness` or
+`other`.
 
 **`pin <pads..> NAME <kind> <attributes..>`** Several pads may carry one pin. Kinds:
 `power-in`, `power-out`, `ground`, `input`, `output`, `bidir`, `open-drain`,

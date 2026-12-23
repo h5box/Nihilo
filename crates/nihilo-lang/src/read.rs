@@ -1,7 +1,7 @@
 //! Small helpers that turn syntax into checked values with useful complaints.
 
 use crate::parser::{Arg, Node, Stmt, StmtKind, Value, Word};
-use nihilo_ir::{Diag, Diags, Quantity, Range, Span, Unit};
+use nihilo_ir::{Diag, Diags, Interface, Quantity, Range, Span, Unit};
 
 /// Millimetres from metres without binary dust (0.0318 m is 31.8 mm, not
 /// 31.799999999999997).
@@ -116,6 +116,10 @@ impl<'a> Args<'a> {
         let a = self.next(what)?;
         a.word().ok_or_else(|| wrong(a, what))
     }
+    /// `what` with its article, as in "a pad shape".
+    pub fn one_of<T: Copy>(&mut self, what: &str, words: &Words<T>) -> Result<T, Diag> {
+        one_of(self.next(what)?, what, words)
+    }
     pub fn string(&mut self, what: &str) -> Result<&'a str, Diag> {
         let a = self.next(what)?;
         a.str().ok_or_else(|| wrong(a, what))
@@ -170,6 +174,31 @@ pub fn unknown(head: &Word, place: &str, known: &[&str]) -> Diag {
         Some(k) => d.help(format!("did you mean `{k}`?")),
         None => d.help(format!("known here: {}", known.join(", "))),
     }
+}
+
+/// Words that stand for something, in the order they are listed to people.
+pub type Words<T> = [(&'static str, T)];
+
+pub fn lookup<T: Copy>(words: &Words<T>, word: &str) -> Option<T> {
+    words.iter().find(|(w, _)| *w == word).map(|(_, t)| *t)
+}
+
+pub fn listed<T>(words: &Words<T>) -> String {
+    words.iter().map(|(w, _)| *w).collect::<Vec<_>>().join(", ")
+}
+
+pub fn one_of<T: Copy>(arg: &Arg, what: &str, words: &Words<T>) -> Result<T, Diag> {
+    arg.word().and_then(|w| lookup(words, w)).ok_or_else(|| {
+        let close = arg.word().and_then(|w| closest(w, words.iter().map(|(w, _)| *w)));
+        wrong(arg, what).help(close.map_or_else(|| format!("one of {}", listed(words)), |c| format!("did you mean `{c}`?")))
+    })
+}
+
+pub fn interface(arg: &Arg, what: &str) -> Result<Interface, Diag> {
+    arg.word().and_then(Interface::parse).ok_or_else(|| {
+        let names = Interface::ALL.map(Interface::name);
+        wrong(arg, what).help(format!("one of {}", names.join(", ")))
+    })
 }
 
 /// The candidate within a small edit distance, for "did you mean".
