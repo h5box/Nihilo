@@ -4,7 +4,7 @@
 
 mod cpu;
 
-use cpu::{firmware, firmware_for, mcu, simulator_for};
+use cpu::{Random, directory, firmware, firmware_for, mcu, simulator_for};
 use nihilo_ir::McuInfo;
 use nihilo_native::{Firmware, aot};
 use std::process::Command;
@@ -45,6 +45,45 @@ fn what_is_refused() {
     let gone = Firmware { elf: f.elf.with_extension("gone"), ..f.clone() };
     let found = aot::translate(&gone, &good, "test_chip").unwrap_err();
     assert_eq!(found.0[0].code, "T001", "{found:#?}");
+}
+
+/// Symbols and sections with wrong numbers lead to other blocks or to an error,
+/// never to a panic.
+#[test]
+fn damaged_files() {
+    let good = firmware("rv32ec", "-Os", &[("main.c", PLAIN)]);
+    let bytes = std::fs::read(&good.elf).unwrap();
+    let word = |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
+    // Where addresses and sizes stand: in the headers of sections, and in symbols.
+    let headers: Vec<usize> = (0..word(48) >> 16).map(|n| (word(32) + 40 * n) as usize).collect();
+    let mut numbers: Vec<usize> = headers.iter().flat_map(|h| [h + 12, h + 20]).collect();
+    let symbols = headers.iter().find(|h| word(**h + 4) == 2).unwrap();
+    let (table, size) = (word(symbols + 16), word(symbols + 20));
+    numbers.extend((table..table + size).step_by(16).flat_map(|at| [at as usize + 4, at as usize + 8]));
+
+    let elf = directory("translate-damaged").join("damaged.elf");
+    let mut random = Random(11);
+    let mut fine = 0;
+    for flash_base in [good.base, 0xffff_0000] {
+        let f = Firmware { elf: elf.clone(), base: flash_base, ..good.clone() };
+        let mcu = McuInfo { flash_base, flash_bytes: f.image.len().next_multiple_of(4) as u32, ..mcu("rv32ec") };
+        let end = flash_base.wrapping_add(mcu.flash_bytes);
+        for _ in 0..300 {
+            let mut bad = bytes.clone();
+            for _ in 0..1 + random.below(20) {
+                let at = *random.pick(&numbers);
+                let any = random.next();
+                let near = *random.pick(&[0, 1, 2, flash_base, flash_base + 2, end, end.wrapping_sub(2), i32::MAX as u32, any]);
+                bad[at..at + 4].copy_from_slice(&near.wrapping_add(random.below(3)).wrapping_sub(1).to_le_bytes());
+            }
+            std::fs::write(&elf, &bad).unwrap();
+            match aot::translate(&f, &mcu, "test_chip") {
+                Ok(files) => fine += usize::from(files.len() > 2),
+                Err(found) => assert_eq!(found.0[0].code, "T001", "{found:#?}"),
+            }
+        }
+    }
+    assert!((100..600).contains(&fine), "{fine} with code in it");
 }
 
 /// Both memories where a sum of address and size is one more than fits.
