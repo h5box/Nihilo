@@ -66,9 +66,19 @@ extern const uint32_t nh_image_map[NH_FLASH_SIZE / 2];
 #define NH_START(function, block) (((function) + 1u) << 16 | (block))
 #endif
 
-/* Runs blocks from c->pc on until the budget is used up or the way leads out of
- * them. True if the next instruction has to be interpreted. */
-typedef bool nh_code(nh_part *p, nh_cpu *c);
+/* What translated functions count with: cycles until something else is due in
+ * the upper half, instructions in the lower one, so that one addition serves
+ * both. c->budget holds the cycles beyond that meanwhile. */
+#define NH_CYCLE ((int64_t)1 << 32)
+
+/* Runs blocks, beginning with number `block` at c->pc, until nothing is `left` or
+ * the way leads to another function. With `interpret` set, the instruction at
+ * c->pc is for the interpreter, whatever is left. */
+typedef struct nh_left {
+    int64_t left;
+    bool interpret;
+} nh_left;
+typedef nh_left nh_code(nh_part *p, nh_cpu *c, int64_t left, uint32_t block);
 extern nh_code *const nh_image_code[];
 
 /* Belongs to nh_image. */
@@ -79,57 +89,47 @@ static inline uint32_t nh_at(uint32_t pc) {
     return at < NH_FLASH_SIZE && at % 2 == 0 ? nh_image_map[at / 2] : (uint32_t)NH_UNKNOWN;
 }
 
-/* Loads and stores with everything that is not aligned RAM. The caller has
- * brought c->budget up to date. */
+/* Where in a block an instruction stands: its address, how many instructions of
+ * the block are left, itself included, and what they cost: cycles, and how
+ * often wait states come on top. */
+#define NH_PLACE(at, n, cycles, waits)                                                                                 \
+    ((uint64_t)(at) | (uint64_t)(n) << 32 | (uint64_t)(cycles) << 40 | (uint64_t)(waits) << 48)
+
+/* Loads and stores with everything that is not aligned RAM, and control
+ * registers. A block is charged for as a whole at its start, so these take back
+ * what the rest of it costs while they call the SoC model.
+ *
+ * `value` has NH_REFUSED set if the instruction has not been carried out,
+ * because something else is due or because an event has to be raised. */
+typedef struct nh_got {
+    int64_t left;
+    uint64_t value;
+} nh_got;
+#define NH_REFUSED ((uint64_t)1 << 32)
 #if __has_attribute(preserve_most)
 /* A rare call in the middle of a loop must not cost the loop its registers. */
 #define NH_RARE __attribute__((preserve_most, cold))
 #else
 #define NH_RARE __attribute__((cold))
 #endif
-/* Set if the instruction has not been carried out: the budget is used up, or the
- * interpreter has to raise an event. */
-#define NH_REFUSED ((uint64_t)1 << 32)
-NH_RARE uint64_t nh_image_load(nh_part *p, nh_cpu *c, uint32_t address, uint32_t bytes);
-NH_RARE uint64_t nh_image_store(nh_part *p, nh_cpu *c, uint32_t address, uint32_t value, uint32_t bytes);
-NH_RARE uint64_t nh_image_csr(nh_part *p, nh_cpu *c, uint32_t csr, nh_csr_op op, uint32_t value, bool write);
+NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes);
+NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes,
+                              uint32_t value);
+NH_RARE nh_got nh_image_csr(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, int csr, nh_csr_op op, uint32_t value,
+                            bool write);
+/* Leaves a block in front of the instruction at `place`. */
+NH_RARE int64_t nh_image_undo(nh_cpu *c, int64_t left, uint64_t place);
 
-/* Whether so many bytes at `address` are aligned RAM. One comparison: turned
- * round, an address that is not aligned becomes a huge number. */
-static inline bool nh_ram1(uint32_t address) {
-    return address - NH_RAM_BASE < NH_RAM_SIZE;
-}
-static inline bool nh_ram2(uint32_t address) {
-    uint32_t at = address - NH_RAM_BASE;
-    return (at >> 1 | at << 31) < NH_RAM_SIZE / 2;
-}
-static inline bool nh_ram4(uint32_t address) {
-    uint32_t at = address - NH_RAM_BASE;
-    return (at >> 2 | at << 30) < NH_RAM_SIZE / 4;
-}
-
-static inline uint32_t nh_get1(const uint8_t *from) {
-    return *from;
-}
-static inline uint32_t nh_get2(const uint8_t *from) {
+/* Memory at any address of the host. */
+typedef struct __attribute__((packed, may_alias)) nh_half {
     uint16_t v;
-    memcpy(&v, from, 2);
-    return v;
-}
-static inline uint32_t nh_get4(const uint8_t *from) {
+} nh_half;
+typedef struct __attribute__((packed, may_alias)) nh_word {
     uint32_t v;
-    memcpy(&v, from, 4);
-    return v;
-}
-static inline void nh_put1(uint8_t *to, uint32_t value) {
-    *to = (uint8_t)value;
-}
-static inline void nh_put2(uint8_t *to, uint32_t value) {
-    memcpy(to, &(uint16_t){(uint16_t)value}, 2);
-}
-static inline void nh_put4(uint8_t *to, uint32_t value) {
-    memcpy(to, &value, 4);
-}
+} nh_word;
+#define NH_RAM1(at) (*(uint8_t *)(at))
+#define NH_RAM2(at) (((nh_half *)(at))->v)
+#define NH_RAM4(at) (((nh_word *)(at))->v)
 
 /* Instructions that take more than an operator of C. */
 static inline uint32_t nh_sra(uint32_t a, uint32_t b) {
@@ -168,74 +168,97 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
 
 /* -------------------------------------------------- in translated functions
  *
- * A function holds registers and budget in variables of its own. `budget` is
- * charged for a whole block at its start. Where the exact number is needed, the
- * rest of the block from this instruction on is taken back: `n` instructions
- * that cost `cycles` and `waits` times the wait states.
+ * They hold registers, `left` and `pc` in variables of their own.
  */
 #define NH_ENTER                                                                                                       \
     uint8_t *const ram = NH_CALL(ram)(c);                                                                              \
-    int64_t budget = c->budget;                                                                                        \
-    uint32_t pc = c->pc, ran = 0, there, none;                                                                         \
-    bool refused = false;                                                                                              \
-    (void)ram, (void)none, (void)p;
+    uint8_t *f2, *f8;                                                                                                  \
+    uint64_t place;                                                                                                    \
+    uint32_t pc = c->pc, none;                                                                                         \
+    bool interpret = false;                                                                                            \
+    (void)p, (void)ram, (void)f2, (void)f8, (void)place, (void)none;
 
-#define NH_COST(cycles, waits) ((int64_t)((cycles) + (waits) * c->wait))
+#define NH_COST(n, cycles, waits) ((cycles) * NH_CYCLE - (n) + (int64_t)c->wait * ((waits) * NH_CYCLE))
 
 #define NH_LEAVE(at)                                                                                                   \
-    do {                                                                                                               \
+    {                                                                                                                  \
         pc = at;                                                                                                       \
         goto leave;                                                                                                    \
-    } while (0)
+    }
+
+#define NH_FIND block = nh_at(pc);
 
 #define NH_BLOCK(at, n, cycles, waits)                                                                                 \
-    if (budget <= 0)                                                                                                   \
-        NH_LEAVE(at);                                                                                                  \
-    budget -= NH_COST(cycles, waits);                                                                                  \
-    ran += n;
+    if (left < NH_CYCLE)                                                                                               \
+        NH_LEAVE(at)                                                                                                   \
+    left -= NH_COST(n, cycles, waits);
 
-#define NH_TAKEN budget -= NH_COST(2, 1);
+#define NH_TAKEN left -= NH_COST(0, 2, 1);
 
 #define NH_STACK                                                                                                       \
     if (x2 < c->sp_min)                                                                                                \
         c->sp_min = x2;
 
-/* `call` gives a value or NH_REFUSED. */
-#define NH_OUTSIDE(call, at, n, cycles, waits)                                                                         \
-    c->budget = budget + NH_COST(cycles, waits);                                                                       \
-    uint64_t got_ = call;                                                                                              \
-    if (got_ & NH_REFUSED) {                                                                                           \
-        pc = at;                                                                                                       \
-        ran -= n;                                                                                                      \
-        goto refused;                                                                                                  \
-    }                                                                                                                  \
-    budget = c->budget - NH_COST(cycles, waits);
+/* Whether `span` bytes from here on are aligned RAM. One comparison: turned
+ * round, an offset that is not aligned becomes a huge number. */
+#define NH_FITS1(offset) ((offset) < NH_RAM_SIZE)
+#define NH_FITS2(offset) (((offset) >> 1 | (offset) << 31) < NH_RAM_SIZE / 2)
+#define NH_FITS4(offset) (((offset) >> 2 | (offset) << 30) < NH_RAM_SIZE / 4)
 
-#define NH_LOAD(to, type, bytes, address, at, n, cycles, waits)                                                        \
-    do {                                                                                                               \
-        uint32_t a_ = address;                                                                                         \
-        if (NH_LIKELY(nh_ram##bytes(a_))) {                                                                            \
-            to = (uint32_t)(type)nh_get##bytes(ram + (a_ - NH_RAM_BASE));                                              \
-        } else {                                                                                                       \
-            NH_OUTSIDE(nh_image_load(p, c, a_, bytes), at, n, cycles, waits)                                           \
-            to = (uint32_t)(type)(uint32_t)got_;                                                                       \
+/* Makes f point at `span` bytes of the stack. */
+#define NH_FRAME(f, address, span, at)                                                                                 \
+    {                                                                                                                  \
+        uint32_t o_ = (address) - NH_RAM_BASE;                                                                         \
+        if (__builtin_expect((o_ >> 2 | o_ << 30) > (NH_RAM_SIZE - (span)) / 4, 0)) {                                  \
+            place = at;                                                                                                \
+            goto strange;                                                                                              \
         }                                                                                                              \
-    } while (0)
+        f = ram + o_;                                                                                                  \
+    }
 
-#define NH_STORE(bytes, address, value, at, n, cycles, waits)                                                          \
-    do {                                                                                                               \
-        uint32_t a_ = address;                                                                                         \
-        if (NH_LIKELY(nh_ram##bytes(a_))) {                                                                            \
-            nh_put##bytes(ram + (a_ - NH_RAM_BASE), value);                                                            \
-        } else {                                                                                                       \
-            NH_OUTSIDE(nh_image_store(p, c, a_, value, bytes), at, n, cycles, waits)                                   \
-        }                                                                                                              \
-    } while (0)
+#define NH_OUT_LOAD(to, type, bytes, address, place)                                                                   \
+    {                                                                                                                  \
+        nh_got got_ = nh_image_load(p, c, left, place, address, bytes);                                                \
+        left = got_.left;                                                                                              \
+        if (got_.value & NH_REFUSED)                                                                                   \
+            goto refused;                                                                                              \
+        to = (uint32_t)(type)got_.value;                                                                               \
+    }
+#define NH_LOAD(to, type, bytes, address, place)                                                                       \
+    {                                                                                                                  \
+        uint32_t a_ = address, o_ = a_ - NH_RAM_BASE;                                                                  \
+        if (__builtin_expect(NH_FITS##bytes(o_), 1))                                                                   \
+            to = (uint32_t)(type)NH_RAM##bytes(ram + o_);                                                              \
+        else                                                                                                           \
+            NH_OUT_LOAD(to, type, bytes, a_, place)                                                                    \
+    }
 
-#define NH_CSR(to, csr, op, value, write, at, n, cycles, waits)                                                        \
-    do {                                                                                                               \
-        NH_OUTSIDE(nh_image_csr(p, c, csr, op, value, write), at, n, cycles, waits)                                    \
-        to = (uint32_t)got_;                                                                                           \
-    } while (0)
+#define NH_OUT_STORE(bytes, address, from, place)                                                                      \
+    {                                                                                                                  \
+        nh_got got_ = nh_image_store(p, c, left, place, address, bytes, from);                                         \
+        left = got_.left;                                                                                              \
+        if (got_.value & NH_REFUSED)                                                                                   \
+            goto refused;                                                                                              \
+    }
+#define NH_STORE(bytes, address, from, place)                                                                          \
+    {                                                                                                                  \
+        uint32_t a_ = address, o_ = a_ - NH_RAM_BASE;                                                                  \
+        if (__builtin_expect(NH_FITS##bytes(o_), 1))                                                                   \
+            NH_PUT##bytes(ram + o_, from);                                                                             \
+        else                                                                                                           \
+            NH_OUT_STORE(bytes, a_, from, place)                                                                       \
+    }
+#define NH_PUT1(at, from) NH_RAM1(at) = (uint8_t)(from)
+#define NH_PUT2(at, from) NH_RAM2(at) = (uint16_t)(from)
+#define NH_PUT4(at, from) NH_RAM4(at) = from
+
+#define NH_CSR(to, csr, op, from, write, place)                                                                        \
+    {                                                                                                                  \
+        nh_got got_ = nh_image_csr(p, c, left, place, csr, op, from, write);                                           \
+        left = got_.left;                                                                                              \
+        if (got_.value & NH_REFUSED)                                                                                   \
+            goto refused;                                                                                              \
+        to = (uint32_t)got_.value;                                                                                     \
+    }
 
 #endif

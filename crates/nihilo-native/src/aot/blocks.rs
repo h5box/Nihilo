@@ -4,7 +4,7 @@
 //! block that starts there does what the chip would do, and what no block covers
 //! is interpreted.
 
-use crate::rv32::{Isa, Kind, Op, decode};
+use crate::rv32::{Isa, Kind, Math, Op, decode};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Instructions that are always carried out one after the other, up to the
@@ -13,6 +13,8 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct Block {
     pub start: u32,
     pub ops: Vec<Op>,
+    /// x8 points into the stack here.
+    pub framed: bool,
 }
 
 impl Block {
@@ -150,7 +152,7 @@ impl<'a> Finder<'a> {
     /// The block at `start`, and the address at which it has to be cut because it
     /// would take too long.
     fn block(&self, start: u32) -> (Block, Option<u32>) {
-        let mut block = Block { start, ops: Vec::new() };
+        let mut block = Block { start, ops: Vec::new(), framed: false };
         let mut cost = Cost::default();
         let mut at = start;
         while let Some(op) = self.ops.get(&at).filter(|op| !is_event(op)) {
@@ -169,4 +171,14 @@ impl<'a> Finder<'a> {
         }
         (block, None)
     }
+}
+
+/// Finds out whether a function has x8 point into the stack: compilers then set it
+/// from x2 at the start and restore it from the stack at the end.
+pub fn mark_frame(function: &mut [Block]) {
+    let writes: Vec<&Op> = function.iter().flat_map(|b| &b.ops).filter(|o| o.rd == 8).collect();
+    let sets = |o: &&Op| o.kind == Kind::MathImm(Math::Add) && o.rs1 == 2;
+    let restores = |o: &&Op| matches!(o.kind, Kind::Load { .. }) && o.rs1 == 2;
+    let framed = writes.iter().any(sets) && writes.iter().all(|o| sets(o) || restores(o));
+    function.iter_mut().for_each(|b| b.framed = framed);
 }

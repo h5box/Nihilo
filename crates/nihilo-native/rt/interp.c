@@ -114,39 +114,107 @@ static uint32_t expand(uint32_t h) {
 
 /* ------------------------------------------------------------------ memory */
 
-NH_RARE uint64_t nh_image_load(nh_part *p, nh_cpu *c, uint32_t address, uint32_t bytes) {
-    if (address & (bytes - 1))
-        return NH_REFUSED;
-    const uint8_t *from = NULL;
-    if (address - NH_FLASH_BASE < NH_FLASH_SIZE)
-        from = nh_image_flash + (address - NH_FLASH_BASE);
-    else if (address - NH_RAM_BASE < NH_RAM_SIZE)
-        from = NH_CALL(ram)(c) + (address - NH_RAM_BASE);
-    if (from)
-        return bytes == 4 ? nh_get4(from) : bytes == 2 ? nh_get2(from) : nh_get1(from);
-    if (c->budget <= 0)
-        return NH_REFUSED;
-    uint32_t value = NH_CALL(read)(p, c, address, (int)bytes);
+static bool in_flash(uint32_t address) {
+    return address - NH_FLASH_BASE < NH_FLASH_SIZE;
+}
+static bool in_ram(uint32_t address) {
+    return address - NH_RAM_BASE < NH_RAM_SIZE;
+}
+
+static uint32_t get(const uint8_t *from, int bytes) {
+    uint32_t value = 0;
+    memcpy(&value, from, (size_t)bytes);
+    return value;
+}
+static uint32_t low(uint32_t value, int bytes) {
     return bytes == 4 ? value : value & ((1u << 8 * bytes) - 1);
 }
 
-NH_RARE uint64_t nh_image_store(nh_part *p, nh_cpu *c, uint32_t address, uint32_t value, uint32_t bytes) {
-    if (address & (bytes - 1))
-        return NH_REFUSED;
-    if (address - NH_RAM_BASE < NH_RAM_SIZE) {
-        memcpy(NH_CALL(ram)(c) + (address - NH_RAM_BASE), &value, bytes);
-        return 0;
-    }
-    if (c->budget <= 0)
-        return NH_REFUSED;
-    NH_CALL(write)(p, c, address, bytes == 4 ? value : value & ((1u << 8 * bytes) - 1), (int)bytes);
-    return 0;
+/* An aligned access. One to the SoC model takes place at c->budget. */
+static uint32_t load(nh_part *p, nh_cpu *c, uint32_t address, int bytes) {
+    if (in_flash(address))
+        return get(nh_image_flash + (address - NH_FLASH_BASE), bytes);
+    if (in_ram(address))
+        return get(NH_CALL(ram)(c) + (address - NH_RAM_BASE), bytes);
+    return low(NH_CALL(read)(p, c, address, bytes), bytes);
+}
+static void store(nh_part *p, nh_cpu *c, uint32_t address, int bytes, uint32_t value) {
+    if (in_ram(address))
+        memcpy(NH_CALL(ram)(c) + (address - NH_RAM_BASE), &value, (size_t)bytes);
+    else
+        NH_CALL(write)(p, c, address, low(value, bytes), bytes);
 }
 
-NH_RARE uint64_t nh_image_csr(nh_part *p, nh_cpu *c, uint32_t csr, nh_csr_op op, uint32_t value, bool write) {
-    if (c->budget <= 0)
-        return NH_REFUSED;
-    return NH_CALL(csr)(p, c, (int)csr, op, value, write);
+/* ------------------------------------------------- on behalf of translated code */
+
+/* So many cycles are handed out at a time. */
+enum { SLICE = 1 << 30 };
+
+/* From c->budget to what a translated function counts with, and back. */
+static int64_t hand_out(nh_cpu *c) {
+    int64_t cycles = c->budget;
+    cycles = cycles > SLICE ? SLICE : cycles < -SLICE ? -SLICE : cycles;
+    c->budget -= cycles;
+    return cycles * NH_CYCLE;
+}
+static void take_back(nh_cpu *c, int64_t left) {
+    c->budget += left >> 32;
+    c->retired += (uint32_t)left;
+}
+
+static uint32_t instructions(uint64_t place) {
+    return place >> 32 & 0xff;
+}
+static int64_t cost(const nh_cpu *c, uint64_t place) {
+    return (int64_t)((place >> 40 & 0xff) + (place >> 48 & 0xff) * c->wait);
+}
+
+NH_RARE int64_t nh_image_undo(nh_cpu *c, int64_t left, uint64_t place) {
+    c->pc = (uint32_t)place;
+    return left + cost(c, place) * NH_CYCLE - instructions(place);
+}
+
+/* Brings c->budget up to date for a call. False if it is used up, or if the
+ * instruction cannot do what it wants to. */
+static bool begin(nh_cpu *c, int64_t left, uint64_t place, bool possible) {
+    take_back(c, left);
+    c->budget += cost(c, place);
+    if (possible && c->budget > 0)
+        return true;
+    c->pc = (uint32_t)place;
+    c->retired -= instructions(place);
+    return false;
+}
+static nh_got done(nh_cpu *c, uint64_t place, uint32_t value) {
+    c->budget -= cost(c, place);
+    return (nh_got){hand_out(c), value};
+}
+static nh_got refused(nh_cpu *c) {
+    return (nh_got){hand_out(c), NH_REFUSED};
+}
+
+NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes) {
+    bool aligned = address % (uint32_t)bytes == 0;
+    if (aligned && in_flash(address))
+        return (nh_got){left, load(p, c, address, bytes)};
+    if (!begin(c, left, place, aligned))
+        return refused(c);
+    return done(c, place, load(p, c, address, bytes));
+}
+
+NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes,
+                              uint32_t value) {
+    if (!begin(c, left, place, address % (uint32_t)bytes == 0))
+        return refused(c);
+    store(p, c, address, bytes, value);
+    return done(c, place, 0);
+}
+
+NH_RARE nh_got nh_image_csr(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, int csr, nh_csr_op op, uint32_t value,
+                            bool write) {
+    if (!begin(c, left, place, true))
+        return refused(c);
+    return done(c, place, NH_CALL(csr)(p, c, csr, op, value, write));
 }
 
 /* --------------------------------------------------------- one instruction */
@@ -185,7 +253,7 @@ static fetched fetch(nh_cpu *c) {
     if (room < length)
         return f;
     f.length = length;
-    f.raw = length == 2 ? nh_get2(from) : nh_get4(from);
+    f.raw = get(from, (int)length);
     f.word = length == 2 ? expand(f.raw) : (f.raw & 3) == 3 ? f.raw : 0;
     return f;
 }
@@ -269,7 +337,7 @@ static outcome step(nh_part *p, nh_cpu *c) {
     uint32_t w = f.word, opcode = w & 0x7f, function = bits(w, 14, 12, 0), upper = bits(w, 31, 25, 0);
     uint32_t rd = bits(w, 11, 7, 0), rs1 = bits(w, 19, 15, 0), rs2 = bits(w, 24, 20, 0);
     uint32_t imm = extend(w >> 20, 12), next = c->pc + f.length, value = 0;
-    uint32_t cost = 1; /* without wait states */
+    uint32_t cycles = 1; /* without jumping and wait states */
     bool jumped = false;
     /* Which registers it names decides about RV32E, so fields it does not have
      * must not count. */
@@ -348,20 +416,21 @@ static outcome step(nh_part *p, nh_cpu *c) {
         uint32_t bytes = 1u << (function & 3), address = a + imm;
         if (address & (bytes - 1))
             return event(p, c, f, NH_CPU_LOAD_MISALIGNED, address);
-        uint64_t got = nh_image_load(p, c, address, bytes);
-        if (got & NH_REFUSED)
+        if (!in_ram(address) && !in_flash(address) && c->budget <= 0)
             return STAY;
-        value = function < 2 ? extend((uint32_t)got, 8 * (int)bytes) : (uint32_t)got;
-        cost++;
+        value = load(p, c, address, (int)bytes);
+        value = function < 2 ? extend(value, 8 * (int)bytes) : value;
+        cycles++;
         break;
     }
     case STORE: {
         uint32_t bytes = 1u << function, address = a + extend(upper << 5 | rd, 12);
         if (address & (bytes - 1))
             return event(p, c, f, NH_CPU_STORE_MISALIGNED, address);
-        if (nh_image_store(p, c, address, b, bytes) & NH_REFUSED)
+        if (!in_ram(address) && c->budget <= 0)
             return STAY;
-        cost++;
+        store(p, c, address, (int)bytes, b);
+        cycles++;
         break;
     }
     case MATH_IMM:
@@ -390,17 +459,16 @@ static outcome step(nh_part *p, nh_cpu *c) {
         static const nh_csr_op does[4] = {0, NH_CSR_WRITE, NH_CSR_SET, NH_CSR_CLEAR};
         nh_csr_op op = does[function & 3];
         bool write = op == NH_CSR_WRITE || rs1 != 0;
-        uint64_t old = nh_image_csr(p, c, w >> 20, op, function < 4 ? a : rs1, write);
-        if (old & NH_REFUSED)
+        if (c->budget <= 0)
             return STAY;
-        value = (uint32_t)old;
+        value = NH_CALL(csr)(p, c, (int)(w >> 20), op, function < 4 ? a : rs1, write);
     }
     if (has_rd && rd != 0) {
         c->x[rd] = value;
         if (rd == 2 && opcode != LUI && opcode != AUIPC && value < c->sp_min)
             c->sp_min = value;
     }
-    c->budget -= cost + (jumped ? 2 : 0) + waits(c, f, jumped);
+    c->budget -= cycles + (jumped ? 2 : 0) + waits(c, f, jumped);
     c->retired++;
     c->pc = next;
     return jumped ? JUMPED : GO_ON;
@@ -426,9 +494,18 @@ static void interpret(nh_part *p, nh_cpu *c) {
 void nh_image_run(nh_part *p, void *state) {
     nh_cpu *c = state;
     while (c->budget > 0 && !c->asleep) {
-        uint32_t there = nh_at(c->pc);
-        bool rest = there <= NH_INSIDE || nh_image_code[(there >> 16) - 1](p, c);
-        if (rest && c->budget > 0)
+        uint32_t block = nh_at(c->pc);
+        if (block <= NH_INSIDE) {
+            interpret(p, c);
+            continue;
+        }
+        nh_left now = {hand_out(c), false};
+        do {
+            now = nh_image_code[(block >> 16) - 1](p, c, now.left, block);
+            block = nh_at(c->pc);
+        } while (!now.interpret && now.left >= NH_CYCLE && block > NH_INSIDE);
+        take_back(c, now.left);
+        if (now.interpret)
             interpret(p, c);
     }
 }
