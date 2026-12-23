@@ -1,0 +1,447 @@
+//! Every expectation, every action and every injection: the case that holds, the
+//! one that just fails, and what the report says. Windows close before anything
+//! else happens at a moment and open after it, so both ends are tried to the
+//! picosecond.
+
+mod fake;
+
+use nihilo_ir::{Action, Design, Expect, Expectation, NetId, PartId, Range, Scenario, SimReport, Step};
+use nihilo_native::{Image, Injection, RunOptions, Session, run_scenario};
+
+const STAGE: &str = r#"
+use test/chip, test/witness, test/button, test/display, test/terminal, passive, world/bench-supply
+device Stage {
+    net VDD 5V
+    net GND ground
+    net KEY
+    net OUT
+    net ECHO
+    net TAP
+    chip: Chip
+    chip.VDD -- VDD
+    chip.VSS -- GND
+    w: Witness(1ms)
+    w.VDD -- VDD
+    w.VSS -- GND
+    w.X -- KEY
+    w.OUT -- OUT
+    v: Witness(1s)
+    v.VDD -- VDD
+    v.VSS -- GND
+    v.X -- OUT
+    v.Y -- TAP
+    VDD -- rkey: Res(10k) -- KEY -- key: Button -- GND
+    VDD -- rtop: Res(1k) -- TAP -- rlow: Res(10k) -- GND
+    sign: Sign
+    sign.VDD -- VDD
+    sign.VSS -- GND
+    oled: Display
+    oled.VDD -- VDD
+    oled.VSS -- GND
+    harness {
+        power: BenchSupply
+        power.P -- VDD
+        power.N -- GND
+        // It hears itself.
+        term: Terminal
+        term.GND -- GND
+        term.TX -- ECHO
+        term.RX -- ECHO
+    }
+}
+scenario stage for 100ms {
+    at 10ms press key for 5ms
+    at 20ms set sign.lamps 7
+    at 30ms send term "hello"
+    at 40ms set sign.lamps 9
+    at 50ms set power.volts 4V over 10ms
+    at 62ms pulse sign.lamps 30 for 6ms
+}
+scenario empty for 100ms { }
+"#;
+
+const MS: f64 = 1e-3;
+const NS: f64 = 1e-9;
+const PS: f64 = 1e-12;
+
+fn stage(program: &str) -> (Design, Image) {
+    fake::bench(STAGE, Some(fake::program(program, &[])))
+}
+
+fn part(d: &Design, name: &str) -> PartId {
+    d.part_by_path(name).unwrap()
+}
+
+fn net(d: &Design, name: &str) -> NetId {
+    d.nets.iter().position(|n| n.name == name).unwrap()
+}
+
+/// What an expectation has to come to: whether it holds, what was measured, and
+/// when that was clear.
+type Verdict = (bool, &'static str, Option<f64>);
+
+fn judge(d: &Design, image: &Image, until: f64, cases: Vec<(Expectation, Verdict)>) -> SimReport {
+    let mut sc = fake::scenario(d, "stage").clone();
+    let expect = |(i, (check, _)): (usize, &(Expectation, Verdict))| Expect {
+        node: None,
+        check: check.clone(),
+        text: format!("number {i}"),
+        origin: None,
+    };
+    sc.expects = cases.iter().enumerate().map(expect).collect();
+    let mut s = fake::start(image, d, &sc);
+    s.begin(d, &sc, &RunOptions::default()).unwrap();
+    s.run_until(until).unwrap();
+    let r = s.finish().unwrap();
+    assert_eq!(r.checks.len(), cases.len());
+    for (i, (c, (check, (passed, measured, at)))) in r.checks.iter().zip(&cases).enumerate() {
+        assert_eq!((&c.text, c.node), (&format!("number {i}"), 0));
+        assert_eq!((c.passed, c.measured.as_str()), (*passed, *measured), "{check:?}");
+        let near = |a: f64, b: f64| (a - b).abs() < 1e-13;
+        assert!(c.at.is_some() == at.is_some() && at.is_none_or(|at| near(at, c.at.unwrap())), "{check:?}: {:?}", c.at);
+    }
+    assert_eq!(r.passed, cases.iter().all(|c| c.1.0));
+    r
+}
+
+#[test]
+fn volts() {
+    let (d, image) = stage("idle");
+    let (vdd, key) = (net(&d, "VDD"), net(&d, "KEY"));
+    let volts = |net, min, max, from, to| Expectation::Volts { net, range: Range::new(min, max), from, to };
+    // The key shows 1 ns after it is pressed at 10 ms and let go at 15 ms.
+    let (down, up) = (10.0 * MS + NS, 15.0 * MS + NS);
+    judge(
+        &d,
+        &image,
+        0.1,
+        vec![
+            // Limits belong to the range.
+            (volts(vdd, 5.0, 5.0, MS, 50.0 * MS), (true, "5V", Some(50.0 * MS))),
+            (volts(vdd, 0.0, 4.999, MS, 50.0 * MS), (false, "5V", Some(50.0 * MS))),
+            // The supply falls by 0.1 V each millisecond from 50 ms on.
+            (volts(vdd, 4.5, 5.0, MS, 55.0 * MS + NS), (true, "4.5V..5V", Some(55.0 * MS + NS))),
+            (volts(vdd, 4.0, 4.0, 60.0 * MS + NS, 0.1), (true, "4V", Some(0.1))),
+            // A window closes before what happens at its end, and opens after what
+            // happens at its beginning.
+            (volts(key, 5.0, 5.0, MS, down), (true, "5V", Some(down))),
+            (volts(key, 5.0, 5.0, MS, down + PS), (false, "0V..5V", Some(down + PS))),
+            (volts(key, 0.0, 0.0, down, up), (true, "0V", Some(up))),
+            (volts(key, 0.0, 0.0, down - PS, up), (false, "0V..5V", Some(up))),
+            (volts(key, 0.0, 0.0, down, up + PS), (false, "0V..5V", Some(up + PS))),
+            // Only half of it: the lower limit does not count.
+            (volts(key, f64::NEG_INFINITY, 5.0, MS, up), (true, "0V..5V", Some(up))),
+            (volts(key, 0.1, f64::INFINITY, MS, up), (false, "0V..5V", Some(up))),
+        ],
+    );
+    // Four digits would hide that the value lies outside.
+    let mut sc = fake::scenario(&d, "stage").clone();
+    let check = volts(vdd, 4.5, 5.0, MS, 55.0 * MS + 2.0 * NS);
+    sc.expects = vec![Expect { node: None, check, text: String::new(), origin: None }];
+    let r = run_scenario(&mut fake::start(&image, &d, &sc), &d, &sc, &RunOptions::default()).unwrap();
+    assert!(!r.checks[0].passed);
+    let low: f64 = r.checks[0].measured.split_once("V..").unwrap().0.parse().unwrap();
+    assert!((low - 4.4999999).abs() < 1e-12, "{}", r.checks[0].measured);
+}
+
+#[test]
+fn amps() {
+    let (d, image) = stage("sleep");
+    let chip = part(&d, "chip");
+    let amps = |min, max, from, to| Expectation::Amps { part: chip, range: Range::new(min, max), from, to };
+    // 300 uA from the 18th cycle of the program on.
+    let on = NS + 10e-6 + 17.0 * 125e-9;
+    judge(
+        &d,
+        &image,
+        0.1,
+        vec![
+            (amps(299.9e-6, 300.1e-6, MS, 50.0 * MS), (true, "300uA", Some(50.0 * MS))),
+            (amps(0.0, 299.9e-6, MS, 50.0 * MS), (false, "300uA", Some(50.0 * MS))),
+            // The average, not the peak.
+            (amps(149.9e-6, 150.1e-6, 0.0, 2.0 * on), (true, "150uA", Some(2.0 * on))),
+            (amps(0.0, 149.9e-6, 0.0, 2.0 * on), (false, "150uA", Some(2.0 * on))),
+            (amps(74.9e-6, 75.1e-6, on - 3.0 * NS, on + NS), (true, "75uA", Some(on + NS))),
+            (amps(0.0, 0.0, 0.0, on), (true, "0A", Some(on))),
+        ],
+    );
+}
+
+#[test]
+fn transitions() {
+    let (d, image) = stage("idle");
+    let (out, key) = (net(&d, "OUT"), net(&d, "KEY"));
+    // The witness turns its output over 2 ns after every millisecond; odd ones up.
+    let turn = |k: f64| k * MS + 2.0 * NS;
+    let hertz = |min, max, from, to| Expectation::Frequency { net: out, range: Range::new(min, max), from, to };
+    let rises = |net, count, from, to| Expectation::Pulses { net, range: Range::new(count, count), from, to };
+    judge(
+        &d,
+        &image,
+        0.1,
+        vec![
+            // Those at 3, 4 and 5 ms: the two at the ends are outside.
+            (hertz(375.0, 375.0, turn(2.0), turn(6.0)), (true, "375Hz", Some(turn(6.0)))),
+            (hertz(0.0, 375.0, turn(2.0), turn(6.0) + PS), (false, "500Hz", Some(turn(6.0) + PS))),
+            (hertz(0.0, 375.0, turn(2.0) - PS, turn(6.0)), (false, "500Hz", Some(turn(6.0)))),
+            (hertz(500.0, 500.0, 10.0 * MS, 90.0 * MS), (true, "500Hz", Some(90.0 * MS))),
+            (rises(out, 2.0, turn(2.0), turn(6.0)), (true, "2", Some(turn(6.0)))),
+            (rises(out, 2.0, turn(2.0), turn(7.0)), (true, "2", Some(turn(7.0)))),
+            (rises(out, 2.0, turn(2.0), turn(7.0) + PS), (false, "3", Some(turn(7.0) + PS))),
+            (rises(out, 50.0, 0.0, 0.1), (true, "50", Some(0.1))),
+            (rises(key, 1.0, 0.0, 0.1), (true, "1", Some(0.1))),
+            (rises(key, 1.0, 0.0, 15.0 * MS + NS), (false, "0", Some(15.0 * MS + NS))),
+        ],
+    );
+}
+
+#[test]
+fn pixels() {
+    let (d, image) = stage("idle");
+    let lit = |name: &str, min, max, by| Expectation::Lit { part: part(&d, name), range: Range::new(min, max), by };
+    let most = f64::INFINITY;
+    judge(
+        &d,
+        &image,
+        0.1,
+        vec![
+            // Looks at 0, 10 and 20 ms; what is set then is seen.
+            (lit("sign", 7.0, 7.0, Some(20.0 * MS)), (true, "7 pixels at 20ms", Some(20.0 * MS))),
+            (lit("sign", 7.0, 7.0, Some(20.0 * MS - PS)), (false, "0 pixels", Some(20.0 * MS - PS))),
+            (lit("sign", 9.0, most, Some(45.0 * MS)), (true, "9 pixels at 40ms", Some(40.0 * MS))),
+            (lit("sign", 10.0, most, Some(45.0 * MS)), (false, "0..9 pixels", Some(45.0 * MS))),
+            // 30 lamps are on from 62 to 68 ms, when nobody looks.
+            (lit("sign", 30.0, most, Some(0.1)), (false, "0..9 pixels", Some(0.1))),
+            (lit("sign", 30.0, most, Some(65.0 * MS)), (true, "30 pixels at 65ms", Some(65.0 * MS))),
+            // Without a time: at the end.
+            (lit("sign", 9.0, 9.0, None), (true, "9 pixels", Some(0.1))),
+            (lit("sign", 0.0, 8.0, None), (false, "9 pixels", Some(0.1))),
+            (lit("oled", 0.0, 0.0, None), (true, "0 pixels", Some(0.1))),
+            (lit("oled", 1.0, most, None), (false, "0 pixels", Some(0.1))),
+            (lit("oled", 0.0, 0.0, Some(MS)), (true, "0 pixels at 0s", Some(0.0))),
+        ],
+    );
+}
+
+/// Picoseconds from typing a text until its letter `k` has arrived: ten bits of
+/// 8680555 ps for each before it, one and a half and eight more until its stop bit
+/// is looked at, and one on the wire.
+fn letter(k: u64) -> f64 {
+    (k * 10 * 8_680_555 + 1000 + 13_020_833 + 8 * 8_680_555) as f64 * PS
+}
+
+#[test]
+fn texts() {
+    let (d, image) = stage("idle");
+    let term = part(&d, "term");
+    let received = |text: &str, by| Expectation::Received { part: term, text: text.into(), by };
+    let never = |text: &str| Expectation::NotReceived { part: term, text: text.into() };
+    let (ell, hello) = (30.0 * MS + letter(3), 30.0 * MS + letter(4));
+    let r = judge(
+        &d,
+        &image,
+        0.1,
+        vec![
+            (received("hello", hello), (true, "at 30.43ms", Some(hello))),
+            (received("hello", hello - PS), (false, "at 30.43ms", Some(hello - PS))),
+            (received("ell", 0.1), (true, "at 30.343ms", Some(ell))),
+            (received("hello!", 0.1), (false, "not received", Some(0.1))),
+            (received("l", 0.0), (false, "at 30.256ms", Some(0.0))),
+            (never("hello!"), (true, "not received", None)),
+            (never("ll"), (false, "at 30.343ms", Some(ell))),
+            (never("ello"), (false, "at 30.43ms", Some(hello))),
+        ],
+    );
+    assert_eq!(r.nodes[0].consoles["term"], "hello");
+}
+
+#[test]
+fn before_the_end() {
+    let (d, image) = stage("idle");
+    let (vdd, key, term) = (net(&d, "VDD"), net(&d, "KEY"), part(&d, "term"));
+    let volts = |net, from, to| Expectation::Volts { net, range: Range::new(5.0, 5.0), from, to };
+    judge(
+        &d,
+        &image,
+        12.0 * MS,
+        vec![
+            (volts(key, MS, 5.0 * MS), (true, "5V", Some(5.0 * MS))),
+            // Still open: what has been seen so far.
+            (volts(vdd, MS, 50.0 * MS), (true, "5V", None)),
+            (volts(key, MS, 50.0 * MS), (false, "0V..5V", None)),
+            (volts(key, 30.0 * MS, 50.0 * MS), (false, "not reached", None)),
+            (volts(key, 12.0 * MS, 50.0 * MS), (false, "not reached", None)),
+            (Expectation::Received { part: term, text: "hello".into(), by: 0.1 }, (false, "not received", None)),
+            (Expectation::Received { part: term, text: "hello".into(), by: 5.0 * MS }, (false, "not received", Some(5.0 * MS))),
+            (Expectation::NotReceived { part: term, text: "hello".into() }, (true, "not received", None)),
+        ],
+    );
+}
+
+#[test]
+fn a_scenario_begins_anew() {
+    let (d, image) = stage("idle");
+    let term = part(&d, "term");
+    let mut s = fake::start(&image, &d, fake::scenario(&d, "stage"));
+    let mut sc = fake::scenario(&d, "stage").clone();
+    let check = Expectation::NotReceived { part: term, text: "x".into() };
+    sc.expects = vec![Expect { node: None, check, text: "no x".into(), origin: None }];
+    // Before the scenario, in it, and in the one after it.
+    s.send(None, term, b"x").unwrap();
+    s.run_until(5e-3).unwrap();
+    assert_eq!(s.report().unwrap()[0].consoles["term"], "x");
+    let r = run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
+    assert!(r.passed);
+    assert_eq!((r.seconds, s.now()), (0.1, 0.105));
+    assert_eq!(r.nodes[0].consoles["term"], "hello");
+    // The supply stands at 4 V now, and the lamps at 9: only the story is new.
+    let mut sc = fake::scenario(&d, "empty").clone();
+    let range = Range::new(4.0, 4.0);
+    let check = Expectation::Volts { net: net(&d, "VDD"), range, from: 0.0, to: 0.1 };
+    sc.expects = vec![Expect { node: None, check, text: "4 V".into(), origin: None }];
+    let r = run_scenario(&mut s, &d, &sc, &RunOptions { waves: vec![net(&d, "KEY")], frames_every: None }).unwrap();
+    assert!(r.passed, "{:?}", r.checks);
+    assert_eq!(r.nodes[0].consoles["term"], "");
+    assert_eq!(fake::pixels(&r.nodes[0].frames[1]).iter().filter(|p| **p > 0).count() % 9, 0);
+    assert_eq!(r.nodes[0].waves[0].points, [(0.0, 4.0), (0.1, 4.0)]);
+}
+
+/// Voltages at given times.
+fn course(s: &mut Session, net: NetId, times: &[f64]) -> Vec<f64> {
+    let mut out = Vec::new();
+    for t in times {
+        s.run_until(*t).unwrap();
+        out.push((s.volts(0, net).unwrap() * 1e6).round() / 1e6);
+    }
+    out
+}
+
+#[test]
+fn stimuli_of_elements() {
+    let (d, image) = stage("idle");
+    let (vdd, power) = (net(&d, "VDD"), part(&d, "power"));
+    let mut s = fake::start(&image, &d, fake::scenario(&d, "empty"));
+    s.run_until(MS).unwrap();
+    // A straight line, and a pulse on top of it that hides it but does not stop it.
+    s.stimulus(None, power, "volts", 1.0, 40.0 * MS).unwrap();
+    assert_eq!(course(&mut s, vdd, &[MS + NS, 11.0 * MS + NS]), [5.0, 4.0]);
+    s.pulse(None, power, "volts", 2.0, 10.0 * MS).unwrap();
+    assert_eq!(course(&mut s, vdd, &[11.0 * MS + 2.0 * NS, 21.0 * MS + NS, 21.0 * MS + 2.0 * NS]), [2.0, 2.0, 3.0]);
+    assert_eq!(course(&mut s, vdd, &[31.0 * MS + NS]), [2.0]);
+    // A later pulse replaces an earlier one, its end included.
+    s.pulse(None, power, "volts", 5.0, 5.0 * MS).unwrap();
+    s.run_until(33.0 * MS).unwrap();
+    s.pulse(None, power, "volts", 4.0, MS).unwrap();
+    assert_eq!(course(&mut s, vdd, &[33.0 * MS + NS, 34.0 * MS, 34.0 * MS + NS]), [4.0, 4.0, 1.7]);
+    assert_eq!(course(&mut s, vdd, &[36.0 * MS + NS, 41.0 * MS + NS, 0.05]), [1.5, 1.0, 1.0]);
+    // A new line starts where the old one is.
+    s.stimulus(None, power, "volts", 5.0, 10.0 * MS).unwrap();
+    s.run_until(55.0 * MS).unwrap();
+    s.stimulus(None, power, "volts", 0.0, 10.0 * MS).unwrap();
+    assert_eq!(course(&mut s, vdd, &[60.0 * MS + NS, 0.07]), [1.5, 0.0]);
+    // Under a pulse the base changes unseen.
+    s.pulse(None, power, "volts", 3.0, 10.0 * MS).unwrap();
+    s.stimulus(None, power, "volts", 5.0, 0.0).unwrap();
+    assert_eq!(course(&mut s, vdd, &[0.071, 0.08, 0.08 + NS]), [3.0, 3.0, 5.0]);
+}
+
+#[test]
+fn parameters() {
+    let (d, image) = stage("idle");
+    let (tap, key) = (net(&d, "TAP"), net(&d, "KEY"));
+    let mut s = fake::start(&image, &d, fake::scenario(&d, "empty"));
+    // On ideal wires the smaller of two resistors wins.
+    assert_eq!(course(&mut s, tap, &[MS]), [5.0]);
+    s.param(None, part(&d, "rtop"), "r", "ohms", 9999.0).unwrap();
+    assert_eq!(course(&mut s, tap, &[2.0 * MS]), [5.0]);
+    s.param(Some(0), part(&d, "rtop"), "r", "ohms", 10001.0).unwrap();
+    assert_eq!(course(&mut s, tap, &[2.0 * MS + NS]), [0.0]);
+    // One that a stimulus moves is not for sale.
+    let e = s.param(None, part(&d, "key"), "contact", "closed", 1.0).unwrap_err();
+    assert_eq!((e.code.as_str(), e.message.as_str()), ("S022", "`key.contact.closed` follows the stimulus `pressed`"));
+    s.param(None, part(&d, "key"), "contact", "ron", 2e8).unwrap();
+    s.pulse(None, part(&d, "key"), "pressed", 1.0, MS).unwrap();
+    assert_eq!(course(&mut s, key, &[2.5 * MS]), [5.0]);
+}
+
+#[test]
+fn injections() {
+    let (d, image) = stage("idle");
+    let (key, out) = (net(&d, "KEY"), net(&d, "OUT"));
+    let mut s = fake::start(&image, &d, fake::scenario(&d, "empty"));
+    let inject = |s: &mut Session, net, what| s.inject(Some(0), net, what).unwrap();
+    s.run_until(MS / 2.0).unwrap();
+    // Against a pull-up of 10 kOhm: one that is stronger, and one that just is not.
+    inject(&mut s, key, Injection::Source { volts: 1.5, ohms: 9999.0 });
+    assert_eq!(course(&mut s, key, &[MS]), [1.5]);
+    inject(&mut s, key, Injection::Source { volts: 1.5, ohms: 10001.0 });
+    assert_eq!(course(&mut s, key, &[2.0 * MS]), [5.0]);
+    inject(&mut s, key, Injection::Source { volts: 1.5, ohms: 0.0 });
+    assert_eq!(course(&mut s, key, &[3.0 * MS]), [1.5]);
+    inject(&mut s, key, Injection::None);
+    assert_eq!(course(&mut s, key, &[4.0 * MS]), [5.0]);
+    // A sine starts with time itself; the input sees each of its waves.
+    inject(&mut s, key, Injection::Sine { offset: 2.0, amplitude: 1.9, hertz: 10e3, ohms: 50.0 });
+    s.run_until(5.0 * MS).unwrap();
+    s.reset_stats().unwrap();
+    assert_eq!(course(&mut s, key, &[5.025 * MS, 5.075 * MS]), [3.9, 0.1]);
+    s.run_until(10.0 * MS).unwrap();
+    let n = &s.report().unwrap()[0].nets[key];
+    assert_eq!(((n.min_volts * 1e6).round(), (n.max_volts * 1e6).round(), n.edges), (0.1e6, 3.9e6, 100));
+    // Another one with another offset, too small to be seen by the input.
+    inject(&mut s, key, Injection::Sine { offset: 2.0, amplitude: 1.4, hertz: 10e3, ohms: 50.0 });
+    s.run_until(11.0 * MS).unwrap();
+    s.reset_stats().unwrap();
+    s.run_until(20.0 * MS).unwrap();
+    assert_eq!(s.report().unwrap()[0].nets[key].edges, 0);
+    // A spark: 8 kV from 150 pF through 330 Ohm, gone after 49.5 ns in this circuit.
+    inject(&mut s, key, Injection::Discharge { volts: 8000.0, farads: 150e-12, ohms: 330.0 });
+    let t = 20.0 * MS + NS;
+    assert_eq!(course(&mut s, key, &[t, t + 24.75 * NS, t + 49.5 * NS]), [8000.0, 4000.0, 5.0]);
+    // A pin of 40 Ohm is not impressed by it.
+    let high = s.volts(0, out).unwrap();
+    inject(&mut s, out, Injection::Discharge { volts: 8000.0, farads: 150e-12, ohms: 330.0 });
+    assert_eq!(course(&mut s, out, &[20.0 * MS + 60.0 * NS]), [high]);
+}
+
+/// The same story as steps of a scenario and as requests between runs.
+#[test]
+fn steps_and_requests() {
+    let (d, image) = stage("chaos");
+    let (power, sign, w, term) = (part(&d, "power"), part(&d, "sign"), part(&d, "w"), part(&d, "term"));
+    let set = |part, stimulus: &str, value, over| Action::Set { part, stimulus: stimulus.into(), value, over };
+    let pulse = |part, stimulus: &str, value, hold| Action::Pulse { part, stimulus: stimulus.into(), value, hold };
+    let story = [
+        (3.0, set(power, "volts", 4.0, 5.0 * MS)),
+        (4.0, pulse(power, "volts", 0.0, MS)),
+        (7.0, Action::Ambient { celsius: 60.0, over: 3.5 * MS }),
+        (7.0, set(w, "knob", 3.0, 2.5 * MS)),
+        (9.0, Action::Send { part: term, bytes: b"text".into() }),
+        (12.0, set(w, "temperature", 7.0, 0.0)),
+        (13.0, set(sign, "lamps", 5.0, 0.0)),
+        (13.0, pulse(w, "knob", -7.0, 0.5 * MS)),
+    ];
+    let waves = RunOptions { waves: (0..d.nets.len()).filter(|n| *n != d.ground).collect(), frames_every: None };
+    let run = |sc: &Scenario, by_hand: bool| {
+        let mut s = fake::witnessed(&image, &d, sc);
+        s.begin(&d, sc, &waves).unwrap();
+        for (at, action) in story.iter().filter(|_| by_hand) {
+            s.run_until(at * MS).unwrap();
+            match action {
+                Action::Set { part, stimulus, value, over } => s.stimulus(None, *part, stimulus, *value, *over),
+                Action::Pulse { part, stimulus, value, hold } => s.pulse(None, *part, stimulus, *value, *hold),
+                Action::Ambient { celsius, over } => s.ambient(None, *celsius, *over),
+                Action::Send { part, bytes } => s.send(None, *part, bytes),
+            }
+            .unwrap();
+        }
+        s.run_until(sc.duration).unwrap();
+        SimReport { host_seconds: 0.0, ..s.finish().unwrap() }
+    };
+    let empty = fake::scenario(&d, "empty").clone();
+    let step = |(at, action): &(f64, Action)| Step { at: at * MS, node: None, action: action.clone() };
+    let told = Scenario { steps: story.iter().map(step).collect(), ..empty.clone() };
+    let (a, b) = (run(&told, false), run(&empty, true));
+    assert!(a == b, "steps and requests differ");
+    assert_ne!(a.nodes, run(&empty, false).nodes);
+}

@@ -4,7 +4,8 @@
  * is the source with the least resistance on the way through resistors and closed
  * switches. Whatever changes a driver shows DELAY later. Without any driver a node
  * keeps its voltage. Voltages are straight lines between two changes, so that
- * crossings, extremes and integrals are exact. Capacitors do nothing.
+ * crossings, extremes and integrals are exact. Capacitors do nothing; a discharge
+ * falls in a straight line to nothing within ohms * farads.
  *
  * A supply of more than 1000 V is a circuit without a solution. */
 #include "fake.h"
@@ -73,7 +74,8 @@ struct nh_circuit {
 typedef struct shape {
     size_t size, outside, shown; /* a line per parameter: given, and with DELAY */
     size_t nodes, meters, parts, loads, over;
-    size_t sparks, next_sparks;    /* injections */
+    size_t sparks, next_sparks; /* injections, the present ones since .. */
+    size_t since;
     size_t told, out, pull, level; /* pins; `told` is what `out` and `pull` become */
     size_t traced, tuned, on, list;
 } shape;
@@ -96,6 +98,7 @@ static const shape *places(void) {
         s.loads = piece(&end, fake_pin_count, sizeof(double));
         s.sparks = piece(&end, fake_net_count, sizeof(nh_injection));
         s.next_sparks = piece(&end, fake_net_count, sizeof(nh_injection));
+        s.since = piece(&end, fake_net_count, sizeof(nh_time));
         s.over = piece(&end, fake_pin_count, sizeof(double));
         s.told = piece(&end, fake_pin_count, 1);
         s.out = piece(&end, fake_pin_count, 1);
@@ -122,6 +125,7 @@ PLACE(parts, part_meter)
 PLACE(loads, double)
 PLACE(sparks, nh_injection)
 PLACE(next_sparks, nh_injection)
+PLACE(since, nh_time)
 PLACE(over, double)
 PLACE(told, uint8_t)
 PLACE(out, uint8_t)
@@ -224,6 +228,13 @@ static void offer_injections(const nh_circuit *c, node *all) {
     for (int i = 0; i < fake_net_count; i++) {
         const nh_injection *s = sparks_of(c) + i;
         line l = s->kind == NH_INJ_SINE ? chord(s, c->now) : steady(s->volts);
+        if (s->kind == NH_INJ_DISCHARGE) {
+            nh_time start = since_of(c)[i], end = start + (nh_time)(s->ohms * s->farads * 1e12 + 0.5);
+            l = (line){s->volts, 0, start, end};
+            if (end <= c->now) {
+                continue;
+            }
+        }
         if (s->kind != NH_INJ_NONE) {
             offer(all + i, s->ohms, -1, &l);
         }
@@ -492,6 +503,7 @@ static void apply(nh_circuit *c, const change *x) {
         break;
     case INJECT:
         sparks_of(c)[x->index] = next_sparks_of(c)[x->index];
+        since_of(c)[x->index] = x->at;
         break;
     }
 }

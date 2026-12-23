@@ -232,14 +232,13 @@ fn pixels(fewest: f64, most: f64) -> String {
     if fewest < most { format!("{fewest}..{most} pixels") } else { format!("{most} pixels") }
 }
 
-/// A moment as it would be written, to the microsecond.
+/// To the microsecond: `1.020345s`, `30.25ms`, `7us`.
 fn moment(seconds: f64) -> String {
-    let text = format_si(seconds, Unit::Second);
-    let read = nihilo_ir::Quantity::parse(&text).map_or(f64::NAN, |q| q.value);
-    if (read - seconds).abs() < 1e-6 {
-        text
-    } else {
-        format!("{:.6}", seconds).trim_end_matches('0').trim_end_matches('.').to_string() + "s"
+    match (seconds * 1e6).round() {
+        0.0 => "0s".into(),
+        us if us < 1e3 => format!("{us}us"),
+        us if us < 1e6 => format!("{}ms", us / 1e3),
+        us => format!("{}s", us / 1e6),
     }
 }
 
@@ -253,4 +252,43 @@ fn show(limits: &Range, low: f64, high: f64, unit: Unit) -> String {
     };
     let (low, high) = (one(low), one(high));
     if low == high { low } else { format!("{low}..{high}") }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn moments() {
+        let written = [
+            (0.0, "0s"),
+            (4e-7, "0s"),
+            (7.2e-6, "7us"),
+            (0.03, "30ms"),
+            (0.030_250_3, "30.25ms"),
+            (0.999_999_7, "1s"),
+            (1.020_345, "1.020345s"),
+            (100.0, "100s"),
+        ];
+        for (seconds, text) in written {
+            assert_eq!(moment(seconds), text);
+        }
+    }
+
+    #[test]
+    fn values_near_a_limit() {
+        let limits = Range::new(3.2, 3.4);
+        assert_eq!(show(&limits, 3.2, 3.4, Unit::Volt), "3.2V..3.4V");
+        assert_eq!(show(&limits, 3.3, 3.3, Unit::Volt), "3.3V");
+        assert_eq!(show(&limits, 3.300_01, 3.399_99, Unit::Volt), "3.3V..3.4V");
+        // Rounding would put these two on the other side.
+        assert_eq!(show(&limits, 3.199_99, 3.400_01, Unit::Volt), "3.19999V..3.40001V");
+    }
+
+    #[test]
+    fn windows_that_touch_are_not_open_together() {
+        assert_eq!(most_at_once(&[(None, 0, 5), (None, 5, 9), (Some(1), 5, 6)], 0), 1);
+        assert_eq!(most_at_once(&[(None, 0, 5), (None, 5, 9), (Some(1), 5, 6)], 1), 2);
+        assert_eq!(most_at_once(&[], 0), 0);
+    }
 }
