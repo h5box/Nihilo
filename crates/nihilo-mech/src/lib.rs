@@ -24,8 +24,8 @@ mod tests {
         let mut tray = Solid::new("tray", "#2b2f36");
         let outer = rounded_rect((0.0, 0.0), (55.0, 43.0), 3.0);
         let inner = rounded_rect((2.0, 2.0), (53.0, 41.0), 1.0);
-        tray.add(0.0, 2.0, &[outer.clone()]);
-        tray.add(2.0, 14.0, &subtract(&[outer.clone()], &[inner]));
+        tray.add(0.0, 2.0, std::slice::from_ref(&outer));
+        tray.add(2.0, 14.0, &subtract(&[outer], &[inner]));
         let posts = [(6.0, 6.0), (49.0, 6.0), (49.0, 37.0), (6.0, 37.0), (3.0, 20.0)];
         tray.add(2.0, 5.0, &posts.map(|p| circle(p, 2.9)));
         tray.cut(0.0, 5.0, &posts.map(|p| circle(p, 1.4)));
