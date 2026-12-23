@@ -2,7 +2,6 @@
 //! what to do about it.
 
 use super::attack::{Attack, Cause, During, volts};
-use super::device::rails;
 use super::harm::{self, HEAT_SECONDS};
 use super::lists::Facts;
 use super::proof::Proof;

@@ -22,7 +22,7 @@ sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
 
 [packages."display/oled-096"]
 version = "1.0.0"
-sha256 = "338de84f93c7d5a16b6f04f54aec0375cf6b414260db329eb6b7bf0f30197bef"
+sha256 = "162f0195052efb8de40eca758322ef4b9f26fec2a1f4236bf06bc5a931694e20"
 
 [packages."led/indicator"]
 version = "1.0.0"
@@ -30,7 +30,7 @@ sha256 = "9f9f25bf24d31e51a1621fb8e57f4dc69a8260d62bc07a90f734f7fa2ae1f73c"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "9cbbcfcc122a9a62a89f7715a0ff4f7e5ba28cf9d806372195827dd68e0cdb34"
+sha256 = "b44e5d86b656130a237d598857ba8ecef740291903b4d7fc5bb564c479689728"
 
 [packages.passive]
 version = "1.0.0"
@@ -50,11 +50,11 @@ sha256 = "063f72053eb390dc29be2a7773209bf24c5d65d915e7deea0f60e7b4444608fc"
 
 [packages."sounder/mlt8530"]
 version = "1.0.0"
-sha256 = "8f4ce3116cb36e615084bdda9bfbbf47ba1a419cae8d47a6b1f24a1b8c76ac8a"
+sha256 = "fbb848c063681a9253d5a58c73f8d2a5c01530913ff54cd58c23eb75494566f8"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
-sha256 = "f4dc77e19a3a47389e92d332c8c88cd65504bca3b853a22c6c770bd20829ee0f"
+sha256 = "bc847391b1f9b08bfded47f7d28f02e094800e89bdfc696a21e6b7678e7b6304"
 
 [packages."transistor/ao3400a"]
 version = "1.0.0"
