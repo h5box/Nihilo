@@ -381,6 +381,18 @@ fn long_rows_are_split() {
     assert_eq!(counts, [200, 200, 50]);
 }
 
+/// What alone is reason enough to put a cell in quotes, and what is not.
+#[test]
+fn quotes() {
+    let (d, l) = row_of_four();
+    for (mpn, cell) in [("AO3400A", "AO3400A"), ("AO \"34\"", "\"AO \"\"34\"\"\""), ("AO,34", "\"AO,34\""), ("AO 34 ", "\"AO 34 \"")] {
+        let d = changed(d.clone(), "Q1", |s| s.mpn = mpn.into());
+        let files: BTreeMap<String, Vec<u8>> = nihilo_fab::factory_files(&d, &l).into_iter().collect();
+        let text = std::str::from_utf8(&files[&format!("{}-bom.csv", nihilo_fab::file_name(&d))]).unwrap();
+        assert!(text.lines().any(|line| line.starts_with(&format!("{cell},Q1,"))), "{mpn}: {text}");
+    }
+}
+
 /// Everything a name can contain, read back by a second program.
 #[test]
 fn awkward_names() {

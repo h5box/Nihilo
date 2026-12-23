@@ -65,11 +65,15 @@ fn head(function: &str, polarity: &str) -> String {
 /// Between the apertures and the first object.
 const START: &str = "G04 #@! TD*\n%LPD*%\nG01*\n";
 
-fn check(file: &str, want: &str) {
+fn file(d: &Design, l: &Layout, name: &str) -> String {
+    let files: BTreeMap<String, Vec<u8>> = nihilo_fab::factory_files(d, l).into_iter().collect();
+    String::from_utf8(files[name].clone()).unwrap()
+}
+
+fn check(name: &str, want: &str) {
     let (d, l) = small();
-    let files: BTreeMap<String, Vec<u8>> = nihilo_fab::factory_files(&d, &l).into_iter().collect();
-    let have = std::str::from_utf8(&files[file]).unwrap();
-    assert!(have == want, "{file} is\n{have}\nand not\n{want}");
+    let have = file(&d, &l, name);
+    assert!(have == want, "{name} is\n{have}\nand not\n{want}");
 }
 
 #[test]
@@ -91,6 +95,52 @@ fn copper() {
     let on_top = "G04 #@! TO.N,V5*\nD10*\nX12000000Y5000000D03*\n\
                   G04 #@! TO.P,R1,2,B*\nG04 #@! TO.N,GND*\nD11*\nX5000000Y6500000D03*\n";
     check("gerber/small.GBL", &(head("Copper,L2,Bot", "Positive") + bottom + START + area + on_top + "M02*\n"));
+}
+
+/// An area may lie in the hole of another. The larger ones have to come first: their
+/// holes erase what is there already.
+#[test]
+fn areas_inside_each_other() {
+    let (d, mut l) = small();
+    let frame = |[x0, y0, x1, y1]: [f64; 4]| vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1)];
+    let area = |net, outer, holes: &[[f64; 4]]| {
+        let polygon = Polygon { outer: frame(outer), holes: holes.iter().map(|h| frame(*h)).collect() };
+        Pour { net, layer: Layer::Bottom, polygons: vec![polygon] }
+    };
+    l.pours = vec![
+        area(d.ground, [8.0, 4.5, 12.0, 5.5], &[]),
+        area(d.net_by_name("V5").unwrap(), [4.0, 3.0, 16.0, 7.0], &[[6.0, 4.0, 14.0, 6.0]]),
+        area(d.ground, [1.0, 1.0, 19.0, 9.0], &[[3.0, 2.0, 17.0, 8.0]]),
+    ];
+    // Polarity and extent of every region, in the order of the file.
+    let mut seen: Vec<(bool, [f64; 4])> = Vec::new();
+    let (mut dark, mut inside) = (true, false);
+    for line in file(&d, &l, "gerber/small.GBL").lines() {
+        match line {
+            "%LPD*%" => dark = true,
+            "%LPC*%" => dark = false,
+            "G37*" => inside = false,
+            "G36*" => {
+                inside = true;
+                seen.push((dark, [f64::MAX, f64::MAX, f64::MIN, f64::MIN]));
+            }
+            corner if inside => {
+                let (x, y) = corner[1..corner.len() - 4].split_once('Y').unwrap();
+                let (x, y) = (x.parse::<f64>().unwrap() / 1e6, y.parse::<f64>().unwrap() / 1e6);
+                let [x0, y0, x1, y1] = seen.last().unwrap().1;
+                seen.last_mut().unwrap().1 = [x0.min(x), y0.min(y), x1.max(x), y1.max(y)];
+            }
+            _ => {}
+        }
+    }
+    let want = [
+        (true, [1.0, 1.0, 19.0, 9.0]),
+        (false, [3.0, 2.0, 17.0, 8.0]),
+        (true, [4.0, 3.0, 16.0, 7.0]),
+        (false, [6.0, 4.0, 14.0, 6.0]),
+        (true, [8.0, 4.5, 12.0, 5.5]),
+    ];
+    assert_eq!(seen, want);
 }
 
 /// Pads 0.05 mm larger all around, the peg 0.1 mm, no opening over the via. What has

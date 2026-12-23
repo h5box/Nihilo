@@ -100,6 +100,19 @@ fn bare_boards_in_between() {
     }
 }
 
+/// Half way between two quotes everything is half way, by hand. A board that is small but
+/// longer than 100 mm is not on offer.
+#[test]
+fn bare_boards_by_hand() {
+    for (w, h, count, want) in [
+        (100.0, 100.0, 20, 4.0 + 20.0 * 0.96333 + 2.05),
+        (100.0, 100.0, 65, 6.0 + 65.0 * (0.96333 + 0.746) / 2.0 + 65.0 * 0.014 + 6.25),
+        (120.0, 50.0, 5, 4.0 + 5.0 * 0.6 * 0.96333 + 1.3),
+    ] {
+        assert_usd(order(&bare(w, h, 0.0), &Layout::default(), count)["bare boards"], want);
+    }
+}
+
 /// Examples made from the factory's price list, not by this program: 200 joints a board.
 #[test]
 fn assembly_examples() {
@@ -177,6 +190,17 @@ fn large_boards_and_numbers() {
     assert_usd(is["large board"], 57.46);
     assert_usd(is["bare boards"], 4.0 + 5.0 * 7.04 * 0.96333);
     assert!(!is.contains_key("feeders"), "a Basic number costs nothing here");
+
+    // The fee begins above 650 square centimetres.
+    for (height, fee) in [(250.0, false), (250.1, true)] {
+        (d.board.width_mm, d.board.height_mm) = (260.0, height);
+        assert_eq!(order(&d, &l, 5).contains_key("large board"), fee, "{height}");
+    }
+
+    // The cheaper service has one price, for 50 x 1040 joints as well.
+    let (d, l) = resistors(520, 0, true);
+    assert_eq!(service(&d, &l, 50), "Economic");
+    assert_usd(order(&d, &l, 50)["surface joints"], 52_000.0 * 0.0016);
 
     // 200 x 400 joints are more than 50,000, 200 x 1000 more than 100,000.
     let (d, l) = resistors(200, 0, true);
@@ -258,11 +282,14 @@ fn a_few_more_are_cheaper() {
     assert_eq!(service(&d, &l, 3), "Economic");
     let dear = c.lines.iter().find(|b| b.source.mpn == "dear").unwrap();
     assert_eq!((dear.buy, dear.usd), (5, Some(5.0)));
-    // One device: no assembler fits a single board.
-    d.board.color = "green".into();
-    let c = nihilo_fab::cost(&d, &l, 0.0, 1);
-    let dear = c.lines.iter().find(|b| b.source.mpn == "dear").unwrap();
-    assert_eq!((dear.buy, c.quantity), (2, 1));
+    // One device: neither service fits a single board.
+    for (color, by) in [("green", "Economic"), ("yellow", "Standard")] {
+        d.board.color = color.into();
+        assert_eq!(service(&d, &l, 1), by);
+        let c = nihilo_fab::cost(&d, &l, 0.0, 1);
+        let dear = c.lines.iter().find(|b| b.source.mpn == "dear").unwrap();
+        assert_eq!((dear.buy, c.quantity), (2, 1));
+    }
 }
 
 #[test]

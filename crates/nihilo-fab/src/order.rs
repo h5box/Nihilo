@@ -95,14 +95,15 @@ impl<'a> Assembly<'a> {
         let taken = ECONOMIC.iter().find(|(mm, colors, finishes, _)| {
             (mm - b.thickness_mm).abs() < 1e-6 && colors.contains(&b.color.as_str()) && finishes.contains(&b.finish)
         });
+        let boards = devices.max(LEAST_ASSEMBLED);
         // A few more boards than needed are cheaper than the dearer service.
-        let mut boards = devices.max(LEAST_ASSEMBLED);
+        let mut economic = boards;
         match taken.map(|t| &t.3) {
             None => against.push(format!("the Economic one does not take {look}")),
             Some(numbers) if boards > *numbers.end() => {
                 against.push(format!("the Economic one takes at most {} {look}", numbers.end()));
             }
-            Some(numbers) => boards = boards.max(*numbers.start()),
+            Some(numbers) => economic = boards.max(*numbers.start()),
         }
         let (short, long) = (b.width_mm.min(b.height_mm), b.width_mm.max(b.height_mm));
         let [least, most] = ECONOMIC_MM;
@@ -111,9 +112,9 @@ impl<'a> Assembly<'a> {
         }
         if against.is_empty() {
             let why = "parts on one side, all of them allowed there, on a board it takes".into();
-            return Assembly { service: Service::Economic, why, sides, boards, placed };
+            return Assembly { service: Service::Economic, why, sides, boards: economic, placed };
         }
-        Assembly { service: Service::Standard, why: against.join("; "), sides, boards: devices.max(LEAST_ASSEMBLED), placed }
+        Assembly { service: Service::Standard, why: against.join("; "), sides, boards, placed }
     }
 }
 
