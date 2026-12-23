@@ -248,6 +248,9 @@ void chip_write(nh_part *p, void *state, uint32_t addr, uint32_t value, int byte
     case IO_BUS:
         command_bus(p, s, value);
         break;
+    case IO_PRINT:
+        nh_console(p, (uint8_t)value);
+        break;
     case IO_LOAD:
         nh_load(p, PIN_VDD, value * 1e-6);
         break;

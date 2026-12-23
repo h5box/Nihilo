@@ -447,6 +447,8 @@ fn what_a_model_hears() {
         (5.0, pulse(sign, "lamps", 32.0, 4.0 * MS)),
         (6.0, set("lamps", 20.0, 5.0 * MS)),
         (7.0, Action::Ambient { celsius: 50.0, over: MS }),
+        (12.0, pulse(sign, "lamps", 30.0, 2.0 * MS)),
+        (14.0, set("lamps", 5.0, 0.0)),
         (20.0, pulse(w, "temperature", 80.0, 3.0 * MS)),
         (21.0, Action::Ambient { celsius: 0.0, over: 4.0 * MS }),
     ];
@@ -456,7 +458,10 @@ fn what_a_model_hears() {
     let seen = s.seen().unwrap().remove(0);
     let heard =
         |part: PartId| -> Vec<f64> { seen.iter().filter(|e| e.what == 1 && e.part as usize == part).map(|e| e.at as f64 / 1e9).collect() };
-    assert_eq!(heard(sign), [1.0, 2.0, 3.0, 3.5, 5.0, 9.0, 10.0, 11.0]);
+    assert_eq!(heard(sign), [1.0, 2.0, 3.0, 3.5, 5.0, 9.0, 10.0, 11.0, 12.0, 14.0, 14.0]);
+    // A pulse that ends comes before the step at the same moment.
+    let then: Vec<u8> = seen.iter().filter(|e| e.at == 14_000_000_000).map(|e| e.what).collect();
+    assert_eq!(then, [1, 2, 1]);
     // The ambient of the scenario comes first.
     assert_eq!(heard(w), [0.0, 7.0, 8.0, 20.0, 23.0, 24.0, 25.0]);
 }

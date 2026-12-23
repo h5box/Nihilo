@@ -4,12 +4,13 @@
 mod fake;
 
 use fake::Random;
-use nihilo_ir::{Action, Design, FirmwareUse, SimReport, Step};
+use nihilo_ir::{Action, Design, Expect, Expectation, FirmwareUse, SimReport, Step};
 use nihilo_native::build::Code;
 use nihilo_native::session::Seen;
 use nihilo_native::{Image, Injection, RunOptions, Session, run_scenario};
 
 /// Numbers of `nh_saw` in rt/core.h.
+const TYPE: u8 = 3;
 const OFF: u8 = 4;
 const ON: u8 = 5;
 const EDGE: u8 = 6;
@@ -206,6 +207,36 @@ fn woken_while_it_falls_asleep() {
         // P1 is written in the fifth cycle of the handler.
         let from = if at <= begins { begins } else { at.max(ends) };
         assert_eq!(changes(&d, &s.seen().unwrap()[0]), [(from + 4 * FIRST_CLOCK + DELAY, true)], "at {at}");
+    }
+}
+
+/// A chip may have a console of its own. What it says there has the time of the
+/// instruction, though the core is ahead of everything else.
+#[test]
+fn a_chip_that_talks() {
+    let (d, image) = fake::bench(&WATCHED.replace("chip: Chip", "chip: LoudChip"), Some(fake::program("say", &[])));
+    let chip = d.part_by_path("chip").unwrap();
+    let mut sc = fake::scenario(&d, "watch").clone();
+    (sc.nodes, sc.chain, sc.duration) = (2, Some(chip), 2e-3);
+    let check = Expectation::Received { part: chip, text: "bc".into(), by: 2e-3 };
+    sc.expects = vec![Expect { node: Some(0), check, text: "bc".into(), origin: None }];
+    let spoken = |n: u64| CORE_STARTS + (2 + 1000 * n) * FIRST_CLOCK;
+    let run = |stops: &[u64]| {
+        let mut s = fake::witnessed(&image, &d, &sc);
+        s.begin(&d, &sc, &RunOptions::default()).unwrap();
+        stops.iter().for_each(|t| s.run_until(*t as f64 * 1e-12).unwrap());
+        s.run_until(sc.duration).unwrap();
+        (s.finish().unwrap().checks, s.snapshot().unwrap().bytes().to_vec(), s.seen().unwrap(), s.report().unwrap())
+    };
+    let whole = run(&[]);
+    assert!((whole.0[0].at.unwrap() - spoken(2) as f64 * 1e-12).abs() < 1e-13, "{:?}", whole.0);
+    assert_eq!(whole.3[0].consoles["chip"], "abcdefghijklmnop");
+    // The next device reads it 100 us later.
+    let read: Vec<(u64, u8)> = whole.2[1].iter().filter(|e| e.what == TYPE).map(|e| (e.at, e.detail as u8)).collect();
+    let expected: Vec<(u64, u8)> = (0..16).map(|n| (spoken(n) + 100_000_000, b'a' + n as u8)).filter(|l| l.0 <= 2_000_000_000).collect();
+    assert_eq!(read, expected);
+    for t in [spoken(2) - 1, spoken(2), spoken(2) + 1, spoken(2) + 2 * FIRST_CLOCK] {
+        assert!(run(&[t]) == whole, "cut at {t}");
     }
 }
 
