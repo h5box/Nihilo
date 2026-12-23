@@ -67,25 +67,29 @@ fn named(d: &Design, l: &Layout, t: &SilkText) -> Option<Placement> {
     l.placements.iter().find(|p| d.parts[p.part].refdes == t.text && p.layer == t.layer).copied()
 }
 
+pub fn is_below(d: &Design, t: &SilkText, body: &Shape) -> bool {
+    gap(&strokes(d, t), body) == 0.0
+}
+
 fn body(d: &Design, p: &Placement) -> Option<(Shape, f64)> {
     place::needs(d, p.part).body.map(|(plan, low, _)| (place::rect(p, &plan), low))
 }
 
-/// Letters below something, once everything is soldered. What stands below the
-/// same body as its part is as visible as the part.
+/// Letters below something, once everything is soldered. Below a body that
+/// covers most of its part a designator is as visible as the part.
 fn covered(d: &Design, l: &Layout, text: usize, out: &mut Vec<String>) {
-    let (t, own) = (&l.texts[text], strokes(d, &l.texts[text]));
+    let t = &l.texts[text];
     let part = named(d, l, t);
     for p in l.placements.iter().filter(|p| p.layer == t.layer) {
         let Some((plan, low)) = body(d, p) else { continue };
-        let shared = part.is_some_and(|q| q.part != p.part && low >= AIR_MM && seen(d, &q).distance(&plan) == 0.0);
+        let shared = part.is_some_and(|q| q.part != p.part && low >= AIR_MM && plan.distance_to(middle(d, &q)) < 1e-6);
         let by_hand = part.is_some_and(|q| q.part == p.part) && d.parts[p.part].source.by_hand;
-        if gap(&own, &plan) == 0.0 && !shared && !by_hand {
+        if is_below(d, t, &plan) && !shared && !by_hand {
             out.push(format!("{} is below {}", t.text, d.parts[p.part].refdes));
         }
     }
     for h in &d.board.holes {
-        if gap(&own, &Shape::disc((h.x_mm, h.y_mm), h.keepout_mm)) == 0.0 {
+        if is_below(d, t, &Shape::disc((h.x_mm, h.y_mm), h.keepout_mm)) {
             out.push(format!("{} is below a screw", t.text));
         }
     }
@@ -100,6 +104,11 @@ fn seen(d: &Design, p: &Placement) -> Shape {
     let least = |f: fn(&Point) -> f64| all.iter().map(f).fold(f64::INFINITY, f64::min);
     let most = |f: fn(&Point) -> f64| all.iter().map(f).fold(f64::NEG_INFINITY, f64::max);
     place::rect(p, &RectMm { x0: least(|p| p.0), y0: least(|p| p.1), x1: most(|p| p.0), y1: most(|p| p.1) })
+}
+
+fn middle(d: &Design, p: &Placement) -> Point {
+    let b = seen(d, p).bounds();
+    ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0)
 }
 
 /// Whether letters that name a pin are closest to a pad of another one.

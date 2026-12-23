@@ -49,7 +49,7 @@ struct Pin {
     part: PartId,
     /// Its number in the footprint.
     pad: usize,
-    shape: Shape,
+    copper: Thing,
 }
 
 /// The rectangle that a text takes up.
@@ -118,7 +118,7 @@ impl Side {
         let vias = l.vias.iter().map(|v| Thing::new(Shape::disc((v.x_mm, v.y_mm), v.diameter_mm)));
         let pins = l.placements.iter().flat_map(|p| {
             let pads = d.footprint(p.part).pads.iter().enumerate().filter(|(_, pad)| p.pad_layers(pad).contains(&layer));
-            pads.map(|(i, pad)| Pin { part: p.part, pad: i, shape: place::pad(p, pad) })
+            pads.map(|(i, pad)| Pin { part: p.part, pad: i, copper: Thing::new(place::pad(p, pad)) })
         });
         Side {
             inside: outline(&d.board, INK_GAP_MM),
@@ -159,10 +159,11 @@ impl Side {
         inside && !self.taken.iter().chain(&self.screws).any(|t| t.within(text, INK_GAP_MM))
     }
 
-    /// Whether a body covers it, other than one that covers its part as well.
+    /// Whether a body covers it, other than one that covers most of its part as
+    /// well.
     fn hidden(&self, text: &Text, part: PartId, under: bool) -> bool {
-        let own = self.seen.iter().find(|s| s.part == part);
-        let covered = |s: &Seen| s.raised && own.is_some_and(|o| s.body.as_ref().is_some_and(|b| b.within(&o.whole(), 1e-6)));
+        let own = self.seen.iter().find(|s| s.part == part).map(Seen::middle);
+        let covered = |s: &Seen| s.raised && own.is_some_and(|p| s.body.as_ref().is_some_and(|b| b.shape.distance_to(p) == 0.0));
         let over = |s: &&Seen| s.body.as_ref().is_some_and(|b| b.within(text, BODY_GAP_MM));
         self.seen.iter().filter(over).any(|s| if s.part == part { !under } else { !covered(s) })
     }
@@ -178,12 +179,17 @@ impl Side {
                 let Some(own) = self.seen.iter().find(|s| s.part == part) else { return Some(0.0) };
                 let (shape, own) = (&own.plan.shape, apart(&own.plan.shape));
                 let near = self.seen.iter().filter(|s| s.part != part && !s.raised && s.plan.within(text, own.0 + NO_DOUBT_MM));
+                let mut near = near.map(|s| &s.plan.shape).peekable();
+                if near.peek().is_none() {
+                    return Some(0.0);
+                }
+                let own_strokes = text.distance(shape);
                 let mut sum = 0.0;
-                for other in near.map(|s| &s.plan.shape) {
+                for other in near {
                     let far = apart(other);
                     let (edges, middle) = (far.0 - own.0, far.1 - own.1);
                     // Where a letter leaves a corner of the rectangle empty, the eye goes by its strokes.
-                    let strokes = text.distance(other) - text.distance(shape);
+                    let strokes = text.distance(other) - own_strokes;
                     if edges <= CLOSER_MM || middle <= CLEARLY_CLOSER_MM || strokes <= CLOSER_MM {
                         return None;
                     }
@@ -195,15 +201,17 @@ impl Side {
                 /// Beside a row of pins every name faces its neighbours too: what
                 /// counts is where its middle is.
                 const JUST_MM: f64 = 0.01;
-                let is_own = |p: &Pin| p.part == part && own.contains(&p.pad);
-                let least = |own: bool, far: &dyn Fn(&Shape) -> f64| {
-                    self.pins.iter().filter(|p| is_own(p) == own).map(|p| far(&p.shape)).fold(f64::INFINITY, f64::min)
-                };
-                if !self.pins.iter().any(is_own) {
+                let is_own = |p: &&Pin| p.part == part && own.contains(&p.pad);
+                if !self.pins.iter().any(|p| is_own(&p)) {
                     // It is on the other side: beside what stands here nobody sees that.
                     return Some(0.0);
                 }
-                let closer = |far: &dyn Fn(&Shape) -> f64| least(false, far) - least(true, far);
+                let closer = |far: &dyn Fn(&Shape) -> f64| {
+                    let least = |pins: &mut dyn Iterator<Item = &Pin>| pins.map(|p| far(&p.copper.shape)).fold(f64::INFINITY, f64::min);
+                    let own = least(&mut self.pins.iter().filter(is_own));
+                    let area = text.bounds.grown(own + NO_DOUBT_MM);
+                    least(&mut self.pins.iter().filter(|p| p.copper.bounds.touches(&area) && !is_own(p))) - own
+                };
                 let middle = closer(&|s| s.distance_to(text.centre));
                 let clear =
                     middle > CLEARLY_CLOSER_MM && closer(&|s| s.distance(&text.shape)) > JUST_MM && closer(&|s| text.distance(s)) > JUST_MM;
@@ -230,8 +238,8 @@ impl Seen {
         }
     }
 
-    fn whole(&self) -> Text<'static> {
+    fn middle(&self) -> Point {
         let b = self.plan.bounds;
-        Text::new(((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0), (b.max.0 - b.min.0, b.max.1 - b.min.1))
+        ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0)
     }
 }
