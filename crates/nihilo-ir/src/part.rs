@@ -355,6 +355,8 @@ pub struct McuInfo {
     /// Directory added to the firmware include path.
     pub include: String,
     pub cflags: Vec<String>,
+    /// Command that writes `{image}` into the chip, for a tool that everybody can get.
+    pub program: Option<String>,
 }
 
 // ---------------------------------------------------------------------------

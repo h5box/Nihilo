@@ -961,8 +961,9 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         linker_script: String::new(),
         include: String::new(),
         cflags: Vec::new(),
+        program: None,
     };
-    const WORDS: &[&str] = &["isa", "flash", "ram", "startup", "linker-script", "include", "cflags"];
+    const WORDS: &[&str] = &["isa", "flash", "ram", "startup", "linker-script", "include", "cflags", "program"];
     let file = |a: &mut Args| -> Result<String, Diag> {
         let arg = a.next("a file name")?;
         let name = arg.str().ok_or_else(|| wrong(arg, "a file name in quotes"))?;
@@ -1000,6 +1001,11 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 while a.peek().is_some() {
                     m.cflags.push(a.string("a compiler flag")?.into());
                 }
+            }
+            "program" => {
+                let arg = a.next("a command")?;
+                let command = arg.str().filter(|c| c.split_whitespace().any(|word| word.contains("{image}")));
+                m.program = Some(command.ok_or_else(|| wrong(arg, "a command in quotes with `{image}` in it"))?.into());
             }
             _ => return Ok(false),
         }

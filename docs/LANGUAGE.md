@@ -397,7 +397,8 @@ against `nh_model.h`. **`driver`** lists the C files compiled into every firmwar
 this part, and the headers firmware includes to use them; headers that only the driver itself
 needs lie beside it unnamed. **`mcu { .. }`** makes the part a processor:
 `isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup "a.c" "b.c";
-linker-script "x.ld"; include "fw"; cflags "-Os"`.
+linker-script "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}"`, the last one
+for whoever tests the finished boards.
 
 **`function`** lists what a microcontroller can do on which pins:
 

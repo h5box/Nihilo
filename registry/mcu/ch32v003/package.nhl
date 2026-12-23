@@ -128,6 +128,8 @@ part Ch32v003 {
         linker-script "fw/link.ld"
         include "fw"
         cflags "-Os"
+        // With a WCH-LinkE at PD1: https://github.com/ch32-rs/wlink
+        program "wlink flash {image}"
     }
     source {
         maker "WCH"; mpn "CH32V003F4P6"; lcsc "C5187096"

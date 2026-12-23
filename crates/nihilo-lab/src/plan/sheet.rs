@@ -42,11 +42,12 @@ fn marks(d: &Design, l: &Layout) -> Vec<Value> {
     l.placements.iter().filter(seen).map(mark).collect()
 }
 
-/// Command that writes a file into the chip, for a tool everybody can get. The
-/// operator may set another one.
-fn tool(d: &Design) -> Option<&'static str> {
-    let ports = &d.def(d.mcu()?).ports;
-    ports.iter().any(|p| p.interface == Interface::Swio).then_some("wlink flash {image}")
+/// Command that writes a file into the chip. The operator may set another one.
+fn tool(d: &Design) -> Option<&str> {
+    match &d.def(d.mcu()?).behavior.as_ref()?.kind {
+        BehaviorKind::Mcu(m) => m.program.as_deref(),
+        BehaviorKind::Device => None,
+    }
 }
 
 /// Level of the serial lines: the supply of the chip that they lead to.
