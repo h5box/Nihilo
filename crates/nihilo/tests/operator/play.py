@@ -355,6 +355,21 @@ def said(folder, boards):
     station.close()
 
 
+def one_way(folder, boards):
+    """Nobody is asked to connect a line that no contact reaches."""
+    if not any(r.get("line") for r in boards[0]["readings"]):
+        return
+
+    def deaf(plan):
+        plan["serial"]["rx"] = None
+
+    for change, wanted in ((None, "its TX to P"), (deaf, "Its TX stays free")):
+        station = Station(folder, change=change)
+        intro = station.read()
+        check(wanted in intro, "wrong wires", intro)
+        station.close()
+
+
 def in_chinese(folder, boards):
     """A good and a bad board without a word of English, but for what the board says."""
     station = Station(folder, lang="zh")
@@ -541,7 +556,7 @@ def main():
         boards = json.load(f)
     good = [b for b in boards if b["step"] is None]
     check(good, "there is no good board")
-    tests = [every_board, limits, said, in_chinese, nonsense, cable, tool, image, restart, once_more, practice]
+    tests = [every_board, limits, said, one_way, in_chinese, nonsense, cable, tool, image, restart, once_more, practice]
     wanted = sys.argv[2:]
     for t in tests:
         if wanted and t.__name__ not in wanted:

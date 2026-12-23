@@ -399,10 +399,16 @@ went well. Every result can be repeated alone, with the command line the report 
 ## Production test
 
 The jig holds the board on spring contacts, at test points and round plated holes, below if
-one side reaches all of them. `TestPlan` says what happens, in the order that protects the
-board: resistances and capacitances while it is off, power with a current limit, voltages,
-supply current, firmware, what the firmware says, and last what only a person can do and
-judge. Every step is the result of simulations:
+one side reaches all of them. Contacts of one side stand 2.4 mm apart. Where there is no room
+for all, ground comes first, then the supplies, the programming pin and the line on which the
+board sends (`Q008` names the net that goes without). `SerialPort::rx` is empty if no contact
+reaches the line on which the board listens: then the jig hears the firmware and does not talk
+to it.
+
+`TestPlan` says what happens, in the order that protects the board: resistances and
+capacitances while it is off, power with a current limit, voltages, supply current, firmware,
+what the firmware says, and last what only a person can do and judge. Every step is the result
+of simulations:
 
 1. **Candidates.** Everything the contacts allow, against ground, and everything a person or
    a terminal can follow of the scenarios with one device: texts that arrive (`{}` where a

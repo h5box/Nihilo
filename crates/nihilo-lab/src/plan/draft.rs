@@ -47,6 +47,9 @@ pub struct Wires {
     pub limit: f64,
     pub serial: Option<SerialPort>,
     pub program: Option<NetId>,
+    /// Nets that get a contact before others where there is no room for all, the most
+    /// important one first.
+    pub first: Vec<NetId>,
 }
 
 /// Limit of the supply over what a nominal board takes when it takes most. Chips and

@@ -134,7 +134,7 @@ impl Tested {
             TestAction::MeasureOhms { from, to, .. } => vec![from, to],
             TestAction::MeasureFarads { net, .. } | TestAction::Power { net, .. } => vec![net],
             TestAction::MeasureVolts { net, .. } | TestAction::Flash { net, .. } => vec![net],
-            TestAction::Send { .. } => vec![serial.expect("somebody listens").rx],
+            TestAction::Send { .. } => vec![serial.expect("there is a line").rx.expect("the board listens")],
             TestAction::Expect { .. } => vec![serial.expect("somebody speaks").tx],
             TestAction::MeasureSupplyAmps { .. } | TestAction::Operator { .. } => vec![],
         };

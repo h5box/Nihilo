@@ -38,14 +38,15 @@ fn places(d: &Design, l: &Layout) -> Vec<Place> {
 
 /// One contact for each net that has a place for it, in the order of `nets`. All
 /// stand on one side if they can: below, unless only the upper side reaches
-/// them all.
-pub fn probes(d: &Design, l: &Layout, nets: &[NetId]) -> Vec<Probe> {
+/// them all. Where two are in each other's way the one named earlier in `first` wins.
+pub fn probes(d: &Design, l: &Layout, nets: &[NetId], first: &[NetId]) -> Vec<Probe> {
     let places = places(d, l);
     let from = |sides: &[bool]| {
         let mut chosen: Vec<Place> = Vec::new();
         let mut order: Vec<NetId> = nets.to_vec();
         // Those with the fewest places choose first.
-        order.sort_by_key(|n| places.iter().filter(|p| p.net == *n && sides.contains(&p.below)).count());
+        let count = |n: &NetId| places.iter().filter(|p| p.net == *n && sides.contains(&p.below)).count();
+        order.sort_by_key(|n| (count(n), first.iter().position(|f| f == n).unwrap_or(first.len())));
         for net in order {
             let free = |p: &&Place| chosen.iter().all(|c| c.below != p.below || distance(c.at_mm, p.at_mm) >= PITCH_MM);
             let open = places.iter().filter(|p| p.net == net && sides.contains(&p.below)).filter(free);
@@ -73,13 +74,13 @@ pub fn reachable(d: &Design, l: &Layout) -> Vec<NetId> {
 
 /// The contacts for `used`, some of the `nets` that have one each when all of them
 /// are in use.
-pub fn some(d: &Design, l: &Layout, nets: &[NetId], used: &[NetId]) -> Vec<Probe> {
-    let own = probes(d, l, used);
+pub fn some(d: &Design, l: &Layout, nets: &[NetId], used: &[NetId], first: &[NetId]) -> Vec<Probe> {
+    let own = probes(d, l, used, first);
     if own.len() == used.len() {
         return own;
     }
     // Where there is hardly room the search may do better with more to choose from.
-    let shared = probes(d, l, nets).into_iter().filter(|p| used.contains(&p.net)).enumerate();
+    let shared = probes(d, l, nets, first).into_iter().filter(|p| used.contains(&p.net)).enumerate();
     shared.map(|(i, p)| Probe { name: format!("P{}", i + 1), ..p }).collect()
 }
 
@@ -112,7 +113,7 @@ mod tests {
         let (d, l) = board(plug, tpa, tpb, points);
         let round = |v: f64| (v * 1000.0).round() / 1000.0;
         let one = |p: Probe| (d.nets[p.net].name.clone(), (round(p.at_mm.0), round(p.at_mm.1)), p.from_below);
-        probes(&d, &l, &reachable(&d, &l)).into_iter().map(one).collect()
+        probes(&d, &l, &reachable(&d, &l), &[]).into_iter().map(one).collect()
     }
 
     /// Pins of the header stand 3.81, 1.27, -1.27 and -3.81 mm from its middle.
@@ -153,5 +154,8 @@ mod tests {
         let nets = super::super::wires::wires(&d, &l, None, &mut notes).nets;
         assert_eq!(nets.iter().map(|n| d.nets[*n].name.as_str()).collect::<Vec<_>>(), ["GND", "V", "A"]);
         assert!(notes.iter().any(|n| n.code == "Q008" && n.message.contains(" on B")), "{notes:?}");
+        let b = d.net_by_name("B").unwrap();
+        let of = |first: &[NetId]| probes(&d, &l, &reachable(&d, &l), first).iter().map(|p| p.net).collect::<Vec<_>>();
+        assert!(!of(&[]).contains(&b) && of(&[b]).contains(&b), "those that matter most come first");
     }
 }

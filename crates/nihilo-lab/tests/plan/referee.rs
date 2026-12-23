@@ -60,8 +60,8 @@ pub fn source(d: &Design, serial: Option<SerialPort>, fault: Option<Fault>) -> S
         writeln!(s, "  {} -- blob: Blob -- {}", pin(a), pin(b)).unwrap();
     }
     if let Some(port) = serial {
-        let (tx, rx, gnd) = (port.tx, port.rx, d.ground);
-        writeln!(s, "  term: Terminal({}baud)\n  term.RX -- n{tx}\n  term.TX -- n{rx}\n  term.GND -- n{gnd}", port.baud).unwrap();
+        writeln!(s, "  term: Terminal({}baud)\n  term.RX -- n{}\n  term.GND -- n{}", port.baud, port.tx, d.ground).unwrap();
+        port.rx.iter().for_each(|rx| writeln!(s, "  term.TX -- n{rx}").unwrap());
     }
     writeln!(s, " }}\n board {{ size 100mm x 100mm; test-points none }}\n}}").unwrap();
     s

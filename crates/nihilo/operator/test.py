@@ -85,6 +85,7 @@ TEXT = {
     "picture_both": ("Spring contacts under the board: {below}; on top: {above}.", "板子下方的探针：{below}；上方：{above}。"),
     "wires": ("P1.. carry these signals:", "各探针对应的信号："),
     "wire_serial": ("Serial adapter: its RX to {tx}, its TX to {rx}, its GND to {gnd}.", "串口线：RX 接 {tx}，TX 接 {rx}，GND 接 {gnd}。"),
+    "wire_listen": ("Serial adapter: its RX to {tx}, its GND to {gnd}. Its TX stays free.", "串口线：RX 接 {tx}，GND 接 {gnd}。TX 不接。"),
     "wire_flash": ("Programming tool: its data line to {pin}, its GND to {gnd}. Do not let it feed the board.", "烧录器：数据线接 {pin}，GND 接 {gnd}。不要让它给板子供电。"),
     "keys": ("At any question: ? helps, stop ends this board.", "任何提问处：输入 ? 看帮助，输入 stop 结束这块板子。"),
     "serial_no": ("Put the next board into the jig. Its number", "把下一块板子放进治具。板子编号"),
@@ -1226,7 +1227,10 @@ def introduce(plan, practice):
     ground = plan.contact(plan.ground)
     if data.get("serial"):
         port = data["serial"]
-        print("  " + say("wire_serial", tx=plan.contact(port["tx"]), rx=plan.contact(port["rx"]), gnd=ground))
+        if port["rx"] is None:
+            print("  " + say("wire_listen", tx=plan.contact(port["tx"]), gnd=ground))
+        else:
+            print("  " + say("wire_serial", tx=plan.contact(port["tx"]), rx=plan.contact(port["rx"]), gnd=ground))
     for a in plan.does("flash"):
         print("  " + say("wire_flash", pin=plan.contact(a["net"]), gnd=ground))
     print("\n" + say("keys"))

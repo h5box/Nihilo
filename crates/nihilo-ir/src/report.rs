@@ -335,8 +335,8 @@ pub struct TestPlan {
 pub struct SerialPort {
     /// Net on which the board sends.
     pub tx: NetId,
-    /// Net on which the board receives.
-    pub rx: NetId,
+    /// Net on which the board receives, if a contact reaches it.
+    pub rx: Option<NetId>,
     pub baud: u32,
 }
 
