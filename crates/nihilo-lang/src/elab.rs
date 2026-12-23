@@ -10,6 +10,7 @@ use crate::pins::{self, Failure, Request};
 use crate::project::{LockedPackage, Project};
 use crate::read::{Args, closest, interface, quantity, unknown, wrong};
 use nihilo_ir::*;
+use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -150,9 +151,17 @@ pub struct Elab<'p> {
     loading: Vec<String>,
     /// Modules being expanded, outermost first.
     expanding: Vec<String>,
+    /// Parts and modules so far.
+    instances: usize,
+    /// What the device says about itself, such as `board size`.
+    settings: BTreeSet<String>,
     places: Vec<Place>,
     texts: Vec<(String, Syntax)>,
 }
+
+/// Far more than fits on a board. Modules that hold each other many times over would fill
+/// the memory otherwise.
+const MOST_INSTANCES: usize = 10_000;
 
 const DEVICE_WORDS: &[&str] = &["brief", "net", "harness", "board", "enclosure", "limits", "evolve"];
 const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "harness", "layout"];
@@ -178,6 +187,8 @@ impl<'p> Elab<'p> {
             wants_test_points: true,
             loading: Vec::new(),
             expanding: Vec::new(),
+            instances: 0,
+            settings: BTreeSet::new(),
             places: Vec::new(),
             texts: Vec::new(),
         }
@@ -224,6 +235,7 @@ impl<'p> Elab<'p> {
             return;
         };
         self.device_name = device.args.first().and_then(|a| Some(Word { text: a.word()?.to_string(), span: a.span.clone() }));
+        self.only_a_name(&device);
         let mut scope = Scope::default();
         self.block(device.block.as_deref().unwrap_or(&[]), &mut scope, true);
         self.apply_places(false);
@@ -303,11 +315,19 @@ impl<'p> Elab<'p> {
         self.locked.insert(path.to_string(), LockedPackage { version, sha256 });
     }
 
+    fn only_a_name(&mut self, n: &Syntax) {
+        if let Some(more) = n.args.get(1) {
+            let text = format!("`{}` takes a name and nothing else", n.head.text);
+            self.diags.push(Diag::error("E021", text).at(&more.span).help("everything else stands in its block"));
+        }
+    }
+
     fn define(&mut self, n: &Syntax, package: &str, version: &str) {
         let Some(name) = n.args.first().and_then(|a| Some(Word { text: a.word()?.into(), span: a.span.clone() })) else {
             self.diags.push(Diag::error("E021", format!("`{}` needs a name", n.head.text)).at(&n.head.span));
             return;
         };
+        self.only_a_name(n);
         if !name.text.starts_with(|c: char| c.is_ascii_uppercase()) {
             self.diags.push(Diag::error("E021", format!("type names start with a capital letter: `{}`", name.text)).at(&name.span));
         }
@@ -454,7 +474,16 @@ impl<'p> Elab<'p> {
     }
 
     fn instance(&mut self, i: &Instance, scope: &mut Scope, harness: bool) {
-        let e = self.instantiate(i, scope, harness).unwrap_or_else(|d| {
+        let before = self.instances;
+        self.instances += 1;
+        let made = match before.cmp(&MOST_INSTANCES) {
+            Ordering::Less => self.instantiate(i, scope, harness),
+            Ordering::Equal => Err(Diag::error("E045", format!("the device has more than {MOST_INSTANCES} parts and modules"))
+                .at(&i.name.span)
+                .help("look for modules that hold each other many times over")),
+            Ordering::Greater => Ok(Entity::Broken),
+        };
+        let e = made.unwrap_or_else(|d| {
             self.diags.push(d);
             Entity::Broken
         });
@@ -559,8 +588,24 @@ impl<'p> Elab<'p> {
         }
     }
 
+    /// A second size or price would replace the first without a word.
+    fn once(&mut self, n: &Syntax) {
+        for s in n.block.iter().flatten() {
+            let StmtKind::Node(x) = &s.kind else { continue };
+            let word = x.head.text.as_str();
+            let many = matches!(word, "place" | "text" | "hole" | "screws" | "rules");
+            if !many && !self.settings.insert(format!("{} {word}", n.head.text)) {
+                let text = format!("`{word}` is given twice in `{}`", n.head.text);
+                self.diags.push(Diag::error("E041", text).at(&x.head.span).help("keep one of them"));
+            }
+        }
+    }
+
     fn node(&mut self, n: &Syntax, scope: &mut Scope, device: bool) -> Result<(), Diag> {
         let block = n.block.as_deref().unwrap_or(&[]);
+        if device && matches!(n.head.text.as_str(), "board" | "enclosure" | "limits") {
+            self.once(n);
+        }
         match n.head.text.as_str() {
             "net" => {}
             "harness" => self.wire(block, scope, device),

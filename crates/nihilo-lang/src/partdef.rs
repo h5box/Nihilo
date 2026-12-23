@@ -1433,6 +1433,10 @@ fn row_source(row: &Row, s: &mut Sourcing) -> Result<(), String> {
         Some(ParamValue::Text(t)) => s.price_usd = price_breaks(t)?,
         None => {}
     }
+    // Any limit of the cost holds with a price below zero, or with one that is no number.
+    if let Some((_, usd)) = s.price_usd.iter().find(|(_, usd)| !(usd.is_finite() && *usd > 0.0)) {
+        return Err(format!("{usd} USD is no price"));
+    }
     match row.get("basic") {
         Some(ParamValue::Num(q)) if q.value == 0.0 || q.value == 1.0 => s.basic = q.value == 1.0,
         Some(v) => return Err(format!("the column `basic` says 1 or 0, not `{v}`")),
@@ -1494,6 +1498,14 @@ mod tests {
 
     fn at() -> Span {
         Span { file: "i.nhl".into(), line: 1, col: 1, end_line: 1, end_col: 2 }
+    }
+
+    #[test]
+    fn a_price_is_more_than_nothing() {
+        for usd in ["-1", "0", "100:nan", "100:0.002 1000:-1", "free"] {
+            let (_, d) = template(RES, &[("c.csv", &CSV.replace("100:0.002 1000:0.001", usd))]);
+            assert!(d.0.len() == 1 && d.0[0].code == "E023", "{usd}: {:#?}", d.0);
+        }
     }
 
     #[test]

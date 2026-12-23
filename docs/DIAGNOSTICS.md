@@ -144,7 +144,8 @@ datasheet; `nihilo explain` lists them.
 
 Names are unique within a device or module, and types within a package. Two packages may
 define the same type as long as no file uses both. A project has one `device`, a part one
-place on the board, and a function label one meaning.
+place on the board, and a function label one meaning. `board`, `enclosure` and `limits` say
+everything once: with two sizes the second would replace the first without a word.
 
 ### E042 - These ends do not fit together
 
@@ -160,6 +161,11 @@ port: `mcu.VDD`, `usb.vbus`.
 
 Parts of class `harness` exist only in simulation and only inside `harness { .. }`;
 real parts only outside.
+
+### E045 - More parts than a device can have
+
+10000 parts and modules are the most, far more than fit on a board. Modules that hold each
+other get there fast: every level that uses the one below twice doubles their number.
 
 ### E050 - Two supplies are shorted
 
