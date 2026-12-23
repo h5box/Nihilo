@@ -19,6 +19,7 @@ part Oled096 {
         resistor pull_scl SCL VCC ohms 4.7k
         resistor pull_sda SDA VCC ohms 4.7k
     }
+    stimulus ssd1306 0 0..1 "1: fitted with the older controller; it counts from the next power-up"
     behavior "ssd1306.c" { symbol ssd1306; supply VCC on 1.6V off 1.5V }
     driver "oled.c" "oled.h"
     // Soldered by hand after the oven, which its polariser would not survive. The

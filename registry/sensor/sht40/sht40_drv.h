@@ -10,8 +10,9 @@ typedef struct {
     uint16_t centi_percent;
 } sht40_sample;
 
-/* One high-precision measurement; takes about 9 ms, most of it asleep.
- * Returns 0 or a negative HAL_E* code, HAL_EDATA if a checksum is wrong. */
+/* One high-precision measurement; takes about 10 ms, most of it asleep.
+ * Returns 0 or a negative HAL_E* code, HAL_EDATA if a checksum is wrong; then
+ * `out` keeps what it had. */
 int sht40_read(hal_i2c bus, uint8_t address, sht40_sample *out);
 
 #endif
