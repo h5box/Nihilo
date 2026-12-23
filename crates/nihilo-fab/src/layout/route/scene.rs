@@ -1,0 +1,182 @@
+//! The board as the router sees it: pads, holes, places without copper.
+
+use nihilo_geom::{Point, Shape, place};
+use nihilo_ir::*;
+
+/// Between a via and a pad of its own net: solder must not run into the hole.
+pub const VIA_TO_OWN_PAD: f64 = 0.1;
+/// Beyond exact contact with a keep-out, where touching would count as inside.
+pub const CLEAR_OF_KEEPOUT: f64 = 0.002;
+
+pub struct Scene<'a> {
+    pub board: &'a BoardSpec,
+    pub pads: Vec<Terminal>,
+    pub holes: Vec<Drill>,
+    pub closed: Vec<Closed>,
+    /// Narrow gaps between neighbouring pads of one part. A track across would
+    /// look like a solder bridge, also where the net is the same.
+    pub gaps: Vec<(Layer, Shape)>,
+    pub kinds: Vec<NetKind>,
+    /// The net that fills what is left.
+    pub poured: Option<NetId>,
+}
+
+/// A pad with copper.
+pub struct Terminal {
+    /// None: connected to nothing.
+    pub net: Option<NetId>,
+    pub part: PartId,
+    pub shape: Shape,
+    pub at: Point,
+    /// In the pad's own frame, which is turned by `rot_deg`.
+    pub size: (f64, f64),
+    pub rot_deg: f64,
+    pub corner: f64,
+    pub on: [bool; 2],
+    pub through: bool,
+}
+
+pub struct Drill {
+    pub shape: Shape,
+    pub plated: bool,
+}
+
+/// A place without tracks, vias or areas. The pads of `part` are not meant.
+pub struct Closed {
+    pub area: Shape,
+    pub on: [bool; 2],
+    pub tracks: bool,
+    pub vias: bool,
+    pub pour: bool,
+    pub part: Option<PartId>,
+}
+
+impl Terminal {
+    /// The pad without a rim: where the middle of a track may end so that the
+    /// track joins the pad in its full width.
+    pub fn core(&self, rim: f64) -> Shape {
+        let rim = rim.min(0.3 * self.size.0.min(self.size.1));
+        let size = (self.size.0 - 2.0 * rim, self.size.1 - 2.0 * rim);
+        Shape::rect(self.at, size, self.rot_deg, (self.corner - rim).max(0.0))
+    }
+    pub fn narrow_side(&self) -> f64 {
+        self.size.0.min(self.size.1)
+    }
+}
+
+impl<'a> Scene<'a> {
+    pub fn new(d: &'a Design, placements: &[Placement]) -> Scene<'a> {
+        let mut s = Scene {
+            board: &d.board,
+            pads: Vec::new(),
+            holes: Vec::new(),
+            closed: Vec::new(),
+            gaps: Vec::new(),
+            kinds: d.nets.iter().map(|n| n.kind).collect(),
+            poured: None,
+        };
+        for p in placements.iter().filter(|p| p.x_mm.is_finite() && p.y_mm.is_finite() && p.rot_deg.is_finite()) {
+            s.part(d, p);
+        }
+        for h in &d.board.holes {
+            let at = (h.x_mm, h.y_mm);
+            s.holes.push(Drill { shape: Shape::disc(at, h.drill_mm), plated: false });
+            let area = Shape::disc(at, h.keepout_mm);
+            s.closed.push(Closed { area, on: [true; 2], tracks: true, vias: true, pour: true, part: None });
+        }
+        s.poured = s.most_pads(NetKind::Ground);
+        s
+    }
+
+    fn part(&mut self, d: &Design, p: &Placement) {
+        let fp = d.footprint(p.part);
+        let first = self.pads.len();
+        for (pad, at, rot_deg) in p.pads(fp) {
+            let layers = p.pad_layers(pad);
+            if !layers.is_empty() {
+                let short = pad.w.min(pad.h);
+                self.pads.push(Terminal {
+                    net: d.pad_net(p.part, pad),
+                    part: p.part,
+                    shape: place::pad(p, pad),
+                    at,
+                    size: (pad.w, pad.h),
+                    rot_deg,
+                    corner: match pad.shape {
+                        PadShape::Rect => 0.0,
+                        PadShape::RoundRect => 0.25 * short,
+                        PadShape::Oval | PadShape::Circle => 0.5 * short,
+                    },
+                    on: Layer::ALL.map(|l| layers.contains(&l)),
+                    through: pad.kind == PadKind::Tht,
+                });
+            }
+            if let Some(shape) = place::hole(p, pad) {
+                self.holes.push(Drill { shape, plated: pad.kind == PadKind::Tht });
+            }
+        }
+        for k in &fp.keepouts {
+            let on = Layer::ALL.map(|l| l == p.layer);
+            let Keepout { tracks, vias, pour, .. } = *k;
+            self.closed.push(Closed { area: place::rect(p, &k.area), on, tracks, vias, pour, part: Some(p.part) });
+        }
+        self.find_gaps(first, p.layer);
+    }
+
+    /// Gaps that no track of another net fits through.
+    fn find_gaps(&mut self, first: usize, layer: Layer) {
+        let r = &self.board.rules;
+        let widest = r.track_mm + 2.0 * r.clearance_mm;
+        for i in first..self.pads.len() {
+            for j in i + 1..self.pads.len() {
+                let (a, b) = (&self.pads[i], &self.pads[j]);
+                if a.through || b.through || a.shape.distance(&b.shape) >= widest {
+                    continue;
+                }
+                // Both are parallel: in the frame of the first the gap is a rectangle.
+                let (s, c) = sin_cos_deg(a.rot_deg);
+                let (dx, dy) = (b.at.0 - a.at.0, b.at.1 - a.at.1);
+                let (u, v) = (c * dx + s * dy, c * dy - s * dx);
+                let side = |at: f64, size: (f64, f64)| {
+                    let (low, high) = ((-size.0 / 2.0).max(at - size.1 / 2.0), (size.0 / 2.0).min(at + size.1 / 2.0));
+                    (high > low).then_some(((low + high) / 2.0, high - low))
+                };
+                let between = |at: f64, own: f64, other: f64| (at.signum() * (own + at.abs() - other) / 2.0, at.abs() - own - other);
+                let (across, along) = if u.abs() > v.abs() {
+                    (between(u, a.size.0 / 2.0, b.size.0 / 2.0), side(v, (a.size.1, b.size.1)))
+                } else {
+                    (between(v, a.size.1 / 2.0, b.size.1 / 2.0), side(u, (a.size.0, b.size.0)))
+                };
+                let Some(along) = along.filter(|_| across.1 > 0.0) else { continue };
+                let ((x, y), size) =
+                    if u.abs() > v.abs() { ((across.0, along.0), (across.1, along.1)) } else { ((along.0, across.0), (along.1, across.1)) };
+                let at = (a.at.0 + c * x - s * y, a.at.1 + s * x + c * y);
+                self.gaps.push((layer, Shape::rect(at, size, a.rot_deg, 0.0)));
+            }
+        }
+    }
+
+    fn most_pads(&self, kind: NetKind) -> Option<NetId> {
+        let mut count = vec![0; self.kinds.len()];
+        for n in self.pads.iter().filter_map(|p| p.net) {
+            count[n] += 1;
+        }
+        let nets = (0..count.len()).filter(|n| self.kinds[*n] == kind && count[*n] > 0);
+        nets.max_by_key(|n| (count[*n], std::cmp::Reverse(*n)))
+    }
+
+    /// Whether a disc of this radius at `p` stays far enough from the edge.
+    pub fn inside(&self, p: Point, radius: f64) -> bool {
+        let b = self.board;
+        let inset = b.rules.edge_mm + radius;
+        let corner = (b.corner_mm - inset).max(0.0);
+        let half = (b.width_mm / 2.0 - inset, b.height_mm / 2.0 - inset);
+        if half.0 < 0.0 || half.1 < 0.0 {
+            return false;
+        }
+        let corner = corner.min(half.0).min(half.1);
+        let dx = ((p.0 - b.width_mm / 2.0).abs() - (half.0 - corner)).max(0.0);
+        let dy = ((p.1 - b.height_mm / 2.0).abs() - (half.1 - corner)).max(0.0);
+        dx.hypot(dy) <= corner + 1e-7
+    }
+}

@@ -58,12 +58,21 @@ impl Shape {
 
     /// Gap between the shape and a point, 0 inside.
     pub fn distance_to(&self, p: Point) -> f64 {
-        self.distance(&Shape { core: vec![p], radius: 0.0 })
+        if self.core_contains(p) {
+            return 0.0;
+        }
+        let d = self.edges().map(|(a, b)| point_segment(p, a, b)).fold(f64::INFINITY, f64::min);
+        (d - self.radius).max(0.0)
     }
 
     /// Gap between the shape and the segment `a`-`b`.
     pub fn distance_to_segment(&self, a: Point, b: Point) -> f64 {
-        self.distance(&Shape::stroke(a, b, 0.0))
+        if self.core_contains(a) {
+            return 0.0;
+        }
+        let gap = |(p, q): (Point, Point)| if p == q { point_segment(p, a, b) } else { segments(p, q, a, b) };
+        let d = self.edges().map(gap).fold(f64::INFINITY, f64::min);
+        (d - self.radius).max(0.0)
     }
 
     /// Gap between two shapes, 0 where they touch or overlap.
@@ -152,6 +161,9 @@ mod tests {
             let (a, b) = (some_shape(&mut r), some_shape(&mut r));
             let d = a.distance(&b);
             assert!((d - b.distance(&a)).abs() < 1e-12);
+            let (p, q) = ((r.within(-3.0, 3.0), r.within(-3.0, 3.0)), (r.within(-3.0, 3.0), r.within(-3.0, 3.0)));
+            assert_eq!(a.distance_to(p), a.distance(&Shape::disc(p, 0.0)));
+            assert_eq!(a.distance_to_segment(p, q), a.distance(&Shape::stroke(p, q, 0.0)));
             let (pa, pb) = (a.polygon(1e-4), b.polygon(1e-4));
             let sides = |p: &[Point]| -> Vec<(Point, Point)> { (0..p.len()).map(|i| (p[i], p[(i + 1) % p.len()])).collect() };
             let mut found = f64::INFINITY;

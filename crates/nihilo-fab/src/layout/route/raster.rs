@@ -1,0 +1,220 @@
+//! A fine raster over the board that knows for every node which net may lead
+//! copper through it. Tracks run along the raster and across its cells; what it
+//! allows keeps every distance exactly.
+
+use super::scene::{CLEAR_OF_KEEPOUT, Scene, VIA_TO_OWN_PAD};
+use nihilo_geom::{Point, Shape};
+use nihilo_ir::NetId;
+
+/// Everybody may use it.
+pub const FREE: u16 = 0;
+/// Nobody may.
+pub const CLOSED: u16 = u16::MAX;
+/// Largest distance between two lines of the raster.
+const PITCH_MM: f64 = 0.1;
+/// Per side of the board. A larger board gets a coarser raster.
+const MOST_NODES: f64 = 4e6;
+/// Distances that are exactly kept must not fail by rounding.
+const ROUNDING: f64 = 1e-6;
+
+/// What a track of one width finds at a node.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Spot {
+    /// `FREE`, `CLOSED`, or the only net that may pass, plus one.
+    pub owner: u16,
+    /// The same for a diagonal through the cell to the upper right.
+    pub cell_owner: u16,
+    /// Number of nets whose tracks and vias are too close.
+    pub busy: u16,
+    pub cell_busy: u16,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ViaSpot {
+    pub owner: u16,
+    pub busy: u16,
+}
+
+pub struct Raster {
+    pub nx: usize,
+    pub ny: usize,
+    pub pitch: f64,
+    /// Half the width of a thin and of a wide track, and of a via.
+    pub half: [f64; 3],
+    /// Between the middles of two vias, for the sake of their holes.
+    pub via_apart: f64,
+    /// Thin and wide tracks, the upper side first.
+    pub tracks: [Vec<Spot>; 2],
+    pub vias: Vec<ViaSpot>,
+}
+
+pub fn owner(net: Option<NetId>) -> u16 {
+    net.map_or(CLOSED, |n| n as u16 + 1)
+}
+
+/// How far the middle of thin tracks, wide tracks and vias stays from something;
+/// `None` where it does not matter.
+type Reach = [Option<f64>; 3];
+
+impl Raster {
+    pub fn new(s: &Scene) -> Raster {
+        let (b, r) = (s.board, &s.board.rules);
+        let lane = r.track_mm + r.clearance_mm;
+        let fine = lane / (lane / PITCH_MM - ROUNDING).ceil().max(1.0);
+        let pitch = fine.max((b.width_mm * b.height_mm / MOST_NODES).sqrt());
+        // One line beyond the board on each side, so that neighbours always exist.
+        let lines = |size: f64| (size.max(0.0) / pitch).ceil() as usize + 3;
+        let (nx, ny) = (lines(b.width_mm), lines(b.height_mm));
+        let mut a = Raster {
+            nx,
+            ny,
+            pitch,
+            half: [r.track_mm / 2.0, r.power_track_mm.max(r.track_mm) / 2.0, r.via_mm / 2.0],
+            via_apart: r.via_drill_mm + r.hole_to_hole_mm,
+            tracks: [vec![Spot::default(); 2 * nx * ny], vec![Spot::default(); 2 * nx * ny]],
+            vias: vec![ViaSpot::default(); nx * ny],
+        };
+        a.edge(s);
+        a.pads(s);
+        a.holes(s);
+        a.keepouts(s);
+        for (layer, gap) in &s.gaps {
+            let on = [*layer as usize == 0, *layer as usize == 1];
+            a.close(gap, on, [Some(ROUNDING), Some(ROUNDING), None], CLOSED, |_| false);
+        }
+        a
+    }
+
+    /// Whether a thin track of this owner may run through a node.
+    pub fn may_pass(&self, node: usize, who: u16) -> bool {
+        let o = self.tracks[0][node].owner;
+        o == FREE || o == who
+    }
+
+    /// Nodes on one side of the board.
+    pub fn side(&self) -> usize {
+        self.nx * self.ny
+    }
+
+    pub fn point(&self, node: usize) -> Point {
+        let k = node % self.side();
+        (self.at(k % self.nx), self.at(k / self.nx))
+    }
+
+    fn at(&self, line: usize) -> f64 {
+        ((line as f64 - 1.0) * self.pitch / ROUNDING).round() * ROUNDING
+    }
+
+    /// Lines that lie between two coordinates.
+    fn lines(&self, from: f64, to: f64, count: usize) -> std::ops::Range<usize> {
+        let first = (from / self.pitch).ceil() + 1.0;
+        let last = (to / self.pitch).floor() + 1.0;
+        (first.max(0.0) as usize).min(count)..((last + 1.0).max(0.0) as usize).min(count)
+    }
+
+    /// Nodes of one side within the bounds of a shape grown by `by`.
+    pub fn around(&self, shape: &Shape, by: f64) -> impl Iterator<Item = usize> + use<> {
+        let b = shape.bounds().grown(by);
+        let (nx, columns) = (self.nx, self.lines(b.min.0, b.max.0, self.nx));
+        self.lines(b.min.1, b.max.1, self.ny).flat_map(move |j| columns.clone().map(move |i| j * nx + i))
+    }
+
+    fn edge(&mut self, s: &Scene) {
+        for k in 0..self.side() {
+            let p = self.point(k);
+            for class in 0..2 {
+                if !s.inside(p, self.half[class]) {
+                    for side in [0, self.side()] {
+                        self.tracks[class][side + k].owner = CLOSED;
+                        self.tracks[class][side + k].cell_owner = CLOSED;
+                    }
+                }
+            }
+            if !s.inside(p, self.half[2]) {
+                self.vias[k].owner = CLOSED;
+            }
+        }
+    }
+
+    fn pads(&mut self, s: &Scene) {
+        let clearance = s.board.rules.clearance_mm;
+        for p in &s.pads {
+            let reach = self.half.map(|h| Some(h + clearance));
+            self.close(&p.shape, p.on, reach, owner(p.net), |_| false);
+            if !p.through {
+                self.close(&p.shape, p.on, [None, None, Some(self.half[2] + VIA_TO_OWN_PAD)], CLOSED, |_| false);
+            }
+        }
+    }
+
+    fn holes(&mut self, s: &Scene) {
+        let r = &s.board.rules;
+        for h in &s.holes {
+            let to_copper = (!h.plated).then_some(r.hole_clearance_mm);
+            let via = (r.via_drill_mm / 2.0 + r.hole_to_hole_mm).max(to_copper.map_or(0.0, |c| self.half[2] + c));
+            let track = |half: f64| to_copper.map(|c| half + c);
+            self.close(&h.shape, [true; 2], [track(self.half[0]), track(self.half[1]), Some(via)], CLOSED, |_| false);
+        }
+    }
+
+    fn keepouts(&mut self, s: &Scene) {
+        for k in &s.closed {
+            let own: Vec<Shape> = s.pads.iter().filter(|p| Some(p.part) == k.part).map(|p| p.core(self.half[0] - 0.01)).collect();
+            let reach = |meant: bool, half: f64| meant.then_some(half + CLEAR_OF_KEEPOUT);
+            let reach = [reach(k.tracks, self.half[0]), reach(k.tracks, self.half[1]), reach(k.vias, self.half[2])];
+            self.close(&k.area, k.on, reach, CLOSED, |p| own.iter().any(|c| c.distance_to(p) == 0.0));
+        }
+    }
+
+    /// Marks what is closer to the shape than `reach` as belonging to `who`.
+    fn close(&mut self, shape: &Shape, on: [bool; 2], reach: Reach, who: u16, spared: impl Fn(Point) -> bool) {
+        let side = self.side();
+        let claim = |o: &mut u16| *o = if *o == FREE || *o == who { who } else { CLOSED };
+        for class in 0..2 {
+            let Some(r) = reach[class] else { continue };
+            // Between two nodes that are far enough away a side of the raster can
+            // still pass a corner too closely, by no more than this.
+            let graze = self.pitch * self.pitch / (2.0 * r.max(self.pitch)) + ROUNDING;
+            let near = r - ROUNDING;
+            for k in self.around(shape, r + graze) {
+                let p = self.point(k);
+                if spared(p) {
+                    continue;
+                }
+                let d = shape.distance_to(p);
+                let next = |dx, dy| (p.0 + dx * self.pitch, p.1 + dy * self.pitch);
+                let hit = d < near
+                    || d < near + graze
+                        && [next(1.0, 0.0), next(0.0, 1.0)]
+                            .iter()
+                            .any(|q| shape.distance_to(*q) >= near && shape.distance_to_segment(p, *q) < near);
+                if hit {
+                    (0..2).filter(|l| on[*l]).for_each(|l| claim(&mut self.tracks[class][l * side + k].owner));
+                }
+            }
+            for k in self.around(&shape.grown(self.pitch), r + graze) {
+                let p = self.point(k);
+                let next = |dx, dy| (p.0 + dx * self.pitch, p.1 + dy * self.pitch);
+                let middle = next(0.5, 0.5);
+                if spared(middle) {
+                    continue;
+                }
+                let d = shape.distance_to(middle);
+                let hit = d < near
+                    || d < near + graze
+                        && (shape.distance_to_segment(p, next(1.0, 1.0)) < near
+                            || shape.distance_to_segment(next(1.0, 0.0), next(0.0, 1.0)) < near);
+                if hit {
+                    (0..2).filter(|l| on[*l]).for_each(|l| claim(&mut self.tracks[class][l * side + k].cell_owner));
+                }
+            }
+        }
+        if let Some(r) = reach[2] {
+            for k in self.around(shape, r) {
+                if shape.distance_to(self.point(k)) < r - ROUNDING {
+                    claim(&mut self.vias[k].owner);
+                }
+            }
+        }
+    }
+}
