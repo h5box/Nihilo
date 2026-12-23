@@ -488,6 +488,39 @@ pub fn spark(volts: f64, farads: f64, ohms: f64, series: Option<f64>, tolerant: 
     c
 }
 
+/// Sparks into nets on which there are parts of the harness: a source with a capacitor on
+/// a supply, then something of each kind on a signal. The connector is open meanwhile, and
+/// the first two come while large currents flow through it.
+pub fn sparks_into_connectors() -> Case {
+    let mut x = Board::new(&[(io("P1", PinKind::Bidir), Some("LINE"))]);
+    x.b.supply("VBUS", 5.0);
+    let pins = [(pin("VBUS", PinKind::Passive), Some("VBUS")), (pin("GND", PinKind::Passive), Some("GND"))];
+    let inside: [Inside; 3] = [
+        (Supply, &["S", "GND"], &[("volts", 5.0), ("ohms", 0.05)]),
+        (Switch, &["S", "VBUS"], &[("ron", 0.05), ("roff", 1e9), ("closed", 1.0)]),
+        (Capacitor, &["VBUS", "GND"], &[("farads", 10e-6), ("esr", 20e-3)]),
+    ];
+    x.b.assembly("host", PartClass::Harness, &pins, &inside);
+    x.b.element("c2", Capacitor, &["VBUS", "GND"], &[("farads", 1e-6), ("esr", 5e-3)]);
+    x.b.resistor("load", "VBUS", "GND", 50.0);
+    x.b.resistor("up", "LINE", "V3V3", 1e3);
+    x.b.capacitor("c", "LINE", "GND", 1e-9);
+    x.b.outside("cable.c", Capacitor, &["LINE", "GND"], &[("farads", 10e-9), ("esr", 1.0)]);
+    x.b.outside("cable.l", Inductor, &["LINE", "FAR"], &[("henries", 10e-6), ("dcr", 0.2)]);
+    x.b.outside("far.r", Resistor, &["FAR", "GND"], &[("ohms", 330.0)]);
+    x.b.outside("far.c", Capacitor, &["FAR", "GND"], &[("farads", 2e-9)]);
+    x.b.outside("far.d", Diode, &["LINE", "GND"], &[("is", 2e-7), ("n", 1.05), ("rs", 0.4), ("bv", 4.0), ("rbv", 5.0)]);
+    let (vbus, line) = (x.b.net("VBUS"), x.b.net("LINE"));
+    let spark = |volts| Injected::Discharge { volts, farads: 150e-12, ohms: 330.0 };
+    x.s.at(1.5e-6, Change::Inject(vbus, spark(8000.0)));
+    x.s.at(8e-6, Change::Inject(line, spark(-4000.0)));
+    x.s.at(30e-6, Change::Inject(line, spark(4000.0)));
+    let mut c = x.case(60e-6);
+    c.step = 20e-9;
+    c.slack = 1e-9;
+    c
+}
+
 /// A chip without supply is fed through the protection of its pin.
 pub fn back_feeding() -> Case {
     let mut b = Bench::new();
