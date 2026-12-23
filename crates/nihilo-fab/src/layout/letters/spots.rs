@@ -105,8 +105,10 @@ pub fn beside(point: Point, area: Area, size: (f64, f64), gap: f64) -> Vec<Spot>
 }
 
 /// Everywhere around a point, the closer the better, best straight beside it.
+/// The names of the pins of a socket should all read the same way.
 pub fn field(point: Point, size: (f64, f64), reach: f64) -> Vec<Spot> {
     const STEP: f64 = 0.25;
+    const UPRIGHT: f64 = 2.0;
     let n = (reach / STEP) as i32;
     let mut out = Vec::new();
     for upright in [false, true] {

@@ -145,6 +145,29 @@ fn arrays_stay_regular() {
     }
 }
 
+#[test]
+fn buttons_are_in_the_order_of_reading() {
+    let d = device("panel");
+    let m = Model::new(&d);
+    let buttons = &m.alike.iter().find(|a| a.units[0].len() == 1).unwrap().units;
+    let mut shapes = std::collections::BTreeSet::new();
+    for seed in 0..60 {
+        let s = Search::new(&m, Random::new(seed));
+        let mut at: Vec<(i64, i64, usize)> = buttons
+            .iter()
+            .enumerate()
+            .map(|(k, u)| {
+                let p = s.now.poses[u[0]];
+                ((-p.y * 1000.0).round() as i64, (p.x * 1000.0).round() as i64, k)
+            })
+            .collect();
+        at.sort_unstable();
+        assert!(at.iter().enumerate().all(|(k, a)| a.2 == k), "{at:?}");
+        shapes.insert(at.iter().filter(|a| a.0 == at[0].0).count());
+    }
+    assert!(shapes.len() > 2, "different numbers of buttons in the first row: {shapes:?}");
+}
+
 /// How much a search that takes twenty times as long finds that this one does
 /// not. Run it with `cargo test --release -p nihilo-fab --lib slow_search --
 /// --ignored --nocapture`; `ONLY=name,name` chooses devices.
@@ -166,7 +189,7 @@ fn against_a_slow_search() {
         };
         let quick = best(&mut (0..4).map(|seed| placer.search(seed)));
         let long = Plan { steps: 20 * PLAN.steps, ..PLAN };
-        let slow = best(&mut (0..4).map(|seed| placer.follow(&long, Search::new(&placer.m, Random::new(seed)))));
+        let slow = best(&mut (0..4).map(|seed| placer.follow(&long, Search::new(&placer.m, Random::new(seed)), seed)));
         let wire = |f: &super::Found| measure::wire_length(d, &f.placements);
         let worst = |f: &super::Found| measure::loops(d, &f.placements).iter().map(|x| x.1).fold(0.0, f64::max);
         let more = wire(&quick) / wire(&slow) - 1.0;

@@ -39,6 +39,8 @@ pub struct Found {
     pub tidy: bool,
     /// What the search thinks of it: the smaller, the better.
     pub cost: f64,
+    /// What it was drawn with.
+    pub seed: u64,
     poses: Vec<Pose>,
     arrays: Vec<Array>,
 }
@@ -52,13 +54,13 @@ impl<'d> Placer<'d> {
     }
 
     pub fn search(&self, seed: u64) -> Found {
-        self.follow(&PLAN, Search::new(&self.m, Random::new(seed)))
+        self.follow(&PLAN, Search::new(&self.m, Random::new(seed)), seed)
     }
 
     /// Looks for something better near to what was found.
     pub fn improve(&self, from: &Found, seed: u64) -> Found {
         let now = Arrangement::new(&self.m, from.poses.clone());
-        self.follow(&AGAIN, Search::from(now, from.arrays.clone(), Random::new(seed)))
+        self.follow(&AGAIN, Search::from(now, from.arrays.clone(), Random::new(seed)), seed)
     }
 
     /// Why this is not good enough; `None` if it only misses wishes that could be
@@ -67,7 +69,7 @@ impl<'d> Placer<'d> {
         fit::excuse(&self.m, &f.placements)
     }
 
-    fn follow(&self, plan: &Plan, mut s: Search) -> Found {
+    fn follow(&self, plan: &Plan, mut s: Search, seed: u64) -> Found {
         s.run(plan);
         let (d, cost) = (self.m.d, s.now.total());
         let l = Layout { placements: placements(&s.now), ..Layout::default() };
@@ -78,6 +80,7 @@ impl<'d> Placer<'d> {
             missed,
             tidy: s.arrays.len() == self.m.alike.len(),
             cost: plan.strict.1 * cost.hard + cost.soft,
+            seed,
             poses: s.now.poses,
             arrays: s.arrays,
         }

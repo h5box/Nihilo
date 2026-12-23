@@ -37,10 +37,7 @@ fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Di
     let placer = Placer::new(d)?;
     let effort = o.effort.max(1) as usize;
     let seed = |k: usize| Random::new(Random::new(o.seed).next() ^ k as u64).next();
-    let mut first = side_by_side(threads, effort.div_ceil(2), |k| placer.search(seed(k)));
-    if !first.iter().any(Found::is_right) {
-        first = side_by_side(threads, first.len(), |k| placer.improve(&first[k], seed(k)));
-    }
+    let first = side_by_side(threads, effort.div_ceil(2), |k| placer.search(seed(k)));
     if !first.iter().any(Found::is_right) {
         // The one that comes closest says what is wrong.
         let best = first.iter().min_by(|a, b| (a.clashes, a.missed).cmp(&(b.clashes, b.missed)).then(a.cost.total_cmp(&b.cost)));
@@ -104,8 +101,7 @@ struct Score {
 impl Attempt {
     /// Routes and letters an arrangement.
     fn finish(d: &Design, found: &Found) -> Attempt {
-        // The router needs no chance.
-        let mut layout = route(d, found.placements.clone(), 0);
+        let mut layout = route(d, found.placements.clone(), found.seed);
         let letters = letters::letters(d, &layout);
         layout.texts = letters.texts;
         let score = Score { unrouted: layout.unrouted.len(), missed: found.missed + letters.lost, length: length(d, &layout) };

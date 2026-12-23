@@ -6,11 +6,8 @@ use super::random::Random;
 use super::room::Block;
 use nihilo_geom::Point;
 
-/// Millimetres of track that a missing unit in the last row is worth, two units
-/// in the wrong order, and a row that reads the wrong way.
+/// Millimetres of track that a missing unit in the last row is worth.
 const RAGGED: f64 = 1.0;
-const DISORDER: f64 = 8.0;
-const BACKWARDS: f64 = 4.0;
 /// Per millimetre by which units reach into each other, and by which they are
 /// farther apart than looks good.
 const ENTANGLED: f64 = 4.0;
@@ -32,7 +29,8 @@ pub struct Array {
     winding: bool,
     /// Where the parts of a unit stand, seen from its place.
     roles: Vec<Pose>,
-    /// The unit in every place.
+    /// The unit in every place: along the chain, or in the order in which people
+    /// read.
     order: Vec<usize>,
     /// Around the courtyard of every role in its four orientations.
     yards: Vec<[Block; 4]>,
@@ -73,8 +71,30 @@ impl Array {
             array.columns = shapes[r.below(shapes.len())];
         }
         array.at = Pose { x: (r.share() * board.0).round(), y: (r.share() * board.1).round(), ..array.at };
+        array.number();
         array.onto(board);
         array
+    }
+
+    /// Gives every place its unit. The first of several buttons stands on the
+    /// left or on top, whichever way the whole is turned.
+    fn number(&mut self) {
+        if self.chain {
+            return;
+        }
+        let on_board = |place: usize| {
+            let (row, column) = ((place / self.columns) as i32, (place % self.columns) as i32);
+            // To the right and down.
+            [(column, row), (row, -column), (-column, -row), (-row, column)][self.at.turn]
+        };
+        let mut places: Vec<usize> = (0..self.units.len()).collect();
+        places.sort_by_key(|p| {
+            let (right, down) = on_board(*p);
+            (down, right)
+        });
+        for (unit, place) in places.into_iter().enumerate() {
+            self.order[place] = unit;
+        }
     }
 
     /// Around a unit whose place is the origin.
@@ -168,10 +188,7 @@ impl Array {
     /// Millimetres of track that it looks worse than it could.
     pub fn cost(&self) -> f64 {
         let missing = self.columns * self.rows() - self.units.len();
-        let disorder = self.order.windows(2).filter(|w| w[0] > w[1]).count();
-        // Numbers run from left to right or from top to bottom.
-        let backwards = !self.chain && matches!(self.at.turn, 1 | 2);
-        RAGGED * missing as f64 + DISORDER * disorder as f64 + if backwards { BACKWARDS } else { 0.0 } + self.untidy()
+        RAGGED * missing as f64 + self.untidy()
     }
 
     /// What it costs that units are entangled, or far from each other.
@@ -204,16 +221,12 @@ impl Array {
                 *pitch = (*pitch + by).max(0.0);
             }
             58..60 => a.pack(),
-            60..65 if !a.chain => {
-                let (i, j) = (r.below(a.order.len()), r.below(a.order.len()));
-                a.order.swap(i, j);
-            }
-            65..75 => {
+            60..72 => {
                 let k = r.below(a.roles.len());
                 a.roles[k].turn = (a.roles[k].turn + 1 + r.below(3)) % 4;
             }
             _ if a.roles.len() == 1 => a.shift(r, within, &snap),
-            75..78 if a.roles.len() > 2 => {
+            72..76 if a.roles.len() > 2 => {
                 let (i, j) = (1 + r.below(a.roles.len() - 1), 1 + r.below(a.roles.len() - 1));
                 (a.roles[i], a.roles[j]) = (a.roles[j], a.roles[i]);
             }
@@ -224,6 +237,7 @@ impl Array {
                 a.roles[k].y = snap(a.roles[k].y + r.about(within));
             }
         }
+        a.number();
         a.onto(reach.board);
         a
     }

@@ -97,8 +97,8 @@ impl<'m> Wiring<'m> {
         self.lengths.iter().sum::<f64>() + CROSSING * f64::from(self.crossed.iter().sum::<u32>() / 2)
     }
 
-    pub fn length(&self) -> f64 {
-        self.lengths.iter().sum()
+    pub fn parts(&self) -> (f64, u32) {
+        (self.lengths.iter().sum(), self.crossed.iter().sum::<u32>() / 2)
     }
 
     /// Begins a step that moves these ends, given as net and index. Returns the

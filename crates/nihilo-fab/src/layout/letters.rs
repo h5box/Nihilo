@@ -84,21 +84,19 @@ fn texts(d: &Design, l: &Layout, sides: &[Side; 2]) -> Vec<Label> {
                     None => Vec::new(),
                 };
                 let names = if pads.is_empty() { Names::Part(part) } else { Names::Pads(part, &pads) };
-                let centre = |i: &usize| at.apply((fp.pads[*i].x, fp.pads[*i].y));
-                let from: Vec<(f64, f64)> = if pads.is_empty() { vec![middle(d, at)] } else { pads.iter().map(centre).collect() };
-                let spots = |size| from.iter().flat_map(|p| field(*p, size, REACH_MM)).collect::<Vec<Spot>>();
+                let spots = |size| match &pads[..] {
+                    [] => {
+                        let plan = sides[at.layer.index()].plan(part).expect("the part is on this side");
+                        along((plan.min, plan.max), size, GAP_MM)
+                    }
+                    _ => pads.iter().flat_map(|i| field(at.apply((fp.pads[*i].x, fp.pads[*i].y)), size, REACH_MM)).collect(),
+                };
                 label.choices = choices(d, &t.text, &sides[0], Layer::Top, names, &spots);
             }
         }
         label
     };
     d.board.texts.iter().map(one).collect()
-}
-
-fn middle(d: &Design, p: &Placement) -> (f64, f64) {
-    let c = &d.footprint(p.part).courtyard;
-    let (a, b) = (p.apply((c.x0, c.y0)), p.apply((c.x1, c.y1)));
-    ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0)
 }
 
 fn designators(d: &Design, l: &Layout, sides: &[Side; 2]) -> Vec<Label> {
@@ -239,3 +237,6 @@ impl Assignment<'_> {
         false
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -90,14 +90,19 @@ impl<'m, 'd> Search<'m, 'd> {
         self.cast();
     }
 
-    /// The whole search. Patterns are given up if they do not fit.
+    /// The whole search. What does not fit at first gets a second chance, and
+    /// patterns are given up only then.
     pub fn run(&mut self, plan: &Plan) {
+        let again = Plan { hot: WARM, strict: (plan.strict.1 / 10.0, plan.strict.1), ..*plan };
         self.anneal(plan);
+        if self.settle(plan) {
+            return;
+        }
+        self.anneal(&again);
         if !self.settle(plan) && !self.arrays.is_empty() {
             self.dissolve();
-            let plan = Plan { hot: WARM, strict: (plan.strict.1 / 10.0, plan.strict.1), ..*plan };
-            self.anneal(&plan);
-            self.settle(&plan);
+            self.anneal(&again);
+            self.settle(plan);
         }
     }
 
