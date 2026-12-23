@@ -1,0 +1,172 @@
+//! Finds the code in an image and cuts it into blocks.
+//!
+//! What is found decides about speed only. Whatever stands at an address, a
+//! block that starts there does what the chip would do, and what no block covers
+//! is interpreted.
+
+use crate::rv32::{Isa, Kind, Op, decode};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Instructions that are always carried out one after the other, up to the
+/// budget. Never empty.
+#[derive(Clone, Debug)]
+pub struct Block {
+    pub start: u32,
+    pub ops: Vec<Op>,
+}
+
+impl Block {
+    pub fn end(&self) -> u32 {
+        self.start.wrapping_add(self.ops.iter().map(|o| o.length).sum())
+    }
+    /// The instructions with their addresses.
+    pub fn each(&self) -> impl Iterator<Item = (u32, Op)> {
+        self.ops.iter().scan(self.start, |at, op| {
+            let here = *at;
+            *at = at.wrapping_add(op.length);
+            Some((here, *op))
+        })
+    }
+}
+
+/// Cycles without wait states, and how often these come on top.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Cost {
+    pub cycles: u32,
+    pub waits: u32,
+}
+
+impl Cost {
+    /// By the table in `nh_cpu.h`. `taken` counts for branches only.
+    pub fn of(op: &Op, taken: bool) -> Cost {
+        let access = matches!(op.kind, Kind::Load { .. } | Kind::Store { .. });
+        let jump = matches!(op.kind, Kind::Jal | Kind::Jalr) || taken;
+        Cost { cycles: 1 + u32::from(access) + if jump { 2 } else { 0 }, waits: u32::from(op.length == 4) + u32::from(jump) }
+    }
+    pub fn plus(self, other: Cost) -> Cost {
+        Cost { cycles: self.cycles + other.cycles, waits: self.waits + other.waits }
+    }
+}
+
+/// The core may run ahead by so many cycles, with so many wait states.
+const AHEAD: u32 = 64;
+const WAITS: u32 = 3;
+
+/// Raises an event, so the interpreter carries it out.
+fn is_event(op: &Op) -> bool {
+    matches!(op.kind, Kind::Ecall | Kind::Ebreak | Kind::Mret | Kind::Wfi)
+}
+
+fn ends_block(op: &Op) -> bool {
+    matches!(op.kind, Kind::Jal | Kind::Jalr | Kind::Branch(_)) || is_event(op)
+}
+
+pub fn target(at: u32, op: &Op) -> Option<u32> {
+    matches!(op.kind, Kind::Jal | Kind::Branch(_)).then(|| at.wrapping_add_signed(op.imm))
+}
+
+/// Where the program goes on after an instruction without jumping. A call
+/// returns.
+fn next(at: u32, op: &Op) -> Option<u32> {
+    let leaves = op.kind == Kind::Mret || matches!(op.kind, Kind::Jal | Kind::Jalr) && op.rd == 0;
+    (!leaves).then(|| at.wrapping_add(op.length))
+}
+
+pub struct Finder<'a> {
+    pub image: &'a [u8],
+    pub base: u32,
+    pub isa: Isa,
+    ops: BTreeMap<u32, Op>,
+    starts: BTreeSet<u32>,
+}
+
+impl<'a> Finder<'a> {
+    pub fn new(image: &'a [u8], base: u32, isa: Isa) -> Self {
+        Finder { image, base, isa, ops: BTreeMap::new(), starts: BTreeSet::new() }
+    }
+
+    fn decode(&self, at: u32) -> Option<Op> {
+        let aligned = at % if self.isa.compressed { 2 } else { 4 } == 0;
+        let code = self.image.get(at.checked_sub(self.base)? as usize..)?;
+        if aligned { decode(code, self.isa) } else { None }
+    }
+
+    /// Everything that can be reached from `root` without a jump to an address
+    /// from a register.
+    pub fn follow(&mut self, root: u32) {
+        let mut roots = vec![root];
+        while let Some(mut at) = roots.pop() {
+            self.starts.insert(at);
+            while !self.ops.contains_key(&at) {
+                let Some(op) = self.decode(at) else { break };
+                self.ops.insert(at, op);
+                roots.extend(target(at, &op));
+                let Some(after) = next(at, &op) else { break };
+                if ends_block(&op) {
+                    roots.push(after);
+                    break;
+                }
+                at = after;
+            }
+        }
+    }
+
+    /// A function: every instruction in it, those behind a jump table too.
+    pub fn function(&mut self, start: u32, size: u32) {
+        let Some(offset) = start.checked_sub(self.base).filter(|o| (*o as usize) < self.image.len()) else { return };
+        self.follow(start);
+        let end = start + size.min(self.image.len() as u32 - offset);
+        let mut at = start;
+        while at < end {
+            if !self.ops.contains_key(&at) {
+                self.follow(at);
+            }
+            at += self.ops.get(&at).map_or(2, |op| op.length);
+        }
+    }
+
+    /// Words of the image that hold the address of an instruction: tables of a
+    /// `switch`, of handlers.
+    fn mark_addresses_in_data(&mut self) {
+        let words = self.image.chunks_exact(4).map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]]) & !1);
+        let found: Vec<u32> = words.filter(|w| self.ops.contains_key(w)).collect();
+        self.starts.extend(found);
+    }
+
+    /// The code in blocks, by address. No instruction inside of a block is the
+    /// start of another one.
+    pub fn blocks(mut self) -> Vec<Block> {
+        self.mark_addresses_in_data();
+        let mut left = self.starts.clone();
+        while let Some(start) = left.pop_first() {
+            if let Some(cut) = self.block(start).1 {
+                self.starts.insert(cut);
+                left.insert(cut);
+            }
+        }
+        self.starts.iter().map(|s| self.block(*s).0).filter(|b| !b.ops.is_empty()).collect()
+    }
+
+    /// The block at `start`, and the address at which it has to be cut because it
+    /// would take too long.
+    fn block(&self, start: u32) -> (Block, Option<u32>) {
+        let mut block = Block { start, ops: Vec::new() };
+        let mut cost = Cost::default();
+        let mut at = start;
+        while let Some(op) = self.ops.get(&at).filter(|op| !is_event(op)) {
+            if at != start && self.starts.contains(&at) {
+                break;
+            }
+            cost = cost.plus(Cost::of(op, matches!(op.kind, Kind::Branch(_))));
+            if cost.cycles + cost.waits * WAITS > AHEAD {
+                return (block, Some(at));
+            }
+            block.ops.push(*op);
+            at = at.wrapping_add(op.length);
+            if ends_block(op) {
+                break;
+            }
+        }
+        (block, None)
+    }
+}

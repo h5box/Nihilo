@@ -1,0 +1,214 @@
+#include "chip.h"
+
+#include <string.h>
+
+enum { MIE = 1 << 3, MPIE = 1 << 7 };
+enum { TIMER = 1 << 7, LINE = 1 << 11 };
+enum { FULL_SPEED_FS = 20833333 };
+
+static void arm(nh_part *p, chip *s) {
+    bool now = s->reset || (s->mstatus & MIE && s->pending & s->mie);
+    nh_wake_at(p, now ? nh_now(p) : s->tick);
+}
+
+static void enter(nh_part *p, chip *s, uint32_t cause, uint32_t value) {
+    trace(p, "trap", cause, s->cpu.pc, value);
+    s->mepc = s->cpu.pc;
+    s->mcause = cause;
+    s->mtval = value;
+    s->mstatus = s->mstatus & MIE ? MPIE : 0;
+    s->cpu.pc = s->mtvec & ~3u;
+}
+
+/* Only where registers are up to date. */
+static void interrupt(nh_part *p, chip *s) {
+    uint32_t due = s->pending & s->mie;
+    if (due && s->cpu.asleep)
+        nh_core_resume(p, 3 * NH_NS);
+    if (due && s->mstatus & MIE) {
+        enter(p, s, 0x80000000u | (due & LINE ? 11 : 7), 0);
+        nh_core_resume(p, 100 * NH_NS);
+    }
+}
+
+static void start(nh_part *p, chip *s) {
+    uint32_t starts = s->starts + 1;
+    memset(&s->mstatus, 0, sizeof *s - offsetof(chip, mstatus));
+    s->starts = starts;
+    s->tick = NH_NEVER;
+    s->cpu.pc = nh_firmware_of(p)->flash_base;
+    nh_core_clock(p, FULL_SPEED_FS, 1);
+    nh_core_resume(p, 0);
+    trace(p, "start", starts, 0, 0);
+}
+
+static void power(nh_part *p, void *state, bool on) {
+    if (on)
+        start(p, state);
+}
+
+static void wake(nh_part *p, void *state) {
+    chip *s = state;
+    if (s->reset)
+        start(p, s);
+    if (s->tick <= nh_now(p)) {
+        s->tick += s->timer_ns * NH_NS;
+        s->pending |= TIMER;
+    }
+    interrupt(p, s);
+    arm(p, s);
+}
+
+void chip_line(nh_part *p, chip *s) {
+    s->pending |= LINE;
+    interrupt(p, s);
+    arm(p, s);
+}
+
+uint8_t *test_chip_ram(void *state) {
+    return ((chip *)state)->ram;
+}
+
+static uint32_t get(nh_part *p, chip *s, uint32_t address) {
+    switch (address) {
+    case REG_NOW:
+        return (uint32_t)(nh_now(p) / NH_NS);
+    case REG_READY:
+        return nh_now(p) >= s->ready;
+    case REG_ACK:
+        return s->pending;
+    default:
+        nh_fault(p, "nothing to read at %08x", address);
+        return 0xdeadbeef;
+    }
+}
+
+uint32_t test_chip_read(nh_part *p, void *state, uint32_t address, int bytes) {
+    chip *s = state;
+    uint32_t value = 0;
+    if ((address & ~3u) == REG_SCRATCH)
+        value = s->scratch >> 8 * (address & 3); /* bits above the size are not cleared */
+    else
+        value = get(p, s, address);
+    trace(p, bytes == 4 ? "r4" : bytes == 2 ? "r2" : "r1", address, value, 0);
+    return value;
+}
+
+void test_chip_write(nh_part *p, void *state, uint32_t address, uint32_t value, int bytes) {
+    chip *s = state;
+    trace(p, bytes == 4 ? "w4" : bytes == 2 ? "w2" : "w1", address, value, 0);
+    if ((address & ~3u) == REG_SCRATCH) {
+        memcpy((uint8_t *)&s->scratch + (address & 3), &value, (size_t)bytes);
+        return;
+    }
+    switch (address) {
+    case REG_OUT:
+        say(p, &(uint8_t){(uint8_t)value}, 1);
+        break;
+    case REG_READY:
+        s->ready = nh_now(p) + value * NH_NS;
+        break;
+    case REG_TIMER:
+        s->timer_ns = value;
+        s->tick = value ? nh_now(p) + value * NH_NS : NH_NEVER;
+        break;
+    case REG_ACK:
+        s->pending &= ~((value & 1 ? TIMER : 0) | (value & 2 ? LINE : 0));
+        break;
+    case REG_SPEED:
+        nh_core_clock(p, (uint64_t)FULL_SPEED_FS * (value & 0xff), value >> 8 & 0xff);
+        break;
+    case REG_RESET:
+        s->reset = true;
+        break;
+    default:
+        nh_fault(p, address - FLASH_BASE < FLASH_SIZE ? "writing flash is not modelled" : "nothing to write to at %08x",
+                 address);
+    }
+    arm(p, s);
+}
+
+uint32_t test_chip_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t value, bool write) {
+    chip *s = state;
+    trace(p, op == NH_CSR_WRITE ? "csrw" : op == NH_CSR_SET ? "csrs" : "csrc", (uint32_t)csr, value, write);
+    uint32_t *r;
+    switch (csr) {
+    case 0x300:
+        r = &s->mstatus;
+        break;
+    case 0x304:
+        r = &s->mie;
+        break;
+    case 0x305:
+        r = &s->mtvec;
+        break;
+    case 0x340:
+        r = &s->mscratch;
+        break;
+    case 0x341:
+        r = &s->mepc;
+        break;
+    case 0x342:
+        r = &s->mcause;
+        break;
+    case 0x343:
+        r = &s->mtval;
+        break;
+    default:
+        nh_fault(p, "no control register %03x", csr);
+        return 0;
+    }
+    uint32_t old = *r;
+    if (write)
+        *r = op == NH_CSR_WRITE ? value : op == NH_CSR_SET ? old | value : old & ~value;
+    s->mstatus &= MIE | MPIE;
+    arm(p, s);
+    return old;
+}
+
+/* write() and exit(). RV32E has its numbers in t0. */
+static void system_call(nh_part *p, chip *s) {
+    uint32_t *x = s->cpu.x, number = x[17] ? x[17] : x[5];
+    s->cpu.pc += 4;
+    if (number == 64) {
+        const nh_firmware *f = nh_firmware_of(p);
+        const uint8_t *from = x[11] >= RAM_BASE ? s->ram + (x[11] - RAM_BASE) : f->flash + (x[11] - f->flash_base);
+        say(p, from, x[12]);
+        x[10] = x[12];
+    } else {
+        s->code = (int32_t)x[10];
+        s->finished = true;
+        s->cpu.asleep = 1;
+        s->tick = NH_NEVER;
+        s->mie = 0;
+    }
+}
+
+void test_chip_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) {
+    static const uint32_t cause[] = {
+        [NH_CPU_ECALL] = 11,          [NH_CPU_EBREAK] = 3,           [NH_CPU_ILLEGAL] = 2,
+        [NH_CPU_LOAD_MISALIGNED] = 4, [NH_CPU_STORE_MISALIGNED] = 6, [NH_CPU_BAD_FETCH] = 1,
+    };
+    chip *s = state;
+    if (event == NH_CPU_WFI) {
+        trace(p, "wfi", s->cpu.pc, 0, 0);
+        s->cpu.asleep = 1;
+    } else if (event == NH_CPU_MRET) {
+        trace(p, "mret", s->mepc, 0, 0);
+        s->cpu.pc = s->mepc;
+        s->mstatus = s->mstatus & MPIE ? MIE | MPIE : MPIE;
+    } else if (event == NH_CPU_ECALL && s->mtvec == 0) {
+        system_call(p, s);
+    } else if (s->mtvec == 0) {
+        nh_fault(p, "exception %u at %08x, %08x", cause[event], s->cpu.pc, arg);
+        s->finished = true;
+        s->cpu.asleep = 1;
+        s->tick = NH_NEVER;
+    } else {
+        enter(p, s, cause[event], arg);
+    }
+    interrupt(p, s);
+    arm(p, s);
+}
+
+const nh_model test_chip = {.name = "test_chip", .state_size = sizeof(chip), .power = power, .wake = wake};

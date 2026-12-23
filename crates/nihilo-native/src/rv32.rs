@@ -105,14 +105,6 @@ pub enum Kind {
     Wfi,
 }
 
-impl Kind {
-    /// The instruction after it is not, or not always, the next one.
-    pub fn ends_block(self) -> bool {
-        use Kind::*;
-        matches!(self, Jal | Jalr | Branch(_) | Ecall | Ebreak | Mret | Wfi)
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Op {
     pub kind: Kind,
