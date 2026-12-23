@@ -1,0 +1,193 @@
+"""Puts enclosures together out of their STEP files, with a board, parts, cables and screws
+of its own making, and prints what is wrong with each and what it measured."""
+import json, math, os
+from bodies import Item, TOUCH, cylinder, plugs, printable, read, rounded, run, swept
+
+AIR = 0.15
+
+
+def judge(case):
+    d = json.load(open(os.path.join(case, "device.json")))
+    wrong, found = [], {"case": os.path.basename(case)}
+    solids = {s["name"]: read(case, s, wrong.append) for s in d["solids"]}
+    if None in solids.values():
+        return {**found, "wrong": wrong}
+    base, lid = solids["base"], solids["lid"]
+    plungers = {n[len("button-"):]: s for n, s in solids.items() if n.startswith("button-")}
+    printed = list(solids.values())
+    items = [Item(d, p) for p in d["parts"]]
+    t, spec = d["thickness"], d["case"]
+    top, bottom = lid.high[2], base.low[2]
+
+    def apart(a, b, what=""):
+        v = a.common(b)
+        if v > TOUCH:
+            wrong.append(f"{a.name} and {b.name} share {v:.3f} mm3{what}")
+
+    # Outside and inside have the sizes of the contract.
+    size = [max(s.high[i] for s in (base, lid)) - min(s.low[i] for s in (base, lid)) for i in range(3)]
+    if max(abs(a - b) for a, b in zip(size, d["outer"])) > 1e-4:
+        wrong.append(f"{size} outside, outer_mm says {d['outer']}")
+    above, below = d["stack"]
+    if abs(base.high[2]) > 1e-6 or abs(lid.low[2]) > 1e-6:
+        wrong.append("base and lid do not meet at the surface of the board")
+    if abs(top - (above + spec["above"] + spec["wall"])) > 1e-6 or abs(bottom + t + spec["below"] + spec["wall"]) > 1e-6:
+        wrong.append(f"floor at {bottom}, lid at {top}")
+    plan = d["width"] * d["height"]
+    for name, body, z in (("floor", base, bottom + spec["wall"]), ("lid", lid, top - spec["wall"])):
+        if body.levels().get(round(z, 6), 0) < 0.35 * plan:
+            wrong.append(f"the {name} has no inner face at {z}")
+
+    # The board goes in from above and leaves its gap all round, the lid goes on over it.
+    w, h, r, g = d["width"], d["height"], d["corner"], spec["gap"]
+    slab = lambda by, name: rounded(-by, -by, w + by, h + by, r + by, -t, 0, name)
+    apart(swept(slab(g - 0.02, "the board"), True), base)
+    apart(swept(slab(g - 0.02, "the board").moved(z=-1e-3), False), lid)
+    # Pushed to any side by a little more than the gap, it meets a wall along much of that side.
+    inner = slab(g - 0.02, "")
+    for half, up in ((base, 0), (lid, t)):
+        inside = inner.moved(z=up).common(half)
+        for x, y, side in ((0.1, 0, h), (-0.1, 0, h), (0, 0.1, w), (0, -0.1, w)):
+            if inner.moved(x, y, up).common(half) - inside < 0.2 * 0.08 * side * t:
+                wrong.append(f"a wall of the {half.name} is farther from the board than the gap")
+    for i in items:
+        for b in i.blocks(AIR):
+            apart(swept(b, True), base, " on the way in")
+            apart(swept(b, False), lid, " when the lid comes")
+
+    screws(d, base, lid, wrong, found)
+    plugs(d, items, printed, wrong)
+    lids(d, items, base, lid, wrong, found)
+    for i in items:
+        press(i, plungers, items, base, lid, wrong)
+    if plungers:
+        wrong.append(f"plungers without a button: {sorted(plungers)}")
+
+    longest = 0.0
+    for s in printed:
+        on_its_top = s is lid or s.name in d["upside_down"]
+        faults, bridge = printable(s.mesh, on_its_top, float(os.environ.get("NIHILO_PIXEL", 0.1)))
+        longest = max(longest, bridge)
+        wrong += [f"{s.name} cannot be printed: {f}" for f in faults]
+    found["bridge"] = longest
+    found["errors"] = [max(s.error[k] for s in printed) for k in (0, 1)]
+    return {**found, "wrong": wrong}
+
+
+def screws(d, base, lid, wrong, found):
+    s, t = d["screws"], d["thickness"]
+    if s["count"] != len(d["holes"]):
+        wrong.append(f"{s['count']} screws for {len(d['holes'])} holes")
+    # The head bears on the lowest level face around the hole that is not the floor.
+    wide, high = s["head"]
+    for h in d["holes"]:
+        at = (h["x"], h["y"])
+        seat = seat_of(base, at, wide / 2)
+        if seat is None:
+            wrong.append(f"no seat for a screw head at {at}")
+            continue
+        head = cylinder(*at, wide / 2, seat - high, seat, "a screw head")
+        shaft = cylinder(*at, h["thread"] / 2, seat, seat + s["length"], "a screw")
+        if head.low[2] < base.low[2] - 1e-6:
+            wrong.append(f"the screw head stands {base.low[2] - head.low[2]:.2f} out of the floor")
+        for part in (head, shaft):
+            v = swept(part, False).common(base)
+            if v > TOUCH:
+                wrong.append(f"{part.name} shares {v:.3f} mm3 with the base on its way in")
+        if head.moved(z=0.3).common(base) < 0.3 * 0.5:
+            wrong.append("the screw head has nothing to press on")
+        if h["drill"] <= h["thread"]:
+            wrong.append("the screw does not go through the board")
+        # In the lid it cuts its thread: a tube between pilot hole and thread.
+        ring = math.pi / 4 * (1 - 0.84 ** 2) * h["thread"] ** 2
+        grip = shaft.common(lid) / ring
+        found.setdefault("grip", []).append(round(grip / h["thread"], 2))
+        if grip < 0.99 * h["thread"]:
+            wrong.append(f"the screw holds in only {grip:.2f} mm")
+        core = cylinder(*at, 0.42 * h["thread"] - 0.01, seat, seat + s["length"] + 0.2, "the core of a screw")
+        if core.hits(lid):
+            wrong.append("the screw ends on the ground of its hole")
+        if shaft.high[2] > lid.high[2] - 0.8:
+            wrong.append("the screw comes out of the lid")
+        # Standoff and post hold the board between them.
+        for body, low, high in ((base, -t - 0.1, -t), (lid, 0, 0.1)):
+            inner, outer = h["drill"] / 2 + 0.2, h["keepout"] / 2
+            full = math.pi * (outer ** 2 - inner ** 2) * 0.1
+            held = cylinder(*at, outer, low, high).common(body)
+            if held < 0.6 * full:
+                wrong.append(f"the {body.name} holds the board with {held / full:.0%} of a ring")
+
+
+def seat_of(base, at, wide):
+    """Height of the level face that stops a disc which rises from below the floor."""
+    levels = sorted(base.levels())
+    for low, high in zip(levels, levels[1:]):
+        if cylinder(*at, wide, low - 1, (low + high) / 2).hits(base):
+            return low if low > levels[0] else None
+    return None
+
+
+def lids(d, items, base, lid, wrong, found):
+    for i in items:
+        half, face = (base, base.low[2]) if i.below else (lid, lid.high[2])
+        outside = abs(face - i.z(0))
+        for o in i.p["openings"]:
+            if o["kind"] == "plug" and i.faces(o):
+                continue
+            (x, y, z), (a, b) = o["at"], o["size"]
+            if o["kind"] in ("window", "plug"):
+                sight = i.box((x, y), (a - 0.01, b - 0.01), min(z, outside) - 0.01, outside + 5, 0, f"the view of {i.name}")
+                if sight.hits(half):
+                    wrong.append(f"{half.name} covers {sight.common(half):.2f} mm3 of {sight.name}")
+                if not i.box((x, y), (a + 1.7, b + 1.7), outside - 0.5, outside - 0.4).hits(half):
+                    wrong.append(f"the hole over {i.name} is larger than it has to be")
+            else:
+                r = min(a, b) / 2
+                c = i.at(x, y)
+                low, high = sorted((i.z(outside - d["case"]["wall"]), i.z(outside)))
+                way = cylinder(*c, r - 0.01, low, high) if o["kind"] != "vent" else i.box((x, y), (a, b), outside - d["case"]["wall"], outside)
+                share = 1 - way.common(half) / way.volume()
+                least = {"button": 1 - 1e-6, "light": 0.5, "vent": 0.25, "sound": 0.1}[o["kind"]]
+                found.setdefault(o["kind"], []).append(round(share, 2))
+                if share < least:
+                    wrong.append(f"only {share:.0%} of the {o['kind']} of {i.name} is open")
+
+
+def press(i, plungers, items, base, lid, wrong):
+    half, inwards = (base, 1) if i.below else (lid, -1)
+    face = base.low[2] if i.below else lid.high[2]
+    for o in i.openings("button"):
+        height = abs(face - i.z(0)) - o["at"][2]
+        p = plungers.pop(i.p["refdes"], None)
+        if (p is not None) != (height > 1):
+            wrong.append(f"{i.name} lies {height:.2f} deep and has {'a' if p else 'no'} plunger")
+        if p is None:
+            continue
+        inner, outer = (p.high[2], p.low[2]) if i.below else (p.low[2], p.high[2])
+        top = i.z(o["at"][2])
+        if abs(abs(inner - top) - 0.2) > 1e-4:
+            wrong.append(f"the plunger of {i.name} is {abs(inner - top):.3f} from its button")
+        stands_out = (outer - face) * -inwards
+        if abs(stands_out - (0 if i.below else 1)) > 1e-4:
+            wrong.append(f"the plunger of {i.name} stands {stands_out:.2f} out")
+        c = i.at(*o["at"][:2])
+        tip = sorted((inner, inner - inwards * 0.05))
+        if cylinder(*c, 0.9, *tip).common(p) < 0.99 * math.pi * 0.81 * 0.05:
+            wrong.append(f"the plunger of {i.name} does not cover the button")
+        others = [half] + [b for j in items if j is not i for b in j.blocks()] + [q for q in plungers.values()]
+        for by in (0.0, 0.3, 0.6):
+            for other in others:
+                if p.moved(z=inwards * by).hits(other):
+                    wrong.append(f"the plunger of {i.name} meets {other.name} after {by} mm")
+        # It comes from inside and cannot leave outwards, however it is pushed in its hole.
+        for x, y in ((0, 0), (0.2, 0), (-0.2, 0), (0, 0.2), (0, -0.2)):
+            if not p.moved(x, y, -inwards * 0.2).hits(half):
+                wrong.append(f"the plunger of {i.name} falls out")
+        for k in range(1, 12):
+            if p.moved(z=inwards * k).hits(half):
+                wrong.append(f"the plunger of {i.name} does not go into its hole")
+                break
+
+
+if __name__ == "__main__":
+    run(judge)

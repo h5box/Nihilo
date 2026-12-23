@@ -2,9 +2,12 @@
 //! is also how it is printed; its side faces are planes and cylinders.
 
 mod boundary;
+mod device;
 mod enclosure;
+mod half;
 mod jig;
 mod mesh;
+mod print;
 mod solid;
 mod step;
 
