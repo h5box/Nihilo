@@ -46,6 +46,9 @@ pub struct Stop {
 
 /// So many moments are tried.
 const TRIES: usize = 6;
+/// And each so many times: the supply lasts a little longer or shorter with what the device
+/// does meanwhile, and a bit is over in a few microseconds.
+const AIMS: usize = 5;
 /// Any longer and the line would be low for another reason.
 const LOOK: f64 = 0.5e-3;
 
@@ -63,13 +66,14 @@ fn find(stand: &Stand, surface: &Surface, out: &[(f64, Move)], traffic: &[Wave])
         let (Some(about), _) = lasts(0.0, LONGEST)? else { continue };
         let moments: Vec<(u8, f64)> = holds(bus, traffic).into_iter().filter(|(_, t)| *t > about + LOOK).collect();
         for (address, moment) in moments.iter().step_by(moments.len().div_ceil(TRIES).max(1)) {
-            // How long it lasts depends a little on what the device does meanwhile.
-            let (Some(after), _) = lasts(moment - about, about + 2.0 * LOOK)? else { continue };
-            let at = moment - after;
-            let (Some(after), waves) = lasts(at, after + 2.0 * LOOK)? else { continue };
-            let last = |net: NetId| waves.iter().find(|w| w.net == net).and_then(|w| w.points.last()).map_or(0.0, |p| p.1);
-            if last(bus.sda) < 0.3 * last(net) && last(bus.scl) > 0.7 * last(net) {
-                return Ok(Some(Stop { mcu, address: *address, at, after }));
+            let mut at = moment - about;
+            for _ in 0..AIMS {
+                let (Some(after), waves) = lasts(at, about + 2.0 * LOOK)? else { break };
+                let last = |net: NetId| waves.iter().find(|w| w.net == net).and_then(|w| w.points.last()).map_or(0.0, |p| p.1);
+                if last(bus.sda) < 0.3 * last(net) && last(bus.scl) > 0.7 * last(net) {
+                    return Ok(Some(Stop { mcu, address: *address, at, after }));
+                }
+                at = moment - after;
             }
         }
     }
