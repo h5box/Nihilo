@@ -782,10 +782,10 @@ impl<'p> Elab<'p> {
         Ok(())
     }
 
-    /// Left and right ends of a two-terminal part inside a chain.
+    /// Left and right ends of a part inside a chain. One with a single pin is like a net.
     fn through(&self, part: usize, span: &Span) -> Result<(Conn, Conn), Diag> {
         let def = &self.parts[part].template.def;
-        match def.through {
+        match def.through.or((def.pins.len() == 1).then_some((0, 0))) {
             Some((l, r)) => Ok((Conn::Wire(self.pin_terminal(part, l)), Conn::Wire(self.pin_terminal(part, r)))),
             None => {
                 let two = if let [a, b] = &def.pins[..] {

@@ -26,7 +26,7 @@ pub fn wires(d: &Design, l: &Layout, f: Option<&Firmware>, notes: &mut Vec<Diag>
         notes.push(Diag::note("Q008", format!("no contact gets to {}: {what}", d.nets[net].name)).help(help));
     }
     if nets.first() != Some(&d.ground) {
-        let help = "add a test point: `tp: TestPoint` on the solder side and `tp.P -- GND`";
+        let help = "add a test point on the solder side: `GND -- tp: TestPoint` and `place tp bottom`";
         notes.push(Diag::warning("Q001", "no contact reaches ground: the jig can measure nothing and feed nothing").help(help));
         nets.clear();
     }

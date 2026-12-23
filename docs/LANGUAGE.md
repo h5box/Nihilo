@@ -108,8 +108,8 @@ error, always. Every device needs exactly one `ground` net.
 
 **What can end a wire:** a net; `part.PIN`; `part.port` or `part.port.role`; a
 part with an obvious way through it (resistor, capacitor, diode, LED, switch), in
-the direction the package defines (anode to cathode); a module's port as
-`module.port`; or a microcontroller function.
+the direction the package defines (anode to cathode); a part with a single pin, as in
+`V3V3 -- tp: TestPoint`; a module's port as `module.port`; or a microcontroller function.
 
 **Microcontroller functions.** `mcu.i2c(bus)` asks for *some* I2C peripheral and
 calls it `bus`. The compiler picks pins and peripherals so that everything fits,

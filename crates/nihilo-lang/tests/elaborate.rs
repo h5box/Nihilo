@@ -66,6 +66,16 @@ fn device(body: &str) -> String {
 const MCU: &str = "mcu: Tiny\nV3 -- mcu.VDD\nGND -- mcu.VSS\n";
 
 #[test]
+fn a_part_with_one_pin_is_a_link_like_a_net() {
+    let d = design(&device("V5 -- p5: TestPoint\npm: TestPoint -- r: Res(1k)\nr -- GND\nV3 -- p3: TestPoint -- s: Res(1k) -- GND"));
+    let nets = |path: &str| &d.parts[d.part_by_path(path).unwrap()].pins;
+    let [v3, v5] = ["V3", "V5"].map(|name| d.net_by_name(name));
+    assert_eq!((nets("p5"), nets("p3"), nets("s")), (&vec![v5], &vec![v3], &vec![v3, Some(d.ground)]));
+    assert_eq!((nets("pm")[0], nets("r")[1]), (nets("r")[0], Some(d.ground)));
+    assert!(nets("pm")[0].is_some_and(|n| d.nets[n].kind == NetKind::Signal));
+}
+
+#[test]
 fn chain_wires_through_a_resistor() {
     let d = design(&device(&format!("{MCU} mcu.out(led) -- r: Res(1k) -- GND")));
     let r = d.part_by_path("r").unwrap();

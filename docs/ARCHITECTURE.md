@@ -514,8 +514,8 @@ of simulations:
 
 1. **Candidates.** Everything the contacts allow, against ground, and everything a person or
    a terminal can follow of the scenarios with one device: texts that arrive (`{}` where a
-   number stands), a button pressed, hot air on a sensor, lights, displays and sounders before
-   and after, and whether connectors and other big parts are there (`fitted`): of a connector
+   number stands), a command typed, a button pressed, hot air on a sensor, lights, displays and
+   sounders before and after, and whether connectors and other big parts are there (`fitted`): of a connector
    the jig feels nothing. From a scenario with several devices comes one line that the first sends and
    what the second makes of it. Texts that the source forbids fail the board at any time.
 2. **Limits.** Good boards differ in every value of every part (`plan/spread.rs` has the
@@ -570,7 +570,8 @@ there. For these runs
   people answer as soon as it is so. Every question has one check. It asks for what is not as
   it was before the act, at the pace of a person: a light is watched for 2 s, for it may
   flash, and one that goes out with the finger is watched while the button stays down for
-  1.5 s. Of a tone people hear that it is there. That it has stopped is measured on the net
+  1.5 s. What a command brings has to be there still 3 to 5 s later, or nobody is asked about
+  it: people read the question first. Of a tone people hear that it is there. That it has stopped is measured on the net
   where the chip makes it: direct current through a sounder is silent.
 
 `test/plan.json` is the plan with everything `test/test.py` tells the operator: names of nets,

@@ -154,8 +154,8 @@ wire, as in `mcu.i2c(bus).sda`.
 
 ### E043 - It has no way through
 
-Only parts with two obvious ends can be a link of a chain. For others name the pin or
-port: `mcu.VDD`, `usb.vbus`.
+Only parts with two obvious ends, or with a single pin, can be a link of a chain. For
+others name the pin or port: `mcu.VDD`, `usb.vbus`.
 
 ### E044 - Real and simulated parts got mixed up
 
@@ -1028,8 +1028,8 @@ much as parts may, and one for every mistake an assembly line can make.
 ### Q001 - No contact reaches ground
 
 The jig touches test points and round plated holes. None of them is on ground, so it can
-measure nothing and feed nothing, and the test is empty. Add a test point (`tp: TestPoint`
-with `tp.P -- GND`), or leave `test-points auto` on, which does it for you.
+measure nothing and feed nothing, and the test is empty. Add a test point
+(`GND -- tp: TestPoint`), or leave `test-points auto` on, which does it for you.
 
 ### Q002 - A supply cannot be fed
 
@@ -1069,6 +1069,11 @@ find is in the coverage as not found.
 
 One board may take the operator less than a minute. This step finds mistakes that no other
 finds, as many as the message says, but fewer for each second than those that are in.
+
+Most of the time goes into what a person does: hot air on a sensor alone takes 8 s. A command
+in the firmware that starts the same alarm, and a scenario that sends it, make room for other
+steps. What it starts has to last a few seconds, or until a button is pressed: the operator
+reads the question before he listens.
 
 ### Q007 - A good board fails
 
