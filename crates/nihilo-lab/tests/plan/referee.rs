@@ -1,0 +1,362 @@
+//! A second opinion on what the test finds. The damage is done to source text, not
+//! to a design, and the plan is followed by a judge that shares nothing with the
+//! simulated jig but the simulator below it.
+
+use nihilo_ir::*;
+use nihilo_lang::{Package, Project, compile};
+use nihilo_native::{Firmware, Injection, Session, SessionOptions, build_with};
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+use std::fmt::Write;
+
+const BLOB: &str = "package \"1.0.0\"\nbrief \"Solder where none should be\"\npart Blob {\n class harness\n brief \"A blob\"\n \
+                    pin 1 A passive\n pin 2 B passive\n through A B\n model { resistor r A B ohms 0.05ohm }\n}\n";
+
+/// The board with everything the compiler added, as one flat source without any
+/// module or function, and with one mistake in it.
+pub fn source(d: &Design, serial: Option<SerialPort>, fault: Option<Fault>) -> String {
+    let mut nets: Vec<Vec<Option<NetId>>> = d.parts.iter().map(|p| p.pins.clone()).collect();
+    let mut solder = Vec::new();
+    match fault {
+        Some(Fault::Missing { part }) => nets[part].fill(None),
+        Some(Fault::Open { pin }) => nets[pin.part][pin.pin] = None,
+        Some(Fault::Reversed { part }) => {
+            let old = nets[part].clone();
+            nets[part].fill(None);
+            for (pin, to) in half_turn(d.footprint(part).name.as_str(), d.def(part).pins.len()) {
+                nets[part][pin] = to.and_then(|t| old[t]);
+            }
+        }
+        Some(Fault::Bridge { a, b }) => solder = vec![a, b],
+        None => {}
+    }
+    let mut s = String::from("use test/blob\nuse world/terminal\n");
+    let mut packages: Vec<&str> = d.real_parts().map(|(id, _)| d.def(id).package.as_str()).collect();
+    packages.sort();
+    packages.dedup();
+    packages.iter().for_each(|p| writeln!(s, "use {p}").unwrap());
+    writeln!(s, "device Copy {{\n brief \"flat\"").unwrap();
+    for (i, n) in d.nets.iter().enumerate() {
+        let kind = match (n.kind, n.volts) {
+            (NetKind::Ground, _) => " ground".to_string(),
+            (NetKind::Power, Some(v)) => format!(" {v}V"),
+            _ => String::new(),
+        };
+        writeln!(s, " net n{i}{kind}").unwrap();
+    }
+    for (id, _) in d.real_parts().filter(|(id, _)| nets[*id].iter().any(Option::is_some) || solder.iter().any(|r| r.part == *id)) {
+        writeln!(s, " p{id}: {}{}", d.def(id).name, arguments(d, id)).unwrap();
+        for (pin, net) in nets[id].iter().enumerate() {
+            if let Some(net) = net {
+                writeln!(s, " p{id}.{} -- n{net}", d.def(id).pins[pin].name).unwrap();
+            }
+        }
+    }
+    writeln!(s, " harness {{").unwrap();
+    if let [a, b] = solder[..] {
+        let pin = |r: PinRef| format!("p{}.{}", r.part, d.def(r.part).pins[r.pin].name);
+        writeln!(s, "  {} -- blob: Blob -- {}", pin(a), pin(b)).unwrap();
+    }
+    if let Some(port) = serial {
+        let (tx, rx, gnd) = (port.tx, port.rx, d.ground);
+        writeln!(s, "  term: Terminal({}baud)\n  term.RX -- n{tx}\n  term.TX -- n{rx}\n  term.GND -- n{gnd}", port.baud).unwrap();
+    }
+    writeln!(s, " }}\n board {{ size 100mm x 100mm; test-points none }}\n}}").unwrap();
+    s
+}
+
+fn arguments(d: &Design, id: PartId) -> String {
+    let p = &d.parts[id];
+    let mpn = &p.source.mpn;
+    match (d.def(id).class, p.value) {
+        (PartClass::Resistor, Some(v)) => format!("({}, mpn: \"{mpn}\")", v.value),
+        (PartClass::Capacitor, Some(v)) => format!("({:e}F, mpn: \"{mpn}\")", v.value),
+        (PartClass::Led, _) => format!("({})", p.options["color"]),
+        _ => String::new(),
+    }
+}
+
+/// Which pin's pad each pin stands on after half a turn, pins counted from 0.
+fn half_turn(footprint: &str, pins: usize) -> Vec<(usize, Option<usize>)> {
+    let table: &[(usize, Option<usize>)] = match footprint {
+        // Leads 1 2 3 on one side, 4 5 on the other: 1 lands on 4, 3 on 5, 2 on nothing.
+        "SOT-23-5" | "SOT-23-5-TI" => &[(0, Some(3)), (1, None), (2, Some(4)), (3, Some(0)), (4, Some(2))],
+        "DFN-4" => &[(0, Some(2)), (1, Some(3)), (2, Some(0)), (3, Some(1))],
+        "TSSOP-20" => return (0..20).map(|n| (n, Some((n + 10) % 20))).collect(),
+        _ if pins == 2 => &[(0, Some(1)), (1, Some(0))],
+        other => panic!("nobody has written down what half a turn does to {other} with {pins} pins"),
+    };
+    table.to_vec()
+}
+
+/// The standard packages without their demands: the compiler must not repair what
+/// was damaged.
+fn undemanding(p: &Project) -> Project {
+    let mut p = p.clone();
+    let paths: Vec<String> = p.registry.paths().map(str::to_string).collect();
+    for path in paths {
+        let mut package = p.registry.get(&path).unwrap().clone();
+        let text = package.text("package.nhl").unwrap();
+        let without: Vec<&str> = text.lines().filter(|l| !l.trim_start().starts_with("need ")).collect();
+        let text = without.join("\n").replace(" required", "");
+        package.files.insert("package.nhl".into(), Cow::Owned(text.into_bytes()));
+        p.registry.insert(package);
+    }
+    let files = BTreeMap::from([("package.nhl".to_string(), Cow::Borrowed(BLOB.as_bytes()))]);
+    p.registry.insert(Package { path: "test/blob".into(), files });
+    p
+}
+
+/// The first step that the damaged board fails.
+pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: Option<&Firmware>, fault: Option<Fault>) -> Option<usize> {
+    let mut p = undemanding(p);
+    let text = source(d, plan.serial, fault);
+    p.overlay.insert(p.manifest.device.hardware.clone(), text.clone());
+    let compiled = compile(&p);
+    let copy = compiled.design.unwrap_or_else(|| panic!("{:?}\n{text}", compiled.diags));
+    let added: Vec<&str> = copy.parts.iter().filter(|p| p.inferred.is_some()).map(|p| p.path.as_str()).collect();
+    assert!(added.is_empty(), "the compiler repaired the board: {added:?}");
+    let image = build_with(&p, &copy, f).unwrap_or_else(|e| panic!("{e:?}\n{text}"));
+    let s = Session::start(&image, &copy, &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None }).unwrap();
+    let mut judge = Judge { s, d: &copy, serial: plan.serial, amps: None, limit: 0.0, read: 0 };
+    if copy.mcu().is_some() {
+        judge.s.hold_core(None, true).unwrap();
+    }
+    if let Some(t) = copy.part_by_path("term") {
+        judge.s.stimulus(None, t, "connected", 0.0, 0.0).unwrap();
+    }
+    let rest = judge.s.snapshot().unwrap();
+    plan.steps.iter().position(|step| {
+        if matches!(step.action, TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. }) {
+            judge.s.restore(&rest).unwrap();
+        } else if judge.amps.is_none() {
+            judge.s.restore(&rest).unwrap();
+            judge.amps = Some(0.0);
+        }
+        !judge.passes(&step.action)
+    })
+}
+
+struct Judge<'a> {
+    s: Session,
+    d: &'a Design,
+    serial: Option<SerialPort>,
+    /// Supply current of the last look, once the board has power.
+    amps: Option<f64>,
+    limit: f64,
+    read: usize,
+}
+
+impl Judge<'_> {
+    fn net(&self, of_the_good_one: NetId) -> NetId {
+        self.d.net_by_name(&format!("n{of_the_good_one}")).unwrap()
+    }
+    fn part(&self, of_the_good_one: PartId) -> Option<PartId> {
+        self.d.part_by_path(&format!("p{of_the_good_one}"))
+    }
+    fn wait(&mut self, seconds: f64) {
+        self.s.run_until(self.s.now() + seconds).unwrap();
+    }
+    /// Everything on average over `seconds`.
+    fn watch(&mut self, seconds: f64) -> NodeReport {
+        self.s.reset_stats().unwrap();
+        self.wait(seconds);
+        self.s.report().unwrap().remove(0)
+    }
+    fn feed(&mut self, net: NetId, volts: f64, ohms: f64) {
+        self.s.inject(None, net, Injection::Source { volts, ohms }).unwrap();
+    }
+    fn heard(&mut self) -> String {
+        self.s.report().unwrap().remove(0).consoles.remove("term").unwrap_or_default()
+    }
+
+    fn passes(&mut self, action: &TestAction) -> bool {
+        let within = |v: f64, min: f64, max: f64| (min..=max).contains(&v);
+        match action {
+            TestAction::MeasureOhms { from, min, max, .. } => {
+                let net = self.net(*from);
+                self.feed(net, 0.2, 1000.0);
+                self.wait(1.5);
+                let v = self.s.volts(0, net).unwrap();
+                let ohms = 1000.0 * v / (0.2 - v).max(1e-12);
+                // A meter shows no number at all beyond some megohms.
+                if ohms > 5e6 { *max >= OPEN_OHMS } else { within(ohms, *min, *max) }
+            }
+            TestAction::MeasureFarads { net, min, max } => {
+                let net = self.net(*net);
+                self.feed(net, 0.2, 1000.0);
+                let (mut curve, mut step) = (vec![(0.0, 0.0)], 1e-6);
+                while curve.last().unwrap().0 < 1.0 {
+                    self.wait(step);
+                    curve.push((curve.last().unwrap().0 + step, self.s.volts(0, net).unwrap()));
+                    step = (step * 1.1).min(0.01);
+                }
+                let end = curve.last().unwrap().1;
+                let half = curve.windows(2).find(|w| w[1].1 >= end / 2.0).unwrap();
+                let t = half[0].0 + (half[1].0 - half[0].0) * (end / 2.0 - half[0].1) / (half[1].1 - half[0].1).max(1e-12);
+                // The source and the board side by side, seen by the capacitor.
+                let ohms = 1000.0 * end / 0.2;
+                within(t / std::f64::consts::LN_2 / ohms, *min, *max)
+            }
+            TestAction::Power { net, volts, limit_amps } => {
+                let net = self.net(*net);
+                self.limit += limit_amps;
+                if let Some(t) = self.d.part_by_path("term") {
+                    self.s.stimulus(None, t, "connected", 1.0, 0.0).unwrap();
+                }
+                // As much as the limit lets through, corrected every 20 us.
+                for _ in 0..5000 {
+                    let missing = volts - self.s.volts(0, net).unwrap();
+                    self.feed(net, *volts, (missing / limit_amps).max(0.1));
+                    if missing / limit_amps < 0.1 {
+                        return true;
+                    }
+                    self.wait(20e-6);
+                }
+                false
+            }
+            TestAction::MeasureVolts { net, min, max } => {
+                let net = self.net(*net);
+                let r = self.watch(0.5);
+                r.supply.avg_amps <= self.limit && within(r.nets[net].avg_volts, *min, *max)
+            }
+            TestAction::MeasureSupplyAmps { min, max } => {
+                let amps = self.watch(0.5).supply.avg_amps;
+                amps <= self.limit && within(amps, *min, *max)
+            }
+            TestAction::Flash { net, .. } => self.flash(self.net(*net)),
+            TestAction::Expect { text, within_seconds, numbers, never } => {
+                let end = self.s.now() + within_seconds;
+                loop {
+                    self.wait(0.01);
+                    let all = self.heard();
+                    if never.iter().any(|n| all.contains(n.as_str())) {
+                        return false;
+                    }
+                    if let Some((found, len)) = read(text, &all[self.read..]) {
+                        self.read += len;
+                        return numbers.is_empty() || found.iter().zip(numbers).all(|(v, r)| r.contains(*v));
+                    }
+                    if self.s.now() > end {
+                        return false;
+                    }
+                }
+            }
+            TestAction::Send { text } => {
+                let t = self.d.part_by_path("term").unwrap();
+                self.s.send(None, t, format!("{text}\n").as_bytes()).unwrap();
+                true
+            }
+            TestAction::Operator { acts, sees, .. } => {
+                let start = self.s.snapshot().unwrap();
+                let fine = sees.iter().all(|e| {
+                    self.s.restore(&start).unwrap();
+                    self.sees(acts, e)
+                });
+                self.s.restore(&start).unwrap();
+                self.act(acts);
+                let end = sees.iter().map(|e| times(e).1).fold(0.1, f64::max);
+                fine && self.watch(end).supply.avg_amps <= self.limit
+            }
+        }
+    }
+
+    /// The chip has its supply, and the tool can pull its line down and let it up.
+    fn flash(&mut self, net: NetId) -> bool {
+        self.wait(1e-3);
+        let Some(mcu) = self.d.mcu() else { return false };
+        let pin = |name: &str| self.d.net_of(mcu, name);
+        let (Some(vdd), Some(vss), Some(line)) = (pin("VDD"), pin("VSS"), pin("PD1")) else { return false };
+        let vdd = self.s.volts(0, vdd).unwrap();
+        if vss != self.d.ground || line != net || vdd < 2.7 {
+            return false;
+        }
+        self.feed(net, 0.0, 50.0);
+        self.wait(3e-6);
+        let low = self.s.volts(0, net).unwrap();
+        self.feed(net, vdd, 1000.0);
+        self.wait(3e-6);
+        let high = self.s.volts(0, net).unwrap();
+        self.s.inject(None, net, Injection::None).unwrap();
+        self.s.hold_core(None, false).unwrap();
+        low < 0.3 * vdd && high > 0.7 * vdd
+    }
+
+    /// Does all acts at once: in the plan they start together.
+    fn act(&mut self, acts: &[(f64, Action)]) {
+        for (at, a) in acts {
+            assert_eq!(*at, 0.0);
+            match a {
+                Action::Set { part, stimulus, value, over } => {
+                    if let Some(p) = self.part(*part) {
+                        self.s.stimulus(None, p, stimulus, *value, *over).unwrap();
+                    }
+                }
+                Action::Pulse { part, stimulus, value, hold } => {
+                    if let Some(p) = self.part(*part) {
+                        self.s.pulse(None, p, stimulus, *value, *hold).unwrap();
+                    }
+                }
+                other => panic!("no plan does {other:?}"),
+            }
+        }
+    }
+
+    fn sees(&mut self, acts: &[(f64, Action)], e: &Expectation) -> bool {
+        self.act(acts);
+        let (from, to) = times(e);
+        self.wait(from.max(1e-6));
+        let r = self.watch(to - from);
+        match e {
+            // A part that is missing takes nothing.
+            Expectation::Amps { part, range, .. } => range.contains(self.part(*part).map_or(0.0, |p| r.parts[p].avg_amps)),
+            Expectation::Frequency { net, range, .. } => {
+                let edges = self.net(*net);
+                range.contains(r.nets[edges].edges as f64 / 2.0 / (to - from))
+            }
+            Expectation::Lit { part, range, .. } => {
+                let frame = self.part(*part).and_then(|p| r.frames.iter().rev().find(|f| f.part == p));
+                let pixels = frame.and_then(|f| Some(f.bytes()?.chunks(f.channels.into()).filter(|p| p.iter().any(|c| *c > 0)).count()));
+                range.contains(pixels.unwrap_or(0) as f64)
+            }
+            other => panic!("no plan looks at {other:?}"),
+        }
+    }
+}
+
+fn times(e: &Expectation) -> (f64, f64) {
+    match e {
+        Expectation::Amps { from, to, .. } | Expectation::Frequency { from, to, .. } => (*from, *to),
+        Expectation::Lit { by, .. } => (0.0, by.unwrap_or(2.0)),
+        other => panic!("no plan looks at {other:?}"),
+    }
+}
+
+/// Numbers of the first line that has the text, and where that line ends.
+fn read(text: &str, heard: &str) -> Option<(Vec<f64>, usize)> {
+    let pieces: Vec<&str> = text.split("{}").collect();
+    let mut start = 0;
+    for line in heard.split_inclusive('\n') {
+        start += line.len();
+        if !line.ends_with('\n') {
+            break;
+        }
+        for (at, _) in line.match_indices(pieces[0]) {
+            let mut rest = &line[at + pieces[0].len()..];
+            let mut numbers = Vec::new();
+            for piece in &pieces[1..] {
+                let len = rest.find(|c: char| !c.is_ascii_digit() && c != '-' && c != '.').unwrap_or(rest.len());
+                let Ok(v) = rest[..len].parse() else { break };
+                if !rest[len..].starts_with(piece) {
+                    break;
+                }
+                numbers.push(v);
+                rest = &rest[len + piece.len()..];
+            }
+            if numbers.len() + 1 == pieces.len() {
+                return Some((numbers, start));
+            }
+        }
+    }
+    None
+}

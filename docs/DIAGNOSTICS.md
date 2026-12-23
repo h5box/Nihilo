@@ -21,6 +21,7 @@ you.
 | `M` | enclosure and jig |
 | `P` | heat, copper, edges, emissions |
 | `R` | red team |
+| `Q` | production test |
 | `D` | decompiling |
 | `T` | files and tools around Nihilo |
 
@@ -677,6 +678,62 @@ Excellon. A placement list and a bill of materials tell which parts they are for
 The device did not survive as well as it has to: most attacks may disturb it for a moment, but
 it has to recover by itself, and nothing may be damaged. `nihilo redteam NAME` repeats a single
 attack and shows its waves.
+
+## Production test
+
+`nihilo fab` works the test out and tries it on simulated boards: good ones that differ as
+much as parts may, and one for every mistake an assembly line can make.
+`report/coverage.json` names the step that finds each mistake, or why none does.
+
+### Q001 - No contact reaches ground
+
+The jig touches test points and round plated holes. None of them is on ground, so it can
+measure nothing and feed nothing, and the test is empty. Add a test point (`tp: TestPoint`
+with `tp.P -- GND`), or leave `test-points auto` on, which does it for you.
+
+### Q002 - A supply cannot be fed
+
+Every supply that no part of the board makes has to come from the jig. This one has no
+contact, or the source gives it no voltage (`net VBUS 5V`). Without power only the
+resistances and capacitances of the resting board are measured: neither the regulator nor
+the firmware is tested, and most sensors and chips could be missing without anybody
+noticing.
+
+### Q003 - The jig does not hear the firmware
+
+What the firmware says on a serial line tells more about a board than anything else: that
+the chip runs, that the sensor answers, that a divider has the right resistors. Here there
+is no firmware, or no scenario says what a terminal receives, or no contacts reach the
+line. The test then knows the board by its voltages, its current and what a person sees.
+Connect a `Terminal` in `harness` and `expect` a line of text from it; test points on both
+wires come by themselves.
+
+### Q004 - The jig cannot write the firmware
+
+No contact reaches the programming pin. Nothing that needs a running firmware is tested.
+Add a test point, or buy chips that come with the firmware in them and test the boards by
+hand.
+
+### Q005 - A step was left out because good boards do not pass it alike
+
+A scenario says that the device does something, but in the jig, which has no cable and no
+other device at its connectors, a simulated good board does not do it, or good boards at
+the edges of their tolerances do it so differently that no limit would fit all of them. The
+message says what one of them did. The step is not part of the test; what only it would
+find is in the coverage as not found.
+
+### Q006 - A step was left out for want of time
+
+One board may take the operator less than a minute. This step finds mistakes that no other
+finds, as many as the message says, but fewer for each second than those that are in.
+
+### Q007 - A good board fails
+
+The jig does to the device what no scenario does: it feeds the supplies directly, holds the
+chip empty until it writes it, and measures. The simulated good board does not get through
+that. Most often a supply rises too slowly behind the current limit, or the chip holds its
+programming pin. The message names the step and what was read there. No plan is written,
+because it would fail every board.
 
 ## Files and tools
 

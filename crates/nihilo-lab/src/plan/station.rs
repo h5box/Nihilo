@@ -30,6 +30,13 @@ pub const SUPPLY_ERROR: f64 = 0.02;
 /// Seconds over which volts and amperes are averaged, as a hand-held meter does.
 pub const LOOK: f64 = 0.5;
 
+/// A light that never takes this much is dark, a sounder that does not on
+/// average is silent, A.
+pub const NOTICED: f64 = 20e-6;
+/// Average of a light that flashes for a moment every few seconds, A. Below it
+/// there is only leakage.
+pub const FAINT: f64 = 2e-6;
+
 /// Temperature of a factory hall, °C.
 pub const ROOM: (f64, f64) = (15.0, 35.0);
 
@@ -66,6 +73,4 @@ pub mod time {
     pub const PRESS: f64 = 1.5;
     /// Hot air until a sensor has got warm.
     pub const WARM: f64 = 8.0;
-    /// Plug a cable in.
-    pub const PLUG: f64 = 4.0;
 }

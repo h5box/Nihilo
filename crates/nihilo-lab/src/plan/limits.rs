@@ -2,7 +2,7 @@
 
 use super::bench::Reading;
 use super::draft::value;
-use super::spread::worst;
+use super::spread::{Spread, worst};
 use super::station;
 use nihilo_ir::*;
 
@@ -13,6 +13,8 @@ const GUARD: f64 = 0.25;
 const CHIPS: f64 = 0.3;
 /// A person notices when a light or a tone is this many times stronger or weaker.
 const EYE: f64 = 3.0;
+/// Nobody can say whether a light that should be dark takes less than this, A.
+const DIM: f64 = 0.1e-3;
 /// Digits of a limit.
 const DIGITS: i32 = 3;
 
@@ -37,42 +39,46 @@ pub fn numbers(r: &Reading) -> Option<Vec<f64>> {
 
 /// The range of a number over all good boards, from its readings on the boards of
 /// [`at_high_edge`](super::spread::at_high_edge).
-pub fn spread(action: &TestAction, readings: &[f64], factors: usize) -> (f64, f64) {
-    let (min, max) = readings.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |r, v| (r.0.min(*v), r.1.max(*v)));
-    if min == max {
-        return (min, max);
+pub fn spread(action: &TestAction, readings: &[f64], factors: usize) -> Spread {
+    let mut seen = Spread { low: f64::INFINITY, high: f64::NEG_INFINITY, top: Vec::new() };
+    readings.iter().for_each(|v| seen.include(*v));
+    if seen.low == seen.high {
+        return seen;
     }
     match action {
         TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. } => {
             // A meter that shows "open" on some boards shows no number to reckon with.
-            if max >= OPEN_OHMS {
-                return (min, max);
+            if seen.high >= OPEN_OHMS {
+                return seen;
             }
             let logs: Vec<f64> = readings.iter().map(|v| v.max(1e-12).ln()).collect();
-            let (low, high) = worst(&logs, factors);
-            (low.exp(), high.exp())
+            let logs = worst(&logs, factors);
+            Spread { low: logs.low.exp(), high: logs.high.exp(), top: logs.top }
         }
         _ => worst(readings, factors),
     }
 }
 
 /// A meter sees more of a board without power than its models tell.
-pub fn asleep(d: &Design, action: &TestAction, range: (f64, f64)) -> (f64, f64) {
-    let TestAction::MeasureOhms { from, .. } = action else { return range };
+pub fn asleep(d: &Design, action: &TestAction, good: Spread) -> Spread {
+    let TestAction::MeasureOhms { from, .. } = action else { return good };
     let supply = |(r, pin): &(PinRef, &PinDef)| matches!(pin.kind, PinKind::PowerIn | PinKind::PowerOut) && !d.def(r.part).is_virtual();
     let chips = d.pins_on(*from).filter(supply).count() as f64;
-    let low = 1.0 / (1.0 / range.0.max(1e-3) + chips / station::ASLEEP);
-    (low, if range.1 >= station::LEAKY { OPEN_OHMS } else { range.1 })
+    let low = 1.0 / (1.0 / good.low.max(1e-3) + chips / station::ASLEEP);
+    Spread { low, high: if good.high >= station::LEAKY { OPEN_OHMS } else { good.high }, ..good }
 }
 
 /// The step with limits around what good boards read, `good`, one range for each
 /// number, and between them and what boards with a fault read, `bad`.
-pub fn limited(action: &TestAction, good: &[(f64, f64)], resolution: &[f64], bad: &[Vec<f64>]) -> TestAction {
+pub fn limited(action: &TestAction, good: &[Spread], resolution: &[f64], bad: &[Vec<f64>]) -> TestAction {
+    let good: Vec<(f64, f64)> = good.iter().map(|s| (s.low, s.high)).collect();
     let mut action = action.clone();
     let others = |i: usize| bad.iter().filter_map(move |b| b.get(i).copied());
     match &mut action {
         TestAction::MeasureOhms { min, max, .. } => {
-            (*min, *max) = bounds(good[0], Scale::Log, station::ohms_error, others(0));
+            // Beyond that a meter shows the same for all of them.
+            let shown = |v: f64| v.min(station::OPEN);
+            (*min, *max) = bounds((shown(good[0].0), shown(good[0].1)), Scale::Log, station::ohms_error, others(0).map(shown));
             if good[0].1 >= station::OPEN {
                 *max = OPEN_OHMS;
             }
@@ -107,9 +113,8 @@ fn see(e: &mut Expectation, good: (f64, f64)) {
     match e {
         Expectation::Lit { range, .. } if !range.min.is_finite() => *range = Range::new(outward(low / 2.0, false), f64::INFINITY),
         Expectation::Amps { range, .. } if !range.min.is_finite() && !range.max.is_finite() => {
-            let dark = 0.1e-3;
-            let min = if low > dark { outward(low / EYE, false) } else { f64::NEG_INFINITY };
-            *range = Range::new(min, outward(high.max(dark) * EYE, true));
+            let min = if low > station::FAINT { outward(low / EYE, false) } else { f64::NEG_INFINITY };
+            *range = Range::new(min, outward(high.max(DIM) * EYE, true));
         }
         _ => {}
     }
@@ -135,6 +140,18 @@ fn outward(v: f64, up: bool) -> f64 {
     let turn = |x: f64| if up { x.ceil() } else { x.floor() };
     // Dividing by a power of ten gives the closest number to the decimal one.
     if digits >= 0 { turn(v * 10f64.powi(digits)) / 10f64.powi(digits) } else { turn(v / 10f64.powi(-digits)) * 10f64.powi(-digits) }
+}
+
+/// The limits of the numbers that [`numbers`] reads at this step.
+pub fn ranges(action: &TestAction) -> Vec<(f64, f64)> {
+    match action {
+        TestAction::MeasureOhms { min, max, .. }
+        | TestAction::MeasureFarads { min, max, .. }
+        | TestAction::MeasureVolts { min, max, .. }
+        | TestAction::MeasureSupplyAmps { min, max } => vec![(*min, *max)],
+        TestAction::Expect { numbers, .. } => numbers.iter().map(|r| (r.min, r.max)).collect(),
+        _ => Vec::new(),
+    }
 }
 
 /// Whether the jig lets this reading pass.
@@ -173,6 +190,15 @@ fn three(v: f64) -> f64 {
     if v == 0.0 || !v.is_finite() { v } else { format!("{v:.2e}").parse().unwrap_or(v) }
 }
 
+/// What the simulator measured, without digits that nobody needs.
+fn tidy(measured: &str) -> String {
+    match Quantity::parse(measured) {
+        Ok(q) if q.value.abs() < 1e-7 => format_si(0.0, q.unit),
+        Ok(q) => format_si(three(q.value), q.unit),
+        Err(_) => measured.into(),
+    }
+}
+
 impl Reading {
     /// In words, for a list of faults.
     pub fn show(&self, action: &TestAction) -> String {
@@ -182,10 +208,12 @@ impl Reading {
             Reading::Refused(why) | Reading::Wrong(why) => why.clone(),
             Reading::Text { line, .. } => format!("`{line}`"),
             Reading::Seen(seen) => {
-                let bad: Vec<&str> = seen.iter().filter(|s| !s.0).map(|s| s.1.as_str()).collect();
+                let bad: Vec<String> = seen.iter().filter(|s| !s.0).map(|s| tidy(&s.1)).collect();
                 if bad.is_empty() { "as it should".into() } else { format!("not as it should: {}", bad.join(", ")) }
             }
-            Reading::Overload(amps) => format!("takes {} from the supply", format_si(three(*amps), Unit::Ampere)),
+            Reading::Overload(amps) => {
+                format!("the supply runs into its limit: it would have to give {}", format_si(three(*amps), Unit::Ampere))
+            }
             Reading::Lost(why) => format!("the simulator gives up: {why}"),
         }
     }
@@ -194,6 +222,14 @@ impl Reading {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_open_net_is_no_short() {
+        let open = Spread { low: OPEN_OHMS, high: OPEN_OHMS, top: Vec::new() };
+        let action = TestAction::MeasureOhms { from: 1, to: 0, min: 0.0, max: 0.0 };
+        let TestAction::MeasureOhms { min, max, .. } = limited(&action, &[open], &[], &[vec![0.05]]) else { panic!() };
+        assert!(min > 1e6 && min < station::OPEN && max == OPEN_OHMS, "{min} to {max}");
+    }
 
     #[test]
     fn limits_lie_between_good_and_bad() {

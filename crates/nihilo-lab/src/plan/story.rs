@@ -18,6 +18,8 @@ pub struct Stage {
     pub texts: Vec<(String, f64)>,
     /// Times count from the first act.
     pub sees: Vec<Expectation>,
+    /// Lights and sounders whose current the source checks, and when.
+    pub lights: Vec<(PartId, (f64, f64))>,
 }
 
 /// The part of a scenario that a person at a jig can repeat. The first stage is
@@ -29,6 +31,10 @@ pub fn stages(d: &Design, sc: &Scenario) -> Vec<Stage> {
     let mut steps: Vec<&Step> = sc.steps.iter().collect();
     steps.sort_by(|a, b| a.at.total_cmp(&b.at));
     for step in steps {
+        // What the world is like from the start is up to the jig.
+        if step.at == 0.0 && of_the_world(d, &step.action) {
+            continue;
+        }
         let Some(mut stage) = stage(d, &step.action) else {
             end = step.at;
             break;
@@ -54,6 +60,9 @@ pub fn stages(d: &Design, sc: &Scenario) -> Vec<Stage> {
         match &e.check {
             Expectation::Received { text, .. } => stages[i].texts.push((text.clone(), to - starts[i])),
             Expectation::Frequency { .. } | Expectation::Lit { .. } => stages[i].sees.push(moved(&e.check, starts[i])),
+            Expectation::Amps { part, .. } if matches!(d.def(*part).class, PartClass::Led | PartClass::Sounder) => {
+                stages[i].lights.push((*part, (from - starts[i], to - starts[i])));
+            }
             // Contacts measure volts, and nobody measures the current of a part.
             _ => {}
         }
@@ -62,6 +71,15 @@ pub fn stages(d: &Design, sc: &Scenario) -> Vec<Stage> {
         s.texts.sort_by(|a, b| a.1.total_cmp(&b.1));
     }
     stages
+}
+
+/// The jig stands in for the parts of the harness.
+fn of_the_world(d: &Design, action: &Action) -> bool {
+    match action {
+        Action::Set { part, .. } | Action::Pulse { part, .. } => d.def(*part).is_virtual(),
+        Action::Ambient { .. } => true,
+        Action::Send { .. } => false,
+    }
 }
 
 fn stage(d: &Design, action: &Action) -> Option<Stage> {

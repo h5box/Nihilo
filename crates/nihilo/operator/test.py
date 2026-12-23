@@ -78,13 +78,15 @@ TEXT = {
     "wire_serial": ("Serial adapter: its RX to {tx}, its TX to {rx}, its GND to {gnd}.", "串口线：RX 接 {tx}，TX 接 {rx}，GND 接 {gnd}。"),
     "wire_flash": ("Programming tool: its data line to {pin}, its GND to {gnd}. Do not let it feed the board.", "烧录器：数据线接 {pin}，GND 接 {gnd}。不要让它给板子供电。"),
     "keys": ("At any question: ? helps, stop ends this board.", "任何提问处：输入 ? 看帮助，输入 stop 结束这块板子。"),
-    "notes": ("What this test cannot see:", "本测试查不出的问题："),
     "serial_no": ("Put the next board into the jig. Its number", "把下一块板子放进治具。板子编号"),
     "serial_default": (" (Enter for {default}, q to finish): ", "（直接回车为 {default}，输入 q 结束）："),
     "serial_plain": (" (q to finish): ", "（输入 q 结束）："),
     "serial_bad": ("Letters, digits, . _ and - only, please.", "只能用字母、数字、. _ 和 -。"),
     "serial_again": ("Board {serial} was tested before: {result} on {time}. Test it once more?", "编号 {serial} 已经测过：{time} {result}。要再测一次吗？"),
-    "unfinished": ("Board {serial} was not finished last time. Leave it in the jig, it is tested from the start.", "板子 {serial} 上次没有测完。请留在治具里，从头再测。"),
+    "unfinished": (
+        "Board {serial} was not finished last time. Switch the supply off and leave the board in the jig: it is tested from the start.",
+        "板子 {serial} 上次没有测完。请关掉电源，把板子留在治具里，从头再测。",
+    ),
     "step": ("Step {n} of {all}: ", "第 {n}/{all} 步："),
     "ohms": ("Meter to ohms. Red to {contact} ({net}), black to {ground}.", "万用表打到电阻档。红表笔接 {contact}（{net}），黑表笔接 {ground}。"),
     "farads": ("Meter to capacitance. Red to {contact} ({net}), black to {ground}.", "万用表打到电容档。红表笔接 {contact}（{net}），黑表笔接 {ground}。"),
@@ -729,7 +731,7 @@ class Bench:
                 if self.line is not None:
                     self.line.forget()
                 return yes("    " + say("flash_hand", image=a["image"])), ""
-            words = [w.replace("{image}", self.plan.image) for w in shlex.split(command, posix=os.name != "nt")]
+            words = [w.replace("{image}", self.plan.image) for w in split(command)]
             try:
                 done = subprocess.run(words, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=120)
             except (OSError, IndexError):
@@ -771,6 +773,15 @@ class Bench:
     def close(self):
         if self.line is not None:
             self.line.close()
+
+
+def split(command):
+    """The words of a command line; Windows keeps its backslashes."""
+    try:
+        words = shlex.split(command, posix=os.name != "nt")
+    except ValueError:
+        return command.split()
+    return [w.strip('"') for w in words]
 
 
 class PracticeBench(Bench):
@@ -1273,7 +1284,7 @@ def check(plan, station):
         import shutil
 
         command = station.get("flash") or plan.data.get("tool") or "wlink flash {image}"
-        tool = "hand" if command == "hand" else shlex.split(command, posix=os.name != "nt")[0]
+        tool = "hand" if command == "hand" else (split(command) or [""])[0]
         if tool == "hand" or shutil.which(tool):
             print(say("ready_tool", tool=tool))
         else:
@@ -1300,6 +1311,9 @@ def main():
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stdin, "reconfigure"):
+        # Whatever is on the keyboard, a wrong key must not end the program.
+        sys.stdin.reconfigure(errors="replace")
     if os.name == "nt":
         os.system("")  # lets the console understand colours
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
