@@ -21,7 +21,7 @@ device Filter {
 }
 
 // The contact does not bounce: pen and paper have to follow.
-scenario on for 100ms {
+scenario on for 30ms {
     at 0s set sw.bounce 0ms
-    at 60ms press sw for 50us
+    at 20ms press sw for 50us
 }

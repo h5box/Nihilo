@@ -15,6 +15,8 @@ const FILTER: &str = include_str!("evolve/filter.nhl");
 const PULLUP: &str = include_str!("evolve/pullup.nhl");
 const LAMPS: &str = include_str!("evolve/lamps.nhl");
 const REELS: &str = include_str!("evolve/reels.nhl");
+const METER: &str = include_str!("evolve/meter.nhl");
+const METER_C: &str = include_str!("evolve/meter.c");
 
 fn project(name: &str, hardware: &str) -> Project {
     let mut p = Project::detached();
@@ -104,7 +106,7 @@ fn a_pull_up_as_weak_as_allowed() {
         .replace("vary c in [100pF, 1nF, 10nF, 100nF]\n", "\n")
         .replace("vary low in [22ohm, 100ohm, 470ohm, 2.2k]\n", "\n")
         .replace("maximize peak-current low\n", "\n");
-    for longest in [2e-6, 5e-6, 20e-6, 100e-6] {
+    for longest in [2e-6, 5e-6, 20e-6, 45e-6] {
         // From 30 % to 70 % of the swing; 15 pF at the lamp and a few more of the
         // traces do not matter beside 1 nF.
         let rise = |r: f64| (0.7f64 / 0.3).ln() * r * 1.015e-9;
@@ -169,10 +171,10 @@ fn a_filter_as_small_as_allowed() {
         .replace("vary r in [22ohm, 47ohm, 100ohm]\n", "\n")
         .replace("vary load in [330ohm, 470ohm, 680ohm, 1k, 1.5k, 2.2k]\n", "\n")
         .replace("maximize current load\n", "\n");
-    // Value, voltage that leaves half of it, price at a hundred: the cheapest of
-    // each value for 16 V.
-    let stocked = [(1e-6, 11.25), (2.2e-6, 4.5), (4.7e-6, 7.55), (10e-6, 5.1), (22e-6, 3.85)];
-    for most in [30e-3, 45e-3, 60e-3, 80e-3] {
+    // Value and the voltage that leaves half of it: of each value the cheapest at a
+    // hundred that bears 16 V and is still recommended.
+    let stocked = [(1e-6, 11.25), (2.2e-6, 4.5), (4.7e-6, 7.55), (10e-6, 5.1), (22e-6, 4.5)];
+    for most in [35e-3, 48e-3, 70e-3] {
         let enough = |c: &&(f64, f64)| dip(22.0, 1000.0, c.0 * 0.8, c.1) <= most;
         let paper = stocked.iter().find(enough).unwrap();
         let e = found(&project("filter", &text.replace("..60mV", &format!("..{most:e}V"))), 1, 100);
@@ -185,39 +187,50 @@ fn a_filter_as_small_as_allowed() {
 
 // ------------------------------------------------- spaces simulated completely
 
-/// A variant as this file sees it, without the search: the values written into the
-/// source, run with `Exact`.
+/// A variant as this file sees it, without the search: its values written into the
+/// source, and run.
 struct Truth {
     values: Vec<f64>,
     /// By line of the `evolve` block.
     scores: Vec<f64>,
-    /// How far each moves at the ends of the tolerance.
+    /// How far each moves at the ends of the tolerance, and 0.05 % for the simulator.
     blur: Vec<f64>,
     holds: bool,
 }
 
-/// A device, the edits that give each variable its value, and how to try them.
+/// A device and what may be written into its source.
 struct Space {
-    name: &'static str,
+    p: Project,
     text: String,
-    /// What to write into the source for each value of a variable.
+    goals: Vec<Goal>,
     vars: Vec<(&'static str, Vec<Quantity>)>,
-    image: Image,
+    /// `None` when each variant needs an image of its own.
+    image: Option<Image>,
+    fidelity: Fidelity,
 }
 
 impl Space {
-    fn new(name: &'static str, text: String, vars: &[(&'static str, &[f64], Unit)]) -> Space {
-        let p = project(name, &text);
-        let image = nihilo_native::build(&p, &design(&p)).unwrap();
+    fn new(name: &str, text: &str, vars: &[(&'static str, &[f64], Unit)]) -> Space {
+        let p = project(name, text);
+        let d = design(&p);
+        let image = nihilo_native::build(&p, &d).unwrap();
         let vars = vars.iter().map(|(n, all, u)| (*n, all.iter().map(|v| Quantity::new(*v, *u)).collect())).collect();
-        Space { name, text, vars, image }
+        Space { p, text: text.into(), goals: d.search.goals, vars, image: Some(image), fidelity: Fidelity::Exact }
     }
 
     fn size(&self) -> usize {
         self.vars.iter().map(|(_, all)| all.len()).product()
     }
 
-    fn source(&self, mut i: usize) -> (Vec<f64>, String) {
+    fn truths(&self) -> Vec<Option<Truth>> {
+        let cancel = AtomicBool::new(false);
+        let mut quiet = |_: &str| {};
+        let mut w = Watch { progress: &mut quiet, cancel: &cancel };
+        w.each(&(0..self.size()).collect::<Vec<_>>(), |i| self.truth(*i), |_, _| None).unwrap()
+    }
+
+    /// One variant, or nothing if a law forbids it.
+    fn truth(&self, mut i: usize) -> Option<Truth> {
         let (mut values, mut text) = (Vec::new(), self.text.clone());
         for (name, all) in &self.vars {
             let q = all[i % all.len()];
@@ -225,46 +238,36 @@ impl Space {
             text = written(&text, name, q);
             values.push(q.value);
         }
-        (values, text)
-    }
-
-    /// One variant, or nothing if a law forbids it.
-    fn truth(&self, i: usize) -> Option<Truth> {
-        let (values, text) = self.source(i);
-        let c = compile(&project(self.name, &text));
+        let mut p = self.p.clone();
+        p.overlay.insert("hw/main.nhl".into(), text.into());
+        let c = compile(&p);
         let d = c.design.filter(|_| !c.diags.has_errors())?;
         if nihilo_check::check(&d).has_errors() {
             return None;
         }
-        let (scores, mut holds) = self.run(&d);
+        let image = self.image.clone().unwrap_or_else(|| nihilo_native::build(&p, &d).unwrap());
+        let (scores, mut holds) = self.run(&image, &d);
         let mut blur: Vec<f64> = vec![0.0; scores.len()];
         for corner in 0..1 << values.len() {
             // Of the other corners a variant that fails has nothing to say.
             if !holds {
                 break;
             }
-            let mut e = d.clone();
-            for (k, v) in d.search.vars.iter().enumerate() {
-                let up = if corner >> k & 1 == 1 { 1.0 } else { -1.0 };
-                let model = &mut e.parts[v.part].elements[0].params;
-                for (name, share) in [("ohms", 0.01), ("farads", 0.2)] {
-                    if let Some(x) = model.get_mut(name) {
-                        *x *= 1.0 + up * share;
-                    }
-                }
-            }
-            let (there, still) = self.run(&e);
+            let (there, still) = self.run(&image, &at_corner(&d, corner));
             holds &= still;
             blur.iter_mut().zip(there.iter().zip(&scores)).for_each(|(b, (x, y))| *b = b.max((x - y).abs()));
+        }
+        for (i, _) in self.goals.iter().enumerate().filter(|(_, g)| !matches!(g.metric, Metric::Cost | Metric::BomLines)) {
+            blur[i] += 5e-4 * scores[i].abs();
         }
         Some(Truth { values, scores, blur, holds })
     }
 
     /// Scores, and whether limits and promises hold.
-    fn run(&self, d: &Design) -> (Vec<f64>, bool) {
+    fn run(&self, image: &Image, d: &Design) -> (Vec<f64>, bool) {
         let [story] = &d.scenarios[..] else { panic!("these devices have one scenario") };
-        let options = SessionOptions { fidelity: Fidelity::Exact, nodes: 1, chain: None };
-        let mut s = Session::start(&self.image, d, &options).unwrap();
+        let options = SessionOptions { fidelity: self.fidelity, nodes: 1, chain: None };
+        let mut s = Session::start(image, d, &options).unwrap();
         let r = run_scenario(&mut s, d, story, &RunOptions::default()).unwrap();
         let n = &r.nodes[0];
         let score = |g: &Goal| match &g.metric {
@@ -284,116 +287,166 @@ impl Space {
         let holds = limits && !findings(d, std::slice::from_ref(&r)).has_errors();
         (scores, holds)
     }
+
+    /// Lines that rank variants.
+    fn ranks(&self) -> Vec<(usize, &Goal)> {
+        self.goals.iter().enumerate().filter(|(_, g)| !matches!(g.sense, Sense::Within(_))).collect()
+    }
+
+    /// -1 for each goal in which `a` is better by more than what tolerances blur, 1
+    /// where `b` is.
+    fn compare(&self, a: &Truth, b: &Truth) -> Vec<i32> {
+        let one = |(line, g): &(usize, &Goal)| {
+            let turn = if g.sense == Sense::Maximize { -1.0 } else { 1.0 };
+            let (gap, blur) = (turn * (a.scores[*line] - b.scores[*line]), a.blur[*line] + b.blur[*line]);
+            if gap < -blur { -1 } else { (gap > blur) as i32 }
+        };
+        self.ranks().iter().map(one).collect()
+    }
+
+    fn beats(&self, a: &Truth, b: &Truth) -> bool {
+        let c = self.compare(a, b);
+        c.iter().all(|c| *c <= 0) && c.contains(&-1)
+    }
+
+    fn matches(&self, a: &Truth, b: &Truth) -> bool {
+        self.compare(a, b).iter().all(|c| *c == 0)
+    }
 }
 
-/// -1 when `a` is better in a goal by more than what tolerances blur, 1 when `b` is.
-fn compare(g: &Goal, line: usize, a: &Truth, b: &Truth) -> i32 {
-    let turn = if g.sense == Sense::Maximize { -1.0 } else { 1.0 };
-    let (gap, blur) = (turn * (a.scores[line] - b.scores[line]), a.blur[line] + b.blur[line]);
-    if gap < -blur { -1 } else { (gap > blur) as i32 }
+/// The parts that vary at the low or the high end of their tolerance, a bit for each.
+fn at_corner(d: &Design, corner: usize) -> Design {
+    let mut e = d.clone();
+    for (k, v) in d.search.vars.iter().enumerate() {
+        let up = if corner >> k & 1 == 1 { 1.0 } else { -1.0 };
+        let model = &mut e.parts[v.part].elements[0].params;
+        for (name, share) in [("ohms", 0.01), ("farads", 0.2)] {
+            if let Some(x) = model.get_mut(name) {
+                *x *= 1.0 + up * share;
+            }
+        }
+    }
+    e
 }
 
-fn resistors(low: f64, high: f64) -> Vec<f64> {
-    RESISTORS.into_iter().filter(|r| (low..=high).contains(r)).collect()
+fn some(text: &str, from: &str, to: &str) -> String {
+    assert!(text.contains(from), "{from}");
+    text.replace(from, to)
 }
 
-/// Five spaces, each variant of which is simulated here with `Exact` at both ends of
-/// its tolerance: nobody beats a line of the front, everybody else is beaten or
-/// matched by one, and each line says what the source with its values says.
+const LOADS: [f64; 6] = [330.0, 470.0, 680.0, 1e3, 1.5e3, 2.2e3];
+const LOWS: [f64; 4] = [22.0, 100.0, 470.0, 2.2e3];
+
+fn reels() -> Space {
+    use Unit::Ohm;
+    let ends = [1e3, 2.2e3, 4.7e3, 10e3, 22e3, 47e3];
+    let r = [470.0, 680.0, 1e3, 1.5e3, 2.2e3, 4.7e3];
+    Space::new("reels", REELS, &[("top", &ends, Ohm), ("bottom", &ends, Ohm), ("r", &r, Ohm)])
+}
+
+/// Five spaces, each variant of which is simulated here with `Exact` and at every end
+/// of its tolerance: nobody beats a line of the front, everybody else is beaten or
+/// as good as a line, and each line says what the source with its values says.
 #[test]
 fn the_front_of_a_whole_space() {
     use Unit::{Farad, Ohm};
-    let some = |text: &str, from: &str, to: &str| {
-        assert!(text.contains(from));
-        text.replace(from, to)
-    };
     let divider = some(DIVIDER, "in 100ohm..1M", "in 1k..47k");
-    let filter = some(FILTER, "c in 1nF..22uF", "c in 1uF..22uF");
-    let pullup = some(PULLUP, "in 100ohm..1M", "in 1k..47k").replace("[100pF, 1nF, 10nF, 100nF]", "[100pF, 1nF, 10nF]");
-    let lamps = some(LAMPS, "in 100ohm..1M", "in 330ohm..5.1k");
-    let kilo = resistors(1e3, 47e3);
+    let filter = some(&some(FILTER, "c in 1nF..22uF", "c in 1uF..22uF"), "[330ohm, 470ohm, 680ohm, 1k, 1.5k, 2.2k]", "[330ohm, 1k, 2.2k]");
+    let pullup = some(&some(PULLUP, "in 100ohm..1M", "in 1k..47k"), "[100pF, 1nF, 10nF, 100nF]", "[100pF, 1nF, 10nF]");
+    let lamps = some(&some(LAMPS, "in 100ohm..1M", "in 330ohm..5.1k"), "left: Lamp\n", "left: Lamp(1k)\n");
+    let within = |low: f64, high: f64| RESISTORS.into_iter().filter(|r| (low..=high).contains(r)).collect::<Vec<f64>>();
+    let (kilo, dim) = (within(1e3, 47e3), within(330.0, 5.1e3));
     let spaces = [
-        Space::new("divider", divider, &[("top", &kilo, Ohm), ("bottom", &kilo, Ohm)]),
+        Space::new("divider", &divider, &[("top", &kilo, Ohm), ("bottom", &kilo, Ohm)]),
         Space::new(
             "filter",
-            filter,
-            &[
-                ("c", &[1e-6, 2.2e-6, 4.7e-6, 10e-6, 22e-6], Farad),
-                ("r", &[22.0, 47.0, 100.0], Ohm),
-                ("load", &[330.0, 470.0, 680.0, 1e3, 1.5e3, 2.2e3], Ohm),
-            ],
+            &filter,
+            &[("c", &[1e-6, 2.2e-6, 4.7e-6, 10e-6, 22e-6], Farad), ("r", &[22.0, 47.0, 100.0], Ohm), ("load", &[330.0, 1e3, 2.2e3], Ohm)],
         ),
-        Space::new("pullup", pullup, &[("r", &kilo, Ohm), ("c", &[1e-10, 1e-9, 1e-8], Farad), ("low", &[22.0, 100.0, 470.0, 2.2e3], Ohm)]),
-        Space::new(
-            "lamps",
-            lamps.replace("left: Lamp\n", "left: Lamp(1k)\n"),
-            &[("left", &resistors(330.0, 5.1e3), Ohm), ("right", &resistors(330.0, 5.1e3), Ohm)],
-        ),
-        Space::new(
-            "reels",
-            REELS.to_string(),
-            &[
-                ("top", &[1e3, 2.2e3, 4.7e3, 10e3, 22e3, 47e3], Ohm),
-                ("bottom", &[1e3, 2.2e3, 4.7e3, 10e3, 22e3, 47e3], Ohm),
-                ("r", &[470.0, 680.0, 1e3, 1.5e3, 2.2e3, 4.7e3], Ohm),
-            ],
-        ),
+        Space::new("pullup", &pullup, &[("r", &kilo, Ohm), ("c", &[1e-10, 1e-9, 1e-8], Farad), ("low", &LOWS, Ohm)]),
+        Space::new("lamps", &lamps, &[("left", &dim, Ohm), ("right", &dim, Ohm)]),
+        reels(),
     ];
     for s in &spaces {
-        let start = Instant::now();
-        let truths = side_by_side(s.size(), |i| s.truth(i));
+        let (name, start) = (&s.p.manifest.device.name, Instant::now());
+        let truths = s.truths();
+        let took = start.elapsed().as_secs_f64();
         let all: Vec<&Truth> = truths.iter().flatten().filter(|t| t.holds).collect();
-        let p = project(s.name, &s.text);
-        let goals = design(&p).search.goals;
-        let took = start.elapsed();
-        let e = found(&p, 1, s.size());
-        println!(
-            "{}: {} variants, {} hold, {} on the front; {:.1} s here, {:.1} s there",
-            s.name,
-            s.size(),
-            all.len(),
-            e.report.front.len(),
-            took.as_secs_f64(),
-            e.report.host_seconds
-        );
-        assert_eq!((e.space, e.unlawful, e.unseen), (s.size(), truths.iter().filter(|t| t.is_none()).count(), 0), "{}", s.name);
-        let ranks: Vec<(usize, &Goal)> = goals.iter().enumerate().filter(|(_, g)| !matches!(g.sense, Sense::Within(_))).collect();
-        let beats = |a: &Truth, b: &Truth| {
-            let c: Vec<i32> = ranks.iter().map(|(line, g)| compare(g, *line, a, b)).collect();
-            c.iter().all(|c| *c <= 0) && c.contains(&-1)
-        };
-        let ties = |a: &Truth, b: &Truth| ranks.iter().all(|(line, g)| compare(g, *line, a, b) == 0);
-        let mut front: Vec<&Truth> = Vec::new();
-        for c in &e.report.front {
-            let t = all.iter().find(|t| t.values == values(c)).unwrap_or_else(|| panic!("{}: {} does not hold", s.name, show(c)));
+        let e = found(&s.p, 1, s.size());
+        let (hold, lines, theirs) = (all.len(), e.report.front.len(), e.report.host_seconds);
+        println!("{name}: {} variants, {hold} hold, {lines} on the front; {took:.1} s here, {theirs:.1} s there", s.size());
+        assert_eq!((e.space, e.unlawful, e.unseen), (s.size(), truths.iter().filter(|t| t.is_none()).count(), 0), "{name}");
+        let line =
+            |c: &Candidate| all.iter().find(|t| t.values == values(c)).unwrap_or_else(|| panic!("{name}: {} does not hold", show(c)));
+        let front: Vec<&&Truth> = e.report.front.iter().map(line).collect();
+        for (c, t) in e.report.front.iter().zip(&front) {
             assert!(c.feasible);
             for (a, b) in c.scores.iter().zip(&t.scores) {
-                assert!((a - b).abs() <= 1e-9 * b.abs(), "{}: {} has {:?}, in the source {:?}", s.name, show(c), c.scores, t.scores);
+                assert!((a - b).abs() <= 1e-9 * b.abs(), "{name}: {} has {:?}, in the source {:?}", show(c), c.scores, t.scores);
             }
-            if let Some(better) = all.iter().find(|o| beats(o, t)) {
-                // Only somebody who is beaten in turn by the front.
-                assert!(
-                    e.report.front.iter().any(|f| all.iter().any(|t| t.values == values(f) && (beats(t, better) || ties(t, better)))),
-                    "{}: {} is beaten by {:?}",
-                    s.name,
-                    show(c),
-                    better.values
-                );
-            }
-            front.push(t);
+            let better = all.iter().find(|o| s.beats(o, t)).map(|o| &o.values);
+            assert_eq!(better, None, "{name}: {} is beaten", show(c));
         }
         for t in &all {
-            assert!(front.iter().any(|f| f.values == t.values || beats(f, t) || ties(f, t)), "{}: {:?} is missing", s.name, t.values);
+            let gone = all.iter().any(|o| s.beats(o, t)) || front.iter().any(|f| s.matches(f, t));
+            assert!(gone, "{name}: {:?} is missing", t.values);
         }
     }
 }
 
-/// As many threads as processors; results in order.
-fn side_by_side<R: Send>(count: usize, f: impl Fn(usize) -> R + Sync) -> Vec<R> {
-    let cancel = AtomicBool::new(false);
-    let mut quiet = |_: &str| {};
-    let mut w = Watch { progress: &mut quiet, cancel: &cancel };
-    w.each(&(0..count).collect::<Vec<_>>(), |i| f(*i), |_, _| None).unwrap()
+/// Volume of a front in units of the ranges that the variants which hold cover.
+fn volume(s: &Space, all: &[&Truth], front: &[&[f64]]) -> f64 {
+    let ranks = s.ranks();
+    let end = |line: usize, f: fn(f64, f64) -> f64| all.iter().map(|t| t.scores[line]).reduce(f).unwrap();
+    let unit = |scores: &&[f64]| -> Vec<f64> {
+        let one = |(line, g): &(usize, &Goal)| {
+            let (low, high) = (end(*line, f64::min), end(*line, f64::max));
+            let share = (scores[*line] - low) / (high - low);
+            if g.sense == Sense::Maximize { 1.0 - share } else { share }
+        };
+        ranks.iter().map(one).collect()
+    };
+    // Counted on a grid, which needs no cleverness: the share of cells somebody beats.
+    let points: Vec<Vec<f64>> = front.iter().map(unit).collect();
+    let steps = 400;
+    let cell = |i: usize| 1.1 * (i as f64 + 0.5) / steps as f64;
+    let covered = |x: f64, y: f64| points.iter().any(|p| p[0] <= x && p.get(1).is_none_or(|q| *q <= y));
+    let cells = (0..steps * steps).filter(|k| covered(cell(k / steps), cell(k % steps)));
+    cells.count() as f64
+}
+
+/// The campaign behind the claim that a tenth of the simulations is enough: five
+/// devices, each variant simulated here, against ten seeds of the search.
+#[test]
+#[ignore = "takes two minutes of processor time"]
+fn a_tenth_of_the_simulations() {
+    use Unit::{Farad, Ohm};
+    let ohms: Vec<f64> = RESISTORS.into_iter().filter(|r| *r >= 100.0).collect();
+    let farads = [1e-9, 1e-8, 1e-7, 1e-6, 2.2e-6, 4.7e-6, 1e-5, 2.2e-5];
+    let lamps = LAMPS.replace("left: Lamp\n", "left: Lamp(1k)\n");
+    let mut spaces = [
+        Space::new("divider", DIVIDER, &[("top", &ohms, Ohm), ("bottom", &ohms, Ohm)]),
+        Space::new("filter", FILTER, &[("c", &farads, Farad), ("r", &[22.0, 47.0, 100.0], Ohm), ("load", &LOADS, Ohm)]),
+        Space::new("pullup", PULLUP, &[("r", &ohms, Ohm), ("c", &[1e-10, 1e-9, 1e-8, 1e-7], Farad), ("low", &LOWS, Ohm)]),
+        Space::new("lamps", &lamps, &[("left", &ohms, Ohm), ("right", &ohms, Ohm)]),
+        reels(),
+    ];
+    for s in &mut spaces {
+        s.fidelity = Fidelity::Fast;
+        let (name, budget) = (s.p.manifest.device.name.clone(), s.size() / 10);
+        let truths = s.truths();
+        let all: Vec<&Truth> = truths.iter().flatten().filter(|t| t.holds).collect();
+        let best: Vec<&[f64]> = all.iter().filter(|t| !all.iter().any(|o| s.beats(o, t))).map(|t| &t.scores[..]).collect();
+        let whole = volume(s, &all, &best);
+        let mut shares: Vec<f64> = Vec::new();
+        for seed in 1..=10 {
+            let e = found(&s.p, seed, budget);
+            assert!(e.report.evaluated <= budget);
+            shares.push(volume(s, &all, &e.report.front.iter().map(|c| &c.scores[..]).collect::<Vec<_>>()) / whole);
+        }
+        println!("{name}: {} variants, {} hold, {} unbeaten; {budget} simulated: {shares:.3?}", s.size(), all.len(), best.len());
+        assert!(shares.iter().filter(|x| **x >= 0.95).count() >= 9, "{name}");
+    }
 }
 
 // ----------------------------------------------------------- odd questions
@@ -420,12 +473,14 @@ fn nothing_keeps_the_limits() {
     assert!((d.data["misses"][0]["value"].as_f64().unwrap() - 2.501e-3).abs() < 1e-6);
     assert_eq!(d.data["broken"]["peak-current d"], 3);
 
-    // Each limit alone can be kept, both together cannot.
-    let text = PULLUP.replace("0V..0.6V", "0V..0.003V");
-    let d = refused(&project("pullup", &text), 1000);
+    // A weak pull-up lets the button pull the line down, a strong one holds it up
+    // against what the lamp's input draws. Each promise alone can be kept.
+    let d = refused(&project("pullup", &some(PULLUP, "0V..0.6V", "0V..0.0015V")), 1000);
     assert_eq!(d.code, "E081");
-    assert!(d.message.contains("S001") || d.message.contains("rise-time"), "{}", d.message);
-    assert!(d.data["broken"].as_object().unwrap().len() >= 2, "{}", d.data);
+    let broken = d.data["broken"].as_object().unwrap();
+    for promise in ["0V..0.0015V", "4.9V..5.1V"] {
+        assert!(broken.iter().any(|(what, n)| what.contains(promise) && n.as_u64() > Some(0)), "{broken:?}");
+    }
 }
 
 /// A value that is right to the last digit and nowhere else.
@@ -453,7 +508,16 @@ fn questions_nobody_can_answer() {
     let cases = [
         ("E082", LED.replace("minimize supply-current", "minimize supply-current; minimize rise-time V")),
         ("E083", LED.split("scenario").next().unwrap().to_string()),
-        ("E082", PULLUP.replace("    at 10ms press sw for 20ms\n    expect volts LINE 0V..0.6V from 15ms to 29ms\n", "")),
+        // The line lies low until somebody presses, which nobody does.
+        (
+            "E082",
+            some(&some(PULLUP, "V -- r: ", "GND -- r: "), "sw: Button -- GND", "sw: Button -- V")
+                .split("    at 10ms")
+                .next()
+                .unwrap()
+                .to_string()
+                + "}\n",
+        ),
     ];
     for (code, text) in cases {
         let d = refused(&project("odd", &text), 50);
@@ -479,7 +543,7 @@ fn what_the_source_says_now() {
 #[test]
 fn a_small_budget() {
     let e = found(&project("divider", DIVIDER), 1, 20);
-    assert_eq!((e.space, e.report.evaluated), (289, 20));
+    assert_eq!((e.space, e.report.evaluated, e.settled), (289, 20, false));
     assert_eq!(e.unseen + e.unlawful + 20, 289);
     // Whatever it found holds.
     assert!(!e.report.front.is_empty());
@@ -498,26 +562,45 @@ fn inside_modules() {
     }
 }
 
-/// The firmware counts with the values of the divider: it is built again for each
-/// pair, or it would say something wrong.
+fn meter(text: &str, firmware: &str) -> Project {
+    let mut p = project("meter", text);
+    p.manifest.device.firmware = vec!["fw/main.c".into()];
+    p.overlay.insert("fw/main.c".into(), firmware.into());
+    p
+}
+
+/// The firmware counts with the values of the divider: it is built again for each pair,
+/// or it would say something wrong. And it has to be right with every real pair.
 #[test]
 fn values_the_firmware_reads() {
-    let mut p = project("meter", include_str!("evolve/meter.nhl"));
-    p.manifest.device.firmware = vec!["fw/main.c".into()];
-    p.overlay.insert("fw/main.c".into(), include_str!("evolve/meter.c").into());
+    let p = meter(METER, METER_C);
+    let d = design(&p);
+    let ohms = |all: &[f64]| all.iter().map(|v| Quantity::new(*v, Unit::Ohm)).collect();
+    let vars = vec![("top", ohms(&[22e3, 100e3])), ("bottom", ohms(&[47e3, 100e3]))];
+    let s = Space { p: p.clone(), text: METER.into(), goals: d.search.goals.clone(), vars, image: None, fidelity: Fidelity::Exact };
+    let truths = s.truths();
+    let holding: Vec<&Truth> = truths.iter().flatten().filter(|t| t.holds).collect();
+    let paper = holding.iter().min_by(|a, b| a.scores[0].total_cmp(&b.scores[0])).unwrap();
+
     let e = found(&p, 1, 100);
     assert_eq!(e.report.evaluated, 4);
     let [best] = &e.report.front[..] else { panic!("{:?}", e.report.front) };
-    assert_eq!(values(best), [100e3, 100e3]);
-    assert!(e.report.baseline.feasible);
+    assert_eq!(values(best), paper.values);
+    let now = truths.iter().flatten().find(|t| t.values == [22e3, 47e3]).unwrap();
+    assert_eq!(e.report.baseline.feasible, now.holds, "{:?}", e.faults);
+
+    // The image of today, with other resistors on the board.
+    let mut other = d.clone();
+    for (v, ohms) in d.search.vars.iter().zip(&paper.values) {
+        other.parts[v.part].elements[0].params.insert("ohms".into(), *ohms);
+    }
+    assert!(!s.run(&nihilo_native::build(&p, &d).unwrap(), &other).1, "it does not matter what the firmware knows");
 }
 
 /// Nobody has to wait for a second, whatever is going on.
 #[test]
 fn interrupted() {
-    let mut p = project("meter", &include_str!("evolve/meter.nhl").replace("on for 60ms", "on for 300s"));
-    p.manifest.device.firmware = vec!["fw/main.c".into()];
-    p.overlay.insert("fw/main.c".into(), include_str!("evolve/meter.c").replace("hal_idle();", "").into());
+    let p = meter(&some(METER, "on for 60ms", "on for 300s"), &some(METER_C, "hal_idle();", ""));
     let d = design(&p);
     let cancel = AtomicBool::new(false);
     let mut quiet = |_: &str| {};

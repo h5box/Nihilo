@@ -373,10 +373,15 @@ those the one before has left:
 1. Laws (`nihilo_check`) and whatever is known without simulation: cost, lines of the
    parts list.
 2. All scenarios with `Fast`, the shortest first, cut short at fixed moments of simulated
-   time once something is wrong that no later moment makes good.
-3. The best, with the parts that vary at the ends of their tolerance. Which combinations
-   of ends are worst follows from the runs so far; every part is tried at both.
-4. The best, with `Exact` and all expectations. This is what is reported.
+   time once something is wrong that no later moment makes good. Whoever is among the
+   best so far is run once more, with the parts that vary at the ends of their tolerance
+   where most is to be feared. The runs so far tell which these are.
+3. The best at all ends of the tolerance that count: each number at its lowest and
+   highest, each part at both ends; with one or two parts every combination.
+4. The best with `Exact` and all expectations. This is what is reported.
+
+Who fails leaves its place to the next, and the search goes on if there is budget. The
+budget counts variants, not the runs of 3 and 4.
 
 A limit has to hold in the worst scenario and node, a goal counts as the mean over
 simulated time. One variant beats another if it is better in a goal and worse in none,
@@ -387,13 +392,15 @@ A space no larger than the budget is simulated completely, except for variants t
 cheaper one already beats when only laws rank them. Of a larger one the next batch is
 chosen by Gaussian processes over the logarithms of the values, one for each goal, limit
 and numeric promise, by the volume a variant is expected to add to the front. The search
-ends early when none is expected to add any; `Evolution`, from `explore`, says what
-nobody looked at.
+ends early when none is expected to add any, or when all that got so far break the same
+rating by the same number; `Evolution`, from `explore`, says what nobody looked at.
 
 A variant gets an image of its own if its firmware would read something else in
 `board.h`: a part in `Firmware::value_parts`, the speed of a bus. All others run on the
 first one, with their own values from `Session::start`. Runs at the ends of a tolerance
-always keep the image, because that is what will be flashed.
+always keep the image, because that is what will be flashed. Verdicts without findings
+stay in `build/cache/evolve`, named by image, design, fidelity and the program that
+judged.
 
 **redteam** derives its attacks from the device: every connector is touched, reversed and
 hit by sparks, every supply sags, every bus is disturbed, power fails at every moment of

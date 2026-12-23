@@ -2,6 +2,8 @@
 //! over the logarithms of the part values. Laws of circuits are mostly products of
 //! powers, which are straight lines there, so the process has a linear trend.
 
+use nihilo_ir::Range;
+
 /// Points in the unit cube, one coordinate for each variable.
 pub type Point = Vec<f64>;
 
@@ -92,6 +94,15 @@ impl Model {
     pub fn mean(&self, x: &[f64]) -> f64 {
         let sum: f64 = self.points.iter().zip(&self.weights).map(|(p, w)| self.kernel.of(p, x) * w).sum();
         self.mean + self.scale * sum
+    }
+
+    /// Chance that the value stays within a limit when it may shift so far to either
+    /// side, in the scale of [`Model::natural`], and the standard deviation is `doubt`
+    /// times what the model thinks.
+    pub fn within(&self, limit: &Range, x: &[f64], shift: f64, doubt: f64) -> f64 {
+        let (y, sd) = self.at(x);
+        let room = |y: f64| below(y / (doubt * sd).max(1e-9));
+        room(self.natural(limit.max) - y - shift) * room(y - shift - self.natural(limit.min))
     }
 
     /// Whether a change of the value, in the scale of [`Model::natural`], is more than

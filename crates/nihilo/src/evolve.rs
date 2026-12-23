@@ -55,26 +55,29 @@ fn result(e: &Evolution) -> serde_json::Value {
         r[name] = json!(n);
     }
     r["settled"] = json!(e.settled);
+    r["faults"] = json!(e.faults);
     r
+}
+
+/// Four digits; a cent is a lot for a part.
+fn shown(m: &Metric, v: f64) -> String {
+    match metric_unit(m) {
+        _ if v.is_nan() => "not seen".into(),
+        Unit::Usd => format!("{v:.4} USD"),
+        u => format_si(format!("{v:.3e}").parse().unwrap_or(v), u),
+    }
 }
 
 fn table(d: &Design, e: &Evolution) -> String {
     let r = &e.report;
-    let score = |i: usize, v: f64| {
-        if v.is_nan() {
-            return "not seen".to_string();
-        }
-        let v: f64 = format!("{v:.3e}").parse().unwrap_or(v);
-        d.search.goals.get(i).map_or_else(|| v.to_string(), |g| format_si(v, metric_unit(&g.metric)))
-    };
     let row = |c: &Candidate, name: String| -> Vec<String> {
         let mut cells = vec![name];
         cells.extend(d.search.vars.iter().map(|v| {
             let path = &d.parts[v.part].path;
             c.choices.iter().find(|(p, _)| p == path).map_or(String::new(), |(_, q)| q.to_string())
         }));
-        cells.extend(c.scores.iter().enumerate().map(|(i, s)| score(i, *s)));
-        cells.push(if c.feasible { String::new() } else { "breaks a limit or a promise".into() });
+        cells.extend(d.search.goals.iter().zip(&c.scores).map(|(g, s)| shown(&g.metric, *s)));
+        cells.push(if c.feasible { String::new() } else { "does not hold".into() });
         cells
     };
     let mut head = vec![String::new()];
@@ -90,6 +93,9 @@ fn table(d: &Design, e: &Evolution) -> String {
     for r in &rows {
         let line: Vec<String> = r.iter().zip(&width).map(|(cell, w)| format!("{cell:>w$}")).collect();
         let _ = writeln!(out, "{}", line.join("  ").trim_end());
+    }
+    for fault in &e.faults {
+        let _ = writeln!(out, "now: {fault}");
     }
     if r.front.len() > SHOWN {
         let _ = writeln!(out, "and {} more", r.front.len() - SHOWN);
@@ -130,7 +136,8 @@ mod tests {
             evaluated: 40,
             host_seconds: 3.0,
         };
-        (c.design.unwrap(), Evolution { report, space: 250, unlawful: 10, unseen: 200, settled: false })
+        let faults = vec!["`ripple V3V3` is 112mV, `require` allows ..100mV".to_string()];
+        (c.design.unwrap(), Evolution { report, space: 250, unlawful: 10, unseen: 200, settled: false, faults })
     }
 
     #[test]
@@ -140,11 +147,12 @@ mod tests {
         let lines: Vec<&str> = text.lines().collect();
         assert!(lines[0].contains("rled") && lines[0].contains("supply-current"), "{text}");
         assert!(lines[1].trim_start().starts_with("now") && lines[1].contains("1k") && lines[1].contains("21.23mA"), "{text}");
-        assert!(lines[1].contains("not seen") && lines[1].ends_with("breaks a limit or a promise"), "{text}");
+        assert!(lines[1].contains("4.8712 USD") && lines[1].contains("not seen") && lines[1].ends_with("does not hold"), "{text}");
         assert!(lines[2].contains("4.7k") && lines[3].contains("220"), "{text}");
+        assert_eq!(lines[4], "now: `ripple V3V3` is 112mV, `require` allows ..100mV", "{text}");
         let account =
             "40 of 250 variants simulated in 3 s, 10 ruled out by laws. The budget ended the search: nobody looked at the other 200.";
-        assert_eq!(lines[5], account, "{text}");
+        assert_eq!(lines[6], account, "{text}");
     }
 
     #[test]

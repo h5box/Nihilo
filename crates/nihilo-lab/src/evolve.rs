@@ -3,7 +3,7 @@
 //! Laws come first, because they cost next to nothing. What they allow is run with
 //! `Fast` until it is lost or done. The best are run again with their parts at the
 //! ends of their tolerance, and then with `Exact`; who fails there leaves its place
-//! to the next.
+//! to others.
 
 mod bench;
 mod cache;
@@ -12,6 +12,7 @@ mod model;
 mod score;
 mod search;
 mod source;
+mod table;
 #[cfg(test)]
 mod tests;
 mod variant;
@@ -22,17 +23,19 @@ use front::{Rated, front};
 use nihilo_ir::*;
 use nihilo_lang::Project;
 pub use score::metric_unit;
-use score::{Verdict, is_static, name, unmeasurable};
-use search::{Field, Table, best, search};
+use score::{Verdict, beyond, is_static, name, unmeasurable};
+use search::Search;
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::time::Instant;
+use table::{Ends, Field, Table};
 use variant::{Pick, Space, spread, tolerance};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EvolveOptions {
     pub seed: u64,
-    /// How many variants to simulate at most.
+    /// How many variants to simulate at most. The best are run again, at the ends of
+    /// their tolerance and with `Exact`; that does not count.
     pub budget: usize,
 }
 
@@ -54,6 +57,8 @@ pub struct Evolution {
     pub unseen: usize,
     /// Nothing better is expected of those. Otherwise the budget ended the search.
     pub settled: bool,
+    /// What the device breaks as it is, when the baseline is not feasible.
+    pub faults: Vec<String>,
 }
 
 pub fn evolve(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<EvolveReport, Diags> {
@@ -68,12 +73,18 @@ pub fn explore(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Res
     let bench = Bench::new(p, d, w)?;
     let mut shop = Shop { space, bench, w, known: BTreeMap::new(), forbidden: BTreeMap::new(), said: Instant::now() };
     let now = shop.now_as_it_is()?;
-    let mut table = search(&d.search.goals, &mut shop, o.budget, o.seed)?;
-    let front = shop.confirm(&mut table)?;
+    let mut search = Search::new(&d.search.goals, &mut shop, o.budget, o.seed)?;
+    let front = loop {
+        let rows = search.best(&mut shop)?;
+        if let Some(front) = shop.confirm(&mut search.t, &rows)? {
+            break front;
+        }
+    };
+    let table = search.t;
     if front.is_empty() {
         return Err(shop.nothing_holds(&table)?.into());
     }
-    let baseline = shop.baseline(&table, now)?;
+    let (baseline, faults) = shop.baseline(&table, now)?;
     let unseen = table.size - table.ruled_out - table.tried() - table.beaten(&front.iter().map(|(row, _)| *row).collect::<Vec<_>>());
     let candidate = |(row, v): &(usize, Verdict)| {
         let choices = shop.space.values(&table.rows[*row].pick);
@@ -83,7 +94,7 @@ pub fn explore(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Res
     let evaluated = shop.known.len();
     let goals = d.search.goals.iter().map(|g| name(d, &g.metric)).collect();
     let report = EvolveReport { goals, baseline, front, evaluated, host_seconds: start.elapsed().as_secs_f64() };
-    Ok(Evolution { report, space: table.size, unlawful: table.ruled_out, unseen, settled: table.settled })
+    Ok(Evolution { report, space: table.size, unlawful: table.ruled_out, unseen, settled: search.settled, faults })
 }
 
 /// Refuses what no search can answer.
@@ -175,12 +186,23 @@ impl Field for Shop<'_, '_, '_> {
         let designs = self.designs(&new)?;
         let verdicts = self.run(&designs, Fidelity::Fast, true)?;
         self.known.extend(new.into_iter().zip(verdicts));
-        if self.said.elapsed().as_secs_f64() > 1.0 {
-            self.said = Instant::now();
-            let hold = self.known.values().filter(|v| v.holds()).count();
-            self.w.say(format!("{} variants simulated, {hold} of them keep limits and promises", self.known.len()));
-        }
+        let hold = self.known.values().filter(|v| v.holds()).count();
+        self.now_and_then(format!("{} variants simulated, {hold} of them keep limits and promises", self.known.len()));
         Ok(picks.iter().map(|p| self.known[p].clone()).collect())
+    }
+
+    fn stretch(&mut self, picks: &[(Pick, Ends)]) -> Result<Vec<Verdict>, Diags> {
+        self.now_and_then(format!("the best at the ends of their tolerance: {} runs", picks.len()));
+        let designs = self.designs(&picks.iter().map(|(pick, _)| pick.clone()).collect::<Vec<_>>())?;
+        let designs: Vec<Design> = designs.iter().zip(picks).map(|(d, (_, ends))| spread(d, ends)).collect();
+        let mut verdicts = self.run(&designs, Fidelity::Fast, true)?;
+        let close: Vec<usize> =
+            (0..picks.len()).filter(|&k| verdicts[k].holds() && near(&self.space.d.search.goals, &verdicts[k])).collect();
+        let again: Vec<Design> = close.iter().map(|&k| designs[k].clone()).collect();
+        for (k, v) in close.into_iter().zip(self.run(&again, Fidelity::Exact, false)?) {
+            verdicts[k] = v;
+        }
+        Ok(verdicts)
     }
 }
 
@@ -190,6 +212,14 @@ const CLOSEST: usize = 6;
 const CLOSE: f64 = 0.01;
 
 impl Shop<'_, '_, '_> {
+    /// Not more than a line in a second.
+    fn now_and_then(&mut self, text: String) {
+        if self.said.elapsed().as_secs_f64() > 1.0 {
+            self.said = Instant::now();
+            self.w.say(text);
+        }
+    }
+
     fn designs(&mut self, picks: &[Pick]) -> Result<Vec<Design>, Diags> {
         let space = &self.space;
         self.w.each(picks, |pick| space.design(pick), |_, _| None)?.into_iter().collect()
@@ -211,76 +241,46 @@ impl Shop<'_, '_, '_> {
         Ok(now)
     }
 
-    /// Runs the best at the ends of their tolerance and with `Exact`, until the
-    /// front consists of variants that passed. Returns their rows, best first.
-    fn confirm(&mut self, t: &mut Table) -> Result<Vec<(usize, Verdict)>, Diags> {
-        let mut exact: BTreeMap<usize, Verdict> = BTreeMap::new();
-        loop {
-            let models = t.models();
-            let front = best(t, &models);
-            let loose: Vec<usize> = front.iter().copied().filter(|&i| t.rows[i].blur.is_none()).collect();
-            if !loose.is_empty() {
-                self.w.say(format!("{} of the best run at the ends of their tolerance", loose.len()));
-                self.stretch(t, &loose)?;
-                continue;
-            }
-            let new: Vec<usize> = front.iter().copied().filter(|i| !exact.contains_key(i)).collect();
-            if new.is_empty() {
-                let rated = |i: &usize| t.rerated(*i, &exact[i]);
-                let all: Vec<(usize, Rated)> = front.iter().filter_map(|i| Some((*i, rated(i)?))).collect();
-                let ratings: Vec<Rated> = all.iter().map(|(_, r)| r.clone()).collect();
-                let best = self::front(&ratings).into_iter().map(|k| all[k].0);
-                return Ok(best.map(|i| (i, exact[&i].clone())).collect());
-            }
-            self.w.say(format!("{} of the best run with `Exact`", new.len()));
-            let picks: Vec<Pick> = new.iter().map(|&i| t.rows[i].pick.clone()).collect();
-            let designs = self.designs(&picks)?;
-            for (i, v) in new.into_iter().zip(self.run(&designs, Fidelity::Exact, false)?) {
-                if !v.holds() {
-                    t.rows[i].refute(&v);
-                }
-                exact.insert(i, v);
-            }
-        }
-    }
-
-    /// Runs variants with their parts at the ends of their tolerance.
-    fn stretch(&mut self, t: &mut Table, rows: &[usize]) -> Result<(), Diags> {
-        let models = t.models();
-        let picks: Vec<Pick> = rows.iter().map(|&i| t.rows[i].pick.clone()).collect();
+    /// Runs the best with `Exact`. Their rows, best first, or nothing when one of them
+    /// failed.
+    fn confirm(&mut self, t: &mut Table, best: &[usize]) -> Result<Option<Vec<(usize, Verdict)>>, Diags> {
+        self.w.say(format!("{} of the best run with `Exact`", best.len()));
+        let picks: Vec<Pick> = best.iter().map(|&i| t.rows[i].pick.clone()).collect();
         let designs = self.designs(&picks)?;
-        let mut corners = Vec::new();
-        for (&i, d) in rows.iter().zip(&designs) {
-            corners.extend(ends(&t.slopes_at(&models, &t.rows[i].point), d.search.vars.len()).into_iter().map(|e| (i, spread(d, &e))));
+        let verdicts = self.run(&designs, Fidelity::Exact, false)?;
+        for (&i, v) in best.iter().zip(&verdicts).filter(|(_, v)| !v.holds()) {
+            t.rows[i].refute(v);
         }
-        let (of, designs): (Vec<usize>, Vec<Design>) = corners.into_iter().unzip();
-        let mut verdicts = self.run(&designs, Fidelity::Fast, true)?;
-        let close: Vec<usize> = (0..of.len()).filter(|&k| verdicts[k].holds() && near(&t.goals, &verdicts[k])).collect();
-        let again: Vec<Design> = close.iter().map(|&k| designs[k].clone()).collect();
-        for (k, v) in close.into_iter().zip(self.run(&again, Fidelity::Exact, false)?) {
-            verdicts[k] = v;
+        if !verdicts.iter().all(Verdict::holds) {
+            return Ok(None);
         }
-        for (i, v) in of.into_iter().zip(verdicts) {
-            t.rows[i].stretched(&t.goals, &v);
-        }
-        Ok(())
+        // Once more by the better numbers.
+        let models = t.models();
+        let rated = best.iter().zip(verdicts).filter_map(|(&i, v)| Some((t.rated(&models, i, &v)?, (i, v))));
+        let (ratings, all): (Vec<Rated>, Vec<(usize, Verdict)>) = rated.unzip();
+        Ok(Some(front(&ratings).into_iter().map(|k| all[k].clone()).collect()))
     }
 
-    /// What the source says now, with `Exact` like all that is reported.
-    fn baseline(&mut self, t: &Table, now: Verdict) -> Result<Candidate, Diags> {
+    /// What the source says now, with `Exact` like all that is reported, and what is
+    /// wrong with it.
+    fn baseline(&mut self, t: &Table, now: Verdict) -> Result<(Candidate, Vec<String>), Diags> {
         self.w.say("the device as it is, with `Exact`");
         let d = self.space.d.clone();
         let exact = self.run(&[d.clone()], Fidelity::Exact, false)?.remove(0);
-        let mut feasible = now.holds() && exact.holds() && nihilo_check::check(&d).count(Severity::Error) == 0;
-        if feasible {
+        let laws = nihilo_check::check(&d).0.into_iter().filter(Diag::is_error);
+        let mut faults: Vec<String> = laws.map(|f| format!("{}: {}", f.code, f.message)).collect();
+        faults.extend(wrong(&d, if exact.holds() { &now } else { &exact }));
+        if faults.is_empty() {
             let models = t.models();
             let logs: Vec<f64> = d.search.vars.iter().map(|v| d.parts[v.part].value.map_or(0.0, |q| q.value.ln())).collect();
             let point = t.point(self, &logs);
-            let corners: Vec<Design> = ends(&t.slopes_at(&models, &point), d.search.vars.len()).iter().map(|e| spread(&d, e)).collect();
-            feasible = self.run(&corners, Fidelity::Fast, true)?.iter().all(Verdict::holds);
+            let corners: Vec<Design> = t.corners(&models, &point).iter().map(|e| spread(&d, e)).collect();
+            let verdicts = self.run(&corners, Fidelity::Fast, true)?;
+            let lost = verdicts.iter().find(|v| !v.holds());
+            faults.extend(lost.iter().flat_map(|v| wrong(&d, v)).map(|text| text + ", at the ends of its tolerance"));
         }
         let choices = d.search.vars.iter().filter_map(|v| Some((d.parts[v.part].path.clone(), d.parts[v.part].value?))).collect();
-        Ok(Candidate { choices, scores: numbers(&exact), feasible })
+        Ok((Candidate { choices, scores: numbers(&exact), feasible: faults.is_empty() }, faults))
     }
 
     /// Why there is no front.
@@ -297,15 +297,13 @@ impl Shop<'_, '_, '_> {
         }
         if let Some(why) = t.hopeless() {
             let text = format!("no variant changes that {}: {}", why.code, why.message);
-            let help =
-                format!("{} variants far from each other have it in common; repair it first, or vary the part it depends on", t.tried());
+            let help = format!("all of {} variants that got so far have it in common; repair it, or vary what it depends on", t.tried());
             return Ok(Diag { code: "E081".into(), message: text, help: Some(help), ..why.clone() });
         }
         let verdicts: Vec<&Verdict> = t.rows.iter().filter_map(|r| r.verdict.as_ref()).collect();
         for (line, g) in d.search.goals.iter().enumerate().filter(|(_, g)| !is_static(&g.metric)) {
             // Only runs that came to their end say that there was nothing to see.
-            let whole = |v: &&&Verdict| v.holds() || v.broken.contains(&(line, f64::INFINITY));
-            if verdicts.iter().all(|v| v.scores[line].is_none()) && verdicts.iter().filter(whole).count() > 0 {
+            if verdicts.iter().all(|v| v.scores[line].is_none()) && verdicts.iter().any(|v| !v.cut) {
                 return Ok(never_seen(d, &g.metric));
             }
         }
@@ -313,24 +311,26 @@ impl Shop<'_, '_, '_> {
         let mut counts: BTreeMap<String, usize> = BTreeMap::new();
         for v in verdicts {
             let limits = v.broken.iter().map(|(line, _)| name(d, &d.search.goals[*line].metric));
-            for what in limits.chain(v.findings.iter().map(|f| format!("{} {}", f.code, f.subject.join(" ")).trim_end().to_string())) {
+            // A promise in the words of the source, a rating by its place.
+            let finding = |f: &Diag| match f.message.split_once("; seen: ") {
+                Some((promise, _)) => promise.to_string(),
+                None => format!("{} {}", f.code, f.subject.join(" ")).trim_end().to_string(),
+            };
+            for what in limits.chain(v.findings.iter().map(finding)) {
                 *counts.entry(what).or_default() += 1;
             }
         }
-        let misses: Vec<(String, serde_json::Value)> = v.broken.iter().map(|(line, _)| miss(d, *line, v.scores[*line])).collect();
+        let misses: Vec<serde_json::Value> = v.broken.iter().map(|(line, _)| miss(d, *line, v.scores[*line]).1).collect();
         let closest: serde_json::Map<_, _> =
             self.space.values(&t.rows[row].pick).into_iter().map(|(p, v)| (p, v.to_string().into())).collect();
-        let mut why: Vec<String> = misses.iter().map(|(text, _)| text.clone()).collect();
-        why.extend(v.findings.iter().map(|f| format!("{}: {}", f.code, f.message)));
-        let ends = if t.rows[row].blur.is_some() { " at the ends of its tolerance" } else { "" };
+        let ends = if !t.rows[row].ends.is_empty() { " at the ends of its tolerance" } else { "" };
         let text = format!(
             "no variant keeps every limit and promise; the closest is {}{ends}: {}",
             self.space.show(&t.rows[row].pick),
-            why.join("; ")
+            wrong(d, &v).join("; ")
         );
         let seen: Vec<String> = counts.iter().map(|(what, n)| format!("{n} break {what}")).collect();
         let help = format!("of {} variants simulated {}; vary another part, or let go of a limit", t.tried(), seen.join(", "));
-        let misses: Vec<_> = misses.into_iter().map(|(_, data)| data).collect();
         let origin = d.search.vars.first().and_then(|v| v.origin.as_ref());
         Ok(Diag::error("E081", text)
             .at_opt(origin)
@@ -341,19 +341,23 @@ impl Shop<'_, '_, '_> {
     /// The variant that comes closest to what is asked for, and how it ends when it
     /// is not stopped at the first limit it breaks.
     fn closest(&mut self, t: &Table) -> Result<(usize, Verdict), Diags> {
-        let distance = |v: &Verdict| (v.findings.len(), v.broken.iter().map(|(_, excess)| *excess).fold(0.0, f64::max));
-        let sort = |a: (usize, f64), b: (usize, f64)| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1));
+        let sort = |(i, a): &(usize, &Verdict), (j, b): &(usize, &Verdict)| {
+            let far = |v: &Verdict| v.broken.iter().map(|(_, beyond)| *beyond).fold(0.0, f64::max);
+            let faults = a.findings.len().cmp(&b.findings.len()).then(far(a).total_cmp(&far(b)));
+            faults.then(t.rows[*i].changes.cmp(&t.rows[*j].changes))
+        };
         let mut rows: Vec<(usize, &Verdict)> = (0..t.rows.len()).filter_map(|i| Some((i, t.rows[i].verdict.as_ref()?))).collect();
-        rows.sort_by(|(_, a), (_, b)| sort(distance(a), distance(b)));
+        rows.sort_by(sort);
         // Those that hold with exact values only have been to their end.
-        if let Some((i, v)) = rows.first().filter(|(i, _)| t.rows[*i].blur.is_some()) {
+        if let Some((i, v)) = rows.first().filter(|(i, _)| !t.rows[*i].ends.is_empty()) {
             return Ok((*i, (*v).clone()));
         }
         let rows: Vec<usize> = rows.into_iter().map(|(i, _)| i).take(CLOSEST).collect();
         let picks: Vec<Pick> = rows.iter().map(|&i| t.rows[i].pick.clone()).collect();
         let designs = self.designs(&picks)?;
-        let verdicts = rows.into_iter().zip(self.run(&designs, Fidelity::Fast, false)?);
-        Ok(verdicts.min_by(|(_, a), (_, b)| sort(distance(a), distance(b))).expect("something was tried"))
+        let verdicts = self.run(&designs, Fidelity::Fast, false)?;
+        let (row, v) = rows.into_iter().zip(&verdicts).min_by(sort).expect("something was tried");
+        Ok((row, v.clone()))
     }
 }
 
@@ -378,6 +382,12 @@ fn miss(d: &Design, line: usize, score: Option<f64>) -> (String, serde_json::Val
     (text, json!({ "limit": what, "value": score, "allowed": limit }))
 }
 
+/// All that a variant breaks, in words.
+fn wrong(d: &Design, v: &Verdict) -> Vec<String> {
+    let limits = v.broken.iter().map(|(line, _)| miss(d, *line, v.scores[*line]).0);
+    limits.chain(v.findings.iter().map(|f| format!("{}: {}", f.code, f.message))).collect()
+}
+
 /// Four digits, unless they would hide that a value lies beyond a limit.
 fn shown(v: f64, limit: &Range, u: Unit) -> String {
     let short = format_si(v, u);
@@ -394,44 +404,9 @@ fn numbers(v: &Verdict) -> Vec<f64> {
 /// Whether a limit holds by so little that `Fast` cannot be trusted with it.
 fn near(goals: &[Goal], v: &Verdict) -> bool {
     goals.iter().zip(&v.scores).any(|(g, s)| match (&g.sense, s) {
-        (Sense::Within(r), Some(s)) => [r.min, r.max].iter().any(|end| (s - end).abs() < CLOSE * end.abs()),
+        (Sense::Within(r), Some(s)) => beyond(r, *s) > -CLOSE,
         _ => false,
     })
-}
-
-/// Which ends of the tolerance to try: for each number that counts the combination
-/// that moves it most, to either side. `slopes` say how each part moves it.
-fn ends(slopes: &[Vec<f64>], vars: usize) -> Vec<Vec<i8>> {
-    if vars <= 2 {
-        let all = (0..1usize << vars).map(|bits| (0..vars).map(|v| if bits >> v & 1 == 1 { 1 } else { -1 }).collect());
-        return all.collect();
-    }
-    let mut out: Vec<Vec<i8>> = Vec::new();
-    // 0 where it does not matter.
-    let mut add = |signs: Vec<i8>| {
-        let fits = |o: &&mut Vec<i8>| o.iter().zip(&signs).all(|(a, b)| a * b >= 0);
-        match out.iter_mut().find(fits) {
-            Some(o) => o.iter_mut().zip(&signs).for_each(|(a, b)| *a = if *b == 0 { *a } else { *b }),
-            None => out.push(signs),
-        }
-    };
-    for s in slopes {
-        let most = s.iter().fold(0.0f64, |m, x| m.max(x.abs()));
-        let sign = |x: &f64| if x.abs() < 0.03 * most || most == 0.0 { 0 } else { x.signum() as i8 };
-        let signs: Vec<i8> = s.iter().map(sign).collect();
-        add(signs.iter().map(|s| -s).collect());
-        add(signs);
-    }
-    // Every part at both of its ends, whatever the slopes say.
-    for v in 0..vars {
-        for end in [-1, 1] {
-            add((0..vars).map(|k| if k == v { end } else { 0 }).collect());
-        }
-    }
-    for (n, o) in out.iter_mut().enumerate() {
-        o.iter_mut().filter(|e| **e == 0).for_each(|e| *e = if n % 2 == 0 { -1 } else { 1 });
-    }
-    out
 }
 
 /// A limit that needs no simulation to be seen broken.
