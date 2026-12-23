@@ -154,6 +154,17 @@ pub fn ranges(action: &TestAction) -> Vec<(f64, f64)> {
     }
 }
 
+fn range(e: &Expectation) -> Option<Range> {
+    match e {
+        Expectation::Volts { range, .. }
+        | Expectation::Amps { range, .. }
+        | Expectation::Frequency { range, .. }
+        | Expectation::Pulses { range, .. }
+        | Expectation::Lit { range, .. } => Some(*range),
+        Expectation::Received { .. } | Expectation::NotReceived { .. } => None,
+    }
+}
+
 /// Whether the jig lets this reading pass.
 pub fn passes(action: &TestAction, r: &Reading) -> bool {
     let within = |v: f64, min: f64, max: f64| v >= min && v <= max;
@@ -165,7 +176,11 @@ pub fn passes(action: &TestAction, r: &Reading) -> bool {
         (TestAction::Expect { numbers, .. }, Reading::Text { numbers: read, .. }) => {
             numbers.is_empty() || (numbers.len() == read.len() && numbers.iter().zip(read).all(|(range, v)| range.contains(*v)))
         }
-        (TestAction::Operator { .. }, Reading::Seen(seen)) => seen.iter().all(|(ok, _)| *ok),
+        (TestAction::Operator { sees, .. }, Reading::Seen(seen)) => {
+            // Somebody may have looked at the board before there were limits.
+            let as_wanted = |(e, (ok, text)): (&Expectation, &(bool, String))| *ok && range(e).is_none_or(|r| r.contains(value(text)));
+            seen.len() == sees.len() && sees.iter().zip(seen).all(as_wanted)
+        }
         (_, Reading::Done) => true,
         // Nobody knows; that is no reason to throw a board away.
         (_, Reading::Lost(_)) => true,
@@ -229,6 +244,25 @@ mod tests {
         let action = TestAction::MeasureOhms { from: 1, to: 0, min: 0.0, max: 0.0 };
         let TestAction::MeasureOhms { min, max, .. } = limited(&action, &[open], &[], &[vec![0.05]]) else { panic!() };
         assert!(min > 1e6 && min < station::OPEN && max == OPEN_OHMS, "{min} to {max}");
+    }
+
+    #[test]
+    fn a_dark_light_fails_whoever_looked() {
+        let any = Range::new(f64::NEG_INFINITY, f64::INFINITY);
+        let sees = vec![Expectation::Amps { part: 3, range: any, from: 0.0, to: 2.0 }];
+        let look = TestAction::Operator {
+            prompt: String::new(),
+            prompt_zh: String::new(),
+            acts: Vec::new(),
+            sees,
+            fitted: Vec::new(),
+            seconds: 2.5,
+        };
+        // Both were watched without any limits, so the simulator calls both well.
+        let (good, dark) = (Reading::Seen(vec![(true, "1.2mA".into())]), Reading::Seen(vec![(true, "0A".into())]));
+        assert!(passes(&look, &good) && passes(&look, &dark));
+        let look = limited(&look, &[Spread { low: 1e-3, high: 1.5e-3, top: Vec::new() }], &[], &[]);
+        assert!(passes(&look, &good) && !passes(&look, &dark));
     }
 
     #[test]

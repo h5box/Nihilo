@@ -44,7 +44,9 @@ pub fn source(d: &Design, serial: Option<SerialPort>, fault: Option<Fault>) -> S
         };
         writeln!(s, " net n{i}{kind}").unwrap();
     }
-    for (id, _) in d.real_parts().filter(|(id, _)| nets[*id].iter().any(Option::is_some) || solder.iter().any(|r| r.part == *id)) {
+    // A chip that nothing leads to is as good as none, and firmware needs one.
+    let there = |id: PartId| nets[id].iter().any(Option::is_some) || solder.iter().any(|r| r.part == id) || d.mcu() == Some(id);
+    for (id, _) in d.real_parts().filter(|(id, _)| there(*id)) {
         writeln!(s, " p{id}: {}{}", d.def(id).name, arguments(d, id)).unwrap();
         for (pin, net) in nets[id].iter().enumerate() {
             if let Some(net) = net {

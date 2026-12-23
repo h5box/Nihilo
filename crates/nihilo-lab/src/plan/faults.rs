@@ -233,9 +233,9 @@ fn starve(d: &mut Design, good: &Design) {
         let def = good.def(part);
         let Some(supply) = def.behavior.as_ref().and_then(|b| b.supply) else { continue };
         let now = &d.parts[part].pins;
-        let fed = now[supply].is_some_and(|net| Some(net) == p.pins[supply] || d.nets[net].kind == NetKind::Power);
+        let kept = |pin: usize| now[pin].is_some() && now[pin] == p.pins[pin];
         let mut grounds = (0..now.len()).filter(|pin| def.pins[*pin].kind == PinKind::Ground);
-        if !fed || !grounds.any(|pin| now[pin].is_some() && now[pin] == p.pins[pin]) {
+        if !kept(supply) || !grounds.any(kept) {
             let mut off = def.clone();
             off.behavior.iter_mut().for_each(|b| b.supply_on = NEVER);
             d.defs.push(off);
@@ -274,18 +274,8 @@ fn net_of(d: &mut Design, r: PinRef) -> NetId {
     })
 }
 
-/// Solder between two nets. A signal on a supply moves over to it, and only the
-/// contact of the jig stays on the other side of the blob: the simulator solves
-/// signals and supplies apart, and a current through 50 mohm between them would make
-/// it compare the two every few nanoseconds.
+/// Solder between two nets.
 fn join(d: &mut Design, a: NetId, b: NetId) {
-    let kinds = |a: NetId, b: NetId| (d.nets[a].kind, d.nets[b].kind) == (NetKind::Power, NetKind::Signal);
-    if let Some((supply, signal)) = [(a, b), (b, a)].into_iter().find(|(a, b)| kinds(*a, *b)) {
-        for r in d.nets[signal].pins.clone() {
-            unwire(d, r);
-            wire(d, r, supply);
-        }
-    }
     let pins = vec![PinDef::new("A", "1", PinKind::Passive), PinDef::new("B", "2", PinKind::Passive)];
     let params = BTreeMap::from([("ohms".to_string(), BRIDGE_OHMS), ("tc".to_string(), 0.0)]);
     let blob =

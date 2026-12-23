@@ -90,6 +90,12 @@ impl Tested {
             Fault::Bridge { a, b } => format!("{} - {}", self.d.pin_path(a), self.d.pin_path(b)),
         }
     }
+    /// What the plan does not find, except what is none.
+    fn escapes(&self) -> Vec<String> {
+        let c = &self.coverage;
+        let all = c.faults.iter().enumerate().filter(|(i, f)| f.1.is_none() && !c.harmless.contains(i));
+        all.map(|(_, f)| self.fault(f.0)).collect()
+    }
     fn show(&self) {
         let c = &self.coverage;
         println!("{:.0} s for the operator, {:.1} % of {} faults", self.plan.seconds, 100.0 * c.share(), c.faults.len());
@@ -193,6 +199,8 @@ impl Random {
 #[test]
 fn a_light_without_a_chip() {
     let t = tested("lamp");
+    // The jig touches the board and not the plug.
+    assert_eq!(t.escapes(), ["plug.P2 open"]);
     t.second_opinion(usize::MAX);
     t.no_false_alarms(20);
 }
@@ -207,6 +215,17 @@ fn two_supplies() {
 #[test]
 fn parts_on_both_sides() {
     let t = tested("node");
+    let filter = ["mcu.c_pd7 missing", "mcu.PD7 open", "mcu.c_pd7.A open", "mcu.c_pd7.B open"];
+    // The firmware listens to nobody, and the jig touches the board and not the plug.
+    let unheard = ["mcu.PD6 open", "plug.P1 open", "plug.P2 open"];
+    let spare = ["mcu.PD7 - mcu.PA1", "mcu.PA2 - mcu.VSS", "mcu.VSS - mcu.PD0", "mcu.PD0 - mcu.VDD", "mcu.PC2 - mcu.PC3"];
+    // The light is on as it should be, and 43 mA flow only while the firmware starts.
+    let hidden = ["env.SCL - rled.B", "mcu.VDD - mcu.PC0"];
+    let mut known = [&filter[..], &unheard, &spare, &hidden].concat();
+    known.sort();
+    let mut escapes = t.escapes();
+    escapes.sort();
+    assert_eq!(escapes, known);
     t.second_opinion(30);
     t.no_false_alarms(20);
 }
