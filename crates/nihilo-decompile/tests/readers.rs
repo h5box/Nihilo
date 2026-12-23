@@ -217,6 +217,15 @@ fn blocks_and_transformations() {
     }
 }
 
+/// Where the end of a line got lost, no hole and no track may get lost with it.
+#[test]
+fn two_places_in_one_line() {
+    let drill = excellon::read("M48\nMETRIC\nT1C0.8\n%\nT1\nX1.0Y2.0X3.0Y2.0\nM30\n");
+    assert!(drill.problems.iter().any(|p| p.fatal && p.line == 6), "{:?}", drill.problems);
+    let image = gerber::read(&format!("{HEAD}%ADD10C,0.2*%\nD10*\nX0Y0D02*\nX1000000Y0D01X2000000Y0D01*\nM02*\n"));
+    assert!(image.problems.iter().any(|p| p.fatal), "{:?}", image.problems);
+}
+
 #[test]
 fn drill_features() {
     let mut jobs = Vec::new();

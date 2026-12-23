@@ -524,7 +524,9 @@ impl Reader {
                 'G' => self.function(code()?)?,
                 'X' | 'Y' => {
                     let axis = usize::from(letter == 'Y');
-                    to[axis] = Some(self.coordinate(&value, axis)?);
+                    if to[axis].replace(self.coordinate(&value, axis)?).is_some() {
+                        return Err(format!("`{}` names two places", shown(&block)));
+                    }
                     moves = true;
                 }
                 'I' | 'J' => {
