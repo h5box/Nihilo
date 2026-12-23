@@ -41,13 +41,12 @@ impl Header {
         self.macros.iter().map(|m| m.0.as_str()).filter(|n| !matches!(*n, "BOARD_NAME" | "BOARD_VERSION"))
     }
 
-    /// Whether these files can name a macro that follows from a value at all. Saves
-    /// asking clang.
-    pub fn can_matter<'a>(&self, texts: impl Iterator<Item = &'a str>) -> bool {
-        // Macros may put a name together.
+    /// Whether texts that contain these words can name a macro that follows from a
+    /// value at all. Saves asking clang.
+    pub fn can_matter(&self, contain: impl Fn(&str) -> bool) -> bool {
+        // Macros may put a name together, from pieces in several files.
         let hints = ["_OHMS", "_MILLIOHMS", "_PICOFARADS", "_HERTZ", "##"];
-        let mut texts = texts.filter(|t| t.contains("BOARD_"));
-        !self.values.is_empty() && texts.any(|t| hints.iter().any(|h| t.contains(h)))
+        !self.values.is_empty() && contain("BOARD_") && hints.into_iter().any(contain)
     }
 
     /// The parts behind the macros that are used.

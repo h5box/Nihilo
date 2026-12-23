@@ -122,7 +122,7 @@ impl Job<'_> {
                      -Wall -Wextra -Werror=date-time";
         flags.extend(fixed.split_whitespace().map(String::from));
         flags.extend(self.mcu.cflags.iter().cloned());
-        if self.sources.texts().chain(self.packages.texts()).any(|t| t.contains("_FILE")) {
+        if self.texts().any(|t| t.contains("_FILE")) {
             // For __FILE__ and its relatives: the directories have other names
             // after each change, and on each machine.
             for dir in origins {
@@ -154,6 +154,11 @@ impl Job<'_> {
         self.cc.objects(&units, Key::Text).map_err(|e| explain::compiling(e, self))
     }
 
+    /// Everything somebody wrote for this firmware, macros of the manifest too.
+    fn texts(&self) -> impl Iterator<Item = &str> {
+        self.sources.texts().chain(self.packages.texts()).chain(self.macros.iter().map(String::as_str))
+    }
+
     /// What clang found about files that compile. An object may come from an
     /// earlier text with other line numbers, so those with warnings get objects
     /// that belong to these very sources.
@@ -171,13 +176,12 @@ impl Job<'_> {
 
     /// The parts whose values the preprocessed sources depend on.
     fn value_parts(&self, units: &[Unit], origins: &[PathBuf]) -> Result<Vec<PartId>, Diag> {
-        let texts = || self.sources.texts().chain(self.packages.texts());
-        if !self.header.can_matter(texts()) {
+        if !self.header.can_matter(|word| self.texts().any(|t| t.contains(word))) {
             return Ok(Vec::new());
         }
         // Whoever switches the report off may use everything.
         let hushed = |t: &str| t.contains("ignored") && (t.contains("-Wdeprecated") || t.contains("-Weverything"));
-        if texts().any(hushed) {
+        if self.texts().any(hushed) {
             return Ok(self.header.parts(|_| true));
         }
         let mut flags = self.flags(origins, true)?;

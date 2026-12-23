@@ -472,11 +472,22 @@ fn values_in_use() {
     for (text, expected) in cases {
         let text = format!("#define BOARD_LED_COUNT 3\n#include \"board.h\"\n{text}\n");
         let more = "#pragma GCC system_header\n#define MORE BOARD_RLED_OHMS + BOARD_RUP_OHMS\n";
-        let p = project("firmware-values", &[("fw/main.c", &text), ("fw/more.h", more)]);
-        let d = design(&p);
-        let found: Vec<&str> = built(&p).value_parts.iter().map(|id| d.parts[*id].path.as_str()).collect();
-        assert_eq!(found, *expected, "{text}");
+        assert_eq!(values(&project("firmware-values", &[("fw/main.c", &text), ("fw/more.h", more)])), *expected, "{text}");
     }
+    // By a macro of the manifest, and by several files together.
+    let mut p = project("firmware-values", &[("fw/main.c", "#include \"board.h\"\nint main(void) { return PULL; }\n")]);
+    p.manifest.device.defines = [("PULL".into(), "BOARD_RUP_OHMS".into())].into();
+    assert_eq!(values(&p), ["rup"]);
+    let main = "#include \"board.h\"\n#include \"glue.h\"\n#include \"part.h\"\nint main(void) { return GLUE(PART, OHMS); }\n";
+    let glue = "#define GLUE(a, b) GLUE_(a, b)\n#define GLUE_(a, b) a##_##b\n";
+    let files = [("fw/main.c", main), ("fw/glue.h", glue), ("fw/part.h", "#define PART BOARD_RUP\n")];
+    assert_eq!(values(&project("firmware-values", &files)), ["rup"]);
+}
+
+/// The parts whose values the firmware uses, by path.
+fn values(p: &Project) -> Vec<String> {
+    let d = design(p);
+    built(p).value_parts.iter().map(|id| d.parts[*id].path.clone()).collect()
 }
 
 /// Objects and programs in the cache of a project.
@@ -528,6 +539,13 @@ fn the_same_image_elsewhere() {
     }
     assert!(images[0] == images[1]);
     assert!(images[0] == images[2], "other characters in the path");
+    // Only the manifest asks for the name here.
+    let named = |dir: &str| {
+        let mut p = fresh(dir, &[("fw/main.c", "const char *volatile name = WHERE;\nint main(void) { return *name; }\n")]);
+        p.manifest.device.defines = [("WHERE".into(), "__FILE__".into())].into();
+        built(&p).image
+    };
+    assert!(named("firmware-here") == named("firmware-there/and/deeper"));
 }
 
 /// Characters that mean something to clang, to the linker or to a shell.
