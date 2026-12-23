@@ -140,6 +140,9 @@ TEST(calibration) {
     set(ADC_CTLR2, ON | RSTCAL);
     run_for(NH_MS);
     CHECK(!(get(ADC_CTLR2) & RSTCAL) && convert(0) != 512);
+    set(ADC_CTLR2, ON | CAL);
+    set(ADC_CTLR2, ON | SWSTART);
+    fault("while the ADC is calibrated");
 }
 
 /* RM 9.2.2 and 9.3.3: the first write of ADON switches on, the next one starts, but only if

@@ -4,7 +4,6 @@
 
 #include <math.h>
 #include <stdio.h>
-#include <string.h>
 
 #define HERTZ 48e6
 
@@ -46,18 +45,6 @@ static void shows(int pin, uint32_t hertz, uint32_t permille) {
 }
 
 /* ---------------------------------------------------------------------- outputs */
-
-static int pin_named(const char *name) {
-    static const char *const names[] = {[PIN_PA1] = "PA1", [PIN_PA2] = "PA2", [PIN_PC0] = "PC0", [PIN_PC1] = "PC1",
-                                        [PIN_PC2] = "PC2", [PIN_PC3] = "PC3", [PIN_PC4] = "PC4", [PIN_PC5] = "PC5",
-                                        [PIN_PC6] = "PC6", [PIN_PC7] = "PC7", [PIN_PD0] = "PD0", [PIN_PD2] = "PD2",
-                                        [PIN_PD3] = "PD3", [PIN_PD4] = "PD4", [PIN_PD5] = "PD5", [PIN_PD6] = "PD6"};
-    for (int i = 0; i < (int)(sizeof names / sizeof *names); i++)
-        if (names[i] && !strcmp(names[i], name))
-            return i;
-    CHECK(!"a pin of the package");
-    return 0;
-}
 
 /* Each line of package.nhl gives a signal on its pin, high for the duty, and on no other. The
  * model has the remapping from RM tables 7-8 and 7-9. */

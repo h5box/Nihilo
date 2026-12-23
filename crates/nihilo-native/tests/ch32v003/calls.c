@@ -69,17 +69,31 @@ void get_data(void *bytes, int n) {
         ((uint8_t *)bytes)[i] = (uint8_t)(word_at(symbol("data") + (i & ~3u)) >> 8 * (i & 3));
 }
 
+/* Each with the number that hal_mcu.h has for it */
+static const struct {
+    const char *name;
+    int pin;
+    uint32_t code;
+} pins[] = {
+    {"PA1", PIN_PA1, 0x01}, {"PA2", PIN_PA2, 0x02}, {"PC0", PIN_PC0, 0x20}, {"PC1", PIN_PC1, 0x21},
+    {"PC2", PIN_PC2, 0x22}, {"PC3", PIN_PC3, 0x23}, {"PC4", PIN_PC4, 0x24}, {"PC5", PIN_PC5, 0x25},
+    {"PC6", PIN_PC6, 0x26}, {"PC7", PIN_PC7, 0x27}, {"PD0", PIN_PD0, 0x30}, {"PD1", PIN_PD1, 0x31},
+    {"PD2", PIN_PD2, 0x32}, {"PD3", PIN_PD3, 0x33}, {"PD4", PIN_PD4, 0x34}, {"PD5", PIN_PD5, 0x35},
+    {"PD6", PIN_PD6, 0x36}, {"PD7", PIN_PD7, 0x37},
+};
+
 uint32_t pin_code(int pin) {
-    static const uint8_t codes[][2] = {
-        {PIN_PA1, 0x01}, {PIN_PA2, 0x02}, {PIN_PC0, 0x20}, {PIN_PC1, 0x21}, {PIN_PC2, 0x22}, {PIN_PC3, 0x23},
-        {PIN_PC4, 0x24}, {PIN_PC5, 0x25}, {PIN_PC6, 0x26}, {PIN_PC7, 0x27}, {PIN_PD0, 0x30}, {PIN_PD1, 0x31},
-        {PIN_PD2, 0x32}, {PIN_PD3, 0x33}, {PIN_PD4, 0x34}, {PIN_PD5, 0x35}, {PIN_PD6, 0x36}, {PIN_PD7, 0x37},
-    };
-    for (unsigned i = 0; i < sizeof codes / sizeof *codes; i++)
-        if (codes[i][0] == pin)
-            return codes[i][1];
-    CHECK(!"a pin of a port");
-    return 0;
+    int i = 0;
+    while (pins[i].pin != pin)
+        CHECK(++i < 18);
+    return pins[i].code;
+}
+
+int pin_named(const char *name) {
+    int i = 0;
+    while (strcmp(pins[i].name, name))
+        CHECK(++i < 18);
+    return pins[i].pin;
 }
 
 /* --------------------------------------------------------- a serial line */

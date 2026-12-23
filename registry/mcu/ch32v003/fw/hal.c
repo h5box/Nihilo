@@ -609,8 +609,9 @@ __attribute__((interrupt)) void ADC1_IRQHandler(void) {
     ADC_CTLR1 = 0;
 }
 
-/* The converter takes 370 uA and is on only while it works. Its clock is 4 MHz, within the
- * limits for every supply (DS table 3-23), and it samples for the longest time, 60 us. */
+/* The converter takes 370 uA and its clock some more, so both are on only while it works. It
+ * runs at 4 MHz, within the limits for every supply (DS table 3-23), and samples for the
+ * longest time, 60 us. */
 static uint32_t convert(uint32_t channel) {
     RCC_APB2PCENR |= ADC1EN;
     ADC_CTLR2 = BY_SOFTWARE | ADON;
@@ -628,6 +629,7 @@ static uint32_t convert(uint32_t channel) {
             break;
     uint32_t value = ADC_RDATAR;
     ADC_CTLR2 = 0;
+    RCC_APB2PCENR &= ~ADC1EN;
     return value;
 }
 

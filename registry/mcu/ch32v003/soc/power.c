@@ -254,7 +254,7 @@ static void supply_current(nh_part *p, chip *c) {
             row++;
         double part = (f - draws[row].hertz) / (draws[row + 1].hertz - draws[row].hertz);
         amps = between(draw(c, row, volts), draw(c, row + 1, volts), part);
-        amps += adc_powered(c) ? 370e-6 : 0; /* DS table 3-22 */
+        amps += adc_powered(c) ? 370e-6 : 0; /* DS table 3-23 */
     }
     if (amps != c->amps)
         nh_load(p, PIN_VDD, amps);

@@ -186,6 +186,8 @@ static void adc_start(nh_part *p, chip *c, int group) {
     int length = group_length(c, group), rank = c->adc.rank[group];
     if (!adc_powered(c) || c->adc.left[group])
         return;
+    if (c->adc.doing == CALIBRATES || c->adc.doing == FORGETS)
+        nh_fault(p, "a conversion starts while the ADC is calibrated; what comes of that is not documented");
     check_modes(p, c);
     int left = length - rank;
     if (c->adc.ctlr1 & parts) {
