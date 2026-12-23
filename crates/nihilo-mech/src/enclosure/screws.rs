@@ -108,15 +108,16 @@ impl Case<'_> {
             return None;
         }
         let steps = ((highest - flush.seat) / DEEPER_MM + 1e-9) as usize;
-        let wells = (0..=steps).map(|k| flush.deeper(k as f64 * DEEPER_MM)).enumerate().filter(|(k, w)| *k == 0 || self.has_room(w));
-        let all: Vec<(Well, f64)> = wells.flat_map(|(_, w)| LENGTHS_MM.map(|l| (w, l))).collect();
         let end = self.lid.outside - WALL_MM - TIP_MM;
         let grip = |o: &(Well, f64)| (o.0.seat + o.1 - MOUTH_MM) / thread;
-        let fits = || all.iter().filter(|o| o.0.seat + o.1 <= end + 1e-9);
-        let best = fits().rev().max_by(|a, b| grip(a).total_cmp(&grip(b))).filter(|o| grip(o) >= GRIP.1);
-        let found = fits().find(|o| grip(o) >= GRIP.0).or(best).copied();
+        // The flush one first, and with it nothing has to be asked about the others.
+        let wells = || (0..=steps).map(|k| (k, flush.deeper(k as f64 * DEEPER_MM))).filter(|(k, w)| *k == 0 || self.has_room(w));
+        let all = || wells().flat_map(|(_, w)| LENGTHS_MM.map(|l| (w, l)));
+        let fits = || all().filter(|o| o.0.seat + o.1 <= end + 1e-9);
+        let best = || fits().filter(|o| grip(o) >= GRIP.1).reduce(|a, b| if grip(&b) > grip(&a) + 1e-9 { b } else { a });
+        let found = fits().find(|o| grip(o) >= GRIP.0).or_else(best);
         if found.is_none() {
-            let over = all.iter().filter(|o| grip(o) >= GRIP.1).map(|o| o.0.seat + o.1 - end).reduce(f64::min);
+            let over = all().filter(|o| grip(o) >= GRIP.1).map(|o| o.0.seat + o.1 - end).reduce(f64::min);
             let help = match over {
                 Some(mm) => format!("write `above {}mm` in `enclosure`", tenth(self.spec.above_mm + mm)),
                 None => "make the enclosure lower".into(),
