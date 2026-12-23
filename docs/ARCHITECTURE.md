@@ -380,8 +380,28 @@ because that is what will be flashed.
 
 **redteam** derives its attacks from the device: every connector is touched, reversed and
 hit by sparks, every supply sags, every bus is disturbed, power fails at every moment of
-the start. Contacts on ground are not struck and are listed as not tested. Whether an
-attack has done damage is judged on `Exact` runs, against the datasheets:
+the start. An undisturbed run tells which moments hurt: the bits of a transfer, the voltages
+at which parts wake up, how long a supply takes to fall to each of them. Contacts on ground
+are not struck and are listed as not tested. What could not be simulated counts as `Stuck`.
+
+*Whether the device works* is judged by its own scenarios, begun again on the living device.
+Before any attack one of them is tried on an undisturbed one, at four moments that have
+nothing to do with its main loop; what holds every time is what the device owes. The one that
+says most, and of those the shortest, follows every attack, the others only a few of each
+kind. Their steps on the supply are left out, since they would help a device that is stuck. A
+number in a text may be 5 % off, as from another piece of the same sensor; while a sensor
+is being moved, promises that hang on what it measures do not count. An attack of less than
+20 ms comes before the scenario, a longer one while it runs. What holds throughout is
+`Unharmed`. After that a device has 10 s to keep all its promises again, `Recovered`; else it
+is `Stuck`, and its supply is cut for 2 s to tell the reader whether that helps. A scenario
+that a dead device would pass, or one whose firmware is held, proves nothing: then every
+attack counts as `Stuck`, with R008 as the reason.
+
+This part runs with `Fast`. *Whether something was damaged* is judged on `Exact` runs,
+against the datasheets. They cost ten times as much, so only sparks always get one; any
+other attack gets one if its `Fast` run came closer to a limit than the coarse tolerances
+can account for (1 % of a voltage, 5 % of a current, 0.6 mA through a protection). A
+`Snapshot` belongs to one fidelity, so both kinds of runs have their own:
 
 - **The strike**, from a `Discharge` until 10 us later. A pin is damaged by more than
   `esd_hbm_volts / 1500 ohm` through its protection, or by more charge than
@@ -393,8 +413,14 @@ attack has done damage is judged on `Exact` runs, against the datasheets:
   maximum, or below the minimum of a pin without protection; `drive_amps` above
   `max_amps`; `peak_volts`, `avg_amps`, `peak_amps` or `avg_watts` above the `ratings`.
 
-`reset_stats` separates the two. A pin that was `doubtful` is a finding even when all
-went well. Every result can be repeated alone, with the command line the report gives.
+`reset_stats` separates the two. Averages are taken second by second: a long attack does not
+hide a short overload, and less than a second counts as spread over one, because heat needs
+time. A pin that was `doubtful` is a finding even when all went well. Every result can be
+repeated alone, with the command line the report gives.
+
+Where no package says how much pieces differ, redteam assumes: capacitors 20 %, USB sources
+4.75 V to 5.5 V at the plug, other supplies 5 %. A connector that is no USB socket lets people
+plug in the next common voltages (5, 9, 12, 24 V) and exchange neighbouring wires.
 
 ## Production test
 

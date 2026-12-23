@@ -1,0 +1,460 @@
+//! Attacks the device before the world does. What can be attacked is derived from
+//! the [`Design`]; whether a device survives is judged by its own scenarios and by
+//! the datasheets of its parts.
+
+mod attack;
+mod bench;
+mod cable;
+mod device;
+mod explain;
+mod harm;
+mod lists;
+mod moments;
+mod proof;
+mod random;
+mod stand;
+
+use crate::Watch;
+use attack::{Attack, Cause, Start};
+use bench::{Bench, INTERRUPTED};
+use cable::{with_crossing, with_plugs};
+use device::Surface;
+use lists::{CATEGORIES, Facts};
+use nihilo_ir::*;
+use nihilo_lang::{Project, closest};
+use nihilo_native::{Firmware, build_firmware, build_with};
+use proof::{OFFSETS, Proof, edges, subject};
+use stand::{BRIEF, Stand};
+use std::time::Instant;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RedteamOptions {
+    pub seed: u64,
+    /// Names or categories; all when empty.
+    pub only: Vec<String>,
+}
+
+impl Default for RedteamOptions {
+    fn default() -> Self {
+        RedteamOptions { seed: 1, only: Vec::new() }
+    }
+}
+
+pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
+    let started = Instant::now();
+    let cancel = w.cancel;
+    w.say("building the device");
+    let firmware = build_firmware(p, d)?;
+    let surface = Surface::of(d);
+    let wired = with_plugs(d, surface.feeds.iter().map(|f| f.net));
+    let image = build_with(p, &wired, firmware.as_ref())?;
+    w.say("watching the undisturbed device");
+    let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
+    let crew = Crew::gather(&wired, surface, &bench, firmware.as_ref(), o.seed)?;
+    let attacks = select(crew.facts.attacks(), &o.only)?;
+    let mut crew = crew.ready(&bench, &attacks)?;
+    if attacks.iter().any(|a| a.crossed) {
+        let wired = with_crossing(&wired);
+        let image = build_with(p, &wired, firmware.as_ref())?;
+        let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
+        crew.crossed = Some(first_look(&wired, &crew.facts.surface, &bench, &crew.scenario)?);
+    }
+
+    let total = attacks.len();
+    let news = |done: usize, r: &Result<(AttackResult, f64), Diag>| {
+        let (r, _) = r.as_ref().ok()?;
+        let bad = r.verdict > r.tolerated;
+        (bad || done.is_multiple_of(20) || done == total).then(|| format!("{done}/{total} attacks, last {}", r.name))
+    };
+    let recorded = attacks.len() <= RECORDED;
+    let results = w.each(&attacks, |a| crew.judge(a, recorded), news)?;
+    let mut report = RedteamReport { attacks: Vec::new(), seconds: 0.0, host_seconds: 0.0 };
+    for r in results {
+        let (result, seconds) = r?;
+        report.attacks.push(result);
+        report.seconds += seconds;
+    }
+    let surface = &crew.facts.surface;
+    if let Some(first) = report.attacks.iter_mut().find(|a| a.category == "esd") {
+        first.findings.extend(explain::untouched(&surface.grounded, &surface.loose));
+    }
+    report.host_seconds = started.elapsed().as_secs_f64();
+    Ok(report)
+}
+
+/// So many attacks come with waves.
+const RECORDED: usize = 3;
+
+/// Those that are asked for, in the order of the list.
+fn select(mut all: Vec<Attack>, only: &[String]) -> Result<Vec<Attack>, Diags> {
+    let mut diags = Diags::default();
+    for wanted in only {
+        if CATEGORIES.contains(&wanted.as_str()) || all.iter().any(|a| a.name == *wanted) {
+            continue;
+        }
+        let names = CATEGORIES.into_iter().chain(all.iter().map(|a| a.name.as_str()));
+        let help = closest(wanted, names).map_or("`nihilo redteam` lists them".to_string(), |c| format!("did you mean `{c}`?"));
+        diags.push(Diag::error("E040", format!("there is no attack `{wanted}` on this device")).help(help));
+    }
+    if !diags.0.is_empty() {
+        return Err(diags);
+    }
+    all.retain(|a| only.is_empty() || only.iter().any(|o| *o == a.name || o == a.category));
+    for a in &mut all {
+        a.moves.sort_by(|x, y| x.0.total_cmp(&y.0));
+    }
+    Ok(all)
+}
+
+/// The devices everything is tried on.
+struct Crew<'a> {
+    facts: Facts<'a>,
+    main: Stand<'a>,
+    /// Scenarios that say something the usual one does not.
+    more: Vec<&'a Scenario>,
+    /// Those of them with other numbers of devices.
+    others: Vec<Stand<'a>>,
+    /// With switches in the cable.
+    crossed: Option<Stand<'a>>,
+    /// The one that most attacks are judged by.
+    scenario: Scenario,
+    /// Why nobody can say whether the device works.
+    mute: Option<Diag>,
+}
+
+impl<'a> Crew<'a> {
+    fn gather(
+        d: &'a Design,
+        surface: Surface,
+        bench: &impl Fn(usize, Option<PartId>) -> Bench<'a>,
+        firmware: Option<&Firmware>,
+        seed: u64,
+    ) -> Result<Crew<'a>, Diags> {
+        let ranked = ranking(d);
+        let (mut main, mut mute) = (None, None);
+        for sc in &ranked {
+            let stand = first_look(d, &surface, bench, sc)?;
+            if stand.proof.tells(&stand.proof.again) && (firmware.is_none() || stand.notices_firmware()?) {
+                main = Some(stand);
+                break;
+            }
+        }
+        if main.is_none() {
+            mute = Some(explain::mute(d));
+            let silent = silent(d);
+            main = Some(first_look(d, &surface, bench, ranked.first().copied().unwrap_or(&silent))?);
+        }
+        let Some(main) = main else { return Err(Diag::error("S020", "no device").into()) };
+        let facts = Facts {
+            d,
+            seconds: main.proof.seconds(),
+            idle: 0.0,
+            busy: None,
+            moments: Vec::new(),
+            decays: Vec::new(),
+            events: Vec::new(),
+            commands: firmware.map_or(Vec::new(), |f| commands(d, &f.image)),
+            pressed: Vec::new(),
+            surface,
+            seed,
+        };
+        let scenario = d.scenarios.iter().find(|s| s.name == main.proof.scenario.name).cloned().unwrap_or_else(|| silent(d));
+        let mut crew = Crew { facts, main, more: Vec::new(), others: Vec::new(), crossed: None, scenario, mute };
+        crew.choose_more(&ranked);
+        crew.observe()?;
+        Ok(crew)
+    }
+
+    /// Scenarios that look at something the first one does not.
+    fn choose_more(&mut self, ranked: &[&'a Scenario]) {
+        let d = self.facts.d;
+        let mut covered = subjects(d, &self.scenario);
+        let usual = self.scenario.clone();
+        self.note_buttons(&usual);
+        for sc in ranked.iter().filter(|s| s.name != usual.name) {
+            let mine = subjects(d, sc);
+            if mine.iter().any(|s| !covered.contains(s)) {
+                covered.extend(mine);
+                self.note_buttons(sc);
+                self.more.push(sc);
+            }
+        }
+    }
+
+    fn note_buttons(&mut self, sc: &Scenario) {
+        let touched = subjects(self.facts.d, sc);
+        for b in &self.facts.surface.buttons {
+            if touched.contains(&finger(b.part)) && !self.facts.pressed.iter().any(|(part, ..)| *part == b.part) {
+                self.facts.pressed.push((b.part, sc.name.clone(), sc.duration));
+            }
+        }
+    }
+
+    /// Finds out what an undisturbed device makes of the other scenarios.
+    fn learn_more(&mut self, bench: &impl Fn(usize, Option<PartId>) -> Bench<'a>) -> Result<(), Diags> {
+        let (d, surface) = (self.facts.d, &self.facts.surface);
+        for sc in &self.more {
+            if (sc.nodes, sc.chain.filter(|_| sc.nodes > 1)) == (self.main.bench.nodes, self.main.bench.chain) {
+                let mut proof = Proof::new(d, sc, &surface.feeds);
+                self.main.learn(&mut proof, &OFFSETS[..2])?;
+                self.main.others.push(proof);
+            } else {
+                self.others.push(first_look(d, surface, bench, sc)?);
+            }
+        }
+        Ok(())
+    }
+
+    /// Finds the moments that hurt.
+    fn observe(&mut self) -> Result<(), Diags> {
+        let (d, facts) = (self.facts.d, &mut self.facts);
+        let mut nets: Vec<NetId> = facts.surface.buses.iter().flat_map(|b| [b.sda, b.scl]).collect();
+        let rails: Vec<NetId> = device::rails(d).map(|(net, ..)| net).collect();
+        let traffic = self.main.watch(Start::Working(0.0), facts.seconds, &nets, &[])?;
+        facts.idle = moments::quiet(&facts.surface.buses, &traffic, facts.seconds);
+        facts.moments = facts.surface.buses.iter().map(|b| moments::hurts(b, &traffic)).collect();
+        facts.busy = facts.moments.iter().flatten().find(|m| m.phase == "data").map(|m| m.at);
+
+        nets.extend(&rails);
+        let start = self.main.watch(Start::Starting(0.0), facts.seconds, &nets, &[])?;
+        facts.events = moments::events(d, &start, &rails);
+        facts.events.extend(facts.surface.buses.iter().filter_map(|b| Some(moments::hurts(b, &start).first()?.at)));
+        for f in &facts.surface.feeds {
+            let decay = self.main.watch(Start::Working(facts.busy.unwrap_or(facts.idle)), DECAY, &rails, &[(0.0, f.pull())])?;
+            facts.decays.push(moments::decay(d, &decay, &rails));
+        }
+        Ok(())
+    }
+
+    /// Takes snapshots at all moments at which the attacks begin.
+    fn ready(mut self, bench: &impl Fn(usize, Option<PartId>) -> Bench<'a>, attacks: &[Attack]) -> Result<Crew<'a>, Diags> {
+        if attacks.iter().any(|a| a.speaks || a.measure.is_some()) {
+            self.learn_more(bench)?;
+        }
+        let starts: Vec<Start> = attacks.iter().map(|a| a.start).collect();
+        self.main.add_moments(&starts)?;
+        // A fine run through the whole history costs too much to repeat it for one attack.
+        self.main.keep(starts.into_iter().filter(|s| matches!(s, Start::Working(_))).collect());
+        Ok(self)
+    }
+
+    /// Everything about one attack, and the seconds simulated for it. Fails only when
+    /// nobody waits any more.
+    fn judge(&self, a: &Attack, recorded: bool) -> Result<(AttackResult, f64), Diag> {
+        let mut out = Judgement::default();
+        if let Some(why) = &a.impossible {
+            out.stuck(explain::not_simulated(a, &Diag::error("S020", why)));
+            return Ok((out.result(a, Vec::new()), 0.0));
+        }
+        let main = self.stand_for(a);
+        out.close = a.is_spark();
+        for stand in std::iter::once(main).chain(self.others.iter().filter(|_| a.speaks)) {
+            if let Some(seen) = out.unless(a, stand.function(a, Fidelity::Fast))? {
+                out.seconds += seen.simulated;
+                out.close |= seen.close;
+                out.verdict = out.verdict.max(seen.verdict);
+                out.findings.extend(explain::function(&self.facts, a, stand.measure(a), &seen));
+            }
+        }
+        if out.close
+            && let Some((loads, simulated)) = out.unless(a, main.damage(a))?
+        {
+            out.seconds += simulated;
+            if !loads.is_empty() {
+                out.verdict = Some(Verdict::Damaged);
+            }
+            out.findings.extend(loads.iter().map(|o| explain::damage(&self.facts, a, o)));
+        }
+        if let Some(why) = &self.mute {
+            out.stuck(why.clone());
+        }
+        out.findings.extend(explain::broken(main.measure(a)));
+        let waves =
+            if recorded { out.unless(a, main.record(a, &self.interesting(a, main.measure(a))))?.unwrap_or_default() } else { Vec::new() };
+        let seconds = out.seconds;
+        Ok((out.result(a, waves), seconds))
+    }
+
+    fn stand_for(&self, a: &Attack) -> &Stand<'a> {
+        if a.crossed {
+            return self.crossed.as_ref().unwrap_or(&self.main);
+        }
+        let shows = |s: &&Stand| a.measure.as_ref().is_some_and(|name| s.proof.scenario.name == *name);
+        self.others.iter().find(shows).unwrap_or(&self.main)
+    }
+
+    /// Nets on which one sees what an attack does, and what comes of it.
+    fn interesting(&self, a: &Attack, proof: &Proof) -> Vec<NetId> {
+        let d = self.facts.d;
+        let surface = &self.facts.surface;
+        let mut nets = match &a.cause {
+            Cause::Spark { net, .. } | Cause::Wire { net, .. } => {
+                let near = surface.serials.iter().map(|s| s.net).filter(|n| n == net);
+                std::iter::once(*net).chain(near).chain(self.neighbours(*net)).collect()
+            }
+            Cause::Bus { .. } => surface.buses.iter().flat_map(|b| [b.sda, b.scl]).collect(),
+            Cause::Serial { .. } => surface.serials.iter().map(|s| s.net).collect(),
+            Cause::Finger { button } => {
+                let part = d.part_by_path(button);
+                part.into_iter().flat_map(|p| d.parts[p].pins.iter().flatten().copied()).filter(|n| *n != d.ground).collect()
+            }
+            _ => Vec::new(),
+        };
+        nets.extend(device::rails(d).map(|(net, ..)| net));
+        if a.length >= BRIEF {
+            nets.extend(proof.scenario.expects.iter().filter_map(|e| edges(&e.check)));
+        }
+        let mut seen = Vec::new();
+        nets.retain(|n| {
+            !seen.contains(n) && {
+                seen.push(*n);
+                true
+            }
+        });
+        nets
+    }
+
+    /// What is behind a resistor.
+    fn neighbours(&self, net: NetId) -> Vec<NetId> {
+        let d = self.facts.d;
+        let parts = d.pins_on(net).map(|(r, _)| r.part).filter(|p| d.def(*p).class == PartClass::Resistor);
+        parts.flat_map(|p| d.parts[p].pins.iter().flatten().copied()).filter(|n| *n != net && *n != d.ground).collect()
+    }
+}
+
+/// What is known about an attack so far.
+#[derive(Default)]
+struct Judgement {
+    verdict: Option<Verdict>,
+    findings: Vec<Diag>,
+    /// Fine tolerances have to decide.
+    close: bool,
+    seconds: f64,
+}
+
+impl Judgement {
+    /// Nobody can say that the device survived.
+    fn stuck(&mut self, why: Diag) {
+        self.verdict = self.verdict.max(Some(Verdict::Stuck));
+        self.findings.push(why);
+    }
+
+    /// What could not be simulated has not been survived.
+    fn unless<T>(&mut self, a: &Attack, r: Result<T, Diag>) -> Result<Option<T>, Diag> {
+        match r {
+            Ok(t) => Ok(Some(t)),
+            Err(e) if e.code == INTERRUPTED => Err(e),
+            Err(e) => {
+                self.stuck(explain::not_simulated(a, &e));
+                Ok(None)
+            }
+        }
+    }
+
+    fn result(self, a: &Attack, waves: Vec<Wave>) -> AttackResult {
+        AttackResult {
+            name: a.name.clone(),
+            category: a.category.into(),
+            verdict: self.verdict.unwrap_or(Verdict::Stuck),
+            tolerated: a.tolerated(),
+            findings: self.findings,
+            reproduce: format!("nihilo redteam '{}'", a.name),
+            waves,
+        }
+    }
+}
+
+/// Seconds for which a falling supply is watched.
+const DECAY: f64 = 3.0;
+
+/// A stand for this scenario, with what an undisturbed device makes of it.
+fn first_look<'a>(
+    d: &Design,
+    surface: &Surface,
+    bench: &impl Fn(usize, Option<PartId>) -> Bench<'a>,
+    sc: &Scenario,
+) -> Result<Stand<'a>, Diag> {
+    let mut proof = Proof::new(d, sc, &surface.feeds);
+    let bench = bench(sc.nodes, sc.chain.filter(|_| sc.nodes > 1));
+    let mut stand = Stand::new(bench, surface.feeds.clone(), proof.clone(), Vec::new(), &[])?;
+    stand.learn(&mut proof, &OFFSETS)?;
+    stand.proof = proof;
+    Ok(stand)
+}
+
+/// Scenarios by how much they say, then by how little they cost.
+fn ranking(d: &Design) -> Vec<&Scenario> {
+    let mut all: Vec<&Scenario> = d.scenarios.iter().collect();
+    all.sort_by(|a, b| {
+        let says = |s: &Scenario| subjects(d, s).len();
+        let costs = |s: &Scenario| s.duration * s.nodes as f64;
+        says(b).cmp(&says(a)).then(costs(a).total_cmp(&costs(b)))
+    });
+    all
+}
+
+/// What a scenario looks at, and what it does to the device.
+fn subjects(d: &Design, sc: &Scenario) -> Vec<String> {
+    let mut out: Vec<String> = sc.expects.iter().filter_map(|e| subject(&e.check)).collect();
+    // A device that passes something on has to listen as well.
+    out.extend(sc.chain.filter(|_| sc.nodes > 1).map(|c| format!("listens {c}")));
+    for s in &sc.steps {
+        match &s.action {
+            Action::Send { part, .. } => out.push(format!("listens {part}")),
+            Action::Set { part, .. } | Action::Pulse { part, .. } if d.def(*part).class == PartClass::Switch => {
+                out.push(finger(*part));
+            }
+            _ => {}
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+fn finger(part: PartId) -> String {
+    format!("finger {part}")
+}
+
+/// For a device about which nothing is promised.
+fn silent(d: &Design) -> Scenario {
+    Scenario {
+        name: "nothing".into(),
+        duration: 2.0,
+        ambient_c: d.limits.ambient_c.mid(),
+        nodes: 1,
+        chain: None,
+        steps: Vec::new(),
+        expects: Vec::new(),
+        origin: None,
+    }
+}
+
+/// Words the firmware may listen to: what scenarios send, and what looks like a
+/// command in the image.
+fn commands(d: &Design, image: &[u8]) -> Vec<Vec<u8>> {
+    const MOST: usize = 8;
+    let mut out: Vec<Vec<u8>> = Vec::new();
+    let steps = d.scenarios.iter().flat_map(|s| &s.steps);
+    for s in steps {
+        if let Action::Send { bytes, .. } = &s.action {
+            out.push(bytes.trim_ascii_end().to_vec());
+        }
+    }
+    let word = |w: &&[u8]| {
+        (2..=16).contains(&w.len())
+            && w[0].is_ascii_lowercase()
+            && w.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"-_?".contains(c))
+    };
+    out.extend(image.split(|b| *b == 0).filter(word).map(<[u8]>::to_vec));
+    out.retain(|c| !c.is_empty());
+    let mut seen = Vec::new();
+    out.retain(|c| {
+        !seen.contains(c) && {
+            seen.push(c.clone());
+            true
+        }
+    });
+    out.truncate(MOST);
+    out
+}

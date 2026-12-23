@@ -1,0 +1,114 @@
+//! Devices that lack something, or have more of it than usual.
+
+use crate::devices::{Case, HEALTHY, LAMP, attack, bad, tell};
+use nihilo_ir::{RedteamReport, Verdict};
+
+const fn lamp(changes: &'static [(&'static str, &'static str)]) -> Case {
+    Case { hardware: LAMP, changes, defines: &[] }
+}
+
+fn kinds(r: &RedteamReport) -> Vec<&str> {
+    let mut all: Vec<&str> = r.attacks.iter().map(|a| a.category.as_str()).collect();
+    all.dedup();
+    all
+}
+
+fn verdict(r: &RedteamReport, name: &str) -> Verdict {
+    r.attacks.iter().find(|a| a.name == name).unwrap_or_else(|| panic!("{name}")).verdict
+}
+
+/// Nobody can touch it, and nobody can plug in anything else.
+#[test]
+fn without_connector() {
+    let soldered = lamp(&[
+        ("    plug: Header4\n    plug.P1 -- GND\n", ""),
+        ("    plug.P2 -- rin: Res(22) -- din: Diode4148 -- VIN\n", ""),
+        ("power.P -- plug.P2", "power.P -- VIN"),
+    ]);
+    let r = soldered.attacked(&[]);
+    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
+    assert_eq!(kinds(&r), ["supply", "power-loss", "temperature", "tolerance"]);
+    assert!(r.attacks.iter().all(|a| !a.name.contains("reversed") && !a.name.contains("at 9V")));
+}
+
+/// Nobody knows what it is for, so nothing counts as survived. Damage is still seen.
+#[test]
+fn without_scenario() {
+    let scenario = &LAMP[LAMP.find("scenario").unwrap()..];
+    let changes = Box::leak(Box::new([(scenario, "")]));
+    let r = lamp(changes).attacked(&["supply", "esd"]);
+    assert!(r.attacks.len() > 20);
+    for a in &r.attacks {
+        assert!(a.verdict >= Verdict::Stuck, "{}", tell(&[a]));
+        assert!(a.findings.iter().any(|f| f.code == "R008"), "{}", tell(&[a]));
+    }
+    assert_eq!(verdict(&r, "supply power at 12V"), Verdict::Damaged);
+}
+
+/// A scenario that the device fulfils as well while its firmware is held says nothing
+/// about the firmware.
+#[test]
+fn a_scenario_that_does_not_look_at_the_firmware() {
+    let from = HEALTHY.find("    expect term \"pong\"").unwrap();
+    let to = HEALTHY.rfind('}').unwrap();
+    let changes = Box::leak(Box::new([(&HEALTHY[from..to], "")]));
+    let r = Case { hardware: HEALTHY, changes, defines: &[] }.attacked(&["bus BUS_SDA low for 1ms"]);
+    assert_eq!(r.attacks[0].verdict, Verdict::Stuck);
+    assert!(r.attacks[0].findings.iter().any(|f| f.code == "R008"), "{}", tell(&bad(&r)));
+}
+
+/// It fails its own scenario, so attacks prove nothing about this promise.
+#[test]
+fn a_promise_that_is_broken_without_any_attack() {
+    let r = Case { hardware: HEALTHY, changes: &[], defines: &["NO_DEBOUNCE"] }.attacked(&["operator sw bounces for 20ms"]);
+    let codes: Vec<&str> = r.attacks[0].findings.iter().map(|f| f.code.as_str()).collect();
+    assert_eq!((codes.as_slice(), r.attacks[0].verdict), (["R012"].as_slice(), Verdict::Unharmed), "{}", tell(&[&r.attacks[0]]));
+    assert!(r.attacks[0].findings[0].message.contains("pulses"));
+}
+
+/// Two supplies, each through a diode: what happens to one of them does not matter.
+#[test]
+fn with_two_supplies() {
+    let two = lamp(&[
+        ("din: Diode4148 -- VIN", "din: Diode4148 -- VIN\n    plug.P3 -- rspare: Res(22) -- spare: Diode4148 -- VIN"),
+        ("power.N -- GND", "power.N -- GND\n        battery: BenchSupply\n        battery.P -- plug.P3\n        battery.N -- GND"),
+    ]);
+    let r = two.attacked(&["power-loss", "supply power reversed", "supply battery reversed", "supply battery sags to 500mV"]);
+    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
+    for feed in ["power", "battery"] {
+        assert!(r.attacks.iter().any(|a| a.name.starts_with(&format!("power-loss {feed} "))), "{feed}");
+        assert_eq!(verdict(&r, &format!("power-loss {feed} at rest for 1s")), Verdict::Unharmed);
+        assert_eq!(verdict(&r, &format!("supply {feed} reversed")), Verdict::Unharmed);
+    }
+}
+
+/// The same attack at the same time on three devices in a chain, which are judged by
+/// what comes out at its end.
+#[test]
+fn with_several_devices_in_a_row() {
+    const CHAIN: Case = Case {
+        hardware: HEALTHY,
+        changes: &[
+            ("scenario work for 700ms {", "scenario work for 700ms {\n    nodes 3 chain term"),
+            ("    expect term \"pong\" by 500ms\n", ""),
+        ],
+        defines: &[],
+    };
+    let only = ["bus BUS_SDA low for 1s", "power-loss host at rest for 1s", "esd +8kV on link.P3 at rest", "tolerance device 1"];
+    let r = CHAIN.attacked(&only);
+    assert_eq!(r.attacks.len(), only.len());
+    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
+    let stubborn = Case { defines: &["WAITS_FOR_THE_BUS"], ..CHAIN };
+    assert_eq!(verdict(&stubborn.attacked(&only[..1]), only[0]), Verdict::Stuck);
+}
+
+#[test]
+fn unknown_names_are_refused() {
+    let (p, d) = lamp(&[]).compile();
+    let options = nihilo_lab::RedteamOptions { seed: 1, only: vec!["esdd".into(), "supply power reversed".into()] };
+    let mut w = nihilo_lab::Watch { progress: &mut |_| {}, cancel: &false.into() };
+    let refused = nihilo_lab::redteam(&p, &d, &options, &mut w).unwrap_err();
+    assert_eq!(refused.0.len(), 1);
+    assert_eq!((refused.0[0].code.as_str(), refused.0[0].help.as_deref()), ("E040", Some("did you mean `esd`?")));
+    assert_eq!(attack(&p, &d, &["supply power reversed"]).attacks.len(), 1);
+}

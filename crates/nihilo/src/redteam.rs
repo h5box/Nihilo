@@ -1,16 +1,20 @@
 //! `nihilo redteam`
 
-use crate::stages::sound;
-use crate::{Context, Done, Outcome};
+use crate::stages::{sound, write_all};
+use crate::{Context, Done, Outcome, picture};
 use nihilo_ir::*;
 use nihilo_lab::RedteamOptions;
-use serde_json::json;
+use serde_json::{Value, json};
 use std::fmt::Write as _;
+
+/// Attacks named one by one where many went wrong; the rest is counted.
+const NAMED: usize = 6;
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Redteam {
-    /// Attacks or kinds of attacks to run, by the names an earlier run printed; everything when nothing is named
+    /// Attacks or kinds of attacks to run, by the names an earlier run printed; everything when nothing is named.
+    /// Up to three attacks show waves, which are in build/redteam as tables
     #[serde(default)]
     attacks: Vec<String>,
     /// Chooses the random moments and values; the same seed gives the same attacks
@@ -34,28 +38,113 @@ impl Redteam {
             Ok(r) => r,
             Err(diags) => return Ok(Outcome { refused: true, ..s.outcome(diags) }),
         };
-        let found = findings(&report);
-        Ok(Outcome { text: text(&report, !self.attacks.is_empty()), result: json!(report), ..s.outcome(found) })
+        let files: Vec<(String, Vec<u8>)> = report.attacks.iter().flat_map(|a| tables(&s.design, a)).collect();
+        if !files.is_empty() {
+            write_all(&s.project, "redteam", &files)?;
+        }
+        let mut text = text(&report, !self.attacks.is_empty());
+        for a in &report.attacks {
+            waves(&s.design, a, &mut text);
+        }
+        let (result, found) = (digest(&s.design, &report), findings(&report));
+        Ok(Outcome { text, result, ..s.outcome(found) })
     }
 }
 
-/// What the attacks found. Whatever is worse than its kind tolerates is an error.
+/// What the attacks found, every cause once. Whatever is worse than its kind
+/// tolerates is an error.
 pub fn findings(r: &RedteamReport) -> Diags {
-    let mut out = Diags::default();
+    let mut causes: Vec<Cause> = Vec::new();
     for a in &r.attacks {
-        let severity = if a.verdict > a.tolerated { Severity::Error } else { Severity::Warning };
-        for f in &a.findings {
-            let mut f = f.clone();
-            f.severity = f.severity.min(severity);
-            f.message = format!("{}: {}", a.name, f.message);
-            out.push(f);
+        let failed = a.verdict > a.tolerated;
+        let severity = if failed { Severity::Error } else { Severity::Warning };
+        let mut own = a.findings.clone();
+        if failed && !own.iter().any(Diag::is_error) {
+            let text = format!("{}, and at most {} is acceptable", word(a.verdict), word(a.tolerated));
+            own.push(Diag::error("R001", text).help(format!("`{}` repeats it", a.reproduce)));
         }
-        if a.verdict > a.tolerated && !a.findings.iter().any(Diag::is_error) {
-            let text = format!("{}: {}, and at most {} is acceptable", a.name, word(a.verdict), word(a.tolerated));
-            out.push(Diag::error("R001", text).help(format!("`{}` repeats it", a.reproduce)));
+        for mut f in own {
+            f.severity = f.severity.min(severity);
+            let key = key(a, &f);
+            match causes.iter_mut().find(|c| c.key == key) {
+                Some(c) => c.add(a, f),
+                None => causes.push(Cause { key, worst: f, attack: a.name.clone(), attacks: vec![a.name.clone()], subjects: Vec::new() }),
+            }
         }
     }
-    out
+    Diags(causes.into_iter().map(Cause::told).collect())
+}
+
+/// The same thing broken for the same reason, by one or many attacks.
+struct Cause {
+    key: String,
+    /// The finding that says it most clearly, and the attack it is from.
+    worst: Diag,
+    attack: String,
+    /// All that show it, and what else it does harm to.
+    attacks: Vec<String>,
+    subjects: Vec<String>,
+}
+
+/// Two findings with the same key are one explanation: the same place of the device
+/// has to be changed.
+fn key(a: &AttackResult, f: &Diag) -> String {
+    let cause = f.data["cause"].as_str().unwrap_or(&a.category);
+    let same = match f.code.as_str() {
+        "R002" | "R003" => cause.to_string(),
+        "R004" | "R005" => format!("{} {cause} {} {}", a.category, f.data["missed"], f.data["symptoms"]),
+        "R006" | "R010" => f.subject.join(" "),
+        "R001" => a.category.clone(),
+        _ => f.message.clone(),
+    };
+    format!("{} {same}", f.code)
+}
+
+/// How far beyond a limit something is.
+fn excess(f: &Diag) -> f64 {
+    match (f.data["value"].as_f64(), f.data["limit"].as_f64()) {
+        (Some(value), Some(limit)) if limit != 0.0 => (value / limit).abs(),
+        _ => 0.0,
+    }
+}
+
+impl Cause {
+    fn add(&mut self, a: &AttackResult, f: Diag) {
+        if !self.attacks.contains(&a.name) {
+            self.attacks.push(a.name.clone());
+        }
+        self.subjects.extend(f.subject.iter().filter(|s| !self.subjects.contains(s)).cloned().collect::<Vec<_>>());
+        if (f.severity, excess(&f)) > (self.worst.severity, excess(&self.worst)) {
+            let before = std::mem::replace(&mut self.worst, f);
+            self.subjects.extend(before.subject.into_iter().filter(|s| !self.subjects.contains(s)).collect::<Vec<_>>());
+            self.attack = a.name.clone();
+        }
+    }
+
+    fn told(self) -> Diag {
+        let mut f = self.worst;
+        let others: Vec<String> = self.attacks.iter().filter(|a| **a != self.attack).cloned().collect();
+        let harmed: Vec<String> = self.subjects.into_iter().filter(|s| !f.subject.contains(s)).collect();
+        f.message = format!("{}: {}", self.attack, f.message);
+        if !harmed.is_empty() {
+            let _ = write!(f.message, "; the same goes for {}", listed(&harmed, 4));
+        }
+        if !others.is_empty() {
+            let _ = write!(f.message, " (also {})", listed(&others, 2));
+        }
+        f.subject.extend(harmed);
+        if let Value::Object(data) = &mut f.data {
+            data.insert("attacks".into(), json!(self.attacks));
+        }
+        f
+    }
+}
+
+/// The first few, and how many more there are.
+fn listed(names: &[String], most: usize) -> String {
+    let more = names.len().saturating_sub(most);
+    let first = names[..names.len() - more].iter().map(|n| format!("`{n}`")).collect::<Vec<_>>().join(", ");
+    if more == 0 { first } else { format!("{first} and {more} more") }
 }
 
 pub fn word(v: Verdict) -> &'static str {
@@ -65,6 +154,12 @@ pub fn word(v: Verdict) -> &'static str {
         Verdict::Stuck => "stuck",
         Verdict::Damaged => "damaged",
     }
+}
+
+/// `Verdict` has no word for an attack nobody could judge; its findings have.
+fn outcome(a: &AttackResult) -> &'static str {
+    let unknown = |f: &Diag| f.code == "R007" || f.code == "R008";
+    if a.verdict == Verdict::Stuck && a.findings.iter().any(unknown) { "not judged" } else { word(a.verdict) }
 }
 
 /// One line per kind of attack; one per attack where something is wrong, or when
@@ -81,26 +176,75 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
     for kind in kinds {
         let of: Vec<&AttackResult> = r.attacks.iter().filter(|a| a.category == kind).collect();
         let bad = of.iter().filter(|a| a.verdict > a.tolerated).count();
-        let count = |v: Verdict| of.iter().filter(|a| a.verdict == v).count();
-        let verdicts = [Verdict::Unharmed, Verdict::Recovered, Verdict::Stuck, Verdict::Damaged];
-        let seen: Vec<String> = verdicts.iter().filter(|v| count(**v) > 0).map(|v| format!("{} {}", count(*v), word(*v))).collect();
+        let count = |what: &str| of.iter().filter(|a| outcome(a) == what).count();
+        let outcomes = ["unharmed", "recovered", "stuck", "not judged", "damaged"];
+        let seen: Vec<String> = outcomes.iter().filter(|o| count(o) > 0).map(|o| format!("{} {o}", count(o))).collect();
         let sign = if bad > 0 { "FAIL" } else { "ok  " };
         let _ = writeln!(out, "{sign}  {kind:width$}  {:4} attacks: {}", of.len(), seen.join(", "));
-        for a in of.iter().filter(|a| all || a.verdict > a.tolerated) {
-            let _ = writeln!(out, "        {}: {}   {}", a.name, word(a.verdict), a.reproduce);
+        let shown: Vec<_> = of.iter().filter(|a| all || a.verdict > a.tolerated).collect();
+        let most = if all { shown.len() } else { NAMED };
+        for a in shown.iter().take(most) {
+            let _ = writeln!(out, "        {}: {}   {}", a.name, outcome(a), a.reproduce);
+        }
+        if shown.len() > most {
+            let _ = writeln!(out, "        and {} more   nihilo redteam {kind}", shown.len() - most);
         }
     }
     let _ = writeln!(out, "{} attacks, {:.0} s simulated in {:.0} s", r.attacks.len(), r.seconds, r.host_seconds);
     out
 }
 
+/// A file or directory name that shells and people can handle.
+fn slug(name: &str) -> String {
+    let words = name.split(|c: char| !(c.is_ascii_alphanumeric() || "+-.".contains(c)));
+    words.filter(|w| !w.is_empty()).collect::<Vec<_>>().join("_")
+}
+
+fn file(d: &Design, a: &AttackResult, w: &Wave) -> String {
+    format!("{}/{}.csv", slug(&a.name), d.nets[w.net].name)
+}
+
+fn tables(d: &Design, a: &AttackResult) -> Vec<(String, Vec<u8>)> {
+    let table = |w: &Wave| {
+        let rows = w.points.iter().map(|(t, v)| format!("{t:.12},{v:.5}\n"));
+        std::iter::once("seconds,volts\n".to_string()).chain(rows).collect::<String>().into_bytes()
+    };
+    a.waves.iter().map(|w| (file(d, a, w), table(w))).collect()
+}
+
+/// Waves as `sim` shows them; time 0 is when the attack begins.
+fn waves(d: &Design, a: &AttackResult, out: &mut String) {
+    let Some(end) = a.waves.iter().filter_map(|w| Some(w.points.last()?.0)).max_by(f64::total_cmp) else { return };
+    let show = |v: f64, unit| format_si(format!("{v:.3e}").parse().unwrap_or(v), unit);
+    let _ = writeln!(out, "{}, the first {}", a.name, show(end, Unit::Second));
+    let width = a.waves.iter().map(|w| d.nets[w.net].name.chars().count()).max().unwrap_or(0);
+    for w in &a.waves {
+        if let Some((line, low, high)) = picture::sketch(w, 60) {
+            let range = format!("{}..{}", show(low, Unit::Volt), show(high, Unit::Volt));
+            let _ = writeln!(out, "  {:width$}  {line}  {range}  build/redteam/{}", d.nets[w.net].name, file(d, a, w));
+        }
+    }
+}
+
+/// The report with names and files in place of numbers and points.
+fn digest(d: &Design, r: &RedteamReport) -> Value {
+    let attack = |a: &AttackResult| {
+        let waves: Vec<Value> =
+            a.waves.iter().map(|w| json!({ "net": d.nets[w.net].name, "file": format!("build/redteam/{}", file(d, a, w)) })).collect();
+        json!({
+            "name": a.name, "category": a.category, "verdict": a.verdict, "tolerated": a.tolerated,
+            "findings": a.findings, "reproduce": a.reproduce, "waves": waves,
+        })
+    };
+    json!({ "attacks": r.attacks.iter().map(attack).collect::<Vec<_>>(), "seconds": r.seconds, "host_seconds": r.host_seconds })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn what_is_tolerated_is_no_error() {
-        let attack = |name: &str, verdict, tolerated, findings| AttackResult {
+    fn attack(name: &str, verdict: Verdict, tolerated: Verdict, findings: Vec<Diag>) -> AttackResult {
+        AttackResult {
             name: name.into(),
             category: name.split(' ').next().unwrap().into(),
             verdict,
@@ -108,24 +252,78 @@ mod tests {
             findings,
             reproduce: format!("nihilo redteam '{name}'"),
             waves: Vec::new(),
-        };
-        let broken = Diag::error("R002", "mcu.PA1: 2 A through the protection");
-        let r = RedteamReport {
-            attacks: vec![
-                attack("esd +8kV on link.P2", Verdict::Damaged, Verdict::Recovered, vec![broken.clone()]),
-                attack("esd -8kV on link.P2", Verdict::Recovered, Verdict::Recovered, vec![broken]),
-                attack("power-loss at 12ms", Verdict::Stuck, Verdict::Recovered, vec![]),
-                attack("power-loss at 14ms", Verdict::Unharmed, Verdict::Recovered, vec![]),
-            ],
-            seconds: 9.0,
-            host_seconds: 2.0,
-        };
+        }
+    }
+
+    fn report(attacks: Vec<AttackResult>) -> RedteamReport {
+        RedteamReport { attacks, seconds: 9.0, host_seconds: 2.0 }
+    }
+
+    fn load(contact: &str, pin: &str, value: f64) -> Diag {
+        let data = json!({ "cause": contact, "what": "peak current", "value": value, "limit": 1.0 });
+        Diag::error("R002", format!("{pin}: {value} A through the protection")).about(pin).data(data)
+    }
+
+    #[test]
+    fn what_is_tolerated_is_no_error() {
+        let r = report(vec![
+            attack("esd -4kV on link.P2", Verdict::Recovered, Verdict::Recovered, vec![load("link.P2", "mcu.PA1", 0.9)]),
+            attack("power-loss at 12ms", Verdict::Stuck, Verdict::Recovered, vec![]),
+            attack("power-loss at 14ms", Verdict::Unharmed, Verdict::Recovered, vec![]),
+        ]);
         let found = findings(&r);
         let seen: Vec<_> = found.0.iter().map(|f| (f.code.as_str(), f.severity)).collect();
-        assert_eq!(seen, [("R002", Severity::Error), ("R002", Severity::Warning), ("R001", Severity::Error)]);
+        assert_eq!(seen, [("R002", Severity::Warning), ("R001", Severity::Error)]);
         let text = text(&r, false);
-        assert!(text.contains("FAIL  esd            2 attacks: 1 recovered, 1 damaged\n"), "{text}");
+        assert!(text.contains("FAIL  power-loss     2 attacks: 1 unharmed, 1 stuck\n"), "{text}");
         assert!(text.contains("power-loss at 12ms: stuck   nihilo redteam 'power-loss at 12ms'"), "{text}");
         assert!(!text.contains("at 14ms"), "{text}");
+    }
+
+    #[test]
+    fn one_cause_is_told_once() {
+        let of = |name: &str, all: Vec<Diag>| attack(name, Verdict::Damaged, Verdict::Recovered, all);
+        let r = report(vec![
+            of("esd +4kV on link.P2", vec![load("link.P2", "mcu.PA1", 2.0)]),
+            of("esd +8kV on link.P2", vec![load("link.P2", "mcu.PA1", 4.0), load("link.P2", "env.SDA", 3.0)]),
+            of("esd -4kV on link.P2", vec![load("link.P2", "mcu.PA1", 1.9)]),
+            of("esd -8kV on link.P2", vec![load("link.P2", "mcu.PA1", 3.9)]),
+            of("esd +4kV on link.P3", vec![load("link.P3", "mcu.PA2", 9.0)]),
+        ]);
+        let found = findings(&r);
+        let texts: Vec<_> = found.0.iter().map(|f| f.message.as_str()).collect();
+        assert_eq!(
+            texts,
+            [
+                "esd +8kV on link.P2: mcu.PA1: 4 A through the protection; the same goes for `env.SDA` \
+                 (also `esd +4kV on link.P2`, `esd -4kV on link.P2` and 1 more)",
+                "esd +4kV on link.P3: mcu.PA2: 9 A through the protection",
+            ]
+        );
+        assert_eq!(found.0[0].subject, ["mcu.PA1", "env.SDA"]);
+        assert_eq!(found.0[0].data["attacks"].as_array().unwrap().len(), 4);
+    }
+
+    #[test]
+    fn what_nobody_could_judge_is_not_called_stuck() {
+        let r = report(vec![attack("bus noise", Verdict::Stuck, Verdict::Recovered, vec![Diag::error("R007", "no solution")])]);
+        assert!(text(&r, false).contains("1 attacks: 1 not judged\n"), "{}", text(&r, false));
+    }
+
+    #[test]
+    fn many_failures_are_counted() {
+        let r = report((0..9).map(|i| attack(&format!("esd {i}"), Verdict::Damaged, Verdict::Recovered, vec![])).collect());
+        let short = text(&r, false);
+        assert!(
+            short.contains("esd 5: damaged") && !short.contains("esd 6") && short.contains("and 3 more   nihilo redteam esd"),
+            "{short}"
+        );
+        assert!(text(&r, true).contains("esd 8: damaged"));
+    }
+
+    #[test]
+    fn names_of_files() {
+        assert_eq!(slug("esd +8kV on link.P2 at rest"), "esd_+8kV_on_link.P2_at_rest");
+        assert_eq!(slug("serial term `a/b` cut after 1"), "serial_term_a_b_cut_after_1");
     }
 }
