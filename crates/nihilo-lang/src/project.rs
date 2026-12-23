@@ -5,7 +5,9 @@ use crate::registry::Registry;
 use nihilo_ir::{Diag, Diags};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -91,7 +93,11 @@ impl Project {
     /// Loads the project that contains `dir`, looking upwards for its manifest.
     pub fn load(dir: &Path) -> Result<Project, Diags> {
         let fail = |d: Diag| Err(Diags(vec![d]));
-        let start = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+        // Above a directory that does not exist lies a project nobody meant.
+        let start = match std::fs::canonicalize(dir) {
+            Ok(d) => d,
+            Err(e) => return fail(Diag::error("T001", format!("cannot open {}: {e}", dir.display()))),
+        };
         let Some(root) = start.ancestors().find(|d| d.join(MANIFEST_FILE).is_file()) else {
             return fail(
                 Diag::error("E001", format!("no {MANIFEST_FILE} in {} or any parent directory", dir.display()))
@@ -106,16 +112,18 @@ impl Project {
             Ok(m) => m,
             Err(e) => return fail(Diag::error("E002", format!("{MANIFEST_FILE}: {e}"))),
         };
+        let damaged =
+            |why: String| Diag::error("E003", format!("{LOCK_FILE}: {why}")).help(format!("delete {LOCK_FILE} to let Nihilo decide again"));
         let lock = match std::fs::read_to_string(root.join(LOCK_FILE)) {
             Ok(t) => match toml::from_str(&t) {
                 Ok(l) => l,
-                Err(e) => {
-                    return fail(
-                        Diag::error("E003", format!("{LOCK_FILE}: {e}")).help(format!("delete {LOCK_FILE} to let Nihilo decide again")),
-                    );
-                }
+                Err(e) => return fail(damaged(e.to_string())),
             },
-            Err(_) => Lock::default(),
+            // Without the pins of an earlier board the next one may get others, so
+            // only a file that is not there counts as none.
+            Err(e) if e.kind() == ErrorKind::NotFound => Lock::default(),
+            Err(e) if e.kind() == ErrorKind::InvalidData => return fail(damaged(e.to_string())),
+            Err(e) => return fail(Diag::error("T001", format!("cannot read {LOCK_FILE}: {e}"))),
         };
         let mut registry = Registry::standard();
         registry.add_dir(&root.join("packages"));
@@ -132,10 +140,87 @@ impl Project {
 
     pub fn save_lock(&self) -> std::io::Result<()> {
         let body = toml::to_string(&self.lock).expect("a lock file always serialises");
-        std::fs::write(self.root.join(LOCK_FILE), format!("# Written by nihilo. Commit it; do not edit it.\n\n{body}"))
+        replace_file(&self.root.join(LOCK_FILE), &format!("# Written by nihilo. Commit it; do not edit it.\n\n{body}"))
     }
 
     pub fn build_dir(&self) -> PathBuf {
         self.root.join("build")
+    }
+}
+
+/// Writes a file that people keep, completely or not at all: on a full disk what
+/// was there before stays.
+pub fn replace_file(path: &Path, text: &str) -> std::io::Result<()> {
+    static NUMBER: AtomicU32 = AtomicU32::new(0);
+    // A link stays a link.
+    let path = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    let mut beside = path.clone().into_os_string();
+    // Another command may be writing the same file.
+    beside.push(format!(".{}-{}", std::process::id(), NUMBER.fetch_add(1, Ordering::Relaxed)));
+    let beside = PathBuf::from(beside);
+    let written = std::fs::write(&beside, text)
+        .and_then(|()| path.metadata().map_or(Ok(()), |old| std::fs::set_permissions(&beside, old.permissions())))
+        .and_then(|()| std::fs::rename(&beside, &path));
+    if written.is_err() {
+        let _ = std::fs::remove_file(&beside);
+    }
+    written
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn directory(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("nihilo-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn a_lock_file_that_cannot_be_read_is_no_absent_one() {
+        let root = directory("lock");
+        std::fs::write(root.join(MANIFEST_FILE), "[device]\nname = \"x\"\n").unwrap();
+        let lock = || Project::load(&root).map(|p| p.lock).map_err(|e| e.0[0].code.to_string());
+        assert_eq!(lock(), Ok(Lock::default()));
+        std::fs::write(root.join(LOCK_FILE), b"[pins]\n\"mcu.led\" = [\"P\xff").unwrap();
+        assert_eq!(lock(), Err("E003".into()));
+        std::fs::remove_file(root.join(LOCK_FILE)).unwrap();
+        std::fs::create_dir(root.join(LOCK_FILE)).unwrap();
+        assert_eq!(lock(), Err("T001".into()));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_directory_that_does_not_exist_has_no_project() {
+        let root = directory("nowhere");
+        std::fs::write(root.join(MANIFEST_FILE), "[device]\nname = \"x\"\n").unwrap();
+        std::fs::create_dir(root.join("hw")).unwrap();
+        let load = |dir: &str| Project::load(&root.join(dir)).map(|p| p.manifest.device.name).map_err(|e| e.0[0].code.clone());
+        assert_eq!(load("hw"), Ok("x".into()));
+        assert_eq!([load("wh"), load("../nowhere")], [Err("T001".into()), Err("T001".into())]);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_file_is_replaced_or_stays() {
+        let dir = directory("replace");
+        // Of a name this long there is no room for a longer one beside it.
+        let file = dir.join("n".repeat(255));
+        std::fs::write(&file, "old").unwrap();
+        assert!(replace_file(&file, "new").is_err());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "old");
+
+        // Two commands that write at once do not get into each other's way.
+        let file = dir.join("main.nhl");
+        let write = |text: &str| (0..200).for_each(|_| replace_file(&file, &text.repeat(1000)).unwrap());
+        std::thread::scope(|s| {
+            s.spawn(|| write("a"));
+            s.spawn(|| write("b"));
+        });
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text == "a".repeat(1000) || text == "b".repeat(1000));
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "nothing is left behind");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

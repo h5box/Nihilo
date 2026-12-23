@@ -184,6 +184,10 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
     let mut out: Vec<Lexed> = Vec::new();
     let span = |l0: u32, c0: u32, l1: u32, c1: u32| Span { file: file.to_string(), line: l0, col: c0, end_line: l1, end_col: c1 };
     let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    // Some editors put a mark for the byte order in front of the text.
+    if chars.first() == Some(&'\u{feff}') {
+        i = 1;
+    }
     while i < chars.len() {
         let c = chars[i];
         let (l0, c0) = (line, col);

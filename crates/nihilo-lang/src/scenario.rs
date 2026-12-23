@@ -331,10 +331,14 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
                 return Err(wrong(first, "a terminal from a `harness` block")
                     .help("besides text, `volts`, `current`, `frequency`, `pulses` and `lit` can be expected"));
             }
-            if a.eat("never") {
-                Expectation::NotReceived { part, text: a.string("a text")?.into() }
+            let never = a.eat("never");
+            let text = a.string("a text")?.to_string();
+            if text.is_empty() {
+                return Err(Diag::error("E070", "an empty text has always arrived").at(&first.span));
+            }
+            if never {
+                Expectation::NotReceived { part, text }
             } else {
-                let text = a.string("a text")?.to_string();
                 let by = if a.eat("by") { moment(&mut a, duration)? } else { duration };
                 Expectation::Received { part, text, by }
             }

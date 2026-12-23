@@ -1,7 +1,7 @@
 //! Front end from project directory to design, against a small made-up registry.
 
 use nihilo_ir::*;
-use nihilo_lang::{Compiled, Lock, Project, Registry, compile};
+use nihilo_lang::{Compiled, Lock, Package, Project, Registry, compile};
 use std::path::Path;
 
 fn run_locked(source: &str, lock: Lock) -> Compiled {
@@ -15,6 +15,19 @@ fn run_locked(source: &str, lock: Lock) -> Compiled {
 
 fn run(source: &str) -> Compiled {
     run_locked(source, Lock::default())
+}
+
+/// A device that brings packages of its own, `(path, text of package.nhl)`.
+fn run_with(packages: &[(&str, String)], source: &str) -> Compiled {
+    let mut project = Project::detached();
+    project.registry = Registry::default();
+    project.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry"));
+    for (path, text) in packages {
+        let files = [("package.nhl".to_string(), text.clone().into_bytes().into())].into();
+        project.registry.insert(Package { path: path.to_string(), files });
+    }
+    project.overlay.insert("hw/main.nhl".into(), source.into());
+    compile(&project)
 }
 
 fn design(source: &str) -> Design {
@@ -90,6 +103,29 @@ fn explicit_parts_suppress_inference() {
          board {{ test-points none }}"
     )));
     assert!(d.parts.iter().all(|p| p.inferred.is_none()), "{:?}", d.notes);
+}
+
+#[test]
+fn a_pin_whose_level_is_decided_gets_no_resistor() {
+    let chip = |need: &str| {
+        format!(
+            "package \"1.0.0\"\npart Chip {{\nclass logic\npin 1 VCC power-in operating 1.8V..5.5V\npin 2 GND ground
+             pin 3 EN input supply VCC\nneed {need} EN 10k\nfootprint \"c\" {{ pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }}\n}}\n"
+        )
+    };
+    let added = |need: &str, wire: &str| {
+        let source = format!(
+            "use my/chip\ndevice T {{\nnet V3 3.3V\nnet GND ground\na: Chip\na.VCC -- V3\na.GND -- GND\n{wire}\nboard {{ test-points none }}\n}}"
+        );
+        let c = run_with(&[("my/chip", chip(need))], &source);
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        d.parts.iter().filter(|p| p.inferred.is_some()).map(|p| p.path.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(added("pull-up", ""), ["a.r_en"]);
+    assert_eq!(added("pull-up", "a.EN -- r: Res(1k) -- V3"), [""; 0]);
+    // Switched off on purpose. A resistor to the supply would only cost current.
+    assert_eq!(added("pull-up", "a.EN -- GND"), [""; 0]);
+    assert_eq!(added("pull-down", "a.EN -- r: Res(1k) -- V3"), [""; 0]);
 }
 
 #[test]
@@ -203,6 +239,45 @@ fn types_belong_to_their_packages() {
 }
 
 #[test]
+fn equal_names_in_two_packages_are_two_types() {
+    // The same pins the other way round, on a land pattern of its own.
+    let chip = |first: &str, second: &str, name: &str| {
+        format!(
+            "package \"1.0.0\"\npart Chip {{\nclass logic\npin 1 {first}\npin 2 {second}\nsource {{ mpn \"{name}\" }}
+             footprint \"{name}\" {{ pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }}\n}}\n"
+        )
+    };
+    let (vcc, gnd) = ("VCC power-in operating 1.8V..5.5V", "GND ground");
+    let around = "package \"1.0.0\"\nuse my/two\nmodule Around {\nport vcc 3.3V\nport gnd ground
+        chip: Chip\nchip.VCC -- vcc\nchip.GND -- gnd\n}\n";
+    let packages = [("my/one", chip(vcc, gnd, "ONE")), ("my/two", chip(gnd, vcc, "TWO")), ("my/around", around.to_string())];
+    let source = "use my/one\nuse my/around\ndevice T {\nnet V3 3.3V\nnet GND ground\na: Chip\na.VCC -- V3\na.GND -- GND
+        b: Around\nb.vcc -- V3\nb.gnd -- GND\n}";
+    let c = run_with(&packages, source);
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    for (path, name) in [("a", "ONE"), ("b.chip", "TWO")] {
+        let part = d.part_by_path(path).unwrap();
+        assert_eq!((d.parts[part].source.mpn.as_str(), d.footprint(part).name.as_str()), (name, name));
+        assert_eq!((d.net_of(part, "VCC"), d.net_of(part, "GND")), (d.net_by_name("V3"), Some(d.ground)), "{path}");
+    }
+}
+
+#[test]
+fn a_port_may_be_used_before_it_is_declared() {
+    let module =
+        "module Pair {\nport v 3.3V\nport g ground\na: Probe\nb: Memory\nwire -- b.i2c\nport wire I2C { sda a.SDA; scl a.SCL }\n}\n";
+    let d = design(&format!("{HEAD}{module}device T {{\nnet V3 3.3V\nnet GND ground\np: Pair\np.v -- V3\np.g -- GND\n}}"));
+    let (a, b) = (d.part_by_path("p.a").unwrap(), d.part_by_path("p.b").unwrap());
+    assert!(d.net_of(a, "SDA").is_some() && d.net_of(a, "SDA") == d.net_of(b, "SDA"));
+}
+
+#[test]
+fn an_argument_is_given_once() {
+    assert!(error(&device("f: Filter(10uF, cut: 4.7uF)\nGND -- f.gnd"), "E031").starts_with("`cut` is given twice"));
+    assert!(error(&device("V3 -- r: Res(1k, value: 2.2k) -- GND"), "E031").starts_with("`value` is given twice"));
+}
+
+#[test]
 fn module_parameters_reach_everywhere() {
     let d = design(&device("f: Lamp(\"glow\", reach: 7mm)\nGND -- f.gnd\nf.chip.VDD -- V3"));
     let (chip, r) = (d.part_by_path("f.chip").unwrap(), d.part_by_path("f.r").unwrap());
@@ -287,6 +362,51 @@ fn a_divider_counts_as_a_weaker_driver() {
 }
 
 #[test]
+fn a_label_and_a_net_of_one_name_are_one_wire() {
+    let source = |wires: &str| device(&format!("{MCU} mcu.out(led) -- r: Res(1k) -- GND\n{wires}"));
+    for name in ["LED", "led"] {
+        let e = error(&source(&format!("net {name}\n{name} -- r2: Res(1k) -- GND")), "E041");
+        assert!(e.contains(&format!("the function `led` and the net {name} have one name")), "{e}");
+        design(&source(&format!("net {name}\n{name} -- mcu.out(led)")));
+    }
+}
+
+#[test]
+fn a_hole_stays_clear_of_a_round_corner() {
+    let holes = |corner: &str| {
+        let c = run(&device(&format!("board {{ size 40mm x 30mm; corner {corner}; screws \"M2.5\" inset 3.5mm }}")));
+        c.diags.0.iter().filter(|d| d.code == "C030").map(|d| d.message.clone()).collect::<Vec<_>>()
+    };
+    // Along the diagonal the edge is 10 - 6.5 * sqrt(2) = 0.81 mm from the middle of the hole.
+    assert_eq!(holes("10mm").len(), 4, "{:?}", holes("10mm"));
+    // 5 - 1.5 * sqrt(2) = 2.88 mm, the hole takes 1.35 mm.
+    assert_eq!(holes("5mm"), [""; 0]);
+    assert_eq!(holes("20mm"), ["the board outline is not buildable"]);
+}
+
+#[test]
+fn a_board_is_no_larger_than_the_machines() {
+    let outline = |size: &str| {
+        let c = run(&device(&format!("board {{ size {size} }}")));
+        c.diags.0.iter().filter(|d| d.code == "C030").count()
+    };
+    assert_eq!(["44mm x 30mm", "470mm x 500mm", "500mm x 470mm"].map(outline), [0; 3]);
+    assert_eq!(["44m x 30mm", "480mm x 490mm", "30mm x 501mm", "4mm x 30mm"].map(outline), [1; 4]);
+}
+
+/// As with `board` and `limits`: what the second block does not name, the first decides.
+#[test]
+fn a_second_enclosure_adds_to_the_first() {
+    let e = design(&device("enclosure { wall 3mm; gap 2mm }\nenclosure { gap 1mm }")).enclosure.unwrap();
+    assert_eq!((e.wall_mm, e.gap_mm), (3.0, 1.0));
+}
+
+#[test]
+fn a_byte_order_mark_is_no_character() {
+    assert!(run(&format!("\u{feff}{}", device("V3 -- r: Res(1k) -- GND"))).design.is_some());
+}
+
+#[test]
 fn scenarios_stay_within_their_limits() {
     let source = |line: &str| {
         let wires = format!(
@@ -306,6 +426,9 @@ fn scenarios_stay_within_their_limits() {
         ("at 1s send plug \"x\"", "E021"),
         ("expect plug \"x\"", "E021"),
         ("nodes 2 chain plug", "E021"),
+        // Every terminal has received nothing.
+        ("expect term \"\" by 1s", "E070"),
+        ("expect term never \"\"", "E070"),
     ] {
         error(&source(line), code);
     }

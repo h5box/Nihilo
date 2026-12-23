@@ -189,7 +189,8 @@ a sounder beside a motor. The chip has no free timer for these pins; free one, o
 ### E070 - This scenario makes no sense
 
 It has no duration, addresses a node it does not have, looks at a moment after its end or
-at an empty window, or counts edges on a net that no input listens to.
+at an empty window, expects an empty text, or counts edges on a net that no input listens
+to.
 
 ### E080 - Nothing to vary
 
@@ -335,7 +336,8 @@ fab` the real board.
 
 ### C030 - The outline cannot be made
 
-Too small, corners rounder than the board, or a hole that breaks through the edge.
+Too small, larger than 470 x 500 mm, corners rounder than the board, or a hole that
+breaks through the edge.
 
 ### C031 - The board is too full
 

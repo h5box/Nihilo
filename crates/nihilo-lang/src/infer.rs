@@ -236,8 +236,9 @@ fn pulls(e: &mut Elab, notes: &mut Vec<Diag>) {
                 g.ground()
             };
             let Some(target) = target else { continue };
-            let provided = net.is_some_and(|n| n == target || resistors(e, &g, &parts, n).any(|(_, far)| far == target));
-            if provided {
+            // Whoever ties or pulls the pin to a rail has decided on its level, whichever it is.
+            let rail = |n: usize| g.nets[n].kind != NetKind::Signal;
+            if net.is_some_and(|n| rail(n) || resistors(e, &g, &parts, n).any(|(_, far)| rail(far))) {
                 continue;
             }
             let Some(res) = part_type(e, &RES) else { return };

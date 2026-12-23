@@ -192,8 +192,10 @@ pub fn name_clashes(e: &Elab, g: &Groups, diags: &mut Diags) {
     for (i, r) in e.requests.iter().enumerate() {
         let roles = crate::pins::function(&e.parts[r.part].template.def, r.interface).unwrap().roles.len();
         for role in 0..roles {
-            let name = role_name(e, i, role);
-            if let (Some(net), Some((other, at))) = (g.of[r.first_terminal + role], declared.get(name.as_str()))
+            // Expectations call a function by its label, so that is a name of its wire too.
+            let names = [Some(role_name(e, i, role)), (roles == 1).then(|| r.label.clone())];
+            let named = names.into_iter().flatten().find_map(|n| declared.get_key_value(n.as_str()));
+            if let (Some(net), Some((name, (other, at)))) = (g.of[r.first_terminal + role], named)
                 && net != *other
             {
                 diags.push(
@@ -263,7 +265,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
     for &old in &order {
         let p = &e.parts[old];
         let def = &p.template.def;
-        let d = defs.iter().position(|x| x.name == def.name).unwrap_or_else(|| {
+        let d = defs.iter().position(|x| x.name == def.name && x.package == def.package).unwrap_or_else(|| {
             defs.push(def.clone());
             defs.len() - 1
         });
