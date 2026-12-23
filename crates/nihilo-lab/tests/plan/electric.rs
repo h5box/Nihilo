@@ -65,3 +65,30 @@ fn the_supply_spares_a_board_with_a_short() {
         assert!(watts <= most_watts && seconds < 0.11, "{ohms} ohm: {watts} W for {seconds} s");
     }
 }
+
+/// The resistor of the light is bridged: nothing to see while the board is off, and none
+/// while it is on, until somebody presses the button.
+#[test]
+fn a_short_behind_the_button_is_an_overload() {
+    let (p, d) = device("lamp");
+    let [resistor, light, button] = ["rled", "dled", "sw"].map(|path| d.part_by_path(path).unwrap());
+    let pin = |pin| PinRef { part: resistor, pin };
+    let press = TestAction::Operator {
+        prompt: String::new(),
+        prompt_zh: String::new(),
+        acts: vec![(0.0, Action::Pulse { part: button, stimulus: "pressed".into(), value: 1.0, hold: 1.5 })],
+        sees: vec![Expectation::Amps { part: light, range: Range::new(1e-3, f64::INFINITY), from: 0.4, to: 1.5 }],
+        fitted: Vec::new(),
+        seconds: 4.0,
+    };
+    let power = TestAction::Power { net: d.net_by_name("VIN").unwrap(), volts: 5.0, limit_amps: 0.05 };
+    let act = |board: &Design| {
+        let stand = Stand::new(&p, board, None, None).unwrap();
+        let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
+        assert_eq!(b.step(&power), Reading::Done);
+        b.step(&press)
+    };
+    assert!(matches!(act(&d), Reading::Seen(seen) if seen[0].0), "a good board");
+    let r = act(&damaged(&d, Fault::Bridge { a: pin(0), b: pin(1) }));
+    assert!(matches!(r, Reading::Overload(amps) if amps > 0.05), "{r:?}");
+}

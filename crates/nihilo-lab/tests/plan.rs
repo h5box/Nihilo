@@ -1,6 +1,8 @@
 //! The production test of several devices: what it finds, checked by somebody
 //! else, and what it does with boards that offer less than it would like.
 
+#[path = "plan/chance.rs"]
+mod chance;
 #[path = "plan/common.rs"]
 mod common;
 #[path = "plan/electric.rs"]
@@ -14,9 +16,10 @@ mod robust;
 #[path = "plan/spice.rs"]
 mod spice;
 
+use chance::Random;
 use common::*;
 use nihilo_ir::*;
-use nihilo_lab::plan::{bench, good, passes, spread};
+use nihilo_lab::plan::{bench, passes};
 use nihilo_lab::{Watch, coverage, sheet, test_plan};
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, build_firmware};
@@ -258,13 +261,16 @@ impl Tested {
     /// Good boards of all kinds on good jigs pass.
     fn no_false_alarms(&self, boards: usize) {
         let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, self.f.as_ref()).unwrap();
-        let factors = spread::factors(&self.d);
-        let steps: Vec<TestAction> = self.plan.steps.iter().map(|s| s.action.clone()).collect();
+        let still = |s: &&TestStep| matches!(s.action, TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
+        let (still, live) = self.plan.steps.split_at(self.plan.steps.iter().take_while(still).count());
         let jobs: Vec<u64> = (1..=boards as u64).collect();
         let one = |seed: &u64| {
-            let mut random = Random(*seed);
-            let at: Vec<f64> = factors.iter().map(|_| random.next()).collect();
-            good::run(&stand, &factors, &steps, |f| at[f]).unwrap()
+            let run = |steps: &[TestStep], asleep: bool| {
+                let (board, room) = chance::board(&stand.design, *seed, asleep);
+                let mut b = bench::Bench::new(&stand, &board, room).unwrap();
+                steps.iter().map(|s| b.step(&s.action)).collect::<Vec<_>>()
+            };
+            [run(still, true), run(live, false)].concat()
         };
         let mut wrong = Vec::new();
         for (seed, readings) in jobs.iter().zip(watched(|w| w.each(&jobs, one, |_, _| None)).unwrap()) {
@@ -276,19 +282,6 @@ impl Tested {
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
         println!("{boards} good boards pass");
-    }
-}
-
-/// Numbers from 0 to 1 (splitmix64).
-struct Random(u64);
-
-impl Random {
-    fn next(&mut self) -> f64 {
-        self.0 = self.0.wrapping_add(0x9e3779b97f4a7c15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
-        ((z ^ (z >> 31)) >> 11) as f64 / (1u64 << 53) as f64
     }
 }
 

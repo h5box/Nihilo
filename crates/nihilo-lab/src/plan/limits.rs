@@ -252,6 +252,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn both_limits_count() {
+        let (min, max) = (2.0, 3.0);
+        let steps = [
+            TestAction::MeasureOhms { from: 1, to: 0, min, max },
+            TestAction::MeasureFarads { net: 1, min, max },
+            TestAction::MeasureVolts { net: 1, min, max },
+            TestAction::MeasureSupplyAmps { min, max },
+        ];
+        for step in steps {
+            let pass = [1.9, 2.0, 2.5, 3.0, 3.1].map(|v| passes(&step, &Reading::Number(v)));
+            assert_eq!(pass, [false, true, true, true, false], "{step:?}");
+            assert!(!passes(&step, &Reading::Overload(0.3)) && !passes(&step, &Reading::Refused(String::new())), "{step:?}");
+        }
+    }
+
+    #[test]
     fn an_open_net_is_no_short() {
         let open = Spread { low: OPEN_OHMS, high: OPEN_OHMS, top: Vec::new() };
         let action = TestAction::MeasureOhms { from: 1, to: 0, min: 0.0, max: 0.0 };
