@@ -118,6 +118,13 @@
 /* A supply whose loads answer it with this share of what holds it needs to be asked
  * again and again. */
 #define TOUCHY 0.1
+/* A supply on the move is told to the others in stairs, unless one of them is close to a level
+ * at which something switches. It may be elsewhere than they think by what it moves in so many
+ * seconds, and by so many times the band at most, */
+#define HASTE 100e-6
+#define STAIRS 8
+/* and they hear of it a little before it is this share of that behind the next one. */
+#define LEAD 0.9
 /* A supply that is this close to a level, V, has reached it. */
 #define CLOSE_ENOUGH 20e-6
 /* More than any voltage, for a level that is never reached, or always was. */
@@ -217,6 +224,7 @@ typedef struct form_state {
     double goal, tau, per_tau;
     double lag1, lag2;   /* the low-pass keeps lag (e - ef) of u, and of u^2, see lagged(), */
     double top1, top2;   /* which is at most so much of what they start from */
+    double margin;       /* V from the goal to the next level at which something switches */
     double below, above; /* no current through a part turns around while u is between these */
     bool sided;          /* but one may at the goal */
     bool fresh;          /* all that holds for the present voltages of the supplies */
@@ -296,7 +304,8 @@ typedef struct piece_state {
  * time constant is announced at once, and then owed until it has flowed. What should
  * have left already is late. */
 typedef struct tap_state {
-    double seen;                     /* voltage the others reckon with */
+    double seen;                     /* voltage the others reckon with, */
+    double width;                    /* and by how much it may be off, V */
     double farads, limit;            /* capacitance, and the charge that may be missing */
     double gentle;                   /* s: nothing flows faster */
     nh_time at;                      /* moment of the next five */
@@ -2367,16 +2376,22 @@ static void shape_form(nh_circuit *c, int k, int form) {
     for (int p = d->at + 1; p < d->at + 1 + d->rails; p++)
         rail[p].later = rail[p].at_once * (1 - rail[p].at_once / siemens);
     f->clean = true;
+    f->margin = ALWAYS;
     for (int i = d->watches; i < d->watches + d->watch_count; i++) {
         level_state *q = &level_of(c)[form * nh_design.watches + i];
         levels(c, i, x_of(c), cluster_of(c)[k].at, &q->up, &q->down);
+        f->margin = smaller(f->margin, smaller(fabs(f->goal - q->up), fabs(f->goal - q->down)));
         q->way = f->goal >= q->up ? 1 : f->goal <= q->down ? -1 : 0;
         q->log_left = q->way == 0 ? 0 : nh_log(q->way > 0 ? f->goal - q->up : q->down - f->goal);
         f->clean &= q->way != 0;
     }
     f->bends = false;
-    for (int i = d->pins; i < d->pins + d->guarded; i++)
+    for (int i = d->pins; i < d->pins + d->guarded; i++) {
+        const nh_pin_def *q = &nh_design.pin[nh_design.cluster_pins[i]];
         f->bends |= bends_at(c, nh_design.cluster_pins[i], f->goal) != 0;
+        f->margin = smaller(f->margin, fabs(f->goal - corner_of(q, BELOW, x_of(c))));
+        f->margin = smaller(f->margin, fabs(f->goal - corner_of(q, ABOVE, x_of(c))));
+    }
     find_turns(f, d->magnitudes, p0 + d->meters, p1 + d->meters);
     list_gains(c, k, form);
     f->fresh = true;
@@ -3209,12 +3224,12 @@ static void reckon(nh_circuit *c, nh_time end) {
             int p = nh_design.tap_copies[j];
             if (cluster_of(c)[nh_design.cluster_of[p]].joined)
                 continue;
-            /* Nobody hears of less than half the band. What is left of that is no
+            /* Nobody hears of less than half the width. What is left of that is no
              * change that could be answered. */
             double farads = answer(&piece_of(c)[p], at_least(h - settled(c, p), 0));
             double hidden = is_waiting(c, p) ? x_of(c)[d->at] - x_of(c)[p] : 0;
             q->answer += farads;
-            q->step -= farads * (thought(c, p, end) + (fabs(hidden) > c->band / 2 ? 0 : hidden));
+            q->step -= farads * (thought(c, p, end) + (fabs(hidden) > q->width / 2 ? 0 : hidden));
         }
     }
 }
@@ -3978,8 +3993,43 @@ static nh_time assume(nh_circuit *c, double h) {
     return limit;
 }
 
-/* The next moment after t at which the voltage of a tap is off by the band from
- * what the others reckon with. */
+/* Whether a net that hears of a tap is so close to a level that something could switch before
+ * the tap has been told twice more. The net itself and its levels may follow two of them. */
+static bool is_close(const nh_circuit *c, int i) {
+    const nh_tap_def *d = &nh_design.tap[i];
+    double least = 8 * STAIRS * c->band;
+    bool found = false;
+    for (int j = d->copies; j < d->copies + d->copy_count; j++) {
+        int k = nh_design.cluster_of[nh_design.tap_copies[j]];
+        found |= cluster_of(c)[k].closed && form_now(c, k)->margin < least;
+    }
+    return found;
+}
+
+/* Decides how far a tap may be from what the others think during the step solved ahead. What
+ * they do when they hear of it must be nothing to the supply. */
+static void set_width(nh_circuit *c, int i) {
+    const cluster_state *s = &cluster_of(c)[0];
+    tap_state *q = &tap_of(c)[i];
+    int p = nh_design.tap[i].at;
+    q->width = c->band;
+    if (s->end == NH_NEVER || is_close(c, i))
+        return;
+    double slope = fabs(y_of(c)[p] - x_of(c)[p]) / seconds(s->at, s->end);
+    double wide = smaller(c->band + slope * HASTE, c->band * STAIRS);
+    if (answer_of(c, i, HASTE) * wide <= SOON * q->limit)
+        q->width = wide;
+}
+
+/* What the others are told of a tap that is at v now. On its way through the step solved
+ * ahead they hear of a voltage that it will soon have, so that it is as long below as above. */
+static double stair(const nh_circuit *c, int i, double v) {
+    double most = LEAD * tap_of(c)[i].width, ahead = supply_goal(c, i) - v;
+    return v + (ahead > most ? most : ahead < -most ? -most : ahead);
+}
+
+/* The next moment after t at which the voltage of a tap is off by its width from what the
+ * others reckon with. */
 static void set_drift(nh_circuit *c, int i, nh_time t) {
     const cluster_state *s = &cluster_of(c)[0];
     tap_state *q = &tap_of(c)[i];
@@ -3990,7 +4040,7 @@ static void set_drift(nh_circuit *c, int i, nh_time t) {
     double h = seconds(s->at, s->end), from = seconds(s->at, t), x = x_of(c)[p], curve = bow(c, s, p, h);
     double slope = (y_of(c)[p] - x) / h - h * curve, first = -1;
     for (int sign = -1; sign <= 1; sign += 2) {
-        double wait = first_rise(sign * (x - q->seen) - c->band, sign * slope, sign * curve, from, h);
+        double wait = first_rise(sign * (x - q->seen) - q->width, sign * slope, sign * curve, from, h);
         if (wait >= 0 && (first < 0 || wait < first))
             first = wait;
     }
@@ -4352,10 +4402,10 @@ static void plan_supply(nh_circuit *c) {
     for (int i = 0; i < nh_design.taps; i++) {
         tap_state *q = &tap_of(c)[i];
         q->kicks = 0;
-        int p = nh_design.tap[i].at;
-        double v = x_of(c)[p];
-        if (fabs(v - q->seen) > nearness(c))
-            publish(c, i, v, s->at);
+        double v = x_of(c)[nh_design.tap[i].at];
+        set_width(c, i);
+        if (fabs(v - q->seen) > (s->rest ? nearness(c) : q->width / 2))
+            publish(c, i, stair(c, i, v), s->at);
         warn_followers(c, i, s->at);
         set_drift(c, i, s->at);
     }
@@ -4865,7 +4915,8 @@ static void run_supply(nh_circuit *c, nh_time t) {
     }
     for (int i = 0; i < nh_design.taps; i++)
         if (tap_of(c)[i].drift <= t) {
-            publish(c, i, value_at(c, 0, nh_design.tap[i].at, t), t);
+            set_width(c, i);
+            publish(c, i, stair(c, i, value_at(c, 0, nh_design.tap[i].at, t)), t);
             set_drift(c, i, t);
         }
     set_supply_due(c, aim(c, 0, t));
@@ -4967,6 +5018,7 @@ void nh_circuit_start(nh_circuit *c, nh_fidelity f, const double *param, double 
     }
     for (int i = 0; i < nh_design.taps; i++) {
         weigh_tap(c, i);
+        tap_of(c)[i].width = c->band;
         tap_of(c)[i].drift = NH_NEVER;
     }
     start_measuring(c, 0);
