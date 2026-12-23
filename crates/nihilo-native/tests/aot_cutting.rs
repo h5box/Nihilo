@@ -32,9 +32,14 @@ fn watch(exe: &Path, dir: &Path, args: &[&str]) -> Seen {
     let (numbers, rest) = last.split_once(" ahead ").unwrap_or_else(|| panic!("{args:?}: {said}"));
     let ahead: u32 = rest.split(' ').next().unwrap().parse().unwrap();
     assert!(ahead <= 64, "{args:?}: {ahead} cycles ahead");
+    let trace: Vec<String> = std::fs::read_to_string(trace).unwrap().lines().map(String::from).collect();
+    // Whatever is due comes before the instruction that begins at the same time.
+    let time = |l: &String| l.split(' ').next().unwrap().parse::<u64>().unwrap();
+    let back = trace.windows(2).find(|w| time(&w[0]) > time(&w[1]));
+    assert_eq!(back, None, "{args:?}: back in time");
     Seen {
         output: out.stdout,
-        trace: std::fs::read_to_string(trace).unwrap().lines().map(String::from).collect(),
+        trace,
         memory: std::fs::read(ram).unwrap(),
         numbers: numbers.into(),
         faults: said.lines().filter(|l| l.starts_with("fault")).map(String::from).collect(),

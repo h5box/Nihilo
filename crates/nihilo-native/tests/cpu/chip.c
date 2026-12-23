@@ -54,6 +54,7 @@ static void wake(nh_part *p, void *state) {
     if (s->reset)
         start(p, s);
     if (s->tick <= nh_now(p)) {
+        trace(p, "tick", 0, 0, 0);
         s->tick += s->timer_ns * NH_NS;
         s->pending |= TIMER;
     }
@@ -62,6 +63,7 @@ static void wake(nh_part *p, void *state) {
 }
 
 void chip_line(nh_part *p, chip *s) {
+    trace(p, "line", 0, 0, 0);
     s->pending |= LINE;
     interrupt(p, s);
     arm(p, s);
