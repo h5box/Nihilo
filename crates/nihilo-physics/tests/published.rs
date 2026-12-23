@@ -23,7 +23,11 @@ fn track_after_ipc_2221() {
             let warm = 1.0 + 3.93e-3 * (rise + 5.0);
             watts[part(&d, "a")] = amps * amps * 1.724e-8 * warm / 35e-6 * 100.0 / width;
             let r = heat(&d, &l, &watts, 25.0);
-            println!("{width} mm on {board}: {amps:.2} A, {:.3} W: {:.1} K instead of {rise}", watts[part(&d, "a")], r.parts[0].board_c - 25.0);
+            println!(
+                "{width} mm on {board}: {amps:.2} A, {:.3} W: {:.1} K instead of {rise}",
+                watts[part(&d, "a")],
+                r.parts[0].board_c - 25.0
+            );
         }
     }
 }

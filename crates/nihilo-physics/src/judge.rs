@@ -1,8 +1,195 @@
 //! What the numbers mean for the device.
 
-use nihilo_ir::{Design, Diags, PhysicsReport};
+use nihilo_ir::*;
+use serde_json::json;
+
+/// How far a rise in temperature may be off. Where that much more would break a
+/// limit, the limit is close.
+const HEAT_ERROR: f64 = 0.25;
+/// What laminate of the usual grade stands for good, when the source sets no limit.
+const LAMINATE_C: f64 = 130.0;
+
+/// Shares of a supply voltage that copper may lose.
+const LOST_NEAR: f64 = 0.03;
+const LOST_FAR: f64 = 0.1;
+
+/// How much warmer than the board copper may get, kelvin.
+const WARM_K: f64 = 10.0;
+const HOT_K: f64 = 30.0;
+
+/// Edges that take more than this share of the time allowed are close to it.
+const EDGE_NEAR: f64 = 0.8;
+/// No I2C line may fall slower than this, seconds.
+const I2C_FALL: f64 = 300e-9;
+/// Share of the supply that a level should keep from the receiver's threshold.
+const MARGIN_NEAR: f64 = 0.1;
+
+/// Decibels by which the estimate of radiation may be too high.
+const EMISSION_ERROR_DB: f64 = 10.0;
 
 /// Errors where a limit is broken, warnings where it is close.
-pub fn findings(_d: &Design, _r: &PhysicsReport) -> Diags {
-    Diags::default()
+pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
+    let mut out = Diags::default();
+    if let Some(t) = &r.thermal {
+        out.0.extend(t.parts.iter().filter_map(|p| hot_part(d, t, p)));
+        out.0.extend(hot_board(d, t));
+    }
+    out.0.extend(r.rails.iter().filter_map(|x| lost_voltage(d, &r.rails, x)));
+    out.0.extend(r.rails.iter().filter_map(|x| dense_current(d, x)));
+    for e in &r.edges {
+        out.0.extend(slow_edge(d, e));
+        out.0.extend(weak_levels(d, e));
+    }
+    out.0.extend(r.emissions.iter().filter_map(|e| radiation(d, e)));
+    out
+}
+
+/// An error when `broken`, a warning when only `near`.
+fn graded(code: &str, broken: bool, near: bool, message: impl FnOnce(bool) -> String) -> Option<Diag> {
+    let severity = if broken { Severity::Error } else { Severity::Warning };
+    (broken || near).then(|| Diag::new(code, severity, message(broken)))
+}
+
+/// Whether a temperature breaks a limit, or would with a rise that is larger by the
+/// error of the method.
+fn against(celsius: f64, ambient: f64, limit: f64) -> (bool, bool) {
+    (celsius > limit, celsius + HEAT_ERROR * (celsius - ambient).max(0.0) > limit)
+}
+
+fn hot_part(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
+    let limit = p.limit_c?;
+    let path = &d.parts[p.part].path;
+    let (broken, near) = against(p.junction_c, t.ambient_c, limit);
+    let (hot, room) = (p.junction_c, t.ambient_c);
+    let diag = graded("P001", broken, near, |broken| match broken {
+        true => format!("{path} gets {hot:.0} C hot in a room of {room:.0} C, its limit is {limit:.0} C"),
+        false => format!("{path} comes close to its limit: {hot:.0} C of {limit:.0} C in a room of {room:.0} C"),
+    })?;
+    let help = if p.watts > 0.0 {
+        "let it turn less power into heat, give its pads more copper, or take a larger package"
+    } else {
+        "it is heated by its surroundings: move it away from what gets hot, or let the heat out"
+    };
+    let numbers = json!({ "junction_c": hot, "board_c": p.board_c, "watts": p.watts, "limit_c": limit, "ambient_c": room });
+    Some(diag.about(path).help(help).data(numbers))
+}
+
+fn hot_board(d: &Design, t: &ThermalReport) -> Option<Diag> {
+    let (at, hot) = t.board_c.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1))?;
+    let (hot, limit) = (f64::from(*hot), d.limits.board_c.unwrap_or(LAMINATE_C));
+    let (broken, near) = against(hot, t.ambient_c, limit);
+    let place = |i: usize| (i as f64 + 0.5) * t.cell_mm;
+    let (x, y) = (place(at % t.columns), place(at / t.columns));
+    let diag = graded("P001", broken, near, |broken| match broken {
+        true => format!("the board gets {hot:.0} C hot at {x:.0} mm {y:.0} mm, its limit is {limit:.0} C"),
+        false => format!("the board comes close to its limit at {x:.0} mm {y:.0} mm: {hot:.0} C of {limit:.0} C"),
+    })?;
+    let help = "spread the heat: more copper around the hottest parts, or more room between them";
+    let numbers = json!({ "board_c": hot, "limit_c": limit, "ambient_c": t.ambient_c, "x_mm": x, "y_mm": y });
+    Some(diag.about("board").help(help).data(numbers))
+}
+
+fn lost_voltage(d: &Design, rails: &[RailDrop], r: &RailDrop) -> Option<Diag> {
+    let volts = |n: NetId| d.nets[n].volts.map(f64::abs).filter(|v| *v > 0.0);
+    let (net, pin) = (&d.nets[r.net].name, d.pin_path(r.at));
+    let is_ground = d.nets[r.net].kind == NetKind::Ground;
+    // What is lost in ground is missing from the lowest supply first.
+    let nominal = if is_ground { (0..d.nets.len()).filter_map(volts).reduce(f64::min)? } else { volts(r.net)? };
+    let back = if is_ground {
+        0.0
+    } else {
+        rails.iter().filter(|x| d.nets[x.net].kind == NetKind::Ground).map(|x| x.worst_volts).fold(0.0, f64::max)
+    };
+    let left = nominal - r.worst_volts - back;
+    let least = d.def(r.at.part).pins[r.at.pin].operating.as_ref().map(|o| o.min).filter(|_| !is_ground);
+    let too_low = least.is_some_and(|min| left < min);
+    let lost = format_si(r.worst_volts, Unit::Volt);
+    let share = r.worst_volts / nominal;
+    let diag = graded("P002", too_low || share > LOST_FAR, share > LOST_NEAR, |_| match least {
+        _ if share > 0.99 => format!("no copper connects {pin} with the source of {net}"),
+        Some(min) if too_low => {
+            let (left, min) = (format_si(left, Unit::Volt), format_si(min, Unit::Volt));
+            format!("{pin} gets {left} of {net} and needs {min}: {lost} are lost in its copper")
+        }
+        _ => format!("{net} loses {lost} in its copper on the way to {pin}, {:.0} % of the supply", share * 100.0),
+    })?;
+    let numbers = json!({ "lost_volts": r.worst_volts, "lost_in_ground_volts": back, "nominal_volts": nominal, "amps": r.amps });
+    Some(diag.about(net).about(pin).help("make its tracks wider or shorter, or give the net an area").data(numbers))
+}
+
+/// Rise of a track by IPC-2221: amperes = 0.048 x kelvin^0.44 x (square mils)^0.725.
+fn track_rise(amps: f64, width_mm: f64, copper_mm: f64) -> f64 {
+    let square_mils = width_mm * copper_mm / 0.0254f64.powi(2);
+    (amps / (0.048 * square_mils.powf(0.725))).powf(1.0 / 0.44)
+}
+
+fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
+    if r.amps_per_mm <= 0.0 {
+        return None;
+    }
+    // As if all current of the net went through the place where it is densest.
+    let width = r.amps / r.amps_per_mm;
+    let rise = track_rise(r.amps, width, d.board.copper_um * 1e-3);
+    let (net, dense) = (&d.nets[r.net].name, format_si(r.amps_per_mm, Unit::Ampere));
+    let diag = graded("P003", rise > HOT_K, rise > WARM_K, |_| {
+        format!("copper of {net} carries {dense} per mm of width and gets {rise:.0} K warmer than the board")
+    })?;
+    let numbers = json!({ "amps_per_mm": r.amps_per_mm, "amps": r.amps, "rise_kelvin": rise, "copper_um": d.board.copper_um });
+    Some(diag.about(net).help("make the narrowest part of its tracks wider; docs/PHYSICS.md has the formula").data(numbers))
+}
+
+fn slow_edge(d: &Design, e: &EdgeReport) -> Option<Diag> {
+    let allowed = e.limit_seconds?;
+    let net = &d.nets[e.net].name;
+    // The fall is the driver's business, the rise that of the pull-ups.
+    let (rise, fall) = (e.rise_seconds / allowed, e.fall_seconds / allowed.min(I2C_FALL));
+    let (share, verb, taken, allowed, help) = if rise >= fall {
+        (rise, "rises", e.rise_seconds, allowed, "take smaller pull-ups, or less capacitance on the net")
+    } else {
+        (fall, "falls", e.fall_seconds, allowed.min(I2C_FALL), "take less capacitance on the net, or larger pull-ups")
+    };
+    let (seconds, limit) = (format_si(taken, Unit::Second), format_si(allowed, Unit::Second));
+    let diag = graded("P004", share > 1.0, share > EDGE_NEAR, |_| format!("{net} {verb} in {seconds}, its standard allows {limit}"))?;
+    Some(diag.about(net).help(help).data(json!({ "seconds": taken, "limit_seconds": allowed })))
+}
+
+fn weak_levels(d: &Design, e: &EdgeReport) -> Option<Diag> {
+    let net = &d.nets[e.net].name;
+    let supplies = d.pins_on(e.net).filter(|(_, p)| p.kind.has_input()).filter_map(|(r, _)| d.nets[d.supply_net(r)?].volts);
+    let near = MARGIN_NEAR * supplies.reduce(f64::min).unwrap_or(0.0);
+    let (margin, level) =
+        if e.high_margin_volts <= e.low_margin_volts { (e.high_margin_volts, "high") } else { (e.low_margin_volts, "low") };
+    let diag = graded("P004", margin < 0.0, margin < near, |broken| {
+        let off = format_si(margin.abs(), Unit::Volt);
+        match broken {
+            true => format!("the {level} level of {net} misses what its receivers need by {off}"),
+            false => format!("the {level} level of {net} is only {off} away from what its receivers need"),
+        }
+    })?;
+    let numbers = json!({ "high_margin_volts": e.high_margin_volts, "low_margin_volts": e.low_margin_volts });
+    Some(diag.about(net).help("look for a load that is too strong for its driver, or for a receiver at another supply").data(numbers))
+}
+
+fn radiation(d: &Design, e: &EmissionReport) -> Option<Diag> {
+    let over = e.dbuv_per_m - e.limit_dbuv_per_m;
+    let (net, f) = (&d.nets[e.net].name, format_si(e.hertz, Unit::Hertz));
+    let (field, limit) = (e.dbuv_per_m, e.limit_dbuv_per_m);
+    let diag = graded("P005", over > EMISSION_ERROR_DB, over > 0.0, |broken| match broken {
+        true => format!("{net} radiates about {field:.0} dBuV/m at {f}, homes allow {limit:.0} dBuV/m"),
+        false => format!("{net} may radiate up to {field:.0} dBuV/m at {f}, homes allow {limit:.0} dBuV/m"),
+    })?;
+    let help =
+        "keep its track short and over unbroken ground, slow its edges with a resistor at the driver, or filter what leaves the board";
+    Some(diag.about(net).help(help).data(json!({ "hertz": e.hertz, "dbuv_per_m": field, "limit_dbuv_per_m": limit })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 2.4 A in a millimetre of 35 um copper: 10 K in the chart for outer layers.
+    #[test]
+    fn rise_of_a_track() {
+        assert!((track_rise(2.39, 1.0, 0.035) - 10.0).abs() < 0.1);
+    }
 }

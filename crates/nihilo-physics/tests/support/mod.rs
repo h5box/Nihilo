@@ -114,3 +114,82 @@ fn ground(d: &Design, l: &Layout, layer: Layer) -> Vec<Polygon> {
     let holds = |p: &Polygon| own.iter().any(|o| distance(std::slice::from_ref(p), &o.shape) == 0.0);
     all.into_iter().filter(holds).collect()
 }
+
+/// A run of one device in which nothing happens.
+pub fn quiet_run(d: &Design, seconds: f64) -> SimReport {
+    let node = NodeReport {
+        parts: vec![PartStress::default(); d.parts.len()],
+        nets: vec![NetStress::default(); d.nets.len()],
+        ..NodeReport::default()
+    };
+    SimReport {
+        scenario: "test".into(),
+        fidelity: Fidelity::Exact,
+        passed: true,
+        seconds,
+        host_seconds: 0.0,
+        checks: Vec::new(),
+        nodes: vec![node],
+    }
+}
+
+/// A signal between two levels with edges of the given length, 30 to 70 %.
+pub fn toggling(low: f64, high: f64, edges: u64, rise: f64, fall: f64) -> NetStress {
+    NetStress {
+        min_volts: low,
+        max_volts: high,
+        avg_volts: (low + high) / 2.0,
+        final_volts: high,
+        edges,
+        rise_seconds: rise,
+        fall_seconds: fall,
+        lowest_high: Some(high),
+        highest_low: Some(low),
+        ..NetStress::default()
+    }
+}
+
+/// What the sample does in five seconds: it reads its sensor, shows the values,
+/// reports on the serial line, blinks, and sounds the alarm for one of them.
+pub fn sentinel_run(d: &Design) -> SimReport {
+    let mut run = quiet_run(d, 5.0);
+    let node = &mut run.nodes[0];
+    let nets = [
+        ("BUS_SDA", toggling(0.09, 3.3, 120_000, 190e-9, 4e-9)),
+        ("BUS_SCL", toggling(0.09, 3.3, 240_000, 170e-9, 4e-9)),
+        ("SERIAL_TX", toggling(0.0, 3.3, 1_500, 0.6e-9, 0.5e-9)),
+        ("SERIAL_RX", toggling(0.05, 3.3, 10, 6e-9, 6e-9)),
+        ("link.P2", toggling(0.0, 3.3, 1_500, 5e-9, 5e-9)),
+        ("link.P3", toggling(0.0, 3.3, 10, 1e-9, 1e-9)),
+        ("BUTTON", toggling(0.0, 3.3, 8, 1.2e-6, 2e-9)),
+        ("STATUS", toggling(0.0, 3.3, 10, 1e-9, 1e-9)),
+        ("TONE", toggling(0.0, 3.3, 5_400, 4e-9, 4e-9)),
+        ("buzzer.q.G", toggling(0.0, 3.27, 5_400, 90e-9, 90e-9)),
+        // Without an input the runs count no edges.
+        ("buzzer.bz.N", NetStress { max_volts: 4.1, ..NetStress::default() }),
+        ("rled.B", NetStress { max_volts: 2.0, ..NetStress::default() }),
+        ("VSENSE", NetStress { max_volts: 1.6, ..NetStress::default() }),
+    ];
+    for (name, stress) in nets {
+        node.nets[net(d, name)] = stress;
+    }
+    let parts = [
+        ("mcu", 4.5e-3, 15e-3, 14e-3),
+        ("oled", 12e-3, 20e-3, 40e-3),
+        ("env", 0.3e-3, 0.6e-3, 1e-3),
+        ("usb.ldo", 24e-3, 90e-3, 41e-3),
+        ("buzzer.bz", 7e-3, 85e-3, 7e-3),
+        ("buzzer.q", 7e-3, 85e-3, 0.2e-3),
+        ("buzzer.dfly", 3e-3, 80e-3, 3e-3),
+        ("buzzer.rg", 0.0, 1e-3, 0.0),
+        ("rled", 0.6e-3, 1.2e-3, 0.7e-3),
+        ("dled", 0.6e-3, 1.2e-3, 1.3e-3),
+        ("rtx", 0.0, 0.2e-3, 0.0),
+        ("rtop", 34e-6, 34e-6, 0.1e-3),
+        ("rbot", 34e-6, 34e-6, 0.05e-3),
+    ];
+    for (path, avg_amps, peak_amps, avg_watts) in parts {
+        node.parts[part(d, path)] = PartStress { avg_amps, peak_amps, avg_watts, ..PartStress::default() };
+    }
+    run
+}

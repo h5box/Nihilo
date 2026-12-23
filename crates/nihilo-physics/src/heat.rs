@@ -284,7 +284,8 @@ impl<'a> Model<'a> {
             let (def, body, node) = (self.d.def(at.part), self.d.body(at.part), self.nodes);
             self.nodes += 1;
             let lands = self.lands(at);
-            let leads: f64 = self.d.footprint(at.part).pads.iter().filter(|p| p.kind == PadKind::Tht).filter_map(|p| p.drill).map(|(w, h)| w * h).sum();
+            let leads: f64 =
+                self.d.footprint(at.part).pads.iter().filter(|p| p.kind == PadKind::Tht).filter_map(|p| p.drill).map(|(w, h)| w * h).sum();
             let (w, h, tall) = body.size_mm;
             let gap = body.offset_mm.2;
             let raised = gap >= RAISED_MM && leads > 0.0;
@@ -354,7 +355,13 @@ impl<'a> Model<'a> {
             let mut free = 1.0;
             if let Some(cover) = covers[side.index()][cell] {
                 free -= cover.share;
-                self.exchanges.push(Exchange { from: node, to: Some(cover.body), area: area * cover.share, behind, law: Law::Gap(cover.gap) });
+                self.exchanges.push(Exchange {
+                    from: node,
+                    to: Some(cover.body),
+                    area: area * cover.share,
+                    behind,
+                    law: Law::Gap(cover.gap),
+                });
             }
             if free > 0.0 {
                 self.give_off(side, node, area * free, behind, board);
@@ -390,9 +397,12 @@ impl<'a> Model<'a> {
     fn film(&self) -> f64 {
         let Some(inside) = self.inside else { return 0.0 };
         let top = self.outermost(Layer::Top);
-        let mean = self.laminate.pieces.iter().enumerate().fold((0.0, 0.0), |(sum, area), (p, piece)| {
-            (sum + piece.area * self.rise[self.laminate_node(top, p)], area + piece.area)
-        });
+        let mean = self
+            .laminate
+            .pieces
+            .iter()
+            .enumerate()
+            .fold((0.0, 0.0), |(sum, area), (p, piece)| (sum + piece.area * self.rise[self.laminate_node(top, p)], area + piece.area));
         let board = if mean.1 > 0.0 { mean.0 / mean.1 } else { 0.0 };
         2.0 * air::layer(inside.height, self.room + board, self.room + self.rise[inside.inner])
     }

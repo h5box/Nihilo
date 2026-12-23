@@ -8,12 +8,15 @@ mod emissions;
 mod heat;
 mod judge;
 mod network;
+mod returns;
 mod sheet;
+mod signal;
 #[cfg(test)]
 #[path = "../tests/support/mod.rs"]
 mod support;
 
 pub use copper::{rail_drop, rail_drop_at};
-pub use emissions::{edges, emissions};
+pub use emissions::emissions;
 pub use heat::{heat, heat_at};
 pub use judge::findings;
+pub use signal::edges;
