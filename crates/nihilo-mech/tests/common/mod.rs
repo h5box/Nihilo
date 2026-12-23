@@ -20,8 +20,11 @@ impl Random {
         let z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
         z ^ (z >> 31)
     }
+    fn one_of<T: Copy>(&mut self, some: &[T]) -> T {
+        some[(self.next() % some.len() as u64) as usize]
+    }
     /// On a grid of 0.05 mm.
-    fn within(&mut self, low: f64, high: f64) -> f64 {
+    pub fn within(&mut self, low: f64, high: f64) -> f64 {
         let steps = ((high - low) / 0.05).max(0.0) as u64 + 1;
         low + (self.next() % steps) as f64 * 0.05
     }
@@ -40,6 +43,10 @@ pub fn sentinel() -> Design {
 /// A device from the parts of the registry. `parts` and `board` are statements of
 /// the language.
 pub fn device(parts: &str, board: &str, enclosure: &str) -> Design {
+    compile(&project(parts, board, enclosure))
+}
+
+fn project(parts: &str, board: &str, enclosure: &str) -> Project {
     let source = format!(
         "use sensor/sht40\nuse display/oled-096\nuse led/indicator\nuse led/ws2812b\nuse switch/ts1187a\nuse sounder/mlt8530\n\
          use connector/header\nuse connector/usb-c\nuse power/usb-c-3v3\nuse mcu/ch32v003\nuse passive\n\
@@ -47,7 +54,41 @@ pub fn device(parts: &str, board: &str, enclosure: &str) -> Design {
     );
     let mut project = Project::detached();
     project.overlay.insert("hw/main.nhl".into(), source);
-    compile(&project)
+    project
+}
+
+/// A device thrown together: any parts on either side of any board, screws wherever they
+/// come to lie, a test point on each side. `None` if the language does not want it.
+fn thrown(k: u64) -> Option<Design> {
+    let r = &mut Random::new(k);
+    let (w, h) = (r.within(20.0, 90.0).round(), r.within(16.0, 70.0).round());
+    let (thread, inset) = (r.one_of(&["M2", "M2.5", "M3"]), r.within(3.5, 6.0));
+    let (corner, thickness) = (r.within(0.0, 5.0), r.one_of(&[0.8, 1.0, 1.2, 1.6, 2.0]));
+    let mut parts = "t: TestPoint; s: TestPoint".to_string();
+    let mut board = format!("size {w}mm x {h}mm; corner {corner:.2}mm; thickness {thickness}mm; place s bottom");
+    if r.next() % 2 == 0 {
+        board += &format!("; screws \"{thread}\" inset {inset:.2}mm");
+    } else {
+        let mut holes: Vec<(f64, f64)> = Vec::new();
+        for _ in 0..r.within(2.0, 5.9) as u32 {
+            let (x, y) = (r.within(inset, w - inset), r.within(inset, h - inset));
+            if holes.iter().all(|h| (h.0 - x).hypot(h.1 - y) > 7.0) {
+                holes.push((x, y));
+                board += &format!("; hole \"{thread}\" at {x:.2}mm {y:.2}mm");
+            }
+        }
+    }
+    for k in 0..r.within(1.0, 8.9) as u32 {
+        let kind = r.one_of(&["UsbC", "Oled096", "Header4", "Mlt8530", "Button", "Button", "Sht40", "Led(red)", "Ws2812b"]);
+        parts += &format!("; p{k}: {kind}");
+        if r.next() % 3 == 0 {
+            board += &format!("; place p{k} bottom");
+        }
+        if kind == "UsbC" {
+            board += &format!("; place p{k} edge {}", r.one_of(&["left", "right", "top", "bottom"]));
+        }
+    }
+    nihilo_lang::compile(&project(&parts, &board, "below 9mm; above 2.4mm")).design
 }
 
 /// What `nihilo init` starts with.
@@ -176,9 +217,9 @@ pub fn devices_with(more_parts: &str, more_board: &str) -> Vec<(&'static str, De
         ),
         (
             "thin walls",
-            "u: UsbC; sw: Button; led: Led(red)",
-            "size 35mm x 30mm; corner 2mm; screws \"M2\" inset 3mm; place u edge bottom at 17mm",
-            "wall 1.2mm; corner 2mm; gap 0.3mm; above 1.8mm; below 3.5mm",
+            "u: UsbC; sw: Button; led: Led(red); e: Sht40",
+            "size 35mm x 30mm; corner 2mm; screws \"M2\" inset 3mm; place u edge bottom at 17mm; place e at 17mm 28.4mm",
+            "wall 0.9mm; corner 2mm; gap 0.3mm; above 2mm; below 3.5mm",
         ),
         (
             "headers",
@@ -270,7 +311,8 @@ pub fn placed(name: &str, d: &Design, seed: u64) -> Option<(String, Design, Layo
 /// Ten placements of every device and of the sample. `NIHILO_SEED` picks one of the
 /// ten, `NIHILO_ONLY` one device. `NIHILO_LAYOUT` names the file of a finished layout
 /// of the sample, or of the project in the directory `NIHILO_PROJECT`, which then is the
-/// only case.
+/// only case. `NIHILO_THROWN` adds as many devices whose parts and boards are thrown
+/// together, all with "thrown" in their names.
 pub fn campaign(devices: Vec<(&'static str, Design)>) -> Vec<(String, Design, Layout)> {
     if let Ok(path) = std::env::var("NIHILO_LAYOUT") {
         let project = |dir: String| compile(&Project::load(Path::new(&dir)).expect("a project is there"));
@@ -280,8 +322,28 @@ pub fn campaign(devices: Vec<(&'static str, Design)>) -> Vec<(String, Design, La
     }
     let seeds = std::env::var("NIHILO_SEED").map_or(1..=10, |n| n.parse().map(|n| n..=n).unwrap());
     let only = std::env::var("NIHILO_ONLY").unwrap_or_default();
-    let all = devices.into_iter().chain([("sentinel", sentinel())]).filter(|(name, _)| name.contains(&only));
-    all.flat_map(|(name, d)| seeds.clone().filter_map(move |seed| placed(name, &d, seed))).collect()
+    let thrown_ones = std::env::var("NIHILO_THROWN").map_or(0, |n| n.parse().unwrap());
+    let all = devices.into_iter().chain([("sentinel", sentinel())]).map(|(name, d)| (name.to_string(), d));
+    let all = all.chain((0..thrown_ones).filter_map(|k| Some((format!("thrown {k}"), thrown(k)?))));
+    all.filter(|(name, _)| name.contains(&only))
+        .flat_map(|(name, d)| seeds.clone().filter_map(move |seed| placed(&name, &d, seed)))
+        .collect()
+}
+
+/// What was refused, with everything one needs to know to see why.
+pub fn print_refused(devices: &[(String, Design, Layout)], refused: &[(String, nihilo_ir::Diags)]) {
+    for (name, e) in refused {
+        let (_, d, l) = devices.iter().find(|d| d.0 == *name).unwrap();
+        println!("refused: {name}: {}", e.render(&Default::default()));
+        let b = &d.board;
+        let holes: Vec<String> = b.holes.iter().map(|h| format!("M{} {:.2} {:.2}", h.thread_mm, h.x_mm, h.y_mm)).collect();
+        println!("  board {} x {} x {}, corner {}, screws {}", b.width_mm, b.height_mm, b.thickness_mm, b.corner_mm, holes.join(", "));
+        for p in &l.placements {
+            let (path, name) = (&d.parts[p.part].path, &d.def(p.part).name);
+            println!("  {path} {name} {:.2} {:.2} rot {} {:?}", p.x_mm, p.y_mm, p.rot_deg, p.layer);
+        }
+    }
+    println!("{} devices, {} refused", devices.len(), refused.len());
 }
 
 /// Whether a contact with its receptacle gets to `a`, if that is a test point, past

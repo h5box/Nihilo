@@ -25,6 +25,11 @@ pub(super) fn foot(h: &BoardHole, floor_mm: f64) -> (f64, f64) {
     (wide / 2.0 + HEAD_AIR_MM + WALL_MM, (deep + COARSE_MM + WALL_MM - floor_mm).max(0.0))
 }
 
+/// From one screw to the next: the holes for the heads need a wall between them.
+pub(super) fn apart(h: &BoardHole) -> f64 {
+    head(h.thread_mm).0 + 2.0 * HEAD_AIR_MM + WALL_MM
+}
+
 /// Around the head.
 const HEAD_AIR_MM: f64 = 0.25;
 const LENGTHS_MM: [f64; 12] = [4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 25.0, 30.0, 35.0, 40.0];

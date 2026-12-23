@@ -1,6 +1,6 @@
 mod common;
 
-use common::{Dir, describe, follow, placed, scatter, sentinel, write};
+use common::{Dir, Random, describe, follow, placed, scatter, sentinel, write};
 use nihilo_geom::exact::{circle, rounded_rect};
 use nihilo_ir::{Design, Diags, Layer, Layout};
 use nihilo_mech::{Enclosure, enclosure};
@@ -86,8 +86,50 @@ fn the_referee_sees_faults() {
 fn campaign() {
     let some = common::campaign(common::devices());
     let refused = try_out("campaign", &some, &[""]);
-    refused.iter().for_each(|(name, e)| println!("refused: {name}: {}", e.render(&Default::default())));
-    println!("{} devices, {} refused", some.len(), refused.len());
+    common::print_refused(&some, &refused);
+}
+
+/// Cases of random sizes around all devices. What is wrong with the sizes is said
+/// with other sizes, those are right, and what closes then does so for the referee, too.
+#[test]
+#[ignore = "takes minutes"]
+fn any_sizes() {
+    let mut counts = std::collections::BTreeMap::<String, usize>::new();
+    let (mut wrong, mut fit) = (Vec::new(), Vec::new());
+    for (name, mut d, mut l) in common::campaign(common::devices()) {
+        let mut r = Random::new(name.bytes().fold(0, |sum, b| sum * 31 % 1_000_003 + u64::from(b)));
+        let e = d.enclosure.as_mut().unwrap();
+        (e.wall_mm, e.gap_mm, e.corner_mm) = (r.within(0.6, 3.0), r.within(0.0, 1.5), r.within(0.0, 10.0));
+        (e.above_mm, e.below_mm) = (r.within(0.0, 6.0), r.within(0.0, 8.0));
+        let first = format!("{e:?}");
+        let mut said = String::new();
+        let mut turns = 0;
+        while let Err(e) = enclosure(&d, &l) {
+            for x in &e.0 {
+                said += &format!("  {}\n    {}\n", x.message, x.help.as_deref().unwrap());
+                let general =
+                    x.message.split(' ').filter(|w| !w.contains(|c: char| c.is_ascii_digit()) && d.parts.iter().all(|p| p.path != *w));
+                *counts.entry(general.collect::<Vec<_>>().join(" ")).or_default() += 1;
+            }
+            // Where a part has to go is another question.
+            let sizes: Vec<_> = e.0.iter().filter_map(|x| x.help.as_deref().filter(|h| h.starts_with("write `"))).collect();
+            sizes.iter().for_each(|h| follow(h, &mut d, &mut l, (0.0, 0.0)));
+            turns += 1;
+            if sizes.is_empty() || turns > 6 {
+                break;
+            }
+        }
+        if enclosure(&d, &l).is_ok() {
+            fit.push((name.clone(), d.clone(), l.clone()));
+        }
+        if turns > 4 || said.contains("a little") || said.contains("need the same place") || said.contains("`wall` in") {
+            wrong.push(format!("{name}: {first}\n{said}"));
+        }
+    }
+    counts.iter().for_each(|(message, n)| println!("{n:5} {message}"));
+    println!("{} fit", fit.len());
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert!(try_out("sizes", &fit, &[""]).is_empty());
 }
 
 /// Where the screw is that a message is about.
@@ -146,6 +188,13 @@ fn a_refusal_says_what_to_do() {
         ("e: Sht40", "place e at 1mm 7mm", "", (0.0, 5.0), "no way for the air of e"),
         ("l: Led(red)", "place l at 20mm 15mm", "above 0.4mm", middle, "no M2.5 screw of a usual length holds the lid"),
         ("l: Led(red)", "place l at 20mm 15mm", "below 0.5mm; above 3mm", (0.0, 0.0), "M2.5 screw does not go into a floor of 2 mm"),
+        (
+            "s: Mlt8530",
+            "place s at 11mm 5mm; place s bottom",
+            "below 3.6mm",
+            middle,
+            "s reaches into the ring around the head of the screw at 3.5 mm 3.5 mm",
+        ),
         ("l: Led(red)", "place l at 20mm 15mm", "wall 0.5mm", middle, "a wall of 0.5 mm is thinner than a printer makes it"),
         ("l: Led(red)", "place l at 20mm 15mm", "gap 0mm", middle, "with a gap of 0 mm the board gets stuck"),
         ("l: Led(red)", "place l at 20mm 15mm", "above 0mm", middle, "with 0 mm above the parts"),
@@ -175,6 +224,11 @@ fn a_refusal_says_what_to_do() {
     let others = [
         ("u: UsbC", "place u at 20mm 3mm rot 30deg", "at a slant"),
         ("l: Led(red)", "place l at 20mm 20mm; hole \"M3\" at 20mm 10mm", "one kind of screw, the board has holes for M2.5 and M3"),
+        (
+            "l: Led(red)",
+            "place l at 30mm 20mm; hole \"M2.5\" at 20mm 10mm; hole \"M2.5\" at 20mm 15.5mm",
+            "the screws at 20.0 mm 10.0 mm and 20.0 mm 15.5 mm are 5.5 mm apart, their heads need 6.0 mm",
+        ),
     ];
     for (part, board, says) in others {
         let d = common::device(part, &format!("{screws}; {board}"), "");

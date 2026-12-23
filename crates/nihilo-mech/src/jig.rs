@@ -65,6 +65,11 @@ pub fn jig(d: &Design, l: &Layout, plan: &TestPlan) -> Result<Vec<Solid>, Diags>
     if plan.probes.is_empty() {
         return Ok(Vec::new());
     }
+    let apart = d.board.holes.iter().map(frame::apart).fold(0.0, f64::max);
+    if let Some((message, help)) = device::crowded(&d.board.holes, apart) {
+        let message = format!("the screw holes {message}, the pins of the jig need {apart:.1} mm");
+        return Err(Diag::error("M002", message).help(help).into());
+    }
     let contacts = contacts::contacts(d, &items, plan)?;
     // Smaller openings over the buttons leave more room for what holds the board.
     let has_buttons = items.iter().any(|i| !i.is_below() && i.body.openings.iter().any(|o| o.kind == OpeningKind::Button));

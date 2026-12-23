@@ -21,6 +21,19 @@ pub const NARROWING_MM: f64 = 3.0 * COARSE_MM;
 /// Rounding of curves and corners in the polygons compared here.
 const SLACK_MM: f64 = 0.02;
 
+/// Radius of a disc that has to get everywhere: as wide as the thinnest wall. It does
+/// not fill corners, but down to half a right angle those are no thin walls: the nozzle
+/// rounds them off. So far from the middle of the disc is the tip of such a corner.
+pub const DISC_MM: f64 = WALL_MM / 2.0 - SLACK_MM;
+pub const CORNER_MM: f64 = DISC_MM / 0.382_683;
+
+/// How far a piece lies, at most, from the outline of the places where the middle of
+/// the disc can be.
+pub fn farthest(piece: &Polygon, core: &[Polygon]) -> f64 {
+    let gap = |q: Point| edges(core).map(|(s, t)| foot(q, s, t)).map(|f| (f.0 - q.0).hypot(f.1 - q.1)).fold(f64::INFINITY, f64::min);
+    edges(std::slice::from_ref(piece)).map(|(s, t)| gap(s).max(gap(((s.0 + t.0) / 2.0, (s.1 + t.1) / 2.0)))).fold(0.0, f64::max)
+}
+
 /// Which side lies on the printer.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Bed {
@@ -73,7 +86,9 @@ pub fn fault(s: &Solid, bed: Bed) -> Option<Fault> {
         return Some(Fault { kind: Kind::Touch, at: low });
     }
     let layers: Vec<(f64, f64, Vec<Polygon>)> = s.layers().iter().map(|l| (l.from, l.to, polygons(&l.area))).collect();
-    let touch = layers.iter().find_map(|(from, to, a)| closest(a.iter().flat_map(rings), SLACK_MM).map(|p| [p.0, p.1, (from + to) / 2.0]));
+    let touch = layers
+        .iter()
+        .find_map(|(from, to, a)| closest(a.iter().flat_map(rings), SLACK_MM).map(middle).map(|p| [p.0, p.1, (from + to) / 2.0]));
     if let Some(at) = touch {
         return Some(Fault { kind: Kind::Touch, at });
     }
@@ -128,32 +143,28 @@ fn somewhere(a: &[Polygon]) -> Option<Point> {
 /// Where a disc as wide as the thinnest wall does not fit in, or does not get
 /// through from one part of the area to another.
 fn thin(a: &[Polygon]) -> Option<Point> {
-    let r = WALL_MM / 2.0 - SLACK_MM;
-    let core = grow(a, -r);
-    // Such a disc does not fill corners. Down to half a right angle they are no
-    // thin walls: the nozzle rounds them off.
-    let corner = r / std::f64::consts::FRAC_PI_8.sin();
-    let rest = subtract(a, &grow(&core, r + SLACK_MM / 2.0));
-    let far = |p: &Polygon| {
-        let gap = |q: Point| edges(&core).map(|(s, t)| foot(q, s, t)).map(|f| (f.0 - q.0).hypot(f.1 - q.1)).fold(f64::INFINITY, f64::min);
-        edges(std::slice::from_ref(p)).any(|(s, t)| gap(s) > corner || gap(((s.0 + t.0) / 2.0, (s.1 + t.1) / 2.0)) > corner)
-    };
+    let core = grow(a, -DISC_MM);
+    let rest = subtract(a, &grow(&core, DISC_MM + SLACK_MM / 2.0));
     // A thin neck parts the core, a thin web between two holes makes them one.
     let holes = |a: &[Polygon]| a.iter().map(|p| p.holes.len()).sum::<usize>();
-    let rest: Vec<Polygon> = rest.into_iter().filter(far).collect();
+    let rest: Vec<Polygon> = rest.into_iter().filter(|p| farthest(p, &core) > CORNER_MM).collect();
     somewhere(&rest).or_else(|| {
         let whole = core.len() == a.len() && holes(&core) == holes(a);
-        let narrowest = |a: &[Polygon]| closest(a.iter().flat_map(rings), WALL_MM);
+        let narrowest = |a: &[Polygon]| closest(a.iter().flat_map(rings), WALL_MM).map(middle);
         if whole { None } else { narrowest(a).or(narrowest(&core)) }
     })
+}
+
+fn middle((p, q): (Point, Point)) -> Point {
+    ((p.0 + q.0) / 2.0, (p.1 + q.1) / 2.0)
 }
 
 fn rings(p: &Polygon) -> impl Iterator<Item = &Vec<Point>> {
     std::iter::once(&p.outer).chain(&p.holes)
 }
 
-/// The middle of the narrowest place between two rings, if it is narrower than `limit`.
-fn closest<'a>(rings: impl Iterator<Item = &'a Vec<Point>>, limit: f64) -> Option<Point> {
+/// Where two rings are closest to each other, if that is closer than `limit`.
+pub fn closest<'a>(rings: impl Iterator<Item = &'a Vec<Point>>, limit: f64) -> Option<(Point, Point)> {
     let rings: Vec<(Rect, &Vec<Point>)> = rings.filter_map(|r| Some((Rect::around(r.iter().copied())?, r))).collect();
     let sides = |r: &'a Vec<Point>| (0..r.len()).map(move |i| (r[i], r[(i + 1) % r.len()]));
     let mut best = (limit, None);
@@ -165,7 +176,7 @@ fn closest<'a>(rings: impl Iterator<Item = &'a Vec<Point>>, limit: f64) -> Optio
                         let q = foot(*p, s, t);
                         let d = (p.0 - q.0).hypot(p.1 - q.1);
                         if d < best.0 {
-                            best = (d, Some(((p.0 + q.0) / 2.0, (p.1 + q.1) / 2.0)));
+                            best = (d, Some((*p, q)));
                         }
                     }
                 }
