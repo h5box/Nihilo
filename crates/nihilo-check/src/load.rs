@@ -155,8 +155,10 @@ fn switch(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Diag
     }
 }
 
-/// Whether a transistor that something switches can be off at all.
+/// Whether a transistor that something switches can be off and on, and what it does while
+/// nobody does.
 fn transistor(f: &Facts, id: PartId, e: &Element, [drain, gate, source]: [NetId; 3], out: &mut Diags) {
+    floating_gate(f, id, gate, source, out);
     // With a gate that is wired to a rail it is on by intention.
     if !sources(f, gate, false, id, 1).iter().any(|p| p.pin.is_some()) {
         return;
@@ -177,7 +179,46 @@ fn transistor(f: &Facts, id: PartId, e: &Element, [drain, gate, source]: [NetId;
         let text = format!("{} is never off: {by} lifts its gate to {}, but its source is at {}", f.path(id), volts(vg), volts(vs));
         let help = format!("let a resistor to {} lift the gate and an N-channel transistor pull it down", s.name);
         out.push(f.about(Diag::warning("C027", text).help(help), id));
+    } else if let (ElementKind::Nmos, NetKind::Signal, Some(vd), Some((vg, by))) = (e.kind, s.kind, d.volts, f.high_level(gate))
+        && alone
+        && vg - e.params["vto"] < vd
+    {
+        let text = format!(
+            "{} is never fully on: {by} lifts its gate to {}, so its source stays {} or more below {}",
+            f.path(id),
+            volts(vg),
+            volts(vd + e.params["vto"] - vg),
+            d.name
+        );
+        let help = "put it between the load and ground, or switch the supply with a P-channel transistor";
+        out.push(f.about(Diag::warning("C027", text).help(help), id));
     }
+}
+
+/// The pins of a microcontroller let go until its firmware runs, and what a gate is charged
+/// to then is up to chance.
+fn floating_gate(f: &Facts, id: PartId, gate: NetId, source: NetId, out: &mut Diags) {
+    let signals = |n: &NetId| f.d.nets[*n].kind == NetKind::Signal;
+    let near = [gate].into_iter().chain(f.resistors(gate).map(|(_, _, to)| to)).filter(signals);
+    let mut drivers = near.flat_map(|n| f.digital(n)).filter(|(_, _, role)| !matches!(role, Role::Reads | Role::Other)).peekable();
+    let lets_go = |r: PinRef| f.d.def(r.part).class == PartClass::Mcu;
+    if drivers.peek().is_some() && drivers.all(|(r, _, _)| lets_go(r)) && !held(f, gate, 2) {
+        let text = format!("the gate of {} floats until the firmware runs: what it switches may twitch or stay on", f.path(id));
+        let help = format!(
+            "a resistor holds it: `{}.G -- r_{}: Res(100k) -- {}`",
+            f.path(id),
+            f.path(id).replace('.', "_"),
+            f.d.nets[source].name
+        );
+        out.push(f.about(Diag::warning("C029", text).help(help), id));
+    }
+}
+
+/// Whether resistors keep a net at a supply or at ground while nobody drives it.
+fn held(f: &Facts, net: NetId, depth: usize) -> bool {
+    f.d.nets[net].kind != NetKind::Signal
+        || f.d.pins_on(net).any(|(_, p)| p.pull_ohms.is_some())
+        || (depth > 0 && f.resistors(net).any(|(_, _, to)| held(f, to, depth - 1)))
 }
 
 /// Current through a diode in series with `ohms` across `v`.

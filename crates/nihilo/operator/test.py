@@ -712,7 +712,11 @@ class Bench:
         contacts = () if net is None else (self.plan.contact(net), self.plan.contact(self.plan.ground))
         value = self.instrument(entry, *contacts)
         if value is not None:
-            return float(value), True
+            try:
+                # Some answer in words, as people do: OL, 4.7k.
+                return number(value, 1.0) if isinstance(value, str) else float(value), True
+            except (TypeError, ValueError):
+                print("    " + say("instruments_bad", why=repr(value)))
         print("    " + say(entry, **(self.plan.names(net) if net is not None else {})))
         return self.type_number(say("ask_" + entry), usual), False
 

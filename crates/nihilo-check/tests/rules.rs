@@ -247,6 +247,54 @@ fn transistors_can_be_switched_off() {
     assert_eq!(found("a: High\nb: High\na.D -- V3\na.S -- b.S\nb.D -- r: Watt(1k) -- GND\ng.Y -- a.G\na.G -- b.G"), [""; 0]);
 }
 
+/// An N-channel transistor above its load gives away its threshold.
+#[test]
+fn transistors_can_be_switched_on() {
+    let found = |extra: &str| check(&format!("use checked\ndevice T {{ {BASE}\n{extra}\n}}"));
+    let above = |supply: &str, gate: &str| found(&format!("q: Low\nq.D -- {supply}\nq.S -- r: Watt(1k) -- GND\n{gate}"));
+    let d = above("V3", "g.Y -- q.G");
+    assert_eq!(d.0.len(), 1, "{d:?}");
+    assert_eq!((d.0[0].code.as_str(), d.0[0].is_error()), ("C027", false));
+    assert_eq!(d.0[0].message, "q is never fully on: g.Y lifts its gate to 3.3V, so its source stays 1.4V or more below V3");
+    // Always on, as a follower, or with a gate that is lifted far enough.
+    assert_eq!(names(above("V3", "q.G -- V3")), [""; 0]);
+    assert_eq!(names(found("q: Low\nq.S -- GND\nq.D -- r: Watt(1k) -- VIN\ng.Y -- q.G")), [""; 0]);
+}
+
+/// Until the firmware runs nobody drives the pins of a microcontroller.
+#[test]
+fn gates_are_held() {
+    let found = |extra: &str| {
+        severity(&format!(
+            "use checked\nuse chip/tiny\ndevice T {{ {BASE}\nmcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- GND\n\
+             q: Low\nq.S -- GND\nq.D -- r: Watt(1k) -- VIN\n{extra}\n}}"
+        ))
+    };
+    assert_eq!(found("mcu.out(load) -- q.G"), ["C029?"]);
+    assert_eq!(found("mcu.out(load) -- s: Res(220) -- q.G"), ["C029?"]);
+    assert_eq!(found("mcu.P2 -- q.G"), ["C029?"]);
+    // On either side of the resistor that slows the edges.
+    assert_eq!(found("mcu.out(load) -- s: Res(220) -- q.G\nq.G -- h: Res(100k) -- GND"), [""; 0]);
+    assert_eq!(found("mcu.out(load) -- s: Res(220) -- q.G\nmcu.out(load) -- h: Res(100k) -- GND"), [""; 0]);
+    // A gate of its own never lets go.
+    assert_eq!(found("g.Y -- q.G"), [""; 0]);
+}
+
+#[test]
+fn a_supply_has_one_source() {
+    let second = "r2: Reg33\nr2.IN -- VIN\nr2.OUT -- V3\nr2.GND -- GND";
+    let d = check(&format!("use checked\ndevice T {{ {BASE}\n{second}\n}}"));
+    assert_eq!(d.0.len(), 1, "{d:?}");
+    assert_eq!((d.0[0].code.as_str(), d.0[0].is_error(), d.0[0].message.as_str()), ("C016", false, "r2 and reg both feed V3"));
+    // One socket feeds the device, two of them each other.
+    let sockets = |names: &[&str]| {
+        let lines: String = names.iter().map(|n| format!("{n}: Socket\n{n}.VBUS -- VIN\n{n}.GND -- GND\nplace {n} edge top\n")).collect();
+        with(&lines)
+    };
+    assert_eq!(sockets(&["a"]), [""; 0]);
+    assert_eq!(sockets(&["a", "b"]), ["C016"]);
+}
+
 #[test]
 fn regulator() {
     // Whether all of the budget passes through it is not known here.

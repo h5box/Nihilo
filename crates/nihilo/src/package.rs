@@ -60,7 +60,7 @@ impl Package {
     /// Writes everything beside the old package and then takes its place. A file that
     /// somebody put into the old one, such as the results of a production test, moves on.
     pub fn write(mut self, p: &Project) -> Result<Vec<Artifact>, Diags> {
-        let _turn = turn();
+        let _turn = turn(p);
         let [dir, fresh, old] = [DIR, "fab.new", "fab.old"].map(|name| p.build_dir().join(name));
         let failed = |path: &Path, e: std::io::Error| Diags::from(Diag::error("T001", format!("cannot write {}: {e}", path.display())));
         let clear = |path: &Path| if path.exists() { std::fs::remove_dir_all(path) } else { Ok(()) };

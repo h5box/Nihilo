@@ -66,7 +66,7 @@ const TOPICS: &[Topic] = &[
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
-    /// A code (C013), the beginning of codes (C), a package (sensor/sht40), a type (Sht40) or a topic (workflow, language, hal, model, circuit, fab, physics, diagnostics, status); nothing lists what there is
+    /// A code (C013), the beginning of codes (C), a package (sensor/sht40), a type (Sht40), a word of the language or a function (expect, hal_pwm), or a topic (workflow, language, hal, model, circuit, fab, physics, diagnostics, status); nothing lists what there is
     #[serde(default)]
     what: Option<String>,
 }
@@ -85,9 +85,11 @@ impl Explain {
             None => package_of(&project, what),
         };
         let Some(path) = path else {
-            return fail(
-                Diag::error("E010", format!("nothing is known about `{what}`")).help("run `nihilo explain` without arguments for a list"),
-            );
+            let Some(text) = passages(what) else {
+                let help = "run `nihilo explain` without arguments for a list";
+                return fail(Diag::error("E010", format!("nothing is known about `{what}`")).help(help));
+            };
+            return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
         };
         let info = describe(&project, &path)?;
         let text = card::package(&info, &project.registry);
@@ -120,6 +122,54 @@ fn readable(text: &str) -> String {
         }
     }
     text
+}
+
+/// What the references say about a word of the language, a function of the firmware's
+/// library or one of the models: the paragraphs and examples that use it.
+fn passages(what: &str) -> Option<String> {
+    let mut text = String::new();
+    for t in TOPICS.iter().filter(|t| ["language", "hal", "model"].contains(&t.name)) {
+        let mut found = String::new();
+        let mut heading = "";
+        for block in blocks(t.text) {
+            if block.starts_with('#') && t.file.ends_with(".md") {
+                heading = block;
+            } else if uses(block, what, t.file.ends_with(".h")) {
+                let above = std::mem::take(&mut heading);
+                let _ = write!(found, "{above}{}{block}\n\n", if above.is_empty() { "" } else { "\n\n" });
+            }
+        }
+        if !found.is_empty() {
+            let _ = write!(text, "from `nihilo explain {}`:\n\n{found}", t.name);
+        }
+    }
+    (!text.is_empty()).then(|| readable(text.trim_end()) + "\n")
+}
+
+/// Paragraphs, headings and whole examples.
+fn blocks(text: &str) -> Vec<&str> {
+    let mut all = Vec::new();
+    let (mut start, mut at, mut fenced) = (0, 0, false);
+    for line in text.split_inclusive('\n') {
+        fenced ^= line.starts_with("```");
+        if line.trim().is_empty() && !fenced {
+            all.push(text[start..at].trim_end());
+            start = at + line.len();
+        }
+        at += line.len();
+    }
+    all.push(text[start..].trim_end());
+    all.retain(|b| !b.is_empty());
+    all
+}
+
+/// Whether all these words stand in the code of a block; the rest of a text is prose.
+fn uses(block: &str, words: &str, is_code: bool) -> bool {
+    let is_part = |c: char| c.is_alphanumeric() || c == '_' || c == '-';
+    let code: Vec<&str> = if is_code || block.starts_with("```") { vec![block] } else { block.split('`').skip(1).step_by(2).collect() };
+    let there = |w: &str| code.iter().any(|c| c.split(|c| !is_part(c)).any(|x| x == w));
+    let mut words = words.split(|c| !is_part(c)).filter(|w| !w.is_empty()).peekable();
+    words.peek().is_some() && words.all(there)
 }
 
 /// A line for every code that begins like this, under the headings of the reference.
@@ -241,6 +291,28 @@ mod tests {
         assert!(!layout.contains("  M0") && layout.len() < 3000, "{layout}");
         for none in ["X", "C0131", "0", "CC", "\u{fc}"] {
             assert_eq!(codes(none), None, "{none}");
+        }
+    }
+
+    #[test]
+    fn words_are_explained_by_the_passages_that_use_them() {
+        let found = |what: &str| passages(what).unwrap_or_else(|| panic!("nothing about {what}"));
+        for (word, section) in [
+            ("expect", "## Scenarios"),
+            ("lit", "## Scenarios"),
+            ("enclosure", "### Enclosure, limits, search"),
+            ("opening", "## Packages"),
+            ("place", "### Board"),
+        ] {
+            let text = found(word);
+            assert!(text.starts_with("from `nihilo explain language`:\n\n") && text.contains(section), "{word}: {text}");
+            assert!(text.len() < 12_000, "{word}: {} bytes", text.len());
+        }
+        assert!(found("expect lit").len() < found("expect").len());
+        assert!(found("hal_ms").contains("from `nihilo explain hal`"));
+        assert!(found("nh_wake_at").contains("from `nihilo explain model`"));
+        for none in ["lorem", "", " ", "`"] {
+            assert_eq!(passages(none), None, "{none:?}");
         }
     }
 

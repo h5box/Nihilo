@@ -96,7 +96,7 @@ impl Fab {
         let now = source_state(&s.project)?;
         let touched: BTreeSet<&str> = changed(&source, &now).into_iter().chain(s.outdated(&source)).collect();
         if !touched.is_empty() {
-            let text = format!("the source changed while the package was made: {}", Vec::from_iter(touched).join(", "));
+            let text = format!("the source changed while the package was made: {}", Vec::from_iter(touched.iter().copied()).join(", "));
             k.found.push(Diag::error("F040", text).help("run `nihilo fab` again, and leave the source alone until it is done"));
         }
         if done && !k.found.has_errors() {

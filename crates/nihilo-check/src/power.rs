@@ -9,6 +9,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
     voltages(f, out);
     unfed(f, out);
     decoupled(f, out);
+    doubled(f, out);
 }
 
 fn unconnected(f: &Facts, out: &mut Diags) {
@@ -131,6 +132,24 @@ fn capacitor_at(f: &Facts, part: PartId, pin: usize, net: NetId) -> Option<(Part
         .filter(|(_, x)| x.pins.contains(&Some(net)) && x.pins.iter().flatten().any(ground))
         .filter_map(|(c, x)| Some((c, x.value?.value)))
         .max_by(|a, b| a.1.total_cmp(&b.1))
+}
+
+/// Two that deliver into one net drive their currents into each other.
+fn doubled(f: &Facts, out: &mut Diags) {
+    let delivers = |r: &&PinRef| {
+        let def = f.d.def(r.part);
+        let host = |p: &PortDef| p.interface == Interface::Usb && p.roles.iter().any(|(role, pin)| role == "vbus" && *pin == r.pin);
+        let is_source = def.pins[r.pin].kind == PinKind::PowerOut || (def.class == PartClass::Connector && def.ports.iter().any(host));
+        is_source && !def.is_virtual()
+    };
+    for net in f.d.nets.iter().filter(|n| n.kind != NetKind::Ground) {
+        let mut parts: BTreeSet<PartId> = net.pins.iter().filter(delivers).map(|r| r.part).collect();
+        let Some(last) = parts.pop_last().filter(|_| !parts.is_empty()) else { continue };
+        let others: Vec<&str> = parts.iter().map(|&p| f.path(p)).collect();
+        let text = format!("{} and {} both feed {}", others.join(", "), f.path(last), net.name);
+        let help = "the stronger one feeds the other; join them through diodes or a switch, or use only one";
+        out.push(f.about(Diag::warning("C016", text).help(help), last).about(&net.name));
+    }
 }
 
 /// Every supply net must be reachable from something that delivers power.

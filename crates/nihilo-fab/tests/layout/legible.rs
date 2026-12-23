@@ -104,11 +104,15 @@ fn seen(d: &Design, p: &Placement) -> Shape {
 
 /// Texts of the source are there, where it says.
 fn sources(d: &Design, l: &Layout, out: &mut Vec<String>) {
+    let mut found = Vec::new();
     for t in &d.board.texts {
-        let Some(i) = l.texts.iter().position(|x| x.text == t.text && x.layer == Layer::Top) else {
+        // Two may say the same: they come in the order of the source.
+        let is_it = |i: &usize| l.texts[*i].text == t.text && l.texts[*i].layer == Layer::Top && !found.contains(i);
+        let Some(i) = (0..l.texts.len()).find(is_it) else {
             out.push(format!("{:?} is missing", t.text));
             continue;
         };
+        found.push(i);
         match t.place {
             TextPlace::At { x_mm, y_mm, rot_deg } => {
                 if (l.texts[i].x_mm, l.texts[i].y_mm, l.texts[i].rot_deg) != (x_mm, y_mm, rot_deg) {

@@ -474,6 +474,33 @@ def instruments(folder, boards):
         station.close()
 
 
+def words(folder, boards):
+    """An instrument that answers in words, and one that answers nonsense."""
+
+    def only_ohms(plan):
+        step = next(s for s in plan["steps"] if s["action"]["do"] == "measure_ohms")
+        step["action"].update({"min": 1000.0, "max": None})
+        plan["steps"] = [step]
+
+    for answer, result in (("OL", "is good"), ("4.7k", "is good"), ("0.5", "is bad"), ("ERROR 7", None)):
+        station = Station(folder, change=only_ohms)
+        station.kill()
+        with open(os.path.join(station.test, "bench.py"), "w") as f:
+            f.write("def ohms(contact, ground):\n    return %r\n" % answer)
+        with open(os.path.join(station.test, "station.json"), "w") as f:
+            json.dump({"instruments": "bench.py"}, f)
+        station.start()
+        station.read()
+        station.type("W1")
+        text = station.read()
+        if result is None:
+            check(answer in text and "in ohms?" in text, "nobody is asked instead", text)
+            station.type("5k")
+            text, result = station.read(), "is good"
+        check(result in text, "%s is read as something else" % answer, text)
+        station.close()
+
+
 def restart(folder, boards):
     """Somebody pulls the plug of the computer in the middle of a board."""
     station = Station(folder)
@@ -565,7 +592,7 @@ def main():
         boards = json.load(f)
     good = [b for b in boards if b["step"] is None]
     check(good, "there is no good board")
-    tests = [every_board, limits, said, in_chinese, nonsense, cable, tool, instruments, image, restart, once_more, practice]
+    tests = [every_board, limits, said, in_chinese, nonsense, cable, tool, instruments, words, image, restart, once_more, practice]
     wanted = sys.argv[2:]
     for t in tests:
         if wanted and t.__name__ not in wanted:

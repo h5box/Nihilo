@@ -9,8 +9,8 @@ use nihilo_lab::kept::{self, Kept};
 use nihilo_lab::{RedteamOptions, Watch, play};
 use nihilo_lang::{Project, closest};
 use nihilo_native::{Firmware, Image, RunOptions, build_firmware, build_with};
-use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
+use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -206,17 +206,24 @@ pub fn by_name(what: &str, wanted: &[String], there: &[&str]) -> Result<Vec<usiz
     if diags.0.is_empty() { Ok(found) } else { Err(diags) }
 }
 
-/// Commands that replace a directory take turns: the MCP server runs them side by
-/// side.
-pub fn turn() -> MutexGuard<'static, ()> {
+/// Commands that replace a directory take turns: the MCP server runs them side by side,
+/// and nothing keeps people from starting two. It ends with the value.
+pub fn turn(p: &Project) -> (MutexGuard<'static, ()>, Option<File>) {
     static TURN: Mutex<()> = Mutex::new(());
-    TURN.lock().unwrap_or_else(PoisonError::into_inner)
+    let ours = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    // Where files cannot be locked there is no turn among programs.
+    let open = || {
+        std::fs::create_dir_all(p.build_dir()).ok()?;
+        let file = File::create(p.build_dir().join("turn")).ok()?;
+        file.lock().ok().map(|()| file)
+    };
+    (ours, open())
 }
 
 /// Writes generated files below `dir`, which is emptied first so that nothing
 /// old is taken for new. Returns their paths relative to the project.
 pub fn write_all(project: &Project, dir: &str, files: &[(String, Vec<u8>)]) -> Result<Vec<PathBuf>, Diags> {
-    let _turn = turn();
+    let _turn = turn(project);
     let root = project.build_dir().join(dir);
     let failed = |path: &Path, e: std::io::Error| Diags::from(Diag::error("T001", format!("cannot write {}: {e}", path.display())));
     if root.exists() {
@@ -235,6 +242,22 @@ pub fn write_all(project: &Project, dir: &str, files: &[(String, Vec<u8>)]) -> R
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn programs_take_turns() {
+        let root = std::env::temp_dir().join(format!("nihilo-turn-{}", std::process::id()));
+        for (name, text) in [("nihilo.toml", "[device]\nname = \"x\"\n"), ("hw/main.nhl", "device X { net GND ground }")] {
+            std::fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
+            std::fs::write(root.join(name), text).unwrap();
+        }
+        let p = Project::load(&root).unwrap();
+        let ours = turn(&p);
+        let another = File::open(p.build_dir().join("turn")).unwrap();
+        assert!(another.try_lock().is_err());
+        drop(ours);
+        assert!(another.try_lock().is_ok());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 
     #[test]
     fn names() {

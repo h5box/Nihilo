@@ -27,7 +27,10 @@ pub fn certain(m: &Model) -> Result<(), Diags> {
 /// misses wishes that could be kept on a larger board.
 pub fn excuse(m: &Model, found: &[Placement]) -> Option<Diags> {
     let clashes = place::clashes(m.d, found);
-    if clashes.is_empty() { contradiction(m.d, found) } else { Some(crowded(m, found, &clashes)) }
+    if clashes.is_empty() {
+        return contradiction(m.d, found);
+    }
+    Some(shaded_wish(m.d, found, &clashes).unwrap_or_else(|| crowded(m, found, &clashes)))
 }
 
 /// The parts whose places the source gives, among themselves.
@@ -141,6 +144,43 @@ fn crowded(m: &Model, found: &[Placement], clashes: &[(PartId, Option<PartId>, C
     diag.into()
 }
 
+/// A wish that ties a part to another one so closely that it stands below the opening in
+/// the lid, which no larger board can change.
+fn shaded_wish(d: &Design, found: &[Placement], clashes: &[(PartId, Option<PartId>, Clash)]) -> Option<Diags> {
+    let covered = clashes.iter().filter(|c| c.2 == Clash::Covered).filter_map(|c| Some((c.0, c.1?)));
+    let mut out = Diags::default();
+    for (part, other) in covered.flat_map(|(a, b)| [(a, b), (b, a)]) {
+        let Some(hint) = d.parts[part].hints.iter().position(|h| matches!(h, PlacementHint::Near { part, .. } if *part == other)) else {
+            continue;
+        };
+        let parts = tied(d, [part, other].into());
+        let Some(shaded) = (!keeps_all(d, &parts, 0)).then(|| shaded(d, &parts)).flatten() else { continue };
+        let (whose, there) = (whose(d, part), at(d, found, &[part, other]));
+        let text = format!("no place keeps the wish{whose} `{}`: there it covers the opening in the lid", wish(d, part, hint));
+        out.push(about(d, part, Some(other), text).data(json!({ "at_mm": there })).help(smaller_opening(d, shaded)));
+    }
+    out.has_errors().then_some(out)
+}
+
+/// The author of the source has not written every wish.
+fn whose(d: &Design, part: PartId) -> String {
+    d.parts[part].inferred.as_ref().map(|code| format!(" of the compiler ({code})")).unwrap_or_default()
+}
+
+/// Where parts stand, by their names.
+fn at(d: &Design, placed: &[Placement], parts: &[PartId]) -> serde_json::Map<String, serde_json::Value> {
+    let place = |p: &PartId| placed.iter().find(|x| x.part == *p).map(|x| (d.parts[*p].path.clone(), json!([x.x_mm, x.y_mm])));
+    parts.iter().filter_map(place).collect()
+}
+
+fn smaller_opening(d: &Design, (above, from): (PartId, f64)) -> String {
+    format!(
+        "the opening in the lid above {} is in the way, since nothing higher than {} may stand below it: make it smaller, or relax the wish",
+        d.parts[above].path,
+        mm(from)
+    )
+}
+
 /// Whether wishes stay unkept with nothing on the board but the parts they are
 /// about.
 fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
@@ -173,28 +213,21 @@ fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
     }
     let shaded = shaded(d, &parts);
     for (part, hint, by) in least {
-        // The author of the source has not written this one.
-        let whose = d.parts[part].inferred.as_ref().map(|code| format!(" of the compiler ({code})")).unwrap_or_default();
-        let concerned = [Some(part), partner(&d.parts[part].hints[hint])].into_iter().flatten();
-        let there: Vec<(&str, [f64; 2])> =
-            concerned.filter_map(|p| Some((&*d.parts[p].path, best.placement(p).map(|at| [at.x_mm, at.y_mm])?))).collect();
-        let places: Vec<String> = there.iter().map(|(path, [x, y])| format!("{path} at {}mm {}mm", short(*x), short(*y))).collect();
+        let concerned: Vec<PartId> = [Some(part), partner(&d.parts[part].hints[hint])].into_iter().flatten().collect();
+        let placed = concerned.iter().filter_map(|p| Some((p, best.placement(*p)?)));
+        let places: Vec<String> =
+            placed.map(|(p, at)| format!("{} at {}mm {}mm", d.parts[*p].path, short(at.x_mm), short(at.y_mm))).collect();
         let text = format!(
-            "no place keeps the wish{whose} `{}`: the best has {} and misses it by {}",
+            "no place keeps the wish{} `{}`: the best has {} and misses it by {}",
+            whose(d, part),
             wish(d, part, hint),
             places.join(", "),
             mm(by)
         );
-        let help = match &shaded {
-            Some((above, from)) => format!(
-                "the opening in the lid above {} is in the way, since nothing higher than {} may stand below it: make it smaller, or relax the wish",
-                d.parts[*above].path,
-                mm(*from)
-            ),
-            None => "relax it, or what else ties these parts, or make the board larger".into(),
-        };
-        let at: serde_json::Map<String, serde_json::Value> = there.iter().map(|(path, at)| (path.to_string(), json!(at))).collect();
-        out.push(about(d, part, None, text).data(json!({ "misses_by_mm": by, "at_mm": at })).help(help));
+        let relax = || "relax it, or what else ties these parts, or make the board larger".into();
+        let help = shaded.map_or_else(relax, |s| smaller_opening(d, s));
+        let data = json!({ "misses_by_mm": by, "at_mm": at(d, &best.placements, &concerned) });
+        out.push(about(d, part, None, text).data(data).help(help));
     }
     Some(out)
 }

@@ -10,6 +10,18 @@ part Jack {
     body 10mm x 10mm x 5mm leads 3mm
 }
 
+part Socket {
+    class connector
+    pin 1 VBUS passive
+    pin 2 GND ground
+    pin 3 CC1 passive
+    pin 4 CC2 passive
+    port usb USB { vbus VBUS; gnd GND; cc1 CC1; cc2 CC2 }
+    source { mpn "SOCKET"; price 0.1USD }
+    footprint "socket" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm; edge bottom 3mm }
+    body 8mm x 6mm x 3mm
+}
+
 part Reg33 {
     class regulator
     pin 1 IN power-in operating 2.5V..6V absolute -0.3V..6.5V

@@ -338,6 +338,12 @@ bursts, and keeps a regulator from swinging. Another `value`, or a search, gave 
 than half of what the datasheet of the chip names. The simulated chip may run all the same,
 the real one resets now and then.
 
+### C016 - Two sources feed one supply
+
+Two regulators, or two USB sockets, deliver into one net. The stronger one drives its
+current into the other: two computers feed each other through their cables. Join them
+through diodes or a switch, or use only one.
+
 ## Static laws: load
 
 ### C020 - Too much for a diode or LED
@@ -378,20 +384,28 @@ fab` the real board.
 Whatever the outputs do, its cathode is no lower than its anode. Current enters a chain on
 the left: `V3V3 -- r: Res(1k) -- led: Led(green) -- GND`.
 
-### C027 - A transistor that is never off
+### C027 - A transistor that does not switch
 
-Something switches its gate, but it conducts either way:
+Something drives its gate, but it cannot be off, or not fully on:
 
 - The source of a P-channel transistor lies too far above the highest level of its gate. An
   output of 3.3 V cannot switch off a supply of 5 V: a resistor to the source has to lift
   the gate, and an N-channel transistor pulls it down.
 - Drain and source are swapped, so that the body diode conducts.
+- An N-channel transistor lies between a supply and its load. The source follows the gate
+  and stays the threshold below it. It belongs between the load and ground.
 
 ### C028 - A button that shorts a supply
 
 Pressed, it connects two supplies, or a supply with ground. A button pulls an input of the
 microcontroller to ground, which reads high otherwise: `mcu.in(button) -- sw: Button -- GND`.
 What it switches stands in series with it.
+
+### C029 - A gate that floats until the firmware runs
+
+The pins of a microcontroller let go at power-up and while it is programmed. A gate that
+nothing else holds keeps whatever charge it gets, and motors, heaters or valves twitch or
+stay on. A resistor to the source decides: `q.G -- r: Res(100k) -- GND`.
 
 ## Static laws: board and enclosure
 
