@@ -415,11 +415,15 @@ def one_way(folder, boards):
         station.close()
 
 
-def with_current(plan):
-    """The plan with one more step after the supply: a current that may be nothing."""
+def with_live_steps(plan):
+    """The plan with two more steps after the supply: a current that may be nothing, and
+    the voltage."""
     powered = next(i for i, s in enumerate(plan["steps"]) if s["action"]["do"] == "power")
+    supply = plan["steps"][powered]["action"]
     current = {"do": "measure_supply_amps", "min": 0.0, "max": 0.02}
-    plan["steps"].insert(powered + 1, {"name": "supply current", "action": current})
+    volts = {"do": "measure_volts", "net": supply["net"], "min": 0.9 * supply["volts"], "max": 1.1 * supply["volts"]}
+    steps = [{"name": "supply current", "action": current}, {"name": "supply voltage", "action": volts}]
+    plan["steps"][powered + 1: powered + 1] = steps
 
 
 def calls(station, good):
@@ -445,14 +449,16 @@ def calls(station, good):
 def instruments(folder, boards):
     """Meters and a supply on a cable: nobody is asked for what they tell. Whoever has to
     step in for them hears of it, above all if the supply is still on."""
-    station = Station(folder, change=with_current, meters=METERS)
+    station = Station(folder, change=with_live_steps, meters=METERS)
     station.read()
     powered = next(i for i, s in enumerate(station.steps) if s["action"]["do"] == "power")
     good = boards[0]["readings"]
-    # The meter is a little off.
-    good = good[: powered + 1] + [{"number": -2e-7}] + good[powered + 1:]
+    # One meter is a little off.
+    live = [{"number": -2e-7}, {"number": station.steps[powered]["action"]["volts"]}]
+    good = good[: powered + 1] + live + good[powered + 1:]
     plan = calls(station, good)
     ask, tell = [c[1] for c in plan], [c[2] for c in plan]
+    check({c[0] for c in ask} == {"ohms", "farads", "power_on", "amps", "volts"}, "not every instrument is asked: %s" % ask)
     before = sum(1 for c in plan if c[0] < powered)
     by_hand = "Switch the supply off"
 
