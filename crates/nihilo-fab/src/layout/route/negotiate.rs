@@ -1,0 +1,365 @@
+//! All nets find their way at once and pay for places that others want too, a
+//! little more every round, until nobody shares one. What stays in conflict in
+//! the end gives way.
+
+use super::ground;
+use super::net::Net;
+use super::raster::Raster;
+use super::scene::Scene;
+use super::search::{End, Errand, Field, HARD, Path, Prices, Search};
+use super::zone::{Stamps, crossed};
+
+/// Rounds of negotiation, and of improvement afterwards.
+const ROUNDS: usize = 40;
+const PASSES: usize = 6;
+/// How often missing connections and the areas of ground are looked at after an
+/// improvement, and the pressure under which the others then make room.
+const GROUND_ROUNDS: usize = 3;
+pub const PUSH: u32 = 200;
+/// Price of a step over or under a track of another net: its slot in the area of
+/// ground parts the return path.
+const SLOT: u16 = 8;
+/// Price of a via from a ground pad to the other side; it is wanted anyway.
+const GROUND_VIA: u32 = 20;
+/// States that searches may look at before nobody is asked to move any more: so
+/// many, and so many for each node. Most boards need a tenth of it.
+const EFFORT: u64 = 12_000_000;
+const EFFORT_PER_NODE: u64 = 8;
+
+pub struct Router<'a> {
+    pub scene: &'a Scene<'a>,
+    pub raster: Raster,
+    pub nets: Vec<Net>,
+    pub prices: Prices,
+    /// The net that is poured, by its place in `nets`, and the nodes that its
+    /// areas do not reach.
+    pub ground: Option<usize>,
+    pub bare: Vec<bool>,
+    /// What a node costs beyond its length, because it was fought over.
+    marks: Vec<u16>,
+    /// What it costs because of tracks on the other side.
+    pub calm: Vec<u16>,
+    pub search: Search,
+    /// The effort up to which others are moved and ways improved.
+    pub patience: u64,
+    stamps: Stamps,
+    /// Where chains were moved to make them cheaper, one after the other.
+    changes: Vec<Field>,
+}
+
+impl<'a> Router<'a> {
+    pub fn new(scene: &'a Scene<'a>, prices: Prices) -> Router<'a> {
+        let raster = Raster::new(scene);
+        let n = 2 * raster.side();
+        let mut nets = Vec::new();
+        for id in 0..scene.kinds.len() {
+            let pads: Vec<usize> = (0..scene.pads.len()).filter(|p| scene.pads[*p].net == Some(id)).collect();
+            if pads.len() > 1 {
+                nets.push(Net::new(scene, &raster, id, pads));
+            }
+        }
+        let patience = EFFORT + EFFORT_PER_NODE * n as u64;
+        Router {
+            scene,
+            prices,
+            patience,
+            ground: nets.iter().position(|net| net.plane),
+            bare: ground::bare(scene, &raster),
+            nets,
+            marks: vec![0; n],
+            calm: vec![0; n],
+            // Whatever is missing after this much more stays so.
+            search: Search::new(&raster, 2 * patience),
+            stamps: Stamps::new(scene, &raster),
+            changes: Vec::new(),
+            raster,
+        }
+    }
+
+    /// Routes everything. `order` lists the nets by their place in `nets`.
+    pub fn run(&mut self, order: &[usize]) {
+        self.settle(order, 6);
+        for _ in 0..GROUND_ROUNDS {
+            self.improve_all(order);
+            if !self.insist(order) & !self.join_ground(order) {
+                break;
+            }
+        }
+        self.prune_links();
+        self.stitch();
+    }
+
+    /// Finds a place for everybody, as far as there is one.
+    pub fn settle(&mut self, order: &[usize], pressure: u32) {
+        self.negotiate(order, pressure);
+        self.decide(order);
+    }
+
+    /// Nets with missing connections ask the others once more to move. Tells
+    /// whether there are any.
+    fn insist(&mut self, order: &[usize]) -> bool {
+        let short = |net: &&mut Net| !net.plane && !net.missing.is_empty();
+        let some = self.nets.iter_mut().filter(short).map(|net| net.tried = false).count() > 0;
+        if some && self.search.effort < self.patience {
+            self.settle(order, PUSH);
+        }
+        some
+    }
+
+    fn improve_all(&mut self, order: &[usize]) {
+        self.changes.clear();
+        self.nets.iter_mut().for_each(|net| net.settled.clear());
+        for _ in 0..PASSES {
+            let mut better = false;
+            for &n in order {
+                better |= self.improve(n);
+            }
+            if !better || self.search.effort > self.patience {
+                break;
+            }
+        }
+    }
+
+    fn negotiate(&mut self, order: &[usize], mut pressure: u32) {
+        for _ in 0..ROUNDS {
+            let mut quiet = true;
+            for &n in order {
+                let fought = self.conflicts(n);
+                if self.nets[n].tried && fought.is_empty() {
+                    continue;
+                }
+                quiet = false;
+                self.learn(&fought, pressure);
+                self.lift(n);
+                self.give_up(n, &fought);
+                self.connect(n, pressure);
+                self.lay(n);
+            }
+            if quiet || self.search.effort > self.patience {
+                break;
+            }
+            pressure = (pressure * 3 / 2).min(4000);
+        }
+    }
+
+    /// Whoever still shares a place gives way to those before.
+    fn decide(&mut self, order: &[usize]) {
+        for &n in order {
+            let fought = self.conflicts(n);
+            if !fought.is_empty() {
+                self.lift(n);
+                self.give_up(n, &fought);
+                self.lay(n);
+            }
+        }
+        for &n in order {
+            self.lift(n);
+            self.connect(n, HARD);
+            self.lay(n);
+        }
+    }
+
+    /// Chains of a net that are too close to somebody else, with the nodes where
+    /// this is so.
+    fn conflicts(&self, n: usize) -> Vec<(usize, Vec<usize>)> {
+        let (r, side) = (&self.raster, self.raster.side());
+        let shared = |p: &Path| -> Vec<usize> {
+            let steps = p.nodes.windows(2).zip(&p.wide);
+            let hit = steps.filter(|(step, wide)| {
+                let (a, b) = (step[0] as usize, step[1] as usize);
+                if a % side == b % side {
+                    return r.vias[a % side].busy > 1;
+                }
+                let spots = &r.tracks[usize::from(**wide)];
+                spots[a].busy > 1 || spots[b].busy > 1 || crossed(a, b, r.nx).is_some_and(|c| spots[c].cell_busy > 1)
+            });
+            hit.map(|(step, _)| step[1] as usize).collect()
+        };
+        let all = self.nets[n].chains.iter().map(shared).enumerate();
+        all.filter(|(_, nodes)| !nodes.is_empty()).collect()
+    }
+
+    fn learn(&mut self, fought: &[(usize, Vec<usize>)], pressure: u32) {
+        for node in fought.iter().flat_map(|(_, nodes)| nodes) {
+            self.marks[*node] = (self.marks[*node] + 3 + (pressure / 8) as u16).min(20_000);
+        }
+    }
+
+    fn give_up(&mut self, n: usize, fought: &[(usize, Vec<usize>)]) {
+        let net = &mut self.nets[n];
+        if net.plane {
+            net.chains.clear();
+            return;
+        }
+        for (i, _) in fought.iter().rev() {
+            net.chains.remove(*i);
+        }
+        net.tidy(self.raster.side());
+    }
+
+    /// Takes the copper of a net off the board.
+    pub fn lift(&mut self, n: usize) {
+        let zone = std::mem::take(&mut self.nets[n].zone);
+        zone.take(&mut self.raster);
+        if !self.nets[n].plane {
+            zone.across(&self.raster).for_each(|node| self.calm[node] -= SLOT);
+        }
+    }
+
+    /// Puts it on.
+    pub fn lay(&mut self, n: usize) {
+        let zone = self.stamps.zone(&self.raster, self.nets[n].chains.iter().chain(&self.nets[n].links));
+        zone.put(&mut self.raster);
+        if !self.nets[n].plane {
+            zone.across(&self.raster).for_each(|node| self.calm[node] += SLOT);
+        }
+        self.nets[n].zone = zone;
+    }
+
+    /// Finds ways between all pads of a net that are not connected yet.
+    fn connect(&mut self, n: usize, pressure: u32) {
+        self.nets[n].tried = true;
+        if self.nets[n].plane {
+            return self.connect_to_plane(n, pressure);
+        }
+        self.nets[n].missing.clear();
+        loop {
+            let net = &self.nets[n];
+            let (groups, count) = net.groups();
+            // Groups that no way was found between count as one from then on.
+            let mut same: Vec<usize> = (0..count).collect();
+            for (a, b) in &net.missing {
+                let (from, to) = (same[groups[*a]], same[groups[*b]]);
+                same.iter_mut().filter(|g| **g == from).for_each(|g| *g = to);
+            }
+            let Some((a, b)) = self.closest(net, &groups, &same) else { return };
+            let from = net.ends(&self.raster, &groups, |g| g == groups[a]);
+            let mut to = net.ends(&self.raster, &groups, |g| g == groups[b]);
+            let aim = to.len();
+            to.extend(net.ends(&self.raster, &groups, |g| g != groups[a] && g != groups[b]));
+            let vias = net.vias(&self.raster);
+            let e = Errand { from: &from, to: &to, aim, vias: &vias, ..net.errand(pressure) };
+            let extra = if pressure < HARD { &self.marks } else { &self.calm };
+            let found = if from.is_empty() || aim == 0 { None } else { self.search.quick(&self.raster, extra, &self.prices, &e) };
+            let net = &mut self.nets[n];
+            match found {
+                Some((path, _)) => net.add(path, self.raster.side()),
+                None => net.missing.push((a, b)),
+            }
+        }
+    }
+
+    /// The two pads, one in each of two groups, with the shortest gap between
+    /// their groups.
+    fn closest(&self, net: &Net, groups: &[usize], same: &[usize]) -> Option<(usize, usize)> {
+        let pads = net.pads.len();
+        let place = |node: u32| self.raster.point(node as usize);
+        // Every group as a few points.
+        let mut points: Vec<(usize, (f64, f64))> = (0..pads).map(|i| (groups[i], self.scene.pads[net.pads[i]].at)).collect();
+        for (i, c) in net.chains.iter().enumerate() {
+            points.extend(c.nodes.iter().step_by(5).map(|node| (groups[pads + i], place(*node))));
+        }
+        let mut best: Option<(f64, usize, usize)> = None;
+        for (i, (a, p)) in points.iter().enumerate() {
+            for (b, q) in &points[i + 1..] {
+                let gap = (p.0 - q.0).hypot(p.1 - q.1);
+                if same[*a] != same[*b] && best.is_none_or(|(least, ..)| gap < least) {
+                    best = Some((gap, *a, *b));
+                }
+            }
+        }
+        let member = |g: usize| (0..pads).find(|i| groups[*i] == g);
+        best.and_then(|(_, a, b)| Some((member(a)?, member(b)?)))
+    }
+
+    /// Gives every surface pad a way to a via, or to something that has one.
+    fn connect_to_plane(&mut self, n: usize, pressure: u32) {
+        self.nets[n].chains.clear();
+        self.nets[n].missing.clear();
+        let mut ends = Vec::new();
+        let any = |node: &u32| End { node: *node, ways: 0xff };
+        let (surface, through): (Vec<usize>, Vec<usize>) = {
+            let net = &self.nets[n];
+            (0..net.pads.len()).partition(|i| !self.scene.pads[net.pads[*i]].through)
+        };
+        for i in through {
+            ends.extend(self.nets[n].inner[i].iter().map(any));
+        }
+        for i in surface {
+            let net = &self.nets[n];
+            let from: Vec<End> = net.inner[i].iter().map(any).collect();
+            let vias = net.vias(&self.raster);
+            let limit = 3000 + 40 * pressure.min(100);
+            let e = Errand { from: &from, to: &ends, to_plane: Some(GROUND_VIA), vias: &vias, limit, ..net.errand(pressure) };
+            let extra = if pressure < HARD { &self.marks } else { &self.calm };
+            let Some((path, _)) = self.search.quick(&self.raster, extra, &self.prices, &e) else {
+                self.nets[n].missing.push((i, i));
+                continue;
+            };
+            if let [.., a, b] = path.nodes[..]
+                && a as usize % self.raster.side() == b as usize % self.raster.side()
+            {
+                ends.extend([any(&a), any(&b)]);
+            }
+            self.nets[n].chains.push(path);
+        }
+        self.nets[n].tidy(self.raster.side());
+    }
+
+    /// Looks for a cheaper way for every chain of a net while all others stay.
+    fn improve(&mut self, n: usize) -> bool {
+        let chains: Vec<Path> = if self.nets[n].plane { Vec::new() } else { self.nets[n].chains.clone() };
+        if self.nets[n].missing.is_empty() && chains.iter().all(|c| self.is_settled(n, c)) {
+            return false;
+        }
+        self.lift(n);
+        let mut better = false;
+        if !self.nets[n].missing.is_empty() {
+            let before = self.nets[n].missing.len();
+            self.connect(n, HARD);
+            better = self.nets[n].missing.len() < before;
+        }
+        for chain in chains {
+            better |= !self.is_settled(n, &chain) && self.improve_chain(n, &chain);
+        }
+        self.lay(n);
+        better
+    }
+
+    fn is_settled(&self, n: usize, chain: &Path) -> bool {
+        // Wide tracks and vias of others reach this far.
+        let reach = (1.5 / self.raster.pitch) as i32;
+        let Some((_, seen, since)) = self.nets[n].settled.iter().find(|s| s.0 == chain.nodes) else { return false };
+        !self.changes[*since..].iter().any(|c| c.near(seen, reach))
+    }
+
+    fn improve_chain(&mut self, n: usize, chain: &Path) -> bool {
+        let side = self.raster.side();
+        let Some(i) = self.nets[n].chains.iter().position(|c| c.nodes == chain.nodes) else { return false };
+        self.nets[n].chains.remove(i);
+        // Whatever the chain connected falls apart now.
+        let net = &self.nets[n];
+        let old = self.search.again(&self.raster, &self.calm, &self.prices, &net.errand(HARD), &chain.nodes);
+        let (groups, _) = net.groups();
+        let (a, b) = (net.group_at(&groups, chain.nodes[0]), net.group_at(&groups, chain.nodes[chain.nodes.len() - 1]));
+        if a == b {
+            self.nets[n].tidy(side);
+            return true;
+        }
+        let (from, to) = (net.ends(&self.raster, &groups, |g| Some(g) == a), net.ends(&self.raster, &groups, |g| Some(g) == b));
+        let vias = net.vias(&self.raster);
+        let limit = old.as_ref().map_or(u32::MAX, |(_, price)| *price);
+        let e = Errand { from: &from, to: &to, aim: to.len(), vias: &vias, limit, ..net.errand(HARD) };
+        let found = self.search.exact(&self.raster, &self.calm, &self.prices, &e);
+        let better = found.is_some();
+        let path = found.or(old).map_or_else(|| chain.clone(), |(path, _)| path);
+        if better {
+            self.changes.push(Field::around(&self.raster, chain.nodes.iter().chain(&path.nodes).copied()));
+        }
+        let net = &mut self.nets[n];
+        net.settled.retain(|s| s.0 != chain.nodes);
+        net.settled.push((path.nodes.clone(), self.search.seen, self.changes.len()));
+        net.add(path, side);
+        better
+    }
+}

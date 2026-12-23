@@ -1,0 +1,212 @@
+//! The quick calculations of the search against slow ones.
+
+use super::alike::Order;
+use super::cost::Arrangement;
+use super::model::{Freedom, Model};
+use super::random::Random;
+use super::search::{Plan, Search};
+use super::{PLAN, Placer, placements};
+use crate::layout::{devices, side_by_side};
+use nihilo_geom::Shape;
+use nihilo_geom::copper::Origin;
+use nihilo_geom::place::{Footing, misses, outline};
+use nihilo_geom::surface::{INK_GAP_MM, Mark, ink, openings};
+use nihilo_ir::{Design, Layout, Placement};
+
+#[path = "../../../tests/layout/measure.rs"]
+#[allow(dead_code)]
+mod measure;
+
+fn device(name: &str) -> Design {
+    devices::recipes().iter().find(|r| r.name == name).unwrap_or_else(|| panic!("no device {name}")).design()
+}
+
+fn some() -> Vec<Design> {
+    ["below", "fixed-mixture", "clock-case", "strip-8"].map(device).into_iter().chain([devices::sentinel()]).collect()
+}
+
+#[test]
+fn steps_agree_with_a_fresh_calculation() {
+    for d in some() {
+        let m = Model::new(&d);
+        let mut s = Search::new(&m, Random::new(3));
+        for _ in 0..5 {
+            s.anneal(&Plan { stages: 3, steps: 20, hot: 30.0, cold: 5.0, strict: (1.0, 5.0), raster: 4.0 });
+            let (quick, slow) = (s.now.total(), Arrangement::new(&m, s.now.poses.clone()).total());
+            assert!((quick.hard - slow.hard).abs() < 1e-9 && (quick.soft - slow.soft).abs() < 1e-6, "{quick:?} {slow:?}");
+        }
+    }
+}
+
+/// Whether the dot beside pin 1 of the first cannot be printed whole because of
+/// the second, or because of the edge of the board.
+fn dot_is_cut(d: &Design, p: &Placement, q: Option<&Placement>) -> bool {
+    let alone = |p: &Placement| Layout { placements: vec![*p], ..Layout::default() };
+    let Some(dot) = ink(d, &alone(p), p.layer).into_iter().find(|i| matches!(i.mark, Mark::Pin1(_))) else { return false };
+    let near = |s: &Shape| dot.shape().distance(s) < INK_GAP_MM - 1e-6;
+    let Some(q) = q else {
+        let rim = outline(&d.board, dot.width_mm / 2.0 + INK_GAP_MM - 1e-6);
+        return rim.distance_to(dot.from) > 0.0 || d.board.holes.iter().any(|h| near(&Shape::disc((h.x_mm, h.y_mm), h.keepout_mm)));
+    };
+    openings(d, &alone(q), p.layer).iter().any(|o| matches!(o.origin, Origin::Pad(..)) && near(&o.shape))
+}
+
+#[test]
+fn clashes_agree_with_the_rules() {
+    let (mut free, mut clashing) = (0, 0);
+    for d in some() {
+        let m = Model::new(&d);
+        for seed in 0..40 {
+            let a = Search::new(&m, Random::new(seed)).now;
+            let footings: Vec<Footing> = placements(&a).iter().map(|p| Footing::new(&d, p)).collect();
+            for (i, f) in footings.iter().enumerate() {
+                let odd = |f: &Footing| f.at.rot_deg % 90.0 != 0.0;
+                let mut agree = |hard: f64, slow: bool, odd: bool, other: Option<&Footing>| {
+                    // Slices may cover a little more than there is, never less.
+                    assert!((hard > 0.0) == slow || (odd && hard > 0.0), "{hard} {slow} {:?} {:?}", f.at, other.map(|o| o.at));
+                    *if slow { &mut clashing } else { &mut free } += 1;
+                };
+                if !m.items[i].is_fixed() {
+                    agree(a.between(i, i).hard, f.clash_with_board(&d).is_some() || dot_is_cut(&d, &f.at, None), odd(f), None);
+                }
+                for (j, g) in footings.iter().enumerate().take(i) {
+                    if !m.items[i].is_fixed() || !m.items[j].is_fixed() {
+                        let cut = dot_is_cut(&d, &f.at, Some(&g.at)) || dot_is_cut(&d, &g.at, Some(&f.at));
+                        agree(a.between(i, j).hard, f.clash(g).is_some() || cut, odd(f) || odd(g), Some(g));
+                    }
+                }
+            }
+        }
+    }
+    assert!(free > 1000 && clashing > 1000, "{free} {clashing}");
+}
+
+#[test]
+fn wishes_agree_with_the_rules() {
+    for d in some() {
+        let m = Model::new(&d);
+        for seed in 0..20 {
+            let a = Search::new(&m, Random::new(seed)).now;
+            let quick: f64 = (0..m.ties.len()).map(|t| a.tie(t).hard).sum();
+            let l = Layout { placements: placements(&a), ..Layout::default() };
+            let slow: f64 = misses(&d, &l).iter().map(|x| x.2).sum();
+            let odd = m.items.iter().any(|i| matches!(i.freedom, Freedom::Fixed)) && l.placements.iter().any(|p| p.rot_deg % 90.0 != 0.0);
+            assert!((quick - slow).abs() < if odd { 2.0 } else { 0.01 }, "{quick} {slow}");
+        }
+    }
+}
+
+/// The parts of every repeated circuit by their names, unit by unit.
+fn repeated(d: &Design) -> Vec<(Order, Vec<Vec<String>>)> {
+    let m = Model::new(d);
+    let name = |i: &usize| d.parts[m.items[*i].part.unwrap()].path.clone();
+    m.alike.iter().map(|a| (a.order, a.units.iter().map(|u| u.iter().map(name).collect()).collect())).collect()
+}
+
+#[test]
+fn repeated_circuits_are_found() {
+    let all = repeated(&device("strip-8"));
+    let [(Order::Chain, units)] = &all[..] else { panic!("{all:?}") };
+    for (k, u) in units.iter().enumerate() {
+        assert!(units.len() == 8 && u[..] == [format!("px{k}"), format!("px{k}.c_vdd")], "{units:?}");
+    }
+    // Every switched output is a header, a diode, a transistor and two resistors.
+    let all = repeated(&device("loads"));
+    let [(Order::Reading, units)] = &all[..] else { panic!("{all:?}") };
+    for u in units {
+        let number = u[0].strip_prefix("load").expect("the header is the largest");
+        let mut own: Vec<&str> = u.iter().map(|p| p.strip_suffix(number).expect("one unit has one number")).collect();
+        own.sort_unstable();
+        assert_eq!(own, ["df", "load", "q", "rg", "rp"]);
+    }
+    let mut kinds: Vec<(usize, usize)> = repeated(&device("panel")).iter().map(|(_, u)| (u.len(), u[0].len())).collect();
+    kinds.sort_unstable();
+    assert_eq!(kinds, [(6, 1), (6, 2)], "six buttons, and six lamps with their resistors");
+    assert!(repeated(&device("logger")).iter().all(|(order, _)| *order == Order::Any), "nobody counts voltage dividers");
+    assert_eq!(repeated(&devices::sentinel()), []);
+}
+
+#[test]
+fn arrays_stay_regular() {
+    let d = device("strip-8");
+    let m = Model::new(&d);
+    let mut s = Search::new(&m, Random::new(1));
+    s.anneal(&Plan { stages: 20, steps: 20, hot: 25.0, cold: 5.0, strict: (1.0, 50.0), raster: 4.0 });
+    let units = &m.alike[0].units;
+    let from = |i: usize, j: usize| {
+        let (p, q) = (s.now.poses[i], s.now.poses[j]);
+        let (x, y) = (q.x - p.x, q.y - p.y);
+        // As seen from the first one.
+        let (x, y) = [(x, y), (y, -x), (-x, -y), (-y, x)][p.turn];
+        (x, y, (q.turn + 4 - p.turn) % 4)
+    };
+    let wanted = from(units[0][0], units[0][1]);
+    for u in units {
+        let (x, y, turn) = from(u[0], u[1]);
+        assert!((x - wanted.0).abs() < 1e-9 && (y - wanted.1).abs() < 1e-9 && turn == wanted.2);
+    }
+}
+
+#[test]
+fn buttons_are_in_the_order_of_reading() {
+    let d = device("panel");
+    let m = Model::new(&d);
+    let buttons = &m.alike.iter().find(|a| a.units[0].len() == 1).unwrap().units;
+    let mut shapes = std::collections::BTreeSet::new();
+    for seed in 0..60 {
+        let s = Search::new(&m, Random::new(seed));
+        let mut at: Vec<(i64, i64, usize)> = buttons
+            .iter()
+            .enumerate()
+            .map(|(k, u)| {
+                let p = s.now.poses[u[0]];
+                ((-p.y * 1000.0).round() as i64, (p.x * 1000.0).round() as i64, k)
+            })
+            .collect();
+        at.sort_unstable();
+        assert!(at.iter().enumerate().all(|(k, a)| a.2 == k), "{at:?}");
+        shapes.insert(at.iter().filter(|a| a.0 == at[0].0).count());
+    }
+    assert!(shapes.len() > 2, "different numbers of buttons in the first row: {shapes:?}");
+}
+
+/// How much a search that takes twenty times as long finds that this one does
+/// not. Run it with `cargo test --release -p nihilo-fab --lib slow_search --
+/// --ignored --nocapture`; `ONLY=name,name` chooses devices.
+#[test]
+#[ignore = "takes minutes"]
+fn against_a_slow_search() {
+    let only = std::env::var("ONLY").ok();
+    let wanted = |n: &str| only.as_deref().is_none_or(|o| o.split(',').any(|x| x == n));
+    let mut all = vec![("sentinel", devices::sentinel()), ("guide", devices::guide()), ("blank", devices::blank())];
+    all.extend(devices::recipes().iter().map(|r| (r.name, r.design())));
+    all.retain(|x| wanted(x.0));
+    let (mut sum, mut count) = (0.0, 0);
+    println!("device                quick  wire   loop   slow  wire   loop   wire more");
+    for (name, d) in &all {
+        let placer = Placer::new(d).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        let best = |plan: &Plan| {
+            let one = |k: usize| placer.follow(plan, Search::new(&placer.m, Random::new(k as u64)), k as u64);
+            let legal = side_by_side(4, 4, one).into_iter().filter(|f| f.clashes == 0 && f.missed == 0);
+            legal.min_by(|a, b| a.untidy.cmp(&b.untidy).then(a.cost.total_cmp(&b.cost))).expect("one attempt succeeds")
+        };
+        let quick = best(&PLAN);
+        let slow = best(&Plan { steps: 20 * PLAN.steps, ..PLAN });
+        let wire = |f: &super::Found| measure::wire_length(d, &f.placements);
+        let worst = |f: &super::Found| measure::loops(d, &f.placements).iter().map(|x| x.1).fold(0.0, f64::max);
+        let more = wire(&quick) / wire(&slow) - 1.0;
+        println!(
+            "{name:20} {:6.1} {:6.1} {:5.2} {:6.1} {:6.1} {:5.2} {:6.1}%",
+            quick.cost,
+            wire(&quick),
+            worst(&quick),
+            slow.cost,
+            wire(&slow),
+            worst(&slow),
+            100.0 * more
+        );
+        sum += more;
+        count += 1;
+    }
+    println!("on average {:.1}% more wire", 100.0 * sum / f64::from(count));
+}

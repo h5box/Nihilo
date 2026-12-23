@@ -11,16 +11,22 @@ pub const EXCESS_MM: f64 = 0.25;
 pub const AIR_MM: f64 = 0.3;
 /// Courtyards may touch, so less than this is rounding.
 const SLACK_MM: f64 = 0.0005;
+/// Shapes with sides on one line are sometimes this far apart when they overlap.
+const ROUNDING_MM: f64 = 1e-9;
 
 /// Copper of a pad.
 pub fn pad(p: &Placement, pad: &Pad) -> Shape {
+    Shape::rect(p.apply((pad.x, pad.y)), (pad.w, pad.h), p.rot_deg, corner(pad))
+}
+
+/// Radius of a pad's corners.
+pub fn corner(pad: &Pad) -> f64 {
     let short = pad.w.min(pad.h);
-    let corner = match pad.shape {
+    match pad.shape {
         PadShape::Rect => 0.0,
         PadShape::RoundRect => 0.25 * short,
         PadShape::Oval | PadShape::Circle => 0.5 * short,
-    };
-    Shape::rect(p.apply((pad.x, pad.y)), (pad.w, pad.h), p.rot_deg, corner)
+    }
 }
 
 /// The drilled or milled hole of a pad.
@@ -131,47 +137,74 @@ impl fmt::Display for Clash {
     }
 }
 
-/// The room a placed part takes.
+/// A rectangle of a footprint, its corners rounded.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Claim {
+    pub area: RectMm,
+    pub corner_mm: f64,
+}
+
+/// What a part takes up, in the frame of its footprint. That of two parts may
+/// touch.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Needs {
+    /// Of the surface on its own side of the board.
+    pub own: Vec<Claim>,
+    /// Of the surface on the other side: where its holes come out.
+    pub other: Vec<Claim>,
+    /// Body in plan, its lower and its upper face, counted from the board.
+    pub body: Option<(RectMm, f64, f64)>,
+    /// Openings of the lid, and the height each starts at.
+    pub open: Vec<(RectMm, f64)>,
+}
+
+pub fn needs(d: &Design, part: PartId) -> Needs {
+    let (fp, body) = (d.footprint(part), d.body(part));
+    let around = |(x, y): Point, (w, h): (f64, f64)| RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 };
+    let c = &fp.courtyard;
+    let mut n = Needs { own: vec![Claim { area: *c, corner_mm: 0.0 }], ..Needs::default() };
+    for x in &fp.pads {
+        let area = around((x.x, x.y), (x.w + 2.0 * EXCESS_MM, x.h + 2.0 * EXCESS_MM));
+        let room = Claim { area, corner_mm: corner(x) + EXCESS_MM };
+        let inside = area.x0 >= c.x0 && area.x1 <= c.x1 && area.y0 >= c.y0 && area.y1 <= c.y1;
+        n.own.extend((!inside).then_some(room));
+        n.other.extend((x.kind != PadKind::Smd).then_some(room));
+    }
+    let ((bx, by, low), (w, h, height)) = (body.offset_mm, body.size_mm);
+    n.body = (height > 0.0).then(|| (around((bx, by), (w, h)), low, low + height));
+    let upwards = body.openings.iter().filter(|o| o.kind != OpeningKind::Plug);
+    n.open = upwards.map(|o| (around((o.at_mm.0, o.at_mm.1), o.size_mm), o.at_mm.2)).collect();
+    n
+}
+
+/// The room a placed part takes: its [`Needs`] on the board.
 #[derive(Clone, Debug)]
 pub struct Footing {
     pub at: Placement,
-    /// What the part needs of the surface of each layer. Those of two parts may
-    /// touch.
     floor: [Vec<Shape>; 2],
-    /// Body in plan, its lower and its upper face, counted from the board.
     body: Option<(Shape, f64, f64)>,
-    /// Openings of the lid, and the height each starts at.
     open: Vec<(Shape, f64)>,
     bounds: Rect,
 }
 
 impl Footing {
     pub fn new(d: &Design, at: &Placement) -> Footing {
-        let (fp, body) = (d.footprint(at.part), d.body(at.part));
-        let flat =
-            |c: Point, size: (f64, f64)| Shape::rect(at.apply(c), (size.0 - 2.0 * SLACK_MM, size.1 - 2.0 * SLACK_MM), at.rot_deg, 0.0);
-        let c = &fp.courtyard;
-        let mut floor = [Vec::new(), Vec::new()];
-        floor[at.layer.index()].push(flat(((c.x0 + c.x1) / 2.0, (c.y0 + c.y1) / 2.0), (c.width(), c.height())));
-        for x in &fp.pads {
-            let room = pad(at, x).grown(EXCESS_MM - SLACK_MM);
-            let (w, h) = (x.w / 2.0 + EXCESS_MM, x.h / 2.0 + EXCESS_MM);
-            let inside = x.x - w >= c.x0 && x.x + w <= c.x1 && x.y - h >= c.y0 && x.y + h <= c.y1;
-            if x.kind != PadKind::Smd {
-                floor[at.layer.other().index()].push(room.clone());
-            }
-            if !inside {
-                floor[at.layer.index()].push(room);
-            }
+        let shape = |r: &RectMm, corner: f64| {
+            let centre = at.apply(((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0));
+            Shape::rect(centre, (r.width() - 2.0 * SLACK_MM, r.height() - 2.0 * SLACK_MM), at.rot_deg, corner - SLACK_MM)
+        };
+        let n = needs(d, at.part);
+        let claimed = |all: &[Claim]| all.iter().map(|c| shape(&c.area, c.corner_mm)).collect();
+        let mut floor = [claimed(&n.own), claimed(&n.other)];
+        if at.layer == Layer::Bottom {
+            floor.reverse();
         }
-        let ((bx, by, low), (w, h, height)) = (body.offset_mm, body.size_mm);
-        let solid = (height > 0.0).then(|| (flat((bx, by), (w, h)), low, low + height));
-        let upwards = body.openings.iter().filter(|o| o.kind != OpeningKind::Plug);
-        let open: Vec<(Shape, f64)> = upwards.map(|o| (flat((o.at_mm.0, o.at_mm.1), o.size_mm), o.at_mm.2)).collect();
-        let shapes = floor.iter().flatten().chain(solid.iter().map(|b| &b.0)).chain(open.iter().map(|o| &o.0));
+        let body = n.body.map(|(plan, low, top)| (shape(&plan, 0.0), low, top));
+        let open: Vec<(Shape, f64)> = n.open.iter().map(|(plan, z)| (shape(plan, 0.0), *z)).collect();
+        let shapes = floor.iter().flatten().chain(body.iter().map(|b| &b.0)).chain(open.iter().map(|o| &o.0));
         let corners = shapes.map(Shape::bounds).flat_map(|b| [b.min, b.max]);
         let bounds = Rect::around(corners).expect("every part has a courtyard");
-        Footing { at: *at, floor, body: solid, open, bounds }
+        Footing { at: *at, floor, body, open, bounds }
     }
 
     /// The smallest rectangle around everything the part takes up.
@@ -184,7 +217,6 @@ impl Footing {
         if !self.bounds.touches(&other.bounds) {
             return None;
         }
-        let meet = |a: &Shape, b: &Shape| a.distance(b) == 0.0;
         if self.floor.iter().zip(&other.floor).any(|(a, b)| a.iter().any(|a| b.iter().any(|b| meet(a, b)))) {
             return Some(Clash::Floor);
         }
@@ -210,7 +242,7 @@ impl Footing {
         let body = self.body.iter().map(|x| &x.0);
         for h in &b.holes {
             let screw = Shape::disc((h.x_mm, h.y_mm), h.keepout_mm);
-            if self.floor.iter().flatten().chain(body.clone()).any(|s| s.distance(&screw) == 0.0) {
+            if self.floor.iter().flatten().chain(body.clone()).any(|s| meet(s, &screw)) {
                 return Some(Clash::Screw);
             }
         }
@@ -229,6 +261,10 @@ impl Footing {
         };
         (!fits).then_some(Clash::Outline)
     }
+}
+
+fn meet(a: &Shape, b: &Shape) -> bool {
+    a.distance(b) < ROUNDING_MM
 }
 
 /// All pairs of parts that are in each other's way, and all parts, with `None`,

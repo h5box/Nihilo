@@ -8,7 +8,11 @@ mod route;
 
 pub use route::route;
 
-use nihilo_ir::{Design, Diags, Layout};
+use crate::drc::drc;
+use nihilo_ir::{Design, Diags, Layout, Track};
+use place::{Found, Placer, Random};
+use std::num::NonZero;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LayoutOptions {
@@ -26,7 +30,131 @@ impl Default for LayoutOptions {
 /// Fails only when the parts do not fit. Connections it cannot make are listed
 /// in `unrouted`.
 pub fn layout(d: &Design, o: &LayoutOptions) -> Result<Layout, Diags> {
-    let mut l = route(d, place::place(d, o.seed)?, o.seed);
-    l.texts = letters::letters(d, &l);
-    Ok(l)
+    layout_on(d, o, std::thread::available_parallelism().map_or(1, NonZero::get))
 }
+
+/// The number of threads changes the time it takes and nothing else.
+fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Diags> {
+    let placer = Placer::new(d)?;
+    let effort = o.effort.max(1) as usize;
+    let seed = |k: usize| Random::new(Random::new(o.seed).next() ^ k as u64).next();
+    let first = side_by_side(threads, effort.div_ceil(2), |k| placer.search(seed(k)));
+    if !first.iter().any(Found::is_right) {
+        // The one that comes closest says what is wrong.
+        let best = first.iter().min_by(|a, b| (a.clashes, a.missed).cmp(&(b.clashes, b.missed)).then(a.cost.total_cmp(&b.cost)));
+        if let Some(why) = placer.excuse(best.expect("there is at least one attempt")) {
+            return Err(why);
+        }
+    }
+    let best = race(d, threads, None, &first).expect("one of them has no clashes");
+    // The others start from what came out best.
+    let again = side_by_side(threads, effort - first.len(), |k| placer.improve(&best.found, seed(first.len() + k)));
+    Ok(race(d, threads, Some(best), &again).expect("there is one already").layout)
+}
+
+/// Finishes the arrangements that can win and returns the best of all, the first
+/// of the best.
+fn race(d: &Design, threads: usize, mut best: Option<Attempt>, found: &[Found]) -> Option<Attempt> {
+    let mut rest: Vec<&Found> = found.iter().filter(|f| f.clashes == 0).collect();
+    rest.sort_by_key(|f| (f.missed, f.untidy));
+    while let Some(first) = rest.first() {
+        let hope = Score::least(first);
+        if best.as_ref().is_some_and(|b| b.score <= hope) {
+            break;
+        }
+        let alike = rest.iter().take_while(|f| Score::least(f) == hope).count();
+        let later = rest.split_off(alike);
+        let attempts = side_by_side(threads, alike, |k| Attempt::finish(d, rest[k]));
+        best = best.into_iter().chain(attempts).reduce(|a, b| if b.score < a.score { b } else { a });
+        rest = later;
+    }
+    best
+}
+
+/// Calls `f` with all numbers below `count` and returns the results in that order.
+fn side_by_side<T: Send>(threads: usize, count: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
+    let next = AtomicUsize::new(0);
+    let work = || {
+        let numbers = std::iter::from_fn(|| Some(next.fetch_add(1, Ordering::Relaxed)).filter(|k| *k < count));
+        numbers.map(|k| (k, f(k))).collect::<Vec<(usize, T)>>()
+    };
+    let mut done: Vec<(usize, T)> = std::thread::scope(|s| {
+        let others: Vec<_> = (1..threads.min(count)).map(|_| s.spawn(work)).collect();
+        let own = work();
+        own.into_iter().chain(others.into_iter().flat_map(|t| t.join().expect("an attempt does not panic"))).collect()
+    });
+    done.sort_by_key(|(k, _)| *k);
+    done.into_iter().map(|(_, t)| t).collect()
+}
+
+/// A complete layout, and the arrangement it began with.
+struct Attempt {
+    found: Found,
+    layout: Layout,
+    score: Score,
+}
+
+/// What attempts are compared by, the first field first. Less is better.
+#[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
+struct Score {
+    unrouted: usize,
+    /// Other findings of the rule check, but for missed wishes.
+    faults: usize,
+    /// Wishes of the source, among them its texts and the designators of parts
+    /// that are soldered by hand.
+    missed: usize,
+    /// Groups of circuits that repeat and do not stand in rows.
+    untidy: usize,
+    /// Millimetres of track, with what vias and letters are worth in them.
+    length: f64,
+}
+
+impl Score {
+    /// What an arrangement can come to at best.
+    fn least(f: &Found) -> Score {
+        Score { unrouted: 0, faults: 0, missed: f.missed, untidy: f.untidy, length: 0.0 }
+    }
+}
+
+impl Attempt {
+    /// Routes and letters an arrangement.
+    fn finish(d: &Design, found: &Found) -> Attempt {
+        /// Connections that are missing, and wishes.
+        const COUNTED: [&str; 2] = ["F002", "F021"];
+        let mut layout = route(d, found.placements.clone(), found.seed);
+        let letters = letters::letters(d, &layout);
+        layout.texts = letters.texts;
+        let score = Score {
+            unrouted: layout.unrouted.len(),
+            faults: drc(d, &layout).0.iter().filter(|f| !COUNTED.contains(&&f.code[..])).count(),
+            missed: found.missed + letters.lost,
+            untidy: found.untidy,
+            length: length(d, &layout) + letters.cost,
+        };
+        Attempt { found: found.clone(), layout, score }
+    }
+}
+
+/// Of all tracks, with what a via is worth. Those into the ground do not count:
+/// they are no detour.
+fn length(d: &Design, l: &Layout) -> f64 {
+    const VIA_MM: f64 = 2.5;
+    let vias = l.vias.iter().filter(|v| v.net != d.ground).count();
+    // No `hypot`: machines round it differently.
+    let track = |t: &Track| ((t.from.0 - t.to.0).powi(2) + (t.from.1 - t.to.1).powi(2)).sqrt();
+    l.tracks.iter().map(track).sum::<f64>() + VIA_MM * vias as f64
+}
+
+impl Found {
+    /// Nothing clashes and all wishes are kept.
+    fn is_right(&self) -> bool {
+        self.clashes == 0 && self.missed == 0
+    }
+}
+
+#[cfg(test)]
+#[allow(dead_code)]
+#[path = "../tests/layout/devices.rs"]
+mod devices;
+#[cfg(test)]
+mod tests;

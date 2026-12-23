@@ -1,6 +1,6 @@
 //! The rules for places, tried on parts of the registry.
 
-use nihilo_geom::place::{Clash, Footing, at_edge, clashes, fixed, misses};
+use nihilo_geom::place::{Clash, Footing, at_edge, clashes, fixed, misses, needs};
 use nihilo_ir::{Design, Layer, Layout, Placement, Side};
 use nihilo_lang::{Project, compile};
 
@@ -155,4 +155,48 @@ fn hints_are_measured() {
     // is turned: its positive x looks up.
     let gap = 5.0 - d.footprint(part("led")).courtyard.x1 + d.footprint(part("r")).courtyard.y0;
     assert!((missed(&layout, "r") - (gap - 1.0)).abs() < 1e-9, "{} {gap}", missed(&layout, "r"));
+}
+
+/// Parts in rows have sides on one line, where rounding decides on which side of
+/// each other they are.
+#[test]
+fn aligned_parts_that_overlap() {
+    let d = device("");
+    let half = |path: &str, turn: usize| {
+        let c = d.footprint(d.part_by_path(path).unwrap()).courtyard;
+        let (w, h) = (c.width() / 2.0, c.height() / 2.0);
+        if turn % 2 == 0 { (w, h) } else { (h, w) }
+    };
+    for (a, b) in [("c", "c"), ("c", "r"), ("buzzer.bz", "sw"), ("buzzer.bz", "buzzer.bz")] {
+        for (i, j) in (0..16).map(|k| (k / 4, k % 4)) {
+            let (p, q) = (half(a, i), half(b, j));
+            for (dx, dy) in (0..81).map(|k| (f64::from(k % 9) * 0.25, f64::from(k / 9) * 0.25)) {
+                let x = Footing::new(&d, &put(&d, a, 7.0, 11.0, 90.0 * i as f64));
+                let y = Footing::new(&d, &put(&d, b, 7.0 + dx, 11.0 - dy, 90.0 * j as f64));
+                let expected = (p.0 + q.0 - dx > 0.002 && p.1 + q.1 - dy > 0.002).then_some(Clash::Floor);
+                assert_eq!(x.clash(&y), expected, "{a} {b} {i} {j} {dx} {dy}");
+            }
+        }
+    }
+}
+
+#[test]
+fn what_parts_take_up() {
+    let d = device("");
+    let part = |path: &str| d.part_by_path(path).unwrap();
+    // Pins through the board need both sides, all of them inside the courtyard.
+    let link = needs(&d, part("link"));
+    assert_eq!((link.own.len(), link.other.len()), (1, 4));
+    assert_eq!(link.own[0].area, d.footprint(part("link")).courtyard);
+    // The body begins on the board; the lid is open where the pins come out.
+    assert!(link.body.is_some_and(|(_, low, top)| (low, top) == (0.0, 8.6)) && link.open.len() == 1);
+    // A pad with the room around it is as round as the pad, and wider.
+    let first = &link.other[0];
+    assert!((first.area.width() - 2.2).abs() < 1e-9 && first.corner_mm == 0.25, "{first:?}");
+    assert!((link.other[1].corner_mm - 1.1).abs() < 1e-9);
+    // Flat parts need nothing below, and a test point has no body.
+    assert_eq!(needs(&d, part("c")).other, []);
+    // The display hides what it stands above.
+    let oled = needs(&d, part("oled"));
+    assert!(oled.body.is_some_and(|(plan, low, _)| low == 1.5 && plan.width() > 20.0));
 }

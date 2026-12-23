@@ -1,0 +1,271 @@
+//! What cannot fit: seen before the search, or explained after it has failed.
+
+use super::model::Model;
+use super::random::Random;
+use super::search::{Plan, Search};
+use super::{PLAN, placements};
+use nihilo_geom::place::{self, Clash};
+use nihilo_ir::*;
+use serde_json::json;
+use std::collections::BTreeSet;
+
+/// So many conflicts are named one by one.
+const SEVERAL: usize = 3;
+
+/// Refuses what is impossible whatever the search does.
+pub fn certain(m: &Model) -> Result<(), Diags> {
+    for check in [fixed, surface, alone] {
+        let found = check(m);
+        if found.has_errors() {
+            return Err(found);
+        }
+    }
+    Ok(())
+}
+
+/// Why the best that a search has found is not good enough; `None` if it only
+/// misses wishes that could be kept on a larger board.
+pub fn excuse(m: &Model, found: &[Placement]) -> Option<Diags> {
+    let clashes = place::clashes(m.d, found);
+    if clashes.is_empty() { contradiction(m.d, found) } else { Some(crowded(m, found, &clashes)) }
+}
+
+/// The parts whose places the source gives, among themselves.
+fn fixed(m: &Model) -> Diags {
+    let d = m.d;
+    let placements: Vec<Placement> = d.real_parts().filter_map(|(p, _)| place::fixed(d, p)).collect();
+    let mut out = Diags::default();
+    for (a, b, clash) in place::clashes(d, &placements) {
+        let at = |p: PartId| placements.iter().find(|x| x.part == p).map(|x| [x.x_mm, x.y_mm]);
+        let data = json!({ "clash": name_of(clash), "at": at(a) });
+        let (text, help) = match b {
+            Some(_) => ("the source fixes both", "give one of them another place, or none: then the compiler looks for one"),
+            None => ("the source fixes it there", "give it another place, or none: then the compiler looks for one"),
+        };
+        out.push(about(d, a, b, format!("{}, and {text}", says(d, a, b, clash))).data(data).help(help));
+    }
+    let l = Layout { placements, ..Layout::default() };
+    for (part, hint, by) in place::misses(d, &l) {
+        let text = format!("the source fixes {} where it misses its own wish `{}` by {}", d.parts[part].path, wish(d, part, hint), mm(by));
+        out.push(about(d, part, None, text).data(json!({ "misses_by_mm": by })).help("change the place, or the wish"));
+    }
+    out
+}
+
+/// Parts that need more surface than the board has.
+fn surface(m: &Model) -> Diags {
+    let mut out = Diags::default();
+    let there = m.board.surface();
+    for layer in Layer::ALL {
+        let needed: f64 = m.items.iter().filter(|i| !i.reaches_out).map(|i| i.surface(layer)).sum();
+        if needed > there {
+            let side = if layer == Layer::Top { "component" } else { "solder" };
+            let (w, h) = (m.board.width, m.board.height);
+            let text = format!(
+                "the parts do not fit: on the {side} side they need {needed:.0} mm² and the board of {} x {} has {there:.0} mm²",
+                mm(w),
+                mm(h)
+            );
+            let data = json!({ "side": side, "needed_mm2": needed, "there_mm2": there });
+            out.push(Diag::error("F001", text).data(data).help(LARGER));
+        }
+    }
+    out
+}
+
+const LARGER: &str = "make the board larger, or let parts stand on the solder side with `place .. bottom`";
+
+/// Parts that find no place even with nothing on the board but what is fixed.
+fn alone(m: &Model) -> Diags {
+    let mut out = Diags::default();
+    let mut s = Search::new(m, Random::new(0));
+    for i in 0..m.items.len() {
+        let Some(part) = m.items[i].part.filter(|_| !m.items[i].is_fixed() && !s.finds_room(i)) else { continue };
+        let (w, h) = extent(m.d, part);
+        let text = format!(
+            "{} does not fit on the board: it takes {} x {}, and the board of {} x {} has no such place clear of its edge, its screws and what the source fixes",
+            m.d.parts[part].path,
+            mm(w),
+            mm(h),
+            mm(m.board.width),
+            mm(m.board.height)
+        );
+        let data = json!({ "part_mm": [w, h], "board_mm": [m.board.width, m.board.height] });
+        out.push(about(m.d, part, None, text).data(data).help("make the board larger, or move what is fixed"));
+    }
+    out
+}
+
+/// Width and height of a part with its body.
+fn extent(d: &Design, part: PartId) -> (f64, f64) {
+    let needs = place::needs(d, part);
+    let all = needs.own.iter().map(|c| c.area).chain(needs.body.map(|b| b.0));
+    let around = |a: RectMm, b: RectMm| RectMm { x0: a.x0.min(b.x0), y0: a.y0.min(b.y0), x1: a.x1.max(b.x1), y1: a.y1.max(b.y1) };
+    all.reduce(around).map_or((0.0, 0.0), |r| (r.width(), r.height()))
+}
+
+/// Parts in each other's way in the best arrangement there is.
+fn crowded(m: &Model, found: &[Placement], clashes: &[(PartId, Option<PartId>, Clash)]) -> Diags {
+    let d = m.d;
+    let named: Vec<String> = clashes.iter().take(SEVERAL).map(|(a, b, c)| says(d, *a, *b, *c)).collect();
+    let more = clashes.len() - named.len();
+    let more = if more > 0 { format!(", and {more} more") } else { String::new() };
+    let text = format!(
+        "the parts do not fit on a board of {} x {}; in the best arrangement found {}{more}",
+        mm(m.board.width),
+        mm(m.board.height),
+        named.join(", ")
+    );
+    let share = |layer: Layer| {
+        let needed: f64 = m.items.iter().filter(|i| !i.reaches_out).map(|i| i.surface(layer)).sum();
+        needed / m.board.surface()
+    };
+    let all = |c: &(PartId, Option<PartId>, Clash)| json!({ "part": d.parts[c.0].path, "other": c.1.map(|b| &d.parts[b].path), "clash": name_of(c.2) });
+    let data = json!({
+        "clashes": clashes.iter().map(all).collect::<Vec<_>>(),
+        "surface_needed": { "component_side": share(Layer::Top), "solder_side": share(Layer::Bottom) },
+        "parts": found.len(),
+    });
+    let mut diag = Diag::error("F001", text).data(data).help(LARGER);
+    let parts: BTreeSet<PartId> = clashes.iter().take(SEVERAL).flat_map(|c| [Some(c.0), c.1]).flatten().collect();
+    for p in parts {
+        diag = diag.about(d.parts[p].path.clone());
+    }
+    diag.into()
+}
+
+/// Whether wishes stay unkept with nothing on the board but the parts they are
+/// about.
+fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
+    let l = Layout { placements: found.to_vec(), ..Layout::default() };
+    let missed = place::misses(d, &l);
+    let parts = tied(d, missed.iter().map(|m| m.0).collect());
+    let m = Model::of(d, &parts);
+    let mut least = missed;
+    for seed in 0..3 {
+        let l = Layout { placements: thorough(&m, seed), ..Layout::default() };
+        let still = place::misses(d, &l);
+        if still.is_empty() && place::clashes(d, &l.placements).is_empty() {
+            return None;
+        }
+        if !still.is_empty() && still.len() < least.len() {
+            least = still;
+        }
+    }
+    let guilty = guilty(d, &parts, &least);
+    let mut out = Diags::default();
+    if guilty.len() > 1 {
+        let all: Vec<String> = guilty.iter().map(|(p, h)| format!("`{}`", wish(d, *p, *h))).collect();
+        let text = format!("no place keeps these wishes together: {}", all.join(", "));
+        let mut e = about(d, guilty[0].0, None, text);
+        for (part, _) in &guilty[1..] {
+            e = e.about(d.parts[*part].path.clone());
+        }
+        out.push(e.data(json!({ "misses_by_mm": least.iter().map(|x| x.2).sum::<f64>() })).help("relax one of them"));
+        return Some(out);
+    }
+    for (part, hint, by) in least {
+        let text = format!("no place keeps the wish `{}`: the best one misses it by {}", wish(d, part, hint), mm(by));
+        let help = "relax it, or what else ties these parts, or make the board larger";
+        out.push(about(d, part, None, text).data(json!({ "misses_by_mm": by })).help(help));
+    }
+    Some(out)
+}
+
+/// The wishes about the parts of the missed ones without any of which all others
+/// could be kept.
+fn guilty(d: &Design, parts: &[PartId], missed: &[(PartId, usize, f64)]) -> Vec<(PartId, usize)> {
+    const MOST: usize = 12;
+    let about = |p: PartId, h: usize| [Some(p), partner(&d.parts[p].hints[h])].into_iter().flatten();
+    let concerned: BTreeSet<PartId> = missed.iter().flat_map(|(p, h, _)| about(*p, *h)).collect();
+    let all = parts.iter().flat_map(|p| (0..d.parts[*p].hints.len()).map(move |h| (*p, h)));
+    let mut near: Vec<(PartId, usize)> = all.filter(|(p, h)| about(*p, *h).any(|x| concerned.contains(&x))).collect();
+    // Those of the missed parts first.
+    near.sort_by_key(|(p, h)| (!missed.iter().any(|m| m.0 == *p), *p, *h));
+    near.truncate(MOST);
+    near.retain(|(p, h)| {
+        let mut without = d.clone();
+        without.parts[*p].hints.remove(*h);
+        keeps_all(&without, parts, 0)
+    });
+    near
+}
+
+fn keeps_all(d: &Design, parts: &[PartId], seed: u64) -> bool {
+    let l = Layout { placements: thorough(&Model::of(d, parts), seed), ..Layout::default() };
+    place::misses(d, &l).is_empty() && place::clashes(d, &l.placements).is_empty()
+}
+
+fn thorough(m: &Model, seed: u64) -> Vec<Placement> {
+    let mut s = Search::new(m, Random::new(seed));
+    s.run(&Plan { steps: 2 * PLAN.steps, ..PLAN });
+    placements(&s.now)
+}
+
+/// These parts and all that wishes tie to them. What is fixed ties nothing
+/// further.
+fn tied(d: &Design, from: BTreeSet<PartId>) -> Vec<PartId> {
+    let pairs: Vec<(PartId, PartId)> =
+        d.real_parts().flat_map(|(a, p)| p.hints.iter().filter_map(move |h| Some((a, partner(h)?)))).collect();
+    let mut parts = from;
+    loop {
+        let loose = |p: &PartId| parts.contains(p) && place::fixed(d, *p).is_none();
+        let more: Vec<PartId> = pairs.iter().filter(|(a, b)| loose(a) || loose(b)).flat_map(|(a, b)| [*a, *b]).collect();
+        let before = parts.len();
+        parts.extend(more);
+        if parts.len() == before {
+            return parts.into_iter().collect();
+        }
+    }
+}
+
+fn partner(h: &PlacementHint) -> Option<PartId> {
+    match *h {
+        PlacementHint::Near { part, .. } | PlacementHint::Away { part, .. } => Some(part),
+        _ => None,
+    }
+}
+
+/// A wish as it stands in a board block.
+fn wish(d: &Design, part: PartId, hint: usize) -> String {
+    let name = |part: PartId, pin: Option<usize>| pin.map_or(d.parts[part].path.clone(), |pin| d.pin_path(PinRef { part, pin }));
+    let own = name(part, None);
+    match d.parts[part].hints[hint] {
+        PlacementHint::At { x_mm, y_mm, .. } => format!("place {own} at {}mm {}mm", short(x_mm), short(y_mm)),
+        PlacementHint::Edge { side, .. } => format!("place {own} edge {}", format!("{side:?}").to_lowercase()),
+        PlacementHint::Near { part, pin, within_mm } => format!("place {own} near {} within {}mm", name(part, pin), short(within_mm)),
+        PlacementHint::Away { part, at_least_mm } => format!("place {own} away {} {}mm", name(part, None), short(at_least_mm)),
+        PlacementHint::Bottom => format!("place {own} bottom"),
+    }
+}
+
+fn about(d: &Design, a: PartId, b: Option<PartId>, text: String) -> Diag {
+    let diag = Diag::error("F001", text).about(d.parts[a].path.clone()).at_opt(d.parts[a].origin.as_ref());
+    match b {
+        Some(b) => diag.about(d.parts[b].path.clone()),
+        None => diag,
+    }
+}
+
+fn says(d: &Design, a: PartId, b: Option<PartId>, clash: Clash) -> String {
+    let (d, path) = (d, |p: PartId| &d.parts[p].path);
+    let name = |p: PartId| format!("{} ({})", path(p), d.parts[p].refdes);
+    match b {
+        Some(b) => format!("{} and {} {clash}", name(a), name(b)),
+        None => format!("{} {clash}", name(a)),
+    }
+}
+
+fn name_of(c: Clash) -> String {
+    format!("{c:?}").to_lowercase()
+}
+
+fn mm(v: f64) -> String {
+    format!("{} mm", short(v))
+}
+
+/// To a hundredth, without zeros at the end.
+fn short(v: f64) -> String {
+    let text = format!("{v:.2}");
+    text.trim_end_matches('0').trim_end_matches('.').to_string()
+}

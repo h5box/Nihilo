@@ -1,0 +1,349 @@
+//! A fine raster over the board that knows for every node which net may lead
+//! copper through it. Tracks run along the raster and across its cells; what it
+//! allows keeps every distance exactly.
+
+use super::scene::{CLEAR_OF_KEEPOUT, Scene, VIA_TO_OWN_PAD};
+use nihilo_geom::{Point, Shape};
+use nihilo_ir::NetId;
+
+/// Everybody may use it.
+pub const FREE: u16 = 0;
+/// Nobody may.
+pub const CLOSED: u16 = u16::MAX;
+/// Largest distance between two lines of the raster.
+const PITCH_MM: f64 = 0.1;
+/// Per side of the board. A larger board gets a coarser raster.
+const MOST_NODES: f64 = 4e6;
+/// Distances that are exactly kept must not fail by rounding.
+const ROUNDING: f64 = 1e-6;
+
+/// What a track of one width finds at a node.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Spot {
+    /// `FREE`, `CLOSED`, or the only net that may pass, plus one.
+    pub owner: u16,
+    /// The same for a diagonal through the cell to the upper right.
+    pub cell_owner: u16,
+    /// Number of nets whose tracks and vias are too close.
+    pub busy: u16,
+    pub cell_busy: u16,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ViaSpot {
+    pub owner: u16,
+    pub busy: u16,
+}
+
+pub struct Raster {
+    pub nx: usize,
+    pub ny: usize,
+    pub pitch: f64,
+    /// Half the width of a thin and of a wide track, and of a via.
+    pub half: [f64; 3],
+    /// Between the middles of two vias, for the sake of their holes.
+    pub via_apart: f64,
+    /// Thin and wide tracks, the upper side first.
+    pub tracks: [Vec<Spot>; 2],
+    pub vias: Vec<ViaSpot>,
+}
+
+pub fn owner(net: Option<NetId>) -> u16 {
+    net.map_or(CLOSED, |n| n as u16 + 1)
+}
+
+/// How far the middle of thin tracks, wide tracks and vias stays from something;
+/// `None` where it does not matter.
+type Reach = [Option<f64>; 3];
+
+impl Raster {
+    pub fn new(s: &Scene) -> Raster {
+        let (b, r) = (s.board, &s.board.rules);
+        let lane = r.track_mm + r.clearance_mm;
+        let fine = lane / (lane / PITCH_MM - ROUNDING).ceil().max(1.0);
+        let pitch = fine.max((b.width_mm * b.height_mm / MOST_NODES).sqrt());
+        // One line beyond the board on each side, so that neighbours always exist.
+        let lines = |size: f64| (size.max(0.0) / pitch).ceil() as usize + 3;
+        let (nx, ny) = (lines(b.width_mm), lines(b.height_mm));
+        let mut a = Raster {
+            nx,
+            ny,
+            pitch,
+            half: [r.track_mm / 2.0, r.power_track_mm.max(r.track_mm) / 2.0, r.via_mm / 2.0],
+            via_apart: r.via_drill_mm + r.hole_to_hole_mm,
+            tracks: [vec![Spot::default(); 2 * nx * ny], vec![Spot::default(); 2 * nx * ny]],
+            vias: vec![ViaSpot::default(); nx * ny],
+        };
+        a.edge(s);
+        a.pads(s);
+        a.holes(s);
+        a.keepouts(s);
+        for (layer, gap) in &s.gaps {
+            let on = [*layer as usize == 0, *layer as usize == 1];
+            let touching = Some(2.0 * ROUNDING);
+            a.close(gap, on, [touching, touching, None], CLOSED, |_| false);
+        }
+        a
+    }
+
+    /// Whether a thin track of this owner may run through a node.
+    pub fn may_pass(&self, node: usize, who: u16) -> bool {
+        let o = self.tracks[0][node].owner;
+        o == FREE || o == who
+    }
+
+    /// Nodes on one side of the board.
+    pub fn side(&self) -> usize {
+        self.nx * self.ny
+    }
+
+    /// The same place on the other side of the board.
+    pub fn across(&self, node: usize) -> usize {
+        if node < self.side() { node + self.side() } else { node - self.side() }
+    }
+
+    /// From a node to its neighbours, counter-clockwise from positive x.
+    pub fn steps(&self) -> [isize; 8] {
+        let nx = self.nx as isize;
+        [1, nx + 1, nx, nx - 1, -1, -nx - 1, -nx, 1 - nx]
+    }
+
+    /// Direction of a step, `None` for one through the board.
+    pub fn direction(&self, a: usize, b: usize) -> Option<usize> {
+        self.steps().iter().position(|s| *s == b as isize - a as isize)
+    }
+
+    /// Whether the holes of two vias would leave too little board between them.
+    pub fn too_close(&self, a: usize, b: usize) -> bool {
+        let (p, q) = (self.place(a), self.place(b));
+        f64::from(p.0 - q.0).hypot(f64::from(p.1 - q.1)) * self.pitch < self.via_apart - ROUNDING
+    }
+
+    /// Column and row of a node.
+    pub fn place(&self, node: usize) -> (i32, i32) {
+        let k = node % self.side();
+        ((k % self.nx) as i32, (k / self.nx) as i32)
+    }
+
+    /// The node of the upper side next to a point.
+    pub fn nearest(&self, p: Point) -> Option<usize> {
+        let line =
+            |x: f64, count: usize| Some((x / self.pitch + 1.0).round()).filter(|i| (0.0..count as f64).contains(i)).map(|i| i as usize);
+        Some(line(p.1, self.ny)? * self.nx + line(p.0, self.nx)?)
+    }
+
+    pub fn point(&self, node: usize) -> Point {
+        let k = node % self.side();
+        (self.at(k % self.nx), self.at(k / self.nx))
+    }
+
+    fn at(&self, line: usize) -> f64 {
+        ((line as f64 - 1.0) * self.pitch / ROUNDING).round() * ROUNDING
+    }
+
+    /// Lines that lie between two coordinates.
+    fn lines(&self, from: f64, to: f64, count: usize) -> std::ops::Range<usize> {
+        let first = (from / self.pitch).ceil() + 1.0;
+        let last = (to / self.pitch).floor() + 1.0;
+        (first.max(0.0) as usize).min(count)..((last + 1.0).max(0.0) as usize).min(count)
+    }
+
+    /// Nodes of one side within the bounds of a shape grown by `by`.
+    pub fn around(&self, shape: &Shape, by: f64) -> impl Iterator<Item = usize> + use<> {
+        let b = shape.bounds().grown(by);
+        let (nx, columns) = (self.nx, self.lines(b.min.0, b.max.0, self.nx));
+        self.lines(b.min.1, b.max.1, self.ny).flat_map(move |j| columns.clone().map(move |i| j * nx + i))
+    }
+
+    fn edge(&mut self, s: &Scene) {
+        for k in 0..self.side() {
+            let p = self.point(k);
+            for class in 0..2 {
+                if !s.inside(p, self.half[class]) {
+                    for side in [0, self.side()] {
+                        self.tracks[class][side + k].owner = CLOSED;
+                        self.tracks[class][side + k].cell_owner = CLOSED;
+                    }
+                }
+            }
+            if !s.inside(p, self.half[2]) {
+                self.vias[k].owner = CLOSED;
+            }
+        }
+    }
+
+    fn pads(&mut self, s: &Scene) {
+        let clearance = s.board.rules.clearance_mm;
+        for p in &s.pads {
+            let reach = self.half.map(|h| Some(h + clearance));
+            self.close(&p.shape, p.on, reach, owner(p.net), |_| false);
+            if !p.through {
+                self.close(&p.shape, p.on, [None, None, Some(self.half[2] + VIA_TO_OWN_PAD)], CLOSED, |_| false);
+            }
+        }
+    }
+
+    fn holes(&mut self, s: &Scene) {
+        let r = &s.board.rules;
+        for h in &s.holes {
+            let to_copper = (!h.plated).then_some(r.hole_clearance_mm);
+            let via = (r.via_drill_mm / 2.0 + r.hole_to_hole_mm).max(to_copper.map_or(0.0, |c| self.half[2] + c));
+            let track = |half: f64| to_copper.map(|c| half + c);
+            self.close(&h.shape, [true; 2], [track(self.half[0]), track(self.half[1]), Some(via)], CLOSED, |_| false);
+        }
+    }
+
+    fn keepouts(&mut self, s: &Scene) {
+        for k in &s.closed {
+            let reach = |meant: bool, half: f64| meant.then_some(half + CLEAR_OF_KEEPOUT);
+            let reach = [reach(k.tracks, self.half[0]), reach(k.tracks, self.half[1]), reach(k.vias, self.half[2])];
+            // Pads of the part itself have to be reached. Those that have a place
+            // for a track outside need no exception.
+            let own = s.pads.iter().filter(|p| Some(p.part) == k.part).map(|p| p.core(self.half[0] - 0.01));
+            let far = |p: Point| k.area.distance_to(p) >= self.half[0] + CLEAR_OF_KEEPOUT;
+            let inside = |core: &Shape| self.around(core, 0.0).map(|n| self.point(n)).any(|p| core.distance_to(p) == 0.0 && far(p));
+            let shut: Vec<Shape> = own.filter(|core| !inside(core)).collect();
+            self.close(&k.area, k.on, reach, CLOSED, |p| shut.iter().any(|c| c.distance_to(p) == 0.0));
+        }
+    }
+
+    /// Marks what is closer to the shape than `reach` as belonging to `who`.
+    fn close(&mut self, shape: &Shape, on: [bool; 2], reach: Reach, who: u16, spared: impl Fn(Point) -> bool) {
+        let side = self.side();
+        let claim = |o: &mut u16| *o = if *o == FREE || *o == who { who } else { CLOSED };
+        for (class, r) in reach.into_iter().enumerate().take(2) {
+            let Some(r) = r else { continue };
+            // Between two nodes that are far enough away a side of the raster can
+            // still pass a corner too closely, by no more than this.
+            let graze = self.pitch * self.pitch / (2.0 * r.max(self.pitch)) + ROUNDING;
+            let near = r - ROUNDING;
+            for k in self.around(shape, r + graze) {
+                let p = self.point(k);
+                if spared(p) {
+                    continue;
+                }
+                let d = shape.distance_to(p);
+                let next = |dx, dy| (p.0 + dx * self.pitch, p.1 + dy * self.pitch);
+                let hit = d < near
+                    || d < near + graze
+                        && [next(1.0, 0.0), next(0.0, 1.0)]
+                            .iter()
+                            .any(|q| shape.distance_to(*q) >= near && shape.distance_to_segment(p, *q) < near);
+                if hit {
+                    (0..2).filter(|l| on[*l]).for_each(|l| claim(&mut self.tracks[class][l * side + k].owner));
+                }
+            }
+            for k in self.around(&shape.grown(self.pitch), r + graze) {
+                let p = self.point(k);
+                let next = |dx, dy| (p.0 + dx * self.pitch, p.1 + dy * self.pitch);
+                let middle = next(0.5, 0.5);
+                if spared(middle) {
+                    continue;
+                }
+                let d = shape.distance_to(middle);
+                let hit = d < near
+                    || d < near + graze
+                        && (shape.distance_to_segment(p, next(1.0, 1.0)) < near
+                            || shape.distance_to_segment(next(1.0, 0.0), next(0.0, 1.0)) < near);
+                if hit {
+                    (0..2).filter(|l| on[*l]).for_each(|l| claim(&mut self.tracks[class][l * side + k].cell_owner));
+                }
+            }
+        }
+        if let Some(r) = reach[2] {
+            for k in self.around(shape, r) {
+                if shape.distance_to(self.point(k)) < r - ROUNDING {
+                    claim(&mut self.vias[k].owner);
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::trial::{Random, device, scene};
+    use super::*;
+    use nihilo_geom::Shape;
+
+    /// How much room a track of a net has beyond what it needs; negative where
+    /// it is too close to something. `spare`: keep-outs do not count within the
+    /// pads of their own part.
+    fn room(s: &Scene, net: NetId, side: usize, (a, b): (Point, Point), half: f64, spare: bool) -> f64 {
+        let rules = &s.board.rules;
+        let to = |shape: &Shape, gap: f64| shape.distance_to_segment(a, b) - half - gap;
+        let on_core = |k: &super::super::scene::Closed| {
+            let own = s.pads.iter().filter(|p| Some(p.part) == k.part).map(|p| p.core(half - 0.01));
+            spare && own.into_iter().any(|core| core.distance_to_segment(a, b) == 0.0)
+        };
+        let pads = s.pads.iter().filter(|p| p.on[side] && p.net != Some(net)).map(|p| to(&p.shape, rules.clearance_mm));
+        let holes = s.holes.iter().filter(|h| !h.plated).map(|h| to(&h.shape, rules.hole_clearance_mm));
+        let closed = s.closed.iter().filter(|k| k.tracks && k.on[side] && !on_core(k)).map(|k| to(&k.area, CLEAR_OF_KEEPOUT));
+        let gaps =
+            s.gaps.iter().filter(|g| g.0.index() == side).map(|g| if g.1.distance_to_segment(a, b) == 0.0 { -1.0 } else { f64::MAX });
+        let edge = if s.inside(a, half) && s.inside(b, half) { f64::MAX } else { -1.0 };
+        pads.chain(holes).chain(closed).chain(gaps).fold(edge, f64::min)
+    }
+
+    #[test]
+    fn allows_what_has_room_and_nothing_else() {
+        let (d, mut rng) = (device(), Random(1));
+        let (mut allowed, mut denied) = (0, 0);
+        for _ in 0..8 {
+            let (s, r) = scene(&d, &mut rng);
+            for _ in 0..20_000 {
+                let (net, class) = (rng.below(d.nets.len()), rng.below(2));
+                let (x, y) = (1 + rng.below(r.nx - 2), 1 + rng.below(r.ny - 2));
+                let (side, k) = (rng.below(2), rng.below(8));
+                let a = side * r.side() + y * r.nx + x;
+                let b = a.wrapping_add_signed(r.steps()[k]);
+                let spots = &r.tracks[class];
+                let mine = |o: u16| o == FREE || o == owner(Some(net));
+                let cell = super::super::zone::crossed(a, b, r.nx).is_none_or(|c| mine(spots[c].cell_owner));
+                let may = mine(spots[a].owner) && mine(spots[b].owner) && cell;
+                let (p, q) = (r.point(a), r.point(b));
+                let room = room(&s, net, side, (p, q), r.half[class], may);
+                if may {
+                    allowed += 1;
+                    assert!(room > -2e-6, "net {net} class {class} from {p:?} to {q:?} on side {side}: {room}");
+                } else {
+                    denied += 1;
+                    // A node is closed as a whole where one of its sides is.
+                    assert!(room < 0.5 * r.pitch, "net {net} class {class} from {p:?} to {q:?} on side {side}: {room}");
+                }
+            }
+        }
+        assert!(allowed > 20_000 && denied > 20_000, "{allowed} {denied}");
+    }
+
+    #[test]
+    fn allows_vias_where_they_fit() {
+        let (d, mut rng) = (device(), Random(2));
+        let mut allowed = 0;
+        for _ in 0..8 {
+            let (s, r) = scene(&d, &mut rng);
+            let rules = &s.board.rules;
+            for _ in 0..10_000 {
+                let net = rng.below(d.nets.len());
+                let k = rng.below(r.side());
+                let p = r.point(k);
+                let half = r.half[2];
+                let pads = s.pads.iter().map(|x| {
+                    let own = if x.through { f64::MIN } else { VIA_TO_OWN_PAD };
+                    x.shape.distance_to(p) - half - if x.net == Some(net) { own } else { rules.clearance_mm }
+                });
+                let holes = s.holes.iter().map(|h| {
+                    let wall = h.shape.distance_to(p) - rules.via_drill_mm / 2.0 - rules.hole_to_hole_mm;
+                    if h.plated { wall } else { wall.min(h.shape.distance_to(p) - half - rules.hole_clearance_mm) }
+                });
+                let closed = s.closed.iter().filter(|c| c.vias).map(|c| c.area.distance_to(p) - half - CLEAR_OF_KEEPOUT);
+                let edge = if s.inside(p, half) { f64::MAX } else { -1.0 };
+                let room = pads.chain(holes).chain(closed).fold(edge, f64::min);
+                let may = r.vias[k].owner == FREE || r.vias[k].owner == owner(Some(net));
+                assert!(if may { room > -2e-6 } else { room < 2e-6 }, "net {net} at {p:?}: {room}");
+                allowed += usize::from(may);
+            }
+        }
+        assert!(allowed > 10_000, "{allowed}");
+    }
+}
