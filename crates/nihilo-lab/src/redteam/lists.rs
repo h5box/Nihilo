@@ -75,8 +75,8 @@ impl Facts<'_> {
 
     fn supply(&self, out: &mut Vec<Attack>) {
         let fixed = self.surface.fixed_feeds.iter().map(|name| (name.as_str(), "it has no source whose voltage could be changed"));
-        let none = Some(("", "no part of the harness feeds the device"))
-            .filter(|_| self.surface.feeds.is_empty() && self.surface.fixed_feeds.is_empty());
+        let nothing = self.surface.feeds.is_empty() && self.surface.fixed_feeds.is_empty();
+        let none = nothing.then_some(("", "no part of the harness feeds the device"));
         for (name, why) in fixed.chain(none) {
             let what = if name.is_empty() { "of any kind".to_string() } else { name.to_string() };
             let a = Attack::new("supply", what, Cause::Supply { feed: name.into() });
