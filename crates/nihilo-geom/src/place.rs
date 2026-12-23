@@ -148,9 +148,8 @@ pub struct Footing {
 impl Footing {
     pub fn new(d: &Design, at: &Placement) -> Footing {
         let (fp, body) = (d.footprint(at.part), d.body(at.part));
-        let flat = |c: Point, size: (f64, f64)| {
-            Shape::rect(at.apply(c), (size.0 - 2.0 * SLACK_MM, size.1 - 2.0 * SLACK_MM), at.rot_deg, 0.0)
-        };
+        let flat =
+            |c: Point, size: (f64, f64)| Shape::rect(at.apply(c), (size.0 - 2.0 * SLACK_MM, size.1 - 2.0 * SLACK_MM), at.rot_deg, 0.0);
         let c = &fp.courtyard;
         let mut floor = [Vec::new(), Vec::new()];
         floor[at.layer.index()].push(flat(((c.x0 + c.x1) / 2.0, (c.y0 + c.y1) / 2.0), (c.width(), c.height())));

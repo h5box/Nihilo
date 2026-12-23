@@ -64,9 +64,7 @@ impl Solid {
         let length = f.put(format_args!("(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.))"));
         let angle = f.put(format_args!("(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.))"));
         let solid_angle = f.put(format_args!("(NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT())"));
-        let precision = f.put(format_args!(
-            "UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-04),#{length},'distance_accuracy_value','')"
-        ));
+        let precision = f.put(format_args!("UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-04),#{length},'distance_accuracy_value','')"));
         let context = f.put(format_args!(
             "(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#{precision})) \
              GLOBAL_UNIT_ASSIGNED_CONTEXT((#{length},#{angle},#{solid_angle})) REPRESENTATION_CONTEXT('',''))"
@@ -76,9 +74,7 @@ impl Solid {
         let shape = f.put(format_args!("ADVANCED_BREP_SHAPE_REPRESENTATION('{name}',({items}),#{context})"));
 
         let application = f.put(format_args!("APPLICATION_CONTEXT('core data for automotive mechanical design processes')"));
-        f.put(format_args!(
-            "APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,#{application})"
-        ));
+        f.put(format_args!("APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,#{application})"));
         let product_context = f.put(format_args!("PRODUCT_CONTEXT('',#{application},'mechanical')"));
         let product = f.put(format_args!("PRODUCT('{name}','{name}','',(#{product_context}))"));
         f.put(format_args!("PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#{product}))"));
@@ -96,12 +92,8 @@ impl Solid {
             let side = f.put(format_args!("SURFACE_SIDE_STYLE('',(#{fill}))"));
             let usage = f.put(format_args!("SURFACE_STYLE_USAGE(.BOTH.,#{side})"));
             let style = f.put(format_args!("PRESENTATION_STYLE_ASSIGNMENT((#{usage}))"));
-            let styled: Vec<usize> =
-                bodies.iter().map(|b| f.put(format_args!("STYLED_ITEM('',(#{style}),#{b})"))).collect();
-            f.put(format_args!(
-                "MECHANICAL_DESIGN_GEOMETRIC_PRESENTATION_REPRESENTATION('',({}),#{context})",
-                list(&styled)
-            ));
+            let styled: Vec<usize> = bodies.iter().map(|b| f.put(format_args!("STYLED_ITEM('',(#{style}),#{b})"))).collect();
+            f.put(format_args!("MECHANICAL_DESIGN_GEOMETRIC_PRESENTATION_REPRESENTATION('',({}),#{context})", list(&styled)));
         }
         f.text.push_str("ENDSEC;\nEND-ISO-10303-21;\n");
         f.text
@@ -156,10 +148,8 @@ impl File {
         let sense = |yes: bool| if yes { ".T." } else { ".F." };
         let mut bounds = Vec::new();
         for (k, uses) in face.loops.iter().enumerate() {
-            let edges: Vec<usize> = uses
-                .iter()
-                .map(|u| self.put(format_args!("ORIENTED_EDGE('',*,*,#{},{})", curves[&u.curve], sense(u.forward))))
-                .collect();
+            let edges: Vec<usize> =
+                uses.iter().map(|u| self.put(format_args!("ORIENTED_EDGE('',*,*,#{},{})", curves[&u.curve], sense(u.forward)))).collect();
             let l = self.put(format_args!("EDGE_LOOP('',({}))", list(&edges)));
             let kind = if k == 0 { "FACE_OUTER_BOUND" } else { "FACE_BOUND" };
             bounds.push(self.put(format_args!("{kind}('',#{l},.T.)")));

@@ -8,8 +8,7 @@
 
 /* ------------------------------------------------------------------ memory */
 
-void *memcpy(void *restrict to, const void *restrict from, size_t n)
-{
+void *memcpy(void *restrict to, const void *restrict from, size_t n) {
     uint8_t *d = to;
     const uint8_t *s = from;
     if ((((uintptr_t)d | (uintptr_t)s) & 3) == 0)
@@ -20,8 +19,7 @@ void *memcpy(void *restrict to, const void *restrict from, size_t n)
     return to;
 }
 
-void *memmove(void *to, const void *from, size_t n)
-{
+void *memmove(void *to, const void *from, size_t n) {
     uint8_t *d = to;
     const uint8_t *s = from;
     if (d <= s || d >= s + n)
@@ -31,16 +29,14 @@ void *memmove(void *to, const void *from, size_t n)
     return to;
 }
 
-void *memset(void *to, int value, size_t n)
-{
+void *memset(void *to, int value, size_t n) {
     uint8_t *d = to;
     while (n--)
         *d++ = (uint8_t)value;
     return to;
 }
 
-int memcmp(const void *a, const void *b, size_t n)
-{
+int memcmp(const void *a, const void *b, size_t n) {
     const uint8_t *p = a, *q = b;
     for (; n; n--, p++, q++)
         if (*p != *q)
@@ -50,8 +46,7 @@ int memcmp(const void *a, const void *b, size_t n)
 
 /* ----------------------------------------------------------------- 32 bits */
 
-uint32_t __mulsi3(uint32_t a, uint32_t b)
-{
+uint32_t __mulsi3(uint32_t a, uint32_t b) {
     uint32_t r = 0;
     if (a > b) {
         uint32_t t = a;
@@ -64,8 +59,7 @@ uint32_t __mulsi3(uint32_t a, uint32_t b)
     return r;
 }
 
-static uint32_t divide(uint32_t n, uint32_t d, uint32_t *rest)
-{
+static uint32_t divide(uint32_t n, uint32_t d, uint32_t *rest) {
     uint32_t q = 0, r = 0;
     int bits = 32;
     while (bits > 8 && !(n >> 24)) {
@@ -86,27 +80,23 @@ static uint32_t divide(uint32_t n, uint32_t d, uint32_t *rest)
     return q;
 }
 
-uint32_t __udivsi3(uint32_t n, uint32_t d)
-{
+uint32_t __udivsi3(uint32_t n, uint32_t d) {
     uint32_t r;
     return divide(n, d, &r);
 }
 
-uint32_t __umodsi3(uint32_t n, uint32_t d)
-{
+uint32_t __umodsi3(uint32_t n, uint32_t d) {
     uint32_t r;
     divide(n, d, &r);
     return r;
 }
 
-int32_t __divsi3(int32_t n, int32_t d)
-{
+int32_t __divsi3(int32_t n, int32_t d) {
     uint32_t r, q = divide(n < 0 ? -(uint32_t)n : (uint32_t)n, d < 0 ? -(uint32_t)d : (uint32_t)d, &r);
     return (int32_t)((n ^ d) < 0 ? -q : q);
 }
 
-int32_t __modsi3(int32_t n, int32_t d)
-{
+int32_t __modsi3(int32_t n, int32_t d) {
     uint32_t r;
     divide(n < 0 ? -(uint32_t)n : (uint32_t)n, d < 0 ? -(uint32_t)d : (uint32_t)d, &r);
     return (int32_t)(n < 0 ? -r : r);
@@ -121,8 +111,7 @@ typedef union {
     };
 } wide;
 
-uint64_t __ashldi3(uint64_t v, int n)
-{
+uint64_t __ashldi3(uint64_t v, int n) {
     wide w = {v};
     if (n & 32) {
         w.hi = w.lo << (n & 31);
@@ -134,8 +123,7 @@ uint64_t __ashldi3(uint64_t v, int n)
     return w.all;
 }
 
-uint64_t __lshrdi3(uint64_t v, int n)
-{
+uint64_t __lshrdi3(uint64_t v, int n) {
     wide w = {v};
     if (n & 32) {
         w.lo = w.hi >> (n & 31);
@@ -147,8 +135,7 @@ uint64_t __lshrdi3(uint64_t v, int n)
     return w.all;
 }
 
-int64_t __ashrdi3(int64_t v, int n)
-{
+int64_t __ashrdi3(int64_t v, int n) {
     wide w = {(uint64_t)v};
     int32_t hi = (int32_t)w.hi;
     if (n & 32) {
@@ -161,8 +148,7 @@ int64_t __ashrdi3(int64_t v, int n)
     return (int64_t)w.all;
 }
 
-uint64_t __muldi3(uint64_t a, uint64_t b)
-{
+uint64_t __muldi3(uint64_t a, uint64_t b) {
     wide x = {a}, y = {b}, r;
     uint32_t xl = x.lo & 0xffff, xh = x.lo >> 16, yl = y.lo & 0xffff, yh = y.lo >> 16;
     uint32_t low = xl * yl, mid = xh * yl + (low >> 16), mid2 = xl * yh + (mid & 0xffff);
@@ -171,8 +157,7 @@ uint64_t __muldi3(uint64_t a, uint64_t b)
     return r.all;
 }
 
-static uint64_t divide64(uint64_t n, uint64_t d, uint64_t *rest)
-{
+static uint64_t divide64(uint64_t n, uint64_t d, uint64_t *rest) {
     wide w = {n};
     if (!w.hi && !(uint32_t)(d >> 32)) {
         uint32_t r, q = divide(w.lo, (uint32_t)d, &r);
@@ -193,27 +178,23 @@ static uint64_t divide64(uint64_t n, uint64_t d, uint64_t *rest)
     return q;
 }
 
-uint64_t __udivdi3(uint64_t n, uint64_t d)
-{
+uint64_t __udivdi3(uint64_t n, uint64_t d) {
     uint64_t r;
     return divide64(n, d, &r);
 }
 
-uint64_t __umoddi3(uint64_t n, uint64_t d)
-{
+uint64_t __umoddi3(uint64_t n, uint64_t d) {
     uint64_t r;
     divide64(n, d, &r);
     return r;
 }
 
-int64_t __divdi3(int64_t n, int64_t d)
-{
+int64_t __divdi3(int64_t n, int64_t d) {
     uint64_t r, q = divide64(n < 0 ? -(uint64_t)n : (uint64_t)n, d < 0 ? -(uint64_t)d : (uint64_t)d, &r);
     return (int64_t)((n ^ d) < 0 ? -q : q);
 }
 
-int64_t __moddi3(int64_t n, int64_t d)
-{
+int64_t __moddi3(int64_t n, int64_t d) {
     uint64_t r;
     divide64(n < 0 ? -(uint64_t)n : (uint64_t)n, d < 0 ? -(uint64_t)d : (uint64_t)d, &r);
     return (int64_t)(n < 0 ? -r : r);
@@ -221,8 +202,7 @@ int64_t __moddi3(int64_t n, int64_t d)
 
 /* ----------------------------------------------------------- counting bits */
 
-int __clzsi2(uint32_t v)
-{
+int __clzsi2(uint32_t v) {
     int n = 0;
     for (int half = 16; half; half >>= 1)
         if (!(v >> (32 - half))) {
@@ -232,25 +212,21 @@ int __clzsi2(uint32_t v)
     return n;
 }
 
-int __ctzsi2(uint32_t v)
-{
+int __ctzsi2(uint32_t v) {
     return 31 - __clzsi2(v & -v);
 }
 
-int __clzdi2(uint64_t v)
-{
+int __clzdi2(uint64_t v) {
     wide w = {v};
     return w.hi ? __clzsi2(w.hi) : 32 + __clzsi2(w.lo);
 }
 
-int __ctzdi2(uint64_t v)
-{
+int __ctzdi2(uint64_t v) {
     wide w = {v};
     return w.lo ? __ctzsi2(w.lo) : 32 + __ctzsi2(w.hi);
 }
 
-int __popcountsi2(uint32_t v)
-{
+int __popcountsi2(uint32_t v) {
     int n = 0;
     for (; v; v &= v - 1)
         n++;

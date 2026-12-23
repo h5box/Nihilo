@@ -176,20 +176,13 @@ struct Lexed {
     span: Span,
 }
 
-const SYMBOLS: &[&str] =
-    &["--", "..", "{", "}", "(", ")", "[", "]", ",", ":", ";", ".", "@", "/", "="];
+const SYMBOLS: &[&str] = &["--", "..", "{", "}", "(", ")", "[", "]", ",", ":", ";", ".", "@", "/", "="];
 
 fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
     let chars: Vec<char> = text.chars().collect();
     let (mut i, mut line, mut col) = (0usize, 1u32, 1u32);
     let mut out: Vec<Lexed> = Vec::new();
-    let span = |l0: u32, c0: u32, l1: u32, c1: u32| Span {
-        file: file.to_string(),
-        line: l0,
-        col: c0,
-        end_line: l1,
-        end_col: c1,
-    };
+    let span = |l0: u32, c0: u32, l1: u32, c1: u32| Span { file: file.to_string(), line: l0, col: c0, end_line: l1, end_col: c1 };
     let is_word = |c: char| c.is_alphanumeric() || c == '_';
     while i < chars.len() {
         let c = chars[i];
@@ -355,8 +348,24 @@ const MAX_DEPTH: usize = 64;
 
 /// Statements that mean nothing without a block.
 const WITH_BLOCK: &[&str] = &[
-    "device", "module", "part", "scenario", "harness", "board", "enclosure", "limits", "evolve", "layout", "rules",
-    "source", "function", "rating", "model", "behavior", "mcu", "footprint",
+    "device",
+    "module",
+    "part",
+    "scenario",
+    "harness",
+    "board",
+    "enclosure",
+    "limits",
+    "evolve",
+    "layout",
+    "rules",
+    "source",
+    "function",
+    "rating",
+    "model",
+    "behavior",
+    "mcu",
+    "footprint",
 ];
 
 type PResult<T> = Result<T, Diag>;
@@ -505,9 +514,7 @@ impl Parser<'_> {
             let first = self.elem()?;
             if !self.chain_continues() {
                 return match first {
-                    Elem::Instance(i) => {
-                        Ok(Stmt { span: join(&start, &self.prev_span()), kind: StmtKind::Instance(i) })
-                    }
+                    Elem::Instance(i) => Ok(Stmt { span: join(&start, &self.prev_span()), kind: StmtKind::Instance(i) }),
                     Elem::Path(_) => Err(self.unexpected("`--`")),
                 };
             }

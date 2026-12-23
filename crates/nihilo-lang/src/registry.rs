@@ -85,10 +85,7 @@ impl Registry {
         if package.is_empty() {
             return;
         }
-        let pkg = self
-            .packages
-            .entry(package.to_string())
-            .or_insert_with(|| Package { path: package.to_string(), files: BTreeMap::new() });
+        let pkg = self.packages.entry(package.to_string()).or_insert_with(|| Package { path: package.to_string(), files: BTreeMap::new() });
         pkg.files.insert(full[package.len() + 1..].to_string(), data);
     }
 

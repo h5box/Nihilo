@@ -7,7 +7,10 @@ use nihilo_ir::*;
 pub fn check(f: &Facts, out: &mut Diags) {
     let rules = f.d.board.rules.named().into_iter().zip(DesignRules::LIMIT.named());
     for ((word, ours), (_, limit)) in rules.filter(|((_, ours), (_, limit))| ours < limit) {
-        out.push(Diag::error("C037", format!("`{word} {ours}mm` is finer than a factory can make it, {limit} mm at best")).help("correct `rules` in `board`"));
+        out.push(
+            Diag::error("C037", format!("`{word} {ours}mm` is finer than a factory can make it, {limit} mm at best"))
+                .help("correct `rules` in `board`"),
+        );
     }
     fill(f, out);
     fixed(f, out);
@@ -90,8 +93,14 @@ fn enclosure(f: &Facts, out: &mut Diags) {
         && mm > e.below_mm
     {
         out.push(
-            f.about(Diag::error("C034", format!("{} reaches {mm:.1} mm below the board, the enclosure leaves {:.1} mm", f.path(id), e.below_mm)), id)
-                .help(format!("write `below {:.1}mm` in `enclosure`", (10.0 * mm).ceil() / 10.0 + 0.5)),
+            f.about(
+                Diag::error(
+                    "C034",
+                    format!("{} reaches {mm:.1} mm below the board, the enclosure leaves {:.1} mm", f.path(id), e.below_mm),
+                ),
+                id,
+            )
+            .help(format!("write `below {:.1}mm` in `enclosure`", (10.0 * mm).ceil() / 10.0 + 0.5)),
         );
     }
 }

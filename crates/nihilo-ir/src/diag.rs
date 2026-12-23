@@ -122,8 +122,7 @@ impl Diag {
                     line.chars().count().saturating_sub(start).max(1)
                 };
                 // Keep tabs as tabs so the caret lines up.
-                let lead: String =
-                    line.chars().take(start).map(|c| if c == '\t' { '\t' } else { ' ' }).collect();
+                let lead: String = line.chars().take(start).map(|c| if c == '\t' { '\t' } else { ' ' }).collect();
                 let _ = writeln!(out, " {pad} |\n {num} | {line}\n {pad} | {lead}{}", "^".repeat(width));
             }
         }

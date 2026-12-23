@@ -97,7 +97,9 @@ pub fn board_statement(n: &Syntax, b: &mut BoardSpec, diags: &mut Diags) -> Resu
                 Ok(true)
             });
             if rules.via_drill_mm >= rules.via_mm {
-                return Err(Diag::error("E021", "a via needs copper around its hole").at(&n.head.span).help("for example `via 0.6mm drill 0.3mm`"));
+                return Err(Diag::error("E021", "a via needs copper around its hole")
+                    .at(&n.head.span)
+                    .help("for example `via 0.6mm drill 0.3mm`"));
             }
         }
         _ => return Err(unknown(&n.head, "`board`", BOARD_WORDS)),
@@ -287,9 +289,8 @@ fn metric(a: &mut Args, d: &Design) -> Result<Metric, Diag> {
         "rise-time" => Metric::RiseTime { net: find_net(d, a.next("a net")?)? },
         "ripple" => Metric::Ripple { net: find_net(d, a.next("a net")?)? },
         _ => {
-            return Err(wrong(arg, "a metric").help(
-                "cost, bom-lines, supply-current, current PART, peak-current PART, rise-time NET or ripple NET",
-            ));
+            return Err(wrong(arg, "a metric")
+                .help("cost, bom-lines, supply-current, current PART, peak-current PART, rise-time NET or ripple NET"));
         }
     })
 }

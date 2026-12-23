@@ -41,12 +41,7 @@ impl PartClass {
             PartClass::Inductor => "L",
             PartClass::Diode | PartClass::Led => "D",
             PartClass::Transistor => "Q",
-            PartClass::Regulator
-            | PartClass::Mcu
-            | PartClass::Sensor
-            | PartClass::Display
-            | PartClass::Logic
-            | PartClass::Other => "U",
+            PartClass::Regulator | PartClass::Mcu | PartClass::Sensor | PartClass::Display | PartClass::Logic | PartClass::Other => "U",
             PartClass::Connector => "J",
             PartClass::Switch => "SW",
             PartClass::Sounder => "BZ",
@@ -274,12 +269,24 @@ pub enum Need {
     /// Capacitor from `pin` to ground, measured like [`PlacementHint::Near`].
     ///
     /// [`PlacementHint::Near`]: crate::PlacementHint::Near
-    Decoupling { pin: usize, farads: f64, within_mm: f64 },
+    Decoupling {
+        pin: usize,
+        farads: f64,
+        within_mm: f64,
+    },
     /// Resistor from `pin` to its supply.
-    PullUp { pin: usize, ohms: f64 },
-    PullDown { pin: usize, ohms: f64 },
+    PullUp {
+        pin: usize,
+        ohms: f64,
+    },
+    PullDown {
+        pin: usize,
+        ohms: f64,
+    },
     /// The factory must be able to touch this pin: programming, test.
-    Access { pin: usize },
+    Access {
+        pin: usize,
+    },
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -491,7 +498,8 @@ impl Body {
     /// A window as large as the part lets it reach through the lid, as pin
     /// headers do. Such a part does not make the enclosure taller.
     pub fn reaches_through_lid(&self) -> bool {
-        let covers = |at: f64, size: f64, centre: f64, body: f64| at - size / 2.0 <= centre - body / 2.0 && at + size / 2.0 >= centre + body / 2.0;
+        let covers =
+            |at: f64, size: f64, centre: f64, body: f64| at - size / 2.0 <= centre - body / 2.0 && at + size / 2.0 >= centre + body / 2.0;
         self.openings.iter().any(|o| {
             o.kind == OpeningKind::Window
                 && covers(o.at_mm.0, o.size_mm.0, self.offset_mm.0, self.size_mm.0)

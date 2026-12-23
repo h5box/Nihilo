@@ -27,8 +27,7 @@
 #define LOCAL(name) name##_df
 #include "softfloat.h"
 
-double __extendsfdf2(float f)
-{
+double __extendsfdf2(float f) {
     union {
         float f;
         uint32_t u;
@@ -56,8 +55,7 @@ double __extendsfdf2(float f)
     return r.f;
 }
 
-float __truncdfsf2(double d)
-{
+float __truncdfsf2(double d) {
     union {
         double f;
         uint64_t u;

@@ -12,10 +12,23 @@ const SAME_MM: f64 = 1e-5;
 /// Runs from corner `a` to corner `b`; an arc runs counter-clockwise.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Curve {
-    Line { level: usize, a: usize, b: usize },
-    Arc { level: usize, circle: usize, a: usize, b: usize },
+    Line {
+        level: usize,
+        a: usize,
+        b: usize,
+    },
+    Arc {
+        level: usize,
+        circle: usize,
+        a: usize,
+        b: usize,
+    },
     /// Between two levels.
-    Upright { corner: usize, from: usize, to: usize },
+    Upright {
+        corner: usize,
+        from: usize,
+        to: usize,
+    },
 }
 
 /// An edge as a face uses it.
@@ -61,9 +74,7 @@ impl Boundary {
     }
 
     fn circle(&mut self, c: Circle) -> usize {
-        let same = |o: &Circle| {
-            (o.centre.0 - c.centre.0).hypot(o.centre.1 - c.centre.1) < SAME_MM && (o.radius - c.radius).abs() < SAME_MM
-        };
+        let same = |o: &Circle| (o.centre.0 - c.centre.0).hypot(o.centre.1 - c.centre.1) < SAME_MM && (o.radius - c.radius).abs() < SAME_MM;
         self.circles.iter().position(same).unwrap_or_else(|| {
             self.circles.push(c);
             self.circles.len() - 1

@@ -14,8 +14,7 @@ typedef union {
 } LOCAL(bits);
 
 /* Shifts right; bits that fall out leave a trace in the last one. */
-static REP LOCAL(shift)(REP m, int n)
-{
+static REP LOCAL(shift)(REP m, int n) {
     if (n >= BITS)
         return m != 0;
     return n ? m >> n | ((REP)(m << (BITS - n)) != 0) : m;
@@ -23,8 +22,7 @@ static REP LOCAL(shift)(REP m, int n)
 
 /* `m` carries three extra bits and, unless the result is subnormal, has its
  * leading one at HIDDEN << 3. `e` is the biased exponent. */
-static REP LOCAL(round)(REP sign, int e, REP m)
-{
+static REP LOCAL(round)(REP sign, int e, REP m) {
     if (e >= EXPONENTS)
         return sign | INFINITE;
     if (e < 1) {
@@ -38,8 +36,7 @@ static REP LOCAL(round)(REP sign, int e, REP m)
 }
 
 /* Mantissa with its leading one in place, also for subnormal numbers. */
-static REP LOCAL(split)(REP v, int *e)
-{
+static REP LOCAL(split)(REP v, int *e) {
     REP m = v & (HIDDEN - 1);
     *e = (int)(v >> MANTISSA);
     if (*e)
@@ -49,8 +46,7 @@ static REP LOCAL(split)(REP v, int *e)
     return m;
 }
 
-static REP LOCAL(sum)(REP a, REP b)
-{
+static REP LOCAL(sum)(REP a, REP b) {
     REP x = a & ~SIGN, y = b & ~SIGN;
     if (x > INFINITE || y > INFINITE || (x == INFINITE && y == INFINITE && a != b))
         return NOT_A_NUMBER;
@@ -85,23 +81,20 @@ static REP LOCAL(sum)(REP a, REP b)
     return LOCAL(round)(a & SIGN, e, m);
 }
 
-FP NAME(add)(FP a, FP b)
-{
+FP NAME(add)(FP a, FP b) {
     LOCAL(bits) x = {a}, y = {b};
     x.u = LOCAL(sum)(x.u, y.u);
     return x.f;
 }
 
-FP NAME(sub)(FP a, FP b)
-{
+FP NAME(sub)(FP a, FP b) {
     LOCAL(bits) x = {a}, y = {b};
     x.u = LOCAL(sum)(x.u, y.u ^ SIGN);
     return x.f;
 }
 
 /* Upper half of a product; the last bit stands for everything below. */
-static REP LOCAL(upper)(REP a, REP b)
-{
+static REP LOCAL(upper)(REP a, REP b) {
 #if BITS == 32
     uint64_t p = (uint64_t)a * b;
     return (uint32_t)(p >> 32) | ((uint32_t)p != 0);
@@ -114,8 +107,7 @@ static REP LOCAL(upper)(REP a, REP b)
 #endif
 }
 
-FP NAME(mul)(FP a, FP b)
-{
+FP NAME(mul)(FP a, FP b) {
     LOCAL(bits) p = {a}, q = {b};
     REP sign = (p.u ^ q.u) & SIGN, x = p.u & ~SIGN, y = q.u & ~SIGN;
     if (x > INFINITE || y > INFINITE || (x == INFINITE && y == 0) || (y == INFINITE && x == 0))
@@ -138,8 +130,7 @@ FP NAME(mul)(FP a, FP b)
     return p.f;
 }
 
-FP NAME(div)(FP a, FP b)
-{
+FP NAME(div)(FP a, FP b) {
     LOCAL(bits) p = {a}, q = {b};
     REP sign = (p.u ^ q.u) & SIGN, x = p.u & ~SIGN, y = q.u & ~SIGN;
     if (x > INFINITE || y > INFINITE || (x == INFINITE && y == INFINITE) || (x == 0 && y == 0))
@@ -169,8 +160,7 @@ FP NAME(div)(FP a, FP b)
 }
 
 /* -1, 0, 1; `nan` when the two cannot be compared. */
-static int LOCAL(compare)(FP a, FP b, int nan)
-{
+static int LOCAL(compare)(FP a, FP b, int nan) {
     LOCAL(bits) p = {a}, q = {b};
     REP x = p.u & ~SIGN, y = q.u & ~SIGN;
     if (x > INFINITE || y > INFINITE)
@@ -182,18 +172,31 @@ static int LOCAL(compare)(FP a, FP b, int nan)
     return (x < y) == !(p.u & SIGN) ? -1 : 1;
 }
 
-int NAME2(eq)(FP a, FP b) { return LOCAL(compare)(a, b, 1); }
-int NAME2(ne)(FP a, FP b) { return LOCAL(compare)(a, b, 1); }
-int NAME2(lt)(FP a, FP b) { return LOCAL(compare)(a, b, 1); }
-int NAME2(le)(FP a, FP b) { return LOCAL(compare)(a, b, 1); }
-int NAME2(gt)(FP a, FP b) { return LOCAL(compare)(a, b, -1); }
-int NAME2(ge)(FP a, FP b) { return LOCAL(compare)(a, b, -1); }
-int NAME2(unord)(FP a, FP b) { return LOCAL(compare)(a, b, 2) == 2; }
+int NAME2(eq)(FP a, FP b) {
+    return LOCAL(compare)(a, b, 1);
+}
+int NAME2(ne)(FP a, FP b) {
+    return LOCAL(compare)(a, b, 1);
+}
+int NAME2(lt)(FP a, FP b) {
+    return LOCAL(compare)(a, b, 1);
+}
+int NAME2(le)(FP a, FP b) {
+    return LOCAL(compare)(a, b, 1);
+}
+int NAME2(gt)(FP a, FP b) {
+    return LOCAL(compare)(a, b, -1);
+}
+int NAME2(ge)(FP a, FP b) {
+    return LOCAL(compare)(a, b, -1);
+}
+int NAME2(unord)(FP a, FP b) {
+    return LOCAL(compare)(a, b, 2) == 2;
+}
 
 /* ------------------------------------------------------ to and from integers */
 
-static FP LOCAL(from)(uint64_t v, bool negative)
-{
+static FP LOCAL(from)(uint64_t v, bool negative) {
     LOCAL(bits) r = {.u = 0};
     if (v) {
         int e = BIAS + 63;
@@ -209,14 +212,21 @@ static FP LOCAL(from)(uint64_t v, bool negative)
     return r.f;
 }
 
-FP FROM(si)(int32_t v) { return LOCAL(from)(v < 0 ? -(uint32_t)v : (uint32_t)v, v < 0); }
-FP FROM(unsi)(uint32_t v) { return LOCAL(from)(v, false); }
-FP FROM(di)(int64_t v) { return LOCAL(from)(v < 0 ? -(uint64_t)v : (uint64_t)v, v < 0); }
-FP FROM(undi)(uint64_t v) { return LOCAL(from)(v, false); }
+FP FROM(si)(int32_t v) {
+    return LOCAL(from)(v < 0 ? -(uint32_t)v : (uint32_t)v, v < 0);
+}
+FP FROM(unsi)(uint32_t v) {
+    return LOCAL(from)(v, false);
+}
+FP FROM(di)(int64_t v) {
+    return LOCAL(from)(v < 0 ? -(uint64_t)v : (uint64_t)v, v < 0);
+}
+FP FROM(undi)(uint64_t v) {
+    return LOCAL(from)(v, false);
+}
 
 /* Towards zero, held at the ends of the range; NaN becomes 0. */
-static uint64_t LOCAL(to)(FP f, uint64_t most, uint64_t least)
-{
+static uint64_t LOCAL(to)(FP f, uint64_t most, uint64_t least) {
     LOCAL(bits) p = {f};
     REP x = p.u & ~SIGN;
     int e = (int)(x >> MANTISSA) - BIAS;
@@ -233,10 +243,18 @@ static uint64_t LOCAL(to)(FP f, uint64_t most, uint64_t least)
     return p.u & SIGN ? -v : v;
 }
 
-int32_t PASTE_TO(, si)(FP f) { return (int32_t)LOCAL(to)(f, INT32_MAX, (uint64_t)1 << 31); }
-uint32_t PASTE_TO(uns, si)(FP f) { return (uint32_t)LOCAL(to)(f, UINT32_MAX, 0); }
-int64_t PASTE_TO(, di)(FP f) { return (int64_t)LOCAL(to)(f, INT64_MAX, (uint64_t)1 << 63); }
-uint64_t PASTE_TO(uns, di)(FP f) { return LOCAL(to)(f, UINT64_MAX, 0); }
+int32_t PASTE_TO(, si)(FP f) {
+    return (int32_t)LOCAL(to)(f, INT32_MAX, (uint64_t)1 << 31);
+}
+uint32_t PASTE_TO(uns, si)(FP f) {
+    return (uint32_t)LOCAL(to)(f, UINT32_MAX, 0);
+}
+int64_t PASTE_TO(, di)(FP f) {
+    return (int64_t)LOCAL(to)(f, INT64_MAX, (uint64_t)1 << 63);
+}
+uint64_t PASTE_TO(uns, di)(FP f) {
+    return LOCAL(to)(f, UINT64_MAX, 0);
+}
 
 #undef REP
 #undef FP

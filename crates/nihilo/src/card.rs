@@ -92,7 +92,8 @@ fn part(s: &mut String, p: &PartInfo) {
     }
     if !p.source.mpn.is_empty() {
         let _ = writeln!(s, "  {}", product(&p.source));
-        let line = [(p.source.by_hand, "soldered by hand, not by the assembly line"), (p.source.standard_only, "needs the dearer assembly line")];
+        let line =
+            [(p.source.by_hand, "soldered by hand, not by the assembly line"), (p.source.standard_only, "needs the dearer assembly line")];
         for (_, what) in line.iter().filter(|(is, _)| *is) {
             let _ = writeln!(s, "  {what}");
         }

@@ -70,8 +70,11 @@ pub fn range(arg: &Arg, unit: Unit) -> Result<Range, Diag> {
             }
             Ok(r)
         }
-        _ => Err(wrong(arg, &format!("a range of {}", unit.noun().trim_start_matches("a ").trim_start_matches("an ")))
-            .help(format!("for example `0{}..{}`", unit.symbol(), example(unit)))),
+        _ => Err(wrong(arg, &format!("a range of {}", unit.noun().trim_start_matches("a ").trim_start_matches("an "))).help(format!(
+            "for example `0{}..{}`",
+            unit.symbol(),
+            example(unit)
+        ))),
     }
 }
 
@@ -86,9 +89,7 @@ impl<'a> Args<'a> {
         Args { head: &node.head, rest: node.args.iter() }
     }
     pub fn next(&mut self, what: &str) -> Result<&'a Arg, Diag> {
-        self.rest.next().ok_or_else(|| {
-            Diag::error("E021", format!("`{}` needs {what}", self.head.text)).at(&self.head.span)
-        })
+        self.rest.next().ok_or_else(|| Diag::error("E021", format!("`{}` needs {what}", self.head.text)).at(&self.head.span))
     }
     pub fn peek(&self) -> Option<&'a Arg> {
         self.rest.as_slice().first()
@@ -136,9 +137,7 @@ impl<'a> Args<'a> {
     pub fn count(&mut self, what: &str) -> Result<u32, Diag> {
         let a = self.next(what)?;
         match a.value {
-            Value::Num(q) if q.unit == Unit::One && q.value >= 0.0 && q.value.fract() == 0.0 && q.value <= 4e9 => {
-                Ok(q.value as u32)
-            }
+            Value::Num(q) if q.unit == Unit::One && q.value >= 0.0 && q.value.fract() == 0.0 && q.value <= 4e9 => Ok(q.value as u32),
             _ => Err(wrong(a, what)),
         }
     }
@@ -173,9 +172,7 @@ impl<'a> Args<'a> {
     pub fn done(&self) -> Result<(), Diag> {
         match self.peek() {
             None => Ok(()),
-            Some(a) => {
-                Err(Diag::error("E021", format!("`{}` takes no further argument here", self.head.text)).at(&a.span))
-            }
+            Some(a) => Err(Diag::error("E021", format!("`{}` takes no further argument here", self.head.text)).at(&a.span)),
         }
     }
 }

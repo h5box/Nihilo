@@ -326,12 +326,8 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
             origin: Some(r.span.clone()),
         });
         if f.roles.len() > 1 {
-            let on: Vec<(String, NetId)> = f
-                .roles
-                .iter()
-                .enumerate()
-                .filter_map(|(i, role)| Some((role.clone(), g.of[r.first_terminal + i]?)))
-                .collect();
+            let on: Vec<(String, NetId)> =
+                f.roles.iter().enumerate().filter_map(|(i, role)| Some((role.clone(), g.of[r.first_terminal + i]?))).collect();
             let mut members = Vec::new();
             for (id, p) in parts.iter().enumerate() {
                 let d = &defs[p.def];
@@ -339,9 +335,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
                     continue;
                 }
                 for (k, port) in d.ports.iter().enumerate() {
-                    let all_on = port.roles.iter().all(|(_, pin)| {
-                        p.pins[*pin].is_some_and(|n| on.iter().any(|(_, m)| *m == n))
-                    });
+                    let all_on = port.roles.iter().all(|(_, pin)| p.pins[*pin].is_some_and(|n| on.iter().any(|(_, m)| *m == n)));
                     if port.interface == r.interface && all_on {
                         members.push((id, k));
                     }

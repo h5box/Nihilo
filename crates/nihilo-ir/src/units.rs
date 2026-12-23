@@ -85,16 +85,7 @@ impl Unit {
 
     /// Units written without SI prefixes.
     fn prefixless(self) -> bool {
-        matches!(
-            self,
-            Unit::Celsius
-                | Unit::Percent
-                | Unit::Usd
-                | Unit::Degree
-                | Unit::CelsiusPerWatt
-                | Unit::Baud
-                | Unit::Decibel
-        )
+        matches!(self, Unit::Celsius | Unit::Percent | Unit::Usd | Unit::Degree | Unit::CelsiusPerWatt | Unit::Baud | Unit::Decibel)
     }
 }
 
@@ -116,17 +107,13 @@ impl Quantity {
         if digits == 0 {
             return Err(format!("`{text}` does not start with a number"));
         }
-        let value: f64 =
-            text[..digits].parse().map_err(|_| format!("`{}` is not a number", &text[..digits]))?;
-        let (scale, unit) = parse_suffix(&text[digits..])
-            .ok_or_else(|| format!("`{}` is not a unit Nihilo knows", &text[digits..]))?;
+        let value: f64 = text[..digits].parse().map_err(|_| format!("`{}` is not a number", &text[..digits]))?;
+        let (scale, unit) = parse_suffix(&text[digits..]).ok_or_else(|| format!("`{}` is not a unit Nihilo knows", &text[digits..]))?;
         // Parse `<digits>e<exp>` instead of multiplying, so 4.7uF is exactly the
         // f64 closest to 4.7e-6 and compares equal to a catalog entry.
         let scaled = match scale {
             Scale::Pow10(0) => value,
-            Scale::Pow10(p) if !text[..digits].contains(['e', 'E']) => {
-                format!("{}e{}", &text[..digits], p).parse().unwrap_or(value)
-            }
+            Scale::Pow10(p) if !text[..digits].contains(['e', 'E']) => format!("{}e{}", &text[..digits], p).parse().unwrap_or(value),
             Scale::Pow10(p) => value * 10f64.powi(p),
             Scale::Factor(f) => value * f,
         };
@@ -257,8 +244,7 @@ pub fn format_si(value: f64, unit: Unit) -> String {
         return format!("{}{unit_text}", trim(value));
     }
     let mag = value.abs();
-    let steps =
-        [(1e9, "G"), (1e6, "M"), (1e3, "k"), (1.0, ""), (1e-3, "m"), (1e-6, "u"), (1e-9, "n"), (1e-12, "p")];
+    let steps = [(1e9, "G"), (1e6, "M"), (1e3, "k"), (1.0, ""), (1e-3, "m"), (1e-6, "u"), (1e-9, "n"), (1e-12, "p")];
     for (scale, prefix) in steps {
         if mag >= scale * 0.99995 {
             return format!("{}{prefix}{unit_text}", trim(value / scale));

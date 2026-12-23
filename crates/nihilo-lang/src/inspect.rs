@@ -156,10 +156,13 @@ fn port(n: &Syntax) -> Option<ModulePort> {
     let mut p = ModulePort { name, net: None, volts: None, interface: None, roles: Vec::new() };
     if let Some(block) = &n.block {
         p.interface = second?.word().map(str::to_ascii_lowercase);
-        p.roles = block.iter().filter_map(|s| match &s.kind {
-            StmtKind::Node(r) => Some(r.head.text.clone()),
-            _ => None,
-        }).collect();
+        p.roles = block
+            .iter()
+            .filter_map(|s| match &s.kind {
+                StmtKind::Node(r) => Some(r.head.text.clone()),
+                _ => None,
+            })
+            .collect();
     } else {
         p.volts = second.and_then(Arg::num).map(|q| q.value);
         p.net = Some(match second.and_then(Arg::word) {

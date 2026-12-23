@@ -184,9 +184,7 @@ mod tests {
                 .iter()
                 .map(|t| {
                     let [a, b, c] = t.map(|i| m.vertices[i as usize].map(f64::from));
-                    (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
-                        + a[2] * (b[0] * c[1] - b[1] * c[0]))
-                        / 6.0
+                    (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0
                 })
                 .sum();
             assert!((volume / s.volume() - 1.0).abs() < 1e-2, "{}: {volume} {}", s.name, s.volume());

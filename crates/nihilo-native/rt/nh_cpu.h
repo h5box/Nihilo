@@ -60,11 +60,11 @@ typedef enum {
  * it. ram points at the RAM bytes inside the state; the translated code
  * accesses them directly.
  */
-#define NH_SOC_DECLARE(soc)                                                                            \
-    uint32_t soc##_read(nh_part *p, void *state, uint32_t addr, int bytes);                            \
-    void soc##_write(nh_part *p, void *state, uint32_t addr, uint32_t value, int bytes);               \
-    uint32_t soc##_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t value, bool write);    \
-    void soc##_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg);                       \
+#define NH_SOC_DECLARE(soc)                                                                                            \
+    uint32_t soc##_read(nh_part *p, void *state, uint32_t addr, int bytes);                                            \
+    void soc##_write(nh_part *p, void *state, uint32_t addr, uint32_t value, int bytes);                               \
+    uint32_t soc##_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t value, bool write);                    \
+    void soc##_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg);                                       \
     uint8_t *soc##_ram(void *state)
 
 /* The firmware of one device, provided by the translated code. */

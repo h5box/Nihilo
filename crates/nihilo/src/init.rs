@@ -91,10 +91,8 @@ impl Init {
             }
             written.push(*file);
         }
-        let text = format!(
-            "{name}: {}\n\nnext: `nihilo check`, `nihilo sim`, then make it yours; AGENTS.md says how\n",
-            written.join(", ")
-        );
+        let text =
+            format!("{name}: {}\n\nnext: `nihilo check`, `nihilo sim`, then make it yours; AGENTS.md says how\n", written.join(", "));
         Ok(Outcome { text, result: json!({ "name": name, "root": root, "files": written }), ..Outcome::default() })
     }
 }

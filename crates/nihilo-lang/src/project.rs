@@ -111,8 +111,7 @@ impl Project {
                 Ok(l) => l,
                 Err(e) => {
                     return fail(
-                        Diag::error("E003", format!("{LOCK_FILE}: {e}"))
-                            .help(format!("delete {LOCK_FILE} to let Nihilo decide again")),
+                        Diag::error("E003", format!("{LOCK_FILE}: {e}")).help(format!("delete {LOCK_FILE} to let Nihilo decide again")),
                     );
                 }
             },
@@ -133,10 +132,7 @@ impl Project {
 
     pub fn save_lock(&self) -> std::io::Result<()> {
         let body = toml::to_string(&self.lock).expect("a lock file always serialises");
-        std::fs::write(
-            self.root.join(LOCK_FILE),
-            format!("# Written by nihilo. Commit it; do not edit it.\n\n{body}"),
-        )
+        std::fs::write(self.root.join(LOCK_FILE), format!("# Written by nihilo. Commit it; do not edit it.\n\n{body}"))
     }
 
     pub fn build_dir(&self) -> PathBuf {

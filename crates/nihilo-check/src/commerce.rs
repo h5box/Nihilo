@@ -15,12 +15,11 @@ pub fn check(f: &Facts, out: &mut Diags) {
         }
         match p.source.lifecycle {
             Lifecycle::Active => {}
-            Lifecycle::NotRecommended => out.push(
-                f.about(Diag::warning("C040", format!("{} ({}) is not recommended for new designs", p.path, p.source.mpn)), id),
-            ),
+            Lifecycle::NotRecommended => {
+                out.push(f.about(Diag::warning("C040", format!("{} ({}) is not recommended for new designs", p.path, p.source.mpn)), id))
+            }
             Lifecycle::Obsolete => out.push(
-                f.about(Diag::error("C040", format!("{} ({}) is no longer made", p.path, p.source.mpn)), id)
-                    .help("choose a current part"),
+                f.about(Diag::error("C040", format!("{} ({}) is no longer made", p.path, p.source.mpn)), id).help("choose a current part"),
             ),
         }
         if let Some(r) = def.ratings.ambient_c {
@@ -44,8 +43,11 @@ pub fn check(f: &Facts, out: &mut Diags) {
         let total = bom.iter().filter_map(|l| l.usd).sum::<f64>() / f64::from(limits.quantity.max(1));
         if total > max {
             out.push(
-                Diag::error("C043", format!("the parts alone cost {total:.2} USD at {} pieces, the limit is {max:.2} USD", limits.quantity))
-                    .data(serde_json::json!({ "parts_usd": total, "limit_usd": max })),
+                Diag::error(
+                    "C043",
+                    format!("the parts alone cost {total:.2} USD at {} pieces, the limit is {max:.2} USD", limits.quantity),
+                )
+                .data(serde_json::json!({ "parts_usd": total, "limit_usd": max })),
             );
         }
         let unknown: Vec<&str> = bom.iter().filter(|l| l.unit_usd.is_none()).flat_map(|l| &l.refdes).map(String::as_str).collect();

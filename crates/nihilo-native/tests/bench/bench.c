@@ -31,8 +31,7 @@ struct bench {
     char said[MAX_TEXT], log[MAX_TEXT];
 };
 
-bench *bench_new(const nh_model *m, int pins)
-{
+bench *bench_new(const nh_model *m, int pins) {
     bench *b = calloc(1, sizeof *b);
     b->part.b = b;
     b->m = m;
@@ -47,8 +46,7 @@ bench *bench_new(const nh_model *m, int pins)
     return b;
 }
 
-void bench_free(bench *b)
-{
+void bench_free(bench *b) {
     free(b->state);
     free(b->edge);
     free(b->pixels);
@@ -56,8 +54,7 @@ void bench_free(bench *b)
 }
 
 /* The state at a new address, the old one spoiled. */
-static void *moved(bench *b)
-{
+static void *moved(bench *b) {
     void *next = malloc(b->m->state_size + 1);
     memcpy(next, b->state, b->m->state_size);
     memset(b->state, 0xa5, b->m->state_size);
@@ -65,8 +62,7 @@ static void *moved(bench *b)
     return b->state = next;
 }
 
-static bool resolve(const bench *b, int pin)
-{
+static bool resolve(const bench *b, int pin) {
     if (b->wire[pin])
         return b->wire[pin] == NH_HIGH;
     if (b->on && b->drive[pin])
@@ -77,8 +73,7 @@ static bool resolve(const bench *b, int pin)
 }
 
 /* Brings levels up to date and reports changes until nothing moves. */
-static void settle(bench *b)
-{
+static void settle(bench *b) {
     if (b->settling)
         return;
     b->settling = true;
@@ -103,20 +98,22 @@ static void settle(bench *b)
     b->settling = false;
 }
 
-void bench_param(bench *b, int index, double value) { b->param[index] = value; }
+void bench_param(bench *b, int index, double value) {
+    b->param[index] = value;
+}
 
-void bench_ambient(bench *b, double celsius) { b->ambient = celsius; }
+void bench_ambient(bench *b, double celsius) {
+    b->ambient = celsius;
+}
 
-void bench_stimulus(bench *b, int index, double value)
-{
+void bench_stimulus(bench *b, int index, double value) {
     b->stimulus[index] = value;
     if (b->on && b->m->stimulus)
         b->m->stimulus(&b->part, moved(b), index, value);
     settle(b);
 }
 
-void bench_power(bench *b, bool on)
-{
+void bench_power(bench *b, bool on) {
     if (on == b->on)
         return;
     b->on = on;
@@ -139,29 +136,27 @@ void bench_power(bench *b, bool on)
     settle(b);
 }
 
-void bench_wire(bench *b, int pin, nh_out level)
-{
+void bench_wire(bench *b, int pin, nh_out level) {
     b->wire[pin] = level;
     settle(b);
 }
 
-void bench_pull_up(bench *b, int pin)
-{
+void bench_pull_up(bench *b, int pin) {
     b->pulled_up[pin] = true;
     settle(b);
 }
 
-void bench_volts(bench *b, int pin, double volts) { b->volts[pin] = volts; }
+void bench_volts(bench *b, int pin, double volts) {
+    b->volts[pin] = volts;
+}
 
-void bench_console(bench *b, uint8_t byte)
-{
+void bench_console(bench *b, uint8_t byte) {
     if (b->on && b->m->console)
         b->m->console(&b->part, moved(b), byte);
     settle(b);
 }
 
-void bench_run(bench *b, nh_time t)
-{
+void bench_run(bench *b, nh_time t) {
     while (b->wake <= t) {
         if (b->wake > b->now)
             b->now = b->wake;
@@ -173,16 +168,29 @@ void bench_run(bench *b, nh_time t)
         b->now = t;
 }
 
-nh_time bench_now(const bench *b) { return b->now; }
-nh_out bench_drives(const bench *b, int pin) { return b->drive[pin]; }
-nh_out bench_pulls(const bench *b, int pin) { return b->pull[pin]; }
-bool bench_level(const bench *b, int pin) { return b->level[pin]; }
-double bench_load(const bench *b, int pin) { return b->load[pin]; }
-double bench_tuned(const bench *b, int element_param) { return b->tuned[element_param]; }
-void *bench_state(bench *b) { return b->state; }
+nh_time bench_now(const bench *b) {
+    return b->now;
+}
+nh_out bench_drives(const bench *b, int pin) {
+    return b->drive[pin];
+}
+nh_out bench_pulls(const bench *b, int pin) {
+    return b->pull[pin];
+}
+bool bench_level(const bench *b, int pin) {
+    return b->level[pin];
+}
+double bench_load(const bench *b, int pin) {
+    return b->load[pin];
+}
+double bench_tuned(const bench *b, int element_param) {
+    return b->tuned[element_param];
+}
+void *bench_state(bench *b) {
+    return b->state;
+}
 
-nh_frame bench_frame(bench *b)
-{
+nh_frame bench_frame(bench *b) {
     nh_frame f = {0};
     if (!b->pixels)
         b->pixels = malloc(NH_FRAME_BYTES);
@@ -193,14 +201,12 @@ nh_frame bench_frame(bench *b)
     return f;
 }
 
-int bench_edges(const bench *b, const bench_edge **list)
-{
+int bench_edges(const bench *b, const bench_edge **list) {
     *list = b->edge;
     return b->edges;
 }
 
-int bench_i2c_write(bench *b, int port, const uint8_t *bytes, int n, bool stop)
-{
+int bench_i2c_write(bench *b, int port, const uint8_t *bytes, int n, bool stop) {
     int done = -1;
     if (b->m->i2c_start(&b->part, moved(b), port, false))
         for (done = 0; done < n && b->m->i2c_write(&b->part, moved(b), port, bytes[done]);)
@@ -211,8 +217,7 @@ int bench_i2c_write(bench *b, int port, const uint8_t *bytes, int n, bool stop)
     return done;
 }
 
-int bench_i2c_read(bench *b, int port, uint8_t *bytes, int n)
-{
+int bench_i2c_read(bench *b, int port, uint8_t *bytes, int n) {
     bool ack = b->m->i2c_start(&b->part, moved(b), port, true);
     for (int i = 0; ack && i < n; i++)
         bytes[i] = b->m->i2c_read(&b->part, moved(b), port);
@@ -222,20 +227,24 @@ int bench_i2c_read(bench *b, int port, uint8_t *bytes, int n)
     return ack ? n : -1;
 }
 
-const char *bench_said(const bench *b) { return b->said; }
-const char *bench_log(const bench *b) { return b->log; }
-int bench_faults(const bench *b) { return b->faults; }
+const char *bench_said(const bench *b) {
+    return b->said;
+}
+const char *bench_log(const bench *b) {
+    return b->log;
+}
+int bench_faults(const bench *b) {
+    return b->faults;
+}
 
-void bench_check(bool ok, const char *text, const char *file, int line)
-{
+void bench_check(bool ok, const char *text, const char *file, int line) {
     if (ok)
         return;
     printf("%s:%d: not true: %s\n", file, line, text);
     exit(1);
 }
 
-void bench_near(double value, double want, double error, const char *text, const char *file, int line)
-{
+void bench_near(double value, double want, double error, const char *text, const char *file, int line) {
     if (fabs(value - want) <= error)
         return;
     printf("%s:%d: %s is %.9g, not %.9g\n", file, line, text, value, want);
@@ -244,35 +253,49 @@ void bench_near(double value, double want, double error, const char *text, const
 
 /* ---------------------------------------------------- services of nh_model.h */
 
-nh_time nh_now(const nh_part *p) { return p->b->now; }
-void nh_wake_at(nh_part *p, nh_time t) { p->b->wake = t; }
-void nh_drive(nh_part *p, int pin, nh_out out) { p->b->drive[pin] = out; }
-void nh_pull(nh_part *p, int pin, nh_out pull) { p->b->pull[pin] = pull; }
-bool nh_level(nh_part *p, int pin) { return p->b->level[pin]; }
-double nh_volts(nh_part *p, int pin)
-{
+nh_time nh_now(const nh_part *p) {
+    return p->b->now;
+}
+void nh_wake_at(nh_part *p, nh_time t) {
+    p->b->wake = t;
+}
+void nh_drive(nh_part *p, int pin, nh_out out) {
+    p->b->drive[pin] = out;
+}
+void nh_pull(nh_part *p, int pin, nh_out pull) {
+    p->b->pull[pin] = pull;
+}
+bool nh_level(nh_part *p, int pin) {
+    return p->b->level[pin];
+}
+double nh_volts(nh_part *p, int pin) {
     double v = p->b->volts[pin];
     return isnan(v) ? (p->b->level[pin] ? 3.3 : 0) : v;
 }
-void nh_load(nh_part *p, int pin, double amps) { p->b->load[pin] = amps; }
-double nh_stimulus(nh_part *p, int index)
-{
+void nh_load(nh_part *p, int pin, double amps) {
+    p->b->load[pin] = amps;
+}
+double nh_stimulus(nh_part *p, int index) {
     double v = p->b->stimulus[index];
     return isnan(v) ? p->b->ambient : v;
 }
-double nh_param(nh_part *p, int index) { return p->b->param[index]; }
-double nh_ambient(nh_part *p) { return p->b->ambient; }
-void nh_tune(nh_part *p, int param, double value) { p->b->tuned[param] = value; }
+double nh_param(nh_part *p, int index) {
+    return p->b->param[index];
+}
+double nh_ambient(nh_part *p) {
+    return p->b->ambient;
+}
+void nh_tune(nh_part *p, int param, double value) {
+    p->b->tuned[param] = value;
+}
 
-void nh_console(nh_part *p, uint8_t byte)
-{
+void nh_console(nh_part *p, uint8_t byte) {
     size_t n = strlen(p->b->said);
     if (n + 1 < MAX_TEXT)
         p->b->said[n] = (char)byte;
 }
 
-static void add_line(bench *b, const char *mark, const char *format, va_list args)
-{
+static void add_line(bench *b, const char *mark, const char *format, va_list args) {
     size_t n = strlen(b->log);
     n += (size_t)snprintf(b->log + n, MAX_TEXT - n, "%.9f %s", (double)b->now * 1e-12, mark);
     if (n < MAX_TEXT)
@@ -281,16 +304,14 @@ static void add_line(bench *b, const char *mark, const char *format, va_list arg
         snprintf(b->log + n, MAX_TEXT - n, "\n");
 }
 
-void nh_note(nh_part *p, const char *format, ...)
-{
+void nh_note(nh_part *p, const char *format, ...) {
     va_list args;
     va_start(args, format);
     add_line(p->b, "", format, args);
     va_end(args);
 }
 
-void nh_fault(nh_part *p, const char *format, ...)
-{
+void nh_fault(nh_part *p, const char *format, ...) {
     va_list args;
     va_start(args, format);
     add_line(p->b, "FAULT ", format, args);

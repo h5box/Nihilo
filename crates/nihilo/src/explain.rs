@@ -38,8 +38,7 @@ impl Explain {
         };
         let Some(path) = path else {
             return fail(
-                Diag::error("E010", format!("nothing is known about `{what}`"))
-                    .help("run `nihilo explain` without arguments for a list"),
+                Diag::error("E010", format!("nothing is known about `{what}`")).help("run `nihilo explain` without arguments for a list"),
             );
         };
         let info = describe(&project, &path)?;

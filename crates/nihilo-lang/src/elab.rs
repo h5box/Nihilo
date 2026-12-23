@@ -31,10 +31,16 @@ pub struct ModuleDef {
 /// Anything a wire can end on.
 #[derive(Clone, Debug)]
 pub enum Terminal {
-    Pin { part: usize, pin: usize },
+    Pin {
+        part: usize,
+        pin: usize,
+    },
     Net(DeclaredNet),
     /// One role of an unassigned MCU function.
-    Role { request: usize, role: usize },
+    Role {
+        request: usize,
+        role: usize,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -199,9 +205,7 @@ impl<'p> Elab<'p> {
         let mut device: Option<Syntax> = None;
         for s in stmts {
             let StmtKind::Node(n) = s.kind else {
-                self.diags.push(
-                    Diag::error("E020", "parts and wires belong inside `device { .. }`").at(&s.span),
-                );
+                self.diags.push(Diag::error("E020", "parts and wires belong inside `device { .. }`").at(&s.span));
                 continue;
             };
             match n.head.text.as_str() {
@@ -219,9 +223,7 @@ impl<'p> Elab<'p> {
             self.diags.push(Diag::error("E022", format!("{file} has no `device {{ .. }}` block")));
             return;
         };
-        self.device_name = device.args.first().and_then(|a| {
-            Some(Word { text: a.word()?.to_string(), span: a.span.clone() })
-        });
+        self.device_name = device.args.first().and_then(|a| Some(Word { text: a.word()?.to_string(), span: a.span.clone() }));
         let mut scope = Scope::default();
         self.block(device.block.as_deref().unwrap_or(&[]), &mut scope, true);
         self.apply_places(false);
@@ -304,9 +306,7 @@ impl<'p> Elab<'p> {
             return;
         };
         if !name.text.starts_with(|c: char| c.is_ascii_uppercase()) {
-            self.diags.push(
-                Diag::error("E021", format!("type names start with a capital letter: `{}`", name.text)).at(&name.span),
-            );
+            self.diags.push(Diag::error("E021", format!("type names start with a capital letter: `{}`", name.text)).at(&name.span));
         }
         if self.types.get(package).is_some_and(|t| t.contains_key(&name.text)) {
             self.diags.push(Diag::error("E041", format!("type {} is defined twice", name.text)).at(&name.span));
@@ -368,9 +368,9 @@ impl<'p> Elab<'p> {
         let d = Diag::error("E030", format!("unknown part or module `{}`", name.text)).at(&name.span);
         let elsewhere = self.project.registry.paths().find(|p| {
             let text = self.project.registry.get(p).and_then(|x| x.text("package.nhl")).unwrap_or("");
-            ["part", "module"].iter().any(|k| {
-                text.lines().any(|l| l.trim_start().strip_prefix(k).and_then(|r| r.split_whitespace().next()) == Some(&name.text))
-            })
+            ["part", "module"]
+                .iter()
+                .any(|k| text.lines().any(|l| l.trim_start().strip_prefix(k).and_then(|r| r.split_whitespace().next()) == Some(&name.text)))
         });
         let names = seen.iter().filter_map(|p| self.types.get(*p)).flat_map(|t| t.keys().map(String::as_str));
         Err(match (elsewhere, closest(&name.text, names)) {
@@ -430,13 +430,7 @@ impl<'p> Elab<'p> {
             (NetKind::Signal, None)
         };
         a.done()?;
-        let net = DeclaredNet {
-            name: format!("{}{name}", scope.prefix),
-            depth: scope.depth,
-            kind,
-            volts,
-            span: arg.span.clone(),
-        };
+        let net = DeclaredNet { name: format!("{}{name}", scope.prefix), depth: scope.depth, kind, volts, span: arg.span.clone() };
         let t = self.terminal(Terminal::Net(net));
         self.enter(scope, name, Entity::Net(t), &arg.span);
         Ok(())
@@ -483,7 +477,8 @@ impl<'p> Elab<'p> {
             TypeDef::Module(m) => {
                 if let Some(b) = i.block.as_ref().and_then(|b| b.first()) {
                     self.diags.push(
-                        Diag::error("E020", "a module instance takes no block").at(&b.span)
+                        Diag::error("E020", "a module instance takes no block")
+                            .at(&b.span)
                             .help("place its parts with `place name.part ..` in `board`"),
                     );
                 }
@@ -502,14 +497,7 @@ impl<'p> Elab<'p> {
     }
 
     /// Adds a part and one terminal per pin.
-    pub fn add_part(
-        &mut self,
-        path: String,
-        template: Rc<PartTemplate>,
-        given: Row,
-        at: Option<Span>,
-        inferred: Option<&str>,
-    ) -> usize {
+    pub fn add_part(&mut self, path: String, template: Rc<PartTemplate>, given: Row, at: Option<Span>, inferred: Option<&str>) -> usize {
         let part = self.parts.len();
         let first_terminal = self.terminals.len();
         for pin in 0..template.def.pins.len() {
@@ -649,8 +637,9 @@ impl<'p> Elab<'p> {
                     let ends = match scope.names.get(&i.name.text) {
                         Some(Entity::Part(p)) => self.through(*p, &i.name.span)?,
                         Some(Entity::Module(_)) => {
-                            return Err(Diag::error("E043", format!("module {} has no through path; wire its ports", i.ty.text))
-                                .at(&i.name.span));
+                            return Err(
+                                Diag::error("E043", format!("module {} has no through path; wire its ports", i.ty.text)).at(&i.name.span)
+                            );
                         }
                         // A failed declaration was already reported.
                         _ => (Conn::Broken, Conn::Broken),
@@ -671,11 +660,7 @@ impl<'p> Elab<'p> {
             (Conn::Wire(a), Conn::Wire(b)) => self.connect(*a, *b, span),
             (Conn::Bundle(a), Conn::Bundle(b)) => {
                 if a.interface != b.interface {
-                    return Err(Diag::error(
-                        "E042",
-                        format!("cannot connect {} to {}", a.interface.name(), b.interface.name()),
-                    )
-                    .at(span));
+                    return Err(Diag::error("E042", format!("cannot connect {} to {}", a.interface.name(), b.interface.name())).at(span));
                 }
                 let has = |x: &Bundle, role: &str| x.roles.iter().find(|(r, _)| r == role).map(|(_, t)| *t);
                 for role in a.interface.indispensable() {
@@ -688,7 +673,9 @@ impl<'p> Elab<'p> {
                 let common: Vec<(usize, usize)> = a.roles.iter().filter_map(|(r, t)| Some((*t, has(b, r)?))).collect();
                 if common.is_empty() {
                     let names = |x: &Bundle| x.roles.iter().map(|(r, _)| r.as_str()).collect::<Vec<_>>().join(", ");
-                    return Err(Diag::error("E042", format!("the two sides have nothing in common: {} and {}", names(a), names(b))).at(span));
+                    return Err(
+                        Diag::error("E042", format!("the two sides have nothing in common: {} and {}", names(a), names(b))).at(span)
+                    );
                 }
                 for (t, u) in common {
                     self.connect(t, u, span);
@@ -790,20 +777,13 @@ impl<'p> Elab<'p> {
             Some((_, t)) => Ok(Conn::Wire(*t)),
             None => {
                 let names: Vec<&str> = b.roles.iter().map(|(r, _)| r.as_str()).collect();
-                Err(Diag::error("E040", format!("{} has no `{}`", b.interface.name(), s.name.text))
-                    .at(&s.name.span)
-                    .help(names.join(", ")))
+                Err(Diag::error("E040", format!("{} has no `{}`", b.interface.name(), s.name.text)).at(&s.name.span).help(names.join(", ")))
             }
         }
     }
 
     /// `part.PIN`, `part.port[.role]` or `mcu.function(label)[.role]`.
-    fn part_member(
-        &mut self,
-        part: usize,
-        seg: &Seg,
-        role: Option<&Seg>,
-    ) -> Result<Conn, Diag> {
+    fn part_member(&mut self, part: usize, seg: &Seg, role: Option<&Seg>) -> Result<Conn, Diag> {
         let template = self.parts[part].template.clone();
         let def = &template.def;
         let name = &seg.name;
@@ -816,12 +796,8 @@ impl<'p> Elab<'p> {
                     .help(if have.is_empty() { "it has none at all".into() } else { format!("it has {}", have.join(", ")) }));
             };
             let r = self.request(part, f, args, &name.span)?;
-            let roles: Vec<(String, usize)> = f
-                .roles
-                .iter()
-                .enumerate()
-                .map(|(i, r2)| (r2.clone(), self.requests[r].first_terminal + i))
-                .collect();
+            let roles: Vec<(String, usize)> =
+                f.roles.iter().enumerate().map(|(i, r2)| (r2.clone(), self.requests[r].first_terminal + i)).collect();
             let bundle = Bundle { interface: f.interface, roles };
             if bundle.roles.len() == 1 && role.is_none() {
                 return Ok(Conn::Wire(bundle.roles[0].1));
@@ -849,7 +825,8 @@ impl<'p> Elab<'p> {
         // A module may get the label as a text parameter.
         let word = |a: &Arg| -> Option<String> {
             let s = a.word().or(a.str())?;
-            let plain = s.starts_with(|c: char| c.is_ascii_alphabetic()) && s.chars().all(|c| c.is_ascii_alphanumeric() || "_-".contains(c));
+            let plain =
+                s.starts_with(|c: char| c.is_ascii_alphabetic()) && s.chars().all(|c| c.is_ascii_alphanumeric() || "_-".contains(c));
             plain.then(|| s.to_string())
         };
         let Some(label) = args.first().filter(|a| a.name.is_none()).and_then(word) else {
@@ -868,11 +845,7 @@ impl<'p> Elab<'p> {
         }
         if let Some(i) = self.requests.iter().position(|r| r.part == part && r.label == label) {
             if self.requests[i].interface != f.interface {
-                return Err(Diag::error(
-                    "E041",
-                    format!("`{label}` is already used for {}", self.requests[i].interface.name()),
-                )
-                .at(span));
+                return Err(Diag::error("E041", format!("`{label}` is already used for {}", self.requests[i].interface.name())).at(span));
             }
             for (role, (pin, at)) in fixed {
                 if let Some((old, there)) = self.requests[i].fixed.get(&role)
@@ -944,7 +917,8 @@ impl<'p> Elab<'p> {
                 Ok((part, h)) => {
                     let position = |x: &PlacementHint| matches!(x, PlacementHint::At { .. } | PlacementHint::Edge { .. });
                     if position(&h) && self.parts[part].hints.iter().any(position) {
-                        self.diags.push(Diag::error("E041", format!("{} already has its place", self.parts[part].path)).at(&p.hint.head.span));
+                        self.diags
+                            .push(Diag::error("E041", format!("{} already has its place", self.parts[part].path)).at(&p.hint.head.span));
                     } else {
                         self.parts[part].hints.push(h);
                     }
@@ -1162,9 +1136,11 @@ impl<'p> Elab<'p> {
                 if ways.is_empty() {
                     let mut all: Vec<String> = f.maps.iter().map(names).collect();
                     all.dedup();
-                    return Diag::error("E060", format!("{} cannot use the requested pins", show(request)))
-                        .at(at(request))
-                        .help(format!("{} exists on {}", r.interface.name(), all.join(", ")));
+                    return Diag::error("E060", format!("{} cannot use the requested pins", show(request))).at(at(request)).help(format!(
+                        "{} exists on {}",
+                        r.interface.name(),
+                        all.join(", ")
+                    ));
                 }
                 let in_the_way: Vec<String> =
                     blocked.iter().map(|(p, s)| format!("{} is wired in line {}", def.pins[*p].name, s.line)).collect();
@@ -1226,17 +1202,13 @@ fn bind_module(m: &ModuleDef, args: &[Arg], at: &Span) -> Result<Row, Diag> {
         })?;
         let v = match p.unit {
             Some(u) => ParamValue::Num(Quantity::new(quantity(a, u)?, u)),
-            None => ParamValue::Text(
-                a.word().or(a.str()).ok_or_else(|| wrong(a, "a word or a string"))?.to_string(),
-            ),
+            None => ParamValue::Text(a.word().or(a.str()).ok_or_else(|| wrong(a, "a word or a string"))?.to_string()),
         };
         row.insert(p.name.clone(), v);
     }
     for p in &m.params {
         if !row.contains_key(&p.name) {
-            let v = p.default.clone().ok_or_else(|| {
-                Diag::error("E031", format!("module {} needs `{}`", m.name, p.name)).at(at)
-            })?;
+            let v = p.default.clone().ok_or_else(|| Diag::error("E031", format!("module {} needs `{}`", m.name, p.name)).at(at))?;
             row.insert(p.name.clone(), v);
         }
     }

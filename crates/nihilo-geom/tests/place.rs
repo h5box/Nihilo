@@ -30,7 +30,8 @@ const PARTS: &str = "
 
 fn device(board: &str) -> Design {
     let uses = "connector/usb-c, connector/header, display/oled-096, mcu/ch32v003, led/indicator, switch/ts1187a, sounder/mlt8530";
-    let source = format!("use {uses}\ndevice T {{ {PARTS}\nboard {{ size 50mm x 38mm; corner 3mm; screws \"M2.5\" inset 3.5mm; {board} }} }}");
+    let source =
+        format!("use {uses}\ndevice T {{ {PARTS}\nboard {{ size 50mm x 38mm; corner 3mm; screws \"M2.5\" inset 3.5mm; {board} }} }}");
     let mut project = Project::detached();
     project.overlay.insert("hw/main.nhl".into(), source);
     let c = compile(&project);
@@ -116,9 +117,12 @@ fn what_stands_in_the_way() {
 
 #[test]
 fn hints_are_measured() {
-    let d = device("place led at 10mm 20mm rot 90deg; place r near led within 1mm; place buzzer.bz away mcu 10mm; place link edge right; place sw bottom");
+    let d = device(
+        "place led at 10mm 20mm rot 90deg; place r near led within 1mm; place buzzer.bz away mcu 10mm; place link edge right; place sw bottom",
+    );
     let part = |path: &str| d.part_by_path(path).unwrap();
-    let mut layout = Layout { placements: d.real_parts().map(|(id, p)| put(&d, &p.path, 25.0 + id as f64, 18.0, 0.0)).collect(), ..Default::default() };
+    let mut layout =
+        Layout { placements: d.real_parts().map(|(id, p)| put(&d, &p.path, 25.0 + id as f64, 18.0, 0.0)).collect(), ..Default::default() };
     let missed = |layout: &Layout, path: &str| {
         let id = d.part_by_path(path).unwrap();
         misses(&d, layout).into_iter().find(|m| m.0 == id).map_or(0.0, |m| m.2)

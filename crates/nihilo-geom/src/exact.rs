@@ -192,9 +192,7 @@ impl Carrier {
     fn same(&self, o: &Carrier) -> bool {
         const NEAR: f64 = 1e-7;
         match (self, o) {
-            (Carrier::Circle(a), Carrier::Circle(b)) => {
-                length(sub(a.centre, b.centre)) < NEAR && (a.radius - b.radius).abs() < NEAR
-            }
+            (Carrier::Circle(a), Carrier::Circle(b)) => length(sub(a.centre, b.centre)) < NEAR && (a.radius - b.radius).abs() < NEAR,
             (Carrier::Line { through: p, along: d }, Carrier::Line { through: q, along: e }) => {
                 cross(*d, *e).abs() < 1e-9 && cross(sub(*q, *p), *d).abs() < NEAR
             }
@@ -276,9 +274,8 @@ fn combine(a: &[Area], b: &[Area], rule: OverlayRule) -> Vec<Area> {
     };
     let mut out = Vec::new();
     for shape in overlay.build_vector_shapes(rule, FillRule::NonZero) {
-        let mut rings = shape.into_iter().map(|r| {
-            ring(r.into_iter().map(|e| (from_grid(e.a), from_grid(e.b), e.data.0 as usize)).collect())
-        });
+        let mut rings =
+            shape.into_iter().map(|r| ring(r.into_iter().map(|e| (from_grid(e.a), from_grid(e.b), e.data.0 as usize)).collect()));
         let outer = rings.next().unwrap_or_default();
         if !outer.is_empty() {
             out.push(Area { outer, holes: rings.filter(|r| !r.is_empty()).collect() });

@@ -306,8 +306,7 @@ impl ElementKind {
     pub fn param_unit(self, param: &str) -> crate::Unit {
         use crate::Unit::*;
         match param {
-            "ohms" | "esr" | "dcr" | "rs" | "rds" | "rbv" | "body_rs" | "dropout_ohms" | "out_ohms" | "ron"
-            | "roff" => Ohm,
+            "ohms" | "esr" | "dcr" | "rs" | "rds" | "rbv" | "body_rs" | "dropout_ohms" | "out_ohms" | "ron" | "roff" => Ohm,
             "farads" | "cj" | "cgs" | "cgd" | "cds" => Farad,
             "henries" => Henry,
             "volts" | "bv" | "vto" | "dropout_volts" | "en_volts" | "volts_min" | "v_half" | "tc_v" => Volt,
@@ -590,14 +589,7 @@ pub struct Limits {
 
 impl Default for Limits {
     fn default() -> Self {
-        Limits {
-            quantity: 5,
-            cost_usd: None,
-            ambient_c: Range::new(0.0, 40.0),
-            supply_amps: None,
-            size_mm: None,
-            board_c: None,
-        }
+        Limits { quantity: 5, cost_usd: None, ambient_c: Range::new(0.0, 40.0), supply_amps: None, size_mm: None, board_c: None }
     }
 }
 

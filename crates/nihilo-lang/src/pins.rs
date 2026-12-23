@@ -183,9 +183,10 @@ impl<'a> Search<'a> {
             }
             return true;
         };
-        let twin = depth.checked_sub(1).map(|k| hard[k]).filter(|&j| {
-            self.requests[j].interface == self.requests[i].interface && options[j] == options[i]
-        });
+        let twin = depth
+            .checked_sub(1)
+            .map(|k| hard[k])
+            .filter(|&j| self.requests[j].interface == self.requests[i].interface && options[j] == options[i]);
         let pwm = self.requests[i].interface == Interface::Pwm;
         for &c in &options[i] {
             // Swapping two equal requests gives nothing new.
@@ -296,10 +297,7 @@ mod tests {
                 FunctionDef {
                     interface: Interface::I2c,
                     roles: vec!["sda".into(), "scl".into()],
-                    maps: vec![
-                        map(&[0, 1], "I2C1", None, Some(("I2C1", 0))),
-                        map(&[2, 3], "I2C1", None, Some(("I2C1", 1))),
-                    ],
+                    maps: vec![map(&[0, 1], "I2C1", None, Some(("I2C1", 0))), map(&[2, 3], "I2C1", None, Some(("I2C1", 1)))],
                 },
                 FunctionDef {
                     interface: Interface::Pwm,
@@ -439,7 +437,9 @@ mod tests {
                     .collect();
                 if (0..pick.len()).all(|i| (0..i).all(|j| compatible(pick[i], pick[j]))) {
                     let moved = pick.iter().zip(&rs).filter(|(m, r)| r.locked.as_ref().is_some_and(|l| *l != m.pins)).count();
-                    let shares = |i: usize, j: usize| rs[i].interface == Interface::Pwm && rs[j].interface == Interface::Pwm && pick[i].peripheral == pick[j].peripheral;
+                    let shares = |i: usize, j: usize| {
+                        rs[i].interface == Interface::Pwm && rs[j].interface == Interface::Pwm && pick[i].peripheral == pick[j].peripheral
+                    };
                     let shared = (0..pick.len()).map(|i| (0..i).filter(|&j| shares(i, j)).count()).sum();
                     best = Some(best.map_or((moved, shared), |b| b.min((moved, shared))));
                 }

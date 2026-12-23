@@ -101,14 +101,22 @@ fn power() {
     // Even without a supply pin: somebody forgot to wire this net.
     assert_eq!(with("net V2 2.5V\nV2 -- r: Res(10k) -- GND"), ["C006"]);
     assert_eq!(with("m: Gate\nm.VCC -- VIN\nm.GND -- GND\nm.EN -- VIN\nm.A -- GND"), ["C004"]);
-    assert_eq!(with("net V1 1.5V\nm: Gate\nm.VCC -- V1\nm.GND -- GND\nm.EN -- V1\nm.A -- GND\nr: Res(1k)\nj2: Jack { edge right }\nj2.P -- VIN\nj2.N -- V1\nr.A -- V1\nr.B -- GND"), ["C003"]);
+    assert_eq!(
+        with(
+            "net V1 1.5V\nm: Gate\nm.VCC -- V1\nm.GND -- GND\nm.EN -- V1\nm.A -- GND\nr: Res(1k)\nj2: Jack { edge right }\nj2.P -- VIN\nj2.N -- V1\nr.A -- V1\nr.B -- GND"
+        ),
+        ["C003"]
+    );
 }
 
 #[test]
 fn signals() {
     assert_eq!(with("g2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\ng2.A -- V3\ng.Y -- g2.Y"), ["C007"]);
     assert_eq!(with("g.Y -- V3"), ["C008"]);
-    assert_eq!(with("g2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\nnet LOOSE\ng2.A -- LOOSE\nLOOSE -- c: Cap(100nF) -- GND"), ["C011"]);
+    assert_eq!(
+        with("g2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\nnet LOOSE\ng2.A -- LOOSE\nLOOSE -- c: Cap(100nF) -- GND"),
+        ["C011"]
+    );
     assert_eq!(without("g.A -- ra: Res(10k) -- V3"), ["C011"]);
 }
 
@@ -173,7 +181,9 @@ fn commerce_and_space() {
 
 #[test]
 fn enclosure() {
-    let shell = |board: &str, shell: &str| codes(&format!("{} {shell} }}", changed("test-points none;", board).trim_end().strip_suffix('}').unwrap()));
+    let shell = |board: &str, shell: &str| {
+        codes(&format!("{} {shell} }}", changed("test-points none;", board).trim_end().strip_suffix('}').unwrap()))
+    };
     let screws = "test-points none; screws \"M2.5\" inset 3.5mm;";
     assert_eq!(shell(screws, "enclosure { }"), [""; 0]);
     assert_eq!(shell(screws, "enclosure { }\nlimits { size 41mm x 60mm x 60mm }"), ["C032"]);
@@ -191,7 +201,8 @@ fn fixed_places() {
     assert_eq!(at("place g at 20mm 20mm; place reg at 19mm 20mm; place reg bottom"), [""; 0]);
     assert_eq!(at("place g at 4mm 36mm"), ["C035"]);
     assert_eq!(at("place g at 39mm 20mm"), ["C035"]);
-    let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ place g at 20mm 20mm; place reg at 19mm 20mm }} }}"));
+    let found =
+        check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ place g at 20mm 20mm; place reg at 19mm 20mm }} }}"));
     let d = &found.0[0];
     assert_eq!(d.message, "g and reg need the same place on the board");
     assert_eq!(d.data["reg"]["x0"], 18.25);

@@ -152,10 +152,9 @@ impl Add {
         {
             // A link in a chain has no place of its own.
             let args = if p.params.iter().any(|x| x.default.is_none()) { "(..)" } else { "" };
-            added.open.push(format!(
-                "a chain through it, from {} to {}: .. -- x: {chosen}{args} -- ..",
-                p.def.pins[a].name, p.def.pins[b].name
-            ));
+            added
+                .open
+                .push(format!("a chain through it, from {} to {}: .. -- x: {chosen}{args} -- ..", p.def.pins[a].name, p.def.pins[b].name));
             return Ok(added);
         }
 
@@ -179,7 +178,11 @@ impl Add {
         let harness = matches!(what, What::Part(p) if p.def.is_virtual());
         let mut wrote = vec![format!("{name}: {chosen}")];
         wrote.extend(lines);
-        if harness { source.harness(&wrote) } else { source.statements(&wrote) }
+        if harness {
+            source.harness(&wrote)
+        } else {
+            source.statements(&wrote)
+        }
         added.wrote = nets.into_iter().chain(wrote).collect();
         added.open = open;
         added.name = Some(name);

@@ -31,11 +31,8 @@ fn unconnected(f: &Facts, out: &mut Diags) {
                         .about(name)
                         .help(format!("{} does not work without it", def.name)),
                 ),
-                (PinKind::NoConnect, Some(n)) => out.push(
-                    f.about(Diag::error("C001", format!("{name} must stay unconnected")), id)
-                        .about(name)
-                        .about(&f.d.nets[*n].name),
-                ),
+                (PinKind::NoConnect, Some(n)) => out
+                    .push(f.about(Diag::error("C001", format!("{name} must stay unconnected")), id).about(name).about(&f.d.nets[*n].name)),
                 (PinKind::Input, None) if pin.pull_ohms.is_none() => out.push(
                     f.about(Diag::error("C011", format!("input {name} floats: it is wired to nothing")), id)
                         .about(name)
@@ -80,13 +77,10 @@ fn voltages(f: &Facts, out: &mut Diags) {
                 continue;
             };
             let show = |x| format_si(x, Unit::Volt);
-            let ceiling = [
-                def.absolute.map(|a| a.max),
-                def.absolute_over_supply.and_then(|o| Some(o + f.cell_volts(*r)?)),
-            ]
-            .into_iter()
-            .flatten()
-            .fold(f64::INFINITY, f64::min);
+            let ceiling = [def.absolute.map(|a| a.max), def.absolute_over_supply.and_then(|o| Some(o + f.cell_volts(*r)?))]
+                .into_iter()
+                .flatten()
+                .fold(f64::INFINITY, f64::min);
             if v > ceiling || def.absolute.is_some_and(|a| v < a.min) {
                 out.push(
                     f.about(Diag::error("C004", format!("{} on {name} destroys it", show(v))), r.part)

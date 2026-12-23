@@ -68,7 +68,10 @@ fn part_type(e: &mut Elab, wanted: &Added) -> Option<Rc<PartTemplate>> {
             None if pins.is_empty() => "a pin".into(),
             None => format!("the pins {}", pins.join(", ")),
         };
-        e.diags.push(Diag::error("E023", format!("{name} in the package {package} needs {must}, because inference uses it")).at_opt(t.def.span.as_ref()));
+        e.diags.push(
+            Diag::error("E023", format!("{name} in the package {package} needs {must}, because inference uses it"))
+                .at_opt(t.def.span.as_ref()),
+        );
         return None;
     }
     Some(t)
@@ -171,7 +174,8 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
                         && ends.contains(&Some(ground))
                 })
                 .collect();
-            let is_here = |h: &PlacementHint| matches!(h, PlacementHint::Near { part: p, pin: q, .. } if *p == part && q.is_none_or(|q| q == pin));
+            let is_here =
+                |h: &PlacementHint| matches!(h, PlacementHint::Near { part: p, pin: q, .. } if *p == part && q.is_none_or(|q| q == pin));
             let provided = candidates.iter().copied().find(|&c| e.parts[c].hints.iter().any(is_here));
             if let Some(c) = provided {
                 // It serves this pin, so it keeps the distance the pin asks for.
@@ -326,11 +330,7 @@ fn i2c_pullups(e: &mut Elab, notes: &mut Vec<Diag>) {
                 })
                 .collect()
         };
-        let clocks: Vec<f64> = if slowest < I2C_HERTZ[1] {
-            vec![slowest]
-        } else {
-            I2C_HERTZ.iter().map(|h| h.min(slowest)).collect()
-        };
+        let clocks: Vec<f64> = if slowest < I2C_HERTZ[1] { vec![slowest] } else { I2C_HERTZ.iter().map(|h| h.min(slowest)).collect() };
         let plans: Vec<(f64, Vec<Wire>)> = clocks.iter().map(|&h| (h, plan(h))).collect();
         let works = |w: &Wire| !matches!(w.add, Some(None));
         let best = plans.iter().position(|(_, p)| p.iter().all(works));
@@ -354,15 +354,15 @@ fn i2c_pullups(e: &mut Elab, notes: &mut Vec<Diag>) {
             let path = format!("{label}.r_{role}");
             let t = terminal_on(&g, *net);
             add_passive(e, res.clone(), path.clone(), ohms, (t, terminal_on(&g, supply)), (mcu, None, 15.0), "I002");
-            notes.push(
-                Diag::note("I002", format!("added a {} pull-up on {label}.{role}", show(ohms))).at(&span).about(path).help(format!(
+            notes.push(Diag::note("I002", format!("added a {} pull-up on {label}.{role}", show(ohms))).at(&span).about(path).help(
+                format!(
                     "{} of bus capacitance at {} allows {}..{}",
                     format_si(w.farads, Unit::Farad),
                     format_si(*hertz, Unit::Hertz),
                     show(low),
                     show(high)
-                )),
-            );
+                ),
+            ));
         }
     }
 }
@@ -377,7 +377,13 @@ fn bus_supply(e: &Elab, g: &Groups, net: usize) -> Result<Option<usize>, String>
         }
         let Some(supply) = supply_net(e, g, p, pin) else { continue };
         let Some(v) = g.nets[supply].volts else { continue };
-        cells.push((supply, v, needs_for_high(&def.pins[pin], v), survives(e, g, p, pin), format!("{}.{}", e.parts[p].path, def.pins[pin].name)));
+        cells.push((
+            supply,
+            v,
+            needs_for_high(&def.pins[pin], v),
+            survives(e, g, p, pin),
+            format!("{}.{}", e.parts[p].path, def.pins[pin].name),
+        ));
     }
     let mut supplies: Vec<(f64, usize)> = cells.iter().map(|c| (c.1, c.0)).collect();
     supplies.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -523,13 +529,10 @@ fn level_shift(e: &mut Elab, notes: &mut Vec<Diag>) {
                 format!("{owner}.{} survives only {}", p.name, format_si(limit, Unit::Volt))
             };
             notes.push(
-                Diag::note(
-                    "I004",
-                    format!("added a level shifter between {} and {owner}.{}", e.parts[driver].path, p.name),
-                )
-                .at(&at)
-                .about(path)
-                .help(format!("{why}, but {} drives {}", e.parts[driver].path, format_si(high, Unit::Volt))),
+                Diag::note("I004", format!("added a level shifter between {} and {owner}.{}", e.parts[driver].path, p.name))
+                    .at(&at)
+                    .about(path)
+                    .help(format!("{why}, but {} drives {}", e.parts[driver].path, format_si(high, Unit::Volt))),
             );
         }
     }
@@ -550,10 +553,8 @@ fn test_points(e: &mut Elab, notes: &mut Vec<Diag>) {
     for part in 0..e.parts.len() {
         for need in &e.parts[part].template.def.needs {
             if let Need::Access { pin } = *need {
-                let name = g.of_pin(e, part, pin).map_or_else(
-                    || e.parts[part].template.def.pins[pin].name.clone(),
-                    |n| g.nets[n].name.clone(),
-                );
+                let name =
+                    g.of_pin(e, part, pin).map_or_else(|| e.parts[part].template.def.pins[pin].name.clone(), |n| g.nets[n].name.clone());
                 wanted.push((name, e.pin_terminal(part, pin), e.parts[part].at.clone(), "the factory programs the chip here"));
             }
         }
@@ -576,8 +577,7 @@ fn test_points(e: &mut Elab, notes: &mut Vec<Diag>) {
                 // A round contact, that is: the slots of a metal shell are not one.
                 let round = |x: &Pad| x.kind == PadKind::Tht && x.drill.is_some_and(|(a, b)| a == b);
                 let contact = |f: &Footprint| f.pads.iter().any(|x| round(x) && def.pins[pin].pads.contains(&x.num));
-                def.class == PartClass::TestPoint
-                    || (def.class == PartClass::Connector && def.footprints.first().is_some_and(contact))
+                def.class == PartClass::TestPoint || (def.class == PartClass::Connector && def.footprints.first().is_some_and(contact))
             })
         });
         let path = format!("tp.{}", name.to_lowercase().replace('.', "_"));

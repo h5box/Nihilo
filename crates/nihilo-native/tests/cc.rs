@@ -48,7 +48,8 @@ fn unused_macros_cost_nothing() {
 #[test]
 fn errors_and_warnings_point_at_the_source() {
     let cc = Cc::new(&cache("cc-errors")).unwrap();
-    let files = [("fw/bad.c", "int f(void) {\n    return x;\n}\n"), ("fw/odd.c", "int g(int a) {\n    int unused = a;\n    return 1;\n}\n")];
+    let files =
+        [("fw/bad.c", "int f(void) {\n    return x;\n}\n"), ("fw/odd.c", "int g(int a) {\n    int unused = a;\n    return 1;\n}\n")];
     let src = cc.directory(files).unwrap();
     let units = files.map(|(f, _)| (src.join(f), HOST_FLAGS.to_vec()));
     let d = cc.objects(&units, Key::Path).unwrap_err();

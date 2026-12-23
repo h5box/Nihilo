@@ -107,10 +107,7 @@ impl<'a> Facts<'a> {
 
     /// Resistors from this net to other nets: `(part, ohms, other net)`.
     pub fn resistors(&self, net: NetId) -> impl Iterator<Item = (PartId, f64, NetId)> + '_ {
-        self.ways(net)
-            .into_iter()
-            .filter(|w| w.element.kind == ElementKind::Resistor)
-            .map(|w| (w.part, w.element.params["ohms"], w.to))
+        self.ways(net).into_iter().filter(|w| w.element.kind == ElementKind::Resistor).map(|w| (w.part, w.element.params["ohms"], w.to))
     }
 
     /// Highest level this net can take, with the pin or part that puts it there.

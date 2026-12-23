@@ -189,12 +189,7 @@ fn resistor(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
     };
     let (Some(v), Some(max)) = (across(firm(a), firm(b)), f.d.def(id).ratings.watts) else { return };
     let watts = v * v / e.params["ohms"];
-    let text = format!(
-        "{} may dissipate {}, its rating is {}",
-        f.path(id),
-        format_si(watts, Unit::Watt),
-        format_si(max, Unit::Watt)
-    );
+    let text = format!("{} may dissipate {}, its rating is {}", f.path(id), format_si(watts, Unit::Watt), format_si(max, Unit::Watt));
     if watts > max {
         out.push(f.about(Diag::error("C022", text).help("use a larger package or a higher value"), id));
     } else if watts > 0.7 * max {
@@ -226,18 +221,34 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
     let dropout = e.params["dropout_volts"] + e.params["dropout_ohms"] * load;
     if headroom < e.params["dropout_volts"] || headroom <= 0.0 {
         out.push(f.about(
-            Diag::error("C024", format!("{} cannot make {} from {}: it needs {} more", f.path(id), volts(vo), volts(vi), volts(e.params["dropout_volts"]))),
+            Diag::error(
+                "C024",
+                format!("{} cannot make {} from {}: it needs {} more", f.path(id), volts(vo), volts(vi), volts(e.params["dropout_volts"])),
+            ),
             id,
         ));
     } else if headroom < dropout {
-        let text = format!("{} may not hold {}: at {} it needs {} more than that, and gets {}", f.path(id), volts(vo), amps(load), volts(dropout), volts(headroom));
+        let text = format!(
+            "{} may not hold {}: at {} it needs {} more than that, and gets {}",
+            f.path(id),
+            volts(vo),
+            amps(load),
+            volts(dropout),
+            volts(headroom)
+        );
         out.push(f.about(Diag::warning("C024", text), id));
     }
     let set = e.params["volts"];
     if (set - vo).abs() > 0.03 * vo {
         out.push(
-            f.about(Diag::error("C024", format!("{} delivers {}, but {} is declared as {}", f.path(id), volts(set), f.d.nets[output].name, volts(vo))), id)
-                .about(&f.d.nets[output].name),
+            f.about(
+                Diag::error(
+                    "C024",
+                    format!("{} delivers {}, but {} is declared as {}", f.path(id), volts(set), f.d.nets[output].name, volts(vo)),
+                ),
+                id,
+            )
+            .about(&f.d.nets[output].name),
         );
     }
     if load > e.params["limit"] {
@@ -249,7 +260,12 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
         let watts = headroom.max(0.0) * load + vi * e.params["iq"];
         let hot = f.d.limits.ambient_c.max + watts * theta;
         if hot > junction.max {
-            let text = format!("{} would reach {hot:.0} °C if all of {} went through it; its limit is {:.0} °C", f.path(id), amps(load), junction.max);
+            let text = format!(
+                "{} would reach {hot:.0} °C if all of {} went through it; its limit is {:.0} °C",
+                f.path(id),
+                amps(load),
+                junction.max
+            );
             out.push(
                 f.about(Diag::warning("C025", text), id)
                     .help("simulate the worst case and read its real temperature; if it is too high, lower the input voltage or the load"),

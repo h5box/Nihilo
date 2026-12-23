@@ -55,8 +55,8 @@ int bench_edges(const bench *b, const bench_edge **list);
 int bench_i2c_write(bench *b, int port, const uint8_t *bytes, int n, bool stop);
 int bench_i2c_read(bench *b, int port, uint8_t *bytes, int n);
 
-const char *bench_said(const bench *b);     /* bytes given to nh_console() */
-const char *bench_log(const bench *b);      /* notes and faults, one per line */
+const char *bench_said(const bench *b); /* bytes given to nh_console() */
+const char *bench_log(const bench *b);  /* notes and faults, one per line */
 int bench_faults(const bench *b);
 
 /* Ends the test program with a message when `ok` is false. */

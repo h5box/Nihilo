@@ -64,13 +64,8 @@ fn chain_wires_through_a_resistor() {
 
 #[test]
 fn every_datasheet_need_is_met_once() {
-    let d = design(&device(&format!(
-        "{MCU} env: Probe\nV3 -- env.VDD\nGND -- env.VSS\nmcu.i2c(bus) -- env.i2c"
-    )));
-    assert_eq!(
-        paths(&d),
-        ["bus.r_scl", "bus.r_sda", "env", "env.c_vdd", "mcu", "mcu.c_vdd", "tp.gnd", "tp.p3", "tp.v3"]
-    );
+    let d = design(&device(&format!("{MCU} env: Probe\nV3 -- env.VDD\nGND -- env.VSS\nmcu.i2c(bus) -- env.i2c")));
+    assert_eq!(paths(&d), ["bus.r_scl", "bus.r_sda", "env", "env.c_vdd", "mcu", "mcu.c_vdd", "tp.gnd", "tp.p3", "tp.v3"]);
     // Capacitors on a 3.3 V rail get at least 6.6 V parts.
     assert_eq!(d.parts[d.part_by_path("env.c_vdd").unwrap()].source.mpn, "C-100N-16");
     // Two pins of 5 pF and four pads of 2 pF at 400 kHz allow up to 19.7 k;
@@ -99,9 +94,7 @@ fn explicit_parts_suppress_inference() {
 
 #[test]
 fn level_shifter_appears_between_domains() {
-    let d = design(&device(&format!(
-        "{MCU} s: Strip\nV5 -- s.VDD\nGND -- s.VSS\nmcu.out(data) -- r: Res(1k) -- s.DIN"
-    )));
+    let d = design(&device(&format!("{MCU} s: Strip\nV5 -- s.VDD\nGND -- s.VSS\nmcu.out(data) -- r: Res(1k) -- s.DIN")));
     let u = d.part_by_path("s.shift_din").expect("shifter");
     let s = d.part_by_path("s").unwrap();
     let r = d.part_by_path("r").unwrap();
@@ -110,9 +103,7 @@ fn level_shifter_appears_between_domains() {
     assert_ne!(d.net_of(u, "A"), d.net_of(u, "Y"));
     assert_eq!(d.net_of(u, "VCC"), d.net_by_name("V5"));
     // At 3.3 V the strip would not need one.
-    let d = design(&device(&format!(
-        "{MCU} s: Strip\nV3 -- s.VDD\nGND -- s.VSS\nmcu.out(data) -- s.DIN"
-    )));
+    let d = design(&device(&format!("{MCU} s: Strip\nV3 -- s.VDD\nGND -- s.VSS\nmcu.out(data) -- s.DIN")));
     assert!(d.part_by_path("s.shift_din").is_none());
 }
 
@@ -234,10 +225,7 @@ fn places_and_texts_may_name_what_inference_adds() {
     let texts: Vec<(&str, &TextPlace)> = d.board.texts.iter().map(|t| (t.text.as_str(), &t.place)).collect();
     assert_eq!(
         texts,
-        [
-            ("3V3", &TextPlace::Near { part: tp, pin: None }),
-            ("rev A", &TextPlace::At { x_mm: 10.0, y_mm: 2.0, rot_deg: 90.0 })
-        ]
+        [("3V3", &TextPlace::Near { part: tp, pin: None }), ("rev A", &TextPlace::At { x_mm: 10.0, y_mm: 2.0, rot_deg: 90.0 })]
     );
     let e = error(&device(&format!("{MCU} board {{ place mcu.c_vd bottom }}")), "E040");
     assert!(e.contains("did you mean `mcu.c_vdd`?"), "{e}");
@@ -299,7 +287,9 @@ fn a_divider_counts_as_a_weaker_driver() {
 #[test]
 fn scenarios_stay_within_their_limits() {
     let source = |line: &str| {
-        let wires = format!("{MCU} e: Probe\ne.VDD -- V3\ne.VSS -- GND\nmcu.i2c(bus) -- e.i2c\nmcu.out(led) -- r: Res(1k) -- GND\nharness {{ term: Terminal }}");
+        let wires = format!(
+            "{MCU} e: Probe\ne.VDD -- V3\ne.VSS -- GND\nmcu.i2c(bus) -- e.i2c\nmcu.out(led) -- r: Res(1k) -- GND\nharness {{ term: Terminal }}"
+        );
         format!("{}scenario s for 2s {{\n{line}\n}}\n", device(&wires))
     };
     assert!(design(&source("at 1s set e.temperature 80C")).scenarios[0].steps.len() == 1);

@@ -348,33 +348,72 @@ pub struct TestStep {
 pub enum TestAction {
     /// Resistance between two nets of the unpowered board: `to` is held at 0 V,
     /// `from` is fed from 0.2 V behind 1 kOhm, too little for any junction.
-    MeasureOhms { from: NetId, to: NetId, min: f64, max: f64 },
+    MeasureOhms {
+        from: NetId,
+        to: NetId,
+        min: f64,
+        max: f64,
+    },
     /// Feeds a net and ground, and stays on. Fails when it needs more current.
-    Power { net: NetId, volts: f64, limit_amps: f64 },
-    MeasureVolts { net: NetId, min: f64, max: f64 },
-    MeasureSupplyAmps { min: f64, max: f64 },
+    Power {
+        net: NetId,
+        volts: f64,
+        limit_amps: f64,
+    },
+    MeasureVolts {
+        net: NetId,
+        min: f64,
+        max: f64,
+    },
+    MeasureSupplyAmps {
+        min: f64,
+        max: f64,
+    },
     /// Writes the firmware image through the programming probe. Until then the
     /// chip is blank.
-    Flash { net: NetId, image: String, sha256: String },
+    Flash {
+        net: NetId,
+        image: String,
+        sha256: String,
+    },
     /// Waits for text on the board's serial port.
-    Expect { text: String, within_seconds: f64 },
-    Send { text: String },
+    Expect {
+        text: String,
+        within_seconds: f64,
+    },
+    Send {
+        text: String,
+    },
     /// Asks the operator to do or confirm what no probe can: what the simulated
     /// operator does and sees, times counted from the start of the step.
-    Operator { prompt: String, acts: Vec<(f64, Action)>, sees: Vec<Expectation>, seconds: f64 },
+    Operator {
+        prompt: String,
+        acts: Vec<(f64, Action)>,
+        sees: Vec<Expectation>,
+        seconds: f64,
+    },
 }
 
 /// Mistakes of an assembly line, one at a time.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Fault {
-    Missing { part: PartId },
+    Missing {
+        part: PartId,
+    },
     /// Turned by half a turn: a diode, a capacitor with a polarity.
-    Reversed { part: PartId },
+    Reversed {
+        part: PartId,
+    },
     /// No solder.
-    Open { pin: PinRef },
+    Open {
+        pin: PinRef,
+    },
     /// Solder between neighbours.
-    Bridge { a: PinRef, b: PinRef },
+    Bridge {
+        a: PinRef,
+        b: PinRef,
+    },
 }
 
 /// What a test plan is worth: every fault, and the first step it fails at. None:
@@ -471,10 +510,6 @@ pub struct Summary {
 
 impl Summary {
     pub fn of(diags: &crate::Diags) -> Self {
-        Summary {
-            errors: diags.count(Severity::Error),
-            warnings: diags.count(Severity::Warning),
-            notes: diags.count(Severity::Note),
-        }
+        Summary { errors: diags.count(Severity::Error), warnings: diags.count(Severity::Warning), notes: diags.count(Severity::Note) }
     }
 }

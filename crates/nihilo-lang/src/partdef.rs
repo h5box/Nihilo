@@ -2,9 +2,7 @@
 //! instance arguments into a concrete orderable component.
 
 use crate::parser::{Arg, Node as Syntax, Stmt, StmtKind, Value, Word};
-use crate::read::{
-    Args, Words, closest, each_node, interface, listed, lookup, mm, quantity, unit_ok, unknown, wrong,
-};
+use crate::read::{Args, Words, closest, each_node, interface, listed, lookup, mm, quantity, unit_ok, unknown, wrong};
 use crate::registry::Package;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
@@ -88,8 +86,27 @@ pub struct Resolved {
 }
 
 const PART_WORDS: &[&str] = &[
-    "brief", "class", "param", "catalog", "source", "accessory", "cell", "pin", "port", "function", "need", "rating",
-    "stimulus", "model", "behavior", "mcu", "footprint", "body", "opening", "through", "driver",
+    "brief",
+    "class",
+    "param",
+    "catalog",
+    "source",
+    "accessory",
+    "cell",
+    "pin",
+    "port",
+    "function",
+    "need",
+    "rating",
+    "stimulus",
+    "model",
+    "behavior",
+    "mcu",
+    "footprint",
+    "body",
+    "opening",
+    "through",
+    "driver",
 ];
 
 pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, diags: &mut Diags) -> PartTemplate {
@@ -168,9 +185,9 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
                 t.catalog = catalog(file, text).map_err(|e| Diag::error("E023", format!("{file}: {e}")).at(&arg.span))?;
                 catalog_at = Some(arg.span.clone());
             }
-            "source" => each_node(n.block.as_deref().unwrap_or(&[]), "`source`", SOURCE_WORDS, diags, |n, _, _| {
-                source_statement(n, &mut t.source)
-            }),
+            "source" => {
+                each_node(n.block.as_deref().unwrap_or(&[]), "`source`", SOURCE_WORDS, diags, |n, _, _| source_statement(n, &mut t.source))
+            }
             // accessory 2 "pin header 1x4" { mpn ".."; price 0.02USD }
             "accessory" => {
                 let count = if a.peek().and_then(Arg::num).is_some() { a.some("a number of pieces")? } else { 1 };
@@ -196,9 +213,9 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
                 let need = need(&mut a, def)?;
                 def.needs.push(need);
             }
-            "rating" => each_node(n.block.as_deref().unwrap_or(&[]), "`rating`", RATING_WORDS, diags, |n, _, _| {
-                rating(n, &mut def.ratings)
-            }),
+            "rating" => {
+                each_node(n.block.as_deref().unwrap_or(&[]), "`rating`", RATING_WORDS, diags, |n, _, _| rating(n, &mut def.ratings))
+            }
             "stimulus" => {
                 let name = a.word("a stimulus name")?.to_string();
                 let arg = a.next("a default value")?;
@@ -452,8 +469,20 @@ const CLASSES: &Words<PartClass> = &[
 // ------------------------------------------------------------------- pins
 
 const PIN_ATTRS: &[&str] = &[
-    "cell", "supply", "operating", "absolute", "over-supply", "vih", "vil", "drive", "pull", "max", "leakage",
-    "clamp-max", "capacitance", "required",
+    "cell",
+    "supply",
+    "operating",
+    "absolute",
+    "over-supply",
+    "vih",
+    "vil",
+    "drive",
+    "pull",
+    "max",
+    "leakage",
+    "clamp-max",
+    "capacitance",
+    "required",
 ];
 
 const OPENINGS: &Words<OpeningKind> = &[
@@ -482,9 +511,12 @@ const PIN_KINDS: &Words<PinKind> = &[
 fn pin(n: &Syntax, cells: &BTreeMap<String, PinDef>) -> Result<PinDef, Diag> {
     // Everything before the kind word is pads and then the name.
     let pin_kind = |a: &Arg| lookup(PIN_KINDS, a.word()?);
-    let (kind_at, kind) = n.args.iter().enumerate().find_map(|(i, a)| Some((i, pin_kind(a)?))).ok_or_else(|| {
-        Diag::error("E021", "a pin needs a kind").at(&n.head.span).help(format!("one of {}", listed(PIN_KINDS)))
-    })?;
+    let (kind_at, kind) = n
+        .args
+        .iter()
+        .enumerate()
+        .find_map(|(i, a)| Some((i, pin_kind(a)?)))
+        .ok_or_else(|| Diag::error("E021", "a pin needs a kind").at(&n.head.span).help(format!("one of {}", listed(PIN_KINDS))))?;
     if kind_at < 2 {
         return Err(Diag::error("E021", "a pin needs a pad number and a name before its kind")
             .at(&n.head.span)
@@ -514,12 +546,7 @@ fn pin(n: &Syntax, cells: &BTreeMap<String, PinDef>) -> Result<PinDef, Diag> {
     Ok(p)
 }
 
-fn pin_attribute(
-    attr: &str,
-    a: &mut Args,
-    p: &mut PinDef,
-    cells: &BTreeMap<String, PinDef>,
-) -> Result<bool, Diag> {
+fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<String, PinDef>) -> Result<bool, Diag> {
     match attr {
         "cell" => {
             let arg = a.next("a cell name")?;
@@ -665,9 +692,8 @@ fn csv_fields(line: &str) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
-const SOURCE_WORDS: &[&str] = &[
-    "maker", "mpn", "lcsc", "cpl", "price", "lifecycle", "datasheet", "as-of", "basic", "standard-only", "by-hand",
-];
+const SOURCE_WORDS: &[&str] =
+    &["maker", "mpn", "lcsc", "cpl", "price", "lifecycle", "datasheet", "as-of", "basic", "standard-only", "by-hand"];
 
 fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
     let mut a = Args::new(n);
@@ -700,19 +726,15 @@ fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
     Ok(true)
 }
 
-const LIFECYCLES: &Words<Lifecycle> = &[
-    ("active", Lifecycle::Active),
-    ("not-recommended", Lifecycle::NotRecommended),
-    ("obsolete", Lifecycle::Obsolete),
-];
+const LIFECYCLES: &Words<Lifecycle> =
+    &[("active", Lifecycle::Active), ("not-recommended", Lifecycle::NotRecommended), ("obsolete", Lifecycle::Obsolete)];
 
 // ------------------------------------------------------------------- ports, functions, needs
 
 fn port(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Result<PortDef, Diag> {
     let name = a.word("a port name")?.to_string();
     let interface = interface(a.next("an interface")?, "an interface")?;
-    let mut port =
-        PortDef { name, interface, roles: Vec::new(), address: None, max_hertz: None, pullup_ohms: None };
+    let mut port = PortDef { name, interface, roles: Vec::new(), address: None, max_hertz: None, pullup_ohms: None };
     for s in n.block.iter().flatten() {
         let StmtKind::Node(m) = &s.kind else {
             diags.push(Diag::error("E020", "expected `role PIN`").at(&s.span));
@@ -757,8 +779,7 @@ fn function(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Resul
             return Ok(false);
         }
         let mut a = Args::new(m);
-        let pins =
-            roles.iter().map(|r| pin_arg(a.next(&format!("a pin for {r}"))?, &def.pins)).collect::<Result<_, _>>()?;
+        let pins = roles.iter().map(|r| pin_arg(a.next(&format!("a pin for {r}"))?, &def.pins)).collect::<Result<_, _>>()?;
         // Plain GPIO needs no peripheral.
         let peripheral = if a.peek().is_some() { a.word("a peripheral name")?.to_string() } else { String::new() };
         let channel = if a.eat("channel") { Some(a.count("a channel number")?) } else { None };
@@ -805,8 +826,7 @@ fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
 /// What `near` means when nothing else is said.
 pub const NEAR_MM: f64 = 3.0;
 
-const RATING_WORDS: &[&str] =
-    &["watts", "volts", "amps", "peak-amps", "theta-ja", "junction", "ambient", "esd-hbm", "esd-contact"];
+const RATING_WORDS: &[&str] = &["watts", "volts", "amps", "peak-amps", "theta-ja", "junction", "ambient", "esd-hbm", "esd-contact"];
 
 fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
     let mut a = Args::new(n);
@@ -831,8 +851,7 @@ fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
 /// `resistor coil A n1 ohms 16ohm`; a value may be a number, a parameter, a
 /// catalog column or a stimulus. Pin names win over internal node names.
 fn element(n: &Syntax, def: &PartDef) -> Result<ElementTemplate, Diag> {
-    const KINDS: &[&str] =
-        &["resistor", "capacitor", "inductor", "diode", "nmos", "pmos", "ldo", "switch", "supply", "load"];
+    const KINDS: &[&str] = &["resistor", "capacitor", "inductor", "diode", "nmos", "pmos", "ldo", "switch", "supply", "load"];
     let kind = ElementKind::parse(&n.head.text).ok_or_else(|| unknown(&n.head, "`model`", KINDS))?;
     let mut a = Args::new(n);
     let name = a.word("a name for the element")?.to_string();
@@ -881,14 +900,8 @@ fn element(n: &Syntax, def: &PartDef) -> Result<ElementTemplate, Diag> {
 }
 
 fn behavior(n: &Syntax, file: &str, def: &PartDef) -> Result<Behavior, Diag> {
-    let mut b = Behavior {
-        kind: BehaviorKind::Device,
-        file: file.into(),
-        symbol: String::new(),
-        supply: None,
-        supply_on: 0.0,
-        supply_off: 0.0,
-    };
+    let mut b =
+        Behavior { kind: BehaviorKind::Device, file: file.into(), symbol: String::new(), supply: None, supply_on: 0.0, supply_off: 0.0 };
     for s in n.block.iter().flatten() {
         let StmtKind::Node(m) = &s.kind else { return Err(Diag::error("E020", "unexpected statement").at(&s.span)) };
         let mut a = Args::new(m);
@@ -1003,8 +1016,7 @@ fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
                 let (x, y) = (a.mm()?, a.mm()?);
                 let drill = if a.eat("drill") { Some(drill(&mut a)?) } else { None };
                 if (kind == PadKind::Tht) != drill.is_some() {
-                    return Err(Diag::error("E022", "through-hole pads need a drill, surface pads must not have one")
-                        .at(&n.head.span));
+                    return Err(Diag::error("E022", "through-hole pads need a drill, surface pads must not have one").at(&n.head.span));
                 }
                 let paste = kind == PadKind::Smd && !a.eat("no-paste");
                 fp.pads.push(Pad { num, kind, shape, x, y, w, h, drill, paste });
@@ -1099,12 +1111,7 @@ fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
     fp
 }
 
-pub const SIDES: &Words<Side> = &[
-    ("left", Side::Left),
-    ("right", Side::Right),
-    ("top", Side::Top),
-    ("bottom", Side::Bottom),
-];
+pub const SIDES: &Words<Side> = &[("left", Side::Left), ("right", Side::Right), ("top", Side::Top), ("bottom", Side::Bottom)];
 
 fn drill(a: &mut Args) -> Result<(f64, f64), Diag> {
     let w = a.size()?;
@@ -1118,23 +1125,14 @@ fn area(a: &mut Args) -> Result<RectMm, Diag> {
     Ok(RectMm { x0: mm((x - w / 2.0) / 1e3), y0: mm((y - h / 2.0) / 1e3), x1: mm((x + w / 2.0) / 1e3), y1: mm((y + h / 2.0) / 1e3) })
 }
 
-const PAD_SHAPES: &Words<PadShape> = &[
-    ("rect", PadShape::Rect),
-    ("roundrect", PadShape::RoundRect),
-    ("oval", PadShape::Oval),
-    ("circle", PadShape::Circle),
-];
+const PAD_SHAPES: &Words<PadShape> =
+    &[("rect", PadShape::Rect), ("roundrect", PadShape::RoundRect), ("oval", PadShape::Oval), ("circle", PadShape::Circle)];
 
 // ------------------------------------------------------------------- instantiation
 
 impl PartTemplate {
     #[cfg(test)]
-    fn resolve(
-        &self,
-        args: &[Arg],
-        at: &Span,
-        minimums: &BTreeMap<String, f64>,
-    ) -> Result<Resolved, Diag> {
+    fn resolve(&self, args: &[Arg], at: &Span, minimums: &BTreeMap<String, f64>) -> Result<Resolved, Diag> {
         let given = self.bind_args(args, at)?;
         self.resolve_values(given, at, minimums)
     }
@@ -1236,7 +1234,8 @@ impl PartTemplate {
         if !self.catalog.rows.is_empty() {
             // What the catalog does not list is the same for every row, namely
             // what the package says.
-            let unlisted = |p: &&Param| !self.catalog.columns.contains(&p.name) && given.get(&p.name).is_some_and(|v| p.default.as_ref() != Some(v));
+            let unlisted =
+                |p: &&Param| !self.catalog.columns.contains(&p.name) && given.get(&p.name).is_some_and(|v| p.default.as_ref() != Some(v));
             if let Some(p) = self.params.iter().find(unlisted) {
                 let all = p.default.as_ref().map_or(String::new(), |v| format!("; every row counts as {v}"));
                 return Err(Diag::error("E032", format!("{} does not distinguish `{}`{all}", self.catalog.file, p.name))
@@ -1345,8 +1344,7 @@ impl PartTemplate {
     fn elements(&self, env: &Row, at: &Span) -> Result<Vec<Element>, Diag> {
         let mut out = Vec::new();
         for t in &self.elements {
-            let mut params: BTreeMap<String, f64> =
-                t.kind.params().iter().map(|(k, d)| (k.to_string(), d.unwrap_or(0.0))).collect();
+            let mut params: BTreeMap<String, f64> = t.kind.params().iter().map(|(k, d)| (k.to_string(), d.unwrap_or(0.0))).collect();
             let mut bind = BTreeMap::new();
             for (key, expr, span) in &t.params {
                 let v = match expr {

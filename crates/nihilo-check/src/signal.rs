@@ -83,7 +83,10 @@ fn levels(f: &Facts, net: NetId, out: &mut Diags) {
         if reached < vih {
             out.push(
                 f.about(
-                    Diag::error("C009", format!("{name} may not see a high level: {driver} reaches {}, it needs {}", show(reached), show(vih))),
+                    Diag::error(
+                        "C009",
+                        format!("{name} may not see a high level: {driver} reaches {}, it needs {}", show(reached), show(vih)),
+                    ),
                     r.part,
                 )
                 .about(name)
@@ -138,9 +141,12 @@ fn i2c(f: &Facts, b: &Bus, hertz: f64, out: &mut Diags) {
         let Some(a) = f.d.def(*part).ports[*port].address else { continue };
         if let Some(other) = taken.insert(a, *part) {
             out.push(
-                f.about(Diag::error("C012", format!("{} and {} both answer to I2C address 0x{a:02x}", f.path(other), f.path(*part))), *part)
-                    .about(f.path(other))
-                    .help("choose a variant with another address or use a second bus"),
+                f.about(
+                    Diag::error("C012", format!("{} and {} both answer to I2C address 0x{a:02x}", f.path(other), f.path(*part))),
+                    *part,
+                )
+                .about(f.path(other))
+                .help("choose a variant with another address or use a second bus"),
             );
         }
     }

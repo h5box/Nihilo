@@ -207,7 +207,8 @@ mod tests {
         assert!(grown >= exact - 1e-6 && grown < exact + 0.01, "{grown} {exact}");
         assert!((area(&grow(&a, -1.0)) - 64.0).abs() < 1e-3);
         // A neck of 0.4 mm goes, the bodies stay.
-        let dumbbell = union(&[square(0.0, 0.0, 2.0), square(4.0, 0.0, 2.0)], &[vec![(1.0, 0.8), (5.0, 0.8), (5.0, 1.2), (1.0, 1.2)].into()]);
+        let dumbbell =
+            union(&[square(0.0, 0.0, 2.0), square(4.0, 0.0, 2.0)], &[vec![(1.0, 0.8), (5.0, 0.8), (5.0, 1.2), (1.0, 1.2)].into()]);
         assert_eq!(dumbbell.len(), 1);
         assert_eq!(grow(&grow(&dumbbell, -0.25), 0.25).len(), 2);
     }

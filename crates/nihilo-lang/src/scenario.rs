@@ -113,7 +113,9 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                     Some(b) => {
                         a.done()?;
                         for stmt in b {
-                            let StmtKind::Node(m) = &stmt.kind else { return Err(Diag::error("E020", "expected an action").at(&stmt.span)) };
+                            let StmtKind::Node(m) = &stmt.kind else {
+                                return Err(Diag::error("E020", "expected an action").at(&stmt.span));
+                            };
                             s.steps.push(step(at, m, d)?);
                         }
                     }
@@ -161,10 +163,7 @@ fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
         let mut a = Args::new(n);
         let node = a.count("a node number")? as usize;
         let word = a.next("an action")?;
-        let head = crate::parser::Word {
-            text: word.word().ok_or_else(|| wrong(word, "an action"))?.into(),
-            span: word.span.clone(),
-        };
+        let head = crate::parser::Word { text: word.word().ok_or_else(|| wrong(word, "an action"))?.into(), span: word.span.clone() };
         let inner = step(at, &Syntax { head, args: n.args[2..].to_vec(), block: None }, d)?;
         return Ok(Step { node: Some(node), ..inner });
     }

@@ -33,10 +33,7 @@ impl Rect {
     pub fn around(points: impl IntoIterator<Item = Point>) -> Option<Rect> {
         points.into_iter().fold(None, |r, p| {
             let r = r.unwrap_or(Rect { min: p, max: p });
-            Some(Rect {
-                min: (r.min.0.min(p.0), r.min.1.min(p.1)),
-                max: (r.max.0.max(p.0), r.max.1.max(p.1)),
-            })
+            Some(Rect { min: (r.min.0.min(p.0), r.min.1.min(p.1)), max: (r.max.0.max(p.0), r.max.1.max(p.1)) })
         })
     }
     pub fn grown(self, by: f64) -> Rect {

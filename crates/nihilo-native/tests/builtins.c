@@ -18,8 +18,7 @@
 #include "../fw/softfloat.c"
 
 static uint64_t state = 0x9e3779b97f4a7c15;
-static uint64_t dice(void)
-{
+static uint64_t dice(void) {
     state ^= state << 13;
     state ^= state >> 7;
     state ^= state << 17;
@@ -27,40 +26,34 @@ static uint64_t dice(void)
 }
 
 /* Integers of every size, and the corners. */
-static uint64_t integer(void)
-{
+static uint64_t integer(void) {
     uint64_t v = dice() >> (dice() & 63), kind = dice() & 15;
     return kind == 0 ? 0 : kind == 1 ? ~v : kind == 2 ? (uint64_t)1 << (dice() & 63) : kind == 3 ? -v : v;
 }
 
-static double as_double(uint64_t u)
-{
+static double as_double(uint64_t u) {
     double d;
     memcpy(&d, &u, 8);
     return d;
 }
-static uint64_t bits_of(double d)
-{
+static uint64_t bits_of(double d) {
     uint64_t u;
     memcpy(&u, &d, 8);
     return d != d ? 1 : u;
 }
-static float as_float(uint32_t u)
-{
+static float as_float(uint32_t u) {
     float f;
     memcpy(&f, &u, 4);
     return f;
 }
-static uint32_t bits_of_float(float f)
-{
+static uint32_t bits_of_float(float f) {
     uint32_t u;
     memcpy(&u, &f, 4);
     return f != f ? 1 : u;
 }
 
 /* Any pattern, often with exponents close to another one's or at the ends. */
-static uint64_t pattern(uint64_t near)
-{
+static uint64_t pattern(uint64_t near) {
     uint64_t m = dice() >> 12, sign = dice() << 63, e = dice() & 0x7ff, kind = dice() & 15;
     if (kind < 6)
         e = ((near >> 52) + (dice() & 127) - 63) & 0x7ff;
@@ -74,36 +67,31 @@ static uint64_t pattern(uint64_t near)
         m = (m >> 40) << 40;
     return sign | e << 52 | m;
 }
-static uint32_t pattern_float(uint32_t near)
-{
+static uint32_t pattern_float(uint32_t near) {
     uint64_t d = pattern((uint64_t)(near >> 23 & 255) << 52);
     return (uint32_t)(d >> 32 & 0x80000000) | (uint32_t)(d >> 52 & 255) << 23 | (uint32_t)(d >> 29 & 0x7fffff);
 }
 
-static void fail(const char *what, uint64_t a, uint64_t b, uint64_t got, uint64_t want)
-{
+static void fail(const char *what, uint64_t a, uint64_t b, uint64_t got, uint64_t want) {
     printf("%s(%llx, %llx) = %llx, not %llx\n", what, (unsigned long long)a, (unsigned long long)b,
            (unsigned long long)got, (unsigned long long)want);
     exit(1);
 }
-#define SAME(what, a, b, got, want)                                                                    \
-    do {                                                                                               \
-        uint64_t g_ = (uint64_t)(got), w_ = (uint64_t)(want);                                          \
-        if (g_ != w_)                                                                                  \
-            fail(what, (uint64_t)(a), (uint64_t)(b), g_, w_);                                          \
+#define SAME(what, a, b, got, want)                                                                                    \
+    do {                                                                                                               \
+        uint64_t g_ = (uint64_t)(got), w_ = (uint64_t)(want);                                                          \
+        if (g_ != w_)                                                                                                  \
+            fail(what, (uint64_t)(a), (uint64_t)(b), g_, w_);                                                          \
     } while (0)
 
-static int sign_of(int v)
-{
+static int sign_of(int v) {
     return (v > 0) - (v < 0);
 }
-static int order(double a, double b, int nan)
-{
+static int order(double a, double b, int nan) {
     return a != a || b != b ? nan : (a > b) - (a < b);
 }
 
-int main(int argc, char **argv)
-{
+int main(int argc, char **argv) {
     long rounds = argc > 1 ? atol(argv[1]) : 1000000;
     for (long i = 0; i < rounds; i++) {
         uint64_t a = integer(), b = integer();
@@ -175,13 +163,24 @@ int main(int argc, char **argv)
 
         /* Conversions the C standard defines, and the ends of the range. */
         double t = trunc(d);
-        SAME("fixdfsi", u, 0, __fixdfsi(d), d != d ? 0 : t < INT32_MIN ? INT32_MIN : t > INT32_MAX ? INT32_MAX : (int32_t)t);
+        SAME("fixdfsi", u, 0, __fixdfsi(d),
+             d != d          ? 0
+             : t < INT32_MIN ? INT32_MIN
+             : t > INT32_MAX ? INT32_MAX
+                             : (int32_t)t);
         SAME("fixunsdfsi", u, 0, __fixunsdfsi(d), d != d || t < 0 ? 0 : t > UINT32_MAX ? UINT32_MAX : (uint32_t)t);
         SAME("fixdfdi", u, 0, __fixdfdi(d),
-             d != d ? 0 : t < -0x1p63 ? INT64_MIN : t >= 0x1p63 ? INT64_MAX : (int64_t)t);
+             d != d        ? 0
+             : t < -0x1p63 ? INT64_MIN
+             : t >= 0x1p63 ? INT64_MAX
+                           : (int64_t)t);
         SAME("fixunsdfdi", u, 0, __fixunsdfdi(d), d != d || t < 0 ? 0 : t >= 0x1p64 ? UINT64_MAX : (uint64_t)t);
         double w = trunc((double)f);
-        SAME("fixsfsi", p, 0, __fixsfsi(f), f != f ? 0 : w < INT32_MIN ? INT32_MIN : w > INT32_MAX ? INT32_MAX : (int32_t)w);
+        SAME("fixsfsi", p, 0, __fixsfsi(f),
+             f != f          ? 0
+             : w < INT32_MIN ? INT32_MIN
+             : w > INT32_MAX ? INT32_MAX
+                             : (int32_t)w);
         SAME("fixunssfsi", p, 0, __fixunssfsi(f), f != f || w < 0 ? 0 : w > UINT32_MAX ? UINT32_MAX : (uint32_t)w);
     }
 

@@ -56,12 +56,8 @@ struct Server {
 
 /// Serves until standard input ends.
 pub fn serve(dir: PathBuf) {
-    let server = Arc::new(Server {
-        dir,
-        out: Mutex::new(Box::new(std::io::stdout())),
-        running: Mutex::default(),
-        source: Mutex::default(),
-    });
+    let server =
+        Arc::new(Server { dir, out: Mutex::new(Box::new(std::io::stdout())), running: Mutex::default(), source: Mutex::default() });
     let mut initialized = false;
     for line in std::io::stdin().lock().split(b'\n') {
         let Ok(line) = line else { break };
@@ -225,10 +221,7 @@ fn era(params: &Value, initialized: bool) -> Result<Era, Error> {
             Err(Error { data, ..error(UNSUPPORTED_VERSION, "Unsupported protocol version") })
         }
         None if initialized => Ok(Era::Legacy),
-        None => Err(error(
-            INVALID_PARAMS,
-            "`_meta` lacks io.modelcontextprotocol/protocolVersion; older clients begin with `initialize`",
-        )),
+        None => Err(error(INVALID_PARAMS, "`_meta` lacks io.modelcontextprotocol/protocolVersion; older clients begin with `initialize`")),
     }
 }
 

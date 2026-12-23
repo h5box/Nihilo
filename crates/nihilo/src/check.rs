@@ -74,9 +74,7 @@ pub fn checked(project: &Project) -> (Compiled, Diags) {
 }
 
 pub fn save_lock(project: &Project) -> Result<(), Diags> {
-    project
-        .save_lock()
-        .map_err(|e| Diags(vec![Diag::error("T001", format!("cannot write {}: {e}", nihilo_lang::LOCK_FILE))]))
+    project.save_lock().map_err(|e| Diags(vec![Diag::error("T001", format!("cannot write {}: {e}", nihilo_lang::LOCK_FILE))]))
 }
 
 /// `sentinel 0.1.0: 34 parts, 21 nets, parts cost 4.87 USD at 100 pieces`

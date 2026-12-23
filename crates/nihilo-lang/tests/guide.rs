@@ -55,7 +55,11 @@ fn the_packages_compile() {
     let parts = [
         part("Coil", two, &format!("{}\n{small}", example("resistor coil P m"))),
         part("Socket", "pin A4 VBUS passive\npin S1 SHELL passive", socket),
-        part("Chip", "cell io { vih 2V; vil 0.8V }\npin 1 PD2 bidir cell io\npin 2 PC6 bidir cell io", &format!("{}\n{small}", example("function pwm out"))),
+        part(
+            "Chip",
+            "cell io { vih 2V; vil 0.8V }\npin 1 PD2 bidir cell io\npin 2 PC6 bidir cell io",
+            &format!("{}\n{small}", example("function pwm out")),
+        ),
     ];
     project.registry.insert(package("my/parts", &format!("package \"1.0.0\"\n{}", parts.concat()), &[]));
     for path in ["my/sensor", "my/supply", "my/parts"] {

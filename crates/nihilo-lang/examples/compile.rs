@@ -15,7 +15,14 @@ fn main() {
         Some("--json") => println!("{}", serde_json::to_string_pretty(d).unwrap()),
         Some("--netlist") => {
             for (id, p) in d.parts.iter().enumerate() {
-                println!("{:5} {:18} {:12} {:9} {}", p.refdes, p.path, d.def(id).name, p.value.map(|v| v.to_string()).unwrap_or_default(), p.source.mpn);
+                println!(
+                    "{:5} {:18} {:12} {:9} {}",
+                    p.refdes,
+                    p.path,
+                    d.def(id).name,
+                    p.value.map(|v| v.to_string()).unwrap_or_default(),
+                    p.source.mpn
+                );
             }
             for n in &d.nets {
                 let pins: Vec<String> = n.pins.iter().map(|r| d.pin_path(*r)).collect();
