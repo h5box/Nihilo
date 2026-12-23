@@ -113,8 +113,10 @@
 #define ALWAYS 1e30
 /* Below that a supply, V, gives an input nothing to compare with. */
 #define DEAD_VOLTS 0.1
-/* A part or a regulator that goes on and off so many times within so many ticks finds
- * no rest. Real ones need microseconds to start. */
+/* Ticks for which a part stays off at least when it has lost its supply. Real ones keep
+ * themselves in reset for longer. */
+#define PAUSE ((nh_time)10000000)
+/* A regulator that goes on and off so many times within so many ticks finds no rest. */
 #define RESTLESS 1000
 #define RESTLESS_TIME ((nh_time)100000)
 
@@ -159,6 +161,7 @@ typedef struct cluster_state {
     int guards;                 /* protections that conduct */
     double lowest, highest;     /* closed form: V between which none has to start */
     bool closed, rest, stale;
+    bool even;     /* the step solved ahead goes over a rest: its end shows the mean of it */
     bool joined;   /* takes its steps together with the supply cluster */
     int loose;     /* steps since it answered the supplies strongly */
     int shy, wait; /* joining failed: plans of the supplies until it tries again */
@@ -285,7 +288,7 @@ typedef struct pin_state {
 typedef struct watch_state {
     double up, down; /* levels, V */
     nh_time cross;   /* when it will switch, or NH_NEVER */
-    nh_time since;   /* a part or a regulator: it went on `times` times since then */
+    nh_time since;   /* a regulator: it went on `times` times since then */
     int times;
     bool high, doubt;
 } watch_state;
@@ -309,6 +312,7 @@ typedef struct net_state {
 
 typedef struct part_state {
     bool on;
+    nh_time ready; /* it does not come on before, whatever its supply does */
 } part_state;
 
 typedef struct load_state {
@@ -1070,8 +1074,8 @@ typedef struct curve {
 static curve curve_of(const cluster_state *s, double h) {
     /* A jump comes right at the beginning of the first step, so that b counts, and the
      * power before it is no part of the curve. */
-    if (s->order < 2)
-        return (curve){0, s->order ? 0 : -0.5};
+    if (s->order < 2 || s->even)
+        return (curve){0, s->order && !s->even ? 0 : -0.5};
     double both = 6 * (s->span1 + h);
     return (curve){h * h / (s->span1 * both), h / both};
 }
@@ -1832,8 +1836,14 @@ static nh_time cross_step(const nh_circuit *c, int k, int w, const double *x, co
     return wait < 0 ? NH_NEVER : earlier(after(s->at, wait), s->end);
 }
 
-/* Finds out when the watches of a cluster are going to switch, from time t on.
- * Returns the first of these moments. */
+/* The supply of this part is there, but it has been away a moment ago. */
+static bool is_pausing(const nh_circuit *c, int w) {
+    const nh_watch_def *d = &nh_design.watch[w];
+    return d->kind == NH_POWERED && watch_of(c)[w].high && !part_of(c)[d->index].on;
+}
+
+/* Finds out when the watches of a cluster are going to switch, from time t on, and when
+ * parts have paused long enough. Returns the first of these moments. */
 static nh_time aim(nh_circuit *c, int k, nh_time t) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     const cluster_state *s = &cluster_of(c)[k];
@@ -1854,6 +1864,8 @@ static nh_time aim(nh_circuit *c, int k, nh_time t) {
             levels(c, i, y, t, &q->up, &q->down);
             q->cross = cross_step(c, k, i, x, y, t);
         }
+        if (is_pausing(c, i))
+            q->cross = earlier(q->cross, part_of(c)[nh_design.watch[i].index].ready);
         first = earlier(first, q->cross);
     }
     return first;
@@ -3246,22 +3258,26 @@ static void mark(nh_circuit *c, int k) {
         set_tap_due(c, i);
 }
 
-/* Solves from the last point to t, which lies within the step solved ahead. */
+/* Solves from the last point to t, which lies within the step solved ahead. Where the
+ * supplies rested, only the mean of what they gave is known: it is what the step ends
+ * with. */
 static void solve_to(nh_circuit *c, int k, nh_time t) {
-    const cluster_state *s = &cluster_of(c)[k];
+    cluster_state *s = &cluster_of(c)[k];
     double guess[nh_design.positions], h = seconds(s->at, t);
     for (int i = 0; i < group_size(c, k); i++) {
         const nh_cluster_def *d = &nh_design.cluster[member(c, k, i)];
         for (int p = d->at; p < d->at + d->nodes + d->coils; p++)
             guess[p] = value_at(c, member(c, k, i), p, t);
     }
-    bool whole = k > 0 || c->eased || foreseeable(c, h) == h;
+    bool rested = k == 0 && c->eased, whole = k > 0 || rested || foreseeable(c, h) == h;
     if (k == 0)
         reckon(c, t);
-    if (whole && solve_group(c, k, t, s->order == 0, AS_FORESEEN, guess)) {
+    if (whole && solve_group(c, k, t, rested || s->order == 0, AS_FORESEEN, guess)) {
         for (int i = 0; i < group_size(c, k); i++)
             cluster_of(c)[member(c, k, i)].end = t;
+        s->even = rested;
         accept_group(c, k);
+        s->even = false;
         return;
     }
     while (s->at < t && !c->failed)
@@ -4202,6 +4218,7 @@ static void change_element(nh_circuit *c, int element, nh_time t) {
 static void switch_off(nh_circuit *c, int part, nh_time t) {
     const nh_part_def *d = &nh_design.part[part];
     part_of(c)[part].on = false;
+    part_of(c)[part].ready = t + PAUSE;
     for (int i = d->pins; i < d->pins + d->pin_count; i++) {
         set_pin(c, i, t, NH_Z, NH_Z);
         if (nh_design.pin[i].load >= 0)
@@ -4250,7 +4267,7 @@ static void switch_regulator(nh_circuit *c, int element, bool on, nh_time t) {
     change_element(c, element, t);
 }
 
-/* A part or a regulator comes on once more. */
+/* A regulator comes on once more. */
 static void count_start(nh_circuit *c, int w, nh_time t) {
     const nh_watch_def *d = &nh_design.watch[w];
     watch_state *q = &watch_of(c)[w];
@@ -4260,12 +4277,10 @@ static void count_start(nh_circuit *c, int w, nh_time t) {
     }
     if (++q->times < RESTLESS)
         return;
-    bool regulator = d->kind == NH_ENABLE;
-    int part = regulator ? nh_design.element[d->index].part : d->index;
     fail(c,
-         "%s%s goes on and off without end, %d times within the %.3g s up to %.9g s: %s keeps crossing %.3g V and %.3g "
-         "V",
-         regulator ? "the regulator " : "", nh_design.part[part].name, q->times, seconds(q->since, t), (double)t * TICK,
+         "the regulator %s goes on and off without end, %d times within the %.3g s up to %.9g s: %s keeps crossing "
+         "%.3g V and %.3g V",
+         nh_design.part[nh_design.element[d->index].part].name, q->times, seconds(q->since, t), (double)t * TICK,
          nh_design.node[d->at], q->down, q->up);
 }
 
@@ -4284,15 +4299,17 @@ static void flip_supplies(nh_circuit *c, int k, nh_time t) {
         q->cross = NH_NEVER;
         levels(c, i, x_of(c), t, &q->up, &q->down);
         double v = x_of(c)[f->at];
-        if (q->high ? v > q->down + CLOSE_ENOUGH : v < q->up - CLOSE_ENOUGH)
-            continue; /* not yet: it goes on from here */
-        q->high = !q->high;
-        if (q->high)
-            count_start(c, i, t);
-        if (f->kind == NH_POWERED)
-            part[count++] = f->index;
-        else
+        bool turns = q->high ? v <= q->down + CLOSE_ENOUGH : v >= q->up - CLOSE_ENOUGH;
+        q->high ^= turns;
+        if (f->kind == NH_POWERED) {
+            const part_state *p = &part_of(c)[f->index];
+            if (p->on ? !q->high : q->high && t >= p->ready)
+                part[count++] = f->index;
+        } else if (turns) {
+            if (q->high)
+                count_start(c, i, t);
             switch_regulator(c, f->index, q->high, t);
+        }
     }
     for (int i = 0; i < count; i++)
         if (part_of(c)[part[i]].on)
