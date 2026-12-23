@@ -1,0 +1,246 @@
+//! What lies on top of the copper: openings in the solder mask, solder paste,
+//! silkscreen. Factory files, rule check, KiCad export and viewer show the same.
+
+use crate::copper::Origin;
+use crate::{Point, Shape, font, place};
+use nihilo_ir::*;
+
+/// How much larger than an unplated hole the opening around it is, on each side.
+const HOLE_MARGIN_MM: f64 = 0.1;
+/// Between ink and an opening of the mask, and between ink and the outline.
+pub const INK_GAP_MM: f64 = 0.15;
+/// What is left of a line that was cut is worth printing from this length on.
+const CRUMB_MM: f64 = 0.2;
+
+/// An opening of the solder mask, or an area with paste.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Opening {
+    pub shape: Shape,
+    pub origin: Origin,
+}
+
+/// Openings of the solder mask on one side. Vias stay covered.
+pub fn openings(d: &Design, l: &Layout, layer: Layer) -> Vec<Opening> {
+    let mut out = Vec::new();
+    for p in &l.placements {
+        for (i, pad) in d.footprint(p.part).pads.iter().enumerate() {
+            let shape = if p.pad_layers(pad).contains(&layer) {
+                Some(place::pad(p, pad).grown(d.board.rules.mask_margin_mm))
+            } else {
+                place::hole(p, pad).map(|h| h.grown(HOLE_MARGIN_MM))
+            };
+            out.extend(shape.map(|shape| Opening { shape, origin: Origin::Pad(p.part, i) }));
+        }
+    }
+    for (i, h) in d.board.holes.iter().enumerate() {
+        let shape = Shape::disc((h.x_mm, h.y_mm), h.drill_mm + 2.0 * HOLE_MARGIN_MM);
+        out.push(Opening { shape, origin: Origin::Screw(i) });
+    }
+    out
+}
+
+/// Solder paste on one side.
+pub fn paste(d: &Design, l: &Layout, layer: Layer) -> Vec<Opening> {
+    let mut out = Vec::new();
+    for p in l.placements.iter().filter(|p| p.layer == layer) {
+        for (i, pad) in d.footprint(p.part).pads.iter().enumerate().filter(|(_, pad)| pad.paste) {
+            out.push(Opening { shape: place::pad(p, pad), origin: Origin::Pad(p.part, i) });
+        }
+    }
+    out
+}
+
+/// What a piece of silkscreen belongs to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mark {
+    /// A line of the footprint, by index.
+    Line(PartId, usize),
+    /// The dot beside pin 1.
+    Pin1(PartId),
+    /// Index in [`Layout::texts`].
+    Text(usize),
+}
+
+/// A line of ink with round ends; a dot begins and ends at the same point.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Ink {
+    pub from: Point,
+    pub to: Point,
+    pub width_mm: f64,
+    pub mark: Mark,
+}
+
+impl Ink {
+    pub fn shape(&self) -> Shape {
+        Shape::stroke(self.from, self.to, self.width_mm)
+    }
+}
+
+/// The silkscreen of one side as footprints and texts describe it.
+pub fn ink(d: &Design, l: &Layout, layer: Layer) -> Vec<Ink> {
+    let mut out = Vec::new();
+    for p in l.placements.iter().filter(|p| p.layer == layer) {
+        let fp = d.footprint(p.part);
+        for (i, s) in fp.silk.iter().enumerate() {
+            out.push(Ink { from: p.apply(s.from), to: p.apply(s.to), width_mm: s.width_mm, mark: Mark::Line(p.part, i) });
+        }
+        if let Some(dot) = fp.pin1_mark.map(|m| p.apply(m)) {
+            out.push(Ink { from: dot, to: dot, width_mm: PIN1_DOT_MM, mark: Mark::Pin1(p.part) });
+        }
+    }
+    for (i, t) in l.texts.iter().enumerate().filter(|(_, t)| t.layer == layer) {
+        out.extend(letters(t, &d.board.rules).into_iter().map(|(from, to)| Ink {
+            from,
+            to,
+            width_mm: d.board.rules.silk_width_mm,
+            mark: Mark::Text(i),
+        }));
+    }
+    out
+}
+
+/// The strokes of a text on the board, seen from the component side.
+pub fn letters(t: &SilkText, rules: &DesignRules) -> Vec<(Point, Point)> {
+    // A text is laid on the board the way a part is.
+    let frame = Placement { part: 0, x_mm: t.x_mm, y_mm: t.y_mm, rot_deg: t.rot_deg, layer: t.layer };
+    let on_board = |p: Point| frame.apply((p.0 * rules.silk_text_mm, p.1 * rules.silk_text_mm));
+    let mut out = Vec::new();
+    for line in font::strokes(&t.text) {
+        match line[..] {
+            [dot] => out.push((on_board(dot), on_board(dot))),
+            _ => out.extend(line.windows(2).map(|w| (on_board(w[0]), on_board(w[1])))),
+        }
+    }
+    out
+}
+
+/// The silkscreen as it is printed: lines end [`INK_GAP_MM`] before openings and
+/// outline. Dots are never cut; one that would have to be is a mistake of the
+/// footprint or of the placer, which the rule check reports.
+pub fn printed(d: &Design, l: &Layout, layer: Layer) -> Vec<Ink> {
+    let openings = openings(d, l, layer);
+    let mut out = Vec::new();
+    for line in ink(d, l, layer) {
+        if matches!(line.mark, Mark::Pin1(_)) {
+            out.push(line);
+            continue;
+        }
+        let gap = INK_GAP_MM + line.width_mm / 2.0;
+        let mut left = vec![(0.0, 1.0)];
+        let inside = place::outline(&d.board, gap);
+        match near(&inside, &line, 0.0) {
+            Some(keep) => left = vec![keep],
+            None => left.clear(),
+        }
+        for o in &openings {
+            if let Some(cut) = near(&o.shape, &line, gap) {
+                left = left.into_iter().flat_map(|span| without(span, cut)).collect();
+            }
+        }
+        let length = (line.to.0 - line.from.0).hypot(line.to.1 - line.from.1);
+        for (a, b) in left {
+            if (a, b) == (0.0, 1.0) {
+                out.push(line);
+            } else if (b - a) * length >= CRUMB_MM {
+                out.push(Ink { from: at(&line, a), to: at(&line, b), ..line });
+            }
+        }
+    }
+    out
+}
+
+fn at(line: &Ink, t: f64) -> Point {
+    (line.from.0 + t * (line.to.0 - line.from.0), line.from.1 + t * (line.to.1 - line.from.1))
+}
+
+/// The part of the line, from 0 to 1, that is closer to the shape than `gap`,
+/// or inside it when `gap` is 0. Shapes are convex, so it is in one piece.
+fn near(shape: &Shape, line: &Ink, gap: f64) -> Option<(f64, f64)> {
+    const EPS: f64 = 1e-9;
+    let close = |t: f64| shape.distance_to(at(line, t)) < gap + if gap == 0.0 { EPS } else { -EPS };
+    // Along a line the distance to a convex shape falls, then rises.
+    let (mut a, mut b) = (0.0, 1.0);
+    for _ in 0..60 {
+        let (p, q) = (a + (b - a) / 3.0, b - (b - a) / 3.0);
+        let (dp, dq) = (shape.distance_to(at(line, p)), shape.distance_to(at(line, q)));
+        if dp == dq && close(p) {
+            (a, b) = (p, p);
+        } else if dp <= dq {
+            b = q;
+        } else {
+            a = p;
+        }
+    }
+    let middle = [0.0, 1.0, (a + b) / 2.0].into_iter().find(|&t| close(t))?;
+    let end = |outside: f64| {
+        if close(outside) {
+            return outside;
+        }
+        let (mut inner, mut outer) = (middle, outside);
+        for _ in 0..50 {
+            let t = (inner + outer) / 2.0;
+            if close(t) { inner = t } else { outer = t }
+        }
+        inner
+    };
+    Some((end(0.0), end(1.0)))
+}
+
+fn without((a, b): (f64, f64), (from, to): (f64, f64)) -> impl Iterator<Item = (f64, f64)> {
+    [(a, from.min(b)), (to.max(a), b)].into_iter().filter(|(a, b)| b > a)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn line(from: Point, to: Point) -> Ink {
+        Ink { from, to, width_mm: 0.2, mark: Mark::Line(0, 0) }
+    }
+
+    #[test]
+    fn a_line_past_a_pad() {
+        let pad = Shape::rect((5.0, 0.0), (2.0, 1.0), 0.0, 0.0);
+        // Straight through: cut 0.5 mm before the sides.
+        let (a, b) = near(&pad, &line((0.0, 0.0), (10.0, 0.0)), 0.5).unwrap();
+        assert!((a - 0.35).abs() < 1e-7 && (b - 0.65).abs() < 1e-7, "{a} {b}");
+        // Beside it, outside and inside of the gap.
+        assert_eq!(near(&pad, &line((0.0, 1.01), (10.0, 1.01)), 0.5), None);
+        let (a, b) = near(&pad, &line((0.0, 0.99), (10.0, 0.99)), 0.5).unwrap();
+        assert!(a > 0.35 && a < 0.4 && b > 0.6 && b < 0.65, "{a} {b}");
+        // Ends inside, and lies inside altogether.
+        let (a, b) = near(&pad, &line((0.0, 0.0), (5.0, 0.0)), 0.5).unwrap();
+        assert!((a - 0.7).abs() < 1e-7 && b == 1.0, "{a} {b}");
+        assert_eq!(near(&pad, &line((4.5, 0.0), (5.5, 0.1)), 0.5), Some((0.0, 1.0)));
+        assert_eq!(near(&pad, &line((4.5, 0.0), (4.5, 0.0)), 0.5), Some((0.0, 1.0)));
+    }
+
+    #[test]
+    fn what_is_left() {
+        let cut = |span, by| without(span, by).collect::<Vec<_>>();
+        assert_eq!(cut((0.0, 1.0), (0.2, 0.3)), [(0.0, 0.2), (0.3, 1.0)]);
+        assert_eq!(cut((0.0, 1.0), (0.0, 0.3)), [(0.3, 1.0)]);
+        assert_eq!(cut((0.0, 1.0), (0.0, 1.0)), []);
+        assert_eq!(cut((0.5, 1.0), (0.1, 0.3)), [(0.5, 1.0)]);
+    }
+
+    /// Cut at arbitrary places, no point of what is printed is too close, and
+    /// nothing that could stay is missing.
+    #[test]
+    fn cuts_agree_with_a_search() {
+        let mut rng = crate::random::Random::new(7);
+        for _ in 0..2000 {
+            let mut p = || (rng.within(-3.0, 3.0), rng.within(-3.0, 3.0));
+            let (a, b, centre, size) = (p(), p(), p(), p());
+            let shape = Shape::rect(centre, (0.2 + size.0.abs(), 0.2 + size.1.abs()), size.0 * 100.0, 0.05);
+            let (l, gap) = (line(a, b), 0.25);
+            let cut = near(&shape, &l, gap);
+            for i in 0..=100 {
+                let t = i as f64 / 100.0;
+                let distance = shape.distance_to(at(&l, t));
+                let is_cut = cut.is_some_and(|(from, to)| (from..=to).contains(&t));
+                assert!((distance - gap).abs() < 1e-6 || is_cut == (distance < gap), "{t} {distance} {cut:?} {l:?} {shape:?}");
+            }
+        }
+    }
+}

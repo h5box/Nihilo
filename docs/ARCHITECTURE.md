@@ -275,6 +275,8 @@ pub struct LayoutOptions { pub seed: u64, pub effort: u32 }              // more
 /// Places, routes, pours, letters. Fails only when the parts do not fit;
 /// connections it cannot make are listed in `unrouted`.
 pub fn layout(d: &Design, o: &LayoutOptions) -> Result<Layout, Diags>;
+/// The part of it that begins when the parts have their places.
+pub fn route(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout;
 /// Everything docs/FAB.md demands, measured on the finished geometry.
 pub fn drc(d: &Design, l: &Layout) -> Diags;
 /// Board files, their archive, and the lists for assembly and purchase, by path
@@ -312,7 +314,8 @@ is `rot_deg` on F.Cu and `rot_deg + 180` on B.Cu.
 
 `nihilo_geom::place` says where a part may stand and how far a layout is from what the
 source wishes. The placer minimises that, `drc` and `check` report it.
-`nihilo_geom::copper` says what a finished layout is in copper and in holes.
+`nihilo_geom::copper` says what a finished layout is in copper and in holes,
+`nihilo_geom::surface` what lies on top: openings in the mask, paste, ink.
 
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again

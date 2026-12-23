@@ -14,7 +14,7 @@ pub use assembly::order_sheet;
 pub use cost::cost;
 pub use drc::drc;
 pub use kicad::kicad_project;
-pub use layout::{LayoutOptions, layout};
+pub use layout::{LayoutOptions, layout, route};
 
 use nihilo_ir::{Design, Layout};
 

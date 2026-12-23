@@ -1,8 +1,9 @@
-//! A small board, read as copper.
+//! A small board, read as copper, mask and ink.
 
 use nihilo_geom::copper::{Origin, holes, of_net, pieces};
+use nihilo_geom::surface::{INK_GAP_MM, Ink, Mark, ink, letters, openings, paste, printed};
 use nihilo_geom::{area, contains};
-use nihilo_ir::{Design, Layer, Layout, Placement, Polygon, Pour, Track, Via};
+use nihilo_ir::{Design, Layer, Layout, Placement, Polygon, Pour, SilkText, Track, Via};
 use nihilo_lang::{Project, compile};
 
 fn device() -> Design {
@@ -63,4 +64,44 @@ fn copper_and_holes_of_a_small_board() {
     assert_eq!(holes.iter().filter(|h| h.plated).count(), 4 + 1);
     let screws: Vec<Origin> = holes.iter().filter(|h| !h.plated).map(|h| h.origin).collect();
     assert_eq!(screws, (0..4).map(Origin::Screw).collect::<Vec<_>>());
+}
+
+/// The header's outline ends before its holes, the resistor's ink is on the
+/// other side, letters keep away from the edge.
+#[test]
+fn mask_and_ink_of_a_small_board() {
+    let d = device();
+    let (link, r) = (d.part_by_path("link").unwrap(), d.part_by_path("r").unwrap());
+    let at = |part, x_mm, y_mm, layer| Placement { part, x_mm, y_mm, rot_deg: 0.0, layer };
+    let mut placements = vec![at(link, 10.0, 10.0, Layer::Top), at(r, 20.0, 10.0, Layer::Bottom)];
+    placements.sort_by_key(|p| p.part);
+    let text = |text: &str, x_mm, y_mm, layer| SilkText { text: text.into(), layer, x_mm, y_mm, rot_deg: 0.0 };
+    let texts = vec![text("TOP", 10.0, 16.0, Layer::Top), text("LL", 15.0, 0.6, Layer::Bottom), text("H", 3.5, 3.5, Layer::Bottom)];
+    let l = Layout { placements, texts, ..Layout::default() };
+
+    let (top, bottom) = (openings(&d, &l, Layer::Top), openings(&d, &l, Layer::Bottom));
+    assert_eq!((top.len(), bottom.len()), (4 + 4, 4 + 2 + 4));
+    assert_eq!((paste(&d, &l, Layer::Top).len(), paste(&d, &l, Layer::Bottom).len()), (0, 2));
+
+    for layer in Layer::ALL {
+        let open = openings(&d, &l, layer);
+        let printed = printed(&d, &l, layer);
+        for i in &printed {
+            let gap = open.iter().map(|o| o.shape.distance(&i.shape())).fold(f64::INFINITY, f64::min);
+            assert!(gap > INK_GAP_MM - 1e-6, "{gap} {i:?}");
+            for p in [i.from, i.to] {
+                let in_from_edge = p.0.min(30.0 - p.0).min(p.1).min(20.0 - p.1) - i.width_mm / 2.0;
+                assert!(in_from_edge > INK_GAP_MM - 1e-6, "{i:?}");
+            }
+        }
+        let whole = |text| {
+            let of = |ink: &[Ink]| ink.iter().filter(|i| i.mark == Mark::Text(text)).copied().collect::<Vec<_>>();
+            of(&printed) == of(&ink(&d, &l, layer))
+        };
+        assert_eq!([whole(0), whole(1), whole(2)], if layer == Layer::Top { [true; 3] } else { [true, false, false] });
+    }
+
+    // On the solder side an L has its foot to the left, as seen through the board.
+    let foot = letters(&l.texts[1], &d.board.rules).into_iter().filter(|(a, b)| a.1 == b.1).map(|(a, b)| b.0 - a.0);
+    assert!(foot.clone().count() == 2 && foot.clone().all(|dx| dx < 0.0), "{:?}", foot.collect::<Vec<_>>());
 }

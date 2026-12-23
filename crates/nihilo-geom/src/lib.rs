@@ -14,6 +14,7 @@ pub mod place;
 mod random;
 mod region;
 mod shape;
+pub mod surface;
 
 pub use grid::Grid;
 pub use region::{area, bounds, contains, distance, edges, gap, grow, intersect, subtract, triangulate, union};
