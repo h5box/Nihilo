@@ -942,8 +942,9 @@ device is used, such as the hottest day, counts as if it lasted.
 
 ### R004 - The device does not find back to work
 
-The attack is over, and for 10 seconds the device did not keep the promises of the scenario
-that is named; before the attack it kept them at any time. `data.symptoms` tells in what
+The attack is over, and after more than 10 seconds the device did not keep the promises of the
+scenario that is named; before the attack it kept them at any time, again and again, and
+whatever other scenarios had done to it. `data.symptoms` tells in what
 state it is: supplies that are missing, bus lines that stay low, whether the firmware runs.
 `data.power_cut_helps` tells whether it works again once its supply was gone for 2 seconds.
 In the field somebody has to go there.
@@ -996,13 +997,21 @@ what comes in from outside. Whatever the device did afterwards is luck.
 
 The scenario by which the attacks are judged fails on a device that nobody disturbs, as
 `nihilo sim` shows as well. The attacks were judged by the other promises of the scenario
-only, so nobody knows what they do to the one that is named.
+only, so nobody knows what they do to the one that is named. A note if the scenario does
+something to the supply: that is left out here, since it would help a device that is stuck.
 
 ### R013 - The device overloads a part without any attack
 
 As S003: it happens to a device that is only switched on and left alone. The verdict on an
 attack does not count it, unless the attack makes it at least 10 % worse; otherwise every
 attack would seem to be the reason. Mend it first.
+
+### R014 - At the end of a range the device says something else
+
+A sensor was moved to the end of its range, and a text did not come that the scenario promises;
+the device said something else instead. A thermostat that says `ALARM` at 125 C and no longer
+`OK` is right, one that says `sensor broken` is not, and no scenario tells which it is. A note:
+no harm is counted. Write a scenario for this end of the range if it matters.
 
 ## Production test
 

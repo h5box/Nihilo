@@ -110,6 +110,12 @@ static int32_t measure(void) {
 
 /* -------------------------------------------------------------------- the rest */
 
+#ifdef FORGETS_THE_LIGHT
+static bool dark; /* for good, after three errors on the bus */
+#else
+#define dark false
+#endif
+
 static void say_number(int32_t hundredths) {
     char text[16];
     int n = sizeof text;
@@ -138,16 +144,24 @@ static void report(void) {
     int32_t t = measure();
 #ifdef ERRORS_ARE_NEGATIVE
     if (t < 0) {
+#elif defined HAS_NO_WORD_FOR_HOT
+    if (t > 10000) {
 #else
     if (t == INT32_MIN) {
 #endif
         if (failures < 255)
             failures++;
+#ifdef FORGETS_THE_LIGHT
+        dark |= failures >= 3;
+#endif
         hal_uart_puts(BOARD_SERIAL, "ERR\n");
         return;
     }
     failures = 0;
     say_number(t);
+#ifdef JUDGES_THE_WEATHER
+    hal_uart_puts(BOARD_SERIAL, t > 4500 ? "hot\n" : "fine\n");
+#endif
 }
 
 static bool same(const char *a, const char *b) {
@@ -208,6 +222,18 @@ static void listen(void) {
 #define DEBOUNCE_MS 25
 #endif
 
+#ifdef COUNTS_PRESSES
+/* "press 01", "press 02": never the same again. */
+static void count_press(void) {
+    static unsigned count;
+    char text[] = "press 00\n";
+    count++;
+    text[6] = (char)('0' + count / 10 % 10);
+    text[7] = (char)('0' + count % 10);
+    hal_uart_puts(BOARD_SERIAL, text);
+}
+#endif
+
 /* One flash for every press, however the contact bounces. */
 static void watch_button(uint32_t now) {
     static uint32_t since, flash;
@@ -220,8 +246,11 @@ static void watch_button(uint32_t now) {
     if (raw != stable && now - since >= DEBOUNCE_MS) {
         stable = raw;
         if (stable) {
+#ifdef COUNTS_PRESSES
+            count_press();
+#endif
             flash = now;
-            hal_pin_write(BOARD_STATUS, true);
+            hal_pin_write(BOARD_STATUS, !dark);
         }
     }
     if (now - flash >= FLASH_MS)

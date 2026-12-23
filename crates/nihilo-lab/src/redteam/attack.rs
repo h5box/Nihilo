@@ -29,7 +29,7 @@ pub enum Start {
 pub enum During {
     /// Every promise.
     Everything,
-    /// Every promise that does not hang on what the device measures or is told.
+    /// Every promise that does not hang on what the device measures.
     Calm,
     /// Nothing, as long as it is well again afterwards.
     Nothing,
@@ -101,6 +101,7 @@ pub enum Cause {
     Pieces,
     Knob {
         name: String,
+        part: PartId,
     },
 }
 
@@ -116,7 +117,7 @@ impl fmt::Display for Cause {
             Cause::Heat { .. } => write!(f, "temperature"),
             Cause::Finger { button } => write!(f, "{button}"),
             Cause::Pieces => write!(f, "tolerances"),
-            Cause::Knob { name } => write!(f, "{name}"),
+            Cause::Knob { name, .. } => write!(f, "{name}"),
         }
     }
 }
@@ -170,6 +171,11 @@ impl Attack {
     /// Something outside holds a net for a while.
     pub fn hold(self, from: f64, seconds: f64, net: NetId, volts: f64, ohms: f64) -> Attack {
         self.at(from, Move::Inject(net, Injection::Source { volts, ohms })).at(from + seconds, Move::Inject(net, Injection::None))
+    }
+
+    /// The part whose knob it turns.
+    pub fn turns(&self) -> Option<PartId> {
+        if let Cause::Knob { part, .. } = self.cause { Some(part) } else { None }
     }
 
     pub fn tolerated(&self) -> Verdict {

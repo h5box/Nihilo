@@ -99,6 +99,7 @@ pub struct Spread {
 }
 
 /// Everything that can be attacked.
+#[derive(Clone)]
 pub struct Surface {
     pub contacts: Vec<Contact>,
     /// Names of contacts that are not struck: on ground, and on nothing.
@@ -130,6 +131,20 @@ impl Surface {
             knobs: knobs(d),
             spreads: spreads(d),
         }
+    }
+
+    /// The same as this scenario finds it.
+    pub fn found_by(&self, d: &Design, sc: &Scenario) -> Surface {
+        let mut out = self.clone();
+        for f in &mut out.feeds {
+            if let Some(knob) = &f.knob {
+                f.volts = at_start(d, sc, f.part, knob);
+            }
+        }
+        for k in &mut out.knobs {
+            k.default = at_start(d, sc, k.part, &k.stimulus);
+        }
+        out
     }
 }
 
@@ -188,7 +203,7 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
             part,
             net,
             element: e.name.clone(),
-            volts: knob.as_ref().map_or(e.params["volts"], |k| at_start(d, part, k)),
+            volts: knob.as_ref().map_or(e.params["volts"], |k| untouched(d, part, k)),
             knob,
             ohms: e.params["ohms"],
             plug: cable::plug(d, net),
@@ -199,15 +214,18 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
     (out, fixed)
 }
 
-/// Value of a stimulus while the device works: what a scenario sets it to when it
-/// begins, or its default.
-pub fn at_start(d: &Design, part: PartId, stimulus: &str) -> f64 {
-    let set = d.scenarios.iter().flat_map(|s| &s.steps).filter(|s| s.at == 0.0).find_map(|s| match &s.action {
-        Action::Set { part: p, stimulus: name, value, .. } if *p == part && name == stimulus => Some(*value),
+/// Value of a stimulus that no scenario has touched.
+pub fn untouched(d: &Design, part: PartId, stimulus: &str) -> f64 {
+    d.def(part).stimuli.iter().find(|s| s.name == stimulus).map_or(0.0, |s| s.default.value)
+}
+
+/// Value of a stimulus when a scenario begins.
+pub fn at_start(d: &Design, sc: &Scenario, part: PartId, stimulus: &str) -> f64 {
+    let mut set = sc.steps.iter().filter(|s| s.at == 0.0).filter_map(|s| match &s.action {
+        Action::Set { part: p, stimulus: name, value, over } if *p == part && name == stimulus && *over == 0.0 => Some(*value),
         _ => None,
     });
-    let default = || d.def(part).stimuli.iter().find(|s| s.name == stimulus).map_or(0.0, |s| s.default.value);
-    set.unwrap_or_else(default)
+    set.next_back().unwrap_or_else(|| untouched(d, part, stimulus))
 }
 
 fn buses(d: &Design) -> Vec<Wires> {
@@ -249,7 +267,7 @@ fn knobs(d: &Design) -> Vec<Knob> {
     let mut out = Vec::new();
     for (part, p) in d.parts.iter().enumerate() {
         for s in &d.def(part).stimuli {
-            let default = at_start(d, part, &s.name);
+            let default = s.default.value;
             out.push(Knob {
                 name: format!("{}.{}", p.path, s.name),
                 part,

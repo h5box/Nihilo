@@ -25,13 +25,17 @@ pub fn mute(d: &Design) -> Diag {
 
 /// Promises that say nothing about an attack, because the device breaks them anyway.
 pub fn broken(proof: &Proof) -> Option<Diag> {
-    let list = proof.broken.iter().map(|(e, s)| format!("{e} (seen: {s})")).collect::<Vec<_>>().join(", ");
-    let text = format!("`{}` breaks promises before anybody attacks the device: {list}", proof.scenario.name);
-    (!proof.broken.is_empty()).then(|| {
-        Diag::warning("R012", text)
+    let (name, broken) = (&proof.scenario.name, &proof.broken);
+    let list = broken.iter().map(|(e, s)| format!("{e} (seen: {s})")).collect::<Vec<_>>().join(", ");
+    let d = if proof.cut_short {
+        Diag::note("R012", format!("without what `{name}` does to the supply it does not hold what it promises: {list}"))
+            .help("no attack was judged by these promises, as nobody pulls the plug of a device that is stuck; if they matter, write a scenario that leaves the supply alone")
+    } else {
+        Diag::warning("R012", format!("`{name}` breaks promises before anybody attacks the device: {list}"))
             .help("let the device pass `nihilo sim` first: no attack was judged by these promises")
-            .data(json!({ "scenario": proof.scenario.name, "broken": proof.broken.iter().map(|b| &b.0).collect::<Vec<_>>() }))
-    })
+    };
+    let texts: Vec<&String> = broken.iter().map(|b| &b.0).collect();
+    (!broken.is_empty()).then(|| d.data(json!({ "scenario": name, "broken": texts })))
 }
 
 /// What the device does to itself before anybody attacks it.
@@ -83,8 +87,9 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
     let mut out = Vec::new();
     let verdict = seen.verdict.unwrap_or(Verdict::Stuck);
     let list = |all: &[(String, String)]| all.iter().map(|(e, s)| format!("{e} (seen: {s})")).collect::<Vec<_>>().join(", ");
+    let scenario = seen.scenario.as_ref().unwrap_or(&proof.scenario.name);
     let data = json!({
-        "cause": a.cause.to_string(), "scenario": proof.scenario.name, "missed": missed(seen), "symptoms": seen.symptoms,
+        "cause": a.cause.to_string(), "scenario": scenario, "missed": missed(seen), "symptoms": seen.symptoms,
         "power_cut_helps": seen.needs_power_cut,
     });
     let state = if seen.symptoms.is_empty() { String::new() } else { format!("; {}", seen.symptoms.join(", ")) };
@@ -94,17 +99,24 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
             Some(false) => "; not even without the supply for 2 s",
             None => "",
         };
-        let text = format!(
-            "the device does not find back to work within 10 s: `{}` misses {}{state}{helped}",
-            proof.scenario.name,
-            list(&seen.missed)
-        );
+        let text = format!("the device does not find back to work within 10 s: `{scenario}` misses {}{state}{helped}", list(&seen.missed));
         out.push(Diag::error("R004", text).help(way_back(a)).data(data));
     } else if verdict > a.tolerated() && a.during != During::Nothing {
         let trouble =
             if seen.missed.is_empty() { "it needs a while to work again".to_string() } else { format!("missed {}", list(&seen.missed)) };
-        let text = format!("the device has to work all the time here: `{}` {trouble}{state}", proof.scenario.name);
+        let text = format!("the device has to work all the time here: `{scenario}` {trouble}{state}");
         out.push(Diag::error("R005", text).help(steadier(a)).data(data));
+    }
+    if let (Some((expected, said)), Cause::Knob { name, .. }) = (seen.otherwise.first(), &a.cause) {
+        out.push(
+            Diag::note(
+                "R014",
+                format!("`{scenario}` misses {expected}, and the device says `{said}`: nobody has told whether that is right"),
+            )
+            .about(name)
+            .help(format!("write a scenario that sets `{name}` so far and promises what the device does then"))
+            .data(json!({ "scenario": scenario, "missed": seen.otherwise.iter().map(|o| &o.0).collect::<Vec<_>>(), "said": said })),
+        );
     }
     for l in &seen.faults {
         let text = format!("{}: {}", l.part, l.text);
@@ -183,7 +195,7 @@ fn steadier(a: &Attack) -> String {
         Cause::Heat { .. } => {
             "the device is within its own limits: find the part that changes with temperature, or narrow `ambient`".into()
         }
-        Cause::Knob { name } => format!("this is within the declared range of `{name}`: the firmware has to cope with every value"),
+        Cause::Knob { name, .. } => format!("this is within the declared range of `{name}`: the firmware has to cope with every value"),
         Cause::Finger { button } => format!(
             "contacts of the type of {button} may bounce this long: let the firmware take a new level only when it has lasted longer"
         ),

@@ -442,15 +442,22 @@ are not struck and are listed as not tested. What could not be simulated is `Unk
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.
 Before any attack one of them is tried on an undisturbed one, at four moments that have nothing
-to do with its main loop; what holds every time is what the device owes, and a promise that is
-broken already right after power-up is reported (R012). The one that says most, and of those
-the shortest, follows every attack, the others only a few of each kind. Their steps on the
-supply are left out, since they would help a device that is stuck. A number in a text may be
-5 % off, as from another piece of the same sensor; while a sensor is being moved, promises that
-hang on what it measures do not count. An attack of less than 20 ms comes before the scenario,
-a longer one while it runs. What holds throughout is `Unharmed`. After that a device has 10 s
-to keep all its promises again, `Recovered`; else it is `Stuck`, and its supply is cut for 2 s
-to tell the reader whether that helps. A scenario that a dead device would pass, or one whose
+to do with its main loop, twice in a row and after the other scenarios; what holds every time is
+what the device owes, and a promise that is broken already right after power-up is reported
+(R012). Of a text that comes with other numbers each time, because the device counts, only the
+words are owed. The one that says most, and of those the shortest, follows every attack, the
+others only a few of each kind. A scenario begins with the stimuli as it sets them itself, or as
+nobody has touched them, and leaves no trace for the next one. Its steps on the supply are left
+out, since they would help a device that is stuck. A number in a text may be 5 % off, as from
+another piece of the same sensor.
+
+An attack of less than 20 ms comes before the scenario, a longer one while it runs. One that
+turns a knob of a part takes the scenario's steps on that part away, and nothing is owed that
+hangs on them. While a sensor is being moved a device may say other things than usual: whether
+they are right only its designer knows, so that is a note (R014), but silence is not excused.
+What holds throughout is `Unharmed`. After that a device has 10 s to keep all its promises
+again, `Recovered`; else it is `Stuck`, and its supply is cut for 2 s to tell the reader whether
+that helps. A scenario that a dead device would pass, or one whose
 firmware is held, proves nothing: then no attack counts as survived, they are `Unknown` with
 R008 as the reason.
 

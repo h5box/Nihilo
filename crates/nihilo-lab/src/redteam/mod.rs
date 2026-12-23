@@ -152,6 +152,7 @@ impl<'a> Crew<'a> {
             main = Some(first_look(d, &surface, bench, ranked.first().copied().unwrap_or(&silent), w)?);
         }
         let Some(main) = main else { return Err(Diag::error("S020", "no device").into()) };
+        let scenario = d.scenarios.iter().find(|s| s.name == main.proof.scenario.name).cloned().unwrap_or_else(|| silent(d));
         let facts = Facts {
             d,
             seconds: main.proof.seconds(),
@@ -165,10 +166,9 @@ impl<'a> Crew<'a> {
             resistors: resistors(p, d),
             clamps: clamps(p),
             pressed: Vec::new(),
-            surface,
+            surface: surface.found_by(d, &scenario),
             seed,
         };
-        let scenario = d.scenarios.iter().find(|s| s.name == main.proof.scenario.name).cloned().unwrap_or_else(|| silent(d));
         let mut crew = Crew { facts, main, more: Vec::new(), others: Vec::new(), crossed: None, scenario, mute };
         crew.choose_more(&ranked);
         crew.observe()?;
@@ -203,13 +203,15 @@ impl<'a> Crew<'a> {
     /// Finds out what an undisturbed device makes of the other scenarios.
     fn learn_more(&mut self, bench: &impl Fn(usize, Option<PartId>) -> Bench<'a>, w: &mut Watch) -> Result<(), Diags> {
         let (d, surface) = (self.facts.d, &self.facts.surface);
-        for sc in &self.more {
-            if (sc.nodes, sc.chain.filter(|_| sc.nodes > 1)) == (self.main.bench.nodes, self.main.bench.chain) {
-                let proof = self.main.learn(Proof::new(d, sc, &surface.feeds), &OFFSETS[..2], w)?;
-                self.main.others.push(proof);
-            } else {
-                self.others.push(first_look(d, surface, bench, sc, w)?);
-            }
+        let row = |sc: &Scenario| (sc.nodes, sc.chain.filter(|_| sc.nodes > 1));
+        let (same, different): (Vec<_>, Vec<_>) =
+            self.more.iter().partition(|sc| row(sc) == (self.main.bench.nodes, self.main.bench.chain));
+        for sc in different {
+            self.others.push(first_look(d, surface, bench, sc, w)?);
+        }
+        let proofs: Vec<Proof> = same.into_iter().map(|sc| Proof::new(d, sc, &surface.feeds)).collect();
+        if !proofs.is_empty() {
+            self.main.others = self.main.learn(proofs, &OFFSETS[1..2], w)?;
         }
         Ok(())
     }
@@ -245,6 +247,7 @@ impl<'a> Crew<'a> {
         if attacks.iter().any(|a| a.speaks || a.measure.is_some()) {
             self.learn_more(bench, w)?;
         }
+        self.main.learn_calm(attacks.iter().filter_map(Attack::turns).collect(), w)?;
         let starts: Vec<Start> = attacks.iter().map(|a| a.start).collect();
         self.main.add_moments(&starts)?;
         // A fine run through the whole history costs too much to repeat it for one attack.
@@ -389,10 +392,13 @@ fn first_look<'a>(
     sc: &Scenario,
     w: &mut Watch,
 ) -> Result<Stand<'a>, Diags> {
-    let proof = Proof::new(d, sc, &surface.feeds);
+    let feeds = surface.found_by(d, sc).feeds;
+    let proof = Proof::new(d, sc, &feeds);
     let bench = bench(sc.nodes, sc.chain.filter(|_| sc.nodes > 1));
-    let mut stand = Stand::new(bench, surface.feeds.clone(), proof.clone(), Vec::new(), &[])?;
-    stand.proof = stand.learn(proof, &OFFSETS, w)?;
+    let mut stand = Stand::new(bench, feeds, proof.clone(), Vec::new(), &[])?;
+    if let Some(learned) = stand.learn(vec![proof], &OFFSETS[1..], w)?.pop() {
+        stand.proof = learned;
+    }
     Ok(stand)
 }
 

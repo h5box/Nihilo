@@ -464,7 +464,7 @@ impl Facts<'_> {
                 continue;
             }
             let set = |value: f64, over: f64| Move::Set { part: k.part, stimulus: k.stimulus.clone(), value, over };
-            let cause = || Cause::Knob { name: k.name.clone() };
+            let cause = || Cause::Knob { name: k.name.clone(), part: k.part };
             let is_plug = self.d.def(k.part).class == PartClass::Harness && k.stimulus == CONNECTED;
             let owed = match self.d.def(k.part).class {
                 _ if is_plug => During::Nothing,
