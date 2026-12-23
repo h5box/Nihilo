@@ -44,6 +44,7 @@ uint32_t call(int function, uint32_t a, uint32_t b, uint32_t c, uint32_t d) {
     order(function, a, b, c, d);
     CHECK(run_until(is_done, 10 * NH_S));
     run_for(NH_US); /* what comes now is later than all it did */
+    CHECK(stack_used() <= 224);
     return word_of("result", 0);
 }
 

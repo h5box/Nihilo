@@ -80,15 +80,29 @@ TEST(short_and_sweet) {
     nh_time from = reaches("hal_adc_read");
     uint64_t instructions_before = instructions();
     CHECK(run_until(is_done, NH_MS));
-    /* 60 us of it are for the sample. To charge the 8 pF of the pin and the converter to a quarter
-     * of a step takes 7 us from a source of 100 kOhm (DS 3.3.14). */
-    CHECK(bench_now(b) - from > 63 * NH_US && bench_now(b) - from < 150 * NH_US);
+    CHECK(bench_now(b) - from < 150 * NH_US);
     CHECK(instructions() - instructions_before < 1500);
     CHECK(run_until(sleeps, NH_MS));
     CHECK_NEAR(bench_load(b, PIN_VDD), before, 1e-9);
 }
 
-/* It works where interrupts are off, and beside those of others. */
+static void rise(void *arg) {
+    (void)arg;
+    bench_volts(b, PIN_PD4, 2.64);
+}
+
+/* To charge the 8 pF of the pin and the converter to a quarter of a step takes 7 us from a source
+ * of 100 kOhm (DS 3.3.14). The pin is looked at for far longer than that. */
+TEST(long_sample) {
+    board(3.3, 1.2);
+    bench_volts(b, PIN_PD4, 0.66);
+    order(CALL_ADC_READ, pin_code(PIN_PD4), 7, 0, 0);
+    at(reaches("hal_adc_read") + 60 * NH_US, rise, NULL);
+    CHECK(run_until(is_done, NH_MS));
+    CHECK_NEAR(word_of("result", 0) / 65535.0, 0.8, 0.001);
+}
+
+/* It works beside the interrupts of others. */
 TEST(among_others) {
     board(3.3, 1.2);
     call(CALL_UART_INIT, pin_code(PIN_PD5), pin_code(PIN_PD6), 115200, 0);
@@ -124,6 +138,7 @@ int main(int argc, char **argv) {
         RUN(every_channel);
         RUN(supply);
         RUN(short_and_sweet);
+        RUN(long_sample);
         RUN(among_others);
         RUN(from_output_to_input);
     }

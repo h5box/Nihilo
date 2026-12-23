@@ -7,7 +7,8 @@
 
 volatile uint32_t order, argument[ARGUMENTS], result;
 uint8_t data[DATA];
-uint32_t rounds; /* of main() */
+uint32_t rounds;      /* of main() */
+uint32_t starts = 41; /* 42 when main() has begun, whatever was before */
 
 static uint32_t masked(uint32_t times, uint32_t us) {
     uint32_t start = hal_millis();
@@ -102,6 +103,7 @@ static uint32_t perform(uint32_t what, uint32_t a, uint32_t b, uint32_t c, uint3
 }
 
 int main(void) {
+    starts++;
     while (order != CALL_RETURN) {
         rounds++;
         if (order) {
