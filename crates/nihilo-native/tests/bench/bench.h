@@ -1,0 +1,68 @@
+/* bench.h - one model on its own in ideal surroundings, for tests of packages.
+ *
+ * Wires switch at once and supplies are perfect; the real thing is rt/. Before
+ * every callback the state moves to another address, so a model that keeps a
+ * pointer into it fails here. Compile the model with its names in front (see
+ * nihilo_native::names).
+ */
+#ifndef BENCH_H
+#define BENCH_H
+
+#include "nh_model.h"
+
+typedef struct bench bench;
+
+/* A part at time 0, off. Set parameters and knobs before switching it on. */
+bench *bench_new(const nh_model *m, int pins);
+void bench_free(bench *b);
+
+void bench_param(bench *b, int index, double value);
+void bench_ambient(bench *b, double celsius);
+void bench_stimulus(bench *b, int index, double value);
+void bench_power(bench *b, bool on);
+
+/* What the outside does to a pin: nothing, or hold it. It wins against the
+ * model's output, and that against pulls; an undriven pin is low. */
+void bench_wire(bench *b, int pin, nh_out level);
+/* A resistor to the supply outside, as on a bus. */
+void bench_pull_up(bench *b, int pin);
+void bench_volts(bench *b, int pin, double volts);
+void bench_console(bench *b, uint8_t byte);
+
+/* Goes on until `t`, waking the model when it asked for it. */
+void bench_run(bench *b, nh_time t);
+nh_time bench_now(const bench *b);
+
+/* What the model does. */
+nh_out bench_drives(const bench *b, int pin);
+nh_out bench_pulls(const bench *b, int pin);
+bool bench_level(const bench *b, int pin);
+double bench_load(const bench *b, int pin);
+double bench_tuned(const bench *b, int element_param); /* NAN: untouched */
+nh_frame bench_frame(bench *b);                        /* pixels stay valid until the next call */
+void *bench_state(bench *b);                           /* until the next callback */
+
+/* Level changes of all pins so far. */
+typedef struct bench_edge {
+    nh_time at;
+    int pin;
+    bool high;
+} bench_edge;
+int bench_edges(const bench *b, const bench_edge **list);
+
+/* I2C as the runtime delivers it: bytes to one port. Returns the number of
+ * bytes acknowledged, -1 if the address was not. */
+int bench_i2c_write(bench *b, int port, const uint8_t *bytes, int n, bool stop);
+int bench_i2c_read(bench *b, int port, uint8_t *bytes, int n);
+
+const char *bench_said(const bench *b);     /* bytes given to nh_console() */
+const char *bench_log(const bench *b);      /* notes and faults, one per line */
+int bench_faults(const bench *b);
+
+/* Ends the test program with a message when `ok` is false. */
+#define CHECK(ok) bench_check((ok), #ok, __FILE__, __LINE__)
+#define CHECK_NEAR(value, want, error) bench_near((value), (want), (error), #value, __FILE__, __LINE__)
+void bench_check(bool ok, const char *text, const char *file, int line);
+void bench_near(double value, double want, double error, const char *text, const char *file, int line);
+
+#endif
