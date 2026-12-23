@@ -8,7 +8,24 @@ enum { FULL_SPEED_FS = 20833333 };
 
 static void arm(nh_part *p, chip *s) {
     bool now = s->reset || s->finished || (s->mstatus & MIE && s->pending & s->mie);
-    nh_wake_at(p, now ? nh_now(p) : s->tick);
+    nh_time next = s->flag > nh_now(p) && s->flag < s->tick ? s->flag : s->tick;
+    nh_wake_at(p, now ? nh_now(p) : next);
+}
+
+/* What the counter is. The core starts its cycles up to a picosecond early, so what
+ * lies on the border of a cycle may count with it or not: `even` if there is none. */
+static uint32_t count(nh_part *p, const chip *s, bool *even) {
+    uint64_t fs = (nh_now(p) - s->since) * 1000 + 2000, phase = fs % s->period_fs;
+    *even = s->pace == 1 && phase >= 999 && phase < s->period_fs - 999;
+    return s->count + (s->pace ? (uint32_t)(fs / s->period_fs / s->pace) : 0);
+}
+
+/* It goes on from here in another way. */
+static void count_anew(nh_part *p, chip *s) {
+    bool even;
+    s->count = count(p, s, &even);
+    s->since = nh_now(p);
+    nh_core_counts(p, false);
 }
 
 static void enter(nh_part *p, chip *s, uint32_t cause, uint32_t value) {
@@ -38,6 +55,8 @@ static void start(nh_part *p, chip *s) {
     memset(&s->mstatus, 0, offsetof(chip, ram) - offsetof(chip, mstatus));
     s->starts = starts;
     s->tick = NH_NEVER;
+    s->since = nh_now(p);
+    s->period_fs = FULL_SPEED_FS;
     s->cpu.pc = nh_firmware_of(p)->flash_base;
     nh_core_clock(p, FULL_SPEED_FS, chip_wait);
     nh_core_resume(p, 0);
@@ -83,8 +102,27 @@ static bool is_scratch(uint32_t address) {
     return (address & ~3u) == REG_SCRATCH || address - REG_PAGE < 4096;
 }
 
+static uint32_t read_count(nh_part *p, const chip *s) {
+    bool even;
+    uint32_t value = count(p, s, &even);
+    if (even)
+        nh_core_counts(p, true);
+    else if (!s->pace)
+        nh_core_steady(p, NH_NEVER);
+    return value;
+}
+
 static uint32_t get(nh_part *p, chip *s, uint32_t address) {
+    bool flag = nh_now(p) >= s->flag;
     switch (address) {
+    case REG_COUNT:
+        return read_count(p, s);
+    case REG_FLAG:
+        nh_core_steady(p, NH_NEVER);
+        return flag;
+    case REG_TAKE:
+        s->flag = flag ? NH_NEVER : s->flag;
+        return flag;
     case REG_NOW:
         return (uint32_t)(nh_now(p) / NH_NS);
     case REG_READY:
@@ -135,7 +173,20 @@ void test_chip_write(nh_part *p, void *state, uint32_t address, uint32_t value, 
         s->pending &= ~((value & 1 ? TIMER : 0) | (value & 2 ? LINE : 0));
         break;
     case REG_SPEED:
-        nh_core_clock(p, (uint64_t)FULL_SPEED_FS * (value & 0xff ? value & 0xff : 1), value >> 8 & 3);
+        count_anew(p, s);
+        s->period_fs = (uint64_t)FULL_SPEED_FS * (value & 0xff ? value & 0xff : 1);
+        nh_core_clock(p, s->period_fs, value >> 8 & 3);
+        break;
+    case REG_COUNT:
+        count_anew(p, s);
+        s->count = value;
+        break;
+    case REG_PACE:
+        count_anew(p, s);
+        s->pace = value;
+        break;
+    case REG_FLAG:
+        s->flag = nh_now(p) + value * NH_NS;
         break;
     case REG_RESET:
         s->reset = true;

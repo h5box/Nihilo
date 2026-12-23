@@ -125,6 +125,27 @@ fn pieces_of_a_run_of_three() {
     cuts(Subject::new("chain"), fake::rounds(2), 2000);
 }
 
+/// What does not concern the chip is handled while its program is under way. If the program
+/// leaves for each event instead, everything is the same.
+#[test]
+fn events_while_the_core_is_under_way() {
+    let mut r = Random(0xc0de);
+    for round in 0..fake::rounds(3) {
+        let seed = r.below(1 << 32) | 1;
+        for scenario in ["everything", "chain"] {
+            let [(seen, one), (seen_alone, alone)] = [0, 1].map(|alone| {
+                let code = fake::program("chaos", &[("SEED", seed), ("ALONE", alone)]);
+                let subject = Subject::of(fake::bench(fake::EVERYTHING, Some(code)), scenario, 0.0017);
+                let mut s = subject.begun();
+                s.run_until(subject.end()).unwrap();
+                (subject.busy, outcome(&mut s))
+            });
+            same(&one, &alone, &format!("round {round}, {scenario}"));
+            assert!(seen == seen_alone, "round {round}, {scenario}");
+        }
+    }
+}
+
 fn branches(subject: Subject, rounds: u64) {
     let mut whole = subject.begun();
     whole.run_until(subject.end()).unwrap();

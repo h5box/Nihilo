@@ -26,6 +26,8 @@
  *  - Where a run may stop depends on the way through the program alone, never on
  *    how the run is cut into pieces. Translated and interpreted code look at
  *    `budget` in the same places, also after a return into the middle of a block.
+ *  - What is due and concerns other parts alone does not end a run: it takes place where the
+ *    run could stop, and the budget grows.
  *
  * Who may touch the registers. pc, x[], asleep and the RAM are up to date in,
  * and may be changed by, power, wake, edge, stimulus and _event: run() writes
@@ -41,6 +43,10 @@
 #define NH_CPU_H
 
 #include "nh_model.h"
+
+/* So many registers with a steady value are remembered; a loop that waits looks
+ * at one or two. */
+#define NH_KNOWN 4
 
 typedef struct nh_cpu {
     uint32_t x[32]; /* x[0] is always 0; RV32E uses the first sixteen */
@@ -63,6 +69,19 @@ typedef struct nh_cpu {
                          which make half an address */
     uint32_t retired; /* instructions, without those that raised an event other
                          than WFI and MRET */
+
+    uint32_t lags; /* see nh_core_lags() */
+
+    /* What the model has said about its registers, see nh_core_steady(). */
+    uint64_t stays;   /* cycles for which the _read under way would give the same */
+    uint32_t counts;  /* whether it is of a word that goes up with each cycle */
+    uint32_t counted; /* what that word is in cycle 0 */
+    uint64_t counter; /* its address, or NH_NO_COUNTER */
+    uint32_t steady;  /* how many of these are true */
+    struct nh_known {
+        uint64_t until, bytes; /* until: the cycle in which it ends */
+        uint32_t address, value;
+    } known[NH_KNOWN];
 } nh_cpu;
 
 /* Costs in cycles, the same for translated and interpreted code:
@@ -148,5 +167,30 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait);
  * it has already reached, whichever is later: start-up, wake-up and interrupt
  * entry take time. After power-up the core stands still until the first call. */
 void nh_core_resume(nh_part *p, nh_time delay);
+
+/* Firmware waits by reading a register again and again. A model that says, within
+ * _read, what comes of asking for the same once more, saves these calls: the core
+ * then finds the value by itself and leaves out whole rounds of a loop that only
+ * waits, to the same cycle. Whoever says nothing is asked each time.
+ *
+ * nh_core_steady(): for the next `cycles` cycles of the core the same read would
+ * give the same value and has no effect, as long as no function of the model other
+ * than _read is called, nor _read for something that it says nothing about. With
+ * NH_NEVER a value that changes by itself needs a wake-up at that time.
+ *
+ * nh_core_counts(p, true): this word goes up by one with each cycle of the core, and
+ * reading it has no effect, until nh_core_clock(), nh_core_resume() or
+ * nh_core_counts(p, false), which any function may call. */
+void nh_core_steady(nh_part *p, uint64_t cycles);
+void nh_core_counts(nh_part *p, bool on);
+#define NH_NO_COUNTER UINT64_MAX
+
+/* For each edge() the core has to stop so that its registers are up to date, though most
+ * edges only change what the next read will give. A model that calls nh_core_lags() in
+ * power() is told of an edge without that. In edge() it then asks nh_core_ready() before it
+ * touches pc, x[], asleep or the RAM or calls a service nh_core_...(). If that is false it
+ * returns with nothing done, and the same edge() comes again when the core has stopped. */
+void nh_core_lags(nh_part *p);
+bool nh_core_ready(nh_part *p);
 
 #endif

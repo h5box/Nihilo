@@ -2,6 +2,10 @@
  * depend on what the pins read. */
 #include "program.h"
 
+#ifndef SEED
+#define SEED 0x2545f491
+#endif
+
 enum { IO = 3, X = 4, T = 5, LEFT = 6, U = 7, RAM = 8 };
 /* Words in the RAM: interrupts so far; bytes to come on the bus, BUS_READ or 0,
  * whether it is in use. */
@@ -13,7 +17,7 @@ static const instruction code[] = {
     LI(IO, CHIP_IO),
     LI(SP, CHIP_RAM_BASE + CHIP_RAM),
     LI(RAM, CHIP_RAM_BASE),
-    LI(X, 0x2545f491),
+    LI(X, SEED),
     LI(T, 0xc1),
     SW(T, IO, IO_DIR),
     LI(T, 2),

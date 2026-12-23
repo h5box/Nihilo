@@ -14,6 +14,8 @@
 #ifndef NH_CORE_H
 #define NH_CORE_H
 
+#include <signal.h>
+
 #include "board.h"
 #include "nh_circuit.h"
 
@@ -119,6 +121,7 @@ typedef struct nh_check {
 /* Where the pieces of a block lie, in bytes. */
 typedef struct nh_layout {
     size_t size, parts, knobs, buses, alarms, values, outs, circuit;
+    size_t cpu;     /* state of the chip, which begins with that of its core */
     size_t *states; /* by part */
     int *alarm_of;  /* wake-up of a part */
     int alarm_count;
@@ -140,16 +143,38 @@ void nh_make_devices(int nodes);
 void nh_start(nh_device *d, const nh_setup *s);
 
 nh_device *nh_device_at(int node);
-nh_part *nh_part_at(nh_device *d, int part);
-nh_knob *nh_knob_at(nh_device *d, int knob);
-nh_bus *nh_bus_at(nh_device *d, int port);
-void *nh_state_at(nh_device *d, int part);
-nh_circuit *nh_circuit_at(nh_device *d);
-double *nh_values_at(nh_device *d);
+static inline nh_part *nh_part_at(nh_device *d, int part) {
+    return (nh_part *)((uint8_t *)d + nh_at.parts) + part;
+}
+static inline nh_knob *nh_knob_at(nh_device *d, int knob) {
+    return (nh_knob *)((uint8_t *)d + nh_at.knobs) + knob;
+}
+static inline nh_bus *nh_bus_at(nh_device *d, int port) {
+    return (nh_bus *)((uint8_t *)d + nh_at.buses) + port;
+}
+static inline void *nh_state_at(nh_device *d, int part) {
+    return (uint8_t *)d + nh_at.states[part];
+}
+static inline nh_circuit *nh_circuit_at(nh_device *d) {
+    return (nh_circuit *)((uint8_t *)d + nh_at.circuit);
+}
+static inline double *nh_values_at(nh_device *d) {
+    return (double *)((uint8_t *)d + nh_at.values);
+}
+static inline nh_cpu *nh_cpu_at(const nh_device *d) {
+    return (nh_cpu *)((uint8_t *)(uintptr_t)d + nh_at.cpu);
+}
 
 /* Everything that is due no later than `until`, in all devices. False when
  * the simulation cannot go on; nh_trouble() says why. */
 bool nh_run(nh_time until);
+/* While translated code is under way: handles what is due before `reach` and none of the
+ * chip's business. The core has come to `here`, and until `reach` it does nothing but wait;
+ * whether it `looks` at registers then. Returns when the core has to stop next. If that is
+ * not after `here`, the chip has to hear of something. */
+nh_time nh_meanwhile(nh_device *d, nh_time here, nh_time reach, bool looks);
+/* Whether the core has come to the event being handled. If not, that comes again. */
+bool nh_core_waits(void);
 
 /* At the present time of the device. */
 void nh_type(nh_device *d, int part, const uint8_t *bytes, size_t count);
@@ -161,7 +186,6 @@ void nh_bus_alarm(nh_device *d, int port, nh_time t);
 void nh_put(nh_device *d, int pin, nh_out out);
 /* A change that the circuit heard of. */
 void nh_disturbed(nh_device *d);
-nh_time nh_time_of(const nh_device *d);
 
 /* The picture on a display, black while it is off. False: it was never on. */
 bool nh_picture(nh_device *d, int part, nh_frame *out);
@@ -181,9 +205,19 @@ typedef struct nh_place {
     volatile uint64_t count;
 } nh_place;
 extern nh_place nh_here;
-void nh_enter(int part, const char *what);
-/* Called between events, from serve.c. */
-void nh_breathe(void);
+static inline void nh_enter(int part, const char *what) {
+    nh_here.path = part < 0 ? NULL : nh_parts[part].path;
+    nh_here.what = what;
+    nh_here.count++;
+}
+/* Between events: tells whoever waits, now and then, that it takes long. */
+extern volatile sig_atomic_t nh_beat;
+void nh_say_busy(void);
+static inline void nh_breathe(void) {
+    if (nh_beat) {
+        nh_say_busy();
+    }
+}
 
 /* Every event as it is handled, for tests of the order. */
 typedef struct nh_seen {
@@ -212,7 +246,12 @@ typedef enum {
     NH_SAW_LOOK
 } nh_saw;
 extern bool nh_witness;
-void nh_saw_it(nh_device *d, nh_due due, nh_saw what, int part, int detail);
+void nh_testify(nh_device *d, nh_due due, nh_saw what, int part, int detail);
+static inline void nh_saw_it(nh_device *d, nh_due due, nh_saw what, int part, int detail) {
+    if (nh_witness) {
+        nh_testify(d, due, what, part, detail);
+    }
+}
 
 /* ------------------------------------------------------------------- cpu.c */
 
@@ -223,8 +262,18 @@ void nh_core_power(nh_device *d);
  * sleep. */
 void nh_core_settle(nh_device *d, int part);
 /* Something is due at t: the core has to stop there. */
-void nh_core_due(nh_device *d, nh_time t);
+void nh_core_stop(nh_device *d, nh_time t);
+static inline void nh_core_due(nh_device *d, nh_time t) {
+    if (d->running && t < d->stop) {
+        nh_core_stop(d, t);
+    }
+}
+/* It has to stop at once. */
+void nh_core_halt(nh_device *d);
 nh_time nh_core_now(const nh_device *d);
+static inline nh_time nh_time_of(const nh_device *d) {
+    return d->running ? nh_core_now(d) : d->now;
+}
 nh_time nh_core_busy(const nh_device *d);
 void nh_core_reset_stats(nh_device *d);
 

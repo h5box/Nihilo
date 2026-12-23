@@ -148,7 +148,7 @@ static bool complete(const reader *r) {
 
 /* ------------------------------------------------------------ watching over */
 
-static volatile sig_atomic_t beat;
+volatile sig_atomic_t nh_beat;
 static int patience; /* quarters of a second of computing in one place */
 
 static void say_where(const char *what) {
@@ -167,7 +167,7 @@ static void on_tick(int signal) {
     (void)signal;
     still = nh_here.count == seen ? still + 1 : 0;
     seen = nh_here.count;
-    beat = 1;
+    nh_beat = 1;
     if (patience && still >= patience && nh_here.what) {
         say_where("does not come to an end");
         _exit(3);
@@ -182,12 +182,10 @@ static void on_crash(int number) {
     raise(number);
 }
 
-void nh_breathe(void) {
-    if (beat) {
-        beat = 0;
-        begin_answer();
-        send_answer(BUSY);
-    }
+void nh_say_busy(void) {
+    nh_beat = 0;
+    begin_answer();
+    send_answer(BUSY);
 }
 
 static void watch(void) {

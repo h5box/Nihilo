@@ -4,7 +4,7 @@
 
 mod cpu;
 
-use cpu::{INTERPRETED, MIXED, directory, firmware, firmware_for, mcu, noise, random, simulator_for};
+use cpu::{ASKED, INTERPRETED, MIXED, directory, firmware, firmware_for, mcu, noise, random, simulator_for, waits};
 use nihilo_ir::McuInfo;
 use nihilo_native::Firmware;
 use nihilo_native::elf::Elf;
@@ -58,6 +58,13 @@ fn same(a: &Seen, b: &Seen, what: &str) {
     assert_eq!(differs, None, "{what}: memory differs");
 }
 
+/// Without the reads of the registers of which the chip says what it knows.
+fn without_known(mut seen: Seen) -> Seen {
+    let known = [" 40000020 ", " 40000028 "];
+    seen.trace.retain(|l| !(l.contains(" r") && known.iter().any(|k| l.contains(k))));
+    seen
+}
+
 /// The same image in all ways, with and without interruptions from outside.
 /// Gives what the runs without have in common.
 fn cut(mcu: &McuInfo, f: &Firmware, dir: &Path, name: &str) -> Seen {
@@ -75,8 +82,43 @@ fn cut(mcu: &McuInfo, f: &Firmware, dir: &Path, name: &str) -> Seen {
                 same(&watch(&exe, dir, &[&args[..], &["--lines", lines]].concat()), &whole, &format!("{what}, lines {lines}"));
             }
         }
+        let whole = without_known(whole);
+        for (how, defines) in [("translated", &[ASKED][..]), ("interpreted", &[ASKED, INTERPRETED])] {
+            let seen = watch(&simulator_for(mcu, f, defines), dir, &["--lines", lines]);
+            same(&without_known(seen), &whole, &format!("{name} {how}, each read asked for, lines {lines}"));
+        }
     }
     quiet
+}
+
+/// Loops that only wait, while interrupts change what they look at.
+fn waiting_firmware(seed: u64, isa: &str, loops: u32, rounds: u32) -> Firmware {
+    let sources = [("waits.c", include_str!("cpu/waits.c").to_string()), ("loops.s", waits::program(seed, isa, loops, rounds))];
+    let flags = [["-Os", "-O2"][seed as usize % 2], "-DTURNS=4"];
+    firmware_for(&mcu(isa), &flags, &sources.each_ref().map(|(n, t)| (*n, t.as_str())))
+}
+
+#[test]
+fn loops_that_wait() {
+    let dir = directory("cutting-waits");
+    for (seed, isa) in [(1, "rv32ec"), (2, "rv32im")] {
+        let seen = cut(&mcu(isa), &waiting_firmware(seed, isa, 40, 60), &dir, &format!("{isa}-{seed}"));
+        println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
+    }
+}
+
+/// `SEEDS=100..200 cargo test --test aot_cutting waits_campaign -- --ignored --nocapture`
+#[test]
+#[ignore = "takes a long time"]
+fn waits_campaign() {
+    let dir = directory("cutting-waits-campaign");
+    let seeds = std::env::var("SEEDS").unwrap_or("0..20".into());
+    let (from, to) = seeds.split_once("..").unwrap();
+    for seed in from.parse().unwrap()..to.parse().unwrap() {
+        let isa = ["rv32ec", "rv32imc", "rv32emc", "rv32i", "rv32im", "rv32e"][seed as usize % 6];
+        let seen = cut(&mcu(isa), &waiting_firmware(seed, isa, 120, 200), &dir, &format!("{isa}-{seed}"));
+        println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
+    }
 }
 
 fn random_firmware(seed: u64, isa: &str) -> Firmware {

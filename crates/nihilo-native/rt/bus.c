@@ -15,9 +15,13 @@ static const nh_model *model_of(int port) {
     return nh_parts[nh_ports[port].part].model;
 }
 
-/* Lets the target act on SDA once the hold time is over. */
+/* Lets the target act on SDA once the hold time is over. An alarm is set as long as
+ * `low` and `next_low` differ. */
 static void pull_later(nh_device *d, int port, bool low) {
     nh_bus *b = nh_bus_at(d, port);
+    if (low == b->low && low == b->next_low) {
+        return;
+    }
     b->next_low = low;
     nh_bus_alarm(d, port, low != b->low ? d->now + HOLD : NH_NEVER);
 }

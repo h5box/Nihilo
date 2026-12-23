@@ -5,6 +5,7 @@ pub mod count;
 pub mod known;
 pub mod noise;
 pub mod random;
+pub mod waits;
 
 use nihilo_ir::McuInfo;
 use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
@@ -204,3 +205,6 @@ pub fn for_qemu(isa: &str, f: &Firmware) -> PathBuf {
 /// third one.
 pub const INTERPRETED: &str = "NH_START(f,b)=NH_UNKNOWN";
 pub const MIXED: &str = "NH_START(f,b)=(((f)*5+(b))%3?((f)+1u)<<16|(b):NH_UNKNOWN)";
+/// The chip is asked each time and every round of a loop is carried out, also where the
+/// chip has said what will come.
+pub const ASKED: &str = "NH_ASK=1";

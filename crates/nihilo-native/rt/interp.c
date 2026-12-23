@@ -134,19 +134,72 @@ static bool aligned(uint32_t address, int bytes) {
     return (address & (uint32_t)(bytes - 1)) == 0;
 }
 
+/* Whether the model has said what a read gives when so much is `left`. */
+static bool foreseen(const nh_cpu *c, int64_t left, uint32_t address, int bytes, uint32_t *value) {
+    if (address == c->counter && bytes == 4) {
+        *value = nh_count(c, left);
+        return true;
+    }
+    uint32_t i = nh_known_at(c, address, bytes);
+    if (i == c->steady || nh_cycle(c, left) >= c->known[i].until)
+        return false;
+    *value = c->known[i].value;
+    return true;
+}
+
+/* Keeps what the model has said of the register that it has just read. */
+static void remember(nh_cpu *c, uint32_t address, int bytes, uint32_t value) {
+    uint64_t now = nh_cycle(c, 0);
+    if (c->counts && bytes == 4) {
+        c->counter = address;
+        c->counted = value - (uint32_t)now;
+    } else if (c->stays) {
+        uint32_t i = nh_known_at(c, address, bytes);
+        if (i == NH_KNOWN)
+            i = c->steady = 0;
+        if (i == c->steady)
+            c->steady++;
+        uint64_t until = c->stays < NH_NEVER - now ? now + c->stays : NH_NEVER;
+        c->known[i] = (struct nh_known){until, (uint64_t)bytes, address, value};
+    } else if (!c->counts) {
+        c->steady = 0;
+    }
+}
+
+/* The model is asked at c->budget. */
+static uint32_t ask(nh_part *p, nh_cpu *c, uint32_t address, int bytes) {
+    uint32_t expected;
+    bool sure = foreseen(c, 0, address, bytes, &expected);
+    if (sure && !NH_ASK)
+        return expected;
+    c->stays = c->counts = 0;
+    uint32_t value = low(NH_CALL(read)(p, c, address, bytes), bytes);
+    if (!sure)
+        remember(c, address, bytes, value);
+    else if (value != expected)
+        nh_fault(p, "0x%08x reads 0x%x, not 0x%x as the model has said", address, value, expected);
+    return value;
+}
+
 /* An aligned access. One to the SoC model takes place at c->budget. */
 static uint32_t load(nh_part *p, nh_cpu *c, uint32_t address, int bytes) {
     if (in_flash(address))
         return get(nh_image_flash + (address - NH_FLASH_BASE), bytes);
     if (in_ram(address))
         return get(NH_CALL(ram)(c) + (address - NH_RAM_BASE), bytes);
-    return low(NH_CALL(read)(p, c, address, bytes), bytes);
+    return ask(p, c, address, bytes);
 }
 static void store(nh_part *p, nh_cpu *c, uint32_t address, int bytes, uint32_t value) {
-    if (in_ram(address))
+    if (in_ram(address)) {
         memcpy(NH_CALL(ram)(c) + (address - NH_RAM_BASE), &value, (size_t)bytes);
-    else
+    } else {
+        c->steady = 0;
         NH_CALL(write)(p, c, address, low(value, bytes), bytes);
+    }
+}
+static uint32_t control(nh_part *p, nh_cpu *c, int csr, nh_csr_op op, uint32_t value, bool write) {
+    c->steady = 0;
+    return NH_CALL(csr)(p, c, csr, op, value, write);
 }
 
 /* ------------------------------------------------- on behalf of translated code */
@@ -183,14 +236,20 @@ NH_RARE int64_t nh_image_undo(nh_cpu *c, int64_t left, uint64_t place) {
 
 /* Brings c->budget up to date for a call. False if it is used up, or if the
  * instruction cannot do what it wants to. */
-static bool begin(nh_cpu *c, int64_t left, uint64_t place, bool possible) {
+static bool begin(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, bool possible) {
     take_back(c, left);
     c->budget += cost(c, place);
     if (possible && c->budget > 0)
         return true;
     c->pc = (uint32_t)place;
     c->retired -= instructions(place);
-    return false;
+    if (!possible)
+        return false;
+    nh_core_more(p, 0, false);
+    if (c->budget <= 0)
+        return false;
+    c->retired += instructions(place);
+    return true;
 }
 static nh_got done(nh_cpu *c, uint64_t place, uint32_t value) {
     c->budget -= cost(c, place);
@@ -201,16 +260,19 @@ static nh_got refused(nh_cpu *c) {
 }
 
 NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes) {
+    uint32_t value;
     if (aligned(address, bytes) && in_flash(address))
         return (nh_got){left, load(p, c, address, bytes)};
-    if (!begin(c, left, place, aligned(address, bytes)))
+    if (!NH_ASK && NH_THERE(place) >= NH_CYCLE && foreseen(c, NH_THERE(place), address, bytes, &value))
+        return (nh_got){left, value};
+    if (!begin(p, c, left, place, aligned(address, bytes)))
         return refused(c);
     return done(c, place, load(p, c, address, bytes));
 }
 
 NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes,
                               uint32_t value) {
-    if (!begin(c, left, place, aligned(address, bytes)))
+    if (!begin(p, c, left, place, aligned(address, bytes)))
         return refused(c);
     store(p, c, address, bytes, value);
     return done(c, place, 0);
@@ -218,9 +280,18 @@ NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t plac
 
 NH_RARE nh_got nh_image_csr(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, int csr, nh_csr_op op, uint32_t value,
                             bool write) {
-    if (!begin(c, left, place, true))
+    if (!begin(p, c, left, place, true))
         return refused(c);
-    return done(c, place, NH_CALL(csr)(p, c, csr, op, value, write));
+    return done(c, place, control(p, c, csr, op, value, write));
+}
+
+NH_RARE int64_t nh_image_wait(nh_part *p, nh_cpu *c, int64_t left, uint64_t quiet, bool looks) {
+    take_back(c, left);
+    nh_core_more(p, quiet, looks);
+    return hand_out(c);
+}
+NH_RARE int64_t nh_image_more(nh_part *p, nh_cpu *c, int64_t left) {
+    return nh_image_wait(p, c, left, 0, false);
 }
 
 /* --------------------------------------------------------- one instruction */
@@ -274,6 +345,7 @@ static outcome event(nh_part *p, nh_cpu *c, fetched f, nh_cpu_event e, uint32_t 
         return STAY;
     bool completes = e == NH_CPU_WFI || e == NH_CPU_MRET;
     c->pc += e == NH_CPU_WFI ? f.length : 0;
+    c->steady = 0;
     NH_CALL(event)(p, c, e, arg);
     c->budget -= 1 + (e == NH_CPU_MRET ? 2 : 0) + waits(c, f, e == NH_CPU_MRET);
     c->retired += completes;
@@ -469,7 +541,7 @@ static outcome step(nh_part *p, nh_cpu *c) {
         bool write = op == NH_CSR_WRITE || rs1 != 0;
         if (c->budget <= 0)
             return STAY;
-        value = NH_CALL(csr)(p, c, (int)(w >> 20), op, function < 4 ? a : rs1, write);
+        value = control(p, c, (int)(w >> 20), op, function < 4 ? a : rs1, write);
     }
     if (!NH_COMPRESSED && jumped && next % 4 != 0)
         return event(p, c, f, NH_CPU_BAD_FETCH, next);
@@ -487,14 +559,15 @@ static outcome step(nh_part *p, nh_cpu *c) {
 /* ----------------------------------------------------------------- running */
 
 /* Carries out at least one instruction, and goes on to the next place where
- * run() may end or a translated block begins. */
+ * run() may end or where there is translated code. */
 static void interpret(nh_part *p, nh_cpu *c) {
     for (;;) {
         outcome o = step(p, c);
         if (o == STAY)
             return;
         uint32_t there = nh_at(c->pc);
-        if (there == NH_INSIDE && o == GO_ON)
+        /* In a block, a run ends only where it would have ended if all of it were translated. */
+        if (o == GO_ON && (there == NH_INSIDE || (there & NH_WITHIN && c->budget <= 0)))
             continue;
         if (there > NH_INSIDE || c->budget <= 0 || c->asleep)
             return;
@@ -504,16 +577,16 @@ static void interpret(nh_part *p, nh_cpu *c) {
 void nh_image_run(nh_part *p, void *state) {
     nh_cpu *c = state;
     while (c->budget > 0 && !c->asleep) {
-        uint32_t block = nh_at(c->pc);
-        if (block <= NH_INSIDE) {
+        uint32_t where = nh_at(c->pc);
+        if (where <= NH_INSIDE) {
             interpret(p, c);
             continue;
         }
         nh_left now = {hand_out(c), false};
         do {
-            now = nh_image_code[(block >> 16) - 1](p, c, now.left, block);
-            block = nh_at(c->pc);
-        } while (!now.interpret && now.left >= NH_CYCLE && block > NH_INSIDE);
+            now = nh_image_code[nh_function_of(where) - 1](p, c, now.left, where);
+            where = nh_at(c->pc);
+        } while (!now.interpret && now.left >= NH_CYCLE && where > NH_INSIDE);
         take_back(c, now.left);
         if (now.interpret)
             interpret(p, c);
