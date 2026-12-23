@@ -292,8 +292,11 @@ impl Reader {
         for (letter, value) in words {
             let code = || value.parse::<u32>().map_err(|_| format!("`{}` is not known", shown(line)));
             match letter {
-                'X' => to[0] = Some(self.coordinate(value)?),
-                'Y' => to[1] = Some(self.coordinate(value)?),
+                'X' | 'Y' => {
+                    if to[usize::from(*letter == 'Y')].replace(self.coordinate(value)?).is_some() {
+                        return Err(format!("`{}` names two places", shown(line)));
+                    }
+                }
                 'I' => offset[0] = self.coordinate(value)?,
                 'J' => offset[1] = self.coordinate(value)?,
                 'A' => radius = Some(self.coordinate(value)?),
