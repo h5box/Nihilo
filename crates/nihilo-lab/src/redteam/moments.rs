@@ -98,15 +98,17 @@ fn transfers(sda: &Wave, scl: &Wave, middle: f64) -> Vec<Transfer> {
         }
     }
     out.extend(open);
+    // The clock also rises for a stop or a new start, which is no bit.
+    out.iter_mut().for_each(|t| t.bits.truncate(t.clocks.len()));
     out
 }
 
 /// What there is to disturb on a bus: the moments of the first transfer of every
 /// kind.
-pub fn hurts(d: &Design, w: &Wires, waves: &[Wave]) -> Vec<Moment> {
+pub fn hurts(w: &Wires, waves: &[Wave]) -> Vec<Moment> {
     let mut seen = Vec::new();
     let mut out = Vec::new();
-    for t in traffic(d, w, waves) {
+    for t in traffic(w, waves) {
         let Some(address) = t.address().filter(|a| !seen.contains(a)) else { continue };
         seen.push(address);
         out.extend(t.moments());
@@ -114,21 +116,17 @@ pub fn hurts(d: &Design, w: &Wires, waves: &[Wave]) -> Vec<Moment> {
     out
 }
 
-fn traffic(d: &Design, w: &Wires, waves: &[Wave]) -> Vec<Transfer> {
+fn traffic(w: &Wires, waves: &[Wave]) -> Vec<Transfer> {
     let wave = |net| waves.iter().find(|x| x.net == net);
     let (Some(sda), Some(scl)) = (wave(w.sda), wave(w.scl)) else { return Vec::new() };
     let high = sda.points.iter().map(|p| p.1).fold(0.0, f64::max);
-    let _ = d;
     if high < 0.5 { Vec::new() } else { transfers(sda, scl, high / 2.0) }
 }
 
 /// Middle of the longest time in which no bus does anything.
-pub fn quiet(d: &Design, buses: &[Wires], waves: &[Wave], seconds: f64) -> f64 {
-    let mut busy: Vec<(f64, f64)> = buses
-        .iter()
-        .flat_map(|w| traffic(d, w, waves))
-        .map(|t| (t.start, t.stop.or(t.clocks.last().copied()).unwrap_or(t.start)))
-        .collect();
+pub fn quiet(buses: &[Wires], waves: &[Wave], seconds: f64) -> f64 {
+    let mut busy: Vec<(f64, f64)> =
+        buses.iter().flat_map(|w| traffic(w, waves)).map(|t| (t.start, t.stop.or(t.clocks.last().copied()).unwrap_or(t.start))).collect();
     busy.push((seconds, seconds));
     busy.sort_by(|a, b| a.0.total_cmp(&b.0));
     let (mut longest, mut middle, mut free) = (0.0, seconds / 2.0, 0.0f64);

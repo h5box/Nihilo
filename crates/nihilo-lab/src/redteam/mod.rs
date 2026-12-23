@@ -211,14 +211,14 @@ impl<'a> Crew<'a> {
         let mut nets: Vec<NetId> = facts.surface.buses.iter().flat_map(|b| [b.sda, b.scl]).collect();
         let rails: Vec<NetId> = (0..d.nets.len()).filter(|n| d.nets[*n].kind == NetKind::Power).collect();
         let traffic = self.main.watch(Start::Working(0.0), facts.seconds, &nets, &[])?;
-        facts.idle = moments::quiet(d, &facts.surface.buses, &traffic, facts.seconds);
-        facts.moments = facts.surface.buses.iter().map(|b| moments::hurts(d, b, &traffic)).collect();
+        facts.idle = moments::quiet(&facts.surface.buses, &traffic, facts.seconds);
+        facts.moments = facts.surface.buses.iter().map(|b| moments::hurts(b, &traffic)).collect();
         facts.busy = facts.moments.iter().flatten().find(|m| m.phase == "data").map(|m| m.at);
 
         nets.extend(&rails);
         let start = self.main.watch(Start::Starting(0.0), facts.seconds, &nets, &[])?;
         facts.events = moments::events(d, &start, &rails);
-        facts.events.extend(facts.surface.buses.iter().filter_map(|b| Some(moments::hurts(d, b, &start).first()?.at)));
+        facts.events.extend(facts.surface.buses.iter().filter_map(|b| Some(moments::hurts(b, &start).first()?.at)));
         for f in &facts.surface.feeds {
             let decay = self.main.watch(Start::Working(facts.busy.unwrap_or(facts.idle)), DECAY, &rails, &[(0.0, f.pull())])?;
             facts.decays.push(moments::decay(d, &decay, &rails));
