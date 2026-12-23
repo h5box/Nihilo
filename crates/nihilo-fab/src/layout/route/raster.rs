@@ -96,6 +96,34 @@ impl Raster {
         self.nx * self.ny
     }
 
+    /// The same place on the other side of the board.
+    pub fn across(&self, node: usize) -> usize {
+        if node < self.side() { node + self.side() } else { node - self.side() }
+    }
+
+    /// From a node to its neighbours, counter-clockwise from positive x.
+    pub fn steps(&self) -> [isize; 8] {
+        let nx = self.nx as isize;
+        [1, nx + 1, nx, nx - 1, -1, -nx - 1, -nx, 1 - nx]
+    }
+
+    /// Direction of a step, `None` for one through the board.
+    pub fn direction(&self, a: usize, b: usize) -> Option<usize> {
+        self.steps().iter().position(|s| *s == b as isize - a as isize)
+    }
+
+    /// Whether the holes of two vias would leave too little board between them.
+    pub fn too_close(&self, a: usize, b: usize) -> bool {
+        let (p, q) = (self.place(a), self.place(b));
+        f64::from(p.0 - q.0).hypot(f64::from(p.1 - q.1)) * self.pitch < self.via_apart - ROUNDING
+    }
+
+    /// Column and row of a node.
+    pub fn place(&self, node: usize) -> (i32, i32) {
+        let k = node % self.side();
+        ((k % self.nx) as i32, (k / self.nx) as i32)
+    }
+
     pub fn point(&self, node: usize) -> Point {
         let k = node % self.side();
         (self.at(k % self.nx), self.at(k / self.nx))

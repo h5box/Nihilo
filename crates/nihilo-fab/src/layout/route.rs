@@ -1,9 +1,11 @@
 //! Connects the pads of placed parts.
 
 mod negotiate;
+mod net;
 mod raster;
 pub(crate) mod scene;
 mod search;
+mod zone;
 
 use super::pour::pour;
 use negotiate::Router;
@@ -28,12 +30,12 @@ pub fn route(d: &Design, placements: Vec<Placement>, _seed: u64) -> Layout {
 fn draw(r: &Router, l: &mut Layout) {
     let rules = &r.scene.board.rules;
     for net in &r.nets {
-        for w in &net.ways {
-            let nodes: Vec<usize> = w.path.nodes.iter().map(|n| *n as usize).collect();
+        for path in &net.chains {
+            let nodes: Vec<usize> = path.nodes.iter().map(|n| *n as usize).collect();
             let mut i = 0;
             while i + 1 < nodes.len() {
-                let step = negotiate::direction(nodes[i], nodes[i + 1], r.raster.nx);
-                let Some(step) = step else {
+                let step = r.raster.direction(nodes[i], nodes[i + 1]);
+                if step.is_none() {
                     let (x_mm, y_mm) = r.raster.point(nodes[i]);
                     let via = Via { net: net.id, x_mm, y_mm, drill_mm: rules.via_drill_mm, diameter_mm: rules.via_mm };
                     if !l.vias.contains(&via) {
@@ -41,16 +43,13 @@ fn draw(r: &Router, l: &mut Layout) {
                     }
                     i += 1;
                     continue;
-                };
+                }
                 let mut j = i + 1;
-                while j + 1 < nodes.len()
-                    && negotiate::direction(nodes[j], nodes[j + 1], r.raster.nx) == Some(step)
-                    && w.path.wide[j] == w.path.wide[i]
-                {
+                while j + 1 < nodes.len() && r.raster.direction(nodes[j], nodes[j + 1]) == step && path.wide[j] == path.wide[i] {
                     j += 1;
                 }
                 let layer = Layer::ALL[nodes[i] / r.raster.side()];
-                let width_mm = if w.path.wide[i] { rules.power_track_mm } else { rules.track_mm };
+                let width_mm = if path.wide[i] { rules.power_track_mm } else { rules.track_mm };
                 l.tracks.push(Track { net: net.id, layer, width_mm, from: r.raster.point(nodes[i]), to: r.raster.point(nodes[j]) });
                 i = j;
             }

@@ -208,14 +208,16 @@ pub struct Wanted {
 pub fn generated(w: &Wanted) -> Design {
     let mut rng = Random(w.seed);
     let r = &mut rng;
-    let mut s = String::new();
+    let (mut s, mut hints) = (String::new(), String::new());
     let usb = r.chance(0.6);
     let _ = writeln!(s, "net V3 3.3V\nnet GND ground\nmcu: Ch32v003\nmcu.VDD -- V3\nmcu.VSS -- GND");
     let mut small: Vec<String> = Vec::new();
     if usb {
-        let _ = writeln!(s, "net V5 5V\nusb: UsbPower\nusb.vbus -- V5\nusb.v3v3 -- V3\nusb.gnd -- GND\nplace usb.j edge bottom");
+        let _ = writeln!(s, "net V5 5V\nusb: UsbPower\nusb.vbus -- V5\nusb.v3v3 -- V3\nusb.gnd -- GND");
+        let _ = writeln!(hints, "place usb.j edge bottom");
     } else {
-        let _ = writeln!(s, "net V5 5V\npw: Header4\npw.P1 -- V5\npw.P2 -- GND\npw.P4 -- GND\nplace pw edge left");
+        let _ = writeln!(s, "net V5 5V\npw: Header4\npw.P1 -- V5\npw.P2 -- GND\npw.P4 -- GND");
+        let _ = writeln!(hints, "place pw edge left");
         let _ = writeln!(s, "ldo: Ap2112k33\nldo.VIN -- V5\nldo.EN -- V5\nldo.GND -- GND\nldo.VOUT -- V3");
         let _ = writeln!(
             s,
@@ -232,7 +234,8 @@ pub fn generated(w: &Wanted) -> Design {
         }
     }
     if r.chance(0.7) {
-        let _ = writeln!(s, "link: Header4\nlink.P1 -- GND\nlink.P4 -- V3\nplace link edge right");
+        let _ = writeln!(s, "link: Header4\nlink.P1 -- GND\nlink.P4 -- V3");
+        let _ = writeln!(hints, "place link edge right");
         let _ = writeln!(s, "mcu.uart(serial).tx -- rtx: Res(470) -- link.P2\nmcu.uart(serial).rx -- rrx: Res(470) -- link.P3");
         small.extend(["rtx".into(), "rrx".into()]);
         pins -= 2;
@@ -272,7 +275,6 @@ pub fn generated(w: &Wanted) -> Design {
         let _ = writeln!(s, "mcu.out(m{i}) -- rg{i}: Res(220) -- q{i}.G\nq{i}: Ao3400a\nq{i}.S -- GND\nV5 -- rd{i}: Res(1k) -- q{i}.D");
         small.extend([format!("rg{i}"), format!("rd{i}")]);
     }
-    let mut hints = String::new();
     for name in &small {
         if r.chance(w.below) {
             let _ = writeln!(hints, "place {name} bottom");
@@ -281,8 +283,8 @@ pub fn generated(w: &Wanted) -> Design {
     let board = |size: (f64, f64), screws: bool| {
         let screws = if screws { "screws \"M2.5\" inset 3.5mm" } else { "" };
         let uses = "use passive, mcu/ch32v003, power/usb-c-3v3, power/ap2112k, sensor/sht40, connector/header, led/indicator, led/ws2812b, switch/ts1187a, sounder/mlt8530, logic/level-shift, transistor/ao3400a";
-        let board = format!("board {{ size {:.1}mm x {:.1}mm; corner 1mm; {screws} }}", size.0, size.1);
-        format!("{uses}\ndevice T {{\n{s}\n{hints}\n{board}\n}}")
+        let board = format!("board {{ size {:.1}mm x {:.1}mm; corner 1mm; {screws}\n{hints} }}", size.0, size.1);
+        format!("{uses}\ndevice T {{\n{s}\n{board}\n}}")
     };
     // The size follows from what the parts need.
     let trial = device(&board((100.0, 100.0), false));
