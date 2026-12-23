@@ -26,12 +26,16 @@ pub struct Net {
     near: Vec<u32>,
     /// Paths that end in pads or where they meet.
     pub chains: Vec<Path>,
+    /// What joins pieces of the ground: these stay where they are.
+    pub links: Vec<Path>,
     /// Pads that no way could be found between.
     pub missing: Vec<(usize, usize)>,
     /// Chains that cannot become cheaper as long as nothing changes in the field
     /// that was searched, with the number of changes until then.
     pub settled: Vec<(Vec<u32>, Field, usize)>,
     pub zone: Zone,
+    /// A way was looked for at least once.
+    pub tried: bool,
 }
 
 impl Net {
@@ -64,9 +68,11 @@ impl Net {
             at,
             near,
             chains: Vec::new(),
+            links: Vec::new(),
             missing: Vec::new(),
             settled: Vec::new(),
             zone: Zone::default(),
+            tried: false,
         }
     }
 
@@ -95,7 +101,7 @@ impl Net {
     /// Vias of the net, as nodes of the upper side.
     pub fn vias(&self, r: &Raster) -> Vec<u32> {
         let side = r.side() as u32;
-        let steps = self.chains.iter().flat_map(|c| c.nodes.windows(2));
+        let steps = self.chains.iter().chain(&self.links).flat_map(|c| c.nodes.windows(2));
         steps.filter(|w| w[0] % side == w[1] % side).map(|w| w[0] % side).collect()
     }
 

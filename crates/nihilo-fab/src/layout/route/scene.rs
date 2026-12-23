@@ -7,6 +7,8 @@ use nihilo_ir::*;
 pub const VIA_TO_OWN_PAD: f64 = 0.1;
 /// Beyond exact contact with a keep-out, where touching would count as inside.
 pub const CLEAR_OF_KEEPOUT: f64 = 0.002;
+/// How far a spoke reaches into the area, so that the two surely become one.
+const SPOKE_OVERLAP: f64 = 0.03;
 
 pub struct Scene<'a> {
     pub board: &'a BoardSpec,
@@ -34,7 +36,12 @@ pub struct Terminal {
     pub corner: f64,
     pub on: [bool; 2],
     pub through: bool,
+    /// Belongs to a part that is made to give off heat.
+    pub hot: bool,
 }
+
+/// Parts rated for more than this want copper to spread their heat.
+const HOT_WATTS: f64 = 0.5;
 
 pub struct Drill {
     pub shape: Shape,
@@ -59,8 +66,23 @@ impl Terminal {
         let size = (self.size.0 - 2.0 * rim, self.size.1 - 2.0 * rim);
         Shape::rect(self.at, size, self.rot_deg, (self.corner - rim).max(0.0))
     }
-    pub fn narrow_side(&self) -> f64 {
-        self.size.0.min(self.size.1)
+
+    /// Where spokes from a pad with a hole meet the area around it: straight
+    /// ones, then diagonal ones. The area keeps `clearance` from the pad and is
+    /// nowhere narrower than `width`.
+    pub fn spokes(&self, clearance: f64, width: f64) -> [[Point; 4]; 2] {
+        [0.0, 45.0].map(|turn| {
+            std::array::from_fn(|k| {
+                let (s, c) = sin_cos_deg(self.rot_deg + turn + 90.0 * k as f64);
+                let at = |t: f64| (self.at.0 + t * c, self.at.1 + t * s);
+                let (mut near, mut far) = (0.0, self.size.0 + self.size.1 + clearance + width);
+                while far - near > 1e-4 {
+                    let t = (near + far) / 2.0;
+                    if self.shape.distance_to(at(t)) < clearance + width / 2.0 { near = t } else { far = t }
+                }
+                at(far + SPOKE_OVERLAP)
+            })
+        })
     }
 }
 
@@ -109,6 +131,7 @@ impl<'a> Scene<'a> {
                     },
                     on: Layer::ALL.map(|l| layers.contains(&l)),
                     through: pad.kind == PadKind::Tht,
+                    hot: d.def(p.part).ratings.watts.is_some_and(|w| w >= HOT_WATTS),
                 });
             }
             if let Some(shape) = place::hole(p, pad) {

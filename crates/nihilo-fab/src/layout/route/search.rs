@@ -141,10 +141,6 @@ impl Field {
         let dy = (self.low.1 - y).max(y - self.high.1).max(0) as u32;
         (dx.abs_diff(dy), dx.min(dy))
     }
-
-    pub fn longest_side(&self) -> i32 {
-        (self.high.0 - self.low.0).max(self.high.1 - self.low.1)
-    }
 }
 
 impl Search {

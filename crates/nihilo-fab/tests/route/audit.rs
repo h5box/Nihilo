@@ -157,10 +157,11 @@ fn poured(d: &Design, l: &Layout, layer: Layer, pieces: &[Piece], holes: &[Hole]
             let at = thin[0].outer[0];
             out.push(format!("{:.4} mm2 of the pour are too thin, at {:.3} {:.3}", area(&thin), at.0, at.1));
         }
-        for p in &core {
-            let hit = |s: &Shape| distance(std::slice::from_ref(p), s) == 0.0;
-            if !pieces.iter().any(|x| x.net == Some(pour.net) && hit(&x.shape)) {
-                out.push(format!("a piece of the pour of {:.3} mm2 is connected to nothing", area(std::slice::from_ref(p))));
+        for p in &pour.polygons {
+            let one = std::slice::from_ref(p);
+            if !pieces.iter().any(|x| x.net == Some(pour.net) && distance(one, &x.shape) == 0.0) {
+                let at = p.outer[0];
+                out.push(format!("a piece of the pour of {:.3} mm2 at {:.2} {:.2} is connected to nothing", area(one), at.0, at.1));
             }
         }
     }
@@ -200,6 +201,7 @@ fn drawing(d: &Design, l: &Layout, out: &mut Vec<String>) {
     let anchored = |net: NetId, layer: Layer, p: Point| {
         own_pads[net].iter().any(|(on, s)| *on == layer && s.distance_to(p) == 0.0)
             || l.vias.iter().any(|v| v.net == net && (v.x_mm - p.0).hypot(v.y_mm - p.1) < v.diameter_mm / 2.0)
+            || l.pours.iter().any(|x| x.net == net && x.layer == layer && contains(&x.polygons, p))
     };
     for (i, t) in l.tracks.iter().enumerate() {
         let net = &d.nets[t.net].name;
@@ -255,7 +257,6 @@ fn pads_by_net(d: &Design, l: &Layout) -> Vec<Vec<(Layer, Shape)>> {
 fn connected(d: &Design, l: &Layout, out: &mut Vec<String>) {
     let shrink = d.board.rules.track_mm / 2.0 - 0.002;
     let layers = Layer::ALL.map(|layer| pieces(d, l, layer));
-    let holes = holes(d, l);
     let mut missing: BTreeMap<NetId, usize> = BTreeMap::new();
     for u in &l.unrouted {
         *missing.entry(u.net).or_default() += 1;
@@ -297,7 +298,6 @@ fn connected(d: &Design, l: &Layout, out: &mut Vec<String>) {
                 }
             }
         }
-        let _ = &holes;
         let mut roots: Vec<usize> = (0..pads.len()).map(|i| nodes.root(i)).collect();
         roots.sort_unstable();
         roots.dedup();
@@ -306,7 +306,8 @@ fn connected(d: &Design, l: &Layout, out: &mut Vec<String>) {
             out.push(format!("{} is in {} pieces, {gaps} connections are said to be missing", n.name, roots.len()));
         }
         for v in vias.iter().enumerate().filter(|(i, _)| !(0..pads.len()).any(|p| nodes.joined(p, pads.len() + i))) {
-            out.push(format!("via {} of {} is connected to no pad", v.1, n.name));
+            let at = &l.vias[*v.1];
+            out.push(format!("a via of {} at {:.2} {:.2} is connected to no pad", n.name, at.x_mm, at.y_mm));
         }
     }
     for u in &l.unrouted {
@@ -368,8 +369,7 @@ pub fn quality(d: &Design, l: &Layout) -> Quality {
     let mut q = Quality { unrouted: l.unrouted.len(), vias: l.vias.len(), ..Quality::default() };
     q.ground_vias = l.vias.iter().filter(|v| Some(v.net) == poured).count();
     q.track_mm = l.tracks.iter().filter(|t| Some(t.net) != poured).map(long).sum();
-    for (net, pads) in own.iter().enumerate().filter(|(n, _)| Some(*n) != poured) {
-        let _ = net;
+    for (_, pads) in own.iter().enumerate().filter(|(n, _)| Some(*n) != poured) {
         q.least_mm += tree(&pads.iter().map(|p| &p.1).collect::<Vec<_>>());
     }
     let board = place::outline(&d.board, 0.0).polygon(0.01);
@@ -405,10 +405,4 @@ fn tree(shapes: &[&Shape]) -> f64 {
         }
     }
     sum
-}
-
-/// Whether a point lies in the ground of one side.
-#[allow(dead_code)]
-pub fn grounded(l: &Layout, layer: Layer, p: Point) -> bool {
-    l.pours.iter().any(|x| x.layer == layer && contains(&x.polygons, p))
 }

@@ -2,6 +2,7 @@
 //! little more every round, until nobody shares one. What stays in conflict in
 //! the end gives way.
 
+use super::ground;
 use super::net::Net;
 use super::raster::Raster;
 use super::scene::Scene;
@@ -11,6 +12,8 @@ use super::zone::{Stamps, crossed};
 /// Rounds of negotiation, and of improvement afterwards.
 const ROUNDS: usize = 40;
 const PASSES: usize = 6;
+/// How often the areas of ground are looked at after an improvement.
+const GROUND_ROUNDS: usize = 3;
 /// Price of a via from a ground pad to the other side; it is wanted anyway.
 const GROUND_VIA: u32 = 20;
 
@@ -19,11 +22,15 @@ pub struct Router<'a> {
     pub raster: Raster,
     pub nets: Vec<Net>,
     pub prices: Prices,
+    /// The net that is poured, by its place in `nets`, and the nodes that its
+    /// areas do not reach.
+    pub ground: Option<usize>,
+    pub bare: Vec<bool>,
     /// What a node costs beyond its length, because it was fought over.
     marks: Vec<u16>,
     /// The same without any fight.
-    calm: Vec<u16>,
-    search: Search,
+    pub calm: Vec<u16>,
+    pub search: Search,
     stamps: Stamps,
     /// Where chains were moved to make them cheaper, one after the other.
     changes: Vec<Field>,
@@ -40,14 +47,42 @@ impl<'a> Router<'a> {
                 nets.push(Net::new(scene, &raster, id, pads));
             }
         }
-        let (search, stamps) = (Search::new(&raster), Stamps::new(scene, &raster));
-        Router { scene, raster, nets, prices, marks: vec![0; n], calm: vec![0; n], search, stamps, changes: Vec::new() }
+        Router {
+            scene,
+            prices,
+            ground: nets.iter().position(|net| net.plane),
+            bare: ground::bare(scene, &raster),
+            nets,
+            marks: vec![0; n],
+            calm: vec![0; n],
+            search: Search::new(&raster),
+            stamps: Stamps::new(scene, &raster),
+            changes: Vec::new(),
+            raster,
+        }
     }
 
     /// Routes everything. `order` lists the nets by their place in `nets`.
     pub fn run(&mut self, order: &[usize]) {
+        self.settle(order);
+        for _ in 0..GROUND_ROUNDS {
+            self.improve_all(order);
+            if !self.join_ground(order) {
+                break;
+            }
+        }
+        self.stitch();
+    }
+
+    /// Finds a place for everybody, as far as there is one.
+    pub fn settle(&mut self, order: &[usize]) {
         self.negotiate(order);
         self.decide(order);
+    }
+
+    fn improve_all(&mut self, order: &[usize]) {
+        self.changes.clear();
+        self.nets.iter_mut().for_each(|net| net.settled.clear());
         for _ in 0..PASSES {
             let mut better = false;
             for &n in order {
@@ -61,11 +96,11 @@ impl<'a> Router<'a> {
 
     fn negotiate(&mut self, order: &[usize]) {
         let mut pressure = 6;
-        for round in 0..ROUNDS {
+        for _ in 0..ROUNDS {
             let mut quiet = true;
             for &n in order {
                 let fought = self.conflicts(n);
-                if round > 0 && fought.is_empty() {
+                if self.nets[n].tried && fought.is_empty() {
                     continue;
                 }
                 quiet = false;
@@ -138,19 +173,20 @@ impl<'a> Router<'a> {
     }
 
     /// Takes the copper of a net off the board.
-    fn lift(&mut self, n: usize) {
+    pub fn lift(&mut self, n: usize) {
         std::mem::take(&mut self.nets[n].zone).take(&mut self.raster);
     }
 
     /// Puts it on.
-    fn lay(&mut self, n: usize) {
-        let zone = self.stamps.zone(&self.raster, self.nets[n].chains.iter());
+    pub fn lay(&mut self, n: usize) {
+        let zone = self.stamps.zone(&self.raster, self.nets[n].chains.iter().chain(&self.nets[n].links));
         zone.put(&mut self.raster);
         self.nets[n].zone = zone;
     }
 
     /// Finds ways between all pads of a net that are not connected yet.
     fn connect(&mut self, n: usize, pressure: u32) {
+        self.nets[n].tried = true;
         if self.nets[n].plane {
             return self.connect_to_plane(n, pressure);
         }

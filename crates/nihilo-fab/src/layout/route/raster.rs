@@ -124,6 +124,13 @@ impl Raster {
         ((k % self.nx) as i32, (k / self.nx) as i32)
     }
 
+    /// The node of the upper side next to a point.
+    pub fn nearest(&self, p: Point) -> Option<usize> {
+        let line =
+            |x: f64, count: usize| Some((x / self.pitch + 1.0).round()).filter(|i| (0.0..count as f64).contains(i)).map(|i| i as usize);
+        Some(line(p.1, self.ny)? * self.nx + line(p.0, self.nx)?)
+    }
+
     pub fn point(&self, node: usize) -> Point {
         let k = node % self.side();
         (self.at(k % self.nx), self.at(k / self.nx))
@@ -187,10 +194,15 @@ impl Raster {
 
     fn keepouts(&mut self, s: &Scene) {
         for k in &s.closed {
-            let own: Vec<Shape> = s.pads.iter().filter(|p| Some(p.part) == k.part).map(|p| p.core(self.half[0] - 0.01)).collect();
             let reach = |meant: bool, half: f64| meant.then_some(half + CLEAR_OF_KEEPOUT);
             let reach = [reach(k.tracks, self.half[0]), reach(k.tracks, self.half[1]), reach(k.vias, self.half[2])];
-            self.close(&k.area, k.on, reach, CLOSED, |p| own.iter().any(|c| c.distance_to(p) == 0.0));
+            // Pads of the part itself have to be reached. Those that have a place
+            // for a track outside need no exception.
+            let own = s.pads.iter().filter(|p| Some(p.part) == k.part).map(|p| p.core(self.half[0] - 0.01));
+            let far = |p: Point| k.area.distance_to(p) >= self.half[0] + CLEAR_OF_KEEPOUT;
+            let inside = |core: &Shape| self.around(core, 0.0).map(|n| self.point(n)).any(|p| core.distance_to(p) == 0.0 && far(p));
+            let shut: Vec<Shape> = own.filter(|core| !inside(core)).collect();
+            self.close(&k.area, k.on, reach, CLOSED, |p| shut.iter().any(|c| c.distance_to(p) == 0.0));
         }
     }
 

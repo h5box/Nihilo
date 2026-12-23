@@ -67,7 +67,7 @@ impl Shape {
 
     /// Gap between the shape and the segment `a`-`b`.
     pub fn distance_to_segment(&self, a: Point, b: Point) -> f64 {
-        if self.core_contains(a) {
+        if self.core_contains(a) || self.core_contains(b) {
             return 0.0;
         }
         let gap = |(p, q): (Point, Point)| if p == q { point_segment(p, a, b) } else { segments(p, q, a, b) };
@@ -77,7 +77,7 @@ impl Shape {
 
     /// Gap between two shapes, 0 where they touch or overlap.
     pub fn distance(&self, other: &Shape) -> f64 {
-        if self.core_contains(other.core[0]) || other.core_contains(self.core[0]) {
+        if other.core.iter().any(|p| self.core_contains(*p)) || self.core.iter().any(|p| other.core_contains(*p)) {
             return 0.0;
         }
         let mut d = f64::INFINITY;
@@ -153,6 +153,22 @@ mod tests {
         assert_eq!(slot.bounds(), Rect { min: (-0.5, -1.5), max: (0.5, 1.5) });
     }
 
+    /// What ends inside touches, also when it comes in through a corner, where no
+    /// side is really crossed.
+    #[test]
+    fn in_through_a_corner() {
+        let mut r = Random::new(3);
+        for _ in 0..200 {
+            let (w, h) = (r.within(0.3, 2.0), r.within(0.3, 2.0));
+            let pad = Shape::rect((r.within(-9.0, 9.0), r.within(-9.0, 9.0)), (w, h), 0.0, 0.0);
+            let corner = pad.bounds().min;
+            let (inside, outside) = ((corner.0 + 0.01, corner.1 + 0.01), (corner.0 - 1.1, corner.1 - 1.1));
+            assert_eq!(pad.distance_to_segment(outside, inside), 0.0);
+            assert_eq!(pad.distance(&Shape::stroke(outside, inside, 0.0)), 0.0);
+            assert_eq!(Shape::stroke(outside, inside, 0.0).distance(&pad), 0.0);
+        }
+    }
+
     /// The gap is what a search over both outlines finds.
     #[test]
     fn gaps_agree_with_a_search() {
@@ -162,8 +178,8 @@ mod tests {
             let d = a.distance(&b);
             assert!((d - b.distance(&a)).abs() < 1e-12);
             let (p, q) = ((r.within(-3.0, 3.0), r.within(-3.0, 3.0)), (r.within(-3.0, 3.0), r.within(-3.0, 3.0)));
-            assert_eq!(a.distance_to(p), a.distance(&Shape::disc(p, 0.0)));
-            assert_eq!(a.distance_to_segment(p, q), a.distance(&Shape::stroke(p, q, 0.0)));
+            assert!((a.distance_to(p) - a.distance(&Shape::disc(p, 0.0))).abs() < 1e-12);
+            assert!((a.distance_to_segment(p, q) - a.distance(&Shape::stroke(p, q, 0.0))).abs() < 1e-12);
             let (pa, pb) = (a.polygon(1e-4), b.polygon(1e-4));
             let sides = |p: &[Point]| -> Vec<(Point, Point)> { (0..p.len()).map(|i| (p[i], p[(i + 1) % p.len()])).collect() };
             let mut found = f64::INFINITY;
