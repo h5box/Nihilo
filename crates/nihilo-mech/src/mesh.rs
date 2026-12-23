@@ -253,20 +253,65 @@ mod tests {
         s
     }
 
+    /// A few blocks and cylinders put together and cut out of each other on a coarse
+    /// grid, where much touches and coincides, and the volume worked out with polygons.
+    fn random(count: usize) -> Vec<(Solid, f64)> {
+        let mut state = 3u64;
+        let mut grid = |low: u64, high: u64| {
+            state = state.wrapping_mul(0x5851_f42d_4c95_7f2d).wrapping_add(0x1405_7b7e_f767_814f);
+            0.5 * (low + (state >> 33) % (high - low + 1)) as f64
+        };
+        let mut body = |i: usize| {
+            let mut s = Solid::new(&format!("random {i}"), "");
+            let mut slabs = vec![Vec::new(); 12];
+            for k in 0..6 {
+                let (p, w, h) = ((grid(0, 12), grid(0, 12)), grid(1, 10), grid(1, 10));
+                let area = match grid(0, 4) {
+                    0.0 | 0.5 => circle(p, w / 2.0 + 0.5),
+                    corner => rounded_rect(p, (p.0 + w, p.1 + h), corner - 1.0),
+                };
+                let from = grid(0, 4);
+                let to = from + grid(1, 4);
+                let flat = [area.polygon(1e-4)];
+                for slab in &mut slabs[(2.0 * from) as usize..(2.0 * to) as usize] {
+                    *slab = if k % 3 < 2 { nihilo_geom::union(slab, &flat) } else { nihilo_geom::subtract(slab, &flat) };
+                }
+                if k % 3 < 2 { s.add(from, to, &[area]) } else { s.cut(from, to, &[area]) }
+            }
+            (s, slabs.iter().map(|a| 0.5 * nihilo_geom::area(a)).sum())
+        };
+        (0..count).map(&mut body).collect()
+    }
+
+    fn volume(m: &Mesh) -> f64 {
+        let wedge = |t: &[u32; 3]| {
+            let [a, b, c] = t.map(|i| m.vertices[i as usize].map(f64::from));
+            (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0
+        };
+        m.triangles.iter().map(wedge).sum()
+    }
+
     #[test]
     fn meshes_are_closed() {
         for s in samples().into_iter().chain([thin(), stepped()]) {
             let m = s.mesh();
             assert!(m.is_closed(), "{}", s.name);
-            let volume: f64 = m
-                .triangles
-                .iter()
-                .map(|t| {
-                    let [a, b, c] = t.map(|i| m.vertices[i as usize].map(f64::from));
-                    (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0
-                })
-                .sum();
-            assert!((volume / s.volume() - 1.0).abs() < 5e-3, "{}: {volume} {}", s.name, s.volume());
+            assert!((volume(&m) / s.volume() - 1.0).abs() < 5e-3, "{}: {} {}", s.name, volume(&m), s.volume());
         }
+    }
+
+    #[test]
+    fn random_bodies() {
+        let (all, mut whole) = (random(200), 0);
+        for (s, expected) in &all {
+            assert!((s.volume() - expected).abs() < 0.01, "{}: {} {expected}", s.name, s.volume());
+            let m = s.mesh();
+            // Some touch themselves in an edge, which is nothing to print either.
+            if s.flaw().is_none() && m.is_closed() {
+                assert!((volume(&m) / expected - 1.0).abs() < 0.01, "{}: {} {expected}", s.name, volume(&m));
+                whole += 1;
+            }
+        }
+        assert!(whole > 150, "{whole}");
     }
 }
