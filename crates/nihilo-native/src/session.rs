@@ -413,9 +413,6 @@ impl Session {
     /// Keeps the core from starting, as on a chip nobody has programmed yet. When
     /// released it starts like after power-up.
     pub fn hold_core(&mut self, node: Option<usize>, hold: bool) -> Result<(), Diag> {
-        if self.known.design.mcu().is_none() {
-            return Err(wrong("the device has no microcontroller"));
-        }
         let mut w = Writer::default();
         w.index(self.known.node(node)?);
         w.u8(hold as u8);

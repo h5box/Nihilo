@@ -87,6 +87,10 @@ static void act(nh_part *p, state *s) {
     case 15:
         forge(5 * NH_MS, 8);
         break;
+    case 24:
+        forge(5 * NH_MS, 0);
+        forge(7 * NH_MS, 8);
+        break;
     case 16: /* asks for the level of its ground */
         nh_level(p, PIN_GND);
         break;

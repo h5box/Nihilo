@@ -4,9 +4,10 @@
 mod fake;
 
 use fake::Random;
-use nihilo_ir::{Action, Design, Diag, Expect, Expectation, Fidelity, Range, Step};
+use nihilo_ir::{Action, Design, Diag, ElementKind, Expect, Expectation, Fidelity, PinKind, Range, Step};
 use nihilo_native::session::Tweaks;
 use nihilo_native::{Image, Injection, RunOptions, Session, SessionOptions, Snapshot, run_scenario};
+use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::os::fd::OwnedFd;
 use std::os::unix::fs::PermissionsExt;
@@ -196,6 +197,15 @@ fn an_answer_too_many() {
     assert!(e.code == "S021" && e.message.starts_with("the simulation answered nonsense"), "{e:?}");
 }
 
+/// The same in the place of the answer to a question.
+#[test]
+fn an_answer_from_another_time() {
+    let (mut s, r) = moody(24.0);
+    r.unwrap();
+    let e = refused(s.volts(0, 0));
+    assert!(e.code == "S021" && e.message.starts_with("the simulation answered nonsense"), "{e:?}");
+}
+
 /// The simulation cannot go on, but an earlier state can.
 #[test]
 fn back_from_a_dead_end() {
@@ -318,12 +328,49 @@ fn another_design() {
     let e = refused(Session::start(&image, &parts, &ALONE));
     assert_eq!((e.code.as_str(), e.message.as_str()), ("S022", "the image was built from another design"));
 
+    // Whatever the tables of the image say.
+    let part = |name: &str| d.part_by_path(name).unwrap();
+    let (chip, key, term) = (part("chip"), part("key"), part("term"));
+    let (of_chip, of_key) = (d.parts[chip].def, d.parts[key].def);
+    let changes: [(&str, &dyn Fn(&mut Design)); 12] = [
+        ("a name", &|d| d.parts[key].path.push('2')),
+        ("a wire", &|d| d.parts[chip].pins.swap(0, 1)),
+        ("a net more", &|d| d.nets.push(d.nets[0].clone())),
+        ("the name of an element", &|d| d.parts[key].elements[0].name.push('2')),
+        ("the kind of an element", &|d| d.parts[key].elements[0].kind = ElementKind::Capacitor),
+        ("the ends of an element", &|d| d.parts[key].elements[0].nodes.reverse()),
+        ("what follows a stimulus", &|d| d.parts[key].elements[0].bind.clear()),
+        ("the name of a stimulus", &|d| d.defs[of_key].stimuli[0].name.push('2')),
+        ("a parameter", &|d| d.parts[term].params.clear()),
+        ("the kind of a pin", &|d| d.defs[of_chip].pins[0].kind = PinKind::OpenDrain),
+        ("the behaviour", &|d| d.defs[of_chip].behavior = None),
+        ("a port", &|d| d.defs[d.parts[term].def].ports.clear()),
+    ];
+    for (what, change) in changes {
+        let mut other = d.clone();
+        change(&mut other);
+        assert_ne!(d, other, "{what}");
+        let e = refused(Session::start(&image, &other, &ALONE));
+        assert_eq!(e.message, "the image was built from another design", "{what}");
+    }
+
+    // The scenario of another one, or for other devices than there are.
     let mut s = open(&d, &image);
     let sc = fake::scenario(&d, "quiet");
-    assert_eq!(refused(s.begin(&parts, sc, &RunOptions::default())).code, "S022");
+    let (mut named, mut wired) = (d.clone(), d.clone());
+    named.parts[key].path.push('2');
+    wired.nets.pop();
+    for other in [&parts, &named, &wired] {
+        let e = refused(s.begin(other, sc, &RunOptions::default()));
+        assert_eq!((e.code.as_str(), e.message.as_str()), ("S022", "the scenario belongs to another design than the session"));
+    }
     let mut two = sc.clone();
-    two.nodes = 2;
+    (two.nodes, two.chain) = (2, Some(term));
     assert_eq!(refused(s.begin(&d, &two, &RunOptions::default())).code, "S022");
+    let mut s = Session::start(&image, &d, &SessionOptions { nodes: 2, ..ALONE }).unwrap();
+    assert_eq!(refused(s.begin(&d, &two, &RunOptions::default())).code, "S022");
+    two.chain = None;
+    s.begin(&d, &two, &RunOptions::default()).unwrap();
 }
 
 #[test]
@@ -405,8 +452,15 @@ fn wrong_requests() {
     begin(&expect(Expectation::Lit { part: part("chip"), range: any, by: None }), plain(), "`chip` is no display");
     begin(&expect(Expectation::Received { part: part("sign"), text: "x".into(), by: 0.0 }), plain(), "`sign` is no terminal");
     begin(&expect(Expectation::NotReceived { part: part("term"), text: String::new() }), plain(), "an empty text");
+    let mut absent = sc.clone();
+    expect(Expectation::Volts { net: nets, range: any, from: 0.0, to: 1e-3 })(&mut absent);
+    let origin = sc.expects[0].origin.clone();
+    absent.expects[1].origin = origin.clone();
+    assert!(origin.is_some());
     let window = expect(Expectation::Volts { net: 0, range: any, from: 0.0, to: 1e-3 });
     begin(&|sc| (0..65).for_each(|_| window(sc)), plain(), "65 voltages are watched at a time; 64 are possible");
+
+    assert_eq!(refused(s.begin(&d, &absent, &plain())).span, origin);
 
     // None of this has touched the device.
     assert_eq!(s.snapshot().unwrap().bytes(), before.bytes());
@@ -422,9 +476,9 @@ fn wrong_requests() {
     for o in [SessionOptions { nodes: 0, ..ALONE }, SessionOptions { nodes: 65, ..ALONE }] {
         assert_eq!(refused(Session::start(&image, &d, &o)).code, "S022");
     }
-    for part in [part("chip"), parts] {
+    for (part, text) in [(part("chip"), "`chip` is no terminal"), (parts, "there is no part")] {
         let o = SessionOptions { nodes: 2, chain: Some(part), ..ALONE };
-        assert_eq!(refused(Session::start(&image, &d, &o)).code, "S022");
+        wrong(Session::start(&image, &d, &o).map(|_| ()), text);
     }
 }
 
@@ -456,6 +510,7 @@ scenario quiet for 1s { }
     (sc.duration, sc.steps) = (LONGEST, vec![Step { at: LONGEST, node: None, action }]);
     let options = RunOptions { waves: vec![], frames_every: Some(LONGEST) };
     assert_eq!(run_scenario(&mut s, &d, &sc, &options).unwrap().seconds, LONGEST);
+    assert_eq!(refused(s.hold_core(None, true)).message, "there is no microcontroller");
     // Another one can begin, but not end.
     s.begin(&d, &sc, &options).unwrap();
     s.run_until(LONGEST).unwrap();
@@ -514,8 +569,41 @@ fn snapshots_that_do_not_fit() {
         std::fs::write(&file, &damaged).unwrap();
         assert_eq!(refused(Snapshot::read(&file)).code, "S022");
     }
+    // Whole, but of another version of the format.
+    let mut other = whole[..whole.len() - 32].to_vec();
+    other[7] += 1;
+    other.extend(Sha256::digest(&other));
+    std::fs::write(&file, &other).unwrap();
+    assert_eq!(refused(Snapshot::read(&file)).code, "S022");
     std::fs::write(&file, &whole).unwrap();
     s.restore(&Snapshot::read(&file).unwrap()).unwrap();
+}
+
+/// What a session was started with goes with the snapshot.
+#[test]
+fn a_snapshot_brings_its_options() {
+    let (d, image) = den();
+    let chain = d.part_by_path("term");
+    let mut sc = fake::scenario(&d, "quiet").clone();
+    (sc.nodes, sc.chain) = (2, chain);
+    let plain = RunOptions::default;
+    let mut s = Session::start(&image, &d, &SessionOptions { fidelity: Fidelity::Exact, nodes: 2, chain }).unwrap();
+    s.begin(&d, &sc, &plain()).unwrap();
+    s.run_until(5e-3).unwrap();
+    let kept = s.snapshot().unwrap();
+    s.run_until(sc.duration).unwrap();
+    let whole = s.finish().unwrap();
+    let file = fake::own_file("options.snapshot");
+    kept.write(&file).unwrap();
+    for snapshot in [kept, Snapshot::read(&file).unwrap()] {
+        let mut s = Session::start(&image, &d, &SessionOptions { nodes: 2, ..ALONE }).unwrap();
+        s.restore(&snapshot).unwrap();
+        s.run_until(sc.duration).unwrap();
+        let r = s.finish().unwrap();
+        assert_eq!((r.fidelity, &r.scenario, &r.checks, &r.nodes), (Fidelity::Exact, &whole.scenario, &whole.checks, &whole.nodes));
+        // Only a session with this chain takes the scenario.
+        s.begin(&d, &sc, &plain()).unwrap();
+    }
 }
 
 /// The server without the client that keeps to the rules.

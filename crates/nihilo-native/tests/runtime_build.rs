@@ -157,6 +157,14 @@ fn several_builds_at_a_time() {
 }
 
 #[test]
+fn two_microcontrollers() {
+    let p = fake::project(&DEVICE.replace("harness {", "other: Chip\n other.VDD -- VDD\n other.VSS -- GND\n harness {"));
+    let d = fake::compile(&p);
+    let e = assemble(&p, &d, &pieces(&d)).unwrap_err();
+    assert_eq!((e.0[0].code.as_str(), &e.0[0].subject), ("C050", &vec!["other".to_string()]));
+}
+
+#[test]
 fn a_model_with_a_mistake() {
     let dir = fresh("a_model_with_a_mistake");
     let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry/test/button/package.nhl");

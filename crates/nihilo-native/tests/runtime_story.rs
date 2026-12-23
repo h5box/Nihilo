@@ -310,11 +310,12 @@ fn a_scenario_begins_anew() {
     s.send(None, term, b"x").unwrap();
     s.run_until(5e-3).unwrap();
     assert_eq!(s.report().unwrap()[0].consoles["term"], "x");
-    let both = RunOptions { waves: vec![net(&d, "KEY"), net(&d, "VDD")], frames_every: None };
+    let both = RunOptions { waves: vec![net(&d, "KEY"), net(&d, "VDD"), net(&d, "KEY")], frames_every: None };
     let r = run_scenario(&mut s, &d, &sc, &both).unwrap();
     assert!(r.passed);
     assert_eq!((r.seconds, s.now()), (0.1, 0.105));
     assert_eq!(r.nodes[0].consoles["term"], "hello");
+    assert_eq!(r.nodes[0].waves.len(), 2);
     let points = &r.nodes[0].waves[0].points;
     let near = |t: f64| (t * 1e9).round() * 1e-9;
     let pressed: Vec<(f64, f64)> = points[..5].iter().map(|(t, v)| (near(*t), *v)).collect();
