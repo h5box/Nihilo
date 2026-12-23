@@ -10,8 +10,10 @@ use nihilo_lang::Registry;
 use serde_json::Value;
 use std::time::Instant;
 
+type Files = Vec<(String, Vec<u8>)>;
+
 /// What KiCad knows of a sample, and the files that it plots.
-fn sample(name: &str, setting: usize) -> Option<(Value, Vec<(String, Vec<u8>)>)> {
+fn sample(name: &str, setting: usize) -> Option<(Value, Files)> {
     let found = demo(name).and_then(|b| Some((truth(&b)?, plot(&b, setting)?)));
     if found.is_none() {
         println!("KiCad or its samples are not installed: nothing compared");
@@ -106,11 +108,12 @@ fn faults(found: &Recovered, truth: &Value, named: bool) -> Vec<String> {
 }
 
 /// Every two-layer sample becomes a project that compiles. NIHILO_OUT names a
-/// directory in which to leave the projects.
+/// directory in which to leave the projects, NIHILO_SETTINGS=0,1 picks settings.
 #[test]
 #[ignore = "a campaign of some minutes"]
 fn projects_of_all_samples_in_all_settings() {
     let only = std::env::var("NIHILO_DEMO").unwrap_or_default();
+    let settings = std::env::var("NIHILO_SETTINGS").unwrap_or("0,1,2,3,4".into());
     let mut failed = 0;
     for board in demos() {
         let name = board.file_stem().unwrap().to_string_lossy().replace(' ', "_");
@@ -118,7 +121,7 @@ fn projects_of_all_samples_in_all_settings() {
         if !name.contains(&only) || truth["layers"] != 2 {
             continue;
         }
-        for (i, setting) in SETTINGS.iter().enumerate() {
+        for (i, setting) in SETTINGS.iter().enumerate().filter(|(i, _)| settings.contains(&i.to_string())) {
             let files = plot(&board, i).expect("KiCad is installed");
             let start = Instant::now();
             let found = decompile(&files, &Registry::standard());

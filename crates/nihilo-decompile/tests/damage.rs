@@ -3,6 +3,7 @@
 
 mod common;
 
+use common::busy;
 use common::compare::{compiled, difference};
 use common::devices::{design, source};
 use common::factory::{Labels, PLAIN, Style, files};
@@ -10,7 +11,7 @@ use common::layout::{Dice, Wish, lay_out};
 use nihilo_decompile::{Recovered, decompile};
 use nihilo_ir::{Design, Diags, Layer, Layout, Track};
 use nihilo_lang::Registry;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 type Files = Vec<(String, Vec<u8>)>;
 
@@ -22,9 +23,10 @@ fn board(seed: u64) -> (Design, Layout) {
 
 /// Reads files, which must not take long.
 fn read(files: &Files) -> Result<Recovered, Diags> {
-    let start = Instant::now();
+    let start = busy();
     let found = decompile(files, &Registry::standard());
-    assert!(start.elapsed() < Duration::from_secs(20), "it took {:?}", start.elapsed());
+    let took = busy() - start;
+    assert!(took < Duration::from_secs(15), "it took {took:?}");
     found
 }
 

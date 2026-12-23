@@ -167,13 +167,18 @@ fn named(files: &[File]) -> Vec<Named<'_>> {
     let common = names::common_prefix(&names);
     let mut out: Vec<Named> = Vec::new();
     for file in files.iter().filter(of_board) {
-        // The same file may lie beside the archive that holds it.
-        if out.iter().any(|n| n.file.text == file.text) {
-            continue;
-        }
         let said = function_in(&file.text).and_then(|f| role_of(&f));
         let by_name = if file.kind == Kind::Drill { Some(Role::Drill) } else { names::role(file.name(), common) };
-        out.push(Named { file, role: said.or(by_name), certain: said.is_some() });
+        let role = said.or(by_name);
+        // The same file may lie beside the archive that holds it. Those of two layers
+        // are the same, too, when there is nothing on them.
+        let again = |n: &&mut Named| n.file.text == file.text && (n.role == role || n.role.is_none() || role.is_none());
+        let new = Named { file, role, certain: said.is_some() };
+        match out.iter_mut().find(again) {
+            Some(n) if n.role.is_none() => *n = new,
+            Some(_) => {}
+            None => out.push(new),
+        }
     }
     out
 }

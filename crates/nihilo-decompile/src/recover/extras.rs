@@ -32,13 +32,16 @@ pub fn texts(board: &Board, writings: &[Writing], found: &Found, notes: &mut Dia
     let Outline { min, width, height, .. } = board.outline;
     let on_board = |w: &&Writing| (min.0..=min.0 + width).contains(&w.at.0) && (min.1..=min.1 + height).contains(&w.at.1);
     let same = |a: &str, b: &str| a.eq_ignore_ascii_case(b);
+    let designators = || found.parts.iter().map(|p| &p.designator).chain(found.list.iter().map(|l| &l.designator));
+    let says =
+        |text: &str| designators().any(|d| same(d, text)) || found.list.iter().any(|l| same(&l.value, text) || same(&l.footprint, text));
     let of_part = |w: &Writing| {
-        let name = silk::designator(w);
-        let known = |d: &str| same(d, &w.text) || silk::may_say(w, d);
-        found.parts.iter().any(|p| known(&p.designator))
-            || found.list.iter().any(|l| known(&l.designator) || same(&l.value, &w.text) || same(&l.footprint, &w.text))
+        says(&w.text)
+            || designators().any(|d| silk::may_say(w, d))
+            // Of neighbours in a row.
+            || w.text.contains(' ') && w.text.split(' ').all(says)
             // Of a part that was not found.
-            || !w.exact && name.is_some()
+            || !w.exact && silk::designator(w).is_some()
     };
     let mut out = Vec::new();
     let mut below: Vec<&str> = Vec::new();

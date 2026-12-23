@@ -6,11 +6,11 @@ use common::compare::{compiled, difference};
 use common::devices::{design, source};
 use common::factory::{PLAIN, files};
 use common::layout::{Dice, Wish, lay_out};
-use common::{python, scratch};
+use common::{busy, python, scratch};
 use nihilo_decompile::decompile;
 use nihilo_lang::Registry;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 fn packed(mode: &str, dir: &Path) -> Option<Vec<u8>> {
     let out = scratch(&format!("archive-{mode}")).join("board.zip");
@@ -59,9 +59,10 @@ fn bombs_do_not_go_off() {
             return;
         };
         assert!(data.len() < 70 << 20, "{} bytes", data.len());
-        let start = Instant::now();
+        let start = busy();
         let refused = decompile(&[("board.zip".into(), data)], &Registry::standard()).unwrap_err();
-        assert!(start.elapsed() < Duration::from_secs(20), "{mode}: {:?}", start.elapsed());
+        let took = busy() - start;
+        assert!(took < Duration::from_secs(15), "{mode}: {took:?}");
         assert!(refused.0.iter().any(|d| d.code == "D002" && d.message.contains(told)), "{refused:?}");
     }
 }

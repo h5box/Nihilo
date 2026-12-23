@@ -23,7 +23,7 @@ pub struct Frame {
 
 impl Frame {
     /// The inverse of [`crate::search::placed`].
-    fn local(&self, p: Point) -> Point {
+    pub fn local(&self, p: Point) -> Point {
         let (s, c) = sin_cos_deg(self.rot);
         let d = (p.0 - self.at.0, p.1 - self.at.1);
         let (x, y) = (c * d.0 + s * d.1, c * d.1 - s * d.0);
