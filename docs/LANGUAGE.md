@@ -372,7 +372,9 @@ A value is a number, a parameter, a catalog column, or a stimulus of the part, i
 which case it follows the stimulus while the simulation runs.
 
 **`behavior "file.c"`** adds what circuit elements cannot express, written in C
-against `nh_model.h`. **`mcu { .. }`** makes the part a processor:
+against `nh_model.h`. **`driver`** lists the C files compiled into every firmware that has
+this part, and the headers firmware includes to use them; headers that only the driver itself
+needs lie beside it unnamed. **`mcu { .. }`** makes the part a processor:
 `isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup "a.c" "b.c";
 linker-script "x.ld"; include "fw"; cflags "-Os"`.
 

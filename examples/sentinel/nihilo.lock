@@ -18,7 +18,7 @@ sha256 = "071ea1f0da640059a1fdc8be6735f3122ea61588939d51f3aae2a5c86b8786d1"
 
 [packages."display/oled-096"]
 version = "1.0.0"
-sha256 = "1fa2801311839267200387f783fbc7568c60d77ca670dae276e8117ca4fb7969"
+sha256 = "a58130d41f23e5ebd91aeebb4b249960a9d6e78bd1f95549c519562b9f4d0ada"
 
 [packages."led/indicator"]
 version = "1.0.0"
