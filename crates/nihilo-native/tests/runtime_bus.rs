@@ -603,3 +603,15 @@ fn a_controller_made_of_instructions() {
     assert_eq!(faults, [format!("slow: SCL runs at {kilohertz} kHz; this part takes no more than 100 kHz")]);
     assert_eq!(banged(0x51, 20).1, Vec::<String>::new());
 }
+
+/// Address 0 calls everybody, and a part that claims it for itself does not get it.
+#[test]
+fn nobody_has_address_0() {
+    let p = fake::project(BANGED);
+    let mut d = fake::compile(&p);
+    let memory = d.parts[d.part_by_path("mem").unwrap()].def;
+    d.defs[memory].ports[0].address = Some(0);
+    let image = fake::build(&p, &d, Some(fake::program("bitbang", &[("TARGET", 0), ("PACE", 1)])));
+    let r = fake::run(&image, &d, "talk");
+    assert_eq!(r.nodes[0].consoles["term"], "!!!!!!!\u{fffd}\u{fffd}\n");
+}
