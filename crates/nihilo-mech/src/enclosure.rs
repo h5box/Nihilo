@@ -15,6 +15,7 @@ use crate::print::{self, Bed, WALL_MM};
 use nihilo_geom::Point;
 use nihilo_geom::exact::{self, Area, circle, rounded_rect};
 use nihilo_ir::{BoardHole, Design, Diag, Diags, EnclosureSpec, Layout, PartId};
+use screws::Well;
 
 #[derive(Clone, Debug)]
 pub struct Enclosure {
@@ -65,6 +66,8 @@ struct Case<'a> {
     lid: Half,
     /// Cross-section of the walls, before anything is cut out.
     ring: Vec<Area>,
+    /// The same around every screw.
+    well: Well,
     found: Diags,
 }
 
@@ -89,10 +92,12 @@ impl<'a> Case<'a> {
             inside,
             outside: inside + spec.wall_mm,
         };
+        let thread = d.board.holes.first().map_or(0.0, |h| h.thread_mm);
         let mut case = Case {
             d,
             spec,
             items,
+            well: Well::flush(thread, -t - spec.below_mm - spec.wall_mm),
             base: half("base", true, spec.below_mm),
             lid: half("lid", false, stack.above_mm + spec.above_mm),
             ring: Vec::new(),
@@ -231,9 +236,7 @@ impl<'a> Case<'a> {
 
     /// The parts that stand where a screw goes, or the ring around its head.
     fn beside_screws(&self) -> Vec<Complaint> {
-        let holes = &self.d.board.holes;
-        let (wide, high) = screws::foot(&holes[0], self.spec.wall_mm);
-        let top = self.base.z(self.base.inside - high);
+        let (holes, well) = (&self.d.board.holes, self.well);
         let mut found = Vec::new();
         for item in &self.items {
             let (part, name) = (Some(item.part), item.path());
@@ -246,8 +249,8 @@ impl<'a> Case<'a> {
                 let by = tenth(away(&b.plan[0], middle, &post(h), spot(h)));
                 let message = format!("{name} stands where the screw post at {} goes", show(spot(h)));
                 found.push((part, message, format!("move {name} {by} mm away from the screw, or the screw")));
-            } else if let Some((h, b)) = pairs().find(|(h, b)| b.low < top && meet(b, circle(spot(h), wide))) {
-                let below = tenth(self.spec.below_mm + top - b.low);
+            } else if let Some((h, b)) = pairs().find(|(h, b)| b.low < well.top && meet(b, circle(spot(h), well.radius))) {
+                let below = tenth(self.spec.below_mm + well.top - b.low);
                 let message = format!("{name} reaches into the ring around the head of the screw at {}", show(spot(h)));
                 found.push((part, message, format!("write `below {below}mm` in `enclosure`")));
             }

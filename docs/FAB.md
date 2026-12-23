@@ -213,8 +213,10 @@ side of the board. What cannot be made is refused with M001, which says what to 
   narrower than 0.8 mm between them and the walls are filled. Heads are flat and round
   (ISO 7380 and what shops sell like it: M2 3.5 x 1.3 mm, M2.5 4.7 x 1.5, M3 5.7 x 1.65) and
   sunk into the floor, with a ring around them where it is too thin. The length is the
-  shortest usual one with two diameters of thread in the lid, or else the longest that fits,
-  with at least one. At least two screws are needed (C036), all of one thread.
+  shortest usual one with two diameters of thread in the lid. Where none fits the heads sit
+  deeper, in steps of 0.5 mm, unless a part or a plug is in the way of the ring; and where
+  that does not help one diameter will do. At least two screws are needed (C036), all of one
+  thread, and 0.8 mm between the holes for their heads.
 - **Openings** follow the parts, on whichever side these stand: what is on the solder side
   looks out through the floor. Plugs go through the side wall. Their openings are as large
   as the package says, which includes the grip of the cable; up to 0.1 mm of the height is

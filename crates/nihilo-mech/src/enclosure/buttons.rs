@@ -131,9 +131,12 @@ impl Case<'_> {
                 }
             }
         }
+        // Around the head of a screw there may be a ring on the floor.
+        let ring = h.below && self.well.top > self.base.z(self.base.inside) + 1e-9;
         for s in &self.d.board.holes {
             let r = post(s).bounds();
-            out.push(neighbour("the screw", spot(s), (r.max.0 - r.min.0) / 2.0));
+            let post = (r.max.0 - r.min.0) / 2.0;
+            out.push(neighbour("the screw", spot(s), if ring { post.max(self.well.radius) } else { post }));
         }
         let (b, g) = (&self.d.board, self.spec.gap_mm);
         let walls = [(-g, c.1), (b.width_mm + g, c.1), (c.0, -g), (c.0, b.height_mm + g)];

@@ -62,21 +62,16 @@ fn all_kinds_of_devices_close() {
 fn the_referee_sees_faults() {
     let (_, d) = common::devices().into_iter().find(|d| d.0 == "tiny").unwrap();
     let l = scatter(&d, 0).unwrap();
-    type Damage = fn(&mut Enclosure);
-    let faults: [(&str, Damage, &str); 3] = [
-        ("thin", |e| e.base.cut(-4.0, 0.0, &[rounded_rect((8.0, -1.9), (14.0, 1.0), 0.0)]), "thinner than 0.8"),
-        ("tight", |e| e.base.add(-3.0, -1.0, &[rounded_rect((-1.0, 6.0), (0.3, 9.0), 0.0)]), "the board and base share"),
-        ("loose", |e| e.lid.cut(0.0, 5.0, &[circle((2.5, 2.5), 1.0)]), "the screw holds in only 0.00 mm"),
-    ];
+    let mut e = enclosure(&d, &l).unwrap().unwrap();
+    e.base.cut(-4.0, 0.0, &[rounded_rect((8.0, -1.9), (14.0, 1.0), 0.0)]);
+    e.base.add(-3.0, -1.0, &[rounded_rect((-1.0, 6.0), (0.3, 9.0), 0.0)]);
+    e.lid.cut(0.0, 5.0, &[circle((2.5, 2.5), 1.0)]);
     let dir = Dir::new("faults");
-    let cases = faults.map(|(name, damage, _)| {
-        let mut e = enclosure(&d, &l).unwrap().unwrap();
-        damage(&mut e);
-        hand_over(dir.0.join(name), &d, &l, &e)
-    });
-    let found = common::referee("enclosure.py", &cases).unwrap_or_default();
-    for (f, (name, _, says)) in found.iter().zip(faults) {
-        assert!(f["wrong"].to_string().contains(says), "{name}: {f:#}");
+    let found = common::referee("enclosure.py", &[hand_over(dir.0.join("all"), &d, &l, &e)]).unwrap_or_default();
+    for f in &found {
+        for says in ["thinner than 0.8", "the board and base share", "the screw holds in only 0.00 mm"] {
+            assert!(f["wrong"].to_string().contains(says), "{says}, not {f:#}");
+        }
     }
 }
 
@@ -236,6 +231,31 @@ fn a_refusal_says_what_to_do() {
         let refused = enclosure(&d, &l).unwrap_err();
         assert!(refused.0[0].message.contains(says), "{refused:?}");
     }
+}
+
+/// However close a button is to a screw, on whichever side: either that is refused, or
+/// the plunger has a little air around it.
+#[test]
+fn a_plunger_keeps_off_the_screws() {
+    let mut closed = 0;
+    for k in 0..24 {
+        let (x, side) = (8.7 + 0.15 * f64::from(k / 2), if k % 2 == 0 { "" } else { "; place b bottom" });
+        let board = format!("size 40mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place b at {x:.2}mm 3.6mm{side}");
+        let d = common::device("b: Button", &board, "below 4mm; above 2.4mm");
+        let l = Layout { placements: vec![nihilo_geom::place::fixed(&d, 0).unwrap()], ..Layout::default() };
+        let Ok(e) = enclosure(&d, &l).map(Option::unwrap) else { continue };
+        closed += 1;
+        let half = if k % 2 == 0 { &e.lid } else { &e.base };
+        let (low, high) = e.plungers[0].bounds().unwrap();
+        for i in 0..((high[2] - low[2]) / 0.1) as i32 {
+            let z = low[2] + 0.05 + 0.1 * f64::from(i);
+            let around: Vec<_> = e.plungers[0].section(z).iter().map(|a| nihilo_ir::Polygon::from(a)).collect();
+            let case: Vec<_> = half.section(z).iter().map(|a| nihilo_ir::Polygon::from(a)).collect();
+            let shared = nihilo_geom::area(&nihilo_geom::intersect(&nihilo_geom::grow(&around, 0.09), &case));
+            assert!(shared < 1e-3, "{x}{side}: {shared:.3} mm2 at {z:.2}");
+        }
+    }
+    assert!(closed > 8, "{closed}");
 }
 
 /// What the sample takes, in time and in bytes.

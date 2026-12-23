@@ -1,7 +1,6 @@
 //! What goes through floor and lid.
 
 use super::Case;
-use super::screws::foot;
 use crate::device::{Taken, away, bar, gap, show, spot, tenth, webs};
 use crate::print::WALL_MM;
 use nihilo_geom::Point;
@@ -97,8 +96,8 @@ impl Case<'_> {
 
     /// What a screw needs of floor or lid.
     fn screw(&self, h: &BoardHole, below: bool) -> Area {
-        let foot = if below { foot(h, self.spec.wall_mm).0 } else { 0.0 };
-        circle(spot(h), foot.max(h.keepout_mm / 2.0))
+        let wall = if below { self.well.radius } else { 0.0 };
+        circle(spot(h), wall.max(h.keepout_mm / 2.0))
     }
 
     fn check_place(&mut self, h: &Hole) {
