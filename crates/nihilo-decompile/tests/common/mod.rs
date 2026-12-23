@@ -1,6 +1,8 @@
 //! What the tests of this crate share.
 #![allow(dead_code)]
 
+pub mod kicad;
+
 use nihilo_geom::{Shape, TOLERANCE_MM, union};
 use nihilo_ir::Polygon;
 use serde_json::Value;

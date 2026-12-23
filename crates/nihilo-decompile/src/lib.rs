@@ -1,11 +1,19 @@
 //! From factory files back to a source.
 
+mod board;
 pub mod excellon;
 mod geometry;
 pub mod gerber;
 mod intake;
+mod layers;
+mod locate;
+mod names;
+mod nets;
+mod outline;
 mod tables;
 mod text;
+
+pub use board::Board;
 
 use nihilo_ir::{Diag, Diags};
 use nihilo_lang::Registry;
