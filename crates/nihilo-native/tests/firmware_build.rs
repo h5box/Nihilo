@@ -569,6 +569,26 @@ fn values_in_use() {
     let glue = "#define GLUE(a, b) GLUE_(a, b)\n#define GLUE_(a, b) a##_##b\n";
     let files = [("fw/main.c", main), ("fw/glue.h", glue), ("fw/part.h", "#define PART BOARD_RUP\n")];
     assert_eq!(values(&project("firmware-values", &files)), ["rup"]);
+    // The package of a chip that wants to hear no warnings.
+    let p = project("firmware-values", &[("fw/main.c", "#include \"board.h\"\nint main(void) { return BOARD_RLED_OHMS; }\n")]);
+    let mut d = design(&p);
+    info(&mut d).cflags.push("-w".into());
+    let f = build_firmware(&p, &d).unwrap().unwrap();
+    assert_eq!(f.value_parts.iter().map(|part| d.parts[*part].path.as_str()).collect::<Vec<_>>(), ["rled"]);
+}
+
+/// Drivers and HALs offer more than anyone calls.
+#[test]
+fn only_what_is_used_takes_room() {
+    let used = "int main(void) { return 0; }\n";
+    let text = "const char spare[] = \"nobody reads this\";\nint more[100] = {1};\n\
+                int unused(int i) { more[i] = spare[i]; return more[i + 1]; }\n";
+    let size = |main: &str| {
+        let f = built(&project("firmware-unused", &[("fw/main.c", main)]));
+        assert!(!String::from_utf8_lossy(&f.image).contains("nobody reads this"));
+        (f.flash_bytes, f.ram_bytes)
+    };
+    assert_eq!(size(&format!("{text}{used}")), size(used));
 }
 
 /// The parts whose values the firmware uses, by path.
