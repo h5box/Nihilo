@@ -10,7 +10,7 @@ mod referee;
 use board::{both_sides, finished, finished_at, sentinel};
 use mutate::{Mutant, mutants};
 use nihilo_fab::drc;
-use nihilo_geom::{Shape, contains, copper, distance, gap, grow, intersect, place};
+use nihilo_geom::{Shape, area, contains, copper, distance, gap, grow, intersect, place, subtract, union};
 use nihilo_ir::*;
 use referee::{Scratch, installed, script};
 use serde_json::Value;
@@ -109,6 +109,8 @@ fn unexplained(d: &Design, l: &Layout, own: &Diags, theirs: &[Value]) -> Vec<Str
                 // It looks for necks from corner to corner, and only where one points inwards.
                 "F014" => neck(f) && narrow(d, l, f),
                 "F015" => f.message.contains("hangs together only") && narrow(d, l, f),
+                // It does not mind an area that lies on a pad with a hole without a gap.
+                "F017" => f.message.starts_with("the gap between") && solid(d, l, f),
                 // It lets vias stand in pads.
                 "F018" => f.message.contains("a via of"),
                 // Its courtyards know nothing of heights, lids and the edge.
@@ -122,8 +124,14 @@ fn unexplained(d: &Design, l: &Layout, own: &Diags, theirs: &[Value]) -> Vec<Str
     out
 }
 
-fn at_slot(d: &Design, l: &Layout, f: &Diag) -> bool {
+/// Where a finding of ours is.
+fn spot(f: &Diag) -> ((f64, f64), Layer) {
     let at = (f.data["at"][0].as_f64().unwrap(), f.data["at"][1].as_f64().unwrap());
+    (at, if f.data["layer"] == "top" { Layer::Top } else { Layer::Bottom })
+}
+
+fn at_slot(d: &Design, l: &Layout, f: &Diag) -> bool {
+    let (at, _) = spot(f);
     let pads = l.placements.iter().flat_map(|p| d.footprint(p.part).pads.iter().map(move |x| (p, x)));
     let mut slots = pads.filter(|(_, x)| x.drill.is_some_and(|(w, h)| w != h)).filter_map(|(p, x)| place::hole(p, x));
     slots.any(|s| s.distance_to(at) < d.board.rules.hole_to_hole_mm)
@@ -172,8 +180,7 @@ fn beside(f: &Diag, x: &Value) -> bool {
 /// hangs together around it, more than one piece is left once it is shrunk as docs/FAB.md
 /// says, or nothing is left there.
 fn narrow(d: &Design, l: &Layout, f: &Diag) -> bool {
-    let at = (f.data["at"][0].as_f64().unwrap(), f.data["at"][1].as_f64().unwrap());
-    let layer = if f.data["layer"] == "top" { Layer::Top } else { Layer::Bottom };
+    let (at, layer) = spot(f);
     let by = d.board.rules.track_mm / 2.0 - 0.002;
     let all = copper_of(d, l, layer, &f.subject[0]);
     let left = grow(&all, -by);
@@ -184,6 +191,23 @@ fn narrow(d: &Design, l: &Layout, f: &Diag) -> bool {
         here.is_some_and(|p| intersect(&left, from_ref(p)).len() > 1)
     };
     [0.15, 0.2, 0.3, 0.4, 0.6, 1.0].into_iter().any(parted) || !contains(&grow(&left, by), at)
+}
+
+/// Measures the gap around a pad another way than the check does, by its area: four
+/// spokes would cover less of it.
+fn solid(d: &Design, l: &Layout, f: &Diag) -> bool {
+    let (at, layer) = spot(f);
+    let pads = l.placements.iter().flat_map(|p| d.footprint(p.part).pads.iter().map(|x| (p.apply((x.x, x.y)), place::pad(p, x))));
+    let (_, pad) = pads.min_by(|a, b| far(a.0, at).total_cmp(&far(b.0, at))).unwrap();
+    let r = &d.board.rules;
+    let ring = subtract(&[pad.grown(r.clearance_mm).polygon(0.001).into()], &[pad.polygon(0.001).into()]);
+    let own = l.pours.iter().filter(|a| a.layer == layer && d.nets[a.net].name == f.subject[1]);
+    let poured: Vec<Polygon> = own.flat_map(|a| a.polygons.clone()).collect();
+    area(&intersect(&ring, &union(&poured, &[]))) > 5.0 * r.power_track_mm * r.clearance_mm
+}
+
+fn far(a: (f64, f64), b: (f64, f64)) -> f64 {
+    (a.0 - b.0).hypot(a.1 - b.1)
 }
 
 /// Judges boards with both checks. How many of them differ without a known reason, and
