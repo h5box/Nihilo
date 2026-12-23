@@ -311,6 +311,9 @@ impl<'m, 'd> Search<'m, 'd> {
         if matches!(self.now.m.items[i].freedom, Freedom::Beside(_)) {
             return self.relabelled(i);
         }
+        if self.now.m.items[i].plugged && self.random.below(5) == 0 {
+            return vec![(i, self.docked(i, range, raster))];
+        }
         match self.random.below(100) {
             0..45 => vec![(i, self.shifted(i, range, raster))],
             45..55 => vec![(i, self.turned(i))],
@@ -354,6 +357,23 @@ impl<'m, 'd> Search<'m, 'd> {
         let b = &self.now.m.board;
         let (x, y) = (self.random.share() * b.width, self.random.share() * b.height);
         let turn = self.random.below(4);
+        self.placed(i, x, y, turn, raster)
+    }
+
+    /// With its longer side at an edge of the board.
+    fn docked(&mut self, i: usize, range: f64, raster: f64) -> Pose {
+        let (m, p) = (self.now.m, self.now.poses[i]);
+        let turn = self.random.below(4);
+        let yard = m.items[i].stances[turn].whole_yard();
+        let along = self.random.about(range);
+        let inwards =
+            |low: f64, high: f64, near: bool| if near { (low * raster).ceil() / raster } else { (high * raster).floor() / raster };
+        let near = self.random.below(2) == 0;
+        let (x, y) = if yard.height() > yard.width() {
+            (inwards(-yard.x0, m.board.width - yard.x1, near), p.y + along)
+        } else {
+            (p.x + along, inwards(-yard.y0, m.board.height - yard.y1, near))
+        };
         self.placed(i, x, y, turn, raster)
     }
 

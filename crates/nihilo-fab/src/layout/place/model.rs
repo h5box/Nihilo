@@ -2,7 +2,7 @@
 //! contacts, wishes.
 
 use super::alike::{Alike, alike};
-use super::cost::{Cost, TOUCH_MM};
+use super::cost::{Cost, DEEP, INSIDE, OVERHANG, TOUCH_MM, UNREADABLE};
 use super::room::{Block, blocks};
 use crate::layout::letters::spots::{self, Area, Spot};
 use nihilo_geom::place::{self, Claim, EXCESS_MM};
@@ -371,6 +371,11 @@ impl Freedom {
 }
 
 impl Stance {
+    /// Around the courtyard.
+    pub fn whole_yard(&self) -> Block {
+        self.yard.iter().copied().reduce(Block::around).expect("a part has a courtyard")
+    }
+
     fn of_part(d: &Design, at: &Placement, needs: &place::Needs) -> Stance {
         let fp = d.footprint(at.part);
         let sharp = |area: &RectMm| blocks(at, &Claim { area: *area, corner_mm: 0.0 });
@@ -660,12 +665,13 @@ impl Board {
         out - corner
     }
 
-    /// By how much a courtyard reaches deeper into the board than if it stood along
-    /// the closest edge.
-    fn depth(&self, yard: &[Block], p: &Pose) -> f64 {
-        let y = yard.iter().copied().reduce(Block::around).expect("a part has a courtyard").shifted(p.x, p.y);
-        let far = [y.x1, self.width - y.x0, y.y1, self.height - y.y0];
-        far.into_iter().fold(f64::INFINITY, f64::min) - y.width().min(y.height())
+    /// What it costs a connector to stand away from the edge, or not along it.
+    fn reach(&self, s: &Stance, p: &Pose) -> f64 {
+        let y = s.whole_yard().shifted(p.x, p.y);
+        let least = |of: [f64; 4]| of.into_iter().fold(f64::INFINITY, f64::min);
+        let near = least([y.x0, self.width - y.x1, y.y0, self.height - y.y1]).max(0.0);
+        let far = least([y.x1, self.width - y.x0, y.y1, self.height - y.y0]) - y.width().min(y.height());
+        INSIDE * near + DEEP * far
     }
 
     /// What it costs that an item stands in screws, beyond the edge, or in the
@@ -692,10 +698,10 @@ impl Board {
             if self.enclosed { sum += out } else { overhang = out }
         }
         sum += deepest(&mut s.dot.iter(), &|b| self.beyond(b, 0.0));
-        let inside = if item.plugged { self.depth(&s.yard, p) } else { 0.0 };
+        let cables = if item.plugged { self.reach(s, p) } else { 0.0 };
         match item.part {
-            Some(_) => Cost { hard: sum, soft: s.cost + super::cost::OVERHANG * overhang + super::cost::INSIDE * inside },
-            None => Cost { hard: 0.0, soft: s.cost + super::cost::UNREADABLE * sum },
+            Some(_) => Cost { hard: sum, soft: s.cost + OVERHANG * overhang + cables },
+            None => Cost { hard: 0.0, soft: s.cost + UNREADABLE * sum },
         }
     }
 }
