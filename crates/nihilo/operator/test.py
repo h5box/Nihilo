@@ -739,7 +739,15 @@ class Bench:
         """True if nobody has to be asked to do it."""
         if self.line is not None:
             self.line.hold_low(True)
-        return self.instrument("power_off") is not None or hasattr(self.instruments, "power_off")
+        call = getattr(self.instruments, "power_off", None)
+        if call is None:
+            return False
+        try:
+            call()
+        except Exception as e:
+            print("    " + say("instruments_bad", why=e))
+            return False
+        return True
 
     def flash(self, a, _step):
         if self.line is not None:
