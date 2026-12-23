@@ -188,22 +188,8 @@ pub fn exchange(d: &Design, p: &Pair, crossed: bool) -> Vec<Move> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::sample::healthy;
     use super::*;
-    use nihilo_lang::{Project, compile};
-
-    fn sample() -> Design {
-        changed("", "")
-    }
-
-    /// The sample with something else in its source.
-    fn changed(from: &str, to: &str) -> Design {
-        let mut p = Project::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel").as_ref()).unwrap();
-        let hardware = p.manifest.device.hardware.clone();
-        let source = std::fs::read_to_string(p.root.join(&hardware)).unwrap();
-        assert!(source.contains(from));
-        p.overlay.insert(hardware, source.replacen(from, to, 1));
-        compile(&p).design.unwrap()
-    }
 
     /// Every pin is on the net that lists it, and the other way round.
     fn assert_consistent(d: &Design) {
@@ -216,7 +202,7 @@ mod tests {
 
     #[test]
     fn a_plug_separates_the_harness_from_the_device() {
-        let d = sample();
+        let d = healthy(&[]);
         let vbus = d.net_by_name("VBUS").unwrap();
         let cut = with_plugs(&d, [vbus, vbus]);
         assert_consistent(&cut);
@@ -231,10 +217,11 @@ mod tests {
 
     #[test]
     fn neighbouring_wires_change_places() {
+        let last = |net: &str| healthy(&[("    link.P1 -- GND\n", &format!("    link.P1 -- GND\n    link.P4 -- {net}\n"))]);
         let names = |d: &Design| pairs(d).into_iter().map(|p| p.names).collect::<Vec<_>>();
         let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
-        assert_eq!(names(&sample()), [pair("link.P2", "link.P3")], "there is ground at P1 and P4");
-        let d = changed("link.P4 -- GND", "link.P4 -- V3V3");
+        assert_eq!(names(&last("GND")), [pair("link.P2", "link.P3")], "there is ground at P1 and P4");
+        let d = last("V3V3");
         assert_eq!(names(&d), [pair("link.P2", "link.P3"), pair("link.P3", "link.P4")]);
         let crossed = with_crossing(&d);
         assert_consistent(&crossed);
