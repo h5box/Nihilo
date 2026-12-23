@@ -110,8 +110,13 @@ impl Facts<'_> {
                 let a = new(format!("sags to {}", volts(v))).speaks(share == 0.5);
                 out.push(a.at(0.0, f.volts(v, 0.0)).at(0.3, f.volts(f.volts, 0.0)));
             }
-            let a = new("falls and rises slowly".into());
-            out.push(ramp(ramp(a, f, f.volts, 0.0, 0.0, SLOWLY), f, 0.0, f.volts, SLOWLY, SLOWLY));
+            let slowly = |a: Attack| ramp(ramp(a, f, f.volts, 0.0, 0.0, SLOWLY), f, 0.0, f.volts, SLOWLY, SLOWLY);
+            out.push(slowly(new("falls and rises slowly".into())));
+            let others = self.others(f, true);
+            if !others.is_empty() {
+                let a = new("falls and rises slowly with all other cables out".into()).all_at(0.0, others);
+                out.push(slowly(a).all_at(2.0 * SLOWLY, self.others(f, false)));
+            }
             for ohms in [0.25, 1.0, 3.0] {
                 let owed = if f.usb && ohms <= USB_CABLE_OHMS { During::Everything } else { During::Nothing };
                 let a = new(format!("behind {} of cable", format_si(ohms, Unit::Ohm))).owes(owed);
@@ -145,9 +150,16 @@ impl Facts<'_> {
         }
     }
 
+    /// All cables but this one, out or back in: what stays in may feed the device.
+    fn others(&self, f: &Feed, out: bool) -> Vec<Move> {
+        let own = if out { f.pull() } else { f.plug() };
+        self.surface.unplug(self.d, out).into_iter().filter(|m| *m != own).collect()
+    }
+
+    /// Finds the device without supply for a second.
     fn bouncing_plug(&self, f: &Feed, mut a: Attack) -> Attack {
         let mut r = self.random(&a.name);
-        a = a.at(0.0, f.pull());
+        a = a.at(0.0, f.pull()).all_at(0.0, self.others(f, true));
         let mut t = 1.0;
         for _ in 0..12 {
             a = a.at(t, f.plug());
@@ -155,7 +167,7 @@ impl Facts<'_> {
             a = a.at(t, f.pull());
             t += r.magnitude(20e-6, 10e-3);
         }
-        a.at(t, f.plug())
+        a.at(t, f.plug()).all_at(t, self.others(f, false))
     }
 
     fn sparks(&self, out: &mut Vec<Attack>) {
