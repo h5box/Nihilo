@@ -1,5 +1,5 @@
-//! Plane geometry for copper, board and plastic: what the router, the design
-//! rule check, the enclosure and the decompiler have in common.
+//! Plane geometry for copper, board and plastic: what the placer, the router, the
+//! design rule check, the enclosure and the decompiler have in common.
 //!
 //! Lengths are millimetres. Outer rings run counter-clockwise, holes clockwise,
 //! as in [`nihilo_ir::Polygon`]. Everything is deterministic: set operations run
@@ -7,6 +7,7 @@
 
 pub mod exact;
 mod grid;
+pub mod place;
 #[cfg(test)]
 mod random;
 mod region;

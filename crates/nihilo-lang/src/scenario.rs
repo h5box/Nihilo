@@ -1,7 +1,7 @@
 //! `scenario` blocks: stimuli over time and what must hold.
 
 use crate::parser::{Arg, Node as Syntax, StmtKind, Value};
-use crate::read::{Args, closest, each_node, range, unknown, wrong};
+use crate::read::{Args, closest, each_node, quantity, range, unknown, wrong};
 use nihilo_ir::*;
 
 /// Looks a part up by its path, e.g. `usb.host`.
@@ -57,11 +57,8 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
     let head = (|| {
         let name = a.word("a name")?.to_string();
         a.eat("for");
-        let duration = a.quantity(Unit::Second)?;
+        let duration = a.positive(Unit::Second)?;
         a.done()?;
-        if duration <= 0.0 {
-            return Err(Diag::error("E070", "a scenario must last longer than zero").at(&n.head.span));
-        }
         Ok((name, duration))
     })();
     let (name, duration) = match head {
@@ -82,7 +79,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         origin: Some(n.head.span.clone()),
     };
     const WORDS: &[&str] = &["ambient", "nodes", "at", "set", "pulse", "press", "send", "expect"];
-    each_node(n.block.as_deref().unwrap_or(&[]), "a scenario", WORDS, diags, |x, span, diags| {
+    each_node(n.block.as_deref().unwrap_or(&[]), "a scenario", WORDS, diags, |x, span, _| {
         match x.head.text.as_str() {
             // Sets the starting temperature; later changes use `at`.
             "ambient" => {
@@ -93,12 +90,12 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
             // nodes 3 chain term
             "nodes" => {
                 let mut a = Args::new(x);
-                s.nodes = a.count("a number of devices")?.max(1) as usize;
+                s.nodes = a.some("a number of devices")? as usize;
                 if a.eat("chain") {
                     let arg = a.next("a terminal")?;
                     let part = find_part(d, arg)?;
-                    if !d.def(part).is_virtual() {
-                        return Err(wrong(arg, "a virtual terminal from a `harness` block"));
+                    if !d.def(part).is_virtual() || !talks(d, part) {
+                        return Err(wrong(arg, "a terminal from a `harness` block"));
                     }
                     s.chain = Some(part);
                 }
@@ -111,10 +108,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
             // at 1s { set env.temperature 45C; send term "x" }
             "at" => {
                 let mut a = Args::new(x);
-                let at = a.quantity(Unit::Second)?;
-                if at > duration {
-                    diags.push(Diag::warning("E071", "this step lies beyond the end of the scenario").at(span));
-                }
+                let at = moment(&mut a, duration)?;
                 match &x.block {
                     Some(b) => {
                         a.done()?;
@@ -178,17 +172,17 @@ fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
     let action = match n.head.text.as_str() {
         // set env.temperature 45C over 2s
         "set" => {
-            let (part, stimulus, unit) = stimulus(a.next("a stimulus")?, d)?;
-            let value = a.quantity(unit)?;
-            let over = if a.eat("over") { a.quantity(Unit::Second)? } else { 0.0 };
-            Action::Set { part, stimulus, value, over }
+            let (part, def) = stimulus(a.next("a stimulus")?, d)?;
+            let value = setting(&mut a, def)?;
+            let over = if a.eat("over") { a.positive(Unit::Second)? } else { 0.0 };
+            Action::Set { part, stimulus: def.name.clone(), value, over }
         }
         // pulse usb.host.volts 0V for 5ms
         "pulse" => {
-            let (part, stimulus, unit) = stimulus(a.next("a stimulus")?, d)?;
-            let value = a.quantity(unit)?;
+            let (part, def) = stimulus(a.next("a stimulus")?, d)?;
+            let value = setting(&mut a, def)?;
             a.eat("for");
-            Action::Pulse { part, stimulus, value, hold: a.quantity(Unit::Second)? }
+            Action::Pulse { part, stimulus: def.name.clone(), value, hold: a.positive(Unit::Second)? }
         }
         // press sw for 80ms
         "press" => {
@@ -197,16 +191,20 @@ fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
             if !d.def(part).stimuli.iter().any(|s| s.name == "pressed") {
                 return Err(wrong(arg, "something that can be pressed"));
             }
-            let hold = if a.eat("for") { a.quantity(Unit::Second)? } else { 0.1 };
+            let hold = if a.eat("for") { a.positive(Unit::Second)? } else { 0.1 };
             Action::Pulse { part, stimulus: "pressed".into(), value: 1.0, hold }
         }
         "send" => {
-            let part = find_part(d, a.next("a terminal")?)?;
+            let arg = a.next("a terminal")?;
+            let part = find_part(d, arg)?;
+            if !d.def(part).is_virtual() || !talks(d, part) {
+                return Err(wrong(arg, "a terminal from a `harness` block"));
+            }
             Action::Send { part, bytes: a.string("the text to send")?.as_bytes().to_vec() }
         }
         "ambient" => {
             let celsius = a.quantity(Unit::Celsius)?;
-            let over = if a.eat("over") { a.quantity(Unit::Second)? } else { 0.0 };
+            let over = if a.eat("over") { a.positive(Unit::Second)? } else { 0.0 };
             Action::Ambient { celsius, over }
         }
         _ => return Err(unknown(&n.head, "an action", &["set", "pulse", "press", "send", "ambient", "node"])),
@@ -215,7 +213,31 @@ fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
     Ok(Step { at, node: None, action })
 }
 
-fn stimulus(arg: &Arg, d: &Design) -> Result<(PartId, String, Unit), Diag> {
+/// A point in time within the scenario.
+fn moment(a: &mut Args, duration: f64) -> Result<f64, Diag> {
+    let arg = a.next("a time")?;
+    let t = quantity(arg, Unit::Second)?;
+    if t < 0.0 || t > duration {
+        return Err(Diag::error("E070", format!("the scenario lasts {}", format_si(duration, Unit::Second))).at(&arg.span));
+    }
+    Ok(t)
+}
+
+/// Has a serial port, so it sends and receives text.
+fn talks(d: &Design, part: PartId) -> bool {
+    d.def(part).ports.iter().any(|p| p.interface == Interface::Uart)
+}
+
+fn setting(a: &mut Args, def: &StimulusDef) -> Result<f64, Diag> {
+    let arg = a.next("a value")?;
+    let v = quantity(arg, def.default.unit)?;
+    match def.range {
+        Some(r) if !r.contains(v) => Err(Diag::error("E021", format!("{} goes from {}", def.name, r.show(def.default.unit))).at(&arg.span)),
+        _ => Ok(v),
+    }
+}
+
+fn stimulus<'d>(arg: &Arg, d: &'d Design) -> Result<(PartId, &'d StimulusDef), Diag> {
     let path = match &arg.value {
         Value::Path(p) => p.dotted(),
         _ => None,
@@ -229,7 +251,7 @@ fn stimulus(arg: &Arg, d: &Design) -> Result<(PartId, String, Unit), Diag> {
     };
     let def = d.def(p);
     match def.stimuli.iter().find(|s| s.name == name) {
-        Some(s) => Ok((p, s.name.clone(), s.default.unit)),
+        Some(s) => Ok((p, s)),
         None => {
             let have: Vec<&str> = def.stimuli.iter().map(|s| s.name.as_str()).collect();
             Err(Diag::error("E040", format!("{part} has no stimulus `{name}`")).at(&arg.span).help(if have.is_empty() {
@@ -246,12 +268,21 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
     let node = node_prefix(&mut a)?;
     let first = a.next("what to expect")?;
     let window = |a: &mut Args| -> Result<(f64, f64), Diag> {
-        let from = if a.eat("from") { a.quantity(Unit::Second)? } else { 0.0 };
-        let to = if a.eat("to") { a.quantity(Unit::Second)? } else { duration };
+        let from = if a.eat("from") { moment(a, duration)? } else { 0.0 };
+        let to = if a.eat("to") { moment(a, duration)? } else { duration };
         if from >= to {
             return Err(Diag::error("E070", "this window is empty").at(&n.head.span));
         }
         Ok((from, to))
+    };
+    // Edges are counted where somebody tells high from low.
+    let logic = |a: &mut Args| -> Result<NetId, Diag> {
+        let arg = a.next("a net")?;
+        let net = find_net(d, arg)?;
+        if d.pins_on(net).any(|(_, p)| p.kind.is_digital()) {
+            return Ok(net);
+        }
+        Err(Diag::error("E070", format!("no digital pin is on {}, so it has no edges to count", d.nets[net].name)).at(&arg.span))
     };
     let check = match first.word().unwrap_or("") {
         // expect volts V3V3 3.2V..3.4V from 10ms to 2s
@@ -262,35 +293,50 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
             Expectation::Volts { net, range, from, to }
         }
         "current" => {
-            let part = find_part(d, a.next("a part")?)?;
+            let arg = a.next("a part")?;
+            let part = find_part(d, arg)?;
+            let fed = d.def(part).pins.iter().any(|p| p.kind == PinKind::PowerIn);
+            if !fed && d.parts[part].elements.is_empty() {
+                return Err(Diag::error("E070", format!("no current is known for {}", d.parts[part].path)).at(&arg.span));
+            }
             let range = a.range(Unit::Ampere)?;
             let (from, to) = window(&mut a)?;
             Expectation::Amps { part, range, from, to }
         }
         "frequency" => {
-            let net = find_net(d, a.next("a net")?)?;
+            let net = logic(&mut a)?;
             let range = a.range(Unit::Hertz)?;
             let (from, to) = window(&mut a)?;
             Expectation::Frequency { net, range, from, to }
         }
         "pulses" => {
-            let net = find_net(d, a.next("a net")?)?;
+            let net = logic(&mut a)?;
             let range = range(a.next("a range")?, Unit::One)?;
             let (from, to) = window(&mut a)?;
             Expectation::Pulses { net, range, from, to }
         }
         "lit" => {
-            let part = find_part(d, a.next("a display")?)?;
-            Expectation::Lit { part, range: range(a.next("a range")?, Unit::One)? }
+            let arg = a.next("a display")?;
+            let part = find_part(d, arg)?;
+            if d.def(part).class != PartClass::Display {
+                return Err(wrong(arg, "a display"));
+            }
+            let range = range(a.next("a range")?, Unit::One)?;
+            let by = if a.eat("by") { Some(moment(&mut a, duration)?) } else { None };
+            Expectation::Lit { part, range, by }
         }
         // expect term "T=25" by 1s
         _ => {
             let part = find_part(d, first)?;
+            if !d.def(part).is_virtual() || !talks(d, part) {
+                return Err(wrong(first, "a terminal from a `harness` block")
+                    .help("besides text, `volts`, `current`, `frequency`, `pulses` and `lit` can be expected"));
+            }
             if a.eat("never") {
                 Expectation::NotReceived { part, text: a.string("a text")?.into() }
             } else {
                 let text = a.string("a text")?.to_string();
-                let by = if a.eat("by") { a.quantity(Unit::Second)? } else { duration };
+                let by = if a.eat("by") { moment(&mut a, duration)? } else { duration };
                 Expectation::Received { part, text, by }
             }
         }

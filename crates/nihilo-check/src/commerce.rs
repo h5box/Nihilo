@@ -41,7 +41,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
     }
     if let Some(max) = limits.cost_usd {
         let bom = f.d.bom(limits.quantity);
-        let total: f64 = bom.iter().filter_map(|l| Some(l.unit_usd? * f64::from(l.count))).sum();
+        let total = bom.iter().filter_map(|l| l.usd).sum::<f64>() / f64::from(limits.quantity.max(1));
         if total > max {
             out.push(
                 Diag::error("C043", format!("the parts alone cost {total:.2} USD at {} pieces, the limit is {max:.2} USD", limits.quantity))

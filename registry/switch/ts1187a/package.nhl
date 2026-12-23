@@ -13,7 +13,8 @@ part Button {
     behavior "button.c" { symbol button }
     rating { amps 50mA; volts 12V; ambient -20C..70C }
     source {
-        maker "XKB Connection"; mpn "TS-1187A-B-A-B"; lcsc "C318884"; basic
+        maker "XKB Connection"; mpn "TS-1187A-B-A-B"; lcsc "C318884"
+        cpl 0deg; basic
         price 0.0198USD from 20; price 0.0151USD from 200; price 0.013USD from 600
         price 0.0112USD from 4000; price 0.0106USD from 8000; price 0.0102USD from 20000
         as-of "2026-12-23"; datasheet "https://www.helloxkb.com/public/images/pdf/TS-1187A-B-A-B.pdf"
@@ -23,7 +24,11 @@ part Button {
         pad 2 rect 1mm x 0.75mm at 3mm 1.875mm
         pad 3 rect 1mm x 0.75mm at -3mm -1.875mm
         pad 4 rect 1mm x 0.75mm at 3mm -1.875mm
+        // The metal cover is folded under the base here.
+        keepout 0.9mm x 1.3mm at -2.25mm 0mm vias
+        keepout 0.9mm x 1.3mm at 2.25mm 0mm vias
     }
-    body 5.2mm x 5.2mm x 1.5mm color "#b8bcc0"
+    body 5.2mm x 5.2mm x 1.58mm color "#b8bcc0"
+    // At the top of the actuator while nobody presses it.
     opening button 4mm x 4mm at 0mm 0mm 1.5mm
 }

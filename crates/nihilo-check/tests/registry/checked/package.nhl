@@ -7,7 +7,7 @@ part Jack {
     pin 2 N passive
     source { mpn "JACK"; price 0.1USD }
     footprint "jack" { pad 1 tht circle 2mm x 2mm at 0mm 0mm drill 1mm; pad 2 tht circle 2mm x 2mm at 5mm 0mm drill 1mm; edge left 3mm }
-    body 10mm x 10mm x 5mm
+    body 10mm x 10mm x 5mm leads 3mm
 }
 
 part Reg33 {

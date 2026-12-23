@@ -39,16 +39,13 @@ declared.
 plain count, except that resistances may drop the unit: `Res(10k)`. A range is
 `3.2V..3.4V`, `..300ns` or `1mA..`. A list is `[330, 470, 1k]`.
 
-**Names** may contain letters, digits, `_` and `-`. Write a name in quotes when it
-starts with a digit.
+**Names** start with a letter and may contain letters, digits, `_` and `-`.
 
 ## A device
 
 ```
 use passive
-use mcu/ch32v003
-use sensor/sht40
-use display/oled-096
+use mcu/ch32v003, sensor/sht40, display/oled-096
 use led/indicator
 use sounder/mlt8530
 use switch/ts1187a
@@ -99,6 +96,9 @@ device Sentinel {
 }
 ```
 
+`use` names the packages whose types a file may write. Every file, every package
+included, has its own list.
+
 `net NAME 3.3V` declares a supply. Wiring two different supplies together is an
 error, always. Every device needs exactly one `ground` net.
 
@@ -110,12 +110,13 @@ the direction the package defines (anode to cathode); a module's port as
 **Microcontroller functions.** `mcu.i2c(bus)` asks for *some* I2C peripheral and
 calls it `bus`. The compiler picks pins and peripherals so that everything fits,
 writes the choice to `nihilo.lock`, keeps it stable from then on, and tells the
-firmware through `board.h` (`BOARD_BUS`). Kinds: `out`, `in`, `pwm` (role `out`),
-`adc` (role `in`), `i2c` (`sda`, `scl`), `uart` (`tx`, `rx`), `spi` (`sck`,
-`mosi`, `miso`). Wires are named from the microcontroller's side on both ends: `tx` is
-the one it sends on, so whole interfaces connect without crossing. The same label
-always means the same function. `role: PIN` fixes
-a pin. A pin wired by name (`mcu.PD4 -- ..`) is taken and will not be assigned.
+firmware through `board.h` (`BOARD_BUS`). Kinds: `out` and `in` (role `pin`), `pwm`
+(role `out`), `adc` (role `in`), `i2c` (`sda`, `scl`), `uart` (`tx`, `rx`). Wires are
+named from the microcontroller's side on both ends: `tx` is the one it sends on, so
+whole interfaces connect without crossing. The same label always means the same
+function. `role: PIN` fixes a pin: `mcu.in(key, pin: PC5)`. A pin wired by name
+(`mcu.PD4 -- ..`) is taken and will not be assigned. Several `pwm` outputs get timers
+of their own as long as there are any; those that share one share its frequency.
 
 ### Board
 
@@ -123,29 +124,44 @@ a pin. A pin wired by name (`mcu.PD4 -- ..`) is taken and will not be assigned.
 board {
     size 50mm x 38mm
     corner 2mm
-    screws "M2.5" inset 3.5mm            // one hole in every corner
-    hole "M2.5" at 10mm 20mm             // a single one
-    layers 2;  thickness 1.6mm;  copper 35um;  color white
+    screws "M2.5" inset 3.5mm            // one hole in every corner; or "M2", "M3"
+    hole "M2.5" at 25mm 3.5mm            // a single one
+    layers 2;  thickness 1.6mm;  copper 35um
+    color green;  finish hasl            // or leaded-hasl, enig
     test-points auto                     // or none
-    rules { track 0.2mm; power-track 0.4mm; clearance 0.2mm; via 0.6mm drill 0.3mm; edge 0.3mm; silk-text 1mm }
+    rules { track 0.2mm; power-track 0.4mm; clearance 0.2mm; via 0.6mm drill 0.3mm; edge 0.5mm }
 
-    place usb.j edge bottom at 22mm      // reaches through this edge; `at` runs along it
-    place oled at 22mm 19mm rot 180deg   // exact
-    place c1 near mcu.VDD within 2mm
+    place usb.j edge bottom at 14mm      // reaches through this edge; `at` runs along it
+    place link edge right                // stands along it, anywhere
+    place oled at 25mm 23.6mm rot 180deg // exact
+    place c1 near mcu.VDD within 2mm     // 3 mm where nothing is said
     place env away usb.ldo 12mm          // at least
-    place rled bottom
+    place rled bottom                    // on the solder side
+    text "TX" near link.P2
+    text "Sentinel" at 8mm 9mm rot 90deg // its centre
 }
 ```
 
-Everything not placed is placed by the compiler. The same words work in a block
-behind a part: `c1: Cap(100nF) { near mcu.VDD within 2mm }`.
+Coordinates are millimetres from the lower left corner, y up. Several hints for one
+part add up. Everything not placed is placed by the compiler. The same words work in
+a block behind a part: `c1: Cap(100nF) { near mcu.VDD within 2mm }`.
+
+A part whose footprint has an `edge`, such as a socket, reaches through the edge it is
+placed at. Any other stands just inside, its longer side along the edge. `near` a pin is
+measured between the centres of the pads, `near` a part and `away` between the areas the
+parts need.
+
+`color` is the solder mask: `green red yellow blue purple black white`. Green, with
+`finish hasl`, is the cheapest and allows the finest webs between pads. Further `rules`,
+with their defaults: `hole-to-hole 0.5mm`, `hole-clearance 0.2mm`, `mask-margin 0mm`,
+`silk-width 0.15mm`, `silk-text 1mm`.
 
 ### Enclosure, limits, search
 
 ```
 enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material "PLA"; color "#2b2f36" }
 
-limits { quantity 100; cost 8USD; ambient -10C..50C; supply-current 60mA; size 60mm x 50mm x 25mm; board-temperature 70C }
+limits { quantity 50; cost 8USD; ambient -10C..50C; supply-current 60mA; size 60mm x 50mm x 25mm; board-temperature 70C }
 
 evolve {
     vary rled in 220ohm..4.7k            // every stocked value in the range
@@ -160,6 +176,10 @@ evolve {
 
 Metrics: `cost`, `bom-lines`, `supply-current`, `current PART`, `peak-current
 PART`, `rise-time NET`, `ripple NET`.
+
+An enclosure needs at least two screws in the board. `gap` is the air between the board's
+edge and the wall, `below` the room under the board, `above` the air over the tallest
+part.
 
 ### Outside world
 
@@ -194,7 +214,7 @@ scenario too-hot for 4s {
     expect current mcu ..10mA from 1s to 2s            // average over the window
     expect frequency buzz 2.6kHz..2.8kHz from 1.8s to 2s
     expect pulses led 3..5
-    expect lit oled 200..                              // pixels lit at the end
+    expect lit oled 200.. by 3s                        // pixels; at the end without `by`
     expect term "ALARM" by 2s
     expect term never "ERR"
 }
@@ -216,12 +236,13 @@ A stimulus called `temperature` follows the ambient until it is set.
 ## What the compiler adds
 
 Every addition is reported with its reason, and nothing you wrote yourself is
-duplicated.
+duplicated. A decoupling capacitor of your own counts if it connects the same two nets,
+has at least half the value and is placed `near` that pin.
 
 | code | adds |
 |---|---|
 | `I001` | the decoupling capacitors datasheets ask for |
-| `I002` | I2C pull-ups, sized for bus capacitance and speed |
+| `I002` | I2C pull-ups, sized for the capacitance of the bus at 400 kHz, or 100 kHz where that is all it allows |
 | `I003` | pull resistors for pins that must not float |
 | `I004` | a level shifter where a driver's voltage does not suit an input |
 | `I005` | test points for supplies, programming and serial, unless a through-hole contact offers one |
@@ -257,11 +278,17 @@ part Sht40 {
     behavior "sht40.c" { symbol sht40; supply VDD on 1V off 0.9V }
     driver "sht40_drv.c" "sht40_drv.h"
 
-    source { maker "Sensirion"; mpn "SHT40-AD1B-R2"; lcsc "C2909890"; price 1.65USD; price 1.17USD from 100
+    source { maker "Sensirion"; mpn "SHT40-AD1B-R2"; lcsc "C2909890"; cpl 270deg
+             price 1.65USD; price 1.17USD from 100
              as-of "2026-12-23"; datasheet "https://.." }
 
-    footprint "DFN-4" { dual 4 pitch 0.8mm span 1.6mm pad 0.6mm x 0.4mm; pin1 -1mm 0.9mm }
-    body 1.5mm x 1.5mm x 0.54mm color "#202020"
+    footprint "DFN-4" {
+        dual 4 pitch 0.8mm span 1.6mm pad 0.6mm x 0.4mm
+        pin1 -1mm 0.9mm
+        keepout 1.5mm x 1.5mm              // no copper under the sensor
+    }
+    body 1.5mm x 1.5mm x 0.59mm color "#202020"
+    opening vent 6mm x 6mm at 0mm 0mm 0.59mm
 }
 ```
 
@@ -282,11 +309,19 @@ part Sht40 {
 | `over-supply 0.3V` | absolute maximum above the cell's own supply; also means there are clamp diodes |
 | `vih 0.7`, `vih 1.4V`, `vih 0.22 0.956V` | guaranteed-high level: share of the supply, fixed, or both added; `vil` alike |
 | `drive 40ohm`, `pull 45k` | output and internal pull resistance |
-| `max 20mA`, `leakage 1uA`, `capacitance 5pF` | |
+| `max 20mA`, `leakage 1uA`, `capacitance 5pF` | current it may deliver, what flows into it, what it adds to its net |
+| `clamp-max 4mA` | what its clamp diodes bear for good; 5 mA where nothing is said |
 | `required` | must be wired even though nothing drives it |
 
+Whatever reads a level needs a `supply`, or `vih` and `vil` in volts.
+
 `cell io { supply VDD; vih 0.7; .. }` gives a set of attributes a name;
-`pin 5 PA1 bidir cell io` uses it.
+`pin 5 PA1 bidir cell io` uses it. **`through A B`** lets the part stand in a chain,
+entered at A and left at B.
+
+**`port NAME I2C { role PIN; .. }`** joins pins to an interface: `i2c uart in out pwm adc
+swio usb`. For I2C it also states the `address`, the highest clock `max` and any `pull-up`
+the part brings along.
 
 **Parameters and catalogs** make one part stand for a series:
 
@@ -304,10 +339,12 @@ part Res {
 voltage current power frequency time length temperature ratio baud number text`.
 `Res(1k)` and `Res(value: 1k)` are the same. The catalog is a CSV file whose
 columns are parameters plus any of `mpn maker lcsc usd basic footprint lifecycle
-datasheet as_of`. Of the rows that match, those still recommended by the maker come
+datasheet as_of cpl`. Of the rows that match, those still recommended by the maker come
 first, then those stocked on the assembly line (`basic`), then the cheapest.
-`at-least` parameters accept larger values. Further columns may be used in `model`. Prices are `0.0012` or `100:0.0012 1000:0.0009`. No row, no part:
-Nihilo does not invent components.
+`at-least` parameters accept larger values. Further columns may be used in `model`.
+Prices are `0.0012` or `100:0.0012 1000:0.0009`. To insist on a product or a size, name
+the column: `Cap(100nF, footprint: "0805")`, `Res(1k, mpn: "0603WAF1001T5E")`. No row, no
+part: Nihilo does not invent components.
 
 **`model { .. }`** is the electrical model, made of circuit elements between pins
 (or freely named internal nodes):
@@ -349,12 +386,25 @@ function pwm out {
 ```
 
 Two functions can coexist if they use different pins, do not claim the same
-channel, and agree on every `remap` field both mention.
+channel, and agree on every `remap` field both mention. `attr NAME 1` in the block of a
+`map` hands anything else on to the firmware, such as `attr complementary 1` for the
+inverted output of a timer.
 
 **`need`** states what the datasheet demands around the part: `decoupling PIN 100nF
 within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`.
 
-**Footprints** are drawn in millimetres, y up, origin at the pick-and-place centre:
+**`rating`** holds what the part survives: `watts volts amps peak-amps`, `theta-ja 180C/W`,
+`junction -40C..125C`, `ambient -40C..85C`, `esd-hbm 2kV` (a charged person touches a pin of
+the bare part) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).
+
+**`source`** says where to buy it. `lifecycle` is `active`, `not-recommended` or `obsolete`.
+What the assembly line does with it: `basic` stands on the line already, `standard-only`
+needs the dearer line, `by-hand` is soldered afterwards. Everything else with an `lcsc`
+number needs `cpl ANGLE [at X Y]`: how far the assembler's drawing is turned against this
+footprint, and where its middle lies. `accessory 2 "what it is" { .. }` names what has to be
+bought along with the part, in the words of `source`.
+
+**Footprints** are drawn in millimetres, y up, seen from above:
 
 ```
 footprint "0603" {
@@ -366,16 +416,23 @@ footprint "USB-C" {
     pad S1 tht oval 1mm x 2.1mm at -4.32mm 3.1mm drill 0.6mm x 1.7mm
     hole 0.65mm at -2.89mm 2.6mm           // unplated
     edge bottom 3.65mm                     // the board ends here, on this side
-    courtyard 9mm x 8mm;  silk -4mm -2mm to 4mm -2mm;  pin1 -3mm 5mm;  cpl-rotation 180deg
+    keepout 6mm x 2mm at 0mm 0mm vias      // no vias here; without the word, no copper at all
+    courtyard 11mm x 8mm at 0mm 1.5mm      // room it needs on the board
+    silk -4mm -2mm to 4mm -2mm
+    pin1 -3mm 5mm                          // a dot beside pin 1 or the cathode
+    body 9mm x 7.3mm x 3.2mm leads 1mm     // where it differs from the part's
 }
 ```
 
 `dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.4mm` draws two rows, pin 1 top left,
-counting counter-clockwise; `span` is between the pad centres.
+counting counter-clockwise; `span` is between the pad centres. Without `courtyard` it is
+the pads and the body with 0.25 mm around them; a body that stands 0.5 mm or more above the
+board leaves room for flat parts below it.
 
-**Mechanics:** `body W x D x H [at x y z] [color "#rrggbb"]` and `opening
-plug|window|button|light|vent|sound W x H [at x y z]`, what the enclosure must
-leave open.
+**Mechanics:** `body W x D x H [at x y z] [leads L] [color "#rrggbb"]`, where z is the gap
+between board and body and `leads` how far its wires reach down from the surface it stands
+on, required for plated holes; and `opening plug|window|button|light|vent|sound W x H [at x
+y z]`, what the enclosure must leave open.
 
 **Modules** bundle parts, wiring and layout knowledge:
 
@@ -395,6 +452,6 @@ module UsbPower {
 }
 ```
 
-A module's port is a net of the module, or an interface that lists its roles.
-Interfaces: `i2c uart spi in out pwm adc swio usb`. From outside:
-`usb: UsbPower(limit: 1A)`, `usb.vbus`, `usb.cable`, `usb.rcc1`.
+A module's port is a net of the module, or an interface that lists its roles. Its
+parameters may stand wherever the module writes an argument, even as the label of a
+function. From outside: `usb: UsbPower(limit: 1A)`, `usb.vbus`, `usb.cable`, `usb.rcc1`.

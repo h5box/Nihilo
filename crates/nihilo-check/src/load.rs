@@ -219,14 +219,19 @@ fn capacitor(f: &Facts, id: PartId, a: NetId, b: NetId, out: &mut Diags) {
 
 fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, out: &mut Diags) {
     let (Some(vi), Some(vo)) = (f.d.nets[input].volts, f.d.nets[output].volts) else { return };
+    // How much of the budget passes through here only a simulation can tell, so
+    // with all of it there is reason to look but none to refuse.
     let load = f.d.limits.supply_amps.unwrap_or(0.0);
     let headroom = vi - vo;
     let dropout = e.params["dropout_volts"] + e.params["dropout_ohms"] * load;
-    if headroom < dropout {
+    if headroom < e.params["dropout_volts"] || headroom <= 0.0 {
         out.push(f.about(
-            Diag::error("C024", format!("{} cannot make {} from {}: it drops {} at {}", f.path(id), volts(vo), volts(vi), volts(dropout), amps(load))),
+            Diag::error("C024", format!("{} cannot make {} from {}: it needs {} more", f.path(id), volts(vo), volts(vi), volts(e.params["dropout_volts"]))),
             id,
         ));
+    } else if headroom < dropout {
+        let text = format!("{} may not hold {}: at {} it needs {} more than that, and gets {}", f.path(id), volts(vo), amps(load), volts(dropout), volts(headroom));
+        out.push(f.about(Diag::warning("C024", text), id));
     }
     let set = e.params["volts"];
     if (set - vo).abs() > 0.03 * vo {
@@ -236,19 +241,18 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
         );
     }
     if load > e.params["limit"] {
-        out.push(f.about(
-            Diag::error("C024", format!("{} limits at {}, the device may draw {}", f.path(id), amps(e.params["limit"]), amps(load))),
-            id,
-        ));
+        let text = format!("{} limits at {}, the device may draw {}", f.path(id), amps(e.params["limit"]), amps(load));
+        out.push(f.about(Diag::warning("C024", text), id));
     }
     let r = &f.d.def(id).ratings;
     if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
         let watts = headroom.max(0.0) * load + vi * e.params["iq"];
         let hot = f.d.limits.ambient_c.max + watts * theta;
         if hot > junction.max {
+            let text = format!("{} would reach {hot:.0} °C if all of {} went through it; its limit is {:.0} °C", f.path(id), amps(load), junction.max);
             out.push(
-                f.about(Diag::error("C025", format!("{} reaches {:.0} °C at {}; its limit is {:.0} °C", f.path(id), hot, amps(load), junction.max)), id)
-                    .help("lower the input voltage or the load, or use a switching regulator"),
+                f.about(Diag::warning("C025", text), id)
+                    .help("simulate the worst case and read its real temperature; if it is too high, lower the input voltage or the load"),
             );
         }
     }

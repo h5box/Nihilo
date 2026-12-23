@@ -1,16 +1,27 @@
 package "1.0.0"
 brief "An I2C sensor and a 5 V logic input"
+use chip/tiny
 
 part Probe {
     class sensor
-    pin 1 SDA open-drain supply VDD
-    pin 2 SCL input supply VDD
+    pin 1 SDA open-drain supply VDD over-supply 0.3V
+    pin 2 SCL input supply VDD over-supply 0.3V
     pin 3 VDD power-in operating 1.8V..3.6V
     pin 4 VSS ground
     port i2c I2C { sda SDA; scl SCL; address 0x44; max 1MHz }
     need decoupling VDD 100nF
     stimulus temperature 25C -40C..125C "room temperature"
     footprint "dfn4" { dual 4 pitch 0.8mm span 1.4mm pad 0.5mm x 0.3mm }
+}
+
+part Memory {
+    class logic
+    pin 1 SDA open-drain supply VDD
+    pin 2 SCL input supply VDD
+    pin 3 VDD power-in operating 4.5V..5.5V
+    pin 4 VSS ground
+    port i2c I2C { sda SDA; scl SCL; address 0x50 }
+    footprint "so4" { dual 4 pitch 1.27mm span 5mm pad 1mm x 0.5mm }
 }
 
 part Strip {
@@ -29,4 +40,20 @@ module Filter {
     port gnd ground
     in -- r1: Res(1k) -- out -- c1: Cap(cut) -- gnd
     layout { place c1 near r1 within 2mm }
+}
+
+/// A module that gets a label and a distance.
+module Lamp {
+    param label text
+    param reach length 5mm
+    port gnd ground
+    chip: Tiny
+    chip.out(label) -- r: Res(1k) -- gnd
+    chip.VSS -- gnd
+    layout { place r near chip within reach }
+}
+
+module Endless {
+    port gnd ground
+    again: Endless
 }

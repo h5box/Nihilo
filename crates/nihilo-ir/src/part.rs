@@ -82,6 +82,9 @@ pub struct PartDef {
     pub through: Option<(usize, usize)>,
     /// Firmware driver files (paths inside the package).
     pub drivers: Vec<String>,
+    /// What has to be bought with every piece: the pin header of a module that
+    /// comes without one.
+    pub accessories: Vec<Accessory>,
     #[serde(default)]
     pub span: Option<Span>,
 }
@@ -92,17 +95,6 @@ impl PartDef {
     }
     pub fn is_virtual(&self) -> bool {
         self.class == PartClass::Harness
-    }
-    /// A window as large as the part lets it reach through the lid, as pin
-    /// headers do. Such a part does not make the enclosure taller.
-    pub fn reaches_through_lid(&self) -> bool {
-        let b = &self.body;
-        let covers = |at: f64, size: f64, centre: f64, body: f64| at - size / 2.0 <= centre - body / 2.0 && at + size / 2.0 >= centre + body / 2.0;
-        b.openings.iter().any(|o| {
-            o.kind == OpeningKind::Window
-                && covers(o.at_mm.0, o.size_mm.0, b.offset_mm.0, b.size_mm.0)
-                && covers(o.at_mm.1, o.size_mm.1, b.offset_mm.1, b.size_mm.1)
-        })
     }
 }
 
@@ -130,6 +122,10 @@ pub enum PinKind {
 impl PinKind {
     pub fn is_digital(self) -> bool {
         matches!(self, PinKind::Input | PinKind::Output | PinKind::Bidir | PinKind::OpenDrain)
+    }
+    /// Tells high from low.
+    pub fn has_input(self) -> bool {
+        self.is_digital() && self != PinKind::Output
     }
 }
 
@@ -169,6 +165,8 @@ pub struct PinDef {
     pub pull_ohms: Option<f64>,
     pub max_amps: Option<f64>,
     pub leakage_amps: Option<f64>,
+    /// What the pin's protection may carry for good; 5 mA where nothing is said.
+    pub clamp_max_amps: Option<f64>,
     pub farads: Option<f64>,
     /// Must be connected for the part to work even though nothing drives it.
     pub required: bool,
@@ -193,7 +191,6 @@ pub struct PortDef {
 pub enum Interface {
     I2c,
     Uart,
-    Spi,
     /// Digital input of a microcontroller.
     Input,
     /// Push-pull output of a microcontroller.
@@ -207,10 +204,9 @@ pub enum Interface {
 }
 
 impl Interface {
-    pub const ALL: [Interface; 9] = [
+    pub const ALL: [Interface; 8] = [
         Interface::I2c,
         Interface::Uart,
-        Interface::Spi,
         Interface::Input,
         Interface::Output,
         Interface::Pwm,
@@ -227,13 +223,21 @@ impl Interface {
         match self {
             Interface::I2c => "i2c",
             Interface::Uart => "uart",
-            Interface::Spi => "spi",
             Interface::Input => "in",
             Interface::Output => "out",
             Interface::Pwm => "pwm",
             Interface::Adc => "adc",
             Interface::Swio => "swio",
             Interface::Usb => "usb",
+        }
+    }
+    /// Signals without which a connection makes no sense. A sensor may leave the
+    /// data pair of a USB cable open, but not half of an I2C bus.
+    pub fn indispensable(self) -> &'static [&'static str] {
+        match self {
+            Interface::I2c => &["sda", "scl"],
+            Interface::Usb => &["vbus", "gnd"],
+            _ => &[],
         }
     }
 }
@@ -257,16 +261,19 @@ pub struct FunctionMap {
     /// Pin-remap fields that must hold these values. Two functions are
     /// compatible only if they agree on every field both mention.
     pub remap: BTreeMap<String, u32>,
-    /// Facts firmware needs, exported as macros: `inverted`, `adc_channel`...
+    /// What firmware has to know besides: `complementary` is 1 for the inverted
+    /// output of a timer channel.
     pub attrs: BTreeMap<String, i64>,
 }
 
 /// Something the part's datasheet requires around it. Inference satisfies
-/// these; `check` verifies them.
+/// these; `check` verifies that they exist, `drc` where they are.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Need {
-    /// Capacitor from `pin` to ground, no further than `within_mm` away.
+    /// Capacitor from `pin` to ground, measured like [`PlacementHint::Near`].
+    ///
+    /// [`PlacementHint::Near`]: crate::PlacementHint::Near
     Decoupling { pin: usize, farads: f64, within_mm: f64 },
     /// Resistor from `pin` to its supply.
     PullUp { pin: usize, ohms: f64 },
@@ -291,6 +298,8 @@ pub struct Ratings {
     pub ambient_c: Option<Range>,
     /// Human-body-model ESD rating, volts.
     pub esd_hbm_volts: Option<f64>,
+    /// Contact discharge after IEC 61000-4-2, for parts made to take it.
+    pub esd_contact_volts: Option<f64>,
 }
 
 /// A knob the outside world turns while the device runs: a finger on a button,
@@ -342,23 +351,40 @@ pub struct McuInfo {
 }
 
 // ---------------------------------------------------------------------------
-// Geometry. Millimetres, x right, y up, origin at the pick-and-place centre.
+// Geometry. Millimetres, x right, y up, seen from the side the part is on. The
+// origin is where the package puts it.
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Footprint {
     pub name: String,
     pub pads: Vec<Pad>,
-    /// Keep-out rectangle for other parts.
+    /// Area this part needs on the surface of the board, the pin-1 mark
+    /// included. A module that stands above the board needs only its feet.
     pub courtyard: RectMm,
-    /// Extra silkscreen strokes besides the courtyard-derived outline.
+    /// Silkscreen strokes.
     pub silk: Vec<SilkLine>,
-    /// Draw a polarity/pin-1 dot here.
+    /// Filled dot of [`PIN1_DOT_MM`] beside pin 1 or the cathode. When it and the
+    /// placement list disagree, the factory believes the dot.
     pub pin1_mark: Option<(f64, f64)>,
     /// For parts that must sit at the board edge.
     pub edge: Option<EdgeMount>,
-    /// Clockwise-negative degrees to add to get from this library's zero
-    /// orientation to the assembly house's. See docs/FAB.md.
-    pub cpl_rotation_deg: f64,
+    /// Places without copper, on the side of the part.
+    pub keepouts: Vec<Keepout>,
+    /// Body, where it is not [`PartDef::body`]: an 0805 capacitor is larger than
+    /// an 0603.
+    pub body: Option<Body>,
+}
+
+/// Diameter of the dot at [`Footprint::pin1_mark`].
+pub const PIN1_DOT_MM: f64 = 0.4;
+
+/// Copper that must not run here. The pads of the part itself are not meant.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Keepout {
+    pub area: RectMm,
+    pub tracks: bool,
+    pub vias: bool,
+    pub pour: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -450,16 +476,36 @@ pub struct Body {
     /// Centre of the body relative to the footprint origin; z is the gap
     /// between board and body.
     pub offset_mm: (f64, f64, f64),
+    /// How far leads reach below the surface the part stands on.
+    pub leads_mm: f64,
     /// `#rrggbb`, for the viewer.
     pub color: String,
     pub openings: Vec<Opening>,
+}
+
+impl Body {
+    /// Highest point above the board.
+    pub fn top_mm(&self) -> f64 {
+        self.offset_mm.2 + self.size_mm.2
+    }
+    /// A window as large as the part lets it reach through the lid, as pin
+    /// headers do. Such a part does not make the enclosure taller.
+    pub fn reaches_through_lid(&self) -> bool {
+        let covers = |at: f64, size: f64, centre: f64, body: f64| at - size / 2.0 <= centre - body / 2.0 && at + size / 2.0 >= centre + body / 2.0;
+        self.openings.iter().any(|o| {
+            o.kind == OpeningKind::Window
+                && covers(o.at_mm.0, o.size_mm.0, self.offset_mm.0, self.size_mm.0)
+                && covers(o.at_mm.1, o.size_mm.1, self.offset_mm.1, self.size_mm.1)
+        })
+    }
 }
 
 /// What the enclosure must leave open for this part.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Opening {
     pub kind: OpeningKind,
-    /// Centre relative to the footprint origin; z above the board surface.
+    /// Centre relative to the footprint origin. z is above the board surface; for
+    /// a button it is the top of the actuator at rest.
     pub at_mm: (f64, f64, f64),
     /// Width and height of the opening. For a round one both are the diameter.
     pub size_mm: (f64, f64),
@@ -506,11 +552,37 @@ pub struct Sourcing {
     pub datasheet: Option<String>,
     /// Date the price was looked up, `YYYY-MM-DD`.
     pub as_of: Option<String>,
-    /// Stocked on the assembly line without a feeder fee.
+    /// On the assembly line without a loading fee.
     pub basic: bool,
+    /// Only the assembler's dearer service places it.
+    pub standard_only: bool,
+    /// Fitted by hand after soldering: bought, but not in the assembler's files.
+    pub by_hand: bool,
+    pub cpl: Option<CplFrame>,
+}
+
+/// How the assembler's drawing of a part number lies on our land pattern: its
+/// centre, and the angle to add. It belongs to the number, not to the package:
+/// two makers of the same SOT-23-5 can need different angles.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CplFrame {
+    pub x_mm: f64,
+    pub y_mm: f64,
+    pub rot_deg: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Accessory {
+    pub count: u32,
+    pub brief: String,
+    pub source: Sourcing,
 }
 
 impl Sourcing {
+    /// Pieces one has to buy to get `needed`.
+    pub fn buy(&self, needed: u32) -> u32 {
+        self.price_usd.first().map_or(needed, |(least, _)| needed.max(*least))
+    }
     /// Unit price when buying `quantity` pieces.
     pub fn unit_price(&self, quantity: u32) -> Option<f64> {
         let fits = self.price_usd.iter().rev().find(|(q, _)| *q <= quantity.max(1));
@@ -531,6 +603,7 @@ mod tests {
         // Below the first break you still pay the first price.
         let reel = Sourcing { price_usd: vec![(100, 0.01)], ..Default::default() };
         assert_eq!(reel.unit_price(5), Some(0.01));
+        assert_eq!((reel.buy(5), reel.buy(250), s.buy(7)), (100, 250, 7));
         assert_eq!(Sourcing::default().unit_price(5), None);
     }
 }

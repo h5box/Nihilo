@@ -13,6 +13,7 @@ part Ao3401a {
     rating { amps 4A; peak-amps 27A; volts 30V; watts 1.4W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AO3401A"; lcsc "C15127"
+        cpl 180deg; basic
         price 0.0795USD from 5; price 0.0627USD from 50; price 0.0541USD from 150
         price 0.0469USD from 500; price 0.0445USD from 3000; price 0.0428USD from 6000
         as-of "2026-12-23"; datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AO3401A.pdf"

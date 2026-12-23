@@ -11,9 +11,10 @@ part Smf5v0a {
     // Reverse: 6.7 V nominal breakdown plus the slope that meets the guaranteed
     // 9.2 V at 21.7 A. Capacitance at 5 V bias.
     model { diode d A K is 1.74e-11A n 1.36 rs 0.055ohm cj 500pF bv 6.7V rbv 0.101ohm }
-    rating { peak-amps 21.7A; watts 0.57W; theta-ja 220C/W; junction -65C..150C; ambient -65C..150C }
+    rating { peak-amps 21.7A; watts 0.57W; theta-ja 220C/W; junction -65C..150C; ambient -65C..150C; esd-contact 30kV }
     source {
         maker "Littelfuse"; mpn "SMF5.0A"; lcsc "C151296"
+        cpl 0deg
         price 0.1197USD from 5; price 0.0948USD from 50; price 0.0824USD from 150
         price 0.0731USD from 500; price 0.0599USD from 3000; price 0.0562USD from 6000
         as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/72868a41320942b18a109aa69d362751.pdf"

@@ -38,7 +38,7 @@ impl<'a> Facts<'a> {
             for (role, pin) in &f.pins {
                 let r = match (f.interface, role.as_str()) {
                     (Interface::Output | Interface::Pwm, _) => Role::Drives,
-                    (Interface::Uart, "tx") | (Interface::Spi, "sck" | "mosi") => Role::Drives,
+                    (Interface::Uart, "tx") => Role::Drives,
                     (Interface::I2c, _) => Role::Sinks,
                     (Interface::Adc, _) => Role::Other,
                     _ => Role::Reads,

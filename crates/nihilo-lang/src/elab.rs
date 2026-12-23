@@ -2,8 +2,10 @@
 //! which terminals are wired together. Produces the flat netlist that
 //! `infer` completes and `build` turns into a [`Design`](nihilo_ir::Design).
 
-use crate::parser::{Arg, Elem, Instance, Node as Syntax, Path, Stmt, StmtKind, Value, Word, parse};
-use crate::partdef::{Param, ParamValue, PartTemplate, Row, SIDES, part_template};
+use crate::infer;
+use crate::netlist::group;
+use crate::parser::{Arg, Elem, Instance, Node as Syntax, Path, Seg, Stmt, StmtKind, Value, Word, parse};
+use crate::partdef::{NEAR_MM, Param, ParamValue, PartTemplate, Row, SIDES, part_template};
 use crate::pins::{self, Failure, Request};
 use crate::project::{LockedPackage, Project};
 use crate::read::{Args, closest, interface, quantity, unknown, wrong};
@@ -54,6 +56,9 @@ pub struct PartBuild {
     /// Part indices in hints are positions in `Elab::parts`.
     pub hints: Vec<PlacementHint>,
     pub inferred: Option<String>,
+    /// What the circuit demands of parameters that a catalog fulfils by "at
+    /// least", filled in when the design is built.
+    pub minimums: BTreeMap<String, f64>,
     first_terminal: usize,
 }
 
@@ -61,11 +66,29 @@ pub struct FunctionRequest {
     pub part: usize,
     pub interface: Interface,
     pub label: String,
-    pub fixed: BTreeMap<String, usize>,
+    /// Pins the source insists on, and where it does.
+    pub fixed: BTreeMap<String, (usize, Span)>,
     pub span: Span,
     pub first_terminal: usize,
     /// Set once pins are assigned: index into the function's maps.
     pub choice: Option<usize>,
+    /// Clock of an I2C bus, set by inference.
+    pub hertz: Option<f64>,
+}
+
+/// `place usb.j edge left`, or a hint in the block of an instance: waits until
+/// both the part and what it refers to exist.
+struct Place {
+    prefix: String,
+    part: Path,
+    hint: Syntax,
+}
+
+/// What a source file can see besides its own definitions.
+struct FileScope {
+    /// The package it defines; empty for the project's own file.
+    package: String,
+    uses: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -78,6 +101,8 @@ struct Bundle {
 enum Conn {
     Wire(usize),
     Bundle(Bundle),
+    /// Of something whose definition was already reported as wrong.
+    Broken,
 }
 
 enum Entity {
@@ -85,6 +110,8 @@ enum Entity {
     Part(usize),
     Module(Box<Scope>),
     Bundle(Bundle),
+    /// Its definition was reported. Whatever touches it stays silent.
+    Broken,
 }
 
 #[derive(Default)]
@@ -92,15 +119,15 @@ struct Scope {
     prefix: String,
     depth: usize,
     names: BTreeMap<String, Entity>,
-    /// Arguments of the enclosing module, substituted into inner ones.
-    params: Row,
 }
 
 pub struct Elab<'p> {
     pub project: &'p Project,
     pub diags: Diags,
     pub sources: BTreeMap<String, String>,
-    pub types: BTreeMap<String, TypeDef>,
+    /// By package, then by name. The project itself is the package "".
+    pub types: BTreeMap<String, BTreeMap<String, TypeDef>>,
+    files: BTreeMap<String, FileScope>,
     pub locked: BTreeMap<String, LockedPackage>,
     pub parts: Vec<PartBuild>,
     pub terminals: Vec<Terminal>,
@@ -115,6 +142,10 @@ pub struct Elab<'p> {
     /// Cleared by `test-points none` in `board`.
     pub wants_test_points: bool,
     loading: Vec<String>,
+    /// Modules being expanded, outermost first.
+    expanding: Vec<String>,
+    places: Vec<Place>,
+    texts: Vec<(String, Syntax)>,
 }
 
 const DEVICE_WORDS: &[&str] = &["brief", "net", "harness", "board", "enclosure", "limits", "evolve"];
@@ -127,6 +158,7 @@ impl<'p> Elab<'p> {
             diags: Diags::default(),
             sources: BTreeMap::new(),
             types: BTreeMap::new(),
+            files: BTreeMap::new(),
             locked: BTreeMap::new(),
             parts: Vec::new(),
             terminals: Vec::new(),
@@ -139,6 +171,9 @@ impl<'p> Elab<'p> {
             board: BoardSpec::default(),
             wants_test_points: true,
             loading: Vec::new(),
+            expanding: Vec::new(),
+            places: Vec::new(),
+            texts: Vec::new(),
         }
     }
 
@@ -154,7 +189,12 @@ impl<'p> Elab<'p> {
         };
         let stmts = parse(&file, &text, &mut self.diags);
         self.sources.insert(file.clone(), text);
-        // Inference needs passives whether or not the source mentions them.
+        self.files.insert(file.clone(), FileScope { package: String::new(), uses: Vec::new() });
+        // After a misplaced brace everything else would be a false alarm.
+        if self.diags.has_errors() {
+            return;
+        }
+        // Everybody may use passives, and inference does.
         self.load_package("passive", None);
         let mut device: Option<Syntax> = None;
         for s in stmts {
@@ -184,13 +224,19 @@ impl<'p> Elab<'p> {
         });
         let mut scope = Scope::default();
         self.block(device.block.as_deref().unwrap_or(&[]), &mut scope, true);
-        self.assign_pins();
+        self.apply_places(false);
+        if !self.diags.has_errors() {
+            self.assign_pins();
+        }
     }
 
     fn use_statement(&mut self, n: &Syntax) {
         let paths = n.package_paths(|a| self.diags.push(wrong(a, "a package path such as sensor/sht40")));
         for (p, s) in paths {
             self.load_package(&p, Some(&s));
+            if let Some(f) = self.files.get_mut(&s.file) {
+                f.uses.push(p);
+            }
         }
     }
 
@@ -220,6 +266,7 @@ impl<'p> Elab<'p> {
         self.loading.push(path.to_string());
         let stmts = parse(&file, &text, &mut self.diags);
         self.sources.insert(file.clone(), text);
+        self.files.insert(file.clone(), FileScope { package: path.into(), uses: Vec::new() });
         let mut version = "0.0.0".to_string();
         for s in &stmts {
             let StmtKind::Node(n) = &s.kind else {
@@ -261,7 +308,7 @@ impl<'p> Elab<'p> {
                 Diag::error("E021", format!("type names start with a capital letter: `{}`", name.text)).at(&name.span),
             );
         }
-        if self.types.contains_key(&name.text) {
+        if self.types.get(package).is_some_and(|t| t.contains_key(&name.text)) {
             self.diags.push(Diag::error("E041", format!("type {} is defined twice", name.text)).at(&name.span));
             return;
         }
@@ -282,9 +329,55 @@ impl<'p> Elab<'p> {
                     _ => rest.push(s.clone()),
                 }
             }
+            for (text, span) in declared(&rest) {
+                if params.iter().any(|p| p.name == text) {
+                    self.diags.push(
+                        Diag::error("E041", format!("`{text}` is a parameter of {} and cannot also name something in it", name.text))
+                            .at(&span)
+                            .help("rename one of them"),
+                    );
+                }
+            }
             TypeDef::Module(Rc::new(ModuleDef { name: name.text.clone(), package: package.into(), params, block: rest }))
         };
-        self.types.insert(name.text, def);
+        self.types.entry(package.into()).or_default().insert(name.text, def);
+    }
+
+    /// A type as the file sees it in which its name stands.
+    fn find_type(&self, name: &Word) -> Result<TypeDef, Diag> {
+        let none = FileScope { package: String::new(), uses: Vec::new() };
+        let file = self.files.get(&name.span.file).unwrap_or(&none);
+        let mut seen: Vec<&str> = vec![&file.package];
+        for p in file.uses.iter().map(String::as_str).chain(["passive"]) {
+            if !seen.contains(&p) {
+                seen.push(p);
+            }
+        }
+        let has = |p: &&str| self.types.get(*p).is_some_and(|t| t.contains_key(&name.text));
+        let found: Vec<&str> = seen.iter().copied().filter(has).collect();
+        match found[..] {
+            [one] => return Ok(self.types[one][&name.text].clone()),
+            [a, b, ..] => {
+                let place = |p: &str| if p.is_empty() { "this file".to_string() } else { p.to_string() };
+                return Err(Diag::error("E041", format!("{} is defined in {} and in {}", name.text, place(a), place(b)))
+                    .at(&name.span)
+                    .help("a file can only use one of them"));
+            }
+            [] => {}
+        }
+        let d = Diag::error("E030", format!("unknown part or module `{}`", name.text)).at(&name.span);
+        let elsewhere = self.project.registry.paths().find(|p| {
+            let text = self.project.registry.get(p).and_then(|x| x.text("package.nhl")).unwrap_or("");
+            ["part", "module"].iter().any(|k| {
+                text.lines().any(|l| l.trim_start().strip_prefix(k).and_then(|r| r.split_whitespace().next()) == Some(&name.text))
+            })
+        });
+        let names = seen.iter().filter_map(|p| self.types.get(*p)).flat_map(|t| t.keys().map(String::as_str));
+        Err(match (elsewhere, closest(&name.text, names)) {
+            (Some(p), _) => d.help(format!("it is in the package {p}: add `use {p}`")),
+            (None, Some(c)) => d.help(format!("did you mean `{c}`?")),
+            (None, None) => d.help("run `nihilo add` without arguments to see what there is"),
+        })
     }
 
     // --------------------------------------------------------------- blocks
@@ -350,10 +443,11 @@ impl<'p> Elab<'p> {
     }
 
     fn enter(&mut self, scope: &mut Scope, name: &str, e: Entity, span: &Span) {
-        if scope.names.contains_key(name) {
-            self.diags.push(Diag::error("E041", format!("`{name}` is already defined here")).at(span));
-        } else {
-            scope.names.insert(name.to_string(), e);
+        match scope.names.get(name) {
+            None | Some(Entity::Broken) => {
+                scope.names.insert(name.to_string(), e);
+            }
+            Some(_) => self.diags.push(Diag::error("E041", format!("`{name}` is already defined here")).at(span)),
         }
     }
 
@@ -363,23 +457,18 @@ impl<'p> Elab<'p> {
     }
 
     fn instance(&mut self, i: &Instance, scope: &mut Scope, harness: bool) {
-        let Some(ty) = self.types.get(&i.ty.text).cloned() else {
-            let d = Diag::error("E030", format!("unknown part or module `{}`", i.ty.text)).at(&i.ty.span);
-            let hint = closest(&i.ty.text, self.types.keys().map(String::as_str));
-            self.diags.push(match hint {
-                Some(c) => d.help(format!("did you mean `{c}`?")),
-                None => d.help("add a `use` line for the package that defines it"),
-            });
-            return;
-        };
-        let args = substitute(&i.args, &scope.params);
+        let e = self.instantiate(i, scope, harness).unwrap_or_else(|d| {
+            self.diags.push(d);
+            Entity::Broken
+        });
+        self.enter(scope, &i.name.text, e, &i.name.span);
+    }
+
+    fn instantiate(&mut self, i: &Instance, scope: &Scope, harness: bool) -> Result<Entity, Diag> {
         let path = format!("{}{}", scope.prefix, i.name.text);
-        match ty {
+        match self.find_type(&i.ty)? {
             TypeDef::Part(t) => {
-                let given = match t.bind_args(&args, &i.ty.span) {
-                    Ok(g) => g,
-                    Err(d) => return self.diags.push(d),
-                };
+                let given = t.bind_args(&i.args, &i.ty.span)?;
                 if harness != t.def.is_virtual() {
                     self.diags.push(if harness {
                         Diag::error("E044", format!("{} is a real part, so it cannot sit in `harness`", t.def.name)).at(&i.ty.span)
@@ -389,14 +478,7 @@ impl<'p> Elab<'p> {
                             .help("put it inside a `harness { .. }` block")
                     });
                 }
-                let p = self.add_part(path, t, given, Some(i.name.span.clone()), None);
-                self.enter(scope, &i.name.text, Entity::Part(p), &i.name.span);
-                for s in i.block.iter().flatten() {
-                    // Hints may name parts declared later, so they wait for `wire`.
-                    if !matches!(&s.kind, StmtKind::Node(_)) {
-                        self.diags.push(Diag::error("E020", "expected a placement hint").at(&s.span));
-                    }
-                }
+                Ok(Entity::Part(self.add_part(path, t, given, Some(i.name.span.clone()), None)))
             }
             TypeDef::Module(m) => {
                 if let Some(b) = i.block.as_ref().and_then(|b| b.first()) {
@@ -405,18 +487,16 @@ impl<'p> Elab<'p> {
                             .help("place its parts with `place name.part ..` in `board`"),
                     );
                 }
-                let params = match bind_module(&m, &args, &i.ty.span) {
-                    Ok(p) => p,
-                    Err(d) => return self.diags.push(d),
-                };
-                if scope.depth > 16 {
-                    self.diags.push(Diag::error("E041", format!("module {} contains itself", m.name)).at(&i.ty.span));
-                    return;
+                let params = bind_module(&m, &i.args, &i.ty.span)?;
+                let id = format!("{}/{}", m.package, m.name);
+                if self.expanding.contains(&id) {
+                    return Err(Diag::error("E041", format!("module {} contains itself", m.name)).at(&i.ty.span));
                 }
-                let mut inner =
-                    Scope { prefix: format!("{path}."), depth: scope.depth + 1, names: BTreeMap::new(), params };
-                self.block(&m.block, &mut inner, false);
-                self.enter(scope, &i.name.text, Entity::Module(Box::new(inner)), &i.name.span);
+                self.expanding.push(id);
+                let mut inner = Scope { prefix: format!("{path}."), depth: scope.depth + 1, names: BTreeMap::new() };
+                self.block(&substitute_block(&m.block, &params), &mut inner, false);
+                self.expanding.pop();
+                Ok(Entity::Module(Box::new(inner)))
             }
         }
     }
@@ -442,6 +522,7 @@ impl<'p> Elab<'p> {
             at,
             hints: Vec::new(),
             inferred: inferred.map(str::to_string),
+            minimums: BTreeMap::new(),
             first_terminal,
         });
         part
@@ -498,7 +579,7 @@ impl<'p> Elab<'p> {
             "layout" if !device => {
                 for s in block {
                     match &s.kind {
-                        StmtKind::Node(p) if p.head.text == "place" => self.place(p, scope)?,
+                        StmtKind::Node(p) if p.head.text == "place" => self.place(p, &scope.prefix)?,
                         _ => return Err(Diag::error("E020", "`layout` holds only `place` statements").at(&s.span)),
                     }
                 }
@@ -509,12 +590,14 @@ impl<'p> Elab<'p> {
                         self.diags.push(Diag::error("E020", "unexpected statement in `board`").at(&s.span));
                         continue;
                     };
-                    let r = if b.head.text == "place" {
-                        self.place(b, scope)
-                    } else if b.head.text == "test-points" {
-                        test_points(b).map(|on| self.wants_test_points = on)
-                    } else {
-                        crate::device::board_statement(b, &mut self.board, &mut self.diags)
+                    let r = match b.head.text.as_str() {
+                        "place" => self.place(b, &scope.prefix),
+                        "text" => {
+                            self.texts.push((scope.prefix.clone(), b.clone()));
+                            Ok(())
+                        }
+                        "test-points" => test_points(b).map(|on| self.wants_test_points = on),
+                        _ => crate::device::board_statement(b, &mut self.board, &mut self.diags),
                     };
                     if let Err(d) = r {
                         self.diags.push(d);
@@ -546,7 +629,8 @@ impl<'p> Elab<'p> {
             let Value::Path(p) = &arg.value else { return Err(wrong(arg, "a pin")) };
             match self.conn(p, scope)? {
                 (Conn::Wire(t), _) => roles.push((r.head.text.clone(), t)),
-                _ => return Err(wrong(arg, "a single pin")),
+                (Conn::Broken, _) => {}
+                (Conn::Bundle(_), _) => return Err(wrong(arg, "a single pin")),
             }
             a.done()?;
         }
@@ -562,15 +646,16 @@ impl<'p> Elab<'p> {
             let (span, (left, right)) = match e {
                 Elem::Path(p) => (p.span.clone(), self.conn(p, scope)?),
                 Elem::Instance(i) => {
-                    // A failed declaration was already reported.
-                    let Some(Entity::Part(p)) = scope.names.get(&i.name.text) else {
-                        if matches!(scope.names.get(&i.name.text), Some(Entity::Module(_))) {
+                    let ends = match scope.names.get(&i.name.text) {
+                        Some(Entity::Part(p)) => self.through(*p, &i.name.span)?,
+                        Some(Entity::Module(_)) => {
                             return Err(Diag::error("E043", format!("module {} has no through path; wire its ports", i.ty.text))
                                 .at(&i.name.span));
                         }
-                        return Ok(());
+                        // A failed declaration was already reported.
+                        _ => (Conn::Broken, Conn::Broken),
                     };
-                    (i.name.span.clone(), self.through(*p, &i.name.span)?)
+                    (i.name.span.clone(), ends)
                 }
             };
             if let Some((prev, _)) = previous {
@@ -592,15 +677,24 @@ impl<'p> Elab<'p> {
                     )
                     .at(span));
                 }
-                for (role, t) in &a.roles {
-                    match b.roles.iter().find(|(r, _)| r == role) {
-                        Some((_, u)) => self.connect(*t, *u, span),
-                        None => {
-                            return Err(Diag::error("E042", format!("the other side has no `{role}`")).at(span));
-                        }
+                let has = |x: &Bundle, role: &str| x.roles.iter().find(|(r, _)| r == role).map(|(_, t)| *t);
+                for role in a.interface.indispensable() {
+                    if has(a, role).is_none() || has(b, role).is_none() {
+                        let side = if has(a, role).is_none() { "left" } else { "right" };
+                        return Err(Diag::error("E042", format!("the {side} side has no `{role}`")).at(span));
                     }
                 }
+                // What one side does not offer stays open.
+                let common: Vec<(usize, usize)> = a.roles.iter().filter_map(|(r, t)| Some((*t, has(b, r)?))).collect();
+                if common.is_empty() {
+                    let names = |x: &Bundle| x.roles.iter().map(|(r, _)| r.as_str()).collect::<Vec<_>>().join(", ");
+                    return Err(Diag::error("E042", format!("the two sides have nothing in common: {} and {}", names(a), names(b))).at(span));
+                }
+                for (t, u) in common {
+                    self.connect(t, u, span);
+                }
             }
+            (Conn::Broken, _) | (_, Conn::Broken) => {}
             _ => {
                 return Err(Diag::error("E042", "one side is a single wire, the other a whole interface")
                     .at(span)
@@ -615,9 +709,16 @@ impl<'p> Elab<'p> {
         let def = &self.parts[part].template.def;
         match def.through {
             Some((l, r)) => Ok((Conn::Wire(self.pin_terminal(part, l)), Conn::Wire(self.pin_terminal(part, r)))),
-            None => Err(Diag::error("E043", format!("{} has no obvious way through; name a pin", def.name))
-                .at(span)
-                .help(format!("its pins: {}", pin_names(def)))),
+            None => {
+                let two = if let [a, b] = &def.pins[..] {
+                    format!("; or write `through {} {}` in its package", a.name, b.name)
+                } else {
+                    String::new()
+                };
+                Err(Diag::error("E043", format!("{} has no obvious way through; name a pin", def.name))
+                    .at(span)
+                    .help(format!("its pins: {}{two}", pin_names(def))))
+            }
         }
     }
 
@@ -626,7 +727,7 @@ impl<'p> Elab<'p> {
         let first = &path.segs[0];
         if first.call.is_some() {
             let d = Diag::error("E040", format!("`{}(..)` cannot start a path", first.name.text)).at(&path.span);
-            return Err(if self.types.contains_key(&first.name.text) {
+            return Err(if self.find_type(&first.name).is_ok() {
                 d.help(format!("give the part a name: `x: {}(..)`", first.name.text))
             } else {
                 d
@@ -646,6 +747,7 @@ impl<'p> Elab<'p> {
                 });
             };
             match entity {
+                Entity::Broken => return Ok((Conn::Broken, Conn::Broken)),
                 Entity::Net(t) => {
                     self.nothing_after(segs.next())?;
                     return Ok((Conn::Wire(*t), Conn::Wire(*t)));
@@ -667,7 +769,7 @@ impl<'p> Elab<'p> {
                 Entity::Part(p) => {
                     let part = *p;
                     let Some(next) = segs.next() else { return self.through(part, &path.span) };
-                    let c = self.part_member(part, next, segs.next(), scope)?;
+                    let c = self.part_member(part, next, segs.next())?;
                     self.nothing_after(segs.next())?;
                     return Ok((c.clone(), c));
                 }
@@ -675,14 +777,14 @@ impl<'p> Elab<'p> {
         }
     }
 
-    fn nothing_after(&self, seg: Option<&crate::parser::Seg>) -> Result<(), Diag> {
+    fn nothing_after(&self, seg: Option<&Seg>) -> Result<(), Diag> {
         match seg {
             None => Ok(()),
             Some(s) => Err(Diag::error("E040", format!("nothing called `{}` inside this", s.name.text)).at(&s.name.span)),
         }
     }
 
-    fn bundle_role(&self, b: Bundle, seg: Option<&crate::parser::Seg>) -> Result<Conn, Diag> {
+    fn bundle_role(&self, b: Bundle, seg: Option<&Seg>) -> Result<Conn, Diag> {
         let Some(s) = seg else { return Ok(Conn::Bundle(b)) };
         match b.roles.iter().find(|(r, _)| *r == s.name.text) {
             Some((_, t)) => Ok(Conn::Wire(*t)),
@@ -699,9 +801,8 @@ impl<'p> Elab<'p> {
     fn part_member(
         &mut self,
         part: usize,
-        seg: &crate::parser::Seg,
-        role: Option<&crate::parser::Seg>,
-        scope: &Scope,
+        seg: &Seg,
+        role: Option<&Seg>,
     ) -> Result<Conn, Diag> {
         let template = self.parts[part].template.clone();
         let def = &template.def;
@@ -714,8 +815,7 @@ impl<'p> Elab<'p> {
                     .at(&name.span)
                     .help(if have.is_empty() { "it has none at all".into() } else { format!("it has {}", have.join(", ")) }));
             };
-            let args = substitute(args, &scope.params);
-            let r = self.request(part, f, &args, &name.span)?;
+            let r = self.request(part, f, args, &name.span)?;
             let roles: Vec<(String, usize)> = f
                 .roles
                 .iter()
@@ -746,7 +846,13 @@ impl<'p> Elab<'p> {
 
     /// Finds or creates the request behind `mcu.pwm(buzz, out: PD2)`.
     fn request(&mut self, part: usize, f: &FunctionDef, args: &[Arg], span: &Span) -> Result<usize, Diag> {
-        let Some(label) = args.first().filter(|a| a.name.is_none()).and_then(Arg::word) else {
+        // A module may get the label as a text parameter.
+        let word = |a: &Arg| -> Option<String> {
+            let s = a.word().or(a.str())?;
+            let plain = s.starts_with(|c: char| c.is_ascii_alphabetic()) && s.chars().all(|c| c.is_ascii_alphanumeric() || "_-".contains(c));
+            plain.then(|| s.to_string())
+        };
+        let Some(label) = args.first().filter(|a| a.name.is_none()).and_then(word) else {
             return Err(Diag::error("E021", format!("name what this is for: `{}(name)`", f.interface.name())).at(span));
         };
         let mut fixed = BTreeMap::new();
@@ -758,7 +864,7 @@ impl<'p> Elab<'p> {
                     .help(f.roles.join(", ")));
             }
             let pin = crate::partdef::pin_arg(a, &self.parts[part].template.def.pins)?;
-            fixed.insert(role.text.clone(), pin);
+            fixed.insert(role.text.clone(), (pin, a.span.clone()));
         }
         if let Some(i) = self.requests.iter().position(|r| r.part == part && r.label == label) {
             if self.requests[i].interface != f.interface {
@@ -768,7 +874,15 @@ impl<'p> Elab<'p> {
                 )
                 .at(span));
             }
-            self.requests[i].fixed.extend(fixed);
+            for (role, (pin, at)) in fixed {
+                if let Some((old, there)) = self.requests[i].fixed.get(&role)
+                    && *old != pin
+                {
+                    let name = &self.parts[part].template.def.pins[*old].name;
+                    return Err(Diag::error("E041", format!("`{label}` was given the pin {name} in line {}", there.line)).at(&at));
+                }
+                self.requests[i].fixed.insert(role, (pin, at));
+            }
             return Ok(i);
         }
         let first_terminal = self.terminals.len();
@@ -779,158 +893,241 @@ impl<'p> Elab<'p> {
         self.requests.push(FunctionRequest {
             part,
             interface: f.interface,
-            label: label.to_string(),
+            label,
             fixed,
             span: span.clone(),
             first_terminal,
             choice: None,
+            hertz: None,
         });
         Ok(request)
     }
 
     // --------------------------------------------------------------- placement hints
 
+    /// `rs: Res(10k) { near mcu.PD2 within 2mm }`
     fn instance_hints(&mut self, i: &Instance, scope: &Scope) {
-        let Some(Entity::Part(p)) = scope.names.get(&i.name.text) else { return };
+        if !matches!(scope.names.get(&i.name.text), Some(Entity::Part(_))) {
+            return;
+        }
         for s in i.block.iter().flatten() {
-            if let StmtKind::Node(n) = &s.kind {
-                let mut args = vec![Arg {
-                    name: None,
-                    value: Value::Path(Path {
-                        segs: vec![crate::parser::Seg { name: n.head.clone(), call: None }],
-                        span: n.head.span.clone(),
-                    }),
-                    span: n.head.span.clone(),
-                }];
-                args.extend(n.args.iter().cloned());
-                let as_place = Syntax { head: n.head.clone(), args, block: None };
-                match self.hint(&mut Args::new(&as_place), scope) {
-                    Ok(h) => self.parts[*p].hints.push(h),
+            let StmtKind::Node(n) = &s.kind else {
+                self.diags.push(Diag::error("E020", "expected a placement hint").at(&s.span));
+                continue;
+            };
+            let part = Path { segs: vec![Seg { name: i.name.clone(), call: None }], span: i.name.span.clone() };
+            self.places.push(Place { prefix: scope.prefix.clone(), part, hint: n.clone() });
+        }
+    }
+
+    /// `place usb.j edge left at 17mm`
+    fn place(&mut self, n: &Syntax, prefix: &str) -> Result<(), Diag> {
+        let mut a = Args::new(n);
+        let arg = a.next("a part")?;
+        let Value::Path(part) = &arg.value else { return Err(wrong(arg, "a part")) };
+        let how = a.next("where to place it")?;
+        let head = Word { text: how.word().ok_or_else(|| wrong(how, HINTS))?.into(), span: how.span.clone() };
+        let hint = Syntax { head, args: n.args[2..].to_vec(), block: None };
+        self.places.push(Place { prefix: prefix.into(), part: part.clone(), hint });
+        Ok(())
+    }
+
+    /// Attaches hints to their parts. Those about parts that only inference adds
+    /// are kept until the `last` call, which complains about what is left.
+    pub fn apply_places(&mut self, last: bool) {
+        for p in std::mem::take(&mut self.places) {
+            let hint = self.find_part(&p.part, &p.prefix).and_then(|(part, pin)| match pin {
+                None => Ok((part, self.hint(&p.hint, &p.prefix)?)),
+                Some(_) => Err(Diag::error("E021", "expected a part, not a pin").at(&p.part.span)),
+            });
+            match hint {
+                Ok((part, h)) => {
+                    let position = |x: &PlacementHint| matches!(x, PlacementHint::At { .. } | PlacementHint::Edge { .. });
+                    if position(&h) && self.parts[part].hints.iter().any(position) {
+                        self.diags.push(Diag::error("E041", format!("{} already has its place", self.parts[part].path)).at(&p.hint.head.span));
+                    } else {
+                        self.parts[part].hints.push(h);
+                    }
+                }
+                Err(d) if last => self.diags.push(d),
+                Err(_) => self.places.push(p),
+            }
+        }
+        if last {
+            for (prefix, n) in std::mem::take(&mut self.texts) {
+                match self.text(&n, &prefix) {
+                    Ok(t) => self.board.texts.push(t),
                     Err(d) => self.diags.push(d),
                 }
             }
         }
     }
 
-    /// `place usb.j edge left at 17mm`
-    fn place(&mut self, n: &Syntax, scope: &Scope) -> Result<(), Diag> {
+    fn hint(&self, n: &Syntax, prefix: &str) -> Result<PlacementHint, Diag> {
         let mut a = Args::new(n);
-        let arg = a.next("a part")?;
-        let Value::Path(p) = &arg.value else { return Err(wrong(arg, "a part")) };
-        let (part, pin) = self.find_part(p, scope)?;
-        if pin.is_some() {
-            return Err(wrong(arg, "a part, not a pin"));
-        }
-        let hint = self.hint(&mut a, scope)?;
-        a.done()?;
-        self.parts[part].hints.push(hint);
-        Ok(())
-    }
-
-    fn hint(&mut self, a: &mut Args, scope: &Scope) -> Result<PlacementHint, Diag> {
-        let arg = a.next("where to place it")?;
-        match arg.word().unwrap_or("") {
+        let hint = match n.head.text.as_str() {
             "at" => {
                 let (x_mm, y_mm) = (a.mm()?, a.mm()?);
                 let rot_deg = if a.eat("rot") { a.quantity(Unit::Degree)? } else { 0.0 };
-                Ok(PlacementHint::At { x_mm, y_mm, rot_deg })
+                PlacementHint::At { x_mm, y_mm, rot_deg }
             }
             "edge" => {
                 let side = a.one_of("a side of the board", SIDES)?;
                 let at_mm = if a.eat("at") { Some(a.mm()?) } else { None };
-                Ok(PlacementHint::Edge { side, at_mm })
+                PlacementHint::Edge { side, at_mm }
             }
             "near" => {
-                let t = a.next("a part or pin")?;
-                let Value::Path(p) = &t.value else { return Err(wrong(t, "a part or pin")) };
-                let (part, pin) = self.find_part(p, scope)?;
-                let within_mm = if a.eat("within") { a.mm()? } else { 3.0 };
-                Ok(PlacementHint::Near { part, pin, within_mm })
+                let (part, pin) = self.target(&mut a, prefix)?;
+                let within_mm = if a.eat("within") { a.size()? } else { NEAR_MM };
+                PlacementHint::Near { part, pin, within_mm }
             }
             "away" => {
-                let t = a.next("a part")?;
-                let Value::Path(p) = &t.value else { return Err(wrong(t, "a part")) };
-                let (part, _) = self.find_part(p, scope)?;
-                Ok(PlacementHint::Away { part, at_least_mm: a.mm()? })
+                let (part, _) = self.target(&mut a, prefix)?;
+                PlacementHint::Away { part, at_least_mm: a.size()? }
             }
-            "bottom" => Ok(PlacementHint::Bottom),
-            _ => Err(wrong(arg, "at, edge, near, away or bottom")),
-        }
+            "bottom" => PlacementHint::Bottom,
+            _ => return Err(Diag::error("E021", format!("expected {HINTS}, found `{}`", n.head.text)).at(&n.head.span)),
+        };
+        a.done()?;
+        Ok(hint)
     }
 
-    fn find_part(&self, path: &Path, scope: &Scope) -> Result<(usize, Option<usize>), Diag> {
-        let mut scope = scope;
-        let mut segs = path.segs.iter();
-        while let Some(seg) = segs.next() {
-            match scope.names.get(&seg.name.text) {
-                Some(Entity::Module(m)) => scope = m,
-                Some(Entity::Part(p)) => {
-                    let pin = match segs.next() {
-                        None => None,
-                        Some(s) => {
-                            let def = &self.parts[*p].template.def;
-                            Some(def.pin(&s.name.text).ok_or_else(|| {
-                                Diag::error("E040", format!("{} has no pin `{}`", def.name, s.name.text)).at(&s.name.span)
-                            })?)
-                        }
-                    };
-                    return Ok((*p, pin));
-                }
-                _ => {
-                    let d = Diag::error("E040", format!("there is no part `{}` here", seg.name.text)).at(&seg.name.span);
-                    return Err(match closest(&seg.name.text, scope.names.keys().map(String::as_str)) {
-                        Some(c) => d.help(format!("did you mean `{c}`?")),
-                        None => d,
-                    });
-                }
+    /// `text "TX" near link.P2`, `text "v2" at 10mm 4mm rot 90deg`
+    fn text(&self, n: &Syntax, prefix: &str) -> Result<BoardText, Diag> {
+        let mut a = Args::new(n);
+        let text = a.string("the text")?.to_string();
+        let how = a.next("`near PART` or `at X Y`")?;
+        let place = match how.word() {
+            Some("near") => {
+                let (part, pin) = self.target(&mut a, prefix)?;
+                TextPlace::Near { part, pin }
             }
+            Some("at") => {
+                let (x_mm, y_mm) = (a.mm()?, a.mm()?);
+                let rot_deg = if a.eat("rot") { a.quantity(Unit::Degree)? } else { 0.0 };
+                TextPlace::At { x_mm, y_mm, rot_deg }
+            }
+            _ => return Err(wrong(how, "`near PART` or `at X Y`")),
+        };
+        a.done()?;
+        Ok(BoardText { text, place })
+    }
+
+    fn target(&self, a: &mut Args, prefix: &str) -> Result<(usize, Option<usize>), Diag> {
+        let t = a.next("a part or pin")?;
+        let Value::Path(p) = &t.value else { return Err(wrong(t, "a part or pin")) };
+        self.find_part(p, prefix)
+    }
+
+    /// A part, or a pin of one, by the path that a statement within `prefix`
+    /// knows it under.
+    fn find_part(&self, path: &Path, prefix: &str) -> Result<(usize, Option<usize>), Diag> {
+        let wanted = path.dotted().ok_or_else(|| Diag::error("E021", "expected a part, found a call").at(&path.span))?;
+        let known = || self.parts.iter().filter_map(|x| x.path.strip_prefix(prefix));
+        let by_path = |p: &str| self.parts.iter().position(|x| x.path.strip_prefix(prefix) == Some(p));
+        if let Some(p) = by_path(&wanted) {
+            return Ok((p, None));
         }
-        let inner: Vec<&str> = scope
-            .names
-            .iter()
-            .filter(|(_, e)| matches!(e, Entity::Part(_)))
-            .map(|(n, _)| n.as_str())
-            .collect();
-        Err(Diag::error("E040", "this is a module, not a part").at(&path.span).help(format!("its parts: {}", inner.join(", "))))
+        if let Some((part, pin)) = wanted.rsplit_once('.')
+            && let Some(p) = by_path(part)
+        {
+            let def = &self.parts[p].template.def;
+            return def.pin(pin).map(|k| (p, Some(k))).ok_or_else(|| {
+                let d = Diag::error("E040", format!("{} has no pin `{pin}`", def.name)).at(&path.span);
+                let pins = def.pins.iter().map(|x| format!("{part}.{}", x.name));
+                let all: Vec<String> = known().map(str::to_string).chain(pins).collect();
+                match closest(&wanted, all.iter().map(String::as_str)) {
+                    Some(c) => d.help(format!("did you mean `{c}`?")),
+                    None => d,
+                }
+            });
+        }
+        let known: Vec<&str> = known().collect();
+        let inner: Vec<&str> = known.iter().copied().filter(|k| k.starts_with(&format!("{wanted}."))).collect();
+        if !inner.is_empty() {
+            return Err(Diag::error("E040", format!("`{wanted}` is a module, not a part"))
+                .at(&path.span)
+                .help(format!("its parts: {}", inner.join(", "))));
+        }
+        let d = Diag::error("E040", format!("there is no part `{wanted}` here")).at(&path.span);
+        Err(match closest(&wanted, known) {
+            Some(c) => d.help(format!("did you mean `{c}`?")),
+            None => d,
+        })
     }
 
     // --------------------------------------------------------------- pins
 
     fn assign_pins(&mut self) {
+        let g = group(self, None);
+        let resolved = infer::resolved(self, &g);
         let owners: BTreeSet<usize> = self.requests.iter().map(|r| r.part).collect();
         for part in owners {
             let ids: Vec<usize> = (0..self.requests.len()).filter(|&i| self.requests[i].part == part).collect();
             let template = self.parts[part].template.clone();
             let def = &template.def;
-            let wired: BTreeSet<usize> = self
-                .edges
-                .iter()
-                .flat_map(|(a, b, _)| [*a, *b])
-                .filter_map(|t| match self.terminals[t] {
-                    Terminal::Pin { part: p, pin } if p == part => Some(pin),
-                    _ => None,
-                })
-                .collect();
+            let mut wired: BTreeMap<usize, &Span> = BTreeMap::new();
+            for (a, b, span) in &self.edges {
+                for t in [*a, *b] {
+                    if let Terminal::Pin { part: p, pin } = self.terminals[t]
+                        && p == part
+                    {
+                        wired.entry(pin).or_insert(span);
+                    }
+                }
+            }
             let path = self.parts[part].path.clone();
             let requests: Vec<Request> = ids
                 .iter()
                 .map(|&i| {
                     let r = &self.requests[i];
                     let locked = self.project.lock.pins.get(&format!("{path}.{}", r.label));
+                    let f = pins::function(def, r.interface).unwrap();
+                    // The highest level that reaches this function from outside.
+                    let volts = (0..f.roles.len())
+                        .filter(|&k| infer::reads(r.interface, &f.roles[k]) || r.interface == Interface::Adc)
+                        .filter_map(|k| Some(infer::driver_volts(self, &g, &resolved, g.of[r.first_terminal + k]?)?.0))
+                        .fold(0.0, f64::max);
+                    let weak = |p: &usize| infer::survives(self, &g, part, *p) < volts;
                     Request {
                         interface: r.interface,
                         label: r.label.clone(),
-                        fixed: r.fixed.clone(),
-                        preferred: locked.and_then(|names| names.iter().map(|n| def.pin(n)).collect()),
+                        fixed: r.fixed.iter().map(|(role, (pin, _))| (role.clone(), *pin)).collect(),
+                        locked: locked.and_then(|names| names.iter().map(|n| def.pin(n)).collect()),
+                        unfit: (0..def.pins.len()).filter(weak).collect(),
                     }
                 })
                 .collect();
-            match pins::assign(def, &requests, &wired.into_iter().collect::<Vec<_>>()) {
-                Ok(choices) => {
-                    for (&i, c) in ids.iter().zip(choices) {
+            let taken: Vec<usize> = wired.keys().copied().collect();
+            let show = |i: usize| format!("{}({})", requests[i].interface.name(), requests[i].label);
+            match pins::assign(def, &requests, &taken) {
+                Ok(a) => {
+                    let mut notes = Vec::new();
+                    let names = |pins: &[usize]| pins.iter().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+");
+                    for &i in &a.moved {
+                        let new = &pins::function(def, requests[i].interface).unwrap().maps[a.choices[i]].pins;
+                        let old = requests[i].locked.as_deref().unwrap_or(&[]);
+                        notes.push(
+                            Diag::warning("E062", format!("{} moves from {} to {}", show(i), names(old), names(new)))
+                                .at(&self.requests[ids[i]].span)
+                                .help("boards made before need the firmware they were made for; to keep the pins, free what took them"),
+                        );
+                    }
+                    for &(i, j) in &a.shared {
+                        let timer = &pins::function(def, Interface::Pwm).unwrap().maps[a.choices[i]].peripheral;
+                        notes.push(
+                            Diag::warning("E063", format!("{} and {} share {timer}, so they have the same frequency", show(i), show(j)))
+                                .at(&self.requests[ids[j]].span)
+                                .help("the last call of hal_pwm_set() decides for both; that is fine for two lamps, not for a lamp and a servo"),
+                        );
+                    }
+                    for n in notes {
+                        self.diags.push(n);
+                    }
+                    for (&i, c) in ids.iter().zip(a.choices) {
                         let r = &mut self.requests[i];
                         r.choice = Some(c);
-                        let f = def.functions.iter().find(|f| f.interface == r.interface).unwrap();
+                        let f = pins::function(def, r.interface).unwrap();
                         let (first, span) = (r.first_terminal, r.span.clone());
                         for (role, &pin) in f.maps[c].pins.iter().enumerate() {
                             let t = self.pin_terminal(part, pin);
@@ -938,40 +1135,59 @@ impl<'p> Elab<'p> {
                         }
                     }
                 }
-                Err(f) => self.diags.push(self.pin_failure(def, &requests, &ids, f)),
+                Err(f) => self.diags.push(self.pin_failure(def, &requests, &ids, &wired, f)),
             }
         }
     }
 
-    fn pin_failure(&self, def: &PartDef, requests: &[Request], ids: &[usize], f: Failure) -> Diag {
+    fn pin_failure(&self, def: &PartDef, requests: &[Request], ids: &[usize], wired: &BTreeMap<usize, &Span>, f: Failure) -> Diag {
         let show = |i: usize| format!("{}({})", requests[i].interface.name(), requests[i].label);
+        let at = |i: usize| &self.requests[ids[i]].span;
         match f {
             Failure::NoFunction { request } => {
-                Diag::error("E060", format!("{} has no {}", def.name, requests[request].interface.name()))
-                    .at(&self.requests[ids[request]].span)
+                Diag::error("E060", format!("{} has no {}", def.name, requests[request].interface.name())).at(at(request))
             }
             Failure::BadPins { request } => {
                 let r = &requests[request];
-                let pins: Vec<String> = def
-                    .functions
-                    .iter()
-                    .filter(|f| f.interface == r.interface)
-                    .flat_map(|f| &f.maps)
-                    .map(|m| m.pins.iter().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+"))
-                    .collect();
-                Diag::error("E060", format!("{} cannot use the requested pins", show(request)))
-                    .at(&self.requests[ids[request]].span)
-                    .help(format!("{} exists on {}", r.interface.name(), pins.join(", ")))
+                let f = pins::function(def, r.interface).unwrap();
+                let names = |m: &FunctionMap| m.pins.iter().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+");
+                let mut ways: Vec<String> = Vec::new();
+                let mut blocked: BTreeMap<usize, &Span> = BTreeMap::new();
+                for m in f.maps.iter().filter(|m| pins::obeys(f, m, &r.fixed)) {
+                    if !ways.contains(&names(m)) {
+                        ways.push(names(m));
+                    }
+                    blocked.extend(m.pins.iter().filter_map(|p| Some((*p, *wired.get(p)?))));
+                }
+                if ways.is_empty() {
+                    let mut all: Vec<String> = f.maps.iter().map(names).collect();
+                    all.dedup();
+                    return Diag::error("E060", format!("{} cannot use the requested pins", show(request)))
+                        .at(at(request))
+                        .help(format!("{} exists on {}", r.interface.name(), all.join(", ")));
+                }
+                let in_the_way: Vec<String> =
+                    blocked.iter().map(|(p, s)| format!("{} is wired in line {}", def.pins[*p].name, s.line)).collect();
+                Diag::error("E060", format!("{} needs {}, but {}", show(request), ways.join(" or "), in_the_way.join(" and ")))
+                    .at(at(request))
+                    .help("free one of these pins, or ask for all functions by name and let the compiler choose")
+            }
+            Failure::TooMany { needed, free } => {
+                Diag::error("E060", format!("{} is too small: {needed} pins needed, {free} are free", def.name))
+                    .at(at(requests.len() - 1))
+                    .help("drop a function, share a bus, or choose a bigger chip")
             }
             Failure::Conflict { requests: who } => {
                 let names: Vec<String> = who.iter().map(|&i| show(i)).collect();
                 Diag::error("E060", format!("{} cannot serve these at the same time: {}", def.name, names.join(", ")))
-                    .at(&self.requests[ids[*who.last().unwrap()]].span)
+                    .at(at(*who.last().unwrap()))
                     .help("drop a fixed pin, use another peripheral, or choose a bigger chip")
             }
         }
     }
 }
+
+const HINTS: &str = "at, edge, near, away or bottom";
 
 fn test_points(n: &Syntax) -> Result<bool, Diag> {
     let mut a = Args::new(n);
@@ -1027,13 +1243,72 @@ fn bind_module(m: &ModuleDef, args: &[Arg], at: &Span) -> Result<Row, Diag> {
     Ok(row)
 }
 
-/// Replaces words that name a module parameter by its value.
-fn substitute(args: &[Arg], params: &Row) -> Vec<Arg> {
-    args.iter()
-        .map(|a| match a.word().and_then(|w| params.get(w)) {
-            Some(ParamValue::Num(q)) => Arg { value: Value::Num(*q), ..a.clone() },
-            Some(ParamValue::Text(t)) => Arg { value: Value::Str(t.clone()), ..a.clone() },
-            None => a.clone(),
+/// Names the body of a module gives to its ports, nets and parts.
+fn declared(block: &[Stmt]) -> Vec<(String, Span)> {
+    let instance = |i: &Instance| (i.name.text.clone(), i.name.span.clone());
+    let mut out = Vec::new();
+    for s in block {
+        match &s.kind {
+            StmtKind::Node(n) if matches!(n.head.text.as_str(), "port" | "net") => {
+                out.extend(n.args.first().and_then(|a| Some((a.word()?.to_string(), a.span.clone()))));
+            }
+            StmtKind::Node(_) => {}
+            StmtKind::Instance(i) => out.push(instance(i)),
+            StmtKind::Chain(elems) => out.extend(elems.iter().filter_map(|e| match e {
+                Elem::Instance(i) => Some(instance(i)),
+                Elem::Path(_) => None,
+            })),
+        }
+    }
+    out
+}
+
+/// The body of a module with its arguments filled in: wherever a parameter
+/// stands as an argument, its value takes its place.
+fn substitute_block(block: &[Stmt], params: &Row) -> Vec<Stmt> {
+    if params.is_empty() {
+        return block.to_vec();
+    }
+    let args = |a: &[Arg]| substitute(a, params);
+    let inner = |b: &Option<Vec<Stmt>>| b.as_ref().map(|b| substitute_block(b, params));
+    let instance = |i: &Instance| Instance { args: args(&i.args), block: inner(&i.block), ..i.clone() };
+    block
+        .iter()
+        .map(|s| Stmt {
+            span: s.span.clone(),
+            kind: match &s.kind {
+                StmtKind::Node(n) => StmtKind::Node(Syntax { head: n.head.clone(), args: args(&n.args), block: inner(&n.block) }),
+                StmtKind::Instance(i) => StmtKind::Instance(instance(i)),
+                StmtKind::Chain(elems) => StmtKind::Chain(
+                    elems
+                        .iter()
+                        .map(|e| match e {
+                            Elem::Instance(i) => Elem::Instance(instance(i)),
+                            Elem::Path(p) => Elem::Path(substitute_calls(p, params)),
+                        })
+                        .collect(),
+                ),
+            },
         })
         .collect()
+}
+
+fn substitute(args: &[Arg], params: &Row) -> Vec<Arg> {
+    args.iter()
+        .map(|a| {
+            let value = match (&a.value, a.word().and_then(|w| params.get(w))) {
+                (_, Some(ParamValue::Num(q))) => Value::Num(*q),
+                (_, Some(ParamValue::Text(t))) => Value::Str(t.clone()),
+                (Value::Path(p), None) => Value::Path(substitute_calls(p, params)),
+                (Value::List(items), None) => Value::List(substitute(items, params)),
+                (v, None) => v.clone(),
+            };
+            Arg { value, ..a.clone() }
+        })
+        .collect()
+}
+
+fn substitute_calls(p: &Path, params: &Row) -> Path {
+    let seg = |s: &Seg| Seg { name: s.name.clone(), call: s.call.as_ref().map(|c| substitute(c, params)) };
+    Path { segs: p.segs.iter().map(seg).collect(), span: p.span.clone() }
 }

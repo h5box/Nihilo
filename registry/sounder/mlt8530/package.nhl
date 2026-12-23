@@ -18,6 +18,7 @@ part Mlt8530 {
     rating { volts 4.5V; amps 130mA; ambient -20C..70C }
     source {
         maker "Jiangsu Huaneng Electronics Co., Ltd."; mpn "MLT-8530"; lcsc "C94599"
+        cpl 270deg
         price 0.199USD from 5; price 0.155USD from 50; price 0.1336USD from 150
         price 0.1057USD from 1000; price 0.1005USD from 2000; price 0.0973USD from 5000
         as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/429a3f1176f34fa8b02d5f08c113d47d.pdf"
@@ -29,6 +30,11 @@ part Mlt8530 {
         pad 4 rect 2.3mm x 2.3mm at 3.55mm 3.55mm
         courtyard 9.8mm x 9.8mm
         pin1 -5.3mm 4.2mm
+        // Bare metal on the underside.
+        keepout 0.8mm x 0.9mm at -3.87mm 0.81mm vias
+        keepout 0.8mm x 0.9mm at -3.87mm -0.81mm vias
+        keepout 0.8mm x 0.9mm at 3.87mm 0.81mm vias
+        keepout 0.8mm x 0.9mm at 3.87mm -0.81mm vias
     }
     body 8.5mm x 8.5mm x 3.3mm color "#151515"
     opening sound 7mm x 7mm at 0mm 0mm 3.3mm

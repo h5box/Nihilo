@@ -96,9 +96,39 @@ impl<'a> Args<'a> {
     pub fn quantity(&mut self, unit: Unit) -> Result<f64, Diag> {
         quantity(self.next(unit.noun())?, unit)
     }
+    /// A quantity that makes no sense unless it is greater than zero.
+    pub fn positive(&mut self, unit: Unit) -> Result<f64, Diag> {
+        let a = self.next(unit.noun())?;
+        match quantity(a, unit)? {
+            v if v > 0.0 => Ok(v),
+            _ => Err(wrong(a, &format!("{} greater than zero", unit.noun()))),
+        }
+    }
     /// A length, returned in millimetres.
     pub fn mm(&mut self) -> Result<f64, Diag> {
         self.quantity(Unit::Metre).map(mm)
+    }
+    /// A size, returned in millimetres.
+    pub fn size(&mut self) -> Result<f64, Diag> {
+        self.positive(Unit::Metre).map(mm)
+    }
+    /// A distance that may be zero, returned in millimetres.
+    pub fn gap(&mut self) -> Result<f64, Diag> {
+        let a = self.next(Unit::Metre.noun())?;
+        match quantity(a, Unit::Metre)? {
+            v if v >= 0.0 => Ok(mm(v)),
+            _ => Err(wrong(a, "a length that is not negative")),
+        }
+    }
+    /// `3mm x 1.5mm`
+    pub fn size2(&mut self) -> Result<(f64, f64), Diag> {
+        let w = self.size()?;
+        self.eat("x");
+        Ok((w, self.size()?))
+    }
+    /// `at 1mm 0mm`, or the origin.
+    pub fn at_or_origin(&mut self) -> Result<(f64, f64), Diag> {
+        if self.eat("at") { Ok((self.mm()?, self.mm()?)) } else { Ok((0.0, 0.0)) }
     }
     pub fn range(&mut self, unit: Unit) -> Result<Range, Diag> {
         range(self.next("a range")?, unit)
@@ -110,6 +140,14 @@ impl<'a> Args<'a> {
                 Ok(q.value as u32)
             }
             _ => Err(wrong(a, what)),
+        }
+    }
+    /// A count of at least one.
+    pub fn some(&mut self, what: &str) -> Result<u32, Diag> {
+        let at = self.peek();
+        match (self.count(what)?, at) {
+            (0, Some(a)) => Err(wrong(a, &format!("{what}, at least 1"))),
+            (n, _) => Ok(n),
         }
     }
     pub fn word(&mut self, what: &str) -> Result<&'a str, Diag> {
@@ -131,10 +169,6 @@ impl<'a> Args<'a> {
             self.rest.next();
         }
         hit
-    }
-    /// The optional `x` in `44mm x 34mm`.
-    pub fn eat_x(&mut self) {
-        self.eat("x");
     }
     pub fn done(&self) -> Result<(), Diag> {
         match self.peek() {

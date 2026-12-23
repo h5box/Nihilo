@@ -31,8 +31,7 @@ Known are `\n`, `\r`, `\t`, `\0`, `\"` and `\\`.
 ### L003 - Not a number
 
 A number starts with a digit and may end with a prefix and a unit: `10k`, `4.7uF`,
-`-20C`, `115200baud`, `0x44`. A name that starts with a digit needs quotes, except
-inside a package path.
+`-20C`, `115200baud`, `0x44`. Names start with a letter.
 
 ### L004 - Unexpected character
 
@@ -50,6 +49,11 @@ A block was closed twice, or its opening brace is missing.
 ### L012 - `{` is never closed
 
 The span points at the brace that was left open.
+
+### L013 - Nested too deeply
+
+Blocks, lists and brackets may lie 64 levels deep in each other. Nobody writes that on
+purpose; look for a brace that was meant to close.
 
 ## Project and packages
 
@@ -96,8 +100,10 @@ letter.
 
 ### E022 - Something required is missing
 
-A device without a ground net, a file without a `device`, a model element without a
-parameter that has no default.
+A device without a ground net, or with two that nothing connects; a file without a
+`device`; a model element without a parameter that has no default. In a package also: an
+input without a `supply` or thresholds in volts, plated holes without the length of the
+`leads`, a machine-placed part without `cpl`.
 
 ### E023 - A package refers to a file that is missing or malformed
 
@@ -106,8 +112,9 @@ directory.
 
 ### E030 - Unknown type
 
-No package in use defines this part or module. `nihilo explain Sht40` finds the
-package of a type; add its `use` line.
+No package that this file uses defines this part or module. Every file has its own `use`
+lines, packages included. The message names the package if there is one; `nihilo explain
+Sht40` finds it, too.
 
 ### E031 - Wrong parameters
 
@@ -127,8 +134,9 @@ datasheet; `nihilo explain` lists them.
 
 ### E041 - Defined twice
 
-Names are unique within a device or module, types within a project. A project has one
-`device`.
+Names are unique within a device or module, and types within a package. Two packages may
+define the same type as long as no file uses both. A project has one `device`, a part one
+place on the board, and a function label one meaning.
 
 ### E042 - These ends do not fit together
 
@@ -148,7 +156,7 @@ real parts only outside.
 ### E050 - Two supplies are shorted
 
 The wires connect two nets that were declared with different voltages, or a supply
-with ground. The message lists the wire that closed the loop.
+with ground. The place shown is the wire that brought them together.
 
 ### E060 - The microcontroller cannot do this
 
@@ -161,14 +169,21 @@ function to another kind (`out` instead of `pwm`), or choose a larger chip.
 `nihilo add` compared the operating range of the part with every supply. Add a
 regulator, or choose a part for a voltage the device has.
 
+### E062 - A function moves to other pins
+
+The pins in `nihilo.lock` no longer work, because the source now needs one of them for
+something else. A board that was built with the old ones does not run the new firmware. To
+keep a function where it is, fix its pin (`out: PD2`) and let the other one give way.
+
+### E063 - Two outputs share a timer
+
+They always have the same frequency, that of the latest call. Harmless for lamps, not for
+a sounder beside a motor. The chip has no free timer for these pins; free one or accept it.
+
 ### E070 - This scenario makes no sense
 
-It has no duration, addresses a node it does not have, or its window ends before it
-begins.
-
-### E071 - A step comes too late
-
-It lies after the end of the scenario and will never happen.
+It has no duration, addresses a node it does not have, looks at a moment after its end or
+at an empty window, or counts edges on a net that carries no logic.
 
 ### E080 - Nothing to vary
 
@@ -184,8 +199,9 @@ two nets, has at least half the value, and is placed `near` that pin.
 
 ### I002 - Added an I2C pull-up
 
-Sized so that the edges meet the standard at the bus speed with the capacitance of
-everything on the bus, without asking more current of a pin than it can sink.
+Sized so that the edges meet the standard with the capacitance of everything on the bus,
+without asking more current of a pin than it can sink: at 400 kHz, or at 100 kHz where
+that is all the bus allows. The firmware finds the speed as `BOARD_.._HERTZ`.
 
 ### I003 - Added a pull resistor
 
@@ -228,8 +244,9 @@ Declare the net: `net V3V3 3.3V`.
 
 ### C006 - Nothing feeds a net
 
-A declared supply has consumers but no source: no regulator output, no connector, no
-battery.
+Something hangs on a supply that has no source: no regulator output, no connector, no
+path from another supply. Usually the port of a module was never wired, as in
+`buzzer.vcc -- V3V3`.
 
 ## Static laws: signals
 
@@ -256,7 +273,7 @@ series resistor alone limits the current but not the voltage.
 ### C011 - A floating input
 
 No output, no pull resistor and no wire defines its level. It will pick up noise and
-may draw extra current.
+may draw extra current. An input that is not needed goes to a supply or to ground.
 
 ### C012 - Two targets answer to one I2C address
 
@@ -291,14 +308,16 @@ capacitance; above the rating they fail short. Ask for more: `Cap(10uF, volts: 2
 
 ### C024 - The regulator cannot do this
 
-Its input is too low for the output, its output does not match the declared net, or
-the device needs more than its limit.
+Its input is too low for the output, or its output does not match the declared net. A
+warning means that it could not carry all of `limits { supply-current .. }`; whether all of
+it goes this way, only `nihilo sim` can tell.
 
-### C025 - The regulator gets too hot
+### C025 - The regulator may get too hot
 
-The heat is (input - output) x current. Lower one of them, or take a package with a
-better path into the board. The estimate uses the thermal resistance of the
-datasheet; `nihilo fab` computes it for the real board.
+The heat is (input - output) x current, here with all of `limits { supply-current .. }`.
+Lower one of them, or take a package with a better path into the board. The estimate uses
+the thermal resistance of the datasheet; `nihilo sim` knows the real current and `nihilo
+fab` the real board.
 
 ## Static laws: board and enclosure
 
@@ -319,6 +338,24 @@ part.
 ### C033 - A connector is not at an edge
 
 Its plug could not get in. Place it: `place usb.j edge bottom`.
+
+### C034 - Something reaches deeper than the enclosure
+
+The leads of a through-hole part, or a part on the solder side, need more room than `below`
+gives in `enclosure`. Leads count from the surface the part stands on, less the thickness of
+the board.
+
+### C035 - Two fixed parts are in each other's way
+
+Or one stands on a screw, or does not fit inside the edge. A part needs its courtyard on its
+own side and room around its plated holes on both. Bodies may overlap where 0.3 mm of air
+remains between them, as under a display on a pin header, unless the lower one needs an
+opening in the lid. `data` holds the room each part takes, in board coordinates.
+
+### C036 - Nothing holds the enclosure together
+
+The screws go through the floor and the board into the lid, so the board needs at least two
+holes.
 
 ## Static laws: purchase
 

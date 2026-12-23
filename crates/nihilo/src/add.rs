@@ -284,7 +284,7 @@ impl Plan<'_> {
         // Functions of a microcontroller inside a module cannot be named here.
         let mcu = self.d.mcu().map(|m| self.d.parts[m].path.as_str()).filter(|p| !p.contains('.'));
         match (interface, mcu) {
-            (Interface::I2c | Interface::Spi | Interface::Uart, Some(mcu)) => {
+            (Interface::I2c | Interface::Uart, Some(mcu)) => {
                 let shared = self.d.functions.iter().find(|f| f.interface == interface && interface != Interface::Uart);
                 let label = match shared {
                     Some(f) => f.label.clone(),

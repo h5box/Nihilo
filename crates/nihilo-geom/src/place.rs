@@ -1,0 +1,313 @@
+//! Where a part may stand and how well a layout follows the source. The placer,
+//! the design rule check and `nihilo check` all ask here, so they agree.
+
+use crate::{Point, Rect, Shape};
+use nihilo_ir::*;
+use std::fmt;
+
+/// Room between pads or body and the courtyard around them.
+pub const EXCESS_MM: f64 = 0.25;
+/// Air between a raised body and what stands below it.
+pub const AIR_MM: f64 = 0.3;
+/// Courtyards may touch, so less than this is rounding.
+const SLACK_MM: f64 = 0.0005;
+
+/// Copper of a pad.
+pub fn pad(p: &Placement, pad: &Pad) -> Shape {
+    let short = pad.w.min(pad.h);
+    let corner = match pad.shape {
+        PadShape::Rect => 0.0,
+        PadShape::RoundRect => 0.25 * short,
+        PadShape::Oval | PadShape::Circle => 0.5 * short,
+    };
+    Shape::rect(p.apply((pad.x, pad.y)), (pad.w, pad.h), p.rot_deg, corner)
+}
+
+/// The drilled or milled hole of a pad.
+pub fn hole(p: &Placement, pad: &Pad) -> Option<Shape> {
+    pad.drill.map(|(w, h)| Shape::rect(p.apply((pad.x, pad.y)), (w, h), p.rot_deg, 0.5 * w.min(h)))
+}
+
+/// A rectangle of the footprint on the board.
+pub fn rect(p: &Placement, r: &RectMm) -> Shape {
+    Shape::rect(p.apply(((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0)), (r.width(), r.height()), p.rot_deg, 0.0)
+}
+
+/// The board without a rim of `inset`.
+pub fn outline(b: &BoardSpec, inset: f64) -> Shape {
+    let size = (b.width_mm - 2.0 * inset, b.height_mm - 2.0 * inset);
+    Shape::rect((b.width_mm / 2.0, b.height_mm / 2.0), size, 0.0, b.corner_mm - inset)
+}
+
+pub fn layer(d: &Design, part: PartId) -> Layer {
+    if d.is_below(part) { Layer::Bottom } else { Layer::Top }
+}
+
+/// The place that the source fixes for a part, if it does.
+pub fn fixed(d: &Design, part: PartId) -> Option<Placement> {
+    d.parts[part].hints.iter().find_map(|h| match *h {
+        PlacementHint::At { x_mm, y_mm, rot_deg } => Some(Placement { part, x_mm, y_mm, rot_deg, layer: layer(d, part) }),
+        PlacementHint::Edge { side, at_mm: Some(along) } => Some(at_edge(d, part, side, along)),
+        _ => None,
+    })
+}
+
+/// A part at an edge, its origin `along` from the lower left corner. With an
+/// [`EdgeMount`] it reaches through the edge. Without one it stands inside, its
+/// longer side along the edge and unturned if it can be, as close as the rules
+/// let its pads come.
+pub fn at_edge(d: &Design, part: PartId, side: Side, along: f64) -> Placement {
+    let fp = d.footprint(part);
+    let mut p = Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, layer: layer(d, part) };
+    let reach = match fp.edge {
+        Some(e) => {
+            let faces = match (e.faces, p.layer) {
+                (Side::Left, Layer::Bottom) => Side::Right,
+                (Side::Right, Layer::Bottom) => Side::Left,
+                (side, _) => side,
+            };
+            p.rot_deg = (direction(side) - direction(faces)).rem_euclid(360.0);
+            e.offset_mm
+        }
+        None => {
+            let c = &fp.courtyard;
+            let (across, along) = match side {
+                Side::Left | Side::Right => (c.width(), c.height()),
+                Side::Top | Side::Bottom => (c.height(), c.width()),
+            };
+            p.rot_deg = if along >= across { 0.0 } else { 90.0 };
+            let b = rect(&p, c).bounds();
+            let reach = match side {
+                Side::Left => -b.min.0,
+                Side::Right => b.max.0,
+                Side::Bottom => -b.min.1,
+                Side::Top => b.max.1,
+            };
+            reach + (d.board.rules.edge_mm - EXCESS_MM).max(EXCESS_MM)
+        }
+    };
+    (p.x_mm, p.y_mm) = match side {
+        Side::Left => (reach, along),
+        Side::Right => (d.board.width_mm - reach, along),
+        Side::Bottom => (along, reach),
+        Side::Top => (along, d.board.height_mm - reach),
+    };
+    p
+}
+
+fn direction(s: Side) -> f64 {
+    match s {
+        Side::Right => 0.0,
+        Side::Top => 90.0,
+        Side::Left => 180.0,
+        Side::Bottom => 270.0,
+    }
+}
+
+/// Why something cannot stand where it stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Clash {
+    /// Two parts need the same piece of the board's surface.
+    Floor,
+    /// Two bodies meet above the board.
+    Body,
+    /// One part hides what must be seen, pressed or reached on the other.
+    Covered,
+    /// A part is where a screw presses on the board.
+    Screw,
+    /// A part is too close to the edge of the board, or beyond it.
+    Outline,
+}
+
+impl fmt::Display for Clash {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(match self {
+            Clash::Floor => "need the same place on the board",
+            Clash::Body => "run into each other above the board",
+            Clash::Covered => "stand one above the other, and the lower one needs an opening in the lid",
+            Clash::Screw => "is in the way of a screw",
+            Clash::Outline => "does not fit inside the edge of the board",
+        })
+    }
+}
+
+/// The room a placed part takes.
+#[derive(Clone, Debug)]
+pub struct Footing {
+    pub at: Placement,
+    /// What the part needs of the surface of each layer. Those of two parts may
+    /// touch.
+    floor: [Vec<Shape>; 2],
+    /// Body in plan, its lower and its upper face, counted from the board.
+    body: Option<(Shape, f64, f64)>,
+    /// Openings of the lid, and the height each starts at.
+    open: Vec<(Shape, f64)>,
+    bounds: Rect,
+}
+
+impl Footing {
+    pub fn new(d: &Design, at: &Placement) -> Footing {
+        let (fp, body) = (d.footprint(at.part), d.body(at.part));
+        let flat = |c: Point, size: (f64, f64)| {
+            Shape::rect(at.apply(c), (size.0 - 2.0 * SLACK_MM, size.1 - 2.0 * SLACK_MM), at.rot_deg, 0.0)
+        };
+        let c = &fp.courtyard;
+        let mut floor = [Vec::new(), Vec::new()];
+        floor[at.layer.index()].push(flat(((c.x0 + c.x1) / 2.0, (c.y0 + c.y1) / 2.0), (c.width(), c.height())));
+        for x in &fp.pads {
+            let room = pad(at, x).grown(EXCESS_MM - SLACK_MM);
+            let (w, h) = (x.w / 2.0 + EXCESS_MM, x.h / 2.0 + EXCESS_MM);
+            let inside = x.x - w >= c.x0 && x.x + w <= c.x1 && x.y - h >= c.y0 && x.y + h <= c.y1;
+            if x.kind != PadKind::Smd {
+                floor[at.layer.other().index()].push(room.clone());
+            }
+            if !inside {
+                floor[at.layer.index()].push(room);
+            }
+        }
+        let ((bx, by, low), (w, h, height)) = (body.offset_mm, body.size_mm);
+        let solid = (height > 0.0).then(|| (flat((bx, by), (w, h)), low, low + height));
+        let upwards = body.openings.iter().filter(|o| o.kind != OpeningKind::Plug);
+        let open: Vec<(Shape, f64)> = upwards.map(|o| (flat((o.at_mm.0, o.at_mm.1), o.size_mm), o.at_mm.2)).collect();
+        let shapes = floor.iter().flatten().chain(solid.iter().map(|b| &b.0)).chain(open.iter().map(|o| &o.0));
+        let corners = shapes.map(Shape::bounds).flat_map(|b| [b.min, b.max]);
+        let bounds = Rect::around(corners).expect("every part has a courtyard");
+        Footing { at: *at, floor, body: solid, open, bounds }
+    }
+
+    /// The smallest rectangle around everything the part takes up.
+    pub fn room(&self) -> Rect {
+        self.bounds
+    }
+
+    /// How two parts get in each other's way, if they do.
+    pub fn clash(&self, other: &Footing) -> Option<Clash> {
+        if !self.bounds.touches(&other.bounds) {
+            return None;
+        }
+        let meet = |a: &Shape, b: &Shape| a.distance(b) == 0.0;
+        if self.floor.iter().zip(&other.floor).any(|(a, b)| a.iter().any(|a| b.iter().any(|b| meet(a, b)))) {
+            return Some(Clash::Floor);
+        }
+        if self.at.layer != other.at.layer {
+            return None;
+        }
+        if let (Some((a, a0, a1)), Some((b, b0, b1))) = (&self.body, &other.body)
+            && (b0 - a1).max(a0 - b1) < AIR_MM - SLACK_MM
+            && meet(a, b)
+        {
+            return Some(Clash::Body);
+        }
+        let covers = |over: &Footing, under: &Footing| {
+            let Some((plan, _, top)) = &over.body else { return false };
+            under.open.iter().any(|(opening, z)| top > z && meet(plan, opening))
+        };
+        (covers(self, other) || covers(other, self)).then_some(Clash::Covered)
+    }
+
+    /// Whether the board itself, its edge or its screws, is in the way.
+    pub fn clash_with_board(&self, d: &Design) -> Option<Clash> {
+        let b = &d.board;
+        let body = self.body.iter().map(|x| &x.0);
+        for h in &b.holes {
+            let screw = Shape::disc((h.x_mm, h.y_mm), h.keepout_mm);
+            if self.floor.iter().flatten().chain(body.clone()).any(|s| s.distance(&screw) == 0.0) {
+                return Some(Clash::Screw);
+            }
+        }
+        // The outline is convex: what has all its corners inside is inside.
+        let within = |s: &Shape, inset: f64| {
+            let area = outline(b, inset);
+            s.polygon(SLACK_MM).into_iter().all(|p| area.distance_to(p) <= 2.0 * SLACK_MM)
+        };
+        let fp = d.footprint(self.at.part);
+        let fits = if fp.edge.is_some() {
+            // It reaches out on purpose, but copper has to stay on the board.
+            fp.pads.iter().all(|x| within(&pad(&self.at, x), b.rules.edge_mm))
+        } else {
+            // In an enclosure nothing else may stick out, not even above the board.
+            self.floor.iter().flatten().all(|s| within(s, EXCESS_MM)) && (d.enclosure.is_none() || body.clone().all(|s| within(s, 0.0)))
+        };
+        (!fits).then_some(Clash::Outline)
+    }
+}
+
+/// All pairs of parts that are in each other's way, and all parts, with `None`,
+/// that the board does not leave room for.
+pub fn clashes(d: &Design, placements: &[Placement]) -> Vec<(PartId, Option<PartId>, Clash)> {
+    let all: Vec<Footing> = placements.iter().map(|p| Footing::new(d, p)).collect();
+    let mut out = Vec::new();
+    for (i, a) in all.iter().enumerate() {
+        out.extend(a.clash_with_board(d).map(|c| (a.at.part, None, c)));
+        out.extend(all[i + 1..].iter().filter_map(|b| Some((a.at.part, Some(b.at.part), a.clash(b)?))));
+    }
+    out
+}
+
+/// By how many millimetres a placement misses one of its hints; 0 when it is
+/// kept. `other` finds the parts that hints refer to.
+pub fn miss(d: &Design, p: &Placement, hint: &PlacementHint, other: impl Fn(PartId) -> Option<Placement>) -> f64 {
+    // The corner that is farthest from where it ought to be.
+    let off = |to: Placement| {
+        let c = &d.footprint(p.part).courtyard;
+        let corners = [(c.x0, c.y0), (c.x1, c.y0), (c.x1, c.y1), (c.x0, c.y1)];
+        let far = corners.map(|q| (p.apply(q), to.apply(q))).map(|(a, b)| (a.0 - b.0).hypot(a.1 - b.1));
+        far.into_iter().fold(0.0, f64::max)
+    };
+    let yard = |p: &Placement| rect(p, &d.footprint(p.part).courtyard);
+    match *hint {
+        PlacementHint::At { x_mm, y_mm, rot_deg } => off(Placement { x_mm, y_mm, rot_deg, ..*p }),
+        PlacementHint::Edge { side, at_mm } => {
+            let along = if matches!(side, Side::Left | Side::Right) { p.y_mm } else { p.x_mm };
+            off(at_edge(d, p.part, side, at_mm.unwrap_or(along)))
+        }
+        PlacementHint::Near { part, pin, within_mm } => {
+            let Some(o) = other(part) else { return 0.0 };
+            let gap = match pin {
+                Some(pin) => pin_distance(d, p, PinRef { part, pin }, &o),
+                None => yard(p).distance(&yard(&o)),
+            };
+            (gap - within_mm).max(0.0)
+        }
+        PlacementHint::Away { part, at_least_mm } => match other(part) {
+            Some(o) => (at_least_mm - yard(p).distance(&yard(&o))).max(0.0),
+            None => 0.0,
+        },
+        PlacementHint::Bottom => match p.layer {
+            Layer::Bottom => 0.0,
+            Layer::Top => d.board.thickness_mm,
+        },
+    }
+}
+
+/// Between the centres of the closest two pads: one of `pin`, and one of the
+/// part at `p` that is on the same net.
+fn pin_distance(d: &Design, p: &Placement, pin: PinRef, there: &Placement) -> f64 {
+    let net = d.parts[pin.part].pins[pin.pin];
+    let centres = |at: &Placement, wanted: &dyn Fn(usize) -> bool| -> Vec<Point> {
+        let (def, fp) = (d.def(at.part), d.footprint(at.part));
+        let pins = def.pins.iter().enumerate().filter(|(i, _)| wanted(*i)).flat_map(|(_, x)| &x.pads);
+        pins.flat_map(|n| fp.pads.iter().filter(move |x| x.num == *n)).map(|x| at.apply((x.x, x.y))).collect()
+    };
+    let to = centres(there, &|i| i == pin.pin);
+    let mut from = centres(p, &|i| net.is_some() && d.parts[p.part].pins[i] == net);
+    if from.is_empty() {
+        from = centres(p, &|_| true);
+    }
+    let pairs = from.iter().flat_map(|a| to.iter().map(move |b| (a.0 - b.0).hypot(a.1 - b.1)));
+    pairs.reduce(f64::min).unwrap_or(0.0)
+}
+
+/// Hints a layout does not keep: `(part, index of the hint, millimetres)`.
+pub fn misses(d: &Design, layout: &Layout) -> Vec<(PartId, usize, f64)> {
+    let mut out = Vec::new();
+    for p in &layout.placements {
+        for (i, h) in d.parts[p.part].hints.iter().enumerate() {
+            let by = miss(d, p, h, |part| layout.placement(part).copied());
+            if by > 2.0 * SLACK_MM {
+                out.push((p.part, i, by));
+            }
+        }
+    }
+    out
+}

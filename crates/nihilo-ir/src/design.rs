@@ -1,7 +1,7 @@
 //! The elaborated device: a flat list of parts and nets plus every constraint
 //! the source put on it. This is what all back ends compile from.
 
-use crate::{Diag, Interface, PartClass, PartDef, PinDef, PinKind, Quantity, Range, Scenario, Side, Sourcing, Span};
+use crate::{Body, Diag, Interface, PartClass, PartDef, PinDef, PinKind, Quantity, Range, Scenario, Side, Sourcing, Span};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -45,8 +45,37 @@ impl Design {
     pub fn net_of(&self, part: PartId, pin: &str) -> Option<NetId> {
         self.parts[part].pins[self.def(part).pin(pin)?]
     }
+    /// Land pattern of a real part; parts of the harness have none.
     pub fn footprint(&self, part: PartId) -> &crate::Footprint {
         &self.def(part).footprints[self.parts[part].footprint]
+    }
+    pub fn body(&self, part: PartId) -> &Body {
+        self.footprint(part).body.as_ref().unwrap_or(&self.def(part).body)
+    }
+    /// The source puts this part on the solder side.
+    pub fn is_below(&self, part: PartId) -> bool {
+        self.parts[part].hints.contains(&PlacementHint::Bottom)
+    }
+    /// How far parts and leads stand off the two faces of the board. Parts that
+    /// reach through the lid do not count.
+    pub fn stack(&self) -> Stack {
+        let mut s = Stack::default();
+        for (id, _) in self.real_parts() {
+            let body = self.body(id);
+            let (own, other) = if self.is_below(id) { (&mut s.below_mm, &mut s.above_mm) } else { (&mut s.above_mm, &mut s.below_mm) };
+            if self.is_below(id) || !body.reaches_through_lid() {
+                *own = own.max(body.top_mm());
+            }
+            *other = other.max(body.leads_mm - self.board.thickness_mm);
+        }
+        s
+    }
+    /// Outside of the enclosure (x, y, z).
+    pub fn outer_mm(&self) -> Option<(f64, f64, f64)> {
+        let (b, e) = (&self.board, self.enclosure.as_ref()?);
+        let around = 2.0 * (e.gap_mm + e.wall_mm);
+        let inside = e.below_mm + b.thickness_mm + self.stack().above_mm + e.above_mm;
+        Some((b.width_mm + around, b.height_mm + around, inside + 2.0 * e.wall_mm))
     }
     /// Parts that exist on the board: everything except the simulated harness.
     pub fn real_parts(&self) -> impl Iterator<Item = (PartId, &Part)> {
@@ -68,6 +97,12 @@ impl Design {
         let supply = def.pin(def.pins[r.pin].supply.as_deref()?)?;
         self.parts[r.part].pins[supply]
     }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Stack {
+    pub above_mm: f64,
+    pub below_mm: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -301,6 +336,8 @@ pub struct PinFunction {
     pub channel: Option<u32>,
     pub remap: BTreeMap<String, u32>,
     pub attrs: BTreeMap<String, i64>,
+    /// Where the source first asks for it.
+    pub origin: Option<Span>,
 }
 
 /// Parts talking over a shared interface.
@@ -312,6 +349,8 @@ pub struct Bus {
     pub nets: Vec<(String, NetId)>,
     /// `(part, port index)` of every member other than the MCU.
     pub members: Vec<(PartId, usize)>,
+    /// Clock of an I2C bus: what its slowest member and its pull-ups allow.
+    pub hertz: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -336,8 +375,26 @@ pub struct BoardSpec {
     /// Copper thickness per layer, micrometres (35 = 1 oz).
     pub copper_um: f64,
     pub holes: Vec<BoardHole>,
+    pub texts: Vec<BoardText>,
+    /// Solder mask, one of [`MASK_COLORS`].
     pub color: String,
+    pub finish: Finish,
     pub rules: DesignRules,
+}
+
+pub const MASK_COLORS: &[&str] = &["green", "red", "yellow", "blue", "purple", "black", "white"];
+
+/// What covers the pads.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Finish {
+    /// Tin without lead.
+    #[default]
+    Hasl,
+    /// Tin with lead; the board is then soldered with lead, too.
+    LeadedHasl,
+    /// Gold over nickel: flat.
+    Enig,
 }
 
 impl Default for BoardSpec {
@@ -350,10 +407,28 @@ impl Default for BoardSpec {
             layers: 2,
             copper_um: 35.0,
             holes: Vec::new(),
+            texts: Vec::new(),
             color: "green".into(),
+            finish: Finish::default(),
             rules: DesignRules::default(),
         }
     }
+}
+
+/// Text on the silkscreen of the component side, `silk_text_mm` high.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BoardText {
+    pub text: String,
+    pub place: TextPlace,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum TextPlace {
+    /// Centre of the text.
+    At { x_mm: f64, y_mm: f64, rot_deg: f64 },
+    /// As close to the part, or to a pad of it, as the silkscreen leaves room.
+    Near { part: PartId, pin: Option<usize> },
 }
 
 /// Unplated mounting hole.
@@ -361,17 +436,23 @@ impl Default for BoardSpec {
 pub struct BoardHole {
     pub x_mm: f64,
     pub y_mm: f64,
+    /// Nominal diameter of the screw, 2.5 for M2.5.
+    pub thread_mm: f64,
     pub drill_mm: f64,
-    /// Diameter kept free of parts and copper for the screw head.
+    /// Diameter kept free of parts and copper on both sides, for the head of the
+    /// screw and for what the board rests on.
     pub keepout_mm: f64,
 }
 
-/// What the layout must obey. Defaults sit comfortably inside what every
-/// prototype factory accepts at its base price.
+/// What the layout must obey. The defaults sit comfortably inside what every
+/// prototype factory accepts at its base price; see docs/FAB.md.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct DesignRules {
+    /// Narrowest copper anywhere, pours included.
     pub track_mm: f64,
+    /// Width of supply tracks once they are 1 mm away from a pad.
     pub power_track_mm: f64,
+    /// Copper to copper of another net.
     pub clearance_mm: f64,
     pub via_drill_mm: f64,
     pub via_mm: f64,
@@ -380,6 +461,7 @@ pub struct DesignRules {
     pub hole_to_hole_mm: f64,
     /// Copper to unplated hole.
     pub hole_clearance_mm: f64,
+    /// How much larger than the pad the opening in the solder mask is.
     pub mask_margin_mm: f64,
     pub silk_width_mm: f64,
     pub silk_text_mm: f64,
@@ -393,26 +475,33 @@ impl Default for DesignRules {
             clearance_mm: 0.2,
             via_drill_mm: 0.3,
             via_mm: 0.6,
-            edge_mm: 0.3,
+            edge_mm: 0.5,
             hole_to_hole_mm: 0.5,
-            hole_clearance_mm: 0.25,
-            mask_margin_mm: 0.05,
+            // The land patterns of USB sockets leave no more than the factory's limit.
+            hole_clearance_mm: 0.2,
+            mask_margin_mm: 0.0,
             silk_width_mm: 0.15,
             silk_text_mm: 1.0,
         }
     }
 }
 
+/// A wish about where a part goes. `nihilo_geom::place::misses` measures by how
+/// much a layout fails it; the placer minimises that and `drc` reports it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PlacementHint {
     /// Exact position of the origin, board coordinates.
     At { x_mm: f64, y_mm: f64, rot_deg: f64 },
-    /// Reaches through this edge, optionally with its origin at `at_mm` along it.
+    /// At this edge, optionally with its origin at `at_mm` along it, counted from
+    /// the lower left corner. A part with an [`EdgeMount`](crate::EdgeMount)
+    /// reaches through. Any other stands inside with its longer side along the
+    /// edge, unturned if it can be.
     Edge { side: Side, at_mm: Option<f64> },
-    /// Close to a pin (or the whole part when `pin` is `None`).
+    /// With a pin: from the centre of its pad to that of the nearest pad of this
+    /// part on the same net. Without: gap between the courtyards.
     Near { part: PartId, pin: Option<usize>, within_mm: f64 },
-    /// Keep away from a part, e.g. a thermometer from a regulator.
+    /// Gap between the courtyards, e.g. of a thermometer and a regulator.
     Away { part: PartId, at_least_mm: f64 },
     /// Mount on the solder side.
     Bottom,
@@ -423,7 +512,7 @@ pub struct EnclosureSpec {
     pub wall_mm: f64,
     /// Air gap between board edge and wall.
     pub gap_mm: f64,
-    /// Space under the board for solder joints.
+    /// Space under the board, for solder joints and for parts on that side.
     pub below_mm: f64,
     /// Air above the tallest part.
     pub above_mm: f64,
@@ -517,7 +606,8 @@ pub enum Sense {
     Within(Range),
 }
 
-/// Something measurable about a candidate.
+/// Something measurable about a candidate. A limit has to hold in the worst
+/// scenario and on every node; a goal takes the mean over simulated time.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Metric {
@@ -525,15 +615,16 @@ pub enum Metric {
     Cost,
     /// Number of distinct BOM lines.
     BomLines,
-    /// Average supply current over all scenarios, amperes.
+    /// Average supply current, amperes.
     SupplyCurrent,
-    /// Average current through a part while a scenario runs.
+    /// Average current through a part.
     PartCurrent { part: PartId },
     /// Peak current through a part.
     PartPeakCurrent { part: PartId },
-    /// 10-90 % rise time of a net, seconds.
+    /// Rise time of a net between 30 % and 70 %, as bus standards count it.
     RiseTime { net: NetId },
-    /// Largest deviation of a supply net from its nominal voltage, volts.
+    /// Highest minus lowest voltage of a supply net after it has settled. Runs
+    /// that disturb the supply from outside do not count.
     Ripple { net: NetId },
 }
 
@@ -565,6 +656,7 @@ impl PinDef {
             pull_ohms: None,
             max_amps: None,
             leakage_amps: None,
+            clamp_max_amps: None,
             farads: None,
             required: false,
         }

@@ -12,7 +12,8 @@
 
 use crate::elab::{Elab, TypeDef};
 use crate::netlist::{Groups, group, resolve_parts};
-use crate::partdef::{ParamValue, PartTemplate, Row};
+use crate::partdef::{ParamValue, PartTemplate, Resolved, Row};
+use crate::pins::function;
 use nihilo_ir::bus::{PIN_FARADS, TRACE_FARADS_PER_PIN, i2c_pullup_window};
 use nihilo_ir::*;
 use std::rc::Rc;
@@ -32,17 +33,45 @@ pub fn infer(e: &mut Elab) -> Inferred {
     Inferred { notes }
 }
 
-fn part_type(e: &mut Elab, name: &str, package: &str) -> Option<Rc<PartTemplate>> {
-    if !e.types.contains_key(name) {
+/// What the parts look like that inference adds. A project may bring its own
+/// versions of these packages, so they are checked.
+const RES: Added = Added { name: "Res", package: "passive", pins: &[], unit: Some(Unit::Ohm) };
+const CAP: Added = Added { name: "Cap", package: "passive", pins: &[], unit: Some(Unit::Farad) };
+const TEST_POINT: Added = Added { name: "TestPoint", package: "passive", pins: &[], unit: None };
+const LEVEL_SHIFT: Added = Added { name: "LevelShift", package: "logic/level-shift", pins: &["A", "Y", "VCC", "GND"], unit: None };
+
+struct Added {
+    name: &'static str,
+    package: &'static str,
+    pins: &'static [&'static str],
+    /// Unit of the first parameter of a part with two pins.
+    unit: Option<Unit>,
+}
+
+fn part_type(e: &mut Elab, wanted: &Added) -> Option<Rc<PartTemplate>> {
+    let Added { name, package, pins, unit } = *wanted;
+    if !e.types.contains_key(package) {
         e.require_package(package);
     }
-    match e.types.get(name) {
-        Some(TypeDef::Part(t)) => Some(t.clone()),
-        _ => {
-            e.diags.push(Diag::error("E010", format!("inference needs `{name}` from package {package}")));
-            None
-        }
+    let Some(TypeDef::Part(t)) = e.types.get(package).and_then(|p| p.get(name)) else {
+        e.diags.push(Diag::error("E010", format!("inference needs the part {name} in the package {package}")));
+        return None;
+    };
+    let t = t.clone();
+    let fits = match unit {
+        Some(u) => t.def.pins.len() == 2 && t.params.first().is_some_and(|p| p.unit == Some(u)),
+        None => !t.def.pins.is_empty() && pins.iter().all(|p| t.def.pin(p).is_some()),
+    };
+    if !fits {
+        let must = match unit {
+            Some(u) => format!("two pins and {} as its first parameter", u.noun()),
+            None if pins.is_empty() => "a pin".into(),
+            None => format!("the pins {}", pins.join(", ")),
+        };
+        e.diags.push(Diag::error("E023", format!("{name} in the package {package} needs {must}, because inference uses it")).at_opt(t.def.span.as_ref()));
+        return None;
     }
+    Some(t)
 }
 
 fn here(e: &Elab, part: usize) -> Span {
@@ -75,44 +104,54 @@ fn terminal_on(g: &Groups, net: usize) -> usize {
     g.of.iter().position(|x| *x == Some(net)).expect("every net has a terminal")
 }
 
-/// Total resistance from `net` to any supply other than ground through
-/// resistors, plus pull-ups built into parts on the net.
-fn pull_to_supply(e: &Elab, g: &Groups, values: &[Option<f64>], net: usize) -> Option<f64> {
-    let mut siemens = 0.0;
-    for &(p, pin) in &g.nets[net].pins {
-        let def = &e.parts[p].template.def;
-        if def.class == PartClass::Resistor && def.pins.len() == 2 {
-            let far = g.of_pin(e, p, 1 - pin);
-            if far.is_some_and(|n| g.nets[n].kind == NetKind::Power)
-                && let Some(r) = values[p]
-            {
-                siemens += 1.0 / r;
-            }
-        }
-        for port in &def.ports {
-            if port.roles.iter().any(|(_, x)| *x == pin)
-                && let Some(r) = port.pullup_ohms
-            {
-                siemens += 1.0 / r;
-            }
-        }
-    }
-    (siemens > 0.0).then(|| 1.0 / siemens)
-}
-
-fn principal_values(e: &mut Elab, g: &Groups) -> Vec<Option<f64>> {
+/// What the parts would be if the design were finished now.
+pub fn resolved(e: &mut Elab, g: &Groups) -> Vec<Option<Resolved>> {
     // Failures are reported again, once, when the design is built.
     let saved = e.diags.clone();
-    let v = resolve_parts(e, g).into_iter().map(|r| Some(r?.value?.value)).collect();
+    let v = resolve_parts(e, g);
     e.diags = saved;
     v
+}
+
+/// Resistors from a net to other nets: `(ohms, other net)`. A part may hold
+/// several, as arrays do.
+fn resistors<'a>(e: &'a Elab, g: &'a Groups, parts: &'a [Option<Resolved>], net: usize) -> impl Iterator<Item = (f64, usize)> + 'a {
+    let mut on: Vec<usize> = g.nets[net].pins.iter().map(|(p, _)| *p).collect();
+    on.dedup();
+    on.into_iter().flat_map(move |p| {
+        let elements = parts.get(p).and_then(Option::as_ref).map_or(&[][..], |r| &r.elements);
+        elements.iter().filter(|x| x.kind == ElementKind::Resistor).filter_map(move |x| {
+            let at = |n: &Node| match n {
+                Node::Pin(i) => g.of_pin(e, p, *i),
+                Node::Internal(_) => None,
+            };
+            let (a, b) = (at(&x.nodes[0])?, at(&x.nodes[1])?);
+            let far = if a == net { b } else { a };
+            ((a == net) != (b == net)).then_some((x.params["ohms"], far))
+        })
+    })
+}
+
+/// Total resistance from `net` to any supply other than ground through
+/// resistors, plus pull-ups built into parts on the net.
+fn pull_to_supply(e: &Elab, g: &Groups, parts: &[Option<Resolved>], net: usize) -> Option<f64> {
+    let outside: f64 = resistors(e, g, parts, net).filter(|(_, n)| g.nets[*n].kind == NetKind::Power).map(|(r, _)| 1.0 / r).sum();
+    let inside: f64 = g.nets[net]
+        .pins
+        .iter()
+        .flat_map(|&(p, pin)| e.parts[p].template.def.ports.iter().map(move |port| (port, pin)))
+        .filter(|(port, pin)| port.roles.iter().any(|(_, x)| x == pin))
+        .filter_map(|(port, _)| Some(1.0 / port.pullup_ohms?))
+        .sum();
+    (outside + inside > 0.0).then(|| 1.0 / (outside + inside))
 }
 
 fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
     let g = group(e, None);
     let Some(ground) = g.ground() else { return };
-    let values = principal_values(e, &g);
-    for part in 0..e.parts.len() {
+    let parts = resolved(e, &g);
+    let written = e.parts.len();
+    for part in 0..written {
         let def = e.parts[part].template.def.clone();
         for need in &def.needs {
             let Need::Decoupling { pin, farads, within_mm } = *need else { continue };
@@ -120,33 +159,46 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
             if net.is_none() && def.pins[pin].kind == PinKind::PowerIn {
                 continue; // `check` reports the missing supply.
             }
-            // Only what the source wrote counts, not what this loop adds.
-            let provided = net.is_some() && (0..values.len()).any(|c| {
-                let d = &e.parts[c].template.def;
-                d.class == PartClass::Capacitor
-                    && values[c].is_some_and(|v| v >= 0.5 * farads)
-                    && e.parts[c].hints.iter().any(|h| {
-                        matches!(h, PlacementHint::Near { part: p, pin: q, .. } if *p == part && q.is_none_or(|q| q == pin))
-                    })
-                    && {
-                        let ends = [g.of_pin(e, c, 0), g.of_pin(e, c, 1)];
-                        ends.contains(&net) && ends.contains(&Some(ground))
+            // Capacitors between the right two nets that the source wrote.
+            let candidates: Vec<usize> = (0..written)
+                .filter(|&c| {
+                    let value = parts[c].as_ref().and_then(|r| r.value).map_or(0.0, |v| v.value);
+                    let ends = [g.of_pin(e, c, 0), g.of_pin(e, c, 1.min(e.parts[c].template.def.pins.len() - 1))];
+                    e.parts[c].template.def.class == PartClass::Capacitor
+                        && value >= 0.5 * farads
+                        && net.is_some()
+                        && ends.contains(&net)
+                        && ends.contains(&Some(ground))
+                })
+                .collect();
+            let is_here = |h: &PlacementHint| matches!(h, PlacementHint::Near { part: p, pin: q, .. } if *p == part && q.is_none_or(|q| q == pin));
+            let provided = candidates.iter().copied().find(|&c| e.parts[c].hints.iter().any(is_here));
+            if let Some(c) = provided {
+                // It serves this pin, so it keeps the distance the pin asks for.
+                for h in e.parts[c].hints.iter_mut().filter(|h| is_here(h)) {
+                    if let PlacementHint::Near { pin: q, within_mm: w, .. } = h {
+                        (*q, *w) = (Some(pin), w.min(within_mm));
                     }
-            });
-            if provided {
+                }
                 continue;
             }
-            let Some(cap) = part_type(e, "Cap", "passive") else { return };
+            let Some(cap) = part_type(e, &CAP) else { return };
             let owner = e.parts[part].path.clone();
             let name = &def.pins[pin].name;
             let path = format!("{owner}.c_{}{}", name.to_lowercase(), suffix(e, &format!("{owner}.c_{}", name.to_lowercase())));
             let supply = e.pin_terminal(part, pin);
             add_passive(e, cap, path.clone(), farads, (supply, terminal_on(&g, ground)), (part, Some(pin), within_mm), "I001");
+            let mut why = format!("{} asks for it within {within_mm}mm of the pin", def.name);
+            let anywhere = |c: &&usize| !e.parts[**c].hints.iter().any(|h| matches!(h, PlacementHint::Near { .. }));
+            if let Some(c) = candidates.iter().find(anywhere) {
+                let c = &e.parts[*c].path;
+                why += &format!("; to use {c} for this, write `place {c} near {owner}.{name}` in `board`");
+            }
             notes.push(
                 Diag::note("I001", format!("added {} from {owner}.{name} to ground", format_si(farads, Unit::Farad)))
                     .at_opt(e.parts[part].at.as_ref())
                     .about(path)
-                    .help(format!("{} asks for it within {within_mm}mm of the pin", def.name)),
+                    .help(why),
             );
         }
     }
@@ -163,7 +215,7 @@ fn suffix(e: &Elab, base: &str) -> String {
 
 fn pulls(e: &mut Elab, notes: &mut Vec<Diag>) {
     let g = group(e, None);
-    let values = principal_values(e, &g);
+    let parts = resolved(e, &g);
     for part in 0..e.parts.len() {
         let def = e.parts[part].template.def.clone();
         for need in &def.needs {
@@ -180,18 +232,11 @@ fn pulls(e: &mut Elab, notes: &mut Vec<Diag>) {
                 g.ground()
             };
             let Some(target) = target else { continue };
-            let provided = net.is_some_and(|n| {
-                n == target
-                    || g.nets[n].pins.iter().any(|&(r, k)| {
-                        e.parts[r].template.def.class == PartClass::Resistor
-                            && values[r].is_some()
-                            && g.of_pin(e, r, 1 - k) == Some(target)
-                    })
-            });
+            let provided = net.is_some_and(|n| n == target || resistors(e, &g, &parts, n).any(|(_, far)| far == target));
             if provided {
                 continue;
             }
-            let Some(res) = part_type(e, "Res", "passive") else { return };
+            let Some(res) = part_type(e, &RES) else { return };
             let owner = e.parts[part].path.clone();
             let name = def.pins[pin].name.clone();
             let path = format!("{owner}.r_{}", name.to_lowercase());
@@ -210,159 +255,250 @@ fn pulls(e: &mut Elab, notes: &mut Vec<Diag>) {
     }
 }
 
+/// Clocks an I2C bus is tried at. Between them only the rise time differs.
+const I2C_HERTZ: [f64; 2] = [400e3, 100e3];
+
 fn i2c_pullups(e: &mut Elab, notes: &mut Vec<Diag>) {
     for r in 0..e.requests.len() {
         if e.requests[r].interface != Interface::I2c {
             continue;
         }
         let g = group(e, None);
-        let values = principal_values(e, &g);
-        let (mcu, label) = (e.requests[r].part, e.requests[r].label.clone());
-        let Some(supply) = mcu_supply(e, &g, mcu) else { continue };
-        let volts = g.nets[supply].volts.unwrap_or(3.3);
-        let roles = e.parts[mcu].template.def.functions.iter().find(|f| f.interface == Interface::I2c).unwrap().roles.clone();
+        let parts = resolved(e, &g);
+        let (mcu, label, span) = (e.requests[r].part, e.requests[r].label.clone(), e.requests[r].span.clone());
+        let roles = function(&e.parts[mcu].template.def, Interface::I2c).unwrap().roles.clone();
         let nets: Vec<usize> = (0..roles.len()).filter_map(|i| g.of[e.requests[r].first_terminal + i]).collect();
         if nets.len() != roles.len() {
             continue;
         }
-        let mut hertz = 400e3f64;
-        for &(p, pin) in &g.nets[nets[0]].pins {
-            for port in &e.parts[p].template.def.ports {
-                if port.interface == Interface::I2c && port.roles.iter().any(|(_, x)| *x == pin) {
-                    hertz = hertz.min(port.max_hertz.unwrap_or(400e3));
-                }
-            }
-        }
-        for (role, net) in roles.iter().zip(&nets) {
-            // Counting the two pads the pull-up itself will add.
-            let farads = g.nets[*net]
-                .pins
-                .iter()
-                .map(|&(p, pin)| {
-                    let def = &e.parts[p].template.def.pins[pin];
-                    let own = if def.kind.is_digital() { PIN_FARADS } else { 0.0 };
-                    def.farads.unwrap_or(own) + TRACE_FARADS_PER_PIN
-                })
-                .sum::<f64>()
-                + 2.0 * TRACE_FARADS_PER_PIN;
-            let (low, high) = i2c_pullup_window(volts, farads, hertz);
-            let existing = pull_to_supply(e, &g, &values, *net);
-            if existing.is_some_and(|x| x <= high) {
-                continue;
-            }
-            let Some(res) = part_type(e, "Res", "passive") else { return };
-            // Weakest resistor that still leaves 30 % of the rise time spare
-            // once the pull-ups already on the bus are counted.
-            let target = 0.7 * high;
-            let need = existing.map_or(target, |x| 1.0 / (1.0 / target - 1.0 / x));
-            let Some(ohms) = res.values().into_iter().rev().find(|v| *v <= need && *v >= low) else {
+        let supply = match bus_supply(e, &g, nets[0]) {
+            Ok(Some(s)) => s,
+            Ok(None) => continue,
+            Err(why) => {
                 e.diags.push(
-                    Diag::error("C013", format!("no stocked pull-up suits {label}.{role} at {}", format_si(hertz, Unit::Hertz)))
-                        .at(&e.requests[r].span.clone())
-                        .help(format!("it needs {}..{}; lower the bus capacitance or speed", format_si(low, Unit::Ohm), format_si(need, Unit::Ohm))),
+                    Diag::error("C009", format!("these cannot share the bus {label}: {why}"))
+                        .at(&span)
+                        .help("supply them alike, or give one of them a bus of its own"),
                 );
                 continue;
+            }
+        };
+        let volts = g.nets[supply].volts.unwrap_or(3.3);
+        let slowest = g.nets[nets[0]]
+            .pins
+            .iter()
+            .flat_map(|&(p, pin)| e.parts[p].template.def.ports.iter().map(move |port| (port, pin)))
+            .filter(|(port, pin)| port.interface == Interface::I2c && port.roles.iter().any(|(_, x)| x == pin))
+            .filter_map(|(port, _)| port.max_hertz)
+            .fold(f64::INFINITY, f64::min);
+        let Some(res) = part_type(e, &RES) else { return };
+
+        // What each wire needs at a given clock: nothing, or one more resistor.
+        struct Wire {
+            farads: f64,
+            window: (f64, f64),
+            add: Option<Option<f64>>,
+        }
+        let plan = |hertz: f64| -> Vec<Wire> {
+            nets.iter()
+                .map(|&net| {
+                    let own: f64 = g.nets[net]
+                        .pins
+                        .iter()
+                        .map(|&(p, pin)| {
+                            let def = &e.parts[p].template.def.pins[pin];
+                            def.farads.unwrap_or(if def.kind.is_digital() { PIN_FARADS } else { 0.0 }) + TRACE_FARADS_PER_PIN
+                        })
+                        .sum();
+                    // Counting the two pads the pull-up itself will add.
+                    let farads = own + 2.0 * TRACE_FARADS_PER_PIN;
+                    let (low, high) = i2c_pullup_window(volts, farads, hertz);
+                    let existing = pull_to_supply(e, &g, &parts, net);
+                    if existing.is_some_and(|x| x <= high) {
+                        return Wire { farads, window: (low, high), add: None };
+                    }
+                    // Weakest resistor that still leaves 30 % of the rise time
+                    // spare once the pull-ups already on the bus are counted.
+                    let target = 0.7 * high;
+                    let need = existing.map_or(target, |x| 1.0 / (1.0 / target - 1.0 / x));
+                    let ohms = res.values().into_iter().rev().find(|v| *v <= need && *v >= low);
+                    Wire { farads, window: (low, high), add: Some(ohms) }
+                })
+                .collect()
+        };
+        let clocks: Vec<f64> = if slowest < I2C_HERTZ[1] {
+            vec![slowest]
+        } else {
+            I2C_HERTZ.iter().map(|h| h.min(slowest)).collect()
+        };
+        let plans: Vec<(f64, Vec<Wire>)> = clocks.iter().map(|&h| (h, plan(h))).collect();
+        let works = |w: &Wire| !matches!(w.add, Some(None));
+        let best = plans.iter().position(|(_, p)| p.iter().all(works));
+        let (hertz, wires) = &plans[best.unwrap_or(plans.len() - 1)];
+        e.requests[r].hertz = Some(*hertz);
+        for ((role, net), w) in roles.iter().zip(&nets).zip(wires) {
+            let (low, high) = w.window;
+            let show = |v| format_si(v, Unit::Ohm);
+            let ohms = match w.add {
+                None => continue,
+                Some(Some(ohms)) => ohms,
+                Some(None) => {
+                    e.diags.push(
+                        Diag::error("C013", format!("no stocked pull-up suits {label}.{role} at {}", format_si(*hertz, Unit::Hertz)))
+                            .at(&span)
+                            .help(format!("it needs {}..{}; lower the capacitance of the bus", show(low), show(high))),
+                    );
+                    continue;
+                }
             };
             let path = format!("{label}.r_{role}");
             let t = terminal_on(&g, *net);
-            add_passive(e, res, path.clone(), ohms, (t, terminal_on(&g, supply)), (mcu, None, 15.0), "I002");
+            add_passive(e, res.clone(), path.clone(), ohms, (t, terminal_on(&g, supply)), (mcu, None, 15.0), "I002");
             notes.push(
-                Diag::note("I002", format!("added a {} pull-up on {label}.{role}", format_si(ohms, Unit::Ohm)))
-                    .at(&e.requests[r].span.clone())
-                    .about(path)
-                    .help(format!(
-                        "{} of bus capacitance at {} allows {}..{}",
-                        format_si(farads, Unit::Farad),
-                        format_si(hertz, Unit::Hertz),
-                        format_si(low, Unit::Ohm),
-                        format_si(high, Unit::Ohm)
-                    )),
+                Diag::note("I002", format!("added a {} pull-up on {label}.{role}", show(ohms))).at(&span).about(path).help(format!(
+                    "{} of bus capacitance at {} allows {}..{}",
+                    format_si(w.farads, Unit::Farad),
+                    format_si(*hertz, Unit::Hertz),
+                    show(low),
+                    show(high)
+                )),
             );
         }
     }
 }
 
-fn mcu_supply(e: &Elab, g: &Groups, mcu: usize) -> Option<usize> {
-    let def = &e.parts[mcu].template.def;
-    let pin = def.pins.iter().position(|p| p.kind == PinKind::PowerIn)?;
-    g.of_pin(e, mcu, pin)
+/// The lowest supply among the cells on a wire that all of them read as high.
+fn bus_supply(e: &Elab, g: &Groups, net: usize) -> Result<Option<usize>, String> {
+    let mut cells: Vec<(usize, f64, f64, f64, String)> = Vec::new();
+    for &(p, pin) in &g.nets[net].pins {
+        let def = &e.parts[p].template.def;
+        if !def.pins[pin].kind.is_digital() || def.is_virtual() {
+            continue;
+        }
+        let Some(supply) = supply_net(e, g, p, pin) else { continue };
+        let Some(v) = g.nets[supply].volts else { continue };
+        cells.push((supply, v, needs_for_high(&def.pins[pin], v), survives(e, g, p, pin), format!("{}.{}", e.parts[p].path, def.pins[pin].name)));
+    }
+    let mut supplies: Vec<(f64, usize)> = cells.iter().map(|c| (c.1, c.0)).collect();
+    supplies.sort_by(|a, b| a.0.total_cmp(&b.0));
+    if supplies.is_empty() {
+        return Ok(None);
+    }
+    if let Some((_, s)) = supplies.iter().find(|(v, _)| cells.iter().all(|c| *v >= c.2 && *v <= c.3)) {
+        return Ok(Some(*s));
+    }
+    let picky = cells.iter().max_by(|a, b| a.2.total_cmp(&b.2)).unwrap();
+    let weak = cells.iter().min_by(|a, b| a.3.total_cmp(&b.3)).unwrap();
+    let show = |v| format_si(v, Unit::Volt);
+    Err(format!("{} needs {} for a high level, {} survives {}", picky.4, show(picky.2), weak.4, show(weak.3)))
+}
+
+fn supply_net(e: &Elab, g: &Groups, part: usize, pin: usize) -> Option<usize> {
+    let def = &e.parts[part].template.def;
+    g.of_pin(e, part, def.pin(def.pins[pin].supply.as_deref()?)?)
+}
+
+/// Level above which the pin reads high for certain.
+fn needs_for_high(pin: &PinDef, supply: f64) -> f64 {
+    pin.vih.map_or(0.7 * supply, |t| t.at(supply))
+}
+
+/// Highest voltage the pin may see for good.
+pub fn survives(e: &Elab, g: &Groups, part: usize, pin: usize) -> f64 {
+    let p = &e.parts[part].template.def.pins[pin];
+    let supply = supply_net(e, g, part, pin).and_then(|n| g.nets[n].volts);
+    [p.absolute.map(|r| r.max), p.absolute_over_supply.and_then(|o| Some(supply? + o))].into_iter().flatten().fold(f64::INFINITY, f64::min)
+}
+
+/// Whether a microcontroller listens on this role of a function.
+pub fn reads(i: Interface, role: &str) -> bool {
+    i == Interface::Input || (i == Interface::Uart && role == "rx")
+}
+
+/// Whether the source uses a microcontroller pin for such a role.
+fn used_as(e: &Elab, part: usize, pin: usize, what: impl Fn(Interface, &str) -> bool) -> bool {
+    let def = &e.parts[part].template.def;
+    e.requests.iter().filter(|r| r.part == part).any(|r| {
+        let f = function(def, r.interface).unwrap();
+        r.choice.is_some_and(|c| f.roles.iter().zip(&f.maps[c].pins).any(|(role, p)| *p == pin && what(r.interface, role)))
+    })
 }
 
 /// Whether this pin pushes a level onto its net.
-fn drives(e: &Elab, g: &Groups, part: usize, pin: usize) -> bool {
-    let def = &e.parts[part].template.def;
-    match def.pins[pin].kind {
+fn drives(e: &Elab, part: usize, pin: usize) -> bool {
+    match e.parts[part].template.def.pins[pin].kind {
         PinKind::Output => true,
-        // A bidirectional pin drives when the source uses it as an output.
-        PinKind::Bidir => e.requests.iter().any(|r| {
-            let f = def.functions.iter().find(|f| f.interface == r.interface);
-            r.part == part
-                && f.is_some_and(|f| {
-                    f.roles.iter().enumerate().any(|(i, role)| {
-                        let out = matches!(r.interface, Interface::Output | Interface::Pwm)
-                            || (r.interface == Interface::Uart && role == "tx")
-                            || (r.interface == Interface::Spi && role != "miso");
-                        out && r.choice.is_some_and(|c| f.maps[c].pins[i] == pin) && g.of_pin(e, part, pin).is_some()
-                    })
-                })
+        PinKind::Bidir => used_as(e, part, pin, |i, role| match i {
+            Interface::Output | Interface::Pwm => true,
+            Interface::Uart => role == "tx",
+            _ => false,
         }),
         _ => false,
     }
 }
 
-/// The supply voltage of whatever drives a net, looking through one series
-/// resistor.
-fn driver_volts(e: &Elab, g: &Groups, net: usize, through: bool) -> Option<(f64, usize)> {
-    let mut hops = Vec::new();
-    for &(p, pin) in &g.nets[net].pins {
-        let def = &e.parts[p].template.def;
-        if drives(e, g, p, pin) {
-            let supply = def.pins[pin].supply.as_deref().and_then(|s| def.pin(s));
-            let volts = supply.and_then(|s| g.of_pin(e, p, s)).and_then(|n| g.nets[n].volts);
-            if let Some(v) = volts {
-                return Some((v, p));
-            }
-        }
-        if through && def.class == PartClass::Resistor && def.pins.len() == 2 {
-            hops.extend(g.of_pin(e, p, 1 - pin).filter(|n| g.nets[*n].kind == NetKind::Signal && *n != net));
-        }
+/// The highest level an output puts on a net, and the part it belongs to. Behind
+/// a resistor the net gets the share that other resistors leave it.
+pub fn driver_volts(e: &Elab, g: &Groups, parts: &[Option<Resolved>], net: usize) -> Option<(f64, usize)> {
+    let direct = |net: usize| {
+        g.nets[net]
+            .pins
+            .iter()
+            .filter(|&&(p, pin)| drives(e, p, pin))
+            .filter_map(|&(p, pin)| Some((g.nets[supply_net(e, g, p, pin)?].volts?, p)))
+            .max_by(|a, b| a.0.total_cmp(&b.0))
+    };
+    if let Some(x) = direct(net) {
+        return Some(x);
     }
-    hops.into_iter().find_map(|n| driver_volts(e, g, n, false))
+    let (mut amps, mut siemens, mut driver) = (0.0, 0.0, None);
+    for (ohms, far) in resistors(e, g, parts, net) {
+        let volts = match direct(far) {
+            Some((v, p)) => {
+                driver = Some(p);
+                v
+            }
+            None => match g.nets[far].volts {
+                Some(v) => v,
+                None => continue,
+            },
+        };
+        amps += volts / ohms;
+        siemens += 1.0 / ohms;
+    }
+    Some((amps / siemens, driver?))
 }
 
 fn level_shift(e: &mut Elab, notes: &mut Vec<Diag>) {
     let g = group(e, None);
+    let parts = resolved(e, &g);
     for net in 0..g.nets.len() {
         if g.nets[net].kind != NetKind::Signal {
             continue;
         }
-        let Some((high, driver)) = driver_volts(e, &g, net, true) else { continue };
+        let Some((high, driver)) = driver_volts(e, &g, &parts, net) else { continue };
         for &(part, pin) in &g.nets[net].pins {
             let def = e.parts[part].template.def.clone();
             let p = &def.pins[pin];
-            if p.kind != PinKind::Input || def.is_virtual() {
+            let listens = p.kind == PinKind::Input || (p.kind == PinKind::Bidir && used_as(e, part, pin, reads));
+            if !listens || def.is_virtual() {
                 continue;
             }
             let Some(supply_pin) = p.supply.as_deref().and_then(|s| def.pin(s)) else { continue };
-            let Some(supply) = g.of_pin(e, part, supply_pin) else { continue };
-            let Some(volts) = g.nets[supply].volts else { continue };
-            let vih = p.vih.map_or(0.7 * volts, |t| t.at(volts));
-            let limit = [p.absolute.map(|r| r.max), p.absolute_over_supply.map(|o| volts + o)]
-                .into_iter()
-                .flatten()
-                .fold(f64::INFINITY, f64::min);
+            let Some(volts) = g.of_pin(e, part, supply_pin).and_then(|n| g.nets[n].volts) else { continue };
+            let (vih, limit) = (needs_for_high(p, volts), survives(e, &g, part, pin));
             // 0.4 V is the usual sag of a loaded CMOS output.
             let too_low = high - 0.4 < vih;
             let too_high = high > limit;
             if !too_low && !too_high {
                 continue;
             }
-            let Some(shifter) = part_type(e, "LevelShift", "logic/level-shift") else { return };
+            let Some(shifter) = part_type(e, &LEVEL_SHIFT) else { return };
             let owner = e.parts[part].path.clone();
             let path = format!("{owner}.shift_{}", p.name.to_lowercase());
             let at = here(e, part);
             let s = e.add_part(path.clone(), shifter.clone(), Row::new(), Some(at.clone()), Some("I004"));
-            let term = |e: &Elab, name: &str| e.pin_terminal(s, shifter.def.pin(name).expect("LevelShift has A, Y, VCC and GND"));
+            let term = |e: &Elab, name: &str| e.pin_terminal(s, shifter.def.pin(name).expect("part_type() has checked it"));
             let (a, y, vcc, gnd) = (term(e, "A"), term(e, "Y"), term(e, "VCC"), term(e, "GND"));
             // Everything that was wired to the receiver now meets the shifter's
             // input; its output is the receiver's only driver.
@@ -437,19 +573,18 @@ fn test_points(e: &mut Elab, notes: &mut Vec<Diag>) {
         let reachable = net.is_some_and(|n| {
             g.nets[n].pins.iter().any(|&(p, pin)| {
                 let def = &e.parts[p].template.def;
+                // A round contact, that is: the slots of a metal shell are not one.
+                let round = |x: &Pad| x.kind == PadKind::Tht && x.drill.is_some_and(|(a, b)| a == b);
+                let contact = |f: &Footprint| f.pads.iter().any(|x| round(x) && def.pins[pin].pads.contains(&x.num));
                 def.class == PartClass::TestPoint
-                    || def.footprints.first().is_some_and(|f| {
-                        def.class == PartClass::Connector
-                            && f.pads.iter().any(|x| x.kind == PadKind::Tht && def.pins[pin].pads.contains(&x.num))
-                            && !def.pins[pin].name.eq_ignore_ascii_case("shield")
-                    })
+                    || (def.class == PartClass::Connector && def.footprints.first().is_some_and(contact))
             })
         });
         let path = format!("tp.{}", name.to_lowercase().replace('.', "_"));
         if reachable || e.parts.iter().any(|p| p.path == path) {
             continue;
         }
-        let Some(tp) = part_type(e, "TestPoint", "passive") else { return };
+        let Some(tp) = part_type(e, &TEST_POINT) else { return };
         let at = span.clone().unwrap_or(Span { file: "<inferred>".into(), line: 1, col: 1, end_line: 1, end_col: 1 });
         let p = e.add_part(path.clone(), tp, Row::new(), Some(at.clone()), Some("I005"));
         e.parts[p].hints.push(PlacementHint::Bottom);

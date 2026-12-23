@@ -31,16 +31,21 @@ pub struct Step {
     pub action: Action,
 }
 
+/// A stimulus has a base value and at most one pulse on top. While something
+/// changes in a straight line, circuit elements bound to it follow continuously.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "do", rename_all = "snake_case")]
 pub enum Action {
-    /// Sets a stimulus of a part at once, or linearly over `over` seconds.
+    /// Changes the base value of a stimulus at once, or in a straight line over
+    /// `over` seconds.
     Set { part: PartId, stimulus: String, value: f64, over: f64 },
-    /// Sets a stimulus to `value` and back to its previous value after `hold`
-    /// seconds.
+    /// Lays `value` over the base for `hold` seconds. A later pulse replaces an
+    /// earlier one; afterwards the base counts again.
     Pulse { part: PartId, stimulus: String, value: f64, hold: f64 },
     /// Sends bytes from a virtual terminal.
     Send { part: PartId, bytes: Vec<u8> },
+    /// Air around the device. A stimulus called `temperature` follows it until
+    /// the first `Set`.
     Ambient { celsius: f64, over: f64 },
 }
 
@@ -53,7 +58,7 @@ pub struct Expect {
     pub origin: Option<Span>,
 }
 
-/// Times are absolute simulated seconds inside the scenario.
+/// Times are seconds since the scenario began. They never lie beyond its end.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Expectation {
@@ -63,14 +68,18 @@ pub enum Expectation {
     NotReceived { part: PartId, text: String },
     /// The net stays inside the range during the window.
     Volts { net: NetId, range: Range, from: f64, to: f64 },
-    /// Average current through a part during the window, amperes.
+    /// Average current of a part during the window, as in
+    /// [`PartStress`](crate::PartStress).
     Amps { part: PartId, range: Range, from: f64, to: f64 },
-    /// Logic transitions per second divided by two during the window.
+    /// Half the number of logic transitions during the window divided by its
+    /// length. Transitions are those the first digital pin on the net sees; the
+    /// net has one.
     Frequency { net: NetId, range: Range, from: f64, to: f64 },
-    /// Number of rising edges during the window.
+    /// Number of rising edges during the window, counted likewise.
     Pulses { net: NetId, range: Range, from: f64, to: f64 },
-    /// The display shows at least `lit` lit pixels at the end.
-    Lit { part: PartId, range: Range },
+    /// So many pixels of a display are not black at the end, or, with `by`, at
+    /// some moment until then; it is looked at every 10 ms.
+    Lit { part: PartId, range: Range, by: Option<f64> },
 }
 
 #[cfg(test)]

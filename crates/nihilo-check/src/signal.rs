@@ -18,8 +18,8 @@ pub fn check(f: &Facts, out: &mut Diags) {
         }
     }
     for b in &f.d.buses {
-        if b.interface == Interface::I2c {
-            i2c(f, b, out);
+        if let (Interface::I2c, Some(hertz)) = (b.interface, b.hertz) {
+            i2c(f, b, hertz, out);
         }
     }
 }
@@ -132,13 +132,10 @@ fn floating(f: &Facts, net: NetId, out: &mut Diags) {
     );
 }
 
-fn i2c(f: &Facts, b: &Bus, out: &mut Diags) {
+fn i2c(f: &Facts, b: &Bus, hertz: f64, out: &mut Diags) {
     let mut taken: BTreeMap<u8, PartId> = BTreeMap::new();
-    let mut hertz = 400e3f64;
     for (part, port) in &b.members {
-        let port = &f.d.def(*part).ports[*port];
-        hertz = hertz.min(port.max_hertz.unwrap_or(400e3));
-        let Some(a) = port.address else { continue };
+        let Some(a) = f.d.def(*part).ports[*port].address else { continue };
         if let Some(other) = taken.insert(a, *part) {
             out.push(
                 f.about(Diag::error("C012", format!("{} and {} both answer to I2C address 0x{a:02x}", f.path(other), f.path(*part))), *part)

@@ -56,10 +56,12 @@ pub fn compile(project: &Project) -> Compiled {
                     .help("declare it with `net GND ground` and wire every ground pin to it"),
             );
         }
+        netlist::name_clashes(&e, &g, &mut shorts);
         let ok = !shorts.has_errors();
         e.diags.extend(shorts);
         if ok {
             let inferred = infer::infer(&mut e);
+            e.apply_places(true);
             let g = netlist::group(&e, None);
             if let Some(mut d) = netlist::build(&mut e, g) {
                 device::deferred(&mut e, &mut d);

@@ -130,6 +130,9 @@ impl Quantity {
             Scale::Pow10(p) => value * 10f64.powi(p),
             Scale::Factor(f) => value * f,
         };
+        if !scaled.is_finite() {
+            return Err(format!("`{text}` is too large"));
+        }
         Ok(Quantity { value: scaled, unit })
     }
 }

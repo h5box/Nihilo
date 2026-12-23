@@ -19,6 +19,7 @@ part Sht40 {
     driver "sht40_drv.c" "sht40_drv.h"
     source {
         maker "Sensirion"; mpn "SHT40-AD1B-R2"; lcsc "C2909890"
+        cpl 0deg
         price 1.6457USD; price 1.4422USD from 10; price 1.2973USD from 30
         price 1.1671USD from 100; price 1.0597USD from 500; price 1.0353USD from 1000
         as-of "2026-12-23"; datasheet "https://sensirion.com/media/documents/33FD6951/6A7C10A0/HT_DS_Datasheet_SHT4x_V7.3.pdf"
@@ -29,7 +30,9 @@ part Sht40 {
         pad 3 rect 0.5mm x 0.3mm at 0.7mm -0.4mm
         pad 4 rect 0.5mm x 0.3mm at 0.7mm 0.4mm
         pin1 -1.2mm 0.9mm
+        // Copper under the sensor would tie it to the board's temperature.
+        keepout 1.5mm x 1.5mm
     }
-    body 1.5mm x 1.5mm x 0.54mm color "#202020"
-    opening vent 6mm x 6mm at 0mm 0mm 0.54mm
+    body 1.5mm x 1.5mm x 0.59mm color "#202020"
+    opening vent 6mm x 6mm at 0mm 0mm 0.59mm
 }

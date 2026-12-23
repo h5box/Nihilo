@@ -49,6 +49,40 @@ fn codes(source: &str) -> Vec<String> {
     v.dedup();
     v
 }
+/// Codes that only warn are marked with a `?`.
+fn severity(source: &str) -> Vec<String> {
+    let mark = |d: &nihilo_ir::Diag| if d.severity == nihilo_ir::Severity::Error { "" } else { "?" };
+    check(source).0.iter().map(|d| format!("{}{}", d.code, mark(d))).collect()
+}
+/// The base with some of its words replaced.
+fn changed(old: &str, new: &str) -> String {
+    assert!(BASE.contains(old), "{old}");
+    format!("use checked\nuse chip/tiny\ndevice T {{ {} }}", BASE.replace(old, new))
+}
+
+/// What we show as examples has to pass our own rules, without a warning.
+#[test]
+fn examples_are_sound() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let sound = |project: &Project| {
+        let c = compile(project);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let found = nihilo_check::check(&d);
+        assert!(found.0.is_empty(), "{}", found.render(&c.sources));
+    };
+    sound(&Project::load(&root.join("examples/sentinel")).unwrap());
+    let guide = std::fs::read_to_string(root.join("docs/LANGUAGE.md")).unwrap();
+    let mut blocks = guide.split("\n```").skip(1).step_by(2).filter_map(|b| b.split_once('\n'));
+    let mut example = |mark: &str| blocks.find(|(_, b)| b.contains(mark)).unwrap().1.to_string();
+    let device = example("device Sentinel {");
+    let rest = ["board {", "enclosure {", "harness {"].map(&mut example).join("\n");
+    let mut project = Project::detached();
+    // The guide shows no firmware.
+    project.manifest.device.firmware = vec!["fw/main.c".into()];
+    project.overlay.insert("fw/main.c".into(), String::new());
+    project.overlay.insert("hw/main.nhl".into(), format!("{}{rest}\n}}", device.trim_end().strip_suffix('}').unwrap()));
+    sound(&project);
+}
 
 #[test]
 fn clean_design_is_silent() {
@@ -64,6 +98,8 @@ fn power() {
     assert_eq!(with("g.NC -- V3"), ["C001"]);
     assert_eq!(with("r: Res(1k)\nr.A -- V3"), ["C002"]);
     assert_eq!(with("g2: Gate\ng2.VCC -- net_x\nnet net_x 2.5V\ng2.GND -- GND\ng2.EN -- net_x\ng2.A -- net_x"), ["C006"]);
+    // Even without a supply pin: somebody forgot to wire this net.
+    assert_eq!(with("net V2 2.5V\nV2 -- r: Res(10k) -- GND"), ["C006"]);
     assert_eq!(with("m: Gate\nm.VCC -- VIN\nm.GND -- GND\nm.EN -- VIN\nm.A -- GND"), ["C004"]);
     assert_eq!(with("net V1 1.5V\nm: Gate\nm.VCC -- V1\nm.GND -- GND\nm.EN -- V1\nm.A -- GND\nr: Res(1k)\nj2: Jack { edge right }\nj2.P -- VIN\nj2.N -- V1\nr.A -- V1\nr.B -- GND"), ["C003"]);
 }
@@ -73,6 +109,7 @@ fn signals() {
     assert_eq!(with("g2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\ng2.A -- V3\ng.Y -- g2.Y"), ["C007"]);
     assert_eq!(with("g.Y -- V3"), ["C008"]);
     assert_eq!(with("g2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\nnet LOOSE\ng2.A -- LOOSE\nLOOSE -- c: Cap(100nF) -- GND"), ["C011"]);
+    assert_eq!(without("g.A -- ra: Res(10k) -- V3"), ["C011"]);
 }
 
 #[test]
@@ -113,24 +150,45 @@ fn loads() {
 
 #[test]
 fn regulator() {
-    let hot = BASE.replace("supply-current 100mA", "supply-current 400mA");
-    assert_eq!(codes(&format!("use checked\ndevice T {{ {hot} }}")), ["C025"]);
-    let starved = BASE.replace("VIN 5V", "VIN 3.32V");
-    assert_eq!(codes(&format!("use checked\ndevice T {{ {starved} }}")), ["C024"]);
-    let wrong = BASE.replace("V3 3.3V", "V3 3V");
-    assert!(codes(&format!("use checked\ndevice T {{ {wrong} }}")).contains(&"C024".to_string()));
+    // Whether all of the budget passes through it is not known here.
+    assert_eq!(severity(&changed("supply-current 100mA", "supply-current 400mA")), ["C025?"]);
+    assert_eq!(severity(&changed("supply-current 100mA", "supply-current 700mA")), ["C024?", "C025?"]);
+    assert_eq!(severity(&changed("VIN 5V", "VIN 3.32V")), ["C024?"]);
+    assert_eq!(severity(&changed("VIN 5V", "VIN 3.2V")), ["C024"]);
+    assert!(severity(&changed("V3 3.3V", "V3 3V")).contains(&"C024".to_string()));
 }
 
 #[test]
 fn commerce_and_space() {
     assert_eq!(with("x: Relic\nx.A -- V3\nx.B -- GND"), ["C040"]);
-    let cheap = BASE.replace("supply-current", "cost 0.2USD; supply-current");
-    assert!(codes(&format!("use checked\ndevice T {{ {cheap} }}")).contains(&"C043".to_string()));
-    let arctic = BASE.replace("0C..50C", "-60C..50C");
-    assert_eq!(codes(&format!("use checked\ndevice T {{ {arctic} }}")), ["C042"]);
-    let tiny = BASE.replace("40mm x 40mm", "13mm x 13mm");
-    assert!(codes(&format!("use checked\ndevice T {{ {tiny} }}")).contains(&"C031".to_string()));
-    assert_eq!(codes(&format!("use checked\ndevice T {{ {} }}", BASE.replace("; place j edge left", ""))), ["C033"]);
-    let shell = format!("{BASE}\nenclosure {{ }}\nlimits {{ size 41mm x 60mm x 60mm; supply-current 100mA }}");
-    assert_eq!(codes(&format!("use checked\ndevice T {{ {shell} }}")), ["C032"]);
+    assert!(codes(&changed("supply-current", "cost 0.2USD; supply-current")).contains(&"C043".to_string()));
+    assert_eq!(codes(&changed("0C..50C", "-60C..50C")), ["C042"]);
+    assert!(codes(&changed("40mm x 40mm", "13mm x 13mm")).contains(&"C031".to_string()));
+    assert_eq!(codes(&changed("; place j edge left", "")), ["C033"]);
+}
+
+#[test]
+fn enclosure() {
+    let shell = |board: &str, shell: &str| codes(&format!("{} {shell} }}", changed("test-points none;", board).trim_end().strip_suffix('}').unwrap()));
+    let screws = "test-points none; screws \"M2.5\" inset 3.5mm;";
+    assert_eq!(shell(screws, "enclosure { }"), [""; 0]);
+    assert_eq!(shell(screws, "enclosure { }\nlimits { size 41mm x 60mm x 60mm }"), ["C032"]);
+    // The leads of the jack reach 3 mm down, 1.6 mm of that inside the board.
+    assert_eq!(shell(screws, "enclosure { below 1.5mm }"), [""; 0]);
+    assert_eq!(shell(screws, "enclosure { below 1.3mm }"), ["C034"]);
+    assert_eq!(shell("test-points none;", "enclosure { }"), ["C036"]);
+}
+
+#[test]
+fn fixed_places() {
+    let at = |place: &str| with(&format!("board {{ screws \"M2.5\" inset 3.5mm; {place} }}"));
+    assert_eq!(at("place g at 20mm 20mm; place reg at 30mm 20mm rot 90deg"), [""; 0]);
+    assert_eq!(at("place g at 20mm 20mm; place reg at 19mm 20mm"), ["C035"]);
+    assert_eq!(at("place g at 20mm 20mm; place reg at 19mm 20mm; place reg bottom"), [""; 0]);
+    assert_eq!(at("place g at 4mm 36mm"), ["C035"]);
+    assert_eq!(at("place g at 39mm 20mm"), ["C035"]);
+    let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ place g at 20mm 20mm; place reg at 19mm 20mm }} }}"));
+    let d = &found.0[0];
+    assert_eq!(d.message, "g and reg need the same place on the board");
+    assert_eq!(d.data["reg"]["x0"], 18.25);
 }

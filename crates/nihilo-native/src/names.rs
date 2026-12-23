@@ -1,13 +1,8 @@
 //! The names a behavioural model is compiled with; see `rt/nh_model.h`.
 
 use crate::number::values;
-use nihilo_ir::{Design, PartId};
+use nihilo_ir::{Design, PartId, macro_name};
 use std::fmt::Write;
-
-/// Upper case, everything C does not allow in a name turned into `_`.
-pub fn macro_name(s: &str) -> String {
-    s.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_uppercase() } else { '_' }).collect()
-}
 
 /// The header in front of the model of a part. It is the same for all parts of a
 /// type: names and their order come from the definition.

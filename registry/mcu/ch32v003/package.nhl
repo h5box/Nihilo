@@ -9,16 +9,16 @@ part Ch32v003 {
     // Guaranteed levels: 0.22 * (VDD - 2.7) + 1.55 and 0.19 * (VDD - 2.7) + 0.65.
     cell io {
         supply VDD; vih 0.22 0.956V; vil 0.19 0.137V; over-supply 0.3V
-        drive 40ohm; pull 45k; max 20mA; leakage 1uA; capacitance 5pF
+        drive 40ohm; pull 45k; max 20mA; clamp-max 4mA; leakage 1uA; capacitance 5pF
     }
     // Four pins accept 5 V whatever the supply.
     cell tolerant {
         supply VDD; vih 0.22 0.956V; vil 0.19 0.137V; absolute -0.3V..5.5V
-        drive 40ohm; pull 45k; max 20mA; leakage 3uA; capacitance 5pF
+        drive 40ohm; pull 45k; max 20mA; clamp-max 4mA; leakage 3uA; capacitance 5pF
     }
     cell reset {
         supply VDD; vih 0.41 0.562V; vil 0.28 0.096V; over-supply 0.3V
-        drive 40ohm; pull 45k; max 20mA; leakage 1uA; capacitance 5pF
+        drive 40ohm; pull 45k; max 20mA; clamp-max 4mA; leakage 1uA; capacitance 5pF
     }
 
     pin 1 PD4 bidir cell io
@@ -58,10 +58,6 @@ part Ch32v003 {
         map PD5 PD6 USART1 { remap USART1 0 }
         map PD6 PD5 USART1 { remap USART1 2 }
         map PC0 PC1 USART1 { remap USART1 3 }
-    }
-    function spi sck mosi miso {
-        map PC5 PC6 PC7 SPI1 { remap SPI1 0 }
-        map PC5 PC6 PC7 SPI1 { remap SPI1 1 }
     }
     function pwm out {
         map PD2 TIM1 channel 1 { remap TIM1 0 }
@@ -133,6 +129,7 @@ part Ch32v003 {
     }
     source {
         maker "WCH"; mpn "CH32V003F4P6"; lcsc "C5187096"
+        cpl 270deg
         price 0.3069USD from 5; price 0.2388USD from 50; price 0.2097USD from 150
         price 0.1733USD from 500; price 0.157USD from 2500; price 0.1473USD from 4000
         as-of "2026-12-23"; datasheet "https://www.wch-ic.com/download/file?id=359"
@@ -160,7 +157,6 @@ part Ch32v003 {
         pad 20 oval 1.2mm x 0.4mm at 3mm 2.925mm
         courtyard 7.7mm x 7mm
         pin1 -4mm 3.6mm
-        cpl-rotation 270deg
     }
     body 4.4mm x 6.5mm x 1.1mm color "#202020"
 }

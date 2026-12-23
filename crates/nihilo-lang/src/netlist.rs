@@ -1,10 +1,10 @@
 //! Groups wired-together terminals into nets and turns the elaborated design
 //! into the final [`Design`].
 
-use crate::elab::{Elab, Terminal};
+use crate::elab::{DeclaredNet, Elab, Terminal};
 use crate::partdef::Resolved;
 use nihilo_ir::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub struct Groups {
     /// Group per terminal; `None` for a pin nothing is connected to.
@@ -42,14 +42,46 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
         }
         x
     }
+    // The supply each group of wires belongs to so far.
+    let mut supply: Vec<Option<&DeclaredNet>> =
+        e.terminals.iter().map(|t| if let Terminal::Net(d) = t { Some(d).filter(|d| d.kind != NetKind::Signal) } else { None }).collect();
     let mut touched = vec![false; n];
-    for (a, b, _) in &e.edges {
+    let mut shorts: BTreeSet<(&str, &str)> = BTreeSet::new();
+    for (a, b, span) in &e.edges {
         touched[*a] = true;
         touched[*b] = true;
         let (ra, rb) = (find(&mut parent, *a), find(&mut parent, *b));
+        if ra == rb {
+            continue;
+        }
         // The lower index wins, so group order follows declaration order.
-        parent[ra.max(rb)] = ra.min(rb);
+        let (keep, gone) = (ra.min(rb), ra.max(rb));
+        if let (Some(x), Some(y)) = (supply[keep], supply[gone])
+            && !same_supply(x, y)
+        {
+            let show = |d: &DeclaredNet| match d.kind {
+                NetKind::Ground => format!("{} (ground)", d.name),
+                _ => format!("{} ({})", d.name, format_si(d.volts.unwrap_or(0.0), Unit::Volt)),
+            };
+            if let Some(diags) = report.as_deref_mut()
+                && shorts.insert((&x.name, &y.name))
+            {
+                diags.push(
+                    Diag::error("E050", format!("{} and {} are wired together", show(x), show(y)))
+                        .at(span)
+                        .about(&x.name)
+                        .about(&y.name)
+                        .help("different supplies stay separate; put a regulator, a switch or a level shifter between them"),
+                );
+            }
+            // Joined, they would only cause complaints elsewhere.
+            continue;
+        }
+        parent[gone] = keep;
+        // A net of the device says more than the port of a module.
+        supply[keep] = [supply[keep], supply[gone]].into_iter().flatten().min_by_key(|d| d.depth);
     }
+
     let mut ids: BTreeMap<usize, usize> = BTreeMap::new();
     let mut of = vec![None; n];
     let mut members: Vec<Vec<usize>> = Vec::new();
@@ -66,55 +98,22 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
         of[t] = Some(id);
     }
 
-    let mut used: BTreeMap<String, usize> = BTreeMap::new();
-    let mut nets = Vec::new();
+    let mut nets: Vec<GroupNet> = Vec::new();
+    let mut ranks = Vec::new();
     for m in &members {
-        let mut net = GroupNet { name: String::new(), kind: NetKind::Signal, volts: None, pins: Vec::new(), span: None };
+        let declared = supply[find(&mut parent, m[0])];
+        let mut net = GroupNet {
+            name: String::new(),
+            kind: declared.map_or(NetKind::Signal, |d| d.kind),
+            volts: declared.map(|d| if d.kind == NetKind::Ground { 0.0 } else { d.volts.unwrap_or(0.0) }),
+            pins: Vec::new(),
+            span: None,
+        };
         let mut best = u32::MAX;
-        let mut declared: Option<(&str, f64, &Span)> = None;
         for &t in m {
             let (rank, name, span) = match &e.terminals[t] {
-                Terminal::Net(d) => {
-                    if d.kind != NetKind::Signal {
-                        let v = d.volts.unwrap_or(0.0);
-                        match declared {
-                            Some((other, w, _)) if (v - w).abs() > 0.01 * v.abs().max(w.abs()) => {
-                                if let Some(diags) = report.as_deref_mut() {
-                                    let edge = e.edges.iter().rev().find(|(a, b, _)| m.contains(a) && m.contains(b));
-                                    diags.push(
-                                        Diag::error(
-                                            "E050",
-                                            format!(
-                                                "{other} ({}) and {} ({}) are wired together",
-                                                format_si(w, Unit::Volt),
-                                                d.name,
-                                                format_si(v, Unit::Volt)
-                                            ),
-                                        )
-                                        .at(edge.map_or(&d.span, |x| &x.2))
-                                        .about(other)
-                                        .about(&d.name)
-                                        .help("different supplies must stay separate; put a regulator or a level shifter between them"),
-                                    );
-                                }
-                            }
-                            None => declared = Some((&d.name, v, &d.span)),
-                            _ => {}
-                        }
-                        if net.kind != NetKind::Ground {
-                            net.kind = d.kind;
-                        }
-                    }
-                    (if d.depth == 0 { 0 } else { 2 }, d.name.clone(), Some(d.span.clone()))
-                }
-                Terminal::Role { request, role } => {
-                    let r = &e.requests[*request];
-                    let def = &e.parts[r.part].template.def;
-                    let f = def.functions.iter().find(|f| f.interface == r.interface).unwrap();
-                    let label = r.label.to_uppercase().replace('-', "_");
-                    let name = if f.roles.len() == 1 { label } else { format!("{label}_{}", f.roles[*role].to_uppercase()) };
-                    (1, name, Some(r.span.clone()))
-                }
+                Terminal::Net(d) => (if d.depth == 0 { 0 } else { 2 }, d.name.clone(), Some(d.span.clone())),
+                Terminal::Role { request, role } => (1, role_name(e, *request, *role), Some(e.requests[*request].span.clone())),
                 Terminal::Pin { part, pin } => {
                     net.pins.push((*part, *pin));
                     let p = &e.parts[*part];
@@ -126,10 +125,6 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
                 net.name = name;
                 net.span = span;
             }
-        }
-        net.volts = declared.map(|(_, v, _)| v);
-        if net.kind == NetKind::Ground {
-            net.volts = Some(0.0);
         }
         // An undeclared net driven by a regulator is that regulator's supply.
         if net.volts.is_none() {
@@ -143,14 +138,80 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
                 }
             }
         }
-        let count = used.entry(net.name.clone()).or_insert(0);
-        *count += 1;
-        if *count > 1 {
-            net.name = format!("{}_{count}", net.name);
-        }
         nets.push(net);
+        ranks.push(best);
+    }
+
+    // What the source calls a net it is called, whatever else wants the name.
+    let mut order: Vec<usize> = (0..nets.len()).collect();
+    order.sort_by_key(|&i| ranks[i]);
+    let mut used: BTreeSet<String> = BTreeSet::new();
+    for i in order {
+        let name = nets[i].name.clone();
+        let free = (2..).map(|k| format!("{name}_{k}"));
+        let free = std::iter::once(name.clone()).chain(free).find(|n| !used.contains(n)).unwrap();
+        used.insert(free.clone());
+        nets[i].name = free;
     }
     Groups { of, nets }
+}
+
+/// Two names for one supply: grounds, or a port of a module on a net of about
+/// its voltage. Two supplies of the device itself were declared apart for a
+/// reason, even if their voltages are the same.
+fn same_supply(a: &DeclaredNet, b: &DeclaredNet) -> bool {
+    match (a.kind, b.kind) {
+        (NetKind::Ground, NetKind::Ground) => true,
+        (NetKind::Power, NetKind::Power) if a.depth > 0 || b.depth > 0 => {
+            let (v, w) = (a.volts.unwrap_or(0.0), b.volts.unwrap_or(0.0));
+            (v - w).abs() <= 0.01 * v.abs().max(w.abs())
+        }
+        _ => false,
+    }
+}
+
+/// `BUZZ`, `BUS_SDA`: what the net of a function is called unless the source
+/// names it.
+fn role_name(e: &Elab, request: usize, role: usize) -> String {
+    let r = &e.requests[request];
+    let f = crate::pins::function(&e.parts[r.part].template.def, r.interface).unwrap();
+    let label = macro_name(&r.label);
+    if f.roles.len() == 1 { label } else { format!("{label}_{}", f.roles[role].to_uppercase()) }
+}
+
+/// Names that would mean two things, and grounds nobody connected.
+pub fn name_clashes(e: &Elab, g: &Groups, diags: &mut Diags) {
+    let mut declared: BTreeMap<&str, (usize, &Span)> = BTreeMap::new();
+    for (t, terminal) in e.terminals.iter().enumerate() {
+        if let (Terminal::Net(d), Some(net)) = (terminal, g.of[t])
+            && d.depth == 0
+        {
+            declared.insert(&d.name, (net, &d.span));
+        }
+    }
+    for (i, r) in e.requests.iter().enumerate() {
+        let roles = crate::pins::function(&e.parts[r.part].template.def, r.interface).unwrap().roles.len();
+        for role in 0..roles {
+            let name = role_name(e, i, role);
+            if let (Some(net), Some((other, at))) = (g.of[r.first_terminal + role], declared.get(name.as_str()))
+                && net != *other
+            {
+                diags.push(
+                    Diag::error("E041", format!("the function `{}` and the net {name} have one name but are not connected", r.label))
+                        .at(&r.span)
+                        .help(format!("rename one of them; the net is declared in line {}", at.line)),
+                );
+            }
+        }
+    }
+    let grounds: Vec<&GroupNet> = g.nets.iter().filter(|n| n.kind == NetKind::Ground).collect();
+    for n in grounds.iter().skip(1) {
+        diags.push(
+            Diag::error("E022", format!("{} and {} are both ground, but nothing connects them", grounds[0].name, n.name))
+                .at_opt(n.span.as_ref())
+                .help(format!("write `{} -- {}`", grounds[0].name, n.name)),
+        );
+    }
 }
 
 /// Values each part would get if the design were finished now.
@@ -167,7 +228,10 @@ pub fn resolve_parts(e: &mut Elab, g: &Groups) -> Vec<Option<Resolved>> {
             minimums.insert("volts".to_string(), 2.0 * (v(0) - v(1)).abs());
         }
         let at = p.at.clone().unwrap_or(Span { file: "<inferred>".into(), line: 1, col: 1, end_line: 1, end_col: 1 });
-        match p.template.clone().resolve_values(p.given.clone(), &at, &minimums) {
+        let resolved = p.template.clone().resolve_values(p.given.clone(), &at, &minimums);
+        e.parts[i].minimums = minimums;
+        let p = &e.parts[i];
+        match resolved {
             Ok(r) => out.push(Some(r)),
             Err(d) => {
                 let d = d.about(p.path.clone());
@@ -259,6 +323,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
             channel: m.channel,
             remap: m.remap.clone(),
             attrs: m.attrs.clone(),
+            origin: Some(r.span.clone()),
         });
         if f.roles.len() > 1 {
             let on: Vec<(String, NetId)> = f
@@ -282,12 +347,19 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
                     }
                 }
             }
-            buses.push(Bus { interface: r.interface, name: r.label.clone(), nets: on, members });
+            buses.push(Bus { interface: r.interface, name: r.label.clone(), nets: on, members, hertz: r.hertz });
+        }
+    }
+
+    let mut board = e.board.clone();
+    for t in &mut board.texts {
+        if let TextPlace::Near { part, .. } = &mut t.place {
+            *part = new_id[*part];
         }
     }
 
     let m = &e.project.manifest.device;
-    Some(Design {
+    let design = Design {
         name: m.name.clone(),
         version: m.version.clone(),
         brief: e.brief.clone(),
@@ -297,14 +369,27 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         ground,
         functions,
         buses,
-        board: e.board.clone(),
+        board,
         enclosure: None,
         limits: Limits::default(),
         firmware: FirmwareSpec { sources: m.firmware.clone(), defines: m.defines.clone() },
         scenarios: Vec::new(),
         search: SearchSpace::default(),
         notes: Vec::new(),
-    })
+    };
+    let mut names: BTreeMap<String, Define> = BTreeMap::new();
+    for d in design.defines() {
+        if let Some(old) = names.get(&d.name) {
+            e.diags.push(
+                Diag::error("E041", format!("{} and {} would both be BOARD_{} in the firmware", old.about, d.about, d.name))
+                    .at_opt(d.origin.as_ref().or(old.origin.as_ref()))
+                    .help("rename one of them"),
+            );
+        } else {
+            names.insert(d.name.clone(), d);
+        }
+    }
+    Some(design)
 }
 
 /// `r2` sorts before `r10`.

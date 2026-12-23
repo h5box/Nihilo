@@ -11,5 +11,8 @@ nihilo-ir.workspace = true
 i_overlay = "9.4"
 i_triangle = "0.53"
 
+[dev-dependencies]
+nihilo-lang.workspace = true
+
 [lints]
 workspace = true

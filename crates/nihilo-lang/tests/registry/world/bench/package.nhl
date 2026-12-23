@@ -10,6 +10,6 @@ part Terminal {
     class harness
     param baud baud 115200baud
     pin 1 TX output
-    pin 2 RX input
+    pin 2 RX input vih 2V vil 0.8V
     port uart UART { tx RX; rx TX }
 }

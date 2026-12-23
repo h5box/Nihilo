@@ -1,6 +1,6 @@
 //! `nihilo check`
 
-use crate::{Context, Done, Outcome, fail};
+use crate::{Context, Done, Outcome};
 use nihilo_ir::*;
 use nihilo_lang::{Compiled, Project, compile};
 use serde_json::{Value, json};
@@ -33,13 +33,14 @@ impl Check {
 
         if project.lock != compiled.lock && !diags.has_errors() {
             if self.locked {
-                return fail(
+                diags.push(
                     Diag::error("E013", format!("{} is out of date", nihilo_lang::LOCK_FILE))
                         .help("run `nihilo check` without --locked and commit the file"),
                 );
+            } else {
+                project.lock = compiled.lock;
+                save_lock(&project)?;
             }
-            project.lock = compiled.lock;
-            save_lock(&project)?;
         }
 
         let mut text = summary(d);

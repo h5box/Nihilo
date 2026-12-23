@@ -36,6 +36,11 @@ fn unconnected(f: &Facts, out: &mut Diags) {
                         .about(name)
                         .about(&f.d.nets[*n].name),
                 ),
+                (PinKind::Input, None) if pin.pull_ohms.is_none() => out.push(
+                    f.about(Diag::error("C011", format!("input {name} floats: it is wired to nothing")), id)
+                        .about(name)
+                        .help("tie it to a supply, to ground, or to what is meant to drive it"),
+                ),
                 (PinKind::Passive, None) if def.pins.len() == 2 => {
                     out.push(f.about(Diag::warning("C002", format!("{name} leads nowhere")), id).about(name));
                 }
@@ -130,7 +135,10 @@ fn unfed(f: &Facts, out: &mut Diags) {
         }
     }
     for (id, net) in f.d.nets.iter().enumerate() {
-        let used = f.d.pins_on(id).any(|(r, p)| p.kind == PinKind::PowerIn && !f.d.def(r.part).is_virtual());
+        let used = f.d.pins_on(id).any(|(r, p)| {
+            let def = f.d.def(r.part);
+            !def.is_virtual() && def.class != PartClass::TestPoint && (net.kind == NetKind::Power || p.kind == PinKind::PowerIn)
+        });
         if used && !fed.contains(&id) {
             out.push(
                 Diag::error("C006", format!("nothing feeds {}", net.name))

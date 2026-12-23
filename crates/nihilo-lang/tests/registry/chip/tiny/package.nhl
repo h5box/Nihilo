@@ -17,6 +17,9 @@ part Tiny {
         map P2 P3 I2C1 { remap I2C1 1 }
     }
     function uart tx rx { map P0 P1 UART1; map P2 P3 UART1 }
+    function pwm out {
+        map P0 TIM1 channel 1; map P1 TIM1 channel 2; map P2 TIM1 channel 3; map P3 TIM2 channel 1
+    }
     function out pin { map P0; map P1; map P2; map P3 }
     function in pin { map P0; map P1; map P2; map P3 }
     behavior "tiny.c" { symbol tiny_model; supply VDD on 2.5V off 2.4V }

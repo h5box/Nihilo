@@ -1,7 +1,7 @@
 //! Result of placement and routing. Board coordinates: millimetres, lower-left
 //! corner of the outline at (0, 0), y up, seen from the component side.
 
-use crate::{Footprint, NetId, Pad, PadKind, PartId};
+use crate::{CplFrame, Footprint, NetId, Pad, PadKind, PartId};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -26,12 +26,19 @@ impl Layer {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Layout {
+    /// One per real part, ascending by `part`.
     pub placements: Vec<Placement>,
     pub tracks: Vec<Track>,
     pub vias: Vec<Via>,
     pub pours: Vec<Pour>,
     /// Connections the router could not make. Empty for a usable layout.
     pub unrouted: Vec<Unrouted>,
+}
+
+impl Layout {
+    pub fn placement(&self, part: PartId) -> Option<&Placement> {
+        self.placements.binary_search_by_key(&part, |p| p.part).ok().map(|i| &self.placements[i])
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -108,6 +115,14 @@ impl Placement {
         fp.pads.iter().map(move |p| (p, self.apply((p.x, p.y)), self.rot_deg))
     }
 
+    /// Position and angle for the assembler's placement list, `Mid X`, `Mid Y` and
+    /// `Rotation`: seen from the component side, counter-clockwise, 0..360.
+    pub fn cpl(&self, frame: &CplFrame) -> (f64, f64, f64) {
+        let (x, y) = self.apply((frame.x_mm, frame.y_mm));
+        let turn = if self.layer == Layer::Bottom { -self.rot_deg } else { self.rot_deg };
+        (x, y, (turn + frame.rot_deg).rem_euclid(360.0))
+    }
+
     /// Layers on which a pad of this placement has copper.
     pub fn pad_layers(&self, pad: &Pad) -> &'static [Layer] {
         match (pad.kind, self.layer) {
@@ -145,5 +160,18 @@ mod tests {
         assert_eq!(top.apply((1.0, 0.0)), (10.0, 21.0));
         let bottom = Placement { layer: Layer::Bottom, rot_deg: 0.0, ..top };
         assert_eq!(bottom.apply((1.0, 2.0)), (9.0, 22.0));
+    }
+
+    /// The angles agree with what KiCad 7 and the assembler's preview make of a
+    /// part turned over.
+    #[test]
+    fn placement_list() {
+        let top = Placement { part: 0, x_mm: 10.0, y_mm: 20.0, rot_deg: 90.0, layer: Layer::Top };
+        let socket = CplFrame { x_mm: 0.0, y_mm: 1.4, rot_deg: 0.0 };
+        assert_eq!(top.cpl(&socket), (8.6, 20.0, 90.0));
+        assert_eq!(top.cpl(&CplFrame { rot_deg: 270.0, ..Default::default() }).2, 0.0);
+        let bottom = Placement { layer: Layer::Bottom, ..top };
+        assert_eq!(bottom.cpl(&CplFrame::default()).2, 270.0);
+        assert_eq!(bottom.cpl(&CplFrame { rot_deg: 180.0, ..Default::default() }).2, 90.0);
     }
 }

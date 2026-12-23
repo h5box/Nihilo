@@ -85,9 +85,9 @@ pub fn describe(project: &Project, path: &str) -> Result<PackageInfo, Diags> {
         modules: Vec::new(),
         files: package.files.keys().filter(|f| *f != "package.nhl").cloned().collect(),
     };
-    for ty in e.types.values() {
+    for ty in e.types.get(path).into_iter().flat_map(|t| t.values()) {
         match ty {
-            TypeDef::Part(t) if t.def.package == path => {
+            TypeDef::Part(t) => {
                 let unit = t.params.first().and_then(|p| p.unit).unwrap_or(Unit::One);
                 info.parts.push(PartInfo {
                     def: t.def.clone(),
@@ -96,7 +96,7 @@ pub fn describe(project: &Project, path: &str) -> Result<PackageInfo, Diags> {
                     source: t.source.clone(),
                 });
             }
-            TypeDef::Module(m) if m.package == path => {
+            TypeDef::Module(m) => {
                 let mut module = ModuleInfo {
                     name: m.name.clone(),
                     brief: String::new(),
@@ -118,7 +118,6 @@ pub fn describe(project: &Project, path: &str) -> Result<PackageInfo, Diags> {
                 }
                 info.modules.push(module);
             }
-            _ => {}
         }
     }
     Ok(info)

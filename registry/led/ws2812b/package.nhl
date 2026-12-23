@@ -14,6 +14,7 @@ part Ws2812b {
     behavior "ws2812b.c" { symbol ws2812b; supply VDD on 3V off 2.8V }
     source {
         maker "Worldsemi"; mpn "WS2812B-V6"; lcsc "C52917433"
+        cpl 0deg; standard-only
         price 0.0862USD from 5; price 0.0683USD from 50; price 0.0591USD from 150
         price 0.0515USD from 1000; price 0.0488USD from 2000; price 0.047USD from 5000
         as-of "2026-12-23"; datasheet "https://www.world-semi.com/downloads/datasheets/en/ws2812b-v6-1.0.pdf"
@@ -25,6 +26,6 @@ part Ws2812b {
         pad 4 rect 1.5mm x 1mm at 2.45mm 1.65mm
         pin1 -3.6mm 2.2mm
     }
-    body 5mm x 5mm x 1.57mm color "#f2f2ee"
-    opening light 5mm x 5mm at 0mm 0mm 1.57mm
+    body 5mm x 5mm x 1.62mm color "#f2f2ee"
+    opening light 5mm x 5mm at 0mm 0mm 1.62mm
 }

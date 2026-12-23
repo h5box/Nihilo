@@ -12,8 +12,7 @@
 //! path     := WORD [ '(' args ')' ] { '.' WORD [ '(' args ')' ] }
 //! ```
 //!
-//! A line may be continued by ending it with `--` or starting the next one with
-//! it.
+//! A wire goes on in the next line when that line starts with `--`.
 
 use nihilo_ir::{Diag, Diags, Quantity, Span, Unit, number_len};
 
@@ -294,7 +293,7 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
                 Err(e) => {
                     diags.push(Diag::error("L003", e).at(&sp).help(
                         "write a number with an optional prefix and unit: 10k, 4.7uF, 3.3V, 25C, 44mm. \
-                         Names that start with a digit need quotes",
+                         Names start with a letter, for example V3V3",
                     ));
                     out.push(Lexed { tok: Tok::Num(Quantity::new(0.0, Unit::One)), span: sp });
                 }
@@ -344,14 +343,28 @@ struct Parser<'a> {
     toks: Vec<Lexed>,
     pos: usize,
     diags: &'a mut Diags,
+    /// Blocks, lists and calls around the present token.
+    depth: usize,
+    /// Opening braces of blocks that hold a statement indented no deeper than
+    /// the line the block began in. When a closing brace is missing it is most
+    /// likely that of the first one.
+    suspects: Vec<Span>,
 }
+
+const MAX_DEPTH: usize = 64;
+
+/// Statements that mean nothing without a block.
+const WITH_BLOCK: &[&str] = &[
+    "device", "module", "part", "scenario", "harness", "board", "enclosure", "limits", "evolve", "layout", "rules",
+    "source", "function", "rating", "model", "behavior", "mcu", "footprint",
+];
 
 type PResult<T> = Result<T, Diag>;
 
 pub fn parse(file: &str, text: &str, diags: &mut Diags) -> Vec<Stmt> {
     let toks = lex(file, text, diags);
-    let mut p = Parser { toks, pos: 0, diags };
-    let stmts = p.stmts(true);
+    let mut p = Parser { toks, pos: 0, diags, depth: 0, suspects: Vec::new() };
+    let stmts = p.stmts(None);
     debug_assert!(matches!(p.peek(), Tok::Eof));
     stmts
 }
@@ -407,8 +420,16 @@ impl Parser<'_> {
         Diag::error("L010", format!("expected {wanted}, found {}", self.describe())).at(&self.span())
     }
 
+    /// Column of the first token in the line of token `i`.
+    fn indent(&self, i: usize) -> u32 {
+        let first = self.toks[..i].iter().rposition(|t| matches!(t.tok, Tok::Newline)).map_or(0, |n| n + 1);
+        self.toks[first].span.col
+    }
+
     /// Parses statements up to the closing brace (not consumed) or end of file.
-    fn stmts(&mut self, top: bool) -> Vec<Stmt> {
+    /// `open` is the token that opened this block.
+    fn stmts(&mut self, open: Option<usize>) -> Vec<Stmt> {
+        let indent = open.map(|i| self.indent(i));
         let mut out = Vec::new();
         loop {
             while matches!(self.peek(), Tok::Newline) || self.is(";") {
@@ -416,7 +437,7 @@ impl Parser<'_> {
             }
             match self.peek() {
                 Tok::Eof => return out,
-                Tok::Sym("}") if !top => return out,
+                Tok::Sym("}") if open.is_some() => return out,
                 Tok::Sym("}") => {
                     let d = Diag::error("L011", "`}` without a matching `{`").at(&self.span());
                     self.diags.push(d);
@@ -424,6 +445,13 @@ impl Parser<'_> {
                     continue;
                 }
                 _ => {}
+            }
+            if let (Some(i), Some(indent)) = (open, indent)
+                && self.span().line != self.toks[i].span.line
+                && self.indent(self.pos) == self.span().col
+                && self.span().col <= indent
+            {
+                self.suspects.push(self.toks[i].span.clone());
             }
             match self.stmt() {
                 Ok(s) => {
@@ -486,8 +514,13 @@ impl Parser<'_> {
             let mut elems = vec![first];
             while self.chain_continues() {
                 self.skip_newlines();
-                self.advance(); // --
-                self.skip_newlines();
+                let dashes = self.span();
+                self.advance();
+                if matches!(self.peek(), Tok::Newline | Tok::Eof | Tok::Sym(";" | "}")) {
+                    return Err(Diag::error("L010", "this wire ends nowhere")
+                        .at(&dashes)
+                        .help("to go on in the next line, begin that line with `--`"));
+                }
                 elems.push(self.elem()?);
             }
             return Ok(Stmt { span: join(&start, &self.prev_span()), kind: StmtKind::Chain(elems) });
@@ -501,8 +534,37 @@ impl Parser<'_> {
                 _ => args.push(self.arg(false)?),
             }
         }
-        let block = self.block()?;
+        let block = if WITH_BLOCK.contains(&head.text.as_str()) { Some(self.due_block(&head)?) } else { self.block()? };
         Ok(Stmt { span: join(&start, &self.prev_span()), kind: StmtKind::Node(Node { head, args, block }) })
+    }
+
+    /// The block of a statement that has one. Where the brace was forgotten but
+    /// indented lines follow, they are taken for it, so that there is one
+    /// complaint and not one for every line.
+    fn due_block(&mut self, head: &Word) -> PResult<Vec<Stmt>> {
+        let mut n = 0;
+        while matches!(self.peek_at(n), Tok::Newline) {
+            n += 1;
+        }
+        if matches!(self.peek_at(n), Tok::Sym("{")) {
+            self.skip_newlines();
+        }
+        if let Some(b) = self.block()? {
+            return Ok(b);
+        }
+        self.diags.push(
+            Diag::error("L010", format!("`{}` needs a block", head.text))
+                .at(&head.span)
+                .help(format!("`{} .. {{` with the closing `}}` on a line of its own", head.text)),
+        );
+        let here = self.pos.saturating_sub(1);
+        let next = &self.toks[(self.pos + n).min(self.toks.len() - 1)];
+        if n > 0 && !matches!(next.tok, Tok::Eof | Tok::Sym("}")) && next.span.col > self.indent(here) {
+            let stmts = self.stmts(Some(here));
+            self.eat("}");
+            return Ok(stmts);
+        }
+        Ok(Vec::new())
     }
 
     /// `--` here, or first thing on a following line.
@@ -549,15 +611,30 @@ impl Parser<'_> {
     }
 
     fn block(&mut self) -> PResult<Option<Vec<Stmt>>> {
-        let open = self.span();
-        if !self.eat("{") {
+        if !self.is("{") {
             return Ok(None);
         }
-        let stmts = self.stmts(false);
+        self.deeper()?;
+        let open = self.pos;
+        self.advance();
+        let stmts = self.stmts(Some(open));
+        self.depth -= 1;
         if !self.eat("}") {
-            return Err(Diag::error("L012", "`{` is never closed").at(&open));
+            // Whatever is open around this block is so only because of it.
+            if !self.diags.0.iter().any(|d| d.code == "L012") {
+                let at = self.suspects.first().unwrap_or(&self.toks[open].span).clone();
+                self.diags.push(Diag::error("L012", "`{` is never closed").at(&at));
+            }
         }
         Ok(Some(stmts))
+    }
+
+    fn deeper(&mut self) -> PResult<()> {
+        if self.depth == MAX_DEPTH {
+            return Err(Diag::error("L013", format!("nested more than {MAX_DEPTH} levels deep")).at(&self.span()));
+        }
+        self.depth += 1;
+        Ok(())
     }
 
     fn elem(&mut self) -> PResult<Elem> {
@@ -593,6 +670,13 @@ impl Parser<'_> {
     }
 
     fn args_until(&mut self, close: &'static str) -> PResult<Vec<Arg>> {
+        self.deeper()?;
+        let args = self.args_inside(close);
+        self.depth -= 1;
+        args
+    }
+
+    fn args_inside(&mut self, close: &'static str) -> PResult<Vec<Arg>> {
         let mut args = Vec::new();
         loop {
             self.skip_newlines();
@@ -688,9 +772,46 @@ mod tests {
 
     #[test]
     fn chains_span_lines() {
-        let s = ok("a -- b --\n  c\n  -- d\nsize 3mm\n");
+        let s = ok("a -- b\n  -- c\n\n  // still the same wire\n  -- d\nsize 3mm\n");
         assert_eq!(s.len(), 2);
         assert!(matches!(&s[0].kind, StmtKind::Chain(c) if c.len() == 4));
+        // A wire never takes hold of the next statement.
+        let mut d = Diags::default();
+        let s = parse("t.nhl", "a -- b --\n\nc -- d\n", &mut d);
+        assert_eq!(s.len(), 1);
+        assert_eq!((d.0.len(), d.0[0].code.as_str(), d.0[0].span.as_ref().unwrap().col), (1, "L010", 8));
+    }
+
+    /// `(code, line)` of every complaint.
+    fn places(src: &str) -> Vec<(String, u32)> {
+        let mut d = Diags::default();
+        parse("t.nhl", src, &mut d);
+        d.0.into_iter().map(|d| (d.code, d.span.unwrap().line)).collect()
+    }
+
+    #[test]
+    fn a_missing_brace_is_reported_where_it_is_missing() {
+        let whole = "device D {\n    board {\n        size 3mm\n    }\n    limits { x }\n}\nscenario s for 1s {\n    y\n}\n";
+        assert!(ok(whole).len() == 2);
+        let one = |code: &str, line| vec![(code.to_string(), line)];
+        assert_eq!(places(&whole.replace("board {", "board")), one("L010", 2));
+        assert_eq!(places(&whole.replace("for 1s {", "for 1s")), one("L010", 7));
+        assert_eq!(places(&whole.replace("    }\n", "")), one("L012", 2));
+        assert_eq!(places(&whole.replace("}\nscenario", "scenario")), one("L012", 1));
+        assert_eq!(places("device D {\n    limits\n    a -- b\n}\n"), one("L010", 2));
+        // The brace may stand in the next line.
+        assert_eq!(ok("device D\n{\n    size 3mm\n}\n").len(), 1);
+    }
+
+    #[test]
+    fn nesting_has_an_end() {
+        for (open, close) in [("a {", "}"), ("a [", "]"), ("a (", ")")] {
+            let mut d = Diags::default();
+            parse("t.nhl", &format!("{}{}", open.repeat(20_000), close.repeat(20_000)), &mut d);
+            assert!(d.0.iter().any(|d| d.code == "L013" || d.code == "L010"), "{open}");
+        }
+        assert!(places(&format!("x {}{}", "[".repeat(65), "]".repeat(65)))[0].0 == "L013");
+        assert!(places(&format!("x {}{}", "[".repeat(64), "]".repeat(64))).is_empty());
     }
 
     #[test]

@@ -72,7 +72,7 @@ device Sentinel {
         size 50mm x 38mm
         corner 3mm
         screws "M2.5" inset 3.5mm
-        color white
+        color green
 
         place usb.j edge bottom at 25mm
         place link edge right at 19mm
@@ -96,7 +96,7 @@ device Sentinel {
         vary buzzer.cb in [1uF, 2.2uF, 4.7uF, 10uF, 22uF]
         minimize cost
         minimize supply-current
-        require current dled 0.3mA..5mA
+        require peak-current dled 0.3mA..5mA
         require ripple V3V3 ..100mV
         require rise-time bus.sda ..300ns
     }

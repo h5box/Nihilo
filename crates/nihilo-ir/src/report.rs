@@ -2,18 +2,17 @@
 //! agents read it as JSON. Part, pin and net references are indices into the
 //! [`Design`](crate::Design) the report was made from.
 
-use crate::{Diag, NetId, PartId, PinRef, Quantity, Severity, Span};
+use crate::{Action, Diag, Expectation, NetId, PartId, PinRef, Quantity, Severity, Sourcing, Span};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Fidelity {
-    /// Everyday tier: supply rails couple to signals only through averaged
-    /// currents, input clamps are left out.
+    /// For everyday runs and for searching: millivolts.
+    #[default]
     Fast,
-    /// The whole circuit is one system of equations, clamps included. What
-    /// attacks and final sign-off run on.
+    /// The same equations with tighter tolerances. For attacks and the final word.
     Exact,
 }
 
@@ -57,7 +56,7 @@ pub struct NodeReport {
     pub supply: SupplyUse,
     /// Per part, parallel to `Design::parts`.
     pub parts: Vec<PartStress>,
-    /// Pins with an input cell or a clamp.
+    /// Every digital, analog and supply pin of real parts that is on a net.
     pub pins: Vec<PinStress>,
     /// Per net, parallel to `Design::nets`.
     pub nets: Vec<NetStress>,
@@ -84,15 +83,17 @@ pub struct SupplyUse {
     pub joules: f64,
 }
 
-/// Electrical load on a part. For a part with a behavioural model, current is
-/// what it draws from its supply; otherwise it is the current through its
-/// principal element.
+/// Electrical load on a part. Volts and amperes belong to its first element, or,
+/// for a part with a behavioural model, to its supply. Watts are the heat of
+/// everything inside it, protection of its pins included.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct PartStress {
     pub avg_amps: f64,
+    /// Largest magnitude, over 1 us.
     pub peak_amps: f64,
     pub peak_volts: f64,
     pub avg_watts: f64,
+    /// Over 1 us.
     pub peak_watts: f64,
 }
 
@@ -103,9 +104,17 @@ pub struct PinStress {
     pub max_volts: f64,
     /// Largest excursion above the pin's own supply (negative: stayed below).
     pub over_supply_volts: f64,
-    /// Peak current and total charge forced through the input clamps.
+    /// Largest current the pin itself drove, either way.
+    pub drive_amps: f64,
+    /// Peak current and total charge forced through the pin's protection.
     pub clamp_amps: f64,
     pub clamp_coulombs: f64,
+    /// Largest current through the protection that lasted, averaged over 1 ms.
+    pub clamp_sustained_amps: f64,
+    /// How often the voltage left the guaranteed level, below `vih` while the
+    /// input read high or above `vil` while it read low, and came back without the
+    /// input switching.
+    pub doubtful: u64,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -116,6 +125,17 @@ pub struct NetStress {
     pub final_volts: f64,
     /// Logic transitions seen by the first input on the net.
     pub edges: u64,
+    /// Slowest edges, 30 % to 70 % of the swing. 0 without a complete one.
+    pub rise_seconds: f64,
+    pub fall_seconds: f64,
+    /// Levels between edges at their worst: the lowest high, the highest low.
+    pub lowest_high: Option<f64>,
+    pub highest_low: Option<f64>,
+    /// For a supply net: when it last came within 5 % of its nominal voltage, and
+    /// its extremes since.
+    pub settled_at: Option<f64>,
+    pub settled_min_volts: f64,
+    pub settled_max_volts: f64,
 }
 
 /// Picture on a display.
@@ -195,7 +215,7 @@ pub struct RailDrop {
     pub amps_per_mm: f64,
 }
 
-/// Edge quality of a digital net, measured in simulation.
+/// Edge quality of a digital net, measured in simulation, 30 % to 70 %.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct EdgeReport {
     pub net: NetId,
@@ -222,39 +242,46 @@ pub struct EmissionReport {
 // ---------------------------------------------------------------------------
 // fab
 
+/// What it takes to build `quantity` devices at the reference factory.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CostReport {
     pub quantity: u32,
     pub lines: Vec<BomLine>,
-    /// Material per device.
+    /// Parts for one device, smallest orders included.
     pub parts_usd: f64,
-    /// Everything that is not a part, per device: board, assembly, enclosure.
-    /// Estimates carry their basis in `basis`.
+    /// Everything that is not a part, for one device: board, assembly, enclosure,
+    /// screws.
     pub extras: Vec<CostItem>,
+    /// One device, without shipping, customs and taxes.
     pub total_usd: f64,
     /// Oldest date among the prices used.
     pub as_of: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct BomLine {
-    /// Reference designators, natural order.
+    /// Reference designators, natural order. `U3-1` is the first accessory of U3.
     pub refdes: Vec<String>,
     pub value: Option<Quantity>,
     pub description: String,
+    /// Name of the land pattern; empty for an accessory.
     pub footprint: String,
-    pub maker: String,
-    pub mpn: String,
-    pub lcsc: Option<String>,
+    pub source: Sourcing,
     /// Pieces per device.
     pub count: u32,
+    /// Pieces to order for all devices, at least the smallest order.
+    pub buy: u32,
     pub unit_usd: Option<f64>,
+    /// Price of all `buy` pieces.
+    pub usd: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CostItem {
     pub what: String,
+    /// For one device.
     pub usd: f64,
+    /// How the number came about, and from which day it is.
     pub basis: String,
 }
 
@@ -271,12 +298,24 @@ pub struct Artifact {
 // ---------------------------------------------------------------------------
 // production test
 
-/// What the test jig does to every finished board. Runs unchanged against the
-/// simulated device, which is how its fault coverage is measured.
+/// What the test jig does to every finished board. The same plan runs against the
+/// simulated device, which is how its fault coverage is measured; see "Production
+/// test" in docs/ARCHITECTURE.md.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct TestPlan {
     pub probes: Vec<Probe>,
+    pub serial: Option<SerialPort>,
     pub steps: Vec<TestStep>,
+}
+
+/// Where the jig listens to and talks to the firmware, from `Power` on.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SerialPort {
+    /// Net on which the board sends.
+    pub tx: NetId,
+    /// Net on which the board receives.
+    pub rx: NetId,
+    pub baud: u32,
 }
 
 /// A spring contact. `P1`, `P2`.. on the jig.
@@ -299,18 +338,22 @@ pub struct TestStep {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "do", rename_all = "snake_case")]
 pub enum TestAction {
-    /// Resistance between two nets with the board unpowered.
+    /// Resistance between two nets of the unpowered board: `to` is held at 0 V,
+    /// `from` is fed from 0.2 V behind 1 kOhm, too little for any junction.
     MeasureOhms { from: NetId, to: NetId, min: f64, max: f64 },
-    Power { volts: f64, limit_amps: f64 },
+    /// Feeds a net and ground, and stays on. Fails when it needs more current.
+    Power { net: NetId, volts: f64, limit_amps: f64 },
     MeasureVolts { net: NetId, min: f64, max: f64 },
     MeasureSupplyAmps { min: f64, max: f64 },
-    /// Writes the firmware image through the programming probe.
-    Flash { image: String, sha256: String },
+    /// Writes the firmware image through the programming probe. Until then the
+    /// chip is blank.
+    Flash { net: NetId, image: String, sha256: String },
     /// Waits for text on the board's serial port.
     Expect { text: String, within_seconds: f64 },
     Send { text: String },
-    /// Asks the operator to do or confirm something no probe can see.
-    Operator { prompt: String },
+    /// Asks the operator to do or confirm what no probe can: what the simulated
+    /// operator does and sees, times counted from the start of the step.
+    Operator { prompt: String, acts: Vec<(f64, Action)>, sees: Vec<Expectation>, seconds: f64 },
 }
 
 // ---------------------------------------------------------------------------
@@ -325,13 +368,13 @@ pub enum Verdict {
     Recovered,
     /// Needs a person: power cycle, reflash.
     Stuck,
-    /// A part was driven beyond its absolute maximum.
+    /// Something was driven beyond what its datasheet says it survives.
     Damaged,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AttackResult {
-    /// `esd +8kV on usb.j shell`
+    /// `esd +8kV on link.P2`
     pub name: String,
     /// `reverse-polarity`, `esd`, `ripple`, `temperature`, `bus`, `power-loss`..
     pub category: String,

@@ -91,21 +91,30 @@ fn part(s: &mut String, p: &PartInfo) {
         let _ = writeln!(s, "  body {w} x {h} x {z} mm");
     }
     if !p.source.mpn.is_empty() {
-        let price = |n| p.source.unit_price(n).map_or("?".into(), |v| format!("{v:.3}"));
-        let lcsc = p.source.lcsc.as_deref().map(|l| format!(", LCSC {l}")).unwrap_or_default();
-        let _ = writeln!(
-            s,
-            "  {} {}{lcsc}: {} USD each, {} USD from 100 ({})",
-            p.source.maker,
-            p.source.mpn,
-            price(1),
-            price(100),
-            p.source.as_of.as_deref().unwrap_or("undated"),
-        );
+        let _ = writeln!(s, "  {}", product(&p.source));
+        let line = [(p.source.by_hand, "soldered by hand, not by the assembly line"), (p.source.standard_only, "needs the dearer assembly line")];
+        for (_, what) in line.iter().filter(|(is, _)| *is) {
+            let _ = writeln!(s, "  {what}");
+        }
         if let Some(u) = &p.source.datasheet {
             let _ = writeln!(s, "  {u}");
         }
     }
+    for a in &d.accessories {
+        let _ = writeln!(s, "  bought along: {} x {}, {}", a.count, a.brief, product(&a.source));
+    }
+}
+
+/// `Sensirion SHT40-AD1B-R2, LCSC C2909890: 1.650 USD each, 1.170 USD from 100 (2026-12-23)`
+fn product(s: &Sourcing) -> String {
+    let price = |n| s.unit_price(n).map_or("?".into(), |v| format!("{v:.3}"));
+    let lcsc = s.lcsc.as_deref().map(|l| format!(", LCSC {l}")).unwrap_or_default();
+    let least = match s.buy(1) {
+        1 => String::new(),
+        n => format!(", at least {n}"),
+    };
+    let as_of = s.as_of.as_deref().unwrap_or("undated");
+    format!("{} {}{lcsc}: {} USD each{least}, {} USD from 100 ({as_of})", s.maker, s.mpn, price(1), price(100))
 }
 
 fn params(s: &mut String, list: &[ParamInfo]) {

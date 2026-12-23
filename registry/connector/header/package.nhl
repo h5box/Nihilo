@@ -11,6 +11,7 @@ part Header4 {
     rating { amps 3A; volts 250V; ambient -40C..105C }
     source {
         maker "XFCN"; mpn "PZ254V-11-04P"; lcsc "C2691448"
+        cpl 270deg
         price 0.0261USD from 20; price 0.0199USD from 200; price 0.0157USD from 1000
         price 0.0137USD from 2000; price 0.0129USD from 10000; price 0.0123USD from 20000
         as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3b85a1cdf6ed945f2e278f00c1e42442.pdf"
@@ -24,9 +25,8 @@ part Header4 {
         pad 4 tht circle 1.7mm x 1.7mm at 0mm -3.81mm drill 1.1mm
         courtyard 3.6mm x 11.2mm
         pin1 -1.6mm 5mm
-        cpl-rotation 270deg
     }
-    body 2.5mm x 10.16mm x 8.6mm color "#1a1a1a"
+    body 2.5mm x 10.16mm x 8.6mm leads 3mm color "#1a1a1a"
     // The pins reach through the lid.
     opening window 3.2mm x 10.8mm at 0mm 0mm 8.6mm
 }

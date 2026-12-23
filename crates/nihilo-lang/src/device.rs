@@ -3,34 +3,34 @@
 use crate::elab::{Elab, PartBuild};
 use crate::parser::{Arg, Node as Syntax, Value};
 use crate::partdef::{ParamValue, same};
-use crate::read::{Args, each_node, quantity, range, unknown, wrong};
+use crate::read::{Args, Words, each_node, quantity, range, unknown, wrong};
 use crate::scenario::{find_net, find_part};
 use nihilo_ir::*;
-use std::collections::BTreeMap;
 
 const BOARD_WORDS: &[&str] =
-    &["size", "corner", "thickness", "layers", "copper", "color", "screws", "hole", "rules", "place", "test-points"];
+    &["size", "corner", "thickness", "layers", "copper", "color", "finish", "screws", "hole", "rules", "place", "text", "test-points"];
 
-/// Clearance hole and head keep-out for ISO 7380 / DIN 912 screws.
-fn screw(name: &str) -> Option<(f64, f64)> {
-    Some(match name {
-        "M2" => (2.2, 4.4),
-        "M2.5" => (2.7, 5.4),
-        "M3" => (3.2, 6.4),
-        _ => return None,
-    })
+const FINISHES: &Words<Finish> = &[("hasl", Finish::Hasl), ("leaded-hasl", Finish::LeadedHasl), ("enig", Finish::Enig)];
+
+/// `"M2.5"`: thread, clearance hole and room for the head of an ISO 7380 or
+/// DIN 912 screw.
+fn screw(a: &mut Args) -> Result<BoardHole, Diag> {
+    let arg = a.next("a screw size in quotes")?;
+    let (thread_mm, drill_mm, keepout_mm) = match arg.str() {
+        Some("M2") => (2.0, 2.2, 4.4),
+        Some("M2.5") => (2.5, 2.7, 5.4),
+        Some("M3") => (3.0, 3.2, 6.4),
+        _ => return Err(wrong(arg, "\"M2\", \"M2.5\" or \"M3\"")),
+    };
+    Ok(BoardHole { x_mm: 0.0, y_mm: 0.0, thread_mm, drill_mm, keepout_mm })
 }
 
 pub fn board_statement(n: &Syntax, b: &mut BoardSpec, diags: &mut Diags) -> Result<(), Diag> {
     let mut a = Args::new(n);
     match n.head.text.as_str() {
-        "size" => {
-            b.width_mm = a.mm()?;
-            a.eat_x();
-            b.height_mm = a.mm()?;
-        }
-        "corner" => b.corner_mm = a.mm()?,
-        "thickness" => b.thickness_mm = a.mm()?,
+        "size" => (b.width_mm, b.height_mm) = a.size2()?,
+        "corner" => b.corner_mm = a.gap()?,
+        "thickness" => b.thickness_mm = a.size()?,
         "layers" => {
             let arg = a.next("a layer count")?;
             match arg.num() {
@@ -38,48 +38,67 @@ pub fn board_statement(n: &Syntax, b: &mut BoardSpec, diags: &mut Diags) -> Resu
                 _ => return Err(wrong(arg, "2 (the only stack-up supported so far)")),
             }
         }
-        "copper" => b.copper_um = a.quantity(Unit::Metre)? * 1e6,
-        "color" => b.color = a.word("a solder-mask colour")?.into(),
+        "copper" => b.copper_um = a.positive(Unit::Metre)? * 1e6,
+        "color" => {
+            let words: Vec<(&'static str, &'static str)> = MASK_COLORS.iter().map(|c| (*c, *c)).collect();
+            b.color = a.one_of("a solder-mask colour", &words)?.into();
+        }
+        "finish" => b.finish = a.one_of("a finish", FINISHES)?,
         // screws "M2.5" inset 3.5mm: one in every corner
         "screws" => {
-            let arg = a.next("a screw size in quotes")?;
-            let (drill_mm, keepout_mm) =
-                arg.str().and_then(screw).ok_or_else(|| wrong(arg, "\"M2\", \"M2.5\" or \"M3\""))?;
+            let hole = screw(&mut a)?;
             a.eat("inset");
-            let d = a.mm()?;
+            let d = a.size()?;
             // `size` may come later, so remember the inset as negative corners.
             for (sx, sy) in [(1.0, 1.0), (-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0)] {
-                b.holes.push(BoardHole { x_mm: sx * d, y_mm: sy * d, drill_mm, keepout_mm });
+                b.holes.push(BoardHole { x_mm: sx * d, y_mm: sy * d, ..hole });
             }
         }
         "hole" => {
-            let arg = a.next("a screw size in quotes")?;
-            let (drill_mm, keepout_mm) =
-                arg.str().and_then(screw).ok_or_else(|| wrong(arg, "\"M2\", \"M2.5\" or \"M3\""))?;
+            let hole = screw(&mut a)?;
             a.eat("at");
-            b.holes.push(BoardHole { x_mm: a.mm()?, y_mm: a.mm()?, drill_mm, keepout_mm });
+            b.holes.push(BoardHole { x_mm: a.size()?, y_mm: a.size()?, ..hole });
         }
         "rules" => {
-            const WORDS: &[&str] = &["track", "power-track", "clearance", "via", "edge", "silk-text"];
+            const WORDS: &[&str] = &[
+                "track",
+                "power-track",
+                "clearance",
+                "via",
+                "edge",
+                "hole-to-hole",
+                "hole-clearance",
+                "mask-margin",
+                "silk-width",
+                "silk-text",
+            ];
+            let rules = &mut b.rules;
             each_node(n.block.as_deref().unwrap_or(&[]), "`rules`", WORDS, diags, |r, _, _| {
                 let mut a = Args::new(r);
                 match r.head.text.as_str() {
-                    "track" => b.rules.track_mm = a.mm()?,
-                    "power-track" => b.rules.power_track_mm = a.mm()?,
-                    "clearance" => b.rules.clearance_mm = a.mm()?,
+                    "track" => rules.track_mm = a.size()?,
+                    "power-track" => rules.power_track_mm = a.size()?,
+                    "clearance" => rules.clearance_mm = a.size()?,
                     // via 0.6mm drill 0.3mm
                     "via" => {
-                        b.rules.via_mm = a.mm()?;
+                        rules.via_mm = a.size()?;
                         a.eat("drill");
-                        b.rules.via_drill_mm = a.mm()?;
+                        rules.via_drill_mm = a.size()?;
                     }
-                    "edge" => b.rules.edge_mm = a.mm()?,
-                    "silk-text" => b.rules.silk_text_mm = a.mm()?,
+                    "edge" => rules.edge_mm = a.size()?,
+                    "hole-to-hole" => rules.hole_to_hole_mm = a.size()?,
+                    "hole-clearance" => rules.hole_clearance_mm = a.size()?,
+                    "mask-margin" => rules.mask_margin_mm = a.gap()?,
+                    "silk-width" => rules.silk_width_mm = a.size()?,
+                    "silk-text" => rules.silk_text_mm = a.size()?,
                     _ => return Ok(false),
                 }
                 a.done()?;
                 Ok(true)
             });
+            if rules.via_drill_mm >= rules.via_mm {
+                return Err(Diag::error("E021", "a via needs copper around its hole").at(&n.head.span).help("for example `via 0.6mm drill 0.3mm`"));
+            }
         }
         _ => return Err(unknown(&n.head, "`board`", BOARD_WORDS)),
     }
@@ -116,11 +135,11 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                 each_node(&block, "`enclosure`", WORDS, &mut diags, |n, _, _| {
                     let mut a = Args::new(n);
                     match n.head.text.as_str() {
-                        "wall" => s.wall_mm = a.mm()?,
-                        "gap" => s.gap_mm = a.mm()?,
-                        "below" => s.below_mm = a.mm()?,
-                        "above" => s.above_mm = a.mm()?,
-                        "corner" => s.corner_mm = a.mm()?,
+                        "wall" => s.wall_mm = a.size()?,
+                        "gap" => s.gap_mm = a.gap()?,
+                        "below" => s.below_mm = a.gap()?,
+                        "above" => s.above_mm = a.gap()?,
+                        "corner" => s.corner_mm = a.gap()?,
                         "material" => s.material = a.string("a material in quotes")?.into(),
                         "color" => s.color = a.string("a colour such as \"#202020\"")?.into(),
                         _ => return Ok(false),
@@ -136,16 +155,20 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                 each_node(&block, "`limits`", WORDS, &mut diags, |n, _, _| {
                     let mut a = Args::new(n);
                     match n.head.text.as_str() {
-                        "quantity" => l.quantity = a.count("a number of pieces")?.max(1),
-                        "cost" => l.cost_usd = Some(a.quantity(Unit::Usd)?),
-                        "ambient" => l.ambient_c = a.range(Unit::Celsius)?,
-                        "supply-current" => l.supply_amps = Some(a.quantity(Unit::Ampere)?),
+                        "quantity" => l.quantity = a.some("a number of pieces")?,
+                        "cost" => l.cost_usd = Some(a.positive(Unit::Usd)?),
+                        "ambient" => {
+                            let arg = a.next("a range of temperatures")?;
+                            l.ambient_c = range(arg, Unit::Celsius)?;
+                            if !l.ambient_c.min.is_finite() || !l.ambient_c.max.is_finite() {
+                                return Err(wrong(arg, "a range with both ends, such as -10C..50C"));
+                            }
+                        }
+                        "supply-current" => l.supply_amps = Some(a.positive(Unit::Ampere)?),
                         "size" => {
-                            let x = a.mm()?;
-                            a.eat_x();
-                            let y = a.mm()?;
-                            a.eat_x();
-                            l.size_mm = Some((x, y, a.mm()?));
+                            let (x, y) = a.size2()?;
+                            a.eat("x");
+                            l.size_mm = Some((x, y, a.size()?));
                         }
                         "board-temperature" => l.board_c = Some(a.quantity(Unit::Celsius)?),
                         _ => return Ok(false),
@@ -159,7 +182,13 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                 const WORDS: &[&str] = &["vary", "minimize", "maximize", "require"];
                 each_node(&block, "`evolve`", WORDS, &mut diags, |n, span, _| {
                     match n.head.text.as_str() {
-                        "vary" => space.vars.push(vary(n, span, d, &e.parts)?),
+                        "vary" => {
+                            let v = vary(n, span, d, &e.parts)?;
+                            if d.search.vars.iter().chain(&space.vars).any(|x| x.part == v.part) {
+                                return Err(Diag::error("E041", format!("{} is varied twice", d.parts[v.part].path)).at(span));
+                            }
+                            space.vars.push(v);
+                        }
                         "minimize" | "maximize" => {
                             let mut a = Args::new(n);
                             let metric = metric(&mut a, d)?;
@@ -185,7 +214,8 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                     }
                     Ok(true)
                 });
-                d.search = space;
+                d.search.vars.extend(space.vars);
+                d.search.goals.extend(space.goals);
             }
             _ => unreachable!("only these are deferred"),
         }
@@ -204,48 +234,41 @@ fn vary(n: &Syntax, span: &Span, d: &Design, builds: &[PartBuild]) -> Result<Sea
     let build = builds.iter().find(|b| b.path == d.parts[part].path).expect("every design part was built");
     let t = &build.template;
     let unit = t.params.first().and_then(|p| p.unit);
-    let (Some(unit), false) = (unit, t.catalog.is_empty()) else {
+    let (Some(unit), false) = (unit, t.catalog.rows.is_empty()) else {
         return Err(Diag::error("E080", format!("{} has no catalog of values to choose from", t.def.name)).at(&arg.span));
     };
+    let principal = t.params[0].name.clone();
+    // Whatever else the circuit asks of the part, e.g. its voltage, stays.
+    let choose = |v: f64| {
+        let mut given = build.given.clone();
+        given.insert(principal.clone(), ParamValue::Num(Quantity::new(v, unit)));
+        let r = t.resolve_values(given, span, &build.minimums)?;
+        Ok(SearchChoice { value: Quantity::new(v, unit), source: r.source, footprint: r.footprint, elements: r.elements })
+    };
     let stocked = t.values();
-    let wanted: Vec<f64> = match &domain.value {
+    let mut choices: Vec<SearchChoice> = Vec::new();
+    match &domain.value {
         Value::Range(..) => {
             let r = range(domain, unit)?;
-            stocked.iter().copied().filter(|v| r.contains(*v)).collect()
+            choices.extend(stocked.iter().filter(|v| r.contains(**v)).filter_map(|v| choose(*v).ok()));
         }
+        // A value asked for by name has to be there.
         Value::List(items) => {
-            let mut out = Vec::new();
             for i in items {
                 let v = quantity(i, unit)?;
                 if !stocked.iter().any(|s| same(*s, v)) {
                     return Err(Diag::error("E032", format!("{} is not in the catalog", format_si(v, unit))).at(&i.span));
                 }
-                out.push(v);
+                let choice = choose(v).map_err(|mut e: Diag| {
+                    e.span = Some(i.span.clone());
+                    e
+                })?;
+                if !choices.contains(&choice) {
+                    choices.push(choice);
+                }
             }
-            out
         }
         _ => return Err(wrong(domain, "a range or a list")),
-    };
-    let principal = t.params[0].name.clone();
-    let mut choices = Vec::new();
-    for v in wanted {
-        let mut given = build.given.clone();
-        given.insert(principal.clone(), ParamValue::Num(Quantity::new(v, unit)));
-        // Keep every other requirement the part already meets, e.g. voltage.
-        let minimums: BTreeMap<String, f64> = t
-            .params
-            .iter()
-            .filter(|p| p.at_least)
-            .filter_map(|p| Some((p.name.clone(), d.parts[part].params.get(&p.name)?.value)))
-            .collect();
-        if let Ok(r) = t.resolve_values(given, span, &minimums) {
-            choices.push(SearchChoice {
-                value: Quantity::new(v, unit),
-                source: r.source,
-                footprint: r.footprint,
-                elements: r.elements,
-            });
-        }
     }
     if choices.len() < 2 {
         return Err(Diag::error("E080", "fewer than two stocked values in this range, so there is nothing to vary").at(&domain.span));

@@ -13,13 +13,13 @@ part Res {
     through A B
     model { resistor r A B ohms value }
     rating { watts 100mW; volts 75V; ambient -55C..155C }
-    source { datasheet "https://datasheet.lcsc.com/datasheet/pdf/f42da6c80a0747bae77c2f98f4e46d1d.pdf" }
+    source { cpl 0deg; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f42da6c80a0747bae77c2f98f4e46d1d.pdf" }
 
     footprint "0603" {
         pad 1 rect 0.65mm x 0.8mm at -0.75mm 0mm
         pad 2 rect 0.65mm x 0.8mm at 0.75mm 0mm
     }
-    body 1.6mm x 0.8mm x 0.45mm color "#1c1c20"
+    body 1.6mm x 0.8mm x 0.55mm color "#1c1c20"
 }
 
 part Cap {
@@ -36,6 +36,7 @@ part Cap {
     through A B
     model { capacitor c A B farads value esr esr v_half half }
     rating { ambient -55C..85C }
+    source { cpl 0deg }
 
     footprint "0603" {
         pad 1 rect 0.76mm x 0.85mm at -0.72mm 0mm
@@ -44,8 +45,9 @@ part Cap {
     footprint "0805" {
         pad 1 rect 0.96mm x 1.4mm at -0.92mm 0mm
         pad 2 rect 0.96mm x 1.4mm at 0.92mm 0mm
+        body 2mm x 1.25mm x 1.45mm color "#b59a74"
     }
-    body 1.6mm x 0.8mm x 0.8mm color "#b59a74"
+    body 1.6mm x 0.8mm x 0.9mm color "#b59a74"
 }
 
 part TestPoint {
