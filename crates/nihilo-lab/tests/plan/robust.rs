@@ -5,12 +5,20 @@ use crate::common::*;
 use crate::watched;
 use nihilo_ir::*;
 use nihilo_lab::{coverage, sheet, test_plan};
+use nihilo_lang::compile;
 use nihilo_native::build_firmware;
 use std::process::Command;
 
-/// Plan and coverage of the sensor node without the contacts on these nets.
+/// Plan and coverage of the sensor node without the contacts on these nets. The plug,
+/// which touches all supplies, goes with any of them; ground has a test point as well.
 fn without(nets: &[&str]) -> (Design, TestPlan, Coverage) {
-    let (p, d) = device("node");
+    let (mut p, _) = device("node");
+    let file = p.manifest.device.hardware.clone();
+    let text = std::fs::read_to_string(p.root.join(&file)).unwrap();
+    let plug = "    plug: Header4\n";
+    assert!(text.contains(plug));
+    p.overlay.insert(file, text.replace(plug, &format!("{plug}    tg: TestPoint\n    tg.P -- GND\n")));
+    let d = compile(&p).design.unwrap();
     let f = build_firmware(&p, &d).unwrap();
     let mut l = rows(&d);
     let contact = |p: &Placement| {
@@ -58,9 +66,10 @@ fn nothing_reaches_ground() {
 #[test]
 fn a_supply_without_a_contact() {
     let (_, plan, c) = without(&["V3V3"]);
-    assert!(codes(&plan).contains(&"Q002"), "{:?}", plan.notes);
-    assert!(does(&plan).iter().all(|k| ["ohms", "farads"].contains(k)), "{:?}", does(&plan));
-    assert!(!plan.steps.is_empty() && c.share() > 0.0 && c.share() < 0.7, "{}", c.share());
+    assert!(codes(&plan).contains(&"Q002") && !codes(&plan).contains(&"Q001"), "{:?}", plan.notes);
+    let does = does(&plan);
+    assert!(!does.is_empty() && does.iter().all(|k| ["ohms", "farads", "operator"].contains(k)), "{does:?}");
+    assert!(c.share() > 0.0 && c.share() < 0.7, "{}", c.share());
 }
 
 #[test]
