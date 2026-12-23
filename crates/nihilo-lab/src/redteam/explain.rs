@@ -213,7 +213,7 @@ fn clamp_limit(d: &Design, o: &Overload) -> Option<f64> {
 fn cure(facts: &Facts, a: &Attack, o: &Overload) -> String {
     let d = facts.d;
     match (&a.cause, o.what) {
-        (Cause::Spark { contact, net }, _) => {
+        (Cause::Spark { contact, net, .. }, _) => {
             // A clamp for supplies would be 1200 pF on a signal.
             let clamp = if rails(d).any(|(rail, ..)| rail == *net) { "diode/smf5v0a" } else { "diode/esd5z5v0" };
             format!(
