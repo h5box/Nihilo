@@ -562,6 +562,15 @@ fn stories_out_of_order() {
     assert_eq!(says(begin(&[0, 5, 5], &[(5, 5), (0, 9)])), (0, String::new()));
     assert_eq!(says(begin(&[6, 5], &[])), (2, "steps that are not in the order of time".into()));
     assert_eq!(says(begin(&[], &[(6, 5)])), (2, "a window that ends before it begins".into()));
+    // Beyond all clocks: a step, a window, the scenario, a run.
+    let far = u64::MAX / 4 + 1;
+    let beyond = || (2, "a time that no clock will show".to_string());
+    assert_eq!(says(begin(&[far], &[])), beyond());
+    assert_eq!(says(begin(&[], &[(0, far)])), beyond());
+    let mut long = begin(&[], &[]);
+    long[..8].copy_from_slice(&far.to_ne_bytes());
+    assert_eq!(says(long), beyond());
+    assert_eq!(raw.ask(1, &u64::MAX.to_ne_bytes()).unwrap(), (2, 0, beyond().1.into_bytes()));
     assert_eq!(raw.ask(1, &1_000_000u64.to_ne_bytes()).unwrap(), (0, 1_000_000, vec![]));
 }
 

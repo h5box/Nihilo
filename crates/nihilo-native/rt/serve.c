@@ -368,6 +368,11 @@ static bool get_nodes(reader *r, int *first, int *last) {
     return true;
 }
 
+/* So that sums of two such times are times, and none is NH_NEVER. */
+static bool thinkable(nh_time t) {
+    return t <= NH_NEVER / 4 ? true : refuse("a time that no clock will show");
+}
+
 static bool in_range(const char *what, int index, int count) {
     return index >= 0 && index < count ? true : refuse("there is no %s %d", what, index);
 }
@@ -419,7 +424,7 @@ static bool start(reader *r) {
 
 static bool run(reader *r) {
     nh_time until = get_u64(r);
-    if (!complete(r)) {
+    if (!complete(r) || !thinkable(until)) {
         return false;
     }
     if (until < nh_device_at(0)->now) {
@@ -440,8 +445,11 @@ static bool get_step(reader *r, nh_step *s, const uint8_t **text) {
     if (r->bad || !*text) {
         return refuse("a step of the wrong length");
     }
-    if (!isfinite(s->value) || s->span > NH_NEVER / 4) {
+    if (!isfinite(s->value)) {
         return refuse("a value that is not a number");
+    }
+    if (!thinkable(s->span)) {
+        return false;
     }
     switch (s->act) {
     case NH_SET:
@@ -489,10 +497,10 @@ static bool get_steps(reader *r, nh_time origin) {
             return false;
         }
         nh_time at = get_u64(r);
-        if (!get_step(r, &s, &text)) {
+        if (!get_step(r, &s, &text) || !thinkable(at)) {
             return false;
         }
-        if (at < before || at > NH_NEVER / 4) {
+        if (at < before) {
             return refuse("steps that are not in the order of time");
         }
         before = at;
@@ -543,8 +551,11 @@ static bool get_checks(reader *r, nh_time origin) {
         if (r->bad || !text || !sensible(&k)) {
             return *refusal ? false : refuse("an expectation of the wrong length");
         }
-        if (from > to || to > NH_NEVER / 4) {
+        if (from > to) {
             return refuse("a window that ends before it begins");
+        }
+        if (!thinkable(to)) {
+            return false;
         }
         if (k.kind == NH_LIT) {
             k.a = INFINITY;
@@ -577,6 +588,9 @@ static bool begin(reader *r) {
     nh_time length = get_u64(r), origin = nh_device_at(0)->now;
     double ambient = get_f64(r);
     nh_time look_every = get_u64(r);
+    if (!thinkable(length)) {
+        return false;
+    }
     for (int i = 0; i < nh_nodes; i++) {
         nh_clear_story(nh_device_at(i));
     }
