@@ -4319,8 +4319,13 @@ static bool rests_on(nh_circuit *c) {
     for (int p = d->at; p < d->at + d->nodes; p++)
         if (!(fabs(y_of(c)[p] - x_of(c)[p]) <= c->band))
             return false;
-    for (int i = 0; i < n; i++)
-        tap_of(c)[i].assumed = amps[i];
+    for (int i = 0; i < n; i++) {
+        tap_state *q = &tap_of(c)[i];
+        q->assumed = amps[i];
+        /* What came faster than the windows allow for has been taken into account. */
+        q->heap = 0;
+        q->heaped = q->empty = q->at;
+    }
     accept_readings(c, 0);
     return true;
 }
