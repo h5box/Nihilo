@@ -7,15 +7,19 @@ use nihilo_ir::ElementKind::*;
 use nihilo_ir::{PinKind, Range, Threshold};
 
 /// Numbers that look random and are the same every time (splitmix64).
-pub struct Dice(u64);
+pub struct Dice {
+    state: u64,
+    /// Every fourth decade() may be a thousand times outside of its range.
+    pub wild: bool,
+}
 
 impl Dice {
     pub fn new(seed: u64) -> Dice {
-        Dice(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15))
+        Dice { state: seed.wrapping_mul(0x9e37_79b9_7f4a_7c15), wild: false }
     }
     fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
-        let mut z = self.0;
+        self.state = self.state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = self.state;
         z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
         z ^ (z >> 31)
@@ -32,6 +36,7 @@ impl Dice {
     }
     /// Every decade is as likely as any other. Three digits.
     pub fn decade(&mut self, low: f64, high: f64) -> f64 {
+        let (low, high) = if self.wild && self.chance(0.25) { (low * 1e-3, high * 1e3) } else { (low, high) };
         let v = low * (high / low).powf(self.share());
         let unit = 10f64.powi(v.log10().floor() as i32 - 2);
         (v / unit).round() * unit
@@ -69,12 +74,13 @@ struct Maker {
 }
 
 /// From 1000 on with supplies that next to nothing holds, from 2000 on with one more
-/// that hangs behind one of them.
+/// that hangs behind one of them, from 3000 on with values that nobody would build.
 pub fn circuit(seed: u64) -> Case {
     let bulk = if seed < 1000 { (1e-6, 22e-6) } else { (20e-12, 1e-6) };
     let mut d = Dice::new(seed);
     let signals = &SIGNALS[..2 + d.below(6)];
     let seconds = d.decade(20e-6, 1e-3);
+    d.wild = seed >= 3000;
     let mut m = Maker { d, b: Bench::new(), s: Script::default(), signals, bulk, chain: seed >= 2000, seconds, made: 0 };
     m.supplies();
     if m.chain {

@@ -11,7 +11,7 @@ part Header4 {
     rating { amps 3A; volts 250V; ambient -40C..105C }
     source {
         maker "XFCN"; mpn "PZ254V-11-04P"; lcsc "C2691448"
-        cpl 270deg
+        cpl 270deg; look-for "its pins must lie on the holes, not beside them"
         price 0.0261USD from 20; price 0.0199USD from 200; price 0.0157USD from 1000
         price 0.0137USD from 2000; price 0.0129USD from 10000; price 0.0123USD from 20000
         as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3b85a1cdf6ed945f2e278f00c1e42442.pdf"

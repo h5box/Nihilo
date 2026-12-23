@@ -6,6 +6,7 @@ use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
 use nihilo_lab::Watch;
 use nihilo_lang::{Project, closest};
+use nihilo_native::{Firmware, Image, build_firmware, build_with};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -52,6 +53,16 @@ impl Sound {
         }
         Outcome { diags, sources, ..Outcome::default() }
     }
+}
+
+/// Firmware and simulator. What the compiler warns of goes to `found`.
+pub fn built(s: &Sound, found: &mut Diags) -> Result<(Option<Firmware>, Image), Diags> {
+    let firmware = build_firmware(&s.project, &s.design)?;
+    if let Some(f) = &firmware {
+        found.extend(f.warnings.clone());
+    }
+    let image = build_with(&s.project, &s.design, firmware.as_ref())?;
+    Ok((firmware, image))
 }
 
 /// The layout of the device; from the cache when nothing it depends on changed.

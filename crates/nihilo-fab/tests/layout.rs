@@ -96,6 +96,21 @@ fn lights_of_a_chain_stand_in_a_row() {
     assert!(lights.windows(2).all(straight), "from one to the next: {lights:?}");
 }
 
+#[test]
+fn cables_come_to_the_edge() {
+    for name in ["bare", "thermometer"] {
+        let d = device(name);
+        let l = laid_out(name, &d, 2);
+        for p in l.placements.iter().filter(|p| d.def(p.part).class == PartClass::Connector) {
+            let b = place::rect(p, &d.footprint(p.part).courtyard).bounds();
+            // How far all of it is from the closest edge, with its longer side along it.
+            let far = [b.max.0, d.board.width_mm - b.min.0, b.max.1, d.board.height_mm - b.min.1];
+            let (deep, short) = (far.into_iter().fold(f64::INFINITY, f64::min), (b.max.0 - b.min.0).min(b.max.1 - b.min.1));
+            assert!(deep < short + 1.0, "{name}: {}", d.parts[p.part].path);
+        }
+    }
+}
+
 /// A device with this board, `more` being lines of its board block.
 fn on_board(r: Recipe, size: (f64, f64), more: &'static str) -> Design {
     design_of(&Recipe { board: more, ..r }.source(size))

@@ -7,11 +7,12 @@ impl Design {
     /// Everything that has to be bought to build `devices` devices, one line per
     /// orderable component. Test points are bare copper and not listed.
     pub fn bom(&self, devices: u32) -> Vec<BomLine> {
-        let mut lines: BTreeMap<(String, String, String), BomLine> = BTreeMap::new();
+        // The assembler buys what it fits, somebody else what is fitted by hand.
+        let mut lines: BTreeMap<(bool, String, String, String), BomLine> = BTreeMap::new();
         let mut add = |refdes: String, pieces: u32, line: BomLine| {
             // Without a part number, only equals in type and value are the same.
             let what = if line.source.mpn.is_empty() { format!("{} {:?}", line.description, line.value) } else { String::new() };
-            let l = lines.entry((line.source.maker.clone(), line.source.mpn.clone(), what)).or_insert(line);
+            let l = lines.entry((line.source.by_hand, line.source.maker.clone(), line.source.mpn.clone(), what)).or_insert(line);
             l.refdes.push(refdes);
             l.count += pieces;
         };

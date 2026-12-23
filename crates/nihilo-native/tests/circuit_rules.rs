@@ -25,9 +25,10 @@ mod spice;
 use bench::*;
 use device::*;
 use nihilo_ir::ElementKind::*;
-use nihilo_ir::{Node, PinDef, PinKind, PinRef, Threshold};
+use nihilo_ir::{Interface, Node, PinDef, PinFunction, PinKind, PinRef, Threshold};
 use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
 use script::*;
+use std::collections::BTreeMap;
 
 const BOTH: [&str; 2] = ["fast", "exact"];
 
@@ -163,7 +164,18 @@ fn levels_of_a_signal() {
         }
         b.resistor("low", "IN", "GND", 1e3);
         b.element("c", Capacitor, &["IN", "GND"], &[("farads", 1e-9), ("esr", esr)]);
-        b.chip("u", None, 0.0, 0.0, &[(input("P"), Some("IN"))]);
+        let u = b.chip("u", None, 0.0, 0.0, &[(input("P"), Some("IN")), (input("MEASURES"), Some("IN"))]);
+        b.design.functions.push(PinFunction {
+            part: u,
+            label: "level".into(),
+            interface: Interface::Adc,
+            pins: vec![("in".into(), 1)],
+            peripheral: String::new(),
+            channel: None,
+            remap: BTreeMap::new(),
+            attrs: BTreeMap::new(),
+            origin: None,
+        });
         let d = Device::of(&b);
         let (high, weak, volts) = (d.param("high.e.closed"), d.param("weak.e.closed"), d.param("host.e.volts"));
         let mut s = Script::default();
@@ -184,6 +196,47 @@ fn levels_of_a_signal() {
             close("lowest high", n.lowest_high, 2.5, share);
             near("highest low", n.highest_low, 0.0, 1e-3);
             assert_eq!(p.doubtful, 3.0, "{way} {fidelity}");
+            assert_eq!(run.pin(d.pin("u.MEASURES")).doubtful, 0.0, "{way} {fidelity}");
+        }
+    }
+}
+
+/// On its way up a supply takes its signals along; what they do then says nothing
+/// about their drivers.
+#[test]
+fn levels_while_a_supply_comes_up() {
+    for (way, esr) in WAYS {
+        let mut b = Bench::new();
+        b.supply("V3V3", 3.3);
+        b.source("host", "V3V3", 2.4, 0.01);
+        b.capacitor("bulk", "V3V3", "GND", 1e-6);
+        b.source("hand", "IN", 1.2, 1e3);
+        b.element("c", Capacitor, &["IN", "GND"], &[("farads", 1e-9), ("esr", esr)]);
+        let pins = [
+            (pin("VDD", PinKind::PowerIn), Some("V3V3")),
+            (pin("VSS", PinKind::Ground), Some("GND")),
+            (io("P", PinKind::Input), Some("IN")),
+        ];
+        b.chip("u", Some("VDD"), 2.0, 1.8, &pins);
+        let d = Device::of(&b);
+        let (host, hand) = (d.param("host.e.volts"), d.param("hand.e.volts"));
+        let mut s = Script::default();
+        // Levels between 0.72 V and 1.68 V nobody guarantees, a slow edge, and a high
+        // that sags.
+        s.at(10e-6, at_once(hand, 0.9)).at(20e-6, ramp(hand, 2.4, 120e-6));
+        s.at(150e-6, at_once(hand, 1.5)).at(170e-6, at_once(hand, 2.4));
+        // Then the supply is there and all is well.
+        s.at(300e-6, at_once(host, 3.3)).at(300e-6, at_once(hand, 3.3));
+        s.at(400e-6, at_once(hand, 0.0)).at(450e-6, at_once(hand, 3.3));
+        for fidelity in BOTH {
+            let run = d.run(&measured(&s, 500e-6), &[fidelity]);
+            let n = run.net(d.net("IN"));
+            // A source that moves is solved in steps in both ways.
+            let share = share("solver", fidelity);
+            assert_eq!((n.rises, n.falls, run.pin(d.pin("u.P")).doubtful), (2.0, 1.0, 0.0), "{way} {fidelity}");
+            close("lowest high", n.lowest_high, 3.3, share);
+            near("highest low", n.highest_low, 0.0, 1e-3);
+            close("rise", n.rise, 1e3 * (1e-9 + 5e-12 + 2.0 * 2e-12) * (0.7f64 / 0.3).ln(), share);
         }
     }
 }
@@ -725,6 +778,38 @@ fn a_ramp_ends_where_it_should() {
     }
 }
 
+/// A supply behind 1 kilohm with 10 nF, and 100 uF from there to a net that a source of
+/// 1 V behind 100 ohms lifts: the supply goes up with it at once, because the large
+/// capacitor holds nothing against ground.
+#[test]
+fn a_supply_lifted_by_a_signal() {
+    let mut b = Bench::new();
+    b.supply("V3V3", 3.3);
+    b.source("weak", "V3V3", 3.3, 1e3);
+    b.capacitor("c", "V3V3", "GND", 10e-9);
+    b.capacitor("large", "V3V3", "OUT", 100e-6);
+    b.resistor("r", "OUT", "GND", 1e3);
+    let d = Device::of(&b);
+    let (v3v3, out) = (d.net("V3V3"), d.net("OUT"));
+    let mut s = Script::default();
+    s.at(4.0, Change::Inject(out, Injected::Source { volts: 1.0, ohms: 100.0 }));
+    // The source sees 500 ohms and 10 nF, and 2 pF for each pin on the two nets.
+    let (high, tau) = (1.0 / 1.2, 100.0 / 1.2 * 10.01e-9);
+    for (fidelity, band) in [("fast", 1e-3), ("exact", 0.1e-3)] {
+        let mut text = s.text();
+        for i in 1..50 {
+            text += &format!("{} volts {v3v3} {out}\n", ps(4.0 + i as f64 * 0.1e-6));
+        }
+        let run = d.run(&format!("{text}{} end\n", ps(4.0 + 5e-6)), &[fidelity]);
+        assert!(run.error().is_none());
+        for (i, (_, v)) in run.volts().iter().enumerate() {
+            let expected = high * (1.0 - (-(i as f64 + 1.0) * 0.1e-6 / tau).exp());
+            near(&format!("{fidelity}, supply after {}00 ns", i + 1), v[0] - 3.3, expected, 3.0 * band);
+            near(&format!("{fidelity}, signal after {}00 ns", i + 1), v[1], expected, 3.0 * band);
+        }
+    }
+}
+
 /// Ten thousand times 1 nF is charged from 3.3 V and emptied into ground: not a
 /// thousandth of the charge gets lost between the supply and the pin.
 #[test]
@@ -790,7 +875,9 @@ fn observed(c: &compare::Case, nets: usize) -> String {
 #[test]
 fn nothing_depends_on_who_looks() {
     let mut all = vec![("bus".into(), cases::bus()), ("buzzer".into(), cases::buzzer()), ("sentinel".into(), cases::sentinel())];
-    all.extend(random::seeds(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).into_iter().map(|seed| (format!("circuit {seed}"), random::circuit(seed))));
+    // From 1036 on with clusters that take their steps together with the supplies.
+    let seeds = random::seeds(&[0, 1, 2, 3, 4, 5, 1036, 1041, 2001, 2167]);
+    all.extend(seeds.into_iter().map(|seed| (format!("circuit {seed}"), random::circuit(seed))));
     for (name, c) in all {
         let d = Device::at(&c.bench, c.celsius);
         undisturbed(&name, &d, &observed(&c, d.numbers.net_count()));
@@ -821,6 +908,31 @@ fn survives(name: &str, b: &Bench, extra: &str) -> Run {
         last = Some(run);
     }
     last.unwrap()
+}
+
+/// Random circuits with values up to a thousand times away from what anybody would
+/// build still have a solution, and it is found in time. Or, in 3272, a chip that finds
+/// no rest. `NIHILO_SEEDS` chooses others.
+#[test]
+fn wild_circuits() {
+    let mut bad = Vec::new();
+    for seed in random::seeds(&[3000, 3001, 3002, 3003, 3004, 3005, 3272]) {
+        let c = random::circuit(seed);
+        let d = Device::at(&c.bench, c.celsius);
+        for fidelity in BOTH {
+            let text = format!("{}{1} stats\n{1} end\n", c.script.text(), ps(c.seconds));
+            let begun = std::time::Instant::now();
+            let said = match d.try_run(&text, &[fidelity]) {
+                Err(e) => e,
+                Ok(run) => run.error().unwrap_or("solved").to_string(),
+            };
+            println!("wild {seed} {fidelity} {:.0} ms: {said}", begun.elapsed().as_secs_f64() * 1e3);
+            if said != "solved" && !said.contains("goes on and off without end") {
+                bad.push(format!("{seed} {fidelity}: {said}"));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
 
 #[test]
@@ -949,6 +1061,36 @@ fn a_chip_that_starves_itself() {
         let period = 4e-12 * 1e3 * ((0.9f64 / 0.8).ln() + ((2.5f64 - 1.3) / (2.4 - 1.3)).ln());
         let ons = run.events().iter().filter(|e| e.power && e.index == u && e.high).count();
         close(&format!("{fidelity}: how often"), ons as f64, 1e-6 / period, 0.05);
+    }
+}
+
+/// No real part does that every few picoseconds. It would take for ever, so that is the
+/// end. The same goes for a regulator that takes away what enables it.
+#[test]
+fn parts_that_find_no_rest() {
+    let mut b = Bench::new();
+    b.supply("V", 3.3);
+    b.source("strong", "V", 3.3, 1.0);
+    let u = b.chip("u", Some("VDD"), 2.5, 2.4, &[(pin("VDD", PinKind::PowerIn), Some("V")), (pin("VSS", PinKind::Ground), Some("GND"))]);
+    let d = Device::of(&b);
+    let mut s = Script::default();
+    s.when_on(u, Change::Load(d.pin("u.VDD"), 2.0));
+    for fidelity in BOTH {
+        let run = d.run(&measured(&s, 1e-3), &[fidelity]);
+        let e = run.error().expect("it goes on and off all the time");
+        assert!(e.starts_with("u goes on and off without end") && e.contains("V keeps crossing 2.4 V and 2.5 V"), "{e}");
+    }
+
+    let mut b = Bench::new();
+    b.supply("V", 3.3).supply("OUT", 1.8);
+    b.source("strong", "V", 3.3, 1.0);
+    b.element("reg", Ldo, &["V", "OUT", "GND", "V"], &[("volts", 1.8), ("dropout_ohms", 0.1), ("limit", 2.0), ("en_volts", 2.5)]);
+    b.resistor("short", "OUT", "GND", 0.1);
+    let d = Device::of(&b);
+    for fidelity in BOTH {
+        let run = d.run(&measured(&Script::default(), 1e-3), &[fidelity]);
+        let e = run.error().expect("it goes on and off all the time");
+        assert!(e.starts_with("the regulator reg goes on and off without end") && e.contains("V keeps crossing 2.25 V and 2.5 V"), "{e}");
     }
 }
 

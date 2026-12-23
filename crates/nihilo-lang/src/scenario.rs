@@ -222,9 +222,9 @@ fn moment(a: &mut Args, duration: f64) -> Result<f64, Diag> {
     Ok(t)
 }
 
-/// Has a serial port, so it sends and receives text.
+/// Has a serial port and somebody behind it, who sends and receives text.
 fn talks(d: &Design, part: PartId) -> bool {
-    d.def(part).ports.iter().any(|p| p.interface == Interface::Uart)
+    d.def(part).behavior.is_some() && d.def(part).ports.iter().any(|p| p.interface == Interface::Uart)
 }
 
 fn setting(a: &mut Args, def: &StimulusDef) -> Result<f64, Diag> {

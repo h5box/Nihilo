@@ -23,15 +23,6 @@
  *  - at the target of a jump that was taken,
  *  - at the start of a translated block,
  *  - in front of every instruction that belongs to no translated block.
- *
- * Costs that the table in nh_cpu.h leaves open. An instruction that raises
- * ECALL, EBREAK, ILLEGAL or a MISALIGNED counts as one without access and
- * jump, a BAD_FETCH as one of 2 bytes; none of them is counted in `retired`.
- * On a chip without C, a jump to an address that is no multiple of 4 is a
- * BAD_FETCH of that address with pc still at the jump, and costs what the other
- * events cost.
- * Costs of an instruction that calls the SoC model are counted after the call,
- * with the wait states that are in force then.
  */
 #ifndef INTERP_H
 #define INTERP_H

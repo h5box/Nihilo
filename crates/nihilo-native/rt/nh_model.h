@@ -83,20 +83,24 @@ typedef struct nh_model {
      * bytes. The return value of start and write is the acknowledge.
      *
      * The runtime samples SDA when SCL rises and changes SDA 100 ns after SCL has
-     * fallen, both at this part's own pins. A repeated START ends the transfer
-     * before it without a stop. i2c_stop comes once per STOP, only to the target
-     * that was addressed. Address 0 is not acknowledged. When two rising edges of
-     * SCL are closer than 0.95 / `max` of the port, the runtime reports a fault in
-     * the name of this part. */
+     * fallen, both at this part's own pins. If SCL falls again before that, the
+     * later change takes the place of the earlier; START and STOP cancel it. A
+     * repeated START ends the transfer before it without a stop. i2c_stop comes
+     * once per STOP, only to the target that was addressed. Address 0 is not
+     * acknowledged. When SCL is faster than `max` of the port allows by more than
+     * 5 %, in two periods running after a START, the part that is addressed gets a
+     * fault in its name, whether it answers or not. */
     bool (*i2c_start)(nh_part *p, void *state, int port, bool read);
     bool (*i2c_write)(nh_part *p, void *state, int port, uint8_t byte);
     uint8_t (*i2c_read)(nh_part *p, void *state, int port);
     void (*i2c_stop)(nh_part *p, void *state, int port);
 
-    /* The outside world types into a terminal. */
+    /* The outside world types into a terminal. All bytes of a text come at the
+     * same moment; how fast they go on is up to the model. */
     void (*console)(nh_part *p, void *state, uint8_t byte);
 
-    /* What a person would see on this display now. */
+    /* What a person would see on this display now. The size may not change: it is
+     * asked for once at power-up, and a display that is off is black. */
     void (*frame)(nh_part *p, const void *state, nh_frame *out);
 } nh_model;
 
@@ -111,7 +115,7 @@ nh_time nh_now(const nh_part *p);
 void nh_wake_at(nh_part *p, nh_time t);
 
 /* Output stage of a digital pin, with the pin's own drive resistance to its
- * supply or to ground. An open-drain pin ignores NH_HIGH. */
+ * supply or to ground. An open-drain pin lets go at NH_HIGH as at NH_Z. */
 void nh_drive(nh_part *p, int pin, nh_out out);
 /* Internal pull resistor: NH_HIGH pulls up, NH_LOW pulls down. */
 void nh_pull(nh_part *p, int pin, nh_out pull);
@@ -129,6 +133,9 @@ void nh_load(nh_part *p, int pin, double amps);
 double nh_stimulus(nh_part *p, int index);
 double nh_param(nh_part *p, int index);
 double nh_ambient(nh_part *p);
+/* Which device of a chain this is, from 0. For what the factory writes into every
+ * chip differently; nothing on a board can know its place. */
+int nh_node(const nh_part *p);
 
 /* Change a parameter of one of this part's own circuit elements, e.g. close a
  * switch: nh_tune(p, ELEM_SW_CLOSED, 1). */

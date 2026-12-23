@@ -1,12 +1,12 @@
 //! The circuit against the referee, at every net and at many points in time.
 
 use crate::bench::Bench;
-use crate::device::{Device, Event, Run, ps};
-use crate::script::Script;
+use crate::device::{Device, Event, ps};
+use crate::script::{Change, Script};
 use crate::spice::{Trial, Waves, is_there, judge};
 use nihilo_ir::{PinRef, Threshold};
 use std::fmt::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub struct Case {
     pub bench: Bench,
@@ -84,9 +84,9 @@ impl Worst {
 pub struct Comparison {
     pub rows: Vec<Worst>,
     pub points: usize,
-    pub waves: Waves,
-    pub run: Run,
-    pub device: Device,
+    pub program: PathBuf,
+    /// How precise the referee had to be.
+    pub reltol: f64,
 }
 
 impl Comparison {
@@ -116,7 +116,7 @@ impl Comparison {
                 w.theirs
             );
         }
-        let _ = writeln!(out, "{:>14}  {}", "", self.device.program().display());
+        let _ = writeln!(out, "{:>14}  {}", "", self.program.display());
         out
     }
 }
@@ -270,85 +270,123 @@ pub fn referee() -> bool {
     there
 }
 
-/// The error tells why there is nothing to compare.
+/// Tolerances of the referee and his longest step as a share of the usual one. His own
+/// errors add up as well, in a ring of a dozen periods to a third of a nanosecond. And his
+/// switches may close too early, when only a step that he takes back was beyond the level.
+const STRICTER: [(f64, f64); 3] = [(1e-4, 1.0), (1e-5, 0.1), (1e-6, 0.01)];
+
+/// When the two do not agree the referee is asked again, for a better answer. The error
+/// tells why there is nothing to compare.
 pub fn compare(name: &str, case: &Case, fidelity: Fidelity) -> Result<Comparison, String> {
-    let device = Device::at(&case.bench, case.celsius);
-    let end = format!("{} end\n", ps(case.seconds));
-    let argument = [fidelity.argument()];
-    let run = device.try_run(&(case.script.text() + &end), &argument)?;
-    if let Some(e) = run.error() {
-        return Err(e.into());
-    }
-    let events = run.events();
-    let parts = device.design.parts.iter().enumerate().map(|(id, part)| {
-        let first = device.numbers.first_pin(id);
-        let fed = device.design.defs[part.def].behavior.as_ref().is_some_and(|b| b.supply.is_some());
-        (first..first + part.pins.len(), fed)
-    });
-    let course = case.script.course(&events, &parts.collect::<Vec<_>>());
-    let changes: Vec<u64> = course.iter().map(|(t, _)| *t).collect();
-    let mut trial =
-        Trial { design: &case.bench.design, celsius: case.celsius, course, seconds: case.seconds, step: case.step, reltol: 1e-4 };
-    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("spice").join(name);
-    let mut waves = judge(&trial, &dir).map_err(|e| format!("the referee gave up: {e}"))?;
-    while !saw_everything(&waves, &changes) {
-        trial.step /= 4.0;
-        if trial.step < 1e-9 {
-            return Err("the referee gave up: it steps over changes".into());
+    let ours = Ours::of(case, fidelity)?;
+    let mut last = Err(String::new());
+    for (reltol, share) in STRICTER {
+        match ours.against(name, case, fidelity, reltol, share * case.step) {
+            Ok(c) if c.agrees() => return Ok(c),
+            // A referee who gives up when he has to be stricter does not count.
+            Err(_) if last.is_ok() => {}
+            other => last = other,
         }
-        waves = judge(&trial, &dir).map_err(|e| format!("the referee gave up: {e}"))?;
+        if last.is_err() {
+            break;
+        }
+    }
+    last
+}
+
+/// What the program does by itself.
+struct Ours {
+    device: Device,
+    events: Vec<Event>,
+    course: Vec<(u64, Change)>,
+}
+
+impl Ours {
+    fn of(case: &Case, fidelity: Fidelity) -> Result<Ours, String> {
+        let device = Device::at(&case.bench, case.celsius);
+        let run = device.try_run(&format!("{}{} end\n", case.script.text(), ps(case.seconds)), &[fidelity.argument()])?;
+        if let Some(e) = run.error() {
+            return Err(e.into());
+        }
+        let events = run.events();
+        let parts = device.design.parts.iter().enumerate().map(|(id, part)| {
+            let first = device.numbers.first_pin(id);
+            let fed = device.design.defs[part.def].behavior.as_ref().is_some_and(|b| b.supply.is_some());
+            (first..first + part.pins.len(), fed)
+        });
+        let course = case.script.course(&events, &parts.collect::<Vec<_>>());
+        Ok(Ours { device, events, course })
     }
 
-    // A mean needs all points.
-    let chosen = choose(&waves, if case.ringing.1.is_empty() { 4000 } else { usize::MAX });
-    let nets: Vec<usize> = (0..device.numbers.net_count()).filter(|n| *n != device.design.ground).collect();
-    let list = nets.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(" ");
-    let mut script = case.script.text();
-    for i in &chosen {
-        let _ = writeln!(script, "{} volts {list}", (waves.times[*i] * 1e12).round() as u64);
-    }
-    let _ = write!(script, "{0} stats\n{end}", ps(case.seconds));
-    let run = device.try_run(&script, &argument)?;
-    if let Some(e) = run.error() {
-        return Err(e.into());
-    }
-    let ours = run.volts();
-    assert_eq!(ours.len(), chosen.len(), "{name}");
-
-    let times: Vec<f64> = chosen.iter().map(|i| waves.times[*i]).collect();
-    // The referee takes a moment to switch what we switch at once, and what a part
-    // does by itself comes to a nanosecond.
-    let fresh = |t: f64| {
-        let i = changes.partition_point(|c| *c as f64 <= t * 1e12 + 500.0);
-        i > 0 && t * 1e12 - (changes[i - 1] as f64) < 700.0
-    };
-    let settled: Vec<bool> = times.iter().map(|t| !fresh(*t)).collect();
-    let mut found = Vec::new();
-    for (column, net) in nets.iter().enumerate() {
-        let theirs = &waves.volts[*net];
-        let (low, high) = extremes(theirs);
-        let named = device.design.nets.get(*net).map_or_else(|| format!("net {net}"), |n| n.name.clone());
-        let mut worst = Worst { what: named.clone(), at: 0.0, ours: 0.0, theirs: 0.0, off: 0.0, allowed: fidelity.tolerance(high - low) };
-        let mine: Vec<f64> = ours.iter().map(|(_, v)| v[column]).collect();
-        if case.ringing.1.contains(&named.as_str()) {
-            let his: Vec<f64> = chosen.iter().map(|i| theirs[*i]).collect();
-            let (a, b) = (means(&times, &mine, case.ringing.0), means(&times, &his, case.ringing.0));
-            for (i, t) in times.iter().enumerate() {
-                worst.see(*t, a[i], b[i], (a[i] - b[i]).abs());
+    fn against(&self, name: &str, case: &Case, fidelity: Fidelity, reltol: f64, step: f64) -> Result<Comparison, String> {
+        let changes: Vec<u64> = self.course.iter().map(|(t, _)| *t).collect();
+        let mut trial =
+            Trial { design: &case.bench.design, celsius: case.celsius, course: self.course.clone(), seconds: case.seconds, step, reltol };
+        let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("spice").join(name);
+        let mut waves = judge(&trial, &dir).map_err(|e| format!("the referee gave up: {e}"))?;
+        while !saw_everything(&waves, &changes) {
+            trial.step /= 4.0;
+            if trial.step < 1e-9 {
+                return Err("the referee gave up: it steps over changes".into());
             }
-            let seen = run.net(*net);
-            worst.see(-1.0, seen.min, low, (seen.min - low).abs());
-            worst.see(-1.0, seen.max, high, (seen.max - high).abs());
-        } else {
-            for (i, t) in times.iter().enumerate().filter(|(i, _)| settled[*i]) {
-                let (low, high) = window(&waves.times, theirs, *t, case.slack);
-                worst.see(*t, mine[i], theirs[chosen[i]], (low - mine[i]).max(mine[i] - high).max(0.0));
-            }
+            waves = judge(&trial, &dir).map_err(|e| format!("the referee gave up: {e}"))?;
         }
-        found.push(worst);
+        self.look_at(case, fidelity, &waves, reltol)
     }
-    for watch in watches(&device, &waves, &run.events()) {
-        found.push(watch.judge(&waves.times, case, fidelity));
+
+    fn look_at(&self, case: &Case, fidelity: Fidelity, waves: &Waves, reltol: f64) -> Result<Comparison, String> {
+        let device = &self.device;
+        // A mean needs all points.
+        let chosen = choose(waves, if case.ringing.1.is_empty() { 4000 } else { usize::MAX });
+        let nets: Vec<usize> = (0..device.numbers.net_count()).filter(|n| *n != device.design.ground).collect();
+        let list = nets.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(" ");
+        let mut script = case.script.text();
+        for i in &chosen {
+            let _ = writeln!(script, "{} volts {list}", (waves.times[*i] * 1e12).round() as u64);
+        }
+        let _ = write!(script, "{0} stats\n{0} end\n", ps(case.seconds));
+        let run = device.try_run(&script, &[fidelity.argument()])?;
+        if let Some(e) = run.error() {
+            return Err(e.into());
+        }
+        let ours = run.volts();
+        assert_eq!(ours.len(), chosen.len());
+
+        let times: Vec<f64> = chosen.iter().map(|i| waves.times[*i]).collect();
+        let settled: Vec<bool> = times.iter().map(|t| !self.just_changed(*t)).collect();
+        let mut rows = Vec::new();
+        for (column, net) in nets.iter().enumerate() {
+            let theirs = &waves.volts[*net];
+            let (low, high) = extremes(theirs);
+            let what = device.design.nets.get(*net).map_or_else(|| format!("net {net}"), |n| n.name.clone());
+            let rings = case.ringing.1.contains(&what.as_str());
+            let mut worst = Worst { what, at: 0.0, ours: 0.0, theirs: 0.0, off: 0.0, allowed: fidelity.tolerance(high - low) };
+            let mine: Vec<f64> = ours.iter().map(|(_, v)| v[column]).collect();
+            if rings {
+                let his: Vec<f64> = chosen.iter().map(|i| theirs[*i]).collect();
+                let (a, b) = (means(&times, &mine, case.ringing.0), means(&times, &his, case.ringing.0));
+                for (i, t) in times.iter().enumerate() {
+                    worst.see(*t, a[i], b[i], (a[i] - b[i]).abs());
+                }
+                let seen = run.net(*net);
+                worst.see(-1.0, seen.min, low, (seen.min - low).abs());
+                worst.see(-1.0, seen.max, high, (seen.max - high).abs());
+            } else {
+                for (i, t) in times.iter().enumerate().filter(|(i, _)| settled[*i]) {
+                    let (low, high) = window(&waves.times, theirs, *t, case.slack);
+                    worst.see(*t, mine[i], theirs[chosen[i]], (low - mine[i]).max(mine[i] - high).max(0.0));
+                }
+            }
+            rows.push(worst);
+        }
+        rows.extend(watches(device, waves, &run.events()).iter().map(|w| w.judge(&waves.times, case, fidelity)));
+        Ok(Comparison { rows, points: chosen.len(), program: device.program().into(), reltol })
     }
-    Ok(Comparison { rows: found, points: chosen.len(), waves, run, device })
+
+    /// The referee takes a moment to switch what we switch at once, and what a part does
+    /// by itself comes to a nanosecond.
+    fn just_changed(&self, t: f64) -> bool {
+        let i = self.course.partition_point(|(c, _)| *c as f64 <= t * 1e12 + 500.0);
+        i > 0 && t * 1e12 - (self.course[i - 1].0 as f64) < 700.0
+    }
 }

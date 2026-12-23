@@ -35,7 +35,7 @@ void screen_show(int16_t centi_celsius, uint16_t centi_percent, bool alarm) {
     print(88, 2, 2, "C");
     print(0, 5, 2, number(b, centi_percent));
     print(88, 5, 2, "%");
-    print(104, 0, 1, alarm ? "HOT" : "   ");
+    print(104, 7, 1, alarm ? "HOT" : "   ");
 }
 
 void screen_error(void) {

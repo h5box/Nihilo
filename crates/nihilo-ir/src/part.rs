@@ -567,6 +567,12 @@ pub struct Sourcing {
     /// Fitted by hand after soldering: bought, but not in the assembler's files.
     pub by_hand: bool,
     pub cpl: Option<CplFrame>,
+    /// What a wrong angle does, or why it is easily overlooked.
+    pub look_for: Option<String>,
+    /// Takes up so much water from the air that it is dried before soldering.
+    pub bake: bool,
+    /// What to mind when soldering it by hand.
+    pub fitting: Option<String>,
 }
 
 /// How the assembler's drawing of a part number lies on our land pattern: its
@@ -577,6 +583,20 @@ pub struct CplFrame {
     pub x_mm: f64,
     pub y_mm: f64,
     pub rot_deg: f64,
+    pub proof: CplProof,
+}
+
+/// How sure the angle is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum CplProof {
+    /// Two drawings were compared.
+    #[default]
+    Compared,
+    /// A part that the assembler draws alike lay right in its preview.
+    Alike,
+    /// This very number lay right in its preview.
+    Seen,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

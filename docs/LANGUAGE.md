@@ -20,6 +20,10 @@ firmware = ["fw/main.c"]          # omit for a device without firmware
 defines = { LOG_LEVEL = "1" }     # optional macros
 ```
 
+Firmware whose sources are lost, or that somebody else has built, is one file
+`["fw/old.bin"]` with the bytes of the flash. It is flashed and simulated as it is, and
+does not follow when the hardware changes.
+
 ## Statements
 
 There are three kinds of statement, separated by line ends or `;`.
@@ -278,7 +282,7 @@ part Sht40 {
     behavior "sht40.c" { symbol sht40; supply VDD on 1V off 0.9V }
     driver "sht40_drv.c" "sht40_drv.h"
 
-    source { maker "Sensirion"; mpn "SHT40-AD1B-R2"; lcsc "C2909890"; cpl 270deg
+    source { maker "Sensirion"; mpn "SHT40-AD1B-R2"; lcsc "C2909890"; cpl 0deg
              price 1.65USD; price 1.17USD from 100
              as-of "2026-12-23"; datasheet "https://.." }
 
@@ -344,7 +348,9 @@ first, then those stocked on the assembly line (`basic`), then the cheapest.
 `at-least` parameters accept larger values. Further columns may be used in `model`.
 Prices are `0.0012` or `100:0.0012 1000:0.0009`. To insist on a product or a size, name
 the column: `Cap(100nF, footprint: "0805")`, `Res(1k, mpn: "0603WAF1001T5E")`. No row, no
-part: Nihilo does not invent components.
+part: Nihilo does not invent components. The first `param` is the value of the part: it
+stands in the parts list and on the drawing. What only the simulated part can be, such as
+an older revision or a clock that is off, is a `stimulus`.
 
 **`model { .. }`** is the electrical model, made of circuit elements between pins
 (or freely named internal nodes):
@@ -402,9 +408,13 @@ the bare part) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).
 **`source`** says where to buy it. `lifecycle` is `active`, `not-recommended` or `obsolete`.
 What the assembly line does with it: `basic` stands on the line already, `standard-only`
 needs the dearer line, `by-hand` is soldered afterwards. Everything else with an `lcsc`
-number needs `cpl ANGLE [at X Y]`: how far the assembler's drawing is turned against this
-footprint, and where its middle lies. `accessory 2 "what it is" { .. }` names what has to be
-bought along with the part, in the words of `source`.
+number needs `cpl ANGLE [at X Y] [seen]`: how far the assembler's drawing is turned against
+this footprint, and where its middle lies. `seen` says that somebody has held this very number
+against the assembler's preview and found it right, `alike` that this was so for a part which
+the assembler draws alike. `look-for "..."` tells the person who compares the preview what a
+mistake looks like, `bake` has the part dried before soldering, `fitting "..."` says what to
+mind when it is soldered by hand. `accessory 2 "what it is" { .. }` names what has to be bought
+along with the part, in the words of `source`.
 
 **Footprints** are drawn in millimetres, y up, seen from above:
 

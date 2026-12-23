@@ -10,6 +10,7 @@ use std::fmt::Write;
 use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 /// No run takes longer, unless it hangs.
@@ -115,7 +116,10 @@ impl Device {
 
     /// The error tells how the program died, or that it did not end.
     pub fn try_run(&self, script: &str, arguments: &[&str]) -> Result<Run, String> {
-        let (input, output) = (self.program.with_extension("script"), self.program.with_extension("output"));
+        // Another test program may run the same circuit at the same time.
+        static RUNS: AtomicUsize = AtomicUsize::new(0);
+        let run = format!("{}-{}", std::process::id(), RUNS.fetch_add(1, Ordering::Relaxed));
+        let [input, output] = ["script", "output"].map(|kind| self.program.with_extension(format!("{run}.{kind}")));
         std::fs::write(&input, script).unwrap();
         let mut child = Command::new(&self.program)
             .args(arguments)
@@ -138,7 +142,10 @@ impl Device {
         if !status.success() {
             return Err(format!("{status:?}: {} {arguments:?} < {}", self.program.display(), input.display()));
         }
-        Ok(Run { lines: std::fs::read_to_string(output).unwrap().lines().map(str::to_string).collect() })
+        let lines = std::fs::read_to_string(&output).unwrap().lines().map(str::to_string).collect();
+        // Those of a run that failed stay for whoever repeats it.
+        [input, output].iter().for_each(|file| std::fs::remove_file(file).unwrap());
+        Ok(Run { lines })
     }
 }
 

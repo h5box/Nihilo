@@ -186,7 +186,9 @@ impl Target {
     }
 
     fn too_fast(&mut self, t: u64) {
-        let Some(shortest) = self.rises.windows(2).map(|w| w[1] - w[0]).min() else { return };
+        // One short period alone does not count.
+        let two = |w: &[u64]| (w[1] - w[0]).max(w[2] - w[1]);
+        let Some(shortest) = self.rises.windows(3).map(two).min() else { return };
         let period = shortest as f64 * 1e-12;
         if period < 0.95 / self.max_hertz && self.fault.is_none() {
             self.reached.insert("too fast", 1);

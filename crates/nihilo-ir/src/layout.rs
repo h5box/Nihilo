@@ -93,8 +93,9 @@ pub struct SilkText {
     pub rot_deg: f64,
 }
 
-/// Outer ring counter-clockwise, holes clockwise. Rings are not repeated at the
-/// end.
+/// Outer ring counter-clockwise, holes clockwise. Rings do not repeat their first point
+/// at the end. They may touch themselves or each other in single points: whoever needs
+/// contours that do not has to split them.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Polygon {
     pub outer: Vec<(f64, f64)>,
@@ -182,7 +183,7 @@ mod tests {
     #[test]
     fn placement_list() {
         let top = Placement { part: 0, x_mm: 10.0, y_mm: 20.0, rot_deg: 90.0, layer: Layer::Top };
-        let socket = CplFrame { x_mm: 0.0, y_mm: 1.4, rot_deg: 0.0 };
+        let socket = CplFrame { y_mm: 1.4, ..Default::default() };
         assert_eq!(top.cpl(&socket), (8.6, 20.0, 90.0));
         assert_eq!(top.cpl(&CplFrame { rot_deg: 270.0, ..Default::default() }).2, 0.0);
         let bottom = Placement { layer: Layer::Bottom, ..top };

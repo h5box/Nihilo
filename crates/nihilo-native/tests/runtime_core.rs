@@ -309,6 +309,13 @@ fn a_stack_too_deep_is_a_fault() {
     let r = deep(0x700);
     assert!(r.passed);
     assert_eq!(r.nodes[0].firmware.as_ref().unwrap().stack_bytes, 0x700);
+    let stack = |depth| {
+        let r = deep(depth);
+        (r.nodes[0].firmware.as_ref().unwrap().stack_bytes, fake::faults(&r.nodes[0]).len())
+    };
+    // Below the RAM as well, but far from there it is no stack any more.
+    assert_eq!([0x800, 0x804, 0x10800].map(stack), [(0x800, 1), (0x804, 1), (0x10800, 1)]);
+    assert_eq!(stack(0x10804), (0, 0));
     let r = deep(0x704);
     assert!(!r.passed);
     let (d, image) = fake::bench(WATCHED, Some(fake::program("deep", &[("DEPTH", 0x700)])));
@@ -511,7 +518,7 @@ fn a_processor_that_breaks_down() {
         let (d, image) = fake::bench(WATCHED, Some(code));
         started(&d, &image).run_until(1e-3).unwrap_err().message
     };
-    let clock = "the simulation died: `chip`: nh_core_clock() with a period of 0";
+    let clock = "the simulation died: `chip`: nh_core_clock() with a period of 0 fs and 0 wait states";
     assert_eq!(words(fake::program("blink", &[("CYCLE", 0)])), clock);
     let mut code = fake::program("idle", &[]);
     let text = r#"

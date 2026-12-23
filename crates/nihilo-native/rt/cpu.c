@@ -63,11 +63,15 @@ void nh_core_due(nh_device *d, nh_time t) {
 
 /* ------------------------------------------------------------- measurements */
 
+/* How far below the RAM x[2] still is a stack pointer. */
+#define BELOW 0x10000u
+
 /* The stack is found too deep when the core comes back, which depends on how the
  * run is cut; the last event before does not. */
 static void note_stack(nh_device *d, uint32_t sp) {
     const nh_firmware *f = nh_program;
-    if (sp < f->ram_base || sp - f->ram_base > f->ram_size || sp >= d->sp_min) {
+    uint32_t end = f->ram_base + f->ram_size;
+    if (end - sp > f->ram_size + BELOW || sp >= d->sp_min) {
         return;
     }
     d->sp_min = sp;
@@ -154,8 +158,9 @@ const nh_firmware *nh_firmware_of(const nh_part *p) {
 void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
     nh_device *d = chip(p, "nh_core_clock");
     nh_cpu *c = cpu_of(d);
-    if (!period_fs) {
-        nh_die("`%s`: nh_core_clock() with a period of 0", nh_parts[p->index].path);
+    if (!period_fs || wait > NH_WAIT_MAX) {
+        nh_die("`%s`: nh_core_clock() with a period of %llu fs and %u wait states", nh_parts[p->index].path,
+               (unsigned long long)period_fs, wait);
     }
     c->epoch = nh_core_now(d);
     c->target = c->budget = 0;

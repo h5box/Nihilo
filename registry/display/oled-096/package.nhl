@@ -22,12 +22,10 @@ part Oled096 {
     stimulus ssd1306 0 0..1 "1: fitted with the older controller; it counts from the next power-up"
     behavior "ssd1306.c" { symbol ssd1306; supply VCC on 1.6V off 1.5V }
     driver "oled.c" "oled.h"
-    // Soldered by hand after the oven, which its polariser would not survive. The
-    // header goes in with its short ends up; cut the tails to 2.5 mm below the
-    // board.
     source {
         maker "HS"; mpn "HS96L03W2C03"; lcsc "C5248080"
-        by-hand
+        // Its polariser would not survive the oven.
+        by-hand; fitting "The short ends of the pin header go through the module."
         price 2.2312USD; price 1.831USD from 10; price 1.6176USD from 30
         price 1.4241USD from 70; price 1.3331USD from 490; price 1.2967USD from 980
         as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4cfb1fe29ff7e4fbff30eb4e2a452c3a.pdf"

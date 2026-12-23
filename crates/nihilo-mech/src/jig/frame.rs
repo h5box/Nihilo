@@ -272,8 +272,8 @@ impl Jig<'_> {
             self.bed.half.solid.add(self.bed.half.face, steps, &[circle(at, r)]);
             self.bed.half.solid.add(steps, PIN_MM.1, &[circle(at, r - STEP_MM)]);
         }
-        let webs: Vec<Area> = self.clamp.columns.iter().map(|c| circle(c.at, c.radius + WALL_MM)).collect();
-        let mut open = exact::subtract(&self.views, &webs);
+        let columns: Vec<Area> = self.clamp.columns.iter().map(|c| circle(c.at, c.radius)).collect();
+        let mut open = exact::subtract(&self.views, &columns);
         open.retain(|a| a.size() > 1.0);
         let clamp = &mut self.clamp.half;
         clamp.cut(clamp.inside, clamp.outside, &open);
