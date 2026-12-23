@@ -92,11 +92,15 @@ impl Package {
     }
 }
 
-/// Files in a package that its manifest does not know.
+/// Files in a package that its manifest does not know. If nobody can read the manifest,
+/// what the test station keeps: board files of an earlier name must not get into a new
+/// package.
 fn foreign(dir: &Path) -> Vec<String> {
     let manifest = std::fs::read(dir.join(MANIFEST)).ok().and_then(|text| serde_json::from_slice::<Manifest>(&text).ok());
-    let own: BTreeSet<String> = manifest.into_iter().flat_map(|m| m.files).map(|f| f.path).chain([MANIFEST.to_string()]).collect();
-    files_below(dir, vec![String::new()]).into_iter().filter(|name| !own.contains(name)).collect()
+    let own: Option<BTreeSet<String>> = manifest.map(|m| m.files.into_iter().map(|f| f.path).collect());
+    let of_station = |name: &str| name.starts_with("test/") && (name.ends_with(".csv") || name.ends_with(".json"));
+    let is_foreign = |name: &String| name != MANIFEST && own.as_ref().map_or_else(|| of_station(name), |own| !own.contains(name));
+    files_below(dir, vec![String::new()]).into_iter().filter(is_foreign).collect()
 }
 
 /// Every file in these directories below `root` and in theirs, except what an editor
@@ -294,6 +298,16 @@ mod tests {
         let below = files_below(&root.join("build"), vec![String::new()]);
         assert_eq!(below, ["fab/manifest.json", "fab/order.md", "fab/test/results-x.csv"]);
         assert_eq!(std::fs::read(root.join("build/fab/order.md")).unwrap(), b"2. pay\n");
+
+        // Nobody knows any more what belonged to the old package, which had another name.
+        std::fs::create_dir_all(root.join("build/fab/electronics")).unwrap();
+        std::fs::write(root.join("build/fab/electronics/y-gerber.zip"), "another board").unwrap();
+        std::fs::write(root.join("build/fab/test/jig-key-2.stl"), "of another jig").unwrap();
+        std::fs::write(root.join("build/fab/manifest.json"), "{}").unwrap();
+        let mut package = Package::new(&d, &source);
+        package.add("order.md", "how to order", b"3. wait\n".to_vec());
+        package.write(&p).unwrap();
+        assert_eq!(files_below(&root.join("build"), vec![String::new()]), below);
         std::fs::remove_dir_all(root).unwrap();
     }
 }
