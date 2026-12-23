@@ -2,8 +2,12 @@
  * depend on what the pins read. */
 #include "program.h"
 
-enum { IO = 3, X = 4, T = 5, LEFT = 6, U = 7, RAM = 8, LOOP = 16, WAIT = 26, QUIET = 40, AWAKE = 50 };
-enum { RANDOM = 80 };
+enum { IO = 3, X = 4, T = 5, LEFT = 6, U = 7, RAM = 8 };
+/* Words in the RAM: interrupts so far; bytes to come on the bus, BUS_READ or 0,
+ * whether it is in use. */
+enum { INTERRUPTS = 0, TO_COME = 4, MODE = 8, IN_USE = 12 };
+enum { LOOP = 16, WAIT = 26, QUIET = 49, RANDOM = 100 };
+enum { STOPPING = VECTOR + 17, SENDING = VECTOR + 18, IDLE = VECTOR + 22, DONE = VECTOR + 23 };
 
 static const instruction code[] = {
     LI(IO, CHIP_IO),
@@ -16,7 +20,7 @@ static const instruction code[] = {
     SW(T, IO, IO_PULL),
     LI(T, 69), /* 8 MHz / 115200 */
     SW(T, IO, IO_BAUD),
-    LI(T, 5),
+    LI(T, 5), /* 400 kHz */
     SW(T, IO, IO_SPEED),
     LI(T, TIMER | RECEIVED | BUS_DONE),
     SW(T, IO, IO_ENABLE),
@@ -35,18 +39,28 @@ static const instruction code[] = {
     ADDI(LEFT, LEFT, 1),
     [WAIT] = ADDI(LEFT, LEFT, -1),
     BNE(LEFT, 0, WAIT),
-    /* Now and then a letter, a byte on the bus, */
+    /* Now and then a letter, */
     ANDI(T, X, 0x700),
     BNE(T, 0, QUIET),
     ANDI(T, X, 0x1f),
     ADDI(T, T, 'A'),
     SW(T, IO, IO_SERIAL),
-    ANDI(T, X, 0xff),
-    LI(U, BUS_START | BUS_STOP),
-    OR(T, T, U),
-    LW(U, RAM, 4),
+    /* up to 15 bytes to or from the memory or the display, */
+    LW(U, RAM, IN_USE),
     BNE(U, 0, QUIET),
-    SW(IO, RAM, 4),
+    SW(IO, RAM, IN_USE),
+    SHRI(U, X, 28),
+    SW(U, RAM, TO_COME),
+    SHRI(T, X, 13),
+    ANDI(T, T, 1),
+    SHLI(U, T, 10), /* BUS_READ */
+    SW(U, RAM, MODE),
+    ADDI(T, T, 0xa0),
+    ANDI(U, X, 0x3000),
+    BNE(U, 0, QUIET - 2),
+    LI(T, 0x78),
+    SW(0, RAM, MODE),
+    [QUIET - 2] = ADDI(T, T, BUS_START),
     SW(T, IO, IO_BUS),
     /* and a nap until the timer. */
     [QUIET] = SHRI(T, X, 5),
@@ -58,6 +72,36 @@ static const instruction code[] = {
     WFI,
     J(LOOP),
 
+    /* With two words on the stack. */
+    [VECTOR] = ADDI(SP, SP, -8),
+    SW(T, SP, 0),
+    SW(U, SP, 4),
+    LW(T, IO, IO_PENDING),
+    SW(T, IO, IO_PENDING),
+    LW(U, RAM, INTERRUPTS),
+    ADDI(U, U, 1),
+    SW(U, RAM, INTERRUPTS),
+    ANDI(T, T, BUS_DONE),
+    BEQ(T, 0, DONE),
+    /* The next byte on the bus; the last one takes a STOP. */
+    LW(U, RAM, TO_COME),
+    BEQ(U, 0, IDLE),
+    ADDI(U, U, -1),
+    SW(U, RAM, TO_COME),
+    ANDI(T, X, 0xff),
+    BEQ(U, 0, STOPPING),
+    J(SENDING),
+    [STOPPING] = ADDI(T, T, BUS_STOP | BUS_LAST),
+    [SENDING] = LW(U, RAM, MODE),
+    OR(T, T, U),
+    SW(T, IO, IO_BUS),
+    J(DONE),
+    [IDLE] = SW(0, RAM, IN_USE),
+    [DONE] = LW(T, SP, 0),
+    LW(U, SP, 4),
+    ADDI(SP, SP, 8),
+    MRET,
+
     /* xorshift */
     [RANDOM] = SHLI(T, X, 13),
     XOR(X, X, T),
@@ -66,23 +110,6 @@ static const instruction code[] = {
     SHLI(T, X, 5),
     XOR(X, X, T),
     RET,
-
-    /* Counts interrupts in the RAM, with two words on the stack. */
-    [VECTOR] = ADDI(SP, SP, -8),
-    SW(T, SP, 0),
-    SW(U, SP, 4),
-    LW(T, IO, IO_PENDING),
-    SW(T, IO, IO_PENDING),
-    ANDI(U, T, BUS_DONE),
-    BEQ(U, 0, VECTOR + 8),
-    SW(0, RAM, 4),
-    [VECTOR + 8] = LW(U, RAM, 0),
-    ADDI(U, U, 1),
-    SW(U, RAM, 0),
-    LW(T, SP, 0),
-    LW(U, SP, 4),
-    ADDI(SP, SP, 8),
-    MRET,
 };
 
 PROGRAM

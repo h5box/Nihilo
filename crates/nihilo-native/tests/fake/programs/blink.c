@@ -1,13 +1,21 @@
-/* blink.c - P0 goes high for GAP + 2 cycles, twice in one block, then waits. */
+/* blink.c - P0 goes high twice in one block, for 5 and for 3 cycles, with 3 in
+ * between, and stays low for the rest of 415. */
 #include "program.h"
 
-enum { IO = 3, ONE = 4, LEFT = 5, LOOP = 4, WAIT = 14 };
+/* Femtoseconds per cycle. */
+#ifndef CYCLE
+#define CYCLE 125000000
+#endif
+
+enum { IO = 3, ONE = 4, LEFT = 5, LOOP = 6, WAIT = 16 };
 
 static const instruction code[] = {
     LI(IO, CHIP_IO),
+    LI(LEFT, CYCLE),
+    SW(LEFT, IO, IO_CYCLE),
     LI(ONE, 1),
     SW(ONE, IO, IO_DIR),
-    LI(SP, CHIP_RAM_BASE + CHIP_RAM),
+    NOP,
     [LOOP] = SW(ONE, IO, IO_OUT),
     NOP,
     NOP,

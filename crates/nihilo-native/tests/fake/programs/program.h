@@ -45,7 +45,9 @@ typedef struct instruction {
     uint32_t i;
 } instruction;
 
-/* d, a and b are numbers of registers, jumps go to an index in the table. */
+/* d, a and b are numbers of registers, jumps go to an index in the table. A gap
+ * in the table is as good as a NOP; clang warns when two instructions want the
+ * same place. */
 #define NOP                                                                                                            \
     { .op = OP_NOP }
 #define LI(d_, i_)                                                                                                     \

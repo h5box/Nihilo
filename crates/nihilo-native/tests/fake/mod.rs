@@ -3,10 +3,12 @@
 //! instead of translated firmware.
 #![allow(dead_code)]
 
-use nihilo_ir::{Design, ElementKind, Node, PinRef, Threshold};
+use nihilo_ir::{Design, ElementKind, Fidelity, Node, NodeReport, PinRef, Scenario, SimReport, Threshold};
 use nihilo_lang::Project;
 use nihilo_native::build::{Code, Image, Pieces, assemble};
 use nihilo_native::number::Numbers;
+use nihilo_native::session::Tweaks;
+use nihilo_native::{RunOptions, Session, SessionOptions, run_scenario};
 use std::fmt::Write;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -54,6 +56,77 @@ pub fn bench(source: &str, code: Option<Code>) -> (Design, Image) {
     let d = compile(&p);
     let image = build(&p, &d, code);
     (d, image)
+}
+
+/// A device that uses everything the runtime has, with a program that does not
+/// know what it wants, and a story in which something happens all the time.
+pub const EVERYTHING: &str = include_str!("everything.nhl");
+
+pub fn options(sc: &Scenario) -> SessionOptions {
+    SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain }
+}
+
+pub fn start(image: &Image, d: &Design, sc: &Scenario) -> Session {
+    Session::start(image, d, &options(sc)).unwrap()
+}
+
+/// One that records what happens.
+pub fn witnessed(image: &Image, d: &Design, sc: &Scenario) -> Session {
+    Session::start_with(image, d, &options(sc), &Tweaks { witness: true, ..Tweaks::default() }).unwrap()
+}
+
+pub fn run(image: &Image, d: &Design, name: &str) -> SimReport {
+    let sc = scenario(d, name);
+    run_scenario(&mut start(image, d, sc), d, sc, &RunOptions::default()).unwrap()
+}
+
+pub fn scenario<'d>(d: &'d Design, name: &str) -> &'d Scenario {
+    d.scenarios.iter().find(|s| s.name == name).unwrap_or_else(|| panic!("no scenario {name}"))
+}
+
+/// What a device logged, as `part: text`.
+pub fn log(n: &NodeReport) -> Vec<String> {
+    n.log.iter().map(|l| format!("{}: {}", l.part, l.text)).collect()
+}
+
+/// Its faults alone.
+pub fn faults(n: &NodeReport) -> Vec<String> {
+    n.log.iter().filter(|l| l.fault).map(|l| format!("{}: {}", l.part, l.text)).collect()
+}
+
+/// The bytes of a picture, out of its text.
+pub fn pixels(f: &nihilo_ir::Frame) -> Vec<u8> {
+    let mut out = Vec::new();
+    for four in f.pixels.as_bytes().chunks(4) {
+        let digit = |c: &u8| b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".iter().position(|d| d == c);
+        let bits = four.iter().fold(0, |bits, c| bits << 6 | digit(c).unwrap_or(0));
+        let count = four.iter().filter(|c| **c != b'=').count() - 1;
+        out.extend((0..count).map(|i| (bits >> (16 - 8 * i)) as u8));
+    }
+    out
+}
+
+/// xorshift64*: random enough, and the same everywhere.
+pub struct Random(pub u64);
+
+impl Random {
+    pub fn next(&mut self) -> u64 {
+        self.0 ^= self.0 >> 12;
+        self.0 ^= self.0 << 25;
+        self.0 ^= self.0 >> 27;
+        self.0.wrapping_mul(0x2545_f491_4f6c_dd1d)
+    }
+    pub fn below(&mut self, n: u64) -> u64 {
+        self.next() % n
+    }
+    pub fn pick<'a, T>(&mut self, all: &'a [T]) -> &'a T {
+        &all[self.below(all.len() as u64) as usize]
+    }
+}
+
+/// How often a campaign repeats: `usual`, or what NIHILO_ROUNDS says.
+pub fn rounds(usual: u64) -> u64 {
+    std::env::var("NIHILO_ROUNDS").ok().and_then(|n| n.parse().ok()).unwrap_or(usual)
 }
 
 /// The tables of `fake.h`.

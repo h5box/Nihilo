@@ -39,3 +39,23 @@ fn smoke() {
     println!("{}", serde_json::to_string_pretty(&r).unwrap());
     assert!(r.passed);
 }
+
+#[test]
+fn everything() {
+    let (d, image) = fake::bench(fake::EVERYTHING, Some(fake::program("chaos", &[])));
+    let sc = fake::scenario(&d, "everything");
+    let mut s = fake::witnessed(&image, &d, sc);
+    let r = run_scenario(&mut s, &d, sc, &RunOptions { waves: vec![0, 1, 2, 3, 4], frames_every: Some(0.005) }).unwrap();
+    for c in &r.checks {
+        println!("{} {} {:?} {}", c.text, c.passed, c.at, c.measured);
+    }
+    println!("{:?} {}", r.nodes[0].consoles, r.host_seconds);
+    for l in r.nodes[0].log.iter().take(60) {
+        println!("{:?}", l);
+    }
+    println!("{} lines, {} events, {} parts", r.nodes[0].log.len(), s.seen().unwrap()[0].len(), d.parts.len());
+    println!("{:?}", r.nodes[0].firmware);
+    println!("{:?}", r.nodes[0].frames.iter().map(|f| (f.part, f.at)).collect::<Vec<_>>());
+    println!("{:?}", r.nodes[0].waves.iter().map(|f| (f.net, f.points.len())).collect::<Vec<_>>());
+    println!("{}", s.snapshot().unwrap().bytes().len());
+}

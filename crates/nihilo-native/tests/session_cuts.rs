@@ -1,0 +1,181 @@
+//! What a run leaves behind depends neither on the pieces it is cut into nor on
+//! questions and snapshots on the way.
+
+mod fake;
+
+use fake::Random;
+use nihilo_ir::{Design, Scenario, SimReport};
+use nihilo_native::session::Tweaks;
+use nihilo_native::{Image, RunOptions, Session, Snapshot};
+
+struct Subject {
+    d: Design,
+    image: Image,
+    scenario: String,
+    options: RunOptions,
+    /// Moments at which something happens, in seconds, by device.
+    busy: Vec<f64>,
+}
+
+/// Report and state at the end; host time is nobody's business.
+type Outcome = (SimReport, Vec<u8>);
+
+fn outcome(s: &mut Session) -> Outcome {
+    let mut r = s.finish().unwrap();
+    r.host_seconds = 0.0;
+    (r, s.snapshot().unwrap().bytes().to_vec())
+}
+
+fn same(a: &Outcome, b: &Outcome, what: &str) {
+    for (x, y) in a.0.checks.iter().zip(&b.0.checks) {
+        assert_eq!(x, y, "{what}");
+    }
+    assert!(a.0 == b.0, "{what}: the reports differ");
+    let differs = a.1.iter().zip(&b.1).position(|(x, y)| x != y);
+    assert!(a.1 == b.1, "{what}: the states differ, first at {differs:?} of {} and {}", a.1.len(), b.1.len());
+}
+
+impl Subject {
+    fn new(scenario: &str) -> Subject {
+        let (d, image) = fake::bench(fake::EVERYTHING, Some(fake::program("chaos", &[])));
+        let options = RunOptions { waves: (1..d.nets.len()).collect(), frames_every: Some(0.0017) };
+        let mut subject = Subject { d, image, scenario: scenario.into(), options, busy: Vec::new() };
+        let sc = subject.sc();
+        let mut s = fake::witnessed(&subject.image, &subject.d, sc);
+        s.begin(&subject.d, sc, &subject.options).unwrap();
+        s.run_until(sc.duration).unwrap();
+        let seen = s.seen().unwrap();
+        subject.busy = seen.iter().flatten().map(|e| e.at as f64 / 1e12).collect();
+        subject
+    }
+
+    fn sc(&self) -> &Scenario {
+        fake::scenario(&self.d, &self.scenario)
+    }
+
+    fn begun(&self) -> Session {
+        let mut s = fake::start(&self.image, &self.d, self.sc());
+        s.begin(&self.d, self.sc(), &self.options).unwrap();
+        s
+    }
+
+    fn end(&self) -> f64 {
+        self.sc().duration
+    }
+
+    /// Anywhere, or within a picosecond of something that happens.
+    fn moment(&self, r: &mut Random) -> f64 {
+        match r.below(4) {
+            0 => r.below(1 << 40) as f64 / (1u64 << 40) as f64 * self.end(),
+            _ => (*r.pick(&self.busy) + (r.below(3) as f64 - 1.0) * 1e-12).clamp(0.0, self.end()),
+        }
+    }
+
+    /// Goes to `to` in up to `most` steps, with a question here and there.
+    fn stroll(&self, s: &mut Session, to: f64, most: u64, r: &mut Random) {
+        let mut stops: Vec<f64> = (0..r.below(most + 1)).map(|_| self.moment(r)).filter(|t| *t >= s.now() && *t <= to).collect();
+        stops.sort_by(f64::total_cmp);
+        for t in stops {
+            s.run_until(t).unwrap();
+            match r.below(100) {
+                0 => drop(s.report().unwrap()),
+                1 => drop(s.finish().unwrap()),
+                2 => drop(s.snapshot().unwrap()),
+                3..=9 => drop(s.volts(r.below(self.sc().nodes as u64) as usize, r.below(self.d.nets.len() as u64) as usize).unwrap()),
+                _ => {}
+            }
+        }
+        s.run_until(to).unwrap();
+    }
+}
+
+fn cuts(scenario: &str, rounds: u64, pieces: u64) {
+    let subject = Subject::new(scenario);
+    let mut whole = subject.begun();
+    whole.run_until(subject.end()).unwrap();
+    let whole = outcome(&mut whole);
+    let mut r = Random(0x5eed);
+    let mut marks: Vec<f64> = (0..10).map(|_| subject.moment(&mut r)).collect();
+    marks.sort_by(f64::total_cmp);
+    let mut at_marks: Vec<Outcome> = Vec::new();
+    for round in 0..rounds {
+        let mut s = subject.begun();
+        for (i, t) in marks.iter().enumerate() {
+            subject.stroll(&mut s, *t, pieces, &mut r);
+            let here = outcome(&mut s);
+            match at_marks.get(i) {
+                None => at_marks.push(here),
+                Some(there) => same(there, &here, &format!("round {round}, {t} s")),
+            }
+        }
+        subject.stroll(&mut s, subject.end(), pieces, &mut r);
+        same(&whole, &outcome(&mut s), &format!("round {round}, at the end"));
+    }
+}
+
+#[test]
+fn pieces_of_a_run() {
+    cuts("everything", fake::rounds(3), 2000);
+}
+
+#[test]
+fn pieces_of_a_run_of_three() {
+    cuts("chain", fake::rounds(2), 2000);
+}
+
+fn branches(scenario: &str, rounds: u64) {
+    let subject = Subject::new(scenario);
+    let mut whole = subject.begun();
+    whole.run_until(subject.end()).unwrap();
+    let whole = outcome(&mut whole);
+    let mut r = Random(0xb4a9c);
+    let file = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{scenario}.snapshot"));
+    let mut other = fake::start(&subject.image, &subject.d, subject.sc());
+    for round in 0..rounds {
+        let mut s = subject.begun();
+        let t = subject.moment(&mut r);
+        let about = |what: &str| format!("round {round}, {t} s, {what}");
+        subject.stroll(&mut s, t, 3, &mut r);
+        let kept = s.snapshot().unwrap();
+        subject.stroll(&mut s, subject.end(), 3, &mut r);
+        same(&whole, &outcome(&mut s), &about("after taking a snapshot"));
+        for s in [&mut s, &mut other] {
+            s.restore(&kept).unwrap();
+            assert!((s.now() - t).abs() <= 1e-12, "{} s instead of {t} s", s.now());
+            assert_eq!(s.snapshot().unwrap().bytes(), kept.bytes());
+        }
+        subject.stroll(&mut s, subject.end(), 3, &mut r);
+        same(&whole, &outcome(&mut s), &about("restored in the same process"));
+        kept.write(&file).unwrap();
+        // It does not matter what the other process did before.
+        subject.stroll(&mut other, subject.end(), 3, &mut r);
+        other.restore(&Snapshot::read(&file).unwrap()).unwrap();
+        subject.stroll(&mut other, subject.end(), 3, &mut r);
+        same(&whole, &outcome(&mut other), &about("restored in another process"));
+    }
+}
+
+#[test]
+fn snapshots_at_any_moment() {
+    branches("everything", fake::rounds(12));
+}
+
+#[test]
+fn snapshots_of_three_devices() {
+    branches("chain", fake::rounds(8));
+}
+
+#[test]
+fn devices_in_any_order() {
+    let subject = Subject::new("chain");
+    let sc = subject.sc();
+    let mut outcomes = [false, true].map(|backwards| {
+        let tweaks = Tweaks { backwards, ..Tweaks::default() };
+        let mut s = Session::start_with(&subject.image, &subject.d, &fake::options(sc), &tweaks).unwrap();
+        s.begin(&subject.d, sc, &subject.options).unwrap();
+        s.run_until(sc.duration).unwrap();
+        outcome(&mut s)
+    });
+    let [a, b] = &mut outcomes;
+    same(a, b, "forwards and backwards");
+}
