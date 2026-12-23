@@ -68,7 +68,7 @@ fn levels(f: &Facts, net: NetId, out: &mut Diags) {
             );
             continue;
         }
-        if matches!(role, Role::Drives | Role::Other) {
+        if matches!(role, Role::Drives | Role::Other) || f.may_measure(r) {
             continue; // It decides the level itself, or measures it.
         }
         // The gate of a transistor has a threshold but no supply.

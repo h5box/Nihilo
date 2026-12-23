@@ -131,6 +131,18 @@ fn dividers() {
 }
 
 #[test]
+fn a_pin_that_may_measure() {
+    let level = |pin: &str| {
+        let all = with(&format!("mcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- GND\nVIN -- t: Watt(10k) -- {pin} -- b: Watt(4.7k) -- GND"));
+        all.into_iter().filter(|c| c != "C041" && c != "C050").collect::<Vec<_>>()
+    };
+    // Nobody says what firmware does with a pin wired by name. One leads to the converter.
+    assert_eq!(level("mcu.P2"), [""; 0]);
+    assert_eq!(level("mcu.P1"), ["C009"]);
+    assert_eq!(level("mcu.in(key, pin: P2)"), ["C009"]);
+}
+
+#[test]
 fn i2c() {
     let bus = "mcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- GND\nm: Meter\nm.VCC -- V3\nm.GND -- GND\nmcu.i2c(bus) -- m.i2c\n";
     let quiet = |v: Vec<String>| v.into_iter().filter(|c| c != "C041" && c != "C050").collect::<Vec<_>>();

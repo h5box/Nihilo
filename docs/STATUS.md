@@ -52,6 +52,21 @@ does not change its edges.
 **HAL.** I2C is made in software and runs at 271 to 289 kHz where 400 are asked for, and at 80 to
 87 kHz for 100. The times of the bus are kept.
 
+## Board and order
+
+- No file has ever been uploaded to a factory. Programs of others (gerbv, gerbonara, KiCad)
+  read them without complaint and draw the same picture.
+- The assembler places its own drawing of a part. Whether that lies right at our angle is
+  known for the parts that somebody has seen in its preview, and calculated for the others.
+  `order.md` lists them, those that nobody has seen first. Look at them before you pay.
+- Prices come from published lists and from quotes for bare boards. No quote for an assembled
+  board of ours exists.
+- No one has printed an enclosure or a jig, or put a board into one.
+- Heat, voltage drop, edges and emissions are steady-state estimates.
+  docs/PHYSICS.md says how far each of them can be trusted; where a model is coarse it
+  warns too early. Passing P005 is no proof of passing a test laboratory.
+- The compiler does not know the laws for selling a device: safety, radio, waste, batteries.
+
 ## Numbers nobody has published
 
 They are assumptions, chosen on the careful side where there is one, and marked as such in

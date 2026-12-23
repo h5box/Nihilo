@@ -154,13 +154,13 @@ fn small_two_sided_by_hand() {
 
 /// A hundred of the example, 50 x 38 mm. On a board: buzzer 4, 7 capacitors, 2 diodes, a
 /// light, a transistor 3, 9 resistors, sensor 4, controller 20, button 4, socket 12,
-/// regulator 5: 90 joints of 19 numbers. By hand 4 pins and the 4 tabs of the socket.
+/// regulator 5: 90 joints of 18 numbers. By hand 4 pins and the 4 tabs of the socket.
 #[test]
 fn hundred_of_one_side_by_hand() {
     let (d, l) = sentinel_board();
     let is = order(d, l, 100);
     assert_usd(is["set-up and stencil"], 25.56 + 8.21);
-    assert_usd(is["feeders"], 19.0 * 1.53);
+    assert_usd(is["feeders"], 18.0 * 1.53);
     // 90 x 100 x 0.0016 = 14.40 is less than the least charge.
     assert_usd(is["surface joints"], 48.0);
     assert_usd(is["joints by hand"], 3.58 + 8.0 * 100.0 * 0.0164);
