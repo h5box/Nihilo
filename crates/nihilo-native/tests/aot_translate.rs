@@ -1,0 +1,100 @@
+//! What `translate` promises beside right instructions: it refuses what it does
+//! not understand, gives the same bytes for the same image, and changes few files
+//! when little has changed.
+
+mod cpu;
+
+use cpu::{firmware, firmware_for, mcu, simulator_for};
+use nihilo_ir::McuInfo;
+use nihilo_native::{Firmware, aot};
+use std::process::Command;
+
+const PLAIN: &str = "#include \"firmware.h\"\nint main(void) { return 42; }\n";
+
+#[test]
+fn what_is_refused() {
+    let f = firmware("rv32ec", "-Os", &[("main.c", PLAIN)]);
+    let good = mcu("rv32ec");
+    let cases: &[(&str, McuInfo)] = &[
+        ("the instruction set `rv32g` is not known", McuInfo { isa: "rv32g".into(), ..good.clone() }),
+        ("the instruction set `` is not known", McuInfo { isa: String::new(), ..good.clone() }),
+        ("the instruction set `rv64ic` is not known", McuInfo { isa: "rv64ic".into(), ..good.clone() }),
+        ("the instruction set `rv32ecv` is not known", McuInfo { isa: "rv32ecv".into(), ..good.clone() }),
+        ("flash has 65535 bytes at 0x10000, which are not whole words", McuInfo { flash_bytes: 65535, ..good.clone() }),
+        ("flash has 65536 bytes at 0x10002, which are not whole words", McuInfo { flash_base: 0x10002, ..good.clone() }),
+        ("RAM has 0 bytes at 0x20000000, which are not whole words", McuInfo { ram_bytes: 0, ..good.clone() }),
+        ("RAM has 32768 bytes at 0x20000001, which are not whole words", McuInfo { ram_base: 0x2000_0001, ..good.clone() }),
+        ("RAM has 32768 bytes at 0xffffc000, which is beyond 32 bits", McuInfo { ram_base: 0xffff_c000, ..good.clone() }),
+        ("flash and RAM overlap", McuInfo { ram_base: 0x1_fffc, ..good.clone() }),
+        ("flash and RAM overlap", McuInfo { ram_base: 0x8004, ..good.clone() }),
+        ("flash and RAM overlap", McuInfo { ram_base: 0, ram_bytes: 0x10_0000, ..good.clone() }),
+        ("bytes at 0x10000 are not in the flash of the chip", McuInfo { flash_base: 0, ..good.clone() }),
+        ("bytes at 0x10000 are not in the flash of the chip", McuInfo { flash_bytes: 64, ..good.clone() }),
+    ];
+    for (why, mcu) in cases {
+        let found = aot::translate(&f, mcu, "test_chip").unwrap_err();
+        let [d] = &found.0[..] else { panic!("{why}: {found:#?}") };
+        assert_eq!(d.code, "S013");
+        assert!(d.message.starts_with("the firmware cannot be translated: ") && d.message.ends_with(why), "{why}: {}", d.message);
+    }
+    // Memories side by side are none that overlap.
+    for ram_base in [0x2_0000, 0x8000] {
+        assert!(aot::translate(&f, &McuInfo { ram_base, ..good.clone() }, "test_chip").is_ok());
+    }
+    let gone = Firmware { elf: f.elf.with_extension("gone"), ..f.clone() };
+    let found = aot::translate(&gone, &good, "test_chip").unwrap_err();
+    assert_eq!(found.0[0].code, "T001", "{found:#?}");
+}
+
+/// Both memories where a sum of address and size is one more than fits.
+#[test]
+fn at_the_end_of_the_address_space() {
+    let mcu = McuInfo { flash_base: 0x1_0000, flash_bytes: 0x1_0000, ram_base: 0xffff_8000, ram_bytes: 0x8000, ..mcu("rv32ec") };
+    // All of the RAM is static data; the start-up code keeps its return address in
+    // a part of it that nobody else needs.
+    let source = "#include \"firmware.h\"\nuint8_t all[0x8000 - 256];\n\
+                  int main(void) { all[0] = 1; return all[0] + all[sizeof all - 1] == 1 ? 42 : 1; }\n";
+    let f = firmware_for(&mcu, &["-Os"], &[("main.c", source)]);
+    let full = Firmware { ram_bytes: mcu.ram_bytes, ..f.clone() };
+    let files = aot::translate(&full, &mcu, "test_chip").unwrap();
+    assert!(files.last().unwrap().1.contains(" NH_RAM_SIZE, 0xffffffffu, "), "the stack is always too low then");
+    let out = Command::new(simulator_for(&mcu, &f, &[])).output().unwrap();
+    let said = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert!(said.contains("code 42 "), "{said}");
+}
+
+const FUNCTIONS: usize = 60;
+
+/// Many functions of about 40 instructions, one of which computes with `constant`.
+fn long(changed: usize, constant: u32) -> String {
+    let mut text = "#include \"firmware.h\"\nvolatile uint32_t v[8];\n".to_string();
+    for n in 0..FUNCTIONS {
+        let c = if n == changed { constant } else { 0x700 };
+        text += &format!("__attribute__((noinline)) void f{n}(void) {{ for (int i = 0; i < 9; i++) {{");
+        for i in 0..8 {
+            text += &format!(" v[{i}] = (v[{}] ^ {c}) + {};", (i + n) % 8, n * 8 + i);
+        }
+        text += " } }\n";
+    }
+    text += "int main(void) {";
+    (0..FUNCTIONS).for_each(|n| text += &format!(" f{n}();"));
+    text + " return 42; }\n"
+}
+
+#[test]
+fn little_changes_little() {
+    let isa = "rv32ec";
+    let before = aot::translate(&firmware(isa, "-Os", &[("long.c", &long(0, 0x700))]), &mcu(isa), "test_chip").unwrap();
+    assert!(before.len() > 4, "{} files", before.len());
+    let names: Vec<&str> = before.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!((names[0], names[1], names[names.len() - 1]), ("interpreter.c", "code-1.c", "image.c"));
+    // The same C source elsewhere and once more: the same bytes.
+    let again = firmware(isa, "-Os", &[("long.c", &long(0, 0x700)), ("unused.c", "int unused;\n")]);
+    assert!(aot::translate(&again, &mcu(isa), "test_chip").unwrap() == before);
+    // Another constant in the middle.
+    let after = firmware(isa, "-Os", &[("long.c", &long(FUNCTIONS / 2, 0x701))]);
+    let after = aot::translate(&after, &mcu(isa), "test_chip").unwrap();
+    assert_eq!(after.len(), before.len());
+    let changed: Vec<&str> = before.iter().zip(&after).filter(|(a, b)| a != b).map(|(a, _)| a.0.as_str()).collect();
+    assert!(changed.len() == 2 && changed[0].starts_with("code-") && changed[1] == "image.c", "{changed:?}");
+}

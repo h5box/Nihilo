@@ -178,7 +178,8 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Vec<Block>]) -> Stri
         let _ = writeln!(out, "    nh_image_code_{i},");
     }
     out.push_str("    NULL,\n};\n");
-    let limit = mcu.ram_base + f.ram_bytes;
+    // Static data may reach to the very end of the address space.
+    let limit = mcu.ram_base.saturating_add(f.ram_bytes);
     let _ = writeln!(
         out,
         "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run}};"
