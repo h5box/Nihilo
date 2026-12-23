@@ -27,8 +27,8 @@ fn watch(exe: &Path, dir: &Path, args: &[&str]) -> Seen {
     let (trace, ram) = (dir.join("trace"), dir.join("ram"));
     let out = Command::new(exe).args(args).args(["--registers", "--trace"]).arg(&trace).arg("--ram").arg(&ram).output().unwrap();
     let said = String::from_utf8_lossy(&out.stderr).into_owned();
-    assert!(out.status.success(), "{args:?}: {said}");
     let last = said.lines().last().unwrap_or_default();
+    assert!(out.status.success(), "{} {args:?}: {}, last heard: {last}", exe.display(), out.status);
     let (numbers, rest) = last.split_once(" ahead ").unwrap_or_else(|| panic!("{args:?}: {said}"));
     let ahead: u32 = rest.split(' ').next().unwrap().parse().unwrap();
     assert!(ahead <= 64, "{args:?}: {ahead} cycles ahead");

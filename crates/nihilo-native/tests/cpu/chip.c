@@ -188,16 +188,29 @@ uint32_t test_chip_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t 
     return old;
 }
 
+/* What lies at an address, NULL if a part of it is outside of the memories. */
+static const uint8_t *memory(nh_part *p, const chip *s, uint32_t address, uint32_t size) {
+    const nh_firmware *f = nh_firmware_of(p);
+    uint32_t ram = address - f->ram_base, flash = address - f->flash_base;
+    if (ram < f->ram_size && size <= f->ram_size - ram)
+        return s->ram + ram;
+    if (flash < f->flash_size && size <= f->flash_size - flash)
+        return f->flash + flash;
+    return NULL;
+}
+
 /* write() and exit(). RV32E has its numbers in t0. */
 static void system_call(nh_part *p, chip *s) {
     uint32_t *x = s->cpu.x, number = x[17] ? x[17] : x[5];
     trace(p, "call", number, x[11], x[12]);
     s->cpu.pc += 4;
     if (number == 64) {
-        const nh_firmware *f = nh_firmware_of(p);
-        const uint8_t *from = x[11] >= RAM_BASE ? s->ram + (x[11] - RAM_BASE) : f->flash + (x[11] - f->flash_base);
-        say(p, from, x[12]);
-        x[10] = x[12];
+        const uint8_t *from = memory(p, s, x[11], x[12]);
+        if (from)
+            say(p, from, x[12]);
+        else
+            nh_fault(p, "%u bytes at %08x are not all there", x[12], x[11]);
+        x[10] = from ? x[12] : (uint32_t)-14; /* EFAULT */
     } else {
         finish(s, (int32_t)x[10]);
     }
