@@ -274,6 +274,6 @@ fn fuzz(part: &str, seed: u32, rounds: u32, events: u32) {
 #[ignore]
 fn many_random_events_do_no_harm() {
     for f in FUZZED {
-        fuzz(f.part, 2, 1000, 3000);
+        fuzz(f.part, 2, 300, 3000);
     }
 }

@@ -472,15 +472,16 @@ static void set_scroll(nh_part *p, controller *s) {
         s->scroll = read_motion(s);
 }
 
-/* 0x2c and 0x2d move the picture themselves, by one column. */
+/* 0x2c and 0x2d move the picture themselves, by one column. Only for them does the
+ * datasheet want the last column to be larger than the first. */
 static void move_once(nh_part *p, controller *s) {
     motion m = read_motion(s);
     check_moved(p, s);
-    if (is_window(&m)) {
+    if (is_window(&m) && m.first_column < m.last_column) {
         move(s, &m);
         s->moved_at = nh_now(p);
     } else {
-        odd_value(p, s, "its window ends before it begins");
+        odd_value(p, s, "its window needs at least 2 columns and a page");
     }
 }
 
