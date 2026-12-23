@@ -28,6 +28,13 @@ impl Case {
     pub fn new(bench: Bench, script: Script, seconds: f64) -> Case {
         Case { bench, celsius: 25.0, script, seconds, step: seconds / 1000.0, slack: 5e-9, ringing: (0.0, Vec::new()) }
     }
+    /// Number of a pin, `part.name`.
+    pub fn pin(&self, path: &str) -> usize {
+        let (part, name) = path.rsplit_once('.').unwrap();
+        let design = &self.bench.design;
+        let part = design.part_by_path(part).unwrap();
+        self.bench.numbers().pin(PinRef { part, pin: design.def(part).pin(name).unwrap() })
+    }
     pub fn ringing(self, seconds: f64, nets: &[&'static str]) -> Case {
         Case { ringing: (seconds, nets.to_vec()), ..self }
     }

@@ -16,10 +16,11 @@
  *   slice=<seed>  advances in pieces of random length
  *   move=<seed>   goes on at another address now and then, the old block erased
  *   ask=<seed>    asks questions now and then that nobody wants to know
- *   time          measures how long it takes
+ *   time          tells how many seconds it takes, rounds of the loop, events and
+ *                 calls of a solver
  */
 #define _POSIX_C_SOURCE 200809L
-#include "nh_circuit.h"
+#include "circuit_tables.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -34,6 +35,9 @@ extern const double driver_ambient;
 typedef struct command {
     nh_time at;
     char *text;
+    /* Most commands drive a pin. They are taken apart before time is measured. */
+    int driven; /* or -1 */
+    nh_out out;
 } command;
 
 typedef struct reaction {
@@ -173,6 +177,13 @@ static void react(const nh_event *e, nh_time t) {
             execute(t, reactions[i].text);
 }
 
+static bool obey(const command *q) {
+    if (q->driven < 0)
+        return execute(q->at, q->text);
+    nh_circuit_drive(circuit, q->at, q->driven, q->out);
+    return true;
+}
+
 static int by_time(const void *a, const void *b) {
     const command *x = a, *y = b;
     if (x->at != y->at)
@@ -206,8 +217,14 @@ static void read_script(char *text) {
             reactions[reaction_count++] = (reaction){part, false, line + used};
         else {
             char *rest;
-            nh_time at = strtoull(line, &rest, 10);
-            commands[command_count++] = (command){at, rest};
+            command *q = &commands[command_count++];
+            q->at = strtoull(line, &rest, 10);
+            q->text = rest;
+            char level[16];
+            if (sscanf(rest, " drive %d %15s", &q->driven, level) == 2)
+                q->out = level_of(level);
+            else
+                q->driven = -1;
         }
     }
     qsort(commands, command_count, sizeof *commands, by_time);
@@ -230,14 +247,18 @@ static void move(void) {
     circuit = other;
 }
 
+static int any(uint64_t *seed, int count) {
+    return count ? (int)(draw_random(seed) % (uint64_t)count) : 0;
+}
+
 static void ask(uint64_t *seed, nh_time t) {
-    nh_circuit_volts(circuit, t, (int)(draw_random(seed) % (uint64_t)driver_nets));
-    nh_circuit_level(circuit, (int)(draw_random(seed) % (uint64_t)driver_pins));
+    nh_circuit_volts(circuit, t, any(seed, driver_nets));
+    nh_circuit_level(circuit, any(seed, driver_pins));
     if (draw_random(seed) % 4)
         return;
     nh_supply_stats supply;
     nh_circuit_stats(circuit, t, 0, 0, 0, &supply);
-    nh_circuit_coulombs(circuit, t, (int)(draw_random(seed) % (uint64_t)driver_parts));
+    nh_circuit_coulombs(circuit, t, any(seed, driver_parts));
 }
 
 int main(int argc, char **argv) {
@@ -296,14 +317,15 @@ int main(int argc, char **argv) {
             ask(&asks, now);
         bool more = true;
         while (more && i < command_count && commands[i].at == t)
-            more = execute(t, commands[i++].text);
+            more = obey(&commands[i++]);
         if (!more)
             break;
     }
     clock_gettime(CLOCK_THREAD_CPUTIME_ID, &to);
     printf("bytes %016llx\n", (unsigned long long)fingerprint());
     if (timed)
-        printf("time %.9g %llu %llu\n", (double)(to.tv_sec - from.tv_sec) + (double)(to.tv_nsec - from.tv_nsec) * 1e-9,
-               (unsigned long long)rounds, (unsigned long long)events);
+        printf("time %.9g %llu %llu %llu\n",
+               (double)(to.tv_sec - from.tv_sec) + (double)(to.tv_nsec - from.tv_nsec) * 1e-9,
+               (unsigned long long)rounds, (unsigned long long)events, (unsigned long long)nh_circuit_solves(circuit));
     return 0;
 }

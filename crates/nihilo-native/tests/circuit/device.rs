@@ -79,6 +79,11 @@ impl Device {
         Device { numbers, design: design.clone(), program }
     }
 
+    /// The program; beside it lie its tables and its last script.
+    pub fn program(&self) -> &Path {
+        &self.program
+    }
+
     pub fn pin(&self, path: &str) -> usize {
         let (part, pin) = path.rsplit_once('.').unwrap();
         let part = self.part(part);
@@ -222,11 +227,21 @@ impl Run {
         let l = self.starting("supply").last().unwrap();
         [1, 2, 3].map(|i| l[i].parse().unwrap())
     }
-    /// Seconds of computing, rounds of the loop, events.
-    pub fn time(&self) -> (f64, f64, f64) {
+    pub fn time(&self) -> Time {
         let l = self.starting("time").last().unwrap();
-        (l[1].parse().unwrap(), l[2].parse().unwrap(), l[3].parse().unwrap())
+        let [seconds, rounds, events, solves] = [1, 2, 3, 4].map(|i| l[i].parse().unwrap());
+        Time { seconds, rounds, events, solves }
     }
+}
+
+/// What a run took: seconds of one core, rounds of the loop of the scheduler, events
+/// it was told, calls of a solver.
+#[derive(Clone, Copy, Debug)]
+pub struct Time {
+    pub seconds: f64,
+    pub rounds: f64,
+    pub events: f64,
+    pub solves: f64,
 }
 
 #[derive(Clone, Copy, Debug)]

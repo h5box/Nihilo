@@ -275,7 +275,7 @@ struct nh_circuit {
     int leaves, stale_count, switched_count;
     int injections; /* that act now */
     int queued, polled;
-    uint64_t solves; /* for tests of speed */
+    uint64_t solves; /* calls of a solver */
     bool failed;
     bool silent; /* a copy that is only measured: no curves */
     char error[400];
@@ -3344,6 +3344,10 @@ void nh_circuit_trace(nh_circuit *c, nh_time t, int net, bool on) {
     if (on)
         net_of(c)[net].traced_until = NH_NEVER;
     send_point(c, net, t, net_volts(c, t, net));
+}
+
+uint64_t nh_circuit_solves(const nh_circuit *c) {
+    return c->solves;
 }
 
 const char *nh_circuit_error(const nh_circuit *c) {

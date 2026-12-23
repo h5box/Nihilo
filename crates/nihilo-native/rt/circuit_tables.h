@@ -425,4 +425,7 @@ typedef struct nh_circuit_def {
 
 extern const nh_circuit_def nh_design;
 
+/* How often a solver was called since the start, to judge speed. */
+uint64_t nh_circuit_solves(const nh_circuit *c);
+
 #endif

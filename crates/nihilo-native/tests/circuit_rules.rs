@@ -947,7 +947,7 @@ fn a_settled_circuit_is_free() {
     for fidelity in BOTH {
         let rounds = |seconds: f64| {
             let script = format!("{}{} end\n", c.script.text(), ps(seconds));
-            d.run(&script, &[fidelity, "time"]).time().1
+            d.run(&script, &[fidelity, "time"]).time().rounds
         };
         let (short, long) = (rounds(1.0), rounds(1000.0));
         assert!(long - short < 10.0, "{fidelity}: {short}, then {long}");
