@@ -247,6 +247,12 @@ pub fn devices_with(more_parts: &str, more_board: &str) -> Vec<(&'static str, De
             "above 12mm; below 8mm",
         ),
         (
+            "low lid, deep floor",
+            "led: Led(red); s: Mlt8530; sw: Button",
+            "size 38mm x 28mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place s bottom; place sw bottom",
+            "above 2.4mm; below 9mm",
+        ),
+        (
             "screws in the middle",
             "u: UsbC; sw: Button; t: Button; o: Oled096",
             "size 80mm x 40mm; corner 2mm; hole \"M3\" at 4mm 20mm; hole \"M3\" at 40mm 20mm; hole \"M3\" at 76mm 20mm; hole \"M3\" at 40mm 4mm; \

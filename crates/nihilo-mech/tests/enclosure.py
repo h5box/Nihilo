@@ -156,9 +156,9 @@ def lids(d, items, base, lid, wrong, found):
 def press(i, plungers, items, base, lid, wrong):
     half, inwards = (base, 1) if i.below else (lid, -1)
     face = base.low[2] if i.below else lid.high[2]
-    for o in i.openings("button"):
+    for nth, o in enumerate(i.openings("button")):
         height = abs(face - i.z(0)) - o["at"][2]
-        p = plungers.pop(i.p["refdes"], None)
+        p = plungers.pop(i.p["refdes"] + (f"-{nth + 1}" if nth else ""), None)
         if (p is not None) != (height > 1):
             wrong.append(f"{i.name} lies {height:.2f} deep and has {'a' if p else 'no'} plunger")
         if p is None:
