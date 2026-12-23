@@ -13,6 +13,8 @@ const START: usize = 9;
 const STATES: usize = 9;
 /// A pressure under which nobody shares a place.
 pub const HARD: u32 = 1 << 20;
+/// What the bends of most ways cost together.
+const BENDS: u32 = 60;
 
 /// Prices; a straight step on the upper side is 10.
 #[derive(Clone, Copy, Debug)]
@@ -24,6 +26,9 @@ pub struct Prices {
     pub bend: [u32; 2],
     /// What a thin supply track costs more near a pad and elsewhere, in percent.
     pub thin: [u32; 2],
+    /// What a signal costs more where a supply track would not fit, in percent:
+    /// closer to others than need be.
+    pub tight: u32,
 }
 
 /// Where a way may begin or end.
@@ -96,7 +101,7 @@ pub struct Search {
     starts: Vec<u32>,
     goals: Vec<u32>,
     near: Vec<u32>,
-    /// The round in which it was found, and the least that is still to be paid.
+    /// The round in which it was found, and the least way to the target.
     ahead: Vec<u64>,
     round: u32,
     heap: BinaryHeap<Reverse<(u32, u32, u32)>>,
@@ -145,12 +150,17 @@ impl Field {
     }
 }
 
+/// Bits for the number of a node.
+fn node_bits(r: &Raster) -> u32 {
+    (2 * r.side()).next_power_of_two().ilog2()
+}
+
 impl Search {
     pub fn new(r: &Raster, most: u64) -> Search {
         let n = 2 * r.side();
         Search {
             by_node: vec![0; n],
-            by_state: vec![0; n * STATES],
+            by_state: vec![0; STATES << node_bits(r)],
             starts: vec![0; n],
             goals: vec![0; n],
             near: vec![0; n],
@@ -166,12 +176,22 @@ impl Search {
     /// A cheap way and its price. Every node remembers only the best way to it,
     /// so bends are not always counted right.
     pub fn quick(&mut self, r: &Raster, extra: &[u16], prices: &Prices, e: &Errand) -> Option<(Path, u32)> {
-        self.run(Walk::<false>::new(r, extra, prices, e))
+        self.run(&Walk::<false>::new(r, extra, prices, e), e.limit)
     }
 
     /// The cheapest way and its price.
     pub fn exact(&mut self, r: &Raster, extra: &[u16], prices: &Prices, e: &Errand) -> Option<(Path, u32)> {
-        self.run(Walk::<true>::new(r, extra, prices, e))
+        let w = Walk::<true>::new(r, extra, prices, e);
+        self.seen = Field::EMPTY;
+        // The survey does not count bends, so the first margins can be too small.
+        for margin in [BENDS, 10 * BENDS, u32::MAX] {
+            let most = self.survey(&w, margin)?;
+            let found = self.run(&w, most);
+            if found.is_some() || most == e.limit {
+                return found;
+            }
+        }
+        None
     }
 
     /// The same way with the widths that are possible now, and its price; `None`
@@ -196,42 +216,117 @@ impl Search {
         Some((path, price))
     }
 
-    fn run<const EXACT: bool>(&mut self, w: Walk<EXACT>) -> Option<(Path, u32)> {
-        self.round = (self.round + 1) & 0xff_ffff;
-        self.heap.clear();
-        self.seen = Field::EMPTY;
+    fn run<const EXACT: bool>(&mut self, w: &Walk<EXACT>, most: u32) -> Option<(Path, u32)> {
+        self.begin(w);
         let mut labels = std::mem::take(if EXACT { &mut self.by_state } else { &mut self.by_node });
-        self.mark(&w, &mut labels);
-        let found = self.expand(&w, &mut labels);
+        self.start(w, &mut labels);
+        let found = self.expand(w, &mut labels, most);
         let path = found.map(|(state, onto_plane, price)| (w.trace(&labels, state, onto_plane), price));
         *(if EXACT { &mut self.by_state } else { &mut self.by_node }) = labels;
         path
     }
 
-    fn mark<const EXACT: bool>(&mut self, w: &Walk<EXACT>, labels: &mut [u64]) {
+    /// Marks beginnings, ends and what is near pads for a new round.
+    fn begin<const EXACT: bool>(&mut self, w: &Walk<EXACT>) {
+        self.round = (self.round + 1) & 0xff_ffff;
+        self.heap.clear();
         let round = self.round;
+        // Whoever may leave a pad in any direction may do so also on a track.
         let put = |map: &mut [u32], end: &End| {
             let m = &mut map[end.node as usize];
             let before = if *m >> 8 == round { *m as u8 } else { 0 };
-            // Whoever may leave a pad in any direction may do so also on a track.
             *m = round << 8 | u32::from(before | end.ways);
         };
+        w.errand.from.iter().for_each(|end| put(&mut self.starts, end));
         w.errand.to.iter().for_each(|end| put(&mut self.goals, end));
         w.errand.near_pads.iter().for_each(|node| self.near[*node as usize] = round);
+    }
+
+    /// Goes backwards from the ends without counting bends, and so learns for
+    /// every node what is at least still to be paid from there. It stops at ways
+    /// that are by `margin` dearer than the best, and returns that price; no way
+    /// below it leads through a node that was not looked at. `None` if there is
+    /// no way at all below the limit.
+    fn survey(&mut self, w: &Walk<true>, margin: u32) -> Option<u32> {
+        self.begin(w);
+        let (round, e) = (self.round, w.errand);
+        let mut most = e.limit;
+        let mut reached = false;
+        for end in e.to {
+            let ahead = w.ahead(&mut self.ahead, round, end.node as usize);
+            self.by_node[end.node as usize] = Label::new(0, round, START, false).0;
+            self.heap.push(Reverse((ahead, ahead, end.node)));
+        }
+        while let Some(Reverse((total, _, node))) = self.heap.pop() {
+            let node = node as usize;
+            let here = Label(self.by_node[node]);
+            if here.0 & FINAL != 0 {
+                continue;
+            }
+            if total >= most || self.effort > self.most {
+                break;
+            }
+            self.by_node[node] |= FINAL;
+            self.effort += 1;
+            self.seen.add(w.raster.place(node));
+            let price = here.price();
+            if !reached && self.starts[node] >> 8 == round {
+                reached = true;
+                most = most.min(price.saturating_add(margin));
+            }
+            let mut offer = |before: usize, price: u32| {
+                let l = Label(self.by_node[before]);
+                if !l.of(round) || l.0 & FINAL == 0 && price < l.price() {
+                    self.by_node[before] = Label::new(price, round, START, false).0;
+                    let ahead = w.ahead(&mut self.ahead, round, before);
+                    self.heap.push(Reverse((price + ahead, ahead, before as u32)));
+                }
+            };
+            let goal = self.goals[node];
+            for d in 0..DIRECTIONS {
+                if goal >> 8 == round && goal >> ((d + 4) % DIRECTIONS) & 1 == 0 {
+                    continue;
+                }
+                let before = node.wrapping_add_signed(-w.step[d]);
+                if before < w.nodes
+                    && w.free(w.raster.tracks[0][before].owner)
+                    && let Some((step, _)) = w.step(before, node, d, self.near[node] == round)
+                {
+                    offer(before, price + step);
+                }
+            }
+            let other = w.raster.across(node);
+            if let Some(drop) = w.drop(other) {
+                offer(other, price + drop + w.prices.via);
+            }
+        }
+        reached.then_some(most)
+    }
+
+    fn start<const EXACT: bool>(&mut self, w: &Walk<EXACT>, labels: &mut [u64]) {
         for end in w.errand.from {
-            put(&mut self.starts, end);
             let i = w.state(end.node as usize, START);
-            if !Label(labels[i]).of(round) {
-                labels[i] = Label::new(0, round, START, false).0;
-                let ahead = w.ahead(&mut self.ahead, round, end.node as usize);
+            if !Label(labels[i]).of(self.round)
+                && let Some(ahead) = self.left(w, end.node as usize)
+            {
+                labels[i] = Label::new(0, self.round, START, false).0;
                 self.heap.push(Reverse((ahead, ahead, i as u32)));
             }
         }
     }
 
+    /// What is at least still to be paid from a node; `None` if that is too much.
+    fn left<const EXACT: bool>(&mut self, w: &Walk<EXACT>, node: usize) -> Option<u32> {
+        if EXACT {
+            let l = Label(self.by_node[node]);
+            return (l.of(self.round.wrapping_sub(1) & 0xff_ffff) && l.0 & FINAL != 0).then(|| l.price());
+        }
+        Some(w.ahead(&mut self.ahead, self.round, node))
+    }
+
     /// The last state of the best way, whether a via to the plane follows, and
     /// the price.
-    fn expand<const EXACT: bool>(&mut self, w: &Walk<EXACT>, labels: &mut [u64]) -> Option<(usize, bool, u32)> {
+    fn expand<const EXACT: bool>(&mut self, w: &Walk<EXACT>, labels: &mut [u64], most: u32) -> Option<(usize, bool, u32)> {
         let (round, e) = (self.round, w.errand);
         let mut plane: Option<(u32, usize)> = None;
         while let Some(Reverse((total, _, i))) = self.heap.pop() {
@@ -247,23 +342,24 @@ impl Search {
             }
             let price = here.price();
             if let Some((best, i)) = plane.filter(|(best, _)| price >= *best) {
-                return (best < e.limit).then_some((i, true, best));
+                return (best < most).then_some((i, true, best));
             }
-            if total >= e.limit {
+            if total >= most {
                 return None;
             }
             let (node, came) = w.place(i, here);
-            self.seen.add(w.raster.place(node));
             if came != START && self.goals[node] >> 8 == round {
                 return Some((i, false, price));
             }
-            let mut offer = |node: usize, d: usize, price: u32, from: usize, wide: bool| {
+            let mut offer = |search: &mut Self, node: usize, d: usize, price: u32, wide: bool| {
+                let from = if EXACT { came.min(DROP) } else { d };
                 let i = w.state(node, d);
                 let l = Label(labels[i]);
-                if !l.of(round) || l.0 & FINAL == 0 && price < l.price() {
+                if (!l.of(round) || l.0 & FINAL == 0 && price < l.price())
+                    && let Some(ahead) = search.left(w, node)
+                {
                     labels[i] = Label::new(price, round, from, wide).0;
-                    let ahead = w.ahead(&mut self.ahead, round, node);
-                    self.heap.push(Reverse((price + ahead, ahead, i as u32)));
+                    search.heap.push(Reverse((price + ahead, ahead, i as u32)));
                 }
             };
             for d in 0..DIRECTIONS {
@@ -277,7 +373,7 @@ impl Search {
                     continue;
                 }
                 let Some((step, wide)) = w.step(node, next, d, self.near[next] == round) else { continue };
-                offer(next, d, price + turn + step, if EXACT { came.min(DROP) } else { d }, wide);
+                offer(self, next, d, price + turn + step, wide);
             }
             if came == DROP {
                 continue;
@@ -286,10 +382,10 @@ impl Search {
             match e.to_plane {
                 Some(p) if plane.is_none_or(|(best, _)| price + drop + p < best) => plane = Some((price + drop + p, i)),
                 Some(_) => {}
-                None => offer(w.raster.across(node), DROP, price + drop + w.prices.via, if EXACT { came.min(DROP) } else { DROP }, false),
+                None => offer(self, w.raster.across(node), DROP, price + drop + w.prices.via, false),
             }
         }
-        plane.filter(|(best, _)| *best < e.limit).map(|(best, i)| (i, true, best))
+        plane.filter(|(best, _)| *best < most).map(|(best, i)| (i, true, best))
     }
 }
 
@@ -297,6 +393,10 @@ impl Search {
 struct Walk<'a, const EXACT: bool> {
     raster: &'a Raster,
     nodes: usize,
+    /// Nodes on one side.
+    side: usize,
+    /// A state is a direction above this many bits for the node.
+    bits: u32,
     extra: &'a [u16],
     prices: &'a Prices,
     errand: &'a Errand<'a>,
@@ -310,10 +410,13 @@ struct Walk<'a, const EXACT: bool> {
 impl<'a, const EXACT: bool> Walk<'a, EXACT> {
     fn new(raster: &'a Raster, extra: &'a [u16], prices: &'a Prices, errand: &'a Errand<'a>) -> Self {
         let nx = raster.nx as isize;
-        let target = Target::around(raster, &errand.to[..errand.aim]);
+        // An exact search begins with a survey from the other end.
+        let target = Target::around(raster, if EXACT { errand.from } else { &errand.to[..errand.aim] });
         Walk {
             raster,
             nodes: 2 * raster.side(),
+            side: raster.side(),
+            bits: node_bits(raster),
             extra,
             prices,
             errand,
@@ -324,18 +427,20 @@ impl<'a, const EXACT: bool> Walk<'a, EXACT> {
     }
 
     fn state(&self, node: usize, d: usize) -> usize {
-        if EXACT { d.min(DROP) * self.nodes + node } else { node }
+        if EXACT { d.min(DROP) << self.bits | node } else { node }
     }
 
     /// Node of a state and the direction in which it was reached.
     fn place(&self, i: usize, l: Label) -> (usize, usize) {
-        match i / self.nodes {
+        let node = i & ((1 << self.bits) - 1);
+        match i >> self.bits {
             _ if !EXACT => (i, l.from()),
-            DROP if l.from() == START => (i % self.nodes, START),
-            d => (i % self.nodes, d),
+            DROP if l.from() == START => (node, START),
+            d => (node, d),
         }
     }
 
+    /// At least so much is to be paid from a node to the target.
     fn ahead(&self, known: &mut [u64], round: u32, node: usize) -> u32 {
         if self.errand.to_plane.is_some() {
             return 0;
@@ -389,15 +494,17 @@ impl<'a, const EXACT: bool> Walk<'a, EXACT> {
 
     /// Price of a step, and whether it is made in full width.
     fn step(&self, node: usize, next: usize, d: usize, near_pad: bool) -> Option<(u32, bool)> {
-        let e = self.errand;
-        let plain = self.prices.step[node / self.raster.side()][d % 2];
-        let thin = self.others(0, node, next, d)? * e.pressure;
+        let (e, p) = (self.errand, self.prices);
+        let plain = p.step[usize::from(node >= self.side)][d % 2];
         let base = plain + u32::from(self.extra[next]);
+        let thin = self.others(0, node, next, d)? * e.pressure;
+        let wide = self.others(1, node, next, d).map(|busy| busy * e.pressure);
         if !e.supply {
-            return Some((base + thin, false));
+            let tight = if wide == Some(0) { 0 } else { plain * p.tight / 100 };
+            return Some((base + thin + tight, false));
         }
-        let thin = thin + plain * self.prices.thin[usize::from(!near_pad)] / 100;
-        match self.others(1, node, next, d).map(|busy| busy * e.pressure) {
+        let thin = thin + plain * p.thin[usize::from(!near_pad)] / 100;
+        match wide {
             Some(wide) if wide <= thin => Some((base + wide, true)),
             _ => Some((base + thin, false)),
         }
@@ -406,7 +513,7 @@ impl<'a, const EXACT: bool> Walk<'a, EXACT> {
     /// Price of a via here beyond that of the hole itself.
     fn drop(&self, node: usize) -> Option<u32> {
         let (e, r) = (self.errand, self.raster);
-        let k = node % r.side();
+        let k = if node < self.side { node } else { node - self.side };
         let v = r.vias[k];
         let hard = v.busy > 0 && e.pressure >= HARD;
         if !self.free(v.owner)
@@ -416,7 +523,7 @@ impl<'a, const EXACT: bool> Walk<'a, EXACT> {
         {
             return None;
         }
-        Some(u32::from(v.busy) * e.pressure + u32::from(self.extra[k]) + u32::from(self.extra[k + r.side()]))
+        Some(u32::from(v.busy) * e.pressure + u32::from(self.extra[k]) + u32::from(self.extra[k + self.side]))
     }
 
     fn trace(&self, labels: &[u64], state: usize, onto_plane: bool) -> Path {
@@ -562,8 +669,11 @@ mod tests {
                 let plain = p.step[node / r.side()][d % 2];
                 let Some(thin) = busy(0) else { continue };
                 let near = e.near_pads.contains(&(next as u32));
-                let thin = if e.supply { thin + plain * p.thin[usize::from(!near)] / 100 } else { thin };
-                let step = if e.supply { busy(1).map_or(thin, |wide| wide.min(thin)) } else { thin };
+                let step = match (e.supply, busy(1)) {
+                    (true, wide) => wide.unwrap_or(u32::MAX).min(thin + plain * p.thin[usize::from(!near)] / 100),
+                    (false, Some(0)) => thin,
+                    (false, _) => thin + plain * p.tight / 100,
+                };
                 open.insert((price + bend + plain + step + u32::from(extra[next]), next, d));
             }
             let (k, other) = (node % r.side(), r.across(node));
@@ -579,7 +689,7 @@ mod tests {
     #[test]
     fn finds_the_cheapest_way() {
         let mut rng = Random(4);
-        let prices = Prices { step: [[10, 14], [15, 21]], via: 60, bend: [8, 40], thin: [30, 300] };
+        let prices = Prices { step: [[10, 14], [15, 21]], via: 60, bend: [8, 40], thin: [30, 300], tight: 20 };
         let (mut found, mut same) = (0, 0);
         for round in 0..150 {
             let r = random(&mut rng);

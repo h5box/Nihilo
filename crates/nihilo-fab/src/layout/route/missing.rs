@@ -14,7 +14,7 @@ pub fn missing(s: &Scene, l: &Layout, fills: &[Fill]) -> Vec<Unrouted> {
     (0..s.kinds.len()).flat_map(|net| of_net(s, l, fills, net)).collect()
 }
 
-fn lie_on_each_other(a: &Shape, b: &Shape, half: f64) -> bool {
+fn overlap(a: &Shape, b: &Shape, half: f64) -> bool {
     let copper = |s: &Shape| [Polygon::from(s.polygon(TOLERANCE_MM))];
     a.distance(b) == 0.0 && are_one(&copper(a), &copper(b), half)
 }
@@ -27,18 +27,21 @@ fn of_net(s: &Scene, l: &Layout, fills: &[Fill], net: NetId) -> Vec<Unrouted> {
     let (first_via, first_track) = (pads.len(), pads.len() + vias.len());
     let mut sets = Sets::new(first_track + tracks.len());
     let rim = s.board.rules.track_mm / 2.0 - 0.01;
+    let covers = |a: &Shape, b: &Shape| overlap(a, b, s.board.rules.track_mm / 2.0);
     for (i, a) in pads.iter().map(|p| &s.pads[*p]).enumerate() {
         for (j, b) in pads.iter().map(|p| &s.pads[*p]).enumerate().skip(i + 1) {
             let same_side = (0..2).any(|side| a.on[side] && b.on[side]);
-            if same_side && lie_on_each_other(&a.shape, &b.shape, s.board.rules.track_mm / 2.0) {
+            if same_side && covers(&a.shape, &b.shape) {
                 sets.join(i, j);
             }
         }
     }
     for (i, t) in tracks.iter().enumerate() {
-        let touches = |shape: &Shape| shape.distance_to_segment(t.from, t.to) < TOUCH_MM;
+        let gap = |shape: &Shape| shape.distance_to_segment(t.from, t.to);
         for (j, p) in pads.iter().map(|p| &s.pads[*p]).enumerate() {
-            if p.on[t.layer.index()] && touches(&p.core(rim)) {
+            let ends_in =
+                || gap(&p.core(rim)) < TOUCH_MM || gap(&p.shape) == 0.0 && covers(&p.shape, &Shape::stroke(t.from, t.to, t.width_mm));
+            if p.on[t.layer.index()] && ends_in() {
                 sets.join(first_track + i, j);
             }
         }

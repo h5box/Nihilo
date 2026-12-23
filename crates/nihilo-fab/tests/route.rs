@@ -10,9 +10,8 @@ mod paper;
 
 use boards::{Turns, Wanted, generated, placed, sentinel, tangled};
 use nihilo_fab::route;
-use nihilo_ir::{BoardHole, Design, Layer, Layout, Placement, Unrouted};
+use nihilo_ir::{BoardHole, Design, Layer, Layout, NetKind, PadKind, Placement, Unrouted};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Seconds that this thread was computing: the clock on the wall also counts
@@ -37,9 +36,9 @@ fn keep(name: &str, d: &Design, l: &Layout) {
 /// is told in `unrouted`; the audit compares that with the copper.
 fn routed(name: &str, d: &Design, p: Vec<Placement>, seed: u64) -> Layout {
     let l = route(d, p, seed);
+    keep(name, d, &l);
     let found = audit::audit(d, &l);
     assert!(found.is_empty(), "{name}: {found:#?}");
-    keep(name, d, &l);
     l
 }
 
@@ -70,6 +69,7 @@ fn the_sample_is_complete_wherever_its_parts_are() {
         assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
         // The ground below is one large piece, no wire wanders, supplies are wide.
         assert!(q.plane > 0.8 && q.pieces[1] == 1 && q.track_mm < 1.4 * q.least_mm && q.narrow_mm < 2.0, "{q:?}");
+        assert!(q.vias < 30 && (40..120).contains(&q.ground_vias), "{q:?}");
         std::fs::write(dir.join(format!("{name}.json")), paper::numbers(&d, &l).to_string()).unwrap();
     }
     ask_kicad(&dir);
@@ -185,11 +185,47 @@ fn strange_input_is_survived() {
     let l = route(&shut, at(&d, row), 1);
     assert!(l.tracks.is_empty() && l.vias.is_empty() && open(&l) == needed(&d));
 
+    // Rules that leave no room.
+    let mut coarse = d.clone();
+    let r = &mut coarse.board.rules;
+    (r.track_mm, r.power_track_mm, r.clearance_mm, r.via_mm) = (2.0, 4.0, 3.0, 5.0);
+    let l = routed("coarse", &coarse, at(&coarse, row), 1);
+    assert!(open(&l) > 0);
+
     // Everything in one place, and nowhere.
     let l = route(&d, at(&d, |_| (12.0, 9.0, 0.0)), 1);
     assert!(l.tracks.iter().all(|t| t.width_mm > 0.0));
     let l = route(&d, at(&d, |i| (12.0, if i == 0 { f64::NAN } else { f64::INFINITY }, 0.0)), 1);
     assert!(l.tracks.is_empty() && open(&l) == 0);
+}
+
+/// Pads narrower than the raster of the router is wide, and other rules than the
+/// usual ones.
+#[test]
+fn fine_pads_and_other_rules() {
+    let (mut d, p) = grown(Wanted { seed: 27, fill: 0.35, aspect: 1.0, below: 0.0, turns: Turns::Any });
+    let r = &mut d.board.rules;
+    (r.track_mm, r.clearance_mm, r.power_track_mm, r.via_mm, r.via_drill_mm) = (0.13, 0.15, 0.5, 0.45, 0.2);
+    let l = routed("rules", &d, p.clone(), 1);
+    assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
+    let pads = d.defs.iter_mut().flat_map(|def| &mut def.footprints).flat_map(|f| &mut f.pads);
+    pads.filter(|pad| pad.kind == PadKind::Smd).for_each(|pad| *(if pad.w < pad.h { &mut pad.w } else { &mut pad.h }) = 0.15);
+    let l = routed("narrow", &d, p, 1);
+    assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
+}
+
+/// The one with the most pads is poured, the other gets tracks; without any, all
+/// are tracks.
+#[test]
+fn ground_can_be_there_twice_or_not_at_all() {
+    let (mut d, p) = grown(Wanted { seed: 27, fill: 0.35, aspect: 1.0, below: 0.3, turns: Turns::Quarter });
+    let supply = d.nets.iter().position(|n| n.kind == NetKind::Power).unwrap();
+    d.nets[supply].kind = NetKind::Ground;
+    let l = routed("two", &d, p.clone(), 1);
+    assert!(l.unrouted.is_empty() && l.pours.len() == 2 && l.pours.iter().all(|x| x.net == d.ground), "{:?}", l.unrouted);
+    d.nets.iter_mut().filter(|n| n.kind == NetKind::Ground).for_each(|n| n.kind = NetKind::Signal);
+    let l = routed("none", &d, p, 1);
+    assert!(l.unrouted.is_empty() && l.pours.is_empty(), "{:?}", l.unrouted);
 }
 
 /// Two pads of one net on top of each other need nothing more.
@@ -258,52 +294,53 @@ fn tangles() {
     }
 }
 
+/// What came out of one board of the campaign.
+struct Outcome {
+    complete: bool,
+    faults: usize,
+    seconds: f64,
+}
+
+fn try_board(seed: u64, quick: bool) -> Outcome {
+    let w = wanted(seed);
+    let (d, p) = board(w);
+    let start = busy();
+    let l = route(&d, p, seed);
+    let seconds = busy() - start;
+    let faults = if quick { Vec::new() } else { audit::audit(&d, &l) };
+    let (full, parts, q) = (boards::crowding(&d), d.real_parts().count(), audit::quality(&d, &l));
+    let mut text = format!("{seed:3} full {full:.2} aspect {:.1} below {:.1} {:?} parts {parts}: ", w.aspect, w.below, w.turns);
+    text += &format!("{} missing, {} wrong, {seconds:.2} s, {q:?}\n", l.unrouted.len(), faults.len());
+    for f in faults.iter().take(6) {
+        text += &format!("     {seed}: {f}\n");
+    }
+    for u in &l.unrouted {
+        text += &format!("     {seed}: missing {} from {:.2?} to {:.2?}\n", d.nets[u.net].name, u.from, u.to);
+    }
+    print!("{text}");
+    keep(&format!("g{seed}"), &d, &l);
+    Outcome { complete: l.unrouted.is_empty(), faults: faults.len(), seconds }
+}
+
 /// `cargo test --release --test route campaign -- --ignored --nocapture`
+///
+/// `ROUTE_FIRST` and `ROUTE_BOARDS` choose a range, `ROUTE_QUICK` leaves the
+/// audit out, `ROUTE_OUT` keeps the boards in a directory.
 #[test]
 #[ignore = "takes minutes; run it by hand after changes"]
 fn campaign() {
-    let number = |name: &str| std::env::var(name).ok().and_then(|n| n.parse().ok());
-    let boards = number("ROUTE_BOARDS").unwrap_or(240);
-    let quick = number("ROUTE_QUICK").is_some();
-    let next = AtomicU64::new(number("ROUTE_FIRST").unwrap_or(0));
-    let sums = Mutex::new((0usize, 0usize, 0usize, 0.0f64));
-    std::thread::scope(|s| {
-        for _ in 0..2 {
-            s.spawn(|| {
-                loop {
-                    let seed = next.fetch_add(1, Ordering::Relaxed);
-                    if seed >= boards {
-                        break;
-                    }
-                    let w = wanted(seed);
-                    let (d, p) = board(w);
-                    let parts = d.real_parts().count();
-                    let head = format!(
-                        "{seed:3} full {:.2} aspect {:.1} below {:.1} {:?} parts {parts}",
-                        boards::crowding(&d),
-                        w.aspect,
-                        w.below,
-                        w.turns
-                    );
-                    let t = busy();
-                    let l = route(&d, p, seed);
-                    let time = busy() - t;
-                    let found = if quick { Vec::new() } else { audit::audit(&d, &l) };
-                    let mut all = sums.lock().unwrap();
-                    *all = (all.0 + 1, all.1 + usize::from(!l.unrouted.is_empty()), all.2 + found.len(), all.3 + time);
-                    let q = audit::quality(&d, &l);
-                    println!("{head}: {} missing, {} wrong, {time:.2} s, {q:?}", l.unrouted.len(), found.len());
-                    for f in found.iter().take(6) {
-                        println!("     {seed}: {f}");
-                    }
-                    for u in &l.unrouted {
-                        println!("     {seed}: missing {} from {:.2?} to {:.2?}", d.nets[u.net].name, u.from, u.to);
-                    }
-                    keep(&format!("g{seed}"), &d, &l);
-                }
-            });
-        }
+    let number = |name: &str, or: u64| std::env::var(name).ok().and_then(|n| n.parse().ok()).unwrap_or(or);
+    let (boards, quick) = (number("ROUTE_BOARDS", 240), std::env::var_os("ROUTE_QUICK").is_some());
+    let next = AtomicU64::new(number("ROUTE_FIRST", 0));
+    let work = || {
+        let seeds = std::iter::from_fn(|| Some(next.fetch_add(1, Ordering::Relaxed)).filter(|seed| *seed < boards));
+        seeds.map(|seed| try_board(seed, quick)).collect::<Vec<Outcome>>()
+    };
+    let all: Vec<Outcome> = std::thread::scope(|s| {
+        let threads = [s.spawn(work), s.spawn(work)];
+        threads.into_iter().flat_map(|t| t.join().unwrap()).collect()
     });
-    let (boards, failed, wrong, time) = *sums.lock().unwrap();
-    println!("{boards} boards, {failed} not complete, {wrong} faults, {time:.1} s for routing");
+    let failed = all.iter().filter(|o| !o.complete).count();
+    let (faults, seconds) = (all.iter().map(|o| o.faults).sum::<usize>(), all.iter().map(|o| o.seconds).sum::<f64>());
+    println!("{} boards, {failed} not complete, {faults} faults, {seconds:.1} s for routing", all.len());
 }

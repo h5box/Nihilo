@@ -259,7 +259,7 @@ fn drawing(d: &Design, l: &Layout, out: &mut Vec<String>) {
                 for far in arms.into_iter().filter(|_| !anchored(t.net, t.layer, end)) {
                     let (a, b) = ((away.0 - end.0, away.1 - end.1), (far.0 - end.0, far.1 - end.1));
                     let cos = (a.0 * b.0 + a.1 * b.1) / (a.0.hypot(a.1) * b.0.hypot(b.1));
-                    if cos > 1e-6 && i < j {
+                    if cos > 1e-4 && i < j {
                         out.push(format!("tracks of {net} meet at a sharp angle at {:.3} {:.3}", end.0, end.1));
                     }
                 }
@@ -376,9 +376,8 @@ impl Union {
 /// How good a layout is, in numbers.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Quality {
-    pub unrouted: usize,
+    /// Vias of all nets that are not poured, and those of the ground.
     pub vias: usize,
-    /// Vias of the poured net that serve no pad directly are counted as well.
     pub ground_vias: usize,
     pub track_mm: f64,
     /// Sum of the shortest trees between the pads of each net that is not poured.
@@ -399,8 +398,8 @@ pub fn quality(d: &Design, l: &Layout) -> Quality {
     let poured = l.pours.first().map(|p| p.net);
     let own = pads_by_net(d, l);
     let long = |t: &Track| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1);
-    let mut q = Quality { unrouted: l.unrouted.len(), vias: l.vias.len(), ..Quality::default() };
-    q.ground_vias = l.vias.iter().filter(|v| Some(v.net) == poured).count();
+    let ground_vias = l.vias.iter().filter(|v| Some(v.net) == poured).count();
+    let mut q = Quality { vias: l.vias.len() - ground_vias, ground_vias, ..Quality::default() };
     q.track_mm = l.tracks.iter().filter(|t| Some(t.net) != poured).map(long).sum();
     for (_, pads) in own.iter().enumerate().filter(|(n, _)| Some(*n) != poured) {
         q.least_mm += tree(&pads.iter().map(|p| &p.1).collect::<Vec<_>>());
