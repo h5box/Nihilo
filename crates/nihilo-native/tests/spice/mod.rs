@@ -6,9 +6,12 @@ use crate::script::{Change, Injected, Out};
 use nihilo_ir::{Design, Element, ElementKind, Node, PartId, PinDef, PinKind, PinRef};
 use nihilo_native::number::{Numbers, all_values};
 use std::collections::BTreeMap;
+use std::collections::hash_map::DefaultHasher;
 use std::fmt::Write;
+use std::hash::{Hash, Hasher};
 use std::path::Path;
 use std::process::Command;
+use std::sync::OnceLock;
 
 /// Voltages of all nets at the times the referee chose.
 pub struct Waves {
@@ -474,9 +477,17 @@ impl<'d> Netlist<'d> {
     }
 }
 
-/// Whether the referee is installed.
+/// What the referee says about itself; `None` when it is not installed.
+fn version() -> Option<&'static str> {
+    static SAID: OnceLock<Option<String>> = OnceLock::new();
+    let ask = || {
+        let out = Command::new("ngspice").arg("--version").output().ok()?;
+        out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+    };
+    SAID.get_or_init(ask).as_deref()
+}
 pub fn is_there() -> bool {
-    Command::new("ngspice").arg("--version").output().is_ok_and(|o| o.status.success())
+    version().is_some()
 }
 
 /// What the referee is told.
@@ -491,8 +502,8 @@ pub struct Trial<'d> {
     pub reltol: f64,
 }
 
-/// Runs the referee in a directory of its own. When it does not get to the end it
-/// tries again in another way. The error is what it said last.
+/// Runs the referee. When it does not get to the end it tries again in another
+/// way. The error is what it said last.
 pub fn judge(trial: &Trial, dir: &Path) -> Result<Waves, String> {
     let strict = trial.reltol;
     let ways = [("gear", strict), ("trap", strict), ("gear", strict / 5.0), ("gear", 10.0 * strict)];
@@ -506,11 +517,9 @@ pub fn judge(trial: &Trial, dir: &Path) -> Result<Waves, String> {
     Err(last)
 }
 
-fn judge_by(trial: &Trial, dir: &Path, method: &str, reltol: f64) -> Result<Waves, String> {
+fn netlist(trial: &Trial, shown: &[usize], method: &str, reltol: f64) -> String {
     let mut n = Netlist::new(trial.design, trial.celsius, &trial.course);
     n.write();
-    let nets = n.numbers.net_count();
-    let shown: Vec<usize> = (0..nets).filter(|i| *i != trial.design.ground).collect();
     let mut text = format!("nihilo\n{}", n.text);
     let _ = writeln!(text, ".options reltol={reltol:e} vntol=1e-6 abstol=1e-11 chgtol=1e-17 trtol=1 gmin=1e-15");
     let _ = writeln!(text, ".options method={method} maxord=2 itl4=200 temp={CELSIUS} tnom={CELSIUS}");
@@ -519,13 +528,27 @@ fn judge_by(trial: &Trial, dir: &Path, method: &str, reltol: f64) -> Result<Wave
     let _ = writeln!(text, "tran 1e-11 {:e} 0 {:e} uic", trial.seconds, trial.step);
     let list: Vec<String> = shown.iter().map(|i| format!("v({})", node(&i.to_string()))).collect();
     let _ = writeln!(text, "wrdata out.txt {}\nquit\n.endc\n.end", list.join(" "));
-    std::fs::create_dir_all(dir).unwrap();
-    let _ = std::fs::remove_file(dir.join("out.txt"));
-    std::fs::write(dir.join("circuit.cir"), text).unwrap();
-    let out = Command::new("ngspice").args(["-b", "circuit.cir"]).current_dir(dir).output().unwrap();
-    let said = String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
+    text
+}
+
+fn judge_by(trial: &Trial, dir: &Path, method: &str, reltol: f64) -> Result<Waves, String> {
+    let nets = Numbers::of(trial.design).net_count();
+    let shown: Vec<usize> = (0..nets).filter(|i| *i != trial.design.ground).collect();
+    let text = netlist(trial, &shown, method, reltol);
+    // The same question has the same answer.
+    let mut key = DefaultHasher::new();
+    (version(), &text).hash(&mut key);
+    let dir = dir.join(format!("{:016x}", key.finish()));
+    let (answer, words) = (dir.join("out.txt"), dir.join("said.txt"));
+    if !words.exists() {
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("circuit.cir"), text).unwrap();
+        let out = Command::new("ngspice").args(["-b", "circuit.cir"]).current_dir(&dir).output().unwrap();
+        std::fs::write(&words, [out.stdout, out.stderr].concat()).unwrap();
+    }
+    let said = String::from_utf8_lossy(&std::fs::read(&words).unwrap()).into_owned();
     let complaint = || said.lines().filter(|l| !l.trim().is_empty()).rev().take(6).collect::<Vec<_>>().join(" | ");
-    let Ok(table) = std::fs::read_to_string(dir.join("out.txt")) else { return Err(complaint()) };
+    let Ok(table) = std::fs::read_to_string(answer) else { return Err(complaint()) };
     let mut waves = Waves { times: Vec::new(), volts: vec![Vec::new(); nets] };
     for line in table.lines() {
         let v: Vec<f64> = line.split_whitespace().map(|w| w.parse().unwrap()).collect();

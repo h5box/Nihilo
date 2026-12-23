@@ -16,46 +16,64 @@ mod device;
 mod script;
 mod spice;
 
+use cases::*;
 use compare::*;
 
-#[test]
-fn small_circuits_agree_with_the_referee() {
+/// Both fidelities, at every net and thousands of points.
+fn check(name: &str, case: Case) {
     if !referee() {
         return;
     }
-    let only = std::env::var("NIHILO_CASE").ok();
     let mut bad = Vec::new();
-    for (name, case) in cases::all() {
-        if only.as_ref().is_some_and(|o| !name.contains(o.as_str())) {
-            continue;
-        }
-        for fidelity in [Fidelity::Exact, Fidelity::Fast] {
-            let c = match compare(name, &case, fidelity) {
-                Ok(c) => c,
-                Err(e) => {
-                    println!("{name:>16} {fidelity:?} {e}");
-                    bad.push(format!("{name} {fidelity:?}: {e}"));
-                    continue;
+    for fidelity in [Fidelity::Exact, Fidelity::Fast] {
+        match compare(name, &case, fidelity) {
+            Ok(c) => {
+                println!("{name} {fidelity:?}: {:.3} of what is allowed, {} points\n{}", c.share(), c.points, c.table());
+                if !(c.share() <= 1.0) {
+                    bad.push(format!("{name} {fidelity:?}\n{}", c.table()));
                 }
-            };
-            let w = c.worst();
-            println!(
-                "{name:>16} {fidelity:?} {:6.3} {:>8} off {:9.3} mV at {:.9} s: ours {:.6}, referee {:.6} ({} points)",
-                c.share(),
-                w.net,
-                w.off * 1e3,
-                w.at,
-                w.ours,
-                w.theirs,
-                c.points
-            );
-            if only.is_some() {
-                println!("{}", c.table());
             }
-            if c.share() > 1.0 || c.share().is_nan() {
-                bad.push(format!("{name} {fidelity:?}\n{}", c.table()));
-            }
+            Err(e) => bad.push(format!("{name} {fidelity:?}: {e}")),
         }
     }
     assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+macro_rules! cases {
+    ($($name:ident: $case:expr;)*) => {
+        $(#[test]
+        fn $name() {
+            check(stringify!($name), $case);
+        })*
+    };
+}
+
+cases! {
+    charging_of_a_capacitor: charging();
+    divider_with_a_capacitor: divider();
+    light_on_a_pin: light();
+    diode_at_0: diode(0.0);
+    diode_at_25: diode(25.0);
+    diode_at_85: diode(85.0);
+    nmos_and_resistor: low_side(HEATER, 1e-3, 5e3);
+    nmos_and_coil: low_side(COIL, 1e-3, 5e3).ringing(RINGING, &["D", "G", "DRV"]);
+    pmos_and_resistor: high_side(HEATER, 1e-3, 5e3);
+    pmos_and_coil: high_side(COIL, 1e-3, 5e3).ringing(RINGING, &["D", "G"]);
+    diodes_in_transistors: body_diodes();
+    regulator_starts: start_up();
+    regulator_into_a_short: short_circuit();
+    regulator_drops_out: dropout();
+    regulator_enabled_slowly: enable();
+    capacitance_under_bias: bias();
+    buzzer_at_2700_hertz: buzzer().ringing(RINGING, &["N", "G", "TONE"]);
+    pull_ups_of_a_bus: bus();
+    button_that_bounces: button();
+    level_shifter: level_shift();
+    spark_into_a_pin: spark(4000.0, 100e-12, 1500.0, None, false);
+    spark_behind_470_ohms: spark(8000.0, 150e-12, 330.0, Some(470.0), true);
+    negative_spark: spark(-8000.0, 150e-12, 330.0, Some(470.0), true);
+    chip_fed_through_a_pin: back_feeding();
+    sources_from_outside: injections();
+    warmer_and_colder: warming();
+    sentinel_board: sentinel();
 }

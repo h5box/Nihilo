@@ -3,6 +3,7 @@
 use nihilo_ir::*;
 use nihilo_native::number::Numbers;
 use std::collections::BTreeMap;
+use std::path::Path;
 
 /// A design under construction. Nets come into being when a part names them.
 pub struct Bench {
@@ -28,6 +29,12 @@ impl Bench {
         design.nets.push(Net { name: "GND".into(), kind: NetKind::Ground, volts: Some(0.0), pins: Vec::new(), origin: None });
         design.ground = 0;
         Bench { design }
+    }
+
+    /// A project on disk.
+    pub fn load(dir: &Path) -> Bench {
+        let c = nihilo_lang::compile(&nihilo_lang::Project::load(dir).unwrap());
+        Bench { design: c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0)) }
     }
 
     pub fn supply(&mut self, name: &str, volts: f64) -> &mut Bench {

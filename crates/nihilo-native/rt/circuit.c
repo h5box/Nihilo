@@ -36,6 +36,8 @@
 #define SLOW_LAG 1e-3
 /* A cluster rests when it would move by less than NH_STILL within this time. */
 #define REST_SECONDS 1.0
+/* If not it is asked again after 1, 3, 7 and then every so many steps. */
+#define MOST_PATIENCE 15
 #define TICK 1e-12
 /* A peak is worth a closer look when it may exceed the present one by this. */
 #define NOTABLE 1.002
@@ -77,13 +79,13 @@ typedef struct cluster_state {
     nh_time bend;  /* protection starts or stops to conduct */
     nh_time piece; /* what the supply cluster knows about the current ends */
     /* Steps */
-    double span1, span2; /* lengths of the last two, s */
-    double step;         /* proposed for the next, s */
-    double start;        /* that worked for the first real one after a jump, s */
-    double rate, back;   /* of the step solved ahead */
-    double tried;        /* length of the step after which it was found not to rest */
-    int order;           /* how many points before the last one belong to the same curve */
-    int fresh;           /* steps since the last jump */
+    double span1, span2;   /* lengths of the last two, s */
+    double step;           /* proposed for the next, s */
+    double start;          /* that worked for the first real one after a jump, s */
+    double rate, back;     /* of the step solved ahead */
+    int patience, skipped; /* steps to wait before it is asked again whether it rests */
+    int order;             /* how many points before the last one belong to the same curve */
+    int fresh;             /* steps since the last jump */
     bool closed, rest, stale;
     bool jumped;   /* something in it was changed at once */
     bool moving;   /* parameters are ramping */
@@ -1782,7 +1784,7 @@ static double miss(const nh_circuit *c, int k, const double *guess) {
 /* A sine needs points, and a spark small steps however smooth it looks. */
 static double longest_step(const nh_circuit *c, int k) {
     const nh_cluster_def *d = &nh_design.cluster[k];
-    double most = k ? 1e30 : 1e-3;
+    double most = k ? REST_SECONDS : 1e-3;
     for (int i = 0; c->injections && i < d->nodes; i++) {
         int net = nh_design.net_of[d->at + i];
         const injection_state *in = net < 0 ? 0 : &injection_of(c)[net];
@@ -1991,13 +1993,27 @@ static void flatten(nh_circuit *c, int k) {
     s->order = 2;
 }
 
+/* Voltage of a supply node at the end of its step solved ahead. */
+static double supply_goal(const nh_circuit *c, int tap) {
+    return value_at(c, 0, nh_design.tap[tap].at, NH_NEVER);
+}
+
 /* Whether a cluster that hardly moves stays where it is while the supplies stay
  * where they are now. If so its meters show the currents that go on for ever. */
 static bool rests(nh_circuit *c, int k) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     cluster_state *s = &cluster_of(c)[k];
-    if (!s->still || s->moving || s->driven || s->order == 0 || s->span1 < 2 * s->tried)
+    if (!s->still || s->moving || s->driven || s->order == 0)
         return false;
+    for (int p = d->at + d->nodes + d->coils; p < d->at + d->nodes + d->coils + d->rails; p++) {
+        int tap = nh_design.tap_of[p];
+        if (fabs(supply_goal(c, tap) - supply_ahead(c, tap, s->at)) > c->band / 2)
+            return false;
+    }
+    if (s->skipped < s->patience) {
+        s->skipped++;
+        return false;
+    }
     for (int i = 0; k == 0 && i < nh_design.taps; i++) {
         tap_state *q = &tap_of(c)[i];
         if (q->assumed_slope != 0 || fabs(q->known) > NEGLIGIBLE * q->limit)
@@ -2009,7 +2025,8 @@ static bool rests(nh_circuit *c, int k) {
     bool quiet = solve(c, k, after(s->at, REST_SECONDS), true, true, x);
     for (int i = 0; quiet && i < d->nodes + d->coils; i++)
         quiet = fabs(y[i] - x[i]) * (i < d->nodes ? 1 : coil_ohms(c, d->at + i)) < NH_STILL;
-    s->tried = quiet ? 0 : s->span1;
+    s->skipped = 0;
+    s->patience = quiet ? 0 : s->patience < MOST_PATIENCE ? 2 * s->patience + 1 : MOST_PATIENCE;
     if (!quiet)
         return false;
     accept_readings(c, k);
@@ -2133,7 +2150,7 @@ static void bring(nh_circuit *c, int k, nh_time t) {
 static void jump(nh_circuit *c, int k) {
     cluster_state *s = &cluster_of(c)[k];
     s->order = s->fresh = 0;
-    s->tried = 0;
+    s->patience = s->skipped = 0;
     s->jumped = true;
     s->rest = s->still = false;
 }
@@ -2200,7 +2217,7 @@ static void warn_followers(nh_circuit *c, int i, nh_time t) {
         if (s->closed || s->stale)
             continue;
         double thought = s->rest ? x_of(c)[p] : y_of(c)[p];
-        double now = value_at(c, 0, d->at, s->rest ? t : s->end);
+        double now = s->rest ? supply_goal(c, i) : value_at(c, 0, d->at, s->end);
         if (fabs(thought - now) > (s->rest ? c->band / 2 : c->band)) {
             bring(c, k, t);
             cluster_of(c)[k].rest = false;

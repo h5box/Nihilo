@@ -4,7 +4,8 @@ use crate::bench::*;
 use crate::compare::Case;
 use crate::script::*;
 use nihilo_ir::ElementKind::*;
-use nihilo_ir::{ElementKind, PartClass, PinDef, PinKind, Range, Threshold};
+use nihilo_ir::{ElementKind, PartClass, PinDef, PinKind, PinRef, Range, Threshold};
+use std::path::Path;
 
 /// Parameters of parts from the registry.
 const AO3400A: &[(&str, f64)] = &[
@@ -54,6 +55,9 @@ fn fixed(volts: f64) -> Option<Threshold> {
     Some(Threshold { ratio: 0.0, offset: volts })
 }
 
+/// Some periods of any coil here with the capacitance around it, s.
+pub const RINGING: f64 = 5e-6;
+
 /// 3.3 V with a capacitor from a source outside, and a chip on it with pins P1 to
 /// P4, which comes on at 2.5 V.
 struct Board {
@@ -80,7 +84,7 @@ impl Board {
     }
 }
 
-fn charging() -> Case {
+pub fn charging() -> Case {
     let mut b = Bench::new();
     b.supply("V5", 5.0);
     b.source("host", "V5", 5.0, 0.05);
@@ -90,7 +94,7 @@ fn charging() -> Case {
     Case::new(b, Script::default(), 1e-3)
 }
 
-fn divider() -> Case {
+pub fn divider() -> Case {
     let mut b = Bench::new();
     b.supply("V5", 5.0);
     let host = b.source("host", "V5", 5.0, 0.05);
@@ -105,7 +109,7 @@ fn divider() -> Case {
     Case::new(b, s, 40e-3)
 }
 
-fn light() -> Case {
+pub fn light() -> Case {
     let mut x = Board::new(&[(io("P1", PinKind::Bidir), Some("LED"))]);
     x.b.resistor("r", "LED", "A", 1e3);
     x.b.element("d", Diode, &["A", "GND"], GREEN);
@@ -118,7 +122,7 @@ fn light() -> Case {
 }
 
 /// A slow triangle through a resistor into a diode, once each way.
-fn diode(celsius: f64) -> Case {
+pub fn diode(celsius: f64) -> Case {
     let mut b = Bench::new();
     let source = b.source("src", "IN", 0.0, 1.0);
     b.resistor("r", "IN", "A", 1e3);
@@ -136,7 +140,13 @@ fn diode(celsius: f64) -> Case {
     Case { celsius, ..Case::new(b, s, 3.3e-3) }
 }
 
-fn low_side(load: &[(ElementKind, &[&str], &[(&str, f64)])], seconds: f64, hertz: f64) -> Case {
+/// Elements between P and N.
+type Between = &'static [(ElementKind, &'static [&'static str], &'static [(&'static str, f64)])];
+pub const HEATER: Between = &[(Resistor, &["P", "N"], &[("ohms", 10.0)])];
+/// With its flyback diode.
+pub const COIL: Between = &[(Inductor, &["P", "N"], &[("henries", 100e-6), ("dcr", 5.0)]), (Diode, &["N", "P"], D4148)];
+
+pub fn low_side(load: Between, seconds: f64, hertz: f64) -> Case {
     let mut x = Board::new(&[(io("P1", PinKind::Output), Some("DRV"))]);
     x.b.resistor("rg", "DRV", "G", 100.0);
     x.b.resistor("rgs", "G", "GND", 100e3);
@@ -147,7 +157,7 @@ fn low_side(load: &[(ElementKind, &[&str], &[(&str, f64)])], seconds: f64, hertz
     x.case(seconds)
 }
 
-fn high_side(load: &[(ElementKind, &[&str], &[(&str, f64)])], seconds: f64, hertz: f64) -> Case {
+pub fn high_side(load: Between, seconds: f64, hertz: f64) -> Case {
     let mut x = Board::new(&[(io("P1", PinKind::OpenDrain), Some("G"))]);
     x.b.resistor("rgs", "G", "V3V3", 10e3);
     x.b.element("q", Pmos, &["D", "G", "V3V3"], AO3401A);
@@ -158,7 +168,7 @@ fn high_side(load: &[(ElementKind, &[&str], &[(&str, f64)])], seconds: f64, hert
 }
 
 /// Current through the channel, then through the body of the same transistor.
-fn body_diodes() -> Case {
+pub fn body_diodes() -> Case {
     let mut b = Bench::new();
     let source = b.source("src", "IN", 0.0, 1.0);
     b.resistor("r1", "IN", "D1", 10.0);
@@ -183,14 +193,14 @@ fn regulator(output: &[(&str, f64)], enable: &str) -> (Bench, usize) {
     (b, host)
 }
 
-fn start_up() -> Case {
+pub fn start_up() -> Case {
     let (mut b, _) = regulator(MLCC_10U, "VBUS");
     b.resistor("load", "V3V3", "GND", 33.0);
     Case::new(b, Script::default(), 500e-6)
 }
 
 /// A short on the output comes and goes.
-fn short_circuit() -> Case {
+pub fn short_circuit() -> Case {
     let (mut b, _) = regulator(MLCC_10U, "VBUS");
     b.resistor("load", "V3V3", "GND", 330.0);
     let short = b.outside("short", Switch, &["V3V3", "GND"], &[("ron", 0.5), ("roff", 1e9)]);
@@ -202,7 +212,7 @@ fn short_circuit() -> Case {
 }
 
 /// The input sags until the regulator cannot hold its output, and comes back.
-fn dropout() -> Case {
+pub fn dropout() -> Case {
     let (mut b, host) = regulator(MLCC_10U, "VBUS");
     b.outside("load", Load, &["V3V3", "GND"], &[("amps", 0.3)]);
     let volts = b.numbers().param(&b.design, host, "e", "volts").unwrap();
@@ -212,7 +222,7 @@ fn dropout() -> Case {
     Case::new(b, s, 6e-3)
 }
 
-fn enable() -> Case {
+pub fn enable() -> Case {
     let (mut b, _) = regulator(&[("farads", 1e-6)], "EN");
     b.resistor("load", "V3V3", "GND", 100.0);
     let en = b.source("en", "EN", 0.0, 1e3);
@@ -224,7 +234,7 @@ fn enable() -> Case {
 }
 
 /// Half of its capacitance is gone at 5.1 V.
-fn bias() -> Case {
+pub fn bias() -> Case {
     let mut b = Bench::new();
     let source = b.source("src", "IN", 10.0, 1.0);
     b.resistor("r", "IN", "OUT", 100.0);
@@ -235,7 +245,7 @@ fn bias() -> Case {
     Case::new(b, s, 10e-3)
 }
 
-fn buzzer() -> Case {
+pub fn buzzer() -> Case {
     let mut x = Board::new(&[(io("P1", PinKind::Output), Some("TONE"))]);
     x.b.resistor("rg", "TONE", "G", 100.0);
     x.b.resistor("rgs", "G", "GND", 100e3);
@@ -246,7 +256,7 @@ fn buzzer() -> Case {
     x.case(4e-3)
 }
 
-fn bus() -> Case {
+pub fn bus() -> Case {
     let od = |n: &str| io(n, PinKind::OpenDrain);
     let mut x = Board::new(&[(od("SCL"), Some("SCL")), (od("SDA"), Some("SDA"))]);
     let pins = [
@@ -267,7 +277,7 @@ fn bus() -> Case {
     x.case(200e-6)
 }
 
-fn button() -> Case {
+pub fn button() -> Case {
     let mut x = Board::new(&[(io("P1", PinKind::Input), Some("BTN"))]);
     let sw = x.b.element("sw", Switch, &["BTN", "GND"], &[("ron", 0.1), ("roff", 100e6)]);
     x.b.capacitor("c", "BTN", "GND", 10e-9);
@@ -281,7 +291,7 @@ fn button() -> Case {
 }
 
 /// 3.3 V to 5 V through a gate that is fed by 5 V.
-fn level_shift() -> Case {
+pub fn level_shift() -> Case {
     let mut x = Board::new(&[(io("P1", PinKind::Output), Some("A"))]);
     x.b.supply("V5", 5.0);
     x.b.source("host", "V5", 5.0, 0.1);
@@ -309,7 +319,7 @@ fn level_shift() -> Case {
     x.case(110e-6)
 }
 
-fn spark(volts: f64, farads: f64, ohms: f64, series: Option<f64>, tolerant: bool) -> Case {
+pub fn spark(volts: f64, farads: f64, ohms: f64, series: Option<f64>, tolerant: bool) -> Case {
     let absolute = tolerant.then_some(range(-0.3, 5.5));
     let mut x = Board::new(&[(PinDef { absolute, ..io("P1", PinKind::Bidir) }, Some(if series.is_some() { "IN" } else { "HIT" }))]);
     if let Some(r) = series {
@@ -329,7 +339,7 @@ fn spark(volts: f64, farads: f64, ohms: f64, series: Option<f64>, tolerant: bool
 }
 
 /// A chip without supply is fed through the protection of its pin.
-fn back_feeding() -> Case {
+pub fn back_feeding() -> Case {
     let mut b = Bench::new();
     b.supply("V3V3", 3.3);
     b.supply("VOFF", 3.3);
@@ -351,7 +361,7 @@ fn back_feeding() -> Case {
 }
 
 /// A tone from outside on a net with a bus pull-up, and a source held against a pin.
-fn injections() -> Case {
+pub fn injections() -> Case {
     let mut x = Board::new(&[(io("P1", PinKind::Bidir), Some("LINE")), (io("P2", PinKind::Bidir), Some("OTHER"))]);
     x.b.resistor("r1", "LINE", "V3V3", 4.7e3);
     x.b.resistor("r2", "OTHER", "GND", 10e3);
@@ -365,7 +375,7 @@ fn injections() -> Case {
 }
 
 /// Warmer and colder while it runs.
-fn warming() -> Case {
+pub fn warming() -> Case {
     let mut b = Bench::new();
     b.supply("V5", 5.0);
     b.source("host", "V5", 5.0, 0.05);
@@ -380,36 +390,35 @@ fn warming() -> Case {
     Case::new(b, s, 7e-3)
 }
 
-pub fn all() -> Vec<(&'static str, Case)> {
-    let resistive: &[(ElementKind, &[&str], &[(&str, f64)])] = &[(Resistor, &["P", "N"], &[("ohms", 10.0)])];
-    let coil: &[(ElementKind, &[&str], &[(&str, f64)])] =
-        &[(Inductor, &["P", "N"], &[("henries", 100e-6), ("dcr", 5.0)]), (Diode, &["N", "P"], D4148)];
-    vec![
-        ("charging", charging()),
-        ("divider", divider()),
-        ("light", light()),
-        ("diode-0", diode(0.0)),
-        ("diode-25", diode(25.0)),
-        ("diode-85", diode(85.0)),
-        ("nmos-resistive", low_side(resistive, 1e-3, 5e3)),
-        ("nmos-inductive", low_side(coil, 1e-3, 5e3)),
-        ("pmos-resistive", high_side(resistive, 1e-3, 5e3)),
-        ("pmos-inductive", high_side(coil, 1e-3, 5e3)),
-        ("body-diodes", body_diodes()),
-        ("start-up", start_up()),
-        ("short-circuit", short_circuit()),
-        ("dropout", dropout()),
-        ("enable", enable()),
-        ("bias", bias()),
-        ("buzzer", buzzer()),
-        ("bus", bus()),
-        ("button", button()),
-        ("level-shift", level_shift()),
-        ("spark-direct", spark(4000.0, 100e-12, 1500.0, None, false)),
-        ("spark-series", spark(8000.0, 150e-12, 330.0, Some(470.0), true)),
-        ("spark-negative", spark(-8000.0, 150e-12, 330.0, Some(470.0), true)),
-        ("back-feeding", back_feeding()),
-        ("injections", injections()),
-        ("warming", warming()),
-    ]
+/// Everything on the board of the example: it is plugged in, works, beeps, and is
+/// unplugged while the microcontroller still draws its current.
+pub fn sentinel() -> Case {
+    let b = Bench::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel"));
+    let n = b.numbers();
+    let part = |path: &str| b.design.part_by_path(path).unwrap();
+    let pin = |path: &str, name: &str| n.pin(PinRef { part: part(path), pin: b.design.def(part(path)).pin(name).unwrap() });
+    let param = |path: &str, element: &str, name: &str| n.param(&b.design, part(path), element, name).unwrap();
+    let gate = param("host", "gate", "closed");
+    let button = param("sw", "contact", "closed");
+    let at_once = |param, value| Change::Param { param, value, until: 0.0, tuned: false };
+    let mut s = Script::default();
+    let mcu = part("mcu");
+    s.when_on(mcu, Change::Load(pin("mcu", "VDD"), 15e-3));
+    s.when_on(mcu, Change::Pull(pin("mcu", "PC0"), Out::High));
+    s.when_on(mcu, Change::Drive(pin("mcu", "PC3"), Out::High));
+    s.when_on(mcu, Change::Drive(pin("mcu", "PD5"), Out::High));
+    s.when_on(mcu, Change::Drive(pin("mcu", "PD2"), Out::Low));
+    s.when_on(part("oled"), Change::Load(pin("oled", "VCC"), 8e-3));
+    s.at(0.0, Change::Drive(pin("term", "TX"), Out::High));
+    s.at(0.5e-3, at_once(gate, 1.0));
+    s.at(3e-3, Change::Load(pin("mcu", "VDD"), 80e-3));
+    s.at(3.5e-3, Change::Load(pin("mcu", "VDD"), 15e-3));
+    s.at(3.8e-3, at_once(button, 1.0));
+    s.at(4e-3, at_once(button, 0.0));
+    s.square(pin("mcu", "PC2"), 4.1e-3, 4.15e-3, 400e3, 0.5);
+    s.square(pin("mcu", "PD2"), 4.2e-3, 6.2e-3, 2700.0, 0.5);
+    s.at(6.2e-3, at_once(gate, 0.0));
+    let mut c = Case::new(b, s, 11e-3);
+    c.step = 2e-6;
+    c.ringing(RINGING, &["buzzer.bz.N"])
 }
