@@ -692,8 +692,8 @@ double nh_param(nh_part *p, int index) {
 }
 
 double nh_ambient(nh_part *p) {
-    const nh_device *d = device_of(p);
-    return nh_ramp_at(&d->ambient, nh_time_of(d));
+    nh_device *d = device_of(p);
+    return nh_circuit_ambient_now(nh_circuit_at(d), nh_time_of(d));
 }
 
 void nh_console(nh_part *p, uint8_t byte) {

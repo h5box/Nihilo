@@ -134,7 +134,8 @@ static void clock_rises(nh_device *d, int port) {
     b->bits++;
 }
 
-/* Eight bits are complete; true to acknowledge them. */
+/* Eight bits are complete; true to acknowledge them. When it was the target that
+ * sent them, that is up to the controller. */
 static bool received(nh_device *d, int port) {
     nh_bus *b = nh_bus_at(d, port);
     uint8_t byte = b->byte;
@@ -168,10 +169,7 @@ static void clock_falls(nh_device *d, int port) {
     nh_bus *b = nh_bus_at(d, port);
     bool low = false;
     if (b->bits == 8) {
-        bool yes = received(d, port);
-        if (b->phase != NH_BUS_READ) {
-            b->agreed = low = yes;
-        }
+        b->agreed = low = received(d, port);
     } else if (b->bits == 9) {
         next_byte(d, port);
     }

@@ -422,10 +422,43 @@ fn stimuli_of_elements() {
     s.run_until(55.0 * MS).unwrap();
     s.stimulus(None, power, "volts", 0.0, 10.0 * MS).unwrap();
     assert_eq!(course(&mut s, vdd, &[60.0 * MS + NS, 0.07]), [1.5, 0.0]);
+    // Also when it has only just begun.
+    s.stimulus(None, power, "volts", 4.0, 1.0).unwrap();
+    s.run_until(0.07 + PS).unwrap();
+    s.stimulus(None, power, "volts", 1.0, 10.0 * MS).unwrap();
+    assert_eq!(course(&mut s, vdd, &[75.0 * MS, 0.08]), [0.5, 1.0]);
     // Under a pulse the base changes unseen.
     s.pulse(None, power, "volts", 3.0, 10.0 * MS).unwrap();
     s.stimulus(None, power, "volts", 5.0, 0.0).unwrap();
-    assert_eq!(course(&mut s, vdd, &[0.071, 0.08, 0.08 + NS]), [3.0, 3.0, 5.0]);
+    assert_eq!(course(&mut s, vdd, &[0.081, 0.09, 0.09 + NS]), [3.0, 3.0, 5.0]);
+}
+
+/// It hears when a stimulus jumps, every millisecond while one moves, and where a
+/// ramp or a pulse ends; not of what a pulse hides.
+#[test]
+fn what_a_model_hears() {
+    let (d, image) = stage("idle");
+    let (sign, w) = (part(&d, "sign"), part(&d, "w"));
+    let set = |stimulus: &str, value, over| Action::Set { part: sign, stimulus: stimulus.into(), value, over };
+    let pulse = |part, stimulus: &str, value, hold| Action::Pulse { part, stimulus: stimulus.into(), value, hold };
+    let mut sc = fake::scenario(&d, "empty").clone();
+    let steps = [
+        (1.0, set("lamps", 10.0, 2.5 * MS)),
+        (5.0, pulse(sign, "lamps", 32.0, 4.0 * MS)),
+        (6.0, set("lamps", 20.0, 5.0 * MS)),
+        (7.0, Action::Ambient { celsius: 50.0, over: MS }),
+        (20.0, pulse(w, "temperature", 80.0, 3.0 * MS)),
+        (21.0, Action::Ambient { celsius: 0.0, over: 4.0 * MS }),
+    ];
+    sc.steps = steps.into_iter().map(|(ms, action)| Step { at: ms * MS, node: None, action }).collect();
+    let mut s = fake::witnessed(&image, &d, &sc);
+    run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
+    let seen = s.seen().unwrap().remove(0);
+    let heard =
+        |part: PartId| -> Vec<f64> { seen.iter().filter(|e| e.what == 1 && e.part as usize == part).map(|e| e.at as f64 / 1e9).collect() };
+    assert_eq!(heard(sign), [1.0, 2.0, 3.0, 3.5, 5.0, 9.0, 10.0, 11.0]);
+    // The ambient of the scenario comes first.
+    assert_eq!(heard(w), [0.0, 7.0, 8.0, 20.0, 23.0, 24.0, 25.0]);
 }
 
 /// What a stimulus is at the start is a value like others: the same image takes
