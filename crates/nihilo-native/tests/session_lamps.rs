@@ -68,13 +68,14 @@ fn a_button_colours_a_tune_and_a_console() {
     }
 }
 
-/// As little and as much as a socket gives, and a clock that is off as far as it may be.
+/// The longest zeros come from a slow clock at the lowest supply, which a lamp measures
+/// its levels by, and the shortest ones from a fast clock at the highest.
 #[test]
 fn at_the_limits() {
     for vih in [THIS_LAMP, ANOTHER] {
         let (d, image) = device(vih);
         let part = |path: &str| d.part_by_path(path).unwrap();
-        for (volts, error) in [(4.4, -0.022), (4.4, 0.022), (5.25, -0.022), (5.25, 0.022)] {
+        for (volts, error) in [(4.4, -0.022), (5.25, 0.022)] {
             let mut s = fake::start(&image, &d, fake::scenario(&d, "colours"));
             s.stimulus(None, part("term"), "connected", 0.0, 0.0).unwrap();
             s.stimulus(None, part("host"), "volts", volts, 0.0).unwrap();
