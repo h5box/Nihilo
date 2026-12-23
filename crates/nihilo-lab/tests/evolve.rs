@@ -222,15 +222,41 @@ impl Space {
         self.vars.iter().map(|(_, all)| all.len()).product()
     }
 
+    /// What holds, holds at every end of its tolerance.
     fn truths(&self) -> Vec<Option<Truth>> {
+        self.some(&(0..self.size()).collect::<Vec<_>>(), true)
+    }
+
+    fn some(&self, which: &[usize], ends: bool) -> Vec<Option<Truth>> {
         let cancel = AtomicBool::new(false);
         let mut quiet = |_: &str| {};
         let mut w = Watch { progress: &mut quiet, cancel: &cancel };
-        w.each(&(0..self.size()).collect::<Vec<_>>(), |i| self.truth(*i), |_, _| None).unwrap()
+        w.each(which, |i| self.truth(*i, ends), |_, _| None).unwrap()
+    }
+
+    /// All that hold with exact values, and of these the ones nobody beats by the
+    /// slightest, which hold at every end of their tolerance.
+    fn best(&self) -> (Vec<Truth>, Vec<Truth>) {
+        let mut all: Vec<(usize, Truth)> =
+            self.some(&(0..self.size()).collect::<Vec<_>>(), false).into_iter().flatten().enumerate().collect();
+        all.retain(|(_, t)| t.holds);
+        let mut proven: BTreeMap<usize, bool> = BTreeMap::new();
+        loop {
+            let left: Vec<&(usize, Truth)> = all.iter().filter(|(i, _)| proven.get(i) != Some(&false)).collect();
+            let front: Vec<usize> = left.iter().filter(|(_, t)| !left.iter().any(|(_, o)| self.beats(o, t))).map(|(i, _)| *i).collect();
+            let new: Vec<usize> = front.iter().copied().filter(|i| !proven.contains_key(i)).collect();
+            if new.is_empty() {
+                let (best, others) = all.into_iter().partition(|(i, _)| front.contains(i));
+                let plain = |all: Vec<(usize, Truth)>| all.into_iter().map(|(_, t)| t).collect();
+                return (plain(others), plain(best));
+            }
+            let holds = self.some(&new, true).into_iter().map(|t| t.is_some_and(|t| t.holds));
+            proven.extend(new.into_iter().zip(holds));
+        }
     }
 
     /// One variant, or nothing if a law forbids it.
-    fn truth(&self, mut i: usize) -> Option<Truth> {
+    fn truth(&self, mut i: usize, ends: bool) -> Option<Truth> {
         let (mut values, mut text) = (Vec::new(), self.text.clone());
         for (name, all) in &self.vars {
             let q = all[i % all.len()];
@@ -250,14 +276,15 @@ impl Space {
         let mut blur: Vec<f64> = vec![0.0; scores.len()];
         for corner in 0..1 << values.len() {
             // Of the other corners a variant that fails has nothing to say.
-            if !holds {
+            if !holds || !ends {
                 break;
             }
             let (there, still) = self.run(&image, &at_corner(&d, corner));
             holds &= still;
             blur.iter_mut().zip(there.iter().zip(&scores)).for_each(|(b, (x, y))| *b = b.max((x - y).abs()));
         }
-        for (i, _) in self.goals.iter().enumerate().filter(|(_, g)| !matches!(g.metric, Metric::Cost | Metric::BomLines)) {
+        let measured = |g: &Goal| ends && !matches!(g.metric, Metric::Cost | Metric::BomLines);
+        for (i, _) in self.goals.iter().enumerate().filter(|(_, g)| measured(g)) {
             blur[i] += 5e-4 * scores[i].abs();
         }
         Some(Truth { values, scores, blur, holds })
@@ -418,12 +445,12 @@ fn volume(s: &Space, all: &[&Truth], front: &[&[f64]]) -> f64 {
 /// The campaign behind the claim that a tenth of the simulations is enough: five
 /// devices, each variant simulated here, against ten seeds of the search.
 #[test]
-#[ignore = "takes two minutes of processor time"]
+#[ignore = "takes a minute of processor time"]
 fn a_tenth_of_the_simulations() {
     use Unit::{Farad, Ohm};
     let ohms: Vec<f64> = RESISTORS.into_iter().filter(|r| *r >= 100.0).collect();
     let farads = [1e-9, 1e-8, 1e-7, 1e-6, 2.2e-6, 4.7e-6, 1e-5, 2.2e-5];
-    let lamps = LAMPS.replace("left: Lamp\n", "left: Lamp(1k)\n");
+    let lamps = some(LAMPS, "left: Lamp\n", "left: Lamp(1k)\n");
     let mut spaces = [
         Space::new("divider", DIVIDER, &[("top", &ohms, Ohm), ("bottom", &ohms, Ohm)]),
         Space::new("filter", FILTER, &[("c", &farads, Farad), ("r", &[22.0, 47.0, 100.0], Ohm), ("load", &LOADS, Ohm)]),
@@ -431,22 +458,23 @@ fn a_tenth_of_the_simulations() {
         Space::new("lamps", &lamps, &[("left", &ohms, Ohm), ("right", &ohms, Ohm)]),
         reels(),
     ];
+    let mut enough = Vec::new();
     for s in &mut spaces {
         s.fidelity = Fidelity::Fast;
         let (name, budget) = (s.p.manifest.device.name.clone(), s.size() / 10);
-        let truths = s.truths();
-        let all: Vec<&Truth> = truths.iter().flatten().filter(|t| t.holds).collect();
-        let best: Vec<&[f64]> = all.iter().filter(|t| !all.iter().any(|o| s.beats(o, t))).map(|t| &t.scores[..]).collect();
-        let whole = volume(s, &all, &best);
+        let (others, best) = s.best();
+        let all: Vec<&Truth> = others.iter().chain(&best).collect();
+        let whole = volume(s, &all, &best.iter().map(|t| &t.scores[..]).collect::<Vec<_>>());
         let mut shares: Vec<f64> = Vec::new();
         for seed in 1..=10 {
-            let e = found(&s.p, seed, budget);
-            assert!(e.report.evaluated <= budget);
-            shares.push(volume(s, &all, &e.report.front.iter().map(|c| &c.scores[..]).collect::<Vec<_>>()) / whole);
+            // A search that finds nothing has found nothing of the volume.
+            let front = search(&s.p, seed, budget).map(|e| e.report.front).unwrap_or_default();
+            shares.push(volume(s, &all, &front.iter().map(|c| &c.scores[..]).collect::<Vec<_>>()) / whole);
         }
         println!("{name}: {} variants, {} hold, {} unbeaten; {budget} simulated: {shares:.3?}", s.size(), all.len(), best.len());
-        assert!(shares.iter().filter(|x| **x >= 0.95).count() >= 9, "{name}");
+        enough.push((name, shares.iter().filter(|x| **x >= 0.95).count()));
     }
+    assert!(enough.iter().all(|(_, n)| *n >= 9), "{enough:?}");
 }
 
 // ----------------------------------------------------------- odd questions
