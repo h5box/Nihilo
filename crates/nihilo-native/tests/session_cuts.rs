@@ -37,8 +37,11 @@ fn same(a: &Outcome, b: &Outcome, what: &str) {
 
 impl Subject {
     fn new(scenario: &str) -> Subject {
-        let (d, image) = fake::bench(fake::EVERYTHING, Some(fake::program("chaos", &[])));
-        let options = RunOptions { waves: (1..d.nets.len()).collect(), frames_every: Some(0.0017) };
+        Subject::of(fake::bench(fake::EVERYTHING, Some(fake::program("chaos", &[]))), scenario, 0.0017)
+    }
+
+    fn of((d, image): (Design, Image), scenario: &str, frames_every: f64) -> Subject {
+        let options = RunOptions { waves: (1..d.nets.len()).collect(), frames_every: Some(frames_every) };
         let mut subject = Subject { d, image, scenario: scenario.into(), options, busy: Vec::new() };
         let sc = subject.sc();
         let mut s = fake::witnessed(&subject.image, &subject.d, sc);
@@ -89,8 +92,7 @@ impl Subject {
     }
 }
 
-fn cuts(scenario: &str, rounds: u64, pieces: u64) {
-    let subject = Subject::new(scenario);
+fn cuts(subject: Subject, rounds: u64, pieces: u64) {
     let mut whole = subject.begun();
     whole.run_until(subject.end()).unwrap();
     let whole = outcome(&mut whole);
@@ -115,21 +117,20 @@ fn cuts(scenario: &str, rounds: u64, pieces: u64) {
 
 #[test]
 fn pieces_of_a_run() {
-    cuts("everything", fake::rounds(3), 2000);
+    cuts(Subject::new("everything"), fake::rounds(3), 2000);
 }
 
 #[test]
 fn pieces_of_a_run_of_three() {
-    cuts("chain", fake::rounds(2), 2000);
+    cuts(Subject::new("chain"), fake::rounds(2), 2000);
 }
 
-fn branches(scenario: &str, rounds: u64) {
-    let subject = Subject::new(scenario);
+fn branches(subject: Subject, rounds: u64) {
     let mut whole = subject.begun();
     whole.run_until(subject.end()).unwrap();
     let whole = outcome(&mut whole);
     let mut r = Random(0xb4a9c);
-    let file = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{scenario}.snapshot"));
+    let file = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-{}.snapshot", subject.d.name, subject.scenario));
     let mut other = fake::start(&subject.image, &subject.d, subject.sc());
     for round in 0..rounds {
         let mut s = subject.begun();
@@ -157,12 +158,27 @@ fn branches(scenario: &str, rounds: u64) {
 
 #[test]
 fn snapshots_at_any_moment() {
-    branches("everything", fake::rounds(12));
+    branches(Subject::new("everything"), fake::rounds(12));
 }
 
 #[test]
 fn snapshots_of_three_devices() {
-    branches("chain", fake::rounds(8));
+    branches(Subject::new("chain"), fake::rounds(8));
+}
+
+/// The real thing: firmware, circuit and models of the example.
+#[test]
+fn pieces_of_the_example() {
+    if let Some(device) = fake::example() {
+        cuts(Subject::of(device, "boot", 0.017), fake::rounds(1), 300);
+    }
+}
+
+#[test]
+fn snapshots_of_the_example() {
+    if let Some(device) = fake::example() {
+        branches(Subject::of(device, "boot", 0.017), fake::rounds(2));
+    }
 }
 
 #[test]

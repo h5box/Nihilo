@@ -35,6 +35,32 @@ pub fn compile(p: &Project) -> Design {
     c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
 }
 
+/// `examples/sentinel` with everything that is real about it. None as long as one of
+/// the parts it takes has not been written.
+pub fn example() -> Option<(Design, Image)> {
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock();
+    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel");
+    let to = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("sentinel");
+    for dir in ["", "hw", "fw"] {
+        std::fs::create_dir_all(to.join(dir)).unwrap();
+        for file in std::fs::read_dir(from.join(dir)).unwrap().map(|f| f.unwrap().path()).filter(|f| f.is_file()) {
+            std::fs::copy(&file, to.join(dir).join(file.file_name().unwrap())).unwrap();
+        }
+    }
+    let p = Project::load(&to).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let d = compile(&p);
+    match nihilo_native::build(&p, &d) {
+        Ok(image) => Some((d, image)),
+        Err(diags) => {
+            let text = diags.render(&Default::default());
+            assert!(text.contains("is not built yet"), "{text}");
+            println!("{text}");
+            None
+        }
+    }
+}
+
 /// `tests/fake/programs/<name>.c`, with macros in front.
 pub fn program(name: &str, defines: &[(&str, u64)]) -> Code {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("tests/fake/programs/{name}.c"));
