@@ -117,13 +117,15 @@ fn write_the_plan() {
         let (mut x, mut y, mut high) = (1.0, 1.0, 0.0f64);
         for (part, _) in d.real_parts().filter(|(id, _)| d.is_below(*id) == (layer == Layer::Bottom)) {
             let c = d.footprint(part).courtyard;
+            // The contacts of a jig need 2.4 mm from middle to middle.
+            let air = if d.def(part).class == PartClass::TestPoint { 0.5 } else { 0.1 };
             if x + c.width() > d.board.width_mm {
-                (x, y, high) = (1.0, y + high + 0.1, 0.0);
+                (x, y, high) = (1.0, y + high, 0.0);
             }
             let left = if layer == Layer::Bottom { c.x1 } else { -c.x0 };
             placements.push(Placement { part, x_mm: x + left, y_mm: y - c.y0, rot_deg: 0.0, layer });
-            x += c.width() + 0.1;
-            high = high.max(c.height());
+            x += c.width() + air;
+            high = high.max(c.height() + air);
         }
     }
     placements.sort_by_key(|p| p.part);
