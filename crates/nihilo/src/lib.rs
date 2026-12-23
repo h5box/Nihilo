@@ -18,6 +18,7 @@ mod redteam;
 mod report;
 mod sim;
 mod stages;
+pub mod view;
 
 use nihilo_ir::{Diag, Diags, Summary};
 use nihilo_lab::Watch;
@@ -85,6 +86,8 @@ commands! {
     fab: Fab, Effect::Build;
     /// Make sure the package is what was verified and prepare the order; ordering itself is left to a person
     deploy: Deploy, Effect::None;
+    /// Write build/view.html, one page that shows people the device in 3D, its promises, its cost and what nobody has verified
+    view: View, Effect::Build;
     /// Turn the factory files of an existing board into a project
     decompile: Decompile, Effect::Source;
     /// Look up a diagnostic code, a package, or a topic such as `language`

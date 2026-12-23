@@ -12,7 +12,7 @@ use serde_json::json;
 use std::fmt::Write as _;
 
 /// Millimetres of plastic to grams and prices go by volume.
-const MM3_PER_CM3: f64 = 1000.0;
+pub const MM3_PER_CM3: f64 = 1000.0;
 const PICTURE_PIXELS: f64 = 1200.0;
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
@@ -137,11 +137,11 @@ fn take<T>(r: Result<T, Diags>, found: &mut Diags) -> Option<T> {
     r.map_err(|diags| found.extend(diags)).ok()
 }
 
-fn printed(e: &Enclosure) -> impl Iterator<Item = &Solid> {
+pub fn printed(e: &Enclosure) -> impl Iterator<Item = &Solid> {
     [&e.base, &e.lid].into_iter().chain(&e.plungers)
 }
 
-fn too_dear(d: &Design, cost: &CostReport) -> Option<Diag> {
+pub fn too_dear(d: &Design, cost: &CostReport) -> Option<Diag> {
     let limit = d.limits.cost_usd.filter(|l| cost.total_usd > *l)?;
     let text = format!("one device costs {:.2} USD at {} pieces; `limits` allows {limit:.2}", cost.total_usd, cost.quantity);
     let mut items: Vec<(f64, String)> = cost.extras.iter().map(|x| (x.usd, x.what.clone())).collect();

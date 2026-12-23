@@ -1,0 +1,283 @@
+//! The device as triangles: board, parts, printed parts and screws, each in its
+//! place. The page only turns, lights and opens it.
+
+use super::pack::Numbers;
+use super::shapes::{Glass, Palette, Shape, Stuff, glass, light_colour, shape};
+use crate::board_picture;
+use nihilo_geom::exact::{Area, circle, polygon, rounded_rect};
+use nihilo_geom::{contains, copper};
+use nihilo_ir::*;
+use nihilo_mech::{Enclosure, Solid};
+use serde::Serialize;
+use std::collections::BTreeMap;
+
+/// Coordinates are whole multiples of this.
+const STEP_MM: f64 = 0.002;
+/// Smaller holes are only painted on the board.
+const SMALLEST_HOLE_MM: f64 = 0.5;
+/// How far the flat sides of a round hole may be from the circle.
+const ROUND_MM: f64 = 0.02;
+/// Width of the pictures of the board.
+const PICTURE_PIXELS: f64 = 2048.0;
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Model {
+    pub board: Board,
+    pub stuffs: Vec<Stuff>,
+    pub meshes: Vec<MeshText>,
+    pub items: Vec<Item>,
+    pub screens: Vec<Screen>,
+    pub lights: Vec<Light>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Board {
+    pub width: f64,
+    pub height: f64,
+    pub thickness: f64,
+    /// Pictures of both sides as `data:` addresses, the lower one as if the board
+    /// were turned over. Both show a white margin around the board.
+    pub top: String,
+    pub bottom: String,
+    pub margin: f64,
+    pub pixels_per_mm: f64,
+    /// Colour of what covers the pads: it reflects like metal.
+    pub metal: [u8; 3],
+}
+
+/// Triangles as text: first the points, then the corners, both as steps from the
+/// one before.
+#[derive(Clone, Debug, Serialize)]
+pub struct MeshText {
+    pub points: usize,
+    pub step: f64,
+    pub data: String,
+    /// `(how many triangles, their surface)`, in order.
+    pub runs: Vec<(usize, u8)>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    Board,
+    Part,
+    Lid,
+    Base,
+    Plunger,
+    Screw,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Item {
+    pub kind: Kind,
+    pub mesh: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub part: Option<PartId>,
+    /// Where the origin of the mesh goes and which way its x and y point; `up` is
+    /// -1 for what hangs below the board.
+    pub at: [f64; 3],
+    pub x: [f64; 2],
+    pub y: [f64; 2],
+    pub up: f64,
+}
+
+/// Where a display shows its picture, in the frame of its part.
+#[derive(Clone, Debug, Serialize)]
+pub struct Screen {
+    pub part: PartId,
+    #[serde(flatten)]
+    pub glass: GlassText,
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct GlassText {
+    pub corner: [f64; 3],
+    pub size: [f64; 2],
+}
+
+/// Where a light shines, in the frame of its part.
+#[derive(Clone, Debug, Serialize)]
+pub struct Light {
+    pub part: PartId,
+    pub at: [f64; 3],
+    pub size: f64,
+    /// `#rrggbb`: in what colour it shines, as far as the source tells.
+    pub colour: String,
+}
+
+impl From<Glass> for GlassText {
+    fn from(g: Glass) -> GlassText {
+        GlassText { corner: g.corner, size: [g.size.0, g.size.1] }
+    }
+}
+
+pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, pixels: &BTreeMap<PartId, (u32, u32)>) -> Model {
+    let mut stuffs = Palette::default();
+    let mut meshes = Vec::new();
+    let mut items = Vec::new();
+    let mut add = |s: &Shape| {
+        meshes.push(text(s));
+        meshes.len() - 1
+    };
+    let still = |kind, mesh| Item { kind, mesh, part: None, at: [0.0; 3], x: [1.0, 0.0], y: [0.0, 1.0], up: 1.0 };
+
+    // Stuff 0 is the board: its faces take their colour from the pictures.
+    let side = stuffs.add(Stuff { rgb: [176, 160, 104], metal: 0.0, rough: 0.7, glows: false });
+    let mut s = Shape::default();
+    s.mesh(&board(d, l).mesh(), side);
+    items.push(still(Kind::Board, add(&s)));
+
+    // Parts of the same type and shape share their triangles.
+    let mut known: Vec<(Shape, usize)> = Vec::new();
+    for p in &l.placements {
+        let s = shape(d, p.part, &mut stuffs);
+        let mesh = match known.iter().find(|(k, _)| *k == s) {
+            Some((_, mesh)) => *mesh,
+            None => {
+                let mesh = add(&s);
+                known.push((s, mesh));
+                mesh
+            }
+        };
+        items.push(placed(d, p, mesh));
+    }
+
+    if let Some(e) = e {
+        let mut printed = |solid: &Solid, kind| {
+            let stuff = stuffs.plastic(&solid.color);
+            let mut s = Shape::default();
+            s.mesh(&solid.mesh(), stuff);
+            items.push(still(kind, add(&s)));
+        };
+        printed(&e.base, Kind::Base);
+        printed(&e.lid, Kind::Lid);
+        for p in &e.plungers {
+            printed(p, Kind::Plunger);
+        }
+        let steel = stuffs.add(Stuff { rgb: [120, 122, 128], metal: 1.0, rough: 0.35, glows: false });
+        let screws: Vec<Item> = screws(d, e)
+            .into_iter()
+            .map(|s| {
+                let mut shape = Shape::default();
+                shape.mesh(&s.mesh(), steel);
+                still(Kind::Screw, add(&shape))
+            })
+            .collect();
+        items.extend(screws);
+    }
+
+    let scale = board_picture::scale_for(d, PICTURE_PIXELS);
+    let picture = |side| format!("data:image/png;base64,{}", base64::encode(&board_picture::board(d, l, side, scale)));
+    let board = Board {
+        width: d.board.width_mm,
+        height: d.board.height_mm,
+        thickness: d.board.thickness_mm,
+        top: picture(Layer::Top),
+        bottom: picture(Layer::Bottom),
+        margin: board_picture::MARGIN_MM,
+        pixels_per_mm: scale,
+        metal: board_picture::metal(&d.board).map(|v| (v * 255.0).round() as u8),
+    };
+    let of = |class: PartClass| l.placements.iter().map(|p| p.part).filter(move |p| d.def(*p).class == class);
+    let screens =
+        of(PartClass::Display).filter_map(|part| Some(Screen { part, glass: glass(d, part, *pixels.get(&part)?).into() })).collect();
+    let lights = of(PartClass::Led).map(|part| light(d, part)).collect();
+    Model { board, stuffs: stuffs.0, meshes, items, screens, lights }
+}
+
+fn placed(d: &Design, p: &Placement, mesh: usize) -> Item {
+    let (o, x, y) = (p.apply((0.0, 0.0)), p.apply((1.0, 0.0)), p.apply((0.0, 1.0)));
+    let below = p.layer == Layer::Bottom;
+    Item {
+        kind: Kind::Part,
+        mesh,
+        part: Some(p.part),
+        at: [o.0, o.1, if below { -d.board.thickness_mm } else { 0.0 }],
+        x: [x.0 - o.0, x.1 - o.1],
+        y: [y.0 - o.0, y.1 - o.1],
+        up: if below { -1.0 } else { 1.0 },
+    }
+}
+
+fn light(d: &Design, part: PartId) -> Light {
+    let b = d.body(part);
+    let [r, g, blue] = light_colour(&d.parts[part]);
+    Light {
+        part,
+        at: [b.offset_mm.0, b.offset_mm.1, b.top_mm()],
+        size: b.size_mm.0.min(b.size_mm.1),
+        colour: format!("#{r:02x}{g:02x}{blue:02x}"),
+    }
+}
+
+/// The plate with all holes one can see through.
+fn board(d: &Design, l: &Layout) -> Solid {
+    let b = &d.board;
+    let mut s = Solid::new("board", "");
+    s.add(-b.thickness_mm, 0.0, &[rounded_rect((0.0, 0.0), (b.width_mm, b.height_mm), b.corner_mm)]);
+    let large = |h: &copper::Hole| {
+        let r = h.shape.bounds();
+        (r.max.0 - r.min.0).min(r.max.1 - r.min.1) >= SMALLEST_HOLE_MM
+    };
+    let holes: Vec<Area> = copper::holes(d, l).iter().filter(|h| large(h)).map(|h| polygon(&h.shape.polygon(ROUND_MM))).collect();
+    // One after the other: holes that touch become one.
+    let holes = holes.into_iter().fold(Vec::new(), |all, h| nihilo_geom::exact::union(&all, &[h]));
+    s.cut(-b.thickness_mm, 0.0, &holes);
+    s
+}
+
+/// Screws at the holes of the board, their heads where the base lets them sink
+/// in.
+fn screws(d: &Design, e: &Enclosure) -> Vec<Solid> {
+    let radius = e.screws.thread_mm / 2.0;
+    let Some((low, _)) = e.base.bounds() else { return Vec::new() };
+    let head = 0.9 * e.screws.thread_mm;
+    let screw = |h: &BoardHole| {
+        let c = (h.x_mm, h.y_mm);
+        // The lowest height at which plastic holds the rim of the head.
+        let holds = |z: f64| {
+            let rim = (c.0 + 1.45 * radius, c.1);
+            e.base.section(z).iter().any(|a| contains(&[Polygon::from(a)], rim))
+        };
+        let seat = (0..100).map(|i| low[2] + 0.1 * f64::from(i) + 0.05).find(|z| holds(*z)).unwrap_or(low[2]) - 0.05;
+        let mut s = Solid::new("screw", "");
+        s.add(seat - 0.6 * head, seat, &[circle(c, 1.9 * radius)]);
+        s.cut(seat - 0.6 * head, seat - 0.2 * head, &slot(c, radius));
+        s.add(seat, seat + e.screws.length_mm, &[circle(c, 0.96 * radius)]);
+        s
+    };
+    d.board.holes.iter().take(e.screws.count as usize).map(screw).collect()
+}
+
+/// The cross in the head of a screw.
+fn slot(c: (f64, f64), radius: f64) -> Vec<Area> {
+    let bar = |w: f64, h: f64| polygon(&[(c.0 - w, c.1 - h), (c.0 + w, c.1 - h), (c.0 + w, c.1 + h), (c.0 - w, c.1 + h)]);
+    nihilo_geom::exact::union(&[bar(1.1 * radius, 0.22 * radius)], &[bar(0.22 * radius, 1.1 * radius)])
+}
+
+fn text(s: &Shape) -> MeshText {
+    let mut n = Numbers::default();
+    let mut before = [0i64; 3];
+    for p in &s.points {
+        for (b, v) in before.iter_mut().zip(p) {
+            let v = (f64::from(*v) / STEP_MM).round() as i64;
+            n.put_signed(v - *b);
+            *b = v;
+        }
+    }
+    let mut faces: Vec<&([u32; 3], u8)> = s.faces.iter().collect();
+    faces.sort_by_key(|f| f.1);
+    let mut runs: Vec<(usize, u8)> = Vec::new();
+    let mut corner = 0i64;
+    for (t, stuff) in faces {
+        for i in t {
+            n.put_signed(i64::from(*i) - corner);
+            corner = i64::from(*i);
+        }
+        match runs.last_mut().filter(|r| r.1 == *stuff) {
+            Some(r) => r.0 += 1,
+            None => runs.push((1, *stuff)),
+        }
+    }
+    MeshText { points: s.points.len(), step: STEP_MM, data: n.text(), runs }
+}
