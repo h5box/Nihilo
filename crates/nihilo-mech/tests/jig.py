@@ -175,25 +175,27 @@ def rests(d, bed, clamp, wrong, found):
 
 
 def ways(d, items, bed, clamp, wrong, found):
-    """No wrong way to lay the board in lets it go down."""
+    """No wrong way to lay the board in lets the keys go in."""
     w, h, t = d["width"], d["height"], d["thickness"]
     c = (w / 2, h / 2, -t / 2)
     turns = [0, 180] + ([90, 270] if abs(w - h) < 0.6 else [])
     # Leads as thin as they are.
     thin = [i.box(q["at"], (0.6, 0.6), -i.p["leads"], -t) for i in items if i.p["leads"] > t for q in i.p["pads"] if q["drill"]]
-    device = [plate(d, 0)] + [b for b in (i.body() for i in items) if b] + thin
+    parts = [b for b in (i.body() for i in items) if b] + thin
+    pushes = list(itertools.product((-0.35, 0, 0.35), repeat=2))
     for over in (False, True):
         for turn in turns:
             if not over and turn == 0:
                 continue
-            laid = [b.turned(c, turn) for b in ([b.turned(c, 180, (1, 0, 0)) for b in device] if over else device)]
+            lay = lambda b: (b.turned(c, 180, (1, 0, 0)) if over else b).turned(c, turn)
             name = f"{'upside down and ' if over else ''}turned by {turn}"
+            # Either something of it meets the bed even where it lies too high for the clamp,
+            # or a part of it meets the clamp even where that is higher than the keys allow.
+            # What it meets there, it meets wherever the pocket lets it lie.
             by = None
-            for s in (bed, clamp):
-                # Pushed to all sides of the pocket, and a little above its place.
-                hit = [b for b in laid if b.moved(z=0.3).hits(s)]
-                pushes = list(itertools.product((-0.35, 0, 0.35), repeat=2))
-                if by is None and hit and all(any(b.moved(x, y, 0.3).hits(s) for b in hit) for x, y in pushes):
+            for s, up, laid in ((bed, 0.35, [plate(d, 0)] + parts), (clamp, -0.35, parts)):
+                hit = [b for b in map(lay, laid) if b.moved(z=up).hits(s)]
+                if by is None and hit and all(any(b.moved(x, y, up).hits(s) for b in hit) for x, y in pushes):
                     by = s.name
             found.setdefault("stopped by", {})[name] = by
             if by is None:
@@ -202,16 +204,18 @@ def ways(d, items, bed, clamp, wrong, found):
 
 def sight(i, clamp, wrong):
     """What is seen and pressed during the test stays open."""
+    levels = sorted(clamp.levels())
     for o in i.p["openings"]:
         (x, y, z), (a, b) = o["at"], o["size"]
         if o["kind"] == "window":
-            way, least = i.box((x, y), (a, b), z, z + 40), 0.8
+            way, least = lambda low, high: i.box((x, y), (a, b), low, high), 0.8
         elif o["kind"] in ("light", "button"):
-            way, least = cylinder(*i.at(x, y), min(a, b) / 2, i.z(z), i.z(z) + 40), 0.99
+            way, least = lambda low, high: cylinder(*i.at(x, y), min(a, b) / 2, low, high), 0.99
         else:
             continue
-        # As a share of what is seen, not of the depth of the plate.
-        shadow = clamp.common(way) / (clamp.high[2] - max(clamp.low[2], i.z(z))) / (way.volume() / 40)
+        # The slice that hides most.
+        slices = [way(max(low, i.z(z)), high) for low, high in zip(levels, levels[1:]) if high > i.z(z) + 1e-3]
+        shadow = max((s.common(clamp) / s.volume() for s in slices), default=0)
         if 1 - shadow < least:
             wrong.append(f"the clamp leaves only {1 - shadow:.0%} of the {o['kind']} of {i.name}")
 

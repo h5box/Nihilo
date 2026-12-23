@@ -101,6 +101,8 @@ fn the_referee_sees_faults() {
         ("loose", "jig-bed", false, (-1.6, 5.0), rounded_rect((-0.7, -0.7), (22.7, 16.7), 0.0), "the board lies loose"),
         ("bump", "jig-clamp", true, (1.0, 6.0), circle(button, 1.0), "sw and jig-clamp share"),
         ("hole", "jig-bed", false, (-20.0, 0.0), circle(contact, 1.1), "is too wide"),
+        // What keeps the button out of the clamp when the board lies turned.
+        ("turned", "jig-clamp", false, (0.0, 2.0), rounded_rect((6.5, 7.5), (15.5, 15.5), 0.0), "goes in turned by 180"),
     ];
     let dir = Dir::new("jig-faults");
     let cases = faults.clone().map(|(name, part, more, (from, to), area, _)| {
