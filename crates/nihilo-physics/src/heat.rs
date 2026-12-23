@@ -79,6 +79,9 @@ enum Law {
     Film,
     /// Radiation between surfaces that face each other.
     Glow,
+    /// The same everywhere, as closed solutions want it.
+    #[cfg(test)]
+    Even(f64),
 }
 
 /// `area` in square metres. `behind` is what the heat has to pass between the
@@ -377,6 +380,8 @@ impl<'a> Model<'a> {
             Law::Gap(thickness) => air::layer(thickness, cold, warm) + air::glow_across(warm, cold),
             Law::Film => film,
             Law::Glow => air::glow_across(warm, cold),
+            #[cfg(test)]
+            Law::Even(coefficient) => coefficient,
         };
         e.area / (1.0 / coefficient + e.behind)
     }
@@ -486,4 +491,123 @@ const MOST_ROUNDS: usize = 40;
 fn middle(s: &Shape) -> Point {
     let b = s.bounds();
     ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::support::{design, lug, part, put, rectangle};
+    use std::f64::consts::PI;
+
+    /// What a square of a board conducts that is copper on both sides.
+    const SHEETS: f64 = 2.0 * COPPER * 35e-6 + LAMINATE_ALONG * 1.6e-3;
+    const EVEN: f64 = 12.0;
+
+    /// A board of nothing but copper with two lands on top of each other: with half
+    /// of the heat in each, the field has two dimensions and not three.
+    fn board(size: (f64, f64), corner: f64, land: (f64, f64), at: (f64, f64)) -> (Design, Layout) {
+        let mut d = design(&format!(
+            "{}device T {{ net V 3.3V; net GND ground; a: Lug; b: Lug {{ bottom }}; a.P -- V; b.P -- GND }}",
+            lug("Lug", land.0, land.1)
+        ));
+        (d.board.width_mm, d.board.height_mm, d.board.corner_mm) = (size.0, size.1, corner);
+        let mut l = Layout::default();
+        put(&d, &mut l, &[("a", at.0, at.1, 0.0), ("b", at.0, at.1, 0.0)]);
+        l.placements.iter_mut().find(|p| p.part == part(&d, "b")).unwrap().layer = Layer::Bottom;
+        let whole = vec![rectangle(0.0, 0.0, size.0, size.1)];
+        l.pours = Layer::ALL.map(|layer| Pour { net: 0, layer, polygons: whole.clone() }).to_vec();
+        (d, l)
+    }
+
+    /// 1 W into such a board, all surfaces cooled alike. Rise per cell and the
+    /// number of columns.
+    fn rise(d: &Design, l: &Layout, cell: f64) -> (Vec<f64>, usize) {
+        let mut m = Model::new(d, l, &vec![0.5; d.parts.len()], 293.0, cell / 2.0);
+        m.exchanges.iter_mut().for_each(|e| e.law = Law::Even(EVEN));
+        assert!(m.settle() < 1e-3);
+        let (columns, rows) = (m.lattice.columns.div_ceil(2), m.lattice.rows.div_ceil(2));
+        (m.means(Layer::Top, columns, rows).into_iter().map(|t| t.unwrap_or(f64::NAN)).collect(), columns)
+    }
+
+    /// 1 W into the first millimetre of a strip: a fin.
+    #[test]
+    fn strip_heated_at_its_end() {
+        let (d, l) = board((100.0, 4.0), 0.0, (1.0, 4.0), (0.5, 2.0));
+        for cell in [1.0, 0.5] {
+            let (rise, columns) = rise(&d, &l, cell);
+            let across = 4e-3 * SHEETS;
+            let m = (EVEN * 2.0 * (4e-3 + 1.6e-3) / across).sqrt();
+            // The ends give off heat, too: as a strip longer by A / P would.
+            let (end, land) = (4.0 * 1.6e-6 / (2.0 * 5.6e-3), 1e-3f64);
+            let length = 0.1 + 2.0 * end;
+            let source = ((m * (end + land)).sinh() - (m * end).sinh()) / (m * land);
+            let far = source / (m * across * (m * length).sinh());
+            for x in [10.0, 30.0, 60.0, 95.0] {
+                let column = (x / cell) as usize;
+                let exact = far * (m * (length - end - (column as f64 + 0.5) * 1e-3 * cell)).cosh();
+                let found = rise[columns + column];
+                println!("{cell} {x}: {found:.3} {exact:.3}");
+                assert!((found / exact - 1.0).abs() < 0.005, "{cell} {x}: {found} {exact}");
+            }
+        }
+    }
+
+    /// Modified Bessel functions of order 0 and 1, by their integrals.
+    fn bessel(x: f64) -> [f64; 4] {
+        let sum = |f: &dyn Fn(f64) -> f64, to: f64, n: usize| {
+            let step = to / n as f64;
+            (0..=n).map(|i| f(i as f64 * step) * if i % n == 0 { 0.5 } else { 1.0 }).sum::<f64>() * step
+        };
+        [
+            sum(&|t| (x * t.cos()).exp(), PI, 200) / PI,
+            sum(&|t| (x * t.cos()).exp() * t.cos(), PI, 200) / PI,
+            sum(&|t| (-x * t.cosh()).exp(), 12.0, 4000),
+            sum(&|t| (-x * t.cosh()).exp() * t.cosh(), 12.0, 4000),
+        ]
+    }
+
+    /// 1 W into the middle of a round board.
+    #[test]
+    fn disc_heated_in_its_middle() {
+        let (mut d, l) = board((40.0, 40.0), 20.0, (4.0, 4.0), (20.0, 20.0));
+        let pads = d.defs.iter_mut().flat_map(|d| &mut d.footprints).flat_map(|f| &mut f.pads);
+        pads.for_each(|p| p.shape = PadShape::Circle);
+        for cell in [1.0, 0.5] {
+            let (rise, columns) = rise(&d, &l, cell);
+            let m = (2.0 * EVEN / SHEETS).sqrt();
+            let (land, edge) = (2e-3, 20e-3);
+            let flat = 1.0 / (PI * land * land) / (2.0 * EVEN);
+            // Outside the land A I0 + B K0, where the edge gives off what arrives.
+            let [i0, i1, k0, k1] = bessel(m * edge);
+            let rim = EVEN * 1.6e-3 / (SHEETS * m);
+            let ratio = (i1 + rim * i0) / (k1 - rim * k0);
+            // Inside flat + C I0; both sides and their slopes agree at the rim.
+            let [li0, li1, lk0, lk1] = bessel(m * land);
+            let a = flat * li1 / (li1 * (li0 + ratio * lk0) - li0 * (li1 - ratio * lk1));
+            for r in [5.0, 10.0, 15.0, 18.0] {
+                let (column, row) = (((20.0 + r) / cell) as usize, columns / 2);
+                let at = |i: usize| (i as f64 + 0.5) * cell - 20.0;
+                let [i0, _, k0, _] = bessel(m * at(column).hypot(at(row)) * 1e-3);
+                let exact = a * (i0 + ratio * k0);
+                let found = rise[row * columns + column];
+                println!("{cell} {r}: {found:.3} {exact:.3}");
+                assert!((found / exact - 1.0).abs() < 0.002, "{cell} {r}: {found} {exact}");
+            }
+        }
+    }
+
+    /// Heat spread over the whole board: one temperature everywhere, at which
+    /// convection and radiation of all six faces take away what comes in.
+    #[test]
+    fn plate_cooled_evenly() {
+        let (d, l) = board((50.0, 38.0), 0.0, (50.0, 38.0), (25.0, 19.0));
+        let r = heat(&d, &l, &vec![0.5; d.parts.len()], 20.0);
+        let rise = r.board_c.iter().map(|t| *t as f64 - 20.0).sum::<f64>() / r.board_c.len() as f64;
+        let spread = r.board_c.iter().map(|t| (*t as f64 - 20.0 - rise).abs()).fold(0.0, f64::max);
+        let area = 2.0 * (50.0 * 38.0 + 88.0 * 1.6) * 1e-6;
+        let body = Cuboid::new(0.05, 0.038, 0.0016);
+        let lost = |rise: f64| area * rise * (body.coefficient(293.15 + rise, 293.15) + air::glow(EMISSIVITY, 293.15 + rise, 293.15));
+        println!("{rise:.2} +- {spread:.2} K, {:.4} W, {:e}", lost(rise), r.imbalance);
+        assert!((lost(rise) - 1.0).abs() < 0.003 && spread < 0.02 * rise && r.imbalance < 1e-3);
+    }
 }
