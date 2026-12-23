@@ -310,18 +310,26 @@ fn a_scenario_begins_anew() {
     s.send(None, term, b"x").unwrap();
     s.run_until(5e-3).unwrap();
     assert_eq!(s.report().unwrap()[0].consoles["term"], "x");
-    let key = RunOptions { waves: vec![net(&d, "KEY")], frames_every: None };
-    let r = run_scenario(&mut s, &d, &sc, &key).unwrap();
+    let both = RunOptions { waves: vec![net(&d, "KEY"), net(&d, "VDD")], frames_every: None };
+    let r = run_scenario(&mut s, &d, &sc, &both).unwrap();
     assert!(r.passed);
     assert_eq!((r.seconds, s.now()), (0.1, 0.105));
     assert_eq!(r.nodes[0].consoles["term"], "hello");
-    assert_eq!(r.nodes[0].waves[0].points[0], (0.0, 5.0));
+    let points = &r.nodes[0].waves[0].points;
+    let near = |t: f64| (t * 1e9).round() * 1e-9;
+    let pressed: Vec<(f64, f64)> = points[..5].iter().map(|(t, v)| (near(*t), *v)).collect();
+    let (down, up) = (near(10.000001 * MS), near(15.000001 * MS));
+    assert_eq!(pressed, [(0.0, 5.0), (down, 5.0), (down, 0.0), (up, 0.0), (up, 5.0)]);
+    for wave in &r.nodes[0].waves {
+        assert_eq!(wave.points.last(), Some(&(0.1, 4.0)));
+        assert!(wave.points.windows(2).all(|p| p[0].0 <= p[1].0 && p[0] != p[1]), "a point drawn twice");
+    }
     // The supply stands at 4 V now, and the lamps at 9: only the story is new.
     let mut sc = fake::scenario(&d, "empty").clone();
     let range = Range::new(4.0, 4.0);
     let check = Expectation::Volts { net: net(&d, "VDD"), range, from: 0.0, to: 0.1 };
     sc.expects = vec![Expect { node: None, check, text: "4 V".into(), origin: None }];
-    let r = run_scenario(&mut s, &d, &sc, &key).unwrap();
+    let r = run_scenario(&mut s, &d, &sc, &both).unwrap();
     assert!(r.passed, "{:?}", r.checks);
     assert_eq!(r.nodes[0].consoles["term"], "");
     assert_eq!(fake::pixels(&r.nodes[0].frames[1]).iter().filter(|p| **p > 0).count() % 9, 0);

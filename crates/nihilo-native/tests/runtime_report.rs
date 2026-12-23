@@ -123,3 +123,43 @@ fn every_number_in_its_place() {
         assert_eq!(*net, expected);
     }
 }
+
+const TALKATIVE: &str = r#"
+use test/witness, test/rogue, world/bench-supply
+device Talkative {
+    net VDD 5V
+    net GND ground
+    w: Witness(1us)
+    w.VDD -- VDD
+    w.VSS -- GND
+    harness {
+        power: BenchSupply
+        power.P -- VDD
+        power.N -- GND
+        rogue: Rogue
+        rogue.X -- w.OUT
+        rogue.GND -- GND
+    }
+}
+scenario talk for 15ms {
+    at 12ms set rogue.mood 22
+}
+"#;
+
+/// Ten thousand notes are enough for anyone, but no fault is lost.
+#[test]
+fn a_log_that_is_full() {
+    let (d, image) = fake::bench(TALKATIVE, None);
+    let r = run_scenario(&mut alone(&d, &image), &d, &d.scenarios[0], &RunOptions::default()).unwrap();
+    let log = &r.nodes[0].log;
+    let on: u64 = log[0].text.strip_prefix("power 1 @").unwrap().parse().unwrap();
+    for (i, line) in log[..10_000].iter().enumerate().skip(1) {
+        assert_eq!(line.text, format!("wake {i} @{}", on + 1_000_000 * i as u64));
+    }
+    let faults: Vec<(&str, bool)> = log[10_000..].iter().map(|l| (l.text.as_str(), l.fault)).collect();
+    // The rogue says three times that it is still here.
+    let notes = 1 + (15_000_000_000 - on) / 1_000_000 + 3;
+    let rest = format!("{} more notes are not shown", notes - 10_000);
+    assert_eq!(faults, [("complaint 0", true), ("something else", true), (&rest, false)]);
+    assert_eq!((log[10_001].at, log[10_002].at), (0.012000001, 0.015));
+}
