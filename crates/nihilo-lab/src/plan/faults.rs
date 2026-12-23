@@ -1,0 +1,326 @@
+//! The mistakes of an assembly line: which ones a board can have, and what
+//! each does to the circuit.
+
+use nihilo_geom::{Rect, Shape, place};
+use nihilo_ir::*;
+use std::collections::BTreeMap;
+
+/// Solder joins two pads over this much bare board, mm. Reflowed paste rarely
+/// gets beyond 1 mm; solder that a wave or an iron leaves on the leads of a
+/// SOT-23 does.
+const REACH_MM: f64 = 1.4;
+/// A lead that stands this far off the middle of a pad misses it, mm.
+const MISS_MM: f64 = 0.35;
+/// Resistance of a blob of solder.
+const BRIDGE_OHMS: f64 = 0.05;
+/// Path of the part that [`join`] adds.
+pub const BRIDGE: &str = "~bridge";
+
+/// Copper that solder is put on.
+struct Land {
+    pin: PinRef,
+    shape: Shape,
+    bounds: Rect,
+    layers: &'static [Layer],
+}
+
+fn lands(d: &Design, l: &Layout) -> Vec<Land> {
+    let mut all = Vec::new();
+    for p in &l.placements {
+        for pad in &d.footprint(p.part).pads {
+            let (Some(pin), layers) = (d.pad_pin(p.part, pad), p.pad_layers(pad)) else { continue };
+            // Nothing is soldered to a test point.
+            if layers.is_empty() || d.def(p.part).class == PartClass::TestPoint {
+                continue;
+            }
+            let shape = place::pad(p, pad);
+            all.push(Land { pin, bounds: shape.bounds(), shape, layers });
+        }
+    }
+    all
+}
+
+/// Pads with nothing between them that solder can join, as pairs of pins in the
+/// order of the parts: no third pad on the same side of the board is closer to
+/// both than they are to each other.
+pub fn neighbours(d: &Design, l: &Layout) -> Vec<(PinRef, PinRef)> {
+    let lands = lands(d, l);
+    let mut near: Vec<Vec<(usize, f64)>> = vec![Vec::new(); lands.len()];
+    for (i, a) in lands.iter().enumerate() {
+        let room = a.bounds.grown(REACH_MM);
+        for (j, b) in lands.iter().enumerate().skip(i + 1) {
+            if !room.touches(&b.bounds) || !a.layers.iter().any(|x| b.layers.contains(x)) {
+                continue;
+            }
+            let gap = a.shape.distance(&b.shape);
+            if gap <= REACH_MM {
+                near[i].push((j, gap));
+                near[j].push((i, gap));
+            }
+        }
+    }
+    let gap_to = |i: usize, j: usize| near[i].iter().find(|(k, _)| *k == j).map_or(f64::INFINITY, |(_, gap)| *gap);
+    let mut pairs = Vec::new();
+    for (i, around) in near.iter().enumerate() {
+        for (j, gap) in around.iter().filter(|(j, _)| *j > i) {
+            let between = around.iter().any(|(k, other)| *other < *gap && gap_to(*j, *k) < *gap && lies_beside(&lands, i, *j, *k));
+            let (a, b) = (lands[i].pin, lands[*j].pin);
+            if !between && a != b {
+                pairs.push((a.min(b), a.max(b)));
+            }
+        }
+    }
+    pairs.sort();
+    pairs.dedup();
+    pairs
+}
+
+/// Whether solder between `i` and `j` would also touch `k`: they share a side of
+/// the board.
+fn lies_beside(lands: &[Land], i: usize, j: usize, k: usize) -> bool {
+    lands[k].layers.iter().any(|x| lands[i].layers.contains(x) && lands[j].layers.contains(x))
+}
+
+/// Everything that can go wrong with one board, one at a time: parts missing,
+/// parts turned around, joints open, neighbouring pads bridged.
+pub fn faults(d: &Design, l: &Layout) -> Vec<Fault> {
+    let fitted: Vec<PartId> = d.real_parts().map(|(id, _)| id).filter(|id| d.def(*id).class != PartClass::TestPoint).collect();
+    let mut all: Vec<Fault> = fitted.iter().map(|&part| Fault::Missing { part }).collect();
+    all.extend(fitted.iter().filter(|p| turned(d, **p).is_some()).map(|&part| Fault::Reversed { part }));
+    for &part in &fitted {
+        let wired = d.parts[part].pins.iter().enumerate().filter(|(_, net)| net.is_some());
+        all.extend(wired.map(|(pin, _)| Fault::Open { pin: PinRef { part, pin } }));
+    }
+    let net = |r: PinRef| d.parts[r.part].pins[r.pin];
+    let differ = |a: PinRef, b: PinRef| net(a).is_none() || net(a) != net(b);
+    all.extend(neighbours(d, l).into_iter().filter(|(a, b)| differ(*a, *b)).map(|(a, b)| Fault::Bridge { a, b }));
+    all
+}
+
+/// For every pin the pins whose pads its leads stand on after half a turn. None
+/// if it does not matter which way round the part is, or if it does not go in.
+fn turned(d: &Design, part: PartId) -> Option<Vec<Vec<usize>>> {
+    let def = d.def(part);
+    if matches!(def.class, PartClass::Connector | PartClass::Switch) {
+        return None;
+    }
+    let copper: Vec<&Pad> = d.footprint(part).pads.iter().filter(|p| p.kind != PadKind::Npth).collect();
+    let middle = Rect::around(copper.iter().map(|p| (p.x, p.y)))?;
+    let (cx, cy) = (middle.min.0 + middle.max.0, middle.min.1 + middle.max.1);
+    let mut lands_on = vec![Vec::new(); def.pins.len()];
+    for lead in &copper {
+        let (x, y) = (cx - lead.x, cy - lead.y);
+        let pad = copper.iter().find(|p| (p.x - x).abs() <= MISS_MM && (p.y - y).abs() <= MISS_MM);
+        if pad.is_none() && lead.kind == PadKind::Tht {
+            return None;
+        }
+        let (Some(from), Some(to)) = (d.pad_pin(part, lead), pad.and_then(|p| d.pad_pin(part, p))) else { continue };
+        if !lands_on[from.pin].contains(&to.pin) {
+            lands_on[from.pin].push(to.pin);
+        }
+    }
+    (!symmetrical(d, part, &lands_on)).then_some(lands_on)
+}
+
+/// The part does the same when its pins are swapped like this.
+fn symmetrical(d: &Design, part: PartId, lands_on: &[Vec<usize>]) -> bool {
+    let p = &d.parts[part];
+    if lands_on.iter().enumerate().all(|(pin, to)| to.len() == 1 && p.pins[to[0]] == p.pins[pin]) {
+        return true;
+    }
+    if d.def(part).behavior.is_some() || lands_on.iter().any(|to| to.len() != 1) {
+        return false;
+    }
+    let ends = |e: &Element, swapped: bool| {
+        let mut nodes: Vec<String> = e.nodes.iter().map(|n| node_name(n, swapped.then_some(lands_on))).collect();
+        if matches!(e.kind, ElementKind::Resistor | ElementKind::Capacitor | ElementKind::Inductor | ElementKind::Switch) {
+            nodes.sort();
+        }
+        (e.kind.name(), nodes, e.params.iter().map(|(k, v)| (k.clone(), v.to_bits())).collect::<Vec<_>>())
+    };
+    let all = |swapped| {
+        let mut all: Vec<_> = p.elements.iter().map(|e| ends(e, swapped)).collect();
+        all.sort();
+        all
+    };
+    all(false) == all(true)
+}
+
+fn node_name(n: &Node, lands_on: Option<&[Vec<usize>]>) -> String {
+    match (n, lands_on) {
+        (Node::Pin(pin), Some(to)) => format!("pin {}", to[*pin][0]),
+        (Node::Pin(pin), None) => format!("pin {pin}"),
+        (Node::Internal(name), _) => format!("inside {name}"),
+    }
+}
+
+/// The design of a board with this fault.
+pub fn damaged(d: &Design, fault: Fault) -> Design {
+    let mut d = d.clone();
+    match fault {
+        Fault::Missing { part } => {
+            for pin in 0..d.parts[part].pins.len() {
+                disconnect(&mut d, PinRef { part, pin });
+            }
+        }
+        Fault::Open { pin } => disconnect(&mut d, pin),
+        Fault::Reversed { part } => reverse(&mut d, part),
+        Fault::Bridge { a, b } => {
+            // Solder on a contact that leads nowhere is no part of the circuit.
+            if [a, b].iter().all(|r| d.parts[r.part].pins[r.pin].is_some() || works(&d, *r)) {
+                let (a, b) = (net_of(&mut d, a), net_of(&mut d, b));
+                join(&mut d, a, b);
+            }
+        }
+    }
+    isolate(&mut d);
+    d
+}
+
+/// Takes a pin off its net. What is plugged into a connector goes with it.
+fn disconnect(d: &mut Design, r: PinRef) {
+    let Some(net) = d.parts[r.part].pins[r.pin] else { return };
+    let contacts = |d: &Design, class| d.pins_on(net).filter(|(p, _)| d.def(p.part).class == class).map(|(p, _)| p).collect::<Vec<_>>();
+    let cable = match contacts(d, PartClass::Connector)[..] {
+        [only] if only == r => contacts(d, PartClass::Harness),
+        _ => Vec::new(),
+    };
+    unwire(d, r);
+    if !cable.is_empty() {
+        let end = add_net(d, format!("~{}", d.pin_path(r)));
+        for pin in cable.into_iter().chain([r]) {
+            unwire(d, pin);
+            wire(d, pin, end);
+        }
+    }
+}
+
+fn reverse(d: &mut Design, part: PartId) {
+    let Some(lands_on) = turned(d, part) else { return };
+    let nets = d.parts[part].pins.clone();
+    for pin in 0..nets.len() {
+        unwire(d, PinRef { part, pin });
+    }
+    for (pin, pads) in lands_on.iter().enumerate() {
+        let mut to = pads.iter().filter_map(|p| nets[*p]);
+        let Some(first) = to.next() else { continue };
+        wire(d, PinRef { part, pin }, first);
+        for other in to.filter(|n| *n != first).collect::<Vec<_>>() {
+            join(d, first, other);
+        }
+    }
+}
+
+/// A part of which a single pin is left carries no current: it is as if it were
+/// not there. This makes one circuit of faults that come to the same.
+fn isolate(d: &mut Design) {
+    for part in 0..d.parts.len() {
+        let wired: Vec<usize> = (0..d.parts[part].pins.len()).filter(|p| d.parts[part].pins[*p].is_some()).collect();
+        if let ([pin], false, true) = (&wired[..], d.def(part).is_virtual(), d.parts[part].pins.len() > 1) {
+            unwire(d, PinRef { part, pin: *pin });
+        }
+    }
+}
+
+pub fn unwire(d: &mut Design, r: PinRef) {
+    if let Some(net) = d.parts[r.part].pins[r.pin].take() {
+        d.nets[net].pins.retain(|p| *p != r);
+    }
+}
+
+pub fn wire(d: &mut Design, r: PinRef, net: NetId) {
+    d.parts[r.part].pins[r.pin] = Some(net);
+    d.nets[net].pins.push(r);
+}
+
+fn add_net(d: &mut Design, name: String) -> NetId {
+    d.nets.push(Net { name, kind: NetKind::Signal, volts: None, pins: Vec::new(), origin: None });
+    d.nets.len() - 1
+}
+
+/// The net of a pin; one that has none gets its own.
+fn net_of(d: &mut Design, r: PinRef) -> NetId {
+    d.parts[r.part].pins[r.pin].unwrap_or_else(|| {
+        let net = add_net(d, format!("~{}", d.pin_path(r)));
+        wire(d, r, net);
+        net
+    })
+}
+
+/// Solder between two nets.
+fn join(d: &mut Design, a: NetId, b: NetId) {
+    let pins = vec![PinDef::new("A", "1", PinKind::Passive), PinDef::new("B", "2", PinKind::Passive)];
+    let params = BTreeMap::from([("ohms".to_string(), BRIDGE_OHMS), ("tc".to_string(), 0.0)]);
+    let blob =
+        Element { name: "r".into(), kind: ElementKind::Resistor, nodes: vec![Node::Pin(0), Node::Pin(1)], params, bind: BTreeMap::new() };
+    let part = add_part(d, BRIDGE, extra_def(BRIDGE, pins), vec![blob]);
+    wire(d, PinRef { part, pin: 0 }, a.min(b));
+    wire(d, PinRef { part, pin: 1 }, a.max(b));
+}
+
+/// A type of part that no source mentions and nobody buys.
+fn extra_def(name: &str, pins: Vec<PinDef>) -> PartDef {
+    PartDef {
+        name: name.into(),
+        package: String::new(),
+        version: String::new(),
+        brief: String::new(),
+        class: PartClass::Harness,
+        pins,
+        ports: Vec::new(),
+        functions: Vec::new(),
+        footprints: Vec::new(),
+        body: Body::default(),
+        ratings: Ratings::default(),
+        needs: Vec::new(),
+        stimuli: Vec::new(),
+        behavior: None,
+        through: None,
+        drivers: Vec::new(),
+        accessories: Vec::new(),
+        span: None,
+    }
+}
+
+/// Adds a part behind all others, so that no number changes. Its pins are free.
+pub fn add_part(d: &mut Design, path: &str, def: PartDef, elements: Vec<Element>) -> PartId {
+    let pins = vec![None; def.pins.len()];
+    d.defs.push(def);
+    d.parts.push(Part {
+        path: format!("{path}{}", d.parts.len()),
+        refdes: String::new(),
+        def: d.defs.len() - 1,
+        value: None,
+        pins,
+        source: Sourcing::default(),
+        footprint: 0,
+        elements,
+        params: BTreeMap::new(),
+        options: BTreeMap::new(),
+        hints: Vec::new(),
+        origin: None,
+        inferred: None,
+    });
+    d.parts.len() - 1
+}
+
+/// The part does something at this pin.
+fn works(d: &Design, r: PinRef) -> bool {
+    let modelled = |e: &Element| e.nodes.contains(&Node::Pin(r.pin));
+    let def = d.def(r.part);
+    d.parts[r.part].elements.iter().any(modelled) || (def.behavior.is_some() && def.pins[r.pin].kind != PinKind::NoConnect)
+}
+
+/// What tells one damaged circuit from another: which pins hang together.
+pub fn wiring(d: &Design) -> Vec<Vec<PinRef>> {
+    let mut nets: Vec<Vec<PinRef>> = d.nets.iter().map(|n| n.pins.iter().copied().filter(|r| works(d, *r)).collect()).collect();
+    nets.iter_mut().for_each(|pins| pins.sort());
+    nets
+}
+
+/// Whether the fault is one: solder between two pins that nobody uses is not.
+pub fn matters(d: &Design, fault: Fault) -> bool {
+    let unused = |r: PinRef| d.parts[r.part].pins[r.pin].is_none();
+    let idle = matches!(fault, Fault::Bridge { a, b } if unused(a) && unused(b));
+    !idle && wiring(&damaged(d, fault)) != wiring(d)
+}

@@ -1,0 +1,39 @@
+//! Devices to test, and places for their parts.
+
+use nihilo_ir::*;
+use nihilo_lang::{Project, compile};
+use std::path::{Path, PathBuf};
+
+pub fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap()
+}
+
+/// A device of the repository, compiled into a directory of this build.
+pub fn device(name: &str) -> (Project, Design) {
+    let dir = if name == "sentinel" { root().join("examples/sentinel") } else { root().join("crates/nihilo-lab/tests/plan").join(name) };
+    let p = Project::load(&dir).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+    let c = compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{name}: {:?}", c.diags));
+    (p, d)
+}
+
+/// Parts in rows with a little air between them, those of the solder side on
+/// the solder side.
+pub fn rows(d: &Design) -> Layout {
+    let mut placements = Vec::new();
+    for layer in Layer::ALL {
+        let (mut x, mut y, mut high) = (1.0, 1.0, 0.0f64);
+        for (part, _) in d.real_parts().filter(|(id, _)| d.is_below(*id) == (layer == Layer::Bottom)) {
+            let c = d.footprint(part).courtyard;
+            if x + c.width() > d.board.width_mm {
+                (x, y, high) = (1.0, y + high + 0.1, 0.0);
+            }
+            let left = if layer == Layer::Bottom { c.x1 } else { -c.x0 };
+            placements.push(Placement { part, x_mm: x + left, y_mm: y - c.y0, rot_deg: 0.0, layer });
+            x += c.width() + 0.1;
+            high = high.max(c.height());
+        }
+    }
+    placements.sort_by_key(|p| p.part);
+    Layout { placements, ..Layout::default() }
+}

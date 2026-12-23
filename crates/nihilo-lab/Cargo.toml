@@ -11,6 +11,7 @@ workspace = true
 
 [dependencies]
 nihilo-ir.workspace = true
+nihilo-geom.workspace = true
 nihilo-lang.workspace = true
 nihilo-check.workspace = true
 nihilo-native.workspace = true

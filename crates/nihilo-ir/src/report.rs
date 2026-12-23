@@ -2,7 +2,7 @@
 //! agents read it as JSON. Part, pin and net references are indices into the
 //! [`Design`](crate::Design) the report was made from.
 
-use crate::{Action, Diag, Expectation, NetId, PartId, PinRef, Quantity, Severity, Sourcing, Span};
+use crate::{Action, Diag, Expectation, NetId, PartId, PinRef, Quantity, Range, Severity, Sourcing, Span};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -322,6 +322,12 @@ pub struct TestPlan {
     pub probes: Vec<Probe>,
     pub serial: Option<SerialPort>,
     pub steps: Vec<TestStep>,
+    /// What one good board costs a person who reads the meters by eye.
+    #[serde(default)]
+    pub seconds: f64,
+    /// What this board does not let the jig do, and what that costs (`Q` codes).
+    #[serde(default)]
+    pub notes: Vec<Diag>,
 }
 
 /// Where the jig listens to and talks to the firmware, from `Power` on.
@@ -355,10 +361,18 @@ pub struct TestStep {
 #[serde(tag = "do", rename_all = "snake_case")]
 pub enum TestAction {
     /// Resistance between two nets of the unpowered board: `to` is held at 0 V,
-    /// `from` is fed from 0.2 V behind 1 kOhm, too little for any junction.
+    /// `from` is fed from 0.2 V behind 1 kOhm, too little for any junction. A
+    /// `max` of [`OPEN_OHMS`] lets everything above `min` pass.
     MeasureOhms {
         from: NetId,
         to: NetId,
+        min: f64,
+        max: f64,
+    },
+    /// Capacitance between a net of the unpowered board and ground, by the time
+    /// the net takes to charge from 0.2 V behind 1 kOhm.
+    MeasureFarads {
+        net: NetId,
         min: f64,
         max: f64,
     },
@@ -384,10 +398,17 @@ pub enum TestAction {
         image: String,
         sha256: String,
     },
-    /// Waits for text on the board's serial port.
+    /// Waits for text on the board's serial port, after what earlier steps have
+    /// read. Each `{}` in it stands for a number, which has to lie in the range of
+    /// the same place in `numbers`; without `numbers` the text is meant literally.
     Expect {
         text: String,
         within_seconds: f64,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        numbers: Vec<Range>,
+        /// Texts that fail the board if they have come up by then.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        never: Vec<String>,
     },
     Send {
         text: String,
@@ -396,11 +417,17 @@ pub enum TestAction {
     /// operator does and sees, times counted from the start of the step.
     Operator {
         prompt: String,
+        /// The same in Chinese.
+        #[serde(default)]
+        prompt_zh: String,
         acts: Vec<(f64, Action)>,
         sees: Vec<Expectation>,
         seconds: f64,
     },
 }
+
+/// What a meter calls open, in ohms.
+pub const OPEN_OHMS: f64 = 1e9;
 
 /// Mistakes of an assembly line, one at a time.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -429,6 +456,13 @@ pub enum Fault {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Coverage {
     pub faults: Vec<(Fault, Option<usize>)>,
+    /// For every fault what the failing step reads, or why the board passes.
+    #[serde(default)]
+    pub reasons: Vec<String>,
+    /// Numbers of the faults that leave the circuit as it is: solder between two
+    /// pins that are not used.
+    #[serde(default)]
+    pub harmless: Vec<usize>,
 }
 
 impl Coverage {

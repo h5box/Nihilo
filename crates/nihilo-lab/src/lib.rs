@@ -4,7 +4,7 @@
 
 mod crew;
 mod evolve;
-mod plan;
+pub mod plan;
 mod redteam;
 
 pub use crew::{Watch, simulate};

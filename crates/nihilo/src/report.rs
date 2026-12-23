@@ -266,7 +266,10 @@ mod tests {
             },
             attacks: RedteamReport { attacks: vec![attack], seconds: 5.0, host_seconds: 1.0 },
             plan: TestPlan::default(),
-            coverage: Coverage { faults: vec![(Fault::Missing { part: part("mcu") }, Some(1)), (Fault::Open { pin }, None)] },
+            coverage: Coverage {
+                faults: vec![(Fault::Missing { part: part("mcu") }, Some(1)), (Fault::Open { pin }, None)],
+                ..Coverage::default()
+            },
             jig: Vec::new(),
         }
     }
