@@ -2,9 +2,9 @@
  *
  *   polls <seed> [cut]
  *
- * The seed decides about the levels that waiting.c starts with, and about edges at its
- * pins. Those that the chip can take without the core come while translated code is under
- * way, as with the real runtime. While translated code promises to do nothing that anybody
+ * The seed decides about the levels that waiting.c starts with, about edges at its pins and
+ * about the clock. Edges that the chip can take without the core come while translated code is
+ * under way, as with the real runtime. While translated code promises to do nothing that anybody
  * could notice, nothing may reach the chip. With `cut` the run ends every few cycles. Then
  * each piece runs twice, from copies of the same state at different addresses, and has to
  * leave the same bytes. */
@@ -19,11 +19,13 @@
 #define nh_now now_at_rest
 #define nh_wake_at wake_at_rest
 #define nh_drive drive_at_rest
+#define nh_load load_at_rest
 #define nh_fault fault_at_rest
 #include "../bench/bench.c"
 #undef nh_now
 #undef nh_wake_at
 #undef nh_drive
+#undef nh_load
 #undef nh_fault
 
 extern const nh_model ch32v003;
@@ -54,6 +56,11 @@ static run r;
 static bool rehearsal;
 static enum { HERE, BEHIND, LOOKING } core_is;
 static bool sent_back;
+
+/* By how much the clock of the chip is off: not at all; so that cycles take no round number of
+ * picoseconds; and so that the core starts between 1 and 2 ps before a cycle of HCLK does. Then the
+ * two do not keep their distance, see in_step() in soc/core.c. */
+static const double errors[] = {0, 0.0073, -0.0110463};
 
 static nh_cpu *core(void) {
     return b->state;
@@ -127,6 +134,17 @@ void nh_drive(nh_part *p, int pin, nh_out out) {
     r.ended = r.ended || (pin == PIN_PD0 && out == NH_HIGH);
 }
 
+/* Another current disturbs the circuit. */
+void nh_load(nh_part *p, int pin, double amps) {
+    nh_time now = nh_now(p);
+    if (!rehearsal)
+        printf("%" PRIu64 " %d takes %g A\n", now, pin, amps);
+    load_at_rest(p, pin, amps);
+    r.changed = true;
+    b->now = now;
+    stop_at(now);
+}
+
 static void add_up(uint64_t value) {
     r.faults = (r.faults ^ value) * 0x100000001b3;
 }
@@ -173,8 +191,10 @@ void nh_core_resume(nh_part *p, nh_time delay) {
     nh_time reached = core_time(), now = nh_now(p);
     CHECK(core_is == HERE);
     core()->asleep = 0;
-    r.stands = false;
     restart((reached > now ? reached : now) + delay);
+    bool out_of_step = (core()->epoch * 1000 + 2000) % core()->period_fs < 999;
+    CHECK(!r.stands || out_of_step == (b->stimulus[STIM_CLOCK_ERROR] == errors[2]));
+    r.stands = false;
 }
 
 void nh_core_steady(nh_part *p, uint64_t cycles) {
@@ -240,8 +260,8 @@ static uint32_t some(uint32_t *seed, uint32_t n) {
 
 /* One of the pins to which waiting.c listens takes another level. */
 static void line(void) {
-    static const int pins[] = {PIN_PC0, PIN_PC3, PIN_PC4, PIN_PC7};
-    int pin = pins[some(&r.seed, 4)];
+    static const int pins[] = {PIN_PC0, PIN_PC3, PIN_PC4, PIN_PC7, PIN_PD6};
+    int pin = pins[some(&r.seed, 5)];
     bench_wire(b, pin, bench_level(b, pin) ? NH_LOW : NH_HIGH);
     r.line = b->now + 1 + some(&r.seed, 200 * NH_US);
 }
@@ -403,7 +423,7 @@ int main(int argc, char **argv) {
     b = bench_new(&model, 20);
     bench_volts(b, PIN_VDD, 3.3);
     bench_wire(b, PIN_VDD, NH_HIGH);
-    bench_stimulus(b, STIM_CLOCK_ERROR, 0);
+    bench_stimulus(b, STIM_CLOCK_ERROR, errors[(seed - 1) % 3]);
     bench_stimulus(b, STIM_SLOW_CLOCK, 128e3);
     bench_stimulus(b, STIM_REFERENCE, 1.2);
     bench_pull_up(b, PIN_PC1);
@@ -411,6 +431,7 @@ int main(int argc, char **argv) {
     static const int levels[] = {PIN_PC0, PIN_PC3, PIN_PC4, PIN_PC7};
     for (int i = 0; i < 4; i++)
         bench_wire(b, levels[i], (seed - 1) >> i & 1 ? NH_HIGH : NH_LOW);
+    bench_wire(b, PIN_PD6, NH_HIGH);
     r.stands = true;
     r.line = NH_NEVER;
     r.seed = seed * 0x9e3779b9u | 1;

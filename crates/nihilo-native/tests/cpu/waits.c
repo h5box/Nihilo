@@ -26,20 +26,21 @@ static void add(uint32_t value) {
 }
 
 /* Another number to add, or two instructions that do nothing; and back again, but not while
- * the program is between the two. */
+ * the program is between the two. Mostly it is an instruction near the program. */
 static void rewrite(uint32_t some) {
     static uint16_t was[2], *at;
-    uint32_t n = 0, pc;
+    uint32_t n = 0, before = 0, pc;
     __asm__ volatile("csrr %0, mepc" : "=r"(pc));
     while (changing[n])
-        n++;
+        before += (uint32_t)changing[n++] < pc;
     if (!n || (at && pc == (uint32_t)(at + 1)))
         return;
     if (at) {
         at[0] = was[0];
         at[1] = was[1];
     }
-    at = changing[some / 4 % n];
+    uint32_t near = before - (some >> 3 & 1);
+    at = changing[some & 4 && near < n ? near : some / 16 % n];
     was[0] = at[0];
     was[1] = at[1];
 #ifdef __riscv_compressed
@@ -54,7 +55,7 @@ static void rewrite(uint32_t some) {
 static void change(uint32_t kind, uint32_t some) {
     switch (kind) {
     case 0:
-        CHIP(REG_COUNT) = some & 1 ? some : 0 - some % 2000;
+        CHIP(REG_COUNT) = CHIP(REG_COUNT) + some % 8192 - 4096;
         break;
     case 1:
         CHIP(REG_PACE) = 0;
@@ -86,20 +87,22 @@ static void change(uint32_t kind, uint32_t some) {
     }
 }
 
+/* After each interrupt the program has some time for itself, however slow the clock is: the
+ * next tick is that far away, and nobody listens to the line before it. */
 __attribute__((interrupt("machine"), aligned(4))) static void handler(void) {
-    uint32_t cause;
+    uint32_t cause, line = 1 << 11, some = random(), next = 3000 + random() % 8192;
     __asm__ volatile("csrr %0, mcause" : "=r"(cause));
     if (cause == 0x80000007) {
         ticks++;
-        uint32_t some = random(), next = 3000 + random() % 9000;
         change(some % 16, some / 16);
-        /* Last of all, so that the program gets on however slow the clock is. */
-        CHIP(REG_TIMER) = next;
-        CHIP(REG_ACK) = 1;
+        __asm__ volatile("csrs mie, %0" : : "r"(line));
     } else {
         CHIP(REG_ACK) = 2;
-        change(4 + (cause & 1), random());
+        change(4 + some % 4, some / 4);
+        __asm__ volatile("csrc mie, %0" : : "r"(line));
     }
+    CHIP(REG_TIMER) = next;
+    CHIP(REG_ACK) = 1;
 }
 
 /* ------------------------------------------------------- like people do it */
@@ -147,6 +150,26 @@ static uint32_t level(uint32_t most) {
         ;
     return n;
 }
+/* These end at their start with what they have read in the round before; the second one does not
+ * look at it. */
+static uint32_t last_seen(uint32_t rounds) {
+    uint32_t count = 0;
+    __asm__ volatile("1: beqz %1, 2f\naddi %1, %1, -1\nlw %0, (%2)\nbne %0, %3, 1b\n2:"
+                     : "+r"(count), "+r"(rounds)
+                     : "r"(REG_COUNT), "r"(CHIP(REG_COUNT) - 1));
+    return count;
+}
+static uint32_t last_read(uint32_t rounds) {
+    uint32_t count = 0;
+    __asm__ volatile("1: beqz %1, 2f\naddi %1, %1, -1\nlw %0, (%2)\nj 1b\n2:"
+                     : "+r"(count), "+r"(rounds)
+                     : "r"(REG_COUNT));
+    return count;
+}
+/* Instructions that nobody has translated, since they stand between data: the flag is down for
+ * long, and then no longer. */
+uint32_t down_and_up(uint32_t flag, uint32_t ns);
+__asm__(".data\n.balign 4\ndown_and_up:\nsw a1, (a0)\nlw a1, (a0)\nsw zero, (a0)\nlw a0, (a0)\nret\n.text");
 static void idle(uint32_t n) {
     while (n--)
         __asm__ volatile("nop");
@@ -160,6 +183,7 @@ static void next_tick(void) {
 int main(void) {
     __asm__ volatile("csrw mtvec, %0\ncsrw mie, %1\ncsrsi mstatus, 8" : : "r"(handler), "r"(1 << 7 | 1 << 11));
     CHIP(REG_PACE) = 1;
+    CHIP(REG_COUNT) = 0u - 2000;
     CHIP(REG_TIMER) = 3000;
     for (uint32_t i = 0; i < TURNS; i++) {
         turns(random() % 300);
@@ -176,6 +200,9 @@ int main(void) {
         CHIP(REG_FLAG) = random() % 2000;
         add(bytes());
         add(level(random() % 2000));
+        add(last_seen(random() % 100));
+        add(last_read(random() % 100));
+        add(down_and_up(REG_FLAG, 1 << 20));
         idle(random() % 100);
         next_tick();
         add(CHIP(REG_NOW));

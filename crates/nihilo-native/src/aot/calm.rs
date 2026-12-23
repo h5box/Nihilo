@@ -46,6 +46,14 @@ impl Calm {
         let counter = first.next.map(|p| (p, search(Some(p)).least)).filter(|(_, cost)| *cost != first.least);
         Calm { cost: first.least, counter }
     }
+
+    /// The register that has to be looked at to know which of the two it is.
+    pub fn register(&self) -> Option<u8> {
+        match self.counter?.0 {
+            Place::At(_) => None,
+            Place::Behind(r, _) => Some(r),
+        }
+    }
 }
 
 /// Whether the stack may grow before the core comes to the next place where a run may end for
