@@ -264,6 +264,8 @@ fn mistakes_in_sources() {
                 ("fw/main.c", MAIN),
                 ("fw/b.c", "extern int buffer[4];\nint buffer[4];\nint main(void) { return buffer[1]; }\n"),
                 ("fw/c.c", "int buffer[4];\n"),
+                // Nobody else sees this one.
+                ("fw/d.c", "static int buffer[4];\nint *d(void) { return buffer; }\n"),
             ],
             &[
                 "S010 fw/b.c:3:5: `main` is defined more than once: fw/main.c:1, fw/b.c:3 [rename one of them, or make it static if only its own file uses it]",
