@@ -2,6 +2,7 @@
 //! copper, radiates. Steady-state and approximate; every number says on what it
 //! rests.
 
+mod air;
 mod copper;
 mod emissions;
 mod heat;
@@ -11,5 +12,5 @@ mod sheet;
 
 pub use copper::{rail_drop, rail_drop_at};
 pub use emissions::{edges, emissions};
-pub use heat::heat;
+pub use heat::{heat, heat_at};
 pub use judge::findings;

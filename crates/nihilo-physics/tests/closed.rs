@@ -40,7 +40,7 @@ fn strip() {
         let mut l = Layout::default();
         let (s, c) = f64::sin_cos(f64::to_radians(degrees));
         let ends = [(30.0 - 13.0 * c, 20.0 - 13.0 * s), (30.0 + 13.0 * c, 20.0 + 13.0 * s)];
-        place(&d, &mut l, &[("a", ends[0].0, ends[0].1, degrees), ("b", ends[1].0, ends[1].1, degrees)]);
+        put(&d, &mut l, &[("a", ends[0].0, ends[0].1, degrees), ("b", ends[1].0, ends[1].1, degrees)]);
         if width < 1.0 {
             l.tracks.push(Track { net: net(&d, "V"), layer: Layer::Top, width_mm: width, from: ends[0], to: ends[1] });
         } else {
@@ -62,7 +62,7 @@ fn ring() {
     let d = two_lugs(6.0, 1.0);
     let mut l = Layout::default();
     // Lands from radius 4 to 10, their upper sides on the diameter.
-    place(&d, &mut l, &[("a", 23.0, 9.5, 0.0), ("b", 37.0, 9.5, 0.0)]);
+    put(&d, &mut l, &[("a", 23.0, 9.5, 0.0), ("b", 37.0, 9.5, 0.0)]);
     let disc = |r: f64| vec![Shape::disc((30.0, 10.0), 2.0 * r).polygon(0.001).into()];
     let half = intersect(&subtract(&disc(10.0), &disc(4.0)), &[rectangle(0.0, 10.0, 60.0, 30.0)]);
     l.pours.push(Pour { net: net(&d, "V"), layer: Layer::Top, polygons: half });
@@ -105,7 +105,7 @@ fn two_points_in_a_sheet() {
             pads.for_each(|p| p.shape = PadShape::Circle);
             let mut l = Layout::default();
             let (a, b) = ((27.0 + dx, 20.0 + dy), (33.0 + dx, 20.0 + dy));
-            place(&d, &mut l, &[("a", a.0, a.1, 0.0), ("b", b.0, b.1, 0.0)]);
+            put(&d, &mut l, &[("a", a.0, a.1, 0.0), ("b", b.0, b.1, 0.0)]);
             l.pours.push(Pour { net: net(&d, "V"), layer: Layer::Top, polygons: vec![rectangle(0.0, 0.0, 60.0, 40.0)] });
             let exact = SQUARE / PI * ((6.0f64 / diameter).acosh() + rims((60.0, 40.0), a, b));
             // Never more than a fiftieth of a square per point.
@@ -125,7 +125,7 @@ fn vias_in_parallel() {
     let barrel = 1.724e-8 * (1.0 + 3.93e-3 * 20.0) * 1.6e-3 / (PI * 0.318e-3 * 18e-6);
     let volts = |vias: usize| {
         let mut l = Layout::default();
-        place(&d, &mut l, &[("a", 10.0, 20.0, 0.0), ("b", 40.0, 20.0, 0.0)]);
+        put(&d, &mut l, &[("a", 10.0, 20.0, 0.0), ("b", 40.0, 20.0, 0.0)]);
         l.placements.iter_mut().find(|p| p.part == part(&d, "b")).unwrap().layer = Layer::Bottom;
         let v = net(&d, "V");
         for i in 0..vias {

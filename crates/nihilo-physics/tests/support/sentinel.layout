@@ -1,0 +1,202 @@
+place buzzer.bz 5.25 14.25 270 top
+place buzzer.cb 7.25 25.25 90 top
+place buzzer.dfly 5 22.75 270 top
+place buzzer.q 8.5 21.75 180 top
+place buzzer.rg 14.75 23 180 top
+place buzzer.rpd 12 23.25 90 top
+place cs 32.25 18.75 180 top
+place dled 10.25 25.75 0 top
+place env 8.25 29.25 90 top
+place env.c_vdd 8.5 32.75 180 top
+place link 47.95 19 0 top
+place mcu 30.25 25.75 180 top
+place mcu.c_pd7 35.25 25.75 90 top
+place mcu.c_vdd 33.75 30 0 top
+place oled 25 23.6 0 top
+place rbot 32.25 20.25 180 top
+place rled 14.75 25.75 180 top
+place rrx 42.5 18.75 0 top
+place rtop 34 16 90 top
+place rtx 39.75 20.5 0 top
+place sw 41.25 26.75 0 top
+place tp.pd1 27.25 24.25 180 bottom
+place tp.serial_rx 36 23.5 180 bottom
+place tp.serial_tx 36 21.25 180 bottom
+place tp.vbus 28.25 9.5 0 bottom
+place usb.cin 39.5 14.25 270 top
+place usb.cout 42.5 17 180 top
+place usb.j 25 3.185 0 top
+place usb.ldo 42.75 14.25 0 top
+place usb.rcc1 22.5 8.75 180 top
+place usb.rcc2 25.5 8.75 180 top
+place usb.tvs 29.75 9.25 0 top
+track VBUS top 0.4 34.3 15.1 38.9 15.1
+track VBUS top 0.4 40.1 15.1 41.3 15.1
+track VBUS top 0.4 40.1 14.8 40.7 14.2
+track VBUS top 0.2 40.7 14.2 40.8 14.1
+track VBUS top 0.2 40.8 14.1 40.8 13.8
+track VBUS top 0.2 40.8 13.8 41 13.6
+track VBUS top 0.4 41 13.6 41.3 13.3
+track VBUS top 0.4 33.7 15.1 28.8 10.2
+track VBUS top 0.4 28.8 10.2 28.8 9.8
+track VBUS top 0.4 28.9 10.3 28.8 10.4
+track VBUS bottom 0.4 28.8 10.4 28.3 9.9
+track VBUS top 0.4 27.8 8.7 27.8 7.9
+track VBUS top 0.2 27.8 7.9 27.8 7.8
+track VBUS top 0.2 27.8 7.8 27.6 7.6
+track VBUS top 0.2 27.6 7.6 27.6 7.3
+track VBUS top 0.2 27.2 6.4 27.2 6.1
+track VBUS top 0.2 27.2 6.1 27 5.9
+track VBUS top 0.4 27 5.9 26.9 5.8
+track VBUS top 0.4 26.9 5.8 23.1 5.8
+track VBUS top 0.4 23.1 5.8 23 5.9
+track VBUS top 0.2 23 5.9 22.8 6.1
+track VBUS top 0.2 22.8 6.1 22.8 6.4
+track V3V3 top 0.4 8.1 18.8 8.1 23.7
+track V3V3 top 0.4 8.1 23.7 7.8 24
+track V3V3 top 0.4 6.7 24 5.3 24
+track V3V3 top 0.4 5.3 24.6 5.3 29.1
+track V3V3 top 0.4 5.3 29.1 7.5 31.3
+track V3V3 top 0.4 7.5 31.3 8.1 31.3
+track V3V3 top 0.4 8.1 31.3 8.6 30.8
+track V3V3 top 0.4 8.6 30.8 8.6 30.3
+track V3V3 top 0.2 8.6 30.3 8.6 30.1
+track V3V3 top 0.4 8.1 31.3 9 32.2
+track V3V3 top 0.4 9 32.2 9 32.5
+track V3V3 top 0.4 9.5 33 20.4 33
+track V3V3 top 0.4 20.4 33 22.3 34.9
+track V3V3 top 0.2 22.3 34.9 22.4 35
+track V3V3 top 0.4 22.4 35 23.1 35.7
+track V3V3 bottom 0.4 24.4 35.8 24.7 35.8
+track V3V3 bottom 0.4 24.7 35.8 26.2 34.3
+track V3V3 bottom 0.4 26.2 34.3 28.3 34.3
+track V3V3 top 0.4 28.3 34.3 32.3 30.3
+track V3V3 top 0.4 32.3 30.3 32.8 30.3
+track V3V3 top 0.4 32.8 29.7 32.8 29.4
+track V3V3 top 0.4 32.8 29.4 32.7 29.3
+track V3V3 top 0.2 32.7 29.3 32.3 28.9
+track V3V3 top 0.2 32.3 28.9 32.3 28.4
+track V3V3 top 0.2 32.3 28.4 32.6 28.1
+track V3V3 top 0.2 32.6 28.1 32.8 28.1
+track V3V3 top 0.4 33.7 28 36.6 28
+track V3V3 top 0.4 36.6 28 42.5 22.1
+track V3V3 top 0.4 42.5 22.1 42.5 20.8
+track V3V3 bottom 0.4 42.5 20.8 42.5 19.6
+track V3V3 top 0.4 42.5 19.6 42.5 18.2
+track V3V3 top 0.4 42.5 18.2 42.6 18.1
+track V3V3 top 0.2 42.6 18.1 42.7 18
+track V3V3 top 0.4 42.7 18 43.1 17.6
+track V3V3 top 0.4 43.7 16.4 43.7 15.3
+track V3V3 top 0.4 44.2 15.1 47.2 15.1
+track GND top 0.4 6.7 25.8 6.1 25.8
+track GND top 0.4 9.4 22.4 9.4 21.9
+track GND top 0.4 11.7 23.8 11.2 23.8
+track GND top 0.4 31.3 18.5 31.3 17.9
+track GND top 0.4 9.2 25.4 8.8 25
+track GND top 0.2 7.8 30.1 7.8 30.3
+track GND top 0.4 7.8 30.3 7.8 30.6
+track GND top 0.4 7.5 32.5 7 32.5
+track GND top 0.4 32.8 26.7 32.2 26.7
+track GND top 0.4 35 26.2 34.4 26.2
+track GND top 0.4 34.4 29.7 34.4 29.1
+track GND top 0.4 31.3 20 30.7 20
+track GND top 0.4 37.9 24.6 37.9 24.1
+track GND top 0.4 43.9 24.6 43.9 24.1
+track GND top 0.4 38.9 13 38.4 13
+track GND top 0.4 41.2 16.4 40.7 16.4
+track GND top 0.4 21.6 6.4 21.1 6.4
+track GND top 0.4 28.4 6.4 28.9 6.4
+track GND top 0.4 41.8 14.1 42.4 14.1
+track GND top 0.4 21.6 8.5 21.6 7.9
+track GND top 0.4 24.6 9 24.6 9.6
+track GND top 0.4 30.7 8.7 30.7 8.1
+track usb.j.CC1 top 0.2 23.7 7.3 23.7 8.2
+track usb.j.CC1 top 0.2 23.7 8.2 23.4 8.5
+track usb.j.CC2 top 0.2 26.7 7.3 26.7 8.2
+track usb.j.CC2 top 0.2 26.7 8.2 26.4 8.5
+track SERIAL_TX top 0.2 33.7 23.4 34 23.4
+track SERIAL_TX top 0.2 34 23.4 35.4 22
+track SERIAL_TX bottom 0.2 35.4 22 35.8 21.6
+track SERIAL_TX top 0.2 35.4 22 37.6 22
+track SERIAL_TX top 0.2 37.6 22 38.8 20.8
+track SERIAL_RX top 0.2 33.7 24.1 35.3 24.1
+track SERIAL_RX bottom 0.2 35.3 24.1 35.7 23.7
+track SERIAL_RX top 0.2 35.3 24.1 37 22.4
+track SERIAL_RX top 0.2 37 22.4 38.3 22.4
+track SERIAL_RX top 0.2 38.3 22.4 39.8 20.9
+track SERIAL_RX top 0.2 39.8 20.9 39.8 20
+track SERIAL_RX top 0.2 39.8 20 40.8 19
+track SERIAL_RX top 0.2 40.8 19 41.6 19
+track mcu.PD7 top 0.2 33.7 24.8 35 24.8
+track VSENSE top 0.2 32.8 19 32.8 20
+track VSENSE top 0.2 33.2 18.5 33.2 17.4
+track VSENSE top 0.2 33.2 17.4 33.7 16.9
+track VSENSE top 0.2 32.8 20.5 32.8 22
+track VSENSE top 0.2 32.8 22 32.3 22.5
+track VSENSE top 0.2 32.3 22.5 32.3 25.7
+track VSENSE top 0.2 32.3 25.7 32.6 26
+track VSENSE top 0.2 32.6 26 32.8 26
+track BUTTON top 0.2 33.7 28.6 34 28.6
+track BUTTON top 0.2 34 28.6 34.1 28.5
+track BUTTON top 0.2 34.1 28.5 37.9 28.5
+track BUTTON top 0.2 38.6 28.4 43.9 28.4
+track BUS_SDA top 0.2 7.9 28.4 7.9 28.3
+track BUS_SDA top 0.2 7.9 28.3 8.6 27.6
+track BUS_SDA top 0.2 8.6 27.6 24.7 27.6
+track BUS_SDA bottom 0.2 24.7 27.6 25.6 28.5
+track BUS_SDA top 0.2 25.6 28.5 26.6 28.5
+track BUS_SDA top 0.2 26.6 28.5 26.8 28.7
+track BUS_SDA top 0.2 27.7 28.7 27.7 34.6
+track BUS_SDA top 0.2 27.7 34.6 28.5 35.4
+track BUS_SCL top 0.2 8.7 28.4 8.7 28.3
+track BUS_SCL top 0.2 8.7 28.3 8.8 28.2
+track BUS_SCL top 0.2 8.8 28.2 25 28.2
+track BUS_SCL top 0.2 25 28.2 25.3 27.9
+track BUS_SCL top 0.2 25.3 27.9 26.7 27.9
+track BUS_SCL top 0.2 26.7 27.9 26.8 28
+track BUS_SCL top 0.2 25 28.2 25 34.5
+track BUS_SCL top 0.2 25 34.5 25.9 35.4
+track STATUS top 0.2 26.8 27.3 26.6 27.3
+track STATUS top 0.2 26.6 27.3 25.3 26
+track STATUS top 0.2 25.3 26 15.7 26
+track mcu.PD1 top 0.2 26.8 24.1 26.2 24.1
+track mcu.PD1 bottom 0.2 26.2 24.1 26.9 24.1
+track TONE top 0.2 15.7 23.3 26.6 23.3
+track TONE top 0.2 26.6 23.3 26.8 23.5
+track rled.B top 0.2 11.3 25.5 13.8 25.5
+track buzzer.bz.N top 0.2 2.7 18.8 4.8 20.9
+track buzzer.bz.N top 0.2 5.3 21.5 7 21.5
+track buzzer.q.G top 0.2 10 21.1 11.2 22.3
+track buzzer.q.G top 0.2 11.2 22.3 11.7 22.3
+track buzzer.q.G top 0.2 12.3 22.7 13.8 22.7
+track link.P2 top 0.2 47.2 20.2 40.7 20.2
+track link.P3 top 0.2 47.3 18.1 43.8 18.1
+track link.P3 top 0.2 43.8 18.1 43.4 18.5
+via VBUS 28.8 10.4 0.3 0.6
+via V3V3 28.3 34.3 0.3 0.6
+via V3V3 42.5 20.8 0.3 0.6
+via V3V3 42.5 19.6 0.3 0.6
+via GND 6.1 25.8 0.3 0.6
+via GND 9.4 21.9 0.3 0.6
+via GND 11.2 23.8 0.3 0.6
+via GND 31.3 17.9 0.3 0.6
+via GND 8.8 25 0.3 0.6
+via GND 7.8 30.6 0.3 0.6
+via GND 7 32.5 0.3 0.6
+via GND 32.2 26.7 0.3 0.6
+via GND 34.4 26.2 0.3 0.6
+via GND 34.4 29.1 0.3 0.6
+via GND 30.7 20 0.3 0.6
+via GND 37.9 24.1 0.3 0.6
+via GND 43.9 24.1 0.3 0.6
+via GND 38.4 13 0.3 0.6
+via GND 40.7 16.4 0.3 0.6
+via GND 42.4 14.1 0.3 0.6
+via GND 21.6 7.9 0.3 0.6
+via GND 24.6 9.6 0.3 0.6
+via GND 30.7 8.1 0.3 0.6
+via SERIAL_TX 35.4 22 0.3 0.6
+via SERIAL_RX 35.3 24.1 0.3 0.6
+via BUS_SDA 24.7 27.6 0.3 0.6
+via BUS_SDA 25.6 28.5 0.3 0.6
+via mcu.PD1 26.2 24.1 0.3 0.6

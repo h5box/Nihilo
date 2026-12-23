@@ -62,6 +62,27 @@ impl Lattice {
         (!columns.is_empty() && !rows.is_empty()).then(|| rows.start * self.columns + columns.start)
     }
 
+    /// Cells that a convex ring reaches into, each with the area they have in common
+    /// and its centre of gravity.
+    pub fn overlaps(&self, ring: &[Point]) -> Vec<(usize, (f64, Point))> {
+        let Some(bounds) = Rect::around(ring.iter().copied()) else { return Vec::new() };
+        let (columns, rows) = self.touched(&bounds);
+        let half = self.cell / 2.0;
+        let mut out = Vec::new();
+        for cell in rows.flat_map(|r| columns.clone().map(move |c| r * self.columns + c)) {
+            let (x, y) = self.centre(cell);
+            let mut common: Vec<Point> = ring.to_vec();
+            common = clipped(&common, |p| p.0 - (x - half));
+            common = clipped(&common, |p| (x + half) - p.0);
+            common = clipped(&common, |p| p.1 - (y - half));
+            common = clipped(&common, |p| (y + half) - p.1);
+            if let Some(found) = weigh(&common) {
+                out.push((cell, found));
+            }
+        }
+        out
+    }
+
     /// The `count + 1` lines from `origin` on. The outer two leave corners on the
     /// rim of the lattice inside.
     fn lines(&self, origin: i64, count: usize) -> Vec<i64> {
@@ -90,6 +111,37 @@ impl Lattice {
             Some(side) => side,
         }
     }
+}
+
+/// The part of a convex ring where `depth`, a distance from a line, is positive.
+fn clipped(ring: &[Point], depth: impl Fn(Point) -> f64) -> Vec<Point> {
+    let mut out = Vec::with_capacity(ring.len() + 1);
+    for (i, &p) in ring.iter().enumerate() {
+        let q = ring[(i + 1) % ring.len()];
+        let (a, b) = (depth(p), depth(q));
+        if a >= 0.0 {
+            out.push(p);
+        }
+        if (a >= 0.0) != (b >= 0.0) {
+            let t = a / (a - b);
+            out.push((p.0 + t * (q.0 - p.0), p.1 + t * (q.1 - p.1)));
+        }
+    }
+    out
+}
+
+/// Area and centre of gravity of a ring; none without an area.
+fn weigh(ring: &[Point]) -> Option<(f64, Point)> {
+    let o = *ring.first()?;
+    let (mut area, mut x, mut y) = (0.0, 0.0, 0.0);
+    for pair in ring.windows(2) {
+        let (p, q) = ((pair[0].0 - o.0, pair[0].1 - o.1), (pair[1].0 - o.0, pair[1].1 - o.1));
+        let twice = p.0 * q.1 - p.1 * q.0;
+        area += twice / 2.0;
+        x += twice * (p.0 + q.0) / 6.0;
+        y += twice * (p.1 + q.1) / 6.0;
+    }
+    (area > 1e-9).then(|| (area, (o.0 + x / area, o.1 + y / area)))
 }
 
 /// What a cell cuts out of the area in one connected piece.
