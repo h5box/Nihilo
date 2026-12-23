@@ -445,7 +445,10 @@ them and no third pad on that side is closer to both. Connectors and switches ar
 people would see it, and most do not fit. Solder is 50 mohm. A chip whose supply or ground is
 not where it belongs stays off: what would come in through its signals is not worked out.
 `reasons` says what the failing step reads, or why a board passes; `harmless` names faults that
-are none, such as solder between two pins that nobody uses. For these runs
+are none: solder between two free pins of chips, or at a pin that ends inside its package. An
+open or bridged contact of a connector is never harmless. The jig cannot see it, for it touches
+the board and not the plug, but the next device may live on the ground and the 3.3 V it finds
+there. For these runs
 
 - all pins of harness parts are unconnected; numbers of parts stay as they are. When the
   plan has a serial port, a `world/terminal` is added there, `connected` from `Power` on: a

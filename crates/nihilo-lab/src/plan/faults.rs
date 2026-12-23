@@ -350,11 +350,14 @@ pub fn absent(action: &TestAction, fault: Fault) -> bool {
     matches!((action, fault), (TestAction::Operator { fitted, .. }, Fault::Missing { part }) if fitted.contains(&part))
 }
 
-/// Whether the fault is one: solder between two pins that nobody uses is not.
+/// Whether the fault is one. Solder between two free pins of chips is none, and neither
+/// is solder at a pin that ends inside its package. No simulation knows what is plugged
+/// into the finished device, so everything at a connector counts.
 pub fn matters(d: &Design, fault: Fault) -> bool {
-    let unused = |r: PinRef| d.parts[r.part].pins[r.pin].is_none();
-    let idle = matches!(fault, Fault::Bridge { a, b } if unused(a) && unused(b));
-    !idle && wiring(&damaged(d, fault)) != wiring(d)
+    let Fault::Bridge { a, b } = fault else { return true };
+    let ends_inside = |r: PinRef| d.def(r.part).pins[r.pin].kind == PinKind::NoConnect;
+    let free = |r: PinRef| d.parts[r.part].pins[r.pin].is_none() && d.def(r.part).class != PartClass::Connector;
+    !(ends_inside(a) || ends_inside(b) || free(a) && free(b))
 }
 
 #[cfg(test)]
