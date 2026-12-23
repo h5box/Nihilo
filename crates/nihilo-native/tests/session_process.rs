@@ -263,7 +263,7 @@ fn a_session_leaves_nobody_behind() {
 
 /// A program that is not an image.
 fn impostor(name: &str, script: &str) -> Image {
-    let exe = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("impostor-{name}-{}", std::process::id()));
+    let exe = fake::own_file(name);
     std::fs::write(&exe, format!("#!/bin/sh\n{script}\n")).unwrap();
     std::fs::set_permissions(&exe, PermissionsExt::from_mode(0o755)).unwrap();
     Image { exe, hash: name.into() }
@@ -394,6 +394,30 @@ fn wrong_requests() {
     }
 }
 
+/// Whoever reads it meanwhile finds the one before or the one after.
+#[test]
+fn a_snapshot_file_is_never_half_there() {
+    let (d, image) = den();
+    let mut s = open(&d, &image);
+    let file = fake::own_file("shared/a.snapshot");
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let kept = s.snapshot().unwrap();
+    kept.write(&file).unwrap();
+    std::thread::scope(|scope| {
+        for _ in 0..2 {
+            scope.spawn(|| (0..500).for_each(|_| kept.write(&file).unwrap()));
+        }
+        for _ in 0..1000 {
+            assert_eq!(Snapshot::read(&file).unwrap().bytes(), kept.bytes());
+        }
+    });
+    // A place where nothing can be put, and nothing is left behind anywhere.
+    let e = refused(kept.write(file.parent().unwrap()));
+    assert!(e.code == "T001" && e.message.starts_with("cannot write "), "{e:?}");
+    let left: Vec<_> = std::fs::read_dir(file.parent().unwrap()).unwrap().map(|f| f.unwrap().file_name()).collect();
+    assert_eq!(left, ["a.snapshot"]);
+}
+
 #[test]
 fn snapshots_that_do_not_fit() {
     let (d, image) = den();
@@ -405,7 +429,7 @@ fn snapshots_that_do_not_fit() {
     let (_, other) = fake::bench(DEVICE, Some(fake::program("idle", &[])));
     assert_eq!(refused(open(&d, &other).restore(&kept)).code, "S022");
 
-    let file = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("damaged.snapshot");
+    let file = fake::own_file("damaged.snapshot");
     assert_eq!(refused(kept.write(Path::new("/no/such/place"))).code, "T001");
     assert_eq!(refused(Snapshot::read(Path::new("/no/such/place"))).code, "T001");
     kept.write(&file).unwrap();

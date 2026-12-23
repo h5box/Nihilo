@@ -35,6 +35,21 @@ pub fn compile(p: &Project) -> Design {
     c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
 }
 
+/// A place for a file that no other run of the tests uses. What runs have left that
+/// are over goes.
+pub fn own_file(name: &str) -> PathBuf {
+    let runs = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("runs");
+    let dir = runs.join(std::process::id().to_string());
+    std::fs::create_dir_all(&dir).unwrap();
+    for run in std::fs::read_dir(&runs).unwrap().map_while(Result::ok) {
+        if !Path::new("/proc").join(run.file_name()).exists() {
+            // Another run may be doing the same.
+            let _ = std::fs::remove_dir_all(run.path());
+        }
+    }
+    dir.join(name)
+}
+
 /// `examples/sentinel` with everything that is real about it. None as long as one of
 /// the parts it takes has not been written.
 pub fn example() -> Option<(Design, Image)> {
@@ -45,7 +60,10 @@ pub fn example() -> Option<(Design, Image)> {
     for dir in ["", "hw", "fw"] {
         std::fs::create_dir_all(to.join(dir)).unwrap();
         for file in std::fs::read_dir(from.join(dir)).unwrap().map(|f| f.unwrap().path()).filter(|f| f.is_file()) {
-            std::fs::copy(&file, to.join(dir).join(file.file_name().unwrap())).unwrap();
+            let copy = to.join(dir).join(file.file_name().unwrap());
+            if std::fs::read(&copy).ok() != std::fs::read(&file).ok() {
+                std::fs::copy(&file, &copy).unwrap();
+            }
         }
     }
     let p = Project::load(&to).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
@@ -90,7 +108,7 @@ pub fn build_sanitized(p: &Project, d: &Design, code: Option<Code>) -> Option<Im
         let threads: Vec<_> = units.iter().map(|unit| scope.spawn(|| sanitized_object(&dir, unit))).collect();
         threads.into_iter().map(|t| t.join().unwrap()).collect::<Option<Vec<PathBuf>>>()
     });
-    let exe = dir.join(format!("device-{}", std::process::id()));
+    let exe = own_file("sanitized");
     let linked = Command::new("gcc").args(SANITIZE).args(compiled?).args(["-lm", "-o"]).arg(&exe).output().unwrap();
     assert!(linked.status.success(), "{}", String::from_utf8_lossy(&linked.stderr));
     Some(Image { exe, hash: "sanitized".into() })

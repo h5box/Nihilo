@@ -75,7 +75,7 @@ fn with_logged_clang(test: &str, body: impl Fn(Logged)) {
 
 /// An empty directory.
 fn fresh(name: &str) -> PathBuf {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
+    let dir = fake::own_file(name);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

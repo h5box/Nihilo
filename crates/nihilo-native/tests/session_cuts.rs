@@ -130,7 +130,7 @@ fn branches(subject: Subject, rounds: u64) {
     whole.run_until(subject.end()).unwrap();
     let whole = outcome(&mut whole);
     let mut r = Random(0xb4a9c);
-    let file = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-{}.snapshot", subject.d.name, subject.scenario));
+    let file = fake::own_file(&format!("{}-{}.snapshot", subject.d.name, subject.scenario));
     let mut other = fake::start(&subject.image, &subject.d, subject.sc());
     for round in 0..rounds {
         let mut s = subject.begun();

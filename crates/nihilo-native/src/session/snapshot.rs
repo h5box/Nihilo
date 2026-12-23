@@ -6,8 +6,10 @@ use nihilo_ir::{Diag, Fidelity, PartId};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Number, Value, json};
 use sha2::{Digest, Sha256};
+use std::fs;
 use std::path::Path;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 /// Everything a session knows. Fits every session of the same image and number
@@ -48,6 +50,7 @@ impl Snapshot {
         &self.bytes
     }
 
+    /// The file is there at once: whoever reads meanwhile finds the one before.
     pub fn write(&self, path: &Path) -> Result<(), Diag> {
         let story = self.story.as_ref().map(|s| (s.origin, s.end, exact(json!(s.scenario))));
         let head = Head {
@@ -64,11 +67,18 @@ impl Snapshot {
         w.0.extend(self.bytes.iter());
         let sum = Sha256::digest(&w.0);
         w.0.extend(sum);
-        std::fs::write(path, w.0).map_err(|e| Diag::error("T001", format!("cannot write {}: {e}", path.display())))
+        static COUNT: AtomicU64 = AtomicU64::new(0);
+        let mut new = path.as_os_str().to_owned();
+        new.push(format!(".{}-{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed)));
+        fs::write(&new, w.0).and_then(|()| fs::rename(&new, path)).map_err(|e| {
+            // Whatever could be written of it is of no use, and may not exist.
+            let _ = fs::remove_file(&new);
+            Diag::error("T001", format!("cannot write {}: {e}", path.display()))
+        })
     }
 
     pub fn read(path: &Path) -> Result<Snapshot, Diag> {
-        let file = std::fs::read(path).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", path.display())))?;
+        let file = fs::read(path).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", path.display())))?;
         Snapshot::parse(&file).ok_or_else(|| wrong(format!("{} is not a snapshot, or is damaged", path.display())))
     }
 

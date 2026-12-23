@@ -268,29 +268,28 @@ fn a_stack_too_deep_is_a_fault() {
 }
 
 fn used(s: &mut Session) -> FirmwareUse {
-    s.report().unwrap()[0].firmware.clone().unwrap()
+    s.report().unwrap()[0].firmware.unwrap()
 }
 
 /// It is found when the core comes back, which must not depend on the cuts.
 #[test]
 fn a_stack_that_grows() {
     let (d, image) = fake::bench(WATCHED, Some(fake::program("dig", &[])));
-    let mut r = Random(3);
-    let mut run = |pieces: u64| {
+    // The fifth step is one too many.
+    let step = (CORE_STARTS + 5000 * FIRST_CLOCK) as f64 * 1e-12;
+    let run = |stops: &[f64]| {
         let mut s = started(&d, &image);
-        let mut stops: Vec<f64> = (0..pieces).map(|_| r.below(5_000_000) as f64 * 1e-9).collect();
-        stops.sort_by(f64::total_cmp);
         stops.iter().for_each(|t| s.run_until(*t).unwrap());
         s.run_until(5e-3).unwrap();
         s
     };
-    let mut s = run(0);
+    let mut s = run(&[]);
     let whole = s.report().unwrap();
-    assert_eq!(run(2000).report().unwrap(), whole);
+    let stops: Vec<f64> = (0..400).map(|i| step - 4e-6 + i as f64 * 1e-8).collect();
+    assert_eq!(run(&stops).report().unwrap(), whole);
     assert_eq!(fake::faults(&whole[0]), ["chip: the stack reaches static data"]);
-    // The fifth step is one too many; the two witnesses are never silent for long.
+    // The two witnesses are never silent for long.
     let at = whole[0].log.iter().find(|l| l.fault).unwrap().at;
-    let step = (CORE_STARTS + 5000 * FIRST_CLOCK) as f64 * 1e-12;
     assert!(at < step && at > step - 1.7e-6, "{at}, not {step}");
     assert_eq!(used(&mut s).stack_bytes, 0x6f0 + 20 * 4);
     // Still in use, though nobody has touched the stack pointer since.
