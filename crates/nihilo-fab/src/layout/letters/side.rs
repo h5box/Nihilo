@@ -93,6 +93,7 @@ impl Names<'_> {
 pub struct Side<'a> {
     d: &'a Design,
     l: &'a Layout,
+    layer: Layer,
     inside: Shape,
     /// Openings of the mask, dots and lines of parts: nothing is printed there.
     taken: Vec<Thing>,
@@ -112,6 +113,7 @@ impl<'a> Side<'a> {
         Side {
             d,
             l,
+            layer,
             inside: outline(&d.board, INK_GAP_MM),
             taken: open.chain(marks).collect(),
             screws: screws.collect(),
@@ -183,13 +185,18 @@ impl<'a> Side<'a> {
             }
             Names::Pads(part, own) => {
                 let pads = self.l.placements.iter().flat_map(|p| {
-                    let all = self.d.footprint(p.part).pads.iter().enumerate().filter(|(_, pad)| pad.kind != PadKind::Npth);
-                    all.map(move |(i, pad)| (p.part == part && own.contains(&i), apart(&place::pad(p, pad))))
+                    let all = self.d.footprint(p.part).pads.iter().enumerate();
+                    let seen = all.filter(|(_, pad)| p.pad_layers(pad).contains(&self.layer));
+                    seen.map(move |(i, pad)| (p.part == part && own.contains(&i), apart(&place::pad(p, pad))))
                 });
                 let (mut near, mut others) = ((f64::INFINITY, f64::INFINITY), (f64::INFINITY, f64::INFINITY));
                 for (is_own, d) in pads {
                     let least = if is_own { &mut near } else { &mut others };
                     *least = (least.0.min(d.0), least.1.min(d.1));
+                }
+                if near.0 == f64::INFINITY {
+                    // It is on the other side: beside what stands here nobody sees that.
+                    return Some(0.0);
                 }
                 // Beside a row of pins every name faces its neighbours too: what
                 // counts is where its middle is.

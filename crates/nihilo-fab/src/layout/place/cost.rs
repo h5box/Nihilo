@@ -19,7 +19,7 @@ const TIGHT: f64 = 1.0;
 const ROW: f64 = 0.8;
 /// How far neighbours may be off a common line to be worth something.
 const ROW_WIDTH_MM: f64 = 0.5;
-/// Per millimetre by which letters are covered.
+/// Per millimetre by which letters are covered that could stand elsewhere.
 pub const UNREADABLE: f64 = 6.0;
 /// Per millimetre by which the dot beside pin 1 is in another part's outline.
 const MISLEADING: f64 = 4.0;
@@ -35,7 +35,8 @@ pub const DEEP: f64 = 1.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Cost {
-    /// Millimetres by which things clash or wishes are missed. 0 in the end.
+    /// Millimetres by which things clash, wishes are missed, or what stands at a
+    /// text of the source covers it. 0 in the end.
     pub hard: f64,
     pub soft: f64,
 }
@@ -246,8 +247,8 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         let depth = |gap: f64| if gap < -ROUNDING_MM { TOUCH_MM - gap } else { 0.0 };
         let mut c = Cost::default();
         if let Some(layer) = pair.letters {
-            c.soft = UNREADABLE * depth(gap(&s.dark[layer], &t.dark[layer]));
-            return c;
+            let covered = depth(gap(&s.dark[layer], &t.dark[layer]));
+            return if pair.given { Cost { hard: covered, soft: 0.0 } } else { Cost { hard: 0.0, soft: UNREADABLE * covered } };
         }
         for layer in 0..2 {
             if pair.floor[layer] {

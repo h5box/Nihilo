@@ -119,6 +119,8 @@ pub struct Pair {
     pub dots: [Option<usize>; 2],
     /// Letters, and something that would make them unreadable on this layer.
     pub letters: Option<usize>,
+    /// These letters can stand nowhere else.
+    pub given: bool,
     /// Wished gap between the two.
     pub apart: f64,
     /// They look good in line.
@@ -296,6 +298,7 @@ impl<'a> Model<'a> {
             holes,
             dots: [dot(i, s), dot(j, t)],
             letters: None,
+            given: false,
             apart,
             row,
         }
@@ -307,7 +310,8 @@ impl<'a> Model<'a> {
         let layer = if i.part.is_none() { i.layer } else { j.layer };
         let dark = |i: &Item| i.stances.iter().any(|s| !s.dark[layer.index()].is_empty());
         let apart = !belongs(i, b) && !belongs(j, a) && dark(i) && dark(j);
-        Pair { letters: apart.then_some(layer.index()), ..Pair::default() }
+        let given = [i, j].iter().any(|x| x.part.is_none() && x.is_fixed());
+        Pair { letters: apart.then_some(layer.index()), given, ..Pair::default() }
     }
 }
 

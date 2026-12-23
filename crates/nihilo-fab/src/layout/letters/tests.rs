@@ -154,3 +154,20 @@ fn designators_are_closest_to_their_parts() {
     }
     assert!(count > 1000 && wrong.is_empty(), "{} of {count}: {:?}", wrong.len(), &wrong[..wrong.len().min(9)]);
 }
+
+#[test]
+fn the_name_of_a_pad_on_the_other_side_finds_a_place() {
+    let d = design_of(&Recipe { board: "text \"N97\" near tp.pd1.P", ..Recipe::default() }.source((40.0, 30.0)));
+    let at = |path: &str, x_mm: f64, y_mm: f64, layer: Layer| Placement {
+        part: d.part_by_path(path).expect("there is such a part"),
+        x_mm,
+        y_mm,
+        rot_deg: 0.0,
+        layer,
+    };
+    // Below a pad of the chip, which is closer to all there is room for.
+    let placements = vec![at("mcu0", 20.0, 15.0, Layer::Top), at("tp.pd1", 23.0, 16.75, Layer::Bottom)];
+    let found = letters(&d, &Layout { placements, ..Layout::default() });
+    let text = found.texts.iter().find(|t| t.text == "N97").expect("it is printed");
+    assert!(found.lost == 0 && (text.x_mm - 23.0).abs() < 4.0 && (text.y_mm - 16.75).abs() < 4.0, "{text:?}");
+}

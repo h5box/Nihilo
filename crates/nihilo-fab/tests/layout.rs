@@ -18,7 +18,7 @@ mod measure;
 #[path = "layout/picture.rs"]
 mod picture;
 
-use devices::{Recipe, design_of};
+use devices::{Recipe, Supply, design_of};
 
 /// Lays a device out and demands all that has to be right.
 fn laid_out(name: &str, d: &Design, effort: u32) -> Layout {
@@ -118,6 +118,17 @@ fn cables_come_to_the_edge() {
             let away = [b.min.0, d.board.width_mm - b.max.0, b.min.1, d.board.height_mm - b.max.1];
             assert!(away.iter().any(|mm| *mm < 1.0), "{name}: {} {away:?}", d.parts[p.part].path);
         }
+    }
+}
+
+#[test]
+fn nothing_covers_a_text_of_the_source() {
+    // The controller would like to stand in the middle of so narrow a board.
+    let r = Recipe { supply: Supply::Bench, sensors: 1, buttons: 2, ..Recipe::default() };
+    let d = on_board(r, (15.5, 31.0), "text \"T6\" at 8.25mm 17.25mm");
+    for seed in 0..6 {
+        let l = layout(&d, &LayoutOptions { effort: 1, seed }).unwrap_or_else(|e| panic!("{}", said(&e)));
+        assert_eq!(legible::faults(&d, &l), Vec::<String>::new(), "seed {seed}");
     }
 }
 

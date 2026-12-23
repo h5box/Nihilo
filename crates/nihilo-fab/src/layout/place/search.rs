@@ -251,10 +251,11 @@ impl<'m, 'd> Search<'m, 'd> {
         self.around(i, best).into_iter().any(|p| self.alone(i, p) == 0.0)
     }
 
-    /// By how much an item would clash there with the board and what is fixed.
+    /// By how much an item would clash there with the board and with parts that
+    /// are fixed.
     fn alone(&mut self, i: usize, p: Pose) -> f64 {
         let m = self.now.m;
-        self.now.against(i, p, &|j| m.items[j].is_fixed())
+        self.now.against(i, p, &|j| m.items[j].is_fixed() && m.items[j].part.is_some())
     }
 
     fn size(&self, i: usize) -> f64 {
