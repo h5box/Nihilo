@@ -123,3 +123,8 @@ fn buffer() {
 fn ws2812b() {
     check("light", "ws2812b.c", include_str!("models/ws2812b.c"));
 }
+
+#[test]
+fn usb_host() {
+    check("host", "usb_host.c", include_str!("models/usb_host.c"));
+}
