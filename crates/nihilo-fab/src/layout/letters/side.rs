@@ -45,20 +45,32 @@ struct Seen {
 }
 
 /// The rectangle that a text takes up.
-pub struct Text {
+pub struct Text<'a> {
     pub bounds: Rect,
     centre: Point,
     shape: Shape,
+    /// Its strokes, seen from its centre.
+    strokes: &'a [(Point, Point)],
 }
 
-impl Text {
-    pub fn new(centre: Point, size: (f64, f64)) -> Text {
+impl<'a> Text<'a> {
+    pub fn new(centre: Point, size: (f64, f64)) -> Text<'a> {
         Text::turned(centre, size, 0.0)
     }
 
-    pub fn turned(centre: Point, size: (f64, f64), rot_deg: f64) -> Text {
+    pub fn turned(centre: Point, size: (f64, f64), rot_deg: f64) -> Text<'a> {
         let shape = Shape::rect(centre, size, rot_deg, 0.0);
-        Text { bounds: shape.bounds(), centre, shape }
+        Text { bounds: shape.bounds(), centre, shape, strokes: &[] }
+    }
+
+    pub fn written(self, strokes: &'a [(Point, Point)]) -> Text<'a> {
+        Text { strokes, ..self }
+    }
+
+    /// From the middle of the closest stroke.
+    fn distance(&self, to: &Shape) -> f64 {
+        let on_board = |p: Point| (p.0 + self.centre.0, p.1 + self.centre.1);
+        self.strokes.iter().map(|(a, b)| to.distance_to_segment(on_board(*a), on_board(*b))).fold(f64::INFINITY, f64::min)
     }
 }
 
@@ -154,15 +166,18 @@ impl<'a> Side<'a> {
             Names::Part(part) => {
                 // A part on the other side cannot be seen from here.
                 let Some(own) = self.seen.iter().find(|s| s.part == part) else { return Some(0.0) };
-                let own = apart(&own.plan.shape);
+                let (shape, own) = (&own.plan.shape, apart(&own.plan.shape));
                 let near = self.seen.iter().filter(|s| s.part != part && !s.raised && s.plan.within(text, own.0 + NO_DOUBT_MM));
                 let mut sum = 0.0;
-                for other in near.map(|s| apart(&s.plan.shape)) {
-                    let (edges, middle) = (other.0 - own.0, other.1 - own.1);
-                    if edges <= CLOSER_MM || middle <= CLEARLY_CLOSER_MM {
+                for other in near.map(|s| &s.plan.shape) {
+                    let far = apart(other);
+                    let (edges, middle) = (far.0 - own.0, far.1 - own.1);
+                    // Where a letter leaves a corner of the rectangle empty, the eye goes by its strokes.
+                    let strokes = text.distance(other) - text.distance(shape);
+                    if edges <= CLOSER_MM || middle <= CLEARLY_CLOSER_MM || strokes <= CLOSER_MM {
                         return None;
                     }
-                    sum += cost(edges);
+                    sum += cost(edges.min(strokes));
                 }
                 Some(sum)
             }
@@ -202,7 +217,7 @@ impl Seen {
         }
     }
 
-    fn whole(&self) -> Text {
+    fn whole(&self) -> Text<'static> {
         let b = self.plan.bounds;
         Text::new(((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0), (b.max.0 - b.min.0, b.max.1 - b.min.1))
     }

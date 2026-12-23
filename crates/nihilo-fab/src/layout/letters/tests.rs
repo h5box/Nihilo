@@ -1,5 +1,6 @@
 use super::*;
 use crate::layout::devices::{Recipe, design_of};
+use crate::layout::legible;
 use crate::layout::place::Random;
 
 /// A few labels with a few places each, close enough to be in each other's way.
@@ -116,4 +117,40 @@ fn the_names_of_a_row_stand_alike() {
     let free = alike(Vec::new());
     // On its own the second one would avoid it.
     alike(vec![Via { net: d.ground, x_mm: free[1].x_mm, y_mm: free[1].y_mm, drill_mm: 0.3, diameter_mm: 0.6 }]);
+}
+
+/// Parts of a design wherever there is room, without any sense.
+fn scattered(d: &Design, r: &mut Random) -> Vec<Placement> {
+    let mut out: Vec<Placement> = Vec::new();
+    for (part, _) in d.real_parts() {
+        for _ in 0..30 {
+            let share = |r: &mut Random, most: f64| (r.share() * most * 4.0).round() / 4.0;
+            let (x_mm, y_mm) = (share(r, d.board.width_mm), share(r, d.board.height_mm));
+            out.push(Placement { part, x_mm, y_mm, rot_deg: 90.0 * r.below(4) as f64, layer: Layer::Top });
+            if place::clashes(d, &out).is_empty() {
+                break;
+            }
+            out.pop();
+        }
+    }
+    out
+}
+
+#[test]
+fn designators_are_closest_to_their_parts() {
+    let d = design_of(&Recipe { dividers: 6, lights: 4, links: 1, ..Recipe::default() }.source((34.0, 26.0)));
+    let mut r = Random::new(3);
+    let (mut count, mut wrong) = (0, Vec::new());
+    for _ in 0..5 {
+        let l = Layout { placements: scattered(&d, &mut r), ..Layout::default() };
+        let sides = Layer::ALL.map(|layer| Side::new(&d, &l, layer));
+        for label in designators(&d, &l, &sides, 0) {
+            for c in &label.choices {
+                let t = SilkText { text: label.text.clone(), layer: label.layer, x_mm: c.at.0, y_mm: c.at.1, rot_deg: c.rot_deg };
+                count += 1;
+                wrong.extend(legible::rivals(&d, &l, &t).into_iter().map(|r| format!("{} {r}", t.text)));
+            }
+        }
+    }
+    assert!(count > 1000 && wrong.is_empty(), "{} of {count}: {:?}", wrong.len(), &wrong[..wrong.len().min(9)]);
 }
