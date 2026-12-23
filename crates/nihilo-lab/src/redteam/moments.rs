@@ -216,7 +216,7 @@ mod tests {
     fn draw(text: &str) -> (Wave, Wave) {
         let (mut sda, mut scl) = (vec![(0.0, 3.3)], vec![(0.0, 3.3)]);
         let mut t = 1.0;
-        let mut set = |w: &mut Vec<(f64, f64)>, t: f64, high: bool| {
+        let set = |w: &mut Vec<(f64, f64)>, t: f64, high: bool| {
             let last = w.last().unwrap().1;
             let to = if high { 3.3 } else { 0.0 };
             if last != to {
