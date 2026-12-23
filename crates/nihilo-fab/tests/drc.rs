@@ -89,8 +89,9 @@ fn unexplained(d: &Design, l: &Layout, own: &Diags, theirs: &[Value]) -> Vec<Str
             || matches!(kind, "track_width" | "copper_edge_clearance") && lack(text) <= 0.0005
             // Beside a neck it names whatever is near, of any net.
             || kind == "connection_width" && own.0.iter().any(|f| neck(f) && beside(f, x))
-            // It draws arcs up to 0.005 mm too large when it looks for necks.
-            || kind == "connection_width" && nets(x).iter().any(|n| almost_touching(d, l, n));
+            // It draws arcs up to 0.005 mm too large when it looks for necks, and it measures
+            // from rim to rim across gaps too.
+            || kind == "connection_width" && (nets(x).iter().any(|n| almost_touching(d, l, n)) || !neck_at_tracks(d, l, x));
         if !fine {
             out.push(format!("only KiCad: {kind} {text} {}", x[3]));
         }
@@ -164,7 +165,7 @@ fn lack(text: &str) -> f64 {
 /// Whether a neck of ours is at the things that a finding of KiCad names. It gives their
 /// places, which are the starts of tracks.
 fn beside(f: &Diag, x: &Value) -> bool {
-    let layer = if x[2].as_str().unwrap().contains("(F.Cu)") { "top" } else { "bottom" };
+    let layer = if side(x) == Layer::Top { "top" } else { "bottom" };
     f.data["places"].as_array().unwrap().iter().any(|p| {
         let far = |i: &Value| {
             (i[0].as_f64().unwrap() - p["at"][0].as_f64().unwrap()).hypot(i[1].as_f64().unwrap() - p["at"][1].as_f64().unwrap())
@@ -176,21 +177,75 @@ fn beside(f: &Diag, x: &Value) -> bool {
     })
 }
 
-/// Measures a neck another way than the check does, from rim to rim: of the copper that
-/// hangs together around it, more than one piece is left once it is shrunk as docs/FAB.md
-/// says, or nothing is left there.
+/// The copper of a net on one side, to measure necks another way than the check does,
+/// which goes from rim to rim.
+struct Shrunk {
+    all: Vec<Polygon>,
+    /// What is left of it once it is shrunk as docs/FAB.md says.
+    core: Vec<Polygon>,
+    /// The core, grown again.
+    rest: Vec<Polygon>,
+}
+
+impl Shrunk {
+    fn new(d: &Design, l: &Layout, layer: Layer, net: &str) -> Shrunk {
+        let by = d.board.rules.track_mm / 2.0 - 0.002;
+        let all = copper_of(d, l, layer, net);
+        let core = grow(&all, -by);
+        Shrunk { all, rest: grow(&core, by), core }
+    }
+
+    /// Whether the copper that hangs together around a point falls apart, or nothing is
+    /// left there.
+    fn narrow_at(&self, at: (f64, f64)) -> bool {
+        let parted = |wide: f64| {
+            let local = intersect(&self.all, &[Polygon::from(Shape::disc(at, wide).polygon(0.001))]);
+            let far = |p: &Polygon| distance(from_ref(p), &Shape::disc(at, 0.0));
+            let here = local.iter().min_by(|a, b| far(a).total_cmp(&far(b)));
+            here.is_some_and(|p| intersect(&self.core, from_ref(p)).len() > 1)
+        };
+        [0.15, 0.2, 0.3, 0.4, 0.6, 1.0].into_iter().any(parted) || !contains(&self.rest, at)
+    }
+
+    /// Whether something was lost beside a track that joined two parts of the rest. They may
+    /// hang together elsewhere.
+    fn narrow_beside(&self, t: &Track) -> bool {
+        let axis = Shape::stroke(t.from, t.to, 0.0);
+        // Along every rim rounding loses a little.
+        let lost = subtract(&self.all, &grow(&self.rest, 0.002));
+        let near = lost.iter().filter(|p| distance(from_ref(*p), &axis) < 0.5);
+        near.into_iter().any(|p| intersect(&self.rest, &grow(from_ref(p), 0.01)).len() > 1)
+    }
+}
+
 fn narrow(d: &Design, l: &Layout, f: &Diag) -> bool {
     let (at, layer) = spot(f);
-    let by = d.board.rules.track_mm / 2.0 - 0.002;
-    let all = copper_of(d, l, layer, &f.subject[0]);
-    let left = grow(&all, -by);
-    let parted = |wide: f64| {
-        let local = intersect(&all, &[Polygon::from(Shape::disc(at, wide).polygon(0.001))]);
-        let far = |p: &Polygon| distance(from_ref(p), &Shape::disc(at, 0.0));
-        let here = local.iter().min_by(|a, b| far(a).total_cmp(&far(b)));
-        here.is_some_and(|p| intersect(&left, from_ref(p)).len() > 1)
+    Shrunk::new(d, l, layer, &f.subject[0]).narrow_at(at)
+}
+
+/// Whether there is a neck at one of the tracks that a finding of KiCad names. Where it
+/// names none it is believed.
+fn neck_at_tracks(d: &Design, l: &Layout, x: &Value) -> bool {
+    let named = |t: &&Track| {
+        t.layer == side(x)
+            && x[3].as_array().unwrap().iter().any(|i| {
+                let at = (i[0].as_f64().unwrap(), i[1].as_f64().unwrap());
+                i[2].as_str().unwrap().starts_with(&format!("Track [{}]", d.nets[t.net].name)) && far(at, t.from) < 0.001
+            })
     };
-    [0.15, 0.2, 0.3, 0.4, 0.6, 1.0].into_iter().any(parted) || !contains(&grow(&left, by), at)
+    let tracks: Vec<&Track> = l.tracks.iter().filter(named).collect();
+    tracks.is_empty()
+        || tracks.iter().any(|t| {
+            let copper = Shrunk::new(d, l, t.layer, &d.nets[t.net].name);
+            let n = (far(t.from, t.to) / 0.1).ceil().max(1.0);
+            let at = |k: f64| (t.from.0 + (t.to.0 - t.from.0) * k / n, t.from.1 + (t.to.1 - t.from.1) * k / n);
+            copper.narrow_beside(t) || (0..=n as usize).any(|k| copper.narrow_at(at(k as f64)))
+        })
+}
+
+/// The side of the board on which a finding of KiCad is.
+fn side(x: &Value) -> Layer {
+    if x[2].as_str().unwrap().contains("(F.Cu)") { Layer::Top } else { Layer::Bottom }
 }
 
 /// Measures the gap around a pad another way than the check does, by its area: four
