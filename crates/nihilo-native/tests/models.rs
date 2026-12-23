@@ -180,6 +180,14 @@ fn sht40_driver() {
     check_with("env", "sht40_drv.c", include_str!("models/sht40_drv.c"), |rig, part| [owned(HAL), rig.driver(part, &driver)].concat());
 }
 
+#[test]
+fn ws2812b_driver() {
+    let driver = ["ws2812b.c", "ws2812b.h"];
+    check_with("light", "ws2812b_drv.c", include_str!("models/ws2812b_drv.c"), |rig, part| {
+        [owned(HAL), rig.driver(part, &driver)].concat()
+    });
+}
+
 /// Besides the checks two pictures, as a person sees them: two rows of pixels in one
 /// line of text. Look at a new one before it replaces the old.
 #[test]
