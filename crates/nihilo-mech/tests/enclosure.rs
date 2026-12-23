@@ -313,8 +313,8 @@ fn a_plunger_keeps_off_the_screws() {
         let (low, high) = e.plungers[0].bounds().unwrap();
         for i in 0..((high[2] - low[2]) / 0.1) as i32 {
             let z = low[2] + 0.05 + 0.1 * f64::from(i);
-            let around: Vec<_> = e.plungers[0].section(z).iter().map(|a| Polygon::from(a)).collect();
-            let case: Vec<_> = half.section(z).iter().map(|a| Polygon::from(a)).collect();
+            let around: Vec<_> = e.plungers[0].section(z).iter().map(Polygon::from).collect();
+            let case: Vec<_> = half.section(z).iter().map(Polygon::from).collect();
             let shared = nihilo_geom::area(&nihilo_geom::intersect(&nihilo_geom::grow(&around, 0.09), &case));
             assert!(shared < 1e-3, "{x}{side}: {shared:.3} mm2 at {z:.2}");
         }
