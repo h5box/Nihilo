@@ -292,9 +292,10 @@ impl Board<'_> {
             true => format!(" (drill {})", mm(w)),
             false => format!(" (drill oval {} {})", mm(w), mm(h)),
         });
+        let probe = if self.d.def(p.part).class == PartClass::TestPoint { " (property pad_prop_testpoint)" } else { "" };
         let _ = write!(
             self.out,
-            "    (pad {} {kind} {shape} (at {} {}) (size {} {}){at} (layers {layers})",
+            "    (pad {} {kind} {shape} (at {} {}) (size {} {}){at}{probe} (layers {layers})",
             quoted(&x.num),
             pair(local_of(p.layer, (x.x, x.y))),
             mm(angle(p)),

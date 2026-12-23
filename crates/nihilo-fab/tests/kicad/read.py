@@ -61,6 +61,7 @@ def pad(p):
         "num": p.GetNumber(),
         "net": p.GetNetname(),
         "pin": p.GetPinFunction(),
+        "test": p.GetProperty() == pcbnew.PAD_PROP_TESTPOINT,
         "plated": plated,
         "copper": {name: copper(p, layer) for name, layer in COPPER.items() if plated and p.IsOnLayer(layer)},
         "hole": hole,

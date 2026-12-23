@@ -167,6 +167,7 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
         assert_eq!(theirs["num"], ours.num.as_str());
         assert_eq!(theirs["net"], d.pad_net(p.part, ours).map_or("", |n| &d.nets[n].name), "{who}");
         assert_eq!(theirs["pin"], d.pad_pin(p.part, ours).map_or("", |r| &d.def(r.part).pins[r.pin].name), "{who}");
+        assert_eq!(theirs["test"], d.def(p.part).class == PartClass::TestPoint, "{who}");
         assert_eq!(theirs["plated"], ours.kind != PadKind::Npth, "{who}");
         let sides = |layers: &[Layer]| -> Vec<String> { layers.iter().map(|l| format!("{l:?}")).collect() };
         let list = |v: &Value| -> Vec<String> { v.as_array().unwrap().iter().map(|s| s.as_str().unwrap().to_string()).collect() };
