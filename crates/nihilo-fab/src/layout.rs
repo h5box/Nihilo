@@ -48,16 +48,23 @@ fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Di
             return Err(why);
         }
     }
-    let attempts = side_by_side(threads, first.len(), |k| Attempt::finish(d, &first[k], seed(k)));
-    let mut best = Attempt::best(attempts.into_iter().flatten()).expect("one of them has no clashes");
-    let rest = first.len()..effort;
-    let from = &best.found;
-    let again = side_by_side(threads, rest.len(), |k| {
-        let k = rest.start + k;
-        Attempt::finish(d, &placer.improve(from, seed(k)), seed(k))
-    });
-    best = Attempt::best(std::iter::once(best).chain(again.into_iter().flatten())).expect("there is one already");
-    Ok(best.layout)
+    let best = race(d, threads, None, &first).expect("one of them has no clashes");
+    // The others start from what came out best.
+    let again = side_by_side(threads, effort - first.len(), |k| placer.improve(&best.found, seed(first.len() + k)));
+    Ok(race(d, threads, Some(best), &again).expect("there is one already").layout)
+}
+
+/// Finishes the arrangements that can win and returns the best of all.
+fn race(d: &Design, threads: usize, best: Option<Attempt>, found: &[Found]) -> Option<Attempt> {
+    // Repeated circuits in rows are worth more than a shorter track.
+    let merits = |f: &Found| (f.missed == 0, f.tidy);
+    let clear = || found.iter().filter(|f| f.clashes == 0);
+    let most = clear().chain(best.iter().map(|b| &b.found)).map(merits).max();
+    let chosen: Vec<&Found> = clear().filter(|f| Some(merits(f)) == most).collect();
+    let attempts = side_by_side(threads, chosen.len(), |k| Attempt::finish(d, chosen[k]));
+    let best = best.filter(|b| Some(merits(&b.found)) == most);
+    // The first of the best.
+    best.into_iter().chain(attempts).reduce(|a, b| if b.score < a.score { b } else { a })
 }
 
 /// Calls `f` with all numbers below `count` and returns the results in that order.
@@ -95,21 +102,14 @@ struct Score {
 }
 
 impl Attempt {
-    /// Routes and letters an arrangement; `None` if parts are in each other's way.
-    fn finish(d: &Design, found: &Found, seed: u64) -> Option<Attempt> {
-        if found.clashes > 0 {
-            return None;
-        }
-        let mut layout = route(d, found.placements.clone(), seed);
+    /// Routes and letters an arrangement.
+    fn finish(d: &Design, found: &Found) -> Attempt {
+        // The router needs no chance.
+        let mut layout = route(d, found.placements.clone(), 0);
         let letters = letters::letters(d, &layout);
         layout.texts = letters.texts;
         let score = Score { unrouted: layout.unrouted.len(), missed: found.missed + letters.lost, length: length(d, &layout) };
-        Some(Attempt { found: found.clone(), layout, score })
-    }
-
-    /// The first of the best.
-    fn best(all: impl Iterator<Item = Attempt>) -> Option<Attempt> {
-        all.reduce(|a, b| if b.score < a.score { b } else { a })
+        Attempt { found: found.clone(), layout, score }
     }
 }
 
@@ -127,3 +127,10 @@ impl Found {
         self.clashes == 0 && self.missed == 0
     }
 }
+
+#[cfg(test)]
+#[allow(dead_code)]
+#[path = "../tests/layout/devices.rs"]
+mod devices;
+#[cfg(test)]
+mod tests;

@@ -1,9 +1,13 @@
 //! Simulated annealing: many small changes, of which bad ones are accepted
 //! while it is hot.
 
+use super::array::{Array, Reach};
 use super::cost::Arrangement;
 use super::model::{Freedom, Model, Pose, TieKind};
 use super::random::Random;
+
+/// From an arrangement that is good already.
+const WARM: f64 = 3.0;
 
 /// How a search cools down.
 #[derive(Clone, Copy, Debug)]
@@ -24,6 +28,8 @@ pub struct Plan {
 const LIVELY: f64 = 0.35;
 /// Places per millimetre when the whole board is looked through.
 const SCAN: f64 = 2.0;
+/// Less than this is rounding.
+const BETTER: f64 = -1e-6;
 /// What stands farther from its leader does not follow it, millimetres.
 const NEARBY_MM: f64 = 6.0;
 
@@ -32,31 +38,71 @@ type Moves = Vec<(usize, Pose)>;
 pub struct Search<'m, 'd> {
     pub now: Arrangement<'m, 'd>,
     pub random: Random,
-    /// Items that are not fixed.
+    /// Patterns whose items move only together.
+    pub arrays: Vec<Array>,
+    /// Items that move on their own.
     loose: Vec<usize>,
+    /// What is changed next, chosen at random: arrays more often than items.
+    actors: Vec<Actor>,
     /// For every item: those that go along when it moves as a group.
     followers: Vec<Vec<usize>>,
+}
+
+#[derive(Clone, Copy)]
+enum Actor {
+    Item(usize),
+    Array(usize),
 }
 
 impl<'m, 'd> Search<'m, 'd> {
     /// Starts with everything somewhere on the board.
     pub fn new(m: &'m Model<'d>, mut random: Random) -> Search<'m, 'd> {
+        let board = (m.board.width, m.board.height);
+        let arrays: Vec<Array> = m.alike.iter().map(|a| Array::new(a, &m.items, board, &mut random)).collect();
+        let bound: Vec<(usize, Pose)> = arrays.iter().flat_map(Array::poses).collect();
         let mut poses: Vec<Pose> = Vec::with_capacity(m.items.len());
         for i in 0..m.items.len() {
-            let pose = anywhere(m, i, &poses, &mut random);
+            let given = bound.iter().find(|(b, _)| *b == i).map(|(_, p)| *p);
+            let pose = given.unwrap_or_else(|| anywhere(m, i, &poses, &mut random));
             poses.push(pose);
         }
-        Search::from(Arrangement::new(m, poses), random)
+        Search::from(Arrangement::new(m, poses), arrays, random)
     }
 
-    pub fn from(now: Arrangement<'m, 'd>, random: Random) -> Search<'m, 'd> {
-        let m = now.m;
-        let loose = (0..m.items.len()).filter(|i| !m.items[*i].is_fixed()).collect();
-        Search { now, random, loose, followers: followers(m) }
+    pub fn from(now: Arrangement<'m, 'd>, arrays: Vec<Array>, random: Random) -> Search<'m, 'd> {
+        let mut s = Search { followers: followers(now.m), now, random, arrays, loose: Vec::new(), actors: Vec::new() };
+        s.cast();
+        s
+    }
+
+    /// Finds out who moves on its own.
+    fn cast(&mut self) {
+        let bound: Vec<usize> = self.arrays.iter().flat_map(Array::items).collect();
+        let items = &self.now.m.items;
+        self.loose = (0..items.len()).filter(|i| !items[*i].is_fixed() && !bound.contains(i)).collect();
+        let arrays = self.arrays.iter().enumerate().flat_map(|(k, a)| std::iter::repeat_n(Actor::Array(k), a.freedom()));
+        self.actors = self.loose.iter().map(|i| Actor::Item(*i)).chain(arrays).collect();
+    }
+
+    /// Gives up the patterns.
+    pub fn dissolve(&mut self) {
+        self.arrays.clear();
+        self.cast();
+    }
+
+    /// The whole search. Patterns are given up if they do not fit.
+    pub fn run(&mut self, plan: &Plan) {
+        self.anneal(plan);
+        if !self.settle(plan) && !self.arrays.is_empty() {
+            self.dissolve();
+            let plan = Plan { hot: WARM, strict: (plan.strict.1 / 10.0, plan.strict.1), ..*plan };
+            self.anneal(&plan);
+            self.settle(&plan);
+        }
     }
 
     pub fn anneal(&mut self, plan: &Plan) {
-        if self.loose.is_empty() {
+        if self.actors.is_empty() {
             return;
         }
         let m = self.now.m;
@@ -65,21 +111,49 @@ impl<'m, 'd> Search<'m, 'd> {
         let cooling = root(plan.cold / plan.hot, last);
         let hardening = root(plan.strict.1 / plan.strict.0, last);
         let (mut heat, mut strict, mut range) = (plan.hot, plan.strict.0, size);
-        let steps = plan.steps * self.loose.len();
+        let steps = plan.steps * self.actors.len();
         for stage in 0..plan.stages {
             let raster = if stage * 2 < plan.stages { plan.raster.min(2.0) } else { plan.raster };
             let mut accepted = 0;
             for _ in 0..steps {
-                let mut moves = self.propose(range, raster);
-                self.with_letters(&mut moves);
                 let limit = heat * self.random.patience();
-                accepted += usize::from(!moves.is_empty() && self.now.step(&moves, strict, limit));
+                let good = match self.actors[self.random.below(self.actors.len())] {
+                    Actor::Item(i) => {
+                        let moves = self.propose(i, range, raster);
+                        self.step(moves, strict, limit)
+                    }
+                    Actor::Array(k) => {
+                        let board = (m.board.width, m.board.height);
+                        let new = self.arrays[k].changed(&mut self.random, &Reach { range, raster, board });
+                        self.rearrange(k, new, strict, limit)
+                    }
+                };
+                accepted += usize::from(good);
             }
             let lively = accepted as f64 / steps as f64;
             range = (range * (1.0 - LIVELY + lively)).clamp(2.0 / plan.raster, size);
             heat *= cooling;
             strict *= hardening;
         }
+    }
+
+    fn step(&mut self, mut moves: Moves, strict: f64, limit: f64) -> bool {
+        self.with_letters(&mut moves);
+        !moves.is_empty() && self.now.step(&moves, strict, limit)
+    }
+
+    /// Puts another array in the place of one if that costs at most `limit` more.
+    fn rearrange(&mut self, k: usize, new: Array, strict: f64, limit: f64) -> bool {
+        let limit = limit + self.arrays[k].cost() - new.cost();
+        let good = self.step(new.poses().collect(), strict, limit);
+        if good {
+            self.arrays[k] = new;
+        }
+        good
+    }
+
+    fn array_in_trouble(&self, k: usize) -> bool {
+        self.arrays[k].items().any(|i| self.now.trouble(i) > 0.0)
     }
 
     /// Looks for a better place for everything that is in trouble: all over the
@@ -89,8 +163,12 @@ impl<'m, 'd> Search<'m, 'd> {
         const ROUNDS: usize = 4;
         for _ in 0..ROUNDS {
             let mut bad: Vec<usize> = self.loose.iter().copied().filter(|i| self.now.trouble(*i) > 0.0).collect();
-            if bad.is_empty() {
+            let arrays: Vec<usize> = (0..self.arrays.len()).filter(|k| self.array_in_trouble(*k)).collect();
+            if bad.is_empty() && arrays.is_empty() {
                 return true;
+            }
+            for k in arrays {
+                self.shove(k, plan.strict.1);
             }
             // The smallest finds a place first.
             bad.sort_by(|a, b| self.size(*a).total_cmp(&self.size(*b)).then(a.cmp(b)));
@@ -99,7 +177,19 @@ impl<'m, 'd> Search<'m, 'd> {
                 self.scan(i, self.around(i, self.now.poses[i]), plan.strict.1);
             }
         }
-        self.loose.iter().all(|i| self.now.trouble(*i) == 0.0)
+        self.loose.iter().all(|i| self.now.trouble(*i) == 0.0) && (0..self.arrays.len()).all(|k| !self.array_in_trouble(k))
+    }
+
+    /// Moves a whole array to the best place nearby.
+    fn shove(&mut self, k: usize, strict: f64) {
+        for (step, steps) in [(0.5, 10), (0.05, 10)] {
+            let at = self.arrays[k].middle();
+            let offsets = || (-steps..=steps).map(move |v| f64::from(v) * step);
+            for (dx, dy) in offsets().flat_map(|y| offsets().map(move |x| (x, y))) {
+                let new = self.arrays[k].moved(Pose { x: at.x + dx, y: at.y + dy, ..at });
+                self.rearrange(k, new, strict, BETTER);
+            }
+        }
     }
 
     /// Whether an item has a place with nothing else on the board but what is
@@ -127,11 +217,8 @@ impl<'m, 'd> Search<'m, 'd> {
 
     /// Moves an item to the best of these places.
     fn scan(&mut self, i: usize, places: Vec<Pose>, strict: f64) {
-        const BETTER: f64 = -1e-6;
         for p in places {
-            let mut moves = vec![(i, p)];
-            self.with_letters(&mut moves);
-            self.now.step(&moves, strict, BETTER);
+            self.step(vec![(i, p)], strict, BETTER);
         }
     }
 
@@ -173,8 +260,7 @@ impl<'m, 'd> Search<'m, 'd> {
         }
     }
 
-    fn propose(&mut self, range: f64, raster: f64) -> Moves {
-        let i = self.loose[self.random.below(self.loose.len())];
+    fn propose(&mut self, i: usize, range: f64, raster: f64) -> Moves {
         if matches!(self.now.m.items[i].freedom, Freedom::Beside(_)) {
             return self.relabelled(i);
         }
@@ -297,7 +383,7 @@ impl<'m, 'd> Search<'m, 'd> {
         for &f in &self.followers[i] {
             let p = self.now.poses[f];
             let near = m.items[i].stances[centre.turn].hull.shifted(centre.x, centre.y).gap_to((p.x, p.y)) < NEARBY_MM;
-            if near && matches!(m.items[f].freedom, Freedom::Free) {
+            if near && matches!(m.items[f].freedom, Freedom::Free) && self.loose.binary_search(&f).is_ok() {
                 let (x, y) = (p.x - centre.x, p.y - centre.y);
                 let (x, y) = [(x, y), (-y, x), (-x, -y), (y, -x)][turns];
                 let turn = (p.turn + turns) % 4;

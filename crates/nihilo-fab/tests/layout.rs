@@ -1,0 +1,207 @@
+//! The whole of `layout()` on devices of all kinds, judged by the rules that the
+//! rest of the crate judges it by.
+
+use nihilo_fab::{LayoutOptions, layout};
+use nihilo_geom::place;
+use nihilo_ir::*;
+use std::time::Instant;
+
+#[allow(dead_code)]
+#[path = "layout/devices.rs"]
+mod devices;
+#[path = "layout/legible.rs"]
+mod legible;
+#[allow(dead_code)]
+#[path = "layout/measure.rs"]
+mod measure;
+#[path = "layout/picture.rs"]
+mod picture;
+
+use devices::{Recipe, design_of};
+
+/// Lays a device out and demands all that has to be right.
+fn laid_out(name: &str, d: &Design, effort: u32) -> Layout {
+    let l = layout(d, &LayoutOptions { effort, ..LayoutOptions::default() }).unwrap_or_else(|e| panic!("{name}: {}", said(&e)));
+    let faults = faults(d, &l);
+    assert!(faults.is_empty(), "{name}: {faults:#?}");
+    l
+}
+
+fn faults(d: &Design, l: &Layout) -> Vec<String> {
+    let path = |p: PartId| &d.parts[p].path;
+    let mut out: Vec<String> = Vec::new();
+    let clashes = place::clashes(d, &l.placements);
+    out.extend(clashes.iter().map(|(a, b, c)| format!("{} {:?} {c}", path(*a), b.map(path))));
+    out.extend(place::misses(d, l).iter().map(|(p, h, by)| format!("{} misses {:?} by {by}", path(*p), d.parts[*p].hints[*h])));
+    out.extend(l.unrouted.iter().map(|u| format!("not connected: {u:?}")));
+    let parts: Vec<PartId> = d.real_parts().map(|(p, _)| p).collect();
+    if l.placements.iter().map(|p| p.part).ne(parts) {
+        out.push("not every part has its place".into());
+    }
+    out.extend(
+        l.placements.iter().filter(|p| p.layer != place::layer(d, p.part)).map(|p| format!("{} is on the wrong side", path(p.part))),
+    );
+    out.extend(legible::faults(d, l));
+    out
+}
+
+fn said(e: &Diags) -> String {
+    e.render(&Default::default())
+}
+
+fn device(name: &str) -> Design {
+    devices::recipes().iter().find(|r| r.name == name).unwrap_or_else(|| panic!("no device {name}")).design()
+}
+
+#[test]
+fn the_example() {
+    let d = devices::sentinel();
+    let l = laid_out("sentinel", &d, 2);
+    let worst = measure::loops(&d, &l.placements).iter().map(|x| x.1).fold(0.0, f64::max);
+    assert!(worst < 7.5, "a capacitor is {worst} mm away from its pins");
+}
+
+#[test]
+fn the_guide_and_the_first_project() {
+    laid_out("guide", &devices::guide(), 2);
+    laid_out("blank", &devices::blank(), 1);
+}
+
+#[test]
+fn both_sides_and_what_the_source_fixes() {
+    for name in ["below", "fixed-mixture"] {
+        let d = device(name);
+        let l = laid_out(name, &d, 2);
+        for p in &l.placements {
+            if let Some(fixed) = place::fixed(&d, p.part) {
+                assert_eq!(*p, fixed, "{name}");
+            }
+        }
+    }
+}
+
+#[test]
+fn lights_of_a_chain_stand_in_a_row() {
+    let d = device("strip-8");
+    let l = laid_out("strip-8", &d, 2);
+    let lights: Vec<Placement> = (0..8).map(|i| *l.placement(d.part_by_path(&format!("px{i}")).unwrap()).unwrap()).collect();
+    let steps: Vec<(f64, f64)> = lights.windows(2).map(|w| (w[1].x_mm - w[0].x_mm, w[1].y_mm - w[0].y_mm)).collect();
+    let turned = lights.iter().filter(|p| p.rot_deg != lights[0].rot_deg).count();
+    let same = steps.iter().filter(|s| (s.0 - steps[0].0).abs() < 1e-6 && (s.1 - steps[0].1).abs() < 1e-6).count();
+    // One row, or two that run back and forth.
+    assert!((turned == 0 && same == 7) || (turned == 4 && same == 3), "{lights:?}");
+}
+
+/// A device with this board, `more` being lines of its board block.
+fn on_board(r: Recipe, size: (f64, f64), more: &'static str) -> Design {
+    design_of(&Recipe { board: more, ..r }.source(size))
+}
+
+/// What the compiler says about something that cannot fit.
+fn refused(d: &Design) -> Vec<Diag> {
+    let started = Instant::now();
+    let e = layout(d, &LayoutOptions { effort: 2, ..LayoutOptions::default() }).err().expect("this does not fit");
+    println!("{:.1} s\n{}", started.elapsed().as_secs_f64(), said(&e));
+    assert!(e.0.iter().all(|e| e.code == "F001" && e.help.is_some()), "{e:?}");
+    e.0
+}
+
+fn names(all: &[Diag], subject: &[&str]) -> bool {
+    all.iter().any(|e| subject.iter().all(|s| e.subject.iter().any(|x| x == s) && e.message.contains(s)))
+}
+
+#[test]
+fn too_many_parts() {
+    let all = Recipe { chips: 2, sensors: 2, lights: 6, buttons: 6, buzzer: true, ..Recipe::default() };
+    // More courtyards than board.
+    let e = refused(&on_board(all.clone(), (24.0, 20.0), ""));
+    assert!(e[0].message.contains("has 462 mm²"), "{}", e[0].message);
+    // Just enough board, if parts could be cut into pieces.
+    let e = refused(&on_board(all, (30.0, 24.0), ""));
+    assert!(e[0].message.contains("in the best arrangement found"), "{}", e[0].message);
+}
+
+#[test]
+fn two_parts_fixed_in_one_place() {
+    let r = Recipe { buttons: 2, ..Recipe::default() };
+    let e = refused(&on_board(r, (40.0, 30.0), "place sw0 at 20mm 20mm\n place sw1 at 22mm 21mm"));
+    assert!(names(&e, &["sw0", "sw1"]), "{e:?}");
+}
+
+#[test]
+fn a_part_larger_than_the_board() {
+    let r = Recipe { display: true, ..Recipe::default() };
+    let e = refused(&on_board(r, (40.0, 20.0), ""));
+    assert!(names(&e, &["oled"]), "{e:?}");
+}
+
+#[test]
+fn wishes_that_contradict_each_other() {
+    let r = Recipe { buttons: 1, ..Recipe::default() };
+    let e = refused(&on_board(r.clone(), (40.0, 30.0), "place rl0 near mcu0.VDD within 2mm\n place rl0 away mcu0 10mm"));
+    assert!(names(&e, &["rl0"]), "{e:?}");
+    let e = refused(&on_board(r, (40.0, 30.0), "place sw0 at 5mm 5mm\n place mcu0 at 35mm 25mm\n place sw0 near mcu0 within 3mm"));
+    assert!(names(&e, &["sw0"]), "{e:?}");
+}
+
+/// Processor time of this thread and all that it has waited for, seconds.
+fn cpu() -> f64 {
+    let stat = std::fs::read_to_string("/proc/self/stat").unwrap_or_default();
+    let ticks: Vec<f64> = stat.rsplit(')').next().unwrap_or("").split_whitespace().filter_map(|x| x.parse().ok()).collect();
+    // Fields 14 and 15, counted behind the name; a hundredth of a second each.
+    if ticks.len() > 12 { (ticks[10] + ticks[11]) / 100.0 } else { 0.0 }
+}
+
+/// Every device there is, with default options. Run it with
+/// `cargo test --release -p nihilo-fab --test layout campaign -- --ignored --nocapture`;
+/// `PICTURES=dir` writes drawings, `ONLY=name,name` chooses devices, `SEED` a seed.
+#[test]
+#[ignore = "takes minutes"]
+fn campaign() {
+    let only = std::env::var("ONLY").ok();
+    let wanted = |n: &str| only.as_deref().is_none_or(|o| o.split(',').any(|x| x == n));
+    let number = |name: &str, usual: u64| std::env::var(name).ok().and_then(|s| s.parse().ok()).unwrap_or(usual);
+    let o = LayoutOptions { seed: number("SEED", 1), effort: number("EFFORT", 8) as u32 };
+    let own: [(&str, fn() -> Design); 3] = [("sentinel", devices::sentinel), ("guide", devices::guide), ("blank", devices::blank)];
+    let mut all: Vec<(&str, Design)> = own.iter().filter(|x| wanted(x.0)).map(|x| (x.0, x.1())).collect();
+    all.extend(devices::recipes().iter().filter(|r| wanted(r.name)).map(|r| (r.name, r.design())));
+    println!("device               parts cover  clash miss open  vias  track   wire  loop named    cpu   wall");
+    let mut wrong = 0;
+    for (name, d) in &all {
+        let (started, before) = (Instant::now(), cpu());
+        let l = match layout(d, &o) {
+            Ok(l) => l,
+            Err(e) => {
+                println!("{name:20} {}", said(&e));
+                wrong += 1;
+                continue;
+            }
+        };
+        let (wall, cpu) = (started.elapsed().as_secs_f64(), cpu() - before);
+        let area = d.board.width_mm * d.board.height_mm;
+        let track: f64 = l.tracks.iter().map(|t| (t.from.0 - t.to.0).hypot(t.from.1 - t.to.1)).sum();
+        println!(
+            "{name:20} {:5} {:4.0}% {:6} {:4} {:4} {:5} {track:6.0} {:6.0} {:5.1} {:4.0}% {cpu:6.1} {wall:6.1}",
+            l.placements.len(),
+            100.0 * devices::covered(d) / area,
+            place::clashes(d, &l.placements).len(),
+            place::misses(d, &l).len(),
+            l.unrouted.len(),
+            l.vias.iter().filter(|v| v.net != d.ground).count(),
+            measure::wire_length(d, &l.placements),
+            measure::loops(d, &l.placements).iter().map(|x| x.1).fold(0.0, f64::max),
+            100.0 * legible::named_share(d, &l),
+        );
+        for f in faults(d, &l) {
+            println!("    {f}");
+            wrong += 1;
+        }
+        if let Ok(dir) = std::env::var("PICTURES") {
+            for (side, below) in [("top", false), ("below", true)] {
+                let picture = picture::svg(d, &l, &picture::View { below, wires: Vec::new() });
+                std::fs::write(format!("{dir}/{name}-{}-{side}.svg", o.seed), picture).unwrap();
+            }
+        }
+    }
+    assert_eq!(wrong, 0);
+}

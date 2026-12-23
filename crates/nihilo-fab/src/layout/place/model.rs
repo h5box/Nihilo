@@ -1,6 +1,7 @@
 //! The board as the search sees it: things that need room, wires between their
 //! contacts, wishes.
 
+use super::alike::{Alike, alike};
 use super::cost::{Cost, TOUCH_MM};
 use super::room::{Block, blocks};
 use crate::layout::letters::spots::{self, Area};
@@ -172,6 +173,7 @@ pub struct Model<'a> {
     pub ties_of: Vec<Vec<usize>>,
     /// Letters that go with an item.
     pub letters_of: Vec<Vec<usize>>,
+    pub alike: Vec<Alike>,
     pairs: Vec<Pair>,
     /// Of every pair, for a quick look.
     reaches: Vec<f64>,
@@ -212,8 +214,19 @@ impl<'a> Model<'a> {
                 letters_of[part].push(i);
             }
         }
-        let mut m =
-            Model { d, board: Board::new(d), nets, ends_of, ties, ties_of, letters_of, pairs: Vec::new(), reaches: Vec::new(), items };
+        let mut m = Model {
+            d,
+            board: Board::new(d),
+            nets,
+            ends_of,
+            ties,
+            ties_of,
+            letters_of,
+            alike: alike(d, &items),
+            pairs: Vec::new(),
+            reaches: Vec::new(),
+            items,
+        };
         let n = m.items.len();
         m.pairs = (0..n * n).map(|k| m.relation(k / n, k % n)).collect();
         m.reaches = m.pairs.iter().map(|p| p.reach).collect();
@@ -293,6 +306,8 @@ impl Item {
         let pads = fp.pads.len();
         let small = c.width().max(c.height()) < 6.0 && pads <= 3;
         let apron = match pads {
+            // The needles of a test jig are a tenth of an inch apart.
+            _ if d.def(part).class == PartClass::TestPoint => 0.3,
             0..=2 => 0.15,
             3..=6 => 0.3,
             _ => 0.6,
@@ -361,11 +376,13 @@ impl Stance {
         let open: Vec<(Block, f64)> = needs.open.iter().flat_map(|(plan, z)| sharp(plan).into_iter().map(|b| (b, *z))).collect();
         let opening = |layer: Layer| {
             let open = fp.pads.iter().filter(|p| layer == at.layer || p.kind != PadKind::Smd);
+            let margin = d.board.rules.mask_margin_mm;
             let blocks = open.flat_map(|p| {
                 // Around holes without copper the mask stays away a little.
-                let (w, h) = if p.kind == PadKind::Npth { (p.w + 0.2, p.h + 0.2) } else { (p.w, p.h) };
-                let area = RectMm { x0: p.x - w / 2.0, y0: p.y - h / 2.0, x1: p.x + w / 2.0, y1: p.y + h / 2.0 };
-                blocks(at, &Claim { area, corner_mm: place::corner(p) })
+                let more = if p.kind == PadKind::Npth { 0.1 } else { margin };
+                let (w, h) = (p.w / 2.0 + more, p.h / 2.0 + more);
+                let area = RectMm { x0: p.x - w, y0: p.y - h, x1: p.x + w, y1: p.y + h };
+                blocks(at, &Claim { area, corner_mm: place::corner(p) + more })
             });
             blocks.collect::<Vec<Block>>()
         };

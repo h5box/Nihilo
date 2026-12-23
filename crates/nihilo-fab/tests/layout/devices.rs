@@ -294,7 +294,7 @@ pub fn recipes() -> Vec<Recipe> {
             density: 0.3,
             screws: true,
             corner: 2.0,
-            board: "place sw0 at 12mm 8mm\n place sw1 at 22mm 8mm\n place sw2 at 32mm 8mm\n place usb.j edge top\n place mcu0 at 25mm 20mm rot 45deg\n text \"A\" at 12mm 13mm\n text \"B\" at 22mm 13mm\n text \"C\" at 32mm 13mm",
+            board: "place sw0 at 11mm 8mm\n place sw1 at 20.5mm 8mm\n place sw2 at 30mm 8mm\n place usb.j edge top\n place mcu0 at 25mm 20mm rot 45deg\n text \"A\" at 11mm 13mm\n text \"B\" at 20.5mm 13mm\n text \"C\" at 30mm 13mm",
             ..r()
         },
         Recipe {

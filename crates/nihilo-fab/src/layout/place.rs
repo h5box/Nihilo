@@ -1,5 +1,7 @@
 //! Finds a place for every part.
 
+mod alike;
+mod array;
 mod cost;
 mod fit;
 mod model;
@@ -8,6 +10,7 @@ mod room;
 mod search;
 mod wires;
 
+use array::Array;
 use cost::Arrangement;
 use model::{Freedom, Model, Pose};
 use nihilo_geom::place;
@@ -16,9 +19,9 @@ pub use random::Random;
 use search::{Plan, Search};
 
 /// From an arrangement at random.
-const PLAN: Plan = Plan { stages: 100, steps: 200, hot: 25.0, cold: 0.05, strict: (4.0, 200.0), raster: 4.0 };
+pub const PLAN: Plan = Plan { stages: 100, steps: 200, hot: 25.0, cold: 0.05, strict: (4.0, 200.0), raster: 4.0 };
 /// From one that is good already.
-const AGAIN: Plan = Plan { stages: 60, steps: 200, hot: 3.0, cold: 0.05, strict: (20.0, 200.0), raster: 4.0 };
+pub const AGAIN: Plan = Plan { stages: 60, steps: 200, hot: 3.0, cold: 0.05, strict: (20.0, 200.0), raster: 4.0 };
 
 /// Looks for places for the parts of one design.
 pub struct Placer<'d> {
@@ -32,9 +35,12 @@ pub struct Found {
     pub placements: Vec<Placement>,
     pub clashes: usize,
     pub missed: usize,
+    /// Circuits that repeat stand in rows.
+    pub tidy: bool,
     /// What the search thinks of it: the smaller, the better.
     pub cost: f64,
     poses: Vec<Pose>,
+    arrays: Vec<Array>,
 }
 
 impl<'d> Placer<'d> {
@@ -51,7 +57,8 @@ impl<'d> Placer<'d> {
 
     /// Looks for something better near to what was found.
     pub fn improve(&self, from: &Found, seed: u64) -> Found {
-        self.follow(&AGAIN, Search::from(Arrangement::new(&self.m, from.poses.clone()), Random::new(seed)))
+        let now = Arrangement::new(&self.m, from.poses.clone());
+        self.follow(&AGAIN, Search::from(now, from.arrays.clone(), Random::new(seed)))
     }
 
     /// Why this is not good enough; `None` if it only misses wishes that could be
@@ -61,12 +68,19 @@ impl<'d> Placer<'d> {
     }
 
     fn follow(&self, plan: &Plan, mut s: Search) -> Found {
-        s.anneal(plan);
-        s.settle(plan);
+        s.run(plan);
         let (d, cost) = (self.m.d, s.now.total());
         let l = Layout { placements: placements(&s.now), ..Layout::default() };
         let (clashes, missed) = (place::clashes(d, &l.placements).len(), place::misses(d, &l).len());
-        Found { placements: l.placements, clashes, missed, cost: plan.strict.1 * cost.hard + cost.soft, poses: s.now.poses }
+        Found {
+            placements: l.placements,
+            clashes,
+            missed,
+            tidy: s.arrays.len() == self.m.alike.len(),
+            cost: plan.strict.1 * cost.hard + cost.soft,
+            poses: s.now.poses,
+            arrays: s.arrays,
+        }
     }
 }
 

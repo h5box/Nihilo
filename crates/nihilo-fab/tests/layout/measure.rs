@@ -49,9 +49,7 @@ pub fn loops(d: &Design, placements: &[Placement]) -> Vec<(PartId, f64)> {
     let pads = |part: PartId, wanted: &dyn Fn(&Pad) -> bool| -> Vec<Point> {
         d.footprint(part).pads.iter().filter(|p| wanted(p)).map(|p| at(part).apply((p.x, p.y))).collect()
     };
-    let shortest = |a: &[Point], b: &[Point]| {
-        a.iter().flat_map(|a| b.iter().map(|b| distance(*a, *b))).fold(f64::INFINITY, f64::min)
-    };
+    let shortest = |a: &[Point], b: &[Point]| a.iter().flat_map(|a| b.iter().map(|b| distance(*a, *b))).fold(f64::INFINITY, f64::min);
     let mut out = Vec::new();
     for (chip, _) in d.real_parts() {
         for need in &d.def(chip).needs {

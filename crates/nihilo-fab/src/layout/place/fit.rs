@@ -38,8 +38,11 @@ fn fixed(m: &Model) -> Diags {
     for (a, b, clash) in place::clashes(d, &placements) {
         let at = |p: PartId| placements.iter().find(|x| x.part == p).map(|x| [x.x_mm, x.y_mm]);
         let data = json!({ "clash": name_of(clash), "at": at(a) });
-        let diag = about(d, a, b, format!("the source fixes {}", says(d, a, b, clash))).data(data);
-        out.push(diag.help("give one of them another place, or none: then the compiler looks for one"));
+        let (text, help) = match b {
+            Some(_) => ("the source fixes both", "give one of them another place, or none: then the compiler looks for one"),
+            None => ("the source fixes it there", "give it another place, or none: then the compiler looks for one"),
+        };
+        out.push(about(d, a, b, format!("{}, and {text}", says(d, a, b, clash))).data(data).help(help));
     }
     let l = Layout { placements, ..Layout::default() };
     for (part, hint, by) in place::misses(d, &l) {
@@ -78,19 +81,27 @@ fn alone(m: &Model) -> Diags {
     let mut s = Search::new(m, Random::new(0));
     for i in 0..m.items.len() {
         let Some(part) = m.items[i].part.filter(|_| !m.items[i].is_fixed() && !s.finds_room(i)) else { continue };
-        let c = &m.d.footprint(part).courtyard;
+        let (w, h) = extent(m.d, part);
         let text = format!(
             "{} does not fit on the board: it takes {} x {}, and the board of {} x {} has no such place clear of its edge, its screws and what the source fixes",
             m.d.parts[part].path,
-            mm(c.width()),
-            mm(c.height()),
+            mm(w),
+            mm(h),
             mm(m.board.width),
             mm(m.board.height)
         );
-        let data = json!({ "part_mm": [c.width(), c.height()], "board_mm": [m.board.width, m.board.height] });
+        let data = json!({ "part_mm": [w, h], "board_mm": [m.board.width, m.board.height] });
         out.push(about(m.d, part, None, text).data(data).help("make the board larger, or move what is fixed"));
     }
     out
+}
+
+/// Width and height of a part with its body.
+fn extent(d: &Design, part: PartId) -> (f64, f64) {
+    let needs = place::needs(d, part);
+    let all = needs.own.iter().map(|c| c.area).chain(needs.body.map(|b| b.0));
+    let around = |a: RectMm, b: RectMm| RectMm { x0: a.x0.min(b.x0), y0: a.y0.min(b.y0), x1: a.x1.max(b.x1), y1: a.y1.max(b.y1) };
+    all.reduce(around).map_or((0.0, 0.0), |r| (r.width(), r.height()))
 }
 
 /// Parts in each other's way in the best arrangement there is.
@@ -157,9 +168,7 @@ fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
 
 fn thorough(m: &Model, seed: u64) -> Vec<Placement> {
     let mut s = Search::new(m, Random::new(seed));
-    let plan = Plan { steps: 2 * PLAN.steps, ..PLAN };
-    s.anneal(&plan);
-    s.settle(&plan);
+    s.run(&Plan { steps: 2 * PLAN.steps, ..PLAN });
     placements(&s.now)
 }
 

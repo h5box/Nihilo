@@ -4,22 +4,24 @@ use super::cost::Arrangement;
 use super::model::{Freedom, Model};
 use super::random::Random;
 use super::search::{Plan, Search};
-use super::{placements, tests::devices::Recipe};
+use super::{PLAN, Placer, placements};
+use crate::layout::devices;
 use nihilo_geom::Shape;
 use nihilo_geom::copper::Origin;
 use nihilo_geom::place::{Footing, misses, outline};
 use nihilo_geom::surface::{INK_GAP_MM, Mark, ink, openings};
 use nihilo_ir::{Design, Layout, Placement};
 
-#[path = "../../../tests/layout/devices.rs"]
+#[path = "../../../tests/layout/measure.rs"]
 #[allow(dead_code)]
-mod devices;
+mod measure;
+
+fn device(name: &str) -> Design {
+    devices::recipes().iter().find(|r| r.name == name).unwrap_or_else(|| panic!("no device {name}")).design()
+}
 
 fn some() -> Vec<Design> {
-    let wanted = ["below", "fixed-mixture", "clock-case", "strip-8"];
-    let chosen: Vec<Recipe> = devices::recipes().into_iter().filter(|r| wanted.contains(&r.name)).collect();
-    assert_eq!(chosen.len(), wanted.len());
-    chosen.iter().map(Recipe::design).chain([devices::sentinel()]).collect()
+    ["below", "fixed-mixture", "clock-case", "strip-8"].map(device).into_iter().chain([devices::sentinel()]).collect()
 }
 
 #[test]
@@ -91,4 +93,95 @@ fn wishes_agree_with_the_rules() {
             assert!((quick - slow).abs() < if odd { 2.0 } else { 0.01 }, "{quick} {slow}");
         }
     }
+}
+
+/// The parts of every repeated circuit by their names, unit by unit.
+fn repeated(d: &Design) -> Vec<(bool, Vec<Vec<String>>)> {
+    let m = Model::new(d);
+    let name = |i: &usize| d.parts[m.items[*i].part.unwrap()].path.clone();
+    m.alike.iter().map(|a| (a.chain, a.units.iter().map(|u| u.iter().map(name).collect()).collect())).collect()
+}
+
+#[test]
+fn repeated_circuits_are_found() {
+    let all = repeated(&device("strip-8"));
+    let [(true, units)] = &all[..] else { panic!("{all:?}") };
+    for (k, u) in units.iter().enumerate() {
+        assert!(units.len() == 8 && u[..] == [format!("px{k}"), format!("px{k}.c_vdd")], "{units:?}");
+    }
+    // Every switched output is a header, a diode, a transistor and two resistors.
+    let all = repeated(&device("loads"));
+    let [(false, units)] = &all[..] else { panic!("{all:?}") };
+    for u in units {
+        let number = u[0].strip_prefix("load").expect("the header is the largest");
+        let mut own: Vec<&str> = u.iter().map(|p| p.strip_suffix(number).expect("one unit has one number")).collect();
+        own.sort_unstable();
+        assert_eq!(own, ["df", "load", "q", "rg", "rp"]);
+    }
+    let mut kinds: Vec<(usize, usize)> = repeated(&device("panel")).iter().map(|(_, u)| (u.len(), u[0].len())).collect();
+    kinds.sort_unstable();
+    assert_eq!(kinds, [(6, 1), (6, 2)], "six buttons, and six lamps with their resistors");
+    assert_eq!(repeated(&devices::sentinel()), []);
+}
+
+#[test]
+fn arrays_stay_regular() {
+    let d = device("strip-8");
+    let m = Model::new(&d);
+    let mut s = Search::new(&m, Random::new(1));
+    s.anneal(&Plan { stages: 20, steps: 20, hot: 25.0, cold: 5.0, strict: (1.0, 50.0), raster: 4.0 });
+    let units = &m.alike[0].units;
+    let from = |i: usize, j: usize| {
+        let (p, q) = (s.now.poses[i], s.now.poses[j]);
+        let (x, y) = (q.x - p.x, q.y - p.y);
+        // As seen from the first one.
+        let (x, y) = [(x, y), (y, -x), (-x, -y), (-y, x)][p.turn];
+        (x, y, (q.turn + 4 - p.turn) % 4)
+    };
+    let wanted = from(units[0][0], units[0][1]);
+    for u in units {
+        let (x, y, turn) = from(u[0], u[1]);
+        assert!((x - wanted.0).abs() < 1e-9 && (y - wanted.1).abs() < 1e-9 && turn == wanted.2);
+    }
+}
+
+/// How much a search that takes twenty times as long finds that this one does
+/// not. Run it with `cargo test --release -p nihilo-fab --lib slow_search --
+/// --ignored --nocapture`; `ONLY=name,name` chooses devices.
+#[test]
+#[ignore = "takes minutes"]
+fn against_a_slow_search() {
+    let only = std::env::var("ONLY").ok();
+    let wanted = |n: &str| only.as_deref().is_none_or(|o| o.split(',').any(|x| x == n));
+    let mut all = vec![("sentinel", devices::sentinel()), ("guide", devices::guide()), ("blank", devices::blank())];
+    all.extend(devices::recipes().iter().map(|r| (r.name, r.design())));
+    all.retain(|x| wanted(x.0));
+    let (mut sum, mut count) = (0.0, 0);
+    println!("device                quick  wire   loop   slow  wire   loop   wire more");
+    for (name, d) in &all {
+        let placer = Placer::new(d).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        let best = |found: &mut dyn Iterator<Item = super::Found>| {
+            let legal = found.filter(|f| f.clashes == 0 && f.missed == 0);
+            legal.min_by(|a, b| b.tidy.cmp(&a.tidy).then(a.cost.total_cmp(&b.cost))).expect("one attempt succeeds")
+        };
+        let quick = best(&mut (0..4).map(|seed| placer.search(seed)));
+        let long = Plan { steps: 20 * PLAN.steps, ..PLAN };
+        let slow = best(&mut (0..4).map(|seed| placer.follow(&long, Search::new(&placer.m, Random::new(seed)))));
+        let wire = |f: &super::Found| measure::wire_length(d, &f.placements);
+        let worst = |f: &super::Found| measure::loops(d, &f.placements).iter().map(|x| x.1).fold(0.0, f64::max);
+        let more = wire(&quick) / wire(&slow) - 1.0;
+        println!(
+            "{name:20} {:6.1} {:6.1} {:5.2} {:6.1} {:6.1} {:5.2} {:6.1}%",
+            quick.cost,
+            wire(&quick),
+            worst(&quick),
+            slow.cost,
+            wire(&slow),
+            worst(&slow),
+            100.0 * more
+        );
+        sum += more;
+        count += 1;
+    }
+    println!("on average {:.1}% more wire", 100.0 * sum / f64::from(count));
 }
