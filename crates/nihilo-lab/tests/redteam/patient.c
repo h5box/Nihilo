@@ -136,7 +136,11 @@ static void report(void) {
         return;
 #endif
     int32_t t = measure();
+#ifdef ERRORS_ARE_NEGATIVE
+    if (t < 0) {
+#else
     if (t == INT32_MIN) {
+#endif
         if (failures < 255)
             failures++;
         hal_uart_puts(BOARD_SERIAL, "ERR\n");

@@ -3,7 +3,7 @@
 // Each test uses a part of this.
 #![allow(dead_code)]
 
-use nihilo_ir::{AttackResult, Design, RedteamReport};
+use nihilo_ir::{AttackResult, Design, RedteamReport, Severity};
 use nihilo_lab::{RedteamOptions, Watch, redteam};
 use nihilo_lang::{Project, compile};
 use std::path::PathBuf;
@@ -59,6 +59,12 @@ pub fn attack(p: &Project, d: &Design, only: &[&str]) -> RedteamReport {
 
 pub fn bad(r: &RedteamReport) -> Vec<&AttackResult> {
     r.attacks.iter().filter(|a| a.verdict > a.tolerated).collect()
+}
+
+/// Attacks after which somebody would be told something.
+pub fn alarms(r: &RedteamReport) -> Vec<&AttackResult> {
+    let said = |a: &&AttackResult| a.verdict > a.tolerated || a.findings.iter().any(|f| f.severity >= Severity::Warning);
+    r.attacks.iter().filter(said).collect()
 }
 
 /// What went wrong, for a person who reads a failed test.

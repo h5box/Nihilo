@@ -13,6 +13,7 @@ mod moments;
 mod proof;
 mod random;
 mod stand;
+mod stop;
 
 use crate::Watch;
 use attack::{Attack, Cause, Start};
@@ -50,14 +51,14 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
     let image = build_with(p, &wired, firmware.as_ref())?;
     w.say("watching the undisturbed device");
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
-    let crew = Crew::gather(&wired, surface, &bench, firmware.as_ref(), o.seed)?;
+    let crew = Crew::gather(&wired, surface, &bench, firmware.as_ref(), o.seed, w)?;
     let attacks = select(crew.facts.attacks(), &o.only)?;
-    let mut crew = crew.ready(&bench, &attacks)?;
+    let mut crew = crew.ready(&bench, &attacks, w)?;
     if attacks.iter().any(|a| a.crossed) {
         let wired = with_crossing(&wired);
         let image = build_with(p, &wired, firmware.as_ref())?;
         let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
-        crew.crossed = Some(first_look(&wired, &crew.facts.surface, &bench, &crew.scenario)?);
+        crew.crossed = Some(first_look(&wired, &crew.facts.surface, &bench, &crew.scenario, w)?);
     }
 
     let total = attacks.len();
@@ -129,11 +130,12 @@ impl<'a> Crew<'a> {
         bench: &impl Fn(usize, Option<PartId>) -> Bench<'a>,
         firmware: Option<&Firmware>,
         seed: u64,
+        w: &mut Watch,
     ) -> Result<Crew<'a>, Diags> {
         let ranked = ranking(d);
         let (mut main, mut mute) = (None, None);
         for sc in &ranked {
-            let stand = first_look(d, &surface, bench, sc)?;
+            let stand = first_look(d, &surface, bench, sc, w)?;
             if stand.proof.tells(&stand.proof.again) && (firmware.is_none() || stand.notices_firmware()?) {
                 main = Some(stand);
                 break;
@@ -142,7 +144,7 @@ impl<'a> Crew<'a> {
         if main.is_none() {
             mute = Some(explain::mute(d));
             let silent = silent(d);
-            main = Some(first_look(d, &surface, bench, ranked.first().copied().unwrap_or(&silent))?);
+            main = Some(first_look(d, &surface, bench, ranked.first().copied().unwrap_or(&silent), w)?);
         }
         let Some(main) = main else { return Err(Diag::error("S020", "no device").into()) };
         let facts = Facts {
@@ -152,6 +154,7 @@ impl<'a> Crew<'a> {
             busy: None,
             moments: Vec::new(),
             decays: Vec::new(),
+            stops: Vec::new(),
             events: Vec::new(),
             commands: firmware.map_or(Vec::new(), |f| commands(d, &f.image)),
             pressed: Vec::new(),
@@ -191,15 +194,14 @@ impl<'a> Crew<'a> {
     }
 
     /// Finds out what an undisturbed device makes of the other scenarios.
-    fn learn_more(&mut self, bench: &impl Fn(usize, Option<PartId>) -> Bench<'a>) -> Result<(), Diags> {
+    fn learn_more(&mut self, bench: &impl Fn(usize, Option<PartId>) -> Bench<'a>, w: &mut Watch) -> Result<(), Diags> {
         let (d, surface) = (self.facts.d, &self.facts.surface);
         for sc in &self.more {
             if (sc.nodes, sc.chain.filter(|_| sc.nodes > 1)) == (self.main.bench.nodes, self.main.bench.chain) {
-                let mut proof = Proof::new(d, sc, &surface.feeds);
-                self.main.learn(&mut proof, &OFFSETS[..2])?;
+                let proof = self.main.learn(Proof::new(d, sc, &surface.feeds), &OFFSETS[..2], w)?;
                 self.main.others.push(proof);
             } else {
-                self.others.push(first_look(d, surface, bench, sc)?);
+                self.others.push(first_look(d, surface, bench, sc, w)?);
             }
         }
         Ok(())
@@ -213,7 +215,9 @@ impl<'a> Crew<'a> {
         let traffic = self.main.watch(Start::Working(0.0), facts.seconds, &nets, &[])?;
         facts.idle = moments::quiet(&facts.surface.buses, &traffic, facts.seconds);
         facts.moments = facts.surface.buses.iter().map(|b| moments::hurts(b, &traffic)).collect();
-        facts.busy = facts.moments.iter().flatten().find(|m| m.phase == "data").map(|m| m.at);
+        // Best while a part talks: it may be left holding the line.
+        let data = || facts.moments.iter().flatten().filter(|m| m.phase == "data");
+        facts.busy = data().find(|m| m.what.ends_with("read")).or_else(|| data().next()).map(|m| m.at);
 
         nets.extend(&rails);
         let start = self.main.watch(Start::Starting(0.0), facts.seconds, &nets, &[])?;
@@ -222,14 +226,15 @@ impl<'a> Crew<'a> {
         for f in &facts.surface.feeds {
             let decay = self.main.watch(Start::Working(facts.busy.unwrap_or(facts.idle)), DECAY, &rails, &[(0.0, f.pull())])?;
             facts.decays.push(moments::decay(d, &decay, &rails));
+            facts.stops.push(stop::find(&self.main, &facts.surface, f, &traffic)?);
         }
         Ok(())
     }
 
     /// Takes snapshots at all moments at which the attacks begin.
-    fn ready(mut self, bench: &impl Fn(usize, Option<PartId>) -> Bench<'a>, attacks: &[Attack]) -> Result<Crew<'a>, Diags> {
+    fn ready(mut self, bench: &impl Fn(usize, Option<PartId>) -> Bench<'a>, attacks: &[Attack], w: &mut Watch) -> Result<Crew<'a>, Diags> {
         if attacks.iter().any(|a| a.speaks || a.measure.is_some()) {
-            self.learn_more(bench)?;
+            self.learn_more(bench, w)?;
         }
         let starts: Vec<Start> = attacks.iter().map(|a| a.start).collect();
         self.main.add_moments(&starts)?;
@@ -288,12 +293,11 @@ impl<'a> Crew<'a> {
         let d = self.facts.d;
         let surface = &self.facts.surface;
         let mut nets = match &a.cause {
-            Cause::Spark { net, .. } | Cause::Wire { net, .. } => {
-                let near = surface.serials.iter().map(|s| s.net).filter(|n| n == net);
-                std::iter::once(*net).chain(near).chain(self.neighbours(*net)).collect()
-            }
+            Cause::Spark { net, .. } | Cause::Wire { net, .. } => self.with_neighbours(*net),
             Cause::Bus { .. } => surface.buses.iter().flat_map(|b| [b.sda, b.scl]).collect(),
-            Cause::Serial { .. } => surface.serials.iter().map(|s| s.net).collect(),
+            Cause::Serial { terminal } => {
+                surface.serials.iter().filter(|s| s.name == *terminal).flat_map(|s| self.with_neighbours(s.net)).collect()
+            }
             Cause::Finger { button } => {
                 let part = d.part_by_path(button);
                 part.into_iter().flat_map(|p| d.parts[p].pins.iter().flatten().copied()).filter(|n| *n != d.ground).collect()
@@ -315,10 +319,11 @@ impl<'a> Crew<'a> {
     }
 
     /// What is behind a resistor.
-    fn neighbours(&self, net: NetId) -> Vec<NetId> {
+    fn with_neighbours(&self, net: NetId) -> Vec<NetId> {
         let d = self.facts.d;
         let parts = d.pins_on(net).map(|(r, _)| r.part).filter(|p| d.def(*p).class == PartClass::Resistor);
-        parts.flat_map(|p| d.parts[p].pins.iter().flatten().copied()).filter(|n| *n != net && *n != d.ground).collect()
+        let behind = parts.flat_map(|p| d.parts[p].pins.iter().flatten().copied()).filter(|n| *n != net && *n != d.ground);
+        std::iter::once(net).chain(behind).collect()
     }
 }
 
@@ -373,12 +378,12 @@ fn first_look<'a>(
     surface: &Surface,
     bench: &impl Fn(usize, Option<PartId>) -> Bench<'a>,
     sc: &Scenario,
-) -> Result<Stand<'a>, Diag> {
-    let mut proof = Proof::new(d, sc, &surface.feeds);
+    w: &mut Watch,
+) -> Result<Stand<'a>, Diags> {
+    let proof = Proof::new(d, sc, &surface.feeds);
     let bench = bench(sc.nodes, sc.chain.filter(|_| sc.nodes > 1));
     let mut stand = Stand::new(bench, surface.feeds.clone(), proof.clone(), Vec::new(), &[])?;
-    stand.learn(&mut proof, &OFFSETS)?;
-    stand.proof = proof;
+    stand.proof = stand.learn(proof, &OFFSETS, w)?;
     Ok(stand)
 }
 
