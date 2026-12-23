@@ -21,7 +21,8 @@ use screws::Well;
 pub struct Enclosure {
     pub base: Solid,
     pub lid: Solid,
-    /// `button-<refdes>`, one for every button below the lid.
+    /// `button-<refdes>`, one for every button below the lid. That of the second button of
+    /// a part is `button-<refdes>-2`.
     pub plungers: Vec<Solid>,
     pub screws: Screws,
 }

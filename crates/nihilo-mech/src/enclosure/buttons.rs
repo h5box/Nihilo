@@ -48,10 +48,19 @@ impl Case<'_> {
             h.kind == OpeningKind::Button && half.outside - h.height > NEAR_MM
         };
         let sunken: Vec<&Hole> = holes.iter().filter(sunken).collect();
-        sunken.iter().filter_map(|h| self.plunger(h, &sunken)).collect()
+        let name = |h: &Hole| {
+            let refdes = &self.d.parts[h.part].refdes;
+            let mut own = holes.iter().filter(|o| o.part == h.part && o.kind == OpeningKind::Button);
+            match own.position(|o| std::ptr::eq(o, h)) {
+                Some(k) if k > 0 => format!("button-{refdes}-{}", k + 1),
+                _ => format!("button-{refdes}"),
+            }
+        };
+        let names: Vec<String> = sunken.iter().map(|h| name(h)).collect();
+        sunken.iter().zip(&names).filter_map(|(h, name)| self.plunger(h, name, &sunken)).collect()
     }
 
-    fn plunger(&mut self, h: &Hole, all: &[&Hole]) -> Option<Plunger> {
+    fn plunger(&mut self, h: &Hole, solid: &str, all: &[&Hole]) -> Option<Plunger> {
         let name = self.d.parts[h.part].path.clone();
         let half = if h.below { &self.base } else { &self.lid };
         let (inside, outside) = (half.inside, half.outside);
@@ -100,8 +109,7 @@ impl Case<'_> {
             half.cut(inside, inside + pocket, &trimmed(h.centre, collar + 2.0 * REST_MM, &wide));
         }
         let end = if h.below { outside } else { outside + OUT_MM };
-        let refdes = &self.d.parts[h.part].refdes;
-        let mut p = Half { solid: Solid::new(&format!("button-{refdes}"), &self.spec.color), ..*half };
+        let mut p = Half { solid: Solid::new(solid, &self.spec.color), ..*half };
         p.add(foot, top, &trimmed(h.centre, tip, &limits));
         for k in 1..=steps as usize {
             let from = start + (k - 1) as f64 * STEP_MM;
@@ -141,7 +149,7 @@ impl Case<'_> {
         let (b, g) = (&self.d.board, self.spec.gap_mm);
         let walls = [(-g, c.1), (b.width_mm + g, c.1), (c.0, -g), (c.0, b.height_mm + g)];
         out.extend(walls.map(|q| neighbour("the wall", q, 0.0)));
-        for o in all.iter().filter(|o| o.part != h.part && o.below == h.below) {
+        for o in all.iter().filter(|o| !std::ptr::eq(**o, h) && o.below == h.below) {
             // Two plungers share the room between them.
             let gap = (o.centre.0 - c.0).hypot(o.centre.1 - c.1);
             out.push(neighbour(&self.d.parts[o.part].path, o.centre, gap / 2.0 - BESIDE_MM / 2.0));

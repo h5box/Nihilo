@@ -2,7 +2,7 @@ mod common;
 
 use common::{Dir, Random, describe, follow, placed, scatter, sentinel, write};
 use nihilo_geom::exact::{circle, rounded_rect};
-use nihilo_ir::{Design, Diags, Layer, Layout};
+use nihilo_ir::{Design, Diags, Layer, Layout, Opening, Polygon};
 use nihilo_mech::{Enclosure, enclosure};
 use std::path::PathBuf;
 
@@ -16,8 +16,9 @@ fn hand_over(dir: PathBuf, d: &Design, l: &Layout, e: &Enclosure) -> PathBuf {
     let s = e.screws;
     about["screws"] = serde_json::json!({ "count": s.count, "thread": s.thread_mm, "length": s.length_mm, "head": head(s.thread_mm) });
     // Plungers stand on the end that touches the button.
-    let below = l.placements.iter().filter(|p| p.layer == Layer::Bottom).map(|p| format!("button-{}", d.parts[p.part].refdes));
-    about["upside_down"] = below.collect();
+    let below: Vec<_> = l.placements.iter().filter(|p| p.layer == Layer::Bottom).map(|p| &d.parts[p.part].refdes).collect();
+    let presses = |name: &str| name.split('-').nth(1).is_some_and(|part| below.iter().any(|b| *b == part));
+    about["upside_down"] = e.plungers.iter().map(|p| p.name.clone()).filter(|n| presses(n)).collect();
     write(&dir, about, &[&e.base, &e.lid].into_iter().chain(&e.plungers).collect::<Vec<_>>());
     dir
 }
@@ -233,6 +234,34 @@ fn a_refusal_says_what_to_do() {
     }
 }
 
+/// A part can have several openings of a kind, and each is in its own place.
+#[test]
+fn every_opening_of_a_part_counts() {
+    let places = "place e at 12mm 12mm; place b at 12mm 36mm; place l at 40mm 12mm; place s at 42mm 36mm";
+    let board = format!("size 70mm x 48mm; corner 2mm; screws \"M2.5\" inset 3.5mm; {places}");
+    let mut d = common::device("e: Sht40; b: Button; l: Led(red); s: Mlt8530", &board, "");
+    for def in &mut d.defs {
+        let second = |o: &Opening| Opening { at_mm: (o.at_mm.0 + 12.0, o.at_mm.1, o.at_mm.2), ..*o };
+        let more: Vec<Opening> = def.body.openings.iter().map(second).collect();
+        def.body.openings.extend(more);
+    }
+    let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+    let e = enclosure(&d, &l).unwrap().unwrap();
+    let outside = e.lid.bounds().unwrap().1[2];
+    let lid: Vec<Polygon> = e.lid.section(outside - 0.5).iter().map(Polygon::from).collect();
+    for p in &l.placements {
+        for o in &d.body(p.part).openings {
+            let all = [Polygon::from(&circle(p.apply((o.at_mm.0, o.at_mm.1)), o.size_mm.0.min(o.size_mm.1) / 2.0))];
+            let open = nihilo_geom::area(&nihilo_geom::subtract(&all, &lid)) / nihilo_geom::area(&all);
+            assert!(open > 0.15, "{:?} of {} at {:?}: {open:.2}", o.kind, d.parts[p.part].path, o.at_mm);
+        }
+    }
+    assert_eq!(e.plungers.iter().map(|p| &*p.name).collect::<Vec<_>>(), ["button-SW1", "button-SW1-2"]);
+    let dir = Dir::new("twice");
+    let found = common::referee("enclosure.py", &[hand_over(dir.0.join("all"), &d, &l, &e)]).unwrap_or_default();
+    assert!(found.iter().all(|f| f["wrong"] == serde_json::json!([])), "{found:#?}");
+}
+
 /// However deep the case is, a screw of a usual length holds its lid, if need be with the
 /// head deeper in the floor. A part beside it can be in the way of that, but the case does
 /// not run into the part.
@@ -253,7 +282,7 @@ fn a_screw_fits_every_depth() {
         };
         let (floor, top) = (e.base.bounds().unwrap().0[2], e.lid.bounds().unwrap().1[2]);
         let is_solid = |x: f64, y: f64, z: f64| {
-            let here: Vec<_> = e.base.section(z).iter().map(nihilo_ir::Polygon::from).collect();
+            let here: Vec<_> = e.base.section(z).iter().map(Polygon::from).collect();
             nihilo_geom::contains(&here, (3.5 + x, 3.5 + y))
         };
         // The head bears on the first plastic above it.
@@ -284,8 +313,8 @@ fn a_plunger_keeps_off_the_screws() {
         let (low, high) = e.plungers[0].bounds().unwrap();
         for i in 0..((high[2] - low[2]) / 0.1) as i32 {
             let z = low[2] + 0.05 + 0.1 * f64::from(i);
-            let around: Vec<_> = e.plungers[0].section(z).iter().map(|a| nihilo_ir::Polygon::from(a)).collect();
-            let case: Vec<_> = half.section(z).iter().map(|a| nihilo_ir::Polygon::from(a)).collect();
+            let around: Vec<_> = e.plungers[0].section(z).iter().map(|a| Polygon::from(a)).collect();
+            let case: Vec<_> = half.section(z).iter().map(|a| Polygon::from(a)).collect();
             let shared = nihilo_geom::area(&nihilo_geom::intersect(&nihilo_geom::grow(&around, 0.09), &case));
             assert!(shared < 1e-3, "{x}{side}: {shared:.3} mm2 at {z:.2}");
         }
