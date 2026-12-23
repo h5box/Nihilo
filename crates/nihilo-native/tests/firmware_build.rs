@@ -1,6 +1,7 @@
 //! From a project to the image that is flashed, and what people get wrong on
 //! the way there.
 mod cpu;
+mod logged;
 
 use nihilo_ir::{BehaviorKind, Design, Diag, Diags, McuInfo, Severity};
 use nihilo_lang::{Project, Registry};
@@ -710,6 +711,33 @@ fn only_what_changes_is_compiled() {
     let other = built(&p);
     assert_eq!(made(&p).difference(&before).count(), 2, "one object and one program");
     assert_ne!(other.sha256, first.sha256);
+}
+
+/// Whoever simulates a device again and again does not wait for a compiler.
+#[test]
+fn nothing_runs_twice() {
+    let test = "nothing_runs_twice";
+    logged::with_logged_clang(
+        test,
+        || cpu::directory("firmware-twice"),
+        |mut clang| {
+            let main = "#include \"board.h\"\nint main(void) { return BOARD_RUP_OHMS; }\n";
+            let mut p = project("firmware-twice-source", &[("fw/main.c", main)]);
+            let first = built(&p);
+            let of_main: Vec<String> = clang.news().into_iter().filter(|n| n.ends_with("main.c")).collect();
+            // As the compiler sees it, and once more with marks on all values.
+            assert_eq!(of_main, ["? main.c", "? main.c", "main.c"]);
+            let again = built(&p);
+            assert_eq!(clang.news(), Vec::<String>::new());
+            assert_eq!((again.elf, again.value_parts), (first.elf, first.value_parts));
+            // A value nobody uses: a look at each file, but nothing to compile.
+            hardware(&mut p, &format!("{CHIP}{}", PARTS.replace("rled: Res(1k)", "rled: Res(2.2k)")));
+            built(&p);
+            let news = clang.news();
+            assert!(!news.is_empty() && news.iter().all(|n| n.starts_with("? ")), "{news:?}");
+            assert_eq!(clang.versions(), 1);
+        },
+    );
 }
 
 /// The directory of a project leaves no trace in what is flashed.

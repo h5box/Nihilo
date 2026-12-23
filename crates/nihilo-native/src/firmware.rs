@@ -18,7 +18,6 @@ use sha2::{Digest, Sha256};
 use sources::Sources;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 #[derive(Clone, Debug)]
 pub struct Firmware {
@@ -100,14 +99,15 @@ impl Job<'_> {
 
         let built = self.compile(&units, &flags)?;
         let objects: Vec<PathBuf> = built.iter().map(|b| b.path.clone()).collect();
-        let elf = self.cc.link(&objects, &self.link_flags(&others.script), "elf");
+        let elf = self.cc.program(&objects, &self.link_flags(&others.script), "elf");
         let elf = elf.map_err(|e| explain::linking(e, self, &units, &objects))?;
-        let mut f = Firmware::read(&elf, self.mcu)?;
+        let mut f = Firmware::read(&elf.path, self.mcu)?;
         if f.image.is_empty() {
             let script = &self.packages.script_file;
             return Err(Diag::error("S010", format!("the linker script `{script}` keeps nothing of the firmware")).into());
         }
         f.warnings = self.warnings(&units, &built, &flags, &origins)?;
+        f.warnings.extend(elf.warnings);
         f.value_parts = self.value_parts(&units, &origins)?;
         Ok(f)
     }
@@ -187,8 +187,12 @@ impl Job<'_> {
         let mut flags = self.flags(origins, true)?;
         flags.retain(|f| f != "-w");
         flags.extend(["-Wdeprecated-pragma", "-Wsystem-headers"].map(String::from));
-        let used = parallel(units, |u| expanded(&u.file, &flags));
-        let used: BTreeSet<String> = used.into_iter().collect::<Result<Vec<_>, Diag>>()?.into_iter().flatten().collect();
+        let said = parallel(units, |u| self.cc.preprocess(&u.file, &flags).map(|p| p.said));
+        // A file that only fails with marked macros may use any of them.
+        let Ok(said) = said.into_iter().collect::<Result<Vec<String>, Diags>>() else {
+            return Ok(self.header.parts(|_| true));
+        };
+        let used: BTreeSet<&str> = said.iter().flat_map(|s| expanded(s)).collect();
         Ok(self.header.parts(|name| used.contains(name)))
     }
 }
@@ -212,15 +216,9 @@ fn target(mcu: &McuInfo) -> Vec<String> {
 
 /// The marked macros of `board.h` that a file expands. clang reports them as
 /// deprecated.
-fn expanded(file: &Path, flags: &[String]) -> Result<BTreeSet<String>, Diag> {
-    let clang = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
-    let mut run = Command::new(&clang);
-    run.args(flags).args(["-fno-color-diagnostics", "-fno-caret-diagnostics", "-E", "-P"]).arg(file);
-    let out = run.output().map_err(|e| Diag::error("T010", format!("cannot run `{clang}`: {e}")))?;
-    let said = String::from_utf8_lossy(&out.stderr);
+fn expanded(said: &str) -> impl Iterator<Item = &str> {
     // fw/main.c:3:28: warning: macro 'BOARD_RTOP_OHMS' has been marked as deprecated: ..
-    let name = |line: &str| Some(line.split_once("warning: macro '")?.1.split_once("' has been marked as deprecated")?.0.to_string());
-    Ok(said.lines().filter_map(name).collect())
+    said.lines().filter_map(|line| Some(line.split_once(": macro '")?.1.split_once("' has been marked as deprecated")?.0))
 }
 
 impl Firmware {

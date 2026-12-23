@@ -2,12 +2,14 @@
 //! directory under the hash of everything that went into it.
 
 use nihilo_ir::{Diag, Diags, Severity, Span};
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::{fs, io, thread};
+use std::time::{Duration, SystemTime};
+use std::{env, fs, io, thread};
 
 /// For everything that runs on this machine. The same on every processor of an
 /// architecture, so that results are the same, too.
@@ -26,6 +28,15 @@ pub struct Built {
     pub warnings: Diags,
 }
 
+/// What the preprocessor makes of a file.
+#[derive(Serialize, Deserialize)]
+pub struct Preprocessed {
+    /// Hash of the text.
+    text: String,
+    /// What clang said meanwhile.
+    pub said: String,
+}
+
 /// What decides whether an object can be used again.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Key {
@@ -39,6 +50,10 @@ pub enum Key {
 /// The first version of clang that knows RV32E.
 const MAJOR: u32 = 18;
 
+const DAY: Duration = Duration::from_secs(24 * 3600);
+/// What nobody has used for so long is thrown away.
+const KEPT: Duration = Duration::from_secs(30 * 24 * 3600);
+
 /// `Ubuntu clang version 18.1.3 (1ubuntu1)` -> 18
 fn major(version: &str) -> Option<u32> {
     let number = version.lines().next()?.split_once("clang version ")?.1;
@@ -48,20 +63,39 @@ fn major(version: &str) -> Option<u32> {
 impl Cc {
     /// Takes `NIHILO_CLANG` or `clang`, and keeps results in `cache`.
     pub fn new(cache: &Path) -> Result<Cc, Diag> {
-        let clang = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
-        let help = "install clang and lld, version 18 or later; NIHILO_CLANG names it if it is called differently";
-        let out = Command::new(&clang).arg("--version").output();
-        let out = out.map_err(|e| Diag::error("T010", format!("cannot run `{clang}`: {e}")).help(help))?;
-        let version = String::from_utf8_lossy(&out.stdout).into_owned();
-        match major(&version) {
-            Some(MAJOR..) => {}
-            Some(old) => return Err(Diag::error("T010", format!("`{clang}` is version {old}")).help(help)),
-            None => return Err(Diag::error("T010", format!("`{clang}` is not clang")).help(help)),
-        }
+        let clang = env::var("NIHILO_CLANG").unwrap_or("clang".into());
         fs::create_dir_all(cache).map_err(|e| failed(cache, e))?;
         // A relative path would stop working when the caller moves on.
         let cache = cache.canonicalize().map_err(|e| failed(cache, e))?;
-        Ok(Cc { clang, version, cache })
+        let mut cc = Cc { clang, version: String::new(), cache };
+        cc.version = cc.known_version()?;
+        Ok(cc)
+    }
+
+    /// The version of clang, asked only once for the same program.
+    fn known_version(&self) -> Result<String, Diag> {
+        let Some(identity) = identity(&self.clang) else { return self.ask_version() };
+        let note = self.cache.join(format!("{}.version", hash([identity.as_bytes()])));
+        if let Ok(version) = fs::read_to_string(&note) {
+            used(&note);
+            return Ok(version);
+        }
+        let version = self.ask_version()?;
+        self.write(&note, version.as_bytes())?;
+        Ok(version)
+    }
+
+    fn ask_version(&self) -> Result<String, Diag> {
+        let clang = &self.clang;
+        let help = "install clang and lld, version 18 or later; NIHILO_CLANG names it if it is called differently";
+        let out = Command::new(clang).arg("--version").output();
+        let out = out.map_err(|e| Diag::error("T010", format!("cannot run `{clang}`: {e}")).help(help))?;
+        let version = String::from_utf8_lossy(&out.stdout).into_owned();
+        match major(&version) {
+            Some(MAJOR..) => Ok(version),
+            Some(old) => Err(Diag::error("T010", format!("`{clang}` is version {old}")).help(help)),
+            None => Err(Diag::error("T010", format!("`{clang}` is not clang")).help(help)),
+        }
     }
 
     /// A directory that holds exactly these files, named after their content.
@@ -78,29 +112,50 @@ impl Cc {
             }
             self.keep(&new, &dir)?;
         }
+        used(&dir);
         Ok(dir)
     }
 
     /// Compiles one C file.
     pub fn object<S: AsRef<OsStr>>(&self, file: &Path, flags: &[S], key: Key) -> Result<Built, Diags> {
-        let arguments = flags.iter().map(|f| f.as_ref().as_encoded_bytes());
-        let mut parts: Vec<&[u8]> = vec![self.version.as_bytes(), file.as_os_str().as_encoded_bytes()];
-        parts.extend(arguments);
-        let text;
-        if key == Key::Text {
-            let out = self.run(&with(flags, &["-E".as_ref(), "-P".as_ref(), file.as_os_str()]))?;
-            if !out.status.success() {
-                return Err(self.complaints(&out.stderr, file));
+        let key = match key {
+            Key::Path => self.key(file, flags),
+            Key::Text => {
+                let text = self.preprocess(file, flags)?.text;
+                // Where the file and its directories lie does not matter then.
+                let flags = flags.iter().map(bytes).filter(|f| !f.starts_with(b"-I"));
+                let name = file.file_name().unwrap_or_default().as_encoded_bytes();
+                hash([self.version.as_bytes(), name, text.as_bytes()].into_iter().chain(flags))
             }
-            text = out.stdout;
-            // Where the file and its directories lie does not matter then.
-            let moves = |f: &[u8]| f.starts_with(b"-I");
-            parts.retain(|p| !moves(p) && *p != file.as_os_str().as_encoded_bytes());
-            parts.push(file.file_name().unwrap_or_default().as_encoded_bytes());
-            parts.push(&text);
-        }
-        let goal = self.cache.join(format!("{}.o", hash(parts)));
+        };
+        let goal = self.cache.join(format!("{key}.o"));
         self.make(&goal, file, with(flags, &["-c".as_ref(), file.as_os_str()]))
+    }
+
+    /// Runs the preprocessor alone. Never twice where all the file can include lies
+    /// in a [`Cc::directory`], whose name changes with its content.
+    pub fn preprocess<S: AsRef<OsStr>>(&self, file: &Path, flags: &[S]) -> Result<Preprocessed, Diags> {
+        let directories = flags.iter().filter_map(|f| f.as_ref().to_str()?.strip_prefix("-I"));
+        let fixed = directories.map(Path::new).chain([file]).all(|p| p.starts_with(&self.cache));
+        let note = self.cache.join(format!("{}.text", self.key(file, flags)));
+        if fixed && let Some(known) = fs::read(&note).ok().and_then(|text| serde_json::from_slice(&text).ok()) {
+            used(&note);
+            return Ok(known);
+        }
+        let out = self.run(&with(flags, &["-E".as_ref(), "-P".as_ref(), file.as_os_str()]))?;
+        if !out.status.success() {
+            return Err(self.complaints(&out.stderr, file));
+        }
+        let made = Preprocessed { text: hash([&out.stdout[..]]), said: String::from_utf8_lossy(&out.stderr).into_owned() };
+        if fixed {
+            self.write(&note, &serde_json::to_vec(&made).expect("text can be written"))?;
+        }
+        Ok(made)
+    }
+
+    /// Path and flags.
+    fn key<S: AsRef<OsStr>>(&self, file: &Path, flags: &[S]) -> String {
+        hash([self.version.as_bytes(), file.as_os_str().as_encoded_bytes()].into_iter().chain(flags.iter().map(bytes)))
     }
 
     /// Several files at a time, as many as there are processors.
@@ -119,17 +174,37 @@ impl Cc {
 
     /// Links objects, `flags` in front. The result is named after what goes in.
     pub fn link<S: AsRef<OsStr>>(&self, objects: &[PathBuf], flags: &[S], extension: &str) -> Result<PathBuf, Diags> {
-        let names = objects.iter().map(|o| o.as_os_str().as_encoded_bytes());
-        let arguments = flags.iter().map(|f| f.as_ref().as_encoded_bytes());
-        let goal = self.cache.join(hash([self.version.as_bytes()].into_iter().chain(arguments).chain(names))).with_extension(extension);
+        self.program(objects, flags, extension).map(|b| b.path)
+    }
+
+    /// The same with the linker's warnings.
+    pub fn program<S: AsRef<OsStr>>(&self, objects: &[PathBuf], flags: &[S], extension: &str) -> Result<Built, Diags> {
+        let names = objects.iter().map(bytes);
+        let key = hash([self.version.as_bytes()].into_iter().chain(flags.iter().map(bytes)).chain(names));
+        let goal = self.cache.join(key).with_extension(extension);
         let objects: Vec<&OsStr> = objects.iter().map(|o| o.as_os_str()).collect();
-        self.make(&goal, Path::new("linker"), with(flags, &objects)).map(|b| b.path)
+        self.make(&goal, Path::new("linker"), with(flags, &objects))
+    }
+
+    /// Throws away what nobody has used for a month, and looks for it once a day.
+    pub fn tidy(&self) {
+        let mark = self.cache.join("tidied");
+        if age(&mark).is_some_and(|a| a < DAY) || fs::write(&mark, "").is_err() {
+            return;
+        }
+        let paths = fs::read_dir(&self.cache).into_iter().flatten().flatten().map(|e| e.path());
+        for old in paths.filter(|p| made_here(p) && age(p).is_some_and(|a| a > KEPT)) {
+            let _ = if old.is_dir() { fs::remove_dir_all(&old) } else { fs::remove_file(&old) };
+        }
     }
 
     /// Runs clang with an output file, unless that is there already.
     fn make(&self, goal: &Path, about: &Path, args: Vec<&OsStr>) -> Result<Built, Diags> {
         let log = goal.with_extension("log");
-        if !goal.is_file() {
+        if goal.is_file() && log.is_file() {
+            used(goal);
+            used(&log);
+        } else {
             let new = self.scratch(&goal.file_name().unwrap_or_default().to_string_lossy());
             let out = self.run(&with(&args, &["-o".as_ref(), new.as_os_str()]))?;
             let said = self.complaints(&out.stderr, about);
@@ -138,9 +213,7 @@ impl Cc {
                 return Err(said);
             }
             // The log first: whoever sees the object can rely on it.
-            let text = serde_json::to_vec(&said).expect("diagnostics can be written");
-            fs::write(new.with_extension("log.new"), text).map_err(|e| failed(&log, e))?;
-            self.keep(&new.with_extension("log.new"), &log)?;
+            self.write(&log, &serde_json::to_vec(&said).expect("diagnostics can be written"))?;
             self.keep(&new, goal)?;
         }
         let said = fs::read(&log).map_err(|e| failed(&log, e))?;
@@ -163,7 +236,7 @@ impl Cc {
             if let (Some(user), Some(last)) = (line.strip_prefix(">>> referenced by "), diags.0.last_mut()) {
                 last.help.get_or_insert_with(|| format!("used in {user}"));
             }
-            if line.starts_with("clang: error: linker command failed") && !diags.0.is_empty() {
+            if line.starts_with("clang: error: ") && line.contains(" command failed ") && !diags.0.is_empty() {
                 continue;
             }
             // fw/main.c:12:5: error: expected ';'
@@ -197,6 +270,13 @@ impl Cc {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         self.cache.join(format!("new-{}-{}-{name}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)))
     }
+
+    fn write(&self, goal: &Path, bytes: &[u8]) -> Result<(), Diag> {
+        let new = self.scratch(&goal.file_name().unwrap_or_default().to_string_lossy());
+        fs::write(&new, bytes).map_err(|e| failed(goal, e))?;
+        self.keep(&new, goal)
+    }
+
     fn keep(&self, new: &Path, goal: &Path) -> Result<(), Diag> {
         match fs::rename(new, goal) {
             // Somebody else was faster, with the same content.
@@ -208,6 +288,43 @@ impl Cc {
 
 fn with<'a, S: AsRef<OsStr>>(flags: &'a [S], more: &[&'a OsStr]) -> Vec<&'a OsStr> {
     flags.iter().map(AsRef::as_ref).chain(more.iter().copied()).collect()
+}
+
+fn bytes<S: AsRef<OsStr>>(s: &S) -> &[u8] {
+    s.as_ref().as_encoded_bytes()
+}
+
+/// What tells one program from another, or from itself before an update.
+fn identity(program: &str) -> Option<String> {
+    let named = Path::new(program);
+    let places: Vec<PathBuf> = match named.components().count() {
+        1 => env::split_paths(&env::var_os("PATH")?).map(|dir| dir.join(named)).collect(),
+        _ => vec![named.to_path_buf()],
+    };
+    let path = places.iter().find(|p| p.is_file())?.canonicalize().ok()?;
+    let about = fs::metadata(&path).ok()?;
+    Some(format!("{} {} {:?}", path.display(), about.len(), about.modified().ok()?))
+}
+
+/// Since the last change, or the last use of something in the cache.
+fn age(path: &Path) -> Option<Duration> {
+    fs::metadata(path).ok()?.modified().ok()?.elapsed().ok()
+}
+
+/// Notes the day of the last use.
+fn used(path: &Path) {
+    if age(path).is_some_and(|a| a > DAY) {
+        let _ = fs::File::open(path).and_then(|f| f.set_modified(SystemTime::now()));
+    }
+}
+
+/// Whether [`Cc`] gave something its name. Whoever names a directory for the cache
+/// may have other things in it.
+fn made_here(path: &Path) -> bool {
+    let Some(name) = path.file_name().and_then(OsStr::to_str) else { return false };
+    let stem = name.split('.').next().unwrap_or_default();
+    let hashed = [16, 64].contains(&stem.len()) && stem.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+    hashed || name.starts_with("new-")
 }
 
 fn failed(path: &Path, e: io::Error) -> Diag {
@@ -248,7 +365,42 @@ pub fn parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Ve
 
 #[cfg(test)]
 mod tests {
-    use super::major;
+    use super::{Cc, DAY, KEPT, age, major};
+    use std::fs::{self, File};
+    use std::path::Path;
+    use std::time::{Duration, SystemTime};
+
+    /// Old things go, unless somebody used them lately or put them there himself.
+    #[test]
+    fn a_tidy_cache() {
+        let dir = std::env::temp_dir().join(format!("nihilo-tidy-{}", std::process::id()));
+        let cc = Cc::new(&dir).unwrap();
+        let aged = |path: &Path, by: Duration| File::open(path).unwrap().set_modified(SystemTime::now() - by).unwrap();
+        let long = KEPT + DAY;
+        let kept = cc.directory([("kept.c", "int kept;\n")]).unwrap();
+        let object = cc.object(&kept.join("kept.c"), &["-O2"], super::Key::Path).unwrap().path;
+        let gone = cc.directory([("gone.c", "int gone;\n")]).unwrap();
+        fs::write(dir.join("notes.txt"), "mine").unwrap();
+        for path in [&kept, &object, &object.with_extension("log"), &gone, &dir.join("notes.txt")] {
+            aged(path, long);
+        }
+        // Used once more after all this time.
+        cc.directory([("kept.c", "int kept;\n")]).unwrap();
+        cc.object(&kept.join("kept.c"), &["-O2"], super::Key::Path).unwrap();
+        assert!(age(&object).unwrap() < DAY);
+        cc.tidy();
+        assert_eq!([&kept, &object, &object.with_extension("log"), &gone].map(|p| p.exists()), [true, true, true, false]);
+        assert!(dir.join("notes.txt").exists());
+
+        // The next look comes a day later.
+        aged(&kept, long);
+        cc.tidy();
+        assert!(kept.exists());
+        aged(&dir.join("tidied"), DAY * 2);
+        cc.tidy();
+        assert!(!kept.exists() && object.exists());
+        fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn versions() {

@@ -23,13 +23,19 @@
  *  - Interrupts are taken where the core stands when the model finds them, at
  *    most one block late: at such an instruction or at the start of a block.
  *
+ *  - Where a run may stop depends on the way through the program alone, never on
+ *    how the run is cut into pieces. Translated and interpreted code look at
+ *    `budget` in the same places, also after a return into the middle of a block.
+ *
  * Who may touch the registers. pc, x[], asleep and the RAM are up to date in,
  * and may be changed by, power, wake, edge, stimulus and _event: run() writes
  * them back before _event and before it returns, and loads them again after
  * _event. Inside _read, _write and _csr they are not up to date: a reset, trap or
  * interrupt that arises there is remembered and carried out in a wake asked for
  * with nh_wake_at(p, nh_now(p)), which comes before the next instruction that
- * anyone else can notice.
+ * anyone else can notice. A register that _csr does not know can therefore not
+ * trap; the model says nh_fault(). wake, edge and stimulus are never called while
+ * _read, _write or _csr runs.
  */
 #ifndef NH_CPU_H
 #define NH_CPU_H
@@ -53,8 +59,10 @@ typedef struct nh_cpu {
 
     /* Within one run(). The runtime sets them to UINT32_MAX and 0 before and
      * collects them afterwards, so they outlive a loss of supply. */
-    uint32_t sp_min;  /* lowest value written to x[2] */
-    uint32_t retired; /* instructions */
+    uint32_t sp_min;  /* lowest value written to x[2], except by lui and auipc,
+                         which make half an address */
+    uint32_t retired; /* instructions, without those that raised an event other
+                         than WFI and MRET */
 } nh_cpu;
 
 /* Costs in cycles, the same for translated and interpreted code:
@@ -62,7 +70,15 @@ typedef struct nh_cpu {
  *   1  every instruction
  * + 1  a load or store
  * + 2  a taken branch, jal, jalr, mret
- * + wait  each 4-byte instruction and each taken jump, unless it runs from RAM */
+ * + wait  each 4-byte instruction and each taken jump, unless it runs from RAM
+ *
+ * An instruction that calls the SoC model pays them after the call, with the wait
+ * states that are in force then. One that raises ECALL, EBREAK, ILLEGAL or a
+ * MISALIGNED counts as one without access and jump, a BAD_FETCH as one of 2
+ * bytes, or as the jump that stands at pc without its access and jump. */
+
+/* With more, a block of translated code would take more than 64 cycles. */
+#define NH_WAIT_MAX 3
 
 typedef enum { NH_CSR_WRITE, NH_CSR_SET, NH_CSR_CLEAR } nh_csr_op;
 
@@ -74,7 +90,10 @@ typedef enum {
     NH_CPU_ILLEGAL,          /* arg: the instruction */
     NH_CPU_LOAD_MISALIGNED,  /* arg: the address */
     NH_CPU_STORE_MISALIGNED, /* arg: the address */
-    NH_CPU_BAD_FETCH,        /* arg: the address */
+    /* Nothing can be executed at the address in arg, and pc is there. Only a jump
+     * to an address that is no multiple of 4, on a chip without compressed
+     * instructions, stands itself at pc and has written no register. */
+    NH_CPU_BAD_FETCH,
 } nh_cpu_event;
 
 /* Implemented by the SoC model, called by translated code:
@@ -107,8 +126,9 @@ typedef struct nh_firmware {
     uint32_t flash_base, flash_size;
     uint32_t ram_base, ram_size;
     uint32_t stack_limit; /* end of .data and .bss, whichever is higher. When
-                             x[2] goes below it, within the RAM, the runtime
-                             reports the fault "the stack reaches static data" */
+                             x[2] goes below it, in the RAM or less than 64 KiB
+                             below, the runtime reports the fault "the stack
+                             reaches static data" */
     /* Executes until the budget is used up or the core sleeps. */
     void (*run)(nh_part *p, void *state);
 } nh_firmware;
@@ -120,8 +140,8 @@ extern const nh_firmware nh_image;
  * nh_firmware_of() is NULL for a chip nobody has programmed. */
 const nh_firmware *nh_firmware_of(const nh_part *p);
 
-/* The only way to change the clock or the number of wait states. nh_now() does
- * not move. Has to be called once in power(). */
+/* The only way to change the clock or the number of wait states, which is at
+ * most NH_WAIT_MAX. nh_now() does not move. Has to be called once in power(). */
 void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait);
 
 /* Ends sleep. The core goes on at cpu->pc, `delay` after now or after the point

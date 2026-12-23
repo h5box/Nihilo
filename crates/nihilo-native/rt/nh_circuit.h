@@ -92,7 +92,8 @@ double nh_circuit_ambient_now(const nh_circuit *c, nh_time t);
 
 typedef struct nh_net_stats {
     double min, max, volt_seconds, last;
-    double settled_at; /* seconds, NAN: never */
+    double settled_at; /* seconds since time 0, whenever the last reset was; NAN:
+                          never */
     double settled_min, settled_max;
     double lowest_high, highest_low; /* NAN: no such level seen */
     double rise, fall;               /* slowest 30-70 %, seconds; 0: none */
@@ -124,13 +125,15 @@ void nh_circuit_stats(const nh_circuit *c, nh_time t, nh_net_stats *nets, nh_pin
 #define NH_WINDOWS 64
 void nh_circuit_open(nh_circuit *c, nh_time t, int slot, int net);
 void nh_circuit_close(nh_circuit *c, nh_time t, int slot, double *min, double *max);
-/* Running totals at t: charge through a part, transitions of a net. */
+/* Running totals since the start: charge through a part up to t, transitions of a
+ * net up to the last change or advance. A reset does not touch them. */
 double nh_circuit_coulombs(const nh_circuit *c, nh_time t, int part);
 void nh_circuit_count(const nh_circuit *c, int net, double *rises, double *falls);
 
 /* Voltage curves. For each traced net the circuit calls nh_trace(), which the
  * scheduler implements, often enough that straight lines between the points
- * stay within 1 % of the swing or 1 mV. */
+ * stay within 1 % of the swing or 1 mV. Points come in the order of their times,
+ * none after the last advance or change. */
 void nh_circuit_trace(nh_circuit *c, nh_time t, int net, bool on);
 void nh_trace(nh_circuit *c, int net, nh_time t, double volts);
 
