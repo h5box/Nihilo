@@ -1,0 +1,186 @@
+use crate::{Point, Rect, cross, point_segment, segments, sub};
+use nihilo_ir::sin_cos_deg;
+use std::f64::consts::{PI, TAU};
+
+/// A point, a segment or a convex polygon, grown by a radius. Every pad, track,
+/// via and drill is one of these, which makes the gaps between them exact.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Shape {
+    /// Counter-clockwise, without repeated points.
+    core: Vec<Point>,
+    radius: f64,
+}
+
+impl Shape {
+    pub fn disc(centre: Point, diameter: f64) -> Shape {
+        Shape { core: vec![centre], radius: diameter / 2.0 }
+    }
+
+    /// A line with round ends.
+    pub fn stroke(from: Point, to: Point, width: f64) -> Shape {
+        let core = if from == to { vec![from] } else { vec![from, to] };
+        Shape { core, radius: width / 2.0 }
+    }
+
+    /// A rectangle turned counter-clockwise by `rot_deg`, its corners rounded by
+    /// `corner`. With the largest possible `corner` it is a slot or a disc.
+    pub fn rect(centre: Point, size: (f64, f64), rot_deg: f64, corner: f64) -> Shape {
+        let corner = corner.min(size.0 / 2.0).min(size.1 / 2.0).max(0.0);
+        let (x, y) = (size.0 / 2.0 - corner, size.1 / 2.0 - corner);
+        let (s, c) = sin_cos_deg(rot_deg);
+        let mut core = Vec::with_capacity(4);
+        for (px, py) in [(-x, -y), (x, -y), (x, y), (-x, y)] {
+            let p = (centre.0 + c * px - s * py, centre.1 + s * px + c * py);
+            if !core.contains(&p) {
+                core.push(p);
+            }
+        }
+        Shape { core, radius: corner }
+    }
+
+    pub fn grown(&self, by: f64) -> Shape {
+        Shape { core: self.core.clone(), radius: self.radius + by }
+    }
+
+    pub fn bounds(&self) -> Rect {
+        Rect::around(self.core.iter().copied()).expect("a shape has at least one point").grown(self.radius)
+    }
+
+    fn edges(&self) -> impl Iterator<Item = (Point, Point)> + '_ {
+        // One point is an edge of no length; two points have one edge, not two.
+        let n = self.core.len();
+        (0..if n == 2 { 1 } else { n }).map(move |i| (self.core[i], self.core[(i + 1) % n]))
+    }
+
+    fn core_contains(&self, p: Point) -> bool {
+        self.core.len() > 2 && self.edges().all(|(a, b)| cross(sub(b, a), sub(p, a)) >= 0.0)
+    }
+
+    /// Gap between the shape and a point, 0 inside.
+    pub fn distance_to(&self, p: Point) -> f64 {
+        self.distance(&Shape { core: vec![p], radius: 0.0 })
+    }
+
+    /// Gap between the shape and the segment `a`-`b`.
+    pub fn distance_to_segment(&self, a: Point, b: Point) -> f64 {
+        self.distance(&Shape::stroke(a, b, 0.0))
+    }
+
+    /// Gap between two shapes, 0 where they touch or overlap.
+    pub fn distance(&self, other: &Shape) -> f64 {
+        if self.core_contains(other.core[0]) || other.core_contains(self.core[0]) {
+            return 0.0;
+        }
+        let mut d = f64::INFINITY;
+        for (a, b) in self.edges() {
+            for (c, e) in other.edges() {
+                let gap = if a == b { point_segment(a, c, e) } else { segments(a, b, c, e) };
+                d = d.min(gap);
+            }
+        }
+        (d - self.radius - other.radius).max(0.0)
+    }
+
+    /// A polygon that covers the shape and is nowhere more than `error` larger.
+    pub fn polygon(&self, error: f64) -> Vec<Point> {
+        let n = self.core.len();
+        if self.radius <= 0.0 {
+            return self.core.clone();
+        }
+        // Direction in which the outside of the edge a-b lies.
+        let outward = |a: Point, b: Point| (-(b.0 - a.0)).atan2(b.1 - a.1);
+        let mut out = Vec::new();
+        for i in 0..n {
+            let (before, p, after) = (self.core[(i + n - 1) % n], self.core[i], self.core[(i + 1) % n]);
+            let (start, sweep) = match n {
+                1 => (0.0, TAU),
+                2 => (outward(before, p), PI),
+                _ => (outward(before, p), (outward(p, after) - outward(before, p)).rem_euclid(TAU)),
+            };
+            // The arc is replaced by tangents, whose corners lie outside it.
+            let widest = 2.0 * (self.radius / (self.radius + error)).acos();
+            let steps = (sweep / widest).ceil().max(1.0);
+            let half = sweep / steps / 2.0;
+            let far = self.radius / half.cos();
+            for k in 0..steps as usize {
+                let (s, c) = (start + (2 * k + 1) as f64 * half).sin_cos();
+                out.push((p.0 + far * c, p.1 + far * s));
+            }
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::random::Random;
+
+    fn some_shape(r: &mut Random) -> Shape {
+        let p = (r.within(-3.0, 3.0), r.within(-3.0, 3.0));
+        match r.below(3) {
+            0 => Shape::disc(p, r.within(0.1, 2.0)),
+            1 => Shape::stroke(p, (p.0 + r.within(-2.0, 2.0), p.1 + r.within(-2.0, 2.0)), r.within(0.1, 1.0)),
+            _ => {
+                let size = (r.within(0.2, 3.0), r.within(0.2, 3.0));
+                Shape::rect(p, size, r.within(0.0, 360.0), r.within(0.0, 0.8))
+            }
+        }
+    }
+
+    #[test]
+    fn known_gaps() {
+        let pad = Shape::rect((0.0, 0.0), (2.0, 1.0), 0.0, 0.0);
+        assert_eq!(pad.distance(&Shape::rect((3.0, 0.0), (2.0, 1.0), 0.0, 0.0)), 1.0);
+        assert_eq!(pad.distance(&Shape::disc((0.0, 2.0), 1.0)), 1.0);
+        assert_eq!(pad.distance(&Shape::disc((0.0, 0.0), 0.1)), 0.0);
+        assert_eq!(Shape::disc((0.0, 0.0), 4.0).distance(&pad), 0.0);
+        let slot = Shape::rect((0.0, 0.0), (3.0, 1.0), 90.0, 9.0);
+        assert_eq!(slot.distance_to((0.0, 2.5)), 1.0);
+        assert_eq!(slot.distance_to((1.5, 0.0)), 1.0);
+        // Two strokes crossing far from their ends.
+        let across = Shape::stroke((-5.0, 0.0), (5.0, 0.0), 0.2);
+        assert_eq!(across.distance(&Shape::stroke((0.0, -5.0), (0.0, 5.0), 0.2)), 0.0);
+        assert_eq!(slot.bounds(), Rect { min: (-0.5, -1.5), max: (0.5, 1.5) });
+    }
+
+    /// The gap is what a search over both outlines finds.
+    #[test]
+    fn gaps_agree_with_a_search() {
+        let mut r = Random::new(7);
+        for _ in 0..300 {
+            let (a, b) = (some_shape(&mut r), some_shape(&mut r));
+            let d = a.distance(&b);
+            assert!((d - b.distance(&a)).abs() < 1e-12);
+            let (pa, pb) = (a.polygon(1e-4), b.polygon(1e-4));
+            let sides = |p: &[Point]| -> Vec<(Point, Point)> { (0..p.len()).map(|i| (p[i], p[(i + 1) % p.len()])).collect() };
+            let mut found = f64::INFINITY;
+            for (p, q) in sides(&pa) {
+                for (s, t) in sides(&pb) {
+                    found = found.min(segments(p, q, s, t));
+                }
+            }
+            if a.distance_to(pb[0]) == 0.0 || b.distance_to(pa[0]) == 0.0 {
+                found = 0.0;
+            }
+            assert!(found <= d + 1e-9 && found >= d - 2.1e-4, "{a:?} {b:?}: {d} but {found}");
+        }
+    }
+
+    #[test]
+    fn polygons_cover_their_shape() {
+        let mut r = Random::new(11);
+        for _ in 0..200 {
+            let s = some_shape(&mut r);
+            let p = s.polygon(0.01);
+            for i in 0..p.len() {
+                let (a, b) = (p[i], p[(i + 1) % p.len()]);
+                // Convex, counter-clockwise, corners outside, sides touching.
+                assert!(cross(sub(b, a), sub(p[(i + 2) % p.len()], b)) > -1e-12);
+                let corner = s.distance_to(a);
+                assert!(corner <= 0.01 + 1e-9, "{corner}");
+                assert!(s.distance_to_segment(a, b) < 1e-9);
+            }
+        }
+    }
+}

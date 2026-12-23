@@ -16,14 +16,15 @@ behaves like the finished device, and the files a factory needs to build it.
 | crate | job | may depend on |
 |---|---|---|
 | `nihilo-ir` | types every stage shares: `Design`, `Layout`, `Diag`, reports | nothing |
+| `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
 | `nihilo-check` | static laws, milliseconds | ir |
-| `nihilo-fab` | placement, routing, design rules, factory files | ir |
-| `nihilo-mech` | enclosure and jig solids, STEP and STL | ir |
-| `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir |
+| `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
+| `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
+| `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
 | `nihilo-lab` | whatever needs many simulations: evolve, redteam, test plan and its coverage | ir, lang, native, check |
-| `nihilo-decompile` | factory data or scans → source | ir, lang |
+| `nihilo-decompile` | factory data or scans → source | ir, geom, lang |
 | `nihilo` | the CLI, the MCP server, the viewer, order packages, `init` | all |
 
 `registry/` holds the standard packages. It is compiled into the binary.

@@ -10,6 +10,7 @@ publish = false
 
 [workspace.dependencies]
 nihilo-ir = { path = "crates/nihilo-ir" }
+nihilo-geom = { path = "crates/nihilo-geom" }
 nihilo-lang = { path = "crates/nihilo-lang" }
 nihilo-check = { path = "crates/nihilo-check" }
 nihilo-native = { path = "crates/nihilo-native" }

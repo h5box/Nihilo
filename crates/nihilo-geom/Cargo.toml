@@ -1,0 +1,15 @@
+[package]
+name = "nihilo-geom"
+description = "Plane geometry for copper, board and plastic"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+nihilo-ir.workspace = true
+i_overlay = "9.4"
+i_triangle = "0.53"
+
+[lints]
+workspace = true

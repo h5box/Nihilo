@@ -79,6 +79,12 @@ pub struct Polygon {
     pub holes: Vec<Vec<(f64, f64)>>,
 }
 
+impl From<Vec<(f64, f64)>> for Polygon {
+    fn from(outer: Vec<(f64, f64)>) -> Polygon {
+        Polygon { outer, holes: Vec::new() }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Unrouted {
     pub net: NetId,
