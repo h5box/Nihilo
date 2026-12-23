@@ -171,7 +171,10 @@ static int64_t cost(const nh_cpu *c, uint64_t place) {
 
 NH_RARE int64_t nh_image_undo(nh_cpu *c, int64_t left, uint64_t place) {
     c->pc = (uint32_t)place;
-    return left + cost(c, place) * NH_CYCLE - instructions(place);
+    /* Not from `left`: after a call of the SoC model it may count fewer, and
+     * would borrow a cycle. */
+    c->retired -= instructions(place);
+    return left + cost(c, place) * NH_CYCLE;
 }
 
 /* Brings c->budget up to date for a call. False if it is used up, or if the

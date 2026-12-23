@@ -547,7 +547,7 @@ impl Writer {
     fn failure(&mut self) {
         let [t, u] = self.scratch();
         self.cost += 40 * self.times;
-        match self.r.below(8) {
+        match self.r.below(9) {
             0 => self.put("wfi"),
             1 => self.put("ebreak"),
             2 => self.put("ecall"),
@@ -558,6 +558,20 @@ impl Writer {
                 self.put(&format!("la {t}, window + {at}"));
                 let op = *self.r.pick(&["lw {u}, 1({t})", "lh {u}, 3({t})", "sw {r}, 2({t})", "sh {r}, 1({t})"]);
                 self.put(&op.replace("{u}", &u).replace("{t}", &t).replace("{r}", &r));
+            }
+            7 => {
+                // Over the end of the RAM through the stack pointer, after the chip had
+                // its say: a jump, so that a block begins here and has no other access
+                // to the stack before.
+                let start = self.label();
+                self.put(&format!("li {t}, 0x40000008"));
+                self.put(&format!("j {start}"));
+                self.mark(&start);
+                self.put(&format!("sw {u}, 0({t})"));
+                let base = if self.framed && self.chance(2) { "s0" } else { "sp" };
+                let op = *self.r.pick(&["lw", "lhu", "lb"]);
+                let far = 2044 - 4 * self.between(0, 100);
+                self.put(&format!("{op} {u}, {far}({base})"));
             }
             _ => {
                 let back = self.label();

@@ -39,10 +39,12 @@ fn single_instructions() {
     }
 }
 
+/// `ISAS="rv32i rv32im"` takes some of them.
 #[test]
 #[ignore = "takes a long time"]
 fn campaign() {
-    for isa in ["rv32ec", "rv32imc", "rv32emc", "rv32ic", "rv32i", "rv32im", "rv32e", "rv32em"] {
+    let all = "rv32ec rv32imc rv32emc rv32ic rv32i rv32im rv32e rv32em";
+    for isa in std::env::var("ISAS").unwrap_or(all.into()).split(' ') {
         torture(isa, 1_000_000, 900);
     }
 }
