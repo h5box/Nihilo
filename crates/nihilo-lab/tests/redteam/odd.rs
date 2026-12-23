@@ -229,6 +229,40 @@ fn a_device_that_judges_what_it_measures() {
     assert!(r.attacks.iter().all(|a| a.verdict == Verdict::Unharmed && a.findings.is_empty()), "{}", tell(&[&r.attacks[0], &r.attacks[1]]));
 }
 
+/// The usual scenario never hears it cry in the heat. Another one makes it hot and expects
+/// something else of it, which is enough to see that it cries on purpose. An error at the
+/// end of the range stays one.
+#[test]
+fn a_scenario_shows_what_the_weather_does() {
+    const HOT: &[(&str, &str)] = &[(
+        "    expect term never \"ERR\"\n    expect pulses status 1..1\n}",
+        "    expect term never \"ERR\"\n    expect term never \"hot\"\n    expect pulses status 1..1\n}
+
+scenario heat for 700ms {
+    at 0s set env.temperature 50C
+    expect term \"T=50.0\" by 600ms
+}",
+    )];
+    let at_the_end = |changes, defines| Case { hardware: HEALTHY, changes, defines }.attacked(&["stimulus env.temperature at 125C"]);
+    let r = at_the_end(HOT, &["JUDGES_THE_WEATHER"]);
+    assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+    let r = at_the_end(HOT, &["HAS_NO_WORD_FOR_HOT"]);
+    let f = &r.attacks[0].findings[0];
+    let told = f.help.as_ref().is_some_and(|h| h.contains("write a scenario that sets `env.temperature` so far"));
+    assert!(f.code == "R005" && f.message.contains("ERR") && told, "{}", tell(&[&r.attacks[0]]));
+}
+
+/// Every piece of the device differs from the usual one, and one of them is enough.
+#[test]
+fn the_piece_to_blame_is_named() {
+    let corner = "tolerance resistors high capacitors high chips high supply high";
+    let r = Case { hardware: HEALTHY, changes: &[], defines: &["TIGHT_WATCHDOG"] }.attacked(&[corner]);
+    let f = r.attacks[0].findings.iter().find(|f| f.code == "R005").unwrap();
+    let help = f.help.as_deref().unwrap_or_default();
+    assert!(help.starts_with("`mcu.slow-clock` at 150kHz is enough for this (low-speed oscillator"), "{help}");
+    assert_eq!(f.data["enough"], serde_json::json!(["`mcu.slow-clock` at 150kHz"]));
+}
+
 /// The sweep takes longer than the scenario, which must not put the air back meanwhile.
 #[test]
 fn a_sweep_reaches_the_end() {

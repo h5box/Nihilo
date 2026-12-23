@@ -1,7 +1,7 @@
 //! Devices in every state an attack may find them in, and the judgement of one
 //! attack on them.
 
-use super::acts::{Act, acts};
+use super::acts::{Act, acts, reach};
 use super::attack::{Attack, Cause, During, Move, Start, volts};
 use super::bench::{Bench, Run};
 use super::device::{Feed, rails};
@@ -164,21 +164,38 @@ impl<'a> Stand<'a> {
         Ok(proofs)
     }
 
-    /// Finds out which promises of the usual scenario hang on what it does to these
-    /// parts: those that are broken when it does nothing to them.
+    /// Finds out which promises of the usual scenario hang on what happens to these
+    /// parts: those that are broken when nothing happens to them. Where a part measures
+    /// something, also those that are broken when that stays as some scenario sets it: a
+    /// display that comes on with the light is no failure in the brightest one.
     pub fn learn_calm(&mut self, parts: BTreeSet<PartId>, w: &mut Watch) -> Result<(), Diags> {
         let d = &self.bench.d;
-        let mut calm: Vec<(PartId, Proof)> = parts.into_iter().filter_map(|part| Some((part, self.proof.without(part)?))).collect();
-        let runs: Vec<(usize, Start)> = (0..calm.len()).flat_map(|i| [(i, Start::Starting(0.0)), (i, Start::Working(0.0))]).collect();
-        let play = |(i, start): &(usize, Start)| {
+        let (mut calm, mut runs) = (Vec::new(), Vec::new());
+        for part in parts {
+            let quiet = self.proof.without(part);
+            let measures = d.def(part).class == PartClass::Sensor;
+            let turned = if measures { reach(&self.acts, part) } else { Vec::new() };
+            let states = quiet.iter().map(|_| None).chain(turned.into_iter().map(Some));
+            runs.extend(states.flat_map(|m| [Start::Starting(0.0), Start::Working(0.0)].map(|start| (calm.len(), start, m.clone()))));
+            calm.push((part, quiet.unwrap_or_else(|| self.proof.clone())));
+        }
+        let play = |(i, start, turned): &(usize, Start, Option<Move>)| {
             let p = &calm[*i].1;
-            self.from(*start, Fidelity::Fast, |run| Ok(p.kept(d, &p.run(d, run, &[])?)))
+            let turned: Vec<(f64, Move)> = turned.iter().map(|m| (0.0, m.clone())).collect();
+            self.from(*start, Fidelity::Fast, |run| {
+                run.play(run.s.now(), &turned, 0.0)?;
+                Ok(p.kept(d, &p.run(d, run, &turned)?))
+            })
         };
         let seen = w.each(&runs, play, |_, _| None)?;
-        for ((i, start), kept) in runs.iter().zip(seen) {
+        for ((i, start, turned), kept) in runs.iter().zip(seen) {
             let p = &mut calm[*i].1;
+            let mut kept = kept?;
+            if turned.is_some() {
+                p.never_excused(d).zip(&mut kept).filter(|(never, _)| *never).for_each(|(_, k)| *k = Held::Yes);
+            }
             let held = if *start == Start::Starting(0.0) { &mut p.first } else { &mut p.again };
-            held.iter_mut().zip(kept?).for_each(|(held, k)| *held = (*held).min(k));
+            held.iter_mut().zip(kept).for_each(|(held, k)| *held = (*held).min(k));
         }
         self.calm = calm;
         Ok(())

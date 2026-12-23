@@ -135,6 +135,11 @@ impl Proof {
         self.promises().zip(held).any(|(e, h)| *h != Held::No && needs_life(e))
     }
 
+    /// Which of the promises a device owes whatever it measures.
+    pub fn never_excused(&self, d: &Design) -> impl Iterator<Item = bool> {
+        self.promises().map(|e| matches!(e, Expectation::Volts { net, .. } if d.nets[*net].kind == NetKind::Power))
+    }
+
     /// How well the promises were kept in a run.
     pub fn kept(&self, d: &Design, r: &SimReport) -> Vec<Held> {
         let one = |(e, c): (&Expectation, &CheckResult)| match e {

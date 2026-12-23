@@ -2,7 +2,7 @@
 //! what to do about it.
 
 use super::acts::What;
-use super::attack::{Attack, Cause, During, volts};
+use super::attack::{Attack, Cause, During, Move, volts};
 use super::harm::{self, HEAT_SECONDS};
 use super::lists::{Facts, shown};
 use super::proof::Proof;
@@ -191,6 +191,43 @@ fn way_back(a: &Attack) -> String {
     format!("{cure}; or if the device is meant to do this, write a scenario that {does}, and tells what comes of it and what ends it")
 }
 
+/// Names the pieces that are enough for a broken promise.
+pub fn blamed(d: &Design, moves: &[Move], f: &mut Diag) {
+    let named: Vec<(String, Option<&str>)> = moves.iter().filter_map(|m| piece(d, m)).collect();
+    let names: Vec<&str> = named.iter().map(|(name, _)| name.as_str()).collect();
+    let cure = match named.as_slice() {
+        [(name, Some(brief))] => {
+            format!("{name} is enough for this ({brief}): let the device cope with it, or allow for it in the scenario")
+        }
+        [(name, None)] => format!("{name} is enough for this: choose a value with more distance to the limits, or a closer tolerance"),
+        [] => return,
+        _ => format!("together these are enough for this: {}; every piece within its tolerance has to do", names.join(", ")),
+    };
+    f.data["enough"] = json!(names);
+    f.help = Some(cure);
+}
+
+/// `r1 at 990ohm`, or a knob of a part with what the package says about it.
+fn piece<'d>(d: &'d Design, m: &Move) -> Option<(String, Option<&'d str>)> {
+    let short = |value: f64, unit| format_si(format!("{value:.2e}").parse().unwrap_or(value), unit);
+    match m {
+        Move::Param { part, param, value, .. } => {
+            let unit = match param.as_str() {
+                "ohms" => Unit::Ohm,
+                "farads" => Unit::Farad,
+                _ => Unit::Volt,
+            };
+            let source = d.def(*part).is_virtual().then_some("a source may be so far off");
+            Some((format!("{} at {}", d.parts[*part].path, short(*value, unit)), source))
+        }
+        Move::Set { part, stimulus, value, .. } => {
+            let s = d.def(*part).stimuli.iter().find(|s| s.name == *stimulus)?;
+            Some((format!("`{}.{stimulus}` at {}", d.parts[*part].path, short(*value, s.default.unit)), Some(&s.brief)))
+        }
+        _ => None,
+    }
+}
+
 fn steadier(a: &Attack) -> String {
     match &a.cause {
         Cause::Pieces => {
@@ -202,7 +239,15 @@ fn steadier(a: &Attack) -> String {
         Cause::Heat { .. } => {
             "the device is within its own limits: find the part that changes with temperature, or narrow `ambient`".into()
         }
-        Cause::Knob { name, .. } => format!("this is within the declared range of `{name}`: the firmware has to cope with every value"),
+        Cause::Knob { name, .. } => {
+            let cope = format!("this is within the declared range of `{name}`: the firmware has to cope with every value");
+            match a.during {
+                During::Calm => format!(
+                    "{cope}; or if the device is meant to do this, write a scenario that sets `{name}` so far, and tells what comes of it"
+                ),
+                _ => cope,
+            }
+        }
         Cause::Finger { button } => format!(
             "contacts of the type of {button} may bounce this long: let the firmware take a new level only when it has lasted longer"
         ),

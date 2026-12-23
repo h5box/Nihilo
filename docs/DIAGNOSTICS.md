@@ -962,6 +962,14 @@ USB or the supply allows, a contact that bounces as long as its package says, a 
 end of its range: all this is everyday life, and a promise was broken meanwhile. The message
 has what was expected and what was seen.
 
+Where many pieces differ at once, the help names those that are enough for it, unless it takes
+more than three. Times that the firmware counts are as wrong as the oscillator of its chip, for
+the CH32V003 up to 1.3 s in a minute: let the scenario look that much earlier and later.
+
+What a device does on purpose when its sensor reads far more than usual is no failure. Write a
+scenario that sets the sensor so far and tells what comes of it: promises that break there do
+not count in the attacks on this sensor.
+
 ### R006 - An attack brings an input to a level nobody guarantees
 
 As S006. The simulated chip took it well, another piece may not. A warning, whatever became

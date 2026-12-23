@@ -453,13 +453,18 @@ another piece of the same sensor.
 
 An attack of less than 20 ms comes before the scenario, a longer one while it runs. One that
 turns a knob of a part takes the scenario's steps on that part away, and nothing is owed that
-hangs on them. While a sensor is being moved a device may say other things than usual: whether
-they are right only its designer knows, so that is a note (R014), but silence is not excused.
+hangs on them. Of a sensor, the lowest and the highest value that any scenario gives to each of
+its knobs are held as well, one at a time, and what breaks then is not owed either, but for the
+voltage of a supply: a display that comes on with the light is no failure in the brightest one.
+While a sensor is being moved a device may say other things than usual: whether they are right
+only its designer knows, so that is a note (R014), but silence is not excused.
+
 What holds throughout is `Unharmed`. After that a device has 10 s to keep all its promises
 again, `Recovered`; else it is `Stuck`, and its supply is cut for 2 s to tell the reader whether
-that helps. A scenario that a dead device would pass, or one whose
-firmware is held, proves nothing: then no attack counts as survived, they are `Unknown` with
-R008 as the reason.
+that helps. A scenario that a dead device would pass, or one whose firmware is held, proves
+nothing: then no attack counts as survived, they are `Unknown` with R008 as the reason. Where a
+device of other pieces breaks a promise, half of the deviations are taken back, and half of the
+rest, until only those are left that it takes, and up to three of them are named.
 
 Some attacks are only more of what people do with a device every day: they press its button, send
 it a word that it understands, warm its sensor. That may put it into another mode, such as an

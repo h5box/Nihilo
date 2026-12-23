@@ -11,6 +11,7 @@ mod explain;
 mod harm;
 mod lists;
 mod moments;
+mod narrow;
 mod proof;
 mod random;
 #[cfg(test)]
@@ -28,6 +29,7 @@ use nihilo_ir::*;
 use nihilo_lang::{Project, closest, describe};
 use nihilo_native::{Firmware, build_firmware, build_with};
 use proof::{OFFSETS, Proof, edges, subject};
+use serde_json::Value;
 use stand::{BRIEF, Stand};
 use std::collections::BTreeSet;
 use std::time::Instant;
@@ -80,6 +82,7 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
         report.attacks.push(result);
         report.seconds += seconds;
     }
+    crew.blame(&attacks, &mut report.attacks, w)?;
     let surface = &crew.facts.surface;
     if let Some(first) = report.attacks.iter_mut().find(|a| a.category == "esd") {
         first.findings.extend(explain::untouched(&surface.grounded, &surface.loose));
@@ -294,6 +297,50 @@ impl<'a> Crew<'a> {
             if recorded { out.unless(a, main.record(a, &self.interesting(a, main.measure(a))))?.unwrap_or_default() } else { Vec::new() };
         let seconds = out.seconds;
         Ok((out.result(a, waves), seconds))
+    }
+
+    /// Where a device of other pieces broke a promise, names the pieces that are enough for
+    /// it. One of each kind will do: the others are told together with it.
+    fn blame(&self, attacks: &[Attack], results: &mut [AttackResult], w: &mut Watch) -> Result<(), Diags> {
+        let mut kinds: Vec<&Value> = Vec::new();
+        let mut jobs: Vec<(usize, usize)> = Vec::new();
+        for (i, r) in results.iter().enumerate().filter(|(i, _)| attacks[*i].cause == Cause::Pieces) {
+            for (k, f) in r.findings.iter().enumerate().filter(|(_, f)| f.code == "R005") {
+                let kind = &f.data["missed"];
+                if !kinds.contains(&kind) {
+                    kinds.push(kind);
+                    jobs.push((i, k));
+                }
+            }
+        }
+        if jobs.is_empty() {
+            return Ok(());
+        }
+        w.say("looking for the pieces that are to blame");
+        let found = w.each(&jobs, |(i, k)| self.enough(&attacks[*i], &results[*i].findings[*k]), |_, _| None)?;
+        for ((i, k), moves) in jobs.into_iter().zip(found) {
+            match moves {
+                Ok(Some(moves)) => explain::blamed(self.facts.d, &moves, &mut results[i].findings[k]),
+                Err(e) if e.code == INTERRUPTED => return Err(e.into()),
+                // The finding stands without it.
+                Ok(None) | Err(_) => {}
+            }
+        }
+        Ok(())
+    }
+
+    /// A few moves of an attack after which the same promise is broken.
+    fn enough(&self, a: &Attack, f: &Diag) -> Result<Option<Vec<Move>>, Diag> {
+        const MOST: usize = 3;
+        let missed: Vec<&str> = f.data["missed"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+        let a = Attack { measure: f.data["scenario"].as_str().map(String::from), speaks: false, ..a.clone() };
+        let fails = |moves: &[(f64, Move)]| {
+            let seen = self.stand_for(&a).function(&Attack { moves: moves.to_vec(), ..a.clone() }, Fidelity::Fast)?;
+            Ok(seen.missed.iter().any(|(expected, _)| missed.contains(&expected.as_str())))
+        };
+        // It may take what happened before that scenario.
+        let few = if fails(&a.moves)? { narrow::enough(&a.moves, MOST, fails)? } else { None };
+        Ok(few.map(|few| few.into_iter().map(|(_, m)| m).collect()))
     }
 
     fn stand_for(&self, a: &Attack) -> &Stand<'a> {

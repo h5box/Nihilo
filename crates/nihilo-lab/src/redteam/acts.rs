@@ -3,6 +3,7 @@
 use super::attack::Move;
 use super::device::{serials, untouched};
 use nihilo_ir::*;
+use std::collections::BTreeMap;
 
 /// One press of a button, one text, or one turn of a knob and back.
 #[derive(Clone, Debug, PartialEq)]
@@ -64,6 +65,25 @@ fn turn(d: &Design, part: PartId, stimulus: &str, (value, over): (f64, f64), hol
     }
 }
 
+/// How far scenarios turn each knob of a part: to the lowest and to the highest value.
+pub fn reach(acts: &[Act], part: PartId) -> Vec<Move> {
+    let mut ends: BTreeMap<&str, [f64; 2]> = BTreeMap::new();
+    for (_, m) in acts.iter().filter_map(|a| a.moves.first()) {
+        if let Move::Set { part: p, stimulus, value, .. } = m
+            && *p == part
+        {
+            let [low, high] = ends.entry(stimulus).or_insert([*value; 2]);
+            (*low, *high) = (low.min(*value), high.max(*value));
+        }
+    }
+    let set = |stimulus: &str, value| Move::Set { part, stimulus: stimulus.to_string(), value, over: 0.0 };
+    let both = |(stimulus, [low, high]): (&str, [f64; 2])| {
+        let high = (high != low).then(|| set(stimulus, high));
+        std::iter::once(set(stimulus, low)).chain(high)
+    };
+    ends.into_iter().flat_map(both).collect()
+}
+
 /// When the scenario turns this knob again, or its end.
 fn until_next(sc: &Scenario, this: &Step, part: PartId, stimulus: &str) -> f64 {
     let turns_it = |s: &&Step| matches!(&s.action, Action::Set { part: p, stimulus: n, .. } if *p == part && n == stimulus);
@@ -98,5 +118,8 @@ mod tests {
         assert!(near(all[2].moves[1].0, 0.2) && all[2].moves[1].1 == set(env, "temperature", 25.0, 0.0));
         assert!(near(all[3].moves[1].0, 0.05) && all[3].moves[0].1 == set(env, "temperature", 20.0, 0.0));
         assert_eq!(all[4].moves, [(0.0, Move::Send(term, b"ping\n".to_vec()))]);
+        let warm = |value| set(env, "temperature", value, 0.0);
+        assert_eq!((reach(&all, env), reach(&all, term)), (vec![warm(20.0), warm(50.0)], vec![]));
+        assert_eq!(reach(&all, sw), [set(sw, "pressed", 1.0, 0.0)]);
     }
 }
