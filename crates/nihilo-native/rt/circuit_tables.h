@@ -297,10 +297,10 @@ typedef struct nh_element_def {
 typedef enum {
     NH_THROUGH, /* A, magnitude of the current through the first element of the part */
     NH_AMPS,    /* A, all that enters the supply pin of the part */
-    NH_HEAT,    /* W, in the part */
     NH_STAGE,   /* A, through the output stage of a pin into its net */
     NH_SOURCE,  /* A, delivered by supplies */
-    NH_POWER,   /* W, delivered by supplies */
+    NH_POWER,   /* W, delivered by supplies: such a current times their voltage */
+    NH_HEAT,    /* W, in the part */
     NH_VOLTS,   /* V, across the first element of the part, or its supply */
     NH_DRAW     /* A, leaves a supply node into this cluster; one for each of its rails */
 } nh_meter_kind;
@@ -326,7 +326,8 @@ typedef struct nh_cluster_def {
     int elements, element_count;
     int stores, store_count;
     int meters, meter_count;
-    int magnitudes, summed;   /* the first are NH_THROUGH, so many are added up over time */
+    int magnitudes;           /* the first are NH_THROUGH, */
+    int currents, summed;     /* so many come before NH_HEAT, so many are added up over time */
     int shared, shared_count; /* in nh_design.shared_meters: those of them whose gauge has others */
     int ties, tie_count;
     int watches, watch_count;
