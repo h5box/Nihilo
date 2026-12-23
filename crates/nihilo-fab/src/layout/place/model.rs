@@ -154,7 +154,8 @@ pub struct Model<'a> {
     pub items: Vec<Item>,
     pub board: Board,
     pub nets: Vec<Net>,
-    pub nets_of: Vec<Vec<usize>>,
+    /// Net and index of the end, for every end at an item.
+    pub ends_of: Vec<Vec<(usize, usize)>>,
     pub ties: Vec<Tie>,
     pub ties_of: Vec<Vec<usize>>,
     /// Letters that go with an item.
@@ -173,16 +174,14 @@ impl<'a> Model<'a> {
     pub fn new(d: &'a Design) -> Model<'a> {
         let mut items: Vec<Item> = d.real_parts().map(|(part, _)| Item::of_part(d, part)).collect();
         let index = |part: PartId| items.iter().position(|i| i.part == Some(part));
-        let nets = nets(d, &index);
         let ties = ties(d, &index);
+        let nets = nets(d, &index, &ties);
         let letters = letters(d, &items, &index);
         items.extend(letters);
-        let mut nets_of = vec![Vec::new(); items.len()];
+        let mut ends_of = vec![Vec::new(); items.len()];
         for (n, net) in nets.iter().enumerate() {
-            for (item, _) in &net.ends {
-                if nets_of[*item].last() != Some(&n) {
-                    nets_of[*item].push(n);
-                }
+            for (k, (item, _)) in net.ends.iter().enumerate() {
+                ends_of[*item].push((n, k));
             }
         }
         let mut ties_of = vec![Vec::new(); items.len()];
@@ -197,7 +196,7 @@ impl<'a> Model<'a> {
             }
         }
         let mut m =
-            Model { d, board: Board::new(d), nets, nets_of, ties, ties_of, letters_of, pairs: Vec::new(), reaches: Vec::new(), items };
+            Model { d, board: Board::new(d), nets, ends_of, ties, ties_of, letters_of, pairs: Vec::new(), reaches: Vec::new(), items };
         let n = m.items.len();
         m.pairs = (0..n * n).map(|k| m.relation(k / n, k % n)).collect();
         m.reaches = m.pairs.iter().map(|p| p.reach).collect();
@@ -460,12 +459,17 @@ fn pads_on(d: &Design, part: PartId, net: Option<NetId>) -> Vec<usize> {
     pins.flat_map(|(pin, _)| pads_of(d, part, pin)).collect()
 }
 
-/// Ground is left out: it becomes an area that is close to everything.
-fn nets(d: &Design, index: &dyn Fn(PartId) -> Option<usize>) -> Vec<Net> {
+/// Ground is left out: it becomes an area that is close to everything. So are
+/// capacitors at a pin, whose way to it is a [`TieKind::Loop`].
+fn nets(d: &Design, index: &dyn Fn(PartId) -> Option<usize>, ties: &[Tie]) -> Vec<Net> {
+    let tied =
+        |item: usize, pad: usize| ties.iter().any(|t| t.a == item && matches!(&t.kind, TieKind::Loop { out, .. } if out.0.contains(&pad)));
     let ends = |net: &nihilo_ir::Net| -> Vec<(usize, usize)> {
         let pins = net.pins.iter().filter_map(|r| Some((index(r.part)?, *r)));
-        let mut ends: Vec<(usize, usize)> =
-            pins.flat_map(|(item, r)| pads_of(d, r.part, r.pin).into_iter().map(move |p| (item, p))).collect();
+        let mut ends: Vec<(usize, usize)> = pins
+            .flat_map(|(item, r)| pads_of(d, r.part, r.pin).into_iter().map(move |p| (item, p)))
+            .filter(|(item, pad)| !tied(*item, *pad))
+            .collect();
         ends.sort_unstable();
         ends.dedup();
         ends

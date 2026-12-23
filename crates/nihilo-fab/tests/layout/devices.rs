@@ -208,7 +208,17 @@ pub fn recipes() -> Vec<Recipe> {
         Recipe { name: "alarm-crowded", sensors: 1, buzzer: true, buttons: 1, lights: 2, density: 0.6, ..r() },
         Recipe { name: "alarm-case", sensors: 1, buzzer: true, buttons: 1, screws: true, corner: 3.0, enclosed: true, density: 0.3, ..r() },
         Recipe { name: "clock", display: true, buttons: 2, density: 0.25, screws: true, corner: 2.0, aspect: 1.2, ..r() },
-        Recipe { name: "clock-case", display: true, sensors: 1, buttons: 2, density: 0.25, screws: true, corner: 3.0, enclosed: true, ..r() },
+        Recipe {
+            name: "clock-case",
+            display: true,
+            sensors: 1,
+            buttons: 2,
+            density: 0.25,
+            screws: true,
+            corner: 3.0,
+            enclosed: true,
+            ..r()
+        },
         Recipe { name: "strip-8", chain: 8, density: 0.35, aspect: 6.0, ..r() },
         Recipe { name: "strip-16", chain: 16, density: 0.3, aspect: 9.0, supply: Supply::Bench, ..r() },
         Recipe { name: "matrix-16", chain: 16, density: 0.45, aspect: 1.2, ..r() },
@@ -224,7 +234,18 @@ pub fn recipes() -> Vec<Recipe> {
         Recipe { name: "tall", sensors: 1, buttons: 2, links: 1, density: 0.4, aspect: 0.3, ..r() },
         Recipe { name: "bare", supply: Supply::Bench, density: 0.5, ..r() },
         Recipe { name: "all", sensors: 1, buzzer: true, buttons: 2, links: 1, lights: 3, dividers: 2, outputs: 1, density: 0.4, ..r() },
-        Recipe { name: "all-crowded", sensors: 1, buzzer: true, buttons: 2, links: 1, lights: 3, dividers: 2, outputs: 1, density: 0.6, ..r() },
+        Recipe {
+            name: "all-crowded",
+            sensors: 1,
+            buzzer: true,
+            buttons: 2,
+            links: 1,
+            lights: 3,
+            dividers: 2,
+            outputs: 1,
+            density: 0.6,
+            ..r()
+        },
         Recipe {
             name: "all-case",
             sensors: 1,

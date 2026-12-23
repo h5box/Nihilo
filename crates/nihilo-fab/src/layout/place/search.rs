@@ -170,12 +170,9 @@ impl<'m, 'd> Search<'m, 'd> {
     /// Next to something it is connected to.
     fn beside(&mut self, i: usize, raster: f64) -> Moves {
         let m = self.now.m;
-        if m.nets_of[i].is_empty() {
-            return Vec::new();
-        }
-        let net = &m.nets[m.nets_of[i][self.random.below(m.nets_of[i].len())]];
-        let other = net.ends[self.random.below(net.ends.len())];
-        let Some(own) = net.ends.iter().find(|e| e.0 == i) else { return Vec::new() };
+        let Some((net, end)) = m.ends_of[i].get(self.random.below(m.ends_of[i].len())) else { return Vec::new() };
+        let ends = &m.nets[*net].ends;
+        let (own, other) = (ends[*end], ends[self.random.below(ends.len())]);
         if other.0 == i {
             return Vec::new();
         }

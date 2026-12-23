@@ -5,6 +5,7 @@ mod model;
 mod random;
 mod room;
 mod search;
+mod wires;
 
 use cost::Arrangement;
 use model::{Freedom, Model};
@@ -51,3 +52,6 @@ fn placements(a: &Arrangement) -> Vec<Placement> {
     };
     a.m.items.iter().zip(&a.poses).filter_map(place).collect()
 }
+
+#[cfg(test)]
+mod tests;
