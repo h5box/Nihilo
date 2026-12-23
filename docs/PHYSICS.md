@@ -1,9 +1,9 @@
 # Heat, copper, edges, emissions
 
-What `nihilo-physics` computes about a finished board, by which equations, and how far
-the results can be trusted. Everything is steady: what lasts, not what happens in the
-first second. Nothing here is a full field solver. Where a model is coarse it errs to
-the side that warns too early, and the direction is stated.
+What `nihilo-physics` computes about a finished board, by which equations, and how far the
+results can be trusted. Everything is steady: what lasts, not what happens in the first second.
+Nothing here is a full field solver. Where a model is coarse it errs to the side that warns too
+early, and the direction is stated.
 
 Lengths in formulas are metres, temperatures kelvin, unless a unit is given.
 
@@ -11,35 +11,35 @@ Lengths in formulas are metres, temperatures kelvin, unless a unit is given.
 
 ### What is solved
 
-The board is a plate of laminate with a layer of copper on either side. Heat enters at
-the pads of the parts, spreads through copper and laminate, passes from side to side
-through laminate and plated holes, and leaves through the surfaces.
+The board is a plate of laminate with a layer of copper on either side. Heat enters at the pads
+of the parts, spreads through copper and laminate, passes from side to side through laminate and
+plated holes, and leaves through the surfaces.
 
-- **Laminate**: the outline of the board with its round corners, without the holes that are
-  not plated, as thick as the board. Conducts 0.81 W/mK along the board and 0.29 W/mK across
-  it [1].
-- **Copper**: pads, tracks, vias and areas of all nets, joined where they touch, `copper`
-  thick, 385 W/mK. A pad with a hole is copper all over; the hole is filled anyway.
+- **Laminate**: the outline of the board with its round corners, without the holes that are not
+  plated, as thick as the board. Conducts 0.81 W/mK along the board and 0.29 W/mK across it [1].
+- **Copper**: pads, tracks, vias and areas of all nets, joined where they touch, `copper` thick,
+  385 W/mK. A pad with a hole is copper all over; the hole is filled anyway.
 - **Plated holes** join the copper of both sides: a tube of copper 18 um thick [2] outside the
   finished drill, as long as the board is thick. The hole of a pad for a lead is filled with
   solder, 50 W/mK; a via is hollow.
-- **Parts**: the watts of a part enter its inside, the junction. From there a resistance
-  `R` leads to the copper under its pads, spread over them by area: a square metre of
-  pad takes its share of `1/R` and sees the temperature of the copper below it. So
+- **Parts**: the watts of a part enter its inside, the junction. From there a resistance `R`
+  leads to the copper under its pads, spread over them by area: a square metre of pad takes its
+  share of `1/R` and sees the temperature of the copper below it. So
 
       junction = mean over the pads of the board's temperature + watts x R
 
 - **Raised parts**: a body at least 0.5 mm above the board on leads, a display module for
-  instance, is a node of its own. Leads of brass, 110 W/mK, join it with its pads: as long as the
-  gap, each half as large in section as width times height of its drill. Its top and sides give heat
-  to the air. Below it the board does not see the air but a gap, and across it the body.
+  instance, is a node of its own. Leads of brass, 110 W/mK, join it with its pads: as long as
+  the gap, each half as large in section as width times height of its drill. Its top and sides
+  give heat to the air. Below it the board does not see the air but a gap, and across it the
+  body.
 - A part without a pad gives its heat to the air alone.
 
 ### From junction to board
 
-Datasheets of small packages state `theta-ja`, junction to air, measured on some board, and
-it contains that board. Where both numbers are published, the part between the chip and the
-pads or leads makes up
+Datasheets of small packages state `theta-ja`, junction to air, measured on some board, and it
+contains that board. Where both numbers are published, the part between the chip and the pads or
+leads makes up
 
 | part | junction to air | to lead, board or case | share |
 |---|---|---|---|
@@ -49,13 +49,13 @@ pads or leads makes up
 | SMF5.0A, SOD-123FL [5] | 220 | 100 | 0.45 |
 | SHT40, DFN-4 [6] | 297 | 193 | 0.65 |
 
-Packages with a tab or an exposed pad lie far lower, at 0.2 to 0.3. We take
-`R = 0.6 theta-ja` for all of them: right for small packages, too hot for those with a tab. For
-parts that state nothing, `R` falls with the size of the body, `A` in mm2:
+Packages with a tab or an exposed pad lie far lower, at 0.2 to 0.3. We take `R = 0.6 theta-ja`
+for all of them: right for small packages, too hot for those with a tab. For parts that state
+nothing, `R` falls with the size of the body, `A` in mm2:
 
 - resistors, capacitors, inductors: `68 / sqrt(A)` K/W. Vishay [7] measured 90, 63, 38 and
-  32 K/W between film and solder joint of 0402, 0603, 0805 and 1206; the formula gives 96, 60, 43
-  and 30.
+  32 K/W between film and solder joint of 0402, 0603, 0805 and 1206; the formula gives 96, 60,
+  43 and 30.
 - anything else: `340 / sqrt(A)` K/W, a moulded package without a die pad.
 
 A package that states the resistance to the board would be better than any of this.
@@ -70,78 +70,99 @@ A package that states the resistance to the board would be better than any of th
 
   This is the correlation of Culham, Yovanovich and Lee for cuboids [8] with
   `S = (3.192 + 1.868 x^0.76) / sqrt(1 + 1.189 x)`, `x = height / sqrt(width depth)`,
-  `F = 0.670 / (1 + (0.5/Pr)^(9/16))^(4/9)`,
-  `G = 2^(1/8) (height (width + depth)^2 / (width depth + height (width + depth))^1.5)^(1/4)`, all
-  for the board lying down, height being its thickness. Air at the mean temperature `T_f` of
-  surface and room, in kelvin: `k = 0.0263 (T_f/300)^0.86`,
-  `nu = 1.589e-5 (T_f/300)^1.77`, `alpha = 2.25e-5 (T_f/300)^1.85`, `Pr = 0.71`,
-  `Ra = 9.81 (T - room) L^3 / (T_f nu alpha)`.
+  `F = 0.670 / (1 + (0.5/Pr)^(9/16))^(4/9)`, `G = 2^(1/8) (height (width + depth)^2 / (width
+  depth + height (width + depth))^1.5)^(1/4)`, all for the board lying down, height being its
+  thickness. Air at the mean temperature `T_f` of surface and room, in kelvin:
+  `k = 0.0263 (T_f/300)^0.86`, `nu = 1.589e-5 (T_f/300)^1.77`, `alpha = 2.25e-5 (T_f/300)^1.85`,
+  `Pr = 0.71`, `Ra = 9.81 (T - room) L^3 / (T_f nu alpha)`.
 - **Raised bodies** use the same law with their own size.
 - **A gap** of thickness `s` passes `k/s` and more once warm air below begins to turn over [9]:
-  `Nu = 1 + 1.44 [1 - 1708/Ra]+ + [(Ra/5830)^(1/3) - 1]+` with `s` as the length in `Ra`, and only
-  when the lower side is the warmer one. Radiation across it: `sigma/(2/0.9 - 1)` in place of
-  `0.9 sigma`.
+  `Nu = 1 + 1.44 [1 - 1708/Ra]+ + [(Ra/5830)^(1/3) - 1]+` with `s` as the length in `Ra`, and
+  only when the lower side is the warmer one. Radiation across it: `sigma/(2/0.9 - 1)` in place
+  of `0.9 sigma`.
 
 ### In an enclosure
 
-Air and walls are three nodes: the air inside, the inner face of lid and sides, their outer face.
+Air and walls are three nodes: the air inside, the inner face of lid and sides, their outer
+face.
 
 - The device stands on something: its floor passes no heat, and neither does the solder side of
   the board, which faces it.
-- The air between board and lid is one layer as in "a gap", `s` being the height from the board to
-  the lid, with the mean temperature of the board's upper laminate below and the inner wall
-  above. Every surface in there passes twice the coefficient of that layer to the node
-  of the air: the upper side of the board, raised bodies, and the inside of the lid and of the
-  sides down to the board.
+- The air between board and lid is one layer as in "a gap", `s` being the height from the board
+  to the lid, with the mean temperature of the board's upper laminate below and the inner wall
+  above. Every surface in there passes twice the coefficient of that layer to the node of the
+  air: the upper side of the board, raised bodies, and the inside of the lid and of the sides
+  down to the board.
 - Surfaces of the board and of raised bodies also radiate to the inner wall, as across a gap.
 - The narrow side of the board sees the wall across `gap`.
 - The walls conduct over the outside of lid and all four sides, through `wall`: PLA 0.13, ABS
   and ASA 0.17, PETG and PC 0.20, nylon 0.25, aluminium 150 W/mK, unknown plastics 0.15.
-- Outside, lid and sides lose heat to the room by the law for a cuboid with the outer size, at one
-  temperature.
+- Outside, lid and sides lose heat to the room by the law for a cuboid with the outer size, at
+  one temperature.
 
 ### How it is solved
 
-Square cells of 1 mm in the report, computed on cells of half that size, with three layers of laminate at
-1.6 mm (two to eight, about 0.52 mm each) and nodes on their faces. Boards over 150 cm2 get larger cells, so that
-a side has no more than 60 000 of them. A cell may hold several pieces of copper that do not touch, cut
-along its lines exactly: between two cells a piece conducts by the length on which it crosses the line, so a
-straight track of any width and direction has its exact resistance.
+Square cells of 1 mm in the report, computed on cells of half that size, with three layers of
+laminate at 1.6 mm (two to eight, about 0.52 mm each) and nodes on their faces. Boards over 150
+cm2 get larger cells, so that a side has no more than 60 000 of them. A cell may hold several
+pieces of copper that do not touch, cut along its lines exactly: between two cells a piece
+conducts by the length on which it crosses the line, so a straight track of any width and
+direction has its exact resistance.
 
-Copper in the middle of an area is as warm as the laminate below. At its rim heat crowds within less
-than a cell, so there a resistance joins the two that gives the field further away its exact size. Let `c` be the
-side of a cell, `s` the thickness of a layer, `a` the area and `r` the rim of a piece of copper within a cell.
+Copper in the middle of an area is as warm as the laminate below. At its rim heat crowds within
+less than a cell, so there a resistance joins the two that gives the field further away its
+exact size. Let `c` be the side of a cell, `s` the thickness of a layer, `a` the area and `r`
+the rim of a piece of copper within a cell.
 
-- **The edge of an area**, a piece that touches one without a rim. On this grid a half-plane of copper without
-  such a resistance acts as if it ended `1/4 + q/(2 (1 - q))` cells beyond its last node, with
-  `q + 1/q = 2 + 4/g`, `g = (0.81/0.29)(s/c)^2`: the solution of Wiener and Hopf for the equations of the grid.
-  `g = 3` makes that half a cell, so that copper which covers whole cells ends where it should; this is
-  why layers have the thickness they have. A piece that covers part of its cell conducts, in W/K,
+- **The edge of an area**, a piece that touches one without a rim. On this grid a half-plane of
+  copper without such a resistance acts as if it ended `1/4 + q/(2 (1 - q))` cells beyond its
+  last node, with `q + 1/q = 2 + 4/g`, `g = (0.81/0.29)(s/c)^2`: the solution of Wiener and Hopf
+  for the equations of the grid. `g = 3` makes that half a cell, so that copper which covers
+  whole cells ends where it should; this is why layers have the thickness they have. A piece
+  that covers part of its cell conducts, in W/K,
 
       0.81 s/(2 sqrt q) x b/(1 - b),   x = r/c,   b = a/c^2 + x (1/4 - q/(2 (1 - q)))
 
   which moves the end to its place; from `b = 1` on the joint is as good as perfect.
-- **Narrow copper.** A strip of width `w` on a half-space is as good as a wire of radius `w/4`, a node of a grid
-  as good as one of 0.14 times the diagonal of its mesh [18], lengths across the board stretched by
-  `sqrt(0.81/0.29)`; let this diagonal be `m`. What lies between the two radii joins copper and laminate:
+- **Narrow copper.** A strip of width `w` on a half-space is as good as a wire of radius `w/4`,
+  a node of a grid as good as one of 0.14 times the diagonal of its mesh [18], lengths across
+  the board stretched by `sqrt(0.81/0.29)`; let this diagonal be `m`. What lies between the two
+  radii joins copper and laminate:
 
       pi sqrt(0.81 x 0.29) (r/2) / ln(0.56 m c/a)
 
-The coefficients of the surfaces are adapted to the temperatures until less than 1e-4 of the heat goes astray.
-`imbalance` is the share of the heat that the room does not receive.
+The coefficients of the surfaces are adapted to the temperatures until less than 1e-4 of the
+heat goes astray. `imbalance` is the share of the heat that the room does not receive.
 
-The report shows the warmer side of every cell, and the temperature of the air where there
-is no board.
+The report shows the warmer side of every cell, and the temperature of the air where there is no
+board.
 
 ### Errors
 
-{{heat}}
+- **The method.** Finite elements (below) agree with it on 36 random boards of 11 to 17 by 9 to
+  14 mm, a third of them in an enclosure: the rise of parts is 0.8 % too small on average and
+  never more than 3.3 % off, cells of the map miss by up to 3.2 % of the largest rise. Cells of
+  half the size change no rise by more than 0.8 %. The smaller the only copper is, the more is
+  missing. Compared once with a series solution, a pad alone on a bare board came out up to
+  2.4 % too cool with a side of 1 mm or more, up to 5.3 % with 0.6 mm.
+- **The numbers that go in** weigh more: conductivity of the laminate, thickness of the foil,
+  how the air moves. Against measurements of others (below) rises come out between 20 % too
+  small and 19 % too large; only the old curve of IPC-2221 for tracks lies further off, and on
+  both sides. A rise is therefore trusted to a quarter: a part that would break its limit with
+  25 % more gets a warning.
+- **Junctions** are as good as `R`: too hot for packages with a tab or an exposed pad, where `R`
+  is two to three times too large. For the five small ones above it lies between 8 % too small
+  and 33 % too large.
+- **In an enclosure** the heat that parts lose below the board is not counted, nor what flows
+  out through the floor and the wires: too hot. A slotted or open case is not modelled; it runs
+  cooler than the closed one.
 
 ### Left out
 
-Solder mask and silkscreen, heat that leaves through cables, screws and the floor, the breeze of a
-fan, the sun, neighbours of the device; heat that runs directly from the body of a part into the
-air or, under it, into the board; the time it takes. All but the sun and the neighbours make the result too hot.
+Solder mask and silkscreen, heat that leaves through cables, screws and the floor, the breeze of
+a fan, the sun, neighbours of the device; heat that runs directly from the body of a part into
+the air or, under it, into the board; the time it takes. All but the sun and the neighbours make
+the result too hot.
 
 ## Voltage lost in copper
 
@@ -150,45 +171,56 @@ air or, under it, into the board; the time it takes. All but the sun and the nei
 For each supply net and for ground: the potential `V` in its copper on both sides, where
 `div(t grad V) = 0` apart from the contacts, with
 
-- the resistivity of annealed copper, `1.724e-8 (1 + 3.93e-3 (T - 20 C))` ohm metres [10], at the
-  highest temperature of the room that the design states;
-- pads of pins that carry a current and rims of plated holes as contacts of one potential each: the
-  pad with its solder on it, the hole with the outside of its plating;
-- holes as resistances `rho thickness / (pi (drill + 18 um) 18 um)` between the rims on either side;
-- pins that take a current out of the net at their pads. The pins that feed it are held at one voltage.
+- the resistivity of annealed copper, `1.724e-8 (1 + 3.93e-3 (T - 20 C))` ohm metres [10], at
+  the highest temperature of the room that the design states;
+- pads of pins that carry a current and rims of plated holes as contacts of one potential each:
+  the pad with its solder on it, the hole with the outside of its plating;
+- holes as resistances `rho thickness / (pi (drill + 18 um) 18 um)` between the rims on either
+  side;
+- pins that take a current out of the net at their pads. The pins that feed it are held at one
+  voltage.
 
 `worst_volts` is the highest voltage at a feeding pin less that at the pin that gets the least.
 A pin that no copper connects with a source loses the whole supply. Pins feed a net when their
 current is negative; if there is none, the output of a regulator does, or the connector by which
 power comes in.
 
-`amps_per_mm` is the largest current per width of copper, averaged over squares of 0.5 mm,
-at least 1 mm away from the pads and 0.5 mm from the holes at which currents enter: right at a pad
-the current has not spread yet, and the pad itself takes care of its heat. A net without such a place reports the largest one
-beside its contacts.
+`amps_per_mm` is the largest current per width of copper, averaged over squares of 0.5 mm, at
+least 1 mm away from the pads and 0.5 mm from the holes at which currents enter: right at a pad
+the current has not spread yet, and the pad itself takes care of its heat. A net without such a
+place reports the largest one beside its contacts.
 
 Cells of 0.2 mm, cut as above, no more than 200 000 per side.
 
 ### Errors
 
-{{copper}}
+- **The method.** A straight strip has its resistance within 0.5 %, whatever its width and
+  angle; half a ring within 0.1 %. A contact smaller than two cells adds an error of its own,
+  3.3 % between two round lands of 0.34 mm, 0.6 % from 0.6 mm on. On the 36 random boards the
+  worst drop is 0.3 % too large on average, between 0.6 % too small and 1.6 % too large. Cells
+  of half the size change no drop by more than 1.9 %.
+- **The numbers that go in** make the true loss 10 to 20 % larger than the computed one, see
+  "left out". The limits of P002 leave room for that.
+- `amps_per_mm` is a mean over half a millimetre. Right at an inner corner the current is
+  denser, on a spot too small to get warm by itself.
 
 ### Left out
 
 Resistance of solder and pins, foil that is thinner than ordered or less pure than annealed
-copper, and copper that is warmer than the room, 0.4 % per kelvin. All of them make the true loss
-larger than the computed one.
+copper, and copper that is warmer than the room, 0.4 % per kelvin. All of them make the true
+loss larger than the computed one.
 
 ## Edges
 
 One line per signal that switched in a run and has a receiver with known thresholds:
 
 - the slowest rise and fall, 30 to 70 % of the supply, over all runs;
-- the lowest high level less the highest `vih` of its receivers, and the lowest `vil` less the highest low
-  level, thresholds at the nominal supply. Runs in which a receiver's supply fell below 90 % after it
-  had settled count only if there are no others: levels sink with the supply.
-- the time allowed: for I2C by UM10204 [11], 1000 ns up to 100 kHz, 300 ns up to 400 kHz, 120 ns above, at the
-  clock of the bus. Nothing for other signals; there is no standard for them.
+- the lowest high level less the highest `vih` of its receivers, and the lowest `vil` less the
+  highest low level, thresholds at the nominal supply. Runs in which a receiver's supply fell
+  below 90 % after it had settled count only if there are no others: levels sink with the
+  supply.
+- the time allowed: for I2C by UM10204 [11], 1000 ns up to 100 kHz, 300 ns up to 400 kHz, 120 ns
+  above, at the clock of the bus. Nothing for other signals; there is no standard for them.
 
 A receiver is a pin that tells high from low and is not configured as an output or as an analog
 input. The numbers are as good as the simulation they come from.
@@ -197,45 +229,49 @@ input. The numbers are as good as the simulation they come from.
 
 ### The signal
 
-A signal switches between two levels `A` volts apart, `n` times a second (up or down), with edges that take
-`t` from one level to the other. `A` is the difference of the extremes in the runs; `t` is 2.5 times
-the shorter one of the slowest rise and the slowest fall (they are timed from 30 to
-70 %), at least 2.5 ns, 5 ns if none was timed; `n` is counted. I2C counts with twice its clock, serial
-lines with at least 10 000 per second, because they send in bursts. The envelope of the spectrum, as a
-receiver 120 kHz wide shows it (effective value):
+A signal switches between two levels `A` volts apart, `n` times a second (up or down), with
+edges that take `t` from one level to the other. `A` is the difference of the extremes in the
+runs; `t` is 2.5 times the shorter one of the slowest rise and the slowest fall (they are timed
+from 30 to 70 %), at least 2.5 ns, 5 ns if none was timed; `n` is counted. I2C counts with twice
+its clock, serial lines with at least 10 000 per second, because they send in bursts, and so do
+nets behind their resistors. The envelope of the spectrum, as a receiver 120 kHz wide shows it
+(effective value):
 
     U(f) = A max(n, 120 kHz) / (sqrt(2) pi f) min(1, 1/(pi f t)) w(n)
 
-`w` is what a quasi-peak detector makes of rare pulses, from CISPR 16-1-1 [12]: 0 dB from 10 000 a
-second, -4.6 dB at 1000, -12.6 dB at 100, -26.6 dB at 10, -41.1 dB at 1, straight lines
-in between on logarithmic scales.
+`w` is what a quasi-peak detector makes of rare pulses, from CISPR 16-1-1 [12]: 0 dB from 10 000
+a second, -4.6 dB at 1000, -12.6 dB at 100, -26.6 dB at 10, -41.1 dB at 1, straight lines in
+between on logarithmic scales.
 
-A net without an input is not counted in the runs. It gets rate and edges from its neighbour across a
-resistor, an inductor or a diode, or from the gate of the transistor that switches it; behind a resistor
-`R` its edges lengthen to `sqrt(t^2 + (2.2 R C)^2)`.
+A net without an input is not counted in the runs. It gets rate and edges from its neighbour
+across a resistor, an inductor or a diode, or from the gate of the transistor that switches it;
+behind a resistor `R` its edges lengthen to `sqrt(t^2 + (2.2 R C)^2)`.
 
-The current charges the capacitance `C` of the pins, tracks and capacitors of the net, by way of the
-resistance `R` between them and the driver (25 ohms if the package does not say, never below 5). The
-simulation knows both, but not that the loop has an inductance: up to its resonance this makes current and
-voltage larger, above it smaller. So the track is a line, `l` long, on which waves run at `v = c/sqrt(3)`,
-with `Z = v (L_track + L)/l` (both inductances are explained below) and `b = 2 pi f/v`. Where there
-would be one volt without the inductance, a point `y` before the end of the line has
+The current charges the capacitance `C` of the pins, tracks and capacitors of the net, by way of
+the resistance `R` between them and the driver (25 ohms if the package does not say, never below
+5). The simulation knows both, but not that the loop has an inductance: up to its resonance this
+makes current and voltage larger, above it smaller. So the track is a line, `l` long, on which
+waves run at `v = c/sqrt(3)`, with `Z = v (L_track + L)/l` (both inductances are explained
+below) and `b = 2 pi f/v`. Where there would be one volt without the inductance, a point `y`
+before the end of the line has
 
     volts(y) = k (cos(b y) - Z 2 pi f C sin(b y))
     amps(y)  = k (2 pi f C cos(b y) + sin(b y)/Z)
     k = sqrt(1 + (2 pi f R C)^2) / sqrt(volts1(l)^2 + R^2 amps1(l)^2)        volts1, amps1: with k = 1
 
-Times `U(f)` this gives three numbers: `V`, the mean of the voltage along the track, `D`, its difference
-between the ends, and `I`, the largest current. The loads add their largest current, in place of `A` in the formula
-above, to `I`, and the voltage that it loses in the inductance to `D`.
+Times `U(f)` this gives three numbers: `V`, the mean of the voltage along the track, `D`, its
+difference between the ends, and `I`, the largest current. The loads add their largest current,
+in place of `A` in the formula above, to `I`, and the voltage that it loses in the inductance to
+`D`.
 
 ### The loop
 
-The current returns through ground: tracks, vias and areas on both sides. Of all ways from the ground pin of the
-receiver to that of the driver, fast currents take the one that encloses the least. We look
-for it on cells of 0.5 mm: a step of the way costs its length times its distance from the
-signal's track, across the board included. The sum is the area `S`. Without a way back it is
-the area of the board. The field of a small loop, 3 m away, above a floor that reflects [13]:
+The current returns through ground: tracks, vias and areas on both sides. Of all ways from the
+ground pin of the receiver to that of the driver, fast currents take the one that encloses the
+least. We look for it on cells of 0.5 mm: a step of the way costs its length times its distance
+from the signal's track, across the board included. The sum is the area `S`. Without a way back
+it is the area of the board. The field of a small loop, 3 m away, above a floor that reflects
+[13]:
 
     E = 2 x 120 pi^2 (f/c)^2 S I / 3 m
 
@@ -243,52 +279,110 @@ Of a track longer than a sixth of the wave only that length counts.
 
 ### Cables
 
-Every connector is taken to have a cable of 1 m that hangs down to the floor. At its largest current a wire
-above a floor has the resistance `Rn = 15 (0.577 + ln(2 pi n))` ohms when it is `n` quarter waves long: 36 ohms for
-one, 75 for the 13 that fit at 1 GHz. We take `n = 4 f 1 m/c`, at least 1. Cable and board are the two halves of the
-antenna, and as long as they are short they work the worse. A voltage `X` between them makes
+Every connector is taken to have a cable, 0.6 to 1.4 m long. Either one of them hangs down to
+the floor and the others do not matter, or two lead away from each other, level. The worst
+length counts, and the worse of the two ways.
 
-    E = F X / (R + Z),   Z = Rn / (sin(2 pi l/wave) sin(2 pi 1 m/wave)),   l = (1 + 2a/b)/(2a/b) sqrt(a^2 + b^2)
+A cable of length `l` is a line on which the current is a standing wave, of
+`Zc = 60 (ln(2 l/0.4 mm) - 1)` ohms for a wire of that radius. The board at its end is a line
+too, short and wide and open at its far end: `Xb = Zb/tan(2 pi B/wave)`, nothing from a quarter
+wave on. On a board of `a` by `b`, `a` being the longer side, it is as long as
+`B = (1 + 2a/b)/(2a/b) sqrt(a^2 + b^2)` [14], and `Zb = B/(c C)` gives it the capacitance of a
+flat plate in the open, `C = 41 pF/m x sqrt(a b)` [23]. What a cable radiates is lost in a
+resistance at the place where its current is largest, which is `n = 4 l/wave` quarter waves
+long:
 
-on a board of `a` by `b`, `a` being the longer side, each sine being 1 from a quarter wave on [14]. `F` is the field
-three metres away for each ampere of the largest current: `20 x 2/sin(sqrt 2) = 40.5 V/m` for a cable of up to half
-a wave [14]. The lobes of longer ones rise along the cable and pass above an antenna that is never higher than 4 m;
-what reaches it is no more than 18 V/m for each ampere. We take `60/3 m = 20 V/m` from a whole wave on, and
-`1/f` in between.
+    r = 15 (0.577 + ln(2 pi n)) ohms,    r = 36 m^2 ohms if n < 1
 
-- **A signal that leaves the board** drives its cable against the board, `X = U` with `R` as above. But whatever the
-  cable does, a driver behind `R` delivers no more than `U^2/4R`, and a quarter wave above a floor concentrates this
-  3.28 times: `E` is at most `U sqrt(30 x 3.28/4R) / 3 m`. With a ground wire beside it the signal takes that
-  limit: the far end may be open, and at some length such a pair is in resonance and passes on nearly all of it.
-- **Any other signal** reaches the cables of the board through its fields [15], with `R = 0`:
-  - *by its voltage*. The charge of the track faces the same amount on the board and lifts the whole board by
-    the voltage that lies between a charged plate and the place of the track:
-    `X = V mu0 H / (4 a b (L_track + L)/l)`. `H` is the area between the track and the ground next to it. It
-    counts more towards the edge, where the charge of a plate gathers: each step divided by
-    `sqrt(1 - (1 - 2 gap/W)(2 s/W)^2)`, `W` being the width of the board across the step, `s` its distance from
-    the middle and `gap` the one to the ground.
-  - *by its current*. The way back through a ground of limited width has the inductance `L`, the sum
-    of `mu0/pi x gap x step/W` over the same root, `gap` now from the way back to the track. Its part of what the loop loses, `D L/(L_track + L)`, lies
-    between one side of the board and the other. A cable sees of it the share by which its own place on the way,
-    0 at the receiver, 1 at the driver, differs from the mean of the board. Two cables are driven against each other
-    with the difference of their places, and each is the other's second half in place of the board. The
-    largest counts.
+36 ohms for one, 75 for the 13 of a metre at 1 GHz. `m` is what a short cable has of the current
+times length of a whole quarter wave. A quarter wave on a floor concentrates what it radiates
+3.28 times, so that its largest current `I` makes `E = I sqrt(30 x 3.28 r) / 3 m`, 20 V/m for
+each ampere. Let `p = 2 pi l/wave`.
 
-  `L_track = mu0/(2 pi) ln(8 t/w + w/(4 t))` per metre for a track of width `w` on a board of thickness `t`.
+- **Between the board and a cable that hangs down**, a voltage `X` behind `R` ohms drives, with
+  `m = sin p`,
 
-Both ways into the cable are added, whatever their phase; cable and loop, which radiate with different
-polarization, are added as squares. Of 200 frequencies between 30 MHz and 1 GHz
-the report shows the one that is closest to the limit, for homes, at 3 m: 40 dBuV/m up to 230 MHz, 46 up to
-960 MHz, 47 above, the stricter one of CISPR 32 class B and 47 CFR 15.109 [16].
+      I = X / |(r + R) cos p + (Xb r/Zc) sin p + j ((Zc + R r/Zc) sin p - Xb cos p)|
+
+- **With a ground wire beside it**, which joins the board with the floor or with a device there,
+  both wires are a line of `Zo = 217` ohms (2.5 mm apart) with an open end. Half of the voltage
+  at this end drives the ground wire, a rod on the floor with the board on top, and half of the
+  rod's current returns through the signal's wire [15]: the line sees four times the impedance
+  of the rod. With `q = p + arctan(Zc/Xb)`, `n = 2q/pi`, `m = cos(q - p) - cos q` and `Zc` for a
+  radius of 1 mm, which does as well as both wires,
+
+      Y = (sin q)^2 / (4 (r - j Zc sin q cos q))
+      E = X sqrt(30 x 3.28 Re Y) / |cos p (1 + R Y) + j sin p (Zo Y + R/Zo)| / 3 m
+
+- **Between two cables that lead away from each other**, a dipole. It concentrates 1.64 times,
+  and the floor doubles its field. With `m = 1 - cos p`,
+
+      E = 2 I sqrt(30 x 1.64 x 2 r) / 3 m,    I = X |sin p| / (2 |r - j Zc sin p cos p|)
+
+A signal that leaves the board drives its cable with `X = U` behind its `R`, beside a ground
+wire if the connector has one. None of these formulas takes more from it than the `U^2/4R` that
+it can give. Any other signal reaches the cables of the board through its fields [15], with
+`R = 0`:
+
+- *by its voltage*. The charge of the track faces the same amount on the board and lifts the
+  whole board by the voltage that lies between a charged plate and the place of the track:
+  `X1 = V mu0 H / (4 a b (L_track + L)/l)`, `l` being the length of the track. `H` is the area
+  between the track and the ground next to it. It counts more towards the edge, where the charge
+  of a plate gathers: each step divided by `sqrt(1 - (1 - 2 gap/W)(2 s/W)^2)`, `W` being the
+  width of the board across the step, `s` its distance from the middle and `gap` the one to the
+  ground.
+- *by its current*. The way back through a ground of limited width has the inductance `L`, the
+  sum of `mu0/pi x gap x step/W` over the same root, `gap` now from the way back to the track.
+  Its part of what the loop loses, `X2 = D L/(L_track + L)`, lies between one side of the board
+  and the other.
+
+`L_track = mu0/(2 pi) ln(8 t/w + w/(4 t))` per metre for a track of width `w` on a board of
+thickness `t`. A cable that hangs down is driven by `X1`, and by the share of `X2` by which its
+own place on the way, 0 at the receiver, 1 at the driver, differs from the mean of the board.
+Two cables that lead away from each other are driven by the share of `X2` by which their places
+differ; `X1` drives both alike, and what one of them radiates of it the other takes back.
+
+The phase between these parts is not known: `X1` and `X2`, and the fields of cable and loop, add
+as squares. Of 200 frequencies between 30 MHz and 1 GHz the report shows the one that is closest
+to the limit, for homes, at 3 m: 40 dBuV/m up to 230 MHz, 46 up to 960 MHz, 47 above, the
+stricter one of CISPR 32 class B and 47 CFR 15.109 [16].
 
 ### Errors
 
-{{emissions}}
+The estimate is an upper one: it takes the worst length of cable and adds what may cancel. How
+far it lies above the truth was measured with NEC2 [19], a full-wave program for wires, on grids
+of wires as boards (below). In decibels by which the estimate is higher:
+
+| | mean | standard deviation | smallest | largest |
+|---|---|---|---|---|
+| 120 random tracks on boards with one or two cables, at resonances of the cables from 55 to 912 MHz | 6.6 | 4.4 | -4.5 | 17.8 |
+| 60 random tracks from 30 to 50 MHz | 4.2 | 2.7 | -2.8 | 8.5 |
+| a track across a slot in the ground, 7 frequencies | 10.6 | 4.3 | 3.3 | 18.4 |
+| a signal that leaves the board on a single wire, 3 boards, 30 to 1000 MHz | 5.3 | 2.0 | 0.8 | 10.1 |
+| the same beside a ground wire, 2 boards, drivers of 25 to 2000 ohms, 30 to 1000 MHz | 3.1 | 1.7 | -0.1 | 7.1 |
+
+- The largest differences belong to frequencies at which the two ways into the cable cancel each
+  other. None reaches 20 dB, and five of the 180 tracks lie above 15 dB. More than 20 dB above
+  the limit is therefore called an error, less a warning.
+- **Only these cables.** One that hangs down and goes on along the floor, or one that is longer,
+  may do more than any of 0.6 to 1.4 m between 30 and 45 MHz, where the longest of these is
+  still shorter than a quarter wave.
+- **The signal itself** is less certain than its way out. Edges are known only as slow as the
+  simulation makes them, and above `1/(pi t)` the field grows as they get shorter: a driver that
+  switches in 1.2 ns instead of 2.5 ns is 6 dB louder.
+- NEC2 knows neither laminate nor plugs, the device at the other end of the cable or the hands
+  that lay it. **No board of ours has been compared with a measurement in a chamber.** Between
+  two layouts the estimate says well which one is quieter; whether a device passes is for the
+  laboratory.
+- The text of CISPR 16-1-1 was not at hand. The steps of `w` between rates are its well-known
+  ones; the level at 100 a second follows from its calibrating pulse of 0.044 uVs, to about
+  1 dB.
 
 ### Left out
 
-Supplies, switching regulators, clocks inside of chips, resonances of the board and of its areas, plugs and shields,
-what comes in from outside. A signal of which the runs know nothing is not in the list.
+Supplies, switching regulators, clocks inside of chips, resonances of the board and of its
+areas, plugs and shields, what comes in from outside. A signal of which the runs know nothing is
+not in the list.
 
 ## What is said about it
 
@@ -300,44 +394,134 @@ An error means that a limit is broken, a warning that it is close.
 | P002 | a pin gets less than its `operating` range asks for, losses in ground included, or copper loses more than 10 % of the supply | more than 3 % |
 | P003 | the densest copper would get more than 30 K warmer than the board, by IPC-2221 [17] | more than 10 K |
 | P004 | an edge takes longer than its standard allows (I2C may fall in 300 ns at most), or a level misses a threshold | more than 80 % of the time, or less than 10 % of the supply between level and threshold |
-| P005 | the estimate is more than 15 dB above the limit | it is above the limit |
+| P005 | the estimate is more than 20 dB above the limit | it is above the limit |
 
 - P002 for ground counts in shares of the lowest supply.
-- P003: `rise = (I / (0.048 a^0.725))^(1/0.44)`, `a` being the cross-section in square mils of a track so wide that all of
-  the net's current makes the reported density in it. A branch that carries less is narrower and
-  gets less warm, so this errs to the safe side.
-- P005: the estimate is an upper one, see its errors. Between the limit and 15 dB above it a device may well pass;
-  above, no error of the method excuses it.
+- P003: `rise = (I / (0.048 a^0.725))^(1/0.44)`, `a` being the cross-section in square mils of a
+  track so wide that all of the net's current makes the reported density in it. A branch that
+  carries less is narrower and gets less warm, so this errs to the safe side.
+- P005: the estimate is an upper one, see its errors. Between the limit and 20 dB above it a
+  device may well pass. Above, none of the errors that the method was found to make excuses it;
+  slower edges than assumed still may.
 
 ## What the referees found
 
-{{referees}}
+### Closed solutions
+
+| case | difference |
+|---|---|
+| strip of copper heated at its end, any place on it (heat) | 0.6 % |
+| disc heated in its middle (Bessel functions) | 0.1 % |
+| plate cooled evenly | 0.1 % |
+| cuboids of Culham's paper: both constants of the law | 0.4 % |
+| resistance of a strip, 0.3 and 3 mm wide, at 5 angles | 0.5 % |
+| half a ring | 0.1 % |
+| two round lands in a wide sheet, by mirror images | 0.6 % from 0.6 mm on |
+| a strip that changes sides through 1, 2 and 4 vias of 0.3 and 0.6 mm, by mirror images | 0.3 % |
+| loop of a metre by 1.27 mm, Paul's 100 uV/m [13] | 0.5 % |
+| cable of a metre, Paul's 100 uV/m [13], against the wire that tests ours | 3 % |
+| field for each ampere of a wire of a metre on a floor, by the sum of its dipoles, 30 to 1000 MHz | 0 to 9.1 dB above it |
+| what a driver behind 5 to 500 ohms can give, `U^2/4R` | never above it |
+| resistance of a wire 1 to 13 quarter waves long, by the integral of its field | 2 % |
+| envelope of a trapezoid against its integral | never below it |
+
+### Finite elements
+
+`tests/referee.py` computes heat and drops a second time, written from this document: triangles
+that follow every outline, 0.1 mm long at the copper for heat and 0.05 mm for voltages, and ten
+layers of laminate. It solves everything twice, the second time with elements twice as large,
+and extrapolates. Coarser by another factor of two, its own numbers change by 0.3 %, by 1 % for
+a single pad of 0.6 mm. Boards are random: 4 to 6 parts with pads of 0.6 to 3 mm, a module on
+leads, tracks from 0.5 mm at any angle, areas with windows, vias, enclosures. 350 temperatures
+of parts, 6244 cells and 36 drops were compared; the tests repeat two of the boards.
+
+It found that tracks were up to 30 % too hot as long as cells joined narrow copper with the
+laminate below without the resistance of narrowing, and small pads up to 5 % off before the rim
+of areas had its exact formula. A first version of the referee had square elements, and depended
+by 3 % either way on how a small pad lay on them.
+
+### NEC2
+
+`tests/antenna.py` builds a board as a grid of wires a metre above a floor of metal, with a
+track, its driver and its load, and cables, and looks for the largest field at 3 m, 1 to 4 m
+high. Random tracks count with the worst of these: each cable alone hanging down, 1 m long at
+its own resonances and 1 to 1.4 m below 50 MHz; and both of them level, 0.6 to 1.4 m. Its tables
+are in the tests.
+
+The program itself puts 39.6 + 22.7j ohms on a quarter wave of wire, 1 mm thick, above such a
+floor; books give 36.5 + 21.3j for an infinitely thin one. Half the cells change the field of a
+track by 1.9 dB at most and 0.4 dB on average, finer cables that of a signal that leaves by
+0.5 dB. Two wires side by side need segments side by side: with others the program is wrong by
+up to four times.
+
+It found that the first estimate was up to 35 dB too high above 300 MHz, for three reasons: the
+loop's own inductance limits its current; a cable sees only the share of the voltage that
+belongs to its place; and the field of a cable longer than half a wave does not grow with its
+length. The second one was up to 26 dB too high for signals that leave the board below 50 MHz,
+where no cable is long enough for the resonance that it assumed.
+
+### Measurements of others
+
+| what | measured | computed |
+|---|---|---|
+| chip resistor 0603 on its test board, film to air [7] | 250 K/W | 224 |
+| its solder joint at 0.2 W | 40 K | 33 |
+| chip resistor 1206 | 157 K/W | 182 |
+| AO3400A on a square inch of 2 oz copper [3] | 100, at most 125 K/W | 118 |
+| AP2112K without a heatsink [4]; ours on the board of the sample | 184 K/W | 217 |
+| tracks of 0.25, 0.5, 1 and 2 mm with the current of IPC-2152 [21] for 20 K | 20 K | 17.4, 17.3, 16.7, 16.1 |
+| the same with the current of IPC-2221 [17] | 20 K | 15.1, 18.5, 22.1, 26.3 |
+| board of 100 x 62 mm in half of a closed housing, 3.83 W [20] | 30 K | 35.6 |
+| the same board upright in the open, 5.55 W [20] | 30 K | within 10 % |
+| air inside to room, plastic and metal cabinets [22] | 3.5 to 5.5 W/m2K | 4.9 and 5.3 |
+
+### The sample
+
+`examples/sentinel` with a layout placed by hand: 0.11 W in a closed PLA case in a room of 50 C.
+The air inside reaches 53 C, the warmest spot 57 C, the regulator 62 C of 150 allowed; copper
+loses 1.3 mV of 3.3 V; the loudest signal is 2.5 dB below the limit: the serial line on its way
+out of the case. No finding. Each mistake made on purpose gives the one it should: a regulator
+without copper, a thin supply track, weak pull-ups, weak levels, a fast clock, a fast clock
+without ground. The whole report takes 0.7 s of computing.
 
 ## Sources
 
-1. K. Azar, J. E. Graebner, "Experimental determination of thermal conductivity of printed wiring boards",
-   SEMI-THERM XII, 1996.
-2. JLCPCB, "PCB manufacturing & assembly capabilities", average hole plating 18 um, looked up 2026-12-23.
+1. K. Azar, J. E. Graebner, "Experimental determination of thermal conductivity of printed
+   wiring boards", SEMI-THERM XII, 1996.
+2. JLCPCB, "PCB manufacturing & assembly capabilities", average hole plating 18 um, looked up
+   2026-12-23.
 3. Alpha & Omega Semiconductor, AO3400A datasheet.
 4. Diodes Incorporated, AP2112 datasheet.
 5. SMF5.0A datasheet of the maker named in the registry.
 6. Sensirion, SHT4x datasheet.
 7. Vishay, document 28844, "Thermal management in surface-mounted resistor applications", 2011.
-8. J. R. Culham, M. M. Yovanovich, S. Lee, "Thermal modeling of isothermal cuboids and rectangular heat sinks
-   cooled by natural convection", IEEE Trans. CPMT-A 18(3), 1995, equations 1 to 5.
-9. K. G. T. Hollands, T. E. Unny, G. D. Raithby, L. Konicek, "Free convective heat transfer across inclined air
-   layers", J. Heat Transfer 98, 1976.
+8. J. R. Culham, M. M. Yovanovich, S. Lee, "Thermal modeling of isothermal cuboids and
+   rectangular heat sinks cooled by natural convection", IEEE Trans. CPMT-A 18(3), 1995,
+   equations 1 to 5.
+9. K. G. T. Hollands, T. E. Unny, G. D. Raithby, L. Konicek, "Free convective heat transfer
+   across inclined air layers", J. Heat Transfer 98, 1976.
 10. IEC 60028, resistance of annealed copper.
 11. NXP, UM10204, "I2C-bus specification and user manual".
 12. CISPR 16-1-1, response of quasi-peak receivers to pulses, bands C and D.
 13. C. R. Paul, "Introduction to Electromagnetic Compatibility", 2nd ed., 2006, section 8.1.
-14. C. Zhu, T. Hubing, "Maximum Radiated Emission Calculator: I/O Coupling Algorithm", Clemson University
-    CVEL-13-045, 2013, equations 29 to 34, after S. Deng, T. Hubing, D. Beetner, IEEE Trans. EMC 50(1), 2008.
-15. C. Zhu, T. Hubing, "Maximum Radiated Emission Calculator: Common-mode EMI Algorithm", CVEL-13-051, 2013, after
-    C. Su, T. Hubing, "Imbalance difference model for common-mode radiation from printed circuit boards", IEEE Trans.
-    EMC 53(1), 2011, and M. Leone, IEEE Trans. EMC 43(4), 2001.
-16. 47 CFR 15.109(a): 100, 150, 200 and 500 uV/m from 30, 88, 216 and 960 MHz. CISPR 32 class B: 40 and
-    47 dBuV/m from 30 and 230 MHz.
+14. C. Zhu, T. Hubing, "Maximum Radiated Emission Calculator: I/O Coupling Algorithm", Clemson
+    University CVEL-13-045, 2013, equations 29 to 34, after S. Deng, T. Hubing, D. Beetner, IEEE
+    Trans. EMC 50(1), 2008.
+15. C. Zhu, T. Hubing, "Maximum Radiated Emission Calculator: Common-mode EMI Algorithm",
+    CVEL-13-051, 2013, after C. Su, T. Hubing, "Imbalance difference model for common-mode
+    radiation from printed circuit boards", IEEE Trans. EMC 53(1), 2011, and M. Leone, IEEE
+    Trans. EMC 43(4), 2001.
+16. 47 CFR 15.109(a): 100, 150, 200 and 500 uV/m from 30, 88, 216 and 960 MHz. CISPR 32 class B:
+    40 and 47 dBuV/m from 30 and 230 MHz.
 17. IPC-2221, generic standard on printed board design, conductors on outer layers.
-18. D. W. Peaceman, "Interpretation of well-block pressures in numerical reservoir simulation with nonsquare grid blocks and
-    anisotropic permeability", SPE Journal, June 1983.
+18. D. W. Peaceman, "Interpretation of well-block pressures in numerical reservoir simulation
+    with nonsquare grid blocks and anisotropic permeability", SPE Journal, June 1983.
+19. G. J. Burke, A. J. Poggio, "Numerical Electromagnetics Code (NEC) - Method of Moments",
+    1981; used by way of PyNEC 2.4.1.
+20. Phoenix Contact, datasheet of housing 1019723 with a table of the power it gives off, looked
+    up 2026-12-23.
+21. IPC-2152, chart for tracks in general, after a fit published by smps.us.
+22. Rittal and AutomationDirect, how they calculate the heat of cabinets.
+23. S. Finch, "Electrical capacitance", 2014, a note to OEIS A249205: 0.3668 times
+    `4 pi epsilon0` times the side for a square. A computation of ours with charges on small
+    squares gives the same, and 1 % more for a plate of 3 by 2.

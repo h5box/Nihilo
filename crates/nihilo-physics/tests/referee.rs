@@ -65,7 +65,7 @@ fn area(r: &mut Random, (width, height): (f64, f64)) -> Polygon {
 }
 
 /// Lands, tracks, vias and areas of a supply and of ground anywhere on a small
-/// board, a module on leads, and an enclosure around every other one.
+/// board, a module on leads, and for some of them an enclosure.
 fn board(seed: u64) -> Board {
     let mut r = Random(seed);
     let size = (r.range(11.0, 18.0).round(), r.range(9.0, 14.0).round());
@@ -275,16 +275,13 @@ fn referee(boards: &[Value], heat_mm: f64, copper_mm: f64) -> Option<Vec<Value>>
     let python = std::env::var("NIHILO_PYTHON").unwrap_or("python3".into());
     let script = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/referee.py");
     let out = std::process::Command::new(python).arg(script).arg(&file).args([heat_mm.to_string(), copper_mm.to_string()]).output();
-    if std::env::var("NIHILO_KEEP").is_err() {
-        std::fs::remove_file(&file).unwrap();
-    }
-    let out = out.ok()?;
-    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    std::fs::remove_file(&file).unwrap();
+    let text = out.as_ref().map_or("missing".into(), |o| String::from_utf8_lossy(&o.stdout).trim().to_string());
     if text == "missing" {
         eprintln!("skipped: no Python with numpy and scipy (set NIHILO_PYTHON)");
         return None;
     }
-    Some(serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.stderr))))
+    Some(serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.unwrap().stderr))))
 }
 
 fn setting(name: &str, usual: u64) -> u64 {

@@ -4,7 +4,7 @@ mod support;
 
 use nihilo_geom::{Shape, intersect, subtract};
 use nihilo_ir::*;
-use nihilo_physics::{rail_drop, rail_drop_at};
+use nihilo_physics::rail_drop_at;
 use std::f64::consts::PI;
 use support::*;
 
@@ -116,28 +116,37 @@ fn two_points_in_a_sheet() {
     }
 }
 
-/// Vias side by side share the current; the copper on both sides between two rows
-/// of them is one strip after the other.
+/// A strip that changes sides through a row of vias. Each of them stands in a strip
+/// of its own, as wide as their `pitch`, whose sides mirror it: the potential is
+/// rho I (ln |2 sinh(pi z / pitch)| / 2 pi - x / 2 pitch) and a dipole that keeps
+/// its rim, of radius r, at one voltage. From there to a place x before the row that
+/// makes rho (x / pitch - ln(2 pi r / pitch) / 2 pi - pi / 2 (r / pitch)^2).
 #[test]
 fn vias_in_parallel() {
-    let d = two_lugs(1.0, 3.0);
-    let via = |x_mm: f64, y_mm: f64| Via { net: 0, x_mm, y_mm, drill_mm: 0.3, diameter_mm: 0.6 };
-    let barrel = 1.724e-8 * (1.0 + 3.93e-3 * 20.0) * 1.6e-3 / (PI * 0.318e-3 * 18e-6);
-    let volts = |vias: usize| {
-        let mut l = Layout::default();
-        put(&d, &mut l, &[("a", 10.0, 20.0, 0.0), ("b", 40.0, 20.0, 0.0)]);
-        l.placements.iter_mut().find(|p| p.part == part(&d, "b")).unwrap().layer = Layer::Bottom;
-        let v = net(&d, "V");
-        for i in 0..vias {
-            // The land of the first part covers all of them on its side.
-            l.vias.push(Via { net: v, ..via(10.0, 20.0 - 1.2 + 2.4 * (i as f64 + 0.5) / vias as f64) });
+    const WIDTH: f64 = 6.0;
+    const REACH: f64 = 8.0;
+    let d = two_lugs(1.0, WIDTH);
+    let v = net(&d, "V");
+    for drill_mm in [0.3, 0.6] {
+        let rim = drill_mm / 2.0 + 0.018;
+        let barrel = SQUARE * 35e-6 * 1.6e-3 / (PI * (drill_mm * 1e-3 + 18e-6) * 18e-6);
+        for count in [1, 2, 4] {
+            let mut l = Layout::default();
+            put(&d, &mut l, &[("a", 20.0 - REACH - 0.5, 20.0, 0.0), ("b", 20.0 + REACH + 0.5, 20.0, 0.0)]);
+            l.placements.iter_mut().find(|p| p.part == part(&d, "b")).unwrap().layer = Layer::Bottom;
+            let strip = |x: f64| vec![rectangle(x, 20.0 - WIDTH / 2.0, REACH + 6.0, WIDTH)];
+            l.pours.push(Pour { net: v, layer: Layer::Top, polygons: strip(20.0 - REACH) });
+            l.pours.push(Pour { net: v, layer: Layer::Bottom, polygons: strip(14.0) });
+            let pitch = WIDTH / f64::from(count);
+            l.vias.extend((0..count).map(|i| {
+                let y_mm = 20.0 - WIDTH / 2.0 + pitch * (f64::from(i) + 0.5);
+                Via { net: v, x_mm: 20.0, y_mm, drill_mm, diameter_mm: drill_mm + 0.3 }
+            }));
+            let around = -(2.0 * PI * rim / pitch).ln() / (2.0 * PI) - PI / 2.0 * (rim / pitch).powi(2);
+            let exact = 2.0 * SQUARE * (REACH / WIDTH + around / f64::from(count)) + barrel / f64::from(count);
+            let found = [0.2, 0.1].map(|cell| through(&d, &l, cell).worst_volts / 2.0);
+            println!("{count} vias of {drill_mm} mm: {:.4?} mohm, exact {:.4}", found.map(|r| r * 1e3), exact * 1e3);
+            found.iter().for_each(|r| close(*r, exact, 0.005));
         }
-        l.pours.push(Pour { net: v, layer: Layer::Bottom, polygons: vec![rectangle(9.0, 18.5, 31.0, 3.0)] });
-        rail_drop(&d, &l, &[(pin(&d, "a.P"), -2.0), (pin(&d, "b.P"), 2.0)])[0].worst_volts / 2.0
-    };
-    // Both have the same strip below; what differs are the barrels and how the
-    // current gathers around them.
-    let (one, four) = (volts(1), volts(4));
-    println!("barrel {:.3} mohm, one {:.3} mohm, four {:.3} mohm", barrel * 1e3, one * 1e3, four * 1e3);
-    assert!(one - four > 0.75 * barrel && one > barrel + SQUARE * 9.0, "{one} {four} {barrel}");
+    }
 }

@@ -3,6 +3,7 @@
 //! rests.
 
 mod air;
+mod antenna;
 mod copper;
 mod emissions;
 mod heat;

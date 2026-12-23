@@ -109,8 +109,9 @@ pub(crate) struct Signal {
 /// a net without one follows its neighbour behind a resistor or the gate of its
 /// transistor.
 pub(crate) fn signals(d: &Design, runs: &[SimReport]) -> Vec<Signal> {
-    let mut found: Vec<Option<Signal>> = (0..d.nets.len()).map(|net| counted(d, runs, net)).collect();
     let links = links(d);
+    let bursts = bursts(d, &links);
+    let mut found: Vec<Option<Signal>> = (0..d.nets.len()).map(|net| counted(d, runs, net, bursts[net])).collect();
     for _ in 0..d.nets.len() {
         let known = found.clone();
         for l in links.iter().filter(|l| known[l.to].is_none()) {
@@ -128,7 +129,26 @@ pub(crate) fn signals(d: &Design, runs: &[SimReport]) -> Vec<Signal> {
     found.into_iter().flatten().collect()
 }
 
-fn counted(d: &Design, runs: &[SimReport], net: NetId) -> Option<Signal> {
+/// Edges per second on every net while the serial line or bus behind it is busy, 0
+/// for nets that have none. Resistors and transistors pass them on.
+fn bursts(d: &Design, links: &[Link]) -> Vec<f64> {
+    let own = |net: NetId| {
+        let busy = |r: PinRef| matches!(role(d, r), Some((Interface::Uart | Interface::I2c | Interface::Swio, _)));
+        let clock = bus_of(d, net).and_then(|b| b.hertz).unwrap_or(0.0);
+        if d.pins_on(net).any(|(r, _)| busy(r)) { TALKING.max(2.0 * clock) } else { 0.0 }
+    };
+    let mut out: Vec<f64> = (0..d.nets.len()).map(own).collect();
+    for _ in 0..d.nets.len() {
+        let before = out.clone();
+        links.iter().for_each(|l| out[l.to] = out[l.to].max(before[l.from]));
+        if out == before {
+            break;
+        }
+    }
+    out
+}
+
+fn counted(d: &Design, runs: &[SimReport], net: NetId, burst: f64) -> Option<Signal> {
     if d.nets[net].kind != NetKind::Signal {
         return None;
     }
@@ -143,10 +163,7 @@ fn counted(d: &Design, runs: &[SimReport], net: NetId) -> Option<Signal> {
     if edges == 0.0 {
         return None;
     }
-    let talking = d.pins_on(net).any(|(r, _)| matches!(role(d, r), Some((Interface::Uart | Interface::I2c | Interface::Swio, _))));
-    if talking {
-        edges = edges.max(TALKING).max(2.0 * bus_of(d, net).and_then(|b| b.hertz).unwrap_or(0.0));
-    }
+    edges = edges.max(burst);
     let (volts, amps) = strongest(d, runs, net);
     Some(Signal { net, volts, amps, edges, ramp: if ramp.is_finite() { ramp.max(FASTEST_EDGE) } else { USUAL_EDGE } })
 }
@@ -251,4 +268,23 @@ pub(crate) fn drivers_first(d: &Design, net: NetId) -> Vec<PinRef> {
     let mut pins: Vec<PinRef> = d.pins_on(net).map(|(r, _)| r).filter(|r| !d.def(r.part).is_virtual()).collect();
     pins.sort_by_key(|r| (!talks(d, *r), *r));
     pins
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::support::{net, sentinel, sentinel_run};
+
+    /// However seldom a run has seen a serial line, it sends in bursts, and so does
+    /// the net behind its resistor, which is the one that leaves the board.
+    #[test]
+    fn bursts_pass_resistors() {
+        let (d, _) = sentinel();
+        let all = signals(&d, &[sentinel_run(&d)]);
+        let edges = |name: &str| all.iter().find(|s| s.net == net(&d, name)).unwrap().edges;
+        for name in ["SERIAL_TX", "link.P2", "SERIAL_RX", "link.P3"] {
+            assert_eq!(edges(name), TALKING, "{name}");
+        }
+        assert_eq!((edges("BUS_SCL"), edges("STATUS"), edges("BUTTON")), (800e3, 2.0, 1.6));
+    }
 }
