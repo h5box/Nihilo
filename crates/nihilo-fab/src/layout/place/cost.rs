@@ -162,11 +162,11 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         let hopeless = limit + 2.0 * ROW * moves.len() as f64;
         for k in 0..moves.len() {
             let i = moves[k].0;
-            let (hull, reach) = (self.hulls[i], m.reach(i));
-            for j in 0..items {
+            let hull = self.hulls[i];
+            for (j, reach) in m.reach(i).iter().enumerate() {
                 let earlier = (1..=k).contains(&self.trial.moved[j]);
                 let at = i * items + j;
-                if earlier || (hull.apart(&self.hulls[j]) >= reach[j] && self.pairs[at] == Cost::default()) {
+                if earlier || (hull.apart(&self.hulls[j]) >= *reach && self.pairs[at] == Cost::default()) {
                     continue;
                 }
                 let new = self.between(i, j);

@@ -164,7 +164,7 @@ pub fn in_line(d: &Design, l: &Layout, texts: &[&str]) -> bool {
         .filter(|i| texts.contains(&&l.texts[*i].text[..]))
         .map(|i| (l.texts[i].rot_deg, Rect::around(strokes(d, l, i).iter().flat_map(|s| [s.bounds().min, s.bounds().max])).unwrap()))
         .collect();
-    let same = |f: fn(&(f64, Rect)) -> f64| all.iter().all(|t| (f(t) - f(&all[0])).abs() < 0.06);
-    let lines: [fn(&(f64, Rect)) -> f64; 4] = [|t| t.1.min.0, |t| t.1.min.1, |t| t.1.max.0, |t| t.1.max.1];
-    all.len() == texts.len() && same(|t| t.0) && lines.into_iter().any(same)
+    let same = |f: &dyn Fn(&(f64, Rect)) -> f64| all.iter().all(|t| (f(t) - f(&all[0])).abs() < 0.06);
+    let ends = same(&|t| t.1.min.0) || same(&|t| t.1.min.1) || same(&|t| t.1.max.0) || same(&|t| t.1.max.1);
+    all.len() == texts.len() && same(&|t| t.0) && ends
 }

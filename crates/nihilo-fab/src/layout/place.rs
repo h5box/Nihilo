@@ -35,8 +35,8 @@ pub struct Found {
     pub placements: Vec<Placement>,
     pub clashes: usize,
     pub missed: usize,
-    /// Circuits that repeat stand in rows.
-    pub tidy: bool,
+    /// So many groups of circuits that repeat do not stand in rows.
+    pub untidy: usize,
     /// What the search thinks of it: the smaller, the better.
     pub cost: f64,
     /// What it was drawn with.
@@ -78,7 +78,7 @@ impl<'d> Placer<'d> {
             placements: l.placements,
             clashes,
             missed,
-            tidy: s.arrays.len() == self.m.alike.len(),
+            untidy: self.m.alike.len() - s.arrays.len(),
             cost: plan.strict.1 * cost.hard + cost.soft,
             seed,
             poses: s.now.poses,

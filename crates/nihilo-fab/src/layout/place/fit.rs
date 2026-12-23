@@ -152,18 +152,48 @@ fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
             least = still;
         }
     }
+    let guilty = guilty(d, &parts, &least);
     let mut out = Diags::default();
+    if guilty.len() > 1 {
+        let all: Vec<String> = guilty.iter().map(|(p, h)| format!("`{}`", wish(d, *p, *h))).collect();
+        let text = format!("no place keeps these wishes together: {}", all.join(", "));
+        let mut e = about(d, guilty[0].0, None, text);
+        for (part, _) in &guilty[1..] {
+            e = e.about(d.parts[*part].path.clone());
+        }
+        out.push(e.data(json!({ "misses_by_mm": least.iter().map(|x| x.2).sum::<f64>() })).help("relax one of them"));
+        return Some(out);
+    }
     for (part, hint, by) in least {
         let text = format!("no place keeps the wish `{}`: the best one misses it by {}", wish(d, part, hint), mm(by));
-        let others: Vec<String> = parts.iter().flat_map(|p| wishes(d, *p)).filter(|w| *w != wish(d, part, hint)).collect();
-        let help = if others.is_empty() {
-            "relax it, or make the board larger".to_string()
-        } else {
-            format!("relax it, or what contradicts it: `{}`", others.join("`, `"))
-        };
+        let help = "relax it, or what else ties these parts, or make the board larger";
         out.push(about(d, part, None, text).data(json!({ "misses_by_mm": by })).help(help));
     }
     Some(out)
+}
+
+/// The wishes about the parts of the missed ones without any of which all others
+/// could be kept.
+fn guilty(d: &Design, parts: &[PartId], missed: &[(PartId, usize, f64)]) -> Vec<(PartId, usize)> {
+    const MOST: usize = 12;
+    let about = |p: PartId, h: usize| [Some(p), partner(&d.parts[p].hints[h])].into_iter().flatten();
+    let concerned: BTreeSet<PartId> = missed.iter().flat_map(|(p, h, _)| about(*p, *h)).collect();
+    let all = parts.iter().flat_map(|p| (0..d.parts[*p].hints.len()).map(move |h| (*p, h)));
+    let mut near: Vec<(PartId, usize)> = all.filter(|(p, h)| about(*p, *h).any(|x| concerned.contains(&x))).collect();
+    // Those of the missed parts first.
+    near.sort_by_key(|(p, h)| (!missed.iter().any(|m| m.0 == *p), *p, *h));
+    near.truncate(MOST);
+    near.retain(|(p, h)| {
+        let mut without = d.clone();
+        without.parts[*p].hints.remove(*h);
+        keeps_all(&without, parts, 0)
+    });
+    near
+}
+
+fn keeps_all(d: &Design, parts: &[PartId], seed: u64) -> bool {
+    let l = Layout { placements: thorough(&Model::of(d, parts), seed), ..Layout::default() };
+    place::misses(d, &l).is_empty() && place::clashes(d, &l.placements).is_empty()
 }
 
 fn thorough(m: &Model, seed: u64) -> Vec<Placement> {
@@ -194,10 +224,6 @@ fn partner(h: &PlacementHint) -> Option<PartId> {
         PlacementHint::Near { part, .. } | PlacementHint::Away { part, .. } => Some(part),
         _ => None,
     }
-}
-
-fn wishes(d: &Design, part: PartId) -> Vec<String> {
-    (0..d.parts[part].hints.len()).map(|h| wish(d, part, h)).collect()
 }
 
 /// A wish as it stands in a board block.

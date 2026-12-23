@@ -188,7 +188,7 @@ fn against_a_slow_search() {
         let best = |plan: &Plan| {
             let one = |k: usize| placer.follow(plan, Search::new(&placer.m, Random::new(k as u64)), k as u64);
             let legal = side_by_side(4, 4, one).into_iter().filter(|f| f.clashes == 0 && f.missed == 0);
-            legal.min_by(|a, b| b.tidy.cmp(&a.tidy).then(a.cost.total_cmp(&b.cost))).expect("one attempt succeeds")
+            legal.min_by(|a, b| a.untidy.cmp(&b.untidy).then(a.cost.total_cmp(&b.cost))).expect("one attempt succeeds")
         };
         let quick = best(&PLAN);
         let slow = best(&Plan { steps: 20 * PLAN.steps, ..PLAN });

@@ -30,7 +30,7 @@ fn results_come_in_order() {
 #[test]
 fn connections_count_before_wishes_and_wishes_before_length() {
     let s = |unrouted, missed, untidy, length| Score { unrouted, missed, untidy, length };
-    let order = [s(0, 0, false, 90.0), s(0, 0, false, 100.0), s(0, 0, true, 50.0), s(0, 1, false, 40.0), s(1, 0, false, 10.0)];
+    let order = [s(0, 0, 0, 90.0), s(0, 0, 0, 100.0), s(0, 0, 1, 50.0), s(0, 1, 0, 40.0), s(1, 0, 0, 10.0)];
     assert!(order.windows(2).all(|w| w[0] < w[1]));
 }
 
@@ -40,17 +40,17 @@ fn a_race_ends_as_if_all_were_finished() {
     let d = recipes.iter().find(|r| r.name == "bare").unwrap().design();
     let placer = Placer::new(&d).unwrap();
     let found: Vec<Found> = (0..4).map(|k| placer.search(k)).collect();
-    // Wishes missed, and whether repeated circuits stand in rows.
+    // Wishes missed, and groups that do not stand in rows.
     let cases = [
-        [(0, true), (0, true), (0, true), (0, true)],
-        [(1, true), (0, false), (0, true), (0, true)],
-        [(2, true), (1, false), (1, false), (3, true)],
-        [(0, false), (1, true), (0, false), (0, false)],
+        [(0, 0), (0, 0), (0, 0), (0, 0)],
+        [(1, 0), (0, 2), (0, 0), (0, 0)],
+        [(2, 0), (1, 1), (1, 1), (3, 0)],
+        [(0, 1), (1, 0), (0, 1), (0, 2)],
     ];
     for case in cases {
         let mut marked = found.clone();
-        for (f, (missed, tidy)) in marked.iter_mut().zip(case) {
-            (f.missed, f.tidy) = (missed, tidy);
+        for (f, (missed, untidy)) in marked.iter_mut().zip(case) {
+            (f.missed, f.untidy) = (missed, untidy);
         }
         let (some, others) = marked.split_at(2);
         let best = race(&d, 2, race(&d, 2, None, some), others).unwrap();

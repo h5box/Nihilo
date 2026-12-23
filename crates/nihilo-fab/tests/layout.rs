@@ -104,7 +104,7 @@ fn on_board(r: Recipe, size: (f64, f64), more: &'static str) -> Design {
 /// What the compiler says about something that cannot fit.
 fn refused(d: &Design) -> Vec<Diag> {
     let started = Instant::now();
-    let e = layout(d, &LayoutOptions { effort: 2, ..LayoutOptions::default() }).err().expect("this does not fit");
+    let e = layout(d, &LayoutOptions { effort: 2, ..LayoutOptions::default() }).expect_err("this does not fit");
     println!("{:.1} s\n{}", started.elapsed().as_secs_f64(), said(&e));
     assert!(e.0.iter().all(|e| e.code == "F001" && e.help.is_some()), "{e:?}");
     e.0
@@ -143,7 +143,9 @@ fn a_part_larger_than_the_board() {
 fn wishes_that_contradict_each_other() {
     let r = Recipe { buttons: 1, ..Recipe::default() };
     let e = refused(&on_board(r.clone(), (40.0, 30.0), "place rl0 near mcu0.VDD within 2mm\n place rl0 away mcu0 10mm"));
-    assert!(names(&e, &["rl0"]), "{e:?}");
+    let both = ["`place rl0 near mcu0.VDD within 2mm`", "`place rl0 away mcu0 10mm`"];
+    assert!(e.len() == 1 && names(&e, &["rl0"]) && both.iter().all(|w| e[0].message.contains(w)), "{e:?}");
+    assert_eq!(e[0].message.matches("`place ").count(), 2, "nothing else has to do with it: {e:?}");
     let e = refused(&on_board(r, (40.0, 30.0), "place sw0 at 5mm 5mm\n place mcu0 at 35mm 25mm\n place sw0 near mcu0 within 3mm"));
     assert!(names(&e, &["sw0"]), "{e:?}");
 }
@@ -166,8 +168,8 @@ fn campaign() {
     let wanted = |n: &str| only.as_deref().is_none_or(|o| o.split(',').any(|x| x == n));
     let number = |name: &str, usual: u64| std::env::var(name).ok().and_then(|s| s.parse().ok()).unwrap_or(usual);
     let o = LayoutOptions { seed: number("SEED", 1), effort: number("EFFORT", 8) as u32 };
-    let own: [(&str, fn() -> Design); 3] = [("sentinel", devices::sentinel), ("guide", devices::guide), ("blank", devices::blank)];
-    let mut all: Vec<(&str, Design)> = own.iter().filter(|x| wanted(x.0)).map(|x| (x.0, x.1())).collect();
+    let own = [("sentinel", devices::sentinel()), ("guide", devices::guide()), ("blank", devices::blank())];
+    let mut all: Vec<(&str, Design)> = own.into_iter().filter(|x| wanted(x.0)).collect();
     all.extend(devices::recipes().iter().filter(|r| wanted(r.name)).map(|r| (r.name, r.design())));
     println!("device               parts cover  clash miss open  vias  track   wire  loop  over named    cpu   wall");
     let mut wrong = 0;

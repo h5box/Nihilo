@@ -172,13 +172,15 @@ fn line_up(d: &Design, at: &Placement, sides: &[Side; 2], labels: &mut [Label]) 
         line.iter().enumerate().all(clear)
     };
     let worst = |line: &Vec<Choice>| line.iter().map(|c| c.cost).fold(0.0, f64::max);
-    let Some(line) = whole.filter(apart).min_by(|a, b| worst(a).total_cmp(&worst(b))) else { return };
-    for ((i, _), choice) in own.iter().zip(line) {
-        let all = &mut labels[*i].choices;
-        for c in all.iter_mut() {
-            c.cost += choice.cost + OUT_OF_LINE;
+    let line = whole.filter(apart).min_by(|a, b| worst(a).total_cmp(&worst(b)));
+    let least = line.as_ref().map_or(0.0, worst);
+    for (i, _) in &own {
+        for c in &mut labels[*i].choices {
+            c.cost += least + OUT_OF_LINE;
         }
-        all.insert(0, choice);
+    }
+    for ((i, _), choice) in own.iter().zip(line.into_iter().flatten()) {
+        labels[*i].choices.insert(0, choice);
     }
 }
 

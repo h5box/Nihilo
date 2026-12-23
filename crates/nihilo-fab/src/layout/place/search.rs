@@ -84,9 +84,12 @@ impl<'m, 'd> Search<'m, 'd> {
         self.actors = self.loose.iter().map(|i| Actor::Item(*i)).chain(arrays).collect();
     }
 
-    /// Gives up the patterns.
-    pub fn dissolve(&mut self) {
-        self.arrays.clear();
+    /// Gives up the patterns that are in trouble, or all if that is none of them.
+    fn dissolve(&mut self) {
+        let good: Vec<bool> = (0..self.arrays.len()).map(|k| !self.array_in_trouble(k)).collect();
+        let innocent = good.iter().all(|g| *g);
+        let mut good = good.into_iter();
+        self.arrays.retain(|_| good.next() == Some(true) && !innocent);
         self.cast();
     }
 
@@ -94,11 +97,11 @@ impl<'m, 'd> Search<'m, 'd> {
     /// patterns are given up only then.
     pub fn run(&mut self, plan: &Plan) {
         self.anneal(plan);
-        if self.settle(plan) || self.retry(plan) || self.arrays.is_empty() {
-            return;
+        let mut good = self.settle(plan) || self.retry(plan);
+        while !good && !self.arrays.is_empty() {
+            self.dissolve();
+            good = self.retry(plan);
         }
-        self.dissolve();
-        self.retry(plan);
     }
 
     /// Puts what is in trouble where only smaller things are in its way, and lets
@@ -119,7 +122,7 @@ impl<'m, 'd> Search<'m, 'd> {
                 self.step(vec![(i, places[k])], 0.0, f64::INFINITY);
             }
         }
-        self.anneal(&Plan { hot: WARM, strict: (plan.strict.1 / 10.0, plan.strict.1), ..*plan });
+        self.anneal(&Plan { stages: plan.stages / 2, hot: WARM, strict: (plan.strict.1 / 10.0, plan.strict.1), ..*plan });
         self.settle(plan)
     }
 

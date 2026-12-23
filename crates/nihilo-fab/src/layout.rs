@@ -55,7 +55,7 @@ fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Di
 /// of the best.
 fn race(d: &Design, threads: usize, mut best: Option<Attempt>, found: &[Found]) -> Option<Attempt> {
     let mut rest: Vec<&Found> = found.iter().filter(|f| f.clashes == 0).collect();
-    rest.sort_by_key(|f| (f.missed, !f.tidy));
+    rest.sort_by_key(|f| (f.missed, f.untidy));
     while let Some(first) = rest.first() {
         let hope = Score::least(first);
         if best.as_ref().is_some_and(|b| b.score <= hope) {
@@ -100,8 +100,8 @@ struct Score {
     /// Wishes of the source, among them its texts and the designators of parts
     /// that are soldered by hand.
     missed: usize,
-    /// Circuits that repeat do not stand in rows.
-    untidy: bool,
+    /// Groups of circuits that repeat and do not stand in rows.
+    untidy: usize,
     /// Millimetres of track, with what vias and letters are worth in them.
     length: f64,
 }
@@ -109,7 +109,7 @@ struct Score {
 impl Score {
     /// What an arrangement can come to at best.
     fn least(f: &Found) -> Score {
-        Score { unrouted: 0, missed: f.missed, untidy: !f.tidy, length: 0.0 }
+        Score { unrouted: 0, missed: f.missed, untidy: f.untidy, length: 0.0 }
     }
 }
 
@@ -122,7 +122,7 @@ impl Attempt {
         let score = Score {
             unrouted: layout.unrouted.len(),
             missed: found.missed + letters.lost,
-            untidy: !found.tidy,
+            untidy: found.untidy,
             length: length(d, &layout) + letters.cost,
         };
         Attempt { found: found.clone(), layout, score }
