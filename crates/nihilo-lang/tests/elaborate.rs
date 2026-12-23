@@ -204,6 +204,8 @@ fn mistakes_are_named() {
     assert_eq!(codes(&device(&format!("{MCU} mcu.i2c(bus).sda -- V3\nmcu.uart(u).tx -- V3\nmcu.out(x) -- V3"))), ["E060"]);
     assert_eq!(codes("use chip/tinny\ndevice T { net GND ground }"), ["E010"]);
     assert_eq!(codes("device T { net A 3V }"), ["E022"]);
+    let zero = run(&device("").replace("net GND ground", "net GND 0V")).diags.0;
+    assert_eq!((zero.len(), &*zero[0].code, zero[0].help.as_deref()), (1, "E021", Some("write `net GND ground`")));
     assert_eq!(codes(&device("e: Endless\ne.gnd -- GND")), ["E041"]);
 }
 

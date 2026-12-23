@@ -104,7 +104,7 @@ parts into `harness` inside it, geometry into `board`.
 
 A value of another kind was expected, such as a voltage instead of a time, or an
 argument is missing or one too many. Types of parts and modules start with a capital
-letter.
+letter. A net of 0 V is no supply but ground, and says so: `net GND ground`.
 
 ### E022 - Something required is missing
 

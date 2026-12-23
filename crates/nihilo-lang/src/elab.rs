@@ -448,7 +448,12 @@ impl<'p> Elab<'p> {
         let (kind, volts) = if a.eat("ground") {
             (NetKind::Ground, Some(0.0))
         } else if a.peek().is_some() {
-            (NetKind::Power, Some(a.quantity(Unit::Volt)?))
+            let volts = a.quantity(Unit::Volt)?;
+            if volts == 0.0 {
+                let d = Diag::error("E021", format!("{name} is ground, not a supply of 0V"));
+                self.diags.push(d.at(&arg.span).help(format!("write `{} {name} ground`", n.head.text)));
+            }
+            (if volts == 0.0 { NetKind::Ground } else { NetKind::Power }, Some(volts))
         } else {
             (NetKind::Signal, None)
         };
