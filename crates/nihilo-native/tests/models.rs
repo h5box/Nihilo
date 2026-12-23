@@ -11,6 +11,14 @@ use std::process::{Command, Output};
 
 const BENCH: &[(&str, &str)] = &[("bench.h", include_str!("bench/bench.h")), ("bench.c", include_str!("bench/bench.c"))];
 
+/// What a driver needs to run on the bench as if on a microcontroller.
+const HAL: &[(&str, &str)] = &[
+    ("hal.h", include_str!("../fw/hal.h")),
+    ("hal_mcu.h", include_str!("models/hal_mcu.h")),
+    ("bus.h", include_str!("models/bus.h")),
+    ("bus.c", include_str!("models/bus.c")),
+];
+
 struct Rig {
     project: Project,
     design: Design,
@@ -37,11 +45,16 @@ impl Rig {
         let behavior = def.behavior.as_ref().unwrap();
         assert_eq!(behavior.kind, BehaviorKind::Device);
         let package = self.project.registry.get(&def.package).unwrap();
-        let own = |(name, text): &(&str, &str)| (name.to_string(), text.to_string());
-        let mut files: Vec<(String, String)> = HEADERS.iter().chain(BENCH).map(own).collect();
+        let mut files = [owned(HEADERS), owned(BENCH)].concat();
         files.push((behavior.file.clone(), package.text(&behavior.file).unwrap().into()));
         files.push(("names.h".into(), model_header(&self.design, part)));
         files
+    }
+
+    /// Files of the package of a part, by name.
+    fn driver(&self, part: PartId, names: &[&str]) -> Vec<(String, String)> {
+        let package = self.project.registry.get(&self.design.def(part).package).unwrap();
+        names.iter().map(|n| (n.to_string(), package.text(n).unwrap().into())).collect()
     }
 
     /// Compiles C files as Nihilo does and links them.
@@ -93,15 +106,20 @@ fn succeed(exe: &Path, args: &[&str]) -> Output {
     out
 }
 
-/// Runs a program that ends with 0 when every check in it holds.
-fn check(part: &str, name: &str, program: &str) {
-    check_with(part, name, program, &[]);
+fn owned(files: &[(&str, &str)]) -> Vec<(String, String)> {
+    files.iter().map(|(name, text)| (name.to_string(), text.to_string())).collect()
 }
 
-fn check_with(part: &str, name: &str, program: &str, headers: &[(&str, &str)]) {
+/// Runs a program that ends with 0 when every check in it holds.
+fn check(part: &str, name: &str, program: &str) {
+    check_with(part, name, program, |_, _| Vec::new());
+}
+
+fn check_with(part: &str, name: &str, program: &str, more: impl Fn(&Rig, PartId) -> Vec<(String, String)>) {
     let rig = Rig::new();
-    let mut files = rig.sources(rig.part(part));
-    files.extend(headers.iter().map(|(name, text)| (name.to_string(), text.to_string())));
+    let id = rig.part(part);
+    let mut files = rig.sources(id);
+    files.extend(more(&rig, id));
     files.push((format!("test_{name}"), program.into()));
     succeed(&rig.build(&files, &[]), &[]);
     if let Some(exe) = rig.build_checked(&files, &[]) {
@@ -142,5 +160,11 @@ fn sht40() {
 #[test]
 fn ssd1306() {
     let rows = ("ssd1315_rows.h", include_str!("models/ssd1315_rows.h"));
-    check_with("oled", "ssd1306.c", include_str!("models/ssd1306.c"), &[rows]);
+    check_with("oled", "ssd1306.c", include_str!("models/ssd1306.c"), |_, _| owned(&[rows]));
+}
+
+#[test]
+fn sht40_driver() {
+    let driver = ["sht40_drv.c", "sht40_drv.h"];
+    check_with("env", "sht40_drv.c", include_str!("models/sht40_drv.c"), |rig, part| [owned(HAL), rig.driver(part, &driver)].concat());
 }
