@@ -96,12 +96,26 @@ fn key(a: &AttackResult, f: &Diag) -> String {
     let same = match f.code.as_str() {
         "R002" => cause.to_string(),
         "R003" => format!("{cause} {}", harm(f)),
-        "R004" | "R005" => format!("{} {cause} {} {}", a.category, f.data["missed"], f.data["symptoms"]),
+        "R004" | "R005" => format!("{} {cause} {} {}", a.category, f.data["missed"], symptoms(f)),
         "R006" | "R010" => f.subject.join(" "),
         "R001" => a.category.clone(),
-        _ => f.message.clone(),
+        _ => without_numbers(&f.message),
     };
     format!("{} {same}", f.code)
+}
+
+fn symptoms(f: &Diag) -> String {
+    let all = f.data["symptoms"].as_array().into_iter().flatten();
+    all.filter_map(Value::as_str).map(without_numbers).collect::<Vec<_>>().join(", ")
+}
+
+/// Times, sizes and volts differ from attack to attack.
+fn without_numbers(text: &str) -> String {
+    let is_number = |w: &str| {
+        let unit = w.trim_start_matches(|c: char| c.is_ascii_digit() || "+-.".contains(c));
+        w.parse::<f64>().is_ok() || (unit.len() < w.len() && !unit.contains(|c: char| c.is_ascii_digit()))
+    };
+    text.split(' ').filter(|w| !is_number(w)).collect::<Vec<_>>().join(" ")
 }
 
 /// Heat, average and peak of a current are one load: what helps against one helps
@@ -115,8 +129,9 @@ fn harm(f: &Diag) -> &str {
 
 /// How far beyond a limit something is.
 fn excess(f: &Diag) -> f64 {
-    match (f.data["value"].as_f64(), f.data["limit"].as_f64()) {
-        (Some(value), Some(limit)) if limit != 0.0 => (value / limit).abs(),
+    let of = |value: &str, limit: &str| Some((f.data[value].as_f64()?, f.data[limit].as_f64()?));
+    match of("value", "limit").or_else(|| of("ram", "total")) {
+        Some((value, limit)) if limit != 0.0 => (value / limit).abs(),
         _ => 0.0,
     }
 }
@@ -338,6 +353,47 @@ mod tests {
         let found = findings(&report(vec![attack("miswire link.P4", Verdict::Damaged, Verdict::Recovered, all)]));
         let texts: Vec<_> = found.0.iter().map(|f| f.message.as_str()).collect();
         assert_eq!(texts, ["miswire link.P4: ldo: chip temperature on the hottest day", "miswire link.P4: ldo: voltage"]);
+    }
+
+    /// Every attack fills the stack to another height, and gives up at another time.
+    #[test]
+    fn sizes_and_times_are_no_causes() {
+        let deep = |ram: u64| {
+            let text = format!("the stack runs into the data: {} bytes of stack and 1800 of data in 2048 bytes of RAM", ram - 1800);
+            Diag::error("R011", text).data(json!({ "stack": ram - 1800, "ram": ram, "total": 2048 }))
+        };
+        let lost = |net: &str, at: &str| {
+            Diag::error("R007", format!("could not be simulated: the circuit around {net} has no solution after {at} s: its equations"))
+        };
+        let of = |name: &str, all: Vec<Diag>| attack(name, Verdict::Stuck, Verdict::Recovered, all);
+        let found = findings(&report(vec![
+            of("serial a", vec![deep(2100), lost("OUT1", "0.0123")]),
+            of("serial b", vec![deep(2300), lost("OUT1", "1.5e-05")]),
+            of("serial c", vec![deep(2200), lost("OUT2", "0.0123")]),
+        ]));
+        let texts: Vec<_> = found.0.iter().map(|f| f.message.as_str()).collect();
+        assert_eq!(
+            texts,
+            [
+                "serial b: the stack runs into the data: 500 bytes of stack and 1800 of data in 2048 bytes of RAM (also `serial a`, `serial c`)",
+                "serial a: could not be simulated: the circuit around OUT1 has no solution after 0.0123 s: its equations (also `serial b`)",
+                "serial c: could not be simulated: the circuit around OUT2 has no solution after 0.0123 s: its equations",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_same_symptoms_are_one_cause() {
+        let stuck = |volts: &str, line: &str| {
+            let symptoms = [format!("V3V3 is at {volts} instead of 3.3V"), format!("{line} stays low")];
+            Diag::error("R004", "stuck").data(json!({ "cause": "host", "missed": ["volts V3V3"], "symptoms": symptoms }))
+        };
+        let of = |name: &str, f: Diag| attack(name, Verdict::Stuck, Verdict::Recovered, vec![f]);
+        let r =
+            report(vec![of("supply a", stuck("2.1V", "SDA")), of("supply b", stuck("2.15V", "SDA")), of("supply c", stuck("2.1V", "SCL"))]);
+        let texts: Vec<_> = findings(&r).0.into_iter().map(|f| f.message).collect();
+        assert_eq!(texts, ["supply a: stuck (also `supply b`)", "supply c: stuck"]);
+        assert_eq!(without_numbers("net 3V3 at -2.5e-05 V, 12ms after 4"), "net 3V3 at V, after");
     }
 
     #[test]
