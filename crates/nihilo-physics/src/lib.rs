@@ -6,6 +6,8 @@ mod copper;
 mod emissions;
 mod heat;
 mod judge;
+mod network;
+mod sheet;
 
 pub use copper::rail_drop;
 pub use emissions::{edges, emissions};
