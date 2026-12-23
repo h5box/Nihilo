@@ -3,7 +3,7 @@
 
 use crate::assembly::{designators, kinds};
 use crate::gerber::number;
-use crate::order::{Order, Service, finish};
+use crate::order::{Both, Order, Service, both, colour_zh, finish};
 use crate::purchase::{parts, screws};
 use nihilo_ir::*;
 
@@ -16,7 +16,7 @@ pub struct Charge {
     /// For the whole order.
     pub usd: f64,
     /// How it came about, for the whole order.
-    pub basis: String,
+    pub basis: Both,
 }
 
 /// `plastic_cm3`: volume of the printed parts of one device.
@@ -26,18 +26,23 @@ pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostRepor
     let mut charges = charges(&order);
     charges.extend(plastic(d, plastic_cm3, order.devices));
     for s in screws(d, order.devices) {
-        let basis = format!("{} x {} a device, {} pieces at {}", s.count, s.source.mpn, s.buy, number(s.unit_usd.unwrap_or_default()));
+        let (count, mpn, buy, usd) = (s.count, &s.source.mpn, s.buy, number(s.unit_usd.unwrap_or_default()));
+        let basis =
+            both(format!("{count} x {mpn} a device, {buy} pieces at {usd}"), format!("每台 {count} 个 {mpn}，共买 {buy} 个，每个 {usd}"));
         charges.push(Charge { what: "screws", usd: s.usd.unwrap_or_default(), basis });
     }
-    let share = |c: Charge| CostItem { what: c.what.into(), usd: c.usd / each, basis: format!("{}; prices of {AS_OF}", c.basis) };
+    let item = |what: &str, usd: f64, basis: Both| CostItem { what: what.into(), usd, basis: basis.en, basis_zh: basis.zh };
+    let dated = || both(format!("; prices of {AS_OF}"), format!("；{AS_OF} 的价格"));
+    let share = |c: Charge| item(c.what, c.usd / each, c.basis.then(dated()));
     let mut extras: Vec<CostItem> = charges.into_iter().map(share).collect();
 
     let lines: Vec<BomLine> = parts(&order).into_iter().map(|p| p.line).collect();
     let parts_usd = lines.iter().filter_map(|b| b.usd).sum::<f64>() / each;
     let unknown: Vec<&str> = lines.iter().filter(|b| b.usd.is_none()).map(|b| b.refdes[0].as_str()).collect();
     if !unknown.is_empty() {
-        let basis = format!("the sum lacks these, because no price is known: {}", unknown.join(", "));
-        extras.push(CostItem { what: "parts without a price".into(), usd: 0.0, basis });
+        let names = unknown.join(", ");
+        let basis = both(format!("the sum lacks these, because no price is known: {names}"), format!("查不到价格，没有算进总价：{names}"));
+        extras.push(item("parts without a price", 0.0, basis));
     }
     let total_usd = parts_usd + extras.iter().map(|x| x.usd).sum::<f64>();
     let dates = lines.iter().filter(|b| b.usd.is_some()).filter_map(|b| b.source.as_of.clone());
@@ -55,19 +60,24 @@ pub fn charges(o: &Order) -> Vec<Charge> {
     let boards = f64::from(a.boards);
 
     let (setup, stencil) = if standard { (25.56, 8.21) } else { (8.18, 1.53) };
-    let each = if sides > 1.0 { "for each side " } else { "" };
-    let basis = format!("{} service ({}), {each}{setup} + {stencil}", a.service.name(), a.why);
-    add("set-up and stencil", sides * (setup + stencil), basis);
+    let each = if sides > 1.0 { both("for each side ", "每面 ") } else { both("", "") };
+    let en = format!("{} service ({}), {}{setup} + {stencil}", a.service.name(), a.why.en, each.en);
+    let zh = format!("{}服务（{}），{}{setup} + {stencil}", if standard { "标准型" } else { "经济型" }, a.why.zh, each.zh);
+    add("set-up and stencil", sides * (setup + stencil), both(en, zh));
 
     // Parts with leads only are put in by hand and need no feeder.
     let on_reels: Vec<_> = kinds(o.d, &a.placed).into_iter().filter(|k| surface_pads(o.d, k.parts[0].id) > 0).collect();
     let count = on_reels.len();
     let dear: Vec<&str> = on_reels.iter().filter(|k| !k.parts[0].part.source.basic).map(|k| k.number).collect();
     if standard && count > 0 {
-        add("feeders", 1.53 * count as f64, format!("{count} part numbers at 1.53"));
+        add("feeders", 1.53 * count as f64, both(format!("{count} part numbers at 1.53"), format!("{count} 种元件，每种 1.53")));
     } else if !dear.is_empty() {
-        let basis = format!("{} of {count} part numbers are not Basic, 3.07 each: {}", dear.len(), dear.join(", "));
-        add("feeders", 3.07 * dear.len() as f64, basis);
+        let (n, names) = (dear.len(), dear.join(", "));
+        let basis = both(
+            format!("{n} of {count} part numbers are not Basic, 3.07 each: {names}"),
+            format!("{count} 种元件里有 {n} 种不属于基础库，每种 3.07：{names}"),
+        );
+        add("feeders", 3.07 * n as f64, basis);
     }
 
     let per_board: usize = a.placed.iter().map(|p| surface_pads(o.d, p.id)).sum();
@@ -78,11 +88,13 @@ pub fn charges(o: &Order) -> Vec<Charge> {
             j if standard && j > 50_000.0 => 0.0013,
             _ => 0.0016,
         };
-        let mut basis = format!("{per_board} joints on {} boards at {rate}", a.boards);
+        let n = a.boards;
+        let mut basis =
+            both(format!("{per_board} joints on {n} boards at {rate}"), format!("每块板 {per_board} 个焊点，共 {n} 块，每点 {rate}"));
         let mut usd = joints * rate;
         if standard && usd < 0.48 * boards {
             usd = 0.48 * boards;
-            basis += " would be less than the least charge, 0.48 a board";
+            basis = basis.then(both(" would be less than the least charge, 0.48 a board", "，不到最低收费，按每块 0.48 计"));
         }
         add("surface joints", usd, basis);
     }
@@ -96,18 +108,23 @@ pub fn charges(o: &Order) -> Vec<Charge> {
             j if j > 10_000.0 => 0.015,
             _ => 0.0164,
         };
-        let basis = format!("{per_board} joints on {} boards at {rate}, and 3.58 once: {}", a.boards, designators(&leads, ", "));
+        let (n, names) = (a.boards, designators(&leads, ", "));
+        let basis = both(
+            format!("{per_board} joints on {n} boards at {rate}, and 3.58 once: {names}"),
+            format!("每块板 {per_board} 个焊点，共 {n} 块，每点 {rate}，另加一次 3.58：{names}"),
+        );
         add("joints by hand", joints * rate + 3.58, basis);
     }
 
     if standard {
-        add("packing", 0.50, "once; the factory does not say whether it means every board".into());
+        let basis = both("once; the factory does not say whether it means every board", "只算一次；工厂没有说明是否每块板都收");
+        add("packing", 0.50, basis);
     }
     let cm2 = o.d.board.width_mm * o.d.board.height_mm / 100.0;
     if cm2 > 650.0 {
-        add("large board", 57.46, format!("{cm2:.0} cm2 are more than 650"));
+        add("large board", 57.46, both(format!("{cm2:.0} cm2 are more than 650"), format!("{cm2:.0} cm2，超过了 650")));
     }
-    add("placement check", 0.45, "option Confirm Parts Placement, once".into());
+    add("placement check", 0.45, both("option Confirm Parts Placement, once", "选项 Confirm Parts Placement（确认元件摆放），只收一次"));
     out
 }
 
@@ -158,39 +175,52 @@ fn bare_boards(d: &Design, count: u32) -> Charge {
     };
     // It depends on the area as well, but for smaller boards nobody has asked.
     let coat = coat * size.max(1.0) * (n / 100.0).max(1.0);
-    let what = format!("{count} boards of {} x {} mm", number(b.width_mm), number(b.height_mm));
+    let size_mm = format!("{} x {} mm", number(b.width_mm), number(b.height_mm));
+    let (what, zh) = (format!("{count} boards of {size_mm}"), format!("{count} 块 {size_mm} 的板"));
+    let Both { en: finish, zh: finish_zh } = finish(b.finish);
     let small = b.width_mm <= 100.0 && b.height_mm <= 100.0;
     let (usd, mut basis) = if small && count <= 10 {
         let offer = if count <= 5 { 2.0 } else { 5.0 };
-        (offer + coat, format!("{what}: {offer:.2} special offer, {coat:.2} for {}", finish(b.finish)))
+        let basis = both(
+            format!("{what}: {offer:.2} special offer, {coat:.2} for {finish}"),
+            format!("{zh}：特价 {offer:.2}，{finish_zh} {coat:.2}"),
+        );
+        (offer + coat, basis)
     } else {
         let engineering = between([4.0, 4.0, 4.0, 8.0], n);
         let area = n * size * between([0.9633, 0.9633, 0.9633, 0.746], n);
         let film = n * size * between([0.0, 0.0, 0.0, 0.028], n);
-        let basis = format!("{what}: {engineering:.2} engineering, {area:.2} area, {film:.2} film, {coat:.2} for {}", finish(b.finish));
-        (engineering + area + film + coat, basis + ", after quotes for 30 and 100 boards of 100 x 100 mm")
+        let en = format!("{what}: {engineering:.2} engineering, {area:.2} area, {film:.2} film, {coat:.2} for {finish}");
+        let zh = format!("{zh}：工程费 {engineering:.2}，板费 {area:.2}，菲林 {film:.2}，{finish_zh} {coat:.2}");
+        let from = both(", after quotes for 30 and 100 boards of 100 x 100 mm", "；按 100 x 100 mm 的板 30 块和 100 块的报价推算");
+        (engineering + area + film + coat, both(en, zh).then(from))
     };
     let unlike = unlike_quoted(b);
     if !unlike.is_empty() {
-        basis += &format!("; no price is known for {}, which may cost more", unlike.join(", "));
+        let (en, zh): (Vec<String>, Vec<String>) = unlike.into_iter().map(|x| (x.en, x.zh)).unzip();
+        let (en, zh) = (en.join(", "), zh.join("、"));
+        basis = basis.then(both(format!("; no price is known for {en}, which may cost more"), format!("；{zh}没有查到价格，可能更贵")));
     }
     Charge { what: "bare boards", usd, basis }
 }
 
 /// What a board has that the quoted ones had not.
-pub fn unlike_quoted(b: &BoardSpec) -> Vec<String> {
+pub fn unlike_quoted(b: &BoardSpec) -> Vec<Both> {
     let mut out = Vec::new();
     if b.color != "green" {
-        out.push(format!("{} mask", b.color));
+        out.push(both(format!("{} mask", b.color), format!("{}阻焊", colour_zh(&b.color))));
     }
     if (b.thickness_mm - 1.6).abs() > 1e-6 {
-        out.push(format!("a thickness of {} mm", number(b.thickness_mm)));
+        let mm = number(b.thickness_mm);
+        out.push(both(format!("a thickness of {mm} mm"), format!("{mm} mm 板厚")));
     }
     if (b.copper_um - 35.0).abs() > 1e-6 {
-        out.push(format!("copper of {} um", number(b.copper_um)));
+        let um = number(b.copper_um);
+        out.push(both(format!("copper of {um} um"), format!("{um} um 铜厚")));
     }
     if b.rules.via_drill_mm < 0.3 - 1e-6 || b.rules.via_mm < 0.45 - 1e-6 {
-        out.push(format!("vias of {} mm with a hole of {} mm", number(b.rules.via_mm), number(b.rules.via_drill_mm)));
+        let (via, hole) = (number(b.rules.via_mm), number(b.rules.via_drill_mm));
+        out.push(both(format!("vias of {via} mm with a hole of {hole} mm"), format!("{via} mm 过孔（孔径 {hole} mm）")));
     }
     out
 }
@@ -211,9 +241,12 @@ fn plastic(d: &Design, cm3: f64, devices: u32) -> Option<Charge> {
     let known = Plastic::named(asked);
     let Plastic { name, density, usd_per_kg: per_kg, .. } = known.unwrap_or(PLASTICS[0]);
     let grams = cm3 * density;
-    let mut basis = format!("{cm3:.1} cm3 of {name}, printed solid: {grams:.0} g a device at {per_kg} per kg, without the work");
+    let mut basis = both(
+        format!("{cm3:.1} cm3 of {name}, printed solid: {grams:.0} g a device at {per_kg} per kg, without the work"),
+        format!("{cm3:.1} cm3 的 {name}，按实心算：每台 {grams:.0} g，每公斤 {per_kg}，不含打印的人工"),
+    );
     if known.is_none() {
-        basis += &format!("; no price is known for {asked}");
+        basis = basis.then(both(format!("; no price is known for {asked}"), format!("；没有查到 {asked} 的价格")));
     }
     Some(Charge { what: "printed plastic", usd: f64::from(devices) * grams * per_kg / 1e3, basis })
 }

@@ -601,9 +601,10 @@ pub fn cost(d: &Design) -> CostReport {
     let quantity = d.limits.quantity;
     let lines = d.bom(quantity);
     let parts_usd = lines.iter().filter_map(|l| l.usd).sum::<f64>() / f64::from(quantity.max(1));
-    let item = |what: &str, usd: f64, basis: &str| CostItem { what: what.into(), usd, basis: basis.into() };
+    let item = |what: &str, usd: f64, basis: &str| CostItem { what: what.into(), usd, basis: basis.into(), basis_zh: String::new() };
+    let boards = item("bare boards", 0.4168, "100 boards of 50 x 38 mm: 8.00 engineering, 14.17 area; prices of 2026-12-23");
     let extras = vec![
-        item("bare boards", 0.4168, "100 boards of 50 x 38 mm: 8.00 engineering, 14.17 area; prices of 2026-12-23"),
+        CostItem { basis_zh: "100 块 50 x 38 mm 的板：工程费 8.00，板费 14.17；2026-12-23 的价格".into(), ..boards },
         item("set-up and stencil", 0.3377, "Standard service, 25.56 + 8.21; prices of 2026-12-23"),
         item("feeders", 0.2142, "14 part numbers at 1.53; prices of 2026-12-23"),
         item("surface joints", 0.4800, "131 joints on 100 boards at 0.0016; prices of 2026-12-23"),

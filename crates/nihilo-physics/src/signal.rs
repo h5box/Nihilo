@@ -17,7 +17,7 @@ pub(crate) const USUAL_OHMS: f64 = 25.0;
 /// this many edges per second.
 const TALKING: f64 = 1e4;
 /// Runs in which a supply sinks below this share of its voltage say nothing about
-/// levels: they sink with it.
+/// levels and edges: they sink with it.
 const STEADY: f64 = 0.9;
 
 /// From the slowest edges and worst levels of the runs: a report for every signal
@@ -30,7 +30,7 @@ fn edge(d: &Design, runs: &[SimReport], net: NetId) -> Option<EdgeReport> {
     let (_, vih) = strictest(d, net, true)?;
     let (_, vil) = strictest(d, net, false)?;
     let switched: Vec<&NodeReport> = nodes(runs).filter(|n| n.nets.get(net).is_some_and(|s| s.edges > 0)).collect();
-    let supplies: Vec<NetId> = receivers(d, net).filter_map(|r| d.supply_net(r)).collect();
+    let supplies = d.supplies_of(net);
     let steady = |n: &&NodeReport| {
         let sinks = |(s, stress): (&NetId, &NetStress)| {
             stress.settled_at.is_some() && stress.settled_min_volts < STEADY * d.nets[*s].volts.unwrap_or(0.0)

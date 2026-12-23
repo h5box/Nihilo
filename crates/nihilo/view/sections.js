@@ -888,7 +888,7 @@ function costSection() {
     el("span", { class: "bar-track" }, el("i", { style: { width: `${(100 * x.usd) / most}%` } })),
     el("span", { class: "value" }, num(`cost.items.${i}.usd`, "usd")),
     el("span", { class: "muted share" }, num(`cost.items.${i}.percent`, "percent")),
-    x.basis && el("span", { class: "muted small basis" }, raw(`cost.items.${i}.basis`)));
+    x.basis && el("span", { class: "muted small basis" }, raw(`cost.items.${i}.${lang === "zh" && x.basis_zh ? "basis_zh" : "basis"}`)));
   /** Names the designators if the factory fits the others of the line. */
   const mark = (l, path) => l.own.length > 0 && [" ", el("span", { class: "badge" },
     l.own.length < l.refdes.length && [l.own.map((_, k) => [k ? ", " : "", raw(`${path}.own.${k}`)]), colon()], say("own_mark"))];

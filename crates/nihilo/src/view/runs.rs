@@ -496,17 +496,10 @@ fn edges_at_work<'a>(d: &Design, n: &'a NodeReport, net: NetId, levels: Levels) 
     let wave = |net| n.waves.iter().find(|w| w.net == net);
     let of = wave(net)?;
     let mut seen = edges_of(of, levels);
-    for (volts, supply) in supplies(d, net).into_iter().filter_map(|s| d.nets[s].volts.zip(wave(s))) {
+    for (volts, supply) in d.supplies_of(net).into_iter().filter_map(|s| d.nets[s].volts.zip(wave(s))) {
         seen.retain(|e| waves::at(&supply.points, e.at) >= SUPPLIED * volts);
     }
     Some((of, seen))
-}
-
-/// What feeds the chips on a net, be it that a resistor stands between.
-fn supplies(d: &Design, net: NetId) -> BTreeSet<NetId> {
-    let resistors = d.pins_on(net).map(|(r, _)| r.part).filter(|p| d.def(*p).class == PartClass::Resistor);
-    let behind = resistors.flat_map(|p| d.parts[p].pins.iter().flatten().copied()).filter(|n| d.nets[*n].kind == NetKind::Signal);
-    behind.chain([net]).flat_map(|n| d.pins_on(n)).filter_map(|(r, _)| d.supply_net(r)).collect()
 }
 
 pub fn signals(s: &Scene) -> Signals {

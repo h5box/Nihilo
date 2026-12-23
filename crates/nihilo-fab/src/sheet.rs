@@ -120,7 +120,7 @@ impl<'a> Sheet<'a> {
             let side = if let [one] = a.sides[..] { format!("the {}", side_name(one)) } else { "both sides".into() };
             let kinds = kinds(d, &a.placed).len();
             rows.push(["parts".into(), format!("{} on each board, of {kinds} kinds, on {side}", a.placed.len())]);
-            rows.push(["service".into(), format!("{} ({})", a.service.name(), a.why)]);
+            rows.push(["service".into(), format!("{} ({})", a.service.name(), a.why.en)]);
         }
         if !own.is_empty() {
             let own: Vec<&str> = own.iter().map(|(id, _)| d.parts[*id].refdes.as_str()).collect();
@@ -462,7 +462,7 @@ impl<'a> Sheet<'a> {
 
     /// The factory's bill: its sum, and its positions.
     fn bill(&self) -> (f64, Vec<[String; 3]>) {
-        let mut rows: Vec<(String, f64, String)> = charges(&self.o).into_iter().map(|c| (c.what.into(), c.usd, c.basis)).collect();
+        let mut rows: Vec<(String, f64, String)> = charges(&self.o).into_iter().map(|c| (c.what.into(), c.usd, c.basis.en)).collect();
         let lines: Vec<BomLine> = parts(&self.o).into_iter().filter(|p| p.by_assembler).map(|p| p.line).collect();
         if !lines.is_empty() {
             let unknown: Vec<&str> = lines.iter().filter(|b| b.usd.is_none()).map(|b| b.refdes[0].as_str()).collect();
@@ -658,7 +658,7 @@ impl<'a> Sheet<'a> {
         if !unlike.is_empty() {
             open.push(format!(
                 "Whether the boards cost more with {}. The prices that were read are for green boards of 1.6 mm.",
-                unlike.join(", ")
+                unlike.into_iter().map(|x| x.en).collect::<Vec<_>>().join(", ")
             ));
         }
         let least_web = if ["black", "white"].contains(&b.color.as_str()) { 0.13 } else { 0.1 };

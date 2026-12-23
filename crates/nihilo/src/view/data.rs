@@ -262,10 +262,9 @@ fn parts<'a>(s: &Scene<'a>) -> Vec<PartText<'a>> {
 /// The factory fits only what it knows by a number and of which somebody told how
 /// it lies, and never what is bought along with a part.
 fn own(d: &Design) -> BTreeMap<String, u32> {
-    let fitted = |s: &Sourcing| !s.by_hand && s.lcsc.is_some() && s.cpl.is_some();
     let mut out = BTreeMap::new();
     for (id, p) in d.real_parts().filter(|(id, _)| d.def(*id).class != PartClass::TestPoint) {
-        out.extend((!fitted(&p.source)).then(|| (p.refdes.clone(), 1)));
+        out.extend((!d.fitted_by_factory(id)).then(|| (p.refdes.clone(), 1)));
         let along = d.def(id).accessories.iter().enumerate();
         out.extend(along.map(|(i, a)| (format!("{}-{}", p.refdes, i + 1), a.count)));
     }
@@ -452,6 +451,7 @@ pub struct Item<'a> {
     pub usd: f64,
     pub percent: f64,
     pub basis: Option<&'a str>,
+    pub basis_zh: Option<&'a str>,
 }
 
 #[derive(Serialize)]
@@ -468,11 +468,18 @@ pub struct Line<'a> {
 fn cost<'a>(d: &Design, c: &'a CostReport) -> Cost<'a> {
     let percent = |usd: f64| 100.0 * usd / c.total_usd.max(f64::MIN_POSITIVE);
     // The page gives the day of the prices once; only another day stays at its item.
-    let dated = c.as_of.as_ref().map_or(String::new(), |day| format!("; prices of {day}"));
-    let basis = |x: &'a CostItem| Some(x.basis.strip_suffix(&dated).unwrap_or(&x.basis));
-    let mut items: Vec<Item> =
-        c.extras.iter().map(|x| Item { what: Some(&x.what), usd: x.usd, percent: percent(x.usd), basis: basis(x) }).collect();
-    items.push(Item { what: None, usd: c.parts_usd, percent: percent(c.parts_usd), basis: None });
+    let day = c.as_of.as_deref().unwrap_or_default();
+    let dated = [format!("; prices of {day}"), format!("；{day} 的价格")];
+    let bare = |text: &'a str| dated.iter().find_map(|d| text.strip_suffix(d)).unwrap_or(text);
+    let item = |x: &'a CostItem| Item {
+        what: Some(&x.what),
+        usd: x.usd,
+        percent: percent(x.usd),
+        basis: Some(bare(&x.basis)),
+        basis_zh: Some(bare(&x.basis_zh)).filter(|text| !text.is_empty()),
+    };
+    let mut items: Vec<Item> = c.extras.iter().map(item).collect();
+    items.push(Item { what: None, usd: c.parts_usd, percent: percent(c.parts_usd), basis: None, basis_zh: None });
     items.sort_by(|a, b| b.usd.total_cmp(&a.usd));
     let each = |l: &BomLine| l.usd.map(|u| u / f64::from(c.quantity.max(1)));
     let own = own(d);

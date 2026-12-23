@@ -16,6 +16,13 @@ fn order(d: &Design, l: &Layout, devices: u32) -> BTreeMap<String, f64> {
     for x in &c.extras {
         assert!(x.basis.len() > 20 && !x.basis.contains(['|', '\n']), "{x:?}");
         assert!(x.usd == 0.0 || x.basis.ends_with("prices of 2026-12-23"), "{x:?}");
+        let numbers = |text: &str| {
+            let mut all: Vec<String> = text.split(|c: char| !c.is_ascii_digit() && c != '.').map(|n| n.trim_matches('.').into()).collect();
+            all.retain(|n| !n.is_empty());
+            all.sort();
+            all
+        };
+        assert_eq!(numbers(&x.basis), numbers(&x.basis_zh), "both languages say the same: {x:?}");
     }
     let out: BTreeMap<String, f64> = c.extras.iter().map(|x| (x.what.clone(), x.usd * f64::from(devices))).collect();
     assert_eq!(out.len(), c.extras.len(), "a position is there twice");

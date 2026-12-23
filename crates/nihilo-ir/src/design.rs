@@ -3,7 +3,7 @@
 
 use crate::{Body, Diag, Interface, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, Scenario, Side, Sourcing, Span};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub type PartId = usize;
 pub type NetId = usize;
@@ -138,6 +138,20 @@ impl Design {
         let def = self.def(r.part);
         let supply = def.pin(def.pins[r.pin].supply.as_deref()?)?;
         self.parts[r.part].pins[supply]
+    }
+
+    /// The nets that power what drives or hears a net, be it that a resistor stands between.
+    pub fn supplies_of(&self, net: NetId) -> BTreeSet<NetId> {
+        let resistors = self.pins_on(net).map(|(r, _)| r.part).filter(|p| self.def(*p).class == PartClass::Resistor);
+        let behind = resistors.flat_map(|p| self.parts[p].pins.iter().flatten().copied()).filter(|n| self.nets[*n].kind == NetKind::Signal);
+        behind.chain([net]).flat_map(|n| self.pins_on(n)).filter_map(|(r, _)| self.supply_net(r)).collect()
+    }
+
+    /// Whether the factory can solder a part: it knows it by its number, somebody told how
+    /// it lies in its frame, and it is not meant for a pair of hands.
+    pub fn fitted_by_factory(&self, part: PartId) -> bool {
+        let s = &self.parts[part].source;
+        self.def(part).class != PartClass::TestPoint && !s.by_hand && s.lcsc.is_some() && s.cpl.is_some()
     }
 }
 

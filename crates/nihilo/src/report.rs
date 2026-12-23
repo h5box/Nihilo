@@ -286,7 +286,12 @@ mod tests {
             cost: CostReport {
                 quantity: 100,
                 parts_usd: 4.1,
-                extras: vec![CostItem { what: "bare board".into(), usd: 0.5, basis: "price list of 2026-12-23".into() }],
+                extras: vec![CostItem {
+                    what: "bare board".into(),
+                    usd: 0.5,
+                    basis: "price list of 2026-12-23".into(),
+                    basis_zh: String::new(),
+                }],
                 total_usd: 4.6,
                 as_of: Some("2026-12-23".into()),
                 ..CostReport::default()

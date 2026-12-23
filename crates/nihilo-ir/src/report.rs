@@ -278,8 +278,8 @@ pub struct EdgeReport {
     pub low_margin_volts: f64,
 }
 
-/// Rough far-field estimate from loop area and edge rate. An early warning, not
-/// a measurement.
+/// Rough estimate of the far field at 3 m from loop area and edge rate. An early
+/// warning, not a measurement.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct EmissionReport {
     pub net: NetId,
@@ -340,6 +340,9 @@ pub struct CostItem {
     pub usd: f64,
     /// How the number came about, and from which day it is.
     pub basis: String,
+    /// The same in Chinese.
+    #[serde(default)]
+    pub basis_zh: String,
 }
 
 /// A file of the production package.
@@ -540,10 +543,11 @@ pub enum Verdict {
 pub struct AttackResult {
     /// `esd +8kV on link.P2`
     pub name: String,
-    /// `reverse-polarity`, `esd`, `ripple`, `temperature`, `bus`, `power-loss`..
+    /// `supply`, `esd`, `miswire`, `bus`, `serial`, `power-loss`, `temperature`,
+    /// `operator`, `tolerance` or `stimulus`.
     pub category: String,
     pub verdict: Verdict,
-    /// Worst verdict this category may have without failing the run.
+    /// Worst verdict that this attack may have without failing the run.
     pub tolerated: Verdict,
     /// What broke and by how much.
     pub findings: Vec<Diag>,
