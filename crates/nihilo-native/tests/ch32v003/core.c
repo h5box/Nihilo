@@ -178,6 +178,17 @@ TEST(numbers_of_the_core) {
     rig_play(0);
     /* QK chapter 7 and RM 18.2 */
     CHECK(csr(0xf12) == 0xdc68d841 && csr(0xf13) == 0xdc688001 && csr(0x301) == 0x40800014);
+    set_csr(0xf12, 1);
+    fault("CSR 0xf12 is read-only");
+    set_csr(0xf13, 1);
+    fault("CSR 0xf13 is read-only");
+    set_csr(0x301, 1);
+    fault("CSR 0x301 is read-only");
+    set_csr(MSTATUS, 0x1880);
+    set_csr(MSTATUS, 0x21880); /* MPRV of larger cores */
+    fault("CSR 0x300 has no bits 0x00020000 on this core");
+    set_csr(MSTATUS, 0x1884);
+    fault("CSR 0x300 has no bits 0x00000004 on this core");
     CHECK((csr(MSTATUS) & (3 << 11)) == 3 << 11);
     csr(0x345);
     fault("CSR 0x345 is not documented");

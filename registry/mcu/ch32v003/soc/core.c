@@ -296,7 +296,7 @@ void ch32v003_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) {
 uint32_t ch32v003_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t value, bool write) {
     chip *c = state;
     begin(p, c);
-    uint32_t *at = NULL, can = ~0u, fixed = 0;
+    uint32_t *at = NULL, constant = 0, can = ~0u, fixed = 0;
     switch (csr) {
     case 0x300:
         at = &c->mstatus;
@@ -324,24 +324,34 @@ uint32_t ch32v003_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t v
         can = HWSTKEN | INESTEN;
         break;
     case 0x301:
-        return 0x40800014;
+        constant = 0x40800014;
+        break;
     case 0xf12:
-        return 0xdc68d841;
+        constant = 0xdc68d841;
+        break;
     case 0xf13:
-        return 0xdc688001;
+        constant = 0xdc688001;
+        break;
     default:
         nh_fault(p, "CSR 0x%03x is not documented for this core", (unsigned)csr);
         return 0;
     }
-    uint32_t old = *at | fixed;
+    uint32_t old = at ? *at | fixed : constant;
     if (!write)
         return old;
+    if (!at) {
+        nh_fault(p, "CSR 0x%03x is read-only (QK 7)", (unsigned)csr);
+        return old;
+    }
     value = op == NH_CSR_SET ? old | value : op == NH_CSR_CLEAR ? old & ~value : value;
+    uint32_t unknown = value & ~(can | fixed);
+    if (csr == 0x804 && (unknown & EABIEN))
+        refuse(p, "EABIEN in INTSYSCR");
+    else if (unknown)
+        nh_fault(p, "CSR 0x%03x has no bits 0x%08x on this core", (unsigned)csr, (unsigned)unknown);
     *at = value & can;
     if (csr == 0x305 && (value & 0x3fc))
         nh_fault(p, "the vector table at 0x%08x is not aligned to 1 KiB (QK 2.2)", (unsigned)(value & ~3u));
-    if (csr == 0x804 && (value & EABIEN))
-        refuse(p, "EABIEN in INTSYSCR");
     core_check(c);
     finish(p, c);
     return old;
