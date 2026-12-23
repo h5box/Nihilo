@@ -11,11 +11,14 @@ use nihilo_native::{Firmware, RunOptions, Session, SessionOptions, build_with, r
 const PLENTY: f64 = 3.0;
 
 pub fn wires(d: &Design, l: &Layout, f: Option<&Firmware>, notes: &mut Vec<Diag>) -> Wires {
-    let wanted = probes::reachable(d, l);
+    let (wanted, closed) = probes::reachable(d, l);
     let mut nets: Vec<NetId> = probes::probes(d, l, &wanted).into_iter().map(|p| p.net).collect();
     for net in wanted.iter().filter(|n| !nets.contains(n)) {
         let text = format!("no room for a contact on {}: it would stand less than 2.4 mm from another", d.nets[*net].name);
         notes.push(Diag::note("Q008", text).help("move its test point"));
+    }
+    for (net, what, help) in closed {
+        notes.push(Diag::note("Q008", format!("no contact gets to {}: {what}", d.nets[net].name)).help(help));
     }
     if nets.first() != Some(&d.ground) {
         let help = "add a test point: `tp: TestPoint` on the solder side and `tp.P -- GND`";

@@ -3,7 +3,7 @@
 use crate::known::{Known, printed, take};
 use crate::package::{DIR, Package, Source, changed, source_state};
 use crate::stages::{Sound, attacked, sound};
-use crate::{Context, Done, Outcome, board_picture, redteam, report, sim, view};
+use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, view};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
 use nihilo_lab::{RedteamOptions, Watch, coverage, sheet, test_plan};
@@ -152,7 +152,11 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
         }
     }
     let plan = &*k.plan.insert(plan);
-    k.jig = take(jig(d, layout, plan), &mut k.found)?;
+    // The device can be made without a jig.
+    k.jig = jig(d, layout, plan).unwrap_or_else(|why| {
+        why.0.into_iter().for_each(|x| k.found.push(Diag { severity: Severity::Warning, ..x }));
+        Vec::new()
+    });
     k.coverage = Some(take(coverage(&s.project, d, layout, plan, firmware, w), &mut k.found)?);
     Some(())
 }
@@ -268,10 +272,10 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     for solid in &r.jig {
         p.solid("test", "part of the jig, printed", solid);
     }
-    let sheet = match &r.enclosure {
-        Some(e) => nihilo_fab::order_sheet_with_screws(d, l, d.limits.quantity, e.screws.length_mm),
-        None => nihilo_fab::order_sheet(d, l, d.limits.quantity),
-    };
-    p.add("order.md", "how to order", sheet.into_bytes());
+    if !r.jig.is_empty() {
+        p.add("test/jig.md", "how the jig is printed, put together and wired", jig_sheet::sheet(d, &r.plan, &r.jig).into_bytes());
+    }
+    let beside = nihilo_fab::Beside { screw_mm: r.enclosure.as_ref().map(|e| e.screws.length_mm), jig: !r.jig.is_empty() };
+    p.add("order.md", "how to order", nihilo_fab::order_sheet_with(d, l, d.limits.quantity, &beside).into_bytes());
     Ok(p)
 }

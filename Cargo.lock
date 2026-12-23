@@ -417,6 +417,7 @@ dependencies = [
  "nihilo-geom",
  "nihilo-ir",
  "nihilo-lang",
+ "nihilo-mech",
  "nihilo-native",
  "serde",
  "serde_json",

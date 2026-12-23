@@ -1,6 +1,7 @@
 //! Where spring contacts can touch the board.
 
 use nihilo_ir::*;
+use nihilo_mech::obstacle;
 
 /// Contacts of the usual sort (P75) stand at least this far apart, mm, middle to
 /// middle.
@@ -14,6 +15,8 @@ struct Place {
     below: bool,
     /// Made for it, rather than the end of a lead.
     test_point: bool,
+    /// What keeps a contact away, and what would help.
+    blocked: Option<(String, String)>,
 }
 
 /// Test points, and round plated holes from the side the part does not cover.
@@ -30,7 +33,9 @@ fn places(d: &Design, l: &Layout) -> Vec<Place> {
                 PadKind::Tht if round => on_top,
                 _ => continue,
             };
-            all.push(Place { net, at_mm: p.apply((pad.x, pad.y)), below, test_point });
+            let at_mm = p.apply((pad.x, pad.y));
+            let blocked = obstacle(d, l, &Probe { name: "the contact".into(), net, at_mm, from_below: below });
+            all.push(Place { net, at_mm, below, test_point, blocked });
         }
     }
     all
@@ -40,7 +45,8 @@ fn places(d: &Design, l: &Layout) -> Vec<Place> {
 /// stand on one side if they can: below, unless only the upper side reaches
 /// them all.
 pub fn probes(d: &Design, l: &Layout, nets: &[NetId]) -> Vec<Probe> {
-    let places = places(d, l);
+    let mut places = places(d, l);
+    places.retain(|p| p.blocked.is_none());
     let from = |sides: &[bool]| {
         let mut chosen: Vec<Place> = Vec::new();
         let mut order: Vec<NetId> = nets.to_vec();
@@ -63,12 +69,16 @@ pub fn probes(d: &Design, l: &Layout, nets: &[NetId]) -> Vec<Probe> {
     named.map(|(i, p)| Probe { name: format!("P{}", i + 1), net: p.net, at_mm: p.at_mm, from_below: p.below }).collect()
 }
 
-/// Nets that have a place for a contact, ground first, then supplies.
-pub fn reachable(d: &Design, l: &Layout) -> Vec<NetId> {
+/// Nets that have a place for a contact, ground first, then supplies. For those where
+/// something is in the way everywhere, the others are what that is and what would help.
+pub fn reachable(d: &Design, l: &Layout) -> (Vec<NetId>, Vec<(NetId, String, String)>) {
     let places = places(d, l);
-    let mut nets: Vec<NetId> = (0..d.nets.len()).filter(|n| places.iter().any(|p| p.net == *n)).collect();
+    let of = |net: NetId| places.iter().filter(move |p| p.net == net);
+    let mut nets: Vec<NetId> = (0..d.nets.len()).filter(|n| of(*n).next().is_some()).collect();
     nets.sort_by_key(|n| (d.nets[*n].kind as usize, *n));
-    nets
+    let (open, closed): (Vec<NetId>, Vec<NetId>) = nets.into_iter().partition(|n| of(*n).any(|p| p.blocked.is_none()));
+    let why = |net: NetId| of(net).find_map(|p| p.blocked.clone()).map(|(what, help)| (net, what, help));
+    (open, closed.into_iter().filter_map(why).collect())
 }
 
 /// The contacts for `used`, some of the `nets` that have one each when all of them
@@ -130,7 +140,7 @@ mod tests {
         let (d, l) = board(plug, tpa, tpb, points);
         let round = |v: f64| (v * 1000.0).round() / 1000.0;
         let one = |p: Probe| (d.nets[p.net].name.clone(), (round(p.at_mm.0), round(p.at_mm.1)), p.from_below);
-        probes(&d, &l, &reachable(&d, &l)).into_iter().map(one).collect()
+        probes(&d, &l, &reachable(&d, &l).0).into_iter().map(one).collect()
     }
 
     /// Pins of the header stand 3.81, 1.27, -1.27 and -3.81 mm from its middle.
@@ -167,7 +177,7 @@ mod tests {
     fn a_jig_with_two_plates_is_mentioned() {
         let of = |plug: Layer, points: Layer| {
             let (d, l) = board(plug, (20.0, 5.0), (30.0, 5.0), points);
-            both_sides(&d, &l, &probes(&d, &l, &reachable(&d, &l)))
+            both_sides(&d, &l, &probes(&d, &l, &reachable(&d, &l).0))
         };
         assert_eq!(of(Layer::Top, Layer::Bottom), None);
         assert_eq!(of(Layer::Bottom, Layer::Top), None);
@@ -179,11 +189,23 @@ mod tests {
 
     #[test]
     fn a_net_without_room_for_a_contact_is_named() {
-        // 1.5 mm from the only place of V.
-        let (d, l) = board(Layer::Top, (20.0, 5.0), (6.19, 8.5), Layer::Bottom);
-        let mut notes = Vec::new();
-        let nets = super::super::wires::wires(&d, &l, None, &mut notes).nets;
-        assert_eq!(nets.iter().map(|n| d.nets[*n].name.as_str()).collect::<Vec<_>>(), ["GND", "V", "A"]);
-        assert!(notes.iter().any(|n| n.code == "Q008" && n.message.contains(" on B")), "{notes:?}");
+        let of = |tpb: (f64, f64)| {
+            let (d, l) = board(Layer::Top, (20.0, 5.0), tpb, Layer::Bottom);
+            let mut notes = Vec::new();
+            let nets = super::super::wires::wires(&d, &l, None, &mut notes).nets;
+            let nets: Vec<&str> = nets.iter().map(|n| d.nets[*n].name.as_str()).collect();
+            assert_eq!(nets, ["GND", "V", "A"], "{tpb:?}: {notes:?}");
+            let note = notes.into_iter().find(|n| n.code == "Q008").expect("a note about the contact");
+            (note.message, note.help.expect("something that helps"))
+        };
+        // 2 mm from the only place of V, and at the very edge.
+        let text = "no room for a contact on B: it would stand less than 2.4 mm from another";
+        assert_eq!(of((6.19, 8.0)), (text.into(), "move its test point".into()));
+        let text = "no contact gets to B: the contact at 30.0 mm 0.5 mm is not on the board, or right at its edge";
+        assert_eq!(of((30.0, 0.5)).0, text);
+        // Beside a lead of the header.
+        let (text, help) = of((8.2, 9.0));
+        assert!(text.starts_with("no contact gets to B: the contact is right beside plug"), "{text}");
+        assert!(help.starts_with("move tpb "), "{help}");
     }
 }

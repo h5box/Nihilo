@@ -15,5 +15,6 @@ nihilo-geom.workspace = true
 nihilo-lang.workspace = true
 nihilo-check.workspace = true
 nihilo-native.workspace = true
+nihilo-mech.workspace = true
 serde.workspace = true
 serde_json.workspace = true

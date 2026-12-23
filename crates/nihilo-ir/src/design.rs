@@ -76,7 +76,8 @@ impl Design {
         self.parts[part].hints.contains(&PlacementHint::Bottom)
     }
     /// How far parts and leads stand off the two faces of the board. Parts that
-    /// reach through the lid do not count.
+    /// reach through the lid do not count, nor does the room that a plug needs around its
+    /// socket: M001 says what `above` has to be for it.
     pub fn stack(&self) -> Stack {
         let mut s = Stack::default();
         for (id, _) in self.real_parts() {

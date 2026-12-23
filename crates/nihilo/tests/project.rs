@@ -192,12 +192,12 @@ fn a_run_that_breaks_down_hides_no_other() {
     let main = main.replace(host, &format!("{host}        bomb: Bomb\n        bomb.A -- V3V3\n        bomb.GND -- GND\n"));
     write(
         "hw/main.nhl",
-        &format!("use test/bomb\n{main}\nscenario bang for 100ms {{\n    at 50ms bomb.fuse = 1\n    expect volts GND 0V..0V\n}}\n"),
+        &format!("use test/bomb\n{main}\nscenario bang for 100ms {{\n    at 50ms set bomb.fuse 1\n    expect volts GND 0V..0V\n}}\n"),
     );
 
     let said = nihilo(&dir.0, &["sim"]);
-    assert_eq!(codes(&said), ["E012", "S021"], "{said:#}");
-    assert!(said["diagnostics"][1]["message"].as_str().unwrap().starts_with("scenario `bang`: "), "{said:#}");
+    assert_eq!(codes(&said), ["S021"], "{said:#}");
+    assert!(said["diagnostics"][0]["message"].as_str().unwrap().starts_with("scenario `bang`: "), "{said:#}");
     let runs: Vec<_> = said["result"]["runs"].as_array().unwrap().iter().map(|r| (&r["scenario"], &r["passed"])).collect();
     assert_eq!(runs, [(&"alive".into(), &true.into())]);
     // There is no package, and a page of all that is known.

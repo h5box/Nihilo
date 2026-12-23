@@ -41,6 +41,7 @@ use crate::device::{self, Block, Item, Taken, bar, between, meets, show};
 use crate::half::Half;
 use crate::print::{self, STEP_MM};
 use contacts::Contact;
+pub use contacts::obstacle;
 use frame::Frame;
 use nihilo_geom::Point;
 use nihilo_geom::exact::{Area, circle, rounded_rect};

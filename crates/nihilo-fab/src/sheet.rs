@@ -15,14 +15,18 @@ use nihilo_geom::{Rect, place};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
-/// `order.md`: what to upload, what to choose, what to look at before paying.
-pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String {
-    sheet(d, l, devices, None)
+/// What else is in the package.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Beside {
+    /// Length of the screws that close the enclosure.
+    pub screw_mm: Option<f64>,
+    /// `test/jig.md` tells about the jig.
+    pub jig: bool,
 }
 
-/// The same for a device whose enclosure is closed with screws of a known length.
-pub fn order_sheet_with_screws(d: &Design, l: &Layout, devices: u32, length_mm: f64) -> String {
-    sheet(d, l, devices, Some(length_mm))
+/// `order.md`: what to upload, what to choose, what to look at before paying.
+pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String {
+    order_sheet_with(d, l, devices, &Beside::default())
 }
 
 /// Narrower webs of solder mask are only made when the order says so.
@@ -37,11 +41,12 @@ struct Sheet<'a> {
     l: &'a Layout,
     o: Order<'a>,
     file: String,
-    screw_mm: Option<f64>,
+    beside: Beside,
 }
 
-fn sheet(d: &Design, l: &Layout, devices: u32, screw_mm: Option<f64>) -> String {
-    let s = Sheet { d, l, o: Order::new(d, l, devices), file: crate::file_name(d), screw_mm };
+/// The same with what is known only where the whole package is made.
+pub fn order_sheet_with(d: &Design, l: &Layout, devices: u32, beside: &Beside) -> String {
+    let s = Sheet { d, l, o: Order::new(d, l, devices), file: crate::file_name(d), beside: *beside };
     let mut p = Page::default();
     s.head(&mut p);
     let mut count = 0;
@@ -521,7 +526,8 @@ impl<'a> Sheet<'a> {
         let before = if d.enclosure.is_some() { ", before you close the enclosure" } else { "" };
         todo.push(format!(
             "{load} every board{before}: `python3 test/test.py` leads through it and keeps the list. With `--practise` it shows how, without \
-             any board."
+             any board.{}",
+            if self.beside.jig { " `test/jig.md` tells how the jig for it is printed, put together and wired." } else { "" }
         ));
         p.list(todo);
     }
@@ -564,7 +570,7 @@ impl<'a> Sheet<'a> {
             ]);
         }
         for b in &screws {
-            let length = self.screw_mm.map_or(String::new(), |mm| format!(" x {} mm", number(mm)));
+            let length = self.beside.screw_mm.map_or(String::new(), |mm| format!(" x {} mm", number(mm)));
             rows.push([
                 "enclosure".into(),
                 format!("{}, {}{length}", b.description, b.source.mpn),
@@ -581,7 +587,7 @@ impl<'a> Sheet<'a> {
         }
         if !screws.is_empty() {
             let count: u32 = screws.iter().map(|b| b.count).sum();
-            let length = match self.screw_mm {
+            let length = match self.beside.screw_mm {
                 Some(mm) => format!("They are {} mm long, without the head: longer ones come out of the lid.", number(mm)),
                 None => "How long they must be is said where the enclosure was built, not here.".into(),
             };
@@ -589,6 +595,16 @@ impl<'a> Sheet<'a> {
             p.say(format!(
                 "The enclosure is printed{plastic} from the files in `mechanics/` and closed from below with {}. {length}",
                 many(count, "screw")
+            ));
+            let pressed = |id| self.d.body(id).openings.iter().any(|o| o.kind == OpeningKind::Button);
+            let plungers = if self.d.real_parts().any(|(id, _)| pressed(id)) {
+                ", what presses a button standing on the end that touches it"
+            } else {
+                ""
+            };
+            p.say(format!(
+                "On the printer the base lies as in its file and the lid turned over{plungers}: with a nozzle of 0.4 mm and layers of 0.2 mm \
+                 nothing needs supports. Nobody has printed this enclosure yet. Try it with one board before you print them all."
             ));
         }
     }
@@ -670,7 +686,7 @@ impl<'a> Sheet<'a> {
         if let Some(a) = &o.assembly {
             self.unverified_assembly(a, &mut open);
         }
-        if !screws(d, o.devices).is_empty() && self.screw_mm.is_none() {
+        if !screws(d, o.devices).is_empty() && self.beside.screw_mm.is_none() {
             open.push("The length of the screws: this sheet does not know it.".into());
         }
         open.push("That the finished board works. It was calculated and simulated; the first one in your hands is the first proof.".into());

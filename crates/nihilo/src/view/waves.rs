@@ -462,8 +462,10 @@ mod tests {
         // However few points: the page shows its range, and what lies around moments in the pieces.
         let (packed, windows) = pack(&[wave], &[0.0, 0.05, 0.095], usize::MAX);
         assert!(packed[0].hull.is_some());
-        assert_eq!(windows, [(0.0, 0.01), (0.09, 0.1)]);
-        assert_eq!(unpacked(&packed[0].pieces[1])[..3], [9 << 4 | 15, 40, 0x80], "the 40 points of the second piece");
+        let us = |t: f64| (1e6 * t).round();
+        assert_eq!(windows.iter().map(|w| (us(w.0), us(w.1))).collect::<Vec<_>>(), [(0.0, 10_000.0), (90_000.0, 100_000.0)]);
+        let behind = Wave::new(1, clock(90, 100).collect());
+        assert_eq!(packed[0].pieces[1], one(&behind, None, 0.1).pieces[0], "the points behind the stretch");
     }
 
     /// The same as `Cells`, one column of one edge after the other.

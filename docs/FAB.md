@@ -21,7 +21,7 @@ build/fab/
   firmware/             <name>.bin and .elf, exactly what was simulated
   report/               results of check, sim, redteam, heat, copper, cost;
                         view.html shows all of it to the person who decides
-  test/                 test plan, script for the operator, jig: .step and .stl
+  test/                 test plan, script for the operator, jig: .step and .stl, jig.md
 ```
 
 It is written completely or not at all. An error at any stage, a scenario that
@@ -257,8 +257,8 @@ Five printed parts hold a finished board on the contacts of the test plan, witho
 and with nothing to drill: `jig-foot`, a frame with room for the wires; `jig-bed`, in which the
 board lies between a rim and on pins through its screw holes; `jig-clamp`, which presses it
 down around the screws and between the parts; and two bars, `jig-key-1` and `jig-key-2`,
-that go through the four posts of the bed and hold the clamp. How it is put together stands
-at the top of `crates/nihilo-mech/src/jig.rs`.
+that go through the four posts of the bed and hold the clamp. `test/jig.md` tells how it is
+printed, put together, wired and used, and what to buy.
 
 - **Contacts** are the size sold as P75 with receptacles R75. Those are pressed into the holes
   until they are flush with the rings around them, 2.6 mm below what the contact touches,
@@ -272,7 +272,8 @@ at the top of `crates/nihilo-mech/src/jig.rs`.
   opening over a button is 12 mm wide, for a finger, or 8 mm or just as wide as the button
   where more would leave too little of the clamp.
 
-What cannot be made is refused with M002.
+What cannot be made is told with M002. The device can be made all the same, so the package is
+written, without a jig.
 
 ## Cost
 

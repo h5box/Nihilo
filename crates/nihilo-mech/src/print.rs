@@ -41,6 +41,16 @@ pub enum Bed {
     Highest,
 }
 
+/// The same in words, for a part by its name: the files show all of them as they are
+/// mounted.
+pub fn how_to_print(name: &str) -> &'static str {
+    match name {
+        "lid" | "jig-clamp" => "turned over",
+        n if n.starts_with("button-") => "standing on the end that touches the button",
+        _ => "as it lies in the file",
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Kind {
     /// It falls apart into this many pieces.

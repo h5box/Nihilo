@@ -38,7 +38,8 @@ part Mlt8530 {
         keepout 0.8mm x 0.9mm at 3.87mm -0.81mm vias
     }
     body 8.5mm x 8.5mm x 3.3mm color "#151515"
-    opening sound 7mm x 7mm at 0mm 0mm 3.3mm
+    // The sound comes out of the wall on the right.
+    opening sound 7mm x 7mm at 4.25mm 0mm 3.3mm
 }
 
 module Buzzer {

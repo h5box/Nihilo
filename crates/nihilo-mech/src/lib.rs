@@ -12,8 +12,9 @@ mod solid;
 mod step;
 
 pub use enclosure::{Enclosure, Screws, enclosure};
-pub use jig::jig;
+pub use jig::{jig, obstacle};
 pub use mesh::Mesh;
+pub use print::how_to_print;
 pub use solid::Solid;
 
 #[cfg(test)]

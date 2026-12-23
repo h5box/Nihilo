@@ -4,7 +4,7 @@
 mod files;
 
 use files::*;
-use nihilo_fab::{cost, order_sheet, order_sheet_with_screws};
+use nihilo_fab::{Beside, cost, order_sheet, order_sheet_with};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -219,9 +219,11 @@ fn five_of_the_example() {
     }
     // Its leads end 4.1 mm below the upper face of a board of 1.6 mm.
     assert!(own.contains("No more than 2.5 mm may stand out there"), "{own}");
-    let with = Read::new(order_sheet_with_screws(d, l, 5, 10.0));
+    let with = Read::new(order_sheet_with(d, l, 5, &Beside { screw_mm: Some(10.0), jig: true }));
     assert!(with.flat("What you buy and solder yourself").contains("M2.5 x 10 mm"));
     assert!(!with.flat("What nobody has verified").contains("length of the screws"));
+    assert!(with.text.contains("`test/jig.md`") && !s.text.contains("jig.md"));
+    assert!(own.contains("the lid turned over, what presses a button"), "{own}");
     assert_eq!(order_sheet(d, l, 5), s.text, "two runs differ");
 }
 

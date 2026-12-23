@@ -166,7 +166,8 @@ pub fn bounds(a: &[Polygon]) -> Option<Rect> {
     Rect::around(a.iter().flat_map(|p| p.outer.iter().copied()))
 }
 
-/// Cuts a polygon into triangles, counter-clockwise, without adding points.
+/// Cuts a polygon into triangles, counter-clockwise, without adding points. Those in the
+/// middle of a straight side are left out.
 pub fn triangulate(p: &Polygon) -> (Vec<Point>, Vec<[u32; 3]>) {
     let t = rings(std::slice::from_ref(p)).triangulate().into_triangulation::<u32>();
     let points = t.points.into_iter().map(from_grid).collect();

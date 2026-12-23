@@ -101,7 +101,11 @@ joint that still conducts.
   `order.md` lists them, those that nobody has seen first. Look at them before you pay.
 - Prices come from published lists and from quotes for bare boards. No quote for an assembled
   board of ours exists.
-- No one has printed an enclosure or a jig, or put a board into one.
+- No one has printed an enclosure or a jig, or put a board into one. Gaps, and the holes for
+  screws and contacts, come from data sheets and geometry. Print the base, the lid, a plunger
+  and the bed of the jig once before you print more.
+- A board that is turned by half may go into the bed of the jig if its outline and its screw
+  holes look the same then. The clamp does not go down on it: do not force it.
 - Heat, voltage drop, edges and emissions are steady-state estimates.
   docs/PHYSICS.md says how far each of them can be trusted; where a model is coarse it
   warns too early. Passing P005 is no proof of passing a test laboratory.

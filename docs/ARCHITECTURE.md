@@ -23,7 +23,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
-| `nihilo-lab` | whatever needs many simulations: evolve, redteam, test plan and its coverage | ir, geom, lang, native, check |
+| `nihilo-lab` | whatever needs many simulations: evolve, redteam, test plan and its coverage | ir, geom, lang, native, check, mech |
 | `nihilo-decompile` | factory files → source | ir, geom, lang |
 | `nihilo` | the CLI, the MCP server, the viewer, order packages, `init` | all |
 
@@ -301,15 +301,21 @@ pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
 pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostReport;
 /// `order.md`. `purchase.csv` among the factory files is for `limits.quantity` devices.
 pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String;
-pub fn order_sheet_with_screws(d: &Design, l: &Layout, devices: u32, length_mm: f64) -> String;
+pub struct Beside { pub screw_mm: Option<f64>, pub jig: bool }           // what else is in the package
+pub fn order_sheet_with(d: &Design, l: &Layout, devices: u32, beside: &Beside) -> String;
 /// What the files of a device are called, whatever is in its name.
 pub fn file_name(d: &Design) -> String;
 
 // nihilo-mech
 pub struct Enclosure { pub base: Solid, pub lid: Solid, pub plungers: Vec<Solid>, pub screws: Screws }
 pub struct Screws { pub count: u32, pub thread_mm: f64, pub length_mm: f64 }
+/// Solids are called `base`, `lid`, `button-<refdes>` (`-2` for its second button),
+/// `jig-foot`, `jig-bed`, `jig-clamp`, `jig-key-1`, `jig-key-2`, and lie as they are mounted.
+/// The screws of a board have one thread.
 pub fn enclosure(d: &Design, l: &Layout) -> Result<Option<Enclosure>, Diags>;
 pub fn jig(d: &Design, l: &Layout, plan: &TestPlan) -> Result<Vec<Solid>, Diags>;
+/// Why no contact of the jig gets to a place on the board, and what would help.
+pub fn obstacle(d: &Design, l: &Layout, p: &Probe) -> Option<(String, String)>;
 
 // nihilo-physics
 /// The heat of every part in the scenario that heats it most.

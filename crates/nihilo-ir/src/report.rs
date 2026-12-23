@@ -386,7 +386,7 @@ pub struct SerialPort {
 pub struct Probe {
     pub name: String,
     pub net: NetId,
-    /// Position on the board, component-side coordinates.
+    /// Middle of the pad it touches, in the coordinates of the board.
     pub at_mm: (f64, f64),
     /// Touches the solder side.
     pub from_below: bool,

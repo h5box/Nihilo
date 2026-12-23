@@ -8,7 +8,7 @@ mod drill;
 mod gerber;
 mod kicad;
 mod layout;
-mod markdown;
+pub mod markdown;
 mod order;
 mod purchase;
 mod sheet;
@@ -18,7 +18,7 @@ pub use cost::cost;
 pub use drc::drc;
 pub use kicad::kicad_project;
 pub use layout::{LayoutOptions, layout, route};
-pub use sheet::{order_sheet, order_sheet_with_screws};
+pub use sheet::{Beside, order_sheet, order_sheet_with};
 
 use nihilo_ir::{Design, Layout};
 
