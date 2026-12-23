@@ -80,8 +80,10 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
     for l in &seen.faults {
         let text = format!("{}: {}", l.part, l.text);
         let origin = d.part_by_path(&l.part).and_then(|p| d.parts[p].origin.as_ref());
+        // On a disturbed bus the nonsense comes from the attack, not from the device.
+        let severity = if matches!(a.cause, Cause::Bus { .. }) { Severity::Note } else { Severity::Warning };
         out.push(
-            Diag::warning("R010", text)
+            Diag::new("R010", severity, text)
                 .at_opt(origin)
                 .about(&l.part)
                 .help("the part is used in a way its datasheet does not cover, so nobody can promise what the real one does")

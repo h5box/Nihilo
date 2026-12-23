@@ -93,7 +93,7 @@ fn key(a: &AttackResult, f: &Diag) -> String {
     let same = match f.code.as_str() {
         "R002" | "R003" => cause.to_string(),
         "R004" | "R005" => format!("{} {cause} {} {}", a.category, f.data["missed"], f.data["symptoms"]),
-        "R006" | "R010" => format!("{} {}", f.subject.join(" "), if f.code == "R010" { &f.message } else { "" }),
+        "R006" | "R010" => f.subject.join(" "),
         "R001" => a.category.clone(),
         _ => f.message.clone(),
     };

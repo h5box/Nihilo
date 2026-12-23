@@ -1,9 +1,9 @@
 //! Devices in every state an attack may find them in, and the judgement of one
 //! attack on them.
 
-use super::attack::{Attack, During, Move, Start};
+use super::attack::{Attack, Cause, During, Move, Start, volts};
 use super::bench::{Bench, Run};
-use super::device::Feed;
+use super::device::{Feed, rails};
 use super::harm;
 use super::proof::{Eye, Proof};
 use nihilo_ir::*;
@@ -184,11 +184,12 @@ impl<'a> Stand<'a> {
             held = &proof.again;
             if end >= a.length {
                 let begun = end - proof.seconds();
-                let shown = |c: &CheckResult| c.passed && c.at.is_none_or(|at| begun + at > a.length);
+                let shown = |c: &CheckResult| c.passed && (a.lasts || c.at.is_none_or(|at| begun + at > a.length));
                 let proven = missed.is_empty() && held.iter().zip(&r.checks).all(|(h, c)| !h || shown(c));
                 return Ok((kept, proven && eye == Eye::Strict));
             }
-            if a.during == During::Nothing {
+            // What the device owes nobody is only of interest until it fails.
+            if a.during == During::Nothing && !kept {
                 run.s.reset_stats()?;
                 let from = run.s.now();
                 run.play(origin, moves, a.length)?;
@@ -213,7 +214,7 @@ impl<'a> Stand<'a> {
             works = missed.is_empty();
             if !works && run.s.now() - over > PATIENCE {
                 seen.missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
-                seen.symptoms = self.symptoms(run, &r)?;
+                seen.symptoms.extend(self.symptoms(run, &r)?);
                 seen.needs_power_cut = self.cut_supply(proof, run)?;
                 seen.verdict = Some(Verdict::Stuck);
                 return Ok(());
@@ -244,7 +245,7 @@ impl<'a> Stand<'a> {
                 }
                 if run.s.now() - over > PATIENCE {
                     seen.missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
-                    seen.symptoms = self.symptoms(run, &r)?;
+                    seen.symptoms.extend(self.symptoms(run, &r)?);
                     seen.verdict = Some(Verdict::Stuck);
                     return Ok(());
                 }
@@ -260,11 +261,11 @@ impl<'a> Stand<'a> {
             return Ok(None);
         }
         for f in &self.feeds {
-            run.act(&f.volts(0.0, 0.0))?;
+            run.act(&f.unplug(&self.bench.d, true))?;
         }
         run.wait(POWER_OFF)?;
         for f in &self.feeds {
-            run.act(&f.volts(f.volts, 0.0))?;
+            run.act(&f.unplug(&self.bench.d, false))?;
         }
         run.wait(proof.seconds())?;
         let r = proof.run(&self.bench.d, run, None)?;
@@ -276,11 +277,18 @@ impl<'a> Stand<'a> {
         let d = &self.bench.d;
         seen.close |= harm::close(d, n, seconds, a.length, a.hottest);
         for l in n.log.iter().filter(|l| l.fault) {
-            if !seen.faults.iter().any(|s| (&s.part, &s.text) == (&l.part, &l.text)) {
+            if d.part_by_path(&l.part).is_some_and(|p| d.def(p).is_virtual()) {
+                let text = format!("{} says: {}", l.part, l.text);
+                if !seen.symptoms.contains(&text) {
+                    seen.symptoms.push(text);
+                }
+            } else if !seen.faults.iter().any(|s| (&s.part, &s.text) == (&l.part, &l.text)) {
                 seen.faults.push(l.clone());
             }
         }
-        for p in n.pins.iter().filter(|p| p.doubtful > 0) {
+        // A pin on nothing has no level, and none is promised while the supply moves.
+        let connected = |p: &PinStress| d.parts[p.pin.part].pins[p.pin.pin].is_some_and(|net| d.nets[net].pins.len() > 1);
+        for p in n.pins.iter().filter(|p| p.doubtful > 0 && !a.moves_supply() && connected(p)) {
             match seen.doubts.iter_mut().find(|(pin, _)| *pin == p.pin) {
                 Some((_, count)) => *count += p.doubtful,
                 None => seen.doubts.push((p.pin, p.doubtful)),
@@ -295,10 +303,10 @@ impl<'a> Stand<'a> {
     fn symptoms(&self, run: &mut Run, last: &SimReport) -> Result<Vec<String>, Diag> {
         let d = &self.bench.d;
         let mut out = Vec::new();
-        for (net, n) in d.nets.iter().enumerate().filter(|(_, n)| n.kind == NetKind::Power) {
-            let (volts, nominal) = (run.s.volts(0, net)?, n.volts.unwrap_or(0.0));
-            if (volts - nominal).abs() > 0.1 * nominal {
-                out.push(format!("{} is at {} instead of {}", n.name, super::attack::volts(volts), super::attack::volts(nominal)));
+        for (net, name, nominal) in rails(d) {
+            let now = run.s.volts(0, net)?;
+            if (now - nominal).abs() > 0.1 * nominal {
+                out.push(format!("{name} is at {} instead of {}", volts(now), volts(nominal)));
             }
         }
         for b in d.buses.iter().filter(|b| b.interface == Interface::I2c) {
@@ -341,7 +349,7 @@ impl<'a> Stand<'a> {
     }
 
     fn strike(&self, a: &Attack, run: &mut Run) -> Result<Vec<Overload>, Diag> {
-        let super::attack::Cause::Spark { net, volts, .. } = a.cause else { return Ok(Vec::new()) };
+        let Cause::Spark { net, volts, .. } = a.cause else { return Ok(Vec::new()) };
         let (d, origin) = (&self.bench.d, run.s.now());
         run.s.reset_stats()?;
         run.play(origin, &a.moves, STRIKE)?;
@@ -437,7 +445,7 @@ impl Attack {
     /// Ambient in which the scenario runs, where the attack is about that.
     fn celsius(&self) -> Option<f64> {
         match self.cause {
-            super::attack::Cause::Heat { celsius } => Some(celsius),
+            Cause::Heat { celsius } => Some(celsius),
             _ => None,
         }
     }

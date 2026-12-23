@@ -1,8 +1,8 @@
 //! The attacks a device gives occasion to.
 
-use super::attack::{Attack, Cause, During, Move, Start, time, volts};
-use super::crossing::{exchange, pairs};
-use super::device::{Button, Contact, Feed, Serial, Surface};
+use super::attack::{Attack, CONNECTED, Cause, During, Move, Start, time, volts};
+use super::cable::{exchange, pairs};
+use super::device::{Button, Contact, Feed, Serial, Surface, rails};
 use super::moments::Moment;
 use super::random::Random;
 use nihilo_ir::*;
@@ -12,9 +12,6 @@ use nihilo_native::Injection;
 pub const CATEGORIES: [&str; 10] =
     ["supply", "esd", "miswire", "bus", "serial", "power-loss", "temperature", "operator", "tolerance", "stimulus"];
 
-/// Longer than usual watchdogs and than any firmware waits: for the device it makes
-/// no difference to something that stays.
-const FOR_GOOD: f64 = 6.0;
 /// A clamp, a wire, a soldering iron.
 const WIRE_OHMS: f64 = 0.1;
 
@@ -59,13 +56,14 @@ impl Facts<'_> {
         all
     }
 
-    fn random(&self, name: &str) -> Random {
-        Random::new(self.seed, name)
+    /// Several rounds of whatever the device does: to it this is no different from
+    /// something that stays. How long a round is shows in its scenario.
+    fn for_good(&self) -> f64 {
+        (2.4 * self.seconds).max(2.0)
     }
 
-    /// Nets with a declared voltage.
-    fn rails(&self) -> impl Iterator<Item = (NetId, &str, f64)> {
-        self.d.nets.iter().enumerate().filter_map(|(id, n)| Some((id, n.name.as_str(), n.volts.filter(|v| *v > 0.0)?)))
+    fn random(&self, name: &str) -> Random {
+        Random::new(self.seed, name)
     }
 
     fn supply(&self, out: &mut Vec<Attack>) {
@@ -102,7 +100,7 @@ impl Facts<'_> {
             for ohms in [0.25, 1.0, 3.0] {
                 let owed = if f.usb && ohms <= USB_CABLE_OHMS { During::Everything } else { During::Nothing };
                 let a = new(format!("behind {} of cable", format_si(ohms, Unit::Ohm))).owes(owed);
-                out.push(a.at(0.0, f.ohms(f.ohms + ohms)).at(self.seconds, f.plug()));
+                out.push(a.at(0.0, f.cable(ohms)).at(self.seconds, f.cable(0.0)));
             }
             out.push(self.bouncing_plug(f, new("bounces while it is plugged in".into())));
             for hertz in [100.0, 1e3, 1e4, 1e5, 1e6] {
@@ -165,11 +163,11 @@ impl Facts<'_> {
         // A short of the supply itself is a loss of power, and has its own attacks.
         for c in self.surface.contacts.iter().filter(|c| !fed(c.net)) {
             let mut targets = vec![(self.d.nets[self.d.ground].name.as_str(), 0.0)];
-            targets.extend(self.rails().filter(|(net, ..)| *net != c.net).map(|(_, name, v)| (name, v)));
+            targets.extend(rails(self.d).filter(|(net, ..)| *net != c.net).map(|(_, name, v)| (name, v)));
             for (name, v) in targets {
                 let to = if v == 0.0 { name.to_string() } else { format!("{name} ({})", volts(v)) };
-                for (how, seconds) in [("for 1s", 1.0), ("for good", FOR_GOOD)] {
-                    let a = Attack::new("miswire", format!("{} to {to} {how}", c.name), c.wire(v, true)).speaks(seconds < FOR_GOOD);
+                for (how, seconds) in [("for 1s", 1.0), ("for good", self.for_good())] {
+                    let a = Attack::new("miswire", format!("{} to {to} {how}", c.name), c.wire(v, true)).speaks(seconds == 1.0);
                     out.push(a.hold(0.0, seconds, c.net, v, WIRE_OHMS));
                 }
                 if v > 0.0 {
@@ -181,7 +179,7 @@ impl Facts<'_> {
 
     fn exchanged(&self, out: &mut Vec<Attack>) {
         for p in pairs(self.d) {
-            for (how, seconds) in [("for 1s", 1.0), ("for good", FOR_GOOD)] {
+            for (how, seconds) in [("for 1s", 1.0), ("for good", self.for_good())] {
                 let cause = Cause::Exchange { contacts: format!("{} and {}", p.names.0, p.names.1) };
                 let a = Attack::new("miswire", format!("{} and {} exchanged {how}", p.names.0, p.names.1), cause);
                 let a = a.all_at(0.0, exchange(self.d, &p, true)).all_at(seconds, exchange(self.d, &p, false));
@@ -202,7 +200,7 @@ impl Facts<'_> {
             let lines = [w.sda, w.scl];
             let name = |net: NetId| self.d.nets[net].name.as_str();
             for net in lines {
-                for (how, seconds) in [("for 1ms", 1e-3), ("for 30ms", 30e-3), ("for 1s", 1.0), ("for good", FOR_GOOD)] {
+                for (how, seconds) in [("for 1ms", 1e-3), ("for 30ms", 30e-3), ("for 1s", 1.0), ("for good", self.for_good())] {
                     let a = Attack::new("bus", format!("{} low {how}", name(net)), Cause::Bus { net });
                     let a = a.from(Start::Working(self.busy.unwrap_or(self.idle))).speaks(seconds == 1.0);
                     out.push(a.hold(0.0, seconds, net, 0.0, STRONG_OHMS));
@@ -256,7 +254,7 @@ impl Facts<'_> {
                 out.push(self.wrong_speed(s, new(&format!("at {:.0} baud", s.baud * factor)), s.baud * factor));
             }
             for (how, seconds) in [("break of one byte", 12.0 / s.baud), ("break of 100ms", 0.1), ("break of 2s", 2.0)] {
-                out.push(new(how).speaks(seconds == 0.1).hold(0.0, seconds, s.net, 0.0, STRONG_OHMS));
+                out.push(new(how).speaks(seconds == 0.1).hold(0.0, seconds, s.net, 0.0, WIRE_OHMS));
             }
             for c in &self.commands {
                 let word = String::from_utf8_lossy(c).into_owned();
@@ -271,9 +269,9 @@ impl Facts<'_> {
 
     /// The terminal is pulled out and something else drives the line, bit by bit.
     fn wrong_speed(&self, s: &Serial, mut a: Attack, baud: f64) -> Attack {
-        let plug = |v: f64| Move::Set { part: s.part, stimulus: "connected".into(), value: v, over: 0.0 };
-        let can_unplug = self.d.def(s.part).stimuli.iter().any(|x| x.name == "connected");
-        let level = |high: bool| Move::Inject(s.net, Injection::Source { volts: if high { s.volts } else { 0.0 }, ohms: STRONG_OHMS });
+        let plug = |v: f64| Move::Set { part: s.part, stimulus: CONNECTED.into(), value: v, over: 0.0 };
+        let can_unplug = self.d.def(s.part).stimuli.iter().any(|x| x.name == CONNECTED);
+        let level = |high: bool| Move::Inject(s.net, Injection::Source { volts: if high { s.volts } else { 0.0 }, ohms: WIRE_OHMS });
         a = a.at(0.0, level(true));
         if can_unplug {
             a = a.at(0.0, plug(0.0));
@@ -347,7 +345,7 @@ impl Facts<'_> {
         for b in &self.surface.buttons {
             let press = |value: f64| Move::Set { part: b.part, stimulus: b.press.clone(), value, over: 0.0 };
             let new = |what: &str| Attack::new("operator", format!("{} {what}", b.name), Cause::Finger { button: b.name.clone() });
-            out.push(new("pressed for good").speaks(true).at(0.0, press(1.0)).at(FOR_GOOD, press(0.0)));
+            out.push(new("pressed for good").speaks(true).at(0.0, press(1.0)).at(self.for_good(), press(0.0)));
             let mut a = new("hammered").speaks(true);
             let mut r = self.random(&a.name);
             let mut t = 0.0;
@@ -393,7 +391,7 @@ impl Facts<'_> {
         };
         let new = |what: String| {
             let a = Attack::new("tolerance", what, Cause::Pieces).from(Start::Starting(0.0)).owes(During::Everything);
-            Attack { length: self.seconds, ..a }
+            Attack { length: self.seconds, lasts: true, ..a }
         };
         // Every corner of: resistors, capacitors, chips and their supply.
         for corner in 0..16u32 {
@@ -434,16 +432,21 @@ impl Facts<'_> {
             }
             let set = |value: f64, over: f64| Move::Set { part: k.part, stimulus: k.stimulus.clone(), value, over };
             let cause = || Cause::Knob { name: k.name.clone() };
-            let is_plug = self.d.def(k.part).class == PartClass::Harness && k.stimulus == "connected";
+            let is_plug = self.d.def(k.part).class == PartClass::Harness && k.stimulus == CONNECTED;
             let owed = match self.d.def(k.part).class {
                 _ if is_plug => During::Nothing,
                 PartClass::Sensor => During::Calm,
                 _ => During::Everything,
             };
-            let start = if self.d.def(k.part).class == PartClass::Sensor || is_plug { Start::Working(0.0) } else { Start::Starting(0.0) };
+            // How a piece differs from others is so from its first moment to its last.
+            let lasts = owed == During::Everything;
             for value in [k.range.min, k.range.max].into_iter().filter(|v| *v != k.default) {
-                let a = Attack::new("stimulus", format!("{} at {}", k.name, format_si(value, k.unit)), cause());
-                out.push(a.from(start).owes(owed).at(0.0, set(value, 0.0)).at(self.seconds, set(k.default, 0.0)));
+                let a = Attack::new("stimulus", format!("{} at {}", k.name, format_si(value, k.unit)), cause()).owes(owed);
+                let a = a.at(0.0, set(value, 0.0));
+                out.push(match lasts {
+                    true => Attack { length: self.seconds, lasts, ..a.from(Start::Starting(0.0)) },
+                    false => a.at(self.seconds, set(k.default, 0.0)),
+                });
             }
             if self.d.def(k.part).class == PartClass::Sensor {
                 let a = Attack::new("stimulus", format!("{} from end to end", k.name), cause()).owes(During::Calm);

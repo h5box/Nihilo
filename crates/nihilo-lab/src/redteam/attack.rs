@@ -45,6 +45,8 @@ pub struct Attack {
     /// When everything is as it was before.
     pub length: f64,
     pub during: During,
+    /// There is nothing before or after it: the device itself is another one.
+    pub lasts: bool,
     /// Speaks for others of its kind, so all scenarios are tried afterwards.
     pub speaks: bool,
     /// Highest ambient, where it is beyond that of the design.
@@ -129,6 +131,7 @@ impl Attack {
             moves: Vec::new(),
             length: 0.0,
             during: During::Nothing,
+            lasts: false,
             speaks: false,
             hottest: None,
             crossed: false,
@@ -176,6 +179,11 @@ impl Attack {
     pub fn is_spark(&self) -> bool {
         matches!(self.cause, Cause::Spark { .. })
     }
+
+    /// Whether the supply leaves the range in which the device has to work.
+    pub fn moves_supply(&self) -> bool {
+        self.during == During::Nothing && matches!(self.cause, Cause::Supply { .. } | Cause::Wire { powered: false, .. })
+    }
 }
 
 impl Feed {
@@ -183,31 +191,36 @@ impl Feed {
     pub fn volts(&self, volts: f64, over: f64) -> Move {
         match &self.knob {
             Some(k) => Move::Set { part: self.part, stimulus: k.clone(), value: volts, over },
-            None => self.param("volts", volts),
+            None => Move::Param { part: self.part, element: self.element.clone(), param: "volts".into(), value: volts },
         }
     }
 
-    /// More resistance between source and device; a great deal of it is a plug that
-    /// has been pulled.
-    pub fn ohms(&self, ohms: f64) -> Move {
-        self.param("ohms", ohms)
+    /// A longer or thinner cable.
+    pub fn cable(&self, ohms: f64) -> Move {
+        self.plug.ohms(ohms)
     }
 
     pub fn pull(&self) -> Move {
-        self.ohms(OPEN_OHMS)
+        self.plug.close(false)
     }
 
     pub fn plug(&self) -> Move {
-        self.ohms(self.ohms)
+        self.plug.close(true)
     }
 
-    fn param(&self, param: &str, value: f64) -> Move {
-        Move::Param { part: self.part, element: self.element.clone(), param: param.into(), value }
+    /// A person takes the plug out, or puts it back in. A source that looks for a
+    /// device before it switches on starts anew.
+    pub fn unplug(&self, d: &Design, out: bool) -> Move {
+        match d.def(self.part).stimuli.iter().find(|s| s.name == CONNECTED) {
+            Some(s) => Move::Set { part: self.part, stimulus: s.name.clone(), value: f64::from(!out), over: 0.0 },
+            None if out => self.pull(),
+            None => self.plug(),
+        }
     }
 }
 
-/// Between contacts that do not touch.
-const OPEN_OHMS: f64 = 1e9;
+/// Stimulus by which parts of the harness are unplugged.
+pub const CONNECTED: &str = "connected";
 
 impl Contact {
     pub fn wire(&self, volts: f64, powered: bool) -> Cause {

@@ -1,5 +1,6 @@
 //! What of a device the world can reach.
 
+use super::cable::{self, Wire};
 use nihilo_ir::*;
 
 /// Volts of a USB source at the plug, USB Type-C 4.4.2: vSafe5V.
@@ -30,6 +31,8 @@ pub struct Feed {
     pub knob: Option<String>,
     pub volts: f64,
     pub ohms: f64,
+    /// Where it is plugged in.
+    pub plug: Wire,
     pub usb: bool,
     /// The contact through which the current comes; without one the supply is
     /// soldered on as far as the design says, and nobody can plug in another.
@@ -153,6 +156,15 @@ fn is_usb(d: &Design, part: PartId) -> bool {
     d.def(part).ports.iter().any(|p| p.interface == Interface::Usb)
 }
 
+/// Nets of the device with a declared voltage: number, name, volts.
+pub fn rails(d: &Design) -> impl Iterator<Item = (NetId, &str, f64)> {
+    let supply = |(id, n)| {
+        let n: &Net = n;
+        Some((id, n.name.as_str(), n.volts.filter(|v| *v > 0.0 && !cable::is_outside(n))?))
+    };
+    d.nets.iter().enumerate().filter_map(supply)
+}
+
 fn harness(d: &Design) -> impl Iterator<Item = (PartId, &Part)> {
     d.parts.iter().enumerate().filter(|(id, _)| d.def(*id).is_virtual())
 }
@@ -179,6 +191,7 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
             volts: knob.as_ref().map_or(e.params["volts"], |k| at_start(d, part, k)),
             knob,
             ohms: e.params["ohms"],
+            plug: cable::plug(d, net),
             usb: is_usb(d, part),
             contact,
         });

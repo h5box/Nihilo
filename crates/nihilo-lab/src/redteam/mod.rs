@@ -4,7 +4,7 @@
 
 mod attack;
 mod bench;
-mod crossing;
+mod cable;
 mod device;
 mod explain;
 mod harm;
@@ -17,7 +17,7 @@ mod stand;
 use crate::Watch;
 use attack::{Attack, Cause, Start};
 use bench::{Bench, INTERRUPTED};
-use crossing::with_switches;
+use cable::{with_crossing, with_plugs};
 use device::Surface;
 use lists::{CATEGORIES, Facts};
 use nihilo_ir::*;
@@ -45,16 +45,16 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
     let cancel = w.cancel;
     w.say("building the device");
     let firmware = build_firmware(p, d)?;
-    let image = build_with(p, d, firmware.as_ref())?;
-    w.say("watching the undisturbed device");
     let surface = Surface::of(d);
-    let bench = |nodes, chain| Bench::new(d.clone(), image.clone(), nodes, chain, cancel);
-    let crew = Crew::gather(d, surface, &bench, firmware.as_ref(), o.seed)?;
+    let wired = with_plugs(d, surface.feeds.iter().map(|f| f.net));
+    let image = build_with(p, &wired, firmware.as_ref())?;
+    w.say("watching the undisturbed device");
+    let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
+    let crew = Crew::gather(&wired, surface, &bench, firmware.as_ref(), o.seed)?;
     let attacks = select(crew.facts.attacks(), &o.only)?;
     let mut crew = crew.ready(&bench, &attacks)?;
-    if attacks.iter().any(|a| a.crossed)
-        && let Some(wired) = with_switches(d)
-    {
+    if attacks.iter().any(|a| a.crossed) {
+        let wired = with_crossing(&wired);
         let image = build_with(p, &wired, firmware.as_ref())?;
         let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
         crew.crossed = Some(first_look(&wired, &crew.facts.surface, &bench, &crew.scenario)?);
@@ -209,7 +209,7 @@ impl<'a> Crew<'a> {
     fn observe(&mut self) -> Result<(), Diags> {
         let (d, facts) = (self.facts.d, &mut self.facts);
         let mut nets: Vec<NetId> = facts.surface.buses.iter().flat_map(|b| [b.sda, b.scl]).collect();
-        let rails: Vec<NetId> = (0..d.nets.len()).filter(|n| d.nets[*n].kind == NetKind::Power).collect();
+        let rails: Vec<NetId> = device::rails(d).map(|(net, ..)| net).collect();
         let traffic = self.main.watch(Start::Working(0.0), facts.seconds, &nets, &[])?;
         facts.idle = moments::quiet(&facts.surface.buses, &traffic, facts.seconds);
         facts.moments = facts.surface.buses.iter().map(|b| moments::hurts(b, &traffic)).collect();
@@ -299,7 +299,7 @@ impl<'a> Crew<'a> {
             }
             _ => Vec::new(),
         };
-        nets.extend((0..d.nets.len()).filter(|n| d.nets[*n].kind == NetKind::Power));
+        nets.extend(device::rails(d).map(|(net, ..)| net));
         let mut seen = Vec::new();
         nets.retain(|n| {
             !seen.contains(n) && {
