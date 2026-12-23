@@ -219,7 +219,7 @@ fn shown(files: &[(String, Vec<u8>)]) -> Vec<(String, Vec<u8>)> {
 }
 
 /// The reports with names in place of numbers.
-fn digest(d: &Design, runs: &[SimReport]) -> Vec<Value> {
+pub fn digest(d: &Design, runs: &[SimReport]) -> Vec<Value> {
     let node = |r: &SimReport, i: usize, n: &NodeReport| {
         let parts: serde_json::Map<String, Value> = d.parts.iter().zip(&n.parts).map(|(p, s)| (p.path.clone(), json!(s))).collect();
         let nets: serde_json::Map<String, Value> = d.nets.iter().zip(&n.nets).map(|(x, s)| (x.name.clone(), json!(s))).collect();

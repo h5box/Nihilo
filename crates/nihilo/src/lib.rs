@@ -2,12 +2,20 @@
 //! [`Command::run`]: one set of arguments, one result.
 
 mod add;
+mod board_picture;
 mod card;
 mod check;
+mod decompile;
+mod deploy;
+mod evolve;
 mod explain;
+mod fab;
 mod init;
 pub mod mcp;
+mod package;
 mod picture;
+mod redteam;
+mod report;
 mod sim;
 mod stages;
 
@@ -69,6 +77,16 @@ commands! {
     check: Check, Effect::Build;
     /// Run the real firmware on the simulated circuit, scenario by scenario, and hold it to its promises
     sim: Sim, Effect::Build;
+    /// Try the variants the `evolve` block allows and list those that no other beats
+    evolve: Evolve, Effect::Build;
+    /// Attack the simulated device: supply, sparks, heat, cut power, disturbed buses
+    redteam: Redteam, Effect::Build;
+    /// Lay out the board, build enclosure and test jig, verify everything and write the package for the factory to build/fab
+    fab: Fab, Effect::Build;
+    /// Make sure the package is what was verified and prepare the order; ordering itself is left to a person
+    deploy: Deploy, Effect::None;
+    /// Turn the factory files of an existing board into a project
+    decompile: Decompile, Effect::Source;
     /// Look up a diagnostic code, a package, or a topic such as `language`
     explain: Explain, Effect::None;
 }

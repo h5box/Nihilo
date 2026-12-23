@@ -342,14 +342,20 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "nihilo-check",
+ "nihilo-decompile",
+ "nihilo-fab",
+ "nihilo-geom",
  "nihilo-ir",
  "nihilo-lab",
  "nihilo-lang",
+ "nihilo-mech",
  "nihilo-native",
+ "nihilo-physics",
  "png",
  "schemars",
  "serde",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]

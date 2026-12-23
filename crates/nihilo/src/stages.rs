@@ -2,8 +2,11 @@
 
 use crate::check::{checked, save_lock};
 use crate::{Context, Outcome};
+use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
+use nihilo_lab::Watch;
 use nihilo_lang::{Project, closest};
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -49,6 +52,48 @@ impl Sound {
         }
         Outcome { diags, sources, ..Outcome::default() }
     }
+}
+
+/// The layout of the device; from the cache when nothing it depends on changed.
+pub fn laid_out(s: &Sound, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, Diags> {
+    let key = layout_key(&s.design, o);
+    let file = s.project.build_dir().join("cache/layout").join(format!("{key}.json"));
+    let kept = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice(&b).ok());
+    if let Some(l) = kept {
+        return Ok(l);
+    }
+    w.say("placing and routing the board");
+    let l = nihilo_fab::layout(&s.design, o)?;
+    // A cache that cannot be written costs time, nothing else.
+    if let Some(dir) = file.parent()
+        && std::fs::create_dir_all(dir).is_ok()
+    {
+        let _ = std::fs::write(&file, serde_json::to_vec(&l).unwrap_or_default());
+    }
+    Ok(l)
+}
+
+/// Hash over everything a layout can depend on: the design without what only
+/// other stages read, the options, and this very program.
+fn layout_key(d: &Design, o: &LayoutOptions) -> String {
+    let mut d = d.clone();
+    d.scenarios.clear();
+    d.notes.clear();
+    d.search = SearchSpace::default();
+    d.firmware = FirmwareSpec::default();
+    d.limits = Limits::default();
+    d.defs.iter_mut().for_each(|x| x.span = None);
+    d.nets.iter_mut().for_each(|x| x.origin = None);
+    d.parts.iter_mut().for_each(|x| x.origin = None);
+    let program = std::env::current_exe().and_then(std::fs::metadata).ok().and_then(|m| Some((m.len(), m.modified().ok()?)));
+    let mut hash = Sha256::new();
+    hash.update(serde_json::to_vec(&d).unwrap_or_default());
+    hash.update(format!("{o:?} {program:?}"));
+    hex(&hash.finalize())
+}
+
+pub fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// Finds things by name, complaining about all that do not exist.

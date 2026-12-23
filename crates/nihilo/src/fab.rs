@@ -1,0 +1,231 @@
+//! `nihilo fab`: everything a factory needs, or nothing.
+
+use crate::package::{Package, Source, source_state};
+use crate::stages::{Sound, laid_out, sound};
+use crate::{Context, Done, Outcome, board_picture, redteam, report, sim};
+use nihilo_fab::LayoutOptions;
+use nihilo_ir::*;
+use nihilo_lab::{RedteamOptions, Watch, coverage, simulate, test_plan};
+use nihilo_mech::{Enclosure, Solid, enclosure, jig};
+use nihilo_native::{Firmware, RunOptions, build_firmware, build_with};
+use serde_json::json;
+use std::fmt::Write as _;
+
+/// Millimetres of plastic to grams and prices go by volume.
+const MM3_PER_CM3: f64 = 1000.0;
+const PICTURE_PIXELS: f64 = 1200.0;
+
+#[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Fab {
+    /// Only lay out the board, check it and show it: quick, and nothing is written for the factory
+    #[arg(long)]
+    #[serde(default)]
+    draft: bool,
+    /// How many complete attempts at the layout to choose from
+    #[arg(long, default_value_t = LayoutOptions::default().effort)]
+    #[serde(default = "effort")]
+    effort: u32,
+    /// Where the layout begins; another number gives another board
+    #[arg(long, default_value_t = LayoutOptions::default().seed)]
+    #[serde(default = "seed")]
+    seed: u64,
+}
+
+fn effort() -> u32 {
+    LayoutOptions::default().effort
+}
+fn seed() -> u64 {
+    LayoutOptions::default().seed
+}
+
+/// What the stages found out. The package is written from this.
+pub struct Results {
+    pub layout: Layout,
+    pub enclosure: Option<Enclosure>,
+    pub firmware: Option<Firmware>,
+    pub runs: Vec<SimReport>,
+    pub physics: PhysicsReport,
+    pub cost: CostReport,
+    pub attacks: RedteamReport,
+    pub plan: TestPlan,
+    pub coverage: Coverage,
+    pub jig: Vec<Solid>,
+}
+
+impl Fab {
+    pub fn run(&self, ctx: &mut Context) -> Done {
+        let s = match sound(ctx)? {
+            Ok(s) => s,
+            Err(outcome) => return Ok(outcome),
+        };
+        let options = LayoutOptions { seed: self.seed, effort: self.effort };
+        if self.draft {
+            return Ok(draft(s, &options, &mut ctx.watch()));
+        }
+        // What is manufactured is the state in which the command began.
+        let source = source_state(&s.project)?;
+        let mut found = Diags::default();
+        match stages(&s, &options, &mut found, &mut ctx.watch()) {
+            Some(results) if !found.has_errors() => {
+                let package = package(&s, &results, &source)?;
+                let written = package.write(&s.project)?;
+                let images = pictures(&s.design, &results.layout);
+                let text = format!(
+                    "{}\nbuild/fab: {} files; order.md says how to order, `nihilo deploy` prepares it\n",
+                    report::short(&s.design, &results),
+                    written.len()
+                );
+                let result = json!({
+                    "files": written, "board": board(&s.design, &results.layout),
+                    "cost": results.cost, "coverage": results.coverage.share(),
+                });
+                Ok(Outcome { text, result, images, ..s.outcome(found) })
+            }
+            _ => Ok(Outcome { text: "no package: a factory gets nothing that is known to fail\n".into(), ..s.outcome(found) }),
+        }
+    }
+}
+
+/// Every stage that can say something, cheap ones first. None when a stage could
+/// not be reached.
+fn stages(s: &Sound, o: &LayoutOptions, found: &mut Diags, w: &mut Watch) -> Option<Results> {
+    let d = &s.design;
+    if d.scenarios.is_empty() {
+        let help = "write down what the device must do; `nihilo explain language` shows how";
+        found.push(Diag::error("E040", "the device has no scenario, so nothing shows that it works").help(help));
+        return None;
+    }
+
+    w.say("building firmware and simulator");
+    let firmware = take(build_firmware(&s.project, d), found)?;
+    let image = take(build_with(&s.project, d, firmware.as_ref()), found)?;
+    let scenarios: Vec<&Scenario> = d.scenarios.iter().collect();
+    let runs = take(simulate(&image, d, &scenarios, Fidelity::Exact, &RunOptions::default(), w), found)?;
+    found.extend(nihilo_native::findings(d, &runs));
+
+    let layout = take(laid_out(s, o, w), found)?;
+    w.say("checking the board");
+    found.extend(nihilo_fab::drc(d, &layout));
+    let enclosure = take(enclosure(d, &layout), found)?;
+    let physics = PhysicsReport {
+        thermal: Some(nihilo_physics::heat(d, &layout, &nihilo_physics::watts(d, &runs), d.limits.ambient_c.max)),
+        rails: nihilo_physics::rail_drop(d, &layout, &nihilo_physics::supply_amps(d, &runs)),
+        edges: nihilo_physics::edges(d, &runs),
+        emissions: nihilo_physics::emissions(d, &layout, &runs),
+    };
+    found.extend(nihilo_physics::findings(d, &physics));
+    let plastic = enclosure.iter().flat_map(printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3;
+    let cost = nihilo_fab::cost(d, &layout, plastic, d.limits.quantity);
+    if let Some(x) = too_dear(d, &cost) {
+        found.push(x);
+    }
+    if found.has_errors() {
+        return None;
+    }
+
+    // The long ones, once everything else is fine.
+    let attacks = take(nihilo_lab::redteam(&s.project, d, &RedteamOptions::default(), w), found)?;
+    found.extend(redteam::findings(&attacks));
+    let plan = take(test_plan(&s.project, d, &layout, firmware.as_ref(), w), found)?;
+    let jig = take(jig(d, &layout, &plan), found)?;
+    let coverage = take(coverage(&s.project, d, &layout, &plan, firmware.as_ref(), w), found)?;
+    Some(Results { layout, enclosure, firmware, runs, physics, cost, attacks, plan, coverage, jig })
+}
+
+fn take<T>(r: Result<T, Diags>, found: &mut Diags) -> Option<T> {
+    r.map_err(|diags| found.extend(diags)).ok()
+}
+
+fn printed(e: &Enclosure) -> impl Iterator<Item = &Solid> {
+    [&e.base, &e.lid].into_iter().chain(&e.plungers)
+}
+
+fn too_dear(d: &Design, cost: &CostReport) -> Option<Diag> {
+    let limit = d.limits.cost_usd.filter(|l| cost.total_usd > *l)?;
+    let text = format!("one device costs {:.2} USD at {} pieces; `limits` allows {limit:.2}", cost.total_usd, cost.quantity);
+    let mut items: Vec<(f64, String)> = cost.extras.iter().map(|x| (x.usd, x.what.clone())).collect();
+    items.push((cost.parts_usd, "parts".into()));
+    items.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let largest: Vec<String> = items.iter().take(3).map(|(usd, what)| format!("{what} {usd:.2}")).collect();
+    let help = format!("the largest items are {}; more pieces share the cost of setting up", largest.join(", "));
+    Some(Diag::error("F030", text).help(help).data(json!({ "usd": cost.total_usd, "limit": limit })))
+}
+
+/// The board alone.
+fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
+    let mut found = Diags::default();
+    let Some(l) = take(laid_out(&s, o, w), &mut found) else { return s.outcome(found) };
+    found.extend(nihilo_fab::drc(&s.design, &l));
+    take(enclosure(&s.design, &l), &mut found);
+    let b = board(&s.design, &l);
+    let mut text = String::new();
+    let _ = writeln!(
+        text,
+        "{} x {} mm, {} parts, {} vias, {:.0} mm of tracks, {} connections missing",
+        s.design.board.width_mm,
+        s.design.board.height_mm,
+        l.placements.len(),
+        l.vias.len(),
+        b["tracks_mm"].as_f64().unwrap_or(0.0),
+        l.unrouted.len()
+    );
+    let images = pictures(&s.design, &l);
+    if let Ok(paths) = crate::stages::write_all(&s.project, "draft", &images) {
+        let paths: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
+        let _ = writeln!(text, "{}", paths.join("  "));
+    }
+    Outcome { text, result: b, images, ..s.outcome(found) }
+}
+
+fn board(d: &Design, l: &Layout) -> serde_json::Value {
+    let length: f64 = l.tracks.iter().map(|t| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1)).sum();
+    let place = |p: &Placement| json!({ "part": d.parts[p.part].path, "refdes": d.parts[p.part].refdes, "x_mm": p.x_mm, "y_mm": p.y_mm, "rot_deg": p.rot_deg, "layer": p.layer });
+    json!({
+        "width_mm": d.board.width_mm, "height_mm": d.board.height_mm, "vias": l.vias.len(), "tracks_mm": length,
+        "unrouted": l.unrouted.len(), "placements": l.placements.iter().map(place).collect::<Vec<_>>(),
+    })
+}
+
+/// Both sides as pictures.
+fn pictures(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)> {
+    let scale = board_picture::scale_for(d, PICTURE_PIXELS);
+    [("board-top.png", Layer::Top), ("board-bottom.png", Layer::Bottom)]
+        .map(|(name, side)| (name.to_string(), board_picture::board(d, l, side, scale)))
+        .to_vec()
+}
+
+fn package(s: &Sound, r: &Results, source: &Source) -> Result<Package, Diags> {
+    let (d, l) = (&s.design, &r.layout);
+    let mut p = Package::new(d, source);
+    for (name, bytes) in nihilo_fab::factory_files(d, l).into_iter().chain(nihilo_fab::kicad_project(d, l)) {
+        p.add(&format!("electronics/{name}"), "", bytes);
+    }
+    for solid in r.enclosure.iter().flat_map(printed) {
+        p.solid("mechanics", "printed part", solid);
+    }
+    if let Some(f) = &r.firmware {
+        let elf = std::fs::read(&f.elf).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", f.elf.display())))?;
+        p.add(&format!("firmware/{}.bin", d.name), "what is flashed, as it was simulated", f.image.clone());
+        p.add(&format!("firmware/{}.elf", d.name), "the same with symbols, for a debugger", elf);
+    }
+    for (name, what, value) in [
+        ("sim", "all scenarios, fine tolerances", json!(sim::digest(d, &r.runs))),
+        ("redteam", "all attacks", json!(r.attacks)),
+        ("physics", "heat, copper, edges, emissions", json!(r.physics)),
+        ("cost", "what one device costs", json!(r.cost)),
+        ("coverage", "which assembly mistakes the test finds", json!(r.coverage)),
+    ] {
+        p.add(&format!("report/{name}.json"), what, serde_json::to_vec_pretty(&value).unwrap_or_default());
+    }
+    p.add("report/report.md", "all results in words", report::full(d, r).into_bytes());
+    for (name, png) in pictures(d, l) {
+        p.add(&format!("report/{name}"), "how the board will look", png);
+    }
+    p.add("test/plan.json", "what the jig does", serde_json::to_vec_pretty(&r.plan).unwrap_or_default());
+    for solid in &r.jig {
+        p.solid("test", "part of the jig, printed", solid);
+    }
+    p.add("order.md", "how to order", nihilo_fab::order_sheet(d, l, d.limits.quantity).into_bytes());
+    Ok(p)
+}

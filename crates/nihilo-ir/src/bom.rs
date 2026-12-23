@@ -47,7 +47,8 @@ impl Design {
     /// Price of the parts of one device, when every price is known.
     pub fn parts_usd(&self, devices: u32) -> Option<f64> {
         let all: Option<f64> = self.bom(devices).iter().map(|l| l.usd).sum();
-        Some(all? / f64::from(devices.max(1)))
+        // The sum of nothing is -0.0.
+        Some(all? / f64::from(devices.max(1)) + 0.0)
     }
 }
 

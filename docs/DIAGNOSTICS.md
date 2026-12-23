@@ -450,12 +450,31 @@ There is no arrangement that keeps the parts, screws and wishes of the source cl
 other. Make the board larger, allow parts on the solder side (`place .. bottom`), or give up
 a wish that takes room.
 
+### F030 - Dearer than the limit
+
+One device at the quantity in `limits` costs more than `limits { cost .. }` allows: parts, bare
+board, assembly, enclosure and screws, as docs/FAB.md adds them up. Setting up the line is
+shared by all pieces, so small quantities are expensive.
+
+### F040 - The package is not what was verified
+
+`nihilo deploy` found no package, a file that differs from the manifest, or a source that was
+changed after the package was made. Run `nihilo fab` again.
+
 ## Reading boards back
 
 ### D001 - There is no board in these files
 
 At least the copper of both sides, the outline and the drill files are needed, as Gerber and
 Excellon. A placement list and a bill of materials tell which parts they are for.
+
+## Attacks
+
+### R001 - An attack did more harm than it may
+
+The device did not survive as well as it has to: most attacks may disturb it for a moment, but
+it has to recover by itself, and nothing may be damaged. `nihilo redteam NAME` repeats a single
+attack and shows its waves.
 
 ## Files and tools
 

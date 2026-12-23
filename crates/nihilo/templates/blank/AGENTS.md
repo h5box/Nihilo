@@ -27,6 +27,7 @@ into the files a factory needs to build it. There is nothing to draw.
    cold, cut power, garbage on the buses. Fix what breaks and run it again.
 8. **`nihilo fab`** lays out the board, builds the enclosure and the test jig, and
    writes everything to `build/fab/`. It refuses while anything above fails.
+   `nihilo fab --draft` only lays out the board and shows it, which is quick.
 9. **`nihilo deploy`** prepares the order. Ordering costs money: a person decides.
 
 `nihilo view` writes one page that shows the result to people. Every command takes
