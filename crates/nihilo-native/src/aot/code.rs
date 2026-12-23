@@ -2,7 +2,7 @@
 
 use super::blocks::{Block, Cost, Ops, target};
 use super::calm::{Calm, Place};
-use super::rounds::Loops;
+use super::rounds::{Loops, Round};
 use crate::rv32::{Csr, Isa, Kind, Math, Op, Test};
 use nihilo_ir::McuInfo;
 use std::collections::BTreeSet;
@@ -28,6 +28,8 @@ pub struct Chunk<'a> {
     entries: Vec<(usize, usize)>,
     /// What its loops read while they wait: a register, and how far behind it.
     awaited: BTreeSet<(u8, i32)>,
+    /// Registers that the function has variables for.
+    registers: BTreeSet<u8>,
 }
 
 /// Accesses of a block relative to a register that points into the stack, up to
@@ -152,7 +154,11 @@ impl<'a> Chunk<'a> {
     pub fn new(number: usize, blocks: Vec<Block>, from: Source<'a>) -> Self {
         let polls = blocks.iter().flat_map(|b| b.each()).filter(|(at, _)| from.loops.polls(*at));
         let awaited = polls.map(|(_, op)| (op.rs1, op.imm)).collect();
-        let mut chunk = Chunk { number, blocks, from, entries: Vec::new(), awaited };
+        let mut chunk = Chunk { number, blocks, from, entries: Vec::new(), awaited, registers: BTreeSet::new() };
+        let mut used: BTreeSet<u8> = chunk.rounds().flat_map(|r| r.registers()).collect();
+        used.extend(chunk.blocks.iter().flat_map(|b| &b.ops).flat_map(|o| [o.rd, reads(o)[0], reads(o)[1]]));
+        used.remove(&0);
+        chunk.registers = used;
         let inside = |(n, b): (usize, &Block)| {
             let (frames, known) = (chunk.frames(b), chunk.known(b));
             let calls = |i: &usize| frames[*i].is_none() && chunk.may_call(&b.ops[*i], &known[*i]);
@@ -176,6 +182,12 @@ impl<'a> Chunk<'a> {
         self.blocks.iter().flat_map(|b| b.each().map(|(at, _)| at))
     }
 
+    /// Loops that begin or end here.
+    fn rounds(&self) -> impl Iterator<Item = &'a Round> {
+        let (loops, ends) = (self.from.loops, |b: &Block| b.each().last().expect("blocks have instructions").0);
+        self.blocks.iter().flat_map(move |b| [loops.starting(b.start), loops.ending(ends(b))]).flatten()
+    }
+
     fn is_here(&self, at: u32) -> bool {
         self.blocks.binary_search_by_key(&at, |b| b.start).is_ok()
     }
@@ -197,16 +209,10 @@ impl<'a> Chunk<'a> {
     }
 
     pub fn write(&self, out: &mut String) {
-        let ops = || self.blocks.iter().flat_map(|b| &b.ops);
-        let last = |b: &Block| b.each().last().expect("blocks have instructions");
-        let loops = self.from.loops;
-        let rounds = || self.blocks.iter().flat_map(|b| [loops.starting(b.start), loops.ending(last(b).0)]).flatten();
-        let used: BTreeSet<u8> = ops().flat_map(|o| [o.rd, reads(o)[0], reads(o)[1]]).chain(rounds().flat_map(|r| r.registers())).collect();
-        let used = || used.iter().filter(|r| **r != 0);
         // Targets of jumps within the function get a label.
         let mut labels = BTreeSet::new();
         for (i, b) in self.blocks.iter().enumerate() {
-            let (at, last) = last(b);
+            let (at, last) = b.each().last().expect("blocks have instructions");
             labels.extend(target(at, &last));
             labels.extend(Some(b.end()).filter(|e| b.falls() && self.blocks.get(i + 1).is_none_or(|n| n.start != *e)));
         }
@@ -221,10 +227,10 @@ impl<'a> Chunk<'a> {
         let uses = |words: &[&str]| words.iter().any(|w| body.contains(w));
         let _ = writeln!(out, "\nnh_left nh_image_code_{}(nh_part *p, nh_cpu *c, int64_t left, uint32_t where) {{", self.number);
         out.push_str("    NH_ENTER\n");
-        for r in used() {
+        for r in &self.registers {
             let _ = writeln!(out, "    uint32_t x{r} = c->x[{r}];");
         }
-        for round in rounds() {
+        for round in self.rounds() {
             let _ = writeln!(out, "    nh_again {} = NH_AT_ONCE;", round.again());
         }
         if uses(&["goto find;"]) {
@@ -246,7 +252,7 @@ impl<'a> Chunk<'a> {
         if undoes || calls {
             out.push_str("keep:\n");
         }
-        for r in used() {
+        for r in &self.registers {
             let _ = writeln!(out, "    c->x[{r}] = x{r};");
         }
         out.push_str("    return (nh_left){left, interpret};\n}\n");
@@ -478,7 +484,9 @@ impl<'a> Chunk<'a> {
             Some((place, longer)) => {
                 let place = match place {
                     Place::At(a) => format!("{a:#x}u"),
-                    Place::Behind(r, by) => plus(&format!("x{r}"), by),
+                    Place::Behind(r, by) if self.registers.contains(&r) => plus(&format!("x{r}"), by),
+                    // Found on a way that leads out of here.
+                    Place::Behind(r, by) => plus(&format!("c->x[{r}]"), by),
                 };
                 format!("{place} == c->counter ? {} : {}", text(longer), text(calm.cost))
             }
