@@ -182,10 +182,17 @@ fn test(d: &Design, r: &Results, s: &mut String) {
         r.plan.probes.len(),
         r.coverage.faults.len()
     );
-    let missed: Vec<String> = r.coverage.faults.iter().filter(|(_, step)| step.is_none()).map(|(f, _)| fault(d, f)).collect();
-    if !missed.is_empty() {
+    let missed = r.coverage.faults.iter().enumerate().filter(|(_, (_, step))| step.is_none());
+    let (idle, passes): (Vec<_>, Vec<_>) = missed.partition(|(i, _)| r.coverage.harmless.contains(i));
+    if !passes.is_empty() {
         s.push_str("\nA board with one of these passes:\n\n");
-        s.extend(missed.iter().map(|m| format!("- {m}\n")));
+    }
+    for (i, (f, _)) in passes {
+        let why = r.coverage.reasons.get(i).filter(|why| !why.is_empty()).map_or(String::new(), |why| format!(": {why}"));
+        let _ = writeln!(s, "- {}{why}", fault(d, f));
+    }
+    if !idle.is_empty() {
+        let _ = writeln!(s, "\n{} more pass and do no harm: nothing that works is connected there.", idle.len());
     }
 }
 
@@ -280,8 +287,13 @@ mod tests {
             attacks: RedteamReport { attacks: vec![attack], seconds: 5.0, host_seconds: 1.0 },
             plan: TestPlan::default(),
             coverage: Coverage {
-                faults: vec![(Fault::Missing { part: part("mcu") }, Some(1)), (Fault::Open { pin }, None)],
-                ..Coverage::default()
+                faults: vec![
+                    (Fault::Missing { part: part("mcu") }, Some(1)),
+                    (Fault::Open { pin }, None),
+                    (Fault::Bridge { a: pin, b: PinRef { pin: 1, ..pin } }, None),
+                ],
+                reasons: vec!["no text".into(), "every step reads the same".into(), "nothing is connected there".into()],
+                harmless: vec![2],
             },
             jig: Vec::new(),
         }
@@ -306,11 +318,13 @@ mod tests {
             "| V3V3 | 90mA | 2.1mV | mcu.PD4 | 310mA per mm |",
             "| BUS_SDA | 210ns | 12ns | 300ns | 900mV | 700mV |",
             "| **total** | **4.60** | without shipping, customs and taxes |",
-            "- mcu.PD4 is not soldered",
+            "- mcu.PD4 is not soldered: every step reads the same\n",
+            "\n1 more pass and do no harm: nothing that works is connected there.\n",
             "- S006: sw.A left the guaranteed level 2 times in `boot` without switching",
         ] {
             assert!(text.contains(line), "{line}\n{text}");
         }
+        assert!(!text.contains("solder between"), "what does no harm is only counted: {text}");
         for line in
             ["heat      usb.ldo at 69 C inside, with 50 C around the device", "cost      4.60 USD per device at 100 pieces", "outside   "]
         {

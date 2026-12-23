@@ -450,6 +450,30 @@ def tool(folder, boards):
     station.close()
 
 
+def instruments(folder, boards):
+    """The supply switches itself off, or does not answer: then a person has to do it
+    before the board comes out."""
+
+    def only_power(plan):
+        plan["steps"] = [s for s in plan["steps"] if s["action"]["do"] == "power"]
+
+    for answers in (True, False):
+        station = Station(folder, change=only_power)
+        station.kill()
+        with open(os.path.join(station.test, "bench.py"), "w") as f:
+            f.write("def power_on(contact, volts, limit):\n    return True\n")
+            f.write("def power_off():\n    %s\n" % ("pass" if answers else "raise OSError('no answer')"))
+        with open(os.path.join(station.test, "station.json"), "w") as f:
+            json.dump({"instruments": "bench.py"}, f)
+        station.start()
+        station.read()
+        station.type("F1")
+        text = station.read()
+        check("F1 is good" in text, "the supply is not read", text)
+        check(("Switch the supply off" in text) != answers, "who switches the supply off?", text)
+        station.close()
+
+
 def restart(folder, boards):
     """Somebody pulls the plug of the computer in the middle of a board."""
     station = Station(folder)
@@ -541,7 +565,7 @@ def main():
         boards = json.load(f)
     good = [b for b in boards if b["step"] is None]
     check(good, "there is no good board")
-    tests = [every_board, limits, said, in_chinese, nonsense, cable, tool, image, restart, once_more, practice]
+    tests = [every_board, limits, said, in_chinese, nonsense, cable, tool, instruments, image, restart, once_more, practice]
     wanted = sys.argv[2:]
     for t in tests:
         if wanted and t.__name__ not in wanted:
