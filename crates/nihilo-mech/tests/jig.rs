@@ -6,8 +6,8 @@ use nihilo_ir::{Design, Diags, Layer, Layout, PadKind, PartClass, Probe, TestPla
 use nihilo_mech::jig;
 use std::path::PathBuf;
 
-/// A contact for every test point, and for the leads of connectors that come through
-/// the board.
+/// A contact for every test point, and for every lead that comes through the board in a
+/// round hole.
 fn plan(d: &Design, l: &Layout) -> TestPlan {
     let mut plan = TestPlan::default();
     for p in &l.placements {
@@ -17,11 +17,10 @@ fn plan(d: &Design, l: &Layout) -> TestPlan {
             let name = format!("P{}", plan.probes.len() + 1);
             plan.probes.push(Probe { name, net: 0, at_mm, from_below });
         };
-        match d.def(p.part).class {
-            PartClass::TestPoint => add((p.x_mm, p.y_mm), below),
-            PartClass::Connector => d.footprint(p.part).pads.iter().filter(round).for_each(|q| add(p.apply((q.x, q.y)), !below)),
-            _ => {}
+        if d.def(p.part).class == PartClass::TestPoint {
+            add((p.x_mm, p.y_mm), below);
         }
+        d.footprint(p.part).pads.iter().filter(round).for_each(|q| add(p.apply((q.x, q.y)), !below));
     }
     plan
 }
@@ -150,7 +149,7 @@ fn a_refusal_says_what_to_do() {
             "P1 is where the board rests around the screw hole at 3.5 mm 3.5 mm",
             "",
         ),
-        ("t: TestPoint; o: Oled096", format!("{three}; place o at 28mm 17mm; place t at 22mm 14mm"), (28.0, 17.0), "P1 is under o", ""),
+        ("t: TestPoint; o: Oled096", format!("{three}; place o at 28mm 17mm; place t at 22mm 14mm"), (28.0, 17.0), "P5 is under o", ""),
         (
             "t: TestPoint; b: Button",
             format!("{three}; place b at 25mm 18mm; place t at 28.4mm 18mm"),
