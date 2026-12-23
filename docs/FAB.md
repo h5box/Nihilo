@@ -226,7 +226,7 @@ STEP files are exact solids of planes and cylinders in millimetres, STL files th
 shape within 0.01 mm. The coordinates are those of the board, z counted from its
 component side.
 
-## Jig
+### Jig
 
 Five printed parts hold a finished board on the contacts of the test plan, without screws
 and with nothing to drill: `jig-foot`, a frame with room for the wires; `jig-bed`, in which the

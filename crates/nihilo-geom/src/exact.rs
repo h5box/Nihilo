@@ -618,7 +618,7 @@ mod tests {
                 let (a, b) = (turn(a), turn(b));
                 rounded_rect((a.0.min(b.0), a.1.min(b.1)), (a.0.max(b.0), a.1.max(b.1)), 0.0)
             };
-            let post = circle(turn(at), radius);
+            let post = [circle(turn(at), radius)];
             let bar = rect((-0.3, at.1 - radius), (at.0, at.1 + radius));
             let walls = if i % 8 < 4 {
                 vec![rect((-2.3, 0.0), (-0.3, 40.0))]
@@ -626,8 +626,8 @@ mod tests {
                 subtract(&[rect((-2.3, -2.3), (50.0, 50.0))], &[rect((-0.3, -0.3), (48.0, 48.0))])
             };
             touching += u32::from((at.0 - radius + 0.3).abs() < 1e-9);
-            let both = union(&walls, &[post.clone()]);
-            let outside = PI * radius * radius - size(&intersect(&walls, &[post]));
+            let both = union(&walls, &post);
+            let outside = PI * radius * radius - size(&intersect(&walls, &post));
             assert!((size(&both) - size(&walls) - outside).abs() < 1e-6, "{i}: {radius} {at:?}");
             let all = union(&both, &[bar]);
             both.iter().chain(&all).for_each(closed);
