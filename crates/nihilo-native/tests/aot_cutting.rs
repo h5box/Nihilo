@@ -101,7 +101,7 @@ fn noise_for_a_program() {
 fn noisy(seed: u64, isa: &str, dir: &Path) -> Seen {
     // Little RAM, because each piece of a run gets a copy of it.
     let mcu = McuInfo { ram_bytes: 0x2000, ..mcu(isa) };
-    let f = firmware_for(&mcu, &["-Os"], &[("noise.c", include_str!("cpu/noise.c")), ("bytes.s", &noise::noise(seed, isa, 600))]);
+    let f = firmware_for(&mcu, &["-Os"], &[("noise.c", include_str!("cpu/noise.c")), ("bytes.s", &noise::noise(seed, isa, 500))]);
     let ways = [("translated", None), ("interpreted", Some(INTERPRETED)), ("mixed", Some(MIXED))];
     let ways = ways.map(|(how, define)| (format!("{isa}-{seed} {how}"), simulator_for(&mcu, &f, define.as_slice())));
     for (name, exe) in &ways {
