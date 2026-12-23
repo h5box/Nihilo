@@ -238,6 +238,31 @@ fn a_refusal_says_what_to_do() {
     }
 }
 
+/// However close a button is to a screw, on whichever side: either that is refused, or
+/// the plunger has a little air around it.
+#[test]
+fn a_plunger_keeps_off_the_screws() {
+    let mut closed = 0;
+    for k in 0..24 {
+        let (x, side) = (8.7 + 0.15 * f64::from(k / 2), if k % 2 == 0 { "" } else { "; place b bottom" });
+        let board = format!("size 40mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place b at {x:.2}mm 3.6mm{side}");
+        let d = common::device("b: Button", &board, "below 4mm; above 2.4mm");
+        let l = Layout { placements: vec![nihilo_geom::place::fixed(&d, 0).unwrap()], ..Layout::default() };
+        let Ok(e) = enclosure(&d, &l).map(Option::unwrap) else { continue };
+        closed += 1;
+        let half = if k % 2 == 0 { &e.lid } else { &e.base };
+        let (low, high) = e.plungers[0].bounds().unwrap();
+        for i in 0..((high[2] - low[2]) / 0.1) as i32 {
+            let z = low[2] + 0.05 + 0.1 * f64::from(i);
+            let around: Vec<_> = e.plungers[0].section(z).iter().map(|a| nihilo_ir::Polygon::from(a)).collect();
+            let case: Vec<_> = half.section(z).iter().map(|a| nihilo_ir::Polygon::from(a)).collect();
+            let shared = nihilo_geom::area(&nihilo_geom::intersect(&nihilo_geom::grow(&around, 0.09), &case));
+            assert!(shared < 1e-3, "{x}{side}: {shared:.3} mm2 at {z:.2}");
+        }
+    }
+    assert!(closed > 8, "{closed}");
+}
+
 /// What the sample takes, in time and in bytes.
 #[test]
 #[ignore = "only prints"]

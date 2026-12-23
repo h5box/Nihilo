@@ -1,6 +1,5 @@
 //! What goes through the side walls.
 
-use super::screws::foot;
 use super::{AIR_MM, Case};
 use crate::device::{self, Way, show, spot, tenth};
 use crate::print::WALL_MM;
@@ -65,7 +64,7 @@ impl Case<'_> {
         }
     }
 
-    fn patch(&self, side: Side, along: (f64, f64), out: (f64, f64)) -> Area {
+    pub(super) fn patch(&self, side: Side, along: (f64, f64), out: (f64, f64)) -> Area {
         device::patch(self.d, side, along, (out.0, out.1.min(self.spec.gap_mm + self.spec.wall_mm + 1.0)))
     }
 
@@ -107,9 +106,8 @@ impl Case<'_> {
         }
         let patch = [self.patch(w.side, w.along, (w.mouth.min(0.0), f64::INFINITY))];
         for h in self.d.board.holes.clone() {
-            let (wide, high) = foot(&h, s.wall_mm);
-            let deep = w.z.0 < self.base.z(self.base.inside - high);
-            let r = if deep { wide.max(h.keepout_mm / 2.0) } else { h.keepout_mm / 2.0 };
+            let post = h.keepout_mm / 2.0;
+            let r = if w.z.0 < self.well.top { self.well.radius.max(post) } else { post };
             if !exact::intersect(&patch, &[circle(spot(&h), r)]).is_empty() {
                 let (at, _) = device::local(self.d, w.side, spot(&h));
                 let middle = (w.along.0 + w.along.1) / 2.0;
