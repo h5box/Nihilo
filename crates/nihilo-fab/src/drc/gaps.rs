@@ -193,7 +193,10 @@ pub fn holes_at_the_edge(s: &Scene, out: &mut Faults) {
             at,
             layer: None,
             mm: Some((is, WALL_MM)),
-            help: format!("move it {} mm inwards", short(WALL_MM - is)),
+            help: match (h.origin, short(WALL_MM - is)) {
+                (Origin::Screw(_), by) => format!("move it {by} mm inwards with `screws .. inset`, or make `corner` smaller"),
+                (_, by) => format!("move the part {by} mm inwards"),
+            },
             subject: s.hole_subject(h),
         });
     }

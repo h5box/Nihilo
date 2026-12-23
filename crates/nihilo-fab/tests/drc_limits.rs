@@ -200,7 +200,9 @@ fn holes_to_the_edge() {
     });
     let mut b = bench();
     b.screw(39.5, 25.0);
-    assert!(b.is_wrong("F012").message.contains("a screw hole breaks through the edge of the board"));
+    let found = b.is_wrong("F012");
+    assert!(found.message.contains("a screw hole breaks through the edge of the board"), "{found:?}");
+    assert!(found.help.as_ref().is_some_and(|h| h.contains("0.9 mm inwards with `screws .. inset`")), "{found:?}");
     // Of a part that does not fit on the board nothing more is told.
     let mut b = bench();
     b.extra(PadKind::Npth, (20.0, 29.5), (1.2, 1.2), Some((1.2, 1.2)));
