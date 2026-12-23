@@ -50,6 +50,7 @@ scenario alone for 40ms { nodes 3 }
 
 /// Of `nh_saw` in rt/core.h.
 const TYPE: u8 = 3;
+const WAKE: u8 = 12;
 const LINK_DELAY: f64 = 100e-6;
 
 fn relayed(image: &nihilo_native::Image, d: &nihilo_ir::Design, tweaks: Tweaks) -> (SimReport, Vec<u8>, Session) {
@@ -155,6 +156,28 @@ fn words_at_power_up() {
     // greeting of the neighbour, which takes 100 us.
     assert_eq!(typed[..4], [(1, b'a'), (1, b'\n'), (99_000_000, b'c'), (99_000_000, b'\n')]);
     assert_eq!(typed[4..7], [(100_000_000, b'!'); 3]);
+}
+
+/// A letter needs 100 us, which is also the longest turn of a device: here one is
+/// typed at the end of a turn, and at the same moment its reader wakes up.
+#[test]
+fn a_letter_at_the_end_of_a_turn() {
+    let source = RELAY.replace("term: Terminal", "term: Terminal(115200baud, 5V, 1)");
+    // The supply shows after 1 ns.
+    let source = source.replace("    harness {", "    w: Witness(99.999us)\n    w.VDD -- VDD\n    w.VSS -- GND\n    harness {");
+    let (d, image) = fake::bench(&source.replace("use test/chip", "use test/witness, test/chip"), None);
+    let mut sc = fake::scenario(&d, "alone").clone();
+    sc.chain = d.part_by_path("term");
+    for backwards in [false, true] {
+        let tweaks = Tweaks { witness: true, backwards, ..Tweaks::default() };
+        let mut s = Session::start_with(&image, &d, &fake::options(&sc), &tweaks).unwrap();
+        nihilo_native::run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
+        for seen in &s.seen().unwrap()[1..] {
+            let then: Vec<u8> = seen.iter().filter(|e| e.at == 100_000_000).map(|e| e.what).collect();
+            // The letter, the terminal that sends it on, and the witness.
+            assert_eq!(then, [TYPE, WAKE, WAKE], "backwards: {backwards}");
+        }
+    }
 }
 
 /// A chain of the length that a scenario may have.

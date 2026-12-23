@@ -8,7 +8,7 @@
 #include <unistd.h>
 
 typedef struct state {
-    int mood;
+    int mood, complaints;
 } state;
 
 static volatile int forever = 1;
@@ -98,6 +98,13 @@ static void act(nh_part *p, state *s) {
         break;
     case 19:
         nh_param(p, 0);
+        break;
+    case 22: /* no mistake of its own: it complains without end */
+        nh_fault(p, "complaint %d", s->complaints++);
+        nh_fault(p, "complaint %d", s->complaints++);
+        nh_fault(p, "something else");
+        nh_note(p, "still here");
+        nh_wake_at(p, nh_now(p) + NH_MS);
         break;
     case 20: /* too large a picture, and acting where it should only look */
     case 21:

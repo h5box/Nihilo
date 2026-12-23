@@ -154,6 +154,26 @@ fn models_that_only_make_noise() {
     }
 }
 
+/// The same complaint counts once in a scenario, and again in the next one.
+#[test]
+fn complaints_without_end() {
+    let (d, image) = den();
+    let mut sc = fake::scenario(&d, "quiet").clone();
+    let action = Action::Set { part: d.part_by_path("rogue").unwrap(), stimulus: "mood".into(), value: 22.0, over: 0.0 };
+    sc.steps = vec![Step { at: 1e-3, node: None, action }];
+    // Four rounds of complaints, a millisecond apart.
+    sc.duration = 4.5e-3;
+    sc.expects.clear();
+    let mut s = fake::start(&image, &d, &sc);
+    for first in [0, 2 * 4] {
+        let r = nihilo_native::run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
+        assert!(!r.passed);
+        assert_eq!(fake::faults(&r.nodes[0]), [format!("rogue: complaint {first}"), "rogue: something else".into()]);
+        assert_eq!(r.nodes[0].log.iter().filter(|l| l.text == "still here").count(), 4);
+        s.stimulus(None, d.part_by_path("rogue").unwrap(), "mood", 0.0, 0.0).unwrap();
+    }
+}
+
 /// A forged answer that is right cannot be told from a true one, but then the true
 /// one comes in the place of the next.
 #[test]
@@ -192,6 +212,10 @@ fn back_from_a_dead_end() {
     assert_eq!(refused(s.run_until(2e-3)), e);
     assert_eq!(refused(s.report()), e);
     assert_eq!(refused(s.run_until(3e-3)), e);
+    s.restore(&kept).unwrap();
+    // The next dead end has a reason of its own.
+    s.stimulus(None, d.part_by_path("rogue").unwrap(), "mood", 2.0, 0.0).unwrap();
+    assert_eq!(refused(s.run_until(5e-3)).code, "S021");
     s.restore(&kept).unwrap();
     let sc = fake::scenario(&d, "quiet");
     assert!(run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap().passed);

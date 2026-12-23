@@ -51,6 +51,10 @@ device Watched {
 }
 scenario watch for 5ms { }
 scenario sleep for 100ms { }
+scenario weather for 5ms {
+    at 0.5ms set power.volts 3V over 4ms
+    at 1ms ambient 65C over 3ms
+}
 "#;
 
 /// When P0 changed, seen by `a`, and to what.
@@ -121,6 +125,23 @@ fn the_core_reads_what_is_there_at_that_moment() {
             .collect();
         assert!(expected.len() > 200);
         assert_eq!(changes(&d, &s.seen().unwrap()[0]), expected);
+    }
+}
+
+/// The core is ahead of everything else, and what it measures is not late.
+#[test]
+fn the_core_measures_what_is_there_at_that_moment() {
+    let (d, image) = fake::bench(WATCHED, Some(fake::program("sample", &[])));
+    let r = fake::run(&image, &d, "weather");
+    let line = |t: f64, from: f64, span: f64, a: f64, b: f64| a + (b - a) * ((t - from) / span).clamp(0.0, 1.0);
+    let measured: Vec<_> = r.nodes[0].log.iter().filter(|l| l.part == "chip").collect();
+    assert!(measured.len() > 190, "{}", measured.len());
+    for m in measured {
+        let (volts, rest) = m.text.split_once(" V, ").unwrap();
+        let celsius: f64 = rest.strip_suffix(" C").unwrap().parse().unwrap();
+        let (volts, delay) = (volts.parse::<f64>().unwrap(), 1e-9);
+        assert!((volts - line(m.at, 0.5e-3 + delay, 4e-3, 5.0, 3.0)).abs() < 2e-9, "{m:?}");
+        assert!((celsius - line(m.at, 1e-3, 3e-3, 25.0, 65.0)).abs() < 2e-9, "{m:?}");
     }
 }
 
@@ -303,6 +324,21 @@ fn a_held_chip_lets_go() {
     assert_eq!(events(&mut s, since), [(OFF, 0), (ON, 0), (EDGE, 2 * pin("P1") as i32 + 1)]);
     s.run_until(s.now() + 1e-3).unwrap();
     assert_eq!(state(&mut s), (5.0, 5.0, 2e7));
+}
+
+/// Its transistor is off when it is told to be high.
+#[test]
+fn an_open_drain_only_pulls_down() {
+    let source = WATCHED.replace("    harness {", "    VDD -- up: Res(10k) -- chip.P6\n    harness {");
+    let source = source.replace("hands: Hands", "hands: Hands(3V)\n        hands.A -- chip.P6");
+    let (d, image) = fake::bench(&source, None);
+    let net = d.parts[d.part_by_path("up").unwrap()].pins[1].unwrap();
+    let mut s = started(&d, &image);
+    for (byte, volts) in [(1, 5.0), (0, 0.0), (16, 5.0), (0, 0.0), (1, 5.0)] {
+        s.send(None, d.part_by_path("hands").unwrap(), &[byte]).unwrap();
+        s.run_until(s.now() + 1e-6).unwrap();
+        assert_eq!(s.volts(0, net).unwrap(), volts, "after {byte}");
+    }
 }
 
 /// Mistakes of a translator or of the model of a chip have names.

@@ -111,6 +111,8 @@ struct Target {
     bits: Option<Vec<bool>>,
     /// It has acknowledged its address and hears of the STOP.
     addressed: bool,
+    /// It has not taken a byte and goes after the clock that says so.
+    leaves: bool,
     /// Rising edges of SCL since the START.
     rises: Vec<u64>,
     shifting: u8,
@@ -137,6 +139,7 @@ impl Target {
             kind: fresh(),
             bits: None,
             addressed: false,
+            leaves: false,
             rises: Vec::new(),
             shifting: 0,
             low: false,
@@ -170,7 +173,7 @@ impl Target {
         if high && self.addressed {
             self.heard.push((t, STOP, 0));
         }
-        self.addressed = false;
+        (self.addressed, self.leaves) = (false, false);
     }
 
     fn scl_rises(&mut self, t: u64, sda: bool) {
@@ -202,6 +205,9 @@ impl Target {
 
     /// Whether it holds SDA down for the bit that comes now.
     fn pulls(&mut self, t: u64) -> bool {
+        if self.leaves {
+            self.bits = None;
+        }
         let Some(bits) = &self.bits else { return false };
         let (byte, bit) = (bits.len() / 9, bits.len() % 9);
         let value = |i: usize| bits[9 * i..9 * i + 8].iter().fold(0u8, |v, b| v << 1 | *b as u8);
@@ -230,7 +236,8 @@ impl Target {
                 self.heard.push((t, WRITE, v as i32));
                 let taken = self.kind.write(v);
                 self.reaches(if taken { "byte taken" } else { "byte refused" });
-                taken
+                self.leaves = !taken;
+                return taken;
             }
             (_, 8) => return false,
             // The first bit of a byte that is read, unless the last was enough.
@@ -257,8 +264,11 @@ impl Target {
         if self.addressed {
             self.reaches("supply lost under way");
         }
+        if self.plan.is_some() {
+            self.reaches("supply lost before SDA was changed");
+        }
         self.kind = (self.fresh)();
-        (self.bits, self.addressed, self.low, self.plan) = (None, false, false, None);
+        (self.bits, self.addressed, self.leaves, self.low, self.plan) = (None, false, false, false, None);
         self.rises.clear();
     }
 }
@@ -433,12 +443,14 @@ fn attack(d: &Design, image: &nihilo_native::Image, r: &mut Random, transfers: u
     let mut c = Controller { r, moves: Vec::new(), t: 10_000_000, sda: true, scl: true, quarter: 0, care: 40 };
     let mut off = Vec::new();
     for _ in 0..transfers {
-        let from = c.t;
+        let first = c.moves.len();
         c.transfer();
         if c.r.below(15) == 0 {
-            let start = from + c.r.below(c.t - from);
-            off.push((start + DELAY, start + DELAY + 3_000_000 + c.r.below(20_000_000)));
-            c.t = c.t.max(off.last().unwrap().1);
+            let start = DELAY + c.r.pick(&c.moves[first..]).0 + c.r.below(HOLD);
+            // Often back before a target would have changed SDA.
+            let length = if c.r.below(3) == 0 { 3_000_000 + c.r.below(20_000_000) } else { 2_000 + c.r.below(HOLD) };
+            off.push((start, start + length));
+            c.t = c.t.max(start + length);
         }
     }
     let (moves, end) = (c.moves, c.t + 1_000_000);
@@ -528,6 +540,7 @@ fn targets_under_attack() {
         "told to go away",
         "too fast",
         "supply lost under way",
+        "supply lost before SDA was changed",
     ];
     for way in ways {
         assert!(all[0].get(way).is_some_and(|n| *n > 1), "never reached: {way}");

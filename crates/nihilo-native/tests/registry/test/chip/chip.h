@@ -23,7 +23,8 @@ enum {
     IO_SERIAL = 44,  /* write: send a byte; read: the one received */
     IO_SPEED = 48,   /* cycles per quarter of a bit on the bus: P4 SDA, P5 SCL */
     IO_BUS = 52,     /* write: BUS_ command; read: the byte, or'ed with BUS_NACK */
-    IO_LOAD = 56     /* microamperes it draws */
+    IO_LOAD = 56,    /* microamperes it draws */
+    IO_MEASURE = 60  /* read: writes supply and temperature into the log */
 };
 
 enum { TIMER = 1, RECEIVED = 2, SENT = 4, BUS_DONE = 8, PIN0 = 16, CAUSES = 31 };

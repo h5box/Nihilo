@@ -192,6 +192,9 @@ uint32_t chip_read(nh_part *p, void *state, uint32_t addr, int bytes) {
         return s->received;
     case IO_BUS:
         return s->bus;
+    case IO_MEASURE:
+        nh_note(p, "%.9f V, %.9f C", nh_volts(p, PIN_VDD), nh_ambient(p));
+        return 0;
     default:
         nh_fault(p, "reads from 0x%08x", (unsigned)addr);
         return 0;

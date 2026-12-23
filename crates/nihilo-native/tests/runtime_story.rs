@@ -388,6 +388,21 @@ fn stimuli_of_elements() {
     assert_eq!(course(&mut s, vdd, &[0.071, 0.08, 0.08 + NS]), [3.0, 3.0, 5.0]);
 }
 
+/// What a stimulus is at the start is a value like others: the same image takes
+/// another one, for the elements that follow it as well.
+#[test]
+fn stimuli_that_begin_elsewhere() {
+    let (mut d, image) = stage("idle");
+    let power = part(&d, "power");
+    let def = d.parts[power].def;
+    d.defs[def].stimuli[0].default.value = 3.0;
+    let mut s = fake::start(&image, &d, fake::scenario(&d, "empty"));
+    let vdd = net(&d, "VDD");
+    assert_eq!(course(&mut s, vdd, &[2.0 * NS, MS]), [3.0, 3.0]);
+    s.pulse(None, power, "volts", 4.0, MS).unwrap();
+    assert_eq!(course(&mut s, vdd, &[1.5 * MS, 3.0 * MS]), [4.0, 3.0]);
+}
+
 #[test]
 fn parameters() {
     let (d, image) = stage("idle");
