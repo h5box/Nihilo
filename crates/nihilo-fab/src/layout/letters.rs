@@ -4,7 +4,7 @@
 mod side;
 pub(crate) mod spots;
 
-use nihilo_geom::{Rect, font, place};
+use nihilo_geom::{Point, Rect, font, place};
 use nihilo_ir::*;
 use side::{Names, Side, Text};
 use spots::{Spot, along, beside, field, turned};
@@ -23,6 +23,9 @@ const NAMELESS: f64 = 2.0;
 /// What a text is worth in millimetres of distance: a text of the source, the
 /// designator of a part that is soldered by hand, any other.
 const WORTH: [f64; 3] = [1000.0, 200.0, 12.0];
+/// What it costs that the designators of two neighbours in a row of like parts
+/// stand on different sides of them.
+const ODD: f64 = 0.6;
 
 struct Label {
     text: String,
@@ -30,6 +33,10 @@ struct Label {
     worth: f64,
     /// Where it can stand, the best one first.
     choices: Vec<Choice>,
+    /// The middle of what it names.
+    home: Point,
+    /// Labels of its neighbours in a row of like parts.
+    row: Vec<usize>,
 }
 
 struct Choice {
@@ -51,7 +58,8 @@ pub struct Letters {
 /// The texts of a finished layout.
 pub fn letters(d: &Design, l: &Layout) -> Letters {
     let sides = Layer::ALL.map(|layer| Side::new(d, l, layer));
-    let labels: Vec<Label> = texts(d, l, &sides).into_iter().chain(designators(d, l, &sides)).collect();
+    let mut labels = texts(d, l, &sides);
+    labels.extend(designators(d, l, &sides, labels.len()));
     let chosen = assign(&labels);
     let print = |(l, c): (&Label, Option<usize>)| {
         let c = &l.choices[c?];
@@ -97,7 +105,8 @@ fn is_lost(d: &Design, t: &BoardText, sides: &[Side; 2]) -> bool {
 /// Texts of the source.
 fn texts(d: &Design, l: &Layout, sides: &[Side; 2]) -> Vec<Label> {
     let one = |t: &BoardText| {
-        let mut label = Label { text: t.text.clone(), layer: Layer::Top, worth: WORTH[0], choices: Vec::new() };
+        let mut label =
+            Label { text: t.text.clone(), layer: Layer::Top, worth: WORTH[0], choices: Vec::new(), home: (0.0, 0.0), row: Vec::new() };
         match t.place {
             TextPlace::At { x_mm, y_mm, rot_deg } => {
                 let bounds = there(d, &t.text, (x_mm, y_mm), rot_deg).bounds;
@@ -184,8 +193,10 @@ fn line_up(d: &Design, at: &Placement, sides: &[Side; 2], labels: &mut [Label]) 
     }
 }
 
-fn designators(d: &Design, l: &Layout, sides: &[Side; 2]) -> Vec<Label> {
-    let one = |p: &Placement| {
+/// `first` is the number of the first of these labels.
+fn designators(d: &Design, l: &Layout, sides: &[Side; 2], first: usize) -> Vec<Label> {
+    let rows = rows(d, &l.placements);
+    let one = |(k, p): (usize, &Placement)| {
         let part = &d.parts[p.part];
         let side = &sides[p.layer.index()];
         let plan = side.plan(p.part).expect("the part is on this side");
@@ -195,9 +206,30 @@ fn designators(d: &Design, l: &Layout, sides: &[Side; 2]) -> Vec<Label> {
         if choices.is_empty() && part.source.by_hand {
             choices = under_its_body(d, p, side);
         }
-        Label { text: part.refdes.clone(), layer: p.layer, worth, choices }
+        let home = ((plan.min.0 + plan.max.0) / 2.0, (plan.min.1 + plan.max.1) / 2.0);
+        let row = rows[k].iter().map(|n| first + n).collect();
+        Label { text: part.refdes.clone(), layer: p.layer, worth, choices, home, row }
     };
-    l.placements.iter().map(one).collect()
+    l.placements.iter().enumerate().map(one).collect()
+}
+
+/// For every placement its neighbours in rows and columns of like parts.
+fn rows(d: &Design, all: &[Placement]) -> Vec<Vec<usize>> {
+    /// Farther apart nobody sees a row.
+    const FAR_MM: f64 = 15.0;
+    const EXACT_MM: f64 = 0.01;
+    let kind = |p: &Placement| (d.parts[p.part].def, d.parts[p.part].footprint, p.layer);
+    let next = |p: &Placement, (x, y): (f64, f64)| {
+        let ahead = |q: &Placement| {
+            let (dx, dy) = (q.x_mm - p.x_mm, q.y_mm - p.y_mm);
+            let (along, aside) = (dx * x + dy * y, dx * y - dy * x);
+            (kind(p) == kind(q) && along > 0.0 && along < FAR_MM && aside.abs() < EXACT_MM).then_some(along)
+        };
+        let row = all.iter().enumerate().filter_map(|(k, q)| Some((k, ahead(q)?)));
+        row.min_by(|a, b| a.1.total_cmp(&b.1)).map(|(k, _)| k)
+    };
+    let ways = [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)];
+    all.iter().map(|p| ways.iter().filter_map(|w| next(p, *w)).collect()).collect()
 }
 
 /// Whoever solders a part by hand sees what is printed below it until then.
@@ -280,11 +312,39 @@ impl Assignment<'_> {
 
     /// The best choice that nothing is in the way of.
     fn best(&self, i: usize) -> Option<usize> {
-        (0..self.labels[i].choices.len()).find(|c| self.blockers(i, *c).next().is_none())
+        let mut best: Option<(usize, f64)> = None;
+        for (c, choice) in self.labels[i].choices.iter().enumerate() {
+            let least = best.map_or(f64::INFINITY, |b| b.1);
+            if choice.cost >= least {
+                break;
+            }
+            let price = self.price(i, c);
+            if price < least && self.blockers(i, c).next().is_none() {
+                best = Some((c, price));
+            }
+        }
+        best.map(|b| b.0)
+    }
+
+    /// What a choice costs, seen together with the neighbours in the row.
+    fn price(&self, i: usize, choice: usize) -> f64 {
+        let own = &self.labels[i];
+        let seen = |l: &Label, c: &Choice| {
+            let (min, max) = (c.bounds.min, c.bounds.max);
+            (c.rot_deg, (min.0 + max.0) / 2.0 - l.home.0, (min.1 + max.1) / 2.0 - l.home.1)
+        };
+        let here = seen(own, &own.choices[choice]);
+        let odd = |j: &&usize| {
+            let other = &self.labels[**j];
+            let there = self.chosen[**j].map(|c| seen(other, &other.choices[c]));
+            // Where one is longer than the other, flush ends are half a letter apart.
+            there.is_some_and(|t| t.0 != here.0 || (t.1 - here.1).abs() > 0.5 || (t.2 - here.2).abs() > 0.5)
+        };
+        own.choices[choice].cost + ODD * own.row.iter().filter(odd).count() as f64
     }
 
     fn cost(&self, i: usize) -> f64 {
-        self.chosen[i].map_or(self.labels[i].worth, |c| self.labels[i].choices[c].cost)
+        self.chosen[i].map_or(self.labels[i].worth, |c| self.price(i, c))
     }
 
     /// Finds a better place, also by sending a few others elsewhere if that pays.

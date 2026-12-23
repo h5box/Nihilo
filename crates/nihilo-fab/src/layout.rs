@@ -8,7 +8,7 @@ mod route;
 
 pub use route::route;
 
-use nihilo_ir::{Design, Diags, Layout};
+use nihilo_ir::{Design, Diags, Layout, Track};
 use place::{Found, Placer, Random};
 use std::num::NonZero;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -134,7 +134,9 @@ impl Attempt {
 fn length(d: &Design, l: &Layout) -> f64 {
     const VIA_MM: f64 = 2.5;
     let vias = l.vias.iter().filter(|v| v.net != d.ground).count();
-    l.tracks.iter().map(|t| (t.from.0 - t.to.0).hypot(t.from.1 - t.to.1)).sum::<f64>() + VIA_MM * vias as f64
+    // No `hypot`: machines round it differently.
+    let track = |t: &Track| ((t.from.0 - t.to.0).powi(2) + (t.from.1 - t.to.1).powi(2)).sqrt();
+    l.tracks.iter().map(track).sum::<f64>() + VIA_MM * vias as f64
 }
 
 impl Found {

@@ -3,18 +3,23 @@ use crate::layout::devices::{Recipe, design_of};
 use crate::layout::place::Random;
 
 /// A few labels with a few places each, close enough to be in each other's way.
+/// The first ones name parts that stand in a row.
 fn some(r: &mut Random) -> Vec<Label> {
-    let choice = |r: &mut Random| {
-        let at = (r.below(12) as f64, r.below(8) as f64);
+    let choice = |r: &mut Random, home: Point| {
+        let at = (home.0 + r.below(5) as f64 - 2.0, home.1 + 2.0 * r.below(2) as f64);
         let bounds = Text::new(at, (3.0, 1.0)).bounds;
-        Choice { at, rot_deg: 0.0, bounds, cost: r.below(40) as f64 / 10.0 }
+        Choice { at, rot_deg: 0.0, bounds, cost: r.below(20) as f64 / 10.0 }
     };
-    let label = |r: &mut Random| {
-        let mut choices: Vec<Choice> = (0..r.below(5)).map(|_| choice(r)).collect();
+    let in_row = r.below(5);
+    let label = |k: usize, r: &mut Random| {
+        let home = (2.0 * k as f64, 0.0);
+        let mut choices: Vec<Choice> = (0..r.below(5)).map(|_| choice(r, home)).collect();
         choices.sort_by(|a, b| a.cost.total_cmp(&b.cost));
-        Label { text: String::new(), layer: Layer::ALL[r.below(2)], worth: WORTH[1 + r.below(2)], choices }
+        let row = if k < in_row { (0..in_row).filter(|n| n.abs_diff(k) == 1).collect() } else { Vec::new() };
+        let layer = if k < in_row { Layer::Top } else { Layer::ALL[r.below(2)] };
+        Label { text: String::new(), layer, worth: WORTH[1 + r.below(2)], choices, home, row }
     };
-    (0..6).map(|_| label(r)).collect()
+    (0..6).map(|k| label(k, r)).collect()
 }
 
 /// What an assignment costs; `None` if two texts run into each other.
@@ -22,7 +27,12 @@ fn price(labels: &[Label], chosen: &[Option<usize>]) -> Option<f64> {
     let taken: Vec<(Layer, &Rect)> = labels.iter().zip(chosen).filter_map(|(l, c)| Some((l.layer, &l.choices[(*c)?].bounds))).collect();
     let apart = |(i, a): (usize, &(Layer, &Rect))| taken[..i].iter().all(|b| a.0 != b.0 || !a.1.grown(TEXT_GAP_MM).touches(b.1));
     let cost = |(l, c): (&Label, &Option<usize>)| c.map_or(l.worth, |c| l.choices[c].cost);
-    taken.iter().enumerate().all(apart).then(|| labels.iter().zip(chosen).map(cost).sum())
+    let from_home = |k: usize| chosen[k].map(|c| (labels[k].choices[c].at.0 - labels[k].home.0, labels[k].choices[c].at.1));
+    let odd = |k: usize| {
+        let next = labels[k].row.iter().filter(|n| **n > k && from_home(k).zip(from_home(**n)).is_some_and(|(a, b)| a != b));
+        next.count() as f64 * ODD
+    };
+    taken.iter().enumerate().all(apart).then(|| labels.iter().zip(chosen).map(cost).sum::<f64>() + (0..labels.len()).map(odd).sum::<f64>())
 }
 
 /// By trying everything.
@@ -88,4 +98,22 @@ fn texts_that_nobody_can_read_are_counted() {
     // wide.
     assert_eq!(lost("1mm 20mm", "39.35mm 20mm"), 0);
     assert_eq!(lost("1mm 20mm", "39.35mm 20mm rot 90deg"), 1);
+}
+
+#[test]
+fn the_names_of_a_row_stand_alike() {
+    let row = "place sw0 at 8mm 15mm\n place sw1 at 18mm 15mm\n place sw2 at 28mm 15mm";
+    let d = design_of(&Recipe { buttons: 3, board: row, ..Recipe::default() }.source((40.0, 30.0)));
+    let placements = ["sw0", "sw1", "sw2"].map(|p| place::fixed(&d, d.part_by_path(p).unwrap()).unwrap()).to_vec();
+    let alike = |vias: Vec<Via>| {
+        let texts = letters(&d, &Layout { placements: placements.clone(), vias, ..Layout::default() }).texts;
+        let from = |(t, p): (&SilkText, &Placement)| (t.x_mm - p.x_mm, t.y_mm - p.y_mm, t.rot_deg);
+        let all: Vec<(f64, f64, f64)> = texts.iter().zip(&placements).map(from).collect();
+        let same = |a: &(f64, f64, f64)| (a.0 - all[0].0).abs() < 1e-9 && (a.1 - all[0].1).abs() < 1e-9 && a.2 == all[0].2;
+        assert!(all.len() == 3 && all.iter().all(same), "{all:?}");
+        texts
+    };
+    let free = alike(Vec::new());
+    // On its own the second one would avoid it.
+    alike(vec![Via { net: d.ground, x_mm: free[1].x_mm, y_mm: free[1].y_mm, drill_mm: 0.3, diameter_mm: 0.6 }]);
 }
