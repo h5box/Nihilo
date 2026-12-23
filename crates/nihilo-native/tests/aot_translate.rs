@@ -23,6 +23,7 @@ fn what_is_refused() {
         ("flash has 65535 bytes at 0x10000, which are not whole words", McuInfo { flash_bytes: 65535, ..good.clone() }),
         ("flash has 65536 bytes at 0x10002, which are not whole words", McuInfo { flash_base: 0x10002, ..good.clone() }),
         ("RAM has 0 bytes at 0x20000000, which are not whole words", McuInfo { ram_bytes: 0, ..good.clone() }),
+        ("RAM has 1022 bytes at 0x20000000, which are not whole words", McuInfo { ram_bytes: 1022, ..good.clone() }),
         ("RAM has 32768 bytes at 0x20000001, which are not whole words", McuInfo { ram_base: 0x2000_0001, ..good.clone() }),
         ("RAM has 32768 bytes at 0xffffc000, which is beyond 32 bits", McuInfo { ram_base: 0xffff_c000, ..good.clone() }),
         ("flash and RAM overlap", McuInfo { ram_base: 0x1_fffc, ..good.clone() }),
