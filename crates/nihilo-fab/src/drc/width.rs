@@ -1,6 +1,7 @@
 //! What is too narrow: tracks, vias, rings around holes, holes for the factory's
 //! tools, and necks where copper hangs together by a thread.
 
+use super::factory;
 use super::fault::{Fault, Faults, Owner, short};
 use super::scene::{Copper, EPS_MM, Form, Scene, What, closest, pad_name, pad_path, side_by_side};
 use nihilo_geom::{Grid, Point, Rect, Shape, point_segment, union};
@@ -9,8 +10,6 @@ use nihilo_ir::*;
 /// Half of what a neck may lack: polygons that stand for arcs come and go by as much.
 pub const NECK_MM: f64 = 0.002;
 /// Limits of the factory that no rule of the source covers.
-const RING_MM: f64 = 0.18;
-const PLATED_HOLE_MM: f64 = 0.15;
 const PLATED_SLOT_MM: f64 = 0.5;
 /// How many times longer than wide a plated slot is at least.
 const SLOT_LENGTH: f64 = 2.0;
@@ -19,12 +18,6 @@ const PLAIN_SLOT_MM: f64 = 1.0;
 const SURFACE_PAD_MM: f64 = 0.25;
 /// Necks closer to each other are one.
 const SAME_NECK_MM: f64 = 1.0;
-
-/// The narrowest hole that can be plated: into those that are more than ten times deeper
-/// than wide the copper does not get.
-pub fn to_plate(b: &BoardSpec) -> f64 {
-    b.thickness_mm / 10.0
-}
 
 pub fn tracks(s: &Scene, out: &mut Faults) {
     let must = s.d.board.rules.track_mm;
@@ -47,11 +40,7 @@ pub fn tracks(s: &Scene, out: &mut Faults) {
 pub fn vias(s: &Scene, out: &mut Faults) {
     let r = &s.d.board.rules;
     let ring = (r.via_mm - r.via_drill_mm) / 2.0;
-    let (wide, hole) = (short(r.via_mm), short(r.via_drill_mm));
-    let help = match r.via_drill_mm > to_plate(&s.d.board) {
-        true => format!("make it {wide} mm wide with a hole of {hole} mm"),
-        false => format!("write `via {wide}mm drill {hole}mm` in `rules`: this board is too thick to plate narrower holes"),
-    };
+    let help = format!("make it {} mm wide with a hole of {} mm", short(r.via_mm), short(r.via_drill_mm));
     for v in &s.l.vias {
         let sizes = [
             ("via hole", format!("has a hole of {} mm", short(v.drill_mm)), v.drill_mm, r.via_drill_mm),
@@ -84,7 +73,7 @@ pub fn vias(s: &Scene, out: &mut Faults) {
 pub fn packages(s: &Scene, out: &mut Faults) {
     for p in &s.l.placements {
         for (i, pad) in s.d.footprint(p.part).pads.iter().enumerate() {
-            let Some((what, is, must)) = pad_fault(pad, PLATED_HOLE_MM.max(to_plate(&s.d.board))) else { continue };
+            let Some((what, is, must)) = pad_fault(pad, &s.d.board) else { continue };
             out.add(Fault {
                 code: "F014",
                 rule: "package",
@@ -96,7 +85,7 @@ pub fn packages(s: &Scene, out: &mut Faults) {
                 at: p.apply((pad.x, pad.y)),
                 layer: None,
                 mm: Some((is, must)),
-                help: "correct the footprint in its package".into(),
+                help: "correct the footprint in its package; thinner boards and thinner copper allow finer ones".into(),
                 subject: vec![pad_path(s.d, p.part, i)],
             });
         }
@@ -117,20 +106,20 @@ pub fn packages(s: &Scene, out: &mut Faults) {
 }
 
 /// What the factory cannot make of a pad: the end of a sentence, what it is, what it must be.
-/// `narrowest` is the smallest hole that it can plate in this board.
-fn pad_fault(pad: &Pad, narrowest: f64) -> Option<(String, f64, f64)> {
+fn pad_fault(pad: &Pad, b: &BoardSpec) -> Option<(String, f64, f64)> {
+    let (hole, copper) = (factory::to_plate(b), factory::ring_mm(b));
     let all = match (pad.kind, pad.drill) {
         (PadKind::Npth, hole) => {
             let (w, h) = hole.unwrap_or((pad.w, pad.h));
             vec![(" is {} mm wide", w.min(h), if w == h { PLAIN_HOLE_MM } else { PLAIN_SLOT_MM })]
         }
         (PadKind::Tht, Some((w, h))) if w == h => {
-            vec![(" has a hole of {} mm", w, narrowest), (" has a ring of {} mm around its hole", ring(pad, (w, h)), RING_MM)]
+            vec![(" has a hole of {} mm", w, hole), (" has a ring of {} mm around its hole", ring(pad, (w, h)), copper)]
         }
         (PadKind::Tht, Some((w, h))) => vec![
             (" has a slot {} mm wide", w.min(h), PLATED_SLOT_MM),
             (" has a slot {} mm long, less than twice its width", w.max(h), SLOT_LENGTH * w.min(h)),
-            (" has a ring of {} mm around its slot", ring(pad, (w, h)), RING_MM),
+            (" has a ring of {} mm around its slot", ring(pad, (w, h)), copper),
         ],
         _ => vec![(" is {} mm wide", pad.w.min(pad.h), SURFACE_PAD_MM)],
     };
@@ -275,14 +264,10 @@ pub fn cuts(p: &Polygon, limit: f64) -> Vec<Neck> {
     out
 }
 
-/// Whether a hole in the copper is so small that nothing depends on what is beside it:
-/// narrower than a track, and not more than five tracks are wide around.
+/// Whether a hole in the copper is nowhere wider than a track, so that nothing depends on
+/// what is beside it.
 fn is_pinhole(ring: &[Point], limit: f64) -> bool {
-    let sides = || (0..ring.len()).map(|i| (ring[i], ring[(i + 1) % ring.len()]));
-    let rim: f64 = sides().map(|(a, b)| dist(a, b)).sum();
-    let twice: f64 = sides().map(|(a, b)| a.0 * b.1 - a.1 * b.0).sum();
-    // Four times the area over the rim is the width of a circle and of a square.
-    rim < 5.0 * limit && 2.0 * twice.abs() < limit * rim
+    ring.iter().enumerate().all(|(i, a)| ring[i + 1..].iter().all(|b| dist(*a, *b) <= limit))
 }
 
 impl Side {
