@@ -10,7 +10,7 @@ behaves like the finished device, and the files a factory needs to build it.
                        │                 ├─ nihilo-fab    ──► Layout, Gerber, drill, BOM, CPL
                    nihilo.lock           ├─ nihilo-mech   ──► STEP, STL, jig
                                          └─ nihilo-physics ─► heat, rail drop, edges, emissions
- Gerber, drill, scans, firmware.bin ──► nihilo-decompile ──► hw/main.nhl
+ Gerber, drill, BOM, firmware.bin ──► nihilo-decompile ──► hw/main.nhl
 ```
 
 | crate | job | may depend on |
@@ -24,7 +24,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
 | `nihilo-lab` | whatever needs many simulations: evolve, redteam, test plan and its coverage | ir, lang, native, check |
-| `nihilo-decompile` | factory data or scans → source | ir, geom, lang |
+| `nihilo-decompile` | factory files → source | ir, geom, lang |
 | `nihilo` | the CLI, the MCP server, the viewer, order packages, `init` | all |
 
 `registry/` holds the standard packages. It is compiled into the binary.
