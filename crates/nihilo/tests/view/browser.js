@@ -481,8 +481,8 @@ checks.places = async (browser) => {
     if (!(right > 0.75)) wrong(side, "at", turn, tilt, "is drawn unlike its picture:", right.toFixed(3));
     if (!(off < right - 0.2)) wrong(side, "shifted it looks as good:", off, "against", right);
 
-    // Every pad that no part covers is metal in both.
-    const seen = await page.evaluate((all) => all.map((p) => stage.pick(...stage.project(p)) === null), pads);
+    // Every pad that no part covers, not even the pixels beside it, is metal in both.
+    const seen = await page.evaluate((all) => all.map((p) => stage.pick(...stage.project(p), 2) === null), pads);
     const [now, was] = [drawn.slice(free.length), await page.evaluate(`(${painted})(${JSON.stringify(pads)}, ${top})`)];
     let bare = 0;
     pads.forEach((p, i) => {
