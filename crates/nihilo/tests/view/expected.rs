@@ -5,6 +5,7 @@ use super::scene::Show;
 use nihilo_geom::copper;
 use nihilo_ir::*;
 use serde_json::{Value, json};
+use std::cmp::Reverse;
 use std::path::Path;
 
 // ---------------------------------------------------------------------------
@@ -289,15 +290,33 @@ fn bearable(r: &RedteamReport) -> Vec<String> {
     all
 }
 
-fn findings(r: &RedteamReport) -> Vec<String> {
-    let word = |s: Severity| match s {
+/// Each finding in full where a kind of attack shows it first, and after that
+/// only where that was.
+fn findings(r: &RedteamReport) -> (Vec<String>, Vec<String>) {
+    // A kind begins with what went worst.
+    let mut all: Vec<&AttackResult> = r.attacks.iter().collect();
+    all.sort_by_key(|a| (a.verdict <= a.tolerated, Reverse(a.verdict)));
+    let (mut told, mut again) = (Vec::new(), Vec::new());
+    for (i, a) in all.iter().enumerate() {
+        for f in &a.findings {
+            match all[..i].iter().find(|b| b.category == a.category && b.findings.contains(f)) {
+                Some(first) => again.push(format!("The same was found at {}.", first.name)),
+                None => told.push(said(f)),
+            }
+        }
+    }
+    told.sort();
+    again.sort();
+    (told, again)
+}
+
+fn said(f: &Diag) -> String {
+    let word = match f.severity {
         Severity::Error => "Error",
         Severity::Warning => "Warning",
         Severity::Note => "Note",
     };
-    let mut all: Vec<String> = r.attacks.iter().flat_map(|a| &a.findings).map(|f| format!("{}: {}", word(f.severity), f.message)).collect();
-    all.sort();
-    all
+    format!("{word}: {}", f.message)
 }
 
 fn bars(c: &CostReport) -> Vec<Value> {
@@ -411,17 +430,19 @@ fn gaps(s: &Show) -> Vec<(&'static str, String)> {
     let counted = |title, n: usize| (n > 0).then(|| (title, if n == 1 { "one".to_string() } else { n.to_string() }));
     let always = |title| Some((title, String::new()));
     [
+        always("Nothing has been built yet"),
         counted("Situations nobody described", s.runs.len()),
         always("Real parts"),
         counted("How the machine turns the parts", placed.len() - copper),
         counted("Narrow slots", slots.count()),
         counted("Work by hand", by_hand.len()),
         counted("Mistakes the factory test misses", missed),
+        always("Other mistakes in assembly"),
         always("Real temperatures"),
         always("Radio emissions"),
-        always("Sparks into ground contacts"),
+        always("Sparks beside the contacts"),
         always("How the enclosure fits"),
-        always("Years of use"),
+        always("Wear and accidents"),
         always("Permission to sell it"),
         always("Prices"),
     ]

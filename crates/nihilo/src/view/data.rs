@@ -19,6 +19,8 @@ pub struct Data<'a> {
     pub nets: Vec<NetText<'a>>,
     pub model: Option<Model>,
     pub runs: Vec<Run<'a>>,
+    /// Situations of the design of which no run tells.
+    pub unplayed: Vec<&'a str>,
     pub signals: Signals,
     pub heat: Option<Heat>,
     pub rails: Vec<Rail<'a>>,
@@ -152,10 +154,7 @@ fn facts(s: &Scene) -> Facts {
     let tightest =
         (thermal.and_then(|t| heat_fact(t, over))).filter(|h| h.limit_c.is_some() && Some(h.part) != hottest.as_ref().map(|x| x.part));
     let checks = || s.runs.iter().flat_map(|r| &r.checks);
-    // A simulation that broke down has kept nothing.
-    let lost = d.scenarios.iter().filter(|sc| s.runs.iter().all(|r| r.scenario != sc.name));
-    let lost: usize = lost.flat_map(|sc| sc.expects.iter().map(|e| if e.node.is_some() { 1 } else { sc.nodes })).sum();
-    let promises = (!s.runs.is_empty()).then(|| Share::of(checks().filter(|c| c.passed).count(), checks().count() + lost));
+    let promises = (!s.runs.is_empty()).then(|| Share::of(checks().filter(|c| c.passed).count(), checks().count()));
     let attacks = s.attacks.map(|r| Share::of(r.attacks.iter().filter(|a| a.verdict <= a.tolerated).count(), r.attacks.len()));
     let test = s.coverage.map(|c| Share::of(c.faults.iter().filter(|f| f.1.is_some()).count(), c.faults.len()));
     Facts { cost: s.cost.map(|c| cost_fact(d, c)), size: size(d), supply, hottest, tightest, promises, attacks, test }
@@ -539,6 +538,8 @@ pub enum Gap<'a> {
     Stage {
         stage: &'static str,
     },
+    /// Nothing of the kind exists yet, see docs/STATUS.md.
+    First,
     /// Situations that no scenario describes.
     Situations {
         count: usize,
@@ -564,15 +565,17 @@ pub enum Gap<'a> {
     Mistakes {
         count: usize,
     },
+    /// Assembly mistakes that nobody tried.
+    Untried,
     /// Plated slots about which the factory's own pages disagree.
     Slots {
         count: usize,
     },
     /// Printed parts nobody has fitted together.
     Fit,
-    /// Sparks into contacts that lie on ground.
-    Ground,
-    /// Ageing, moisture, falls.
+    /// Sparks into anything but the contacts of sockets.
+    Sparks,
+    /// Ageing, water, falls.
     Wear,
     Approval,
 }
@@ -582,7 +585,7 @@ const SURE_SLOT_MM: f64 = 0.65;
 
 fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec<Gap<'a>> {
     let d = s.design;
-    let mut out: Vec<Gap> = missing.iter().map(|stage| Gap::Stage { stage }).collect();
+    let mut out: Vec<Gap> = missing.iter().map(|stage| Gap::Stage { stage }).chain([Gap::First]).collect();
     if !s.runs.is_empty() {
         out.push(Gap::Situations { count: s.runs.len(), attacked: s.attacks.is_some() });
     }
@@ -608,11 +611,14 @@ fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec
         0 => {}
         count => out.push(Gap::Mistakes { count }),
     }
+    if test.is_some_and(|t| !t.faults.is_empty()) {
+        out.push(Gap::Untried);
+    }
     if let Some(p) = s.physics {
         out.extend(p.thermal.is_some().then_some(Gap::Heat));
         out.push(Gap::Emissions);
     }
-    out.push(Gap::Ground);
+    out.push(Gap::Sparks);
     if d.enclosure.is_some() {
         out.push(Gap::Fit);
     }
@@ -629,6 +635,7 @@ pub fn missing(s: &Scene) -> Vec<&'static str> {
     let no_heat = s.physics.is_none_or(|p| p.thermal.is_none());
     let all = [
         ("runs", s.runs.is_empty()),
+        ("situations", !s.runs.is_empty() && !unplayed(s).is_empty()),
         ("layout", s.layout.is_none()),
         ("enclosure", s.enclosure.is_none() && d.enclosure.is_some()),
         ("physics", no_heat),
@@ -638,6 +645,11 @@ pub fn missing(s: &Scene) -> Vec<&'static str> {
         ("coverage", s.coverage.is_none()),
     ];
     all.into_iter().filter(|x| x.1).map(|x| x.0).collect()
+}
+
+fn unplayed<'a>(s: &Scene<'a>) -> Vec<&'a str> {
+    let all = s.design.scenarios.iter().map(|x| x.name.as_str());
+    all.filter(|name| s.runs.iter().all(|r| r.scenario != *name)).collect()
 }
 
 /// Volts between a line and what its receivers could misread; nothing is left of
@@ -704,6 +716,7 @@ pub fn data<'a>(s: &Scene<'a>) -> Data<'a> {
         nets: d.nets.iter().map(|n| NetText { name: &n.name, kind: n.kind, volts: n.volts }).collect(),
         model: s.layout.map(|l| model(d, l, s.enclosure, &pixels)),
         runs: runs(s),
+        unplayed: unplayed(s),
         signals: signals(s),
         heat,
         rails: s.physics.iter().flat_map(|p| &p.rails).map(rail).collect(),

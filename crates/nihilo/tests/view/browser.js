@@ -119,11 +119,12 @@ function collect(root) {
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const { data, parentElement } = walk.currentNode;
-    if (/\d/.test(data) && !parentElement.closest("[data-from],[data-tick],[data-live],[data-text],[data-count],[data-lines]")) loose.push(data);
+    if (/\d/.test(data) && !parentElement.closest("[data-from],[data-tick],[data-live],[data-text],[data-count],[data-lines],[data-pattern]")) loose.push(data);
   }
   const place = (e) => `${e.closest("section")?.id}: ${e.textContent.slice(0, 40)}`;
   const broken = [...root.querySelectorAll("*")].filter((e) => !e.children.length && /undefined|NaN|\[object|null|Infinity|\{\w+\}/.test(e.textContent) && !e.closest("[data-text],[data-lines],[data-live]")).map(place);
-  return { from: all("data-from"), text: all("data-text"), count: all("data-count"), loose, broken };
+  const patterns = [...root.querySelectorAll("[data-pattern]")].map((e) => [e.dataset.pattern, 0, [...e.childNodes].map((c) => (c.className === "range" ? "{}" : c.textContent)).join("")]);
+  return { from: all("data-from"), text: all("data-text").concat(patterns), count: all("data-count"), loose, broken };
 }
 
 /** Controls that would do something to the terminal of a person or to the order
@@ -239,7 +240,7 @@ checks.tables = async (browser) => {
       edges: all("#signals .card", rows).at(-1),
       attacks: all("#attacks .kinds > details", (d) => [...d.querySelectorAll("summary strong, summary .cell > :last-child")].map(text)),
       bearable: all("#attacks .attacks > li > p:first-child", text).filter((t) => t.includes("tolerated:")).sort(),
-      findings: all("#attacks .findings li", (li) => text(li.querySelector("p"))).sort(),
+      findings: [all("#attacks .findings li", (li) => text(li.querySelector("p"))).sort(), all("#attacks .again").sort()],
       bars: all("#cost .bars li", (li) => ["label", "value", "share", "basis"].map((c) => li.querySelector(`.${c}`)?.textContent ?? "")),
       bom: all("#cost .card", rows)[1],
       steps: all("#test .steps li", (li) => text(li.querySelector("p"))),
@@ -262,7 +263,7 @@ checks.tables = async (browser) => {
 checks.sentences = async (browser) => {
   for (const { page: file, locale, wanted } of job.looks) {
     const page = await open(browser, file, { locale });
-    const seen = await page.evaluate(() => {
+    const seen = await page.evaluate((plan) => {
       const intros = [...document.querySelectorAll("#page main > section")].map((s) => [s.id, [...s.querySelectorAll(":scope > .intro")].map((e) => e.textContent)]);
       const tried = (...names) => {
         const all = DATA.attacks;
@@ -271,15 +272,28 @@ checks.sentences = async (browser) => {
         DATA.attacks = all;
         return told;
       };
+      const planned = (test, ...queries) => {
+        const all = DATA.test;
+        DATA.test = { ...all, ...test };
+        const section = testSection();
+        DATA.test = all;
+        return queries.flatMap((q) => [...section.querySelectorAll(q)].map((e) => e.textContent));
+      };
       const received = (part) => words("promise_not_received", { part, text: "ERR" });
       return {
         ...Object.fromEntries(intros),
         kinds: [tried("esd"), tried("power-loss", "esd"), tried("miswire", "bus", "esd", "temperature"), tried("meteor")],
         nameless: KINDS.filter((k) => !has(`kind_${keyOf(k)}`) || !has(`short_${keyOf(k)}`)),
         spaces: [received("term"), received("\u7535\u8111")],
+        steps: planned(plan, ".steps li p:first-child"),
+        slips: planned(plan, ":scope > .intro", "h3", "summary", ".missed p", ".findings p:first-child"),
+        events: [...document.querySelectorAll(".events li button > span")].map((e) => e.textContent.trim()),
+        holes: [".verdict h2 ~ p:nth-of-type(2)", ".tile[href='#does'] .value:has(.icon) ~ .note", "#does .unplayed", "#gaps li:first-child strong"].flatMap((q) => [...document.querySelectorAll(q)].map((e) => e.textContent)),
+        marks: [...document.querySelectorAll(".tile .value .icon")].map((e) => e.classList[1]),
+        harmless: planned({ missed: plan.missed.filter((m) => m.harmless).slice(1) }, ".missed", "h3 + .muted", "summary"),
         situations: [...document.querySelectorAll("#gaps li p")].filter((_, i) => DATA.gaps[i].gap === "situations").map((e) => e.textContent),
       };
-    });
+    }, job.plan);
     for (const [name, texts] of Object.entries(wanted)) {
       texts.forEach((text, i) => tidy(seen[name][i] ?? "") !== tidy(text) && wrong(locale, name, "should be", text, "but is", seen[name][i]));
       if (seen[name].length !== texts.length) wrong(locale, name, "has", seen[name].length, "sentences");
@@ -322,6 +336,16 @@ checks.samples = async (browser) => {
     if (off || !pixels.some((v) => v)) wrong("picture of part", f.part, "at", f.at, "has", off, "wrong pixels");
   });
   numbers.pictures = films.length;
+  // Whoever sees nothing is told that there is nothing to see.
+  const told = await page.evaluate((list) =>
+    list.map((f) => {
+      if (state.run !== f.run || state.device !== f.device) chooseRun(f.run, f.device);
+      moveTo(f.at);
+      const i = deviceRun().films.findIndex((x) => x.part === f.part);
+      return getComputedStyle(document.querySelectorAll("#does .screen + figcaption")[i]).visibility === "visible";
+    }), [...job.films, ...job.dark]);
+  told.forEach((dark, i) => dark !== i >= films.length && wrong("picture", i, "is", dark ? "said" : "not said", "to be dark"));
+  numbers.dark = job.dark.length;
 };
 
 // ---------------------------------------------------------------------------

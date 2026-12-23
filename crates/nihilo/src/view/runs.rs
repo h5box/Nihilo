@@ -32,6 +32,9 @@ pub struct Event<'a> {
     /// Of the value that is set.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unit: Option<Unit>,
+    /// What the package says the value means, where it is set for the first time.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub brief: Option<&'a str>,
     /// What is sent.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
@@ -132,18 +135,26 @@ pub fn runs<'a>(s: &Scene<'a>) -> Vec<Run<'a>> {
 
 fn run<'a>(d: &'a Design, r: &'a SimReport, most: usize) -> Run<'a> {
     let sc = d.scenarios.iter().find(|s| s.name == r.scenario);
+    let mut told = BTreeSet::new();
     let event = |s: &'a Step| {
-        let unit = match &s.action {
+        let (set, new) = match &s.action {
             Action::Set { part, stimulus, .. } | Action::Pulse { part, stimulus, .. } => {
-                d.def(*part).stimuli.iter().find(|x| x.name == *stimulus).map(|x| x.default.unit)
+                (d.def(*part).stimuli.iter().find(|x| x.name == *stimulus), told.insert((*part, stimulus)))
             }
-            _ => None,
+            _ => (None, false),
         };
         let text = match &s.action {
             Action::Send { bytes, .. } => Some(String::from_utf8_lossy(bytes).into_owned()),
             _ => None,
         };
-        Event { at: s.at, device: s.node, action: &s.action, unit, text }
+        Event {
+            at: s.at,
+            device: s.node,
+            action: &s.action,
+            unit: set.map(|x| x.default.unit),
+            brief: set.filter(|x| new && !x.brief.is_empty()).map(|x| x.brief.as_str()),
+            text,
+        }
     };
     // The same promise may be made to several devices.
     let what = |text: &str| sc.and_then(|s| s.expects.iter().find(|e| e.text == text)).map(|e| &e.check);

@@ -106,6 +106,7 @@ const SHOW = {
   volts: (v) => si(v, "V"),
   watts: (v) => si(v, "W"),
   ohms: (v) => si(v, "\u03a9"),
+  farads: (v) => si(v, "F"),
   seconds: (v, digits) => si(v, "s", digits),
   /** A moment as exact as the steps around it. */
   exact: (v, step) => `${plain(v, { maximumFractionDigits: clamp(2 - Math.floor(Math.log10(step)), 1, 9) })}\u00a0s`,
