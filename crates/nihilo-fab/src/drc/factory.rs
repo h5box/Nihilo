@@ -28,9 +28,10 @@ pub fn to_plate(b: &BoardSpec) -> f64 {
     (b.thickness_mm / 10.0).max(DesignRules::LIMIT.via_drill_mm)
 }
 
-/// Copper around the plated hole of a pad.
+/// Copper around the plated hole of a pad. For thick copper the factory asks for ten
+/// thousandths of an inch, 0.254 mm; drills wander more than the difference.
 pub fn ring_mm(b: &BoardSpec) -> f64 {
-    if is_thick(b) { 0.254 } else { 0.18 }
+    if is_thick(b) { 0.25 } else { 0.18 }
 }
 
 /// Web of solder mask between two pads.

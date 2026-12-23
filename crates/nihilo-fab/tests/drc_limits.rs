@@ -311,7 +311,7 @@ fn thick_copper() {
             b.l.tracks.iter_mut().for_each(|t| t.width_mm = if t.from.1 == S { width } else { 0.4 });
         });
     }
-    limit("F014", 0.254, |b, ring| {
+    limit("F014", 0.25, |b, ring| {
         b.d.board.copper_um = 70.0;
         b.extra(PadKind::Tht, (15.0, 25.0), (1.6, 1.6), Some((1.6 - 2.0 * ring, 1.6 - 2.0 * ring)));
     });
@@ -339,7 +339,11 @@ fn thick_copper() {
 fn rules_that_nobody_can_keep() {
     type Case<'a> = (&'a str, &'a str, &'a dyn Fn(&mut Bench));
     let cases: [Case; 6] = [
-        ("F014", "`track 0.25mm`", &|b| b.d.board.copper_um = 122.5),
+        // Tracks and a neck in an area.
+        ("F014", "`track 0.25mm`", &|b| {
+            b.d.board.copper_um = 122.5;
+            bridge(b, 0.22, 0.5);
+        }),
         ("F010", "`clearance 0.25mm`", &|b| {
             b.d.board.copper_um = 122.5;
             b.l.tracks.iter_mut().for_each(|t| t.width_mm = 0.3);

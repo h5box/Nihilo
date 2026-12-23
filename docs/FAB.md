@@ -129,10 +129,13 @@ The limits are those for copper of 35 um. Thicker copper is etched less finely:
 
 | copper | track and gap | ring around a plated hole | solder mask between pads |
 |---|---|---|---|
-| up to 70 um | 0.16 | 0.254 | 0.2 in any colour |
-| up to 87.5 um | 0.2 | 0.254 | 0.2 |
-| up to 122.5 um | 0.25 | 0.254 | 0.2 |
-| up to 157.5 um | 0.3 | 0.254 | 0.2 |
+| up to 70 um | 0.16 | 0.25 | 0.2 in any colour |
+| up to 87.5 um | 0.2 | 0.25 | 0.2 |
+| up to 122.5 um | 0.25 | 0.25 | 0.2 |
+| up to 157.5 um | 0.3 | 0.25 | 0.2 |
+
+The factory writes 0.254 for the ring, ten thousandths of an inch. We take 0.25, as its
+drills wander far more than the difference.
 
 Beyond the tables:
 
