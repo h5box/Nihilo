@@ -432,6 +432,45 @@ impl Drop for Raw {
     }
 }
 
+/// A story that goes back in time would stop the runtime in the middle of a run.
+#[test]
+fn stories_out_of_order() {
+    let (_, image) = den();
+    let (mut raw, blank) = Raw::open(&image);
+    assert_eq!(raw.ask(0, &blank).unwrap().0, 0);
+    let begin = |steps: &[u64], windows: &[(u64, u64)]| {
+        let mut w = [1_000_000u64.to_ne_bytes(), 25f64.to_ne_bytes(), [0; 8]].concat();
+        w.extend([0; 4]);
+        w.extend((steps.len() as u32).to_ne_bytes());
+        for at in steps {
+            // For all devices: an ambient of 0, at once.
+            w.extend((-1i32).to_ne_bytes());
+            w.extend(at.to_ne_bytes());
+            w.push(2);
+            w.extend([0; 4 + 8 + 8 + 4]);
+        }
+        w.extend((windows.len() as u32).to_ne_bytes());
+        for (from, to) in windows {
+            // Volts of net 0.
+            w.extend((-1i32).to_ne_bytes());
+            w.extend([0; 4]);
+            w.push(2);
+            w.extend([0; 4]);
+            w.extend([from.to_ne_bytes(), to.to_ne_bytes()].concat());
+            w.extend([0; 8 + 8 + 4]);
+        }
+        w
+    };
+    let mut says = |request: Vec<u8>| {
+        let (answer, _, body) = raw.ask(2, &request).unwrap();
+        (answer, String::from_utf8(body).unwrap())
+    };
+    assert_eq!(says(begin(&[0, 5, 5], &[(5, 5), (0, 9)])), (0, String::new()));
+    assert_eq!(says(begin(&[6, 5], &[])), (2, "steps that are not in the order of time".into()));
+    assert_eq!(says(begin(&[], &[(6, 5)])), (2, "a window that ends before it begins".into()));
+    assert_eq!(raw.ask(1, &1_000_000u64.to_ne_bytes()).unwrap(), (0, 1_000_000, vec![]));
+}
+
 /// What requests of each kind are made of; numbers that make sense, with an index
 /// off by a little now and then.
 struct Forge<'r> {

@@ -484,6 +484,7 @@ static bool act(reader *r) {
 }
 
 static bool get_steps(reader *r, nh_time origin) {
+    nh_time before = 0;
     for (uint32_t count = get_u32(r); count; count--) {
         int first, last;
         nh_step s = {0};
@@ -495,6 +496,10 @@ static bool get_steps(reader *r, nh_time origin) {
         if (!get_step(r, &s, &text)) {
             return false;
         }
+        if (at < before || at > NH_NEVER / 4) {
+            return refuse("steps that are not in the order of time");
+        }
+        before = at;
         s.at = origin + at;
         for (int i = first; i <= last; i++) {
             nh_tape *texts = nh_tape_at(nh_device_at(i), NH_TEXTS);
@@ -532,14 +537,18 @@ static bool get_checks(reader *r, nh_time origin) {
         k.source = get_i32(r);
         k.kind = get_u8(r);
         k.index = get_i32(r);
-        k.from = origin + get_u64(r);
-        k.to = origin + get_u64(r);
+        nh_time from = get_u64(r), to = get_u64(r);
+        k.from = origin + from;
+        k.to = origin + to;
         k.low = get_f64(r);
         k.high = get_f64(r);
         k.length = get_u32(r);
         const uint8_t *text = get(r, k.length);
         if (r->bad || !text || !sensible(&k)) {
             return *refusal ? false : refuse("an expectation of the wrong length");
+        }
+        if (from > to || to > NH_NEVER / 4) {
+            return refuse("a window that ends before it begins");
         }
         if (k.kind == NH_LIT) {
             k.a = INFINITY;
