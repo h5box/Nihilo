@@ -150,6 +150,16 @@ pub fn write_all(project: &Project, dir: &str, files: &[(String, Vec<u8>)]) -> R
 mod tests {
     use super::*;
 
+    /// The first `fab` works with the layout it made, the next one with what the cache
+    /// kept of it.
+    #[test]
+    fn a_kept_layout_is_the_same() {
+        let at = |x_mm| Placement { part: 0, x_mm, y_mm: 7.8999999999999995, rot_deg: 0.0, layer: Layer::Top };
+        let l = Layout { placements: [27.099999999999998, 13.299999999999999, 19.099999999999998].map(at).to_vec(), ..Layout::default() };
+        let kept: Layout = serde_json::from_slice(&serde_json::to_vec(&l).unwrap()).unwrap();
+        assert_eq!(kept.placements, l.placements);
+    }
+
     #[test]
     fn names() {
         let there = ["V3V3", "GND", "bus.sda"];
