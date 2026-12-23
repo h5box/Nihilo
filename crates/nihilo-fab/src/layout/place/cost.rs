@@ -5,6 +5,7 @@ use super::model::{Contact, Freedom, Model, Pose, ROW_REACH_MM, Stance, TieKind}
 use super::room::Block;
 use super::wires::{Wiring, run};
 use nihilo_geom::Point;
+use nihilo_geom::place::WALL_MM;
 
 /// Things that only just clash are as wrong as others.
 pub const TOUCH_MM: f64 = 0.1;
@@ -22,6 +23,9 @@ const ROW_WIDTH_MM: f64 = 0.5;
 pub const UNREADABLE: f64 = 6.0;
 /// Per millimetre by which the dot beside pin 1 is in another part's outline.
 const MISLEADING: f64 = 4.0;
+/// Per millimetre by which walls, posts or other holes of the case are in the way of a
+/// hole that a part needs in it.
+pub const HIDDEN: f64 = 6.0;
 /// Per millimetre by which a body reaches over the edge of the board.
 pub const OVERHANG: f64 = 5.0;
 /// Per millimetre by which a connector stands away from the edge, and by which it
@@ -260,6 +264,10 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         }
         if pair.covers[1] {
             c.hard += depth(least_gap(under(&s.open, b.body.1), t.body.iter(), (dx, dy)));
+        }
+        if pair.holes {
+            let web = least_gap(s.holes.iter().map(|h| &h.0), t.holes.iter().map(|h| &h.0), (dx, dy));
+            c.soft += HIDDEN * (WALL_MM - web).max(0.0);
         }
         if let (Some(layer), Some(dot)) = (pair.dots[0], &s.dot) {
             c += self.marked(dot, t, layer, (dx, dy));

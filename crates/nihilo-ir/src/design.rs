@@ -419,6 +419,11 @@ pub struct BoardSpec {
 }
 
 pub const MASK_COLORS: &[&str] = &["green", "red", "yellow", "blue", "purple", "black", "white"];
+/// What the reference factory sells with two layers, see docs/FAB.md.
+pub const BOARD_THICKNESSES_MM: &[f64] = &[0.4, 0.6, 0.8, 1.0, 1.2, 1.6, 2.0];
+/// The same for copper, in micrometres, each with the narrowest track and gap that can
+/// be etched into it.
+pub const COPPERS_UM: [(f64, f64); 5] = [(35.0, 0.1), (70.0, 0.16), (87.5, 0.2), (122.5, 0.25), (157.5, 0.3)];
 
 /// What covers the pads.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -447,6 +452,30 @@ impl Default for BoardSpec {
             color: "green".into(),
             finish: Finish::default(),
             rules: DesignRules::default(),
+        }
+    }
+}
+
+impl BoardSpec {
+    /// The finest that the reference factory makes on this board: the thicker the copper,
+    /// the less finely it is etched, and into a hole that is more than ten times deeper
+    /// than wide no copper gets.
+    pub fn finest(&self) -> DesignRules {
+        const LIMIT: DesignRules = DesignRules::LIMIT;
+        // The thickness is a number with a unit in the source; so much is rounding.
+        const ROUNDING_UM: f64 = 0.01;
+        let (thickest, widest) = COPPERS_UM[COPPERS_UM.len() - 1];
+        let fits = COPPERS_UM.iter().find(|(um, _)| self.copper_um <= um + ROUNDING_UM);
+        // Nobody sells thicker copper. It would need more in proportion.
+        let etched = fits.map_or(widest * self.copper_um / thickest, |(_, mm)| *mm);
+        let via_drill_mm = LIMIT.via_drill_mm.max(self.thickness_mm / 10.0);
+        DesignRules {
+            track_mm: etched,
+            power_track_mm: etched,
+            clearance_mm: etched,
+            via_drill_mm,
+            via_mm: via_drill_mm + LIMIT.via_mm - LIMIT.via_drill_mm,
+            ..LIMIT
         }
     }
 }
@@ -523,7 +552,8 @@ impl Default for DesignRules {
 }
 
 impl DesignRules {
-    /// The finest that the reference factory makes.
+    /// The finest that the reference factory makes of thin copper; [`BoardSpec::finest`] knows
+    /// the others.
     pub const LIMIT: DesignRules = DesignRules {
         track_mm: 0.1,
         power_track_mm: 0.1,

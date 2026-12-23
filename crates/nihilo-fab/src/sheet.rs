@@ -29,7 +29,6 @@ pub fn order_sheet_with_screws(d: &Design, l: &Layout, devices: u32, length_mm: 
 const PLAIN_WEB_MM: f64 = 0.2;
 /// The factory contradicts itself about plated slots between 0.5 mm and this.
 const PLAIN_SLOT_MM: f64 = 0.65;
-const THICKNESSES_MM: [f64; 7] = [0.4, 0.6, 0.8, 1.0, 1.2, 1.6, 2.0];
 /// Nobody can measure less.
 const HAIR_MM: f64 = 5e-4;
 
@@ -644,12 +643,6 @@ impl<'a> Sheet<'a> {
             open.push(format!(
                 "Whether the boards cost more with {}. The prices that were read are for green boards of 1.6 mm.",
                 unlike.join(", ")
-            ));
-        }
-        if !THICKNESSES_MM.iter().any(|mm| (mm - b.thickness_mm).abs() < 1e-6) {
-            open.push(format!(
-                "Whether there are boards of {} mm: the factory lists 0.4, 0.6, 0.8, 1, 1.2, 1.6 and 2 mm.",
-                number(b.thickness_mm)
             ));
         }
         let least_web = if ["black", "white"].contains(&b.color.as_str()) { 0.13 } else { 0.1 };

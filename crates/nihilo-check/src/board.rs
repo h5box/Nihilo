@@ -5,13 +5,7 @@ use nihilo_geom::place;
 use nihilo_ir::*;
 
 pub fn check(f: &Facts, out: &mut Diags) {
-    let rules = f.d.board.rules.named().into_iter().zip(DesignRules::LIMIT.named());
-    for ((word, ours), (_, limit)) in rules.filter(|((_, ours), (_, limit))| ours < limit) {
-        out.push(
-            Diag::error("C037", format!("`{word} {ours}mm` is finer than a factory can make it, {limit} mm at best"))
-                .help("correct `rules` in `board`"),
-        );
-    }
+    rules(&f.d.board, out);
     fill(f, out);
     fixed(f, out);
     enclosure(f, out);
@@ -23,6 +17,32 @@ pub fn check(f: &Facts, out: &mut Diags) {
                     .help(format!("add `place {} edge bottom` to `board`", p.path)),
             );
         }
+    }
+}
+
+/// Nothing finer than the factory can make, which depends on copper and thickness.
+fn rules(b: &BoardSpec, out: &mut Diags) {
+    const ROUNDING_MM: f64 = 1e-9;
+    let limits = b.finest().named().into_iter().zip(DesignRules::LIMIT.named());
+    for ((word, ours), ((_, limit), (_, usual))) in b.rules.named().into_iter().zip(limits) {
+        if ours >= limit - ROUNDING_MM {
+            continue;
+        }
+        let of = match word {
+            _ if limit == usual => String::new(),
+            "via" | "drill" => format!(" in a board of {} mm", b.thickness_mm),
+            _ => format!(" in copper of {} um", (b.copper_um * 100.0).round() / 100.0),
+        };
+        let limit = (limit * 1000.0).ceil() / 1000.0;
+        let rule = if word == "drill" {
+            format!("via {}mm drill {limit}mm", b.rules.via_mm.max(limit + 0.1))
+        } else {
+            format!("{word} {limit}mm")
+        };
+        out.push(
+            Diag::error("C037", format!("`{word} {ours}mm` is finer than a factory can make it{of}, {limit} mm at best"))
+                .help(format!("write `rules {{ {rule} }}` in `board`")),
+        );
     }
 }
 

@@ -43,6 +43,8 @@ fn faults(d: &Design, l: &Layout) -> Vec<String> {
         l.placements.iter().filter(|p| p.layer != place::layer(d, p.part)).map(|p| format!("{} is on the wrong side", path(p.part))),
     );
     out.extend(legible::faults(d, l));
+    // Vents, lights and buttons have to reach through the case.
+    out.extend(nihilo_mech::enclosure(d, l).err().map(|e| said(&e)));
     out
 }
 
@@ -81,6 +83,16 @@ fn both_sides_and_what_the_source_fixes() {
                 assert_eq!(*p, fixed, "{name}");
             }
         }
+    }
+}
+
+/// Without the lock file of the example its button and its light have other pins, and
+/// the sensor would like to stand beside a screw.
+#[test]
+fn a_case_has_room_for_what_goes_through_it() {
+    laid_out("sentinel", &devices::sentinel(), LayoutOptions::default().effort);
+    for name in ["thermometer-case", "alarm-case", "clock-case"] {
+        laid_out(name, &device(name), 1);
     }
 }
 

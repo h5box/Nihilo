@@ -2,7 +2,7 @@
 //! contacts, wishes.
 
 use super::alike::{Alike, alike};
-use super::cost::{Cost, DEEP, INSIDE, OVERHANG, TOUCH_MM, UNREADABLE};
+use super::cost::{Cost, DEEP, HIDDEN, INSIDE, OVERHANG, TOUCH_MM, UNREADABLE};
 use super::room::{Block, blocks};
 use crate::layout::letters::spots::{self, Area, Spot};
 use nihilo_geom::place::{self, Claim, EXCESS_MM};
@@ -42,6 +42,8 @@ pub struct Stance {
     pub body: Vec<Block>,
     /// Openings in the lid, and the height each starts at.
     pub open: Vec<(Block, f64)>,
+    /// The same as holes in a case; none without one.
+    pub holes: Vec<(Block, OpeningKind)>,
     pub yard: Vec<Block>,
     /// Where letters cannot be read, per layer. For letters: they themselves.
     pub dark: [Vec<Block>; 2],
@@ -111,6 +113,8 @@ pub struct Pair {
     pub bodies: bool,
     /// The first may hide an opening of the second, and the other way round.
     pub covers: [bool; 2],
+    /// Both need holes in the same half of the case, and not just one for their lights.
+    pub holes: bool,
     /// Layer of the dot beside pin 1 of the first, and of the second.
     pub dots: [Option<usize>; 2],
     /// Letters, and something that would make them unreadable on this layer.
@@ -164,8 +168,16 @@ pub struct Board {
     corner: f64,
     edge: f64,
     screws: Vec<(Point, f64)>,
-    /// Nothing may stick out, not even above the board.
-    enclosed: bool,
+    /// Nothing may stick out of it, not even above the board.
+    case: Option<Case>,
+}
+
+/// How far from the board holes in lid and floor can be.
+struct Case {
+    /// Up to the wall.
+    gap: f64,
+    /// Up to what has to stay of the wall.
+    rim: f64,
 }
 
 pub struct Model<'a> {
@@ -274,11 +286,14 @@ impl<'a> Model<'a> {
         let dot = |i: &Item, s: &Stance| s.dot.map(|_| i.layer.index());
         let apart = if !same_side || tied { 0.0 } else { i.apron + j.apron };
         let row = same_side && i.small && j.small && !tied;
+        let lamps = |s: &Stance| s.holes.iter().all(|(_, kind)| *kind == OpeningKind::Light);
+        let holes = same_side && !s.holes.is_empty() && !t.holes.is_empty() && !(lamps(s) && lamps(t));
         Pair {
-            reach: if row { apart.max(ROW_REACH_MM) } else { apart },
+            reach: [(row, ROW_REACH_MM), (holes, place::WALL_MM)].iter().filter(|r| r.0).fold(apart, |most, r| most.max(r.1)),
             floor: [near(0), near(1)],
             bodies: same_side && !s.body.is_empty() && !t.body.is_empty() && air < place::AIR_MM - 0.0005,
             covers: [hides(i, j), hides(j, i)],
+            holes,
             dots: [dot(i, s), dot(j, t)],
             letters: None,
             apart,
@@ -399,6 +414,17 @@ impl Stance {
             blocks.collect::<Vec<Block>>()
         };
         let openings = Layer::ALL.map(opening);
+        let hole = |o: &Opening| {
+            let ((x, y, _), (w, h)) = (o.at_mm, o.size_mm);
+            let is_round = matches!(o.kind, OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound);
+            // What is round has the smaller of the two as its diameter.
+            let (w, h) = if is_round { (w.min(h), w.min(h)) } else { (w, h) };
+            let area = RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 };
+            let kind = o.kind;
+            blocks(at, &Claim { area, corner_mm: if is_round { w / 2.0 } else { 0.0 } }).into_iter().map(move |b| (b, kind))
+        };
+        let through = d.body(at.part).openings.iter().filter(|o| o.kind != OpeningKind::Plug && d.enclosure.is_some());
+        let holes = through.flat_map(hole).collect();
         let dot = fp.pin1_mark.map(|m| at.apply(m)).map(|p| Block::new(p, p, PIN1_DOT_MM / 2.0 + INK_GAP_MM));
         let turned = |v: Point| {
             let (o, p) = (at.apply((0.0, 0.0)), at.apply(v));
@@ -410,7 +436,7 @@ impl Stance {
         let mut dark = floor.clone();
         dark[at.layer.index()].extend(&body);
         dark[at.layer.index()].extend(&dot);
-        let mut s = Stance { floor, body, open, yard: sharp(&fp.courtyard), dark, openings, dot, contacts, ..Stance::default() };
+        let mut s = Stance { floor, body, open, holes, yard: sharp(&fp.courtyard), dark, openings, dot, contacts, ..Stance::default() };
         s.hull = s.around();
         s
     }
@@ -638,7 +664,7 @@ impl Board {
             corner: b.corner_mm,
             edge: b.rules.edge_mm,
             screws: b.holes.iter().map(|h| ((h.x_mm, h.y_mm), h.keepout_mm / 2.0)).collect(),
-            enclosed: d.enclosure.is_some(),
+            case: d.enclosure.as_ref().map(|e| Case { gap: e.gap_mm, rim: e.gap_mm + e.wall_mm - place::WALL_MM }),
         }
     }
 
@@ -674,6 +700,21 @@ impl Board {
         INSIDE * near + DEEP * far
     }
 
+    /// How much of its holes in the case a wall or a screw post takes from an item, in
+    /// millimetres.
+    fn hidden(&self, s: &Stance, p: &Pose) -> f64 {
+        let Some(case) = &self.case else { return 0.0 };
+        let hidden = |(b, kind): &(Block, OpeningKind)| {
+            let b = b.shifted(p.x, p.y);
+            // Light, air and sound find a way beside the wall, what is reached for or
+            // read goes through a part of it.
+            let is_soft = matches!(kind, OpeningKind::Light | OpeningKind::Vent | OpeningKind::Sound);
+            let wall = self.beyond(&b, -if is_soft { case.gap } else { case.rim });
+            self.screws.iter().map(|(centre, radius)| radius - b.gap_to(*centre)).fold(wall, f64::max).max(0.0)
+        };
+        s.holes.iter().map(hidden).fold(0.0, f64::max)
+    }
+
     /// What it costs that an item stands in screws, beyond the edge, or in the
     /// middle of the board although cables come to it.
     pub fn cost(&self, item: &Item, s: &Stance, p: &Pose) -> Cost {
@@ -695,12 +736,12 @@ impl Board {
         } else if self.beyond(&hull, EXCESS_MM) > 0.0 {
             sum += deepest(&mut floor.iter().flatten(), &|b| self.beyond(b, EXCESS_MM));
             let out = deepest(&mut s.body.iter(), &|b| self.beyond(b, 0.0));
-            if self.enclosed { sum += out } else { overhang = out }
+            if self.case.is_some() { sum += out } else { overhang = out }
         }
         sum += deepest(&mut s.dot.iter(), &|b| self.beyond(b, 0.0));
         let cables = if item.plugged { self.reach(s, p) } else { 0.0 };
         match item.part {
-            Some(_) => Cost { hard: sum, soft: s.cost + OVERHANG * overhang + cables },
+            Some(_) => Cost { hard: sum, soft: s.cost + OVERHANG * overhang + cables + HIDDEN * self.hidden(s, p) },
             None => Cost { hard: 0.0, soft: s.cost + UNREADABLE * sum },
         }
     }

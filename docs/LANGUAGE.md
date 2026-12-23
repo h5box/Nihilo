@@ -135,7 +135,8 @@ board {
     corner 2mm
     screws "M2.5" inset 3.5mm            // one hole in every corner; or "M2", "M3"
     hole "M2.5" at 25mm 3.5mm            // a single one
-    layers 2;  thickness 1.6mm;  copper 35um
+    layers 2;  thickness 1.6mm           // 0.4, 0.6, 0.8, 1, 1.2, 1.6 or 2mm
+    copper 35um                          // 35 (1 oz), 70, 87.5, 122.5 or 157.5um
     color green;  finish hasl            // or leaded-hasl, enig
     test-points auto                     // or none
     rules { track 0.2mm; power-track 0.4mm; clearance 0.2mm; via 0.6mm drill 0.3mm; edge 0.5mm }

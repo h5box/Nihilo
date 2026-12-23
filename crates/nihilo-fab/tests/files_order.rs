@@ -440,8 +440,8 @@ fn odd_boards() {
     assert!(s.text.contains("for 1 device ") && s.text.contains("3 bare boards are left over"), "{}", s.text);
 
     let mut d = bare(700.0, 20.0, 0.0);
-    (d.board.color, d.board.thickness_mm, d.board.copper_um) = (String::new(), 1.55, 70.0);
+    (d.board.color, d.board.thickness_mm, d.board.copper_um) = (String::new(), 1.2, 70.0);
     let s = Read::new(order_sheet(&d, &Layout::default(), 5));
     let open = s.flat("What nobody has verified");
-    assert!(open.contains("Whether there are boards of 1.55 mm") && open.contains("copper of 70 um"), "{open}");
+    assert!(open.contains("a thickness of 1.2 mm, copper of 70 um"), "{open}");
 }

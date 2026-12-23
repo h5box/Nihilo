@@ -452,6 +452,30 @@ fn a_board_is_no_larger_than_the_machines() {
 }
 
 #[test]
+fn boards_are_cut_from_what_is_sold() {
+    let said = |line: &str| {
+        let c = run(&device(&format!("board {{ size 44mm x 30mm; {line} }}")));
+        c.diags
+            .0
+            .iter()
+            .filter(|d| d.code == "E021")
+            .map(|d| format!("{}; {}", d.message, d.help.as_deref().unwrap_or("")))
+            .collect::<Vec<_>>()
+    };
+    for fine in ["thickness 0.8mm", "thickness 2mm", "copper 70um", "copper 0.0875mm"] {
+        assert_eq!(said(fine), [""; 0], "{fine}");
+    }
+    assert_eq!(
+        said("thickness 1.5mm"),
+        ["no factory sells boards of `thickness 1.5mm`; the nearest is `thickness 1.6mm`; there are 0.4, 0.6, 0.8, 1, 1.2, 1.6, 2 mm"]
+    );
+    assert_eq!(
+        said("copper 105um"),
+        ["no factory sells boards of `copper 105um`; the nearest is `copper 87.5um`; there are 35, 70, 87.5, 122.5, 157.5 um"]
+    );
+}
+
+#[test]
 fn a_setting_is_given_once() {
     let twice = "board { size 50mm x 38mm; screws \"M2.5\" inset 3.5mm; hole \"M3\" at 25mm 19mm; size 80mm x 60mm }";
     assert_eq!(error(&device(twice), "E041"), "`size` is given twice in `board`; keep one of them");

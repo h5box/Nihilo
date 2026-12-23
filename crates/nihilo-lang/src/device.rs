@@ -12,6 +12,19 @@ const BOARD_WORDS: &[&str] =
 
 const FINISHES: &Words<Finish> = &[("hasl", Finish::Hasl), ("leaded-hasl", Finish::LeadedHasl), ("enig", Finish::Enig)];
 
+/// Boards are cut from sheets that exist: `value` if it is one of them.
+fn sold(n: &Syntax, value: f64, all: &[f64], unit: &str) -> Result<f64, Diag> {
+    let nearest = all.iter().copied().min_by(|a, b| (a - value).abs().total_cmp(&(b - value).abs())).unwrap_or(value);
+    if (nearest - value).abs() < 1e-3 {
+        return Ok(nearest);
+    }
+    let (word, value) = (&n.head.text, (value * 1000.0).round() / 1000.0);
+    let all: Vec<String> = all.iter().map(f64::to_string).collect();
+    let text = format!("no factory sells boards of `{word} {value}{unit}`");
+    let help = format!("the nearest is `{word} {nearest}{unit}`; there are {} {unit}", all.join(", "));
+    Err(Diag::error("E021", text).at(&n.head.span).help(help))
+}
+
 /// `"M2.5"`: thread, clearance hole and room for the head of an ISO 7380 or
 /// DIN 912 screw.
 fn screw(a: &mut Args) -> Result<BoardHole, Diag> {
@@ -30,7 +43,7 @@ pub fn board_statement(n: &Syntax, b: &mut BoardSpec, diags: &mut Diags) -> Resu
     match n.head.text.as_str() {
         "size" => (b.width_mm, b.height_mm) = a.size2()?,
         "corner" => b.corner_mm = a.gap()?,
-        "thickness" => b.thickness_mm = a.size()?,
+        "thickness" => b.thickness_mm = sold(n, a.size()?, BOARD_THICKNESSES_MM, "mm")?,
         "layers" => {
             let arg = a.next("a layer count")?;
             match arg.num() {
@@ -38,7 +51,7 @@ pub fn board_statement(n: &Syntax, b: &mut BoardSpec, diags: &mut Diags) -> Resu
                 _ => return Err(wrong(arg, "2 (the only stack-up supported so far)")),
             }
         }
-        "copper" => b.copper_um = a.positive(Unit::Metre)? * 1e6,
+        "copper" => b.copper_um = sold(n, a.positive(Unit::Metre)? * 1e6, &COPPERS_UM.map(|c| c.0), "um")?,
         "color" => {
             let words: Vec<(&'static str, &'static str)> = MASK_COLORS.iter().map(|c| (*c, *c)).collect();
             b.color = a.one_of("a solder-mask colour", &words)?.into();

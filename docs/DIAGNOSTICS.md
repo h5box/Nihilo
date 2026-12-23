@@ -435,8 +435,9 @@ holes.
 
 ### C037 - Finer than a factory can make it
 
-A value in `rules` is below what the reference factory promises. The table is in
-[FAB.md](FAB.md).
+A value in `rules` is below what the reference factory promises. Thick copper is etched
+less finely, and a hole is at least a tenth as wide as the board is thick. The tables are
+in [FAB.md](FAB.md).
 
 ## Static laws: purchase
 

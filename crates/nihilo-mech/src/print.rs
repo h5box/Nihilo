@@ -7,7 +7,7 @@ use nihilo_geom::{Point, Rect, bounds, contains, edges, grow, subtract};
 use nihilo_ir::Polygon;
 
 /// Thinnest wall: two passes of the nozzle.
-pub const WALL_MM: f64 = 0.8;
+pub use nihilo_geom::place::WALL_MM;
 /// Longest way across nothing from one support to the other.
 pub const BRIDGE_MM: f64 = 10.0;
 /// Height of a printed layer. At 45 degrees each reaches out this far over the

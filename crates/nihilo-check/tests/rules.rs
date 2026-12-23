@@ -270,6 +270,24 @@ fn commerce_and_space() {
     assert_eq!(rules("track 0.1mm; clearance 0.1mm; via 0.25mm drill 0.15mm; edge 0.2mm"), [""; 0]);
     assert_eq!(rules("track 0.09mm"), ["C037"]);
     assert_eq!(rules("via 0.4mm drill 0.1mm"), ["C037"]);
+    // Thick copper is etched less finely, and deep holes are wide.
+    let of = |board: &str| check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ {board} }}\n}}"));
+    assert_eq!(of("copper 70um").0.len(), 0);
+    let thick = of("copper 122.5um");
+    let said: Vec<&str> = thick.0.iter().map(|d| &d.message[..]).collect();
+    assert_eq!(
+        said,
+        [
+            "`track 0.2mm` is finer than a factory can make it in copper of 122.5 um, 0.25 mm at best",
+            "`clearance 0.2mm` is finer than a factory can make it in copper of 122.5 um, 0.25 mm at best",
+        ]
+    );
+    assert_eq!(thick.0[0].help.as_deref(), Some("write `rules { track 0.25mm }` in `board`"));
+    assert_eq!(of("copper 122.5um; rules { track 0.25mm; clearance 0.25mm }").0.len(), 0);
+    let deep = of("thickness 2mm; rules { via 0.3mm drill 0.18mm }");
+    assert_eq!(deep.0.len(), 1);
+    assert_eq!(deep.0[0].message, "`drill 0.18mm` is finer than a factory can make it in a board of 2 mm, 0.2 mm at best");
+    assert_eq!(deep.0[0].help.as_deref(), Some("write `rules { via 0.3mm drill 0.2mm }` in `board`"));
 }
 
 #[test]
