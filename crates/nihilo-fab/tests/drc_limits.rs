@@ -184,11 +184,40 @@ fn copper_to_the_edge() {
 }
 
 #[test]
-fn a_hole_through_the_edge() {
-    for (x, right) in [(38.89, true), (38.91, false)] {
-        let mut b = bench();
-        b.screw(x, 25.0);
-        if right { b.is_right() } else { drop(b.is_wrong("F012")) }
+fn holes_to_the_edge() {
+    limit("F012", 0.3, |b, wall| b.screw(40.0 - wall - 1.1, 25.0));
+    // In a round corner.
+    limit("F012", 0.3, |b, wall| {
+        b.d.board.corner_mm = 6.0;
+        let far = (6.0 - wall - 1.1) * std::f64::consts::FRAC_1_SQRT_2;
+        b.screw(34.0 + far, 24.0 + far);
+    });
+    // The peg of a socket, which may stand closer to the edge than other parts.
+    limit("F012", 0.3, |b, wall| {
+        b.d.board.rules.edge_mm = 0.2;
+        at_the_left_edge(b, 1.0);
+        b.comb(0).pads.push(pad("9", PadKind::Npth, (wall + 0.6 - 1.0, 15.0), (1.2, 1.2), Some((1.2, 1.2))));
+    });
+    let mut b = bench();
+    b.screw(39.5, 25.0);
+    assert!(b.is_wrong("F012").message.contains("a screw hole breaks through the edge of the board"));
+    // Of a part that does not fit on the board nothing more is told.
+    let mut b = bench();
+    b.extra(PadKind::Npth, (20.0, 29.5), (1.2, 1.2), Some((1.2, 1.2)));
+    b.is_wrong("F020");
+}
+
+/// The left comb as a socket that faces the left edge, 1 mm from its middle to its mouth.
+fn at_the_left_edge(b: &mut Bench, x_mm: f64) {
+    b.comb(0).edge = Some(EdgeMount { faces: Side::Left, offset_mm: 1.0 });
+    put_the_socket(b, Placement { part: 0, x_mm, y_mm: V, rot_deg: 0.0, layer: Layer::Top });
+}
+
+fn put_the_socket(b: &mut Bench, place: Placement) {
+    b.l.placements[0] = place;
+    for (i, y) in [V, G, S, T].into_iter().enumerate() {
+        b.cut(y);
+        b.lay(y, Layer::Top, &[place.apply((0.0, 4.0 * i as f64)), (30.0, y)]);
     }
 }
 
@@ -667,29 +696,26 @@ fn parts_in_each_others_way() {
 /// The left comb becomes a socket whose mouth lies 1 mm to the left of its pads.
 #[test]
 fn sockets_reach_through_the_edge() {
-    let socket = |place: Placement| {
+    let socket = |x: f64| {
         let mut b = bench();
-        b.comb(0).edge = Some(EdgeMount { faces: Side::Left, offset_mm: 1.0 });
-        b.l.placements[0] = place;
-        for (i, y) in [V, G, S, T].into_iter().enumerate() {
-            b.cut(y);
-            b.lay(y, Layer::Top, &[place.apply((0.0, 4.0 * i as f64)), (30.0, y)]);
-        }
+        at_the_left_edge(&mut b, x);
         b
     };
-    let at = |x_mm: f64| Placement { part: 0, x_mm, y_mm: V, rot_deg: 0.0, layer: Layer::Top };
     for (x, inside) in [(1.0, None), (1.2, None), (1.21, Some("ends 0.21 mm inside")), (10.0, Some("ends 9 mm inside"))] {
-        let b = socket(at(x));
+        let b = socket(x);
         match inside {
             Some(what) => assert!(b.is_wrong("F021").message.contains(what)),
             None => b.is_right(),
         }
     }
     // Turned away from the edge.
-    let found = socket(Placement { rot_deg: 3.0, ..at(2.5) }).is_wrong("F021");
+    let mut b = socket(2.5);
+    let turned = Placement { rot_deg: 3.0, ..b.l.placements[0] };
+    put_the_socket(&mut b, turned);
+    let found = b.is_wrong("F021");
     assert!(found.message.contains("but faces none"), "{}", found.message);
     // A wish for this edge that is not kept says the same, and says it alone.
-    let mut b = socket(at(10.0));
+    let mut b = socket(10.0);
     b.d.parts[0].hints.push(PlacementHint::Edge { side: Side::Left, at_mm: None });
     assert!(b.is_wrong("F021").message.contains("misses its place by 9 mm: edge left"));
 }

@@ -100,8 +100,8 @@ fn unexplained(d: &Design, l: &Layout, own: &Diags, theirs: &[Value]) -> Vec<Str
                 // Letters are strokes to KiCad, it repairs wrong nets while it loads a board,
                 // and it knows nothing of the source.
                 "F003" | "F019" | "F021" => true,
-                // It does not measure from areas to the edge.
-                "F012" => f.message.starts_with("the area") || f.message.contains("breaks through"),
+                // It does not measure from areas and holes to the edge.
+                "F012" => ["the area", "a screw hole", "an unplated hole"].iter().any(|x| f.message.starts_with(x)),
                 // Slots are milled, so it does not count them as holes.
                 "F013" => at_slot(d, l, f),
                 // It looks for necks from corner to corner, and only where one points inwards.

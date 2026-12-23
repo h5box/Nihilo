@@ -137,7 +137,8 @@ Beyond the table:
   shortest way from the pad to the rim of the keep-out, and 0.2 mm around that.
 - The room for the head of a screw, `BoardHole::keepout_mm` wide, is a keep-out for all
   copper on both sides.
-- No hole breaks through the edge of the board.
+- An unplated hole stays 0.3 mm away from the edge of the board: the outline is milled to
+  0.2 mm and the hole drilled to 0.075 mm, and something has to be left between them.
 - Vias stay covered: between the hole of a via and a surface pad of its own net there is as
   much solder mask as between two pads. Solder that runs into the hole is missing at the
   pad, and the factory does not answer for it.

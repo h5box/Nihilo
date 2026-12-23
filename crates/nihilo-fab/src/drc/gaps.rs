@@ -3,6 +3,7 @@
 use super::fault::{Fault, Faults, Owner, same_place, short};
 use super::scene::{Copper, EPS_MM, Form, Gap, Scene, What, depth, grid, middle, shape_gap};
 use nihilo_geom::copper::{Hole, Origin};
+use nihilo_geom::place::{Clash, Footing};
 use nihilo_geom::{Grid, Point};
 use nihilo_ir::*;
 
@@ -149,6 +150,10 @@ fn too_close_already(s: &Scene, h: &Hole, c: &Copper, layer: Layer) -> bool {
     around.is_some_and(|x| x.gap(c, s.d.board.rules.clearance_mm - EPS_MM).is_some())
 }
 
+/// Between an unplated hole and the edge: outlines are milled to 0.2 mm, holes drilled to
+/// 0.075 mm, and a wall has to be left. Plated holes have copper around them that keeps more.
+const WALL_MM: f64 = 0.3;
+
 pub fn edge(s: &Scene, out: &mut Faults) {
     let (b, must) = (&s.d.board, s.d.board.rules.edge_mm);
     for layer in Layer::ALL {
@@ -170,17 +175,28 @@ pub fn edge(s: &Scene, out: &mut Faults) {
             });
         }
     }
-    for h in &s.holes {
-        let Some((is, at)) = shallowest(b, h.shape.polygon(1e-5)).filter(|x| x.0 < EPS_MM) else { continue };
+    // Of a part that does not fit on the board nothing more is told.
+    let outside = |h: &Hole| match h.origin {
+        Origin::Pad(part, _) => s.l.placement(part).is_some_and(|p| Footing::new(s.d, p).clash_with_board(s.d) == Some(Clash::Outline)),
+        _ => false,
+    };
+    for h in s.holes.iter().filter(|h| !h.plated) {
+        let Some((is, at)) = shallowest(b, h.shape.polygon(1e-5)).filter(|x| x.0 < WALL_MM - EPS_MM) else { continue };
+        if outside(h) {
+            continue;
+        }
         out.add(Fault {
             code: "F012",
             rule: "hole",
             owners: vec![s.hole_owner(h), Owner::Edge],
-            text: format!("{} breaks through the edge of the board", s.hole_name(h)),
+            text: match is < EPS_MM {
+                true => format!("{} breaks through the edge of the board", s.hole_name(h)),
+                false => format!("{} is {} mm from the edge of the board", s.hole_name(h), short(is)),
+            },
             at,
             layer: None,
-            mm: None,
-            help: format!("move it at least {} mm inwards", short(b.rules.hole_to_hole_mm - is)),
+            mm: Some((is, WALL_MM)),
+            help: format!("move it {} mm inwards", short(WALL_MM - is)),
             subject: s.hole_subject(h),
         });
     }

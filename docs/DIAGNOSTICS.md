@@ -445,7 +445,8 @@ screw holes and the plated holes of other nets.
 ### F012 - Copper too close to the edge of the board
 
 The edge is milled, and the mill wanders. `edge` stays free of copper all along the outline.
-The same code tells of a hole that breaks through the edge.
+The same code tells of an unplated hole that breaks through the edge or leaves less than
+0.3 mm beside it.
 
 ### F013 - Holes too close to each other
 
