@@ -364,13 +364,16 @@ fn another_design() {
         let e = refused(s.begin(other, sc, &RunOptions::default()));
         assert_eq!((e.code.as_str(), e.message.as_str()), ("S022", "the scenario belongs to another design than the session"));
     }
-    let mut two = sc.clone();
-    (two.nodes, two.chain) = (2, Some(term));
-    assert_eq!(refused(s.begin(&d, &two, &RunOptions::default())).code, "S022");
-    let mut s = Session::start(&image, &d, &SessionOptions { nodes: 2, ..ALONE }).unwrap();
-    assert_eq!(refused(s.begin(&d, &two, &RunOptions::default())).code, "S022");
-    two.chain = None;
-    s.begin(&d, &two, &RunOptions::default()).unwrap();
+    let (mut two, mut chained) = (sc.clone(), sc.clone());
+    two.nodes = 2;
+    (chained.nodes, chained.chain) = (2, Some(term));
+    let mut pair = Session::start(&image, &d, &SessionOptions { nodes: 2, ..ALONE }).unwrap();
+    for (s, scenarios) in [(&mut s, [&two, &chained]), (&mut pair, [sc, &chained])] {
+        for sc in scenarios {
+            assert_eq!(refused(s.begin(&d, sc, &RunOptions::default())).code, "S022");
+        }
+    }
+    pair.begin(&d, &two, &RunOptions::default()).unwrap();
 }
 
 #[test]
