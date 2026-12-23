@@ -4,7 +4,7 @@
 use super::{Job, Unit, place, too_large};
 use crate::elf::Elf;
 use nihilo_ir::{Diag, Diags, Span};
-use nihilo_lang::Project;
+use nihilo_lang::{Project, distance};
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -105,26 +105,6 @@ fn misspelt(a: &str, b: &str) -> Option<usize> {
 fn shortened(short: &str, long: &str) -> bool {
     let mut left = long.chars();
     2 * short.len() >= long.len() && short.chars().all(|c| left.any(|l| l == c))
-}
-
-/// How many letters have to change, to go, to come or to swap with the next one
-/// to get from one word to the other.
-fn distance(a: &str, b: &str) -> usize {
-    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
-    let mut least = vec![vec![0; b.len() + 1]; a.len() + 1];
-    for i in 0..=a.len() {
-        for j in 0..=b.len() {
-            least[i][j] = if i == 0 || j == 0 {
-                i + j
-            } else {
-                let changed = least[i - 1][j - 1] + usize::from(a[i - 1] != b[j - 1]);
-                let swapped = i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1];
-                let swapped = if swapped { least[i - 2][j - 2] + 1 } else { usize::MAX };
-                changed.min(swapped).min(least[i - 1][j] + 1).min(least[i][j - 1] + 1)
-            };
-        }
-    }
-    least[a.len()][b.len()]
 }
 
 /// Turns the words of the linker into something that names a place and a way
