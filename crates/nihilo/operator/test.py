@@ -30,6 +30,9 @@ those it does not define you are asked. A contact is the name of a probe, "P1",
     def power_on(contact, volts, limit): ...   # True if it holds its voltage
     def power_off(): ...
 
+What lies outside the limits is read a second time. If a function fails, or returns
+no number, you are asked after all, and told to switch the supply off yourself.
+
 The meter has to measure resistances with less than 0.3 V ("low voltage ohms"):
 with more, the chips on the board start to conduct and good boards look bad. To
 find out, set it to ohms and hold its leads to those of a second meter that is set
@@ -168,12 +171,13 @@ TEXT = {
     "port_bad": ("I cannot open {port}: {why}", "无法打开 {port}：{why}"),
     "port_gone": ("The serial cable came off ({why}). Plug it in again and press Enter. This board starts over.", "串口线断开了（{why}）。请重新插好后按回车，这块板子从头再测。"),
     "power_cycle": ("Switch the supply off first.", "请先关掉电源。"),
-    "instruments_bad": ("The instrument does not answer ({why}). Read the meter yourself.", "仪器没有响应（{why}）。请自己读表。"),
+    "instruments_bad": ("The instrument does not answer ({why}). Do this step by hand.", "仪器没有响应（{why}）。这一步请手动完成。"),
     "plan_none": ("plan.json is not in {folder}. Unpack the whole folder `test` again.", "{folder} 中没有 plan.json。请重新解压整个 test 文件夹。"),
     "plan_bad": ("plan.json is damaged: {why}", "plan.json 已损坏：{why}"),
     "image_none": ("The firmware {image} is missing. Unpack the whole package, not only the folder `test`.", "缺少固件 {image}。请解压整个文件包，而不只是 test 文件夹。"),
     "image_bad": ("{image} is not the firmware that belongs to this plan. Unpack the package again.", "{image} 与本测试计划不符。请重新解压文件包。"),
     "ready_port": ("serial port {port}: opens", "串口 {port}：可以打开"),
+    "ready_instruments": ("instruments: {names}", "仪器：{names}"),
     "ready_tool": ("programming tool {tool}: found", "烧录工具 {tool}：已找到"),
     "ready": ("The station is ready.", "工位已就绪。"),
     "not_ready": ("The station is not ready.", "工位还没有就绪。"),
@@ -630,6 +634,43 @@ METERS = {
 }
 
 
+INSTRUMENTS = ("ohms", "farads", "volts", "amps", "power_on", "power_off")
+
+
+def load_instruments(station):
+    """The functions of the file that the settings name."""
+    name = station.get("instruments")
+    if not name:
+        return {}
+    import importlib.util
+
+    path = os.path.join(station.folder, name)
+    try:
+        spec = importlib.util.spec_from_file_location("instruments", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    except Exception as e:
+        raise Problem("%s: %s" % (path, e))
+    found = {n: getattr(module, n) for n in INSTRUMENTS if callable(getattr(module, n, None))}
+    if not found:
+        raise Problem("%s: %s?" % (path, ", ".join(INSTRUMENTS)))
+    return found
+
+
+def understood(entry, answer):
+    """The answer of an instrument as a number. A supply that is off has nothing to say."""
+    if entry == "power_off":
+        return 0.0
+    try:
+        # Some answer in words, as people do: OL, 4.7k.
+        value = number(answer, 1.0) if isinstance(answer, str) else float(answer)
+    except (TypeError, ValueError):
+        value = math.nan
+    if math.isnan(value):
+        raise ValueError("%s: %r" % (entry, answer))
+    return value
+
+
 class Bench:
     """The real thing: a person with a meter, a serial port, a programming tool."""
 
@@ -638,36 +679,24 @@ class Bench:
     def __init__(self, plan, station):
         self.plan = plan
         self.station = station
-        self.instruments = self.load_instruments()
+        self.instruments = load_instruments(station)
         self.line = None
-
-    def load_instruments(self):
-        name = self.station.get("instruments")
-        if not name:
-            return None
-        import importlib.util
-
-        path = os.path.join(self.station.folder, name)
-        try:
-            spec = importlib.util.spec_from_file_location("instruments", path)
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
-            return module
-        except Exception as e:
-            raise Problem("%s: %s" % (path, e))
+        # Whether somebody has switched a supply on.
+        self.by_hand = False
 
     def instrument(self, entry, *values):
-        """A reading of an instrument, or None if a person has to do it."""
-        call = getattr(self.instruments, entry, None) if self.instruments else None
+        """What an instrument says, or None if a person has to do it."""
+        call = self.instruments.get(entry)
         if call is None:
             return None
         try:
-            return call(*values)
+            return understood(entry, call(*values))
         except Exception as e:
             print("    " + say("instruments_bad", why=e))
             return None
 
     def new_board(self, _serial):
+        self.by_hand = False
         if self.plan.data.get("serial"):
             self.connect()
             self.line.hold_low(True)
@@ -713,11 +742,7 @@ class Bench:
         contacts = () if net is None else (self.plan.contact(net), self.plan.contact(self.plan.ground))
         value = self.instrument(entry, *contacts)
         if value is not None:
-            try:
-                # Some answer in words, as people do: OL, 4.7k.
-                return number(value, 1.0) if isinstance(value, str) else float(value), True
-            except (TypeError, ValueError):
-                print("    " + say("instruments_bad", why=repr(value)))
+            return value, True
         print("    " + say(entry, **(self.plan.names(net) if net is not None else {})))
         return self.type_number(say("ask_" + entry), usual), False
 
@@ -746,6 +771,7 @@ class Bench:
         names = dict(self.plan.names(a["net"]), volts=show(a["volts"], "V"), amps=show(a["limit_amps"], "A"))
         holds = self.instrument("power_on", names["contact"], a["volts"], a["limit_amps"])
         if holds is None:
+            self.by_hand = True
             print("    " + say("power", **names))
             holds = yes("    " + say("ask_power", **names))
         if holds and self.line is not None:
@@ -756,15 +782,7 @@ class Bench:
         """True if nobody has to be asked to do it."""
         if self.line is not None:
             self.line.hold_low(True)
-        call = getattr(self.instruments, "power_off", None)
-        if call is None:
-            return False
-        try:
-            call()
-        except Exception as e:
-            print("    " + say("instruments_bad", why=e))
-            return False
-        return True
+        return self.instrument("power_off") is not None and not self.by_hand
 
     def flash(self, a, _step):
         if self.line is not None:
@@ -840,7 +858,6 @@ class PracticeBench(Bench):
     def __init__(self, plan, station, which):
         self.plan = plan
         self.station = station
-        self.instruments = None
         self.line = None
         self.which = which
         self.fault = None
@@ -1003,11 +1020,16 @@ class Test:
     def measure(self, i, a):
         unit = METERS[a["do"]][0]
         low, high = a["min"], a["max"]
-        # A limit without an end has none in the file, or the largest number.
-        low = -math.inf if low is None or low < -1e300 else low
+        # A limit without an end has none in the file, or the largest number. A meter that
+        # is a little off shows less than no current.
+        low = -math.inf if low is None or low < -1e300 or low == 0 and unit != "V" else low
         high = math.inf if high is None or high >= OPEN else high
         wanted = show_range(low, high, unit)
         value, by_instrument = self.bench.read(a, i)
+        if not low <= value <= high and by_instrument:
+            # Contacts do not always touch at once.
+            time.sleep(0.5)
+            value, by_instrument = self.bench.read(a, i)
         if not low <= value <= high and not by_instrument:
             value = self.bench.read_again(a, i, value, show(value, unit), wanted)
         self.note(i, "open" if value == math.inf else "%.4g" % value)
@@ -1280,17 +1302,12 @@ def test_board(plan, bench, station, serial):
             bench.new_board(serial)
             failed = test.run()
         except Stop:
-            if test.powered:
-                bench.power_off()
+            if test.powered and not bench.power_off():
                 print("\n" + say("off"))
             print("\n" + say("stopped", serial=serial))
             station.write(test, "STOPPED", None, time.monotonic() - start)
             station.end()
             return None
-        except KeyboardInterrupt:
-            if test.powered and not bench.power_off():
-                print("\n" + say("off"))
-            raise
         except CableGone as e:
             print()
             if test.powered and not bench.power_off():
@@ -1302,6 +1319,11 @@ def test_board(plan, bench, station, serial):
                 station.end()
                 return None
             continue
+        except BaseException:
+            # Whatever ends the program, no board stays on the supply.
+            if test.powered and not bench.power_off():
+                print("\n" + say("off"))
+            raise
         break
     seconds = time.monotonic() - start
     result = "FAIL" if failed else "PASS"
@@ -1345,6 +1367,13 @@ def check(plan, station):
         if not ports:
             print(say("port_which"))
             fine = False
+    try:
+        found = load_instruments(station)
+        if found:
+            print(say("ready_instruments", names=", ".join(found)))
+    except Problem as e:
+        print(e)
+        fine = False
     if plan.does("flash"):
         import shutil
 
