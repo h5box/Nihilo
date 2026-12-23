@@ -35,6 +35,7 @@ pub struct Board {
     pub width: f64,
     pub height: f64,
     pub thickness: f64,
+    pub corner: f64,
     /// Pictures of both sides as `data:` addresses, the lower one as if the board
     /// were turned over. Both show a white margin around the board.
     pub top: String,
@@ -172,6 +173,7 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, pixels: &BTreeMap<Pa
         width: d.board.width_mm,
         height: d.board.height_mm,
         thickness: d.board.thickness_mm,
+        corner: d.board.corner_mm,
         top: picture(Layer::Top),
         bottom: picture(Layer::Bottom),
         margin: board_picture::MARGIN_MM,

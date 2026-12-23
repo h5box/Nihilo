@@ -324,8 +324,19 @@ pub struct Rail<'a> {
     pub drop: &'a RailDrop,
     /// `mcu.VDD`
     pub pin: String,
-    /// Share of the nominal voltage, per cent.
-    pub percent: Option<f64>,
+    /// What every part on the net can do without.
+    pub spare_volts: Option<f64>,
+}
+
+/// From the lowest voltage that the source of the net may have down to what the
+/// most demanding supply pin on it needs.
+fn spare_volts(d: &Design, net: NetId) -> Option<f64> {
+    let least = |kind: PinKind| {
+        let real = d.pins_on(net).filter(move |(r, p)| p.kind == kind && !d.def(r.part).is_virtual());
+        real.filter_map(|(_, p)| Some(p.operating?.min))
+    };
+    let source = least(PinKind::PowerOut).reduce(f64::min).or(d.nets[net].volts)?;
+    Some(source - least(PinKind::PowerIn).reduce(f64::max)?).filter(|v| *v > 0.0)
 }
 
 // ---------------------------------------------------------------------------
@@ -605,8 +616,7 @@ pub fn data<'a>(s: &Scene<'a>) -> Data<'a> {
     let mut found: Vec<Finding> = s.found.0.iter().filter(|x| x.severity > Severity::Note).map(Finding::of).collect();
     found.sort_by_key(|x| std::cmp::Reverse(x.severity));
     let test = s.plan.map(|p| test(d, p, s.coverage));
-    let nominal = |net: NetId| d.nets[net].volts.filter(|v| *v > 0.0);
-    let rail = |r: &'a RailDrop| Rail { drop: r, pin: d.pin_path(r.at), percent: nominal(r.net).map(|v| 100.0 * r.worst_volts.abs() / v) };
+    let rail = |r: &'a RailDrop| Rail { drop: r, pin: d.pin_path(r.at), spare_volts: spare_volts(d, r.net) };
     Data {
         device: Device {
             name: &d.name,

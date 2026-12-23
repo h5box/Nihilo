@@ -1,1 +1,849 @@
-// sections
+// The sections of the page, in the order in which one decides. Each is made from
+// the data alone, so that another language only means to make them again.
+
+/** What the reader has chosen. It outlives a change of the language. */
+const state = { run: 0, device: 0, time: null, nets: null, view: null, part: null, side: "above", open: new Set() };
+
+// ---------------------------------------------------------------------------
+// Building blocks
+
+function section(id, title, intro, ...content) {
+  return el("section", { id, "aria-labelledby": `${id}-title` },
+    el("h2", { id: `${id}-title` }, say(title)), intro && el("p", { class: "intro" }, intro), content);
+}
+
+const card = (...content) => el("div", { class: "card" }, content);
+const empty = (key) => el("p", { class: "empty" }, say(key));
+
+const ICONS = {
+  good: "M5 10.5l3.4 3.4L15 7",
+  bad: "M6 6l8 8M14 6l-8 8",
+  warning: "M10 5.5v5.5M10 14.2v.3",
+  open: "",
+  note: "M10 9v5.5M10 5.6v.3",
+};
+
+function icon(name) {
+  const shape = name === "warning"
+    ? svg("path", { class: "disc", d: "M10 1.6 19 17.6H1z", "stroke-linejoin": "round" })
+    : svg("circle", { class: "disc", cx: 10, cy: 10, r: 9 });
+  return svg("svg", { class: `icon ${name}`, viewBox: "0 0 20 20", "aria-hidden": "true" }, shape, svg("path", { class: "sign", d: ICONS[name] }));
+}
+
+/** Something that can be unfolded and stays so when the language changes. */
+function fold(id, summary, ...content) {
+  return el("details", {
+    open: state.open.has(id),
+    on: { toggle: (e) => state.open[e.currentTarget.open ? "add" : "delete"](id) },
+  }, el("summary", null, summary), content);
+}
+
+/** A table that becomes a list of cards where the page is narrow. */
+function table(heads, rows, props) {
+  const named = heads.map((h) => [h].flat());
+  return el("table", { class: "stack", ...props },
+    el("thead", null, el("tr", null, named.map(([key, kind]) => el("th", { scope: "col", class: kind }, key && say(key))))),
+    el("tbody", null, rows.map((row) => el("tr", { class: row.kind },
+      (row.cells ?? row).map((cell, i) => el("td", { class: named[i][1], "data-label": named[i][0] && words(named[i][0]) }, cell))))));
+}
+
+const partName = (id) => raw(`parts.${id}.path`, { class: "name" });
+const netName = (id) => raw(`nets.${id}.name`, { class: "name" });
+
+/** Text of the device in quotes, on one line. */
+function quote(path) {
+  const text = visible(at(path) ?? "").replace(/\n/g, "\u240a").replace(/\t/g, "\u2409");
+  return ["\u201c", el("code", { "data-text": path }, text), "\u201d"];
+}
+
+/** "between 3.2 V and 3.4 V" */
+function within(path, how) {
+  const { min, max } = at(path);
+  const key = min == null ? (max == null ? "any" : "at_most") : max == null ? "at_least" : "between";
+  return say(key, { min: num(`${path}.min`, how), max: num(`${path}.max`, how) });
+}
+
+/** What a stage found. */
+function findings(path) {
+  return el("ul", { class: "findings" }, at(path).map((f, i) =>
+    el("li", null, icon({ error: "bad", warning: "warning", note: "note" }[f.severity]),
+      el("div", null,
+        el("p", null, el("span", { class: "sr" }, say(`severity_${f.severity}`), ": "), raw(`${path}.${i}.message`)),
+        f.help && el("p", { class: "muted" }, say("advice"), " ", raw(`${path}.${i}.help`)),
+        el("p", { class: "muted small" }, raw(`${path}.${i}.code`), f.place && ["  ", raw(`${path}.${i}.place`)])))));
+}
+
+// ---------------------------------------------------------------------------
+// Verdict and key figures
+
+function overview() {
+  const { verdict, found, device, facts, runs } = DATA;
+  const [kind, key] = verdict.ready ? ["good", "ready"] : device.package ? ["bad", "not_ready"] : ["warning", "draft"];
+  const errors = found.filter((f) => f.severity === "error").length;
+  const list = (severity, text) => {
+    const n = found.filter((f) => f.severity === severity).length;
+    // Errors come first in the list, warnings after them.
+    return n > 0 && fold(`found-${severity}`, many(text, n, { n: num(`verdict.${text}`, "count") }), findingsBetween(severity === "error" ? 0 : errors, n));
+  };
+  if (errors) state.open.add("found-error");
+  return el("section", { id: "overview", "aria-label": words("nav_overview") },
+    el("h1", null, raw("device.name"), " ", el("small", null, raw("device.version"))),
+    el("p", { class: "brief" }, raw("device.brief")),
+    el("div", { class: `verdict ${kind}` }, icon(kind),
+      el("div", null,
+        el("h2", null, say(key)),
+        el("p", null, say(`${key}_why`)),
+        verdict.missing.length > 0 && el("p", null, say("missing"), ": ", verdict.missing.map((m, i) => [i ? (lang === "zh" ? "、" : ", ") : "", say(`stage_${m}`)]), lang === "zh" ? "。" : "."),
+        list("error", "errors"), list("warning", "warnings"))),
+    el("div", { class: "tiles" },
+      tile("cost", "cost", facts.cost && {
+        value: num("facts.cost.each_usd", "usd"), limit: limit("facts.cost.limit_usd", "usd"), bar: [facts.cost.each_usd, facts.cost.limit_usd],
+        note: many("cost_lot", facts.cost.quantity, { lot: num("facts.cost.lot_usd", "usd"), n: num("facts.cost.quantity", "count") }), wide: true,
+      }, "cost_each"),
+      tile("device", "size", {
+        value: box("facts.size.mm"), limit: facts.size.limit_mm ? say("limit", { limit: box("facts.size.limit_mm") }) : say("no_limit"),
+        over: facts.size.limit_mm?.some((v, k) => facts.size.mm[k] > v + 1e-9),
+      }, facts.size.enclosed ? "size" : "size_board"),
+      tile("does", "supply", facts.supply && {
+        value: num("facts.supply.avg_amps", "amps"), limit: limit("facts.supply.limit_amps", "amps"), bar: [facts.supply.avg_amps, facts.supply.limit_amps],
+        note: say("supply_note", { peak: num("facts.supply.peak_amps", "amps") }),
+      }),
+      tile("physics", "hottest", facts.hottest && {
+        value: num("facts.hottest.chip_c", "celsius"), bar: [facts.hottest.chip_c, facts.hottest.limit_c, facts.hottest.ambient_c],
+        limit: facts.hottest.limit_c == null ? say("no_chip_limit") : limit("facts.hottest.limit_c", "celsius"),
+        note: say("hottest_note", { part: partName(facts.hottest.part), ambient: num("facts.hottest.ambient_c", "celsius") }),
+      }),
+      tile("does", "promises", facts.promises && {
+        value: share("facts.promises"), done: facts.promises.good === facts.promises.all,
+        note: many("promises_note", runs.length, { n: el("span", { class: "n", "data-count": "runs" }, plain(runs.length)) }),
+      }),
+      tile("attacks", "attacks", facts.attacks && { value: share("facts.attacks"), done: facts.attacks.good === facts.attacks.all, note: say("attacks_note") }),
+      tile("test", "mistakes", facts.test && {
+        value: num("facts.test.percent", "percent"),
+        note: say("mistakes_note", { good: num("facts.test.good", "count"), all: num("facts.test.all", "count") }),
+      })));
+}
+
+/** Some of the findings, by their places in the list. */
+function findingsBetween(from, count) {
+  const all = findings("found");
+  return el("ul", { class: "findings" }, [...all.children].slice(from, from + count));
+}
+
+const limit = (path, how) => (at(path) == null ? say("no_limit") : say("limit", { limit: num(path, how) }));
+const share = (path) => say("share", { good: num(`${path}.good`, "count"), all: num(`${path}.all`, "count") });
+const box = (path) => [0, 1, 2].map((i) => [i ? " \u00d7 " : "", num(`${path}.${i}`, "length")]).concat("\u00a0mm");
+
+function tile(target, name, fact, title = name) {
+  const over = fact?.over ?? (fact?.bar?.[1] != null && fact.bar[0] > fact.bar[1]);
+  const bad = over || fact?.done === false;
+  return el("a", { class: `tile${fact?.wide ? " wide" : ""}${name === "size" ? " long" : ""}`, href: `#${target}` },
+    el("span", { class: "label" }, say(title)),
+    el("span", { class: "value" }, fact ? fact.value : "\u2013", bad && icon("bad"), fact?.done && icon("good")),
+    fact?.bar && meter(...fact.bar),
+    fact?.limit && el("span", { class: `note${over ? " bad" : ""}` }, fact.limit, over && [lang === "zh" ? "，" : ", ", say("over")]),
+    el("span", { class: "note" }, fact ? fact.note : say("unknown")));
+}
+
+// ---------------------------------------------------------------------------
+// The device
+
+let stage = null;
+
+function deviceSection() {
+  const { model } = DATA;
+  if (!model) return section("device", "device_title", null, empty("device_none"));
+  const info = el("div", { class: "info card", id: "info", "aria-live": "polite" });
+  const view = el("div", { class: "stage" });
+  const parts = DATA.parts.map((p, i) => ({ ...p, i })).filter((p) => p.outline);
+  parts.sort((a, b) => a.refdes.localeCompare(b.refdes, "en", { numeric: true }));
+  const list = el("select", { "aria-label": words("find"), on: { change: (e) => choosePart(e.target.value === "" ? null : Number(e.target.value), true) } },
+    el("option", { value: "" }, say("find_none")),
+    parts.map((p) => el("option", { value: p.i, "data-text": `parts.${p.i}.path` }, visible(p.path))));
+  const node = section("device", "device_title", say("device_intro"),
+    el("div", { class: "bar" }, stateSwitch(view), heatSwitch(), el("label", { class: "find" }, el("span", null, say("find")), list)),
+    el("div", { class: "show" }, view, info));
+  putStage(view);
+  info.replaceChildren(...partCard(state.part));
+  list.value = state.part ?? "";
+  return node;
+}
+
+/** The canvas is made once and moves along when the page is made again. */
+function putStage(view) {
+  if (stage === null) {
+    try {
+      stage = new Stage(el("canvas", { tabindex: 0, role: "application" }), DATA.model, {
+        picked: (part) => choosePart(part),
+        hovered(part, x, y) {
+          stage.canvas.style.setProperty("cursor", part == null ? "" : "pointer");
+          if (part == null) return tip.hide();
+          const { left, top } = stage.canvas.getBoundingClientRect();
+          tip.show(left + x, top + y, el("strong", null, partName(part)), el("div", null, say(`class_${DATA.parts[part].class}`)));
+        },
+      });
+    } catch (e) {
+      // Without the graphics card there is still the picture of the board.
+      stage = false;
+    }
+  }
+  if (!stage) return view.replaceChildren(flatBoard());
+  stage.canvas.setAttribute("aria-label", words("canvas"));
+  const button = (key, sign, act) => el("button", { type: "button", title: words(key), "aria-label": words(key), on: { click: act } }, svg("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" }, svg("path", { d: sign })));
+  view.replaceChildren(stage.canvas,
+    el("div", { class: "tools" },
+      button("zoom_in", "M10 4v12M4 10h12", () => stage.zoom(0.8)),
+      button("zoom_out", "M4 10h12", () => stage.zoom(1.25)),
+      button("turn_over", "M4 8a6.5 6.5 0 0 1 11.5-2M16 12A6.5 6.5 0 0 1 4.500 14M15.800 2.500V6.300H12M4.200 17.500V13.700H8", () => stage.turnOver()),
+      button("reset", "M4 9.500 10 4l6 5.500M6 8.500V16h8V8.500", () => stage.reset())),
+    el("div", { class: "legend", hidden: !stage.heat }, heatLegend()));
+}
+
+function stateSwitch(view) {
+  if (stage === false || !DATA.model.items.some((i) => i.kind === "lid")) return null;
+  const mode = stage?.mode ?? "closed";
+  return choice("state", [["closed", "closed"], ["opened", "opened"], ["board", "board_only"]], mode, (m) => stage.show(m));
+}
+
+/** A row of buttons of which one is down. */
+function choice(label, options, now, act) {
+  const buttons = options.map(([value, key]) => el("button", {
+    type: "button", role: "radio", "aria-checked": String(value === now),
+    on: {
+      click: () => {
+        for (const b of buttons) b.setAttribute("aria-checked", String(b === buttons[options.findIndex((o) => o[0] === value)]));
+        act(value);
+      },
+    },
+  }, typeof key === "string" ? say(key) : key));
+  return el("div", { class: "choice", role: "radiogroup", "aria-label": words(label) }, buttons);
+}
+
+function heatSwitch() {
+  if (!DATA.heat || stage === false) return null;
+  const input = el("input", { type: "checkbox", role: "switch", checked: Boolean(stage?.heat), on: { change: (e) => showHeat(e.target.checked) } });
+  return el("label", { class: "switch" }, input, el("i"), say("temperature"));
+}
+
+/** Lays the temperature over the board, which has to be in sight for that. */
+function showHeat(on) {
+  if (!stage) return;
+  stage.warm(on);
+  document.querySelector(".switch input").checked = on;
+  document.querySelector(".legend").hidden = !on;
+  if (on && stage.mode === "closed") document.querySelectorAll("#device .choice button")[2]?.click();
+}
+
+function heatLegend() {
+  if (!DATA.heat) return null;
+  const [low, high] = warmRange();
+  return [
+    el("div", null, say("scale_from_to")),
+    el("div", { class: "ramp" }),
+    el("div", { class: "ends" }, tick(low, "celsius"), tick((low + high) / 2, "celsius"), tick(high, "celsius")),
+  ];
+}
+
+/** Shows a part in the picture and what is known about it. */
+function choosePart(part, fromList) {
+  state.part = part;
+  if (stage) {
+    // What was chosen by its name may be hidden.
+    if (fromList && part !== null && stage.mode === "closed") document.querySelectorAll("#device .choice button")[1]?.click();
+    stage.choose(part);
+  }
+  document.getElementById("info").replaceChildren(...partCard(part));
+  document.querySelector(".find select").value = part ?? "";
+  for (const p of document.querySelectorAll(".flat polygon")) p.classList.toggle("chosen", Number(p.dataset.part) === part);
+}
+
+function partCard(id) {
+  if (id === null) return [el("p", { class: "muted" }, say(stage === false ? "hint_card" : "hint_card")), stage !== false && el("p", { class: "muted small" }, say("hint"))];
+  const p = DATA.parts[id];
+  const path = `parts.${id}`;
+  const row = (key, ...value) => [el("dt", null, say(key)), el("dd", null, value)];
+  const bare = p.class === "test_point";
+  return [
+    el("button", { type: "button", class: "close", "aria-label": words("close"), on: { click: () => choosePart(null) } }, icon("bad")),
+    el("h3", null, raw(`${path}.path`), " ", el("small", null, raw(`${path}.refdes`))),
+    el("p", null, el("strong", null, say(`class_${p.class}`)), p.value && [" ", raw(`${path}.value`)], `class_${p.class}_does` in TEXTS[lang] && TEXTS[lang][`class_${p.class}_does`] && [lang === "zh" ? "：" : ": ", say(`class_${p.class}_does`)]),
+    p.about && el("p", { class: "muted" }, raw(`${path}.about`)),
+    el("dl", null,
+      !bare && row("price", p.usd == null ? say("price_unknown") : num(`${path}.usd`, "usd")),
+      p.heat && row("chip_heat", num(`${path}.heat.chip_c`, "celsius"), p.heat.limit_c != null && [
+        el("div", { class: "muted small" }, say("chip_limit", { limit: num(`${path}.heat.limit_c`, "celsius") })), meter(p.heat.chip_c, p.heat.limit_c, DATA.heat.ambient_c)]),
+      p.heat && row("board_heat", num(`${path}.heat.board_c`, "celsius")),
+      p.heat?.watts > 0 && row("watts", num(`${path}.heat.watts`, "watts")),
+      !bare && p.mpn && row("number", raw(`${path}.maker`), " ", raw(`${path}.mpn`)),
+      row("side", say(p.below ? "side_below" : "side_above"))),
+    p.heat && el("p", { class: "muted small" }, say("heat_room", { ambient: num("heat.ambient_c", "celsius") })),
+    p.by_hand && el("p", { class: "hand" }, el("strong", null, say("by_hand")), lang === "zh" ? "：" : ": ", say("by_hand_note")),
+    bare && el("p", { class: "muted small" }, say("bare_copper")),
+  ];
+}
+
+/** The board as a picture, with an outline around each part. */
+function flatBoard() {
+  const { board } = DATA.model;
+  const picture = el("div", { class: "flat" });
+  const paint = () => {
+    const above = state.side === "above";
+    const [w, h] = [board.width + 2 * board.margin, board.height + 2 * board.margin];
+    // The lower side is shown as if the board were turned over.
+    const x = (v) => (above ? v : board.width - v) + board.margin;
+    const outlines = DATA.parts.map((p, i) => p.outline && p.below !== above && svg("polygon", {
+      points: p.outline.map(([px, py]) => `${x(px)},${board.height - py + board.margin}`).join(" "),
+      "data-part": i, class: i === state.part ? "chosen" : null, on: { click: () => choosePart(i) },
+    }, svg("title", null, visible(p.path))));
+    const image = el("img", { src: PICTURES[above ? "board-top" : "board-bottom"].src, alt: words(above ? "from_above" : "from_below") });
+    picture.replaceChildren(image, svg("svg", { viewBox: `0 0 ${w} ${h}` }, outlines));
+  };
+  paint();
+  return el("div", null, el("p", { class: "muted" }, say("no_3d")),
+    choice("side", [["above", "from_above"], ["below", "from_below"]], state.side, (side) => ((state.side = side), paint())), picture);
+}
+
+// ---------------------------------------------------------------------------
+// What it does
+
+/** What changes when time moves. */
+let onTime = [];
+
+const run = () => DATA.runs[state.run];
+const runPath = () => `runs.${state.run}`;
+const deviceRun = () => run().devices[state.device];
+const devicePath = () => `${runPath()}.devices.${state.device}`;
+
+function doesSection() {
+  if (!DATA.runs.length) return section("does", "does_title", null, empty("does_none"));
+  const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": words("situation") }, DATA.runs.map((r, i) =>
+    el("button", { type: "button", role: "tab", "aria-selected": String(i === state.run), "aria-controls": "run", on: { click: () => chooseRun(i) } },
+      icon(r.passed ? "good" : "bad"), raw(`runs.${i}.name`), el("span", { class: "sr" }, " (", say(r.passed ? "all_kept" : "not_all_kept"), ")"))));
+  const body = el("div", { id: "run", role: "tabpanel" });
+  const node = section("does", "does_title", say("does_intro"), tabs, body);
+  body.replaceChildren(...runView());
+  return node;
+}
+
+function chooseRun(i, device = 0) {
+  pause();
+  Object.assign(state, { run: i, device, time: null, view: null });
+  document.querySelectorAll("#does .tabs button").forEach((b, k) => b.setAttribute("aria-selected", String(k === i)));
+  document.getElementById("run").replaceChildren(...runView());
+  document.getElementById("signals").replaceWith(signalsSection());
+  moveTo(state.time ?? run().seconds);
+}
+
+function runView() {
+  const r = run();
+  onTime = [];
+  const n = r.devices.length;
+  const wide = r.devices.map((_, i) => [i, say("device_number", { n: live(plain(i + 1)), all: live(plain(n)) })]);
+  return [
+    r.fidelity === "fast" && el("p", { class: "muted small" }, say("coarse")),
+    n > 1 && el("div", { class: "bar" }, choice("which_device", wide, state.device, (i) => chooseRun(state.run, i))),
+    timeline(),
+    el("div", { class: "two" }, displayCard(), consoleCard()),
+    el("div", { class: "two" }, promisesCard(), energyCard()),
+  ];
+}
+
+/** When a promise is decided. */
+const decided = (p) => p.at ?? run().seconds;
+
+function timeline() {
+  const r = run();
+  const path = runPath();
+  const slider = el("input", {
+    type: "range", min: 0, max: r.seconds, step: r.seconds / 1000, "aria-label": words("time"),
+    on: { input: (e) => (pause(), moveTo(Number(e.target.value))) },
+  });
+  slider.value = state.time ?? r.seconds;
+  const clock = el("span", { class: "clock" });
+  const button = el("button", { type: "button", class: "play", on: { click: () => (playing ? pause() : play()) } });
+  const events = r.events.map((e, i) => ({ ...e, i })).sort((a, b) => a.at - b.at);
+  const items = events.map((e) => el("li", null, el("button", { type: "button", on: { click: () => (pause(), moveTo(e.at)) } },
+    num(`${path}.events.${e.i}.at`, "moment"), el("span", null, eventText(e, `${path}.events.${e.i}`)))));
+  onTime.push((t) => {
+    slider.value = t;
+    slider.style.setProperty("--share", `${(100 * t) / r.seconds}%`);
+    slider.setAttribute("aria-valuetext", SHOW.moment(t));
+    clock.replaceChildren(...say("now", { t: live(SHOW.moment(t)), end: num(`${path}.seconds`, "moment") }));
+    items.forEach((li, i) => li.classList.toggle("past", events[i].at <= t));
+  });
+  showPlaying = () => {
+    button.replaceChildren(svg("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" }, svg("path", { d: playing ? "M6 4h3v12H6zM11 4h3v12h-3z" : "M6 3.500 16 10 6 16.500z" })), el("span", { class: "sr" }, say(playing ? "pause" : "play")));
+  };
+  showPlaying();
+  return card(
+    el("div", { class: "time" }, button,
+      el("div", { class: "track" }, slider, events.map((e) => el("i", { class: "mark", style: { left: `${(100 * e.at) / r.seconds}%` } }))), clock),
+    el("div", { class: "events" },
+      el("h3", null, say("happens")),
+      el("p", { class: "muted" }, r.ambient_c != null && say("room_at", { ambient: num(`${path}.ambient_c`, "celsius") }), " ", !events.length && say("happens_nothing")),
+      events.length > 0 && el("ol", null, items)));
+}
+
+function eventText(e, path) {
+  const part = e.part == null ? null : partName(e.part);
+  const over = e.over > 0 ? "_over" : "";
+  const values = { part, what: e.stimulus && raw(`${path}.stimulus`), over: over && num(`${path}.over`, "seconds") };
+  const to = () => el("span", null, " ", e.device != null && run().devices.length > 1 && say("to_device", { n: live(plain(e.device + 1)) }));
+  if (e.do === "ambient") return [say(`event_ambient${over}`, { ...values, value: num(`${path}.celsius`, "celsius") }), to()];
+  if (e.do === "send") return [say("event_send", { ...values, text: quote(`${path}.text`) }), to()];
+  values.value = num(`${path}.value`, "quantity", e.unit);
+  if (e.do === "set") return [say(`event_set${over}`, values), to()];
+  values.hold = num(`${path}.hold`, "seconds");
+  return [say(e.stimulus === "pressed" && e.value === 1 ? "event_press" : "event_pulse", values), to()];
+}
+
+/** The pictures of a display, each as its bytes. */
+const pictures = once((film) => {
+  const all = unpack(film.data);
+  const size = all.length / film.at.length;
+  // Each is stored as the difference to the one before.
+  for (let i = size; i < all.length; i++) all[i] ^= all[i - size];
+  return film.at.map((_, k) => all.subarray(k * size, (k + 1) * size));
+});
+
+/** Colour of displays that know only one. */
+const PALE = [214, 238, 255];
+
+/** What a display shows at a moment, drawn into a canvas of its own size. */
+function showFilm(film, t, canvas) {
+  const k = Math.max(after(film.at, t) - 1, 0);
+  if (canvas.dataset.shot === String(k)) return false;
+  canvas.dataset.shot = k;
+  const pixels = pictures(film)[k];
+  const c = canvas.getContext("2d");
+  const image = c.createImageData(film.width, film.height);
+  for (let i = 0; i < film.width * film.height; i++) {
+    const v = film.bits === 1 ? ((pixels[i >> 3] >> (7 - (i & 7))) & 1) * 255 : pixels[i];
+    for (let j = 0; j < 3; j++) image.data[4 * i + j] = film.bits === 24 ? pixels[3 * i + j] : (v * PALE[j]) / 255;
+    image.data[4 * i + 3] = 255;
+  }
+  c.putImageData(image, 0, 0);
+  return true;
+}
+
+const filmCanvas = (film) => el("canvas", { width: film.width, height: film.height, role: "img", "aria-label": words("display") });
+
+function displayCard() {
+  const { films, lights } = deviceRun();
+  const path = devicePath();
+  const shows = films.map((film) => filmCanvas(film));
+  const lamps = lights.map((l) => el("i", { class: "lamp" }));
+  onTime.push((t) => {
+    films.forEach((film, i) => showFilm(film, t, shows[i]));
+    lights.forEach((l, i) => lamps[i].style.setProperty("--light", colourAt(l, t)));
+  });
+  const display = DATA.parts.some((p) => p.class === "display");
+  return card(
+    el("h3", null, say("display")),
+    films.map((film, i) => el("figure", null, el("div", { class: "screen", style: { "--wide": film.width, "--high": film.height } }, shows[i]),
+      film.every > 1 && el("figcaption", { class: "muted small" }, say("every_shown", { n: num(`${path}.films.${i}.every`, "count") })))),
+    !films.length && el("p", { class: "muted" }, say(display ? "display_dark" : "display_none")),
+    lights.length > 0 && el("h3", null, say("lights")),
+    lights.length > 0 && el("ul", { class: "lamps" }, lights.map((l, i) => el("li", null, lamps[i], partName(l.part), l.derived && el("span", { class: "muted small" }, " ", say("light_derived"))))));
+}
+
+const colourAt = (light, t) => light.colours[Math.max(after(light.at, t) - 1, 0)];
+
+function consoleCard() {
+  const { consoles, log } = deviceRun();
+  const path = devicePath();
+  const texts = consoles.map((c, i) => {
+    const lines = c.text.split("\n");
+    const box = el("pre", { tabindex: 0, "data-lines": `${path}.consoles.${i}.text` });
+    onTime.push((t) => {
+      const n = c.at ? after(c.at, t) : lines.length;
+      if (box.dataset.shown === String(n)) return;
+      box.dataset.shown = n;
+      const text = visible(lines.slice(0, n).map((l) => l.replace(/\r$/, "")).join("\n"));
+      box.replaceChildren(text || el("span", { class: "muted" }, say("says_silent")));
+      box.scrollTop = box.scrollHeight;
+    });
+    return [consoles.length > 1 && el("p", { class: "muted" }, raw(`${path}.consoles.${i}.part`)), box, !c.at && el("p", { class: "muted small" }, say("says_whole"))];
+  });
+  const faults = log.map((l, i) => ({ ...l, i })).filter((l) => l.fault);
+  return card(el("h3", null, say("says")), el("p", { class: "muted small" }, say(consoles.length ? "says_note" : "says_none")), texts,
+    faults.length > 0 && [el("h3", null, say("faults")), el("ul", { class: "findings" }, faults.map((l) => el("li", null, icon("bad"),
+      el("p", null, num(`${path}.log.${l.i}.at`, "moment"), " ", raw(`${path}.log.${l.i}.part`, { class: "name" }), " ", raw(`${path}.log.${l.i}.text`)))))]);
+}
+
+function promisesCard() {
+  const r = run();
+  const path = runPath();
+  const items = r.promises.map((p, i) => ({ ...p, i })).filter((p) => p.device === state.device || r.devices.length === 1 || true);
+  const rows = items.map((p) => {
+    const mark = el("span", { class: "mark" });
+    const result = el("span", { class: "muted small" });
+    onTime.push((t) => {
+      const open = t < decided(p);
+      const now = open ? "open" : p.passed ? "good" : "bad";
+      if (mark.dataset.now === now) return;
+      mark.dataset.now = now;
+      mark.replaceChildren(icon(now), el("span", { class: "sr" }, say(open ? "open" : p.passed ? "kept" : "broken")));
+      result.replaceChildren(...(open ? say("open") : [say(p.passed ? "kept" : "broken"), p.measured && [lang === "zh" ? "，" : ", ", say("measured", { value: raw(`${path}.promises.${p.i}.measured`) })]].flat(Infinity)));
+    });
+    return el("li", null, mark, el("div", null,
+      el("p", null, promiseText(p, `${path}.promises.${p.i}`), r.devices.length > 1 && [" ", say("promise_on", { n: live(plain(p.device + 1)) })]), result));
+  });
+  return card(el("h3", null, say("promises_title")),
+    rows.length ? el("ul", { class: "promises" }, rows) : el("p", { class: "muted" }, say("promises_none")),
+    rows.length > 0 && fold("source", say("as_written"), el("ul", { class: "source" }, items.map((p) => el("li", null, raw(`${path}.promises.${p.i}.text`))))));
+}
+
+function promiseText(p, path) {
+  const w = p.what;
+  if (!w) return raw(`${path}.text`);
+  const parts = {
+    part: w.part != null && partName(w.part), net: w.net != null && netName(w.net), text: w.text != null && quote(`${path}.what.text`),
+    by: w.by != null && num(`${path}.what.by`, "seconds"), from: w.from != null && num(`${path}.what.from`, "seconds"), to: w.to != null && num(`${path}.what.to`, "seconds"),
+    range: w.range && el("span", null, within(`${path}.what.range`, { volts: "volts", amps: "amps", frequency: "hertz" }[w.kind] ?? "count")),
+  };
+  return say(`promise_${w.kind}${w.kind === "lit" && w.by != null ? "_by" : ""}`, parts);
+}
+
+function energyCard() {
+  const { firmware } = deviceRun();
+  const path = devicePath();
+  return card(el("h3", null, say("draws")),
+    el("p", null, say("draws_note", { avg: num(`${path}.supply.avg_amps`, "amps"), peak: num(`${path}.supply.peak_amps`, "amps") })),
+    meter(deviceRun().supply.avg_amps, DATA.facts.supply?.limit_amps),
+    DATA.facts.supply?.limit_amps != null && el("p", { class: "muted small" }, limit("facts.supply.limit_amps", "amps")),
+    firmware && [el("h3", null, say("program")), el("p", null, say("program_note", {
+      busy: el("span", { class: "n", "data-from": `${path}.firmware.busy`, "data-scale": 100 }, SHOW.percent(100 * firmware.busy)),
+      flash: num(`${path}.firmware.flash_bytes`, "bytes"), flash_total: num(`${path}.firmware.flash_total`, "bytes"),
+      ram: num(`${path}.firmware.ram_bytes`, "bytes"), ram_total: num(`${path}.firmware.ram_total`, "bytes"),
+    }))]);
+}
+
+/** Shows everything as it was at a moment of the run. */
+function moveTo(t) {
+  if (!DATA.runs.length) return;
+  state.time = t;
+  for (const f of onTime) f(t);
+  if (!stage) return;
+  const { films, lights } = deviceRun();
+  const key = [state.run, state.device, ...films.map((f) => after(f.at, t)), ...lights.map((l) => colourAt(l, t))].join();
+  if (stage.shown === key) return;
+  stage.shown = key;
+  const shots = new Map(films.map((film) => {
+    const canvas = filmCanvas(film);
+    showFilm(film, t, canvas);
+    return [film.part, canvas];
+  }));
+  stage.moment(shots, new Map(lights.map((l) => [l.part, colourAt(l, t)])));
+}
+
+let playing = 0;
+let showPlaying = () => {};
+
+function play() {
+  const end = run().seconds;
+  const from = state.time >= end ? 0 : state.time;
+  const begin = performance.now();
+  const step = () => {
+    const t = Math.min(from + (performance.now() - begin) / 1000, end);
+    moveTo(t);
+    playing = t < end ? requestAnimationFrame(step) : 0;
+    if (!playing) showPlaying();
+  };
+  playing = requestAnimationFrame(step);
+  showPlaying();
+}
+
+function pause() {
+  if (!playing) return;
+  cancelAnimationFrame(playing);
+  playing = 0;
+  showPlaying();
+}
+
+// ---------------------------------------------------------------------------
+// Signals
+
+/** Wires that are shown until somebody chooses others. */
+const TELLING = 6;
+
+function signalsSection() {
+  const recorded = DATA.runs.length ? deviceRun().waves : [];
+  if (!recorded.length) return section("signals", "signals_title", null, empty("signals_none"));
+  const r = run();
+  const wires = DATA.signals.wires.filter((w) => recorded.some((x) => x.net === w.net));
+  // The most telling of each kind first.
+  const kinds = new Set();
+  const first = wires.filter((w) => !kinds.has(w.role) && kinds.add(w.role)).concat(wires).map((w) => w.net);
+  state.nets ??= new Set(first.slice(0, TELLING));
+  const waves = new Waves();
+  const wire = (w) => [netName(w.net), " ", el("span", { class: "muted" }, say(`role_${w.role}`))];
+  const show = () => {
+    const chosen = wires.filter((w) => state.nets.has(w.net));
+    const marks = r.events.filter((e) => e.device == null || e.device === state.device).map((e) => e.at);
+    waves.set(chosen.map((w) => ({ wave: recorded.find((x) => x.net === w.net), name: el("span", null, wire(w)) })), r.seconds, marks);
+    none.hidden = chosen.length > 0;
+  };
+  const none = el("p", { class: "muted", hidden: true }, say("waves_none"));
+  const chips = el("div", { class: "chips", role: "group", "aria-label": words("wires") }, wires.map((w) => el("button", {
+    type: "button", "aria-pressed": String(state.nets.has(w.net)),
+    on: {
+      click: (e) => {
+        const on = !state.nets.has(w.net);
+        state.nets[on ? "add" : "delete"](w.net);
+        e.currentTarget.setAttribute("aria-pressed", String(on));
+        show();
+      },
+    },
+  }, wire(w))));
+  const { looks } = deviceRun();
+  const look = el("select", { "aria-label": words("jump"), on: { change: (e) => {
+    if (e.target.value === "") return;
+    const l = looks[Number(e.target.value)];
+    waves.look(l.from, l.to);
+  } } }, el("option", { value: "" }, "\u2026"), looks.map((l, i) => el("option", { value: i, "data-live": "" }, words(`look_${l.what}`, { name: visible(l.name), at: SHOW.moment(l.at) }))));
+  waves.changed = () => (state.view = waves.view);
+  waves.view = state.view ?? [0, r.seconds];
+  const button = (key, sign, act) => el("button", { type: "button", "aria-label": words(key), title: words(key), on: { click: act } }, svg("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" }, svg("path", { d: sign })));
+  const node = section("signals", "signals_title", say("signals_intro"),
+    card(chips,
+      el("div", { class: "bar" },
+        el("label", { class: "find" }, el("span", null, say("jump")), look),
+        el("div", { class: "tools flat-tools" },
+          button("zoom_in", "M10 4v12M4 10h12", () => waves.zoom(0.5)),
+          button("zoom_out", "M4 10h12", () => waves.zoom(2)),
+          el("button", { type: "button", class: "text", on: { click: () => waves.look(0, r.seconds) } }, say("whole_run")))),
+      waves.node, none,
+      el("p", { class: "muted small" }, say("waves_hint"), recorded.some((w) => w.hull) && [" ", say("waves_hull")])),
+    eyesView(), edgesView());
+  show();
+  repaint.push(() => waves.draw());
+  return node;
+}
+
+function eyesView() {
+  const { eyes, wires } = DATA.signals;
+  if (!eyes.length) return null;
+  return [
+    el("h3", null, say("eye_title")), el("p", { class: "intro" }, say("eye_intro")),
+    el("div", { class: "eyes" }, eyes.map((e, i) => {
+      const path = `signals.eyes.${i}`;
+      const role = wires.find((w) => w.net === e.net)?.role;
+      return el("figure", { class: "card" }, el("figcaption", null, netName(e.net), " ", el("span", { class: "muted" }, role && say(`role_${role}`))), eyePicture(e, path),
+        el("p", { class: "muted small" },
+          say(e.drawn < e.edges ? "eye_note_some" : "eye_note", { n: num(`${path}.edges`, "count"), drawn: num(`${path}.drawn`, "count") }), lang === "zh" ? "，" : ", ",
+          say("eye_bit", { bit: num(`${path}.bit_seconds`, "seconds") })));
+    }))];
+}
+
+function edgesView() {
+  if (!DATA.edges.length) return null;
+  const margin = (path) => [num(path, "volts"), at(path) <= 0 && icon("bad")];
+  const time = (path, most) => [num(path, "seconds"), most != null && at(path) > most && icon("bad")];
+  return [
+    el("h3", null, say("edges_title")), el("p", { class: "intro" }, say("edges_intro")),
+    card(table([["signal"], ["rise", "r"], ["fall", "r"], ["allowed", "r"], ["reserve_high", "r"], ["reserve_low", "r"]], DATA.edges.map((e, i) => [
+      netName(e.net), time(`edges.${i}.rise_seconds`, e.limit_seconds), time(`edges.${i}.fall_seconds`, e.limit_seconds),
+      e.limit_seconds == null ? el("span", { class: "muted" }, say("none_stated")) : num(`edges.${i}.limit_seconds`, "seconds"),
+      margin(`edges.${i}.high_margin_volts`), margin(`edges.${i}.low_margin_volts`),
+    ])))];
+}
+
+// ---------------------------------------------------------------------------
+// Heat, supplies, emissions
+
+const estimate = () => el("span", { class: "badge" }, say("estimate"));
+
+function physicsSection() {
+  const { heat, rails, emissions } = DATA;
+  if (!heat && !rails.length && !emissions.length) return section("physics", "physics_title", null, empty("physics_none"));
+  return section("physics", "physics_title", null, heatView(), railsView(), emissionsView());
+}
+
+function heatView() {
+  const { heat, parts } = DATA;
+  if (!heat) return null;
+  const row = (id) => {
+    const h = parts[id].heat;
+    const path = `parts.${id}.heat`;
+    return [
+      [partName(id), " ", el("span", { class: "muted" }, say(`class_${parts[id].class}`))], num(`${path}.watts`, "watts"), num(`${path}.chip_c`, "celsius"),
+      h.limit_c == null ? el("span", { class: "muted" }, say("none_stated")) : num(`${path}.limit_c`, "celsius"),
+      [meter(h.chip_c, h.limit_c, heat.ambient_c), h.limit_c != null && h.chip_c > h.limit_c && icon("bad")],
+    ];
+  };
+  const heads = [["part"], ["makes", "r"], ["chip", "r"], ["limit_head", "r"], ["of_limit", "bar-cell"]];
+  const [few, rest] = [heat.parts.slice(0, 6), heat.parts.slice(6)];
+  const over = heat.limit_c != null && heat.board_c > heat.limit_c;
+  return [
+    el("h3", null, say("heat_title"), " ", estimate()),
+    el("p", { class: "intro" }, say("heat_intro", { ambient: num("heat.ambient_c", "celsius"), inside: num("heat.inside_c", "celsius") })),
+    card(
+      el("p", null, say("heat_board"), ": ", el("strong", null, num("heat.board_c", "celsius")), over && icon("bad"), " ", el("span", { class: over ? "bad" : "muted" }, "(", limit("heat.limit_c", "celsius"), ")"), " ",
+        stage && el("button", { type: "button", class: "link", on: { click: () => (showHeat(true), document.getElementById("device").scrollIntoView()) } }, say("show_on_device"))),
+      few.length ? table(heads, few.map(row)) : el("p", { class: "muted" }, say("heat_none")),
+      rest.length > 0 && fold("heat", [say("heat_parts"), " +", live(plain(rest.length))], table(heads, rest.map(row)))),
+  ];
+}
+
+function railsView() {
+  const { rails } = DATA;
+  return [
+    el("h3", null, say("rails_title"), " ", estimate()), el("p", { class: "intro" }, say(rails.length ? "rails_intro" : "rails_none")),
+    rails.length > 0 && card(table([["supply_line"], ["carries", "r"], ["loses", "r"], ["at_pin"], ["reserve", "r"], ["of_limit", "bar-cell"]], rails.map((r, i) => [
+      netName(r.net), num(`rails.${i}.amps`, "amps"), [num(`rails.${i}.worst_volts`, "volts"), r.spare_volts != null && r.worst_volts > r.spare_volts && icon("bad")], raw(`rails.${i}.pin`),
+      r.spare_volts == null ? el("span", { class: "muted" }, say("none_stated")) : num(`rails.${i}.spare_volts`, "volts"), meter(r.worst_volts, r.spare_volts),
+    ])))];
+}
+
+function emissionsView() {
+  const { emissions } = DATA;
+  return [
+    el("h3", null, say("emissions_title"), " ", estimate()), el("p", { class: "intro" }, say(emissions.length ? "emissions_intro" : "emissions_none")),
+    emissions.length > 0 && card(table([["signal"], ["frequency", "r"], ["level", "r"], ["limit_head", "r"], ["of_limit", "bar-cell"]], emissions.map((e, i) => [
+      netName(e.net), num(`emissions.${i}.hertz`, "hertz"), [num(`emissions.${i}.dbuv_per_m`, "decibel"), e.dbuv_per_m > e.limit_dbuv_per_m && icon("bad")],
+      num(`emissions.${i}.limit_dbuv_per_m`, "decibel"), meter(e.dbuv_per_m, e.limit_dbuv_per_m),
+    ])))];
+}
+
+// ---------------------------------------------------------------------------
+// Attacks
+
+const VERDICT_ICONS = { unharmed: "good", recovered: "good", stuck: "warning", damaged: "bad" };
+
+/** What the name of a kind of attack speaks of. */
+const KINDS = [
+  [/esd|spark|discharge/, "esd"], [/revers/, "reverse"], [/short/, "short"], [/over.?volt|surge/, "overvoltage"], [/ripple/, "ripple"],
+  [/sag|brown|dip/, "sag"], [/power|loss/, "power"], [/temperature|heat|cold/, "temperature"], [/bus|i2c|stuck/, "bus"], [/noise|glitch|disturb/, "noise"],
+  [/plug|cable|miswir|swap|connector/, "plug"], [/toleran|spread|value|corner/, "tolerance"],
+];
+
+function attacksSection() {
+  const { attacks } = DATA;
+  if (!attacks.length) return section("attacks", "attacks_title", null, empty("attacks_none"));
+  const verdict = (v, ok = true) => el("span", { class: "result" }, icon(ok ? VERDICT_ICONS[v] : v === "damaged" ? "bad" : "warning"), say(`verdict_${v}`));
+  const kinds = attacks.map((k, i) => {
+    const path = `attacks.${i}`;
+    const known = KINDS.find(([pattern]) => pattern.test(k.name))?.[1];
+    const all = k.survived.good === k.survived.all;
+    if (!all) state.open.add(path);
+    return fold(path, el("span", { class: "kind" },
+      el("span", { class: "title" }, el("strong", null, known ? say(`kind_${known}`) : raw(`${path}.name`)), known && el("span", { class: "muted small" }, raw(`${path}.name`))),
+      el("span", { class: "cell" }, el("span", { class: "muted small" }, say("survived")), el("span", null, icon(all ? "good" : "bad"), share(`${path}.survived`))),
+      el("span", { class: "cell" }, el("span", { class: "muted small" }, say("worst")), verdict(k.worst, all)),
+      el("span", { class: "cell" }, el("span", { class: "muted small" }, say("tolerated")), el("span", null, say(`verdict_${k.tolerated}`)))),
+    el("ul", { class: "attacks" }, k.attacks.map((a, j) => {
+      const at_ = `${path}.attacks.${j}`;
+      return el("li", null,
+        el("p", null, raw(`${at_}.name`), " ", verdict(a.verdict, k.attacks[j].verdict === "unharmed" || !worse(a.verdict, a.tolerated))),
+        a.findings.length > 0 && findings(`${at_}.findings`),
+        (a.findings.length > 0 || worse(a.verdict, a.tolerated)) && el("p", { class: "muted small" }, say("repeat"), " ", raw(`${at_}.reproduce`, { class: "name" })));
+    })));
+  });
+  return section("attacks", "attacks_title", say("attacks_intro", { n: num("facts.attacks.all", "count"), kinds: el("span", { class: "n", "data-count": "attacks" }, plain(attacks.length)) }),
+    el("dl", { class: "meanings" }, ["unharmed", "recovered", "stuck", "damaged"].map((v) => el("div", null, el("dt", null, icon(VERDICT_ICONS[v]), say(`verdict_${v}`)), el("dd", null, say(`verdict_${v}_means`))))),
+    el("div", { class: "card kinds" }, kinds));
+}
+
+const worse = (a, b) => ["unharmed", "recovered", "stuck", "damaged"].indexOf(a) > ["unharmed", "recovered", "stuck", "damaged"].indexOf(b);
+
+// ---------------------------------------------------------------------------
+// Cost
+
+function costSection() {
+  const { cost, parts } = DATA;
+  if (!cost) return section("cost", "cost_title", null, empty("cost_none"));
+  const over = cost.limit_usd != null && cost.each_usd > cost.limit_usd;
+  const most = Math.max(...cost.items.map((x) => x.usd), 1e-9);
+  const item = (x, i) => el("li", null,
+    el("span", { class: "label" }, x.what === null ? say("cost_parts") : raw(`cost.items.${i}.what`)),
+    el("span", { class: "bar-track" }, el("i", { style: { width: `${(100 * x.usd) / most}%` } })),
+    el("span", { class: "value" }, num(`cost.items.${i}.usd`, "usd")),
+    el("span", { class: "muted share" }, num(`cost.items.${i}.percent`, "percent")),
+    x.basis && el("span", { class: "muted small basis" }, raw(`cost.items.${i}.basis`)));
+  const line = (l, i) => {
+    const path = `cost.lines.${i}`;
+    return { cells: [
+      l.refdes.map((_, k) => [k ? ", " : "", raw(`${path}.refdes.${k}`)]),
+      [raw(`${path}.description`), l.text && [" ", el("strong", null, raw(`${path}.text`))], l.source.by_hand && el("span", { class: "badge" }, say("hand_mark"))],
+      [raw(`${path}.source.maker`), " ", raw(`${path}.source.mpn`)],
+      l.source.lcsc ? raw(`${path}.source.lcsc`) : "\u2013",
+      num(`${path}.count`, "count"), num(`${path}.buy`, "count"),
+      l.unit_usd == null ? el("span", { class: "bad" }, say("unknown_price")) : num(`${path}.unit_usd`, "usd"),
+      l.each_usd == null ? "\u2013" : num(`${path}.each_usd`, "usd"),
+    ] };
+  };
+  return section("cost", "cost_title", many("cost_intro", cost.quantity, { n: num("cost.quantity", "count") }),
+    card(
+      el("p", { class: "sum" }, el("strong", { class: "big" }, num("cost.each_usd", "usd")), over && icon("bad"), " ", el("span", { class: over ? "bad" : "muted" }, limit("cost.limit_usd", "usd"), over && [lang === "zh" ? "，" : ", ", say("over")])),
+      el("ul", { class: "bars" }, cost.items.map(item)),
+      el("p", { class: "muted small" }, say("cost_not"), " ", cost.as_of && say("as_of", { day: num("cost.as_of", "day") }))),
+    el("h3", null, say("bom_title")),
+    card(table([["bom_places"], ["bom_what"], ["bom_number"], ["bom_supplier"], ["bom_count", "r"], ["bom_buy", "r"], ["bom_unit", "r"], ["bom_line", "r"]], cost.lines.map(line), { class: "stack bom" })));
+}
+
+// ---------------------------------------------------------------------------
+// Factory test
+
+function testSection() {
+  const { test } = DATA;
+  if (!test) return section("test", "test_title", null, empty("test_none"));
+  const step = (s, i) => {
+    const path = `test.steps.${i}`;
+    const range = (how) => el("span", null, within2(path, how));
+    const parts = {
+      measure_ohms: () => ({ from: netName(s.from), to: netName(s.to), range: range("ohms") }),
+      power: () => ({ net: netName(s.net), volts: num(`${path}.volts`, "volts"), amps: num(`${path}.limit_amps`, "amps") }),
+      measure_volts: () => ({ net: netName(s.net), range: range("volts") }),
+      measure_supply_amps: () => ({ range: range("amps") }),
+      flash: () => ({ image: raw(`${path}.image`, { class: "name" }) }),
+      expect: () => ({ text: quote(`${path}.text`), seconds: num(`${path}.within_seconds`, "seconds") }),
+      send: () => ({ text: quote(`${path}.text`) }),
+      operator: () => ({ prompt: raw(`${path}.prompt`) }),
+    }[s.do]();
+    return el("li", null, el("p", null, say(`step_${s.do}`, parts)),
+      s.finds > 0 && el("p", { class: "muted small" }, many("step_finds", s.finds, { n: num(`${path}.finds`, "count") })));
+  };
+  const kind = (f, i) => el("li", null,
+    el("span", { class: "label" }, say(`fault_${f.kind}`)),
+    el("span", { class: "bar-track whole" }, el("i", { style: { width: `${f.percent}%` } })),
+    el("span", { class: "value" }, share(`test.faults.${i}`)));
+  const missed = (m, i) => el("li", null, say(`fault_${m.kind}`), ": ", m.and
+    ? say("missed_and", { a: raw(`test.missed.${i}.at`, { class: "name" }), b: raw(`test.missed.${i}.and`, { class: "name" }) })
+    : raw(`test.missed.${i}.at`, { class: "name" }));
+  return section("test", "test_title", say("test_intro", { n: num("test.contacts", "count") }),
+    card(el("ol", { class: "steps" }, test.steps.map(step))),
+    test.faults.length > 0 && [
+      el("h3", null, say("found_title")), el("p", { class: "intro" }, say("found_intro")),
+      card(el("ul", { class: "bars found" }, test.faults.map(kind)),
+        el("h3", null, say("missed_title")),
+        test.missed.length ? missedList(test.missed.map(missed)) : el("p", { class: "muted" }, say("missed_none")))]);
+}
+
+/** `min` and `max` of a step, which are not in a range of their own. */
+function within2(path, how) {
+  const { min, max } = at(path);
+  const key = min == null ? (max == null ? "any" : "at_most") : max == null ? "at_least" : "between";
+  return say(key, { min: num(`${path}.min`, how), max: num(`${path}.max`, how) });
+}
+
+const FEW = 8;
+
+function missedList(items) {
+  const [few, rest] = [items.slice(0, FEW), items.slice(FEW)];
+  return [el("ul", { class: "missed" }, few), rest.length > 0 && fold("missed", ["+", live(plain(rest.length))], el("ul", { class: "missed" }, rest))];
+}
+
+// ---------------------------------------------------------------------------
+// Not verified
+
+function gapsSection() {
+  const item = (g, i) => {
+    const path = `gaps.${i}`;
+    const n = g.count != null && num(`${path}.count`, "count");
+    const what = g.gap === "stage" ? say("gap_stage", { stage: el("span", null, say(`stage_${g.stage}`)) }) : say(`gap_${g.gap}`);
+    const text = g.gap === "prices" ? (g.as_of ? say("gap_prices_do", { day: num(`${path}.as_of`, "day") }) : say("gap_prices_undated")) : many(`gap_${g.gap}_do`, g.count, { n });
+    return el("li", null, el("strong", null, what), el("p", null, text));
+  };
+  return section("gaps", "gaps_title", say("gaps_intro"), el("ul", { class: "gaps" }, DATA.gaps.map(item)));
+}
