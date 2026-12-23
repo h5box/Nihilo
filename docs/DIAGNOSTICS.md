@@ -289,7 +289,13 @@ Change the address if a part offers that, use another bus, or another part.
 
 Without pull-ups an I2C bus never goes high. Too large ones make the edges too slow,
 too small ones overload the pins. `data` holds the permitted window. Modules often
-bring their own pull-ups; several in parallel may be too strong.
+bring their own pull-ups; several in parallel may be too strong. Fitting ones are added
+to a bus, `mcu.i2c(bus) -- env.i2c`, but not where pins are wired one by one.
+
+### C014 - The two wires of an I2C bus are swapped
+
+One wire connects the data line of one part with the clock of another. Neither hears the
+other. Whole interfaces cannot be mixed up: `mcu.i2c(bus) -- env.i2c`.
 
 ## Static laws: load
 

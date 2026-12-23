@@ -151,9 +151,26 @@ fn i2c() {
     // Four pull-ups in parallel ask too much of the drivers.
     let strong: String = (0..4).map(|i| format!("V3 -- r{i}: Res(1k) -- mcu.i2c(bus).sda\n")).collect();
     assert_eq!(quiet(with(&format!("{bus}{strong}"))), ["C013"]);
+    let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{bus}{strong}\n}}"));
+    let window = &found.0.iter().find(|d| d.code == "C013").unwrap().data;
+    assert!(window["ohms"].as_f64() < window["low"].as_f64() && window["low"].as_f64() < window["high"].as_f64(), "{window}");
     // Pulled up to 5 V, the 3.3 V side is overdriven.
     let five = "VIN -- p: Res(2.2k) -- mcu.i2c(bus).sda\nVIN -- q: Res(2.2k) -- mcu.i2c(bus).scl\n";
     assert_eq!(quiet(with(&format!("{bus}{five}"))), ["C010"]);
+}
+
+#[test]
+fn i2c_wire_by_wire() {
+    let parts = "mcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- GND\nm: Meter\nm.VCC -- V3\nm.GND -- GND\n";
+    let found = |wires: &str| {
+        let all = severity(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{parts}{wires}\n}}"));
+        all.into_iter().filter(|c| !c.starts_with("C041") && !c.starts_with("C050")).collect::<Vec<_>>()
+    };
+    assert_eq!(found("mcu.i2c(bus).sda -- m.SDA\nmcu.i2c(bus).scl -- m.SCL"), [""; 0]);
+    assert_eq!(found("mcu.i2c(bus).sda -- m.SCL\nmcu.i2c(bus).scl -- m.SDA"), ["C014", "C014"]);
+    // Pull-ups are added to a bus, and to pins with a name there is none.
+    assert_eq!(found("mcu.P0 -- m.SDA\nmcu.P1 -- m.SCL"), ["C013?", "C013?"]);
+    assert_eq!(found("mcu.P0 -- m.SDA\nmcu.P1 -- m.SCL\nV3 -- a: Res(2.2k) -- m.SDA\nV3 -- b: Res(2.2k) -- m.SCL"), [""; 0]);
 }
 
 #[test]

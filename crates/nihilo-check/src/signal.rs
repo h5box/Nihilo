@@ -4,6 +4,7 @@
 use crate::facts::{Facts, Role};
 use nihilo_ir::bus::i2c_pullup_window;
 use nihilo_ir::*;
+use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Sag of a loaded CMOS output below its supply.
@@ -15,6 +16,8 @@ pub fn check(f: &Facts, out: &mut Diags) {
         if f.d.nets[net].kind == NetKind::Signal {
             levels(f, net, out);
             floating(f, net, out);
+            crossed(f, net, out);
+            unpulled(f, net, out);
         }
     }
     for b in &f.d.buses {
@@ -135,6 +138,68 @@ fn floating(f: &Facts, net: NetId, out: &mut Diags) {
     );
 }
 
+/// `sda` or `scl`, when a pin serves an I2C bus by its function or by the port it
+/// belongs to.
+fn i2c_role(d: &Design, r: PinRef) -> Option<&str> {
+    let functions = d.functions.iter().filter(|x| x.part == r.part && x.interface == Interface::I2c).flat_map(|x| &x.pins);
+    let ports = d.def(r.part).ports.iter().filter(|p| p.interface == Interface::I2c).flat_map(|p| &p.roles);
+    functions.chain(ports).find(|(_, pin)| *pin == r.pin).map(|(role, _)| role.as_str())
+}
+
+fn crossed(f: &Facts, net: NetId, out: &mut Diags) {
+    let end = |role: &str| f.d.pins_on(net).map(|(r, _)| r).find(|r| i2c_role(f.d, *r) == Some(role));
+    let (Some(data), Some(clock)) = (end("sda"), end("scl")) else { return };
+    let part = if f.d.mcu() == Some(clock.part) { data.part } else { clock.part };
+    let (data, clock) = (f.d.pin_path(data), f.d.pin_path(clock));
+    out.push(
+        f.about(Diag::error("C014", format!("{data} is the data line of I2C and {clock} the clock, but one wire connects them")), part)
+            .about(data)
+            .about(clock)
+            .help("swap the two wires of one of these parts"),
+    );
+}
+
+/// Inference sizes the pull-ups of a bus. Where pins are wired one by one, it does
+/// not see any.
+fn unpulled(f: &Facts, net: NetId, out: &mut Diags) {
+    let Some(mcu) = f.d.mcu() else { return };
+    let by_name = f.d.pins_on(net).any(|(r, _)| r.part == mcu && f.role(r) == Role::Free);
+    let mut others = f.d.pins_on(net).map(|(r, _)| r).filter(|r| r.part != mcu && !f.d.def(r.part).is_virtual());
+    let Some(target) = others.find(|r| by_name && i2c_role(f.d, *r).is_some()) else { return };
+    if pull_ups(f, net).0 > 0.0 {
+        return;
+    }
+    let port = f.d.def(target.part).ports.iter().find(|p| p.interface == Interface::I2c).map_or("i2c", |p| &p.name);
+    out.push(
+        f.about(Diag::warning("C013", format!("{} has no pull-up; I2C cannot work without one", f.d.nets[net].name)), target.part)
+            .about(&f.d.nets[net].name)
+            .help(format!("write `{}.i2c(bus) -- {}.{port}`, and fitting ones are added", f.path(mcu), f.path(target.part))),
+    );
+}
+
+/// What pulls a wire up to a supply, in siemens, and the highest voltage it pulls to.
+fn pull_ups(f: &Facts, net: NetId) -> (f64, f64) {
+    let mut siemens = 0.0;
+    let mut volts = 0.0f64;
+    for (_, ohms, to) in f.resistors(net) {
+        if f.d.nets[to].kind == NetKind::Power {
+            siemens += 1.0 / ohms;
+            volts = volts.max(f.d.nets[to].volts.unwrap_or(0.0));
+        }
+    }
+    for (r, _) in f.d.pins_on(net) {
+        for port in &f.d.def(r.part).ports {
+            if let Some(ohms) = port.pullup_ohms
+                && port.roles.iter().any(|(_, p)| *p == r.pin)
+            {
+                siemens += 1.0 / ohms;
+                volts = volts.max(f.d.supply_net(r).and_then(|n| f.d.nets[n].volts).unwrap_or(0.0));
+            }
+        }
+    }
+    (siemens, volts)
+}
+
 fn i2c(f: &Facts, b: &Bus, hertz: f64, out: &mut Diags) {
     let mut taken: BTreeMap<u8, PartId> = BTreeMap::new();
     for (part, port) in &b.members {
@@ -152,24 +217,7 @@ fn i2c(f: &Facts, b: &Bus, hertz: f64, out: &mut Diags) {
     }
     for (role, net) in &b.nets {
         let name = &f.d.nets[*net].name;
-        let mut siemens = 0.0;
-        let mut volts = 0.0f64;
-        for (_, ohms, to) in f.resistors(*net) {
-            if f.d.nets[to].kind == NetKind::Power {
-                siemens += 1.0 / ohms;
-                volts = volts.max(f.d.nets[to].volts.unwrap_or(0.0));
-            }
-        }
-        for (r, _) in f.d.pins_on(*net) {
-            for port in &f.d.def(r.part).ports {
-                if let Some(ohms) = port.pullup_ohms
-                    && port.roles.iter().any(|(_, p)| *p == r.pin)
-                {
-                    siemens += 1.0 / ohms;
-                    volts = volts.max(f.d.supply_net(r).and_then(|n| f.d.nets[n].volts).unwrap_or(0.0));
-                }
-            }
-        }
+        let (siemens, volts) = pull_ups(f, *net);
         if siemens == 0.0 {
             out.push(
                 Diag::error("C013", format!("{name} has no pull-up; the bus {} can never go high", b.name))
@@ -197,7 +245,8 @@ fn i2c(f: &Facts, b: &Bus, hertz: f64, out: &mut Diags) {
                     ),
                 )
                 .at_opt(f.d.nets[*net].origin.as_ref())
-                .about(name),
+                .about(name)
+                .data(json!({ "ohms": ohms, "low": low, "high": high })),
             );
         }
     }
