@@ -146,7 +146,7 @@ fn stages(s: &Sound, o: &LayoutOptions, found: &mut Diags, w: &mut Watch) -> Opt
     let enclosure = take(enclosure(d, &layout), found)?;
     let physics = PhysicsReport {
         thermal: Some(nihilo_physics::heat(d, &layout, &nihilo_physics::watts(d, &runs), d.limits.ambient_c.max)),
-        rails: nihilo_physics::rail_drop(d, &layout, &nihilo_physics::supply_amps(d, &runs)),
+        rails: nihilo_physics::rails(d, &layout, &runs),
         edges: nihilo_physics::edges(d, &runs),
         emissions: nihilo_physics::emissions(d, &layout, &runs),
     };

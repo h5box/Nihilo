@@ -231,7 +231,7 @@ fn draft(s: Sound, w: &mut Watch) -> Done {
         let mut p = PhysicsReport { edges: nihilo_physics::edges(d, &runs), ..PhysicsReport::default() };
         if let Some(l) = &layout {
             p.thermal = Some(nihilo_physics::heat(d, l, &nihilo_physics::watts(d, &runs), d.limits.ambient_c.max));
-            p.rails = nihilo_physics::rail_drop(d, l, &nihilo_physics::supply_amps(d, &runs));
+            p.rails = nihilo_physics::rails(d, l, &runs);
             p.emissions = nihilo_physics::emissions(d, l, &runs);
         }
         found.extend(nihilo_physics::findings(d, &p));

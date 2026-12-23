@@ -140,6 +140,38 @@ fn weak_levels() {
     }
 }
 
+/// Who asks for what, and who does not manage it.
+#[test]
+fn levels_say_whose_they_are() {
+    let said = |change: fn(&mut NetStress)| {
+        let mut s = Sample::new();
+        let sda = net(&s.d, "BUS_SDA");
+        change(&mut s.run.nodes[0].nets[sda]);
+        let mut found = findings(&s.d, &s.report()).0;
+        assert_eq!(found.len(), 1, "{found:?}");
+        let f = found.remove(0);
+        (f.message, f.help.unwrap())
+    };
+    let (message, help) = said(|n| n.lowest_high = Some(2.8));
+    assert_eq!(message, "the high level of BUS_SDA is 2.8V, only 160mV above the 2.64V that oled.SDA asks for at least");
+    assert!(help.contains("a driver at a lower supply"), "{help}");
+    let (message, help) = said(|n| n.highest_low = Some(0.7));
+    assert_eq!(message, "the low level of BUS_SDA is 700mV, oled.SDA asks for 660mV at most");
+    assert!(help.contains("a weaker pull-up") && help.contains("weakest driver is"), "{help}");
+}
+
+/// No contact and no output is as fast as its model.
+#[test]
+fn edges_take_their_time() {
+    let mut s = Sample::new();
+    let sda = net(&s.d, "BUS_SDA");
+    let n = &mut s.run.nodes[0].nets[sda];
+    (n.rise_seconds, n.fall_seconds) = (0.76e-12, 0.0);
+    let r = s.report();
+    let e = r.edges.iter().find(|e| e.net == sda).unwrap();
+    assert_eq!((e.rise_seconds, e.fall_seconds), (1e-9, 0.0));
+}
+
 /// A clock of 8 MHz with quick edges on the track to the sounder: something to look
 /// at above ground, too loud where the ground has gone.
 #[test]

@@ -1,9 +1,10 @@
 //! Voltage lost in the copper of supply nets.
 
+use crate::load::{Currents, currents};
 use crate::network::Network;
 use crate::sheet::{Groups, Lattice, Sheet};
 use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, place, point_segment};
-use nihilo_ir::{Design, Layer, Layout, NetId, NetKind, PartClass, PartId, PinKind, PinRef, RailDrop};
+use nihilo_ir::{Design, Layer, Layout, NetId, NetKind, PartClass, PartId, PinKind, PinRef, RailDrop, SimReport};
 
 /// Annealed copper at 20 C, ohm metres, and what a kelvin adds to it.
 const RESISTIVITY: f64 = 1.724e-8;
@@ -20,6 +21,17 @@ const SMOOTH_MM: f64 = 0.5;
 /// Closer to a pad or to a hole than this, the current has not spread yet.
 const NEAR_PAD_MM: f64 = 1.0;
 const NEAR_HOLE_MM: f64 = 0.5;
+
+/// What the copper of every supply and of ground loses in the scenario in which it
+/// loses most. The currents of a net are those of that one scenario, so what goes
+/// into a regulator and what comes out of it belong together.
+pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
+    let worst = |(net, scenarios): (NetId, Vec<Currents>)| {
+        let one = |c: &Currents| Some(Rail::new(d, l, net, &c.iter().map(|(p, a)| (*p, *a)).collect::<Vec<_>>())?.report(CELL_MM));
+        scenarios.iter().filter_map(one).reduce(|a, b| if b.worst_volts > a.worst_volts { b } else { a })
+    };
+    currents(d, runs).into_iter().filter_map(worst).collect()
+}
 
 /// `amps` into pins of supply nets and of ground, positive where a pin takes
 /// current out of the net. One report per net that carries any.

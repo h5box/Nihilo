@@ -312,14 +312,12 @@ pub fn enclosure(d: &Design, l: &Layout) -> Result<Option<Enclosure>, Diags>;
 pub fn jig(d: &Design, l: &Layout, plan: &TestPlan) -> Result<Vec<Solid>, Diags>;
 
 // nihilo-physics
-/// What the next two are fed with: the heat of every part in its hungriest scenario,
-/// and what flows through every pin of a supply net, balanced net by net.
+/// The heat of every part in the scenario that heats it most.
 pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
-pub fn supply_amps(d: &Design, runs: &[SimReport]) -> Vec<(PinRef, f64)>;
 /// Steady state; `watts` per part.
 pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport;
-/// `amps` into pins of supply nets and ground.
-pub fn rail_drop(d: &Design, l: &Layout, amps: &[(PinRef, f64)]) -> Vec<RailDrop>;
+/// Every supply net and ground, each in the scenario in which its copper loses most.
+pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop>;
 pub fn edges(d: &Design, runs: &[SimReport]) -> Vec<EdgeReport>;
 pub fn emissions(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<EmissionReport>;
 /// Errors where a limit is broken, warnings where it is close.
@@ -384,9 +382,8 @@ ratings, budgets), `overloads` lists what no datasheet allows.
 
 **evolve** changes only what the source allows it to, to values that are on stock. A
 variant is what the front end makes of the source with other values in it, so inference,
-bus speeds and laws react as they will for the user; only a part that inference itself
-added is changed in the `Design`, for want of a place in the source. Each step is for
-those the one before has left:
+bus speeds and laws react as they will for the user, who can write down just what was
+simulated. Each step is for those the one before has left:
 
 1. Laws (`nihilo_check`) and whatever is known without simulation: cost, lines of the
    parts list.

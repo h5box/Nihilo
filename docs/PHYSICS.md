@@ -186,6 +186,10 @@ A pin that no copper connects with a source loses the whole supply. Pins feed a 
 current is negative; if there is none, the output of a regulator does, or the connector by which
 power comes in.
 
+The currents are averages over one scenario and add up to zero in every net: what the parts take
+comes out of the regulator or the connector that feeds them. Of all scenarios each net is
+reported with the one in which it loses most.
+
 `amps_per_mm` is the largest current per width of copper, averaged over squares of 0.5 mm, at
 least 1 mm away from the pads and 0.5 mm from the holes at which currents enter: right at a pad
 the current has not spread yet, and the pad itself takes care of its heat. A net without such a

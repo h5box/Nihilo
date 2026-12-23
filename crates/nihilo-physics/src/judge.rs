@@ -1,5 +1,6 @@
 //! What the numbers mean for the device.
 
+use crate::signal::{strictest, weakest};
 use nihilo_ir::*;
 use serde_json::json;
 
@@ -187,17 +188,31 @@ fn weak_levels(d: &Design, e: &EdgeReport) -> Option<Diag> {
     let net = &d.nets[e.net].name;
     let supplies = d.pins_on(e.net).filter(|(_, p)| p.kind.has_input()).filter_map(|(r, _)| d.nets[d.supply_net(r)?].volts);
     let near = MARGIN_NEAR * supplies.reduce(f64::min).unwrap_or(0.0);
-    let (margin, level) =
-        if e.high_margin_volts <= e.low_margin_volts { (e.high_margin_volts, "high") } else { (e.low_margin_volts, "low") };
+    let high = e.high_margin_volts <= e.low_margin_volts;
+    let (margin, name) = if high { (e.high_margin_volts, "high") } else { (e.low_margin_volts, "low") };
+    let (receiver, asked) = strictest(d, e.net, high)?;
+    let level = if high { asked + margin } else { asked - margin };
+    let pin = d.pin_path(receiver);
     let diag = graded("P004", margin < 0.0, margin < near, |broken| {
-        let off = format_si(margin.abs(), Unit::Volt);
+        let [seen, off, asked] = [level, margin, asked].map(|v| format_si(v, Unit::Volt));
+        let (limit, side) = if high { ("least", "above") } else { ("most", "below") };
         match broken {
-            true => format!("the {level} level of {net} misses what its receivers need by {off}"),
-            false => format!("the {level} level of {net} is only {off} away from what its receivers need"),
+            true => format!("the {name} level of {net} is {seen}, {pin} asks for {asked} at {limit}"),
+            false => format!("the {name} level of {net} is {seen}, only {off} {side} the {asked} that {pin} asks for at {limit}"),
         }
     })?;
-    let numbers = json!({ "high_margin_volts": e.high_margin_volts, "low_margin_volts": e.low_margin_volts });
-    Some(diag.about(net).help("look for a load that is too strong for its driver, or for a receiver at another supply").data(numbers))
+    let mut help = String::from(match high {
+        true => "look for a load that is too strong for its driver, or for a driver at a lower supply",
+        false => "a weaker pull-up lets the line get lower, and so does a stronger driver",
+    });
+    if let Some((driver, ohms)) = weakest(d, e.net) {
+        help += &format!("; its weakest driver is {} with {}", d.pin_path(driver), format_si(ohms, Unit::Ohm));
+    }
+    let numbers = json!({
+        "level_volts": level, "asked_volts": asked,
+        "high_margin_volts": e.high_margin_volts, "low_margin_volts": e.low_margin_volts,
+    });
+    Some(diag.about(net).about(&pin).help(help).data(numbers))
 }
 
 fn radiation(d: &Design, e: &EmissionReport) -> Option<Diag> {

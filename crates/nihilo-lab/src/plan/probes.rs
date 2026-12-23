@@ -83,6 +83,24 @@ pub fn some(d: &Design, l: &Layout, nets: &[NetId], used: &[NetId]) -> Vec<Probe
     shared.map(|(i, p)| Probe { name: format!("P{}", i + 1), ..p }).collect()
 }
 
+/// A jig that touches the board from above and from below is dearer and slower to
+/// load. Often one test point is the only reason.
+pub fn both_sides(d: &Design, l: &Layout, probes: &[Probe]) -> Option<Diag> {
+    let above: Vec<&Probe> = probes.iter().filter(|p| !p.from_below).collect();
+    if above.is_empty() || above.len() == probes.len() {
+        return None;
+    }
+    let names: Vec<&str> = above.iter().map(|p| d.nets[p.net].name.as_str()).collect();
+    let on_top = |r: &PinRef| d.def(r.part).class == PartClass::TestPoint && l.placement(r.part).is_some_and(|p| p.layer == Layer::Top);
+    let point = above.iter().find_map(|p| d.pins_on(p.net).map(|(r, _)| r).find(on_top)).map(|r| &d.parts[r.part].path);
+    let help = match point {
+        Some(path) => format!("`place {path} bottom` puts the test point on the solder side, where the others are"),
+        None => "a test point for it on the solder side (`tp: TestPoint` and `place tp bottom`) brings all contacts to one side".into(),
+    };
+    let text = format!("the jig has to touch the board from both sides: only the component side offers a contact on {}", names.join(", "));
+    Some(Diag::note("Q009", text).help(help))
+}
+
 fn distance(a: (f64, f64), b: (f64, f64)) -> f64 {
     (a.0 - b.0).hypot(a.1 - b.1)
 }
@@ -143,6 +161,20 @@ mod tests {
             [ground, on("V", 6.19, 10.0, true), on("A", 11.27, 10.0, true), on("B", 22.0, 5.0, true)],
             "too close"
         );
+    }
+
+    #[test]
+    fn a_jig_with_two_plates_is_mentioned() {
+        let of = |plug: Layer, points: Layer| {
+            let (d, l) = board(plug, (20.0, 5.0), (30.0, 5.0), points);
+            both_sides(&d, &l, &probes(&d, &l, &reachable(&d, &l)))
+        };
+        assert_eq!(of(Layer::Top, Layer::Bottom), None);
+        assert_eq!(of(Layer::Bottom, Layer::Top), None);
+        // The header is touched from below, its fourth signal only at a test point above.
+        let note = of(Layer::Top, Layer::Top).unwrap();
+        assert!(note.code == "Q009" && note.message.ends_with("a contact on B"), "{note:?}");
+        assert!(note.help.unwrap().starts_with("`place tpb bottom`"));
     }
 
     #[test]

@@ -67,6 +67,7 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
     let steps = joined(&all, &steps, &choice.steps);
     let used = nets_of(&steps, &wires);
     let probes = probes::some(d, l, &wires.nets, &used);
+    notes.extend(probes::both_sides(d, l, &probes));
     Ok(TestPlan { probes, serial: wires.serial, steps, seconds, notes })
 }
 
