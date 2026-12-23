@@ -407,8 +407,29 @@ static void systick_due(nh_part *p, chip *c) {
     systick_plan(c);
 }
 
+/* Whether each cycle of the core belongs to one of HCLK, always so many later. The time of
+ * cycle k is rounded down by k * period_fs % 1000 fs, and begin() must not notice that. */
+static bool in_step(const chip *c) {
+    nh_time core = c->cpu.epoch, here = c->clock_time;
+    uint64_t period = c->period_fs, apart = (core > here ? core - here : here - core) % period * 1000 % period;
+    return ((core > here ? apart : period - apart) + 2000) % period >= 999;
+}
+
+/* What is known of the counter and of its flag when they are read again. */
+static void systick_tells(nh_part *p, const chip *c, uint32_t reg) {
+    bool on = c->stk_ctlr & STE;
+    if (reg == STK_CNTL && on) {
+        if ((c->stk_ctlr & STCLK) && !(c->stk_ctlr & STRE) && in_step(c))
+            nh_core_counts(p, true);
+        return;
+    }
+    bool rises = reg == STK_SR && on && !c->stk_flag;
+    stays(p, c, rises ? c->stk_base + systick_distance(c) * systick_divider(c) : NEVER);
+}
+
 static uint32_t systick_read(nh_part *p, chip *c, uint32_t reg) {
     systick_sync(c);
+    systick_tells(p, c, reg);
     switch (reg) {
     case STK_CTLR:
         return c->stk_ctlr;
@@ -425,6 +446,7 @@ static uint32_t systick_read(nh_part *p, chip *c, uint32_t reg) {
 
 static void systick_write(nh_part *p, chip *c, uint32_t reg, uint32_t value) {
     systick_sync(c);
+    nh_core_counts(p, false);
     switch (reg) {
     case STK_CTLR:
         c->stk_ctlr = value & (STE | STIE | STCLK | STRE | SWIE);
@@ -489,6 +511,7 @@ static uint32_t pfic_read(nh_part *p, chip *c, uint32_t reg, int bytes) {
         return c->vtfidr >> 8 * (reg - PFIC_VTFIDR);
     if (!pfic_takes(p, bytes))
         return 0;
+    stays(p, c, NEVER);
     uint32_t half = reg & 4 ? 32 : 0;
     switch (reg & ~4u) {
     case PFIC_ISR:

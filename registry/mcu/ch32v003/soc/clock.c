@@ -229,6 +229,7 @@ static void units_switched(nh_part *p, chip *c, uint32_t ahb, uint32_t apb2, uin
 }
 
 static uint32_t rcc_read(nh_part *p, chip *c, uint32_t reg) {
+    stays(p, c, NEVER);
     switch (reg) {
     case RCC_CTLR:
         return c->rcc_ctlr;

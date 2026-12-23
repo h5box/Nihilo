@@ -25,6 +25,8 @@ struct bench {
     double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES];
     double ambient;
     bool settling;
+    int moves;  /* of the state, one for each call of the model */
+    bool fixed; /* it stays where it is: translated code is under way */
     int edges, room, faults;
     bench_edge *edge;
     uint8_t *pixels;
@@ -55,6 +57,9 @@ void bench_free(bench *b) {
 
 /* The state at a new address, the old one spoiled. */
 static void *moved(bench *b) {
+    b->moves++;
+    if (b->fixed)
+        return b->state;
     void *next = malloc(b->m->state_size + 1);
     memcpy(next, b->state, b->m->state_size);
     memset(b->state, 0xa5, b->m->state_size);

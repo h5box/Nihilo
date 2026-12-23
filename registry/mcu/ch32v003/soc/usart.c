@@ -169,9 +169,14 @@ static void check_noise(chip *c) {
         c->usart.noisy = true;
 }
 
-/* The line has been quiet for a whole frame. */
+/* When the line will have been quiet for a whole frame, if nothing comes. */
+static uint64_t idle_at(const chip *c) {
+    bool waits = receives(c) && !c->usart.idle_told && !c->usart.receiving && c->usart.line;
+    return waits ? c->usart.quiet + frame_time(c) : NEVER;
+}
+
 static void check_idle(chip *c) {
-    if (c->usart.idle_told || c->usart.receiving || !c->usart.line || c->cycle < c->usart.quiet + frame_time(c))
+    if (c->cycle < idle_at(c))
         return;
     c->usart.idle_told = true;
     c->usart.statr |= IDLE;
@@ -181,8 +186,8 @@ static void receive_plan(chip *c) {
     uint64_t when = NEVER;
     if (c->usart.receiving)
         when = c->usart.start + frame_time(c) - (c->usart.brr + 1) / 2;
-    else if (receives(c) && c->usart.line && (c->usart.ctlr1 & IDLEIE) && !c->usart.idle_told)
-        when = c->usart.quiet + frame_time(c);
+    else if (c->usart.ctlr1 & IDLEIE)
+        when = idle_at(c);
     wait_for(c, WAIT_RECEIVE, when);
 }
 
@@ -274,10 +279,11 @@ static uint32_t usart_data(chip *c) {
 }
 
 static uint32_t usart_read(nh_part *p, chip *c, uint32_t reg) {
+    if (reg != USART_DATAR)
+        stays(p, c, reg == USART_STATR ? idle_at(c) : NEVER);
     switch (reg) {
     case USART_STATR:
-        if (receives(c))
-            check_idle(c);
+        check_idle(c);
         c->usart.read_flags = c->usart.statr;
         return c->usart.statr;
     case USART_DATAR:

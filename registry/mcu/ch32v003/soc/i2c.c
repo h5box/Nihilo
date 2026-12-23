@@ -612,6 +612,8 @@ static uint32_t read_datar(nh_part *p, chip *c) {
 
 static uint32_t i2c_read(nh_part *p, chip *c, uint32_t reg) {
     uint32_t value = 0;
+    if (reg != I2C_DATAR && !(reg == I2C_STAR2 && (c->i2c.read_flags & c->i2c.star1 & ADDR)))
+        stays(p, c, NEVER);
     switch (reg) {
     case I2C_CTLR1:
         value = c->i2c.ctlr1;

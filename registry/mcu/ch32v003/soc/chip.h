@@ -196,7 +196,8 @@ typedef struct chip {
     /* Pins; index = port */
     uint32_t cfglr[3], outdr[3], lckr[3];
     uint8_t lock_step[3];
-    uint32_t seen; /* levels as the digital part sees them, bit = pad */
+    uint32_t seen;  /* levels as the digital part sees them, bit = pad */
+    uint32_t heard; /* pads_heard(), or 0 when a register has changed since */
     uint32_t pcfr1, exticr;
     uint32_t inten, even, rten, ften, extif;
 
@@ -283,6 +284,7 @@ static void bus_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int by
 static uint32_t assemble(const uint8_t *from, int bytes);
 static uint32_t lanes(int bytes);
 static uint32_t merged(uint32_t word, uint32_t value, uint32_t at, int bytes);
+static void stays(nh_part *p, const chip *c, uint64_t change);
 static void refuse(nh_part *p, const char *what);
 static void no_register(nh_part *p, const char *unit, uint32_t reg);
 
@@ -327,6 +329,7 @@ static void exti_edge(chip *c, int line, bool high);
 /* The peripherals. units_switched() in clock.c tells them when their clock is
  * about to come or go. */
 static void timer_init(timer *t);
+static bool timer_clocked(const chip *c, int n);
 static void timer_reset(nh_part *p, chip *c, int n);
 static void timer_due(nh_part *p, chip *c, int n);
 static void timer_sync(nh_part *p, chip *c, int n);

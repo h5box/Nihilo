@@ -361,6 +361,8 @@ static void adc_stops(nh_part *p, chip *c) {
 }
 
 static uint32_t adc_read(nh_part *p, chip *c, uint32_t reg) {
+    if (reg != ADC_RDATAR)
+        stays(p, c, NEVER);
     if (reg >= ADC_IOFR1 && reg <= ADC_IOFR4)
         return c->adc.offset[(reg - ADC_IOFR1) / 4];
     if (reg >= ADC_RSQR1 && reg <= ADC_RSQR3)
