@@ -300,6 +300,10 @@ impl Plan<'_> {
                 };
                 self.lines.push(format!("{mcu}.{}({label}) -- {at}", interface.name()));
             }
+            // One wire.
+            (Interface::Pwm | Interface::Adc | Interface::Input | Interface::Output, Some(mcu)) => {
+                self.lines.push(format!("{mcu}.{}({}) -- {at}", interface.name(), self.free_label(self.name)));
+            }
             (Interface::Usb, _) => match self.source.peer(self.project, interface) {
                 Some(p) => self.lines.push(format!("{at} -- {p}")),
                 None => self.open.push(format!("{at} -- ..  (usb)")),

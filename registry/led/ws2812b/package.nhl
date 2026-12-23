@@ -9,6 +9,7 @@ part Ws2812b {
     pin 2 DOUT output supply VDD drive 100ohm
     pin 3 VSS ground
     pin 4 DIN input supply VDD vih 0.55 vil 0.7V over-supply 0.7V capacitance 15pF leakage 1uA
+    port data PWM { out DIN }
     need decoupling VDD 100nF within 5mm
     rating { ambient -40C..85C }
     behavior "pixel.c" { symbol ws2812b; supply VDD on 3V off 2.8V }

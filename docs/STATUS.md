@@ -54,7 +54,10 @@ the converter; the HAL's 60 us is enough up to about 2 Mohm. The speed setting o
 does not change its edges.
 
 **HAL.** I2C is made in software and runs at 271 to 289 kHz where 400 are asked for, and at 80 to
-87 kHz for 100. The times of the bus are kept.
+87 kHz for 100. The times of the bus are kept. Pulses for addressable lamps are timed by timer
+and DMA. That interrupts of up to 52 us do not spoil a frame rests on the assumed cost of
+instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` returns
+`HAL_ELATE`. No lamp has been driven by a real chip.
 
 ## Attacks and production test
 

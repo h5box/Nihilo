@@ -20,8 +20,8 @@ const ROUTINES: &[(&str, &str)] = &[
 pub struct Packages {
     /// By `<package>/<file>`, so that the files of a package find each other.
     files: BTreeMap<String, Vec<u8>>,
-    /// What is compiled, start-up code first.
-    units: Vec<String>,
+    /// What is compiled, start-up code first. Of a driver also its package.
+    units: Vec<(String, Option<String>)>,
     /// Headers of drivers, by the name firmware includes them with.
     drivers: BTreeMap<String, String>,
     /// The package of the chip, and its directory with what it adds to `hal.h`.
@@ -56,16 +56,19 @@ impl Packages {
         };
         let mut with_drivers: Vec<&PartDef> = d.defs.iter().filter(|def| !def.drivers.is_empty()).collect();
         with_drivers.sort_by_key(|def| &def.package);
+        // Two switches may bring the same driver.
+        let mut known = BTreeSet::new();
+        with_drivers.retain(|def| known.insert(driver(p, def)));
         for package in with_drivers.iter().map(|def| &def.package).chain([&chip.package]) {
             match p.registry.get(package) {
                 Some(of) => found.files.extend(of.files.iter().map(|(name, bytes)| (join(package, name), bytes.to_vec()))),
                 None => wrong.push(Diag::error("E010", format!("there is no package `{package}`"))),
             }
         }
-        let start = mcu.startup.iter().map(|file| (&chip.package, file));
-        let drivers = with_drivers.iter().flat_map(|def| def.drivers.iter().map(|file| (&def.package, file)));
-        for (package, file) in start.chain(drivers) {
-            if let Err(d) = found.add(package, file) {
+        let start = mcu.startup.iter().map(|file| (&chip.package, file, false));
+        let drivers = with_drivers.iter().flat_map(|def| def.drivers.iter().map(|file| (&def.package, file, true)));
+        for (package, file, is_driver) in start.chain(drivers) {
+            if let Err(d) = found.add(package, file, is_driver) {
                 wrong.push(d);
             }
         }
@@ -76,15 +79,15 @@ impl Packages {
     }
 
     /// Takes a file that a package names.
-    fn add(&mut self, package: &str, file: &str) -> Result<(), Diag> {
+    fn add(&mut self, package: &str, file: &str, is_driver: bool) -> Result<(), Diag> {
         let path = join(package, file);
         let Some(text) = self.files.get(&path) else { return Err(no_file(package, file)) };
         if let Some(d) = hidden_file(&path, &String::from_utf8_lossy(text)) {
             return Err(d);
         }
         if !file.ends_with(".h") {
-            if !self.units.contains(&path) {
-                self.units.push(path);
+            if !self.units.iter().any(|u| u.0 == path) {
+                self.units.push((path, is_driver.then(|| package.to_string())));
             }
             return Ok(());
         }
@@ -110,7 +113,14 @@ impl Packages {
     }
 
     pub fn contain(&self, package: &str) -> bool {
-        self.files.keys().any(|f| f.strip_prefix(package).is_some_and(|rest| rest.starts_with('/')))
+        self.files.keys().any(|f| is_of(package, f))
+    }
+
+    /// Whether one of these texts includes a header of a package, or nobody can
+    /// because it has none.
+    fn asked_for(&self, package: &str, texts: &[&str]) -> bool {
+        let mut headers = self.drivers.iter().filter(|(_, path)| is_of(package, path)).map(|(name, _)| name.as_str()).peekable();
+        headers.peek().is_none() || headers.any(|h| texts.iter().any(|t| t.contains(h)))
     }
 
     pub fn texts(&self) -> impl Iterator<Item = &str> {
@@ -121,12 +131,14 @@ impl Packages {
         std::str::from_utf8(self.files.get(file)?).ok()
     }
 
-    pub fn place(&self, cc: &Cc) -> Result<Placed, Diag> {
+    /// `texts` are those of the user.
+    pub fn place(&self, cc: &Cc, texts: &[&str]) -> Result<Placed, Diag> {
         let dir = cc.directory(&self.files)?;
         let routines = cc.directory(ROUTINES.iter().copied())?;
-        let unit = |name: &str, file: PathBuf| Unit { name: name.into(), file, of_user: false };
-        let mut units: Vec<Unit> = self.units.iter().map(|u| unit(u, dir.join(u))).collect();
-        units.extend(ROUTINES.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| unit(name, routines.join(name))));
+        let unit = |name: &str, file: PathBuf, spare: bool| Unit { name: name.into(), file, of_user: false, spare };
+        let spare = |package: &Option<String>| package.as_ref().is_some_and(|p| !self.asked_for(p, texts));
+        let mut units: Vec<Unit> = self.units.iter().map(|(u, package)| unit(u, dir.join(u), spare(package))).collect();
+        units.extend(ROUTINES.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| unit(name, routines.join(name), false)));
         Ok(Placed { units, script: dir.join(&self.script_file), dir })
     }
 
@@ -153,6 +165,16 @@ impl Packages {
     pub fn driver_headers(&self) -> impl Iterator<Item = &str> {
         self.drivers.keys().map(String::as_str)
     }
+}
+
+fn is_of(package: &str, file: &str) -> bool {
+    file.strip_prefix(package).is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// The files that make the driver of a part.
+fn driver<'a>(p: &'a Project, def: &PartDef) -> Vec<(&'a str, &'a [u8])> {
+    let files = p.registry.get(&def.package).into_iter().flat_map(|of| &of.files);
+    files.filter(|(name, _)| name.ends_with(".h") || def.drivers.contains(name)).map(|(name, bytes)| (name.as_str(), &bytes[..])).collect()
 }
 
 fn no_file(package: &str, file: &str) -> Diag {

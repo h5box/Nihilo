@@ -58,6 +58,10 @@ fn add_wires_by_type() {
     let regulator = nihilo(&dir.0, &["add", "power/ap2112k", "--name", "ldo"]);
     assert!(wrote(&regulator).contains(&"VBUS -- ldo.VIN".to_string()), "{regulator:#}");
 
+    // An interface of one wire tells which function drives it.
+    let lamp = nihilo(&dir.0, &["add", "led/ws2812b", "--name", "lamp"]);
+    assert!(wrote(&lamp).contains(&"mcu.pwm(lamp) -- lamp.data".to_string()), "{lamp:#}");
+
     // Simulated parts go into the harness, links of a chain only get a `use`.
     nihilo(&dir.0, &["add", "world/terminal", "--name", "term"]);
     assert_eq!(wrote(&nihilo(&dir.0, &["add", "switch/ts1187a"])), [""; 0]);

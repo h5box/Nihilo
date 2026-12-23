@@ -761,6 +761,18 @@ impl<'p> Elab<'p> {
                 }
             }
             (Conn::Broken, _) | (_, Conn::Broken) => {}
+            // An interface of one role is a wire, but not for every function.
+            (Conn::Bundle(x), Conn::Wire(w)) | (Conn::Wire(w), Conn::Bundle(x)) if x.roles.len() == 1 => {
+                if let Terminal::Role { request, .. } = self.terminals[*w]
+                    && self.requests[request].interface != x.interface
+                {
+                    let (function, port) = (self.requests[request].interface.name(), x.interface.name());
+                    return Err(Diag::error("E042", format!("cannot connect {function} to {port}"))
+                        .at(span)
+                        .help(format!("take `{port}` of the microcontroller, or name the pin behind the port")));
+                }
+                self.connect(x.roles[0].1, *w, span);
+            }
             _ => {
                 return Err(Diag::error("E042", "one side is a single wire, the other a whole interface")
                     .at(span)
@@ -1223,7 +1235,10 @@ impl<'p> Elab<'p> {
                         notes.push(
                             Diag::note("E063", format!("{} and {} share {timer}, so they have the same frequency", show(i), show(j)))
                                 .at(&self.requests[ids[j]].span)
-                                .help("the last call of hal_pwm_set() decides for both; that is fine for two lamps, not for a lamp and a servo"),
+                                .help(
+                                    "the last call of hal_pwm_set() decides for both, which is fine for two lamps, not for a lamp and a servo; \
+                                     hal_pulses() on one keeps the other silent while it sends",
+                                ),
                         );
                     }
                     for n in notes {

@@ -190,6 +190,26 @@ fn scenario_and_search_resolve_against_the_netlist() {
     assert!(d.real_parts().all(|(_, p)| p.path != "b" && p.path != "term"));
 }
 
+/// Such a port takes a wire like a pin, and still knows what has to drive it.
+#[test]
+fn an_interface_of_one_wire() {
+    let lamp = "package \"1.0.0\"\nbrief \"x\"\npart Lamp {\n    class led\n    pin 1 DIN input vih 2V vil 0.8V\n    pin 2 VSS ground\n    \
+                port data PWM { out DIN }\n    footprint \"x\" { dual 2 pitch 1mm span 1mm pad 0.5mm x 0.3mm }\n}\n";
+    let with = |wire: &str| {
+        let source = device(&format!("{MCU} lamp: Lamp\nGND -- lamp.VSS\n{wire}")).replace(HEAD, &format!("{HEAD}use test/lamp\n"));
+        run_with(&[("test/lamp", lamp.to_string())], &source)
+    };
+    for good in ["mcu.pwm(strip) -- lamp.data", "mcu.pwm(strip) -- r: Res(1k) -- lamp.data", "mcu.out(strip) -- lamp.DIN"] {
+        let c = with(good);
+        let d = c.design.unwrap_or_else(|| panic!("{good}: {:#?}", c.diags.0));
+        let din = d.parts[d.part_by_path("lamp").unwrap()].pins[0].unwrap();
+        assert!(d.nets[din].pins.len() > 1, "{good}");
+    }
+    let c = with("mcu.out(strip) -- lamp.data");
+    let wrong: Vec<&Diag> = c.diags.0.iter().filter(|d| d.is_error()).collect();
+    assert!(wrong.len() == 1 && wrong[0].code == "E042" && wrong[0].message == "cannot connect out to pwm", "{wrong:#?}");
+}
+
 #[test]
 fn mistakes_are_named() {
     assert_eq!(codes(&device("V3 -- V5")), ["E050"]);

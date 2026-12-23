@@ -332,7 +332,8 @@ entered at A and left at B.
 
 **`port NAME I2C { role PIN; .. }`** joins pins to an interface: `i2c uart in out pwm adc
 swio usb`. For I2C it also states the `address`, the highest clock `max` and any `pull-up`
-the part brings along.
+the part brings along. A port of one role is wired like a pin: `port data PWM { out DIN }`
+takes `mcu.pwm(strip) -- lamp.data`, also through a resistor, and no other function.
 
 **Parameters and catalogs** make one part stand for a series:
 

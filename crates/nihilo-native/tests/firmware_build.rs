@@ -884,10 +884,32 @@ fn mistakes_in_packages() {
     let text = thermo.text("package.nhl").unwrap().replace("part Thermo", "part Other");
     thermo.files.insert("package.nhl".into(), text.into_bytes().into());
     thermo.path = "sensor/other".into();
-    two.registry.insert(thermo);
+    two.registry.insert(thermo.clone());
     let body = "o: Other\nV3 -- o.VDD\nGND -- o.VSS\n";
     two.overlay
         .insert("hw/main.nhl".into(), format!("use chip/small\nuse sensor/thermo\nuse sensor/other\ndevice T {{\n{CHIP}{PARTS}{body}}}\n"));
+    let main = "#include \"board.h\"\n#include \"hal.h\"\n#include \"thermo.h\"\nint main(void) { return thermo_read(BOARD_BUS, 1); }\n";
+    write(&two, "fw/main.c", main);
+    built(&two);
+    // Not the same driver.
+    thermo.files.insert("thermo.h".into(), (thermo.text("thermo.h").unwrap().to_string() + "\n").into_bytes().into());
+    two.registry.insert(thermo);
     let expected = "S010 `thermo.h` comes from package `sensor/thermo` and from a package, as `sensor/other/thermo.h`, so firmware cannot tell them apart";
     assert_eq!(complaints(&two), [expected]);
+}
+
+#[test]
+fn a_driver_takes_no_names_from_firmware() {
+    let own = "int thermo_read(void);\nint thermo_read(void) { return 4; }\nint main(void) { return thermo_read(); }\n";
+    let with = |text: &str| project("firmware-names", &[("fw/main.c", text)]);
+    built(&with(own));
+    let found = complaints(&with(&format!("//\n{own}// see thermo.h\n")));
+    assert!(found.len() == 1 && found[0].starts_with("S010 fw/main.c:3:5: `thermo_read` is defined more than once"), "{found:#?}");
+    // Asked for by its name, and by its header.
+    let uses = "#include \"board.h\"\n#include \"hal.h\"\nint thermo_read(hal_i2c bus, uint8_t address);\n\
+                int main(void) { return thermo_read(BOARD_BUS, BOARD_ENV_ADDRESS); }\n";
+    let size = |text: &str| built(&with(text)).flash_bytes;
+    let by_header = uses.replace("int thermo_read(hal_i2c bus, uint8_t address);", "#include \"thermo.h\"");
+    assert_eq!(size(uses), size(&by_header));
+    assert!(size(uses) > size(MAIN));
 }
