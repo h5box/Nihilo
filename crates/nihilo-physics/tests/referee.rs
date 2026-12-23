@@ -296,7 +296,7 @@ fn random_boards() {
     let first = setting("NIHILO_FIRST", 1);
     let boards: Vec<Board> = (first..first + setting("NIHILO_BOARDS", 2)).map(board).collect();
     let plain: Vec<Value> = boards.iter().map(|b| plain(b, 25.0)).collect();
-    let Some(theirs) = referee(&plain, 0.125, 0.0625) else { return };
+    let Some(theirs) = referee(&plain, 0.1, 0.05) else { return };
     let (mut hottest, mut lost, mut spread) = (Vec::new(), Vec::new(), Vec::new());
     for (i, (b, theirs)) in boards.iter().zip(theirs).enumerate() {
         let seed = first + i as u64;
@@ -333,7 +333,7 @@ fn random_boards() {
         let volts = theirs["rails"][0].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).fold(0.0, f64::max);
         lost.push((rail.worst_volts / volts - 1.0, format!("board {seed}: {:.3} mV and {:.3} mV", rail.worst_volts * 1e3, volts * 1e3)));
     }
-    for (what, mut all, most) in [("parts", hottest, 0.05), ("map", spread, 0.05), ("drop", lost, 0.03)] {
+    for (what, mut all, most) in [("parts", hottest, 0.04), ("map", spread, 0.04), ("drop", lost, 0.02)] {
         all.sort_by(|a, b| b.0.abs().total_cmp(&a.0.abs()));
         let mean = all.iter().map(|x| x.0).sum::<f64>() / all.len() as f64;
         println!("{what}: {} values, on average {:+.2} %, worst:", all.len(), mean * 100.0);
@@ -342,7 +342,7 @@ fn random_boards() {
     }
 }
 
-/// Cells of half the size change no rise by 5 % and no drop by 3 %.
+/// Cells of half the size change no rise and no drop by 3 %.
 #[test]
 fn half_the_cells() {
     let (d, l) = sentinel();
@@ -361,5 +361,5 @@ fn half_the_cells() {
         }
     }
     println!("temperatures {:.2} %, drops {:.2} %", worst.0 * 100.0, worst.1 * 100.0);
-    assert!(worst.0 < 0.05 && worst.1 < 0.03, "{worst:?}");
+    assert!(worst.0 < 0.03 && worst.1 < 0.03, "{worst:?}");
 }

@@ -12,7 +12,7 @@ const USUAL_EDGE: f64 = 5e-9;
 /// least this long.
 const FASTEST_EDGE: f64 = 2.5e-9;
 /// Output resistance of a driver that does not say.
-const USUAL_OHMS: f64 = 25.0;
+pub(crate) const USUAL_OHMS: f64 = 25.0;
 /// Serial lines are silent most of the time. While they talk they make at least
 /// this many edges per second.
 const TALKING: f64 = 1e4;

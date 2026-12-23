@@ -23,8 +23,6 @@ const CELL_MM: f64 = 1.0;
 /// Cells grow on large boards so that there are no more than this many. The field
 /// is solved on four times as many of half the size.
 const MOST_CELLS: f64 = 15_000.0;
-/// Laminate is cut into layers of about this thickness. Nodes lie on their faces.
-const LAYER_MM: f64 = 0.4;
 /// Bodies this far above the board give their heat to the air instead.
 const RAISED_MM: f64 = 0.5;
 
@@ -64,6 +62,13 @@ fn to_board(def: &PartDef, body: &Body) -> f64 {
         (None, PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor) => 68.0 / side,
         _ => 340.0 / side,
     }
+}
+
+/// Layers of laminate for a board that is `thickness` cells thick. Where they have
+/// this height, copper that covers whole cells ends exactly at the edge of the last one;
+/// see [`Model::contact`].
+fn layers(thickness: f64) -> usize {
+    (thickness / (3.0 * LAMINATE_ACROSS / LAMINATE_ALONG).sqrt()).round().clamp(2.0, 8.0) as usize
 }
 
 /// Conductivity of the walls of an enclosure, printed solid.
@@ -163,8 +168,8 @@ impl<'a> Model<'a> {
             l,
             room,
             laminate: Sheet::cut(&board, &lattice),
+            layers: layers(d.board.thickness_mm / lattice.cell),
             lattice,
-            layers: (d.board.thickness_mm / LAYER_MM).round().clamp(2.0, 8.0) as usize,
             copper,
             nodes: 0,
             parts: Vec::new(),
@@ -211,24 +216,31 @@ impl<'a> Model<'a> {
         self.slice() * if plane == 0 || plane == self.layers { 0.5 } else { 1.0 }
     }
 
-    /// Watts per kelvin between a piece of copper and the laminate of its cell.
-    ///
-    /// From a narrow strip heat has to spread before it fills the cell. A strip of
-    /// width w on a half-space acts like a wire of radius w / 4, a node of a grid
-    /// like one of 0.14 times the diagonal of its mesh (Peaceman 1983), both in
-    /// lengths scaled to the conductivities. What lies between the two radii is the
-    /// resistance here. A strip has two edges; copper that enters the cell with one
-    /// has its other half elsewhere.
-    fn contact(&self, piece: &Piece) -> f64 {
+    /// Watts per kelvin between a piece of copper and the laminate of its cell. Heat
+    /// crowds at the rim of copper within less than a cell; this makes up for it.
+    /// docs/PHYSICS.md derives both formulas. `wide`: it touches a piece without rim.
+    fn contact(&self, piece: &Piece, wide: bool) -> f64 {
         let cell = self.lattice.cell;
-        let through = LAMINATE_ACROSS * piece.area * SQUARE_MM / self.slice();
-        let mesh = cell.hypot(self.slice() * 1e3 * (LAMINATE_ALONG / LAMINATE_ACROSS).sqrt());
-        let narrowing = (4.0 * 0.1403 * mesh * cell / piece.area).ln();
-        if narrowing <= 0.0 || piece.rim == 0.0 {
-            return FIRM * through;
-        }
-        let spread = PI * (LAMINATE_ALONG * LAMINATE_ACROSS).sqrt() * piece.rim / 2.0 * 1e-3 / narrowing;
-        spread.min(FIRM * through)
+        let firm = FIRM * LAMINATE_ACROSS * piece.area * SQUARE_MM / self.slice();
+        let spread = if piece.rim == 0.0 {
+            return firm;
+        } else if wide {
+            // The edge of a plane.
+            let ratio = LAMINATE_ALONG / LAMINATE_ACROSS * (self.slice() * 1e3 / cell).powi(2);
+            let decay = 1.0 + 2.0 / ratio - ((1.0 + 2.0 / ratio).powi(2) - 1.0).sqrt();
+            let rim = piece.rim / cell;
+            let covered = piece.area / (cell * cell) + rim * (0.25 - decay / (2.0 * (1.0 - decay)));
+            LAMINATE_ALONG * self.slice() / (2.0 * decay.sqrt()) * rim * covered.max(0.0) / (1.0 - covered)
+        } else {
+            // A strip of width w is as good as a wire of radius w / 4, a node of a grid
+            // as one of 0.14 times the diagonal of its mesh (Peaceman 1983), in lengths
+            // scaled to the conductivities.
+            let mesh = cell.hypot(self.slice() * 1e3 * (LAMINATE_ALONG / LAMINATE_ACROSS).sqrt());
+            let narrowing = (4.0 * 0.1403 * mesh * cell / piece.area).ln();
+            PI * (LAMINATE_ALONG * LAMINATE_ACROSS).sqrt() * piece.rim / 2.0 * 1e-3 / narrowing
+        };
+        // Neither formula has anything to correct where it turns negative.
+        if spread < 0.0 { firm } else { spread.min(firm) }
     }
 
     /// Laminate of a cell and how it shares what lies on it.
@@ -258,9 +270,12 @@ impl<'a> Model<'a> {
                 let conductance = COPPER * self.d.board.copper_um * 1e-6 * j.open / cell;
                 links.push((self.copper_node(side, j.from), self.copper_node(side, j.to), conductance));
             }
+            let adjacent = sheet.adjacent();
             for (c, piece) in sheet.pieces.iter().enumerate() {
+                let wide = adjacent.of(c).iter().any(|other| sheet.pieces[*other as usize].rim == 0.0);
+                let contact = self.contact(piece, wide);
                 for (p, share) in self.shares(piece.cell) {
-                    links.push((self.copper_node(side, c), self.laminate_node(self.face(side), p), self.contact(piece) * share));
+                    links.push((self.copper_node(side, c), self.laminate_node(self.face(side), p), contact * share));
                 }
             }
         }

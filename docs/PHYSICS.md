@@ -102,19 +102,30 @@ Air and walls are three nodes: the air inside, the inner face of lid and sides, 
 
 ### How it is solved
 
-Square cells of 1 mm in the report, computed on cells of half that size, four layers of laminate
-at 1.6 mm (one per 0.4 mm, two to eight) with nodes on their faces. Boards over 150 cm2 get larger
-cells, so that a side has no more than 60 000 of them. A cell may hold several pieces of copper that
-do not touch, cut along its lines exactly: between two cells a piece conducts by the length on which it
-crosses the line, so a straight track of any width and direction has its exact resistance.
+Square cells of 1 mm in the report, computed on cells of half that size, with three layers of laminate at
+1.6 mm (two to eight, about 0.52 mm each) and nodes on their faces. Boards over 150 cm2 get larger cells, so that
+a side has no more than 60 000 of them. A cell may hold several pieces of copper that do not touch, cut
+along its lines exactly: between two cells a piece conducts by the length on which it crosses the line, so a
+straight track of any width and direction has its exact resistance.
 
-Copper that fills its cell is as warm as the laminate below. From narrower copper the heat has to spread
-first. A strip of width `w` on a half-space is as good as a wire of radius `w/4`, a node of a grid as good as
-one of 0.14 times the diagonal of its mesh [18], lengths across the board stretched by `sqrt(0.81/0.29)`.
-What lies between the two radii joins copper and laminate: a piece of area `a` with the rim `r` in a cell of
-side `c` whose mesh has the diagonal `m` conducts
+Copper in the middle of an area is as warm as the laminate below. At its rim heat crowds within less
+than a cell, so there a resistance joins the two that gives the field further away its exact size. Let `c` be the
+side of a cell, `s` the thickness of a layer, `a` the area and `r` the rim of a piece of copper within a cell.
 
-    pi sqrt(0.81 x 0.29) (r/2) / ln(0.56 m c / a)
+- **The edge of an area**, a piece that touches one without a rim. On this grid a half-plane of copper without
+  such a resistance acts as if it ended `1/4 + q/(2 (1 - q))` cells beyond its last node, with
+  `q + 1/q = 2 + 4/g`, `g = (0.81/0.29)(s/c)^2`: the solution of Wiener and Hopf for the equations of the grid.
+  `g = 3` makes that half a cell, so that copper which covers whole cells ends where it should; this is
+  why layers have the thickness they have. A piece that covers part of its cell conducts, in W/K,
+
+      0.81 s/(2 sqrt q) x b/(1 - b),   x = r/c,   b = a/c^2 + x (1/4 - q/(2 (1 - q)))
+
+  which moves the end to its place; from `b = 1` on the joint is as good as perfect.
+- **Narrow copper.** A strip of width `w` on a half-space is as good as a wire of radius `w/4`, a node of a grid
+  as good as one of 0.14 times the diagonal of its mesh [18], lengths across the board stretched by
+  `sqrt(0.81/0.29)`; let this diagonal be `m`. What lies between the two radii joins copper and laminate:
+
+      pi sqrt(0.81 x 0.29) (r/2) / ln(0.56 m c/a)
 
 The coefficients of the surfaces are adapted to the temperatures until less than 1e-4 of the heat goes astray.
 `imbalance` is the share of the heat that the room does not receive.
@@ -203,8 +214,20 @@ A net without an input is not counted in the runs. It gets rate and edges from i
 resistor, an inductor or a diode, or from the gate of the transistor that switches it; behind a resistor
 `R` its edges lengthen to `sqrt(t^2 + (2.2 R C)^2)`.
 
-The current is `I(f) = U(f) 2 pi f C` into the pins, tracks and capacitors of the net, plus the
-largest current of its loads in place of `A` in the formula above.
+The current charges the capacitance `C` of the pins, tracks and capacitors of the net, by way of the
+resistance `R` between them and the driver (25 ohms if the package does not say, never below 5). The
+simulation knows both, but not that the loop has an inductance: up to its resonance this makes current and
+voltage larger, above it smaller. So the track is a line, `l` long, on which waves run at `v = c/sqrt(3)`,
+with `Z = v (L_track + L)/l` (both inductances are explained below) and `b = 2 pi f/v`. Where there
+would be one volt without the inductance, a point `y` before the end of the line has
+
+    volts(y) = k (cos(b y) - Z 2 pi f C sin(b y))
+    amps(y)  = k (2 pi f C cos(b y) + sin(b y)/Z)
+    k = sqrt(1 + (2 pi f R C)^2) / sqrt(volts1(l)^2 + R^2 amps1(l)^2)        volts1, amps1: with k = 1
+
+Times `U(f)` this gives three numbers: `V`, the mean of the voltage along the track, `D`, its difference
+between the ends, and `I`, the largest current. The loads add their largest current, in place of `A` in the formula
+above, to `I`, and the voltage that it loses in the inductance to `D`.
 
 ### The loop
 
@@ -220,27 +243,41 @@ Of a track longer than a sixth of the wave only that length counts.
 
 ### Cables
 
-Every connector is taken to have a cable of 1 m that hangs down to the floor. The current `J` that runs
-along it in one direction makes, three metres away [14],
+Every connector is taken to have a cable of 1 m that hangs down to the floor. At its largest current a wire
+above a floor has the resistance `Rn = 15 (0.577 + ln(2 pi n))` ohms when it is `n` quarter waves long: 36 ohms for
+one, 75 for the 13 that fit at 1 GHz. We take `n = 4 f 1 m/c`, at least 1. Cable and board are the two halves of the
+antenna, and as long as they are short they work the worse. A voltage `X` between them makes
 
-    E = 20 J 2/sin(sqrt 2)                    up to 150 MHz
-    E = 20 J 2/sin(sqrt(c / (f 1 m)))         above
+    E = F X / (R + Z),   Z = Rn / (sin(2 pi l/wave) sin(2 pi 1 m/wave)),   l = (1 + 2a/b)/(2a/b) sqrt(a^2 + b^2)
 
-- **A signal that leaves the board** drives its cable against the board. With a ground wire beside
-  it, the pair passes half of the signal on to the cable as a whole; the pair itself loads the driver with 120 ohms:
-  `J = U/2 x 120/(120 + R) / Z`. Without a ground wire `J = U / (R + Z)`. `R` is the resistance between the
-  driver and the connector, and `Z = 37 ohms / (sin(2 pi l/wave) sin(2 pi 1 m/wave))`, each sine being 1 from a quarter wave
-  on, `l = (1 + 2a/b)/(2a/b) sqrt(a^2 + b^2)` for a board of `a` by `b`.
-- **Any other signal** reaches the cables of the board through its fields [15]. The return current through a ground of
-  limited width `W` meets an inductance, per step of the way back `mu0/pi x gap x step / W /
-  sqrt(1 - (1 - 2 gap/W)(2 s/W)^2)`, `s` being the distance from the middle of the board; the sum is `L`. It drives
-  the cables with `2 pi f L I`. The voltage of the track drives them with `U L/(L + L_track)`,
+on a board of `a` by `b`, `a` being the longer side, each sine being 1 from a quarter wave on [14]. `F` is the field
+three metres away for each ampere of the largest current: `20 x 2/sin(sqrt 2) = 40.5 V/m` for a cable of up to half
+a wave [14]. The lobes of longer ones rise along the cable and pass above an antenna that is never higher than 4 m;
+what reaches it is no more than 18 V/m for each ampere. We take `60/3 m = 20 V/m` from a whole wave on, and
+`1/f` in between.
+
+- **A signal that leaves the board** drives its cable against the board, `X = U` with `R` as above. But whatever the
+  cable does, a driver behind `R` delivers no more than `U^2/4R`, and a quarter wave above a floor concentrates this
+  3.28 times: `E` is at most `U sqrt(30 x 3.28/4R) / 3 m`. With a ground wire beside it the signal takes that
+  limit: the far end may be open, and at some length such a pair is in resonance and passes on nearly all of it.
+- **Any other signal** reaches the cables of the board through its fields [15], with `R = 0`:
+  - *by its voltage*. The charge of the track faces the same amount on the board and lifts the whole board by
+    the voltage that lies between a charged plate and the place of the track:
+    `X = V mu0 H / (4 a b (L_track + L)/l)`. `H` is the area between the track and the ground next to it. It
+    counts more towards the edge, where the charge of a plate gathers: each step divided by
+    `sqrt(1 - (1 - 2 gap/W)(2 s/W)^2)`, `W` being the width of the board across the step, `s` its distance from
+    the middle and `gap` the one to the ground.
+  - *by its current*. The way back through a ground of limited width has the inductance `L`, the sum
+    of `mu0/pi x gap x step/W` over the same root, `gap` now from the way back to the track. Its part of what the loop loses, `D L/(L_track + L)`, lies
+    between one side of the board and the other. A cable sees of it the share by which its own place on the way,
+    0 at the receiver, 1 at the driver, differs from the mean of the board. Two cables are driven against each other
+    with the difference of their places, and each is the other's second half in place of the board. The
+    largest counts.
+
   `L_track = mu0/(2 pi) ln(8 t/w + w/(4 t))` per metre for a track of width `w` on a board of thickness `t`.
-  `J` is either of them over `Z`, with the diagonal of the board for `l` in the first case and the
-  length of the track in the second. With two cables or more they are driven against each other: the board's
-  sine is 1 in the first case, and the length counts double in the second.
 
-Contributions are added without regard to phase. Of 200 frequencies between 30 MHz and 1 GHz
+Both ways into the cable are added, whatever their phase; cable and loop, which radiate with different
+polarization, are added as squares. Of 200 frequencies between 30 MHz and 1 GHz
 the report shows the one that is closest to the limit, for homes, at 3 m: 40 dBuV/m up to 230 MHz, 46 up to
 960 MHz, 47 above, the stricter one of CISPR 32 class B and 47 CFR 15.109 [16].
 
@@ -263,13 +300,13 @@ An error means that a limit is broken, a warning that it is close.
 | P002 | a pin gets less than its `operating` range asks for, losses in ground included, or copper loses more than 10 % of the supply | more than 3 % |
 | P003 | the densest copper would get more than 30 K warmer than the board, by IPC-2221 [17] | more than 10 K |
 | P004 | an edge takes longer than its standard allows (I2C may fall in 300 ns at most), or a level misses a threshold | more than 80 % of the time, or less than 10 % of the supply between level and threshold |
-| P005 | the estimate is more than 20 dB above the limit | it is above the limit |
+| P005 | the estimate is more than 15 dB above the limit | it is above the limit |
 
 - P002 for ground counts in shares of the lowest supply.
 - P003: `rise = (I / (0.048 a^0.725))^(1/0.44)`, `a` being the cross-section in square mils of a track so wide that all of
   the net's current makes the reported density in it. A branch that carries less is narrower and
   gets less warm, so this errs to the safe side.
-- P005: the estimate is an upper one, see its errors. Between the limit and 20 dB above it a device may well pass;
+- P005: the estimate is an upper one, see its errors. Between the limit and 15 dB above it a device may well pass;
   above, no error of the method excuses it.
 
 ## What the referees found

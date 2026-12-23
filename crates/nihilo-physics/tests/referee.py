@@ -1,13 +1,13 @@
 """Computes heat and voltage drops of boards a second time.
 
-Written from docs/PHYSICS.md, not from the program: bilinear finite elements on a
-square grid, whose stiffness is weighted with the share of each element that
-copper or laminate covers. At the edges of thin copper their error falls like the
-size of the elements, so every field is solved on two grids, one twice as fine as
-the other, and extrapolated. Reads boards as JSON from the file named first, takes
-the size of the finer elements for heat and for voltages from the next two
-arguments, and prints results as JSON. Prints `missing` where numpy or scipy are
-not installed.
+Written from docs/PHYSICS.md, not from the program: linear finite elements on triangles
+that follow every outline of copper, pads, holes and bodies, small there and larger
+further away; prisms between layers of nodes in the laminate. At the edges of thin
+copper their error falls like the size of the elements, so every field is solved on two
+meshes, one twice as fine as the other, and extrapolated. Reads boards as JSON from the
+file named first, takes the length of the finer elements at the outlines for heat and
+for voltages from the next two arguments, and prints results as JSON. Prints `missing`
+where numpy or scipy are not installed.
 """
 
 import json
@@ -17,103 +17,137 @@ try:
     import numpy as np
     import scipy.sparse as sp
     import scipy.sparse.linalg as spla
+    from scipy.spatial import Delaunay, cKDTree
 except ImportError:
     print("missing")
     sys.exit(0)
 
 SIGMA = 5.670e-8
-SUB = 8  # samples along the side of an element
 # Layers of laminate as shares of its thickness, thin where the copper is.
-FINE = np.array([0.1, 0.25, 0.45, 0.45, 0.25, 0.1]) / 1.6
+FINE = np.array([0.04, 0.08, 0.13, 0.27, 0.28, 0.28, 0.27, 0.13, 0.08, 0.04]) / 1.6
 COARSE = FINE[::2] + FINE[1::2]
 
 
-class Grid:
-    """Nodes at the corners of nx by ny square elements of side h, millimetres."""
+class Mesh:
+    """Triangles with sides of `h` along the given rings. Millimetres."""
 
-    def __init__(self, width, height, h):
-        self.nx, self.ny = max(1, round(width / h)), max(1, round(height / h))
-        self.hx, self.hy = width / self.nx, height / self.ny
-        self.n = (self.nx + 1) * (self.ny + 1)
-        i, j = np.meshgrid(np.arange(self.nx), np.arange(self.ny))
-        low = (j * (self.nx + 1) + i).ravel()
-        self.corners = np.stack([low, low + 1, low + self.nx + 1, low + self.nx + 2], axis=1)
+    def __init__(self, width, height, rings, h):
+        frame = [(0, 0), (width, 0), (width, height), (0, height)]
+        points = thinned(np.concatenate([walk(r, h) for r in [frame, *rings]]), 0.4 * h)
+        rim, size = cKDTree(points), h
+        while size < 8 * h:
+            # Rows of points that make triangles with equal sides, where these have the
+            # right size: longer by 0.4 mm per millimetre from the next outline.
+            j, i = np.mgrid[0 : height / size / 0.866 + 1, 0 : width / size + 1]
+            more = np.stack([(i + j % 2 / 2) * size, j * 0.866 * size], axis=-1).reshape(-1, 2)
+            more = more[(more[:, 0] < width) & (more[:, 1] < height)]
+            away = rim.query(more)[0]
+            last = 1.5 * size >= 8 * h
+            fits = (away > 0.7 * size) & (h + 0.4 * away >= size) & ((h + 0.4 * away < 1.5 * size) | last)
+            more = more[fits]
+            points = np.concatenate([points, more[cKDTree(points).query(more)[0] > 0.6 * size]])
+            size *= 1.5
+        self.points, self.n = points, len(points)
+        self.net = Delaunay(points)
+        p = points[self.net.simplices]
+        edge = np.roll(p, -1, axis=1) - np.roll(p, 1, axis=1)
+        self.areas = 0.5 * np.abs(edge[:, 0, 0] * edge[:, 1, 1] - edge[:, 0, 1] * edge[:, 1, 0])
+        self.solid = self.areas > 1e-6 * h * h
+        self.edge, self.centres = edge, p.mean(axis=1)
 
     def nodes(self):
-        i, j = np.meshgrid(np.arange(self.nx + 1), np.arange(self.ny + 1))
-        return i.ravel() * self.hx, j.ravel() * self.hy
+        return self.points[:, 0], self.points[:, 1]
+
+    def nearest(self, points):
+        return cKDTree(self.points).query(points)[1]
 
     def dissected(self):
         """The nodes in an order that keeps factors sparse: halves first, then what
         separates them."""
+        ones = np.ones(9 * len(self.areas))
+        a = self.net.simplices
+        joined = sp.csr_matrix((ones, (np.repeat(a, 3, axis=1).ravel(), np.tile(a, (1, 3)).ravel())), (self.n, self.n))
         order = []
 
-        def cut(i0, i1, j0, j1):
-            wide, tall = i1 - i0, j1 - j0
-            if max(wide, tall) <= 3:
-                order.extend(j * (self.nx + 1) + i for j in range(j0, j1) for i in range(i0, i1))
-            elif wide >= tall:
-                middle = (i0 + i1) // 2
-                cut(i0, middle, j0, j1), cut(middle + 1, i1, j0, j1), cut(middle, middle + 1, j0, j1)
-            else:
-                middle = (j0 + j1) // 2
-                cut(i0, i1, j0, middle), cut(i0, i1, middle + 1, j1), cut(i0, i1, middle, middle + 1)
+        def cut(nodes):
+            if len(nodes) < 40:
+                order.extend(nodes)
+                return
+            at = self.points[nodes]
+            x = at[:, np.argmax(np.ptp(at, axis=0))]
+            low, high = nodes[x <= np.median(x)], nodes[x > np.median(x)]
+            mark = np.zeros(self.n)
+            mark[high] = 1
+            between = joined[low] @ mark > 0
+            cut(low[~between]), cut(high), order.extend(low[between])
 
-        cut(0, self.nx + 1, 0, self.ny + 1)
+        cut(np.arange(self.n))
         return np.array(order)
 
-    def samples(self, polygons):
-        """Which of SUB x SUB points per element lie in any of the polygons."""
-        rows, cols = self.ny * SUB, self.nx * SUB
-        dx, dy = self.hx / SUB, self.hy / SUB
-        out = np.zeros((rows, cols), bool)
-        for rings in polygons:
-            turns = np.zeros((rows, cols + 1), np.int64)
-            for ring in rings:
-                a = np.asarray(ring, float)
-                for (x0, y0), (x1, y1) in zip(a, np.roll(a, -1, axis=0)):
-                    if y0 == y1:
-                        continue
-                    if y0 > y1:
-                        x0, y0, x1, y1 = x1, y1, x0, y0
-                    first = max(0, int(np.ceil(y0 / dy - 0.5)))
-                    last = min(rows, int(np.ceil(y1 / dy - 0.5)))
-                    r = np.arange(first, last)
-                    if len(r) == 0:
-                        continue
-                    x = x0 + (x1 - x0) * ((r + 0.5) * dy - y0) / (y1 - y0)
-                    c = np.clip(np.ceil(x / dx - 0.5).astype(int), 0, cols)
-                    np.add.at(turns, (r, c), 1)
-            out |= (np.cumsum(turns, axis=1)[:, :cols] % 2).astype(bool)
-        return out
+    def within(self, polygons):
+        """Triangles that lie in any of the polygons."""
+        return covered(polygons, self.centres) & self.solid
 
-    def share(self, samples):
-        """Covered share of every element."""
-        s = samples.reshape(self.ny, SUB, self.nx, SUB)
-        return s.mean(axis=(1, 3)).ravel()
+    def assemble(self, used, element):
+        c = self.net.simplices[used]
+        rows, cols = np.repeat(c, 3, axis=1), np.tile(c, (1, 3))
+        return sp.csr_matrix((element.ravel(), (rows.ravel(), cols.ravel())), (self.n, self.n))
 
-    def assemble(self, share, element):
-        used = np.nonzero(share > 0)[0]
-        c = self.corners[used]
-        rows, cols = np.repeat(c, 4, axis=1), np.tile(c, (1, 4))
-        values = share[used, None] * element.ravel()[None, :]
-        return sp.csr_matrix((values.ravel(), (rows.ravel(), cols.ravel())), (self.n, self.n))
+    def stiffness(self, used):
+        """Of -div grad u in the plane, for a conductance of 1 per square."""
+        e = self.edge[used]
+        return self.assemble(used, np.einsum("tik,tjk->tij", e, e) / (4 * self.areas[used])[:, None, None])
 
-    def stiffness(self, share):
-        """Of -div(share grad u) in the plane, for a conductance of 1 per square."""
-        kx, mx, ky, my = *line(self.hx), *line(self.hy)
-        return self.assemble(share, np.kron(my, kx) + np.kron(ky, mx))
-
-    def mass(self, share):
+    def mass(self, used):
         """Square metres that belong to pairs of nodes."""
-        (_, mx), (_, my) = line(self.hx * 1e-3), line(self.hy * 1e-3)
-        return self.assemble(share, np.kron(my, mx))
+        return self.assemble(used, (np.ones((3, 3)) + np.eye(3)) / 12 * self.areas[used][:, None, None] * 1e-6)
 
-    def area(self, share):
+    def area(self, used):
         """Square metres around every node."""
-        out = np.zeros(self.n)
-        np.add.at(out, self.corners, np.repeat(share[:, None], 4, axis=1) * self.hx * self.hy * 1e-6 / 4)
-        return out
+        return np.bincount(self.net.simplices[used].ravel(), np.repeat(self.areas[used] / 3 * 1e-6, 3), self.n)
+
+    def at(self, values, points):
+        """The field at some points."""
+        t = self.net.find_simplex(points, tol=1e-9)
+        m = self.net.transform[t]
+        two = np.einsum("tij,tj->ti", m[:, :2], points - m[:, 2])
+        return (values[self.net.simplices[t]] * np.column_stack([two, 1 - two.sum(axis=1)])).sum(axis=1)
+
+
+def walk(ring, h):
+    """Points along a ring, corners included, no further apart than h."""
+    a = np.asarray(ring, float)
+    out = []
+    for p, q in zip(a, np.roll(a, -1, axis=0)):
+        n = max(1, int(np.ceil(np.hypot(*(q - p)) / h - 1e-6)))
+        out.append(p + (q - p) * (np.arange(n) / n)[:, None])
+    return np.concatenate(out)
+
+
+def thinned(points, least):
+    """Without points closer than `least` to an earlier one."""
+    keep = np.ones(len(points), bool)
+    for i, j in sorted(cKDTree(points).query_pairs(least)):
+        if keep[i]:
+            keep[j] = False
+    return points[keep]
+
+
+def covered(polygons, points):
+    """Whether points lie in any of the polygons: rings, the first one with holes."""
+    x, y = points[:, 0], points[:, 1]
+    out = np.zeros(len(points), bool)
+    for rings in polygons:
+        odd = np.zeros(len(points), bool)
+        for ring in rings:
+            odd ^= within(np.asarray(ring, float), x, y)
+        out |= odd
+    return out
+
+
+def circle(x, y, d):
+    a = np.arange(24) * np.pi / 12
+    return np.column_stack([x + d / 2 * np.cos(a), y + d / 2 * np.sin(a)])
 
 
 def line(length):
@@ -161,13 +195,15 @@ def across(a, b):
 
 class Heat:
     def __init__(self, b, h, slices):
-        self.b, self.g = b, Grid(b["width"], b["height"], h)
+        rings = [r for p in [*b["outline"], *b["copper"][0], *b["copper"][1]] for r in p] + b["holes"]
+        rings += [pad["ring"] for p in b["parts"] for pad in p["pads"]] + [p["shadow"] for p in b["parts"] if p["raised"]]
+        rings += [circle(p["x"], p["y"], p["d"]) for p in b["plated"]]
+        self.b, self.g = b, Mesh(b["width"], b["height"], rings, h)
         g = self.g
         self.layers, self.slices = len(slices), slices * b["thickness"] * 1e-3
         self.room = b["ambient"] + 273.15
-        board = g.samples(b["outline"]) & ~g.samples([[r] for r in b["holes"]])
-        copper = [g.samples(c) & board for c in b["copper"]]
-        laminate = g.share(board)
+        board = g.within(b["outline"]) & ~g.within([[r] for r in b["holes"]])
+        copper = [g.within(c) & board for c in b["copper"]]
         self.full = g.n * (self.layers + 1)
         self.links, self.exchanges, self.feeds = [], [], []
         self.count = self.full
@@ -177,15 +213,15 @@ class Heat:
             stiff, mass = line(self.slices[k])
             kz[k : k + 2, k : k + 2] += stiff
             mz[k : k + 2, k : k + 2] += mass
-        self.fixed = 0.81 * sp.kron(mz, g.stiffness(laminate)) + 0.29 * sp.kron(kz, g.mass(laminate))
+        self.fixed = 0.81 * sp.kron(mz, g.stiffness(board)) + 0.29 * sp.kron(kz, g.mass(board))
         for side, c in enumerate(copper):
             face = sp.lil_matrix((self.layers + 1,) * 2)
             face[self.plane(side), self.plane(side)] = 1
-            self.fixed = self.fixed + 385 * b["copper_um"] * 1e-6 * sp.kron(face, g.stiffness(g.share(c)))
+            self.fixed = self.fixed + 385 * b["copper_um"] * 1e-6 * sp.kron(face, g.stiffness(c))
         self.holes(copper)
         self.inside()
         covered = self.parts(copper)
-        self.surfaces(g.share(board), covered)
+        self.surfaces(board, covered)
 
     def plane(self, side):
         """Layer of nodes on the component side (0) or the solder side (1)."""
@@ -209,7 +245,7 @@ class Heat:
         """Nodes in a hole, or the nearest one, with equal shares."""
         nx, ny = self.g.nodes()
         away = np.hypot(nx - x, ny - y)
-        found = np.nonzero(away <= max(d / 2, away.min() * 1.0001))[0]
+        found = np.nonzero(away <= max(d / 2 + 1e-6, away.min() * 1.0001))[0]
         return found, np.full(len(found), 1 / len(found))
 
     def holes(self, copper):
@@ -254,7 +290,7 @@ class Heat:
             j = self.node()
             pads = []
             for pad in p["pads"]:
-                area = g.area(g.share(g.samples([[pad["ring"]]]) & copper[pad["side"]]))
+                area = g.area(g.within([[pad["ring"]]]) & copper[pad["side"]])
                 at = np.nonzero(area)[0]
                 pads.append((at + self.plane(pad["side"]) * g.n, area[at]))
             nodes = np.concatenate([n for n, _ in pads]) if pads else np.zeros(0, int)
@@ -268,15 +304,15 @@ class Heat:
                 (w, d, h), gap = p["size"], p["gap"] * 1e-3
                 law = open_air(w * 1e-3, d * 1e-3, h * 1e-3)
                 self.give(p["side"], j, (w * d + 2 * (w + d) * h) * 1e-6, law)
-                area = g.area(g.share(g.samples([[p["shadow"]]])))
+                area = g.area(g.within([[p["shadow"]]]))
                 covered[p["side"]] += area
                 at = np.nonzero(area)[0]
                 self.exchange(at + self.plane(p["side"]) * g.n, j, area[at], lambda a, b: layer(gap, a, b) + across(a, b))
         return covered
 
-    def surfaces(self, laminate, covered):
+    def surfaces(self, board, covered):
         g, b = self.g, self.b
-        self.weights = g.area(laminate)
+        self.weights = g.area(board)
         law = open_air(b["width"] * 1e-3, b["height"] * 1e-3, b["thickness"] * 1e-3)
         for side in (0, 1):
             free = np.maximum(self.weights - covered[side], 0)
@@ -286,11 +322,9 @@ class Heat:
         for ring in [r for p in b["outline"] for r in p] + b["holes"]:
             a = np.asarray(ring, float)
             for p, q in zip(a, np.roll(a, -1, axis=0)):
-                n = max(1, int(np.ceil(np.hypot(*(q - p)) / (g.hx / 2))))
+                n = max(1, int(np.ceil(np.hypot(*(q - p)) / 0.02)))
                 at = p + (q - p) * ((np.arange(n) + 0.5) / n)[:, None]
-                i = np.clip(np.round(at[:, 0] / g.hx).astype(int), 0, g.nx)
-                j = np.clip(np.round(at[:, 1] / g.hy).astype(int), 0, g.ny)
-                np.add.at(rim, j * (g.nx + 1) + i, np.hypot(*(q - p)) / n * 1e-3)
+                np.add.at(rim, g.nearest(at), np.hypot(*(q - p)) / n * 1e-3)
         rim[self.weights == 0] = 0
         for k in range(self.layers + 1):
             tall = self.slices[max(0, k - 1) : k + 1].sum() / 2 if 0 < k < self.layers else self.slices[0] / 2
@@ -344,17 +378,16 @@ class Heat:
     def report(self):
         g, rise = self.g, self.t - self.room
         parts = [{"board": float((rise[n] * s).sum()) if len(n) else None, "junction": float(rise[j])} for j, n, s in self.junctions]
-        x, y = g.nodes()
         columns, rows = int(np.ceil(self.b["width"])), int(np.ceil(self.b["height"]))
+        x, y = np.meshgrid((np.arange(columns * 8) + 0.5) / 8, (np.arange(rows * 8) + 0.5) / 8)
+        points = np.column_stack([x.ravel(), y.ravel()])
+        points = points[covered(self.b["outline"], points) & ~covered([[r] for r in self.b["holes"]], points)]
+        cell = points[:, 1].astype(int) * columns + points[:, 0].astype(int)
+        count = np.bincount(cell, minlength=columns * rows)
         sides = []
         for side in (0, 1):
-            t = rise[self.plane(side) * g.n :][: g.n]
-            mean = t[g.corners].mean(axis=1)
-            i, j = np.meshgrid(np.arange(g.nx), np.arange(g.ny))
-            cell = ((j.ravel() + 0.5) * g.hy).astype(int) * columns + ((i.ravel() + 0.5) * g.hx).astype(int)
-            weight = self.weights[g.corners].sum(axis=1)
-            sums = np.bincount(cell, mean * weight, columns * rows), np.bincount(cell, weight, columns * rows)
-            sides.append(np.where(sums[1] > 0, sums[0] / np.maximum(sums[1], 1e-30), -1))
+            sums = np.bincount(cell, g.at(rise[self.plane(side) * g.n :][: g.n], points), columns * rows)
+            sides.append(np.where(count > 0, sums / np.maximum(count, 1), -1))
         inside = float(rise[self.air]) if self.b["enclosure"] else 0.0
         return {"parts": parts, "map": np.maximum(*sides).tolist(), "inside": inside}
 
@@ -369,10 +402,12 @@ def pairs(a, b, g, n):
 
 def drops(b, rail, h):
     """Volts lost on the way to each pin that takes a current."""
-    g = Grid(b["width"], b["height"], h)
+    rims = [circle(p["x"], p["y"], p["d"] + 0.036) for p in rail["holes"]]
+    rings = [r for side in rail["copper"] for p in side for r in p] + rims
+    g = Mesh(b["width"], b["height"], rings + [pad["ring"] for pin in rail["pins"] for pad in pin["pads"]], h)
     resistivity = 1.724e-8 * (1 + 3.93e-3 * (b["warmest"] - 20))
     square = b["copper_um"] * 1e-6 / resistivity
-    blocks = [square * g.stiffness(g.share(g.samples(c))) for c in rail["copper"]]
+    blocks = [square * g.stiffness(g.within(c)) for c in rail["copper"]]
     m = sp.block_diag(blocks, format="csr")
     active = np.asarray(m.diagonal() > 0)
     x, y = g.nodes()
@@ -392,11 +427,12 @@ def drops(b, rail, h):
     for i, pin in enumerate(rail["pins"]):
         for pad in pin["pads"]:
             ring = np.asarray(pad["ring"], float)
-            on = np.nonzero(within(ring, x, y))[0]
+            middle = ring.mean(axis=0)
+            on = np.nonzero(within(middle + (ring - middle) * (1 + 1e-6), x, y))[0]
             join(on + pad["side"] * g.n, n + i)
     for i, p in enumerate(rail["holes"]):
         away = np.hypot(x - p["x"], y - p["y"])
-        on = np.nonzero(away <= max(p["d"] / 2 + 0.018, away.min() * 1.0001))[0]
+        on = np.nonzero(away <= max(p["d"] / 2 + 0.018 + 1e-6, away.min() * 1.0001))[0]
         for side in (0, 1):
             join(on + side * g.n, n + len(rail["pins"]) + 2 * i + side)
     roots = np.array([find(i) for i in range(len(group))])
@@ -432,7 +468,7 @@ def within(ring, x, y):
 
 
 def finer(fine, coarse):
-    """What an infinitely fine grid would give, for numbers in the same places."""
+    """What infinitely small elements would give, for numbers in the same places."""
     if isinstance(fine, dict):
         return {k: finer(fine[k], coarse[k]) for k in fine}
     if isinstance(fine, list):
