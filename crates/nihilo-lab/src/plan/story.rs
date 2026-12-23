@@ -16,7 +16,7 @@ pub struct Stage {
     pub seconds: f64,
     /// Texts and the time each may take, as the source has them.
     pub texts: Vec<(String, f64)>,
-    /// Times count from the first act.
+    /// Pictures and tones; times count from the first act.
     pub sees: Vec<Expectation>,
     /// Lights and sounders whose current the source checks, and when.
     pub lights: Vec<(PartId, (f64, f64))>,

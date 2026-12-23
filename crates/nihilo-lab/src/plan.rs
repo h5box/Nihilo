@@ -60,11 +60,11 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
     good::extremes(&good, &factors, &all, &choice.steps, &mut ranges, w)?;
     let (steps, _) = shop.verdicts(all.len(), &ranges);
     for (step, only) in &choice.dropped {
-        let text = format!("no time for `{}`, which would find {only} more faults", all[*step].step.name);
+        let text = format!("no time for `{}`, which would find {only} more", all[*step].step.name);
         notes.push(Diag::note("Q006", text));
     }
     let seconds = station::time::LOAD + station::time::UNLOAD + choice.steps.iter().map(|s| all[*s].seconds).sum::<f64>();
-    let steps = joined(&all, &steps, &choice.steps);
+    let steps = joined(d, &all, &steps, &choice.steps);
     let used = nets_of(&steps, &wires);
     let probes = probes::some(d, l, &wires.nets, &used);
     notes.extend(probes::both_sides(d, l, &probes));
@@ -142,7 +142,7 @@ fn failure<'r>(plan: &TestPlan, readings: &'r [Reading]) -> Option<(usize, &'r R
 }
 
 /// The chosen steps; what can be looked at together is asked in one question.
-fn joined(all: &[Candidate], steps: &[TestAction], chosen: &[usize]) -> Vec<TestStep> {
+fn joined(d: &Design, all: &[Candidate], steps: &[TestAction], chosen: &[usize]) -> Vec<TestStep> {
     let mut plan: Vec<TestStep> = Vec::new();
     let mut before: Option<usize> = None;
     for &i in chosen {
@@ -165,7 +165,7 @@ fn joined(all: &[Candidate], steps: &[TestAction], chosen: &[usize]) -> Vec<Test
                 fitted.extend(others);
                 *seconds += longer;
                 let signs: Vec<_> = chosen.iter().filter(|c| **c <= i && looks(**c)).flat_map(|c| all[*c].signs.clone()).collect();
-                let words = words::prompt(&[], &signs);
+                let words = words::prompt(d, &[], &signs);
                 (*prompt, *prompt_zh) = (words.en, words.zh);
                 *name = "look at the board".into();
             }
