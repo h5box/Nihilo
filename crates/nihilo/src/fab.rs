@@ -68,7 +68,7 @@ impl Fab {
         let mut found = Diags::default();
         match stages(&s, &options, &mut found, &mut ctx.watch()) {
             Some(results) if !found.has_errors() => {
-                let package = package(&s, &results, &source)?;
+                let package = package(&s, &results, &source, &found)?;
                 let written = package.write(&s.project)?;
                 let images = pictures(&s.design, &results.layout);
                 let text = format!(
@@ -195,7 +195,7 @@ fn pictures(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)> {
         .to_vec()
 }
 
-fn package(s: &Sound, r: &Results, source: &Source) -> Result<Package, Diags> {
+fn package(s: &Sound, r: &Results, source: &Source, found: &Diags) -> Result<Package, Diags> {
     let (d, l) = (&s.design, &r.layout);
     let mut p = Package::new(d, source);
     for (name, bytes) in nihilo_fab::factory_files(d, l).into_iter().chain(nihilo_fab::kicad_project(d, l)) {
@@ -218,7 +218,9 @@ fn package(s: &Sound, r: &Results, source: &Source) -> Result<Package, Diags> {
     ] {
         p.add(&format!("report/{name}.json"), what, serde_json::to_vec_pretty(&value).unwrap_or_default());
     }
-    p.add("report/report.md", "all results in words", report::full(d, r).into_bytes());
+    let mut remarks = s.diags.clone();
+    remarks.extend(found.clone());
+    p.add("report/report.md", "all results in words", report::full(d, r, &remarks).into_bytes());
     for (name, png) in pictures(d, l) {
         p.add(&format!("report/{name}"), "how the board will look", png);
     }
