@@ -128,3 +128,8 @@ fn ws2812b() {
 fn usb_host() {
     check("host", "usb_host.c", include_str!("models/usb_host.c"));
 }
+
+#[test]
+fn sht40() {
+    check("env", "sht40.c", include_str!("models/sht40.c"));
+}
