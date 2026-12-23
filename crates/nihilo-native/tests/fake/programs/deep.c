@@ -1,4 +1,5 @@
-/* deep.c - takes DEPTH bytes of stack, gives them back and goes to sleep. */
+/* deep.c - takes DEPTH bytes of stack, gives them back and goes to sleep. More than
+ * there are lead below the RAM. */
 #include "program.h"
 
 static const instruction code[] = {

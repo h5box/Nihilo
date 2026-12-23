@@ -237,25 +237,30 @@ pub fn closest<'a>(word: &str, candidates: impl IntoIterator<Item = &'a str>) ->
     let limit = (word.chars().count() / 3).clamp(1, 3);
     candidates
         .into_iter()
-        .map(|c| (edit_distance(&word.to_lowercase(), &c.to_lowercase()), c))
+        .map(|c| (distance(&word.to_lowercase(), &c.to_lowercase()), c))
         .filter(|(d, _)| *d <= limit)
         .min_by_key(|(d, _)| *d)
         .map(|(_, c)| c)
 }
 
-fn edit_distance(a: &str, b: &str) -> usize {
-    let b: Vec<char> = b.chars().collect();
-    let mut row: Vec<usize> = (0..=b.len()).collect();
-    for (i, ca) in a.chars().enumerate() {
-        let mut diagonal = row[0];
-        row[0] = i + 1;
-        for (j, cb) in b.iter().enumerate() {
-            let subst = diagonal + usize::from(ca != *cb);
-            diagonal = row[j + 1];
-            row[j + 1] = subst.min(row[j] + 1).min(diagonal + 1);
+/// How many letters have to change, to go, to come or to swap with the next one
+/// to get from one word to the other.
+pub fn distance(a: &str, b: &str) -> usize {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    let mut least = vec![vec![0; b.len() + 1]; a.len() + 1];
+    for i in 0..=a.len() {
+        for j in 0..=b.len() {
+            least[i][j] = if i == 0 || j == 0 {
+                i + j
+            } else {
+                let changed = least[i - 1][j - 1] + usize::from(a[i - 1] != b[j - 1]);
+                let swapped = i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1];
+                let swapped = if swapped { least[i - 2][j - 2] + 1 } else { usize::MAX };
+                changed.min(swapped).min(least[i - 1][j] + 1).min(least[i][j - 1] + 1)
+            };
         }
     }
-    row[b.len()]
+    least[a.len()][b.len()]
 }
 
 #[cfg(test)]
@@ -266,7 +271,8 @@ mod tests {
     fn suggestions() {
         assert_eq!(closest("decouplng", ["decoupling", "pull-up"]), Some("decoupling"));
         assert_eq!(closest("xyz", ["decoupling", "pull-up"]), None);
-        assert_eq!(edit_distance("kitten", "sitting"), 3);
+        assert_eq!(distance("kitten", "sitting"), 3);
+        assert_eq!(distance("decouplnig", "decoupling"), 1);
     }
 
     #[test]

@@ -9,6 +9,7 @@ mod sources;
 use crate::aot;
 use crate::cc::{Built, Cc, Key, parallel};
 use crate::elf::{Elf, Section};
+use crate::rv32::Isa;
 use header::Header;
 use nihilo_ir::{BehaviorKind, Design, Diag, Diags, McuInfo, PartId};
 use nihilo_lang::Project;
@@ -18,7 +19,6 @@ use sha2::{Digest, Sha256};
 use sources::Sources;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 #[derive(Clone, Debug)]
 pub struct Firmware {
@@ -29,7 +29,7 @@ pub struct Firmware {
     /// Of the image.
     pub sha256: String,
     pub flash_bytes: u32,
-    /// Static data.
+    /// Static data. Unknown and therefore 0 for a finished image.
     pub ram_bytes: u32,
     /// Parts whose value the sources use through `board.h`.
     pub value_parts: Vec<PartId>,
@@ -45,14 +45,27 @@ pub fn build_firmware(p: &Project, d: &Design) -> Result<Option<Firmware>, Diags
         let why = format!("package `{}` does not say how firmware for {} is made", chip.package, chip.name);
         return Err(Diag::error("E023", why).help("it needs a section `mcu { .. }`").into());
     };
-    aot::instruction_set(mcu)?;
+    let isa = aot::instruction_set(mcu)?;
+    let cc = Cc::new(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from));
+    if let Some(file) = d.firmware.image() {
+        return finished(&sources::image(p, file)?, mcu, isa, &cc?).map(Some);
+    }
 
     let packages = Packages::of(p, d, chip, mcu);
     let sources = Sources::of(p, &d.firmware.sources, packages.as_ref().ok());
     let macros = sources::macros(&d.firmware.defines);
     let (packages, sources, macros) = all(packages, sources, macros)?;
-    let cc = Cc::new(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from))?;
-    Job { p, mcu, cc, header: Header::of(d), packages, sources, macros }.run().map(Some)
+    Job { p, mcu, cc: cc?, header: Header::of(d), packages, sources, macros }.run().map(Some)
+}
+
+/// What somebody else has built. Nothing is known about it but its bytes, so all of
+/// them count as code.
+fn finished(image: &[u8], mcu: &McuInfo, isa: Isa, cc: &Cc) -> Result<Firmware, Diags> {
+    if image.len() > mcu.flash_bytes as usize {
+        return Err(too_large("flash", image.len() as u64, mcu.flash_bytes).into());
+    }
+    let dir = cc.directory([("firmware.elf", Elf::wrap(image, mcu.flash_base, isa))])?;
+    Firmware::read(&dir.join("firmware.elf"), mcu)
 }
 
 /// Three results in one, or what is wrong with any of them.
@@ -100,14 +113,15 @@ impl Job<'_> {
 
         let built = self.compile(&units, &flags)?;
         let objects: Vec<PathBuf> = built.iter().map(|b| b.path.clone()).collect();
-        let elf = self.cc.link(&objects, &self.link_flags(&others.script), "elf");
+        let elf = self.cc.program(&objects, &self.link_flags(&others.script), "elf");
         let elf = elf.map_err(|e| explain::linking(e, self, &units, &objects))?;
-        let mut f = Firmware::read(&elf, self.mcu)?;
+        let mut f = Firmware::read(&elf.path, self.mcu)?;
         if f.image.is_empty() {
             let script = &self.packages.script_file;
             return Err(Diag::error("S010", format!("the linker script `{script}` keeps nothing of the firmware")).into());
         }
         f.warnings = self.warnings(&units, &built, &flags, &origins)?;
+        f.warnings.extend(elf.warnings);
         f.value_parts = self.value_parts(&units, &origins)?;
         Ok(f)
     }
@@ -187,8 +201,12 @@ impl Job<'_> {
         let mut flags = self.flags(origins, true)?;
         flags.retain(|f| f != "-w");
         flags.extend(["-Wdeprecated-pragma", "-Wsystem-headers"].map(String::from));
-        let used = parallel(units, |u| expanded(&u.file, &flags));
-        let used: BTreeSet<String> = used.into_iter().collect::<Result<Vec<_>, Diag>>()?.into_iter().flatten().collect();
+        let said = parallel(units, |u| self.cc.preprocess(&u.file, &flags).map(|p| p.said));
+        // A file that only fails with marked macros may use any of them.
+        let Ok(said) = said.into_iter().collect::<Result<Vec<String>, Diags>>() else {
+            return Ok(self.header.parts(|_| true));
+        };
+        let used: BTreeSet<&str> = said.iter().flat_map(|s| expanded(s)).collect();
         Ok(self.header.parts(|name| used.contains(name)))
     }
 }
@@ -212,15 +230,9 @@ fn target(mcu: &McuInfo) -> Vec<String> {
 
 /// The marked macros of `board.h` that a file expands. clang reports them as
 /// deprecated.
-fn expanded(file: &Path, flags: &[String]) -> Result<BTreeSet<String>, Diag> {
-    let clang = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
-    let mut run = Command::new(&clang);
-    run.args(flags).args(["-fno-color-diagnostics", "-fno-caret-diagnostics", "-E", "-P"]).arg(file);
-    let out = run.output().map_err(|e| Diag::error("T010", format!("cannot run `{clang}`: {e}")))?;
-    let said = String::from_utf8_lossy(&out.stderr);
+fn expanded(said: &str) -> impl Iterator<Item = &str> {
     // fw/main.c:3:28: warning: macro 'BOARD_RTOP_OHMS' has been marked as deprecated: ..
-    let name = |line: &str| Some(line.split_once("warning: macro '")?.1.split_once("' has been marked as deprecated")?.0.to_string());
-    Ok(said.lines().filter_map(name).collect())
+    said.lines().filter_map(|line| Some(line.split_once(": macro '")?.1.split_once("' has been marked as deprecated")?.0))
 }
 
 impl Firmware {

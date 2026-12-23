@@ -199,6 +199,7 @@ pub struct Firmware {
     pub flash_bytes: u32,
     pub ram_bytes: u32,                  // static data
     pub value_parts: Vec<PartId>,        // parts whose value the sources use
+    pub warnings: Diags,                 // of compiler and linker
 }
 pub struct Image { pub exe: PathBuf, pub hash: String }
 
@@ -264,8 +265,12 @@ from Rust.
 
 In a scenario of several nodes a byte that node k's terminal receives at time t is
 sent by node k+1's terminal from `t + NH_LINK_DELAY` on; until then it is kept in the
-block of node k+1. Nodes advance in turns of that length, on a grid from time 0. What
-the last one says goes nowhere.
+block of node k+1. Nodes advance in turns a little shorter than that, each beginning
+with the first thing that any of them has to do. What the last one says goes nowhere.
+
+What comes from outside at one moment has an order: first pulses end and moving values
+arrive, by the number of the stimulus, then come steps in the order of the source, then
+letters from the neighbour.
 
 ## The physical back end
 

@@ -3070,37 +3070,54 @@ static nh_time piece_end(const nh_circuit *c, int p) {
     return s->closed ? s->piece : s->end;
 }
 
+/* Charge that a capacitor of the supply cluster takes up within h seconds for each
+ * volt, F. What lies behind series resistance needs its time. */
+static double store_takes(const nh_circuit *c, const nh_element_def *e, double h) {
+    const nh_store *store = (const nh_store *)(card_of(c) + e->card);
+    double u = inner_of(c)[e->slot] * store->per_half, farads = store->farads / (1 + u * u);
+    return farads * h / (h + farads * store->esr);
+}
+
+/* The same for everything between position p of the supply cluster and ground. */
+static double grounded(const nh_circuit *c, int p, double h) {
+    const nh_cluster_def *d = &nh_design.cluster[0];
+    double farads = farads_of(c)[p];
+    for (int i = d->elements; i < d->elements + d->element_count; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        if (e->kind == NH_CAPACITOR && e->at[0] + e->at[1] == p && (e->at[0] == 0 || e->at[1] == 0))
+            farads += store_takes(c, e, h);
+    }
+    return farads;
+}
+
+/* The same for a tap. A capacitor to another supply holds no more than what holds
+ * that one. */
+static double takes_up(const nh_circuit *c, int i, double h) {
+    const nh_tap_def *d = &nh_design.tap[i];
+    double farads = farads_of(c)[d->at];
+    for (int j = d->stores; j < d->stores + d->store_count; j++) {
+        const nh_element_def *e = &nh_design.element[nh_design.tap_stores[j]];
+        int far = e->at[0] == d->at ? e->at[1] : e->at[0];
+        double own = store_takes(c, e, h), other = far ? grounded(c, far, h) : ALWAYS;
+        farads += own / (1 + own / other);
+    }
+    return farads;
+}
+
 /* The charge that may be missing from a tap before the supply cluster has to know,
  * and how long it takes at least to get out of the capacitors without a drop across
  * their series resistance. */
 static void weigh_tap(nh_circuit *c, int i) {
     const nh_tap_def *d = &nh_design.tap[i];
     tap_state *q = &tap_of(c)[i];
-    double farads = farads_of(c)[d->at], slowest = 0;
+    q->gentle = 0;
     for (int j = d->stores; j < d->stores + d->store_count; j++) {
         const nh_element_def *e = &nh_design.element[nh_design.tap_stores[j]];
         const nh_store *store = (const nh_store *)(card_of(c) + e->card);
-        double u = inner_of(c)[e->slot] * store->per_half, now = store->farads / (1 + u * u);
-        farads += now;
-        slowest = larger(slowest, now * store->esr);
+        q->gentle = larger(q->gentle, store_takes(c, e, ALWAYS) * store->esr);
     }
-    q->farads = farads;
-    q->gentle = slowest;
-    q->limit = c->band * at_least(farads, LEAST_TAP);
-}
-
-/* Charge that a tap itself takes up within h seconds for each volt by which it rises,
- * F. What lies behind series resistance needs its time. */
-static double takes_up(const nh_circuit *c, int i, double h) {
-    const nh_tap_def *d = &nh_design.tap[i];
-    double farads = farads_of(c)[d->at];
-    for (int j = d->stores; j < d->stores + d->store_count; j++) {
-        const nh_element_def *e = &nh_design.element[nh_design.tap_stores[j]];
-        const nh_store *store = (const nh_store *)(card_of(c) + e->card);
-        double u = inner_of(c)[e->slot] * store->per_half, now = store->farads / (1 + u * u);
-        farads += store->esr > 0 ? now * h / (h + now * store->esr) : now;
-    }
-    return farads;
+    q->farads = takes_up(c, i, ALWAYS);
+    q->limit = c->band * at_least(q->farads, LEAST_TAP);
 }
 
 /* Decides which currents the supply cluster reckons with for a step of about h
@@ -3223,7 +3240,7 @@ static void choose_members(nh_circuit *c) {
     }
     bool bound = false;
     for (int i = 0; i < nh_design.taps; i++)
-        bound |= tap_of(c)[i].answer > JOINS * takes_up(c, i, cluster_of(c)[0].span1);
+        bound |= tap_of(c)[i].answer > JOINS * takes_up(c, i, at_least(cluster_of(c)[0].span1, TICK));
     for (int k = 1; bound && !c->stale_count && k < nh_design.clusters; k++) {
         cluster_state *s = &cluster_of(c)[k];
         if (s->joined || bond(c, k, h) < JOINS)

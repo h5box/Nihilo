@@ -30,7 +30,13 @@ fn check(name: &str, case: Case) {
     for fidelity in [Fidelity::Exact, Fidelity::Fast] {
         match compare(name, &case, fidelity) {
             Ok(c) => {
-                println!("{name} {fidelity:?}: {:.3} of what is allowed, {} points\n{}", c.share(), c.points, c.table());
+                println!(
+                    "{name} {fidelity:?}: {:.3} of what is allowed, {} points, reltol {:e}\n{}",
+                    c.share(),
+                    c.points,
+                    c.reltol,
+                    c.table()
+                );
                 if !c.agrees() {
                     bad.push(format!("{name} {fidelity:?}\n{}", c.table()));
                 }
@@ -101,7 +107,7 @@ const USUAL: [u64; 28] =
 /// What there is to say about one circuit, and whether it is bad.
 fn judge(seed: u64, fidelity: Fidelity) -> (String, bool) {
     match compare(&format!("random-{seed}"), &random::circuit(seed), fidelity) {
-        Ok(c) if c.agrees() => (format!("agrees {:.3} {}", c.share(), c.worst().what), false),
+        Ok(c) if c.agrees() => (format!("agrees {:.3} {} reltol {:e}", c.share(), c.worst().what, c.reltol), false),
         Ok(c) => (format!("differs {:.3} {}\n{}", c.share(), c.worst().what, c.table()), true),
         Err(e) if e.starts_with("the referee gave up") => (format!("not judged: {e}"), false),
         Err(e) => (format!("fails: {e}"), true),

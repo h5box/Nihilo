@@ -290,7 +290,7 @@ fn a_divider_counts_as_a_weaker_driver() {
 fn scenarios_stay_within_their_limits() {
     let source = |line: &str| {
         let wires = format!(
-            "{MCU} e: Probe\ne.VDD -- V3\ne.VSS -- GND\nmcu.i2c(bus) -- e.i2c\nmcu.out(led) -- r: Res(1k) -- GND\nharness {{ term: Terminal }}"
+            "{MCU} e: Probe\ne.VDD -- V3\ne.VSS -- GND\nmcu.i2c(bus) -- e.i2c\nmcu.out(led) -- r: Res(1k) -- GND\nharness {{ term: Terminal; plug: Socket }}"
         );
         format!("{}scenario s for 2s {{\n{line}\n}}\n", device(&wires))
     };
@@ -302,6 +302,10 @@ fn scenarios_stay_within_their_limits() {
         ("at 1s set e.warmth 20C", "E040"),
         ("at 1s node 1 set e.temperature 20C", "E070"),
         ("expect frequency V3 1Hz..", "E070"),
+        // A socket has the wires of a terminal, but nobody sits behind them.
+        ("at 1s send plug \"x\"", "E021"),
+        ("expect plug \"x\"", "E021"),
+        ("nodes 2 chain plug", "E021"),
     ] {
         error(&source(line), code);
     }

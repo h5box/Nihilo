@@ -376,7 +376,8 @@ impl Tables<'_, '_> {
         for t in &p.taps {
             let (first, first_store, first_load) = (copies.len(), stores.len(), loads.len());
             copies.extend((1..p.clusters.len()).filter(|k| p.clusters[*k].rails.contains(t)).map(|k| p.position(k, *t) as i64));
-            let on = |e: &super::plan::PlacedElement| e.kind == ElementKind::Capacitor && e.nodes.contains(t);
+            // One that leads to a signal holds nothing: that net goes along.
+            let on = |e: &super::plan::PlacedElement| e.kind == ElementKind::Capacitor && e.cluster == Some(0) && e.nodes.contains(t);
             stores.extend((0..p.elements.len()).filter(|i| on(&p.elements[*i])).map(|i| i as i64));
             let here = |l: &Load| p.draws_from_supply(l) && l.from == *t;
             loads.extend((0..p.loads.len()).filter(|i| here(&p.loads[*i])).map(|i| i as i64));

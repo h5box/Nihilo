@@ -766,8 +766,9 @@ fn port(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Result<Po
         match m.head.text.as_str() {
             "address" => {
                 let v = a.count("a 7-bit address")?;
-                if v > 0x77 {
-                    return Err(Diag::error("E021", format!("0x{v:02x} is not a 7-bit I2C address")).at(&s.span));
+                // The first eight and the last eight mean something else on every bus.
+                if !(0x08..=0x77).contains(&v) {
+                    return Err(Diag::error("E021", format!("0x{v:02x} is not a 7-bit I2C address of a device")).at(&s.span));
                 }
                 port.address = Some(v as u8);
             }
@@ -1534,6 +1535,16 @@ mod tests {
         let r = t.resolve(&[], &at(), &BTreeMap::new()).unwrap();
         assert_eq!(r.elements[0].bind["closed"], "pressed");
         assert_eq!(r.elements[0].params["roff"], 1e9);
+    }
+
+    /// The first eight addresses and the last eight mean something else on every bus.
+    #[test]
+    fn addresses_of_devices() {
+        for (address, right) in [("0x00", false), ("0x07", false), ("0x08", true), ("0x77", true), ("0x78", false), ("0x80", false)] {
+            let source = format!("part P {{ class ic\npin 1 A bidir\npin 2 B bidir\nport i2c I2C {{ sda A; scl B; address {address} }} }}");
+            let found = template(&source, &[]).1;
+            assert_eq!(found.0.iter().any(|d| d.code == "E021" && d.message.contains(address)), !right, "{address}: {found:?}");
+        }
     }
 
     #[test]

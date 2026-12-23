@@ -20,6 +20,10 @@ firmware = ["fw/main.c"]          # omit for a device without firmware
 defines = { LOG_LEVEL = "1" }     # optional macros
 ```
 
+Firmware whose sources are lost, or that somebody else has built, is one file
+`["fw/old.bin"]` with the bytes of the flash. It is flashed and simulated as it is, and
+does not follow when the hardware changes.
+
 ## Statements
 
 There are three kinds of statement, separated by line ends or `;`.
@@ -344,7 +348,9 @@ first, then those stocked on the assembly line (`basic`), then the cheapest.
 `at-least` parameters accept larger values. Further columns may be used in `model`.
 Prices are `0.0012` or `100:0.0012 1000:0.0009`. To insist on a product or a size, name
 the column: `Cap(100nF, footprint: "0805")`, `Res(1k, mpn: "0603WAF1001T5E")`. No row, no
-part: Nihilo does not invent components.
+part: Nihilo does not invent components. The first `param` is the value of the part: it
+stands in the parts list and on the drawing. What only the simulated part can be, such as
+an older revision or a clock that is off, is a `stimulus`.
 
 **`model { .. }`** is the electrical model, made of circuit elements between pins
 (or freely named internal nodes):
