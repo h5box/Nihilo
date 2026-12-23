@@ -7,6 +7,8 @@ mod cpu;
 use cpu::{INTERPRETED, MIXED, directory, firmware, firmware_for, mcu, noise, random, simulator_for};
 use nihilo_ir::McuInfo;
 use nihilo_native::Firmware;
+use nihilo_native::elf::Elf;
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::Command;
 
@@ -85,6 +87,26 @@ fn random_programs() {
         println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
         assert!(seen.trace.iter().filter(|l| l.contains(" trap 80000007 ")).count() > 5);
     }
+}
+
+/// An interrupt at each cycle of a sequence with every kind of instruction.
+#[test]
+fn at_every_moment() {
+    let dir = directory("cutting-moments");
+    let mcu = McuInfo { ram_bytes: 0x800, ..mcu("rv32ec") };
+    let f = firmware_for(&mcu, &["-Os"], &[("moments.c", include_str!("cpu/moments.c"))]);
+    let seen = cut(&mcu, &f, &dir, "moments");
+    // The instructions of the sequence in front of which an interrupt was taken.
+    let elf = Elf::parse(&std::fs::read(&f.elf).unwrap()).unwrap();
+    let start = elf.symbols.iter().find(|s| s.name == "sequence").unwrap().address;
+    let at = |l: &String| u32::from_str_radix(l.split_once(" trap 80000007 ")?.1.split(' ').next()?, 16).ok();
+    let hit: BTreeSet<u32> = seen.trace.iter().filter_map(at).collect();
+    // All that call the chip, targets of jumps into the middle of a block, and
+    // what a trap has returned to.
+    for n in [3, 4, 5, 6, 7, 14, 15, 18, 19, 24, 25, 26, 27, 28, 29, 32, 33] {
+        assert!(hit.contains(&(start + 4 * n)), "no interrupt at instruction {n} of the sequence, only at {hit:x?}");
+    }
+    assert_eq!(hit.range(mcu.ram_base..).count(), 4, "each one in RAM: {hit:x?}");
 }
 
 /// Any bytes are translated, and to what the interpreter does with them.
