@@ -9,9 +9,7 @@ mod board;
 mod project;
 mod slit;
 
-pub(crate) use project::mask_web_mm;
-
-use crate::drc::{possible, sound::sound};
+use crate::drc::{factory::possible, sound::sound};
 use nihilo_ir::{Design, Layout};
 
 /// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`. What makes no sense in the

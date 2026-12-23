@@ -1,8 +1,7 @@
 //! The board file: outline, parts, tracks, vias, areas, letters.
 
-use super::project::mask_web_mm;
 use super::slit::one_outline;
-use crate::drc::keepout;
+use crate::drc::{factory, keepout};
 use nihilo_geom::surface::{Ink, Mark, printed};
 use nihilo_geom::{Point, Shape, contains, place, subtract, union};
 use nihilo_ir::*;
@@ -165,7 +164,7 @@ impl Board<'_> {
             quoted(&d.brief),
             mm(core),
             mm(r.mask_margin_mm),
-            mm(mask_web_mm(&b.color)),
+            mm(factory::web_mm(b)),
             self.sheet.xy((0.0, 0.0)),
             self.sheet.xy((0.0, 0.0)),
         );

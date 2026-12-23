@@ -293,6 +293,101 @@ fn holes_too_deep_to_plate() {
     assert_eq!(project["board"]["design_settings"]["rules"]["min_through_hole_diameter"], 0.2);
 }
 
+/// Thicker copper is etched less finely, and needs more around its holes and between its pads.
+#[test]
+fn thick_copper() {
+    let finest = |b: &mut Bench, um: f64| {
+        b.d.board.copper_um = um;
+        (b.d.board.rules.track_mm, b.d.board.rules.clearance_mm) = (0.1, 0.1);
+    };
+    for (um, must) in [(35.0, 0.1), (70.0, 0.16), (87.5, 0.2), (122.5, 0.25), (157.5, 0.3)] {
+        limit("F010", must, |b, gap| {
+            finest(b, um);
+            b.detour(S, G + 0.4 + gap);
+            b.l.tracks.iter_mut().for_each(|t| t.width_mm = 0.4);
+        });
+        limit("F014", must, |b, width| {
+            finest(b, um);
+            b.l.tracks.iter_mut().for_each(|t| t.width_mm = if t.from.1 == S { width } else { 0.4 });
+        });
+    }
+    limit("F014", 0.254, |b, ring| {
+        b.d.board.copper_um = 70.0;
+        b.extra(PadKind::Tht, (15.0, 25.0), (1.6, 1.6), Some((1.6 - 2.0 * ring, 1.6 - 2.0 * ring)));
+    });
+    for color in ["green", "black"] {
+        limit("F018", 0.2, |b, web| {
+            (b.d.board.copper_um, b.d.board.color) = (70.0, color.into());
+            b.d.board.rules.clearance_mm = 0.16;
+            b.extra(PadKind::Smd, (11.0 + web, G), (1.0, 1.0), None);
+            b.cut(G);
+            b.lay(G, Layer::Top, &[(10.0, G), (10.0, 14.5), (14.0, 14.5), (14.0, G), (30.0, G)]);
+        });
+    }
+    // KiCad hears of it too.
+    let mut b = bench();
+    finest(&mut b, 70.0);
+    let files = nihilo_fab::kicad_project(&b.d, &b.l);
+    let project: serde_json::Value = serde_json::from_slice(&files[1].1).unwrap();
+    let rules = &project["board"]["design_settings"]["rules"];
+    assert_eq!([&rules["min_clearance"], &rules["min_track_width"]], [0.16, 0.16]);
+    assert!(String::from_utf8_lossy(&files[0].1).contains("(solder_mask_min_width 0.2)"));
+}
+
+/// A rule that nobody can keep is one cause, however many tracks keep to it.
+#[test]
+fn rules_that_nobody_can_keep() {
+    type Case<'a> = (&'a str, &'a str, &'a dyn Fn(&mut Bench));
+    let cases: [Case; 6] = [
+        ("F014", "`track 0.25mm`", &|b| b.d.board.copper_um = 122.5),
+        ("F010", "`clearance 0.25mm`", &|b| {
+            b.d.board.copper_um = 122.5;
+            b.l.tracks.iter_mut().for_each(|t| t.width_mm = 0.3);
+            // Beside pads of two parts and beside each other.
+            b.extra(PadKind::Smd, (15.0, V + 0.15 + 0.2 + 0.5), (1.0, 1.0), None);
+            b.extra(PadKind::Smd, (17.0, G + 0.15 + 0.2 + 0.5), (1.0, 1.0), None);
+            b.extra(PadKind::Smd, (19.0, S + 0.15 + 0.2 + 0.5), (1.0, 1.0), None);
+        }),
+        ("F014", "`via 0.3mm drill 0.2mm`", &|b| {
+            b.d.board.thickness_mm = 2.0;
+            (b.d.board.rules.via_mm, b.d.board.rules.via_drill_mm) = (0.25, 0.15);
+            for y in [V, G, S, T] {
+                let v = b.via(y, 20.0, y);
+                (v.diameter_mm, v.drill_mm) = (0.25, 0.15);
+            }
+        }),
+        ("F011", "`hole-clearance 0.2mm`", &|b| {
+            b.d.board.rules.hole_clearance_mm = 0.1;
+            b.extra(PadKind::Npth, (15.0, V + 0.1 + 0.1 + 0.5), (1.0, 1.0), Some((1.0, 1.0)));
+            b.extra(PadKind::Npth, (17.0, G + 0.1 + 0.1 + 0.5), (1.0, 1.0), Some((1.0, 1.0)));
+        }),
+        ("F012", "`edge 0.2mm`", &|b| {
+            b.d.board.rules.edge_mm = 0.1;
+            b.detour(V, 0.2);
+            b.detour(T, 29.8);
+        }),
+        ("F013", "`hole-to-hole 0.45mm`", &|b| {
+            b.d.board.rules.hole_to_hole_mm = 0.3;
+            for y in [V, G] {
+                b.via(y, 18.0, y);
+                b.via(y, 18.62, y);
+            }
+        }),
+    ];
+    for (code, words, make) in cases {
+        let mut b = bench();
+        make(&mut b);
+        let found = b.is_wrong(code);
+        assert!(found.help.as_ref().is_some_and(|h| h.contains(words) && h.contains("in `rules`")), "{found:?}");
+        assert!(found.data["places"].as_array().unwrap().len() > 1, "{found:?}");
+    }
+    // What does not even keep to such a rule is told as ever.
+    let mut b = bench();
+    b.d.board.copper_um = 122.5;
+    b.l.tracks.iter_mut().for_each(|t| t.width_mm = if t.from.1 == S { 0.15 } else { 0.3 });
+    assert!(b.is_wrong("F014").help.as_ref().is_some_and(|h| h == "make it wider"));
+}
+
 /// Two fields of an area of ground with a bridge between them.
 fn bridge(b: &mut Bench, width: f64, long: f64) {
     b.via(G, 12.0, G);

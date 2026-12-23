@@ -435,7 +435,9 @@ the layout again. If Nihilo itself made it, this is a mistake of the placer or t
 
 Two nets come closer than `clearance`, and the factory may leave copper between them. The
 place is halfway between the two, the message tells how much is missing. When several nets are
-too close to one part, it is the part that has to move.
+too close to one part, it is the part that has to move. When everything keeps `clearance` and
+that is not enough, `help` says what to write in `rules`: thicker copper needs wider gaps. The
+same goes for the other rules.
 
 ### F011 - Copper too close to a hole
 
@@ -460,7 +462,8 @@ hole or slot of a pad and the ring around it. No plated hole is narrower than a 
 thickness of the board, because the plating does not get into it. Or a neck, where two pieces
 of one net meet with less than the width of a track: the round end of a track that only touches
 the rim of its pad, an area squeezed between two others. Let the end of a track lie inside the
-pad; widen or close a neck. Holes, slots and pads come from the package of the part.
+pad; widen or close a neck. Holes, slots and pads come from the package of the part. Copper
+thicker than 35 um wants wider tracks and rings; the table is in [FAB.md](FAB.md).
 
 ### F015 - A net is in pieces
 
@@ -483,11 +486,11 @@ solder mask.
 
 ### F018 - The web of solder mask is too thin
 
-Between two pads stays less solder mask than the factory can print, 0.1 mm, on white and black
-boards 0.13 mm, and solder flows from one to the other. Or a via is so close to a pad of its own
-net that solder runs into the hole and is missing at the pad. Or an opening of the mask comes so
-close to copper of another net that it may uncover it. Choose another colour or a smaller
-`mask-margin`, or move the parts or the via.
+Between two pads stays less solder mask than the factory can print, and solder flows from one
+to the other: 0.1 mm, on white and black boards 0.13 mm, on copper thicker than 35 um 0.2 mm.
+Or a via is so close to a pad of its own net that solder runs into the hole and is missing at
+the pad. Or an opening of the mask comes so close to copper of another net that it may uncover
+it. Choose another colour or a smaller `mask-margin`, or move the parts or the via.
 
 ### F019 - The silkscreen cannot be read
 

@@ -125,7 +125,16 @@ go below the limit of the factory.
 | line and text height on the silkscreen | 0.15 and 1.0 | 0.15 and 1.0 |
 | silkscreen to pad | 0.15 | 0.15 |
 
-Beyond the table:
+The limits are those for copper of 35 um. Thicker copper is etched less finely:
+
+| copper | track and gap | ring around a plated hole | solder mask between pads |
+|---|---|---|---|
+| up to 70 um | 0.16 | 0.254 | 0.2 in any colour |
+| up to 87.5 um | 0.2 | 0.254 | 0.2 |
+| up to 122.5 um | 0.25 | 0.254 | 0.2 |
+| up to 157.5 um | 0.3 | 0.254 | 0.2 |
+
+Beyond the tables:
 
 - Every net is one piece. Copper narrower than the narrowest track does not connect:
   the layers are shrunk by `track / 2 - 0.002` before the pieces are counted. Such a neck
@@ -141,9 +150,9 @@ Beyond the table:
   copper on both sides.
 - An unplated hole stays 0.3 mm away from the edge of the board: the outline is milled to
   0.2 mm and the hole drilled to 0.075 mm, and something has to be left between them.
-- Vias stay covered: between the hole of a via and a surface pad of its own net there is as
-  much solder mask as between two pads. Solder that runs into the hole is missing at the
-  pad, and the factory does not answer for it.
+- Vias stay covered: between the hole of a via and a surface pad of its own net there are
+  0.1 mm of solder mask, white or black 0.13. Solder that runs into the hole is missing at
+  the pad, and the factory does not answer for it.
 - Parts stand where [`nihilo_geom::place`](../crates/nihilo-geom/src/place.rs) lets
   them, and every placement wish of the source is kept. Without `bottom` a part stands
   on the component side.
