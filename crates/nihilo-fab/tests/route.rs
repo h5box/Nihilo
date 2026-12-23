@@ -16,6 +16,13 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
+/// Seconds that this thread was computing: the clock on the wall also counts
+/// what others do on the machine.
+fn busy() -> f64 {
+    let text = std::fs::read_to_string("/proc/thread-self/schedstat").unwrap_or_default();
+    text.split(' ').next().and_then(|ns| ns.parse::<f64>().ok()).unwrap_or(0.0) / 1e9
+}
+
 /// Where a run leaves its boards for whoever wants to look at them.
 fn out() -> Option<PathBuf> {
     std::env::var_os("ROUTE_OUT").map(PathBuf::from)
@@ -31,16 +38,16 @@ fn keep(name: &str, d: &Design, l: &Layout) {
 fn sample() {
     let d = sentinel();
     for seed in 1..=8 {
-        let t = std::time::Instant::now();
+        let t = Instant::now();
         let Some(p) = placed(&d, seed, Turns::Quarter, 150_000) else {
             println!("no place for everything with seed {seed}");
             continue;
         };
         println!("placed in {:?}", t.elapsed());
-        let t = std::time::Instant::now();
+        let t = busy();
         let l = route(&d, p, seed);
-        println!("routed in {:?}", t.elapsed());
-        let t = std::time::Instant::now();
+        println!("routed in {:.2} s", busy() - t);
+        let t = Instant::now();
         let found = audit::audit(&d, &l);
         println!("{:#?}\n{:?} in {:?}", found, audit::quality(&d, &l), t.elapsed());
         keep(&format!("sample{seed}"), &d, &l);
@@ -109,9 +116,9 @@ fn campaign() {
                         w.below,
                         w.turns
                     );
-                    let t = Instant::now();
+                    let t = busy();
                     let l = route(&d, p, seed);
-                    let time = t.elapsed().as_secs_f64();
+                    let time = busy() - t;
                     let found = if quick { Vec::new() } else { audit::audit(&d, &l) };
                     let mut all = sums.lock().unwrap();
                     *all = (all.0 + 1, all.1 + usize::from(!l.unrouted.is_empty()), all.2 + found.len(), all.3 + time);

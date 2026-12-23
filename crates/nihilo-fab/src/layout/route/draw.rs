@@ -60,6 +60,10 @@ pub fn draw(r: &Router, l: &mut Layout) {
     }
     for run in &s.runs {
         for (ends, width_mm) in run.points.windows(2).zip(&run.widths) {
+            // Moving the end of a run can use up a piece completely.
+            if (ends[0].0 - ends[1].0).hypot(ends[0].1 - ends[1].1) < 1e-6 {
+                continue;
+            }
             l.tracks.push(Track { net: run.net, layer: run.layer, width_mm: *width_mm, from: ends[0], to: ends[1] });
         }
     }

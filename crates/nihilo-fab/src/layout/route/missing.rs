@@ -17,7 +17,8 @@ pub fn missing(s: &Scene, l: &Layout, fills: &[Fill]) -> Vec<Unrouted> {
 fn of_net(s: &Scene, l: &Layout, fills: &[Fill], net: NetId) -> Vec<Unrouted> {
     let pads: Vec<usize> = (0..s.pads.len()).filter(|i| s.pads[*i].net == Some(net)).collect();
     let vias: Vec<usize> = (0..l.vias.len()).filter(|i| l.vias[*i].net == net).collect();
-    let tracks: Vec<&Track> = l.tracks.iter().filter(|t| t.net == net).collect();
+    let numbers: Vec<usize> = (0..l.tracks.len()).filter(|i| l.tracks[*i].net == net).collect();
+    let tracks: Vec<&Track> = numbers.iter().map(|i| &l.tracks[*i]).collect();
     let (first_via, first_track) = (pads.len(), pads.len() + vias.len());
     let mut sets = Sets::new(first_track + tracks.len());
     let rim = s.board.rules.track_mm / 2.0 - 0.01;
@@ -49,8 +50,9 @@ fn of_net(s: &Scene, l: &Layout, fills: &[Fill], net: NetId) -> Vec<Unrouted> {
     }
     for piece in fills.iter().filter(|f| f.net == Some(net)).flat_map(|f| &f.pieces) {
         let item = |a: &Anchor| match a {
-            Anchor::Pad(p) => pads.iter().position(|x| x == p),
-            Anchor::Via(v) => vias.iter().position(|x| x == v).map(|i| first_via + i),
+            Anchor::Pad(p) => pads.binary_search(p).ok(),
+            Anchor::Via(v) => vias.binary_search(v).ok().map(|i| first_via + i),
+            Anchor::Track(t) => numbers.binary_search(t).ok().map(|i| first_track + i),
         };
         let items: Vec<usize> = piece.iter().filter_map(item).collect();
         items.windows(2).for_each(|w| sets.join(w[0], w[1]));

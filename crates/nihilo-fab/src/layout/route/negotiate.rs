@@ -64,19 +64,20 @@ impl<'a> Router<'a> {
 
     /// Routes everything. `order` lists the nets by their place in `nets`.
     pub fn run(&mut self, order: &[usize]) {
-        self.settle(order);
+        self.settle(order, 6);
         for _ in 0..GROUND_ROUNDS {
             self.improve_all(order);
             if !self.join_ground(order) {
                 break;
             }
         }
+        self.prune_links();
         self.stitch();
     }
 
     /// Finds a place for everybody, as far as there is one.
-    pub fn settle(&mut self, order: &[usize]) {
-        self.negotiate(order);
+    pub fn settle(&mut self, order: &[usize], pressure: u32) {
+        self.negotiate(order, pressure);
         self.decide(order);
     }
 
@@ -94,8 +95,7 @@ impl<'a> Router<'a> {
         }
     }
 
-    fn negotiate(&mut self, order: &[usize]) {
-        let mut pressure = 6;
+    fn negotiate(&mut self, order: &[usize], mut pressure: u32) {
         for _ in 0..ROUNDS {
             let mut quiet = true;
             for &n in order {

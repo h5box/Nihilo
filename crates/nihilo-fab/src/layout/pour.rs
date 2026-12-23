@@ -15,12 +15,13 @@ pub struct Fill {
     pub pieces: Vec<Vec<Anchor>>,
 }
 
-/// Something that connects an area with the rest of its net: a pad of the scene
-/// or a via of the layout.
+/// Something that connects an area with the rest of its net: a pad of the scene,
+/// a via or a track of the layout.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Anchor {
     Pad(usize),
     Via(usize),
+    Track(usize),
 }
 
 /// The areas of both sides for the tracks and vias of `l`.
@@ -49,7 +50,9 @@ struct Spoke {
 impl Filler<'_> {
     fn fill(&self) -> Fill {
         let r = &self.d.board.rules;
-        let (thin, wide) = (r.track_mm / 2.0, r.power_track_mm.max(r.track_mm));
+        let wide = r.power_track_mm.max(r.track_mm);
+        // Curves that err inwards on both sides must not make a neck too narrow.
+        let thin = r.track_mm / 2.0 + ERROR_MM;
         let foreign = self.foreign();
         let own = || self.scene.pads.iter().enumerate().filter(|(_, p)| p.net == Some(self.net) && p.on[self.layer.index()]);
         let rings: Vec<Shape> = own().filter(|(_, p)| p.through).map(|(_, p)| p.shape.grown(r.clearance_mm)).collect();
@@ -68,12 +71,15 @@ impl Filler<'_> {
         anchors.extend(spokes.iter().map(|s| (Anchor::Pad(s.pad), Shape::disc(s.from, 0.0))));
         let vias = self.l.vias.iter().enumerate().filter(|(_, v)| v.net == self.net);
         anchors.extend(vias.map(|(i, v)| (Anchor::Via(i), Shape::disc((v.x_mm, v.y_mm), v.diameter_mm - 2.0 * thin))));
+        let tracks = self.l.tracks.iter().enumerate().filter(|(_, t)| t.net == self.net && t.layer == self.layer);
+        anchors.extend(tracks.map(|(i, t)| (Anchor::Track(i), Shape::stroke(t.from, t.to, t.width_mm - 2.0 * thin))));
         let mut out = Fill { net: Some(self.net), layer: self.layer, polygons: Vec::new(), pieces: Vec::new() };
         let mut kept = Vec::new();
         for piece in core {
             let held = anchors.iter().filter(|(_, s)| distance(std::slice::from_ref(&piece), s) == 0.0);
             let held: Vec<Anchor> = held.map(|(a, _)| *a).collect();
-            if !held.is_empty() {
+            // A track alone would only make a wide end of it.
+            if held.iter().any(|a| !matches!(a, Anchor::Track(_))) {
                 kept.push(piece);
                 out.pieces.push(held);
             }

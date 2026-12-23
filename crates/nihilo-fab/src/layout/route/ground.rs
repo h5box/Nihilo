@@ -23,6 +23,8 @@ const HEAT_MM: f64 = 2.0;
 /// for every place that somebody else uses.
 const LIMIT: u32 = 8000;
 const PRESSURE: u32 = 60;
+/// The pressure under which the others then look for new places.
+const PUSH: u32 = 200;
 
 /// Nodes where no area may be although a track may: `true` for each.
 pub fn bare(s: &Scene, r: &Raster) -> Vec<bool> {
@@ -103,13 +105,36 @@ impl Router<'_> {
             let soft = !hard && self.link(n, PRESSURE);
             self.lay(n);
             if soft {
-                self.settle(order);
+                self.settle(order, PUSH);
             } else if !hard {
                 break;
             }
             changed = true;
         }
         changed
+    }
+
+    /// Takes away the links that are not needed any more because others moved.
+    pub fn prune_links(&mut self) {
+        let Some(n) = self.ground else { return };
+        self.lift(n);
+        let split = |router: &Self| {
+            let net = &router.nets[n];
+            let areas = Areas::new(&router.raster, &router.bare, owner(Some(net.id)));
+            let first = areas.size.len();
+            let mut groups = router.ground_groups(net, &areas).0[first..first + net.pads.len()].to_vec();
+            groups.sort_unstable();
+            groups.dedup();
+            groups.len()
+        };
+        let needed = if self.nets[n].links.is_empty() { 0 } else { split(self) };
+        for i in (0..self.nets[n].links.len()).rev() {
+            let link = self.nets[n].links.remove(i);
+            if split(self) > needed {
+                self.nets[n].links.insert(i, link);
+            }
+        }
+        self.lay(n);
     }
 
     /// Finds a way from every loose group of ground pads to the largest one.
