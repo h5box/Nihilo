@@ -1,0 +1,124 @@
+//! The server as clients of both protocol generations meet it.
+
+use serde_json::{Value, json};
+use std::io::{BufRead, BufReader, Write};
+use std::path::PathBuf;
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+
+struct Client {
+    child: Child,
+    input: Option<ChildStdin>,
+    output: BufReader<ChildStdout>,
+    dir: PathBuf,
+}
+
+impl Client {
+    fn new(name: &str) -> Client {
+        let dir = std::env::temp_dir().join(format!("nihilo-mcp-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut child = Command::new(env!("CARGO_BIN_EXE_nihilo"))
+            .arg("mcp")
+            .current_dir(&dir)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let input = child.stdin.take();
+        let output = BufReader::new(child.stdout.take().unwrap());
+        Client { child, input, output, dir }
+    }
+    fn send(&mut self, line: &str) {
+        writeln!(self.input.as_mut().unwrap(), "{line}").unwrap();
+    }
+    fn receive(&mut self) -> Value {
+        let mut line = String::new();
+        self.output.read_line(&mut line).unwrap();
+        serde_json::from_str(&line).unwrap_or_else(|e| panic!("{e}: {line}"))
+    }
+    fn ask(&mut self, id: u32, method: &str, params: Value) -> Value {
+        self.send(&json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }).to_string());
+        let answer = self.receive();
+        assert_eq!(answer["id"], id, "{answer}");
+        answer
+    }
+    /// A tool call as clients since 2026-07-28 make it.
+    fn call(&mut self, id: u32, tool: &str, arguments: Value) -> Value {
+        self.ask(id, "tools/call", modern(json!({ "name": tool, "arguments": arguments })))["result"].clone()
+    }
+}
+
+impl Drop for Client {
+    fn drop(&mut self) {
+        // Closing the input is how a client says goodbye.
+        self.input = None;
+        assert!(self.child.wait().unwrap().success());
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+fn modern(mut params: Value) -> Value {
+    params["_meta"] = json!({
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {},
+    });
+    params
+}
+
+#[test]
+fn a_modern_client_builds_a_device() {
+    let mut c = Client::new("modern");
+    let about = c.ask(1, "server/discover", modern(json!({})));
+    assert_eq!(about["result"]["supportedVersions"][0], "2026-07-28");
+    assert_eq!(about["result"]["resultType"], "complete");
+
+    let list = c.ask(2, "tools/list", modern(json!({})));
+    let tools = list["result"]["tools"].as_array().unwrap();
+    for t in tools {
+        assert!(t["description"].as_str().is_some_and(|d| d.len() > 20), "{t}");
+        assert_eq!(t["inputSchema"]["type"], "object");
+        assert_eq!(t["inputSchema"]["properties"]["dir"]["type"], "string");
+    }
+    assert!(tools.iter().any(|t| t["name"] == "check"));
+
+    let refused = c.call(3, "check", json!({}));
+    assert_eq!(refused["isError"], true, "there is no project yet");
+    assert_eq!(c.call(4, "init", json!({ "name": "gadget" }))["isError"], false);
+    assert_eq!(c.call(5, "add", json!({ "packages": ["sensor/sht40"], "name": "env" }))["isError"], false);
+    let checked = c.call(6, "check", json!({ "netlist": true, "json": true }));
+    let result = &checked["structuredContent"];
+    assert_eq!(result["ok"], true, "{result:#}");
+    assert!(result["result"]["netlist"]["parts"].as_array().unwrap().iter().any(|p| p["path"] == "env"));
+    // The same as text, for clients that know nothing else.
+    let text: Value = serde_json::from_str(checked["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(&text, result);
+}
+
+#[test]
+fn mistakes_are_answered_as_the_protocol_wants() {
+    let mut c = Client::new("mistakes");
+    c.send("not json");
+    assert_eq!(c.receive()["error"]["code"], -32700);
+    assert_eq!(c.ask(1, "tools/list", json!({}))["error"]["code"], -32602, "no version named");
+    let old = json!({ "_meta": { "io.modelcontextprotocol/protocolVersion": "1900-01-01" } });
+    let answer = c.ask(2, "tools/list", old);
+    assert_eq!(answer["error"]["code"], -32022);
+    assert!(answer["error"]["data"]["supported"].as_array().unwrap().contains(&json!("2026-07-28")));
+    assert_eq!(c.ask(3, "tools/call", modern(json!({ "name": "nope" })))["error"]["code"], -32602);
+    assert_eq!(c.ask(4, "resources/list", modern(json!({})))["error"]["code"], -32601);
+    let wrong = c.call(5, "check", json!({ "netlst": true }));
+    assert_eq!(wrong["isError"], true);
+    assert!(wrong["content"][0]["text"].as_str().unwrap().contains("netlist"), "names what it knows: {wrong}");
+}
+
+#[test]
+fn an_older_client_starts_with_a_handshake() {
+    let mut c = Client::new("legacy");
+    let hello = json!({ "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": { "name": "t", "version": "1" } });
+    assert_eq!(c.ask(1, "initialize", hello)["result"]["protocolVersion"], "2025-06-18");
+    c.send(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }).to_string());
+    assert_eq!(c.ask(2, "ping", json!({}))["result"], json!({}));
+    let answer = c.ask(3, "tools/call", json!({ "name": "explain", "arguments": { "what": "C013" } }));
+    assert_eq!(answer["result"]["isError"], false);
+    assert!(answer["result"].get("resultType").is_none());
+}

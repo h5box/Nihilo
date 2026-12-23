@@ -14,6 +14,7 @@ const TOPICS: &[(&str, &str, &str)] = &[
 ];
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Explain {
     /// A code (C013), a package (sensor/sht40), a type (Sht40) or a topic (workflow, language, diagnostics); nothing lists what there is
     #[serde(default)]

@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use std::fmt::Write as _;
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Check {
     /// Also list every part with its value and every net with its pins
     #[arg(long)]
@@ -60,7 +61,7 @@ impl Check {
         if self.netlist {
             result["netlist"] = netlist_json(d);
         }
-        Ok(Outcome { diags, sources: compiled.sources, text, result, failed: false })
+        Ok(Outcome { diags, sources: compiled.sources, text, result, ..Outcome::default() })
     }
 }
 

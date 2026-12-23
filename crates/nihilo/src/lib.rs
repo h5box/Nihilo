@@ -6,36 +6,94 @@ mod card;
 mod check;
 mod explain;
 mod init;
+pub mod mcp;
 
 use nihilo_ir::{Diag, Diags, Summary};
 use nihilo_lang::Project;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
-#[derive(Clone, Debug, clap::Subcommand)]
-pub enum Command {
-    /// Start a project: a small device that already works, and instructions for the agent that will change it
-    Init(init::Init),
-    /// Bring a physical package into the device and wire what follows from its electrical types
-    Add(add::Add),
-    /// Compile the hardware source and hold it against the static laws; takes milliseconds
-    Check(check::Check),
-    /// Look up a diagnostic code, a package, or a topic such as `language`
-    Explain(explain::Explain),
+/// One list of commands makes the command line, the MCP tools and their
+/// argument schemas. The doc comment is what `--help` and agents read.
+macro_rules! commands {
+    ($($(#[doc = $doc:literal])* $module:ident: $name:ident, $effect:expr;)*) => {
+        #[derive(Clone, Debug, clap::Subcommand)]
+        pub enum Command {
+            $($(#[doc = $doc])* $name($module::$name),)*
+        }
+
+        impl Command {
+            /// Name, effect and argument schema of every command.
+            pub fn all() -> Vec<(&'static str, Effect, schemars::Schema)> {
+                vec![$((stringify!($module), $effect, schemars::schema_for!($module::$name)),)*]
+            }
+
+            pub fn name(&self) -> &'static str {
+                match self {
+                    $(Command::$name(_) => stringify!($module),)*
+                }
+            }
+
+            /// The command `name` with arguments as a JSON object. `None` if
+            /// there is no such command.
+            pub fn parse(name: &str, args: Value) -> Option<Result<Command, String>> {
+                match name {
+                    $(stringify!($module) => Some(serde_json::from_value(args).map(Command::$name).map_err(|e| e.to_string())),)*
+                    _ => None,
+                }
+            }
+
+            pub fn run(&self, ctx: &mut Context) -> Outcome {
+                let done = match self {
+                    $(Command::$name(c) => c.run(ctx),)*
+                };
+                done.unwrap_or_else(|diags| Outcome { refused: true, diags, ..Outcome::default() })
+            }
+        }
+    };
 }
 
-/// Where a command works and whom it tells how far it is.
+commands! {
+    /// Start a project: a small device that already works, and instructions for the agent that will change it
+    init: Init, Effect::Source;
+    /// Bring a physical package into the device and wire what follows from its electrical types
+    add: Add, Effect::Source;
+    /// Compile the hardware source and hold it against the static laws; takes milliseconds
+    check: Check, Effect::Build;
+    /// Look up a diagnostic code, a package, or a topic such as `language`
+    explain: Explain, Effect::None;
+}
+
+/// What a command changes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Effect {
+    None,
+    /// Generated files only: `build/` and `nihilo.lock`.
+    Build,
+    /// Files people write.
+    Source,
+}
+
+/// Where a command works, and its line to whoever started it.
 pub struct Context<'a> {
     /// Any directory of the project.
     pub dir: PathBuf,
+    /// Told now and then what is going on.
     pub progress: &'a mut dyn FnMut(&str),
+    /// Set when nobody waits for the result any more.
+    pub cancel: Arc<AtomicBool>,
 }
 
 /// What a command found out.
 #[derive(Clone, Debug, Default)]
 pub struct Outcome {
-    /// Set by commands that can fail without a diagnostic.
+    /// The command could not do its job; the diagnostics say why. A device with
+    /// errors is not a refusal: finding them is the job.
+    pub refused: bool,
+    /// The device failed in a way the diagnostics do not show.
     pub failed: bool,
     pub diags: Diags,
     /// Source text the diagnostics point into.
@@ -46,30 +104,9 @@ pub struct Outcome {
     pub result: Value,
 }
 
-impl Command {
-    pub fn name(&self) -> &'static str {
-        match self {
-            Command::Init(_) => "init",
-            Command::Add(_) => "add",
-            Command::Check(_) => "check",
-            Command::Explain(_) => "explain",
-        }
-    }
-
-    pub fn run(&self, ctx: &mut Context) -> Outcome {
-        let done = match self {
-            Command::Init(c) => c.run(ctx),
-            Command::Add(c) => c.run(ctx),
-            Command::Check(c) => c.run(ctx),
-            Command::Explain(c) => c.run(ctx),
-        };
-        done.unwrap_or_else(|diags| Outcome { diags, ..Outcome::default() })
-    }
-}
-
 impl Outcome {
     pub fn ok(&self) -> bool {
-        !self.failed && !self.diags.has_errors()
+        !self.refused && !self.failed && !self.diags.has_errors()
     }
 
     /// Diagnostics with source lines, then the text.
@@ -94,14 +131,11 @@ impl Outcome {
 }
 
 impl Context<'_> {
+    pub fn cancelled(&self) -> bool {
+        self.cancel.load(Ordering::Relaxed)
+    }
     fn project(&self) -> Result<Project, Diags> {
         Project::load(&self.dir)
-    }
-}
-
-impl From<Diag> for Outcome {
-    fn from(d: Diag) -> Self {
-        Outcome { diags: Diags(vec![d]), ..Outcome::default() }
     }
 }
 

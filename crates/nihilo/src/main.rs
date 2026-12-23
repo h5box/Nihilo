@@ -15,18 +15,29 @@ struct Cli {
     #[arg(long, global = true)]
     json: bool,
     #[command(subcommand)]
-    command: Command,
+    command: Top,
+}
+
+#[derive(clap::Subcommand)]
+enum Top {
+    #[command(flatten)]
+    Command(Command),
+    /// Serve the commands to an agent: MCP over standard input and output
+    Mcp,
 }
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    let mut progress = |what: &str| eprintln!("{what}");
-    let outcome = cli.command.run(&mut Context { dir: cli.dir, progress: &mut progress });
-    let text = if cli.json {
-        format!("{:#}\n", outcome.json(cli.command.name()))
-    } else {
-        outcome.render()
+    let command = match cli.command {
+        Top::Command(c) => c,
+        Top::Mcp => {
+            nihilo::mcp::serve(cli.dir);
+            return ExitCode::SUCCESS;
+        }
     };
+    let mut progress = |what: &str| eprintln!("{what}");
+    let outcome = command.run(&mut Context { dir: cli.dir, progress: &mut progress, cancel: Default::default() });
+    let text = if cli.json { format!("{:#}\n", outcome.json(command.name())) } else { outcome.render() };
     // Whoever reads this may stop early, as `head` does.
     let _ = std::io::stdout().write_all(text.as_bytes());
     if outcome.ok() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
