@@ -22,6 +22,8 @@ use std::f64::consts::{PI, TAU};
 const CHORD: f64 = 0.0005;
 /// Corners closer than this are the same.
 const SAME: f64 = 1e-5;
+/// Lines and circles closer than this are the same, or touch.
+const NEAR: f64 = 1e-7;
 /// Rings thinner than this are left over where corners became the same.
 const SLIVER: f64 = 2.0 * SAME;
 
@@ -197,7 +199,6 @@ impl Carrier {
     }
 
     fn same(&self, o: &Carrier) -> bool {
-        const NEAR: f64 = 1e-7;
         match (self, o) {
             (Carrier::Circle(a), Carrier::Circle(b)) => length(sub(a.centre, b.centre)) < NEAR && (a.radius - b.radius).abs() < NEAR,
             (Carrier::Line { through: p, along: d }, Carrier::Line { through: q, along: e }) => {
@@ -207,9 +208,35 @@ impl Carrier {
         }
     }
 
-    /// Where the two meet, closest to `p`. `None` if they do not, or hardly.
+    /// The point on it that is closest to `p`.
+    fn foot(&self, p: Point) -> Point {
+        match self {
+            Carrier::Line { through: a, along: d } => {
+                let t = dot(sub(p, *a), *d);
+                (a.0 + t * d.0, a.1 + t * d.1)
+            }
+            Carrier::Circle(c) => {
+                let (d, l) = (sub(p, c.centre), length(sub(p, c.centre)));
+                if l > 0.0 { (c.centre.0 + d.0 / l * c.radius, c.centre.1 + d.1 / l * c.radius) } else { on(*c, 0.0) }
+            }
+        }
+    }
+
+    /// Whether the two are so close to each other from `p` to `q` that the polygons
+    /// may cross anywhere there.
+    fn runs_along(&self, o: &Carrier, p: Point, q: Point) -> bool {
+        let gap = |t: f64| {
+            let a = self.foot((p.0 + t * (q.0 - p.0), p.1 + t * (q.1 - p.1)));
+            length(sub(o.foot(a), a))
+        };
+        [0.25, 0.5, 0.75].into_iter().all(|t| gap(t) < 3.0 * CHORD)
+    }
+
+    /// Where the two meet or touch, closest to `p`. `None` if they do not, or hardly.
     fn meet(&self, o: &Carrier, p: Point) -> Option<Point> {
         let closest = |a: Point, b: Point| if length(sub(a, p)) <= length(sub(b, p)) { a } else { b };
+        // Half of the chord whose square this is, in a circle.
+        let half = |h2: f64, radius: f64| (h2 > -2.0 * radius * NEAR).then(|| h2.max(0.0).sqrt());
         match (self, o) {
             (Carrier::Line { through: a, along: d }, Carrier::Line { through: b, along: e }) => {
                 let sine = cross(*d, *e);
@@ -219,23 +246,21 @@ impl Carrier {
             (Carrier::Line { through: a, along: d }, Carrier::Circle(c)) => {
                 let t = dot(sub(c.centre, *a), *d);
                 let foot = (a.0 + t * d.0, a.1 + t * d.1);
-                let h2 = c.radius * c.radius - dot(sub(foot, c.centre), sub(foot, c.centre));
-                (h2 > 0.0).then(|| {
-                    let h = h2.sqrt();
-                    closest((foot.0 + h * d.0, foot.1 + h * d.1), (foot.0 - h * d.0, foot.1 - h * d.1))
-                })
+                let h = half(c.radius * c.radius - dot(sub(foot, c.centre), sub(foot, c.centre)), c.radius)?;
+                Some(closest((foot.0 + h * d.0, foot.1 + h * d.1), (foot.0 - h * d.0, foot.1 - h * d.1)))
             }
             (Carrier::Circle(_), Carrier::Line { .. }) => o.meet(self, p),
             (Carrier::Circle(a), Carrier::Circle(b)) => {
                 let between = sub(b.centre, a.centre);
                 let d = length(between);
+                if d < NEAR {
+                    return None;
+                }
                 let t = (d * d + a.radius * a.radius - b.radius * b.radius) / (2.0 * d);
-                let h2 = a.radius * a.radius - t * t;
-                (d > 0.0 && h2 > 0.0).then(|| {
-                    let (u, h) = ((between.0 / d, between.1 / d), h2.sqrt());
-                    let m = (a.centre.0 + t * u.0, a.centre.1 + t * u.1);
-                    closest((m.0 - h * u.1, m.1 + h * u.0), (m.0 + h * u.1, m.1 - h * u.0))
-                })
+                let h = half(a.radius * a.radius - t * t, a.radius)?;
+                let u = (between.0 / d, between.1 / d);
+                let m = (a.centre.0 + t * u.0, a.centre.1 + t * u.1);
+                Some(closest((m.0 - h * u.1, m.1 + h * u.0), (m.0 + h * u.1, m.1 - h * u.0)))
             }
         }
     }
@@ -412,8 +437,9 @@ fn rebuild(sides: &[(Point, Point, usize)], carriers: &[Carrier], corners: &Corn
         return if area > 0.0 { whole } else { whole.iter().rev().map(back).collect() };
     }
     let corner = |i: usize| -> Point {
-        let (before, (p, _, after)) = (sides[(i + n - 1) % n].2, sides[i]);
-        let exact = || carriers[before].meet(&carriers[after], p).filter(|q| length(sub(*q, p)) < 0.05);
+        let (p, _, after) = sides[i];
+        let (before, after) = (&carriers[sides[(i + n - 1) % n].2], &carriers[after]);
+        let exact = || before.meet(after, p).filter(|q| length(sub(*q, p)) < 0.05 || before.runs_along(after, p, *q));
         corners.near(p).or_else(exact).unwrap_or(p)
     };
     let points: Vec<Point> = starts.iter().map(|i| corner(*i)).collect();
@@ -427,15 +453,28 @@ fn rebuild(sides: &[(Point, Point, usize)], carriers: &[Carrier], corners: &Corn
         };
         let turn = |i: usize| cross(sub(sides[i % n].0, c.centre), sub(sides[i % n].1, c.centre)) / (c.radius * c.radius);
         let turned: f64 = (first..first + count).map(turn).sum();
-        let arc = Some((c, turned > 0.0));
-        if !nowhere {
-            return vec![Edge { from, to, arc }];
+        let way = |from, to, ccw| Edge { from, to, arc: Some((c, ccw)) };
+        // Where the ends have moved past each other, a tiny arc runs backwards.
+        let off = |e: &Edge| (e.sweep() - turned).abs();
+        let (left, right) = (way(from, to, true), way(from, to, false));
+        let direct = if off(&left) <= off(&right) { left } else { right };
+        if turned.abs() < PI {
+            return if nowhere { Vec::new() } else { vec![direct] };
+        }
+        if !nowhere && off(&direct) < PI {
+            return vec![direct];
         }
         // All the way round, from a point where the ring touches itself.
         let across = (2.0 * c.centre.0 - from.0, 2.0 * c.centre.1 - from.1);
-        if turned.abs() > PI { vec![Edge { from, to: across, arc }, Edge { from: across, to, arc }] } else { Vec::new() }
+        vec![way(from, across, turned > 0.0), way(across, to, turned > 0.0)]
     };
-    (0..starts.len()).flat_map(edges).collect()
+    let mut ring: Ring = (0..starts.len()).flat_map(edges).collect();
+    // The ends of an edge that was left out may differ by a rounding error.
+    for i in 0..ring.len() {
+        let next = (i + 1) % ring.len();
+        ring[next].from = ring[i].to;
+    }
+    ring
 }
 
 #[cfg(test)]
@@ -600,5 +639,36 @@ mod tests {
             assert!((crate::area(&flat) - size(&either)).abs() < 0.2);
         }
         assert!(exact > 190, "{exact}");
+    }
+
+    /// On a coarse grid most edges touch, meet at corners or run along each other.
+    #[test]
+    fn coincidences() {
+        let mut r = Random::new(12);
+        for i in 0..1000 {
+            let mut some = |n: u64| -> Vec<Area> {
+                let one = |r: &mut Random| {
+                    let mut grid = |low: u64, high: u64| 0.5 * (low + r.below(high - low + 1)) as f64;
+                    let (p, w, h) = ((grid(0, 12), grid(0, 12)), grid(1, 8), grid(1, 8));
+                    match grid(0, 4) {
+                        0.0 | 0.5 => circle(p, w / 2.0 + 0.5),
+                        corner => rounded_rect(p, (p.0 + w, p.1 + h), corner - 1.0),
+                    }
+                };
+                let all: Vec<Area> = (0..n).map(|_| one(&mut r)).collect();
+                union(&all, &[])
+            };
+            let (a, b) = (some(3), some(3));
+            let (either, both, only_a, only_b) = (union(&a, &b), intersect(&a, &b), subtract(&a, &b), subtract(&b, &a));
+            [&a, &b, &either, &both, &only_a, &only_b].into_iter().flatten().for_each(closed);
+            let sums = [
+                (size(&either), size(&only_a) + size(&only_b) + size(&both)),
+                (size(&a), size(&only_a) + size(&both)),
+                (size(&b), size(&only_b) + size(&both)),
+            ];
+            for (whole, parts) in sums {
+                assert!((whole - parts).abs() < 1e-9, "{i}: {whole} {parts}\n{a:?}\n{b:?}");
+            }
+        }
     }
 }
