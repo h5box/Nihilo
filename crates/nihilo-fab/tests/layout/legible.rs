@@ -114,25 +114,24 @@ pub fn misnames(d: &Design, l: &Layout, t: &SilkText, pin: PinRef) -> bool {
     copper.iter().any(|x| named(&x)) && !closest.as_ref().is_some_and(named)
 }
 
-/// Texts of the source are there, where it says.
+/// Texts of the source are there, where it says. A word may stand in several
+/// places.
 fn sources(d: &Design, l: &Layout, out: &mut Vec<String>) {
-    let mut found = Vec::new();
-    for t in &d.board.texts {
-        // Two may say the same: they come in the order of the source.
-        let is_it = |i: &usize| l.texts[*i].text == t.text && l.texts[*i].layer == Layer::Top && !found.contains(i);
-        let Some(i) = (0..l.texts.len()).find(is_it) else {
+    for (k, t) in d.board.texts.iter().enumerate() {
+        let before = d.board.texts[..k].iter().filter(|x| x.text == t.text).count();
+        let same: Vec<&SilkText> = l.texts.iter().filter(|x| x.text == t.text && x.layer == Layer::Top).collect();
+        if same.len() <= before {
             out.push(format!("{:?} is missing", t.text));
             continue;
-        };
-        found.push(i);
+        }
         match t.place {
             TextPlace::At { x_mm, y_mm, rot_deg } => {
-                if (l.texts[i].x_mm, l.texts[i].y_mm, l.texts[i].rot_deg) != (x_mm, y_mm, rot_deg) {
+                if !same.iter().any(|x| (x.x_mm, x.y_mm, x.rot_deg) == (x_mm, y_mm, rot_deg)) {
                     out.push(format!("{:?} is not where the source wants it", t.text));
                 }
             }
             TextPlace::Near { part, pin: Some(pin) } => {
-                if misnames(d, l, &l.texts[i], PinRef { part, pin }) {
+                if same.iter().all(|x| misnames(d, l, x, PinRef { part, pin })) {
                     out.push(format!("{:?} is closer to another pad", t.text));
                 }
             }

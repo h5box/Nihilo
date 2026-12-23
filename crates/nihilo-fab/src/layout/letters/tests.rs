@@ -182,6 +182,26 @@ fn names_of_pins_are_closest_to_their_pads() {
 }
 
 #[test]
+fn a_word_can_stand_at_two_pins() {
+    let board = "place link0 at 20mm 15mm\n text \"GND\" near link0.P1\n text \"GND\" near link0.P4";
+    let d = design_of(&Recipe { links: 1, board, ..Recipe::default() }.source((40.0, 30.0)));
+    let header = place::fixed(&d, d.part_by_path("link0").unwrap()).unwrap();
+    let mut l = Layout { placements: vec![header], ..Layout::default() };
+    l.texts = letters(&d, &l).texts;
+    assert_eq!(legible::faults(&d, &l), [""; 0]);
+    // Whoever judges them notices when one is lost, or at the pin of the other.
+    let [first, second] = [0, 1].map(|n| l.texts.iter().enumerate().filter(|(_, t)| t.text == "GND").nth(n).unwrap().0);
+    let with = |change: &dyn Fn(&mut Vec<SilkText>)| {
+        let mut l = l.clone();
+        change(&mut l.texts);
+        legible::faults(&d, &l)
+    };
+    assert_eq!(with(&|t| drop(t.remove(second))), ["\"GND\" is missing"]);
+    let twice = with(&|t| t[second] = SilkText { x_mm: t[first].x_mm - 5.0, ..t[first].clone() });
+    assert_eq!(twice, ["\"GND\" is closer to another pad"]);
+}
+
+#[test]
 fn the_name_of_a_pad_on_the_other_side_finds_a_place() {
     let d = design_of(&Recipe { board: "text \"N97\" near tp.pd1.P", ..Recipe::default() }.source((40.0, 30.0)));
     let at = |path: &str, x_mm: f64, y_mm: f64, layer: Layer| Placement {
