@@ -11,6 +11,8 @@ pub const EXCESS_MM: f64 = 0.25;
 pub const AIR_MM: f64 = 0.3;
 /// Courtyards may touch, so less than this is rounding.
 const SLACK_MM: f64 = 0.0005;
+/// Shapes with sides on one line are sometimes this far apart when they overlap.
+const ROUNDING_MM: f64 = 1e-9;
 
 /// Copper of a pad.
 pub fn pad(p: &Placement, pad: &Pad) -> Shape {
@@ -215,7 +217,6 @@ impl Footing {
         if !self.bounds.touches(&other.bounds) {
             return None;
         }
-        let meet = |a: &Shape, b: &Shape| a.distance(b) == 0.0;
         if self.floor.iter().zip(&other.floor).any(|(a, b)| a.iter().any(|a| b.iter().any(|b| meet(a, b)))) {
             return Some(Clash::Floor);
         }
@@ -241,7 +242,7 @@ impl Footing {
         let body = self.body.iter().map(|x| &x.0);
         for h in &b.holes {
             let screw = Shape::disc((h.x_mm, h.y_mm), h.keepout_mm);
-            if self.floor.iter().flatten().chain(body.clone()).any(|s| s.distance(&screw) == 0.0) {
+            if self.floor.iter().flatten().chain(body.clone()).any(|s| meet(s, &screw)) {
                 return Some(Clash::Screw);
             }
         }
@@ -260,6 +261,10 @@ impl Footing {
         };
         (!fits).then_some(Clash::Outline)
     }
+}
+
+fn meet(a: &Shape, b: &Shape) -> bool {
+    a.distance(b) < ROUNDING_MM
 }
 
 /// All pairs of parts that are in each other's way, and all parts, with `None`,
