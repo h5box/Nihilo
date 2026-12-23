@@ -117,6 +117,18 @@ fn sentences_fit_a_small_device() {
     s.plan.as_mut().unwrap().probes.clear();
     s.physics.as_mut().unwrap().emissions.clear();
     let small = dir.write("small.html", &page(&s.scene()));
+    let mut open = open_board();
+    unplayed(&mut open, "on a hill");
+    unplayed(&mut open, "在海边");
+    let source = open.design.part_by_path("host").unwrap();
+    let glow =
+        StimulusDef { name: "glow".into(), default: Quantity::new(0.0, Unit::One), range: None, brief: "light on it, in lux".into() };
+    let def = open.design.parts[source].def;
+    open.design.defs[def].stimuli.push(glow);
+    let set = |stimulus: &str, value| Action::Set { part: source, stimulus: stimulus.into(), value, over: 0.0 };
+    let steps = [(0.1, "glow", 150.0), (0.2, "volts", 4.5), (0.3, "glow", 0.0)];
+    open.design.scenarios[0].steps = steps.map(|(at, name, value)| Step { at, node: None, action: set(name, value) }).into();
+    let holey = dir.write("holey.html", &page(&open.scene()));
     s.attacks = None;
     let spared = dir.write("spared.html", &page(&s.scene()));
     s.runs.clear();
@@ -132,6 +144,7 @@ fn sentences_fit_a_small_device() {
             { "name": "braces", "do": "expect", "text": "{}", "within_seconds": 2.0 },
             { "name": "button", "do": "operator", "prompt": "Press button SW1. Is light D2 lit?", "prompt_zh": "短按按键 SW1。指示灯 D2 是否亮着？" },
             { "name": "smell of smoke", "do": "sniff" },
+            { "name": "exact", "do": "measure_volts", "net": 0, "min": 3.3, "max": 3.3 },
         ],
         "seconds": 46.8,
         "notes": [{ "severity": "note", "code": "Q006", "message": "`light` would take 71 s", "place": null, "help": null }],
@@ -172,6 +185,7 @@ fn sentences_fit_a_small_device() {
                 "Wait until the device says “{}”, for 2 s at most.",
                 "A person does this: Press button SW1. Is light D2 lit?",
                 "smell of smoke",
+                format!("Measure the voltage of {net}. It must be exactly 3.3 V."),
             ],
             "slips": [
                 "Every finished board goes through these steps. A board that fails one of them is set aside. A good one takes about 47 s.",
@@ -189,6 +203,7 @@ fn sentences_fit_a_small_device() {
                 "One other would slip through, too, but does no harm",
             ],
             "situations": ["The device was tried in the one situation above, and in the attacks. In any other situation nobody knows what it does."],
+            "marks": ["good", "good"],
         } },
         { "page": small, "locale": "zh-CN", "wanted": {
             "attacks": ["像日常生活中会发生的那样，有意粗暴对待仿真的设备：共 1 类、1 次攻击。"],
@@ -207,6 +222,7 @@ fn sentences_fit_a_small_device() {
                 "等待设备发出 “{}”，最多 2 s。",
                 "由人来做：短按按键 SW1。指示灯 D2 是否亮着？",
                 "smell of smoke",
+                format!("测量 {net} 的电压，必须正好为 3.3 V。"),
             ],
             "slips": [
                 "每块做好的电路板都要依次完成以下步骤。任何一步不合格，这块板就会被挑出。一块合格的板大约需要 47 s。",
@@ -224,6 +240,20 @@ fn sentences_fit_a_small_device() {
             "situations": ["The device was tried in the one situation above. In any other situation nobody knows what it does."],
         } },
         { "page": never_tried, "locale": "en-US", "wanted": { "situations": [] } },
+        { "page": holey, "locale": "en-US", "wanted": {
+            "holes": [
+                "Not worked out yet: some of the situations.",
+                "in one simulated situation; 2 others could not be simulated",
+                "Not simulated: on a hill, 在海边",
+                "Not worked out: some of the situations",
+            ],
+            "marks": ["warning", "good"],
+            "events": ["0.10 s", "glow of host goes to 150 light on it, in lux", "0.20 s", "The voltage from host goes to 4.5 V", "0.30 s", "glow of host goes to 0"],
+        } },
+        { "page": holey, "locale": "zh-CN", "wanted": {
+            "holes": ["尚未得出：部分情境的仿真结果。", "在 1 个仿真情境中，另有 2 个未能仿真", "未能仿真：on a hill、在海边", "尚未得出：部分情境的仿真结果"],
+            "events": ["0.10 s", "host 的 glow 变为 150light on it, in lux", "0.20 s", "host 提供的电压变为 4.5 V", "0.30 s", "host 的 glow 变为 0"],
+        } },
     ]);
     browse("sentences", &dir, &json!({ "looks": looks, "plan": plan }));
 }
@@ -242,13 +272,14 @@ fn waves_and_pictures_are_those_that_were_recorded() {
         })
     });
     let films = nodes().flat_map(|(run, device, n)| {
-        n.frames.iter().skip(1).step_by(3).map(
+        n.frames.iter().step_by(2).map(
             move |f| json!({ "run": run, "device": device, "part": f.part, "at": f.at, "pixels": f.pixels, "width": f.width, "height": f.height }),
         )
     });
-    // Black pictures before anything is drawn say little.
-    let films: Vec<Value> = films.filter(|f| base64::decode(f["pixels"].as_str().unwrap()).unwrap().iter().any(|v| *v > 0)).collect();
-    browse("samples", &dir, &json!({ "page": whole(&dir), "volts": volts.collect::<Vec<_>>(), "films": films }));
+    let lit = |f: &Value| base64::decode(f["pixels"].as_str().unwrap()).unwrap().iter().any(|v| *v > 0);
+    let (films, dark): (Vec<Value>, Vec<Value>) = films.partition(lit);
+    assert!(!dark.is_empty());
+    browse("samples", &dir, &json!({ "page": whole(&dir), "volts": volts.collect::<Vec<_>>(), "films": films, "dark": dark }));
 }
 
 /// The last thing that a display showed.
@@ -326,6 +357,12 @@ fn open_board() -> Show {
 
 type Change = fn(&mut Show);
 
+/// One more situation, of which no run tells.
+fn unplayed(s: &mut Show, name: &str) {
+    let more = Scenario { name: name.into(), ..s.design.scenarios[0].clone() };
+    s.design.scenarios.push(more);
+}
+
 /// Whatever does not hold is named and keeps the device from being ordered.
 #[test]
 fn only_what_holds_is_ready() {
@@ -341,6 +378,8 @@ fn only_what_holds_is_ready() {
     assert_eq!(told(|s| s.design.limits.cost_usd = Some(s.cost.as_ref().unwrap().total_usd)), is(true, &[]));
     assert_eq!(told(|s| s.found.push(Diag::error("P001", "two tracks touch"))), is(false, &[]));
     assert_eq!(told(|s| s.package = false), is(false, &[]));
+    // However well the others went.
+    assert_eq!(told(|s| unplayed(s, "on a hill")), is(false, &[]));
     let cases: [(&str, Change); 7] = [
         ("promises", |s| s.runs[0].checks[0].passed = false),
         ("attacks", |s| s.attacks.as_mut().unwrap().attacks[0].verdict = Verdict::Damaged),

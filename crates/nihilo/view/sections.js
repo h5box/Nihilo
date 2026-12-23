@@ -64,12 +64,17 @@ function longTable(id, heads, rows) {
 /** Between parts of a sentence, and before what explains the first of them. */
 const comma = () => (lang === "zh" ? "\uff0c" : ", ");
 const colon = () => (lang === "zh" ? "\uff1a" : ": ");
+/** Before what goes further. */
+const semicolon = () => (lang === "zh" ? "\uff0c" : "; ");
 /** Between things of the same kind. */
 const enumeration = () => (lang === "zh" ? "\u3001" : ", ");
 /** Between sentences; Chinese marks bring their own room. */
 const space = () => (lang === "zh" ? "" : " ");
 
 const brackets = (...content) => (lang === "zh" ? ["\uff08", content, "\uff09"] : ["(", content, ")"]);
+
+/** How many things a list of the data has. */
+const count = (path) => el("span", { class: "n", "data-count": path }, plain(at(path).length));
 
 const partName = (id) => raw(`parts.${id}.path`, { class: "name" });
 const netName = (id) => raw(`nets.${id}.name`, { class: "name" });
@@ -93,11 +98,11 @@ function quoteRanges(path, ranges) {
 /** What a meter calls open. */
 const OPEN_OHMS = 1e9;
 
-/** "between 3.2 V and 3.4 V" */
+/** "between 3.2 V and 3.4 V", "exactly 0" */
 function within(path, how) {
   const { min, max: most } = at(path);
   const max = how === "ohms" && most >= OPEN_OHMS ? null : most;
-  const key = min == null ? (max == null ? "any" : "at_most") : max == null ? "at_least" : "between";
+  const key = min == null ? (max == null ? "any" : "at_most") : max == null ? "at_least" : min === max ? "exactly" : "between";
   return say(key, { min: num(`${path}.min`, how), max: num(`${path}.max`, how) });
 }
 
@@ -115,7 +120,7 @@ function findings(path) {
 // Verdict and key figures
 
 function overview() {
-  const { verdict, found, device, facts, runs } = DATA;
+  const { verdict, found, device, facts, runs, unplayed } = DATA;
   const [kind, key] = verdict.ready ? ["good", "ready"] : device.package ? ["bad", "not_ready"] : ["warning", "draft"];
   const errors = found.filter((f) => f.severity === "error").length;
   const list = (severity, text) => {
@@ -162,8 +167,9 @@ function overview() {
         ],
       }),
       tile("does", "promises", "promises", facts.promises && {
-        value: share("facts.promises"), all: true,
-        notes: [note(many("promises_note", runs.length, { n: el("span", { class: "n", "data-count": "runs" }, plain(runs.length)) }))],
+        value: share("facts.promises"), all: true, short: unplayed.length > 0,
+        notes: [note([many("promises_note", runs.length, { n: count("runs") }),
+          unplayed.length > 0 && [semicolon(), many("promises_unplayed", unplayed.length, { n: count("unplayed") })]])],
       }),
       tile("attacks", "attacks", "attacks", facts.attacks && { value: share("facts.attacks"), all: true, notes: [note(attacksTold())] }),
       tile("test", "mistakes", "mistakes", facts.test && {
@@ -204,7 +210,7 @@ const unpriced = (path) => at(path) > 0 && el("span", { class: "note" }, icon("w
 function tile(target, name, title, fact) {
   return el("a", { class: `tile${fact?.wide ? " wide" : ""}${name === "size" ? " long" : ""}`, href: `#${target}` },
     el("span", { class: "label" }, say(title)),
-    el("span", { class: "value" }, fact ? fact.value : "\u2013", fact?.all && icon(broken(name) ? "bad" : "good")),
+    el("span", { class: "value" }, fact ? fact.value : "\u2013", fact?.all && icon(broken(name) ? "bad" : fact.short ? "warning" : "good")),
     fact?.bar && meter(...fact.bar),
     fact ? fact.notes : note(say("unknown")));
 }
@@ -394,7 +400,9 @@ function doesSection() {
       icon(r.passed ? "good" : "bad"), raw(`runs.${i}.name`), el("span", { class: "sr" }, " (", say(r.passed ? "all_kept" : "not_all_kept"), ")"))));
   const body = el("div", { id: "run", role: "tabpanel" });
   const thinks = DATA.runs.some((r) => r.devices.some((d) => d.firmware));
-  const node = section("does", "does_title", say(thinks ? "does_intro" : "does_intro_plain"), tabs, body);
+  const left = DATA.unplayed.length > 0 && el("p", { class: "unplayed note" }, icon("warning"), " ", say("unplayed"), colon(),
+    DATA.unplayed.map((_, i) => [i ? enumeration() : "", raw(`unplayed.${i}`, { class: "name" })]));
+  const node = section("does", "does_title", say(thinks ? "does_intro" : "does_intro_plain"), tabs, left, body);
   put(body, runView());
   return node;
 }
@@ -467,8 +475,10 @@ function eventText(e, path) {
   // A finger, a plug: things that are one way or the other.
   const turned = `event_${e.stimulus}_${e.value ? "on" : "off"}`;
   if (has(turned) && [0, 1].includes(e.value)) return [say(turned, { part, time }), to()];
-  const what = has(`what_${e.stimulus}`) ? `what_${e.stimulus}` : "what_other";
-  return [say("event_set", { what: say(what, { part, name: raw(`${path}.stimulus`) }), value: num(`${path}.value`, "quantity", e.unit), time }), to()];
+  const known = has(`what_${e.stimulus}`);
+  const what = say(known ? `what_${e.stimulus}` : "what_other", { part, name: raw(`${path}.stimulus`) });
+  return [say("event_set", { what, value: num(`${path}.value`, "quantity", e.unit), time }), to(),
+    !known && e.brief && el("small", null, raw(`${path}.brief`))];
 }
 
 /** The pictures of a display, each as its bytes. */
@@ -479,6 +489,8 @@ const pictures = once((film) => {
   for (let i = size; i < all.length; i++) all[i] ^= all[i - size];
   return film.at.map((_, k) => all.subarray(k * size, (k + 1) * size));
 });
+
+const isDark = (film, t) => pictures(film)[Math.max(after(film.at, t) - 1, 0)].every((v) => v === 0);
 
 /** Colour of displays that know only one. */
 const PALE = [214, 238, 255];
@@ -508,13 +520,14 @@ function displayCard() {
   const shows = films.map((film) => filmCanvas(film));
   const lamps = lights.map((l) => el("i", { class: "lamp" }));
   onTime.push((t) => {
-    films.forEach((film, i) => showFilm(film, t, shows[i]));
+    films.forEach((film, i) => showFilm(film, t, shows[i]) && dark[i].classList.toggle("unseen", !isDark(film, t)));
     lights.forEach((l, i) => lamps[i].style.setProperty("--light", colourAt(l, t)));
   });
   const display = DATA.parts.some((p) => p.class === "display");
+  const dark = films.map(() => el("figcaption", { class: "muted small" }, say("display_off")));
   return card(
     el("h3", null, say("display")),
-    films.map((film, i) => el("figure", null, el("div", { class: "screen", style: { "--wide": film.width, "--high": film.height } }, shows[i]),
+    films.map((film, i) => el("figure", null, el("div", { class: "screen", style: { "--wide": film.width, "--high": film.height } }, shows[i]), dark[i],
       film.every > 1 && el("figcaption", { class: "muted small" }, say("every_shown", { n: num(`${path}.films.${i}.every`, "count") })))),
     !films.length && el("p", { class: "muted" }, say(display ? "display_dark" : "display_none")),
     lights.length > 0 && el("h3", null, say("lights")),
@@ -830,7 +843,7 @@ function attacksSection() {
   });
   const intro = say("attacks_intro", {
     attacks: many("n_attacks", facts.attacks.all, { n: num("facts.attacks.all", "count") }),
-    kinds: many("n_kinds", attacks.length, { n: el("span", { class: "n", "data-count": "attacks" }, plain(attacks.length)) }),
+    kinds: many("n_kinds", attacks.length, { n: count("attacks") }),
   });
   return section("attacks", "attacks_title", intro,
     el("dl", { class: "meanings" }, ["unharmed", "recovered", "stuck", "damaged"].map((v) => el("div", null, el("dt", null, icon(VERDICT_ICONS[v]), say(`verdict_${v}`)), el("dd", null, say(`verdict_${v}_means`))))),

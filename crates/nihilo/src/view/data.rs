@@ -19,6 +19,8 @@ pub struct Data<'a> {
     pub nets: Vec<NetText<'a>>,
     pub model: Option<Model>,
     pub runs: Vec<Run<'a>>,
+    /// Situations of the design of which no run tells.
+    pub unplayed: Vec<&'a str>,
     pub signals: Signals,
     pub heat: Option<Heat>,
     pub rails: Vec<Rail<'a>>,
@@ -633,6 +635,7 @@ pub fn missing(s: &Scene) -> Vec<&'static str> {
     let no_heat = s.physics.is_none_or(|p| p.thermal.is_none());
     let all = [
         ("runs", s.runs.is_empty()),
+        ("situations", !s.runs.is_empty() && !unplayed(s).is_empty()),
         ("layout", s.layout.is_none()),
         ("enclosure", s.enclosure.is_none() && d.enclosure.is_some()),
         ("physics", no_heat),
@@ -642,6 +645,11 @@ pub fn missing(s: &Scene) -> Vec<&'static str> {
         ("coverage", s.coverage.is_none()),
     ];
     all.into_iter().filter(|x| x.1).map(|x| x.0).collect()
+}
+
+fn unplayed<'a>(s: &Scene<'a>) -> Vec<&'a str> {
+    let all = s.design.scenarios.iter().map(|x| x.name.as_str());
+    all.filter(|name| s.runs.iter().all(|r| r.scenario != *name)).collect()
 }
 
 /// Volts between a line and what its receivers could misread; nothing is left of
@@ -708,6 +716,7 @@ pub fn data<'a>(s: &Scene<'a>) -> Data<'a> {
         nets: d.nets.iter().map(|n| NetText { name: &n.name, kind: n.kind, volts: n.volts }).collect(),
         model: s.layout.map(|l| model(d, l, s.enclosure, &pixels)),
         runs: runs(s),
+        unplayed: unplayed(s),
         signals: signals(s),
         heat,
         rails: s.physics.iter().flat_map(|p| &p.rails).map(rail).collect(),

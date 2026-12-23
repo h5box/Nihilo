@@ -287,6 +287,9 @@ checks.sentences = async (browser) => {
         spaces: [received("term"), received("\u7535\u8111")],
         steps: planned(plan, ".steps li p:first-child"),
         slips: planned(plan, ":scope > .intro", "h3", "summary", ".missed p", ".findings p:first-child"),
+        events: [...document.querySelectorAll(".events li button > span")].map((e) => e.textContent.trim()),
+        holes: [".verdict h2 ~ p:nth-of-type(2)", ".tile[href='#does'] .value:has(.icon) ~ .note", "#does .unplayed", "#gaps li:first-child strong"].flatMap((q) => [...document.querySelectorAll(q)].map((e) => e.textContent)),
+        marks: [...document.querySelectorAll(".tile .value .icon")].map((e) => e.classList[1]),
         harmless: planned({ missed: plan.missed.filter((m) => m.harmless).slice(1) }, ".missed", "h3 + .muted", "summary"),
         situations: [...document.querySelectorAll("#gaps li p")].filter((_, i) => DATA.gaps[i].gap === "situations").map((e) => e.textContent),
       };
@@ -333,6 +336,16 @@ checks.samples = async (browser) => {
     if (off || !pixels.some((v) => v)) wrong("picture of part", f.part, "at", f.at, "has", off, "wrong pixels");
   });
   numbers.pictures = films.length;
+  // Whoever sees nothing is told that there is nothing to see.
+  const told = await page.evaluate((list) =>
+    list.map((f) => {
+      if (state.run !== f.run || state.device !== f.device) chooseRun(f.run, f.device);
+      moveTo(f.at);
+      const i = deviceRun().films.findIndex((x) => x.part === f.part);
+      return getComputedStyle(document.querySelectorAll("#does .screen + figcaption")[i]).visibility === "visible";
+    }), [...job.films, ...job.dark]);
+  told.forEach((dark, i) => dark !== i >= films.length && wrong("picture", i, "is", dark ? "said" : "not said", "to be dark"));
+  numbers.dark = job.dark.length;
 };
 
 // ---------------------------------------------------------------------------
