@@ -375,8 +375,7 @@ fn open_board() -> Show {
          device Lamp {\n net V3V3 3.3V\n net GND ground\n usb: UsbPower\n usb.v3v3 -- V3V3\n usb.gnd -- GND\n\
          V3V3 -- r: Res(1k) -- d: Led(red) -- GND\n harness {\n host: UsbHost\n host.cable -- usb.cable\n }\n\
          board {\n size 30mm x 20mm\n place usb.j edge bottom at 15mm\n }\n}\n\
-         scenario on for 1s {\n expect volts V3V3 3.2V..3.4V from 100ms\n}\n\
-         scenario hot for 1s {\n ambient 60C\n expect volts V3V3 3.2V..3.4V from 100ms\n}\n",
+         scenario on for 1s {\n expect volts V3V3 3.2V..3.4V from 100ms\n}\n",
     ))
 }
 
