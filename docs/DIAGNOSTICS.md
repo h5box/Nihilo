@@ -717,7 +717,8 @@ has what was expected and what was seen.
 ### R006 - An attack brings an input to a level nobody guarantees
 
 As S006. The simulated chip took it well, another piece may not. A warning, whatever became
-of the device.
+of the device. When a supply comes or goes, a pin with a capacitor passes the levels in between
+once each way; that alone is not told.
 
 ### R007 - An attack could not be simulated
 

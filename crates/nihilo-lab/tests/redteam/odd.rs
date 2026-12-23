@@ -1,6 +1,6 @@
 //! Devices that lack something, or have more of it than usual.
 
-use crate::devices::{Case, HEALTHY, LAMP, attack, bad, tell};
+use crate::devices::{Case, HEALTHY, LAMP, alarms, attack, bad, tell};
 use nihilo_ir::{RedteamReport, Verdict};
 
 const fn lamp(changes: &'static [(&'static str, &'static str)]) -> Case {
@@ -126,6 +126,15 @@ fn a_level_that_nobody_guarantees() {
     let r = Case { hardware: HEALTHY, changes, defines: &[] }.attacked(&["serial term at 460800 baud"]);
     let says = |f: &nihilo_ir::Diag| f.code == "R006" && f.message.contains("mcu.PD6");
     assert!(r.attacks[0].findings.iter().any(says), "{}", tell(&[&r.attacks[0]]));
+}
+
+/// The terminal feeds the processor through its input until USB comes, and then the
+/// capacitor at the reset pin is still being charged. Nobody could mend anything there.
+#[test]
+fn a_reset_that_rises_slowly() {
+    let only = ["tolerance resistors high capacitors high chips high supply low", "miswire usb.j.CC1 to GND for 1s"];
+    let r = Case { hardware: HEALTHY, changes: &[("rrx: Res(2.2k)", "rrx: Res(1k)")], defines: &[] }.attacked(&only);
+    assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
 }
 
 #[test]
