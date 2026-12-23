@@ -375,8 +375,8 @@ fn a_stack_that_grows_into_static_data() {
 /// is no stack pointer.
 #[test]
 fn half_an_address_is_no_stack_pointer() {
-    // The stack ends 0x2000 + 0x7f0 above a multiple of 4096 that is static data.
-    let start = ".option norvc\n.text\n.globl main\n.type main, @function\nmain:\nmv a5, sp\nlui sp, 0x20005\naddi sp, sp, 0x7f0\n\
+    // Both halves are lower than the addresses they become.
+    let start = ".option norvc\n.text\n.globl main\n.type main, @function\nmain:\nmv a5, sp\nlui sp, 0x20004\naddi sp, sp, 0x7f0\n\
                  addi sp, sp, -16\nsw a5, 0(sp)\nlw a5, 0(sp)\n\
                  auipc sp, 0x1fff4\naddi sp, sp, 0x700\nmv sp, a5\nli a0, 42\nret\n.size main, . - main\n.bss\n.zero 21000\n";
     let f = firmware("rv32ec", "-Os", &[("half.s", start)]);
@@ -386,7 +386,6 @@ fn half_an_address_is_no_stack_pointer() {
         assert!(said.contains("code 42 "), "{said}");
         let sp = u32::from_str_radix(said.split(" sp ").nth(1).unwrap().split(' ').next().unwrap(), 16).unwrap();
         // The lowest one is the address that auipc and addi form together.
-        assert!((0x2000_4700..0x2000_57f0).contains(&sp), "{way}: {sp:#x}");
-        assert_ne!(sp & 0xfff, 0, "{way}: {sp:#x}");
+        assert!((0x2000_4700..0x2000_47e0).contains(&sp), "{way}: {sp:#x}");
     }
 }
