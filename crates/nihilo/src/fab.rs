@@ -204,11 +204,12 @@ fn package(s: &Sound, r: &Results, source: &Source, found: &Diags) -> Result<Pac
     for solid in r.enclosure.iter().flat_map(printed) {
         p.solid("mechanics", "printed part", solid);
     }
+    let name = nihilo_fab::file_name(d);
     if let Some(f) = &r.firmware {
         let elf = std::fs::read(&f.elf).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", f.elf.display())))?;
-        p.add(&format!("firmware/{}.bin", d.name), "what is flashed, as it was simulated", f.image.clone());
+        p.add(&format!("firmware/{name}.bin"), "what is flashed, as it was simulated", f.image.clone());
         if d.firmware.image().is_none() {
-            p.add(&format!("firmware/{}.elf", d.name), "the same with symbols, for a debugger", elf);
+            p.add(&format!("firmware/{name}.elf"), "the same with symbols, for a debugger", elf);
         }
     }
     for (name, what, value) in [
@@ -230,6 +231,10 @@ fn package(s: &Sound, r: &Results, source: &Source, found: &Diags) -> Result<Pac
     for solid in &r.jig {
         p.solid("test", "part of the jig, printed", solid);
     }
-    p.add("order.md", "how to order", nihilo_fab::order_sheet(d, l, d.limits.quantity).into_bytes());
+    let sheet = match &r.enclosure {
+        Some(e) => nihilo_fab::order_sheet_with_screws(d, l, d.limits.quantity, e.screws.length_mm),
+        None => nihilo_fab::order_sheet(d, l, d.limits.quantity),
+    };
+    p.add("order.md", "how to order", sheet.into_bytes());
     Ok(p)
 }
