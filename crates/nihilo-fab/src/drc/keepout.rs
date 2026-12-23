@@ -1,8 +1,9 @@
-//! Places without copper: keep-outs of the footprints and the room around screws.
+//! Places without copper: keep-outs of the footprints, the room around screws, and the
+//! gaps that areas leave around pads with holes.
 
-use super::fault::{Fault, Faults, Owner};
-use super::scene::{Copper, EPS_MM, Form, Scene, What};
-use nihilo_geom::{Point, Shape, area, bounds, intersect, place, subtract};
+use super::fault::{Fault, Faults, Owner, short};
+use super::scene::{Area, Copper, EPS_MM, Form, Scene, What, closest, outline, pad_name, pad_path};
+use nihilo_geom::{Point, Rect, Shape, area, bounds, intersect, place, subtract};
 use nihilo_ir::*;
 
 /// Room beside a pad inside a keep-out for the track that ends on it, about as wide
@@ -10,6 +11,10 @@ use nihilo_ir::*;
 const LEAVE_MM: f64 = 0.2;
 /// Overlaps smaller than this are rounding.
 const CRUMB_MM2: f64 = 1e-4;
+/// Spokes from a pad with a hole to the area around it.
+const SPOKES: f64 = 4.0;
+/// So many times its width a spoke covers of the rim where it leaves a corner of the pad.
+const AT_A_CORNER: f64 = 1.5;
 
 /// Where a track may lie that ends on a pad of the part to which the keep-out belongs:
 /// one shape for each such pad. The pads of a sensor reach under it, and a track has to
@@ -32,6 +37,11 @@ pub fn check(s: &Scene, out: &mut Faults) {
     for p in &s.l.placements {
         for k in &s.d.footprint(p.part).keepouts {
             footprint(s, p, k, out);
+        }
+        for (i, x) in s.d.footprint(p.part).pads.iter().enumerate().filter(|(_, x)| x.kind == PadKind::Tht) {
+            if let Some(net) = s.d.pad_net(p.part, x) {
+                gap(s, p, i, net, out);
+            }
         }
     }
     for (i, h) in s.d.board.holes.iter().enumerate() {
@@ -109,6 +119,58 @@ fn screw(s: &Scene, i: usize, h: &BoardHole, out: &mut Faults) {
             });
         }
     }
+}
+
+/// Between a pad with a hole and an area of its net there is a gap that only spokes cross.
+/// It is measured along its middle.
+fn gap(s: &Scene, p: &Placement, i: usize, net: NetId, out: &mut Faults) {
+    let r = &s.d.board.rules;
+    let spoke = r.power_track_mm.max(r.track_mm);
+    let around = outline(&place::pad(p, &s.d.footprint(p.part).pads[i]).grown(r.clearance_mm / 2.0));
+    let long: f64 = around.iter().map(|(a, b)| dist(*a, *b)).sum();
+    let must = long - SPOKES * AT_A_CORNER * spoke;
+    for layer in Layer::ALL {
+        let own = s.copper[layer.index()].iter().filter(|c| c.net == Some(net));
+        let areas: Vec<&Area> = own.filter_map(|c| if let Form::Area(a) = &c.form { Some(a) } else { None }).collect();
+        let open = (long - around.iter().map(|side| covered(*side, &areas)).sum::<f64>()).max(0.0);
+        if open > must - EPS_MM {
+            continue;
+        }
+        let (pad, name) = (&s.d.footprint(p.part).pads[i], &s.d.nets[net].name);
+        out.add(Fault {
+            code: "F017",
+            rule: "spokes",
+            owners: vec![Owner::Part(p.part), Owner::Area(net)],
+            text: format!("the gap between {} and the area of {name} is open along only {} mm", pad_name(s.d, p.part, i), short(open)),
+            at: p.apply((pad.x, pad.y)),
+            layer: Some(layer),
+            mm: Some((open, must)),
+            help: format!(
+                "keep the area {} mm away from the pad and join them by up to four spokes of {} mm: solid copper takes the heat away from the iron",
+                short(r.clearance_mm),
+                short(spoke)
+            ),
+            subject: vec![pad_path(s.d, p.part, i), name.clone()],
+        });
+    }
+}
+
+/// How much of a line lies in one of the areas.
+fn covered((a, b): (Point, Point), areas: &[&Area]) -> f64 {
+    let long = dist(a, b);
+    let around = Rect::around([a, b]).expect("two points");
+    let rims = areas.iter().flat_map(|x| x.near(&around)).map(|(c, d)| closest(a, b, c, d));
+    let mut ends: Vec<f64> = rims.filter(|(p, q)| p == q).map(|(p, _)| dist(a, p)).chain([0.0, long]).collect();
+    ends.sort_by(f64::total_cmp);
+    let inside = |from: f64, to: f64| {
+        let t = (from + to) / (2.0 * long);
+        areas.iter().any(|x| x.contains((a.0 + t * (b.0 - a.0), a.1 + t * (b.1 - a.1))))
+    };
+    ends.windows(2).filter(|w| w[0] < w[1] && inside(w[0], w[1])).map(|w| w[1] - w[0]).sum()
+}
+
+fn dist(a: Point, b: Point) -> f64 {
+    (a.0 - b.0).hypot(a.1 - b.1)
 }
 
 fn touches(c: &Copper, place: &Shape) -> bool {

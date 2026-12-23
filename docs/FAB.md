@@ -173,7 +173,9 @@ Beyond the tables:
 remains: the area shrunk by `track / 2`, pieces without a pad or via of the net
 dropped, grown again by `track / 2` and cut with the free area. Surface pads and vias
 are joined solidly. Pads with a hole get four spokes, `power-track` wide, across a gap
-of `clearance`: solid copper on both sides takes the heat away from the iron.
+of `clearance`: solid copper on both sides takes the heat away from the iron. `drc`
+measures along the middle of the gap. Copper of the area may cover six times
+`power-track` there, as a spoke covers one and a half times its width at a corner.
 
 ## Enclosure
 

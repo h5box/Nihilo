@@ -660,6 +660,34 @@ fn room_for_the_heads_of_screws() {
     }
 }
 
+/// Whoever solders a pad with a hole needs the heat that solid copper would take away.
+#[test]
+fn gaps_around_pads_with_holes() {
+    // The middle of the gap is a circle of 1.8 mm. Six times 0.4 mm of it may be covered,
+    // by four spokes 0.6 mm each: these are chords of 0.589 mm.
+    let chord = 1.8 * (0.6f64 / 1.8).sin();
+    let board = |spoke: f64, gap: f64| {
+        let mut b = bench();
+        let hole = Some((0.9, 0.9));
+        b.comb(0).pads.push(pad("2", PadKind::Tht, (10.0, G - V), (1.6, 1.6), hole));
+        let ring = Polygon::from(Shape::disc((20.0, G), 1.6 + 2.0 * gap).polygon(1e-4));
+        let free = nihilo_geom::subtract(&[rect(17.0, 10.0, 23.0, 16.0)], &[ring]);
+        let half = spoke / 2.0;
+        let cross = [rect(18.0, G - half, 22.0, G + half), rect(20.0 - half, G - 2.0, 20.0 + half, G + 2.0)];
+        b.pour(G, Layer::Bottom, nihilo_geom::union(&free, &cross));
+        b
+    };
+    for (spoke, gap) in [(0.4, 0.2), (chord - 0.001, 0.2)] {
+        board(spoke, gap).is_right();
+    }
+    // Spokes too wide, no gap, and hardly one. Corners stand for the circle.
+    for (spoke, gap) in [(chord + 0.001, 0.2), (4.0, 0.2), (0.4, 0.05)] {
+        let found = board(spoke, gap).is_wrong("F017");
+        assert!((found.data["must_mm"].as_f64().unwrap() - (1.8 * std::f64::consts::PI - 2.4)).abs() < 0.005, "{found:?}");
+        assert!(found.message.starts_with("the gap between pad 2 of a.P2 and the area of G is open along only"), "{}", found.message);
+    }
+}
+
 #[test]
 fn webs_of_solder_mask() {
     for (color, must) in [("green", 0.1), ("blue", 0.1), ("white", 0.13), ("black", 0.13)] {
