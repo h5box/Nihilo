@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime};
-use std::{env, fs, io, thread};
+use std::{env, fs, io, path, thread};
 
 /// For everything that runs on this machine. The same on every processor of an
 /// architecture, so that results are the same, too.
@@ -63,10 +63,13 @@ fn major(version: &str) -> Option<u32> {
 impl Cc {
     /// Takes `NIHILO_CLANG` or `clang`, and keeps results in `cache`.
     pub fn new(cache: &Path) -> Result<Cc, Diag> {
-        let clang = env::var("NIHILO_CLANG").unwrap_or("clang".into());
+        let mut clang = env::var("NIHILO_CLANG").unwrap_or("clang".into());
         fs::create_dir_all(cache).map_err(|e| failed(cache, e))?;
-        // A relative path would stop working when the caller moves on.
+        // Relative paths would stop working when somebody moves on.
         let cache = cache.canonicalize().map_err(|e| failed(cache, e))?;
+        if Path::new(&clang).components().count() > 1 {
+            clang = path::absolute(&clang).map_err(|e| failed(Path::new(&clang), e))?.to_string_lossy().into_owned();
+        }
         let mut cc = Cc { clang, version: String::new(), cache };
         cc.version = cc.known_version()?;
         Ok(cc)
@@ -206,7 +209,7 @@ impl Cc {
             used(&log);
         } else {
             let new = self.scratch(&goal.file_name().unwrap_or_default().to_string_lossy());
-            let out = self.run(&with(&args, &["-o".as_ref(), new.as_os_str()]))?;
+            let out = self.run(&with(&args, &["-o".as_ref(), new.file_name().unwrap_or_default()]))?;
             let said = self.complaints(&out.stderr, about);
             if !out.status.success() {
                 let _ = fs::remove_file(&new);
@@ -221,9 +224,11 @@ impl Cc {
         Ok(Built { path: goal.to_path_buf(), warnings })
     }
 
+    /// In the cache, because lld puts other letters in place of every % in the path of
+    /// what it writes, directories included.
     fn run(&self, args: &[&OsStr]) -> Result<Output, Diag> {
         let plain = ["-fno-color-diagnostics", "-fno-caret-diagnostics"];
-        let out = Command::new(&self.clang).args(plain).args(args).output();
+        let out = Command::new(&self.clang).current_dir(&self.cache).args(plain).args(args).output();
         out.map_err(|e| Diag::error("T010", format!("cannot run `{}`: {e}", self.clang)))
     }
 

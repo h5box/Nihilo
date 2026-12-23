@@ -75,6 +75,18 @@ fn a_missing_function_is_named() {
     assert!(d.0[0].help.as_ref().unwrap().contains("m.c"), "{d:?}");
 }
 
+/// lld puts other letters in place of a %, the shell and make have their own ideas.
+#[test]
+fn a_cache_anywhere() {
+    let cc = Cc::new(&cache("cc 50%% of 'é' #1 $x")).unwrap();
+    let src = cc.directory([("m.c", "#include \"m.h\"\nint main(void) { return CODE; }\n"), ("m.h", "#define CODE 7\n")]).unwrap();
+    let include = format!("-I{}", src.display());
+    let flags = || HOST_FLAGS.iter().copied().chain([include.as_str()]);
+    let o = cc.object(&src.join("m.c"), &flags().collect::<Vec<_>>(), Key::Text).unwrap();
+    let exe = cc.link(&[o.path], &["-fuse-ld=lld"], "exe").unwrap();
+    assert_eq!(std::process::Command::new(exe).status().unwrap().code(), Some(7));
+}
+
 #[test]
 fn many_at_a_time_in_order() {
     let items: Vec<usize> = (0..1000).collect();
