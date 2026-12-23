@@ -609,7 +609,7 @@ pub fn cost(d: &Design) -> CostReport {
         item("surface joints", 0.4800, "131 joints on 100 boards at 0.0016; prices of 2026-12-23"),
         item("joints by hand", 0.2325, "12 joints on 100 boards at 0.0164, and 3.58 once: J2, U3; prices of 2026-12-23"),
         item("printed plastic", 0.3520, "14.2 cm3 of PLA, printed solid: 18 g a device at 19.99 per kg; prices of 2026-12-23"),
-        item("screws", 0.0480, "4 x M2.5 x 10 a device, 400 pieces at 0.012; prices of 2026-12-23"),
+        item("screws", 0.0480, "4 x M2.5 x 10 a device, 400 pieces at 0.012; prices of 2026-11-02"),
         item("x-ray pictures", 0.0033, "one kind of part whose joints nobody can see; prices of 2026-12-23"),
     ];
     let total_usd = parts_usd + extras.iter().map(|x| x.usd).sum::<f64>();
