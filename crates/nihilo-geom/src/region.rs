@@ -53,10 +53,56 @@ pub fn intersect(a: &[Polygon], b: &[Polygon]) -> Vec<Polygon> {
 /// [`TOLERANCE_MM`], always to the side of growing, or shrinking, too much.
 pub fn grow(a: &[Polygon], by: f64) -> Vec<Polygon> {
     let a = union(a, &[]);
-    let rim: Vec<Polygon> = edges(&a)
-        .map(|(p, q)| Shape::stroke(p, q, 2.0 * by.abs()).polygon(TOLERANCE_MM).into())
-        .collect();
-    if by > 0.0 { union(&a, &rim) } else { subtract(&a, &rim) }
+    let r = by.abs();
+    if r == 0.0 {
+        return a;
+    }
+    // Each side sweeps a strip on the side where the area changes, up to the
+    // tangents that round off the corner at its end. Strips share their corner
+    // points, so an arc keeps its number of points.
+    let step = 2.0 * (r / (r + TOLERANCE_MM)).acos();
+    let mut strips: Vec<Polygon> = Vec::new();
+    for ring in a.iter().flat_map(|p| std::iter::once(&p.outer).chain(&p.holes)) {
+        let n = ring.len();
+        let normal = |i: usize| {
+            let d = sub(ring[(i + 1) % n], ring[i]);
+            let l = by.signum() / d.0.hypot(d.1);
+            (d.1 * l, -d.0 * l)
+        };
+        // Around corner `i`: the points that end the strip before it, and the
+        // first one of the strip after it.
+        let corner = |i: usize| -> (Vec<Point>, Point) {
+            let (q, m, k) = (ring[i], normal((i + n - 1) % n), normal(i));
+            let turn = cross(m, k).atan2(m.0 * k.0 + m.1 * k.1);
+            if turn * by <= 0.0 {
+                return (vec![(q.0 + r * m.0, q.1 + r * m.1)], (q.0 + r * k.0, q.1 + r * k.1));
+            }
+            let steps = (turn.abs() / step).ceil();
+            let (start, half) = (m.1.atan2(m.0), turn / steps / 2.0);
+            let far = r / half.cos();
+            let tangents = (0..steps as usize).map(|j| start + (2 * j + 1) as f64 * half);
+            let rim: Vec<Point> = tangents.map(|t| (q.0 + far * t.cos(), q.1 + far * t.sin())).collect();
+            let last = rim[rim.len() - 1];
+            (rim, last)
+        };
+        let corners: Vec<(Vec<Point>, Point)> = (0..n).map(corner).collect();
+        for i in 0..n {
+            let j = (i + 1) % n;
+            let mut strip = vec![ring[i], corners[i].1];
+            strip.extend(&corners[j].0);
+            strip.push(ring[j]);
+            if by < 0.0 {
+                strip.reverse();
+            }
+            strips.push(strip.into());
+        }
+    }
+    // Rounding to the grid leaves crumbs of a few square nanometres between strips.
+    let crumb = |ring: &Vec<Point>| ring_area(ring).abs() < 1e-6;
+    let mut out = if by > 0.0 { union(&a, &strips) } else { subtract(&a, &strips) };
+    out.retain(|p| !crumb(&p.outer));
+    out.iter_mut().for_each(|p| p.holes.retain(|h| !crumb(h)));
+    out
 }
 
 /// All sides of all rings.
@@ -67,7 +113,13 @@ pub fn edges(a: &[Polygon]) -> impl Iterator<Item = (Point, Point)> + '_ {
 
 /// Of polygons that do not overlap.
 pub fn area(a: &[Polygon]) -> f64 {
-    edges(a).map(|(p, q)| cross(p, q)).sum::<f64>() / 2.0
+    a.iter().flat_map(|p| std::iter::once(&p.outer).chain(&p.holes)).map(|r| ring_area(r)).sum()
+}
+
+/// Positive for a ring that runs counter-clockwise.
+fn ring_area(r: &[Point]) -> f64 {
+    let Some(o) = r.first() else { return 0.0 };
+    r.windows(2).map(|w| cross(sub(w[0], *o), sub(w[1], *o))).sum::<f64>() / 2.0
 }
 
 /// Whether the point is inside or on the rim.
@@ -158,6 +210,39 @@ mod tests {
         let dumbbell = union(&[square(0.0, 0.0, 2.0), square(4.0, 0.0, 2.0)], &[vec![(1.0, 0.8), (5.0, 0.8), (5.0, 1.2), (1.0, 1.2)].into()]);
         assert_eq!(dumbbell.len(), 1);
         assert_eq!(grow(&grow(&dumbbell, -0.25), 0.25).len(), 2);
+    }
+
+    #[test]
+    fn growing_keeps_its_distance() {
+        let points = |a: &[Polygon]| edges(a).count();
+        let mut r = Random::new(11);
+        for _ in 0..12 {
+            let holes: Vec<Polygon> = (0..14)
+                .map(|i| {
+                    let at = (r.within(1.0, 9.0), r.within(1.0, 9.0));
+                    let to = (at.0 + r.within(-3.0, 3.0), at.1 + r.within(-3.0, 3.0));
+                    match i % 3 {
+                        0 => Shape::disc(at, r.within(0.3, 2.0)),
+                        1 => Shape::rect(at, (r.within(0.3, 3.0), r.within(0.3, 3.0)), r.within(0.0, 90.0), 0.1),
+                        _ => Shape::stroke(at, to, 0.3),
+                    }
+                })
+                .map(|s| s.polygon(TOLERANCE_MM).into())
+                .collect();
+            let a = subtract(&[square(0.0, 0.0, 10.0)], &holes);
+            for by in [0.1f64, 0.35, -0.1, -0.25] {
+                let g = grow(&a, by);
+                assert!(points(&g) < points(&a) + 200, "{} {}", points(&g), points(&a));
+                assert!(g.iter().all(|p| area(std::slice::from_ref(p)) > 1e-6));
+                for (p, q) in edges(&g) {
+                    for t in [0.0, 0.31, 0.5, 0.77] {
+                        let x = (p.0 + t * (q.0 - p.0), p.1 + t * (q.1 - p.1));
+                        let d = edges(&a).map(|(s, t)| point_segment(x, s, t)).fold(f64::INFINITY, f64::min);
+                        assert!(d > by.abs() - 2e-6 && d < by.abs() + TOLERANCE_MM + 2e-6, "{by} {d}");
+                    }
+                }
+            }
+        }
     }
 
     #[test]
