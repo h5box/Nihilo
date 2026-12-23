@@ -457,6 +457,20 @@ fn full_memories() {
     assert_eq!(over.0[1].data, serde_json::json!({ "memory": "flash", "needed": 65540, "available": 65536 }));
 }
 
+/// The messages of the linker name a region, and vendors call them what they like.
+#[test]
+fn memories_with_other_names() {
+    let main = "const char big[70000] = {1};\nchar ram[40000];\nint main(void) { ram[main()] = 1; return big[main()] + ram[5]; }\n";
+    let usual = project("firmware-regions", &[("fw/main.c", main)]);
+    let mut p = usual.clone();
+    with_script(&mut p, |s| {
+        s.replace("FLASH", "PROGRAM").replace("RAM (rwx)", "DATA (rwx)").replace("> RAM", "> DATA").replace("(RAM)", "(DATA)")
+    });
+    let found = complaints(&p);
+    assert_eq!(found, complaints(&usual));
+    assert!(found.len() == 2 && found[0].contains(" bytes of RAM, the chip has 32768 "), "{found:#?}");
+}
+
 /// Linker scripts of vendors keep room for heap and stack, which is not static
 /// data.
 #[test]
