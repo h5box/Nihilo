@@ -91,6 +91,9 @@ device Sentinel {
         place env away usb.ldo 12mm
         place dtx near link.P2 within 6mm
         place drx near link.P3 within 6mm
+        // A jig that touches the board from one side only is simpler.
+        place cc1 bottom
+        place cc2 bottom
 
         text "GND" near link.P1
         text "TX" near link.P2
@@ -144,11 +147,12 @@ scenario too-hot for 5s {
     expect frequency tone ..1Hz from 4s
 }
 
-// Whoever tests a finished device hears the buzzer without heating anything.
+// Whoever tests a finished device tries buzzer and button without heating anything.
 scenario beep for 2.5s {
     at 1.2s send term "beep\n"
+    at 1.7s press sw for 80ms
     expect frequency tone 2.6kHz..2.8kHz from 1.3s to 1.6s
-    expect frequency tone ..1Hz from 1.8s
+    expect frequency tone ..1Hz from 2s
 }
 
 // The supply dips; the device must come back by itself.

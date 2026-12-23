@@ -15,7 +15,7 @@
 #define ALARM_ON 4000 /* 40.00 C */
 #define ALARM_OFF 3800
 #define TONE_HZ 2700
-#define BEEP_MS 500
+#define BEEP_MS 60000 /* at most, if nobody presses the button */
 #define DEBOUNCE_MS 20
 #define SUPPLY_LOW_MV 4400
 #define WATCHDOG_MS 4000
@@ -34,6 +34,12 @@ static uint32_t supply_mv(void) {
 
 static void sound(bool on) {
     hal_pwm_set(BOARD_TONE, on ? TONE_HZ : 0, 500);
+}
+
+/* For whoever tests a device: the buzzer and the button without any heat. */
+static void beep(bool on) {
+    beep_end = on ? (hal_millis() + BEEP_MS) | 1 : 0;
+    sound(on);
 }
 
 static void set_alarm(alarm_state next) {
@@ -130,10 +136,8 @@ static void receive(void) {
             if (alarm == SOUNDING)
                 set_alarm(MUTED);
         } else if (text_equal(line, "beep")) {
-            if (alarm != SOUNDING) {
-                sound(true);
-                beep_end = (hal_millis() + BEEP_MS) | 1;
-            }
+            if (alarm != SOUNDING)
+                beep(true);
         } else if (text_equal(line, "version")) {
             hal_uart_puts(BOARD_SERIAL, BOARD_NAME " " BOARD_VERSION "\n");
         } else if (line[0]) {
@@ -156,11 +160,10 @@ int main(void) {
         uint32_t now = hal_millis();
         hal_watchdog_feed();
         receive();
-        if (beep_end && (int32_t)(now - beep_end) >= 0) {
-            beep_end = 0;
-            sound(false);
-        }
-        if (button_pressed(now) && alarm == SOUNDING)
+        bool pressed = button_pressed(now);
+        if (beep_end && (pressed || (int32_t)(now - beep_end) >= 0))
+            beep(false);
+        if (pressed && alarm == SOUNDING)
             set_alarm(MUTED);
         if ((int32_t)(now - next) >= 0) {
             next += PERIOD_MS;
