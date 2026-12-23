@@ -77,6 +77,8 @@ typedef struct {
 #define CEN (1u << 0)
 #define UDIS (1u << 1)
 #define ARPE (1u << 7)
+#define TIM_SWEVGR(tim) REG16((tim) + 0x14)
+#define UG (1u << 0)
 #define TIM_CHCTLR1(tim) REG16((tim) + 0x18)
 #define TIM_CHCTLR2(tim) REG16((tim) + 0x1c)
 #define PWM1_PRELOADED 0x6868 /* for both channels of the register */
@@ -578,7 +580,8 @@ static void set_period(uint32_t tim, uint32_t hertz) {
 void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t duty_permille) {
     uint32_t tim = out.timer == HAL_TIM1 ? TIM1 : TIM2;
     uint16_t *duty = duties[out.timer];
-    if (!is_started(tim))
+    bool starts = !is_started(tim);
+    if (starts)
         start_timer(tim);
     duty[out.channel - 1] = !hertz ? 0 : duty_permille > 1000 ? 1000 : (uint16_t)duty_permille;
     /* The timer takes over all values together at the end of a period; UDIS holds that off
@@ -593,6 +596,8 @@ void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t duty_permille) {
     /* CCxE or CCxNE. A complementary output alone is not inverted, RM figure 10-3. */
     TIM_CCER(tim) |= 1u << (4 * out.channel - (out.complementary ? 2 : 4));
     configure(out.pin, PERIPHERAL);
+    if (starts)
+        TIM_SWEVGR(tim) = UG; /* there is no running period to wait for */
 }
 
 /* ---------------------------------------------------------------- converter */

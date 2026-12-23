@@ -5,8 +5,9 @@
 #include "puppet.h"
 #include "rig.h"
 
-/* From the command line: the firmware for a board without remapping, and for others. */
-extern const char *firmware[4];
+/* From the command line: the firmware for a board without remapping and for others, and the
+ * package.nhl from which boards get their pins. */
+extern const char *firmware[4], *package;
 void calls_begin(int argc, char **argv);
 
 /* Switches the chip on and waits until main() runs. */

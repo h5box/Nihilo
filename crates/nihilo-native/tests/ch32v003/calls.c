@@ -3,12 +3,17 @@
 #include <math.h>
 #include <string.h>
 
-const char *firmware[4];
+const char *firmware[4], *package;
 
 void calls_begin(int argc, char **argv) {
-    CHECK(argc > 1 && argc <= 5);
-    for (int i = 1; i < argc; i++)
-        firmware[i - 1] = argv[i];
+    int n = 0;
+    for (int i = 1; i < argc; i++) {
+        if (strstr(argv[i], ".nhl"))
+            package = argv[i];
+        else if (n < 4)
+            firmware[n++] = argv[i];
+    }
+    CHECK(n > 0);
 }
 
 static bool runs(void) {
