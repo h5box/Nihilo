@@ -104,7 +104,7 @@ parts into `harness` inside it, geometry into `board`.
 
 A value of another kind was expected, such as a voltage instead of a time, or an
 argument is missing or one too many. Types of parts and modules start with a capital
-letter.
+letter. A net of 0 V is no supply but ground, and says so: `net GND ground`.
 
 ### E022 - Something required is missing
 
@@ -330,6 +330,13 @@ to a bus, `mcu.i2c(bus) -- env.i2c`, but not where pins are wired one by one.
 
 One wire connects the data line of one part with the clock of another. Neither hears the
 other. Whole interfaces cannot be mixed up: `mcu.i2c(bus) -- env.i2c`.
+
+### C015 - A capacitor is smaller than the datasheet asks for
+
+The capacitor at a supply pin holds the voltage while the chip draws its current in
+bursts, and keeps a regulator from swinging. Another `value`, or a search, gave it less
+than half of what the datasheet of the chip names. The simulated chip may run all the same,
+the real one resets now and then.
 
 ## Static laws: load
 

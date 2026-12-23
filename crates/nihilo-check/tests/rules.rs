@@ -1,10 +1,11 @@
 //! One small device per rule. The base design is clean; every test breaks
 //! exactly one thing.
 
+use nihilo_ir::{Design, Diags};
 use nihilo_lang::{Project, Registry, compile};
 use std::path::Path;
 
-fn check(source: &str) -> nihilo_ir::Diags {
+fn design(source: &str) -> Design {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut project = Project::detached();
     project.registry = Registry::default();
@@ -12,8 +13,10 @@ fn check(source: &str) -> nihilo_ir::Diags {
     project.registry.add_dir(&here.join("tests/registry"));
     project.overlay.insert("hw/main.nhl".into(), source.into());
     let c = compile(&project);
-    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
-    nihilo_check::check(&d)
+    c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
+}
+fn check(source: &str) -> Diags {
+    nihilo_check::check(&design(source))
 }
 
 /// A regulator, a gate and a pulled-up input, all correct.
@@ -45,7 +48,10 @@ fn without(line: &str) -> Vec<String> {
     codes(&format!("use checked\ndevice T {{ {} }}", BASE.replace(line, "")))
 }
 fn codes(source: &str) -> Vec<String> {
-    let mut v: Vec<String> = check(source).0.into_iter().map(|d| d.code).collect();
+    names(check(source))
+}
+fn names(found: Diags) -> Vec<String> {
+    let mut v: Vec<String> = found.0.into_iter().map(|d| d.code).collect();
     v.dedup();
     v
 }
@@ -107,6 +113,22 @@ fn power() {
         ),
         ["C003"]
     );
+}
+
+/// The compiler has added what the datasheet asks for, a search changed it.
+#[test]
+fn capacitors_stay_as_large_as_the_datasheet_wants_them() {
+    let mut d = design(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nmcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- GND\n}}"));
+    let c = d.part_by_path("mcu.c_vdd").unwrap();
+    let before = names(nihilo_check::check(&d));
+    let mut added = |farads: f64| {
+        d.parts[c].value.as_mut().unwrap().value = farads;
+        let found = nihilo_check::check(&d);
+        found.0.into_iter().filter(|x| !before.contains(&x.code)).map(|x| format!("{} {}", x.code, x.message)).collect::<Vec<_>>()
+    };
+    assert_eq!(added(10e-6), [""; 0]);
+    assert_eq!(added(51e-9), [""; 0]);
+    assert_eq!(added(10e-9), ["C015 mcu.c_vdd has 10nF, but mcu.VDD asks for 100nF"]);
 }
 
 #[test]

@@ -460,7 +460,12 @@ impl<'p> Elab<'p> {
         let (kind, volts) = if a.eat("ground") {
             (NetKind::Ground, Some(0.0))
         } else if a.peek().is_some() {
-            (NetKind::Power, Some(a.quantity(Unit::Volt)?))
+            let volts = a.quantity(Unit::Volt)?;
+            if volts == 0.0 {
+                let d = Diag::error("E021", format!("{name} is ground, not a supply of 0V"));
+                self.diags.push(d.at(&arg.span).help(format!("write `{} {name} ground`", n.head.text)));
+            }
+            (if volts == 0.0 { NetKind::Ground } else { NetKind::Power }, Some(volts))
         } else {
             (NetKind::Signal, None)
         };
@@ -1176,7 +1181,7 @@ impl<'p> Elab<'p> {
                     // The highest level that reaches this function from outside.
                     let volts = (0..f.roles.len())
                         .filter(|&k| infer::reads(r.interface, &f.roles[k]) || r.interface == Interface::Adc)
-                        .filter_map(|k| Some(infer::driver_volts(self, &g, &resolved, g.of[r.first_terminal + k]?)?.0))
+                        .filter_map(|k| Some(infer::level(self, &g, &resolved, g.of[r.first_terminal + k]?)?.0))
                         .fold(0.0, f64::max);
                     let weak = |p: &usize| infer::survives(self, &g, part, *p) < volts;
                     Request {

@@ -204,6 +204,8 @@ fn mistakes_are_named() {
     assert_eq!(codes(&device(&format!("{MCU} mcu.i2c(bus).sda -- V3\nmcu.uart(u).tx -- V3\nmcu.out(x) -- V3"))), ["E060"]);
     assert_eq!(codes("use chip/tinny\ndevice T { net GND ground }"), ["E010"]);
     assert_eq!(codes("device T { net A 3V }"), ["E022"]);
+    let zero = run(&device("").replace("net GND ground", "net GND 0V")).diags.0;
+    assert_eq!((zero.len(), &*zero[0].code, zero[0].help.as_deref()), (1, "E021", Some("write `net GND ground`")));
     assert_eq!(codes(&device("e: Endless\ne.gnd -- GND")), ["E041"]);
 }
 
@@ -390,6 +392,30 @@ fn a_divider_counts_as_a_weaker_driver() {
     // 5 V * 4.7 / 5.7 = 4.12 V does not.
     let d = design(&source("1k", "4.7k"));
     assert!(d.part_by_path("other.shift_p0").is_some(), "{:?}", paths(&d));
+}
+
+#[test]
+fn a_function_gets_a_pin_that_bears_what_it_hears() {
+    let chip = "package \"1.0.0\"\npart Duo {\nclass mcu\ncell weak { supply VDD; over-supply 0.3V }\ncell strong { supply VDD; absolute -0.3V..5.5V }
+        pin 1 VDD power-in operating 2.7V..5.5V\npin 2 VSS ground\npin 3 P0 bidir cell weak\npin 4 P1 bidir cell strong
+        function in pin { map P0; map P1 }\nfunction adc in { map P0 ADC1 channel 0; map P1 ADC1 channel 1 }
+        footprint \"so4\" { dual 4 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm }\n}\n";
+    let pin = |wires: &str| {
+        let source = format!(
+            "{HEAD}use my/chip\ndevice T {{\nnet V3 3.3V\nnet V5 5V\nnet GND ground\nnet X\nu: Duo\nV3 -- u.VDD\nGND -- u.VSS\n{wires}\nboard {{ test-points none }}\n}}"
+        );
+        let c = run_with(&[("my/chip", chip.into())], &source);
+        let d = c.design.unwrap_or_else(|| panic!("{wires}: {:#?}", c.diags.0));
+        let u = d.part_by_path("u").unwrap();
+        (2..4).filter(|p| d.parts[u].pins[*p].is_some()).map(|p| d.def(u).pins[p].name.clone()).collect::<Vec<_>>().join(" ")
+    };
+    assert_eq!(pin("u.in(hear) -- V3"), "P0");
+    assert_eq!(pin("u.in(hear) -- V5"), "P1");
+    assert_eq!(pin("u.adc(hear) -- V5"), "P1");
+    assert_eq!(pin("V5 -- r: Res(10k) -- X -- u.in(hear)"), "P1");
+    // 4.1 V and 2.5 V.
+    assert_eq!(pin("V5 -- r: Res(2.2k) -- X -- s: Res(10k) -- GND\nX -- u.adc(hear)"), "P1");
+    assert_eq!(pin("V5 -- r: Res(10k) -- X -- s: Res(10k) -- GND\nX -- u.adc(hear)"), "P0");
 }
 
 #[test]

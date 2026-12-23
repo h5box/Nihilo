@@ -444,9 +444,15 @@ fn drives(e: &Elab, part: usize, pin: usize) -> bool {
     }
 }
 
-/// The highest level an output puts on a net, and the part it belongs to. Behind
-/// a resistor the net gets the share that other resistors leave it.
-pub fn driver_volts(e: &Elab, g: &Groups, parts: &[Option<Resolved>], net: usize) -> Option<(f64, usize)> {
+/// The highest level an output puts on a net, and the part it belongs to.
+fn driver_volts(e: &Elab, g: &Groups, parts: &[Option<Resolved>], net: usize) -> Option<(f64, usize)> {
+    let (volts, driver) = level(e, g, parts, net)?;
+    Some((volts, driver?))
+}
+
+/// The highest level on a net, and the part with the output that puts it there, unless
+/// that is a supply. Behind a resistor the net gets the share that other resistors leave it.
+pub fn level(e: &Elab, g: &Groups, parts: &[Option<Resolved>], net: usize) -> Option<(f64, Option<usize>)> {
     let direct = |net: usize| {
         g.nets[net]
             .pins
@@ -455,8 +461,11 @@ pub fn driver_volts(e: &Elab, g: &Groups, parts: &[Option<Resolved>], net: usize
             .filter_map(|&(p, pin)| Some((g.nets[supply_net(e, g, p, pin)?].volts?, p)))
             .max_by(|a, b| a.0.total_cmp(&b.0))
     };
-    if let Some(x) = direct(net) {
-        return Some(x);
+    if let Some((volts, driver)) = direct(net) {
+        return Some((volts, Some(driver)));
+    }
+    if let Some(volts) = g.nets[net].volts {
+        return Some((volts, None));
     }
     let (mut amps, mut siemens, mut driver) = (0.0, 0.0, None);
     for (ohms, far) in resistors(e, g, parts, net) {
@@ -473,7 +482,7 @@ pub fn driver_volts(e: &Elab, g: &Groups, parts: &[Option<Resolved>], net: usize
         amps += volts / ohms;
         siemens += 1.0 / ohms;
     }
-    Some((amps / siemens, driver?))
+    (siemens > 0.0).then(|| (amps / siemens, driver))
 }
 
 fn level_shift(e: &mut Elab, notes: &mut Vec<Diag>) {
