@@ -862,8 +862,9 @@ two numbers.
 
 As S003, but only while somebody does what connectors allow: a contact on ground or on a
 supply, a foreign or reversed supply, a hot day. The message names what is overloaded, by how
-much, whose limit it is, and what helps. Averages (heat, average current) of less than a second
-are taken over a second, because parts need time to get hot.
+much, whose limit it is, and what helps. An event of less than a second gives its heat and its
+average current over a whole one, because parts need time to get hot; a state in which the
+device is used, such as the hottest day, counts as if it lasted.
 
 ### R004 - The device does not find back to work
 
@@ -921,6 +922,12 @@ what comes in from outside. Whatever the device did afterwards is luck.
 The scenario by which the attacks are judged fails on a device that nobody disturbs, as
 `nihilo sim` shows as well. The attacks were judged by the other promises of the scenario
 only, so nobody knows what they do to the one that is named.
+
+### R013 - The device overloads a part without any attack
+
+As S003: it happens to a device that is only switched on and left alone. The verdict on an
+attack does not count it, unless the attack makes it at least 10 % worse; otherwise every
+attack would seem to be the reason. Mend it first.
 
 ## Production test
 

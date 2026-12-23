@@ -97,10 +97,9 @@ fn limits(d: &Design, n: &NodeReport, hottest: Option<f64>) -> Vec<Overload> {
     }
 }
 
-/// Whether a run with coarse tolerances comes so close to a limit that fine ones may
-/// see it exceeded. `seconds` is how long the run took, `attack` how much of it the
-/// attack.
-pub fn close(d: &Design, n: &NodeReport, seconds: f64, attack: f64, hottest: Option<f64>) -> bool {
+/// What fine tolerances may see exceeded, from a run with coarse ones. `seconds` is
+/// how long the run took, `attack` how much of it the attack.
+pub fn nearly(d: &Design, n: &NodeReport, seconds: f64, attack: f64, hottest: Option<f64>) -> Vec<Overload> {
     // The solver leaves a millivolt, and protection has 2 ohm.
     const VOLTS: f64 = 1.01;
     const CLAMP_AMPS: f64 = 0.6e-3;
@@ -120,7 +119,41 @@ pub fn close(d: &Design, n: &NodeReport, seconds: f64, attack: f64, hottest: Opt
         p.peak_amps *= AMPS;
         p.peak_volts *= VOLTS;
     }
-    !limits(d, &n, hottest).is_empty()
+    limits(d, &n, hottest)
+}
+
+/// Each overload once, where it was worst.
+pub fn worst(all: impl IntoIterator<Item = Overload>) -> Vec<Overload> {
+    let mut out: Vec<Overload> = Vec::new();
+    for o in all {
+        match out.iter_mut().find(|x| is_same(x, &o)) {
+            Some(x) if excess(&o) > excess(x) => *x = o,
+            Some(_) => {}
+            None => out.push(o),
+        }
+    }
+    out
+}
+
+fn is_same(a: &Overload, b: &Overload) -> bool {
+    (&a.subject, a.what) == (&b.subject, b.what)
+}
+
+fn excess(o: &Overload) -> f64 {
+    (o.value / o.limit).abs()
+}
+
+/// Whether the attack is to blame: the device does not do this to itself, or a good
+/// deal less.
+pub fn is_news(o: &Overload, own: &[Overload]) -> bool {
+    const WORSE: f64 = 1.1;
+    !own.iter().any(|x| is_same(x, o) && excess(o) <= WORSE * excess(x))
+}
+
+/// Whether fine tolerances may find news where coarse ones found something `near` a
+/// limit. The undisturbed device does `own` to itself, and comes `own_near`.
+pub fn may_be_news(near: &[Overload], own: &[Overload], own_near: &[Overload]) -> bool {
+    near.iter().any(|o| !own.iter().any(|x| is_same(x, o)) || is_news(o, own_near))
 }
 
 /// Amperes, volts.. of a load as text. Charge has no unit of its own in the IR.
@@ -199,6 +232,38 @@ mod tests {
         assert!(loaded(&d, &n, 0.1, None).is_empty());
         let found = loaded(&d, &n, 1.0, None);
         assert_eq!(found.iter().map(|o| (o.subject.as_str(), o.what)).collect::<Vec<_>>(), [("rled", "heat")]);
-        assert!(close(&d, &n, 1.0, 1.0, None));
+        assert_eq!(nearly(&d, &n, 1.0, 1.0, None).len(), 1);
+    }
+
+    #[test]
+    fn what_a_device_does_to_itself_is_no_news() {
+        let load = |subject: &str, value| Overload {
+            part: 0,
+            subject: subject.into(),
+            what: "current through the protection",
+            value,
+            limit: 4e-3,
+            unit: Unit::Ampere,
+        };
+        let own = worst([load("mcu.PD6", 4.03e-3), load("mcu.PD6", -4.1e-3)]);
+        assert_eq!(own.iter().map(|o| o.value).collect::<Vec<_>>(), [-4.1e-3]);
+        let news = |subject: &str, value| is_news(&load(subject, value), &own);
+        assert!(!news("mcu.PD6", 4.4e-3) && news("mcu.PD6", 5.2e-3) && news("mcu.PD5", 4.1e-3));
+    }
+
+    /// A regulator at 145 of 150 degrees keeps its limit, so 155 are worth a second look.
+    #[test]
+    fn who_keeps_a_limit_is_not_excused() {
+        let hot = |value| Overload {
+            part: 0,
+            subject: "ldo".into(),
+            what: "chip temperature on the hottest day",
+            value,
+            limit: 150.0,
+            unit: Unit::Celsius,
+        };
+        assert!(may_be_news(&[hot(155.0)], &[], &[hot(145.0)]));
+        assert!(!may_be_news(&[hot(160.0)], &[hot(152.0)], &[hot(155.0)]));
+        assert!(may_be_news(&[hot(180.0)], &[hot(152.0)], &[hot(155.0)]));
     }
 }

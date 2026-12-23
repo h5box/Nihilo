@@ -87,20 +87,30 @@ struct Cause {
 }
 
 /// Findings that would be the same whatever the attack.
-const ABOUT_THE_DEVICE: [&str; 3] = ["R008", "R009", "R012"];
+const ABOUT_THE_DEVICE: [&str; 4] = ["R008", "R009", "R012", "R013"];
 
 /// Two findings with the same key are one explanation: the same place of the device
 /// has to be changed.
 fn key(a: &AttackResult, f: &Diag) -> String {
     let cause = f.data["cause"].as_str().unwrap_or(&a.category);
     let same = match f.code.as_str() {
-        "R002" | "R003" => cause.to_string(),
+        "R002" => cause.to_string(),
+        "R003" => format!("{cause} {}", harm(f)),
         "R004" | "R005" => format!("{} {cause} {} {}", a.category, f.data["missed"], f.data["symptoms"]),
         "R006" | "R010" => f.subject.join(" "),
         "R001" => a.category.clone(),
         _ => f.message.clone(),
     };
     format!("{} {same}", f.code)
+}
+
+/// Heat, average and peak of a current are one load: what helps against one helps
+/// against all.
+fn harm(f: &Diag) -> &str {
+    match f.data["what"].as_str() {
+        Some(what @ ("voltage" | "current through the protection")) => what,
+        _ => "load",
+    }
 }
 
 /// How far beyond a limit something is.
@@ -316,6 +326,18 @@ mod tests {
         );
         assert_eq!(found.0[0].subject, ["mcu.PA1", "env.SDA"]);
         assert_eq!(found.0[0].data["attacks"].as_array().unwrap().len(), 4);
+    }
+
+    #[test]
+    fn heat_and_current_are_one_load() {
+        let over = |what: &str, value: f64| {
+            let data = json!({ "cause": "link.P4", "what": what, "value": value, "limit": 1.0 });
+            Diag::error("R003", format!("ldo: {what}")).about("ldo").data(data)
+        };
+        let all = vec![over("average current", 2.0), over("chip temperature on the hottest day", 3.0), over("voltage", 1.5)];
+        let found = findings(&report(vec![attack("miswire link.P4", Verdict::Damaged, Verdict::Recovered, all)]));
+        let texts: Vec<_> = found.0.iter().map(|f| f.message.as_str()).collect();
+        assert_eq!(texts, ["miswire link.P4: ldo: chip temperature on the hottest day", "miswire link.P4: ldo: voltage"]);
     }
 
     #[test]

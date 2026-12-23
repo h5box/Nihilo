@@ -101,7 +101,24 @@ fn a_spark_into_a_pin() {
         assert_near("current, A", ours, there["amps"], 0.1);
         let (low, high) = extremes(&d, &a, "link.P3", 0.0..5e-6);
         assert_near("voltage at the contact, V", high.max(-low), there["volts"], 0.1);
+        // All of 150 pF at 8 kV goes through the resistor in front of the pin.
+        let charge = (integral(&d, &a, "link.P3", 5e-6) - integral(&d, &a, pin_net(&d, "mcu", "PD6"), 5e-6)) / 470.0;
+        assert_near("charge, uC", 1e6 * charge.abs(), 1.2, 0.1);
+        assert_near("charge, uC", 1e6 * charge.abs(), 1e6 * there["coulombs"], 0.1);
     }
+}
+
+fn pin_net<'d>(d: &'d Design, part: &str, pin: &str) -> &'d str {
+    let p = d.part_by_path(part).unwrap();
+    &d.nets[d.parts[p].pins[d.def(p).pin(pin).unwrap()].unwrap()].name
+}
+
+/// Of the voltage of a net from the beginning of the attack on, in volt seconds.
+fn integral(d: &Design, a: &AttackResult, net: &str, until: f64) -> f64 {
+    let id = d.net_by_name(net).unwrap_or_else(|| panic!("{net}"));
+    let w = a.waves.iter().find(|w| w.net == id).unwrap_or_else(|| panic!("no wave of {net}"));
+    let within = w.points.windows(2).filter(|p| p[0].0 >= 0.0 && p[1].0 <= until);
+    within.map(|p| (p[1].0 - p[0].0) * (p[0].1 + p[1].1) / 2.0).sum()
 }
 
 /// The clamp leaves a few volts of eight thousand.
@@ -205,4 +222,20 @@ fn ripple_at_a_regulator() {
     let Some(there) = spice("ripple", &netlist) else { return };
     assert_near("crest, V", high, there["high"], 0.02);
     assert_near("ripple, V", high - low, there["high"] - there["low"], 0.1);
+}
+
+/// Whoever does what the finding says is rid of it.
+#[test]
+fn advice_that_helps() {
+    const WRONG: &str = "miswire link.P3 to VBUS (5V) without supply";
+    let of = |ohms: &str| {
+        let ohms = Box::leak(format!("rrx: Res({ohms})").into_boxed_str());
+        let changes: &[(&str, &str)] = Box::leak(Box::new([("link.P3 -- trx: Smf5v0a -- GND", ""), ("rrx: Res(2.2k)", ohms)]));
+        let mut r = Case { hardware: HEALTHY, changes, defines: &[] }.attacked(&[WRONG]);
+        r.attacks.remove(0).findings.into_iter().find(|f| f.code == "R003").and_then(|f| f.help)
+    };
+    let help = of("470").expect("470 ohm are too little");
+    // 4.35 V minus what is left on the supply, over 80 % of 4 mA.
+    assert_eq!(help, "raise rrx from 470Ω to 1.5kΩ or more: it limits what link.P3 drives into mcu.PD6");
+    assert_eq!(of("1.5k"), None);
 }

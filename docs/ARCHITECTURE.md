@@ -432,8 +432,8 @@ Before any attack one of them is tried on an undisturbed one, at four moments th
 to do with its main loop; what holds every time is what the device owes, and a promise that is
 broken already right after power-up is reported (R012). The one that says most, and of those
 the shortest, follows every attack, the others only a few of each kind. Their steps on the
-supply are left out, since they would help a device that is stuck. A number in a text may be 5
-% off, as from another piece of the same sensor; while a sensor is being moved, promises that
+supply are left out, since they would help a device that is stuck. A number in a text may be
+5 % off, as from another piece of the same sensor; while a sensor is being moved, promises that
 hang on what it measures do not count. An attack of less than 20 ms comes before the scenario,
 a longer one while it runs. What holds throughout is `Unharmed`. After that a device has 10 s
 to keep all its promises again, `Recovered`; else it is `Stuck`, and its supply is cut for 2 s
@@ -457,9 +457,12 @@ can account for (1 % of a voltage, 5 % of a current, 0.6 mA through a protection
   `max_amps`; `peak_volts`, `avg_amps`, `peak_amps` or `avg_watts` above the `ratings`.
 
 `reset_stats` separates the two. Averages are taken second by second: a long attack does not
-hide a short overload, and less than a second counts as spread over one, because heat needs
-time. A pin that was `doubtful` is a finding even when all went well. Every result can be
-repeated alone, with the command line the report gives.
+hide a short overload, and an event of less than a second counts as spread over one, because
+heat needs time. A state in which the device is used, such as the hottest day or another piece,
+counts as lasting. What the device overloads when nobody attacks it is told once (R013) and
+is no attack's fault, unless the attack makes it 10 % worse. A pin that was `doubtful` is a
+finding even when all went well. Every result can be repeated alone, with the command line the
+report gives.
 
 Where no package says how much pieces differ, redteam assumes: capacitors 20 %, USB sources
 4.75 V to 5.5 V at the plug, other supplies 5 %. A connector that is no USB socket lets people
