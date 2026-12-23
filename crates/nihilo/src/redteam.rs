@@ -186,7 +186,8 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
         let outcomes = ["unharmed", "recovered", "stuck", "not judged", "damaged"];
         let seen: Vec<String> = outcomes.iter().filter(|o| count(o) > 0).map(|o| format!("{} {o}", count(o))).collect();
         let sign = if bad > 0 { "FAIL" } else { "ok  " };
-        let _ = writeln!(out, "{sign}  {kind:width$}  {:4} attacks: {}", of.len(), seen.join(", "));
+        let attacks = if of.len() == 1 { "attack: " } else { "attacks:" };
+        let _ = writeln!(out, "{sign}  {kind:width$}  {:4} {attacks} {}", of.len(), seen.join(", "));
         let shown: Vec<_> = of.iter().filter(|a| all || a.verdict > a.tolerated).collect();
         let most = if all { shown.len() } else { NAMED };
         for a in shown.iter().take(most) {
@@ -196,7 +197,8 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
             let _ = writeln!(out, "        and {} more   nihilo redteam {kind}", shown.len() - most);
         }
     }
-    let _ = writeln!(out, "{} attacks, {:.0} s simulated in {:.0} s", r.attacks.len(), r.seconds, r.host_seconds);
+    let attacks = if r.attacks.len() == 1 { "attack" } else { "attacks" };
+    let _ = writeln!(out, "{} {attacks}, {:.0} s simulated in {:.0} s", r.attacks.len(), r.seconds, r.host_seconds);
     out
 }
 
@@ -221,12 +223,14 @@ fn tables(d: &Design, a: &AttackResult) -> Vec<(String, Vec<u8>)> {
 /// Waves as `sim` shows them; time 0 is when the attack begins.
 fn waves(d: &Design, a: &AttackResult, out: &mut String) {
     let Some(end) = a.waves.iter().filter_map(|w| Some(w.points.last()?.0)).max_by(f64::total_cmp) else { return };
-    let show = |v: f64, unit| format_si(format!("{v:.3e}").parse().unwrap_or(v), unit);
-    let _ = writeln!(out, "{}, the first {}", a.name, show(end, Unit::Second));
+    let short = |v: f64, unit| format_si(format!("{v:.3e}").parse().unwrap_or(v), unit);
+    // Below a millivolt is what the solver leaves.
+    let level = |v: f64| short((v * 1e3).round() / 1e3 + 0.0, Unit::Volt);
+    let _ = writeln!(out, "{}, the first {}", a.name, short(end, Unit::Second));
     let width = a.waves.iter().map(|w| d.nets[w.net].name.chars().count()).max().unwrap_or(0);
     for w in &a.waves {
         if let Some((line, low, high)) = picture::sketch(w, 60) {
-            let range = format!("{}..{}", show(low, Unit::Volt), show(high, Unit::Volt));
+            let range = format!("{}..{}", level(low), level(high));
             let _ = writeln!(out, "  {:width$}  {line}  {range}  build/redteam/{}", d.nets[w.net].name, file(d, a, w));
         }
     }
@@ -313,7 +317,7 @@ mod tests {
     #[test]
     fn what_nobody_could_judge_is_not_called_stuck() {
         let r = report(vec![attack("bus noise", Verdict::Stuck, Verdict::Recovered, vec![Diag::error("R007", "no solution")])]);
-        assert!(text(&r, false).contains("1 attacks: 1 not judged\n"), "{}", text(&r, false));
+        assert!(text(&r, false).contains("1 attack:  1 not judged\n"), "{}", text(&r, false));
     }
 
     #[test]

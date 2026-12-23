@@ -262,11 +262,15 @@ mod tests {
             ("start of 0x44 read", 20.0),
             ("address of 0x44 read", 24.0),
             ("acknowledge of 0x44 read", 29.0),
-            ("data of 0x44 read", 33.0),
+            // The first two zeros in a row are in the second byte.
+            ("data of 0x44 read", 39.0),
             ("end of 0x44 read", 47.0),
             ("stop of 0x44 read", 48.0),
         ];
         assert_eq!(shown, expected);
+        let held: Vec<f64> = t[1].holds().map(f64::round).collect();
+        assert_eq!(held, [39.0, 40.0, 41.0]);
+        assert_eq!(t[0].holds().count(), 0, "in a write the processor holds the line");
     }
 
     #[test]
