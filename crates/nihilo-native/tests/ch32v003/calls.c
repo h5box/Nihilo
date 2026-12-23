@@ -82,6 +82,7 @@ uint32_t pin_code(int pin) {
 static struct {
     int pin, n, i; /* the next bit is number i */
     double bit, start;
+    bool sends;
     uint8_t bytes[1024];
 } line;
 
@@ -90,7 +91,8 @@ static void next_bit(void *arg) {
     int byte = line.i / 10, k = line.i % 10;
     bool high = byte >= line.n || k == 9 || (k && line.bytes[byte] >> (k - 1) & 1);
     bench_wire(b, line.pin, high ? NH_HIGH : NH_LOW);
-    if (byte < line.n)
+    line.sends = byte < line.n;
+    if (line.sends)
         at((nh_time)(line.start + ++line.i * line.bit), next_bit, NULL);
 }
 
@@ -103,7 +105,7 @@ void line_sends(int pin, double bit, const void *bytes, int n) {
 }
 
 bool line_is_idle(void) {
-    return line.i >= 10 * line.n;
+    return !line.sends;
 }
 
 int line_heard(int pin, nh_time from, double bit, double error, int *bytes, int room) {

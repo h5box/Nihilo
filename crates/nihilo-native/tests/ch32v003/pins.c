@@ -187,7 +187,7 @@ TEST(events_and_software) {
     bench_wire(b, PIN_PC3, NH_LOW);
     run_for(0);
     CHECK(!cpu()->asleep && entered() < 0 && get(EXTI_INTFR) == 0);
-    /* RM 6.4.4.5 */
+    /* RM 6.5.1.5 */
     set(EXTI_SWIEVR, BIT(5));
     CHECK(get(EXTI_INTFR) == BIT(5));
     enable(V_EXTI);

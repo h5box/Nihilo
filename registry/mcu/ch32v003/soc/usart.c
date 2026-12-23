@@ -113,7 +113,7 @@ static void send_next(nh_part *p, chip *c) {
     if (c->usart.sending || !transmits(c))
         return;
     uint32_t bits = word_bits(c);
-    if (c->usart.preamble) { /* RM 12.4.2: an idle frame after TE */
+    if (c->usart.preamble) { /* RM 12.2: an idle frame after TE */
         c->usart.preamble = false;
         send_frame(p, c, ~0u, 2 * bits + 4);
     } else if (!(c->usart.statr & TXE)) {
@@ -150,8 +150,8 @@ static void send_due(nh_part *p, chip *c) {
 /* -------------------------------------------------------------- receiving */
 
 /* The line has had its present level since the last change. Takes over all bits
- * whose middle lies before now. RM 12.4.3: a bit is sampled three times about
- * its middle, at 7, 8 and 9 sixteenths. */
+ * whose middle lies before now. The manual does not say when a bit is sampled; as
+ * in related controllers it is three times, at 7, 8 and 9 sixteenths. */
 static void take_bits(chip *c) {
     uint32_t brr = c->usart.brr;
     while (c->usart.taken < word_bits(c) + 2) {
@@ -226,7 +226,7 @@ static void frame_received(chip *c) {
     if ((c->usart.ctlr1 & PCE) && with_parity(c, word) != word)
         flags |= PE;
     if (c->usart.statr & RXNE) {
-        flags |= ORE; /* RM 12.4.3: DATAR keeps the older word */
+        flags |= ORE; /* RM 12.10.1: DATAR keeps the older word */
     } else {
         c->usart.rdr = word;
         flags |= RXNE;

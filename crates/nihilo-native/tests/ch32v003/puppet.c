@@ -66,6 +66,12 @@ static uint32_t perform(uint32_t what, uint32_t a, uint32_t b, uint32_t c, uint3
         break;
     case CALL_UART_GET:
         return (uint32_t)hal_uart_get(port);
+    case CALL_UART_ALL: {
+        uint32_t n = 0;
+        for (int byte; n < DATA && (byte = hal_uart_get(port)) >= 0;)
+            data[n++] = (uint8_t)byte;
+        return n;
+    }
     case CALL_PWM_SET:
         hal_pwm_set((hal_pwm){(hal_pin)a, (uint8_t)(b >> 8), (uint8_t)(b >> 4 & 15), (uint8_t)(b & 15)}, c, d);
         break;

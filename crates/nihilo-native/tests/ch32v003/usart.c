@@ -147,7 +147,7 @@ TEST(idle_frame_and_break) {
     nh_time from = bench_now(b);
     set(USART_DATAR, 0);
     run_for(NH_MS);
-    /* RM 12.4.2: TE sends an idle frame first. */
+    /* RM 12.2: TE sends an idle frame first. */
     CHECK_TIME(edge_of(TXD, false, from, 0) - from, 125 * NH_US, 1);
     from = bench_now(b);
     set(USART_CTLR1, UE | TE | SBK);

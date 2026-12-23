@@ -26,6 +26,7 @@ enum {
     CALL_RESET_REASON,
     CALL_WATCHDOG_START,
     CALL_WATCHDOG_FEED,
+    CALL_UART_ALL,    /* hal_uart_get() into data[] until nothing is left; returns the number */
     CALL_INTERRUPTS,  /* off for so many us, busy, and in between nothing but hal_millis() */
     CALL_IDLE_MASKED, /* hal_idle() so many times with interrupts off */
     CALL_RETURN,      /* from main() */

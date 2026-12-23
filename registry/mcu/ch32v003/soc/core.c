@@ -146,7 +146,9 @@ static void enter(nh_part *p, chip *c, int n, uint32_t cause, nh_time late) {
         stack(p, c, true);
     c->cpu.pc = handler_of(p, c, n);
     nh_time entry = time_of(c, c->cycle + ENTRY + (stacks ? STACKING : 0)) - time_of(c, c->cycle);
-    nh_core_resume(p, late + entry);
+    /* The runtime rounds the place of the core down each time. A picosecond makes up for that;
+     * otherwise a core that never sleeps would fall behind the edges of its own clock. */
+    nh_core_resume(p, late + entry + 1);
 }
 
 /* An exception. The QK does not say what happens when no level is left; here
