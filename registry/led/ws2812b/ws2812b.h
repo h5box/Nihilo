@@ -14,8 +14,8 @@ typedef struct {
  *
  * Takes 0.4 ms and 31 us for each lamp, and 0.3 ms after that the lamps change, all at once.
  * Returns 0 or a negative HAL_E* code: HAL_ERANGE if the chip cannot make such short pulses,
- * and HAL_ELATE if interrupts have spoilt three attempts, see hal_pulses(); then colours may
- * be wrong until the next call. */
+ * and HAL_ELATE if interrupts have spoilt three attempts, see hal_pulses(). A spoilt one can
+ * show wrong colours until the next, and the third until the next call. */
 int ws2812b_show(hal_pwm out, const ws2812b_color *colors, size_t n, uint8_t brightness);
 
 #endif
