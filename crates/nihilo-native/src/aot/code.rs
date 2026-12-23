@@ -1,7 +1,7 @@
 //! Writes blocks as C, in the terms of `rt/interp.h`.
 
 use super::blocks::{Block, Cost, target};
-use crate::rv32::{Csr, Kind, Math, Op, Test};
+use crate::rv32::{Csr, Isa, Kind, Math, Op, Test};
 use nihilo_ir::McuInfo;
 use std::collections::BTreeSet;
 use std::fmt::Write;
@@ -11,6 +11,7 @@ pub struct Chunk<'a> {
     pub number: usize,
     pub blocks: &'a [Block],
     pub mcu: &'a McuInfo,
+    pub isa: Isa,
     pub image: &'a [u8],
 }
 
@@ -157,14 +158,14 @@ impl Chunk<'_> {
         let _ = writeln!(out, "    if (block >> 16 != {})\n        goto leave;\n    switch (block & 0xffff) {{", self.number + 1);
         out.push_str(&body);
         out.push_str("    default:\n        goto leave;\n    }\n");
-        if uses("NH_FRAME(") {
+        if uses("NH_FRAME(") || uses("NH_WHOLE(") {
             out.push_str("strange:\n    left = nh_image_undo(c, left, place);\n    interpret = true;\n    goto keep;\n");
         }
         if uses("NH_LOAD") || uses("NH_STORE") || uses("NH_CSR") || uses("NH_OUT") {
             out.push_str("refused:\n    interpret = true;\n    goto keep;\n");
         }
         out.push_str("leave:\n    c->pc = pc;\n");
-        if uses("NH_FRAME(") || uses("NH_LOAD") || uses("NH_STORE") || uses("NH_CSR") || uses("NH_OUT") {
+        if uses("NH_FRAME(") || uses("NH_WHOLE(") || uses("NH_LOAD") || uses("NH_STORE") || uses("NH_CSR") || uses("NH_OUT") {
             out.push_str("keep:\n");
         }
         for r in &used {
@@ -321,7 +322,9 @@ impl Chunk<'_> {
             }
             Kind::Jalr => {
                 let link = self.set(op, &format!("{:#x}u", at.wrapping_add(op.length)));
-                format!("pc = ({}) & ~1u; {link} NH_FIND goto find;", plus(&a, op.imm))
+                let to = plus(&a, op.imm);
+                let check = if self.isa.compressed { String::new() } else { format!("NH_WHOLE({to}, {place}) ") };
+                format!("{check}pc = ({to}) & ~1u; {link} NH_FIND goto find;")
             }
             Kind::Branch(t) => {
                 let condition = decided(t, op, known).map_or_else(|| holds(t, &a, &b), |taken| taken.to_string());

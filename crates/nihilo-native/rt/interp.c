@@ -463,6 +463,8 @@ static outcome step(nh_part *p, nh_cpu *c) {
             return STAY;
         value = NH_CALL(csr)(p, c, (int)(w >> 20), op, function < 4 ? a : rs1, write);
     }
+    if (!NH_COMPRESSED && jumped && next % 4 != 0)
+        return event(p, c, f, NH_CPU_BAD_FETCH, next);
     if (has_rd && rd != 0) {
         c->x[rd] = value;
         if (rd == 2 && opcode != LUI && opcode != AUIPC && value < c->sp_min)

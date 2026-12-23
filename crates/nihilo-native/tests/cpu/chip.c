@@ -201,6 +201,8 @@ void test_chip_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) 
         [NH_CPU_LOAD_MISALIGNED] = 4, [NH_CPU_STORE_MISALIGNED] = 6, [NH_CPU_BAD_FETCH] = 1,
     };
     chip *s = state;
+    /* A jump that does not hit a whole instruction is not at the address itself. */
+    uint32_t why = event == NH_CPU_BAD_FETCH && arg != s->cpu.pc ? 0 : cause[event];
     if (event == NH_CPU_WFI) {
         trace(p, "wfi", s->cpu.pc, 0, 0);
         s->cpu.asleep = 1;
@@ -211,10 +213,10 @@ void test_chip_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) 
     } else if (event == NH_CPU_ECALL && s->mtvec == 0) {
         system_call(p, s);
     } else if (s->mtvec == 0) {
-        nh_fault(p, "exception %u at %08x, %08x", cause[event], s->cpu.pc, arg);
+        nh_fault(p, "exception %u at %08x, %08x", why, s->cpu.pc, arg);
         finish(s, -1);
     } else {
-        enter(p, s, cause[event], arg);
+        enter(p, s, why, arg);
     }
     interrupt(p, s);
     arm(p, s);

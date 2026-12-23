@@ -37,6 +37,10 @@ pub struct Symbol {
     pub address: u32,
     pub size: u32,
     pub function: bool,
+    /// Other files can use it.
+    pub global: bool,
+    /// By this file, not only used in it.
+    pub defined: bool,
 }
 
 /// A part of the file with a name for messages.
@@ -82,17 +86,28 @@ const SECTION_NO_BITS: u32 = 8;
 const FLAG_ALLOCATED: u32 = 2;
 const FLAG_EXECUTABLE: u32 = 4;
 const SYMBOL_FUNCTION: u8 = 2;
+const PROGRAM: u32 = 2;
+const OBJECT: u32 = 1;
 
 impl Elf {
+    /// A program, as the linker writes it.
     pub fn parse(bytes: &[u8]) -> Result<Elf, String> {
+        Self::read(bytes, PROGRAM)
+    }
+    /// What the linker reads. Addresses count from the start of a section.
+    pub fn parse_object(bytes: &[u8]) -> Result<Elf, String> {
+        Self::read(bytes, OBJECT)
+    }
+
+    fn read(bytes: &[u8], kind: u32) -> Result<Elf, String> {
         let file = View { bytes, what: "the file" };
         let head = file.part(0, 52, "the header")?;
         if head.bytes[..4] != *b"\x7fELF" {
             return Err("this is no ELF file".into());
         }
-        // 32 bits, least significant byte first; a program, RISC-V.
-        if head.bytes[4..6] != [1, 1] || (head.half(16), head.half(18)) != (2, 243) {
-            return Err("this is no program for RV32".into());
+        // 32 bits, least significant byte first; RISC-V.
+        if head.bytes[4..6] != [1, 1] || (head.half(16), head.half(18)) != (kind, 243) {
+            return Err(format!("this is no {} for RV32", if kind == PROGRAM { "program" } else { "object" }));
         }
         let mut segments = Vec::new();
         for p in file.records(head.word(28), head.half(44), head.half(42), 32, "the table of segments")? {
@@ -127,8 +142,14 @@ impl Elf {
             let size = s.word(36);
             let count = s.word(20).checked_div(size).ok_or("the table of symbols has records of 0 bytes")?;
             for y in file.records(s.word(16), count, size, 16, "the table of symbols")? {
-                let function = y.bytes[12] & 15 == SYMBOL_FUNCTION;
-                symbols.push(Symbol { name: names.text(y.word(0))?, address: y.word(4), size: y.word(8), function });
+                symbols.push(Symbol {
+                    name: names.text(y.word(0))?,
+                    address: y.word(4),
+                    size: y.word(8),
+                    function: y.bytes[12] & 15 == SYMBOL_FUNCTION,
+                    global: y.bytes[12] >> 4 != 0,
+                    defined: y.half(14) != 0,
+                });
             }
         }
         Ok(Elf { entry: head.word(24), segments, sections, symbols })

@@ -34,7 +34,7 @@ fn torture(isa: &str, trials: u32, seconds: u64) {
 
 #[test]
 fn single_instructions() {
-    for isa in ["rv32ec", "rv32imc"] {
+    for isa in ["rv32ec", "rv32imc", "rv32i"] {
         torture(isa, 5_000, 60);
     }
 }

@@ -27,6 +27,9 @@
  * Costs that the table in nh_cpu.h leaves open. An instruction that raises
  * ECALL, EBREAK, ILLEGAL or a MISALIGNED counts as one without access and
  * jump, a BAD_FETCH as one of 2 bytes; none of them is counted in `retired`.
+ * On a chip without C, a jump to an address that is no multiple of 4 is a
+ * BAD_FETCH of that address with pc still at the jump, and costs what the other
+ * events cost.
  * Costs of an instruction that calls the SoC model are counted after the call,
  * with the wait states that are in force then.
  */
@@ -187,6 +190,13 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
     }
 
 #define NH_FIND block = nh_at(pc);
+
+/* A jump on a chip without C that does not hit a whole instruction. */
+#define NH_WHOLE(target, at)                                                                                           \
+    if ((target) & 2) {                                                                                                \
+        place = at;                                                                                                    \
+        goto strange;                                                                                                  \
+    }
 
 #define NH_BLOCK(at, n, cycles, waits)                                                                                 \
     if (left < NH_CYCLE)                                                                                               \

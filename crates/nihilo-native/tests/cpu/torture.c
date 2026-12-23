@@ -206,8 +206,6 @@ static void one(uint32_t word, uint32_t length, int kind) {
     if (kind == JUMP) {
         uint32_t *base = &before[length == 4 ? word >> 15 & (REGISTERS - 1) : word >> 7 & (REGISTERS - 1)];
         uint32_t offset = length == 4 ? (uint32_t)((int32_t)word >> 20) : 0;
-        if (STEP == 4)
-            *base += (0 - offset) & 2;
         if (((*base + offset) & ~3u) == (uint32_t)place)
             *base += 4; /* that would be for ever */
     }
@@ -278,10 +276,8 @@ static uint32_t word(int *kind) {
         w |= 8 << 15;
     if (opcode == 0x6f)
         w = (w & 0xfff00fff) | (w >> 31 ? 0xff000 : 0);
-    /* Targets are whole instructions, and neither this one nor its second half. */
+    /* Neither to itself nor to its second half. */
     uint32_t bit = opcode == 0x6f ? 21 : 8;
-    if ((opcode == 0x6f || opcode == 0x63) && STEP == 4)
-        w &= ~(1u << bit);
     if ((opcode == 0x6f || opcode == 0x63) && (w >> bit & 15) < 2)
         w |= 2u << bit;
     return w;

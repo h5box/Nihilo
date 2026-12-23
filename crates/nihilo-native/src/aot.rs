@@ -38,7 +38,7 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
     let mut text = String::new();
     let mut size = 0;
     for (number, blocks) in chunks.iter().enumerate() {
-        Chunk { number, blocks, mcu, image: &f.image }.write(&mut text);
+        Chunk { number, blocks, mcu, isa, image: &f.image }.write(&mut text);
         size += length(blocks);
         if size >= FILE || number + 1 == chunks.len() {
             files.push((format!("code-{}.c", files.len()), format!("{head}#include \"interp.h\"\n{text}")));
@@ -50,13 +50,19 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
     Ok(files)
 }
 
+fn refused(why: String) -> Diag {
+    Diag::error("S013", format!("the firmware cannot be translated: {why}"))
+}
+
+/// Refuses chips whose instructions nobody here understands.
+pub fn instruction_set(mcu: &McuInfo) -> Result<Isa, Diag> {
+    let unknown = || refused(format!("the instruction set `{}` is not known", mcu.isa));
+    Isa::parse(&mcu.isa).ok_or_else(|| unknown().help("known are rv32i and rv32e with the extensions m, c, zicsr and zifencei"))
+}
+
 /// What the translation takes for granted.
 fn check(f: &Firmware, mcu: &McuInfo) -> Result<Isa, Diag> {
-    let refused = |why: String| Diag::error("S013", format!("the firmware cannot be translated: {why}"));
-    let isa = Isa::parse(&mcu.isa).ok_or_else(|| {
-        refused(format!("the instruction set `{}` is not known", mcu.isa))
-            .help("known are rv32i and rv32e with the extensions m, c, zicsr and zifencei")
-    })?;
+    let isa = instruction_set(mcu)?;
     let memories = [("flash", mcu.flash_base, mcu.flash_bytes), ("RAM", mcu.ram_base, mcu.ram_bytes)];
     for (name, base, bytes) in memories {
         if !base.is_multiple_of(4) || !bytes.is_multiple_of(4) || bytes == 0 {

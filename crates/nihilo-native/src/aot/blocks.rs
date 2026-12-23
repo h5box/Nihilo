@@ -54,7 +54,7 @@ impl Cost {
 const AHEAD: u32 = 64;
 const WAITS: u32 = 3;
 
-/// Raises an event, so the interpreter carries it out.
+/// Always raises an event, so the interpreter carries it out.
 fn is_event(op: &Op) -> bool {
     matches!(op.kind, Kind::Ecall | Kind::Ebreak | Kind::Mret | Kind::Wfi)
 }
@@ -87,10 +87,19 @@ impl<'a> Finder<'a> {
         Finder { image, base, isa, ops: BTreeMap::new(), starts: BTreeSet::new() }
     }
 
+    /// Whether an instruction can stand there.
+    fn aligned(&self, at: u32) -> bool {
+        at.is_multiple_of(if self.isa.compressed { 2 } else { 4 })
+    }
+
     fn decode(&self, at: u32) -> Option<Op> {
-        let aligned = at % if self.isa.compressed { 2 } else { 4 } == 0;
         let code = self.image.get(at.checked_sub(self.base)? as usize..)?;
-        if aligned { decode(code, self.isa) } else { None }
+        if self.aligned(at) { decode(code, self.isa) } else { None }
+    }
+
+    /// False for a jump that raises an event if it is taken.
+    fn hits(&self, at: u32, op: &Op) -> bool {
+        target(at, op).is_none_or(|to| self.aligned(to))
     }
 
     /// Everything that can be reached from `root` without a jump to an address
@@ -155,7 +164,7 @@ impl<'a> Finder<'a> {
         let mut block = Block { start, ops: Vec::new(), framed: false };
         let mut cost = Cost::default();
         let mut at = start;
-        while let Some(op) = self.ops.get(&at).filter(|op| !is_event(op)) {
+        while let Some(op) = self.ops.get(&at).filter(|op| !is_event(op) && self.hits(at, op)) {
             if at != start && self.starts.contains(&at) {
                 break;
             }
