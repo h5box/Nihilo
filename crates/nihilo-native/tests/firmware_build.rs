@@ -401,13 +401,17 @@ fn mistakes_in_the_manifest() {
         (&["../main.c"], &["E002 `firmware` in nihilo.toml: `../main.c` does not lie in the project [copy it into the project]"]),
         (&["/tmp/main.c"], &["E002 `firmware` in nihilo.toml: `/tmp/main.c` does not lie in the project [copy it into the project]"]),
         (&["fw/directory.c"], &["T001 cannot read fw/directory.c: Is a directory (os error 21)"]),
-        (&["fw/latin.c"], &["T001 cannot read fw/latin.c: stream did not contain valid UTF-8"]),
+        (
+            &["fw/latin.c"],
+            &[
+                "T001 cannot read fw/latin.c: stream did not contain valid UTF-8 [save it in the encoding UTF-8; most likely a comment has other letters]",
+            ],
+        ),
     ];
     for (listed, expected) in cases {
         p.manifest.device.firmware = listed.iter().map(|f| f.to_string()).collect();
         let found = complaints(&p);
-        let agree = found.len() == expected.len() && found.iter().zip(*expected).all(|(f, e)| f.starts_with(e));
-        assert!(agree, "{found:#?}\ninstead of {expected:#?}");
+        assert_eq!(found, *expected);
     }
 
     p.manifest.device.firmware = vec!["fw/main.c".into()];
@@ -485,6 +489,34 @@ fn a_change_before_it_is_made() {
     p.overlay.insert("fw/more/new.h".into(), "#include \"../answer.h\"\n".into());
     assert_eq!(built(&p).image, after.image);
     assert_eq!(std::fs::read_to_string(p.root.join("fw/answer.h")).unwrap(), "#define ANSWER 42\n");
+}
+
+/// As editors and people elsewhere write it: a mark for the byte order, comments
+/// around the name, lines that end with two characters.
+#[test]
+fn unusual_ways_to_include() {
+    for main in [
+        "\u{feff}#include \"answer.h\"\nint main(void) { return ANSWER; }\n",
+        "/* The answer. */ #include \"answer.h\" /* why not */\nint main(void) { return ANSWER; }\n",
+        "/* The\n   answer. */ #include \"answer.h\"\nint main(void) { return ANSWER; }\n",
+        "#include /* the */ \"answer.h\"\nint main(void) { return ANSWER; }\n",
+        "#include \\\n\"answer.h\"\nint main(void) { return ANSWER; }\n",
+        "#include \\\r\n\"answer.h\"\r\nint main(void) { return ANSWER; }\r\n",
+        "#define FIRST 1\r\n#include \"answer.h\"\r\nint main(void) { return ANSWER; }\r\n",
+        "  #\tinclude\t\"answer.h\"\nint main(void) { return ANSWER; }\n",
+    ] {
+        let p = project("firmware-includes", &[("fw/main.c", main), ("fw/answer.h", "\u{feff}#define ANSWER 42\n")]);
+        let f = build_firmware(&p, &design(&p)).map(|f| f.map(|f| lines(&f.warnings)));
+        assert_eq!(f.map_err(|e| lines(&e)), Ok(Some(Vec::new())), "{main:?}");
+    }
+    // Headers of vendors often come in the encoding of their country.
+    let p = project("firmware-includes", &[("fw/main.c", "\n#include \"latin.h\"\nint main(void) { return 0; }\n")]);
+    std::fs::write(p.root.join("fw/latin.h"), b"// caf\xe9\n").unwrap();
+    let [found] = &complaints(&p)[..] else { panic!("one complaint is enough") };
+    assert!(
+        found.starts_with("T001 fw/main.c:2:1: cannot read fw/latin.h: ") && found.contains("[save it in the encoding UTF-8;"),
+        "{found}"
+    );
 }
 
 /// The parts whose value a source depends on, by their paths.

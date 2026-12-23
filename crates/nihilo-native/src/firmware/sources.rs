@@ -58,7 +58,8 @@ impl Collector<'_> {
         if self.found.units.contains(&unit) {
             return Err(wrong("is there twice"));
         }
-        self.take(&unit).map_err(|d| d.help(self.forgotten(&unit, listed)))?;
+        let there = self.p.root.join(&unit).exists();
+        self.take(&unit).map_err(|d| if there { d } else { d.help(self.forgotten(&unit, listed)) })?;
         self.found.units.push(unit);
         Ok(())
     }
@@ -73,7 +74,10 @@ impl Collector<'_> {
 
     fn take(&mut self, file: &str) -> Result<(), Diag> {
         if !self.found.files.contains_key(file) {
-            let text = self.p.source(file)?;
+            let text = self.p.source(file).map_err(|d| match d.message.ends_with("valid UTF-8") {
+                true => d.help("save it in the encoding UTF-8; most likely a comment has other letters"),
+                false => d,
+            })?;
             if let Some(d) = hidden_file(file, &text) {
                 self.wrong.push(d);
             }
@@ -186,7 +190,12 @@ enum Include<'a> {
 }
 
 fn include(line: &str) -> Include<'_> {
-    let Some(directive) = line.trim_start().strip_prefix('#').map(str::trim_start) else { return Include::None };
+    // In front of it may stand a mark for the byte order, or the end of a comment.
+    let line = line.trim_start_matches('\u{feff}');
+    let mut starts = std::iter::once(0).chain(line.match_indices("*/").map(|(at, end)| at + end.len()));
+    let Some(directive) = starts.find_map(|at| line[at..].trim_start().strip_prefix('#')).map(str::trim_start) else {
+        return Include::None;
+    };
     if directive.contains("__has_include") {
         return Include::Computed;
     }
@@ -233,6 +242,8 @@ mod tests {
     fn includes() {
         assert_eq!(include("#include \"a.h\""), Include::Quoted("a.h"));
         assert_eq!(include("  #  include\"b/c.h\" // why"), Include::Quoted("b/c.h"));
+        assert_eq!(include("\u{feff}#include \"a.h\""), Include::Quoted("a.h"));
+        assert_eq!(include("/* #1 */ /* */ #include \"a.h\" /* why */"), Include::Quoted("a.h"));
         assert_eq!(include("#include CONFIG"), Include::Computed);
         assert_eq!(include("#if __has_include(\"x.h\")"), Include::Computed);
         for other in ["#include <stdint.h>", "int included;", "#include \"open", "#define include", "// #include \"x.h\"", "#"] {
