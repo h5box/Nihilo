@@ -1,4 +1,9 @@
-/* Driver for chains of WS2812B lamps, on every chip whose hal.h can do pulses. */
+/* Driver for chains of WS2812B lamps, on every chip whose hal.h can do pulses. They need an
+ * output of a timer, so with `mcu.pwm(strip) -- first.DIN` in the hardware source:
+ *
+ *     static ws2812b_color colors[8] = {{255, 0, 0}, {0, 255, 0}, {0, 0, 255}};
+ *     ws2812b_show(BOARD_STRIP, colors, 8, 100);
+ */
 #ifndef WS2812B_H
 #define WS2812B_H
 

@@ -1,4 +1,12 @@
 /* Driver for push buttons on any hal.h: every press counts once, however the contact bounces.
+ * With `mcu.in(key) -- sw: Button -- GND` in the hardware source:
+ *
+ *     static button_state key;
+ *     button_init(&key, BOARD_KEY, HAL_IN_PULLUP);
+ *     for (;;) {
+ *         if (button_pressed(&key))
+ *             ...
+ *     }
  *
  * Nothing goes on in the background. Ask every few milliseconds, best in the loop of main(),
  * because a press that is over between two calls goes unnoticed. */
