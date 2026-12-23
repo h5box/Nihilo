@@ -203,11 +203,6 @@ impl<'a> Bench<'a> {
         self.s.volts(0, net)
     }
 
-    /// Largest current of each part during the last step.
-    pub fn peaks(&mut self) -> Result<Vec<f64>, Diag> {
-        Ok(self.report()?.parts.iter().map(|p| p.peak_amps).collect())
-    }
-
     fn report(&mut self) -> Result<NodeReport, Diag> {
         self.s.report()?.pop().ok_or_else(|| Diag::error("S021", "the simulator reports no device"))
     }
@@ -350,7 +345,7 @@ impl<'a> Bench<'a> {
         loop {
             let all = self.listen()?;
             if let Some(bad) = never.iter().find(|n| all.contains(n.as_str())) {
-                return Ok(Reading::Wrong(format!("it says `{}`", line_with(&all, bad))));
+                return Ok(Reading::Wrong(format!("it says `{}`", short(line_with(&all, bad)))));
             }
             let fresh = all.get(self.read..).unwrap_or("");
             if let Some(found) = text::find(wanted, fresh) {
@@ -359,7 +354,7 @@ impl<'a> Bench<'a> {
             }
             if self.s.now() - start >= within {
                 let said = fresh.trim().lines().last().unwrap_or("");
-                let instead = if said.is_empty() { "nothing".into() } else { format!("only `{said}`") };
+                let instead = if said.is_empty() { "nothing".into() } else { format!("only `{}`", short(said)) };
                 return Ok(Reading::Wrong(format!("{instead} in {}", seconds_text(within))));
             }
             self.go(POLL.min(within - (self.s.now() - start)).max(1e-6))?;
@@ -462,7 +457,7 @@ pub fn span(acts: &[(f64, Action)], sees: &[Expectation]) -> f64 {
     });
     let seen = sees.iter().filter_map(|e| match e {
         Expectation::Received { by, .. } => Some(*by),
-        Expectation::Lit { by, .. } => *by,
+        Expectation::Lit { by, .. } => Some(by.unwrap_or(station::GAZE)),
         other => window(other).map(|w| w.1),
     });
     done.chain(seen).fold(POLL, f64::max)
@@ -498,6 +493,15 @@ fn ohms(v: f64) -> f64 {
 
 fn line_with<'t>(all: &'t str, part: &str) -> &'t str {
     all.lines().find(|l| l.contains(part)).unwrap_or(all).trim()
+}
+
+/// As much of a line as somebody needs to know it again: a board that starts over and
+/// over never ends its line.
+fn short(line: &str) -> String {
+    match line.char_indices().nth(60) {
+        Some((end, _)) => format!("{}..", &line[..end]),
+        None => line.into(),
+    }
 }
 
 pub fn volts_text(v: f64) -> String {

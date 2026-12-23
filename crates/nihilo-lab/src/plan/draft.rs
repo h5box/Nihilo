@@ -21,7 +21,7 @@ pub struct Candidate {
     pub after: Option<usize>,
     /// What is done and asked, before it is one sentence.
     pub acts: Vec<Words>,
-    pub signs: Vec<Words>,
+    pub signs: Vec<(PartId, words::Sign)>,
     /// The line a good board sends, for a step that waits for text.
     pub line: Option<Line>,
 }
@@ -49,9 +49,9 @@ pub struct Wires {
     pub program: Option<NetId>,
 }
 
-/// Limit of the supply over what a nominal board takes. Chips differ by a third,
-/// and what is left charges the capacitors.
-const HEADROOM: f64 = 2.5;
+/// Limit of the supply over what a nominal board takes when it takes most. Chips and
+/// coils differ by a third, and what is left charges the capacitors.
+const HEADROOM: f64 = 2.0;
 /// Knobs of a bench supply cannot be set any finer, A.
 const LEAST_LIMIT: f64 = 0.05;
 
@@ -143,8 +143,8 @@ fn powered(
 fn fitted(d: &Design) -> Vec<Candidate> {
     let seen = |id: &PartId| matches!(d.def(*id).class, PartClass::Connector | PartClass::Switch | PartClass::Display | PartClass::Sounder);
     let one = |id: PartId| {
-        let sign = words::sign(d, id, words::Sign::Fitted);
-        let prompt = words::prompt(&[], std::slice::from_ref(&sign));
+        let signs = vec![(id, words::Sign::Fitted)];
+        let prompt = words::prompt(d, &[], &signs);
         let action = TestAction::Operator {
             prompt: prompt.en,
             prompt_zh: prompt.zh,
@@ -154,15 +154,14 @@ fn fitted(d: &Design) -> Vec<Candidate> {
             seconds: station::time::GLANCE,
         };
         let mut c = Candidate::new(format!("look for {}", d.parts[id].refdes), action, station::time::GLANCE);
-        c.signs = vec![sign];
+        c.signs = signs;
         c
     };
     d.real_parts().map(|(id, _)| id).filter(seen).map(one).collect()
 }
 
-/// Setting of the supply for a board that takes `amps` at most, averaged over
-/// some milliseconds: enough for chips that take more than theirs do on paper, and
-/// no more than a short can bear.
+/// Setting of the supply for a board that takes `amps` at most, averaged over half a
+/// second: enough for every good one, and no more than a short can bear.
 fn fitting(amps: f64) -> f64 {
     let wanted = amps * HEADROOM;
     let steps = (-2..2).flat_map(|decade| [1.0, 2.0, 5.0].map(|s| s * 10f64.powi(decade)));

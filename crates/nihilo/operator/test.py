@@ -30,8 +30,12 @@ those it does not define you are asked. A contact is the name of a probe, "P1",
     def power_on(contact, volts, limit): ...   # True if it holds its voltage
     def power_off(): ...
 
-Resistances have to be measured with less than 0.3 V (many meters call it "low
-voltage ohms"): with more, the chips on the board start to conduct.
+The meter has to measure resistances with less than 0.3 V ("low voltage ohms"):
+with more, the chips on the board start to conduct and good boards look bad. To
+find out, set it to ohms and hold its leads to those of a second meter that is set
+to volts: that one shows the voltage. Without such a meter, feed the contact from
+0.2 V through a resistor of 1000 ohms and measure the voltage v at the contact: the
+board has 1000 * v / (0.2 - v) ohms.
 """
 
 import argparse
@@ -67,7 +71,12 @@ TEXT = {
     "need_jig": ("the jig", "测试治具"),
     "need_supply": ("a supply set to {volts}, current limit {amps}", "直流电源，调到 {volts}，限流 {amps}"),
     "need_meter": ("a multimeter", "万用表"),
-    "need_serial": ("a USB-serial adapter ({baud} baud, 3.3 V)", "USB 转串口线（{baud} 波特，3.3 V）"),
+    "need_low_ohms": (
+        "a multimeter that measures ohms with less than 0.3 V (test.py --help tells how to find out)",
+        "电阻档测试电压低于 0.3 V 的万用表（确认方法见 test.py --help）",
+    ),
+    "need_serial": ("a USB-serial adapter ({baud} baud)", "USB 转串口线（{baud} 波特）"),
+    "need_serial_volts": ("a USB-serial adapter for {volts} ({baud} baud)", "{volts} 电平的 USB 转串口线（{baud} 波特）"),
     "need_tool": ("the programming tool", "烧录器"),
     "need_hot": ("a hair dryer", "电吹风"),
     "picture": ("The board in the jig, seen from above:", "板子在治具中的位置（俯视）："),
@@ -97,7 +106,7 @@ TEXT = {
     "name_flash": ("", "烧录固件"),
     "name_expect": ("", "板子发来的信息"),
     "name_send": ("", "向板子发送信息"),
-    "name_operator": ("", "操作与观察"),
+    "name_operator": ("do and look", "操作与观察"),
     "ohms": ("Meter to ohms. Red to {contact} ({net}), black to {ground}.", "万用表打到电阻档。红表笔接 {contact}（{net}），黑表笔接 {ground}。"),
     "farads": ("Meter to capacitance. Red to {contact} ({net}), black to {ground}.", "万用表打到电容档。红表笔接 {contact}（{net}），黑表笔接 {ground}。"),
     "volts": ("Meter to DC volts. Red to {contact} ({net}), black to {ground}.", "万用表打到直流电压档。红表笔接 {contact}（{net}），黑表笔接 {ground}。"),
@@ -324,9 +333,10 @@ class Plan:
 
     def name(self, i):
         """Name of a step for the operator."""
-        if LANG == 0:
-            return self.title(i)
         a = self.actions[i]
+        # Some are called like the first words of the question that follows.
+        if LANG == 0 and not a.get("prompt", "").startswith(self.title(i)):
+            return self.title(i)
         net = a.get("from", a.get("net"))
         return say("name_" + a["do"], net="" if net is None else self.nets[net])
 
@@ -1188,12 +1198,15 @@ def introduce(plan, practice):
     print(say("length", steps=len(plan.steps), seconds=data["seconds"]))
     things = [say("need_jig")]
     things += [say("need_supply", volts=show(a["volts"], "V"), amps=show(a["limit_amps"], "A")) for a in plan.does("power")]
-    if plan.does("measure_ohms", "measure_farads", "measure_volts"):
+    if plan.does("measure_ohms"):
+        things.append(say("need_low_ohms"))
+    elif plan.does("measure_farads", "measure_volts"):
         things.append(say("need_meter"))
     if plan.does("flash"):
         things.append(say("need_tool"))
     if data.get("serial"):
-        things.append(say("need_serial", baud=data["serial"]["baud"]))
+        volts = data.get("serial_volts")
+        things.append(say("need_serial_volts" if volts else "need_serial", baud=data["serial"]["baud"], volts=show(volts or 0, "V")))
     if any("hair dryer" in a["prompt"] for a in plan.does("operator")):
         things.append(say("need_hot"))
     print(say("need", things=("、" if LANG else ", ").join(things)))

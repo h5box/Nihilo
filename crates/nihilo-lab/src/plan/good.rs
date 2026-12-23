@@ -48,18 +48,24 @@ pub fn ranges(
             continue;
         }
         let readings: Vec<&Reading> = readings.iter().filter_map(|r| r.get(i)).collect();
-        match numbers(&c.step.action, &readings) {
-            Ok(numbers) => {
-                let factors = if i < quick { factors.len() } else { 0 };
-                let one = |k: usize| limits::spread(&c.step.action, &numbers.iter().map(|x| x[k]).collect::<Vec<_>>(), factors);
-                ranges.push((0..numbers[0].len()).map(|k| limits::asleep(&good.design, &c.step.action, one(k))).collect());
-                kept.push(i);
-            }
+        let mut leave_out =
+            |why: String| notes.push(Diag::note("Q005", format!("good boards differ too much for `{}`: {why}", c.step.name)));
+        let numbers = match numbers(&c.step.action, &readings) {
+            Ok(numbers) => numbers,
             Err(r) => {
-                let text = format!("good boards differ too much for `{}`: one reads {}", c.step.name, r.show(&c.step.action));
-                notes.push(Diag::note("Q005", text));
+                leave_out(format!("one reads {}", r.show(&c.step.action)));
+                continue;
             }
+        };
+        let factors = if i < quick { factors.len() } else { 0 };
+        let one = |k: usize| limits::spread(&c.step.action, &numbers.iter().map(|x| x[k]).collect::<Vec<_>>(), factors);
+        let spreads: Vec<Spread> = (0..numbers[0].len()).map(|k| limits::asleep(&good.design, &c.step.action, one(k))).collect();
+        if c.signs.iter().zip(&spreads).any(|((_, sign), s)| !sign.holds(s.low, s.high)) {
+            leave_out("not all of them look like that".into());
+            continue;
         }
+        ranges.push(spreads);
+        kept.push(i);
     }
     *all = only(all, &kept);
     Ok(ranges)

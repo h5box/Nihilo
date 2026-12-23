@@ -15,8 +15,8 @@ impl Words {
     }
 }
 
-/// `button SW1`
-pub fn part(d: &Design, id: PartId) -> Words {
+/// `button`, `green light`
+fn noun(d: &Design, id: PartId) -> Words {
     let p = &d.parts[id];
     let color = |zh: bool| {
         let known = [("red", "红色"), ("green", "绿色"), ("blue", "蓝色"), ("yellow", "黄色"), ("white", "白色"), ("orange", "橙色")];
@@ -33,7 +33,28 @@ pub fn part(d: &Design, id: PartId) -> Words {
         PartClass::Connector => ("connector".into(), "插座".into()),
         _ => ("part".into(), "元件".into()),
     };
-    Words::new(format!("{en} {}", p.refdes), format!("{zh} {}", p.refdes))
+    Words::new(en, zh)
+}
+
+/// `button SW1`
+fn part(d: &Design, id: PartId) -> Words {
+    let (noun, refdes) = (noun(d, id), &d.parts[id].refdes);
+    Words::new(format!("{} {refdes}", noun.en), format!("{} {refdes}", noun.zh))
+}
+
+/// `connectors J1 and J2 and display DS1`
+fn parts(d: &Design, ids: &[PartId]) -> Words {
+    let mut kinds: Vec<(Words, Vec<&str>)> = Vec::new();
+    for id in ids {
+        let (noun, refdes) = (noun(d, *id), d.parts[*id].refdes.as_str());
+        match kinds.iter_mut().find(|(n, _)| *n == noun) {
+            Some((_, all)) => all.push(refdes),
+            None => kinds.push((noun, vec![refdes])),
+        }
+    }
+    let en = kinds.iter().map(|(n, all)| format!("{}{} {}", n.en, if all.len() > 1 { "s" } else { "" }, all.join(" and ")));
+    let zh = kinds.iter().map(|(n, all)| format!("{} {}", n.zh, all.join("、")));
+    Words::new(en.collect::<Vec<_>>().join(" and "), zh.collect::<Vec<_>>().join("、"))
 }
 
 /// What a person does to bring an action about, and how long it takes. None if
@@ -63,11 +84,14 @@ pub fn act(d: &Design, action: &Action) -> Option<(Words, f64)> {
         };
     }
     match s.default.unit {
-        Unit::Celsius if value > station::ROOM.1 => words(
-            format!("Blow hot air on {} with a hair dryer, up to {}.", who.en, celsius(value)),
-            format!("用电吹风对{} 吹热风，直到约 {} °C。", who.zh, value),
-            station::time::WARM,
-        ),
+        Unit::Celsius if value > station::ROOM.1 => {
+            let seconds = station::time::WARM;
+            words(
+                format!("Blow hot air on {} with a hair dryer for {seconds} seconds. It has to reach {value} °C.", who.en),
+                format!("用电吹风对{} 吹热风 {seconds} 秒，须达到 {value} °C。", who.zh),
+                seconds,
+            )
+        }
         // A room is as warm as it is.
         Unit::Celsius => None,
         Unit::Percent if value > s.default.value => {
@@ -88,10 +112,6 @@ pub fn held(d: &Design, action: &Action) -> Words {
     }
 }
 
-fn celsius(v: f64) -> String {
-    format!("{v} °C")
-}
-
 /// Something that is to be seen or heard.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sign {
@@ -104,32 +124,56 @@ pub enum Sign {
     Silent,
 }
 
-/// The question whether it is so.
-pub fn sign(d: &Design, id: PartId, sign: Sign) -> Words {
-    let who = part(d, id);
+impl Sign {
+    /// Whether all good boards show it, if they take `low` to `high` amperes meanwhile,
+    /// or have so many pixels lit.
+    pub fn holds(self, low: f64, high: f64) -> bool {
+        match self {
+            Sign::Lit | Sign::Flashes | Sign::Sounds => low > station::FAINT,
+            Sign::Dark | Sign::Silent => high < station::NOTICED,
+            Sign::Shows => low > 0.0,
+            Sign::Fitted => true,
+        }
+    }
+}
+
+/// The question whether it is so for all of these parts.
+fn sign(d: &Design, ids: &[PartId], sign: Sign) -> Words {
+    let who = parts(d, ids);
+    let many = ids.len() > 1;
+    let (be, does, places) = if many { ("are", "do", "their places") } else { ("is", "does", "its place") };
+    let all = if many { "都" } else { "" };
     let (en, zh) = match sign {
-        Sign::Fitted => (format!("is {} in its place", who.en), format!("{} 是否装好", who.zh)),
-        Sign::Shows => (format!("does {} show a clean picture", who.en), format!("{} 显示是否清晰完整", who.zh)),
-        Sign::Lit => (format!("is {} lit", who.en), format!("{} 是否亮着", who.zh)),
-        Sign::Flashes => (format!("does {} flash", who.en), format!("{} 是否闪烁", who.zh)),
-        Sign::Dark => (format!("is {} dark", who.en), format!("{} 是否熄灭", who.zh)),
-        Sign::Sounds => (format!("do you hear {}", who.en), format!("{} 是否发声", who.zh)),
-        Sign::Silent => (format!("is {} silent", who.en), format!("{} 是否安静", who.zh)),
+        Sign::Fitted => (format!("{be} {} in {places}", who.en), format!("{} 是否{all}已装好", who.zh)),
+        Sign::Shows => (format!("{does} {} show a clean picture", who.en), format!("{} 是否{all}显示清晰完整", who.zh)),
+        Sign::Lit => (format!("{be} {} lit", who.en), format!("{} 是否{all}亮着", who.zh)),
+        Sign::Flashes => (format!("{does} {} flash", who.en), format!("{} 是否{all}在闪烁", who.zh)),
+        Sign::Dark => (format!("{be} {} dark", who.en), format!("{} 是否{all}熄灭", who.zh)),
+        Sign::Sounds => (format!("do you hear {}", who.en), format!("{} 是否{all}发声", who.zh)),
+        Sign::Silent => (format!("{be} {} silent", who.en), format!("{} 是否{all}安静", who.zh)),
     };
     Words::new(en, zh)
 }
 
-/// One question that is answered with yes or no.
-pub fn prompt(acts: &[Words], signs: &[Words]) -> Words {
+/// One question that is answered with yes or no, after what there is to do first.
+pub fn prompt(d: &Design, acts: &[Words], signs: &[(PartId, Sign)]) -> Words {
     let mut en: Vec<String> = acts.iter().map(|w| w.en.clone()).collect();
     let mut zh: String = acts.iter().map(|w| w.zh.as_str()).collect();
-    if !signs.is_empty() {
-        let mut question = signs.iter().map(|w| w.en.as_str()).collect::<Vec<_>>().join(", and ");
+    let mut kinds: Vec<(Sign, Vec<PartId>)> = Vec::new();
+    for (id, sign) in signs {
+        match kinds.iter_mut().find(|k| k.0 == *sign) {
+            Some((_, ids)) => ids.push(*id),
+            None => kinds.push((*sign, vec![*id])),
+        }
+    }
+    let asked: Vec<Words> = kinds.iter().map(|(kind, ids)| sign(d, ids, *kind)).collect();
+    if !asked.is_empty() {
+        let mut question = asked.iter().map(|w| w.en.as_str()).collect::<Vec<_>>().join(", and ");
         if let Some(first) = question.get(..1) {
             question = first.to_uppercase() + &question[1..];
         }
         en.push(format!("{question}?"));
-        zh += &signs.iter().map(|w| w.zh.as_str()).collect::<Vec<_>>().join("，");
+        zh += &asked.iter().map(|w| w.zh.as_str()).collect::<Vec<_>>().join("，");
         zh += "？";
     }
     Words::new(en.join(" "), zh)

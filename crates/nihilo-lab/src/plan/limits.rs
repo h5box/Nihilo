@@ -58,7 +58,9 @@ pub fn spread(action: &TestAction, readings: &[f64], factors: usize) -> Spread {
             let logs = worst(&logs, factors);
             Spread { low: logs.low.exp(), high: logs.high.exp(), top: logs.top }
         }
-        // Lights and tones have wide limits anyway.
+        // How many pixels are lit depends on the digits, not on the sum of all effects.
+        // The limits of what people see are wide anyway.
+        TestAction::Operator { .. } => seen,
         TestAction::Expect { .. } if factors == 0 => {
             let (middle, reach) = ((seen.low + seen.high) / 2.0, (seen.high - seen.low) / 2.0);
             Spread { low: middle - UNSEEN * reach, high: middle + UNSEEN * reach, top: Vec::new() }
@@ -119,7 +121,10 @@ pub fn limited(action: &TestAction, good: &[Spread], resolution: &[f64], bad: &[
 fn see(e: &mut Expectation, good: (f64, f64)) {
     let (low, high) = (good.0.min(good.1), good.0.max(good.1));
     match e {
-        Expectation::Lit { range, .. } if !range.min.is_finite() => *range = Range::new(outward(low / 2.0, false), f64::INFINITY),
+        // It is right as soon as the picture is there.
+        Expectation::Lit { range, by, .. } if !range.min.is_finite() => {
+            (*range, *by) = (Range::new(outward(low / 2.0, false), f64::INFINITY), Some(station::GAZE));
+        }
         Expectation::Amps { range, .. } if !range.min.is_finite() && !range.max.is_finite() => {
             let min = if low > station::FAINT { outward(low / EYE, false) } else { f64::NEG_INFINITY };
             *range = Range::new(min, outward(high.max(DIM) * EYE, true));
