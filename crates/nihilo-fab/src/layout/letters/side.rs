@@ -44,6 +44,14 @@ struct Seen {
     raised: bool,
 }
 
+/// Copper that can be seen from here.
+struct Pin {
+    part: PartId,
+    /// Its number in the footprint.
+    pad: usize,
+    shape: Shape,
+}
+
 /// The rectangle that a text takes up.
 pub struct Text<'a> {
     pub bounds: Rect,
@@ -90,35 +98,35 @@ impl Names<'_> {
     }
 }
 
-pub struct Side<'a> {
-    d: &'a Design,
-    l: &'a Layout,
-    layer: Layer,
+pub struct Side {
     inside: Shape,
     /// Openings of the mask, dots and lines of parts: nothing is printed there.
     taken: Vec<Thing>,
     screws: Vec<Thing>,
     vias: Vec<Thing>,
     seen: Vec<Seen>,
+    pins: Vec<Pin>,
 }
 
-impl<'a> Side<'a> {
-    pub fn new(d: &'a Design, l: &'a Layout, layer: Layer) -> Side<'a> {
+impl Side {
+    pub fn new(d: &Design, l: &Layout, layer: Layer) -> Side {
         let bare = Layout { texts: Vec::new(), ..l.clone() };
         let open = openings(d, l, layer).into_iter().map(|o| Thing::new(o.shape));
         let marks = ink(d, &bare, layer).into_iter().map(|i| Thing::new(i.shape()));
         let seen = l.placements.iter().filter(|p| p.layer == layer).map(|p| Seen::new(d, p)).collect();
         let screws = d.board.holes.iter().map(|h| Thing::new(Shape::disc((h.x_mm, h.y_mm), h.keepout_mm)));
         let vias = l.vias.iter().map(|v| Thing::new(Shape::disc((v.x_mm, v.y_mm), v.diameter_mm)));
+        let pins = l.placements.iter().flat_map(|p| {
+            let pads = d.footprint(p.part).pads.iter().enumerate().filter(|(_, pad)| p.pad_layers(pad).contains(&layer));
+            pads.map(|(i, pad)| Pin { part: p.part, pad: i, shape: place::pad(p, pad) })
+        });
         Side {
-            d,
-            l,
-            layer,
             inside: outline(&d.board, INK_GAP_MM),
             taken: open.chain(marks).collect(),
             screws: screws.collect(),
             vias: vias.collect(),
             seen,
+            pins: pins.collect(),
         }
     }
 
@@ -184,24 +192,22 @@ impl<'a> Side<'a> {
                 Some(sum)
             }
             Names::Pads(part, own) => {
-                let pads = self.l.placements.iter().flat_map(|p| {
-                    let all = self.d.footprint(p.part).pads.iter().enumerate();
-                    let seen = all.filter(|(_, pad)| p.pad_layers(pad).contains(&self.layer));
-                    seen.map(move |(i, pad)| (p.part == part && own.contains(&i), apart(&place::pad(p, pad))))
-                });
-                let (mut near, mut others) = ((f64::INFINITY, f64::INFINITY), (f64::INFINITY, f64::INFINITY));
-                for (is_own, d) in pads {
-                    let least = if is_own { &mut near } else { &mut others };
-                    *least = (least.0.min(d.0), least.1.min(d.1));
-                }
-                if near.0 == f64::INFINITY {
+                /// Beside a row of pins every name faces its neighbours too: what
+                /// counts is where its middle is.
+                const JUST_MM: f64 = 0.01;
+                let is_own = |p: &Pin| p.part == part && own.contains(&p.pad);
+                let least = |own: bool, far: &dyn Fn(&Shape) -> f64| {
+                    self.pins.iter().filter(|p| is_own(p) == own).map(|p| far(&p.shape)).fold(f64::INFINITY, f64::min)
+                };
+                if !self.pins.iter().any(is_own) {
                     // It is on the other side: beside what stands here nobody sees that.
                     return Some(0.0);
                 }
-                // Beside a row of pins every name faces its neighbours too: what
-                // counts is where its middle is.
-                let (edges, middle) = (others.0 - near.0, others.1 - near.1);
-                (edges > 0.01 && middle > CLEARLY_CLOSER_MM).then(|| cost(middle))
+                let closer = |far: &dyn Fn(&Shape) -> f64| least(false, far) - least(true, far);
+                let middle = closer(&|s| s.distance_to(text.centre));
+                let clear =
+                    middle > CLEARLY_CLOSER_MM && closer(&|s| s.distance(&text.shape)) > JUST_MM && closer(&|s| text.distance(s)) > JUST_MM;
+                clear.then(|| cost(middle))
             }
         }
     }
