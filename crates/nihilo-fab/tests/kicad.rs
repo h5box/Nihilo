@@ -1,21 +1,34 @@
 //! The exported board, read back and measured by KiCad.
 
+#[path = "drc/bench.rs"]
+mod bench;
 #[path = "drc/board.rs"]
 mod board;
 #[path = "kicad/referee.rs"]
 mod referee;
 
-use board::{Random, finished, sentinel};
+use board::{Random, both_sides, finished, finished_at, sentinel};
 use nihilo_geom::surface::{Mark, printed};
 use nihilo_geom::{Point, Shape, area, copper, edges, place, subtract, union};
 use nihilo_ir::*;
-use referee::{Scratch, installed, script};
+use referee::{Scratch, cli, installed, script};
 use serde_json::Value;
+use std::sync::OnceLock;
 
 /// Seam by which an area may differ: KiCad and we draw arcs with corners.
 const SEAM_MM: f64 = 0.001;
 /// KiCad counts in nanometres, and turns footprints after it has rounded.
 const ROUNDED_MM: f64 = 3e-6;
+
+/// Two finished boards: the example, and one with parts on both sides at odd angles.
+fn boards() -> &'static [(Design, Layout)] {
+    static BOARDS: OnceLock<Vec<(Design, Layout)>> = OnceLock::new();
+    BOARDS.get_or_init(|| {
+        let (one, two) = (sentinel(), both_sides());
+        let (a, b) = (finished(&one, 1), finished_at(&two, 1, &[0.0, 37.0, 122.5, 211.0, 270.0]));
+        vec![(one, a), (two, b)]
+    })
+}
 
 fn polygons(v: &Value) -> Vec<Polygon> {
     let ring = |r: &Value| -> Vec<Point> { r.as_array().unwrap().iter().map(point).collect() };
@@ -80,11 +93,17 @@ fn compare(d: &Design, l: &Layout, read: &Value) {
         assert!(pads.len() == 1 && pads[0]["plated"] == false && pads[0]["copper"].as_object().unwrap().is_empty());
         let hole = slot(&pads[0]["hole"]).polygon(1e-5);
         assert!(seam(&[Shape::disc((h.x_mm, h.y_mm), h.drill_mm).polygon(1e-5).into()], &[hole.into()]) < SEAM_MM);
+        let head = Shape::disc((h.x_mm, h.y_mm), h.keepout_mm);
+        assert!(Layer::ALL.iter().all(|layer| is(&head, &x["yard"][format!("{layer:?}")])));
     }
 
     let name = |n: NetId| d.nets[n].name.as_str();
     let side = |s: &Value, layer: Layer| s == format!("{layer:?}").as_str();
     let size = |v: &Value, mm: f64| (v.as_f64().unwrap() - mm).abs() < 6e-7;
+    let web = if b.color == "white" { 0.13 } else { 0.1 };
+    for (rule, mm) in b.rules.named().into_iter().chain([("mask-web", web)]).filter(|x| x.0 != "power-track") {
+        assert!(size(&read["rules"][rule], mm), "{rule} is {}, not {mm}", read["rules"][rule]);
+    }
     same_things(&l.tracks, read["tracks"].as_array().unwrap(), |t, x| {
         x[0] == name(t.net) && side(&x[1], t.layer) && size(&x[2], t.width_mm) && close(point(&x[3]), t.from) && close(point(&x[4]), t.to)
     });
@@ -108,7 +127,32 @@ fn compare(d: &Design, l: &Layout, read: &Value) {
             let off = seam(&union(&ours, &[]), &union(&theirs, &[]));
             assert!(off < 1e-5, "the area of {} on {layer:?} is off by a seam of {off}", name(net));
         }
+        compare_keepouts(d, l, layer, read["rule_areas"].as_array().unwrap());
     }
+}
+
+/// What is kept out, and where: under the heads of screws all copper, under parts what
+/// the footprint says. A track may lie within 0.2 mm of a pad of the part.
+fn compare_keepouts(d: &Design, l: &Layout, layer: Layer, areas: &[Value]) {
+    let solid = |s: Shape| Polygon::from(s.polygon(1e-4));
+    let heads: Vec<Polygon> = d.board.holes.iter().map(|h| solid(Shape::disc((h.x_mm, h.y_mm), h.keepout_mm))).collect();
+    let ours = |of: fn(&Keepout) -> bool, beside: bool| -> Vec<Polygon> {
+        let mut all = heads.clone();
+        for p in l.placements.iter().filter(|p| p.layer == layer) {
+            let fp = d.footprint(p.part);
+            let pads: Vec<Polygon> = fp.pads.iter().filter(|_| beside).map(|x| solid(place::pad(p, x).grown(0.2))).collect();
+            all.extend(fp.keepouts.iter().filter(|k| of(k)).flat_map(|k| subtract(&[solid(place::rect(p, &k.area))], &pads)));
+        }
+        union(&all, &[])
+    };
+    let theirs = |what: &str| -> Vec<Polygon> {
+        let here = areas.iter().filter(|a| a[what] == true && a["layers"].as_array().unwrap().contains(&format!("{layer:?}").into()));
+        union(&here.flat_map(|a| polygons(&a["area"])).collect::<Vec<_>>(), &[])
+    };
+    assert!(seam(&ours(|k| k.vias, false), &theirs("vias")) < SEAM_MM);
+    assert!(seam(&ours(|k| k.pour, false), &theirs("pour")) < SEAM_MM);
+    assert!(seam(&ours(|k| k.tracks, true), &theirs("tracks")) < SEAM_MM);
+    assert!(theirs("pads").is_empty());
 }
 
 fn compare_part(d: &Design, p: &Placement, x: &Value) {
@@ -134,14 +178,23 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
         let open = if ours.kind == PadKind::Smd { sides(&[p.layer]) } else { sides(&Layer::ALL) };
         assert_eq!(list(&theirs["mask"]), open, "{who}");
         assert_eq!(list(&theirs["paste"]), if ours.paste { sides(&[p.layer]) } else { Vec::new() }, "{who}");
+        let margin = if ours.kind == PadKind::Npth { 0.1 } else { d.board.rules.mask_margin_mm };
+        assert!((theirs["mask_margin"].as_f64().unwrap() - margin).abs() < ROUNDED_MM, "{who}");
         let hole = place::hole(p, ours).map(|h| Polygon::from(h.polygon(1e-5)));
         let theirs = (!theirs["hole"].is_null()).then(|| Polygon::from(slot(&theirs["hole"]).polygon(1e-5)));
         assert_eq!(hole.is_some(), theirs.is_some(), "{who}");
         assert!(hole.is_none() || seam(&[hole.unwrap()], &[theirs.unwrap()]) < SEAM_MM, "{who}");
     }
-    let yard = [Polygon::from(place::rect(p, &fp.courtyard).polygon(1e-5))];
-    let theirs = polygons(&x["yard"][format!("{:?}", p.layer)]);
-    assert!(area(&subtract(&yard, &theirs)) < 0.01, "{who}: the courtyard");
+    // On its own side the courtyard and room around all pads, on the other side where
+    // holes come out.
+    let room = |x: &Pad| Polygon::from(place::pad(p, x).grown(place::EXCESS_MM).polygon(1e-5));
+    let yard = Polygon::from(place::rect(p, &fp.courtyard).polygon(1e-5));
+    let own = union(&fp.pads.iter().map(room).collect::<Vec<_>>(), &[yard]);
+    let other = union(&fp.pads.iter().filter(|x| x.kind != PadKind::Smd).map(room).collect::<Vec<_>>(), &[]);
+    for (layer, ours) in [(p.layer, own), (p.layer.other(), other)] {
+        let off = seam(&ours, &polygons(&x["yard"][format!("{layer:?}")]));
+        assert!(off < SEAM_MM, "{who}: the courtyard is off by a seam of {off}");
+    }
 }
 
 /// Any part anywhere, on both sides and at any angle, with copper that makes no sense.
@@ -191,14 +244,141 @@ fn a_finished_board_comes_back_as_it_was() {
     if !installed() {
         return;
     }
-    let (d, scratch) = (sentinel(), Scratch::new("finished"));
-    let l = finished(&d, 1);
-    let read = script("read.py", &[&scratch.export(&d, &l, "sentinel")]);
-    compare(&d, &l, &read);
-    assert_eq!(read["unconnected"], l.unrouted.len());
-    // Only the strokes of texts are ours alone; everything else belongs to a part.
-    let text = Layer::ALL.iter().flat_map(|l_| printed(&d, &l, *l_)).filter(|i| matches!(i.mark, Mark::Text(_))).count();
-    assert!(text > 300);
+    let scratch = Scratch::new("finished");
+    for (i, (d, l)) in boards().iter().enumerate() {
+        let read = script("read.py", &[&scratch.export(d, l, &i.to_string())]);
+        compare(d, l, &read);
+        assert_eq!(read["unconnected"], l.unrouted.len());
+        // Only the strokes of texts are ours alone; everything else belongs to a part.
+        let text = Layer::ALL.iter().flat_map(|x| printed(d, l, *x)).filter(|i| matches!(i.mark, Mark::Text(_))).count();
+        assert!(text > 100, "{text}");
+    }
+}
+
+/// Copper of a net on a layer, as KiCad has it in its areas, without what is drilled away.
+fn filled(read: &Value, net: &str, layer: Layer, holes: &[Polygon]) -> Vec<Polygon> {
+    let all = read["areas"].as_array().unwrap().iter();
+    let own = all.filter(|a| a["net"] == net && a["side"] == format!("{layer:?}").as_str());
+    subtract(&own.flat_map(|a| polygons(&a["filled"])).collect::<Vec<_>>(), holes)
+}
+
+/// Holes of an Excellon file: tool, and both ends of a slot.
+fn drilled(text: &str) -> Vec<(f64, Point, Point)> {
+    let at = |t: &str| -> Point {
+        let (x, y) = t[1..].split_once('Y').unwrap();
+        (x.parse().unwrap(), y.parse().unwrap())
+    };
+    let (mut tools, mut tool, mut out) = (std::collections::BTreeMap::new(), 0.0, Vec::new());
+    for line in text.lines() {
+        if let Some((name, size)) = line.strip_prefix('T').and_then(|t| t.split_once('C')) {
+            tools.insert(name.to_string(), size.parse::<f64>().unwrap());
+        } else if let Some(name) = line.strip_prefix('T') {
+            tool = tools.get(name).copied().unwrap_or(0.0);
+        } else if line.starts_with('X') {
+            let (from, to) = line.split_once("G85").unwrap_or((line, line));
+            out.push((tool, at(from), at(to)));
+        }
+    }
+    out
+}
+
+#[test]
+fn kicad_plots_the_board_without_a_complaint() {
+    if !installed() {
+        return;
+    }
+    let scratch = Scratch::new("plotted");
+    let (d, l) = &boards()[1];
+    let board = scratch.export(d, l, "board");
+    let (board, out) = (board.to_str().unwrap(), scratch.dir.join("out"));
+    std::fs::create_dir_all(&out).unwrap();
+    let file = |name: &str| out.join(name).to_str().unwrap().to_string();
+    let dir = format!("{}/", out.display());
+    cli(&["pcb", "export", "gerbers", "--use-drill-file-origin", "-o", &dir, board]);
+    cli(&["pcb", "export", "drill", "--drill-origin", "plot", "--excellon-separate-th", "-o", &dir, board]);
+    for (side, name) in [("F", "top"), ("B", "bottom")] {
+        let layers = format!("{side}.Cu,{side}.Mask,{side}.SilkS,{side}.Fab,{side}.CrtYd,Edge.Cuts");
+        cli(&["pcb", "export", "svg", "--page-size-mode", "2", "--exclude-drawing-sheet", "--layers", &layers, "-o", &file(name), board]);
+        assert!(std::fs::metadata(file(name)).unwrap().len() > 50_000);
+    }
+    cli(&["pcb", "export", "step", "--force", "--drill-origin", "--board-only", "-o", &file("board.step"), board]);
+    assert!(std::fs::read_to_string(file("board.step")).unwrap().contains("MANIFOLD_SOLID_BREP"));
+    let name = std::path::Path::new(board).file_stem().unwrap().to_str().unwrap();
+    for layer in
+        ["F_Cu.gtl", "B_Cu.gbl", "F_Mask.gts", "B_Mask.gbs", "F_Silkscreen.gto", "B_Silkscreen.gbo", "F_Paste.gtp", "Edge_Cuts.gm1"]
+    {
+        let text = std::fs::read_to_string(file(&format!("{name}-{layer}"))).unwrap();
+        assert!(text.ends_with("M02*\n") && (text.contains("D01*") || text.contains("D03*")), "{layer}");
+    }
+    // The origin of the plots is that of the layout.
+    let holes = copper::holes(d, l);
+    for (plated, kind) in [(true, "PTH"), (false, "NPTH")] {
+        let theirs = drilled(&std::fs::read_to_string(file(&format!("{name}-{kind}.drl"))).unwrap());
+        let ours: Vec<&copper::Hole> = holes.iter().filter(|h| h.plated == plated).collect();
+        same_things(&ours, &theirs, |h, (tool, from, to)| {
+            let slot = Shape::stroke(*from, *to, *tool);
+            seam(&[h.shape.polygon(1e-4).into()], &[slot.polygon(1e-4).into()]) < 0.001
+        });
+    }
+}
+
+#[test]
+fn filling_the_areas_again_changes_hardly_anything() {
+    if !installed() {
+        return;
+    }
+    let scratch = Scratch::new("filled");
+    for (i, (d, l)) in boards().iter().enumerate() {
+        let before = scratch.export(d, l, &format!("{i}/before"));
+        let after = scratch.export(d, l, &format!("{i}/after"));
+        let (old, new) = (script("read.py", &[&before]), script("read.py", &[&before, &after]));
+        assert_eq!(new["unconnected"], 0);
+        let holes: Vec<Polygon> = copper::holes(d, l).iter().map(|h| h.shape.polygon(1e-3).into()).collect();
+        for p in &l.pours {
+            let name = &d.nets[p.net].name;
+            let (a, b) = (filled(&old, name, p.layer, &holes), filled(&new, name, p.layer, &holes));
+            let (more, less) = (area(&subtract(&b, &a)), area(&subtract(&a, &b)));
+            println!("{name} on {:?}: {:.2} mm2, {more:.3} more, {less:.3} less", p.layer, area(&a));
+            assert!(more + less < 1e-3 * area(&a), "{more} mm2 more and {less} less");
+            // KiCad leaves out spokes that lead nowhere, which are smaller.
+            let pieces = |all: &[Polygon]| all.iter().filter(|p| area(std::slice::from_ref(p)) > 1.0).count();
+            assert_eq!(pieces(&a), pieces(&b), "{name} on {:?} falls into other pieces", p.layer);
+        }
+        let list = scratch.dir.join(format!("{i}.txt"));
+        std::fs::write(&list, format!("{}\n", after.display())).unwrap();
+        assert_eq!(script("check.py", &[&list]), serde_json::json!([[]]));
+    }
+}
+
+/// Parts that touch each other and the head of a screw are right for both checks, and
+/// wrong for both when they overlap by a hundredth of a millimetre.
+#[test]
+fn courtyards_may_touch() {
+    if !installed() {
+        return;
+    }
+    let scratch = Scratch::new("touching");
+    let mut list = String::new();
+    let mut ours = Vec::new();
+    for (i, (rot_deg, layer)) in [(0.0, Layer::Top), (37.0, Layer::Top), (211.3, Layer::Bottom)].into_iter().enumerate() {
+        for (k, closer) in [0.0, 0.01].into_iter().enumerate() {
+            let mut b = bench::bench();
+            b.l.tracks.clear();
+            // The courtyards are 2 mm wide and end 1 mm below the origin of the part.
+            let one = Placement { part: 0, x_mm: 20.0, y_mm: 15.0, rot_deg, layer };
+            let (x_mm, y_mm) = one.apply((2.0 - closer, 0.0));
+            b.l.placements = vec![one, Placement { part: 1, x_mm, y_mm, ..one }];
+            let head = one.apply((0.0, -1.0 - 2.5 + closer));
+            b.screw(head.0, head.1);
+            ours.push(place::clashes(&b.d, &b.l.placements).len());
+            list += &format!("{}\n", scratch.export(&b.d, &b.l, &format!("{i}-{k}")).display());
+        }
+    }
+    let boards = scratch.dir.join("boards.txt");
+    std::fs::write(&boards, list).unwrap();
+    let found = script("check.py", &[&boards]);
+    let theirs = found.as_array().unwrap().iter().map(|b| b.as_array().unwrap().iter().filter(|x| x[0] == "courtyards_overlap").count());
+    assert_eq!((ours, theirs.collect::<Vec<_>>()), (vec![0, 2, 0, 2, 0, 2], vec![0, 2, 0, 2, 0, 2]));
 }
 
 #[test]

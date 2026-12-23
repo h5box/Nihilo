@@ -18,6 +18,9 @@ const HOLE_MARGIN_MM: f64 = 0.1;
 /// Polygons that stand for arcs reach less than this beyond them. KiCad overlooks
 /// 0.0005 mm.
 const ROUND_MM: f64 = 0.0004;
+/// Courtyards may touch. KiCad takes that for an overlap as soon as rounding adds a
+/// few nanometres, so every courtyard is drawn smaller by this on each side.
+const SEAM_MM: f64 = 0.0005;
 /// Sheets of paper, wide side across, and the room a drawing frame needs on them.
 const PAPERS: &[(&str, f64, f64)] =
     &[("A4", 297.0, 210.0), ("A3", 420.0, 297.0), ("A2", 594.0, 420.0), ("A1", 841.0, 594.0), ("A0", 1189.0, 841.0)];
@@ -378,9 +381,10 @@ impl Board<'_> {
         self.begin(&format!("Screw-M{}", mm(h.thread_mm)), &at, &name, &format!("hole for a screw M{}", mm(h.thread_mm)));
         self.out.push_str("    (attr exclude_from_pos_files exclude_from_bom)\n");
         self.names(&at, &name, &format!("H{}", i + 1), &format!("M{}", mm(h.thread_mm)));
-        let room = Shape::disc((h.x_mm, h.y_mm), h.keepout_mm).polygon(ROUND_MM);
+        let room = Shape::disc((h.x_mm, h.y_mm), h.keepout_mm);
+        let yard = Polygon::from(room.grown(-SEAM_MM).polygon(ROUND_MM));
         for layer in Layer::ALL {
-            self.courtyard(&at, layer, &room.clone().into(), &format!("{name}/yard/{layer:?}"));
+            self.courtyard(&at, layer, &yard, &format!("{name}/yard/{layer:?}"));
         }
         let hole = mm(h.drill_mm);
         let _ = writeln!(
@@ -388,7 +392,7 @@ impl Board<'_> {
             "    (pad \"\" np_thru_hole circle (at 0 0) (size {hole} {hole}) (drill {hole}) (layers \"F&B.Cu\" \"*.Mask\") (solder_mask_margin {HOLE_MARGIN_MM}) (tstamp {}))",
             id(&format!("{name}/pad"))
         );
-        self.rule_area(&[room.into()], &Layer::ALL, [true, true, false, true], &format!("{name}/keepout"));
+        self.rule_area(&[room.polygon(ROUND_MM).into()], &Layer::ALL, [true, true, false, true], &format!("{name}/keepout"));
         self.out.push_str("  )\n");
     }
 
@@ -518,8 +522,10 @@ impl Board<'_> {
 /// holes on both.
 fn rooms(d: &Design, p: &Placement) -> [Vec<Polygon>; 2] {
     let fp = d.footprint(p.part);
-    let room = |x: &Pad| Polygon::from(place::pad(p, x).grown(place::EXCESS_MM).polygon(ROUND_MM));
-    let yard = Polygon::from(place::rect(p, &fp.courtyard).polygon(ROUND_MM));
+    let room = |x: &Pad| Polygon::from(place::pad(p, x).grown(place::EXCESS_MM - SEAM_MM).polygon(ROUND_MM));
+    let c = &fp.courtyard;
+    let inner = RectMm { x0: c.x0 + SEAM_MM, y0: c.y0 + SEAM_MM, x1: c.x1 - SEAM_MM, y1: c.y1 - SEAM_MM };
+    let yard = Polygon::from(place::rect(p, &inner).polygon(ROUND_MM));
     let own = union(&fp.pads.iter().map(room).collect::<Vec<_>>(), &[yard]);
     let other = union(&fp.pads.iter().filter(|x| x.kind != PadKind::Smd).map(room).collect::<Vec<_>>(), &[]);
     if p.layer == Layer::Top { [own, other] } else { [other, own] }

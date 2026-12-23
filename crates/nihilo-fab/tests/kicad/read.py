@@ -105,6 +105,24 @@ def rule_areas():
     ]
 
 
+def rules():
+    s = board.GetDesignSettings()
+    limits = {
+        "clearance": s.m_MinClearance,
+        "track": s.m_TrackMinWidth,
+        "via": s.m_ViasMinSize,
+        "drill": s.m_MinThroughDrill,
+        "edge": s.m_CopperEdgeClearance,
+        "hole-to-hole": s.m_HoleToHoleMin,
+        "hole-clearance": s.m_HoleClearance,
+        "mask-margin": s.m_SolderMaskExpansion,
+        "mask-web": s.m_SolderMaskMinWidth,
+        "silk-width": s.m_MinSilkTextThickness,
+        "silk-text": s.m_MinSilkTextHeight,
+    }
+    return {name: nm / 1e6 for name, nm in limits.items()}
+
+
 outline = pcbnew.SHAPE_POLY_SET()
 closed = board.GetBoardPolygonOutlines(outline)
 tracks = list(board.GetTracks())
@@ -143,6 +161,7 @@ print(
             ],
             "strokes": strokes(),
             "rule_areas": rule_areas(),
+            "rules": rules(),
             "unconnected": board.GetConnectivity().GetUnconnectedCount(True),
         }
     )
