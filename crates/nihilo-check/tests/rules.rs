@@ -165,6 +165,10 @@ fn commerce_and_space() {
     assert_eq!(codes(&changed("0C..50C", "-60C..50C")), ["C042"]);
     assert!(codes(&changed("40mm x 40mm", "13mm x 13mm")).contains(&"C031".to_string()));
     assert_eq!(codes(&changed("; place j edge left", "")), ["C033"]);
+    let rules = |r: &str| with(&format!("board {{ rules {{ {r} }} }}"));
+    assert_eq!(rules("track 0.1mm; clearance 0.1mm; via 0.25mm drill 0.15mm; edge 0.2mm"), [""; 0]);
+    assert_eq!(rules("track 0.09mm"), ["C037"]);
+    assert_eq!(rules("via 0.4mm drill 0.1mm"), ["C037"]);
 }
 
 #[test]

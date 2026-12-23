@@ -16,6 +16,12 @@ you.
 | `E` | names, types, packages, pin assignment |
 | `I` | what inference added |
 | `C` | static laws, `nihilo check` |
+| `S` | firmware build and simulation |
+| `F` | layout: placement, routing, rules, cost |
+| `M` | enclosure and jig |
+| `P` | heat, copper, edges, emissions |
+| `R` | red team |
+| `D` | decompiling |
 | `T` | files and tools around Nihilo |
 
 ## Source text
@@ -357,6 +363,11 @@ opening in the lid. `data` holds the room each part takes, in board coordinates.
 The screws go through the floor and the board into the lid, so the board needs at least two
 holes.
 
+### C037 - Finer than a factory can make it
+
+A value in `rules` is below what the reference factory promises. The table is in
+[FAB.md](FAB.md).
+
 ## Static laws: purchase
 
 ### C040 - Discontinued, or about to be
@@ -384,8 +395,21 @@ A microcontroller without firmware, firmware without a microcontroller, or more 
 one microcontroller in a device. Split the latter into devices and simulate them
 together with `nodes`.
 
+## Firmware and simulation
+
+### S010 - C code does not compile or link
+
+Message and place come from clang. Firmware may use the freestanding headers (`stdint.h`,
+`stdbool.h`, `stddef.h`), `hal.h`, `board.h` and the drivers of the packages in use; there
+is no C library. The same code is used for the behavioural model of a package.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written
 
 The message carries the reason given by the operating system.
+
+### T010 - clang is missing
+
+Nihilo compiles firmware and simulations with clang and lld, version 16 or later. Install
+them, or let the environment variable `NIHILO_CLANG` name the program.

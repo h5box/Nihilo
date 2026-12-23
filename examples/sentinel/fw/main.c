@@ -136,7 +136,7 @@ int main(void) {
     hal_uart_init(BOARD_SERIAL, 115200);
     hal_uart_puts(BOARD_SERIAL, BOARD_NAME " " BOARD_VERSION "\n");
     hal_watchdog_start(WATCHDOG_MS);
-    hal_i2c_init(BOARD_BUS, 400000);
+    hal_i2c_init(BOARD_BUS, BOARD_BUS_HERTZ);
     screen_start();
 
     uint32_t next = hal_millis();

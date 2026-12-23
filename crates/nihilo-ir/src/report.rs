@@ -239,6 +239,14 @@ pub struct EmissionReport {
     pub limit_dbuv_per_m: f64,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PhysicsReport {
+    pub thermal: Option<ThermalReport>,
+    pub rails: Vec<RailDrop>,
+    pub edges: Vec<EdgeReport>,
+    pub emissions: Vec<EmissionReport>,
+}
+
 // ---------------------------------------------------------------------------
 // fab
 
@@ -354,6 +362,34 @@ pub enum TestAction {
     /// Asks the operator to do or confirm what no probe can: what the simulated
     /// operator does and sees, times counted from the start of the step.
     Operator { prompt: String, acts: Vec<(f64, Action)>, sees: Vec<Expectation>, seconds: f64 },
+}
+
+/// Mistakes of an assembly line, one at a time.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Fault {
+    Missing { part: PartId },
+    /// Turned by half a turn: a diode, a capacitor with a polarity.
+    Reversed { part: PartId },
+    /// No solder.
+    Open { pin: PinRef },
+    /// Solder between neighbours.
+    Bridge { a: PinRef, b: PinRef },
+}
+
+/// What a test plan is worth: every fault, and the first step it fails at. None:
+/// a board with this fault passes.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Coverage {
+    pub faults: Vec<(Fault, Option<usize>)>,
+}
+
+impl Coverage {
+    /// Share of the faults that are found, 0..1.
+    pub fn share(&self) -> f64 {
+        let found = self.faults.iter().filter(|(_, step)| step.is_some()).count();
+        found as f64 / self.faults.len().max(1) as f64
+    }
 }
 
 // ---------------------------------------------------------------------------

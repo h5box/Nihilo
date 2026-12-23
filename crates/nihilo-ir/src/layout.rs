@@ -31,6 +31,7 @@ pub struct Layout {
     pub tracks: Vec<Track>,
     pub vias: Vec<Via>,
     pub pours: Vec<Pour>,
+    pub texts: Vec<SilkText>,
     /// Connections the router could not make. Empty for a usable layout.
     pub unrouted: Vec<Unrouted>,
 }
@@ -76,6 +77,20 @@ pub struct Pour {
     pub net: NetId,
     pub layer: Layer,
     pub polygons: Vec<Polygon>,
+}
+
+/// A reference designator or a [`BoardText`](crate::BoardText) in its final
+/// place, `silk_text_mm` high.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SilkText {
+    pub text: String,
+    /// Read from this side.
+    pub layer: Layer,
+    /// Centre of the text.
+    pub x_mm: f64,
+    pub y_mm: f64,
+    /// Counter-clockwise, seen from the component side, as for a part.
+    pub rot_deg: f64,
 }
 
 /// Outer ring counter-clockwise, holes clockwise. Rings are not repeated at the

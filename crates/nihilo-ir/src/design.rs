@@ -486,6 +486,39 @@ impl Default for DesignRules {
     }
 }
 
+impl DesignRules {
+    /// The finest that the reference factory makes.
+    pub const LIMIT: DesignRules = DesignRules {
+        track_mm: 0.1,
+        power_track_mm: 0.1,
+        clearance_mm: 0.1,
+        via_drill_mm: 0.15,
+        via_mm: 0.25,
+        edge_mm: 0.2,
+        hole_to_hole_mm: 0.45,
+        hole_clearance_mm: 0.2,
+        mask_margin_mm: 0.0,
+        silk_width_mm: 0.15,
+        silk_text_mm: 1.0,
+    };
+    /// All rules with their words in the source.
+    pub fn named(&self) -> [(&'static str, f64); 11] {
+        [
+            ("track", self.track_mm),
+            ("power-track", self.power_track_mm),
+            ("clearance", self.clearance_mm),
+            ("via", self.via_mm),
+            ("drill", self.via_drill_mm),
+            ("edge", self.edge_mm),
+            ("hole-to-hole", self.hole_to_hole_mm),
+            ("hole-clearance", self.hole_clearance_mm),
+            ("mask-margin", self.mask_margin_mm),
+            ("silk-width", self.silk_width_mm),
+            ("silk-text", self.silk_text_mm),
+        ]
+    }
+}
+
 /// A wish about where a part goes. `nihilo_geom::place::misses` measures by how
 /// much a layout fails it; the placer minimises that and `drc` reports it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

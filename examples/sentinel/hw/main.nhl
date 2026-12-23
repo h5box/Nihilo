@@ -76,7 +76,13 @@ device Sentinel {
 
         place usb.j edge bottom at 25mm
         place link edge right at 19mm
+        place oled at 25mm 23.6mm
         place env away usb.ldo 12mm
+
+        text "GND" near link.P1
+        text "TX" near link.P2
+        text "RX" near link.P3
+        text "3V3" near link.P4
     }
 
     enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material "PLA" }

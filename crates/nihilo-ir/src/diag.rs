@@ -31,9 +31,12 @@ pub enum Severity {
 /// | `E` | elaboration: names, types, packages, pin assignment |
 /// | `I` | inference: something Nihilo added or chose for you |
 /// | `C` | `check`: static physical laws |
-/// | `S` | `sim`: a scenario expectation or a stress limit |
-/// | `F` | `fab`: placement, routing, design and manufacturing rules |
+/// | `S` | firmware build and `sim` |
+/// | `F` | `fab`: placement, routing, design and manufacturing rules, cost |
+/// | `M` | enclosure and jig |
+/// | `P` | heat, copper, edges, emissions |
 /// | `R` | `redteam` |
+/// | `D` | `decompile` |
 /// | `T` | tools: missing compiler, I/O |
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Diag {
@@ -135,6 +138,12 @@ impl Diag {
 /// everything it can find.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Diags(pub Vec<Diag>);
+
+impl From<Diag> for Diags {
+    fn from(d: Diag) -> Diags {
+        Diags(vec![d])
+    }
+}
 
 impl Diags {
     pub fn push(&mut self, d: Diag) {

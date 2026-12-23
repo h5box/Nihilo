@@ -65,7 +65,8 @@ void hal_uart_puts(hal_uart port, const char *text);
 int hal_uart_get(hal_uart port);
 
 /* Square wave; duty in 1/1000. A frequency or duty of 0 parks the output at
- * its inactive level. */
+ * its inactive level. Outputs on one timer share the frequency of the latest
+ * call. */
 void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t duty_permille);
 
 /* One conversion against the supply, scaled to 0..65535. */
