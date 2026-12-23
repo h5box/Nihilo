@@ -227,6 +227,7 @@ struct Side {
 /// `limit` and has more of the copper on both sides than a corner or the rim of a pinhole.
 pub fn cuts(p: &Polygon, limit: f64) -> Vec<Neck> {
     let rings: Vec<&Vec<Point>> = std::iter::once(&p.outer).chain(&p.holes).collect();
+    let tiny: Vec<bool> = rings.iter().map(|r| is_pinhole(r, limit)).collect();
     let mut sides: Vec<Side> = Vec::new();
     let mut lengths: Vec<f64> = Vec::new();
     for (ring, r) in rings.iter().enumerate() {
@@ -250,16 +251,17 @@ pub fn cuts(p: &Polygon, limit: f64) -> Vec<Neck> {
                 continue;
             }
             let ends = side_by_side(a.from, a.to, b.from, b.to);
-            // Along the rim from one end of the cut to the other. Around a corner, around a
-            // strip that is no longer than wide, and around a pinhole the way is short.
+            // Along the rim from one end of the cut to the other. Around a corner and around
+            // a strip that is no longer than wide the way is short.
             let way = |(p, q): (Point, Point)| {
                 let way = (a.start + dist(a.from, p) - b.start - dist(b.from, q)).abs();
-                match a.ring == b.ring {
-                    true => way.min(lengths[a.ring] - way),
-                    false => lengths[a.ring].min(lengths[b.ring]),
-                }
+                way.min(lengths[a.ring] - way)
             };
-            if way(ends[0]).max(way(ends[1])) < 2.0 * limit + mm {
+            let small = match a.ring == b.ring {
+                true => way(ends[0]).max(way(ends[1])) < 2.0 * limit + mm,
+                false => tiny[a.ring] || tiny[b.ring],
+            };
+            if small {
                 continue;
             }
             let (p, q) = (middle(ends[0].0, ends[1].0), middle(ends[0].1, ends[1].1));
@@ -271,6 +273,16 @@ pub fn cuts(p: &Polygon, limit: f64) -> Vec<Neck> {
         grid.insert(around);
     }
     out
+}
+
+/// Whether a hole in the copper is so small that nothing depends on what is beside it:
+/// narrower than a track, and not more than five tracks are wide around.
+fn is_pinhole(ring: &[Point], limit: f64) -> bool {
+    let sides = || (0..ring.len()).map(|i| (ring[i], ring[(i + 1) % ring.len()]));
+    let rim: f64 = sides().map(|(a, b)| dist(a, b)).sum();
+    let twice: f64 = sides().map(|(a, b)| a.0 * b.1 - a.1 * b.0).sum();
+    // Four times the area over the rim is the width of a circle and of a square.
+    rim < 5.0 * limit && 2.0 * twice.abs() < limit * rim
 }
 
 impl Side {
