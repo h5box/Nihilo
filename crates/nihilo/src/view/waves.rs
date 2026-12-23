@@ -454,7 +454,7 @@ mod tests {
         points.extend(clock(90, 100));
         let wave = Wave { net: 1, points, pulses: Some(nihilo_ir::Pulses { step: 0.01, stretches: vec![(from, to)] }) };
         let seen = edges_of(&wave, LOGIC);
-        assert_eq!((seen.len(), seen[19].at, seen[20].index), (38, 0.0905, to + 1), "19 edges in each piece");
+        assert_eq!((seen.len(), seen[19].at, seen[19].index), (38, 0.0905, to + 1), "19 edges in each piece");
         assert!((period(&wave, LOGIC).unwrap() - 1e-3).abs() < 1e-9);
         // The last edges before the stretch and the first behind it cannot be seen whole.
         let e = eye(1, vec![(&wave, seen)], 1e-3, LOGIC).unwrap();
