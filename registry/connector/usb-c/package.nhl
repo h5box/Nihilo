@@ -19,7 +19,7 @@ part UsbC {
     rating { amps 5A; volts 20V; ambient -30C..80C }
     source {
         maker "Korean Hroparts Elec"; mpn "TYPE-C-31-M-12"; lcsc "C165948"
-        cpl 0deg at 0mm 1.4mm
+        cpl 0deg at 0mm 1.4mm seen
         price 0.1888USD from 5; price 0.149USD from 50; price 0.1296USD from 150
         price 0.1051USD from 1000; price 0.1004USD from 2000; price 0.0975USD from 5000
         as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9e56b777c022540fcce7c7f67825f55e.pdf"

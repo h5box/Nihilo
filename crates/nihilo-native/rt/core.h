@@ -79,7 +79,8 @@ typedef enum { NH_BUS_IDLE, NH_BUS_ADDRESS, NH_BUS_WRITE, NH_BUS_READ } nh_bus_p
 /* An I2C target. */
 typedef struct nh_bus {
     nh_time rise;     /* last rising edge of SCL since START; 0: none */
-    nh_time shortest; /* distance of two of them */
+    nh_time period;   /* that ended there; NH_NEVER: none */
+    nh_time shortest; /* that two periods running did not exceed */
     uint8_t phase, bits, byte;
     bool scl, sda;
     bool addressed, agreed;

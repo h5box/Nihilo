@@ -1,10 +1,10 @@
 //! `nihilo sim`
 
-use crate::stages::{by_name, sound, write_all};
+use crate::stages::{built, by_name, sound, write_all};
 use crate::{Context, Done, picture};
 use nihilo_ir::*;
 use nihilo_lab::simulate;
-use nihilo_native::{RunOptions, build, findings};
+use nihilo_native::{RunOptions, findings};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
 
@@ -50,8 +50,9 @@ impl Sim {
         let waves = by_name("net", &self.wave, &nets)?;
 
         ctx.watch().say("building the simulator");
-        let image = match build(&s.project, d) {
-            Ok(image) => image,
+        let mut found = Diags::default();
+        let image = match built(&s, &mut found) {
+            Ok((_, image)) => image,
             // Errors in the firmware are findings like any other.
             Err(diags) => return Ok(s.outcome(diags)),
         };
@@ -66,7 +67,7 @@ impl Sim {
         let detailed = runs.len() == 1 || self.frames || !self.wave.is_empty();
         let (text, result, files) = (self.text(d, &runs, detailed), json!({ "runs": digest(d, &runs) }), files(d, &runs));
         let images = shown(&files);
-        let found = findings(d, &runs);
+        found.extend(findings(d, &runs));
         for r in &runs {
             let _ = std::fs::remove_dir_all(s.project.build_dir().join("sim").join(&r.scenario));
         }

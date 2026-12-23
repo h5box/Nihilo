@@ -10,11 +10,13 @@ mod referee;
 use board::{both_sides, finished, finished_at, sentinel};
 use mutate::{Mutant, mutants};
 use nihilo_fab::drc;
+use nihilo_geom::{Shape, contains, copper, distance, gap, grow, intersect, place};
 use nihilo_ir::*;
 use referee::{Scratch, installed, script};
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
+use std::slice::from_ref;
 
 /// Angles at which parts stand on the board with two sides.
 const ODD: &[f64] = &[0.0, 37.0, 90.0, 122.5, 211.0, 270.0, 333.0];
@@ -123,7 +125,7 @@ fn unexplained(d: &Design, l: &Layout, own: &Diags, theirs: &[Value]) -> Vec<Str
 fn at_slot(d: &Design, l: &Layout, f: &Diag) -> bool {
     let at = (f.data["at"][0].as_f64().unwrap(), f.data["at"][1].as_f64().unwrap());
     let pads = l.placements.iter().flat_map(|p| d.footprint(p.part).pads.iter().map(move |x| (p, x)));
-    let mut slots = pads.filter(|(_, x)| x.drill.is_some_and(|(w, h)| w != h)).filter_map(|(p, x)| nihilo_geom::place::hole(p, x));
+    let mut slots = pads.filter(|(_, x)| x.drill.is_some_and(|(w, h)| w != h)).filter_map(|(p, x)| place::hole(p, x));
     slots.any(|s| s.distance_to(at) < d.board.rules.hole_to_hole_mm)
 }
 
@@ -135,12 +137,12 @@ fn nets(x: &Value) -> Vec<String> {
 
 fn copper_of(d: &Design, l: &Layout, layer: Layer, net: &str) -> Vec<Polygon> {
     let id = d.nets.iter().position(|n| n.name == net).unwrap();
-    nihilo_geom::copper::of_net(d, l, layer, id)
+    copper::of_net(d, l, layer, id)
 }
 
 /// Whether copper of a net comes closer to itself than KiCad can tell.
 fn almost_touching(d: &Design, l: &Layout, net: &str) -> bool {
-    let close = |all: &[Polygon]| (1..all.len()).any(|i| (0..i).any(|k| nihilo_geom::gap(&all[i..=i], &all[k..=k]) < 0.01));
+    let close = |all: &[Polygon]| (1..all.len()).any(|i| (0..i).any(|k| gap(&all[i..=i], &all[k..=k]) < 0.01));
     Layer::ALL.iter().any(|layer| close(&copper_of(d, l, *layer, net)))
 }
 
@@ -166,16 +168,22 @@ fn beside(f: &Diag, x: &Value) -> bool {
     })
 }
 
-/// Measures a neck another way than the check does, from rim to rim: a disc as wide as a
-/// track has no room there, or cannot pass from one side to the other.
+/// Measures a neck another way than the check does, from rim to rim: of the copper that
+/// hangs together around it, more than one piece is left once it is shrunk as docs/FAB.md
+/// says, or nothing is left there.
 fn narrow(d: &Design, l: &Layout, f: &Diag) -> bool {
     let at = (f.data["at"][0].as_f64().unwrap(), f.data["at"][1].as_f64().unwrap());
     let layer = if f.data["layer"] == "top" { Layer::Top } else { Layer::Bottom };
-    let half = d.board.rules.track_mm / 2.0;
-    let middles = nihilo_geom::grow(&copper_of(d, l, layer, &f.subject[0]), -half);
-    let around = |r: f64| [Polygon::from(nihilo_geom::Shape::disc(at, r).polygon(0.001))];
-    let parted = [1.5, 2.0, 3.0, 4.0, 6.0].iter().any(|r| nihilo_geom::intersect(&middles, &around(r * half)).len() > 1);
-    parted || !nihilo_geom::contains(&nihilo_geom::grow(&middles, half), at)
+    let by = d.board.rules.track_mm / 2.0 - 0.002;
+    let all = copper_of(d, l, layer, &f.subject[0]);
+    let left = grow(&all, -by);
+    let parted = |wide: f64| {
+        let local = intersect(&all, &[Polygon::from(Shape::disc(at, wide).polygon(0.001))]);
+        let far = |p: &Polygon| distance(from_ref(p), &Shape::disc(at, 0.0));
+        let here = local.iter().min_by(|a, b| far(a).total_cmp(&far(b)));
+        here.is_some_and(|p| intersect(&left, from_ref(p)).len() > 1)
+    };
+    [0.15, 0.2, 0.3, 0.4, 0.6, 1.0].into_iter().any(parted) || !contains(&grow(&left, by), at)
 }
 
 /// Judges boards with both checks. How many of them differ without a known reason, and

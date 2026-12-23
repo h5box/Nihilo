@@ -182,7 +182,7 @@ static void run_code(nh_part *p, void *state, const instruction *code, size_t co
             break;
         }
         c->budget = budget;
-        c->retired++;
+        c->retired += o->op != OP_ILLEGAL;
         if (event) {
             memcpy(c->x, x, sizeof x);
             c->pc = 4 * (o->op == OP_WFI ? pc + 1 : pc);

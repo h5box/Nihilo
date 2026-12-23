@@ -285,6 +285,10 @@ double nh_param(nh_part *p, int index) {
 double nh_ambient(nh_part *p) {
     return p->b->ambient;
 }
+int nh_node(const nh_part *p) {
+    (void)p;
+    return 0;
+}
 void nh_tune(nh_part *p, int param, double value) {
     p->b->tuned[param] = value;
 }

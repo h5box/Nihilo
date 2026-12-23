@@ -333,6 +333,9 @@ fn two_buyers() {
     assert_eq!((placed[0].1, by_hand[0].1), (100, 100));
     let once: Vec<&str> = all.purchase.iter().flat_map(|r| r[1].split(',')).filter(|r| !r.is_empty()).collect();
     assert_eq!(once.len(), once.iter().collect::<BTreeSet<_>>().len());
+    // Prices fall with the quantity that one of them buys, so the cost of the parts keeps them apart as well.
+    let together = d.bom(100).into_iter().find(|l| l.refdes.iter().any(|r| r == "J1")).unwrap();
+    assert_eq!(together.refdes, ["J1"]);
 }
 
 /// Quantities, prices and sums, and that everything that has to be bought is there.

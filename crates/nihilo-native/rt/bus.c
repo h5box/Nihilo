@@ -99,7 +99,7 @@ static void started(nh_device *d, int port) {
     begin_byte(b, NH_BUS_ADDRESS);
     b->addressed = false;
     b->rise = 0;
-    b->shortest = NH_NEVER;
+    b->period = b->shortest = NH_NEVER;
     pull_later(d, port, b->low);
 }
 
@@ -119,10 +119,15 @@ static void clock_rises(nh_device *d, int port) {
     if (b->phase == NH_BUS_IDLE) {
         return;
     }
-    if (b->rise && d->now - b->rise < b->shortest) {
-        b->shortest = d->now - b->rise;
-        if (b->addressed) {
-            check_speed(d, port);
+    if (b->rise) {
+        /* One short period may be a wire that trembles while a supply comes back. */
+        nh_time period = d->now - b->rise, longer = period > b->period ? period : b->period;
+        b->period = period;
+        if (longer < b->shortest) {
+            b->shortest = longer;
+            if (b->addressed) {
+                check_speed(d, port);
+            }
         }
     }
     b->rise = d->now;

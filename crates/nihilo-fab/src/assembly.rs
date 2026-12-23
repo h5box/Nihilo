@@ -14,7 +14,7 @@ pub struct Placed<'a> {
     pub at: &'a Placement,
     /// Its number in the catalogue the assembler takes parts from.
     pub number: &'a str,
-    frame: &'a CplFrame,
+    pub frame: &'a CplFrame,
 }
 
 impl Placed<'_> {

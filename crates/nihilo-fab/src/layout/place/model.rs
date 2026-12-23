@@ -93,6 +93,8 @@ pub struct Item {
     pub body: (f64, f64),
     /// It reaches over the edge of the board on purpose.
     pub reaches_out: bool,
+    /// Cables come to it, so it had better stand along an edge.
+    pub plugged: bool,
     /// Small enough to stand in a row with others.
     pub small: bool,
     /// Room that routing wants around it.
@@ -318,6 +320,7 @@ impl Item {
         };
         Item {
             part: Some(part),
+            plugged: d.def(part).class == PartClass::Connector && matches!(freedom, Freedom::Free),
             freedom,
             layer,
             stances: [0.0, 90.0, 180.0, 270.0].map(stance).to_vec(),
@@ -426,7 +429,19 @@ impl Stance {
 fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) -> Vec<Item> {
     let mut out = Vec::new();
     let mut add = |freedom: Freedom, layer: Layer, home: Pose, stances: Vec<Stance>| {
-        out.push(Item { part: None, freedom, layer, stances, home, body: (0.0, 0.0), reaches_out: false, small: false, apron: 0.0 })
+        let item = Item {
+            part: None,
+            freedom,
+            layer,
+            stances,
+            home,
+            body: (0.0, 0.0),
+            reaches_out: false,
+            plugged: false,
+            small: false,
+            apron: 0.0,
+        };
+        out.push(item)
     };
     let nowhere = Pose { x: 0.0, y: 0.0, turn: 0 };
     let size = |text: &str| {
@@ -645,7 +660,16 @@ impl Board {
         out - corner
     }
 
-    /// What it costs that an item stands in screws and beyond the edge.
+    /// By how much a courtyard reaches deeper into the board than if it stood along
+    /// the closest edge.
+    fn depth(&self, yard: &[Block], p: &Pose) -> f64 {
+        let y = yard.iter().copied().reduce(Block::around).expect("a part has a courtyard").shifted(p.x, p.y);
+        let far = [y.x1, self.width - y.x0, y.y1, self.height - y.y0];
+        far.into_iter().fold(f64::INFINITY, f64::min) - y.width().min(y.height())
+    }
+
+    /// What it costs that an item stands in screws, beyond the edge, or in the
+    /// middle of the board although cables come to it.
     pub fn cost(&self, item: &Item, s: &Stance, p: &Pose) -> Cost {
         const ROUNDING: f64 = 1e-6;
         let deepest = |blocks: &mut dyn Iterator<Item = &Block>, depth: &dyn Fn(&Block) -> f64| {
@@ -668,8 +692,9 @@ impl Board {
             if self.enclosed { sum += out } else { overhang = out }
         }
         sum += deepest(&mut s.dot.iter(), &|b| self.beyond(b, 0.0));
+        let inside = if item.plugged { self.depth(&s.yard, p) } else { 0.0 };
         match item.part {
-            Some(_) => Cost { hard: sum, soft: s.cost + super::cost::OVERHANG * overhang },
+            Some(_) => Cost { hard: sum, soft: s.cost + super::cost::OVERHANG * overhang + super::cost::INSIDE * inside },
             None => Cost { hard: 0.0, soft: s.cost + super::cost::UNREADABLE * sum },
         }
     }

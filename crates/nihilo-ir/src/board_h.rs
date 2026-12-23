@@ -3,6 +3,7 @@
 //! back end to write the file.
 
 use crate::{Design, Interface, NetKind, PartClass, Span, Unit};
+use std::fmt::Write;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Define {
@@ -25,8 +26,8 @@ impl Design {
         let mut add = |name: &str, value: String, about: &str, origin: Option<&Span>| {
             out.push(Define { name: macro_name(name), value, about: about.into(), origin: origin.cloned() });
         };
-        add("name", format!("\"{}\"", self.name.escape_default()), "device", None);
-        add("version", format!("\"{}\"", self.version.escape_default()), "device", None);
+        add("name", quoted(&self.name), "device", None);
+        add("version", quoted(&self.version), "device", None);
 
         let mut remaps = std::collections::BTreeMap::new();
         for f in &self.functions {
@@ -76,5 +77,32 @@ impl Design {
             }
         }
         out
+    }
+}
+
+/// A string literal of C for any text.
+fn quoted(text: &str) -> String {
+    let mut out = String::from("\"");
+    for b in text.bytes() {
+        match b {
+            b'"' | b'\\' => out.extend(['\\', b as char]),
+            // Two of them could begin a trigraph.
+            b' '..=b'~' if b != b'?' => out.push(b as char),
+            _ => {
+                let _ = write!(out, "\\{b:03o}");
+            }
+        }
+    }
+    out + "\""
+}
+
+#[cfg(test)]
+mod tests {
+    use super::quoted;
+
+    #[test]
+    fn literals() {
+        assert_eq!(quoted("sentinel"), "\"sentinel\"");
+        assert_eq!(quoted("a\"b\\c\n\u{e9}?"), "\"a\\\"b\\\\c\\012\\303\\251\\077\"");
     }
 }

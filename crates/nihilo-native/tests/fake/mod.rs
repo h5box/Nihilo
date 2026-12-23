@@ -55,6 +55,21 @@ pub fn own_file(name: &str) -> PathBuf {
 pub fn example() -> Option<(Design, Image)> {
     static ONE: Mutex<()> = Mutex::new(());
     let _one = ONE.lock();
+    let p = example_project();
+    let d = compile(&p);
+    match nihilo_native::build(&p, &d) {
+        Ok(image) => Some((d, image)),
+        Err(diags) => {
+            let text = diags.render(&Default::default());
+            assert!(text.contains("is not built yet"), "{text}");
+            println!("{text}");
+            None
+        }
+    }
+}
+
+/// A copy of it.
+pub fn example_project() -> Project {
     let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel");
     let to = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("sentinel");
     for dir in ["", "hw", "fw"] {
@@ -66,17 +81,7 @@ pub fn example() -> Option<(Design, Image)> {
             }
         }
     }
-    let p = Project::load(&to).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
-    let d = compile(&p);
-    match nihilo_native::build(&p, &d) {
-        Ok(image) => Some((d, image)),
-        Err(diags) => {
-            let text = diags.render(&Default::default());
-            assert!(text.contains("is not built yet"), "{text}");
-            println!("{text}");
-            None
-        }
-    }
+    Project::load(&to).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())))
 }
 
 /// `tests/fake/programs/<name>.c`, with macros in front.

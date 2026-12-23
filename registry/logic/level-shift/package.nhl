@@ -15,7 +15,7 @@ part LevelShift {
     behavior "buffer.c" { symbol buffer; supply VCC on 1.4V off 1.2V }
     source {
         maker "Texas Instruments"; mpn "SN74LV1T34DBVR"; lcsc "C100024"
-        cpl 180deg
+        cpl 180deg alike
         price 0.3043USD from 5; price 0.2303USD from 50; price 0.1942USD from 150
         price 0.162USD from 500; price 0.1531USD from 3000; price 0.1478USD from 6000
         as-of "2026-12-23"; datasheet "https://www.ti.com/lit/ds/symlink/sn74lv1t34.pdf"

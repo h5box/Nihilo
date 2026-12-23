@@ -18,7 +18,7 @@ part Mlt8530 {
     rating { volts 4.5V; amps 130mA; ambient -20C..70C }
     source {
         maker "Jiangsu Huaneng Electronics Co., Ltd."; mpn "MLT-8530"; lcsc "C94599"
-        cpl 270deg
+        cpl 270deg; look-for "that is its plus"
         price 0.199USD from 5; price 0.155USD from 50; price 0.1336USD from 150
         price 0.1057USD from 1000; price 0.1005USD from 2000; price 0.0973USD from 5000
         as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/429a3f1176f34fa8b02d5f08c113d47d.pdf"

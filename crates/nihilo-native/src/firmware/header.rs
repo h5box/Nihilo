@@ -1,6 +1,6 @@
 //! `board.h`, and which of its macros follow from the values of parts.
 
-use nihilo_ir::{Define, Design, NetId, PartClass, PartId, macro_name};
+use nihilo_ir::{Design, NetId, PartClass, PartId, macro_name};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
@@ -13,12 +13,7 @@ pub struct Header {
 
 impl Header {
     pub fn of(d: &Design) -> Header {
-        let value = |m: &Define| match m.name.as_str() {
-            "NAME" => quoted(&d.name),
-            "VERSION" => quoted(&d.version),
-            _ => m.value.clone(),
-        };
-        let macros = d.defines().iter().map(|m| (format!("BOARD_{}", m.name), value(m), m.about.replace("*/", "* /"))).collect();
+        let macros = d.defines().into_iter().map(|m| (format!("BOARD_{}", m.name), m.value, m.about.replace("*/", "* /"))).collect();
         Header { macros, values: values(d) }
     }
 
@@ -70,31 +65,4 @@ fn values(d: &Design) -> BTreeMap<String, Vec<PartId>> {
         found.insert(format!("BOARD_{}", macro_name(&format!("{}_hertz", bus.name))), pulls.map(|(id, _)| id).collect());
     }
     found
-}
-
-/// A string literal of C for any text.
-fn quoted(text: &str) -> String {
-    let mut out = String::from("\"");
-    for b in text.bytes() {
-        match b {
-            b'"' | b'\\' => out.extend(['\\', b as char]),
-            // Two of them could begin a trigraph.
-            b' '..=b'~' if b != b'?' => out.push(b as char),
-            _ => {
-                let _ = write!(out, "\\{b:03o}");
-            }
-        }
-    }
-    out + "\""
-}
-
-#[cfg(test)]
-mod tests {
-    use super::quoted;
-
-    #[test]
-    fn literals() {
-        assert_eq!(quoted("sentinel"), "\"sentinel\"");
-        assert_eq!(quoted("a\"b\\c\n\u{e9}?"), "\"a\\\"b\\\\c\\012\\303\\251\\077\"");
-    }
 }

@@ -25,7 +25,7 @@ part Ap2112k33 {
     rating { amps 600mA; watts 0.68W; theta-ja 184C/W; junction -40C..150C; ambient -40C..85C; esd-hbm 4kV }
     source {
         maker "Diodes Incorporated"; mpn "AP2112K-3.3TRG1"; lcsc "C51118"
-        cpl 270deg
+        cpl 270deg seen
         price 0.1674USD from 5; price 0.1293USD from 50; price 0.1107USD from 150
         price 0.0941USD from 500; price 0.0847USD from 3000; price 0.082USD from 6000
         as-of "2026-12-23"; datasheet "https://www.diodes.com/assets/Datasheets/AP2112.pdf"

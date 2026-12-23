@@ -14,7 +14,8 @@ part Ws2812b {
     behavior "ws2812b.c" { symbol ws2812b; supply VDD on 3V off 2.8V }
     source {
         maker "Worldsemi"; mpn "WS2812B-V6"; lcsc "C52917433"
-        cpl 0deg; standard-only
+        cpl 0deg; look-for "turned wrongly, supply and ground are swapped: look at every single one"
+        standard-only; bake
         price 0.0862USD from 5; price 0.0683USD from 50; price 0.0591USD from 150
         price 0.0515USD from 1000; price 0.0488USD from 2000; price 0.047USD from 5000
         as-of "2026-12-23"; datasheet "https://www.world-semi.com/downloads/datasheets/en/ws2812b-v6-1.0.pdf"

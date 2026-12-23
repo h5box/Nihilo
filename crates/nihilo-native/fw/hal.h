@@ -33,7 +33,7 @@ uint32_t hal_millis(void);
 uint32_t hal_micros(void);
 /* Core stays busy. */
 void hal_delay_us(uint32_t us);
-/* Core sleeps; interrupts keep being served. */
+/* Core sleeps for at least `ms` and up to one more; interrupts keep being served. */
 void hal_sleep_ms(uint32_t ms);
 /* Core sleeps until the next interrupt of any kind. */
 void hal_idle(void);
@@ -52,7 +52,10 @@ void hal_pin_write(hal_pin pin, bool high);
 bool hal_pin_read(hal_pin pin);
 
 /* I2C controller. A transfer that stalls is given up after a few ms and the
- * bus is freed by clocking out whatever a target still holds. */
+ * bus is freed by clocking out whatever a target still holds. A transfer that
+ * finds the bus held, for example after a reset in the middle of another one,
+ * frees it first and then carries on: HAL_EBUS and HAL_ETIMEOUT mean that this
+ * was not possible. */
 void hal_i2c_init(hal_i2c bus, uint32_t hertz);
 int hal_i2c_write(hal_i2c bus, uint8_t address, const uint8_t *data, size_t n);
 int hal_i2c_read(hal_i2c bus, uint8_t address, uint8_t *data, size_t n);

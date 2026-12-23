@@ -46,6 +46,11 @@ scenario relay for 40ms {
     expect volts VDD 5V..5V from 1ms
 }
 scenario alone for 40ms { nodes 3 }
+scenario counted for 2ms {
+    nodes 3
+    at 1ms set sign.numbered 1
+    expect lit sign 1..3
+}
 "#;
 
 /// Of `nh_saw` in rt/core.h.
@@ -136,6 +141,15 @@ fn one_of_several_is_touched() {
     // Without a chain nobody hears the others.
     let said: Vec<String> = s.report().unwrap().iter().map(|n| n.consoles["term"].clone()).collect();
     assert_eq!(said, ["", "?", "?"]);
+}
+
+/// Models may ask which one they belong to.
+#[test]
+fn each_has_its_number() {
+    let (d, image) = fake::bench(RELAY, Some(fake::program("relay", &[])));
+    let r = fake::run(&image, &d, "counted");
+    let lit: Vec<&str> = r.checks.iter().map(|c| c.measured.as_str()).collect();
+    assert_eq!(lit, ["1 pixels", "2 pixels", "3 pixels"]);
 }
 
 /// Terminals that say something as soon as they are on, while the one behind them

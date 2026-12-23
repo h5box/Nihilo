@@ -3,6 +3,7 @@ list of [type, severity, [[x, y, item], ..]], in millimetres of the layout.
 
     check.py list-of-boards.txt"""
 
+import ctypes
 import json
 import os
 import re
@@ -12,6 +13,16 @@ import pcbnew
 
 HEAD = re.compile(r"^\[(\w+)\]: (.*)")
 ITEM = re.compile(r"^\s+@\((-?[\d.]+) mm, (-?[\d.]+) mm\): (.*)")
+
+
+def silence():
+    """Where KiCad looks for necks it gets lost in some outlines, of areas that it filled
+    itself as well. It reports that and goes on, but when two threads report at once the
+    library underneath ends the process. Without a handler there is no report."""
+    with open("/proc/self/maps") as maps:
+        libraries = {line.split()[-1] for line in maps if "/libwx_baseu-" in line}
+    for path in libraries:
+        ctypes.c_void_p.in_dll(ctypes.CDLL(path), "wxTheAssertHandler").value = None
 
 
 def check(path):
@@ -33,5 +44,6 @@ def check(path):
     return found
 
 
+silence()
 with open(sys.argv[1]) as boards:
     print(json.dumps([check(path.strip()) for path in boards]))

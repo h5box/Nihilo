@@ -700,6 +700,10 @@ double nh_ambient(nh_part *p) {
     return nh_circuit_ambient_now(nh_circuit_at(d), nh_time_of(d));
 }
 
+int nh_node(const nh_part *p) {
+    return device_of((nh_part *)(uintptr_t)p)->node;
+}
+
 void nh_console(nh_part *p, uint8_t byte) {
     nh_device *d = acting(p, "nh_console");
     nh_add(nh_console_at(d, p->index), &byte, 1);

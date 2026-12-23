@@ -378,7 +378,7 @@ fn an_area_that_ends_in_a_finger() {
 /// Beside a hole so small that nobody misses the copper around it, an area may be thin.
 #[test]
 fn pinholes_make_no_necks() {
-    for (size, right) in [(0.1, true), (0.12, false), (0.5, false)] {
+    for (size, right) in [(0.1, true), (0.19, true), (0.2, false), (0.5, false)] {
         let mut b = bench();
         b.via(G, 20.0, G);
         let hole = rect(19.0, 14.95 - size, 19.0 + size, 14.95);
@@ -387,6 +387,22 @@ fn pinholes_make_no_necks() {
             b.is_right();
         } else {
             assert!((b.is_wrong("F014").data["is_mm"].as_f64().unwrap() - 0.05).abs() < 1e-6);
+        }
+    }
+    // A track and a via of one net brush against each other, with a gap between them that
+    // ends where both leave another track: small, wide, and long.
+    for (width, long, right) in [(0.4, 0.5, true), (0.2, 0.7, false), (0.4, 0.9, false)] {
+        let mut b = bench();
+        b.lay(G, Layer::Top, &[(20.0, G), (20.0, G + long)]);
+        b.lay(G, Layer::Top, &[(20.394, G), (20.394, G + long)]);
+        b.l.tracks.last_mut().unwrap().width_mm = width;
+        b.via(G, 20.394, G + long);
+        if right {
+            b.is_right();
+        } else {
+            // Where round rims cross at a flat angle, corners instead of arcs tell.
+            let found = b.is_wrong("F014");
+            assert!((found.data["is_mm"].as_f64().unwrap() - 0.0894).abs() < 0.003, "{found:?}");
         }
     }
 }
