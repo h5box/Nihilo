@@ -1,0 +1,11 @@
+package "1.0.0"
+brief "Laboratory power supply"
+
+part BenchSupply {
+    class harness
+    brief "Adjustable supply"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 5V 0V..30V "voltage at the terminals"
+    model { supply s P N volts volts ohms 0.05ohm }
+}

@@ -1,0 +1,27 @@
+package "1.0.0"
+brief "P-channel MOSFET for supply switching"
+
+part Ao3401a {
+    class transistor
+    brief "AO3401A, -30 V, -4 A, 47 mohm at -4.5 V, SOT-23"
+    pin 1 G passive
+    pin 2 S passive
+    pin 3 D passive
+    model {
+        pmos m D G S vto 1.263V kp 37.4 lambda 0.048 rds 38mohm cgs 838pF cgd 167pF cds 25pF body_is 3.01e-8A body_n 1.511 body_rs 34.5mohm
+    }
+    rating { amps 4A; peak-amps 27A; volts 30V; watts 1.4W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Alpha & Omega Semiconductor"; mpn "AO3401A"; lcsc "C15127"
+        price 0.0795USD from 5; price 0.0627USD from 50; price 0.0541USD from 150
+        price 0.0469USD from 500; price 0.0445USD from 3000; price 0.0428USD from 6000
+        as-of "2026-12-23"; datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AO3401A.pdf"
+    }
+    footprint "SOT-23" {
+        pad 1 rect 0.8mm x 0.8mm at -1.2mm 0.95mm
+        pad 2 rect 0.8mm x 0.8mm at -1.2mm -0.95mm
+        pad 3 rect 0.8mm x 0.8mm at 1.2mm 0mm
+        pin1 -1.9mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.25mm color "#202020"
+}

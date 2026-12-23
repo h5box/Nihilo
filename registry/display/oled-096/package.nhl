@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "Small graphic display"
+use passive
+
+part Oled096 {
+    class display
+    brief "0.96 inch OLED module, 128 x 64, SSD1315 (SSD1306 compatible), I2C"
+    pin 1 GND ground
+    // The module maker prints 3.3 V as the limit; the controller on it works up
+    // to 3.5 V and survives 4 V.
+    pin 2 VCC power-in operating 3V..3.35V absolute -0.3V..4V
+    pin 3 SCL input supply VCC vih 0.8 vil 0.2 over-supply 0.3V
+    // The maker guarantees a low level at 100 uA only. 300 ohm is an assumption
+    // that still gives a valid low against the module's own pull-up.
+    pin 4 SDA open-drain supply VCC vih 0.8 vil 0.2 over-supply 0.3V drive 300ohm
+    port i2c I2C { sda SDA; scl SCL; address 0x3c; max 400kHz; pull-up 4.7k }
+    rating { ambient -40C..70C }
+    model {
+        resistor pull_scl SCL VCC ohms 4.7k
+        resistor pull_sda SDA VCC ohms 4.7k
+    }
+    behavior "ssd1306.c" { symbol ssd1306; supply VCC on 1.6V off 1.5V }
+    driver "oled.c" "oled.h" "font8x8.h"
+    source {
+        maker "HS"; mpn "HS96L03W2C03"; lcsc "C5248080"
+        price 2.2312USD; price 1.831USD from 10; price 1.6176USD from 30
+        price 1.4241USD from 70; price 1.3331USD from 490; price 1.2967USD from 980
+        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4cfb1fe29ff7e4fbff30eb4e2a452c3a.pdf"
+    }
+    footprint "OLED-0.96-4P" {
+        pad 1 tht rect 1.7mm x 1.7mm at -3.81mm 12.46mm drill 1mm
+        pad 2 tht circle 1.7mm x 1.7mm at -1.27mm 12.46mm drill 1mm
+        pad 3 tht circle 1.7mm x 1.7mm at 1.27mm 12.46mm drill 1mm
+        pad 4 tht circle 1.7mm x 1.7mm at 3.81mm 12.46mm drill 1mm
+        hole 2.5mm at -11.65mm 11.9mm
+        hole 2.5mm at 11.65mm 11.9mm
+        hole 2.5mm at -11.65mm -11.9mm
+        hole 2.5mm at 11.65mm -11.9mm
+        courtyard 27.8mm x 28.3mm
+        pin1 -5.4mm 12.46mm
+    }
+    // Sits on the 2.5 mm insulator of its pin header.
+    body 27.3mm x 27.8mm x 3.6mm at 0mm 0mm 1.5mm color "#0c1a2e"
+    opening window 22.74mm x 11.86mm at 0mm 2.1mm 5.1mm
+}

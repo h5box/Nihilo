@@ -89,6 +89,16 @@ fn signals() {
 }
 
 #[test]
+fn dividers() {
+    // 5 V over 10k and 22k leaves 3.44 V, over 10k and 68k 4.36 V.
+    let part = "g2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\n";
+    let halves = |low: &str| with(&format!("{part}VIN -- t: Watt(10k) -- g2.A -- b: Watt({low}) -- GND"));
+    assert_eq!(halves("22k"), [""; 0]);
+    assert_eq!(halves("68k"), ["C010"]);
+    assert_eq!(halves("4.7k"), ["C009"]);
+}
+
+#[test]
 fn i2c() {
     let bus = "mcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- GND\nm: Meter\nm.VCC -- V3\nm.GND -- GND\nmcu.i2c(bus) -- m.i2c\n";
     let quiet = |v: Vec<String>| v.into_iter().filter(|c| c != "C041" && c != "C050").collect::<Vec<_>>();

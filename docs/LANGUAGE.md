@@ -266,8 +266,9 @@ part Res {
 voltage current power frequency time length temperature ratio baud number text`.
 `Res(1k)` and `Res(value: 1k)` are the same. The catalog is a CSV file whose
 columns are parameters plus any of `mpn maker lcsc usd basic footprint lifecycle
-datasheet as_of`. The cheapest row that matches wins; `at-least` parameters accept
-larger values. Prices are `0.0012` or `100:0.0012 1000:0.0009`. No row, no part:
+datasheet as_of`. Of the rows that match, those still recommended by the maker come
+first, then those stocked on the assembly line (`basic`), then the cheapest.
+`at-least` parameters accept larger values. Further columns may be used in `model`. Prices are `0.0012` or `100:0.0012 1000:0.0009`. No row, no part:
 Nihilo does not invent components.
 
 **`model { .. }`** is the electrical model, made of circuit elements between pins
@@ -283,11 +284,11 @@ model {
 | element | terminals | parameters (default) |
 |---|---|---|
 | `resistor` | a b | `ohms`, `tc` (0) per °C |
-| `capacitor` | a b | `farads`, `esr` (0) |
+| `capacitor` | a b | `farads`, `esr` (0), `v_half` (0 = constant): voltage that leaves half of the capacitance |
 | `inductor` | a b | `henries`, `dcr` (0) |
 | `diode` | anode cathode | `is`, `n` (1), `rs` (0), `cj` (0), `bv` (0 = none), `rbv` (1), `tc_v` (-2mV) |
 | `nmos`, `pmos` | drain gate source | `vto`, `kp`, `lambda` (0), `rds` (0), `cgs cgd cds` (0), `body_is` (1e-12), `body_n` (1), `body_rs` (0.01) |
-| `ldo` | in out gnd enable | `volts`, `dropout_ohms`, `limit`, `dropout_volts` (0), `iq` (0), `en_volts` (0), `out_ohms` (0.02), `line` (0.001), `soft_start` (0) |
+| `ldo` | in out gnd enable | `volts`, `dropout_ohms`, `limit`, `short` (0 = no foldback): limit into a short, `dropout_volts` (0), `iq` (0), `en_volts` (0), `out_ohms` (0.02), `line` (0.001), `soft_start` (0) |
 | `switch` | a b | `ron` (0.05), `roff` (1e9), `closed` (0) |
 | `supply` | plus minus | `volts`, `ohms` (0.1) |
 | `load` | plus minus | `amps`, `volts_min` (0.5) |

@@ -9,7 +9,15 @@ coefficients below already carry the temperature dependence.
 
 **resistor** `i = (va - vb) / R`, `R = ohms (1 + tc (T - 25))`, never below 1 mΩ.
 
-**capacitor** `farads · dvc/dt = i`, `va - vb = vc + esr · i`.
+**capacitor** `dq/dt = i`, `va - vb = vc + esr · i`, with
+
+```
+q = farads · vc                             v_half = 0
+  = farads · v_half · atan(vc / v_half)     otherwise
+```
+
+Ceramic capacitors lose capacitance under bias, `C = farads / (1 + (vc/v_half)²)`:
+`v_half` is the voltage at which half is left.
 
 **inductor** `henries · di/dt = va - vb - dcr · i`.
 
@@ -44,9 +52,13 @@ body diode runs from drain to source.
 
 ```
 target = ramp · (volts + line (vin - volts))
-io     = max(0, min((target - vout)/out_ohms, (vin - dropout_volts - vout)/dropout_ohms, limit))
+io     = max(0, min((target - vout)/out_ohms, (vin - dropout_volts - vout)/dropout_ohms, most))
 iin    = io + iq
+most   = limit                                                  short = 0
+       = short + (limit - short) · clamp(vout / volts, 0, 1)    otherwise
 ```
+
+`short` is the current into a shorted output of a regulator that folds back.
 
 `ramp` rises linearly from 0 to 1 in `soft_start` seconds while enabled and is 0
 otherwise. Enabled means `en_volts = 0` or `ven > en_volts`, with 10 % hysteresis.

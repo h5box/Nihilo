@@ -1,0 +1,59 @@
+package "1.0.0"
+brief "Chip resistors, ceramic capacitors and test pads"
+
+part Res {
+    class resistor
+    brief "Thick-film chip resistor, 1 %"
+    param value resistance
+    param tolerance ratio 1%
+    catalog "resistors.csv"
+
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms value }
+    rating { watts 100mW; volts 75V; ambient -55C..155C }
+    source { datasheet "https://datasheet.lcsc.com/datasheet/pdf/f42da6c80a0747bae77c2f98f4e46d1d.pdf" }
+
+    footprint "0603" {
+        pad 1 rect 0.65mm x 0.8mm at -0.75mm 0mm
+        pad 2 rect 0.65mm x 0.8mm at 0.75mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.45mm color "#1c1c20"
+}
+
+part Cap {
+    class capacitor
+    brief "Multilayer ceramic capacitor"
+    param value capacitance
+    param volts voltage at-least 6.3V
+    // Class 2 ceramics lose capacitance under voltage: at `half` volts, half of
+    // it is left. Fitted to the makers' DC-bias curves; 0 means constant.
+    catalog "capacitors.csv"
+
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { capacitor c A B farads value esr esr v_half half }
+    rating { ambient -55C..85C }
+
+    footprint "0603" {
+        pad 1 rect 0.76mm x 0.85mm at -0.72mm 0mm
+        pad 2 rect 0.76mm x 0.85mm at 0.72mm 0mm
+    }
+    footprint "0805" {
+        pad 1 rect 0.96mm x 1.4mm at -0.92mm 0mm
+        pad 2 rect 0.96mm x 1.4mm at 0.92mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.8mm color "#b59a74"
+}
+
+part TestPoint {
+    class test-point
+    brief "Bare pad for a test needle"
+    pin 1 P passive
+    footprint "TP-1.0" {
+        pad 1 circle 1mm x 1mm at 0mm 0mm no-paste
+        courtyard 2mm x 2mm
+    }
+}

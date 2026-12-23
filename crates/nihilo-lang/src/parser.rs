@@ -229,8 +229,10 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
             out.push(Lexed { tok: Tok::Str(s), span: sp });
             continue;
         }
+        // In a package path a segment may start with a digit: `diode/1n4148w`.
+        let in_path = matches!(out.last(), Some(l) if matches!(l.tok, Tok::Sym("/")) && (l.span.end_line, l.span.end_col) == (line, col));
         let signed = c == '-' && chars.get(i + 1).is_some_and(|d| d.is_ascii_digit());
-        if c.is_ascii_digit() || signed {
+        if (c.is_ascii_digit() || signed) && !in_path {
             let mut j = i + 1;
             if c == '0' && matches!(chars.get(i + 1), Some('x' | 'X')) {
                 j += 1;
@@ -276,7 +278,7 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
             i = j;
             continue;
         }
-        if c.is_alphabetic() || c == '_' {
+        if c.is_alphabetic() || c == '_' || (in_path && c.is_ascii_digit()) {
             let mut j = i + 1;
             while j < chars.len() {
                 let inner_dash = chars[j] == '-' && chars.get(j + 1).copied().is_some_and(is_word);

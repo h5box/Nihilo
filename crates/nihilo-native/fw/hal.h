@@ -17,7 +17,13 @@
 
 #include "hal_mcu.h" /* hal_pin, hal_i2c, hal_uart, hal_pwm, hal_adc and the HAL_* constructors */
 
-enum { HAL_OK = 0, HAL_ENACK = -1, HAL_ETIMEOUT = -2, HAL_EBUS = -3 };
+enum {
+    HAL_OK = 0,
+    HAL_ENACK = -1,    /* nobody answers to this address, or refuses a byte */
+    HAL_ETIMEOUT = -2, /* the clock line is stuck */
+    HAL_EBUS = -3,     /* the bus is not free, or somebody else drives it */
+    HAL_EDATA = -4,    /* a checksum is wrong */
+};
 
 /* Clocks, time base, pin remapping. main() is entered after this ran. */
 void hal_init(void);

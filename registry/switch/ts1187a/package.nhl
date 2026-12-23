@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "Push button"
+
+part Button {
+    class switch
+    brief "TS-1187A tact switch, 5.1 mm, 1.6 N"
+    // Contacts 1-2 and 3-4 are joined inside.
+    pin 1 2 A passive
+    pin 3 4 B passive
+    through A B
+    stimulus pressed 0 0..1 "a finger on the button"
+    model { switch contact A B ron 0.1ohm roff 50Mohm }
+    behavior "button.c" { symbol button }
+    rating { amps 50mA; volts 12V; ambient -20C..70C }
+    source {
+        maker "XKB Connection"; mpn "TS-1187A-B-A-B"; lcsc "C318884"; basic
+        price 0.0198USD from 20; price 0.0151USD from 200; price 0.013USD from 600
+        price 0.0112USD from 4000; price 0.0106USD from 8000; price 0.0102USD from 20000
+        as-of "2026-12-23"; datasheet "https://www.helloxkb.com/public/images/pdf/TS-1187A-B-A-B.pdf"
+    }
+    footprint "SW-TS-1187A" {
+        pad 1 rect 1mm x 0.75mm at -3mm 1.875mm
+        pad 2 rect 1mm x 0.75mm at 3mm 1.875mm
+        pad 3 rect 1mm x 0.75mm at -3mm -1.875mm
+        pad 4 rect 1mm x 0.75mm at 3mm -1.875mm
+    }
+    body 5.2mm x 5.2mm x 1.5mm color "#b8bcc0"
+    opening button 4mm x 4mm at 0mm 0mm 1.5mm
+}

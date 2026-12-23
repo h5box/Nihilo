@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "USB-C socket"
+
+part UsbC {
+    class connector
+    brief "USB Type-C receptacle, 16 contacts, USB 2.0, surface mount with through-hole shell"
+    pin A4B9 B4A9 VBUS passive max 3A
+    pin A1B12 B1A12 GND ground
+    pin A5 CC1 passive
+    pin B5 CC2 passive
+    pin A6 DP1 passive
+    pin A7 DN1 passive
+    pin B6 DP2 passive
+    pin B7 DN2 passive
+    pin A8 SBU1 passive
+    pin B8 SBU2 passive
+    pin SH SHELL passive
+    port usb USB { vbus VBUS; gnd GND; cc1 CC1; cc2 CC2 }
+    rating { amps 5A; volts 20V; ambient -30C..80C }
+    source {
+        maker "Korean Hroparts Elec"; mpn "TYPE-C-31-M-12"; lcsc "C165948"
+        price 0.1888USD from 5; price 0.149USD from 50; price 0.1296USD from 150
+        price 0.1051USD from 1000; price 0.1004USD from 2000; price 0.0975USD from 5000
+        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9e56b777c022540fcce7c7f67825f55e.pdf"
+    }
+    // Shell pads are wider than the maker's so that a two-layer board keeps a
+    // 0.25 mm copper ring around the slots.
+    footprint "USB-C-31-M-12" {
+        pad A1B12 rect 0.6mm x 1.14mm at -3.2mm 3.675mm
+        pad A4B9 rect 0.6mm x 1.14mm at -2.4mm 3.675mm
+        pad B8 rect 0.3mm x 1.14mm at -1.75mm 3.675mm
+        pad A5 rect 0.3mm x 1.14mm at -1.25mm 3.675mm
+        pad B7 rect 0.3mm x 1.14mm at -0.75mm 3.675mm
+        pad A6 rect 0.3mm x 1.14mm at -0.25mm 3.675mm
+        pad A7 rect 0.3mm x 1.14mm at 0.25mm 3.675mm
+        pad B6 rect 0.3mm x 1.14mm at 0.75mm 3.675mm
+        pad A8 rect 0.3mm x 1.14mm at 1.25mm 3.675mm
+        pad B5 rect 0.3mm x 1.14mm at 1.75mm 3.675mm
+        pad B4A9 rect 0.6mm x 1.14mm at 2.4mm 3.675mm
+        pad B1A12 rect 0.6mm x 1.14mm at 3.2mm 3.675mm
+        hole 0.6mm at -2.89mm 2.605mm
+        hole 0.6mm at 2.89mm 2.605mm
+        pad SH tht oval 1.1mm x 2.2mm at -4.325mm 3.105mm drill 0.6mm x 1.7mm
+        pad SH tht oval 1.1mm x 2.2mm at 4.325mm 3.105mm drill 0.6mm x 1.7mm
+        pad SH tht oval 1.1mm x 1.9mm at -4.325mm -1.075mm drill 0.6mm x 1.4mm
+        pad SH tht oval 1.1mm x 1.9mm at 4.325mm -1.075mm drill 0.6mm x 1.4mm
+        edge bottom 3.185mm
+        courtyard 10.6mm x 8.3mm at 0mm 0.4mm
+        pin1 -3.9mm 4.6mm
+    }
+    body 8.94mm x 7.35mm x 3.26mm color "#c8ccd0"
+    // Room for the thickest plug the standard allows.
+    opening plug 12.6mm x 6.8mm at 0mm -3.675mm 1.67mm
+}

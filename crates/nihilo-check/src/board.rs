@@ -12,8 +12,10 @@ pub fn check(f: &Facts, out: &mut Diags) {
         let fp = f.d.footprint(id);
         let area = fp.courtyard.width() * fp.courtyard.height();
         if p.hints.contains(&PlacementHint::Bottom) { bottom += area } else { top += area }
-        let body = &f.d.def(id).body;
-        tallest = tallest.max(body.offset_mm.2 + body.size_mm.2);
+        let def = f.d.def(id);
+        if !def.reaches_through_lid() {
+            tallest = tallest.max(def.body.offset_mm.2 + def.body.size_mm.2);
+        }
         let placed = p.hints.iter().any(|h| matches!(h, PlacementHint::Edge { .. } | PlacementHint::At { .. }));
         if fp.edge.is_some() && !placed {
             out.push(

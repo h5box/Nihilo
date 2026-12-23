@@ -93,6 +93,17 @@ impl PartDef {
     pub fn is_virtual(&self) -> bool {
         self.class == PartClass::Harness
     }
+    /// A window as large as the part lets it reach through the lid, as pin
+    /// headers do. Such a part does not make the enclosure taller.
+    pub fn reaches_through_lid(&self) -> bool {
+        let b = &self.body;
+        let covers = |at: f64, size: f64, centre: f64, body: f64| at - size / 2.0 <= centre - body / 2.0 && at + size / 2.0 >= centre + body / 2.0;
+        b.openings.iter().any(|o| {
+            o.kind == OpeningKind::Window
+                && covers(o.at_mm.0, o.size_mm.0, b.offset_mm.0, b.size_mm.0)
+                && covers(o.at_mm.1, o.size_mm.1, b.offset_mm.1, b.size_mm.1)
+        })
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

@@ -1,0 +1,166 @@
+package "1.0.0"
+brief "32-bit RISC-V microcontroller, 48 MHz, 16 KiB flash, 2 KiB RAM"
+use passive
+
+part Ch32v003 {
+    class mcu
+    brief "WCH CH32V003F4P6, TSSOP-20"
+
+    // Guaranteed levels: 0.22 * (VDD - 2.7) + 1.55 and 0.19 * (VDD - 2.7) + 0.65.
+    cell io {
+        supply VDD; vih 0.22 0.956V; vil 0.19 0.137V; over-supply 0.3V
+        drive 40ohm; pull 45k; max 20mA; leakage 1uA; capacitance 5pF
+    }
+    // Four pins accept 5 V whatever the supply.
+    cell tolerant {
+        supply VDD; vih 0.22 0.956V; vil 0.19 0.137V; absolute -0.3V..5.5V
+        drive 40ohm; pull 45k; max 20mA; leakage 3uA; capacitance 5pF
+    }
+    cell reset {
+        supply VDD; vih 0.41 0.562V; vil 0.28 0.096V; over-supply 0.3V
+        drive 40ohm; pull 45k; max 20mA; leakage 1uA; capacitance 5pF
+    }
+
+    pin 1 PD4 bidir cell io
+    pin 2 PD5 bidir cell io
+    pin 3 PD6 bidir cell io
+    pin 4 PD7 bidir cell reset
+    pin 5 PA1 bidir cell io
+    pin 6 PA2 bidir cell io
+    pin 7 VSS ground
+    pin 8 PD0 bidir cell io
+    pin 9 VDD power-in operating 2.8V..5.5V absolute -0.3V..5.5V
+    pin 10 PC0 bidir cell io
+    pin 11 PC1 bidir cell tolerant
+    pin 12 PC2 bidir cell tolerant
+    pin 13 PC3 bidir cell io
+    pin 14 PC4 bidir cell io
+    pin 15 PC5 bidir cell tolerant
+    pin 16 PC6 bidir cell tolerant
+    pin 17 PC7 bidir cell io
+    pin 18 PD1 bidir cell io
+    pin 19 PD2 bidir cell io
+    pin 20 PD3 bidir cell io
+
+    need decoupling VDD 100nF within 3mm
+    // Reset input as shipped; the capacitor keeps sparks from resetting it.
+    need decoupling PD7 100nF within 8mm
+    // Programming and debugging go through this one pin, so it is never
+    // assigned automatically.
+    need access PD1
+    port swio SWIO { swio PD1 }
+
+    function i2c sda scl {
+        map PC1 PC2 I2C1 { remap I2C1 0 }
+        map PC6 PC5 I2C1 { remap I2C1 2 }
+    }
+    function uart tx rx {
+        map PD5 PD6 USART1 { remap USART1 0 }
+        map PD6 PD5 USART1 { remap USART1 2 }
+        map PC0 PC1 USART1 { remap USART1 3 }
+    }
+    function spi sck mosi miso {
+        map PC5 PC6 PC7 SPI1 { remap SPI1 0 }
+        map PC5 PC6 PC7 SPI1 { remap SPI1 1 }
+    }
+    function pwm out {
+        map PD2 TIM1 channel 1 { remap TIM1 0 }
+        map PC6 TIM1 channel 1 { remap TIM1 1 }
+        map PD2 TIM1 channel 1 { remap TIM1 2 }
+        map PC4 TIM1 channel 1 { remap TIM1 3 }
+        map PA1 TIM1 channel 2 { remap TIM1 0 }
+        map PC7 TIM1 channel 2 { remap TIM1 1 }
+        map PA1 TIM1 channel 2 { remap TIM1 2 }
+        map PC7 TIM1 channel 2 { remap TIM1 3 }
+        map PC3 TIM1 channel 3 { remap TIM1 0 }
+        map PC0 TIM1 channel 3 { remap TIM1 1 }
+        map PC3 TIM1 channel 3 { remap TIM1 2 }
+        map PC5 TIM1 channel 3 { remap TIM1 3 }
+        map PC4 TIM1 channel 4 { remap TIM1 0 }
+        map PD3 TIM1 channel 4 { remap TIM1 1 }
+        map PC4 TIM1 channel 4 { remap TIM1 2 }
+        map PD4 TIM1 channel 4 { remap TIM1 3 }
+        map PD4 TIM2 channel 1 { remap TIM2 0 }
+        map PC5 TIM2 channel 1 { remap TIM2 1 }
+        map PC1 TIM2 channel 1 { remap TIM2 2 }
+        map PC1 TIM2 channel 1 { remap TIM2 3 }
+        map PD3 TIM2 channel 2 { remap TIM2 0 }
+        map PC2 TIM2 channel 2 { remap TIM2 1 }
+        map PD3 TIM2 channel 2 { remap TIM2 2 }
+        map PC7 TIM2 channel 2 { remap TIM2 3 }
+        map PC0 TIM2 channel 3 { remap TIM2 0 }
+        map PD2 TIM2 channel 3 { remap TIM2 1 }
+        map PC0 TIM2 channel 3 { remap TIM2 2 }
+        map PD6 TIM2 channel 3 { remap TIM2 3 }
+        map PC1 TIM2 channel 4 { remap TIM2 1 }
+        map PD5 TIM2 channel 4 { remap TIM2 3 }
+        map PD0 TIM1 channel 1 { remap TIM1 0; attr complementary 1 }
+        map PC3 TIM1 channel 1 { remap TIM1 1; attr complementary 1 }
+        map PD0 TIM1 channel 1 { remap TIM1 2; attr complementary 1 }
+        map PC3 TIM1 channel 1 { remap TIM1 3; attr complementary 1 }
+        map PA2 TIM1 channel 2 { remap TIM1 0; attr complementary 1 }
+        map PC4 TIM1 channel 2 { remap TIM1 1; attr complementary 1 }
+        map PA2 TIM1 channel 2 { remap TIM1 2; attr complementary 1 }
+        map PD2 TIM1 channel 2 { remap TIM1 3; attr complementary 1 }
+        map PC6 TIM1 channel 3 { remap TIM1 3; attr complementary 1 }
+    }
+    function adc in {
+        map PA2 ADC1 channel 0
+        map PA1 ADC1 channel 1
+        map PC4 ADC1 channel 2
+        map PD2 ADC1 channel 3
+        map PD3 ADC1 channel 4
+        map PD5 ADC1 channel 5
+        map PD6 ADC1 channel 6
+        map PD4 ADC1 channel 7
+    }
+    // Pins without an analog input come first, those are scarce.
+    function out pin { map PC0; map PC1; map PC2; map PC3; map PC5; map PC6; map PC7; map PD0; map PA1; map PA2; map PC4; map PD2; map PD3; map PD4; map PD5; map PD6 }
+    function in pin { map PC0; map PC1; map PC2; map PC3; map PC5; map PC6; map PC7; map PD0; map PA1; map PA2; map PC4; map PD2; map PD3; map PD4; map PD5; map PD6 }
+
+    // WCH publishes no thermal resistance; 110 C/W is usual for this package.
+    rating { theta-ja 110C/W; junction -40C..105C; ambient -40C..85C; esd-hbm 4kV }
+    stimulus clock-error 0% -2.2%..2.2% "deviation of the internal oscillator"
+    behavior "soc.c" { symbol ch32v003; supply VDD on 2.5V off 2.48V }
+    mcu {
+        isa rv32ec
+        flash 16KiB at 0x0
+        ram 2KiB at 0x20000000
+        startup "fw/startup.c" "fw/hal.c"
+        linker-script "fw/link.ld"
+        include "fw"
+        cflags "-Os"
+    }
+    source {
+        maker "WCH"; mpn "CH32V003F4P6"; lcsc "C5187096"
+        price 0.3069USD from 5; price 0.2388USD from 50; price 0.2097USD from 150
+        price 0.1733USD from 500; price 0.157USD from 2500; price 0.1473USD from 4000
+        as-of "2026-12-23"; datasheet "https://www.wch-ic.com/download/file"
+    }
+    footprint "TSSOP-20" {
+        pad 1 rect 1.2mm x 0.4mm at -3mm 2.925mm
+        pad 2 oval 1.2mm x 0.4mm at -3mm 2.275mm
+        pad 3 oval 1.2mm x 0.4mm at -3mm 1.625mm
+        pad 4 oval 1.2mm x 0.4mm at -3mm 0.975mm
+        pad 5 oval 1.2mm x 0.4mm at -3mm 0.325mm
+        pad 6 oval 1.2mm x 0.4mm at -3mm -0.325mm
+        pad 7 oval 1.2mm x 0.4mm at -3mm -0.975mm
+        pad 8 oval 1.2mm x 0.4mm at -3mm -1.625mm
+        pad 9 oval 1.2mm x 0.4mm at -3mm -2.275mm
+        pad 10 oval 1.2mm x 0.4mm at -3mm -2.925mm
+        pad 11 oval 1.2mm x 0.4mm at 3mm -2.925mm
+        pad 12 oval 1.2mm x 0.4mm at 3mm -2.275mm
+        pad 13 oval 1.2mm x 0.4mm at 3mm -1.625mm
+        pad 14 oval 1.2mm x 0.4mm at 3mm -0.975mm
+        pad 15 oval 1.2mm x 0.4mm at 3mm -0.325mm
+        pad 16 oval 1.2mm x 0.4mm at 3mm 0.325mm
+        pad 17 oval 1.2mm x 0.4mm at 3mm 0.975mm
+        pad 18 oval 1.2mm x 0.4mm at 3mm 1.625mm
+        pad 19 oval 1.2mm x 0.4mm at 3mm 2.275mm
+        pad 20 oval 1.2mm x 0.4mm at 3mm 2.925mm
+        courtyard 7.7mm x 7mm
+        pin1 -4mm 3.6mm
+        cpl-rotation 270deg
+    }
+    body 4.4mm x 6.5mm x 1.1mm color "#202020"
+}

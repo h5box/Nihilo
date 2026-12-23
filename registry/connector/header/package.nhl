@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "Pin headers"
+
+part Header4 {
+    class connector
+    brief "4 pins in a row, 2.54 mm"
+    pin 1 P1 passive max 3A
+    pin 2 P2 passive max 3A
+    pin 3 P3 passive max 3A
+    pin 4 P4 passive max 3A
+    rating { amps 3A; volts 250V; ambient -40C..105C }
+    source {
+        maker "XFCN"; mpn "PZ254V-11-04P"; lcsc "C2691448"
+        price 0.0261USD from 20; price 0.0199USD from 200; price 0.0157USD from 1000
+        price 0.0137USD from 2000; price 0.0129USD from 10000; price 0.0123USD from 20000
+        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3b85a1cdf6ed945f2e278f00c1e42442.pdf"
+    }
+    // 1.1 mm holes: a 1.0 mm hole at the factory's lower limit barely passes
+    // the 0.905 mm diagonal of the pins.
+    footprint "PinHeader-1x4" {
+        pad 1 tht rect 1.7mm x 1.7mm at 0mm 3.81mm drill 1.1mm
+        pad 2 tht circle 1.7mm x 1.7mm at 0mm 1.27mm drill 1.1mm
+        pad 3 tht circle 1.7mm x 1.7mm at 0mm -1.27mm drill 1.1mm
+        pad 4 tht circle 1.7mm x 1.7mm at 0mm -3.81mm drill 1.1mm
+        courtyard 3.6mm x 11.2mm
+        pin1 -1.6mm 5mm
+        cpl-rotation 270deg
+    }
+    body 2.5mm x 10.16mm x 8.6mm color "#1a1a1a"
+    // The pins reach through the lid.
+    opening window 3.2mm x 10.8mm at 0mm 0mm 8.6mm
+}

@@ -1,0 +1,25 @@
+package "1.0.0"
+brief "Small-signal switching diode"
+
+part Diode4148 {
+    class diode
+    brief "1N4148W, 75 V, 150 mA, SOD-123"
+    pin 2 A passive
+    pin 1 K passive
+    through A K
+    // Fitted to the typical forward curve, 1 mA to 150 mA.
+    model { diode d A K is 5.48e-8A n 2.353 rs 0.781ohm cj 0.78pF bv 75V rbv 1ohm tc_v -1.46mV }
+    rating { amps 150mA; peak-amps 1A; volts 75V; watts 400mW; theta-ja 312C/W; junction -65C..150C; ambient -65C..150C }
+    source {
+        maker "Semtech Electronics Ltd."; mpn "1N4148W"; lcsc "C81598"
+        price 0.0123USD from 50; price 0.0097USD from 500; price 0.0075USD from 3000
+        price 0.0066USD from 6000; price 0.0062USD from 24000; price 0.006USD from 51000
+        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/8abd7fc00ebe41ffb03ad1383c10753b.pdf"
+    }
+    footprint "SOD-123" {
+        pad 1 rect 0.9mm x 0.95mm at -1.575mm 0mm
+        pad 2 rect 0.9mm x 0.95mm at 1.575mm 0mm
+        pin1 -2.4mm 0mm
+    }
+    body 2.65mm x 1.6mm x 1.15mm color "#202020"
+}

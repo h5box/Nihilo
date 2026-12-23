@@ -68,6 +68,9 @@ fn levels(f: &Facts, net: NetId, out: &mut Diags) {
             );
             continue;
         }
+        if matches!(role, Role::Drives | Role::Other) {
+            continue; // It decides the level itself, or measures it.
+        }
         // The gate of a transistor has a threshold but no supply.
         let vih = match (pin.vih, supply) {
             (Some(t), Some(v)) => t.at(v),
@@ -77,7 +80,7 @@ fn levels(f: &Facts, net: NetId, out: &mut Diags) {
         };
         // A pull-up reaches the rail; a loaded output does not quite.
         let reached = if f.digital(net).any(|(_, _, role)| role == Role::Drives) { high - DRIVER_SAG } else { high };
-        if role != Role::Drives && reached < vih {
+        if reached < vih {
             out.push(
                 f.about(
                     Diag::error("C009", format!("{name} may not see a high level: {driver} reaches {}, it needs {}", show(reached), show(vih))),

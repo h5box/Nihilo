@@ -1,0 +1,15 @@
+package "1.0.0"
+brief "Serial terminal: a computer, a tester or the next device"
+
+part Terminal {
+    class harness
+    brief "8N1 terminal, reads and writes the wire bit by bit"
+    param baud baud 115200baud
+    param volts voltage 3.3V
+    pin 1 TX output
+    pin 2 RX input
+    pin 3 GND ground
+    // Seen from the device: what it sends arrives at RX.
+    port uart UART { tx RX; rx TX }
+    behavior "terminal.c" { symbol terminal }
+}

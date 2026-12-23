@@ -1079,7 +1079,8 @@ impl PartTemplate {
         })
     }
 
-    /// The cheapest row that satisfies every parameter.
+    /// The best row that satisfies every parameter: one still recommended by its
+    /// maker, stocked on the assembly line, cheap - in this order.
     fn pick(&self, env: &Row, at: &Span) -> Result<&Row, Diag> {
         let fits = |row: &Row, p: &Param| match (row.get(&p.name), env.get(&p.name)) {
             (None, _) | (_, None) => true,
@@ -1093,11 +1094,12 @@ impl PartTemplate {
             Some(ParamValue::Text(t)) => price_breaks(t).ok().and_then(|p| Some(p.first()?.1)).unwrap_or(f64::MAX),
             None => f64::MAX,
         };
-        let best = self
-            .catalog
-            .iter()
-            .filter(|r| self.params.iter().all(|p| fits(r, p)))
-            .min_by(|a, b| price(a).total_cmp(&price(b)));
+        let aged = |r: &Row| matches!(r.get("lifecycle"), Some(ParamValue::Text(t)) if t != "active");
+        let stocked = |r: &Row| matches!(r.get("basic"), Some(ParamValue::Num(q)) if q.value != 0.0);
+        let best = self.catalog.iter().filter(|r| self.params.iter().all(|p| fits(r, p))).min_by(|a, b| {
+            let class = |r: &Row| (aged(r), !stocked(r));
+            class(a).cmp(&class(b)).then(price(a).total_cmp(&price(b)))
+        });
         best.ok_or_else(|| {
             let wanted: Vec<String> = self
                 .params

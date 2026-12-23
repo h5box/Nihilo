@@ -113,51 +113,38 @@ impl<'a> Facts<'a> {
             .map(|w| (w.part, w.element.params["ohms"], w.to))
     }
 
-    /// Highest level that push-pull outputs and pull-ups give this net, with
-    /// the pin or part responsible. Looks through one series resistor.
+    /// Highest level this net can take, with the pin or part that puts it there.
+    /// An output on the net decides alone; otherwise resistors to supplies, to
+    /// ground and to nets driven high share the voltage between them.
     pub fn high_level(&self, net: NetId) -> Option<(f64, String)> {
-        let direct = |n: NetId| {
+        let driver = |n: NetId| {
             self.digital(n)
                 .filter(|(_, _, role)| *role == Role::Drives)
                 .filter_map(|(r, _, _)| Some((self.cell_volts(r)?, self.d.pin_path(r))))
                 .max_by(|a, b| a.0.total_cmp(&b.0))
         };
-        if let Some(x) = direct(net) {
+        if let Some(x) = driver(net) {
             return Some(x);
         }
-        let mut best: Option<(f64, String)> = None;
-        let mut offer = |x: (f64, String)| {
-            if best.as_ref().is_none_or(|b| x.0 > b.0) {
-                best = Some(x);
-            }
-        };
-        for (part, _, to) in self.resistors(net) {
-            let n = &self.d.nets[to];
-            match n.kind {
-                NetKind::Power => {
-                    if let Some(v) = n.volts {
-                        offer((v, self.d.parts[part].path.clone()));
-                    }
-                }
-                NetKind::Signal => {
-                    if let Some(x) = direct(to) {
-                        offer(x);
-                    }
-                }
-                NetKind::Ground => {}
+        let mut pulls: Vec<(f64, f64, String)> = Vec::new();
+        for (part, ohms, to) in self.resistors(net) {
+            match self.d.nets[to].kind {
+                NetKind::Ground => pulls.push((0.0, ohms, String::new())),
+                NetKind::Power => pulls.extend(self.d.nets[to].volts.map(|v| (v, ohms, self.d.parts[part].path.clone()))),
+                NetKind::Signal => pulls.extend(driver(to).map(|(v, name)| (v, ohms, name))),
             }
         }
         for (r, _) in self.d.pins_on(net) {
+            let supply = self.d.supply_net(r).and_then(|n| self.d.nets[n].volts);
             for port in &self.d.def(r.part).ports {
-                if port.pullup_ohms.is_some() && port.roles.iter().any(|(_, p)| *p == r.pin) {
-                    let supply = self.d.supply_net(r).and_then(|n| self.d.nets[n].volts);
-                    if let Some(v) = supply {
-                        offer((v, self.d.pin_path(r)));
-                    }
+                if let (Some(ohms), Some(v), true) = (port.pullup_ohms, supply, port.roles.iter().any(|(_, p)| *p == r.pin)) {
+                    pulls.push((v, ohms, self.d.pin_path(r)));
                 }
             }
         }
-        best
+        let strongest = pulls.iter().max_by(|a, b| a.0.total_cmp(&b.0)).filter(|p| p.0 > 0.0)?;
+        let (amps, siemens) = pulls.iter().fold((0.0, 0.0), |(i, g), (v, r, _)| (i + v / r, g + 1.0 / r));
+        Some((amps / siemens, strongest.2.clone()))
     }
 
     pub fn path(&self, part: PartId) -> &'a str {

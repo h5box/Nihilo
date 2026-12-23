@@ -1,0 +1,27 @@
+package "1.0.0"
+brief "Surge clamp for 5 V supplies"
+
+part Smf5v0a {
+    class diode
+    brief "SMF5.0A, unidirectional TVS, 5 V stand-off, 200 W 10/1000 us"
+    pin 2 A passive
+    pin 1 K passive
+    // Written from the protected line to ground: `VBUS -- tvs: Smf5v0a -- GND`.
+    through K A
+    // Reverse: 6.7 V nominal breakdown plus the slope that meets the guaranteed
+    // 9.2 V at 21.7 A. Capacitance at 5 V bias.
+    model { diode d A K is 1.74e-11A n 1.36 rs 0.055ohm cj 500pF bv 6.7V rbv 0.101ohm }
+    rating { peak-amps 21.7A; watts 0.57W; theta-ja 220C/W; junction -65C..150C; ambient -65C..150C }
+    source {
+        maker "Littelfuse"; mpn "SMF5.0A"; lcsc "C151296"
+        price 0.1197USD from 5; price 0.0948USD from 50; price 0.0824USD from 150
+        price 0.0731USD from 500; price 0.0599USD from 3000; price 0.0562USD from 6000
+        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/72868a41320942b18a109aa69d362751.pdf"
+    }
+    footprint "SMF" {
+        pad 1 rect 1.3mm x 1.4mm at -1.45mm 0mm
+        pad 2 rect 1.3mm x 1.4mm at 1.45mm 0mm
+        pin1 -2.5mm 0mm
+    }
+    body 2.7mm x 1.75mm x 1.1mm color "#202020"
+}

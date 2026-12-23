@@ -214,7 +214,9 @@ impl ElementKind {
         match self {
             // `tc` is the temperature coefficient per °C around 25 °C.
             Self::Resistor => &[("ohms", None), ("tc", Some(0.0))],
-            Self::Capacitor => &[("farads", None), ("esr", Some(0.0))],
+            // Ceramics lose capacitance under voltage: at `v_half` volts, half of
+            // it is left. 0 means constant.
+            Self::Capacitor => &[("farads", None), ("esr", Some(0.0)), ("v_half", Some(0.0))],
             Self::Inductor => &[("henries", None), ("dcr", Some(0.0))],
             // Shockley diode with series resistance and constant junction
             // capacitance; `bv` 0 means no breakdown. `tc_v` shifts the forward
@@ -244,14 +246,16 @@ impl ElementKind {
                 ("body_rs", Some(0.01)),
             ],
             // Regulates `out` to `volts` while in-out exceeds
-            // `dropout_ohms * I + dropout_volts`, limits at `limit` amps, draws
-            // `iq` from `in`. Off below `en_volts` on enable. `line` is the
-            // share of input ripple that gets through.
+            // `dropout_ohms * I + dropout_volts`, draws `iq` from `in`. Off below
+            // `en_volts` on enable. The current limit falls from `limit` at full
+            // output to `short` at 0 V; `short` 0 means no foldback. `line` is
+            // the share of input ripple that gets through.
             Self::Ldo => &[
                 ("volts", None),
                 ("dropout_ohms", None),
                 ("dropout_volts", Some(0.0)),
                 ("limit", None),
+                ("short", Some(0.0)),
                 ("iq", Some(0.0)),
                 ("en_volts", Some(0.0)),
                 ("out_ohms", Some(0.02)),
@@ -271,8 +275,8 @@ impl ElementKind {
             | "roff" => Ohm,
             "farads" | "cj" | "cgs" | "cgd" | "cds" => Farad,
             "henries" => Henry,
-            "volts" | "bv" | "vto" | "dropout_volts" | "en_volts" | "volts_min" => Volt,
-            "amps" | "is" | "limit" | "iq" | "body_is" => Ampere,
+            "volts" | "bv" | "vto" | "dropout_volts" | "en_volts" | "volts_min" | "v_half" | "tc_v" => Volt,
+            "amps" | "is" | "limit" | "short" | "iq" | "body_is" => Ampere,
             "soft_start" => Second,
             _ => One,
         }

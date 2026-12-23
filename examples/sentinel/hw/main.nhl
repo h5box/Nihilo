@@ -1,0 +1,141 @@
+// Sentinel: a room climate monitor. Measures temperature and humidity, shows
+// them, warns when it gets too hot, and passes everything on to the next
+// device on the serial link.
+
+use mcu/ch32v003
+use sensor/sht40
+use display/oled-096
+use led/indicator
+use switch/ts1187a
+use sounder/mlt8530
+use connector/header
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+device Sentinel {
+    brief "Room climate monitor with display, alarm and serial link"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    // Sensor and display share one bus.
+    env: Sht40
+    env.VDD -- V3V3
+    env.VSS -- GND
+    oled: Oled096
+    oled.VCC -- V3V3
+    oled.GND -- GND
+    mcu.i2c(bus) -- env.i2c
+    mcu.i2c(bus) -- oled.i2c
+
+    mcu.in(button) -- sw: Button -- GND
+    mcu.out(status) -- rled: Res(1k) -- dled: Led(green) -- GND
+
+    buzzer: Buzzer
+    buzzer.vcc -- V3V3
+    buzzer.gnd -- GND
+    mcu.pwm(tone) -- buzzer.drive
+
+    // The firmware watches the incoming supply through a divider.
+    VBUS -- rtop: Res(100k) -- mcu.adc(vsense) -- rbot: Res(47k) -- GND
+    mcu.adc(vsense) -- cs: Cap(100nF) -- GND
+
+    // Serial link: console, factory test, or the next device. The resistors
+    // survive a cable plugged into the wrong place.
+    link: Header4
+    link.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(470) -- link.P2
+    mcu.uart(serial).rx -- rrx: Res(470) -- link.P3
+    link.P4 -- V3V3
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- link.P2
+        term.TX -- link.P3
+    }
+
+    board {
+        size 50mm x 38mm
+        corner 3mm
+        screws "M2.5" inset 3.5mm
+        color white
+
+        place usb.j edge bottom at 25mm
+        place link edge right at 19mm
+        place env away usb.ldo 12mm
+    }
+
+    enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material "PLA" }
+
+    limits {
+        quantity 100
+        cost 8USD
+        ambient -10C..50C
+        supply-current 250mA
+        size 60mm x 50mm x 25mm
+        board-temperature 75C
+    }
+
+    evolve {
+        vary rled in 220ohm..4.7k
+        vary usb.cout in [1uF, 2.2uF, 4.7uF, 10uF, 22uF]
+        vary buzzer.cb in [1uF, 2.2uF, 4.7uF, 10uF, 22uF]
+        minimize cost
+        minimize supply-current
+        require current dled 0.3mA..5mA
+        require ripple V3V3 ..100mV
+        require rise-time bus.sda ..300ns
+    }
+}
+
+// Starts, measures, shows and reports.
+scenario boot for 2.5s {
+    ambient 23C
+    expect volts V3V3 3.2V..3.4V from 400ms
+    expect term "sentinel 0.1.0" by 1s
+    expect term "T=23.0" by 2s
+    expect lit oled 200..
+    expect term never "ERR"
+    expect frequency tone ..1Hz
+}
+
+// Gets hot: alarm within a second, tone at the buzzer's resonance, the button
+// silences it.
+scenario too-hot for 5s {
+    ambient 25C
+    at 1.5s set env.temperature 47C
+    at 3.5s press sw for 80ms
+    expect term "ALARM" by 2.8s
+    expect frequency tone 2.6kHz..2.8kHz from 2.80s to 2.85s
+    expect term "MUTED" by 3.8s
+    expect frequency tone ..1Hz from 4s
+}
+
+// The supply dips; the device must come back by itself.
+scenario brown-out for 4s {
+    at 1.5s pulse host.volts 0V for 300ms
+    expect term "T=25.0" by 1.5s
+    expect volts V3V3 3.2V..3.4V from 2.5s
+    expect term never "ERR"
+}
+
+// Three devices in a row: the last one hears the first.
+scenario relay for 4s {
+    nodes 3 chain term
+    at 1s node 0 set env.temperature 31C
+    expect node 2 term "2 T=31.0" by 4s
+}

@@ -116,9 +116,12 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
         let def = e.parts[part].template.def.clone();
         for need in &def.needs {
             let Need::Decoupling { pin, farads, within_mm } = *need else { continue };
-            let Some(net) = g.of_pin(e, part, pin) else { continue };
+            let net = g.of_pin(e, part, pin);
+            if net.is_none() && def.pins[pin].kind == PinKind::PowerIn {
+                continue; // `check` reports the missing supply.
+            }
             // Only what the source wrote counts, not what this loop adds.
-            let provided = (0..values.len()).any(|c| {
+            let provided = net.is_some() && (0..values.len()).any(|c| {
                 let d = &e.parts[c].template.def;
                 d.class == PartClass::Capacitor
                     && values[c].is_some_and(|v| v >= 0.5 * farads)
@@ -127,7 +130,7 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
                     })
                     && {
                         let ends = [g.of_pin(e, c, 0), g.of_pin(e, c, 1)];
-                        ends.contains(&Some(net)) && ends.contains(&Some(ground))
+                        ends.contains(&net) && ends.contains(&Some(ground))
                     }
             });
             if provided {

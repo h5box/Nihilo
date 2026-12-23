@@ -1,0 +1,62 @@
+package "1.0.0"
+brief "Magnetic sounder, and the same with its driver"
+use passive
+use diode/1n4148w
+use transistor/ao3400a
+
+part Mlt8530 {
+    class sounder
+    brief "MLT-8530, 2700 Hz, 80 dB at 10 cm, 16 ohm coil"
+    pin 1 P passive
+    pin 2 N passive
+    pin 3 NC1 no-connect
+    pin 4 NC2 no-connect
+    through P N
+    // The maker does not publish the inductance; 500 uH is an assumption. It
+    // decides how hard the coil kicks back, hardly the current.
+    model { inductor coil P N henries 500uH dcr 16ohm }
+    rating { volts 4.5V; amps 130mA; ambient -20C..70C }
+    source {
+        maker "Jiangsu Huaneng Electronics Co., Ltd."; mpn "MLT-8530"; lcsc "C94599"
+        price 0.199USD from 5; price 0.155USD from 50; price 0.1336USD from 150
+        price 0.1057USD from 1000; price 0.1005USD from 2000; price 0.0973USD from 5000
+        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/429a3f1176f34fa8b02d5f08c113d47d.pdf"
+    }
+    footprint "BUZZER-8530" {
+        pad 1 rect 2.3mm x 2.3mm at -3.55mm 3.55mm
+        pad 2 rect 2.3mm x 2.3mm at -3.55mm -3.55mm
+        pad 3 rect 2.3mm x 2.3mm at 3.55mm -3.55mm
+        pad 4 rect 2.3mm x 2.3mm at 3.55mm 3.55mm
+        courtyard 9.8mm x 9.8mm
+        pin1 -5.3mm 4.2mm
+    }
+    body 8.5mm x 8.5mm x 3.3mm color "#151515"
+    opening sound 7mm x 7mm at 0mm 0mm 3.3mm
+}
+
+module Buzzer {
+    brief "Sounder with its transistor; current flows while `drive` is high"
+    port vcc 3.3V
+    port gnd ground
+    port drive
+
+    bz: Mlt8530
+    q: Ao3400a
+    vcc -- bz -- q.D
+    q.S -- gnd
+    // Slows the edge a little, and keeps the sounder quiet while nothing drives
+    // the input.
+    drive -- rg: Res(220) -- q.G
+    q.G -- rpd: Res(100k) -- gnd
+    // The coil's current goes on through here when the transistor opens.
+    q.D -- dfly: Diode4148 -- vcc
+    vcc -- cb: Cap(10uF, volts: 25V) -- gnd
+
+    layout {
+        place dfly near bz.N within 8mm
+        place q near bz.N within 8mm
+        place cb near bz.P within 8mm
+        place rg near q.G within 6mm
+        place rpd near q.G within 6mm
+    }
+}

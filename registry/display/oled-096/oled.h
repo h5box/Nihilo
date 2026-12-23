@@ -1,0 +1,27 @@
+/* Driver for 128 x 64 monochrome displays with an SSD1306 or SSD1315.
+ *
+ * Nothing is buffered: a frame would take half the memory of a small
+ * microcontroller. Text goes straight to the display. All functions return 0
+ * or a negative HAL_E* code. */
+#ifndef OLED_H
+#define OLED_H
+
+#include "hal.h"
+
+#define OLED_WIDTH 128
+#define OLED_PAGES 8 /* of 8 rows each */
+
+/* Starts the display with an empty picture. Takes about 40 ms at 400 kHz. */
+int oled_init(hal_i2c bus, uint8_t address);
+
+/* Fills a rectangle of whole pages with one 8-row pattern; 0 clears it. */
+int oled_fill(hal_i2c bus, uint8_t address, uint8_t x, uint8_t page, uint8_t width, uint8_t pages, uint8_t pattern);
+
+/* Prints ASCII, clipped at the right edge. A character takes 8 * scale columns
+ * and `scale` pages; scale is 1 to 4. */
+int oled_text(hal_i2c bus, uint8_t address, uint8_t x, uint8_t page, uint8_t scale, const char *text);
+
+/* 0 to 255. */
+int oled_contrast(hal_i2c bus, uint8_t address, uint8_t level);
+
+#endif

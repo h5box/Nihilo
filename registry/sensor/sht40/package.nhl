@@ -1,0 +1,35 @@
+package "1.0.0"
+brief "Humidity and temperature sensor"
+use passive
+
+part Sht40 {
+    class sensor
+    brief "Sensirion SHT40-AD1B, 0.2 C, 1.8 % RH, I2C"
+    pin 1 SDA open-drain supply VDD vih 0.7 vil 0.3 over-supply 0.3V drive 50ohm
+    pin 2 SCL input supply VDD vih 0.7 vil 0.3 over-supply 0.3V
+    pin 3 VDD power-in operating 1.08V..3.6V absolute -0.3V..4V
+    pin 4 VSS ground
+    port i2c I2C { sda SDA; scl SCL; address 0x44; max 1MHz }
+    need decoupling VDD 100nF within 3mm
+
+    rating { theta-ja 297C/W; ambient -40C..125C; esd-hbm 2kV }
+    stimulus temperature 25C -40C..125C "air temperature at the sensor"
+    stimulus humidity 45% 0%..100% "relative humidity"
+    behavior "sht40.c" { symbol sht40; supply VDD on 1V off 0.9V }
+    driver "sht40_drv.c" "sht40_drv.h"
+    source {
+        maker "Sensirion"; mpn "SHT40-AD1B-R2"; lcsc "C2909890"
+        price 1.6457USD; price 1.4422USD from 10; price 1.2973USD from 30
+        price 1.1671USD from 100; price 1.0597USD from 500; price 1.0353USD from 1000
+        as-of "2026-12-23"; datasheet "https://sensirion.com/media/documents/33FD6951/6A7C10A0/HT_DS_Datasheet_SHT4x_V7.3.pdf"
+    }
+    footprint "DFN-4-1.5" {
+        pad 1 rect 0.5mm x 0.3mm at -0.7mm 0.4mm
+        pad 2 rect 0.5mm x 0.3mm at -0.7mm -0.4mm
+        pad 3 rect 0.5mm x 0.3mm at 0.7mm -0.4mm
+        pad 4 rect 0.5mm x 0.3mm at 0.7mm 0.4mm
+        pin1 -1.2mm 0.9mm
+    }
+    body 1.5mm x 1.5mm x 0.54mm color "#202020"
+    opening vent 6mm x 6mm at 0mm 0mm 0.54mm
+}
