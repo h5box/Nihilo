@@ -524,7 +524,9 @@ at the place on the old board: a layer may be damaged, or the old board has a mi
 ### D010 - A listed part has no pads
 
 The list names a part, but where it should be there are no pads, or nothing says where that is.
-The list may belong to another version of the board. The part is missing in the source.
+The list may belong to another version of the board. The part is missing in the source. So is what
+goes with another part and has no pads of its own, such as the socket `U3-1` of `U3`: name it in the
+package of that part as an `accessory`.
 
 ### D011 - Pads that are on no list
 
@@ -537,7 +539,8 @@ lost; what it is has to be said in its package.
 It got a package of its own below `packages/`: the pads as they are on the board, the pins with the
 names that the files give, and what the lists say about it. What the pins do, which voltages they
 bear and what the part contains nobody can read off a board. Answer the questions in the package
-from the data sheet, or replace it by a part of the registry (`nihilo parts`).
+from the data sheet, or replace it by a part of the registry (`nihilo parts`). A part with pads on
+both sides of the board, such as an edge connector, becomes two, one for each side.
 
 ### D013 - Value, number and pads do not fit together
 
@@ -559,7 +562,10 @@ count.
 ### D016 - An assumption
 
 Something that the files do not say was taken for granted: which net is the ground, which pads
-belong together, that an image of firmware is meant for this board. The message says what.
+belong together, that an image of firmware is meant for this board. The message says what. Pads
+are taken for one part if they lie around its place on the list, look alike and are found around
+all parts with the same footprint. Where that is not convincing it is a warning, and the package
+of the part asks. Gerber files with X2 attributes name the part of every pad.
 
 ### D017 - Compiling adds a part
 
@@ -582,6 +588,12 @@ different ones. An image is an ELF, Intel HEX or raw binary file (`.bin`).
 Texts in the letters of Nihilo are read exactly. Those of other programs are read if they look alike
 enough, and marked, because `O` and `0` are easily confused. The language prints on the component
 side only.
+
+### D021 - A board without pads
+
+Pads are copper that the solder mask leaves open, and none was found. Either the layers of the mask
+are wrong, or the board is all copper, like an antenna or a filter for microwaves: what such a board
+does lies in the shape of its copper, which the source has no words for.
 
 ## Attacks
 

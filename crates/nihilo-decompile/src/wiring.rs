@@ -199,9 +199,9 @@ impl Wiring {
                     .iter()
                     .any(|port| port.interface == Interface::Usb && port.roles.iter().any(|(role, x)| role == "vbus" && Some(*x) == own));
             }
-            let by_name = said[n].as_deref().and_then(volts);
-            let volts = output.or(usb.then_some(5.0)).or(by_name);
-            if output.is_none() && !usb && !input && by_name.is_none() {
+            let volts = output.or(usb.then_some(5.0)).or(said[n].as_deref().and_then(volts));
+            let called = said[n].as_deref().is_some_and(is_supply);
+            if volts.is_none() && !input && !called {
                 continue;
             }
             self.nets[n].kind = Kind::Supply(volts);
@@ -325,6 +325,13 @@ pub fn is_ground(name: &str) -> bool {
     matches!(last.as_str(), "GND" | "VSS" | "0V" | "0" | "DGND" | "GNDD" | "GROUND" | "MASSE" | "AGND" | "GNDA" | "PGND" | "GNDREF")
 }
 
+/// Names of supplies that do not tell the voltage.
+fn is_supply(name: &str) -> bool {
+    let last = name.rsplit('/').next().unwrap_or(name).to_ascii_uppercase();
+    let known = ["VCC", "VDD", "VDDA", "VDDIO", "VCCIO", "VCCINT", "VBAT", "VBUS", "VIN", "VSYS", "VPWR", "V+"];
+    known.contains(&last.trim_start_matches('+'))
+}
+
 /// `+3V3`, `5V`, `VCC_3.3V`, `-12V` as volts.
 pub fn volts(name: &str) -> Option<f64> {
     let last = name.rsplit('/').next()?.to_ascii_uppercase();
@@ -392,6 +399,12 @@ mod tests {
         ] {
             assert_eq!(volts(name), v, "{name}");
         }
+    }
+
+    #[test]
+    fn supplies_without_a_voltage() {
+        assert!(["VCC", "/power/VDD", "+VBAT", "vin"].into_iter().all(is_supply));
+        assert!(!["VCC_OK", "VPP", "VIN_SENSE", "SDA", "V", ""].into_iter().any(is_supply));
     }
 
     #[test]

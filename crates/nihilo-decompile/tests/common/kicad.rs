@@ -4,7 +4,7 @@ use super::scratch;
 use nihilo_decompile::Board;
 use nihilo_ir::Layer;
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -149,4 +149,92 @@ pub fn pad_differences(board: &Board, truth: &Value) -> Vec<String> {
     }
     wrong.extend(found.iter().filter(|f| !f.2).map(|(at, layer, _)| format!("no pad of KiCad at {at:?}, {layer:?}")));
     wrong
+}
+
+/// How a board made from a recovered source compares with the old one.
+#[derive(Default)]
+pub struct Compared {
+    /// Pads that would be joined to others or cut off from them.
+    pub wrong: Vec<String>,
+    /// How many pads of KiCad the source has not.
+    pub gone: usize,
+    /// Parts of KiCad that are one part of the source, with the same pads.
+    pub whole: usize,
+    /// Those that are not.
+    pub divided: Vec<String>,
+    /// Parts with pads on both sides, which became two.
+    pub two_sided: usize,
+    /// Pads with another number than they had.
+    pub renamed: Vec<String>,
+}
+
+/// How far the source has moved everything, for it counts from the corner of the
+/// board: what most pairs of pads say.
+fn shift(old: &[(f64, f64)], new: &[(f64, f64)]) -> (f64, f64) {
+    let cell = |v: f64| (v / 0.02).round() as i64;
+    let mut votes: BTreeMap<(i64, i64), Vec<(f64, f64)>> = BTreeMap::new();
+    for d in old.iter().flat_map(|a| new.iter().map(move |b| (b.0 - a.0, b.1 - a.1))) {
+        votes.entry((cell(d.0), cell(d.1))).or_default().push(d);
+    }
+    let most = votes.into_values().max_by_key(Vec::len).expect("there are pads");
+    let mean = |of: fn(&(f64, f64)) -> f64| most.iter().map(of).sum::<f64>() / most.len() as f64;
+    (mean(|d| d.0), mean(|d| d.1))
+}
+
+pub fn compared(design: &nihilo_ir::Design, truth: &Value) -> Compared {
+    let new = super::compare::pads(design);
+    let old: Vec<&Value> = truth["pads"].as_array().unwrap().iter().filter(|p| p["plated"] != false).collect();
+    let by = shift(&old.iter().map(|p| point(&p["at"])).collect::<Vec<_>>(), &new.iter().map(|p| p.at).collect::<Vec<_>>());
+    let mut out = Compared::default();
+    let mut there: BTreeMap<usize, (String, String)> = BTreeMap::new();
+    let mut back: BTreeMap<String, (usize, String)> = BTreeMap::new();
+    let mut of_part: BTreeMap<&str, BTreeSet<usize>> = BTreeMap::new();
+    for p in old {
+        let owner = p["ref"].as_str().unwrap();
+        let name = format!("{owner}.{}", p["num"].as_str().unwrap());
+        let net = p["net"].as_str().unwrap();
+        let net = if net.is_empty() { format!("pad {}", p["group"]) } else { net.to_string() };
+        let at = (point(&p["at"]).0 + by.0, point(&p["at"]).1 + by.1);
+        let same = |q: &super::compare::PadThere| {
+            (q.at.0 - at.0).hypot(q.at.1 - at.1) < 0.03 && (0..2).any(|s| q.sides[s] && p["layers"][s] == true)
+        };
+        let Some(n) = new.iter().position(same) else {
+            out.gone += 1;
+            continue;
+        };
+        of_part.entry(owner).or_default().insert(n);
+        let q = &new[n];
+        // The language has no signs in the numbers of pads.
+        let old_number = p["num"].as_str().unwrap().replace(|c: char| !c.is_ascii_alphanumeric(), "_");
+        if !old_number.is_empty() && q.name.rsplit('.').next() != Some(&old_number) {
+            out.renamed.push(format!("{name} became {}", q.name));
+        }
+        // A pin that nothing else is on has no net in the source.
+        let Some(found) = q.net else {
+            back.entry(net).or_insert_with(|| (usize::MAX, name.clone()));
+            continue;
+        };
+        let (other, first) = there.entry(found).or_insert_with(|| (net.clone(), name.clone()));
+        if *other != net {
+            out.wrong.push(format!("{name} ({net}) is joined to {first} ({other}) by {}", design.nets[found].name));
+        }
+        let (number, first) = back.entry(net.clone()).or_insert_with(|| (found, name.clone()));
+        if *number != found {
+            out.wrong.push(format!("{name}, which is {}, is cut off from {first}, both {net}", q.name));
+        }
+    }
+    for (owner, pads) in of_part {
+        let parts: BTreeSet<usize> = pads.iter().map(|n| new[*n].part).collect();
+        let all = new.iter().filter(|q| parts.contains(&q.part)).count();
+        let on = |sides: [bool; 2]| pads.iter().any(|n| new[*n].sides == sides);
+        if all == pads.len() && parts.len() == 1 {
+            out.whole += 1;
+        } else if all == pads.len() && parts.len() == 2 && on([true, false]) && on([false, true]) {
+            out.two_sided += 1;
+        } else {
+            let names: Vec<&str> = parts.iter().map(|p| design.parts[*p].path.as_str()).collect();
+            out.divided.push(format!("{owner}: {} pads became {all} of {}", pads.len(), names.join(", ")));
+        }
+    }
+    out
 }

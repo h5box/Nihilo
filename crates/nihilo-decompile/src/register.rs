@@ -105,10 +105,18 @@ impl Middles {
     }
 }
 
-/// The place of every part of the list in the coordinates of the board, None where
-/// the list says nothing or does not fit.
-pub fn register(list: &[Listed], field: &Field, corner: Point, notes: &mut Diags) -> Vec<Option<Point>> {
-    let mut out = vec![None; list.len()];
+/// What the list says about the place of a part, in the coordinates of the board.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Spot {
+    /// None where the list says nothing or does not fit.
+    pub at: Option<Point>,
+    /// Middle of its first pad.
+    pub first: Option<Point>,
+}
+
+/// The spot of every part of the list.
+pub fn register(list: &[Listed], field: &Field, corner: Point, notes: &mut Diags) -> Vec<Spot> {
+    let mut out = vec![Spot::default(); list.len()];
     let mut before: Option<Motion> = None;
     for side in Layer::ALL {
         let of_side: Vec<usize> =
@@ -150,7 +158,7 @@ pub fn register(list: &[Listed], field: &Field, corner: Point, notes: &mut Diags
         }
         before = Some(motion);
         for (i, p) in of_side.iter().zip(&points) {
-            out[*i] = Some(motion.apply(*p));
+            out[*i] = Spot { at: Some(motion.apply(*p)), first: list[*i].first.map(|p| motion.apply(p)) };
         }
     }
     out

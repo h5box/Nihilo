@@ -222,7 +222,8 @@ fn is_drill(text: &str) -> bool {
         }
         let number = |s: &str| s.starts_with(|c: char| c.is_ascii_digit() || "+-.".contains(c));
         tools |= l.strip_prefix('T').is_some_and(number);
-        places |= l.strip_prefix(['X', 'Y']).is_some_and(number) && !l.contains([',', '*']);
+        // Parts may be called T1 and X1.
+        places |= l.strip_prefix(['X', 'Y']).is_some_and(number) && l.chars().all(|c| c.is_ascii_digit() || "XYGAIJRMN+-.".contains(c));
         if tools && places {
             return true;
         }
@@ -245,6 +246,8 @@ mod tests {
         assert_eq!(kind("a.gbr", "D10*X1Y1D02*X2Y2D01*X3Y3D01*M02*"), Some(Kind::Gerber));
         assert_eq!(kind("a.gbr", "M48\nMETRIC\nT1C0.3\n%\nT1\nX1Y1\nM30\n"), Some(Kind::Drill));
         assert_eq!(kind("a.txt", "%\nT01\nX0010Y0020\nM30\n"), Some(Kind::Drill));
+        let parts = "Designator Footprint Mid X Mid Y Layer Rotation\nT1 SOT-23 10mm 20mm T 0\nX1 CON-5 30mm 20mm T 90\n";
+        assert_eq!(kind("a.txt", parts), Some(Kind::Table));
         assert_eq!(kind("a.hex", ":100000000C9434000C943E000C943E000C943E0082\n:00000001FF\n"), Some(Kind::IntelHex));
         assert_eq!(kind("a.bin", "\u{0}\u{1}\u{2}\u{3}\u{0}\u{0}\u{0}\u{0}"), Some(Kind::Binary));
         assert_eq!(kind("a.pdf", "%PDF-1.4\nsome text"), None);

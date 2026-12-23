@@ -2,25 +2,24 @@
 //! around a place on the list, and what is left in the end.
 
 use super::own::{self, Frame, draw, frame};
-use super::{Finder, Part};
+use super::{Finder, LIST_MM, Part};
 use crate::geometry::distance;
 use crate::lands::Land;
+use crate::layers::side_name;
 use crate::library::Library;
-use crate::search::{Fit, SAME, Slack, middle, turn};
+use crate::register::Spot;
+use crate::search::{Fit, REDRAWN, SAME, Where, middle, placed, turn};
 use crate::tables::Listed;
 use nihilo_geom::{Point, Rect};
-use nihilo_ir::{Diag, Diags, Footprint, Layer, PadKind, PartClass, sin_cos_deg};
+use nihilo_ir::{Diag, Diags, Footprint, Layer, PadKind, PartClass};
 use std::collections::BTreeMap;
 
-/// Pads of a part are not further from its place than this.
-const REACH_MM: f64 = 45.0;
 /// Unplated holes this close to the pads of a part guide it.
 const PEG_MM: f64 = 1.5;
 /// Larger holes are for screws.
 const LARGEST_PEG_MM: f64 = 2.0;
-
-/// Pads for lines of the list, and what speaks against them.
-type Guess = (f64, Vec<(usize, Vec<usize>)>);
+/// Places that a note lists before it only counts.
+const PLACES_SHOWN: usize = 6;
 
 impl Finder<'_> {
     pub(super) fn claimed(&mut self, library: &mut Library, notes: &mut Diags) {
@@ -31,12 +30,67 @@ impl Finder<'_> {
             let Some(lands) = self.named.get(&self.list[i].designator) else { continue };
             let lands: Vec<usize> = lands.iter().copied().filter(|l| self.owner[*l].is_none()).collect();
             // What nobody placed may still be a pattern of the registry.
-            if lands.is_empty() || self.places[i].is_none() && self.list[i].value.is_empty() && self.pattern_waits(library, &lands) {
+            if lands.is_empty() || self.spots[i].at.is_none() && self.list[i].value.is_empty() && self.pattern_waits(library, &lands) {
                 continue;
             }
-            self.own(library, i, &lands);
+            self.divide(library, i, lands, notes);
         }
+        self.by_place(library);
         self.guessed(library, notes);
+    }
+
+    /// Gives named pads to their part. A footprint has pads on one side only, so an
+    /// edge connector with contacts on both becomes two parts.
+    fn divide(&mut self, library: &mut Library, i: usize, lands: Vec<usize>, notes: &mut Diags) {
+        let on = |f: &Finder, l: usize, side: Layer| f.field.lands[l].hole.is_none() && f.field.lands[l].layer == side;
+        let count = |side: Layer| lands.iter().filter(|l| on(self, **l, side)).count();
+        let less = if count(Layer::Top) < count(Layer::Bottom) { Layer::Top } else { Layer::Bottom };
+        let (behind, front): (Vec<usize>, Vec<usize>) = lands.iter().partition(|l| on(self, **l, less));
+        if front.is_empty() || behind.is_empty() {
+            return self.own(library, i, &lands);
+        }
+        self.own(library, i, &front);
+        let mut other = Listed { designator: format!("{}_B", self.list[i].designator), ..self.list[i].clone() };
+        // The angle on the list is that of the other side.
+        (other.at, other.rot, other.first, other.side) = (None, None, None, Some(less));
+        let text = format!(
+            "{} has pads on both sides, which no footprint can have; the source has two parts for it, the second is {}",
+            self.list[i].designator, other.designator
+        );
+        notes.push(Diag::note("D012", text).about(&other.designator));
+        self.list.push(other);
+        self.spots.push(Spot::default());
+        self.own(library, self.list.len() - 1, &behind);
+    }
+
+    /// Parts of which the lists only say where they are, such as test points: the
+    /// type of the registry whose pads are there.
+    fn by_place(&mut self, library: &Library) {
+        for i in 0..self.list.len() {
+            let l = &self.list[i];
+            let told = !(l.value.is_empty() && l.lcsc.is_empty() && l.mpn.is_empty());
+            let Some(at) = self.spots[i].at.filter(|_| !told && !l.absent && !self.done(i)) else { continue };
+            let class = own::class(&l.designator);
+            let free = |l: usize| self.owner[l].is_none();
+            let mut offers: Vec<(usize, Vec<Fit>)> = Vec::new();
+            for (ty, t) in library.types.iter().enumerate() {
+                if t.own.is_some() || !t.rows.is_empty() || t.def.class.prefix() != class.prefix() {
+                    continue;
+                }
+                let pattern = t.footprint(0);
+                let reach = pattern.pads.iter().map(|p| p.x.hypot(p.y)).fold(0.0, f64::max) + LIST_MM;
+                let mut fits = self.field.fits(pattern, SAME, Where::Near(at, reach), &free);
+                fits.retain(|f| self.off(library, ty, 0, f, at) < LIST_MM);
+                if !fits.is_empty() {
+                    offers.push((ty, fits));
+                }
+            }
+            if offers.len() == 1 {
+                let (ty, fits) = offers.remove(0);
+                let part = Part { certain: false, ..self.part(i, ty, None, &fits[0]) };
+                self.add(part, fits);
+            }
+        }
     }
 
     /// Whether pads without anything written about them are for [`Finder::patterns`].
@@ -48,39 +102,54 @@ impl Finder<'_> {
             .filter(|t| t.own.is_none() && t.rows.is_empty())
             .flat_map(|t| &t.def.footprints)
             .filter(of_size)
-            .any(|f| !self.field.fits(f, SAME, None, &|l| lands.contains(&l)).is_empty())
+            .any(|f| !self.field.fits(f, SAME, Where::Anywhere, &|l| lands.contains(&l)).is_empty())
     }
 
     /// Gives pads to a listed part, with a type of the project's own.
-    fn own(&mut self, library: &mut Library, i: usize, lands: &[usize]) {
+    pub(super) fn own(&mut self, library: &mut Library, i: usize, lands: &[usize]) {
         let l = self.list[i].clone();
         let on: Vec<&Land> = lands.iter().map(|l| &self.field.lands[*l]).collect();
         let side = on.iter().find(|l| l.hole.is_none()).map_or(l.side.unwrap_or(Layer::Top), |l| l.layer);
         let (convention, _) = self.convention(library, side);
         let rot = l.rot.map(|r| convention.rot(r));
         let around = Rect::around(on.iter().map(|l| l.at)).map(|r| r.grown(3.0));
-        let place = self.places[i].filter(|p| around.is_some_and(|r| r.min.0 <= p.0 && p.0 <= r.max.0 && r.min.1 <= p.1 && p.1 <= r.max.1));
+        let place =
+            self.spots[i].at.filter(|p| around.is_some_and(|r| r.min.0 <= p.0 && p.0 <= r.max.0 && r.min.1 <= p.1 && p.1 <= r.max.1));
         let mut frame = frame(&on, place, rot);
         frame.layer = side;
+        let across = on.iter().map(|l| distance(l.at, on[0].at)).fold(0.1, f64::max);
+        let first = own::first(&on, &self.spots[i]);
         let fitted = !l.absent;
-        let class = own::class(&l.designator);
+        // A pad by itself that no list has is a place for a needle, a wire or a screw.
+        let bare = l.designator.is_empty() && lands.len() == 1;
+        let class = if bare { PartClass::TestPoint } else { own::class(&l.designator) };
         let row = own::row(&l, class);
         let series = fitted && row.cells.contains_key("value");
         // The same drawing with the same electrical side has a type already.
         for (ty, t) in library.types.iter().enumerate() {
             let Some(o) = &t.own else { continue };
-            let same = if series { o.series && t.def.class == class } else { !o.series && o.fitted == fitted && alike(&o.listed, &l) };
+            let same = if series {
+                o.series && t.def.class == class
+            } else {
+                !o.series && o.fitted == fitted && t.def.class == class && (bare || alike(&o.listed, &l, class))
+            };
             if !same {
                 continue;
             }
-            let mut poses = self.field.fits(t.footprint(0), SAME, None, &|x| lands.contains(&x));
-            poses.retain(|f| f.layer == frame.layer && f.lands.iter().flatten().count() == lands.len());
-            poses.sort_by(|a, b| turn(a.rot, frame.rot).abs().total_cmp(&turn(b.rot, frame.rot).abs()));
+            let pattern = t.footprint(0);
+            let slack = if !l.footprint.is_empty() && o.listed.footprint == l.footprint { REDRAWN } else { SAME };
+            let mut poses = self.field.fits(pattern, slack, Where::Near(on[0].at, across), &|x| lands.contains(&x));
+            poses.retain(|f| f.layer == frame.layer && f.lands.iter().flatten().count() == lands.len() && self.numbered(pattern, f));
+            let begins =
+                |f: &Fit| first.is_some_and(|(k, _)| pattern.pads.iter().zip(&f.lands).any(|(p, l)| p.num == "1" && *l == Some(lands[k])));
+            let off = |f: &Fit| turn(f.rot, frame.rot).abs();
+            poses.sort_by(|a, b| begins(b).cmp(&begins(a)).then(off(a).total_cmp(&off(b))));
             if poses.is_empty() {
                 continue;
             }
             let row = series.then(|| add_row(&mut library.types[ty].rows, row.clone()));
             let part = self.part(i, ty, row, &poses[0]);
+            trim(&mut library.types[ty].def.footprints[0], &poses[0], self.field.lands);
             // Its own drawing is measured by the angle of the list.
             let poses = if rot.is_some() && turn(poses[0].rot, frame.rot).abs() < 1.0 { vec![poses[0].clone()] } else { poses };
             self.add(part, poses);
@@ -89,8 +158,10 @@ impl Finder<'_> {
         let pegs = self.pegs(&on);
         let bare: Vec<_> = pegs.iter().map(|h| &self.board.holes[*h]).collect();
         let name = if l.footprint.is_empty() { format!("{}-pads", lands.len()) } else { l.footprint.clone() };
-        let drawing = draw(&name, &on, &bare, &self.board.holes, &frame);
-        let mut new = own::new(library, drawing, &l, class, fitted, series);
+        let drawing = draw(&name, &on, &bare, &self.board.holes, &frame, first);
+        // What the list calls one socket is not what others of its shape are called.
+        let value = if own::by_shape(class) && !l.footprint.is_empty() { String::new() } else { l.value.clone() };
+        let mut new = own::new(library, drawing, &Listed { value, ..l.clone() }, class, fitted, series);
         if series {
             new.rows.push(row);
         }
@@ -120,7 +191,7 @@ impl Finder<'_> {
     fn fit_of(&self, f: &Footprint, lands: &[usize], pegs: Vec<usize>, frame: &Frame) -> Fit {
         let mut left = lands.to_vec();
         let nearest = |p: &nihilo_ir::Pad, left: &mut Vec<usize>| {
-            let at = crate::search::placed(frame.at, frame.rot, frame.layer, (p.x, p.y));
+            let at = placed(frame.at, frame.rot, frame.layer, (p.x, p.y));
             let far = |l: &usize| distance(self.field.lands[*l].at, at);
             let k = (0..left.len()).min_by(|a, b| far(&left[*a]).total_cmp(&far(&left[*b])))?;
             Some(left.swap_remove(k))
@@ -149,187 +220,6 @@ impl Finder<'_> {
             || h.plated.is_none() && !self.board.lands.vias.contains(&hole) && !self.field.lands.iter().any(|l| l.hole == Some(hole))
     }
 
-    /// Parts whose pads only the list helps to find: they lie around the place it
-    /// gives.
-    fn guessed(&mut self, library: &mut Library, notes: &mut Diags) {
-        let mut groups: BTreeMap<(String, String), Vec<usize>> = BTreeMap::new();
-        for (i, l) in self.list.iter().enumerate() {
-            if !self.done(i) && self.places[i].is_some() && !self.named.contains_key(&l.designator) {
-                let kind: String = l.designator.chars().take_while(char::is_ascii_alphabetic).collect();
-                groups.entry((l.footprint.clone(), kind)).or_default().push(i);
-            }
-        }
-        let mut groups: Vec<Vec<usize>> = groups.into_values().collect();
-        while !groups.is_empty() {
-            // What fits most parts and is small is the safest; it narrows the choice
-            // for the others.
-            let offers: Vec<Option<Guess>> = groups.iter().map(|g| self.guess(g)).collect();
-            let best = (0..offers.len()).filter(|k| offers[*k].is_some()).min_by(|a, b| {
-                let cost = |k: &usize| offers[*k].as_ref().map_or(f64::MAX, |o| o.0);
-                cost(a).total_cmp(&cost(b))
-            });
-            let Some(best) = best else { break };
-            let group = groups.remove(best);
-            let Some((_, claims)) = offers.into_iter().nth(best).flatten() else { break };
-            let mut left = group;
-            for (i, lands) in claims {
-                if lands.iter().all(|l| self.owner[*l].is_none()) {
-                    self.own(library, i, &lands);
-                    left.retain(|k| *k != i);
-                }
-            }
-            if !left.is_empty() {
-                groups.push(left);
-            }
-        }
-        let guessed: Vec<&str> = self
-            .parts
-            .iter()
-            .filter(|p| library.types[p.ty].own.is_some() && !self.named.contains_key(&p.designator))
-            .map(|p| p.designator.as_str())
-            .collect();
-        if !guessed.is_empty() {
-            let text = format!(
-                "the files do not say which pads belong together; those around the listed places were taken for {}",
-                some(&guessed)
-            );
-            notes.push(Diag::note("D016", text).help("Gerber files with X2 attributes would tell"));
-        }
-    }
-
-    /// Pads for as many parts with the same footprint as possible.
-    fn guess(&self, group: &[usize]) -> Option<Guess> {
-        let count = pads_of(&self.list[group[0]]);
-        let mut best: Option<Guess> = None;
-        for i in group.iter().take(4) {
-            for (cost, lands) in self.boxes(*i, count).into_iter().take(6) {
-                let on: Vec<&Land> = lands.iter().map(|l| &self.field.lands[*l]).collect();
-                let at = self.places[*i];
-                let frame = frame(&on, at, None);
-                let pattern = draw("", &on, &[], &self.board.holes, &frame).footprint;
-                let mut claims = vec![(*i, lands.clone())];
-                let mut taken = lands.clone();
-                for other in group.iter().filter(|o| *o != i) {
-                    let Some(p) = self.places[*other] else { continue };
-                    let free = |l: usize| self.owner[l].is_none() && !taken.contains(&l);
-                    let fits = self.field.fits(&pattern, Slack { place: 0.05, shape: 0.06 }, Some((p, REACH_MM)), &free);
-                    if let Some(f) = fits.into_iter().find(|f| distance(f.at, p) < 0.1) {
-                        taken.extend(f.ground());
-                        claims.push((*other, f.ground()));
-                    }
-                }
-                let cost = cost + 1000.0 * (1.0 - claims.len() as f64 / group.len() as f64);
-                if best.as_ref().is_none_or(|b| cost < b.0) {
-                    best = Some((cost, claims));
-                }
-            }
-        }
-        best
-    }
-
-    /// Free pads in rectangles around a listed place, or with a corner there; the
-    /// best first.
-    fn boxes(&self, i: usize, count: Option<usize>) -> Vec<(f64, Vec<usize>)> {
-        let (Some(at), l) = (self.places[i], &self.list[i]) else { return Vec::new() };
-        let side = l.side.unwrap_or(Layer::Top);
-        let on_side = |l: &usize| self.field.lands[*l].hole.is_some() || self.field.lands[*l].layer == side;
-        let mut near: Vec<usize> = self.field.near(at, REACH_MM).into_iter().filter(|l| self.owner[*l].is_none() && on_side(l)).collect();
-        near.sort_by(|a, b| distance(self.field.lands[*a].at, at).total_cmp(&distance(self.field.lands[*b].at, at)));
-        near.truncate(120);
-        let (s, c) = sin_cos_deg(l.rot.unwrap_or(0.0));
-        // The direction of the list, without knowing how it counts: quarters are
-        // tried, and both signs give the same rectangle.
-        let points: Vec<Point> = near
-            .iter()
-            .map(|l| {
-                let p = self.field.lands[*l].at;
-                let d = (p.0 - at.0, p.1 - at.1);
-                (c * d.0 + s * d.1, c * d.1 - s * d.0)
-            })
-            .collect();
-        let mut out: Vec<(f64, Vec<usize>)> = Vec::new();
-        const EDGE: f64 = 0.05;
-        // Quadrants that a rectangle reaches into: all, or one or two of them.
-        for (xs, ys) in [
-            ((-1.0, 1.0), (-1.0, 1.0)),
-            ((0.0, 1.0), (-1.0, 0.0)),
-            ((0.0, 1.0), (0.0, 1.0)),
-            ((-1.0, 0.0), (-1.0, 0.0)),
-            ((-1.0, 0.0), (0.0, 1.0)),
-        ] {
-            let within = |p: &Point, w: f64, h: f64| {
-                p.0 >= xs.0 * w - EDGE && p.0 <= xs.1 * w + EDGE && p.1 >= ys.0 * h - EDGE && p.1 <= ys.1 * h + EDGE
-            };
-            let centred = xs.0 < 0.0 && xs.1 > 0.0;
-            // A part that is placed by its corner has a pad there.
-            if !centred && !points.iter().any(|p| p.0.hypot(p.1) < 0.1) {
-                continue;
-            }
-            let sizes = |of: fn(&Point) -> f64| {
-                let mut v: Vec<f64> = points.iter().map(|p| of(p).abs()).chain([0.0]).collect();
-                v.sort_by(f64::total_cmp);
-                v.dedup_by(|a, b| (*a - *b).abs() < EDGE);
-                v.truncate(40);
-                v
-            };
-            for w in sizes(|p| p.0) {
-                for h in sizes(|p| p.1) {
-                    let inside: Vec<usize> = (0..points.len()).filter(|k| within(&points[*k], w, h)).collect();
-                    if inside.is_empty() || count.is_some_and(|n| n != inside.len()) || count.is_none() && inside.len() > 100 {
-                        continue;
-                    }
-                    let lone = inside.len() == 1 && count != Some(1);
-                    if lone {
-                        continue;
-                    }
-                    let cost = self.unlikely(&inside, &points, &near, (w, h), centred);
-                    let mut lands: Vec<usize> = inside.iter().map(|k| near[*k]).collect();
-                    lands.sort_unstable();
-                    if !out.iter().any(|(_, l)| *l == lands) {
-                        out.push((cost, lands));
-                    }
-                }
-            }
-        }
-        out.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
-        out
-    }
-
-    /// What speaks against pads belonging to one part: a large area, pads of many
-    /// kinds, no symmetry.
-    fn unlikely(&self, inside: &[usize], points: &[Point], near: &[usize], size: (f64, f64), centred: bool) -> f64 {
-        let land = |k: &usize| &self.field.lands[near[*k]];
-        let like = |a: &Land, b: &Land| {
-            let sorted = |l: &Land| (l.form.w.min(l.form.h), l.form.w.max(l.form.h));
-            a.hole.is_some() == b.hole.is_some() && distance(sorted(a), sorted(b)) < 0.1
-        };
-        let mut kinds: Vec<&usize> = Vec::new();
-        for k in inside {
-            if !kinds.iter().any(|o| like(land(o), land(k))) {
-                kinds.push(k);
-            }
-        }
-        // Pads come in pairs, mirrored in one of the axes.
-        let mirrored = |sx: f64, sy: f64| {
-            let alone = |k: &&usize| {
-                let p = points[**k];
-                !inside.iter().any(|o| distance(points[*o], (sx * p.0, sy * p.1)) < 0.1 && like(land(o), land(k)))
-            };
-            inside.iter().filter(alone).count() as f64 / inside.len() as f64
-        };
-        let odd = if centred { mirrored(-1.0, 1.0).min(mirrored(1.0, -1.0)).min(mirrored(-1.0, -1.0)) } else { 0.2 };
-        // The bounding box of the pads should be the rectangle, not much smaller.
-        let own = Rect::around(inside.iter().map(|k| points[*k])).unwrap_or(Rect { min: (0.0, 0.0), max: (0.0, 0.0) });
-        let spare = if centred {
-            let off = |lo: f64, hi: f64| (lo + hi).abs() / 2.0;
-            off(own.min.0, own.max.0) + off(own.min.1, own.max.1)
-        } else {
-            0.0
-        };
-        let reach = size.0.hypot(size.1);
-        reach + 20.0 * odd + 4.0 * (kinds.len() - 1) as f64 + 10.0 * spare.min(2.0)
-    }
-
     /// Pads that belong to nothing known become parts too: they are on the board and
     /// have a net.
     pub(super) fn rest(&mut self, library: &mut Library, notes: &mut Diags) {
@@ -356,6 +246,7 @@ impl Finder<'_> {
                 k += 1;
             }
         }
+        let mut places: Vec<String> = Vec::new();
         for mut lands in groups {
             lands.sort_unstable();
             let name = self.field.lands[lands[0]].label.part.clone().unwrap_or_default();
@@ -363,18 +254,37 @@ impl Finder<'_> {
                 Some(i) if !self.done(i) => i,
                 _ => {
                     self.list.push(Listed::default());
-                    self.places.push(None);
+                    self.spots.push(Spot::default());
                     self.list.len() - 1
                 }
             };
             self.own(library, i, &lands);
             let part = self.parts.last_mut().expect("just added");
             part.certain = false;
-            let (at, side, count) = (part.fit.at, part.fit.layer, lands.len());
-            let what = if count == 1 { "a pad".to_string() } else { format!("{count} pads") };
-            let text = format!("{what} at {} on the {} belong to no part on the lists", self.shown(at), crate::layers::side_name(side));
-            notes.push(Diag::note("D011", text));
+            let (at, side) = (part.fit.at, side_name(part.fit.layer));
+            let what = if lands.len() == 1 { "one".to_string() } else { lands.len().to_string() };
+            places.push(format!("{what} at {} on the {side}", self.shown(at)));
         }
+        if places.is_empty() {
+            return;
+        }
+        let more = places.len().saturating_sub(PLACES_SHOWN);
+        places.truncate(PLACES_SHOWN);
+        let tail = if more == 0 { String::new() } else { format!("; and in {more} more places") };
+        let text = format!("pads that belong to no part on the lists: {}{tail}", places.join("; "));
+        notes.push(Diag::note("D011", text).help("they are parts of the source without a value; say there what they are"));
+    }
+}
+
+/// Where a pour surrounds a pad, the opening of the mask makes it larger than it is
+/// elsewhere.
+fn trim(f: &mut Footprint, fit: &Fit, lands: &[Land]) {
+    let micron = |v: f64| (v * 1000.0).round() / 1000.0;
+    for (p, l) in f.pads.iter_mut().zip(&fit.lands) {
+        let Some(form) = l.map(|l| &lands[l].form) else { continue };
+        let across = ((form.rot - fit.rot).rem_euclid(180.0) - 90.0).abs() < 45.0;
+        let (w, h) = if across { (form.h, form.w) } else { (form.w, form.h) };
+        (p.w, p.h) = (p.w.min(micron(w)), p.h.min(micron(h)));
     }
 }
 
@@ -383,23 +293,31 @@ fn neighbours(a: &Land, b: &Land) -> bool {
     if a.label.part.is_some() || b.label.part.is_some() {
         return a.label.part == b.label.part;
     }
+    if a.hole.is_some() != b.hole.is_some() || a.hole.is_none() && a.layer != b.layer {
+        return false;
+    }
     let size = |l: &Land| (l.form.w.min(l.form.h), l.form.w.max(l.form.h));
-    let like = distance(size(a), size(b)) < 0.1;
-    if a.hole.is_some() != b.hole.is_some() || !like || a.hole.is_none() && a.layer != b.layer {
+    let d = distance(a.at, b.at);
+    // Fingers of an edge connector are not all of one length.
+    let finger = |l: &Land| l.hole.is_none() && size(l).1 > 2.0 * size(l).0;
+    let abreast = turn(a.form.rot, b.form.rot).abs() < 1.0 && (size(a).0 - size(b).0).abs() < 0.05;
+    if finger(a) && finger(b) && abreast && d < 2.0 * size(a).0 {
+        return true;
+    }
+    if distance(size(a), size(b)) >= 0.1 {
         return false;
     }
     // Rows of pins; pads of small parts; round pads by themselves are for needles.
-    let d = distance(a.at, b.at);
     if a.hole.is_some() { d < 2.8 } else { d < size(a).1.max(0.8) * 2.2 && a.form.shape != nihilo_ir::PadShape::Circle }
 }
 
-/// Two lines that mean the same thing.
-fn alike(a: &Listed, b: &Listed) -> bool {
-    let class = |l: &Listed| own::class(&l.designator);
-    if a.lcsc.is_empty() && a.mpn.is_empty() && a.value.is_empty() {
-        return false;
+/// Two lines about parts of one class that mean the same thing.
+fn alike(a: &Listed, b: &Listed, class: PartClass) -> bool {
+    if own::by_shape(class) && !a.footprint.is_empty() {
+        return a.lcsc == b.lcsc && a.mpn == b.mpn && a.footprint == b.footprint;
     }
-    a.lcsc == b.lcsc && a.mpn == b.mpn && a.value == b.value && class(a) == class(b)
+    let told = !(a.lcsc.is_empty() && a.mpn.is_empty() && a.value.is_empty());
+    told && a.lcsc == b.lcsc && a.mpn == b.mpn && a.value == b.value
 }
 
 fn add_row(rows: &mut Vec<crate::library::Row>, row: crate::library::Row) -> usize {
@@ -419,78 +337,5 @@ pub fn some<S: AsRef<str>>(names: &[S]) -> String {
     match names.len() {
         n if n > 8 => format!("{} and {} more", names[..6].join(", "), n - 6),
         _ => names.join(", "),
-    }
-}
-
-/// How many pads the name of a footprint promises: `SOIC-8`, `R_0603`, `SOT-23-5`,
-/// `PinHeader_2x05`. None where it does not say.
-fn pads_of(l: &Listed) -> Option<usize> {
-    let name = l.footprint.to_ascii_uppercase();
-    let number = |s: &str| s.chars().take_while(char::is_ascii_digit).collect::<String>().parse::<usize>().ok();
-    // 2x05, 1X4
-    let bytes = name.as_bytes();
-    for (i, _) in name.match_indices('X') {
-        let before: String = name[..i].chars().rev().take_while(char::is_ascii_digit).collect::<String>().chars().rev().collect();
-        let after = &name[i + 1..];
-        let digits = after.chars().take_while(char::is_ascii_digit).count();
-        let decimal = bytes.get(i + 1 + digits) == Some(&b'.') || name[..i - before.len()].ends_with('.');
-        if let (Ok(rows @ 1..=3), Some(n @ 1..=80)) = (before.parse::<usize>(), number(after))
-            && !decimal
-            && !name[..i - before.len()].ends_with(|c: char| c.is_ascii_alphanumeric())
-        {
-            return Some(rows * n);
-        }
-    }
-    const PACKAGES: [&str; 24] = [
-        "TSSOP-", "SOIC-", "SSOP-", "MSOP-", "VSSOP-", "HTSSOP-", "QSOP-", "LQFP-", "TQFP-", "QFP-", "PQFP-", "DIP-", "SOP-", "SO-",
-        "PDIP-", "SOJ-", "TSOP-", "PLCC-", "SOT-23-", "SOT-353-", "SOT-363-", "SC-70-", "TO-220-", "TO-92-",
-    ];
-    for p in PACKAGES {
-        if let Some(i) = name.find(p)
-            && let Some(n) = number(&name[i + p.len()..])
-        {
-            // A thermal pad has a number of its own.
-            return Some(n + usize::from(name[i + p.len()..].contains("-1EP")));
-        }
-    }
-    if name.contains("SOT-23") || name.contains("SOT23") || name.contains("SOT-323") || name.contains("SC-70") {
-        return Some(3);
-    }
-    if name.contains("SOT-223") {
-        return Some(4);
-    }
-    let class = own::class(&l.designator);
-    let sizes = crate::values::size_code(&l.footprint).is_some();
-    let two = sizes || ["SOD-", "SOD1", "DO-", "SMA", "SMB", "SMC", "MELF"].iter().any(|p| name.contains(p));
-    match class {
-        PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Diode | PartClass::Led => Some(2),
-        PartClass::TestPoint => Some(1),
-        PartClass::Transistor => Some(3),
-        _ if two => Some(2),
-        _ => None,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn names_promise_pads() {
-        let n = |designator: &str, footprint: &str| {
-            pads_of(&Listed { designator: designator.into(), footprint: footprint.into(), ..Default::default() })
-        };
-        assert_eq!(n("U1", "SOIC-8_3.9x4.9mm_P1.27mm"), Some(8));
-        assert_eq!(n("U1", "TSSOP-20_4.4x6.5mm_P0.65mm"), Some(20));
-        assert_eq!(n("U1", "HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm"), Some(17));
-        assert_eq!(n("J1", "PinHeader_2x05_P2.54mm_Vertical"), Some(10));
-        assert_eq!(n("J1", "PinHeader_1x04_P2.54mm_Vertical"), Some(4));
-        assert_eq!(n("U3", "SOT-23-5"), Some(5));
-        assert_eq!(n("Q3", "SOT-23"), Some(3));
-        assert_eq!(n("R3", "R_0603_1608Metric"), Some(2));
-        assert_eq!(n("C3", "CP_Radial_D8.0mm_P3.80mm"), Some(2));
-        assert_eq!(n("U3", "DIP-16_W7.62mm"), Some(16));
-        assert_eq!(n("J1", "USB_C_Receptacle"), None);
-        assert_eq!(n("J1", "RJ45_8.5x12mm"), None);
     }
 }

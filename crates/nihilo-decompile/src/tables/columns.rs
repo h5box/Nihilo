@@ -16,6 +16,11 @@ pub enum Column {
     Description,
     X,
     Y,
+    /// Place of the first pad.
+    FirstX,
+    FirstY,
+    /// How many pads there are.
+    Pads,
     Rotation,
     Side,
     Mirror,
@@ -117,7 +122,6 @@ const NAMES: &[(&str, Column)] = &[
     ("xcoord", X),
     ("xlocation", X),
     ("refx", X),
-    ("padx", X),
     ("midy", Y),
     ("centery", Y),
     ("centrey", Y),
@@ -129,7 +133,12 @@ const NAMES: &[(&str, Column)] = &[
     ("ycoord", Y),
     ("ylocation", Y),
     ("refy", Y),
-    ("pady", Y),
+    ("padx", FirstX),
+    ("pady", FirstY),
+    ("pad1x", FirstX),
+    ("pad1y", FirstY),
+    ("pins", Pads),
+    ("pincount", Pads),
     ("rotation", Rotation),
     ("rot", Rotation),
     ("angle", Rotation),
@@ -170,7 +179,7 @@ pub fn named(heading: &str) -> Option<(Column, usize, Option<f64>)> {
     units.iter().find_map(|(suffix, mm)| {
         let (column, rank) = find(name.strip_suffix(suffix)?)?;
         match column {
-            X | Y => Some((column, rank, Some(*mm))),
+            X | Y | FirstX | FirstY => Some((column, rank, Some(*mm))),
             Rotation => Some((column, rank, None)),
             _ => None,
         }
@@ -217,6 +226,12 @@ pub fn is_yes(cell: &str) -> bool {
 
 pub fn is_no(cell: &str) -> bool {
     matches!(cell.trim().to_ascii_lowercase().as_str(), "0" | "n" | "no" | "false" | "not fitted" | "dnp" | "dnf")
+}
+
+/// What programs write where nobody has written a value: KiCad `~`, Altium the name
+/// of the field.
+pub fn is_blank(value: &str) -> bool {
+    matches!(value.trim(), "" | "~" | "*" | "-" | "?" | "Comment" | "=Comment" | "Value" | "=Value")
 }
 
 /// Values that mean that the place stays empty.

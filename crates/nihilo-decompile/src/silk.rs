@@ -459,6 +459,11 @@ fn choose_zeros(read: &mut [Vec<Reading>]) {
     }
 }
 
+/// Whether a writing may say a text: in many hands `O` and `0` are the same.
+pub fn may_say(w: &Writing, text: &str) -> bool {
+    w.readings.len() == text.chars().count() && w.readings.iter().zip(text.chars()).all(|(r, c)| r.contains(&c))
+}
+
 /// A designator, if a writing can be one: letters are read as letters and digits as
 /// digits. `51` in a strange hand may be `S1`; in our own it is a number.
 pub fn designator(w: &Writing) -> Option<String> {

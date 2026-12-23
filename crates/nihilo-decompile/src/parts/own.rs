@@ -5,6 +5,7 @@ use crate::excellon::Hole;
 use crate::geometry::distance;
 use crate::lands::Land;
 use crate::library::{Library, Own, Row, Type};
+use crate::register::Spot;
 use crate::search::turn;
 use crate::tables::Listed;
 use crate::values;
@@ -67,25 +68,42 @@ fn tidy(rot: f64) -> f64 {
     if (whole - rot).abs() < 0.2 { whole } else { (rot * 100.0).round() / 100.0 }
 }
 
+/// Pads with holes this wide are for screws, not for wires.
+const SCREW_MM: f64 = 2.0;
+
+/// Where the numbers of pads come from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Numbers {
+    /// The files have them.
+    Told,
+    /// Counted from the pad that the list calls the first.
+    FromFirst,
+    /// Counted from the pad that the list places the part by.
+    FromAnchor,
+    /// Counted from a corner.
+    #[default]
+    FromCorner,
+}
+
 pub struct Drawing {
     pub footprint: Footprint,
-    /// The files do not number the pads.
-    pub counted: bool,
+    pub numbers: Numbers,
     /// Pads whose shape the language cannot draw.
     pub approximate: Vec<String>,
     /// Name of each number that the files give.
     pub names: BTreeMap<String, String>,
 }
 
-/// The pattern that pads and unplated holes form, seen from a frame.
-pub fn draw(name: &str, lands: &[&Land], bare: &[&Hole], holes: &[Hole], frame: &Frame) -> Drawing {
+/// The pattern that pads and unplated holes form, seen from a frame. The list may
+/// tell which pad is the first, and how.
+pub fn draw(name: &str, lands: &[&Land], bare: &[&Hole], holes: &[Hole], frame: &Frame, first: Option<(usize, Numbers)>) -> Drawing {
     let micron = |v: f64| (v * 1000.0).round() / 1000.0 + 0.0;
     let mut approximate = Vec::new();
     let mut names = BTreeMap::new();
     let points: Vec<Point> = lands.iter().map(|l| frame.local(l.at)).collect();
-    let told = lands.iter().all(|l| l.label.pin.as_ref().is_some_and(|(n, _)| !n.is_empty()));
-    let numbers =
-        if told { lands.iter().map(|l| number(&l.label.pin.as_ref().expect("told").0)).collect() } else { counted(lands, &points) };
+    let told = told(lands);
+    let source = if told.is_some() { Numbers::Told } else { first.map_or(Numbers::FromCorner, |f| f.1) };
+    let numbers = told.unwrap_or_else(|| counted(lands, &points, first.map(|f| f.0)));
     let mut pads = Vec::new();
     for ((l, p), num) in lands.iter().zip(&points).zip(&numbers) {
         // Pads lie along the frame or across it.
@@ -134,7 +152,7 @@ pub fn draw(name: &str, lands: &[&Land], bare: &[&Hole], holes: &[Hole], frame: 
         .grown(0.1);
     let courtyard = RectMm { x0: micron(r.min.0), y0: micron(r.min.1), x1: micron(r.max.0), y1: micron(r.max.1) };
     let footprint = Footprint { name: name.to_string(), pads, courtyard, ..Default::default() };
-    Drawing { footprint, counted: !told, approximate, names }
+    Drawing { footprint, numbers: source, approximate, names }
 }
 
 /// A drill as the frame sees it: round, or a slot along or across.
@@ -146,14 +164,36 @@ fn slot(h: &Hole, frame: &Frame) -> (f64, f64) {
     if dx > dy { (long, d) } else { (d, long) }
 }
 
-/// Pad numbers may hold characters that the language does not take.
-fn number(text: &str) -> String {
-    let clean: String = text.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
-    if clean.is_empty() { "M".into() } else { clean }
+/// The number that the files give a pad. Theirs may hold characters that the language
+/// does not take.
+pub fn number(l: &Land) -> Option<String> {
+    let (text, _) = l.label.pin.as_ref().filter(|(n, _)| !n.is_empty())?;
+    Some(text.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect())
+}
+
+/// The numbers that the files give, if they give any. Pads without one only hold the
+/// part: those on the same net share a name.
+fn told(lands: &[&Land]) -> Option<Vec<String>> {
+    let given: Vec<Option<String>> = lands.iter().map(|l| number(l)).collect();
+    if given.iter().all(Option::is_none) {
+        return None;
+    }
+    let mut nets: Vec<Option<usize>> = Vec::new();
+    let mut free = (1..).map(|k| format!("M{k}")).filter(|n| !given.iter().flatten().any(|g| g == n));
+    let mut names: Vec<String> = Vec::new();
+    let mut bare = |net: Option<usize>| match nets.iter().position(|n| *n == net) {
+        Some(k) => names[k].clone(),
+        None => {
+            nets.push(net);
+            names.extend(free.next());
+            names[names.len() - 1].clone()
+        }
+    };
+    Some(given.iter().zip(lands).map(|(g, l)| g.clone().unwrap_or_else(|| bare(l.net))).collect())
 }
 
 /// Counts pads as makers do: down the left side, up the right one, or along the row.
-fn counted(lands: &[&Land], points: &[Point]) -> Vec<String> {
+fn counted(lands: &[&Land], points: &[Point], first: Option<usize>) -> Vec<String> {
     let n = points.len();
     let lines = |of: fn(&Point) -> f64| {
         let mut v: Vec<f64> = points.iter().map(of).collect();
@@ -163,6 +203,9 @@ fn counted(lands: &[&Land], points: &[Point]) -> Vec<String> {
     };
     let (columns, rows) = (lines(|p| p.0), lines(|p| p.1));
     let mut order: Vec<usize> = (0..n).collect();
+    let row = rows.len() == 1 || columns.len() == 1;
+    // How many of them go around the edge.
+    let mut around = n;
     let middle = ((columns[0] + columns[columns.len() - 1]) / 2.0, (rows[0] + rows[rows.len() - 1]) / 2.0);
     let by = |order: &mut Vec<usize>, key: &dyn Fn(Point) -> (f64, f64)| {
         order.sort_by(|a, b| {
@@ -181,22 +224,38 @@ fn counted(lands: &[&Land], points: &[Point]) -> Vec<String> {
     } else {
         // Around the edge from the upper left corner, then what is inside.
         let half = ((columns[columns.len() - 1] - columns[0]) / 2.0, (rows[rows.len() - 1] - rows[0]) / 2.0);
+        let seen = |p: Point| ((p.0 - middle.0) / half.0, (p.1 - middle.1) / half.1);
+        let within = |p: Point| seen(p).0.abs().max(seen(p).1.abs()) <= 0.6;
         by(&mut order, &|p| {
-            let (x, y) = ((p.0 - middle.0) / half.0, (p.1 - middle.1) / half.1);
-            let edge = if x.abs().max(y.abs()) > 0.6 { 0.0 } else { 1.0 };
-            (edge, (y.atan2(x).to_degrees() - 135.0).rem_euclid(360.0))
+            let (x, y) = seen(p);
+            (f64::from(within(p)), (y.atan2(x).to_degrees() - 135.0).rem_euclid(360.0))
         });
+        around = points.iter().filter(|p| !within(**p)).count();
     }
     // One pad of another shape marks the beginning of a row.
     let odd = |i: &usize| lands.iter().filter(|l| l.form.shape == lands[*i].form.shape).count() == 1;
-    if n > 2 && odd(&order[n - 1]) && !odd(&order[0]) && (rows.len() == 1 || columns.len() == 1) {
-        order.reverse();
+    match first.and_then(|f| order.iter().position(|i| *i == f)) {
+        Some(k) if row && k == n - 1 => order.reverse(),
+        Some(k) if !row && k < around => order[..around].rotate_left(k),
+        None if row && n > 2 && odd(&order[n - 1]) && !odd(&order[0]) => order.reverse(),
+        _ => {}
     }
     let mut out = vec![String::new(); n];
     for (k, i) in order.into_iter().enumerate() {
         out[i] = (k + 1).to_string();
     }
     out
+}
+
+/// The pad that the list means by the first: the one that it places, or the one at
+/// the place of the part, if that is no middle.
+pub fn first(lands: &[&Land], spot: &Spot) -> Option<(usize, Numbers)> {
+    let at = |p: Point| lands.iter().position(|l| distance(l.at, p) < 0.1);
+    let told = spot.first.and_then(at).map(|k| (k, Numbers::FromFirst));
+    let r = Rect::around(lands.iter().map(|l| l.at))?.grown(-0.1);
+    let within = |p: Point| r.min.0 < p.0 && p.0 < r.max.0 && r.min.1 < p.1 && p.1 < r.max.1;
+    let anchor = || at(spot.at.filter(|p| !within(*p))?).map(|k| (k, Numbers::FromAnchor));
+    told.or_else(anchor).filter(|_| lands.len() > 1)
 }
 
 /// The class that a designator stands for.
@@ -268,14 +327,15 @@ pub fn new(library: &Library, drawing: Drawing, l: &Listed, class: PartClass, fi
         needs: Vec::new(),
         stimuli: Vec::new(),
         behavior: None,
-        through: two.then_some((0, 1)),
+        through: (two && class != PartClass::Connector).then_some((0, 1)),
         drivers: Vec::new(),
         accessories: Vec::new(),
         span: None,
         pins,
         name,
     };
-    let own = Own { path, counted: drawing.counted, approximate: drawing.approximate, listed: l.clone(), fitted, series };
+    let (numbers, approximate) = (drawing.numbers, drawing.approximate);
+    let own = Own { path, numbers, approximate, listed: l.clone(), fitted, series, doubtful: false };
     Type {
         def,
         source: Sourcing::default(),
@@ -329,7 +389,13 @@ pub fn pin_name(text: &str) -> String {
     if out.starts_with(|c: char| c.is_ascii_digit()) { format!("P{out}") } else { out }
 }
 
-/// `LM358N` as `Lm358n`, a series of resistors by its footprint.
+/// Connectors, switches and pads are the same thing if they have the same shape,
+/// whatever the list calls them.
+pub fn by_shape(class: PartClass) -> bool {
+    matches!(class, PartClass::Connector | PartClass::Switch | PartClass::TestPoint)
+}
+
+/// `LM358N` as `Lm358n`, a series of resistors and a socket by the footprint.
 fn type_name(library: &Library, l: &Listed, class: PartClass, fitted: bool, series: bool, f: &Footprint) -> String {
     let kind = match class {
         PartClass::Resistor => "Res",
@@ -341,7 +407,8 @@ fn type_name(library: &Library, l: &Listed, class: PartClass, fitted: bool, seri
         PartClass::Connector => "Connector",
         PartClass::Switch => "Switch",
         PartClass::Sounder => "Sounder",
-        PartClass::TestPoint => "Pad",
+        PartClass::TestPoint if f.pads.iter().any(|p| p.drill.is_some_and(|d| d.0 >= SCREW_MM)) => "MountingPad",
+        PartClass::TestPoint => "BarePad",
         _ => "Part",
     };
     let first = |texts: &[&str]| texts.iter().map(|t| words(t)).find(|w| !w.is_empty()).unwrap_or_default();
@@ -350,10 +417,14 @@ fn type_name(library: &Library, l: &Listed, class: PartClass, fitted: bool, seri
     } else if series {
         let size = l.footprint.split(['_', ' ']).filter(|w| w.len() > 1).take(3).collect::<Vec<_>>().join(" ");
         format!("{kind}{}", first(&[&size, &f.name]))
+    } else if by_shape(class) {
+        // What is written beside a socket is what it is for.
+        first(&[&l.mpn, &l.lcsc, &l.footprint, &l.value])
     } else {
         first(&[&l.mpn, &l.value, &l.lcsc])
     };
     let base = match base.chars().next() {
+        None if class == PartClass::TestPoint => kind.to_string(),
         None => format!("{kind}{}", f.pads.iter().filter(|p| p.kind != PadKind::Npth).count()),
         Some(c) if c.is_ascii_digit() => format!("{kind}{base}"),
         Some(_) => base,
@@ -368,10 +439,27 @@ fn type_name(library: &Library, l: &Listed, class: PartClass, fitted: bool, seri
     name
 }
 
-/// Letters and digits of a text as one word that starts with a capital.
+/// Letters and digits of a text as one word that starts with a capital: `4,7K` as
+/// `4_7k`, `Disc_D5.0mm_W2.5mm` as `DiscD5mmW2_5mm`.
 fn words(text: &str) -> String {
+    let chars: Vec<char> = text.chars().map(|c| if c == '_' { ' ' } else { c }).collect();
+    let digits = |from: usize| chars.iter().skip(from).take_while(|c| c.is_ascii_digit()).collect::<String>();
+    let mut clean = String::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let part = digits(i + 1);
+        let is_point = matches!(chars[i], ',' | '.') && !part.is_empty() && clean.ends_with(|c: char| c.is_ascii_digit());
+        if !is_point {
+            clean.push(chars[i]);
+        } else if part.contains(|c| c != '0') {
+            clean.push('_');
+        } else {
+            i += part.len();
+        }
+        i += 1;
+    }
     let mut out = String::new();
-    for w in text.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()) {
+    for w in clean.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').filter(|w| !w.is_empty()) {
         if out.len() + w.len() > 24 && !out.is_empty() {
             break;
         }
@@ -381,4 +469,25 @@ fn words(text: &str) -> String {
     }
     out.truncate(32);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_of_types() {
+        for (text, name) in [
+            ("4,7K", "4_7k"),
+            ("47k", "47k"),
+            ("C_Disc_D5.0mm_W2.5mm", "CDiscD5mmW2_5mm"),
+            ("LM358N", "Lm358n"),
+            ("MC1,5/3-G-3,81", "Mc1_53G3_81"),
+            ("v1.0.", "V1"),
+            (".5", "5"),
+            ("", ""),
+        ] {
+            assert_eq!(words(text), name, "{text}");
+        }
+    }
 }

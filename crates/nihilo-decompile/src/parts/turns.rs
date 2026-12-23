@@ -1,11 +1,11 @@
 //! Which way round a part stands whose pads look the same after a turn.
 
-use super::Finder;
+use super::{Finder, own};
 use crate::layers::side_name;
 use crate::library::Library;
 use crate::locate::Locator;
 use crate::search::{Fit, placed, turn};
-use nihilo_ir::{Diag, Diags, Layer, Pad, PartClass, SilkLine};
+use nihilo_ir::{Diag, Diags, Footprint, Layer, Pad, PartClass, SilkLine};
 
 /// How the angles of a list are to be read on one side.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -66,6 +66,10 @@ impl Finder<'_> {
             let Some(listed) = part.listed.and_then(|i| self.list[i].rot).filter(|_| part.fit.layer == side && t.own.is_none()) else {
                 continue;
             };
+            // A pad by itself has no angle.
+            if part.fit.lands.len() < 2 {
+                continue;
+            }
             seen.push((poses.iter().map(|p| p.rot).collect(), t.source.cpl.map_or(0.0, |c| c.rot_deg), listed));
         }
         let score = |c: &Convention| {
@@ -102,7 +106,7 @@ impl Finder<'_> {
             };
             let mut poses = self.poses[n].clone();
             if poses.len() == 1 {
-                if t.own.is_none() && listed.is_some() && learned && !by_list(&poses[0]) {
+                if t.own.is_none() && listed.is_some() && learned && pattern.pads.len() > 1 && !by_list(&poses[0]) {
                     let text = format!("the list turns {} by another angle than its pads show; the pads count", part.designator);
                     notes.push(Diag::note("D014", text).about(&part.designator));
                 }
@@ -114,7 +118,7 @@ impl Finder<'_> {
                 pattern.pin1_mark.is_some_and(at)
             };
             // What is certain comes first.
-            narrow(&mut poses, |f| self.numbered(library, n, f));
+            narrow(&mut poses, |f| self.numbered(pattern, f));
             narrow(&mut poses, |f| learned && by_list(f));
             narrow(&mut poses, marked);
             narrow(&mut poses, |f| self.sensible(library, part.ty, part.footprint, f));
@@ -192,11 +196,9 @@ impl Finder<'_> {
         if part.designator.is_empty() { format!("the part at {}", self.shown(part.fit.at)) } else { part.designator.clone() }
     }
 
-    /// Whether the pads have the numbers that the files give them.
-    fn numbered(&self, library: &Library, n: usize, fit: &Fit) -> bool {
-        let part = &self.parts[n];
-        let pattern = library.types[part.ty].footprint(part.footprint);
-        let same = |p: &Pad, l: usize| self.field.lands[l].label.pin.as_ref().is_some_and(|(num, _)| *num == p.num);
+    /// Whether the pads have the numbers that the files give them, if any.
+    pub(super) fn numbered(&self, pattern: &Footprint, fit: &Fit) -> bool {
+        let same = |p: &Pad, l: usize| own::number(&self.field.lands[l]).is_none_or(|n| n == p.num);
         pattern.pads.iter().zip(&fit.lands).all(|(p, l)| l.is_none_or(|l| same(p, l)))
     }
 }

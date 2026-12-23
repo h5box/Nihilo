@@ -1,5 +1,6 @@
 //! The whole way: Nihilo lays a device out and writes the files for the factory, or
-//! KiCad does so from our project for it, and the device comes back.
+//! KiCad does so from our project for it, and the device comes back. What came back
+//! can be built like any other.
 
 mod common;
 
@@ -14,40 +15,50 @@ use std::time::Instant;
 
 type Files = Vec<(String, Vec<u8>)>;
 
-fn laid_out(d: &Design, effort: u32) -> Option<Layout> {
-    let l = layout(d, &LayoutOptions { effort, ..Default::default() }).ok()?;
-    if factory_files(d, &l).is_empty() {
-        println!("nihilo-fab writes no factory files yet: nothing compared");
+fn laid_out(d: &Design) -> Option<Layout> {
+    let l = match layout(d, &LayoutOptions { effort: 1, ..Default::default() }) {
+        Ok(l) => Some(l).filter(|l| !factory_files(d, l).is_empty()),
+        Err(e) if e.0.iter().any(|d| d.message.contains("not built yet")) => None,
+        Err(e) => panic!("{}", rendered(&e)),
+    };
+    let Some(l) = l else {
+        println!("nihilo-fab makes no boards yet: nothing compared");
         return None;
-    }
+    };
     assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
     Some(l)
 }
 
-/// Reads files back and returns the source, or what differs.
-fn back(name: &str, old: &Design, l: &Layout, files: &Files) -> Result<String, String> {
+/// Reads files back and returns the device, or what differs.
+fn back(name: &str, old: &Design, l: &Layout, files: &Files) -> Result<Design, String> {
     let found = nihilo_decompile::decompile(files, &Registry::standard()).map_err(|e| rendered(&e))?;
     keep(&found, name);
     let new = compiled(&found);
-    let main = text(&found, "hw/main.nhl");
-    let told = || format!("{main}\n{}\n{}", rendered(&found.notes), new.diags.render(&new.sources));
+    let told = || format!("{}\n{}\n{}", text(&found, "hw/main.nhl"), rendered(&found.notes), new.diags.render(&new.sources));
     let design = new.design.as_ref().ok_or_else(told)?;
     match difference(old, l, design).or_else(|| missing_text(old, l, design)) {
         Some(what) => Err(format!("{what}\n{}", told())),
-        None => Ok(main),
+        None => Ok(design.clone()),
     }
+}
+
+/// Builds the device that came back, and reads the new files too.
+fn once_more(name: &str, d: &Design) -> Result<(), String> {
+    let l = laid_out(d).expect("there were files the first time");
+    back(&format!("{name}-again"), d, &l, &factory_files(d, &l)).map(drop)
 }
 
 #[test]
 fn the_sentinel() {
     let old = sentinel();
-    let Some(l) = laid_out(&old, 1) else { return };
-    back("sentinel", &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{e}"));
+    let Some(l) = laid_out(&old) else { return };
+    let new = back("sentinel", &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{e}"));
+    once_more("sentinel", &new).unwrap_or_else(|e| panic!("{e}"));
 }
 
 /// Plots of KiCad, from the project that Nihilo writes for it. Its lists have no
 /// part numbers, so ours go with them.
-fn through_kicad(name: &str, old: &Design, l: &Layout, setting: usize) -> Option<Result<String, String>> {
+fn through_kicad(name: &str, old: &Design, l: &Layout, setting: usize) -> Option<Result<Design, String>> {
     let project = kicad_project(old, l);
     let dir = scratch(&format!("project-{name}-{}", SETTINGS[setting].0));
     for (file, data) in &project {
@@ -62,7 +73,7 @@ fn through_kicad(name: &str, old: &Design, l: &Layout, setting: usize) -> Option
 #[test]
 fn the_sentinel_through_kicad() {
     let old = sentinel();
-    let Some(l) = laid_out(&old, 1) else { return };
+    let Some(l) = laid_out(&old) else { return };
     match through_kicad("sentinel", &old, &l, 0) {
         None => println!("KiCad is not installed: nothing compared"),
         Some(result) => drop(result.unwrap_or_else(|e| panic!("{e}"))),
@@ -79,22 +90,27 @@ fn many_devices() {
     let mut failed = 0;
     for seed in from.parse::<u64>().unwrap()..to.parse().unwrap() {
         let old = design(&source(seed));
-        let Some(l) = laid_out(&old, 1) else { return };
+        let Some(l) = laid_out(&old) else { return };
         let mut line = format!("device {seed}: {} parts, {} nets;", l.placements.len(), old.nets.len());
+        let mut tell = |of: &str, result: Result<(), String>| {
+            line += &format!(" {of} {};", if result.is_ok() { "same" } else { "DIFFER" });
+            if let Err(e) = result {
+                failed += 1;
+                println!("--- device {seed}, {of}\n{e}\n---");
+            }
+        };
         let start = Instant::now();
         let own = back(&seed.to_string(), &old, &l, &factory_files(&old, &l));
-        line += &format!(" own files {} {:.0?};", if own.is_ok() { "same" } else { "DIFFER" }, start.elapsed());
-        let mut results = vec![own];
+        let took = start.elapsed();
+        if let Ok(new) = &own {
+            tell("those of the new board", once_more(&seed.to_string(), new));
+        }
+        tell("own files", own.map(drop));
         let setting = seed as usize % SETTINGS.len();
         if let Some(r) = through_kicad(&seed.to_string(), &old, &l, setting) {
-            line += &format!(" KiCad's ({}) {}", SETTINGS[setting].0, if r.is_ok() { "same" } else { "DIFFER" });
-            results.push(r);
+            tell(&format!("KiCad's, {},", SETTINGS[setting].0), r.map(drop));
         }
-        for e in results.into_iter().filter_map(Result::err) {
-            failed += 1;
-            println!("--- device {seed}\n{e}\n---");
-        }
-        println!("{line}");
+        println!("{line} read in {took:.0?}");
     }
     assert_eq!(failed, 0, "{failed} sets of files came back different");
 }

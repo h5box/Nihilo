@@ -1,6 +1,7 @@
 //! Packages of the project's own, for parts that the registry does not know.
 
 use crate::library::{Own, Type};
+use crate::parts::own::Numbers;
 use crate::source::mm;
 use crate::tables::Listed;
 use nihilo_ir::{Footprint, PadKind, PadShape, PartClass};
@@ -102,12 +103,15 @@ fn text(t: &Type, own: &Own) -> String {
 
 fn brief(t: &Type, own: &Own) -> String {
     let l = &own.listed;
-    let what = [&l.value, &l.mpn, &l.lcsc].into_iter().find(|s| !s.is_empty());
+    let what = [&l.value, &l.mpn, &l.lcsc, &l.footprint].into_iter().find(|s| !s.is_empty());
     match (own.fitted, own.series, what) {
         (false, ..) => "A place for a part that was not fitted".into(),
         (_, true, _) => format!("{} of the old board, footprint {}", class_word(t.def.class), plain(&l.footprint)),
         (_, _, Some(w)) => format!("{} of the old board", plain(w)),
-        _ => format!("Part with {} pads that is on no list", t.footprint(0).pads.iter().filter(|p| p.kind != PadKind::Npth).count()),
+        _ => match t.footprint(0).pads.iter().filter(|p| p.kind != PadKind::Npth).count() {
+            1 => "A pad that no list explains".into(),
+            n => format!("Something with {n} pads that no list explains"),
+        },
     }
 }
 
@@ -118,10 +122,19 @@ fn comment(out: &mut String, t: &Type, own: &Own) {
     if !told.is_empty() {
         let _ = writeln!(out, "// The lists say: {told}.");
     }
-    if own.counted && t.def.pins.len() > 2 {
-        out.push_str(
-            "// The files do not number the pads; they are counted here, counter-clockwise from\n// the upper left or along the row.\n",
-        );
+    let counted = match own.numbers {
+        Numbers::Told => None,
+        Numbers::FromFirst => Some("the list tells which is the first, and the others are\n// counted counter-clockwise or along the row"),
+        Numbers::FromAnchor => {
+            Some("the list places the part by one of them, which is\n// taken for the first, and the others are counted from there")
+        }
+        Numbers::FromCorner => Some("they are counted here, counter-clockwise from\n// the upper left or along the row"),
+    };
+    if let Some(how) = counted.filter(|_| t.def.pins.len() > 2) {
+        let _ = writeln!(out, "// The files do not number the pads; {how}.");
+    }
+    if own.doubtful {
+        out.push_str("// QUESTION: are these all of its pads, and no others? The files do not say which ones\n// belong together; compare with the old board.\n");
     }
     if !own.approximate.is_empty() {
         let _ = writeln!(

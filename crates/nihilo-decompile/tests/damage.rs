@@ -86,7 +86,7 @@ fn a_missing_file() {
         let mut left = all.clone();
         left.remove(i);
         match read(&left) {
-            Err(e) => assert!(codes(&e).iter().any(|c| ["D001", "D004", "D007"].contains(c)), "{name}: {e:?}"),
+            Err(e) => assert!(codes(&e).iter().any(|c| ["D001", "D004", "D007", "D021"].contains(c)), "{name}: {e:?}"),
             Ok(found) => {
                 let same = changed(&old, &layout, &found);
                 let told = codes(&found.notes).iter().any(|c| ["D004", "D010", "D011", "D012", "D014", "D016"].contains(c));
@@ -138,6 +138,19 @@ fn swapped_files() {
 }
 
 #[test]
+fn copper_without_pads() {
+    let (old, layout) = board(1);
+    let mut closed = files(&old, &layout, &UNMARKED);
+    for (name, data) in &mut closed {
+        if name.ends_with("GTS") || name.ends_with("GBS") {
+            *data = b"%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.1*%\nM02*\n".to_vec();
+        }
+    }
+    let refused = read(&closed).unwrap_err();
+    assert!(codes(&refused).contains(&"D021"), "{refused:?}");
+}
+
+#[test]
 fn lists_of_another_board() {
     let (old, layout) = board(1);
     let (other, there) = board(2);
@@ -148,6 +161,20 @@ fn lists_of_another_board() {
     let found = read(&mixed).unwrap();
     assert!(codes(&found.notes).contains(&"D015"), "{:?}", found.notes);
     assert!(!codes(&found.notes).contains(&"D018"), "{:?}", found.notes);
+}
+
+#[test]
+fn a_list_with_more_than_the_board() {
+    let (old, layout) = board(1);
+    let mut all = files(&old, &layout, &PLAIN);
+    let bom = all.iter_mut().find(|(n, _)| n.ends_with("bom.csv")).unwrap();
+    bom.1.extend_from_slice(b"Socket,R1-1,,\nScrew,,,\nRelay,K7,,C99999999\n");
+    let found = read(&all).unwrap();
+    assert_eq!(changed(&old, &layout, &found), None);
+    let told: Vec<&str> = found.notes.0.iter().filter(|d| d.code == "D010").map(|d| d.message.as_str()).collect();
+    assert_eq!(told.len(), 2, "{told:?}");
+    assert!(told.iter().any(|m| m.starts_with("K7 (Relay) is on the list, but")), "{told:?}");
+    assert!(told.iter().any(|m| m.starts_with("R1-1 (Socket) goes with R1")), "{told:?}");
 }
 
 #[test]

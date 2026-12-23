@@ -1,6 +1,7 @@
 //! What the registry knows, arranged by what a finished board shows: land patterns
 //! and order numbers.
 
+use crate::parts::own::Numbers;
 use crate::tables::Listed;
 use crate::values;
 use nihilo_ir::{Diags, Footprint, PartClass, PartDef, Sourcing};
@@ -36,8 +37,7 @@ pub struct Type {
 pub struct Own {
     /// Directory below `packages/`.
     pub path: String,
-    /// The files do not number the pads.
-    pub counted: bool,
+    pub numbers: Numbers,
     /// Pads whose shape the language cannot draw.
     pub approximate: Vec<String>,
     /// What the lists say about the first part of this type.
@@ -45,6 +45,8 @@ pub struct Own {
     pub fitted: bool,
     /// One type for all values.
     pub series: bool,
+    /// Something speaks against the pads being all its own, and all there are.
+    pub doubtful: bool,
 }
 
 /// A line of a catalog.

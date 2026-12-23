@@ -1,8 +1,12 @@
 //! Which part stands on which pads.
 
+mod around;
 mod claims;
+mod guess;
 mod labels;
 pub mod own;
+mod promise;
+mod set;
 mod turns;
 
 pub use claims::some;
@@ -10,7 +14,8 @@ pub use claims::some;
 use crate::board::Board;
 use crate::geometry::distance;
 use crate::library::{Candidate, Library};
-use crate::search::{ALIKE, Field, Fit, SAME, Slack, placed};
+use crate::register::Spot;
+use crate::search::{ALIKE, Field, Fit, SAME, Slack, Where, placed};
 use crate::silk::Writing;
 use crate::tables::{Listed, Lists};
 use nihilo_geom::Point;
@@ -54,7 +59,8 @@ struct Finder<'a> {
     board: &'a Board,
     field: Field<'a>,
     list: Vec<Listed>,
-    places: Vec<Option<Point>>,
+    /// Where the lists have their parts.
+    spots: Vec<Spot>,
     /// The part that every pad belongs to.
     owner: Vec<Option<usize>>,
     hole_used: Vec<bool>,
@@ -67,7 +73,7 @@ struct Finder<'a> {
 
 pub fn find(board: &Board, lists: Lists, writings: &[Writing], library: &mut Library, notes: &mut Diags) -> Found {
     let field = Field::new(&board.lands.pads, &board.holes);
-    let places = crate::register::register(&lists.parts, &field, board.outline.min, notes);
+    let spots = crate::register::register(&lists.parts, &field, board.outline.min, notes);
     let mut finder = Finder {
         board,
         owner: vec![None; field.lands.len()],
@@ -75,7 +81,7 @@ pub fn find(board: &Board, lists: Lists, writings: &[Writing], library: &mut Lib
         named: BTreeMap::new(),
         field,
         list: lists.parts,
-        places,
+        spots,
         parts: Vec::new(),
         poses: Vec::new(),
     };
@@ -88,7 +94,7 @@ pub fn find(board: &Board, lists: Lists, writings: &[Writing], library: &mut Lib
     finder.turn(library, notes);
     finder.label(library, writings);
     finder.unlisted(library, notes);
-    finder.missing(notes);
+    finder.missing(library, notes);
     Found { parts: finder.parts, list: finder.list }
 }
 
@@ -113,7 +119,7 @@ impl Finder<'_> {
             .filter(|n| !listed.contains(n.as_str()))
             .map(|n| Listed { designator: n.clone(), ..Default::default() })
             .collect();
-        self.places.resize(self.list.len() + new.len(), None);
+        self.spots.resize(self.list.len() + new.len(), Spot::default());
         self.list.extend(new);
         self.list.iter_mut().for_each(|l| l.designator = l.designator.trim().to_string());
     }
@@ -146,7 +152,7 @@ impl Finder<'_> {
     /// Puts a listed part onto its pads; false if none fit.
     fn settle(&mut self, library: &Library, i: usize, certain: bool, options: &Options) -> bool {
         let own = self.named.get(&self.list[i].designator);
-        let place = self.places[i];
+        let place = self.spots[i].at;
         if own.is_none() && place.is_none() {
             return false;
         }
@@ -156,7 +162,7 @@ impl Finder<'_> {
             for (ty, footprint) in options.keys() {
                 let pattern = library.types[*ty].footprint(*footprint);
                 let reach = pattern.pads.iter().map(|p| p.x.hypot(p.y)).fold(0.0, f64::max) + 5.0;
-                let around = if own.is_some() { None } else { place.map(|p| (p, reach)) };
+                let around = place.filter(|_| own.is_none()).map_or(Where::Anywhere, |p| Where::Near(p, reach));
                 let fits = self.field.fits(pattern, slack, around, &free);
                 for fit in &fits {
                     let off = place.map_or(0.0, |p| self.off(library, *ty, *footprint, fit, p));
@@ -198,7 +204,11 @@ impl Finder<'_> {
     /// The same part may be drawn differently; without its number the sizes have to
     /// agree better.
     fn slack(&self, i: usize, certain: bool) -> Slack {
-        if certain || crate::values::size_code(&self.list[i].footprint).is_some() { ALIKE } else { Slack { place: 0.1, shape: 0.2 } }
+        if certain || crate::values::size_code(&self.list[i].footprint).is_some() {
+            ALIKE
+        } else {
+            Slack { place: 0.1, shape: 0.2, round: false }
+        }
     }
 
     /// Distance between a place on the list and the point of the part it may mean.
@@ -231,7 +241,7 @@ impl Finder<'_> {
 
     fn misfit(&self, library: &Library, i: usize, options: &Options, notes: &mut Diags) {
         let l = &self.list[i];
-        if !self.named.contains_key(&l.designator) && self.places[i].is_none() {
+        if !self.named.contains_key(&l.designator) && self.spots[i].at.is_none() {
             return;
         }
         let Some((ty, _)) = options.keys().next() else { return };
@@ -261,7 +271,7 @@ impl Finder<'_> {
                 let pattern = library.types[*ty].footprint(*footprint);
                 let free = |l: usize| self.owner[l].is_none();
                 let mut by_ground: BTreeMap<Vec<usize>, Vec<Fit>> = BTreeMap::new();
-                for fit in self.field.fits(pattern, SAME, None, &free) {
+                for fit in self.field.fits(pattern, SAME, Where::Anywhere, &free) {
                     if self.believable(library, *ty, *footprint, &fit) {
                         by_ground.entry(fit.ground()).or_default().push(fit);
                     }
@@ -294,7 +304,7 @@ impl Finder<'_> {
         }
         let Some((ty, footprint, poses)) = types.into_iter().next() else { return };
         let designator = label.unwrap_or_default();
-        let by_pads = listed.is_none_or(|i| self.places[i].is_none() && self.list[i].value.is_empty());
+        let by_pads = listed.is_none_or(|i| self.spots[i].at.is_none() && self.list[i].value.is_empty());
         self.add(
             Part {
                 designator,
@@ -370,24 +380,39 @@ impl Finder<'_> {
     }
 
     /// Listed parts that stand nowhere.
-    fn missing(&self, notes: &mut Diags) {
+    fn missing(&self, library: &Library, notes: &mut Diags) {
         for (i, l) in self.list.iter().enumerate() {
             if self.done(i) || l.absent {
                 continue;
             }
             // Screws and marks are on some lists too.
-            let on_hole = self.places[i].is_some_and(|p| self.board.holes.iter().any(|h| distance(h.from, p) < 0.5));
+            let on_hole = self.spots[i].at.is_some_and(|p| self.board.holes.iter().any(|h| distance(h.from, p) < 0.5));
             if on_hole {
                 continue;
             }
             let what = if l.value.is_empty() { String::new() } else { format!(" ({})", l.value) };
-            let text = match self.places[i] {
+            if let Some(owner) = self.goes_with(&l.designator) {
+                // The registry knows what else has to be bought for its own parts.
+                if library.types[owner.ty].def.accessories.is_empty() {
+                    let text =
+                        format!("{}{what} goes with {} and has no pads of its own; the source lacks it", l.designator, owner.designator);
+                    notes.push(Diag::note("D010", text).about(&l.designator));
+                }
+                continue;
+            }
+            let text = match self.spots[i].at {
                 Some(p) => format!("{}{what} is on the list, but at {} there are no pads left for it", l.designator, self.shown(p)),
                 None => format!("{}{what} is on the list, but nothing says where it stands", l.designator),
             };
             let help = "a placement list or files with X2 attributes would tell; until then the part is missing from the source";
             notes.push(Diag::warning("D010", text).about(&l.designator).help(help));
         }
+    }
+
+    /// The part that a line such as `U3-1` belongs to: its pin header, or its socket.
+    fn goes_with(&self, designator: &str) -> Option<&Part> {
+        let (owner, _) = designator.rsplit_once('-').filter(|(_, n)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))?;
+        self.parts.iter().find(|p| p.designator == owner)
     }
 
     /// A point as the new board counts, from its lower left corner.

@@ -408,10 +408,12 @@ its wires. Two layers only: a board with more is refused, because its nets would
 
 Whatever is not known is marked in the new source: `ASSUMED` where something was taken for
 granted, `QUESTION` where the user has to answer. Parts that the registry does not have get
-a package below `packages/` with their pads and what the lists say. The result is compiled
-and compared with the copper before it is returned, so `notes` tells if the two differ.
-Texts end up in the source only if their letters are drawn with a pen. Firmware is taken
-along as a finished image (`firmware = ["fw/firmware.bin"]`), and pins of the
+a package below `packages/` with their pads and what the lists say. Which pads are theirs
+the X2 attributes tell; without these it is the group of pads around the listed place that
+looks most like one part and is found around all parts with the same footprint. The result
+is compiled and compared with the copper before it is returned, so `notes` tells if the two
+differ. Texts end up in the source only if their letters are drawn with a pen. Firmware is
+taken along as a finished image (`firmware = ["fw/firmware.bin"]`), and pins of the
 microcontroller are wired by name.
 
 ## Numbers to beat

@@ -94,8 +94,8 @@ fn headings(cells: &[String]) -> Option<Headings> {
         columns.push(column.filter(|c| !columns.contains(&Some(*c))));
     }
     let known = columns.iter().flatten().count();
-    let says_something =
-        columns.iter().flatten().any(|c| !matches!(c, Column::Designator | Column::Comment | Column::Description | Column::Maker));
+    let of_little_use = [Column::Designator, Column::Comment, Column::Description, Column::Maker, Column::Pads];
+    let says_something = columns.iter().flatten().any(|c| !of_little_use.contains(c));
     let units = found.iter().map(|f| f.as_ref().and_then(|(.., unit)| *unit)).collect();
     (columns.contains(&Some(Column::Designator))
         && known >= 2

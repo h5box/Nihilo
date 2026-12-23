@@ -2,7 +2,7 @@
 
 use super::layout::real;
 use nihilo_decompile::Recovered;
-use nihilo_ir::{Design, Diags, Layer, Layout, PlacementHint, TextPlace};
+use nihilo_ir::{Design, Diags, Layer, Layout, PadKind, Placement, PlacementHint, TextPlace};
 use nihilo_lang::{Compiled, Package, Project, compile};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -52,6 +52,36 @@ pub fn place(design: &Design, part: usize) -> Option<(f64, f64, f64, Layer)> {
         PlacementHint::At { x_mm, y_mm, rot_deg } => Some((*x_mm, *y_mm, *rot_deg, layer)),
         _ => None,
     })
+}
+
+/// A pad of a compiled device: its middle, the sides that it is on, its net.
+pub struct PadThere {
+    pub part: usize,
+    pub name: String,
+    pub at: (f64, f64),
+    pub sides: [bool; 2],
+    pub net: Option<usize>,
+}
+
+/// Where all pads end up on a board that is made from the source.
+pub fn pads(design: &Design) -> Vec<PadThere> {
+    let mut out = Vec::new();
+    for (i, part) in design.parts.iter().enumerate() {
+        let Some((x_mm, y_mm, rot_deg, layer)) = place(design, i) else { continue };
+        let at = Placement { part: i, x_mm, y_mm, rot_deg, layer };
+        for pad in design.footprint(i).pads.iter().filter(|p| p.kind != PadKind::Npth) {
+            let r = nihilo_geom::place::pad(&at, pad).bounds();
+            let pin = design.def(i).pins.iter().position(|p| p.pads.contains(&pad.num));
+            out.push(PadThere {
+                part: i,
+                name: format!("{}.{}", part.path, pad.num),
+                at: ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0),
+                sides: if pad.kind == PadKind::Tht { [true; 2] } else { [layer == Layer::Top, layer == Layer::Bottom] },
+                net: pin.and_then(|p| part.pins[p]),
+            });
+        }
+    }
+    out
 }
 
 /// The first thing in which two devices differ: parts by type, value, product,

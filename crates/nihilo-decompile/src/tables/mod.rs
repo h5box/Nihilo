@@ -23,6 +23,10 @@ pub struct Listed {
     /// As written, in units of `unit` millimetres if the list names one.
     pub at: Option<(f64, f64)>,
     pub unit: Option<f64>,
+    /// Place of pad 1, in the same unit.
+    pub first: Option<(f64, f64)>,
+    /// How many pads it has.
+    pub pads: Option<usize>,
     pub rot: Option<f64>,
     pub side: Option<Layer>,
     /// The bill of materials says that it is not fitted.
@@ -133,7 +137,9 @@ fn rows(grid: &Grid, file: &str) -> Vec<Listed> {
     for cells in &grid.rows {
         let get = |c: Column| grid.find(c).and_then(|i| cells.get(i)).map_or("", |c| c.trim());
         let number = |c: Column| columns::length(get(c), grid.unit_of(c));
-        let (x, y) = (number(Column::X), number(Column::Y));
+        let place = |x: Column, y: Column| number(x).zip(number(y)).filter(|(x, y)| x.1 == y.1).map(|(x, y)| ((x.0, y.0), x.1));
+        let first = place(Column::FirstX, Column::FirstY);
+        let at = place(Column::X, Column::Y).or(first);
         let rot = get(Column::Rotation);
         let mirrored = rot.starts_with(['M', 'm']) || columns::is_yes(get(Column::Mirror));
         let side = columns::side(get(Column::Side)).or(side_of_file);
@@ -146,8 +152,10 @@ fn rows(grid: &Grid, file: &str) -> Vec<Listed> {
             mpn: get(Column::Mpn).to_string(),
             maker: get(Column::Maker).to_string(),
             description: get(Column::Description).to_string(),
-            at: x.zip(y).map(|(x, y)| (x.0, y.0)),
-            unit: x.and_then(|x| x.1),
+            at: at.map(|a| a.0),
+            unit: at.and_then(|a| a.1),
+            first: first.filter(|f| at.is_some_and(|a| a.1 == f.1)).map(|f| f.0),
+            pads: get(Column::Pads).parse().ok().filter(|n| *n > 0),
             rot: columns::decimal(rot.trim_start_matches(['M', 'R', 'm', 'r']).trim_end_matches(['°', 'd', 'e', 'g', ' '])),
             side: if mirrored { Some(Layer::Bottom) } else { side },
             absent: columns::is_yes(get(Column::Absent))
@@ -163,7 +171,7 @@ fn rows(grid: &Grid, file: &str) -> Vec<Listed> {
 }
 
 fn first_of(texts: [&str; 2]) -> String {
-    texts.into_iter().find(|t| !t.is_empty()).unwrap_or_default().to_string()
+    texts.into_iter().find(|t| !columns::is_blank(t)).unwrap_or_default().to_string()
 }
 
 /// `C14663`
@@ -286,6 +294,7 @@ mod tests {
         let l = lists(&[("Pick_Place.txt", old)]).0;
         assert_eq!(place(&l.parts[1]), (73.025, 53.467, 90.0, Some(Layer::Bottom)));
         assert_eq!((l.parts[1].value.as_str(), l.parts[0].value.as_str()), ("1K 1%", ""));
+        assert_eq!(l.parts[1].first, Some((2874.992, 2067.008)));
         let bom = "Comment;Description;Designator;Footprint;LibRef;Quantity;Manufacturer 1;Manufacturer Part Number 1;Supplier Part Number 1\n\
             10k;Resistor;\"R1; R2\";RESC1608;Res;2;Yageo;RC0603FR-0710KL;C98220\n";
         let l = lists(&[("bom.csv", bom)]).0;
@@ -294,7 +303,7 @@ mod tests {
 
     #[test]
     fn easyeda() {
-        let pick = "Designator\tFootprint\tMid X\tMid Y\tRef X\tRef Y\tPad X\tPad Y\tLayer\tRotation\tComment\nC1\tC0603\t12.7mm\t-10.16mm\t12.7mm\t-10.16mm\t11.95mm\t-10.16mm\tT\t0\t100nF\n";
+        let pick = "Designator\tFootprint\tMid X\tMid Y\tRef X\tRef Y\tPad X\tPad Y\tPins\tLayer\tRotation\tComment\nC1\tC0603\t12.7mm\t-10.16mm\t12.7mm\t-10.16mm\t11.95mm\t-10.16mm\t2\tT\t0\t100nF\n";
         let mut utf16 = vec![0xff, 0xfe];
         utf16.extend(pick.encode_utf16().flat_map(u16::to_le_bytes));
         let bom = "ID\tName\tDesignator\tFootprint\tQuantity\tManufacturer Part\tManufacturer\tSupplier\tSupplier Part\n1\t100nF\tC1\tC0603\t1\tCC0603KRX7R9BB104\tYAGEO\tLCSC\tC14663\n";
@@ -303,6 +312,7 @@ mod tests {
         assert_eq!(l.parts.len(), 1);
         assert_eq!(place(&l.parts[0]), (12.7, -10.16, 0.0, Some(Layer::Top)));
         let p = &l.parts[0];
+        assert_eq!((p.first, p.pads), (Some((11.95, -10.16)), Some(2)));
         assert_eq!(
             (p.lcsc.as_str(), p.mpn.as_str(), p.maker.as_str(), p.value.as_str()),
             ("C14663", "CC0603KRX7R9BB104", "YAGEO", "100nF")

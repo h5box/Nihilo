@@ -3,22 +3,27 @@
 mod common;
 
 use common::compare::{compiled, keep, rendered};
-use common::kicad::{SETTINGS, demo, demos, differences, pad_differences, plot, truth};
+use common::kicad::{SETTINGS, compared, demo, demos, differences, pad_differences, plot, truth};
 use nihilo_decompile::{Board, Recovered, decompile};
 use nihilo_ir::Severity;
 use nihilo_lang::Registry;
 use serde_json::Value;
-use std::collections::BTreeSet;
 use std::time::Instant;
 
-fn check(name: &str, setting: usize) {
-    let Some((board, truth, files)) = demo(name).and_then(|b| Some((truth(&b)?, plot(&b, setting)?)).map(|(t, f)| (b, t, f))) else {
+/// What KiCad knows of a sample, and the files that it plots.
+fn sample(name: &str, setting: usize) -> Option<(Value, Vec<(String, Vec<u8>)>)> {
+    let found = demo(name).and_then(|b| Some((truth(&b)?, plot(&b, setting)?)));
+    if found.is_none() {
         println!("KiCad or its samples are not installed: nothing compared");
-        return;
-    };
-    let (found, notes) = Board::read(&files).unwrap_or_else(|e| panic!("{}: {}", board.display(), e.render(&Default::default())));
+    }
+    found
+}
+
+fn check(name: &str, setting: usize) {
+    let Some((truth, files)) = sample(name, setting) else { return };
+    let (found, notes) = Board::read(&files).unwrap_or_else(|e| panic!("{name}: {}", rendered(&e)));
     let wrong = differences(&found, &truth);
-    assert!(wrong.is_empty(), "{name}, {}: {}\n{}", SETTINGS[setting].0, wrong.join("\n"), notes.render(&Default::default()));
+    assert!(wrong.is_empty(), "{name}, {}: {}\n{}", SETTINGS[setting].0, wrong.join("\n"), rendered(&notes));
 }
 
 #[test]
@@ -29,6 +34,16 @@ fn nets_of_a_board_with_pours() {
 #[test]
 fn nets_of_a_board_in_inches() {
     check("pic_programmer", 1);
+}
+
+/// The files do not say which pads belong together, only where the parts are.
+#[test]
+fn parts_of_a_board_without_names() {
+    let Some((truth, files)) = sample("ecc83-pp", 1) else { return };
+    let found = decompile(&files, &Registry::standard()).unwrap_or_else(|e| panic!("{}", rendered(&e)));
+    assert_eq!(faults(&found, &truth, false), Vec::<String>::new());
+    let parts = compared(&compiled(&found).design.expect("no faults"), &truth);
+    assert_eq!(parts.divided, Vec::<String>::new());
 }
 
 #[test]
@@ -68,19 +83,24 @@ fn nets_of_all_samples_in_all_settings() {
     assert_eq!(failed, 0);
 }
 
-/// What is wrong with a project made from a sample: it has to compile, say what the
-/// copper says, and have as many parts as the board.
-fn faults(found: &Recovered, truth: &Value) -> Vec<String> {
+/// What is wrong with a project made from a sample: it has to compile and say what the
+/// copper says. If the files name the parts and the pads, so does the source.
+fn faults(found: &Recovered, truth: &Value, named: bool) -> Vec<String> {
     let new = compiled(found);
     let mut out: Vec<String> =
         new.diags.0.iter().filter(|d| d.severity == Severity::Error).map(|d| format!("{} {} {:?}", d.code, d.message, d.span)).collect();
     out.extend(found.notes.0.iter().filter(|d| d.code == "D018" || d.is_error()).map(|d| format!("{} {}", d.code, d.message)));
     let Some(design) = new.design else { return out };
-    let refs: BTreeSet<&str> =
-        truth["pads"].as_array().unwrap().iter().filter(|p| p["plated"] != false).filter_map(|p| p["ref"].as_str()).collect();
-    let real = common::layout::real(&design).iter().filter(|p| design.parts[**p].inferred.is_none()).count();
-    if real != refs.len() {
-        out.push(format!("{} parts instead of {}", real, refs.len()));
+    let now = compared(&design, truth);
+    out.extend(now.wrong);
+    if named {
+        out.extend(now.renamed);
+        out.extend(now.divided.iter().cloned());
+    }
+    let all = now.whole + now.divided.len();
+    println!("    {} of {all} parts have the pads they had, {} became two; {} pads are elsewhere", now.whole, now.two_sided, now.gone);
+    for d in now.divided.iter().take(12) {
+        println!("        {d}");
     }
     out
 }
@@ -101,9 +121,21 @@ fn projects_of_all_samples_in_all_settings() {
         for (i, setting) in SETTINGS.iter().enumerate() {
             let files = plot(&board, i).expect("KiCad is installed");
             let start = Instant::now();
-            let found = decompile(&files, &Registry::standard()).unwrap_or_else(|e| panic!("{name}: {}", rendered(&e)));
+            let found = decompile(&files, &Registry::standard());
             let took = start.elapsed().as_millis();
-            let wrong = faults(&found, &truth);
+            let found = match found {
+                Ok(f) => f,
+                Err(e) => {
+                    // Copper alone, unless the files name what the mask covers.
+                    let covered = truth["pads"].as_array().unwrap().iter().all(|p| p["open"] == false);
+                    let right = covered && e.0.iter().any(|d| d.code == "D021");
+                    failed += usize::from(!right);
+                    println!("{name} {}: {took} ms, {} {}", setting.0, if right { "rightly refused:" } else { "REFUSED" }, rendered(&e));
+                    continue;
+                }
+            };
+            let named = files.iter().any(|(_, data)| data.windows(5).any(|w| w == b"TO.P,"));
+            let wrong = faults(&found, &truth, named);
             failed += usize::from(!wrong.is_empty());
             println!(
                 "{name} {}: {took} ms, {}",

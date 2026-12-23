@@ -92,8 +92,9 @@ def main():
             layers = [p.IsOnLayer(pcbnew.F_Cu), p.IsOnLayer(pcbnew.B_Cu)]
             drill = p.GetDrillSize()
             plated = p.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH
+            bare = p.IsOnLayer(pcbnew.F_Mask) or p.IsOnLayer(pcbnew.B_Mask)
             items.append(p.m_Uuid.AsString())
-            pads.append({"ref": f.GetReference(), "num": p.GetNumber(), "net": p.GetNetname(), "at": mm(p.ShapePos()), "hole": mm(p.GetPosition()), "layers": layers, "drill": [pcbnew.ToMM(drill.x), pcbnew.ToMM(drill.y)], "plated": plated, "size": [pcbnew.ToMM(p.GetSize().x), pcbnew.ToMM(p.GetSize().y)]})
+            pads.append({"ref": f.GetReference(), "num": p.GetNumber(), "net": p.GetNetname(), "at": mm(p.ShapePos()), "hole": mm(p.GetPosition()), "layers": layers, "drill": [pcbnew.ToMM(drill.x), pcbnew.ToMM(drill.y)], "plated": plated, "open": bare, "size": [pcbnew.ToMM(p.GetSize().x), pcbnew.ToMM(p.GetSize().y)]})
     group = joined(board, connected)
     for p, i in zip(pads, items):
         p["group"] = group(i)

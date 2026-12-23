@@ -12,12 +12,17 @@ use nihilo_ir::{Footprint, Layer, Pad, PadKind, Placement, sin_cos_deg};
 pub struct Slack {
     pub place: f64,
     pub shape: f64,
+    /// A square pad may be round instead, whatever its size.
+    pub round: bool,
 }
 
 /// The same drawing, but for rounded numbers.
-pub const SAME: Slack = Slack { place: 0.03, shape: 0.04 };
+pub const SAME: Slack = Slack { place: 0.03, shape: 0.04, round: false };
 /// The same part, drawn by someone else.
-pub const ALIKE: Slack = Slack { place: 0.25, shape: 0.35 };
+pub const ALIKE: Slack = Slack { place: 0.25, shape: 0.35, round: false };
+/// Pads of the same footprint: in a pour the mask makes them, elsewhere the copper,
+/// which is smaller, and the first pin or the ground has corners on some.
+pub const REDRAWN: Slack = Slack { place: 0.06, shape: 0.25, round: true };
 
 /// A pattern lying on pads.
 #[derive(Clone, Debug, PartialEq)]
@@ -55,6 +60,16 @@ impl Fit {
     }
 }
 
+/// Where to look for a pattern.
+#[derive(Clone, Copy, Debug)]
+pub enum Where {
+    Anywhere,
+    /// Its outermost pad is no further from a point than this along either axis.
+    Near(Point, f64),
+    /// Its origin is at a point, give or take.
+    At(Point, f64),
+}
+
 /// Pads and holes, ready to be searched.
 pub struct Field<'a> {
     pub lands: &'a [Land],
@@ -81,17 +96,22 @@ impl<'a> Field<'a> {
         self.grid.near(&Rect { min: p, max: p }.grown(reach))
     }
 
-    /// Every way the pattern lies on pads that `free` allows. `around` limits the
-    /// search to the neighbourhood of a point.
-    pub fn fits(&self, pattern: &Footprint, slack: Slack, around: Option<(Point, f64)>, free: &dyn Fn(usize) -> bool) -> Vec<Fit> {
+    /// Every way the pattern lies on pads that `free` allows.
+    pub fn fits(&self, pattern: &Footprint, slack: Slack, place: Where, free: &dyn Fn(usize) -> bool) -> Vec<Fit> {
         let pads: Vec<(usize, &Pad)> = pattern.pads.iter().enumerate().filter(|(_, p)| p.kind != PadKind::Npth).collect();
         // The pad furthest out and the one furthest from it: that fixes the angle best.
         let Some((first, second)) = anchors(&pads) else { return Vec::new() };
         let mut out: Vec<Fit> = Vec::new();
-        let starts = match around {
-            Some((p, reach)) => self.near(p, reach),
-            None => (0..self.lands.len()).collect(),
+        let starts: Vec<usize> = match place {
+            Where::Anywhere => (0..self.lands.len()).collect(),
+            Where::Near(p, reach) => self.near(p, reach),
+            Where::At(p, off) => {
+                let (far, off) = (first.x.hypot(first.y), off + slack.place);
+                let on_circle = |l: &usize| (distance(self.lands[*l].at, p) - far).abs() <= off;
+                self.near(p, far + off).into_iter().filter(on_circle).collect()
+            }
         };
+        let here = |fit: &Fit| !matches!(place, Where::At(p, off) if distance(fit.at, p) > off);
         for a in starts.into_iter().filter(|a| free(*a) && alike(&self.lands[*a], first, slack, self.holes)) {
             for layer in Layer::ALL {
                 if self.lands[a].hole.is_none() && self.lands[a].layer != layer {
@@ -99,6 +119,7 @@ impl<'a> Field<'a> {
                 }
                 for rot in self.angles(a, first, second, layer, slack, free) {
                     if let Some(fit) = self.fit(pattern, a, first, rot, layer, slack, free)
+                        && here(&fit)
                         && !out.iter().any(|o| o.layer == fit.layer && distance(o.at, fit.at) < 0.05 && turn(o.rot, fit.rot).abs() < 1.0)
                     {
                         out.push(fit);
@@ -180,6 +201,9 @@ impl<'a> Field<'a> {
             let spin = if layer == Layer::Bottom { rot + 180.0 } else { rot };
             let expected = placed(at, rot, layer, (p.x, p.y));
             let shape = drawn(p.shape, expected, p.w, p.h, spin);
+            if slack.round && one_size([p.w, p.h, self.lands[*l].form.w, self.lands[*l].form.h]) {
+                continue;
+            }
             let far = slack.shape + distance(expected, self.lands[*l].at);
             if quick_gap(&self.lands[*l], p, spin) > far || deviation(&self.lands[*l].ring, &shape) > far {
                 return None;
@@ -261,6 +285,10 @@ fn quick_gap(l: &Land, p: &Pad, rot: f64) -> f64 {
     }
     let (a, b) = (extent(l.form.w, l.form.h, l.form.rot), extent(p.w, p.h, rot));
     ((a.0 - b.0).abs().max((a.1 - b.1).abs())) / 2.0
+}
+
+fn one_size(sizes: [f64; 4]) -> bool {
+    sizes.into_iter().fold(0.0, f64::max) - sizes.into_iter().fold(f64::MAX, f64::min) < 0.1
 }
 
 /// The pose that brings the points of the pattern closest to their pads.
@@ -345,7 +373,7 @@ mod tests {
         }
         let field = Field::new(&lands, &holes);
         for (f, at, rot, layer) in truth {
-            let found = field.fits(f, SAME, Some((at, 20.0)), &|_| true);
+            let found = field.fits(f, SAME, Where::Near(at, 20.0), &|_| true);
             // Plated holes are the same from both sides.
             // A round pad has no angle.
             let round = f.pads.len() == 1;
