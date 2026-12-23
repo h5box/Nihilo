@@ -1,1 +1,136 @@
-//! Reads the ELF files that lld writes.
+//! Reads the ELF files that lld writes for RV32. No number in them is trusted:
+//! a broken file gives an error that says what is wrong with it.
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Elf {
+    pub entry: u32,
+    pub segments: Vec<Segment>,
+    pub sections: Vec<Section>,
+    pub symbols: Vec<Symbol>,
+}
+
+/// Something to be loaded.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Segment {
+    /// Where the program sees it.
+    pub address: u32,
+    /// Where it is kept until then: start values of variables lie in flash.
+    pub stored: u32,
+    pub bytes: Vec<u8>,
+    /// Including what is not in the file because it starts as zero.
+    pub size: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Section {
+    pub name: String,
+    pub address: u32,
+    pub size: u32,
+    /// Takes up memory while the program runs.
+    pub allocated: bool,
+    pub executable: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Symbol {
+    pub name: String,
+    pub address: u32,
+    pub size: u32,
+    pub function: bool,
+}
+
+/// A part of the file with a name for messages.
+#[derive(Clone, Copy)]
+struct View<'a> {
+    bytes: &'a [u8],
+    what: &'static str,
+}
+
+impl<'a> View<'a> {
+    fn part(self, at: u32, size: u32, what: &'static str) -> Result<View<'a>, String> {
+        let end = u64::from(at) + u64::from(size);
+        let bytes = self.bytes.get(at as usize..end as usize).ok_or_else(|| format!("{what} lies outside of {}", self.what))?;
+        Ok(View { bytes, what })
+    }
+    /// `count` records of `size` bytes that begin with `known` bytes we read.
+    fn records(self, at: u32, count: u32, size: u32, known: u32, what: &'static str) -> Result<impl Iterator<Item = View<'a>>, String> {
+        if count > 0 && size < known {
+            return Err(format!("{what} has records of {size} bytes"));
+        }
+        let total = count.checked_mul(size).ok_or_else(|| format!("{what} is too long"))?;
+        let all = self.part(at, total, what)?;
+        Ok(all.bytes.chunks_exact(size.max(1) as usize).map(move |bytes| View { bytes, what }))
+    }
+    /// Only for offsets inside of what [`View::part`] has checked.
+    fn half(self, at: usize) -> u32 {
+        u32::from(u16::from_le_bytes([self.bytes[at], self.bytes[at + 1]]))
+    }
+    fn word(self, at: usize) -> u32 {
+        self.half(at) | self.half(at + 2) << 16
+    }
+    /// The text at `at` up to the next zero.
+    fn text(self, at: u32) -> Result<String, String> {
+        let rest = self.bytes.get(at as usize..).unwrap_or_default();
+        let end = rest.iter().position(|b| *b == 0).ok_or_else(|| format!("a name lies outside of {}", self.what))?;
+        Ok(String::from_utf8_lossy(&rest[..end]).into_owned())
+    }
+}
+
+const PROGRAM_LOAD: u32 = 1;
+const SECTION_SYMBOLS: u32 = 2;
+const SECTION_NO_BITS: u32 = 8;
+const FLAG_ALLOCATED: u32 = 2;
+const FLAG_EXECUTABLE: u32 = 4;
+const SYMBOL_FUNCTION: u8 = 2;
+
+impl Elf {
+    pub fn parse(bytes: &[u8]) -> Result<Elf, String> {
+        let file = View { bytes, what: "the file" };
+        let head = file.part(0, 52, "the header")?;
+        if head.bytes[..4] != *b"\x7fELF" {
+            return Err("this is no ELF file".into());
+        }
+        // 32 bits, least significant byte first; a program, RISC-V.
+        if head.bytes[4..6] != [1, 1] || (head.half(16), head.half(18)) != (2, 243) {
+            return Err("this is no program for RV32".into());
+        }
+        let mut segments = Vec::new();
+        for p in file.records(head.word(28), head.half(44), head.half(42), 32, "the table of segments")? {
+            if p.word(0) == PROGRAM_LOAD {
+                let (at, stored_size) = (p.word(4), p.word(16));
+                let content = file.part(at, stored_size, "a segment")?;
+                segments.push(Segment { address: p.word(8), stored: p.word(12), bytes: content.bytes.to_vec(), size: p.word(20) });
+            }
+        }
+        let headers: Vec<View> = file.records(head.word(32), head.half(48), head.half(46), 40, "the table of sections")?.collect();
+        // Contents of the section a field of another one points at.
+        let linked = |index: u32, what| {
+            let s = headers.get(index as usize).ok_or_else(|| format!("{what} is missing"))?;
+            if s.word(4) == SECTION_NO_BITS { file.part(0, 0, what) } else { file.part(s.word(16), s.word(20), what) }
+        };
+        let mut sections = Vec::new();
+        let mut symbols = Vec::new();
+        for s in &headers {
+            let names = linked(head.half(50), "the names of sections")?;
+            let flags = s.word(8);
+            sections.push(Section {
+                name: names.text(s.word(0))?,
+                address: s.word(12),
+                size: s.word(20),
+                allocated: flags & FLAG_ALLOCATED != 0,
+                executable: flags & FLAG_EXECUTABLE != 0,
+            });
+            if s.word(4) != SECTION_SYMBOLS {
+                continue;
+            }
+            let names = linked(s.word(24), "the names of symbols")?;
+            let size = s.word(36);
+            let count = s.word(20).checked_div(size).ok_or("the table of symbols has records of 0 bytes")?;
+            for y in file.records(s.word(16), count, size, 16, "the table of symbols")? {
+                let function = y.bytes[12] & 15 == SYMBOL_FUNCTION;
+                symbols.push(Symbol { name: names.text(y.word(0))?, address: y.word(4), size: y.word(8), function });
+            }
+        }
+        Ok(Elf { entry: head.word(24), segments, sections, symbols })
+    }
+}
