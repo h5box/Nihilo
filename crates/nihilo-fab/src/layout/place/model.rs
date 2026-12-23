@@ -493,6 +493,8 @@ fn name(item: &Item, size: Size, layer: Layer) -> Vec<Stance> {
 fn names_of_pins(item: &Item, texts: &[(usize, Size)], layer: Layer) -> Vec<Stance> {
     /// Worse than any detour.
     const ENTANGLED: f64 = 100.0;
+    /// Pads on their other side have to be farther away than the pins.
+    const ALOOF_MM: f64 = 0.5;
     let spots = [0, 1, 2, 3].map(|turn| {
         let s = &item.stances[turn];
         texts.iter().map(|(pad, size)| spots::beside(s.contacts[*pad].at, visible(s), *size, LETTER_GAP_MM)).collect::<Vec<_>>()
@@ -502,7 +504,7 @@ fn names_of_pins(item: &Item, texts: &[(usize, Size)], layer: Layer) -> Vec<Stan
         let blocks: Vec<Block> = all.clone().zip(texts).map(|(s, (_, size))| letters_at(s, *size)).collect();
         let entangled = blocks.iter().enumerate().any(|(i, a)| blocks[..i].iter().any(|b| a.gap(b) < LETTER_GAP_MM));
         let cost = if entangled { ENTANGLED } else { all.map(|s| s.cost).fold(0.0, f64::max) };
-        Stance::of_letters(blocks, layer, cost)
+        Stance::of_letters(blocks.iter().map(|b| Block { round: ALOOF_MM, ..*b }).collect(), layer, cost)
     };
     (0..4 * spots[0][0].len()).map(stance).collect()
 }

@@ -145,9 +145,10 @@ fn middle(d: &Design, at: &Placement, pad: usize) -> (f64, f64) {
 /// Gives the names of several pins of a part a common side, distance and
 /// direction, if there is one where all can be printed.
 fn line_up(d: &Design, at: &Placement, sides: &[Side; 2], labels: &mut [Label]) {
-    const FARTHER: [f64; 6] = [0.0, 0.25, 0.5, 1.0, 1.5, 2.0];
     /// Of [`beside`].
     const WAYS: usize = 8;
+    const STEP: f64 = 0.1;
+    const STEPS: usize = 20;
     let plan = sides[at.layer.index()].plan(at.part).expect("the part is on this side");
     let named = |t: &BoardText| match t.place {
         TextPlace::Near { part, pin: Some(pin) } if part == at.part => Some(pads_of(d, PinRef { part, pin })),
@@ -158,10 +159,13 @@ fn line_up(d: &Design, at: &Placement, sides: &[Side; 2], labels: &mut [Label]) 
         return;
     }
     let one = |(i, pads): &(usize, Vec<usize>), way: usize, more: f64| {
-        let spot = |size| vec![beside(middle(d, at, pads[0]), (plan.min, plan.max), size, GAP_MM + more)[way]];
+        let spot = |size| {
+            let s = beside(middle(d, at, pads[0]), (plan.min, plan.max), size, GAP_MM + more)[way];
+            vec![Spot { cost: s.cost + more, ..s }]
+        };
         choices(d, &labels[*i].text, &sides[0], Layer::Top, Names::Pads(at.part, pads), &spot).pop()
     };
-    let lines = (0..WAYS).flat_map(|way| FARTHER.map(|more| (way, more)));
+    let lines = (0..WAYS).flat_map(|way| (0..=STEPS).map(move |k| (way, k as f64 * STEP)));
     let whole = lines.filter_map(|(way, more)| own.iter().map(|o| one(o, way, more)).collect::<Option<Vec<Choice>>>());
     let apart = |line: &Vec<Choice>| {
         let clear = |(i, c): (usize, &Choice)| line[..i].iter().all(|o| !o.bounds.grown(TEXT_GAP_MM).touches(&c.bounds));

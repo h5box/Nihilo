@@ -6,7 +6,7 @@ use super::model::{Freedom, Model};
 use super::random::Random;
 use super::search::{Plan, Search};
 use super::{PLAN, Placer, placements};
-use crate::layout::devices;
+use crate::layout::{devices, side_by_side};
 use nihilo_geom::Shape;
 use nihilo_geom::copper::Origin;
 use nihilo_geom::place::{Footing, misses, outline};
@@ -185,13 +185,13 @@ fn against_a_slow_search() {
     println!("device                quick  wire   loop   slow  wire   loop   wire more");
     for (name, d) in &all {
         let placer = Placer::new(d).unwrap_or_else(|e| panic!("{name}: {e:?}"));
-        let best = |found: &mut dyn Iterator<Item = super::Found>| {
-            let legal = found.filter(|f| f.clashes == 0 && f.missed == 0);
+        let best = |plan: &Plan| {
+            let one = |k: usize| placer.follow(plan, Search::new(&placer.m, Random::new(k as u64)), k as u64);
+            let legal = side_by_side(4, 4, one).into_iter().filter(|f| f.clashes == 0 && f.missed == 0);
             legal.min_by(|a, b| b.tidy.cmp(&a.tidy).then(a.cost.total_cmp(&b.cost))).expect("one attempt succeeds")
         };
-        let quick = best(&mut (0..4).map(|seed| placer.search(seed)));
-        let long = Plan { steps: 20 * PLAN.steps, ..PLAN };
-        let slow = best(&mut (0..4).map(|seed| placer.follow(&long, Search::new(&placer.m, Random::new(seed)), seed)));
+        let quick = best(&PLAN);
+        let slow = best(&Plan { steps: 20 * PLAN.steps, ..PLAN });
         let wire = |f: &super::Found| measure::wire_length(d, &f.placements);
         let worst = |f: &super::Found| measure::loops(d, &f.placements).iter().map(|x| x.1).fold(0.0, f64::max);
         let more = wire(&quick) / wire(&slow) - 1.0;

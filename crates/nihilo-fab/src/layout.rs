@@ -119,8 +119,12 @@ impl Attempt {
         let mut layout = route(d, found.placements.clone(), found.seed);
         let letters = letters::letters(d, &layout);
         layout.texts = letters.texts;
-        let score =
-            Score { unrouted: layout.unrouted.len(), missed: found.missed + letters.lost, untidy: !found.tidy, length: length(d, &layout) };
+        let score = Score {
+            unrouted: layout.unrouted.len(),
+            missed: found.missed + letters.lost,
+            untidy: !found.tidy,
+            length: length(d, &layout) + letters.cost,
+        };
         Attempt { found: found.clone(), layout, score }
     }
 }
