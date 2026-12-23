@@ -8,13 +8,15 @@ mod expected;
 mod scene;
 
 use nihilo::view::page;
+use nihilo_geom::exact::circle;
 use nihilo_ir::*;
+use nihilo_mech::{Enclosure, Screws, Solid};
 use scene::{Show, device, sentinel};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::{LazyLock, Mutex};
+use std::sync::{LazyLock, PoisonError, RwLock};
 
 const ZOO: &str = include_str!("view/zoo.nhl");
 
@@ -70,8 +72,8 @@ static BROWSER: LazyLock<bool> = LazyLock::new(|| {
     Command::new("node").args(["-e", ask]).output().is_ok_and(|o| o.status.success())
 });
 
-/// Each browser keeps every core busy: one after the other.
-static TURN: Mutex<()> = Mutex::new(());
+/// Browsers run side by side, but not beside the check that measures time.
+static TIMED: RwLock<()> = RwLock::new(());
 
 /// Runs a check of `view/browser.js` and fails with what it does not like.
 fn browse(check: &str, dir: &Dir, job: &Value) {
@@ -79,7 +81,9 @@ fn browse(check: &str, dir: &Dir, job: &Value) {
         println!("node, Playwright or its Chromium is not installed: `{check}` was not tried");
         return;
     }
-    let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    let timed = check == "rest";
+    let _alone = timed.then(|| TIMED.write().unwrap_or_else(PoisonError::into_inner));
+    let _beside = (!timed).then(|| TIMED.read().unwrap_or_else(PoisonError::into_inner));
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/view/browser.js");
     let out = Command::new("node").arg(script).arg(check).arg(dir.write("job.json", &job.to_string())).output().unwrap();
     let said: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&out.stderr)));
@@ -102,6 +106,62 @@ fn numbers_are_those_of_the_data() {
 fn tables_are_those_of_the_reports() {
     let dir = Dir::new("tables");
     browse("tables", &dir, &json!({ "page": whole(&dir), "wanted": expected::tables(&WHOLE.0) }));
+}
+
+/// A lamp has no case, no program, and little that one could do to it.
+#[test]
+fn sentences_fit_a_small_device() {
+    let dir = Dir::new("small");
+    let mut s = open_board();
+    s.attacks.as_mut().unwrap().attacks.truncate(1);
+    s.plan.as_mut().unwrap().probes.clear();
+    s.physics.as_mut().unwrap().emissions.clear();
+    let small = dir.write("small.html", &page(&s.scene()));
+    s.attacks = None;
+    let spared = dir.write("spared.html", &page(&s.scene()));
+    s.runs.clear();
+    let never_tried = dir.write("never.html", &page(&s.scene()));
+    let looks = json!([
+        { "page": small, "locale": "en-US", "wanted": {
+            "does": ["Every situation was played through on a simulated copy of the device. Choose one, then move through time and watch."],
+            "physics": [
+                "Estimate for the warmest room the device is made for, 40 °C, once it has been running for a long time.",
+                "Copper is not perfect: on the way to the last chip a little voltage gets lost. \
+                 The reserve is what every part on that supply can do without.",
+                "No signal switched in any of the situations, so there was nothing to estimate.",
+            ],
+            "attacks": ["The simulated device was mistreated on purpose, the way it happens in daily life: one attack of one kind."],
+            "test": [
+                "Every finished board goes through these steps. A board that fails one of them is set aside.",
+                "Each possible mistake was built into the simulated device, one at a time, and the test was run on it.",
+            ],
+            "kinds": [
+                "sparks, on the simulated device",
+                "sparks and failing power, on the simulated device",
+                "sparks, wrong connections, extreme temperatures and more, on the simulated device",
+                "on the simulated device",
+            ],
+            "nameless": [],
+            "spaces": ["term never receives ERR", "电脑 never receives ERR"],
+            "situations": ["The device was tried in the one situation above, and in the attacks. In any other situation nobody knows what it does."],
+        } },
+        { "page": small, "locale": "zh-CN", "wanted": {
+            "attacks": ["像日常生活中会发生的那样，有意粗暴对待仿真的设备：共 1 类、1 次攻击。"],
+            "kinds": [
+                "静电，施加在仿真设备上",
+                "静电和突然断电，施加在仿真设备上",
+                "静电、接错线、极端温度等，施加在仿真设备上",
+                "施加在仿真设备上",
+            ],
+            // A space beside a Latin name, none between Chinese words.
+            "spaces": ["term 始终不会收到 ERR", "电脑始终不会收到 ERR"],
+        } },
+        { "page": spared, "locale": "en-US", "wanted": {
+            "situations": ["The device was tried in the one situation above. In any other situation nobody knows what it does."],
+        } },
+        { "page": never_tried, "locale": "en-US", "wanted": { "situations": [] } },
+    ]);
+    browse("sentences", &dir, &json!({ "looks": looks }));
 }
 
 #[test]
@@ -227,6 +287,13 @@ fn only_what_holds_is_ready() {
     for (name, change) in cases {
         assert_eq!(told(change), is(false, &[name]));
     }
+    // Hardly warmer than the room, and too warm for what it is.
+    let cool = |s: &mut Show| {
+        let t = s.physics.as_mut().unwrap().thermal.as_mut().unwrap();
+        t.parts.iter_mut().for_each(|p| (p.junction_c, p.limit_c) = (t.ambient_c + 40.0, Some(t.ambient_c + 100.0)));
+        (t.parts[0].junction_c, t.parts[0].limit_c) = (t.ambient_c + 0.2, Some(t.ambient_c - 1.0));
+    };
+    assert_eq!(told(cool), is(false, &["heat"]));
 }
 
 /// Everything goes wrong, and the texts want to do harm.
@@ -326,26 +393,48 @@ fn one_small_file() {
 /// Lines rise with their supply. That is no message, and not in the eye.
 #[test]
 fn eyes_wait_for_the_supply() {
-    let mut s = Show::whole(sentinel());
-    s.runs.truncate(1);
     let net = |s: &Show, name: &str| s.design.net_by_name(name).unwrap();
     let seen = |s: &Show| -> Vec<(u64, u64)> {
         let eyes = data(&page(&s.scene()))["signals"]["eyes"].clone();
         eyes.as_array().unwrap().iter().map(|e| (e["net"].as_u64().unwrap(), e["edges"].as_u64().unwrap())).collect()
     };
-    let before = seen(&s);
-    let clock = net(&s, "BUS_SCL");
-    let supply = net(&s, "V3V3");
     let wave = |s: &mut Show, net: NetId, change: &dyn Fn(&mut Vec<(f64, f64)>)| {
         s.runs[0].nodes[0].waves.iter_mut().filter(|w| w.net == net).for_each(|w| change(&mut w.points));
     };
-    wave(&mut s, clock, &|p| drop(p.splice(..1, [(0.0, 0.0), (0.0006, 0.3), (0.0022, 3.1), (0.0028, 3.3)])));
-    assert!(before.iter().any(|e| e.0 == clock as u64 && e.1 > 1000), "{before:?}");
-    assert_eq!(seen(&s), before);
-    // With the supply there from the beginning somebody has pulled the line up.
-    wave(&mut s, supply, &|p| p.iter_mut().take_while(|x| x.0 < 0.01).for_each(|x| x.1 = 3.3));
-    let one_more: Vec<(u64, u64)> = before.iter().map(|e| (e.0, e.1 + u64::from(e.0 == clock as u64))).collect();
-    assert_eq!(seen(&s), one_more);
+    // The chip that drives the second one is behind a resistor.
+    for name in ["BUS_SCL", "link.P2"] {
+        let mut s = Show::whole(sentinel());
+        s.runs.truncate(1);
+        let before = seen(&s);
+        let (line, supply) = (net(&s, name), net(&s, "V3V3"));
+        wave(&mut s, line, &|p| drop(p.splice(..1, [(0.0, 0.0), (0.0006, 0.3), (0.0022, 3.1), (0.0028, 3.3)])));
+        assert!(before.iter().any(|e| e.0 == line as u64 && e.1 > 100), "{before:?}");
+        assert_eq!(seen(&s), before, "{name}");
+        // With the supply there from the beginning somebody has pulled the line up.
+        wave(&mut s, supply, &|p| p.iter_mut().take_while(|x| x.0 < 0.01).for_each(|x| x.1 = 3.3));
+        let one_more: Vec<(u64, u64)> = before.iter().map(|e| (e.0, e.1 + u64::from(e.0 == line as u64))).collect();
+        assert_eq!(seen(&s), one_more, "{name}");
+    }
+}
+
+/// When the device opens, a button that is pressed through the floor leaves with it.
+#[test]
+fn plungers_go_with_their_half() {
+    let block = |name: &str, from: f64, to: f64| {
+        let mut s = Solid::new(name, "#808080");
+        s.add(from, to, &[circle((5.0, 5.0), 1.0)]);
+        s
+    };
+    let mut s = open_board();
+    s.enclosure = Some(Enclosure {
+        base: block("base", -8.0, 0.0),
+        lid: block("lid", 0.0, 8.0),
+        plungers: vec![block("button-SW1", 2.0, 9.0), block("button-SW2", -8.0, -3.0)],
+        screws: Screws { count: 0, thread_mm: 2.5, length_mm: 8.0 },
+    });
+    let page = data(&page(&s.scene()));
+    let kinds: Vec<&str> = page["model"]["items"].as_array().unwrap().iter().map(|i| i["kind"].as_str().unwrap()).collect();
+    assert_eq!(kinds.iter().filter(|k| **k != "part").collect::<Vec<_>>(), [&"board", &"base", &"lid", &"plunger", &"base"]);
 }
 
 /// Of two texts with the same name one would never be seen.
@@ -422,11 +511,13 @@ fn the_command_writes_a_draft() {
          device Lamp {\n    net V3V3 3.3V\n    net GND ground\n    usb: UsbPower\n    usb.v3v3 -- V3V3\n    usb.gnd -- GND\n\
          \x20   V3V3 -- r: Res(1k) -- d: Led(red) -- GND\n    harness {\n        host: UsbHost\n        host.cable -- usb.cable\n    }\n\
          \x20   board {\n        size 30mm x 20mm\n        place usb.j edge bottom at 15mm\n    }\n}\n\n\
-         scenario on for 200ms {\n    expect volts V3V3 3.2V..3.4V from 100ms\n}\n";
+         scenario on for 600ms {\n    expect volts V3V3 3.2V..3.4V from 400ms\n}\n";
     dir.write("hw/main.nhl", source);
     let said = nihilo(&dir.0, &["view"]);
     assert_eq!((&said["result"]["page"], &said["result"]["package"]), (&json!("build/view.html"), &json!(false)), "{said:#}");
-    let d = data(&std::fs::read_to_string(dir.0.join("build/view.html")).unwrap());
+    let file = dir.0.join("build/view.html");
+    let shown = || data(&std::fs::read_to_string(&file).unwrap());
+    let d = shown();
     assert_eq!((&d["device"]["name"], &d["device"]["version"], &d["device"]["package"]), (&json!("lamp"), &json!("0.3.0"), &json!(false)));
     assert_eq!(d["verdict"]["ready"], json!(false));
     // The quick stages never try to mistreat it or to test it.
@@ -439,10 +530,15 @@ fn the_command_writes_a_draft() {
         assert!(told.contains(&x["code"].as_str().unwrap()), "{x}");
     }
 
-    // A source with a mistake in its wires still shows what there is.
-    dir.write("hw/main.nhl", &source.replace("V3V3 -- r: Res(1k)", "GND -- V3V3 -- r: Res(1k)"));
+    // A device that would destroy itself still shows what there is.
+    dir.write("hw/main.nhl", &source.replace("V3V3 -- r: Res(1k) -- d", "V3V3 -- d"));
     let said = nihilo(&dir.0, &["view"]);
-    assert_eq!(said["ok"], json!(false));
+    assert_eq!((&said["ok"], &said["result"]["page"]), (&json!(false), &json!("build/view.html")), "{said:#}");
+    assert_eq!(shown()["found"][0]["code"], json!("C020"));
+    // Where there is none the old page would be taken for new.
+    dir.write("hw/main.nhl", &source.replace("V3V3 -- r: Res(1k)", "GND -- V3V3 -- r: Res(1k)"));
+    assert_eq!(nihilo(&dir.0, &["view"])["ok"], json!(false));
+    assert!(!file.exists());
 }
 
 /// Pages to look at: `cargo test --test view -- --ignored write_pages`. `LAYOUT`

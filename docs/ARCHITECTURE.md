@@ -406,7 +406,8 @@ One page for the person who decides whether the device is built. Everything in `
 but the design may be missing; what is, the page names at its top. `fab` records its
 `Exact` runs with `recording` and puts the page into the package. `view` shows that page
 as long as the package is complete and belongs to the present source, otherwise a draft
-of what the quick stages find out, which says that it is one.
+of what the quick stages find out, which says that it is one. A source that gives no
+device has no page; an older one is removed.
 
 - The file needs nothing else. Its Content-Security-Policy knows the hashes of its scripts
   and its style and forbids the rest, so that no text of a device can do anything and

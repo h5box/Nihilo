@@ -64,6 +64,8 @@ function longTable(id, heads, rows) {
 /** Between parts of a sentence, and before what explains the first of them. */
 const comma = () => (lang === "zh" ? "\uff0c" : ", ");
 const colon = () => (lang === "zh" ? "\uff1a" : ": ");
+/** Between things of the same kind. */
+const enumeration = () => (lang === "zh" ? "\u3001" : ", ");
 /** Between sentences; Chinese marks bring their own room. */
 const space = () => (lang === "zh" ? "" : " ");
 
@@ -110,7 +112,7 @@ function overview() {
   if (errors) state.open.add("found-error");
   /** "Not worked out yet: the enclosure, the test at the factory." */
   const listed = (list, key, prefix) => list.length > 0 &&
-    el("p", null, say(key), colon(), list.map((m, i) => [i ? (lang === "zh" ? "、" : ", ") : "", say(`${prefix}_${m}`)]), lang === "zh" ? "。" : ".");
+    el("p", null, say(key), colon(), list.map((m, i) => [i ? enumeration() : "", say(`${prefix}_${m}`)]), lang === "zh" ? "。" : ".");
   return el("section", { id: "overview", "aria-label": words("nav_overview") },
     el("h1", null, raw("device.name"), " ", el("small", null, raw("device.version"))),
     el("p", { class: "brief" }, raw("device.brief")),
@@ -149,7 +151,7 @@ function overview() {
         value: share("facts.promises"), all: true,
         notes: [note(many("promises_note", runs.length, { n: el("span", { class: "n", "data-count": "runs" }, plain(runs.length)) }))],
       }),
-      tile("attacks", "attacks", "attacks", facts.attacks && { value: share("facts.attacks"), all: true, notes: [note(say("attacks_note"))] }),
+      tile("attacks", "attacks", "attacks", facts.attacks && { value: share("facts.attacks"), all: true, notes: [note(attacksTold())] }),
       tile("test", "mistakes", "mistakes", facts.test && {
         value: num("facts.test.percent", "percent"),
         notes: [note(say("mistakes_note", { good: num("facts.test.good", "count"), all: num("facts.test.all", "count") }))],
@@ -328,7 +330,7 @@ function partCard(id) {
       p.heat && row("chip_heat", num(`${path}.heat.chip_c`, "celsius"), p.heat.limit_c != null && [" ", bound(brackets(limit(`${path}.heat.limit_c`, "celsius")), tooWarm(p.heat), "small")]),
       p.heat && row("board_heat", num(`${path}.heat.board_c`, "celsius")),
       p.heat?.watts > 0 && row("watts", num(`${path}.heat.watts`, "watts")),
-      !bare && p.mpn && row("number", raw(`${path}.maker`), " ", raw(`${path}.mpn`)),
+      !bare && p.mpn && row("number", raw(`${path}.maker`), " ", raw(`${path}.mpn`, { class: "whole" })),
       row("side", say(p.below ? "side_below" : "side_above"))),
     p.heat && el("p", { class: "muted small" }, say("heat_room", { ambient: num("heat.ambient_c", "celsius") })),
     p.by_hand && el("p", { class: "hand" }, el("strong", null, say("by_hand")), colon(), say("by_hand_note")),
@@ -377,7 +379,8 @@ function doesSection() {
     el("button", { type: "button", role: "tab", "aria-selected": String(i === state.run), "aria-controls": "run", on: { click: () => chooseRun(i) } },
       icon(r.passed ? "good" : "bad"), raw(`runs.${i}.name`), el("span", { class: "sr" }, " (", say(r.passed ? "all_kept" : "not_all_kept"), ")"))));
   const body = el("div", { id: "run", role: "tabpanel" });
-  const node = section("does", "does_title", say("does_intro"), tabs, body);
+  const thinks = DATA.runs.some((r) => r.devices.some((d) => d.firmware));
+  const node = section("does", "does_title", say(thinks ? "does_intro" : "does_intro_plain"), tabs, body);
   put(body, runView());
   return node;
 }
@@ -444,7 +447,7 @@ function timeline() {
 function eventText(e, path) {
   const part = e.part == null ? null : partName(e.part);
   const time = e.over > 0 ? say("within_time", { t: num(`${path}.over`, "seconds") }) : e.hold > 0 ? say("for_time", { t: num(`${path}.hold`, "seconds") }) : [];
-  const to = () => el("span", null, " ", e.device != null && run().devices.length > 1 && say("to_device", { n: live(plain(e.device + 1)) }));
+  const to = () => el("span", null, space(), e.device != null && run().devices.length > 1 && say("to_device", { n: live(plain(e.device + 1)) }));
   if (e.do === "ambient") return [say("event_room", { value: num(`${path}.celsius`, "celsius"), time }), to()];
   if (e.do === "send") return [say("event_send", { part, text: quote(`${path}.text`) }), to()];
   // A finger, a plug: things that are one way or the other.
@@ -544,7 +547,7 @@ function promisesCard() {
       put(result, open ? say("open") : [say(p.passed ? "kept" : "broken"), p.measured && [comma(), say("measured", { value: raw(`${path}.promises.${p.i}.measured`) })]]);
     });
     return el("li", null, mark, el("div", null,
-      el("p", null, promiseText(p, `${path}.promises.${p.i}`), r.devices.length > 1 && [" ", say("promise_on", { n: live(plain(p.device + 1)) })]), result));
+      el("p", null, promiseText(p, `${path}.promises.${p.i}`), r.devices.length > 1 && [space(), say("promise_on", { n: live(plain(p.device + 1)) })]), result));
   });
   return card(el("h3", null, say("promises_title")),
     rows.length ? el("ul", { class: "promises" }, rows) : el("p", { class: "muted" }, say("promises_none")),
@@ -672,7 +675,7 @@ function signalsSection() {
           button("zoom_out", "M4 10h12", () => waves.zoom(2)),
           el("button", { type: "button", class: "text", on: { click: () => waves.look(0, r.seconds) } }, say("whole_run")))),
       waves.node, none,
-      el("p", { class: "muted small" }, say("waves_hint"), recorded.some((w) => w.hull) && [" ", say("waves_hull")])),
+      el("p", { class: "muted small" }, say("waves_hint"), recorded.some((w) => w.hull) && [space(), say("waves_hull")])),
     eyesView(), edgesView());
   show();
   repaint.set("waves", () => waves.draw());
@@ -697,7 +700,8 @@ function eyesView() {
 function edgesView() {
   if (!DATA.edges.length) return null;
   const margin = (path) => [at(path) <= 0 && icon("bad"), num(path, "volts")];
-  const time = (path, most) => [most != null && at(path) > most && icon("bad"), num(path, "seconds")];
+  // Zero stands for an edge that no run has shown.
+  const time = (path, most) => at(path) === 0 ? el("span", { class: "muted" }, say("not_seen")) : [most != null && at(path) > most && icon("bad"), num(path, "seconds")];
   return [
     el("h3", null, say("edges_title")), el("p", { class: "intro" }, say("edges_intro")),
     card(longTable("edges", [["signal"], ["rise", "r"], ["fall", "r"], ["allowed", "r"], ["reserve_high", "r"], ["reserve_low", "r"]], DATA.edges.map((e, i) => [
@@ -734,7 +738,7 @@ function heatView() {
   const over = heat.limit_c != null && heat.board_c > heat.limit_c;
   return [
     el("h3", null, say("heat_title"), " ", estimate()),
-    el("p", { class: "intro" }, say("heat_intro", { ambient: num("heat.ambient_c", "celsius"), inside: num("heat.inside_c", "celsius") })),
+    el("p", { class: "intro" }, say(DATA.facts.size.enclosed ? "heat_intro" : "heat_intro_open", { ambient: num("heat.ambient_c", "celsius"), inside: num("heat.inside_c", "celsius") })),
     card(
       el("p", null, say("heat_board"), colon(), el("strong", null, num("heat.board_c", "celsius")), " ", bound(brackets(limit("heat.limit_c", "celsius")), over), " ",
         stage && el("button", { type: "button", class: "link", on: { click: () => (showHeat(true), document.getElementById("device").scrollIntoView()) } }, say("show_on_device"))),
@@ -753,9 +757,10 @@ function railsView() {
 }
 
 function emissionsView() {
-  const { emissions } = DATA;
+  const { emissions, runs } = DATA;
   return [
-    el("h3", null, say("emissions_title"), " ", estimate()), el("p", { class: "intro" }, say(emissions.length ? "emissions_intro" : "emissions_none")),
+    el("h3", null, say("emissions_title"), " ", estimate()),
+    el("p", { class: "intro" }, say(emissions.length ? "emissions_intro" : runs.length ? "emissions_quiet" : "emissions_none")),
     // Decibels tell the ratio of two fields: 20 of them are a factor of ten.
     emissions.length > 0 && card(longTable("emissions", [["signal"], ["frequency", "r"], ["level", "r"], ["limit_head", "r"], ["of_limit", "bar-cell"]], emissions.map((e, i) => [
       netName(e.net), num(`emissions.${i}.hertz`, "hertz"), [e.dbuv_per_m > e.limit_dbuv_per_m && icon("bad"), num(`emissions.${i}.dbuv_per_m`, "decibel")],
@@ -768,36 +773,52 @@ function emissionsView() {
 
 const VERDICT_ICONS = { unharmed: "good", recovered: "good", stuck: "warning", damaged: "bad" };
 
-/** What the name of a kind of attack speaks of. */
+/** The kinds of attacks that have a name in words, those first that need the least
+ *  explanation. */
 const KINDS = [
-  [/esd|spark|discharge/, "esd"], [/revers/, "reverse"], [/short/, "short"], [/over.?volt|surge/, "overvoltage"], [/ripple/, "ripple"],
-  [/sag|brown|dip/, "sag"], [/power|loss/, "power"], [/temperature|heat|cold/, "temperature"], [/bus|i2c|stuck/, "bus"], [/noise|glitch|disturb/, "noise"],
-  [/plug|cable|miswir|swap|connector/, "plug"], [/toleran|spread|value|corner/, "tolerance"],
+  "esd", "reverse-polarity", "supply", "power-loss", "miswire", "operator", "temperature", "ripple", "serial", "bus", "stimulus", "tolerance",
 ];
 
+/** "sparks, bad supplies, failing power and more, on the simulated device" */
+function attacksTold() {
+  const tried = DATA.attacks.map((k) => k.name);
+  const names = KINDS.filter((k) => tried.includes(k)).slice(0, 3).map((k) => words(`short_${keyOf(k)}`));
+  if (!names.length) return say("attacks_note_plain");
+  const list = (all) => all.join(enumeration());
+  const kinds = tried.length > names.length ? say("list_more", { list: list(names) })
+    : names.length > 1 ? say("list_last", { list: list(names.slice(0, -1)), last: names.at(-1) }) : names;
+  return say("attacks_note", { kinds });
+}
+
 function attacksSection() {
-  const { attacks } = DATA;
+  const { attacks, facts } = DATA;
   if (!attacks.length) return section("attacks", "attacks_title", null, empty("attacks_none"));
   const verdict = (v, ok = true) => el("span", { class: "result" }, icon(ok ? VERDICT_ICONS[v] : v === "damaged" ? "bad" : "warning"), say(`verdict_${v}`));
+  // Said once for a kind if all of it may end the same way.
+  const bearable = (a, k) => !k.tolerated && [" ", el("span", { class: "muted small" }, say("tolerated_here", { verdict: words(`verdict_${a.tolerated}`) }))];
   const kinds = attacks.map((k, i) => {
     const path = `attacks.${i}`;
-    const known = KINDS.find(([pattern]) => pattern.test(k.name))?.[1];
+    const known = KINDS.includes(k.name);
     const all = k.survived.good === k.survived.all;
     if (!all) state.open.add(path);
     return fold(path, el("span", { class: "kind" },
-      el("span", { class: "title" }, el("strong", null, known ? say(`kind_${known}`) : raw(`${path}.name`)), known && el("span", { class: "muted small" }, raw(`${path}.name`))),
+      el("span", { class: "title" }, el("strong", null, known ? say(`kind_${keyOf(k.name)}`) : raw(`${path}.name`)), known && el("span", { class: "muted small" }, raw(`${path}.name`))),
       el("span", { class: "cell" }, el("span", { class: "muted small" }, say("survived")), el("span", null, icon(all ? "good" : "bad"), share(`${path}.survived`))),
       el("span", { class: "cell" }, el("span", { class: "muted small" }, say("worst")), verdict(k.worst, all)),
-      el("span", { class: "cell" }, el("span", { class: "muted small" }, say("tolerated")), el("span", null, say(`verdict_${k.tolerated}`)))),
+      el("span", { class: "cell" }, el("span", { class: "muted small" }, say("tolerated")), el("span", null, say(k.tolerated ? `verdict_${k.tolerated}` : "tolerated_varies")))),
     el("ul", { class: "attacks" }, k.attacks.map((a, j) => {
       const at_ = `${path}.attacks.${j}`;
       return el("li", null,
-        el("p", null, raw(`${at_}.name`), " ", verdict(a.verdict, k.attacks[j].verdict === "unharmed" || !worse(a.verdict, a.tolerated))),
+        el("p", null, el("span", null, raw(`${at_}.name`), bearable(a, k)), " ", verdict(a.verdict, !worse(a.verdict, a.tolerated))),
         a.findings.length > 0 && findings(`${at_}.findings`),
         (a.findings.length > 0 || worse(a.verdict, a.tolerated)) && el("p", { class: "muted small" }, say("repeat"), space(), raw(`${at_}.reproduce`, { class: "name" })));
     })));
   });
-  return section("attacks", "attacks_title", say("attacks_intro", { n: num("facts.attacks.all", "count"), kinds: el("span", { class: "n", "data-count": "attacks" }, plain(attacks.length)) }),
+  const intro = say("attacks_intro", {
+    attacks: many("n_attacks", facts.attacks.all, { n: num("facts.attacks.all", "count") }),
+    kinds: many("n_kinds", attacks.length, { n: el("span", { class: "n", "data-count": "attacks" }, plain(attacks.length)) }),
+  });
+  return section("attacks", "attacks_title", intro,
     el("dl", { class: "meanings" }, ["unharmed", "recovered", "stuck", "damaged"].map((v) => el("div", null, el("dt", null, icon(VERDICT_ICONS[v]), say(`verdict_${v}`)), el("dd", null, say(`verdict_${v}_means`))))),
     el("div", { class: "card kinds" }, kinds));
 }
@@ -810,7 +831,7 @@ const worse = (a, b) => ["unharmed", "recovered", "stuck", "damaged"].indexOf(a)
 /** The names that the cost report uses, in words for everybody; `undefined` for
  *  one that is new. */
 function costName(what) {
-  const key = what === null ? "cost_parts" : `cost_of_${what.toLowerCase().replace(/\W+/g, "_")}`;
+  const key = what === null ? "cost_parts" : `cost_of_${keyOf(what)}`;
   return key in TEXTS.en ? say(key) : undefined;
 }
 
@@ -841,7 +862,7 @@ function costSection() {
       el("p", { class: "sum" }, el("strong", { class: "big" }, num("cost.each_usd", "usd")), " ", bound(limit("cost.limit_usd", "usd"), broken("cost"))),
       cost.unpriced > 0 && el("p", null, unpriced("cost.unpriced")),
       el("ul", { class: "bars" }, cost.items.map(item)),
-      el("p", { class: "muted small" }, say("cost_not"), " ", cost.as_of && say("as_of", { day: num("cost.as_of", "day") }))),
+      el("p", { class: "muted small" }, say("cost_not"), space(), cost.as_of && say("as_of", { day: num("cost.as_of", "day") }))),
     el("h3", null, say("bom_title")),
     card(table([["bom_places"], ["bom_what"], ["bom_number"], ["bom_supplier"], ["bom_count", "r"], ["bom_buy", "r"], ["bom_unit", "r"], ["bom_line", "r"]], cost.lines.map(line), { class: "stack bom" })));
 }
@@ -875,7 +896,8 @@ function testSection() {
   const missed = (m, i) => el("li", null, say(`fault_${m.kind}`), colon(), m.and
     ? say("missed_and", { a: raw(`test.missed.${i}.at`, { class: "name" }), b: raw(`test.missed.${i}.and`, { class: "name" }) })
     : raw(`test.missed.${i}.at`, { class: "name" }));
-  return section("test", "test_title", say("test_intro", { n: num("test.contacts", "count") }),
+  const intro = test.contacts > 0 ? many("test_intro", test.contacts, { n: num("test.contacts", "count") }) : say("test_intro_none");
+  return section("test", "test_title", intro,
     card(el("ol", { class: "steps" }, test.steps.map(step))),
     test.faults.length > 0 && [
       el("h3", null, say("found_title")), el("p", { class: "intro" }, say("found_intro")),
@@ -897,7 +919,8 @@ function gapsSection() {
     const path = `gaps.${i}`;
     const n = g.count != null && num(`${path}.count`, "count");
     const what = g.gap === "stage" ? say("gap_stage", { stage: el("span", null, say(`stage_${g.stage}`)) }) : say(`gap_${g.gap}`);
-    const text = g.gap === "prices" ? (g.as_of ? say("gap_prices_do", { day: num(`${path}.as_of`, "day") }) : say("gap_prices_undated")) : many(`gap_${g.gap}_do`, g.count, { n });
+    const text = g.gap === "prices" ? (g.as_of ? say("gap_prices_do", { day: num(`${path}.as_of`, "day") }) : say("gap_prices_undated"))
+      : many(g.attacked === false ? "gap_situations_only" : `gap_${g.gap}_do`, g.count, { n });
     return el("li", null, el("strong", null, what), el("p", null, text));
   };
   return section("gaps", "gaps_title", say("gaps_intro"), el("ul", { class: "gaps" }, DATA.gaps.map(item)));

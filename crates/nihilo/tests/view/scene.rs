@@ -567,6 +567,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         signal("SERIAL_TX").map(|n| edge(n, 12e-9, 11e-9, None, 1.29, 0.79)),
         signal("BUS_SDA").map(|n| edge(n, 187e-9, 9.4e-9, Some(300e-9), 0.66, 0.51)),
         signal("BUS_SCL").map(|n| edge(n, 171e-9, 9.1e-9, Some(300e-9), 0.655, 0.52)),
+        // No run was long enough to see it fall.
+        signal("BUTTON").map(|n| edge(n, 350e-9, 0.0, None, 1.57, 0.764)),
     ];
     let emission = |n: NetId, hertz, level| EmissionReport {
         net: n,
@@ -619,7 +621,10 @@ pub fn attacks(d: &Design) -> RedteamReport {
         attacks.push(AttackResult { name, category: category.into(), verdict, tolerated, findings, reproduce, waves: Vec::new() });
     };
     use Verdict::*;
-    add("reverse-polarity", "reverse-polarity on VBUS".into(), Unharmed, Stuck, vec![]);
+    add("supply", "supply reversed on VBUS".into(), Recovered, Recovered, vec![]);
+    for hz in [100, 1_000, 10_000, 100_000] {
+        add("supply", format!("supply ripple 200mV at {hz}Hz on VBUS"), Unharmed, Unharmed, vec![]);
+    }
     for (i, net) in d.nets.iter().enumerate().filter(|(_, n)| n.name.starts_with("link") || n.name == "VBUS") {
         for volts in ["+8kV", "-8kV"] {
             let hit = Diag::warning("R002", format!("{}: 1.4 A through the protection of mcu.PD5 for 80 ns", net.name))
@@ -633,9 +638,6 @@ pub fn attacks(d: &Design) -> RedteamReport {
                 if bad { vec![hit] } else { vec![] },
             );
         }
-    }
-    for hz in [100, 1_000, 10_000, 100_000] {
-        add("ripple", format!("ripple 200mV at {hz}Hz on VBUS"), Unharmed, Unharmed, vec![]);
     }
     for c in [-10, 50] {
         add("temperature", format!("temperature {c}C"), Unharmed, Unharmed, vec![]);
@@ -665,10 +667,12 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
         p.name = format!("P{}", i + 1);
     }
     let step = |name: &str, action| TestStep { name: name.into(), action };
+    let volts = |n: &NetId| d.nets[*n].volts.unwrap_or(0.0);
+    let plug = (0..d.nets.len()).max_by(|a, b| volts(a).total_cmp(&volts(b))).unwrap_or(d.ground);
     let button = (0..d.parts.len()).find(|p| d.def(*p).class == PartClass::Switch);
     let mut steps = vec![
-        step("no short", TestAction::MeasureOhms { from: net("VBUS"), to: d.ground, min: 400.0, max: f64::INFINITY }),
-        step("supply", TestAction::Power { net: net("VBUS"), volts: 5.0, limit_amps: 0.15 }),
+        step("no short", TestAction::MeasureOhms { from: plug, to: d.ground, min: 400.0, max: f64::INFINITY }),
+        step("supply", TestAction::Power { net: plug, volts: 5.0, limit_amps: 0.15 }),
         step("regulator", TestAction::MeasureVolts { net: net("V3V3"), min: 3.2, max: 3.4 }),
         step("current", TestAction::MeasureSupplyAmps { min: 0.004, max: 0.04 }),
     ];

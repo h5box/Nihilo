@@ -86,14 +86,7 @@ impl Fab {
         let mut found = Diags::default();
         match stages(&s, &options, &mut found, &mut ctx.watch()) {
             Some(mut results) if !found.has_errors() => {
-                let mut all = s.diags.clone();
-                all.extend(found.clone());
-                let page = view::page(&results.scene(&s.design, &all));
-                // Whatever was recorded is in the page; the files keep the numbers.
-                for n in results.runs.iter_mut().flat_map(|r| &mut r.nodes) {
-                    n.waves.clear();
-                    n.frames.clear();
-                }
+                let page = page(&s, &mut results, &found);
                 let package = package(&s, &results, &source, page)?;
                 let written = package.write(&s.project)?;
                 let images = pictures(&s.design, &results.layout);
@@ -221,6 +214,19 @@ fn pictures(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)> {
         .to_vec()
 }
 
+/// The page for those who decide. Waves and pictures were recorded for it alone and
+/// leave the results: the other files keep the numbers.
+fn page(s: &Sound, r: &mut Results, found: &Diags) -> String {
+    let mut all = s.diags.clone();
+    all.extend(found.clone());
+    let page = view::page(&r.scene(&s.design, &all));
+    for n in r.runs.iter_mut().flat_map(|r| &mut r.nodes) {
+        n.waves.clear();
+        n.frames.clear();
+    }
+    page
+}
+
 fn package(s: &Sound, r: &Results, source: &Source, page: String) -> Result<Package, Diags> {
     let (d, l) = (&s.design, &r.layout);
     let mut p = Package::new(d, source);
@@ -235,6 +241,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: String) -> Result<Pack
         p.add(&format!("firmware/{}.bin", d.name), "what is flashed, as it was simulated", f.image.clone());
         p.add(&format!("firmware/{}.elf", d.name), "the same with symbols, for a debugger", elf);
     }
+    p.add(view::IN_PACKAGE, "the device for those who decide: open it in a browser", page.into_bytes());
     for (name, what, value) in [
         ("sim", "all scenarios, fine tolerances", json!(sim::digest(d, &r.runs))),
         ("redteam", "all attacks", json!(r.attacks)),
@@ -245,7 +252,6 @@ fn package(s: &Sound, r: &Results, source: &Source, page: String) -> Result<Pack
         p.add(&format!("report/{name}.json"), what, serde_json::to_vec_pretty(&value).unwrap_or_default());
     }
     p.add("report/report.md", "all results in words", report::full(d, r).into_bytes());
-    p.add(view::IN_PACKAGE, "the device for those who decide: open it in a browser", page.into_bytes());
     for (name, png) in pictures(d, l) {
         p.add(&format!("report/{name}"), "how the board will look", png);
     }

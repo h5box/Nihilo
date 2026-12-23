@@ -172,7 +172,10 @@ impl View {
             Ok(s) => draft(s, &mut ctx.watch()),
             // Errors are worth a page as long as there is a device to show.
             Err(outcome) => {
-                let Some(d) = checked(&project).0.design else { return Ok(outcome) };
+                let Some(d) = checked(&project).0.design else {
+                    remove(&project)?;
+                    return Ok(outcome);
+                };
                 let page = drawn(&project, &Scene { found: &outcome.diags, ..nothing(&d) })?;
                 Ok(Outcome { text: page.0, result: page.1, ..outcome })
             }
@@ -297,9 +300,18 @@ fn drawn(p: &Project, s: &Scene) -> Result<(String, serde_json::Value), Diags> {
 
 fn write(p: &Project, page: &[u8]) -> Result<(), Diags> {
     let dir = p.build_dir();
-    let failed = |path: &Path, e: std::io::Error| Diags::from(Diag::error("T001", format!("cannot write {}: {e}", path.display())));
-    std::fs::create_dir_all(&dir).map_err(|e| failed(&dir, e))?;
-    std::fs::write(dir.join(PAGE), page).map_err(|e| failed(&dir.join(PAGE), e))
+    std::fs::create_dir_all(&dir).map_err(|e| failed(&dir, &e))?;
+    std::fs::write(dir.join(PAGE), page).map_err(|e| failed(&dir.join(PAGE), &e))
+}
+
+/// Without a device there is no page, and an old one would be taken for new.
+fn remove(p: &Project) -> Result<(), Diags> {
+    let page = p.build_dir().join(PAGE);
+    if page.exists() { std::fs::remove_file(&page).map_err(|e| failed(&page, &e)) } else { Ok(()) }
+}
+
+fn failed(path: &Path, e: &std::io::Error) -> Diags {
+    Diag::error("T001", format!("cannot write {}: {e}", path.display())).into()
 }
 
 #[cfg(test)]

@@ -837,6 +837,17 @@ class Stage {
     [this.layers, this.pictureLayers] = [[colours, depths], [fresh, sum, mask]];
   }
 
+  /** What is to be seen, on a canvas that keeps it. */
+  copy() {
+    this.fit(false);
+    for (let round = 0; round < 8; round++) this.draw(round);
+    const { width, height } = this.canvas;
+    const copy = el("canvas", { class: "paper", width, height });
+    copy.getContext("2d").drawImage(this.canvas, 0, 0);
+    this.redraw();
+    return copy;
+  }
+
   /** One picture; from the second round on it is laid over those before. */
   draw(round) {
     const { gl, canvas, programs, model } = this;

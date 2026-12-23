@@ -46,16 +46,29 @@ let lang = "en";
 function say(key, parts = {}) {
   const text = TEXTS[lang][key] ?? TEXTS.en[key];
   if (text === undefined) throw new Error(`no text for ${key}`);
-  return text.split(/(\{\w+\})/).filter((s) => s !== "").map((s) => (s[0] === "{" ? parts[s.slice(1, -1)] ?? s : s));
+  const out = text.split(/\{(\w+)\}/).map((s, i) => (i % 2 ? parts[s] ?? `{${s}}` : s));
+  // Chinese puts a space beside Latin letters and digits, not beside its own.
+  for (let i = 1; lang === "zh" && i < out.length; i += 2) {
+    const inner = textOf(out[i]);
+    if (HAN.test(inner.at(0))) out[i - 1] = out[i - 1].trimEnd();
+    if (HAN.test(inner.at(-1))) out[i + 1] = out[i + 1].trimStart();
+  }
+  return out.filter((s) => s !== "");
 }
 
+const HAN = /\p{Script=Han}/u;
+const textOf = (p) => (Array.isArray(p) ? p.map(textOf).join("") : p instanceof Node ? p.textContent : String(p));
+
 /** The same where only text can go. */
-const words = (key, parts) => say(key, parts).map((p) => (p instanceof Node ? p.textContent : String(p))).join("");
+const words = (key, parts) => textOf(say(key, parts));
 
 /** English tells one from many. */
 const many = (key, count, parts) => say(count === 1 && `${key}_1` in TEXTS[lang] ? `${key}_1` : key, parts);
 
 const has = (key) => key in TEXTS.en;
+
+/** The name that something has in a report as a part of the name of a text. */
+const keyOf = (name) => name.toLowerCase().replace(/\W+/g, "_");
 
 // ---------------------------------------------------------------------------
 // Numbers

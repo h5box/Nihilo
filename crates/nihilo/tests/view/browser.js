@@ -19,6 +19,8 @@ const near = (a, b, by) => Math.abs(a - b) <= by;
 async function open(browser, file, o = {}) {
   const context = await browser.newContext({
     viewport: o.phone ? { width: 390, height: 844 } : { width: 1280, height: 860 },
+    // Where nobody looks at the drawing, a quarter of the pixels saves time.
+    deviceScaleFactor: o.coarse ? 0.5 : 1,
     hasTouch: Boolean(o.phone),
     isMobile: Boolean(o.phone),
     locale: o.locale ?? "en-US",
@@ -39,6 +41,8 @@ async function open(browser, file, o = {}) {
   await page.goto(`file://${file}`);
   if (o.script !== false) {
     await page.waitForFunction(() => stage === false || !DATA.model || (stage && stage.painted === 2));
+    // Nor until a resting picture has become as fine as it gets.
+    if (!o.moves) await page.evaluate(() => stage && Object.defineProperty(stage, "unhurried", { get: () => -Infinity, set() {} }));
     await settled(page);
   }
   return page;
@@ -53,8 +57,8 @@ async function seeDevice(page) {
   await page.waitForFunction(() => stage.inSight && stage.frames > 0);
 }
 
-async function openDevice(browser, file) {
-  const page = await open(browser, file);
+async function openDevice(browser, file, o) {
+  const page = await open(browser, file, o);
   await seeDevice(page);
   return page;
 }
@@ -234,6 +238,7 @@ checks.tables = async (browser) => {
       heat, rails, emissions,
       edges: all("#signals .card", rows).at(-1),
       attacks: all("#attacks .kinds > details", (d) => [...d.querySelectorAll("summary strong, summary .cell > :last-child")].map(text)),
+      bearable: all("#attacks .attacks > li > p:first-child", text).filter((t) => t.includes("tolerated:")).sort(),
       findings: all("#attacks .findings li", (li) => text(li.querySelector("p"))).sort(),
       bars: all("#cost .bars li", (li) => ["label", "value", "share", "basis"].map((c) => li.querySelector(`.${c}`)?.textContent ?? "")),
       bom: all("#cost .card", rows)[1],
@@ -247,6 +252,36 @@ checks.tables = async (browser) => {
     const [a, b] = [wanted, seen[name]].map((x) => JSON.stringify(x, (_, v) => (typeof v === "string" ? tidy(v) : v), 1).split("\n"));
     const i = a.findIndex((line, k) => line !== b[k]);
     if (i >= 0 || a.length !== b.length) wrong(name, "line", i, "should be", a.slice(Math.max(i - 1, 0), i + 2).join(" "), "but is", b.slice(Math.max(i - 1, 0), i + 2).join(" "));
+  }
+};
+
+/** Sentences that depend on how much there is, in both languages. */
+checks.sentences = async (browser) => {
+  for (const { page: file, locale, wanted } of job.looks) {
+    const page = await open(browser, file, { locale });
+    const seen = await page.evaluate(() => {
+      const intros = [...document.querySelectorAll("#page main > section")].map((s) => [s.id, [...s.querySelectorAll(":scope > .intro")].map((e) => e.textContent)]);
+      const tried = (...names) => {
+        const all = DATA.attacks;
+        DATA.attacks = names.map((name) => ({ name }));
+        const told = textOf(attacksTold());
+        DATA.attacks = all;
+        return told;
+      };
+      const received = (part) => words("promise_not_received", { part, text: "ERR" });
+      return {
+        ...Object.fromEntries(intros),
+        kinds: [tried("esd"), tried("power-loss", "esd"), tried("miswire", "bus", "esd", "temperature"), tried("meteor")],
+        nameless: KINDS.filter((k) => !has(`kind_${keyOf(k)}`) || !has(`short_${keyOf(k)}`)),
+        spaces: [received("term"), received("\u7535\u8111")],
+        situations: [...document.querySelectorAll("#gaps li p")].filter((_, i) => DATA.gaps[i].gap === "situations").map((e) => e.textContent),
+      };
+    });
+    for (const [name, texts] of Object.entries(wanted)) {
+      texts.forEach((text, i) => tidy(seen[name][i] ?? "") !== tidy(text) && wrong(locale, name, "should be", text, "but is", seen[name][i]));
+      if (seen[name].length !== texts.length) wrong(locale, name, "has", seen[name].length, "sentences");
+    }
+    await page.context().close();
   }
 };
 
@@ -310,17 +345,20 @@ function colours(points) {
 /** Inside the page: the colours of the picture of the board at places of it. */
 async function painted(points, top) {
   const image = PICTURES[top ? "board-top" : "board-bottom"];
-  await image.decode();
   const { board } = DATA.model;
-  const copy = Object.assign(document.createElement("canvas"), { width: image.naturalWidth, height: image.naturalHeight });
-  const c = copy.getContext("2d", { willReadFrequently: true });
-  c.drawImage(image, 0, 0);
-  const all = c.getImageData(0, 0, copy.width, copy.height).data;
+  if (!image.pixels) {
+    await image.decode();
+    const copy = Object.assign(document.createElement("canvas"), { width: image.naturalWidth, height: image.naturalHeight });
+    const c = copy.getContext("2d", { willReadFrequently: true });
+    c.drawImage(image, 0, 0);
+    image.pixels = c.getImageData(0, 0, copy.width, copy.height);
+  }
+  const { data: all, width } = image.pixels;
   return points.map(([x, y]) => {
     // A pixel on the screen covers some of the picture.
     const covered = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map((d) => {
       const [px, py] = [(top ? x : board.width - x) + board.margin, board.height - y + board.margin].map((v, k) => Math.round(v * board.pixels_per_mm) + d[k]);
-      return all.subarray(4 * (py * copy.width + px), 4 * (py * copy.width + px) + 3);
+      return all.subarray(4 * (py * width + px), 4 * (py * width + px) + 3);
     });
     return [0, 1, 2].map((k) => covered.reduce((sum, c) => sum + c[k], 0) / covered.length);
   });
@@ -386,10 +424,17 @@ checks.places = async (browser) => {
     await settled(page);
     const z = top ? 0 : -board.thickness;
     const free = await page.evaluate(([all, z]) => {
-      const bare = (x, y) => stage.pick(...stage.project([x, y, z])) === null;
+      const known = new Map();
+      const bare = (x, y) => {
+        const place = String([x, y]);
+        if (!known.has(place)) known.set(place, stage.pick(...stage.project([x, y, z])) === null);
+        return known.get(place);
+      };
       return all.filter(([x, y]) => bare(x, y) && bare(x + 0.5, y) && bare(x - 0.5, y) && bare(x, y + 0.5) && bare(x, y - 0.5));
     }, [job.grid, z]);
-    const shown = await page.evaluate(`(${colours})(${JSON.stringify(free.map((p) => [...p, z]))})`);
+    const pads = job.pads.filter((p) => p.top === top).map((p) => [...p.at, z]);
+    const drawn = await page.evaluate(`(${colours})(${JSON.stringify([...free.map((p) => [...p, z]), ...pads])})`);
+    const shown = drawn.slice(0, free.length);
     // Light and shadow lie softly over the picture, so a place counts by how much
     // brighter it is than its surroundings.
     const places = new Map(free.map((p, i) => [String(p), i]));
@@ -410,9 +455,8 @@ checks.places = async (browser) => {
     if (!(off < right - 0.2)) wrong(side, "shifted it looks as good:", off, "against", right);
 
     // Every pad that no part covers is metal in both.
-    const pads = job.pads.filter((p) => p.top === top).map((p) => [...p.at, z]);
     const seen = await page.evaluate((all) => all.map((p) => stage.pick(...stage.project(p)) === null), pads);
-    const [now, was] = [await page.evaluate(`(${colours})(${JSON.stringify(pads)})`), await page.evaluate(`(${painted})(${JSON.stringify(pads)}, ${top})`)];
+    const [now, was] = [drawn.slice(free.length), await page.evaluate(`(${painted})(${JSON.stringify(pads)}, ${top})`)];
     let bare = 0;
     pads.forEach((p, i) => {
       if (!seen[i] || !now[i]) return;
@@ -545,6 +589,18 @@ async function sound(page, name, o) {
   return about;
 }
 
+/** A window as it is dragged smaller: down to the smallest phone. */
+async function narrowed(page, name) {
+  const usual = page.viewportSize();
+  for (const width of [1024, 768, 360, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    // Charts follow the window before the next frame is over.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    for (const c of await page.evaluate(crowded)) wrong(name, "in a window of", width, c);
+  }
+  await page.setViewportSize(usual);
+}
+
 checks.odd = async (browser, launch) => {
   const blind = await launch(NO_GL);
   for (const { name, file, verdict, board } of job.pages) {
@@ -560,6 +616,7 @@ checks.odd = async (browser, launch) => {
       const parts = data.parts.filter((p) => p.outline && !p.below).length;
       if (flat && (about.images !== 3 || about.flat !== parts)) wrong(name, "without 3D shows", about.images, "pictures and", about.flat, "of", parts, "parts");
       judge(data, await page.evaluate(`(${collect})(document.getElementById("page"))`), name);
+      if (b === blind) await narrowed(page, name);
       if (flat && parts) {
         await page.locator(".flat polygon").last().click({ force: true });
         const [shown, asked] = await page.evaluate(() => [document.querySelector("#info h3 [data-text]")?.textContent, DATA.parts[document.querySelector(".flat polygon.chosen")?.dataset.part]?.path]);
@@ -647,7 +704,7 @@ checks.rest = async (browser) => {
 };
 
 checks.hands = async (browser) => {
-  const page = await openDevice(browser, job.page);
+  const page = await openDevice(browser, job.page, { coarse: true });
   const eye = () => page.evaluate(() => ({ ...stage.eye }));
   const changed = async (what, act, test) => {
     const before = await eye();
@@ -719,6 +776,21 @@ checks.hands = async (browser) => {
   if (!(light(warm[0]) < light(warm[1]) - 60 && warm[0][0] > warm[0][2] + 30)) wrong("hot and cold look like", warm, "without the switch", cold);
   await page.locator(".switch").click();
 
+  // Paper gets a picture of the device, on white even from a dark screen.
+  await page.emulateMedia({ colorScheme: "dark" });
+  const paper = await page.evaluate(() => {
+    dispatchEvent(new Event("beforeprint"));
+    const { canvas } = stage;
+    const copy = canvas.nextElementSibling;
+    const at = (x, y) => [...copy.getContext("2d").getImageData(x * canvas.width, y * canvas.height, 1, 1).data];
+    const seen = copy.matches("canvas") ? [at(0.02, 0.02), at(0.5, 0.5)] : [];
+    dispatchEvent(new Event("afterprint"));
+    return { seen, left: document.querySelectorAll("canvas.paper").length };
+  });
+  await page.emulateMedia({ colorScheme: "light" });
+  const [around, board] = paper.seen.map(light);
+  if (!(around > 750 && board < 600) || paper.left) wrong("the device on paper looks like", JSON.stringify(paper));
+
   // Another language keeps what one has chosen.
   await page.getByRole("tab").nth(1).click();
   await page.evaluate(() => moveTo(1.7));
@@ -779,7 +851,7 @@ checks.hands = async (browser) => {
   const looksLike = () => page.evaluate(`(${colours})([[25, 19, 8], [10, 10, 8], [40, 30, 8]])`);
   const picture = await looksLike();
   await page.setViewportSize({ width: 800, height: 700 });
-  await page.waitForFunction(() => stage.canvasSize[0] !== 0 && Math.abs(stage.canvas.width - stage.canvas.clientWidth) < 2);
+  await page.waitForFunction(() => stage.canvasSize[0] !== 0 && Math.abs(stage.canvas.width - stage.canvas.clientWidth * devicePixelRatio) < 2);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.evaluate(async () => {
     const lost = stage.gl.getExtension("WEBGL_lose_context");
@@ -791,7 +863,7 @@ checks.hands = async (browser) => {
     lost.restoreContext();
     await back;
   });
-  await page.waitForFunction(() => stage.painted === 2 && Math.abs(stage.canvas.width - stage.canvas.clientWidth) < 2);
+  await page.waitForFunction(() => stage.painted === 2 && Math.abs(stage.canvas.width - stage.canvas.clientWidth * devicePixelRatio) < 2);
   const again = await looksLike();
   if (picture.some((c, i) => c.some((v, k) => !near(v, again[i][k], 12)))) wrong("after a lost card it looks like", again, "before", picture);
   await page.emulateMedia({ colorScheme: "dark" });
@@ -829,7 +901,7 @@ checks.hands = async (browser) => {
   const [, , name] = process.argv;
   try {
     // What only reads the text does without the graphics.
-    await checks[name](await launch(["numbers", "tables", "samples"].includes(name) ? NO_GL : GL), launch);
+    await checks[name](await launch(["numbers", "tables", "samples", "sentences"].includes(name) ? NO_GL : GL), launch);
   } catch (e) {
     wrong(e.stack);
   }

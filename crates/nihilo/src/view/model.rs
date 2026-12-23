@@ -153,10 +153,12 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, pixels: &BTreeMap<Pa
         printed(&e.base, Kind::Base);
         printed(&e.lid, Kind::Lid);
         for p in &e.plungers {
-            printed(p, Kind::Plunger);
+            // A button on the solder side is pressed through the floor.
+            let low = p.bounds().is_some_and(|(_, high)| high[2] <= 0.0);
+            printed(p, if low { Kind::Base } else { Kind::Plunger });
         }
         let steel = stuffs.add(Stuff { rgb: [120, 122, 128], metal: 1.0, rough: 0.35, glows: false });
-        let screws: Vec<Item> = screws(d, e)
+        let screws: Vec<Item> = screws(&d.board.holes, e)
             .into_iter()
             .map(|s| {
                 let mut shape = Shape::default();
@@ -230,17 +232,16 @@ fn board(d: &Design, l: &Layout) -> Solid {
 
 /// Screws at the holes of the board, their heads where the base lets them sink
 /// in.
-fn screws(d: &Design, e: &Enclosure) -> Vec<Solid> {
+fn screws(holes: &[BoardHole], e: &Enclosure) -> Vec<Solid> {
     let radius = e.screws.thread_mm / 2.0;
     let Some((low, _)) = e.base.bounds() else { return Vec::new() };
     let head = 0.9 * e.screws.thread_mm;
     let screw = |h: &BoardHole| {
         let c = (h.x_mm, h.y_mm);
-        // The lowest height at which plastic holds the rim of the head.
-        let holds = |z: f64| {
-            let rim = (c.0 + 1.45 * radius, c.1);
-            e.base.section(z).iter().any(|a| contains(&[Polygon::from(a)], rim))
-        };
+        // The lowest height at which plastic holds the rim of the head, if only on
+        // two sides: printers cannot close a hole all round at once.
+        let rim = [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)].map(|(x, y)| (c.0 + 1.45 * radius * x, c.1 + 1.45 * radius * y));
+        let holds = |z: f64| e.base.section(z).iter().any(|a| rim.iter().any(|p| contains(&[Polygon::from(a)], *p)));
         let seat = (0..100).map(|i| low[2] + 0.1 * f64::from(i) + 0.05).find(|z| holds(*z)).unwrap_or(low[2]) - 0.05;
         let mut s = Solid::new("screw", "");
         s.add(seat - 0.6 * head, seat, &[circle(c, 1.9 * radius)]);
@@ -248,7 +249,7 @@ fn screws(d: &Design, e: &Enclosure) -> Vec<Solid> {
         s.add(seat, seat + e.screws.length_mm, &[circle(c, 0.96 * radius)]);
         s
     };
-    d.board.holes.iter().take(e.screws.count as usize).map(screw).collect()
+    holes.iter().take(e.screws.count as usize).map(screw).collect()
 }
 
 /// The cross in the head of a screw.
@@ -282,4 +283,29 @@ fn text(s: &Shape) -> MeshText {
         }
     }
     MeshText { points: s.points.len(), step: STEP_MM, data: n.text(), runs }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_mech::Screws;
+
+    /// Above the head the hole narrows to a slot first.
+    #[test]
+    fn heads_rest_on_the_first_plastic() {
+        let c = (4.0, 7.0);
+        let mut base = Solid::new("base", "");
+        base.add(-6.0, -3.0, &[circle(c, 6.0)]);
+        base.cut(-6.0, -4.6, &[circle(c, 2.6)]);
+        base.cut(-4.6, -4.3, &[rounded_rect((c.0 - 2.5, c.1 - 1.4), (c.0 + 2.5, c.1 + 1.4), 0.1)]);
+        base.cut(-4.3, -3.0, &[circle(c, 1.4)]);
+        let screws_of = Screws { count: 1, thread_mm: 2.5, length_mm: 8.0 };
+        let e = Enclosure { base, lid: Solid::new("lid", ""), plungers: Vec::new(), screws: screws_of };
+        let hole = BoardHole { x_mm: c.0, y_mm: c.1, thread_mm: 2.5, drill_mm: 2.7, keepout_mm: 6.0 };
+        let all = screws(&[hole], &e);
+        let (low, high) = all[0].bounds().unwrap();
+        // Under its head a screw is as long as its name says.
+        assert!((high[2] - 8.0 - -4.6).abs() < 0.11, "{high:?}");
+        assert!(low[2] > -6.0 && low[2] < -5.6, "{low:?}");
+    }
 }

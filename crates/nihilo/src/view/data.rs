@@ -148,10 +148,9 @@ fn facts(s: &Scene) -> Facts {
     });
     let thermal = s.physics.and_then(|p| p.thermal.as_ref());
     let hottest = thermal.and_then(|t| heat_fact(t, |h| h.junction_c));
-    let room = thermal.map_or(0.0, |t| t.ambient_c);
-    let used = |h: &PartHeat| h.limit_c.map_or(f64::NEG_INFINITY, |l| (h.junction_c - room) / (l - room).max(1.0));
+    let over = |h: &PartHeat| h.limit_c.map_or(f64::NEG_INFINITY, |l| h.junction_c - l);
     let tightest =
-        (thermal.and_then(|t| heat_fact(t, used))).filter(|h| h.limit_c.is_some() && Some(h.part) != hottest.as_ref().map(|x| x.part));
+        (thermal.and_then(|t| heat_fact(t, over))).filter(|h| h.limit_c.is_some() && Some(h.part) != hottest.as_ref().map(|x| x.part));
     let checks = || s.runs.iter().flat_map(|r| &r.checks);
     let promises = (!s.runs.is_empty()).then(|| Share::of(checks().filter(|c| c.passed).count(), checks().count()));
     let attacks = s.attacks.map(|r| Share::of(r.attacks.iter().filter(|a| a.verdict <= a.tolerated).count(), r.attacks.len()));
@@ -369,7 +368,8 @@ fn spare_volts(d: &Design, net: NetId) -> Option<f64> {
 pub struct Kind<'a> {
     pub name: &'a str,
     pub worst: Verdict,
-    pub tolerated: Verdict,
+    /// None if some of the kind may end worse than others.
+    pub tolerated: Option<Verdict>,
     pub survived: Share,
     pub attacks: Vec<Attack<'a>>,
 }
@@ -394,11 +394,10 @@ fn attacks(r: &RedteamReport) -> Vec<Kind<'_>> {
     let kind = |name| {
         let mut of: Vec<&AttackResult> = r.attacks.iter().filter(|a| a.category == name).collect();
         of.sort_by_key(|a| (a.verdict <= a.tolerated, std::cmp::Reverse(a.verdict)));
-        let least = Verdict::Unharmed;
         Kind {
             name,
-            worst: of.iter().map(|a| a.verdict).max().unwrap_or(least),
-            tolerated: of.iter().map(|a| a.tolerated).max().unwrap_or(least),
+            worst: of.iter().map(|a| a.verdict).max().unwrap_or(Verdict::Unharmed),
+            tolerated: of.first().map(|a| a.tolerated).filter(|t| of.iter().all(|a| a.tolerated == *t)),
             survived: Share::of(of.iter().filter(|a| a.verdict <= a.tolerated).count(), of.len()),
             attacks: (of.iter())
                 .map(|a| Attack {
@@ -540,6 +539,8 @@ pub enum Gap<'a> {
     /// Situations that no scenario describes.
     Situations {
         count: usize,
+        /// It was mistreated as well.
+        attacked: bool,
     },
     /// Parts are models made from their data sheets.
     Models,
@@ -579,10 +580,15 @@ const SURE_SLOT_MM: f64 = 0.65;
 fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec<Gap<'a>> {
     let d = s.design;
     let mut out: Vec<Gap> = missing.iter().map(|stage| Gap::Stage { stage }).collect();
-    out.push(Gap::Situations { count: d.scenarios.len() });
+    if !s.runs.is_empty() {
+        out.push(Gap::Situations { count: s.runs.len(), attacked: s.attacks.is_some() });
+    }
     out.push(Gap::Models);
     let placed = d.real_parts().filter(|(id, p)| !p.source.by_hand && d.def(*id).class != PartClass::TestPoint);
-    out.push(Gap::Angles { count: placed.count() });
+    match placed.count() {
+        0 => {}
+        count => out.push(Gap::Angles { count }),
+    }
     let slots = d.real_parts().flat_map(|(id, _)| &d.footprint(id).pads).filter(|p| {
         let slot = p.drill.filter(|(w, h)| p.kind == PadKind::Tht && w != h);
         slot.is_some_and(|(w, h)| w.min(h) < SURE_SLOT_MM)
@@ -599,8 +605,10 @@ fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec
         0 => {}
         count => out.push(Gap::Mistakes { count }),
     }
-    out.push(Gap::Heat);
-    out.push(Gap::Emissions);
+    if let Some(p) = s.physics {
+        out.extend(p.thermal.is_some().then_some(Gap::Heat));
+        out.push(Gap::Emissions);
+    }
     out.push(Gap::Ground);
     if d.enclosure.is_some() {
         out.push(Gap::Fit);

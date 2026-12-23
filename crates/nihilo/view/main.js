@@ -64,7 +64,21 @@ if (!(lang in TEXTS)) lang = "en";
 render();
 // After the page has been painted for the first time.
 requestAnimationFrame(() => setTimeout(wakeStage));
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+
+/** Whatever is drawn has the colours of its time. */
+function paintAgain() {
   for (const paint of repaint.values()) paint();
   if (stage) stage.redraw();
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintAgain);
+// Paper is white, and what a graphics card has drawn is gone before a printer asks.
+addEventListener("beforeprint", () => {
+  document.documentElement.classList.add("print");
+  paintAgain();
+  if (stage?.gl && stage.painted === 2) stage.canvas.after(stage.copy());
+});
+addEventListener("afterprint", () => {
+  document.documentElement.classList.remove("print");
+  document.querySelectorAll(".paper").forEach((e) => e.remove());
+  paintAgain();
 });

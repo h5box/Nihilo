@@ -193,7 +193,7 @@ class Waves {
     put(this.axis, ticks.at.map((t, i) => {
       const at = x(t);
       const text = near && i ? tick(t - ticks.at[0], "seconds", 4, "+") : tick(t, "exact", ticks.step);
-      return el("span", { class: at < 40 ? "first" : at > width - 40 ? "last" : null, style: { left: `${at}px` } }, text);
+      return el("span", { class: at < 40 ? "first" : at > width - 40 ? "last" : null, style: { left: `${(100 * at) / width}%` } }, text);
     }));
   }
 

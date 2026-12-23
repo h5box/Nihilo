@@ -127,9 +127,8 @@ fn verdict(v: Verdict) -> &'static str {
 fn attack(category: &str) -> &'static str {
     match category {
         "esd" => "Sparks from a finger into every contact one can touch",
-        "reverse-polarity" => "Supply connected the wrong way round",
-        "ripple" => "A restless supply",
-        "power-loss" => "Power that fails at any moment of the start",
+        "supply" => "Supplies that are reversed, too high, too weak or restless",
+        "power-loss" => "Power that fails at any moment",
         "temperature" => "The coldest and the warmest room",
         "bus" => "A disturbed line between the chips",
         _ => panic!("no word for {category}"),
@@ -159,13 +158,14 @@ pub fn tables(s: &Show) -> Value {
     // The least reserve first.
     let mut edges: Vec<&EdgeReport> = physics.edges.iter().collect();
     edges.sort_by(|a, b| a.low_margin_volts.min(a.high_margin_volts).total_cmp(&b.low_margin_volts.min(b.high_margin_volts)));
+    let took = |t: f64| if t == 0.0 { "not seen".to_string() } else { si(t, "s") };
     let edges: Vec<Value> = (edges.into_iter())
         .map(|e| {
             let allowed = limit(e.limit_seconds, &|v| si(v, "s"));
             json!([
                 net(e.net),
-                si(e.rise_seconds, "s"),
-                si(e.fall_seconds, "s"),
+                took(e.rise_seconds),
+                took(e.fall_seconds),
                 allowed,
                 si(e.high_margin_volts, "V"),
                 si(e.low_margin_volts, "V")
@@ -185,6 +185,7 @@ pub fn tables(s: &Show) -> Value {
         "emissions": emissions,
         "edges": edges,
         "attacks": attacks(s.attacks.as_ref().unwrap()),
+        "bearable": bearable(s.attacks.as_ref().unwrap()),
         "findings": findings(s.attacks.as_ref().unwrap()),
         "bars": bars(s.cost.as_ref().unwrap()),
         "bom": bom(s.cost.as_ref().unwrap()),
@@ -202,10 +203,10 @@ fn tiles(s: &Show) -> Value {
     let most = |of: fn(&NodeReport) -> f64| si(nodes().map(of).fold(0.0, f64::max), "A");
     let heat = s.physics.as_ref().unwrap().thermal.as_ref().unwrap();
     let (mut hottest, mut tightest) = (&heat.parts[0], &heat.parts[0]);
-    let used = |p: &PartHeat| p.limit_c.map_or(-1.0, |l| (p.junction_c - heat.ambient_c) / (l - heat.ambient_c));
+    let left = |p: &PartHeat| p.limit_c.map_or(f64::MAX, |l| l - p.junction_c);
     for p in &heat.parts {
         hottest = if p.junction_c > hottest.junction_c { p } else { hottest };
-        tightest = if used(p) > used(tightest) { p } else { tightest };
+        tightest = if left(p) < left(tightest) { p } else { tightest };
     }
     let path = |p: &PartHeat| d.parts[p.part].path.clone();
     let mut warm = vec![
@@ -245,7 +246,7 @@ fn tiles(s: &Show) -> Value {
         ],
         "Hottest part": warm,
         "Promises kept": [share(good(&kept), kept.len()), format!("in {} simulated situations", s.runs.len())],
-        "Attacks survived": [share(good(&passed), passed.len()), "sparks, wrong polarity, failing power and more, on the simulated device"],
+        "Attacks survived": [share(good(&passed), passed.len()), "sparks, bad supplies, failing power and more, on the simulated device"],
         "Assembly mistakes found": [
             percent(good(&seen) as f64, seen.len() as f64),
             format!("{} possible mistakes show up in the test at the factory", share(good(&seen), seen.len())),
@@ -271,10 +272,21 @@ fn attacks(r: &RedteamReport) -> Vec<Value> {
     let row = |kind: &&str| {
         let of: Vec<&AttackResult> = r.attacks.iter().filter(|a| a.category == *kind).collect();
         let good = of.iter().filter(|a| a.verdict <= a.tolerated).count();
-        let (worst, bearable) = (of.iter().map(|a| a.verdict).max().unwrap(), of.iter().map(|a| a.tolerated).max().unwrap());
-        json!([attack(kind), share(good, of.len()), verdict(worst), verdict(bearable)])
+        let worst = of.iter().map(|a| a.verdict).max().unwrap();
+        let same = of.iter().all(|a| a.tolerated == of[0].tolerated);
+        let tolerated = if same { verdict(of[0].tolerated) } else { "depends on the attack" };
+        json!([attack(kind), share(good, of.len()), verdict(worst), tolerated])
     };
     kinds.iter().map(row).collect()
+}
+
+/// Where not all of a kind may end the same way, every attack says how it may.
+fn bearable(r: &RedteamReport) -> Vec<String> {
+    let varies = |a: &&AttackResult| r.attacks.iter().any(|b| b.category == a.category && b.tolerated != a.tolerated);
+    let line = |a: &AttackResult| format!("{} (tolerated: {}) {}", a.name, verdict(a.tolerated), verdict(a.verdict));
+    let mut all: Vec<String> = r.attacks.iter().filter(varies).map(line).collect();
+    all.sort();
+    all
 }
 
 fn findings(r: &RedteamReport) -> Vec<String> {
