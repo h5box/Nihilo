@@ -126,6 +126,15 @@ joint that still conducts.
 - It was tried with boards of this compiler and with the sample boards of KiCad. No files
   that a stranger had sent to a factory have been read.
 
+## The page for people
+
+- It is in English and Chinese. Diagnostics, descriptions of parts and the texts of the source
+  stay in the language in which they were written.
+- It has been opened in Chromium only, in windows as small as a phone's too. No one has tried
+  Firefox, Safari or a real phone.
+- The light of a lamp is estimated from its voltage at that moment. The current out of the supply
+  is told as an average and a peak, not over time.
+
 ## Numbers nobody has published
 
 They are assumptions, chosen on the careful side where there is one, and marked as such in
