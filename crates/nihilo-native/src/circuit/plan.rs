@@ -154,6 +154,8 @@ pub enum MeterKind {
     /// Through the first element of a part, or into its supply pin.
     Amps(PartId),
     Heat(PartId),
+    /// Through the output stage of a pin, by number.
+    Stage(usize),
     /// Current and power delivered by the supplies of the harness.
     Source,
     Power,
@@ -593,15 +595,21 @@ impl<'d> Plan<'d> {
         }
     }
 
+    /// The closed form knows how high a supply is, not how fast it moves, which a
+    /// capacitor to it would feel.
     fn is_simple(&self, k: usize) -> bool {
         use ElementKind::*;
         let c = &self.clusters[k];
-        let elements = &self.elements[c.elements.clone()];
+        let fits = |e: &PlacedElement| match e.kind {
+            Resistor | Switch => e.nodes[0] != e.nodes[1],
+            Capacitor => e.nodes[0] != e.nodes[1] && e.nodes.contains(&self.ground),
+            _ => false,
+        };
         k > 0
             && c.nodes.len() == 1
             && c.nodes[0] < self.numbers.net_count()
             && c.ties.is_empty()
-            && elements.iter().all(|e| matches!(e.kind, Resistor | Switch | Capacitor) && e.nodes[0] != e.nodes[1])
+            && self.elements[c.elements.clone()].iter().all(fits)
     }
 
     fn find_meters(&mut self) {
@@ -619,8 +627,11 @@ impl<'d> Plan<'d> {
                     kinds.extend([MeterKind::Source, MeterKind::Power]);
                 }
             }
-            for p in c.pins.iter().map(|p| &self.pins[*p]) {
+            for (number, p) in c.pins.iter().map(|p| (*p, &self.pins[*p])) {
                 kinds.insert(MeterKind::Heat(p.r.part));
+                if self.drives(number) {
+                    kinds.insert(MeterKind::Stage(number));
+                }
                 if p.enters {
                     kinds.insert(MeterKind::Amps(p.r.part));
                 }
@@ -656,6 +667,12 @@ impl<'d> Plan<'d> {
             };
             [self.loads[i].amps, self.loads[i].heat] = found;
         }
+    }
+
+    /// A pin with an output stage.
+    pub fn drives(&self, pin: usize) -> bool {
+        let q = self.pin_def(self.pins[pin].r);
+        q.kind.is_digital() && q.kind != PinKind::Input
     }
 
     /// A load that the supply cluster counts as current drawn from outside.

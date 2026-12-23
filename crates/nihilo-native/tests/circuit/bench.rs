@@ -145,6 +145,13 @@ impl Bench {
         self.add(path, class, pins, Some(behavior), Vec::new())
     }
 
+    /// Another element of a part, between pins of these names.
+    pub fn inside(&mut self, part: PartId, name: &str, kind: ElementKind, pins: &[&str], params: &[(&str, f64)]) {
+        let def = &self.design.defs[self.design.parts[part].def];
+        let nodes = pins.iter().map(|p| Node::Pin(def.pin(p).unwrap())).collect();
+        self.design.parts[part].elements.push(make(name, kind, nodes, params));
+    }
+
     pub fn numbers(&self) -> Numbers {
         Numbers::of(&self.design)
     }

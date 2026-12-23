@@ -292,10 +292,11 @@ typedef struct nh_element_def {
 } nh_element_def;
 
 /* What is measured in a cluster. The meters of a cluster stand in this order; the
- * first four kinds are added up over time. */
+ * first five kinds are added up over time. */
 typedef enum {
     NH_AMPS,   /* A, first element of the part, or all that enters its supply pin */
     NH_HEAT,   /* W, in the part */
+    NH_STAGE,  /* A, through the output stage of a pin into its net */
     NH_SOURCE, /* A, delivered by supplies */
     NH_POWER,  /* W, delivered by supplies */
     NH_VOLTS,  /* V, across the first element of the part, or its supply */
@@ -310,7 +311,8 @@ typedef struct nh_meter_def {
 } nh_meter_def;
 
 /* A quantity whose peak is reported: the sum of some meters. Two for each part,
- * amperes and heat, and one for the current of all supplies. */
+ * amperes and heat, then the current of all supplies, then one for the output stage
+ * of each pin. */
 typedef struct nh_gauge_def {
     int meters, meter_count; /* in nh_design.gauge_meters */
 } nh_gauge_def;
@@ -360,7 +362,7 @@ typedef struct nh_pin_def {
     bool supplied;           /* `high` is a supply pin: tell how far above it goes */
     bool bus;                /* belongs to an I2C port */
     int tie_high, tie_low;   /* or -1 */
-    int heat, enters;        /* meters: heat of the part, current into its supply pin; or -1 */
+    int heat, stage, enters; /* meters: heat of the part, output stage, current into its supply pin; or -1 */
     int draw_high, draw_low; /* meters of what it takes from there, or -1 */
     int watch;               /* its input cell, or -1 */
     int load;                /* or -1 */

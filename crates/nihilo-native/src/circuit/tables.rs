@@ -173,6 +173,7 @@ impl Tables<'_, '_> {
             let (kind, part) = match m.kind {
                 MeterKind::Amps(part) => ("AMPS", part),
                 MeterKind::Heat(part) => ("HEAT", part),
+                MeterKind::Stage(pin) => ("STAGE", p.pins[pin].r.part),
                 MeterKind::Source => ("SOURCE", 0),
                 MeterKind::Power => ("POWER", 0),
                 MeterKind::Volts(part) => ("VOLTS", part),
@@ -189,7 +190,7 @@ impl Tables<'_, '_> {
         let p = self.plan;
         let parts = p.design.parts.len();
         let (mut rows, mut list) = (Vec::new(), Vec::new());
-        for g in 0..2 * parts + 1 {
+        for g in 0..gauge_count(p) {
             let first = list.len();
             list.extend((0..p.meters.len()).filter(|m| gauge(parts, p.meters[*m].kind) == Some(g)).map(|m| m as i64));
             rows.push(format!("{{{first}, {}}}", list.len() - first));
@@ -258,7 +259,6 @@ impl Tables<'_, '_> {
             let ideal = if x.high.is_none() { part.params.get("volts").map_or(3.3, |v| v.value) } else { 0.0 };
             let meter = |kind| if cell { number(p.meter(home.unwrap(), kind)) } else { -1 };
             let tie = |kind| number(p.ties.iter().position(|t| t.pin == i && t.kind == kind));
-            let drives = q.kind.is_digital() && q.kind != PinKind::Input;
             let ceiling = match x.guard {
                 Guard::Supply => GUARD_VOLTS,
                 Guard::Fixed(v) => v,
@@ -266,7 +266,7 @@ impl Tables<'_, '_> {
             };
             let siemens = |ohms: Option<f64>, usual: f64| 1.0 / ohms.unwrap_or(usual).max(LEAST_OHMS);
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {ideal:?}, {:?}, {:?}, {:?}, {:?}, {ceiling:?}, {}, {}, {}, {virt}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {ideal:?}, {:?}, {:?}, {:?}, {:?}, {ceiling:?}, {}, {}, {}, {virt}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}}}",
                 quoted(&p.design.pin_path(x.r)),
                 x.r.part,
                 x.net,
@@ -274,7 +274,7 @@ impl Tables<'_, '_> {
                 p.home(x.net).map_or(0, |(k, _)| p.position(k, x.net)),
                 x.high.map_or(0, place),
                 place(x.low),
-                if drives { siemens(q.drive_ohms, DRIVE_OHMS) } else { 0.0 },
+                if p.drives(i) { siemens(q.drive_ohms, DRIVE_OHMS) } else { 0.0 },
                 if q.kind.is_digital() { siemens(q.pull_ohms, PULL_OHMS) } else { 0.0 },
                 if q.kind.is_digital() { q.leakage_amps.unwrap_or(0.0) / x.volts } else { 0.0 },
                 x.farads,
@@ -288,6 +288,7 @@ impl Tables<'_, '_> {
                 tie(TieKind::High),
                 tie(TieKind::Low),
                 meter(MeterKind::Heat(x.r.part)),
+                meter(MeterKind::Stage(i)),
                 if x.enters { meter(MeterKind::Amps(x.r.part)) } else { -1 },
                 x.high.map_or(-1, |n| meter(MeterKind::Draw(n))),
                 meter(MeterKind::Draw(x.low)),
@@ -454,7 +455,7 @@ impl Tables<'_, '_> {
             ("cards", cards),
             ("stores", self.first.store[p.clusters.len()]),
             ("meters", p.meters.len()),
-            ("gauges", 2 * p.design.parts.len() + 1),
+            ("gauges", gauge_count(p)),
             ("ties", p.ties.len()),
             ("watches", p.watches.len()),
             ("pins", p.pins.len()),
@@ -507,8 +508,12 @@ fn gauge(parts: usize, kind: MeterKind) -> Option<usize> {
         MeterKind::Amps(part) => Some(2 * part),
         MeterKind::Heat(part) => Some(2 * part + 1),
         MeterKind::Source => Some(2 * parts),
+        MeterKind::Stage(pin) => Some(2 * parts + 1 + pin),
         _ => None,
     }
+}
+fn gauge_count(plan: &Plan) -> usize {
+    2 * plan.design.parts.len() + 1 + plan.pins.len()
 }
 
 /// An index, -1 for none.

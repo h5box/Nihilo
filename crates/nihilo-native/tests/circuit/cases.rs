@@ -374,6 +374,21 @@ pub fn injections() -> Case {
     x.case(400e-6)
 }
 
+/// A capacitor to a supply takes its net along, here a reset that starts high.
+pub fn coupling() -> Case {
+    let mut x = Board::new(&[(io("P1", PinKind::Input), Some("RST")), (io("P2", PinKind::Bidir), Some("LINE"))]);
+    x.b.capacitor("c", "V3V3", "RST", 100e-9);
+    x.b.resistor("r", "RST", "GND", 10e3);
+    x.b.capacitor("cl", "V3V3", "LINE", 1e-9);
+    x.b.resistor("rl", "LINE", "GND", 100e3);
+    let volts = x.b.numbers().param(&x.b.design, x.b.design.part_by_path("bench").unwrap(), "e", "volts").unwrap();
+    x.s.at(2e-3, Change::Param { param: volts, value: 2.8, until: 2.5e-3, tuned: false });
+    x.s.at(3e-3, Change::Param { param: volts, value: 3.3, until: 0.0, tuned: false });
+    x.s.at(3.5e-3, Change::Drive(x.first + 1, Out::High));
+    x.s.at(3.6e-3, Change::Drive(x.first + 1, Out::Z));
+    x.case(4e-3)
+}
+
 /// Warmer and colder while it runs.
 pub fn warming() -> Case {
     let mut b = Bench::new();

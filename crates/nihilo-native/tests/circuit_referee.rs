@@ -76,6 +76,7 @@ cases! {
     negative_spark: spark(-8000.0, 150e-12, 330.0, Some(470.0), true);
     chip_fed_through_a_pin: back_feeding();
     sources_from_outside: injections();
+    capacitor_to_a_moving_supply: coupling();
     warmer_and_colder: warming();
     sentinel_board: sentinel();
 }

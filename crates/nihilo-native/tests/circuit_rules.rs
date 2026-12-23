@@ -1,0 +1,676 @@
+//! What the circuit reports beyond voltages, against values computed by hand:
+//! events, measurements, balances. And what has no effect: how time is cut, where
+//! the state lies, who asks.
+
+#[path = "circuit/bench.rs"]
+#[allow(dead_code)]
+mod bench;
+#[path = "circuit/compare.rs"]
+#[allow(dead_code)]
+mod compare;
+#[path = "circuit/device.rs"]
+#[allow(dead_code)]
+mod device;
+#[path = "circuit/random.rs"]
+mod random;
+#[path = "circuit/script.rs"]
+#[allow(dead_code)]
+mod script;
+#[allow(dead_code)]
+mod spice;
+
+use bench::*;
+use device::*;
+use nihilo_ir::ElementKind::*;
+use nihilo_ir::{Node, PinDef, PinKind, PinRef, Threshold};
+use script::*;
+
+const BOTH: [&str; 2] = ["fast", "exact"];
+
+#[track_caller]
+fn near(what: &str, got: f64, want: f64, off: f64) {
+    assert!((got - want).abs() <= off, "{what}: {got:.9e} instead of {want:.9e}, off by {:.3e} of {off:.3e}", (got - want).abs());
+}
+/// Within a share of the value.
+#[track_caller]
+fn close(what: &str, got: f64, want: f64, share: f64) {
+    near(what, got, want, share * want.abs());
+}
+
+fn fixed(volts: f64) -> Option<Threshold> {
+    Some(Threshold { ratio: 0.0, offset: volts })
+}
+/// An input that switches at 2 V and 0.8 V, whatever its supply.
+fn input(name: &str) -> PinDef {
+    PinDef { vih: fixed(2.0), vil: fixed(0.8), ..pin(name, PinKind::Input) }
+}
+fn at_once(param: usize, value: f64) -> Change {
+    Change::Param { param, value, until: 0.0, tuned: false }
+}
+fn ramp(param: usize, value: f64, until: f64) -> Change {
+    Change::Param { param, value, until, tuned: false }
+}
+/// The script, then the measurements at the end.
+fn measured(s: &Script, seconds: f64) -> String {
+    format!("{}{t} stats\n{t} end\n", s.text(), t = ps(seconds))
+}
+/// A series resistance of a microohm takes a net out of the closed form and
+/// changes nothing else.
+const WAYS: [(&str, f64); 2] = [("closed form", 0.0), ("solver", 1e-6)];
+
+/// 5 V that hardly sags: 10 ns to follow its source.
+fn stiff() -> Bench {
+    let mut b = Bench::new();
+    b.supply("V5", 5.0);
+    b.source("host", "V5", 5.0, 0.01);
+    b.capacitor("bulk", "V5", "GND", 1e-6);
+    b
+}
+
+// ------------------------------------------------------------- measurements
+
+/// A net in closed form is exact but for what its supply does; steps are as good as
+/// their tolerance.
+fn share(way: &str, fidelity: &str) -> f64 {
+    match (way, fidelity) {
+        ("closed form", _) => 2e-4,
+        (_, "exact") => 3e-3,
+        _ => 1e-2,
+    }
+}
+
+/// 5 V behind 1 kilohm charges 100 nF at an input, and discharges it again.
+#[test]
+fn measurements_of_a_net() {
+    for (way, esr) in WAYS {
+        let mut b = stiff();
+        b.resistor("r", "V5", "IN", 1e3);
+        b.element("c", Capacitor, &["IN", "GND"], &[("farads", 100e-9), ("esr", esr)]);
+        b.chip("u", None, 0.0, 0.0, &[(input("P"), Some("IN"))]);
+        let d = Device::of(&b);
+        let volts = d.param("host.e.volts");
+        // The input has 5 pF, each of three connected pins 2 pF.
+        let tau = 1e3 * (100e-9 + 5e-12 + 3.0 * 2e-12);
+        let charged = |t: f64| 5.0 * (1.0 - (-t / tau).exp());
+        for fidelity in BOTH {
+            let share = share(way, fidelity);
+            let up = d.run(&measured(Script::default().at(1e-3, at_once(volts, 0.0)), 0.5e-3), &[fidelity]).net(d.net("IN"));
+            near("min", up.min, 0.0, 1e-9);
+            close("max", up.max, charged(0.5e-3), share);
+            close("last", up.last, charged(0.5e-3), share);
+            close("integral", up.volt_seconds, 5.0 * 0.5e-3 - tau * charged(0.5e-3), share);
+            // 30 and 70 % of 3.3 V.
+            close("rise", up.rise, tau * ((5.0 - 0.99) / (5.0 - 2.31f64)).ln(), share);
+            assert_eq!((up.fall, up.rises, up.falls), (0.0, 1.0, 0.0));
+            near("highest low", up.highest_low, 0.0, 1e-3);
+            assert!(up.lowest_high.is_nan() && up.settled_at.is_nan());
+
+            let all = d.run(&measured(Script::default().at(1e-3, at_once(volts, 0.0)), 1.5e-3), &[fidelity]).net(d.net("IN"));
+            close("max", all.max, charged(1e-3), share);
+            near("last", all.last, charged(1e-3) * (-0.5e-3 / tau).exp(), 5.0 * share);
+            close("integral", all.volt_seconds, 5.0 * 1e-3 - tau * all.last, share);
+            close("fall", all.fall, tau * (0.7f64 / 0.3).ln(), share);
+            assert_eq!((all.rises, all.falls), (1.0, 1.0));
+            close("lowest high", all.lowest_high, charged(1e-3), share);
+            near("highest low", all.highest_low, 0.0, 1e-3);
+        }
+    }
+}
+
+/// 3.3 V behind 10 ohms and 10 uF: when it came within 5 % for good, and where it
+/// has been since.
+#[test]
+fn a_supply_settles() {
+    let mut b = Bench::new();
+    b.supply("V3V3", 3.3);
+    b.source("host", "V3V3", 3.3, 10.0);
+    b.capacitor("bulk", "V3V3", "GND", 10e-6);
+    b.outside("load", Load, &["V3V3", "GND"], &[("amps", 0.0)]);
+    let d = Device::of(&b);
+    let (amps, net) = (d.param("load.e.amps"), d.net("V3V3"));
+    let tau = 10.0 * (10e-6 + 3.0 * 2e-12);
+    let entered = tau * 20f64.ln();
+    for fidelity in BOTH {
+        let mut s = Script::default();
+        // It leaves the band once before it has been inside for a millisecond.
+        s.at(0.5e-3, at_once(amps, 50e-3)).at(0.7e-3, at_once(amps, 0.0));
+        s.at(3e-3, at_once(amps, 10e-3)).at(5e-3, at_once(amps, 30e-3));
+        let early = d.run(&measured(&s, 1.5e-3), &[fidelity]).net(net);
+        assert!(early.settled_at.is_nan(), "{early:?}");
+        let n = d.run(&measured(&s, 8e-3), &[fidelity]).net(net);
+        // Down to 2.8 V and back up into the band.
+        let low = 3.3 - 0.5 * (1.0 - (-0.2e-3 / tau).exp());
+        let again = 0.7e-3 + tau * ((3.3 - low) / 0.165).ln();
+        assert!(again > entered);
+        close("settled at", n.settled_at, again + 1e-3, 1e-3);
+        close("lowest since", n.settled_min, 3.0, 1e-3);
+        close("highest since", n.settled_max, 3.3, 1e-3);
+        close("lowest", n.min + 1.0, 1.0, 1e-9);
+    }
+}
+
+/// Voltages at the moment a level ends, and how often it was in doubt.
+#[test]
+fn levels_of_a_signal() {
+    for (way, esr) in WAYS {
+        let mut b = stiff();
+        for (name, ohms) in [("high", 1e3), ("weak", 1e3)] {
+            b.element(name, Switch, &["V5", "IN"], &[("ron", ohms), ("roff", 1e12)]);
+        }
+        b.resistor("low", "IN", "GND", 1e3);
+        b.element("c", Capacitor, &["IN", "GND"], &[("farads", 1e-9), ("esr", esr)]);
+        b.chip("u", None, 0.0, 0.0, &[(input("P"), Some("IN"))]);
+        let d = Device::of(&b);
+        let (high, weak, volts) = (d.param("high.e.closed"), d.param("weak.e.closed"), d.param("host.e.volts"));
+        let mut s = Script::default();
+        // 0 V, 3.333 V, 2.5 V, 0 V. Then a high that sags to 1.5 V twice without being
+        // low, and a low that rises to 1.25 V.
+        s.at(10e-6, at_once(high, 1.0)).at(10e-6, at_once(weak, 1.0)).at(40e-6, at_once(weak, 0.0));
+        s.at(70e-6, at_once(high, 0.0));
+        s.at(100e-6, at_once(high, 1.0));
+        s.at(120e-6, at_once(volts, 3.0)).at(140e-6, at_once(volts, 5.0));
+        s.at(160e-6, at_once(volts, 3.0)).at(180e-6, at_once(volts, 5.0));
+        s.at(200e-6, at_once(high, 0.0));
+        s.at(220e-6, at_once(volts, 2.5)).at(230e-6, at_once(high, 1.0)).at(250e-6, at_once(high, 0.0));
+        for fidelity in BOTH {
+            let run = d.run(&measured(&s, 300e-6), &[fidelity]);
+            let (n, p) = (run.net(d.net("IN")), run.pin(d.pin("u.P")));
+            let share = share(way, fidelity);
+            assert_eq!((n.rises, n.falls), (2.0, 2.0), "{way} {fidelity}");
+            close("lowest high", n.lowest_high, 2.5, share);
+            near("highest low", n.highest_low, 0.0, 1e-3);
+            assert_eq!(p.doubtful, 3.0, "{way} {fidelity}");
+        }
+    }
+}
+
+/// Two chips on 3.3 V. One drives a line, the other listens; both have pull-ups.
+fn two_chips() -> Bench {
+    let mut b = Bench::new();
+    b.supply("V3V3", 3.3);
+    b.source("host", "V3V3", 3.3, 0.01);
+    b.capacitor("bulk", "V3V3", "GND", 1e-6);
+    let pins = |line| {
+        [
+            (pin("VDD", PinKind::PowerIn), Some("V3V3")),
+            (pin("VSS", PinKind::Ground), Some("GND")),
+            (io("P1", PinKind::Bidir), Some(line)),
+            (io("P2", PinKind::Bidir), None),
+        ]
+    };
+    b.chip("u1", Some("VDD"), 2.0, 1.8, &pins("OUT"));
+    b.chip("u2", Some("VDD"), 2.0, 1.8, &pins("IN"));
+    b
+}
+
+/// What leaves an output stage: the largest current after a low-pass of 1 us, so not
+/// the 80 mA with which it charges the picofarads of its net.
+#[test]
+fn currents_of_an_output() {
+    for (way, esr) in WAYS {
+        let mut b = two_chips();
+        b.resistor("load", "OUT", "GND", 1e3);
+        b.element("c", Capacitor, &["OUT", "GND"], &[("farads", 100e-12), ("esr", esr)]);
+        let d = Device::of(&b);
+        let p1 = d.pin("u1.P1");
+        let mut s = Script::default();
+        s.at(100e-6, Change::Drive(p1, Out::High)).at(200e-6, Change::Drive(p1, Out::Low));
+        s.at(300e-6, Change::Pull(p1, Out::High)).at(300e-6, Change::Drive(p1, Out::Z));
+        for fidelity in BOTH {
+            let share = share(way, fidelity);
+            let run = d.run(&measured(&s, 400e-6), &[fidelity]);
+            let (pin, chip, load) = (run.pin(p1), run.part(d.part("u1")), run.part(d.part("load")));
+            // 40 ohms into 1 kilohm; the charge of the capacitor, which comes within
+            // 5 ns, adds a decline of 1 us to the low-pass.
+            let steady = 3.3 / 1040.0;
+            let charge = (100e-12 + 7e-12 + 2.0 * 2e-12) * 3.3 * 1000.0 / 1040.0 * (1000.0f64 / 1040.0);
+            close("drive", pin.drive_amps, steady, 0.02);
+            // Everything that enters its supply pin: the stage while it drives high,
+            // then the pull-up.
+            let pulled = 3.3 / 46e3;
+            let coulombs = steady * 100e-6 + charge + pulled * 100e-6;
+            close("coulombs", chip.coulombs, coulombs, 1e-3 + share);
+            close("peak", chip.peak_amps, steady, 0.02);
+            close("volts", chip.peak_volts, 3.3, 1e-3);
+            close("coulombs of the load", load.coulombs, steady * 100e-6 + pulled * 100e-6, 1e-3 + share);
+            close("heat of the load", load.joules, 1e3 * (steady * steady + pulled * pulled) * 100e-6, 1e-3 + 2.0 * share);
+            close("its peak", load.peak_watts, 1e3 * steady * steady, 1e-3 + share);
+        }
+    }
+}
+
+/// Protection of a pin that is held at 6 V, then at -3 V, for 2 ms each.
+#[test]
+fn currents_of_protection() {
+    for (way, esr) in WAYS {
+        let mut b = two_chips();
+        b.element("c", Capacitor, &["OUT", "GND"], &[("farads", 10e-12), ("esr", esr)]);
+        let d = Device::of(&b);
+        let (p1, out) = (d.pin("u1.P1"), d.net("OUT"));
+        let source = |volts| Change::Inject(out, Injected::Source { volts, ohms: 1e3 });
+        let mut s = Script::default();
+        s.at(1e-3, source(6.0)).at(3e-3, Change::Inject(out, Injected::None));
+        s.at(10e-3, source(-3.0)).at(12e-3, Change::Inject(out, Injected::None));
+        for fidelity in BOTH {
+            let share = 1e-3 + share(way, fidelity);
+            let run = d.run(&measured(&s, 9e-3), &[fidelity]);
+            let pin = run.pin(p1);
+            // Through 1 kilohm and 2 ohms into the supply 0.65 V above it. A step that is
+            // off by a millivolt is off by half a milliampere here.
+            let above = (6.0 - 3.95) / 1002.0;
+            let rough = if fidelity == "fast" { 0.5e-3 } else { 0.1e-3 };
+            near("peak", pin.clamp_amps, above, rough);
+            close("sustained", pin.clamp_sustained_amps, above * (1.0 - (-2.0f64).exp()), share);
+            close("charge", pin.clamp_coulombs, above * 2e-3, share);
+            close("highest", pin.max, 3.95 + 2.0 * above, share);
+            near("over the supply", pin.over_supply, 0.65 + 2.0 * above, 1e-3);
+            // The source delivers at the net; the charge goes back into the supply.
+            let supply = run.supply();
+            let host = 3.3 * (1e-6 + 6e-12 * 2.0);
+            close("charge delivered", supply[0], host, 2e-3);
+
+            let run = d.run(&measured(&s, 20e-3), &[fidelity]);
+            let pin = run.pin(p1);
+            let below = (3.0 - 0.65) / 1002.0;
+            near("peak", pin.clamp_amps, below, rough);
+            close("charge", pin.clamp_coulombs, (above + below) * 2e-3, share);
+            close("lowest", pin.min, -0.65 - 2.0 * below, share);
+        }
+    }
+}
+
+/// Half a microsecond of current makes 1 - 1/sqrt(e) of a peak.
+#[test]
+fn peaks_of_short_pulses() {
+    let mut b = two_chips();
+    b.outside("sink", Load, &["V3V3", "GND"], &[("amps", 0.0)]);
+    b.outside("heater", Switch, &["OUT", "GND"], &[("ron", 100.0), ("roff", 1e12)]);
+    let d = Device::of(&b);
+    let (sink, heater, vdd) = (d.param("sink.e.amps"), d.param("heater.e.closed"), d.pin("u2.VDD"));
+    let mut s = Script::default();
+    s.at(100e-6, at_once(sink, 0.1)).at(100.5e-6, at_once(sink, 0.0));
+    s.at(200e-6, Change::Load(vdd, 0.05)).at(200.5e-6, Change::Load(vdd, 0.0));
+    s.at(300e-6, Change::Drive(d.pin("u1.P1"), Out::High));
+    s.at(400e-6, at_once(heater, 1.0)).at(400.5e-6, at_once(heater, 0.0));
+    let part = 1.0 - (-0.5f64).exp();
+    for fidelity in BOTH {
+        let run = d.run(&measured(&s, 500e-6), &[fidelity]);
+        let (sink, chip, heater) = (run.part(d.part("sink")), run.part(d.part("u2")), run.part(d.part("heater")));
+        close("peak of a load", sink.peak_amps, 0.1 * part, 5e-3);
+        close("its charge", sink.coulombs, 0.1 * 0.5e-6, 1e-3);
+        close("its heat", sink.peak_watts, 3.3 * 0.1 * part, 0.01);
+        close("peak of a chip", chip.peak_amps, 0.05 * part, 5e-3);
+        close("its charge", chip.coulombs, 0.05 * 0.5e-6, 5e-3);
+        // 40 ohms of the pin and 100 of the heater.
+        close("peak through a pin", heater.peak_amps, 3.3 / 140.0 * part, 0.02);
+        close("volts", heater.peak_volts, 3.3, 5e-3);
+    }
+}
+
+/// A load on 5 V behind an ohm: what the source delivers, where it turns into heat.
+/// Forgetting everything in the middle halves it.
+#[test]
+fn a_supply_and_what_it_feeds() {
+    let mut b = Bench::new();
+    b.supply("V5", 5.0);
+    b.source("host", "V5", 5.0, 1.0);
+    b.capacitor("bulk", "V5", "GND", 1e-6);
+    b.resistor("r", "V5", "GND", 9.0);
+    let d = Device::of(&b);
+    for fidelity in BOTH {
+        let t = [1e-3, 2e-3].map(ps);
+        let run = d.run(&format!("{0} reset\n{1} stats\n{1} coulombs {2}\n{1} end\n", t[0], t[1], d.part("r")), &[fidelity]);
+        let [coulombs, peak, joules] = run.supply();
+        close("charge", coulombs, 0.5e-3, 1e-3);
+        close("peak", peak, 0.5, 1e-3);
+        close("energy", joules, 2.5e-3, 1e-3);
+        let (host, r) = (run.part(d.part("host")), run.part(d.part("r")));
+        close("heat in the source", host.joules, 0.25e-3, 2e-3);
+        close("heat in the load", r.joules, 2.25e-3, 2e-3);
+        close("its power", r.peak_watts, 2.25, 2e-3);
+        // The running total knows nothing of a reset. 5 V behind 1 ohm, 9 ohm, 1 uF.
+        let all = run.answers("coulombs", d.part("r"))[0].1[0];
+        close("charge since the start", all, 0.5 * (2e-3 - 0.9e-6), 1e-3);
+    }
+}
+
+/// Extremes between two moments, and totals.
+#[test]
+fn windows_and_counts() {
+    for (way, esr) in WAYS {
+        let mut b = two_chips();
+        b.resistor("r", "OUT", "GND", 10e3);
+        b.element("c", Capacitor, &["OUT", "GND"], &[("farads", 100e-9), ("esr", esr)]);
+        let d = Device::of(&b);
+        let (p1, out) = (d.pin("u1.P1"), d.net("OUT"));
+        let mut s = Script::default();
+        s.square(p1, 1e-3, 5e-3, 1e3, 0.5);
+        let mut text = s.text();
+        for (at, what) in [
+            (1.2e-3, format!("open 3 {out}")),
+            (1.3e-3, "close 3".into()),
+            (1.4e-3, format!("open 3 {out}")),
+            (1.4e-3, format!("open 63 {}", d.net("V3V3"))),
+            (1.6e-3, "close 3".into()),
+            (2.6e-3, "close 63".into()),
+            (2.9e-3, format!("count {out}")),
+            (4.9e-3, format!("count {out}")),
+            (4.9e-3, "stats".into()),
+            (4.9e-3, "end".into()),
+        ] {
+            text += &format!("{} {what}\n", ps(at));
+        }
+        for fidelity in BOTH {
+            let run = d.run(&text, &[fidelity]);
+            let share = 5e-3 + share(way, fidelity);
+            let high = 3.3 * 10.0 / 10.04;
+            let windows = run.answers("window", 3);
+            // Constant, then a fall with 40 ohms into 100 nF.
+            for v in &windows[0].1 {
+                close("steady", *v, high, share);
+            }
+            close("highest", windows[1].1[1], high, share);
+            near("lowest", windows[1].1[0], 0.0, 1e-3);
+            let supply = &run.answers("window", 63)[0].1;
+            assert!(supply[0] > 3.25 && supply[1] < 3.31, "{supply:?}");
+            assert_eq!(run.answers("count", out).iter().map(|a| a.1.clone()).collect::<Vec<_>>(), [vec![2.0, 2.0], vec![4.0, 4.0]]);
+        }
+    }
+}
+
+// ------------------------------------------------------------------ events
+
+fn edges(run: &Run) -> Vec<(u64, usize, bool)> {
+    run.events().iter().filter(|e| !e.power).map(|e| (e.at, e.index, e.high)).collect()
+}
+
+/// An input that goes with its supply switches at 70 and 30 % of what that is now,
+/// whichever of the two moves.
+#[test]
+fn levels_follow_the_supply() {
+    for (way, esr) in WAYS {
+        let mut b = stiff();
+        b.supply("VDD", 3.0);
+        b.source("bench", "VDD", 3.0, 0.01);
+        b.capacitor("c1", "VDD", "GND", 1e-6);
+        b.resistor("r", "V5", "IN", 1e3);
+        b.element("c", Capacitor, &["IN", "GND"], &[("farads", 10e-12), ("esr", esr)]);
+        let p1 = PinDef { absolute: Some(nihilo_ir::Range { min: -0.3, max: 9.0 }), ..io("P1", PinKind::Input) };
+        let pins = [(pin("VDD", PinKind::PowerIn), Some("VDD")), (pin("VSS", PinKind::Ground), Some("GND")), (p1, Some("IN"))];
+        b.chip("u", Some("VDD"), 1.0, 0.9, &pins);
+        let d = Device::of(&b);
+        let (line, supply, p1) = (d.param("host.e.volts"), d.param("bench.e.volts"), d.pin("u.P1"));
+        let mut s = Script::default();
+        s.at(0.0, at_once(line, 0.0));
+        s.at(1e-3, ramp(line, 5.0, 11e-3)).at(12e-3, ramp(line, 0.0, 22e-3));
+        s.at(23e-3, at_once(supply, 4.0)).at(23e-3, at_once(line, 2.1));
+        s.at(24e-3, ramp(supply, 2.0, 34e-3)).at(35e-3, ramp(supply, 9.0, 42e-3));
+        // 2.1 V at 500 V/s; 0.9 V; 2.1 V of 3 V at 200 V/s; 2.1 V of 7 V at 1000 V/s.
+        let wanted = [(5.2e-3, true, 500.0), (20.2e-3, false, 500.0), (29e-3, true, 200.0), (40e-3, false, 1000.0)];
+        for fidelity in BOTH {
+            let found = edges(&d.run(&measured(&s, 45e-3), &[fidelity]));
+            assert_eq!(found.iter().map(|e| (e.1, e.2)).collect::<Vec<_>>(), wanted.map(|w| (p1, w.1)), "{way} {fidelity}");
+            for (f, w) in found.iter().zip(wanted) {
+                let volts = if fidelity == "fast" { 2e-3 } else { 0.2e-3 };
+                near(&format!("{way} {fidelity}"), f.0 as f64 * 1e-12, w.0, volts / w.2);
+            }
+        }
+    }
+}
+
+/// The closed form and the solver find the same moments.
+#[test]
+fn both_ways_see_the_same_edges() {
+    let mut found = Vec::new();
+    for (_, esr) in WAYS {
+        let mut b = stiff();
+        b.resistor("up", "V5", "IN", 10e3);
+        b.element("c", Capacitor, &["IN", "GND"], &[("farads", 1e-9), ("esr", esr)]);
+        let level = |i: usize, vih: f64, vil: f64| {
+            (PinDef { vih: fixed(vih), vil: fixed(vil), ..pin(&format!("P{i}"), PinKind::Bidir) }, Some("IN"))
+        };
+        let pins: Vec<_> = (0..8).map(|i| level(i, 1.0 + 0.45 * i as f64, 0.2 + 0.4 * i as f64)).collect();
+        b.chip("u", None, 0.0, 0.0, &pins);
+        let d = Device::of(&b);
+        let mut s = Script::default();
+        // Released for longer and longer, pulled low with 40 ohms in between.
+        let mut t = 0.0;
+        for i in 0..12 {
+            s.at(t, Change::Drive(d.pin("u.P0"), Out::Low));
+            t += 2e-6;
+            s.at(t, Change::Drive(d.pin("u.P0"), Out::Z));
+            t += 3e-6 * i as f64;
+        }
+        found.push(edges(&d.run(&measured(&s, t), &["exact"])));
+    }
+    let (closed, solved) = (&found[0], &found[1]);
+    assert!(closed.len() > 100, "{}", closed.len());
+    assert_eq!(closed.len(), solved.len());
+    for (a, b) in closed.iter().zip(solved) {
+        assert_eq!((a.1, a.2), (b.1, b.2));
+        // 1 % of the time constant is 100 ns when it rises.
+        near("edge", a.0 as f64, b.0 as f64, 50e3);
+    }
+}
+
+/// By part and pin when several things happen at once: supplies first, the inputs of
+/// each behind it.
+#[test]
+fn order_of_events() {
+    let mut b = Bench::new();
+    b.supply("V3V3", 3.3);
+    b.source("host", "V3V3", 0.0, 0.1);
+    b.capacitor("bulk", "V3V3", "GND", 1e-6);
+    b.resistor("ra", "A", "V3V3", 1e3);
+    b.resistor("rb", "B", "V3V3", 1e3);
+    let power = |on: &'static str| [(pin("VDD", PinKind::PowerIn), Some(on)), (pin("VSS", PinKind::Ground), Some("GND"))];
+    let mut u1 = power("V3V3").to_vec();
+    u1.extend([(io("P1", PinKind::Bidir), Some("A")), (io("P2", PinKind::Input), Some("C"))]);
+    let mut u2 = power("V3V3").to_vec();
+    u2.extend([(io("P1", PinKind::Input), Some("B")), (io("P2", PinKind::Input), Some("A"))]);
+    b.resistor("rc", "C", "GND", 1e3);
+    b.chip("u1", Some("VDD"), 2.0, 1.5, &u1);
+    b.chip("u2", Some("VDD"), 2.0, 1.5, &u2);
+    b.chip("always", None, 0.0, 0.0, &[(input("P"), Some("A"))]);
+    let d = Device::of(&b);
+    let volts = d.param("host.e.volts");
+    let mut s = Script::default();
+    s.at(1e-3, ramp(volts, 3.3, 2e-3));
+    s.at(3e-3, Change::Drive(d.pin("u1.P1"), Out::Low));
+    s.at(4e-3, ramp(volts, 0.0, 5e-3));
+    let (p11, p12, p22) = (d.pin("u1.P1"), d.pin("u2.P1"), d.pin("u2.P2"));
+    let (u1, u2, always) = (d.part("u1"), d.part("u2"), d.part("always"));
+    let free = d.pin("always.P");
+    for fidelity in BOTH {
+        let events = d.run(&measured(&s, 6e-3), &[fidelity]).events();
+        let said: Vec<_> = events.iter().map(|e| (e.power, e.index, e.high)).collect();
+        // Whatever has no supply is there from the start.
+        let (start, rest): (Vec<_>, Vec<_>) = said.iter().partition(|e| e.0 && e.1 != u1 && e.1 != u2);
+        assert_eq!(start, (0..=always).filter(|p| *p != u1 && *p != u2).map(|p| (true, p, true)).collect::<Vec<_>>());
+        assert_eq!(said[..start.len()], start, "{fidelity}: {events:?}");
+        let wanted = vec![
+            (true, u1, true),
+            (false, p11, true),
+            (true, u2, true),
+            (false, p12, true),
+            (false, p22, true),
+            // Low, driven by the first.
+            (false, p11, false),
+            (false, p22, false),
+            (true, u1, false),
+            (true, u2, false),
+        ];
+        let mine: Vec<_> = rest.into_iter().filter(|e| e.0 || e.1 != free).collect();
+        assert_eq!(mine, wanted, "{fidelity}: {events:?}");
+        let mut switched: Vec<u64> = events.iter().filter(|e| e.power).map(|e| e.at).collect();
+        switched.dedup();
+        assert_eq!(switched.len(), 3, "{events:?}");
+    }
+}
+
+/// When a part goes off its pins let go, its loads end, what it tuned is forgotten,
+/// its inputs read low. None of it comes back with the supply.
+#[test]
+fn what_ends_with_a_supply() {
+    let mut b = Bench::new();
+    b.supply("V3V3", 3.3);
+    b.source("host", "V3V3", 3.3, 1.0);
+    b.capacitor("bulk", "V3V3", "GND", 1e-6);
+    b.resistor("r", "OUT", "GND", 1e3);
+    b.resistor("up", "IN", "V3V3", 10e3);
+    let pins = [
+        (pin("VDD", PinKind::PowerIn), Some("V3V3")),
+        (pin("VSS", PinKind::Ground), Some("GND")),
+        (io("P1", PinKind::Bidir), Some("OUT")),
+        (io("P2", PinKind::Bidir), Some("IN")),
+    ];
+    let chip = b.chip("u", Some("VDD"), 2.5, 2.4, &pins);
+    b.inside(chip, "own", Resistor, &["VDD", "VSS"], &[("ohms", 1e3)]);
+    let d = Device::of(&b);
+    let (host, own) = (d.param("host.e.volts"), d.param("u.own.ohms"));
+    let (vdd, p1, p2) = (d.pin("u.VDD"), d.pin("u.P1"), d.pin("u.P2"));
+    let mut s = Script::default();
+    s.at(1e-3, Change::Drive(p1, Out::High)).at(1e-3, Change::Load(vdd, 0.1));
+    s.at(1e-3, Change::Param { param: own, value: 100.0, until: 0.0, tuned: true });
+    // Given from outside while the tuned one counts.
+    s.at(2e-3, at_once(own, 330.0));
+    s.at(3e-3, at_once(host, 0.0)).at(4e-3, at_once(host, 3.3));
+    // Nobody listens to a part that is off.
+    s.at(3.5e-3, Change::Drive(p1, Out::High)).at(3.5e-3, Change::Load(vdd, 0.1));
+    s.at(3.5e-3, Change::Param { param: own, value: 1.0, until: 0.0, tuned: true });
+    let asked = format!("volts {} {}", d.net("OUT"), d.net("V3V3"));
+    let mut text = s.text();
+    for t in [2.9e-3, 3.5e-3, 5e-3] {
+        text += &format!("{0} {asked}\n{0} level {p2}\n{0} count {1}\n", ps(t), d.net("IN"));
+    }
+    text += &format!("{} end\n", ps(5e-3));
+    for fidelity in BOTH {
+        let run = d.run(&text, &[fidelity]);
+        let volts = run.volts();
+        // 1 ohm feeds 100 mA, 100 ohms (that is what counts), 1040 and 10 k.
+        let v = (3.3 - 0.1) / (1.0 + 0.01 + 1.0 / 1040.0);
+        near("supply", volts[0].1[1], v, 2e-3);
+        near("driven", volts[0].1[0], v * 1000.0 / 1040.0, 2e-3);
+        near("off", volts[1].1[0], 0.0, 1e-3);
+        near("released", volts[2].1[0], 0.0, 1e-3);
+        near("only what was given from outside", volts[2].1[1], 3.3 / (1.0 + 1.0 / 330.0), 2e-3);
+        let levels: Vec<_> = run.answers("level", p2).into_iter().map(|a| a.1[0]).collect();
+        assert_eq!(levels, [1.0, 0.0, 1.0]);
+        // Its net fell and rose, but nobody was there to see it.
+        let counted: Vec<_> = run.answers("count", d.net("IN")).into_iter().map(|a| a.1).collect();
+        assert_eq!(counted, [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0]]);
+    }
+}
+
+// ---------------------------------------------------------------- balances
+
+/// Energy in the capacitances and coils of a design whose nets have these voltages.
+/// `amps` is what flows through a part now.
+fn stored(d: &Device, volts: &[f64], amps: impl Fn(usize) -> f64) -> f64 {
+    let mut joules = 0.0;
+    for (id, part) in d.design.parts.iter().enumerate() {
+        let def = d.design.def(id);
+        let at = |pin: usize| volts[d.numbers.net(PinRef { part: id, pin })];
+        for (pin, q) in def.pins.iter().enumerate() {
+            let cell = q.kind.is_digital() || q.kind == PinKind::Analog;
+            let own = q.farads.unwrap_or(if cell { 5e-12 } else { 0.0 });
+            let trace = if part.pins[pin].is_some() { 2e-12 } else { 0.0 };
+            joules += 0.5 * (own + trace) * at(pin).powi(2);
+        }
+        for e in &part.elements {
+            let v = |a: usize, b: usize| {
+                let of = |n: &Node| if let Node::Pin(p) = n { at(*p) } else { panic!("a node inside has no known voltage") };
+                of(&e.nodes[a]) - of(&e.nodes[b])
+            };
+            let p = |name: &str| *e.params.iter().find(|(n, _)| *n == name).unwrap().1;
+            joules += match e.kind {
+                // The integral of v dq.
+                Capacitor if p("v_half") > 0.0 => {
+                    let half = p("v_half");
+                    0.5 * p("farads") * half * half * (1.0 + (v(0, 1) / half).powi(2)).ln()
+                }
+                Capacitor => 0.5 * p("farads") * v(0, 1).powi(2),
+                Inductor => 0.5 * p("henries") * amps(id).powi(2),
+                Diode => 0.5 * p("cj") * v(0, 1).powi(2),
+                Nmos | Pmos => 0.5 * (p("cgs") * v(1, 2).powi(2) + p("cgd") * v(1, 0).powi(2) + p("cds") * v(0, 2).powi(2)),
+                _ => 0.0,
+            };
+        }
+    }
+    joules
+}
+
+/// Energy delivered, turned into heat, and stored at the end.
+fn balance(d: &Device, script: &str, seconds: f64, fidelity: &str) -> Result<[f64; 3], String> {
+    let (parts, nets) = (d.design.parts.len(), d.numbers.net_count());
+    let list = (0..nets).map(|n| n.to_string()).collect::<Vec<_>>().join(" ");
+    let (end, before) = (ps(seconds), ps(seconds) - 1000);
+    let mut text = script.to_string();
+    for t in [before, end] {
+        for p in 0..parts {
+            text += &format!("{t} coulombs {p}\n");
+        }
+    }
+    text += &format!("{end} volts {list}\n{end} stats\n{end} end\n");
+    let run = d.try_run(&text, &[fidelity])?;
+    if let Some(e) = run.error() {
+        return Err(e.into());
+    }
+    let volts = run.volts().pop().unwrap().1;
+    let amps = |part: usize| {
+        let q = run.answers("coulombs", part);
+        (q[1].1[0] - q[0].1[0]) / 1e-9
+    };
+    let heat = (0..parts).map(|p| run.part(p).joules).sum();
+    Ok([run.supply()[2], heat, stored(d, &volts, amps)])
+}
+
+/// What sources deliver is heat, or stored: in circuits put together at random and
+/// with everything the board of the example has.
+#[test]
+fn energy_is_conserved() {
+    let mut judged = 0;
+    for seed in 0..60 {
+        let c = random::circuit(seed);
+        // Batteries on the board, tones and sparks do not count as supplies.
+        let battery = |p: &nihilo_ir::Part| p.elements.iter().any(|e| e.kind == Supply) && !c.bench.design.defs[p.def].is_virtual();
+        let foreign = |c: &Change| matches!(c, Change::Inject(_, Injected::Sine { .. } | Injected::Discharge { .. }));
+        if c.bench.design.parts.iter().any(battery) || c.script.changes.iter().any(|(_, c)| foreign(c)) {
+            continue;
+        }
+        judged += 1;
+        let d = Device::at(&c.bench, c.celsius);
+        for fidelity in BOTH {
+            let [given, heat, kept] = balance(&d, &c.script.text(), c.seconds, fidelity).unwrap_or_else(|e| panic!("{seed}: {e}"));
+            println!("{seed} {fidelity}: delivered {given:.6e} heat {heat:.6e} stored {kept:.6e} off {:.2e}", (heat + kept) / given - 1.0);
+            close(&format!("circuit {seed} {fidelity}"), heat + kept, given, 0.01);
+        }
+    }
+    assert!(judged >= 15, "{judged}");
+}
+
+/// Ten thousand times 1 nF is charged from 3.3 V and emptied into ground: not a
+/// thousandth of the charge gets lost between the supply and the pin.
+#[test]
+fn charge_is_conserved() {
+    for (way, esr) in WAYS {
+        let mut b = two_chips();
+        b.element("c", Capacitor, &["OUT", "GND"], &[("farads", 1e-9), ("esr", esr)]);
+        b.resistor("r", "V3V3", "GND", 3.3e3);
+        let d = Device::of(&b);
+        let periods = if way == "solver" { 1000 } else { 10_000 };
+        let mut s = Script::default();
+        s.square(d.pin("u1.P1"), 1e-3, 1e-3 + periods as f64 * 1e-6 + 0.5e-6, 1e6, 0.5);
+        let end = 2e-3 + periods as f64 * 1e-6;
+        for fidelity in BOTH {
+            let run = d.run(&measured(&s, end), &[fidelity]);
+            let last = run.net(d.net("V3V3")).last;
+            // The net of the pin, and what the supply holds at the end.
+            let pumped = periods as f64 * 3.3 * (1e-9 + 5e-12 + 2.0 * 2e-12);
+            let held = last * (1e-6 + 5.0 * 2e-12);
+            let taken = run.net(d.net("V3V3")).volt_seconds / 3.3e3;
+            close(&format!("{way} {fidelity}: from the supply"), run.supply()[0], pumped + held + taken, 1e-3);
+            close(&format!("{way} {fidelity}: into the chip"), run.part(d.part("u1")).coulombs, pumped, 1e-3);
+        }
+    }
+}
