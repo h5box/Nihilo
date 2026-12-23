@@ -8,6 +8,7 @@
  *   --end <us>           gives up then; 1 s without
  *   --wait <n>           wait states of the flash after a reset; 1 without
  *   --trace <file>       everything that leaves the core, one line each
+ *   --registers          and a sum of all registers at each trap
  *   --ram <file>         registers and RAM at the end
  *   --quiet              no console output
  *
@@ -30,7 +31,7 @@ struct nh_part {
     bool running;
     nh_time now, wake, due, line;
     FILE *trace;
-    bool quiet, rehearsal;
+    bool quiet, rehearsal, registers;
     uint64_t retired, runs;
     uint32_t sp_min, faults;
     int64_t ahead;
@@ -110,6 +111,13 @@ void trace(nh_part *p, const char *what, uint32_t a, uint32_t b, uint32_t c) {
     if (p->trace && !p->rehearsal)
         fprintf(p->trace, "%" PRIu64 " %s %x %x %x\n", nh_now(p), what, a, b, c);
 }
+void trace_registers(nh_part *p, const nh_cpu *c) {
+    uint32_t sum = 0;
+    for (int i = 1; i < 32; i++)
+        sum = (sum << 5 | sum >> 27) ^ c->x[i];
+    if (p->registers)
+        trace(p, "registers", sum, 0, 0);
+}
 void say(nh_part *p, const uint8_t *bytes, uint32_t n) {
     if (!p->quiet && !p->rehearsal)
         fwrite(bytes, 1, n, stdout);
@@ -172,6 +180,8 @@ int main(int argc, char **argv) {
         const char *next_word = i + 1 < argc ? argv[i + 1] : "0";
         if (strcmp(argv[i], "--quiet") == 0)
             p.quiet = true;
+        if (strcmp(argv[i], "--registers") == 0)
+            p.registers = true;
         if (strcmp(argv[i], "--cut") == 0)
             cuts = strcmp(next_word, "one") == 0 ? 1 : 2 + strtoull(next_word, NULL, 0) * 0x9e3779b97f4a7c15;
         if (strcmp(argv[i], "--lines") == 0)

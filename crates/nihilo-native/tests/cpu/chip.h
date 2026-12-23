@@ -23,6 +23,7 @@ typedef struct chip {
  * core. */
 extern uint32_t chip_wait;
 void trace(nh_part *p, const char *what, uint32_t a, uint32_t b, uint32_t c);
+void trace_registers(nh_part *p, const nh_cpu *c);
 void say(nh_part *p, const uint8_t *bytes, uint32_t n);
 
 extern const nh_model test_chip;

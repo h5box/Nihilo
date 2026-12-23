@@ -13,6 +13,7 @@ static void arm(nh_part *p, chip *s) {
 
 static void enter(nh_part *p, chip *s, uint32_t cause, uint32_t value) {
     trace(p, "trap", cause, s->cpu.pc, value);
+    trace_registers(p, &s->cpu);
     s->mepc = s->cpu.pc;
     s->mcause = cause;
     s->mtval = value;

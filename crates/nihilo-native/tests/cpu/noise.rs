@@ -25,7 +25,7 @@ pub fn noise(seed: u64, isa: &str, count: usize) -> String {
                 let _ = writeln!(text, ".half {:#x}", n.r.next() & 0xffff);
                 continue;
             }
-            4 | 5 => n.piece(),
+            4..7 => n.piece(),
             _ => vec![n.word()],
         };
         for word in words {
@@ -88,9 +88,9 @@ impl Noise {
         let base = *self.r.pick(&[2, 2, 8, any]);
         let from_stack = self.framed && base == 8;
         let mut words = Vec::new();
-        if !from_stack && self.r.below(3) == 0 {
+        if !from_stack && self.r.below(2) == 0 {
             // The middle of the RAM, the start of REG_PAGE, this place
-            words.push(*self.r.pick(&[0x2000_1000 | LUI, 0x4000_2000 | LUI, AUIPC]) | base << 7);
+            words.push(*self.r.pick(&[0x2000_1000 | LUI, 0x4000_2000 | LUI, AUIPC, AUIPC]) | base << 7);
         }
         for _ in 0..2 + self.r.below(4) {
             words.push(self.access(base));
