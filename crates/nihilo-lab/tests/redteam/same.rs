@@ -8,16 +8,16 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 /// Weak enough that there is something to report.
-const WEAK: Case = Case {
-    hardware: HEALTHY,
-    changes: &[("link.P3 -- trx: Smf5v0a -- GND", ""), ("rrx: Res(2.2k)", "rrx: Res(470)")],
-    defines: &["GIVES_UP"],
-};
+const WEAK: Case = Case { hardware: HEALTHY, changes: &[("link.P3 -- trx: Smf5v0a -- GND", "")], defines: &["GIVES_UP"] };
 
-/// A device that stays stuck is watched for ten seconds, so only two of these do.
-const SOME: [&str; 8] = [
-    "power-loss",
-    "operator",
+/// One or two of every category that has something to say. A device that stays stuck
+/// is watched for ten seconds, so only two of these do.
+const SOME: [&str; 11] = [
+    "power-loss host at rest for 1s",
+    "power-loss host while the bus is busy for 1s",
+    "power-loss host stops mcu while it reads from 0x44",
+    "operator sw held during power-up",
+    "operator sw bounces for 20ms",
     "bus BUS_SDA low for 1ms",
     "bus BUS_SDA low for 1s",
     "bus BUS_SCL low for 1s",
@@ -61,7 +61,7 @@ fn alone_or_among_others() {
     let (p, d) = WEAK.compile();
     let whole = attack(&p, &d, &SOME);
     let mut chosen: Vec<_> = whole.attacks.iter().filter(|a| a.verdict >= Verdict::Stuck).take(3).collect();
-    chosen.extend(whole.attacks.iter().filter(|a| a.verdict < Verdict::Stuck).step_by(20).take(3));
+    chosen.extend(whole.attacks.iter().filter(|a| a.verdict < Verdict::Stuck).step_by(3).take(2));
     assert!(chosen.len() >= 5);
     for a in chosen {
         let mut r = attack(&p, &d, &[a.name.as_str()]);
