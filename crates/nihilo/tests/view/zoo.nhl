@@ -1,0 +1,119 @@
+// One of everything in the registry, with names in Chinese where names are free,
+// and with parts on the solder side.
+
+use mcu/ch32v003
+use sensor/sht40
+use display/oled-096
+use led/indicator
+use led/ws2812b
+use switch/ts1187a
+use sounder/mlt8530
+use connector/header
+use power/usb-c-3v3
+use logic/level-shift
+use transistor/ao3400a
+use transistor/ao3401a
+use diode/1n4148w
+use diode/smf5v0a
+use world/usb-host
+use world/terminal
+
+device Zoo {
+    brief "每种元件各一个 <b>&amp;</b> </script>"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+    net 灯带电源
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+    VBUS -- 防护: Smf5v0a -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    温度计: Sht40
+    温度计.VDD -- V3V3
+    温度计.VSS -- GND
+    屏幕: Oled096
+    屏幕.VCC -- V3V3
+    屏幕.GND -- GND
+    mcu.i2c(bus) -- 温度计.i2c
+    mcu.i2c(bus) -- 屏幕.i2c
+
+    mcu.in(key) -- 按钮: Button -- GND
+    mcu.out(status) -- r1: Res(1k) -- 红灯: Led(red) -- GND
+
+    蜂鸣器: Buzzer
+    蜂鸣器.vcc -- V3V3
+    蜂鸣器.gnd -- GND
+    mcu.pwm(tone) -- 蜂鸣器.drive
+
+    // The strip gets its supply through a switch, its data at 5 V.
+    开关: Ao3401a
+    开关.S -- VBUS
+    开关.D -- 灯带电源
+    驱动: Ao3400a
+    驱动.D -- 开关.G
+    驱动.S -- GND
+    mcu.out(strip_on) -- 驱动.G
+    VBUS -- r2: Res(10k) -- 开关.G
+    灯: Ws2812b
+    灯.VDD -- 灯带电源
+    灯.VSS -- GND
+    升压: LevelShift
+    升压.VCC -- VBUS
+    升压.GND -- GND
+    mcu.out(strip) -- 升压.A
+    升压.Y -- r3: Res(330) -- 灯.DIN
+
+    串口: Header4
+    串口.P1 -- GND
+    mcu.uart(serial).tx -- 串口.P2
+    mcu.uart(serial).rx -- 串口.P3
+    串口.P4 -- V3V3
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        电脑: Terminal(115200baud)
+        电脑.GND -- GND
+        电脑.RX -- 串口.P2
+        电脑.TX -- 串口.P3
+    }
+
+    board {
+        size 64mm x 52mm
+        corner 4mm
+        screws "M3" inset 4mm
+        color blue
+        finish enig
+        place usb.j edge bottom at 32mm
+        place 串口 edge right at 26mm
+        place 屏幕 at 32mm 36mm
+        place r1 bottom
+        place r2 bottom
+        place 升压 bottom
+        place 驱动 bottom
+    }
+
+    enclosure { wall 2mm; gap 0.4mm; below 4mm; above 0.8mm; corner 4mm; material "PETG"; color "#e8e6df" }
+}
+
+scenario 启动 for 1.2s {
+    ambient 23C
+    expect volts V3V3 3.2V..3.4V from 400ms
+    expect 电脑 "</script><script>hacked=1</script>" by 1s
+    expect 电脑 never "FAIL"
+}
+
+scenario 重启 for 1.5s {
+    at 0.5s pulse host.volts 0V for 200ms
+    at 0.9s press 按钮 for 80ms
+    expect 电脑 "ready" by 0.4s
+    expect lit 屏幕 200..
+}

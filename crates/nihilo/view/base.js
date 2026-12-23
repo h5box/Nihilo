@@ -84,7 +84,6 @@ const SHOW = {
   },
   /** Rounded down: 99.97 % is not everything. */
   percent: (v) => `${plain(v > 99 && v < 100 ? Math.floor(v * 10) / 10 : v, { maximumFractionDigits: v > 99 || v < 10 ? 1 : 0 })}\u00a0%`,
-  mm: (v) => `${plain(v, { maximumFractionDigits: 1 })}\u00a0mm`,
   length: (v) => plain(v, { maximumFractionDigits: 1 }),
   celsius: (v) => `${plain(v, { maximumFractionDigits: 1 })}\u00a0\u00b0C`,
   amps: (v) => si(v, "A"),
@@ -96,7 +95,8 @@ const SHOW = {
   exact: (v, step) => `${plain(v, { maximumFractionDigits: clamp(2 - Math.floor(Math.log10(step)), 1, 9) })}\u00a0s`,
   hertz: (v) => si(v, "Hz"),
   decibel: (v) => `${plain(v, { maximumFractionDigits: 1 })}\u00a0dB\u00b5V/m`,
-  moment: (v) => `${plain(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0s`,
+  /** A moment of a run; near its beginning milliseconds tell more. */
+  moment: (v) => (v > 0 && v < 0.1 ? si(v, "s", 2) : `${plain(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0s`),
   bytes: (v) => (v >= 1024 ? `${plain(v / 1024, { maximumSignificantDigits: 3 })}\u00a0KiB` : `${plain(v)}\u00a0B`),
   day: (v) => new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${v}T00:00:00Z`)),
   /** A quantity of the source in its own unit. */
@@ -114,7 +114,8 @@ const SYMBOLS = { volt: "V", ampere: "A", watt: "W", ohm: "\u03a9", farad: "F", 
  *  holds the page against the reports. */
 function num(path, how, ...more) {
   const value = at(path);
-  return el("span", { class: "n", "data-from": path }, value == null ? "\u2013" : SHOW[how](value, ...more));
+  const parts = how === "quantity" && more[0] === "percent" ? 100 : null;
+  return el("span", { class: "n", "data-from": path, "data-scale": parts }, value == null ? "\u2013" : SHOW[how](value, ...more));
 }
 
 /** A name or text of the data, exactly as it is there. */

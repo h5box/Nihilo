@@ -121,6 +121,10 @@ function overview() {
         value: num("facts.hottest.chip_c", "celsius"), bar: [facts.hottest.chip_c, facts.hottest.limit_c, facts.hottest.ambient_c],
         limit: facts.hottest.limit_c == null ? say("no_chip_limit") : limit("facts.hottest.limit_c", "celsius"),
         note: say("hottest_note", { part: partName(facts.hottest.part), ambient: num("facts.hottest.ambient_c", "celsius") }),
+        more: facts.tightest && say("tightest_note", {
+          part: partName(facts.tightest.part), chip: num("facts.tightest.chip_c", "celsius"), limit: num("facts.tightest.limit_c", "celsius"),
+        }),
+        over: [facts.hottest, facts.tightest].some((h) => h?.limit_c != null && h.chip_c > h.limit_c),
       }),
       tile("does", "promises", facts.promises && {
         value: share("facts.promises"), done: facts.promises.good === facts.promises.all,
@@ -151,7 +155,8 @@ function tile(target, name, fact, title = name) {
     el("span", { class: "value" }, fact ? fact.value : "\u2013", bad && icon("bad"), fact?.done && icon("good")),
     fact?.bar && meter(...fact.bar),
     fact?.limit && el("span", { class: `note${over ? " bad" : ""}` }, fact.limit, over && [comma(), say("over")]),
-    el("span", { class: "note" }, fact ? fact.note : say("unknown")));
+    (!fact || fact.note) && el("span", { class: "note" }, fact ? fact.note : say("unknown")),
+    fact?.more && el("span", { class: "note" }, fact.more));
 }
 
 // ---------------------------------------------------------------------------
@@ -780,7 +785,7 @@ function costSection() {
     const path = `cost.lines.${i}`;
     return { cells: [
       l.refdes.map((_, k) => [k ? ", " : "", raw(`${path}.refdes.${k}`)]),
-      [raw(`${path}.description`), l.text && [" ", el("strong", null, raw(`${path}.text`))], l.source.by_hand && el("span", { class: "badge" }, say("hand_mark"))],
+      [raw(`${path}.description`), l.text && [" ", el("strong", null, raw(`${path}.text`))], l.source.by_hand && [" ", el("span", { class: "badge" }, say("hand_mark"))]],
       [raw(`${path}.source.maker`), " ", raw(`${path}.source.mpn`)],
       l.source.lcsc ? raw(`${path}.source.lcsc`) : "\u2013",
       num(`${path}.count`, "count"), num(`${path}.buy`, "count"),
@@ -805,7 +810,7 @@ function testSection() {
   if (!test) return section("test", "test_title", null, empty("test_none"));
   const step = (s, i) => {
     const path = `test.steps.${i}`;
-    const range = (how) => el("span", null, within2(path, how));
+    const range = (how) => el("span", null, within(path, how));
     const parts = {
       measure_ohms: () => ({ from: netName(s.from), to: netName(s.to), range: range("ohms") }),
       power: () => ({ net: netName(s.net), volts: num(`${path}.volts`, "volts"), amps: num(`${path}.limit_amps`, "amps") }),
@@ -833,13 +838,6 @@ function testSection() {
       card(el("ul", { class: "bars found" }, test.faults.map(kind)),
         el("h3", null, say("missed_title")),
         test.missed.length ? missedList(test.missed.map(missed)) : el("p", { class: "muted" }, say("missed_none")))]);
-}
-
-/** `min` and `max` of a step, which are not in a range of their own. */
-function within2(path, how) {
-  const { min, max } = at(path);
-  const key = min == null ? (max == null ? "any" : "at_most") : max == null ? "at_least" : "between";
-  return say(key, { min: num(`${path}.min`, how), max: num(`${path}.max`, how) });
 }
 
 const FEW = 8;

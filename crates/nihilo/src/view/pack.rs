@@ -98,15 +98,12 @@ mod tests {
 
     /// 15 in a token means that more bytes follow, up to the first below 255.
     fn length(b: &[u8], at: &mut usize, short: u8) -> usize {
-        let mut n = usize::from(short);
-        while short == 15 {
-            *at += 1;
-            n += usize::from(b[*at - 1]);
-            if b[*at - 1] < 255 {
-                break;
-            }
+        if short < 15 {
+            return usize::from(short);
         }
-        n
+        let full = b[*at..].iter().take_while(|x| **x == 255).count();
+        *at += full + 1;
+        15 + 255 * full + usize::from(b[*at - 1])
     }
 
     /// The reader, as the format describes it.

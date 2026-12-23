@@ -333,6 +333,7 @@ details[open] > summary > .kind::before { transform: rotate(45deg); }
   .bom td:first-child { max-width: none; }
   .kind { gap: 6px 10px; }
   .attacks { margin-left: 8px; }
+  .lane .muted { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

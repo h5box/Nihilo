@@ -70,7 +70,8 @@ impl Shape {
     }
 
     /// The skin around cross-sections of equally many points each, closed by the
-    /// first and the last, which are convex.
+    /// first and the last, which are convex. Upwards, where they turn
+    /// counter-clockwise seen from above.
     fn loft(&mut self, rings: &[Vec<Point3>], stuff: u8) {
         self.tube(rings, stuff);
         let ends = [rings.first().map(|r| (r, true)), rings.last().map(|r| (r, false))];
@@ -544,7 +545,7 @@ impl Subject<'_> {
         let (lw, lh) = (lead * 1.25 + (p.w - p.w.min(p.h)), lead * 1.25 + (p.h - p.w.min(p.h)));
         let part = |k: f64| (lw + (w - lw) * k, lh + (h - lh) * k);
         let (a, b) = (part(0.62), part(0.25));
-        s.loft(&[ring(w, h, 0.0), ring(a.0, a.1, 0.25 * height), ring(b.0, b.1, 0.6 * height), ring(lw, lh, height)], tin);
+        s.loft(&[ring(lw, lh, height), ring(b.0, b.1, 0.6 * height), ring(a.0, a.1, 0.25 * height), ring(w, h, 0.0)], tin);
     }
 
     /// Square pins in blocks of plastic.
@@ -729,4 +730,57 @@ fn named(colour: &str) -> Option<[u8; 3]> {
 /// The colour in which a light shines when nothing else is known about it.
 pub fn light_colour(p: &Part) -> [u8; 3] {
     p.options.get("color").and_then(|c| named(c)).unwrap_or([255, 255, 255])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::{Project, compile};
+    use std::collections::HashMap;
+
+    /// Triangles that hang together, as places of corners.
+    fn pieces(s: &Shape) -> Vec<Vec<[[i64; 3]; 3]>> {
+        let place = |i: u32| s.points[i as usize].map(|v| (f64::from(v) * 1e4).round() as i64);
+        let mut sets: Vec<Vec<[[i64; 3]; 3]>> = Vec::new();
+        for (t, _) in &s.faces {
+            let t = t.map(place);
+            let (with, mut rest): (Vec<_>, Vec<_>) = sets.into_iter().partition(|set| set.iter().flatten().any(|p| t.contains(p)));
+            rest.push(with.into_iter().flatten().chain([t]).collect());
+            sets = rest;
+        }
+        sets
+    }
+
+    /// Whatever encloses something shows its outer side: light would fall into
+    /// it instead of on it.
+    #[test]
+    fn bodies_face_outwards() {
+        let mut p = Project::detached();
+        p.overlay.insert("hw/main.nhl".into(), include_str!("../../tests/view/zoo.nhl").into());
+        let c = compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let mut closed = 0;
+        for (id, part) in d.real_parts() {
+            for piece in pieces(&shape(&d, id, &mut Palette::default())) {
+                let mut edges: HashMap<_, i32> = HashMap::new();
+                for [a, b, c] in &piece {
+                    for (from, to) in [(a, b), (b, c), (c, a)] {
+                        *edges.entry((from.min(to), from.max(to))).or_default() += if from < to { 1 } else { -1 };
+                    }
+                }
+                if edges.values().any(|n| *n != 0) {
+                    continue;
+                }
+                let volume: i128 = (piece.iter())
+                    .map(|[a, b, c]| {
+                        let (a, b, c) = (a.map(i128::from), b.map(i128::from), c.map(i128::from));
+                        (0..3).map(|i| a[i] * (b[(i + 1) % 3] * c[(i + 2) % 3] - b[(i + 2) % 3] * c[(i + 1) % 3])).sum::<i128>()
+                    })
+                    .sum();
+                assert!(volume > 0, "{}: a piece of {} triangles is inside out", part.path, piece.len());
+                closed += 1;
+            }
+        }
+        assert!(closed > 150, "{closed}");
+    }
 }

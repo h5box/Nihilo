@@ -332,11 +332,11 @@ pub fn screen(lines: &[(&str, f64, f64)], width: u32, height: u32) -> Vec<u8> {
 }
 
 fn celsius(sc: &Scenario, t: f64) -> f64 {
-    let set = sc.steps.iter().filter(|s| s.at <= t).filter_map(|s| match &s.action {
+    let mut set = sc.steps.iter().filter(|s| s.at <= t).filter_map(|s| match &s.action {
         Action::Set { stimulus, value, .. } if stimulus == "temperature" => Some(*value),
         _ => None,
     });
-    set.last().unwrap_or(sc.ambient_c)
+    set.next_back().unwrap_or(sc.ambient_c)
 }
 
 /// What one scenario might look like. Promises are kept, except those whose text
@@ -461,7 +461,7 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
         let mut t = from + 0.06;
         while t < to {
             // Half a second on, half a second off.
-            if ((t - from) * 2.0) as usize % 2 == 0 {
+            if (((t - from) * 2.0) as usize).is_multiple_of(2) {
                 tone.go(t, high);
                 tone.go(t + period / 2.0, 0.0);
             }

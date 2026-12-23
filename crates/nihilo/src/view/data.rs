@@ -77,6 +77,8 @@ pub struct Facts {
     pub size: SizeFact,
     pub supply: Option<SupplyFact>,
     pub hottest: Option<HeatFact>,
+    /// The part closest to its own limit, unless that is the hottest one.
+    pub tightest: Option<HeatFact>,
     pub promises: Option<Share>,
     pub attacks: Option<Share>,
     pub test: Option<Share>,
@@ -138,15 +140,23 @@ fn facts(s: &Scene) -> Facts {
         peak_amps: worst(|u| u.peak_amps),
         limit_amps: d.limits.supply_amps,
     });
-    let hottest = s.physics.and_then(|p| p.thermal.as_ref()).and_then(|t| {
-        let h = t.parts.iter().max_by(|a, b| a.junction_c.total_cmp(&b.junction_c))?;
-        Some(HeatFact { part: h.part, chip_c: h.junction_c, limit_c: h.limit_c, ambient_c: t.ambient_c })
-    });
+    let thermal = s.physics.and_then(|p| p.thermal.as_ref());
+    let hottest = thermal.and_then(|t| heat_fact(t, |h| h.junction_c));
+    let room = thermal.map_or(0.0, |t| t.ambient_c);
+    let used = |h: &PartHeat| h.limit_c.map_or(f64::NEG_INFINITY, |l| (h.junction_c - room) / (l - room).max(1.0));
+    let tightest =
+        (thermal.and_then(|t| heat_fact(t, used))).filter(|h| h.limit_c.is_some() && Some(h.part) != hottest.as_ref().map(|x| x.part));
     let checks = || s.runs.iter().flat_map(|r| &r.checks);
     let promises = (!s.runs.is_empty()).then(|| Share::of(checks().filter(|c| c.passed).count(), checks().count()));
     let attacks = s.attacks.map(|r| Share::of(r.attacks.iter().filter(|a| a.verdict <= a.tolerated).count(), r.attacks.len()));
     let test = s.coverage.map(|c| Share::of(c.faults.iter().filter(|f| f.1.is_some()).count(), c.faults.len()));
-    Facts { cost: s.cost.map(|c| cost_fact(d, c)), size: size(d), supply, hottest, promises, attacks, test }
+    Facts { cost: s.cost.map(|c| cost_fact(d, c)), size: size(d), supply, hottest, tightest, promises, attacks, test }
+}
+
+/// The part of which `much` says most; the first of several.
+fn heat_fact(t: &ThermalReport, much: impl Fn(&PartHeat) -> f64) -> Option<HeatFact> {
+    let h = t.parts.iter().rev().max_by(|a, b| much(a).total_cmp(&much(b)))?;
+    Some(HeatFact { part: h.part, chip_c: h.junction_c, limit_c: h.limit_c, ambient_c: t.ambient_c })
 }
 
 fn cost_fact(d: &Design, c: &CostReport) -> CostFact {
