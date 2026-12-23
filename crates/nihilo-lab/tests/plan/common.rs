@@ -17,6 +17,14 @@ pub fn device(name: &str) -> (Project, Design) {
     (p, d)
 }
 
+/// An empty directory of this process.
+pub fn scratch(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("nihilo-plan-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
 /// Parts in rows with a little air between them, those of the solder side on
 /// the solder side.
 pub fn rows(d: &Design) -> Layout {

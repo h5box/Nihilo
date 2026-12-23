@@ -1,0 +1,65 @@
+//! What the jig does to a board, and what it reads, against ngspice.
+
+use crate::common::*;
+use crate::spice;
+use nihilo_ir::*;
+use nihilo_lab::plan::bench::{Bench, Reading, Room, Stand};
+use nihilo_lab::plan::faults::damaged;
+
+fn read(b: &mut Bench, action: TestAction) -> f64 {
+    match b.step(&action) {
+        Reading::Number(v) => v,
+        other => panic!("{action:?}: {other:?}"),
+    }
+}
+
+/// The supply nets of the sentinel at 0.2 V behind 1 kohm.
+#[test]
+fn resistances_against_ngspice() {
+    let (p, d) = device("sentinel");
+    let stand = Stand::new(&p, &d, None, None).unwrap();
+    let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
+    let dir = scratch("ngspice");
+    for name in ["VBUS", "V3V3"] {
+        let net = d.net_by_name(name).unwrap();
+        let ohms = read(&mut b, TestAction::MeasureOhms { from: net, to: d.ground, min: 0.0, max: OPEN_OHMS });
+        let farads = read(&mut b, TestAction::MeasureFarads { net, min: 0.0, max: 1.0 });
+        let Some(curve) = spice::charge(&stand.design, net, 1.0, &dir) else { return };
+        let end = curve.last().unwrap().1;
+        let theirs = 1000.0 * end / (0.2 - end);
+        let goal = end * (1.0 - (-1.0f64).exp());
+        let after = curve.iter().position(|p| p.1 >= goal).unwrap();
+        let ((t0, v0), (t1, v1)) = (curve[after - 1], curve[after]);
+        let t = t0 + (t1 - t0) * (goal - v0) / (v1 - v0);
+        let their_farads = t / (1000.0 * theirs / (1000.0 + theirs));
+        println!("{name}: {ohms:.1} ohm and {farads:.4e} F, ngspice {theirs:.1} ohm and {their_farads:.4e} F");
+        assert!((ohms / theirs - 1.0).abs() < 0.01, "{name}: {ohms} ohm, ngspice {theirs} ohm");
+        assert!((farads / their_farads - 1.0).abs() < 0.01, "{name}: {farads} F, ngspice {their_farads} F");
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// A dead short, and the worst one for the board: a load that takes half the voltage
+/// at the full current.
+#[test]
+fn the_supply_spares_a_board_with_a_short() {
+    const LIMIT: f64 = 0.05;
+    let (p, d) = device("lamp");
+    let net = d.net_by_name("VIN").unwrap();
+    let pin = |name| PinRef { part: d.part_by_path("cin").unwrap(), pin: name };
+    let short = damaged(&d, Fault::Bridge { a: pin(0), b: pin(1) });
+    let stand = Stand::new(&p, &short, None, None).unwrap();
+    let blob = stand.design.parts.iter().position(|p| p.path.starts_with("~bridge")).unwrap();
+    for (ohms, most_watts) in [(0.05, 0.2e-3), (5.0 / LIMIT / 2.0, 0.126)] {
+        let mut board = stand.design.clone();
+        board.parts[blob].elements[0].params.insert("ohms".into(), ohms);
+        let mut b = Bench::new(&stand, &board, Room::USUAL).unwrap();
+        let from = b.now();
+        let r = b.step(&TestAction::Power { net, volts: 5.0, limit_amps: LIMIT });
+        assert!(matches!(r, Reading::Refused(_)), "{ohms} ohm: {r:?}");
+        let (seconds, volts) = (b.now() - from, b.volts(net).unwrap());
+        let watts = volts * volts / ohms;
+        println!("{ohms} ohm behind a limit of {LIMIT} A: {:.3} mW for {:.0} ms", watts * 1e3, seconds * 1e3);
+        assert!(watts <= most_watts && seconds < 0.11, "{ohms} ohm: {watts} W for {seconds} s");
+    }
+}

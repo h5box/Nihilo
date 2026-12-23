@@ -61,7 +61,7 @@ class Station:
     """A folder as the package makes it, a jig with a board in it, and a terminal
     with an operator in front of it."""
 
-    def __init__(self, source, *options, tool=True, lang="en"):
+    def __init__(self, source, *options, tool=True, lang="en", change=None):
         self.top = tempfile.mkdtemp(prefix="operator-")
         self.test = os.path.join(self.top, "test")
         os.makedirs(self.test)
@@ -69,6 +69,8 @@ class Station:
         shutil.copy(SCRIPT, self.test)
         with open(os.path.join(source, "plan.json"), encoding="utf-8") as f:
             self.plan = json.load(f)
+        if change is not None:
+            change(self.plan)
         self.steps = self.plan["steps"]
         self.image = b"firmware of %s" % self.plan["device"].encode()
         for s in self.steps:
@@ -311,13 +313,58 @@ def every_board(folder, boards):
     station.close()
 
 
+def limits(folder, boards):
+    """A little below the lower limit and a little above the upper one is bad."""
+    station = Station(folder)
+    station.read()
+    good = boards[0]["readings"]
+    count = 0
+    for i, s in enumerate(station.steps):
+        low, high = s["action"].get("min"), s["action"].get("max")
+        beyond = [] if high is None or high >= 1e9 else [high + abs(high) * 0.05]
+        beyond += [low * 0.95] if low is not None and low > 0 else []
+        for value in beyond:
+            count += 1
+            data = {"name": "%s reads %g" % (s["name"], value), "step": i, "readings": good[:i] + [{"number": value}]}
+            verdict(follow(station, data, "L%d" % count), data, "L%d" % count, station)
+    check(count > 1, "no step has limits")
+    station.close()
+
+
+def said(folder, boards):
+    """A forbidden text is bad even if the right one follows. What has been said once
+    does not count for a later step."""
+    good = boards[0]["readings"]
+    lines = [i for i, r in enumerate(good) if r.get("line")]
+    if not lines:
+        return
+    last = lines[-1]
+
+    def twice(plan):
+        plan["steps"][last]["action"]["never"] = ["ERR"]
+        plan["steps"].insert(last + 1, dict(plan["steps"][last]))
+
+    station = Station(folder, change=twice)
+    station.read()
+    both = {"name": "says ERR, too", "step": last, "readings": good[:last] + [{"line": "ERR\r\n" + good[last]["line"]}]}
+    verdict(follow(station, both, "S1"), both, "S1", station)
+    once = {"name": "says it only once", "step": last + 1, "readings": good[: last + 1] + [{"line": None}]}
+    verdict(follow(station, once, "S2"), once, "S2", station)
+    fine = {"name": "says it twice", "step": None, "readings": good[: last + 1] + good[last:]}
+    verdict(follow(station, fine, "S3"), fine, "S3", station)
+    station.close()
+
+
 def in_chinese(folder, boards):
+    """A good and a bad board without a word of English, but for what the board says."""
     station = Station(folder, lang="zh")
     intro = station.read()
     check("出厂测试" in intro and "Production" not in intro, "not in Chinese", intro)
     text = follow(station, boards[0], "1")
     check("合格" in text and "不合格" not in text, "no verdict", text)
-    english = [l for l in text.splitlines() if re.search(r"[A-Za-z]{4,} [a-z]+ [a-z]+", l)]
+    text += follow(station, boards[1], "2")
+    check("不合格" in text, "no verdict", text)
+    english = [l for l in text.splitlines() if re.search(r"[A-Za-z]{3,} [a-z]+ [a-z]+", l)]
     check(not english, "English lines: %s" % english)
     station.close()
 
@@ -418,6 +465,28 @@ def restart(folder, boards):
     station.close()
 
 
+def image(folder, boards):
+    """Another file than the one the plan was made with, and none at all."""
+    station = Station(folder)
+    files = [s["action"]["image"] for s in station.steps if s["action"]["do"] == "flash"]
+    if files:
+        path = os.path.join(station.top, files[0])
+        station.kill()
+        with open(path, "ab") as f:
+            f.write(b"!")
+        refuses(station, "is not the firmware")
+        os.remove(path)
+        refuses(station, "is missing")
+    station.close()
+
+
+def refuses(station, why):
+    station.start()
+    text = station.read()
+    check(why in text and station.process.returncode == 1, "it goes on although the firmware %s" % why, text)
+    os.close(station.keys)
+
+
 def once_more(folder, boards):
     """A board with a number that has been there is asked about, and the next
     number is offered."""
@@ -472,7 +541,7 @@ def main():
         boards = json.load(f)
     good = [b for b in boards if b["step"] is None]
     check(good, "there is no good board")
-    tests = [every_board, in_chinese, nonsense, cable, tool, restart, once_more, practice]
+    tests = [every_board, limits, said, in_chinese, nonsense, cable, tool, image, restart, once_more, practice]
     wanted = sys.argv[2:]
     for t in tests:
         if wanted and t.__name__ not in wanted:

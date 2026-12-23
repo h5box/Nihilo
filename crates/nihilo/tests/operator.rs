@@ -1,0 +1,136 @@
+//! The operator's script `test/test.py`, played through a terminal by a program that
+//! answers like the person at the jig (`operator/play.py`). Behind it lie simulated
+//! boards: what the meters show and what the board says is computed here.
+//!
+//! The plan is the one of `crates/nihilo-lab/tests/plan/node`, kept in
+//! `operator/plan.json`; `cargo test -p nihilo --test operator -- --ignored` makes it
+//! anew.
+
+use nihilo_ir::*;
+use nihilo_lab::plan::bench::{Bench, Reading, Room, Stand};
+use nihilo_lab::plan::{faults, passes};
+use nihilo_lab::{Watch, coverage, sheet, test_plan};
+use nihilo_lang::{Project, compile};
+use nihilo_native::{Firmware, build_firmware};
+use serde_json::{Value, json};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::atomic::AtomicBool;
+
+fn here(path: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
+}
+
+fn node() -> (Project, Design, Option<Firmware>) {
+    let p = Project::load(&here("../nihilo-lab/tests/plan/node")).unwrap();
+    let c = compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{:?}", c.diags));
+    let f = build_firmware(&p, &d).unwrap();
+    (p, d, f)
+}
+
+/// What the person at the jig gets to see of one board, up to the step it fails.
+fn board(p: &Project, d: &Design, f: Option<&Firmware>, plan: &TestPlan, fault: Option<Fault>, name: &str) -> Value {
+    let design = fault.map_or_else(|| d.clone(), |f| faults::damaged(d, f));
+    let stand = Stand::new(p, &design, plan.serial, f).unwrap();
+    let mut bench = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
+    let mut readings = Vec::new();
+    let mut failed = None;
+    for (i, step) in plan.steps.iter().enumerate() {
+        let r = bench.step(&step.action);
+        readings.push(shown(&step.action, &r));
+        if !passes(&step.action, &r) {
+            failed = Some(i);
+            break;
+        }
+    }
+    json!({ "name": name, "step": failed, "readings": readings })
+}
+
+fn shown(action: &TestAction, r: &Reading) -> Value {
+    match r {
+        Reading::Number(v) => json!({ "number": v }),
+        Reading::Text { line, .. } => json!({ "line": line }),
+        // The line stands between backticks.
+        Reading::Wrong(why) => json!({ "line": why.split('`').nth(1) }),
+        Reading::Seen(seen) => json!({ "seen": seen.iter().all(|s| s.0) }),
+        Reading::Done => json!({ "done": true }),
+        Reading::Refused(_) => json!({ "done": false }),
+        Reading::Overload(_) | Reading::Lost(_) => panic!("take another fault: {action:?} reads {r:?}"),
+    }
+}
+
+/// The good board, and for each step that finds something the first board it finds.
+fn boards(p: &Project, d: &Design, f: Option<&Firmware>, plan: &TestPlan, sheet: &Value) -> Vec<Value> {
+    let mut all = vec![board(p, d, f, plan, None, "a good board")];
+    let mut seen = Vec::new();
+    for known in sheet["faults"].as_array().unwrap() {
+        let part = known["part"].as_str().and_then(|name| name.split(['(', ')']).nth(1)).and_then(|path| d.part_by_path(path));
+        let fault = match (known["kind"].as_str(), part) {
+            (Some("missing"), Some(part)) => Fault::Missing { part },
+            (Some("reversed"), Some(part)) => Fault::Reversed { part },
+            _ => continue,
+        };
+        if !seen.contains(&known["step"]) {
+            seen.push(known["step"].clone());
+            let bad = board(p, d, f, plan, Some(fault), known["part"].as_str().unwrap());
+            assert_eq!(bad["step"], known["step"], "{known}: the stored plan is out of date");
+            all.push(bad);
+        }
+    }
+    all
+}
+
+#[test]
+fn an_operator_at_the_jig() {
+    let text = std::fs::read_to_string(here("tests/operator/plan.json")).unwrap();
+    let sheet: Value = serde_json::from_str(&text).unwrap();
+    let plan: TestPlan = serde_json::from_str(&text).unwrap();
+    let (p, d, f) = node();
+    let boards = boards(&p, &d, f.as_ref(), &plan, &sheet);
+    assert!(boards.len() > 4, "only {} boards", boards.len());
+    assert_eq!(boards[0]["step"], Value::Null, "a good board fails: the stored plan is out of date");
+
+    let dir = std::env::temp_dir().join(format!("nihilo-operator-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("plan.json"), &text).unwrap();
+    std::fs::write(dir.join("boards.json"), serde_json::to_vec_pretty(&boards).unwrap()).unwrap();
+    let Ok(out) = Command::new("python3").arg(here("tests/operator/play.py")).arg(&dir).env("PYTHONDONTWRITEBYTECODE", "1").output() else {
+        println!("Python is not installed: nobody plays the operator");
+        return;
+    };
+    let text = |b: &[u8]| String::from_utf8_lossy(b).to_string();
+    println!("{}", text(&out.stdout));
+    assert!(out.status.success(), "{}\nthe boards are in {}", text(&out.stderr), dir.display());
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// Makes `operator/plan.json`.
+#[test]
+#[ignore = "a tool, not a test"]
+fn write_the_plan() {
+    let (p, d, f) = node();
+    let mut placements = Vec::new();
+    for layer in Layer::ALL {
+        let (mut x, mut y, mut high) = (1.0, 1.0, 0.0f64);
+        for (part, _) in d.real_parts().filter(|(id, _)| d.is_below(*id) == (layer == Layer::Bottom)) {
+            let c = d.footprint(part).courtyard;
+            if x + c.width() > d.board.width_mm {
+                (x, y, high) = (1.0, y + high + 0.1, 0.0);
+            }
+            let left = if layer == Layer::Bottom { c.x1 } else { -c.x0 };
+            placements.push(Placement { part, x_mm: x + left, y_mm: y - c.y0, rot_deg: 0.0, layer });
+            x += c.width() + 0.1;
+            high = high.max(c.height());
+        }
+    }
+    placements.sort_by_key(|p| p.part);
+    let l = Layout { placements, ..Layout::default() };
+    let mut say = |_: &str| {};
+    let mut w = Watch { progress: &mut say, cancel: &AtomicBool::new(false) };
+    let plan = test_plan(&p, &d, &l, f.as_ref(), &mut w).unwrap();
+    let c = coverage(&p, &d, &l, &plan, f.as_ref(), &mut w).unwrap();
+    let text = serde_json::to_string_pretty(&sheet(&d, &l, &plan, &c)).unwrap();
+    std::fs::write(here("tests/operator/plan.json"), text + "\n").unwrap();
+}

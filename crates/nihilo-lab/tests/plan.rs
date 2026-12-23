@@ -3,13 +3,21 @@
 
 #[path = "plan/common.rs"]
 mod common;
+#[path = "plan/electric.rs"]
+mod electric;
+#[path = "plan/neighbours.rs"]
+mod neighbours;
 #[path = "plan/referee.rs"]
 mod referee;
+#[path = "plan/robust.rs"]
+mod robust;
+#[path = "plan/spice.rs"]
+mod spice;
 
 use common::*;
 use nihilo_ir::*;
-use nihilo_lab::plan::{bench, faults, good, passes, spread};
-use nihilo_lab::{Watch, coverage, sheet, test_plan};
+use nihilo_lab::plan::{bench, good, passes, spread};
+use nihilo_lab::{Watch, coverage, test_plan};
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, build_firmware};
 use std::sync::atomic::AtomicBool;
@@ -19,13 +27,13 @@ use std::time::Instant;
 struct Tested {
     p: Project,
     d: Design,
-    l: Layout,
     f: Option<Firmware>,
     plan: TestPlan,
     coverage: Coverage,
 }
 
-fn watched<T>(work: impl FnOnce(&mut Watch) -> Result<T, Diags>) -> Result<T, Diags> {
+/// Lets an observer follow with `LOUD=1`.
+pub fn watched<T>(work: impl FnOnce(&mut Watch) -> Result<T, Diags>) -> Result<T, Diags> {
     let start = Instant::now();
     let loud = std::env::var_os("LOUD").is_some();
     let mut progress = |s: &str| {
@@ -40,14 +48,25 @@ fn tested(name: &str) -> Tested {
     let (p, d) = device(name);
     let l = rows(&d);
     let f = build_firmware(&p, &d).unwrap();
-    let start = Instant::now();
+    let (start, busy) = (Instant::now(), processor_seconds());
     let plan = watched(|w| test_plan(&p, &d, &l, f.as_ref(), w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
-    let planned = start.elapsed().as_secs_f64();
+    let (planned, busy_with_plan) = (start.elapsed().as_secs_f64(), processor_seconds());
     let coverage = watched(|w| coverage(&p, &d, &l, &plan, f.as_ref(), w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
-    let t = Tested { p, d, l, f, plan, coverage };
-    println!("{name}: plan {planned:.1} s, coverage {:.1} s", start.elapsed().as_secs_f64() - planned);
+    let t = Tested { p, d, f, plan, coverage };
+    let tried = start.elapsed().as_secs_f64() - planned;
+    println!("{name}: plan {planned:.1} s, coverage {tried:.1} s, {:.1} faults per second", t.coverage.faults.len() as f64 / tried);
+    println!("    processor time {:.1} s and {:.1} s", busy_with_plan - busy, processor_seconds() - busy_with_plan);
     t.show();
+    t.inrush();
     t
+}
+
+/// Processor time of this program and of the compilers it started, s. 0 where the
+/// system does not tell.
+fn processor_seconds() -> f64 {
+    let stat = std::fs::read_to_string("/proc/self/stat").unwrap_or_default();
+    let ticks = stat.rsplit(')').next().unwrap_or("").split_whitespace().skip(11).take(4);
+    ticks.filter_map(|t| t.parse::<f64>().ok()).sum::<f64>() / 100.0
 }
 
 impl Tested {
@@ -59,11 +78,6 @@ impl Tested {
             Fault::Open { pin } => format!("{} open", self.d.pin_path(pin)),
             Fault::Bridge { a, b } => format!("{} - {}", self.d.pin_path(a), self.d.pin_path(b)),
         }
-    }
-    /// Names of the faults that no step finds, those left out that are none.
-    fn escapes(&self) -> Vec<String> {
-        let all = self.coverage.faults.iter().enumerate();
-        all.filter(|(i, f)| f.1.is_none() && !self.coverage.harmless.contains(i)).map(|(_, f)| self.fault(f.0)).collect()
     }
     fn show(&self) {
         let c = &self.coverage;
@@ -78,6 +92,21 @@ impl Tested {
         for ((fault, step), why) in c.faults.iter().zip(&c.reasons) {
             println!("    {:42} {:>3} {why}", self.fault(*fault), step.map_or("-".into(), |s| s.to_string()));
         }
+    }
+
+    /// How long the supplies work at their limit until a good board has its voltages.
+    fn inrush(&self) {
+        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, self.f.as_ref()).unwrap();
+        let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
+        for step in &self.plan.steps {
+            let from = b.now();
+            b.step(&step.action);
+            if let TestAction::Power { volts, limit_amps, .. } = step.action {
+                let watts = volts * limit_amps;
+                println!("    {}: {:.0} ms at {limit_amps} A, a bad board gets {watts:.2} W at most", step.name, (b.now() - from) * 1e3);
+            }
+        }
+        println!("    a good board takes {:.1} mA at most, averaged over a step", b.most_amps * 1e3);
     }
 
     /// Asks the referee about some of the faults, and about the good board.

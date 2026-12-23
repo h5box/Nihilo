@@ -88,6 +88,16 @@ TEXT = {
         "板子 {serial} 上次没有测完。请关掉电源，把板子留在治具里，从头再测。",
     ),
     "step": ("Step {n} of {all}: ", "第 {n}/{all} 步："),
+    # Steps have English names in the plan.
+    "name_measure_ohms": ("", "{net} 对地电阻"),
+    "name_measure_farads": ("", "{net} 对地电容"),
+    "name_measure_volts": ("", "{net} 电压"),
+    "name_measure_supply_amps": ("", "电源电流"),
+    "name_power": ("", "{net} 上电"),
+    "name_flash": ("", "烧录固件"),
+    "name_expect": ("", "板子发来的信息"),
+    "name_send": ("", "向板子发送信息"),
+    "name_operator": ("", "操作与观察"),
     "ohms": ("Meter to ohms. Red to {contact} ({net}), black to {ground}.", "万用表打到电阻档。红表笔接 {contact}（{net}），黑表笔接 {ground}。"),
     "farads": ("Meter to capacitance. Red to {contact} ({net}), black to {ground}.", "万用表打到电容档。红表笔接 {contact}（{net}），黑表笔接 {ground}。"),
     "volts": ("Meter to DC volts. Red to {contact} ({net}), black to {ground}.", "万用表打到直流电压档。红表笔接 {contact}（{net}），黑表笔接 {ground}。"),
@@ -174,8 +184,6 @@ TEXT = {
     "practise_right": ("Your verdict is right.", "判断正确。"),
     "practise_wrong": ("Your verdict is wrong. Read the numbers and questions once more.", "判断错误。请再仔细看读数和问题。"),
     "practise_twice": (">> The same", ">> 没有变化"),
-    "yes": ("yes", "是"),
-    "no": ("no", "否"),
     "more": ("above {min}", "大于 {min}"),
     "less": ("below {max}", "小于 {max}"),
     "open": ("open (OL)", "开路 (OL)"),
@@ -311,8 +319,16 @@ class Plan:
         return [a for a in self.actions if a["do"] in kinds]
 
     def title(self, i):
-        """Name of a step for the list of results."""
+        """Name of a step in the list of results, the same in every language."""
         return self.steps[i]["name"]
+
+    def name(self, i):
+        """Name of a step for the operator."""
+        if LANG == 0:
+            return self.title(i)
+        a = self.actions[i]
+        net = a.get("from", a.get("net"))
+        return say("name_" + a["do"], net="" if net is None else self.nets[net])
 
     def faults(self, step):
         return [f for f in self.data.get("faults", []) if f["step"] == step]
@@ -320,6 +336,13 @@ class Plan:
 
 def fault_words(f):
     return say("fault_" + f["kind"], **{k: f[k] for k in ("part", "pin", "a", "b") if k in f})
+
+
+def fault_reads(f):
+    """What a board with this mistake shows at the step that it fails, if that is a
+    number or a line of text."""
+    reads = f.get("reads") or ""
+    return reads if re.match(r"^(open|`[^`]*`|-?[0-9.]+ ?[pnumkMG]?(Ω|V|A|F))$", reads) else ""
 
 
 # ---------------------------------------------------------------- the serial port
@@ -819,7 +842,12 @@ class PracticeBench(Bench):
         unit, usual, entry = METERS[a["do"]]
         net = a.get("from", a.get("net"))
         print("    " + say(entry, **(self.plan.names(net) if net is not None else {})))
-        shown = self.fault["reads"] if self.fails(step) else show(self.typical(a), unit)
+        shown = show(self.typical(a), unit)
+        if self.fails(step):
+            # A supply in its limit gives that much and no voltage.
+            limit = sum(p["limit_amps"] for p in self.plan.does("power"))
+            shown = fault_reads(self.fault) or show(limit if unit == "A" else 0, unit)
+            shown = say("open") if shown == "open" else shown
         print("    " + say("practise_supply" if entry == "amps" else "practise_meter", value=shown))
         return self.type_number(say("ask_" + entry), usual), False
 
@@ -906,7 +934,7 @@ class Test:
     def run(self):
         """None for a good board, else the number of the step and the reason."""
         for i, step in enumerate(self.plan.steps):
-            print("\n" + say("step", n=i + 1, all=len(self.plan.steps)) + (step["name"] if LANG == 0 else ""))
+            print("\n" + say("step", n=i + 1, all=len(self.plan.steps)) + self.plan.name(i))
             try:
                 self.step(i, step["action"])
             except Verdict as v:
@@ -1226,6 +1254,10 @@ def test_board(plan, bench, station, serial):
             station.write(test, "STOPPED", None, time.monotonic() - start)
             station.end()
             return None
+        except KeyboardInterrupt:
+            if test.powered and not bench.power_off():
+                print("\n" + say("off"))
+            raise
         except CableGone as e:
             print()
             if test.powered and not bench.power_off():
@@ -1245,7 +1277,7 @@ def test_board(plan, bench, station, serial):
     off = test.powered and not bench.power_off()
     banner(result, not failed)
     if failed:
-        print(say("fail", serial=serial, n=failed[0] + 1, name=plan.title(failed[0]), why=failed[1]))
+        print(say("fail", serial=serial, n=failed[0] + 1, name=plan.name(failed[0]), why=failed[1]))
         show_hints(plan, failed[0])
     else:
         print(say("pass", serial=serial, seconds=seconds))
@@ -1259,7 +1291,7 @@ def show_hints(plan, step):
         return
     print("\n" + say("hints"))
     for f in likely[:8]:
-        print("  - %s%s" % (fault_words(f), " (%s)" % f["reads"] if f.get("reads") else ""))
+        print("  - %s%s" % (fault_words(f), " (%s)" % fault_reads(f) if fault_reads(f) else ""))
     if len(likely) > 8:
         print("  - " + say("more_hints", n=len(likely) - 8))
     print()

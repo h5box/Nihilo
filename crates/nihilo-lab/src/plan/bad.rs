@@ -68,7 +68,8 @@ impl Shop<'_> {
             }
             Ok::<_, Diag>(readings)
         };
-        let jobs: Vec<usize> = (0..self.cases.len()).filter(|c| wanted[*c]).collect();
+        // Without a step there is nothing to build a board for.
+        let jobs: Vec<usize> = (0..self.cases.len()).filter(|c| wanted[*c] && count > 0).collect();
         let done = w.each(&jobs, one, |n, _| (n % 10 == 0).then(|| format!("test plan: {n} of {} faulty boards", jobs.len())))?;
         for (case, r) in jobs.into_iter().zip(done) {
             self.readings[case] = r.unwrap_or_else(|e| vec![Reading::Lost(e.message)]);

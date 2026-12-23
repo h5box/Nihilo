@@ -193,6 +193,16 @@ impl<'a> Bench<'a> {
         }
     }
 
+    /// Seconds that this board has seen.
+    pub fn now(&self) -> f64 {
+        self.s.now()
+    }
+
+    /// Voltage of a net at this moment.
+    pub fn volts(&mut self, net: NetId) -> Result<f64, Diag> {
+        self.s.volts(0, net)
+    }
+
     /// Largest current of each part during the last step.
     pub fn peaks(&mut self) -> Result<Vec<f64>, Diag> {
         Ok(self.report()?.parts.iter().map(|p| p.peak_amps).collect())

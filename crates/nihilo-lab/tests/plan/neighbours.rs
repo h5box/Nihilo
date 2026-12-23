@@ -1,0 +1,74 @@
+//! Where solder may flow, drawn by hand from the footprints.
+
+use crate::common::*;
+use nihilo_ir::*;
+use nihilo_lab::plan::faults::neighbours;
+use std::collections::BTreeSet;
+
+/// Parts of the sentinel. Leads that lie beside each other, but never across a body:
+/// there 1.6 mm of board and more keep the pads apart. The sensor is so small that its
+/// pads look at each other from all four sides.
+const DRAWN: [(&str, &str); 9] = [
+    // TSSOP-20, two rows of ten.
+    ("mcu", "PD4-PD5 PD5-PD6 PD6-PD7 PD7-PA1 PA1-PA2 PA2-VSS VSS-PD0 PD0-VDD VDD-PC0"),
+    // SOT-23-5, three leads and two.
+    ("usb.ldo", "VIN-GND GND-EN NC-VOUT"),
+    // DFN-4.
+    ("env", "SDA-SCL VDD-VSS SDA-VSS SCL-VDD"),
+    // USB-C, twelve contacts in one row, and the first leg of the shell on both ends.
+    ("usb.j", "SHELL-GND GND-VBUS VBUS-SBU2 SBU2-CC1 CC1-DN2 DN2-DP1 DP1-DN1 DN1-DP2 DP2-SBU1 SBU1-CC2 CC2-VBUS"),
+    // SOT-23: 1.1 mm between the two on one side, 1.6 mm to the third.
+    ("buzzer.q", "G-S"),
+    ("link", "P1-P2 P2-P3 P3-P4"),
+    ("oled", "GND-VCC VCC-SCL SCL-SDA"),
+    ("rled", "A-B"),
+    // Push button: 3 mm and more.
+    ("sw", ""),
+];
+/// The other row of the TSSOP-20.
+const SECOND_ROW: &str = "PC1-PC2 PC2-PC3 PC3-PC4 PC4-PC5 PC5-PC6 PC6-PC7 PC7-PD1 PD1-PD2 PD2-PD3";
+
+fn found(d: &Design, placements: Vec<Placement>) -> BTreeSet<(String, String)> {
+    let l = Layout { placements, ..Layout::default() };
+    neighbours(d, &l).into_iter().map(|(a, b)| sorted(d.pin_path(a), d.pin_path(b))).collect()
+}
+
+fn sorted(a: String, b: String) -> (String, String) {
+    if a < b { (a, b) } else { (b, a) }
+}
+
+fn drawn(part: &str, pairs: &str) -> BTreeSet<(String, String)> {
+    let pair = |p: &str| p.split_once('-').map(|(a, b)| sorted(format!("{part}.{a}"), format!("{part}.{b}"))).unwrap();
+    pairs.split_whitespace().map(pair).collect()
+}
+
+#[test]
+fn leads_beside_each_other() {
+    let (_, d) = device("sentinel");
+    for (part, pairs) in DRAWN {
+        let id = d.part_by_path(part).unwrap_or_else(|| panic!("no {part}"));
+        let mut wanted = drawn(part, pairs);
+        if part == "mcu" {
+            wanted.extend(drawn(part, SECOND_ROW));
+        }
+        for (rot_deg, layer) in [(0.0, Layer::Top), (30.0, Layer::Top), (90.0, Layer::Bottom)] {
+            let own = found(&d, vec![Placement { part: id, x_mm: 20.0, y_mm: 20.0, rot_deg, layer }]);
+            assert_eq!(own, wanted, "{part} at {rot_deg} degrees");
+        }
+    }
+}
+
+/// Two resistors, one 1.3 mm above the other: the pads that face each other, not the
+/// ones across the corner.
+#[test]
+fn parts_beside_each_other() {
+    let (_, d) = device("sentinel");
+    let [a, b] = ["usb.rcc1", "usb.rcc2"].map(|p| d.part_by_path(p).unwrap());
+    let at = |part, y_mm, layer| Placement { part, x_mm: 10.0, y_mm, rot_deg: 0.0, layer };
+    let own: BTreeSet<_> = drawn("usb.rcc1", "A-B").union(&drawn("usb.rcc2", "A-B")).cloned().collect();
+    let mut close = own.clone();
+    close.extend(["A", "B"].map(|p| (format!("usb.rcc1.{p}"), format!("usb.rcc2.{p}"))));
+    assert_eq!(found(&d, vec![at(a, 10.0, Layer::Top), at(b, 11.3, Layer::Top)]), close);
+    assert_eq!(found(&d, vec![at(a, 10.0, Layer::Top), at(b, 13.0, Layer::Top)]), own, "2.2 mm of bare board");
+    assert_eq!(found(&d, vec![at(a, 10.0, Layer::Top), at(b, 11.3, Layer::Bottom)]), own, "the board is between them");
+}
