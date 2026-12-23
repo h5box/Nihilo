@@ -1,7 +1,7 @@
 //! Texts on the silkscreen: those of the source, and the designators of parts,
 //! as many as there is room for.
 
-mod side;
+pub(crate) mod side;
 pub(crate) mod spots;
 
 use nihilo_geom::{Point, Rect, font, place, surface};
@@ -17,7 +17,7 @@ const TEXT_GAP_MM: f64 = 0.2;
 /// How far from its pad a text of the source may be.
 const REACH_MM: f64 = 10.0;
 /// What it costs that the name of a pin is out of line with those of the others.
-const OUT_OF_LINE: f64 = 3.0;
+const OUT_OF_LINE: f64 = 10.0;
 /// What a board is worse by for every part without its designator.
 const NAMELESS: f64 = 2.0;
 /// What a text is worth in millimetres of distance: a text of the source, the

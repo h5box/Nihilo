@@ -62,9 +62,12 @@ fn the_example() {
     let l = laid_out("sentinel", &d, 2);
     let worst = measure::loops(&d, &l.placements).iter().map(|x| x.1).fold(0.0, f64::max);
     assert!(worst < 7.5, "a capacitor is {worst} mm away from its pins");
-    let names: Vec<&str> =
-        d.board.texts.iter().filter(|t| matches!(t.place, TextPlace::Near { pin: Some(_), .. })).map(|t| &t.text[..]).collect();
+    let names = names_of_pins(&d);
     assert!(names.len() > 2 && legible::in_line(&d, &l, &names), "{:?}", l.texts);
+}
+
+fn names_of_pins(d: &Design) -> Vec<&str> {
+    d.board.texts.iter().filter(|t| matches!(t.place, TextPlace::Near { pin: Some(_), .. })).map(|t| &t.text[..]).collect()
 }
 
 #[test]
@@ -263,6 +266,10 @@ fn campaign() {
         for f in faults(d, &l) {
             println!("    {f}");
             wrong += 1;
+        }
+        let names = names_of_pins(d);
+        if !names.is_empty() && !legible::in_line(d, &l, &names) {
+            println!("    the names of the pins are not in line");
         }
         if let Ok(dir) = std::env::var("PICTURES") {
             for (side, below) in [("top", false), ("below", true)] {

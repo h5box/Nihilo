@@ -10,7 +10,7 @@ const BODY_GAP_MM: f64 = 0.1;
 /// By how much a text has to be closer to what it names than to anything else,
 /// measured between the edges and from the middle of the text.
 const CLOSER_MM: f64 = 0.1;
-const CLEARLY_CLOSER_MM: f64 = 0.2;
+pub const CLEARLY_CLOSER_MM: f64 = 0.2;
 /// From this much on nobody is in doubt; what each missing millimetre costs.
 const NO_DOUBT_MM: f64 = 1.0;
 const DOUBT: f64 = 1.5;
@@ -154,7 +154,7 @@ impl<'a> Side<'a> {
     /// Whether a body covers it, other than one that covers its part as well.
     fn hidden(&self, text: &Text, part: PartId, under: bool) -> bool {
         let own = self.seen.iter().find(|s| s.part == part);
-        let covered = |s: &Seen| s.raised && own.is_some_and(|o| s.body.as_ref().is_some_and(|b| b.within(&o.whole(), 1e-6)));
+        let covered = |s: &Seen| s.raised && own.is_some_and(|o| s.body.as_ref().is_some_and(|b| b.within(&o.core(), 1e-6)));
         let over = |s: &&Seen| s.body.as_ref().is_some_and(|b| b.within(text, BODY_GAP_MM));
         self.seen.iter().filter(over).any(|s| if s.part == part { !under } else { !covered(s) })
     }
@@ -224,8 +224,10 @@ impl Seen {
         }
     }
 
-    fn whole(&self) -> Text<'static> {
-        let b = self.plan.bounds;
+    /// The part without its rim: a body that only just reaches it does not cover it.
+    fn core(&self) -> Text<'static> {
+        const RIM_MM: f64 = 0.1;
+        let b = self.plan.bounds.grown(-RIM_MM);
         Text::new(((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0), (b.max.0 - b.min.0, b.max.1 - b.min.1))
     }
 }

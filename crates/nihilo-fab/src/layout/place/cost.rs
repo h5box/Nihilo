@@ -1,7 +1,7 @@
 //! What an arrangement is worth, and what it is worth after a step. Everything
 //! is counted in millimetres of track.
 
-use super::model::{Contact, Freedom, Model, Pose, ROW_REACH_MM, Stance, TieKind};
+use super::model::{Contact, Freedom, Item, Model, Pose, ROW_REACH_MM, Stance, TieKind};
 use super::room::Block;
 use super::wires::{Wiring, run};
 use nihilo_geom::Point;
@@ -19,8 +19,14 @@ const TIGHT: f64 = 1.0;
 const ROW: f64 = 0.8;
 /// How far neighbours may be off a common line to be worth something.
 const ROW_WIDTH_MM: f64 = 0.5;
-/// Per millimetre by which letters are covered that could stand elsewhere.
-pub const UNREADABLE: f64 = 6.0;
+/// Per millimetre by which letters are covered that could stand elsewhere: designators,
+/// and those that the source asks for.
+const UNREADABLE: [f64; 2] = [6.0, 12.0];
+/// Letters that reach over the edge of the board or into the room of a screw are not
+/// printed at all.
+pub const LOST: f64 = 10.0;
+/// Per millimetre by which a body keeps a contact of the jig from a test point.
+const UNTESTED: f64 = 12.0;
 /// Per millimetre by which the dot beside pin 1 is in another part's outline.
 const MISLEADING: f64 = 4.0;
 /// Per millimetre by which walls, posts or other holes of the case are in the way of a
@@ -32,6 +38,10 @@ pub const OVERHANG: f64 = 5.0;
 /// reaches deeper into the board than if it stood along the edge.
 pub const INSIDE: f64 = 4.0;
 pub const DEEP: f64 = 1.0;
+
+pub fn unreadable(asked: bool) -> f64 {
+    UNREADABLE[usize::from(asked)]
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Cost {
@@ -248,7 +258,8 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         let mut c = Cost::default();
         if let Some(layer) = pair.letters {
             let covered = depth(gap(&s.dark[layer], &t.dark[layer]));
-            return if pair.given { Cost { hard: covered, soft: 0.0 } } else { Cost { hard: 0.0, soft: UNREADABLE * covered } };
+            let soft = unreadable(pair.asked) * covered;
+            return if pair.given { Cost { hard: covered, soft: 0.0 } } else { Cost { hard: 0.0, soft } };
         }
         for layer in 0..2 {
             if pair.floor[layer] {
@@ -260,11 +271,13 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         }
         // The openings that a body with this upper face would hide.
         let under = |open: &'m [(Block, f64)], top: f64| open.iter().filter(move |(_, z)| top > *z).map(|(b, _)| b);
+        let hidden =
+            |by: f64, of: &Item| if of.is_test_point { Cost { hard: 0.0, soft: UNTESTED * by } } else { Cost { hard: by, soft: 0.0 } };
         if pair.covers[0] {
-            c.hard += depth(least_gap(s.body.iter(), under(&t.open, a.body.1), (dx, dy)));
+            c += hidden(depth(least_gap(s.body.iter(), under(&t.open, a.body.1), (dx, dy))), b);
         }
         if pair.covers[1] {
-            c.hard += depth(least_gap(under(&s.open, b.body.1), t.body.iter(), (dx, dy)));
+            c += hidden(depth(least_gap(under(&s.open, b.body.1), t.body.iter(), (dx, dy))), a);
         }
         if pair.holes {
             let web = least_gap(s.holes.iter().map(|h| &h.0), t.holes.iter().map(|h| &h.0), (dx, dy));
