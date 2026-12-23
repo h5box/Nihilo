@@ -22,8 +22,8 @@ pub struct Prices {
     pub via: u32,
     /// A bend by 45 and by 90 degrees.
     pub bend: [u32; 2],
-    /// A supply track that is thin far from a pad costs that many times more.
-    pub thin: u32,
+    /// What a thin supply track costs more near a pad and elsewhere, in percent.
+    pub thin: [u32; 2],
 }
 
 /// Where a way may begin or end.
@@ -45,7 +45,7 @@ pub struct Errand<'a> {
     pub aim: usize,
     /// The way may also end with a via anywhere, at this price.
     pub to_plane: Option<u32>,
-    /// Where thin supply tracks are no fault.
+    /// Where thin supply tracks are no fault, only less good.
     pub near_pads: &'a [u32],
     /// Vias of the same net, as nodes of the upper side.
     pub vias: &'a [u32],
@@ -102,6 +102,8 @@ pub struct Search {
     heap: BinaryHeap<Reverse<(u32, u32, u32)>>,
     /// States looked at so far: a measure of time that is the same everywhere.
     pub effort: u64,
+    /// The effort after which nothing is found any more.
+    most: u64,
     /// Where the last search looked.
     pub seen: Field,
 }
@@ -144,7 +146,7 @@ impl Field {
 }
 
 impl Search {
-    pub fn new(r: &Raster) -> Search {
+    pub fn new(r: &Raster, most: u64) -> Search {
         let n = 2 * r.side();
         Search {
             by_node: vec![0; n],
@@ -156,6 +158,7 @@ impl Search {
             round: 0,
             heap: BinaryHeap::new(),
             effort: 0,
+            most,
             seen: Field::EMPTY,
         }
     }
@@ -239,6 +242,9 @@ impl Search {
             }
             labels[i] |= FINAL;
             self.effort += 1;
+            if self.effort > self.most {
+                return None;
+            }
             let price = here.price();
             if let Some((best, i)) = plane.filter(|(best, _)| price >= *best) {
                 return (best < e.limit).then_some((i, true, best));
@@ -390,7 +396,7 @@ impl<'a, const EXACT: bool> Walk<'a, EXACT> {
         if !e.supply {
             return Some((base + thin, false));
         }
-        let thin = thin + if near_pad { 0 } else { plain * self.prices.thin };
+        let thin = thin + plain * self.prices.thin[usize::from(!near_pad)] / 100;
         match self.others(1, node, next, d).map(|busy| busy * e.pressure) {
             Some(wide) if wide <= thin => Some((base + wide, true)),
             _ => Some((base + thin, false)),
@@ -467,5 +473,162 @@ impl Target {
             if on[side] { along(side).min(cheap) } else { cheap }
         };
         self.fields.iter().map(price).min().unwrap_or(0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::raster::{CLOSED, Spot, ViaSpot};
+    use super::super::trial::Random;
+    use super::*;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    const ME: u16 = 7;
+
+    /// A small raster with obstacles, places of others and crowded ones.
+    fn random(rng: &mut Random) -> Raster {
+        let (nx, ny) = (26, 20);
+        let mut r = Raster {
+            nx,
+            ny,
+            pitch: 0.1,
+            half: [0.1, 0.2, 0.3],
+            via_apart: 0.45,
+            tracks: [vec![Spot::default(); 2 * nx * ny], vec![Spot::default(); 2 * nx * ny]],
+            vias: vec![ViaSpot::default(); nx * ny],
+        };
+        for _ in 0..18 {
+            let (x, y, w, h) = (rng.below(nx), rng.below(ny), 1 + rng.below(9), 1 + rng.below(5));
+            let (side, what) = (rng.below(2), rng.below(4));
+            for j in y..(y + h).min(ny) {
+                for i in x..(x + w).min(nx) {
+                    let k = side * nx * ny + j * nx + i;
+                    for class in 0..2 {
+                        let s = &mut r.tracks[class][k];
+                        match what {
+                            0 => (s.owner, s.cell_owner) = (CLOSED, CLOSED),
+                            1 => (s.owner, s.cell_owner) = (ME, ME),
+                            2 if class == 1 => (s.owner, s.cell_owner) = (CLOSED, CLOSED),
+                            _ => (s.busy, s.cell_busy) = (s.busy + 1, s.cell_busy + 1),
+                        }
+                    }
+                    let v = &mut r.vias[k % (nx * ny)];
+                    if what == 0 { v.owner = CLOSED } else { v.busy += (what == 3) as u16 }
+                }
+            }
+        }
+        // Nobody walks over the rim.
+        for k in 0..2 * nx * ny {
+            let (x, y) = r.place(k);
+            if x == 0 || y == 0 || x as usize == nx - 1 || y as usize == ny - 1 {
+                r.tracks.iter_mut().for_each(|t| t[k].owner = CLOSED);
+            }
+        }
+        r
+    }
+
+    /// The least price, found the slow way: state by state, without an estimate.
+    fn least(r: &Raster, extra: &[u16], p: &Prices, e: &Errand) -> Option<u32> {
+        let ways =
+            |ends: &[End], node: usize| ends.iter().filter(|x| x.node as usize == node).fold(None, |w, x| Some(w.unwrap_or(0) | x.ways));
+        let mine = |o: u16| o == FREE || o == e.owner;
+        let mut best: BTreeMap<(usize, usize), u32> = BTreeMap::new();
+        let mut open: BTreeSet<(u32, usize, usize)> = e.from.iter().map(|x| (0, x.node as usize, START)).collect();
+        while let Some((price, node, came)) = open.pop_first() {
+            if best.get(&(node, came)).is_some_and(|b| *b <= price) {
+                continue;
+            }
+            best.insert((node, came), price);
+            if came != START && ways(e.to, node).is_some() {
+                return Some(price);
+            }
+            for d in 0..8usize {
+                let turn = if came >= DROP { 0 } else { (d + 8 - came) % 8 };
+                let bend = [0, p.bend[0], p.bend[1], u32::MAX, u32::MAX, u32::MAX, p.bend[1], p.bend[0]][turn];
+                let next = node.wrapping_add_signed(r.steps()[d]);
+                let shut = came == START && ways(e.from, node).is_some_and(|w| w >> d & 1 == 0)
+                    || ways(e.to, next).is_some_and(|w| w >> ((d + 4) % 8) & 1 == 0);
+                if bend == u32::MAX || shut {
+                    continue;
+                }
+                let cell = super::super::zone::crossed(node, next, r.nx);
+                let busy = |class: usize| {
+                    let t = &r.tracks[class];
+                    let cells = cell.map(|c| (t[c].cell_owner, t[c].cell_busy));
+                    let from = (class == 1).then(|| (t[node].owner, t[node].busy));
+                    let all: Vec<(u16, u16)> = std::iter::once((t[next].owner, t[next].busy)).chain(cells).chain(from).collect();
+                    all.iter().all(|(o, _)| mine(*o)).then(|| all.iter().map(|x| u32::from(x.1)).max().unwrap() * e.pressure)
+                };
+                let plain = p.step[node / r.side()][d % 2];
+                let Some(thin) = busy(0) else { continue };
+                let near = e.near_pads.contains(&(next as u32));
+                let thin = if e.supply { thin + plain * p.thin[usize::from(!near)] / 100 } else { thin };
+                let step = if e.supply { busy(1).map_or(thin, |wide| wide.min(thin)) } else { thin };
+                open.insert((price + bend + plain + step + u32::from(extra[next]), next, d));
+            }
+            let (k, other) = (node % r.side(), r.across(node));
+            let apart = e.vias.iter().all(|v| !r.too_close(*v as usize, k));
+            if came != DROP && apart && mine(r.vias[k].owner) && mine(r.tracks[0][other].owner) {
+                let there = u32::from(extra[node]) + u32::from(extra[other]);
+                open.insert((price + p.via + u32::from(r.vias[k].busy) * e.pressure + there, other, DROP));
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn finds_the_cheapest_way() {
+        let mut rng = Random(4);
+        let prices = Prices { step: [[10, 14], [15, 21]], via: 60, bend: [8, 40], thin: [30, 300] };
+        let (mut found, mut same) = (0, 0);
+        for round in 0..150 {
+            let r = random(&mut rng);
+            let extra: Vec<u16> = (0..2 * r.side()).map(|_| if rng.below(4) == 0 { rng.below(30) as u16 } else { 0 }).collect();
+            let open: Vec<u32> = (0..2 * r.side() as u32).filter(|k| r.may_pass(*k as usize, ME)).collect();
+            let mut ends = |n: usize| -> Vec<End> {
+                let mut nodes: Vec<u32> = (0..n).map(|_| open[rng.below(open.len())]).collect();
+                nodes.sort_unstable();
+                nodes.dedup();
+                nodes
+                    .into_iter()
+                    .map(|node| End { node, ways: if rng.below(2) == 0 { 0xff } else { 1 << rng.below(8) | 1 << rng.below(8) } })
+                    .collect()
+            };
+            let (from, to) = (ends(3), ends(4));
+            let near: Vec<u32> = (0..2 * r.side() as u32).filter(|k| k % 5 == 0).collect();
+            let vias = [open[0] % r.side() as u32, open[open.len() / 2] % r.side() as u32];
+            let e = Errand {
+                owner: ME,
+                supply: round % 2 == 0,
+                from: &from,
+                to: &to,
+                aim: to.len(),
+                to_plane: None,
+                near_pads: &near,
+                vias: &vias,
+                pressure: 25,
+                limit: u32::MAX,
+            };
+            let mut search = Search::new(&r, u64::MAX);
+            let least = least(&r, &extra, &prices, &e);
+            let exact = search.exact(&r, &extra, &prices, &e);
+            assert_eq!(exact.as_ref().map(|x| x.1), least, "round {round}");
+            let Some((path, price)) = exact else { continue };
+            // The way leads from one end to another and costs what it says.
+            let is_end = |ends: &[End], node: u32| ends.iter().any(|x| x.node == node);
+            assert!(is_end(&from, path.nodes[0]) && is_end(&to, path.nodes[path.nodes.len() - 1]));
+            let again = search.again(&r, &extra, &prices, &e, &path.nodes).expect("the way exists");
+            assert_eq!(again, (path, price));
+            // The quick search finds a way as well, and hardly a dearer one.
+            let (path, price) = search.quick(&r, &extra, &prices, &e).expect("there is a way");
+            let real = search.again(&r, &extra, &prices, &e, &path.nodes).expect("the way exists").1;
+            assert!(real >= least.unwrap() && f64::from(real) < 2.0 * f64::from(price) + 100.0, "{real} {price} {least:?}");
+            found += 1;
+            same += usize::from(real == least.unwrap());
+            // Nothing is found below the least price.
+            let tight = Errand { limit: price.min(least.unwrap()), ..e };
+            assert!(search.exact(&r, &extra, &prices, &tight).is_none());
+        }
+        assert!(found > 100 && same * 2 > found, "{found} {same}");
     }
 }

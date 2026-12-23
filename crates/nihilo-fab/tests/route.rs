@@ -8,13 +8,19 @@ mod boards;
 #[path = "route/paper.rs"]
 mod paper;
 
-use boards::{Turns, Wanted, generated, placed, sentinel};
+use boards::{Turns, Wanted, generated, placed, sentinel, tangled};
 use nihilo_fab::route;
-use nihilo_ir::{Design, Layout, Placement};
-use std::path::PathBuf;
+use nihilo_ir::{BoardHole, Design, Layer, Layout, Placement, Unrouted};
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Instant;
+
+/// Seconds that this thread was computing: the clock on the wall also counts
+/// what others do on the machine.
+fn busy() -> f64 {
+    let text = std::fs::read_to_string("/proc/thread-self/schedstat").unwrap_or_default();
+    text.split(' ').next().and_then(|ns| ns.parse::<f64>().ok()).unwrap_or(0.0) / 1e9
+}
 
 /// Where a run leaves its boards for whoever wants to look at them.
 fn out() -> Option<PathBuf> {
@@ -27,24 +33,176 @@ fn keep(name: &str, d: &Design, l: &Layout) {
     }
 }
 
-#[test]
-fn sample() {
-    let d = sentinel();
-    for seed in 1..=8 {
-        let t = std::time::Instant::now();
-        let Some(p) = placed(&d, seed, Turns::Quarter, 150_000) else {
-            println!("no place for everything with seed {seed}");
-            continue;
-        };
-        println!("placed in {:?}", t.elapsed());
-        let t = std::time::Instant::now();
-        let l = route(&d, p, seed);
-        println!("routed in {:?}", t.elapsed());
-        let t = std::time::Instant::now();
-        let found = audit::audit(&d, &l);
-        println!("{:#?}\n{:?} in {:?}", found, audit::quality(&d, &l), t.elapsed());
-        keep(&format!("sample{seed}"), &d, &l);
+/// Routes a board and lets nothing pass that is wrong with it. What is missing
+/// is told in `unrouted`; the audit compares that with the copper.
+fn routed(name: &str, d: &Design, p: Vec<Placement>, seed: u64) -> Layout {
+    let l = route(d, p, seed);
+    let found = audit::audit(d, &l);
+    assert!(found.is_empty(), "{name}: {found:#?}");
+    keep(name, d, &l);
+    l
+}
+
+/// An empty directory of a test's own.
+fn fresh(name: &str) -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// Lets KiCad check the boards in a directory, if it is there.
+fn ask_kicad(dir: &Path) {
+    for (name, found) in paper::kicad(dir).into_iter().flatten() {
+        assert!(found.is_empty(), "KiCad on {name}: {found:#?}");
     }
+}
+
+#[test]
+fn the_sample_is_complete_wherever_its_parts_are() {
+    let (d, dir) = (sentinel(), fresh("route-sample"));
+    let mut arrangements = (1..20).filter_map(|seed| Some((seed, placed(&d, seed, Turns::Quarter, 100_000)?)));
+    for _ in 0..3 {
+        let (seed, p) = arrangements.next().expect("the search finds three of them");
+        let name = format!("sample{seed}");
+        let l = routed(&name, &d, p, seed);
+        let q = audit::quality(&d, &l);
+        assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
+        // The ground below is one large piece, no wire wanders, supplies are wide.
+        assert!(q.plane > 0.8 && q.pieces[1] == 1 && q.track_mm < 1.4 * q.least_mm && q.narrow_mm < 2.0, "{q:?}");
+        std::fs::write(dir.join(format!("{name}.json")), paper::numbers(&d, &l).to_string()).unwrap();
+    }
+    ask_kicad(&dir);
+}
+
+/// Of every kind one: parts below, turned by 45 degrees or anyhow, a long narrow
+/// board, a crowded one.
+#[test]
+fn small_boards_are_complete() {
+    let dir = fresh("route-small");
+    let boards = [
+        Wanted { seed: 27, fill: 0.45, aspect: 1.0, below: 0.0, turns: Turns::Quarter },
+        Wanted { seed: 141, fill: 0.40, aspect: 5.0, below: 0.7, turns: Turns::Eighth },
+        Wanted { seed: 148, fill: 0.45, aspect: 1.4, below: 0.3, turns: Turns::Any },
+    ];
+    for w in boards {
+        let (d, p) = grown(w);
+        let l = routed(&format!("small{}", w.seed), &d, p, w.seed);
+        assert!(l.unrouted.is_empty(), "{w:?}: {:?}", l.unrouted);
+        std::fs::write(dir.join(format!("small{}.json", w.seed)), paper::numbers(&d, &l).to_string()).unwrap();
+    }
+    ask_kicad(&dir);
+}
+
+/// Connections that the pads of a design need.
+fn needed(d: &Design) -> usize {
+    let pads = |part: usize| d.footprint(part).pads.iter().filter_map(move |pad| d.pad_net(part, pad));
+    let mut count = vec![0usize; d.nets.len()];
+    d.real_parts().flat_map(|(part, _)| pads(part)).for_each(|net| count[net] += 1);
+    count.iter().map(|n| n.saturating_sub(1)).sum()
+}
+
+/// A wall of screws parts the board: what lies on one side is connected, and
+/// the rest is told instead of drawn.
+#[test]
+fn what_cannot_be_connected_is_told() {
+    let mut d = few();
+    let screw = |i: i32| BoardHole { x_mm: 9.0, y_mm: 3.0 * f64::from(i), thread_mm: 2.0, drill_mm: 2.2, keepout_mm: 4.5 };
+    d.board.holes.extend((0..=6).map(screw));
+    // The header stands alone on the left; each of its four pins is needed on the right.
+    let header = d.part_by_path("j").unwrap();
+    let mut p = at(&d, |i| (13.0 + 3.0 * i as f64, 9.0, 90.0));
+    p.iter_mut().filter(|p| p.part == header).for_each(|p| p.x_mm = 3.0);
+    let l = routed("wall", &d, p, 1);
+    let across = |u: &Unrouted| (u.from.0 - 9.0) * (u.to.0 - 9.0) < 0.0;
+    assert!(l.unrouted.len() == 4 && l.unrouted.iter().all(across), "{:?}", l.unrouted);
+    assert!(l.tracks.iter().any(|t| t.from.0 > 9.0) && l.pours.len() == 2);
+}
+
+#[test]
+fn the_same_input_gives_the_same_bytes() {
+    let (d, p) = grown(Wanted { seed: 27, fill: 0.45, aspect: 1.0, below: 0.3, turns: Turns::Quarter });
+    let bytes = |seed: u64| serde_json::to_vec(&route(&d, p.clone(), seed)).unwrap();
+    let (first, second, other) = std::thread::scope(|s| {
+        let threads = [s.spawn(|| bytes(1)), s.spawn(|| bytes(1)), s.spawn(|| bytes(2))];
+        threads.map(|t| t.join().unwrap()).into()
+    });
+    assert!(first == second, "the same seed gives another board");
+    assert!(first != other, "another seed gives the same board");
+}
+
+/// A small device, to be put where it does not belong.
+fn few() -> Design {
+    boards::device(
+        "use passive, connector/header, power/ap2112k\ndevice T {\nnet V5 5V\nnet V3 3.3V\nnet GND ground\n\
+         j: Header4\nj.P1 -- V5\nj.P2 -- GND\nj.P3 -- V3\nldo: Ap2112k33\nldo.VIN -- V5\nldo.EN -- V5\nldo.GND -- GND\nldo.VOUT -- V3\n\
+         V5 -- ca: Cap(1uF, volts: 25V) -- GND\nV3 -- cb: Cap(1uF, volts: 25V) -- GND\nV3 -- r: Res(1k) -- j.P4\n\
+         board { size 32mm x 18mm; test-points none }\n}",
+    )
+}
+
+fn at(d: &Design, place: impl Fn(usize) -> (f64, f64, f64)) -> Vec<Placement> {
+    let ids = d.real_parts().map(|(part, _)| part).enumerate();
+    let lay = |(i, part)| {
+        let (x_mm, y_mm, rot_deg) = place(i);
+        Placement { part, x_mm, y_mm, rot_deg, layer: Layer::Top }
+    };
+    ids.map(lay).collect()
+}
+
+#[test]
+fn strange_input_is_survived() {
+    let d = few();
+    let row = |i: usize| (3.0 + 4.0 * i as f64, 9.0, 90.0);
+    let open = |l: &Layout| l.unrouted.len();
+
+    // Nothing to connect: no nets at all, then a single pad.
+    let mut bare = d.clone();
+    bare.parts.iter_mut().for_each(|p| p.pins.iter_mut().for_each(|net| *net = None));
+    let l = route(&bare, at(&bare, row), 1);
+    assert!(l.tracks.is_empty() && l.vias.is_empty() && l.pours.is_empty() && open(&l) == 0);
+    let ground = d.parts.iter().position(|p| p.pins.contains(&Some(d.ground))).unwrap();
+    let pin = d.parts[ground].pins.iter().position(|net| *net == Some(d.ground)).unwrap();
+    bare.parts[ground].pins[pin] = Some(d.ground);
+    let l = routed("one", &bare, at(&bare, row), 1);
+    assert!(l.tracks.is_empty() && open(&l) == 0);
+    assert_eq!(route(&d, Vec::new(), 1), Layout::default());
+
+    // No place for copper: beyond the edge, across it, on a board without a
+    // middle, or with everything forbidden.
+    let l = route(&d, at(&d, |i| (-50.0 - 4.0 * i as f64, 9.0, 0.0)), 1);
+    assert!(l.tracks.is_empty() && l.vias.is_empty() && open(&l) == needed(&d), "{l:?}");
+    let l = route(&d, at(&d, |i| (0.0, 3.0 + 3.0 * i as f64, 0.0)), 1);
+    assert!(audit::audit(&d, &l).is_empty(), "{:#?}", audit::audit(&d, &l));
+    for (width, height) in [(0.0, 0.0), (0.9, 40.0), (f64::NAN, 5.0)] {
+        let mut small = d.clone();
+        (small.board.width_mm, small.board.height_mm) = (width, height);
+        let l = route(&small, at(&d, row), 1);
+        assert!(l.tracks.is_empty() && l.vias.is_empty() && open(&l) > 0);
+    }
+    let mut shut = d.clone();
+    shut.board.holes.push(BoardHole { x_mm: 12.0, y_mm: 9.0, thread_mm: 1.0, drill_mm: 1.0, keepout_mm: 60.0 });
+    let l = route(&shut, at(&d, row), 1);
+    assert!(l.tracks.is_empty() && l.vias.is_empty() && open(&l) == needed(&d));
+
+    // Everything in one place, and nowhere.
+    let l = route(&d, at(&d, |_| (12.0, 9.0, 0.0)), 1);
+    assert!(l.tracks.iter().all(|t| t.width_mm > 0.0));
+    let l = route(&d, at(&d, |i| (12.0, if i == 0 { f64::NAN } else { f64::INFINITY }, 0.0)), 1);
+    assert!(l.tracks.is_empty() && open(&l) == 0);
+}
+
+/// Two pads of one net on top of each other need nothing more.
+#[test]
+fn pads_that_lie_on_each_other_are_connected() {
+    let d = boards::device(
+        "use passive\ndevice T {\nnet V 5V\nnet GND ground\nV -- a: Res(1k) -- GND\nV -- b: Res(1k) -- GND\n\
+         board { size 20mm x 20mm; test-points none }\n}",
+    );
+    let l = route(&d, at(&d, |_| (10.0, 10.0, 0.0)), 1);
+    assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
+    let supply = d.nets.iter().position(|n| n.name == "V").unwrap();
+    assert!(l.tracks.iter().all(|t| t.net != supply), "{:?}", l.tracks);
 }
 
 /// The boards of the campaign: from roomy to more than full.
@@ -61,26 +219,43 @@ fn wanted(seed: u64) -> Wanted {
 
 /// A generated board with a place for every part. Where the search finds none,
 /// the board grows a little.
-fn board(seed: u64) -> (Wanted, Design, Vec<Placement>) {
-    let mut w = wanted(seed);
-    let cache = std::env::var_os("ROUTE_CACHE").map(|dir| PathBuf::from(dir).join(format!("{seed}.json")));
-    if let Some(text) = cache.as_ref().and_then(|file| std::fs::read_to_string(file).ok()) {
-        let (fill, p): (f64, Vec<Placement>) = serde_json::from_str(&text).unwrap();
-        w.fill = fill;
-        return (w, generated(&w), p);
-    }
-    for attempt in 0.. {
+fn grown(mut w: Wanted) -> (Design, Vec<Placement>) {
+    loop {
         let d = generated(&w);
-        let parts = d.real_parts().count();
-        if let Some(p) = placed(&d, seed + 1000 * attempt, w.turns, 4000 * parts) {
-            if let Some(file) = cache {
-                std::fs::write(file, serde_json::to_string(&(w.fill, &p)).unwrap()).unwrap();
-            }
-            return (w, d, p);
+        if let Some(p) = placed(&d, w.seed, w.turns, 4000 * d.real_parts().count()) {
+            return (d, p);
         }
         w.fill *= 0.92;
     }
-    unreachable!()
+}
+
+/// The same from the directory `ROUTE_CACHE`, if it is there.
+fn board(w: Wanted) -> (Design, Vec<Placement>) {
+    let cache = std::env::var_os("ROUTE_CACHE").map(|dir| PathBuf::from(dir).join(format!("{}.json", w.seed)));
+    if let Some(text) = cache.as_ref().and_then(|file| std::fs::read_to_string(file).ok()) {
+        let (fill, p): (f64, Vec<Placement>) = serde_json::from_str(&text).unwrap();
+        return (generated(&Wanted { fill, ..w }), p);
+    }
+    grown(w)
+}
+
+/// Random nets, far more tangled than those of a real circuit.
+#[test]
+#[ignore = "takes minutes; run it by hand after changes"]
+fn tangles() {
+    for seed in 0..24 {
+        let parts = [20, 40, 60][seed as usize % 3];
+        let (d, p) = (0..)
+            .find_map(|k| {
+                let d = tangled(seed, parts, [0.4, 0.5, 0.6, 0.7][seed as usize / 3 % 4] * 0.93f64.powi(k));
+                placed(&d, seed, Turns::Quarter, 4000 * parts).map(|p| (d, p))
+            })
+            .unwrap();
+        let t = busy();
+        let l = routed(&format!("tangled{seed}"), &d, p, seed);
+        let q = audit::quality(&d, &l);
+        println!("{seed} full {:.2} parts {parts}: {} missing, {:.2} s, {q:?}", boards::crowding(&d), l.unrouted.len(), busy() - t);
+    }
 }
 
 /// `cargo test --release --test route campaign -- --ignored --nocapture`
@@ -100,7 +275,8 @@ fn campaign() {
                     if seed >= boards {
                         break;
                     }
-                    let (w, d, p) = board(seed);
+                    let w = wanted(seed);
+                    let (d, p) = board(w);
                     let parts = d.real_parts().count();
                     let head = format!(
                         "{seed:3} full {:.2} aspect {:.1} below {:.1} {:?} parts {parts}",
@@ -109,16 +285,14 @@ fn campaign() {
                         w.below,
                         w.turns
                     );
-                    let t = Instant::now();
+                    let t = busy();
                     let l = route(&d, p, seed);
-                    let time = t.elapsed().as_secs_f64();
+                    let time = busy() - t;
                     let found = if quick { Vec::new() } else { audit::audit(&d, &l) };
                     let mut all = sums.lock().unwrap();
                     *all = (all.0 + 1, all.1 + usize::from(!l.unrouted.is_empty()), all.2 + found.len(), all.3 + time);
-                    if !quick || !l.unrouted.is_empty() {
-                        let q = audit::quality(&d, &l);
-                        println!("{head}: {} missing, {} wrong, {time:.2} s, {q:?}", l.unrouted.len(), found.len());
-                    }
+                    let q = audit::quality(&d, &l);
+                    println!("{head}: {} missing, {} wrong, {time:.2} s, {q:?}", l.unrouted.len(), found.len());
                     for f in found.iter().take(6) {
                         println!("     {seed}: {f}");
                     }

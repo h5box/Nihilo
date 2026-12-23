@@ -22,6 +22,11 @@ impl Zone {
         self.count(r, |busy| *busy -= 1);
     }
 
+    /// The places of thin tracks, seen from the other side of the board.
+    pub fn across<'a>(&'a self, r: &'a Raster) -> impl Iterator<Item = usize> + 'a {
+        self.nodes[0].iter().map(|node| r.across(*node as usize))
+    }
+
     fn count(&self, r: &mut Raster, change: impl Fn(&mut u16)) {
         for class in 0..2 {
             self.nodes[class].iter().for_each(|k| change(&mut r.tracks[class][*k as usize].busy));
@@ -139,5 +144,61 @@ pub fn crossed(a: usize, b: usize, nx: usize) -> Option<usize> {
         s if s == -nx - 1 => Some(b),
         s if s == 1 - nx => Some(b - 1),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::trial::{Random, device, scene, walk};
+    use super::*;
+    use nihilo_geom::{Point, segments};
+
+    #[test]
+    fn marks_exactly_what_is_too_close() {
+        let (d, mut rng) = (device(), Random(3));
+        let (s, mut r) = scene(&d, &mut rng);
+        let clearance = s.board.rules.clearance_mm;
+        let mut stamps = Stamps::new(&s, &r);
+        let (mut hit, mut free) = (0, 0);
+        for _ in 0..12 {
+            let path = walk(&r, &mut rng);
+            let zone = stamps.zone(&r, std::iter::once(&path));
+            zone.put(&mut r);
+            // Tracks with their side and half their width; vias with neither.
+            let mut tracks: Vec<(usize, f64, Point, Point)> = Vec::new();
+            let mut vias: Vec<Point> = Vec::new();
+            for (w, wide) in path.nodes.windows(2).zip(&path.wide) {
+                let (a, b) = (w[0] as usize, w[1] as usize);
+                match r.direction(a, b) {
+                    Some(_) => tracks.push((a / r.side(), r.half[usize::from(*wide)], r.point(a), r.point(b))),
+                    None => vias.push(r.point(a)),
+                }
+            }
+            let (x0, y0) = r.place(path.nodes[0] as usize);
+            for _ in 0..4000 {
+                let x = (x0 + rng.below(80) as i32 - 40).clamp(1, r.nx as i32 - 2) as usize;
+                let y = (y0 + rng.below(80) as i32 - 40).clamp(1, r.ny as i32 - 2) as usize;
+                let (side, class) = (rng.below(2), rng.below(2));
+                let a = side * r.side() + y * r.nx + x;
+                let b = a.wrapping_add_signed(r.steps()[rng.below(8)]);
+                let (p, q, half) = (r.point(a), r.point(b), r.half[class]);
+                let spots = &r.tracks[class];
+                let busy = spots[a].busy + spots[b].busy + crossed(a, b, r.nx).map_or(0, |c| spots[c].cell_busy);
+                let near = tracks.iter().filter(|t| t.0 == side).map(|t| segments(t.2, t.3, p, q) - t.1);
+                let near = near.chain(vias.iter().map(|v| segments(*v, *v, p, q) - r.half[2])).fold(f64::MAX, f64::min);
+                assert_eq!(busy > 0, near < half + clearance - 1e-6, "{p:?} {q:?} {near}");
+                let own = |v: &Point| {
+                    ((v.0 - p.0).hypot(v.1 - p.1) - r.via_apart).min((v.0 - p.0).hypot(v.1 - p.1) - 2.0 * r.half[2] - clearance)
+                };
+                let tracks = tracks.iter().map(|t| segments(t.2, t.3, p, p) - t.1 - r.half[2] - clearance);
+                let near = tracks.chain(vias.iter().map(own)).fold(f64::MAX, f64::min);
+                assert_eq!(r.vias[a % r.side()].busy > 0, near < -1e-6, "via at {p:?}: {near}");
+                if busy > 0 { hit += 1 } else { free += 1 }
+            }
+            zone.take(&mut r);
+        }
+        assert!(hit > 5000 && free > 5000, "{hit} {free}");
+        let all = r.tracks.iter().flatten().map(|s| s.busy + s.cell_busy).chain(r.vias.iter().map(|v| v.busy));
+        assert_eq!(all.max(), Some(0), "taking a zone away leaves something behind");
     }
 }

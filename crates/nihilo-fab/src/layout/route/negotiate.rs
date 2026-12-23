@@ -12,10 +12,19 @@ use super::zone::{Stamps, crossed};
 /// Rounds of negotiation, and of improvement afterwards.
 const ROUNDS: usize = 40;
 const PASSES: usize = 6;
-/// How often the areas of ground are looked at after an improvement.
+/// How often missing connections and the areas of ground are looked at after an
+/// improvement, and the pressure under which the others then make room.
 const GROUND_ROUNDS: usize = 3;
+pub const PUSH: u32 = 200;
+/// Price of a step over or under a track of another net: its slot in the area of
+/// ground parts the return path.
+const SLOT: u16 = 8;
 /// Price of a via from a ground pad to the other side; it is wanted anyway.
 const GROUND_VIA: u32 = 20;
+/// States that searches may look at before nobody is asked to move any more: so
+/// many, and so many for each node. Most boards need a tenth of it.
+const EFFORT: u64 = 12_000_000;
+const EFFORT_PER_NODE: u64 = 8;
 
 pub struct Router<'a> {
     pub scene: &'a Scene<'a>,
@@ -28,9 +37,11 @@ pub struct Router<'a> {
     pub bare: Vec<bool>,
     /// What a node costs beyond its length, because it was fought over.
     marks: Vec<u16>,
-    /// The same without any fight.
+    /// What it costs because of tracks on the other side.
     pub calm: Vec<u16>,
     pub search: Search,
+    /// The effort up to which others are moved and ways improved.
+    pub patience: u64,
     stamps: Stamps,
     /// Where chains were moved to make them cheaper, one after the other.
     changes: Vec<Field>,
@@ -47,15 +58,18 @@ impl<'a> Router<'a> {
                 nets.push(Net::new(scene, &raster, id, pads));
             }
         }
+        let patience = EFFORT + EFFORT_PER_NODE * n as u64;
         Router {
             scene,
             prices,
+            patience,
             ground: nets.iter().position(|net| net.plane),
             bare: ground::bare(scene, &raster),
             nets,
             marks: vec![0; n],
             calm: vec![0; n],
-            search: Search::new(&raster),
+            // Whatever is missing after this much more stays so.
+            search: Search::new(&raster, 2 * patience),
             stamps: Stamps::new(scene, &raster),
             changes: Vec::new(),
             raster,
@@ -64,20 +78,32 @@ impl<'a> Router<'a> {
 
     /// Routes everything. `order` lists the nets by their place in `nets`.
     pub fn run(&mut self, order: &[usize]) {
-        self.settle(order);
+        self.settle(order, 6);
         for _ in 0..GROUND_ROUNDS {
             self.improve_all(order);
-            if !self.join_ground(order) {
+            if !self.insist(order) & !self.join_ground(order) {
                 break;
             }
         }
+        self.prune_links();
         self.stitch();
     }
 
     /// Finds a place for everybody, as far as there is one.
-    pub fn settle(&mut self, order: &[usize]) {
-        self.negotiate(order);
+    pub fn settle(&mut self, order: &[usize], pressure: u32) {
+        self.negotiate(order, pressure);
         self.decide(order);
+    }
+
+    /// Nets with missing connections ask the others once more to move. Tells
+    /// whether there are any.
+    fn insist(&mut self, order: &[usize]) -> bool {
+        let short = |net: &&mut Net| !net.plane && !net.missing.is_empty();
+        let some = self.nets.iter_mut().filter(short).map(|net| net.tried = false).count() > 0;
+        if some && self.search.effort < self.patience {
+            self.settle(order, PUSH);
+        }
+        some
     }
 
     fn improve_all(&mut self, order: &[usize]) {
@@ -88,14 +114,13 @@ impl<'a> Router<'a> {
             for &n in order {
                 better |= self.improve(n);
             }
-            if !better {
+            if !better || self.search.effort > self.patience {
                 break;
             }
         }
     }
 
-    fn negotiate(&mut self, order: &[usize]) {
-        let mut pressure = 6;
+    fn negotiate(&mut self, order: &[usize], mut pressure: u32) {
         for _ in 0..ROUNDS {
             let mut quiet = true;
             for &n in order {
@@ -110,7 +135,7 @@ impl<'a> Router<'a> {
                 self.connect(n, pressure);
                 self.lay(n);
             }
-            if quiet {
+            if quiet || self.search.effort > self.patience {
                 break;
             }
             pressure = (pressure * 3 / 2).min(4000);
@@ -174,13 +199,20 @@ impl<'a> Router<'a> {
 
     /// Takes the copper of a net off the board.
     pub fn lift(&mut self, n: usize) {
-        std::mem::take(&mut self.nets[n].zone).take(&mut self.raster);
+        let zone = std::mem::take(&mut self.nets[n].zone);
+        zone.take(&mut self.raster);
+        if !self.nets[n].plane {
+            zone.across(&self.raster).for_each(|node| self.calm[node] -= SLOT);
+        }
     }
 
     /// Puts it on.
     pub fn lay(&mut self, n: usize) {
         let zone = self.stamps.zone(&self.raster, self.nets[n].chains.iter().chain(&self.nets[n].links));
         zone.put(&mut self.raster);
+        if !self.nets[n].plane {
+            zone.across(&self.raster).for_each(|node| self.calm[node] += SLOT);
+        }
         self.nets[n].zone = zone;
     }
 

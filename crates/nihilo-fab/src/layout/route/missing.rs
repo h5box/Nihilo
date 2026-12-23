@@ -2,9 +2,9 @@
 
 use super::net::Sets;
 use super::scene::Scene;
-use crate::layout::pour::{Anchor, Fill};
-use nihilo_geom::{Shape, point_segment, segments};
-use nihilo_ir::{Layout, NetId, Track, Unrouted};
+use crate::layout::pour::{Anchor, Fill, are_one};
+use nihilo_geom::{Shape, TOLERANCE_MM, point_segment, segments};
+use nihilo_ir::{Layout, NetId, Polygon, Track, Unrouted};
 
 /// Rounding of coordinates.
 const TOUCH_MM: f64 = 1e-5;
@@ -14,17 +14,23 @@ pub fn missing(s: &Scene, l: &Layout, fills: &[Fill]) -> Vec<Unrouted> {
     (0..s.kinds.len()).flat_map(|net| of_net(s, l, fills, net)).collect()
 }
 
+fn lie_on_each_other(a: &Shape, b: &Shape, half: f64) -> bool {
+    let copper = |s: &Shape| [Polygon::from(s.polygon(TOLERANCE_MM))];
+    a.distance(b) == 0.0 && are_one(&copper(a), &copper(b), half)
+}
+
 fn of_net(s: &Scene, l: &Layout, fills: &[Fill], net: NetId) -> Vec<Unrouted> {
     let pads: Vec<usize> = (0..s.pads.len()).filter(|i| s.pads[*i].net == Some(net)).collect();
     let vias: Vec<usize> = (0..l.vias.len()).filter(|i| l.vias[*i].net == net).collect();
-    let tracks: Vec<&Track> = l.tracks.iter().filter(|t| t.net == net).collect();
+    let numbers: Vec<usize> = (0..l.tracks.len()).filter(|i| l.tracks[*i].net == net).collect();
+    let tracks: Vec<&Track> = numbers.iter().map(|i| &l.tracks[*i]).collect();
     let (first_via, first_track) = (pads.len(), pads.len() + vias.len());
     let mut sets = Sets::new(first_track + tracks.len());
     let rim = s.board.rules.track_mm / 2.0 - 0.01;
     for (i, a) in pads.iter().map(|p| &s.pads[*p]).enumerate() {
         for (j, b) in pads.iter().map(|p| &s.pads[*p]).enumerate().skip(i + 1) {
             let same_side = (0..2).any(|side| a.on[side] && b.on[side]);
-            if same_side && a.core(rim).distance(&b.core(rim)) < TOUCH_MM {
+            if same_side && lie_on_each_other(&a.shape, &b.shape, s.board.rules.track_mm / 2.0) {
                 sets.join(i, j);
             }
         }
@@ -49,8 +55,9 @@ fn of_net(s: &Scene, l: &Layout, fills: &[Fill], net: NetId) -> Vec<Unrouted> {
     }
     for piece in fills.iter().filter(|f| f.net == Some(net)).flat_map(|f| &f.pieces) {
         let item = |a: &Anchor| match a {
-            Anchor::Pad(p) => pads.iter().position(|x| x == p),
-            Anchor::Via(v) => vias.iter().position(|x| x == v).map(|i| first_via + i),
+            Anchor::Pad(p) => pads.binary_search(p).ok(),
+            Anchor::Via(v) => vias.binary_search(v).ok().map(|i| first_via + i),
+            Anchor::Track(t) => numbers.binary_search(t).ok().map(|i| first_track + i),
         };
         let items: Vec<usize> = piece.iter().filter_map(item).collect();
         items.windows(2).for_each(|w| sets.join(w[0], w[1]));
