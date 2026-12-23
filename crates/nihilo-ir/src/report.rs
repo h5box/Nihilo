@@ -131,8 +131,8 @@ pub struct NetStress {
     /// Levels between edges at their worst: the lowest high, the highest low.
     pub lowest_high: Option<f64>,
     pub highest_low: Option<f64>,
-    /// For a supply net: when it last came within 5 % of its nominal voltage, and
-    /// its extremes since.
+    /// For a supply net: when it first stayed within 5 % of its nominal voltage
+    /// for 1 ms, and its extremes since.
     pub settled_at: Option<f64>,
     pub settled_min_volts: f64,
     pub settled_max_volts: f64,

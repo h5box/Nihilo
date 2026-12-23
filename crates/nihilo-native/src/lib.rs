@@ -1,6 +1,27 @@
 //! The native back end: compiles a design and its firmware into an executable
 //! that behaves like the finished device. See docs/ARCHITECTURE.md.
 
+pub mod aot;
+pub mod board;
+pub mod build;
 pub mod cc;
+pub mod circuit;
+pub mod elf;
+pub mod firmware;
 pub mod names;
 pub mod number;
+pub mod run;
+pub mod rv32;
+pub mod session;
+
+pub use build::{Image, build, build_with};
+pub use firmware::{Firmware, build_firmware};
+pub use run::run_scenario;
+pub use session::{Injection, RunOptions, Session, SessionOptions, Snapshot};
+
+/// Files of the interfaces in `rt/`; every object of an executable sees them.
+pub const HEADERS: &[(&str, &str)] = &[
+    ("nh_model.h", include_str!("../rt/nh_model.h")),
+    ("nh_cpu.h", include_str!("../rt/nh_cpu.h")),
+    ("nh_circuit.h", include_str!("../rt/nh_circuit.h")),
+];

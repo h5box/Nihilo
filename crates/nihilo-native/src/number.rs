@@ -1,13 +1,16 @@
 //! How the tables and the runtime count: pins and element parameters are
 //! numbered through all parts. Nothing else in this crate counts for itself.
 
-use nihilo_ir::{Design, Element, PartId, PinRef};
+use nihilo_ir::{Design, Element, NetId, PartId, PinRef};
 
-/// First number of each part, and one past the last at the end.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Numbers {
+    /// First number of each part, and one past the last at the end.
     pins: Vec<usize>,
     params: Vec<usize>,
+    /// Net of every pin, by the number of the pin.
+    nets: Vec<NetId>,
+    net_count: usize,
 }
 
 impl Numbers {
@@ -19,9 +22,16 @@ impl Numbers {
             }
             all
         };
+        let mut net_count = d.nets.len();
+        let mut loose = || {
+            net_count += 1;
+            net_count - 1
+        };
         Numbers {
             pins: count(&mut d.parts.iter().map(|p| p.pins.len())),
             params: count(&mut d.parts.iter().map(|p| values(&p.elements).count())),
+            nets: d.parts.iter().flat_map(|p| &p.pins).map(|net| net.unwrap_or_else(&mut loose)).collect(),
+            net_count,
         }
     }
 
@@ -33,6 +43,16 @@ impl Numbers {
     }
     pub fn pin_count(&self) -> usize {
         self.pins[self.pins.len() - 1]
+    }
+
+    /// Net of a pin. One that is wired to nothing has a net of its own, behind
+    /// those of the design.
+    pub fn net(&self, r: PinRef) -> NetId {
+        self.nets[self.pin(r)]
+    }
+    /// Those of loose pins included.
+    pub fn net_count(&self) -> usize {
+        self.net_count
     }
 
     /// Number of `part.element.param`.

@@ -274,14 +274,14 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
         }
         Ok((from, to))
     };
-    // Edges are counted where somebody tells high from low.
+    // Edges are counted by whoever tells high from low.
     let logic = |a: &mut Args| -> Result<NetId, Diag> {
         let arg = a.next("a net")?;
         let net = find_net(d, arg)?;
-        if d.pins_on(net).any(|(_, p)| p.kind.is_digital()) {
+        if d.pins_on(net).any(|(_, p)| p.kind.has_input()) {
             return Ok(net);
         }
-        Err(Diag::error("E070", format!("no digital pin is on {}, so it has no edges to count", d.nets[net].name)).at(&arg.span))
+        Err(Diag::error("E070", format!("no input is on {}, so nobody counts its edges", d.nets[net].name)).at(&arg.span))
     };
     let check = match first.word().unwrap_or("") {
         // expect volts V3V3 3.2V..3.4V from 10ms to 2s

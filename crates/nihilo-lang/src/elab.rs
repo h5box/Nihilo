@@ -1090,7 +1090,7 @@ impl<'p> Elab<'p> {
                     for &(i, j) in &a.shared {
                         let timer = &pins::function(def, Interface::Pwm).unwrap().maps[a.choices[i]].peripheral;
                         notes.push(
-                            Diag::warning("E063", format!("{} and {} share {timer}, so they have the same frequency", show(i), show(j)))
+                            Diag::note("E063", format!("{} and {} share {timer}, so they have the same frequency", show(i), show(j)))
                                 .at(&self.requests[ids[j]].span)
                                 .help("the last call of hal_pwm_set() decides for both; that is fine for two lamps, not for a lamp and a servo"),
                         );

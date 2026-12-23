@@ -36,16 +36,27 @@ pub enum Key {
     Text,
 }
 
+/// The first version of clang that knows RV32E.
+const MAJOR: u32 = 18;
+
+/// `Ubuntu clang version 18.1.3 (1ubuntu1)` -> 18
+fn major(version: &str) -> Option<u32> {
+    let number = version.lines().next()?.split_once("clang version ")?.1;
+    number.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()
+}
+
 impl Cc {
     /// Takes `NIHILO_CLANG` or `clang`, and keeps results in `cache`.
     pub fn new(cache: &Path) -> Result<Cc, Diag> {
         let clang = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
-        let help = "install clang and lld, version 16 or later; NIHILO_CLANG names it if it is called differently";
+        let help = "install clang and lld, version 18 or later; NIHILO_CLANG names it if it is called differently";
         let out = Command::new(&clang).arg("--version").output();
         let out = out.map_err(|e| Diag::error("T010", format!("cannot run `{clang}`: {e}")).help(help))?;
         let version = String::from_utf8_lossy(&out.stdout).into_owned();
-        if !out.status.success() || !version.contains("clang") {
-            return Err(Diag::error("T010", format!("`{clang}` is not clang")).help(help));
+        match major(&version) {
+            Some(MAJOR..) => {}
+            Some(old) => return Err(Diag::error("T010", format!("`{clang}` is version {old}")).help(help)),
+            None => return Err(Diag::error("T010", format!("`{clang}` is not clang")).help(help)),
         }
         fs::create_dir_all(cache).map_err(|e| failed(cache, e))?;
         // A relative path would stop working when the caller moves on.
@@ -233,4 +244,18 @@ pub fn parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Ve
     });
     all.sort_by_key(|(i, _)| *i);
     all.into_iter().map(|(_, r)| r).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::major;
+
+    #[test]
+    fn versions() {
+        assert_eq!(major("Ubuntu clang version 18.1.3 (1ubuntu1)\nTarget: x86_64-pc-linux-gnu\n"), Some(18));
+        assert_eq!(major("clang version 21.0.0git (https://github.com/llvm/llvm-project 1f2e)"), Some(21));
+        assert_eq!(major("Apple clang version 15.0.0 (clang-1500.3.9.4)"), Some(15));
+        assert_eq!(major("cc (Ubuntu 13.3.0-6ubuntu2) 13.3.0"), None);
+        assert_eq!(major(""), None);
+    }
 }

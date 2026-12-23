@@ -51,6 +51,17 @@ mod tests {
         let n = Numbers::of(&d);
         let last = d.parts.len() - 1;
         assert_eq!(n.pin(PinRef { part: last, pin: d.parts[last].pins.len() - 1 }) + 1, n.pin_count());
+        let mut loose: Vec<usize> = Vec::new();
+        for (part, p) in d.parts.iter().enumerate() {
+            for (pin, net) in p.pins.iter().enumerate() {
+                let number = n.net(PinRef { part, pin });
+                match net {
+                    Some(net) => assert_eq!(number, *net),
+                    None => loose.push(number),
+                }
+            }
+        }
+        assert_eq!(loose, (d.nets.len()..n.net_count()).collect::<Vec<_>>());
         let v = all_values(&d);
         assert_eq!(v.len(), n.param_count());
         let rled = d.part_by_path("rled").unwrap();

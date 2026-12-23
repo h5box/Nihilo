@@ -19,7 +19,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
-| `nihilo-check` | static laws, milliseconds | ir |
+| `nihilo-check` | static laws, milliseconds | ir, geom |
 | `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
@@ -48,57 +48,66 @@ behaves like the finished device, and the files a factory needs to build it.
 - **Third-party EDA tools are referees, not parts.** ngspice, QEMU, KiCad, gerbv
   and OpenCASCADE appear only in tests. A test whose referee is not installed
   says so and passes; CI installs all of them. At run time Nihilo needs one
-  thing: clang with lld (`NIHILO_CLANG` overrides the name).
+  thing: clang 18 or later with lld (`NIHILO_CLANG` overrides the name).
 
 ## The native back end
 
-`nihilo_native::build(&Project, &Design, Fidelity)` produces one executable. It
-is linked from objects that are compiled separately and cached under the hash of
-everything that went into them, so an edit recompiles only what it touches:
+`nihilo_native::build(&Project, &Design)` produces one executable. It is linked
+from objects that are compiled separately and cached under the hash of everything
+that went into them, so an edit recompiles only what it touches:
 
-| object | content | changes when |
+| object | content | compiled again when |
 |---|---|---|
-| runtime | `rt/*.c`: scheduler, analog kernel, I2C decoding, protocol | Nihilo changes |
+| runtime | `rt/*.c`: scheduler, circuit, bus decoding, protocol | Nihilo changes |
 | models | one per behavioural model used | its package changes |
-| firmware | the firmware image translated to C | firmware or `board.h` changes |
-| board | netlist tables and the solver generated for this circuit | the netlist changes |
+| firmware | what the chip is flashed with | its sources change after preprocessing, or flags or linker script |
+| translation | the image as C | the bytes of the image change |
+| board | tables and the solvers generated for this circuit | the netlist changes |
 
-Part *values* are data, not code: changing a resistor recompiles nothing.
+Part *values* are data, not code: a `Session` takes them from the `Design` it is
+started with. Changing a resistor recompiles nothing, unless the firmware uses its
+value.
 
 ### Device state
 
 Everything that changes during a run lives in one block of bytes per simulated
-device, without pointers in it. A snapshot is a `memcpy`; several devices are
-several blocks; a snapshot saved by one process continues in another process of
-the same image. Models are written against `rt/nh_model.h`, processor models
-also against `rt/nh_cpu.h`. These two headers are the contract; read them first.
+device, without pointers in it. A snapshot is a copy of the blocks and of what was
+recorded so far; several devices are several blocks; a snapshot saved by one
+process continues in another process of the same image. Models are written against
+`rt/nh_model.h`, processor models also against `rt/nh_cpu.h`; `rt/nh_circuit.h`
+separates the scheduler from the circuit. These headers are the contract; read
+them first.
 
 ### Time
 
-Time is an unsigned 64-bit count of picoseconds and never goes backwards. The
-scheduler alternates between the core and everything else:
+Time is an unsigned 64-bit count of picoseconds and never goes backwards. Every
+event is handled with `nh_now()` equal to the moment it is due, in the order of time.
+At equal times:
+
+1. windows of expectations that close,
+2. steps of the scenario, in the order of the source,
+3. the circuit: supplies going off, supplies coming on, inputs, each by part and pin,
+4. wake-ups, by part,
+5. windows that open.
+
+The core may be ahead by less than one basic block (at most 64 cycles), and only with
+work nobody else can notice: registers, RAM, reads of the image.
 
 ```
 loop
-    t = earliest of: model wake-ups, analog steps, scenario steps, end of run
-    if the core is awake
-        run translated code from now until t, or until it falls asleep,
-        or until something it did created an earlier t
-        now = where the core stopped
-        if now < t: continue
-    else
-        now = t
-    deliver everything due, in part order
+    t = earliest of: circuit, wake-ups, scenario, end of run
+    if the core is awake and stands before t
+        run translated code until t, or until it falls asleep,
+        or until something it did makes an earlier t
+        continue
+    handle what is due at t
 ```
 
-The core stops at the first basic block boundary at or after `t`, so an event can
-be delivered late by one block (at most 64 cycles). An event is delivered at
-`now`, never at a past time. Hence the rule for models: compute periodic times
-from the time you asked for, not from `nh_now()`.
-
-Interrupts are taken between blocks only. A SoC model that finds one pending
-while it handles a register access asks for `nh_wake_at(p, nh_now(p))` and
-changes `pc` when that wake arrives.
+An access to a peripheral happens at the start of its instruction. If something
+else is due before that, the core returns with the instruction still ahead of it.
+Interrupts are taken where the core stands when the SoC model finds them, at most one
+block late. Hence results do not depend on where a run is cut into pieces:
+`run_until(1)`, `run_until(2)` gives the same bytes as `run_until(2)`.
 
 ### Circuit
 
@@ -114,27 +123,20 @@ they are conductances into the same node.
   guarantees are thus the levels that count.
 - Every net carries the capacitance of its pins (5 pF where the datasheet is
   silent, nothing for passives) plus 2 pF for each pin's share of the trace.
-- An input or output with `over-supply` in its definition has clamp diodes to its
-  supply and from ground (`Exact` only). Their peak current and charge are
-  recorded per pin.
+- Digital and analog pins have protection that conducts beyond the supplies. What
+  goes through it is recorded per pin.
 - A behavioural model is off, high-impedance and draws nothing until its supply
   exceeds `supply_on`; it stops below `supply_off` and starts from zeroed state.
 - At time 0 everything is discharged.
 
-Elements are those of `ElementKind`; the equations, defaults and tolerances are in
-[`rt/analog.md`](../crates/nihilo-native/rt/analog.md).
-The generator cuts the circuit into clusters that share no free node:
+[analog.md](../crates/nihilo-native/rt/analog.md) has the equations, how the
+circuit is cut into clusters, and what is measured. A signal net with linear
+elements only is solved in closed form; everything else gets a nodal solver with
+variable step, generated for exactly this cluster. A cluster that has settled costs
+nothing.
 
-- **One free net, linear elements, fixed neighbours** (most signals): solved in
-  closed form; threshold crossings are computed, not searched.
-- **Anything else**: a nodal solver generated for exactly this cluster, with
-  variable-step second-order integration. A cluster that has settled costs
-  nothing until something disturbs it.
-
-In `Fidelity::Fast`, supply nets (`net NAME 3.3V`) are fixed neighbours for signal
-clusters and in turn see the averaged current of everything attached. In
-`Fidelity::Exact` the whole circuit is one cluster. Both are checked against
-ngspice.
+`Fidelity` sets the tolerances, not the equations: `Fast` for everyday runs and
+searching, `Exact` for attacks and the final word. Both are checked against ngspice.
 
 ### Firmware
 
@@ -143,9 +145,11 @@ implements it. `board.h` is generated from the `Design`:
 
 ```c
 #define BOARD_NAME "sentinel"
+#define BOARD_VERSION "0.1.0"
 #define BOARD_LED     HAL_PIN(PD4)                       /* mcu.out(led)    */
 #define BOARD_BUZZ    HAL_PWM(PD2, TIM1, 1, 0)           /* mcu.pwm(buzz)   */
 #define BOARD_BUS     HAL_I2C(PC1, PC2, I2C1)            /* mcu.i2c(bus)    */
+#define BOARD_BUS_HERTZ 400000                           /* its members and pull-ups allow this */
 #define BOARD_LINK    HAL_UART(PD5, PD6, USART1)         /* mcu.uart(link)  */
 #define BOARD_VSENSE  HAL_ADC(PA2, 0)                    /* mcu.adc(vsense) */
 #define BOARD_REMAP_TIM1 0                               /* pin-mux fields  */
@@ -155,33 +159,81 @@ implements it. `board.h` is generated from the `Design`:
 ```
 
 Rules: names are upper case with everything that is not a letter or digit turned
-into `_`. `HAL_PIN` serves both `in` and `out`. The last argument of `HAL_PWM` is
-the `complementary` attribute of the pin map, that of `HAL_ADC` its `channel`.
-Resistances are in ohms, capacitances in picofarads (`_PICOFARADS`), rounded.
+into `_`; two sources of the same macro are an error (E041). `HAL_PIN` serves both
+`in` and `out`. Pins come in the order of the roles: `sda, scl`, `tx, rx`. The last
+argument of `HAL_PWM` is the `complementary` attribute of the pin map, that of
+`HAL_ADC` its `channel`. Resistances are in ohms, those that are not whole numbers
+in milliohms (`_MILLIOHMS` instead of `_OHMS`), capacitances in picofarads
+(`_PICOFARADS`), rounded.
 
-The image is linked by clang for the real chip. The same bytes are flashed in the
-factory and translated for the simulator: `aot.rs` decodes RV32 (E or I, C, M,
-Zicsr) and emits C, counting the cycles each block takes. Code it did not find
-ahead of time, or that runs from RAM, is interpreted.
+The image is linked by clang for the real chip with
+`--target=riscv32-unknown-none-elf -march=<isa>_zicsr -mabi=ilp32e` (`ilp32` without
+E) `-Os -ffreestanding -fno-builtin -nostdlib -ffunction-sections -fdata-sections
+-fuse-ld=lld -Wl,--gc-sections` and the package's own flags. There is no C library:
+firmware can include the freestanding headers, and `fw/builtins.c` and
+`fw/softfloat.c` supply multiplication, division, memory functions and floating
+point where the chip has none.
+
+The same bytes are flashed in the factory and translated for the simulator:
+`aot.rs` decodes RV32 (E or I, C, M, Zicsr) and emits C that counts cycles by the
+table in `nh_cpu.h`. Code it did not find ahead of time, or that runs from RAM, is
+interpreted by the same rules.
 
 ### Rust interface
 
 ```rust
 pub fn build_firmware(p: &Project, d: &Design) -> Result<Option<Firmware>, Diags>;
-pub fn build(p: &Project, d: &Design, f: Fidelity) -> Result<Image, Diags>;
+/// `d` may be a damaged copy of the design the firmware was built for: a pin
+/// without a net is an open joint, a part without any a missing part, an added
+/// harness resistor of 50 mΩ a solder bridge. `Part::pins` and `Net::pins` are
+/// changed together. Dangling nets and unpowered parts are fine here, and only the
+/// board object is new.
+pub fn build_with(p: &Project, d: &Design, f: Option<&Firmware>) -> Result<Image, Diags>;
+pub fn build(p: &Project, d: &Design) -> Result<Image, Diags>;       // both in one
 
-impl Session {                                    // one process running an Image
-    pub fn start(image: &Image, d: &Design, nodes: usize) -> Result<Session, Diag>;
+pub struct Firmware {
+    pub image: Vec<u8>,                  // what is flashed, from `base` on
+    pub base: u32,
+    pub elf: PathBuf,
+    pub sha256: String,                  // of the image
+    pub flash_bytes: u32,
+    pub ram_bytes: u32,                  // static data
+    pub value_parts: Vec<PartId>,        // parts whose value the sources use
+}
+pub struct Image { pub exe: PathBuf, pub hash: String }
+
+pub struct SessionOptions { pub fidelity: Fidelity, pub nodes: usize, pub chain: Option<PartId> }
+pub struct RunOptions { pub waves: Vec<NetId>, pub frames_every: Option<f64> }
+pub struct Snapshot { .. }               // fits every Session of the same image and number of nodes
+
+impl Session {                           // one process running an Image
+    /// Takes all part values from `d`.
+    pub fn start(image: &Image, d: &Design, o: &SessionOptions) -> Result<Session, Diag>;
     pub fn now(&self) -> f64;
     pub fn run_until(&mut self, seconds: f64) -> Result<(), Diag>;
-    // `node: None` addresses all devices. `over` ramps linearly.
+
+    /// Scenario time 0 is now. Sets the ambient, forgets statistics, consoles,
+    /// log and waves, arms steps and expectations.
+    pub fn begin(&mut self, d: &Design, sc: &Scenario, o: &RunOptions) -> Result<(), Diag>;
+    /// Verdict on every expectation so far, and `report()`.
+    pub fn finish(&mut self) -> Result<SimReport, Diag>;
+
+    // `node: None` addresses all devices. `over` moves in a straight line.
     pub fn stimulus(&mut self, node: Option<usize>, part: PartId, name: &str, value: f64, over: f64) -> Result<(), Diag>;
+    pub fn pulse(&mut self, node: Option<usize>, part: PartId, name: &str, value: f64, hold: f64) -> Result<(), Diag>;
     pub fn ambient(&mut self, node: Option<usize>, celsius: f64, over: f64) -> Result<(), Diag>;
     pub fn param(&mut self, node: Option<usize>, part: PartId, element: &str, param: &str, value: f64) -> Result<(), Diag>;
     pub fn send(&mut self, node: Option<usize>, part: PartId, bytes: &[u8]) -> Result<(), Diag>;
     /// Touches a net with something from outside: a probe, a short, a spark.
+    /// Not the ground net: against itself it cannot be touched.
     pub fn inject(&mut self, node: Option<usize>, net: NetId, what: Injection) -> Result<(), Diag>;
     pub fn volts(&mut self, node: usize, net: NetId) -> Result<f64, Diag>;
+    /// Keeps the core from starting, as on a chip nobody has programmed yet. When
+    /// released it starts like after power-up.
+    pub fn hold_core(&mut self, node: Option<usize>, hold: bool) -> Result<(), Diag>;
+
+    /// Everything, including what `report` and `finish` return, parameters,
+    /// stimuli, injections, steps to come and open windows.
     pub fn snapshot(&mut self) -> Result<Snapshot, Diag>;
     pub fn restore(&mut self, s: &Snapshot) -> Result<(), Diag>;
     /// Statistics since the start or the last `reset_stats`.
@@ -197,43 +249,142 @@ pub enum Injection {
     Discharge { volts: f64, farads: f64, ohms: f64 },
 }
 
+/// `begin`, `run_until` its end, `finish`.
 pub fn run_scenario(s: &mut Session, d: &Design, sc: &Scenario, o: &RunOptions) -> Result<SimReport, Diag>;
 ```
 
-Windows of expectations are evaluated inside the runtime, on every solver step,
-not by sampling from Rust. A scenario of several nodes advances them in turns no
-longer than the shortest delay of the link between them.
+A stimulus has a base value and at most one pulse on top. `set` changes the base, at
+once or in a straight line. `pulse` and `press` hide it until they end; a later one
+replaces an earlier one. A `temperature` that nothing has set follows the ambient,
+also after a pulse. While a value moves, parameters of elements bound to it move with
+it in every step of the solver, and `nh_stimulus()` returns the value at `nh_now()`.
+
+Expectations are evaluated inside the runtime, on every solver step, not by sampling
+from Rust.
+
+In a scenario of several nodes a byte that node k's terminal receives at time t is
+sent by node k+1's terminal from `t + NH_LINK_DELAY` on; until then it is kept in the
+block of node k+1. Nodes advance in turns of that length, on a grid from time 0. What
+the last one says goes nowhere.
 
 ## The physical back end
 
 ```rust
 // nihilo-fab
-pub fn layout(d: &Design, o: &LayoutOptions) -> Result<Layout, Diags>;   // place, route, pour
-pub fn drc(d: &Design, l: &Layout) -> Diags;                             // independent of how `l` was made
-pub fn factory_files(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;  // Gerber, drill, BOM, CPL
-pub fn kicad_pcb(d: &Design, l: &Layout) -> String;
-pub fn cost(d: &Design, quantity: u32) -> CostReport;
+pub struct LayoutOptions { pub seed: u64, pub effort: u32 }              // more effort: more attempts
+/// Places, routes, pours, letters. Fails only when the parts do not fit;
+/// connections it cannot make are listed in `unrouted`.
+pub fn layout(d: &Design, o: &LayoutOptions) -> Result<Layout, Diags>;
+/// Everything docs/FAB.md demands, measured on the finished geometry.
+pub fn drc(d: &Design, l: &Layout) -> Diags;
+/// Gerber, drill, BOM and placement files, by name.
+pub fn factory_files(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
+/// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`.
+pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
+pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostReport;
 
 // nihilo-mech
-pub fn enclosure(d: &Design, l: &Layout) -> Result<Vec<Solid>, Diags>;   // base, lid; empty without `enclosure`
-pub fn jig(d: &Design, l: &Layout, plan: &TestPlan) -> Vec<Solid>;
-impl Solid { pub fn step(&self) -> String; pub fn stl(&self) -> Vec<u8>; pub fn mesh(&self) -> Mesh; }
+pub struct Enclosure { pub base: Solid, pub lid: Solid, pub plungers: Vec<Solid>, pub screws: Screws }
+pub struct Screws { pub count: u32, pub thread_mm: f64, pub length_mm: f64 }
+pub fn enclosure(d: &Design, l: &Layout) -> Result<Option<Enclosure>, Diags>;
+pub fn jig(d: &Design, l: &Layout, plan: &TestPlan) -> Result<Vec<Solid>, Diags>;
 
 // nihilo-physics
+/// Steady state; `watts` per part.
 pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport;
+/// `amps` into pins of supply nets and ground.
 pub fn rail_drop(d: &Design, l: &Layout, amps: &[(PinRef, f64)]) -> Vec<RailDrop>;
+pub fn edges(d: &Design, runs: &[SimReport]) -> Vec<EdgeReport>;
+pub fn emissions(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<EmissionReport>;
 ```
 
-Board coordinates: millimetres, lower-left corner of the outline at (0, 0), y up,
-seen from the component side. Footprints: origin at the pick-and-place centre.
-`Placement::apply` is the only place that maps one to the other.
+Board coordinates: millimetres, lower-left corner of the outline at (0, 0), y up, seen
+from the component side. Heights are counted from the component side. `Placement` is the
+only place that maps footprints to the board, for our geometry (`apply`) as for the
+assembler (`cpl`). KiCad turns a part on the solder side the other way round: its angle
+is `rot_deg` on F.Cu and `rot_deg + 180` on B.Cu.
 
-`drc` measures the finished geometry exactly and shares no code with the router
-beyond the geometry primitives; KiCad's checker confirms it in tests. Nets are
-extracted again from the copper, so a layout that connects the wrong things
-cannot pass.
+`nihilo_geom::place` says where a part may stand and how far a layout is from what the
+source wishes. The placer minimises that, `drc` and `check` report it.
 
-`fab` refuses to write a package while any stage reports an error.
+`drc` measures the finished geometry exactly and shares no code with the router beyond
+the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again
+from the copper, so a layout that connects the wrong things cannot pass.
+
+[FAB.md](FAB.md) has the rules, the file formats, the shape of the enclosure and the
+prices. `fab` writes the whole package or nothing: not while any stage reports an error,
+a scenario fails or an attack does more than it may.
+
+## Everything that needs many runs
+
+`nihilo-lab` starts as many sessions side by side as there are processors, branches them
+from snapshots, and puts the results in order before anyone sees them.
+
+```rust
+pub fn evolve(p: &Project, d: &Design, o: &EvolveOptions) -> Result<EvolveReport, Diags>;
+pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions) -> Result<RedteamReport, Diags>;
+pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>) -> Result<TestPlan, Diags>;
+pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<&Firmware>) -> Result<Coverage, Diags>;
+```
+
+**evolve** changes only what the source allows it to, to values that are on stock. A
+limit has to hold in the worst scenario and node, a goal counts as the mean over
+simulated time. It searches with `Fast` and confirms every candidate it proposes with
+`Exact`, all expectations included. A candidate that changes a part in
+`Firmware::value_parts` gets an image of its own; all others run on the first one with
+`Session::param`. Runs that spread values within their tolerance always keep the image,
+because that is what will be flashed.
+
+**redteam** derives its attacks from the device: every connector is touched, reversed and
+hit by sparks, every supply sags, every bus is disturbed, power fails at every moment of
+the start. Contacts on ground are not struck and are listed as not tested. Whether an
+attack has done damage is judged on `Exact` runs, against the datasheets:
+
+- **The strike**, from a `Discharge` until 10 us later. A pin is damaged by more than
+  `esd_hbm_volts / 1500 ohm` through its protection, or by more charge than
+  `esd_hbm_volts * 100 pF`, with 2 kV where the datasheet is silent; a pin without
+  protection by a voltage beyond `absolute`; a part on the struck net that states
+  `esd_contact_volts` by a stronger strike than that. Nothing else counts.
+- **Everything else**, and what follows a strike after 1 ms: `clamp_sustained_amps` above
+  `clamp_max_amps` (5 mA where the datasheet is silent); a voltage above the `absolute`
+  maximum, or below the minimum of a pin without protection; `drive_amps` above
+  `max_amps`; `peak_volts`, `avg_amps`, `peak_amps` or `avg_watts` above the `ratings`.
+
+`reset_stats` separates the two. A pin that was `doubtful` is a finding even when all
+went well. Every result can be repeated alone, with the command line the report gives.
+
+## Production test
+
+The jig holds the board on spring contacts: every supply, ground, the programming pin and
+the serial line. `TestPlan` says what happens, in the order that protects the board:
+resistances while it is off, power with a current limit, voltages, supply current,
+firmware, what the firmware says, and last what only a person can judge.
+
+The plan also runs against the simulated device: once against the good one, then against
+one with a single fault at a time - a part missing, a joint open, neighbouring pins
+bridged - which tells what the test is worth (`Coverage`). For these runs
+
+- all pins of harness parts are unconnected; numbers of parts stay as they are. When the
+  plan has a serial port, a `world/terminal` is added there, `connected` from `Power` on.
+- `Power` is a `Source` behind 0.1 ohm that stays on. `SupplyUse` counts it, so a supply
+  current is `reset_stats`, 100 ms, `report`; after every step the peak is held against
+  `limit_amps`.
+- `MeasureOhms` holds `to` at 0 V (nothing to do for ground), feeds `from` with 0.2 V
+  behind 1 kohm and reads `1000 v / (0.2 - v)` once `v` moves by less than 1 % in 50 ms.
+- `Session::hold_core` keeps the chip blank until `Flash`.
+- `Operator` does what `acts` says and checks what `sees` says.
+
+## Decompiling
+
+```rust
+// nihilo-decompile
+pub fn decompile(files: &[(String, Vec<u8>)], registry: &Registry) -> Result<Recovered, Diags>;
+pub struct Recovered { pub project: Vec<(String, Vec<u8>)>, pub notes: Diags }
+```
+
+Copper and drill files give nets, the placement list and the shapes of the pads give the
+parts, the registry gives their meaning. What it cannot know is written into the new
+source as a question, not guessed.
 
 ## Numbers to beat
 
@@ -244,6 +395,7 @@ Measured on the example device, one core, release build.
 | `check`, source to diagnostics | < 50 ms |
 | rebuild after changing a part value | 0 |
 | rebuild after changing one net | < 1 s |
-| `sim`, fast | ≥ 100 × real time |
-| `sim`, exact | ≥ 1 × real time |
+| `sim`, fast, of `boot`, `brown-out`, `relay` | ≥ 100 × real time |
+| `sim`, fast, of `too-hot`, where a buzzer sounds | ≥ 5 × real time |
+| `sim`, exact, of `boot` | ≥ 1 × real time |
 | layout | < 30 s |

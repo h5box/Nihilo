@@ -184,12 +184,12 @@ keep a function where it is, fix its pin (`out: PD2`) and let the other one give
 ### E063 - Two outputs share a timer
 
 They always have the same frequency, that of the latest call. Harmless for lamps, not for
-a sounder beside a motor. The chip has no free timer for these pins; free one or accept it.
+a sounder beside a motor. The chip has no free timer for these pins; free one, or leave it.
 
 ### E070 - This scenario makes no sense
 
 It has no duration, addresses a node it does not have, looks at a moment after its end or
-at an empty window, or counts edges on a net that carries no logic.
+at an empty window, or counts edges on a net that no input listens to.
 
 ### E080 - Nothing to vary
 
@@ -403,6 +403,12 @@ Message and place come from clang. Firmware may use the freestanding headers (`s
 `stdbool.h`, `stddef.h`), `hal.h`, `board.h` and the drivers of the packages in use; there
 is no C library. The same code is used for the behavioural model of a package.
 
+### S020 - The simulation cannot go on
+
+The equations of the circuit have no solution at this moment, whatever the step. The
+message names the nets. Usual causes are two ideal sources against each other, or an
+element with an absurd value.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written
@@ -411,5 +417,6 @@ The message carries the reason given by the operating system.
 
 ### T010 - clang is missing
 
-Nihilo compiles firmware and simulations with clang and lld, version 16 or later. Install
-them, or let the environment variable `NIHILO_CLANG` name the program.
+Nihilo compiles firmware and simulations with clang and lld, version 18 or later; older
+ones do not know the smallest RISC-V cores. Install them, or let the environment variable
+`NIHILO_CLANG` name the program.

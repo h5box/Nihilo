@@ -648,8 +648,9 @@ pub enum Metric {
     PartPeakCurrent { part: PartId },
     /// Rise time of a net between 30 % and 70 %, as bus standards count it.
     RiseTime { net: NetId },
-    /// Highest minus lowest voltage of a supply net after it has settled. Runs
-    /// that disturb the supply from outside do not count.
+    /// Highest minus lowest voltage of a supply net after it has settled. Scenarios
+    /// that `set` or `pulse` a harness part with a power output do not count; a net
+    /// that never settles does not hold any limit.
     Ripple { net: NetId },
 }
 

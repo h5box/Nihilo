@@ -256,8 +256,10 @@ fn moved_and_shared_pins_are_mentioned() {
     let two = "mcu.pwm(a) -- r1: Res(1k) -- GND\nmcu.pwm(b) -- r2: Res(1k) -- GND\n";
     assert_eq!(warnings(&run(&source(two))), [""; 0]);
     let three = run(&source(&format!("{two}mcu.pwm(c) -- r3: Res(1k) -- GND")));
-    assert_eq!(warnings(&three).len(), 1, "{:?}", three.diags.0);
-    assert!(warnings(&three)[0].contains("share TIM1, so they have the same frequency"));
+    assert_eq!(warnings(&three), [""; 0]);
+    let shared: Vec<&Diag> = three.diags.0.iter().filter(|d| d.code == "E063").collect();
+    assert_eq!(shared.len(), 1, "{:?}", three.diags.0);
+    assert!(shared[0].message.contains("share TIM1, so they have the same frequency"));
     let e = error(&source(&format!("{two}mcu.i2c(bus).sda -- V3\nmcu.out(x) -- r4: Res(1k) -- GND")), "E060");
     assert!(e.starts_with("Tiny is too small: 5 pins needed, 4 are free"), "{e}");
 }

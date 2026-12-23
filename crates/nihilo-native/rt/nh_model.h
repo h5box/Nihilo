@@ -9,9 +9,18 @@
  *  - All state lives in the block passed to each callback. No globals, no heap,
  *    no pointers inside the state (not even into itself): the runtime takes
  *    snapshots by copying bytes and may continue a copy elsewhere.
- *  - Simulated time stands still inside a callback.
  *  - The same inputs give the same outputs. No clocks, no I/O, no rand().
  *  - A device misused by its circuit or firmware says so with nh_fault().
+ *
+ * What a model can rely on:
+ *
+ *  - Callbacks come in the order of their times. nh_now() is the exact moment
+ *    at which the event was due and does not move during a callback.
+ *  - Services only take notes. No callback ever runs inside another one, so an
+ *    output changed here reaches other parts after this callback has returned.
+ *  - While a part is off its inputs read low. Loss of supply cancels the wake-up
+ *    asked for, releases outputs and pulls, ends the loads, returns tuned
+ *    parameters to their initial values and forgets a transfer under way.
  *
  * The compiler puts names of the part in front of the model: PIN_<name>,
  * PORT_<name>, STIM_<name>, PARAM_<name> and ELEM_<element>_<param>, all upper
@@ -51,23 +60,34 @@ typedef struct nh_model {
 
     /* The supply rose above the `on` voltage, or fell below `off`. While off, a
      * model gets no other callback, drives nothing and draws nothing. A part
-     * without a supply is switched on once, at time 0. */
+     * without a supply is switched on once, at time 0. When a part comes on its
+     * inputs have taken the levels of their nets, and levels, voltages, knobs and
+     * parameters can be asked for. */
     void (*power)(nh_part *p, void *state, bool on);
 
     /* The time given to nh_wake_at() has come. */
     void (*wake)(nh_part *p, void *state);
 
-    /* The input cell of a digital pin changed its mind. Thresholds and
-     * hysteresis come from the pin definition. After power-up the first call
-     * reports each pin that starts high. */
+    /* An input changed its mind. Thresholds come from the pin definition. Each
+     * pin that is high at power-up is reported right after power(); one that is
+     * low is not, so ask nh_level(). */
     void (*edge)(nh_part *p, void *state, int pin, bool high);
 
-    /* Someone turned a knob: a scenario, an attack, a person at the viewer. */
+    /* Someone turned a knob: a scenario, an attack, a person at the viewer.
+     * While it is being turned slowly this comes at the start, at least every
+     * millisecond, and at the end. */
     void (*stimulus)(nh_part *p, void *state, int index, double value);
 
     /* I2C target. The runtime decodes the wires bit by bit for every `port ..
      * I2C` of the part, matches the address and drives SDA; the model deals in
-     * bytes. The return value of start and write is the acknowledge. */
+     * bytes. The return value of start and write is the acknowledge.
+     *
+     * The runtime samples SDA when SCL rises and changes SDA 100 ns after SCL has
+     * fallen, both at this part's own pins. A repeated START ends the transfer
+     * before it without a stop. i2c_stop comes once per STOP, only to the target
+     * that was addressed. Address 0 is not acknowledged. When two rising edges of
+     * SCL are closer than 0.95 / `max` of the port, the runtime reports a fault in
+     * the name of this part. */
     bool (*i2c_start)(nh_part *p, void *state, int port, bool read);
     bool (*i2c_write)(nh_part *p, void *state, int port, uint8_t byte);
     uint8_t (*i2c_read)(nh_part *p, void *state, int port);
@@ -84,9 +104,10 @@ typedef struct nh_model {
 
 nh_time nh_now(const nh_part *p);
 
-/* Ask for one wake() at time t. A new call replaces the earlier one; NH_NEVER
- * cancels. A time that is not in the future means: as soon as this callback
- * has returned. */
+/* Ask for one wake() at time t. A part has a single wake-up: a new call
+ * replaces the earlier one, NH_NEVER cancels it. A model that waits for several
+ * things keeps its own list and asks for the earliest. A time that is not in
+ * the future means: now, once this callback has returned. */
 void nh_wake_at(nh_part *p, nh_time t);
 
 /* Output stage of a digital pin, with the pin's own drive resistance to its
@@ -99,7 +120,8 @@ void nh_pull(nh_part *p, int pin, nh_out pull);
 bool nh_level(nh_part *p, int pin);
 double nh_volts(nh_part *p, int pin);
 
-/* Current this part draws from a supply pin to its ground, until changed. */
+/* Current this part draws from a supply pin to its ground, until changed. What
+ * its outputs deliver comes on top by itself. */
 void nh_load(nh_part *p, int pin, double amps);
 
 /* Current value of a knob, an instance parameter, or the air temperature. A
@@ -112,8 +134,10 @@ double nh_ambient(nh_part *p);
  * switch: nh_tune(p, ELEM_SW_CLOSED, 1). */
 void nh_tune(nh_part *p, int param, double value);
 
-/* A terminal shows one received byte to the outside world. */
+/* A terminal shows one received byte to the outside world. In a chain of
+ * devices the byte reaches the next one's console() NH_LINK_DELAY later. */
 void nh_console(nh_part *p, uint8_t byte);
+#define NH_LINK_DELAY (100 * NH_US)
 
 /* Log lines. A fault is something the real part would not forgive, such as a
  * command sequence the datasheet forbids; it fails the scenario. The same

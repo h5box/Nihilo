@@ -72,8 +72,8 @@ pub enum Expectation {
     /// [`PartStress`](crate::PartStress).
     Amps { part: PartId, range: Range, from: f64, to: f64 },
     /// Half the number of logic transitions during the window divided by its
-    /// length. Transitions are those the first digital pin on the net sees; the
-    /// net has one.
+    /// length. Transitions are those the first input on the net sees; the net
+    /// has one.
     Frequency { net: NetId, range: Range, from: f64, to: f64 },
     /// Number of rising edges during the window, counted likewise.
     Pulses { net: NetId, range: Range, from: f64, to: f64 },

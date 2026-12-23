@@ -1,20 +1,35 @@
 /* nh_cpu.h - between a microcontroller model and its translated firmware.
  *
  * Nihilo translates the firmware image ahead of time into C (src/aot.rs). The
- * translated code runs until its cycle budget is used up; everything outside
- * the core - buses, interrupts, clocks - belongs to the package's SoC model.
+ * translated code executes instructions; everything outside the core - buses,
+ * interrupts, clocks - belongs to the package's SoC model.
  *
  * A SoC model is an ordinary nh_model (see nh_model.h) whose state begins with
  * an nh_cpu, plus five functions the translated code calls directly. Their
  * names start with the model symbol, so for `symbol ch32v003` they are
  * ch32v003_read(), ch32v003_write() and so on.
  *
- * Time inside the core. While the core runs, `budget` counts down; the current
- * time is `deadline - budget * period`. nh_now() already accounts for that, and
- * the translated code stores `budget` before every call below and reloads it
- * afterwards. Whatever a model does during such a call - waking up earlier,
- * driving a pin whose circuit then needs attention - shortens the budget by
- * itself.
+ * Time and order. The core may run ahead of the rest of the device, but only
+ * through work nobody else can see: registers, RAM, reads of the image, and
+ * never by more than one basic block (at most 64 cycles). Everything else
+ * happens in order:
+ *
+ *  - A call of _read, _write, _csr or _event takes place at the start of its
+ *    instruction, and nh_now() says so. The translated code first stores
+ *    `budget`, counted up to exactly this instruction. If that is not above
+ *    zero, something else is due first: run() returns with `pc` at this
+ *    instruction and carries it out when it is entered again. After the call it
+ *    loads `budget` again, because the call may have made something due.
+ *  - Interrupts are taken where the core stands when the model finds them, at
+ *    most one block late: at such an instruction or at the start of a block.
+ *
+ * Who may touch the registers. pc, x[], asleep and the RAM are up to date in,
+ * and may be changed by, power, wake, edge, stimulus and _event: run() writes
+ * them back before _event and before it returns, and loads them again after
+ * _event. Inside _read, _write and _csr they are not up to date: a reset, trap or
+ * interrupt that arises there is remembered and carried out in a wake asked for
+ * with nh_wake_at(p, nh_now(p)), which comes before the next instruction that
+ * anyone else can notice.
  */
 #ifndef NH_CPU_H
 #define NH_CPU_H
@@ -24,15 +39,30 @@
 typedef struct nh_cpu {
     uint32_t x[32]; /* x[0] is always 0; RV32E uses the first sixteen */
     uint32_t pc;
-    uint32_t asleep;    /* set by the SoC on WFI; the core stops until cleared */
-    int64_t budget;     /* cycles left before the runtime takes over */
-    nh_time deadline;   /* when the budget reaches zero */
-    uint64_t period_fs; /* length of a cycle in femtoseconds, set by the SoC */
-    uint32_t wait;      /* extra cycles per 32-bit instruction fetch */
-    uint32_t sp_min;    /* lowest stack pointer so far */
-    uint64_t retired;   /* instructions executed */
-    uint64_t busy;      /* cycles executed */
+    uint32_t asleep; /* set by the SoC on WFI; cleared by nh_core_resume() */
+
+    /* The rest belongs to the runtime; a SoC that resets itself leaves it
+     * alone. now = epoch + (target - budget) * period_fs / 1000, computed in 128
+     * bits */
+    uint64_t period_fs; /* length of a cycle in femtoseconds */
+    uint32_t wait;      /* wait states of the flash, see Costs */
+    nh_time epoch;      /* time of cycle 0; moves when the core wakes up or its
+                           clock changes */
+    int64_t target;     /* number of the cycle at which budget reaches zero */
+    int64_t budget;     /* cycles until something else is due */
+
+    /* Within one run(). The runtime sets them to UINT32_MAX and 0 before and
+     * collects them afterwards, so they outlive a loss of supply. */
+    uint32_t sp_min;  /* lowest value written to x[2] */
+    uint32_t retired; /* instructions */
 } nh_cpu;
+
+/* Costs in cycles, the same for translated and interpreted code:
+ *
+ *   1  every instruction
+ * + 1  a load or store
+ * + 2  a taken branch, jal, jalr, mret
+ * + wait  each 4-byte instruction and each taken jump, unless it runs from RAM */
 
 typedef enum { NH_CSR_WRITE, NH_CSR_SET, NH_CSR_CLEAR } nh_csr_op;
 
@@ -41,9 +71,10 @@ typedef enum {
     NH_CPU_MRET,
     NH_CPU_ECALL,
     NH_CPU_EBREAK,
-    NH_CPU_ILLEGAL, /* arg: the instruction */
-    NH_CPU_MISALIGNED,
-    NH_CPU_BAD_FETCH, /* arg: the address */
+    NH_CPU_ILLEGAL,          /* arg: the instruction */
+    NH_CPU_LOAD_MISALIGNED,  /* arg: the address */
+    NH_CPU_STORE_MISALIGNED, /* arg: the address */
+    NH_CPU_BAD_FETCH,        /* arg: the address */
 } nh_cpu_event;
 
 /* Implemented by the SoC model, called by translated code:
@@ -55,10 +86,13 @@ typedef enum {
  *   uint8_t *<soc>_ram  (void *state);
  *
  * read/write see every access that is neither plain RAM nor a read of the
- * firmware image. csr returns the old value. event may change pc, x[] and
- * asleep; for WFI, pc already points behind the instruction, for all others at
- * it. ram points at the RAM bytes inside the state; the translated code
- * accesses them directly.
+ * firmware image at the address it was linked for. csr returns the old value;
+ * `write` is false when the instruction only reads. For WFI, pc already points
+ * behind the instruction, for all other events at it. ram points at the RAM
+ * bytes inside the state; the translated code accesses them directly.
+ *
+ * The image never changes. A SoC whose firmware starts to program or erase the
+ * flash says nh_fault(p, "writing flash is not modelled").
  */
 #define NH_SOC_DECLARE(soc)                                                                                            \
     uint32_t soc##_read(nh_part *p, void *state, uint32_t addr, int bytes);                                            \
@@ -67,23 +101,30 @@ typedef enum {
     void soc##_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg);                                       \
     uint8_t *soc##_ram(void *state)
 
-/* The firmware of one device, provided by the translated code. */
+/* The firmware of one device. The translated code defines `nh_image`. */
 typedef struct nh_firmware {
     const uint8_t *flash; /* image as linked, padded with 0xff to the flash size */
     uint32_t flash_base, flash_size;
     uint32_t ram_base, ram_size;
-    uint32_t stack_limit; /* highest static RAM address in use; sp must stay above */
-    /* Runs until the budget is gone or the core sleeps. */
+    uint32_t stack_limit; /* end of .data and .bss, whichever is higher. When
+                             x[2] goes below it, within the RAM, the runtime
+                             reports the fault "the stack reaches static data" */
+    /* Executes until the budget is used up or the core sleeps. */
     void (*run)(nh_part *p, void *state);
 } nh_firmware;
+extern const nh_firmware nh_image;
 
-/* For the SoC model. */
+/* For the SoC model, in any callback and in the five functions. They take
+ * notes like all services: no instruction runs before the callback returns. */
 const nh_firmware *nh_firmware_of(const nh_part *p);
 
-/* Lets the core execute until something else needs attention. A SoC calls this
- * whenever the core becomes runnable: after reset, after an interrupt was
- * entered, after the clock changed. The runtime then alternates between the
- * core and the rest of the device on its own. */
-void nh_core_resume(nh_part *p);
+/* The only way to change the clock or the number of wait states. nh_now() does
+ * not move. Has to be called once in power(). */
+void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait);
+
+/* Ends sleep. The core goes on at cpu->pc, `delay` after now or after the point
+ * it has already reached, whichever is later: start-up, wake-up and interrupt
+ * entry take time. After power-up the core stands still until the first call. */
+void nh_core_resume(nh_part *p, nh_time delay);
 
 #endif

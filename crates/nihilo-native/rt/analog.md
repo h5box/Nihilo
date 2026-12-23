@@ -5,9 +5,13 @@ in the tests contain. Voltages are against ground; `T` is the ambient of the
 device in °C; `Vt = 25.69 mV` (25 °C) everywhere, because the temperature
 coefficients below already carry the temperature dependence.
 
+`sp(u) = max(u, 0) + ln(1 + exp(-|u|))` is `ln(1 + exp u)` without overflow.
+Resistances (`ohms`, `rs`, `rbv`, `body_rs`, `ron`, `out_ohms`, `dropout_ohms`,
+drive resistances, those of supplies and injections) are never below 1 mΩ.
+
 ## Elements
 
-**resistor** `i = (va - vb) / R`, `R = ohms (1 + tc (T - 25))`, never below 1 mΩ.
+**resistor** `i = (va - vb) / R`, `R = ohms (1 + tc (T - 25))`.
 
 **capacitor** `dq/dt = i`, `va - vb = vc + esr · i`, with
 
@@ -26,8 +30,8 @@ Ceramic capacitors lose capacitance under bias, `C = farads / (1 + (vc/v_half)²
 ```
 i  = Is (exp((v - rs i) / (n Vt)) - 1) - Ibr + cj dv/dt
 Is = is · exp(-tc_v (T - 25) / (n Vt))
-Ibr = 0                                  if bv = 0
-    = s/rbv · ln(1 + exp((-v - bv)/s))   otherwise, s = 50 mV
+Ibr = 0                              if bv = 0
+    = s/rbv · sp((-v - bv)/s)        otherwise, s = 50 mV
 ```
 
 The equation with `rs` has the closed solution
@@ -37,10 +41,10 @@ function, so a diode costs no extra node and never overflows.
 **nmos** (d, g, s). With `vds < 0` drain and source trade places.
 
 ```
-vov = 2ν ln(1 + exp((vgs - vto) / 2ν)),  ν = 39 mV       smooth turn-on
-i0  = kp (vov vds - vds²/2)(1 + lambda vds)              vds < vov
-    = kp/2 · vov² (1 + lambda vds)                       vds ≥ vov
-id  = i0 / (1 + rds · i0/vds)
+vov = 2ν sp((vgs - vto) / 2ν),  ν = 39 mV                smooth turn-on
+g   = kp (vov - vds/2)(1 + lambda vds)                   vds < vov
+    = kp/2 · vov² (1 + lambda vds) / vds                 vds ≥ vov
+id  = g vds / (1 + rds g)
 ```
 
 plus `cgs`, `cgd`, `cds` and a body diode from source to drain (`body_is`,
@@ -53,7 +57,7 @@ body diode runs from drain to source.
 ```
 target = ramp · (volts + line (vin - volts))
 io     = max(0, min((target - vout)/out_ohms, (vin - dropout_volts - vout)/dropout_ohms, most))
-iin    = io + iq
+iin    = io + iq · clamp(vin / 0.5 V, 0, 1)
 most   = limit                                                  short = 0
        = short + (limit - short) · clamp(vout / volts, 0, 1)    otherwise
 ```
@@ -78,46 +82,131 @@ shutdown.
   net of the pin's supply pin. Low: between the net and the part's ground pin.
   Pulls: the same with `pull_ohms` (default 45 kΩ). A virtual part without a
   supply pin drives from an ideal source of its `volts` parameter (default 3.3 V).
-- Every digital pin leaks `leakage_amps` (default 0) to ground.
+- Every digital pin has a conductance `leakage_amps / Vn` to ground, `Vn` being the
+  nominal voltage of its supply net, 3.3 V without one. A constant current would pull
+  a floating net to kilovolts.
 - `nh_load` is a `load` with `volts_min` 0.5 V between the supply pin and the
   part's ground pin.
-- Clamps (`Exact`): diodes `is = 1e-14`, `n = 1`, `rs = 2 Ω` from the net to the
-  supply and from ground to the net.
+- Protection, of every digital and analog pin of a real part. Pins whose `absolute`
+  minimum is below -1 V, such as the gate of a transistor, have none. From below: 2 Ω
+  to ground under -0.65 V. From above: 2 Ω to the supply net above `supply + 0.65 V`
+  when the definition says `over-supply`, or names a supply and no `absolute`;
+  otherwise 2 Ω to ground above `absolute.max + 3 V`; nothing when there is no
+  `absolute` either. The corner may be rounded by at most 10 mV.
 - Capacitance of a net: `capacitance` of each pin (default 5 pF for digital and
   analog pins, 0 for others) plus 2 pF per connected pin.
 - Input level: rises when `v ≥ vih(vdd)`, falls when `v ≤ vil(vdd)`; defaults
-  0.7 and 0.3 of the supply.
+  0.7 and 0.3 of the supply. An input without `supply` states both as fixed
+  voltages. While its part is off a cell reads low and nothing counts as a
+  transition; when the part comes on each cell takes the level of its net.
+- A pin that is wired to nothing has a net of its own.
 
 A net without any path to a source keeps its charge; 1 TΩ to ground makes the
-equations solvable.
+equations solvable. Until its supply reaches `supply_on` a part drives and draws
+nothing, but its protection, leakage and capacitance are there.
 
 ## Injection from outside
 
-`Source`, `Sine`: a voltage behind `ohms` between a net and ground. `Discharge`: a
-capacitor charged to `volts`, discharged into the net through `ohms`; while it is
-active steps are at most `ohms · farads / 50`.
+`Source`, `Sine`: a voltage behind `ohms` between a net and ground, until replaced. A
+net has at most one injection. `Discharge`: a capacitor charged to `volts`, discharged
+into the net through `ohms`. It is connected for `20 · ohms · farads` and then gone;
+until then steps are at most `ohms · farads / 50`, and the pins and elements of
+harness parts on that net are disconnected: a spark meets an open connector.
+
+## Clusters
+
+Ground is fixed. The supply nets, the elements that lie only between supply nets,
+ground and inner nodes, and every `ldo` form the **supply clusters**. A signal net
+belongs to them too if a transistor, diode, inductor or switch on it conducts
+between two different supply nets.
+
+What remains falls apart into **signal clusters** that share no free node. They see
+the supply nets as fixed voltages.
+
+- One free net with nothing but pins, resistors, capacitors without `esr` and
+  `v_half`, and at most a `Source` on it is solved in closed form, piecewise
+  between the levels where its protection starts to conduct. Threshold crossings
+  are computed, not searched.
+- Everything else gets a nodal solver generated for exactly this cluster, and so
+  does a net of the first kind for as long as a `Sine` or `Discharge` acts on it.
+
+Supply and signal clusters exchange charge. A signal cluster, and every `nh_load`,
+sees a supply net at its voltage of the last exchange and adds up the charge it
+takes. The supply cluster is computed ahead with the currents of the last exchange.
+At an exchange at time t the signal clusters are brought to t, the supply cluster
+is solved again from the last exchange to t with the mean current that really
+flowed, and the signal clusters go on with the new voltages. An exchange is due
+
+- when the charge taken from a supply net differs from what was assumed by more
+  than `band` times the capacitance of that net (at least 100 nF),
+- when a supply net has moved by more than `band` since the last exchange,
+- when an element, parameter or injection of the supply cluster changes, and where
+  a supply crosses `supply_on` or `supply_off` of a part or the level of an `en`,
+- 1 ms after the last one while anything is moving.
+
+`band` is 1 mV (`Fast`) or 0.1 mV (`Exact`). A changed mean current is no
+discontinuity. Charge is conserved exactly, and supply voltages stay within
+`2 · band` of those of the circuit solved as one system. For that the supply clusters
+use the step tolerances of `Exact` in both cases. A question for a supply voltage
+does not cause an exchange.
 
 ## Integration
 
-Second-order backward differences with variable step (BDF2); a backward Euler step
-after every discontinuity: an input switched, a parameter changed, a source moved.
-The step follows the difference between predicted and solved voltage: at most
-200 µV + 0.05 % (`Exact`) or 1 mV + 0.2 % (`Fast`). A step ends early when a
-voltage is about to cross an input threshold, so that edges are reported within
-20 ns of the truth or 1 % of the transition time, whichever is larger.
+Second-order backward differences with variable step (BDF2). The first step after
+a discontinuity - an output switched, a parameter changed at once - is 1 ps of
+backward Euler and accepted without the error test. Ramps and sines are evaluated
+at the end of each step; only where they start and end are discontinuities.
+
+The step follows the difference between predicted and solved values: at most
+200 µV + 0.05 % (`Exact`) or 1 mV + 0.2 % (`Fast`) for node voltages and for the
+drop `dcr · i` of an inductor. Steps are whole picoseconds, and the test never asks for
+less than one. A step ends early where a voltage crosses an input threshold, so that
+edges are reported within 20 ns of the truth or 1 % of the transition time, whichever
+is larger; and with the same precision where a supply crosses `supply_on`, `supply_off`
+or the level of an `en`.
 
 Newton iterates until every node moves by less than 10 µV; a step that does not
-converge in 20 iterations is halved. If the step falls below 1 fs the run stops
-with a diagnostic that names the net. Results are never silently wrong.
+converge in 20 iterations is halved. If it still fails at 1 ps the run stops with
+a diagnostic that names the net. Results are never silently wrong.
 
 A cluster whose voltages would change by less than 10 µV in the next second is
-settled and sleeps.
+settled and costs nothing until something disturbs it.
 
-## Bookkeeping
+`rt/` brings its own exp, log, atan, sin and Wright omega in plain C, and everything
+is compiled with `-ffp-contract=off` and for the baseline of the architecture, because
+the C library picks its implementation by processor. `sqrt` and `fabs` are exact and may
+be used.
 
-For every element: average and peak current, peak voltage, energy. For every pin:
-extremes of voltage, of voltage above supply, clamp current and charge. For every
-net: extremes, average, last value, logic transitions. Closed-form clusters
-integrate exactly; solved clusters use the trapezoid rule per step. Energy
-delivered by sources equals energy dissipated plus the change in stored energy
+## Measurements
+
+Closed-form clusters integrate exactly, solved ones use the trapezoid rule per
+step. Energy delivered by sources equals heat plus the change in stored energy
 within 1 %; a test checks that.
+
+**Nets.** Extremes, time integral, last value. Transitions as the first input on the net
+sees them, i.e. the first pin for which `PinKind::has_input()` holds. `rise` and `fall`:
+the slowest complete transition between 30 and 70 % of `Vn` of that pin. `lowest_high`
+and `highest_low`: extremes of the voltage at the moment a level ends, i.e. just before
+the net starts to leave it. For supply nets `settled_*`: extremes since the net first
+stayed within 5 % of its nominal voltage for 1 ms.
+
+**Pins** with an input cell, an output stage or protection. Extremes of voltage and
+of voltage above supply. `drive_amps`: largest current through the output stage.
+`clamp_amps`, `clamp_coulombs`: peak and total through the protection,
+`clamp_sustained_amps`: peak after a first-order low-pass of 1 ms. `doubtful`: how
+often the voltage left the guaranteed level (below `vih` while reading high, above
+`vil` while reading low) and came back without the input switching; not counted for the
+pins of an I2C port, whose acknowledge causes such bumps.
+
+**Parts.** The current of a part with a behavioural supply is everything that enters
+its supply pin: `nh_load`, output stages, pull-ups. Any other part is measured at its
+first element; a part without elements reports zeros. Averages are of the
+magnitude. Power is heat: what elements, output stages, pulls, protection and loads
+of the part dissipate, not what they store or pass on.
+
+**Supply.** Sum over all `supply` elements of harness parts and every injected `Source`,
+counted positive when they deliver.
+
+Peak currents and powers, `clamp_amps` excepted, are taken after a first-order
+low-pass of 1 µs: no rating is about the picosecond in which a contact discharges a
+few picofarads.
