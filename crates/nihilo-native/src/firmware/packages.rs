@@ -133,7 +133,11 @@ impl Packages {
     /// What firmware can include besides `board.h`. A driver is included where it
     /// lies, so that it finds headers it needs for itself and firmware does not.
     pub fn headers(&self, dir: &Path) -> Vec<(String, String)> {
-        let there = |path: &String| format!("#include \"{}\"\n", dir.join(path).display());
+        let there = |path: &String| {
+            let path = dir.join(path).display().to_string();
+            // No way to write a quotation mark between two of them.
+            if path.contains('"') { format!("#include <{path}>\n") } else { format!("#include \"{path}\"\n") }
+        };
         let drivers = self.drivers.iter().map(|(name, path)| (name.clone(), there(path)));
         drivers.chain([("hal.h".to_string(), HAL.to_string())]).collect()
     }

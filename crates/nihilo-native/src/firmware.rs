@@ -125,7 +125,9 @@ impl Job<'_> {
         if self.sources.texts().chain(self.packages.texts()).any(|t| t.contains("_FILE")) {
             // For __FILE__ and its relatives: the directories have other names
             // after each change, and on each machine.
-            flags.extend(origins.iter().map(|dir| format!("-fmacro-prefix-map={}/=", dir.display())));
+            for dir in origins {
+                flags.push(without_origin(dir)?);
+            }
         }
         let mut headers = self.packages.headers(&origins[1]);
         headers.push(("board.h".into(), self.header.text(marked)));
@@ -141,7 +143,7 @@ impl Job<'_> {
         flags.extend(self.mcu.cflags.iter().cloned());
         if let Some(dir) = script.parent() {
             // For scripts that include others.
-            flags.push(format!("-Wl,-L,{}", dir.display()));
+            flags.push(format!("-L{}", dir.display()));
         }
         flags.push(format!("-T{}", script.display()));
         flags
@@ -185,6 +187,17 @@ impl Job<'_> {
         let used: BTreeSet<String> = used.into_iter().collect::<Result<Vec<_>, Diag>>()?.into_iter().flatten().collect();
         Ok(self.header.parts(|name| used.contains(name)))
     }
+}
+
+/// Lets clang leave a directory out of names it puts into the image.
+fn without_origin(dir: &Path) -> Result<String, Diag> {
+    let dir = dir.display().to_string();
+    if dir.contains('=') {
+        // clang takes the first one for the end of the path.
+        let why = format!("`__FILE__` would put the directory into the image, and clang cannot leave out one with `=`: {dir}");
+        return Err(Diag::error("S010", why).help("rename it, or name another place for the cache in NIHILO_CACHE"));
+    }
+    Ok(format!("-fmacro-prefix-map={dir}/="))
 }
 
 fn target(mcu: &McuInfo) -> Vec<String> {

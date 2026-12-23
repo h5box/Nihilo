@@ -489,7 +489,7 @@ fn the_same_image_elsewhere() {
                     return WHERE[n] + __BASE_FILE__[n] + __builtin_FILE()[n] + thermo_file()[n];\n}\n";
     let files = [("fw/main.c", main), ("fw/where.h", "#define WHERE __FILE__\n")];
     let mut images = Vec::new();
-    for dir in ["firmware-here", "firmware-there/and/deeper"] {
+    for dir in ["firmware-here", "firmware-there/and/deeper", ODD] {
         let mut p = fresh(dir, &files);
         // A driver that knows its name as well.
         let mut thermo = p.registry.get("sensor/thermo").unwrap().clone();
@@ -502,6 +502,23 @@ fn the_same_image_elsewhere() {
         images.push((f.image, f.sha256));
     }
     assert!(images[0] == images[1]);
+    assert!(images[0] == images[2], "other characters in the path");
+}
+
+/// Characters that mean something to clang, to the linker or to a shell.
+const ODD: &str = "firmware one, two 'three' \"\u{f6}\" $4 #5 [6]";
+
+#[test]
+fn an_equals_sign_in_the_path() {
+    let dir = format!("{ODD} 7=8");
+    let main = "#include \"thermo.h\"\nint main(void) { return thermo_read((hal_i2c){1, 2}, 3); }\n";
+    let plain = built(&fresh("firmware-plain", &[("fw/main.c", main)]));
+    assert_eq!(built(&fresh(&dir, &[("fw/main.c", main)])).sha256, plain.sha256);
+    // clang cannot keep this one out of the image.
+    let p = fresh(&dir, &[("fw/main.c", "const char *name;\nint main(void) { name = __FILE__; return name[0]; }\n")]);
+    let found = complaints(&p);
+    let [d] = &found[..] else { panic!("{found:#?}") };
+    assert!(d.starts_with("S010 `__FILE__` would put the directory into the image") && d.contains("7=8"), "{d}");
 }
 
 /// Chips whose packages are wrong. The front end finds some of this, but not
