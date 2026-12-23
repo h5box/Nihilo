@@ -7,7 +7,7 @@
  * Waking up takes some 35 us.
  *
  * I2C: any two pins, driven by software, at 400 kHz at the most. The clock is never faster
- * than asked for, but slower: some 270 kHz for 400, and 85 for 100.
+ * than asked for, but slower: some 280 kHz for 400, and 85 for 100.
  *
  * UART: 733 Bd and more. HAL_UART_BUFFER - 1 received bytes wait for hal_uart_get();
  * those that come when there is no room are lost, and so are bytes with a broken frame.

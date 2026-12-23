@@ -9,6 +9,7 @@
 enum { OK = 0, ENACK = -1, ETIMEOUT = -2, EBUS = -3 }; /* hal.h */
 
 static uint32_t sda, scl; /* the pins for the firmware */
+static int lines[2];      /* and for the bench */
 static double clock_error;
 
 static void board_with_bus(int scl_pin, int sda_pin, uint32_t hertz, nh_time rise) {
@@ -19,6 +20,8 @@ static void board_with_bus(int scl_pin, int sda_pin, uint32_t hertz, nh_time ris
     run_for(5 * NH_MS);
     bus_connect(scl_pin, sda_pin, rise);
     bus_target_at(0x44);
+    lines[BUS_SCL] = scl_pin;
+    lines[BUS_SDA] = sda_pin;
     sda = pin_code(sda_pin);
     scl = pin_code(scl_pin);
     call(CALL_I2C_INIT, sda, scl, hertz, 0);
@@ -41,7 +44,7 @@ static int ask(uint32_t address, uint32_t n) {
 /* The bus is free, and the chip holds nothing. */
 static void is_free(void) {
     CHECK(bus_level(BUS_SCL) && bus_level(BUS_SDA));
-    CHECK(bench_drives(b, PIN_PC1) != NH_LOW && bench_drives(b, PIN_PC2) != NH_LOW);
+    CHECK(bench_drives(b, lines[BUS_SDA]) != NH_LOW && bench_drives(b, lines[BUS_SCL]) != NH_LOW);
 }
 
 /* It works again after whatever was before. That a target must first be freed is allowed. */
@@ -147,9 +150,14 @@ TEST(interrupt_at_any_cycle) {
     }
 }
 
-TEST(either_pair_of_pins) {
-    board_with_bus(PIN_PC5, PIN_PC6, 400000, 100 * NH_NS);
-    works();
+/* The other pins of the hardware unit, and any others, on one port or on two */
+TEST(any_two_pins) {
+    static const int pairs[][2] = {{PIN_PC5, PIN_PC6}, {PIN_PD3, PIN_PD2}, {PIN_PD3, PIN_PC4}, {PIN_PA1, PIN_PD6}};
+    for (int i = 0; i < 4; i++) {
+        board_with_bus(pairs[i][0], pairs[i][1], 400000, 100 * NH_NS);
+        works();
+        rig_end();
+    }
 }
 
 /* -------------------------------------------------------------- acknowledge */
@@ -247,6 +255,23 @@ TEST(clock_is_stuck) {
         loose(BUS_SCL);
         run_for(10 * NH_US);
         works();
+    }
+}
+
+/* SCL is still held when a transfer is asked for. After it has risen, START has to wait for
+ * the set-up time. */
+TEST(clock_is_held_before_a_start) {
+    board_with_bus(PIN_PC2, PIN_PC1, 100000, NH_US);
+    for (int us = 1; us < 3000; us = us * 5 / 2) {
+        stuck(BUS_SCL);
+        order(CALL_I2C_READ, sda, scl, 0x44, 1);
+        nh_time from = reaches("hal_i2c_read");
+        CHECK(from > 0);
+        run_for((nh_time)us * NH_US);
+        loose(BUS_SCL);
+        CHECK(run_until(is_done, 5 * NH_MS) && (int32_t)word_of("result", 0) == OK);
+        nh_time start = edge_of(lines[BUS_SDA], false, from, 0);
+        CHECK(start - edge_of(lines[BUS_SCL], true, from, 0) >= 4700 * NH_NS);
     }
 }
 
@@ -360,12 +385,32 @@ TEST(a_one_becomes_a_zero) {
     works();
 }
 
+/* The one is that with which the chip refuses the last byte. */
+static nh_time asked;
+static bool last_bit_is_next(void) {
+    return edges_of(lines[BUS_SCL], asked, NH_NEVER) == 2 * 17 + 1;
+}
+TEST(a_refusal_is_not_heard) {
+    board();
+    target.gives[0] = 0xa5;
+    order(CALL_I2C_READ, sda, scl, 0x44, 1);
+    asked = reaches("hal_i2c_read");
+    CHECK(run_until(last_bit_is_next, NH_MS));
+    stuck(BUS_SDA);
+    run_for(4 * NH_US);
+    loose(BUS_SDA);
+    CHECK(run_until(is_done, 2 * NH_MS) && (int32_t)word_of("result", 0) == EBUS);
+    run_for(NH_US);
+    is_free();
+    works();
+}
+
 int main(int argc, char **argv) {
     calls_begin(argc, argv);
     RUN(timing);
     RUN(interrupts);
     RUN(interrupt_at_any_cycle);
-    RUN(either_pair_of_pins);
+    RUN(any_two_pins);
     RUN(nobody_answers);
     RUN(a_byte_is_refused);
     RUN(no_bytes_at_all);
@@ -374,10 +419,12 @@ int main(int argc, char **argv) {
         rig_lag(lag);
         RUN(a_target_stretches_the_clock);
         RUN(clock_is_stuck);
+        RUN(clock_is_held_before_a_start);
         RUN(data_is_stuck);
         RUN(reset_in_the_middle);
         RUN(target_disappears);
         RUN(a_one_becomes_a_zero);
+        RUN(a_refusal_is_not_heard);
     }
     puts("ok");
 }

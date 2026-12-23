@@ -336,14 +336,13 @@ void hal_init(void) {
  * shorter than waking up, so the core stays with a transfer. Interrupts only stretch the
  * clock.
  *
- * The least times of UM10204 table 10, in cycles, each counted from the edge before as it was
- * seen. `high` and `setup` allow for wires that take 1 us to rise at 100 kHz, 300 ns at
- * 400 kHz: the pins see a level before it is as high as the standard wants it. */
-typedef struct {
-    uint32_t period, low, high, setup;
-} phases;
-static phases i2c;
+ * SDA moves SDA_HOLD after SCL has fallen. `low` is the time from there to the rise of SCL,
+ * `high` the time for which SCL has then been seen up; both in cycles. */
+static struct {
+    uint32_t low, high;
+} i2c;
 #define SDA_HOLD AT_LEAST_NS(400) /* SCL itself takes time to fall */
+#define AROUND 40                 /* cycles that a clock takes in addition to its phases, or more */
 #define STRETCH_MS 5
 
 static inline void pause(uint32_t since, uint32_t cycles) {
@@ -364,44 +363,43 @@ static int scl_rises(hal_i2c bus) {
 }
 
 /* Nine clocks, from SCL low to SCL low: sends the lowest nine bits of `word` and returns what
- * was on SDA. The bits in `ours` are for nobody else to change. */
-static int i2c_shift(hal_i2c bus, uint32_t word, uint32_t ours) {
-    gpio *const port = PORT(bus.scl);
-    const uint32_t sda = 1u << (bus.sda & 7), scl = 1u << (bus.scl & 7);
-    const phases t = i2c;
+ * was on SDA. */
+static int i2c_shift(hal_i2c bus, uint32_t word) {
+    gpio *const clock = PORT(bus.scl), *const data = PORT(bus.sda);
+    const uint32_t scl = 1u << (bus.scl & 7), sda = 1u << (bus.sda & 7);
+    const uint32_t low = i2c.low, high = i2c.high;
     uint32_t fell = STK_CNT;
-    for (uint32_t bit = 0x100; bit; bit >>= 1) {
-        uint32_t level = word & bit ? sda : sda << 16;
+    word |= 1u << 22; /* nine shifts take this mark to the top */
+    do {
+        uint32_t level = word & 0x100 ? sda : sda << 16;
         __asm__ volatile("" : "+r"(level)); /* worked out before the pause, not after it */
         pause(fell, SDA_HOLD);
-        port->bshr = level;
-        pause(STK_CNT, t.setup);
-        pause(fell, t.low);
-        port->bshr = scl;
-        for (uint32_t since = STK_CNT; !(port->indr & scl);)
+        data->bshr = level;
+        pause(STK_CNT, low);
+        clock->bshr = scl;
+        for (uint32_t since = STK_CNT; !(clock->indr & scl);)
             if (__builtin_expect(STK_CNT - since > 2 * PER_US, 0) && scl_rises(bus))
                 return HAL_ETIMEOUT;
-        pause(STK_CNT, t.high);
-        pause(fell, t.period);
-        uint32_t seen = port->indr;
-        port->bcr = scl;
+        pause(STK_CNT, high);
+        uint32_t seen = data->indr;
+        clock->bcr = scl;
         fell = STK_CNT;
-        if (!(seen & sda) != !(word & bit)) {
-            if (bit & ours)
-                return HAL_EBUS;
-            word ^= bit;
-        }
-    }
-    return (int)word;
+        word = word << 1 | ((seen & sda) != 0);
+    } while (!(word >> 31));
+    return word & 0x1ff;
 }
 
-static int i2c_put(hal_i2c bus, uint32_t byte) {
-    int seen = i2c_shift(bus, byte << 1 | 1, 0x1fe);
+static int i2c_put(hal_i2c bus, uint8_t byte) {
+    int seen = i2c_shift(bus, byte << 1 | 1);
+    if (seen >= 0 && seen >> 1 != byte)
+        return HAL_EBUS;
     return seen < 0 ? seen : seen & 1 ? HAL_ENACK : HAL_OK;
 }
 
 static int i2c_get(hal_i2c bus, bool last) {
-    int seen = i2c_shift(bus, 0x1fe | last, 1);
+    int seen = i2c_shift(bus, 0x1fe | last);
+    if (seen >= 0 && (seen & 1) != last)
+        return HAL_EBUS;
     return seen < 0 ? seen : seen >> 1;
 }
 
@@ -419,7 +417,7 @@ static int i2c_stop(hal_i2c bus) {
         hal_pin_write(bus.sda, true);
         if (e)
             return e;
-        pause(STK_CNT, i2c.low); /* free for at least that long before the next START */
+        pause(STK_CNT, SDA_HOLD + i2c.low); /* free for a whole low phase before the next START */
         if (hal_pin_read(bus.sda))
             return HAL_OK;
     }
@@ -434,7 +432,7 @@ static int i2c_start(hal_i2c bus, uint32_t address) {
         e = i2c_stop(bus);
     if (e)
         return e;
-    pause(STK_CNT, i2c.low);
+    pause(STK_CNT, SDA_HOLD + i2c.low);
     hal_pin_write(bus.sda, false);
     pause(STK_CNT, i2c.high);
     hal_pin_write(bus.scl, false);
@@ -451,13 +449,19 @@ static int i2c_end(hal_i2c bus, int e) {
 
 void hal_i2c_init(hal_i2c bus, uint32_t hertz) {
     hertz = hertz > 400000 ? 400000 : hertz < 1000 ? 1000 : hertz;
+    /* The least times of UM10204 table 10, longer by what wires may take to rise: 1 us at
+     * 100 kHz, 300 ns at 400 kHz. The pins see a level before it is as high as the standard
+     * wants it. */
     bool fast = hertz > 100000;
-    i2c.period = AT_LEAST_NS(1000000000) / hertz + 1;
-    i2c.low = fast ? AT_LEAST_NS(1300) : AT_LEAST_NS(4700);
-    if (i2c.low < i2c.period / 2)
-        i2c.low = i2c.period / 2;
-    i2c.high = fast ? AT_LEAST_NS(600 + 200) : AT_LEAST_NS(4000 + 650);
-    i2c.setup = fast ? AT_LEAST_NS(100 + 450) : AT_LEAST_NS(250 + 1450);
+    uint32_t period = AT_LEAST_NS(1000000000) / hertz + 1;
+    uint32_t low = fast ? AT_LEAST_NS(1300) : AT_LEAST_NS(4700);
+    uint32_t high = fast ? AT_LEAST_NS(600 + 200) : AT_LEAST_NS(4000 + 650);
+    if (low < period / 2)
+        low = period / 2;
+    if (high < period - low - AROUND)
+        high = period - low - AROUND;
+    i2c.low = low - SDA_HOLD;
+    i2c.high = high;
     hal_pin_write(bus.sda, true);
     hal_pin_write(bus.scl, true);
     configure(bus.sda, OPEN_DRAIN);
