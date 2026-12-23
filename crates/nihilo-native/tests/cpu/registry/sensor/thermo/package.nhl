@@ -1,0 +1,13 @@
+package "1.0.0"
+brief "A thermometer with a driver"
+
+part Thermo {
+    class sensor
+    pin 1 SDA open-drain supply VDD over-supply 0.3V
+    pin 2 SCL input supply VDD over-supply 0.3V
+    pin 3 VDD power-in operating 1.8V..3.6V
+    pin 4 VSS ground
+    port i2c I2C { sda SDA; scl SCL; address 0x44; max 1MHz }
+    driver "thermo.c" "thermo.h"
+    footprint "dfn4" { dual 4 pitch 0.8mm span 1.4mm pad 0.5mm x 0.3mm }
+}

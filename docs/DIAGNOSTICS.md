@@ -436,6 +436,23 @@ Message and place come from clang. Firmware may use the freestanding headers (`s
 `stdbool.h`, `stddef.h`), `hal.h`, `board.h` and the drivers of the packages in use; there
 is no C library. The same code is used for the behavioural model of a package.
 
+### S012 - The firmware does not fit
+
+`data` holds the memory, what the firmware needs of it and what is available: all that the
+chip has, or less if its linker script keeps a part. Both numbers are null if only the
+linker knows them; the message then says how many bytes are missing. RAM counts static
+data only; the stack comes on top, and the simulation reports when it runs into static
+data. In flash, look for large tables first, then for `float` and `double`, whose
+arithmetic takes one to three kilobytes on a processor without instructions for it.
+
+### S013 - The firmware cannot be translated
+
+The simulation runs firmware as translated code, and knows the instructions of RV32I and
+RV32E with the extensions M, C, Zicsr and Zifencei, flash and RAM as two memories that do
+not overlap, and an image that starts where the flash does. The package of the
+microcontroller asks for something else, or the image holds more code than any
+microcontroller of this kind: millions of instructions.
+
 ### S020 - The simulation cannot go on
 
 The equations of the circuit have no solution at this moment, whatever the step. The

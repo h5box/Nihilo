@@ -1,13 +1,195 @@
-//! Translates a firmware image into C; see `rt/nh_cpu.h`.
+//! Translates a firmware image into C; see `rt/nh_cpu.h` and `rt/interp.h`.
 
+mod blocks;
+mod code;
+
+use crate::elf::Elf;
 use crate::firmware::Firmware;
+use crate::rv32::Isa;
+use blocks::{Block, Finder};
+use code::Chunk;
 use nihilo_ir::{Diag, Diags, McuInfo};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write;
+use std::ops::Bound::{Excluded, Included};
 
 /// Files the translated code includes.
-pub const FILES: &[(&str, &str)] = &[];
+pub const FILES: &[(&str, &str)] = &[("interp.h", include_str!("../rt/interp.h")), ("interp.c", include_str!("../rt/interp.c"))];
+
+/// Instructions in one C function, where clang is fastest: it has to follow the
+/// registers through all blocks of a function at once, and on the other hand
+/// every function loads and stores them.
+const CHUNK: usize = 150;
+/// Instructions in one C file, about half a second of clang.
+const FILE: usize = 900;
 
 /// C files by name, which together define `nh_image`. `soc` is the symbol of the
-/// SoC model.
-pub fn translate(_f: &Firmware, _mcu: &McuInfo, _soc: &str) -> Result<Vec<(String, String)>, Diags> {
-    Err(Diag::error("S020", "the translator is not built yet").into())
+/// SoC model. Files of code that has not changed are the same as before.
+pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, String)>, Diags> {
+    let isa = check(f, mcu)?;
+    let unreadable = |why: String| Diag::error("T001", format!("cannot read {}: {why}", f.elf.display()));
+    let bytes = std::fs::read(&f.elf).map_err(|e| unreadable(e.to_string()))?;
+    let elf = Elf::parse(&bytes).map_err(unreadable)?;
+    let functions = find(f, mcu, isa, &elf);
+    let chunks = pack(&functions);
+    if chunks.len() > usize::from(u16::MAX) {
+        // The map of the image has 16 bits for the number of a function.
+        return Err(refused(format!("{} KiB are too much code", f.image.len() / 1024)).into());
+    }
+
+    let head = head(mcu, isa, soc);
+    let mut files = vec![("interpreter.c".to_string(), format!("{head}#include \"interp.c\"\n"))];
+    let mut text = String::new();
+    let mut size = 0;
+    for (number, blocks) in chunks.iter().enumerate() {
+        Chunk { number, blocks, mcu, isa, image: &f.image }.write(&mut text);
+        size += length(blocks);
+        if size >= FILE || number + 1 == chunks.len() {
+            files.push((format!("code-{}.c", files.len()), format!("{head}#include \"interp.h\"\n{text}")));
+            text.clear();
+            size = 0;
+        }
+    }
+    files.push(("image.c".into(), image(f, mcu, &head, &chunks)));
+    Ok(files)
+}
+
+fn refused(why: String) -> Diag {
+    Diag::error("S013", format!("the firmware cannot be translated: {why}"))
+}
+
+/// Refuses chips whose instructions nobody here understands.
+pub fn instruction_set(mcu: &McuInfo) -> Result<Isa, Diag> {
+    let unknown = || refused(format!("the instruction set `{}` is not known", mcu.isa));
+    Isa::parse(&mcu.isa).ok_or_else(|| unknown().help("known are rv32i and rv32e with the extensions m, c, zicsr and zifencei"))
+}
+
+/// What the translation takes for granted.
+fn check(f: &Firmware, mcu: &McuInfo) -> Result<Isa, Diag> {
+    let isa = instruction_set(mcu)?;
+    let memories = [("flash", mcu.flash_base, mcu.flash_bytes), ("RAM", mcu.ram_base, mcu.ram_bytes)];
+    for (name, base, bytes) in memories {
+        if !base.is_multiple_of(4) || !bytes.is_multiple_of(4) || bytes == 0 {
+            return Err(refused(format!("{name} has {bytes} bytes at {base:#x}, which are not whole words")));
+        }
+        if base.checked_add(bytes - 1).is_none() {
+            return Err(refused(format!("{name} has {bytes} bytes at {base:#x}, which is beyond 32 bits")));
+        }
+    }
+    if mcu.flash_base < mcu.ram_base + (mcu.ram_bytes - 1) && mcu.ram_base < mcu.flash_base + (mcu.flash_bytes - 1) {
+        return Err(refused("flash and RAM overlap".into()));
+    }
+    if f.base != mcu.flash_base || f.image.len() as u64 > u64::from(mcu.flash_bytes) {
+        return Err(refused(format!("{} bytes at {:#x} are not in the flash of the chip", f.image.len(), f.base)));
+    }
+    Ok(isa)
+}
+
+fn length(blocks: &[Block]) -> usize {
+    blocks.iter().map(|b| b.ops.len()).sum()
+}
+
+/// The code of the image by functions of the firmware, by address.
+fn find(f: &Firmware, mcu: &McuInfo, isa: Isa, elf: &Elf) -> Vec<Vec<Block>> {
+    let mut finder = Finder::new(&f.image, f.base, isa);
+    finder.follow(mcu.flash_base);
+    finder.follow(elf.entry);
+    let is_code = |at: u32| elf.sections.iter().any(|s| s.executable && at.wrapping_sub(s.address) < s.size);
+    for s in elf.symbols.iter().filter(|s| is_code(s.address)) {
+        if s.function {
+            finder.function(s.address, s.size);
+        } else {
+            finder.follow(s.address);
+        }
+    }
+    let mut blocks = finder.blocks();
+    let borders: BTreeSet<u32> = elf.symbols.iter().filter(|s| s.function).map(|s| s.address).collect();
+    let same = |a: &Block, b: &Block| borders.range((Excluded(a.start), Included(b.start))).next().is_none();
+    let functions = blocks.chunk_by_mut(same).map(|f| {
+        blocks::mark_frame(f);
+        f.to_vec()
+    });
+    functions.collect()
+}
+
+/// Blocks for one C function each. Going from one to the next takes a detour, so
+/// a function of the firmware is cut only if it is too long.
+fn pack(functions: &[Vec<Block>]) -> Vec<Vec<Block>> {
+    let mut chunks: Vec<Vec<Block>> = Vec::new();
+    let mut size = CHUNK;
+    for f in functions {
+        if size + length(f) > CHUNK {
+            size = CHUNK;
+        }
+        for b in f {
+            if size + b.ops.len() > CHUNK {
+                chunks.push(Vec::new());
+                size = 0;
+            }
+            size += b.ops.len();
+            chunks.last_mut().expect("the first block makes a chunk").push(b.clone());
+        }
+    }
+    chunks
+}
+
+fn head(mcu: &McuInfo, isa: Isa, soc: &str) -> String {
+    let mut out = String::new();
+    let mut define = |name: &str, value: String| {
+        let _ = writeln!(out, "#define {name} {value}");
+    };
+    define("NH_SOC", soc.into());
+    define("NH_FLASH_BASE", format!("{:#x}u", mcu.flash_base));
+    define("NH_FLASH_SIZE", format!("{}u", mcu.flash_bytes));
+    define("NH_RAM_BASE", format!("{:#x}u", mcu.ram_base));
+    define("NH_RAM_SIZE", format!("{}u", mcu.ram_bytes));
+    define("NH_REGISTERS", isa.registers().to_string());
+    define("NH_MULTIPLY", u32::from(isa.multiply).to_string());
+    define("NH_COMPRESSED", u32::from(isa.compressed).to_string());
+    out
+}
+
+fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Vec<Block>]) -> String {
+    let mut out = format!("{head}#include \"interp.h\"\n\nconst uint8_t nh_image_flash[NH_FLASH_SIZE] = {{\n");
+    for line in f.image.chunks(32) {
+        for b in line {
+            let _ = write!(out, "{b},");
+        }
+        out.push('\n');
+    }
+    if (f.image.len() as u32) < mcu.flash_bytes {
+        let _ = writeln!(out, "[{} ... {}] = 0xff", f.image.len(), mcu.flash_bytes - 1);
+    }
+    out.push_str("};\n\nconst uint32_t nh_image_map[NH_FLASH_SIZE / 2] = {");
+    // Code that overlaps may meet, so two blocks can have the same end.
+    let mut map: BTreeMap<u32, String> = BTreeMap::new();
+    for (number, blocks) in chunks.iter().enumerate() {
+        for (i, b) in blocks.iter().enumerate() {
+            map.extend(b.each().map(|(at, _)| (at, "NH_INSIDE".into())));
+            map.insert(b.start, format!("NH_START({number}, {i})"));
+        }
+    }
+    if map.is_empty() {
+        out.push_str("NH_UNKNOWN");
+    }
+    for (at, what) in &map {
+        let line = if what == "NH_INSIDE" { "" } else { "\n" };
+        let _ = write!(out, "{line}[{}] = {what},", (at - mcu.flash_base) / 2);
+    }
+    out.push_str("\n};\n\n");
+    for i in 0..chunks.len() {
+        let _ = writeln!(out, "nh_code nh_image_code_{i};");
+    }
+    out.push_str("nh_code *const nh_image_code[] = {\n");
+    for i in 0..chunks.len() {
+        let _ = writeln!(out, "    nh_image_code_{i},");
+    }
+    out.push_str("    NULL,\n};\n");
+    // Static data may reach to the very end of the address space.
+    let limit = mcu.ram_base.saturating_add(f.ram_bytes);
+    let _ = writeln!(
+        out,
+        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run}};"
+    );
+    out
 }
