@@ -1,6 +1,7 @@
 //! Finds the polygon around a point among many.
 
-use nihilo_geom::{Point, edges};
+use crate::gerber::{Image, Object};
+use nihilo_geom::{Grid, Point, Rect, bounds, contains, edges};
 use nihilo_ir::Polygon;
 
 /// Height of a row, in millimetres.
@@ -52,10 +53,34 @@ impl Locator {
     }
 }
 
+/// Tells where a layer is dark without joining all that was drawn, which takes much
+/// longer.
+pub struct Ink<'a> {
+    objects: Vec<&'a Object>,
+    grid: Grid,
+}
+
+impl Ink<'_> {
+    pub fn new(image: &Image) -> Ink<'_> {
+        let mut ink = Ink { objects: Vec::new(), grid: Grid::new(2.0) };
+        for (o, r) in image.objects.iter().filter_map(|o| Some((o, bounds(&o.area)?))) {
+            ink.objects.push(o);
+            ink.grid.insert(r);
+        }
+        ink
+    }
+
+    pub fn is_at(&self, p: Point) -> bool {
+        let near = self.grid.near(&Rect { min: p, max: p });
+        // What was drawn last counts.
+        near.into_iter().rev().map(|i| self.objects[i]).find(|o| contains(&o.area, p)).is_some_and(|o| o.dark)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nihilo_geom::{Shape, contains, subtract};
+    use nihilo_geom::{Shape, subtract};
 
     #[test]
     fn finds_what_contains() {
@@ -74,5 +99,23 @@ mod tests {
         }
         assert!(found.iter().all(|f| *f > 100), "{found:?}");
         assert_eq!(Locator::new(&[]).find((0.0, 0.0)), None);
+    }
+
+    #[test]
+    fn ink_is_what_was_drawn_last() {
+        // A square, a hole in it, a disc in the hole, and a line across all.
+        let drawn = "%ADD10R,10X10*%\n%ADD11C,8*%\n%ADD12C,4*%\n%ADD13C,0.6*%\nD10*\nX0Y0D03*\n%LPC*%\nD11*\nX0Y0D03*\n\
+                     %LPD*%\nD12*\nX0Y0D03*\n%LPC*%\nD13*\nX-9000000Y1000000D02*\nX9000000Y1000000D01*\n";
+        let image = crate::gerber::read(&format!("%FSLAX46Y46*%\n%MOMM*%\n{drawn}M02*\n"));
+        let (ink, area) = (Ink::new(&image), image.area());
+        let mut dark = 0;
+        for i in 0..150 {
+            for j in 0..150 {
+                let p = (-7.0 + 0.0937 * i as f64, -7.0 + 0.0941 * j as f64);
+                assert_eq!(ink.is_at(p), contains(&area, p), "{p:?}");
+                dark += u32::from(ink.is_at(p));
+            }
+        }
+        assert!((4000..12000).contains(&dark), "{dark}");
     }
 }

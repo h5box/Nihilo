@@ -3,7 +3,7 @@
 use super::{Finder, own};
 use crate::layers::side_name;
 use crate::library::Library;
-use crate::locate::Locator;
+use crate::locate::Ink;
 use crate::search::{Fit, placed, turn};
 use nihilo_ir::{Diag, Diags, Footprint, Layer, Pad, PartClass, SilkLine};
 
@@ -84,7 +84,7 @@ impl Finder<'_> {
     }
 
     pub(super) fn turn(&mut self, library: &Library, notes: &mut Diags) {
-        let silk = [0, 1].map(|s| self.board.layers.silk[s].as_ref().map(|i| Locator::new(&i.area())));
+        let silk = [0, 1].map(|s| self.board.layers.silk[s].as_ref().map(Ink::new));
         for n in 0..self.parts.len() {
             self.settle_side(library, n, &silk, notes);
         }
@@ -114,7 +114,7 @@ impl Finder<'_> {
                 continue;
             }
             let marked = |f: &Fit| {
-                let at = |p| silk[side].as_ref().is_some_and(|s| s.find(placed(f.at, f.rot, f.layer, p)).is_some());
+                let at = |p| silk[side].as_ref().is_some_and(|s| s.is_at(placed(f.at, f.rot, f.layer, p)));
                 pattern.pin1_mark.is_some_and(at)
             };
             // What is certain comes first.
@@ -154,7 +154,7 @@ impl Finder<'_> {
 
     /// Plated holes look the same from both sides. The list tells on which one the
     /// part is, else its drawing on the silkscreen.
-    fn settle_side(&mut self, library: &Library, n: usize, silk: &[Option<Locator>; 2], notes: &mut Diags) {
+    fn settle_side(&mut self, library: &Library, n: usize, silk: &[Option<Ink>; 2], notes: &mut Diags) {
         let part = &self.parts[n];
         let told = part.listed.and_then(|i| self.list[i].side);
         let has = |side: Layer| self.poses[n].iter().any(|f| f.layer == side);
@@ -215,7 +215,7 @@ fn narrow(poses: &mut Vec<Fit>, holds: impl Fn(&Fit) -> bool) -> bool {
 }
 
 /// The share of a pattern's drawing that is on the silkscreen.
-fn covered(lines: &[SilkLine], fit: &Fit, silk: Option<&Locator>) -> f64 {
+fn covered(lines: &[SilkLine], fit: &Fit, silk: Option<&Ink>) -> f64 {
     let Some(silk) = silk else { return 0.0 };
     let mut count = [0, 0];
     for l in lines {
@@ -223,7 +223,7 @@ fn covered(lines: &[SilkLine], fit: &Fit, silk: Option<&Locator>) -> f64 {
         for k in 0..=steps as usize {
             let t = k as f64 / steps;
             let p = (l.from.0 + t * (l.to.0 - l.from.0), l.from.1 + t * (l.to.1 - l.from.1));
-            count[usize::from(silk.find(placed(fit.at, fit.rot, fit.layer, p)).is_some())] += 1;
+            count[usize::from(silk.is_at(placed(fit.at, fit.rot, fit.layer, p)))] += 1;
         }
     }
     count[1] as f64 / (count[0] + count[1]).max(1) as f64

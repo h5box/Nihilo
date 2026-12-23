@@ -3,7 +3,7 @@
 use crate::excellon::{self, Drill, Format, Hole};
 use crate::gerber::{self, Form, Image};
 use crate::intake::{File, Kind};
-use crate::locate::Locator;
+use crate::locate::Ink;
 use crate::names::{self, Role};
 use nihilo_geom::area;
 use nihilo_ir::{Diag, Diags, Layer};
@@ -114,14 +114,14 @@ impl Layers {
     /// Pads tell which copper a mask belongs to: every opening has copper under it.
     /// Names of files, where they alone tell the side, are easily mixed up.
     pub fn unswap(&mut self, notes: &mut Diags) -> Result<(), Diags> {
-        let copper = [0, 1].map(|s| Locator::new(&self.copper[s].area()));
+        let copper = self.copper.each_ref().map(Ink::new);
         let wrong = |images: &[Option<Image>; 2]| {
             let (mut own, mut other) = (0, 0);
             for (side, image) in images.iter().enumerate() {
                 for o in image.iter().flat_map(|i| &i.objects).filter(|o| o.dark) {
                     let Some(r) = nihilo_geom::bounds(&o.area) else { continue };
                     let at = ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0);
-                    match (copper[side].find(at).is_some(), copper[1 - side].find(at).is_some()) {
+                    match (copper[side].is_at(at), copper[1 - side].is_at(at)) {
                         (true, false) => own += 1,
                         (false, true) => other += 1,
                         _ => {}

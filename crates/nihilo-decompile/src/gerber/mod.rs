@@ -10,9 +10,9 @@ use nihilo_geom::{Point, Shape, TOLERANCE_MM, subtract, union};
 use nihilo_ir::Polygon;
 use std::collections::BTreeMap;
 
-/// Corners of all areas of a layer. The busiest layers of real boards have some
-/// hundred thousand.
-const MAX_POINTS: usize = 4_000_000;
+/// Corners of all areas of a layer. The busiest copper of real boards has some hundred
+/// thousand, the busiest drawing we know 1.7 million.
+const MAX_POINTS: usize = 2_500_000;
 const MAX_APERTURES: usize = 20_000;
 
 /// One layer as its file draws it.
@@ -816,7 +816,7 @@ impl Image {
         // small even if polarity changes ten thousand times.
         let mut runs: Vec<(Vec<Polygon>, Vec<Polygon>)> = Vec::new();
         for run in self.objects.chunk_by(|a, b| a.dark == b.dark) {
-            let area = union(&run.iter().flat_map(|o| o.area.iter().cloned()).collect::<Vec<_>>(), &[]);
+            let area = joined(run);
             runs.push(if run[0].dark { (Vec::new(), area) } else { (area, Vec::new()) });
         }
         while runs.len() > 1 {
@@ -828,6 +828,27 @@ impl Image {
         }
         runs.pop().map(|(_, dark)| dark).unwrap_or_default()
     }
+}
+
+/// The area of some objects together. Old programs fill areas with thousands of lines
+/// that cover each other: of a few neighbours little is left to be joined with the
+/// others.
+fn joined(run: &[Object]) -> Vec<Polygon> {
+    const AT_ONCE: usize = 3000;
+    let area = |o: &[Object]| union(&o.iter().flat_map(|o| o.area.iter().cloned()).collect::<Vec<_>>(), &[]);
+    let mut parts: Vec<Vec<Polygon>> = run.chunks(AT_ONCE).map(area).collect();
+    while parts.len() > 1 {
+        parts = parts.chunks(8).map(|p| union(&p.concat(), &[])).collect();
+        // A corner that is rounded to the grid leaves a crack beside a side that has none.
+        parts.iter_mut().flatten().for_each(|p| p.holes.retain(|h| !is_crack(h)));
+    }
+    parts.pop().unwrap_or_default()
+}
+
+/// Whether a ring encloses nothing that is wider than some steps of the grid.
+fn is_crack(ring: &[Point]) -> bool {
+    let around: f64 = ring.iter().zip(ring.iter().cycle().skip(1)).map(|(a, b)| distance(*a, *b)).sum();
+    crate::geometry::signed_area(ring).abs() < 1e-5 * around
 }
 
 /// Letters with the number behind each.

@@ -225,21 +225,20 @@ fn pieces(image: &Image) -> Vec<Piece> {
 
 /// Puts pieces together that touch, wherever they stand in the file.
 fn whole(pieces: &[Piece]) -> Vec<Piece> {
-    let mut grid = Grid::new(2.0);
-    for p in pieces {
-        grid.insert(bounds(&p.lines));
-    }
-    let letter = |p: &Piece| small(p) && p.lines.len() <= STROKES;
+    let mut grid = Grid::new(0.5);
+    let mut before: Vec<usize> = Vec::new();
     let mut joined = Joined::new(pieces.len());
-    for (i, p) in pieces.iter().enumerate().filter(|(_, p)| letter(p)) {
-        let reach = 0.3 * p.width;
-        for j in grid.near(&bounds(&p.lines).grown(reach)).into_iter().filter(|j| *j < i) {
+    for (i, p) in pieces.iter().enumerate().filter(|(_, p)| small(p) && p.lines.len() <= STROKES) {
+        let (place, reach) = (bounds(&p.lines), 0.3 * p.width);
+        for j in grid.near(&place.grown(reach)).into_iter().map(|n| before[n]) {
             let q = &pieces[j];
             let meets = || p.lines.iter().any(|a| q.lines.iter().any(|b| segments(a.0, a.1, b.0, b.1) < reach));
-            if letter(q) && q.width == p.width && joined.root(i) != joined.root(j) && meets() {
+            if q.width == p.width && joined.root(i) != joined.root(j) && meets() {
                 joined.join(i, j);
             }
         }
+        grid.insert(place);
+        before.push(i);
     }
     let mut out: BTreeMap<usize, Piece> = BTreeMap::new();
     for (i, p) in pieces.iter().enumerate() {
