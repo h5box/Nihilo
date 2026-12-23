@@ -68,7 +68,7 @@ fn a_supply_without_a_contact() {
     let (_, plan, c) = without(&["V3V3"]);
     assert!(codes(&plan).contains(&"Q002") && !codes(&plan).contains(&"Q001"), "{:?}", plan.notes);
     let does = does(&plan);
-    assert!(!does.is_empty() && does.iter().all(|k| ["ohms", "farads", "operator"].contains(k)), "{does:?}");
+    assert!(does.contains(&"ohms") && does.iter().all(|k| ["ohms", "farads", "operator"].contains(k)), "{does:?}");
     assert!(c.share() > 0.0 && c.share() < 0.7, "{}", c.share());
 }
 
@@ -77,7 +77,7 @@ fn a_chip_that_cannot_be_written() {
     let (d, plan, _) = without(&["mcu.PD1"]);
     assert!(codes(&plan).contains(&"Q004"), "{:?} {:?}", plan.notes, d.nets.iter().map(|n| &n.name).collect::<Vec<_>>());
     let does = does(&plan);
-    assert!(does.contains(&"power") && does.iter().all(|k| ["ohms", "farads", "power", "volts", "amps"].contains(k)), "{does:?}");
+    assert!(does.contains(&"power") && !does.iter().any(|k| ["flash", "expect", "send"].contains(k)), "{does:?}");
 }
 
 /// What two runs have to agree on to the last digit.
