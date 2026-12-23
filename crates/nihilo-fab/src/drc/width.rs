@@ -264,14 +264,10 @@ pub fn cuts(p: &Polygon, limit: f64) -> Vec<Neck> {
     out
 }
 
-/// Whether a hole in the copper is so small that nothing depends on what is beside it:
-/// narrower than a track, and not more than five tracks are wide around.
+/// Whether a hole in the copper is nowhere wider than a track, so that nothing depends on
+/// what is beside it.
 fn is_pinhole(ring: &[Point], limit: f64) -> bool {
-    let sides = || (0..ring.len()).map(|i| (ring[i], ring[(i + 1) % ring.len()]));
-    let rim: f64 = sides().map(|(a, b)| dist(a, b)).sum();
-    let twice: f64 = sides().map(|(a, b)| a.0 * b.1 - a.1 * b.0).sum();
-    // Four times the area over the rim is the width of a circle and of a square.
-    rim < 5.0 * limit && 2.0 * twice.abs() < limit * rim
+    ring.iter().enumerate().all(|(i, a)| ring[i + 1..].iter().all(|b| dist(*a, *b) <= limit))
 }
 
 impl Side {
