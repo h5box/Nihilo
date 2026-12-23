@@ -1,6 +1,7 @@
 #include "calls.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 const char *firmware[4], *package;
@@ -95,6 +96,32 @@ int pin_named(const char *name) {
     while (strcmp(pins[i].name, name))
         CHECK(++i < 18);
     return pins[i].pin;
+}
+
+/* ----------------------------------------------------------- the timers */
+
+int all_outputs(const output **list) {
+    static output all[64];
+    static int n;
+    char line[256], pin[8];
+    FILE *f = n ? NULL : fopen(package, "r");
+    while (f && fgets(line, sizeof line, f)) {
+        output o = {0};
+        if (sscanf(line, " map %7s TIM%d channel %d { remap TIM%*d %d; attr complementary %d", pin, &o.timer,
+                   &o.channel, &o.remap, &o.complementary) < 4)
+            continue;
+        o.pin = pin_named(pin);
+        CHECK(n < 64);
+        all[n++] = o;
+    }
+    if (f)
+        fclose(f);
+    *list = all;
+    return n;
+}
+
+uint32_t output_code(output o) {
+    return (uint32_t)((o.timer - 1) << 8 | o.channel << 4 | o.complementary);
 }
 
 /* --------------------------------------------------------- a serial line */

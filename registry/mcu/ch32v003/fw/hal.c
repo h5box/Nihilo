@@ -19,6 +19,8 @@
 #define SWS 0xcu
 #define SWS_PLL 8u
 #define ADCPRE_12 (5u << 13) /* 101 in bits 13 to 11 */
+#define RCC_AHBPCENR REG(0x40021014)
+#define DMA1EN (1u << 0)
 #define RCC_APB2PCENR REG(0x40021018)
 #define PORTS (1u << 0 | 1u << 2 | 1u << 4 | 1u << 5) /* AFIO, GPIOA, GPIOC, GPIOD */
 #define ADC1EN (1u << 9)
@@ -77,6 +79,10 @@ typedef struct {
 #define CEN (1u << 0)
 #define UDIS (1u << 1)
 #define ARPE (1u << 7)
+#define TIM_DMAINTENR(tim) REG16((tim) + 0x0c)
+#define UDE (1u << 8)
+#define TIM_INTFR(tim) REG16((tim) + 0x10)
+#define UIF (1u << 0)
 #define TIM_SWEVGR(tim) REG16((tim) + 0x14)
 #define UG (1u << 0)
 #define TIM_CHCTLR1(tim) REG16((tim) + 0x18)
@@ -88,6 +94,18 @@ typedef struct {
 #define TIM_CHCVR(tim, i) REG((tim) + 0x34 + 4 * (i))
 #define TIM_BDTR(tim) REG16((tim) + 0x44)
 #define MOE (1u << 15)
+
+#define DMA_CHANNEL(n) (0x40020008 + 20 * ((n) - 1))
+#define DMA_CFGR(channel) REG((channel) + 0x00)
+#define DMA_EN (1u << 0)
+#define FROM_MEMORY (1u << 4)
+#define CIRC (1u << 5)
+#define MINC (1u << 7)
+#define BYTES_TO_HALF_WORDS (0u << 10 | 1u << 8) /* MSIZE and PSIZE */
+#define VERY_HIGH (3u << 12)
+#define DMA_CNTR(channel) REG((channel) + 0x04)
+#define DMA_PADDR(channel) REG((channel) + 0x08)
+#define DMA_MADDR(channel) REG((channel) + 0x0c)
 
 #define ADC_STATR REG(0x40012400)
 #define EOC (1u << 1)
@@ -487,6 +505,22 @@ int hal_i2c_read(hal_i2c bus, uint8_t address, uint8_t *data, size_t n) {
     return i2c_end(bus, e);
 }
 
+int hal_i2c_write_read(hal_i2c bus, uint8_t address, const uint8_t *out, size_t n, uint8_t *in, size_t m) {
+    int e = i2c_start(bus, address << 1);
+    while (!e && n--)
+        e = i2c_put(bus, *out++);
+    if (!e) {
+        /* This chip has let go of SDA for the last acknowledge. When SCL is up as well another
+         * START can follow. */
+        pause(STK_CNT, SDA_HOLD + i2c.low);
+        hal_pin_write(bus.scl, true);
+        e = scl_rises(bus);
+        if (!e && !hal_pin_read(bus.sda))
+            e = HAL_EBUS;
+    }
+    return e ? i2c_end(bus, e) : hal_i2c_read(bus, address, in, m);
+}
+
 /* ------------------------------------------------------------- serial port */
 
 static volatile struct {
@@ -572,6 +606,9 @@ static bool is_started(uint32_t tim) {
     return tim == TIM1 ? RCC_APB2PCENR & TIM1EN : RCC_APB1PCENR & TIM2EN;
 }
 
+/* CCxE or CCxNE. A complementary output alone is not inverted, RM figure 10-3. */
+#define OUTPUT_ON(out) (1u << (4 * (out).channel - ((out).complementary ? 2 : 4)))
+
 static void set_period(uint32_t tim, uint32_t hertz) {
     uint32_t cycles = (HERTZ + hertz / 2) / hertz;
     if (cycles < 2)
@@ -597,11 +634,223 @@ void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t duty_permille) {
     for (int i = 0; i < 4; i++)
         TIM_CHCVR(tim, i) = (duty[i] * steps + 500) / 1000;
     TIM_CTLR1(tim) = ARPE | CEN;
-    /* CCxE or CCxNE. A complementary output alone is not inverted, RM figure 10-3. */
-    TIM_CCER(tim) |= 1u << (4 * out.channel - (out.complementary ? 2 : 4));
+    TIM_CCER(tim) |= OUTPUT_ON(out);
     configure(out.pin, PERIPHERAL);
     if (starts)
         TIM_SWEVGR(tim) = UG; /* there is no running period to wait for */
+}
+
+/* ------------------------------------------------------------------- pulses */
+
+/* The DMA gives a timer in PWM mode a new compare value in every period, as in WCH's example
+ * TIM_DMA. When a period ends the timer takes over the length of the next pulse and asks for
+ * the one after it, so there is a whole period to fetch that. The lengths come from a ring
+ * that the core fills up while it is sent. If the core is late old lengths are sent again; it
+ * can tell by the time. */
+#define RING 64
+
+/* Everything about one call. Lengths are in steps of the timer. */
+typedef struct {
+    uint8_t (*next)(void *state);
+    void *state;
+    uint32_t at;  /* the number of the length that goes into the ring next */
+    uint32_t end; /* and of the first after the data */
+    uint32_t tim, dma;
+    uint32_t eight; /* cycles for the pulses of a byte */
+    uint32_t due;   /* when the DMA may come to where the next byte goes */
+    uint16_t values[6];
+    uint32_t zeros, differ; /* four times the length of a zero, and where a one is different */
+    volatile uint32_t ring[RING / 4];
+} train;
+
+/* The number of cycles nearest to a time, 2 * n / 125. That is where (2 * n + 3 * q) / 128
+ * comes to rest from above, after a few passes; the division of builtins.c takes 32. */
+__attribute__((noinline)) static uint32_t cycles_in(uint32_t ns) {
+    _Static_assert(HERTZ == 48000000, "6 cycles in 125 ns");
+    uint32_t n = 3 * ns + 31, q = n >> 5, last;
+    do {
+        last = q;
+        q = (2 * n + 3 * q) >> 7;
+    } while (q != last);
+    return q;
+}
+
+/* The same in steps of 2^shift cycles. */
+static uint32_t steps_in(uint32_t cycles, uint32_t shift) {
+    return (cycles + (1u << shift >> 1)) >> shift;
+}
+
+static uint32_t four_times(uint32_t byte) {
+    byte |= byte << 8;
+    return byte | byte << 16;
+}
+
+/* Whether there can be such a pulse: nothing, or at least half a cycle. */
+static bool can_be(uint32_t ns, uint32_t period_ns) {
+    return !ns || (ns > 10 && ns <= period_ns);
+}
+
+/* Finds the steps, for times in ns. Not inlined: what it needs for that must not stay on the
+ * stack. */
+__attribute__((noinline)) static bool plan(train *t, uint32_t zero, uint32_t one, uint32_t period) {
+    if (period < 800 || period > 100000000 || !can_be(zero, period) || !can_be(one, period))
+        return false;
+    zero = cycles_in(zero);
+    one = cycles_in(one);
+    period = cycles_in(period);
+    uint32_t shift = 0;
+    while (steps_in(zero, shift) > 255 || steps_in(one, shift) > 255 || steps_in(period, shift) > 65536)
+        shift++;
+    if ((zero && !steps_in(zero, shift)) || (one && !steps_in(one, shift)))
+        return false;
+    zero = steps_in(zero, shift);
+    one = steps_in(one, shift);
+    period = steps_in(period, shift);
+    t->zeros = four_times(zero);
+    t->differ = four_times(zero ^ one);
+    t->eight = period << shift << 3;
+    t->values[0] = (uint16_t)((1u << shift) - 1);
+    t->values[1] = (uint16_t)(period - 1);
+    t->values[2] = t->values[3] = t->values[4] = t->values[5] = 0;
+    return true;
+}
+
+/* Prescaler, period and the four compare values of a timer change places with these. The
+ * timer goes by them after the running period, whose end sets UIF. */
+static void change(uint32_t tim, uint16_t values[6]) {
+    static const uint8_t registers[] = {0x28, 0x2c, 0x34, 0x38, 0x3c, 0x40};
+    TIM_CTLR1(tim) |= UDIS;
+    TIM_INTFR(tim) = 0; /* now, or a period that ends right after this would not be noticed */
+    for (int i = 0; i < 6; i++) {
+        volatile uint16_t *reg = &REG16(tim + registers[i]);
+        uint16_t old = *reg;
+        *reg = values[i];
+        values[i] = old;
+    }
+    if (!(TIM_CTLR1(tim) & CEN)) { /* there is none */
+        TIM_CTLR1(tim) = ARPE | CEN;
+        TIM_SWEVGR(tim) = UG;
+    }
+    TIM_CTLR1(tim) = ARPE | CEN;
+}
+
+/* Waits until a period has ended since UIF was cleared; it is a second long at the most.
+ * Outputs may be resting for that, so the core does not sleep where a millisecond counts. */
+static void period_ends(uint32_t tim) {
+    for (uint32_t start = STK_CNT; !(TIM_INTFR(tim) & UIF);) {
+        uint32_t waited = STK_CNT - start;
+        if (waited > HERTZ + HERTZ / 8)
+            break;
+        if (waited > 2 * PER_MS)
+            hal_idle();
+    }
+}
+
+/* The lengths for the lowest four bits, the highest of them in the first byte. */
+static uint32_t lengths(const train *t, uint32_t bits) {
+    uint32_t ones = (bits >> 3 | bits << 6 | bits << 15 | bits << 24) & 0x01010101;
+    return t->zeros ^ (((ones << 8) - ones) & t->differ);
+}
+
+/* Puts the next bytes into the ring, and periods without a pulse if there are none left.
+ * Returns false if the DMA may have come first. */
+static bool fill(train *t, uint32_t bytes) {
+    for (; bytes; bytes--) {
+        volatile uint32_t *to = t->ring + t->at / 4 % (RING / 4);
+        uint32_t first = 0, second = 0;
+        if (t->at < t->end) {
+            uint32_t byte = t->next(t->state);
+            first = lengths(t, byte >> 4);
+            second = lengths(t, byte);
+        }
+        to[0] = first;
+        to[1] = second;
+        t->at += 8;
+        if ((int32_t)(STK_CNT - t->due) >= 0)
+            return false;
+        t->due += t->eight;
+    }
+    return true;
+}
+
+/* How many lengths the DMA has fetched from number `at` on, one round later included. */
+static uint32_t fetched(const train *t, uint32_t at) {
+    return (RING - DMA_CNTR(t->dma) - at) % RING;
+}
+
+/* Lets the DMA get on. Returns false if it must have done so by now. */
+static bool wait(const train *t) {
+    int32_t left = (int32_t)(t->due - STK_CNT);
+    if (left > 2 * PER_MS) /* it sleeps for a millisecond at a time */
+        hal_idle();
+    return left > 0;
+}
+
+/* Sends what is in the ring and all the rest, and a ring full of nothing after it. */
+static int send(train *t) {
+    bool in_time = true;
+    uint32_t old = irq_off(); /* or it might start long after the time has been taken */
+    /* A period less than the ring is long: it is not documented whether the DMA fetches the
+     * first length at the end of the running period, or at once because UIF is set. */
+    t->due = STK_CNT + RING / 8 * t->eight - t->eight / 8;
+    TIM_DMAINTENR(t->tim) = UDE;
+    irq_restore(old);
+    while (in_time && t->at < t->end + RING) {
+        uint32_t bytes = fetched(t, t->at) / 8;
+        in_time = bytes ? fill(t, bytes) : wait(t);
+    }
+    /* From when a length is fetched until its period is over two others are fetched. */
+    while (fetched(t, t->end) < 2 && wait(t)) {
+    }
+    TIM_DMAINTENR(t->tim) = 0;
+    TIM_INTFR(t->tim) = 0;
+    period_ends(t->tim); /* by then the DMA has answered the last request */
+    return in_time ? HAL_OK : HAL_ELATE;
+}
+
+int hal_pulses_from(hal_pwm out, uint8_t (*next)(void *state), void *state, size_t n, uint32_t zero_ns, uint32_t one_ns,
+                    uint32_t period_ns) {
+    train t;
+    if (n >> 28 || !plan(&t, zero_ns, one_ns, period_ns))
+        return HAL_ERANGE;
+    t.next = next, t.state = state, t.at = 0, t.end = 8 * n;
+    t.tim = out.timer == HAL_TIM1 ? TIM1 : TIM2;
+    t.dma = out.timer == HAL_TIM1 ? DMA_CHANNEL(5) : DMA_CHANNEL(2); /* RM table 8-2 */
+    if (!is_started(t.tim))
+        start_timer(t.tim);
+    TIM_CCER(t.tim) |= OUTPUT_ON(out);
+    configure(out.pin, PERIPHERAL);
+    if (!n)
+        return HAL_OK;
+    t.due = STK_CNT + HERTZ; /* nobody fetches anything yet, but next() should not take for ever */
+    if (!fill(&t, RING / 8))
+        return HAL_ELATE;
+    uint32_t clocks = RCC_AHBPCENR;
+    RCC_AHBPCENR = clocks | DMA1EN;
+    DMA_CNTR(t.dma) = RING;
+    DMA_PADDR(t.dma) = (uint32_t)&TIM_CHCVR(t.tim, out.channel - 1);
+    DMA_MADDR(t.dma) = (uint32_t)t.ring;
+    DMA_CFGR(t.dma) = DMA_EN | FROM_MEMORY | CIRC | MINC | BYTES_TO_HALF_WORDS | VERY_HIGH;
+    change(t.tim, t.values);
+    period_ends(t.tim);
+    int e = send(&t);
+    DMA_CFGR(t.dma) = 0;
+    RCC_AHBPCENR = clocks;
+    /* If no output is on nobody needs the old period, and the next call would wait for its end. */
+    if (!(t.values[2] | t.values[3] | t.values[4] | t.values[5]))
+        t.values[0] = TIM_PSC(t.tim), t.values[1] = TIM_ATRLR(t.tim);
+    change(t.tim, t.values);
+    period_ends(t.tim);
+    return e;
+}
+
+static uint8_t next_of(void *data) {
+    const uint8_t **at = data;
+    return *(*at)++;
+}
+
+int hal_pulses(hal_pwm out, const uint8_t *data, size_t n, uint32_t zero_ns, uint32_t one_ns, uint32_t period_ns) {
+    return hal_pulses_from(out, next_of, &data, n, zero_ns, one_ns, period_ns);
 }
 
 /* ---------------------------------------------------------------- converter */

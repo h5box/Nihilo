@@ -7,15 +7,10 @@
 
 #define HERTZ 48e6
 
-typedef struct output {
-    int pin, timer, channel, complementary;
-} output;
-
-static const output buzz = {PIN_PD2, 1, 1, 0}, other = {PIN_PC3, 1, 3, 0}, slow = {PIN_PD4, 2, 1, 0};
+static const output buzz = {PIN_PD2, 1, 1, 0, 0}, other = {PIN_PC3, 1, 3, 0, 0}, slow = {PIN_PD4, 2, 1, 0, 0};
 
 static void order_pwm(output o, uint32_t hertz, uint32_t permille) {
-    order(CALL_PWM_SET, pin_code(o.pin), (uint32_t)((o.timer - 1) << 8 | o.channel << 4 | o.complementary), hertz,
-          permille);
+    order(CALL_PWM_SET, pin_code(o.pin), output_code(o), hertz, permille);
 }
 static void pwm(output o, uint32_t hertz, uint32_t permille) {
     order_pwm(o, hertz, permille);
@@ -49,31 +44,21 @@ static void shows(int pin, uint32_t hertz, uint32_t permille) {
 /* Each line of package.nhl gives a signal on its pin, high for the duty, and on no other. The
  * model has the remapping from RM tables 7-8 and 7-9. */
 TEST(every_output) {
-    char line[256], pin[8];
-    int lines = 0;
-    FILE *f = fopen(package, "r");
-    CHECK(f);
-    while (fgets(line, sizeof line, f)) {
-        output o = {0};
-        int remap, n = sscanf(line, " map %7s TIM%d channel %d { remap TIM%*d %d; attr complementary %d", pin, &o.timer,
-                              &o.channel, &remap, &o.complementary);
-        if (n < 4)
-            continue;
-        o.pin = pin_named(pin);
-        board_on(firmware[remap]);
+    const output *list;
+    int n = all_outputs(&list);
+    CHECK(n == 39);
+    for (const output *o = list; o < list + n; o++) {
+        board_on(firmware[o->remap]);
         nh_time from = bench_now(b);
-        pwm(o, 1000, 250);
-        shows(o.pin, 1000, 250);
+        pwm(*o, 1000, 250);
+        shows(o->pin, 1000, 250);
         for (int i = 0; i < 20; i++)
-            CHECK(i == o.pin || edges_of(i, from, NH_NEVER) == 0);
-        pwm(o, 1000, 0); /* the inactive level, also of a complementary output */
+            CHECK(i == o->pin || edges_of(i, from, NH_NEVER) == 0);
+        pwm(*o, 1000, 0); /* the inactive level, also of a complementary output */
         run_for(2 * NH_MS);
-        CHECK(bench_drives(b, o.pin) == NH_LOW);
+        CHECK(bench_drives(b, o->pin) == NH_LOW);
         rig_end();
-        lines++;
     }
-    fclose(f);
-    CHECK(lines == 39);
 }
 
 TEST(range) {

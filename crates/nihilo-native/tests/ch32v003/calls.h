@@ -32,6 +32,15 @@ uint32_t pin_code(int pin);
 /* The number of nihilo_native::names for the name of a pin. */
 int pin_named(const char *name);
 
+/* An output of a timer, and the remapping it needs. */
+typedef struct output {
+    int pin, timer, channel, complementary, remap;
+} output;
+/* All those of package.nhl. Returns how many there are. */
+int all_outputs(const output **list);
+/* The second argument of the calls that take an output. */
+uint32_t output_code(output o);
+
 /* The other end of a serial line, 8N1; `bit` is the length of a bit in ps. line_sends() returns
  * at once and sends the bytes one after the other from now on. */
 void line_sends(int pin, double bit, const void *bytes, int n);
