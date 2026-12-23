@@ -2702,9 +2702,11 @@ static void accept(nh_circuit *c, int k) {
         s->still &= fabs(y[p] - x[p]) * coil_ohms(c, p) < NH_STILL;
     shift(unknown + d->rails, x3_of(c) + d->at, x2_of(c) + d->at, x1_of(c) + d->at, x_of(c) + d->at, y + d->at);
     for (int i = d->stores; i < d->stores + d->store_count; i++) {
-        /* What a spark has disconnected keeps its charge. */
-        if (c->injections && card_of(c)[nh_design.element[nh_design.store[i]].card] == 0)
+        /* What a spark has disconnected keeps its charge and takes none. */
+        if (c->injections && card_of(c)[nh_design.element[nh_design.store[i]].card] == 0) {
+            took_of(c)[i] = 0;
             continue;
+        }
         inner_of(c)[i] = inner_next_of(c)[i];
         took_of(c)[i] = took_next_of(c)[i];
     }
