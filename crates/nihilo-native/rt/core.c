@@ -221,8 +221,8 @@ static nh_due earliest(nh_device *d) {
         d->due[NH_CIRCUIT] = nh_circuit_next(c);
         d->stale = false;
         const char *error = nh_circuit_error(c);
-        if (error) {
-            unsolved = !nh_trouble();
+        if (error && !nh_trouble()) {
+            unsolved = true;
             nh_give_up("%s", error);
         }
     }
@@ -255,7 +255,7 @@ static void look(nh_device *d, int part, nh_frame *out) {
     m->frame(nh_part_at(d, part), nh_state_at(d, part), out);
     looking = false;
     if ((size_t)out->width * out->height * (out->rgb ? 3 : 1) > NH_FRAME_BYTES) {
-        nh_die("%s: a picture of %d x %d pixels is too large", nh_parts[part].path, out->width, out->height);
+        nh_die("`%s`: a picture of %d x %d pixels is too large", nh_parts[part].path, out->width, out->height);
     }
 }
 
@@ -347,7 +347,7 @@ static void wake(nh_device *d) {
     }
     nh_saw_it(d, NH_WAKE, NH_SAW_WAKE, part, 0);
     if (!nh_parts[part].model->wake) {
-        nh_die("%s: asks to be woken, but has no wake()", nh_parts[part].path);
+        nh_die("`%s`: asks to be woken, but has no wake()", nh_parts[part].path);
     }
     nh_enter(part, "wake()");
     nh_parts[part].model->wake(nh_part_at(d, part), nh_state_at(d, part));
@@ -562,7 +562,7 @@ void nh_start(nh_device *d, const nh_setup *s) {
 
 static nh_device *acting(const nh_part *p, const char *service) {
     if (looking) {
-        nh_die("%s: frame() only looks; it must not call %s()", nh_parts[p->index].path, service);
+        nh_die("`%s`: frame() only looks; it must not call %s()", nh_parts[p->index].path, service);
     }
     return device_of(p);
 }
@@ -570,7 +570,7 @@ static nh_device *acting(const nh_part *p, const char *service) {
 /* Number of one of the part's own things among those of all parts. */
 static int numbered(const nh_part *p, const char *service, int index, int first, int count) {
     if (index < 0 || index >= count) {
-        nh_die("%s: %s() for number %d of %d", nh_parts[p->index].path, service, index, count);
+        nh_die("`%s`: %s() for number %d of %d", nh_parts[p->index].path, service, index, count);
     }
     return first + index;
 }
@@ -582,7 +582,7 @@ static int pin_number(const nh_part *p, const char *service, int pin) {
 
 static double finite(const nh_part *p, const char *service, double value) {
     if (!isfinite(value)) {
-        nh_die("%s: %s() with a value that is not a number", nh_parts[p->index].path, service);
+        nh_die("`%s`: %s() with a value that is not a number", nh_parts[p->index].path, service);
     }
     return value;
 }
@@ -659,7 +659,7 @@ void nh_tune(nh_part *p, int param, double value) {
 bool nh_level(nh_part *p, int pin) {
     int n = pin_number(p, "nh_level", pin);
     if (!nh_pins[n].input) {
-        nh_die("%s: nh_level() for pin %d, which has no input", nh_parts[p->index].path, pin);
+        nh_die("`%s`: nh_level() for pin %d, which has no input", nh_parts[p->index].path, pin);
     }
     return p->on && nh_circuit_level(nh_circuit_at(device_of(p)), n);
 }

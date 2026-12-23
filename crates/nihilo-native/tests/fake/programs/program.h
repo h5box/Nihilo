@@ -122,10 +122,10 @@ static const bool *leaders(const instruction *code, size_t count) {
 
 /* RAM, or the image for a load; NULL: the outside of the core. */
 static uint8_t *memory_at(uint8_t *ram, const uint8_t *flash, uint32_t address, const instruction *o) {
-    if (address - CHIP_RAM_BASE <= CHIP_RAM - o->bytes) {
+    if (address - CHIP_RAM_BASE <= (uint32_t)CHIP_RAM - o->bytes) {
         return ram + (address - CHIP_RAM_BASE);
     }
-    if (o->op == OP_LOAD && address <= CHIP_FLASH - o->bytes) {
+    if (o->op == OP_LOAD && address <= (uint32_t)CHIP_FLASH - o->bytes) {
         return (uint8_t *)(uintptr_t)flash + address;
     }
     return NULL;

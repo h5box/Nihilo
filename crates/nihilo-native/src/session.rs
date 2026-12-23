@@ -9,8 +9,8 @@ mod wire;
 use crate::board;
 use crate::build::Image;
 use crate::number::{Numbers, all_values};
-use link::{Answer, Link, Request};
-use nihilo_ir::{Action, Design, Diag, Fidelity, NetId, NodeReport, PartId, Scenario, SimReport, format_si};
+use link::{Link, Request};
+use nihilo_ir::{Action, Design, Diag, Fidelity, NetId, NodeReport, PartId, Scenario, SimReport, Unit, format_si};
 use report::Layout;
 pub use report::Seen;
 pub use snapshot::Snapshot;
@@ -81,6 +81,8 @@ impl Default for Tweaks {
 
 /// Longest run, in seconds: the clock of the runtime ends after 213 days.
 const LONGEST: f64 = 1e7;
+/// Hertz. The clock of the runtime ticks every picosecond.
+const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
 const PROTOCOL: u32 = 1;
@@ -160,15 +162,24 @@ impl Known {
         self.talks(part, &self.displays, "display")
     }
 
-    fn param(&self, part: PartId, element: &str, param: &str) -> Result<usize, Diag> {
+    /// Number of an element's parameter that can take this value.
+    fn param(&self, part: PartId, element: &str, param: &str, value: f64) -> Result<usize, Diag> {
         let p = &self.design.parts[self.part(part)?];
-        let name = format!("{}.{element}.{param}", p.path);
-        let bound = p.elements.iter().find(|e| e.name == element).and_then(|e| e.bind.get(param));
-        if let Some(stimulus) = bound {
-            return Err(wrong(format!("`{name}` follows the stimulus `{stimulus}`")).about(&p.path));
-        }
+        let name = format!("`{}.{element}.{param}`", p.path);
         let number = self.numbers.param(&self.design, part, element, param);
-        number.ok_or_else(|| wrong(format!("there is no `{name}`")).about(&p.path))
+        let element = p.elements.iter().find(|e| e.name == element);
+        let (Some(number), Some(e)) = (number, element) else {
+            return Err(wrong(format!("there is no {name}")).about(&p.path));
+        };
+        if let Some(stimulus) = e.bind.get(param) {
+            return Err(wrong(format!("{name} follows the stimulus `{stimulus}`")).about(&p.path));
+        }
+        let unit = e.kind.param_unit(param);
+        if value < 0.0 && matches!(unit, Unit::Ohm | Unit::Farad | Unit::Henry) {
+            return Err(wrong(format!("{name} cannot be {}", format_si(value, unit))).about(&p.path));
+        }
+        finite(&name, value)?;
+        Ok(number)
     }
 }
 
@@ -218,9 +229,16 @@ impl Session {
         if let Some(part) = o.chain {
             known.terminal(part)?;
         }
-        let answer = link.ask(Request::Start, &first_request(d, o, tweaks).0)?;
         let image = image.hash.clone();
-        Ok(Session { link, known, image, fidelity: o.fidelity, chain: o.chain, now: answer.now, story: None, spent: Duration::ZERO })
+        let mut s = Session { link, known, image, fidelity: o.fidelity, chain: o.chain, now: 0, story: None, spent: Duration::ZERO };
+        s.tell(Request::Start, &first_request(d, o, tweaks))?;
+        Ok(s)
+    }
+
+    /// Number of the process, for a debugger and for tests that kill it.
+    #[doc(hidden)]
+    pub fn process(&self) -> u32 {
+        self.link.process()
     }
 
     pub fn now(&self) -> f64 {
@@ -232,9 +250,9 @@ impl Session {
         let start = Instant::now();
         let mut w = Writer::default();
         w.u64(until);
-        let answer = self.ask(Request::Run, &w);
+        let done = self.move_to(until, Request::Run, &w.0);
         self.spent += start.elapsed();
-        answer.map(|_| ())
+        done
     }
 
     /// Sums of seconds may miss a moment by the last bit of the number, so the
@@ -272,7 +290,7 @@ impl Session {
         let request = self.known.scenario(sc, &o.waves, look_every)?;
         let origin = self.now;
         let end = origin + picoseconds(sc.duration).unwrap_or(0);
-        self.ask(Request::Begin, &request)?;
+        self.tell(Request::Begin, &request)?;
         self.story = Some(Arc::new(Story { scenario: sc.clone(), origin, end }));
         self.spent = Duration::ZERO;
         Ok(())
@@ -282,7 +300,7 @@ impl Session {
     pub fn finish(&mut self) -> Result<SimReport, Diag> {
         let story = self.story.clone().ok_or_else(|| wrong("no scenario has begun"))?;
         let answer = self.ask(Request::Finish, &Writer::default())?;
-        let mut r = Reader(&answer.body);
+        let mut r = Reader(&answer);
         let Some((checks, nodes)) = self.read_checks(&mut r, &story).and_then(|c| Some((c, self.read_nodes(r)?))) else {
             return Err(self.link.distrust());
         };
@@ -334,8 +352,7 @@ impl Session {
         self.act(node, &Action::Send { part, bytes: bytes.into() })
     }
     pub fn param(&mut self, node: Option<usize>, part: PartId, element: &str, param: &str, value: f64) -> Result<(), Diag> {
-        let index = self.known.param(part, element, param)?;
-        finite(&format!("`{element}.{param}`"), value)?;
+        let index = self.known.param(part, element, param, value)?;
         self.step(node, &Step { act: PARAM, index, value, span: 0, bytes: &[] })
     }
 
@@ -348,7 +365,7 @@ impl Session {
         let mut w = Writer::default();
         w.index(self.known.node(node)?);
         step.write(&mut w);
-        self.ask(Request::Act, &w).map(|_| ())
+        self.tell(Request::Act, &w)
     }
 
     /// Touches a net with something from outside: a probe, a short, a spark. Not
@@ -366,14 +383,19 @@ impl Session {
             Injection::Sine { offset, amplitude, hertz, ohms } => (2, offset, amplitude, hertz, 0.0, ohms),
             Injection::Discharge { volts, farads, ohms } => (3, volts, 0.0, 0.0, farads, ohms),
         };
-        if (kind == 2 && hertz <= 0.0) || (kind == 3 && farads <= 0.0) || ohms < 0.0 {
+        let impossible = match kind {
+            2 => hertz <= 0.0 || hertz > FASTEST,
+            3 => farads <= 0.0,
+            _ => false,
+        };
+        if impossible || ohms < 0.0 {
             return Err(wrong(format!("{what:?} makes no sense")));
         }
         w.u8(kind);
         for v in [volts, amplitude, hertz, farads, ohms] {
             w.f64(finite("an injection", v)?);
         }
-        self.ask(Request::Inject, &w).map(|_| ())
+        self.tell(Request::Inject, &w)
     }
 
     pub fn volts(&mut self, node: usize, net: NetId) -> Result<f64, Diag> {
@@ -381,7 +403,8 @@ impl Session {
         w.index(self.known.node(Some(node))?);
         w.u32(self.known.net(net)?);
         let answer = self.ask(Request::Volts, &w)?;
-        Reader(&answer.body).f64().ok_or_else(|| self.link.distrust())
+        let volts = <[u8; 8]>::try_from(answer).map_err(|_| self.link.distrust())?;
+        Ok(f64::from_ne_bytes(volts))
     }
 
     /// Keeps the core from starting, as on a chip nobody has programmed yet. When
@@ -393,13 +416,13 @@ impl Session {
         let mut w = Writer::default();
         w.index(self.known.node(node)?);
         w.u8(hold as u8);
-        self.ask(Request::Hold, &w).map(|_| ())
+        self.tell(Request::Hold, &w)
     }
 
     /// Everything, including what `report` and `finish` return, parameters,
     /// stimuli, injections, steps to come and open windows.
     pub fn snapshot(&mut self) -> Result<Snapshot, Diag> {
-        let answer = self.ask(Request::Snapshot, &Writer::default())?;
+        let bytes = Arc::new(self.ask(Request::Snapshot, &Writer::default())?);
         Ok(Snapshot {
             image: self.image.clone(),
             nodes: self.known.nodes,
@@ -408,7 +431,7 @@ impl Session {
             now: self.now,
             story: self.story.clone(),
             spent: self.spent,
-            bytes: Arc::new(answer.body),
+            bytes,
         })
     }
 
@@ -416,7 +439,7 @@ impl Session {
         if s.image != self.image || s.nodes != self.known.nodes {
             return Err(wrong("the snapshot is from another image or number of devices"));
         }
-        self.request(Request::Restore, &s.bytes)?;
+        self.move_to(s.now, Request::Restore, &s.bytes)?;
         (self.fidelity, self.chain, self.story, self.spent) = (s.fidelity, s.chain, s.story.clone(), s.spent);
         Ok(())
     }
@@ -435,21 +458,32 @@ impl Session {
 
     fn whole_report(&mut self) -> Result<Vec<(NodeReport, Vec<Seen>)>, Diag> {
         let answer = self.ask(Request::Report, &Writer::default())?;
-        self.read_nodes(Reader(&answer.body)).ok_or_else(|| self.link.distrust())
+        self.read_nodes(Reader(&answer)).ok_or_else(|| self.link.distrust())
     }
 
     pub fn reset_stats(&mut self) -> Result<(), Diag> {
-        self.ask(Request::Forget, &Writer::default()).map(|_| ())
+        self.tell(Request::Forget, &Writer::default())
     }
 
-    fn ask(&mut self, what: Request, payload: &Writer) -> Result<Answer, Diag> {
-        self.request(what, &payload.0)
+    /// Time stands still while the runtime answers.
+    fn ask(&mut self, what: Request, payload: &Writer) -> Result<Vec<u8>, Diag> {
+        let answer = self.link.ask(what, &payload.0)?;
+        if answer.now == self.now { Ok(answer.body) } else { Err(self.link.distrust()) }
     }
 
-    fn request(&mut self, what: Request, payload: &[u8]) -> Result<Answer, Diag> {
+    /// A request that has nothing to answer.
+    fn tell(&mut self, what: Request, payload: &Writer) -> Result<(), Diag> {
+        self.move_to(self.now, what, &payload.0)
+    }
+
+    /// One after which it is another time.
+    fn move_to(&mut self, now: u64, what: Request, payload: &[u8]) -> Result<(), Diag> {
         let answer = self.link.ask(what, payload)?;
-        self.now = answer.now;
-        Ok(answer)
+        if answer.now != now || !answer.body.is_empty() {
+            return Err(self.link.distrust());
+        }
+        self.now = now;
+        Ok(())
     }
 }
 

@@ -71,19 +71,37 @@ pub struct Code {
     pub flash_bytes: u32,
 }
 
+/// A C file and the flags it is compiled with.
+#[doc(hidden)]
+pub type Unit = (PathBuf, Vec<String>);
+
 #[doc(hidden)]
 pub fn assemble(p: &Project, d: &Design, pieces: &Pieces) -> Result<Image, Diags> {
-    let cc = Cc::new(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from))?;
+    let cc = compiler(p)?;
+    let objects: Vec<PathBuf> = cc.objects(&units(p, d, pieces, &cc)?, Key::Path)?.into_iter().map(|b| b.path).collect();
+    let exe = cc.link(&objects, &["-O2", "-fuse-ld=lld", "-lm"], "exe")?;
+    let hash = exe.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+    Ok(Image { exe, hash })
+}
+
+#[doc(hidden)]
+pub fn compiler(p: &Project) -> Result<Cc, Diag> {
+    Cc::new(&std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from))
+}
+
+/// Everything an image consists of.
+#[doc(hidden)]
+pub fn units(p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Unit>, Diags> {
     let runtime: BTreeMap<&str, &str> = [HEADERS, FILES, pieces.circuit_files, aot::FILES].into_iter().flatten().copied().collect();
     let rt = cc.directory(&runtime)?;
     let flags: Vec<String> = HOST_FLAGS.iter().map(|f| f.to_string()).chain([format!("-I{}", rt.display())]).collect();
-    let mut units: Vec<(PathBuf, Vec<String>)> = Vec::new();
+    let mut units: Vec<Unit> = Vec::new();
 
     let compiled = FILES.iter().chain(pieces.circuit_files).filter(|(name, _)| name.ends_with(".c"));
     units.extend(compiled.map(|(name, _)| (rt.join(name), flags.clone())));
     let models: BTreeSet<Model> = (0..d.parts.len()).filter_map(|part| Model::of(d, part)).collect();
     for m in &models {
-        units.push(model_unit(p, &cc, m, &flags)?);
+        units.push(model_unit(p, cc, m, &flags)?);
     }
     let own = cc.directory([("board.c", board::source(d)?), ("wires.c", pieces.circuit.clone())])?;
     units.extend(["board.c", "wires.c"].map(|name| (own.join(name), flags.clone())));
@@ -92,11 +110,7 @@ pub fn assemble(p: &Project, d: &Design, pieces: &Pieces) -> Result<Image, Diags
     files.push(("program.c", program(code)));
     let dir = cc.directory(files.iter().map(|(name, text)| (name, text)))?;
     units.extend(files.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| (dir.join(name), flags.clone())));
-
-    let objects: Vec<PathBuf> = cc.objects(&units, Key::Path)?.into_iter().map(|b| b.path).collect();
-    let exe = cc.link(&objects, &["-O2", "-fuse-ld=lld", "-lm"], "exe")?;
-    let hash = exe.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-    Ok(Image { exe, hash })
+    Ok(units)
 }
 
 /// Neither the board nor the code changes when the other does, so this stands
@@ -108,7 +122,7 @@ fn program(code: Option<&Code>) -> String {
 
 /// A model sees the files of its package and the names of its part type.
 /// `package.nhl` is left out: a new price does not change how a part behaves.
-fn model_unit(p: &Project, cc: &Cc, m: &Model, flags: &[String]) -> Result<(PathBuf, Vec<String>), Diag> {
+fn model_unit(p: &Project, cc: &Cc, m: &Model, flags: &[String]) -> Result<Unit, Diag> {
     let missing = || Diag::error("S010", format!("there is no package `{}`", m.package)).about(&m.package);
     let package = p.registry.get(&m.package).ok_or_else(missing)?;
     let files = package.files.iter().filter(|(name, _)| *name != "package.nhl");

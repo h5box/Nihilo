@@ -41,6 +41,8 @@ const STUCK: u8 = 4;
 
 /// Standard error is emptied at least so often.
 const PAUSE: Duration = Duration::from_millis(50);
+/// A process whose line is dead has so much time to end by itself.
+const GRACE: Duration = Duration::from_secs(1);
 /// So many bytes of it are kept.
 const WORDS: usize = 4096;
 const CHUNK: usize = 1 << 18;
@@ -75,6 +77,10 @@ impl Link {
         let mut command = Command::new(exe);
         command.stdin(OwnedFd::from(its_wire)).stdout(Stdio::null()).stderr(OwnedFd::from(its_stderr));
         Ok(Link { child: command.spawn()?, wire, stderr, words: Vec::new(), silence, dead: None })
+    }
+
+    pub fn process(&self) -> u32 {
+        self.child.id()
     }
 
     pub fn ask(&mut self, what: Request, payload: &[u8]) -> Result<Answer, Diag> {
@@ -168,8 +174,17 @@ impl Link {
         }
     }
 
+    /// The line is dead. That comes a little before the end of a process, unless it
+    /// only hung up.
     fn died(&mut self) -> Diag {
-        self.bury("the simulation died", true)
+        let start = Instant::now();
+        while start.elapsed() < GRACE {
+            if matches!(self.child.try_wait(), Ok(Some(_))) {
+                return self.bury("the simulation died", true);
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        self.bury("the simulation hung up", false)
     }
 
     fn bury(&mut self, why: &str, by_itself: bool) -> Diag {

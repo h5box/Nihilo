@@ -154,7 +154,7 @@ static int patience; /* quarters of a second of computing in one place */
 static void say_where(const char *what) {
     char text[400];
     const char *path = nh_here.path, *place = nh_here.what;
-    int n = snprintf(text, sizeof text, "%s%s%s: %s\n", place ? place : "the runtime", path ? " of " : "",
+    int n = snprintf(text, sizeof text, path ? "%s of `%s`: %s\n" : "%s%s: %s\n", place ? place : "the runtime",
                      path ? path : "", what);
     if (write(2, text, (size_t)n) < 0) {
         _exit(4);

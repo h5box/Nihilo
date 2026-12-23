@@ -5,12 +5,14 @@
 
 use nihilo_ir::{Design, ElementKind, Fidelity, Node, NodeReport, PinRef, Scenario, SimReport, Threshold};
 use nihilo_lang::Project;
-use nihilo_native::build::{Code, Image, Pieces, assemble};
+use nihilo_native::build::{Code, Image, Pieces, Unit, assemble, compiler, units};
 use nihilo_native::number::Numbers;
 use nihilo_native::session::Tweaks;
 use nihilo_native::{RunOptions, Session, SessionOptions, run_scenario};
 use std::fmt::Write;
-use std::path::PathBuf;
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::Mutex;
 
 const CIRCUIT: &[(&str, &str)] = &[("fake.h", include_str!("fake.h")), ("circuit.c", include_str!("circuit.c"))];
@@ -48,6 +50,44 @@ pub fn build(p: &Project, d: &Design, code: Option<Code>) -> Image {
     let _one = ONE.lock();
     let built = assemble(p, d, &Pieces { circuit_files: CIRCUIT, circuit: circuit(d), code });
     built.unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())))
+}
+
+/// The same with gcc and its sanitizers, which end the process at the first
+/// mistake. None: there is no gcc that has them.
+pub fn build_sanitized(p: &Project, d: &Design, code: Option<Code>) -> Option<Image> {
+    let pieces = Pieces { circuit_files: CIRCUIT, circuit: circuit(d), code };
+    let cc = compiler(p).unwrap();
+    let units = units(p, d, &pieces, &cc).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let dir = p.root.join("sanitized");
+    std::fs::create_dir_all(&dir).unwrap();
+    let compiled = std::thread::scope(|scope| {
+        let threads: Vec<_> = units.iter().map(|unit| scope.spawn(|| sanitized_object(&dir, unit))).collect();
+        threads.into_iter().map(|t| t.join().unwrap()).collect::<Option<Vec<PathBuf>>>()
+    });
+    let exe = dir.join(format!("device-{}", std::process::id()));
+    let linked = Command::new("gcc").args(SANITIZE).args(compiled?).args(["-lm", "-o"]).arg(&exe).output().unwrap();
+    assert!(linked.status.success(), "{}", String::from_utf8_lossy(&linked.stderr));
+    Some(Image { exe, hash: "sanitized".into() })
+}
+
+const SANITIZE: [&str; 4] = ["-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-g", "-O1"];
+
+/// Kept like the objects of clang: the paths change with the contents.
+fn sanitized_object(dir: &Path, (file, flags): &Unit) -> Option<PathBuf> {
+    let mut key = DefaultHasher::new();
+    (file, flags, SANITIZE).hash(&mut key);
+    let object = dir.join(format!("{:016x}.o", key.finish()));
+    if !object.is_file() {
+        let new = object.with_extension(format!("{}", std::process::id()));
+        let out = Command::new("gcc").args(flags).args(SANITIZE).arg("-c").arg(file).arg("-o").arg(&new).output().ok()?;
+        let said = String::from_utf8_lossy(&out.stderr);
+        if said.contains("fsanitize") {
+            return None;
+        }
+        assert!(out.status.success() && said.is_empty(), "{said}");
+        std::fs::rename(&new, &object).unwrap();
+    }
+    Some(object)
 }
 
 /// Design and image out of the text of a device.

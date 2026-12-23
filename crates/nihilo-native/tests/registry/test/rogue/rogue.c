@@ -4,6 +4,7 @@
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 typedef struct state {
@@ -11,6 +12,24 @@ typedef struct state {
 } state;
 
 static volatile int forever = 1;
+
+/* Writes into every descriptor it may find. */
+static void shout(const void *bytes, size_t count) {
+    for (int i = 0; i < 64; i++) {
+        if (write(i, bytes, count) < 0) {
+            continue;
+        }
+    }
+}
+
+/* What rt/serve.c answers when all is well: length, kind, time. */
+static void forge(uint64_t now, uint32_t surplus) {
+    uint8_t answer[32] = {0};
+    uint32_t length = 9 + surplus;
+    memcpy(answer, &length, sizeof length);
+    memcpy(answer + 5, &now, sizeof now);
+    shout(answer, 4 + length);
+}
 
 static void act(nh_part *p, state *s) {
     char junk[4096] = {'?'};
@@ -45,15 +64,28 @@ static void act(nh_part *p, state *s) {
         fprintf(stderr, "first word\nlast word\n");
         raise(SIGKILL);
         break;
-    case 10: /* writes into every descriptor it may find */
-        for (int i = 0; i < 64; i++) {
-            if (write(i, junk, 64) < 0) {
-                continue;
-            }
-        }
+    case 10:
+        shout(junk, 64);
         break;
     case 11:
         raise(SIGSTOP);
+        break;
+    case 12: /* hangs up and lives on */
+        for (int i = 0; i < 64; i++) {
+            close(i);
+        }
+        while (forever) {
+            sleep(1);
+        }
+        break;
+    case 13: /* an answer from another time, the right one, one with too much in it */
+        forge(0, 0);
+        break;
+    case 14:
+        forge(5 * NH_MS, 0);
+        break;
+    case 15:
+        forge(5 * NH_MS, 8);
         break;
     default:
         nh_note(p, "mood %d", s->mood);

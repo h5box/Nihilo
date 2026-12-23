@@ -119,7 +119,7 @@ void nh_core_run(nh_device *d, nh_time stop) {
     c->target = cycle_of(c);
     c->budget = 0;
     if (c->target == start && d->awake && !c->asleep && !d->stale && d->reach == nh_core_now(d)) {
-        nh_die("%s: the translated firmware stands still at 0x%08x", nh_parts[nh_board.mcu].path, c->pc);
+        nh_die("`%s`: the translated firmware stands still at 0x%08x", nh_parts[nh_board.mcu].path, c->pc);
     }
     d->reach = nh_core_now(d);
     nh_core_settle(d, nh_board.mcu);
@@ -141,7 +141,7 @@ void nh_core_power(nh_device *d) {
 
 static nh_device *chip(const nh_part *p, const char *service) {
     if (p->index != nh_board.mcu) {
-        nh_die("%s: %s() is for microcontrollers", nh_parts[p->index].path, service);
+        nh_die("`%s`: %s() is for microcontrollers", nh_parts[p->index].path, service);
     }
     const nh_part *first = p - p->index;
     return (nh_device *)((uint8_t *)(uintptr_t)first - nh_at.parts);
@@ -155,7 +155,7 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
     nh_device *d = chip(p, "nh_core_clock");
     nh_cpu *c = cpu_of(d);
     if (!period_fs) {
-        nh_die("%s: nh_core_clock() with a period of 0", nh_parts[p->index].path);
+        nh_die("`%s`: nh_core_clock() with a period of 0", nh_parts[p->index].path);
     }
     c->epoch = nh_core_now(d);
     c->target = c->budget = 0;
@@ -170,7 +170,7 @@ void nh_core_resume(nh_part *p, nh_time delay) {
     nh_device *d = chip(p, "nh_core_resume");
     nh_cpu *c = cpu_of(d);
     if (!c->period_fs) {
-        nh_die("%s: nh_core_resume() before nh_core_clock()", nh_parts[p->index].path);
+        nh_die("`%s`: nh_core_resume() before nh_core_clock()", nh_parts[p->index].path);
     }
     nh_time now = nh_time_of(d), reached = nh_core_now(d), from = reached > now ? reached : now;
     if (c->asleep) {

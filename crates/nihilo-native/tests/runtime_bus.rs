@@ -65,7 +65,7 @@ type Heard = (u64, u8, i32);
 
 /// The devices behind the addresses, by tests/registry.
 enum Kind {
-    Memory { bytes: [u8; 256], at: usize, room: usize, expects_address: bool },
+    Memory { bytes: Vec<u8>, at: usize, room: usize, expects_address: bool },
     Display,
 }
 
@@ -265,8 +265,8 @@ impl Target {
 
 fn targets() -> [Target; 3] {
     [
-        Target::new("mem", 0x50, 1e6, || Kind::Memory { bytes: [0; 256], at: 0, room: 100, expects_address: false }),
-        Target::new("slow", 0x51, 1e5, || Kind::Memory { bytes: [0; 256], at: 0, room: 16, expects_address: false }),
+        Target::new("mem", 0x50, 1e6, || Kind::Memory { bytes: vec![0; 100], at: 0, room: 100, expects_address: false }),
+        Target::new("slow", 0x51, 1e5, || Kind::Memory { bytes: vec![0; 16], at: 0, room: 16, expects_address: false }),
         Target::new("oled", 0x3c, 1e6, || Kind::Display),
     ]
 }
@@ -586,7 +586,7 @@ fn a_controller_made_of_instructions() {
     let (said, faults) = banged(0x51, 1);
     assert_eq!(said, "!!!\u{fffd}\u{fffd}\n");
     // A bit that is 0 takes 68 cycles of 125 ns from one rising edge to the next.
-    let kilohertz = (1e6 / (68.0 * 125.0) as f64).round();
+    let kilohertz = (1e6_f64 / (68.0 * 125.0)).round();
     assert_eq!(faults, [format!("slow: SCL runs at {kilohertz} kHz; this part takes no more than 100 kHz")]);
     assert_eq!(banged(0x51, 20).1, Vec::<String>::new());
 }
