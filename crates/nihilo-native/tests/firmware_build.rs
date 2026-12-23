@@ -187,6 +187,18 @@ static inline char *decimal(char *to, uint32_t value) {
     assert_eq!(f.sha256.len(), 64);
 }
 
+/// The front end lets no such names pass, but designs may come from elsewhere.
+#[test]
+fn names_that_end_a_comment() {
+    let main = "#include \"hal.h\"\n#include \"board.h\"\nint main(void) { hal_pin_write(BOARD_LED, true); return 0; }\n";
+    let p = project("firmware-comment", &[("fw/main.c", main)]);
+    let mut d = design(&p);
+    let usual = build_firmware(&p, &d).unwrap().unwrap();
+    d.parts.iter_mut().for_each(|part| part.path = format!("/*{}*/", part.path));
+    let f = build_firmware(&p, &d).unwrap_or_else(|e| panic!("{:#?}", lines(&e))).unwrap();
+    assert_eq!((lines(&f.warnings), f.image), (vec![], usual.image));
+}
+
 /// Image and hash as other tools make them from the same program.
 #[test]
 fn others_flash_the_same() {
