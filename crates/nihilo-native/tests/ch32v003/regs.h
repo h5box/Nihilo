@@ -1,0 +1,168 @@
+/* regs.h - addresses of the CH32V003, reference manual V1.9. */
+#ifndef REGS_H
+#define REGS_H
+
+#define BIT(n) (1u << (n))
+
+enum { PORT_A = 0x40010800, PORT_C = 0x40011000, PORT_D = 0x40011400 };
+enum { CFGLR = 0x00, INDR = 0x08, OUTDR = 0x0c, BSHR = 0x10, BCR = 0x14, LCKR = 0x18 };
+
+enum { AFIO_PCFR1 = 0x40010004, AFIO_EXTICR = 0x40010008 };
+enum {
+    EXTI_INTENR = 0x40010400,
+    EXTI_EVENR = 0x40010404,
+    EXTI_RTENR = 0x40010408,
+    EXTI_FTENR = 0x4001040c,
+    EXTI_SWIEVR = 0x40010410,
+    EXTI_INTFR = 0x40010414,
+};
+
+enum {
+    RCC_CTLR = 0x40021000,
+    RCC_CFGR0 = 0x40021004,
+    RCC_INTR = 0x40021008,
+    RCC_APB2PRSTR = 0x4002100c,
+    RCC_APB1PRSTR = 0x40021010,
+    RCC_AHBPCENR = 0x40021014,
+    RCC_APB2PCENR = 0x40021018,
+    RCC_APB1PCENR = 0x4002101c,
+    RCC_RSTSCKR = 0x40021024,
+};
+enum {
+    ON_AFIO = 1 << 0,
+    ON_PORT_A = 1 << 2,
+    ON_PORT_C = 1 << 4,
+    ON_PORT_D = 1 << 5,
+    ON_ADC = 1 << 9,
+    ON_TIM1 = 1 << 11,
+    ON_USART = 1 << 14,
+    ON_APB2 = ON_AFIO | ON_PORT_A | ON_PORT_C | ON_PORT_D | ON_ADC | ON_TIM1 | ON_USART,
+    ON_TIM2 = 1 << 0,
+    ON_WWDG = 1 << 11,
+    ON_I2C = 1 << 21,
+    ON_PWR = 1 << 28,
+    ON_APB1 = ON_TIM2 | ON_WWDG | ON_I2C | ON_PWR,
+};
+
+enum {
+    FLASH_ACTLR = 0x40022000,
+    FLASH_KEYR = 0x40022004,
+    FLASH_STATR = 0x4002200c,
+    FLASH_CTLR = 0x40022010,
+    FLASH_OBR = 0x4002201c,
+    FLASH_WPR = 0x40022020,
+};
+enum { ESIG_FLACAP = 0x1ffff7e0, ESIG_UNIID1 = 0x1ffff7e8 };
+
+enum {
+    PWR_CTLR = 0x40007000,
+    PWR_CSR = 0x40007004,
+    PWR_AWUCSR = 0x40007008,
+    PWR_AWUWR = 0x4000700c,
+    PWR_AWUPSC = 0x40007010,
+};
+
+enum { IWDG_CTLR = 0x40003000, IWDG_PSCR = 0x40003004, IWDG_RLDR = 0x40003008, IWDG_STATR = 0x4000300c };
+enum { WWDG_CTLR = 0x40002c00, WWDG_CFGR = 0x40002c04, WWDG_STATR = 0x40002c08 };
+
+#define STK_CTLR 0xe000f000
+#define STK_SR 0xe000f004
+#define STK_CNTL 0xe000f008
+#define STK_CMPLR 0xe000f010
+
+#define PFIC_ISR1 0xe000e000
+#define PFIC_ISR2 0xe000e004
+#define PFIC_IPR1 0xe000e020
+#define PFIC_IPR2 0xe000e024
+#define PFIC_ITHRESDR 0xe000e040
+#define PFIC_CFGR 0xe000e048
+#define PFIC_GISR 0xe000e04c
+#define PFIC_VTFIDR 0xe000e050
+#define PFIC_VTFADDRR0 0xe000e060
+#define PFIC_VTFADDRR1 0xe000e064
+#define PFIC_IENR1 0xe000e100
+#define PFIC_IENR2 0xe000e104
+#define PFIC_IRER1 0xe000e180
+#define PFIC_IRER2 0xe000e184
+#define PFIC_IPSR1 0xe000e200
+#define PFIC_IPSR2 0xe000e204
+#define PFIC_IPRR1 0xe000e280
+#define PFIC_IPRR2 0xe000e284
+#define PFIC_IACTR1 0xe000e300
+#define PFIC_IACTR2 0xe000e304
+#define PFIC_IPRIOR 0xe000e400
+#define PFIC_SCTLR 0xe000ed10
+
+enum {
+    USART_STATR = 0x40013800,
+    USART_DATAR = 0x40013804,
+    USART_BRR = 0x40013808,
+    USART_CTLR1 = 0x4001380c,
+    USART_CTLR2 = 0x40013810,
+    USART_CTLR3 = 0x40013814,
+    USART_GPR = 0x40013818,
+};
+
+enum {
+    I2C_CTLR1 = 0x40005400,
+    I2C_CTLR2 = 0x40005404,
+    I2C_OADDR1 = 0x40005408,
+    I2C_OADDR2 = 0x4000540c,
+    I2C_DATAR = 0x40005410,
+    I2C_STAR1 = 0x40005414,
+    I2C_STAR2 = 0x40005418,
+    I2C_CKCFGR = 0x4000541c,
+};
+
+enum {
+    ADC_STATR = 0x40012400,
+    ADC_CTLR1 = 0x40012404,
+    ADC_CTLR2 = 0x40012408,
+    ADC_SAMPTR1 = 0x4001240c,
+    ADC_SAMPTR2 = 0x40012410,
+    ADC_IOFR1 = 0x40012414,
+    ADC_WDHTR = 0x40012424,
+    ADC_WDLTR = 0x40012428,
+    ADC_RSQR1 = 0x4001242c,
+    ADC_RSQR2 = 0x40012430,
+    ADC_RSQR3 = 0x40012434,
+    ADC_ISQR = 0x40012438,
+    ADC_IDATAR1 = 0x4001243c,
+    ADC_RDATAR = 0x4001244c,
+    ADC_DLYR = 0x40012450,
+};
+
+enum { DMA_INTFR = 0x40020000, DMA_INTFCR = 0x40020004 };
+/* Registers of channel n = 1 to 7 */
+#define DMA_CFGR(n) (0x40020008u + 20 * ((n) - 1))
+#define DMA_CNTR(n) (0x4002000cu + 20 * ((n) - 1))
+#define DMA_PADDR(n) (0x40020010u + 20 * ((n) - 1))
+#define DMA_MADDR(n) (0x40020014u + 20 * ((n) - 1))
+
+enum { TIM1 = 0x40012c00, TIM2 = 0x40000000 };
+enum {
+    CTLR1 = 0x00,
+    CTLR2 = 0x04,
+    SMCFGR = 0x08,
+    DMAINTENR = 0x0c,
+    INTFR = 0x10,
+    SWEVGR = 0x14,
+    CHCTLR1 = 0x18,
+    CHCTLR2 = 0x1c,
+    CCER = 0x20,
+    CNT = 0x24,
+    PSC = 0x28,
+    ATRLR = 0x2c,
+    RPTCR = 0x30,
+    CH1CVR = 0x34,
+    CH2CVR = 0x38,
+    CH3CVR = 0x3c,
+    CH4CVR = 0x40,
+    BDTR = 0x44,
+    DMACFGR = 0x48,
+    DMAADR = 0x4c,
+};
+
+enum { EXTEN_CTR = 0x40023800, SPI_CTLR1 = 0x40013000 };
+
+#endif
