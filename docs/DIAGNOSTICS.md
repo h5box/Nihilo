@@ -191,7 +191,8 @@ a sounder beside a motor. The chip has no free timer for these pins; free one, o
 ### E070 - This scenario makes no sense
 
 It has no duration, addresses a node it does not have, looks at a moment after its end or
-at an empty window, or counts edges on a net that no input listens to.
+at an empty window, expects an empty text, or counts edges on a net that no input listens
+to.
 
 ### E080 - Nothing to vary
 
@@ -316,14 +317,21 @@ Change the address if a part offers that, use another bus, or another part.
 
 Without pull-ups an I2C bus never goes high. Too large ones make the edges too slow,
 too small ones overload the pins. `data` holds the permitted window. Modules often
-bring their own pull-ups; several in parallel may be too strong.
+bring their own pull-ups; several in parallel may be too strong. Fitting ones are added
+to a bus, `mcu.i2c(bus) -- env.i2c`, but not where pins are wired one by one.
+
+### C014 - The two wires of an I2C bus are swapped
+
+One wire connects the data line of one part with the clock of another. Neither hears the
+other. Whole interfaces cannot be mixed up: `mcu.i2c(bus) -- env.i2c`.
 
 ## Static laws: load
 
 ### C020 - Too much for a diode or LED
 
-The current through it exceeds its rating, or a clamp conducts permanently. Choose a
-larger series resistor or another diode.
+The current through it exceeds its rating, or a clamp conducts permanently: it breaks down
+at this voltage, or stands the wrong way round. Choose a larger series resistor or another
+diode.
 
 ### C021 - Too much for a pin
 
@@ -352,11 +360,32 @@ Lower one of them, or take a package with a better path into the board. The esti
 the thermal resistance of the datasheet; `nihilo sim` knows the real current and `nihilo
 fab` the real board.
 
+### C026 - A light that never lights
+
+Whatever the outputs do, its cathode is no lower than its anode. Current enters a chain on
+the left: `V3V3 -- r: Res(1k) -- led: Led(green) -- GND`.
+
+### C027 - A transistor that is never off
+
+Something switches its gate, but it conducts either way:
+
+- The source of a P-channel transistor lies too far above the highest level of its gate. An
+  output of 3.3 V cannot switch off a supply of 5 V: a resistor to the source has to lift
+  the gate, and an N-channel transistor pulls it down.
+- Drain and source are swapped, so that the body diode conducts.
+
+### C028 - A button that shorts a supply
+
+Pressed, it connects two supplies, or a supply with ground. A button pulls an input of the
+microcontroller to ground, which reads high otherwise: `mcu.in(button) -- sw: Button -- GND`.
+What it switches stands in series with it.
+
 ## Static laws: board and enclosure
 
 ### C030 - The outline cannot be made
 
-Too small, corners rounder than the board, or a hole that breaks through the edge.
+Too small, larger than 470 x 500 mm, corners rounder than the board, or a hole that
+breaks through the edge.
 
 ### C031 - The board is too full
 
@@ -624,6 +653,10 @@ shared by all pieces, so small quantities are expensive.
 
 `nihilo deploy` found no package, a file that differs from the manifest, or a source that was
 changed after the package was made. Run `nihilo fab` again.
+
+`nihilo fab` says it when the source changed under its hands: some stages have seen the old
+one and some the new one. As a note it tells that a run made no package and that `build/fab`
+still holds an earlier one.
 
 ### M001 - The enclosure cannot be made as described
 

@@ -43,6 +43,9 @@ impl Decompile {
             errors.extend(given.refused.clone());
             errors
         })?;
+        if let Some((name, _)) = found.project.iter().find(|(name, _)| out.join(name).exists()) {
+            return Err(Diag::error("E001", format!("{} already holds {name}", out.display())).help("choose an empty directory").into());
+        }
         for (name, bytes) in &found.project {
             let path = out.join(name);
             let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, bytes));
@@ -206,8 +209,13 @@ mod tests {
         let project = nihilo_lang::Project::load(&dir.0.join("new")).expect("the result is a project");
         let compiled = nihilo_lang::compile(&project);
         assert!(!compiled.diags.has_errors(), "{}", compiled.diags.render(&compiled.sources));
-        // It is not written over.
+        // It is not written over, and neither is what somebody wrote there without a manifest.
         assert_eq!(run(&dir, &["order"]).unwrap_err().0[0].code, "E001");
+        std::fs::remove_file(dir.0.join("new/nihilo.toml")).unwrap();
+        dir.write("new/hw/main.nhl", "by hand");
+        assert_eq!(run(&dir, &["order"]).unwrap_err().0[0].code, "E001");
+        assert_eq!(std::fs::read_to_string(dir.0.join("new/hw/main.nhl")).unwrap(), "by hand");
+        assert!(!dir.0.join("new/nihilo.toml").exists());
     }
 
     #[test]

@@ -16,7 +16,7 @@ pub mod rv32;
 pub mod session;
 
 pub use build::{Image, build, build_with};
-pub use firmware::{Firmware, build_firmware};
+pub use firmware::{Firmware, build_firmware, firmware_files};
 pub use judge::{Overload, findings, overloads};
 pub use run::run_scenario;
 pub use session::{Injection, RunOptions, Session, SessionOptions, Snapshot};

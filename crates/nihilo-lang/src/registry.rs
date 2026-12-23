@@ -68,7 +68,9 @@ impl Registry {
         for root in &roots {
             let Some(path) = relative(root, dir) else { continue };
             let mut pkg = Package { path: path.clone(), files: BTreeMap::new() };
-            for f in files.iter().filter(|f| f.starts_with(root)) {
+            // The nearest package above a file, as in the standard registry.
+            let own = |f: &&PathBuf| f.ancestors().skip(1).find(|a| roots.iter().any(|r| r == a)) == Some(root.as_path());
+            for f in files.iter().filter(own) {
                 if let (Some(rel), Ok(data)) = (relative(f, root), std::fs::read(f)) {
                     pkg.files.insert(rel, Cow::Owned(data));
                 }
@@ -126,5 +128,26 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
             continue;
         }
         if p.is_dir() { walk(&p, out) } else { out.push(p) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_file_belongs_to_the_nearest_package() {
+        let dir = std::env::temp_dir().join(format!("nihilo-registry-{}", std::process::id()));
+        for file in ["a/package.nhl", "a/models/x.c", "a/b/package.nhl", "a/b/y.c", "loose.txt"] {
+            let path = dir.join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, file).unwrap();
+        }
+        let mut r = Registry::default();
+        r.add_dir(&dir);
+        let files = |p: &str| r.get(p).unwrap().files.keys().cloned().collect::<Vec<_>>();
+        assert_eq!(r.paths().collect::<Vec<_>>(), ["a", "a/b"]);
+        assert_eq!((files("a"), files("a/b")), (vec!["models/x.c".into(), "package.nhl".into()], vec!["package.nhl".into(), "y.c".into()]));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

@@ -528,6 +528,15 @@ impl<'p> Elab<'p> {
     }
 
     fn wire(&mut self, block: &[Stmt], scope: &mut Scope, device: bool) {
+        for s in block.iter().filter(|_| !device) {
+            if let StmtKind::Node(n) = &s.kind
+                && n.head.text == "port"
+                && n.block.is_some()
+                && let Err(d) = self.interface_port(n, scope)
+            {
+                self.diags.push(d);
+            }
+        }
         for s in block {
             match &s.kind {
                 StmtKind::Instance(i) => self.instance_hints(i, scope),
@@ -562,11 +571,7 @@ impl<'p> Elab<'p> {
                     self.brief = text.into();
                 }
             }
-            "port" if !device => {
-                if n.block.is_some() {
-                    self.interface_port(n, scope)?;
-                }
-            }
+            "port" if !device => {}
             "layout" if !device => {
                 for s in block {
                     match &s.kind {
@@ -1207,7 +1212,9 @@ fn bind_module(m: &ModuleDef, args: &[Arg], at: &Span) -> Result<Row, Diag> {
             Some(u) => ParamValue::Num(Quantity::new(quantity(a, u)?, u)),
             None => ParamValue::Text(a.word().or(a.str()).ok_or_else(|| wrong(a, "a word or a string"))?.to_string()),
         };
-        row.insert(p.name.clone(), v);
+        if row.insert(p.name.clone(), v).is_some() {
+            return Err(Diag::error("E031", format!("`{}` is given twice", p.name)).at(&a.span));
+        }
     }
     for p in &m.params {
         if !row.contains_key(&p.name) {

@@ -85,6 +85,9 @@ impl Init {
                 continue; // Such as a .gitignore the repository already has.
             }
             let text = text.replace("{{name}}", &name).replace("{{Name}}", &type_name(&name));
+            // In the sample: its manifest, and what it says when it starts.
+            let text =
+                text.replace("\"sentinel", &format!("\"{name}")).replace("device Sentinel ", &format!("device {} ", type_name(&name)));
             let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, text));
             if let Err(e) = made {
                 return fail(io(&path, e));

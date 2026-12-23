@@ -82,7 +82,11 @@ impl Sim {
     fn text(&self, d: &Design, runs: &[SimReport], detailed: bool) -> String {
         let mut out = String::new();
         for r in runs {
-            let verdict = if r.passed { "passed" } else { "FAILED" };
+            let verdict = match r.checks.is_empty() {
+                _ if !r.passed => "FAILED",
+                true => "expects nothing",
+                false => "passed",
+            };
             let _ = writeln!(out, "{:12} {verdict}   {} s simulated, {} times real time", r.scenario, short(r.seconds), pace(r));
             let width = r.checks.iter().map(|c| c.text.chars().count()).max().unwrap_or(0);
             for c in &r.checks {
@@ -299,8 +303,11 @@ mod tests {
             nodes: vec![node],
         };
         let runs = [run];
+        let mute = SimReport { scenario: "mute".into(), passed: true, checks: Vec::new(), nodes: Vec::new(), ..runs[0].clone() };
 
         let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), frames: true, exact: false };
+        // Nobody should take it for a proof.
+        assert!(sim.text(&d, &[mute], false).starts_with("mute         expects nothing   2.5 s simulated"));
         let text = sim.text(&d, &runs, true);
         for line in [
             "boot         FAILED   2.5 s simulated, 100 times real time",

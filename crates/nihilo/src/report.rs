@@ -64,7 +64,9 @@ fn scenarios(r: &Results, s: &mut String) {
     s.push_str("| scenario | expected | seen |\n|---|---|---|\n");
     for run in &r.runs {
         for c in &run.checks {
-            let _ = writeln!(s, "| {} | `{}` | {} |", run.scenario, c.text, c.measured);
+            // A bar in a text that the terminal shows would begin another cell.
+            let [text, seen] = [&c.text, &c.measured].map(|t| t.replace('|', "\\|"));
+            let _ = writeln!(s, "| {} | `{text}` | {seen} |", run.scenario);
         }
     }
     let supply = r.runs.iter().flat_map(|r| &r.nodes).map(|n| n.supply);
@@ -212,6 +214,8 @@ mod tests {
             at: Some(2.5),
             span: None,
         };
+        let bar =
+            CheckResult { text: "term \"T | RH\"".into(), measured: "after 1.2s".into(), node: 0, passed: true, at: Some(1.2), span: None };
         let node = NodeReport {
             supply: SupplyUse { avg_amps: 0.0213, peak_amps: 0.18, joules: 0.27 },
             firmware: Some(FirmwareUse { flash_bytes: 9123, flash_total: 16384, ram_bytes: 811, ram_total: 2048, ..Default::default() }),
@@ -223,7 +227,7 @@ mod tests {
             passed: true,
             seconds: 2.5,
             host_seconds: 0.4,
-            checks: vec![check],
+            checks: vec![check, bar],
             nodes: vec![node],
         };
         let heat = |path: &str, watts, junction_c| PartHeat { part: part(path), watts, board_c: 55.0, junction_c, limit_c: Some(125.0) };
@@ -295,6 +299,7 @@ mod tests {
         }
         for line in [
             "| boot | `volts V3V3 3.2V..3.4V from 400ms` | 3.297V..3.303V |",
+            "| boot | `term \"T \\| RH\"` | after 1.2s |",
             "| esd | 1 | recovered | recovered |",
             "Steady state with 50 C around the device: 54 C air inside, 58 C at the hottest spot of the board.",
             "| usb.ldo | 43mW | 55 C | 69 C | 125 C |",
@@ -314,7 +319,7 @@ mod tests {
         // Tables have as many cells in every row as in the head.
         let mut width = None;
         for line in text.lines() {
-            let cells = line.starts_with('|').then(|| line.matches('|').count());
+            let cells = line.starts_with('|').then(|| line.replace("\\|", "").matches('|').count());
             assert!(width.is_none() || cells.is_none() || width == cells, "{line}");
             width = cells;
         }

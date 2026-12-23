@@ -1,6 +1,6 @@
 //! `nihilo fab`: everything a factory needs, or nothing.
 
-use crate::package::{Package, Source, source_state};
+use crate::package::{DIR, Package, Source, changed, source_state};
 use crate::stages::{Sound, built, laid_out, sound};
 use crate::{Context, Done, Outcome, board_picture, redteam, report, sim, view};
 use nihilo_fab::LayoutOptions;
@@ -9,6 +9,7 @@ use nihilo_lab::{RedteamOptions, Watch, coverage, sheet, simulate, test_plan};
 use nihilo_mech::{Enclosure, Solid, enclosure, jig};
 use nihilo_native::Firmware;
 use serde_json::json;
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 /// Millimetres of plastic to grams and prices go by volume.
@@ -84,7 +85,16 @@ impl Fab {
         // What is manufactured is the state in which the command began.
         let source = source_state(&s.project)?;
         let mut found = Diags::default();
-        match stages(&s, &options, &mut found, &mut ctx.watch()) {
+        let made = stages(&s, &options, &mut found, &mut ctx.watch());
+        // The compiler read the source before its state was taken, and some stages read the
+        // firmware anew. All of them must have seen what is packed.
+        let now = source_state(&s.project)?;
+        let touched: BTreeSet<&str> = changed(&source, &now).into_iter().chain(s.outdated(&source)).collect();
+        if !touched.is_empty() {
+            let text = format!("the source changed while the package was made: {}", Vec::from_iter(touched).join(", "));
+            found.push(Diag::error("F040", text).help("run `nihilo fab` again, and leave the source alone until it is done"));
+        }
+        match made {
             Some(mut results) if !found.has_errors() => {
                 let page = page(&s, &mut results, &found);
                 let package = package(&s, &results, &source, page, &found)?;
@@ -101,7 +111,13 @@ impl Fab {
                 });
                 Ok(Outcome { text, result, images, ..s.outcome(found) })
             }
-            _ => Ok(Outcome { text: "no package: a factory gets nothing that is known to fail\n".into(), ..s.outcome(found) }),
+            _ => {
+                if s.project.build_dir().join(DIR).exists() {
+                    let help = "do not order from it; `nihilo deploy` tells whether a package belongs to the source";
+                    found.push(Diag::note("F040", "build/fab still holds an earlier package").help(help));
+                }
+                Ok(Outcome { text: "no package: a factory gets nothing that is known to fail\n".into(), ..s.outcome(found) })
+            }
         }
     }
 }
@@ -110,9 +126,10 @@ impl Fab {
 /// not be reached.
 fn stages(s: &Sound, o: &LayoutOptions, found: &mut Diags, w: &mut Watch) -> Option<Results> {
     let d = &s.design;
-    if d.scenarios.is_empty() {
+    if d.scenarios.iter().all(|s| s.expects.is_empty()) {
+        let none = if d.scenarios.is_empty() { "the device has no scenario" } else { "no scenario expects anything" };
         let help = "write down what the device must do; `nihilo explain language` shows how";
-        found.push(Diag::error("E040", "the device has no scenario, so nothing shows that it works").help(help));
+        found.push(Diag::error("E040", format!("{none}, so nothing shows that the device works")).help(help));
         return None;
     }
 
@@ -204,7 +221,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     );
     text.push_str(&report::size_and_cost(&s.design, &cost));
     let images = pictures(&s.design, &l, true);
-    if let Ok(paths) = crate::stages::write_all(&s.project, "draft", &images) {
+    if let Some(paths) = take(crate::stages::write_all(&s.project, "draft", &images), &mut found) {
         let paths: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
         let _ = writeln!(text, "{}", paths.join("  "));
     }

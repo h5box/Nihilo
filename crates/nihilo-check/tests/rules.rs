@@ -151,9 +151,26 @@ fn i2c() {
     // Four pull-ups in parallel ask too much of the drivers.
     let strong: String = (0..4).map(|i| format!("V3 -- r{i}: Res(1k) -- mcu.i2c(bus).sda\n")).collect();
     assert_eq!(quiet(with(&format!("{bus}{strong}"))), ["C013"]);
+    let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{bus}{strong}\n}}"));
+    let window = &found.0.iter().find(|d| d.code == "C013").unwrap().data;
+    assert!(window["ohms"].as_f64() < window["low"].as_f64() && window["low"].as_f64() < window["high"].as_f64(), "{window}");
     // Pulled up to 5 V, the 3.3 V side is overdriven.
     let five = "VIN -- p: Res(2.2k) -- mcu.i2c(bus).sda\nVIN -- q: Res(2.2k) -- mcu.i2c(bus).scl\n";
     assert_eq!(quiet(with(&format!("{bus}{five}"))), ["C010"]);
+}
+
+#[test]
+fn i2c_wire_by_wire() {
+    let parts = "mcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- GND\nm: Meter\nm.VCC -- V3\nm.GND -- GND\n";
+    let found = |wires: &str| {
+        let all = severity(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{parts}{wires}\n}}"));
+        all.into_iter().filter(|c| !c.starts_with("C041") && !c.starts_with("C050")).collect::<Vec<_>>()
+    };
+    assert_eq!(found("mcu.i2c(bus).sda -- m.SDA\nmcu.i2c(bus).scl -- m.SCL"), [""; 0]);
+    assert_eq!(found("mcu.i2c(bus).sda -- m.SCL\nmcu.i2c(bus).scl -- m.SDA"), ["C014", "C014"]);
+    // Pull-ups are added to a bus, and to pins with a name there is none.
+    assert_eq!(found("mcu.P0 -- m.SDA\nmcu.P1 -- m.SCL"), ["C013?", "C013?"]);
+    assert_eq!(found("mcu.P0 -- m.SDA\nmcu.P1 -- m.SCL\nV3 -- a: Res(2.2k) -- m.SDA\nV3 -- b: Res(2.2k) -- m.SCL"), [""; 0]);
 }
 
 #[test]
@@ -169,12 +186,54 @@ fn loads() {
 }
 
 #[test]
+fn parts_the_wrong_way_round() {
+    let found = |extra: &str| severity(&format!("use checked\ndevice T {{ {BASE}\n{extra}\n}}"));
+    assert_eq!(found("V3 -- r: Watt(1k) -- d: Glow -- GND"), [""; 0]);
+    assert_eq!(found("V3 -- r: Watt(1k) -- d: Glow -- g.Y"), [""; 0]);
+    assert_eq!(found("GND -- d: Glow -- r: Watt(1k) -- V3"), ["C026?"]);
+    assert_eq!(found("g.Y -- r: Watt(1k) -- d: Glow -- V3"), ["C026?"]);
+    assert_eq!(found("VIN -- z: Clamp -- GND"), [""; 0]);
+    assert_eq!(found("GND -- z: Clamp -- VIN"), ["C020"]);
+}
+
+#[test]
+fn a_button_shorts_nothing() {
+    assert_eq!(with("V3 -- k: Key -- GND"), ["C028"]);
+    assert_eq!(with("V3 -- k: Key -- VIN"), ["C028"]);
+    // An output pushes the other way with all it has.
+    assert_eq!(with("g.Y -- k: Key -- GND"), ["C021"]);
+    // Limited, between two places with one voltage, or on an input that is pulled up.
+    assert_eq!(with("V3 -- k: Key -- r: Res(1k) -- GND"), [""; 0]);
+    assert_eq!(with("g.Y -- r: Res(1k) -- k: Key -- GND"), [""; 0]);
+    assert_eq!(with("k: Key\ng.A -- k.A\nk.B -- GND"), [""; 0]);
+}
+
+#[test]
+fn transistors_can_be_switched_off() {
+    let found = |extra: &str| severity(&format!("use checked\ndevice T {{ {BASE}\n{extra}\n}}"));
+    let high = |supply: &str, gate: &str| found(&format!("q: High\nq.S -- {supply}\nq.D -- r: Watt(1k) -- GND\n{gate}"));
+    assert_eq!(high("V3", "g.Y -- q.G"), [""; 0]);
+    // 3.3 V at the gate are 1.7 V below 5 V.
+    assert_eq!(high("VIN", "g.Y -- q.G"), ["C027?"]);
+    assert_eq!(high("VIN", "g.Y -- s: Watt(1k) -- q.G"), ["C027?"]);
+    assert_eq!(high("VIN", "n: Low\nn.S -- GND\nn.G -- g.Y\nn.D -- q.G\nq.G -- p: Watt(10k) -- VIN"), [""; 0]);
+    // On for good, as in a protection against a supply that is turned around.
+    assert_eq!(found("q: High\nq.D -- VIN\nq.G -- GND\nq.S -- r: Watt(1k) -- GND"), [""; 0]);
+    // Drain and source swapped, unless a second one blocks the other direction.
+    assert_eq!(found("n: Low\nn.D -- GND\nn.G -- g.Y\nn.S -- r: Watt(1k) -- VIN"), ["C027?"]);
+    assert_eq!(found("q: High\nq.D -- V3\nq.G -- g.Y\nq.S -- r: Watt(1k) -- GND"), ["C027?"]);
+    assert_eq!(found("a: High\nb: High\na.D -- V3\na.S -- b.S\nb.D -- r: Watt(1k) -- GND\ng.Y -- a.G\na.G -- b.G"), [""; 0]);
+}
+
+#[test]
 fn regulator() {
     // Whether all of the budget passes through it is not known here.
     assert_eq!(severity(&changed("supply-current 100mA", "supply-current 400mA")), ["C025?"]);
     assert_eq!(severity(&changed("supply-current 100mA", "supply-current 700mA")), ["C024?", "C025?"]);
     assert_eq!(severity(&changed("VIN 5V", "VIN 3.32V")), ["C024?"]);
-    assert_eq!(severity(&changed("VIN 5V", "VIN 3.2V")), ["C024"]);
+    let low = check(&changed("VIN 5V", "VIN 3.2V"));
+    assert_eq!(low.0.len(), 1);
+    assert!(low.0[0].message.ends_with("cannot make 3.3V from 3.2V: it needs more than it makes"), "{}", low.0[0].message);
     assert!(severity(&changed("V3 3.3V", "V3 3V")).contains(&"C024".to_string()));
 }
 

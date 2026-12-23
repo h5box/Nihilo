@@ -107,6 +107,11 @@ pub fn board_statement(n: &Syntax, b: &mut BoardSpec, diags: &mut Diags) -> Resu
     a.done()
 }
 
+const SMALLEST_MM: f64 = 5.0;
+/// Shorter and longer side of the largest board that a machine puts parts on, see
+/// docs/FAB.md.
+const LARGEST_MM: (f64, f64) = (470.0, 500.0);
+
 /// Turns corner-relative holes into board coordinates and checks the outline.
 pub fn finish_board(b: &mut BoardSpec, diags: &mut Diags) {
     for h in &mut b.holes {
@@ -116,14 +121,25 @@ pub fn finish_board(b: &mut BoardSpec, diags: &mut Diags) {
         if h.y_mm < 0.0 {
             h.y_mm += b.height_mm;
         }
-        let r = h.drill_mm / 2.0 + b.rules.edge_mm;
-        if h.x_mm < r || h.y_mm < r || h.x_mm > b.width_mm - r || h.y_mm > b.height_mm - r {
+    }
+    let (short, long) = (b.width_mm.min(b.height_mm), b.width_mm.max(b.height_mm));
+    if short < SMALLEST_MM || short > LARGEST_MM.0 || long > LARGEST_MM.1 || 2.0 * b.corner_mm > short {
+        diags.push(Diag::error("C030", "the board outline is not buildable").help("check `size` and `corner`"));
+        return;
+    }
+    for h in &b.holes {
+        if to_edge(b, h.x_mm, h.y_mm) < h.drill_mm / 2.0 + b.rules.edge_mm {
             diags.push(Diag::error("C030", format!("the hole at {:.2}, {:.2} mm breaks through the board edge", h.x_mm, h.y_mm)));
         }
     }
-    if b.width_mm < 5.0 || b.height_mm < 5.0 || 2.0 * b.corner_mm > b.width_mm.min(b.height_mm) {
-        diags.push(Diag::error("C030", "the board outline is not buildable").help("check `size` and `corner`"));
-    }
+}
+
+/// How far inside the board a point lies, its round corners included.
+fn to_edge(b: &BoardSpec, x: f64, y: f64) -> f64 {
+    let r = b.corner_mm;
+    // From the centre of the nearest corner towards the outside.
+    let (dx, dy) = (r - x.min(b.width_mm - x), r - y.min(b.height_mm - y));
+    if dx > 0.0 && dy > 0.0 { r - dx.hypot(dy) } else { r - dx.max(dy) }
 }
 
 pub fn deferred(e: &mut Elab, d: &mut Design) {
@@ -132,7 +148,7 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
         let mut diags = Diags::default();
         match n.head.text.as_str() {
             "enclosure" => {
-                let mut s = EnclosureSpec::default();
+                let mut s = d.enclosure.take().unwrap_or_default();
                 const WORDS: &[&str] = &["wall", "gap", "below", "above", "corner", "material", "color"];
                 each_node(&block, "`enclosure`", WORDS, &mut diags, |n, _, _| {
                     let mut a = Args::new(n);
