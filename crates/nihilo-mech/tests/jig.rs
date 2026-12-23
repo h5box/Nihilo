@@ -83,37 +83,40 @@ fn all_kinds_of_boards_are_held() {
     assert_eq!(names, ["row of lights 0"], "{refused:?}");
 }
 
-/// A referee that finds nothing wrong with broken parts would be worth nothing.
+/// A referee that finds nothing wrong with broken parts would be worth nothing. Faults
+/// that do not hide each other share a jig.
 #[test]
 fn the_referee_sees_faults() {
     let (_, d) = devices().into_iter().find(|d| d.0 == "tiny").unwrap();
     let l = scatter(&d, 0).unwrap();
     let plan = plan(&d, &l);
     let contact = plan.probes.iter().find(|p| p.from_below).unwrap().at_mm;
-    let button = (11.0, 5.0);
+    let (button, led) = ((11.0, 5.0), (11.0, 12.0));
     // The part, whether something is put there or taken away, from and to in z, where.
-    let faults = [
-        ("loose", "jig-bed", false, (-1.6, 5.0), rounded_rect((-0.7, -0.7), (22.7, 16.7), 0.0), "the board lies loose"),
-        ("bump", "jig-clamp", true, (1.0, 6.0), circle(button, 1.0), "sw and jig-clamp share"),
-        ("hole", "jig-bed", false, (-20.0, 0.0), circle(contact, 1.1), "is too wide"),
-        ("dark", "jig-clamp", true, (2.0, 12.0), circle((11.0, 12.0), 1.7), "of the light of led"),
-        // What keeps the button out of the clamp when the board lies turned.
-        ("turned", "jig-clamp", false, (0.0, 2.0), rounded_rect((6.5, 7.5), (15.5, 15.5), 0.0), "goes in turned by 180"),
+    let one = [
+        ("jig-bed", false, (-1.6, 5.0), rounded_rect((-0.7, -0.7), (22.7, 16.7), 0.0), "the board lies loose"),
+        ("jig-bed", false, (-20.0, 0.0), circle(contact, 1.1), "is too wide"),
+        ("jig-clamp", true, (2.0, 12.0), circle(led, 1.7), "of the light of led"),
     ];
+    let other = [
+        ("jig-clamp", true, (1.0, 6.0), circle(button, 1.0), "sw and jig-clamp share"),
+        // What keeps the button out of the clamp when the board lies turned.
+        ("jig-clamp", false, (0.0, 2.0), rounded_rect((6.5, 7.5), (15.5, 15.5), 0.0), "goes in turned by 180"),
+    ];
+    let faults = [one.to_vec(), other.to_vec()];
     let dir = Dir::new("jig-faults");
-    let cases = faults.clone().map(|(name, part, more, (from, to), area, _)| {
+    let cases = faults.iter().enumerate().map(|(k, faults)| {
         let mut solids = jig(&d, &l, &plan).unwrap();
-        let s = solids.iter_mut().find(|s| s.name == part).unwrap();
-        if more {
-            s.add(from, to, &[area])
-        } else {
-            s.cut(from, to, &[area])
+        for (part, more, (from, to), area, _) in faults {
+            let s = solids.iter_mut().find(|s| s.name == *part).unwrap();
+            let area = std::slice::from_ref(area);
+            if *more { s.add(*from, *to, area) } else { s.cut(*from, *to, area) }
         }
-        hand_over(dir.0.join(name), &d, &l, &plan, &solids)
+        hand_over(dir.0.join(k.to_string()), &d, &l, &plan, &solids)
     });
-    let found = common::referee("jig.py", &cases).unwrap_or_default();
-    for (f, (name, .., says)) in found.iter().zip(faults) {
-        assert!(f["wrong"].to_string().contains(says), "{name}: {f:#}");
+    let found = common::referee("jig.py", &cases.collect::<Vec<_>>()).unwrap_or_default();
+    for (f, says) in found.iter().zip(&faults).flat_map(|(f, faults)| faults.iter().map(move |x| (f, x.4))) {
+        assert!(f["wrong"].to_string().contains(says), "{says}, not {f:#}");
     }
 }
 

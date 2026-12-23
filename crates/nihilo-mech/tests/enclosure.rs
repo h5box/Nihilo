@@ -62,21 +62,16 @@ fn all_kinds_of_devices_close() {
 fn the_referee_sees_faults() {
     let (_, d) = common::devices().into_iter().find(|d| d.0 == "tiny").unwrap();
     let l = scatter(&d, 0).unwrap();
-    type Damage = fn(&mut Enclosure);
-    let faults: [(&str, Damage, &str); 3] = [
-        ("thin", |e| e.base.cut(-4.0, 0.0, &[rounded_rect((8.0, -1.9), (14.0, 1.0), 0.0)]), "thinner than 0.8"),
-        ("tight", |e| e.base.add(-3.0, -1.0, &[rounded_rect((-1.0, 6.0), (0.3, 9.0), 0.0)]), "the board and base share"),
-        ("loose", |e| e.lid.cut(0.0, 5.0, &[circle((2.5, 2.5), 1.0)]), "the screw holds in only 0.00 mm"),
-    ];
+    let mut e = enclosure(&d, &l).unwrap().unwrap();
+    e.base.cut(-4.0, 0.0, &[rounded_rect((8.0, -1.9), (14.0, 1.0), 0.0)]);
+    e.base.add(-3.0, -1.0, &[rounded_rect((-1.0, 6.0), (0.3, 9.0), 0.0)]);
+    e.lid.cut(0.0, 5.0, &[circle((2.5, 2.5), 1.0)]);
     let dir = Dir::new("faults");
-    let cases = faults.map(|(name, damage, _)| {
-        let mut e = enclosure(&d, &l).unwrap().unwrap();
-        damage(&mut e);
-        hand_over(dir.0.join(name), &d, &l, &e)
-    });
-    let found = common::referee("enclosure.py", &cases).unwrap_or_default();
-    for (f, (name, _, says)) in found.iter().zip(faults) {
-        assert!(f["wrong"].to_string().contains(says), "{name}: {f:#}");
+    let found = common::referee("enclosure.py", &[hand_over(dir.0.join("all"), &d, &l, &e)]).unwrap_or_default();
+    for f in &found {
+        for says in ["thinner than 0.8", "the board and base share", "the screw holds in only 0.00 mm"] {
+            assert!(f["wrong"].to_string().contains(says), "{says}, not {f:#}");
+        }
     }
 }
 
