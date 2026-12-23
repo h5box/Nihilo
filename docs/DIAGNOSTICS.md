@@ -614,7 +614,7 @@ The message names the place, the help says what to change and by how much. The r
 whose pad a contact touches. The reasons:
 
 - A contact would come up under a part or right beside it, over the edge of the board, or
-  where the board rests around a screw.
+  where the board rests around a screw, or its receptacle would hide a light.
 - Two contacts are less than 2.4 mm apart: their receptacles do not fit side by side.
 - A part or its leads reach so far out of the board that there is no room for the receptacle
   beside them.

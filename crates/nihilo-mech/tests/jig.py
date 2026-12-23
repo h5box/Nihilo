@@ -54,7 +54,7 @@ def judge(case):
     plugs(d, items, printed, wrong)
     for i in items:
         if not i.below:
-            sight(i, clamp, wrong)
+            sight(d, i, clamp, wrong)
     hands(d, bed, foot, wrong)
 
     longest = 0.0
@@ -202,15 +202,21 @@ def ways(d, items, bed, clamp, wrong, found):
                 wrong.append(f"the board goes in {name}")
 
 
-def sight(i, clamp, wrong):
-    """What is seen and pressed during the test stays open."""
+def sight(d, i, clamp, wrong):
+    """What is seen and pressed during the test stays open, but for the ring around a
+    contact right beside a light."""
     levels = sorted(clamp.levels())
+    rings = [cylinder(*c["at"], 1.62, -1, clamp.high[2] + 1) for c in d["probes"] if not c["below"]]
     for o in i.p["openings"]:
         (x, y, z), (a, b) = o["at"], o["size"]
         if o["kind"] == "window":
             way, least = lambda low, high: i.box((x, y), (a, b), low, high), 0.8
         elif o["kind"] in ("light", "button"):
             way, least = lambda low, high: cylinder(*i.at(x, y), min(a, b) / 2, low, high), 0.99
+            if o["kind"] == "light" and rings:
+                whole, way = way, lambda low, high: whole(low, high).without(rings)
+                if way(1, 2).volume() < 0.5 * whole(1, 2).volume():
+                    wrong.append(f"contacts hide the {o['kind']} of {i.name}")
         else:
             continue
         # The slice that hides most.
