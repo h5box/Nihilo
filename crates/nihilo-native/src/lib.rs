@@ -8,6 +8,7 @@ pub mod cc;
 pub mod circuit;
 pub mod elf;
 pub mod firmware;
+pub mod judge;
 pub mod names;
 pub mod number;
 pub mod run;
@@ -16,6 +17,7 @@ pub mod session;
 
 pub use build::{Image, build, build_with};
 pub use firmware::{Firmware, build_firmware};
+pub use judge::{Overload, findings, overloads};
 pub use run::run_scenario;
 pub use session::{Injection, RunOptions, Session, SessionOptions, Snapshot};
 

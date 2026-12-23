@@ -1,0 +1,340 @@
+//! What runs say about a device: promises it did not keep, faults its parts
+//! report, and loads no datasheet allows.
+
+use nihilo_ir::*;
+use std::collections::BTreeMap;
+
+/// What a pin's protection may carry for good where the datasheet is silent.
+const CLAMP_AMPS: f64 = 5e-3;
+/// Solvers and models are not exact to the last digit; ratings are not either.
+const SLACK: f64 = 1.001;
+
+/// Something was driven beyond what its datasheet allows.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Overload {
+    pub part: PartId,
+    /// Path of the pin or part.
+    pub subject: String,
+    /// `voltage`, `current`, `heat`..; with the subject it names the rule.
+    pub what: &'static str,
+    pub value: f64,
+    pub limit: f64,
+    pub unit: Unit,
+}
+
+impl Overload {
+    pub fn message(&self) -> String {
+        let (value, limit) = (format_si(self.value, self.unit), format_si(self.limit, self.unit));
+        format!("{}: {} of {value}, the limit is {limit}", self.subject, self.what)
+    }
+
+    fn excess(&self) -> f64 {
+        (self.value / self.limit).abs()
+    }
+}
+
+/// Everything beyond a rating in one device, protection of pins included. What
+/// lasts only as long as a spark is judged elsewhere.
+pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
+    let mut out = Vec::new();
+    for s in &n.pins {
+        let pin = &d.def(s.pin.part).pins[s.pin.pin];
+        let mut above = |what, value: f64, limit: Option<f64>, unit| {
+            if let Some(limit) = limit.filter(|l| value > l * SLACK) {
+                out.push(Overload { part: s.pin.part, subject: d.pin_path(s.pin), what, value, limit, unit });
+            }
+        };
+        above("voltage", s.max_volts, pin.absolute.map(|r| r.max), Unit::Volt);
+        // Below its minimum a protected pin conducts, and the current decides.
+        let protected = pin.kind.is_digital() || pin.kind == PinKind::Analog;
+        above("driven current", s.drive_amps, pin.max_amps, Unit::Ampere);
+        above("current through the protection", s.clamp_sustained_amps, Some(pin.clamp_max_amps.unwrap_or(CLAMP_AMPS)), Unit::Ampere);
+        if let Some(low) = pin.absolute.map(|r| r.min).filter(|&low| !protected && s.min_volts < low - 1e-3) {
+            let subject = d.pin_path(s.pin);
+            out.push(Overload { part: s.pin.part, subject, what: "voltage", value: s.min_volts, limit: low, unit: Unit::Volt });
+        }
+    }
+    for ((id, p), s) in d.parts.iter().enumerate().zip(&n.parts) {
+        let r = &d.def(id).ratings;
+        if d.def(id).is_virtual() {
+            continue;
+        }
+        let mut above = |what, value: f64, limit: Option<f64>, unit| {
+            if let Some(limit) = limit.filter(|l| value > l * SLACK) {
+                out.push(Overload { part: id, subject: p.path.clone(), what, value, limit, unit });
+            }
+        };
+        above("voltage", s.peak_volts, p.params.get("volts").map(|q| q.value).filter(|_| r.volts.is_none()).or(r.volts), Unit::Volt);
+        above("average current", s.avg_amps, r.amps, Unit::Ampere);
+        above("peak current", s.peak_amps, r.peak_amps, Unit::Ampere);
+        above("heat", s.avg_watts, r.watts, Unit::Watt);
+        if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
+            let hot = d.limits.ambient_c.max + s.avg_watts * theta;
+            above("chip temperature on the hottest day", hot, Some(junction.max), Unit::Celsius);
+        }
+    }
+    out
+}
+
+/// Everything that is wrong in runs of one design. A load beyond a rating is
+/// reported once, where it was worst.
+pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
+    let mut out = Diags::default();
+    let mut worst: BTreeMap<(String, &str), (&SimReport, Overload)> = BTreeMap::new();
+    for r in runs {
+        for c in r.checks.iter().filter(|c| !c.passed) {
+            out.push(missed(r, c));
+        }
+        for (i, n) in r.nodes.iter().enumerate() {
+            faults(d, r, i, n, &mut out);
+            for o in overloads(d, n) {
+                let seen = worst.entry((o.subject.clone(), o.what)).or_insert_with(|| (r, o.clone()));
+                if o.excess() > seen.1.excess() {
+                    *seen = (r, o);
+                }
+            }
+        }
+    }
+    out.0.extend(worst.into_values().map(|(r, o)| {
+        Diag::error("S003", format!("{} (in `{}`)", o.message(), r.scenario))
+            .at_opt(d.parts[o.part].origin.as_ref())
+            .about(o.subject)
+            .data(serde_json::json!({ "what": o.what, "value": o.value, "limit": o.limit, "scenario": r.scenario }))
+    }));
+    budget(d, runs, &mut out);
+    memory(runs, &mut out);
+    doubts(d, runs, &mut out);
+    out
+}
+
+/// `boot`, or `relay`, node 2.
+fn place(r: &SimReport, node: usize) -> String {
+    if r.nodes.len() > 1 { format!("`{}`, node {node}", r.scenario) } else { format!("`{}`", r.scenario) }
+}
+
+fn missed(r: &SimReport, c: &CheckResult) -> Diag {
+    let text = format!("{}: expected {}; seen: {}", place(r, c.node), c.text, c.measured);
+    let watch = match r.fidelity {
+        Fidelity::Fast => format!("`nihilo sim {} --wave NET` shows what a net does", r.scenario),
+        Fidelity::Exact => format!("`nihilo sim {} --exact --wave NET` shows what a net does", r.scenario),
+    };
+    Diag::error("S001", text)
+        .at_opt(c.span.as_ref())
+        .help(watch)
+        .data(serde_json::json!({ "scenario": r.scenario, "node": c.node, "at": c.at }))
+}
+
+/// Parts that complain, each complaint once.
+fn faults(d: &Design, r: &SimReport, node: usize, n: &NodeReport, out: &mut Diags) {
+    let mut seen: Vec<(&LogLine, usize)> = Vec::new();
+    for l in n.log.iter().filter(|l| l.fault) {
+        match seen.iter_mut().find(|(first, _)| first.part == l.part && first.text == l.text) {
+            Some((_, count)) => *count += 1,
+            None => seen.push((l, 1)),
+        }
+    }
+    for (l, count) in seen {
+        let again = if count > 1 { format!(" ({count} times)") } else { String::new() };
+        let origin = d.part_by_path(&l.part).and_then(|p| d.parts[p].origin.as_ref());
+        let text = format!("{}: {} at {}: {}{again}", place(r, node), l.part, format_si(l.at, Unit::Second), l.text);
+        out.push(Diag::error("S002", text).at_opt(origin).about(&l.part).data(serde_json::json!({ "scenario": r.scenario, "at": l.at })));
+    }
+}
+
+/// The supply current the source allows.
+fn budget(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let Some(limit) = d.limits.supply_amps else { return };
+    let used = runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (n.supply.avg_amps, r)));
+    let Some((amps, r)) = used.max_by(|a, b| a.0.total_cmp(&b.0)).filter(|(amps, _)| *amps > limit * SLACK) else { return };
+    let text = format!(
+        "the device draws {} on average in `{}`; `limits` allows {}",
+        format_si(amps, Unit::Ampere),
+        r.scenario,
+        format_si(limit, Unit::Ampere)
+    );
+    out.push(Diag::error("S004", text).data(serde_json::json!({ "amps": amps, "limit": limit, "scenario": r.scenario })));
+}
+
+/// Stack and data in the same bytes.
+fn memory(runs: &[SimReport], out: &mut Diags) {
+    let used = runs.iter().flat_map(|r| r.nodes.iter().filter_map(move |n| Some((n.firmware?, r))));
+    let Some((f, r)) = used.max_by_key(|(f, _)| f.ram_bytes).filter(|(f, _)| f.ram_bytes > f.ram_total) else { return };
+    let text = format!(
+        "the stack runs into the data in `{}`: {} bytes of stack and {} of data in {} bytes of RAM",
+        r.scenario,
+        f.stack_bytes,
+        f.ram_bytes - f.stack_bytes,
+        f.ram_total
+    );
+    out.push(
+        Diag::error("S005", text)
+            .help("make buffers smaller or constant, and keep large arrays off the stack")
+            .data(serde_json::json!({ "scenario": r.scenario, "stack": f.stack_bytes, "ram": f.ram_bytes, "total": f.ram_total })),
+    );
+}
+
+/// Inputs whose level nothing guarantees.
+fn doubts(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let mut worst: BTreeMap<PinRef, (u64, &SimReport)> = BTreeMap::new();
+    for (s, r) in runs.iter().flat_map(|r| r.nodes.iter().flat_map(move |n| n.pins.iter().map(move |s| (s, r)))) {
+        let seen = worst.entry(s.pin).or_insert((0, r));
+        if s.doubtful > seen.0 {
+            *seen = (s.doubtful, r);
+        }
+    }
+    for (pin, (count, r)) in worst.into_iter().filter(|(_, (count, _))| *count > 0) {
+        let path = d.pin_path(pin);
+        let text = format!("{path} left the guaranteed level {count} times in `{}` without switching", r.scenario);
+        out.push(
+            Diag::warning("S006", text)
+                .at_opt(d.parts[pin.part].origin.as_ref())
+                .about(path)
+                .help("another chip of the same type may switch there: filter the signal or drive it harder")
+                .data(serde_json::json!({ "scenario": r.scenario, "count": count })),
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::{Project, compile};
+
+    fn sample() -> Design {
+        let c = compile(&Project::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel").as_ref()).unwrap());
+        c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
+    }
+
+    /// A run in which nothing happened.
+    fn quiet(d: &Design, scenario: &str, nodes: usize) -> SimReport {
+        let pins = (d.real_parts())
+            .flat_map(|(part, p)| (0..p.pins.len()).filter(move |&i| p.pins[i].is_some()).map(move |pin| PinRef { part, pin }))
+            .map(|pin| PinStress {
+                pin,
+                min_volts: 0.0,
+                max_volts: 0.0,
+                over_supply_volts: 0.0,
+                drive_amps: 0.0,
+                clamp_amps: 0.0,
+                clamp_coulombs: 0.0,
+                clamp_sustained_amps: 0.0,
+                doubtful: 0,
+            })
+            .collect();
+        let node = NodeReport { pins, parts: vec![PartStress::default(); d.parts.len()], ..NodeReport::default() };
+        SimReport {
+            scenario: scenario.into(),
+            fidelity: Fidelity::Fast,
+            passed: true,
+            seconds: 1.0,
+            host_seconds: 0.0,
+            checks: Vec::new(),
+            nodes: vec![node; nodes],
+        }
+    }
+
+    fn pin<'a>(d: &Design, r: &'a mut SimReport, path: &str) -> &'a mut PinStress {
+        r.nodes[0].pins.iter_mut().find(|s| d.pin_path(s.pin) == path).unwrap_or_else(|| panic!("no pin {path}"))
+    }
+
+    fn codes(d: &Design, runs: &[SimReport]) -> Vec<String> {
+        findings(d, runs).0.into_iter().map(|x| format!("{} {}", x.code, x.subject.join(" "))).collect()
+    }
+
+    #[test]
+    fn quiet_runs_have_no_findings() {
+        let d = sample();
+        assert_eq!(codes(&d, &[quiet(&d, "boot", 1), quiet(&d, "relay", 3)]), [""; 0]);
+    }
+
+    #[test]
+    fn promises_and_faults() {
+        let d = sample();
+        let mut r = quiet(&d, "relay", 3);
+        let check = |passed| CheckResult {
+            text: "term \"T=\" by 1s".into(),
+            node: 2,
+            passed,
+            measured: "nothing".into(),
+            at: Some(1.0),
+            span: d.scenarios[0].origin.clone(),
+        };
+        r.checks = vec![check(true), check(false)];
+        let line = |at, fault| LogLine { at, part: "oled".into(), text: "write before power-up".into(), fault };
+        r.nodes[1].log = vec![line(0.1, false), line(0.2, true), line(0.3, true)];
+        let found = findings(&d, &[r]);
+        let text: Vec<&str> = found.0.iter().map(|x| x.message.as_str()).collect();
+        assert_eq!(
+            text,
+            [
+                "`relay`, node 2: expected term \"T=\" by 1s; seen: nothing",
+                "`relay`, node 1: oled at 200ms: write before power-up (2 times)",
+            ]
+        );
+        assert!(found.0.iter().all(|x| x.span.is_some()));
+    }
+
+    /// Each rating just kept, then just broken.
+    #[test]
+    fn ratings() {
+        let d = sample();
+        let part = |path: &str| d.part_by_path(path).unwrap();
+        let limit = |path: &str, name: &str| d.def(part(path)).pins[d.def(part(path)).pin(name).unwrap()].absolute.unwrap();
+        let try_pin = |path: &str, change: &dyn Fn(&mut PinStress)| {
+            let mut r = quiet(&d, "boot", 1);
+            change(pin(&d, &mut r, path));
+            codes(&d, &[r])
+        };
+        let vdd = limit("mcu", "VDD");
+        assert_eq!(try_pin("mcu.VDD", &|s| s.max_volts = vdd.max), [""; 0]);
+        assert_eq!(try_pin("mcu.VDD", &|s| s.max_volts = vdd.max + 0.05), ["S003 mcu.VDD"]);
+        assert_eq!(try_pin("mcu.VDD", &|s| s.min_volts = vdd.min - 0.05), ["S003 mcu.VDD"]);
+        // The protection of a signal pin takes over below ground.
+        assert_eq!(try_pin("env.SDA", &|s| s.min_volts = -1.0), [""; 0]);
+        assert_eq!(try_pin("env.SDA", &|s| s.clamp_sustained_amps = 0.0049), [""; 0]);
+        assert_eq!(try_pin("env.SDA", &|s| s.clamp_sustained_amps = 0.2), ["S003 env.SDA"]);
+
+        let try_part = |path: &str, change: &dyn Fn(&mut PartStress)| {
+            let mut r = quiet(&d, "boot", 1);
+            change(&mut r.nodes[0].parts[part(path)]);
+            codes(&d, &[r])
+        };
+        let watts = d.def(part("rled")).ratings.watts.unwrap();
+        assert_eq!(try_part("rled", &|s| s.avg_watts = watts), [""; 0]);
+        assert_eq!(try_part("rled", &|s| s.avg_watts = watts * 1.01), ["S003 rled"]);
+        // A capacitor's rating is that of the piece that was chosen.
+        let volts = d.parts[part("cs")].params["volts"].value;
+        assert_eq!(try_part("cs", &|s| s.peak_volts = volts), [""; 0]);
+        assert_eq!(try_part("cs", &|s| s.peak_volts = volts * 1.01), ["S003 cs"]);
+        // 50 C outside and 100 C/W or so inside.
+        let r = &d.def(part("usb.ldo")).ratings;
+        let hot = (r.junction_c.unwrap().max - 50.0) / r.theta_ja.unwrap();
+        assert_eq!(try_part("usb.ldo", &|s| s.avg_watts = hot), [""; 0]);
+        assert_eq!(try_part("usb.ldo", &|s| s.avg_watts = hot * 1.01), ["S003 usb.ldo"]);
+    }
+
+    /// The same mistake in two runs is one finding, about the worse of them.
+    #[test]
+    fn worst_of_all_runs() {
+        let d = sample();
+        let (mut a, mut b) = (quiet(&d, "boot", 1), quiet(&d, "too-hot", 1));
+        pin(&d, &mut a, "mcu.VDD").max_volts = 6.0;
+        pin(&d, &mut b, "mcu.VDD").max_volts = 9.0;
+        let found = findings(&d, &[a, b]);
+        assert_eq!(found.0.len(), 1);
+        assert!(found.0[0].message.contains("9V") && found.0[0].message.contains("`too-hot`"), "{}", found.0[0].message);
+    }
+
+    #[test]
+    fn budgets() {
+        let d = sample();
+        let mut r = quiet(&d, "boot", 1);
+        r.nodes[0].supply.avg_amps = 0.25;
+        r.nodes[0].firmware = Some(FirmwareUse { ram_bytes: 2048, ram_total: 2048, stack_bytes: 300, ..FirmwareUse::default() });
+        assert_eq!(codes(&d, std::slice::from_ref(&r)), [""; 0]);
+        r.nodes[0].supply.avg_amps = 0.26;
+        r.nodes[0].firmware.as_mut().unwrap().ram_bytes = 2052;
+        pin(&d, &mut r, "env.SDA").doubtful = 3;
+        assert_eq!(codes(&d, &[r]), ["S004 ", "S005 ", "S006 env.SDA"]);
+    }
+}

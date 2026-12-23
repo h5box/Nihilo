@@ -397,6 +397,39 @@ together with `nodes`.
 
 ## Firmware and simulation
 
+### S001 - An expectation did not come true
+
+The scenario promises something the simulated device did not do. The message has what
+was seen instead. Look at the nets involved (`nihilo sim NAME --wave NET`) and at what the
+device says on its console. Change the expectation only when it is wrong, and say so.
+
+### S002 - A part reports a fault
+
+The model of a part saw something its datasheet forbids: a bus clocked too fast, a
+command sent too early, a timing that was not kept. The real part may work, now and then.
+
+### S003 - Beyond a rating
+
+During a run a pin or a part was driven beyond the absolute maximum of its datasheet:
+voltage, current, current through the protection of a pin (5 mA where the datasheet says
+nothing), heat, or the temperature of the chip on the hottest day that `limits { ambient .. }`
+allows. Each is reported once, for the run in which it was worst.
+
+### S004 - More supply current than allowed
+
+The average over a scenario exceeds `limits { supply-current .. }`.
+
+### S005 - The stack runs into the data
+
+RAM holds the static data at its lower end, and the stack grows down from its upper end.
+In this run they met. What happens then depends on what was overwritten.
+
+### S006 - An input at a level nobody guarantees
+
+The voltage of an input went back between `vih` and `vil` and returned without the input
+switching. The simulated chip took it well; the datasheet does not promise that another
+piece does. Typical causes are slow edges, noise coupled into a long wire, a weak driver.
+
 ### S010 - C code does not compile or link
 
 Message and place come from clang. Firmware may use the freestanding headers (`stdint.h`,
