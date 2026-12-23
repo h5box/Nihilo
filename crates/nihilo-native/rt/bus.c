@@ -116,7 +116,7 @@ static void stopped(nh_device *d, int port) {
 
 static void clock_rises(nh_device *d, int port) {
     nh_bus *b = nh_bus_at(d, port);
-    if (b->phase == NH_BUS_IDLE || b->phase == NH_BUS_DEAF) {
+    if (b->phase == NH_BUS_IDLE) {
         return;
     }
     if (b->rise && d->now - b->rise < b->shortest) {
@@ -149,12 +149,13 @@ static bool received(nh_device *d, int port) {
     return b->addressed;
 }
 
-/* The bit for the acknowledge is over. */
+/* The bit for the acknowledge is over. Without one the target waits for the next
+ * START, or for the STOP that it is told if it was addressed. */
 static void next_byte(nh_device *d, int port) {
     nh_bus *b = nh_bus_at(d, port);
     bool reads = b->phase == NH_BUS_READ || (b->phase == NH_BUS_ADDRESS && b->byte & 1);
     if (!b->agreed) {
-        begin_byte(b, b->addressed ? NH_BUS_DEAF : NH_BUS_IDLE);
+        begin_byte(b, NH_BUS_IDLE);
     } else {
         begin_byte(b, reads ? NH_BUS_READ : NH_BUS_WRITE);
         if (reads) {

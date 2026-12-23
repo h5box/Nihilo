@@ -73,7 +73,7 @@ typedef struct nh_knob {
     bool follows;
 } nh_knob;
 
-typedef enum { NH_BUS_IDLE, NH_BUS_ADDRESS, NH_BUS_WRITE, NH_BUS_READ, NH_BUS_DEAF } nh_bus_phase;
+typedef enum { NH_BUS_IDLE, NH_BUS_ADDRESS, NH_BUS_WRITE, NH_BUS_READ } nh_bus_phase;
 
 /* An I2C target. */
 typedef struct nh_bus {
