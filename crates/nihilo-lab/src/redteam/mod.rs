@@ -2,6 +2,7 @@
 //! the [`Design`]; whether a device survives is judged by its own scenarios and by
 //! the datasheets of its parts.
 
+mod acts;
 mod attack;
 mod bench;
 mod cable;

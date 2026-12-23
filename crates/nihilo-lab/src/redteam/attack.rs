@@ -1,5 +1,6 @@
 //! One thing that is done to a device, and what is asked of it.
 
+use super::acts::What;
 use super::device::{Contact, Feed, Serial, Surface};
 use nihilo_ir::*;
 use nihilo_native::Injection;
@@ -57,6 +58,9 @@ pub struct Attack {
     /// Name of the scenario that shows best what this attack does, if it is not the
     /// usual one.
     pub measure: Option<String>,
+    /// Something that people do with a device as well, or that just happens to it. It may do
+    /// something else then, and nothing is wrong.
+    pub uses: Option<What>,
     /// Why there is no such attack although there should be.
     pub impossible: Option<String>,
     pub cause: Cause,
@@ -137,6 +141,7 @@ impl Attack {
             hottest: None,
             crossed: false,
             measure: None,
+            uses: None,
             impossible: None,
             cause,
         }
@@ -149,6 +154,11 @@ impl Attack {
 
     pub fn owes(mut self, during: During) -> Attack {
         self.during = during;
+        self
+    }
+
+    pub fn uses(mut self, what: What) -> Attack {
+        self.uses = Some(what);
         self
     }
 

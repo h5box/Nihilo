@@ -949,6 +949,12 @@ state it is: supplies that are missing, bus lines that stay low, whether the fir
 `data.power_cut_helps` tells whether it works again once its supply was gone for 2 seconds.
 In the field somebody has to go there.
 
+A button, a text that the device understands or a sensor may put it into another mode on
+purpose: an alarm that sounds until somebody presses the button, a lamp that stays on. Redteam
+knows of a mode only from scenarios. Write one that presses the button, sends the text or moves
+the sensor, and that promises what comes of it and what ends it: then its presses and texts are
+used to get the device back, and this finding stays away unless it is really stuck.
+
 ### R005 - The device stumbles over something it must not notice
 
 Pieces within their tolerance, weather within `limits { ambient .. }`, a supply within what

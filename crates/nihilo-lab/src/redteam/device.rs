@@ -68,6 +68,13 @@ pub struct Serial {
     pub volts: f64,
 }
 
+impl Serial {
+    /// Seconds for so many bytes: start bit, eight bits, stop bit.
+    pub fn takes(&self, bytes: usize) -> f64 {
+        bytes as f64 * 10.0 / self.baud
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Button {
     pub name: String,
@@ -237,7 +244,7 @@ fn buses(d: &Design) -> Vec<Wires> {
     d.buses.iter().filter(|b| b.interface == Interface::I2c).filter_map(wires).collect()
 }
 
-fn serials(d: &Design) -> Vec<Serial> {
+pub fn serials(d: &Design) -> Vec<Serial> {
     let one = |(part, p): (PartId, &Part)| {
         let port = d.def(part).ports.iter().find(|x| x.interface == Interface::Uart)?;
         let (_, pin) = port.roles.iter().find(|(role, _)| role == "rx")?;

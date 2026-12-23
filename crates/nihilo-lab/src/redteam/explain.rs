@@ -1,9 +1,10 @@
 //! What a finding says: what broke, by how much, where the limit comes from, and
 //! what to do about it.
 
+use super::acts::What;
 use super::attack::{Attack, Cause, During, volts};
 use super::harm::{self, HEAT_SECONDS};
-use super::lists::Facts;
+use super::lists::{Facts, shown};
 use super::proof::Proof;
 use super::stand::Seen;
 use nihilo_ir::*;
@@ -165,7 +166,7 @@ fn missed(seen: &Seen) -> Vec<&str> {
 }
 
 fn way_back(a: &Attack) -> String {
-    match &a.cause {
+    let cure = match &a.cause {
         Cause::Bus { .. } => {
             "let the firmware watch the time of every transfer; after a timeout it has to clock SCL nine times, send a stop and set up \
              the parts on the bus again"
@@ -180,8 +181,14 @@ fn way_back(a: &Attack) -> String {
         }
         Cause::Finger { .. } => "let the firmware wait for the contact to settle, and never wait without end for its release",
         _ => "let a watchdog restart the firmware when it does not get through its main loop, and set up all parts again",
-    }
-    .to_string()
+    };
+    let does = match (&a.uses, &a.cause) {
+        (Some(What::Sends(_, text)), _) => format!("sends `{}`", shown(text)),
+        (Some(_), Cause::Finger { button }) => format!("presses {button}"),
+        (Some(_), Cause::Knob { name, .. }) => format!("turns {name} so far"),
+        _ => return cure.into(),
+    };
+    format!("{cure}; or if the device is meant to do this, write a scenario that {does}, and tells what comes of it and what ends it")
 }
 
 fn steadier(a: &Attack) -> String {

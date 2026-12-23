@@ -1,5 +1,6 @@
 //! The attacks a device gives occasion to.
 
+use super::acts::What;
 use super::attack::{Attack, CONNECTED, Cause, During, Move, Start, time, volts};
 use super::cable::{exchange, pairs};
 use super::device::{Button, Contact, Feed, Serial, Surface, rails};
@@ -258,8 +259,8 @@ impl Facts<'_> {
     fn serial(&self, out: &mut Vec<Attack>) {
         for s in &self.surface.serials {
             let new = |what: &str| Attack::new("serial", format!("{} {what}", s.name), Cause::Serial { terminal: s.name.clone() });
-            // Start bit, eight bits, stop bit; and a while for the device to think.
-            let takes = |bytes: usize| bytes as f64 * 10.0 / s.baud + 0.05;
+            // And a while for the device to think.
+            let takes = |bytes: usize| s.takes(bytes) + 0.05;
             let send = |a: Attack, bytes: Vec<u8>| Attack { length: takes(bytes.len()), ..a.at(0.0, Move::Send(s.part, bytes)) };
             for i in 1..=2 {
                 let a = new(&format!("random bytes {i}"));
@@ -279,9 +280,10 @@ impl Facts<'_> {
                 let word = shown(c);
                 let half = c.len().div_ceil(2);
                 out.push(send(new(&format!("`{word}` cut after {half}")), c[..half].to_vec()));
+                let new = |how: &str| new(&format!("`{word}` {how}")).uses(What::Sends(s.part, c.clone()));
                 let line = [c.as_slice(), b"\n"].concat();
-                out.push(send(new(&format!("`{word}` 40 times")), line.repeat(40)));
-                out.push(send(new(&format!("`{word}` 10 times without a line end")), c.repeat(10)));
+                out.push(send(new("40 times"), line.repeat(40)));
+                out.push(send(new("10 times without a line end"), c.repeat(10)));
             }
         }
     }
@@ -372,7 +374,10 @@ impl Facts<'_> {
     fn operator(&self, out: &mut Vec<Attack>) {
         for b in &self.surface.buttons {
             let press = |value: f64| Move::Set { part: b.part, stimulus: b.press.clone(), value, over: 0.0 };
-            let new = |what: &str| Attack::new("operator", format!("{} {what}", b.name), Cause::Finger { button: b.name.clone() });
+            let new = |what: &str| {
+                let a = Attack::new("operator", format!("{} {what}", b.name), Cause::Finger { button: b.name.clone() });
+                a.uses(What::Turns(b.part, b.press.clone()))
+            };
             out.push(new("pressed for good").speaks(true).at(0.0, press(1.0)).at(self.for_good(), press(0.0)));
             let mut a = new("hammered").speaks(true);
             let mut r = self.random(&a.name);
@@ -464,7 +469,10 @@ impl Facts<'_> {
                 continue;
             }
             let set = |value: f64, over: f64| Move::Set { part: k.part, stimulus: k.stimulus.clone(), value, over };
-            let cause = || Cause::Knob { name: k.name.clone(), part: k.part };
+            let new = |what: String| {
+                let a = Attack::new("stimulus", format!("{} {what}", k.name), Cause::Knob { name: k.name.clone(), part: k.part });
+                a.uses(What::Turns(k.part, k.stimulus.clone()))
+            };
             let is_plug = self.d.def(k.part).class == PartClass::Harness && k.stimulus == CONNECTED;
             let owed = match self.d.def(k.part).class {
                 _ if is_plug => During::Nothing,
@@ -474,17 +482,15 @@ impl Facts<'_> {
             // How a piece differs from others is so from its first moment to its last.
             let lasts = owed == During::Everything;
             for value in [k.range.min, k.range.max].into_iter().filter(|v| *v != k.default) {
-                let a = Attack::new("stimulus", format!("{} at {}", k.name, format_si(value, k.unit)), cause()).owes(owed);
-                let a = a.at(0.0, set(value, 0.0));
+                let a = new(format!("at {}", format_si(value, k.unit))).owes(owed).at(0.0, set(value, 0.0));
                 out.push(match lasts {
                     true => Attack { length: self.seconds, lasts, ..a.from(Start::Starting(0.0)) },
                     false => a.at(self.seconds, set(k.default, 0.0)),
                 });
             }
             if self.d.def(k.part).class == PartClass::Sensor {
-                let a = Attack::new("stimulus", format!("{} from end to end", k.name), cause()).owes(During::Calm);
-                let a = a.at(0.0, set(k.range.min, 0.1)).at(0.5, set(k.range.max, 2.0)).at(3.0, set(k.default, 0.0));
-                out.push(a);
+                let a = new("from end to end".into()).owes(During::Calm);
+                out.push(a.at(0.0, set(k.range.min, 0.1)).at(0.5, set(k.range.max, 2.0)).at(3.0, set(k.default, 0.0)));
             }
         }
     }
@@ -503,7 +509,7 @@ fn unambiguous(all: &mut [Attack]) {
 }
 
 /// Bytes in a name, which has to survive between the quotes of a shell.
-fn shown(bytes: &[u8]) -> String {
+pub fn shown(bytes: &[u8]) -> String {
     let harmless = |c: char| if c.is_ascii_graphic() && !"'`\"\\$!".contains(c) || c == ' ' { c } else { '.' };
     String::from_utf8_lossy(bytes).chars().map(harmless).collect()
 }

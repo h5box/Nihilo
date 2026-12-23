@@ -116,6 +116,9 @@ static bool dark; /* for good, after three errors on the bus */
 #define dark false
 #endif
 
+/* What the light does when it does not flash. A press of the button switches it off. */
+static bool light;
+
 static void say_number(int32_t hundredths) {
     char text[16];
     int n = sizeof text;
@@ -159,6 +162,9 @@ static void report(void) {
     }
     failures = 0;
     say_number(t);
+#ifdef HOLDS_THE_ALARM
+    light |= t > 4500;
+#endif
 #ifdef JUDGES_THE_WEATHER
     hal_uart_puts(BOARD_SERIAL, t > 4500 ? "hot\n" : "fine\n");
 #endif
@@ -181,12 +187,40 @@ static void pong(void) {
     hal_uart_puts(BOARD_SERIAL, "pong\n");
 }
 
+#ifdef TAKES_ORDERS
+static uint32_t light_since;
+
+/* "siren": light until somebody presses the button. "off": nothing any more until it
+ * gets its supply anew. */
+static void obey(const char *order) {
+    if (same(order, "siren")) {
+        light = true;
+        light_since = hal_millis();
+#ifdef CHOKES_ON_ORDERS
+        static unsigned waiting;
+        while (++waiting >= 10)
+            hal_watchdog_feed();
+#endif
+    }
+    if (same(order, "off")) {
+        hal_pin_write(BOARD_STATUS, false);
+        for (;;) {
+            hal_watchdog_feed();
+            hal_idle();
+        }
+    }
+}
+#endif
+
 static void take(char c) {
     if (c == '\n') {
         input.line[input.length] = 0;
         input.length = 0;
         if (same(input.line, "ping"))
             input.answer();
+#ifdef TAKES_ORDERS
+        obey(input.line);
+#endif
         return;
     }
 #ifdef NO_BOUNDS
@@ -249,12 +283,21 @@ static void watch_button(uint32_t now) {
 #ifdef COUNTS_PRESSES
             count_press();
 #endif
+#ifdef TOGGLES
+            light = !light;
+#else
+            light = false;
             flash = now;
             hal_pin_write(BOARD_STATUS, !dark);
+#endif
         }
     }
+#ifdef LIGHTS_FOR_A_MINUTE
+    if (now - light_since >= 60000)
+        light = false;
+#endif
     if (now - flash >= FLASH_MS)
-        hal_pin_write(BOARD_STATUS, false);
+        hal_pin_write(BOARD_STATUS, light);
 }
 
 int main(void) {

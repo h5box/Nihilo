@@ -1,6 +1,7 @@
 //! Devices in every state an attack may find them in, and the judgement of one
 //! attack on them.
 
+use super::acts::{Act, acts};
 use super::attack::{Attack, Cause, During, Move, Start, volts};
 use super::bench::{Bench, Run};
 use super::device::{Feed, rails};
@@ -18,6 +19,8 @@ use std::sync::OnceLock;
 pub const BRIEF: f64 = 0.02;
 /// How long a device may need to find its way back. Longer than usual watchdogs.
 const PATIENCE: f64 = 10.0;
+/// How often somebody tries every button and every word: some devices have more than two modes.
+const ROUNDS: usize = 3;
 /// Without supply before it comes back, when nothing else helped.
 const POWER_OFF: f64 = 2.0;
 /// Time of a spark, and when what follows it counts as something of its own.
@@ -40,6 +43,7 @@ pub struct Stand<'a> {
     /// The usual scenario without what it does to a part, for attacks on that part, and
     /// with what is left of its promises then.
     calm: Vec<(PartId, Proof)>,
+    acts: Vec<Act>,
     fast: States,
     exact: OnceLock<Result<States, Diag>>,
     /// What to keep of the fine runs.
@@ -83,7 +87,8 @@ impl<'a> Stand<'a> {
     /// Starts devices and lets them come to work.
     pub fn new(bench: Bench<'a>, feeds: Vec<Feed>, proof: Proof, others: Vec<Proof>, moments: &[Start]) -> Result<Stand<'a>, Diag> {
         let fast = States::new(&bench, &feeds, &proof, Fidelity::Fast, moments)?;
-        Ok(Stand { bench, feeds, proof, others, calm: Vec::new(), fast, exact: OnceLock::new(), moments: Vec::new() })
+        let acts = acts(&bench.d);
+        Ok(Stand { bench, feeds, proof, others, calm: Vec::new(), acts, fast, exact: OnceLock::new(), moments: Vec::new() })
     }
 
     /// Moments that fine runs will be asked for.
@@ -279,73 +284,101 @@ impl<'a> Stand<'a> {
 
     /// Gives the device time to work again.
     fn after(&self, a: &Attack, proof: &Proof, run: &mut Run, (kept, proven): (bool, bool), seen: &mut Seen) -> Result<(), Diag> {
-        let over = run.s.now();
-        let mut tries = 0;
-        // Another piece stays another piece, however long one waits.
-        let patience = if a.lasts { 0.0 } else { PATIENCE };
-        let stays: &[(f64, Move)] = if a.lasts { &a.moves } else { &[] };
-        let mut works = proven;
-        while !works {
-            let begun = run.s.now() - over;
-            let r = proof.run(&self.bench.d, run, stays)?;
-            tries += 1;
-            r.nodes.iter().try_for_each(|n| self.look(a, n, proof.seconds(), seen))?;
-            let missed = proof.missed(&self.bench.d, &r, &proof.again, Eye::Strict);
-            works = missed.is_empty();
-            if !works && begun >= patience {
-                seen.missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
-                seen.symptoms.extend(self.symptoms(run, &r)?);
-                if !a.lasts {
-                    self.cut_supply(proof, run, seen)?;
-                }
-                seen.verdict = Some(Verdict::Stuck);
-                return Ok(());
-            }
-        }
+        let tries = if proven { Some(0) } else { self.back(a, proof, run, seen)? };
+        let Some(tries) = tries else { return Ok(()) };
         let at_once = tries <= if a.during == During::Calm { 2 } else { 1 };
         seen.verdict = Some(if kept && at_once { Verdict::Unharmed } else { Verdict::Recovered });
-        if a.speaks {
-            proof.leave(run, stays)?;
-            self.other_proofs(run, stays, seen)?;
+        if !a.speaks {
+            return Ok(());
+        }
+        // The scenarios that look at something else.
+        proof.leave(run, a.stays())?;
+        for proof in self.others.iter().filter(|p| p.tells(&p.again)) {
+            let Some(tries) = self.back(a, proof, run, seen)? else { return Ok(()) };
+            if tries > 1 {
+                seen.verdict = seen.verdict.max(Some(Verdict::Recovered));
+            }
+            proof.leave(run, a.stays())?;
         }
         Ok(())
     }
 
-    /// The scenarios that look at something else.
-    fn other_proofs(&self, run: &mut Run, stays: &[(f64, Move)], seen: &mut Seen) -> Result<(), Diag> {
-        for proof in self.others.iter().filter(|p| p.tells(&p.again)) {
-            let over = run.s.now();
-            let mut tries = 0;
-            loop {
-                let begun = run.s.now() - over;
-                let r = proof.run(&self.bench.d, run, stays)?;
-                proof.leave(run, stays)?;
-                tries += 1;
-                let missed = proof.missed(&self.bench.d, &r, &proof.again, Eye::Strict);
-                if missed.is_empty() {
-                    if tries > 1 {
-                        seen.verdict = seen.verdict.max(Some(Verdict::Recovered));
-                    }
-                    break;
+    /// Runs a scenario until the device keeps its promises again, and returns how often. If it
+    /// never does, it is stuck. An attack that people make every day may have brought it into
+    /// another mode, so they do what its scenarios tell to get it out of there.
+    fn back(&self, a: &Attack, proof: &Proof, run: &mut Run, seen: &mut Seen) -> Result<Option<usize>, Diag> {
+        let (d, over) = (&self.bench.d, run.s.now());
+        let judges = std::ptr::eq(proof, if a.lasts { self.meanwhile(a) } else { self.measure(a) });
+        // Another piece stays another piece, however long one waits.
+        let patience = if a.lasts { 0.0 } else { PATIENCE };
+        let known = !a.lasts && self.same_acts(a).next().is_some();
+        let hands: Vec<&Act> = self.acts.iter().filter(|x| known && x.by_hand).collect();
+        let mut hands = hands.iter().cycle().take(ROUNDS * hands.len());
+        let mut least: Option<Vec<String>> = None;
+        let mut tries = 0;
+        loop {
+            tries += 1;
+            let begun = run.s.now() - over;
+            let r = proof.run(d, run, a.stays())?;
+            if judges {
+                r.nodes.iter().try_for_each(|n| self.look(a, n, proof.seconds(), seen))?;
+            }
+            let missed = proof.missed(d, &r, &proof.again, Eye::Strict);
+            if missed.is_empty() {
+                return Ok(Some(tries));
+            }
+            if least.as_ref().is_none_or(|l| missed.len() < l.len()) {
+                least = Some(missed.iter().map(|c| c.text.clone()).collect());
+            }
+            if let Some(act) = hands.next() {
+                proof.leave(run, a.stays())?;
+                run.play(run.s.now(), &act.moves, act.seconds)?;
+            } else if begun >= patience {
+                let missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
+                let mut symptoms = self.symptoms(run, &r)?;
+                let helps = if a.lasts { None } else { self.cut_supply(proof, run, &mut symptoms)? };
+                if known && helps != Some(false) && self.is_a_mode(a, proof, &least.unwrap_or_default())? {
+                    return Ok(Some(tries));
                 }
-                if begun >= PATIENCE {
-                    seen.missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
-                    seen.scenario = Some(proof.scenario.name.clone());
-                    seen.symptoms.extend(self.symptoms(run, &r)?);
-                    seen.verdict = Some(Verdict::Stuck);
-                    return Ok(());
-                }
+                (seen.missed, seen.needs_power_cut, seen.verdict) = (missed, helps, Some(Verdict::Stuck));
+                seen.symptoms.extend(symptoms);
+                seen.scenario = (!judges).then(|| proof.scenario.name.clone());
+                return Ok(None);
+            } else {
+                proof.leave(run, a.stays())?;
             }
         }
-        Ok(())
+    }
+
+    /// What scenarios do that this attack does as well, only harder.
+    fn same_acts(&self, a: &Attack) -> impl Iterator<Item = &Act> {
+        self.acts.iter().filter(move |x| a.uses.as_ref() == Some(&x.what))
+    }
+
+    /// Whether a device that nobody attacks misses all this too, and as long, after a scenario
+    /// has done to it what this attack does.
+    fn is_a_mode(&self, a: &Attack, proof: &Proof, missed: &[String]) -> Result<bool, Diag> {
+        let d = &self.bench.d;
+        for act in self.same_acts(a) {
+            let there = self.from(a.start, Fidelity::Fast, |run| {
+                run.play(run.s.now(), &act.moves, act.seconds)?;
+                run.wait(PATIENCE)?;
+                let r = proof.run(d, run, &[])?;
+                Ok(proof.missed(d, &r, &proof.again, Eye::Strict).iter().map(|c| c.text.clone()).collect::<Vec<_>>())
+            })?;
+            if missed.iter().all(|m| there.contains(m)) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// Finds out whether the device works again once its supply was gone, if somebody
     /// can take it away.
-    fn cut_supply(&self, proof: &Proof, run: &mut Run, seen: &mut Seen) -> Result<(), Diag> {
+    fn cut_supply(&self, proof: &Proof, run: &mut Run, symptoms: &mut Vec<String>) -> Result<Option<bool>, Diag> {
         let d = &self.bench.d;
         if self.feeds.is_empty() {
-            return Ok(());
+            return Ok(None);
         }
         for f in &self.feeds {
             run.act(&f.unplug(d, true))?;
@@ -364,11 +397,10 @@ impl<'a> Stand<'a> {
         run.wait(proof.seconds())?;
         let r = proof.run(d, run, &[])?;
         let helps = proof.missed(d, &r, &proof.again, Eye::Strict).is_empty();
-        seen.needs_power_cut = Some(helps);
         if !helps {
-            seen.symptoms.extend(kept);
+            symptoms.extend(kept);
         }
-        Ok(())
+        Ok(Some(helps))
     }
 
     /// Collects what a report says besides promises.
@@ -553,6 +585,11 @@ impl States {
 const SETTLED: f64 = 1.0;
 
 impl Attack {
+    /// What it has changed for good.
+    fn stays(&self) -> &[(f64, Move)] {
+        if self.lasts { &self.moves } else { &[] }
+    }
+
     /// Ambient in which the scenario runs, where the attack is about that.
     fn celsius(&self) -> Option<f64> {
         match self.cause {

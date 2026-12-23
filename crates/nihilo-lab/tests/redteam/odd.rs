@@ -74,6 +74,90 @@ fn a_device_that_counts() {
     assert!(r.attacks.len() > 5 && alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
 }
 
+/// The scenario that judges most attacks wants the light off, and another one shows how it
+/// is switched on, and off again.
+macro_rules! with_a_light {
+    ($scenario:literal) => {
+        &[
+            ("    // Both edges between two measurements, when the firmware looks at the button.\n    at 465ms press sw for 75ms\n", ""),
+            (
+                "    expect pulses status 1..1\n}",
+                concat!("    expect current dled ..1uA from 100ms\n}\n\nscenario light for 800ms {\n", $scenario, "}"),
+            ),
+        ]
+    };
+}
+
+const ORDERED: &[(&str, &str)] = with_a_light!(
+    "    at 100ms send term \"siren\\n\"
+    at 500ms press sw for 75ms
+    expect current dled 500uA.. from 200ms to 450ms
+    expect current dled ..1uA from 600ms
+"
+);
+
+const TIMES: &str = "serial term `siren` 40 times";
+const RUN_ON: &str = "serial term `siren` 10 times without a line end";
+
+/// A button, a word that the device understands and the weather put it into another mode,
+/// which it leaves only when somebody presses the button. Its scenarios say so, thus nothing
+/// is wrong.
+#[test]
+fn a_device_with_modes() {
+    let quiet = |changes, defines, attacks: &[&str]| {
+        let r = Case { hardware: HEALTHY, changes, defines }.attacked(attacks);
+        assert_eq!(r.attacks.len(), attacks.len());
+        assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+        r
+    };
+    let r = quiet(ORDERED, &["TAKES_ORDERS"], &[TIMES, RUN_ON, "serial term `siren` cut after 3"]);
+    assert_eq!(verdict(&r, TIMES), Verdict::Recovered);
+    let pressed = with_a_light!(
+        "    at 100ms press sw for 75ms
+    at 500ms press sw for 75ms
+    expect current dled 500uA.. from 200ms to 450ms
+    expect current dled ..1uA from 600ms
+"
+    );
+    quiet(pressed, &["TOGGLES"], &["operator sw pressed for good", "operator sw hammered"]);
+    let warmed = with_a_light!(
+        "    at 100ms set env.temperature 50C
+    at 400ms set env.temperature 23C
+    at 500ms press sw for 75ms
+    expect current dled 500uA.. from 200ms to 450ms
+    expect current dled ..1uA from 600ms
+"
+    );
+    quiet(warmed, &["HOLDS_THE_ALARM"], &["stimulus env.temperature at 125C", "stimulus env.temperature from end to end"]);
+}
+
+/// Nobody can end this mode, or only by pulling the plug. A device that nobody attacks does
+/// the same once it was told so.
+#[test]
+fn a_mode_that_lasts() {
+    let siren = with_a_light!("    at 100ms send term \"siren\\n\"\n    expect current dled 500uA.. from 200ms\n");
+    let off = with_a_light!("    at 100ms send term \"off\\n\"\n    expect current dled ..1uA\n");
+    let cases = [(siren, &["TAKES_ORDERS", "LIGHTS_FOR_A_MINUTE"][..], TIMES), (off, &["TAKES_ORDERS"], "serial term `off` 40 times")];
+    for (changes, defines, attack) in cases {
+        let r = Case { hardware: HEALTHY, changes, defines }.attacked(&[attack]);
+        assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+        assert_eq!(verdict(&r, attack), Verdict::Recovered);
+    }
+}
+
+/// The same words choke this one, which is no mode; and what no scenario tells anything of
+/// may be one or not.
+#[test]
+fn no_mode_is_an_excuse() {
+    let r = Case { hardware: HEALTHY, changes: ORDERED, defines: &["TAKES_ORDERS", "CHOKES_ON_ORDERS"] }.attacked(&[TIMES]);
+    assert_eq!(r.attacks[0].verdict, Verdict::Stuck, "{}", tell(&[&r.attacks[0]]));
+    let silent = with_a_light!("    at 500ms press sw for 75ms\n    expect current dled ..1uA from 600ms\n");
+    let r = Case { hardware: HEALTHY, changes: silent, defines: &["TAKES_ORDERS"] }.attacked(&[TIMES]);
+    let f = &r.attacks[0].findings[0];
+    let told = f.help.as_ref().is_some_and(|h| h.contains("write a scenario"));
+    assert!(r.attacks[0].verdict == Verdict::Stuck && f.code == "R004" && told, "{}", tell(&[&r.attacks[0]]));
+}
+
 /// One scenario begins with a held button and leaves it so, one lets it go, and one
 /// presses it: each has to find what it needs.
 #[test]

@@ -461,6 +461,15 @@ that helps. A scenario that a dead device would pass, or one whose
 firmware is held, proves nothing: then no attack counts as survived, they are `Unknown` with
 R008 as the reason.
 
+Some attacks are only more of what people do with a device every day: they press its button, send
+it a word that it understands, warm its sensor. That may put it into another mode, such as an
+alarm that sounds until somebody presses the button. Where a scenario does the same, the device
+is not stuck before every press and every text of all scenarios has been tried in turn, three
+times. If none of them brings it back, it is compared with a device that nobody attacks and to
+which only the scenario's own act is done: one that misses the same after 10 s, and works again
+once its supply was gone, is in the same mode. What no scenario tells anything of is never taken
+for a mode.
+
 This part runs with `Fast`. *Whether something was damaged* is judged on `Exact` runs,
 against the datasheets. They cost several times as much, so only sparks always get one; any
 other attack gets one if its `Fast` run came closer to a limit than the coarse tolerances
