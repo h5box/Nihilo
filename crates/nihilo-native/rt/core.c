@@ -295,6 +295,7 @@ static void power(nh_device *d, int part, bool on) {
     void *state = nh_state_at(d, part);
     nh_saw_it(d, NH_CIRCUIT, on ? NH_SAW_ON : NH_SAW_OFF, part, 0);
     p->on = on;
+    p->missed = false;
     forget_part(d, part);
     if (!m) {
         return;
@@ -382,7 +383,8 @@ void nh_type(nh_device *d, int part, const uint8_t *bytes, size_t count) {
         }
     }
     static const char lost[] = "off, so nobody reads what is typed";
-    if (!p->on && info->supplied) {
+    if (!p->on && info->supplied && !p->missed) {
+        p->missed = true;
         nh_log(d, d->now, part, false, lost, sizeof lost - 1);
     }
 }

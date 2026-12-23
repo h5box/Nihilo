@@ -324,8 +324,11 @@ fn without_a_supply() {
         step(10.0 * MS, send("a")),
         step(20.0 * MS, volts(0.0)),
         step(25.0 * MS, send("bc")),
+        step(26.0 * MS, send("x")),
         step(30.0 * MS, volts(5.0)),
         step(35.0 * MS, send("d")),
+        step(40.0 * MS, volts(0.0)),
+        step(45.0 * MS, send("y")),
     ];
     let mut s = fake::witnessed(&image, &d, &sc);
     // Nobody has ever seen a picture on it.
@@ -334,8 +337,16 @@ fn without_a_supply() {
     let r = run_scenario(&mut s, &d, &sc, &RunOptions { waves: vec![], frames_every: Some(12.0 * MS) }).unwrap();
     let typed: Vec<char> = s.seen().unwrap()[0].iter().filter(|e| e.what == 3).map(|e| e.detail as u8 as char).collect();
     assert_eq!(typed, ['a', 'd']);
-    let lost: Vec<String> = fake::log(&r.nodes[0]).into_iter().filter(|l| l.starts_with("modem")).collect();
-    assert_eq!(lost, ["modem: off, so nobody reads what is typed"]);
+    // Said once each time it is off, and in each scenario.
+    let lost = |r: &SimReport| -> Vec<(f64, String)> {
+        let modem = r.nodes[0].log.iter().filter(|l| l.part == "modem");
+        modem.map(|l| ((l.at / MS).round(), l.text.clone())).collect()
+    };
+    let off = "off, so nobody reads what is typed".to_string();
+    assert_eq!(lost(&r), [(25.0, off.clone()), (45.0, off.clone())]);
+    sc.steps = vec![step(MS, send("z")), step(2.0 * MS, send("z"))];
+    let next = run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
+    assert_eq!(lost(&next), [(1.0, off)]);
     // Black while it is off, and of the size that it had.
     let sign = part(&d, "sign");
     let shown: Vec<(f64, u32, u32, u8, usize)> = r.nodes[0]
@@ -345,7 +356,7 @@ fn without_a_supply() {
         .map(|f| (f.at / MS, f.width, f.height, f.channels, fake::pixels(f).iter().filter(|p| **p > 0).count()))
         .collect();
     let picture = |ms: f64, lit| (ms, 8, 4, 3, lit);
-    let expected = [picture(12.0, 5), picture(24.0, 0), picture(36.0, 5), picture(100.0, 5)];
+    let expected = [picture(12.0, 5), picture(24.0, 0), picture(36.0, 5), picture(48.0, 0), picture(100.0, 0)];
     assert_eq!(shown.iter().map(|s| (s.0.round(), s.1, s.2, s.3, s.4)).collect::<Vec<_>>(), expected);
 }
 

@@ -59,6 +59,7 @@ typedef struct nh_device {
 struct nh_part {
     int32_t index;
     bool on;
+    bool missed;            /* it is off, and something was typed */
     bool rgb;               /* the display, once it was on */
     uint16_t width, height; /* 0: nothing is known about a picture */
     uint64_t picture;       /* place of the last one on its tape, counted from 1 */

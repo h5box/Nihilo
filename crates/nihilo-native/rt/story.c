@@ -430,6 +430,7 @@ void nh_clear_story(nh_device *d) {
     for (int part = 0; part < nh_board.parts; part++) {
         nh_console_at(d, part)->length = 0;
         nh_part_at(d, part)->picture = 0;
+        nh_part_at(d, part)->missed = false;
     }
     d->steps_done = d->lines = d->lines_lost = d->last_line = 0;
     d->origin = d->acted = d->now;
