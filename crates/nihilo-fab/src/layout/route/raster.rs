@@ -209,55 +209,58 @@ impl Raster {
 
     /// Marks what is closer to the shape than `reach` as belonging to `who`.
     fn close(&mut self, shape: &Shape, on: [bool; 2], reach: Reach, who: u16, spared: impl Fn(Point) -> bool) {
-        let side = self.side();
-        let claim = |o: &mut u16| *o = if *o == FREE || *o == who { who } else { CLOSED };
-        for (class, r) in reach.into_iter().enumerate().take(2) {
-            let Some(r) = r else { continue };
-            // Between two nodes that are far enough away a side of the raster can
-            // still pass a corner too closely, by no more than this.
-            let graze = self.pitch * self.pitch / (2.0 * r.max(self.pitch)) + ROUNDING;
-            let near = r - ROUNDING;
-            for k in self.around(shape, r + graze) {
-                let p = self.point(k);
-                if spared(p) {
-                    continue;
-                }
-                let d = shape.distance_to(p);
-                let next = |dx, dy| (p.0 + dx * self.pitch, p.1 + dy * self.pitch);
-                let hit = d < near
-                    || d < near + graze
-                        && [next(1.0, 0.0), next(0.0, 1.0)]
-                            .iter()
-                            .any(|q| shape.distance_to(*q) >= near && shape.distance_to_segment(p, *q) < near);
-                if hit {
-                    (0..2).filter(|l| on[*l]).for_each(|l| claim(&mut self.tracks[class][l * side + k].owner));
-                }
-            }
-            for k in self.around(&shape.grown(self.pitch), r + graze) {
-                let p = self.point(k);
-                let next = |dx, dy| (p.0 + dx * self.pitch, p.1 + dy * self.pitch);
-                let middle = next(0.5, 0.5);
-                if spared(middle) {
-                    continue;
-                }
-                let d = shape.distance_to(middle);
-                let hit = d < near
-                    || d < near + graze
-                        && (shape.distance_to_segment(p, next(1.0, 1.0)) < near
-                            || shape.distance_to_segment(next(1.0, 0.0), next(0.0, 1.0)) < near);
-                if hit {
-                    (0..2).filter(|l| on[*l]).for_each(|l| claim(&mut self.tracks[class][l * side + k].cell_owner));
-                }
+        for (class, r) in reach.iter().take(2).enumerate() {
+            if let Some(r) = r {
+                self.close_tracks(class, shape, on, *r, who, &spared);
             }
         }
         if let Some(r) = reach[2] {
             for k in self.around(shape, r) {
                 if shape.distance_to(self.point(k)) < r - ROUNDING {
-                    claim(&mut self.vias[k].owner);
+                    claim(&mut self.vias[k].owner, who);
                 }
             }
         }
     }
+
+    fn close_tracks(&mut self, class: usize, shape: &Shape, on: [bool; 2], r: f64, who: u16, spared: impl Fn(Point) -> bool) {
+        let (pitch, side) = (self.pitch, self.side());
+        let sides = || (0..2).filter(|l| on[*l]).map(|l| l * side);
+        // Between two nodes that are far enough away a side of the raster can
+        // still pass a corner too closely, by no more than this.
+        let graze = pitch * pitch / (2.0 * r.max(pitch)) + ROUNDING;
+        let near = r - ROUNDING;
+        let next = |p: Point, dx: f64, dy: f64| (p.0 + dx * pitch, p.1 + dy * pitch);
+        for k in self.around(shape, r + graze) {
+            let p = self.point(k);
+            if spared(p) {
+                continue;
+            }
+            let d = shape.distance_to(p);
+            let grazed = |q: Point| shape.distance_to(q) >= near && shape.distance_to_segment(p, q) < near;
+            if d < near || d < near + graze && (grazed(next(p, 1.0, 0.0)) || grazed(next(p, 0.0, 1.0))) {
+                sides().for_each(|first| claim(&mut self.tracks[class][first + k].owner, who));
+            }
+        }
+        for k in self.around(&shape.grown(pitch), r + graze) {
+            let p = self.point(k);
+            let middle = next(p, 0.5, 0.5);
+            if spared(middle) {
+                continue;
+            }
+            let d = shape.distance_to(middle);
+            let crossed = |a: Point, b: Point| shape.distance_to_segment(a, b) < near;
+            let either = || crossed(p, next(p, 1.0, 1.0)) || crossed(next(p, 1.0, 0.0), next(p, 0.0, 1.0));
+            if d < near || d < near + graze && either() {
+                sides().for_each(|first| claim(&mut self.tracks[class][first + k].cell_owner, who));
+            }
+        }
+    }
+}
+
+/// A place that two want belongs to nobody.
+fn claim(owner: &mut u16, who: u16) {
+    *owner = if *owner == FREE || *owner == who { who } else { CLOSED };
 }
 
 #[cfg(test)]

@@ -36,14 +36,14 @@ pub struct Router<'a> {
     pub ground: Option<usize>,
     pub bare: Vec<bool>,
     /// What a node costs beyond its length, because it was fought over.
-    marks: Vec<u16>,
+    pub marks: Vec<u16>,
     /// What it costs because of tracks on the other side.
     pub calm: Vec<u16>,
     pub search: Search,
     /// The effort up to which others are moved and ways improved.
     pub patience: u64,
     stamps: Stamps,
-    /// Where chains were moved to make them cheaper, one after the other.
+    /// Where copper has come or gone, one after the other.
     changes: Vec<Field>,
 }
 
@@ -79,11 +79,12 @@ impl<'a> Router<'a> {
     /// Routes everything. `order` lists the nets by their place in `nets`.
     pub fn run(&mut self, order: &[usize]) {
         self.settle(order, 6);
+        self.improve_all(order);
         for _ in 0..GROUND_ROUNDS {
-            self.improve_all(order);
             if !self.insist(order) & !self.join_ground(order) {
                 break;
             }
+            self.improve_all(order);
         }
         self.prune_links();
         self.stitch();
@@ -91,24 +92,33 @@ impl<'a> Router<'a> {
 
     /// Finds a place for everybody, as far as there is one.
     pub fn settle(&mut self, order: &[usize], pressure: u32) {
+        let before: Vec<Vec<Path>> = self.nets.iter().map(|net| net.paths().cloned().collect()).collect();
         self.negotiate(order, pressure);
         self.decide(order);
+        for (n, before) in before.iter().enumerate() {
+            let after: Vec<Path> = self.nets[n].paths().cloned().collect();
+            before.iter().filter(|p| !after.contains(p)).for_each(|p| self.note(p));
+            after.iter().filter(|p| !before.contains(p)).for_each(|p| self.note(p));
+        }
+    }
+
+    /// Remembers that something has come or gone.
+    pub fn note(&mut self, path: &Path) {
+        self.changes.push(Field::around(&self.raster, path.nodes.iter().copied()));
     }
 
     /// Nets with missing connections ask the others once more to move. Tells
     /// whether there are any.
     fn insist(&mut self, order: &[usize]) -> bool {
         let short = |net: &&mut Net| !net.plane && !net.missing.is_empty();
-        let some = self.nets.iter_mut().filter(short).map(|net| net.tried = false).count() > 0;
-        if some && self.search.effort < self.patience {
-            self.settle(order, PUSH);
+        if self.search.effort > self.patience || self.nets.iter_mut().filter(short).map(|net| net.tried = false).count() == 0 {
+            return false;
         }
-        some
+        self.settle(order, PUSH);
+        true
     }
 
     fn improve_all(&mut self, order: &[usize]) {
-        self.changes.clear();
-        self.nets.iter_mut().for_each(|net| net.settled.clear());
         for _ in 0..PASSES {
             let mut better = false;
             for &n in order {
@@ -131,8 +141,12 @@ impl<'a> Router<'a> {
                 quiet = false;
                 self.learn(&fought, pressure);
                 self.lift(n);
+                let links = self.nets[n].links.len();
                 self.give_up(n, &fought);
                 self.connect(n, pressure);
+                if self.nets[n].links.len() < links {
+                    self.link(n, pressure);
+                }
                 self.lay(n);
             }
             if quiet || self.search.effort > self.patience {
@@ -159,8 +173,8 @@ impl<'a> Router<'a> {
         }
     }
 
-    /// Chains of a net that are too close to somebody else, with the nodes where
-    /// this is so.
+    /// Chains, and after them links, of a net that are too close to somebody else,
+    /// with the nodes where this is so.
     fn conflicts(&self, n: usize) -> Vec<(usize, Vec<usize>)> {
         let (r, side) = (&self.raster, self.raster.side());
         let shared = |p: &Path| -> Vec<usize> {
@@ -175,7 +189,7 @@ impl<'a> Router<'a> {
             });
             hit.map(|(step, _)| step[1] as usize).collect()
         };
-        let all = self.nets[n].chains.iter().map(shared).enumerate();
+        let all = self.nets[n].paths().map(shared).enumerate();
         all.filter(|(_, nodes)| !nodes.is_empty()).collect()
     }
 
@@ -187,14 +201,20 @@ impl<'a> Router<'a> {
 
     fn give_up(&mut self, n: usize, fought: &[(usize, Vec<usize>)]) {
         let net = &mut self.nets[n];
-        if net.plane {
-            net.chains.clear();
-            return;
-        }
+        let chains = net.chains.len();
         for (i, _) in fought.iter().rev() {
-            net.chains.remove(*i);
+            if *i < chains {
+                net.chains.remove(*i);
+            } else {
+                net.links.remove(*i - chains);
+            }
         }
-        net.tidy(self.raster.side());
+        if net.plane {
+            // Every pad is free to look for the nearest via again.
+            net.chains.clear();
+        } else {
+            net.tidy(self.raster.side());
+        }
     }
 
     /// Takes the copper of a net off the board.
@@ -208,7 +228,7 @@ impl<'a> Router<'a> {
 
     /// Puts it on.
     pub fn lay(&mut self, n: usize) {
-        let zone = self.stamps.zone(&self.raster, self.nets[n].chains.iter().chain(&self.nets[n].links));
+        let zone = self.stamps.zone(&self.raster, self.nets[n].paths());
         zone.put(&mut self.raster);
         if !self.nets[n].plane {
             zone.across(&self.raster).for_each(|node| self.calm[node] += SLOT);
@@ -344,6 +364,7 @@ impl<'a> Router<'a> {
         let (a, b) = (net.group_at(&groups, chain.nodes[0]), net.group_at(&groups, chain.nodes[chain.nodes.len() - 1]));
         if a == b {
             self.nets[n].tidy(side);
+            self.note(chain);
             return true;
         }
         let (from, to) = (net.ends(&self.raster, &groups, |g| Some(g) == a), net.ends(&self.raster, &groups, |g| Some(g) == b));
@@ -354,12 +375,50 @@ impl<'a> Router<'a> {
         let better = found.is_some();
         let path = found.or(old).map_or_else(|| chain.clone(), |(path, _)| path);
         if better {
-            self.changes.push(Field::around(&self.raster, chain.nodes.iter().chain(&path.nodes).copied()));
+            self.note(chain);
+            self.note(&path);
         }
         let net = &mut self.nets[n];
         net.settled.retain(|s| s.0 != chain.nodes);
         net.settled.push((path.nodes.clone(), self.search.seen, self.changes.len()));
         net.add(path, side);
         better
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::scene::Closed;
+    use super::super::trial::{device, pad};
+    use super::*;
+    use nihilo_geom::Shape;
+
+    /// A link of the ground lies across the only way out of a pocket, and has to
+    /// make room like every other copper.
+    #[test]
+    fn links_make_room() {
+        let d = device();
+        let signal = d.nets.iter().position(|n| n.kind == nihilo_ir::NetKind::Signal).expect("a signal");
+        let mut scene = Scene::new(&d, &[]);
+        scene.poured = Some(d.ground);
+        let small = |net, at| pad(net, at, (0.3, 0.6));
+        scene.pads =
+            vec![small(signal, (13.0, 10.0)), small(signal, (13.0, 15.0)), small(d.ground, (6.0, 10.0)), small(d.ground, (20.0, 10.0))];
+        // Too narrow for a via.
+        let wall = |at, size| {
+            let area = Shape::rect(at, size, 0.0, 0.0);
+            Closed { area, on: [true, false], tracks: true, vias: true, pour: true, part: None }
+        };
+        scene.closed.extend([wall((12.6, 10.0), (0.2, 1.6)), wall((13.4, 10.0), (0.2, 1.6)), wall((13.0, 9.1), (1.0, 0.2))]);
+
+        let mut router = Router::new(&scene, super::super::prices(1));
+        let order: Vec<usize> = (0..router.nets.len()).collect();
+        let ground = router.ground.expect("a ground");
+        let from = router.raster.nearest((9.0, 11.3)).expect("a place on the board") as u32;
+        router.lift(ground);
+        router.nets[ground].links.push(Path { nodes: (from..from + 80).collect(), wide: vec![false; 79] });
+        router.lay(ground);
+        router.settle(&order, PUSH);
+        assert!(router.nets.iter().all(|n| n.missing.is_empty() && !n.chains.is_empty()));
     }
 }

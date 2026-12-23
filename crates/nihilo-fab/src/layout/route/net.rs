@@ -95,6 +95,11 @@ impl Net {
         }
     }
 
+    /// All its copper.
+    pub fn paths(&self) -> impl Iterator<Item = &Path> {
+        self.chains.iter().chain(&self.links)
+    }
+
     /// Pads with a place at this node.
     pub fn pads_at(&self, node: u32) -> impl Iterator<Item = usize> + '_ {
         let first = self.at.partition_point(|(n, _)| *n < node);
@@ -104,7 +109,7 @@ impl Net {
     /// Vias of the net, as nodes of the upper side.
     pub fn vias(&self, r: &Raster) -> Vec<u32> {
         let side = r.side() as u32;
-        let steps = self.chains.iter().chain(&self.links).flat_map(|c| c.nodes.windows(2));
+        let steps = self.paths().flat_map(|c| c.nodes.windows(2));
         steps.filter(|w| w[0] % side == w[1] % side).map(|w| w[0] % side).collect()
     }
 

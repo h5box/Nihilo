@@ -2,6 +2,7 @@
 //! where pads really lie, so ends are moved into the middle of their pads.
 
 use super::negotiate::Router;
+use super::net::Net;
 use super::scene::{CLEAR_OF_KEEPOUT, Scene};
 use super::search::Path;
 use nihilo_geom::{Point, Shape, point_segment, segments};
@@ -11,6 +12,8 @@ use nihilo_ir::{Layer, Layout, NetId, Track, Via};
 const SHIFT_MM: f64 = 1.0;
 /// Rounding, in favour of what is exactly as far away as it must be.
 const ROUNDING: f64 = 1e-7;
+/// What is shorter than this is no piece of a track.
+const SHORT_MM: f64 = 1e-6;
 
 /// Tracks on one side that follow each other.
 struct Run {
@@ -24,49 +27,44 @@ struct Run {
 }
 
 pub fn draw(r: &Router, l: &mut Layout) {
+    l.vias = vias(r);
+    let mut s = Sheet { scene: r.scene, runs: runs(r), vias: &l.vias };
+    s.move_ends();
+    l.tracks = s.runs.iter().flat_map(Run::tracks).collect();
+}
+
+/// All paths, each with the net it belongs to.
+fn paths<'a>(r: &'a Router) -> impl Iterator<Item = (&'a Net, &'a Path)> {
+    r.nets.iter().flat_map(|net| net.paths().map(move |path| (net, path)))
+}
+
+fn vias(r: &Router) -> Vec<Via> {
     let rules = &r.scene.board.rules;
-    let mut runs = Vec::new();
-    for net in &r.nets {
-        for path in net.chains.iter().chain(&net.links) {
-            let pad = |node: u32| net.pads_at(node).next().map(|i| net.pads[i]);
-            for (nodes, wide) in sides(r, path) {
-                let mut run = Run {
-                    net: net.id,
-                    layer: Layer::ALL[nodes[0] as usize / r.raster.side()],
-                    points: Vec::new(),
-                    widths: Vec::new(),
-                    pads: [None; 2],
-                };
-                run.pads = [pad(nodes[0]), pad(nodes[nodes.len() - 1])];
-                run.corners(r, &nodes, &wide);
-                runs.push(run);
-            }
-            for node in path.nodes.windows(2).filter(|w| r.raster.direction(w[0] as usize, w[1] as usize).is_none()).map(|w| w[0]) {
-                let (x_mm, y_mm) = r.raster.point(node as usize);
-                let via = Via { net: net.id, x_mm, y_mm, drill_mm: rules.via_drill_mm, diameter_mm: rules.via_mm };
-                if !l.vias.contains(&via) {
-                    l.vias.push(via);
-                }
+    let mut out = Vec::new();
+    for (net, path) in paths(r) {
+        let through = |w: &&[u32]| r.raster.direction(w[0] as usize, w[1] as usize).is_none();
+        for step in path.nodes.windows(2).filter(through) {
+            let (x_mm, y_mm) = r.raster.point(step[0] as usize);
+            let via = Via { net: net.id, x_mm, y_mm, drill_mm: rules.via_drill_mm, diameter_mm: rules.via_mm };
+            if !out.contains(&via) {
+                out.push(via);
             }
         }
     }
-    let mut s = Sheet { scene: r.scene, runs, vias: &mut l.vias };
-    for i in 0..s.runs.len() {
-        for _ in 0..2 {
-            s.meet_pad(i);
-            s.leave_keepouts(i);
-            s.runs[i].reverse();
+    out
+}
+
+fn runs(r: &Router) -> Vec<Run> {
+    let mut out = Vec::new();
+    for (net, path) in paths(r) {
+        let pad = |node: u32| net.pads_at(node).next().map(|i| net.pads[i]);
+        for (nodes, wide) in sides(r, path) {
+            let (points, widths) = corners(r, &nodes, &wide);
+            let layer = Layer::ALL[nodes[0] as usize / r.raster.side()];
+            out.push(Run { net: net.id, layer, points, widths, pads: [pad(nodes[0]), pad(nodes[nodes.len() - 1])] });
         }
     }
-    for run in &s.runs {
-        for (ends, width_mm) in run.points.windows(2).zip(&run.widths) {
-            // Moving the end of a run can use up a piece completely.
-            if (ends[0].0 - ends[1].0).hypot(ends[0].1 - ends[1].1) < 1e-6 {
-                continue;
-            }
-            l.tracks.push(Track { net: run.net, layer: run.layer, width_mm: *width_mm, from: ends[0], to: ends[1] });
-        }
-    }
+    out
 }
 
 /// The parts of a path between its vias.
@@ -86,27 +84,50 @@ fn sides(r: &Router, path: &Path) -> Vec<(Vec<u32>, Vec<bool>)> {
     out
 }
 
-impl Run {
-    /// Keeps only the nodes where the direction or the width changes.
-    fn corners(&mut self, r: &Router, nodes: &[u32], wide: &[bool]) {
-        let rules = &r.scene.board.rules;
-        let direction = |i: usize| r.raster.direction(nodes[i] as usize, nodes[i + 1] as usize);
-        for i in 0..nodes.len() {
-            let inside = i > 0 && i + 1 < nodes.len();
-            if inside && direction(i - 1) == direction(i) && wide[i - 1] == wide[i] {
-                continue;
-            }
-            self.points.push(r.raster.point(nodes[i] as usize));
-            if i + 1 < nodes.len() {
-                self.widths.push(if wide[i] { rules.power_track_mm.max(rules.track_mm) } else { rules.track_mm });
-            }
+/// The nodes where the direction or the width changes, and the widths between.
+fn corners(r: &Router, nodes: &[u32], wide: &[bool]) -> (Vec<Point>, Vec<f64>) {
+    let rules = &r.scene.board.rules;
+    let direction = |i: usize| r.raster.direction(nodes[i] as usize, nodes[i + 1] as usize);
+    let (mut points, mut widths) = (Vec::new(), Vec::new());
+    for i in 0..nodes.len() {
+        let inside = i > 0 && i + 1 < nodes.len();
+        if inside && direction(i - 1) == direction(i) && wide[i - 1] == wide[i] {
+            continue;
+        }
+        points.push(r.raster.point(nodes[i] as usize));
+        if i + 1 < nodes.len() {
+            widths.push(if wide[i] { rules.power_track_mm.max(rules.track_mm) } else { rules.track_mm });
         }
     }
+    (points, widths)
+}
 
+impl Run {
     fn reverse(&mut self) {
         self.points.reverse();
         self.widths.reverse();
         self.pads.reverse();
+    }
+
+    /// Forgets pieces that moving an end has used up: without a length they have
+    /// no direction either.
+    fn tidy(&mut self) {
+        let mut i = 0;
+        while i < self.widths.len() {
+            let (a, b) = (self.points[i], self.points[i + 1]);
+            if (a.0 - b.0).hypot(a.1 - b.1) >= SHORT_MM {
+                i += 1;
+                continue;
+            }
+            // Both ends of the run stay where they are.
+            self.points.remove(i.max(1));
+            self.widths.remove(i);
+        }
+    }
+
+    fn tracks(&self) -> impl Iterator<Item = Track> + '_ {
+        let pieces = self.points.windows(2).zip(&self.widths);
+        pieces.map(|(ends, width_mm)| Track { net: self.net, layer: self.layer, width_mm: *width_mm, from: ends[0], to: ends[1] })
     }
 }
 
@@ -114,21 +135,32 @@ impl Run {
 struct Sheet<'a> {
     scene: &'a Scene<'a>,
     runs: Vec<Run>,
-    vias: &'a mut Vec<Via>,
+    vias: &'a [Via],
 }
 
 impl Sheet<'_> {
+    fn move_ends(&mut self) {
+        for i in 0..self.runs.len() {
+            for _ in 0..2 {
+                self.meet_pad(i);
+                self.runs[i].tidy();
+                self.leave_keepouts(i);
+                self.runs[i].tidy();
+                self.runs[i].reverse();
+            }
+        }
+    }
+
     /// Lets the beginning of a run lie in the middle of its pad: moves the first
     /// straight piece sideways where there is room, and goes on to the middle.
     fn meet_pad(&mut self, i: usize) {
         let run = &self.runs[i];
-        let Some(pad) = run.pads[0].map(|p| &self.scene.pads[p]) else { return };
+        let (Some(pad), &[a, b, ..]) = (run.pads[0].map(|p| &self.scene.pads[p]), &run.points[..]) else { return };
         if let Some(points) = self.shifted(run, pad.at) {
             self.runs[i].points = points;
             return;
         }
         // At least as far as the middle, seen along the track.
-        let (a, b) = (run.points[0], run.points[1]);
         let (ux, uy) = unit(a, b);
         let t = (pad.at.0 - a.0) * ux + (pad.at.1 - a.1) * uy;
         let end = (a.0 + t * ux, a.1 + t * uy);
@@ -141,20 +173,15 @@ impl Sheet<'_> {
     /// Where a keep-out covers a part of the pad, the run begins before it.
     fn leave_keepouts(&mut self, i: usize) {
         let run = &self.runs[i];
-        let Some(pad) = run.pads[0].map(|p| &self.scene.pads[p]) else { return };
-        let (a, b, half) = (run.points[0], run.points[1], run.widths[0] / 2.0);
+        let (Some(pad), &[a, b, ..]) = (run.pads[0].map(|p| &self.scene.pads[p]), &run.points[..]) else { return };
+        let half = run.widths[0] / 2.0;
         let closed = self.scene.closed.iter().filter(|k| k.tracks && k.on[run.layer.index()]);
         let closed: Vec<&Shape> = closed.map(|k| &k.area).filter(|k| k.distance_to(a) < half + CLEAR_OF_KEEPOUT).collect();
         let outside = |t: f64| closed.iter().all(|k| k.distance_to(between(a, b, t)) >= half + CLEAR_OF_KEEPOUT);
         if closed.is_empty() || !outside(1.0) {
             return;
         }
-        let (mut near, mut far) = (0.0, 1.0);
-        while far - near > 1e-6 {
-            let t = (near + far) / 2.0;
-            if outside(t) { far = t } else { near = t }
-        }
-        let start = between(a, b, far);
+        let start = between(a, b, first(outside));
         if pad.core(half - 0.01).distance_to(start) == 0.0 {
             self.runs[i].points[0] = start;
         }
@@ -185,7 +212,12 @@ impl Sheet<'_> {
             let t = aside / (ux * vy - uy * vx);
             points[pieces] = (p.0 + t * vx, p.1 + t * vy);
             let left = (q.0 - points[pieces].0) * vx + (q.1 - points[pieces].1) * vy;
-            if left < 0.0 {
+            // Where nothing is left of it the run must not fold back.
+            let folds = |i: usize| {
+                let (wx, wy) = unit(run.points[i], run.points[i + 1]);
+                ux * wx + uy * wy < -1e-6
+            };
+            if left < -SHORT_MM || left < SHORT_MM && pieces + 1 < run.widths.len() && folds(pieces + 1) {
                 return None;
             }
         } else {
@@ -197,8 +229,30 @@ impl Sheet<'_> {
         }
         points[0] = middle;
         let forwards = points[..=pieces].windows(2).all(|w| (w[1].0 - w[0].0) * ux + (w[1].1 - w[0].1) * uy > 0.0);
+        // The piece after the moved ones has another length now.
+        let changed = run.widths.len().min(pieces + 1);
         let clear = |k: usize| self.clear(run, points[k], points[k + 1], run.widths[k]);
-        (forwards && (0..run.widths.len().min(pieces + 1)).all(clear)).then_some(points)
+        let apart =
+            || self.room(run, &points[..=changed]) >= self.room(run, &run.points[..=changed]).min(self.scene.board.rules.clearance_mm);
+        (forwards && (0..changed).all(clear) && apart()).then_some(points)
+    }
+
+    /// Gap between the beginning of a run, drawn through `points`, and other tracks
+    /// of its net, outside of the pad where it begins.
+    fn room(&self, run: &Run, points: &[Point]) -> f64 {
+        let Some(pad) = run.pads[0].map(|p| &self.scene.pads[p].shape) else { return f64::INFINITY };
+        let others = self.runs.iter().filter(|o| !std::ptr::eq(*o, run) && o.net == run.net && o.layer == run.layer);
+        let others: Vec<(&[Point], &f64)> = others.flat_map(|o| o.points.windows(2).zip(&o.widths)).collect();
+        let outside = |a: Point, b: Point| {
+            let left = |t: f64| pad.distance_to(between(a, b, t)) > 0.0;
+            left(1.0).then(|| if left(0.0) { a } else { between(a, b, first(left)) })
+        };
+        let gap = |(ends, width): (&[Point], &f64)| {
+            let from = outside(ends[0], ends[1])?;
+            let gaps = others.iter().map(|(o, w)| segments(from, ends[1], o[0], o[1]) - (width + *w) / 2.0);
+            gaps.min_by(f64::total_cmp)
+        };
+        points.windows(2).zip(&run.widths).filter_map(gap).fold(f64::INFINITY, f64::min)
     }
 
     /// Whether a track of the net of `run` may lie here.
@@ -228,8 +282,101 @@ fn between(a: Point, b: Point, t: f64) -> Point {
     (a.0 + t * (b.0 - a.0), a.1 + t * (b.1 - a.1))
 }
 
+/// The first place on a line, from 0 to 1, from which on something is so.
+fn first(is_so: impl Fn(f64) -> bool) -> f64 {
+    let (mut near, mut far) = (0.0, 1.0);
+    while far - near > 1e-6 {
+        let t = (near + far) / 2.0;
+        if is_so(t) { far = t } else { near = t }
+    }
+    far
+}
+
 fn unit(a: Point, b: Point) -> Point {
     let (dx, dy) = (b.0 - a.0, b.1 - a.1);
     let length = dx.hypot(dy);
     (dx / length, dy / length)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::scene::Terminal;
+    use super::super::trial::{Random, device, pad};
+    use super::*;
+
+    /// A pad somewhere around the end of a run.
+    fn around(rng: &mut Random, end: Point) -> Terminal {
+        let size = (0.05 * (12 + rng.below(20)) as f64, 0.05 * (12 + rng.below(20)) as f64);
+        let mut off = |size: f64| 0.05 * (rng.below(9) as f64 - 4.0) * (size / 0.4 - 0.5).clamp(0.0, 1.0);
+        pad(0, (end.0 + off(size.0), end.1 + off(size.1)), size)
+    }
+
+    /// Straight and diagonal pieces, many of them short, with bends of 45 and 90
+    /// degrees.
+    fn run(rng: &mut Random) -> Run {
+        let mut points = vec![(13.0, 10.0)];
+        let mut way = rng.below(8);
+        let pieces = 1 + rng.below(4);
+        for _ in 0..pieces {
+            let (steps, a) = ((1 + rng.below(9)) as f64, points[points.len() - 1]);
+            let (dx, dy) = [(1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (-1.0, 1.0), (-1.0, 0.0), (-1.0, -1.0), (0.0, -1.0), (1.0, -1.0)][way];
+            points.push((a.0 + 0.1 * steps * dx, a.1 + 0.1 * steps * dy));
+            way = (way + [1, 2, 6, 7][rng.below(4)]) % 8;
+        }
+        let widths = (0..pieces).map(|_| [0.2, 0.4][rng.below(2)]).collect();
+        Run { net: 0, layer: Layer::Top, points, widths, pads: [Some(0), Some(1)] }
+    }
+
+    /// However its ends are moved, a run leads from pad to pad, straight and at 45
+    /// degrees.
+    #[test]
+    fn moved_ends_bend_nothing() {
+        let d = device();
+        let mut rng = Random(9);
+        for round in 0..5000 {
+            let run = run(&mut rng);
+            let mut scene = Scene::new(&d, &[]);
+            scene.pads = vec![around(&mut rng, run.points[0]), around(&mut rng, run.points[run.points.len() - 1])];
+            let before = run.points.clone();
+            let mut s = Sheet { scene: &scene, runs: vec![run], vias: &[] };
+            s.move_ends();
+            let tracks: Vec<Track> = s.runs[0].tracks().collect();
+            let what = format!("round {round}: {before:?} became {tracks:?}");
+            for t in &tracks {
+                let (dx, dy) = ((t.to.0 - t.from.0).abs(), (t.to.1 - t.from.1).abs());
+                assert!(dx.min(dy).min((dx - dy).abs()) < 1e-6, "{what}");
+            }
+            assert!(tracks.windows(2).all(|w| (w[0].to.0 - w[1].from.0).hypot(w[0].to.1 - w[1].from.1) < 1e-6), "{what}");
+            let ways: Vec<Point> = tracks.iter().map(|t| unit(t.from, t.to)).collect();
+            assert!(ways.windows(2).all(|w| w[0].0 * w[1].0 + w[0].1 * w[1].1 > -1e-4), "sharp in {what}");
+            if let (Some(first), Some(last)) = (tracks.first(), tracks.last()) {
+                assert!(scene.pads[0].shape.distance_to(first.from) == 0.0 && scene.pads[1].shape.distance_to(last.to) == 0.0, "{what}");
+            }
+        }
+    }
+    /// Two tracks that leave a pad side by side do not end up on each other.
+    #[test]
+    fn neighbours_stay_apart() {
+        let d = device();
+        let mut scene = Scene::new(&d, &[]);
+        scene.pads = vec![pad(0, (7.72, 10.25), (0.76, 0.85)), pad(0, (6.775, 11.8), (0.75, 1.0)), pad(0, (8.725, 11.8), (0.75, 1.0))];
+        let run = |points: [Point; 3], end| Run {
+            net: 0,
+            layer: Layer::Top,
+            points: points.into(),
+            widths: vec![0.2; 2],
+            pads: [Some(0), Some(end)],
+        };
+        let runs = vec![run([(7.5, 10.5), (7.5, 10.9), (7.0, 11.4)], 1), run([(8.0, 10.5), (8.0, 10.9), (8.5, 11.4)], 2)];
+        let mut s = Sheet { scene: &scene, runs, vias: &[] };
+        s.move_ends();
+        for a in s.runs[0].tracks() {
+            for b in s.runs[1].tracks() {
+                let above =
+                    |t: &Track| Shape::stroke(t.from, t.to, t.width_mm).distance(&Shape::stroke((0.0, 10.8), (20.0, 10.8), 0.0)) == 0.0;
+                let gap = segments(a.from, a.to, b.from, b.to) - 0.2;
+                assert!(!above(&a) || !above(&b) || gap >= d.board.rules.clearance_mm, "{a:?} and {b:?} are {gap} apart");
+            }
+        }
+    }
 }
