@@ -49,6 +49,13 @@
 /* Errors of many steps can add up. So each uses only this share of what is tolerated. */
 #define FAST_SHARE 0.4
 #define EXACT_SHARE 0.15
+/* The mean of a current that runs away with a voltage may differ from that of a straight
+ * line by this share of the current, and by GLIMMER, A. In steps shorter than BRIEF, s,
+ * it is good enough anyway. */
+#define FAST_CURVE 0.05
+#define EXACT_CURVE 0.02
+#define GLIMMER 1e-6
+#define BRIEF 10e-9
 /* Share of what the last step missed that counts for the next one. */
 #define REMEMBERED 0.5
 /* Second step after a jump as long as nothing better is known, s. */
@@ -390,6 +397,7 @@ struct nh_circuit {
     nh_time now; /* last nh_circuit_advance() */
     double band; /* V, see "Clusters" in analog.md */
     tolerance signals, supplies;
+    double steep; /* share of a steep current by which its curve may differ from a line */
     nh_ramp ambient;
     int leaves, meters, stale_count;
     int joined;     /* clusters that take their steps with the supplies */
@@ -1043,6 +1051,14 @@ static inline double mean_power(curve w, double last, double a, double b) {
     return larger(0, smaller(1.125 * larger(a, b), mean));
 }
 
+/* The same for a current of either sign that runs away with a voltage. What the
+ * formula of the voltages makes of an exponential is no measure of it. */
+static inline double mean_current(curve w, double last, double a, double b) {
+    double mean = (a + b) / 2 - w.before * (last - a) - w.after * (b - a);
+    double lowest = smaller(0, 1.125 * smaller(a, b)), highest = larger(0, 1.125 * larger(a, b));
+    return larger(lowest, smaller(highest, mean));
+}
+
 /* How a meter of a cluster that is solved in steps, or rests, goes on between two
  * moments. */
 static course course_of(const nh_circuit *c, const cluster_state *s, int m, nh_time from, nh_time to) {
@@ -1053,6 +1069,8 @@ static course course_of(const nh_circuit *c, const cluster_state *s, int m, nh_t
     int kind = m < nh_design.meters ? nh_design.meter[m].kind : NH_SOURCE;
     if (kind == NH_HEAT)
         mean = mean_power(curve_of(s, h), last_of(c)[m], a, b);
+    else if (kind == NH_STEEP)
+        mean = mean_current(curve_of(s, h), last_of(c)[m], a, b);
     else if (kind != NH_VOLTS)
         mean = step_charge(c, s, m) / h;
     course whole = {a, b, mean};
@@ -1175,13 +1193,21 @@ static double magnitude(double a, double b, double charge, double h) {
     return a * b < 0 ? (a * a + b * b) / (2 * fabs(a - b)) * h : fabs(charge);
 }
 
+static bool is_magnitude(int m) {
+    return m < nh_design.meters && (nh_design.meter[m].kind == NH_THROUGH || nh_design.meter[m].kind == NH_STEEP);
+}
+
+/* Its mean over a step is that of a curve, not a charge. */
+static bool is_curved(int m) {
+    return m < nh_design.meters && (nh_design.meter[m].kind == NH_HEAT || nh_design.meter[m].kind == NH_STEEP);
+}
+
 /* Meter m follows a course between two moments. */
 static void count_course(nh_circuit *c, int m, course p, const passage *w, nh_time from, nh_time to) {
     double *low = low_now(c, m), y0 = *low, y1 = passed(w, p, y0), charge = p.mean * w->h;
     if (p.a == 0 && p.b == 0 && y0 == 0 && charge == 0)
         return;
-    bool through = m < nh_design.meters && nh_design.meter[m].kind == NH_THROUGH;
-    ever_of(c)[m] += through ? magnitude(p.a, p.b, charge, w->h) : charge;
+    ever_of(c)[m] += is_magnitude(m) ? magnitude(p.a, p.b, charge, w->h) : charge;
     *low = (y1 + NOTHING) - NOTHING;
     if (gauge_index(m) < 0)
         return;
@@ -1237,6 +1263,22 @@ static inline int64_t count_powers(int n, const passage *w, curve v, const doubl
     return odd;
 }
 
+/* And for n currents that run away with a voltage. */
+static inline int64_t count_steep(int n, const passage *w, curve v, const double *restrict a, const double *restrict b,
+                                  const double *restrict last, const double *restrict y0, double *restrict y1,
+                                  double *restrict ever, double *restrict peak) {
+    int64_t odd = 0;
+    for (int i = 0; i < n; i++) {
+        course p = {a[i], b[i], mean_current(v, last[i], a[i], b[i])};
+        double y = (passed(w, p, y0[i]) + NOTHING) - NOTHING;
+        odd |= is_crest(a[i], b[i], y0[i], y, peak[i]) | (a[i] * b[i] < 0);
+        ever[i] += fabs(p.mean) * w->h;
+        y1[i] = y;
+        peak[i] = larger(peak[i], fabs(y));
+    }
+    return odd;
+}
+
 static inline void highest_of(int n, const double *restrict a, const double *restrict b, double *restrict peak) {
     IN_PAIRS
     for (int i = 0; i < n; i++)
@@ -1247,8 +1289,11 @@ static inline void highest_of(int n, const double *restrict a, const double *res
 static void look_closer(nh_circuit *c, const cluster_state *s, int first, int n, const double *a, const double *b,
                         const double *y0, const double *y1, double h) {
     for (int m = first; m < first + n; m++) {
-        if (nh_design.meter[m].kind == NH_THROUGH && a[m] * b[m] < 0)
-            ever_of(c)[m] += magnitude(a[m], b[m], 0, h) - fabs(step_charge(c, s, m));
+        if (is_magnitude(m) && a[m] * b[m] < 0) {
+            bool steep = nh_design.meter[m].kind == NH_STEEP;
+            double counted = steep ? course_of(c, s, m, s->at, s->end).mean * h : step_charge(c, s, m);
+            ever_of(c)[m] += magnitude(a[m], b[m], 0, h) - fabs(counted);
+        }
         if (is_crest(a[m], b[m], y0[m], y1[m], peak_of(c)[m]))
             notice_crest(c, m, course_of(c, s, m, s->at, s->end), y0[m], h, s->at);
     }
@@ -1261,6 +1306,7 @@ static void count_step(nh_circuit *c, int k, const passage *w) {
     double back = s->back, per_rate = 1 / s->rate, *ever = ever_of(c), *peak = peak_of(c);
     const double *a = now_of(c, s), *b = next_of(c, s), *last = last_of(c), *y0 = low_of(c) + s->low_row;
     double *y1 = low_of(c) + (c->meters - s->low_row);
+    curve v = curve_of(s, w->h);
     int m = d->meters, n = d->magnitudes, volts = m + d->summed;
     int64_t odd =
         count_currents(n, true, w, back, per_rate, a + m, b + m, last + m, y0 + m, y1 + m, ever + m, peak + m);
@@ -1268,7 +1314,10 @@ static void count_step(nh_circuit *c, int k, const passage *w) {
     n = d->currents - n;
     odd |= count_currents(n, false, w, back, per_rate, a + m, b + m, last + m, y0 + m, y1 + m, ever + m, peak + m);
     m += n;
-    odd |= count_powers(volts - m, w, curve_of(s, w->h), a + m, b + m, last + m, y0 + m, y1 + m, ever + m, peak + m);
+    n = d->powers - d->currents;
+    odd |= count_powers(n, w, v, a + m, b + m, last + m, y0 + m, y1 + m, ever + m, peak + m);
+    m += n;
+    odd |= count_steep(volts - m, w, v, a + m, b + m, last + m, y0 + m, y1 + m, ever + m, peak + m);
     s->low_row = c->meters - s->low_row;
     if (odd)
         look_closer(c, s, d->meters, d->summed, a, b, y0, y1, w->h);
@@ -1800,6 +1849,7 @@ typedef struct branch {
     double siemens, farads;
     double volts;                  /* of the far end */
     double drop;                   /* part of these that turns into heat */
+    double counts;                 /* -1 when `amps` counts what leaves the net, else 1 */
     int amps, heat, across, stage; /* meters, or -1 */
     int to;                        /* position of the far end */
 } branch;
@@ -1811,12 +1861,17 @@ static int branches(nh_circuit *c, int k, branch *out) {
     int n = 0;
     for (int i = d->elements; i < d->elements + d->element_count; i++) {
         const nh_element_def *e = &nh_design.element[i];
-        int far = e->at[0] == d->at ? e->at[1] : e->at[0];
+        bool first = e->at[0] == d->at;
+        int far = first ? e->at[1] : e->at[0];
         double value = card_of(c)[e->card];
         bool store = e->kind == NH_CAPACITOR;
+        /* An element is measured from its first node to its second, a part with a supply
+         * pin where current enters it, which is the far end. */
+        bool leaves = first && e->amps >= 0 && nh_design.meter[e->amps].kind == NH_THROUGH;
         out[n++] = (branch){.siemens = store ? 0 : value,
                             .farads = store ? value : 0,
                             .volts = x[far],
+                            .counts = leaves ? -1 : 1,
                             .amps = e->amps,
                             .heat = store ? -1 : e->heat,
                             .across = e->volts,
@@ -1828,6 +1883,7 @@ static int branches(nh_circuit *c, int k, branch *out) {
         out[n++] = (branch){.siemens = w->g,
                             .volts = x[w->to] + w->volts,
                             .drop = w->guard >= 0 ? w->volts : 0,
+                            .counts = 1,
                             .amps = w->amps,
                             .heat = w->heat,
                             .across = -1,
@@ -1873,8 +1929,10 @@ static void shape_form(nh_circuit *c, int k, int form) {
         rail[p] = (rail_state){0, 0, 0, 0};
     for (int i = 0; i < n; i++) {
         double w = b[i].volts - f->goal, g = b[i].siemens, i0 = g * w, i1 = b[i].farads / f->tau - g;
-        double shows[4][3] = {
-            {i0, i1, 0}, {i0 * (w - b[i].drop), i1 * (w - b[i].drop) - i0, -i1}, {w, -1, 0}, {i0, i1, 0}};
+        double shows[4][3] = {{i0 * b[i].counts, i1 * b[i].counts, 0},
+                              {i0 * (w - b[i].drop), i1 * (w - b[i].drop) - i0, -i1},
+                              {w, -1, 0},
+                              {i0, i1, 0}};
         int meter[4] = {b[i].amps, b[i].heat, b[i].across, b[i].stage};
         for (int j = 0; j < 4; j++)
             for (int part = 0; meter[j] >= 0 && part < 3; part++)
@@ -2533,6 +2591,23 @@ static double miss(const nh_circuit *c, int k, const double *guess) {
     return worst;
 }
 
+/* Voltages may go in straight lines while a current follows them exponentially. How far
+ * its curve over a step of h seconds is from a line, as a share of what is tolerated, in
+ * the measure of miss(): its fourth power of the length is the square of this one. */
+static double stray(const nh_circuit *c, int k, double h) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    const cluster_state *s = &cluster_of(c)[k];
+    const double *a = now_of(c, s), *b = next_of(c, s), *last = last_of(c);
+    curve w = curve_of(s, h);
+    double worst = 0;
+    for (int m = d->meters + d->powers; h > BRIEF && m < d->meters + d->summed; m++) {
+        double bulge = w.before * (last[m] - a[m]) + w.after * (b[m] - a[m]);
+        double off = bulge / (c->steep * larger(fabs(a[m]), fabs(b[m])) + GLIMMER);
+        worst = larger(worst, off * off);
+    }
+    return worst;
+}
+
 /* Seconds since the last point of the supplies in which the cluster of a copy did not
  * look at their voltage: whatever is before its own last point is done. */
 static double settled(const nh_circuit *c, int p) {
@@ -2690,6 +2765,8 @@ static bool step_ahead(nh_circuit *c, int k, nh_time limit) {
             int m = member(c, k, i);
             bool first = cluster_of(c)[m].order == 0;
             off[i] = !solved ? 1e30 : first ? 0 : miss(c, m, guess + nh_design.cluster[m].at);
+            double strays = solved && !first ? stray(c, m, h) : 0;
+            off[i] = strays > off[i] ? strays : off[i];
             worst = off[i] > worst || off[i] != off[i] ? off[i] : worst;
         }
         if (solved && (worst <= 1 || end - at == 1)) {
@@ -2912,7 +2989,7 @@ static void flatten(nh_circuit *c, int k) {
     for (int i = d->stores; i < d->stores + d->store_count; i++)
         took_of(c)[i] = 0;
     for (int m = d->meters; m < d->meters + d->meter_count; m++)
-        last[m] = nh_design.meter[m].kind == NH_HEAT ? now[m] : now[m] * s->span1;
+        last[m] = is_curved(m) ? now[m] : now[m] * s->span1;
     for (int p = d->at; s->fed && p < d->at + d->nodes; p++)
         for (int net = nh_design.net_of[p], i = 0; net >= 0 && i < 2; i++)
             last[source_meter(net) + i] = now[source_meter(net) + i] * s->span1;
@@ -4002,6 +4079,7 @@ void nh_circuit_start(nh_circuit *c, nh_fidelity f, const double *param, double 
     double share = f == NH_FAST ? FAST_SHARE : EXACT_SHARE;
     c->supplies = (tolerance){200e-6 * share, 0.05e-2 * share};
     c->signals = f == NH_FAST ? (tolerance){1e-3 * share, 0.2e-2 * share} : c->supplies;
+    c->steep = f == NH_FAST ? FAST_CURVE : EXACT_CURVE;
     c->ambient.from = c->ambient.to = ambient_c;
     c->leaves = leaves();
     c->meters = meter_count();
