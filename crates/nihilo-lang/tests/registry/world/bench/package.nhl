@@ -12,4 +12,11 @@ part Terminal {
     pin 1 TX output
     pin 2 RX input vih 2V vil 0.8V
     port uart UART { tx RX; rx TX }
+    behavior "terminal.c" { symbol terminal }
+}
+part Socket {
+    class harness
+    pin 1 TX output
+    pin 2 RX input vih 2V vil 0.8V
+    port uart UART { tx RX; rx TX }
 }

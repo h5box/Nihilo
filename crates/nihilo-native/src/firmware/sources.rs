@@ -34,6 +34,19 @@ impl Sources {
     }
 }
 
+/// The bytes of a finished image, from the start of the flash on.
+pub fn image(p: &Project, path: &str) -> Result<Vec<u8>, Diag> {
+    let wrong = |why: &str| Diag::error("E002", format!("`firmware` in nihilo.toml: `{path}` {why}"));
+    let file = inside("", path).ok_or_else(|| wrong("does not lie in the project").help("copy it into the project"))?;
+    let bytes = std::fs::read(p.root.join(&file)).map_err(|e| Diag::error("T001", format!("cannot read {file}: {e}")))?;
+    let is_hex = bytes.starts_with(b":") && bytes.iter().all(|b| b.is_ascii_hexdigit() || b":\r\n".contains(b));
+    if bytes.starts_with(b"\x7fELF") || is_hex {
+        let help = "it has to hold the bytes of the flash and nothing else; `objcopy -O binary` makes such a file";
+        return Err(wrong("is not a plain image").help(help));
+    }
+    if bytes.is_empty() { Err(wrong("is empty")) } else { Ok(bytes) }
+}
+
 struct Collector<'a> {
     p: &'a Project,
     packages: Option<&'a Packages>,
@@ -52,8 +65,11 @@ impl Collector<'_> {
         if unit.ends_with(".h") {
             return Err(wrong("is a header").help("list the .c files only; headers are found by themselves"));
         }
+        if unit.ends_with(".bin") {
+            return Err(wrong("is a finished image").help("list nothing else, or the .c files it is made from"));
+        }
         if !unit.ends_with(".c") {
-            return Err(wrong("is not a C source").help("firmware consists of .c files"));
+            return Err(wrong("is not a C source").help("firmware consists of .c files, or of one finished image, a .bin file"));
         }
         if self.found.units.contains(&unit) {
             return Err(wrong("is there twice"));

@@ -187,16 +187,19 @@ within 1 %; a test checks that.
 sees them, i.e. the first pin for which `PinKind::has_input()` holds. `rise` and `fall`:
 the slowest complete transition between 30 and 70 % of `Vn` of that pin. `lowest_high`
 and `highest_low`: extremes of the voltage at the moment a level ends, i.e. just before
-the net starts to leave it. For supply nets `settled_*`: extremes since the net first
-stayed within 5 % of its nominal voltage for 1 ms.
+the net starts to leave it. These four count only while the supply of that pin has at
+least 90 % of its nominal voltage: on its way up or down a supply takes its signals along.
+For supply nets `settled_*`: extremes since the net first stayed within 5 % of its nominal
+voltage for 1 ms.
 
 **Pins** with an input cell, an output stage or protection. Extremes of voltage and
 of voltage above supply. `drive_amps`: largest current through the output stage.
 `clamp_amps`, `clamp_coulombs`: peak and total through the protection,
 `clamp_sustained_amps`: peak after a first-order low-pass of 1 ms. `doubtful`: how
 often the voltage left the guaranteed level (below `vih` while reading high, above
-`vil` while reading low) and came back without the input switching; not counted for the
-pins of an I2C port, whose acknowledge causes such bumps.
+`vil` while reading low) and came back without the input switching. It is not counted
+while the supply of the pin is below 90 % of its nominal voltage, nor for the pins of an
+I2C port, whose acknowledge causes such bumps, nor for those of an analog converter.
 
 **Parts.** The current of a part with a behavioural supply is everything that enters
 its supply pin: `nh_load`, output stages, pull-ups. Any other part is measured at its

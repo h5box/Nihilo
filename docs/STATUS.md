@@ -1,0 +1,68 @@
+# Status
+
+A green run means that the source keeps its promises in the model. This page says what
+the model leaves out and which of its numbers nobody has published. Read it before you
+tell anybody that a device is finished, and pass on what concerns yours.
+
+## Nothing has been built yet
+
+No board made by this compiler has been through a factory, and no firmware built by it
+has run on a real chip. What stands behind the results are referees on a computer:
+ngspice for the circuit, QEMU for the instructions, the manual, the datasheet and the
+example programs of the manufacturer for the microcontroller. Order a few pieces
+first, whatever the simulation says.
+
+## Outside of this version
+
+CHARTER.md describes where this is going. What is missing on the way there:
+
+- One microcontroller per device, and one type of it: the CH32V003. No FPGA, no logic of one's
+  own, no radio, no mains voltage.
+- Two copper layers on a flat board. No tracks within the enclosure.
+- No field solver: heat, edges and emissions are estimates with their basis, see below.
+- Several devices talk to each other over a serial line and run the same firmware.
+- Stock and prices are those of the day that each package states. Nothing asks a supplier.
+- `deploy` prepares an order and checks that it is what was verified. No factory is told.
+- Nothing comes back from devices in the field. What happened there has to be written down as
+  a scenario by whoever looks at the measurements.
+
+## What the simulation leaves out
+
+**Circuit.** The equations are in `crates/nihilo-native/rt/analog.md`.
+
+- Tracks are ideal while the device runs: no resistance, no inductance, no reflections, no
+  coupling from one to the next. Each pin adds 2 pF for its share of the trace.
+- Every part has the temperature of the room. Its own heat does not change what it does.
+- A regulator has no thermal shutdown and no undershoot beyond its output resistance.
+- Capacitors do not age. How a ceramic one shrinks under voltage comes from typical curves.
+- `sim` uses nominal values. Tolerances are varied by `evolve` and `redteam`.
+
+**Processor.** WCH does not publish how long an instruction takes. The simulator counts one
+cycle, one more for an access to memory, two more for a jump, and the wait states of the
+flash. A delay made of counted instructions will differ on the real chip, so let a timer
+decide wherever time matters. Firmware that rewrites its own flash is not supported.
+
+**CH32V003.** The model refuses, with a message, what it does not have: external crystal, MCO,
+SPI, the operational amplifier, one timer triggering the other, timer DMA bursts, writing
+flash and option bytes, and the rarer modes of the USART (LIN, IrDA, smart card, synchronous,
+mute, flow control). It does not notice a source too weak for the sampling time of
+the converter; the HAL's 60 us is enough up to about 2 Mohm. The speed setting of an output
+does not change its edges.
+
+**HAL.** I2C is made in software and runs at 271 to 289 kHz where 400 are asked for, and at 80 to
+87 kHz for 100. The times of the bus are kept.
+
+## Numbers nobody has published
+
+They are assumptions, chosen on the careful side where there is one, and marked as such in
+the package.
+
+| part | assumed |
+|---|---|
+| CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
+| MLT-8530 | inductance 500 uH |
+| OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
+| SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms |
+| WS2812B | pulses between the limits of the datasheet are decided at 480 ns |
+| TS-1187A | the contact bounces for up to 10 ms, as in a comparable switch of another maker |
+| SN74LV1T34 | its delay at 5 V holds at every supply |

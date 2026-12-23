@@ -156,7 +156,8 @@ Beyond the table:
 - Every net is one piece. Copper narrower than the narrowest track does not connect:
   the layers are shrunk by `track / 2 - 0.002` before the pieces are counted. Such a neck
   is a fault by itself, also where the net has another way: the round end of a track has
-  to lie in the pad. Only the rim of a pinhole, shorter than two track widths, makes none.
+  to lie in the pad. Beside a pinhole there is none, a hole in the copper narrower than a
+  track (four times its area over its rim) and less than five track widths around.
 - No two nets touch. Nets are read from the copper, not from the layout's own claims:
   a track that hangs only on pads of another net belongs to that net.
 - Keep-outs of the footprints hold for tracks, vias and pours of everybody; pads of
@@ -243,8 +244,9 @@ at the top of `crates/nihilo-mech/src/jig.rs`.
   stands on a pillar that the right board leaves free. If only the clamp can tell, it does
   not go down. The clamp itself fits over the posts in one way.
 - Plugs reach their sockets while the board is held, and displays, lights and buttons stay
-  open to the operator. The opening over a button is 12 mm wide, for a finger, or 8 mm or
-  just as wide as the button where more would leave too little of the clamp.
+  open to the operator; a contact right beside a light takes less than half of it. The
+  opening over a button is 12 mm wide, for a finger, or 8 mm or just as wide as the button
+  where more would leave too little of the clamp.
 
 What cannot be made is refused with M002.
 

@@ -23,7 +23,7 @@ part Sht40 {
     driver "sht40_drv.c" "sht40_drv.h"
     source {
         maker "Sensirion"; mpn "SHT40-AD1B-R2"; lcsc "C2909890"
-        cpl 0deg
+        cpl 0deg; look-for "turned by a quarter it covers its pads as well, only the dot tells"
         price 1.6457USD; price 1.4422USD from 10; price 1.2973USD from 30
         price 1.1671USD from 100; price 1.0597USD from 500; price 1.0353USD from 1000
         as-of "2026-12-23"; datasheet "https://sensirion.com/media/documents/33FD6951/6A7C10A0/HT_DS_Datasheet_SHT4x_V7.3.pdf"

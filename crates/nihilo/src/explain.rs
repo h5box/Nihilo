@@ -11,12 +11,13 @@ const TOPICS: &[(&str, &str, &str)] = &[
     ("workflow", "from a wish to a device, step by step", include_str!("../templates/blank/AGENTS.md")),
     ("language", "the source language", include_str!("../../../docs/LANGUAGE.md")),
     ("diagnostics", "every message with its meaning and remedy", DIAGNOSTICS),
+    ("status", "what a green run does not say", include_str!("../../../docs/STATUS.md")),
 ];
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
-    /// A code (C013), a package (sensor/sht40), a type (Sht40) or a topic (workflow, language, diagnostics); nothing lists what there is
+    /// A code (C013), a package (sensor/sht40), a type (Sht40) or a topic (workflow, language, diagnostics, status); nothing lists what there is
     #[serde(default)]
     what: Option<String>,
 }

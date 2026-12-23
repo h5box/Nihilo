@@ -1,9 +1,10 @@
 /* sign.c - lamps in red, green and blue by turns. It can hang on its side, or show
- * nothing but the first of the colours. */
+ * nothing but the first of the colours, or as many lamps as say which device of a
+ * chain it belongs to. */
 #include "nh_model.h"
 
 static void frame(nh_part *p, const void *memory, nh_frame *out) {
-    int on = (int)nh_stimulus(p, STIM_LAMPS);
+    int on = nh_stimulus(p, STIM_NUMBERED) > 0 ? nh_node(p) + 1 : (int)nh_stimulus(p, STIM_LAMPS);
     bool turned = nh_stimulus(p, STIM_TURNED) > 0;
     int colors = nh_stimulus(p, STIM_GREY) > 0 ? 1 : 3;
     (void)memory;

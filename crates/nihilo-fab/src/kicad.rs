@@ -19,15 +19,8 @@ use nihilo_ir::{Design, Layout};
 pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)> {
     let d = &possible(d);
     let (l, _) = sound(d, l);
-    let name = file_name(&d.name);
+    let name = crate::file_name(d);
     let project = format!("{name}.kicad_pro");
     let json = serde_json::to_string_pretty(&project::project(d, &project)).expect("strings and numbers can be written");
     vec![(format!("{name}.kicad_pcb"), board::board(d, &l).into_bytes()), (project, json.into_bytes())]
-}
-
-/// Letters, digits, `-`, `_` and `.`; everything else becomes `_`.
-fn file_name(name: &str) -> String {
-    let safe = |c: char| if c.is_ascii_alphanumeric() || "-_.".contains(c) { c } else { '_' };
-    let out: String = name.chars().map(safe).collect();
-    if out.trim_matches(['.', '_']).is_empty() { "board".into() } else { out }
 }

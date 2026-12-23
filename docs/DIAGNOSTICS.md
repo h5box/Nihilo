@@ -430,6 +430,8 @@ In this run they met. What happens then depends on what was overwritten.
 The voltage of an input went back between `vih` and `vil` and returned without the input
 switching. The simulated chip took it well; the datasheet does not promise that another
 piece does. Typical causes are slow edges, noise coupled into a long wire, a weak driver.
+Inputs that measure a voltage are left out, and so is the time in which the supply of the
+input comes up or goes down.
 
 ### S010 - C code does not compile or link
 
@@ -615,7 +617,7 @@ The message names the place, the help says what to change and by how much. The r
 whose pad a contact touches. The reasons:
 
 - A contact would come up under a part or right beside it, over the edge of the board, or
-  where the board rests around a screw.
+  where the board rests around a screw, or its receptacle would hide a light.
 - Two contacts are less than 2.4 mm apart: their receptacles do not fit side by side.
 - A part or its leads reach so far out of the board that there is no room for the receptacle
   beside them.

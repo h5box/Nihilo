@@ -7,7 +7,7 @@ use crate::print::WALL_MM;
 use nihilo_geom::Point;
 use nihilo_geom::contains;
 use nihilo_geom::exact::{Area, circle};
-use nihilo_ir::{Design, Diag, Diags, PartId, Polygon, TestPlan};
+use nihilo_ir::{Design, Diag, Diags, OpeningKind, PartId, Polygon, TestPlan};
 
 /// Diameter of the widest tip.
 pub(super) const TIP_MM: f64 = 1.52;
@@ -89,6 +89,16 @@ fn room(d: &Design, items: &[Item], c: &Contact) -> Result<f64, (String, String)
         let by = tenth(rest(h) + around - between(spot(h), c.at));
         let message = format!("{name} is where the board rests around the screw hole at {}", show(spot(h)));
         return Err((message, format!("move {pad} {by} mm away from the hole")));
+    }
+
+    // The ring may hide some of a light, but not its middle.
+    let openings = items.iter().filter(|i| !c.below && !i.is_below()).flat_map(|i| i.body.openings.iter().map(move |o| (i, o)));
+    for (i, o) in openings.filter(|(_, o)| o.kind == OpeningKind::Light) {
+        let gap = between(i.opening_centre(o), c.at);
+        if gap < RING_MM - 1e-9 {
+            let message = format!("{name} would hide the light of {}", i.path());
+            return Err((message, format!("move {pad} {} mm away from {}", tenth(RING_MM - gap), i.path())));
+        }
     }
 
     let far = |a: &Area, r: f64| {

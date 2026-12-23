@@ -1,12 +1,12 @@
 //! What is compiled again when something changes, and what is not.
 
 mod fake;
+mod logged;
 
+use logged::with_logged_clang;
 use nihilo_native::build::{Code, Pieces, assemble};
 use nihilo_native::{Image, RunOptions, run_scenario};
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::Instant;
 
 const DEVICE: &str = r#"
@@ -36,43 +36,6 @@ scenario run for 5ms { expect volts VDD 5V..5V from 1ms }
 /// Edges in 5 ms: 10 us to start, then four in every turn of 51.875 us.
 const BLINKS: u64 = 4 * 97;
 
-/// A clang that writes down what it is asked for.
-struct Logged {
-    log: PathBuf,
-    read: usize,
-}
-
-impl Logged {
-    fn news(&mut self) -> Vec<String> {
-        let text = std::fs::read_to_string(&self.log).unwrap_or_default();
-        let asked: Vec<&str> = text.lines().filter(|l| *l != "--version").collect();
-        let name = |l: &str| match l.split_once(" -c ") {
-            Some((_, rest)) => Path::new(rest.split(' ').next().unwrap()).file_name().unwrap().to_string_lossy().into_owned(),
-            None => "link".to_string(),
-        };
-        let mut news: Vec<String> = asked[self.read..].iter().map(|l| name(l)).collect();
-        self.read = asked.len();
-        news.sort();
-        news
-    }
-}
-
-/// Starts itself with a compiler and a cache of its own.
-fn with_logged_clang(test: &str, body: impl Fn(Logged)) {
-    if let Some(log) = std::env::var_os("NIHILO_TEST_LOG") {
-        return body(Logged { log: log.into(), read: 0 });
-    }
-    let dir = fresh(test);
-    let clang = dir.join("clang");
-    std::fs::write(&clang, "#!/bin/sh\necho \"$*\" >> \"$NIHILO_TEST_LOG\"\nexec clang \"$@\"\n").unwrap();
-    std::fs::set_permissions(&clang, PermissionsExt::from_mode(0o755)).unwrap();
-    let mut command = Command::new(std::env::current_exe().unwrap());
-    command.args(["--exact", test, "--nocapture"]).env("NIHILO_CLANG", &clang);
-    let status = command.env("NIHILO_CACHE", dir.join("cache")).env("NIHILO_TEST_LOG", dir.join("log")).status().unwrap();
-    std::fs::remove_dir_all(&dir).unwrap();
-    assert!(status.success());
-}
-
 /// An empty directory.
 fn fresh(name: &str) -> PathBuf {
     let dir = fake::own_file(name);
@@ -94,46 +57,65 @@ fn try_out(source: &str, image: &Image) -> (f64, u64) {
 
 #[test]
 fn only_what_changed_is_compiled() {
-    with_logged_clang("only_what_changed_is_compiled", |mut clang| {
-        let blink = || Some(fake::program("blink", &[]));
-        let everything = ["core.c", "cpu.c", "bus.c", "story.c", "tape.c", "serve.c", "circuit.c", "board.c", "wires.c"];
-        let of_parts = ["chip.c", "terminal.c", "program.c", "firmware.c", "link"];
-        let mut all: Vec<&str> = everything.into_iter().chain(of_parts).collect();
-        all.sort();
-        let (d, first) = fake::bench(DEVICE, blink());
-        assert_eq!(clang.news(), all);
-        assert_eq!(fake::bench(DEVICE, blink()).1.hash, first.hash);
-        assert_eq!(clang.news(), Vec::<String>::new());
+    let test = "only_what_changed_is_compiled";
+    with_logged_clang(
+        test,
+        || fresh(test),
+        |mut clang| {
+            let blink = || Some(fake::program("blink", &[]));
+            let everything = ["core.c", "cpu.c", "bus.c", "story.c", "tape.c", "serve.c", "circuit.c", "board.c", "wires.c"];
+            let of_parts = ["chip.c", "terminal.c", "program.c", "? firmware.c", "firmware.c", "link"];
+            let mut all: Vec<&str> = everything.into_iter().chain(of_parts).collect();
+            all.sort();
+            let (d, first) = fake::bench(DEVICE, blink());
+            assert_eq!(clang.news(), all);
+            assert_eq!(fake::bench(DEVICE, blink()).1.hash, first.hash);
+            assert_eq!(clang.news(), Vec::<String>::new());
 
-        // Values are data: they take no compiler, but the device behaves according to
-        // them.
-        let others = DEVICE.replace("Res(10k)", "Res(220ohm)").replace("term: Terminal", "term: Terminal(9600baud)");
-        let (changed, image) = fake::bench(&others, blink());
-        assert_eq!((clang.news(), &image.hash), (vec![], &first.hash));
-        assert_ne!(d.parts, changed.parts);
-        assert_eq!((try_out(DEVICE, &first), try_out(&others, &first)), ((5.0, BLINKS), (0.0, BLINKS)));
+            // Values are data: they take no compiler, but the device behaves according to
+            // them.
+            let others = DEVICE.replace("Res(10k)", "Res(220ohm)").replace("term: Terminal", "term: Terminal(9600baud)");
+            let (changed, image) = fake::bench(&others, blink());
+            assert_eq!((clang.news(), &image.hash), (vec![], &first.hash));
+            assert_ne!(d.parts, changed.parts);
+            assert_eq!((try_out(DEVICE, &first), try_out(&others, &first)), ((5.0, BLINKS), (0.0, BLINKS)));
 
-        // Another net: the tables and the circuit.
-        let start = Instant::now();
-        let moved = DEVICE.replace("chip.P0 -- led", "chip.P5 -- led");
-        let (_, image) = fake::bench(&moved, blink());
-        println!("a moved wire: {:?}", start.elapsed());
-        assert_eq!(clang.news(), ["board.c", "link", "wires.c"]);
-        assert_eq!(try_out(&moved, &image), (5.0, 0));
+            // Another net: the tables and the circuit.
+            let start = Instant::now();
+            let moved = DEVICE.replace("chip.P0 -- led", "chip.P5 -- led");
+            let (_, image) = fake::bench(&moved, blink());
+            println!("a moved wire: {:?}", start.elapsed());
+            assert_eq!(clang.news(), ["board.c", "link", "wires.c"]);
+            assert_eq!(try_out(&moved, &image), (5.0, 0));
 
-        // A part more of a kind that is there: nothing about models.
-        let more = DEVICE.replace("harness {", "chip.P1 -- key: Button -- GND\n    harness {");
-        fake::bench(&more, blink());
-        assert_eq!(clang.news(), ["board.c", "link", "wires.c"]);
+            // A part more of a kind that is there: nothing about models.
+            let more = DEVICE.replace("harness {", "chip.P1 -- key: Button -- GND\n    harness {");
+            fake::bench(&more, blink());
+            assert_eq!(clang.news(), ["board.c", "link", "wires.c"]);
 
-        // Other firmware for the same board.
-        let (_, image) = fake::bench(DEVICE, Some(fake::program("idle", &[])));
-        assert_eq!(clang.news(), ["firmware.c", "link", "program.c"]);
-        assert_ne!(image.hash, first.hash);
-        // And back again.
-        assert_eq!(fake::bench(DEVICE, blink()).1.hash, first.hash);
-        assert_eq!(clang.news(), Vec::<String>::new());
-    });
+            // Other firmware for the same board.
+            let (_, image) = fake::bench(DEVICE, Some(fake::program("idle", &[])));
+            assert_eq!(clang.news(), ["? firmware.c", "firmware.c", "link", "program.c"]);
+            assert_ne!(image.hash, first.hash);
+            // And back again.
+            assert_eq!(fake::bench(DEVICE, blink()).1.hash, first.hash);
+            assert_eq!(clang.news(), Vec::<String>::new());
+
+            // Firmware in two files, of which one changes, in a header the other does not
+            // use.
+            let two = |bytes: u32| {
+                let mut code = fake::program("blink", &[]);
+                code.files.push(("more.h".into(), format!("#define BYTES {bytes}\n")));
+                code.files.push(("more.c".into(), "#include \"more.h\"\nconst unsigned nh_spare = BYTES;\n".into()));
+                Some(code)
+            };
+            fake::bench(DEVICE, two(1));
+            assert_eq!(clang.news(), ["? firmware.c", "? more.c", "link", "more.c", "program.c"]);
+            fake::bench(DEVICE, two(2));
+            assert_eq!(clang.news(), ["? firmware.c", "? more.c", "link", "more.c", "program.c"]);
+            assert_eq!(clang.versions(), 1);
+        },
+    );
 }
 
 fn pieces(d: &nihilo_ir::Design) -> Pieces<'static> {

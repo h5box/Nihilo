@@ -345,6 +345,7 @@ typedef struct nh_watch_def {
     int cluster;
     int at, ground, supply;
     double up_ratio, up_volts, down_ratio, down_volts;
+    double steady; /* of a cell: its levels count while its supply is above this */
 } nh_watch_def;
 
 /* A path between two nodes of one cluster, through a pin. Or between two supplies,
@@ -367,7 +368,7 @@ typedef struct nh_pin_def {
     bool guard_low, guard_supply, guard_fixed;
     bool harness, digital, open_drain;
     bool supplied;           /* `high` is a supply pin: tell how far above it goes */
-    bool bus;                /* belongs to an I2C port */
+    bool lenient;            /* of an I2C port or a converter: doubts do not count */
     int tie_high, tie_low;   /* or -1 */
     int heat, stage, enters; /* meters: heat of the part, output stage, current into its supply pin; or -1 */
     int draw_high, draw_low; /* meters of what it takes from there, or -1 */

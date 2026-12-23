@@ -78,8 +78,15 @@ pub type Unit = (PathBuf, Vec<String>);
 #[doc(hidden)]
 pub fn assemble(p: &Project, d: &Design, pieces: &Pieces) -> Result<Image, Diags> {
     let cc = compiler(p)?;
-    let objects: Vec<PathBuf> = cc.objects(&units(p, d, pieces, &cc)?, Key::Path)?.into_iter().map(|b| b.path).collect();
+    // Other firmware changes few of the translated files, but the name of the
+    // directory they are in.
+    let translated: BTreeSet<&str> = pieces.code.iter().flat_map(|c| &c.files).map(|(name, _)| name.as_str()).collect();
+    let is_code = |u: &Unit| u.0.file_name().and_then(|n| n.to_str()).is_some_and(|n| translated.contains(n));
+    let (code, rest): (Vec<Unit>, Vec<Unit>) = units(p, d, pieces, &cc)?.into_iter().partition(is_code);
+    let built = [cc.objects(&rest, Key::Path)?, cc.objects(&code, Key::Text)?].concat();
+    let objects: Vec<PathBuf> = built.into_iter().map(|b| b.path).collect();
     let exe = cc.link(&objects, &["-O2", "-fuse-ld=lld", "-lm"], "exe")?;
+    cc.tidy();
     let hash = exe.file_stem().unwrap_or_default().to_string_lossy().into_owned();
     Ok(Image { exe, hash })
 }

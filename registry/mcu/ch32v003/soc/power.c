@@ -266,9 +266,9 @@ static void supply_current(nh_part *p, chip *c) {
 /* Option bytes as shipped, RM 16.5: each is followed by its inverse. */
 static const uint8_t option_bytes[] = {0xa5, 0x5a, 0xf7, 0x08, 0xff, 0x00, 0xff, 0x00, 0xff, 0x00, 0xff, 0x00};
 
-/* RM chapter 15 and what WCH's own library reads. The unique number is the
- * same for every simulated chip, since a model cannot tell where it is. */
-static uint32_t factory_word(uint32_t addr) {
+/* RM chapter 15 and what WCH's own library reads. Every chip of a chain has a
+ * unique number of its own, as in life. */
+static uint32_t factory_word(const nh_part *p, uint32_t addr) {
     switch (addr) {
     case 0x1ffff7c4: /* chip version, as WCH's DBGMCU_GetCHIPID() reads it */
         return 0x00300500;
@@ -277,7 +277,7 @@ static uint32_t factory_word(uint32_t addr) {
     case 0x1ffff7e0: /* flash size in KiB */
         return 0xffff0010;
     case 0x1ffff7e8:
-        return 0x4e49abcd;
+        return 0x4e49abcd + (uint32_t)nh_node(p);
     case 0x1ffff7ec:
         return 0x48494c4f;
     case 0x1ffff7f0:
@@ -292,5 +292,5 @@ static uint32_t factory_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
     (void)c;
     if (addr < 0x1ffff7c0)
         refuse(p, "reading the boot loader");
-    return factory_word(addr & ~3u) >> (8 * (addr & 3)) & (~0u >> (32 - 8 * bytes));
+    return factory_word(p, addr & ~3u) >> (8 * (addr & 3)) & (~0u >> (32 - 8 * bytes));
 }
