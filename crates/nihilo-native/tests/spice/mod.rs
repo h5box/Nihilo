@@ -385,10 +385,14 @@ impl<'d> Netlist<'d> {
                 self.resistor(&one, &on, 1.0);
             }
             self.resistor(&on, "0", 1e3);
-            let speed = 1.0 / p("soft_start").max(1e-9);
-            self.capacitor(&ramp, "0", 1.0);
-            self.current("0", &ramp, &format!("V({on}) > 0.5 ? (V({ramp}) < 1 ? {speed:e} : 0) : -V({ramp}) * 1e10"));
-            format!("min(max(V({ramp}), 0), 1)")
+            if p("soft_start") > 0.0 {
+                let speed = 1.0 / p("soft_start");
+                self.capacitor(&ramp, "0", 1.0);
+                self.current("0", &ramp, &format!("V({on}) > 0.5 ? (V({ramp}) < 1 ? {speed:e} : 0) : -V({ramp}) * 1e10"));
+                format!("(V({on}) > 0.5 ? min(max(V({ramp}), 0), 1) : 0)")
+            } else {
+                format!("(V({on}) > 0.5 ? 1 : 0)")
+            }
         };
         let volts = p("volts");
         let target = format!("{ramp} * ({volts:e} + {:e} * ({vin} - {volts:e}))", p("line"));
