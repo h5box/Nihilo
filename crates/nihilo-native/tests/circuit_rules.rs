@@ -5,6 +5,9 @@
 #[path = "circuit/bench.rs"]
 #[allow(dead_code)]
 mod bench;
+#[path = "circuit/cases.rs"]
+#[allow(dead_code)]
+mod cases;
 #[path = "circuit/compare.rs"]
 #[allow(dead_code)]
 mod compare;
@@ -23,6 +26,7 @@ use bench::*;
 use device::*;
 use nihilo_ir::ElementKind::*;
 use nihilo_ir::{Node, PinDef, PinKind, PinRef, Threshold};
+use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
 use script::*;
 
 const BOTH: [&str; 2] = ["fast", "exact"];
@@ -672,5 +676,281 @@ fn charge_is_conserved() {
             close(&format!("{way} {fidelity}: from the supply"), run.supply()[0], pumped + held + taken, 1e-3);
             close(&format!("{way} {fidelity}: into the chip"), run.part(d.part("u1")).coulombs, pumped, 1e-3);
         }
+    }
+}
+
+// ------------------------------------------------------------------- state
+
+/// What must have no effect: that time advances in pieces of any length, that the
+/// block of the state goes on at another address now and then, that somebody asks
+/// questions. Everything said and every byte of the state stay the same.
+fn undisturbed(name: &str, d: &Device, script: &str) {
+    for fidelity in BOTH {
+        let plain = d.run(script, &[fidelity]);
+        assert!(plain.error().is_none(), "{name}: {:?}", plain.error());
+        for (i, how) in [&["slice=1"][..], &["move=2"], &["ask=3"], &["slice=4", "move=5", "ask=6"]].into_iter().enumerate() {
+            let arguments: Vec<&str> = [fidelity].into_iter().chain(how.iter().copied()).collect();
+            let other = d.run(script, &arguments);
+            let first = plain.lines.iter().zip(&other.lines).position(|(a, b)| a != b);
+            if let Some(line) = first.or((plain.lines.len() != other.lines.len()).then_some(0)) {
+                panic!("{name} {arguments:?} differs in line {line} ({i}):\n{}\n{}", plain.lines[line], other.lines[line]);
+            }
+        }
+    }
+}
+
+#[test]
+fn nothing_depends_on_who_looks() {
+    for seed in 0..30 {
+        let c = random::circuit(seed);
+        let d = Device::at(&c.bench, c.celsius);
+        let nets = d.numbers.net_count();
+        let mut text = c.script.text();
+        for n in 0..nets {
+            text += &format!("0 trace {n} 1\n");
+        }
+        for i in 1..10 {
+            let t = ps(c.seconds * i as f64 / 10.0);
+            text += &format!("{t} stats\n{t} volts 1 2 3\n");
+            if i % 3 == 0 {
+                text += &format!("{t} reset\n");
+            }
+        }
+        undisturbed(&format!("circuit {seed}"), &d, &format!("{text}{} end\n", ps(c.seconds)));
+    }
+}
+
+// ---------------------------------------------------------------- failures
+
+/// Switched on and off, 20 ms in all. Ends in time, and every number is one.
+fn survives(name: &str, b: &Bench, extra: &str) -> Run {
+    let d = Device::of(b);
+    let mut last = None;
+    for fidelity in BOTH {
+        let list = (0..d.numbers.net_count()).map(|n| n.to_string()).collect::<Vec<_>>().join(" ");
+        let mut text = extra.to_string();
+        for i in 1..=20 {
+            text += &format!("{} volts {list}\n", ps(i as f64 * 1e-3));
+        }
+        let run = d.try_run(&format!("{text}{0} stats\n{0} end\n", ps(20e-3)), &[fidelity]).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert!(run.error().is_none(), "{name} {fidelity}: {:?}", run.error());
+        for (t, volts) in run.volts() {
+            assert!(volts.iter().all(|v| v.abs() < 100.0), "{name} {fidelity} at {t}: {volts:?}");
+        }
+        for part in 0..d.design.parts.len() {
+            let p = run.part(part);
+            assert!(p.coulombs.is_finite() && p.joules.is_finite() && p.peak_amps.is_finite(), "{name} {fidelity}: {p:?}");
+        }
+        last = Some(run);
+    }
+    last.unwrap()
+}
+
+#[test]
+fn hostile_circuits() {
+    // Nothing but ground, and a net that nothing is connected to.
+    let mut b = Bench::new();
+    survives("nothing at all", &b, "");
+    b.net("LONELY");
+    b.supply("ALONE", 5.0);
+    survives("nets without pins", &b, "");
+
+    // A short circuit between supplies, by way of wires.
+    let mut b = Bench::new();
+    b.supply("A", 5.0).supply("B", 3.0);
+    b.source("s1", "A", 5.0, 0.0);
+    b.source("s2", "B", 3.0, 0.0);
+    b.resistor("wire", "A", "B", 0.0);
+    b.resistor("loop1", "A", "X", 0.0);
+    b.resistor("loop2", "X", "Y", 0.0);
+    b.resistor("loop3", "Y", "A", 0.0);
+    b.resistor("self", "X", "X", 0.0);
+    b.capacitor("c1", "A", "GND", 1e-6);
+    b.capacitor("c2", "B", "GND", 0.0);
+    let run = survives("supplies against each other", &b, "");
+    // 2 V over three times 1 milliohm.
+    near("in the middle", run.volts().last().unwrap().1[1], 5.0 - 2.0 / 3.0, 1e-3);
+
+    // 1 pF next to 1 F, microohms next to gigaohms.
+    let mut b = Bench::new();
+    b.supply("V", 3.3);
+    b.source("s", "V", 3.3, 1e-6);
+    b.capacitor("huge", "V", "GND", 1.0);
+    b.capacitor("tiny", "V", "GND", 1e-12);
+    b.resistor("r1", "V", "P", 1e-6);
+    b.capacitor("c1", "P", "GND", 1e-12);
+    b.resistor("r2", "P", "Q", 1e9);
+    b.capacitor("c2", "Q", "GND", 1.0);
+    b.capacitor("c3", "Q", "P", 1e-15);
+    b.element("l", Inductor, &["Q", "Z"], &[("henries", 1e-12), ("dcr", 0.0)]);
+    b.element("c4", Capacitor, &["Z", "GND"], &[("farads", 1e-12), ("esr", 1e6), ("v_half", 0.01)]);
+    survives("far apart", &b, "");
+
+    // Nothing leads to ground.
+    let mut b = stiff();
+    b.capacitor("c1", "F", "G", 1e-9);
+    b.capacitor("c2", "V5", "F", 1e-9);
+    b.element("d1", Diode, &["F", "H"], &[("is", 1e-14), ("n", 1.0), ("rs", 0.0)]);
+    b.element("d2", Diode, &["H", "G"], &[("is", 1e-14), ("n", 1.0), ("rs", 0.0), ("bv", 5.0)]);
+    b.element("l1", Inductor, &["I", "J"], &[("henries", 1e-3)]);
+    b.element("q1", Nmos, &["K", "L", "M"], &[("vto", 1.0), ("kp", 1.0)]);
+    let pins: Vec<Pin> = [PinKind::Bidir, PinKind::Input, PinKind::OpenDrain, PinKind::Analog, PinKind::PowerIn, PinKind::Ground]
+        .into_iter()
+        .enumerate()
+        .map(|(i, kind)| (pin(&format!("P{i}"), kind), None))
+        .collect();
+    b.chip("loose", None, 0.0, 0.0, &pins);
+    b.chip("dead", Some("P4"), 2.0, 1.0, &pins);
+    let d = Device::of(&b);
+    let extra = format!("5000000 drive {0} h\n6000000 pull {0} l\n7000000 drive {1} l\n", d.pin("loose.P0"), d.pin("loose.P2"));
+    survives("floating", &b, &extra);
+
+    // Values at the ends of what somebody may write down.
+    let mut b = Bench::new();
+    b.supply("V", 5.0);
+    b.source("s", "V", 5.0, 0.5);
+    b.capacitor("c", "V", "GND", 1e-6);
+    b.element("d0", Diode, &["V", "A"], &[("is", 0.0), ("n", 0.0), ("rs", 0.0)]);
+    b.element("d1", Diode, &["V", "B"], &[("is", 1.0), ("n", 0.01), ("rs", 0.0), ("bv", 1e-3), ("rbv", 0.0)]);
+    b.element("d2", Diode, &["GND", "V"], &[("is", 1e-30), ("n", 1.0), ("rs", 1e-3), ("cj", 1e-6), ("bv", 3.0), ("rbv", 0.0)]);
+    b.element("q0", Nmos, &["V", "V", "C"], &[("vto", -5.0), ("kp", 1e6), ("rds", 0.0), ("lambda", 5.0)]);
+    b.element("q1", Pmos, &["GND", "GND", "D"], &[("vto", 0.0), ("kp", 0.0)]);
+    b.element("l0", Inductor, &["V", "E"], &[("henries", 0.0)]);
+    b.element("load", Load, &["E", "GND"], &[("amps", 3.0), ("volts_min", 0.0)]);
+    b.element("back", Load, &["F", "GND"], &[("amps", -1e-3), ("volts_min", 1.0)]);
+    b.resistor("rf", "F", "GND", -5.0);
+    b.element("u", Ldo, &["V", "O", "GND", "O"], &[("volts", 3.3), ("dropout_ohms", 0.0), ("limit", 1.0), ("en_volts", 1.0)]);
+    b.element("w", Ldo, &["V", "W", "GND", "V"], &[("volts", 1.8), ("dropout_ohms", 0.0), ("limit", 0.3), ("short", 0.5)]);
+    b.element("sw", Switch, &["W", "O"], &[("ron", 0.0), ("roff", 0.0)]);
+    survives("odd values", &b, "");
+}
+
+/// A chip whose own current takes its supply away, on a net without a capacitor. It
+/// goes on and off for ever, but time passes.
+#[test]
+fn a_chip_that_starves_itself() {
+    let mut b = Bench::new();
+    b.supply("V", 3.3);
+    b.source("weak", "V", 3.3, 1e3);
+    let u = b.chip("u", Some("VDD"), 2.5, 2.4, &[(pin("VDD", PinKind::PowerIn), Some("V")), (pin("VSS", PinKind::Ground), Some("GND"))]);
+    let d = Device::of(&b);
+    let mut s = Script::default();
+    s.when_on(u, Change::Load(d.pin("u.VDD"), 2e-3));
+    for fidelity in BOTH {
+        let run = d.run(&measured(&s, 1e-6), &[fidelity]);
+        assert!(run.error().is_none());
+        // 4 pF from 2.4 V to 2.5 V with 0.8 mA, and back with 1.2 mA.
+        let period = 4e-12 * 1e3 * ((0.9f64 / 0.8).ln() + ((2.5f64 - 1.3) / (2.4 - 1.3)).ln());
+        let ons = run.events().iter().filter(|e| e.power && e.index == u && e.high).count();
+        close(&format!("{fidelity}: how often"), ons as f64, 1e-6 / period, 0.05);
+    }
+}
+
+/// A run that cannot go on says why, in a sentence with names.
+#[test]
+fn failures_are_explained() {
+    let mut b = two_chips();
+    b.source("star", "HOT", 1e15, 1.0);
+    b.capacitor("c", "HOT", "GND", 1e-9);
+    let d = Device::of(&b);
+    for fidelity in BOTH {
+        let run = d.run(&measured(&Script::default(), 1e-3), &[fidelity]);
+        let e = run.error().expect("no voltage is that high");
+        assert!(e.contains("HOT") && e.contains("no solution"), "{e}");
+    }
+
+    let d = Device::of(&two_chips());
+    let (vdd, vss, p1, param) = (d.pin("u1.VDD"), d.pin("u1.VSS"), d.pin("u1.P1"), d.param("host.e.volts"));
+    let net = d.net("OUT");
+    for (command, says) in [
+        (format!("drive {vdd} h"), "u1.VDD is driven but has no output stage"),
+        (format!("pull {vss} h"), "u1.VSS is pulled but is no digital pin"),
+        (format!("load {p1} 0.1"), "u1.P1 cannot draw 0.1 A: it is no supply pin"),
+        (format!("load {vdd} nan"), "u1.VDD cannot draw nan A: that is no number"),
+        ("drive 99 h".into(), "the circuit has 12 pins, there is no number 99"),
+        (format!("param {param} inf 0 0"), "element parameter"),
+        ("param 99 1 0 0".into(), "element parameter 99"),
+        (format!("inject {net} sine 1 1 0 50"), "nothing can be injected into OUT with these values"),
+        (format!("inject {net} discharge 1000 0 330"), "nothing can be injected into OUT with these values"),
+        ("inject 99 source 1 1".into(), "nothing can be injected into a net that is not there"),
+        ("ambient nan 0".into(), "the ambient temperature is no number"),
+        ("open 64 1".into(), "there is no window 64"),
+    ] {
+        let run = d.run(&format!("{} {command}\n{} end\n", ps(1e-3), ps(2e-3)), &["fast"]);
+        assert!(run.error().is_some_and(|e| e.starts_with(says)), "{command}: {:?}", run.error());
+    }
+}
+
+// -------------------------------------------------------------------- text
+
+/// Topology is code, values are not: the same text for designs that differ in their
+/// values only, and the same every time.
+#[test]
+fn text_without_values() {
+    let make = |scale: f64| {
+        let mut b = two_chips();
+        b.resistor("r", "OUT", "IN", 1e3 * scale);
+        b.element(
+            "c",
+            Capacitor,
+            &["IN", "GND"],
+            &[("farads", 1e-9 * scale), ("esr", 0.1 * (scale - 1.0)), ("v_half", 5.0 * (scale - 1.0))],
+        );
+        b.element("d", Diode, &["IN", "V3V3"], &[("is", 1e-9 * scale), ("n", 1.0), ("rs", 0.5 * scale), ("bv", 30.0 * (scale - 1.0))]);
+        b.element("u", Ldo, &["V3V3", "V1", "GND", "OUT"], &[("volts", 1.8 * scale), ("dropout_ohms", 0.4), ("limit", 0.1 * scale)]);
+        b.element("sw", Switch, &["V1", "GND"], &[("ron", scale), ("closed", scale - 1.0)]);
+        b
+    };
+    let text = |b: &Bench| nihilo_native::circuit::source(&b.design).unwrap();
+    let (one, two) = (text(&make(1.0)), text(&make(2.0)));
+    assert_eq!(one, two);
+    assert_eq!(one, text(&make(1.0)));
+    let mut other = make(1.0);
+    other.resistor("more", "IN", "GND", 1e6);
+    assert_ne!(one, text(&other));
+
+    let sentinel = || Bench::load(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel"));
+    let mut again = sentinel();
+    assert_eq!(text(&sentinel()), text(&again));
+    for e in again.design.parts.iter_mut().flat_map(|p| &mut p.elements) {
+        for (_, v) in &mut e.params {
+            *v *= 1.01;
+        }
+    }
+    assert_eq!(text(&sentinel()), text(&again));
+}
+
+/// Functions of nh_math.c against those of the C library, see math.c.
+#[test]
+fn own_functions() {
+    let cc = Cc::new(&std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("circuit")).unwrap();
+    let files: Vec<(&str, &str)> =
+        nihilo_native::circuit::FILES.iter().copied().chain([("math.c", include_str!("circuit/math.c"))]).collect();
+    let dir = cc.directory(files).unwrap();
+    let flags: Vec<String> = HOST_FLAGS.iter().map(|f| f.to_string()).collect();
+    let units = ["nh_math.c", "math.c"].map(|f| (dir.join(f), flags.clone()));
+    let objects = cc.objects(&units, Key::Path).unwrap_or_else(|d| panic!("{:#?}", d.0));
+    let paths: Vec<_> = objects.into_iter().map(|o| o.path).collect();
+    let program = cc.link(&paths, &["-lm"], "exe").unwrap();
+    let out = std::process::Command::new(program).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stdout));
+}
+
+/// Time in which nothing happens costs nothing, for all that the board of the example
+/// has on it.
+#[test]
+fn a_settled_circuit_is_free() {
+    let mut c = cases::sentinel();
+    // It stays plugged in.
+    c.script.changes.retain(|(t, _)| *t < ps(4.1e-3));
+    let d = Device::of(&c.bench);
+    for fidelity in BOTH {
+        let rounds = |seconds: f64| {
+            let script = format!("{}{} end\n", c.script.text(), ps(seconds));
+            d.run(&script, &[fidelity, "time"]).time().1
+        };
+        let (short, long) = (rounds(1.0), rounds(1000.0));
+        assert!(long - short < 10.0, "{fidelity}: {short}, then {long}");
+        assert!(short < 20e3, "{fidelity}: {short} rounds");
     }
 }
