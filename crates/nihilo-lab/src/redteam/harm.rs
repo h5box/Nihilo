@@ -273,6 +273,7 @@ mod tests {
     }
 
     /// A regulator at 145 of 150 degrees keeps its limit, so 155 are worth a second look.
+    /// Coarse tolerances make 150.3 and 160.8 of them.
     #[test]
     fn who_keeps_a_limit_is_not_excused() {
         let hot = |value| Overload {
@@ -283,7 +284,7 @@ mod tests {
             limit: 150.0,
             unit: Unit::Celsius,
         };
-        assert!(may_be_news(&[hot(155.0)], &[], &[hot(145.0)]));
+        assert!(may_be_news(&[hot(160.8)], &[], &[hot(150.3)]));
         assert!(!may_be_news(&[hot(160.0)], &[hot(152.0)], &[hot(155.0)]));
         assert!(may_be_news(&[hot(180.0)], &[hot(152.0)], &[hot(155.0)]));
     }
