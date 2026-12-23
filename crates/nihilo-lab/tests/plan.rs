@@ -160,6 +160,9 @@ impl Tested {
         let mut from = 0.0;
         for step in &self.plan.steps {
             b.step(&step.action);
+            if let TestAction::Operator { .. } = step.action {
+                b.idle(3.0);
+            }
             // Power starts on a fresh board.
             if let TestAction::Power { volts, limit_amps, .. } = step.action {
                 let watts = volts * limit_amps;
@@ -167,12 +170,22 @@ impl Tested {
                 from = b.now();
             }
         }
-        println!("    a good board takes {:.1} mA at most, averaged over a step", b.most_amps * 1e3);
+        println!("    a good board takes {:.1} mA at most, averaged over half a second", b.most_amps * 1e3);
         for step in &self.plan.steps {
             if let TestAction::Power { limit_amps, .. } = step.action {
                 // Twice what it takes, on the next mark of 1, 2, 5, 10.
                 let fits = 2.0 * b.most_amps..=(5.0 * b.most_amps).max(0.05);
                 assert!(fits.contains(&limit_amps), "{}: {limit_amps} A for a board that takes {} A", step.name, b.most_amps);
+            }
+        }
+    }
+
+    /// Who does not find a buzzer silent hears a tone.
+    fn nobody_hears_direct_current(&self) {
+        for ((fault, step), why) in self.coverage.faults.iter().zip(&self.coverage.reasons) {
+            let Some(step) = step.map(|s| &self.plan.steps[s]) else { continue };
+            if matches!(&step.action, TestAction::Operator { prompt, .. } if prompt.contains(" silent?")) {
+                assert!(why.ends_with("Hz"), "{} at `{}`: {why}", self.fault(*fault), step.name);
             }
         }
     }
@@ -196,6 +209,7 @@ impl Tested {
                         assert!(!light || *to - *from >= 1.0, "nobody looks for only {} s: {prompt}", *to - *from);
                         (*from, *to) = (3.0, 5.0);
                     }
+                    Expectation::Frequency { from, to, .. } => (*from, *to) = (3.0, 5.0),
                     Expectation::Lit { by, .. } => *by = Some(5.0),
                     other => panic!("nobody sees {other:?}"),
                 }
@@ -348,7 +362,7 @@ fn a_chip_that_says_nothing() {
 #[test]
 #[ignore = "takes a minute"]
 fn sentinel_plan() {
-    tested("sentinel");
+    tested("sentinel").nobody_hears_direct_current();
 }
 
 #[test]
