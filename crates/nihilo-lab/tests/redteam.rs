@@ -50,7 +50,7 @@ const PATIENTS: &[Patient] = &[
     Patient {
         weakness: "an output straight on a contact",
         category: "miswire",
-        case: hardware(&[("rtx: Res(2.2k)", "rtx: Res(10)")]),
+        case: hardware(&[("rtx: Res(2.2k)", "rtx: Res(22)")]),
         code: "R003",
         about: "driven current",
     },

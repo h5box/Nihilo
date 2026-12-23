@@ -1,7 +1,9 @@
 //! Devices for the tests of the attacks: files of this directory with one thing
 //! changed.
+// Each test uses a part of this.
+#![allow(dead_code)]
 
-use nihilo_ir::{AttackResult, Design, RedteamReport, Verdict};
+use nihilo_ir::{AttackResult, Design, RedteamReport};
 use nihilo_lab::{RedteamOptions, Watch, redteam};
 use nihilo_lang::{Project, compile};
 use std::path::PathBuf;
@@ -66,9 +68,4 @@ pub fn tell(attacks: &[&AttackResult]) -> String {
         format!("{:?} {}\n{}", a.verdict, a.name, why.join("\n"))
     };
     attacks.iter().map(one).collect::<Vec<_>>().join("\n")
-}
-
-#[allow(dead_code)]
-pub fn survived(v: Verdict) -> bool {
-    v < Verdict::Stuck
 }

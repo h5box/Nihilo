@@ -1,0 +1,210 @@
+//! What the attacks measure, against ngspice and against calculations by hand.
+
+#[path = "redteam/devices.rs"]
+mod devices;
+
+use devices::{Case, HEALTHY, LAMP, attack};
+use nihilo_ir::{AttackResult, Design};
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::process::Command;
+
+/// What `.meas` found, by name; None when ngspice is not installed.
+fn spice(name: &str, netlist: &str) -> Option<BTreeMap<String, f64>> {
+    let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}.cir"));
+    std::fs::write(&path, netlist).unwrap();
+    let Ok(out) = Command::new("ngspice").arg("-b").arg(&path).output() else {
+        eprintln!("ngspice is not installed: {name} is not compared with it");
+        return None;
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut seen = BTreeMap::new();
+    for line in text.lines() {
+        if let Some((name, rest)) = line.split_once('=')
+            && let Some(value) = rest.split_whitespace().next().and_then(|v| v.parse().ok())
+        {
+            seen.insert(name.trim().to_string(), value);
+        }
+    }
+    assert!(!seen.is_empty(), "{text}\n{}", String::from_utf8_lossy(&out.stderr));
+    Some(seen)
+}
+
+fn assert_near(what: &str, ours: f64, theirs: f64, share: f64) {
+    println!("{what}: {ours:.5} here, {theirs:.5} there");
+    assert!((ours - theirs).abs() <= share * theirs.abs(), "{what}: {ours} against {theirs}");
+}
+
+/// One attack alone, which therefore has waves.
+fn single(case: &Case, name: &str) -> (Design, AttackResult) {
+    let (p, d) = case.compile();
+    let mut r = attack(&p, &d, &[name]);
+    assert_eq!(r.attacks.len(), 1);
+    (d, r.attacks.remove(0))
+}
+
+/// The number in the finding about a pin or part.
+fn value(a: &AttackResult, subject: &str, what: &str) -> f64 {
+    let about = |f: &&nihilo_ir::Diag| f.subject == [subject] && f.data["what"] == what;
+    let found = a.findings.iter().find(about);
+    found.unwrap_or_else(|| panic!("{subject}, {what}: {}", devices::tell(&[a]))).data["value"].as_f64().unwrap()
+}
+
+/// Lowest and highest voltage of a net within these seconds of the attack.
+fn extremes(d: &Design, a: &AttackResult, net: &str, when: std::ops::Range<f64>) -> (f64, f64) {
+    let id = d.net_by_name(net).unwrap_or_else(|| panic!("{net}"));
+    let w = a.waves.iter().find(|w| w.net == id).unwrap_or_else(|| panic!("no wave of {net}"));
+    let then = w.points.iter().filter(|p| when.contains(&p.0)).map(|p| p.1);
+    then.fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), v| (low.min(v), high.max(v)))
+}
+
+/// 150 pF at `volts` behind 330 ohm into a contact; 470 ohm to a pin with 2 ohm to
+/// the supply from 0.65 V above it, and to ground from 0.65 V below it. Every end of a
+/// track has 2 pF, the pin 5 pF.
+fn spark(volts: f64, clamp: &str, model: &str) -> String {
+    format!(
+        "* contact discharge\n\
+         Cgun gun 0 150p ic={volts}\n\
+         Rgun gun contact 330\n\
+         Ccontact contact 0 6p\n\
+         {clamp}\n\
+         Rrx contact pin 470\n\
+         Cpin pin 0 9p\n\
+         Vsense pin inner 0\n\
+         Vdd vdd 0 3.3\n\
+         Bup inner vdd I = V(inner,vdd) > 0.65 ? (V(inner,vdd) - 0.65) / 2 : 0\n\
+         Bdown inner 0 I = V(inner) < -0.65 ? (V(inner) + 0.65) / 2 : 0\n\
+         {model}\n\
+         .options method=gear reltol=1e-4\n\
+         .tran 0.05n 3u 0 0.05n uic\n\
+         .control\n\
+         run\n\
+         let size = abs(i(Vsense))\n\
+         let far = abs(v(contact))\n\
+         meas tran amps max size\n\
+         meas tran coulombs integ size\n\
+         meas tran volts max far\n\
+         .endc\n\
+         .end\n"
+    )
+}
+
+/// The healthy device without its clamp at the contact, and with too small a resistor.
+const BARE: Case =
+    Case { hardware: HEALTHY, changes: &[("link.P3 -- trx: Smf5v0a -- GND", ""), ("rrx: Res(2.2k)", "rrx: Res(470)")], defines: &[] };
+
+#[test]
+fn a_spark_into_a_pin() {
+    for (sign, volts) in [("+", 8e3), ("-", -8e3)] {
+        let (d, a) = single(&BARE, &format!("esd {sign}8kV on link.P3 at rest").replace("--", "-"));
+        let ours = value(&a, "mcu.PD6", "peak current of a spark through the protection");
+        // By hand: everything the capacitor holds goes through 330 + 470 + 2 ohm.
+        assert_near("by hand, A", ours, (8e3 - 4.0) / 802.0, 0.1);
+        let Some(there) = spice(&format!("spark{sign}"), &spark(volts, "", "")) else { return };
+        assert_near("current, A", ours, there["amps"], 0.1);
+        let (low, high) = extremes(&d, &a, "link.P3", 0.0..5e-6);
+        assert_near("voltage at the contact, V", high.max(-low), there["volts"], 0.1);
+    }
+}
+
+/// The clamp leaves a few volts of eight thousand.
+#[test]
+fn a_spark_into_a_clamp() {
+    let clamped = Case { changes: &[("rrx: Res(2.2k)", "rrx: Res(470)")], ..Case::healthy() };
+    let (d, a) = single(&clamped, "esd +8kV on link.P3 at rest");
+    assert!(a.findings.iter().all(|f| !f.is_error()), "{}", devices::tell(&[&a]));
+    let (_, high) = extremes(&d, &a, "link.P3", 0.0..5e-6);
+    // In breakdown the diode has 0.1 ohm, and there are 24 A.
+    let model = ".model tvs D(IS=1.74e-11 N=1.36 RS=0.101 CJO=500p M=0 BV=6.7 IBV=1m)";
+    let Some(there) = spice("clamp", &spark(8e3, "Dtvs 0 contact tvs", model)) else { return };
+    assert_near("voltage at the clamp, V", high, there["volts"], 0.1);
+}
+
+/// 3.3 V through 40 ohm of the driver, the resistor and the wire.
+#[test]
+fn a_short_circuit() {
+    let case = Case { changes: &[("rtx: Res(2.2k)", "rtx: Res(22)")], ..Case::healthy() };
+    let (_, a) = single(&case, "miswire link.P2 to GND for good");
+    assert_near("current, A", value(&a, "mcu.PD5", "driven current"), 3.3 / 62.1, 0.03);
+}
+
+/// 5 V through 470 ohm into the protection of a chip without supply, whose own
+/// consumption holds the supply down: what the resistor lets through at the most.
+#[test]
+fn a_voltage_at_an_input_without_supply() {
+    let (_, a) = single(&BARE, "miswire link.P3 to VBUS (5V) without supply");
+    let amps = value(&a, "mcu.PD6", "current through the protection");
+    assert!(amps > 4e-3 && amps < (5.0 - 0.65) / 472.0, "{amps}");
+}
+
+const REVERSED: Case = Case { hardware: LAMP, changes: &[("plug.P2 -- din: Diode4148 -- VIN", "plug.P2 -- VIN")], defines: &[] };
+
+/// The protection of the enable pin takes all the current the supply gives. The
+/// regulator has a diode from output to input, so its output follows.
+#[test]
+fn a_reversed_supply() {
+    let (d, a) = single(&REVERSED, "supply power reversed");
+    let netlist = "* reversed supply at a regulator\n\
+         Vsupply in 0 PWL(0 0 1u -5)\n\
+         Rsupply in vin 0.05\n\
+         Cin vin 0 1u\n\
+         Vsense vin en 0\n\
+         Ben en 0 I = V(en) < -0.65 ? (V(en) + 0.65) / 2 : 0\n\
+         Dback out vin back\n\
+         Ren vin 0 3meg\n\
+         Cout out 0 1u\n\
+         Rled out led 1k\n\
+         Dled led 0 green\n\
+         .model back D(IS=1e-12 N=1 RS=0.3)\n\
+         .model green D(IS=GREEN)\n\
+         .tran 10u 1 0 10u uic\n\
+         .control\nrun\n\
+         meas tran input min v(vin)\n\
+         meas tran amps min i(Vsense)\n\
+         meas tran output find v(out) at=0.9\n\
+         .endc\n.end\n"
+        .replace("IS=GREEN", LED);
+    let volts = value(&a, "ldo.VIN", "voltage");
+    let amps = value(&a, "ldo.EN", "current through the protection");
+    assert_near("by hand, A", amps, (5.0 - 0.65) / 2.05, 0.01);
+    let Some(there) = spice("reversed", &netlist) else { return };
+    assert_near("input, V", volts, there["input"], 0.02);
+    assert_near("current, A", amps, -there["amps"], 0.02);
+    let (low, _) = extremes(&d, &a, "V3V3", 0.0..0.95);
+    assert_near("output, V", low, there["output"], 0.1);
+}
+
+/// Parameters of the green light, `led/indicator`.
+const LED: &str = "IS=2.935e-10 N=6.0058 RS=14.682";
+
+/// The diode at the input charges the capacitor at every crest, and the lamp empties
+/// it between them. The capacitor that the regulator asks for has 1 uF, of which 71 %
+/// are left at 4.57 V: half is at 7.15 V.
+#[test]
+fn ripple_at_a_regulator() {
+    let case = Case { hardware: LAMP, changes: &[], defines: &[] };
+    let (d, a) = single(&case, "supply power with ripple of 10kHz");
+    let (low, high) = extremes(&d, &a, "VIN", 0.05..0.19);
+    let netlist = "* ripple behind a diode\n\
+         Vsupply in 0 SIN(5 0.25 10k)\n\
+         Rsupply in a 0.05\n\
+         Din a vin small\n\
+         Cin vin 0 0.71u\n\
+         Vldo out 0 3.3\n\
+         Rled out led 1k\n\
+         Dled led 0 green\n\
+         Fload vin 0 Vldo -1\n\
+         Iquiet vin 0 55u\n\
+         Ren vin 0 3meg\n\
+         .model small D(IS=1.06e-8 N=1.997 RS=1.076 CJO=0.78p)\n\
+         .model green D(IS=GREEN)\n\
+         .tran 0.2u 20m 10m 0.2u\n\
+         .control\nrun\n\
+         meas tran low min v(vin)\n\
+         meas tran high max v(vin)\n\
+         .endc\n.end\n"
+        .replace("IS=GREEN", LED);
+    let Some(there) = spice("ripple", &netlist) else { return };
+    assert_near("crest, V", high, there["high"], 0.02);
+    assert_near("ripple, V", high - low, there["high"] - there["low"], 0.1);
+}

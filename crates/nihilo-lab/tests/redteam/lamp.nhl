@@ -22,8 +22,6 @@ device Lamp {
     ldo.EN -- VIN
     ldo.GND -- GND
     ldo.VOUT -- V3V3
-    VIN -- cin: Cap(1uF) -- GND
-    V3V3 -- cout: Cap(1uF) -- GND
     V3V3 -- rled: Res(1k) -- dled: Led(green) -- GND
 
     harness {
