@@ -208,6 +208,9 @@ static void fall_asleep(nh_part *p, chip *c) {
         return;
     if (!wfe && !(c->mstatus & MIE))
         nh_fault(p, "WFI with interrupts disabled: only a reset can end this sleep");
+    if (wfe && !(c->mstatus & MIE) && !(c->sctlr & SEVONPEND) && !c->even)
+        nh_fault(p, "WFE with interrupts disabled and without SEVONPEND: whether an interrupt ends this sleep is "
+                    "not documented");
     c->sleep = wfe ? IN_WFE : IN_WFI;
     c->cpu.asleep = 1;
     if ((c->sctlr & SLEEPDEEP) && (c->pwr_ctlr & PDDS))

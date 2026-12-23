@@ -674,6 +674,9 @@ uint32_t word_of(const char *name, int index) {
 int stack_used(void) {
     return (int)(RAM_AT + RAM - r.sp_min);
 }
+uint64_t instructions(void) {
+    return r.retired;
+}
 
 /* ------------------------------------------------------------------- tests */
 

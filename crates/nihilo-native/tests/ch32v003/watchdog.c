@@ -118,7 +118,7 @@ TEST(iwdg_in_standby) {
     iwdg(3, 999); /* 250 ms */
     set(RCC_APB1PCENR, ON_PWR);
     set(PWR_CTLR, 2);
-    set(PFIC_SCTLR, 1 << 2 | 1 << 3);
+    set(PFIC_SCTLR, 1 << 2 | 1 << 3 | 1 << 4); /* SLEEPDEEP, WFITOWFE, SEVONPEND */
     wfi();
     CHECK(cpu()->asleep);
     run_for(240 * NH_MS);

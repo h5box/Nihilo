@@ -80,6 +80,7 @@ uint32_t symbol(const char *name);
 uint32_t word_at(uint32_t addr);
 uint32_t word_of(const char *name, int index);
 int stack_used(void);
+uint64_t instructions(void); /* executed so far */
 
 /* A number from 0 to n - 1; the sequence depends on nothing but the seed. */
 uint32_t random_below(uint32_t *seed, uint32_t n);

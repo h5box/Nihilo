@@ -346,6 +346,10 @@ TEST(sleep_until_an_event) {
     CHECK_TIME(rig_resumes() - before, 530 * NH_US, 200 * NH_NS);
     /* The bit is gone after one use, so this is a WFI again. */
     CHECK(!(get(PFIC_SCTLR) & WFITOWFE));
+    /* "Only enabled events and enabled interrupts", and none can be taken now. */
+    set(PFIC_SCTLR, WFITOWFE);
+    wfi();
+    fault("without SEVONPEND");
 }
 
 TEST(sleep_on_exit) {

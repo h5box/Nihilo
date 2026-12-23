@@ -6,7 +6,7 @@
 
 enum { RMVF = 1 << 24, PIN = 1 << 26, POWER = 1 << 27, SOFTWARE = 1 << 28, IWDG = 1 << 29, WWDG = 1 << 30 };
 enum { PDDS = 1 << 1, PVDE = 1 << 4, PVDO = 1 << 2 };
-enum { SLEEPDEEP = 1 << 2, WFITOWFE = 1 << 3 };
+enum { SLEEPDEEP = 1 << 2, WFITOWFE = 1 << 3, SEVONPEND = 1 << 4 };
 enum { PVD_LINE = 1 << 8, AWU_LINE = 1 << 9 };
 
 TEST(power_on) {
@@ -202,7 +202,7 @@ static void draws(double volts, double run_on, double run_off, double sleep_on, 
         clocks(on);
         CHECK_NEAR(bench_load(b, PIN_VDD) * 1e3, on ? run_on : run_off, 0.005);
         set_csr(MSTATUS, 0);
-        set(PFIC_SCTLR, WFITOWFE);
+        set(PFIC_SCTLR, WFITOWFE | SEVONPEND);
         wfi();
         CHECK(cpu()->asleep);
         if (volts < 4)
