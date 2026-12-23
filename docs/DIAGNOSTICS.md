@@ -203,7 +203,8 @@ Each variant the source allows breaks a law, a limit of `require` or a promise o
 scenario, or keeps them only while its parts have exactly their nominal values. The
 message names the variant that came closest and what it misses; `data` has the same in
 numbers, and how many variants each limit stopped. Widen a `vary`, vary another part,
-or let go of a limit.
+or let go of a limit. `no variant changes that` names a rating that all of them break by
+the same number: no value on the list has anything to do with it, so repair it first.
 
 ### E082 - Nobody can measure this
 

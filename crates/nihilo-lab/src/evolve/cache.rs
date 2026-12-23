@@ -78,7 +78,7 @@ fn write(v: &Verdict) -> Value {
     let scores: Vec<Value> = v.scores.iter().map(|s| json!(s.map(bits))).collect();
     let broken: Vec<Value> = v.broken.iter().map(|(line, x)| json!([line, bits(*x)])).collect();
     let pledged: Vec<Value> = v.pledged.iter().map(|p| json!(p.map(|(a, b)| [bits(a), bits(b)]))).collect();
-    json!({ "scores": scores, "broken": broken, "pledged": pledged })
+    json!({ "scores": scores, "broken": broken, "pledged": pledged, "cut": v.cut })
 }
 
 fn read(v: &Value) -> Option<Verdict> {
@@ -90,6 +90,7 @@ fn read(v: &Value) -> Option<Verdict> {
         scores: v["scores"].as_array()?.iter().map(maybe).collect::<Option<_>>()?,
         broken: v["broken"].as_array()?.iter().map(|b| Some((b[0].as_u64()? as usize, bits(&b[1])?))).collect::<Option<_>>()?,
         pledged: v["pledged"].as_array()?.iter().map(pair).collect::<Option<_>>()?,
+        cut: v["cut"].as_bool()?,
         ..Verdict::default()
     })
 }
@@ -104,6 +105,7 @@ mod tests {
             scores: vec![Some(0.1 + 0.2), None, Some(f64::MIN_POSITIVE)],
             broken: vec![(2, f64::INFINITY), (0, 1.0 / 3.0)],
             pledged: vec![None, Some((-3.3, 1e300))],
+            cut: true,
             ..Verdict::default()
         };
         assert_eq!(read(&serde_json::from_str(&write(&v).to_string()).unwrap()), Some(v));
@@ -112,10 +114,46 @@ mod tests {
         }
     }
 
+    /// Whatever could change what a run shows changes the name, and nothing else does.
     #[test]
-    fn places_do_not_matter() {
-        let mut v = json!({ "origin": 3, "parts": [{ "path": "r", "origin": { "line": 3 } }] });
-        forget_places(&mut v);
-        assert_eq!(v, json!({ "parts": [{ "path": "r" }] }));
+    fn names() {
+        let source = |text: &str| {
+            let mut p = Project::detached();
+            p.overlay.insert("hw/main.nhl".into(), text.into());
+            nihilo_lang::compile(&p).design.expect("a sound device")
+        };
+        let text = "use world/bench-supply\ndevice D {\n net V 5V\n net M\n net GND ground\n harness { b: BenchSupply; b.P -- V; b.N -- GND }\n\
+                    V -- r: Res(1k) -- M -- s: Res(1k) -- GND\n}\nscenario on for 20ms {\n expect volts M 2.4V..2.6V from 1ms\n}\n";
+        let (d, fast) = (source(text), Fidelity::Fast);
+        let name = key("image", &d, fast, true);
+        let elsewhere = source(&text.replace("device D", "// A word about it.\n\ndevice D"));
+        assert_ne!(elsewhere, d);
+        assert_eq!(key("image", &elsewhere, fast, true), name);
+        let others = [("r: Res(1k)", "r: Res(1.5k)"), ("20ms", "30ms"), ("2.6V", "2.7V"), ("from 1ms", "from 2ms")];
+        let mut names: Vec<String> = others.iter().map(|(a, b)| key("image", &source(&text.replace(a, b)), fast, true)).collect();
+        names.extend([key("other", &d, fast, true), key("image", &d, Fidelity::Exact, true), key("image", &d, fast, false), name]);
+        let all = names.len();
+        names.sort();
+        names.dedup();
+        assert_eq!(names.len(), all);
+    }
+
+    #[test]
+    fn kept_and_found() {
+        let dir = std::env::temp_dir().join(format!("nihilo-verdicts-{}", std::process::id()));
+        let c = Cache { dir: Some(dir.clone()) };
+        let v = Verdict { scores: vec![Some(1.5)], ..Verdict::default() };
+        assert_eq!(c.get("a"), None);
+        c.put("a", &v);
+        assert_eq!(c.get("a"), Some(v.clone()));
+        c.put("b", &Verdict { findings: vec![nihilo_ir::Diag::error("S001", "")], ..v.clone() });
+        assert_eq!(c.get("b"), None);
+        std::fs::write(dir.join("a"), r#"{"scores": [46"#).unwrap();
+        assert_eq!(c.get("a"), None);
+        std::fs::remove_dir_all(&dir).unwrap();
+        // Without a place to keep anything the search goes on all the same.
+        let nowhere = Cache { dir: None };
+        nowhere.put("a", &v);
+        assert_eq!(nowhere.get("a"), None);
     }
 }

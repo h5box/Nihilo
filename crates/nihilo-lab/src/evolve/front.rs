@@ -41,25 +41,49 @@ impl Rated {
 
 /// Indices of the variants no other beats, best first in the order of the goals. Of
 /// variants that real parts cannot tell apart, the one with the fewest changes
-/// stands for all. Every variant left out is beaten by one of the front, or as good
-/// as one; within the front nobody beats anybody.
+/// stands for all. Every variant left out is beaten by another, or as good as one of
+/// the front.
 pub fn front(all: &[Rated]) -> Vec<usize> {
-    let mut left: Vec<usize> = (0..all.len()).collect();
-    left.sort_by(|&a, &b| all[a].before(&all[b]).then(a.cmp(&b)));
+    let mut order: Vec<usize> = (0..all.len()).collect();
+    order.sort_by(|&a, &b| all[a].before(&all[b]).then(a.cmp(&b)));
+    // By anybody, also by one that another stands for.
+    let beaten = |i: &usize| all.iter().any(|o| o.beats(&all[*i]));
+    let (beaten, unbeaten): (Vec<usize>, Vec<usize>) = order.into_iter().partition(beaten);
     let mut front: Vec<usize> = Vec::new();
-    while !left.is_empty() {
-        // Blurred comparison is not transitive: in a circle nobody is unbeaten.
-        let unbeaten = |i: &&usize| !left.iter().any(|&j| all[j].beats(&all[**i]));
-        let first = *left.iter().find(unbeaten).unwrap_or(&left[0]);
-        let equals = left.iter().filter(|&&i| all[i].ties(&all[first])).filter(unbeaten);
+    let mut left = unbeaten.clone();
+    while let Some(&first) = left.first() {
+        let equals = left.iter().filter(|&&i| all[i].ties(&all[first]));
         let best = equals.min_by_key(|&&i| all[i].changes).copied().unwrap_or(first);
-        left.retain(|&i| i != best && !all[best].beats(&all[i]) && !all[best].ties(&all[i]));
-        // One that came later may beat an earlier one, in a circle.
-        front.retain(|&i| !all[best].beats(&all[i]));
+        left.retain(|&i| i != first && !all[best].ties(&all[i]));
         front.push(best);
     }
-    front.sort_by(|&a, &b| all[a].before(&all[b]));
+    front.extend(circles(all, unbeaten, beaten, &front));
+    front.sort_by(|&a, &b| all[a].before(&all[b]).then(a.cmp(&b)));
     front
+}
+
+/// Blurred comparison is not transitive. In a circle everybody is beaten, and unless
+/// somebody outside beats one of them, one has to stand for all.
+fn circles(all: &[Rated], mut known: Vec<usize>, mut beaten: Vec<usize>, front: &[usize]) -> Vec<usize> {
+    let mut found: Vec<usize> = Vec::new();
+    let mut k = 0;
+    loop {
+        // Whoever is beaten by somebody accounted for is accounted for.
+        while let Some(&by) = known.get(k) {
+            let (lost, others) = beaten.into_iter().partition(|&i| all[by].beats(&all[i]));
+            (beaten, k) = (others, k + 1);
+            known.extend::<Vec<usize>>(lost);
+        }
+        if beaten.is_empty() {
+            return found;
+        }
+        let first = beaten.remove(0);
+        known.push(first);
+        found.retain(|&i| !all[first].beats(&all[i]));
+        if !front.iter().chain(&found).any(|&i| all[i].ties(&all[first])) {
+            found.push(first);
+        }
+    }
 }
 
 /// Less is better, whatever the goal.
@@ -132,14 +156,45 @@ mod tests {
                 })
                 .collect();
             let f = front(&all);
+            let beats = |a: usize, b: usize| all[a].beats(&all[b]);
+            // Who beats whom, also by way of others.
+            let mut above: Vec<Vec<bool>> = (0..all.len()).map(|a| (0..all.len()).map(|b| beats(a, b)).collect()).collect();
+            for k in 0..all.len() {
+                for a in 0..all.len() {
+                    for b in 0..all.len() {
+                        above[a][b] |= above[a][k] && above[k][b];
+                    }
+                }
+            }
             for &a in &f {
-                assert!(!f.iter().any(|&b| all[b].beats(&all[a])), "{all:?} {f:?}");
-                assert!(f.iter().filter(|&&b| all[b].ties(&all[a])).count() == 1, "{all:?} {f:?}");
+                let beaten = (0..all.len()).any(|b| beats(b, a));
+                assert!(!beaten || above[a][a], "{a} is beaten and in no circle: {all:?} {f:?}");
+                assert!(f.iter().all(|&b| !beats(b, a) && (a == b || !all[b].ties(&all[a]))), "{all:?} {f:?}");
             }
             for i in 0..all.len() {
-                assert!(f.iter().any(|&a| a == i || all[a].beats(&all[i]) || all[a].ties(&all[i])), "{i} of {all:?} {f:?}");
+                let gone = (0..all.len()).any(|b| beats(b, i)) || f.iter().any(|&a| all[a].ties(&all[i]));
+                assert!(gone || f.contains(&i), "{i} of {all:?} {f:?}");
             }
+            assert_eq!(f.is_empty(), all.is_empty());
         }
+    }
+
+    /// The second beats the third. The first stands for the second, but does not beat
+    /// the third, which stays beaten all the same.
+    #[test]
+    fn who_stands_for_others_hides_nothing() {
+        let all = [rated(&[1.0, 1.2], 0.5, 0), rated(&[1.0, 0.9], 0.5, 1), rated(&[2.1, 0.0], 0.5, 1)];
+        assert!(all[1].beats(&all[2]) && !all[0].beats(&all[2]) && all[0].ties(&all[1]));
+        assert_eq!(front(&all), [0]);
+    }
+
+    /// Each beats the next in one goal and is a little worse in the two others.
+    #[test]
+    fn in_a_circle_somebody_is_left() {
+        let all = [rated(&[0.0, 0.8, 1.6], 0.5, 1), rated(&[1.6, 0.0, 0.8], 0.5, 1), rated(&[0.8, 1.6, 0.0], 0.5, 1)];
+        let beats = |a: usize, b: usize| all[a].beats(&all[b]);
+        assert!([(0, 1), (1, 2), (2, 0)].iter().filter(|(a, b)| beats(*a, *b)).count() == 3, "{all:?}");
+        assert_eq!(front(&all).len(), 1);
     }
 
     #[test]
