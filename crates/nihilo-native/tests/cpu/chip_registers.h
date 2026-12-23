@@ -1,0 +1,22 @@
+/* Registers of the made-up chip, for the chip and for its firmware. */
+#ifndef CHIP_REGISTERS_H
+#define CHIP_REGISTERS_H
+
+enum {
+    REG_OUT = 0x40000000,     /* w: a byte for the console */
+    REG_NOW = 0x40000004,     /* r: nanoseconds */
+    REG_SCRATCH = 0x40000008, /* rw: keeps what is written, in any size */
+    REG_READY = 0x4000000c,   /* w: be ready in so many ns; r: 1 when that is over */
+    REG_TIMER = 0x40000010,   /* w: interrupt every so many ns, 0 for never */
+    REG_ACK = 0x40000014,     /* w: 1 for the timer, 2 for the line; r: what is pending */
+    REG_SPEED = 0x40000018,   /* w: bits 0-7 divide the clock, 8-15 wait states */
+    REG_RESET = 0x4000001c,   /* w: start again; r: how often it has started */
+
+    /* Of the machine `virt` of QEMU. */
+    VIRT_SERIAL = 0x10000000, /* w: a byte for the console */
+    VIRT_STATUS = 0x10000005, /* r: ready for the next one */
+    VIRT_SWITCH = 0x00100000, /* w: the end */
+};
+#define CHIP(address) (*(volatile uint32_t *)(address))
+
+#endif

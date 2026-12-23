@@ -1,8 +1,4 @@
-/* The made-up chip of these tests. */
-MEMORY {
-    FLASH (rx) : ORIGIN = 0x00010000, LENGTH = 64K
-    RAM (rwx) : ORIGIN = 0x20000000, LENGTH = 32K
-}
+/* The made-up chip of these tests. Its memories stand in front of this. */
 ENTRY(_start)
 SECTIONS {
     .text : { KEEP(*(.init)) *(.text*) *(.rodata* .srodata*) . = ALIGN(4); } > FLASH

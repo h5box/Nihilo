@@ -4,23 +4,10 @@
 #ifndef CHIP_H
 #define CHIP_H
 
+#include "chip_registers.h"
 #include "nh_cpu.h"
 
-#define FLASH_BASE 0x00010000u
-#define FLASH_SIZE 0x10000u
-#define RAM_BASE 0x20000000u
-#define RAM_SIZE 0x8000u
-
-enum {
-    REG_OUT = 0x40000000,     /* w: a byte for the console */
-    REG_NOW = 0x40000004,     /* r: nanoseconds */
-    REG_SCRATCH = 0x40000008, /* rw: keeps what is written, in any size */
-    REG_READY = 0x4000000c,   /* w: be ready in so many ns; r: 1 when that is over */
-    REG_TIMER = 0x40000010,   /* w: interrupt every so many ns, 0 for never */
-    REG_ACK = 0x40000014,     /* w: 1 for the timer, 2 for the line; r: what is pending */
-    REG_SPEED = 0x40000018,   /* w: bits 0-7 divide the clock, 8-15 wait states */
-    REG_RESET = 0x4000001c,   /* w: start again */
-};
+/* FLASH_BASE, FLASH_SIZE, RAM_BASE and RAM_SIZE come with the compiler flags. */
 
 typedef struct chip {
     nh_cpu cpu;
@@ -32,7 +19,9 @@ typedef struct chip {
     _Alignas(8) uint8_t ram[RAM_SIZE];
 } chip;
 
-/* From runner.c: one line for whatever leaves the core. */
+/* From runner.c: wait states after a reset, and one line for whatever leaves the
+ * core. */
+extern uint32_t chip_wait;
 void trace(nh_part *p, const char *what, uint32_t a, uint32_t b, uint32_t c);
 void say(nh_part *p, const uint8_t *bytes, uint32_t n);
 

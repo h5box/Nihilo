@@ -7,7 +7,7 @@ enum { TIMER = 1 << 7, LINE = 1 << 11 };
 enum { FULL_SPEED_FS = 20833333 };
 
 static void arm(nh_part *p, chip *s) {
-    bool now = s->reset || (s->mstatus & MIE && s->pending & s->mie);
+    bool now = s->reset || s->finished || (s->mstatus & MIE && s->pending & s->mie);
     nh_wake_at(p, now ? nh_now(p) : s->tick);
 }
 
@@ -37,7 +37,7 @@ static void start(nh_part *p, chip *s) {
     s->starts = starts;
     s->tick = NH_NEVER;
     s->cpu.pc = nh_firmware_of(p)->flash_base;
-    nh_core_clock(p, FULL_SPEED_FS, 1);
+    nh_core_clock(p, FULL_SPEED_FS, chip_wait);
     nh_core_resume(p, 0);
     trace(p, "start", starts, 0, 0);
 }
@@ -69,6 +69,12 @@ uint8_t *test_chip_ram(void *state) {
     return ((chip *)state)->ram;
 }
 
+/* The runner stops as soon as the core comes back. */
+static void finish(chip *s, int32_t code) {
+    s->code = code;
+    s->finished = true;
+}
+
 static uint32_t get(nh_part *p, chip *s, uint32_t address) {
     switch (address) {
     case REG_NOW:
@@ -77,6 +83,10 @@ static uint32_t get(nh_part *p, chip *s, uint32_t address) {
         return nh_now(p) >= s->ready;
     case REG_ACK:
         return s->pending;
+    case REG_RESET:
+        return s->starts;
+    case VIRT_STATUS:
+        return 0x20;
     default:
         nh_fault(p, "nothing to read at %08x", address);
         return 0xdeadbeef;
@@ -103,6 +113,7 @@ void test_chip_write(nh_part *p, void *state, uint32_t address, uint32_t value, 
     }
     switch (address) {
     case REG_OUT:
+    case VIRT_SERIAL:
         say(p, &(uint8_t){(uint8_t)value}, 1);
         break;
     case REG_READY:
@@ -120,6 +131,9 @@ void test_chip_write(nh_part *p, void *state, uint32_t address, uint32_t value, 
         break;
     case REG_RESET:
         s->reset = true;
+        break;
+    case VIRT_SWITCH:
+        finish(s, 0);
         break;
     default:
         nh_fault(p, address - FLASH_BASE < FLASH_SIZE ? "writing flash is not modelled" : "nothing to write to at %08x",
@@ -169,6 +183,7 @@ uint32_t test_chip_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t 
 /* write() and exit(). RV32E has its numbers in t0. */
 static void system_call(nh_part *p, chip *s) {
     uint32_t *x = s->cpu.x, number = x[17] ? x[17] : x[5];
+    trace(p, "call", number, x[11], x[12]);
     s->cpu.pc += 4;
     if (number == 64) {
         const nh_firmware *f = nh_firmware_of(p);
@@ -176,11 +191,7 @@ static void system_call(nh_part *p, chip *s) {
         say(p, from, x[12]);
         x[10] = x[12];
     } else {
-        s->code = (int32_t)x[10];
-        s->finished = true;
-        s->cpu.asleep = 1;
-        s->tick = NH_NEVER;
-        s->mie = 0;
+        finish(s, (int32_t)x[10]);
     }
 }
 
@@ -201,9 +212,7 @@ void test_chip_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) 
         system_call(p, s);
     } else if (s->mtvec == 0) {
         nh_fault(p, "exception %u at %08x, %08x", cause[event], s->cpu.pc, arg);
-        s->finished = true;
-        s->cpu.asleep = 1;
-        s->tick = NH_NEVER;
+        finish(s, -1);
     } else {
         enter(p, s, cause[event], arg);
     }

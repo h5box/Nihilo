@@ -1,30 +1,114 @@
-//! Translated firmware against QEMU: the same image, the same output.
+//! Translated firmware against QEMU: the same image, the same output, and as many
+//! cycles as the table in `nh_cpu.h` gives.
 
 mod cpu;
 
-use cpu::{firmware, referee, simulator, under_qemu};
-use std::process::Command;
+use cpu::{INTERPRETED, MIXED, count, directory, firmware, for_qemu, random, referee, simulator};
+use nihilo_native::Firmware;
+use std::path::Path;
+use std::process::{Command, Output};
+
+/// Femtoseconds of a cycle of the made-up chip.
+const CYCLE: u128 = 20_833_333;
+
+struct Referees {
+    qemu: String,
+    objdump: String,
+}
+
+fn referees() -> Option<Referees> {
+    let qemu = referee(&["qemu-riscv32"])?;
+    let objdump = referee(&["llvm-objdump", "llvm-objdump-18", "llvm-objdump-19", "llvm-objdump-20"])?;
+    Some(Referees { qemu, objdump })
+}
+
+/// The line of numbers of the runner without what depends on the host.
+fn numbers(out: &Output) -> String {
+    let said = String::from_utf8_lossy(&out.stderr);
+    said.split(" runs ").next().unwrap_or_default().to_string()
+}
+
+/// Runs an image under QEMU and in all ways we have, and compares what it says,
+/// when it says it, and what it takes.
+fn compare(who: &Referees, isa: &str, f: &Firmware, dir: &Path, name: &str) {
+    let theirs = Command::new(&who.qemu).arg(for_qemu(isa, f)).output().unwrap();
+    assert_eq!(theirs.status.code(), Some(42), "{name} under QEMU: {}", String::from_utf8_lossy(&theirs.stderr));
+    let log = dir.join(format!("{name}.log"));
+    let traced = Command::new(&who.qemu).args(["-one-insn-per-tb", "-d", "exec,nochain", "-D"]).arg(&log).arg(for_qemu(isa, f)).output();
+    assert_eq!(traced.unwrap().status.code(), Some(42));
+    let trace = count::trace(&std::fs::read_to_string(&log).unwrap());
+    let _ = std::fs::remove_file(&log);
+    let listing = count::listing(&who.objdump, &f.elf);
+
+    let mut before = String::new();
+    for (how, define) in [("translated", "NH_AS_USUAL"), ("interpreted", INTERPRETED), ("mixed", MIXED)] {
+        let exe = simulator(isa, f, &[define]);
+        for wait in [1, 0, 3] {
+            let events = dir.join(format!("{name}.trace"));
+            let ours = Command::new(&exe).args(["--wait", &wait.to_string(), "--trace"]).arg(&events).output().unwrap();
+            assert!(numbers(&ours).starts_with("code 42 "), "{name} {how}: {}", String::from_utf8_lossy(&ours.stderr));
+            assert!(ours.stdout == theirs.stdout, "{name} {how}: output differs");
+            let text = std::fs::read_to_string(&events).unwrap();
+            let times: Vec<u128> =
+                text.lines().filter(|l| l.contains(" call ")).map(|l| l.split(' ').next().unwrap().parse().unwrap()).collect();
+            let counted: Vec<u128> = count::cycles(&listing, &trace, wait).iter().map(|c| u128::from(*c) * CYCLE / 1000).collect();
+            assert!(times == counted, "{name} {how} with {wait} wait states: {times:?} instead of {counted:?}");
+            // Calls count as exceptions, not as completed instructions.
+            let retired = format!(" retired {} ", trace.len() - counted.len());
+            assert!(numbers(&ours).contains(&retired), "{name} {how}: {} instead of{retired}", numbers(&ours));
+            if wait == 1 {
+                assert!(how == "translated" || numbers(&ours) == before, "{name} {how}: {} instead of {before}", numbers(&ours));
+                before = numbers(&ours);
+            }
+        }
+    }
+    println!("{name}: {} bytes, {before}", f.image.len());
+}
 
 #[test]
 fn real_programs() {
-    let Some(qemu) = referee(&["qemu-riscv32"]) else { return };
-    let text = include_str!("cpu/programs.c");
+    let Some(who) = referees() else { return };
+    let dir = directory("aot-real");
+    for (isa, optimize) in [("rv32ec", "-Os"), ("rv32imc", "-O2")] {
+        let f = firmware(isa, optimize, &[("programs.c", include_str!("cpu/programs.c"))]);
+        compare(&who, isa, &f, &dir, &format!("{isa}{optimize}"));
+    }
+}
+
+#[test]
+fn random_programs() {
+    let Some(who) = referees() else { return };
+    let dir = directory("aot-random");
+    for (seed, isa) in [(1, "rv32ec"), (2, "rv32imc")] {
+        let f = firmware(isa, "-Os", &[("random.s", &random::program(seed, isa, 8, false))]);
+        compare(&who, isa, &f, &dir, &format!("{isa}-{seed}"));
+    }
+}
+
+/// `SEEDS=100..200 cargo test --test aot_qemu campaign -- --ignored --nocapture`
+#[test]
+#[ignore = "takes a long time"]
+fn campaign() {
+    let Some(who) = referees() else { return };
+    let dir = directory("aot-campaign");
+    let seeds = std::env::var("SEEDS").unwrap_or("0..20".into());
+    let (from, to) = seeds.split_once("..").unwrap();
+    for seed in from.parse().unwrap()..to.parse().unwrap() {
+        let isa = ["rv32ec", "rv32imc", "rv32emc", "rv32i", "rv32im", "rv32e"][seed as usize % 6];
+        let f = firmware(isa, "-Os", &[("random.s", &random::program(seed, isa, 8, false))]);
+        compare(&who, isa, &f, &dir, &format!("{isa}-{seed}"));
+    }
+}
+
+#[test]
+#[ignore = "takes a long time"]
+fn real_programs_in_all_ways() {
+    let Some(who) = referees() else { return };
+    let dir = directory("aot-real-all");
     for isa in ["rv32ec", "rv32imc", "rv32emc", "rv32i"] {
         for optimize in ["-O0", "-O1", "-Os", "-O2"] {
-            let f = firmware(isa, optimize, &[("programs.c", text)]);
-            let theirs = under_qemu(&qemu, isa, &f, &[]);
-            assert_eq!(theirs.status.code(), Some(42), "{isa} {optimize} under QEMU");
-            assert!(theirs.stdout.len() > 1500);
-            let mut numbers = Vec::new();
-            for define in ["NH_AS_USUAL", "NH_START(f,b)=NH_UNKNOWN"] {
-                let ours = Command::new(simulator(isa, &f, &[define])).output().unwrap();
-                let said = String::from_utf8_lossy(&ours.stderr);
-                assert!(said.starts_with("code 42 "), "{isa} {optimize} {define}: {said}");
-                assert!(ours.stdout == theirs.stdout, "{isa} {optimize} {define}: output differs");
-                println!("{isa} {optimize} {define}: {} bytes, {}", f.image.len(), said.trim());
-                numbers.push(said.split(" runs ").next().unwrap_or_default().to_string());
-            }
-            assert_eq!(numbers[0], numbers[1], "{isa} {optimize}: translated and interpreted");
+            let f = firmware(isa, optimize, &[("programs.c", include_str!("cpu/programs.c"))]);
+            compare(&who, isa, &f, &dir, &format!("{isa}{optimize}"));
         }
     }
 }

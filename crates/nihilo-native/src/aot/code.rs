@@ -68,6 +68,7 @@ fn constant(m: Math, a: u32, b: u32) -> Option<u32> {
         Math::Or => a | b,
         Math::And => a & b,
         Math::Xor => a ^ b,
+        Math::Sltu => u32::from(a < b),
         _ => return None,
     })
 }
@@ -81,6 +82,27 @@ fn holds(t: Test, a: &str, b: &str) -> String {
         Test::Ltu => format!("{a} < {b}"),
         Test::Geu => format!("{a} >= {b}"),
     }
+}
+
+/// Whether a branch is taken, where that is certain. C compilers complain about
+/// comparisons with only one possible answer.
+fn decided(t: Test, op: &Op, known: &Known) -> Option<bool> {
+    let (a, b) = (known[usize::from(op.rs1)], known[usize::from(op.rs2)]);
+    if op.rs1 == op.rs2 {
+        return Some(matches!(t, Test::Eq | Test::Ge | Test::Geu));
+    }
+    if b == Some(0) && matches!(t, Test::Ltu | Test::Geu) {
+        return Some(t == Test::Geu);
+    }
+    let (a, b) = (a?, b?);
+    Some(match t {
+        Test::Eq => a == b,
+        Test::Ne => a != b,
+        Test::Lt => (a as i32) < b as i32,
+        Test::Ge => a as i32 >= b as i32,
+        Test::Ltu => a < b,
+        Test::Geu => a >= b,
+    })
 }
 
 /// Registers an instruction reads. x0 is not worth mentioning.
@@ -228,6 +250,8 @@ impl Chunk<'_> {
             Kind::Lui => Some(op.imm as u32),
             Kind::Auipc => Some(at.wrapping_add(op.imm as u32)),
             Kind::Jal | Kind::Jalr => Some(at.wrapping_add(op.length)),
+            Kind::Math(Math::Sub | Math::Xor | Math::Slt | Math::Sltu) if op.rs1 == op.rs2 => Some(0),
+            Kind::MathImm(Math::Sltu) if op.imm == 0 => Some(0),
             Kind::MathImm(m) => constant(m, a?, op.imm as u32),
             Kind::Math(m) => constant(m, a?, b?),
             Kind::Load { bytes, signed } => self.in_image(a?.wrapping_add_signed(op.imm), bytes, signed),
@@ -270,16 +294,17 @@ impl Chunk<'_> {
         }
     }
 
-    /// Half an address does not count as a stack pointer.
+    /// Writes the destination. `mv` to itself is a way to do nothing.
     fn set(&self, op: &Op, value: &str) -> String {
         match op.rd {
             0 => String::new(),
-            2 if !matches!(op.kind, Kind::Lui | Kind::Auipc) => format!("x2 = {value};{}", self.stack(op)),
-            d => format!("x{d} = {value};"),
+            d if value == format!("x{d}") => self.stack(op).to_string(),
+            d => format!("x{d} = {value};{}", self.stack(op)),
         }
     }
+    /// Keeps the lowest stack pointer. Half an address does not count as one.
     fn stack(&self, op: &Op) -> &'static str {
-        if op.rd == 2 { " NH_STACK" } else { "" }
+        if op.rd == 2 && !matches!(op.kind, Kind::Lui | Kind::Auipc) { " NH_STACK" } else { "" }
     }
 
     fn op(&self, at: u32, op: &Op, place: &str, known: &Known) -> String {
@@ -298,7 +323,10 @@ impl Chunk<'_> {
                 let link = self.set(op, &format!("{:#x}u", at.wrapping_add(op.length)));
                 format!("pc = ({}) & ~1u; {link} NH_FIND goto find;", plus(&a, op.imm))
             }
-            Kind::Branch(t) => format!("if ({}) {{ NH_TAKEN {} }}", holds(t, &a, &b), self.go(at.wrapping_add_signed(op.imm))),
+            Kind::Branch(t) => {
+                let condition = decided(t, op, known).map_or_else(|| holds(t, &a, &b), |taken| taken.to_string());
+                format!("if ({condition}) {{ NH_TAKEN {} }}", self.go(at.wrapping_add_signed(op.imm)))
+            }
             Kind::Load { bytes, .. } | Kind::Store { bytes } if address.is_some_and(|a| self.in_ram(a, bytes)) => {
                 self.plain(op, &format!("ram + {}", address.unwrap_or(0) - self.mcu.ram_base), known)
             }
