@@ -517,6 +517,28 @@ TEST(a_refusal_is_not_heard) {
     works();
 }
 
+/* After the address and two bytes the second START is due. With SDA low it cannot be given,
+ * and to free the bus first would end what the caller wants in one piece. */
+static bool another_start_is_next(void) {
+    return edges_of(lines[BUS_SCL], asked, NH_NEVER) == 2 * 27 + 1;
+}
+TEST(data_is_held_before_a_repeated_start) {
+    board();
+    put_data("\x2c\x06", 2);
+    n_to_read(3);
+    order(CALL_I2C_WRITE_READ, sda, scl, 0x44, 2);
+    asked = reaches("hal_i2c_write_read");
+    CHECK(run_until(another_start_is_next, NH_MS));
+    stuck(BUS_SDA);
+    run_for(4 * NH_US);
+    loose(BUS_SDA);
+    CHECK(run_until(is_done, 2 * NH_MS) && (int32_t)word_of("result", 0) == EBUS);
+    run_for(NH_US);
+    is_free();
+    CHECK(!strstr(bus_text(asked), "89"));
+    works();
+}
+
 int main(int argc, char **argv) {
     calls_begin(argc, argv);
     RUN(timing);
@@ -539,6 +561,7 @@ int main(int argc, char **argv) {
         RUN(target_disappears);
         RUN(a_one_becomes_a_zero);
         RUN(a_refusal_is_not_heard);
+        RUN(data_is_held_before_a_repeated_start);
     }
     puts("ok");
 }

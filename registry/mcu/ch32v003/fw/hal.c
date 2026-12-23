@@ -509,16 +509,15 @@ int hal_i2c_write_read(hal_i2c bus, uint8_t address, const uint8_t *out, size_t 
     int e = i2c_start(bus, address << 1);
     while (!e && n--)
         e = i2c_put(bus, *out++);
-    if (!e) {
-        /* This chip has let go of SDA for the last acknowledge. When SCL is up as well another
-         * START can follow. */
-        pause(STK_CNT, SDA_HOLD + i2c.low);
-        hal_pin_write(bus.scl, true);
-        e = scl_rises(bus);
-        if (!e && !hal_pin_read(bus.sda))
-            e = HAL_EBUS;
-    }
-    return e ? i2c_end(bus, e) : hal_i2c_read(bus, address, in, m);
+    if (e)
+        return i2c_end(bus, e);
+    /* Another START needs both lines up. This chip has let go of SDA for the last acknowledge,
+     * and hal_i2c_read() waits for SCL. */
+    pause(STK_CNT, SDA_HOLD + i2c.low);
+    if (!hal_pin_read(bus.sda))
+        return i2c_end(bus, HAL_EBUS);
+    hal_pin_write(bus.scl, true);
+    return hal_i2c_read(bus, address, in, m);
 }
 
 /* ------------------------------------------------------------- serial port */
