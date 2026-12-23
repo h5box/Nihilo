@@ -211,8 +211,8 @@ impl Raster {
     fn close(&mut self, shape: &Shape, on: [bool; 2], reach: Reach, who: u16, spared: impl Fn(Point) -> bool) {
         let side = self.side();
         let claim = |o: &mut u16| *o = if *o == FREE || *o == who { who } else { CLOSED };
-        for class in 0..2 {
-            let Some(r) = reach[class] else { continue };
+        for (class, r) in reach.into_iter().enumerate().take(2) {
+            let Some(r) = r else { continue };
             // Between two nodes that are far enough away a side of the raster can
             // still pass a corner too closely, by no more than this.
             let graze = self.pitch * self.pitch / (2.0 * r.max(self.pitch)) + ROUNDING;

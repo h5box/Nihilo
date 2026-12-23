@@ -48,9 +48,12 @@ impl Net {
                 let sides = (0..2).filter(|l| pad.on[*l]).map(|l| l * r.side());
                 sides.flat_map(|first| close.iter().map(move |k| (first + k) as u32)).collect()
             };
-            let mut own = nodes(&pad.core(r.half[0] - 0.01), 0.0);
-            own.retain(|node| r.may_pass(*node as usize, owner(Some(id))));
-            inner.push(own);
+            let usable = |shape: &Shape| -> Vec<u32> {
+                nodes(shape, 0.0).into_iter().filter(|node| r.may_pass(*node as usize, owner(Some(id)))).collect()
+            };
+            let own = usable(&pad.core(r.half[0] - 0.01));
+            // Very narrow pads can lie between the lines of the raster.
+            inner.push(if own.is_empty() { usable(&pad.shape) } else { own });
             if supply {
                 near.extend(nodes(&pad.shape, NECK_MM));
             }
