@@ -242,7 +242,7 @@ impl<'a, 'n> Player<'a, 'n> {
 
 fn operator(acts: &[(f64, Action)], done: &[Words], signs: &[Words], sees: Vec<Expectation>, seconds: f64) -> TestAction {
     let prompt = words::prompt(done, signs);
-    TestAction::Operator { prompt: prompt.en, prompt_zh: prompt.zh, acts: acts.to_vec(), sees, seconds }
+    TestAction::Operator { prompt: prompt.en, prompt_zh: prompt.zh, acts: acts.to_vec(), sees, fitted: Vec::new(), seconds }
 }
 
 /// The simulator's measure for what a person notices about a part.

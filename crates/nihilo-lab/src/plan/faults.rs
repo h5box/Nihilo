@@ -318,6 +318,11 @@ pub fn wiring(d: &Design) -> Vec<Vec<PinRef>> {
     nets
 }
 
+/// Whether the person who is asked at this step sees that the part is missing.
+pub fn absent(action: &TestAction, fault: Fault) -> bool {
+    matches!((action, fault), (TestAction::Operator { fitted, .. }, Fault::Missing { part }) if fitted.contains(&part))
+}
+
 /// Whether the fault is one: solder between two pins that nobody uses is not.
 pub fn matters(d: &Design, fault: Fault) -> bool {
     let unused = |r: PinRef| d.parts[r.part].pins[r.pin].is_none();

@@ -98,12 +98,14 @@ impl Tested {
     fn inrush(&self) {
         let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, self.f.as_ref()).unwrap();
         let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
+        let mut from = 0.0;
         for step in &self.plan.steps {
-            let from = b.now();
             b.step(&step.action);
+            // Power starts on a fresh board.
             if let TestAction::Power { volts, limit_amps, .. } = step.action {
                 let watts = volts * limit_amps;
                 println!("    {}: {:.0} ms at {limit_amps} A, a bad board gets {watts:.2} W at most", step.name, (b.now() - from) * 1e3);
+                from = b.now();
             }
         }
         println!("    a good board takes {:.1} mA at most, averaged over a step", b.most_amps * 1e3);

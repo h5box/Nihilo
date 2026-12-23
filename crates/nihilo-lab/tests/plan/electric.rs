@@ -33,7 +33,9 @@ fn resistances_against_ngspice() {
         let t = t0 + (t1 - t0) * (goal - v0) / (v1 - v0);
         let their_farads = t / (1000.0 * theirs / (1000.0 + theirs));
         println!("{name}: {ohms:.1} ohm and {farads:.4e} F, ngspice {theirs:.1} ohm and {their_farads:.4e} F");
-        assert!((ohms / theirs - 1.0).abs() < 0.01, "{name}: {ohms} ohm, ngspice {theirs} ohm");
+        // The simulator leaves a net alone that is within 10 uV of its final voltage.
+        let error = 0.001 * theirs + 10e-6 / 0.2 * theirs * theirs / 1000.0;
+        assert!((ohms - theirs).abs() < error, "{name}: {ohms} ohm, ngspice {theirs} ohm");
         assert!((farads / their_farads - 1.0).abs() < 0.01, "{name}: {farads} F, ngspice {their_farads} F");
     }
     std::fs::remove_dir_all(dir).unwrap();

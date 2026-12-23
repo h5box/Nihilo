@@ -123,7 +123,7 @@ pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: Option<&Firmware>, fau
     assert!(added.is_empty(), "the compiler repaired the board: {added:?}");
     let image = build_with(&p, &copy, f).unwrap_or_else(|e| panic!("{e:?}\n{text}"));
     let s = Session::start(&image, &copy, &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None }).unwrap();
-    let mut judge = Judge { s, d: &copy, amps: None, limit: 0.0, read: 0 };
+    let mut judge = Judge { s, d: &copy, fault, amps: None, limit: 0.0, read: 0 };
     if copy.mcu().is_some() {
         judge.s.hold_core(None, true).unwrap();
     }
@@ -145,6 +145,7 @@ pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: Option<&Firmware>, fau
 struct Judge<'a> {
     s: Session,
     d: &'a Design,
+    fault: Option<Fault>,
     /// Supply current of the last look, once the board has power.
     amps: Option<f64>,
     limit: f64,
@@ -251,7 +252,11 @@ impl Judge<'_> {
                 self.s.send(None, t, format!("{text}\n").as_bytes()).unwrap();
                 true
             }
-            TestAction::Operator { acts, sees, .. } => {
+            TestAction::Operator { acts, sees, fitted, .. } => {
+                // Nobody needs a simulator to see a hole where a part should be.
+                if fitted.iter().any(|p| self.fault == Some(Fault::Missing { part: *p })) {
+                    return false;
+                }
                 let start = self.s.snapshot().unwrap();
                 let fine = sees.iter().all(|e| {
                     self.s.restore(&start).unwrap();
