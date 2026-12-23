@@ -138,13 +138,16 @@ fn a_spark_into_a_clamp() {
 /// any cable the voltage falls all the way, here to 8 % of 3.3 V.
 #[test]
 fn a_supply_that_falls_to_any_level() {
-    let lowest = |name: &str| {
-        let (d, a) = single(&Case::healthy(), name);
-        extremes(&d, &a, "V3V3", 0.0..f64::INFINITY).0
-    };
-    let kept = lowest("power-loss host at rest for 1s");
-    assert!((2.0..3.0).contains(&kept), "{kept}");
-    assert_near("lowest supply, V", lowest("power-loss all cables out at rest until V3V3 is at 264mV"), 0.264, 0.1);
+    const SLOW: &str = "supply host falls and rises slowly with all other cables out";
+    const LONG: &str = "power-loss host at rest for 1s";
+    const DEEP: &str = "power-loss all cables out at rest until V3V3 is at 264mV";
+    let (p, d) = Case::healthy().compile();
+    let r = attack(&p, &d, &[SLOW, LONG, DEEP]);
+    let lowest = |name: &str| extremes(&d, r.attacks.iter().find(|a| a.name == name).unwrap(), "V3V3", 0.0..f64::INFINITY).0;
+    assert!((2.0..3.0).contains(&lowest(LONG)), "{}", lowest(LONG));
+    // A regulator without input lets its output go down to a diode's voltage.
+    assert!(lowest(SLOW) < 0.8, "{}", lowest(SLOW));
+    assert_near("lowest supply, V", lowest(DEEP), 0.264, 0.1);
 }
 
 /// 3.3 V through 40 ohm of the driver, the resistor and the wire.
