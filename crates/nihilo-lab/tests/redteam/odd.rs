@@ -66,6 +66,19 @@ fn a_promise_that_is_broken_without_any_attack() {
     assert!(r.attacks[0].findings[0].message.contains("pulses"));
 }
 
+/// Nobody says what feeds it, so its supply cannot be attacked. That is told, and does
+/// not count as survived.
+#[test]
+fn what_cannot_be_simulated() {
+    let from = LAMP.find("        power: BenchSupply").unwrap();
+    let to = LAMP.find("    }\n\n    board").unwrap();
+    let changes = Box::leak(Box::new([(&LAMP[from..to], "")]));
+    let r = lamp(changes).attacked(&["supply"]);
+    assert_eq!((r.attacks.len(), r.attacks[0].verdict), (1, Verdict::Stuck));
+    let f = &r.attacks[0].findings[0];
+    assert!(f.code == "R007" && f.message.contains("no part of the harness feeds the device"), "{}", tell(&[&r.attacks[0]]));
+}
+
 /// Two supplies, each through a diode: what happens to one of them does not matter.
 #[test]
 fn with_two_supplies() {

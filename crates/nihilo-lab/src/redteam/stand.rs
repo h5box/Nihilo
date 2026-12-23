@@ -47,6 +47,9 @@ struct States {
     cold: Snapshot,
     working: Snapshot,
     moments: Vec<(Start, Snapshot)>,
+    /// What the undisturbed device overloads on its way to work; with coarse
+    /// tolerances also what it may overload.
+    loads: Vec<Overload>,
 }
 
 /// What was seen of a device during and after an attack.
@@ -88,6 +91,11 @@ impl<'a> Stand<'a> {
     fn exact(&self) -> Result<&States, Diag> {
         let make = || States::new(&self.bench, &self.feeds, &self.proof, Fidelity::Exact, &self.moments);
         self.exact.get_or_init(make).as_ref().map_err(Clone::clone)
+    }
+
+    /// What the device overloads without any attack.
+    pub fn own_loads(&self) -> Result<&[Overload], Diag> {
+        if self.fast.loads.is_empty() { Ok(&[]) } else { Ok(&self.exact()?.loads) }
     }
 
     /// Runs `f` on undisturbed devices from the moment `start` on.
@@ -168,7 +176,7 @@ impl<'a> Stand<'a> {
             run.s.reset_stats()?;
             run.play(origin, &a.moves, a.length)?;
             for n in run.s.report()? {
-                self.look(a, &n, a.length.max(1e-9), seen);
+                self.look(a, &n, a.length.max(1e-9), seen)?;
             }
             return Ok((true, false));
         }
@@ -181,7 +189,7 @@ impl<'a> Stand<'a> {
             let end = run.s.now() - origin + proof.seconds();
             moves = run.play(origin, moves, end)?;
             let r = run.s.finish()?;
-            r.nodes.iter().for_each(|n| self.look(a, n, proof.seconds(), seen));
+            r.nodes.iter().try_for_each(|n| self.look(a, n, proof.seconds(), seen))?;
             let missed = proof.missed(&self.bench.d, &r, held, eye);
             if kept && a.during != During::Nothing {
                 seen.missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
@@ -200,7 +208,7 @@ impl<'a> Stand<'a> {
                 let from = run.s.now();
                 run.play(origin, moves, a.length)?;
                 for n in run.s.report()? {
-                    self.look(a, &n, run.s.now() - from, seen);
+                    self.look(a, &n, run.s.now() - from, seen)?;
                 }
                 return Ok((kept, false));
             }
@@ -217,7 +225,7 @@ impl<'a> Stand<'a> {
         while !works {
             let r = proof.run(&self.bench.d, run, None)?;
             tries += 1;
-            r.nodes.iter().for_each(|n| self.look(a, n, proof.seconds(), seen));
+            r.nodes.iter().try_for_each(|n| self.look(a, n, proof.seconds(), seen))?;
             let missed = proof.missed(&self.bench.d, &r, &proof.again, Eye::Strict);
             works = missed.is_empty();
             if !works && run.s.now() - over > patience {
@@ -296,9 +304,10 @@ impl<'a> Stand<'a> {
     }
 
     /// Collects what a report says besides promises.
-    fn look(&self, a: &Attack, n: &NodeReport, seconds: f64, seen: &mut Seen) {
+    fn look(&self, a: &Attack, n: &NodeReport, seconds: f64, seen: &mut Seen) -> Result<(), Diag> {
         let d = &self.bench.d;
-        seen.close |= harm::close(d, n, seconds, a.length, a.hottest);
+        let near = harm::nearly(d, n, seconds, a.length, a.hottest);
+        seen.close |= harm::may_be_news(&near, self.own_loads()?, &self.fast.loads);
         for l in n.log.iter().filter(|l| l.fault) {
             if d.part_by_path(&l.part).is_some_and(|p| d.def(p).is_virtual()) {
                 let text = format!("{} says: {}", l.part, l.text);
@@ -309,9 +318,13 @@ impl<'a> Stand<'a> {
                 seen.faults.push(l.clone());
             }
         }
-        // A pin on nothing has no level, and none is promised while the supply moves.
+        // No level is promised while the supply moves. When it comes up, or goes and comes
+        // back, every pin passes through the levels in between.
+        let moves = rails(d).any(|(net, _, nominal)| n.nets[net].min_volts < 0.9 * nominal);
+        let usual = if moves { 2 } else { 0 };
+        // A pin on nothing has no level either.
         let connected = |p: &PinStress| d.parts[p.pin.part].pins[p.pin.pin].is_some_and(|net| d.nets[net].pins.len() > 1);
-        for p in n.pins.iter().filter(|p| p.doubtful > 0 && !a.moves_supply() && connected(p)) {
+        for p in n.pins.iter().filter(|p| p.doubtful > usual && !a.moves_supply() && connected(p)) {
             match seen.doubts.iter_mut().find(|(pin, _)| *pin == p.pin) {
                 Some((_, count)) => *count += p.doubtful,
                 None => seen.doubts.push((p.pin, p.doubtful)),
@@ -320,6 +333,7 @@ impl<'a> Stand<'a> {
         if let Some(f) = n.firmware.filter(|f| f.ram_bytes > f.ram_total && seen.memory.is_none_or(|m| f.ram_bytes > m.ram_bytes)) {
             seen.memory = Some(f);
         }
+        Ok(())
     }
 
     /// What is wrong with a device that does not come back.
@@ -369,11 +383,12 @@ impl<'a> Stand<'a> {
         })
     }
 
-    /// What no datasheet allows, from a run with fine tolerances.
+    /// What the attack does that no datasheet allows, from a run with fine tolerances.
     pub fn damage(&self, a: &Attack) -> Result<(Vec<Overload>, f64), Diag> {
+        let own = self.own_loads()?;
         self.from(a.start, Fidelity::Exact, |run| {
             let found = if a.is_spark() { self.strike(a, run)? } else { self.load(a, run)? };
-            Ok((worst(found), run.simulated))
+            Ok((harm::worst(found.into_iter().filter(|o| harm::is_news(o, own))), run.simulated))
         })
     }
 
@@ -401,7 +416,8 @@ impl<'a> Stand<'a> {
         while at < end {
             let next = (at + harm::HEAT_SECONDS).min(end);
             moves = run.play(origin, moves, next)?;
-            found.extend(run.s.report()?.iter().flat_map(|n| harm::loaded(d, n, next - at, a.hottest)));
+            let seconds = if a.is_state() { harm::HEAT_SECONDS } else { next - at };
+            found.extend(run.s.report()?.iter().flat_map(|n| harm::loaded(d, n, seconds, a.hottest)));
             run.s.reset_stats()?;
             at = next;
         }
@@ -411,17 +427,28 @@ impl<'a> Stand<'a> {
 
 impl States {
     fn new(b: &Bench, feeds: &[Feed], proof: &Proof, fidelity: Fidelity, moments: &[Start]) -> Result<States, Diag> {
-        let (cold, working) = b.fresh(fidelity, |run| {
+        let mut states = b.fresh(fidelity, |run| {
             for f in feeds {
                 run.act(&f.volts(f.volts, 0.0))?;
             }
             let cold = run.s.snapshot()?;
             let seconds = proof.seconds().max(SETTLED);
             run.s.begin(&b.d, &proof.quiet(seconds), &RunOptions::default())?;
-            run.wait(seconds)?;
-            Ok((cold, run.s.snapshot()?))
+            let mut loads = Vec::new();
+            let mut left = seconds;
+            while left > 0.0 {
+                let piece = left.min(harm::HEAT_SECONDS);
+                run.wait(piece)?;
+                let over = |n: &NodeReport| match fidelity {
+                    Fidelity::Fast => harm::nearly(&b.d, n, piece, piece, None),
+                    Fidelity::Exact => harm::loaded(&b.d, n, piece, None),
+                };
+                loads.extend(run.s.report()?.iter().flat_map(over));
+                run.s.reset_stats()?;
+                left -= piece;
+            }
+            Ok(States { cold, working: run.s.snapshot()?, moments: Vec::new(), loads: harm::worst(loads) })
         })?;
-        let mut states = States { cold, working, moments: Vec::new() };
         states.add(b, moments)?;
         Ok(states)
     }
@@ -456,19 +483,6 @@ impl States {
 
 /// A device that was switched on so long ago is at work, whatever its scenario says.
 const SETTLED: f64 = 1.0;
-
-/// Each overload once, where it was worst.
-fn worst(all: Vec<Overload>) -> Vec<Overload> {
-    let mut out: Vec<Overload> = Vec::new();
-    for o in all {
-        match out.iter_mut().find(|x| x.subject == o.subject && x.what == o.what) {
-            Some(x) if (o.value / o.limit).abs() > (x.value / x.limit).abs() => *x = o,
-            Some(_) => {}
-            None => out.push(o),
-        }
-    }
-    out
-}
 
 impl Attack {
     /// Ambient in which the scenario runs, where the attack is about that.

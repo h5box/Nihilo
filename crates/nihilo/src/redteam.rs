@@ -87,14 +87,14 @@ struct Cause {
 }
 
 /// Findings that would be the same whatever the attack.
-const ABOUT_THE_DEVICE: [&str; 3] = ["R008", "R009", "R012"];
+const ABOUT_THE_DEVICE: [&str; 4] = ["R008", "R009", "R012", "R013"];
 
 /// Two findings with the same key are one explanation: the same place of the device
 /// has to be changed.
 fn key(a: &AttackResult, f: &Diag) -> String {
     let cause = f.data["cause"].as_str().unwrap_or(&a.category);
     let same = match f.code.as_str() {
-        "R002" | "R003" => cause.to_string(),
+        "R002" | "R003" => format!("{cause} {}", f.data["what"]),
         "R004" | "R005" => format!("{} {cause} {} {}", a.category, f.data["missed"], f.data["symptoms"]),
         "R006" | "R010" => f.subject.join(" "),
         "R001" => a.category.clone(),

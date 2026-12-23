@@ -83,11 +83,13 @@ fn seeds() {
     assert_ne!(of(3).waves, of(4).waves);
 }
 
+/// Interrupted in the middle of a run that would take minutes.
 #[test]
 fn nobody_waits_any_more() {
     let (p, d) = Case::healthy().compile();
     // The compiler has done its work before.
     attack(&p, &d, &["esd +8kV on link.P3 at rest"]);
+    let (p, d) = Case { changes: &[("work for 700ms", "work for 3600s")], ..Case::healthy() }.compile();
     let cancel = AtomicBool::new(false);
     std::thread::scope(|s| {
         let run = s.spawn(|| {

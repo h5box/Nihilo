@@ -274,6 +274,9 @@ impl<'a> Crew<'a> {
             out.stuck(why.clone());
         }
         out.findings.extend(explain::broken(main.measure(a)));
+        if let Some(own) = out.unless(a, main.own_loads())? {
+            out.findings.extend(own.iter().map(|o| explain::own_load(&self.facts, o)));
+        }
         let waves =
             if recorded { out.unless(a, main.record(a, &self.interesting(a, main.measure(a))))?.unwrap_or_default() } else { Vec::new() };
         let seconds = out.seconds;
@@ -447,7 +450,7 @@ fn commands(d: &Design, image: &[u8]) -> Vec<Vec<u8>> {
         }
     }
     let word = |w: &&[u8]| {
-        (2..=16).contains(&w.len())
+        (3..=16).contains(&w.len())
             && w[0].is_ascii_lowercase()
             && w.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"-_?".contains(c))
     };

@@ -180,6 +180,12 @@ impl Attack {
         matches!(self.cause, Cause::Spark { .. })
     }
 
+    /// Whether this is a state in which a device is used and no event: what the scenario
+    /// shows of a second goes on for hours.
+    pub fn is_state(&self) -> bool {
+        self.during != During::Nothing || matches!(self.cause, Cause::Heat { .. })
+    }
+
     /// Whether the supply leaves the range in which the device has to work.
     pub fn moves_supply(&self) -> bool {
         self.during == During::Nothing && matches!(self.cause, Cause::Supply { .. } | Cause::Wire { powered: false, .. })

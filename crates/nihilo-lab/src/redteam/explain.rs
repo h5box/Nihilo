@@ -34,6 +34,25 @@ pub fn broken(proof: &Proof) -> Option<Diag> {
     })
 }
 
+/// What the device does to itself before anybody attacks it.
+pub fn own_load(facts: &Facts, o: &Overload) -> Diag {
+    let d = facts.d;
+    let text = format!(
+        "{}: {} of {} without any attack, the limit is {} ({})",
+        o.subject,
+        o.what,
+        harm::amount(o, o.value),
+        harm::amount(o, o.limit),
+        source(d, o, d.limits.ambient_c.max)
+    );
+    let cure = (o.what == PROTECTION).then(|| more_resistance(facts, None, o)).flatten();
+    Diag::warning("R013", text)
+        .at_opt(d.parts[o.part].origin.as_ref())
+        .about(&o.subject)
+        .help(cure.unwrap_or_else(|| usual_cure(o)))
+        .data(json!({ "what": o.what, "value": o.value, "limit": o.limit }))
+}
+
 pub fn not_simulated(a: &Attack, why: &Diag) -> Diag {
     let mut d = Diag::error("R007", format!("could not be simulated: {}", why.message));
     d.subject = why.subject.clone();
@@ -115,8 +134,8 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
     }
     for (pin, count) in &seen.doubts {
         let path = d.pin_path(*pin);
-        let text =
-            format!("{path} left the guaranteed level {count} times without switching: another chip of the same type may switch there");
+        let often = if *count == 1 { "once".to_string() } else { format!("{count} times") };
+        let text = format!("{path} left the guaranteed level {often} without switching: another chip of the same type may switch there");
         out.push(
             Diag::warning("R006", text)
                 .at_opt(d.parts[pin.part].origin.as_ref())
@@ -176,8 +195,8 @@ fn steadier(a: &Attack) -> String {
 pub fn damage(facts: &Facts, a: &Attack, o: &Overload) -> Diag {
     let d = facts.d;
     let code = if harm::is_strike(o) { "R002" } else { "R003" };
-    let text =
-        format!("{}: {} of {}, the limit is {} ({})", o.subject, o.what, harm::amount(o, o.value), harm::amount(o, o.limit), source(d, o));
+    let from = source(d, o, a.hottest.unwrap_or(d.limits.ambient_c.max));
+    let text = format!("{}: {} of {}, the limit is {} ({from})", o.subject, o.what, harm::amount(o, o.value), harm::amount(o, o.limit));
     Diag::error(code, text)
         .at_opt(d.parts[o.part].origin.as_ref())
         .about(&o.subject)
@@ -186,20 +205,17 @@ pub fn damage(facts: &Facts, a: &Attack, o: &Overload) -> Diag {
 }
 
 /// Where a limit comes from.
-fn source(d: &Design, o: &Overload) -> String {
+fn source(d: &Design, o: &Overload, hottest: f64) -> String {
     let def = d.def(o.part);
     match o.what {
         harm::SPARK_AMPS | harm::SPARK_COULOMBS => match def.ratings.esd_hbm_volts {
             Some(v) => format!("{}, {} human body model", def.name, volts(v)),
             None => format!("2kV human body model: {} says nothing", def.name),
         },
-        "chip temperature on the hottest day" => format!(
-            "{}, heat of the worst {} at {}",
-            def.name,
-            format_si(HEAT_SECONDS, Unit::Second),
-            format_si(d.limits.ambient_c.max, Unit::Celsius)
-        ),
-        "current through the protection" if clamp_limit(d, o).is_none() => format!("the usual one: {} says nothing", def.name),
+        "chip temperature on the hottest day" => {
+            format!("{}, heat of the worst {} at {}", def.name, format_si(HEAT_SECONDS, Unit::Second), format_si(hottest, Unit::Celsius))
+        }
+        PROTECTION if clamp_limit(d, o).is_none() => format!("the usual one: {} says nothing", def.name),
         _ => format!("datasheet of {}", def.name),
     }
 }
@@ -211,19 +227,17 @@ fn clamp_limit(d: &Design, o: &Overload) -> Option<f64> {
 
 fn cure(facts: &Facts, a: &Attack, o: &Overload) -> String {
     let d = facts.d;
+    if o.what == PROTECTION
+        && let Some(cure) = more_resistance(facts, Some(a), o)
+    {
+        return cure;
+    }
     match (&a.cause, o.what) {
         (Cause::Spark { contact, .. }, _) => format!(
             "put a TVS diode (`diode/smf5v0a`) from {contact} to ground, right at the connector, and a series resistor of 100 ohm or more \
              between it and {}",
             o.subject
         ),
-        (Cause::Wire { contact, volts: v, .. }, "current through the protection") => {
-            // The resistance there is, from the current that flows.
-            let driving = (v.abs() - PROTECTION_VOLTS).max(0.5);
-            let more = driving / (0.8 * o.limit) - driving / o.value;
-            let more = series::nearest(more.max(10.0) * 1.05, decades()).unwrap_or(more);
-            format!("add {} in series between {contact} and {}", format_si(more, Unit::Ohm), o.subject)
-        }
         (Cause::Wire { contact, net, .. }, "voltage") => {
             let name = &d.nets[*net].name;
             format!(
@@ -239,13 +253,64 @@ fn cure(facts: &Facts, a: &Attack, o: &Overload) -> String {
             "clamp the supply behind {feed} with a TVS diode (`diode/smf5v0a`), or keep the wrong one away with a P-channel transistor \
              (`transistor/ao3401a`)"
         ),
-        _ => "choose a part that stands this, or limit what reaches it".into(),
+        _ => usual_cure(o),
     }
 }
 
+fn usual_cure(o: &Overload) -> String {
+    match o.what {
+        "heat" | "chip temperature on the hottest day" => "let less voltage fall across it, draw less through it, or take a larger part",
+        "average current" | "driven current" => "draw less through it, or take a part for more",
+        "peak current" => "limit what rushes through with a series resistor or a slower switch, or take a part that stands it",
+        _ => "choose a part that stands this, or limit what reaches it",
+    }
+    .to_string()
+}
+
+/// The current through a pin comes from a contact. How much resistance has to be
+/// between them, if there is such a contact and one knows what is driven there.
+fn more_resistance(facts: &Facts, a: Option<&Attack>, o: &Overload) -> Option<String> {
+    let d = facts.d;
+    let pin = d.def(o.part).pin(o.subject.rsplit('.').next()?)?;
+    let net = d.parts[o.part].pins[pin]?;
+    let driven = |net: NetId| match a.map(|a| &a.cause) {
+        Some(Cause::Wire { net: at, volts, .. }) if *at == net => Some(*volts),
+        _ => facts.surface.serials.iter().find(|s| s.net == net).map(|s| s.volts),
+    };
+    let contact = |net: NetId| Some((&facts.surface.contacts.iter().find(|c| c.net == net)?.name, driven(net)?.abs()));
+    // The resistance there is follows from the current: a part of it is in the
+    // driver, and the current lifts the supply of the chip.
+    let needed = |volts: f64| {
+        let driving = (volts - PROTECTION_VOLTS).max(0.5);
+        (driving / (0.8 * o.limit) - driving / o.value.abs()).max(0.0)
+    };
+    if let Some((name, volts)) = contact(net) {
+        return Some(format!("put {} in series between {name} and {}", format_si(at_least(needed(volts)), Unit::Ohm), o.subject));
+    }
+    let resistors = d.pins_on(net).filter(|(r, _)| d.def(r.part).class == PartClass::Resistor);
+    let (part, name, volts) = resistors
+        .filter_map(|(r, _)| {
+            let other = d.parts[r.part].pins.iter().flatten().copied().find(|n| *n != net)?;
+            let (name, volts) = contact(other)?;
+            Some((r.part, name, volts))
+        })
+        .next()?;
+    let ohms = d.parts[part].params.get("value")?.value;
+    Some(format!(
+        "raise {} from {} to {} or more: it limits what {name} drives into {}",
+        d.parts[part].path,
+        format_si(ohms, Unit::Ohm),
+        format_si(at_least(ohms + needed(volts)), Unit::Ohm),
+        o.subject
+    ))
+}
+
+const PROTECTION: &str = "current through the protection";
 /// What protection and supply take of a voltage at a contact, roughly.
 const PROTECTION_VOLTS: f64 = 0.65;
 
-fn decades() -> impl Iterator<Item = f64> {
-    (1..5).flat_map(|p| series::E12.into_iter().map(move |v| v * 10f64.powi(p)))
+/// The next value one can buy.
+fn at_least(ohms: f64) -> f64 {
+    let all = (1..6).flat_map(|p| series::E12.into_iter().map(move |v| v * 10f64.powi(p)));
+    all.filter(|r| *r >= 0.999 * ohms).fold(f64::INFINITY, f64::min)
 }

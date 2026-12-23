@@ -753,6 +753,12 @@ The scenario by which the attacks are judged fails on a device that nobody distu
 `nihilo test` shows as well. The attacks were judged by the other promises of the scenario
 only, so nobody knows what they do to the one that is named.
 
+### R013 - The device overloads a part without any attack
+
+As S003: it happens to a device that is only switched on and left alone. The verdict on an
+attack does not count it, unless the attack makes it at least 10 % worse; otherwise every
+attack would seem to be the reason. Mend it first.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written
