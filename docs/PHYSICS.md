@@ -422,7 +422,7 @@ An error means that a limit is broken, a warning that it is close.
 | a strip that changes sides through 1, 2 and 4 vias of 0.3 and 0.6 mm, by mirror images | 0.3 % |
 | loop of a metre by 1.27 mm, Paul's 100 uV/m [13] | 0.5 % |
 | cable of a metre, Paul's 100 uV/m [13], against the wire that tests ours | 3 % |
-| field for each ampere of a wire of a metre on a floor, by the sum of its dipoles, 30 to 1000 MHz | 0 to 9.1 dB above it |
+| field for each ampere of a wire of a metre on a floor, by the sum of its dipoles, 30 to 1000 MHz | 1.8 to 9.7 dB above it |
 | what a driver behind 5 to 500 ohms can give, `U^2/4R` | never above it |
 | resistance of a wire 1 to 13 quarter waves long, by the integral of its field | 2 % |
 | envelope of a trapezoid against its integral | never below it |
