@@ -72,7 +72,7 @@ TEST(timing) {
         double least; /* kHz that it must reach nevertheless */
     } list[] = {
         {400000, 400, 0, 265},    {400000, 400, 300 * NH_NS, 250}, {100000, 100, 0, 85},
-        {100000, 100, NH_US, 80}, {1000000, 400, 0, 265},          {50000, 100, 0, 45},
+        {100000, 100, NH_US, 77}, {1000000, 400, 0, 265},          {50000, 100, 0, 45},
         {330000, 400, 0, 250},
     };
     for (unsigned i = 0; i < sizeof list / sizeof *list; i++)
@@ -94,6 +94,12 @@ TEST(timing) {
             bus_check(from, list[i].khz);
             bus_times m = bus_measure(from);
             CHECK(m.hold >= 300 && m.period >= 1e9 / list[i].hertz);
+            /* These wires jump, but the standard counts from 30 and 70 % of the supply. The
+             * pin may take 0.19 * (VDD - 2.7) + 0.65 V for a high level already. From there to
+             * 70 % a wire that rises as slowly as allowed takes 1.14 of its rise time. */
+            double slowest = list[i].khz == 400 ? 300 : 1000;
+            CHECK(m.high - 1.14 * slowest >= (list[i].khz == 400 ? 600 : 4000));
+            CHECK(m.setup - slowest >= (list[i].khz == 400 ? 100 : 250));
             /* The mean of a byte in the middle of a transfer */
             nh_time first = 0, last = 0;
             for (int n = 0; n < 100; n++) {

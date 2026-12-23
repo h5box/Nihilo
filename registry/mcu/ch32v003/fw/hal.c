@@ -449,15 +449,15 @@ static int i2c_end(hal_i2c bus, int e) {
 
 void hal_i2c_init(hal_i2c bus, uint32_t hertz) {
     hertz = hertz > 400000 ? 400000 : hertz < 1000 ? 1000 : hertz;
-    /* The least times of UM10204 table 10, longer by what wires may take to rise: 1 us at
-     * 100 kHz, 300 ns at 400 kHz. The pins see a level before it is as high as the standard
-     * wants it. */
-    bool fast = hertz > 100000;
+    /* UM10204 table 10 wants SCL low for 1.3 us at least, or for 4.7 up to 100 kHz, where half
+     * a period is more. It wants SCL high for 0.6 or 4 us, counted from 70 % of the supply. A
+     * wire that rises as slowly as allowed gets there up to 0.34 or 1.14 us after the pin has
+     * seen it high. The program itself takes 0.2 us or more. */
     uint32_t period = (uint32_t)AT_LEAST_NS(1000000000) / hertz + 1;
-    uint32_t low = fast ? AT_LEAST_NS(1300) : AT_LEAST_NS(4700);
-    uint32_t high = fast ? AT_LEAST_NS(600 + 200) : AT_LEAST_NS(4000 + 650);
-    if (low < period / 2)
-        low = period / 2;
+    uint32_t low = period / 2;
+    uint32_t high = hertz > 100000 ? AT_LEAST_NS(600 + 340 - 200) : AT_LEAST_NS(4000 + 1140 - 200);
+    if (low < AT_LEAST_NS(1300))
+        low = AT_LEAST_NS(1300);
     if (high < period - low - AROUND)
         high = period - low - AROUND;
     i2c.low = low - SDA_HOLD;
