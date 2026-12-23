@@ -4,7 +4,7 @@
 mod fake;
 
 use fake::Random;
-use nihilo_ir::{Action, Design, Expect, Expectation, FirmwareUse, SimReport, Step};
+use nihilo_ir::{Action, Design, Diag, Expect, Expectation, FirmwareUse, SimReport, Step};
 use nihilo_native::build::Code;
 use nihilo_native::session::Seen;
 use nihilo_native::{Image, Injection, RunOptions, Session, run_scenario};
@@ -374,6 +374,27 @@ fn a_fault_that_is_found_late() {
     assert!(fault < measured[4]);
     let stops: Vec<u64> = (0..2000).map(|i| CORE_STARTS + i * 10_000).collect();
     assert_eq!(run(&stops), whole);
+
+    // Whatever comes from outside is an event, but not if somebody only looks. The step
+    // begins one cycle before it is measured; this is half a nanosecond earlier, so that
+    // nothing that follows from the event comes between.
+    let event = log[fault].at;
+    let later = ((log[measured[4]].at * 1e12).round() - FIRST_CLOCK as f64 - 500.0) * 1e-12;
+    assert!(event < later);
+    let after = |what: &dyn Fn(&mut Session) -> Result<(), Diag>| {
+        let mut s = started(&d, &image);
+        s.run_until(later).unwrap();
+        what(&mut s).unwrap();
+        s.run_until(1e-3).unwrap();
+        let log = s.report().unwrap().remove(0).log;
+        log.into_iter().find(|l| l.fault).unwrap().at
+    };
+    let vdd = d.nets.iter().position(|n| n.name == "VDD").unwrap();
+    assert_eq!(after(&|s| s.ambient(None, 25.0, 0.0)), later);
+    assert_eq!(after(&|s| s.inject(None, vdd, Injection::None)), later);
+    assert_eq!(after(&|s| s.hold_core(None, false)), later);
+    assert_eq!(after(&|s| s.reset_stats()), event);
+    assert_eq!(after(&|s| s.volts(0, vdd).and(s.snapshot()).and(s.report()).map(|_| ())), event);
 }
 
 #[test]
