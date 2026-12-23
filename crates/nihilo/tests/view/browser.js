@@ -23,6 +23,8 @@ async function open(browser, file, o = {}) {
     isMobile: Boolean(o.phone),
     locale: o.locale ?? "en-US",
     colorScheme: o.dark ? "dark" : "light",
+    // Most checks need not wait until something has slid to its place.
+    reducedMotion: o.moves ? "no-preference" : "reduce",
     javaScriptEnabled: o.script !== false,
   });
   // How long things take is asked elsewhere; a busy machine is no mistake of the page.
@@ -223,19 +225,18 @@ checks.tables = async (browser) => {
   const seen = await page.evaluate(() => {
     const text = (e) => e.textContent;
     const all = (selector, of = text) => [...document.querySelectorAll(selector)].map(of);
-    const rows = (table) => [...table.querySelectorAll("tbody tr")].map((tr) => [...tr.cells].map(text));
-    const tables = (selector) => all(`${selector} table`, rows);
+    // Long tables stand in two pieces.
+    const rows = (card) => [...card.querySelectorAll("tbody tr")].map((tr) => [...tr.cells].map(text));
+    const [heat, rails, emissions] = all("#physics .card", rows);
     return {
       verdict: all(".verdict h2"),
       tiles: Object.fromEntries(all(".tile", (t) => [text(t.querySelector(".label")), [text(t.querySelector(".value")), ...[...t.querySelectorAll(".note")].map(text)]])),
-      heat: tables("#physics .card").slice(0, 2).flat(),
-      rails: tables("#physics .card")[2],
-      emissions: tables("#physics .card")[3],
-      edges: tables("#signals .card")[0],
+      heat, rails, emissions,
+      edges: all("#signals .card", rows).at(-1),
       attacks: all("#attacks .kinds > details", (d) => [...d.querySelectorAll("summary strong, summary .cell > :last-child")].map(text)),
       findings: all("#attacks .findings li", (li) => text(li.querySelector("p"))).sort(),
       bars: all("#cost .bars li", (li) => ["label", "value", "share", "basis"].map((c) => li.querySelector(`.${c}`)?.textContent ?? "")),
-      bom: tables("#cost .card")[0],
+      bom: all("#cost .card", rows)[1],
       steps: all("#test .steps li", (li) => text(li.querySelector("p"))),
       faults: all("#test .found li", (li) => ["label", "value"].map((c) => text(li.querySelector(`.${c}`)))),
       missed: all("#test .missed li"),
@@ -601,7 +602,7 @@ const WATCH = () => {
 };
 
 checks.rest = async (browser) => {
-  const page = await open(browser, job.page, { before: WATCH });
+  const page = await open(browser, job.page, { before: WATCH, moves: true });
   Object.assign(numbers, await page.evaluate(() => {
     const [n] = performance.getEntriesByType("navigation");
     return { ready: n.domContentLoadedEventEnd, painted: performance.getEntriesByName("first-contentful-paint")[0]?.startTime };
@@ -684,11 +685,13 @@ checks.hands = async (browser) => {
   ]) await changed(`the key ${key}`, () => page.keyboard.press(key), test);
 
   // Something that moves the eye does not stop the device from opening.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.getByRole("radio", { name: "Opened" }).click();
   await pull(40, 10);
   await settled(page);
   const pose = await page.evaluate(() => [stage.pose.lift, stage.goal("opened").lift]);
   if (String(pose[0]) !== String(pose[1])) wrong("it stays half open:", pose[0], "of", pose[1]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
 
   // A part from the list, then by a click, then none.
   const told = () => page.locator("#info h3 [data-text]").first().textContent({ timeout: 2000 }).catch(() => null);

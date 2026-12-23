@@ -50,9 +50,22 @@ function table(heads, rows, props) {
       (row.cells ?? row).map((cell, i) => el("td", { class: named[i][1], "data-label": named[i][0] && words(named[i][0]) }, el("div", null, cell)))))));
 }
 
+/** Lines of a table that everybody sees, and how many may follow them before
+ *  they are folded away. */
+const FEW = 6;
+const OVER = 2;
+
+/** A table whose first lines tell the most. */
+function longTable(id, heads, rows) {
+  if (rows.length <= FEW + OVER) return table(heads, rows);
+  return [table(heads, rows.slice(0, FEW)), fold(id, say("more", { n: live(plain(rows.length - FEW)) }), table(heads, rows.slice(FEW)))];
+}
+
 /** Between parts of a sentence, and before what explains the first of them. */
 const comma = () => (lang === "zh" ? "\uff0c" : ", ");
 const colon = () => (lang === "zh" ? "\uff1a" : ": ");
+/** Between sentences; Chinese marks bring their own room. */
+const space = () => (lang === "zh" ? "" : " ");
 
 const brackets = (...content) => (lang === "zh" ? ["\uff08", content, "\uff09"] : ["(", content, ")"]);
 
@@ -78,7 +91,7 @@ function findings(path) {
     el("li", null, icon({ error: "bad", warning: "warning", note: "note" }[f.severity]),
       el("div", null,
         el("p", null, el("span", { class: "sr" }, say(`severity_${f.severity}`), colon()), raw(`${path}.${i}.message`)),
-        f.help && el("p", { class: "muted" }, say("advice"), " ", raw(`${path}.${i}.help`)),
+        f.help && el("p", { class: "muted" }, say("advice"), space(), raw(`${path}.${i}.help`)),
         el("p", { class: "muted small" }, raw(`${path}.${i}.code`), f.place && ["  ", raw(`${path}.${i}.place`)])))));
 }
 
@@ -129,9 +142,7 @@ function overview() {
         notes: [
           note(facts.hottest.limit_c == null ? say("no_chip_limit") : limit("facts.hottest.limit_c", "celsius"), tooWarm(facts.hottest)),
           note(say("hottest_note", { part: partName(facts.hottest.part), ambient: num("facts.hottest.ambient_c", "celsius") })),
-          facts.tightest && note(say("tightest_note", {
-            part: partName(facts.tightest.part), chip: num("facts.tightest.chip_c", "celsius"), limit: num("facts.tightest.limit_c", "celsius"),
-          }), tooWarm(facts.tightest)),
+          facts.tightest && tightest(facts.tightest),
         ],
       }),
       tile("does", "promises", "promises", facts.promises && {
@@ -154,6 +165,14 @@ function findingsBetween(from, count) {
 const limit = (path, how) => (at(path) == null ? say("no_limit") : say("limit", { limit: num(path, how) }));
 const share = (path) => say("share", { good: num(`${path}.good`, "count"), all: num(`${path}.all`, "count") });
 const box = (path) => [0, 1, 2].map((i) => [i ? " \u00d7 " : "", num(`${path}.${i}`, "length")]).concat("\u00a0mm");
+
+/** The part for which it is warmest, if that is not the hottest one. */
+function tightest(h) {
+  const over = tooWarm(h);
+  return el("span", { class: `note ${over ? "bad" : "muted"}` }, over && [icon("bad"), " "], say(over ? "tightest_over" : "tightest_note", {
+    part: partName(h.part), chip: num("facts.tightest.chip_c", "celsius"), limit: num("facts.tightest.limit_c", "celsius"),
+  }));
+}
 
 /** Whether a limit or promise does not hold. */
 const broken = (what) => DATA.verdict.broken.includes(what);
@@ -418,7 +437,7 @@ function timeline() {
       el("div", { class: "track" }, slider, events.map((e) => el("i", { class: "mark", style: { left: `${(100 * e.at) / r.seconds}%` } }))), clock),
     el("div", { class: "events" },
       el("h3", null, say("happens")),
-      el("p", { class: "muted" }, r.ambient_c != null && say("room_at", { ambient: num(`${path}.ambient_c`, "celsius") }), lang === "zh" ? "" : " ", !events.length && say("happens_nothing")),
+      el("p", { class: "muted" }, r.ambient_c != null && say("room_at", { ambient: num(`${path}.ambient_c`, "celsius") }), space(), !events.length && say("happens_nothing")),
       events.length > 0 && el("ol", null, items)));
 }
 
@@ -681,7 +700,7 @@ function edgesView() {
   const time = (path, most) => [most != null && at(path) > most && icon("bad"), num(path, "seconds")];
   return [
     el("h3", null, say("edges_title")), el("p", { class: "intro" }, say("edges_intro")),
-    card(table([["signal"], ["rise", "r"], ["fall", "r"], ["allowed", "r"], ["reserve_high", "r"], ["reserve_low", "r"]], DATA.edges.map((e, i) => [
+    card(longTable("edges", [["signal"], ["rise", "r"], ["fall", "r"], ["allowed", "r"], ["reserve_high", "r"], ["reserve_low", "r"]], DATA.edges.map((e, i) => [
       netName(e.net), time(`edges.${i}.rise_seconds`, e.limit_seconds), time(`edges.${i}.fall_seconds`, e.limit_seconds),
       e.limit_seconds == null ? el("span", { class: "muted" }, say("none_stated")) : num(`edges.${i}.limit_seconds`, "seconds"),
       margin(`edges.${i}.high_margin_volts`), margin(`edges.${i}.low_margin_volts`),
@@ -712,7 +731,6 @@ function heatView() {
     ];
   };
   const heads = [["part"], ["makes", "r"], ["chip", "r"], ["limit_head", "r"], ["of_limit", "bar-cell"]];
-  const [few, rest] = [heat.parts.slice(0, 6), heat.parts.slice(6)];
   const over = heat.limit_c != null && heat.board_c > heat.limit_c;
   return [
     el("h3", null, say("heat_title"), " ", estimate()),
@@ -720,8 +738,7 @@ function heatView() {
     card(
       el("p", null, say("heat_board"), colon(), el("strong", null, num("heat.board_c", "celsius")), " ", bound(brackets(limit("heat.limit_c", "celsius")), over), " ",
         stage && el("button", { type: "button", class: "link", on: { click: () => (showHeat(true), document.getElementById("device").scrollIntoView()) } }, say("show_on_device"))),
-      few.length ? table(heads, few.map(row)) : el("p", { class: "muted" }, say("heat_none")),
-      rest.length > 0 && fold("heat", say("more", { n: live(plain(rest.length)) }), table(heads, rest.map(row)))),
+      heat.parts.length ? longTable("heat", heads, heat.parts.map(row)) : el("p", { class: "muted" }, say("heat_none"))),
   ];
 }
 
@@ -739,9 +756,10 @@ function emissionsView() {
   const { emissions } = DATA;
   return [
     el("h3", null, say("emissions_title"), " ", estimate()), el("p", { class: "intro" }, say(emissions.length ? "emissions_intro" : "emissions_none")),
-    emissions.length > 0 && card(table([["signal"], ["frequency", "r"], ["level", "r"], ["limit_head", "r"], ["of_limit", "bar-cell"]], emissions.map((e, i) => [
+    // Decibels tell the ratio of two fields: 20 of them are a factor of ten.
+    emissions.length > 0 && card(longTable("emissions", [["signal"], ["frequency", "r"], ["level", "r"], ["limit_head", "r"], ["of_limit", "bar-cell"]], emissions.map((e, i) => [
       netName(e.net), num(`emissions.${i}.hertz`, "hertz"), [e.dbuv_per_m > e.limit_dbuv_per_m && icon("bad"), num(`emissions.${i}.dbuv_per_m`, "decibel")],
-      num(`emissions.${i}.limit_dbuv_per_m`, "decibel"), meter(e.dbuv_per_m, e.limit_dbuv_per_m),
+      num(`emissions.${i}.limit_dbuv_per_m`, "decibel"), meter(10 ** ((e.dbuv_per_m - e.limit_dbuv_per_m) / 20), 1),
     ])))];
 }
 
@@ -776,7 +794,7 @@ function attacksSection() {
       return el("li", null,
         el("p", null, raw(`${at_}.name`), " ", verdict(a.verdict, k.attacks[j].verdict === "unharmed" || !worse(a.verdict, a.tolerated))),
         a.findings.length > 0 && findings(`${at_}.findings`),
-        (a.findings.length > 0 || worse(a.verdict, a.tolerated)) && el("p", { class: "muted small" }, say("repeat"), " ", raw(`${at_}.reproduce`, { class: "name" })));
+        (a.findings.length > 0 || worse(a.verdict, a.tolerated)) && el("p", { class: "muted small" }, say("repeat"), space(), raw(`${at_}.reproduce`, { class: "name" })));
     })));
   });
   return section("attacks", "attacks_title", say("attacks_intro", { n: num("facts.attacks.all", "count"), kinds: el("span", { class: "n", "data-count": "attacks" }, plain(attacks.length)) }),
@@ -866,10 +884,8 @@ function testSection() {
         test.missed.length ? missedList(test.missed.map(missed)) : el("p", { class: "muted" }, say("missed_none")))]);
 }
 
-const FEW = 8;
-
 function missedList(items) {
-  const [few, rest] = [items.slice(0, FEW), items.slice(FEW)];
+  const [few, rest] = [items.slice(0, FEW + OVER), items.slice(FEW + OVER)];
   return [el("ul", { class: "missed" }, few), rest.length > 0 && fold("missed", say("more", { n: live(plain(rest.length)) }), el("ul", { class: "missed" }, rest))];
 }
 

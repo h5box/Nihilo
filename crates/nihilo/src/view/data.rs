@@ -22,8 +22,10 @@ pub struct Data<'a> {
     pub signals: Signals,
     pub heat: Option<Heat>,
     pub rails: Vec<Rail<'a>>,
-    pub edges: &'a [EdgeReport],
-    pub emissions: &'a [EmissionReport],
+    /// Those with the least reserve first.
+    pub edges: Vec<&'a EdgeReport>,
+    /// Those nearest to their limit first.
+    pub emissions: Vec<&'a EmissionReport>,
     pub attacks: Vec<Kind<'a>>,
     pub cost: Option<Cost<'a>>,
     pub test: Option<Test<'a>>,
@@ -627,6 +629,20 @@ pub fn missing(s: &Scene) -> Vec<&'static str> {
     all.into_iter().filter(|x| x.1).map(|x| x.0).collect()
 }
 
+/// Volts between a line and what its receivers could misread; nothing is left of
+/// one that is too slow.
+fn reserve(e: &EdgeReport) -> f64 {
+    let slow = e.limit_seconds.is_some_and(|l| e.rise_seconds.max(e.fall_seconds) > l);
+    if slow { f64::NEG_INFINITY } else { e.high_margin_volts.min(e.low_margin_volts) }
+}
+
+/// What has least left up to its limit comes first.
+fn least_first<T>(all: &[T], left: fn(&T) -> f64) -> Vec<&T> {
+    let mut out: Vec<&T> = all.iter().collect();
+    out.sort_by(|a, b| left(a).total_cmp(&left(b)));
+    out
+}
+
 /// Limits and promises that are not kept, as far as anybody knows.
 fn broken(f: &Facts, heat: Option<&Heat>) -> Vec<&'static str> {
     let over = |value: f64, limit: Option<f64>| limit.is_some_and(|l| value > l);
@@ -680,8 +696,8 @@ pub fn data<'a>(s: &Scene<'a>) -> Data<'a> {
         signals: signals(s),
         heat,
         rails: s.physics.iter().flat_map(|p| &p.rails).map(rail).collect(),
-        edges: s.physics.map_or(&[], |p| &p.edges),
-        emissions: s.physics.map_or(&[], |p| &p.emissions),
+        edges: s.physics.map(|p| least_first(&p.edges, reserve)).unwrap_or_default(),
+        emissions: s.physics.map(|p| least_first(&p.emissions, |e| e.limit_dbuv_per_m - e.dbuv_per_m)).unwrap_or_default(),
         attacks: s.attacks.map(attacks).unwrap_or_default(),
         cost: s.cost.map(|c| cost(d, c)),
         gaps: gaps(s, &missing, test.as_ref()),

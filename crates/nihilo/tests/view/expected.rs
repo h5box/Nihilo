@@ -156,7 +156,10 @@ pub fn tables(s: &Show) -> Value {
             json!([net(r.net), si(r.amps, "A"), si(r.worst_volts, "V"), d.pin_path(r.at), spare, ""])
         })
         .collect();
-    let edges: Vec<Value> = (physics.edges.iter())
+    // The least reserve first.
+    let mut edges: Vec<&EdgeReport> = physics.edges.iter().collect();
+    edges.sort_by(|a, b| a.low_margin_volts.min(a.high_margin_volts).total_cmp(&b.low_margin_volts.min(b.high_margin_volts)));
+    let edges: Vec<Value> = (edges.into_iter())
         .map(|e| {
             let allowed = limit(e.limit_seconds, &|v| si(v, "s"));
             json!([
@@ -170,11 +173,10 @@ pub fn tables(s: &Show) -> Value {
         })
         .collect();
     let level = |v: f64| format!("{} dBµV/m", decimal(v, 1, 0));
-    let emissions: Vec<Value> = physics
-        .emissions
-        .iter()
-        .map(|e| json!([net(e.net), si(e.hertz, "Hz"), level(e.dbuv_per_m), level(e.limit_dbuv_per_m), ""]))
-        .collect();
+    let mut emissions: Vec<&EmissionReport> = physics.emissions.iter().collect();
+    emissions.sort_by(|a, b| (b.dbuv_per_m - b.limit_dbuv_per_m).total_cmp(&(a.dbuv_per_m - a.limit_dbuv_per_m)));
+    let emissions: Vec<Value> =
+        emissions.into_iter().map(|e| json!([net(e.net), si(e.hertz, "Hz"), level(e.dbuv_per_m), level(e.limit_dbuv_per_m), ""])).collect();
     json!({
         "verdict": ["Ready to be ordered"],
         "tiles": tiles(s),
@@ -239,7 +241,7 @@ fn tiles(s: &Show) -> Value {
         "Supply current": [
             most(|n| n.supply.avg_amps),
             format!("limit {}", si(d.limits.supply_amps.unwrap(), "A")),
-            format!("on average where it needs most; peaks up to {}", most(|n| n.supply.peak_amps)),
+            format!("on average where it needs most; for moments up to {}", most(|n| n.supply.peak_amps)),
         ],
         "Hottest part": warm,
         "Promises kept": [share(good(&kept), kept.len()), format!("in {} simulated situations", s.runs.len())],

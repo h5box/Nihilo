@@ -8,7 +8,7 @@ use super::waves::{self, Edge, Eye, Levels, Packed, edges};
 use crate::picture;
 use nihilo_ir::*;
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Serialize)]
 pub struct Run<'a> {
@@ -489,14 +489,30 @@ fn levels(d: &Design, net: NetId) -> Option<Levels> {
     out.filter(|l| l.low < l.high)
 }
 
+/// Share of its voltage from which on a supply counts as there.
+const SUPPLIED: f64 = 0.9;
+
+/// The edges of a net, without those that only follow a supply as it comes or
+/// goes: nobody listens then.
+fn edges_at_work<'a>(d: &Design, n: &'a NodeReport, net: NetId, levels: Levels) -> Option<(&'a [(f64, f64)], Vec<Edge>)> {
+    let wave = |net| n.waves.iter().find(|w| w.net == net).map(|w| &w.points[..]);
+    let points = wave(net)?;
+    let mut seen = edges(points, levels);
+    let supplies: BTreeSet<NetId> = d.pins_on(net).filter_map(|(r, _)| d.supply_net(r)).collect();
+    for (volts, supply) in supplies.into_iter().filter_map(|s| d.nets[s].volts.zip(wave(s))) {
+        seen.retain(|e| waves::at(supply, e.at) >= SUPPLIED * volts);
+    }
+    Some((points, seen))
+}
+
 pub fn signals(s: &Scene) -> Signals {
     let d = s.design;
     let wires = wires(d);
-    let all = || s.runs.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.waves);
+    let nodes = || s.runs.iter().flat_map(|r| &r.nodes);
     let clock = |name: &str| {
         let scl = wires.iter().find(|w| w.role == Role::BusClock && w.name == name)?;
         let levels = levels(d, scl.net)?;
-        all().filter(|w| w.net == scl.net).filter_map(|w| waves::period(&w.points, levels)).reduce(f64::min)
+        nodes().flat_map(|n| &n.waves).filter(|w| w.net == scl.net).filter_map(|w| waves::period(&w.points, levels)).reduce(f64::min)
     };
     let eye = |w: &Wire| {
         let levels = levels(d, w.net)?;
@@ -507,7 +523,8 @@ pub fn signals(s: &Scene) -> Signals {
             Role::BusData => clock(w.name)?,
             _ => return None,
         };
-        waves::eye(w.net, all(), bit, levels)
+        let lines: Vec<_> = nodes().filter_map(|n| edges_at_work(d, n, w.net, levels)).collect();
+        waves::eye(w.net, &lines, bit, levels)
     };
     let eyes = wires.iter().filter_map(eye).collect();
     Signals { eyes, wires: wires.iter().map(|w| WireText { net: w.net, role: w.role, name: w.name.to_string() }).collect() }

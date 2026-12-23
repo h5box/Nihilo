@@ -117,6 +117,10 @@ function voltage(wave, t) {
 
 const LANE = 54;
 const GAP = 34;
+/** A line that moves by less volts says nothing, and is drawn small. */
+const SAYING = 0.5;
+/** What the height of a lane stands for. */
+const spanOf = (wave) => Math.max(wave.high - wave.low, SAYING);
 
 /** Several voltages below each other over the same time. */
 class Waves {
@@ -179,9 +183,11 @@ class Waves {
     c.stroke();
     c.setLineDash([]);
     waves.forEach(({ wave }, i) => this.lane(c, wave, i * (LANE + GAP) + GAP - 4, width, x));
+    // What is thinner than the line that is drawn is nothing.
+    const end = (wave, v) => tick(Math.abs(v) < spanOf(wave) / LANE / 2 ? 0 : v, "volts");
     put(this.labels, waves.map(({ wave, name }, i) =>
       el("div", { class: "lane", style: { top: `${i * (LANE + GAP)}px`, height: `${LANE + GAP}px` } }, name,
-        el("span", { class: "range" }, tick(wave.low, "volts"), " \u2026 ", tick(wave.high, "volts")))));
+        el("span", { class: "range" }, end(wave, wave.low), " \u2026 ", end(wave, wave.high)))));
     // Where the moments differ only in their last digits, they are counted from the first.
     const near = to / ticks.step > 2000;
     put(this.axis, ticks.at.map((t, i) => {
@@ -194,7 +200,7 @@ class Waves {
   lane(c, wave, top, width, x) {
     const { pieces, hull } = trace(wave);
     const [from, to] = this.view;
-    const span = wave.high - wave.low || 1;
+    const span = spanOf(wave);
     const y = (v) => top + LANE - 5 - ((v - wave.low) / span) * (LANE - 10);
     c.strokeStyle = ink("axis");
     c.lineWidth = 1;

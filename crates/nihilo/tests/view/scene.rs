@@ -564,9 +564,9 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         low_margin_volts: low,
     };
     let edges = [
+        signal("SERIAL_TX").map(|n| edge(n, 12e-9, 11e-9, None, 1.29, 0.79)),
         signal("BUS_SDA").map(|n| edge(n, 187e-9, 9.4e-9, Some(300e-9), 0.66, 0.51)),
         signal("BUS_SCL").map(|n| edge(n, 171e-9, 9.1e-9, Some(300e-9), 0.655, 0.52)),
-        signal("SERIAL_TX").map(|n| edge(n, 12e-9, 11e-9, None, 1.29, 0.79)),
     ];
     let emission = |n: NetId, hertz, level| EmissionReport {
         net: n,
@@ -577,7 +577,13 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
     let emissions = [
         signal("BUS_SCL").map(|n| emission(n, 48.4e6, 17.3)),
         signal("SERIAL_TX").map(|n| emission(n, 31.2e6, 21.9)),
+        signal("STATUS").map(|n| emission(n, 126e6, -27.4)),
         signal("TONE").map(|n| emission(n, 264e6, 28.4)),
+        signal("SERIAL_RX").map(|n| emission(n, 37.7e6, -13.9)),
+        signal("VSENSE").map(|n| emission(n, 229e6, 19.7)),
+        signal("BUS_SDA").map(|n| emission(n, 54.5e6, 26.9)),
+        signal("BUTTON").map(|n| emission(n, 126e6, -34.1)),
+        signal("VBUS").map(|n| emission(n, 30e6, -120.0)),
     ];
     PhysicsReport {
         thermal: Some(thermal),

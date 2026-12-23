@@ -258,7 +258,8 @@ fn failed() -> Show {
     }
     let physics = s.physics.as_mut().unwrap();
     physics.edges[0].high_margin_volts = -0.12;
-    physics.edges[0].rise_seconds = 412e-9;
+    // More than the bus allows.
+    physics.edges[1].rise_seconds = 412e-9;
     physics.emissions[0].dbuv_per_m = 58.1;
     physics.rails[0].worst_volts = 3.1;
     physics.thermal.as_mut().unwrap().parts.iter_mut().for_each(|p| p.junction_c += 90.0);
@@ -320,6 +321,31 @@ fn one_small_file() {
     for forbidden in ["src=\"http", "url(", "@import", "fetch(", "XMLHttpRequest", "WebSocket", "sendBeacon", "eval(", "innerHTML"] {
         assert!(!rest.contains(forbidden), "{forbidden}");
     }
+}
+
+/// Lines rise with their supply. That is no message, and not in the eye.
+#[test]
+fn eyes_wait_for_the_supply() {
+    let mut s = Show::whole(sentinel());
+    s.runs.truncate(1);
+    let net = |s: &Show, name: &str| s.design.net_by_name(name).unwrap();
+    let seen = |s: &Show| -> Vec<(u64, u64)> {
+        let eyes = data(&page(&s.scene()))["signals"]["eyes"].clone();
+        eyes.as_array().unwrap().iter().map(|e| (e["net"].as_u64().unwrap(), e["edges"].as_u64().unwrap())).collect()
+    };
+    let before = seen(&s);
+    let clock = net(&s, "BUS_SCL");
+    let supply = net(&s, "V3V3");
+    let wave = |s: &mut Show, net: NetId, change: &dyn Fn(&mut Vec<(f64, f64)>)| {
+        s.runs[0].nodes[0].waves.iter_mut().filter(|w| w.net == net).for_each(|w| change(&mut w.points));
+    };
+    wave(&mut s, clock, &|p| drop(p.splice(..1, [(0.0, 0.0), (0.0006, 0.3), (0.0022, 3.1), (0.0028, 3.3)])));
+    assert!(before.iter().any(|e| e.0 == clock as u64 && e.1 > 1000), "{before:?}");
+    assert_eq!(seen(&s), before);
+    // With the supply there from the beginning somebody has pulled the line up.
+    wave(&mut s, supply, &|p| p.iter_mut().take_while(|x| x.0 < 0.01).for_each(|x| x.1 = 3.3));
+    let one_more: Vec<(u64, u64)> = before.iter().map(|e| (e.0, e.1 + u64::from(e.0 == clock as u64))).collect();
+    assert_eq!(seen(&s), one_more);
 }
 
 /// Of two texts with the same name one would never be seen.

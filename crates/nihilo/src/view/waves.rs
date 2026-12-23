@@ -153,6 +153,11 @@ fn hull(points: &[Point], end: f64, level: impl Fn(f64) -> i64) -> Hull {
     Hull { step, ranges: out.text() }
 }
 
+/// The voltage at `t`.
+pub fn at(points: &[Point], t: f64) -> f64 {
+    value(points, points.partition_point(|p| p.0 <= t).saturating_sub(1), t)
+}
+
 /// The voltage at `t`, which lies behind point `i` and not behind the next.
 pub fn value(points: &[Point], i: usize, t: f64) -> f64 {
     let a = points[i];
@@ -241,17 +246,17 @@ pub struct Eye {
     pub levels: Levels,
 }
 
-pub fn eye<'a>(net: NetId, waves: impl Iterator<Item = &'a Wave> + Clone, bit: f64, levels: Levels) -> Option<Eye> {
-    let all: Vec<(&[Point], Vec<Edge>)> = waves.filter(|w| w.net == net).map(|w| (&w.points[..], edges(&w.points, levels))).collect();
-    let total: usize = all.iter().map(|(_, e)| e.len()).sum();
+/// `lines` are the recordings of the net, each with the edges to show.
+pub fn eye(net: NetId, lines: &[(&[Point], Vec<Edge>)], bit: f64, levels: Levels) -> Option<Eye> {
+    let total: usize = lines.iter().map(|(_, e)| e.len()).sum();
     if total == 0 {
         return None;
     }
-    let (low, high) = all.iter().map(|(p, _)| range(p)).fold((f64::INFINITY, f64::NEG_INFINITY), |a, b| (a.0.min(b.0), a.1.max(b.1)));
+    let (low, high) = lines.iter().map(|(p, _)| range(p)).fold((f64::INFINITY, f64::NEG_INFINITY), |a, b| (a.0.min(b.0), a.1.max(b.1)));
     let border = ((high - low) * 0.05).max(1e-3);
     let (from, to) = (low - border, high + border);
     let mut cells = Cells::new(from, to);
-    for (points, edges) in &all {
+    for (points, edges) in lines {
         for e in edges {
             cells.trace(points, e, bit);
         }
@@ -438,11 +443,11 @@ mod tests {
 
     #[test]
     fn an_open_eye() {
-        let w = Wave { net: 3, points: line(&[0x55; 40], 115_200.0, 0.001) };
-        let e = eye(3, std::iter::once(&w), 1.0 / 115_200.0, LOGIC).unwrap();
+        let points = line(&[0x55; 40], 115_200.0, 0.001);
+        let e = eye(3, &[(&points, edges(&points, LOGIC))], 1.0 / 115_200.0, LOGIC).unwrap();
         assert_eq!(e.edges, 400);
-        assert!(eye(4, std::iter::once(&w), 1e-5, LOGIC).is_none());
-        assert_eq!(period(&w.points, LOGIC).map(|t| (t * 1e8).round()), Some(1736.0));
+        assert!(eye(3, &[(&points, Vec::new())], 1e-5, LOGIC).is_none());
+        assert_eq!(period(&points, LOGIC).map(|t| (t * 1e8).round()), Some(1736.0));
     }
 
     /// The same as `Cells`, one column of one edge after the other.

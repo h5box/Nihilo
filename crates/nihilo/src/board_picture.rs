@@ -40,9 +40,10 @@ impl Canvas {
     fn fill(&mut self, view: &View, area: &[Polygon], colour: Rgb, opacity: f32) {
         let Some(b) = bounds(area) else { return };
         let (p, q) = (view.at(b.min), view.at(b.max));
-        let (low, high) = (p.1.min(q.1), p.1.max(q.1));
-        let rows = (low.floor().max(0.0) as usize)..(high.ceil().max(0.0) as usize).min(self.height);
-        if rows.is_empty() {
+        // Every pixel that is touched between two places.
+        let touched = |a: f64, b: f64, all: usize| (a.min(b).floor().max(0.0) as usize)..(a.max(b).ceil().max(0.0) as usize).min(all);
+        let (rows, columns) = (touched(p.1, q.1, self.height), touched(p.0, q.0, self.width));
+        if rows.is_empty() || columns.is_empty() {
             return;
         }
         // Where the outline crosses the middle of each line of samples.
@@ -57,20 +58,21 @@ impl Canvas {
                 crossing.push(a.0 + (b.0 - a.0) * (place(line) - a.1) / (b.1 - a.1));
             }
         }
-        let mut cover = vec![0.0f32; self.width];
+        let (left, right) = (columns.start as f64, columns.end as f64);
+        let mut cover = vec![0.0f32; columns.len()];
         for (i, y) in rows.enumerate() {
             cover.fill(0.0);
             for crossing in &mut crossings[i * FINE..(i + 1) * FINE] {
                 crossing.sort_by(f64::total_cmp);
                 for pair in crossing.chunks_exact(2) {
-                    let (from, to) = (pair[0].clamp(0.0, self.width as f64), pair[1].clamp(0.0, self.width as f64));
-                    for (x, c) in cover.iter_mut().enumerate().take(to.ceil() as usize).skip(from as usize) {
+                    let (from, to) = (pair[0].clamp(left, right), pair[1].clamp(left, right));
+                    for x in (from as usize)..(to.ceil() as usize) {
                         let part = (to.min(x as f64 + 1.0) - from.max(x as f64)).max(0.0);
-                        *c += part as f32 / FINE as f32;
+                        cover[x - columns.start] += part as f32 / FINE as f32;
                     }
                 }
             }
-            for (pixel, c) in self.pixels[y * self.width..].iter_mut().zip(&cover) {
+            for (pixel, c) in self.pixels[y * self.width..][columns.clone()].iter_mut().zip(&cover) {
                 let c = (c * opacity).min(1.0);
                 for (value, new) in pixel.iter_mut().zip(colour) {
                     *value += (new - *value) * c;

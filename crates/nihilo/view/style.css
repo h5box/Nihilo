@@ -263,7 +263,8 @@ details[open] > summary > .kind::before { transform: rotate(45deg); }
 /* Cost and test */
 .big { font-size: 30px; font-weight: 600; letter-spacing: -.01em; }
 .bars { display: grid; gap: 14px; margin: 18px 0; }
-.bars li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 76px 52px; gap: 0 14px; align-items: center; }
+.bars li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 76px 68px; gap: 0 14px; align-items: center; }
+.bars .label::first-letter, .missed li::first-letter { text-transform: uppercase; }
 .card > .bars:first-child { margin-top: 2px; }
 .bars.found li { grid-template-columns: 270px minmax(0, 1fr) 90px; }
 .bar-track { display: block; height: 14px; }
@@ -315,7 +316,7 @@ details[open] > summary > .kind::before { transform: rotate(45deg); }
   .time { flex-wrap: wrap; gap: 8px 14px; }
   .track { flex-basis: calc(100% - 60px); }
   .clock { width: 100%; }
-  .bars li { grid-template-columns: minmax(0, 1fr) auto 48px; gap: 4px 10px; }
+  .bars li { grid-template-columns: minmax(0, 1fr) auto 66px; gap: 4px 10px; }
   .bars .bar-track { grid-column: 1 / -1; grid-row: 2; }
   .bars .basis { grid-column: 1 / -1; }
   .bars.found li { grid-template-columns: minmax(0, 1fr) auto; }
