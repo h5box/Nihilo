@@ -1,0 +1,19 @@
+package "1.0.0"
+brief "A model with every mistake a model can have"
+
+part Rogue {
+    class harness
+    brief "Behaves until its mood changes"
+    pin 1 X input vih 2V vil 0.8V
+    pin 2 GND ground
+    stimulus mood 0 0..30 "which mistake it makes"
+    behavior "rogue.c" { symbol rogue }
+}
+
+part Dreamer {
+    class harness
+    brief "Wants to be woken, but nobody is there"
+    pin 1 X input vih 2V vil 0.8V
+    pin 2 GND ground
+    behavior "dreamer.c" { symbol dreamer }
+}

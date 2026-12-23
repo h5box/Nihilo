@@ -1,0 +1,449 @@
+/* story.c - what comes from outside: stimuli, the steps of a scenario, letters
+ * for terminals; and what is expected of the device. */
+#include "core.h"
+
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* A display is looked at so often while `lit .. by` waits. */
+#define LOOK (10 * NH_MS)
+
+/* ------------------------------------------------------------- stimuli */
+
+double nh_ramp_at(const nh_ramp *r, nh_time t) {
+    if (t >= r->end) {
+        return r->to;
+    }
+    return r->from + (r->to - r->from) * ((double)(t - r->start) / (double)(r->end - r->start));
+}
+
+/* What the stimulus is or would be without a pulse on top. */
+static const nh_ramp *base_of(nh_device *d, int knob) {
+    const nh_knob *k = nh_knob_at(d, knob);
+    return k->follows ? &d->ambient : &k->base;
+}
+
+double nh_knob_now(nh_device *d, int knob) {
+    const nh_knob *k = nh_knob_at(d, knob);
+    return k->pulse_end != NH_NEVER ? k->pulse : nh_ramp_at(base_of(d, knob), nh_time_of(d));
+}
+
+/* The model hears of a moving value every millisecond and at its end. */
+static nh_time next_tick(const nh_device *d, const nh_ramp *r) {
+    if (r->end <= d->now) {
+        return NH_NEVER;
+    }
+    nh_time tick = r->start + ((d->now - r->start) / NH_MS + 1) * NH_MS;
+    return tick < r->end ? tick : r->end;
+}
+
+/* Circuit elements and model learn where a stimulus is and where it goes. */
+static void show(nh_device *d, int knob) {
+    const nh_knob_info *info = &nh_knobs[knob];
+    nh_knob *k = nh_knob_at(d, knob);
+    nh_circuit *c = nh_circuit_at(d);
+    const nh_ramp *base = base_of(d, knob);
+    bool moves = k->pulse_end == NH_NEVER && base->end > d->now;
+    double value = nh_knob_now(d, knob);
+    for (int i = info->first_bind; i < info->first_bind + info->binds; i++) {
+        nh_circuit_param(c, d->now, nh_binds[i], value, d->now, false);
+        if (moves) {
+            nh_circuit_param(c, d->now, nh_binds[i], base->to, base->end, false);
+        }
+    }
+    if (info->binds) {
+        nh_disturbed(d);
+    }
+    k->tick = moves ? next_tick(d, base) : NH_NEVER;
+    nh_turn(d, knob, value);
+}
+
+static void set_ramp(nh_ramp *r, double from, double to, nh_time start, nh_time length) {
+    r->from = from;
+    r->to = to;
+    r->start = start;
+    r->end = start + length;
+}
+
+static void set(nh_device *d, int knob, double value, nh_time over) {
+    nh_knob *k = nh_knob_at(d, knob);
+    double from = nh_ramp_at(base_of(d, knob), d->now);
+    k->follows = false;
+    set_ramp(&k->base, from, value, d->now, over);
+    if (k->pulse_end == NH_NEVER) {
+        show(d, knob);
+    }
+}
+
+static void pulse(nh_device *d, int knob, double value, nh_time hold) {
+    nh_knob *k = nh_knob_at(d, knob);
+    k->pulse = value;
+    k->pulse_end = d->now + hold;
+    show(d, knob);
+}
+
+static void warm(nh_device *d, double celsius, nh_time over) {
+    set_ramp(&d->ambient, nh_ramp_at(&d->ambient, d->now), celsius, d->now, over);
+    nh_circuit_ambient(nh_circuit_at(d), d->now, celsius, d->ambient.end);
+    nh_disturbed(d);
+    for (int i = 0; i < nh_board.knobs; i++) {
+        const nh_knob *k = nh_knob_at(d, i);
+        if (k->follows && k->pulse_end == NH_NEVER) {
+            show(d, i);
+        }
+    }
+}
+
+/* --------------------------------------------------------------- the story */
+
+void nh_do(nh_device *d, const nh_step *s, const uint8_t *text) {
+    switch ((nh_act)s->act) {
+    case NH_SET:
+        set(d, s->index, s->value, s->span);
+        break;
+    case NH_PULSE:
+        pulse(d, s->index, s->value, s->span);
+        break;
+    case NH_AMBIENT:
+        warm(d, s->value, s->span);
+        break;
+    case NH_SEND:
+        nh_type(d, s->index, text, s->length);
+        break;
+    case NH_PARAM:
+        nh_circuit_param(nh_circuit_at(d), d->now, s->index, s->value, d->now, false);
+        nh_disturbed(d);
+        break;
+    }
+    nh_story_next(d);
+}
+
+/* False when there are no more steps. */
+static bool next_step(const nh_device *d, nh_step *s) {
+    const nh_tape *steps = nh_tape_at(d, NH_STEPS);
+    size_t place = d->steps_done * sizeof *s;
+    if (place >= steps->length) {
+        return false;
+    }
+    memcpy(s, steps->bytes + place, sizeof *s);
+    return true;
+}
+
+static bool letter_at(const nh_device *d, size_t place, nh_letter *l) {
+    const nh_tape *link = nh_tape_at(d, NH_LINK);
+    if (place >= link->length) {
+        return false;
+    }
+    memcpy(l, link->bytes + place, sizeof *l);
+    return true;
+}
+
+static nh_time sooner(nh_time a, nh_time b) {
+    return a < b ? a : b;
+}
+
+void nh_story_next(nh_device *d) {
+    nh_time t = NH_NEVER;
+    nh_step s;
+    nh_letter l;
+    for (int i = 0; i < nh_board.knobs; i++) {
+        const nh_knob *k = nh_knob_at(d, i);
+        t = sooner(t, sooner(k->pulse_end, k->tick));
+    }
+    t = next_step(d, &s) ? sooner(t, s.at) : t;
+    t = letter_at(d, 0, &l) ? sooner(t, l.at) : t;
+    d->due[NH_STORY] = t;
+}
+
+/* A pulse ends or a value has moved on; false when no stimulus has to do with
+ * the present moment. */
+static bool turn_due(nh_device *d) {
+    for (int i = 0; i < nh_board.knobs; i++) {
+        nh_knob *k = nh_knob_at(d, i);
+        if (k->pulse_end == d->now) {
+            k->pulse_end = NH_NEVER;
+            show(d, i);
+            return true;
+        }
+        if (k->tick == d->now) {
+            k->tick = next_tick(d, base_of(d, i));
+            nh_turn(d, i, nh_knob_now(d, i));
+            return true;
+        }
+    }
+    return false;
+}
+
+static void deliver_letters(nh_device *d) {
+    size_t read = 0;
+    for (nh_letter l; letter_at(d, read, &l) && l.at == d->now; read += sizeof l) {
+        uint8_t byte = (uint8_t)l.byte;
+        nh_type(d, l.part, &byte, 1);
+    }
+    nh_cut(nh_tape_at(d, NH_LINK), 0, read);
+    nh_story_next(d);
+}
+
+void nh_story_due(nh_device *d) {
+    nh_step s;
+    if (turn_due(d)) {
+        nh_story_next(d);
+    } else if (next_step(d, &s) && s.at == d->now) {
+        d->steps_done++;
+        nh_saw_it(d, NH_STORY, NH_SAW_STEP, 0, (int)d->steps_done - 1);
+        nh_do(d, &s, nh_tape_at(d, NH_TEXTS)->bytes + s.text);
+    } else {
+        deliver_letters(d);
+    }
+}
+
+/* ------------------------------------------------------------ expectations */
+
+static nh_check *check_at(const nh_device *d, size_t i) {
+    return (nh_check *)(void *)nh_tape_at(d, NH_CHECKS)->bytes + i;
+}
+
+static size_t check_count(const nh_device *d) {
+    return nh_tape_at(d, NH_CHECKS)->length / sizeof(nh_check);
+}
+
+static bool is_text(const nh_check *k) {
+    return k->kind == NH_RECEIVED || k->kind == NH_NEVER_RECEIVED;
+}
+
+void nh_check_next(nh_device *d) {
+    d->due[NH_CLOSE] = NH_NEVER;
+    d->due[NH_OPEN] = d->next_look;
+    for (size_t i = 0; i < check_count(d); i++) {
+        const nh_check *k = check_at(d, i);
+        if (k->state == NH_WAITING && !is_text(k)) {
+            d->due[NH_OPEN] = sooner(d->due[NH_OPEN], k->from);
+        }
+        if (k->state == NH_WATCHING) {
+            d->due[NH_CLOSE] = sooner(d->due[NH_CLOSE], k->to);
+        }
+    }
+}
+
+static void decide(nh_device *d, nh_check *k) {
+    k->state = NH_DECIDED;
+    k->at = nh_time_of(d);
+}
+
+/* Running totals of the circuit; low and high hold them as they were when
+ * counting began. */
+static void totals(nh_device *d, const nh_check *k, double *first, double *second) {
+    const nh_circuit *c = nh_circuit_at(d);
+    *second = 0;
+    if (k->kind == NH_AMPS) {
+        *first = nh_circuit_coulombs(c, d->now, k->index);
+    } else {
+        nh_circuit_count(c, k->index, first, second);
+    }
+}
+
+static void add_totals(nh_device *d, nh_check *k) {
+    double first, second;
+    totals(d, k, &first, &second);
+    k->a += first - k->low;
+    k->b += second - k->high;
+}
+
+static int free_window(const nh_device *d) {
+    bool taken[NH_WINDOWS] = {false};
+    int slot = 0;
+    for (size_t i = 0; i < check_count(d); i++) {
+        const nh_check *k = check_at(d, i);
+        if (k->kind == NH_VOLTS && k->state == NH_WATCHING) {
+            taken[k->slot] = true;
+        }
+    }
+    while (slot < NH_WINDOWS && taken[slot]) {
+        slot++;
+    }
+    if (slot == NH_WINDOWS) {
+        nh_die("more than %d windows of voltages at a time", NH_WINDOWS);
+    }
+    return slot;
+}
+
+static void look_at_pixels(nh_device *d, nh_check *k) {
+    nh_frame f;
+    int lit = nh_picture(d, k->index, &f) ? nh_lit(&f) : 0;
+    k->held = lit >= k->low && lit <= k->high;
+    k->a = k->held ? lit : fmin(k->a, lit);
+    k->b = k->held ? lit : fmax(k->b, lit);
+}
+
+static void open_check(nh_device *d, nh_check *k) {
+    if (k->kind == NH_LIT) {
+        look_at_pixels(d, k);
+        if (k->held || k->from >= k->to) {
+            decide(d, k);
+        } else {
+            k->from = sooner(k->from + LOOK, k->to);
+        }
+        return;
+    }
+    k->state = NH_WATCHING;
+    if (k->kind == NH_VOLTS) {
+        k->slot = free_window(d);
+        nh_circuit_open(nh_circuit_at(d), d->now, k->slot, k->index);
+    } else {
+        totals(d, k, &k->low, &k->high);
+    }
+}
+
+void nh_check_open(nh_device *d) {
+    for (size_t i = 0; i < check_count(d); i++) {
+        nh_check *k = check_at(d, i);
+        if (k->state == NH_WAITING && !is_text(k) && k->from == d->now) {
+            nh_saw_it(d, NH_OPEN, NH_SAW_OPEN, 0, k->source);
+            open_check(d, k);
+            nh_check_next(d);
+            return;
+        }
+    }
+    nh_saw_it(d, NH_OPEN, NH_SAW_LOOK, 0, 0);
+    for (int part = 0; part < nh_board.parts; part++) {
+        if (nh_parts[part].model && nh_parts[part].model->frame) {
+            nh_shoot(d, part);
+        }
+    }
+    d->next_look = d->end - d->now >= d->look_every ? d->now + d->look_every : NH_NEVER;
+    nh_check_next(d);
+}
+
+static void close_check(nh_device *d, nh_check *k) {
+    if (k->kind == NH_VOLTS) {
+        nh_circuit_close(nh_circuit_at(d), d->now, k->slot, &k->a, &k->b);
+    } else {
+        add_totals(d, k);
+    }
+    decide(d, k);
+}
+
+void nh_check_close(nh_device *d) {
+    for (size_t i = 0; i < check_count(d); i++) {
+        nh_check *k = check_at(d, i);
+        if (k->state == NH_WATCHING && k->to == d->now) {
+            nh_saw_it(d, NH_CLOSE, NH_SAW_CLOSE, 0, k->source);
+            close_check(d, k);
+            break;
+        }
+    }
+    nh_check_next(d);
+}
+
+void nh_check_text(nh_device *d, int part) {
+    const nh_tape *said = nh_console_at(d, part), *texts = nh_tape_at(d, NH_TEXTS);
+    for (size_t i = 0; i < check_count(d); i++) {
+        nh_check *k = check_at(d, i);
+        if (!is_text(k) || k->index != part || k->state == NH_DECIDED || said->length < k->length) {
+            continue;
+        }
+        if (!memcmp(said->bytes + said->length - k->length, texts->bytes + k->text, k->length)) {
+            decide(d, k);
+        }
+    }
+}
+
+/* Totals of open windows go on when the circuit forgets its own. */
+static void save_totals(nh_device *d) {
+    for (size_t i = 0; i < check_count(d); i++) {
+        nh_check *k = check_at(d, i);
+        if (k->state == NH_WATCHING && k->kind != NH_VOLTS) {
+            add_totals(d, k);
+        }
+    }
+}
+
+static void resume_totals(nh_device *d) {
+    for (size_t i = 0; i < check_count(d); i++) {
+        nh_check *k = check_at(d, i);
+        if (k->state == NH_WATCHING && k->kind != NH_VOLTS) {
+            totals(d, k, &k->low, &k->high);
+        }
+    }
+}
+
+nh_check nh_check_so_far(nh_device *d, size_t index) {
+    nh_check k = *check_at(d, index);
+    if (k.state == NH_WATCHING && k.kind == NH_VOLTS) {
+        /* Closing a window changes the circuit, so that happens to a copy. */
+        size_t size = (nh_circuit_size() + 63) & ~(size_t)63;
+        nh_circuit *copy = aligned_alloc(64, size);
+        if (!copy) {
+            nh_die("out of memory");
+        }
+        memcpy(copy, nh_circuit_at(d), nh_circuit_size());
+        nh_circuit_close(copy, d->now, k.slot, &k.a, &k.b);
+        free(copy);
+    } else if (k.state == NH_WATCHING) {
+        add_totals(d, &k);
+    } else if (k.kind == NH_LIT && k.a > k.b) {
+        look_at_pixels(d, &k);
+    }
+    return k;
+}
+
+/* ------------------------------------------------------------------- begin */
+
+void nh_forget(nh_device *d) {
+    nh_circuit *c = nh_circuit_at(d);
+    save_totals(d);
+    nh_circuit_reset_stats(c, d->now);
+    resume_totals(d);
+    nh_core_reset_stats(d);
+    d->counted_from = d->now;
+}
+
+static void trace(nh_device *d, bool on) {
+    const nh_tape *traced = nh_tape_at(d, NH_TRACED);
+    nh_circuit *c = nh_circuit_at(d);
+    for (size_t i = 0; i < traced->length; i += sizeof(int32_t)) {
+        int32_t net;
+        memcpy(&net, traced->bytes + i, sizeof net);
+        nh_curve_at(d, net)->length = 0;
+        nh_circuit_trace(c, d->now, net, on);
+        if (on) {
+            nh_trace(c, net, d->now, nh_circuit_volts(c, d->now, net));
+        }
+    }
+}
+
+/* Leaves nothing of an earlier scenario but the state of the device. */
+void nh_clear_story(nh_device *d) {
+    double min, max;
+    for (size_t i = 0; i < check_count(d); i++) {
+        const nh_check *k = check_at(d, i);
+        if (k->state == NH_WATCHING && k->kind == NH_VOLTS) {
+            nh_circuit_close(nh_circuit_at(d), d->now, k->slot, &min, &max);
+        }
+    }
+    trace(d, false);
+    static const int cleared[] = {NH_LOG, NH_TOLD, NH_PICTURES, NH_STEPS, NH_TEXTS, NH_CHECKS, NH_TRACED, NH_SEEN};
+    for (size_t i = 0; i < sizeof cleared / sizeof *cleared; i++) {
+        nh_tape_at(d, cleared[i])->length = 0;
+    }
+    for (int part = 0; part < nh_board.parts; part++) {
+        nh_console_at(d, part)->length = 0;
+        nh_part_at(d, part)->picture = 0;
+        nh_part_at(d, part)->missed = false;
+    }
+    d->steps_done = d->lines = d->lines_lost = d->last_line = 0;
+    d->origin = d->acted = d->now;
+}
+
+/* Steps, expectations and nets to trace are on their tapes. */
+void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every) {
+    nh_forget(d);
+    trace(d, true);
+    d->end = d->now + length;
+    d->look_every = look_every;
+    d->next_look = look_every ? d->now : NH_NEVER;
+    warm(d, ambient, 0);
+    nh_check_next(d);
+    nh_story_next(d);
+}

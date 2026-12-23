@@ -1,0 +1,24 @@
+package "1.0.0"
+brief "Writes down everything that happens to it"
+
+part Witness {
+    class logic
+    brief "Notes every callback with its time; its output changes whenever it wakes up"
+    param period time 1ms
+    param quiet number 0
+    pin 1 VDD power-in operating 1.8V..5.5V
+    pin 2 VSS ground
+    pin 3 X input supply VDD vih 0.7 vil 0.3
+    pin 4 Y input supply VDD vih 0.7 vil 0.3
+    pin 5 OUT output supply VDD vih 0.7 vil 0.3
+    pin 6 NC no-connect
+    stimulus knob 0 -10..10 "whatever"
+    stimulus temperature 25C -40C..125C "of the air"
+    behavior "witness.c" { symbol witness; supply VDD on 1.5V off 1.4V }
+    source {
+        maker "None"; mpn "WITNESS"; by-hand
+        price 1USD; as-of "2026-12-23"; datasheet "https://example.com/witness.pdf"
+    }
+    footprint "WITNESS" { dual 6 pitch 1mm span 4mm pad 1mm x 0.6mm }
+    body 3mm x 3mm x 1mm
+}
