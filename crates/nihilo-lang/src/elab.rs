@@ -1113,7 +1113,7 @@ impl<'p> Elab<'p> {
                     // The highest level that reaches this function from outside.
                     let volts = (0..f.roles.len())
                         .filter(|&k| infer::reads(r.interface, &f.roles[k]) || r.interface == Interface::Adc)
-                        .filter_map(|k| Some(infer::driver_volts(self, &g, &resolved, g.of[r.first_terminal + k]?)?.0))
+                        .filter_map(|k| Some(infer::level(self, &g, &resolved, g.of[r.first_terminal + k]?)?.0))
                         .fold(0.0, f64::max);
                     let weak = |p: &usize| infer::survives(self, &g, part, *p) < volts;
                     Request {
