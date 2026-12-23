@@ -65,6 +65,7 @@ fn tested(name: &str) -> Tested {
     println!("{name}: plan {planned:.1} s, coverage {tried:.1} s, {:.1} faults per second", t.coverage.faults.len() as f64 / tried);
     println!("    processor time {:.1} s and {:.1} s", busy_with_plan - busy, processor_seconds() - busy_with_plan);
     t.show();
+    t.contacts();
     t.inrush();
     if let Some(file) = kept {
         std::fs::write(file, serde_json::to_vec(&(&t.plan, &t.coverage)).unwrap()).unwrap();
@@ -108,6 +109,32 @@ impl Tested {
         }
         for ((fault, step), why) in c.faults.iter().zip(&c.reasons) {
             println!("    {:42} {:>3} {why}", self.fault(*fault), step.map_or("-".into(), |s| s.to_string()));
+        }
+    }
+
+    /// Every net that a step touches has a contact, no contact is idle, and all of them
+    /// fit into one jig.
+    fn contacts(&self) {
+        let serial = self.plan.serial.as_ref();
+        let touched = |s: &TestStep| match s.action {
+            TestAction::MeasureOhms { from, to, .. } => vec![from, to],
+            TestAction::MeasureFarads { net, .. } | TestAction::Power { net, .. } => vec![net],
+            TestAction::MeasureVolts { net, .. } | TestAction::Flash { net, .. } => vec![net],
+            TestAction::Send { .. } => vec![serial.expect("somebody listens").rx],
+            TestAction::Expect { .. } => vec![serial.expect("somebody speaks").tx],
+            TestAction::MeasureSupplyAmps { .. } | TestAction::Operator { .. } => vec![],
+        };
+        let mut used: Vec<NetId> = self.plan.steps.iter().flat_map(touched).chain([self.d.ground]).collect();
+        used.sort();
+        used.dedup();
+        let mut there: Vec<NetId> = self.plan.probes.iter().map(|p| p.net).collect();
+        there.sort();
+        assert_eq!(there, used, "nets with a contact, and nets that need one");
+        for (i, a) in self.plan.probes.iter().enumerate() {
+            for b in self.plan.probes[i + 1..].iter().filter(|b| b.from_below == a.from_below) {
+                let gap = (a.at_mm.0 - b.at_mm.0).hypot(a.at_mm.1 - b.at_mm.1);
+                assert!(gap >= 2.4, "{} and {} are {gap:.2} mm apart", a.name, b.name);
+            }
         }
     }
 
