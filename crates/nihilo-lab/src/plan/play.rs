@@ -377,6 +377,8 @@ fn sign(d: &Design, part: PartId, moments: &[f64]) -> Option<Sign> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::bench::Stand;
+    use super::super::draft::{Wires, candidates};
     use super::*;
     use nihilo_lang::{Project, compile};
 
@@ -410,5 +412,30 @@ mod tests {
         assert_eq!(seen(every(5.0, 0.03)), None);
         // It takes a while to come on.
         assert_eq!(seen(|t| if t > 1.5 { 5e-3 } else { 0.0 }), Some(Sign::Lit));
+    }
+
+    /// The button switches the light on and off again. Every question is about what is
+    /// not as it was before the act, whatever it was like at the start.
+    #[test]
+    fn questions_follow_the_state() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/plan/blink");
+        let mut p = Project::load(&dir).unwrap();
+        let once = std::fs::read_to_string(dir.join("hw/main.nhl")).unwrap();
+        let twice = once.replace("    expect volts light 2.5V.. from 900ms\n", "    at 1s press sw for 100ms\n");
+        assert_ne!(once, twice);
+        p.overlay.insert(p.manifest.device.hardware.clone(), twice);
+        let d = compile(&p).design.unwrap();
+        let f = nihilo_native::build_firmware(&p, &d).unwrap();
+        let good = Stand::new(&p, &d, None, f.as_ref()).unwrap();
+        let program = d.parts[d.mcu().unwrap()].pins[d.def(d.mcu().unwrap()).pin("PD1").unwrap()];
+        let feeds = vec![(d.net_by_name("VBUS").unwrap(), 5.0)];
+        let wires = Wires { nets: Vec::new(), feeds, limit: 1.0, serial: None, program };
+        let all = candidates(&d, &good, &wires, f.as_ref(), None, &mut Vec::new()).unwrap();
+        let asked = all.iter().filter(|c| !c.acts.is_empty()).map(|c| match &c.step.action {
+            TestAction::Operator { prompt, .. } => prompt.as_str(),
+            other => panic!("{other:?}"),
+        });
+        let press = "Press button SW1 once, briefly. Is green light D1";
+        assert_eq!(asked.collect::<Vec<_>>(), [format!("{press} lit?"), format!("{press} dark?")]);
     }
 }
