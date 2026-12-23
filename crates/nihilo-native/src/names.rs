@@ -43,6 +43,7 @@ mod tests {
         let env = model_header(&d, d.part_by_path("env").unwrap());
         assert!(env.contains("#define PORT_I2C 0\n") && env.contains("#define PIN_SDA"), "{env}");
         assert_eq!(macro_name("led-1.a"), "LED_1_A");
+        assert_eq!(macro_name("按钮-1.größe"), "按钮_1_GRÖSSE");
     }
 
     #[test]

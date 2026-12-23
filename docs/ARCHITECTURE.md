@@ -164,12 +164,12 @@ implements it. `board.h` is generated from the `Design`:
 ```
 
 Rules: names are upper case with everything that is not a letter or digit turned
-into `_`; two sources of the same macro are an error (E041). `HAL_PIN` serves both
-`in` and `out`. Pins come in the order of the roles: `sda, scl`, `tx, rx`. The last
-argument of `HAL_PWM` is the `complementary` attribute of the pin map, that of
-`HAL_ADC` its `channel`. Resistances are in ohms, those that are not whole numbers
-in milliohms (`_MILLIOHMS` instead of `_OHMS`), capacitances in picofarads
-(`_PICOFARADS`), rounded.
+into `_`; letters of all scripts stay, `mcu.in(按钮)` gives `BOARD_按钮`. Two sources of
+the same macro are an error (E041). `HAL_PIN` serves both `in` and `out`. Pins come in
+the order of the roles: `sda, scl`, `tx, rx`. The last argument of `HAL_PWM` is the
+`complementary` attribute of the pin map, that of `HAL_ADC` its `channel`. Resistances
+are in ohms, those that are not whole numbers in milliohms (`_MILLIOHMS` instead of
+`_OHMS`), capacitances in picofarads (`_PICOFARADS`), rounded.
 
 Start-up code sets `sp` without passing through other addresses of the RAM, with `lui`
 and `addi` for example: whoever watches the stack takes every value of `sp` seriously.

@@ -15,9 +15,11 @@ pub struct Define {
     pub origin: Option<Span>,
 }
 
-/// Upper case, everything C does not allow in a name turned into `_`.
+/// Upper case, everything that is no letter or digit turned into `_`. C takes the letters
+/// of all scripts.
 pub fn macro_name(s: &str) -> String {
-    s.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_uppercase() } else { '_' }).collect()
+    let one = |c: char| if c.is_alphabetic() || c.is_ascii_digit() { c.to_uppercase().collect() } else { "_".to_string() };
+    s.chars().map(one).collect()
 }
 
 impl Design {

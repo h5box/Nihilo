@@ -211,6 +211,24 @@ fn a_run_that_breaks_down_hides_no_other() {
 
 /// `nihilo check --json > answer.json` on a full disk.
 #[cfg(target_os = "linux")]
+/// Who thinks in Chinese names things in Chinese, in the hardware and in the firmware.
+#[test]
+fn names_of_all_scripts() {
+    let dir = Dir::new("names");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let rename = |file: &str, pairs: &[(&str, &str)]| {
+        let path = dir.0.join(file);
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(pairs.iter().all(|(old, _)| text.contains(old)), "{text}");
+        std::fs::write(&path, pairs.iter().fold(text, |t, (old, new)| t.replace(old, new))).unwrap();
+    };
+    rename("hw/main.nhl", &[("status", "指示灯"), ("rled", "限流电阻"), ("V3V3", "主电源"), ("alive", "上电"), ("3s", "2s")]);
+    rename("fw/main.c", &[("BOARD_STATUS", "BOARD_指示灯")]);
+    let said = nihilo(&dir.0, &["sim"]);
+    assert_eq!((said["ok"].as_bool(), codes(&said)), (Some(true), vec![]), "{said:#}");
+    assert_eq!(said["result"]["runs"][0]["scenario"], "上电");
+}
+
 #[test]
 fn an_answer_that_gets_lost_is_a_failure() {
     let dir = Dir::new("lost");
