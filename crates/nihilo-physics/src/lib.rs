@@ -9,7 +9,7 @@ mod judge;
 mod network;
 mod sheet;
 
-pub use copper::rail_drop;
+pub use copper::{rail_drop, rail_drop_at};
 pub use emissions::{edges, emissions};
 pub use heat::heat;
 pub use judge::findings;

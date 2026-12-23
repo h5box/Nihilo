@@ -132,6 +132,18 @@ pub struct Sheet {
     owner: Vec<u32>,
 }
 
+/// Neighbours of every piece.
+pub struct Adjacent {
+    first: Vec<u32>,
+    others: Vec<u32>,
+}
+
+impl Adjacent {
+    pub fn of(&self, piece: usize) -> &[u32] {
+        &self.others[self.first[piece] as usize..self.first[piece + 1] as usize]
+    }
+}
+
 const NONE: u32 = u32::MAX;
 
 /// A straight part of the rim, the area on its left.
@@ -188,6 +200,31 @@ impl Sheet {
 
     pub fn pieces_of(&self, cell: usize) -> Range<usize> {
         self.first[cell] as usize..self.first[cell + 1] as usize
+    }
+
+    /// Which pieces touch which.
+    pub fn adjacent(&self) -> Adjacent {
+        let both = || self.joints.iter().flat_map(|j| [(j.from, j.to), (j.to, j.from)]);
+        let mut first = vec![0u32; self.pieces.len() + 1];
+        both().for_each(|(p, _)| first[p + 1] += 1);
+        (1..first.len()).for_each(|i| first[i] += first[i - 1]);
+        let mut next = first.clone();
+        let mut others = vec![0; 2 * self.joints.len()];
+        for (p, q) in both() {
+            others[next[p] as usize] = q as u32;
+            next[p] += 1;
+        }
+        Adjacent { first, others }
+    }
+
+    /// The cells to the right of `cell` and above it, each with the joints on the
+    /// way.
+    pub fn neighbours(&self, cell: usize) -> impl Iterator<Item = (Range<usize>, usize)> + '_ {
+        let l = &self.lattice;
+        let (column, row) = (cell % l.columns, cell / l.columns);
+        let right = (column + 1 < l.columns).then(|| (l.upright(column + 1, row), cell + 1));
+        let above = (row + 1 < l.rows).then(|| (l.level(row + 1, column), cell + l.columns));
+        right.into_iter().chain(above).map(|(side, other)| (self.first_joint[side] as usize..self.first_joint[side + 1] as usize, other))
     }
 
     /// The piece at a point of the area; none outside of it.
