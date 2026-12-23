@@ -20,7 +20,6 @@ mod read;
 mod registry;
 mod scenario;
 
-pub use infer::i2c_pullup_window;
 pub use project::{DeviceSection, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, Manifest, Project};
 pub use registry::{Package, Registry};
 

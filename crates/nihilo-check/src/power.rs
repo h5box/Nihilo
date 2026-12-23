@@ -1,0 +1,143 @@
+//! Supplies: is everything powered, by something, with a voltage it survives?
+
+use crate::facts::Facts;
+use nihilo_ir::*;
+use std::collections::{BTreeSet, VecDeque};
+
+pub fn check(f: &Facts, out: &mut Diags) {
+    unconnected(f, out);
+    voltages(f, out);
+    unfed(f, out);
+}
+
+fn unconnected(f: &Facts, out: &mut Diags) {
+    for (id, p) in f.d.real_parts() {
+        let def = f.d.def(id);
+        let connected = p.pins.iter().filter(|n| n.is_some()).count();
+        if connected == 0 && def.class != PartClass::TestPoint {
+            out.push(f.about(Diag::warning("C002", format!("{} is not wired to anything", p.path)), id));
+            continue;
+        }
+        for (pin, net) in def.pins.iter().zip(&p.pins) {
+            let name = format!("{}.{}", p.path, pin.name);
+            match (pin.kind, net) {
+                (PinKind::PowerIn | PinKind::Ground, None) => out.push(
+                    f.about(Diag::error("C001", format!("{name} has no supply")), id)
+                        .about(name)
+                        .help("wire it, even if another pin of the same part is wired already"),
+                ),
+                (_, None) if pin.required => out.push(
+                    f.about(Diag::error("C001", format!("{name} must be connected")), id)
+                        .about(name)
+                        .help(format!("{} does not work without it", def.name)),
+                ),
+                (PinKind::NoConnect, Some(n)) => out.push(
+                    f.about(Diag::error("C001", format!("{name} must stay unconnected")), id)
+                        .about(name)
+                        .about(&f.d.nets[*n].name),
+                ),
+                (PinKind::Passive, None) if def.pins.len() == 2 => {
+                    out.push(f.about(Diag::warning("C002", format!("{name} leads nowhere")), id).about(name));
+                }
+                _ => {}
+            }
+        }
+    }
+    for n in &f.d.nets {
+        if let ([only], NetKind::Signal) = (n.pins.as_slice(), n.kind)
+            && !f.d.def(only.part).is_virtual()
+            && f.d.def(only.part).class != PartClass::TestPoint
+        {
+            out.push(
+                Diag::warning("C002", format!("net {} ends at {}", n.name, f.d.pin_path(*only)))
+                    .at_opt(n.origin.as_ref())
+                    .about(&n.name)
+                    .help("wire its other end or remove it"),
+            );
+        }
+    }
+}
+
+fn voltages(f: &Facts, out: &mut Diags) {
+    for net in &f.d.nets {
+        for r in &net.pins {
+            let def = &f.d.def(r.part).pins[r.pin];
+            let name = f.d.pin_path(*r);
+            let Some(v) = net.volts else {
+                if def.kind == PinKind::PowerIn {
+                    out.push(
+                        f.about(Diag::warning("C005", format!("{name} is powered by {}, whose voltage is unknown", net.name)), r.part)
+                            .about(name)
+                            .about(&net.name)
+                            .help(format!("declare it, for example `net {} 3.3V`", net.name.replace('.', "_"))),
+                    );
+                }
+                continue;
+            };
+            let show = |x| format_si(x, Unit::Volt);
+            let ceiling = [
+                def.absolute.map(|a| a.max),
+                def.absolute_over_supply.and_then(|o| Some(o + f.cell_volts(*r)?)),
+            ]
+            .into_iter()
+            .flatten()
+            .fold(f64::INFINITY, f64::min);
+            if v > ceiling || def.absolute.is_some_and(|a| v < a.min) {
+                out.push(
+                    f.about(Diag::error("C004", format!("{} on {name} destroys it", show(v))), r.part)
+                        .about(name)
+                        .about(&net.name)
+                        .help(format!("its absolute maximum is {}", show(ceiling))),
+                );
+            } else if def.kind == PinKind::PowerIn
+                && let Some(range) = def.operating
+                && !range.contains(v)
+            {
+                out.push(
+                    f.about(Diag::error("C003", format!("{name} gets {} but needs {}", show(v), range.show(Unit::Volt))), r.part)
+                        .about(name)
+                        .about(&net.name),
+                );
+            }
+        }
+    }
+}
+
+/// Every supply net must be reachable from something that delivers power.
+fn unfed(f: &Facts, out: &mut Diags) {
+    let mut fed: BTreeSet<NetId> = BTreeSet::new();
+    let mut queue: VecDeque<NetId> = VecDeque::new();
+    for (id, net) in f.d.nets.iter().enumerate() {
+        let source = net.pins.iter().any(|r| {
+            let def = f.d.def(r.part);
+            def.pins[r.pin].kind == PinKind::PowerOut || def.class == PartClass::Connector
+        });
+        if source && net.kind != NetKind::Ground && fed.insert(id) {
+            queue.push_back(id);
+        }
+    }
+    while let Some(net) = queue.pop_front() {
+        for w in f.ways(net) {
+            let passes = match w.element.kind {
+                ElementKind::Diode => w.forward,
+                // More than this is a signal path, not a supply.
+                ElementKind::Resistor => w.element.params["ohms"] <= 100.0,
+                _ => true,
+            };
+            if passes && f.d.nets[w.to].kind != NetKind::Ground && fed.insert(w.to) {
+                queue.push_back(w.to);
+            }
+        }
+    }
+    for (id, net) in f.d.nets.iter().enumerate() {
+        let used = f.d.pins_on(id).any(|(r, p)| p.kind == PinKind::PowerIn && !f.d.def(r.part).is_virtual());
+        if used && !fed.contains(&id) {
+            out.push(
+                Diag::error("C006", format!("nothing feeds {}", net.name))
+                    .at_opt(net.origin.as_ref())
+                    .about(&net.name)
+                    .help("it needs a connector, a regulator output or a path from another supply"),
+            );
+        }
+    }
+}

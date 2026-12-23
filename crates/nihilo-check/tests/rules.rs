@@ -1,0 +1,139 @@
+//! One small device per rule. The base design is clean; every test breaks
+//! exactly one thing.
+
+use nihilo_lang::{DeviceSection, Lock, Manifest, Project, Registry, compile};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, Ordering};
+
+fn check(source: &str) -> nihilo_ir::Diags {
+    static COUNT: AtomicU32 = AtomicU32::new(0);
+    let n = COUNT.fetch_add(1, Ordering::Relaxed);
+    let root = std::env::temp_dir().join(format!("nihilo-check-{}-{n}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("main.nhl"), source).unwrap();
+    let here = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let mut registry = Registry::default();
+    registry.add_dir(&here.join("../nihilo-lang/tests/registry"));
+    registry.add_dir(&here.join("tests/registry"));
+    let device = DeviceSection {
+        name: "t".into(),
+        version: "0.1.0".into(),
+        hardware: "main.nhl".into(),
+        firmware: vec![],
+        defines: Default::default(),
+    };
+    let project = Project { root: root.clone(), manifest: Manifest { device }, lock: Lock::default(), registry };
+    let c = compile(&project);
+    std::fs::remove_dir_all(&root).unwrap();
+    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    nihilo_check::check(&d)
+}
+
+/// A regulator, a gate and a pulled-up input, all correct.
+const BASE: &str = "
+    net VIN 5V
+    net V3 3.3V
+    net GND ground
+    j: Jack
+    j.P -- VIN
+    j.N -- GND
+    reg: Reg33
+    reg.IN -- VIN
+    reg.OUT -- V3
+    reg.GND -- GND
+    g: Gate
+    g.VCC -- V3
+    g.GND -- GND
+    g.EN -- V3
+    g.A -- ra: Res(10k) -- V3
+    board { size 40mm x 40mm; test-points none; place j edge left }
+    limits { ambient 0C..50C; supply-current 100mA }
+";
+
+fn with(extra: &str) -> Vec<String> {
+    codes(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{extra}\n}}"))
+}
+fn without(line: &str) -> Vec<String> {
+    assert!(BASE.contains(line));
+    codes(&format!("use checked\ndevice T {{ {} }}", BASE.replace(line, "")))
+}
+fn codes(source: &str) -> Vec<String> {
+    let mut v: Vec<String> = check(source).0.into_iter().map(|d| d.code).collect();
+    v.dedup();
+    v
+}
+
+#[test]
+fn clean_design_is_silent() {
+    assert_eq!(with(""), [""; 0]);
+    // An LED at a sensible current, from the supply and from the gate.
+    assert_eq!(with("V3 -- r: Res(1k) -- d: Glow -- GND\ng.Y -- r2: Res(1k) -- d2: Glow -- GND"), [""; 0]);
+}
+
+#[test]
+fn power() {
+    assert_eq!(without("g.VCC -- V3"), ["C001"]);
+    assert_eq!(without("g.EN -- V3"), ["C001"]);
+    assert_eq!(with("g.NC -- V3"), ["C001"]);
+    assert_eq!(with("r: Res(1k)\nr.A -- V3"), ["C002"]);
+    assert_eq!(with("g2: Gate\ng2.VCC -- net_x\nnet net_x 2.5V\ng2.GND -- GND\ng2.EN -- net_x\ng2.A -- net_x"), ["C006"]);
+    assert_eq!(with("m: Gate\nm.VCC -- VIN\nm.GND -- GND\nm.EN -- VIN\nm.A -- GND"), ["C004"]);
+    assert_eq!(with("net V1 1.5V\nm: Gate\nm.VCC -- V1\nm.GND -- GND\nm.EN -- V1\nm.A -- GND\nr: Res(1k)\nj2: Jack { edge right }\nj2.P -- VIN\nj2.N -- V1\nr.A -- V1\nr.B -- GND"), ["C003"]);
+}
+
+#[test]
+fn signals() {
+    assert_eq!(with("g2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\ng2.A -- V3\ng.Y -- g2.Y"), ["C007"]);
+    assert_eq!(with("g.Y -- V3"), ["C008"]);
+    assert_eq!(with("g2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\nnet LOOSE\ng2.A -- LOOSE\nLOOSE -- c: Cap(100nF) -- GND"), ["C011"]);
+}
+
+#[test]
+fn i2c() {
+    let bus = "mcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- GND\nm: Meter\nm.VCC -- V3\nm.GND -- GND\nmcu.i2c(bus) -- m.i2c\n";
+    let quiet = |v: Vec<String>| v.into_iter().filter(|c| c != "C041" && c != "C050").collect::<Vec<_>>();
+    assert_eq!(quiet(with(bus)), [""; 0]);
+    assert_eq!(quiet(with(&format!("{bus} n: Meter\nn.VCC -- V3\nn.GND -- GND\nmcu.i2c(bus) -- n.i2c"))), ["C012"]);
+    // Four pull-ups in parallel ask too much of the drivers.
+    let strong: String = (0..4).map(|i| format!("V3 -- r{i}: Res(1k) -- mcu.i2c(bus).sda\n")).collect();
+    assert_eq!(quiet(with(&format!("{bus}{strong}"))), ["C013"]);
+    // Pulled up to 5 V, the 3.3 V side is overdriven.
+    let five = "VIN -- p: Res(2.2k) -- mcu.i2c(bus).sda\nVIN -- q: Res(2.2k) -- mcu.i2c(bus).scl\n";
+    assert_eq!(quiet(with(&format!("{bus}{five}"))), ["C010"]);
+}
+
+#[test]
+fn loads() {
+    // LED straight on the supply.
+    assert_eq!(with("V3 -- d: Glow -- GND"), ["C020"]);
+    // 1.5 V over 100 ohm is fine for the LED but not for the output behind it.
+    assert_eq!(with("g.Y -- r: Watt(100ohm) -- d: Glow -- GND"), ["C021"]);
+    assert_eq!(with("g.Y -- r: Watt(330ohm) -- GND"), ["C021"]);
+    // 25 V² / 200 ohm = 125 mW in a 100 mW part.
+    assert_eq!(with("VIN -- r: Watt(200ohm) -- GND"), ["C022"]);
+    assert_eq!(with("VIN -- c: Cap(100nF, volts: 6.3V) -- GND"), [""; 0]);
+}
+
+#[test]
+fn regulator() {
+    let hot = BASE.replace("supply-current 100mA", "supply-current 400mA");
+    assert_eq!(codes(&format!("use checked\ndevice T {{ {hot} }}")), ["C025"]);
+    let starved = BASE.replace("VIN 5V", "VIN 3.32V");
+    assert_eq!(codes(&format!("use checked\ndevice T {{ {starved} }}")), ["C024"]);
+    let wrong = BASE.replace("V3 3.3V", "V3 3V");
+    assert!(codes(&format!("use checked\ndevice T {{ {wrong} }}")).contains(&"C024".to_string()));
+}
+
+#[test]
+fn commerce_and_space() {
+    assert_eq!(with("x: Relic\nx.A -- V3\nx.B -- GND"), ["C040"]);
+    let cheap = BASE.replace("supply-current", "cost 0.2USD; supply-current");
+    assert!(codes(&format!("use checked\ndevice T {{ {cheap} }}")).contains(&"C043".to_string()));
+    let arctic = BASE.replace("0C..50C", "-60C..50C");
+    assert_eq!(codes(&format!("use checked\ndevice T {{ {arctic} }}")), ["C042"]);
+    let tiny = BASE.replace("40mm x 40mm", "13mm x 13mm");
+    assert!(codes(&format!("use checked\ndevice T {{ {tiny} }}")).contains(&"C031".to_string()));
+    assert_eq!(codes(&format!("use checked\ndevice T {{ {} }}", BASE.replace("; place j edge left", ""))), ["C033"]);
+    let shell = format!("{BASE}\nenclosure {{ }}\nlimits {{ size 41mm x 60mm x 60mm; supply-current 100mA }}");
+    assert_eq!(codes(&format!("use checked\ndevice T {{ {shell} }}")), ["C032"]);
+}

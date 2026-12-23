@@ -73,13 +73,14 @@ pub fn assign(def: &PartDef, requests: &[Request], taken: &[usize]) -> Result<Ve
     // broke it: that is the conflict worth reporting.
     let mut deepest = 0;
 
+    type Fits<'a> = &'a dyn Fn(usize, Choice, &[Option<Choice>]) -> bool;
     fn go(
         depth: usize,
         order: &[usize],
         options: &[Vec<Choice>],
         chosen: &mut Vec<Option<Choice>>,
         deepest: &mut usize,
-        fits: &dyn Fn(usize, Choice, &[Option<Choice>]) -> bool,
+        fits: Fits,
     ) -> bool {
         let Some(&i) = order.get(depth) else { return true };
         *deepest = (*deepest).max(depth);

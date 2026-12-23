@@ -1,0 +1,198 @@
+//! Logic: one driver per wire, levels the receiver understands, no floating
+//! inputs, I2C within its standard.
+
+use crate::facts::{Facts, Role};
+use nihilo_ir::bus::i2c_pullup_window;
+use nihilo_ir::*;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Sag of a loaded CMOS output below its supply.
+const DRIVER_SAG: f64 = 0.4;
+
+pub fn check(f: &Facts, out: &mut Diags) {
+    for net in 0..f.d.nets.len() {
+        contention(f, net, out);
+        if f.d.nets[net].kind == NetKind::Signal {
+            levels(f, net, out);
+            floating(f, net, out);
+        }
+    }
+    for b in &f.d.buses {
+        if b.interface == Interface::I2c {
+            i2c(f, b, out);
+        }
+    }
+}
+
+fn contention(f: &Facts, net: NetId, out: &mut Diags) {
+    let n = &f.d.nets[net];
+    let drivers: Vec<PinRef> = f.digital(net).filter(|(_, _, role)| *role == Role::Drives).map(|(r, _, _)| r).collect();
+    if n.kind != NetKind::Signal {
+        for r in &drivers {
+            out.push(
+                f.about(Diag::error("C008", format!("output {} is shorted to {}", f.d.pin_path(*r), n.name)), r.part)
+                    .about(f.d.pin_path(*r))
+                    .about(&n.name),
+            );
+        }
+    } else if let [a, b, ..] = drivers[..] {
+        out.push(
+            f.about(Diag::error("C007", format!("{} and {} both drive {}", f.d.pin_path(a), f.d.pin_path(b), n.name)), a.part)
+                .about(f.d.pin_path(a))
+                .about(f.d.pin_path(b))
+                .about(&n.name)
+                .help("two push-pull outputs on one wire fight; separate them or use open-drain"),
+        );
+    }
+}
+
+fn levels(f: &Facts, net: NetId, out: &mut Diags) {
+    let Some((high, driver)) = f.high_level(net) else { return };
+    for (r, pin, role) in f.digital(net) {
+        let name = f.d.pin_path(r);
+        if name == driver || f.d.def(r.part).is_virtual() {
+            continue;
+        }
+        let supply = f.cell_volts(r);
+        let show = |v| format_si(v, Unit::Volt);
+        let ceiling = [pin.absolute.map(|a| a.max), pin.absolute_over_supply.and_then(|o| Some(supply? + o))]
+            .into_iter()
+            .flatten()
+            .fold(f64::INFINITY, f64::min);
+        if high > ceiling {
+            out.push(
+                f.about(Diag::error("C010", format!("{driver} puts {} on {name}, which survives {}", show(high), show(ceiling))), r.part)
+                    .about(name)
+                    .about(driver.clone())
+                    .help("use a level shifter or a divider"),
+            );
+            continue;
+        }
+        // The gate of a transistor has a threshold but no supply.
+        let vih = match (pin.vih, supply) {
+            (Some(t), Some(v)) => t.at(v),
+            (Some(t), None) if t.ratio == 0.0 => t.offset,
+            (None, Some(v)) => 0.7 * v,
+            _ => continue,
+        };
+        // A pull-up reaches the rail; a loaded output does not quite.
+        let reached = if f.digital(net).any(|(_, _, role)| role == Role::Drives) { high - DRIVER_SAG } else { high };
+        if role != Role::Drives && reached < vih {
+            out.push(
+                f.about(
+                    Diag::error("C009", format!("{name} may not see a high level: {driver} reaches {}, it needs {}", show(reached), show(vih))),
+                    r.part,
+                )
+                .about(name)
+                .about(driver.clone())
+                .help("power both sides from the same supply or use a level shifter"),
+            );
+        }
+    }
+}
+
+fn floating(f: &Facts, net: NetId, out: &mut Diags) {
+    // Only true inputs count: a processor pin has pull-ups firmware can enable.
+    let victims: Vec<PinRef> = f
+        .digital(net)
+        .filter(|(r, p, role)| *role == Role::Reads && p.kind == PinKind::Input && !f.d.def(r.part).is_virtual())
+        .map(|(r, _, _)| r)
+        .collect();
+    let Some(first) = victims.first() else { return };
+    let mut seen = BTreeSet::from([net]);
+    let mut todo = vec![net];
+    while let Some(n) = todo.pop() {
+        let held = f.d.nets[n].kind != NetKind::Signal
+            || f.d.pins_on(n).any(|(r, p)| {
+                matches!(f.role(r), Role::Drives | Role::Free)
+                    || (f.role(r) == Role::Sinks && f.high_level(n).is_some())
+                    || p.kind == PinKind::PowerOut
+                    || f.d.def(r.part).class == PartClass::Connector
+                    || f.d.def(r.part).is_virtual()
+            });
+        if held {
+            return;
+        }
+        for w in f.ways(n) {
+            // A switch is open most of the time and a transistor may be off.
+            let conducts = matches!(w.element.kind, ElementKind::Resistor | ElementKind::Inductor | ElementKind::Supply);
+            if conducts && seen.insert(w.to) {
+                todo.push(w.to);
+            }
+        }
+    }
+    let name = f.d.pin_path(*first);
+    out.push(
+        f.about(Diag::error("C011", format!("input {name} floats: nothing defines its level")), first.part)
+            .about(name)
+            .help("drive it, or add a pull-up or pull-down resistor"),
+    );
+}
+
+fn i2c(f: &Facts, b: &Bus, out: &mut Diags) {
+    let mut taken: BTreeMap<u8, PartId> = BTreeMap::new();
+    let mut hertz = 400e3f64;
+    for (part, port) in &b.members {
+        let port = &f.d.def(*part).ports[*port];
+        hertz = hertz.min(port.max_hertz.unwrap_or(400e3));
+        let Some(a) = port.address else { continue };
+        if let Some(other) = taken.insert(a, *part) {
+            out.push(
+                f.about(Diag::error("C012", format!("{} and {} both answer to I2C address 0x{a:02x}", f.path(other), f.path(*part))), *part)
+                    .about(f.path(other))
+                    .help("choose a variant with another address or use a second bus"),
+            );
+        }
+    }
+    for (role, net) in &b.nets {
+        let name = &f.d.nets[*net].name;
+        let mut siemens = 0.0;
+        let mut volts = 0.0f64;
+        for (_, ohms, to) in f.resistors(*net) {
+            if f.d.nets[to].kind == NetKind::Power {
+                siemens += 1.0 / ohms;
+                volts = volts.max(f.d.nets[to].volts.unwrap_or(0.0));
+            }
+        }
+        for (r, _) in f.d.pins_on(*net) {
+            for port in &f.d.def(r.part).ports {
+                if let Some(ohms) = port.pullup_ohms
+                    && port.roles.iter().any(|(_, p)| *p == r.pin)
+                {
+                    siemens += 1.0 / ohms;
+                    volts = volts.max(f.d.supply_net(r).and_then(|n| f.d.nets[n].volts).unwrap_or(0.0));
+                }
+            }
+        }
+        if siemens == 0.0 {
+            out.push(
+                Diag::error("C013", format!("{name} has no pull-up; the bus {} can never go high", b.name))
+                    .at_opt(f.d.nets[*net].origin.as_ref())
+                    .about(name),
+            );
+            continue;
+        }
+        let farads = f.d.net_farads(*net);
+        let (low, high) = i2c_pullup_window(volts, farads, hertz);
+        let ohms = 1.0 / siemens;
+        // Two percent of slack for resistor tolerance.
+        if ohms < 0.98 * low || ohms > 1.02 * high {
+            out.push(
+                Diag::error(
+                    "C013",
+                    format!(
+                        "the pull-ups on {}.{role} add up to {}; {} at {} needs {}..{}",
+                        b.name,
+                        format_si(ohms, Unit::Ohm),
+                        format_si(farads, Unit::Farad),
+                        format_si(hertz, Unit::Hertz),
+                        format_si(low, Unit::Ohm),
+                        format_si(high, Unit::Ohm)
+                    ),
+                )
+                .at_opt(f.d.nets[*net].origin.as_ref())
+                .about(name),
+            );
+        }
+    }
+}

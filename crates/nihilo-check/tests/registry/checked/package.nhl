@@ -1,0 +1,79 @@
+package "1.0.0"
+brief "Parts that make it easy to break one rule at a time"
+
+part Jack {
+    class connector
+    pin 1 P passive
+    pin 2 N passive
+    source { mpn "JACK"; price 0.1USD }
+    footprint "jack" { pad 1 tht circle 2mm x 2mm at 0mm 0mm drill 1mm; pad 2 tht circle 2mm x 2mm at 5mm 0mm drill 1mm; edge left 3mm }
+    body 10mm x 10mm x 5mm
+}
+
+part Reg33 {
+    class regulator
+    pin 1 IN power-in operating 2.5V..6V absolute -0.3V..6.5V
+    pin 2 GND ground
+    pin 3 OUT power-out operating 3.25V..3.35V
+    model { ldo reg IN OUT GND IN volts 3.3V dropout_ohms 0.5ohm limit 600mA iq 60uA }
+    rating { theta-ja 180C/W; junction -40C..125C; ambient -40C..85C }
+    source { mpn "REG33"; price 0.1USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+}
+
+part Gate {
+    class logic
+    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.3V; max 8mA; drive 40ohm }
+    pin 1 A input cell io
+    pin 2 Y output cell io
+    pin 3 VCC power-in operating 1.8V..3.6V absolute -0.3V..4V
+    pin 4 GND ground
+    pin 5 NC no-connect
+    source { mpn "GATE"; price 0.05USD }
+    footprint "gate" { dual 6 pitch 1mm span 4mm pad 1mm x 0.5mm }
+    pin 6 EN input cell io required
+}
+
+part Glow {
+    class led
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    model { diode d A K is 1e-20A n 2 rs 5ohm }
+    rating { amps 20mA }
+    source { mpn "GLOW"; price 0.01USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
+part Meter {
+    class sensor
+    param address_kind text low
+    pin 1 SDA open-drain supply VCC over-supply 0.3V
+    pin 2 SCL input supply VCC over-supply 0.3V
+    pin 3 VCC power-in operating 1.8V..5.5V
+    pin 4 GND ground
+    port i2c I2C { sda SDA; scl SCL; address 0x44; max 400kHz }
+    rating { ambient -10C..60C }
+    source { mpn "METER"; price 1USD }
+    footprint "m" { dual 4 pitch 1mm span 2mm pad 0.6mm x 0.4mm }
+}
+
+part Relic {
+    class other
+    pin 1 A passive
+    pin 2 B passive
+    source { mpn "RELIC"; lifecycle obsolete; price 9USD }
+    footprint "r" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }
+}
+
+part Watt {
+    class resistor
+    param value resistance
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms value }
+    rating { watts 100mW }
+    source { mpn "WATT"; price 0.01USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}

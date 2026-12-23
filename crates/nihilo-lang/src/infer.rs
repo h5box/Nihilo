@@ -13,6 +13,7 @@
 use crate::elab::{Elab, TypeDef};
 use crate::netlist::{Groups, group, resolve_parts};
 use crate::partdef::{ParamValue, PartTemplate, Row};
+use nihilo_ir::bus::{PIN_FARADS, TRACE_FARADS_PER_PIN, i2c_pullup_window};
 use nihilo_ir::*;
 use std::rc::Rc;
 
@@ -206,24 +207,6 @@ fn pulls(e: &mut Elab, notes: &mut Vec<Diag>) {
     }
 }
 
-/// Capacitance a digital pin adds when its datasheet does not say.
-const PIN_FARADS: f64 = 10e-12;
-/// Allowance for the traces of a small board.
-const TRACE_FARADS: f64 = 15e-12;
-
-/// What a set of I2C nets needs, per UM10204: the pull-up may not sink more
-/// than 3 mA at 0.4 V and must charge the bus within the rise-time limit.
-pub fn i2c_pullup_window(volts: f64, farads: f64, hertz: f64) -> (f64, f64) {
-    let rise = if hertz > 400e3 {
-        120e-9
-    } else if hertz > 100e3 {
-        300e-9
-    } else {
-        1000e-9
-    };
-    ((volts - 0.4) / 3e-3, rise / (0.8473 * farads))
-}
-
 fn i2c_pullups(e: &mut Elab, notes: &mut Vec<Diag>) {
     for r in 0..e.requests.len() {
         if e.requests[r].interface != Interface::I2c {
@@ -248,8 +231,17 @@ fn i2c_pullups(e: &mut Elab, notes: &mut Vec<Diag>) {
             }
         }
         for (role, net) in roles.iter().zip(&nets) {
-            let farads = TRACE_FARADS
-                + g.nets[*net].pins.iter().map(|&(p, pin)| e.parts[p].template.def.pins[pin].farads.unwrap_or(PIN_FARADS)).sum::<f64>();
+            // Counting the two pads the pull-up itself will add.
+            let farads = g.nets[*net]
+                .pins
+                .iter()
+                .map(|&(p, pin)| {
+                    let def = &e.parts[p].template.def.pins[pin];
+                    let own = if def.kind.is_digital() { PIN_FARADS } else { 0.0 };
+                    def.farads.unwrap_or(own) + TRACE_FARADS_PER_PIN
+                })
+                .sum::<f64>()
+                + 2.0 * TRACE_FARADS_PER_PIN;
             let (low, high) = i2c_pullup_window(volts, farads, hertz);
             let existing = pull_to_supply(e, &g, &values, *net);
             if existing.is_some_and(|x| x <= high) {
@@ -465,18 +457,5 @@ fn test_points(e: &mut Elab, notes: &mut Vec<Diag>) {
         let t = e.pin_terminal(p, 0);
         e.connect(t, on, &at);
         notes.push(Diag::note("I005", format!("added a test point on {name}")).at_opt(span.as_ref()).about(path).help(why));
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn pullup_window_matches_the_i2c_specification() {
-        // UM10204 example: 3.3 V, 100 pF, fast mode.
-        let (low, high) = i2c_pullup_window(3.3, 100e-12, 400e3);
-        assert!((low - 966.7).abs() < 0.1);
-        assert!((high - 3540.0).abs() < 1.0);
     }
 }

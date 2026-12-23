@@ -1,0 +1,17 @@
+[package]
+name = "nihilo-check"
+description = "Static physical laws: what can be proven wrong about a design without running it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+nihilo-ir.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+nihilo-lang.workspace = true

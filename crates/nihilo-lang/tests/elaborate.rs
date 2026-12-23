@@ -80,9 +80,10 @@ fn every_datasheet_need_is_met_once() {
     );
     // Capacitors on a 3.3 V rail get at least 6.6 V parts.
     assert_eq!(d.parts[d.part_by_path("env.c_vdd").unwrap()].source.mpn, "C-100N-16");
-    // 15 pF + 5 pF + 10 pF at 400 kHz allows up to 11.8 k; 70 % of that is 8.3 k.
+    // Two pins of 5 pF and four pads of 2 pF at 400 kHz allow up to 19.7 k;
+    // 70 % of that is 13.8 k.
     let pull = &d.parts[d.part_by_path("bus.r_sda").unwrap()];
-    assert_eq!(pull.value.unwrap().value, 4700.0);
+    assert_eq!(pull.value.unwrap().value, 10_000.0);
     assert_eq!(pull.inferred.as_deref(), Some("I002"));
     assert_eq!(d.buses.len(), 1);
     assert_eq!(d.buses[0].members.len(), 1);

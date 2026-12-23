@@ -1,0 +1,27 @@
+//! `nihilo check`: laws a design breaks on paper already. Everything here runs in
+//! well under a millisecond per part and needs neither firmware nor layout.
+//!
+//! What only shows up in motion - inrush, ripple, firmware that enables the
+//! wrong pull-up - is left to simulation.
+
+mod board;
+mod commerce;
+mod facts;
+mod load;
+mod power;
+mod signal;
+
+use nihilo_ir::{Design, Diags};
+
+/// Runs every rule. An empty result means: no reason found why this cannot work.
+pub fn check(d: &Design) -> Diags {
+    let f = facts::Facts::new(d);
+    let mut out = Diags::default();
+    power::check(&f, &mut out);
+    signal::check(&f, &mut out);
+    load::check(&f, &mut out);
+    board::check(&f, &mut out);
+    commerce::check(&f, &mut out);
+    out.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
+    out
+}

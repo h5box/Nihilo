@@ -1,0 +1,276 @@
+//! Currents, voltages across parts, and heat, from the operating points that
+//! follow from the netlist alone.
+
+use crate::facts::{Facts, Role};
+use nihilo_ir::*;
+
+/// Thermal voltage at 25 °C.
+const VT: f64 = 0.02569;
+/// Output resistance when the datasheet gives none.
+const DRIVE_OHMS: f64 = 40.0;
+
+pub fn check(f: &Facts, out: &mut Diags) {
+    for (id, p) in f.d.real_parts() {
+        for e in &p.elements {
+            let net = |i: usize| match &e.nodes[i] {
+                Node::Pin(pin) => p.pins[*pin],
+                Node::Internal(_) => None,
+            };
+            match (e.kind, net(0), net(1)) {
+                (ElementKind::Diode, Some(a), Some(k)) => diode(f, id, e, a, k, out),
+                (ElementKind::Resistor, Some(a), Some(b)) => resistor(f, id, e, a, b, out),
+                (ElementKind::Capacitor, Some(a), Some(b)) => capacitor(f, id, a, b, out),
+                (ElementKind::Ldo, Some(i), Some(o)) => regulator(f, id, e, i, o, out),
+                _ => {}
+            }
+        }
+    }
+    pin_loads(f, out);
+}
+
+fn amps(v: f64) -> String {
+    format_si(v, Unit::Ampere)
+}
+fn volts(v: f64) -> String {
+    format_si(v, Unit::Volt)
+}
+
+/// A source of voltage and what lies between it and the net.
+#[derive(Clone, Debug)]
+struct Path {
+    volts: f64,
+    ohms: f64,
+    pin: Option<PinRef>,
+}
+
+/// Everything that can pull this net up (`high`) or down, looking through
+/// resistors, switches and transistors that may be on.
+fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -> Vec<Path> {
+    let n = &f.d.nets[net];
+    if let Some(v) = n.volts {
+        return vec![Path { volts: v, ohms: 0.0, pin: None }];
+    }
+    let mut out = Vec::new();
+    for (r, pin, role) in f.digital(net) {
+        let drives = role == Role::Drives || (role == Role::Sinks && !high);
+        if let (true, Some(v)) = (drives, f.cell_volts(r)) {
+            let ohms = pin.drive_ohms.unwrap_or(DRIVE_OHMS);
+            out.push(Path { volts: if high { v } else { 0.0 }, ohms, pin: Some(r) });
+        }
+    }
+    if depth == 0 {
+        return out;
+    }
+    for w in f.ways(net) {
+        if w.part == came_from {
+            continue;
+        }
+        let ohms = match w.element.kind {
+            ElementKind::Resistor => w.element.params["ohms"],
+            ElementKind::Inductor => w.element.params["dcr"],
+            ElementKind::Switch => w.element.params["ron"],
+            ElementKind::Nmos | ElementKind::Pmos => w.element.params["rds"],
+            _ => continue,
+        };
+        out.extend(sources(f, w.to, high, w.part, depth - 1).into_iter().map(|p| Path { ohms: p.ohms + ohms, ..p }));
+    }
+    out
+}
+
+fn diode(f: &Facts, id: PartId, e: &Element, a: NetId, k: NetId, out: &mut Diags) {
+    let bv = e.params["bv"];
+    if let (true, Some(va), Some(vk)) = (bv > 0.0, f.d.nets[a].volts, f.d.nets[k].volts)
+        && vk - va > bv
+    {
+        out.push(f.about(
+            Diag::error("C020", format!("{} breaks down permanently: {} across it, {} allowed", f.path(id), volts(vk - va), volts(bv))),
+            id,
+        ));
+        return;
+    }
+    let mut worst: Option<(f64, Path, Path)> = None;
+    for up in sources(f, a, true, id, 3) {
+        for down in sources(f, k, false, id, 3) {
+            let i = diode_current(e, up.volts - down.volts, up.ohms + down.ohms);
+            if worst.as_ref().is_none_or(|w| i > w.0) {
+                worst = Some((i, up.clone(), down));
+            }
+        }
+    }
+    let Some((i, up, down)) = worst else { return };
+    if let Some(max) = f.d.def(id).ratings.amps
+        && i > max
+    {
+        let d = Diag::error("C020", format!("{} carries {}, its limit is {}", f.path(id), amps(i), amps(max)));
+        let ohms = up.ohms + down.ohms;
+        let d = if ohms < 2.0 * DRIVE_OHMS {
+            d.help("nothing limits the current; put a resistor in series")
+        } else {
+            let wanted = ohms * i / (0.5 * max);
+            d.help(format!("about {} in series would halve its limit", format_si(wanted, Unit::Ohm)))
+        };
+        out.push(f.about(d, id));
+    }
+    for pin in [up.pin, down.pin].into_iter().flatten() {
+        pin_limit(f, pin, i, f.path(id), out);
+    }
+}
+
+/// Current through a diode in series with `ohms` across `v`.
+fn diode_current(e: &Element, v: f64, ohms: f64) -> f64 {
+    let (is, n, rs) = (e.params["is"], e.params["n"], e.params["rs"]);
+    if v <= 0.0 {
+        return 0.0;
+    }
+    let r = (ohms + rs).max(1e-3);
+    let (mut lo, mut hi) = (0.0, v / r);
+    for _ in 0..60 {
+        let i = 0.5 * (lo + hi);
+        if n * VT * (i / is).ln_1p() + r * i > v { hi = i } else { lo = i }
+    }
+    lo
+}
+
+fn pin_limit(f: &Facts, pin: PinRef, i: f64, by: &str, out: &mut Diags) {
+    let name = f.d.pin_path(pin);
+    if let Some(max) = f.d.def(pin.part).pins[pin.pin].max_amps
+        && i > max
+    {
+        out.push(
+            f.about(Diag::error("C021", format!("{name} has to deliver {} to {by}; it can do {}", amps(i), amps(max))), pin.part)
+                .about(name)
+                .help("raise the series resistance or switch the load with a transistor"),
+        );
+    }
+}
+
+fn pin_loads(f: &Facts, out: &mut Diags) {
+    for net in 0..f.d.nets.len() {
+        let drivers: Vec<(PinRef, f64)> = f
+            .digital(net)
+            .filter(|(_, p, role)| matches!(role, Role::Drives | Role::Sinks) && p.max_amps.is_some())
+            .map(|(r, p, _)| (r, p.drive_ohms.unwrap_or(DRIVE_OHMS)))
+            .collect();
+        for (pin, own) in drivers {
+            for (part, ohms, to) in f.resistors(net) {
+                let across = match (f.d.nets[to].kind, f.role(pin)) {
+                    (NetKind::Power, _) => f.d.nets[to].volts,
+                    (NetKind::Ground, Role::Drives) => f.cell_volts(pin),
+                    _ => None,
+                };
+                if let Some(v) = across {
+                    pin_limit(f, pin, v / (ohms + own), f.path(part), out);
+                }
+            }
+        }
+    }
+}
+
+/// Lowest and highest steady voltage of a net, when the netlist fixes it.
+fn swing(f: &Facts, net: NetId) -> Option<(f64, f64)> {
+    if let Some(v) = f.d.nets[net].volts {
+        return Some((v, v));
+    }
+    f.high_level(net).map(|(v, _)| (0.0, v))
+}
+
+/// Largest voltage that can stand between two nets.
+fn across(a: Option<(f64, f64)>, b: Option<(f64, f64)>) -> Option<f64> {
+    let ((a0, a1), (b0, b1)) = (a?, b?);
+    Some((a1 - b0).max(b1 - a0))
+}
+
+fn resistor(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Diags) {
+    // Only ends that are held firmly count: behind a resistor, whatever else is
+    // in series takes its share of the voltage.
+    let firm = |n: NetId| {
+        let driven = f.digital(n).any(|(_, _, role)| role == Role::Drives);
+        swing(f, n).filter(|_| driven || f.d.nets[n].volts.is_some())
+    };
+    let (Some(v), Some(max)) = (across(firm(a), firm(b)), f.d.def(id).ratings.watts) else { return };
+    let watts = v * v / e.params["ohms"];
+    let text = format!(
+        "{} may dissipate {}, its rating is {}",
+        f.path(id),
+        format_si(watts, Unit::Watt),
+        format_si(max, Unit::Watt)
+    );
+    if watts > max {
+        out.push(f.about(Diag::error("C022", text).help("use a larger package or a higher value"), id));
+    } else if watts > 0.7 * max {
+        out.push(f.about(Diag::warning("C022", text), id));
+    }
+}
+
+fn capacitor(f: &Facts, id: PartId, a: NetId, b: NetId, out: &mut Diags) {
+    let p = &f.d.parts[id];
+    let rated = p.params.get("volts").map(|q| q.value).or(f.d.def(id).ratings.volts);
+    let (Some(v), Some(max)) = (across(swing(f, a), swing(f, b)), rated) else { return };
+    let text = format!("{} sees {} and is rated {}", p.path, volts(v), volts(max));
+    if v > max {
+        out.push(f.about(Diag::error("C023", text), id));
+    } else if v > 0.8 * max {
+        out.push(
+            f.about(Diag::warning("C023", text), id)
+                .help("ceramic capacitors lose most of their capacitance this close to the rating; use twice the voltage"),
+        );
+    }
+}
+
+fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, out: &mut Diags) {
+    let (Some(vi), Some(vo)) = (f.d.nets[input].volts, f.d.nets[output].volts) else { return };
+    let load = f.d.limits.supply_amps.unwrap_or(0.0);
+    let headroom = vi - vo;
+    let dropout = e.params["dropout_volts"] + e.params["dropout_ohms"] * load;
+    if headroom < dropout {
+        out.push(f.about(
+            Diag::error("C024", format!("{} cannot make {} from {}: it drops {} at {}", f.path(id), volts(vo), volts(vi), volts(dropout), amps(load))),
+            id,
+        ));
+    }
+    let set = e.params["volts"];
+    if (set - vo).abs() > 0.03 * vo {
+        out.push(
+            f.about(Diag::error("C024", format!("{} delivers {}, but {} is declared as {}", f.path(id), volts(set), f.d.nets[output].name, volts(vo))), id)
+                .about(&f.d.nets[output].name),
+        );
+    }
+    if load > e.params["limit"] {
+        out.push(f.about(
+            Diag::error("C024", format!("{} limits at {}, the device may draw {}", f.path(id), amps(e.params["limit"]), amps(load))),
+            id,
+        ));
+    }
+    let r = &f.d.def(id).ratings;
+    if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
+        let watts = headroom.max(0.0) * load + vi * e.params["iq"];
+        let hot = f.d.limits.ambient_c.max + watts * theta;
+        if hot > junction.max {
+            out.push(
+                f.about(Diag::error("C025", format!("{} reaches {:.0} °C at {}; its limit is {:.0} °C", f.path(id), hot, amps(load), junction.max)), id)
+                    .help("lower the input voltage or the load, or use a switching regulator"),
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn led_current_follows_the_load_line() {
+        let params = [("is", 1e-20), ("n", 2.0), ("rs", 5.0), ("bv", 0.0)];
+        let e = Element {
+            name: "d".into(),
+            kind: ElementKind::Diode,
+            nodes: vec![Node::Pin(0), Node::Pin(1)],
+            params: params.map(|(k, v)| (k.to_string(), v)).into(),
+            bind: Default::default(),
+        };
+        let i = diode_current(&e, 3.3, 1000.0);
+        let v = 2.0 * VT * (i / 1e-20f64).ln_1p() + 1005.0 * i;
+        assert!((v - 3.3).abs() < 1e-9, "{v}");
+        assert_eq!(diode_current(&e, -1.0, 10.0), 0.0);
+    }
+}

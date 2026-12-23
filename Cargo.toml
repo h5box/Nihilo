@@ -11,11 +11,20 @@ publish = false
 [workspace.dependencies]
 nihilo-ir = { path = "crates/nihilo-ir" }
 nihilo-lang = { path = "crates/nihilo-lang" }
+nihilo-check = { path = "crates/nihilo-check" }
+nihilo-native = { path = "crates/nihilo-native" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.10"
 toml = "0.9"
 png = "0.18"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+# Diagnostics are what this compiler produces; they may be large.
+result_large_err = "allow"
 
 [profile.dev]
 opt-level = 1
