@@ -109,12 +109,13 @@ impl Router<'_> {
     pub fn join_ground(&mut self, order: &[usize]) -> bool {
         let Some(n) = self.ground else { return false };
         let mut changed = false;
-        for _ in 0..JOINS {
+        for left in (0..=JOINS).rev() {
             self.lift(n);
             let hard = self.link(n, HARD);
-            let soft = !hard && self.search.effort < self.patience && self.link(n, PRESSURE);
+            let soft = !hard && left > 0 && self.search.effort < self.patience && self.link(n, PRESSURE);
             self.lay(n);
             if soft {
+                // It can cost links as well, so this is never the last thing to do.
                 self.settle(order, PUSH);
             } else if !hard {
                 break;
@@ -151,11 +152,12 @@ impl Router<'_> {
     }
 
     /// Finds a way from every loose group of ground pads to the largest one.
-    fn link(&mut self, n: usize, pressure: u32) -> bool {
+    pub fn link(&mut self, n: usize, pressure: u32) -> bool {
         let areas = self.areas(n);
         let mut found = false;
         // Every way joins two groups; the others are looked at again after it.
         while let Some(path) = self.next_link(n, &areas, pressure) {
+            self.note(&path);
             self.nets[n].links.push(path);
             found = true;
         }
@@ -176,7 +178,8 @@ impl Router<'_> {
         for g in loose {
             let from = self.ground_ends(net, areas, &groups, g);
             let e = Errand { from: &from, to: &to, vias: &vias, limit, ..net.errand(pressure) };
-            if let Some((path, _)) = self.search.quick(&self.raster, &self.calm, &self.prices, &e) {
+            let extra = if pressure < HARD { &self.marks } else { &self.calm };
+            if let Some((path, _)) = self.search.quick(&self.raster, extra, &self.prices, &e) {
                 return Some(path);
             }
         }
@@ -188,7 +191,7 @@ impl Router<'_> {
         let (pieces, pads) = (areas.size.len(), net.pads.len());
         let mut sets = Sets::new(pieces + pads + net.chains.len() + net.links.len());
         let mut nodes: Vec<(u32, usize)> = net.at.iter().map(|(node, pad)| (*node, pieces + *pad as usize)).collect();
-        for (i, p) in net.chains.iter().chain(&net.links).enumerate() {
+        for (i, p) in net.paths().enumerate() {
             nodes.extend(p.nodes.iter().map(|node| (*node, pieces + pads + i)));
         }
         nodes.sort_unstable();
@@ -240,7 +243,7 @@ impl Router<'_> {
     fn ground_ends(&self, net: &Net, areas: &Areas, groups: &Groups, g: usize) -> Vec<End> {
         let r = &self.raster;
         let mut nodes: Vec<u32> = Vec::new();
-        let paths = net.chains.iter().chain(&net.links).zip(&groups.of_paths);
+        let paths = net.paths().zip(&groups.of_paths);
         paths.filter(|(_, group)| **group == g).for_each(|(p, _)| nodes.extend(&p.nodes));
         net.inner.iter().zip(&groups.of_pads).filter(|(_, group)| **group == g).for_each(|(inner, _)| nodes.extend(inner));
         for (k, _) in areas.piece.iter().enumerate().filter(|(_, p)| **p != BARE && groups.of_pieces[**p as usize] == g) {

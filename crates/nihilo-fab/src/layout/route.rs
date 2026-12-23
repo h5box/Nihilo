@@ -9,7 +9,7 @@ mod raster;
 pub(crate) mod scene;
 mod search;
 #[cfg(test)]
-mod trial;
+pub(crate) mod trial;
 mod zone;
 
 use super::pour::fill;
@@ -41,7 +41,7 @@ pub fn route(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout {
 fn prices(seed: u64) -> Prices {
     let below = 13 + (lot(seed, u64::MAX) % 5) as u32;
     let via = 200 + 25 * (lot(seed, u64::MAX - 1) % 5) as u32;
-    Prices { step: [[10, 14], [below, below * 7 / 5]], via, bend: [8, 40], thin: [30, 300], tight: 20 }
+    Prices { step: [[10, 14], [below, below * 7 / 5]], via: [via, via * 3 / 2], bend: [8, 40], thin: [30, 300], tight: 20 }
 }
 
 /// A number drawn by lot, the same one for the same arguments (SplitMix64).

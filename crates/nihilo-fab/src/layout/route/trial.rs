@@ -1,9 +1,10 @@
 //! Small boards for the tests of the modules beside this one.
 
 use super::raster::Raster;
-use super::scene::Scene;
+use super::scene::{Scene, Terminal};
 use super::search::{DIRECTIONS, Path};
-use nihilo_ir::{Design, Layer, Placement};
+use nihilo_geom::{Point, Shape};
+use nihilo_ir::{Design, Layer, NetId, Placement};
 use nihilo_lang::{Project, compile};
 
 /// SplitMix64.
@@ -64,6 +65,26 @@ pub fn scattered(d: &Design, r: &mut Random) -> Vec<Placement> {
     d.real_parts().map(place).collect()
 }
 
+/// Those of the scattered parts that lie on the board and beside each other, as a
+/// placer leaves them.
+pub fn spread(d: &Design, r: &mut Random) -> Vec<Placement> {
+    let mut kept: Vec<Placement> = Vec::new();
+    for p in (0..5).flat_map(|_| scattered(d, r)) {
+        if kept.iter().any(|k| k.part == p.part) {
+            continue;
+        }
+        kept.push(p);
+        let s = Scene::new(d, &kept);
+        let (new, old): (Vec<&Terminal>, Vec<&Terminal>) = s.pads.iter().partition(|t| t.part == p.part);
+        let inside = |t: &&Terminal| t.shape.polygon(0.01).into_iter().all(|q| s.inside(q, 0.0));
+        let holes = |t: &Terminal| s.holes.iter().filter(|h| !h.plated).all(|h| h.shape.distance(&t.shape) > 0.4);
+        if !new.iter().all(|t| inside(t) && holes(t) && old.iter().all(|o| o.shape.distance(&t.shape) > 0.4)) {
+            kept.pop();
+        }
+    }
+    kept
+}
+
 /// A walk over the raster, thin and wide, straight and diagonal, with vias.
 pub fn walk(r: &Raster, rng: &mut Random) -> Path {
     let start = (r.ny / 2) * r.nx + r.nx / 2 + rng.below(2) * r.side();
@@ -90,4 +111,10 @@ pub fn scene<'a>(d: &'a Design, r: &mut Random) -> (Scene<'a>, Raster) {
     let s = Scene::new(d, &scattered(d, r));
     let raster = Raster::new(&s);
     (s, raster)
+}
+
+/// A rectangular pad on the upper side.
+pub fn pad(net: NetId, at: Point, size: (f64, f64)) -> Terminal {
+    let shape = Shape::rect(at, size, 0.0, 0.0);
+    Terminal { net: Some(net), part: 0, shape, at, size, rot_deg: 0.0, corner: 0.0, on: [true, false], through: false, hot: false }
 }
