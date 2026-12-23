@@ -1,5 +1,6 @@
 //! Where the spring contacts stand, and whether they can.
 
+use super::hold::rest;
 use super::{AIR_MM, CLEAR_MM, standing};
 use crate::device::{Item, away, between, nearest, show, spot, tenth};
 use crate::print::WALL_MM;
@@ -84,8 +85,8 @@ fn room(d: &Design, items: &[Item], c: &Contact) -> Result<f64, (String, String)
         let message = format!("{name} at {} is not on the board, or right at its edge", show(c.at));
         return Err((message, format!("move {pad} {} mm inwards", tenth(least - edge))));
     }
-    if let Some(h) = b.holes.iter().find(|h| between(spot(h), c.at) < h.keepout_mm / 2.0 + around) {
-        let by = tenth(h.keepout_mm / 2.0 + around - between(spot(h), c.at));
+    if let Some(h) = b.holes.iter().find(|h| between(spot(h), c.at) < rest(h) + around) {
+        let by = tenth(rest(h) + around - between(spot(h), c.at));
         let message = format!("{name} is where the board rests around the screw hole at {}", show(spot(h)));
         return Err((message, format!("move {pad} {by} mm away from the hole")));
     }

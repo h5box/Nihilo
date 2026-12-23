@@ -1,6 +1,6 @@
 mod common;
 
-use common::{Dir, describe, follow, scatter, sentinel, write};
+use common::{Dir, describe, follow, placed, scatter, sentinel, write};
 use nihilo_geom::exact::{circle, rounded_rect};
 use nihilo_ir::{Design, Diags, Layer, Layout};
 use nihilo_mech::{Enclosure, enclosure};
@@ -39,10 +39,6 @@ fn try_out(name: &str, devices: &[(String, Design, Layout)], closely: &[&str]) -
     let wrong: Vec<String> = found.iter().filter(|f| f["wrong"] != serde_json::json!([])).map(|f| format!("{:#}", f)).collect();
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     refused
-}
-
-fn placed(name: &str, d: &Design, seed: u64) -> Option<(String, Design, Layout)> {
-    Some((format!("{name} {seed}"), d.clone(), scatter(d, seed)?))
 }
 
 #[test]
@@ -84,15 +80,11 @@ fn the_referee_sees_faults() {
     }
 }
 
-/// All devices before the referee, in ten placements; `NIHILO_SEED` picks one of them,
-/// `NIHILO_ONLY` one device.
+/// All devices before the referee; [`common::campaign`] says how to pick some of them.
 #[test]
 #[ignore = "takes minutes"]
 fn campaign() {
-    let seeds = std::env::var("NIHILO_SEED").map_or(1..=10, |n| n.parse().map(|n| n..=n).unwrap());
-    let only = std::env::var("NIHILO_ONLY").unwrap_or_default();
-    let all = common::devices().into_iter().chain([("sentinel", sentinel())]).filter(|(name, _)| name.contains(&only));
-    let some: Vec<_> = all.flat_map(|(name, d)| seeds.clone().filter_map(move |seed| placed(name, &d, seed))).collect();
+    let some = common::campaign(common::devices());
     let refused = try_out("campaign", &some, &[""]);
     refused.iter().for_each(|(name, e)| println!("refused: {name}: {}", e.render(&Default::default())));
     println!("{} devices, {} refused", some.len(), refused.len());

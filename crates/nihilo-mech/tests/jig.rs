@@ -1,6 +1,6 @@
 mod common;
 
-use common::{Dir, describe, devices_with, follow, scatter, sentinel, write};
+use common::{Dir, describe, devices_with, follow, placed, scatter, sentinel, write};
 use nihilo_geom::exact::{circle, rounded_rect};
 use nihilo_ir::{Design, Diags, Layer, Layout, PadKind, PartClass, Probe, TestPlan};
 use nihilo_mech::jig;
@@ -65,10 +65,6 @@ fn devices() -> Vec<(&'static str, Design)> {
     devices_with(&format!("{}; t6: TestPoint", below.join("; ")), &sides.join("; "))
 }
 
-fn placed(name: &str, d: &Design, seed: u64) -> Option<(String, Design, Layout)> {
-    Some((format!("{name} {seed}"), d.clone(), scatter(d, seed)?))
-}
-
 #[test]
 fn the_sample_is_held() {
     let d = sentinel();
@@ -121,15 +117,11 @@ fn the_referee_sees_faults() {
     }
 }
 
-/// All devices before the referee, in ten placements; `NIHILO_SEED` picks one of them,
-/// `NIHILO_ONLY` one device.
+/// All devices before the referee; [`common::campaign`] says how to pick some of them.
 #[test]
 #[ignore = "takes minutes"]
 fn campaign() {
-    let seeds = std::env::var("NIHILO_SEED").map_or(1..=10, |n| n.parse().map(|n| n..=n).unwrap());
-    let only = std::env::var("NIHILO_ONLY").unwrap_or_default();
-    let all = devices().into_iter().chain([("sentinel", sentinel())]).filter(|(name, _)| name.contains(&only));
-    let some: Vec<_> = all.flat_map(|(name, d)| seeds.clone().filter_map(move |seed| placed(name, &d, seed))).collect();
+    let some = common::campaign(devices());
     let refused = try_out("jig-campaign", &some, &[""]);
     refused.iter().for_each(|(name, e)| println!("refused: {name}: {}", e.render(&Default::default())));
     println!("{} devices, {} refused", some.len(), refused.len());

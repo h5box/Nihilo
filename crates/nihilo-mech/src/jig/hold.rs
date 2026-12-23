@@ -6,7 +6,7 @@ use crate::device::{Block, Item, between, joins, meets, nearest, spot};
 use crate::print::WALL_MM;
 use nihilo_geom::exact::{self, Area, polygon, rounded_rect};
 use nihilo_geom::{Point, Rect};
-use nihilo_ir::{Design, Polygon};
+use nihilo_ir::{BoardHole, Design, Polygon};
 
 /// Radius of a pillar, and of a pin that presses from the other side.
 const PILLAR_MM: f64 = 1.5;
@@ -24,6 +24,11 @@ const THIN_MM: f64 = 1.0;
 /// How far a wrong board gets out of the way: sideways in the pocket, with something to
 /// spare, and upwards until the keys no longer go in.
 const PLAY_MM: (f64, f64) = (0.6, 0.4);
+
+/// Radius of the ring that the board rests on around a screw hole.
+pub(super) fn rest(h: &BoardHole) -> f64 {
+    h.keepout_mm / 2.0 - INSIDE_MM
+}
 
 /// A wrong way to lay the board in, about its middle, seen from above.
 struct Pose {
@@ -83,9 +88,8 @@ impl Jig<'_> {
         let apart = self.views(WALL_MM - AIR_MM);
         self.clamp.taken.things.extend(apart.iter().map(Polygon::from));
         for h in &self.d.board.holes {
-            let r = h.keepout_mm / 2.0 - INSIDE_MM;
-            self.rest(spot(h), r, 0.0);
-            self.clamp.add(spot(h), r, 0.0);
+            self.rest(spot(h), rest(h), 0.0);
+            self.clamp.add(spot(h), rest(h), 0.0);
         }
         let (w, h) = (self.d.board.width_mm, self.d.board.height_mm);
         for corner in [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)] {

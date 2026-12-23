@@ -263,6 +263,24 @@ fn scatter_once(d: &Design, r: &mut Random) -> Option<Layout> {
     Some(Layout { placements, ..Layout::default() })
 }
 
+pub fn placed(name: &str, d: &Design, seed: u64) -> Option<(String, Design, Layout)> {
+    Some((format!("{name} {seed}"), d.clone(), scatter(d, seed)?))
+}
+
+/// Ten placements of every device and of the sample. `NIHILO_SEED` picks one of the
+/// ten, `NIHILO_ONLY` one device. `NIHILO_LAYOUT` names the file of a finished layout
+/// of the sample, which then is the only case.
+pub fn campaign(devices: Vec<(&'static str, Design)>) -> Vec<(String, Design, Layout)> {
+    if let Ok(path) = std::env::var("NIHILO_LAYOUT") {
+        let l = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        return vec![("sentinel".into(), sentinel(), l)];
+    }
+    let seeds = std::env::var("NIHILO_SEED").map_or(1..=10, |n| n.parse().map(|n| n..=n).unwrap());
+    let only = std::env::var("NIHILO_ONLY").unwrap_or_default();
+    let all = devices.into_iter().chain([("sentinel", sentinel())]).filter(|(name, _)| name.contains(&only));
+    all.flat_map(|(name, d)| seeds.clone().filter_map(move |seed| placed(name, &d, seed))).collect()
+}
+
 /// Whether a contact with its receptacle gets to `a`, if that is a test point, past
 /// another part. Displays stand high enough for a test point under them.
 fn reachable(d: &Design, a: &Placement, b: &Placement) -> bool {
