@@ -117,6 +117,20 @@ static void lsi_update(nh_part *p, chip *c) {
     supply_current(p, c);
 }
 
+/* The slow oscillator takes its frequency. What counts its ticks goes on from here. */
+static void lsi_tune(nh_part *p, chip *c) {
+    nh_time tick = (nh_time)(NH_S / nh_stimulus(p, STIM_SLOW_CLOCK) + 0.5), before = c->lsi_tick;
+    if (tick == before)
+        return;
+    if (before && c->due[WAIT_AWU] != NEVER)
+        wait_for(c, WAIT_AWU, c->now + (nh_time)((double)(c->due[WAIT_AWU] - c->now) * tick / before));
+    if (before)
+        iwdg_sync(c);
+    c->lsi_tick = tick;
+    if (before)
+        iwdg_plan(c);
+}
+
 static void lsi_due(nh_part *p, chip *c) {
     (void)p;
     c->rstsckr |= LSIRDY;

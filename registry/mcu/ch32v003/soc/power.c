@@ -67,6 +67,7 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
 }
 
 static void power_up(nh_part *p, chip *c) {
+    lsi_tune(p, c);
     for (uint32_t i = 0; i < RAM_BYTES; i++)
         c->ram[i] = (uint8_t)rubbish(i);
     for (int pad = 0; pad < PADS; pad++)
@@ -128,7 +129,7 @@ static void awu_plan(chip *c) {
         wait_for(c, WAIT_AWU, NEVER);
     } else if (c->due[WAIT_AWU] == NEVER) {
         uint64_t ticks = (uint64_t)(c->awuwr + 1) * awu_divider(c->awupsc);
-        wait_for(c, WAIT_AWU, c->now + ticks * (NH_S / LSI_HERTZ));
+        wait_for(c, WAIT_AWU, c->now + ticks * c->lsi_tick);
     }
 }
 

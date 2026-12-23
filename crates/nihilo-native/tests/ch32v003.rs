@@ -58,4 +58,4 @@ macro_rules! tests {
         })*
     };
 }
-tests!(registers core clock pins power watchdog timer counting usart i2c);
+tests!(registers core clock pins power watchdog timer counting usart i2c adc);

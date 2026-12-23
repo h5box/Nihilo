@@ -117,6 +117,8 @@ part Ch32v003 {
     // WCH publishes no thermal resistance; 110 C/W is usual for this package.
     rating { theta-ja 110C/W; junction -40C..105C; ambient -40C..85C; esd-hbm 4kV }
     stimulus clock-error 0% -2.2%..2.2% "deviation of the internal oscillator"
+    stimulus slow-clock 128kHz 100kHz..150kHz "low-speed oscillator, which clocks the watchdog"
+    stimulus reference 1.2V 1.17V..1.23V "internal reference of the converter"
     behavior "soc.c" { symbol ch32v003; supply VDD on 2.5V off 2.48V }
     mcu {
         isa rv32ec

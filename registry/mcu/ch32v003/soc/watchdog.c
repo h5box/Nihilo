@@ -6,8 +6,7 @@
 enum { IWDG_CTLR = 0x00, IWDG_PSCR = 0x04, IWDG_RLDR = 0x08, IWDG_STATR = 0x0c };
 #define PVU BIT(0)
 #define RVU BIT(1)
-#define LSI_TICK (NH_S / LSI_HERTZ)
-#define IWDG_LATE (5 * LSI_TICK) /* RM 4.3.4: a written value takes up to 5 clocks of LSI */
+#define IWDG_LATE 5 /* clocks of LSI that a written value takes at most, RM 4.3.4 */
 
 static void iwdg_init(chip *c) {
     c->iwdg.count = c->iwdg.rldr = c->iwdg.rldr_now = 0xfff;
@@ -18,7 +17,7 @@ static bool iwdg_running(const chip *c) {
 }
 
 static nh_time iwdg_tick(const chip *c) {
-    return (4u << (c->iwdg.pscr_now < 6 ? c->iwdg.pscr_now : 6)) * LSI_TICK;
+    return (4u << (c->iwdg.pscr_now < 6 ? c->iwdg.pscr_now : 6)) * c->lsi_tick;
 }
 
 /* Without LSI a written value stays where it is. */
@@ -76,9 +75,9 @@ static void iwdg_due(nh_part *p, chip *c) {
 /* LSI has started: written values can cross now. */
 static void iwdg_clocked(chip *c) {
     if (c->iwdg.pscr_at)
-        c->iwdg.pscr_at = c->now + IWDG_LATE;
+        c->iwdg.pscr_at = c->now + IWDG_LATE * c->lsi_tick;
     if (c->iwdg.rldr_at)
-        c->iwdg.rldr_at = c->now + IWDG_LATE;
+        c->iwdg.rldr_at = c->now + IWDG_LATE * c->lsi_tick;
     c->iwdg.base = c->now;
     iwdg_plan(c);
 }
@@ -120,7 +119,7 @@ static void iwdg_set(nh_part *p, chip *c, uint32_t *to, nh_time *at, uint32_t va
         nh_fault(p, "IWDG_PSCR or IWDG_RLDR is written again before its last value has arrived (RM 4.3.4)");
     } else {
         *to = value;
-        *at = c->now + IWDG_LATE;
+        *at = c->now + IWDG_LATE * c->lsi_tick;
     }
 }
 

@@ -62,6 +62,32 @@ TEST(iwdg_is_fed) {
     CHECK(was_reset() && cause() == BY_IWDG);
 }
 
+/* DS table 3-12: the slow oscillator has 100 to 150 kHz. */
+TEST(iwdg_at_the_edges_of_its_clock) {
+    static const double hertz[] = {100e3, 150e3};
+    for (int i = 0; i < 2; i++) {
+        start();
+        bench_stimulus(b, STIM_SLOW_CLOCK, hertz[i]);
+        iwdg(3, 999);
+        nh_time tick = (nh_time)(NH_S / hertz[i]), begin = bench_now(b) + 80 * NH_US + 5 * tick;
+        run_to(begin + 32000 * tick - tick);
+        CHECK(!was_reset());
+        run_to(begin + 32000 * tick + NH_US);
+        CHECK(was_reset());
+        rig_end();
+    }
+    /* A quarter of the time at 128 kHz, the rest at 100 kHz */
+    start();
+    iwdg(3, 999);
+    nh_time begin = bench_now(b) + 80 * NH_US + 5 * TICK;
+    run_to(begin + 8000 * TICK);
+    bench_stimulus(b, STIM_SLOW_CLOCK, 100e3);
+    run_to(begin + 8000 * TICK + 239 * NH_MS);
+    CHECK(!was_reset());
+    run_for(2 * NH_MS);
+    CHECK(was_reset());
+}
+
 TEST(iwdg_rules) {
     start();
     set16(IWDG_PSCR, 1);
@@ -185,6 +211,7 @@ TEST(wwdg_without_clock) {
 int main(void) {
     RUN(iwdg_timeouts);
     RUN(iwdg_is_fed);
+    RUN(iwdg_at_the_edges_of_its_clock);
     RUN(iwdg_rules);
     RUN(iwdg_in_standby);
     RUN(wwdg_timeouts);

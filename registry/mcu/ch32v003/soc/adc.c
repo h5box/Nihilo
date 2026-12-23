@@ -60,7 +60,6 @@ enum {
     UNCALIBRATED = 12, /* steps that a converter is off before */
 };
 #define ADC_STABLE (7 * NH_US) /* DS table 3-23 */
-#define VREF 1.2               /* DS table 3-5 */
 
 static bool adc_powered(const chip *c) {
     return c->adc.ctlr2 & ADON;
@@ -128,7 +127,7 @@ static double channel_volts(nh_part *p, chip *c, int channel) {
         return nh_volts(p, pin_of_pad[pad]);
     }
     if (channel == 8)
-        return VREF;
+        return nh_stimulus(p, STIM_REFERENCE);
     uint32_t quarters = (c->adc.ctlr1 >> 25 & 3) + 1; /* RM 9.3.2, CALVOL: 01b is 2/4 */
     if (channel != 9 || quarters == 1 || quarters == 4)
         nh_fault(p, "the ADC converts channel %d, which leads nowhere", channel);
@@ -141,6 +140,13 @@ static void take_sample(nh_part *p, chip *c, int channel) {
     c->adc.code = code <= 0 ? 0 : code >= 1023 ? 1023 : (uint32_t)code;
 }
 
+/* RM 9.2.4: clocks that are put in between a regular and an injected conversion */
+static uint32_t gap(const chip *c, int group) {
+    if (!c->adc.follows || c->adc.last == group)
+        return 0;
+    return adc_divider(c->cfgr0) == 2 ? 2 : 1;
+}
+
 static void convert(nh_part *p, chip *c, int group) {
     check_adc_clock(p, c);
     if (c->now < c->adc.stable) {
@@ -149,8 +155,10 @@ static void convert(nh_part *p, chip *c, int group) {
     }
     c->adc.doing = (uint8_t)group;
     c->adc.sampled = false;
-    int channel = channel_of(c, group, c->adc.rank[group]);
-    wait_for(c, WAIT_ADC, c->cycle + sampling_clocks(c, channel) * adc_divider(c->cfgr0));
+    uint64_t clocks = sampling_clocks(c, channel_of(c, group, c->adc.rank[group])) + gap(c, group);
+    c->adc.last = (uint8_t)group;
+    c->adc.follows = true;
+    wait_for(c, WAIT_ADC, c->cycle + clocks * adc_divider(c->cfgr0));
 }
 
 /* Takes up what has been left over: injected conversions go first. */
@@ -163,12 +171,22 @@ static void adc_next(nh_part *p, chip *c) {
         c->adc.doing = RESTS;
 }
 
+/* RM table 9-5 and the notes below it: what must not be combined */
+static void check_modes(nh_part *p, const chip *c) {
+    uint32_t one = c->adc.ctlr1, parts = one & (DISCEN | JDISCEN);
+    if (parts == (DISCEN | JDISCEN) || (parts && (one & JAUTO)) || ((one & DISCEN) && (c->adc.ctlr2 & CONT)))
+        nh_fault(p, "the intermittent mode of the ADC goes with one group only, and neither with JAUTO nor with CONT");
+    if ((one & JAUTO) && (c->adc.ctlr2 & JEXTTRIG))
+        nh_fault(p, "JAUTO needs JEXTTRIG off in ADC_CTLR2 (RM 9.2.4)");
+}
+
 /* Starts a group, or in intermittent mode its next part (RM 9.2.4). */
 static void adc_start(nh_part *p, chip *c, int group) {
     uint32_t parts = group == REGULAR ? DISCEN : JDISCEN;
     int length = group_length(c, group), rank = c->adc.rank[group];
     if (!adc_powered(c) || c->adc.left[group])
         return;
+    check_modes(p, c);
     int left = length - rank;
     if (c->adc.ctlr1 & parts) {
         int part = group == REGULAR ? (int)(c->adc.ctlr1 >> 13 & 7) + 1 : 1;
@@ -180,6 +198,16 @@ static void adc_start(nh_part *p, chip *c, int group) {
      * again afterwards. */
     if (c->adc.doing == RESTS || (group == INJECTED && c->adc.doing == REGULAR))
         convert(p, c, group);
+}
+
+/* RM 9.2.2: a sequence that changes while it is converted starts again. */
+static void sequence_changes(nh_part *p, chip *c, int group) {
+    if (!c->adc.left[group])
+        return;
+    c->adc.left[group] = c->adc.rank[group] = 0;
+    if (c->adc.doing == group)
+        c->adc.doing = RESTS;
+    adc_start(p, c, group);
 }
 
 static void adc_trigger(nh_part *p, chip *c, int group, int source) {
@@ -210,15 +238,25 @@ static uint32_t adc_listens(const chip *c, int n) {
     return what;
 }
 
+static void adc_halt(chip *c) {
+    c->adc.doing = RESTS;
+    c->adc.follows = false;
+    c->adc.left[0] = c->adc.left[1] = c->adc.rank[0] = c->adc.rank[1] = 0;
+    wait_for(c, WAIT_ADC, NEVER);
+}
+
 /* ---------------------------------------------------------------- results */
 
-static void watch_level(chip *c, int group, int channel) {
+/* Returns true if the analog watchdog ends the scan (RM 9.3.2, AWDIE). */
+static bool watch_level(chip *c, int group, int channel) {
     uint32_t one = c->adc.ctlr1;
     bool on = one & (group == REGULAR ? AWDEN : JAWDEN);
     if (!on || ((one & AWDSGL) && (int)(one & 31) != channel))
-        return;
-    if (c->adc.code > c->adc.high || c->adc.code < c->adc.low)
-        c->adc.statr |= AWD;
+        return false;
+    if (c->adc.code <= c->adc.high && c->adc.code >= c->adc.low)
+        return false;
+    c->adc.statr |= AWD;
+    return (one & (SCAN | AWDIE)) == (SCAN | AWDIE);
 }
 
 static void group_over(nh_part *p, chip *c, int group) {
@@ -234,8 +272,7 @@ static void group_over(nh_part *p, chip *c, int group) {
 
 static void conversion_over(nh_part *p, chip *c) {
     int group = c->adc.doing, rank = c->adc.rank[group]++;
-    bool left = c->adc.ctlr2 & ALIGN;
-    watch_level(c, group, channel_of(c, group, rank));
+    bool left = c->adc.ctlr2 & ALIGN, ends = watch_level(c, group, channel_of(c, group, rank));
     c->adc.left[group]--;
     c->adc.doing = RESTS;
     if (group == REGULAR) {
@@ -245,10 +282,13 @@ static void conversion_over(nh_part *p, chip *c) {
         uint32_t difference = c->adc.code - c->adc.offset[rank];
         c->adc.injected[rank] = (left ? difference << 5 : difference) & 0xffff;
     }
-    if (c->adc.rank[group] >= group_length(c, group))
+    if (ends)
+        adc_halt(c);
+    else if (c->adc.rank[group] >= group_length(c, group))
         group_over(p, c, group);
     if (c->adc.doing == RESTS)
         adc_next(p, c);
+    c->adc.follows = c->adc.doing != RESTS;
     dma_look(c);
 }
 
@@ -276,12 +316,6 @@ static void adc_due(nh_part *p, chip *c) {
 }
 
 /* -------------------------------------------------------------- registers */
-
-static void adc_halt(chip *c) {
-    c->adc.doing = RESTS;
-    c->adc.left[0] = c->adc.left[1] = c->adc.rank[0] = c->adc.rank[1] = 0;
-    wait_for(c, WAIT_ADC, NEVER);
-}
 
 static void adc_reset(nh_part *p, chip *c) {
     bool regular = c->adc.pins[REGULAR], injected = c->adc.pins[INJECTED];
@@ -375,6 +409,13 @@ static void write_ctlr2(nh_part *p, chip *c, uint32_t value) {
     timer_plan(c, 1);
 }
 
+/* RM 9.3.4: the sampling time must not change while a sample is taken. */
+static void write_samptr(nh_part *p, chip *c, uint32_t *samptr, uint32_t value) {
+    if (value != *samptr && c->adc.doing <= INJECTED && !c->adc.sampled)
+        nh_fault(p, "ADC_SAMPTR changes while the ADC takes a sample (RM 9.3.4)");
+    *samptr = value;
+}
+
 static void adc_write(nh_part *p, chip *c, uint32_t reg, uint32_t value) {
     if (reg >= ADC_IOFR1 && reg <= ADC_IOFR4) {
         c->adc.offset[(reg - ADC_IOFR1) / 4] = value & 0x3ff;
@@ -382,6 +423,7 @@ static void adc_write(nh_part *p, chip *c, uint32_t reg, uint32_t value) {
     }
     if (reg >= ADC_RSQR1 && reg <= ADC_RSQR3) {
         c->adc.rsqr[(reg - ADC_RSQR1) / 4] = value & (reg == ADC_RSQR1 ? 0x00ffffff : 0x3fffffff);
+        sequence_changes(p, c, REGULAR);
         return;
     }
     switch (reg) {
@@ -395,10 +437,10 @@ static void adc_write(nh_part *p, chip *c, uint32_t reg, uint32_t value) {
         write_ctlr2(p, c, value);
         break;
     case ADC_SAMPTR1:
-        c->adc.samptr1 = value & 0x3ffff;
+        write_samptr(p, c, &c->adc.samptr1, value & 0x3ffff);
         break;
     case ADC_SAMPTR2:
-        c->adc.samptr2 = value & 0x3fffffff;
+        write_samptr(p, c, &c->adc.samptr2, value & 0x3fffffff);
         break;
     case ADC_WDHTR:
         c->adc.high = value & 0x3ff;
@@ -408,6 +450,7 @@ static void adc_write(nh_part *p, chip *c, uint32_t reg, uint32_t value) {
         break;
     case ADC_ISQR:
         c->adc.isqr = value & 0x3fffff;
+        sequence_changes(p, c, INJECTED);
         break;
     case ADC_DLYR:
         if (value)

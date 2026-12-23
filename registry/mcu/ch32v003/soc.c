@@ -430,6 +430,7 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
     chip *c = state;
     begin(p, c);
     clock_update(p, c);
+    lsi_tune(p, c);
     settle(p, c);
 }
 

@@ -98,8 +98,9 @@ static int bus_width(uint32_t addr, int bytes) {
 static void dma_transfer(nh_part *p, chip *c, int channel) {
     uint32_t cfgr = c->dma.cfgr[channel], n = c->dma.done[channel];
     int psize = 1 << (cfgr >> 8 & 3), msize = 1 << (cfgr >> 10 & 3);
-    uint32_t paddr = c->dma.paddr[channel] + (cfgr & PINC ? n * (uint32_t)psize : 0);
-    uint32_t maddr = c->dma.maddr[channel] + (cfgr & MINC ? n * (uint32_t)msize : 0);
+    /* RM 8.3.5 and 8.3.6: the lowest bits of an address that does not fit are ignored. */
+    uint32_t paddr = (c->dma.paddr[channel] & ~(uint32_t)(psize - 1)) + (cfgr & PINC ? n * (uint32_t)psize : 0);
+    uint32_t maddr = (c->dma.maddr[channel] & ~(uint32_t)(msize - 1)) + (cfgr & MINC ? n * (uint32_t)msize : 0);
     bool to_peripheral = cfgr & D_DIR;
     uint32_t from = to_peripheral ? maddr : paddr, to = to_peripheral ? paddr : maddr;
     int from_size = to_peripheral ? msize : psize, to_size = to_peripheral ? psize : msize;

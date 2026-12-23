@@ -100,10 +100,9 @@ enum {
 #define RESET_IWDG BIT(29)
 #define RESET_WWDG BIT(30)
 
-/* The slow oscillator, RM 3.4.9; it is nominal here whatever clock-error says */
+/* The slow oscillator, RM 3.4.9 */
 #define LSION BIT(0)
 #define LSIRDY BIT(1)
-#define LSI_HERTZ 128000u
 
 /* Clock enables, RM 3.4.6 to 3.4.8. The resets of RM 3.4.4 and 3.4.5 have the
  * same bits. */
@@ -164,6 +163,7 @@ typedef struct chip {
     uint32_t reset_flags; /* RCC_RSTSCKR 31:26 */
     uint32_t reset_wanted;
     double amps;
+    nh_time lsi_tick; /* of the slow oscillator */
     bool powering_up; /* the reset pin is not looked at yet */
 
     /* Everything from here on returns to its initial value on a reset. */
@@ -242,6 +242,8 @@ typedef struct chip {
         uint8_t doing;   /* a conversion of a group, or calibration */
         uint8_t rank[2]; /* the next conversion of the regular and the injected group */
         uint8_t left[2]; /* conversions until the present run of each group ends */
+        uint8_t last;    /* group of the last conversion */
+        bool follows;    /* that one ends as the next begins */
         bool sampled;    /* the input has been taken, the conversion goes on */
         bool request;    /* to the DMA controller */
         bool pins[2];    /* levels of the trigger inputs */
@@ -293,6 +295,7 @@ static void switch_due(nh_part *p, chip *c);
 static void pll_due(nh_part *p, chip *c);
 static void lsi_due(nh_part *p, chip *c);
 static void lsi_update(nh_part *p, chip *c);
+static void lsi_tune(nh_part *p, chip *c);
 static double hclk(const chip *c);
 
 /* power.c */

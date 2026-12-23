@@ -696,6 +696,8 @@ void rig_new(const char *elf) {
     bench_volts(b, PIN_VDD, 3.3);
     bench_wire(b, PIN_VDD, NH_HIGH);
     bench_stimulus(b, STIM_CLOCK_ERROR, 0);
+    bench_stimulus(b, STIM_SLOW_CLOCK, 128e3);
+    bench_stimulus(b, STIM_REFERENCE, 1.2);
     memset(r.flash, 0xff, sizeof r.flash);
     r.image = (nh_firmware){.flash = r.flash, .flash_size = FLASH, .ram_base = RAM_AT, .ram_size = RAM};
     r.programmed = elf != BLANK;
