@@ -15,7 +15,8 @@ device Lamp {
 
     plug: Header4
     plug.P1 -- GND
-    plug.P2 -- din: Diode4148 -- VIN
+    // Without the resistor the diode takes 1.4 A when somebody plugs it in.
+    plug.P2 -- rin: Res(22) -- din: Diode4148 -- VIN
 
     ldo: Ap2112k33
     ldo.VIN -- VIN

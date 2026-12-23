@@ -22,6 +22,8 @@ const POWER_OFF: f64 = 2.0;
 const STRIKE: f64 = 10e-6;
 const AFTER_STRIKE: f64 = 1e-3;
 const STRIKE_LOOK: f64 = 5e-3;
+/// How long after its end an attack still charges and discharges something.
+const AFTERMATH: f64 = 0.05;
 
 /// One number of devices side by side, with everything that is known about them
 /// undisturbed.
@@ -67,11 +69,10 @@ impl<'a> Stand<'a> {
     /// Starts devices and lets them come to work.
     pub fn new(bench: Bench<'a>, feeds: Vec<Feed>, proof: Proof, others: Vec<Proof>, moments: &[Start]) -> Result<Stand<'a>, Diag> {
         let fast = States::new(&bench, &feeds, &proof, Fidelity::Fast, moments)?;
-        let sparks = Vec::new();
-        Ok(Stand { bench, feeds, proof, others, fast, exact: OnceLock::new(), moments: sparks })
+        Ok(Stand { bench, feeds, proof, others, fast, exact: OnceLock::new(), moments: Vec::new() })
     }
 
-    /// Moments at which sparks will strike, so that fine runs keep them.
+    /// Moments that fine runs will be asked for.
     pub fn keep(&mut self, moments: Vec<Start>) {
         self.moments = moments;
     }
@@ -362,15 +363,15 @@ impl<'a> Stand<'a> {
     }
 
     /// Averages are taken second by second, so that a short overload does not hide in
-    /// a long attack.
+    /// a long attack. When a supply comes back or a short goes away, that belongs to it.
     fn load(&self, a: &Attack, run: &mut Run) -> Result<Vec<Overload>, Diag> {
         let (d, origin) = (&self.bench.d, run.s.now());
         self.measure(a).begin(d, run, a.celsius(), &RunOptions::default())?;
         let mut moves: &[(f64, Move)] = &a.moves;
         let mut found = Vec::new();
-        let mut at = 0.0;
-        while at < a.length {
-            let next = (at + harm::HEAT_SECONDS).min(a.length);
+        let (mut at, end) = (0.0, a.length + AFTERMATH);
+        while at < end {
+            let next = (at + harm::HEAT_SECONDS).min(end);
             moves = run.play(origin, moves, next)?;
             found.extend(run.s.report()?.iter().flat_map(|n| harm::loaded(d, n, next - at, a.hottest)));
             run.s.reset_stats()?;

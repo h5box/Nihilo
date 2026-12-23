@@ -7,6 +7,7 @@ use super::moments::Moment;
 use super::random::Random;
 use nihilo_ir::*;
 use nihilo_native::Injection;
+use std::collections::BTreeMap;
 
 /// In the order of the report.
 pub const CATEGORIES: [&str; 10] =
@@ -53,6 +54,7 @@ impl Facts<'_> {
         self.operator(&mut all);
         self.tolerance(&mut all);
         self.stimulus(&mut all);
+        unambiguous(&mut all);
         all
     }
 
@@ -216,7 +218,7 @@ impl Facts<'_> {
                 }
             }
             for i in 1..=2 {
-                let a = Attack::new("bus", format!("{} noise {i}", w.name), Cause::Bus { net: w.sda });
+                let a = Attack::new("bus", format!("noise {i} on {}", w.name), Cause::Bus { net: w.sda });
                 out.push(self.noise(a.from(Start::Working(self.busy.unwrap_or(self.idle))), &lines, w.hertz));
             }
         }
@@ -257,7 +259,7 @@ impl Facts<'_> {
                 out.push(new(how).speaks(seconds == 0.1).hold(0.0, seconds, s.net, 0.0, WIRE_OHMS));
             }
             for c in &self.commands {
-                let word = String::from_utf8_lossy(c).into_owned();
+                let word = shown(c);
                 let half = c.len().div_ceil(2);
                 out.push(send(new(&format!("`{word}` cut after {half}")), c[..half].to_vec()));
                 let line = [c.as_slice(), b"\n"].concat();
@@ -277,7 +279,9 @@ impl Facts<'_> {
             a = a.at(0.0, plug(0.0));
         }
         let mut t = 1e-3;
-        for byte in b"mute\nversion\nU*3\r\n" {
+        // `U` has an edge at every bit.
+        let known = self.commands.first().map_or(b"hello".as_slice(), Vec::as_slice);
+        for byte in [known, b"\nU*3\r\n"].concat() {
             let bits = (0..8).map(|i| byte >> i & 1 == 1);
             for high in std::iter::once(false).chain(bits).chain([true]) {
                 a = a.at(t, level(high));
@@ -457,6 +461,24 @@ impl Facts<'_> {
     }
 }
 
+/// A name stands for one attack.
+fn unambiguous(all: &mut [Attack]) {
+    let mut seen: BTreeMap<String, usize> = BTreeMap::new();
+    for a in all {
+        let count = seen.entry(a.name.clone()).or_default();
+        *count += 1;
+        if *count > 1 {
+            a.name = format!("{} ({count})", a.name);
+        }
+    }
+}
+
+/// Bytes in a name, which has to survive between the quotes of a shell.
+fn shown(bytes: &[u8]) -> String {
+    let harmless = |c: char| if c.is_ascii_graphic() && !"'`\"\\$!".contains(c) || c == ' ' { c } else { '.' };
+    String::from_utf8_lossy(bytes).chars().map(harmless).collect()
+}
+
 /// Seconds for a supply to come or go when it does so slowly.
 const SLOWLY: f64 = 2.0;
 /// USB Type-C allows 250 mV in the ground and 500 mV in VBUS at 3 A.
@@ -485,4 +507,17 @@ fn ramp(a: Attack, f: &Feed, from: f64, to: f64, start: f64, over: f64) -> Attac
         let share = i as f64 / STEPS as f64;
         a.at(start + over * share, f.volts(from + (to - from) * share, 0.0))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_stand_for_one_attack_each() {
+        let mut all = ["a", "b", "a", "a"].map(|n| Attack::new("serial", n, Cause::Pieces));
+        unambiguous(&mut all);
+        assert_eq!(all.map(|a| a.name), ["serial a", "serial b", "serial a (2)", "serial a (3)"]);
+        assert_eq!(shown(b"set 'x' \x07$1"), "set .x. ..1");
+    }
 }

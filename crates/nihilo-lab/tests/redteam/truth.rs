@@ -1,9 +1,6 @@
 //! What the attacks measure, against ngspice and against calculations by hand.
 
-#[path = "redteam/devices.rs"]
-mod devices;
-
-use devices::{Case, HEALTHY, LAMP, attack};
+use crate::devices::{Case, HEALTHY, LAMP, attack, tell};
 use nihilo_ir::{AttackResult, Design};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -47,7 +44,7 @@ fn single(case: &Case, name: &str) -> (Design, AttackResult) {
 fn value(a: &AttackResult, subject: &str, what: &str) -> f64 {
     let about = |f: &&nihilo_ir::Diag| f.subject == [subject] && f.data["what"] == what;
     let found = a.findings.iter().find(about);
-    found.unwrap_or_else(|| panic!("{subject}, {what}: {}", devices::tell(&[a]))).data["value"].as_f64().unwrap()
+    found.unwrap_or_else(|| panic!("{subject}, {what}: {}", tell(&[a]))).data["value"].as_f64().unwrap()
 }
 
 /// Lowest and highest voltage of a net within these seconds of the attack.
@@ -112,7 +109,7 @@ fn a_spark_into_a_pin() {
 fn a_spark_into_a_clamp() {
     let clamped = Case { changes: &[("rrx: Res(2.2k)", "rrx: Res(470)")], ..Case::healthy() };
     let (d, a) = single(&clamped, "esd +8kV on link.P3 at rest");
-    assert!(a.findings.iter().all(|f| !f.is_error()), "{}", devices::tell(&[&a]));
+    assert!(a.findings.iter().all(|f| !f.is_error()), "{}", tell(&[&a]));
     let (_, high) = extremes(&d, &a, "link.P3", 0.0..5e-6);
     // In breakdown the diode has 0.1 ohm, and there are 24 A.
     let model = ".model tvs D(IS=1.74e-11 N=1.36 RS=0.101 CJO=500p M=0 BV=6.7 IBV=1m)";
@@ -137,7 +134,8 @@ fn a_voltage_at_an_input_without_supply() {
     assert!(amps > 4e-3 && amps < (5.0 - 0.65) / 472.0, "{amps}");
 }
 
-const REVERSED: Case = Case { hardware: LAMP, changes: &[("plug.P2 -- din: Diode4148 -- VIN", "plug.P2 -- VIN")], defines: &[] };
+const REVERSED: Case =
+    Case { hardware: LAMP, changes: &[("plug.P2 -- rin: Res(22) -- din: Diode4148 -- VIN", "plug.P2 -- VIN")], defines: &[] };
 
 /// The protection of the enable pin takes all the current the supply gives. The
 /// regulator has a diode from output to input, so its output follows.
@@ -187,7 +185,7 @@ fn ripple_at_a_regulator() {
     let (low, high) = extremes(&d, &a, "VIN", 0.05..0.19);
     let netlist = "* ripple behind a diode\n\
          Vsupply in 0 SIN(5 0.25 10k)\n\
-         Rsupply in a 0.05\n\
+         Rsupply in a 22.05\n\
          Din a vin small\n\
          Cin vin 0 0.71u\n\
          Vldo out 0 3.3\n\

@@ -233,9 +233,8 @@ impl<'a> Crew<'a> {
         }
         let starts: Vec<Start> = attacks.iter().map(|a| a.start).collect();
         self.main.add_moments(&starts)?;
-        let mut sparks: Vec<Start> = attacks.iter().filter(|a| a.is_spark()).map(|a| a.start).collect();
-        sparks.dedup();
-        self.main.keep(sparks);
+        // A fine run through the whole history costs too much to repeat it for one attack.
+        self.main.keep(starts.into_iter().filter(|s| matches!(s, Start::Working(_))).collect());
         Ok(self)
     }
 
