@@ -509,6 +509,10 @@ fn a_change_before_it_is_made() {
     p.overlay.insert("fw/main.c".into(), "#include \"more/new.h\"\nint main(void) { return ANSWER; }\n".into());
     p.overlay.insert("fw/more/new.h".into(), "#include \"../answer.h\"\n".into());
     assert_eq!(built(&p).image, after.image);
+    // Which file it is only the preprocessor knows.
+    p.overlay.insert("fw/main.c".into(), "#define NAME \"new.h\"\n#include NAME\nint main(void) { return ANSWER; }\n".into());
+    p.overlay.insert("fw/new.h".into(), "#define ANSWER 43\n".into());
+    assert_eq!(built(&p).image, after.image);
     assert_eq!(std::fs::read_to_string(p.root.join("fw/answer.h")).unwrap(), "#define ANSWER 42\n");
 }
 
