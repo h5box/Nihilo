@@ -156,7 +156,8 @@ pub fn pad_differences(board: &Board, truth: &Value) -> Vec<String> {
 pub struct Compared {
     /// Pads that would be joined to others or cut off from them.
     pub wrong: Vec<String>,
-    /// How many pads of KiCad the source has not.
+    /// How many pads of KiCad the source has not, or not in the same place: the middle
+    /// of an odd shape is a matter of taste.
     pub gone: usize,
     /// Parts of KiCad that are one part of the source, with the same pads.
     pub whole: usize,
@@ -223,9 +224,10 @@ pub fn compared(design: &nihilo_ir::Design, truth: &Value) -> Compared {
             out.wrong.push(format!("{name}, which is {}, is cut off from {first}, both {net}", q.name));
         }
     }
+    let known: BTreeSet<usize> = of_part.values().flatten().copied().collect();
     for (owner, pads) in of_part {
         let parts: BTreeSet<usize> = pads.iter().map(|n| new[*n].part).collect();
-        let all = new.iter().filter(|q| parts.contains(&q.part)).count();
+        let all = known.iter().filter(|n| parts.contains(&new[**n].part)).count();
         let on = |sides: [bool; 2]| pads.iter().any(|n| new[*n].sides == sides);
         if all == pads.len() && parts.len() == 1 {
             out.whole += 1;

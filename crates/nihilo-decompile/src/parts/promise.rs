@@ -14,15 +14,20 @@ pub struct Promise {
     pub pads: usize,
     /// The list or the name of the footprint says so, and not only the kind of part.
     pub sure: bool,
+    /// What each missing pad costs.
+    missing: f64,
 }
+
+/// Points for each pad that a part lacks to work, or only usually has.
+const NEEDED: f64 = 12.0;
+const USUAL: f64 = 4.0;
 
 impl Promise {
     /// What it costs to have another number of pads.
     pub fn broken(self, pads: usize) -> f64 {
+        let more = if self.sure { 8.0 } else { 3.0 };
         let off = pads as f64 - self.pads as f64;
-        let each = if self.sure { 8.0 } else { 3.0 };
-        // Parts with more pads than usual are more likely than those with fewer.
-        (if off < 0.0 { 12.0 } else { each } * off.abs()).min(PROMISE)
+        (if off < 0.0 { self.missing } else { more } * off.abs()).min(PROMISE)
     }
 
     /// The largest number of pads that costs no more than a limit.
@@ -34,25 +39,33 @@ impl Promise {
 pub fn promise(l: &Listed) -> Option<Promise> {
     let name = l.footprint.to_ascii_uppercase();
     if let Some(pads) = l.pads.or_else(|| in_name(&name)) {
-        return Some(Promise { pads, sure: true });
+        return Some(Promise { pads, sure: true, missing: NEEDED });
     }
     // `HDR-TH_4P-P2.54-V-M`; sockets may have pads that only hold them as well.
     let poles = name.split(['_', '-', ' ']).find_map(|w| w.strip_suffix('P')?.parse::<usize>().ok());
     if let Some(pads) = poles.filter(|n| (1..=200).contains(n)) {
-        return Some(Promise { pads, sure: false });
+        return Some(Promise { pads, sure: false, missing: NEEDED });
+    }
+    let class = own::class(&l.designator);
+    let two_ended = matches!(class, PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Diode | PartClass::Led);
+    // Names with two distances are for parts of several sizes.
+    if two_ended && pitches(l).count() == 1 {
+        return Some(Promise { pads: 2, sure: true, missing: NEEDED });
     }
     let letters = l.designator.trim_end_matches(|c: char| !c.is_ascii_alphabetic());
     const TWO: [&str; 11] = ["SOD-", "SOD1", "DO-", "SMA", "SMB", "SMC", "MELF", "CRYSTAL", "XTAL", "HC18", "HC49"];
     let two = TWO.iter().any(|p| name.contains(p));
-    let pads = match own::class(&l.designator) {
+    let pads = match class {
         PartClass::Resistor if matches!(letters, "RV" | "VR" | "RP") => 3,
-        PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Diode | PartClass::Led => 2,
+        _ if two_ended => 2,
         PartClass::TestPoint => 1,
         PartClass::Transistor => 3,
+        // Two for each contact, so that it holds.
+        PartClass::Switch => return Some(Promise { pads: 4, sure: false, missing: USUAL }),
         _ if two || crate::values::size_code(&l.footprint).is_some() => 2,
         _ => return None,
     };
-    Some(Promise { pads, sure: false })
+    Some(Promise { pads, sure: false, missing: NEEDED })
 }
 
 /// Pads that the name of a footprint tells: `SOIC-8`, `SSOP28`, `SOT-23-5`,
@@ -94,15 +107,35 @@ fn in_name(name: &str) -> Option<usize> {
     name.contains("SOT-223").then_some(4)
 }
 
-/// The distance between pads that is part of the names of footprints in KiCad, such as
-/// `R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal`, and in EasyEDA, such as
-/// `SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL`.
-pub fn pitch_of(l: &Listed) -> Option<f64> {
+/// Distances between pads that the name of a footprint tells.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Distances {
+    /// From a pad to the next.
+    pub pitch: Option<f64>,
+    /// From a row to the other.
+    pub rows: Option<f64>,
+}
+
+/// Names of footprints in KiCad, such as `R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal`
+/// and `DIP-8_W7.62mm`, and in EasyEDA, such as `SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL`.
+pub fn distances(l: &Listed) -> Distances {
+    let rows = words(l).find_map(|w| w.strip_prefix('W')?.strip_suffix("mm")?.parse::<f64>().ok());
+    match rows.filter(|_| l.footprint.starts_with("DIP-")) {
+        Some(rows) => Distances { pitch: Some(2.54), rows: Some(rows) },
+        None => Distances { pitch: pitches(l).next(), rows: None },
+    }
+}
+
+fn pitches(l: &Listed) -> impl Iterator<Item = f64> {
     let number = |w: &str| {
         let w = w.strip_prefix('P')?;
         w.strip_suffix("mm").or(Some(w).filter(|w| w.contains('.')))?.parse::<f64>().ok()
     };
-    l.footprint.split(['_', '-', ' ']).filter_map(number).find(|p| (0.2..60.0).contains(p))
+    words(l).filter_map(number).filter(|p| (0.2..60.0).contains(p))
+}
+
+fn words(l: &Listed) -> impl Iterator<Item = &str> {
+    l.footprint.split(['_', '-', ' '])
 }
 
 #[cfg(test)]
@@ -110,12 +143,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn names_tell_the_pitch() {
-        let p = |footprint: &str| pitch_of(&Listed { footprint: footprint.into(), ..Default::default() });
+    fn names_tell_distances() {
+        let of = |footprint: &str| distances(&Listed { footprint: footprint.into(), ..Default::default() });
+        let p = |footprint: &str| of(footprint).pitch;
         assert_eq!(p("R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"), Some(10.16));
         assert_eq!(p("SOIC-8_3.9x4.9mm_P1.27mm"), Some(1.27));
         assert_eq!(p("SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL"), Some(1.27));
-        assert_eq!((p("DIP-8_W7.62mm"), p("PLCC-44"), p("Conn_P2")), (None, None, None));
+        assert_eq!((p("PLCC-44"), p("Conn_P2"), p("C_Rect_L7.0mm_W2.5mm")), (None, None, None));
+        assert_eq!(of("DIP-28_W15.24mm_Socket"), Distances { pitch: Some(2.54), rows: Some(15.24) });
     }
 
     #[test]
@@ -146,12 +181,14 @@ mod tests {
         let of = |designator: &str, footprint: &str, pads| {
             promise(&Listed { designator: designator.into(), footprint: footprint.into(), pads, ..Default::default() })
         };
-        let sure = |pads| Some(Promise { pads, sure: true });
-        let likely = |pads| Some(Promise { pads, sure: false });
-        assert_eq!(of("C3", "CP_Radial_D8.0mm_P3.80mm", None), likely(2));
+        let sure = |pads| Some(Promise { pads, sure: true, missing: NEEDED });
+        let likely = |pads| Some(Promise { pads, sure: false, missing: NEEDED });
+        assert_eq!((of("C3", "CP_Radial_D8.0mm_P3.80mm", None), of("C3", "C_0603", None)), (sure(2), likely(2)));
+        assert_eq!(of("C3", "CP_Radial_D10.0mm_P5.00mm_P7.50mm", None), likely(2));
         assert_eq!((of("Q3", "Odd", None), of("RV12", "Trimmer", None)), (likely(3), likely(3)));
         assert_eq!((of("D3", "SOT-23", None), of("H1", "HDR-TH_4P-P2.54-V-M", None)), (sure(3), likely(4)));
         assert_eq!((of("X1", "Crystal_HC18-U_Horizontal", None), of("R1", "", Some(8))), (likely(2), sure(8)));
+        assert_eq!(of("SW1", "SW_PUSH_6mm_H4.3mm", None).map(|p| (p.pads, p.sure, p.broken(2))), Some((4, false, 8.0)));
         assert_eq!(of("J1", "USB_C_Receptacle", None), None);
     }
 }

@@ -339,16 +339,22 @@ impl Letters {
                 (line, last) = (own, own);
             }
         }
-        let read = |cells: &Vec<Vec<Line>>| {
+        let mut out = Vec::new();
+        let mut open: Vec<&[Vec<Line>]> = texts.iter().map(Vec::as_slice).rev().collect();
+        while let Some(cells) = open.pop() {
             // A letter by itself among other strokes is a part of a drawing.
             if cells.len() == 1 && texts.len() > 1 {
-                return None;
+                continue;
             }
-            let mut read = self.text(cells, run[0].width)?;
+            let Some(mut read) = self.text(cells, run[0].width) else { continue };
+            if let Some(i) = seam(cells, &read.writing) {
+                open.extend([&cells[i..], &cells[..i]]);
+                continue;
+            }
             (read.writing.at, read.writing.rot, read.writing.layer) = (board(read.writing.at), rot, layer);
-            Some(read)
-        };
-        texts.iter().filter_map(read).collect()
+            out.push(read);
+        }
+        out
     }
 
     /// Reads letters that stand upright side by side.
@@ -438,6 +444,28 @@ impl Letters {
         found.retain(|f| f.off < best + AS_GOOD);
         Some(found)
     }
+}
+
+/// Where a text in our letters ends and another one begins that only stands beside it:
+/// their distance is not that of letters or words.
+fn seam(cells: &[Vec<Line>], w: &Writing) -> Option<usize> {
+    let width = |text: &str| Rect::around(font::strokes(text).into_iter().flatten()).map_or(0.0, |r| r.max.0 - r.min.0);
+    // Every letter with the space before it.
+    let mut letters: Vec<String> = Vec::new();
+    for c in w.text.chars() {
+        match letters.last_mut() {
+            Some(l) if l == " " => l.push(c),
+            _ => letters.push(c.into()),
+        }
+    }
+    if !w.exact || letters.len() != cells.len() {
+        return None;
+    }
+    (1..cells.len()).find(|i| {
+        let own = bounds(&cells[*i]).max.0 - bounds(&cells[i - 1]).min.0;
+        let pair = format!("{}{}", letters[i - 1].trim(), letters[*i]);
+        (own / w.height - width(&pair)).abs() > 0.03
+    })
 }
 
 /// Most letters for the silkscreen have the same drawing for O and 0. Next to a digit
@@ -532,6 +560,18 @@ mod tests {
                 assert!(crate::search::turn(w.rot, *rot).abs() < 0.05, "{text} is turned by {}, not {rot}", w.rot);
                 assert!((w.height - height).abs() < 0.01, "{text}: {}", w.height);
             }
+        }
+    }
+
+    #[test]
+    fn texts_side_by_side() {
+        let width = |text: &str| Rect::around(font::strokes(text).into_iter().flatten()).map_or(0.0, |r| r.max.0 - r.min.0);
+        // Not just the distances that letters and words have.
+        for gap in [0.1, 0.5, 0.65, 1.2] {
+            let next = 10.0 + width("R4") / 2.0 + gap + width("R 5") / 2.0;
+            let file = drawn(&[("R4", (10.0, 10.0), 90.0, 1.0), ("R 5", (10.0, next), 90.0, 1.0)], Layer::Top);
+            let found: Vec<String> = read(&file, Layer::Top).into_iter().map(|w| w.text).collect();
+            assert_eq!(found, ["R4", "R 5"], "{gap} mm");
         }
     }
 

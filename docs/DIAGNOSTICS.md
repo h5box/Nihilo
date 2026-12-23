@@ -804,9 +804,10 @@ count.
 
 Something that the files do not say was taken for granted: which net is the ground, which pads
 belong together, that an image of firmware is meant for this board. The message says what. Pads
-are taken for one part if they lie around its place on the list, look alike and are found around
-all parts with the same footprint. Where that is not convincing it is a warning, and the package
-of the part asks. Gerber files with X2 attributes name the part of every pad.
+are taken for one part if they lie around its place on the list, are as many and as far apart as
+the name of its footprint says, look alike, and are found around all parts with the same
+footprint. Where that is not convincing it is a warning, and the package of the part asks. Gerber
+files with X2 attributes name the part of every pad.
 
 ### D017 - Compiling adds a part
 

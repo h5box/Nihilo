@@ -27,13 +27,17 @@ pub fn compiled(found: &Recovered) -> Compiled {
 
 /// Leaves a project in a directory of the one that NIHILO_OUT names, to be read.
 pub fn keep(found: &Recovered, name: &str) {
+    keep_files(&found.project, name);
+    keep_files(&[("notes.txt".into(), rendered(&found.notes).into_bytes())], name);
+}
+
+pub fn keep_files(files: &[(String, Vec<u8>)], name: &str) {
     let Ok(out) = std::env::var("NIHILO_OUT") else { return };
     let dir = Path::new(&out).join(name);
-    for (file, data) in &found.project {
+    for (file, data) in files {
         std::fs::create_dir_all(dir.join(file).parent().unwrap()).unwrap();
         std::fs::write(dir.join(file), data).unwrap();
     }
-    std::fs::write(dir.join("notes.txt"), rendered(&found.notes)).unwrap();
 }
 
 pub fn text(found: &Recovered, path: &str) -> String {
@@ -140,9 +144,9 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
     None
 }
 
-/// A text on the component side that did not come back. Designators are named by the
-/// parts, not by the board.
-pub fn missing_text(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
+/// A text on the component side that did not come back, or one that nobody asked for.
+/// Designators are named by the parts, not by the board.
+pub fn other_text(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
     let names: BTreeSet<&str> = old.parts.iter().map(|p| p.refdes.as_str()).collect();
     let own = layout.texts.iter().filter(|t| t.layer == Layer::Top && !names.contains(t.text.as_str()));
     for t in own {
@@ -157,5 +161,6 @@ pub fn missing_text(old: &Design, layout: &Layout, new: &Design) -> Option<Strin
             return Some(format!("the text {t:?} is not among {:?}", new.board.texts));
         }
     }
-    None
+    let known = |t: &&nihilo_ir::BoardText| old.board.texts.iter().any(|o| o.text == t.text);
+    new.board.texts.iter().find(|t| !known(t)).map(|t| format!("nobody asked for the text {:?}", t.text))
 }

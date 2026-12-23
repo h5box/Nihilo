@@ -12,6 +12,8 @@ use nihilo_ir::Polygon;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::OnceLock;
+use std::time::{Duration, Instant};
 
 /// A new empty directory for what a test writes.
 pub fn scratch(name: &str) -> PathBuf {
@@ -19,6 +21,15 @@ pub fn scratch(name: &str) -> PathBuf {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("the build directory is writable");
     dir
+}
+
+/// How long this thread has been computing. On a machine that has much else to do the
+/// clock says little about the code.
+pub fn busy() -> Duration {
+    static START: OnceLock<Instant> = OnceLock::new();
+    let linux = std::fs::read_to_string("/proc/thread-self/schedstat").ok();
+    let computed = linux.and_then(|s| s.split(' ').next()?.parse().ok()).map(Duration::from_nanos);
+    computed.unwrap_or_else(|| START.get_or_init(Instant::now).elapsed())
 }
 
 /// Runs a script of `tests/scripts` and returns what it prints, or None when Python

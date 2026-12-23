@@ -4,7 +4,7 @@
 
 mod common;
 
-use common::compare::{compiled, difference, keep, missing_text, rendered, text};
+use common::compare::{compiled, difference, keep, keep_files, other_text, rendered, text};
 use common::devices::{design, sentinel, source};
 use common::kicad::{SETTINGS, plot};
 use common::scratch;
@@ -29,14 +29,16 @@ fn laid_out(d: &Design) -> Option<Layout> {
     Some(l)
 }
 
-/// Reads files back and returns the device, or what differs.
+/// Reads files back and returns the device, or what differs. NIHILO_OUT names a
+/// directory in which to leave the files and the project.
 fn back(name: &str, old: &Design, l: &Layout, files: &Files) -> Result<Design, String> {
+    keep_files(files, &format!("{name}-files"));
     let found = nihilo_decompile::decompile(files, &Registry::standard()).map_err(|e| rendered(&e))?;
     keep(&found, name);
     let new = compiled(&found);
     let told = || format!("{}\n{}\n{}", text(&found, "hw/main.nhl"), rendered(&found.notes), new.diags.render(&new.sources));
     let design = new.design.as_ref().ok_or_else(told)?;
-    match difference(old, l, design).or_else(|| missing_text(old, l, design)) {
+    match difference(old, l, design).or_else(|| other_text(old, l, design)) {
         Some(what) => Err(format!("{what}\n{}", told())),
         None => Ok(design.clone()),
     }
