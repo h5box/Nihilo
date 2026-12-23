@@ -2,7 +2,7 @@
 
 use crate::common::*;
 use nihilo_ir::*;
-use nihilo_lab::plan::faults::neighbours;
+use nihilo_lab::plan::faults::{faults, matters, neighbours};
 use std::collections::BTreeSet;
 
 /// Parts of the sentinel. Leads that lie beside each other, but never across a body:
@@ -71,4 +71,23 @@ fn parts_beside_each_other() {
     assert_eq!(found(&d, vec![at(a, 10.0, Layer::Top), at(b, 11.3, Layer::Top)]), close);
     assert_eq!(found(&d, vec![at(a, 10.0, Layer::Top), at(b, 13.0, Layer::Top)]), own, "2.2 mm of bare board");
     assert_eq!(found(&d, vec![at(a, 10.0, Layer::Top), at(b, 11.3, Layer::Bottom)]), own, "the board is between them");
+}
+
+/// Of all that can go wrong on the sentinel only this leaves a device that is as good as
+/// any: solder between two free pins of the chip, or at a pin that ends inside its package.
+/// No contact of a socket is free, for a cable may use it, and the next device may live on
+/// the ground and the 3.3 V that it finds there.
+#[test]
+fn only_these_do_no_harm() {
+    let (_, d) = device("sentinel");
+    let pair = |f: Fault| match f {
+        Fault::Bridge { a, b } => sorted(d.pin_path(a), d.pin_path(b)),
+        Fault::Open { pin } => (d.pin_path(pin), "open".into()),
+        Fault::Missing { part } | Fault::Reversed { part } => (d.parts[part].path.clone(), "missing or reversed".into()),
+    };
+    let harmless: BTreeSet<_> = faults(&d, &rows(&d)).into_iter().filter(|f| !matters(&d, *f)).map(pair).collect();
+    let mut wanted = drawn("mcu", "PC4-PC5 PC5-PC6 PC6-PC7");
+    wanted.extend(drawn("usb", "ldo.NC-ldo.VOUT ldo.NC-rcc1.A"));
+    wanted.extend(drawn("buzzer", "bz.NC1-cb.A"));
+    assert_eq!(harmless, wanted);
 }

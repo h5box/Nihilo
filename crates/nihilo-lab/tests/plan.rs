@@ -291,7 +291,7 @@ fn a_light_without_a_chip() {
     // The light goes out with the finger.
     t.asks(&["Is connector J1 in its place?", "Hold button SW1 down. Is red light D1 lit?"]);
     // The jig touches the board and not the plug.
-    t.only_these_escape(&[&["plug.P2 open"]]);
+    t.only_these_escape(&[&["plug.P1 open", "plug.P2 open", "plug.P3 open", "plug.P4 open"]]);
     t.second_opinion(usize::MAX);
     t.no_false_alarms(20);
 }
@@ -300,7 +300,7 @@ fn a_light_without_a_chip() {
 fn two_supplies() {
     let t = tested("valve");
     t.asks(&["Is connector J1 in its place?", "Hold button SW1 down. Are green lights D1 and D2 lit?"]);
-    t.only_these_escape(&[&["plug.P1 open", "plug.P2 open", "plug.P3 open"]]);
+    t.only_these_escape(&[&["plug.P1 open", "plug.P2 open", "plug.P3 open", "plug.P4 open"]]);
     t.second_opinion(usize::MAX);
     t.no_false_alarms(20);
 }
@@ -311,7 +311,7 @@ fn parts_on_both_sides() {
     t.asks(&["Does green light D1 flash, and is connector J1 in its place?"]);
     let filter = ["mcu.c_pd7 missing", "mcu.PD7 open", "mcu.c_pd7.A open", "mcu.c_pd7.B open"];
     // The firmware listens to nobody, and the jig touches the board and not the plug.
-    let unheard = ["mcu.PD6 open", "plug.P1 open", "plug.P2 open"];
+    let unheard = ["mcu.PD6 open", "plug.P1 open", "plug.P2 open", "plug.P2 - plug.P3", "plug.P3 - plug.P4"];
     let spare = ["mcu.PD7 - mcu.PA1", "mcu.PA2 - mcu.VSS", "mcu.VSS - mcu.PD0", "mcu.PD0 - mcu.VDD", "mcu.PC2 - mcu.PC3"];
     // The light is on as it should be, and 43 mA flow only while the firmware starts.
     let hidden = ["env.SCL - rled.B", "mcu.VDD - mcu.PC0"];
@@ -341,11 +341,22 @@ fn a_chip_that_says_nothing() {
         "usb.rcc1.B - usb.rcc2.A",
         "usb.rcc2.A - usb.rcc2.B",
     ];
-    let plug = ["usb.j.VBUS open", "usb.j.CC1 open", "usb.j.CC2 open"];
+    let plug = ["usb.j.VBUS open", "usb.j.CC1 open", "usb.j.CC2 open", "usb.j.GND open", "usb.j.SHELL open"];
+    // Lines for data, which this device leaves free and a computer does not.
+    let data = [
+        "usb.j.VBUS - usb.j.SBU2",
+        "usb.j.CC1 - usb.j.SBU2",
+        "usb.j.CC1 - usb.j.DN2",
+        "usb.j.DP1 - usb.j.DN2",
+        "usb.j.DP1 - usb.j.DN1",
+        "usb.j.DN1 - usb.j.DP2",
+        "usb.j.DP2 - usb.j.SBU1",
+        "usb.j.CC2 - usb.j.SBU1",
+    ];
     let surge = ["usb.tvs missing", "usb.tvs.A open", "usb.tvs.K open"];
     let spare =
         ["mcu.PD6 - mcu.PD7", "mcu.PD7 - mcu.PA1", "mcu.PA2 - mcu.VSS", "mcu.VSS - mcu.PD0", "mcu.PD0 - mcu.VDD", "mcu.PC1 - mcu.PC2"];
-    t.only_these_escape(&[&filter, &small, &host, &plug, &surge, &spare]);
+    t.only_these_escape(&[&filter, &small, &host, &plug, &data, &surge, &spare]);
     t.second_opinion(20);
     t.no_false_alarms(20);
 }

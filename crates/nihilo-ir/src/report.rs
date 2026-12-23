@@ -507,8 +507,9 @@ pub struct Coverage {
     /// For every fault what the failing step reads, or why the board passes.
     #[serde(default)]
     pub reasons: Vec<String>,
-    /// Numbers of the faults that leave the circuit as it is: solder between two
-    /// pins that are not used.
+    /// Numbers of the faults that leave a device as good as any: solder between two
+    /// free pins of chips, or at a pin that ends inside its package. Nothing at a
+    /// connector is among them, for whatever is plugged in may need it.
     #[serde(default)]
     pub harmless: Vec<usize>,
 }
