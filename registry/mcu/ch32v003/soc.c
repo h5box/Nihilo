@@ -24,7 +24,18 @@ static void refuse(nh_part *p, const char *what) {
 }
 
 static void no_register(nh_part *p, const char *unit, uint32_t reg) {
+    nh_core_steady(p, 0);
     nh_fault(p, "%s has no such register at offset 0x%02x", unit, (unsigned)reg);
+}
+
+/* Of the register being read, which only shows what it holds: that stays so until a
+ * callback, or until the cycle `change`. The core may be the first to see that begin, a
+ * cycle early by its own count, see begin(). A read that does more says nothing. */
+static void stays(nh_part *p, const chip *c, uint64_t change) {
+    if (change == NEVER)
+        nh_core_steady(p, NH_NEVER);
+    else if (change > c->cycle + 1)
+        nh_core_steady(p, change - c->cycle - 1);
 }
 
 /* ------------------------------------------------------------------- time */
@@ -157,76 +168,76 @@ typedef struct unit {
     const char *name;
 } unit;
 
-enum {
-    U_GPIOA,
-    U_GPIOC,
-    U_GPIOD,
-    U_SYSTICK,
-    U_USART,
-    U_I2C,
-    U_TIM1,
-    U_TIM2,
-    U_ADC,
-    U_DMA,
-    U_EXTI,
-    U_IWDG,
-    U_WWDG,
-    U_RCC,
-    U_AFIO,
-    U_PWR,
-    U_FLASH,
-    U_EXTEN,
-    U_SPI,
-    U_PFIC,
-    UNITS,
-};
+/* The first four have no say in who listens to the pads, see unit_write(). */
+/* clang-format off */
+#define UNIT_LIST(U)                                                     \
+    U(GPIOA, 0x40010800, 0x1c, APB2, APB2_GPIOA, 4, "GPIOA")             \
+    U(GPIOC, 0x40011000, 0x1c, APB2, APB2_GPIOC, 4, "GPIOC")             \
+    U(GPIOD, 0x40011400, 0x1c, APB2, APB2_GPIOD, 4, "GPIOD")             \
+    U(SYSTICK, 0xe000f000, 0x14, ALWAYS, 0, 4, "SysTick")                \
+    U(USART, 0x40013800, 0x1c, APB2, APB2_USART, 2, "USART1")            \
+    U(I2C, 0x40005400, 0x20, APB1, APB1_I2C, 2, "I2C1")                  \
+    U(TIM1, 0x40012c00, 0x50, APB2, APB2_TIM1, 2, "TIM1")                \
+    U(TIM2, 0x40000000, 0x50, APB1, APB1_TIM2, 2, "TIM2")                \
+    U(ADC, 0x40012400, 0x54, APB2, APB2_ADC, 4, "the ADC")               \
+    U(DMA, 0x40020000, 0x94, AHB, AHB_DMA, 4, "the DMA controller")      \
+    U(EXTI, 0x40010400, 0x18, ALWAYS, 0, 4, "EXTI")                      \
+    U(IWDG, 0x40003000, 0x10, ALWAYS, 0, 2, "IWDG")                      \
+    U(WWDG, 0x40002c00, 0x0c, APB1, APB1_WWDG, 2, "WWDG")                \
+    U(RCC, 0x40021000, 0x28, ALWAYS, 0, 1, "RCC")                        \
+    U(AFIO, 0x40010000, 0x0c, APB2, APB2_AFIO, 4, "AFIO")                \
+    U(PWR, 0x40007000, 0x14, APB1, APB1_PWR, 4, "PWR")                   \
+    U(FLASH, 0x40022000, 0x2c, ALWAYS, 0, 4, "the flash interface")      \
+    U(EXTEN, 0x40023800, 0x04, ALWAYS, 0, 4, "EXTEN")                    \
+    U(SPI, 0x40013000, 0x28, APB2, APB2_SPI, 2, "SPI1")                  \
+    U(PFIC, 0xe000e000, 0xd14, ALWAYS, 0, 1, "the interrupt controller")
+/* clang-format on */
 
-static const unit units[UNITS] = {
-    [U_GPIOA] = {0x40010800, 0x1c, APB2, APB2_GPIOA, 4, "GPIOA"},
-    [U_GPIOC] = {0x40011000, 0x1c, APB2, APB2_GPIOC, 4, "GPIOC"},
-    [U_GPIOD] = {0x40011400, 0x1c, APB2, APB2_GPIOD, 4, "GPIOD"},
-    [U_SYSTICK] = {0xe000f000, 0x14, ALWAYS, 0, 4, "SysTick"},
-    [U_USART] = {0x40013800, 0x1c, APB2, APB2_USART, 2, "USART1"},
-    [U_I2C] = {0x40005400, 0x20, APB1, APB1_I2C, 2, "I2C1"},
-    [U_TIM1] = {0x40012c00, 0x50, APB2, APB2_TIM1, 2, "TIM1"},
-    [U_TIM2] = {0x40000000, 0x50, APB1, APB1_TIM2, 2, "TIM2"},
-    [U_ADC] = {0x40012400, 0x54, APB2, APB2_ADC, 4, "the ADC"},
-    [U_DMA] = {0x40020000, 0x94, AHB, AHB_DMA, 4, "the DMA controller"},
-    [U_EXTI] = {0x40010400, 0x18, ALWAYS, 0, 4, "EXTI"},
-    [U_IWDG] = {0x40003000, 0x10, ALWAYS, 0, 2, "IWDG"},
-    [U_WWDG] = {0x40002c00, 0x0c, APB1, APB1_WWDG, 2, "WWDG"},
-    [U_RCC] = {0x40021000, 0x28, ALWAYS, 0, 1, "RCC"},
-    [U_AFIO] = {0x40010000, 0x0c, APB2, APB2_AFIO, 4, "AFIO"},
-    [U_PWR] = {0x40007000, 0x14, APB1, APB1_PWR, 4, "PWR"},
-    [U_FLASH] = {0x40022000, 0x2c, ALWAYS, 0, 4, "the flash interface"},
-    [U_EXTEN] = {0x40023800, 0x04, ALWAYS, 0, 4, "EXTEN"},
-    [U_SPI] = {0x40013000, 0x28, APB2, APB2_SPI, 2, "SPI1"},
-    [U_PFIC] = {0xe000e000, 0xd14, ALWAYS, 0, 1, "the interrupt controller"},
-};
+#define NUMBER(name, ...) U_##name,
+enum { UNIT_LIST(NUMBER) UNITS };
+
+#define ROW(name, base, size, bus, enable, width, text) [U_##name] = {base, size, bus, enable, width, text},
+static const unit units[UNITS] = {UNIT_LIST(ROW)};
+
+/* All of them lie above the memories. They begin at multiples of 1 KiB, and no two share these
+ * bits of the address; only that of the interrupts is longer than that. */
+#define UNITS_BASE 0x40000000u
+#define PLACE(address) ((address) >> 10 & 0xff)
+#define AT(name, base, ...) [PLACE(base)] = U_##name,
+static const uint8_t unit_at[256] = {UNIT_LIST(AT)};
+
+static void nowhere(nh_part *p, chip *c, uint32_t addr) {
+    nh_fault(p, "there is nothing at the address 0x%08x", (unsigned)addr);
+    c->bad_access = true;
+}
+
+/* Why a unit does not take an access. */
+static void complain_of(nh_part *p, const unit *u, bool on, bool held, int bytes) {
+    if (!on)
+        nh_fault(p, "%s is used while its clock is off (RM 3.3.5.2)", u->name);
+    else if (held)
+        nh_fault(p, "%s is used while it is held in reset", u->name);
+    else
+        nh_fault(p, "%s does not take accesses of %d byte%s", u->name, bytes, bytes > 1 ? "s" : "");
+}
 
 /* The unit that takes this access, or -1 after a complaint. RM 3.3.5.2: "When
  * using a peripheral, you first need to turn on its clock enable bit in order
  * to access its registers." What the chip does otherwise is not published;
  * here the access has no effect. */
 static int unit_of(nh_part *p, chip *c, uint32_t addr, int bytes) {
-    int n = 0;
-    while (n < UNITS && addr - units[n].base >= units[n].size)
-        n++;
-    if (n == UNITS) {
-        nh_fault(p, "there is nothing at the address 0x%08x", (unsigned)addr);
-        c->bad_access = true;
+    int n = addr >> 12 == 0xe000e ? U_PFIC : unit_at[PLACE(addr)];
+    const unit *u = &units[n];
+    if (addr - u->base >= u->size) {
+        nowhere(p, c, addr);
         return -1;
     }
-    const unit *u = &units[n];
-    uint32_t on[] = {0, c->ahb_on, c->apb2_on, c->apb1_on}, reset[] = {0, 0, c->apb2_reset, c->apb1_reset};
-    if (u->enable & ~on[u->bus])
-        nh_fault(p, "%s is used while its clock is off (RM 3.3.5.2)", u->name);
-    else if (u->enable & reset[u->bus])
-        nh_fault(p, "%s is used while it is held in reset", u->name);
-    else if (bytes < u->width)
-        nh_fault(p, "%s does not take accesses of %d byte%s", u->name, bytes, bytes > 1 ? "s" : "");
-    else
+    bool two = u->bus == APB2, one = u->bus == APB1;
+    bool on = !(u->enable & ~(two ? c->apb2_on : one ? c->apb1_on : c->ahb_on));
+    bool held = u->enable & (two ? c->apb2_reset : one ? c->apb1_reset : 0);
+    if (on && !held && bytes >= u->width)
         return n;
+    complain_of(p, u, on, held, bytes);
     return -1;
 }
 
@@ -275,6 +286,8 @@ static uint32_t unit_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
 
 static void unit_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
     uint32_t word = reg & ~3u;
+    if (n > U_SYSTICK)
+        c->heard = 0;
     switch (n) {
     case U_GPIOA:
     case U_GPIOC:
@@ -352,6 +365,10 @@ static uint32_t assemble(const uint8_t *from, int bytes) {
 
 static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
     c->bad_access = false;
+    if (addr >= UNITS_BASE) {
+        int n = unit_of(p, c, addr, bytes);
+        return n < 0 ? 0 : unit_read(p, c, n, addr - units[n].base, bytes);
+    }
     if (addr - RAM_BASE <= (uint32_t)(RAM_BYTES - bytes))
         return assemble(c->ram + (addr - RAM_BASE), bytes);
     uint32_t at = addr < FLASH_BASE ? addr : addr - FLASH_BASE;
@@ -361,24 +378,24 @@ static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
     }
     if (addr >> 12 == 0x1ffff)
         return factory_read(p, c, addr, bytes);
-    int n = unit_of(p, c, addr, bytes);
-    return n < 0 ? 0 : unit_read(p, c, n, addr - units[n].base, bytes);
+    nowhere(p, c, addr);
+    return 0;
 }
 
 static void bus_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int bytes) {
     c->bad_access = false;
-    if (addr - RAM_BASE <= (uint32_t)(RAM_BYTES - bytes)) {
+    if (addr >= UNITS_BASE) {
+        int n = unit_of(p, c, addr, bytes);
+        if (n >= 0)
+            unit_write(p, c, n, addr - units[n].base, value, bytes);
+    } else if (addr - RAM_BASE <= (uint32_t)(RAM_BYTES - bytes)) {
         for (int i = 0; i < bytes; i++)
             c->ram[addr - RAM_BASE + (uint32_t)i] = value >> (8 * i) & 0xff;
-        return;
-    }
-    if (addr < FLASH_BYTES || addr - FLASH_BASE < FLASH_BYTES || addr >> 12 == 0x1ffff) {
+    } else if (addr < FLASH_BYTES || addr - FLASH_BASE < FLASH_BYTES || addr >> 12 == 0x1ffff) {
         refuse(p, "writing flash");
-        return;
+    } else {
+        nowhere(p, c, addr);
     }
-    int n = unit_of(p, c, addr, bytes);
-    if (n >= 0)
-        unit_write(p, c, n, addr - units[n].base, value, bytes);
 }
 
 /* ---------------------------------------------- what the runtime calls */
@@ -430,13 +447,27 @@ static void wake(nh_part *p, void *state) {
     settle(p, c);
 }
 
+static __attribute__((noinline)) void edge_heard(nh_part *p, chip *c, uint32_t heard, int pad, bool high) {
+    if (!nh_core_ready(p))
+        return;
+    c->heard = heard;
+    begin(p, c);
+    pad_level(p, c, pad, high);
+    settle(p, c);
+}
+
 static void edge(nh_part *p, void *state, int pin, bool high) {
     chip *c = state;
-    begin(p, c);
-    for (int pad = 0; pad < PADS; pad++)
-        if ((BONDED & BIT(pad)) && pin_of_pad[pad] == pin)
-            pad_level(p, c, pad, high);
-    settle(p, c);
+    int pad = pad_of_pin[pin];
+    if (!(BONDED & BIT(pad)))
+        return;
+    uint32_t heard = c->heard ? c->heard : pads_heard(c);
+    if (heard & BIT(pad) || c->due[WAIT_CORE] != NEVER) {
+        edge_heard(p, c, heard, pad, high);
+        return;
+    }
+    c->heard = heard;
+    pad_shows(c, pad, high);
 }
 
 static void stimulus(nh_part *p, void *state, int index, double value) {
@@ -453,6 +484,7 @@ static void power(nh_part *p, void *state, bool on) {
     chip *c = state;
     if (!on)
         return;
+    nh_core_lags(p);
     begin(p, c);
     c->asked = NEVER;
     power_up(p, c);

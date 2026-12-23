@@ -136,6 +136,7 @@ static void dma_due(nh_part *p, chip *c) {
 /* -------------------------------------------------------------- registers */
 
 static uint32_t dma_read(nh_part *p, chip *c, uint32_t reg) {
+    stays(p, c, NEVER);
     if (reg == DMA_INTFR)
         return c->dma.intfr;
     if (reg == DMA_INTFCR)

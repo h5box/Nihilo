@@ -289,6 +289,7 @@ static void power(nh_part *p, void *state, bool on) {
         return;
     }
     const nh_firmware *f = nh_firmware_of(p);
+    nh_core_lags(p);
     nh_core_clock(p, 125000000, 0); /* 8 MHz */
     s->since = nh_now(p);
     s->interrupt = s->alarm = s->send_at = s->receive_at = s->bus_at = NH_NEVER;
@@ -322,6 +323,10 @@ static void wake(nh_part *p, void *state) {
 
 static void edge(nh_part *p, void *state, int pin, bool high) {
     soc *s = state;
+    /* For one of the pins without need, so that some edges have to come again. */
+    if (pin == PIN_P1 && !nh_core_ready(p)) {
+        return;
+    }
     if (pin == PIN_P0) {
         cause(p, s, PIN0);
     }

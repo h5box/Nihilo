@@ -16,6 +16,11 @@ typedef struct chip {
     bool reset, finished;
     int32_t code; /* given to exit() */
     nh_time tick, ready;
+    /* The counter had `count` at `since`. */
+    uint32_t count, pace;
+    nh_time since;
+    uint64_t period_fs;
+    nh_time flag; /* when it becomes 1 */
     _Alignas(8) uint8_t ram[RAM_SIZE];
 } chip;
 

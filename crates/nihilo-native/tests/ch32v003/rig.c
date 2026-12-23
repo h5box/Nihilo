@@ -2,7 +2,7 @@
 
 #include "../bench/bench.c"
 
-enum { FLASH = 16384, RAM = 2048, EVENTS = 256, WATCHERS = 4, SYMBOLS = 512 };
+enum { FLASH = 16384, RAM = 2048, EVENTS = 256, WATCHERS = 4, SYMBOLS = 512, STEADY = 16 };
 #define RAM_AT 0x20000000u
 
 bench *b;
@@ -29,6 +29,15 @@ static struct {
     uint64_t retired;
     bool lag;
 
+    /* What the model has said of its registers, see nh_core_steady(). */
+    uint64_t stays;
+    bool counts;
+    struct nh_known steady[STEADY], counter; /* the value of the counter when r.cycles was 0 */
+    int steadies, moves;                     /* `moves` of the bench when the last one was noted */
+
+    /* Edges come while the core is on its way, see nh_core_lags(). */
+    bool lags, behind, sent_back;
+
     event events[EVENTS];
     int waiting;
     uint64_t numbers;
@@ -47,6 +56,10 @@ static struct {
 
 /* ------------------------------------------------- what nh_cpu.h asks for */
 
+nh_cpu *cpu(void) {
+    return b->state;
+}
+
 static nh_time core_time(void) {
     return r.epoch + (nh_time)((unsigned __int128)r.cycles * r.period_fs / 1000);
 }
@@ -61,25 +74,70 @@ const nh_firmware *nh_firmware_of(const nh_part *p) {
     return r.programmed ? &r.image : NULL;
 }
 
+/* Cycles count from `t` on. */
+static void restart(nh_time t) {
+    r.epoch = cpu()->epoch = t;
+    r.cycles = 0;
+    r.counter.bytes = 0;
+}
+
+void nh_core_lags(nh_part *p) {
+    (void)p;
+    r.lags = true;
+}
+
+bool nh_core_ready(nh_part *p) {
+    (void)p;
+    r.sent_back = r.behind;
+    return !r.behind;
+}
+
 void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
     (void)p;
-    CHECK(period_fs > 0);
-    r.epoch = core_place();
-    r.cycles = 0;
-    r.period_fs = period_fs;
+    CHECK(period_fs > 0 && !r.behind);
+    restart(core_place());
+    r.period_fs = cpu()->period_fs = period_fs;
     r.wait = wait;
 }
 
 void nh_core_resume(nh_part *p, nh_time delay) {
     (void)p;
-    r.epoch = core_place() + delay;
-    r.cycles = 0;
+    CHECK(!r.behind);
+    restart(core_place() + delay);
     r.stands = false;
     cpu()->asleep = 0;
 }
 
-nh_cpu *cpu(void) {
-    return b->state;
+void nh_core_steady(nh_part *p, uint64_t cycles) {
+    (void)p;
+    r.stays = cycles;
+}
+
+void nh_core_counts(nh_part *p, bool on) {
+    (void)p;
+    CHECK(!r.behind);
+    r.counts = on;
+    if (!on)
+        r.counter.bytes = 0;
+}
+
+/* Between the bench and the chip. The core is never there at first. What the chip does then
+ * must not touch the core; if it wants the edge later, it must not have done anything. */
+static void edge(nh_part *p, void *state, int pin, bool high) {
+    size_t size = ch32v003.state_size;
+    uint8_t *before = memcpy(malloc(size), state, size), *ram = ch32v003_ram(state);
+    r.behind = r.lags;
+    r.sent_back = false;
+    ch32v003.edge(p, state, pin, high);
+    r.behind = false;
+    if (r.sent_back) {
+        CHECK(!memcmp(state, before, size));
+        ch32v003.edge(p, state, pin, high);
+    } else if (r.lags) {
+        CHECK(!memcmp(state, before, sizeof(nh_cpu)));
+        CHECK(!memcmp(ram, before + (ram - (uint8_t *)state), RAM));
+    }
+    free(before);
 }
 
 double rig_hertz(void) {
@@ -101,14 +159,15 @@ void rig_lag(bool on) {
 /* The part of nh_cpu that is not the model's. */
 static void mark(void) {
     nh_cpu *c = cpu();
-    c->period_fs = c->epoch = 0x5a5a5a5a5a5a5a5a;
+    c->period_fs = r.period_fs;
+    c->epoch = r.epoch;
     c->target = c->budget = 0x3c3c3c3c3c3c3c3c;
     c->wait = c->sp_min = c->retired = 0x96969696;
 }
 
 static void check_marks(void) {
     nh_cpu *c = cpu();
-    CHECK(c->period_fs == 0x5a5a5a5a5a5a5a5a && c->epoch == 0x5a5a5a5a5a5a5a5a);
+    CHECK(c->period_fs == r.period_fs && c->epoch == r.epoch);
     CHECK(c->target == 0x3c3c3c3c3c3c3c3c && c->budget == 0x3c3c3c3c3c3c3c3c);
     CHECK(c->wait == 0x96969696 && c->sp_min == 0x96969696 && c->retired == 0x96969696);
     CHECK(c->x[0] == 0);
@@ -303,22 +362,63 @@ static void outside_settles(void) {
 }
 
 static void tell(nh_cpu_event e, uint32_t arg) {
+    r.steadies = 0;
     outside_begins();
     ch32v003_event(&b->part, b->state, e, arg);
     outside_ends();
+}
+
+static bool same_place(struct nh_known k, uint32_t addr, int bytes) {
+    return k.address == addr && k.bytes == (uint64_t)bytes;
+}
+
+/* Keeps what the model has said of a register whose value is `v`. */
+static void remember(uint32_t addr, int bytes, uint32_t v, uint64_t cycle) {
+    int i = 0;
+    while (i < r.steadies && !same_place(r.steady[i], addr, bytes))
+        i++;
+    if (r.counts)
+        r.counter = (struct nh_known){NH_NEVER, (uint64_t)bytes, addr, v - (uint32_t)cycle};
+    else if (!r.stays)
+        r.steadies = 0;
+    else if (i < STEADY)
+        r.steady[i] = (struct nh_known){cycle + r.stays < cycle ? NH_NEVER : cycle + r.stays, (uint64_t)bytes, addr, v};
+    r.steadies += r.stays && i == r.steadies && i < STEADY;
+}
+
+/* Asks the model each time, also for what it has said ahead, which has to be true. */
+static uint32_t ask(uint32_t addr, int bytes) {
+    if (r.moves != b->moves)
+        r.steadies = 0;
+    r.moves = b->moves;
+    r.stays = 0;
+    r.counts = false;
+    outside_begins();
+    uint64_t cycle = r.cycles;
+    uint32_t v = ch32v003_read(&b->part, b->state, addr, bytes);
+    outside_ends();
+    if (same_place(r.counter, addr, bytes)) {
+        CHECK(v == r.counter.value + (uint32_t)cycle);
+        return v;
+    }
+    for (int i = 0; i < r.steadies; i++) {
+        if (same_place(r.steady[i], addr, bytes) && cycle < r.steady[i].until) {
+            CHECK(v == r.steady[i].value);
+            return v;
+        }
+    }
+    remember(addr, bytes, v, cycle);
+    return v;
 }
 
 static uint32_t load(uint32_t addr, uint32_t f) {
     int bytes = 1 << (f & 3);
     uint8_t *m = memory(addr, (uint32_t)bytes);
     uint32_t v = 0;
-    if (m) {
+    if (m)
         memcpy(&v, m, (size_t)bytes);
-    } else {
-        outside_begins();
-        v = ch32v003_read(&b->part, b->state, addr, bytes);
-        outside_ends();
-    }
+    else
+        v = ask(addr, bytes);
     return f & 4 || bytes == 4 ? v : extend(v, 8 * bytes);
 }
 
@@ -331,6 +431,7 @@ static void store(uint32_t addr, uint32_t f, uint32_t v) {
         memcpy(m, &v, (size_t)bytes);
         return;
     }
+    r.steadies = 0;
     outside_begins();
     ch32v003_write(&b->part, b->state, addr, bytes == 4 ? v : v & ((1u << 8 * bytes) - 1), bytes);
     outside_ends();
@@ -411,6 +512,7 @@ static void step(const fetched *i) {
         writes = true;
         break;
     case CSR:
+        r.steadies = 0;
         outside_begins();
         value = ch32v003_csr(&b->part, b->state, (int)(o->imm & 0xfff), (nh_csr_op)((o->f & 3) - 1),
                              o->f & 4 ? o->rs1 : u, (o->f & 3) == 1 || o->rs1);
@@ -711,7 +813,10 @@ void rig_new(const char *elf) {
     r.lag = lag;
     r.stands = true;
     r.sp_min = ~0u;
-    b = bench_new(&ch32v003, 20);
+    static nh_model model;
+    model = ch32v003;
+    model.edge = edge;
+    b = bench_new(&model, 20);
     bench_volts(b, PIN_VDD, 3.3);
     bench_wire(b, PIN_VDD, NH_HIGH);
     bench_stimulus(b, STIM_CLOCK_ERROR, 0);

@@ -8,6 +8,11 @@ static const uint8_t pin_of_pad[PADS] = {
     [PC4] = PIN_PC4, [PC5] = PIN_PC5, [PC6] = PIN_PC6, [PC7] = PIN_PC7, [PD0] = PIN_PD0, [PD1] = PIN_PD1,
     [PD2] = PIN_PD2, [PD3] = PIN_PD3, [PD4] = PIN_PD4, [PD5] = PIN_PD5, [PD6] = PIN_PD6, [PD7] = PIN_PD7,
 };
+static const uint8_t pad_of_pin[] = {
+    [PIN_PA1] = PA1, [PIN_PA2] = PA2, [PIN_PC0] = PC0, [PIN_PC1] = PC1, [PIN_PC2] = PC2, [PIN_PC3] = PC3,
+    [PIN_PC4] = PC4, [PIN_PC5] = PC5, [PIN_PC6] = PC6, [PIN_PC7] = PC7, [PIN_PD0] = PD0, [PIN_PD1] = PD1,
+    [PIN_PD2] = PD2, [PIN_PD3] = PD3, [PIN_PD4] = PD4, [PIN_PD5] = PD5, [PIN_PD6] = PD6, [PIN_PD7] = PD7,
+};
 
 /* ------------------------------------------------------------- remapping */
 
@@ -106,12 +111,17 @@ static bool pad_taken(const chip *c, int pad) {
     return pad == PD7 || (pad == PD1 && (c->pcfr1 & SWCFG) != SWIO_OFF);
 }
 
+/* The port that a line of EXTI listens to, or -1. RM 7.3.2.2 */
+static int exti_port(const chip *c, int line) {
+    static const int8_t ports[] = {0, -1, 1, 2};
+    return ports[c->exticr >> (2 * line) & 3];
+}
+
 /* The level that the digital part sees has changed. */
 static void pad_seen(nh_part *p, chip *c, int pad, bool high) {
     c->seen ^= BIT(pad);
     int line = pad & 7;
-    static const uint8_t port_code[] = {0, 2, 3}; /* RM 7.3.2.2 */
-    if ((c->exticr >> (2 * line) & 3) == port_code[pad >> 3])
+    if (exti_port(c, line) == pad >> 3)
         exti_edge(c, line, high);
     if (!c->standby)
         pins_inputs(p, c);
@@ -158,14 +168,33 @@ static void pad_level(nh_part *p, chip *c, int pad, bool high) {
         pad_seen(p, c, pad, high);
 }
 
+/* The same for one that nobody listens to. */
+static void pad_shows(chip *c, int pad, bool high) {
+    uint32_t bit = BIT(pad), seen = pad_mode(c, pad) != ANALOG ? bit : 0;
+    c->raw = high ? c->raw | bit : c->raw & ~bit;
+    c->seen = high ? c->seen | seen : c->seen & ~bit;
+}
+
 static bool sees(const chip *c, int pad) {
     return c->seen >> pad & 1;
+}
+
+/* RM tables 7-13 and 7-14 */
+static int adc_pad(const chip *c, int group) {
+    if (group == REGULAR)
+        return c->pcfr1 & ADC_ETRGREG_RM ? PC2 : PD3;
+    return c->pcfr1 & ADC_ETRGINJ_RM ? PA2 : PD1;
+}
+
+/* RM 12.5: with a single wire, the receiver listens to TX. */
+static int usart_pad(const chip *c) {
+    return usart_map(c)[c->usart.ctlr3 & BIT(3) ? UART_TX : UART_RX];
 }
 
 /* Tells every peripheral the levels of its inputs. They ignore what has not
  * changed. */
 static void pins_inputs(nh_part *p, chip *c) {
-    const uint8_t *one = tim1_map(c), *two = tim2_map(c), *uart = usart_map(c), *i2c = i2c_map(c);
+    const uint8_t *one = tim1_map(c), *two = tim2_map(c), *i2c = i2c_map(c);
     for (int channel = 0; channel < 4; channel++) {
         timer_input(p, c, 0, channel, sees(c, one[T1_CH1 + channel]));
         timer_input(p, c, 1, channel, sees(c, two[channel]));
@@ -173,12 +202,28 @@ static void pins_inputs(nh_part *p, chip *c) {
     timer_input(p, c, 0, 4, sees(c, one[T1_ETR]));
     timer_input(p, c, 1, 4, sees(c, two[0]));
     timer_break(p, c, sees(c, one[T1_BKIN]));
-    /* RM 12.5: with a single wire, the receiver listens to TX. */
-    usart_line(p, c, sees(c, uart[c->usart.ctlr3 & BIT(3) ? UART_TX : UART_RX]));
+    usart_line(p, c, sees(c, usart_pad(c)));
     i2c_lines(p, c, sees(c, i2c[I2C_SCL]), sees(c, i2c[I2C_SDA]));
-    /* RM tables 7-13 and 7-14 */
-    adc_pin(p, c, REGULAR, sees(c, c->pcfr1 & ADC_ETRGREG_RM ? PC2 : PD3));
-    adc_pin(p, c, INJECTED, sees(c, c->pcfr1 & ADC_ETRGINJ_RM ? PA2 : PD1));
+    adc_pin(p, c, REGULAR, sees(c, adc_pad(c, REGULAR)));
+    adc_pin(p, c, INJECTED, sees(c, adc_pad(c, INJECTED)));
+}
+
+/* The pads to which a peripheral listens; what the others do only shows in GPIOx_INDR. After a
+ * reset of its own the receiver takes its line to be high, and hears of the true level when any
+ * pad changes. */
+static uint32_t pads_heard(const chip *c) {
+    const uint8_t *one = tim1_map(c), *two = tim2_map(c), *i2c = i2c_map(c);
+    uint32_t set = BIT(PD7) | BIT(usart_pad(c)) | BIT(adc_pad(c, REGULAR)) | BIT(adc_pad(c, INJECTED));
+    for (int i = T1_ETR; timer_clocked(c, 0) && i <= T1_BKIN; i++)
+        set |= BIT(one[i]);
+    for (int i = 0; timer_clocked(c, 1) && i < 4; i++)
+        set |= BIT(two[i]);
+    if (c->apb1_on & APB1_I2C)
+        set |= BIT(i2c[I2C_SCL]) | BIT(i2c[I2C_SDA]);
+    for (int line = 0; line < 8; line++)
+        if (((c->rten | c->ften) & BIT(line)) && exti_port(c, line) >= 0)
+            set |= BIT(8 * exti_port(c, line) + line);
+    return c->usart.line == sees(c, usart_pad(c)) ? set : ~0u;
 }
 
 /* ------------------------------------------------------------------- GPIO */
@@ -189,6 +234,23 @@ enum { GPIO_CFGLR = 0x00, GPIO_INDR = 0x08, GPIO_OUTDR = 0x0c, GPIO_BSHR = 0x10,
 static void port_refresh(nh_part *p, chip *c, int port) {
     for (int bit = 0; bit < 8; bit++)
         pad_refresh(p, c, 8 * port + bit);
+}
+
+/* The pads of a port that a peripheral drives. */
+static uint32_t alternates(const chip *c, int port) {
+    uint32_t fields = c->cfglr[port], set = 0;
+    for (uint32_t rest = (fields | fields >> 1) & fields >> 3 & 0x11111111; rest; rest &= rest - 1)
+        set |= BIT(__builtin_ctz(rest) / 4);
+    return set;
+}
+
+/* A port puts out other levels. The pads of peripherals are looked at each time: the dead time of
+ * an output may end in this very cycle. */
+static void port_puts(nh_part *p, chip *c, int port, uint32_t levels) {
+    uint32_t pads = (levels ^ c->outdr[port]) | alternates(c, port);
+    c->outdr[port] = levels;
+    for (; pads; pads &= pads - 1)
+        pad_refresh(p, c, 8 * port + __builtin_ctz(pads));
 }
 
 static void gpio_clear(chip *c, int port) {
@@ -207,6 +269,8 @@ static void gpio_reset(nh_part *p, chip *c, int port) {
 enum { UNLOCKED, KEY_1, KEY_10, KEY_101, FIXED_PINS };
 
 static uint32_t gpio_read(nh_part *p, chip *c, int port, uint32_t reg) {
+    if (reg != GPIO_LCKR)
+        stays(p, c, NEVER);
     switch (reg) {
     case GPIO_CFGLR:
         return c->cfglr[port];
@@ -260,29 +324,29 @@ static void gpio_configure(nh_part *p, chip *c, int port, uint32_t value) {
 }
 
 static void gpio_write(nh_part *p, chip *c, int port, uint32_t reg, uint32_t value) {
+    uint32_t low = value & 0xff, out = c->outdr[port];
     switch (reg) {
     case GPIO_CFGLR:
         gpio_configure(p, c, port, value);
+        port_refresh(p, c, port);
         break;
     case GPIO_OUTDR:
-        c->outdr[port] = value & 0xff;
+        port_puts(p, c, port, low);
         break;
     case GPIO_BSHR: /* RM 7.3.1.4: setting wins */
-        c->outdr[port] = (c->outdr[port] & ~(value >> 16 & 0xff)) | (value & 0xff);
+        port_puts(p, c, port, (out & ~(value >> 16)) | low);
         break;
     case GPIO_BCR:
-        c->outdr[port] &= ~(value & 0xff);
+        port_puts(p, c, port, out & ~low);
         break;
     case GPIO_LCKR:
         if (value & BIT(8))
             nh_fault(p, "the key of the lock is bit 16 of GPIOx_LCKR (RM 7.3.1.6), not bit 8 as in WCH's header");
         gpio_lock(c, port, value);
-        return;
+        break;
     default:
         no_register(p, "a GPIO port", reg);
-        return;
     }
-    port_refresh(p, c, port);
 }
 
 /* ------------------------------------------------------------------- AFIO */
@@ -361,6 +425,7 @@ static void exti_edge(chip *c, int line, bool high) {
 }
 
 static uint32_t exti_read(nh_part *p, chip *c, uint32_t reg) {
+    stays(p, c, NEVER);
     switch (reg) {
     case EXTI_INTENR:
         return c->inten;

@@ -4,7 +4,7 @@
 
 use nihilo_ir::{BehaviorKind, McuInfo};
 use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
-use nihilo_native::{HEADERS, names};
+use nihilo_native::{Firmware, HEADERS, aot, names};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::LazyLock;
@@ -71,26 +71,42 @@ impl Lab {
         self.cc.objects(&units, Key::Text).unwrap().into_iter().map(|b| b.path).collect()
     }
 
-    /// puppet.c for a board with this board.h, built as docs/ARCHITECTURE.md says and with
-    /// what package.nhl adds to that.
-    fn firmware(&self, board: &str) -> PathBuf {
+    /// `program` with these files of the package, for a board with this board.h, built as
+    /// docs/ARCHITECTURE.md says and with what package.nhl adds to that.
+    fn firmware(&self, startup: &[String], program: &str, defines: &[&str], board: &str) -> PathBuf {
         let target = ["--target=riscv32-unknown-none-elf", &format!("-march={}_zicsr", self.chip.isa), "-mabi=ilp32e"].map(String::from);
         let fixed = "-Os -ffreestanding -fno-builtin -nostdlib -ffunction-sections -fdata-sections -Wall -Wextra -Werror";
         let mut flags = target.to_vec();
         flags.extend(fixed.split_whitespace().map(String::from));
         flags.extend(self.chip.cflags.iter().cloned());
+        flags.extend(defines.iter().map(|d| format!("-D{d}")));
         let header = self.cc.directory([("board.h", board)]).unwrap();
         let includes = [self.dir.join("fw"), self.dir.join("chip").join(&self.chip.include), header];
         flags.extend(includes.iter().map(|d| format!("-I{}", d.display())));
 
-        let startup: Vec<String> = self.chip.startup.iter().map(|f| format!("chip/{f}")).collect();
+        let startup: Vec<String> = startup.iter().map(|f| format!("chip/{f}")).collect();
         let mut files: Vec<&str> = startup.iter().map(String::as_str).collect();
-        files.extend(["tests/puppet.c", "fw/builtins.c", "fw/softfloat.c"]);
+        files.extend([program, "fw/builtins.c", "fw/softfloat.c"]);
         let script = self.dir.join("chip").join(&self.chip.linker_script);
         let mut link = target.to_vec();
         link.extend(["-nostdlib", "-fuse-ld=lld", "-Wl,--gc-sections"].map(String::from));
         link.push(format!("-T{}", script.display()));
         self.cc.link(&self.compile(&files, &flags), &link, "elf").unwrap()
+    }
+
+    /// polls.c with the chip and this firmware. `defines` go to the translated code.
+    fn polls(&self, elf: &Path, defines: &[&str]) -> PathBuf {
+        let firmware = Firmware::read(elf, &self.chip).unwrap_or_else(|e| panic!("{e:#?}"));
+        let code = aot::translate(&firmware, &self.chip, "ch32v003").unwrap_or_else(|e| panic!("{e:#?}"));
+        let dir = self.cc.directory(code.iter().map(|(name, text)| (name, text))).unwrap();
+        let headers = self.cc.directory([HEADERS, aot::FILES].concat()).unwrap();
+        let mut flags: Vec<String> = HOST_FLAGS.iter().map(|f| f.to_string()).collect();
+        flags.extend(["-Werror".into(), format!("-I{}", headers.display())]);
+        flags.extend(defines.iter().map(|d| format!("-D{d}")));
+        let units: Vec<_> = code.iter().map(|(name, _)| (dir.join(name), flags.clone())).collect();
+        let mut objects = self.compile(&["chip/soc.c", "tests/polls.c"], &self.host_flags);
+        objects.extend(self.cc.objects(&units, Key::Text).unwrap_or_else(|e| panic!("{e:#?}")).into_iter().map(|b| b.path));
+        self.cc.link(&objects, &["-O2", "-fuse-ld=lld", "-lm"], "exe").unwrap()
     }
 
     /// Builds the test program `name` and runs it. It says `ok` or what is wrong.
@@ -119,7 +135,7 @@ macro_rules! hal {
     ($($name:ident [$($board:expr),*])*) => {
         $(#[test]
         fn $name() {
-            let mut arguments = vec![$(LAB.firmware($board)),*];
+            let mut arguments = vec![$(LAB.firmware(&LAB.chip.startup, "tests/puppet.c", &[], $board)),*];
             arguments.push(LAB.dir.join("chip/package.nhl"));
             LAB.run(stringify!($name), &arguments);
         })*
@@ -145,4 +161,51 @@ hal! {
     ]
     hal_adc [PLAIN]
     hal_start [PLAIN]
+}
+
+/// What polls.c has seen, by line. The bytes of the state come last.
+fn seen(exe: &Path, arguments: &[&str]) -> Vec<String> {
+    let out = Command::new(exe).args(arguments).output().unwrap();
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert!(out.status.success(), "{arguments:?}: {}, last: {:?}", out.status, text.lines().last());
+    text.lines().map(String::from).collect()
+}
+
+fn same(a: &[String], b: &[String], what: &str) {
+    let n = a.iter().zip(b).take_while(|(a, b)| a == b).count();
+    assert!(a == b, "{what}: line {n} differs: {:?} instead of {:?}", a.get(n), b.get(n));
+}
+
+/// Runs waiting.c as usual, in pieces, and with a chip that is asked for each value and has
+/// to answer as it has said before.
+fn waits(program: u32, turns: u32, levels: impl Iterator<Item = u32>) {
+    let without_hal = &LAB.chip.startup[..1];
+    let elf = LAB.firmware(without_hal, "tests/waiting.c", &[&format!("SEED={program}"), &format!("TURNS={turns}")], PLAIN);
+    let usual = LAB.polls(&elf, &[]);
+    let asked = [&["NH_ASK=1"][..], &["NH_ASK=1", "NH_START(f,b)=NH_UNKNOWN"]].map(|defines| LAB.polls(&elf, defines));
+    for level in levels.map(|l| l.to_string()) {
+        let whole = seen(&usual, &[&level]);
+        let state = whole.iter().position(|l| l == "state").expect("polls.c says it");
+        same(&seen(&usual, &[&level, "cut"]), &whole, &format!("{program}-{level} in pieces"));
+        for (exe, how) in asked.iter().zip(["translated", "interpreted"]) {
+            same(&seen(exe, &[&level])[..state], &whole[..state], &format!("{program}-{level} {how}, each read asked for"));
+        }
+        println!("{program}-{level}: {}", whole.iter().find(|l| l.contains(" ps, ")).unwrap());
+    }
+}
+
+#[test]
+fn polls() {
+    waits(1, 12, 0..3);
+}
+
+/// `SEEDS=100..200 cargo test --test ch32v003 polls_campaign -- --ignored --nocapture`
+#[test]
+#[ignore = "takes a long time"]
+fn polls_campaign() {
+    let seeds = std::env::var("SEEDS").unwrap_or("0..20".into());
+    let (from, to) = seeds.split_once("..").unwrap();
+    for seed in from.parse().unwrap()..to.parse().unwrap() {
+        waits(seed, 100, 0..16);
+    }
 }

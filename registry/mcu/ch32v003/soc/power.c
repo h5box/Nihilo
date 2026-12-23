@@ -167,6 +167,7 @@ static void pwr_reset(nh_part *p, chip *c) {
 }
 
 static uint32_t pwr_read(nh_part *p, chip *c, uint32_t reg) {
+    stays(p, c, NEVER);
     switch (reg) {
     case PWR_CTLR:
         return c->pwr_ctlr;

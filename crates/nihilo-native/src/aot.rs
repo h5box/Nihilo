@@ -2,13 +2,15 @@
 
 mod blocks;
 mod code;
+mod rounds;
 
 use crate::elf::Elf;
 use crate::firmware::Firmware;
 use crate::rv32::Isa;
 use blocks::{Block, Finder};
-use code::Chunk;
+use code::{Chunk, Source};
 use nihilo_ir::{Diag, Diags, McuInfo};
+use rounds::Loops;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::ops::Bound::{Excluded, Included};
@@ -31,9 +33,11 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
     let bytes = std::fs::read(&f.elf).map_err(|e| unreadable(e.to_string()))?;
     let elf = Elf::parse(&bytes).map_err(unreadable)?;
     let functions = find(f, mcu, isa, &elf);
-    let chunks = pack(&functions);
-    if chunks.len() > usize::from(u16::MAX) {
-        // The map of the image has 16 bits for the number of a function.
+    let loops = Loops::find(functions.iter().flatten());
+    let from = Source { mcu, isa, image: &f.image, loops: &loops };
+    let chunks: Vec<Chunk> = pack(functions).into_iter().enumerate().map(|(i, blocks)| Chunk::new(i, blocks, from)).collect();
+    if chunks.len() >= 0x7fff {
+        // The map of the image has 15 bits for the number of a function.
         return Err(refused(format!("{} KiB are too much code", f.image.len() / 1024)).into());
     }
 
@@ -41,10 +45,10 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
     let mut files = vec![("interpreter.c".to_string(), format!("{head}#include \"interp.c\"\n"))];
     let mut text = String::new();
     let mut size = 0;
-    for (number, blocks) in chunks.iter().enumerate() {
-        Chunk { number, blocks, mcu, isa, image: &f.image }.write(&mut text);
-        size += length(blocks);
-        if size >= FILE || number + 1 == chunks.len() {
+    for (i, chunk) in chunks.iter().enumerate() {
+        chunk.write(&mut text);
+        size += chunk.addresses().count();
+        if size >= FILE || i + 1 == chunks.len() {
             files.push((format!("code-{}.c", files.len()), format!("{head}#include \"interp.h\"\n{text}")));
             text.clear();
             size = 0;
@@ -114,11 +118,11 @@ fn find(f: &Firmware, mcu: &McuInfo, isa: Isa, elf: &Elf) -> Vec<Vec<Block>> {
 
 /// Blocks for one C function each. Going from one to the next takes a detour, so
 /// a function of the firmware is cut only if it is too long.
-fn pack(functions: &[Vec<Block>]) -> Vec<Vec<Block>> {
+fn pack(functions: Vec<Vec<Block>>) -> Vec<Vec<Block>> {
     let mut chunks: Vec<Vec<Block>> = Vec::new();
     let mut size = CHUNK;
     for f in functions {
-        if size + length(f) > CHUNK {
+        if size + length(&f) > CHUNK {
             size = CHUNK;
         }
         for b in f {
@@ -127,7 +131,7 @@ fn pack(functions: &[Vec<Block>]) -> Vec<Vec<Block>> {
                 size = 0;
             }
             size += b.ops.len();
-            chunks.last_mut().expect("the first block makes a chunk").push(b.clone());
+            chunks.last_mut().expect("the first block makes a chunk").push(b);
         }
     }
     chunks
@@ -149,7 +153,7 @@ fn head(mcu: &McuInfo, isa: Isa, soc: &str) -> String {
     out
 }
 
-fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Vec<Block>]) -> String {
+fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk]) -> String {
     let mut out = format!("{head}#include \"interp.h\"\n\nconst uint8_t nh_image_flash[NH_FLASH_SIZE] = {{\n");
     for line in f.image.chunks(32) {
         for b in line {
@@ -163,11 +167,10 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Vec<Block>]) -> Stri
     out.push_str("};\n\nconst uint32_t nh_image_map[NH_FLASH_SIZE / 2] = {");
     // Code that overlaps may meet, so two blocks can have the same end.
     let mut map: BTreeMap<u32, String> = BTreeMap::new();
-    for (number, blocks) in chunks.iter().enumerate() {
-        for (i, b) in blocks.iter().enumerate() {
-            map.extend(b.each().map(|(at, _)| (at, "NH_INSIDE".into())));
-            map.insert(b.start, format!("NH_START({number}, {i})"));
-        }
+    for (number, chunk) in chunks.iter().enumerate() {
+        map.extend(chunk.addresses().map(|at| (at, "NH_INSIDE".into())));
+        map.extend(chunk.entries().map(|(at, n)| (at, format!("NH_ENTRY({number}, {n})"))));
+        map.extend(chunk.starts().map(|(at, n)| (at, format!("NH_START({number}, {n})"))));
     }
     if map.is_empty() {
         out.push_str("NH_UNKNOWN");

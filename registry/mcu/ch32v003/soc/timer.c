@@ -677,10 +677,19 @@ static void timer_reset(nh_part *p, chip *c, int n) {
     timer_plan(c, n);
 }
 
+/* The cycle after `counts` counts, if the clock drives the counter. */
+static uint64_t count_at(const chip *c, int n, uint32_t counts) {
+    const timer *t = &c->tim[n];
+    return timer_clocked(c, n) && runs(t) ? time_of_count(t, counts) : NEVER;
+}
+
 static uint32_t timer_read(nh_part *p, chip *c, int n, uint32_t reg) {
     timer *t = &c->tim[n];
+    bool calm = count_at(c, n, counts_to_event(t)) > c->cycle; /* nothing happens in timer_sync() */
     timer_sync(p, c, n);
     timer_plan(c, n);
+    if (calm && !(reg >= TIM_CH1CVR && reg <= TIM_CH4CVR))
+        stays(p, c, count_at(c, n, reg == TIM_CNT ? 1 : counts_to_event(t)));
     if (n && (reg == TIM_RPTCR || reg == TIM_BDTR)) {
         no_register(p, "TIM2", reg);
         return 0;

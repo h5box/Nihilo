@@ -13,6 +13,7 @@
 #include <string.h>
 
 NH_SOC_DECLARE(chip);
+void nh_core_more(nh_part *p, uint64_t quiet, bool looks); /* see rt/interp.h */
 
 typedef enum {
     OP_NOP,
@@ -164,6 +165,31 @@ static nh_cpu_event event_of(op o) {
     return o == OP_WFI ? NH_CPU_WFI : o == OP_MRET ? NH_CPU_MRET : NH_CPU_ILLEGAL;
 }
 
+/* As translated code does it: what is due and does not concern the chip takes place while
+ * the program is under way. With ALONE it leaves for everything. */
+#ifndef ALONE
+#define ALONE 0
+#endif
+static int64_t more(nh_part *p, nh_cpu *c, int64_t budget, uint64_t quiet) {
+    c->budget = budget;
+    if (!ALONE) {
+        nh_core_more(p, quiet, false);
+    }
+    return c->budget;
+}
+
+/* Cycles for which it does nothing but count down in two instructions, after a jump back
+ * to the first of them. */
+static uint64_t counts_down(const instruction *code, size_t count, uint32_t pc, const uint32_t *x, uint32_t wait) {
+    if (pc + 1 >= count) {
+        return 0;
+    }
+    const instruction *less = &code[pc], *back = less + 1;
+    bool so = less->op == OP_ADDI && less->d == less->a && less->i == UINT32_MAX && back->op == OP_BNE &&
+              back->a == less->d && back->b == 0 && back->i == pc;
+    return so && x[less->d] ? (uint64_t)(x[less->d] - 1) * (4 + 3 * wait) : 0;
+}
+
 static void run_code(nh_part *p, void *state, const instruction *code, size_t count, const uint8_t *flash) {
     nh_cpu *c = state;
     uint8_t *ram = chip_ram(state);
@@ -178,7 +204,7 @@ static void run_code(nh_part *p, void *state, const instruction *code, size_t co
         bool access = o->op == OP_LOAD || o->op == OP_STORE;
         uint8_t *memory = access ? memory_at(ram, flash, address, o) : NULL;
         bool event = o->op >= OP_WFI, noticed = event || (access && !memory);
-        if ((noticed || pc >= count || leader[pc]) && budget <= 0) {
+        if ((noticed || pc >= count || leader[pc]) && budget <= 0 && (budget = more(p, c, budget, 0)) <= 0) {
             break;
         }
         c->budget = budget;
@@ -219,6 +245,10 @@ static void run_code(nh_part *p, void *state, const instruction *code, size_t co
             budget -= jumps ? 3 + 2 * (int64_t)c->wait : 1 + (int64_t)c->wait;
             if (o->op == OP_JAL) {
                 x[o->d] = 4 * (pc + 1);
+            }
+            uint64_t quiet = jumps ? counts_down(code, count, o->i, x, c->wait) : 0;
+            if (quiet && budget <= (int64_t)quiet) {
+                budget = more(p, c, budget, quiet);
             }
             pc = jumps ? o->i - 1 : pc;
         } else {
