@@ -767,8 +767,9 @@ lost; what it is has to be said in its package.
 It got a package of its own below `packages/`: the pads as they are on the board, the pins with the
 names that the files give, and what the lists say about it. What the pins do, which voltages they
 bear and what the part contains nobody can read off a board. Answer the questions in the package
-from the data sheet, or replace it by a part of the registry (`nihilo parts`). A part with pads on
-both sides of the board, such as an edge connector, becomes two, one for each side.
+from the data sheet, or replace it by a part of the registry; `nihilo add` without a name lists
+what there is. A part with pads on both sides of the board, such as an edge connector, becomes two,
+one for each side.
 
 ### D013 - Value, number and pads do not fit together
 
@@ -903,7 +904,7 @@ what comes in from outside. Whatever the device did afterwards is luck.
 ### R012 - A promise is broken without any attack
 
 The scenario by which the attacks are judged fails on a device that nobody disturbs, as
-`nihilo test` shows as well. The attacks were judged by the other promises of the scenario
+`nihilo sim` shows as well. The attacks were judged by the other promises of the scenario
 only, so nobody knows what they do to the one that is named.
 
 ## Files and tools

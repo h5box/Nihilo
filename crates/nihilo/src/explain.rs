@@ -90,30 +90,61 @@ pub fn packages(project: &Project) -> (String, serde_json::Value) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::{Path, PathBuf};
+
+    /// Path and text of the files below a directory of the repository that are
+    /// neither tests nor built.
+    fn files(dir: &str, extensions: &[&str]) -> Vec<(PathBuf, String)> {
+        let mut dirs = vec![Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(dir)];
+        let mut all = Vec::new();
+        while let Some(dir) = dirs.pop() {
+            for e in std::fs::read_dir(dir).unwrap().flatten() {
+                let path = e.path();
+                if path.is_dir() {
+                    if !path.ends_with("tests") && !path.ends_with("target") && !path.ends_with("build") {
+                        dirs.push(path);
+                    }
+                } else if path.extension().is_some_and(|x| extensions.iter().any(|e| x == *e)) {
+                    let text = std::fs::read_to_string(&path).unwrap();
+                    let text = text.split("#[cfg(test)]\nmod tests {").next().unwrap().to_string();
+                    all.push((path, text));
+                }
+            }
+        }
+        all
+    }
+
+    /// Whatever a text tells somebody to run can be run.
+    #[test]
+    fn every_command_that_is_named_exists() {
+        // `mcp` serves the others.
+        let commands: Vec<&str> = crate::Command::all().iter().map(|c| c.0).chain(["mcp"]).collect();
+        let mut wrong = Vec::new();
+        let mut seen = 0;
+        let everything =
+            [("docs", &["md"][..]), ("crates", &["rs", "md", "py", "nhl"]), ("registry", &["nhl", "md"]), ("examples", &["nhl", "md"])];
+        for (path, text) in everything.iter().flat_map(|(dir, ext)| files(dir, ext)) {
+            for (i, _) in text.match_indices("`nihilo ") {
+                let word: String = text[i + 8..].chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
+                seen += 1;
+                if !word.is_empty() && !word.starts_with('-') && !commands.contains(&&word[..]) {
+                    wrong.push(format!("{}: nihilo {word}", path.display()));
+                }
+            }
+        }
+        assert!(seen > 30 && wrong.is_empty(), "{seen} seen, {wrong:#?}");
+    }
 
     /// Every code the sources can emit has a section, and no section is stale.
     #[test]
     fn every_code_is_documented() {
         let mut used = std::collections::BTreeSet::new();
-        let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let mut dirs = vec![crates];
-        while let Some(dir) = dirs.pop() {
-            for e in std::fs::read_dir(dir).unwrap().flatten() {
-                let path = e.path();
-                if path.is_dir() {
-                    if !path.ends_with("tests") && !path.ends_with("target") {
-                        dirs.push(path);
-                    }
-                } else if path.extension().is_some_and(|x| x == "rs") {
-                    let text = std::fs::read_to_string(&path).unwrap();
-                    let text = text.split("#[cfg(test)]").next().unwrap();
-                    for (i, _) in text.match_indices('"') {
-                        let Some(c) = text.get(i + 1..i + 6) else { continue };
-                        let b = c.as_bytes();
-                        if b[0].is_ascii_uppercase() && b[1..4].iter().all(u8::is_ascii_digit) && b[4] == b'"' {
-                            used.insert(c[..4].to_string());
-                        }
-                    }
+        for (_, text) in files("crates", &["rs"]) {
+            for (i, _) in text.match_indices('"') {
+                let Some(c) = text.get(i + 1..i + 6) else { continue };
+                let b = c.as_bytes();
+                if b[0].is_ascii_uppercase() && b[1..4].iter().all(u8::is_ascii_digit) && b[4] == b'"' {
+                    used.insert(c[..4].to_string());
                 }
             }
         }

@@ -29,7 +29,7 @@ pub fn broken(proof: &Proof) -> Option<Diag> {
     let text = format!("`{}` breaks promises before anybody attacks the device: {list}", proof.scenario.name);
     (!proof.broken.is_empty()).then(|| {
         Diag::warning("R012", text)
-            .help("let the device pass `nihilo test` first: no attack was judged by these promises")
+            .help("let the device pass `nihilo sim` first: no attack was judged by these promises")
             .data(json!({ "scenario": proof.scenario.name, "broken": proof.broken.iter().map(|b| &b.0).collect::<Vec<_>>() }))
     })
 }
