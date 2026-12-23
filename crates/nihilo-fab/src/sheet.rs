@@ -25,20 +25,6 @@ pub fn order_sheet_with_screws(d: &Design, l: &Layout, devices: u32, length_mm: 
     sheet(d, l, devices, Some(length_mm))
 }
 
-/// Numbers whose angle somebody has seen to be right in the factory's preview.
-const SEEN: [&str; 7] = ["C81598", "C51118", "C14663", "C12624", "C2286", "C25804", "C165948"];
-/// Numbers that the factory draws like one that was right in its preview.
-const ALIKE: [&str; 6] = ["C20917", "C15127", "C5187096", "C151296", "C100024", "C318884"];
-/// What a wrong angle does, or why it is easily overlooked.
-const MIND: [(&str, &str); 4] = [
-    ("C94599", "that is its plus"),
-    ("C2909890", "turned by a quarter it covers its pads as well, only the dot tells"),
-    ("C52917433", "turned wrongly, supply and ground are swapped: look at every single one"),
-    ("C2691448", "its pins must lie on the holes, not beside them"),
-];
-/// Parts that take up so much water from the air that they are dried before soldering.
-const MOIST: [&str; 1] = ["C52917433"];
-
 /// Narrower webs of solder mask are only made when the order says so.
 const PLAIN_WEB_MM: f64 = 0.2;
 /// The factory contradicts itself about plated slots between 0.5 mm and this.
@@ -278,7 +264,7 @@ impl<'a> Sheet<'a> {
             "*Confirm Parts Placement*".into(),
             "**Yes**. You see the final placement before anything is soldered. It costs 0.45 USD".into(),
         ]);
-        let moist: Vec<Placed> = a.placed.iter().filter(|p| MOIST.contains(&p.number)).copied().collect();
+        let moist: Vec<Placed> = a.placed.iter().filter(|p| p.part.source.bake).copied().collect();
         if !moist.is_empty() {
             let why = format!("**Yes**, for {}: they take up water from the air, which bursts them in the oven", designators(&moist, ", "));
             rows.push(["baking of parts, among the advanced options".into(), why]);
@@ -385,11 +371,11 @@ impl<'a> Sheet<'a> {
         }
         let (plain, directed): (Vec<Placed>, Vec<Placed>) = a.placed.iter().partition(|p| self.has_no_direction(p));
         for (sure, title) in [
-            (0, "Look at these first. We know of nobody who has seen them in this preview at the angle in our list:"),
-            (1, "Then at these. Parts that the factory draws alike were right in its preview:"),
-            (2, "These have been right in its preview before:"),
+            (CplProof::Compared, "Look at these first. We know of nobody who has seen them in this preview at the angle in our list:"),
+            (CplProof::Alike, "Then at these. Parts that the factory draws alike were right in its preview:"),
+            (CplProof::Seen, "These have been right in its preview before:"),
         ] {
-            let rows: Vec<[String; 5]> = directed.iter().filter(|p| sureness(p.number) == sure).map(|p| self.look(p)).collect();
+            let rows: Vec<[String; 5]> = directed.iter().filter(|p| p.frame.proof == sure).map(|p| self.look(p)).collect();
             if !rows.is_empty() {
                 p.say(title);
                 p.table(["part", "what it is", "place in mm", "angle", "look for"], rows);
@@ -418,7 +404,7 @@ impl<'a> Sheet<'a> {
     fn look(&self, p: &Placed) -> [String; 5] {
         let (x, y, rot) = p.listed();
         let side = if p.at.layer == Layer::Bottom { ", solder side" } else { "" };
-        let mind = MIND.iter().find(|(n, _)| *n == p.number).map_or(String::new(), |(_, more)| format!("; {more}"));
+        let mind = p.part.source.look_for.as_ref().map_or(String::new(), |more| format!("; {more}"));
         let what = comment(p.part, self.d.def(p.id));
         [p.part.refdes.clone(), what, format!("{x:.2}, {y:.2}{side}"), number(rot), self.direction(p) + &mind]
     }
@@ -624,6 +610,9 @@ impl<'a> Sheet<'a> {
         if below > 0.05 {
             out += &format!(" No more than {} mm may stand out there; cut off the rest.", number((below * 10.0).round() / 10.0));
         }
+        if let Some(more) = &d.parts[id].source.fitting {
+            out += &format!(" {more}");
+        }
         out
     }
 
@@ -687,7 +676,8 @@ impl<'a> Sheet<'a> {
 
     fn unverified_assembly(&self, a: &Assembly<'a>, open: &mut Vec<String>) {
         let b = &self.d.board;
-        let unseen: Vec<Placed> = a.placed.iter().filter(|p| !self.has_no_direction(p) && sureness(p.number) == 0).copied().collect();
+        let unseen: Vec<Placed> =
+            a.placed.iter().filter(|p| !self.has_no_direction(p) && p.frame.proof == CplProof::Compared).copied().collect();
         if !unseen.is_empty() {
             open.push(format!(
                 "The angles of {}. They come from comparing drawings, not from the factory's preview.",
@@ -730,7 +720,7 @@ impl<'a> Sheet<'a> {
                 x_ray_usd(hidden.len() as u32 * a.boards)
             ));
         }
-        if a.placed.iter().any(|p| MOIST.contains(&p.number)) {
+        if a.placed.iter().any(|p| p.part.source.bake) {
             open.push("What the baking costs. The factory names no price.".into());
         }
         if let Some(day) = a.placed.iter().filter_map(|p| p.part.source.as_of.as_deref()).min() {
@@ -742,15 +732,6 @@ impl<'a> Sheet<'a> {
 /// Packages without leads at their sides, by the name of the land pattern.
 fn hides_its_joints(footprint: &str) -> bool {
     ["DFN", "QFN", "BGA", "LGA", "CSP"].iter().any(|kind| footprint.to_ascii_uppercase().contains(kind))
-}
-
-/// 0: nobody has seen it, 1: one that is drawn alike was right, 2: it was right.
-fn sureness(number: &str) -> u8 {
-    match number {
-        n if SEEN.contains(&n) => 2,
-        n if ALIKE.contains(&n) => 1,
-        _ => 0,
-    }
 }
 
 /// Which corner or side of a part a direction points to.

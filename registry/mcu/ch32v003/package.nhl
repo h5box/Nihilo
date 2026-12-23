@@ -131,7 +131,7 @@ part Ch32v003 {
     }
     source {
         maker "WCH"; mpn "CH32V003F4P6"; lcsc "C5187096"
-        cpl 270deg
+        cpl 270deg alike
         price 0.3069USD from 5; price 0.2388USD from 50; price 0.2097USD from 150
         price 0.1733USD from 500; price 0.157USD from 2500; price 0.1473USD from 4000
         as-of "2026-12-23"; datasheet "https://www.wch-ic.com/download/file?id=359"

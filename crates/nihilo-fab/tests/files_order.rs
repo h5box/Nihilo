@@ -205,9 +205,16 @@ fn five_of_the_example() {
         assert!(open.contains(word), "{word} is missing in {open}");
     }
     let own = s.flat("What you buy and solder yourself");
-    for word in
-        ["C5248080", "C2691448", "**U3**", "Solder its 4 pins from the solder side", "4 screws", "It needs 1 x pin header", "stands 1.5 mm"]
-    {
+    for word in [
+        "C5248080",
+        "C2691448",
+        "**U3**",
+        "Solder its 4 pins from the solder side",
+        "4 screws",
+        "It needs 1 x pin header",
+        "stands 1.5 mm",
+        "The short ends of the pin header",
+    ] {
         assert!(own.contains(word), "{word} is missing in {own}");
     }
     // Its leads end 4.1 mm below the upper face of a board of 1.6 mm.

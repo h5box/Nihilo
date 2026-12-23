@@ -692,8 +692,22 @@ fn csv_fields(line: &str) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
-const SOURCE_WORDS: &[&str] =
-    &["maker", "mpn", "lcsc", "cpl", "price", "lifecycle", "datasheet", "as-of", "basic", "standard-only", "by-hand"];
+const SOURCE_WORDS: &[&str] = &[
+    "maker",
+    "mpn",
+    "lcsc",
+    "cpl",
+    "look-for",
+    "price",
+    "lifecycle",
+    "datasheet",
+    "as-of",
+    "basic",
+    "standard-only",
+    "bake",
+    "by-hand",
+    "fitting",
+];
 
 fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
     let mut a = Args::new(n);
@@ -713,12 +727,20 @@ fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
         "as-of" => s.as_of = Some(a.string("a date")?.into()),
         "basic" => s.basic = true,
         "standard-only" => s.standard_only = true,
+        "bake" => s.bake = true,
         "by-hand" => s.by_hand = true,
-        // cpl 270deg at 0mm 1.4mm
+        "fitting" => s.fitting = Some(a.string("what to mind when soldering it by hand")?.into()),
+        "look-for" => s.look_for = Some(a.string("what to look for in the assembler's preview")?.into()),
+        // cpl 270deg at 0mm 1.4mm seen
         "cpl" => {
             let rot_deg = a.quantity(Unit::Degree)?;
             let (x_mm, y_mm) = a.at_or_origin()?;
-            s.cpl = Some(CplFrame { x_mm, y_mm, rot_deg });
+            let proof = match () {
+                () if a.eat("seen") => CplProof::Seen,
+                () if a.eat("alike") => CplProof::Alike,
+                () => CplProof::Compared,
+            };
+            s.cpl = Some(CplFrame { x_mm, y_mm, rot_deg, proof });
         }
         _ => return Ok(false),
     }
@@ -1512,6 +1534,25 @@ mod tests {
         let r = t.resolve(&[], &at(), &BTreeMap::new()).unwrap();
         assert_eq!(r.elements[0].bind["closed"], "pressed");
         assert_eq!(r.elements[0].params["roff"], 1e9);
+    }
+
+    #[test]
+    fn what_whoever_orders_has_to_know() {
+        let source = |words: &str| {
+            let text = format!(
+                r#"part U {{ pin 1 A passive; pin 2 B passive
+                   footprint "f" {{ pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }}
+                   source {{ maker "M"; mpn "N"; lcsc "C1"; {words} }} }}"#
+            );
+            let (t, d) = template(&text, &[]);
+            assert!(d.0.is_empty(), "{:#?}", d.0);
+            t.resolve(&[], &at(), &BTreeMap::new()).unwrap().source
+        };
+        let s = source(r#"cpl 90deg at 1mm 2mm seen; look-for "its ear"; bake; fitting "Not too hot.""#);
+        assert_eq!(s.cpl, Some(CplFrame { x_mm: 1.0, y_mm: 2.0, rot_deg: 90.0, proof: CplProof::Seen }));
+        assert_eq!((s.look_for.as_deref(), s.bake, s.fitting.as_deref()), (Some("its ear"), true, Some("Not too hot.")));
+        assert_eq!(source("cpl 90deg alike").cpl.unwrap().proof, CplProof::Alike);
+        assert_eq!(source("cpl 90deg").cpl.unwrap().proof, CplProof::Compared);
     }
 
     #[test]

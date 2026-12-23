@@ -12,7 +12,7 @@ part Diode4148 {
     rating { amps 150mA; peak-amps 1A; volts 75V; watts 400mW; theta-ja 312C/W; junction -65C..150C; ambient -65C..150C }
     source {
         maker "Semtech Electronics Ltd."; mpn "1N4148W"; lcsc "C81598"
-        cpl 0deg; basic
+        cpl 0deg seen; basic
         price 0.0123USD from 50; price 0.0097USD from 500; price 0.0075USD from 3000
         price 0.0066USD from 6000; price 0.0062USD from 24000; price 0.006USD from 51000
         as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/8abd7fc00ebe41ffb03ad1383c10753b.pdf"

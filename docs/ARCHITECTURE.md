@@ -286,8 +286,11 @@ pub fn factory_files(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
 pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
 /// `plastic_cm3`: volume of the printed parts of one device.
 pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostReport;
-/// `order.md`.
+/// `order.md`. `purchase.csv` among the factory files is for `limits.quantity` devices.
 pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String;
+pub fn order_sheet_with_screws(d: &Design, l: &Layout, devices: u32, length_mm: f64) -> String;
+/// What the files of a device are called, whatever is in its name.
+pub fn file_name(d: &Design) -> String;
 
 // nihilo-mech
 pub struct Enclosure { pub base: Solid, pub lid: Solid, pub plungers: Vec<Solid>, pub screws: Screws }

@@ -17,7 +17,7 @@ part Button {
     rating { amps 50mA; volts 12V; ambient -20C..70C }
     source {
         maker "XKB Connection"; mpn "TS-1187A-B-A-B"; lcsc "C318884"
-        cpl 0deg; basic
+        cpl 0deg alike; basic
         price 0.0198USD from 20; price 0.0151USD from 200; price 0.013USD from 600
         price 0.0112USD from 4000; price 0.0106USD from 8000; price 0.0102USD from 20000
         as-of "2026-12-23"; datasheet "https://www.helloxkb.com/public/images/pdf/TS-1187A-B-A-B.pdf"

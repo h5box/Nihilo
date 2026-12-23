@@ -16,7 +16,7 @@ part Ao3400a {
     rating { amps 5.7A; peak-amps 30A; volts 30V; watts 1.4W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AO3400A"; lcsc "C20917"
-        cpl 180deg; basic
+        cpl 180deg alike; basic
         price 0.0788USD from 5; price 0.0622USD from 50; price 0.0537USD from 150
         price 0.0467USD from 500; price 0.0442USD from 3000; price 0.0426USD from 6000
         as-of "2026-12-23"; datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AO3400A.pdf"
