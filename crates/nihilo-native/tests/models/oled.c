@@ -181,8 +181,25 @@ static void takes_the_time_it_says(void) {
     }
 }
 
+static const int BUS_ERRORS[] = {HAL_EBUS, HAL_ETIMEOUT};
+
+/* The processor was reset while something held the data line. The first transfer
+ * fails, and frees the bus. */
+static void starts_with_a_bus_that_is_held(void) {
+    for (int i = 0; i < 2; i++)
+        for (int early = 0; early < 2; early++) { /* or the display is in reset, too */
+            bench *b = connected(false);
+            wait_ms(b, early ? 1 : 20);
+            BUS.error = BUS_ERRORS[i];
+            BUS.errors = 1;
+            CHECK(oled_init(0, ADDRESS) == HAL_OK);
+            wait_ms(b, 120);
+            CHECK(bench_load(b, PIN_VCC) > 1e-4 && bench_faults(b) == 0);
+            bench_free(b);
+        }
+}
+
 static void gives_up_soon(void) {
-    static const int errors[] = {HAL_EBUS, HAL_ETIMEOUT};
     bench *b = started();
     double start = seconds(b);
     CHECK(oled_init(0, ADDRESS + 1) == HAL_ENACK); /* nobody there */
@@ -196,12 +213,15 @@ static void gives_up_soon(void) {
     CHECK(oled_init(0, ADDRESS) == HAL_ENACK);
     BUS.limit = 5;
     CHECK(oled_fill(0, ADDRESS, 0, 0, W, 8, 0) == HAL_ENACK && oled_text(0, ADDRESS, 0, 0, 1, "x") == HAL_ENACK);
+    BUS.errors = -1;
     for (int i = 0; i < 2; i++) {
+        int e = BUS.error = BUS_ERRORS[i];
         start = seconds(b);
-        BUS.error = errors[i];
-        CHECK(oled_init(0, ADDRESS) == errors[i] && oled_text(0, ADDRESS, 0, 0, 1, "x") == errors[i]);
-        CHECK(oled_fill(0, ADDRESS, 0, 0, 1, 1, 0) == errors[i] && oled_contrast(0, ADDRESS, 1) == errors[i]);
-        CHECK(seconds(b) == start);
+        CHECK(oled_init(0, ADDRESS) == e);
+        CHECK(seconds(b) - start < 7e-3); /* 3 ms for each transfer */
+        CHECK(oled_text(0, ADDRESS, 0, 0, 4, "gone") == e && oled_fill(0, ADDRESS, 0, 0, W, 8, 0) == e);
+        CHECK(oled_contrast(0, ADDRESS, 1) == e);
+        CHECK(seconds(b) - start < 16e-3);
     }
     bench_free(b);
 }
@@ -421,6 +441,7 @@ int main(int argc, char **argv) {
     sets_the_contrast();
     starts_right_after_power_up();
     takes_the_time_it_says();
+    starts_with_a_bus_that_is_held();
     gives_up_soon();
     survives_a_reset_at_any_byte();
     survives_a_refused_byte();

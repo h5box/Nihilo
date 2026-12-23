@@ -172,16 +172,36 @@ static void finds_every_wrong_bit(void) {
     bench_free(b);
 }
 
+static const int BUS_ERRORS[] = {HAL_EBUS, HAL_ETIMEOUT};
+
+/* The processor was reset while the sensor, or the display next to it, held the
+ * data line. The first transfer fails, and frees the bus. */
+static void starts_with_a_bus_that_is_held(void) {
+    for (int i = 0; i < 2; i++)
+        for (int busy = 0; busy < 2; busy++) {
+            bench *b = connected(25, 50);
+            wait_ms(b, 10);
+            if (busy)
+                CHECK(bench_i2c_write(b, PORT_I2C, (const uint8_t[]){0x39}, 1, true) == 1);
+            BUS.error = BUS_ERRORS[i];
+            BUS.errors = 1;
+            sht40_sample s;
+            CHECK(sht40_read(0, ADDRESS, &s) == HAL_OK);
+            CHECK_NEAR(s.centi_celsius, 2500, 40);
+            bench_free(b);
+        }
+}
+
 static void gives_up_soon(void) {
-    static const int errors[] = {HAL_EBUS, HAL_ETIMEOUT};
     bench *b = connected(25, 50);
     wait_ms(b, 10);
     sht40_sample s;
+    BUS.errors = -1;
     for (int i = 0; i < 2; i++) {
         double start = seconds(b);
-        BUS.error = errors[i];
-        CHECK(sht40_read(0, ADDRESS, &s) == errors[i]);
-        CHECK(seconds(b) == start); /* the bus will not get better by waiting */
+        BUS.error = BUS_ERRORS[i];
+        CHECK(sht40_read(0, ADDRESS, &s) == BUS_ERRORS[i]);
+        CHECK(seconds(b) - start < 7e-3); /* 3 ms for each transfer */
     }
     BUS.error = 0;
     double start = seconds(b);
@@ -199,6 +219,7 @@ int main(void) {
     interrupts_a_busy_sensor();
     survives_a_refused_byte();
     finds_every_wrong_bit();
+    starts_with_a_bus_that_is_held();
     gives_up_soon();
     return 0;
 }

@@ -40,6 +40,8 @@ static const uint8_t START[] = {
 int oled_init(hal_i2c bus, uint8_t address) {
     static const uint8_t on[] = {COMMANDS, 0xaf};
     int e = hal_i2c_write(bus, address, START, sizeof START);
+    if (e) /* a bus that was held since a reset is free now */
+        e = hal_i2c_write(bus, address, START, sizeof START);
     /* The module holds its controller in reset for 8 ms after power-up. */
     for (int tries = 12; e == HAL_ENACK && tries > 0; tries--) {
         hal_sleep_ms(2);

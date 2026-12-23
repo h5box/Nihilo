@@ -28,6 +28,8 @@ static int32_t scaled(const uint8_t *word, uint32_t span) {
 int sht40_read(hal_i2c bus, uint8_t address, sht40_sample *out) {
     uint8_t b[6];
     int e = command(bus, address, MEASURE);
+    if (e) /* a bus that was held since a reset is free now */
+        e = command(bus, address, MEASURE);
     if (e == HAL_ENACK) {
         /* It needs 1 ms after power-up. Or it is still busy with a command from
          * before the processor was reset, which can take a second. */

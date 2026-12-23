@@ -16,6 +16,16 @@ static void pass_bytes(long n) {
     pass((double)n * 9 / BUS.hertz);
 }
 
+/* A few milliseconds, says hal.h, and that the bus is freed then. */
+static bool is_given_up(void) {
+    if (!BUS.error || !BUS.errors)
+        return false;
+    BUS.errors -= BUS.errors > 0;
+    BUS.transfers++;
+    pass(3e-3);
+    return true;
+}
+
 /* How many of the next n bytes come before that one. */
 static long before(long byte, long n) {
     return byte >= BUS.bytes && byte < BUS.bytes + n ? byte - BUS.bytes : n;
@@ -25,7 +35,7 @@ static long before(long byte, long n) {
  * acknowledged. */
 int hal_i2c_write(hal_i2c handle, uint8_t address, const uint8_t *data, size_t size) {
     (void)handle;
-    if (BUS.error)
+    if (is_given_up())
         return BUS.error;
     long n = (long)size, refused = before(BUS.refused, n + 1), reset = before(BUS.reset_at, n + 1);
     if (BUS.limit && n > BUS.limit)
@@ -49,7 +59,7 @@ int hal_i2c_write(hal_i2c handle, uint8_t address, const uint8_t *data, size_t s
 
 int hal_i2c_read(hal_i2c handle, uint8_t address, uint8_t *data, size_t n) {
     (void)handle;
-    if (BUS.error)
+    if (is_given_up())
         return BUS.error;
     bool refused = before(BUS.refused, 1) == 0;
     BUS.transfers++;

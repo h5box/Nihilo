@@ -14,7 +14,8 @@ typedef struct bus {
     uint8_t address;
     double hertz;
 
-    int error;             /* if not 0, every transfer ends with it at once */
+    int error;             /* if not 0, transfers are given up with it */
+    int errors;            /* so many of them, then the bus is free; -1: all */
     long refused;          /* number of the byte that is not acknowledged, -1: none */
     long limit;            /* if not 0, no transfer gets more bytes than this acknowledged */
     long reset_at;         /* the processor is reset in front of this byte, -1: never */
