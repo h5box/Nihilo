@@ -289,11 +289,14 @@ impl<'p> Elab<'p> {
         }
         self.loading.pop();
         let sha256 = pkg.sha256();
+        // Who edits a package of the project knows that it changed.
         if let Some(old) = self.project.lock.packages.get(path)
             && old.sha256 != sha256
+            && !self.project.owns(path)
         {
+            let versions = if old.version == version { String::new() } else { format!(" ({} -> {version})", old.version) };
             self.diags.push(
-                Diag::note("E012", format!("package {path} changed since the lock file was written ({} -> {version})", old.version))
+                Diag::note("E012", format!("package {path} changed since the lock file was written{versions}"))
                     .help("rerun check, sim and redteam before trusting earlier results"),
             );
         }

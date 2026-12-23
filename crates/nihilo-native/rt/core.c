@@ -706,7 +706,7 @@ int nh_node(const nh_part *p) {
 
 void nh_console(nh_part *p, uint8_t byte) {
     nh_device *d = acting(p, "nh_console");
-    nh_add(nh_console_at(d, p->index), &byte, 1);
+    nh_hear(d, p->index, byte);
     nh_check_text(d, p->index);
     if (p->index == nh_chain && d->node + 1 < nh_nodes) {
         nh_device *next = nh_device_at(d->node + 1);

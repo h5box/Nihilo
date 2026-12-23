@@ -143,7 +143,7 @@ fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
         format!("copper of {net} carries {dense} per mm of width and gets {rise:.0} K warmer than the board")
     })?;
     let numbers = json!({ "amps_per_mm": r.amps_per_mm, "amps": r.amps, "rise_kelvin": rise, "copper_um": d.board.copper_um });
-    Some(diag.about(net).help("make the narrowest part of its tracks wider; docs/PHYSICS.md has the formula").data(numbers))
+    Some(diag.about(net).help("make the narrowest part of its tracks wider; `nihilo explain physics` has the formula").data(numbers))
 }
 
 fn slow_edge(d: &Design, e: &EdgeReport) -> Option<Diag> {

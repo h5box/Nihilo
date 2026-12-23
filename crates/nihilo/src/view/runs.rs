@@ -4,7 +4,7 @@
 use super::Scene;
 use super::pack::blob;
 use super::shapes::light_colour;
-use super::waves::{self, Edge, Eye, Levels, Packed, edges};
+use super::waves::{self, Edge, Eye, Levels, Packed, edges, edges_of};
 use crate::picture;
 use nihilo_ir::*;
 use serde::Serialize;
@@ -70,7 +70,7 @@ pub struct Console<'a> {
     pub text: &'a str,
     /// When the last character of each line was complete. None when nobody
     /// recorded it.
-    pub at: Option<Vec<f64>>,
+    pub at: Option<&'a [f64]>,
 }
 
 /// Pictures of one display.
@@ -175,7 +175,7 @@ fn device<'a>(d: &'a Design, r: &'a SimReport, sc: Option<&'a Scenario>, index: 
         supply: n.supply,
         firmware: n.firmware,
         log: &n.log,
-        consoles: n.consoles.iter().map(|(part, text)| console(d, part, text, &n.waves)).collect(),
+        consoles: n.consoles.iter().map(|(part, text)| console(part, text, n.lines.get(part))).collect(),
         films: films(&n.frames),
         lights: lights(d, n),
         waves: packed,
@@ -198,7 +198,7 @@ fn looks<'a>(d: &'a Design, r: &'a SimReport, sc: Option<&'a Scenario>, index: u
             continue;
         }
         let Some((w, levels)) = n.waves.iter().find(|w| w.net == x.net).zip(levels(d, x.net)) else { continue };
-        let seen = edges(&w.points, levels);
+        let seen = edges_of(w, levels);
         // As long as the first message, but no more than one can make out.
         let burst = seen.windows(2).take(60).take_while(|p| p[1].at - p[0].at < 1e-3).last().map(|p| p[1].at);
         if let (Some(first), Some(last)) = (seen.first(), burst) {
@@ -223,26 +223,9 @@ fn looks<'a>(d: &'a Design, r: &'a SimReport, sc: Option<&'a Scenario>, index: u
     out
 }
 
-fn console<'a>(d: &Design, path: &'a str, text: &'a str, waves: &[Wave]) -> Console<'a> {
-    let at = || {
-        let part = d.part_by_path(path)?;
-        let baud = d.parts[part].params.get("baud")?.value;
-        let pin = d.def(part).pins.iter().position(|p| p.kind.has_input())?;
-        let net = d.parts[part].pins[pin]?;
-        let wave = waves.iter().find(|w| w.net == net)?;
-        let seen = waves::characters(&wave.points, baud, levels(d, net)?);
-        let bytes: Vec<u8> = seen.iter().map(|c| c.1).collect();
-        // Only when it is the same text are the times those of this text.
-        if String::from_utf8_lossy(&bytes) != text {
-            return None;
-        }
-        let mut at: Vec<f64> = seen.iter().filter(|c| c.1 == b'\n').map(|c| c.0).collect();
-        if bytes.last().is_some_and(|b| *b != b'\n') {
-            at.extend(seen.last().map(|c| c.0));
-        }
-        Some(at)
-    };
-    Console { part: path, text, at: at() }
+fn console<'a>(part: &'a str, text: &'a str, at: Option<&'a Vec<f64>>) -> Console<'a> {
+    let lines = text.split_inclusive('\n').count();
+    Console { part, text, at: at.filter(|at| at.len() == lines).map(Vec::as_slice) }
 }
 
 fn films(frames: &[Frame]) -> Vec<Film> {
@@ -317,10 +300,14 @@ fn shine(d: &Design, part: PartId, waves: &[Wave]) -> Option<Vec<(f64, String)>>
     let net = |i: usize| if let Node::Pin(pin) = diode.nodes[i] { d.parts[part].pins[pin] } else { None };
     let volts = |i: usize| {
         let net = net(i)?;
-        if net == d.ground { Some(vec![(0.0, 0.0)]) } else { waves.iter().find(|w| w.net == net).map(|w| w.points.clone()) }
+        if net == d.ground { Some(Wave::new(net, vec![(0.0, 0.0)])) } else { waves.iter().find(|w| w.net == net).cloned() }
     };
-    let across = difference(&volts(0)?, &volts(1)?);
+    let (plus, minus) = (volts(0)?, volts(1)?);
+    let across = difference(&plus.points, &minus.points);
     let end = across.last()?.0;
+    // Pulses shine as long as the truth, but only whole ones.
+    let step = [&plus, &minus].iter().filter_map(|w| w.pulses.as_ref()).map(|p| p.step).fold(0.0, f64::max);
+    let blur = if step > 0.0 { (BLUR_SECONDS / step).ceil() * step } else { BLUR_SECONDS };
     let colour = |share: f64| {
         let [r, g, b] = light_colour(&d.parts[part]).map(|v| (f64::from(v) * share).round() as u8);
         format!("#{r:02x}{g:02x}{b:02x}")
@@ -328,12 +315,12 @@ fn shine(d: &Design, part: PartId, waves: &[Wave]) -> Option<Vec<(f64, String)>>
     let seen = edges(&across, LIT);
     let starts_lit = seen.first().map_or(across[0].1 >= LIT.high, |e| !e.rising);
     let mut out = vec![(0.0, colour(f64::from(u8::from(starts_lit))))];
-    if seen.windows(2).all(|p| p[1].at - p[0].at >= BLUR_SECONDS) {
+    if seen.windows(2).all(|p| p[1].at - p[0].at >= blur) {
         out.extend(seen.iter().map(|e| (e.at, colour(f64::from(u8::from(e.rising))))));
         return Some(out);
     }
     // How long it shone in every fiftieth of a second.
-    let bins = (end / BLUR_SECONDS).ceil() as usize;
+    let bins = (end / blur).ceil() as usize;
     let mut lit = vec![0.0; bins.max(1)];
     let mut since = starts_lit.then_some(0.0);
     let last = Edge::end(end);
@@ -341,9 +328,9 @@ fn shine(d: &Design, part: PartId, waves: &[Wave]) -> Option<Vec<(f64, String)>>
         if let Some(from) = since.take() {
             let mut t: f64 = from;
             while t < e.at {
-                let bin = ((t / BLUR_SECONDS + 1e-9) as usize).min(lit.len() - 1);
-                let to = e.at.min((bin + 1) as f64 * BLUR_SECONDS);
-                lit[bin] += (to - t) / BLUR_SECONDS;
+                let bin = ((t / blur + 1e-9) as usize).min(lit.len() - 1);
+                let to = e.at.min((bin + 1) as f64 * blur);
+                lit[bin] += (to - t) / blur;
                 if to <= t {
                     break;
                 }
@@ -353,7 +340,7 @@ fn shine(d: &Design, part: PartId, waves: &[Wave]) -> Option<Vec<(f64, String)>>
         since = e.rising.then_some(e.at);
     }
     // Eyes see steps of brightness, not of time.
-    let steps = lit.iter().enumerate().map(|(i, share)| (i as f64 * BLUR_SECONDS, colour((share.min(1.0) * 20.0).round() / 20.0)));
+    let steps = lit.iter().enumerate().map(|(i, share)| (i as f64 * blur, colour((share.min(1.0) * 20.0).round() / 20.0)));
     Some(steps.collect())
 }
 
@@ -497,7 +484,7 @@ const SUPPLIED: f64 = 0.9;
 fn edges_at_work<'a>(d: &Design, n: &'a NodeReport, net: NetId, levels: Levels) -> Option<(&'a Wave, Vec<Edge>)> {
     let wave = |net| n.waves.iter().find(|w| w.net == net);
     let of = wave(net)?;
-    let mut seen = edges(&of.points, levels);
+    let mut seen = edges_of(of, levels);
     for (volts, supply) in supplies(d, net).into_iter().filter_map(|s| d.nets[s].volts.zip(wave(s))) {
         seen.retain(|e| waves::at(&supply.points, e.at) >= SUPPLIED * volts);
     }
@@ -518,7 +505,7 @@ pub fn signals(s: &Scene) -> Signals {
     let clock = |name: &str| {
         let scl = wires.iter().find(|w| w.role == Role::BusClock && w.name == name)?;
         let levels = levels(d, scl.net)?;
-        nodes().flat_map(|n| &n.waves).filter(|w| w.net == scl.net).filter_map(|w| waves::period(&w.points, levels)).reduce(f64::min)
+        nodes().flat_map(|n| &n.waves).filter(|w| w.net == scl.net).filter_map(|w| waves::period(w, levels)).reduce(f64::min)
     };
     let eye = |w: &Wire| {
         let levels = levels(d, w.net)?;
@@ -530,7 +517,7 @@ pub fn signals(s: &Scene) -> Signals {
             _ => return None,
         };
         let lines: Vec<_> = nodes().filter_map(|n| edges_at_work(d, n, w.net, levels)).collect();
-        waves::eye(w.net, &lines, bit, levels)
+        waves::eye(w.net, lines, bit, levels)
     };
     let eyes = wires.iter().filter_map(eye).collect();
     Signals { eyes, wires: wires.iter().map(|w| WireText { net: w.net, role: w.role, name: w.name.to_string() }).collect() }

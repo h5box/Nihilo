@@ -14,7 +14,8 @@ first, whatever the simulation says.
 
 ## Outside of this version
 
-CHARTER.md describes where this is going. What is missing on the way there:
+The charter in the repository of Nihilo describes where this is going. What is missing on the
+way there:
 
 - One microcontroller per device, and one type of it: the CH32V003. No FPGA, no logic of one's
   own, no radio, no mains voltage.
@@ -32,6 +33,9 @@ CHARTER.md describes where this is going. What is missing on the way there:
 
 - Tracks are ideal while the device runs: no resistance, no inductance, no reflections, no
   coupling from one to the next. Each pin adds 2 pF for its share of the trace.
+- A cable has resistance but no inductance. The moment of plugging in shows as more than ten
+  amperes for a few microseconds, while the capacitors behind the plug fill; a real cable makes
+  the peak lower and longer.
 - Every part has the temperature of the room. Its own heat does not change what it does.
 - A regulator has no thermal shutdown and no undershoot beyond its output resistance.
 - Capacitors do not age. How a ceramic one shrinks under voltage comes from typical curves.

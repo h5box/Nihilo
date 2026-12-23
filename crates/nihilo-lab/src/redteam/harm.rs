@@ -145,6 +145,7 @@ mod tests {
         parts[part] = load;
         NodeReport {
             consoles: Default::default(),
+            lines: Default::default(),
             log: Vec::new(),
             supply: SupplyUse::default(),
             parts,

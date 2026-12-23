@@ -30,9 +30,12 @@ pub struct SessionOptions {
 
 #[derive(Clone, Debug, Default)]
 pub struct RunOptions {
+    /// Together they have at most four million points on each device. What a long run has
+    /// more of is thinned out, see `Wave::pulses`.
     pub waves: Vec<NetId>,
     /// Seconds between two looks at each display; one at the end in any case. A
-    /// picture that has not changed is not recorded again.
+    /// picture that has not changed is not recorded again. When there are more than 32 MB
+    /// of them, only every second look counts, again and again.
     pub frames_every: Option<f64>,
 }
 
@@ -66,6 +69,8 @@ pub struct Tweaks {
     pub backwards: bool,
     /// Records every event; see [`Session::seen`].
     pub witness: bool,
+    /// Curves and pictures have only this part of the room they usually have.
+    pub tight: usize,
     /// Seconds of computing after which something that does not come back is
     /// taken for an endless loop.
     pub patience: f64,
@@ -75,7 +80,7 @@ pub struct Tweaks {
 
 impl Default for Tweaks {
     fn default() -> Tweaks {
-        Tweaks { backwards: false, witness: false, patience: 10.0, silence: 60.0 }
+        Tweaks { backwards: false, witness: false, tight: 1, patience: 10.0, silence: 60.0 }
     }
 }
 
@@ -507,6 +512,7 @@ fn first_request(d: &Design, o: &SessionOptions, tweaks: &Tweaks) -> Writer {
     w.index(o.chain);
     w.u8(tweaks.backwards as u8);
     w.u8(tweaks.witness as u8);
+    w.u32(tweaks.tight);
     w.u32((tweaks.patience * 4.0).ceil() as usize);
     w.f64(AMBIENT);
     all_values(d).into_iter().for_each(|v| w.f64(v));

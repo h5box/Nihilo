@@ -420,7 +420,8 @@ fn window(e: &Expectation) -> Option<(f64, f64)> {
         Expectation::Volts { from, to, .. }
         | Expectation::Amps { from, to, .. }
         | Expectation::Frequency { from, to, .. }
-        | Expectation::Pulses { from, to, .. } => Some((from, to)),
+        | Expectation::Pulses { from, to, .. }
+        | Expectation::LitThroughout { from, to, .. } => Some((from, to)),
         _ => None,
     }
 }
@@ -432,7 +433,8 @@ fn demands(e: &Expectation) -> bool {
         | Expectation::Amps { range, .. }
         | Expectation::Frequency { range, .. }
         | Expectation::Pulses { range, .. }
-        | Expectation::Lit { range, .. } => range.min.is_finite() || range.max.is_finite(),
+        | Expectation::Lit { range, .. }
+        | Expectation::LitThroughout { range, .. } => range.min.is_finite() || range.max.is_finite(),
         Expectation::Received { .. } | Expectation::NotReceived { .. } => true,
     }
 }
@@ -442,7 +444,8 @@ fn earlier(e: &Expectation, by: f64) -> Expectation {
     if let Expectation::Volts { from, to, .. }
     | Expectation::Amps { from, to, .. }
     | Expectation::Frequency { from, to, .. }
-    | Expectation::Pulses { from, to, .. } = &mut e
+    | Expectation::Pulses { from, to, .. }
+    | Expectation::LitThroughout { from, to, .. } = &mut e
     {
         let by = by.min(*from);
         (*from, *to) = (*from - by, *to - by);

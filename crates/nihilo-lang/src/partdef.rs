@@ -1433,8 +1433,10 @@ fn row_source(row: &Row, s: &mut Sourcing) -> Result<(), String> {
         Some(ParamValue::Text(t)) => s.price_usd = price_breaks(t)?,
         None => {}
     }
-    if let Some(ParamValue::Num(q)) = row.get("basic") {
-        s.basic = q.value != 0.0;
+    match row.get("basic") {
+        Some(ParamValue::Num(q)) if q.value == 0.0 || q.value == 1.0 => s.basic = q.value == 1.0,
+        Some(v) => return Err(format!("the column `basic` says 1 or 0, not `{v}`")),
+        None => {}
     }
     match row.get("cpl") {
         Some(ParamValue::Num(q)) if matches!(q.unit, Unit::Degree | Unit::One) => {
@@ -1510,6 +1512,23 @@ mod tests {
         // What the user wrote is never overridden.
         assert_eq!(t.resolve(&args("1k, watts: 60mW"), &at(), &min).unwrap().source.mpn, "A-1K");
         assert_eq!(t.resolve(&args("4.7k"), &at(), &BTreeMap::new()).unwrap().source.price_usd.len(), 2);
+    }
+
+    #[test]
+    fn a_catalog_says_nothing_that_nobody_understands() {
+        for (from, to, told) in [
+            (",C1,0.002,1", ",C1,0.002,yes", "line 2: the column `basic` says 1 or 0, not `yes`"),
+            (",C2,0.004,1", ",C2,cheap,1", "line 3: `cheap` is not `quantity:price`"),
+            ("4.7k,100mW,0603", "4.7k,100mW,0402", "line 4 names the unknown footprint 0402"),
+            ("4.7k,100mW", "4.7V,100mW", "line 4 needs a resistance in the column `value`"),
+        ] {
+            assert!(CSV.contains(from));
+            let found = template(RES, &[("c.csv", &CSV.replace(from, to))]).1;
+            assert_eq!(
+                found.0.iter().map(|d| (d.code.as_str(), d.message.as_str())).collect::<Vec<_>>(),
+                [("E023", &*format!("c.csv: {told}"))]
+            );
+        }
     }
 
     #[test]

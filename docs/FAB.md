@@ -166,8 +166,9 @@ Beyond the tables:
 - Every net is one piece. Copper narrower than the narrowest track does not connect:
   the layers are shrunk by `track / 2 - 0.002` before the pieces are counted. Such a neck
   is a fault by itself, also where the net has another way: the round end of a track has
-  to lie in the pad. Beside a pinhole there is none, a hole in the copper that is nowhere
-  wider than a track.
+  to lie in the pad. What stays in one piece is connected, also where only rims overlap.
+  Beside a pinhole there is no neck, a hole in the copper that is nowhere wider than a
+  track.
 - No two nets touch. Nets are read from the copper, not from the layout's own claims:
   a track that hangs only on pads of another net belongs to that net.
 - Keep-outs of the footprints hold for tracks, vias and pours of everybody; pads of
@@ -193,11 +194,16 @@ Beyond the tables:
   suffices is decided by the computed voltage drop and current density.
 
 **Pours.** Ground fills what is left on both layers. A pour keeps `clearance`,
-`hole-clearance` and `edge`. From the free area only what is at least `track` wide
-remains: the area shrunk by `track / 2`, pieces without a pad or via of the net
-dropped, grown again by `track / 2` and cut with the free area. Surface pads and vias
+`hole-clearance` and `edge`. From the free area only what is more than `track` + 0.02 mm
+wide remains: the area shrunk by half of that, pieces without a pad or via of the net
+dropped, grown again and cut with the free area. Surface pads and vias
 are joined solidly. Pads with a hole get four spokes, `power-track` wide, across a gap
-of `clearance`: solid copper on both sides takes the heat away from the iron.
+of `clearance`: solid copper on both sides takes the heat away from the iron. Where a track
+leads from the pad into the area already and would leave less than 0.12 mm beside a spoke,
+there is none. Curves become polygons that err by at most 0.005 mm, away from other copper.
+
+**Tracks** end in the middle of pads. None runs between two surface pads of a part that are
+closer than `track` + 2 x `clearance`, whatever its net: it would look like a solder bridge.
 
 ## Enclosure
 

@@ -214,6 +214,7 @@ fn transitions() {
 fn pixels() {
     let (d, image) = stage("idle");
     let lit = |name: &str, min, max, by| Expectation::Lit { part: part(&d, name), range: Range::new(min, max), by };
+    let all = |min, max, from, to| Expectation::LitThroughout { part: part(&d, "sign"), range: Range::new(min, max), from, to };
     let most = f64::INFINITY;
     judge(
         &d,
@@ -234,6 +235,12 @@ fn pixels() {
             (lit("oled", 0.0, 0.0, None), (true, "0 pixels", Some(0.1))),
             (lit("oled", 1.0, most, None), (false, "0 pixels", Some(0.1))),
             (lit("oled", 0.0, 0.0, Some(MS)), (true, "0 pixels at 0s", Some(0.0))),
+            // During a window: at both ends and every 10 ms between them.
+            (all(0.0, 0.0, 0.0, 20.0 * MS - PS), (true, "0 pixels", Some(20.0 * MS - PS))),
+            (all(0.0, 0.0, 0.0, 20.0 * MS), (false, "7 pixels at 20ms", Some(20.0 * MS))),
+            (all(7.0, 9.0, 20.0 * MS, 60.0 * MS), (true, "7..9 pixels", Some(60.0 * MS))),
+            (all(0.0, 7.0, 5.0 * MS, 0.1), (false, "9 pixels at 45ms", Some(45.0 * MS))),
+            (all(0.0, 9.0, 5.0 * MS, 0.1), (false, "30 pixels at 65ms", Some(65.0 * MS))),
         ],
     );
 }
@@ -276,6 +283,7 @@ fn before_the_end() {
     let (vdd, key, term) = (net(&d, "VDD"), net(&d, "KEY"), part(&d, "term"));
     let volts = |net, from, to| Expectation::Volts { net, range: Range::new(5.0, 5.0), from, to };
     let lit = |min, max, by| Expectation::Lit { part: part(&d, "sign"), range: Range::new(min, max), by };
+    let all = |min, max, from, to| Expectation::LitThroughout { part: part(&d, "sign"), range: Range::new(min, max), from, to };
     judge(
         &d,
         &image,
@@ -291,6 +299,9 @@ fn before_the_end() {
             (volts(key, MS, 50.0 * MS), (false, "0V..5V", None)),
             (volts(key, 30.0 * MS, 50.0 * MS), (false, "not reached", None)),
             (volts(key, 12.0 * MS, 50.0 * MS), (false, "not reached", None)),
+            (all(0.0, 0.0, 0.0, 50.0 * MS), (true, "0 pixels", None)),
+            (all(1.0, 9.0, 5.0 * MS, 50.0 * MS), (false, "0 pixels at 5ms", Some(5.0 * MS))),
+            (all(0.0, 0.0, 30.0 * MS, 50.0 * MS), (false, "not reached", None)),
             (Expectation::Received { part: term, text: "hello".into(), by: 0.1 }, (false, "not received", None)),
             (Expectation::Received { part: term, text: "hello".into(), by: 5.0 * MS }, (false, "not received", Some(5.0 * MS))),
             (Expectation::NotReceived { part: term, text: "hello".into() }, (true, "not received", None)),

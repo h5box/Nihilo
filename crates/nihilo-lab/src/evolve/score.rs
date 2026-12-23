@@ -175,7 +175,8 @@ fn pledge(e: &Expect) -> Option<Range> {
         | Expectation::Amps { range, .. }
         | Expectation::Frequency { range, .. }
         | Expectation::Pulses { range, .. }
-        | Expectation::Lit { range, .. } => Some(*range),
+        | Expectation::Lit { range, .. }
+        | Expectation::LitThroughout { range, .. } => Some(*range),
         Expectation::Received { .. } | Expectation::NotReceived { .. } => None,
     }
 }

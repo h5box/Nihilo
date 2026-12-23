@@ -170,7 +170,7 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, pixels: &BTreeMap<Pa
     }
 
     let scale = board_picture::scale_for(d, PICTURE_PIXELS);
-    let picture = |side| format!("data:image/png;base64,{}", base64::encode(&board_picture::board(d, l, side, scale)));
+    let picture = |side| format!("data:image/png;base64,{}", base64::encode(&board_picture::board(d, l, side, scale, false)));
     let board = Board {
         width: d.board.width_mm,
         height: d.board.height_mm,

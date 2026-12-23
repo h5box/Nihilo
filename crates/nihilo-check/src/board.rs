@@ -61,17 +61,33 @@ fn fixed(f: &Facts, out: &mut Diags) {
         let round = |x: f64| (x * 100.0).round() / 100.0;
         serde_json::json!({ "x0": round(r.min.0), "y0": round(r.min.1), "x1": round(r.max.0), "y1": round(r.max.1) })
     };
+    let spans = |id: PartId| {
+        let r = room(id);
+        format!("{} takes x {}..{} mm, y {}..{} mm", f.path(id), r["x0"], r["x1"], r["y0"], r["y1"])
+    };
     for (a, b, clash) in place::clashes(f.d, &placed) {
         let mut data = serde_json::Map::from_iter([(f.path(a).to_string(), room(a))]);
-        let d = match b {
+        let (d, there) = match b {
             Some(b) => {
                 data.insert(f.path(b).to_string(), room(b));
-                Diag::error("C035", format!("{} and {} {clash}", f.path(a), f.path(b))).about(f.path(b))
+                (Diag::error("C035", format!("{} and {} {clash}", f.path(a), f.path(b))).about(f.path(b)), spans(b))
             }
-            None => Diag::error("C035", format!("{} {clash}", f.path(a))),
+            None => (Diag::error("C035", format!("{} {clash}", f.path(a))), board(f.d, clash, &mut data)),
         };
-        out.push(f.about(d, a).help("change their `place`; `data` holds the room each takes, in mm").data(data.into()));
+        out.push(f.about(d, a).help(format!("change their `place`: {}, {there}", spans(a))).data(data.into()));
     }
+}
+
+/// What of the board is in the way of parts, and where.
+fn board(d: &Design, clash: place::Clash, data: &mut serde_json::Map<String, serde_json::Value>) -> String {
+    let b = &d.board;
+    if clash != place::Clash::Screw {
+        return format!("the board has {} x {} mm", b.width_mm, b.height_mm);
+    }
+    data.insert("screws".into(), b.holes.iter().map(|h| serde_json::json!([h.x_mm, h.y_mm, h.keepout_mm])).collect());
+    let all: Vec<String> = b.holes.iter().map(|h| format!("({}, {})", h.x_mm, h.y_mm)).collect();
+    let across = b.holes.iter().map(|h| h.keepout_mm).fold(0.0, f64::max);
+    format!("each screw a circle of {across} mm, at {} mm", all.join(", "))
 }
 
 fn enclosure(f: &Facts, out: &mut Diags) {

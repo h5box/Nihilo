@@ -48,6 +48,8 @@ typedef struct nh_device {
     /* Scenario. */
     nh_time origin, end;
     nh_time look_every, next_look; /* at displays, for the report */
+    uint64_t points;               /* of all curves */
+    nh_time curve_step;            /* that a pulse stands for where a curve was thinned out */
     uint64_t steps_done;
     nh_ramp ambient;
 
@@ -63,6 +65,7 @@ struct nh_part {
     bool rgb;               /* the display, once it was on */
     uint16_t width, height; /* 0: nothing is known about a picture */
     uint64_t picture;       /* place of the last one on its tape, counted from 1 */
+    nh_time heard;          /* last byte of its console */
 };
 
 /* A stimulus: a base and at most one pulse on top. */
@@ -98,7 +101,7 @@ typedef struct nh_step {
     uint32_t text, length; /* bytes to send, on the tape of texts */
 } nh_step;
 
-typedef enum { NH_RECEIVED, NH_NEVER_RECEIVED, NH_VOLTS, NH_AMPS, NH_EDGES, NH_LIT } nh_check_kind;
+typedef enum { NH_RECEIVED, NH_NEVER_RECEIVED, NH_VOLTS, NH_AMPS, NH_EDGES, NH_LIT, NH_LIT_THROUGHOUT } nh_check_kind;
 typedef enum { NH_WAITING, NH_WATCHING, NH_DECIDED } nh_check_state;
 
 typedef struct nh_check {
@@ -114,6 +117,10 @@ typedef struct nh_check {
     double a, b;      /* seen: volts; coulombs; rises and falls; pixels */
 } nh_check;
 
+static inline bool nh_of_pixels(const nh_check *k) {
+    return k->kind == NH_LIT || k->kind == NH_LIT_THROUGHOUT;
+}
+
 /* ------------------------------------------------------------------ core.c */
 
 /* Where the pieces of a block lie, in bytes. */
@@ -128,6 +135,7 @@ extern nh_layout nh_at;
 extern int nh_nodes;
 extern int nh_chain;      /* terminal through which devices talk, or -1 */
 extern bool nh_backwards; /* the last device goes first, for tests */
+extern size_t nh_tight;   /* recordings have only this part of their room, for tests */
 
 typedef struct nh_setup {
     nh_fidelity fidelity;
@@ -259,13 +267,14 @@ typedef struct nh_tape {
     size_t length, room;
 } nh_tape;
 
-/* One tape of each kind per device; then a console for every part and a curve
- * for every net. */
+/* One tape of each kind per device; then for every part a console and the times at
+ * which its lines ended, and a curve for every net. */
 enum { NH_LOG, NH_TOLD, NH_PICTURES, NH_LINK, NH_STEPS, NH_TEXTS, NH_CHECKS, NH_TRACED, NH_SEEN, NH_CONSOLES };
 
 int nh_tape_count(void);
 nh_tape *nh_tape_at(const nh_device *d, int tape);
 nh_tape *nh_console_at(const nh_device *d, int part);
+nh_tape *nh_lines_at(const nh_device *d, int part);
 nh_tape *nh_curve_at(const nh_device *d, int net);
 void nh_make_tapes(int nodes);
 
@@ -290,6 +299,7 @@ typedef struct nh_letter {
     uint32_t byte;
 } nh_letter;
 void nh_post(nh_device *d, nh_time at, int part, uint8_t byte);
+void nh_hear(nh_device *d, int part, uint8_t byte);
 
 typedef struct nh_shot {
     nh_time at;
@@ -297,10 +307,13 @@ typedef struct nh_shot {
     uint16_t width, height;
     uint64_t channels;
 } nh_shot;
-void nh_shoot(nh_device *d, int part);
+/* Takes a picture of every display and settles when to look again. */
+void nh_look(nh_device *d);
 /* Whether `f` is what was last recorded of this display, and when that was. */
 bool nh_still_shown(nh_device *d, int part, const nh_frame *f, nh_time *since);
 
+/* Of a curve. A pair of points without a voltage (not a number) encloses a stretch that
+ * was thinned out. */
 typedef struct nh_point {
     nh_time at;
     double volts;

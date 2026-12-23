@@ -21,6 +21,7 @@ const VOLTS: u8 = 2;
 const AMPS: u8 = 3;
 const EDGES: u8 = 4;
 const LIT: u8 = 5;
+const LIT_THROUGHOUT: u8 = 6;
 
 /// What happens to a device, without its time.
 pub struct Step<'a> {
@@ -137,6 +138,9 @@ impl Known {
                 let from = if by.is_some() { 0 } else { to };
                 Ok(Check { kind: LIT, index: self.display(*part)?, from, to, low: range.min, high: range.max, text: "" })
             }
+            Expectation::LitThroughout { part, range, from, to } => {
+                Ok(Check { low: range.min, high: range.max, ..window(LIT_THROUGHOUT, self.display(*part)?, *from, *to)? })
+            }
         }
     }
 }
@@ -214,6 +218,11 @@ impl Outcome {
             Expectation::NotReceived { .. } => (!decided, if decided { when } else { "not received".into() }),
             Expectation::Lit { by, .. } => {
                 (self.held, pixels(self.a, self.b) + &if by.is_some() && self.held && decided { format!(" {when}") } else { String::new() })
+            }
+            // Nobody has looked yet.
+            Expectation::LitThroughout { .. } if self.a > self.b => (false, "not reached".into()),
+            Expectation::LitThroughout { .. } => {
+                (self.held, pixels(self.a, self.b) + &if self.held { String::new() } else { format!(" {when}") })
             }
             _ if self.state == State::Waiting || length == 0.0 => (false, "not reached".into()),
             Expectation::Volts { range: r, .. } => range(r, self.a, self.b, Unit::Volt),

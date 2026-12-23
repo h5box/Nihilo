@@ -152,7 +152,10 @@ fn facts(s: &Scene) -> Facts {
     let tightest =
         (thermal.and_then(|t| heat_fact(t, over))).filter(|h| h.limit_c.is_some() && Some(h.part) != hottest.as_ref().map(|x| x.part));
     let checks = || s.runs.iter().flat_map(|r| &r.checks);
-    let promises = (!s.runs.is_empty()).then(|| Share::of(checks().filter(|c| c.passed).count(), checks().count()));
+    // A simulation that broke down has kept nothing.
+    let lost = d.scenarios.iter().filter(|sc| s.runs.iter().all(|r| r.scenario != sc.name));
+    let lost: usize = lost.flat_map(|sc| sc.expects.iter().map(|e| if e.node.is_some() { 1 } else { sc.nodes })).sum();
+    let promises = (!s.runs.is_empty()).then(|| Share::of(checks().filter(|c| c.passed).count(), checks().count() + lost));
     let attacks = s.attacks.map(|r| Share::of(r.attacks.iter().filter(|a| a.verdict <= a.tolerated).count(), r.attacks.len()));
     let test = s.coverage.map(|c| Share::of(c.faults.iter().filter(|f| f.1.is_some()).count(), c.faults.len()));
     Facts { cost: s.cost.map(|c| cost_fact(d, c)), size: size(d), supply, hottest, tightest, promises, attacks, test }

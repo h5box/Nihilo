@@ -259,7 +259,7 @@ fn whole_library() {
         check_lists(&d, &l, &all);
         examined += check_directions(&d, &l, &all);
     }
-    assert_eq!(examined, 6 * 12);
+    assert_eq!(examined, 6 * 13);
 }
 
 /// Maker, number and price of a part changed by hand.

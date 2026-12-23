@@ -244,7 +244,7 @@ fn every_field() {
         "Upload the board",
         &[
             ("component side", "the words \"GND\", \"TX\", \"RX\" can be read, they are not mirrored"),
-            ("solder side", "the test points TP1, TP2, TP3, TP4 are blank metal, not covered"),
+            ("solder side", "the test points TP1, TP2, TP3, TP4, TP5 are blank metal, not covered"),
             ("holes for screws", "4 of 2.7 mm"),
             ("slots", "4 at J2"),
             ("outline", "one closed line, corners rounded with 3 mm"),

@@ -82,9 +82,10 @@ fn part(s: &mut String, p: &PartInfo) {
     for n in &d.needs {
         let _ = writeln!(s, "  needs {}", need(d, n));
     }
+    // As a package writes them.
     for x in &d.stimuli {
-        let range = x.range.map(|r| format!(" ({})", r.show(x.default.unit))).unwrap_or_default();
-        let _ = writeln!(s, "  in simulation: `{}` {}{range}, {}", x.name, x.default, x.brief);
+        let range = x.range.map(|r| format!(" {}", r.show(x.default.unit))).unwrap_or_default();
+        let _ = writeln!(s, "  stimulus {} {}{range} \"{}\"", x.name, x.default, x.brief);
     }
     if !d.is_virtual() && d.class != PartClass::TestPoint {
         let (w, h, z) = d.body.size_mm;

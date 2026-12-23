@@ -256,7 +256,8 @@ fn open_board() -> Show {
          device Lamp {\n net V3V3 3.3V\n net GND ground\n usb: UsbPower\n usb.v3v3 -- V3V3\n usb.gnd -- GND\n\
          V3V3 -- r: Res(1k) -- d: Led(red) -- GND\n harness {\n host: UsbHost\n host.cable -- usb.cable\n }\n\
          board {\n size 30mm x 20mm\n place usb.j edge bottom at 15mm\n }\n}\n\
-         scenario on for 1s {\n expect volts V3V3 3.2V..3.4V from 100ms\n}\n",
+         scenario on for 1s {\n expect volts V3V3 3.2V..3.4V from 100ms\n}\n\
+         scenario hot for 1s {\n ambient 60C\n expect volts V3V3 3.2V..3.4V from 100ms\n}\n",
     ))
 }
 
@@ -277,8 +278,10 @@ fn only_what_holds_is_ready() {
     assert_eq!(told(|s| s.design.limits.cost_usd = Some(s.cost.as_ref().unwrap().total_usd)), is(true, &[]));
     assert_eq!(told(|s| s.found.push(Diag::error("P001", "two tracks touch"))), is(false, &[]));
     assert_eq!(told(|s| s.package = false), is(false, &[]));
-    let cases: [(&str, Change); 7] = [
+    let cases: [(&str, Change); 8] = [
         ("promises", |s| s.runs[0].checks[0].passed = false),
+        // The simulation of the last scenario broke down.
+        ("promises", |s| drop(s.runs.pop())),
         ("attacks", |s| s.attacks.as_mut().unwrap().attacks[0].verdict = Verdict::Damaged),
         ("cost", |s| s.design.limits.cost_usd = Some(s.cost.as_ref().unwrap().total_usd - 0.01)),
         ("size", |s| s.design.limits.size_mm = Some((30.0, 19.9, 10.0))),

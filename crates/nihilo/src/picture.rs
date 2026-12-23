@@ -9,6 +9,10 @@ pub fn is_picture(f: &Frame) -> bool {
     f.width * f.height >= PICTURE
 }
 
+pub fn is_dark(f: &Frame) -> bool {
+    f.bytes().is_some_and(|pixels| pixels.iter().all(|v| *v == 0))
+}
+
 /// The frame as a file, each pixel `scale` times as large.
 pub fn png(f: &Frame, scale: u32) -> Option<Vec<u8>> {
     let (pixels, channels, scale) = (f.bytes()?, usize::from(f.channels), scale as usize);
@@ -29,12 +33,14 @@ pub fn png(f: &Frame, scale: u32) -> Option<Vec<u8>> {
     Some(out)
 }
 
-/// The frame in characters of 2 x 4 dots.
+/// The frame in characters of 2 x 4 dots. A dot is what has more than half the light of
+/// the brightest, since displays can be dimmed.
 pub fn braille(f: &Frame) -> Option<String> {
     let (pixels, channels, w, h) = (f.bytes()?, usize::from(f.channels), f.width as usize, f.height as usize);
+    let half = pixels.iter().max().copied().unwrap_or(0) / 2;
     let bright = |x: usize, y: usize| {
         let at = (y * w + x) * channels;
-        x < w && y < h && pixels[at..at + channels].iter().any(|v| *v >= 128)
+        x < w && y < h && pixels[at..at + channels].iter().any(|v| *v > half)
     };
     const DOTS: [(usize, usize); 8] = [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (0, 3), (1, 3)];
     let cell = |cx: usize, cy: usize| {
@@ -100,6 +106,10 @@ mod tests {
         // A diagonal, then the last column of five rows.
         let f = frame(3, 5, 1, &[255, 0, 9, 0, 255, 0, 0, 0, 255, 0, 0, 255, 0, 0, 255]);
         assert_eq!(braille(&f).unwrap(), "⠑⡄\n⠀⠁");
+        let dimmed = frame(3, 5, 1, &[40, 0, 1, 0, 40, 0, 0, 0, 40, 0, 0, 40, 0, 0, 40]);
+        assert_eq!(braille(&dimmed), braille(&f));
+        assert!(is_dark(&frame(2, 1, 1, &[0, 0])) && !is_dark(&dimmed));
+        assert_eq!(braille(&frame(2, 4, 1, &[0; 8])).unwrap(), "\u{2800}");
         assert_eq!(braille(&frame(3, 5, 1, &[0; 14])), None);
     }
 
@@ -118,7 +128,7 @@ mod tests {
 
     #[test]
     fn courses() {
-        let wave = |points: &[(f64, f64)]| Wave { net: 0, points: points.to_vec() };
+        let wave = |points: &[(f64, f64)]| Wave::new(0, points.to_vec());
         let ramp = sketch(&wave(&[(0.0, 0.0), (8.0, 3.3)]), 8).unwrap();
         assert_eq!(ramp, ("▁▂▃▄▅▆▇█".to_string(), 0.0, 3.3));
         let step = sketch(&wave(&[(1.0, 0.0), (2.0, 0.0), (2.0, 5.0), (3.0, 5.0)]), 6).unwrap();

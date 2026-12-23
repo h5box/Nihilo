@@ -80,6 +80,8 @@ pub enum Expectation {
     /// So many pixels of a display are not black at the end, or, with `by`, at
     /// some moment until then; it is looked at every 10 ms.
     Lit { part: PartId, range: Range, by: Option<f64> },
+    /// So many at every look during the window.
+    LitThroughout { part: PartId, range: Range, from: f64, to: f64 },
 }
 
 #[cfg(test)]

@@ -137,6 +137,52 @@ static void fills_rectangles(void) {
     bench_free(b);
 }
 
+static void draws_pictures(void) {
+    static uint8_t columns[256 * 256];
+    bench *b = started();
+    unsigned seed = 4;
+    for (int round = 0; round < 1500; round++) {
+        picture want = look(b);
+        unsigned x = pick(&seed, 256), page = pick(&seed, 10);
+        unsigned width = pick(&seed, 256), pages = pick(&seed, 3) ? pick(&seed, 9) : pick(&seed, 256);
+        for (unsigned i = 0; i < width * pages; i++)
+            columns[i] = (uint8_t)pick(&seed, 256);
+        CHECK(oled_draw(0, ADDRESS, (uint8_t)x, (uint8_t)page, (uint8_t)width, (uint8_t)pages, columns) == HAL_OK);
+        for (unsigned i = 0; i < W * H; i++) {
+            unsigned at = i % W - x, row = i / W / 8 - page;
+            if (i % W >= x && at < width && i / W / 8 >= page && row < pages)
+                want.lit[i / W][i % W] = columns[row * width + at] >> i / W % 8 & 1;
+        }
+        picture p = look(b);
+        CHECK(same(&p, &want));
+    }
+    CHECK(bench_log(b)[0] == 0);
+    bench_free(b);
+}
+
+static void goes_dark_and_keeps_its_picture(void) {
+    bench *b = started();
+    CHECK(oled_text(0, ADDRESS, 3, 1, 1, "sentinel") == HAL_OK);
+    picture first = look(b);
+    CHECK(oled_power(0, ADDRESS, false) == HAL_OK);
+    picture p = look(b);
+    CHECK(count(&p) == 0 && bench_load(b, PIN_VCC) < 1e-5);
+    wait_ms(b, 500);
+    CHECK(oled_text(0, ADDRESS, 3, 2, 1, "in the dark") == HAL_OK);
+    CHECK(oled_power(0, ADDRESS, true) == HAL_OK);
+    wait_ms(b, 50);
+    p = look(b);
+    CHECK(count(&p) == 0);
+    wait_ms(b, 70);
+    p = look(b);
+    CHECK(count(&p) > count(&first));
+    CHECK(oled_fill(0, ADDRESS, 0, 2, W, 1, 0) == HAL_OK);
+    p = look(b);
+    CHECK(same(&p, &first));
+    CHECK(bench_log(b)[0] == 0);
+    bench_free(b);
+}
+
 static void sets_the_contrast(void) {
     bench *b = started();
     CHECK(oled_fill(0, ADDRESS, 0, 0, W, OLED_PAGES, 0xff) == HAL_OK);
@@ -207,7 +253,8 @@ static void gives_up_soon(void) {
     start = seconds(b);
     CHECK(oled_text(0, ADDRESS + 1, 0, 0, 4, "gone") == HAL_ENACK);
     CHECK(oled_fill(0, ADDRESS + 1, 0, 0, W, 8, 0) == HAL_ENACK);
-    CHECK(oled_contrast(0, ADDRESS + 1, 1) == HAL_ENACK);
+    CHECK(oled_contrast(0, ADDRESS + 1, 1) == HAL_ENACK && oled_power(0, ADDRESS + 1, true) == HAL_ENACK);
+    CHECK(oled_draw(0, ADDRESS + 1, 0, 0, 1, 1, (const uint8_t[]){1}) == HAL_ENACK);
     CHECK(seconds(b) - start < 1e-3);
     BUS.limit = BUS.longest - 1; /* takes what is short only: no answer may be ignored */
     CHECK(oled_init(0, ADDRESS) == HAL_ENACK);
@@ -438,6 +485,8 @@ int main(int argc, char **argv) {
     prints_all_characters();
     clips_at_the_edges();
     fills_rectangles();
+    draws_pictures();
+    goes_dark_and_keeps_its_picture();
     sets_the_contrast();
     starts_right_after_power_up();
     takes_the_time_it_says();

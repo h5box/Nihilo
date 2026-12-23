@@ -355,7 +355,7 @@ pub fn run(d: &Design, sc: &Scenario) -> SimReport {
             Expectation::Amps { to, .. } => ("12.1mA".to_string(), Some(*to)),
             Expectation::Frequency { range, to, .. } => (if range.min > 0.0 { "2.7kHz".into() } else { "0Hz".to_string() }, Some(*to)),
             Expectation::Pulses { to, .. } => ("3".to_string(), Some(*to)),
-            Expectation::Lit { .. } => ("611 pixels".to_string(), None),
+            Expectation::Lit { .. } | Expectation::LitThroughout { .. } => ("611 pixels".to_string(), None),
         };
         CheckResult { text: e.text.clone(), node: e.node.unwrap_or(0), passed, measured, at, span: None }
     };
@@ -388,7 +388,7 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
     };
     let mut wave = |net: Option<NetId>, points: Points| {
         if let Some(net) = net {
-            out.waves.push(Wave { net, points });
+            out.waves.push(Wave::new(net, points));
         }
     };
     // The supply comes, and goes where the scenario pulls the plug.
@@ -446,6 +446,8 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
         wave(d.net_by_name("SERIAL_TX"), points);
         let text: String = said.iter().map(|s| s.1.as_str()).collect();
         out.consoles.insert(d.parts[term].path.clone(), text);
+        let complete = |(t, text): &(f64, String)| t + 10.0 * text.len() as f64 / baud;
+        out.lines.insert(d.parts[term].path.clone(), said.iter().map(complete).collect());
     }
     if let (Some(scl), Some(sda)) = (d.net_by_name("BUS_SCL"), d.net_by_name("BUS_SDA")) {
         let (mut c, mut a) = (Line::new(high, 0.22e-6, 0.03e-6), Line::new(high, 0.24e-6, 0.03e-6));
@@ -455,10 +457,10 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
             let picture: Vec<u8> = (0..260usize).map(|i| (i * 37 + k * 11) as u8 & (i as u8 ^ 0x5a)).collect();
             transfer(&mut c, &mut a, &picture, t + 0.011, high);
         }
-        out.waves.push(Wave { net: scl, points: c.done(end) });
-        out.waves.push(Wave { net: sda, points: a.done(end) });
+        out.waves.push(Wave::new(scl, c.done(end)));
+        out.waves.push(Wave::new(sda, a.done(end)));
     }
-    let mut wave = |net: Option<NetId>, points: Points| out.waves.extend(net.map(|net| Wave { net, points }));
+    let mut wave = |net: Option<NetId>, points: Points| out.waves.extend(net.map(|net| Wave::new(net, points)));
     let mut tone = Line::new(0.0, 0.05e-6, 0.05e-6);
     if let Some(from) = beats.iter().find(|t| hot(**t)) {
         let to = muted.unwrap_or(end);

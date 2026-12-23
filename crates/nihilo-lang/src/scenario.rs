@@ -222,6 +222,15 @@ fn moment(a: &mut Args, duration: f64) -> Result<f64, Diag> {
     Ok(t)
 }
 
+/// How many of something: `3..5`, `200..` or exactly `4`.
+fn number(a: &mut Args) -> Result<Range, Diag> {
+    let arg = a.next("a range")?;
+    match arg.value {
+        Value::Num(q) if q.unit == Unit::One => Ok(Range::new(q.value, q.value)),
+        _ => range(arg, Unit::One),
+    }
+}
+
 /// Has a serial port and somebody behind it, who sends and receives text.
 fn talks(d: &Design, part: PartId) -> bool {
     d.def(part).behavior.is_some() && d.def(part).ports.iter().any(|p| p.interface == Interface::Uart)
@@ -310,7 +319,7 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
         }
         "pulses" => {
             let net = logic(&mut a)?;
-            let range = range(a.next("a range")?, Unit::One)?;
+            let range = number(&mut a)?;
             let (from, to) = window(&mut a)?;
             Expectation::Pulses { net, range, from, to }
         }
@@ -320,9 +329,15 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
             if d.def(part).class != PartClass::Display {
                 return Err(wrong(arg, "a display"));
             }
-            let range = range(a.next("a range")?, Unit::One)?;
-            let by = if a.eat("by") { Some(moment(&mut a, duration)?) } else { None };
-            Expectation::Lit { part, range, by }
+            let range = number(&mut a)?;
+            if a.eat("by") {
+                Expectation::Lit { part, range, by: Some(moment(&mut a, duration)?) }
+            } else if a.peek().is_some() {
+                let (from, to) = window(&mut a)?;
+                Expectation::LitThroughout { part, range, from, to }
+            } else {
+                Expectation::Lit { part, range, by: None }
+            }
         }
         // expect term "T=25" by 1s
         _ => {

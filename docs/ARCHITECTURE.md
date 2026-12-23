@@ -73,7 +73,10 @@ value.
 Everything that changes during a run lives in one block of bytes per simulated
 device, without pointers in it. A snapshot is a copy of the blocks and of what was
 recorded so far; several devices are several blocks; a snapshot saved by one
-process continues in another process of the same image. Models are written against
+process continues in another process of the same image. However long a run is, what is
+recorded of it stays below a hundred megabytes for each device: the longest curve keeps
+its beginning and what lies around steps, faults and verdicts, and becomes one pulse for
+every step of time in between; looks at displays become rarer. Models are written against
 `rt/nh_model.h`, processor models also against `rt/nh_cpu.h`; `rt/nh_circuit.h`
 separates the scheduler from the circuit. These headers are the contract; read
 them first.
@@ -85,7 +88,9 @@ event is handled with `nh_now()` equal to the moment it is due, in the order of 
 At equal times:
 
 1. windows of expectations that close,
-2. steps of the scenario, in the order of the source,
+2. what comes from outside: ends of pulses and moving values by the number of the
+   stimulus, then steps of the scenario in the order of the source, then letters from
+   the neighbour,
 3. the circuit: supplies going off, supplies coming on, inputs, each by part and pin,
 4. wake-ups, by part,
 5. windows that open.
@@ -165,6 +170,9 @@ argument of `HAL_PWM` is the `complementary` attribute of the pin map, that of
 `HAL_ADC` its `channel`. Resistances are in ohms, those that are not whole numbers
 in milliohms (`_MILLIOHMS` instead of `_OHMS`), capacitances in picofarads
 (`_PICOFARADS`), rounded.
+
+Start-up code sets `sp` without passing through other addresses of the RAM, with `lui`
+and `addi` for example: whoever watches the stack takes every value of `sp` seriously.
 
 The image is linked by clang for the real chip with
 `--target=riscv32-unknown-none-elf -march=<isa>_zicsr -mabi=ilp32e` (`ilp32` without

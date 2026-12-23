@@ -50,6 +50,8 @@ fn from_a_text_to_a_report() {
     assert_eq!(checks, expected);
     let n = &r.nodes[0];
     assert_eq!((r.nodes.len(), &n.consoles), (1, &[("term".to_string(), "abcd".to_string())].into()));
+    // The end of the line has not come yet.
+    assert_eq!(n.lines, [("term".to_string(), vec![r.checks[0].at.unwrap()])].into());
     assert!(n.log.is_empty() && n.frames.is_empty() && n.waves.is_empty());
     assert_eq!((n.parts.len(), n.nets.len()), (d.parts.len(), d.nets.len()));
     let f = n.firmware.unwrap();

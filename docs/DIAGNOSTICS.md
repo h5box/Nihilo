@@ -87,7 +87,8 @@ packages. A project's own packages live in `packages/`.
 ### E012 - A package changed
 
 Its content is not what `nihilo.lock` remembers. Simulation, layout and prices may
-differ from earlier results; run them again before relying on them.
+differ from earlier results; run them again before relying on them. Packages of the
+project itself, below `packages/`, change without a message.
 
 ### E013 - The lock file is out of date
 
@@ -382,7 +383,8 @@ the board.
 Or one stands on a screw, or does not fit inside the edge. A part needs its courtyard on its
 own side and room around its plated holes on both. Bodies may overlap where 0.3 mm of air
 remains between them, as under a display on a pin header, unless the lower one needs an
-opening in the lid. `data` holds the room each part takes, in board coordinates.
+opening in the lid. The message gives the room of each part in board coordinates, and `data`
+does too, with the screws as `[x, y, diameter]`.
 
 ### C036 - Nothing holds the enclosure together
 
@@ -494,8 +496,9 @@ A simulation is a program of its own, compiled from the runtime, the behavioural
 and the firmware. It has ended, has been silent for too long, or has written something
 that is no answer. The message closes with the last thing it said; `data` holds how it
 ended and the end of its standard error. The usual cause is a mistake in a model: a
-callback that never returns, a wild pointer, a pin that does not exist. The session is
-over. A new one can go on from a snapshot that was taken before.
+callback that never returns, a wild pointer, a pin that does not exist. If something
+outside has killed the simulation, it was most likely the system because memory ran out.
+The session is over. A new one can go on from a snapshot that was taken before.
 
 It is also the answer when a million events come within 10 microseconds, because a model
 wants to be woken again and again within no time, or because the circuit does not come to
@@ -513,7 +516,9 @@ happened, and the session goes on as before.
 
 There is no arrangement that keeps the parts, screws and wishes of the source clear of each
 other. Make the board larger, allow parts on the solder side (`place .. bottom`), or give up
-a wish that takes room.
+a wish that takes room. Some wishes come from the compiler, such as a capacitor close to its
+pin; the message says so and names the rule behind it. `data` holds the places of the best
+arrangement, `at_mm`.
 
 ### F002 - A connection is not made
 

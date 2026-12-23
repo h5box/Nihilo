@@ -71,6 +71,24 @@ fn add_makes_missing_supplies_but_not_voltages() {
     assert_eq!(nihilo(&dir.0, &["add", "sensor/sht40"])["ok"], true);
 }
 
+/// Whoever edits a package of the project knows that it changed.
+#[test]
+fn own_packages_change_without_a_word() {
+    let dir = Dir::new("own");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    std::fs::write(&main, format!("use test/mark\n{text}")).unwrap();
+    let package = dir.0.join("packages/test/mark/package.nhl");
+    std::fs::create_dir_all(package.parent().unwrap()).unwrap();
+    for version in ["1.0.0", "1.1.0"] {
+        std::fs::write(&package, format!("package \"{version}\"\nmodule Mark {{ port gnd ground }}\n")).unwrap();
+        assert_eq!(codes(&nihilo(&dir.0, &["check"])), [""; 0]);
+        let lock = std::fs::read_to_string(dir.0.join("nihilo.lock")).unwrap();
+        assert!(lock.contains("test/mark") && lock.contains(version), "{lock}");
+    }
+}
+
 #[test]
 fn mistakes_have_codes() {
     let dir = Dir::new("mistakes");

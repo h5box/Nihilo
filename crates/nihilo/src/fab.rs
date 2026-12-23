@@ -89,7 +89,7 @@ impl Fab {
                 let page = page(&s, &mut results, &found);
                 let package = package(&s, &results, &source, page, &found)?;
                 let written = package.write(&s.project)?;
-                let images = pictures(&s.design, &results.layout);
+                let images = pictures(&s.design, &results.layout, false);
                 let text = format!(
                     "{}\nbuild/fab: {} files; order.md says how to order, `nihilo deploy` prepares it\n",
                     report::short(&s.design, &results),
@@ -134,8 +134,7 @@ fn stages(s: &Sound, o: &LayoutOptions, found: &mut Diags, w: &mut Watch) -> Opt
         emissions: nihilo_physics::emissions(d, &layout, &runs),
     };
     found.extend(nihilo_physics::findings(d, &physics));
-    let plastic = enclosure.iter().flat_map(printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3;
-    let cost = nihilo_fab::cost(d, &layout, plastic, d.limits.quantity);
+    let cost = cost(d, &layout, enclosure.as_ref());
     if let Some(x) = too_dear(d, &cost) {
         found.push(x);
     }
@@ -165,6 +164,12 @@ pub fn printed(e: &Enclosure) -> impl Iterator<Item = &Solid> {
     [&e.base, &e.lid].into_iter().chain(&e.plungers)
 }
 
+/// What one of the quantity asked for costs, printed parts included.
+pub fn cost(d: &Design, l: &Layout, e: Option<&Enclosure>) -> CostReport {
+    let plastic = e.into_iter().flat_map(printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3;
+    nihilo_fab::cost(d, l, plastic, d.limits.quantity)
+}
+
 pub fn too_dear(d: &Design, cost: &CostReport) -> Option<Diag> {
     let limit = d.limits.cost_usd.filter(|l| cost.total_usd > *l)?;
     let text = format!("one device costs {:.2} USD at {} pieces; `limits` allows {limit:.2}", cost.total_usd, cost.quantity);
@@ -181,8 +186,11 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     let mut found = Diags::default();
     let Some(l) = take(laid_out(&s, o, w), &mut found) else { return s.outcome(found) };
     found.extend(nihilo_fab::drc(&s.design, &l));
-    take(enclosure(&s.design, &l), &mut found);
-    let b = board(&s.design, &l);
+    let enclosure = take(enclosure(&s.design, &l), &mut found).flatten();
+    let cost = cost(&s.design, &l, enclosure.as_ref());
+    found.extend(too_dear(&s.design, &cost).map(Diags::from).unwrap_or_default());
+    let mut b = board(&s.design, &l);
+    b["cost"] = json!(cost);
     let mut text = String::new();
     let _ = writeln!(
         text,
@@ -194,7 +202,8 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
         b["tracks_mm"].as_f64().unwrap_or(0.0),
         l.unrouted.len()
     );
-    let images = pictures(&s.design, &l);
+    text.push_str(&report::size_and_cost(&s.design, &cost));
+    let images = pictures(&s.design, &l, true);
     if let Ok(paths) = crate::stages::write_all(&s.project, "draft", &images) {
         let paths: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
         let _ = writeln!(text, "{}", paths.join("  "));
@@ -206,16 +215,17 @@ fn board(d: &Design, l: &Layout) -> serde_json::Value {
     let length: f64 = l.tracks.iter().map(|t| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1)).sum();
     let place = |p: &Placement| json!({ "part": d.parts[p.part].path, "refdes": d.parts[p.part].refdes, "x_mm": p.x_mm, "y_mm": p.y_mm, "rot_deg": p.rot_deg, "layer": p.layer });
     json!({
-        "width_mm": d.board.width_mm, "height_mm": d.board.height_mm, "vias": l.vias.len(), "tracks_mm": length,
-        "unrouted": l.unrouted.len(), "placements": l.placements.iter().map(place).collect::<Vec<_>>(),
+        "width_mm": d.board.width_mm, "height_mm": d.board.height_mm, "outer_mm": d.outer_mm(), "vias": l.vias.len(),
+        "tracks_mm": length, "unrouted": l.unrouted.len(), "placements": l.placements.iter().map(place).collect::<Vec<_>>(),
     })
 }
 
-/// Both sides as pictures.
-fn pictures(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)> {
+/// Both sides as pictures: as they come from the factory, or with the outlines of the
+/// parts that will stand there.
+fn pictures(d: &Design, l: &Layout, parts: bool) -> Vec<(String, Vec<u8>)> {
     let scale = board_picture::scale_for(d, PICTURE_PIXELS);
     [("board-top.png", Layer::Top), ("board-bottom.png", Layer::Bottom)]
-        .map(|(name, side)| (name.to_string(), board_picture::board(d, l, side, scale)))
+        .map(|(name, side)| (name.to_string(), board_picture::board(d, l, side, scale, parts)))
         .to_vec()
 }
 
@@ -262,7 +272,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: String, found: &Diags)
     let mut remarks = s.diags.clone();
     remarks.extend(found.clone());
     p.add("report/report.md", "all results in words", report::full(d, r, &remarks).into_bytes());
-    for (name, png) in pictures(d, l) {
+    for (name, png) in pictures(d, l, false) {
         p.add(&format!("report/{name}"), "how the board will look", png);
     }
     let plan = serde_json::to_vec_pretty(&sheet(d, l, &r.plan, &r.coverage)).unwrap_or_default();

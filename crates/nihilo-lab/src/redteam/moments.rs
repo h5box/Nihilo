@@ -22,7 +22,7 @@ struct Edge {
 
 fn edges(w: &Wave, middle: f64) -> Vec<Edge> {
     let mut out: Vec<Edge> = Vec::new();
-    for p in w.points.windows(2) {
+    for p in w.pieces().flat_map(|(_, piece)| piece.windows(2)) {
         let ((t0, v0), (t1, v1)) = (p[0], p[1]);
         if (v0 < middle) != (v1 < middle) {
             out.push(Edge { at: t0 + (t1 - t0) * (middle - v0) / (v1 - v0), rises: v1 > v0 });
@@ -42,6 +42,10 @@ struct Transfer {
 }
 
 impl Transfer {
+    fn end(&self) -> f64 {
+        self.stop.or(self.clocks.last().copied()).unwrap_or(self.start)
+    }
+
     /// The first byte: address and direction.
     fn address(&self) -> Option<u8> {
         let first = self.bits.get(..8)?;
@@ -132,7 +136,14 @@ fn traffic(w: &Wires, waves: &[Wave]) -> Vec<Transfer> {
     let wave = |net| waves.iter().find(|x| x.net == net);
     let (Some(sda), Some(scl)) = (wave(w.sda), wave(w.scl)) else { return Vec::new() };
     let high = sda.points.iter().map(|p| p.1).fold(0.0, f64::max);
-    if high < 0.5 { Vec::new() } else { transfers(sda, scl, high / 2.0) }
+    if high < 0.5 {
+        return Vec::new();
+    }
+    // Nobody can read what is not there completely.
+    let torn = |t: &Transfer| sda.gaps().chain(scl.gaps()).any(|(from, to)| from < t.end() && to > t.start);
+    let mut all = transfers(sda, scl, high / 2.0);
+    all.retain(|t| !torn(t));
+    all
 }
 
 /// Addresses of targets that are being read, and when they hold the data line low.
@@ -142,8 +153,9 @@ pub fn holds(w: &Wires, waves: &[Wave]) -> Vec<(u8, f64)> {
 
 /// Middle of the longest time in which no bus does anything.
 pub fn quiet(buses: &[Wires], waves: &[Wave], seconds: f64) -> f64 {
-    let mut busy: Vec<(f64, f64)> =
-        buses.iter().flat_map(|w| traffic(w, waves)).map(|t| (t.start, t.stop.or(t.clocks.last().copied()).unwrap_or(t.start))).collect();
+    let mut busy: Vec<(f64, f64)> = buses.iter().flat_map(|w| traffic(w, waves)).map(|t| (t.start, t.end())).collect();
+    let on_a_bus = |w: &&Wave| buses.iter().any(|b| w.net == b.sda || w.net == b.scl);
+    busy.extend(waves.iter().filter(on_a_bus).flat_map(Wave::gaps));
     busy.push((seconds, seconds));
     busy.sort_by(|a, b| a.0.total_cmp(&b.0));
     let (mut longest, mut middle, mut free) = (0.0, seconds / 2.0, 0.0f64);
@@ -216,7 +228,7 @@ mod tests {
     fn draw(text: &str) -> (Wave, Wave) {
         let (mut sda, mut scl) = (vec![(0.0, 3.3)], vec![(0.0, 3.3)]);
         let mut t = 1.0;
-        let mut set = |w: &mut Vec<(f64, f64)>, t: f64, high: bool| {
+        let set = |w: &mut Vec<(f64, f64)>, t: f64, high: bool| {
             let last = w.last().unwrap().1;
             let to = if high { 3.3 } else { 0.0 };
             if last != to {
@@ -246,7 +258,7 @@ mod tests {
         }
         sda.push((t, 3.3));
         scl.push((t, 3.3));
-        (Wave { net: 0, points: sda }, Wave { net: 1, points: scl })
+        (Wave::new(0, sda), Wave::new(1, scl))
     }
 
     #[test]
@@ -273,9 +285,27 @@ mod tests {
         assert_eq!(t[0].holds().count(), 0, "in a write the processor holds the line");
     }
 
+    /// The same transfer three times; of the clock of the second one little is left.
+    #[test]
+    fn what_was_thinned_out_is_no_traffic() {
+        let one = format!("s{}0p", "10001000");
+        let (sda, mut scl) = draw(&format!("{one}{one}{one}"));
+        let inside = |t: f64| scl.points.partition_point(|p| p.0 < t);
+        let stretch = (inside(16.0), inside(17.5));
+        scl.pulses = Some(nihilo_ir::Pulses { step: 1.0, stretches: vec![stretch] });
+        let wires = Wires { name: "bus".into(), sda: 0, scl: 1, hertz: 1.0 };
+        let waves = [sda, scl];
+        let starts: Vec<f64> = traffic(&wires, &waves).iter().map(|t| t.start.round()).collect();
+        assert_eq!(starts, [1.0, 23.0]);
+        // Nobody knows that nothing happens there.
+        let gap = waves[1].gaps().next().unwrap();
+        let middle = quiet(&[wires], &waves, 34.0);
+        assert!(middle < gap.0 || middle > gap.1, "{middle} is within {gap:?}");
+    }
+
     #[test]
     fn falling_supply() {
-        let w = Wave { net: 0, points: vec![(0.0, 3.3), (1.0, 3.3), (2.0, 0.0)] };
+        let w = Wave::new(0, vec![(0.0, 3.3), (1.0, 3.3), (2.0, 0.0)]);
         assert_eq!(falls_to(&w, &[3.3, 1.65, -1.0]), [(3.3, 1.0), (1.65, 1.5)]);
     }
 }

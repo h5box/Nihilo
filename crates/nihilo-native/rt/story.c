@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* A display is looked at so often while `lit .. by` waits. */
+/* A display is looked at so often while somebody expects something of it. */
 #define LOOK (10 * NH_MS)
 
 /* ------------------------------------------------------------- stimuli */
@@ -268,18 +268,21 @@ static int free_window(const nh_device *d) {
     return slot;
 }
 
-static void look_at_pixels(nh_device *d, nh_check *k) {
+/* True when this look settles it: the first right number, or the first wrong one
+ * of a window. It is what gets reported then, otherwise all that were seen. */
+static bool look_at_pixels(nh_device *d, nh_check *k) {
     nh_frame f;
     int lit = nh_picture(d, k->index, &f) ? nh_lit(&f) : 0;
     k->held = lit >= k->low && lit <= k->high;
-    k->a = k->held ? lit : fmin(k->a, lit);
-    k->b = k->held ? lit : fmax(k->b, lit);
+    bool settled = k->held == (k->kind == NH_LIT);
+    k->a = settled ? lit : fmin(k->a, lit);
+    k->b = settled ? lit : fmax(k->b, lit);
+    return settled;
 }
 
 static void open_check(nh_device *d, nh_check *k) {
-    if (k->kind == NH_LIT) {
-        look_at_pixels(d, k);
-        if (k->held || k->from >= k->to) {
+    if (nh_of_pixels(k)) {
+        if (look_at_pixels(d, k) || k->from >= k->to) {
             decide(d, k);
         } else {
             k->from = sooner(k->from + LOOK, k->to);
@@ -306,12 +309,7 @@ void nh_check_open(nh_device *d) {
         }
     }
     nh_saw_it(d, NH_OPEN, NH_SAW_LOOK, 0, 0);
-    for (int part = 0; part < nh_board.parts; part++) {
-        if (nh_parts[part].model && nh_parts[part].model->frame) {
-            nh_shoot(d, part);
-        }
-    }
-    d->next_look = d->end - d->now >= d->look_every ? d->now + d->look_every : NH_NEVER;
+    nh_look(d);
     nh_check_next(d);
 }
 
@@ -428,11 +426,12 @@ void nh_clear_story(nh_device *d) {
         nh_tape_at(d, cleared[i])->length = 0;
     }
     for (int part = 0; part < nh_board.parts; part++) {
-        nh_console_at(d, part)->length = 0;
-        nh_part_at(d, part)->picture = 0;
+        nh_console_at(d, part)->length = nh_lines_at(d, part)->length = 0;
+        nh_part_at(d, part)->heard = nh_part_at(d, part)->picture = 0;
         nh_part_at(d, part)->missed = false;
     }
-    d->steps_done = d->lines = d->lines_lost = d->last_line = 0;
+    d->steps_done = d->lines = d->lines_lost = d->last_line = d->points = 0;
+    d->curve_step = 1000000; /* 1 us */
     d->origin = d->acted = d->now;
 }
 

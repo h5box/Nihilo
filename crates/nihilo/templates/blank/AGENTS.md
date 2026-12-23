@@ -17,6 +17,7 @@ into the files a factory needs to build it. There is nothing to draw.
 3. **Write circuit and firmware.** `nihilo explain language` is the reference.
    Firmware includes `board.h`, which is generated: a function wired as
    `mcu.pwm(tone)` is `BOARD_TONE` there. Never write a pin name into firmware.
+   `nihilo explain hal` has the functions firmware may call.
 4. **`nihilo check`** after every edit. It takes milliseconds. `nihilo explain
    C013` tells what a code means and what to do about it.
 5. **`nihilo sim`** runs the real firmware on the whole circuit, for every
@@ -27,7 +28,8 @@ into the files a factory needs to build it. There is nothing to draw.
    cold, cut power, garbage on the buses. Fix what breaks and run it again.
 8. **`nihilo fab`** lays out the board, builds the enclosure and the test jig, and
    writes everything to `build/fab/`. It refuses while anything above fails.
-   `nihilo fab --draft` only lays out the board and shows it, which is quick.
+   `nihilo fab --draft` only lays out the board and shows it, with its size and cost,
+   which is quick. `nihilo explain fab` tells what the factory makes and what it costs.
 9. **`nihilo deploy`** prepares the order. Ordering costs money: a person decides.
 
 `nihilo view` writes one page that shows the result to people. Every command takes
@@ -49,8 +51,9 @@ part or the value of a capacitor.
 - Fix causes. An added pull-up that silences C013 on a bus that is wired to the
   wrong pin helps nobody.
 - If the registry lacks a part, write a package in `packages/` (see "Packages" in
-  the language reference). Take every number from the datasheet, link it, and say
-  in a comment what you had to assume.
+  the language reference; `nihilo explain model` has the interface of its behaviour,
+  `nihilo explain circuit` the equations of its electrical model). Take every number from
+  the datasheet, link it, and say in a comment what you had to assume.
 - Report what was not verified. `nihilo explain status` lists what the simulation
   does not cover.
 - Commit `nihilo.lock`; do not commit `build/`.

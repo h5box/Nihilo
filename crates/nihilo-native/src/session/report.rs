@@ -2,7 +2,9 @@
 
 use super::wire::Reader;
 use crate::number::Numbers;
-use nihilo_ir::{Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartStress, PinKind, PinRef, PinStress, SupplyUse, Wave};
+use nihilo_ir::{
+    Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Wave,
+};
 use std::ops::Range;
 
 /// What `rt/serve.c` recorded about one event of a device, in its words.
@@ -36,9 +38,12 @@ impl Layout<'_> {
         let span = self.now.checked_sub(counted_from)? as f64 / PICOSECOND;
         let mut n = NodeReport { log: self.log(r, seconds)?, ..NodeReport::default() };
         for (part, shows) in self.d.parts.iter().zip(self.consoles) {
-            let text = String::from_utf8_lossy(r.text()?);
+            let (text, last, mut ends) = (r.text()?, seconds(r.u64()?), Reader(r.text()?));
             if *shows {
-                n.consoles.insert(part.path.clone(), text.into_owned());
+                let mut lines: Vec<f64> = std::iter::from_fn(|| ends.u64().map(seconds)).collect();
+                lines.extend(text.last().filter(|b| **b != b'\n').map(|_| last));
+                n.consoles.insert(part.path.clone(), String::from_utf8_lossy(text).into_owned());
+                n.lines.insert(part.path.clone(), lines);
             }
         }
         // Over no time at all an average is what it began with: nothing.
@@ -58,8 +63,9 @@ impl Layout<'_> {
         while r.u32()? == 1 {
             n.frames.push(frame(r, seconds)?);
         }
-        for _ in 0..r.u32()? {
-            n.waves.push(wave(r, seconds)?);
+        let (waves, step) = (r.u32()?, r.u64()? as f64 / PICOSECOND);
+        for _ in 0..waves {
+            n.waves.push(wave(r, step, seconds)?);
         }
         Some((n, seen(Reader(r.text()?))?))
     }
@@ -161,14 +167,20 @@ fn frame(r: &mut Reader, seconds: impl Fn(u64) -> f64) -> Option<Frame> {
     Some(Frame { part, at: seconds(at), width, height, channels, pixels: base64(r.text()?) })
 }
 
-fn wave(r: &mut Reader, seconds: impl Fn(u64) -> f64) -> Option<Wave> {
+fn wave(r: &mut Reader, step: f64, seconds: impl Fn(u64) -> f64) -> Option<Wave> {
     let net = r.u32()? as usize;
     let mut curve = Reader(r.text()?);
     let mut points = Vec::with_capacity(curve.0.len() / 16);
+    let mut borders = Vec::new();
     while !curve.0.is_empty() {
-        points.push((seconds(curve.u64()?), curve.f64()?));
+        match (seconds(curve.u64()?), curve.f64()?) {
+            // Points without a voltage enclose what was thinned out.
+            (_, volts) if volts.is_nan() => borders.push(points.len()),
+            point => points.push(point),
+        }
     }
-    Some(Wave { net, points })
+    let stretches: Vec<(usize, usize)> = borders.chunks_exact(2).map(|b| (b[0], b[1])).filter(|(from, to)| from < to).collect();
+    Some(Wave { net, points, pulses: (!stretches.is_empty()).then_some(Pulses { step, stretches }) })
 }
 
 fn seen(mut r: Reader) -> Option<Vec<Seen>> {

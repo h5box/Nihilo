@@ -218,4 +218,11 @@ fn fixed_places() {
     let d = &found.0[0];
     assert_eq!(d.message, "g and reg need the same place on the board");
     assert_eq!(d.data["reg"]["x0"], 18.25);
+    let help = d.help.as_deref().unwrap();
+    assert!(help.contains("reg takes x 18.25..") && help.contains("g takes x "), "{help}");
+    let found =
+        check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ screws \"M2.5\" inset 3.5mm; place g at 4mm 36mm }} }}"));
+    let help = found.0[0].help.as_deref().unwrap();
+    assert!(help.contains("each screw a circle of ") && help.contains("(3.5, 3.5)"), "{help}");
+    assert_eq!(found.0[0].data["screws"][0][0], 3.5);
 }

@@ -7,7 +7,7 @@ mod evolve;
 pub mod plan;
 mod redteam;
 
-pub use crew::{Watch, simulate};
+pub use crew::{Watch, play, simulate};
 pub use evolve::{Evolution, EvolveOptions, evolve, explore, metric_unit};
 pub use plan::{coverage, sheet, test_plan};
 pub use redteam::{RedteamOptions, redteam};

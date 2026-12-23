@@ -141,7 +141,7 @@ fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
     let missed = place::misses(d, &l);
     let parts = tied(d, missed.iter().map(|m| m.0).collect());
     let m = Model::of(d, &parts);
-    let mut least = missed;
+    let (mut least, mut best) = (missed, l);
     for seed in 0..3 {
         let l = Layout { placements: thorough(&m, seed), ..Layout::default() };
         let still = place::misses(d, &l);
@@ -149,7 +149,7 @@ fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
             return None;
         }
         if !still.is_empty() && still.len() < least.len() {
-            least = still;
+            (least, best) = (still, l);
         }
     }
     let guilty = guilty(d, &parts, &least);
@@ -164,12 +164,46 @@ fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
         out.push(e.data(json!({ "misses_by_mm": least.iter().map(|x| x.2).sum::<f64>() })).help("relax one of them"));
         return Some(out);
     }
+    let shaded = shaded(d, &parts);
     for (part, hint, by) in least {
-        let text = format!("no place keeps the wish `{}`: the best one misses it by {}", wish(d, part, hint), mm(by));
-        let help = "relax it, or what else ties these parts, or make the board larger";
-        out.push(about(d, part, None, text).data(json!({ "misses_by_mm": by })).help(help));
+        // The author of the source has not written this one.
+        let whose = d.parts[part].inferred.as_ref().map(|code| format!(" of the compiler ({code})")).unwrap_or_default();
+        let concerned = [Some(part), partner(&d.parts[part].hints[hint])].into_iter().flatten();
+        let there: Vec<(&str, [f64; 2])> =
+            concerned.filter_map(|p| Some((&*d.parts[p].path, best.placement(p).map(|at| [at.x_mm, at.y_mm])?))).collect();
+        let places: Vec<String> = there.iter().map(|(path, [x, y])| format!("{path} at {}mm {}mm", short(*x), short(*y))).collect();
+        let text = format!(
+            "no place keeps the wish{whose} `{}`: the best has {} and misses it by {}",
+            wish(d, part, hint),
+            places.join(", "),
+            mm(by)
+        );
+        let help = match &shaded {
+            Some((above, from)) => format!(
+                "the opening in the lid above {} is in the way, since nothing higher than {} may stand below it: make it smaller, or relax the wish",
+                d.parts[*above].path,
+                mm(*from)
+            ),
+            None => "relax it, or what else ties these parts, or make the board larger".into(),
+        };
+        let at: serde_json::Map<String, serde_json::Value> = there.iter().map(|(path, at)| (path.to_string(), json!(at))).collect();
+        out.push(about(d, part, None, text).data(json!({ "misses_by_mm": by, "at_mm": at })).help(help));
     }
     Some(out)
+}
+
+/// The part without whose opening in the lid all wishes could be kept, and how high
+/// others may be below it.
+fn shaded(d: &Design, parts: &[PartId]) -> Option<(PartId, f64)> {
+    parts.iter().find_map(|&p| {
+        let from = place::needs(d, p).open.iter().map(|o| o.1).reduce(f64::min)?;
+        let mut without = d.clone();
+        let def = &mut without.defs[d.parts[p].def];
+        for body in def.footprints[d.parts[p].footprint].body.iter_mut().chain([&mut def.body]) {
+            body.openings.retain(|o| o.kind == OpeningKind::Plug);
+        }
+        keeps_all(&without, parts, 0).then_some((p, from))
+    })
 }
 
 /// The wishes about the parts of the missed ones without any of which all others

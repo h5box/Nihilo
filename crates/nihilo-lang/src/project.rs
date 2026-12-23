@@ -68,6 +68,8 @@ pub struct Project {
     pub overlay: BTreeMap<String, String>,
 }
 
+const OWN_PACKAGES: &str = "packages";
+
 impl Project {
     /// No directory, no device: just the standard packages.
     pub fn detached() -> Project {
@@ -118,8 +120,13 @@ impl Project {
             Err(_) => Lock::default(),
         };
         let mut registry = Registry::standard();
-        registry.add_dir(&root.join("packages"));
+        registry.add_dir(&root.join(OWN_PACKAGES));
         Ok(Project { root: root.to_path_buf(), manifest, lock, registry, overlay: BTreeMap::new() })
+    }
+
+    /// Whether the project brings this package itself.
+    pub fn owns(&self, package: &str) -> bool {
+        self.root.join(OWN_PACKAGES).join(package).join("package.nhl").is_file()
     }
 
     /// Text of a source file, `path` relative to the root.

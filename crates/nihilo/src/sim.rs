@@ -83,8 +83,7 @@ impl Sim {
         let mut out = String::new();
         for r in runs {
             let verdict = if r.passed { "passed" } else { "FAILED" };
-            let speed = r.seconds / r.host_seconds.max(1e-9);
-            let _ = writeln!(out, "{:12} {verdict}   {} s simulated, {speed:.0} times real time", r.scenario, short(r.seconds));
+            let _ = writeln!(out, "{:12} {verdict}   {} s simulated, {} times real time", r.scenario, short(r.seconds), pace(r));
             let width = r.checks.iter().map(|c| c.text.chars().count()).max().unwrap_or(0);
             for c in &r.checks {
                 let sign = if c.passed { "ok  " } else { "FAIL" };
@@ -133,14 +132,22 @@ impl Sim {
                 let _ = writeln!(out, "  {}  {line}  {range}  {}", d.nets[w.net].name, wave_file(d, r, node, w));
             }
         }
+        if let Some(p) = n.waves.iter().find_map(|w| w.pulses.as_ref()) {
+            let step = format_si(rounded(p.step), Unit::Second);
+            let _ = writeln!(
+                out,
+                "  too long to keep every edge: between the events of the scenario the tables have one pulse for every {step}, with the lowest, the highest and the mean voltage"
+            );
+        }
         let mut parts: Vec<PartId> = n.frames.iter().map(|f| f.part).collect();
         parts.dedup();
         for part in parts {
             let all: Vec<&Frame> = n.frames.iter().filter(|f| f.part == part).collect();
             let Some(last) = all.last() else { continue };
             if picture::is_picture(last) {
-                let _ = writeln!(out, "  {} at {} s  {}", d.parts[part].path, short(last.at), frame_file(d, r, node, last));
-                if last.channels == 1 {
+                let dark = if picture::is_dark(last) { "dark  " } else { "" };
+                let _ = writeln!(out, "  {} at {} s  {dark}{}", d.parts[part].path, short(last.at), frame_file(d, r, node, last));
+                if last.channels == 1 && dark.is_empty() {
                     let lines = picture::braille(last).unwrap_or_default();
                     out.extend(lines.lines().map(|l| format!("    {l}\n")));
                 }
@@ -150,6 +157,12 @@ impl Sim {
             }
         }
     }
+}
+
+/// How much faster than the clock on the wall it went.
+fn pace(r: &SimReport) -> String {
+    let speed = r.seconds / r.host_seconds.max(1e-9);
+    if speed < 9.95 { format!("{speed:.1}") } else { format!("{speed:.0}") }
 }
 
 /// The first few, and how many more there are.
@@ -271,7 +284,7 @@ mod tests {
         let node = NodeReport {
             consoles: [("term".to_string(), "sentinel\nT=23.0\n".to_string())].into(),
             supply: SupplyUse { avg_amps: 0.0123456, peak_amps: 0.05, joules: 0.1 },
-            waves: vec![Wave { net: rail, points: vec![(0.0, 0.0), (0.1, 3.3), (1.0, 3.3)] }],
+            waves: vec![Wave::new(rail, vec![(0.0, 0.0), (0.1, 3.3), (1.0, 3.3)])],
             frames,
             ..NodeReport::default()
         };
@@ -306,6 +319,14 @@ mod tests {
         assert_eq!(shown(&files).len(), 2);
         let digest = digest(&d, &runs);
         assert_eq!(digest[0]["nodes"][0]["frames"].as_array().unwrap().len(), 4);
+
+        // On a slow machine, and with a display that is off in the end.
+        let mut slow = runs;
+        slow[0].host_seconds = 6.0;
+        slow[0].nodes[0].frames.retain(|f| f.at < 0.2);
+        let text = sim.text(&d, &slow, true);
+        assert!(text.contains("2.5 s simulated, 0.4 times real time"), "{text}");
+        assert!(text.contains("  oled at 0.1 s  dark  build/sim/boot/oled-0.1s.png\n") && !text.contains('\u{2800}'), "{text}");
         assert_eq!(digest[0]["nodes"][0]["waves"][0]["net"], "V3V3");
     }
 

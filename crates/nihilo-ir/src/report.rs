@@ -52,6 +52,10 @@ pub struct CheckResult {
 pub struct NodeReport {
     /// Text each terminal received, by part path.
     pub consoles: BTreeMap<String, String>,
+    /// When each line of that was complete. Without an end the last one counts from
+    /// its last letter on.
+    #[serde(default)]
+    pub lines: BTreeMap<String, Vec<f64>>,
     pub log: Vec<LogLine>,
     pub supply: SupplyUse,
     /// Per part, parallel to `Design::parts`.
@@ -178,6 +182,43 @@ pub struct Wave {
     pub net: NetId,
     /// `(seconds, volts)`
     pub points: Vec<(f64, f64)>,
+    /// Where a long recording had to be thinned out much more.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pulses: Option<Pulses>,
+}
+
+/// Stretches of a wave of which little is left: for every step of time one pulse with
+/// the lowest, the highest and the mean voltage of the truth. They lie away from the
+/// beginning, from steps of the scenario, from faults and from verdicts.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Pulses {
+    /// Seconds a pulse stands for at most.
+    pub step: f64,
+    /// Number of the first point of every stretch and of the one behind its last.
+    pub stretches: Vec<(usize, usize)>,
+}
+
+impl Wave {
+    pub fn new(net: NetId, points: Vec<(f64, f64)>) -> Wave {
+        Wave { net, points, pulses: None }
+    }
+
+    fn stretches(&self) -> &[(usize, usize)] {
+        self.pulses.as_ref().map_or(&[], |p| &p.stretches)
+    }
+
+    /// What is as good as the truth: everything but the stretches of pulses. Each piece
+    /// comes with the number of its first point.
+    pub fn pieces(&self) -> impl Iterator<Item = (usize, &[(f64, f64)])> {
+        let from = std::iter::once(0).chain(self.stretches().iter().map(|s| s.1));
+        let to = self.stretches().iter().map(|s| s.0).chain([self.points.len()]);
+        from.zip(to).map(|(from, to)| (from, &self.points[from..to]))
+    }
+
+    /// First and last moment of every stretch of pulses.
+    pub fn gaps(&self) -> impl Iterator<Item = (f64, f64)> {
+        self.stretches().iter().map(|(from, to)| (self.points[*from].0, self.points[to - 1].0))
+    }
 }
 
 // ---------------------------------------------------------------------------

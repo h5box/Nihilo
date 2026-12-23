@@ -32,6 +32,13 @@ part Strip {
     footprint "x" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
 }
 
+part Panel {
+    class display
+    pin 1 VDD power-in operating 1.8V..3.6V
+    pin 2 VSS ground
+    footprint "y" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }
+}
+
 /// Two-stage module with a parameter.
 module Filter {
     param cut capacitance 100nF

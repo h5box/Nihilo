@@ -29,7 +29,16 @@ pub fn short(d: &Design, r: &Results) -> String {
         }
     }
     let _ = writeln!(s, "test      finds {:.0} % of {} assembly mistakes", 100.0 * r.coverage.share(), r.coverage.faults.len());
-    let _ = writeln!(s, "cost      {:.2} USD per device at {} pieces, shipping and taxes not included", r.cost.total_usd, r.cost.quantity);
+    s + &size_and_cost(d, &r.cost)
+}
+
+/// Outer size, where there is an enclosure, and price, in a line each.
+pub fn size_and_cost(d: &Design, c: &CostReport) -> String {
+    let mut s = String::new();
+    if let Some((x, y, z)) = d.outer_mm() {
+        let _ = writeln!(s, "outside   {x:.1} x {y:.1} x {z:.1} mm");
+    }
+    let _ = writeln!(s, "cost      {:.2} USD per device at {} pieces, shipping and taxes not included", c.total_usd, c.quantity);
     s
 }
 
@@ -297,7 +306,11 @@ mod tests {
         ] {
             assert!(text.contains(line), "{line}\n{text}");
         }
-        assert!(short(&d, &r).contains("heat      usb.ldo at 69 C inside, with 50 C around the device"));
+        for line in
+            ["heat      usb.ldo at 69 C inside, with 50 C around the device", "cost      4.60 USD per device at 100 pieces", "outside   "]
+        {
+            assert!(short(&d, &r).contains(line), "{line}");
+        }
         // Tables have as many cells in every row as in the head.
         let mut width = None;
         for line in text.lines() {

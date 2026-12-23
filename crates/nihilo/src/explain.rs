@@ -7,17 +7,66 @@ use serde_json::json;
 use std::fmt::Write as _;
 
 const DIAGNOSTICS: &str = include_str!("../../../docs/DIAGNOSTICS.md");
-const TOPICS: &[(&str, &str, &str)] = &[
-    ("workflow", "from a wish to a device, step by step", include_str!("../templates/blank/AGENTS.md")),
-    ("language", "the source language", include_str!("../../../docs/LANGUAGE.md")),
-    ("diagnostics", "every message with its meaning and remedy", DIAGNOSTICS),
-    ("status", "what a green run does not say", include_str!("../../../docs/STATUS.md")),
+
+struct Topic {
+    name: &'static str,
+    /// Where the text stands in the repository of Nihilo, which its users do not have.
+    file: &'static str,
+    about: &'static str,
+    text: &'static str,
+}
+
+const TOPICS: &[Topic] = &[
+    Topic {
+        name: "workflow",
+        file: "crates/nihilo/templates/blank/AGENTS.md",
+        about: "from a wish to a device, step by step",
+        text: include_str!("../templates/blank/AGENTS.md"),
+    },
+    Topic { name: "language", file: "docs/LANGUAGE.md", about: "the source language", text: include_str!("../../../docs/LANGUAGE.md") },
+    Topic {
+        name: "hal",
+        file: "crates/nihilo-native/fw/hal.h",
+        about: "what firmware and drivers can call",
+        text: include_str!("../../nihilo-native/fw/hal.h"),
+    },
+    Topic {
+        name: "model",
+        file: "crates/nihilo-native/rt/nh_model.h",
+        about: "what the behaviour of a part of your own is written against",
+        text: include_str!("../../nihilo-native/rt/nh_model.h"),
+    },
+    Topic {
+        name: "circuit",
+        file: "crates/nihilo-native/rt/analog.md",
+        about: "the equations of every circuit element",
+        text: include_str!("../../nihilo-native/rt/analog.md"),
+    },
+    Topic {
+        name: "fab",
+        file: "docs/FAB.md",
+        about: "how board, enclosure and order files are made",
+        text: include_str!("../../../docs/FAB.md"),
+    },
+    Topic {
+        name: "physics",
+        file: "docs/PHYSICS.md",
+        about: "heat, copper, edges and emissions, and how far to trust them",
+        text: include_str!("../../../docs/PHYSICS.md"),
+    },
+    Topic {
+        name: "diagnostics",
+        file: "docs/DIAGNOSTICS.md",
+        about: "all codes in one line each; one letter or digit narrows them down: `nihilo explain F01`",
+        text: DIAGNOSTICS,
+    },
+    Topic { name: "status", file: "docs/STATUS.md", about: "what a green run does not say", text: include_str!("../../../docs/STATUS.md") },
 ];
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
-    /// A code (C013), a package (sensor/sht40), a type (Sht40) or a topic (workflow, language, diagnostics, status); nothing lists what there is
+    /// A code (C013), the beginning of codes (C), a package (sensor/sht40), a type (Sht40) or a topic (workflow, language, hal, model, circuit, fab, physics, diagnostics, status); nothing lists what there is
     #[serde(default)]
     what: Option<String>,
 }
@@ -27,11 +76,9 @@ impl Explain {
         // Inside a project its own packages count too.
         let project = ctx.project().unwrap_or_else(|_| Project::detached());
         let Some(what) = &self.what else { return Ok(contents(&project)) };
-        if let Some((_, _, text)) = TOPICS.iter().find(|(name, _, _)| name == what) {
-            return Ok(Outcome { text: text.to_string(), result: json!({ "text": text }), ..Outcome::default() });
-        }
-        if let Some(text) = code(&what.to_uppercase()) {
-            return Ok(Outcome { text: format!("{text}\n"), result: json!({ "text": text }), ..Outcome::default() });
+        let text = TOPICS.iter().find(|t| t.is(what)).map(Topic::read).or_else(|| code(&what.to_uppercase()).map(readable));
+        if let Some(text) = text.or_else(|| codes(&what.to_uppercase())) {
+            return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
         }
         let path = match project.registry.get(what) {
             Some(p) => Some(p.path.clone()),
@@ -46,6 +93,56 @@ impl Explain {
         let text = card::package(&info, &project.registry);
         Ok(Outcome { text, result: json!(info), ..Outcome::default() })
     }
+}
+
+impl Topic {
+    /// People ask for `hal.h` as well.
+    fn is(&self, what: &str) -> bool {
+        self.name == what || self.file.rsplit('/').next() == Some(what)
+    }
+
+    fn read(&self) -> String {
+        if self.text != DIAGNOSTICS {
+            return readable(self.text);
+        }
+        let head = DIAGNOSTICS.split("\n## ").next().unwrap_or_default();
+        format!("{}\n{}", readable(head), codes("").unwrap_or_default())
+    }
+}
+
+/// A text with commands in place of files that only the repository of Nihilo has.
+fn readable(text: &str) -> String {
+    let mut text = text.to_string();
+    for t in TOPICS.iter().filter(|t| t.name != "workflow") {
+        let (file, command) = (t.file.rsplit('/').next().unwrap_or(t.file), format!("`nihilo explain {}`", t.name));
+        for named in [format!("[{file}]({file})"), format!("`{}`", t.file), t.file.to_string()] {
+            text = text.replace(&named, &command);
+        }
+    }
+    text
+}
+
+/// A line for every code that begins like this, under the headings of the reference.
+fn codes(beginning: &str) -> Option<String> {
+    let (letter, digits) = beginning.split_at_checked(1).unwrap_or_default();
+    if beginning.len() > 3 || !letter.chars().chain(digits.chars()).zip([true, false, false]).all(|(c, first)| first != c.is_ascii_digit())
+    {
+        return None;
+    }
+    let mut text = String::new();
+    let mut heading = "";
+    for line in DIAGNOSTICS.lines() {
+        if let Some(name) = line.strip_prefix("## ") {
+            heading = name;
+        } else if let Some((code, about)) = line.strip_prefix("### ").filter(|l| l.starts_with(beginning)).and_then(|l| l.split_once(" - "))
+        {
+            if !heading.is_empty() {
+                let _ = writeln!(text, "{}{}", if text.is_empty() { "" } else { "\n" }, std::mem::take(&mut heading));
+            }
+            let _ = writeln!(text, "  {code}  {about}");
+        }
+    }
+    (!text.is_empty()).then(|| text + "\n`nihilo explain <code>` tells what one means and what to do.\n")
 }
 
 /// The section of the diagnostics reference about one code.
@@ -64,14 +161,14 @@ fn package_of(project: &Project, ty: &str) -> Option<String> {
 
 fn contents(project: &Project) -> Outcome {
     let mut text = String::from("topics\n");
-    for (name, about, _) in TOPICS {
-        let _ = writeln!(text, "  {name:22} {about}");
+    for t in TOPICS {
+        let _ = writeln!(text, "  {:22} {}", t.name, t.about);
     }
     let (list, packages) = packages(project);
     text.push_str("\npackages\n");
     text.push_str(&list);
     text.push_str("\n`nihilo explain <name>` shows one of these, or a diagnostic code such as C013.\n");
-    let topics: Vec<&str> = TOPICS.iter().map(|t| t.0).collect();
+    let topics: Vec<&str> = TOPICS.iter().map(|t| t.name).collect();
     Outcome { text, result: json!({ "topics": topics, "packages": packages }), ..Outcome::default() }
 }
 
@@ -112,6 +209,39 @@ mod tests {
             }
         }
         all
+    }
+
+    /// Whoever installs the program has no documents beside it.
+    #[test]
+    fn no_text_points_to_a_file_that_users_do_not_have() {
+        // In every project and package.
+        let there = ["AGENTS.md", "order.md", "report.md"];
+        let mut wrong = Vec::new();
+        for t in TOPICS {
+            let text = if t.text == DIAGNOSTICS { readable(t.text) } else { t.read() };
+            for (i, _) in text.match_indices(".md") {
+                let name: String = text[..i].chars().rev().take_while(|c| c.is_ascii_alphanumeric() || "/_-".contains(*c)).collect();
+                let name = name.chars().rev().collect::<String>() + ".md";
+                if !there.iter().any(|t| name.ends_with(t)) {
+                    wrong.push(format!("{}: {name}", t.name));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    #[test]
+    fn codes_are_listed_by_their_beginning() {
+        let all = codes("").unwrap();
+        let count = |text: &str| text.lines().filter(|l| l.starts_with("  ")).count();
+        assert_eq!(count(&all), DIAGNOSTICS.matches("\n### ").count());
+        let layout = codes("F0").unwrap();
+        assert!(layout.starts_with("Layout, enclosure, physics\n  F001  "), "{layout}");
+        assert!(count(&layout) > 5 && count(&layout) < count(&codes("F").unwrap()) + 1);
+        assert!(!layout.contains("  M0") && layout.len() < 3000, "{layout}");
+        for none in ["X", "C0131", "0", "CC", "\u{fc}"] {
+            assert_eq!(codes(none), None, "{none}");
+        }
     }
 
     /// Whatever a text tells somebody to run can be run.

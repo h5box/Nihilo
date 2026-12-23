@@ -98,7 +98,8 @@ fn window(e: &Expectation, end: f64) -> (f64, f64) {
         Expectation::Volts { from, to, .. }
         | Expectation::Amps { from, to, .. }
         | Expectation::Frequency { from, to, .. }
-        | Expectation::Pulses { from, to, .. } => (from, to),
+        | Expectation::Pulses { from, to, .. }
+        | Expectation::LitThroughout { from, to, .. } => (from, to),
         Expectation::Lit { by, .. } => (by.unwrap_or(end), by.unwrap_or(end)),
     }
 }
@@ -111,7 +112,8 @@ fn moved(e: &Expectation, start: f64) -> Expectation {
         Expectation::Volts { from, to, .. }
         | Expectation::Amps { from, to, .. }
         | Expectation::Frequency { from, to, .. }
-        | Expectation::Pulses { from, to, .. } => (*from, *to) = (*from - start, *to - start),
+        | Expectation::Pulses { from, to, .. }
+        | Expectation::LitThroughout { from, to, .. } => (*from, *to) = (*from - start, *to - start),
         Expectation::Lit { by: Some(by), .. } => *by -= start,
         Expectation::Lit { by: None, .. } | Expectation::NotReceived { .. } => {}
     }

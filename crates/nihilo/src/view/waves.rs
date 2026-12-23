@@ -1,6 +1,6 @@
 //! Voltages over time, made small enough for a page: all of a slow signal, of a
 //! fast one its range and a close look at the moments that matter. And what can
-//! be read out of them: the shape of the edges, the text on a serial line.
+//! be read out of them: the shape of the edges.
 
 use super::pack::{Numbers, blob};
 use nihilo_ir::{NetId, Wave};
@@ -56,13 +56,14 @@ pub fn share(lengths: &[usize], most: usize) -> usize {
     usize::MAX
 }
 
-/// The waves of one device in one run. A wave of more than `most` points is
-/// there completely only around the given moments.
+/// The waves of one device in one run. A wave of more than `most` points, or one that
+/// was not recorded completely, is there completely only around the given moments.
 pub fn pack(waves: &[Wave], moments: &[f64], most: usize) -> (Vec<Packed>, Vec<(f64, f64)>) {
-    let long: Vec<&Wave> = waves.iter().filter(|w| w.points.len() > most).collect();
+    let is_long = |w: &&Wave| w.points.len() > most || w.pulses.is_some();
+    let long: Vec<&Wave> = waves.iter().filter(is_long).collect();
     let windows = windows(&long, moments, most);
     let end = waves.iter().filter_map(|w| w.points.last()).map(|p| p.0).fold(0.0, f64::max);
-    let packed = waves.iter().filter(|w| !w.points.is_empty()).map(|w| one(w, (w.points.len() > most).then_some(&windows[..]), end));
+    let packed = waves.iter().filter(|w| !w.points.is_empty()).map(|w| one(w, is_long(&w).then_some(&windows[..]), end));
     (packed.collect(), if long.is_empty() { Vec::new() } else { windows })
 }
 
@@ -86,7 +87,7 @@ fn one(w: &Wave, windows: Option<&[(f64, f64)]>, end: f64) -> Packed {
     let (pieces, hull) = match windows {
         None => (vec![piece(&w.points)], None),
         Some(windows) => {
-            let cut = windows.iter().map(|(from, to)| piece(within(&w.points, *from, *to)));
+            let cut = windows.iter().map(|(from, to)| piece(within(w, *from, *to)));
             (cut.collect(), Some(hull(&w.points, end, level)))
         }
     };
@@ -97,14 +98,18 @@ fn range(points: &[Point]) -> (f64, f64) {
     points.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), p| (a.min(p.1), b.max(p.1)))
 }
 
-/// The points between two moments and the next one on either side.
-fn within(points: &[Point], from: f64, to: f64) -> &[Point] {
+/// The points between two moments and the next one on either side, from the piece in
+/// which they are all there.
+fn within(w: &Wave, from: f64, to: f64) -> &[Point] {
+    let holds = |p: &&[Point]| p.first().is_some_and(|a| a.0 <= from) && p.last().is_some_and(|b| b.0 >= to);
+    let points = w.pieces().map(|(_, p)| p).find(holds).unwrap_or(&w.points);
     let first = points.partition_point(|p| p.0 < from).saturating_sub(1);
     let last = (points.partition_point(|p| p.0 <= to) + 1).min(points.len());
     &points[first..last.max(first)]
 }
 
-/// Around every moment as much time as the busiest wave has points for.
+/// Around every moment as much time as the busiest wave has points for. None where one
+/// of them was not recorded completely.
 fn windows(long: &[&Wave], moments: &[f64], most: usize) -> Vec<(f64, f64)> {
     let each = most / moments.len().max(1);
     let mut out: Vec<(f64, f64)> = Vec::new();
@@ -113,10 +118,15 @@ fn windows(long: &[&Wave], moments: &[f64], most: usize) -> Vec<(f64, f64)> {
     for m in moments {
         let mut window = (0.0f64, f64::INFINITY);
         for w in long {
-            let at = w.points.partition_point(|p| p.0 < m);
+            let around = |p: &&[Point]| p.first().is_some_and(|a| a.0 <= m) && p.last().is_some_and(|b| b.0 >= m);
+            let Some(points) = w.pieces().map(|(_, p)| p).find(around) else {
+                window = (0.0, 0.0);
+                break;
+            };
+            let at = points.partition_point(|p| p.0 < m);
             let first = at.saturating_sub(each / 8);
-            let last = (first + each).min(w.points.len() - 1);
-            window = (window.0.max(w.points[first].0), window.1.min(w.points[last].0));
+            let last = first.saturating_add(each).min(points.len() - 1);
+            window = (window.0.max(points[first].0), window.1.min(points[last].0));
         }
         match out.last_mut() {
             Some(before) if before.1 >= window.0 => before.1 = before.1.max(window.1),
@@ -192,6 +202,12 @@ impl Edge {
     }
 }
 
+/// Those of all pieces that were recorded completely.
+pub fn edges_of(w: &Wave, l: Levels) -> Vec<Edge> {
+    let of = |(first, points)| edges(points, l).into_iter().map(move |e: Edge| Edge { index: e.index + first, ..e });
+    w.pieces().flat_map(of).collect()
+}
+
 pub fn edges(points: &[Point], l: Levels) -> Vec<Edge> {
     let middle = (l.low + l.high) / 2.0;
     let mut out = Vec::new();
@@ -217,8 +233,9 @@ pub fn edges(points: &[Point], l: Levels) -> Vec<Edge> {
 }
 
 /// Median time between two edges of the same direction.
-pub fn period(points: &[Point], l: Levels) -> Option<f64> {
-    let mut gaps: Vec<f64> = edges(points, l).windows(3).map(|w| w[2].at - w[0].at).collect();
+pub fn period(w: &Wave, l: Levels) -> Option<f64> {
+    let gaps = |points| edges(points, l).windows(3).map(|w| w[2].at - w[0].at).collect::<Vec<f64>>();
+    let mut gaps: Vec<f64> = w.pieces().flat_map(|(_, points)| gaps(points)).collect();
     gaps.sort_by(f64::total_cmp);
     gaps.get(gaps.len() / 2).copied().filter(|g| *g > 0.0)
 }
@@ -246,8 +263,13 @@ pub struct Eye {
     pub levels: Levels,
 }
 
-/// `lines` are the recordings of the net, each with the edges to show.
-pub fn eye(net: NetId, lines: &[(&Wave, Vec<Edge>)], bit: f64, levels: Levels) -> Option<Eye> {
+/// `lines` are the recordings of the net, each with the edges to show. One at the rim of
+/// what was recorded completely is left out.
+pub fn eye(net: NetId, mut lines: Vec<(&Wave, Vec<Edge>)>, bit: f64, levels: Levels) -> Option<Eye> {
+    for (w, edges) in &mut lines {
+        let gaps: Vec<(f64, f64)> = w.gaps().collect();
+        edges.retain(|e| !gaps.iter().any(|(from, to)| *from < e.at + 1.5 * bit && *to > e.at - 0.5 * bit));
+    }
     let total: usize = lines.iter().map(|(_, e)| e.len()).sum();
     if total == 0 {
         return None;
@@ -257,7 +279,7 @@ pub fn eye(net: NetId, lines: &[(&Wave, Vec<Edge>)], bit: f64, levels: Levels) -
     let border = ((high - low) * 0.05).max(1e-3);
     let (from, to) = (low - border, high + border);
     let mut cells = Cells::new(from, to);
-    for (wave, edges) in lines {
+    for (wave, edges) in &lines {
         for e in edges {
             cells.trace(&wave.points, e, bit);
         }
@@ -337,32 +359,6 @@ impl Cells {
     }
 }
 
-/// What a receiver of 8 data bits without parity reads, and when each character
-/// was complete.
-pub fn characters(points: &[Point], baud: f64, l: Levels) -> Vec<(f64, u8)> {
-    let bit = 1.0 / baud;
-    let edges = edges(points, l);
-    // The level after the last edge before `t`; an idle line is high.
-    let level = |t: f64| {
-        let i = edges.partition_point(|e| e.at <= t);
-        if i == 0 { edges.first().is_none_or(|e| !e.rising) } else { edges[i - 1].rising }
-    };
-    let mut out = Vec::new();
-    let mut free = f64::NEG_INFINITY;
-    for e in edges.iter().filter(|e| !e.rising) {
-        if e.at < free || level(e.at + 0.5 * bit) {
-            continue;
-        }
-        let byte = (0..8).fold(0u8, |b, i| b | u8::from(level(e.at + (1.5 + f64::from(i)) * bit)) << i);
-        let stop = e.at + 9.5 * bit;
-        if level(stop) {
-            out.push((stop, byte));
-        }
-        free = stop;
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -393,18 +389,6 @@ mod tests {
     }
 
     #[test]
-    fn text_on_a_line() {
-        let text = b"sentinel 0.1.0\r\nT=23.0\x00\xff\n";
-        let points = line(text, 115_200.0, 0.01);
-        let seen = characters(&points, 115_200.0, LOGIC);
-        assert_eq!(seen.iter().map(|c| c.1).collect::<Vec<_>>(), text);
-        assert!((seen[0].0 - (0.01 + 9.5 / 115_200.0)).abs() < 1e-6);
-        // At the wrong speed it is not the same text.
-        assert_ne!(characters(&points, 57_600.0, LOGIC).iter().map(|c| c.1).collect::<Vec<_>>(), text);
-        assert_eq!(characters(&[(0.0, 0.0), (1.0, 0.0)], 9600.0, LOGIC), []);
-    }
-
-    #[test]
     fn edges_need_both_levels() {
         let points = [(0.0, 0.0), (1.0, 1.9), (2.0, 0.0), (3.0, 3.0), (4.0, 1.0), (5.0, 3.0), (6.0, 0.0)];
         let seen: Vec<(f64, bool)> = edges(&points, LOGIC).iter().map(|e| (e.at, e.rising)).collect();
@@ -428,8 +412,8 @@ mod tests {
 
     #[test]
     fn long_waves_keep_the_moments_that_matter() {
-        let fast = Wave { net: 1, points: (0..100_000).map(|i| (f64::from(i) * 1e-5, f64::from(i % 2) * 3.3)).collect() };
-        let slow = Wave { net: 0, points: vec![(0.0, 5.0), (1.0, 5.0)] };
+        let fast = Wave::new(1, (0..100_000).map(|i| (f64::from(i) * 1e-5, f64::from(i % 2) * 3.3)).collect());
+        let slow = Wave::new(0, vec![(0.0, 5.0), (1.0, 5.0)]);
         let (packed, windows) = pack(&[slow.clone(), fast], &[0.0, 0.5, 0.501], 8000);
         assert!(packed[0].hull.is_none() && packed[0].pieces.len() == 1);
         assert_eq!(windows.len(), 2, "two moments lie close together: {windows:?}");
@@ -444,11 +428,42 @@ mod tests {
 
     #[test]
     fn an_open_eye() {
-        let wave = Wave { net: 3, points: line(&[0x55; 40], 115_200.0, 0.001) };
-        let e = eye(3, &[(&wave, edges(&wave.points, LOGIC))], 1.0 / 115_200.0, LOGIC).unwrap();
+        let wave = Wave::new(3, line(&[0x55; 40], 115_200.0, 0.001));
+        let e = eye(3, vec![(&wave, edges_of(&wave, LOGIC))], 1.0 / 115_200.0, LOGIC).unwrap();
         assert_eq!(e.edges, 400);
-        assert!(eye(3, &[(&wave, Vec::new())], 1e-5, LOGIC).is_none());
-        assert_eq!(period(&wave.points, LOGIC).map(|t| (t * 1e8).round()), Some(1736.0));
+        assert!(eye(3, vec![(&wave, Vec::new())], 1e-5, LOGIC).is_none());
+        assert_eq!(period(&wave, LOGIC).map(|t| (t * 1e8).round()), Some(1736.0));
+    }
+
+    /// A clock of 1 ms of which the middle is pulses.
+    #[test]
+    fn what_was_thinned_out_is_no_signal() {
+        let clock = |from: usize, to: usize| {
+            (from..to).flat_map(|i| {
+                let t = i as f64 * 1e-3;
+                [(t, 0.0), (t + 5e-4, 0.0), (t + 5e-4, 3.3), (t + 1e-3, 3.3)]
+            })
+        };
+        let mut points: Vec<Point> = clock(0, 10).collect();
+        let from = points.len();
+        points.extend((0..8).flat_map(|i| {
+            let t = 0.01 + f64::from(i) * 0.01;
+            [(t, 0.0), (t + 5e-3, 0.0), (t + 5e-3, 3.3), (t + 0.01, 3.3)]
+        }));
+        let to = points.len();
+        points.extend(clock(90, 100));
+        let wave = Wave { net: 1, points, pulses: Some(nihilo_ir::Pulses { step: 0.01, stretches: vec![(from, to)] }) };
+        let seen = edges_of(&wave, LOGIC);
+        assert_eq!((seen.len(), seen[19].at, seen[20].index), (38, 0.0905, to + 1), "19 edges in each piece");
+        assert!((period(&wave, LOGIC).unwrap() - 1e-3).abs() < 1e-9);
+        // The last edges before the stretch and the first behind it cannot be seen whole.
+        let e = eye(1, vec![(&wave, seen)], 1e-3, LOGIC).unwrap();
+        assert_eq!(e.edges, 38 - 3);
+        // However few points: the page shows its range, and what lies around moments in the pieces.
+        let (packed, windows) = pack(&[wave], &[0.0, 0.05, 0.095], usize::MAX);
+        assert!(packed[0].hull.is_some());
+        assert_eq!(windows, [(0.0, 0.01), (0.09, 0.1)]);
+        assert_eq!(unpacked(&packed[0].pieces[1])[..3], [9 << 4 | 15, 40, 0x80], "the 40 points of the second piece");
     }
 
     /// The same as `Cells`, one column of one edge after the other.
@@ -500,7 +515,7 @@ mod tests {
             let t = f64::from(i) * 2.5e-6 + if i < 20 { 0.0 } else { 1e-3 };
             [(t, 0.0), (t + 1.6e-6, 0.0), (t + 1.7e-6, 3.3), (t + 2.4e-6, 3.3)]
         });
-        let seen = period(&cycles.collect::<Vec<Point>>(), LOGIC).unwrap();
+        let seen = period(&Wave::new(0, cycles.collect()), LOGIC).unwrap();
         assert!((seen - 2.5e-6).abs() < 1e-10, "{seen}");
     }
 }

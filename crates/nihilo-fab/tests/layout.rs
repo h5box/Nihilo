@@ -165,6 +165,23 @@ fn wishes_that_contradict_each_other() {
     assert!(names(&e, &["sw0"]), "{e:?}");
 }
 
+/// A capacitor that the compiler wants close to its pin, and a hole in the lid that
+/// wants nothing there.
+#[test]
+fn an_opening_keeps_parts_away() {
+    let mut d = design_of(&Recipe { sensors: 1, ..Recipe::default() }.source((40.0, 30.0)));
+    let sensor = d.part_by_path("env0").unwrap();
+    d.defs[d.parts[sensor].def].body.openings[0].size_mm = (12.0, 12.0);
+    let e = refused(&d);
+    let said = &e[0];
+    assert!(said.message.contains("the wish of the compiler (I001) `place env0.c_vdd near env0.VDD within 3mm`"), "{}", said.message);
+    let help = said.help.as_deref().unwrap();
+    assert!(help.contains("above env0") && help.contains("higher than 0.59 mm"), "{help}");
+    let at = |part: &str| (said.data["at_mm"][part][0].as_f64().unwrap(), said.data["at_mm"][part][1].as_f64().unwrap());
+    let (a, b) = (at("env0"), at("env0.c_vdd"));
+    assert!((a.0 - b.0).hypot(a.1 - b.1) > 6.0, "{a:?} {b:?}");
+}
+
 /// Processor time of this thread and all that it has waited for, seconds.
 fn cpu() -> f64 {
     let stat = std::fs::read_to_string("/proc/self/stat").unwrap_or_default();

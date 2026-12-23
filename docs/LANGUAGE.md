@@ -217,8 +217,9 @@ scenario too-hot for 4s {
     expect volts V3V3 3.2V..3.4V from 20ms             // `from` and `to` are optional
     expect current mcu ..10mA from 1s to 2s            // average over the window
     expect frequency buzz 2.6kHz..2.8kHz from 1.8s to 2s
-    expect pulses led 3..5
-    expect lit oled 200.. by 3s                        // pixels; at the end without `by`
+    expect pulses led 3..5                             // or exactly: `pulses led 4`
+    expect lit oled 200.. by 3s                        // pixels, at some moment until then
+    expect lit oled 0 from 0s to 90ms                  // all the time; at the end without times
     expect term "ALARM" by 2s
     expect term never "ERR"
 }
@@ -344,7 +345,7 @@ voltage current power frequency time length temperature ratio baud number text`.
 `Res(1k)` and `Res(value: 1k)` are the same. The catalog is a CSV file whose
 columns are parameters plus any of `mpn maker lcsc usd basic footprint lifecycle
 datasheet as_of cpl`. Of the rows that match, those still recommended by the maker come
-first, then those stocked on the assembly line (`basic`), then the cheapest.
+first, then those stocked on the assembly line (`basic` is 1), then the cheapest.
 `at-least` parameters accept larger values. Further columns may be used in `model`.
 Prices are `0.0012` or `100:0.0012 1000:0.0009`. To insist on a product or a size, name
 the column: `Cap(100nF, footprint: "0805")`, `Res(1k, mpn: "0603WAF1001T5E")`. No row, no
@@ -444,7 +445,9 @@ board leaves room for flat parts below it.
 **Mechanics:** `body W x D x H [at x y z] [leads L] [color "#rrggbb"]`, where z is the gap
 between board and body and `leads` how far its wires reach down from the surface it stands
 on, required for plated holes; and `opening plug|window|button|light|vent|sound W x H [at x
-y z]`, what the enclosure must leave open.
+y z]`, what the enclosure must leave open. Except below a `plug`, no other part may stand
+under the opening that is higher than its z: it would hide what looks out there. A wide
+opening therefore pushes even the capacitor of the part itself away.
 
 **Modules** bundle parts, wiring and layout knowledge:
 

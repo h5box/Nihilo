@@ -131,7 +131,8 @@ fn needs_life(e: &Expectation) -> bool {
         | Expectation::Amps { range, .. }
         | Expectation::Frequency { range, .. }
         | Expectation::Pulses { range, .. }
-        | Expectation::Lit { range, .. } => !range.contains(0.0),
+        | Expectation::Lit { range, .. }
+        | Expectation::LitThroughout { range, .. } => !range.contains(0.0),
     }
 }
 
@@ -143,7 +144,7 @@ pub fn subject(e: &Expectation) -> Option<String> {
         Expectation::Volts { net, .. } => format!("volts {net}"),
         Expectation::Amps { part, .. } => format!("amps {part}"),
         Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => format!("edges {net}"),
-        Expectation::Lit { part, .. } => format!("light {part}"),
+        Expectation::Lit { part, .. } | Expectation::LitThroughout { part, .. } => format!("light {part}"),
     };
     needs_life(e).then_some(about)
 }
@@ -168,7 +169,7 @@ fn excused(d: &Design, e: &Expectation, c: &CheckResult, n: &NodeReport, eye: Ey
         Expectation::NotReceived { text, .. } => wanted_somewhere(d, text),
         Expectation::Volts { net, .. } => d.nets[*net].kind != NetKind::Power,
         Expectation::Lit { range, .. } => range.max.is_finite() && !range.contains(0.0) && c.measured != "0 pixels",
-        Expectation::Amps { .. } | Expectation::Frequency { .. } | Expectation::Pulses { .. } => true,
+        Expectation::Amps { .. } | Expectation::Frequency { .. } | Expectation::Pulses { .. } | Expectation::LitThroughout { .. } => true,
     }
 }
 

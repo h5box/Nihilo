@@ -312,6 +312,43 @@ fn scenarios_stay_within_their_limits() {
 }
 
 #[test]
+fn numbers_of_pulses_and_pixels() {
+    let source = |line: &str| {
+        let wires = format!("{MCU} oled: Panel\nV3 -- oled.VDD\nGND -- oled.VSS\nmcu.out(led) -- r: Res(1k) -- GND");
+        format!("{}scenario s for 2s {{\n{line}\n}}\n", device(&wires))
+    };
+    let many = f64::INFINITY;
+    for (line, low, high, when) in [
+        ("pulses led 3", 3.0, 3.0, (Some(0.0), Some(2.0))),
+        ("pulses led 3..5 from 1s", 3.0, 5.0, (Some(1.0), Some(2.0))),
+        ("lit oled 200..", 200.0, many, (None, None)),
+        ("lit oled 0 by 1s", 0.0, 0.0, (None, Some(1.0))),
+        ("lit oled 0 from 0s to 900ms", 0.0, 0.0, (Some(0.0), Some(0.9))),
+        ("lit oled 1..9 from 1s", 1.0, 9.0, (Some(1.0), Some(2.0))),
+        ("lit oled 1..9 to 1s", 1.0, 9.0, (Some(0.0), Some(1.0))),
+    ] {
+        let d = design(&source(&format!("expect {line}")));
+        let (range, times) = match d.scenarios[0].expects[0].check {
+            Expectation::Pulses { range, from, to, .. } | Expectation::LitThroughout { range, from, to, .. } => {
+                (range, (Some(from), Some(to)))
+            }
+            Expectation::Lit { range, by, .. } => (range, (None, by)),
+            ref other => panic!("{line}: {other:?}"),
+        };
+        assert_eq!((range, times), (Range::new(low, high), when), "{line}");
+    }
+    for (line, code) in [
+        ("lit oled 5 from 1s to 1s", "E070"),
+        ("lit oled 5 from 1s by 2s", "E021"),
+        ("lit oled 5V", "E021"),
+        ("lit oled", "E021"),
+        ("lit mcu 5", "E021"),
+    ] {
+        error(&source(&format!("expect {line}")), code);
+    }
+}
+
+#[test]
 fn suggestions_point_at_the_fix() {
     let c = run("use chip/tinny\ndevice T { net GND ground }");
     assert_eq!(c.diags.0[0].help.as_deref(), Some("did you mean `chip/tiny`?"));

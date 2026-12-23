@@ -10,16 +10,16 @@ mod shapes;
 mod waves;
 
 use crate::check::checked;
-use crate::fab::{printed, too_dear};
+use crate::fab::too_dear;
 use crate::package::{DIR, MANIFEST, Manifest, sha256, source_state};
 use crate::stages::{Sound, laid_out, sound};
 use crate::{Context, Done, Outcome};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
-use nihilo_lab::Watch;
+use nihilo_lab::{Watch, play};
 use nihilo_lang::Project;
-use nihilo_mech::{Enclosure, Solid, enclosure};
-use nihilo_native::{RunOptions, Session, SessionOptions, build, run_scenario};
+use nihilo_mech::{Enclosure, enclosure};
+use nihilo_native::{RunOptions, build};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::path::Path;
@@ -225,8 +225,7 @@ fn draft(s: Sound, w: &mut Watch) -> Done {
         w.say("checking the board");
         found.extend(nihilo_fab::drc(d, l));
         printed_parts = take(enclosure(d, l), &mut found).flatten();
-        let plastic: f64 = printed_parts.iter().flat_map(printed).map(Solid::volume).sum();
-        cost = Some(nihilo_fab::cost(d, l, plastic / crate::fab::MM3_PER_CM3, d.limits.quantity));
+        cost = Some(crate::fab::cost(d, l, printed_parts.as_ref()));
     }
     if !runs.is_empty() {
         let mut p = PhysicsReport { edges: nihilo_physics::edges(d, &runs), ..PhysicsReport::default() };
@@ -273,18 +272,12 @@ fn played(s: &Sound, found: &mut Diags, w: &mut Watch) -> Vec<SimReport> {
     }
     w.say("building firmware and simulator");
     let Some(image) = take(build(&s.project, d), found) else { return Vec::new() };
-    let o = recording(d);
-    let run = |sc: &Scenario| {
-        let options = SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain };
-        let report = Session::start(&image, d, &options).and_then(|mut s| run_scenario(&mut s, d, sc, &o));
-        report.map_err(|e| Diags::from(Diag { message: format!("scenario `{}`: {}", sc.name, e.message), ..e }))
+    let all: Vec<&Scenario> = d.scenarios.iter().collect();
+    let runs = take(play(&image, d, &all, Fidelity::Fast, &recording(d), w), found).unwrap_or_default();
+    let named = |(sc, r): (&Scenario, Result<SimReport, Diag>)| {
+        r.map_err(|e| Diags::from(Diag { message: format!("scenario `{}`: {}", sc.name, e.message), ..e }))
     };
-    let news = |done, r: &Result<SimReport, Diags>| {
-        let r = r.as_ref().ok()?;
-        Some(format!("{done}/{}: {} {}", d.scenarios.len(), r.scenario, if r.passed { "passed" } else { "failed" }))
-    };
-    let runs = take(w.each(&d.scenarios, run, news), found).unwrap_or_default();
-    runs.into_iter().filter_map(|r| take(r, found)).collect()
+    all.into_iter().zip(runs).filter_map(|x| take(named(x), found)).collect()
 }
 
 /// Writes the page of a draft. Returns what to tell people and programs.
