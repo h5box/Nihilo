@@ -134,7 +134,8 @@ typedef struct tap_state {
     double step, answer;           /* C and F: it loses step + answer v in the step that ends at v, */
     double last;                   /* C: and that in the one before */
     double lost;                   /* C that left with the steps accepted since the last exchange */
-    double flowed, span;           /* C and s of the last exchanges, for the mean current */
+    double begun;                  /* `drawn` as it was there */
+    double taken, span;            /* C and s of the last exchanges, for the mean current */
     int kicks;                     /* sudden changes since the last exchange */
     nh_time drift;                 /* when `seen` will be off by the band */
 } tap_state;
@@ -2368,7 +2369,7 @@ static nh_time assume(nh_circuit *c, double h) {
         q->slope = slope;
         bool steady = q->kicks < MANY_KICKS || q->span == 0;
         double before = q->assumed;
-        q->assumed = steady ? amps : q->flowed / q->span;
+        q->assumed = steady ? amps : q->taken / q->span;
         q->assumed_slope = steady ? rises : 0;
         double change = fabs(q->assumed - before);
         if (change > 0)
@@ -2448,9 +2449,10 @@ static void plan_supply(nh_circuit *c) {
 static void close_books(nh_circuit *c, double h) {
     for (int i = 0; i < nh_design.taps; i++) {
         tap_state *q = &tap_of(c)[i];
-        q->flowed = q->flowed / 2 + q->lost;
+        q->taken = q->taken / 2 + (q->drawn - q->begun);
         q->span = q->span / 2 + h;
         q->drawn -= q->lost;
+        q->begun = q->drawn;
         q->lost = 0;
         q->owed = q->drawn;
         q->delay = larger(q->delay, q->gentle);

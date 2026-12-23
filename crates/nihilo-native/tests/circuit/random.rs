@@ -75,7 +75,8 @@ pub fn circuit(seed: u64) -> Case {
         let (from, until, to) = (m.moment(), m.moment(), m.d.between(0.0, 85.0).round());
         m.s.at(from, Change::Ambient { celsius: to, until });
     }
-    Case { celsius, ..Case::new(m.b, m.s, seconds) }
+    // What the contract grants to edges.
+    Case { celsius, slack: 20e-9, ..Case::new(m.b, m.s, seconds) }
 }
 
 impl Maker {
