@@ -417,19 +417,25 @@ fn rebuild(sides: &[(Point, Point, usize)], carriers: &[Carrier], corners: &Corn
         corners.near(p).or_else(exact).unwrap_or(p)
     };
     let points: Vec<Point> = starts.iter().map(|i| corner(*i)).collect();
-    let edge = |k: usize| {
+    let edges = |k: usize| -> Vec<Edge> {
         let (first, next) = (starts[k], starts[(k + 1) % starts.len()]);
         let count = (next + n - first - 1) % n + 1;
-        let arc = match carriers[sides[first].2] {
-            Carrier::Line { .. } => None,
-            Carrier::Circle(c) => {
-                let turn = |i: usize| cross(sub(sides[i % n].0, c.centre), sub(sides[i % n].1, c.centre));
-                Some((c, (first..first + count).map(turn).sum::<f64>() > 0.0))
-            }
+        let (from, to) = (points[k], points[(k + 1) % points.len()]);
+        let nowhere = length(sub(to, from)) <= 1e-6;
+        let Carrier::Circle(c) = carriers[sides[first].2] else {
+            return if nowhere { Vec::new() } else { vec![Edge { from, to, arc: None }] };
         };
-        Edge { from: points[k], to: points[(k + 1) % points.len()], arc }
+        let turn = |i: usize| cross(sub(sides[i % n].0, c.centre), sub(sides[i % n].1, c.centre)) / (c.radius * c.radius);
+        let turned: f64 = (first..first + count).map(turn).sum();
+        let arc = Some((c, turned > 0.0));
+        if !nowhere {
+            return vec![Edge { from, to, arc }];
+        }
+        // All the way round, from a point where the ring touches itself.
+        let across = (2.0 * c.centre.0 - from.0, 2.0 * c.centre.1 - from.1);
+        if turned.abs() > PI { vec![Edge { from, to: across, arc }, Edge { from: across, to, arc }] } else { Vec::new() }
     };
-    (0..starts.len()).map(edge).filter(|e| length(sub(e.to, e.from)) > 1e-6 || e.sweep().abs() > PI).collect()
+    (0..starts.len()).flat_map(edges).collect()
 }
 
 #[cfg(test)]
@@ -530,6 +536,39 @@ mod tests {
             cuts += u32::from(want > 0.1);
         }
         assert!(cuts > 300, "{cuts}");
+    }
+
+    /// A post beside a wall, and between them a bar as wide as the post. Every now
+    /// and then the post touches the wall in just one point.
+    #[test]
+    fn a_post_is_joined_to_a_wall() {
+        let mut r = Random::new(6);
+        let mut touching = 0;
+        for i in 0..800 {
+            let radius = [1.2, 1.5, 1.6, 2.5][i % 4];
+            let at = (0.05 * r.within(10.0, 60.0).round(), 10.0 + 0.05 * r.within(0.0, 200.0).round());
+            let turn = |p: Point| [p, (-p.1, p.0), (-p.0, -p.1), (p.1, -p.0)][i / 8 % 4];
+            let rect = |a: Point, b: Point| {
+                let (a, b) = (turn(a), turn(b));
+                rounded_rect((a.0.min(b.0), a.1.min(b.1)), (a.0.max(b.0), a.1.max(b.1)), 0.0)
+            };
+            let post = circle(turn(at), radius);
+            let bar = rect((-0.3, at.1 - radius), (at.0, at.1 + radius));
+            let walls = if i % 8 < 4 {
+                vec![rect((-2.3, 0.0), (-0.3, 40.0))]
+            } else {
+                subtract(&[rect((-2.3, -2.3), (50.0, 50.0))], &[rect((-0.3, -0.3), (48.0, 48.0))])
+            };
+            touching += u32::from((at.0 - radius + 0.3).abs() < 1e-9);
+            let both = union(&walls, &[post.clone()]);
+            let outside = PI * radius * radius - size(&intersect(&walls, &[post]));
+            assert!((size(&both) - size(&walls) - outside).abs() < 1e-6, "{i}: {radius} {at:?}");
+            let all = union(&both, &[bar]);
+            both.iter().chain(&all).for_each(closed);
+            let want = size(&walls) + (at.0 + 0.3) * 2.0 * radius + PI / 2.0 * radius * radius;
+            assert!((size(&all) - want).abs() < 1e-6, "{i}: {radius} {at:?} {} {want}", size(&all));
+        }
+        assert!(touching > 8, "{touching}");
     }
 
     #[test]
