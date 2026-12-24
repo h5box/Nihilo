@@ -10,6 +10,18 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 const HAL: &str = include_str!("../../fw/hal.h");
+/// What not every chip can do; each of these says so on one that cannot.
+const MORE: &[(&str, &str)] = &[
+    ("hal_can.h", include_str!("../../fw/hal_can.h")),
+    ("hal_dac.h", include_str!("../../fw/hal_dac.h")),
+    ("hal_encoder.h", include_str!("../../fw/hal_encoder.h")),
+    ("hal_half.h", include_str!("../../fw/hal_half.h")),
+    ("hal_motor.h", include_str!("../../fw/hal_motor.h")),
+    ("hal_spi.h", include_str!("../../fw/hal_spi.h")),
+    ("hal_store.h", include_str!("../../fw/hal_store.h")),
+    ("hal_timer.h", include_str!("../../fw/hal_timer.h")),
+    ("hal_usb.h", include_str!("../../fw/hal_usb.h")),
+];
 /// Compiled into every firmware.
 const ROUTINES: &[(&str, &str)] = &[
     ("builtins.c", include_str!("../../fw/builtins.c")),
@@ -106,7 +118,7 @@ impl Packages {
 
     /// Where a header comes from that firmware gets without having written it.
     pub fn owner(&self, name: &str) -> Option<String> {
-        if name == "board.h" || name == "hal.h" {
+        if ["board.h", "hal.h"].contains(&name) || MORE.iter().any(|(more, _)| *more == name) {
             return Some("Nihilo".into());
         }
         let path = self.drivers.get(name).cloned().unwrap_or_else(|| join(&self.include, name));
@@ -152,7 +164,8 @@ impl Packages {
             if path.contains('"') { format!("#include <{path}>\n") } else { format!("#include \"{path}\"\n") }
         };
         let drivers = self.drivers.iter().map(|(name, path)| (name.clone(), there(path)));
-        drivers.chain([("hal.h".to_string(), HAL.to_string())]).collect()
+        let own = [("hal.h", HAL)].into_iter().chain(MORE.iter().copied()).map(|(name, text)| (name.to_string(), text.to_string()));
+        drivers.chain(own).collect()
     }
 
     /// Everything `hal.h` declares, together with what the chip adds to it.
@@ -160,6 +173,16 @@ impl Packages {
         let of_chip = self.files.keys().filter(|f| f.ends_with(".h") && f.rsplit_once('/').is_some_and(|(dir, _)| dir == self.include));
         let texts = of_chip.filter_map(|f| self.text(f)).chain([HAL]);
         texts.flat_map(place::names).filter(|n| n.starts_with("hal_") || n.starts_with("HAL_")).collect()
+    }
+
+    /// Which of the headers beside `hal.h` declares this.
+    pub fn beside_hal(name: &str) -> Option<&'static str> {
+        MORE.iter().find(|(_, text)| place::names(text).contains(name)).map(|(header, _)| *header)
+    }
+
+    /// Names of the headers beside `hal.h`.
+    pub fn more_headers<'a>() -> impl Iterator<Item = &'a str> {
+        MORE.iter().map(|(name, _)| *name)
     }
 
     /// Names of the headers of drivers.
