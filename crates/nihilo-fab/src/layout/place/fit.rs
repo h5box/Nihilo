@@ -114,6 +114,9 @@ fn extent(d: &Design, part: PartId) -> (f64, f64) {
 /// Parts in each other's way in the best arrangement there is.
 fn crowded(m: &Model, found: &[Placement], clashes: &[(PartId, Option<PartId>, Clash)]) -> Diags {
     let d = m.d;
+    if let Some(torn) = torn(d, clashes) {
+        return torn.into();
+    }
     let named: Vec<String> = clashes.iter().take(SEVERAL).map(|(a, b, c)| says(d, *a, *b, *c)).collect();
     let more = clashes.len() - named.len();
     let more = if more > 0 { format!(", and {more} more") } else { String::new() };
@@ -159,16 +162,10 @@ fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
             least = still;
         }
     }
-    let guilty = guilty(d, &parts, &least);
+    let guilty = guilty(d, &parts, &concerned(d, &least), &least);
     let mut out = Diags::default();
     if guilty.len() > 1 {
-        let all: Vec<String> = guilty.iter().map(|(p, h)| format!("`{}`", wish(d, *p, *h))).collect();
-        let text = format!("no place keeps these wishes together: {}", all.join(", "));
-        let mut e = about(d, guilty[0].0, None, text);
-        for (part, _) in &guilty[1..] {
-            e = e.about(d.parts[*part].path.clone());
-        }
-        out.push(e.data(json!({ "misses_by_mm": least.iter().map(|x| x.2).sum::<f64>() })).help("relax one of them"));
+        out.push(blame(d, &guilty).data(json!({ "misses_by_mm": least.iter().map(|x| x.2).sum::<f64>() })));
         return Some(out);
     }
     for (part, hint, by) in least {
@@ -181,11 +178,12 @@ fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
 
 /// The wishes about the parts of the missed ones without any of which all others
 /// of them could be kept: as many as contradict each other, and not one more. None if it
-/// would take too long to find out.
-fn guilty(d: &Design, parts: &[PartId], missed: &[(PartId, usize, f64)]) -> Vec<(PartId, usize)> {
+/// would take too long to find out, or if `always`, which stay on the board, have no room
+/// there anyway.
+fn guilty(d: &Design, parts: &[PartId], always: &BTreeSet<PartId>, missed: &[(PartId, usize, f64)]) -> Vec<(PartId, usize)> {
     /// Searches times parts.
     const MOST: usize = 400;
-    let (from, was_missed) = (concerned(d, missed), |w: &(PartId, usize)| missed.iter().any(|m| (m.0, m.1) == *w));
+    let was_missed = |w: &(PartId, usize)| missed.iter().any(|m| (m.0, m.1) == *w);
     let mut needed: Vec<(PartId, usize)> = parts.iter().flat_map(|p| (0..d.parts[*p].hints.len()).map(move |h| (*p, h))).collect();
     if needed.len() * parts.len() > MOST {
         return Vec::new();
@@ -195,12 +193,32 @@ fn guilty(d: &Design, parts: &[PartId], missed: &[(PartId, usize, f64)]) -> Vec<
     for w in needed.clone() {
         let others: Vec<(PartId, usize)> = needed.iter().copied().filter(|x| *x != w).collect();
         let less = with_only(d, parts, &others);
-        if !keeps_all(&less, &tied(&less, from.clone()), 0) {
+        if !keeps_all(&less, &tied(&less, always.clone()), 0) {
             needed = others;
         }
     }
     needed.sort_by_key(|w| (!was_missed(w), *w));
     needed
+}
+
+/// Wishes that leave these parts no room even with nothing else on the board.
+fn torn(d: &Design, clashes: &[(PartId, Option<PartId>, Clash)]) -> Option<Diag> {
+    let parts = tied(d, clashes.iter().flat_map(|c| [Some(c.0), c.1]).flatten().collect());
+    if (0..3).any(|seed| keeps_all(d, &parts, seed)) {
+        return None;
+    }
+    let guilty = guilty(d, &parts, &parts.iter().copied().collect(), &[]);
+    (!guilty.is_empty()).then(|| blame(d, &guilty))
+}
+
+fn blame(d: &Design, guilty: &[(PartId, usize)]) -> Diag {
+    let all: Vec<String> = guilty.iter().map(|(p, h)| format!("`{}`", wish(d, *p, *h))).collect();
+    let (text, help) = match &all[..] {
+        [one] => (format!("no place keeps the wish {one}"), "relax it"),
+        _ => (format!("no place keeps these wishes together: {}", all.join(", ")), "relax one of them"),
+    };
+    let first = about(d, guilty[0].0, None, text).help(help);
+    guilty[1..].iter().fold(first, |e, (part, _)| e.about(d.parts[*part].path.clone()))
 }
 
 /// The design without any other wish of these parts.
