@@ -588,7 +588,7 @@ impl<'a> Stand<'a> {
 
     /// Averages are taken second by second, so that a short overload does not hide in
     /// a long attack. When a supply comes back or a short goes away, that belongs to it.
-    fn load(&self, a: &Attack, late: f64, run: &mut Run) -> Result<(Vec<Overload>, Vec<(Overload, Hung)>), Diag> {
+    fn load(&self, a: &Attack, late: f64, run: &mut Run) -> Result<Loads, Diag> {
         let (d, origin) = (&self.bench.d, run.s.now());
         self.meanwhile(a).begin(d, run, a.celsius(), &[])?;
         let mut moves: &[(f64, Move)] = &a.moves;
@@ -682,6 +682,9 @@ impl States {
         Ok(())
     }
 }
+
+/// All loads of a run, and those of them that a part bore whose supply hung.
+type Loads = (Vec<Overload>, Vec<(Overload, Hung)>);
 
 /// A device that was switched on so long ago is at work, whatever its scenario says.
 const SETTLED: f64 = 1.0;

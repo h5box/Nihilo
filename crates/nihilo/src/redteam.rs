@@ -41,7 +41,7 @@ impl Redteam {
         };
         if self.list {
             return Ok(match nihilo_lab::attacks(&s.project, &s.design, self.seed, &mut ctx.watch()) {
-                Ok(all) => Outcome { text: listed(&all), result: json!({ "attacks": all }), ..s.outcome(Diags::default()) },
+                Ok(all) => Outcome { text: catalog(&all), result: json!({ "attacks": all }), ..s.outcome(Diags::default()) },
                 Err(diags) => Outcome { refused: true, ..s.outcome(diags) },
             });
         }
@@ -66,7 +66,7 @@ impl Redteam {
 }
 
 /// The names of all attacks under their kinds.
-fn listed(all: &[Listed]) -> String {
+fn catalog(all: &[Listed]) -> String {
     let count = |n: usize| if n == 1 { "1 attack".to_string() } else { format!("{n} attacks") };
     let first = all.iter().filter(|a| a.first).count();
     let mut out = format!("{} on this device; `{FIRST}` stands for {first} of them, marked with *\n", count(all.len()));
