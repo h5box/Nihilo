@@ -179,6 +179,20 @@ fn lamps_behind_a_limit() {
     assert_eq!(said("2.2k"), ["s may stop at 340.9mA already, and what is behind it takes up to 432mA (1.736kΩ at most at s.SET)"]);
 }
 
+/// What has a price is paid for, also where a needle touches it. A bare pad costs nothing and has no number.
+#[test]
+fn a_test_point_that_is_bought() {
+    let limited = |more: &str| {
+        let d = design(&format!("use checked\nuse passive\ndevice T {{ {BASE}\nlimits {{ cost 5USD }}\n{more}\n}}"));
+        let told: Vec<_> = nihilo_check::check(&d).0.iter().map(|d| d.code.to_string()).filter(|c| c == "C043" || c == "C041").collect();
+        (d.bom(1).iter().any(|l| l.source.mpn == "SPRING"), told)
+    };
+    let bare = limited("t: TestPoint\nt.P -- V3");
+    assert!(!bare.0 && !bare.1.contains(&"C043".to_string()), "{bare:?}");
+    let bought = limited("t: Spring\nt.P -- V3");
+    assert!(bought.0 && bought.1.contains(&"C043".to_string()), "{bought:?}");
+}
+
 #[test]
 fn an_output_to_spare() {
     let stage = "module Stage {\nport vcc 3.3V\nport gnd ground\nport in\nport out\ng: Gate\ng.VCC -- vcc\ng.GND -- gnd\n\

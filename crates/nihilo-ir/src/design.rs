@@ -245,11 +245,22 @@ impl Design {
         behind.chain([net]).flat_map(|n| self.pins_on(n)).filter_map(|(r, _)| self.supply_net(r)).collect()
     }
 
+    /// Whether a part is nothing but copper of the board: a place for a needle that nobody has to buy. One with a number or
+    /// a price is bought like all others.
+    pub fn is_bare(&self, part: PartId) -> bool {
+        let s = &self.parts[part].source;
+        self.def(part).class == PartClass::TestPoint
+            && s.mpn.is_empty()
+            && s.lcsc.is_none()
+            && s.price_usd.is_empty()
+            && self.def(part).accessories.is_empty()
+    }
+
     /// Whether the factory can solder a part: it knows it by its number, somebody told how
     /// it lies in its frame, and it is not meant for a pair of hands.
     pub fn fitted_by_factory(&self, part: PartId) -> bool {
         let s = &self.parts[part].source;
-        self.def(part).on_board() && self.def(part).class != PartClass::TestPoint && !s.by_hand && s.lcsc.is_some() && s.cpl.is_some()
+        self.def(part).on_board() && !self.is_bare(part) && !s.by_hand && s.lcsc.is_some() && s.cpl.is_some()
     }
 }
 

@@ -483,7 +483,7 @@ fn board(d: &Design, clash: place::Clash, data: &mut serde_json::Map<String, ser
 
 /// A part without a `body` counts as flat, and the enclosure is as high as its parts.
 fn heights(f: &Facts, out: &mut Diags) {
-    let unknown = |id: &PartId| f.d.body(*id).size_mm.2 <= 0.0 && f.d.def(*id).class != PartClass::TestPoint;
+    let unknown = |id: &PartId| f.d.body(*id).size_mm.2 <= 0.0 && !f.d.is_bare(*id);
     let parts: Vec<PartId> = f.d.real_parts().map(|(id, _)| id).filter(unknown).collect();
     let (Some(first), true) = (parts.first(), f.d.enclosure.is_some()) else { return };
     let names: Vec<&str> = parts.iter().map(|id| f.path(*id)).collect();

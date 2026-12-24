@@ -96,6 +96,14 @@ part Greedy {
     body 1mm x 1mm x 1mm
 }
 
+part Spring {
+    class test-point
+    pin 1 P passive
+    source { mpn "SPRING"; price 6USD }
+    footprint "pad" { pad 1 circle 1mm at 0mm 0mm }
+    body 1mm x 1mm x 1mm
+}
+
 part Fuse {
     class fuse
     param hold current 100mA

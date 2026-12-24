@@ -593,7 +593,7 @@ impl<'a> Sheet<'a> {
     /// Real parts that the assembler does not fit, and why.
     fn own_parts(&self) -> Vec<(PartId, &'static str)> {
         let fitted: Vec<PartId> = self.o.assembly.iter().flat_map(|a| &a.placed).map(|p| p.id).collect();
-        let left = self.d.real_parts().filter(|(id, _)| self.d.def(*id).class != PartClass::TestPoint && !fitted.contains(id));
+        let left = self.d.real_parts().filter(|(id, _)| !self.d.is_bare(*id) && !fitted.contains(id));
         let mut out: Vec<(PartId, &str)> = left
             .map(|(id, p)| match &p.source {
                 s if s.by_hand => (id, "fitted by hand"),

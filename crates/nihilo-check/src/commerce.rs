@@ -7,7 +7,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
     let limits = &f.d.limits;
     for (id, p) in f.d.delivered_parts() {
         let def = f.d.def(id);
-        if def.class == PartClass::TestPoint {
+        if f.d.is_bare(id) {
             continue;
         }
         if p.source.mpn.is_empty() {
