@@ -1,7 +1,5 @@
 /* What short sequences of instructions cost on the chip. Each is run a thousand times in a loop that begins at a
- * multiple of four; the first line has what the loop itself takes. The black box made these questions: it is slower
- * than simulated when it only looks, and faster when it writes. */
-#include "black_box.h"
+ * multiple of four; the first line has what the loop itself takes. */
 #include "board.h"
 #include "hal.h"
 #include "hal_timer.h"
@@ -48,21 +46,6 @@ static void say(const char *name, uint32_t cycles) {
         say(name, took);                                                                                               \
     } while (0)
 
-static const box_channel SEEN[] = {{"v", "", BOX_STATE, 1, 0}, {"w", "", BOX_STATE, 1, 0}};
-BOX_ROOM(room, BOX_WORDS(2, 16));
-static black_box box;
-
-static void notes(const char *name, int32_t step) {
-    uint32_t took = 0;
-    for (int twice = 0; twice < 2; twice++) {
-        uint32_t from = hal_cycles();
-        for (int32_t i = 0; i < ROUNDS; i++)
-            box_note(&box, 0, i * step);
-        took = hal_cycles() - from;
-    }
-    say(name, took);
-}
-
 int main(void) {
     hal_usb_init(BOARD_HOST);
     /* Nobody listens before somebody has sent a character. */
@@ -106,9 +89,6 @@ int main(void) {
         if (twice)
             say("hal_micros()", took);
     }
-    box_begin(&box, room, sizeof room, SEEN, 2, 0);
-    notes("box_note() of the same", 0);
-    notes("box_note() of another", 1);
     hal_usb_puts(BOARD_HOST, "that is all\r\n");
     for (;;)
         hal_idle();

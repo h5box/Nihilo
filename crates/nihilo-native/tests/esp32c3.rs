@@ -263,18 +263,69 @@ fn fetches_as_fast_as_the_flash_reads() {
     assert!((cycles(&said) / 1175.0 - 1.0).abs() < 0.01, "{said}");
 }
 
-/// A program that measures its own chip, and what a real one of revision 0.4 said.
-#[test]
-fn measures_what_a_real_chip_measured() {
-    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth");
-    let real = std::fs::read_to_string(from.join("records/fourth-revision-0.4.txt")).unwrap().replace('\r', "");
-    let mut p = fake::project(&std::fs::read_to_string(from.join("fourth/main.nhl")).unwrap());
-    p.root = fake::own_file("fourth");
+/// A program of examples/truth, in a scenario.
+fn asked(program: &str, scenario: &str) -> String {
+    let from = truth().join(program);
+    let mut p = fake::project(&std::fs::read_to_string(from.join("main.nhl")).unwrap());
+    p.root = fake::own_file(&format!("{program}-{scenario}"));
     std::fs::create_dir_all(&p.root).unwrap();
-    std::fs::copy(from.join("fourth/main.c"), p.root.join("main.c")).unwrap();
+    std::fs::copy(from.join("main.c"), p.root.join("main.c")).unwrap();
     p.manifest.device.firmware = vec!["main.c".into()];
     let d = fake::compile(&p);
     let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+    let sc = fake::scenario(&d, scenario);
+    let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+    report.nodes[0].consoles["pc"].replace('\r', "")
+}
+
+fn truth() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth")
+}
+
+fn recorded(name: &str) -> String {
+    std::fs::read_to_string(truth().join("records").join(name)).unwrap().replace('\r', "")
+}
+
+/// Short sequences of instructions, a thousand times each.
+#[test]
+fn instructions_take_what_they_take_on_a_real_chip() {
+    // What docs/TRUTH.md names as still different
+    let known = [
+        "from flash",
+        "hal_micros()",
+        "auipc, addi, jr",
+        "mscratch",
+        "fences",
+        "a register that keeps",
+        "the system registers",
+        "the map of interrupts",
+        "ram: 4 lw",
+        "ram: sw and 3 nop",
+        "ram: 4 of lw and what uses it",
+        "rem by -3",
+    ];
+    let of = |text: &str| -> Vec<(String, f64)> {
+        text.lines().filter_map(|l| l.rsplit_once(": ")).filter_map(|(n, v)| Some((n.to_string(), v.parse().ok()?))).collect()
+    };
+    let mut right = 0;
+    for program in ["cost", "cost-more"] {
+        let ours = of(&asked(program, "times"));
+        for (name, was) in of(&recorded(&format!("{program}-revision-0.4.txt"))) {
+            if name.starts_with("box_note()") || known.iter().any(|k| name.contains(k)) {
+                continue;
+            }
+            let is = ours.iter().find(|(n, _)| *n == name).unwrap_or_else(|| panic!("no {name}")).1;
+            assert!((is / was - 1.0).abs() < 0.01, "{name}: {is}, and {was} on the chip");
+            right += 1;
+        }
+    }
+    assert!(right > 70, "{right}");
+}
+
+/// A program that measures its own chip, and what a real one of revision 0.4 said.
+#[test]
+fn measures_what_a_real_chip_measured() {
+    let real = recorded("fourth-revision-0.4.txt");
     // The chip was asked in this order; the first line of each answer, and of the next.
     let mut compared = 0;
     for (scenario, first) in [
@@ -284,9 +335,7 @@ fn measures_what_a_real_chip_measured() {
         ("words", "spi_mode 0"),
         ("wires", "i2c_nobody"),
     ] {
-        let sc = fake::scenario(&d, scenario);
-        let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
-        let ours = report.nodes[0].consoles["pc"].replace('\r', "");
+        let ours = asked("fourth", scenario);
         let of = |text: &str| -> Vec<(String, i64)> {
             let text = &text[text.find(first).unwrap_or_else(|| panic!("no {first} in {text}"))..];
             let pairs = text.lines().take_while(|l| *l != "done").flat_map(|l| {

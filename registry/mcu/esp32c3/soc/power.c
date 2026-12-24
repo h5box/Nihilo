@@ -5,6 +5,7 @@
 
 /* Offsets / 4 */
 enum {
+    SYS_CPU_PERI_CLK_EN,
     SYS_CPU_PER_CONF = 0x08 / 4,
     SYS_CLK_EN0 = 0x10 / 4,
     SYS_CLK_EN1,
@@ -15,6 +16,7 @@ enum {
 };
 
 static const reg system_regs[] = {
+    {SYS_CPU_PERI_CLK_EN, 1, PLAIN, 0, 0, "SYSTEM_CPU_PERI_CLK_EN_REG"},
     {SYS_CPU_PER_CONF, 1, PLAIN, 0x0c, 3, "SYSTEM_CPU_PER_CONF_REG"},
     {SYS_CLK_EN0, 1, PLAIN, 0xf9c1e06f, ~0u, "SYSTEM_PERIP_CLK_EN0_REG"},
     {SYS_CLK_EN1, 1, PLAIN, 0x200, 0x7fe, "SYSTEM_PERIP_CLK_EN1_REG"},
@@ -192,7 +194,10 @@ static void rom_speaks(nh_part *p, chip *c) {
     rom_puts(p, c, cause_name(c->cause));
     rom_puts(p, c, "),boot:");
     rom_hex(p, c, c->strapping);
-    rom_puts(p, c, " (SPI_FAST_FLASH_BOOT)\r\n");
+    /* As the true ROM says it in Espressif's emulator */
+    rom_puts(p, c,
+             c->strapping & BIT(3) ? " (SPI_FAST_FLASH_BOOT)\r\n"
+                                   : " (DOWNLOAD(USB/UART0/1))\r\nwaiting for download\r\n");
     uart_irqs(c, 0);
 }
 
@@ -233,8 +238,13 @@ static void start_due(nh_part *p, chip *c) {
         if (c->cause == RESET_CHIP)
             c->strapping = (c->raw >> 8 & 1) << 2 | (c->raw >> 9 & 1) << 3;
         if (!(c->strapping & BIT(3))) {
-            nh_fault(p, c->strapping & BIT(2) ? "IO9 is low when the chip starts, so it waits for a download"
-                                              : "IO8 and IO9 are low when the chip starts, which is not allowed");
+            /* Somebody holds a key, or the board is wrong; the chip cannot tell. No program runs in either case. */
+            if (c->strapping & BIT(2)) {
+                nh_note(p, "IO9 is low when the chip starts, so it waits for a download and runs no program");
+                rom_speaks(p, c);
+            } else {
+                nh_fault(p, "IO8 and IO9 are low when the chip starts, which is not allowed");
+            }
             watchdogs_silence(c);
             return;
         }

@@ -1,5 +1,4 @@
 // A bare ESP32-C3 on the USB cable that feeds it. It tells what short sequences of instructions cost.
-use firmware/black-box
 use mcu/esp32c3
 use power/usb-c-3v3
 use world/computer

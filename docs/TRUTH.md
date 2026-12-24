@@ -47,6 +47,10 @@ wants it. The simulated one did not hear its own pin and left the bus. Repaired.
 **RAM after a reset.** The ROM leaves 0x3fc80000 to 0x3fcde3ff as it was, and uses what is above. The linker script keeps the
 section `.noinit` below that.
 
+**Turning a wire round.** `hal_half_write()` of 8 bytes at 1 MBd took 6534 or 6535 cycles in 1998 of 2000 runs, 6400 of them the
+bits, also while the computer flooded the USB port. It lets go of the wire 6 or 7 cycles after the end was seen, and an answer that
+begins with the very end of the stop bit is received whole.
+
 ## Model and chip side by side
 
 Cycles are those of a core of 80 MHz. What the model took before it was asked is there because other chips of this
@@ -88,8 +92,10 @@ So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and n
 
 ## What is still different
 
-- **Code in RAM that loads or stores** waits 0.28 cycles more for each on the chip, since both want the same memory.
-- **The RTC**: 24 cycles for a load from one of its registers, 4 in the model.
+- **What instructions take.** Of 93 short sequences in `cost` and `cost-more` 77 take the same to 1 %. The others: a constant from
+  flash costs code in flash one cycle more on the chip, since both want the cache; `fence` takes 4 and not 1, a write to `mscratch` 1 and not
+  4; `jr` one more right behind the instruction that wrote its register; a register of the RTC 24, one of SYSTEM or of the map of interrupts 2, and 4 in the model as for all units; code in RAM
+  that loads or stores waits now and then for the same memory, 0.28 cycles each on average.
 - **The rest of a line of the cache**: the core of the chip goes on as soon as the word is there that it waits for. In the
   model, the next lines cost a little more, up to 6 % of a program that never finds what it needs.
 - **An erasure** takes 33.5 to 36 ms on this chip. The model takes the 70 ms that the datasheet calls typical, so
@@ -97,6 +103,8 @@ So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and n
 - **Pins.** One that nobody holds reads 2 to 5 % of the range on the chip, and 0 in the model. The converter reads 1 to 5 steps
   of 4095 at a pin driven low. Both pulls at once give half of the supply; the model reports a fault.
 - **SPI at 10 to 40 MHz** has up to 7 % longer pauses between words and blocks.
+- **A receiver that comes late.** Whoever switches the input of a UART to its pin within the first half of a start bit still gets the
+  character right on the chip. The model loses it, and wants an answer 16 cycles later than the chip does.
 - **I2C with its clock held low** is told of 4 % sooner in the model.
 - **USB.** This computer fetched 4096 bytes in 32.5 ms. After a reset by the watchdog it noticed the port missing mostly at
   once, but sometimes 1 to 3.4 s later, and what the chip said meanwhile was lost. `world/computer` always notices at once.
