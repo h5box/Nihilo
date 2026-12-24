@@ -864,7 +864,8 @@ static void nvic_write(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32
     uint32_t word = reg >> 2 & 7, kind = reg >> 7;
     int left = k->irqs - 32 * (int)word;
     uint32_t have = left >= 32 ? ~0u : left > 0 ? BIT(left) - 1 : 0;
-    if (value & ~have)
+    /* Clearing all lines without counting them is common, and those that do not exist ignore it. */
+    if (value & ~have && !(kind & 1))
         nh_fault(p, "the interrupt controller has no line %d", 32 * (int)word + __builtin_ctz(value & ~have));
     for (uint32_t rest = value & have; rest; rest &= rest - 1) {
         int n = NH_CORTEX_IRQ0 + 32 * (int)word + __builtin_ctz(rest);

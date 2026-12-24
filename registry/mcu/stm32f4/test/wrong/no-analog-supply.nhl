@@ -1,0 +1,54 @@
+// C001
+use mcu/stm32f4
+use led/indicator
+use passive
+use world/bench-supply
+use world/terminal
+
+// The supply of the analog part has been forgotten.
+device NoAnalogSupply {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Stm32f405rg(hse: 8MHz)
+    mcu.VBAT -- V3V3
+    mcu.VDD_19 -- V3V3
+    mcu.VDD_32 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDD_64 -- V3V3
+    mcu.VSS_18 -- GND
+    mcu.VSS_63 -- GND
+    mcu.VSSA -- GND
+    mcu.out(blink) -- r: Res(1k) -- d: Led(red) -- GND
+    net KEY
+    mcu.in(key) -- KEY
+    // USART6 hears what USART2 sends, one behind the faster bus and one behind the slower.
+    mcu.uart(near, tx: PA2, rx: PA3).tx -- mcu.uart(far, tx: PC6, rx: PC7).rx
+    mcu.uart(far).tx -- mcu.uart(near).rx
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        hand: BenchSupply
+        hand.P -- KEY
+        hand.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial, tx: PA9, rx: PA10)
+    }
+}
+
+scenario talks for 300ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    expect term "ready after power\r\n" by 20ms
+    // The program finds its data in CCM RAM and in both halves of the other.
+    expect term "memory good\r\n" by 25ms
+    at 50ms send term "abc\r"
+    expect term "heard abc" from 50ms to 60ms
+    at 80ms set hand.volts 3.3V
+    expect term "key 1" from 80ms to 85ms
+    expect frequency blink 99.9Hz..100.1Hz from 30ms
+}
+
+// A supply that breaks down for a moment

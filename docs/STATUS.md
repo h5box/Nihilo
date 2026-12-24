@@ -144,7 +144,7 @@ prefetching counts for nothing: both make the simulated chip slower than the rea
 that are read from flash cost no wait states, which makes it faster.
 
 **Cores by Arm.** The decoder, what each instruction does, and the model of the core exist and are
-tested by themselves, and so is firmware for made-up chips with them; no package of a chip uses them yet. Left out:
+tested by themselves, and so is firmware for made-up chips with them. Left out:
 code that a program makes at run time in RAM and that stands nowhere in its image, which is told; exceptions that floating point
 collects in `FPSCR` (`IXC` and its like stay 0) and all rounding but to the nearest, with subnormals,
 which firmware is told of when it asks for another mode; the memory protection unit; trace and
@@ -166,6 +166,16 @@ the converter; the HAL's 60 us is enough up to about 2 Mohm. The speed setting o
 does not change its edges. Address and count of a DMA channel that is written while the channel
 is enabled are a fault and stay as they were, as the manual has it (RM 8.3.4). WCH's own example
 SoftUART does just that, so here it sends only its first byte; whether the chip takes it is open.
+
+**STM32F405.** Written from the manual and the datasheet and never compared with a chip. One finished image
+that asks registers, both memories, floating point and nested interrupts says the same here and on the two
+boards with this chip that QEMU plays; QEMU knows neither clocks nor pins. The model has the supply and its reset,
+NRST, BOOT0, the clock tree with its limits and wait states, pins with their interrupts, bit banding, CCM RAM and
+the six serial ports. Everything else is refused with a message: timers, converters, SPI, I2C, CAN, USB, DMA,
+the watchdogs, writing flash and the loader of the maker. Of the serial ports it leaves out DMA, LIN, IrDA, smart
+cards, the synchronous mode and mute mode. The frequency of a crystal is a number in the source, `hse 8MHz`: whether the
+crystal starts with its capacitors is not computed. The current of the chip is interpolated between typical
+values with all peripherals off. How strongly it pulls NRST low is an estimate.
 
 **ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a
 chip. The radio is not there. The model has the core at 80 MHz or less, interrupts, both UARTs, the
