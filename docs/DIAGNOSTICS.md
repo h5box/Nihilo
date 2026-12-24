@@ -91,8 +91,8 @@ is 2, not 1 as for a device with errors.
 ### E010 - Nothing by that name
 
 There is no such package, or it is damaged. `nihilo add` without arguments lists all
-packages. A project's own packages live in `packages/`: `use sensor/bh1750` finds
-`packages/sensor/bh1750/package.nhl`. A `package.nhl` right in `packages/` has no name to
+packages. A project's own packages live in `packages/`: `use sensor/my-light` finds
+`packages/sensor/my-light/package.nhl`. A `package.nhl` right in `packages/` has no name to
 be used by.
 
 ### E012 - A package changed
