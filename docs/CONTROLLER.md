@@ -22,36 +22,40 @@ Goals reached of 8, and how far the fingers were from the goal at the end, on th
 
 | | gain | ideal | fitted | servos | whole | whole, 9.5 V |
 |---|---|---|---|---|---|---|
-| from the angles seen | 0.4 | 8, 0.7 mm | 0, 58 mm | 0, 70 mm | 0, 70 mm | 0, 94 mm |
-| | 0.8 | 8, 0.4 mm | 0, 53 mm | 0, 67 mm | 0, 67 mm | 0, 92 mm |
+| from the angles seen | 0.4 | 8, 0.7 mm | 0, 58 mm | 0, 70 mm | 0, 71 mm | 0, 94 mm |
+| | 0.8 | 8, 0.4 mm | 0, 53 mm | 0, 67 mm | 0, 69 mm | 0, 91 mm |
 | from the last order | 0.05 | 3, 9.7 mm | 7, 6.9 mm | 6, 7.2 mm | 5, 7.4 mm | 5, 8.5 mm |
-| | 0.1 | 8, 0.6 mm | 8, 0.3 mm | 8, 3.6 mm | 7, 5.7 mm | 6, 10 mm |
-| | 0.2 | 8, 0.4 mm | 8, 1.6 mm | 2, 63 mm | 1, 139 mm | 1, 110 mm |
-| | 0.4 | 1, 39 mm | 6, 4.6 mm | 0, 115 mm | 0, 142 mm | 0, 105 mm |
+| | 0.07 | 8, 2.9 mm | 8, 1.3 mm | 8, 1.7 mm | 8, 2.1 mm | 7, 4.1 mm |
+| | 0.1 | 8, 0.6 mm | 8, 0.3 mm | 8, 3.6 mm | 7, 5.3 mm | 5, 10 mm |
+| | 0.14 | 8, 0.3 mm | 8, 1.4 mm | 5, 18 mm | 4, 29 mm | 3, 45 mm |
+| | 0.2 | 8, 0.4 mm | 8, 1.6 mm | 2, 63 mm | 2, 89 mm | 1, 74 mm |
 
 What that says:
 
 1. **The style decides, and the ideal joints hide it.** The servo is a spring of about 18 N m/rad, in front of a gear that
-   loses half; the actuators of the ideal model are 55 times as stiff. Under its own weight the arm hangs below its order. A step from the angles
-   seen forgets that each time, so the arm never arrives, whatever the gain. On ideal joints it works at once.
-2. **The gain that is best on ideal joints makes the real arm swing.** 0.2 is the fastest there that reaches everything from the
-   last order; here half of that is the most.
-3. **Nearly all of it is the servo.** Between "servos" and "whole" lie board, firmware, bus and supply: 0 to 2 mm at the end, as long as
-   the loop is stable, and one goal of eight.
+   loses half; the actuators of the ideal model are 55 times as stiff. Under its own weight the arm hangs below its order. A step
+   from the angles seen forgets that each time, so the arm never arrives, whatever the gain. On ideal joints it works at once.
+2. **A gain that is good on ideal joints makes this arm swing.** There 0.14 and 0.2 are the best. Here 0.07 is; at
+   0.1 the fingers already shoot 39 mm past a goal, and small changes elsewhere, such as the timing of the firmware, decide whether it
+   calms down.
+3. **Nearly all of it is the servo.** Between "servos" and "whole" lie board, firmware, bus and supply: 0 to 2 mm at the end and at most one
+   goal of eight, as long as the loop is stable.
 4. **What the electronics do:** all six angles are there 4 ms after the question, 6 ms when the board has just asked the servos itself; no
-   packet was lost or damaged in 11 s; the supply of the servos fell from 11.97 V to 11.91 V; the arm took
-   0.44 A on the average and 1.6 A at most (gain 0.1). No limit of the board was reached.
-5. **The voltage counts.** At 9.5 V the same servos are a fifth softer. Where the loop is stable the arm ends 15 to 80 % farther from its goal.
-6. **`nihilo fit` finds the first of these, not the second.** Its joints in MuJoCo lack the loss of the gear and the servo's own limit of
-   acceleration, for which MJCF has no words, so they stay stable where the arm does not.
+   packet was lost or damaged in 11 s; the supply of the servos fell from 11.97 V to 11.92 V; the arm took
+   0.41 A on the average and 1.4 A at most (gain 0.07). No limit of the board was reached.
+5. **The voltage counts.** At 9.5 V the servos are a fifth softer: a loop that hangs below its goal hangs a third farther, one that reaches
+   it ends 15 to 100 % farther off, and it swings sooner.
+6. **`nihilo fit` finds the first of these, not the second.** Its joints in MuJoCo lack the loss of the gear and the servo's own
+   limit of acceleration, for which MJCF has no words, so they stay stable where the arm does not.
 
-A loop that shall work on this arm adds its steps to the last order, with a gain of 0.1 at 50 Hz, or is trained on joints that
-are as soft as these.
+A loop that shall work on this arm adds its steps to the last order, with a gain of at most 0.07 at 50 Hz, or is trained on
+joints that are as soft as these. The servos are set up as LeRobot does it, with P = 16 and an acceleration of 254; from the
+factory they are allowed a fifth of that.
 
 What this leaves out: the links pass through each other and the table, nothing is held in the fingers, the wire harness
 is ideal but for the wires that the source names, and nobody has measured a real arm for it. The servo is a model
 from measurements of others, see `registry/servo/sts3215`. The unstable rows are chaotic: their numbers
 say that it swings, not how far.
 
-The whole arm took 20 s for 12 s of simulated time on one core of a shared server, so 0.6 of real time; each question to `nihilo
+The whole arm took 20 to 25 s for 12 s of simulated time on one core of a shared server, about half of real time; each question to `nihilo
 step` after a single millisecond costs a part of that. To see it again: `cargo test --release -p nihilo --test arm controller -- --nocapture`.

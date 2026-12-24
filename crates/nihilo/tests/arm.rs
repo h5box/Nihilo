@@ -172,7 +172,8 @@ fn a_controller_from_mujoco_on_the_whole_arm() {
     let servo = &design.parts[design.part_by_path("pan").unwrap()].params;
     let servo: serde_json::Map<String, Value> = servo.iter().map(|(n, q)| (n.clone(), json!(q.value))).collect();
     let arms = ["menagerie", "servos", "whole"];
-    let runs: Vec<Value> = [("seen", 0.4), ("told", 0.1)].iter().flat_map(|(s, g)| arms.map(|a| json!([s, g, a]))).collect();
+    let runs: Vec<Value> =
+        [("seen", 0.4), ("told", 0.07), ("told", 0.2)].iter().flat_map(|(s, g)| arms.map(|a| json!([s, g, a]))).collect();
     let mut child = Command::new(python)
         .arg("-B") // no compiled files beside the sources
         .arg(Path::new(ROOT).join("crates/nihilo/tests/arm_controller.py"))
@@ -190,7 +191,9 @@ fn a_controller_from_mujoco_on_the_whole_arm() {
     let text = String::from_utf8(out.stdout).unwrap();
     println!("{text}");
     let rows: Vec<Value> = text.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
-    let [seen_ideal, seen_servos, seen_whole, told_ideal, told_servos, told_whole] = &rows[..] else { panic!("{text}") };
+    let [seen_ideal, seen_servos, seen_whole, told_ideal, told_servos, told_whole, fast_ideal, fast_servos, fast_whole] = &rows[..] else {
+        panic!("{text}")
+    };
     let reached = |r: &Value| r["reached"].as_u64().unwrap();
     let end = |r: &Value| r["end_mm"].as_f64().unwrap();
 
@@ -198,8 +201,10 @@ fn a_controller_from_mujoco_on_the_whole_arm() {
     assert_eq!([reached(seen_ideal), reached(seen_servos), reached(seen_whole)], [8, 0, 0]);
     assert!(end(seen_whole) > 50.0 && (end(seen_whole) - end(seen_servos)).abs() < 3.0);
     // Steps from the last order make up for it. The electronics cost little beside the servo.
-    assert!(reached(told_ideal) == 8 && reached(told_servos) >= 7 && reached(told_whole) >= 6);
-    assert!(end(told_whole) < 10.0 && (end(told_whole) - end(told_servos)).abs() < 4.0);
+    assert_eq!([reached(told_ideal), reached(told_servos), reached(told_whole)], [8, 8, 8]);
+    assert!((end(told_whole) - end(told_servos)).abs() < 1.0);
+    // Three times as fast it is still good on ideal joints, and swings here.
+    assert!(reached(fast_ideal) == 8 && reached(fast_servos) < 4 && reached(fast_whole) < 4);
     for r in [seen_whole, told_whole] {
         assert!(r["lost"] == 0 && r["garbled"] == 0 && r["longest_wait_ms"].as_f64().unwrap() < 8.0, "{r}");
         assert!(r["lowest_volts"].as_f64().unwrap() > 11.8, "{r}");
