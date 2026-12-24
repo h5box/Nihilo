@@ -673,6 +673,32 @@ fn a_run_that_breaks_down_hides_no_other() {
     assert!(dir.0.join("build/view.html").exists() && !dir.0.join("build/fab").exists());
 }
 
+/// A heater of 5 A behind two contacts for 3 A each, which nobody has to lay out a board to see.
+#[test]
+fn a_contact_with_too_much_is_told_by_the_simulation() {
+    let dir = Dir::new("contact");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let manifest = std::fs::read_to_string(dir.0.join("nihilo.toml")).unwrap();
+    let manifest: String = manifest.lines().filter(|l| !l.starts_with("firmware")).flat_map(|l| [l, "\n"]).collect();
+    std::fs::write(dir.0.join("nihilo.toml"), manifest).unwrap();
+    let device = |amps: &str| {
+        format!(
+            "use connector/header\nuse passive\nuse world/bench-supply\nuse world/bench-load\n\ndevice Thing {{\n    brief \"Passes current on\"\n    net VIN 5V\n    \
+             net GND ground\n    plug: Header4\n    plug.P1 -- VIN\n    plug.P2 -- GND\n    VIN -- r: Res(10k) -- GND\n    \
+             out: Header4\n    out.P1 -- VIN\n    out.P2 -- GND\n    harness {{\n        power: BenchSupply\n        power.P -- plug.P1\n        \
+             power.N -- GND\n        heater: BenchLoad\n        heater.P -- out.P1\n        heater.N -- out.P2\n    }}\n    \
+             board {{ size 30mm x 20mm }}\n}}\n\nscenario warms for 100ms {{\n    set heater.amps {amps}\n    expect volts VIN 4.5V..5.5V\n}}\n"
+        )
+    };
+    let said = |amps: &str| {
+        std::fs::write(dir.0.join("hw/main.nhl"), device(amps)).unwrap();
+        nihilo(&dir.0, &["sim"])
+    };
+    let much = said("5A");
+    assert!(codes(&much).contains(&"P012"), "{much:#}");
+    assert!(!codes(&said("1A")).contains(&"P012"));
+}
+
 /// `nihilo check --json > answer.json` on a full disk.
 #[cfg(target_os = "linux")]
 /// Who thinks in Chinese names things in Chinese, in the hardware and in the firmware.
@@ -1227,8 +1253,8 @@ fn a_board_that_cannot_be_made_is_attacked_a_little() {
     assert_ne!(dear, text);
     std::fs::write(&main, &dear).unwrap();
     let said = nihilo(&dir.0, &["fab"]);
-    // Too dear, and what no spark went into.
-    assert_eq!(codes(&said), ["F030", "R009"], "{said:#}");
+    // Too dear, what no spark went into, and that nobody knows what the resistors of the socket make of one.
+    assert_eq!(codes(&said), ["F030", "R009", "R017"], "{said:#}");
     let first = &said["result"]["attacked_first"];
     assert!(first["attacks"].as_u64().unwrap() >= 3 && first["harmful"] == 0, "{said:#}");
     // Nobody may take a few attacks for all of them.

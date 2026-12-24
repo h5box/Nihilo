@@ -70,7 +70,7 @@ seven of them: six for the proof of the stop (`plan/stop/`), one for a level shi
 | a capacitor of a charge pump, or of the driver of an upper transistor, goes to ground instead of to its other pin | `need decoupling CP to CN 100nF` has been a word of the language since the fifth train, and **not one of 396 packages says it**; the model makes the upper supply without looking at the capacitor | packages with such pins: `parts-motion` (drv8301, drv8323, drv8701, half-bridge, h-bridge, stepper, three-phase, tmc2240, tmc5160, trinamic), `parts-power` (every converter with BST, BOOT or VBST, tps60403, the bq769x0); a test in `crates/nihilo/tests/packages.rs` that a part with such pins says it: `parts-base` |
 | a clamp whose stand-off voltage lies below the full supply | the package has the 14 V only in a sentence, as a number the highest breakdown alone | `working 14V` as a rating of every clamp, and a rule in `check` that compares it with the highest voltage of the net: `parts-base` |
 | two sources feed one net, one of them through a diode | C016 does not count it | `parts-base` |
-| a motor of 16 A on a connector for 3 A | nobody judges the current of a contact in `sim`; P012 of `fab` is still to be tried | `power-physics` |
+| a motor of 16 A on a connector for 3 A | nobody judged the current of a contact in `sim`; it says P012 now, as `fab` does | done, `power-physics` |
 | a pair of RS-485 that nothing holds at rest | the model says so in a remark, but a remark is no finding | J036 of `parts-base` is on its branch |
 
 And of the 35 that are rejected ten do not learn why. A device that does the wrong thing has a part that knows it, and that part has to say it in one line

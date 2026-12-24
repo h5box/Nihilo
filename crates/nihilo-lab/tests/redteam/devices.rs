@@ -25,6 +25,13 @@ part Contact {
     stimulus closed 0 0..1 \"whether it is closed\"
     model { switch s A B ron 1ohm roff 10M closed closed }
 }
+part Coil {
+    class harness
+    brief \"A magnet of 22 ohms and 10 mH\"
+    pin 1 A passive
+    pin 2 B passive
+    model { inductor l A m henries 10mH; resistor r m B ohms 22ohm }
+}
 ";
 
 /// `hardware` with every `from` replaced, and the firmware with macros set.

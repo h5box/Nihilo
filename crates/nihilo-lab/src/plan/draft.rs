@@ -48,6 +48,7 @@ pub struct Wires {
     /// A supply may give this much, in amperes.
     pub limit: f64,
     pub serial: Option<SerialPort>,
+    pub usb: Option<UsbPort>,
     /// Chips that get firmware, and through which contacts.
     pub program: Vec<(PartId, ToolLines)>,
     /// Nets that get a contact before others where there is no room for all, the most
@@ -150,7 +151,7 @@ fn powered(
         }
         _ => false,
     };
-    let mut player = Player::new(d, b, all, wires.serial.is_some(), notes);
+    let mut player = Player::new(d, b, all, wires.serial.is_some() || wires.usb.is_some(), notes);
     player.start()?;
     player.look()?;
     player.all.extend(fitted(d));

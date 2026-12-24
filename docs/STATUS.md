@@ -253,6 +253,11 @@ point. Closed chains and a base that moves cannot be said.
   lack the heat of the ripple, and nothing shows its peaks. A converter and a servo
   drive agree with switches in ngspice within 2 % in current and 5 % in heat; without a load the
   heat of the converter, 36 mW, comes out a tenth too high.
+- A dead short is where `sim` and `sim --exact` differ most. When 0.1 ohm falls across the supply of `examples/arm-driver`
+  until its protection lets go, the peak is 78 A without `--exact` and 72 A with it, and the energy that the parts take is told
+  up to four times too large. In the other 17 scenarios of that board, and in all of `room-climate`, `sentinel` and
+  `wifi-lamp`, every promise is kept or broken alike; mean currents and powers above a milliampere and a milliwatt agree
+  within 2 %, short peaks within 8 %.
 - A converter whose diode is on the board leaves out pulses when little is asked for. Only `--exact` has the pauses: the
   average goes on evenly, without the ripple of 5 V and 12 V that comes from them, and what it draws is that of the
   pulses there would be. For the LMR16030 from 5 to 100 mA at 5 V that is within 11 % of `--exact`.
@@ -801,6 +806,11 @@ bridge between neighbours. It does not count parts of a wrong value, damaged one
 joint that still conducts. About a third of the faults it counts are not found within the time
 that a board gets, and the report names them: of the `sentinel` even one without its button passes.
 Press every button of a finished device once.
+
+The serial port that a board has over USB has been tried with simulated boards and computers only. The
+script looks 15 s for it, and good boards have to pass with one that opens 0.2 s to 3 s after the power
+comes on: estimates, no computer has been timed. A device with a terminal and such a port is tested
+through the terminal alone.
 
 What a sensor says is held against what somebody measures beside the jig. How far the two may
 be apart, 2 C and 8 % of humidity for the SHT40, is an assumption about cheap instruments and the

@@ -1687,7 +1687,7 @@ insulation that protects people: other standards ask for ten times as much there
 
 ### P012 - A contact carries more than it is made for
 
-What the runs send through a pin of a connector, against its `max`. An error if it is more over a
+What the runs send through a pin of a connector, against its `max`; `sim` says it as well as `fab`. An error if it is more over a
 whole scenario, or in one second more than the `peak-amps` of the part; a warning if a second had
 more than `max`, for nobody can tell whether it lasts. A contact that gets hot loses its spring, gets
 worse contact and hotter still. Take a larger connector, or share the current among several contacts.
@@ -1961,10 +1961,18 @@ scenario are repeated behind it to get the device back. Where on and off are two
 texts, let the scenario use both. Write one about what the device does all the time: what it says, shows, switches.
 Until then the attacks tell what is damaged and nothing else, and none counts as survived.
 
-`redteam` and `fab` say which scenario they judge by: the one that promises most, of those the
-shortest. A promise that a dead device keeps as well (`volts q.G ..1V`, `current d1 ..1uA`) counts
-for nothing there. A scenario that would come first with these promises is named together with
-them.
+`redteam` and `fab` say which scenario they judge by. The word `judge` in a scenario makes it that
+one. Without it, it is the one that is about most things, of those the shortest: a net, a terminal, a display, a
+part whose current is promised counts once, however many promises there are about it, and so do each terminal that is
+written to and each button that is pressed. Twenty answers to twenty texts on one terminal are therefore one thing.
+A promise that a dead device keeps as well (`volts q.G ..1V`, `current d1 ..1uA`) counts for nothing there. A
+scenario that would come first with these promises is named together with them.
+
+A part that takes a quarter of a watt or more in some scenario, and there four times what it ever takes in the
+one that judges, such as a heater that nobody switches on in it, is looked at too: the attacks that speak for their kind
+are made once more while it is at work (`power-loss power at rest until VIN is at 1.25V while heat takes 12W`),
+and the scenario that switches it on tells whether the device is well again. Scenarios with several devices in a
+row are left out of that.
 
 ### R009 - Contacts that were not struck
 
@@ -2039,6 +2047,23 @@ An instrument of the harness, such as `BenchLoad`, can do more than anybody want
 100 A, short its output. The attacks turn a stimulus that its package calls `instrument` only as far as
 the scenarios of the source do, and one that no scenario sets not at all. It is named here. If the
 device has to live with it, a short circuit of its output for instance, say so in a scenario.
+
+### R016 - The device works, but a little beside a promise
+
+The attack is over, and more than 10 seconds later every promise of the scenario is kept but for voltages,
+currents or frequencies that lie outside their limits and at most 5 % from what they were before the attack.
+Without its supply for 2 seconds it is the same. The message has both values. Such a device is not stuck: either
+the limits are narrower than the device needs, and `expect` should give them the room, or the attack has left
+something behind that should not stay. It counts as a failure until the source says which. A promise missed by
+more, or a text that does not come, is `R004`.
+
+### R017 - More volts across a resistor than anybody has tested
+
+A spark is over in some hundred nanoseconds, and while it lasts a resistor behind a contact has thousands of volts across
+it. Its datasheet gives a limit for good and, by IEC 60115-1, one of two and a half times that for some seconds; most say
+nothing of nanoseconds. In truth the spark may jump over the chip, and its value change. Neither harm nor
+safety is claimed, so this is a note and the verdict of the attack is that of the other parts. A clamp right at the contact, in
+front of the resistor, is the usual way out.
 
 ## Records of real devices
 
@@ -2186,6 +2211,10 @@ is no firmware, or no scenario says what a terminal receives, or no contact reac
 wire on which the board sends. The test then knows the board by its voltages, its current
 and what a person sees. Connect a `Terminal` in `harness` and `expect` a line of text from
 it; test points on both wires come by themselves.
+
+A board whose only port is the one its chip has over USB is heard through its socket: the scenarios
+`expect` lines from the `Computer` in `harness`, and a cable leads from the computer beside the jig into
+the board. The warning then says that no contact of a connector leads to the two wires of that computer.
 
 As a note: a contact reaches that wire but not the one on which the board listens. The jig
 hears the firmware and cannot talk to it, so nothing that needs an answer is tested.

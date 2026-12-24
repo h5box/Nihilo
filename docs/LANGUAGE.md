@@ -666,6 +666,9 @@ scenario relay for 3s {
 }
 ```
 
+The word `judge` in a scenario makes it the one by which `redteam` tells whether an attack did harm (`nihilo explain R008`
+says which one it is without that). Take one in which the device does what can become dangerous.
+
 A stimulus called `temperature` follows the ambient until it is set.
 
 ## When a part breaks

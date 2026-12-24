@@ -509,6 +509,7 @@ impl Whole {
             ambient_c: sc.ambient_c,
             nodes: 1,
             chain: None,
+            judge: false,
             steps,
             expects: expects.collect::<Result<_, _>>()?,
             origin: sc.origin.clone(),
