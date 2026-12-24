@@ -3,8 +3,9 @@
  * Clock: 80 MHz from the PLL, which follows the 40 MHz crystal of the module. The core could run
  * at 160 MHz, but the maker's software raises its voltage for that, by values from the eFuses.
  *
- * The program is executed out of the serial flash through a cache of 16 KiB. The first time a
- * piece of it is needed it takes some microseconds.
+ * The program is executed out of the serial flash through a cache of 16 KiB. For every 32 bytes that it does not
+ * hold the core waits 14 us. The drivers and their interrupts run in RAM; a function of the program does if
+ * HAL_IN_RAM stands before it. What it calls, and constants that it reads, may still be in flash.
  *
  * Starting: the program in the ROM needs some milliseconds before main() runs, and tells
  * something about itself on IO21 (U0TXD) and on the USB port. IO9 has to be high then, otherwise
@@ -63,6 +64,8 @@
 #define HAL_MCU_H
 
 #include <stdint.h>
+
+#define HAL_IN_RAM __attribute__((section(".ramcode"), noinline))
 
 #define HAL_UART_BUFFER 256
 

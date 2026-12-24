@@ -124,6 +124,7 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->rtc[RTC_WDTWPROTECT] = 0;
     digital_reset(p, c);
     watchdog_feed(c, &c->rwdt);
+    memset(&c->cache, 0, sizeof c->cache);
     c->boot = ROM_BEGINS;
     if (!c->enabled)
         for (int i = 0; i < WAITS; i++)

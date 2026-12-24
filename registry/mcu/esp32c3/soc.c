@@ -33,6 +33,23 @@ static void unit_values(chip *c, int n);
 static void watchdogs_silence(chip *c);
 
 /* Later parts use the names of register bits that earlier ones define. */
+/*SHIM*/ static void nh_flash_load(nh_part *p, uint32_t a, void *to, uint32_t n) {
+    memcpy(to, nh_firmware_of(p)->flash + (a - FLASH_CODE), n);
+}
+static void nh_flash_store(nh_part *p, uint32_t a, const void *to, uint32_t n) {
+    (void)p;
+    (void)a;
+    (void)to;
+    (void)n;
+}
+static void nh_flash_waits(nh_part *p, nh_time t) {
+    (void)p;
+    (void)t;
+}
+static bool nh_flash_waited(nh_part *p) {
+    (void)p;
+    return false;
+} /*SHIM*/
 /* clang-format off */
 #include "soc/core.c"
 #include "soc/usb.c"

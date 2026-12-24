@@ -21,7 +21,6 @@ enum {
 #define RMT_WRAP BIT(4)
 #define RMT_IDLE_HIGH BIT(5)
 #define RMT_IDLE_EN BIT(6)
-#define RMT_TX_STOP BIT(7)
 #define RMT_CARRIER_EN BIT(21)
 #define RMT_UPDATE BIT(24)
 #define RMT_ONCE (RMT_TX_START | RMT_RD_RST | BIT(2) | RMT_UPDATE) /* read as 0 */
@@ -32,7 +31,7 @@ enum {
 #define RMT_ACTIVE BIT(26)
 
 static const reg rmt_regs[] = {
-    {RMT_CONF0, 1, PLAIN, 0x710200, 0x177fff7, "RMT_CH0CONF0_REG"},
+    {RMT_CONF0, 1, PLAIN, 0x710200, 0x177ff77, "RMT_CH0CONF0_REG"},
     {RMT_RAW, 1, PLAIN, 0, 0, "RMT_INT_RAW_REG"},
     {RMT_CLR, 1, ACTS, 0, 0x3fff, "RMT_INT_CLR_REG"},
     {RMT_SYS, 1, PLAIN, 0x5000010, 0x87fffffb, "RMT_SYS_CONF_REG"},
@@ -101,7 +100,7 @@ static void rmt_start(nh_part *p, chip *c) {
         refuse(p, "the RAM of the RMT through its FIFO (RMT_APB_FIFO_MASK = 0)");
     if (t->conf & RMT_CARRIER_EN || !(t->conf & RMT_IDLE_EN))
         refuse(p, "the RMT with a carrier, or without a level for its rest");
-    if ((t->conf ^ t->r[RMT_CONF0]) & ~RMT_TX_STOP)
+    if (t->conf != t->r[RMT_CONF0])
         nh_fault(p, "the RMT starts with settings that wait for RMT_CONF_UPDATE_CH0 (TRM 33.3.6)");
     if (!blocks || blocks > 4 || t->sending || t->at) {
         nh_fault(p, "the RMT starts %s",
@@ -123,9 +122,8 @@ static void rmt_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
     } else if (at == RMT_CONF0) {
         t->r[at] = value & ~RMT_ONCE;
         if (value & RMT_UPDATE) {
-            t->conf = t->r[at] & ~RMT_TX_STOP;
-            t->r[at] = t->conf;
-            if (value & RMT_TX_STOP || !t->sending)
+            t->conf = t->r[at];
+            if (!t->sending)
                 rmt_idle(p, c);
         }
         if (value & RMT_RD_RST && !t->sending)

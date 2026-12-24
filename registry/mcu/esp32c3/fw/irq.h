@@ -1,9 +1,13 @@
-/* irq.h - which interrupt of the core belongs to which driver. */
+/* irq.h - what the drivers share: which interrupt of the core belongs to which, and where they lie. */
 #ifndef IRQ_H
 #define IRQ_H
 
 #include "esp32c3.h"
 #include "hal_mcu.h"
+
+/* The drivers run in RAM: how long they take does not depend then on what the cache of the flash holds, where
+ * every 32 bytes that are missing cost 14 us. */
+#pragma clang section text = ".ramcode" rodata = ".ramdata"
 
 enum { IRQ_ALARM = 1, IRQ_UART0, IRQ_UART1, IRQ_GPIO, IRQ_USB, IRQ_TICK, IRQ_CAN, IRQ_COUNT };
 

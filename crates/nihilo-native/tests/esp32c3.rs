@@ -22,7 +22,7 @@ fn flash_of(image: &[u8]) -> Vec<u8> {
 }
 
 /// What the serial port says to somebody who answers `type` with TYPED, until `enough` or for a minute. The
-/// file `flash` keeps what the program writes; at the end the emulator is killed, as by a loss of the supply.
+/// file `flash` keeps what the program writes; at the end the emulator is stopped wherever it is, as by a loss of the supply.
 fn emulated(flash: &Path, enough: impl Fn(&str) -> bool) -> String {
     let mut command = Command::new(EMULATOR);
     // 8 ns for an instruction. While the core sleeps time leaps, so nothing depends on the host.
@@ -51,7 +51,8 @@ fn emulated(flash: &Path, enough: impl Fn(&str) -> bool) -> String {
             break;
         }
     }
-    let _ = child.kill();
+    // Not child.kill(): it would lose what the flash has done but the emulator not yet written to the file.
+    assert!(Command::new("kill").arg(child.id().to_string()).status().unwrap().success());
     let _ = child.wait();
     reader.join().unwrap();
     said.extend(bytes.try_iter().flatten()); // what it said before it was killed
@@ -102,7 +103,7 @@ fn starts_as_in_the_emulator() {
 #[test]
 fn exchanges_words_over_spi() {
     let (said, log, _) = simulated("spi", include_str!("esp32c3/spi.nhl"), include_str!("esp32c3/spi.c"));
-    for what in ["range", "mode 0", "length", "mode 1", "gap", "mode 2", "mode 3", "pieces"] {
+    for what in ["cache", "range", "mode 0", "length", "mode 1", "gap", "mode 2", "mode 3", "pieces"] {
         assert!(said.contains(&format!("{what} right\r\n")), "{said}\n{log:#?}");
     }
     assert!(log.iter().any(|l| l.contains("word 1234 ")), "{log:#?}");

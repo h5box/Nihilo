@@ -238,6 +238,7 @@ typedef struct chip {
     nh_cpu cpu; /* has to be first */
     uint8_t ram[RAM_BYTES];
     uint8_t fast[FAST_BYTES];
+    NH_CACHE(16384 / 32) cache;
 
     nh_time now; /* moment of the callback under way */
     nh_time due[WAITS];
@@ -305,10 +306,10 @@ typedef struct chip {
     rmt rmt;
     uint32_t spi1[SPI1_WORDS];
     struct {
-        nh_time until;             /* the end of the command on the wire, 0 if there is none */
-        bool enabled;              /* write enable latch */
-        uint32_t at, bytes;        /* of the operation under way, 0 bytes: none */
-        bool erases;               /* it does not program */
+        nh_time until;              /* the end of the command on the wire, 0 if there is none */
+        bool enabled;               /* write enable latch */
+        uint32_t at, bytes;         /* of the operation under way, 0 bytes: none */
+        bool erases;                /* it does not program */
         uint8_t data[FLASH_BUFFER]; /* to be programmed */
     } flash;
     uint32_t adc[ADC_WORDS], analog[ANALOG_WORDS], efuse[EFUSE_WORDS];
@@ -331,6 +332,7 @@ static void ask_reset(chip *c, uint32_t cause);
 static void chip_reset(nh_part *p, chip *c, uint32_t cause);
 static void supply_current(nh_part *p, const chip *c);
 static nh_time apb_period(const chip *c);
+static bool from_pll(const chip *c);
 static uint32_t rubbish(uint32_t n);
 
 /* time.c, uart.c, ledc.c: the clock of the bus has changed */

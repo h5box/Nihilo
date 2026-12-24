@@ -1,7 +1,7 @@
 /* store.c - see hal_store.h.
  *
- * The program runs out of the flash that is written here, so what talks to it runs in RAM and lets no
- * interrupt come: until an erase or a program operation is over the flash answers nobody else. SPI1 is the
+ * The program runs out of the flash that is written here, so what talks to it runs in RAM like all drivers, and
+ * lets no interrupt come: until an erase or a program operation is over the flash answers nobody else. SPI1 is the
  * controller for this, beside the one of the cache. The manual leaves it out; its registers are as in
  * Espressif's soc/spi_mem_reg.h. The commands are those that every serial NOR flash knows.
  *
@@ -36,7 +36,7 @@ __attribute__((always_inline)) static inline void transact(uint32_t phases, uint
     }
 }
 
-__attribute__((section(".ramcode"), noinline)) static void flash_does(uint32_t command, uint32_t at) {
+__attribute__((noinline)) static void flash_does(uint32_t command, uint32_t at) {
     uint32_t before = hal_irq_off(), phases = command == READ ? USR_MISO : command == PROGRAM ? USR_MOSI : 0;
     if (command != READ)
         transact(0, WRITE_ENABLE, 1);

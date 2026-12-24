@@ -34,7 +34,8 @@ static const reg flash_regs[] = {
     {MEM_ADDR, 1, PLAIN, 0, ~0u, "SPI_MEM_ADDR_REG"},
     {MEM_CTRL, 1, PLAIN, 0x2ca000, 0x2ca000, "SPI_MEM_CTRL_REG"},
     {MEM_CLOCK, 1, PLAIN, 0x30103, 0xffffff, "SPI_MEM_CLOCK_REG"},
-    {MEM_USER, 1, PLAIN, MEM_USR_COMMAND, MEM_USR_COMMAND | MEM_USR_ADDR | MEM_USR_MISO | MEM_USR_MOSI, "SPI_MEM_USER_REG"},
+    {MEM_USER, 1, PLAIN, MEM_USR_COMMAND, MEM_USR_COMMAND | MEM_USR_ADDR | MEM_USR_MISO | MEM_USR_MOSI,
+     "SPI_MEM_USER_REG"},
     {MEM_USER1, 1, PLAIN, 0x5c000007, 63u << 26 | 63, "SPI_MEM_USER1_REG"},
     {MEM_USER2, 1, PLAIN, 0x70000000, 15u << 28 | 0xffff, "SPI_MEM_USER2_REG"},
     {MEM_MOSI, 1, PLAIN, 0, 0x3ff, "SPI_MEM_MOSI_DLEN_REG"},
@@ -70,7 +71,9 @@ static void flash_changes(nh_part *p, chip *c, bool done) {
 static void flash_due(nh_part *p, chip *c) {
     /* Whoever wants something of the flash in between gets nonsense. */
     if (nh_flash_waited(p))
-        nh_fault(p, "the core reads the flash while that erases or programs; such code has to run in RAM, without interrupts");
+        nh_fault(
+            p,
+            "the core reads the flash while that erases or programs; such code has to run in RAM, without interrupts");
     flash_changes(p, c, true);
     c->flash.bytes = 0;
 }
@@ -97,8 +100,8 @@ static void flash_command(nh_part *p, chip *c, uint32_t command, bool address, u
         nh_fault(p, "the flash gets the command 0x%02x while it is busy", (unsigned)command);
     } else if (address != wants_address || (said != 0) != (command == 0x02) ||
                (got != 0) != (command == 0x03 || command == 0x05)) {
-        nh_fault(p, "the command 0x%02x for the flash with %s, %u bytes there and %u back is not modelled", (unsigned)command,
-                 address ? "an address" : "no address", (unsigned)said, (unsigned)got);
+        nh_fault(p, "the command 0x%02x for the flash with %s, %u bytes there and %u back is not modelled",
+                 (unsigned)command, address ? "an address" : "no address", (unsigned)said, (unsigned)got);
     } else if (command == 0x06 || command == 0x04) {
         c->flash.enabled = command == 0x06;
     } else if (command == 0x05) {
@@ -125,14 +128,14 @@ static void flash_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
     uint32_t said = user & MEM_USR_MOSI ? r[MEM_MOSI] + 1 : 0, got = user & MEM_USR_MISO ? r[MEM_MISO] + 1 : 0;
     uint32_t clock = r[MEM_CLOCK], n = clock >> 16;
     bool address = user & MEM_USR_ADDR;
-    if (!(user & MEM_USR_COMMAND) || r[MEM_USER2] >> 28 != 7 || (address && r[MEM_USER1] >> 26 != 23) || (said && got) ||
-        said % 8 || got % 8 || said + got > 8 * FLASH_BUFFER) {
+    if (!(user & MEM_USR_COMMAND) || r[MEM_USER2] >> 28 != 7 || (address && r[MEM_USER1] >> 26 != 23) ||
+        (said && got) || said % 8 || got % 8 || said + got > 8 * FLASH_BUFFER) {
         refuse(p, "SPI1 with anything but a command of 8 bits, an address of 24 and whole bytes one way");
         return;
     }
     if (!n || (clock & 0xff) != n || (clock >> 8 & 0xff) != (n + 1) / 2 - 1) {
-        nh_fault(p, "SPI_MEM_CLOCK_REG: of a period of %u the lower half has to be %u and the upper one %u", (unsigned)n + 1,
-                 (unsigned)n, (unsigned)(n + 1) / 2 - 1);
+        nh_fault(p, "SPI_MEM_CLOCK_REG: of a period of %u the lower half has to be %u and the upper one %u",
+                 (unsigned)n + 1, (unsigned)n, (unsigned)(n + 1) / 2 - 1);
         return;
     }
     /* The bits of the command go away when the last clock is over. */

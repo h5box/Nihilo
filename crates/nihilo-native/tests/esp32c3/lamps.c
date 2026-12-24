@@ -9,17 +9,18 @@ static void tell(const char *what, bool right) {
     hal_uart_puts(BOARD_SERIAL, right ? " right\r\n" : " wrong\r\n");
 }
 
-static void busy(void *context) {
+/* What measures the driver, or runs while it is in a hurry, does not wait for the flash. */
+HAL_IN_RAM static void busy(void *context) {
     hal_delay_us(*(uint32_t *)context);
 }
 
 static uint8_t bytes[100];
-static uint8_t count(void *state) {
+HAL_IN_RAM static uint8_t count(void *state) {
     return (uint8_t)(*(uint32_t *)state)++;
 }
 
 /* The time of a train on the lamps' wire, which is right to 5 us */
-static bool lasts(size_t n, uint32_t period) {
+HAL_IN_RAM static bool lasts(size_t n, uint32_t period) {
     uint32_t from = hal_micros(), whole = (uint32_t)n * 8 * period / 1000;
     int e = hal_pulses(BOARD_STRIP, bytes, n, 350, 650, period);
     uint32_t took = hal_micros() - from;

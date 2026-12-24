@@ -16,8 +16,8 @@ static void judge(const char *what, bool right) {
 }
 
 static void number(char letter, uint32_t value) {
-    char text[] = {letter, (char)('0' + value / 100 % 10), (char)('0' + value / 10 % 10), (char)('0' + value % 10),
-                   '\r',   '\n',                           0};
+    char text[] = {
+        letter, (char)('0' + value / 100 % 10), (char)('0' + value / 10 % 10), (char)('0' + value % 10), '\r', '\n', 0};
     say(text);
 }
 
@@ -68,7 +68,7 @@ int main(void) {
         judge("time", hal_millis() - ticks < HAL_STORE_MS);
     } else if (hal_store_read(block, BLOCK) != 0) {
         calls();
-        hal_delay_us(1000); /* until the line is sent */
+        hal_delay_us(1000);   /* until the line is sent */
         OPTIONS0 |= 1u << 31; /* SW_SYS_RST */
         for (;;) {
         }

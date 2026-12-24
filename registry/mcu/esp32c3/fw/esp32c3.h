@@ -304,7 +304,6 @@ enum {
 #define MEM_RD_RST BIT(1)
 #define MEM_TX_WRAP_EN BIT(4)
 #define IDLE_OUT_EN BIT(6)
-#define TX_STOP BIT(7)
 #define CONF_UPDATE BIT(24)
 #define RMT_INT_RAW REG(0x60016038)
 #define CH0_TX_END BIT(0)

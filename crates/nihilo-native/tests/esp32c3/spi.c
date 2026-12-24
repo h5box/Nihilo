@@ -17,7 +17,13 @@ static bool echoed(const uint8_t *out, const uint8_t *in, size_t n, size_t size)
     return true;
 }
 
-int main(void) {
+/* Eight lines of the cache, and one more with the way back */
+__attribute__((naked, aligned(32), noinline)) static void lines(void) {
+    __asm__(".option push\n .option norvc\n .rept 64\n nop\n .endr\n .option pop\n ret");
+}
+
+/* In RAM, for it measures how long the driver takes. */
+HAL_IN_RAM int main(void) {
     static const hal_pin selects[] = {BOARD_CSA, BOARD_CSB, BOARD_CSC, BOARD_CSD};
     static const hal_spi b = {BOARD_BUS.sck, BOARD_BUS.mosi, BOARD_ANSWERB};
     static const hal_spi c = {BOARD_BUS.sck, BOARD_BUS.mosi, BOARD_ANSWERC};
@@ -30,6 +36,15 @@ int main(void) {
     }
     for (size_t i = 0; i < sizeof out; i++)
         out[i] = (uint8_t)(i * 37 + 1);
+
+    /* 32 bytes with a command of 8 bits and an address of 24, a bit at a time, at 80 MHz / 4: the way in which
+     * the ROM leaves it */
+    uint32_t start = hal_cycles();
+    lines();
+    uint32_t middle = hal_cycles();
+    lines();
+    uint32_t cold = middle - start, warm = hal_cycles() - middle;
+    tell("cache", warm < 200 && cold - warm == 9 * (8 + 24 + 256) * 4);
 
     tell("range", hal_spi_init(BOARD_BUS, 78125, 0) == HAL_ERANGE && hal_spi_init(BOARD_BUS, 1000000, 4) == HAL_ERANGE);
 

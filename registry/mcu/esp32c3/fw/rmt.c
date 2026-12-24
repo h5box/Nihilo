@@ -22,6 +22,7 @@ static uint32_t pulse(uint32_t high, uint32_t period) {
 
 static int send(uint8_t (*next)(void *state), void *state, size_t n, const uint32_t codes[2], uint32_t period) {
     size_t written = 0;
+    int e = HAL_OK;
     for (; written < RING / 8 && written < n; written++) {
         uint8_t byte = next(state);
         for (int bit = 0; bit < 8; bit++)
@@ -44,15 +45,18 @@ static int send(uint8_t (*next)(void *state), void *state, size_t n, const uint3
         for (int bit = 0; bit < 8 && !last; bit++)
             RMT_RAM(at + (uint32_t)bit) = codes[byte >> (7 - bit) & 1];
         if ((int32_t)(due - cycles_now()) < (int32_t)(SPARE * period))
-            return HAL_ELATE;
-        if (last)
+            e = HAL_ELATE;
+        if (e || last)
             break;
         due += 8 * period;
         written++;
     }
+    /* An end wherever it reads next: TX_STOP would cut a pulse, and half a pulse is something else to a lamp. */
+    for (uint32_t i = 0; e && i < RING; i++)
+        RMT_RAM(i) = 0;
     while (!(RMT_INT_RAW & CH0_TX_END)) {
     }
-    return HAL_OK;
+    return e;
 }
 
 int hal_pulses_from(hal_pwm out, uint8_t (*next)(void *state), void *state, size_t n, uint32_t zero_ns, uint32_t one_ns,
@@ -80,8 +84,6 @@ int hal_pulses_from(hal_pwm out, uint8_t (*next)(void *state), void *state, size
     RMT_CH0CONF0 = MEM_TX_WRAP_EN | IDLE_OUT_EN | divider << 8 | 4u << 16 | MEM_RD_RST | CONF_UPDATE;
     hal_pin_output(out.pin, SIGNAL_RMT);
     int e = send(next, state, n, codes, period * divider);
-    if (e)
-        RMT_CH0CONF0 |= TX_STOP | CONF_UPDATE;
     hal_pin_output(out.pin, SIGNAL_LEDC + out.channel);
     return e;
 }

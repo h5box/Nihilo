@@ -145,15 +145,23 @@ static uint32_t cycles(const chip *c) {
 }
 
 /* A new length of the cycles. */
+/* How long the core waits for 32 bytes that the cache does not hold. The ROM leaves the cache reading the flash as
+ * slowly as after a reset, which was seen in Espressif's emulator: with the command 0x03, an address of 24 bits
+ * and one bit at a time, at a quarter of the clock of the PLL, and before that is on, of the crystal. */
+static uint32_t line_cycles(const chip *c) {
+    nh_time clock = 4 * (from_pll(c) ? 12500 : XTAL_PS);
+    return (uint32_t)((8 + 24 + 8 * 32) * clock / c->period);
+}
+
 static void set_clock(nh_part *p, chip *c, nh_time period) {
     if (period == c->period)
         return;
     c->mpccr = c->period ? cycles(c) : 0;
     c->counted_at = c->now;
     c->period = period;
-    /* No wait states: from the SRAM there are none (TRM 3.3.2), and none from the cache. What it
-     * costs to fill that is not counted. */
+    /* No wait states: from the SRAM there are none (TRM 3.3.2), and none from the cache. */
     nh_core_clock(p, period * 1000, 0);
+    nh_core_cache(p, &c->cache, sizeof c->cache, line_cycles(c));
     supply_current(p, c);
 }
 
