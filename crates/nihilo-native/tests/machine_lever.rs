@@ -2,10 +2,11 @@
 
 mod machines;
 
-use machines::{Made, cut, made};
+use machines::{Made, cut, made, written};
 use nihilo_ir::machine::{MachineAction, MachineExpect, MachineExpectation, Motion as Quantity};
 use nihilo_ir::{Fidelity, Range};
-use nihilo_native::Played;
+use nihilo_lang::Project;
+use nihilo_native::{Played, RunOptions, Session, SessionOptions};
 use std::path::Path;
 use std::sync::LazyLock;
 
@@ -127,4 +128,49 @@ fn a_machine_in_a_snapshot() {
     let mut other = LEVER.stand.start(Fidelity::Fast).unwrap();
     other.restore(&there).unwrap();
     assert!(straight.passed && straight == ends(&mut other));
+}
+
+/// A device on its own does the same as in a machine that has nothing else: to the last bit of every
+/// voltage, current and letter, in both ways of running it.
+#[test]
+fn a_device_without_neighbours() {
+    let lever = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever");
+    let of = |path: &str| std::fs::read_to_string(lever.join(path)).unwrap();
+    let source = "use tip\nmachine Only { tip: Tip }\nscenario touched for 500ms {\nat 100ms press tip/touch for 100ms\n\
+                  expect tip/term \"tip 0 touched\\n\" by 300ms\n}\n";
+    let (toml, board, code) = (of("tip/nihilo.toml"), of("tip/hw/main.nhl"), of("tip/fw/main.c"));
+    let root = written(
+        "alone",
+        &[
+            ("nihilo.toml", "[machine]\nname = \"only\"\n"),
+            ("hw/main.nhl", source),
+            ("tip/nihilo.toml", toml.as_str()),
+            ("tip/hw/main.nhl", board.as_str()),
+            ("tip/fw/main.c", code.as_str()),
+        ],
+    );
+    let only = made(&root);
+    let project = Project::load(&root.join("tip")).unwrap();
+    let design = nihilo_lang::compile(&project).design.unwrap();
+    let image = nihilo_native::build(&project, &design).unwrap();
+    let sc = design.scenarios.iter().find(|s| s.name == "touched").unwrap();
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let options = SessionOptions { fidelity, nodes: 1, chain: None };
+        let mut alone = Session::start(&image, &design, &options).unwrap();
+        let alone = nihilo_native::run_scenario(&mut alone, &design, sc, &RunOptions::default()).unwrap();
+        let within = only.play(&only.with("touched", &[]), fidelity, &[]).report;
+        assert!(alone.passed && within.passed);
+        assert_eq!(alone.checks.iter().map(|c| c.at).collect::<Vec<_>>(), within.checks.iter().map(|c| c.at).collect::<Vec<_>>());
+        let (a, w) = (&alone.nodes[0], &within.nodes[0]);
+        assert_eq!((&a.consoles["term"], &a.lines["term"]), (&w.consoles["tip/term"], &w.lines["tip/term"]));
+        assert_eq!(a.supply, w.supply);
+        assert_eq!(a.firmware.len(), 1);
+        let whole = &only.stand.whole.design;
+        for (mine, net) in design.nets.iter().enumerate() {
+            // All grounds of a machine are one.
+            let there = if mine == design.ground { Some(whole.ground) } else { whole.net_by_name(&format!("tip/{}", net.name)) };
+            let there = there.unwrap_or_else(|| panic!("{} is gone", net.name));
+            assert_eq!(a.nets[mine], w.nets[there], "{}", net.name);
+        }
+    }
 }
