@@ -327,3 +327,52 @@ scenario another-clock for 300ms {
     // -57 steps of 17.5 thousandths of a degree a second.
     expect rdsv "g -10 -10 -10 a 12 12 1012 " by 100ms
 }
+
+// The runtime carries the bytes, as it does for the SPI of a controller; in mode 3 and, for two, in mode 0.
+scenario whole-bytes for 300ms {
+    set supply.volts 3.3V
+    set r088.mode 1
+    set r088.words 1
+    set bmi088.noise 0
+    set bmi088.accel_bias 1
+    set bmi088.gyro_bias -1
+    expect r088 "A1e G0f " by 60ms
+    expect r088 "a 20 20 1020 g -10 -10 -10 " from 100ms
+
+    set r426.chip 1
+    set r426.words 1
+    set r426.mode 1
+    set icm.noise 0
+    set icm.accel_bias 1
+    set icm.gyro_bias -1
+    expect r426 "I47 a 20 20 1020 g -5 -5 -5 " by 100ms
+
+    set r6d3.chip 2
+    set r6d3.words 1
+    set lsm.noise 0
+    set lsm.accel_bias 1
+    set lsm.gyro_bias -1
+    expect r6d3 "I6a g -30 -30 -30 a 40 40 1040 " by 150ms
+
+    set r658.chip 3
+    set r658.words 1
+    set r658.mode 1
+    set qmi.noise 0
+    set qmi.accel_bias 1
+    set qmi.gyro_bias -1
+    expect r658 "g -100 -100 -100 a 100 100 1100 " by 260ms
+
+    set r2dw.chip 4
+    set r2dw.words 1
+    set lis.noise 0
+    set lis.accel_bias 1
+    expect r2dw "I44 T00 a 20 20 1020 " by 100ms
+
+    set rdsv.chip 5
+    set rdsv.words 1
+    set rdsv.mode 1
+    set dsv.noise 0
+    set dsv.accel_bias 1
+    set dsv.gyro_bias -1
+    expect rdsv "g -10 -10 -10 a 12 12 1012 " by 100ms
+}

@@ -216,25 +216,17 @@ static uint8_t answer(nh_part *p, mt6835 *m) {
     return 0;
 }
 
-static void clock(nh_part *p, mt6835 *m, bool high) {
-    nh_time now = nh_now(p);
-    if (!m->selected)
-        return;
-    if (high) {
-        if (m->bits < 16)
-            m->in = (uint16_t)(m->in << 1 | nh_level(p, PIN_MOSI));
-        else
-            m->out = (uint8_t)(m->out << 1 | (m->in >> 12 == WRITE && nh_level(p, PIN_MOSI)));
-        m->bits++;
-        if (m->bits == 24 && m->in >> 12 == WRITE)
-            write_register(p, m, m->at, m->out);
-        return;
-    }
-    if (!m->edge_at && now - m->select_at < SELECT_TIME)
-        nh_fault(p, "SCK falls %.0f ns after CSN, at least 100 ns are needed", (double)(now - m->select_at) / NH_NS);
-    if (m->edge_at && now - m->edge_at < CLOCK_PERIOD * 95 / 100)
-        nh_fault(p, "SCK has a period of %.0f ns, at least 60 ns are needed", (double)(now - m->edge_at) / NH_NS);
-    m->edge_at = now;
+static void take(nh_part *p, mt6835 *m, bool bit) {
+    if (m->bits < 16)
+        m->in = (uint16_t)(m->in << 1 | bit);
+    else
+        m->out = (uint8_t)(m->out << 1 | (m->in >> 12 == WRITE && bit));
+    m->bits++;
+    if (m->bits == 24 && m->in >> 12 == WRITE)
+        write_register(p, m, m->at, m->out);
+}
+
+static bool give(nh_part *p, mt6835 *m) {
     if (m->bits == 16)
         m->out = answer(p, m);
     if (m->bits > 16 && m->bits % 8 == 0) {
@@ -246,8 +238,25 @@ static void clock(nh_part *p, mt6835 *m, bool high) {
             m->out = read_register(p, m, m->at);
         }
     }
+    return m->bits >= 16 && m->in >> 12 != WRITE && m->out & 0x80;
+}
+
+static void clock(nh_part *p, mt6835 *m, bool high) {
+    nh_time now = nh_now(p);
+    if (!m->selected)
+        return;
+    if (high) {
+        take(p, m, nh_level(p, PIN_MOSI));
+        return;
+    }
+    if (!m->edge_at && now - m->select_at < SELECT_TIME)
+        nh_fault(p, "SCK falls %.0f ns after CSN, at least 100 ns are needed", (double)(now - m->select_at) / NH_NS);
+    if (m->edge_at && now - m->edge_at < CLOCK_PERIOD * 95 / 100)
+        nh_fault(p, "SCK has a period of %.0f ns, at least 60 ns are needed", (double)(now - m->edge_at) / NH_NS);
+    m->edge_at = now;
+    bool bit = give(p, m);
     if (m->bits >= 16 && m->in >> 12 != WRITE)
-        nh_drive(p, PIN_MISO, m->out & 0x80 ? NH_HIGH : NH_LOW);
+        nh_drive(p, PIN_MISO, bit ? NH_HIGH : NH_LOW);
 }
 
 /* ------------------------------------------------------------------ callbacks */
@@ -258,6 +267,8 @@ static void power(nh_part *p, void *state, bool on) {
         return;
     *m = (mt6835){.ready_at = nh_now(p) + START, .pulses_at = nh_now(p) + PULSES_START};
     magnet_start(p, &m->magnet);
+    grounded(p, PIN_TEST, "TEST");
+    grounded(p, PIN_TEST_EN, "TEST_EN");
     /* As the maker leaves them, but for the bits that he keeps to himself: they read 0 here. */
     m->own[TURNING] = 7;
     m->own[TURNING + 1] = 3 << 4;
@@ -267,6 +278,7 @@ static void power(nh_part *p, void *state, bool on) {
     static const int LINES[] = {PIN_A, PIN_B, PIN_Z, PIN_U, PIN_V, PIN_W, PIN_OUT};
     for (unsigned i = 0; i < sizeof LINES / sizeof *LINES; i++)
         nh_drive(p, LINES[i], NH_LOW);
+    nh_listen(p, PORT_SPI, &(nh_msg){.bits = 1, .flags = NH_CPOL | NH_CPHA});
     nh_wake_at(p, m->ready_at);
 }
 
@@ -284,6 +296,16 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         nh_fault(p, "CAL_EN is high: the chip calibrates itself while it turns, which this model does not");
 }
 
+/* The bits of a transfer that comes as a message, one by one. When the first one came nobody says then: how
+ * long after the select line that was is not looked at. */
+static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
+    mt6835 *m = state;
+    (void)port;
+    if (bits)
+        take(p, m, in);
+    return give(p, m);
+}
+
 static void stimulus(nh_part *p, void *state, int index, double value) {
     mt6835 *m = state;
     magnet_stimulus(p, &m->magnet, index, value);
@@ -296,5 +318,6 @@ const nh_model mt6835_model = {
     .power = power,
     .wake = wake,
     .edge = edge,
+    .spi = spi,
     .stimulus = stimulus,
 };

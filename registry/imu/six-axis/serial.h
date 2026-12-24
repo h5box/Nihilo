@@ -37,23 +37,17 @@ static inline void serial_select(nh_part *p, serial *s, const wires *w, bool hig
     nh_drive(p, w->sdo, NH_Z);
 }
 
-static inline void serial_clock(nh_part *p, void *state, serial *s, const wires *w, const registers *r, bool high) {
-    if (!s->selected)
-        return;
-    if (!high) {
-        if (!s->bytes || !s->reads)
-            return;
-        if (!s->bit)
-            s->out = s->bytes <= w->skip ? 0xa5 : r->read(p, state, w->die, s->reg);
-        nh_drive(p, w->sdo, s->out >> (7 - s->bit) & 1 ? NH_HIGH : NH_LOW);
-        return;
-    }
-    nh_time now = nh_now(p);
-    if (s->edge_at && now - s->edge_at < w->period * 95 / 100)
-        nh_fault(p, "SPI runs at %.1f MHz, at most %.1f MHz are allowed", (double)NH_US / (double)(now - s->edge_at),
-                 (double)NH_US / (double)w->period);
-    s->edge_at = now;
-    s->in = (uint8_t)(s->in << 1 | nh_level(p, w->sdi));
+/* The bit before the next edge that takes one. */
+static inline bool serial_give(nh_part *p, void *state, serial *s, const wires *w, const registers *r) {
+    if (!s->bytes || !s->reads)
+        return true;
+    if (!s->bit)
+        s->out = s->bytes <= w->skip ? 0xa5 : r->read(p, state, w->die, s->reg);
+    return s->out >> (7 - s->bit) & 1;
+}
+
+static inline void serial_take(nh_part *p, void *state, serial *s, const wires *w, const registers *r, bool bit) {
+    s->in = (uint8_t)(s->in << 1 | bit);
     s->bit = (s->bit + 1) & 7;
     if (s->bit)
         return;
@@ -68,6 +62,35 @@ static inline void serial_clock(nh_part *p, void *state, serial *s, const wires 
         s->reg = r->next(state, w->die, s->reg);
     }
     s->bytes = s->bytes < 255 ? s->bytes + 1 : 255;
+}
+
+/* The bits of a transfer that comes as a message, one by one. `bits` 0: it has just been selected, and how
+ * the clock rests tells the two modes apart. */
+static inline uint32_t serial_word(nh_part *p, void *state, serial *s, const wires *w, const registers *r, int port,
+                                   uint32_t in, int bits) {
+    if (!s->selected)
+        return 1;
+    if (bits)
+        serial_take(p, state, s, w, r, in);
+    else
+        nh_listen(p, port, &(nh_msg){.bits = 1, .flags = nh_level(p, w->sck) ? NH_CPOL | NH_CPHA : 0});
+    return serial_give(p, state, s, w, r);
+}
+
+static inline void serial_clock(nh_part *p, void *state, serial *s, const wires *w, const registers *r, bool high) {
+    if (!s->selected)
+        return;
+    if (!high) {
+        if (s->bytes && s->reads)
+            nh_drive(p, w->sdo, serial_give(p, state, s, w, r) ? NH_HIGH : NH_LOW);
+        return;
+    }
+    nh_time now = nh_now(p);
+    if (s->edge_at && now - s->edge_at < w->period * 95 / 100)
+        nh_fault(p, "SPI runs at %.1f MHz, at most %.1f MHz are allowed", (double)NH_US / (double)(now - s->edge_at),
+                 (double)NH_US / (double)w->period);
+    s->edge_at = now;
+    serial_take(p, state, s, w, r, nh_level(p, w->sdi));
 }
 
 /* Block data update: once a byte of a word has been read, the other one stays what it was. */

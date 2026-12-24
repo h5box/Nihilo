@@ -13,6 +13,9 @@ part Reader {
     pin 6 MISO_2 input cell io pull 100k
     pin 7 CS_1 output cell io
     pin 8 CS_2 output cell io
+    port bus_1 SPI { sck SCK; mosi MOSI; miso MISO_1 }
+    port bus_2 SPI { sck SCK; mosi MOSI; miso MISO_2 }
+    stimulus words 0 0..1 "bytes instead of edges"
     stimulus chip 0 0..9 "0: BMI088, 1: ICM-42688-P, 2: LSM6DS3TR-C, 3: QMI8658A, 4: LIS2DW12, 5: LSM6DSV16X"
     stimulus mode 0 0..1 "clock that rests low, or high"
     stimulus period 100ns 40ns..10us "of the clock"

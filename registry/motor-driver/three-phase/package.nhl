@@ -125,7 +125,7 @@ part Drv8316c {
     pin EP PAD ground
     port gates bridge { uh INHA; ul INLA; vh INHB; vl INLB; wh INHC; wl INLC }
     port motor phases { u OUTA; v OUTB; w OUTC }
-    port spi spi { sck SCLK; mosi SDI; miso SDO; cs nSCS }
+    port spi spi { sck SCLK; mosi SDI; miso SDO; cs nSCS; max 10MHz }
     need decoupling VM 100nF within 4mm
     need decoupling AVDD 1uF within 4mm
     need decoupling "VREF/ILIM" 100nF within 4mm

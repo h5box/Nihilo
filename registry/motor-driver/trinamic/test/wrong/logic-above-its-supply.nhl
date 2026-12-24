@@ -18,6 +18,7 @@ device Wrong {
     ic.ENN -- GND
     ic.CLK -- GND
     ic.STEP -- GND
+    ic.DIR -- GND
     ic.BRA -- GND
     ic.BRB -- GND
     ic.CPO -- c1: Cap(100nF) -- ic.CPI

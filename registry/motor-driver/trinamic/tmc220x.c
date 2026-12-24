@@ -255,7 +255,7 @@ static bool alive(nh_part *p, chip *s) {
 static void go_on(nh_part *p, chip *s) {
     if (!alive(p, s))
         return;
-    nh_time next = wire_step(p, &s->w, PIN_PDN_UART, s);
+    nh_time next = wire_step(p, &s->w, PIN_PDN_UART, PORT_WIRE, s);
     bool on = !nh_level(p, PIN_ENN) && bits(s->chopconf, 0, 4) && !ASLEEP(p);
     bool how = spreads(p, s);
     if (!on || how != s->spreads) {
@@ -425,10 +425,27 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     go_on(p, s);
 }
 
+static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
+    chip *s = state;
+    (void)port;
+    if (!s->live)
+        return;
+    s->w.address = ADDRESS(p);
+    wire_heard(p, &s->w, m, s);
+    go_on(p, s);
+}
+
 static void stimulus(nh_part *p, void *state, int index, double value) {
     (void)index, (void)value;
     go_on(p, state);
 }
 
 const nh_model tmc220x_model = {
-    .name = "tmc220x", .state_size = sizeof(chip), .power = power, .wake = wake, .edge = edge, .stimulus = stimulus};
+    .name = "tmc220x",
+    .state_size = sizeof(chip),
+    .power = power,
+    .wake = wake,
+    .edge = edge,
+    .stimulus = stimulus,
+    .heard = heard,
+};

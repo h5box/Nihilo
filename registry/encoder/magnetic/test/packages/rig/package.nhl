@@ -7,10 +7,12 @@ part Reader {
     cell io { supply VCC; vih 0.7; vil 0.3; drive 50ohm }
     pin 1 VCC power-in
     pin 2 GND ground
-    pin 3 CLK_A output cell io
-    pin 4 CS_A output cell io
-    pin 5 MOSI_A output cell io
-    pin 6 MISO_A input cell io
+    // The first runs at 5 V and wants 3.5 V for a one.
+    cell five { supply V5; vih 0.7; vil 0.3; drive 50ohm }
+    pin 3 CLK_A output cell five
+    pin 4 CS_A output cell five
+    pin 5 MOSI_A output cell five
+    pin 6 MISO_A input cell five
     pin 7 CLK_B output cell io
     pin 8 CS_B output cell io
     pin 9 MOSI_B output cell io
@@ -27,6 +29,13 @@ part Reader {
     pin 20 CS_K output cell io
     pin 21 MOSI_K output cell io
     pin 22 MISO_K input cell io
+    pin 23 V5 power-in
+    port A SPI { sck CLK_A; mosi MOSI_A; miso MISO_A }
+    port B SPI { sck CLK_B; miso MISO_B }
+    port C SPI { sck CLK_C; mosi MOSI_C; miso MISO_C }
+    port D SPI { sck CLK_D; mosi MOSI_D; miso MISO_D }
+    port K SPI { sck CLK_K; mosi MOSI_K; miso MISO_K }
+    stimulus words 0 0..1 "bytes instead of edges"
     stimulus read 1 0..1 "it asks"
     stimulus setup 0 0..1 "it writes the pulses of the fourth into its registers, and the sense of turning into those of the fifth"
     behavior "reader.c" { symbol reader_model; supply VCC on 2.5V off 2V }

@@ -178,24 +178,32 @@ static void select_chip(nh_part *p, kth7812 *m, bool high) {
     m->reply = 0;
 }
 
+static void take(nh_part *p, kth7812 *m, bool bit) {
+    if (m->bits < 16)
+        m->in = (uint16_t)(m->in << 1 | bit);
+    m->bits++;
+    if (m->bits == 16)
+        command(p, m);
+}
+
+/* The same word again and again, as long as the clock runs. */
+static bool give(const kth7812 *m) {
+    return m->out >> (15 - m->bits % 16) & 1;
+}
+
 static void clock(nh_part *p, kth7812 *m, bool high) {
     nh_time now = nh_now(p);
     if (!m->selected)
         return;
     if (high) {
         m->rise_at = now;
-        if (m->bits < 16)
-            m->in = (uint16_t)(m->in << 1 | nh_level(p, PIN_MOSI));
-        m->bits++;
-        if (m->bits == 16)
-            command(p, m);
+        take(p, m, nh_level(p, PIN_MOSI));
         return;
     }
     if (m->fall_at && now - m->fall_at < CLOCK_PERIOD * 95 / 100)
         nh_fault(p, "SCLK has a period of %.0f ns, at least 100 ns are needed", (double)(now - m->fall_at) / NH_NS);
     m->fall_at = now;
-    /* The same word again and again, as long as the clock runs. */
-    nh_drive(p, PIN_MISO, m->out >> (15 - m->bits % 16) & 1 ? NH_HIGH : NH_LOW);
+    nh_drive(p, PIN_MISO, give(m) ? NH_HIGH : NH_LOW);
 }
 
 /* ------------------------------------------------------------------ callbacks */
@@ -211,6 +219,7 @@ static void power(nh_part *p, void *state, bool on) {
         fresh.own[i] = m->delivered ? m->own[i] : MAKERS[i];
     *m = fresh;
     magnet_start(p, &m->magnet);
+    grounded(p, PIN_TEST, "TEST");
     nh_pull(p, PIN_MOSI, NH_HIGH);
     nh_pull(p, PIN_CS, NH_HIGH);
     nh_pull(p, PIN_SCLK, NH_HIGH);
@@ -218,6 +227,7 @@ static void power(nh_part *p, void *state, bool on) {
     nh_drive(p, PIN_A, NH_HIGH);
     nh_drive(p, PIN_B, NH_HIGH);
     nh_drive(p, PIN_Z, NH_HIGH);
+    nh_listen(p, PORT_SPI, &(nh_msg){.bits = 1, .flags = NH_CPOL | NH_CPHA});
     nh_wake_at(p, m->ready_at);
 }
 
@@ -232,6 +242,18 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         clock(p, state, high);
 }
 
+/* The bits of a transfer that comes as a message, one by one. When the first one came nobody says then: how
+ * long after the select line that was is not looked at. */
+static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
+    kth7812 *m = state;
+    (void)port;
+    if (!m->selected)
+        return 1;
+    if (bits)
+        take(p, m, in);
+    return give(m);
+}
+
 static void stimulus(nh_part *p, void *state, int index, double value) {
     kth7812 *m = state;
     magnet_stimulus(p, &m->magnet, index, value);
@@ -244,5 +266,6 @@ const nh_model kth7812_model = {
     .power = power,
     .wake = wake,
     .edge = edge,
+    .spi = spi,
     .stimulus = stimulus,
 };

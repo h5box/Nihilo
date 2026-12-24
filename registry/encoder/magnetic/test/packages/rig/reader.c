@@ -1,5 +1,6 @@
 /* A controller that asks five encoders in turn, one word every 200 us, and prints what they say:
- * the angle in tenths of a degree with `A` to `D` or `K` in front, and a letter for a warning. */
+ * the angle in tenths of a degree with `A` to `D` or `K` in front, and a letter for a warning. It moves
+ * the wires one by one, or with `words` lets the runtime carry bytes as the SPI of a controller does. */
 #include "nh_model.h"
 #include <stdio.h>
 
@@ -10,19 +11,21 @@
 typedef struct bus {
     int clock, select, out, in;
     bool rests_high, late; /* late: data is taken at the falling edge */
+    int port;
 } bus;
 static const bus BUS[5] = {
-    {PIN_CLK_A, PIN_CS_A, PIN_MOSI_A, PIN_MISO_A, false, true},
-    {PIN_CLK_B, PIN_CS_B, PIN_CLK_A, PIN_MISO_B, false, true},
-    {PIN_CLK_C, PIN_CS_C, PIN_MOSI_C, PIN_MISO_C, true, false},
-    {PIN_CLK_D, PIN_CS_D, PIN_MOSI_D, PIN_MISO_D, true, false},
-    {PIN_CLK_K, PIN_CS_K, PIN_MOSI_K, PIN_MISO_K, true, false},
+    {PIN_CLK_A, PIN_CS_A, PIN_MOSI_A, PIN_MISO_A, false, true, PORT_A},
+    {PIN_CLK_B, PIN_CS_B, PIN_CLK_A, PIN_MISO_B, false, true, PORT_B},
+    {PIN_CLK_C, PIN_CS_C, PIN_MOSI_C, PIN_MISO_C, true, false, PORT_C},
+    {PIN_CLK_D, PIN_CS_D, PIN_MOSI_D, PIN_MISO_D, true, false, PORT_D},
+    {PIN_CLK_K, PIN_CS_K, PIN_MOSI_K, PIN_MISO_K, true, false, PORT_K},
 };
 
 typedef struct reader {
     uint8_t turn; /* which of the transfers */
     uint8_t half; /* of a bit */
     bool set;     /* what is written has been written, or nobody wants it */
+    uint8_t left; /* bits that have not been sent */
     uint32_t got;
     uint16_t first;
 } reader;
@@ -102,6 +105,27 @@ static void done(nh_part *p, reader *r) {
     }
 }
 
+static void send(nh_part *p, reader *r) {
+    const transfer *t = &STORY[r->turn];
+    const bus *b = &BUS[t->bus];
+    r->left = (uint8_t)(r->left - 8);
+    nh_msg m = nh_spi_word(t->word >> r->left & 0xff, 8, 2 * HALF, b->rests_high ? NH_CPOL | NH_CPHA : NH_CPHA);
+    nh_send(p, b->port, &m);
+}
+
+static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
+    reader *r = state;
+    const transfer *t = &STORY[r->turn];
+    (void)port;
+    r->got = r->got << 8 | nh_value(m);
+    if (r->left) {
+        send(p, r);
+        return;
+    }
+    r->half = (uint8_t)(2 * t->bits + 1);
+    nh_wake_at(p, nh_now(p) + GAP);
+}
+
 static void wake(nh_part *p, void *state) {
     reader *r = state;
     const transfer *t = &STORY[r->turn];
@@ -117,6 +141,11 @@ static void wake(nh_part *p, void *state) {
         nh_drive(p, b->select, NH_LOW);
         r->got = 0;
         next = GAP;
+    } else if (r->half == 1 && nh_stimulus(p, STIM_WORDS) >= 0.5) {
+        r->left = t->bits;
+        send(p, r);
+        nh_wake_at(p, NH_NEVER);
+        return;
     } else if (r->half <= 2 * t->bits) {
         unsigned bit = t->bits - 1 - (r->half - 1) / 2;
         bool front = r->half & 1;
@@ -151,4 +180,5 @@ static void power(nh_part *p, void *state, bool on) {
     nh_wake_at(p, NH_US);
 }
 
-const nh_model reader_model = {.name = "reader", .state_size = sizeof(reader), .power = power, .wake = wake};
+const nh_model reader_model = {
+    .name = "reader", .state_size = sizeof(reader), .power = power, .wake = wake, .heard = heard};

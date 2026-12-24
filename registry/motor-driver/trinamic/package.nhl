@@ -36,12 +36,14 @@ part Tmc2208 {
     // At full current 325 mV stand on the sense resistor and 20 milliohms inside.
     pin 23 BRA passive required
     pin 24 OA1 passive
-        pin 26 OB1 passive
+    pin 26 OB1 passive
     pin 27 BRB passive required
     pin EP PAD ground
     need decoupling VS 100nF within 5mm
     need decoupling VCC_IO 100nF within 5mm
     need decoupling "5VOUT" 4.7uF within 5mm
+    port wire HALF { data PDN_UART }
+    port motion STEP { step STEP; dir DIR }
     // The diodes of the transistors are estimates.
     model {
         switch ha1 VS OA1 ron 285mohm roff 1e8ohm
@@ -159,6 +161,8 @@ part Tmc2209 {
     need decoupling VS 100nF within 5mm
     need decoupling VCC_IO 100nF within 5mm
     need decoupling "5VOUT" 4.7uF within 5mm
+    port wire HALF { data PDN_UART }
+    port motion STEP { step STEP; dir DIR }
     stimulus load 0 0..1 "load on the motor, 1: it stalls"
     // The diodes of the transistors are estimates.
     model {

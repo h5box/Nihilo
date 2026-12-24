@@ -161,6 +161,7 @@ scenario takes-settings for 6ms {
 // OCP_ACT all of them stop. 60 V drive 30 A more each microsecond through the 2 uH of the wire, and
 // what they leave there the body diode of the low side has to take: hence the low limit.
 scenario one-phase-stops for 9ms {
+    set big.spi.whole 1
     at 0ms set big.bench.volts 60V over 200us
     set big.own.volts 12V
     set stage.logic.volts 3.3V

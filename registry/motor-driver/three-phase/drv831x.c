@@ -453,6 +453,23 @@ static void select_chip(nh_part *p, drv *d, bool high) {
         nh_fault(p, "SCLK is high when nSCS falls: the clock rests low (SPI mode 1)");
 }
 
+static bool give(drv *d) {
+    if (d->bits == 0)
+        d->out = (uint16_t)(d->reg[IC_STAT] << 8);
+    if (d->bits == 8) {
+        unsigned address = d->in >> 1 & 63;
+        d->out |= address < REGISTERS ? d->reg[address] : 0;
+    }
+    return d->bits < 16 && d->out >> (15 - d->bits) & 1;
+}
+
+static void take(drv *d, bool bit) {
+    if (d->bits < 16)
+        d->in = (uint16_t)(d->in << 1 | bit);
+    if (d->bits < 255)
+        d->bits++;
+}
+
 /* Data goes out with the rising edge and is taken in with the falling one. */
 static void clock(nh_part *p, drv *d, bool high) {
     if (!d->selected)
@@ -462,20 +479,21 @@ static void clock(nh_part *p, drv *d, bool high) {
             nh_fault(p, "SCLK period of %.0f ns, at least 100 ns are needed",
                      (double)(nh_now(p) - d->clock_at) / NH_NS);
         d->clock_at = nh_now(p);
-        if (d->bits == 0)
-            d->out = (uint16_t)(d->reg[IC_STAT] << 8);
-        if (d->bits == 8) {
-            unsigned address = d->in >> 1 & 63;
-            d->out |= address < REGISTERS ? d->reg[address] : 0;
-        }
-        bool one = d->bits < 16 && d->out >> (15 - d->bits) & 1;
-        nh_drive(p, PIN_SDO, one ? NH_HIGH : NH_LOW);
+        nh_drive(p, PIN_SDO, give(d) ? NH_HIGH : NH_LOW);
         return;
     }
-    if (d->bits < 16)
-        d->in = (uint16_t)(d->in << 1 | nh_level(p, PIN_SDI));
-    if (d->bits < 255)
-        d->bits++;
+    take(d, nh_level(p, PIN_SDI));
+}
+
+/* The bits of a transfer that comes as a message, one by one. */
+static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
+    drv *d = state;
+    (void)p, (void)port;
+    if (!d->selected)
+        return 1;
+    if (bits)
+        take(d, in);
+    return give(d);
 }
 #endif
 
@@ -485,6 +503,9 @@ static void power(nh_part *p, void *state, bool on) {
     sleep(p, d);
     if (!on)
         return;
+#if BY_SPI
+    nh_listen(p, PORT_SPI, &(nh_msg){.bits = 1, .flags = NH_CPHA});
+#endif
     if (nh_level(p, PIN_NSLEEP))
         d->low_at = NH_NEVER;
     go_on(p, d);
@@ -521,4 +542,13 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     go_on(p, d);
 }
 
-const nh_model drv831x_model = {.name = NAME, .state_size = sizeof(drv), .power = power, .wake = wake, .edge = edge};
+const nh_model drv831x_model = {
+    .name = NAME,
+    .state_size = sizeof(drv),
+    .power = power,
+    .wake = wake,
+    .edge = edge,
+#if BY_SPI
+    .spi = spi,
+#endif
+};

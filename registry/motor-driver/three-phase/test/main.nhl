@@ -271,6 +271,7 @@ scenario three-currents for 14ms {
 // A phase wire to the wrong rail. The old chip shuts that phase until nRESET goes low, the small
 // one tries again every 5 ms, the big one waits for CLR_FLT.
 scenario shorted for 16ms {
+    set spi.words 1
     set supply24.volts 24V
     set supply12.volts 12V
     set logic.volts 3.3V
@@ -405,6 +406,7 @@ scenario limits-the-current for 13ms {
 // 24 V over 1.5 x (7 + 0.24) ohm and the shunt are 2.2 A, 220 mV on 100 milliohms and 210 mV on the
 // divider.
 scenario regulates-and-compares for 30ms {
+    set spi.words 1
     set supply24.volts 24V
     set supply12.volts 12V
     set logic.volts 3.3V

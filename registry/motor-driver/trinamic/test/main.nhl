@@ -317,3 +317,55 @@ scenario stall for 135ms {
     // CS_ACTUAL is what IHOLD asks for: 15.
     expect volts value.X 1.49V..1.51V from 130ms
 }
+
+// The same port with whole characters, as a controller sends them: the version, a register written, one message
+// with a wrong CRC and one to another address, and the counter of those that were taken.
+scenario characters for 22ms {
+    set supply24.volts 24V
+    set supply33.volts 3.3V
+    set rquiet_1.ohms 330mohm
+    set rquiet_2.ohms 330mohm
+    set rloud_1.ohms 330mohm
+    set rloud_2.ohms 330mohm
+    set rtmc2208_1.ohms 330mohm
+    set rtmc2208_2.ohms 330mohm
+    set rest.volts 3.3V
+    set master.whole 1
+    at 1ms set master.address 3
+    at 1ms set master.reg 6
+    at 1ms set master.writes 0
+    at 1ms set master.value 0
+    at 1ms set master.shift 24
+    at 1ms set master.spoils 0
+    at 1ms set master.go 1
+    expect volts value.X 3.29V..3.31V from 4ms to 5ms
+    at 5ms set master.address 3
+    at 5ms set master.reg 16
+    at 5ms set master.writes 1
+    at 5ms set master.value 3847
+    at 5ms set master.shift 0
+    at 5ms set master.spoils 0
+    at 5ms set master.go 2
+    at 8ms set master.address 3
+    at 8ms set master.reg 16
+    at 8ms set master.writes 1
+    at 8ms set master.value 7936
+    at 8ms set master.shift 0
+    at 8ms set master.spoils 1
+    at 8ms set master.go 3
+    at 12ms set master.address 1
+    at 12ms set master.reg 16
+    at 12ms set master.writes 1
+    at 12ms set master.value 7936
+    at 12ms set master.shift 0
+    at 12ms set master.spoils 0
+    at 12ms set master.go 4
+    at 15ms set master.address 3
+    at 15ms set master.reg 2
+    at 15ms set master.writes 0
+    at 15ms set master.value 0
+    at 15ms set master.shift 0
+    at 15ms set master.spoils 0
+    at 15ms set master.go 5
+    expect volts value.X 0.09V..0.11V from 19ms
+}

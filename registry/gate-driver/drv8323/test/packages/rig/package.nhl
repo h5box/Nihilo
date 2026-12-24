@@ -179,6 +179,8 @@ part Master {
     pin 4 SDI output supply VCC drive 50ohm
     pin 5 nSCS output supply VCC drive 50ohm
     pin 6 SDO input vih 2V vil 1V
+    port bus SPI { sck SCLK; mosi SDI; miso SDO }
+    stimulus whole 0 0..1 "a message instead of edges"
     stimulus word 0 0..65535 "to send; 32768 and 2048 for each address read"
     behavior "master.c" { symbol master_model; supply VCC on 2.5V off 2V }
 }

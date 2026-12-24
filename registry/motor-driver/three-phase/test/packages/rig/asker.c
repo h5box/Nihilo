@@ -17,6 +17,18 @@ static void begin(nh_part *p, asker *a) {
         word |= 1u << 8;
     *a = (asker){.was = true, .busy = true, .word = (uint16_t)word};
     nh_drive(p, PIN_CS, NH_LOW);
+    if (nh_stimulus(p, STIM_WORDS) > 0.5) {
+        nh_msg m = nh_spi_word(word, 16, 2 * HALF, NH_CPHA);
+        nh_send(p, PORT_BUS, &m);
+    }
+}
+
+static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
+    asker *a = state;
+    (void)port;
+    a->got = (uint16_t)nh_value(m);
+    a->half = 32;
+    nh_wake_at(p, nh_now(p) + HALF);
 }
 
 static void wake(nh_part *p, void *state) {
@@ -26,7 +38,8 @@ static void wake(nh_part *p, void *state) {
         if (go && !a->was)
             begin(p, a);
         a->was = go;
-        nh_wake_at(p, nh_now(p) + (a->busy ? HALF : 10 * NH_US));
+        nh_wake_at(p,
+                   a->busy && nh_stimulus(p, STIM_WORDS) > 0.5 ? NH_NEVER : nh_now(p) + (a->busy ? HALF : 10 * NH_US));
         return;
     }
     if (a->half == 32) {
@@ -56,4 +69,5 @@ static void power(nh_part *p, void *state, bool on) {
     wake(p, state);
 }
 
-const nh_model asker_model = {.name = "asker", .state_size = sizeof(asker), .power = power, .wake = wake};
+const nh_model asker_model = {
+    .name = "asker", .state_size = sizeof(asker), .power = power, .wake = wake, .heard = heard};
