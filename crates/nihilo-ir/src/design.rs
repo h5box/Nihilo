@@ -44,6 +44,9 @@ pub struct Design {
     pub libraries: Vec<Library>,
     pub scenarios: Vec<Scenario>,
     pub search: SearchSpace,
+    /// What holds even when a part is broken, if the source says so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub safety: Option<crate::Safety>,
     /// What inference added or decided, with reasons (`I` codes).
     pub notes: Vec<Diag>,
 }

@@ -589,6 +589,34 @@ scenario relay for 3s {
 
 A stimulus called `temperature` follows the ambient until it is set.
 
+## When a part breaks
+
+`limits` is the budget of the design, `expect` what the sound device does in one scenario at its time.
+`safety`, at most once in a device, is the little that has to hold even when any one part of it is broken:
+
+```
+safety {
+    volts VSERVO -1V..16V                       // always: in every scenario, from beginning to end
+    volts V5 4.5V.. within 50ms                 // but for 50 ms at a stretch: a lower limit needs that, for every net begins at 0 V
+    current motor ..2A
+    temperature any ..150C                      // every part whose temperature is known
+    when set estop.closed 0 {                   // from this act on, until the scenario ends or undoes it
+        volts VSERVO ..4V within 100ms
+    }
+    told by pc, red                             // of all that speaks, shines or sounds only these count
+    accidents shorted, reversed                 // scenarios in which the world outside is at fault
+    exclude rtop half, q.G open "why it cannot happen here"
+    second-fault after start                    // it is an error, not a warning, if a fault stays hidden and the next one is dangerous
+}
+```
+
+A line is `volts NET`, `current PART`, `frequency NET` or `temperature PART` with a range, and what is measured is
+what `expect` measures. The act of a `when` is written as in a scenario, without `at`. For the temperature of a part its
+package must have `rating { theta-ja .. }`, or its model tells it (`tells temperature`, under "Packages").
+
+`nihilo faults` lists what can break and in which ways, `nihilo faults q` that of one part. `exclude` takes the same
+words, or the path of a part for all of its faults. It does not play them yet: so far nothing judges these promises.
+
 ## Machines
 
 A machine is devices on bodies that joints hold together, with cables between them. Its project
@@ -892,6 +920,14 @@ part Motor {
     ..
 }
 ```
+
+**`fails r open 59%, half 18% "document"`** says how an element of `model` breaks, with its share among the failures
+of such parts if a document gives one. It replaces what is assumed of elements of its kind, so a way that it does not
+name does not exist. `fails stuck at 1 "its contacts weld"` is for a part of the harness: the stimulus `stuck` stays at 1.
+Without `fails` a harness part never breaks. The ways are those that `nihilo faults` prints.
+
+**`tells temperature`** says that the model calls `nh_tell(p, NH_TEMPERATURE, celsius)` whenever it knows how warm the
+part is, as `safety` and the reports need it.
 
 **Parameters and catalogs** make one part stand for a series:
 

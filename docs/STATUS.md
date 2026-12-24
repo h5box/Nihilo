@@ -518,6 +518,14 @@ and the motors of a machine move them, see "Machines".
   0.1 ms.
 - The numbers of the SO-101 are those of its published description. Nobody here has weighed one.
 
+## When a part breaks
+
+`nihilo faults` names every single fault of a device and which of them make the same circuit. It does not
+play them yet, and nothing judges the promises of a `safety` block: they are read, checked and kept. In the list are no shorts between
+tracks of different parts, which only a layout knows, no two faults at once, and of a chip or a module only
+what happens at its pins. That a resistor halves or doubles and that a regulator is off by a tenth are
+assumptions. A machine cannot say `safety` yet.
+
 ## Attacks and production test
 
 `redteam` does to a device what its connectors, supplies, buses, tolerances and stimuli allow.
