@@ -484,6 +484,36 @@ static void missed_periods(void) {
     }
 }
 
+/* Duties said after the period they were for has begun are reported with the next sample, those in time are not. */
+static void works_and_says(void) {
+    if (seen.count > LATE)
+        return;
+    program_works(work);
+    says_duty();
+}
+static void late_duties(void) {
+    /* The callback comes 0.13 of a period behind the middle, so 0.37 are left. */
+    static const struct {
+        double took;
+        int late;
+    } cases[] = {{0, 0}, {0.3, 0}, {0.42, 1}, {0.8, 1}, {1.3, 1}, {2.0, 1}};
+    for (int i = 0; i < 6; i++) {
+        motor_starts(&usual);
+        seen.act = works_and_says;
+        work = (uint32_t)(cases[i].took * period_of(40000) / STEP);
+        program_runs(1500 * NH_US);
+        CHECK(seen.count > LATE + 2 && !seen.sample[0].late);
+        for (int k = 1; k <= LATE; k++)
+            CHECK(seen.sample[k].late == cases[i].late);
+        /* main() has no period to be in time for. */
+        CHECK(!seen.sample[LATE + 1].late);
+        hal_motor_duty(bridge, 1, 2, 3);
+        program_runs(30 * NH_US);
+        CHECK(!seen.sample[seen.count - 1].late);
+        rig_end();
+    }
+}
+
 static int with(const hal_motor_setup *setup) {
     return hal_motor_init(bridge, setup, step, NULL);
 }
@@ -539,6 +569,7 @@ int main(void) {
     RUN(tripped_from_the_start);
     RUN(falling_supply);
     RUN(missed_periods);
+    RUN(late_duties);
     RUN(impossible);
     return verdict();
 }

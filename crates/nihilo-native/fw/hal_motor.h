@@ -38,6 +38,7 @@ typedef struct hal_motor_setup {
 typedef struct hal_motor_sample {
     uint16_t current[3], input[4]; /* 65535 is full scale, as for hal_adc_read() */
     uint16_t missed;               /* periods left out before this one: the callback took too long */
+    bool late; /* the last callback said its duties after T, so they count a period later than they were meant to */
 } hal_motor_sample;
 
 /* Starts the beat with the bridge off and duties of 0. step(context, ..) comes once per period,
