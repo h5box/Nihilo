@@ -135,7 +135,7 @@ impl Bench {
         for (i, sc) in scenarios.iter().enumerate() {
             let mut s = Session::start(image, d, &SessionOptions { fidelity: j.fidelity, nodes: sc.nodes, chain: sc.chain })?;
             if let Some(pace) = self.pace {
-                mistrust(&mut s, pace)?;
+                mistrust(&mut s, pace, false)?;
             }
             s.begin(d, sc, &RunOptions::default())?;
             let mut pace = Pace { step: 1e-3, cancel };

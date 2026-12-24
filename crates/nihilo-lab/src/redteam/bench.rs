@@ -3,7 +3,7 @@
 use super::attack::Move;
 use crate::crew::mistrust;
 use nihilo_ir::*;
-use nihilo_native::{Image, Session, SessionOptions, Snapshot};
+use nihilo_native::{Image, Injection, Session, SessionOptions, Snapshot};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
@@ -44,15 +44,16 @@ impl<'a> Bench<'a> {
         };
         self.keep(s, |run| {
             run.s.restore(from)?;
-            if let Some(pace) = self.pace.get() {
-                mistrust(run.s, *pace)?;
+            run.pace = self.pace.get().copied();
+            if let Some(pace) = run.pace {
+                mistrust(run.s, pace, false)?;
             }
             f(run)
         })
     }
 
     fn keep<R>(&self, mut s: Session, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
-        let result = f(&mut Run { s: &mut s, cancel: self.cancel, simulated: 0.0 });
+        let result = f(&mut Run { s: &mut s, cancel: self.cancel, simulated: 0.0, pace: None });
         if result.as_ref().err().is_none_or(still_sound) {
             self.idle.lock().unwrap_or_else(|e| e.into_inner()).push(s);
         }
@@ -73,6 +74,8 @@ pub struct Run<'s> {
     cancel: &'s AtomicBool,
     /// Seconds so far.
     pub simulated: f64,
+    /// Of the undisturbed devices, once there is a limit.
+    pace: Option<f64>,
 }
 
 impl Run<'_> {
@@ -101,7 +104,12 @@ impl Run<'_> {
 
     pub fn act(&mut self, m: &Move) -> Result<(), Diag> {
         match m {
-            Move::Inject(net, what) => self.s.inject(None, *net, *what),
+            Move::Inject(net, what) => {
+                if let (Injection::Sine { .. }, Some(pace)) = (what, self.pace) {
+                    mistrust(self.s, pace, true)?;
+                }
+                self.s.inject(None, *net, *what)
+            }
             Move::Set { part, stimulus, value, over } => self.s.stimulus(None, *part, stimulus, *value, *over),
             Move::Param { part, element, param, value } => self.s.param(None, *part, element, param, *value),
             Move::Send(part, bytes) => self.s.send(None, *part, bytes),

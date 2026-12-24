@@ -167,10 +167,10 @@ impl<'a> Bench<'a> {
 
     /// This board has a fault, and a good one the pace `good`.
     pub fn mistrust(&mut self, good: f64) -> Result<(), Diag> {
-        mistrust(&mut self.s, good)
+        mistrust(&mut self.s, good, false)
     }
 
-    /// Events per second since the board got power, for [`Bench::mistrust`].
+    /// Work per second since the board got power, for [`Bench::mistrust`].
     pub fn pace(&mut self) -> Result<f64, Diag> {
         self.s.pace()
     }

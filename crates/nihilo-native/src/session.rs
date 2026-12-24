@@ -266,7 +266,7 @@ impl Session {
 
     /// Gives up, with `S023`, after more work than `at_once`, and `per_second` more for each
     /// second since the start or the last `restore`. The unit is that of `nh_circuit_work` in
-    /// `rt/nh_circuit.h`: a processor does about 50 million a second, but the count is the same
+    /// `rt/nh_circuit.h`: a processor does about 80 million a second, but the count is the same
     /// on all of them. A broken device may swing faster than anybody can wait for.
     pub fn allow(&mut self, at_once: f64, per_second: f64) -> Result<(), Diag> {
         let mut w = Writer::default();

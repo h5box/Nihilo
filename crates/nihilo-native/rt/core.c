@@ -620,7 +620,7 @@ static __attribute__((noinline)) void listen_again(nh_device *d) {
 /* What an event takes besides the work of the circuit, in the unit of nh_circuit_work(). */
 #define EVENT_WORK 4
 /* So much of that a usual processor does in a second. */
-#define A_SECOND 5e7
+#define A_SECOND 8e7
 /* After so many events it is time to look whether they were too many. */
 #define LOOK 256
 
@@ -663,7 +663,7 @@ static void give_up(nh_device *d, nh_due due) {
     if (d->events > 1000000) {
         snprintf(many, sizeof many, "a million events within 10 us, the last at %.12g s", (double)d->now / NH_S);
     } else {
-        snprintf(many, sizeof many, "this takes too long: %.2g s of the device took %.2g s of a processor",
+        snprintf(many, sizeof many, "this takes too long: %.2g s of the device took about %.2g s of a processor",
                  (double)(d->now - nh_done.since) / NH_S, (double)nh_worked() / A_SECOND);
     }
     if (due == NH_CIRCUIT) {
