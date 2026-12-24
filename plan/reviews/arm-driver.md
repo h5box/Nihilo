@@ -1,6 +1,7 @@
 # Review of examples/arm-driver
 
-Reviewed: branch `claude/nihilo-arm` at `8b9af5d` (24 Dec 2026, 12:51 UTC); all line numbers are of that commit.
+Reviewed: branch `claude/nihilo-arm` at `8b9af5d` (24 Dec 2026, 12:51 UTC); all line numbers are of that commit. The head has since moved to
+`c270f08`; the board, its firmware, its tests and the parts that it uses are the same there.
 `main.nhl` = `examples/arm-driver/hw/main.nhl`; `guard.c`, `guard.h`, `main.c` = `examples/arm-driver/fw/`.
 
 Read for it, pages are those of the PDF: LM74502 SNOSDE5A, INA226 SBOS547C, SN74LVC2G241 SCES210P, SN74LVC1G08 (ti.com); ESP32-C3-MINI-1 datasheet
@@ -9,14 +10,16 @@ B5819W, the shunt, the electrolytic, the HC-5264 socket, the Amass XT30PW and th
 them the README of TheRobotStudio/SO-ARM100, LeRobot v0.4.2, `cdc-acm.c` of Linux 6.12 and Waveshare's memory table of the ST servos. EAO's sheet of
 one emergency stop, 84-5330.0040, for its contact. JST answered 403, so the XH plug is not checked.
 
-"Simulated" means the program of this branch with scenarios of my own on a copy of the example. "Calculated" means by hand or with a few lines of my
-own. Nothing was measured and nothing was built.
+"Simulated" means the program of this branch with scenarios of my own on a copy of the example, and 128 of the 572 attacks of `redteam` (supply,
+sparks, four wrong wires; all of them take more than half an hour). "Calculated" means by hand or with a few lines of my own. Nothing was measured and
+nothing was built.
 
 Certain = follows from source and datasheet. Likely = needs an assumption that is named. To be measured = I can only say where.
 
-**In short.** The drawing is sound: pins, levels, thresholds, bus and supply chain hold against the documents (list at the end). What would go wrong
-first is what the guard does *after* it has stopped the arm (2, 3, 4, 9, 11), servos that are not those of the source (1), and what a strong or a weak
-supply does in a short circuit (4 to 7). Findings 2, 3, 4, 9, 11 and half of 1 and 5 are repaired in firmware.
+**In short.** The drawing is sound: pins, levels, thresholds, bus and supply chain hold against the documents (list at the end). It is what comes in
+over the cables that nothing holds off (8, 14). What would go wrong first is what the guard does *after* it has stopped the arm (2, 3, 4, 10, 12),
+servos that are not those of the source (1), and what a strong or a weak supply does in a short circuit (4 to 7). Findings 2, 3, 4, 10, 12 and half of
+1 and 5 are repaired in firmware.
 
 
 ## Findings, the worst first
@@ -29,8 +32,8 @@ supply does in a short circuit (4 to 7). Findings 2, 3, 4, 9, 11 and half of 1 a
 - **Where.** main.nhl:34-35, 175-191; guard.h:69-71; guard.c:129-130 (a servo that reports a wrong voltage: HOLD, and the supply stays on);
   guard.c:107-117, 407 (a supply of 5 V: off, without a reason).
 - **Why.** Servo document p.3: 4 to 7.4 V. Simulated with 8 V in register 14, as the package says of the C001: all six report a wrong voltage at 237
-  ms, the board says "holding: servo 2 reports a fault", and VSERVO stays at 11.99 V for good. Simulated with the arm's own 5.2 V supply: "board off"
-  and no word why. That is an invitation to try 12 V.
+  ms, the board says "holding: servo 2 reports a fault", and VSERVO stays at 11.99 V for good. guard.h:70 says of 5 V "nobody has a supply like that";
+  this arm comes with one. Simulated with 5.2 V: "board off" and no word why. That is an invitation to try 12 V.
 - **What to do.** (a) As soon as the switch is closed the guard asks the numbers 1 to 9 itself and reads register 14; lower than the supply: open at
   once, with a reason of its own. (b) The voltage bit of a servo while the supply is good leads to `cut()`, not to `hold()`. (c) A supply between 5
   and 8.8 V gets its reason, too. (d) "12 V servos only" beside the sockets and in the first lines of the manual. (e) A scenario with `volts_max: 8V`.
@@ -111,7 +114,7 @@ supply does in a short circuit (4 to 7). Findings 2, 3, 4, 9, 11 and half of 1 a
   102 A at 7.4 V for 0.39 ms against 35 A. A transistor that dies of it is finding 5.
 - **What to do.** Two things, and only together: twice the capacitor at `rslope`, and the limit of the monitor at 8 A for the first 20 ms after
   closing. Simulated with both, at the worst moment: 12 A against 21, and 19 A against 31; the normal start then takes 1.5 A. The capacitor alone
-  makes it worse (18 A against 13, for the 20 A come later). `registry/` has neither 22 nF nor 220 nF (E032): two of 10 nF, and two of 100 nF for 15a;
+  makes it worse (18 A against 13, for the 20 A come later). `registry/` has neither 22 nF nor 220 nF (E032): two of 10 nF, and two of 100 nF for 16a;
   tried, eight of the scenarios pass with them. Conversions of the shunt alone while closing (INA226 p.24) shorten it further. TI asks for "a power
   supply having overload and short-circuit protection" (LM74502 p.19): that belongs in the manual.
 - **How sure.** Likely; the diagram is read by eye and holds for a single pulse.
@@ -130,11 +133,26 @@ supply does in a short circuit (4 to 7). Findings 2, 3, 4, 9, 11 and half of 1 a
   in IN+ and IN-.
 - **How sure.** Likely with a battery. With a 5 A adapter it does not happen.
 
-### 8. The whole arm hangs on one contact of 3 A
+### 8. The data wire of the servos lies beside 12 V, and one touch kills the whole 3.3 V side
+
+- **What.** In every plug contact 1 is the data and contact 2 the 12 V, in cables that bend with every joint; a servo that burns inside can join the
+  two as well. The bus goes straight to `buffer.1A` and over 47 ohm to `buffer.2Y`, with a clamp for 5 V as the only protection. The tool says it
+  itself, but nobody has heard it: `fab` ends with P003 (11) before it gets to the attacks.
+- **Where.** main.nhl:160-173.
+- **Why.** `redteam 'miswire j1.P1 to VSERVO (12V) for good'`: R003, 3.3 V rises to 9.6 V, the controller bears 3.6 V; buffer, gate and monitor go
+  with it; `dbus` takes 43.7 W and bears 0.5 W. SN74LVC2G241 p.4: 6.5 V absolute at every pin. And R002: a spark of 8 kV into the bus drives 8.3 A
+  through `buffer.1A`, made for 1.3 A.
+- **What to do.** A small N-channel transistor in series with the bus (`Bss138`, 50 V), source at the buffer, drain at the sockets, gate at V5: it
+  passes 3 V both ways and keeps 12 V off. `dbus` on the side of the sockets as a clamp that stands off 15 V. Tried without `dbus`: the same attack
+  leaves everything unharmed, and the arm follows as before. The tool then objects that the gate rests 1.49 V above the source (S002). In a transistor
+  that passes a signal that is harmless, for both sides are at 3.3 V then: the rule needs an exception.
+- **How sure.** Certain that the 3.3 V side dies of it. How often it happens depends on the cables.
+
+### 9. The whole arm hangs on one contact of 3 A
 
 - **What.** Eight sockets, but an SO-101 is a chain: LeRobot's guide connects each motor to the next one and the first to the board. The firmware
   allows six times just under 2 A, that is 12 A for good through one contact.
-- **Where.** main.nhl:175-191, 196; guard.h:72-74. The servos hang on the net VSERVO, on no socket (main.nhl:198-209), so no check and no scenario
+- **Where.** main.nhl:175-191, 196; guard.h:73-75. The servos hang on the net VSERVO, on no socket (main.nhl:198-209), so no check and no scenario
   sees it.
 - **Why.** Drawing of the HC-5264: 3 A, 20 mohm at most. 12 A make 2.9 W in one contact. Simulated: `all-blocked` 15.6 A peak and 10.0 A in its worst
   second; the ordinary movement `path` 3.2 A peak and 0.53 A in its worst second.
@@ -143,7 +161,7 @@ supply does in a short circuit (4 to 7). Findings 2, 3, 4, 9, 11 and half of 1 a
   quick limit from 13 A down to 6 to 8 A. Print at the sockets what one of them bears. In the source the servos hang on named sockets.
 - **How sure.** Certain for the rating, likely for the damage.
 
-### 9. To let the arm down, the guard first gives the gripper twice its strength
+### 10. To let the arm down, the guard first gives the gripper twice its strength
 
 - **What.** LeRobot sets the gripper's largest torque (register 16) to 500 of 1000 "to avoid burnout"; the servo copies it to register 48 when it is
   switched on. `weaken()` writes 48 as a share of 1000: 984 in the first step, and more than 500 for the first 1.5 of 3 s. Whatever the gripper holds
@@ -153,16 +171,17 @@ supply does in a short circuit (4 to 7). Findings 2, 3, 4, 9, 11 and half of 1 a
 - **How sure.** Certain by the code and the memory table (register 16: "assigned to address 48 at power-on"). Whether the servo caps 48 at 16 stands
   nowhere.
 
-### 10. The copper, as the tool says itself, but only half of it is in STATUS
+### 11. The copper, as the tool says itself, but only half of it is in STATUS
 
 - **What / where.** `fab` stops with P003: VIN 7.8 A/mm, +84 K, and **SOURCES 15.6 A/mm, +259 K** (main.nhl:55). STATUS speaks of the 84 K only. `net
-  SOURCES` has no voltage and is therefore laid like a signal.
+  SOURCES` has no voltage and is therefore laid like a signal. `fab` warns of P002 (VIN loses 0.38 V) and P005 (SERVO 44 and COMPUTER_DP 56 dBuV/m at
+  37 MHz, 40 are allowed), too, and STATUS does not say so.
 - **Why it matters more than heat.** 141 A for 0.3 to 0.46 ms are 6 to 9 A2s. A track of 0.2 mm in 35 um melts at 4 A2s, one of 0.4 mm at 16
   (Onderdonk): in a short the track may be the fuse.
 - **What to do.** `net SOURCES 12V`; areas for VIN, SOURCES, SWITCHED and VSERVO.
 - **How sure.** Certain, and known in part.
 
-### 11. HOLD does not hold a servo that turns like a wheel, and moves one in step mode
+### 12. HOLD does not hold a servo that turns like a wheel, and moves one in step mode
 
 - **What.** `learn()` writes the position into register 42. In speed and PWM mode the servo does not look at it and turns on. In step mode the goal is
   a distance: it moves on by as many steps as its position has, up to a whole turn. LeKiwi has three wheels in speed mode, numbers 7 to 9, on the same
@@ -171,7 +190,7 @@ supply does in a short circuit (4 to 7). Findings 2, 3, 4, 9, 11 and half of 1 a
 - **What to do.** Read register 33 when a servo is met. Not 0: speed 0, or torque off.
 - **How sure.** Certain by reading, not simulated.
 
-### 12. A program that loads firmware resets the board, and the arm is without a supply
+### 13. A program that loads firmware resets the board, and the arm is without a supply
 
 - **What.** RTS set and DTR clear reset the ESP32-C3 in hardware (TRM p.766, table 30.3-2; p.193, cause 0x15). Firmware cannot refuse.
 - **Why.** Simulated with the harness's own `pc.restart` for 10 ms: the servos lose their supply, 0.32 s later "board running", and the arm goes on by
@@ -181,17 +200,17 @@ supply does in a short circuit (4 to 7). Findings 2, 3, 4, 9, 11 and half of 1 a
 - **What to do.** After any reset that is no power-on stay OFF with a reason until the button; a scenario with `pc.restart`; a line in the manual.
 - **How sure.** Certain for the chip.
 
-### 13. The cable of the emergency stop ends at a pin of the controller, and its contact carries next to nothing
+### 14. The cable of the emergency stop ends at a pin of the controller, and its contact carries next to nothing
 
-- **What / where.** main.nhl:101-107: CLOSED goes straight to IO4 and to the gate, with `dstop` as the only protection. Through the contact flow 3.3 V
-  / 11 kohm = 0.3 mA.
+- **What / where.** main.nhl:101-107: CLOSED goes straight to IO4 and to the gate, with `dstop` as the only protection. Through the contact flows 3.3
+  V / 11 kohm = 0.3 mA.
 - **Why.** ESD5Z5.0 begins at 6.2 V and stands at 11.6 V with 9.4 A (p.3). The pin bears VDD + 0.3 V = 3.6 V (module p.21), the gate 6.5 V. And even a
   stop button with gold-plated contacts is recommended for 1 mA at least (EAO 84-5330.0040, p.3), and plain silver usually needs more: with less a
   film on the contact opens the circuit now and then, and the arm falls for nothing.
 - **What to do.** 1 kohm between the clamp and the pin, another before `both.A`; `rstop` 150 ohm and `rclosed` 1 kohm: 2.9 mA, and 2.9 V at the gate.
-- **How sure.** Certain for the current. Likely for the rest: it depends on the button, and it is a cable that people touch.
+- **How sure.** Certain for the current and the spark (R002: 8.1 A through IO4, made for 1.3 A, and through `both.A`). The rest depends on the button.
 
-### 14. Nobody reads back whether the monitor still guards
+### 15. Nobody reads back whether the monitor still guards
 
 - **What / where.** ina226_drv.c writes limit and mask once. If the chip loses them (its own dip of the supply, a discharge), it goes on measuring
   with ALERT off (p.27), and the only thing that opens the switch in a short is gone. What is left is 13 A for 500 ms, and that leads to HOLD: the
@@ -199,7 +218,7 @@ supply does in a short circuit (4 to 7). Findings 2, 3, 4, 9, 11 and half of 1 a
 - **What to do.** `guard_supply()`: above 20 A `cut()` at once. Read registers 6 and 7 back once a second.
 - **How sure.** Certain by reading, rare.
 
-### 15. Smaller
+### 16. Smaller
 
 - a. **cpump** (main.nhl:71): 100 nF; TI asks for ten times the gate capacitance (p.15), two transistors make 120 to 170 nF, and takes 220 nF in its
   example. Certain.
@@ -220,9 +239,13 @@ supply does in a short circuit (4 to 7). Findings 2, 3, 4, 9, 11 and half of 1 a
   but that is the friction the model assumes. A resistor of 1 to 2 ohm with a transistor across VSERVO that closes when the switch opens would brake
   fast falls and empty the capacitors at once.
 - i. **What LeRobot sets at the start** (P 16, no delay, limits of the gripper) never passes through the board in a test: `arm_lerobot.py` uses the
-  bus only. 9 would have been seen.
-- j. **Slow edge at `both.A`:** 10 kohm into the clamp's 80 pF; SN74LVC1G08 wants 10 ns/V (p.5). A gate with Schmitt inputs; the 1 kohm of 13 helps,
+  bus only. 10 would have been seen.
+- j. **Slow edge at `both.A`:** 10 kohm into the clamp's 80 pF; SN74LVC1G08 wants 10 ns/V (p.5). A gate with Schmitt inputs; the 1 kohm of 14 helps,
   too. Probably harmless.
+- k. **`released` allows 11.5 to 12 V on VSERVO** (main.nhl:325), so `redteam` calls a supply of 11.4 or 12.6 V a stumble (R005), and that hides what
+  matters. 9 to 14 V.
+- l. **EN when a plug bounces** (R010): its 1 uF keeps the charge while 3.3 V dips. A diode from EN to 3.3 V across the 10 kohm. To be measured, for
+  the chip has a brown-out detector as well.
 
 
 ## What "within 0.2 degrees of MuJoCo" is worth
@@ -261,7 +284,7 @@ weight are missing.
 
 - JST XH (403; it carries milliamperes only); a document of the 12 V servo; the diagram of the BSC014N06NS; how Windows and macOS set DTR and RTS.
 - The layout beyond what P003 says; the antenna (its radio is not used); D+ with its pull-up while the computer is off (USB specification not read).
-- ESD of the USB pair: known to be missing, not judged again.
+- ESD of the USB pair: known to be missing (R002: 24 A into IO18 and IO19), not judged again. The other 444 attacks.
 
 
 ## What I dropped after trying to refute it
