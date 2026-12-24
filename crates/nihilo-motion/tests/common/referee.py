@@ -61,7 +61,9 @@ def answer(m, d, q):
         if "ctrl" in q:
             d.ctrl[:] = q["ctrl"]
         out = []
-        for _ in range(q["points"]):
+        for point in range(q["points"]):
+            if "commands" in q:
+                d.ctrl[:] = q["commands"][point]
             for _ in range(q["every"]):
                 mujoco.mj_step(m, d)
             out.append(d.qpos.tolist())

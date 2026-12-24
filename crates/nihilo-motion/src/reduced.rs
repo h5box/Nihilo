@@ -1,6 +1,7 @@
 //! A joint without its circuit and firmware, fitted to runs of the whole thing, and how far the two are apart.
 //! `rt/nh_reduced.h` says what each value means.
 
+use crate::identify::solve;
 use crate::model::{Motor, Servo};
 use nihilo_ir::{Diag, Diags};
 use serde::{Deserialize, Serialize};
@@ -466,21 +467,6 @@ fn downhill(runs: &[Run], open: bool, from: [f64; 9], used: &[usize]) -> (f64, [
         }
     }
     (cost, x)
-}
-
-/// Of a positive matrix, so without changing rows.
-fn solve(mut m: Vec<Vec<f64>>, mut right: Vec<f64>) -> Vec<f64> {
-    for i in 0..right.len() {
-        let row = m[i].clone();
-        for k in 0..right.len() {
-            if k != i {
-                let part = m[k][i] / row[i];
-                m[k].iter_mut().zip(&row).for_each(|(a, b)| *a -= part * b);
-                right[k] -= part * right[i];
-            }
-        }
-    }
-    right.iter().enumerate().map(|(i, r)| r / m[i][i]).collect()
 }
 
 /// Warming and cooling from the temperatures: linear in both. Sums over a stretch, so that noise in single

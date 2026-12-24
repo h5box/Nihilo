@@ -214,6 +214,13 @@ downhill from the best four, and leaves out every limit that the runs do not nee
 under everything that acted in a run and says how far the angles are apart; that number belongs beside every result
 that used it. The Rust that is fitted and the C that runs give the same bits.
 
+`identify` finds stiffness, damping, friction, rotor, delay and the limits of the target of every joint from a record of
+commands and angles alone, as a real machine gives them. The links weigh what the description says. The whole machine is played
+to the commands (`c/replay.c`) with other values until its angles are those of the record; as the joints hardly disturb each other, one replay
+tries a value of each at once until the last few rounds. The uncertainty takes stretches of the record as independent, not samples.
+From 16 s of an SO-101 that MuJoCo moved, seen 50 times a second through an encoder of 4096 steps, it finds the
+stiffness and damping of the five joints that carry something within 5 %, friction and rotor within 10 %, in some ten seconds.
+
 `Film` is what a page needs to show a machine at any moment: the links with their solids once, and per joint only the
 moments between which its value does not change evenly, as differences of whole numbers. Ten seconds of an SO-101 that never
 rests are 13 kB of JSON and put no link off by more than 0.2 mm. A page multiplies the poses along the tree as `Film::poses` does.

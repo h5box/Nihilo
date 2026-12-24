@@ -1345,6 +1345,20 @@ show. As a warning: the runs never asked the joint for more than it can do, so t
 limits; add a step so large that the motor gives all it can. As an error: a run is empty, its curves differ
 in length, or the motor did nothing in it.
 
+### B007 - A record of a machine cannot be used
+
+A record is a table with commas: first a line of names, then a line for each moment. It needs `time` in seconds, rising,
+and for each joint of the robot where it was told to go and where it was, `<joint>.command` and `<joint>.angle` in radians, or
+`<joint>.command_deg` and `<joint>.angle_deg`. It begins while the machine stands still, and every joint has to
+move in it. The message says what is missing.
+
+### B008 - A record hardly shows some values of a joint
+
+The values named have an uncertainty of more than a tenth: the machine would have moved almost alike with quite different
+ones. Take them for what they are, or record more: fast steps show the rotor and the delay, slow turns the
+friction, different angles held against the weight the stiffness. A joint that carries next to nothing shows only
+its stiffness in proportion to its damping.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written
