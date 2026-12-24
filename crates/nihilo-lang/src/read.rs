@@ -178,6 +178,11 @@ impl<'a> Args<'a> {
         let a = self.next("a colour")?;
         a.str().filter(|c| Rgb::parse(c).is_some()).map(String::from).ok_or_else(|| wrong(a, "a colour such as \"#202020\""))
     }
+    /// Takes this word and nothing else.
+    pub fn expect(&mut self, word: &str) -> Result<(), Diag> {
+        let at = self.next(&format!("`{word}`"))?;
+        if at.word() == Some(word) { Ok(()) } else { Err(wrong(at, &format!("`{word}`"))) }
+    }
     /// Consumes the next argument if it is exactly this word.
     pub fn eat(&mut self, word: &str) -> bool {
         let hit = self.peek().and_then(Arg::word) == Some(word);

@@ -36,11 +36,11 @@ pub struct Hole {
 }
 
 /// Copper of one layer without the pours, holes not cut out.
-pub fn pieces(d: &Design, l: &Layout, layer: Layer) -> Vec<Piece> {
+pub fn pieces(d: &Design, l: &Layout, layer: Copper) -> Vec<Piece> {
     let mut out = Vec::new();
     for p in &l.placements {
         for (i, pad) in d.footprint(p.part).pads.iter().enumerate() {
-            if p.pad_layers(pad).contains(&layer) {
+            if p.has_copper(pad, &d.board, layer) {
                 out.push(Piece { net: d.pad_net(p.part, pad), shape: place::pad(p, pad), origin: Origin::Pad(p.part, i) });
             }
         }
@@ -56,7 +56,7 @@ pub fn pieces(d: &Design, l: &Layout, layer: Layer) -> Vec<Piece> {
 
 /// All copper of one net on one layer, pours included, as areas that do not
 /// overlap. Holes are not cut out.
-pub fn of_net(d: &Design, l: &Layout, layer: Layer, net: NetId) -> Vec<Polygon> {
+pub fn of_net(d: &Design, l: &Layout, layer: Copper, net: NetId) -> Vec<Polygon> {
     let own = pieces(d, l, layer).into_iter().filter(|p| p.net == Some(net));
     let solid: Vec<Polygon> = own.map(|p| p.shape.polygon(crate::TOLERANCE_MM).into()).collect();
     let poured = l.pours.iter().filter(|p| p.net == net && p.layer == layer);

@@ -3,7 +3,7 @@
 use crate::excellon::Hole;
 use crate::locate::Locator;
 use nihilo_geom::{Point, Shape, grow, subtract};
-use nihilo_ir::{Layer, Polygon};
+use nihilo_ir::{Face, Polygon};
 
 /// Narrowest copper that a factory makes (docs/FAB.md, "Rules"). What is narrower
 /// is etched away and joins nothing.
@@ -80,7 +80,7 @@ impl Nets {
     }
 
     /// The net of the copper at a point.
-    pub fn at(&self, layer: Layer, p: Point) -> Option<usize> {
+    pub fn at(&self, layer: Face, p: Point) -> Option<usize> {
         let side = &self.sides[layer as usize];
         side.locator.find(p).map(|i| side.net[i])
     }
@@ -171,8 +171,8 @@ mod tests {
         let nets = |a: Option<bool>, b: Option<bool>| Nets::new([&top, &bottom], &[hole((5.0, 0.0), 0.3, a), hole((5.0, 3.0), 0.3, b)]);
         let joined = nets(Some(true), None);
         assert_eq!(joined.count, 1);
-        assert_eq!(joined.at(Layer::Top, (1.0, 0.0)), Some(0));
-        assert_eq!(joined.at(Layer::Top, (1.0, 1.5)), None);
+        assert_eq!(joined.at(Face::Top, (1.0, 0.0)), Some(0));
+        assert_eq!(joined.at(Face::Top, (1.0, 1.5)), None);
         assert_eq!(nets(Some(true), Some(false)).count, 2);
         assert_eq!(nets(Some(false), Some(false)).count, 3);
     }
@@ -187,7 +187,7 @@ mod tests {
         assert_eq!(nets(0.5, false).count, 2);
         let cut = nets(1.0, false);
         assert_eq!((cut.count, cut.of_hole(&hole((3.0, 0.1), 1.0, Some(false)))), (2, vec![0, 1]));
-        assert_eq!(cut.at(Layer::Top, (3.0, 0.0)), None);
+        assert_eq!(cut.at(Face::Top, (3.0, 0.0)), None);
     }
 
     #[test]

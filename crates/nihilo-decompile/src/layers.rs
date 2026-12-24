@@ -6,7 +6,7 @@ use crate::intake::{File, Kind};
 use crate::locate::Ink;
 use crate::names::{self, Role};
 use nihilo_geom::area;
-use nihilo_ir::{Diag, Diags, Layer};
+use nihilo_ir::{Diag, Diags, Face};
 use std::collections::BTreeMap;
 
 /// The layers of a board with copper on two sides; those without a file are None.
@@ -29,12 +29,12 @@ pub struct DrillFile {
     pub guessed: Option<(String, Format)>,
 }
 
-pub const SIDES: [Layer; 2] = [Layer::Top, Layer::Bottom];
+pub const SIDES: [Face; 2] = [Face::Top, Face::Bottom];
 
-pub fn side_name(side: Layer) -> &'static str {
+pub fn side_name(side: Face) -> &'static str {
     match side {
-        Layer::Top => "top",
-        Layer::Bottom => "bottom",
+        Face::Top => "top",
+        Face::Bottom => "bottom",
     }
 }
 
@@ -194,8 +194,8 @@ fn function_in(text: &str) -> Option<Vec<String>> {
 fn role_of(function: &[String]) -> Option<Role> {
     let words: Vec<&str> = function.iter().map(String::as_str).collect();
     let side = words.iter().find_map(|w| match *w {
-        "top" => Some(Layer::Top),
-        "bot" | "bottom" => Some(Layer::Bottom),
+        "top" => Some(Face::Top),
+        "bot" | "bottom" => Some(Face::Bottom),
         _ => None,
     });
     match *words.first()? {
@@ -215,13 +215,13 @@ fn role_of(function: &[String]) -> Option<Role> {
 fn number_copper(named: &mut [Named]) {
     let numbers: Vec<u32> = named.iter().filter_map(|n| if let Some(Role::Numbered(i)) = n.role { Some(i) } else { None }).collect();
     let has = |side| named.iter().any(|n| n.role == Some(Role::Copper(side)));
-    let (has_top, has_bottom) = (has(Layer::Top), has(Layer::Bottom));
+    let (has_top, has_bottom) = (has(Face::Top), has(Face::Bottom));
     let (Some(first), Some(last)) = (numbers.iter().min().copied(), numbers.iter().max().copied()) else { return };
     for n in named.iter_mut() {
         if let Some(Role::Numbered(i)) = n.role {
             n.role = Some(match i {
-                _ if i == first && !has_top => Role::Copper(Layer::Top),
-                _ if i == last && !has_bottom && first != last => Role::Copper(Layer::Bottom),
+                _ if i == first && !has_top => Role::Copper(Face::Top),
+                _ if i == last && !has_bottom && first != last => Role::Copper(Face::Bottom),
                 _ => Role::Inner,
             });
         }
@@ -426,7 +426,7 @@ fn missing(images: &BTreeMap<Role, (String, Image)>, drills: &[DrillFile], notes
             }
         }
         _ => {
-            let (there, gone) = if copper[0] { SIDES.into() } else { (Layer::Bottom, Layer::Top) };
+            let (there, gone) = if copper[0] { SIDES.into() } else { (Face::Bottom, Face::Top) };
             let plated = drills.iter().flat_map(|d| &d.holes).any(|h| h.plated == Some(true));
             let text = format!("there is no file for the copper of the {}", side_name(gone));
             if plated {
@@ -439,10 +439,10 @@ fn missing(images: &BTreeMap<Role, (String, Image)>, drills: &[DrillFile], notes
     }
     for (role, cost) in [
         (Role::Outline, "size and shape of the board are guessed from the copper"),
-        (Role::Mask(Layer::Top), "every flashed piece of copper is taken for a pad there"),
-        (Role::Mask(Layer::Bottom), "every flashed piece of copper is taken for a pad there"),
-        (Role::Silk(Layer::Top), "names and marks printed there are not known"),
-        (Role::Silk(Layer::Bottom), "names and marks printed there are not known"),
+        (Role::Mask(Face::Top), "every flashed piece of copper is taken for a pad there"),
+        (Role::Mask(Face::Bottom), "every flashed piece of copper is taken for a pad there"),
+        (Role::Silk(Face::Top), "names and marks printed there are not known"),
+        (Role::Silk(Face::Bottom), "names and marks printed there are not known"),
     ] {
         let of_missing_side = matches!(role, Role::Mask(s) | Role::Silk(s) if !has(Role::Copper(s)));
         if !has(role) && !of_missing_side {

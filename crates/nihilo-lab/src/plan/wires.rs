@@ -229,11 +229,11 @@ mod tests {
             let point = |id: &PartId| d.def(*id).class == PartClass::TestPoint && d.net_of(*id, "P").is_some_and(|n| d.nets[n].name == net);
             (0..d.parts.len()).find(point)
         };
-        let at = |part: PartId, (x_mm, y_mm), layer| Placement { part, x_mm, y_mm, rot_deg: 90.0, layer };
+        let at = |part: PartId, (x_mm, y_mm), layer| Placement { part, x_mm, y_mm, rot_deg: 90.0, face: layer };
         let mut l = Layout::default();
-        l.placements.push(at(d.part_by_path("plug").unwrap(), (20.0, 5.0), Layer::Top));
-        l.placements.extend(on("SERIAL_TX").map(|id| at(id, tx, Layer::Bottom)));
-        l.placements.extend(on("SERIAL_RX").map(|id| at(id, rx, Layer::Bottom)));
+        l.placements.push(at(d.part_by_path("plug").unwrap(), (20.0, 5.0), Face::Top));
+        l.placements.extend(on("SERIAL_TX").map(|id| at(id, tx, Face::Bottom)));
+        l.placements.extend(on("SERIAL_RX").map(|id| at(id, rx, Face::Bottom)));
         let mut notes = Vec::new();
         let serial = wires(&d, &l, None, &mut notes).serial;
         (d, serial, notes)

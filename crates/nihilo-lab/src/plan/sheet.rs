@@ -75,7 +75,7 @@ pub fn unfelt(d: &Design, c: &Coverage) -> Vec<Unfelt> {
 fn marks(d: &Design, l: &Layout) -> Vec<Value> {
     let seen = |p: &&Placement| {
         let class = d.def(p.part).class;
-        matches!(class, PartClass::Connector | PartClass::Display | PartClass::Switch | PartClass::Sounder) && p.layer == Layer::Top
+        matches!(class, PartClass::Connector | PartClass::Display | PartClass::Switch | PartClass::Sounder) && p.face == Face::Top
     };
     let mark = |p: &Placement| {
         let c = d.footprint(p.part).courtyard;

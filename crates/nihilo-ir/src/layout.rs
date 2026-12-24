@@ -1,26 +1,107 @@
 //! Result of placement and routing. Board coordinates: millimetres, lower-left
 //! corner of the outline at (0, 0), y up, seen from the component side.
 
-use crate::{CplFrame, Footprint, NetId, Pad, PadKind, PartId};
+use crate::{BoardSpec, CplFrame, Footprint, NetId, Pad, PadKind, PartId};
 use serde::{Deserialize, Serialize};
 
+/// The side of the board on which a part stands, a letter is printed or a mask opens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Layer {
+pub enum Face {
     Top,
     Bottom,
 }
 
-impl Layer {
-    pub const ALL: [Layer; 2] = [Layer::Top, Layer::Bottom];
-    pub fn other(self) -> Layer {
+impl Face {
+    pub const ALL: [Face; 2] = [Face::Top, Face::Bottom];
+    pub fn other(self) -> Face {
         match self {
-            Layer::Top => Layer::Bottom,
-            Layer::Bottom => Layer::Top,
+            Face::Top => Face::Bottom,
+            Face::Bottom => Face::Top,
         }
     }
     pub fn index(self) -> usize {
         self as usize
+    }
+}
+
+/// A layer of copper, counted from the component side downwards. Which one is the last
+/// only the board knows: [`BoardSpec::copper`], [`BoardSpec::face`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Copper(pub u8);
+
+impl Copper {
+    pub const TOP: Copper = Copper(0);
+    pub fn index(self) -> usize {
+        usize::from(self.0)
+    }
+}
+
+impl BoardSpec {
+    /// Every layer of copper, from the component side downwards.
+    pub fn coppers(&self) -> impl DoubleEndedIterator<Item = Copper> + ExactSizeIterator + Clone + use<> {
+        (0..self.layers).map(Copper)
+    }
+
+    /// The layer of copper that lies on this side of the board.
+    pub fn copper(&self, face: Face) -> Copper {
+        match face {
+            Face::Top => Copper::TOP,
+            Face::Bottom => Copper(self.layers.saturating_sub(1)),
+        }
+    }
+
+    /// The side on which a layer of copper lies, none for one inside.
+    pub fn face(&self, copper: Copper) -> Option<Face> {
+        Face::ALL.into_iter().find(|f| self.copper(*f) == copper)
+    }
+
+    /// What reports call a layer of copper.
+    pub fn copper_name(&self, copper: Copper) -> CopperName {
+        self.face(copper).map_or(CopperName::Inner(copper.0), CopperName::from)
+    }
+}
+
+/// A layer of copper as reports name it, for readers that do not know how many the board
+/// has: `top`, `in1`, `in2`, `bottom`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(into = "String", try_from = "String")]
+pub enum CopperName {
+    Top,
+    /// Counted like [`Copper`]: the first one inside is 1.
+    Inner(u8),
+    Bottom,
+}
+
+impl From<Face> for CopperName {
+    fn from(face: Face) -> CopperName {
+        match face {
+            Face::Top => CopperName::Top,
+            Face::Bottom => CopperName::Bottom,
+        }
+    }
+}
+
+impl From<CopperName> for String {
+    fn from(name: CopperName) -> String {
+        match name {
+            CopperName::Top => "top".into(),
+            CopperName::Inner(n) => format!("in{n}"),
+            CopperName::Bottom => "bottom".into(),
+        }
+    }
+}
+
+impl TryFrom<String> for CopperName {
+    type Error = String;
+    fn try_from(s: String) -> Result<CopperName, String> {
+        match (s.as_str(), s.strip_prefix("in").and_then(|n| n.parse().ok())) {
+            ("top", _) => Ok(CopperName::Top),
+            ("bottom", _) => Ok(CopperName::Bottom),
+            (_, Some(n)) => Ok(CopperName::Inner(n)),
+            _ => Err(format!("`{s}` is no layer of copper")),
+        }
     }
 }
 
@@ -49,14 +130,14 @@ pub struct Placement {
     pub y_mm: f64,
     /// Counter-clockwise, seen from the component side of the board.
     pub rot_deg: f64,
-    pub layer: Layer,
+    pub face: Face,
 }
 
 /// Straight copper segment with round ends.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Track {
     pub net: NetId,
-    pub layer: Layer,
+    pub layer: Copper,
     pub width_mm: f64,
     pub from: (f64, f64),
     pub to: (f64, f64),
@@ -75,7 +156,7 @@ pub struct Via {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Pour {
     pub net: NetId,
-    pub layer: Layer,
+    pub layer: Copper,
     pub polygons: Vec<Polygon>,
 }
 
@@ -85,7 +166,7 @@ pub struct Pour {
 pub struct SilkText {
     pub text: String,
     /// Read from this side.
-    pub layer: Layer,
+    pub face: Face,
     /// Centre of the text.
     pub x_mm: f64,
     pub y_mm: f64,
@@ -120,7 +201,7 @@ impl Placement {
     /// bottom are mirrored in x before they are rotated, as if the board were
     /// turned over around its vertical axis.
     pub fn apply(&self, (x, y): (f64, f64)) -> (f64, f64) {
-        let x = if self.layer == Layer::Bottom { -x } else { x };
+        let x = if self.face == Face::Bottom { -x } else { x };
         let (s, c) = sin_cos_deg(self.rot_deg);
         (self.x_mm + c * x - s * y, self.y_mm + s * x + c * y)
     }
@@ -135,17 +216,27 @@ impl Placement {
     /// `Rotation`: seen from the component side, counter-clockwise, 0..360.
     pub fn cpl(&self, frame: &CplFrame) -> (f64, f64, f64) {
         let (x, y) = self.apply((frame.x_mm, frame.y_mm));
-        let turn = if self.layer == Layer::Bottom { -self.rot_deg } else { self.rot_deg };
+        let turn = if self.face == Face::Bottom { -self.rot_deg } else { self.rot_deg };
         (x, y, (turn + frame.rot_deg).rem_euclid(360.0))
     }
 
-    /// Layers on which a pad of this placement has copper.
-    pub fn pad_layers(&self, pad: &Pad) -> &'static [Layer] {
-        match (pad.kind, self.layer) {
-            (PadKind::Smd, Layer::Top) => &[Layer::Top],
-            (PadKind::Smd, Layer::Bottom) => &[Layer::Bottom],
-            (PadKind::Tht | PadKind::Via, _) => &Layer::ALL,
+    /// Sides of the board on which a pad of this placement has copper.
+    pub fn pad_faces(&self, pad: &Pad) -> &'static [Face] {
+        match (pad.kind, self.face) {
+            (PadKind::Smd, Face::Top) => &[Face::Top],
+            (PadKind::Smd, Face::Bottom) => &[Face::Bottom],
+            (PadKind::Tht | PadKind::Via, _) => &Face::ALL,
             (PadKind::Npth, _) => &[],
+        }
+    }
+
+    /// Whether a pad of this placement has copper in that layer. A pad with a hole has
+    /// some in every one.
+    pub fn has_copper(&self, pad: &Pad, board: &BoardSpec, copper: Copper) -> bool {
+        match pad.kind {
+            PadKind::Smd => board.copper(self.face) == copper,
+            PadKind::Tht | PadKind::Via => copper.0 < board.layers,
+            PadKind::Npth => false,
         }
     }
 }
@@ -172,21 +263,34 @@ mod tests {
 
     #[test]
     fn placement_rotates_and_mirrors() {
-        let top = Placement { part: 0, x_mm: 10.0, y_mm: 20.0, rot_deg: 90.0, layer: Layer::Top };
+        let top = Placement { part: 0, x_mm: 10.0, y_mm: 20.0, rot_deg: 90.0, face: Face::Top };
         assert_eq!(top.apply((1.0, 0.0)), (10.0, 21.0));
-        let bottom = Placement { layer: Layer::Bottom, rot_deg: 0.0, ..top };
+        let bottom = Placement { face: Face::Bottom, rot_deg: 0.0, ..top };
         assert_eq!(bottom.apply((1.0, 2.0)), (9.0, 22.0));
+    }
+
+    #[test]
+    fn copper_is_counted_from_the_component_side() {
+        let four = BoardSpec { layers: 4, ..BoardSpec::default() };
+        let names: Vec<String> = four.coppers().map(|c| four.copper_name(c).into()).collect();
+        assert_eq!(names, ["top", "in1", "in2", "bottom"]);
+        for c in four.coppers() {
+            assert_eq!(CopperName::try_from(String::from(four.copper_name(c))), Ok(four.copper_name(c)));
+        }
+        assert_eq!(Face::ALL.map(|f| four.copper(f)), [Copper(0), Copper(3)]);
+        assert_eq!(Face::ALL.map(|f| BoardSpec::default().copper(f)), [Copper(0), Copper(1)]);
+        assert_eq!(four.coppers().map(|c| four.face(c)).collect::<Vec<_>>(), [Some(Face::Top), None, None, Some(Face::Bottom)]);
     }
 
     /// The angles agree with what KiCad 7 and the assembler's preview make of a
     /// part turned over.
     #[test]
     fn placement_list() {
-        let top = Placement { part: 0, x_mm: 10.0, y_mm: 20.0, rot_deg: 90.0, layer: Layer::Top };
+        let top = Placement { part: 0, x_mm: 10.0, y_mm: 20.0, rot_deg: 90.0, face: Face::Top };
         let socket = CplFrame { y_mm: 1.4, ..Default::default() };
         assert_eq!(top.cpl(&socket), (8.6, 20.0, 90.0));
         assert_eq!(top.cpl(&CplFrame { rot_deg: 270.0, ..Default::default() }).2, 0.0);
-        let bottom = Placement { layer: Layer::Bottom, ..top };
+        let bottom = Placement { face: Face::Bottom, ..top };
         assert_eq!(bottom.cpl(&CplFrame::default()).2, 270.0);
         assert_eq!(bottom.cpl(&CplFrame { rot_deg: 180.0, ..Default::default() }).2, 90.0);
     }

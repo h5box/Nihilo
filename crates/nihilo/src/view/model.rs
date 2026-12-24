@@ -176,8 +176,8 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, pixels: &BTreeMap<Pa
         height: d.board.height_mm,
         thickness: d.board.thickness_mm,
         corner: d.board.corner_mm,
-        top: picture(Layer::Top),
-        bottom: picture(Layer::Bottom),
+        top: picture(Face::Top),
+        bottom: picture(Face::Bottom),
         margin: board_picture::MARGIN_MM,
         pixels_per_mm: scale,
         metal: board_picture::metal(&d.board).map(|v| (v * 255.0).round() as u8),
@@ -191,7 +191,7 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, pixels: &BTreeMap<Pa
 
 fn placed(d: &Design, p: &Placement, mesh: usize) -> Item {
     let (o, x, y) = (p.apply((0.0, 0.0)), p.apply((1.0, 0.0)), p.apply((0.0, 1.0)));
-    let below = p.layer == Layer::Bottom;
+    let below = p.face == Face::Bottom;
     Item {
         kind: Kind::Part,
         mesh,

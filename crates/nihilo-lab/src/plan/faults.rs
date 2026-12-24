@@ -23,14 +23,14 @@ struct Land {
     pin: PinRef,
     shape: Shape,
     bounds: Rect,
-    layers: &'static [Layer],
+    layers: &'static [Face],
 }
 
 fn lands(d: &Design, l: &Layout) -> Vec<Land> {
     let mut all = Vec::new();
     for p in &l.placements {
         for pad in &d.footprint(p.part).pads {
-            let (Some(pin), layers) = (d.pad_pin(p.part, pad), p.pad_layers(pad)) else { continue };
+            let (Some(pin), layers) = (d.pad_pin(p.part, pad), p.pad_faces(pad)) else { continue };
             // Nothing is soldered to a test point.
             if layers.is_empty() || d.def(p.part).class == PartClass::TestPoint {
                 continue;

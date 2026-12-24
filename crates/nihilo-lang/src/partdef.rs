@@ -23,6 +23,8 @@ pub struct PartTemplate {
     pub variants: Rc<Vec<PartDef>>,
     /// The columns that it names.
     pub differ_in: Rc<BTreeSet<String>>,
+    /// What a solid must look like where the part sits, see `solid.rs`.
+    pub mount: Option<Vec<Stmt>>,
     /// There are complaints about its definition: what uses it adds none.
     pub broken: bool,
 }
@@ -109,7 +111,7 @@ pub struct Resolved {
 
 /// Those of which a part has one.
 const PART_ONCE: &[&str] =
-    &["brief", "class", "off-board", "mass", "catalog", "source", "rating", "model", "behavior", "mcu", "body", "through"];
+    &["brief", "class", "off-board", "mass", "catalog", "source", "rating", "model", "behavior", "mcu", "body", "through", "mount"];
 
 const PART_WORDS: &[&str] = &[
     "brief",
@@ -120,6 +122,7 @@ const PART_WORDS: &[&str] = &[
     "catalog",
     "source",
     "accessory",
+    "mount",
     "cell",
     "pin",
     "port",
@@ -268,6 +271,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
         source: Sourcing::default(),
         variants: Rc::default(),
         differ_in: Rc::default(),
+        mount: None,
         broken: false,
     };
     let before = diags.0.len();
@@ -442,6 +446,11 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 def.behavior = Some(behavior(n, file, &program, def)?);
             }
             "mcu" => mcu = Some(mcu_info(n, pkg, diags)),
+            "mount" => {
+                let block = n.block.as_deref().unwrap_or(&[]);
+                crate::solid::mount(&def.name, block, diags);
+                t.mount = Some(block.to_vec());
+            }
             "footprint" => {
                 let arg = a.first("a footprint name in quotes")?;
                 let name = a.string("a footprint name in quotes")?;

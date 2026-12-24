@@ -97,11 +97,11 @@ fn compare(d: &Design, l: &Layout, read: &Value) {
         let hole = slot(&pads[0]["hole"]).polygon(1e-5);
         assert!(seam(&[Shape::disc((h.x_mm, h.y_mm), h.drill_mm).polygon(1e-5).into()], &[hole.into()]) < SEAM_MM);
         let head = Shape::disc((h.x_mm, h.y_mm), h.keepout_mm);
-        assert!(Layer::ALL.iter().all(|layer| is(&head, &x["yard"][format!("{layer:?}")])));
+        assert!(Face::ALL.iter().all(|layer| is(&head, &x["yard"][format!("{layer:?}")])));
     }
 
     let name = |n: NetId| d.nets[n].name.as_str();
-    let side = |s: &Value, layer: Layer| s == format!("{layer:?}").as_str();
+    let side = |s: &Value, layer: Copper| s == format!("{:?}", Face::ALL[layer.index()]).as_str();
     let size = |v: &Value, mm: f64| (v.as_f64().unwrap() - mm).abs() < 6e-7;
     let web = if b.color == "white" { 0.13 } else { 0.1 };
     for (rule, mm) in b.rules.named().into_iter().chain([("mask-web", web)]).filter(|x| x.0 != "power-track") {
@@ -113,19 +113,24 @@ fn compare(d: &Design, l: &Layout, read: &Value) {
     same_things(&l.vias, read["vias"].as_array().unwrap(), |v, x| {
         x[0] == name(v.net) && close(point(&x[1]), (v.x_mm, v.y_mm)) && size(&x[2], v.drill_mm) && size(&x[3], v.diameter_mm)
     });
-    let ink: Vec<_> = Layer::ALL.iter().flat_map(|layer| printed(d, l, *layer).into_iter().map(move |i| (*layer, i))).collect();
+    let ink: Vec<_> = Face::ALL.iter().flat_map(|layer| printed(d, l, *layer).into_iter().map(move |i| (*layer, i))).collect();
     same_things(&ink, read["strokes"].as_array().unwrap(), |(layer, i), x| {
-        side(&x[0], *layer)
+        side(&x[0], Copper(*layer as u8))
             && close(point(&x[1]), i.from)
             && close(point(&x[2]), i.to)
             && (x[3].as_f64().unwrap() - i.width_mm).abs() < 1e-5
     });
 
-    for layer in Layer::ALL {
+    for layer in Face::ALL {
         for net in 0..d.nets.len() {
-            let ours: Vec<Polygon> =
-                l.pours.iter().filter(|p| p.net == net && p.layer == layer).flat_map(|p| p.polygons.iter().cloned()).collect();
-            let theirs = read["areas"].as_array().unwrap().iter().filter(|a| a["net"] == name(net) && side(&a["side"], layer));
+            let ours: Vec<Polygon> = l
+                .pours
+                .iter()
+                .filter(|p| p.net == net && p.layer == Copper(layer as u8))
+                .flat_map(|p| p.polygons.iter().cloned())
+                .collect();
+            let theirs =
+                read["areas"].as_array().unwrap().iter().filter(|a| a["net"] == name(net) && side(&a["side"], Copper(layer as u8)));
             let theirs: Vec<Polygon> = theirs.flat_map(|a| polygons(&a["filled"])).collect();
             let off = seam(&union(&ours, &[]), &union(&theirs, &[]));
             assert!(off < 1e-5, "the area of {} on {layer:?} is off by a seam of {off}", name(net));
@@ -136,12 +141,12 @@ fn compare(d: &Design, l: &Layout, read: &Value) {
 
 /// What is kept out, and where: under the heads of screws all copper, under parts what
 /// the footprint says. A track may lie within 0.2 mm of a pad of the part.
-fn compare_keepouts(d: &Design, l: &Layout, layer: Layer, areas: &[Value]) {
+fn compare_keepouts(d: &Design, l: &Layout, layer: Face, areas: &[Value]) {
     let solid = |s: Shape| Polygon::from(s.polygon(1e-4));
     let heads: Vec<Polygon> = d.board.holes.iter().map(|h| solid(Shape::disc((h.x_mm, h.y_mm), h.keepout_mm))).collect();
     let ours = |of: fn(&Keepout) -> bool, beside: bool| -> Vec<Polygon> {
         let mut all = heads.clone();
-        for p in l.placements.iter().filter(|p| p.layer == layer) {
+        for p in l.placements.iter().filter(|p| p.face == layer) {
             let fp = d.footprint(p.part);
             let pads: Vec<Polygon> = fp.pads.iter().filter(|_| beside).map(|x| solid(place::pad(p, x).grown(0.2))).collect();
             all.extend(fp.keepouts.iter().filter(|k| of(k)).flat_map(|k| subtract(&[solid(place::rect(p, &k.area))], &pads)));
@@ -162,14 +167,14 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
     let (part, fp) = (&d.parts[p.part], d.footprint(p.part));
     let who = &part.path;
     assert!(close(point(&x["at"]), (p.x_mm, p.y_mm)), "{who} is at {}", x["at"]);
-    assert_eq!(x["side"], format!("{:?}", p.layer), "{who}");
+    assert_eq!(x["side"], format!("{:?}", p.face), "{who}");
     let pads = x["pads"].as_array().unwrap();
     let (windows, pads): (Vec<&Value>, Vec<&Value>) =
         pads.iter().partition(|x| x["copper"].as_object().unwrap().is_empty() && x["hole"].is_null());
     assert_eq!((windows.len(), pads.len()), (fp.windows.len(), fp.pads.len()), "{who}");
     for (ours, theirs) in fp.windows.iter().zip(windows) {
         assert_eq!((&theirs["num"], &theirs["net"], &theirs["mask"]), (&json!(""), &json!(""), &json!([])), "{who}");
-        assert_eq!(theirs["paste"], json!([format!("{:?}", p.layer)]), "{who}");
+        assert_eq!(theirs["paste"], json!([format!("{:?}", p.face)]), "{who}");
         assert!(is(&place::rect(p, &ours.area), &theirs["shape"]), "{who}");
     }
     for (ours, theirs) in fp.pads.iter().zip(pads) {
@@ -179,20 +184,20 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
         assert_eq!(theirs["pin"], d.pad_pin(p.part, ours).map_or("", |r| &d.def(r.part).pins[r.pin].name), "{who}");
         assert_eq!(theirs["test"], d.def(p.part).class == PartClass::TestPoint, "{who}");
         assert_eq!(theirs["plated"], ours.kind != PadKind::Npth, "{who}");
-        let sides = |layers: &[Layer]| -> Vec<String> { layers.iter().map(|l| format!("{l:?}")).collect() };
+        let sides = |layers: &[Face]| -> Vec<String> { layers.iter().map(|l| format!("{l:?}")).collect() };
         let list = |v: &Value| -> Vec<String> { v.as_array().unwrap().iter().map(|s| s.as_str().unwrap().to_string()).collect() };
         let copper = theirs["copper"].as_object().unwrap();
-        assert_eq!(copper.len(), p.pad_layers(ours).len(), "{who}");
-        for layer in p.pad_layers(ours) {
+        assert_eq!(copper.len(), p.pad_faces(ours).len(), "{who}");
+        for layer in p.pad_faces(ours) {
             assert!(is(&place::pad(p, ours), &copper[&format!("{layer:?}")]), "{who}");
         }
         let open = match ours.kind {
-            PadKind::Smd => sides(&[p.layer]),
+            PadKind::Smd => sides(&[p.face]),
             PadKind::Via => Vec::new(),
-            PadKind::Tht | PadKind::Npth => sides(&Layer::ALL),
+            PadKind::Tht | PadKind::Npth => sides(&Face::ALL),
         };
         assert_eq!(list(&theirs["mask"]), open, "{who}");
-        assert_eq!(list(&theirs["paste"]), if ours.paste { sides(&[p.layer]) } else { Vec::new() }, "{who}");
+        assert_eq!(list(&theirs["paste"]), if ours.paste { sides(&[p.face]) } else { Vec::new() }, "{who}");
         let margin = if ours.kind == PadKind::Npth { 0.1 } else { d.board.rules.mask_margin_mm };
         assert!((theirs["mask_margin"].as_f64().unwrap() - margin).abs() < ROUNDED_MM, "{who}");
         let hole = place::hole(p, ours).map(|h| Polygon::from(h.polygon(1e-5)));
@@ -206,7 +211,7 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
     let yard = Polygon::from(place::rect(p, &fp.courtyard).polygon(1e-5));
     let own = union(&fp.pads.iter().map(room).collect::<Vec<_>>(), &[yard]);
     let other = union(&fp.pads.iter().filter(|x| matches!(x.kind, PadKind::Tht | PadKind::Npth)).map(room).collect::<Vec<_>>(), &[]);
-    for (layer, ours) in [(p.layer, own), (p.layer.other(), other)] {
+    for (layer, ours) in [(p.face, own), (p.face.other(), other)] {
         let off = seam(&ours, &polygons(&x["yard"][format!("{layer:?}")]));
         assert!(off < SEAM_MM, "{who}: the courtyard is off by a seam of {off}");
     }
@@ -216,19 +221,19 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
 fn scattered(d: &Design, seed: u64) -> Layout {
     let mut r = Random(seed);
     let (w, h) = (d.board.width_mm, d.board.height_mm);
-    let layers = Layer::ALL;
+    let layers = Face::ALL;
     let mut l = Layout::default();
     for (part, _) in d.real_parts() {
         let (x_mm, y_mm, rot_deg) = (r.within(0.0, w), r.within(0.0, h), r.within(-400.0, 400.0));
-        l.placements.push(Placement { part, x_mm, y_mm, rot_deg, layer: layers[r.below(2)] });
+        l.placements.push(Placement { part, x_mm, y_mm, rot_deg, face: layers[r.below(2)] });
     }
     // KiCad gives copper that touches one net, unless the pads in it contradict each other.
     // So no track touches anything, and the areas leave room for it.
-    let mut taken = layers.map(|layer| copper::pieces(d, &l, layer).into_iter().map(|p| p.shape).collect::<Vec<_>>());
+    let mut taken = layers.map(|layer| copper::pieces(d, &l, Copper(layer as u8)).into_iter().map(|p| p.shape).collect::<Vec<_>>());
     while l.tracks.len() < 100 {
         let from = (r.within(0.0, w), r.within(0.0, h));
         let to = (from.0 + r.within(-3.0, 3.0), from.1 + r.within(-3.0, 3.0));
-        let t = Track { net: r.below(d.nets.len()), layer: layers[r.below(2)], width_mm: r.within(0.1, 1.0), from, to };
+        let t = Track { net: r.below(d.nets.len()), layer: Copper(r.below(2) as u8), width_mm: r.within(0.1, 1.0), from, to };
         let shape = Shape::stroke(from, to, t.width_mm);
         let taken = &mut taken[t.layer.index()];
         if taken.iter().all(|other| other.distance(&shape) > 0.01) {
@@ -242,25 +247,25 @@ fn scattered(d: &Design, seed: u64) -> Layout {
     let sieve: Vec<Polygon> = middles.iter().map(|c| blob(*c, 2.6)).collect();
     let islands: Vec<Polygon> = middles[..2].iter().map(|c| blob(*c, 1.2)).collect();
     let plate = [Polygon::from(place::outline(&d.board, 1.0).polygon(0.01))];
-    for (net, layer) in [(0, Layer::Top), (3, Layer::Bottom)] {
-        let tracks = l.tracks.iter().filter(|t| t.layer == layer);
+    for (net, layer) in [(0, Face::Top), (3, Face::Bottom)] {
+        let tracks = l.tracks.iter().filter(|t| t.layer == Copper(layer as u8));
         let gaps: Vec<Polygon> = tracks.map(|t| Shape::stroke(t.from, t.to, t.width_mm + 0.1).polygon(0.01).into()).collect();
-        l.pours.push(Pour { net, layer, polygons: subtract(&subtract(&plate, &sieve), &gaps) });
-        l.pours.push(Pour { net: net + 1, layer, polygons: subtract(&islands, &gaps) });
+        l.pours.push(Pour { net, layer: Copper(layer as u8), polygons: subtract(&subtract(&plate, &sieve), &gaps) });
+        l.pours.push(Pour { net: net + 1, layer: Copper(layer as u8), polygons: subtract(&islands, &gaps) });
     }
     // KiCad gives a via that touches something the net of it, so vias stand alone.
     for c in &middles[2..] {
         let (x_mm, y_mm, drill_mm) = (c.0 + r.within(-0.2, 0.2), c.1 + r.within(-0.2, 0.2), r.within(0.2, 0.5));
         let via = Via { net: r.below(d.nets.len()), x_mm, y_mm, drill_mm, diameter_mm: drill_mm + r.within(0.2, 0.5) };
         let shape = Shape::disc((x_mm, y_mm), via.diameter_mm);
-        if layers.iter().all(|layer| copper::pieces(d, &l, *layer).iter().all(|p| p.shape.distance(&shape) > 0.01)) {
+        if layers.iter().all(|layer| copper::pieces(d, &l, Copper(*layer as u8)).iter().all(|p| p.shape.distance(&shape) > 0.01)) {
             l.vias.push(via);
         }
     }
     assert!(l.vias.len() > 5, "{}", l.vias.len());
     l.texts = vec![
-        SilkText { text: "UP \"1\"".into(), layer: Layer::Top, x_mm: 12.0, y_mm: 9.0, rot_deg: 37.0 },
-        SilkText { text: "DOWN".into(), layer: Layer::Bottom, x_mm: 30.0, y_mm: 20.0, rot_deg: -90.0 },
+        SilkText { text: "UP \"1\"".into(), face: Face::Top, x_mm: 12.0, y_mm: 9.0, rot_deg: 37.0 },
+        SilkText { text: "DOWN".into(), face: Face::Bottom, x_mm: 30.0, y_mm: 20.0, rot_deg: -90.0 },
     ];
     l
 }
@@ -276,15 +281,15 @@ fn a_finished_board_comes_back_as_it_was() {
         compare(d, l, &read);
         assert_eq!(read["unconnected"], l.unrouted.len());
         // Only the strokes of texts are ours alone; everything else belongs to a part.
-        let text = Layer::ALL.iter().flat_map(|x| printed(d, l, *x)).filter(|i| matches!(i.mark, Mark::Text(_))).count();
+        let text = Face::ALL.iter().flat_map(|x| printed(d, l, *x)).filter(|i| matches!(i.mark, Mark::Text(_))).count();
         assert!(text > 100, "{text}");
     }
 }
 
 /// Copper of a net on a layer, as KiCad has it in its areas, without what is drilled away.
-fn filled(read: &Value, net: &str, layer: Layer, holes: &[Polygon]) -> Vec<Polygon> {
+fn filled(read: &Value, net: &str, layer: Copper, holes: &[Polygon]) -> Vec<Polygon> {
     let all = read["areas"].as_array().unwrap().iter();
-    let own = all.filter(|a| a["net"] == net && a["side"] == format!("{layer:?}").as_str());
+    let own = all.filter(|a| a["net"] == net && a["side"] == format!("{:?}", Face::ALL[layer.index()]).as_str());
     subtract(&own.flat_map(|a| polygons(&a["filled"])).collect::<Vec<_>>(), holes)
 }
 
@@ -395,12 +400,12 @@ fn courtyards_may_touch() {
     let scratch = Scratch::new("touching");
     let mut list = String::new();
     let mut ours = Vec::new();
-    for (i, (rot_deg, layer)) in [(0.0, Layer::Top), (37.0, Layer::Top), (211.3, Layer::Bottom)].into_iter().enumerate() {
+    for (i, (rot_deg, layer)) in [(0.0, Face::Top), (37.0, Face::Top), (211.3, Face::Bottom)].into_iter().enumerate() {
         for (k, closer) in [0.0, 0.01].into_iter().enumerate() {
             let mut b = bench::bench();
             b.l.tracks.clear();
             // The courtyards are 2 mm wide and end 1 mm below the origin of the part.
-            let one = Placement { part: 0, x_mm: 20.0, y_mm: 15.0, rot_deg, layer };
+            let one = Placement { part: 0, x_mm: 20.0, y_mm: 15.0, rot_deg, face: layer };
             let (x_mm, y_mm) = one.apply((2.0 - closer, 0.0));
             b.l.placements = vec![one, Placement { part: 1, x_mm, y_mm, ..one }];
             let head = one.apply((0.0, -1.0 - 2.5 + closer));

@@ -1,0 +1,77 @@
+package "1.0.0"
+brief "Bus servo with metal gears and a magnetic encoder, one wire at 1 Mbit/s"
+
+// Bought ready made and plugged in. Until a part can say that it is delivered with the device
+// but stands beside the board, it belongs to the outside world.
+//
+// The motor is the one that BAM has identified on real servos (github.com/Rhoban/bam, Apache-2.0,
+// bam/params). Its fits know nothing of the losses in the gearbox under a high load and would
+// stall at more than twice the torque of the datasheet. A robot has to count on the smaller number, so
+// `loss` makes up for the difference; speed and currents then agree with the datasheet as well.
+// Of BAM's fits it is the one that comes nearest to those.
+
+part Sts3215C018 {
+    class harness
+    brief "Feetech STS3215-C018: 12 V, 3 Nm"
+    param id number 1                  // what its register 5 holds when it is switched on
+    param angle number 0               // degrees from the middle of its encoder at the start
+    param volts_max voltage 14V       // from the factory in its register 14
+    // m1.json of feetech_sts3215_12V
+    param ohms resistance 4.0618ohm    // winding and bridge
+    param kt number 2.2262             // Vs/rad and Nm/A, at the output, before the losses
+    param inertia number 0.02798       // kg m2 at the output, rotor and gears
+    param friction number 0.2          // Nm, dry
+    param viscous number 0.03853       // Nm s/rad
+    param loss ratio 52.3%             // of the torque stays in the gears: gives the stall torque of the datasheet
+    param gain number 0.1733           // duty for 1 rad of error at P = 1
+    param speed number 4.9398          // rad/s, the fastest that its inner goal moves
+    param idle current 30mA            // datasheet, at rest
+
+    pin 1 GND ground
+    pin 2 V power-in operating 4V..14V
+    // 2 V to 5 V is high, 0 V to 0.45 V low. How strongly it drives is not published: that of a
+    // small controller at 3.3 V, estimated.
+    pin 3 DATA bidir vih 2V vil 0.45V drive 50ohm
+
+    // What hangs on the shaft: counted at the output, positive the way the steps count.
+    stimulus torque 0 -10..10 "torque that the load puts on the shaft, in Nm"
+    stimulus inertia 0 0..1 "inertia of the load, in kg m2"
+    stimulus low -36000 -36000..36000 "where the shaft runs against a stop, in degrees"
+    stimulus high 36000 -36000..36000 "where it runs against the other stop, in degrees"
+    stimulus temperature 25C -20C..100C "air around the servo"
+
+    behavior "sts3215.c" { symbol sts3215; supply V on 4V off 3.5V }
+}
+
+part Sts3215C001 {
+    class harness
+    brief "Feetech STS3215-C001: 7.4 V, 1.9 Nm"
+    param id number 1                  // what its register 5 holds when it is switched on
+    param angle number 0               // degrees from the middle of its encoder at the start
+    param volts_max voltage 8V       // from the factory in its register 14
+    // m5.json of feetech_sts3215_7_4V
+    param ohms resistance 2.7458ohm    // winding and bridge
+    param kt number 1.2717             // Vs/rad and Nm/A, at the output, before the losses
+    param inertia number 0.02161       // kg m2 at the output, rotor and gears
+    param friction number 0.05286      // Nm, dry
+    param viscous number 0.02876       // Nm s/rad
+    param loss ratio 41.5%             // of the torque stays in the gears: gives the stall torque of the datasheet
+    param gain number 0.1919           // duty for 1 rad of error at P = 1
+    param speed number 5.1109          // rad/s, the fastest that its inner goal moves
+    param idle current 6mA             // datasheet, at rest
+
+    pin 1 GND ground
+    pin 2 V power-in operating 4V..7.4V
+    // 2 V to 5 V is high, 0 V to 0.45 V low. How strongly it drives is not published: that of a
+    // small controller at 3.3 V, estimated.
+    pin 3 DATA bidir vih 2V vil 0.45V drive 50ohm
+
+    // What hangs on the shaft: counted at the output, positive the way the steps count.
+    stimulus torque 0 -10..10 "torque that the load puts on the shaft, in Nm"
+    stimulus inertia 0 0..1 "inertia of the load, in kg m2"
+    stimulus low -36000 -36000..36000 "where the shaft runs against a stop, in degrees"
+    stimulus high 36000 -36000..36000 "where it runs against the other stop, in degrees"
+    stimulus temperature 25C -20C..100C "air around the servo"
+
+    behavior "sts3215.c" { symbol sts3215; supply V on 4V off 3.5V }
+}

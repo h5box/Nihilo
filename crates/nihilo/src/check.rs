@@ -1,6 +1,6 @@
 //! `nihilo check`
 
-use crate::{Context, Done, Outcome};
+use crate::{Context, Done, Outcome, solids};
 use nihilo_ir::*;
 use nihilo_lang::{Compiled, Project, compile};
 use serde_json::{Value, json};
@@ -30,6 +30,8 @@ impl Check {
             return Ok(Outcome { diags, sources: compiled.sources, ..Outcome::default() });
         };
         diags.extend(found);
+        let (solids, unmade) = solids::made(&compiled.solids);
+        diags.extend(unmade);
 
         if project.lock != compiled.lock && !diags.has_errors() {
             if self.locked {
@@ -44,6 +46,7 @@ impl Check {
         }
 
         let mut text = summary(d);
+        text.push_str(&solids::list(&solids));
         for n in &d.notes {
             let _ = writeln!(text, "  {} {}", n.code, n.message);
         }
@@ -58,6 +61,7 @@ impl Check {
             "parts_usd": d.parts_usd(d.limits.quantity),
             "quantity": d.limits.quantity,
             "added": d.notes,
+            "solids": solids::numbers(&solids),
         });
         if self.netlist {
             result["netlist"] = netlist_json(d);

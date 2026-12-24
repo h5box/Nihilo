@@ -104,6 +104,7 @@ nihilo view
 | `decompile` | 把一块现有电路板的工厂文件还原成项目 |
 | `view` | 给人看的网页 |
 | `parts` | 按类别和参数找元件：`nihilo parts "transistor volts>=60V amps>=20A"` |
+| `solids` | 把源文件里的支架、连杆、外壳做成 STEP 和 STL |
 | `explain` | 查诊断代码、元件和文档 |
 | `mcp` | 供智能体调用的 MCP 服务 |
 

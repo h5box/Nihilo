@@ -156,13 +156,13 @@ impl<'a> Sheet<'a> {
             }
         }
         if !words.is_empty() {
-            rows.push([side_name(Layer::Top).into(), format!("the words {} can be read, they are not mirrored", words.join(", "))]);
+            rows.push([side_name(Face::Top).into(), format!("the words {} can be read, they are not mirrored", words.join(", "))]);
         }
-        for side in Layer::ALL {
+        for side in Face::ALL {
             let bare = self
                 .d
                 .real_parts()
-                .filter(|(id, _)| self.d.def(*id).class == PartClass::TestPoint && self.l.placement(*id).is_some_and(|p| p.layer == side));
+                .filter(|(id, _)| self.d.def(*id).class == PartClass::TestPoint && self.l.placement(*id).is_some_and(|p| p.face == side));
             let mut bare: Vec<&str> = bare.map(|(_, p)| p.refdes.as_str()).collect();
             bare.sort_by_key(|r| natural(r));
             if !bare.is_empty() {
@@ -242,7 +242,7 @@ impl<'a> Sheet<'a> {
     /// pads it is.
     fn narrowest_web(&self) -> Option<(f64, String)> {
         let mut found: Option<(f64, [Origin; 2])> = None;
-        for layer in Layer::ALL {
+        for layer in Face::ALL {
             let all = openings(self.d, self.l, layer);
             let near: Vec<Rect> = all.iter().map(|o| o.shape.bounds().grown(PLAIN_WEB_MM / 2.0)).collect();
             for (i, a) in all.iter().enumerate() {
@@ -265,8 +265,8 @@ impl<'a> Sheet<'a> {
     fn assembly(&self, a: &Assembly<'a>, p: &mut Page) {
         p.say("Boards and parts are ordered together, so do not pay yet. Further down on the same page, switch **PCB Assembly** on and choose:");
         let side = match a.sides[..] {
-            [Layer::Top] => "Top Side",
-            [Layer::Bottom] => "Bottom Side",
+            [Face::Top] => "Top Side",
+            [Face::Bottom] => "Bottom Side",
             _ => "Both Sides",
         };
         let mut rows = vec![
@@ -402,7 +402,7 @@ impl<'a> Sheet<'a> {
             "Every part must lie on its pads, and its pin 1 or cathode must be where the table says. There our own printing has a round \
              dot. The place of a part is shown when the pointer rests on it.",
         );
-        if a.sides.contains(&Layer::Bottom) {
+        if a.sides.contains(&Face::Bottom) {
             p.say("On the solder side, left and right are meant as you see them when you look at that side.");
         }
         let (plain, directed): (Vec<Placed>, Vec<Placed>) = a.placed.iter().partition(|p| self.has_no_direction(p));
@@ -438,7 +438,7 @@ impl<'a> Sheet<'a> {
 
     fn look(&self, p: &Placed) -> [String; 5] {
         let (x, y, rot) = p.listed();
-        let side = if p.at.layer == Layer::Bottom { ", solder side" } else { "" };
+        let side = if p.at.face == Face::Bottom { ", solder side" } else { "" };
         let mind = p.part.source.look_for.as_ref().map_or(String::new(), |more| format!("; {more}"));
         let what = comment(p.part, self.d.def(p.id));
         [p.part.refdes.clone(), what, format!("{x:.2}, {y:.2}{side}"), number(rot), self.direction(p) + &mind]
@@ -450,7 +450,7 @@ impl<'a> Sheet<'a> {
         // As seen from the side the part is on.
         let seen = |from: (f64, f64), to: (f64, f64)| {
             let (a, b) = (p.at.apply(from), p.at.apply(to));
-            (if p.at.layer == Layer::Bottom { a.0 - b.0 } else { b.0 - a.0 }, b.1 - a.1)
+            (if p.at.face == Face::Bottom { a.0 - b.0 } else { b.0 - a.0 }, b.1 - a.1)
         };
         if let Some(e) = &f.edge {
             let faces = match e.faces {
@@ -652,7 +652,7 @@ impl<'a> Sheet<'a> {
 
     fn solder(&self, id: PartId) -> String {
         let (d, f, body) = (self.d, self.d.footprint(id), self.d.body(id));
-        let side = self.l.placement(id).map_or(place::layer(d, id), |p| p.layer);
+        let side = self.l.placement(id).map_or(place::face(d, id), |p| p.face);
         let mut out = format!("**{}**, {}: it goes on the {}", d.parts[id].refdes, d.def(id).brief, side_name(side));
         if let Some(pad) = self.marked(id) {
             out += &format!(", {} at the printed dot", self.pin_name(id, pad));
@@ -744,7 +744,7 @@ impl<'a> Sheet<'a> {
                 designators(&unseen, ", ")
             ));
         }
-        let aside = |p: &&Placed| p.at.layer == Layer::Bottom && p.part.source.cpl.is_some_and(|c| (c.x_mm, c.y_mm) != (0.0, 0.0));
+        let aside = |p: &&Placed| p.at.face == Face::Bottom && p.part.source.cpl.is_some_and(|c| (c.x_mm, c.y_mm) != (0.0, 0.0));
         let below: Vec<Placed> = a.placed.iter().filter(aside).copied().collect();
         if !below.is_empty() {
             open.push(format!(
@@ -818,10 +818,10 @@ fn towards((x, y): (f64, f64)) -> &'static str {
     }
 }
 
-fn side_name(side: Layer) -> &'static str {
+fn side_name(side: Face) -> &'static str {
     match side {
-        Layer::Top => "component side",
-        Layer::Bottom => "solder side",
+        Face::Top => "component side",
+        Face::Bottom => "solder side",
     }
 }
 
