@@ -203,6 +203,23 @@ lists stand at the head of `ops.rs`, and `Inst::check` tests them. Code it did n
 same rules. Code that the program copies to RAM is translated, too: each instruction is
 compared with what stands in RAM before it runs, and what has changed is interpreted.
 
+### Cores by Arm
+
+What a Cortex-M has beside its instructions is the same in every chip: priorities and
+nesting of interrupts, stack frames with and without floating-point registers, the return
+from a handler, SysTick, sleep, faults, the registers from `0xe0000000` on. It is in
+`rt/nh_cortex.c`. A model of a chip begins its state with an `nh_cortex`, describes its core in
+an `nh_cortex_chip` and passes on what concerns the core; `rt/nh_cortex.h` shows how.
+Interrupts are lines with a level. The core notes them at once and takes them in
+`nh_cortex_look()`, where its registers may be changed.
+
+Every fault is told with what the firmware did, also if the firmware has a handler for it.
+A bus error comes after the instruction that caused it: `BFAR` is right, the saved `pc` may be a few
+instructions late. Entering a handler takes the cycles Arm names for memory without
+wait states: 12 (M4), 15 (M0+), 6 from one handler into the next, 29 when floating-point
+registers are stored at once; the way back takes 8, which is an estimate. The memory protection
+unit, trace and debugging are not modelled, and firmware that switches them on is told.
+
 ### Rust interface
 
 ```rust

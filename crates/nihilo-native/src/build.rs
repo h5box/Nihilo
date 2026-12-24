@@ -15,6 +15,7 @@ pub const FILES: &[(&str, &str)] = &[
     ("core.h", include_str!("../rt/core.h")),
     ("core.c", include_str!("../rt/core.c")),
     ("cpu.c", include_str!("../rt/cpu.c")),
+    ("nh_cortex.c", include_str!("../rt/nh_cortex.c")),
     ("bus.c", include_str!("../rt/bus.c")),
     ("story.c", include_str!("../rt/story.c")),
     ("tape.c", include_str!("../rt/tape.c")),
