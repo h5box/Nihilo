@@ -1,0 +1,16 @@
+use case/parts
+use connector/header
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net OUT 5V
+    V5 -- stop: Mushroom -- OUT
+    // Bridged while somebody looks for a fault, and forgotten.
+    jp: Header4; jp.P1 -- V5; jp.P2 -- OUT; jp.P3 -- GND
+    OUT -- load: Res(1k) -- GND
+}

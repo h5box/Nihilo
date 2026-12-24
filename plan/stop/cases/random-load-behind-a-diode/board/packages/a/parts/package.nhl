@@ -1,0 +1,83 @@
+package "1.0.0"
+brief "Parts of the random machines"
+part Bench { class harness; param volts voltage; pin 1 P power-out; pin 2 N ground; model { supply s P N volts volts } }
+part Minus { class harness; param volts voltage; pin 1 P ground; pin 2 N power-out; model { supply s P N volts volts } }
+part Cell { class battery; param volts voltage; pin 1 P power-out; pin 2 N ground
+    model { battery c P N v0 volts v20 volts v40 volts v60 volts v80 volts v100 volts ohms 20mohm coulombs 7200 }
+    footprint "F2" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }
+}
+part R { class resistor; param value resistance; pin 1 A passive; pin 2 B passive; model { resistor r A B ohms value }
+    footprint "F2" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }
+}
+part Load { class other; param value resistance; pin 1 A passive; pin 2 B passive; model { resistor r A B ohms value }
+    footprint "F2" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }
+}
+part D { class diode; pin 1 A passive; pin 2 K passive; model { diode d A K is 1e-14A }
+    footprint "F2" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }
+}
+part Light { class led; pin 1 A passive; pin 2 K passive; model { diode d A K is 1.8e-22A n 1.66 }
+    footprint "F2" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }
+}
+part Z { class diode; param volts voltage; pin 1 A passive; pin 2 K passive; model { diode d A K is 1e-14A bv volts }
+    footprint "F2" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }
+}
+part C { class capacitor; pin 1 A passive; pin 2 B passive; model { capacitor c A B farads 100nF }
+    footprint "F2" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }
+}
+part Nfet { class transistor; param vto voltage; pin 1 D passive; pin 2 G passive; pin 3 S passive
+    model { nmos m D G S vto vto kp 40 }
+    footprint "F3" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm }
+}
+part Pfet { class transistor; param vto voltage; pin 1 D passive; pin 2 G passive; pin 3 S passive
+    model { pmos m D G S vto vto kp 40 }
+    footprint "F3" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm }
+}
+part Key { class switch; pin 1 A passive; pin 2 B passive; stimulus turned 0 0..1 "a hand"; model { switch k A B closed turned }
+    footprint "F2" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }
+}
+part Nc { class switch; pin 1 A passive; pin 2 B passive; stimulus pressed 0 0..1 "a hand"
+    model { switch s0 A B closed 1 }
+    footprint "F2" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }
+}
+part No { class switch; pin 1 A passive; pin 2 B passive; stimulus pressed 0 0..1 "a hand"
+    model { switch s0 A B closed pressed }
+    footprint "F2" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }
+}
+part NcNc { class switch; pin 1 A passive; pin 2 B passive; pin 3 C passive; pin 4 D passive; stimulus pressed 0 0..1 "a hand"
+    model { switch s0 A B closed 1; switch s1 C D closed 1 }
+    footprint "F4" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm }
+}
+part NcNo { class switch; pin 1 A passive; pin 2 B passive; pin 3 C passive; pin 4 D passive; stimulus pressed 0 0..1 "a hand"
+    model { switch s0 A B closed 1; switch s1 C D closed pressed }
+    footprint "F4" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm }
+}
+part NoNo { class switch; pin 1 A passive; pin 2 B passive; pin 3 C passive; pin 4 D passive; stimulus pressed 0 0..1 "a hand"
+    model { switch s0 A B closed pressed; switch s1 C D closed pressed }
+    footprint "F4" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm }
+}
+part And { class logic; param low-while-low text "Y: A B"; cell in { supply VCC; vih 2V; vil 0.8V }
+    pin 1 A input cell in; pin 2 B input cell in; pin 3 G ground; pin 4 Y output supply VCC drive 23ohm
+    pin 5 VCC power-in operating 1.6V..5.5V
+    footprint "F5" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm; pad 5 circle 1mm x 1mm at 8mm 0mm }
+}
+part Drain { class logic; pin 1 Q open-drain vih 2V vil 0.8V drive 23ohm; pin 2 G ground; pin 3 VCC power-in operating 1.6V..5.5V
+    footprint "F3" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm }
+}
+part Reg { class regulator; param volts voltage; pin 1 IN power-in operating 2.5V..30V; pin 2 OUT power-out; pin 3 G ground; pin 4 EN input vih 1.5V vil 0.4V
+    model { ldo r IN OUT G EN volts volts dropout_ohms 0.3ohm limit 1A en_volts 1V }
+    footprint "F4" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm }
+}
+part Relay { class relay; pin 1 C1 passive; pin 2 C2 passive; pin 3 COM passive; pin 4 NO passive
+    model { resistor coil C1 C2 ohms 70ohm; switch no COM NO ron 0.1ohm roff 100Mohm }
+    footprint "F4" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm }
+}
+part Adc { class sensor; pin 1 IN analog supply VCC over-supply 0.3V; pin 2 G ground; pin 3 VCC power-in operating 1.6V..5.5V
+    footprint "F3" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm }
+}
+part Pulled { class sensor; pin 1 IN input supply VCC over-supply 0.3V pull 45k; pin 2 G ground; pin 3 VCC power-in operating 1.6V..5.5V
+    footprint "F3" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm }
+}
+part Plug { class connector
+    pin 1 W0 passive; pin 2 W1 passive; pin 3 W2 passive; pin 4 W3 passive; pin 5 W4 passive; pin 6 W5 passive; pin 7 W6 passive; pin 8 W7 passive
+    footprint "F8" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm; pad 5 circle 1mm x 1mm at 8mm 0mm; pad 6 circle 1mm x 1mm at 10mm 0mm; pad 7 circle 1mm x 1mm at 12mm 0mm; pad 8 circle 1mm x 1mm at 14mm 0mm }
+}

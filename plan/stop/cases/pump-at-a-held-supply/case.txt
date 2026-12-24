@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = a net behind a diode of a supply surely has a voltage, and the proof takes that for a voltage that stands still, though a second source beside it moves it

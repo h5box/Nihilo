@@ -1,0 +1,21 @@
+use case/parts
+use power/lm317
+use diode/m7
+use passive
+
+device Board {
+    net V24 24V
+    net GND ground
+    harness { high: Fixed(24V); high.P -- V24; high.N -- GND }
+    // 1.25 V between its output and ADJ make 19 V in all, for the lamps, always on.
+    net V19 19V
+    net ADJ
+    u: Lm317; u.VIN -- V24; u.VOUT -- V19; u.ADJ -- ADJ
+    V19 -- r1: Res(330) -- ADJ -- r2: Res(4.7k) -- GND
+    V24 -- c1: Cap(1uF, volts: 50V) -- GND
+    V19 -- c2: Cap(1uF, volts: 50V) -- GND
+    net OUT 24V
+    V24 -- stop: Mushroom -- OUT
+    V19 -- d1: M7 -- OUT
+    OUT -- load: Res(10k) -- GND
+}

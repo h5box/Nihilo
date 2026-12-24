@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = only the diode from a pin to the supply of its chip counts, not the one from the ground pin of the chip to the pin; this chip has no ground any more

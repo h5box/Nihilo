@@ -1,0 +1,13 @@
+right-bridge-behind-the-button: after the press
+* Both inputs are high. The package gives them 0 to 5.5 V of their own, whatever VM has: no diode leads to VM.
+vpin1 in1 0 5
+vpin2 in2 0 5
+r1 in1 0 100k
+r2 in2 0 100k
+rl out 0 10k
+.control
+op
+print v(out)
+quit
+.endc
+.end

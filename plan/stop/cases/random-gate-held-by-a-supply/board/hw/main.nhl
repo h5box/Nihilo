@@ -1,0 +1,16 @@
+use a/parts
+use mcu/ch32v003
+device Board {
+    net GND ground
+    net V 12V
+    net V3 3.3V
+    net OUT 12V
+    net P1
+    mcu: Ch32v003; mcu.VSS -- GND; mcu.VDD -- V3; mcu.PC0 -- P1
+    stop: Nc; stop.A -- V; stop.B -- OUT
+    x4: Pfet(1.4V); x4.D -- OUT; x4.G -- V3; x4.S -- P1
+    harness {
+    x0: Bench(12V); x0.P -- V; x0.N -- GND
+    x1: Bench(3.3V); x1.P -- V3; x1.N -- GND
+    }
+}

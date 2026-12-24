@@ -1,0 +1,28 @@
+gate-line-from-a-panel: after the press
+.options temp=25 tnom=25
+.model ao3400a nmos level=1 vto=1.45 kp=140 lambda=0.073 rd=0.017 is=1e-30
+.model ao3400a_least nmos level=1 vto=0.65 kp=140 lambda=0.073 rd=0.017 is=1e-30
+.model body3400 d is=1.76e-10 n=1.204 rs=0.0125
+.model ao3401a pmos level=1 vto=-1.263 kp=37.4 lambda=0.048 rd=0.038 is=1e-30
+.model ao3401a_least pmos level=1 vto=-0.5 kp=37.4 lambda=0.048 rd=0.038 is=1e-30
+.model body3401 d is=3.01e-8 n=1.511 rs=0.0345
+* The contact is open and nobody holds the gate: what charged it leaves only through its insulation, 1 nA here,
+* 100 nA at most by the datasheet of the transistor.
+v5 v5 0 5
+mq1 v5 g out out ao3400a
+dq1 out v5 body3400
+cgs g out 816p
+cgd g v5 120p
+cable g 0 200p
+ileak g 0 1n
+rl out 0 1k
+.ic v(v5)=5 v(out)=5 v(g)=12
+.control
+tran 1m 1 uic
+meas tran gate find v(g) at=1
+meas tran level min v(out) from=10m to=1
+echo v(g) = $&gate
+echo v(out) = $&level
+quit
+.endc
+.end

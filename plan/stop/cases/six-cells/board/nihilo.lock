@@ -1,0 +1,19 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."case/parts"]
+version = "1.0.0"
+sha256 = "72907350a3dcdf075f08237d3efa7295463cea31f903478db52a2478fb1e7faa"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "d7de67184db0ade8eb99ce15920bd1a7de845ef1a1d8acf05d9be69add4aa5c2"
+
+[packages."world/battery-pack"]
+version = "1.0.0"
+sha256 = "da4f4a40f09cb7e103320b851cf93450ce09fb5fd88848e7d610a695eaad306a"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[pins]

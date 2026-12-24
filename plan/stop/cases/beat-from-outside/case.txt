@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = a source of the world outside counts as one that stands still, and the message says only that it gives no more than 5.5 V
