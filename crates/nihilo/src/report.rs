@@ -439,7 +439,7 @@ mod tests {
             "cost      4.60 USD per device at 100 pieces, its enclosure, shipping and taxes not included\n",
             "\n          parts 4.10, bare board 0.50\n",
             "outside   ",
-            " mm, no lower because of ",
+            " mm stand out of the lid, no lower because of ",
             "; oled lies ",
         ] {
             assert!(short(&d, &r).contains(line), "{line}");
