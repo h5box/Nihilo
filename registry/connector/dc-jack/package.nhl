@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "Socket for the round plug of a mains adapter"
+// XUNPU's drawing DC-005-AXXX, rev. A, seen from the component side, turned so that the opening is
+// below. Its pin is 2.0 mm thick: a plug made for 2.5 mm goes in as well, and makes poor contact.
+// Most adapters have plus in the centre, some do not, and the plug does not tell. What stands
+// behind this socket has to survive minus there, and any voltage up to that of the next adapter
+// within reach.
+
+part DcJack {
+    class connector
+    brief "XUNPU DC-005-A200, socket for a round plug 5.5 x 2.0 mm, 3 A, 30 V"
+    // The sleeve on the outside of the plug.
+    pin 2 SLEEVE passive max 3A
+    // Touches the sleeve contact while no plug is in; not in the simulation.
+    pin 3 SWITCH passive max 3A
+    pin 4 CENTRE passive max 3A
+    rating { amps 3A; volts 30V; ambient -30C..70C }
+    source {
+        maker "XUNPU"; mpn "DC-005-A200"; lcsc "C720557"
+        cpl 0deg
+        price 0.1431USD from 5; price 0.1157USD from 50; price 0.1016USD from 150
+        price 0.0795USD from 500; price 0.0754USD from 2500; price 0.0727USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0f7696801952c83720863317845467ef.pdf"
+    }
+    footprint "DC-005" {
+        pad 2 tht oval 4mm x 1.8mm at 0mm 0mm drill 3mm x 0.8mm
+        pad 4 tht oval 4mm x 1.8mm at 0mm 6.2mm drill 3mm x 0.8mm
+        pad 3 tht oval 1.8mm x 4mm at 4.7mm 3.5mm drill 0.8mm x 3mm
+        edge bottom 7.1mm
+        // Centre of the plug.
+        silk -3.4mm 6.2mm to -2.6mm 6.2mm
+        silk -3mm 5.8mm to -3mm 6.6mm
+    }
+    body 9mm x 13.75mm x 10.9mm at 0mm -0.725mm 0mm leads 4.3mm color "#151515"
+    opening plug 11mm x 11mm at 0mm -7.6mm 6.5mm
+}

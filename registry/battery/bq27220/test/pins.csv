@@ -1,0 +1,11 @@
+# Texas Instruments SLUSCB7A, page 3
+pad,name,kind
+A1,GPOUT,open-drain
+A2,SDA,bidir
+A3,SCL,input
+B1,BIN,input
+B2,VSS,ground
+B3,VDD,power-out
+C1,SRP,analog
+C2,SRN,analog
+C3,BAT,power-in

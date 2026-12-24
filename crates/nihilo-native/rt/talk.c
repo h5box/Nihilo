@@ -384,6 +384,28 @@ static bool drives_pair(const nh_device *d, int talker) {
     return talker_at(d, talker)->sending;
 }
 
+/* Whether a switch is the output stage of a driver that is on. add_pairs() puts another in its place, which
+ * can say a space as well: the switch only shows the line at rest. */
+static bool is_stage(const nh_device *d, const source *s, const nh_joint_info *j) {
+    if (j->kind != NH_J_SWITCH) {
+        return false;
+    }
+    const nh_part_info *info = &nh_parts[j->part];
+    for (int i = info->first_talker; i < info->first_talker + info->talkers; i++) {
+        const nh_talker *t = talker_at(d, i);
+        if (t->kind != NH_RS485 || !is_on(d, i) || !(i == s->talker || drives_pair(d, i))) {
+            continue;
+        }
+        for (int k = 0; k < 2; k++) {
+            int net = t->pins[k] < 0 ? -1 : nh_pins[t->pins[k]].net;
+            if (net >= 0 && (net == j->at[0] || net == j->at[1])) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 static void add_pairs(const nh_device *d, const source *s) {
     for (int i = 0; i < nh_board.talkers; i++) {
         const nh_talker *t = talker_at(d, i);
@@ -447,7 +469,7 @@ static void assemble(const nh_device *d, const source *s, const double *volts) {
             for (int e = 0; e < 3 && first < 0; e++) {
                 first = j->at[e] >= 0 && place[j->at[e]] ? j->at[e] : -1;
             }
-            if (first == node) {
+            if (first == node && !is_stage(d, s, j)) {
                 add_joint(d, j, volts);
             }
         }

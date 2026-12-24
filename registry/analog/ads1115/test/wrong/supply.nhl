@@ -1,0 +1,61 @@
+// C004
+// The supply bears 7 V at most, and this one gives 7.7 V.
+use passive
+use mcu/ch32v003
+use analog/ads1115
+use world/bench-supply
+use world/terminal
+
+device Ads1115Test {
+    net V3V3 3.3V
+    net GND ground
+    net ONE
+    net TWO
+    net FAR
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    adc: Ads1115
+    adc.VDD -- V3V3
+    adc.GND -- GND
+    adc.ADDR -- GND
+    adc.AIN0 -- ONE
+    adc.AIN1 -- TWO
+    ONE -- r: Res(100k) -- FAR -- adc.AIN2
+    adc.AIN3 -- GND
+    mcu.i2c(bus) -- adc.i2c
+
+    // The one that gets too much.
+    net VIN 7.7V
+    u: Ads1115
+    u.ADDR -- GND
+    u.GND -- GND
+    u.VDD -- VIN
+    u.SDA -- GND
+    u.SCL -- GND
+
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        a: BenchSupply
+        a.P -- ONE
+        a.N -- GND
+        b: BenchSupply
+        b.P -- TWO
+        b.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario on for 5ms {
+    at 0s set supply.volts 3.3V
+    at 0s set a.volts 1V
+    at 0s set b.volts 1V
+    at 0s set s.volts 7.7V
+}

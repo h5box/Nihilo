@@ -12,8 +12,8 @@ use crate::session::{RunOptions, Session, SessionOptions};
 use nihilo_ir::machine::{Cable, CableId, Machine, MachineAction, MachineExpectation, MachineScenario, UnitId, Wire};
 use nihilo_ir::{
     Action, BoardSpec, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, Expect, Expectation, Fidelity, FirmwareSpec,
-    Limits, Net, NetId, NetKind, Node, Part, PartClass, PartDef, PartId, PinDef, PinFunction, PinKind, PinRef, Quantity, Range, Ratings,
-    Scenario, SearchSpace, SimReport, Sourcing, Step, StimulusDef, Unit,
+    Limits, Net, NetClass, NetId, NetKind, Node, Part, PartClass, PartDef, PartId, PinDef, PinFunction, PinKind, PinRef, Quantity, Range,
+    Ratings, Scenario, SearchSpace, SimReport, Sourcing, Step, StimulusDef, Unit,
 };
 use nihilo_lang::{Project, Registry};
 use std::collections::{BTreeMap, BTreeSet};
@@ -290,7 +290,9 @@ impl Whole {
         if projects.len() != m.designs.len() {
             return Err(wrong(format!("{} projects for {} devices", projects.len(), m.designs.len())));
         }
-        let ground = Net { name: "GND".into(), kind: NetKind::Ground, volts: None, pins: Vec::new(), origin: None };
+        let ground =
+            Net { name: "GND".into(), kind: NetKind::Ground, volts: None, class: NetClass::default(), pins: Vec::new(), origin: None };
+        // Pairs and plugs are for layouts and checks, of which this gets none.
         let d = Design {
             name: m.name.clone(),
             version: m.version.clone(),
@@ -298,6 +300,8 @@ impl Whole {
             defs: Vec::new(),
             parts: Vec::new(),
             nets: vec![ground],
+            plugs: Vec::new(),
+            pairs: Vec::new(),
             ground: 0,
             functions: Vec::new(),
             buses: Vec::new(),

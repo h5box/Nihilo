@@ -1,0 +1,103 @@
+# 74HC245; 74HCT245, Nexperia, Rev. 6, 6 September 2021. No junction temperature or thermal resistance (derating 12.3 mW/K above 109 C). Input and output voltages are rated only through the clamp current (+-20 mA below -0.5 V or above VCC + 0.5 V); recommended 0 V to VCC.
+part,what,pin,low,high,page
+Transceiver245,absolute,VCC,-0.5V,7V,4
+Transceiver245,operating,VCC,2V,6V,4
+# no recommended current; test current of VOL and VOH, 7.8 mA at VCC = 6.0 V, page 5 (6 mA at 4.5 V); absolute maximum 35 mA (page 4)
+Transceiver245,max,A0 A1 A2 A3 A4 A5 A6 A7,,7.8mA,5
+Transceiver245,max,B0 B7 B6 B5 B4 B3 B2 B1,,7.8mA,5
+Transceiver245,ambient,,-40C,125C,4
+# "exceeds 2000 V"
+Transceiver245,esd-hbm,,,2kV,1
+# SN74LVC1T45, SCES515N, June 2024
+Translator1T45,absolute,VCCA,-0.5V,6.5V,4
+Translator1T45,absolute,VCCB,-0.5V,6.5V,4
+# as an input or in the high-impedance state; driving high or low the limit is the own supply + 0.5 V
+Translator1T45,absolute,A,-0.5V,6.5V,4
+Translator1T45,absolute,B,-0.5V,6.5V,4
+Translator1T45,absolute,DIR,-0.5V,6.5V,4
+Translator1T45,operating,VCCA,1.65V,5.5V,4
+Translator1T45,operating,VCCB,1.65V,5.5V,4
+# recommended IOH and IOL at VCC = 3 V, page 5; 32 mA at 4.5 V; absolute maximum 50 mA (page 4)
+Translator1T45,max,A,,24mA,5
+Translator1T45,max,B,,24mA,5
+Translator1T45,junction,,,150C,4
+Translator1T45,ambient,,-40C,85C,5
+Translator1T45,theta-ja,,,215.1C/W,5
+Translator1T45,esd-hbm,,,2kV,4
+# SN74LVC8T245, SCES584D, May 2026
+Translator8T245,absolute,VCCA,-0.5V,6.5V,6
+Translator8T245,absolute,VCCB,-0.5V,6.5V,6
+# as an input or in the high-impedance state; driving high or low the limit is the own supply + 0.5 V
+Translator8T245,absolute,A1 A2 A3 A4 A5 A6 A7 A8,-0.5V,6.5V,6
+Translator8T245,absolute,B1 B8 B7 B6 B5 B4 B3 B2,-0.5V,6.5V,6
+Translator8T245,absolute,DIR,-0.5V,6.5V,6
+Translator8T245,absolute,OE,-0.5V,6.5V,6
+Translator8T245,operating,VCCA,1.65V,5.5V,7
+Translator8T245,operating,VCCB,1.65V,5.5V,7
+# recommended IOH and IOL at VCC = 3 V, page 7; 32 mA at 4.5 V; absolute maximum 50 mA (page 6)
+Translator8T245,max,A1 A2 A3 A4 A5 A6 A7 A8,,24mA,7
+Translator8T245,max,B1 B8 B7 B6 B5 B4 B3 B2,,24mA,7
+Translator8T245,junction,,,150C,6
+Translator8T245,ambient,,-40C,85C,7
+Translator8T245,theta-ja,,,100.6C/W,8
+Translator8T245,esd-hbm,,,4kV,6
+# TXS0102, SCES640L, January 2026. The absolute maximum ratings do not name OE (recommended: 0 V to 5.5 V).
+Txs0102,absolute,VCCA,-0.5V,4.6V,4
+Txs0102,absolute,VCCB,-0.5V,6.5V,4
+# as an input or in the high-impedance state; driving high or low the limit is the own supply + 0.5 V
+Txs0102,absolute,A1 A2,-0.5V,4.6V,4
+Txs0102,absolute,B1 B2,-0.5V,6.5V,4
+# VCCA must not exceed VCCB
+Txs0102,operating,VCCA,1.65V,3.6V,5
+Txs0102,operating,VCCB,2.3V,5.5V,5
+# absolute maximum (page 4): it switches wires together, so no current is recommended; no recommended current; test current of VOLA and VOLB, 1 mA, VCCA 1.65 V to 3.6 V, page 6 (VOH: 20 uA)
+Txs0102,max,A1 A2,,50mA,4
+Txs0102,max,B1 B2,,50mA,4
+Txs0102,junction,,,150C,4
+Txs0102,ambient,,-40C,85C,5
+Txs0102,theta-ja,,,239.8C/W,5
+# A port; B port 8 kV
+Txs0102,esd-hbm,,,2.5kV,4
+# TXS0108E, SCES642L, November 2024. The absolute maximum ratings do not name OE (recommended: 0 V to 5.5 V).
+Txs0108e,absolute,VCCA,-0.5V,4.6V,5
+Txs0108e,absolute,VCCB,-0.5V,6.5V,5
+# as an input or in the high-impedance state; driving high or low the limit is the own supply + 0.5 V
+Txs0108e,absolute,A1 A2 A3 A4 A5 A6 A7 A8,-0.5V,4.6V,5
+Txs0108e,absolute,B1 B8 B7 B6 B5 B4 B3 B2,-0.5V,6.5V,5
+# VCCA must not exceed VCCB
+Txs0108e,operating,VCCA,1.4V,3.6V,6
+Txs0108e,operating,VCCB,1.65V,5.5V,6
+# absolute maximum (page 5): it switches wires together, so no current is recommended; no recommended current; test current of VOLA, 400 uA at VCCA = 3 V, page 7 (VOH: 20 uA)
+Txs0108e,max,A1 A2 A3 A4 A5 A6 A7 A8,,50mA,5
+# absolute maximum (page 5): it switches wires together, so no current is recommended; no recommended current; test current of VOLB, 620 uA at VCCB = 4.5 V, page 7 (VOH: 20 uA)
+Txs0108e,max,B1 B8 B7 B6 B5 B4 B3 B2,,50mA,5
+Txs0108e,junction,,,150C,5
+Txs0108e,ambient,,-40C,85C,6
+Txs0108e,theta-ja,,,88.9C/W,6
+Txs0108e,esd-hbm,,,2kV,5
+# TXB0104, SCES650K, March 2025. The absolute maximum ratings do not name OE (recommended: 0 V to 5.5 V).
+Txb0104,absolute,VCCA,-0.5V,4.6V,5
+Txb0104,absolute,VCCB,-0.5V,6.5V,5
+# as an input or in the high-impedance state; driving high or low the limit is the own supply + 0.5 V
+Txb0104,absolute,A1 A2 A3 A4,-0.5V,4.6V,5
+Txb0104,absolute,B1 B4 B3 B2,-0.5V,6.5V,5
+# VCCA must not exceed VCCB
+Txb0104,operating,VCCA,1.2V,3.6V,6
+Txb0104,operating,VCCB,1.65V,5.5V,6
+# absolute maximum (page 5): it switches wires together, so no current is recommended; no recommended current; test current of VOL and VOH, 20 uA, VCCA 1.4 V to 3.6 V, page 8 (packages other than BQA and DYY)
+Txb0104,max,A1 A2 A3 A4,,50mA,5
+Txb0104,max,B1 B4 B3 B2,,50mA,5
+Txb0104,junction,,,150C,5
+Txb0104,ambient,,-40C,85C,6
+Txb0104,theta-ja,,,121C/W,6
+# A port; B port 15 kV
+Txb0104,esd-hbm,,,2.5kV,5
+# rated through the clamp current, see above: -0.5 V to VCC + 0.5 V
+Transceiver245,absolute,DIR A0 A1 A2 A3 A4 A5 A6 A7 B7 B6 B5 B4 B3 B2 B1 B0 OE,-0.5V,,4
+Transceiver245,over-supply,DIR A0 A1 A2 A3 A4 A5 A6 A7 B7 B6 B5 B4 B3 B2 B1 B0 OE,,0.5V,4
+# what the document does not say
+Transceiver245,junction,,,,-
+Transceiver245,theta-ja,,,,-
+Txs0102,absolute,OE,,,-
+Txs0108e,absolute,OE,,,-
+Txb0104,absolute,OE,,,-

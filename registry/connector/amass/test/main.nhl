@@ -1,0 +1,97 @@
+// Amass connectors at their rated current.
+use connector/amass
+use world/bench-supply
+
+device Test {
+    net GND ground
+    net V1 24V
+    j1: Xt30Plug
+    V1 -- j1.PLUS
+    j1.MINUS -- GND
+    net V2 24V
+    j2: Xt30Socket
+    V2 -- j2.PLUS
+    j2.MINUS -- GND
+    net V3 24V
+    j3: Xt60Plug
+    V3 -- j3.PLUS
+    j3.MINUS -- GND
+    net V4 24V
+    j4: Mr30Plug
+    V4 -- j4.P1
+    j4.P2 -- GND
+    net V5 24V
+    j5: Xt30Signal
+    V5 -- j5.PLUS
+    j5.MINUS -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        l1: Drain15
+        l1.P -- V1
+        l1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- GND
+        l2: Drain15
+        l2.P -- V2
+        l2.N -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+        l3: Drain35
+        l3.P -- V3
+        l3.N -- GND
+        s4: BenchSupply
+        s4.P -- V4
+        s4.N -- GND
+        l4: Drain15
+        l4.P -- V4
+        l4.N -- GND
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        l5: Drain15
+        l5.P -- V5
+        l5.N -- GND
+    }
+    board {
+        size 90mm x 70mm
+        screws "M2.5" inset 3.5mm
+        place j1 edge top
+        place j2 edge top
+        place j3 edge bottom
+        place j4 edge bottom
+        place j5 edge bottom
+    }
+    enclosure { above 2mm }
+}
+
+part Drain15 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 15 }
+}
+
+part Drain35 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 35 }
+}
+
+// The rated current on each pair of contacts; the supply has 0.05 ohm and may be 10 % off.
+scenario loaded for 50ms {
+    at 0s set s1.volts 24V
+    at 0s set s2.volts 24V
+    at 0s set s3.volts 24V
+    at 0s set s4.volts 24V
+    at 0s set s5.volts 24V
+    expect volts V1 20.8V..26.4V from 10ms
+    expect volts V2 20.8V..26.4V from 10ms
+    expect volts V3 19.7V..26.4V from 10ms
+    expect volts V4 20.8V..26.4V from 10ms
+    expect volts V5 20.8V..26.4V from 10ms
+}

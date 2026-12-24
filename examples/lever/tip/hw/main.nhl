@@ -2,6 +2,10 @@
 
 use mcu/ch32v003
 use connector/header
+use diode/1n4148w
+use diode/esd5z5v0
+use diode/smf5v0a
+use power/ap2112k
 use switch/ts1187a
 use world/bench-supply
 use world/terminal
@@ -9,14 +13,28 @@ use world/terminal
 device Tip {
     brief "A button at the end of a cable"
     net V5 5V
+    net VIN 4V
+    net V3V3 3.3V
     net GND ground
 
     mcu: Ch32v003
-    mcu.VDD -- V5
+    mcu.VDD -- V3V3
     mcu.VSS -- GND
     plug: Header4
     plug.P1 -- V5
-    plug.P2 -- mcu.uart(link).tx
+    // A spark from a finger ends in the capacitor. A supply of 12 V drives no more through the
+    // resistors than they and the clamp bear, one the wrong way round ends at the diode, and that
+    // takes off what the clamp leaves above the 6.5 V of the regulator.
+    V5 -- cplug: Cap(1uF, volts: 25V) -- GND
+    V5 -- r1: Res(47) -- r2: Res(47) -- r3: Res(47) -- held: Diode4148 -- VIN
+    r3.B -- clamp: Smf5v0a -- GND
+    ldo: Ap2112k33
+    ldo.VIN -- VIN
+    ldo.GND -- GND
+    ldo.EN -- VIN
+    ldo.VOUT -- V3V3
+    plug.P2 -- rtx: Res(1k) -- mcu.uart(link).tx
+    plug.P2 -- dtx: Esd5z5v0 -- GND
     plug.P4 -- GND
     mcu.in(touch) -- touch: Button -- GND
 
@@ -27,6 +45,11 @@ device Tip {
         term: Terminal
         term.GND -- GND
         term.RX -- plug.P2
+    }
+    board {
+        size 18mm x 40mm
+        place plug edge bottom
+        place dtx near plug.P2 within 6mm
     }
     limits { supply-current 20mA }
 }

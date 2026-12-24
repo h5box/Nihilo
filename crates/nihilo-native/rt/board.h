@@ -35,6 +35,7 @@ typedef struct nh_joint_info {
     nh_joint_kind kind;
     int at[3]; /* its terminals */
     int param, params;
+    int part;
 } nh_joint_info;
 
 /* A stimulus. */

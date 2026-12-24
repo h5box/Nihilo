@@ -148,6 +148,20 @@ impl PackageFiles<'_> {
             None => Err(missing_file(file, arg, self.own)),
         }
     }
+
+    /// A model with what it includes. A package it takes something from has to be used,
+    /// or the lock file would not know it.
+    fn model_text(&self, of: &Package, file: &str, arg: &Arg) -> Result<String, Diag> {
+        let mut text = String::new();
+        for (from, name) in self.registry.with_includes(of, file) {
+            if ![&of.path, &self.own.path].contains(&&from.path) && !self.uses.contains(&from.path) {
+                let d = Diag::error("E010", format!("{file} includes {name} of package {}, which is not used here", from.path));
+                return Err(d.at(&arg.span).help(format!("write `use {}` above the part", from.path)));
+            }
+            text += from.text(&name).unwrap_or_default();
+        }
+        Ok(text)
+    }
 }
 
 pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, diags: &mut Diags) -> PartTemplate {
@@ -344,7 +358,7 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 if of.text(&name).is_none() {
                     return Err(missing_file(file, arg, pkg));
                 }
-                program = model_text(of, &name);
+                program = files.model_text(of, &name, arg)?;
                 def.behavior = Some(behavior(n, file, &program, def)?);
             }
             "mcu" => mcu = Some(mcu_info(n, pkg, diags)),
@@ -1151,24 +1165,6 @@ fn element(n: &Syntax, def: &PartDef) -> Result<ElementTemplate, Diag> {
         }
     }
     Ok(ElementTemplate { name, kind, nodes, params, span: n.head.span.clone() })
-}
-
-/// A model and what it includes of its own package.
-fn model_text(pkg: &Package, file: &str) -> String {
-    let (mut files, mut text) = (vec![file.to_string()], String::new());
-    let mut at = 0;
-    while let Some(file) = files.get(at).cloned() {
-        at += 1;
-        let more = pkg.text(&file).unwrap_or_default();
-        for line in more.lines() {
-            let name = line.trim_start().strip_prefix("#include").and_then(|l| l.split('"').nth(1));
-            if let Some(name) = name.filter(|n| pkg.files.contains_key(*n) && !files.iter().any(|f| f == n)) {
-                files.push(name.to_string());
-            }
-        }
-        text += more;
-    }
-    text
 }
 
 /// Whether this name stands in a program, not only as a part of longer ones.

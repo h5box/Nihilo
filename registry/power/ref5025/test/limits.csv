@@ -1,0 +1,13 @@
+# REF50, SBOS410O, October 2025
+# Read from ds/ref50.pdf, rows for REF50xxAI. The absolute maximum operating temperature is -55 to 125 C.
+# The older ds/C11341.pdf (SBOS410H, June 2016) gives VIN -0.2 V to 18 V and no rating for VOUT; the rest is equal.
+# Limits that hang on another pin, or that the package has no word for:
+# Ref5025 operating VIN: VOUT+0.2V to 18V, page 5
+part,what,pin,low,high,page
+Ref5025,absolute,VIN,-0.3V,18V,5
+Ref5025,absolute,VOUT,-0.3V,5.5V,5
+Ref5025,amps,,,10mA,5
+Ref5025,theta-ja,,,115C/W,6
+Ref5025,junction,,,150C,5
+Ref5025,ambient,,-40C,125C,5
+Ref5025,esd-hbm,,,3kV,5

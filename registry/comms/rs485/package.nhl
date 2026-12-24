@@ -1,0 +1,255 @@
+package "1.0.0"
+brief "RS-485 transceivers for half duplex, SO-8, for 3.3 V and 5 V"
+use passive
+
+// Which one? Sp3485 is the cheap one for 3.3 V, Sp485e for 5 V. A bus with 120 ohm at its ends that nobody
+// drives has 0 V between its wires: Thvd1450 and Sn65hvd75 take that as a line at rest; the others see
+// anything unless resistors hold A above B, for instance 560 ohm to the supply and to ground.
+//
+// Delays and currents are the typical ones of the datasheets. The switches in `model` are the driver;
+// their resistance makes the typical output at 54 ohm where one is given, and lies within the
+// limits elsewhere. The parts say nothing about how low their supply may fall: that is an estimate. The
+// land pattern is TI's for D0008A, the usual one of SO-8.
+// Sp3485, Max3485 and Sp485e: the thermal resistance is the reciprocal of the derating above 70 C. Nobody
+// names the junction temperature: 150 C is an estimate.
+
+// TI SLLSEY3E (2019), sections 6 and 7, the values of the 50 Mbit/s types.
+part Thvd1450 {
+    class logic
+    brief "THVD1450, up to 50 Mbit/s, 3 V to 5.5 V, sure of an idle bus, SO-8"
+    param send time 10ns
+    param receive time 25ns
+    param on time 20ns
+    param off time 15ns
+    param awake time 4us
+    param rises voltage -0.1V
+    param falls voltage -0.13V
+    param amps_both current 2.4mA
+    param amps_driver current 2mA
+    param amps_receiver current 0.7mA
+    param amps_off current 0.1uA
+    param pulls number 1
+    cell in { supply VCC; vih 0 2V; vil 0 0.8V; absolute -0.3V..5.7V; capacitance 5pF }
+    pin 1 R output supply VCC drive 25ohm max 8mA
+    pin 2 RE input cell in pull 2Mohm
+    pin 3 DE input cell in pull 2Mohm
+    pin 4 D input cell in required
+    pin 5 GND ground
+    pin 6 A analog max 60mA absolute -18V..18V capacitance 15pF
+    pin 7 B analog max 60mA absolute -18V..18V capacitance 15pF
+    pin 8 VCC power-in operating 3V..5.5V absolute -0.5V..7V
+    need decoupling VCC 100nF within 5mm
+    port line uart { tx D; rx R }
+    port bus rs485 { a A; b B }
+    model {
+        switch high_a VCC A ron 18ohm
+        switch low_a A GND ron 18ohm
+        switch high_b VCC B ron 18ohm
+        switch low_b B GND ron 18ohm
+        resistor in_a A GND ohms 240kohm
+        resistor in_b B GND ohms 240kohm
+    }
+    behavior "rs485.c" { symbol rs485_transceiver; supply VCC on 2.7V off 2.5V }
+    rating { theta-ja 114.3C/W; junction ..150C; ambient -40C..125C; esd-hbm 8kV }
+    source {
+        maker "Texas Instruments"; mpn "THVD1450DR"; lcsc "C2671361"; cpl 270deg
+        price 1.4633USD from 1; price 1.2843USD from 10; price 1.1168USD from 30
+        price 0.9903USD from 100; price 0.9394USD from 500; price 0.9131USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/thvd1450.pdf"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// TI SLLSE11H, sections 6 and 7.
+part Sn65hvd75 {
+    class logic
+    brief "SN65HVD75, up to 20 Mbit/s, 3.3 V, sure of an idle bus, SO-8"
+    param send time 11ns
+    param receive time 60ns
+    param on time 10ns
+    param off time 12ns
+    param awake time 3us
+    param rises voltage -0.07V
+    param falls voltage -0.15V
+    param amps_both current 750uA
+    param amps_driver current 300uA
+    param amps_receiver current 600uA
+    param amps_off current 0.1uA
+    param pulls number 0
+    cell in { supply VCC; vih 0 2V; vil 0 0.8V; absolute -0.3V..5.7V; capacitance 5pF }
+    pin 1 R output supply VCC drive 25ohm max 8mA
+    pin 2 RE input cell in required
+    pin 3 DE input cell in required
+    pin 4 D input cell in required
+    pin 5 GND ground
+    pin 6 A analog max 60mA absolute -13V..16.5V capacitance 15pF
+    pin 7 B analog max 60mA absolute -13V..16.5V capacitance 15pF
+    pin 8 VCC power-in operating 3V..3.6V absolute -0.5V..5V
+    need decoupling VCC 100nF within 5mm
+    port line uart { tx D; rx R }
+    port bus rs485 { a A; b B }
+    model {
+        switch high_a VCC A ron 17.5ohm
+        switch low_a A GND ron 17.5ohm
+        switch high_b VCC B ron 17.5ohm
+        switch low_b B GND ron 17.5ohm
+        resistor in_a A GND ohms 96kohm
+        resistor in_b B GND ohms 96kohm
+    }
+    behavior "rs485.c" { symbol rs485_transceiver; supply VCC on 2.7V off 2.5V }
+    rating { theta-ja 110.7C/W; junction ..150C; ambient -40C..125C; esd-hbm 8kV }
+    source {
+        maker "Texas Instruments"; mpn "SN65HVD75DR"; lcsc "C57928"; cpl 270deg
+        price 0.9274USD from 1; price 0.8125USD from 10; price 0.7041USD from 30
+        price 0.6237USD from 100; price 0.5909USD from 500; price 0.5745USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/sn65hvd75.pdf"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// Exar SP3485_100_061912, pages 2 to 4. It has no shutdown. 600 mW up to 70 C make the thermal resistance.
+part Sp3485 {
+    class logic
+    brief "SP3485, up to 10 Mbit/s, 3.3 V, SO-8"
+    param send time 40ns
+    param receive time 70ns
+    param on time 56ns
+    param off time 50ns
+    param awake time 56ns
+    param rises voltage 0.2V
+    param falls voltage -0.2V
+    param amps_both current 1mA
+    param amps_driver current 1mA
+    param amps_receiver current 0.8mA
+    param amps_off current 0.8mA
+    param pulls number 0
+    cell in { supply VCC; vih 0 2V; vil 0 0.8V; absolute -0.3V..6V; capacitance 5pF }
+    pin 1 RO output supply VCC drive 100ohm max 2.5mA absolute -0.3V..6V
+    pin 2 RE input cell in required
+    pin 3 DE input cell in required
+    pin 4 DI input cell in required
+    pin 5 GND ground
+    pin 6 A analog absolute -15V..15V capacitance 15pF
+    pin 7 B analog absolute -15V..15V capacitance 15pF
+    pin 8 VCC power-in operating 3.135V..3.465V absolute ..6V
+    need decoupling VCC 100nF within 5mm
+    port line uart { tx DI; rx RO }
+    port bus rs485 { a A; b B }
+    model {
+        switch high_a VCC A ron 20ohm
+        switch low_a A GND ron 20ohm
+        switch high_b VCC B ron 20ohm
+        switch low_b B GND ron 20ohm
+        resistor in_a A GND ohms 15kohm
+        resistor in_b B GND ohms 15kohm
+    }
+    behavior "rs485.c" { symbol rs485_transceiver; supply VCC on 2.7V off 2.5V }
+    rating { theta-ja 145C/W; junction ..150C; ambient -40C..85C }
+    source {
+        maker "MaxLinear"; mpn "SP3485EN-L/TR"; lcsc "C8963"; cpl 270deg
+        price 0.2301USD from 2; price 0.1762USD from 20; price 0.1499USD from 60
+        price 0.1264USD from 200; price 0.1199USD from 1000; price 0.1161USD from 2500
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/621d20e6d635fc4ea92a536db4271ee0.pdf"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// Maxim MAX3483 to MAX3491, pages 2 to 5. The derating of 5.88 mW/C makes the thermal resistance.
+part Max3485 {
+    class logic
+    brief "MAX3485, up to 10 Mbit/s, 3.3 V, shutdown, SO-8"
+    param send time 22ns
+    param receive time 65ns
+    param on time 45ns
+    param off time 40ns
+    param awake time 720ns
+    param rises voltage 0.2V
+    param falls voltage -0.2V
+    param amps_both current 1.1mA
+    param amps_driver current 1.1mA
+    param amps_receiver current 0.95mA
+    param amps_off current 2nA
+    param pulls number 0
+    cell in { supply VCC; vih 0 2V; vil 0 0.8V; absolute -0.3V..7V; capacitance 5pF }
+    pin 1 RO output supply VCC drive 100ohm max 2.5mA over-supply 0.3V absolute -0.3V..
+    pin 2 RE input cell in required
+    pin 3 DE input cell in required
+    pin 4 DI input cell in required
+    pin 5 GND ground
+    pin 6 A analog absolute -7.5V..12.5V capacitance 15pF
+    pin 7 B analog absolute -7.5V..12.5V capacitance 15pF
+    pin 8 VCC power-in operating 3V..3.6V absolute ..7V
+    need decoupling VCC 100nF within 5mm
+    port line uart { tx DI; rx RO }
+    port bus rs485 { a A; b B }
+    model {
+        switch high_a VCC A ron 20ohm
+        switch low_a A GND ron 20ohm
+        switch high_b VCC B ron 20ohm
+        switch low_b B GND ron 20ohm
+        resistor in_a A GND ohms 12kohm
+        resistor in_b B GND ohms 12kohm
+    }
+    behavior "rs485.c" { symbol rs485_transceiver; supply VCC on 2.7V off 2.5V }
+    rating { theta-ja 170C/W; junction ..150C; ambient -40C..85C }
+    source {
+        maker "MAXIM"; mpn "MAX3485ESA+T"; lcsc "C18148"; cpl 270deg
+        price 1.6375USD from 1; price 1.4161USD from 10; price 1.2591USD from 30
+        price 1.117USD from 100; price 1.0509USD from 500; price 1.0245USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/63780fc6a94040a19ad4ed675d1c9273.pdf"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// MaxLinear SP481E/SP485E rev. 1.0.5, pages 1 to 4. It has no shutdown. 550 mW up to 70 C make the
+// thermal resistance.
+part Sp485e {
+    class logic
+    brief "SP485E, up to 10 Mbit/s, 5 V, SO-8"
+    param send time 30ns
+    param receive time 45ns
+    param on time 40ns
+    param off time 40ns
+    param awake time 45ns
+    param rises voltage 0.2V
+    param falls voltage -0.2V
+    param amps_both current 0.9mA
+    param amps_driver current 0.9mA
+    param amps_receiver current 0.6mA
+    param amps_off current 0.6mA
+    param pulls number 0
+    cell in { supply VCC; vih 0 2V; vil 0 0.8V; over-supply 0.5V; absolute -0.3V..7V; capacitance 5pF }
+    pin 1 RO output supply VCC drive 100ohm max 4mA over-supply 0.5V absolute -0.3V..
+    pin 2 RE input cell in required
+    pin 3 DE input cell in required
+    pin 4 DI input cell in required
+    pin 5 GND ground
+    pin 6 A analog absolute -15V..15V capacitance 15pF
+    pin 7 B analog absolute -15V..15V capacitance 15pF
+    pin 8 VCC power-in operating 4.75V..5.25V absolute ..7V
+    need decoupling VCC 100nF within 5mm
+    port line uart { tx DI; rx RO }
+    port bus rs485 { a A; b B }
+    model {
+        switch high_a VCC A ron 30ohm
+        switch low_a A GND ron 30ohm
+        switch high_b VCC B ron 30ohm
+        switch low_b B GND ron 30ohm
+        resistor in_a A GND ohms 15kohm
+        resistor in_b B GND ohms 15kohm
+    }
+    behavior "rs485.c" { symbol rs485_transceiver; supply VCC on 4V off 3.8V }
+    rating { theta-ja 152C/W; junction ..150C; ambient -40C..85C; esd-hbm 3kV }
+    source {
+        maker "MaxLinear"; mpn "SP485EEN-L/TR"; lcsc "C6855"; cpl 270deg
+        price 0.2433USD from 5; price 0.185USD from 50; price 0.1566USD from 150
+        price 0.1312USD from 500; price 0.1242USD from 2500; price 0.1201USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a7439ffd550f8e2a4300e062e08e4c62.pdf"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

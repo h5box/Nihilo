@@ -388,6 +388,7 @@ pub fn follow(help: &str, d: &mut Design, l: &mut Layout, from: (f64, f64)) {
             "above" => e.above_mm = value,
             "below" => e.below_mm = value,
             "corner" => e.corner_mm = value,
+            "ears" => e.ears.as_mut().unwrap().hole_mm = value,
             other => panic!("{other}"),
         }
         return;
@@ -427,7 +428,8 @@ pub fn describe(d: &Design, l: &Layout) -> serde_json::Value {
         "width": b.width_mm, "height": b.height_mm, "corner": b.corner_mm, "thickness": b.thickness_mm,
         "holes": b.holes.iter().map(|h| serde_json::json!({ "x": h.x_mm, "y": h.y_mm, "thread": h.thread_mm, "drill": h.drill_mm, "keepout": h.keepout_mm })).collect::<Vec<_>>(),
         "parts": parts.collect::<Vec<_>>(),
-        "case": e.map(|e| serde_json::json!({ "wall": e.wall_mm, "gap": e.gap_mm, "below": e.below_mm, "above": e.above_mm })),
+        "case": e.map(|e| serde_json::json!({ "wall": e.wall_mm, "gap": e.gap_mm, "below": e.below_mm, "above": e.above_mm,
+            "ears": e.ears.as_ref().map(|e| serde_json::json!({ "hole": e.hole_mm, "sides": e.sides })) })),
         "outer": d.outer_mm(),
         "stack": [d.stack().above_mm, d.stack().below_mm],
     })

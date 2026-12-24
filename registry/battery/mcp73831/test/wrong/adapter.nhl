@@ -1,0 +1,15 @@
+// C004 C006
+// 7.7V at an input that bears 7 V.
+use passive
+use battery/mcp73831
+
+device WrongMcp73831 {
+    net VIN 7.7V
+    net BAT
+    net GND ground
+    u: Mcp73831
+    u.VDD -- VIN -- c1: Cap(4.7uF) -- GND
+    u.VSS -- GND
+    u.VBAT -- BAT -- c2: Cap(4.7uF) -- GND
+    u.PROG -- r1: Res(2.2k) -- GND
+}

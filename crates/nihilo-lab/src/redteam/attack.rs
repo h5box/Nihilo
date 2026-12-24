@@ -52,9 +52,9 @@ pub struct Attack {
     pub speaks: bool,
     /// Highest ambient, where it is beyond that of the design.
     pub hottest: Option<f64>,
-    /// Exchanges wires of the harness, which only works on a design that has the
-    /// switches for it.
-    pub crossed: bool,
+    /// Exchanges wires of the harness or changes the cable, which only works on a design that
+    /// has the parts for it.
+    pub rewires: bool,
     /// Name of the scenario that shows best what this attack does, if it is not the
     /// usual one.
     pub measure: Option<String>,
@@ -139,7 +139,7 @@ impl Attack {
             lasts: false,
             speaks: false,
             hottest: None,
-            crossed: false,
+            rewires: false,
             measure: None,
             uses: None,
             impossible: None,
@@ -190,6 +190,11 @@ impl Attack {
 
     pub fn tolerated(&self) -> Verdict {
         if self.during == During::Nothing { Verdict::Recovered } else { Verdict::Unharmed }
+    }
+
+    /// Whether the device has to keep its promises while its supply is another one.
+    pub fn is_other_supply(&self) -> bool {
+        self.during == During::Everything && matches!(self.cause, Cause::Supply { .. } | Cause::Pieces)
     }
 
     pub fn is_spark(&self) -> bool {

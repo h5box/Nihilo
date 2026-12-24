@@ -1,0 +1,15 @@
+package "1.0.0"
+brief "A charger that can be plugged in"
+
+part BenchCharger {
+    class harness
+    brief "Voltage behind 0.5 ohm"
+    pin 1 P passive
+    pin 2 N passive
+    stimulus volts 62V 0V..80V "voltage without load"
+    stimulus plugged 0 0..1 "whether it is there"
+    model {
+        supply s inner N volts volts ohms 0.4ohm
+        switch k inner P ron 0.1ohm roff 1e9ohm closed plugged
+    }
+}

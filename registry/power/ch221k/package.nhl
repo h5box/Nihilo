@@ -1,0 +1,52 @@
+package "1.0.0"
+brief "Asks a USB-C charger for 5 to 20 V, set by a resistor, in six pins"
+use passive
+use model/usbpd
+
+// WCH CH224 datasheet, version 2.1 (in Chinese), pages 4, 11, 13 and 14. Typical values. VDD is a shunt of
+// 3.3 V behind 1 kohm to VBUS, which bears 30 mA. The resistors of 5.1 kohm at CC1 and CC2 are outside.
+// The maker gives no thermal resistance and no ESD rating.
+part Ch221k {
+    class other
+    brief "CH221K, SOT-23-6"
+    // Its own regulator holds it.
+    pin 1 VDD power-out absolute -0.5V..5.8V
+    pin 2 GND ground
+    pin 3 PG open-drain vih 2V vil 0.8V drive 100ohm absolute -0.5V..13.5V
+    pin 4 CC1 bidir vih 0.65V vil 0.45V absolute -0.5V..8V required
+    pin 5 CC2 bidir vih 0.65V vil 0.45V absolute -0.5V..8V required
+    // Open it means 20 V.
+    pin 6 CFG analog supply VDD over-supply 0.5V absolute -0.5V..6.3V required
+    need decoupling VDD 1uF within 5mm
+    model {
+        // An estimate, as the maker gives no current: 1 kohm lets 1.7 mA through at 5 V, and that is enough.
+        load self VDD GND amps 1mA
+        diode shunt GND VDD is 1e-14A bv 3.3V rbv 3ohm
+        supply tx1 CC1 GND volts 0V ohms 1Gohm
+        supply tx2 CC2 GND volts 0V ohms 1Gohm
+        capacitor c1 CC1 GND farads 200pF
+        capacitor c2 CC2 GND farads 200pF
+        // An estimate.
+        supply probe CFG GND volts 0V ohms 100kohm
+    }
+    behavior "ch221k.c" { symbol ch221k; supply VDD on 2.4V off 2.3V }
+    rating { ambient -40C..105C }
+    source {
+        maker "WCH"; mpn "CH221K"; lcsc "C5125736"
+        cpl 180deg
+        price 0.3086USD from 5; price 0.2419USD from 50; price 0.2133USD from 150
+        price 0.1777USD from 500; price 0.1618USD from 3000; price 0.1522USD from 6000
+        as-of "2026-12-24"; datasheet "https://www.wch.cn/downloads/CH224DS1_PDF.html"
+    }
+    // Six leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-23-6" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0mm
+        pad 6 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

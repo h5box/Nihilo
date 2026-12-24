@@ -1,0 +1,9 @@
+# LM317A (UTC), QW-R101-026.G, 2015
+# The only voltage rating is the input-output differential, 40 V; pins are I, O and ADJ in the ordering table. TN3 is TO-252.
+# Limits that hang on another pin, or that the package has no word for:
+# Lm317 absolute VIN:  to O+40V, page 3
+part,what,pin,low,high,page
+Lm317,amps,,,1.5A,1
+Lm317,theta-ja,,,103C/W,3
+Lm317,junction,,,125C,3
+Lm317,ambient,,-40C,85C,3

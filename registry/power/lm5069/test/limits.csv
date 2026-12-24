@@ -1,0 +1,14 @@
+# LM5069, SNVS452E, November 2016
+# VIN to SENSE is also limited to -0.3 V to 0.3 V. TIMER and PWR have no rating. Operating junction -40 to 125 C.
+part,what,pin,low,high,page
+Lm5069,absolute,SENSE,-0.3V,100V,4
+Lm5069,absolute,VIN,-0.3V,100V,4
+Lm5069,absolute,UVLO,-0.3V,100V,4
+Lm5069,absolute,PGD,-0.3V,100V,4
+Lm5069,absolute,OUT,-0.3V,100V,4
+Lm5069,absolute,GATE,-0.3V,100V,4
+Lm5069,absolute,OVLO,-0.3V,7V,4
+Lm5069,operating,VIN,9V,80V,4
+Lm5069,theta-ja,,,156C/W,4
+Lm5069,junction,,,150C,4
+Lm5069,esd-hbm,,,2kV,4

@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "Five lithium cells in series"
+
+part BenchStack {
+    class harness
+    brief "Cells of 20 mohm, one of which can be told apart, with the filter of the datasheet in every lead"
+    param lead resistance 100ohm
+    pin 1 M passive
+    pin 2 P power-out
+    pin 3 C0 passive
+    pin 4 C1 passive
+    pin 5 C2 passive
+    pin 6 C3 passive
+    pin 7 C4 passive
+    pin 8 C5 passive
+    stimulus cell 3.7V 0V..5V "voltage of a cell without load"
+    stimulus third 0V -3V..1V "how much the third cell has more"
+    model {
+        supply u1 n1 M volts cell ohms 0.02ohm
+        supply u2 n2 n1 volts cell ohms 0.02ohm
+        supply more n3 between volts third ohms 0.01ohm
+        supply u3 between n2 volts cell ohms 0.01ohm
+        supply u4 n4 n3 volts cell ohms 0.02ohm
+        supply u5 P n4 volts cell ohms 0.02ohm
+        resistor r0 M C0 ohms lead
+        resistor r1 n1 C1 ohms lead
+        resistor r2 n2 C2 ohms lead
+        resistor r3 n3 C3 ohms lead
+        resistor r4 n4 C4 ohms lead
+        resistor r5 P C5 ohms lead
+        capacitor c0 C0 M farads 1uF esr 0.02ohm
+        capacitor c1 C1 C0 farads 1uF esr 0.02ohm
+        capacitor c2 C2 C1 farads 1uF esr 0.02ohm
+        capacitor c3 C3 C2 farads 1uF esr 0.02ohm
+        capacitor c4 C4 C3 farads 1uF esr 0.02ohm
+        capacitor c5 C5 C4 farads 1uF esr 0.02ohm
+    }
+}

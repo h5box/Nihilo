@@ -7,7 +7,7 @@
 #include <string.h>
 
 #define ONES(n) ((1u << (n)) - 1)
-enum { MAX_PINS = 64, MAX_VALUES = 64, MAX_TEXT = 65536 };
+enum { MAX_PINS = 64, MAX_VALUES = 512, MAX_TEXT = 65536 };
 
 struct nh_part {
     bench *b;
@@ -42,7 +42,7 @@ struct bench {
     int pins;
     nh_out wire[MAX_PINS], drive[MAX_PINS], pull[MAX_PINS];
     bool pulled_up[MAX_PINS], level[MAX_PINS], told[MAX_PINS];
-    double volts[MAX_PINS], load[MAX_PINS];
+    double volts[MAX_PINS], load[MAX_PINS], hertz[MAX_PINS], duty[MAX_PINS];
     double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES];
     double ambient;
     bool settling;
@@ -144,6 +144,12 @@ void bench_stimulus(bench *b, int index, double value) {
     b->stimulus[index] = value;
     if (b->on && b->m->stimulus)
         b->m->stimulus(&b->part, moved(b), index, value);
+    settle(b);
+}
+
+void bench_pwm(bench *b, int pin, double hertz, double duty) {
+    bench_check(b->on && b->m->pwm, "the model hears pulses", __FILE__, __LINE__);
+    b->m->pwm(&b->part, moved(b), pin, hertz, duty);
     settle(b);
 }
 
@@ -390,6 +396,11 @@ nh_out bench_drives(const bench *b, int pin) {
 nh_out bench_pulls(const bench *b, int pin) {
     return b->pull[pin];
 }
+double bench_hertz(const bench *b, int pin, double *duty) {
+    if (duty)
+        *duty = b->duty[pin];
+    return b->hertz[pin];
+}
 bool bench_level(const bench *b, int pin) {
     return b->level[pin];
 }
@@ -479,7 +490,14 @@ void nh_wake_at(nh_part *p, nh_time t) {
     p->b->wake = t;
 }
 void nh_drive(nh_part *p, int pin, nh_out out) {
+    p->b->hertz[pin] = p->b->duty[pin] = 0;
     p->b->drive[pin] = out;
+}
+/* The net rests at low, as between parts that all have pwm(). */
+void nh_pwm(nh_part *p, int pin, double hertz, double duty) {
+    nh_drive(p, pin, NH_LOW);
+    p->b->hertz[pin] = hertz;
+    p->b->duty[pin] = duty;
 }
 void nh_pull(nh_part *p, int pin, nh_out pull) {
     p->b->pull[pin] = pull;

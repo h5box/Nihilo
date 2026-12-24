@@ -1,0 +1,104 @@
+/* Comparators with open collectors. The model looks at its inputs, for a comparator cannot wait for
+ * an edge: a slow input is expected at the time where its last slope leads, and looked at then and
+ * once half-way before; one that rests, every LONGEST. So a jump out of rest is seen up to
+ * LONGEST late, which comes on top of the delay of the part.
+ *
+ * Columns: `slow` and `fast`, the delays with a hardly enough difference and with a large one (more
+ * than `plenty`); `headroom`, how far below the supply the inputs work; `quiet`, the supply current.
+ * The stimulus `offset` is the error at the inputs of all channels.
+ *
+ * Left out: the input currents, which are those of the pins (`leakage`), noise, and that a
+ * comparator with a slow input and no positive feedback chatters. */
+#include "nh_model.h"
+
+static const struct {
+    int plus, minus, out;
+} channels[] = {
+#ifdef PIN_OUTA
+    {PIN_INAP, PIN_INAN, PIN_OUTA}, {PIN_INBP, PIN_INBN, PIN_OUTB},
+#else
+    {PIN_IN1P, PIN_IN1N, PIN_OUT1},
+#endif
+#ifdef PIN_OUT4
+    {PIN_IN2P, PIN_IN2N, PIN_OUT2}, {PIN_IN3P, PIN_IN3N, PIN_OUT3}, {PIN_IN4P, PIN_IN4N, PIN_OUT4},
+#endif
+};
+#define CHANNELS ((int)(sizeof channels / sizeof channels[0]))
+
+#define SHORTEST (200 * NH_NS)
+#define LONGEST (5 * NH_US)
+
+typedef struct comparator {
+    struct {
+        double last;    /* plus above minus, V */
+        nh_time change; /* when the output follows; NH_NEVER: it has */
+        bool high, wants, noted;
+    } of[CHANNELS];
+    nh_time looked;
+} comparator;
+
+static void look(nh_part *p, comparator *c, bool first) {
+    nh_time now = nh_now(p), next = LONGEST;
+    double elapsed = (double)(now - c->looked), range = nh_volts(p, PIN_VCC) - nh_param(p, PARAM_HEADROOM);
+    for (int i = 0; i < CHANNELS; i++) {
+        double plus = nh_volts(p, channels[i].plus), minus = nh_volts(p, channels[i].minus);
+        double above = plus - minus + nh_stimulus(p, STIM_OFFSET), moved = above - c->of[i].last;
+        c->of[i].last = above;
+        if (plus > range && minus > range) {
+            /* Unused channels have both inputs at one net. */
+            if (!c->of[i].noted && plus != minus)
+                nh_note(p, "both inputs of channel %d are above %.2f V, where this comparator does not work", i + 1,
+                        range);
+            c->of[i].noted = true;
+        } else {
+            c->of[i].noted = false;
+        }
+        bool wants = above == 0 ? c->of[i].wants : above > 0;
+        if (first) {
+            c->of[i].high = c->of[i].wants = wants;
+            c->of[i].change = NH_NEVER;
+            nh_drive(p, channels[i].out, wants ? NH_Z : NH_LOW);
+            continue;
+        }
+        if (wants != c->of[i].wants) {
+            c->of[i].wants = wants;
+            bool plenty = above > nh_param(p, PARAM_PLENTY) || -above > nh_param(p, PARAM_PLENTY);
+            c->of[i].change = wants == c->of[i].high
+                                  ? NH_NEVER
+                                  : now + (nh_time)(1e12 * nh_param(p, plenty ? PARAM_FAST : PARAM_SLOW));
+        } else if (moved * above < 0 && elapsed > 0) {
+            double half = elapsed * above / -moved / 2;
+            next = half < (double)next ? (nh_time)half : next;
+        }
+    }
+    c->looked = now;
+    next = now + (next < SHORTEST ? SHORTEST : next);
+    for (int i = 0; i < CHANNELS; i++)
+        next = c->of[i].change < next ? c->of[i].change : next;
+    nh_wake_at(p, next);
+}
+
+static void wake(nh_part *p, void *state) {
+    comparator *c = state;
+    for (int i = 0; i < CHANNELS; i++)
+        if (c->of[i].change <= nh_now(p)) {
+            c->of[i].change = NH_NEVER;
+            c->of[i].high = c->of[i].wants;
+            nh_drive(p, channels[i].out, c->of[i].high ? NH_Z : NH_LOW);
+        }
+    look(p, c, false);
+}
+
+static void power(nh_part *p, void *state, bool on) {
+    if (!on)
+        return;
+    nh_load(p, PIN_VCC, nh_param(p, PARAM_QUIET));
+    look(p, state, true);
+}
+
+const nh_model comparator_model = {
+    .name = "comparator",
+    .state_size = sizeof(comparator),
+    .power = power,
+    .wake = wake,
+};

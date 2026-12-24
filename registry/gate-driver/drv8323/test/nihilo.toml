@@ -1,0 +1,4 @@
+[device]
+name = "drv8323"
+version = "1.0.0"
+hardware = "main.nhl"

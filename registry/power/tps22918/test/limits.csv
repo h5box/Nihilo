@@ -1,0 +1,14 @@
+# TPS22918-Q1, ZHCSF76B, December 2019
+# 2 A at TA = 70 C, 1.5 A at TA = 85 C. CT and QOD have no rating.
+# Limits that hang on another pin, or that the package has no word for:
+# Tps22918 operating ON: 0V to 5.5V, page 4
+part,what,pin,low,high,page
+Tps22918,absolute,VIN,-0.3V,6V,4
+Tps22918,absolute,VOUT,-0.3V,6V,4
+Tps22918,absolute,ON,-0.3V,6V,4
+Tps22918,operating,VIN,1V,5.5V,4
+Tps22918,amps,,,2A,4
+Tps22918,theta-ja,,,183.2C/W,4
+Tps22918,junction,,,150C,4
+Tps22918,ambient,,-40C,105C,4
+Tps22918,esd-hbm,,,2kV,4

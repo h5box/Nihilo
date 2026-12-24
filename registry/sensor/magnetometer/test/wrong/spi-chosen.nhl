@@ -1,0 +1,37 @@
+// S002
+// CS on ground chooses SPI, and the board speaks I2C.
+use passive
+use sensor/magnetometer
+use mcu/ch32v003
+use world/bench-supply
+use world/terminal
+
+device SpiChosen {
+    net VDD 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+    lis2mdl: Lis2mdl
+    lis2mdl.Vdd -- VDD
+    lis2mdl.Vdd_IO -- VDD
+    lis2mdl.GND -- GND
+    lis2mdl.CS -- GND
+    lis2mdl.C1 -- c1: Cap(100nF) -- GND
+    lis2mdl.C1 -- c2: Cap(100nF) -- GND
+    mcu.i2c(bus) -- lis2mdl.i2c
+    harness {
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario starts for 20ms {
+    set supply.volts 3.3V
+}

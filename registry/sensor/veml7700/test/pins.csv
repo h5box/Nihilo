@@ -1,0 +1,6 @@
+# Vishay VEML7700, Document Number 84286, Rev. 1.8, 28-Nov-2024, page 1
+pad,name,kind
+1,SCL,input
+2,VDD,power-in
+3,GND,ground
+4,SDA,open-drain

@@ -23,7 +23,7 @@ part Lm5069 {
     pin 7 PWR analog required
     pin 8 PGD open-drain vih 2.5V vil 2.5V drive 30ohm absolute -0.3V..100V
     pin 9 OUT analog absolute -0.3V..100V required
-    pin 10 GATE output supply VIN absolute -2V..100V
+    pin 10 GATE output supply VIN absolute -0.3V..100V
     model {
         // Current limit: with VIN - SENSE + `shift` = 323 mV `limit` puts 1.9 V on `most`, and
         // `throttle` takes the 16 uA from the gate that the pump brings.

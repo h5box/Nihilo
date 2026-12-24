@@ -1,0 +1,341 @@
+package "1.0.0"
+brief "Inertial sensors: acceleration along three axes and rotation about them"
+
+// After Bosch's datasheet BST-BMI088-DS000-19, revision 1.9 of January 2024.
+part Bmi088 {
+    class sensor
+    brief "Bosch BMI088, 24 g and 2000 degrees/s, hardly minds vibration, SPI, LGA-16"
+
+    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 100ohm; max 2mA; over-supply 0.3V }
+    pin 1 INT2 bidir cell io
+    // The maker wants it on ground.
+    pin 2 NC no-connect
+    pin 3 VDD power-in operating 2.4V..3.6V absolute -0.3V..4V
+    pin 4 GNDA ground
+    pin 5 CSB2 input cell io pull 100k
+    pin 6 GNDIO ground
+    // Low for SPI, high for I2C. CSB1, too, has to rise once before the accelerometer speaks SPI.
+    pin 7 PS input cell io required
+    pin 8 "SCL/SCK" input cell io
+    pin 9 "SDA/SDI" bidir cell io
+    pin 10 SDO2 output cell io
+    pin 11 VDDIO power-in operating 1.2V..3.6V absolute -0.3V..4V
+    pin 12 INT3 bidir cell io
+    pin 13 INT4 bidir cell io
+    pin 14 CSB1 input cell io pull 100k
+    pin 15 SDO1 output cell io
+    pin 16 INT1 bidir cell io
+    port accel_spi SPI { sck "SCL/SCK"; mosi "SDA/SDI"; miso SDO1; cs CSB1; max 10MHz }
+    port gyro_spi SPI { sck "SCL/SCK"; mosi "SDA/SDI"; miso SDO2; cs CSB2; max 10MHz }
+    need decoupling VDD 100nF within 3mm
+    need decoupling VDDIO 100nF within 3mm
+
+    stimulus accel_x 0 -50..50 bench -0.2..0.2 "acceleration along x in g; 1 when x points up at rest"
+    stimulus accel_y 0 -50..50 bench -0.2..0.2 "acceleration along y in g; 1 when y points up at rest"
+    stimulus accel_z 1 -50..50 bench 0.95..1.05 "acceleration along z in g; 1 when the chip lies on its pads"
+    stimulus gyro_x 0 -3000..3000 bench 0..0 "rotation about x in degrees a second"
+    stimulus gyro_y 0 -3000..3000 bench 0..0 "rotation about y in degrees a second"
+    stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
+    stimulus temperature 25C -40C..85C "of the chip"
+    // What one piece differs from another in.
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 20 mg of the datasheet"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 1 degree/s of the datasheet"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
+    behavior "bmi088.c" { symbol bmi088_model; supply VDD on 2.2V off 2.1V }
+    rating { junction -40C..150C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Bosch Sensortec"; mpn "BMI088"; lcsc "C194919"
+        cpl 0deg
+        price 5.8349USD; price 5.1739USD from 10; price 4.7498USD from 30
+        price 3.9951USD from 100
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4207aaedb752ecd8c65d567b8e965abc.pdf"
+    }
+    // Figure 11 of the datasheet. It counts clockwise, seen from above.
+    footprint "LGA-16 3x4.5" {
+        pad 1 rect 0.675mm x 0.25mm at 1.263mm 1.5mm
+        pad 2 rect 0.675mm x 0.25mm at 1.263mm 1mm
+        pad 3 rect 0.675mm x 0.25mm at 1.263mm 0.5mm
+        pad 4 rect 0.675mm x 0.25mm at 1.263mm 0mm
+        pad 5 rect 0.675mm x 0.25mm at 1.263mm -0.5mm
+        pad 6 rect 0.675mm x 0.25mm at 1.263mm -1mm
+        pad 7 rect 0.675mm x 0.25mm at 1.263mm -1.5mm
+        pad 8 rect 0.25mm x 0.675mm at 0mm -2.013mm
+        pad 9 rect 0.675mm x 0.25mm at -1.263mm -1.5mm
+        pad 10 rect 0.675mm x 0.25mm at -1.263mm -1mm
+        pad 11 rect 0.675mm x 0.25mm at -1.263mm -0.5mm
+        pad 12 rect 0.675mm x 0.25mm at -1.263mm 0mm
+        pad 13 rect 0.675mm x 0.25mm at -1.263mm 0.5mm
+        pad 14 rect 0.675mm x 0.25mm at -1.263mm 1mm
+        pad 15 rect 0.675mm x 0.25mm at -1.263mm 1.5mm
+        pad 16 rect 0.25mm x 0.675mm at 0mm 2.013mm
+        pin1 1.9mm 1.9mm
+        keepout 1.7mm x 3.2mm
+    }
+    body 3mm x 4.5mm x 0.95mm color "#202020"
+}
+
+// After TDK's datasheet DS-000347, revision 1.2 of April 2020.
+part Icm42688p {
+    class sensor
+    brief "TDK InvenSense ICM-42688-P, 16 g and 2000 degrees/s with little noise, SPI or I2C, LGA-14"
+
+    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 100ohm; max 3mA; over-supply 0.5V }
+    // With I2C it chooses the lowest bit of the address: on ground for the one below.
+    pin 1 "AP_SDO/AP_AD0" bidir cell io
+    pin 2 3 10 11 RESV no-connect
+    pin 4 "INT1/INT" output cell io
+    pin 5 VDDIO power-in operating 1.71V..3.6V absolute -0.5V..4V
+    pin 6 GND ground
+    // The datasheet calls it RESV, too, but wants this one on ground.
+    pin 7 RESV_GND ground
+    pin 8 VDD power-in operating 1.71V..3.6V absolute -0.5V..4V
+    pin 9 "INT2/FSYNC/CLKIN" bidir cell io
+    // On VDDIO for I2C.
+    pin 12 AP_CS input cell io required
+    pin 13 "AP_SCL/AP_SCLK" input cell io required
+    pin 14 "AP_SDA/AP_SDIO/AP_SDI" bidir cell io required
+    port i2c I2C { sda "AP_SDA/AP_SDIO/AP_SDI"; scl "AP_SCL/AP_SCLK"; address 0x68; max 1MHz }
+    port spi SPI { sck "AP_SCL/AP_SCLK"; mosi "AP_SDA/AP_SDIO/AP_SDI"; miso "AP_SDO/AP_AD0"; cs AP_CS; max 24MHz }
+    need decoupling VDD 100nF within 3mm
+    need decoupling VDD 2.2uF within 10mm
+    need decoupling VDDIO 10nF within 3mm
+
+    stimulus accel_x 0 -50..50 bench -0.2..0.2 "acceleration along x in g; 1 when x points up at rest"
+    stimulus accel_y 0 -50..50 bench -0.2..0.2 "acceleration along y in g; 1 when y points up at rest"
+    stimulus accel_z 1 -50..50 bench 0.95..1.05 "acceleration along z in g; 1 when the chip lies on its pads"
+    stimulus gyro_x 0 -3000..3000 bench 0..0 "rotation about x in degrees a second"
+    stimulus gyro_y 0 -3000..3000 bench 0..0 "rotation about y in degrees a second"
+    stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
+    stimulus temperature 25C -40C..85C "of the chip"
+    // What one piece differs from another in.
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 20 mg of the datasheet"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 0.5 degrees/s of the datasheet"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
+    behavior "icm42688.c" { symbol icm42688_model; supply VDD on 1.6V off 1.5V }
+    driver "icm42688_drv.c" "icm42688_drv.h" "imu_sample.h"
+    rating { junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "TDK InvenSense"; mpn "ICM-42688-P"; lcsc "C1850418"
+        cpl 0deg
+        price 22.87USD; price 21.6129USD from 30
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/d5f9e170444ac167b391a8574fc574ca.pdf"
+    }
+    // Section 10.2 draws the case and no land pattern: the lands are as large as its pads.
+    footprint "LGA-14 3x2.5" {
+        pad 1 rect 0.475mm x 0.25mm at -1.1625mm 0.75mm
+        pad 2 rect 0.475mm x 0.25mm at -1.1625mm 0.25mm
+        pad 3 rect 0.475mm x 0.25mm at -1.1625mm -0.25mm
+        pad 4 rect 0.475mm x 0.25mm at -1.1625mm -0.75mm
+        pad 5 rect 0.25mm x 0.475mm at -0.5mm -0.9125mm
+        pad 6 rect 0.25mm x 0.475mm at 0mm -0.9125mm
+        pad 7 rect 0.25mm x 0.475mm at 0.5mm -0.9125mm
+        pad 8 rect 0.475mm x 0.25mm at 1.1625mm -0.75mm
+        pad 9 rect 0.475mm x 0.25mm at 1.1625mm -0.25mm
+        pad 10 rect 0.475mm x 0.25mm at 1.1625mm 0.25mm
+        pad 11 rect 0.475mm x 0.25mm at 1.1625mm 0.75mm
+        pad 12 rect 0.25mm x 0.475mm at 0.5mm 0.9125mm
+        pad 13 rect 0.25mm x 0.475mm at 0mm 0.9125mm
+        pad 14 rect 0.25mm x 0.475mm at -0.5mm 0.9125mm
+        pin1 -1.75mm 0.75mm
+    }
+    body 3mm x 2.5mm x 0.91mm color "#202020"
+}
+
+// After ST's datasheet DocID030071, revision 3 of May 2017.
+part Lsm6ds3trc {
+    class sensor
+    brief "ST LSM6DS3TR-C, 16 g and 2000 degrees/s for little money, SPI or I2C, LGA-14"
+
+    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 50ohm; max 4mA; over-supply 0.3V }
+    // With I2C it chooses the lowest bit of the address: on ground for the one below.
+    pin 1 "SDO/SA0" bidir cell io
+    // For a second sensor behind this one, which the model does not know: on ground or VDDIO.
+    pin 2 SDx bidir cell io required
+    pin 3 SCx bidir cell io required
+    pin 4 INT1 output cell io
+    pin 5 VDDIO power-in operating 1.62V..3.6V absolute -0.3V..4.8V
+    pin 6 7 GND ground
+    pin 8 VDD power-in operating 1.71V..3.6V absolute -0.3V..4.8V
+    pin 9 INT2 bidir cell io
+    // To be left open.
+    pin 10 11 NC no-connect
+    // On VDDIO for I2C.
+    pin 12 CS input cell io required
+    pin 13 SCL input cell io required
+    pin 14 SDA bidir cell io required
+    port i2c I2C { sda SDA; scl SCL; address 0x6a; max 400kHz }
+    port spi SPI { sck SCL; mosi SDA; miso "SDO/SA0"; cs CS; max 10MHz }
+    need decoupling VDD 100nF within 3mm
+    need decoupling VDDIO 100nF within 3mm
+
+    stimulus accel_x 0 -50..50 bench -0.2..0.2 "acceleration along x in g; 1 when x points up at rest"
+    stimulus accel_y 0 -50..50 bench -0.2..0.2 "acceleration along y in g; 1 when y points up at rest"
+    stimulus accel_z 1 -50..50 bench 0.95..1.05 "acceleration along z in g; 1 when the chip lies on its pads"
+    stimulus gyro_x 0 -3000..3000 bench 0..0 "rotation about x in degrees a second"
+    stimulus gyro_y 0 -3000..3000 bench 0..0 "rotation about y in degrees a second"
+    stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
+    stimulus temperature 25C -40C..85C "of the chip"
+    // What one piece differs from another in.
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 40 mg of the datasheet"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 3 degrees/s of the datasheet"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
+    behavior "lsm6ds3.c" { symbol lsm6ds3_model; supply VDD on 1.6V off 1.5V }
+    driver "lsm6ds3_drv.c" "lsm6ds3_drv.h" "imu_sample.h"
+    rating { junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "STMicroelectronics"; mpn "LSM6DS3TR-C"; lcsc "C967633"
+        cpl 0deg
+        price 1.3252USD; price 1.1509USD from 10; price 0.9865USD from 30
+        price 0.8648USD from 100; price 0.8155USD from 500; price 0.7892USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/176463bae17f4a667a4792d02c6297f0.pdf"
+    }
+    // Figure 17 draws the case and no land pattern: the lands are as large as its pads.
+    footprint "LGA-14 3x2.5" {
+        pad 1 rect 0.475mm x 0.25mm at -1.1625mm 0.75mm
+        pad 2 rect 0.475mm x 0.25mm at -1.1625mm 0.25mm
+        pad 3 rect 0.475mm x 0.25mm at -1.1625mm -0.25mm
+        pad 4 rect 0.475mm x 0.25mm at -1.1625mm -0.75mm
+        pad 5 rect 0.25mm x 0.475mm at -0.5mm -0.9125mm
+        pad 6 rect 0.25mm x 0.475mm at 0mm -0.9125mm
+        pad 7 rect 0.25mm x 0.475mm at 0.5mm -0.9125mm
+        pad 8 rect 0.475mm x 0.25mm at 1.1625mm -0.75mm
+        pad 9 rect 0.475mm x 0.25mm at 1.1625mm -0.25mm
+        pad 10 rect 0.475mm x 0.25mm at 1.1625mm 0.25mm
+        pad 11 rect 0.475mm x 0.25mm at 1.1625mm 0.75mm
+        pad 12 rect 0.25mm x 0.475mm at 0.5mm 0.9125mm
+        pad 13 rect 0.25mm x 0.475mm at 0mm 0.9125mm
+        pad 14 rect 0.25mm x 0.475mm at -0.5mm 0.9125mm
+        pin1 -1.75mm 0.75mm
+    }
+    body 3mm x 2.5mm x 0.86mm color "#202020"
+}
+
+part Qmi8658a {
+    class sensor
+    brief "QST QMI8658A, 16 g and 2048 degrees/s, SPI or I2C, LGA-14"
+
+    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 200ohm }        // the strength is an estimate
+    // With I2C it chooses the lowest bit of the address: on ground for the one above.
+    pin 1 "SDO/SA0" bidir cell io pull 200k
+    // For the maker: open, on ground or VDDIO.
+    pin 2 SDx bidir cell io pull 200k
+    pin 3 SCx bidir cell io pull 200k
+    pin 4 INT1 output cell io
+    pin 5 VDDIO power-in operating 1.71V..3.6V absolute -0.3V..3.6V
+    pin 6 7 GND ground
+    pin 8 VDD power-in operating 1.71V..3.6V absolute -0.3V..3.6V
+    // New data.
+    pin 9 INT2 output cell io
+    // Open or on VDDIO.
+    pin 10 RESV bidir cell io pull 200k
+    // On ground or VDDIO.
+    pin 11 "RESV-NC" input cell io required
+    // Open or on VDDIO for I2C.
+    pin 12 CS input cell io pull 200k
+    pin 13 SCL input cell io required pull 200k
+    pin 14 SDA bidir cell io required pull 200k
+    port i2c I2C { sda SDA; scl SCL; address 0x6b; max 400kHz }
+    port spi SPI { sck SCL; mosi SDA; miso "SDO/SA0"; cs CS; max 15MHz }
+    need decoupling VDD 100nF within 3mm
+    need decoupling VDDIO 100nF within 3mm
+
+    stimulus accel_x 0 -50..50 bench -0.2..0.2 "acceleration along x in g; 1 when x points up at rest"
+    stimulus accel_y 0 -50..50 bench -0.2..0.2 "acceleration along y in g; 1 when y points up at rest"
+    stimulus accel_z 1 -50..50 bench 0.95..1.05 "acceleration along z in g; 1 when the chip lies on its pads"
+    stimulus gyro_x 0 -3000..3000 bench 0..0 "rotation about x in degrees a second"
+    stimulus gyro_y 0 -3000..3000 bench 0..0 "rotation about y in degrees a second"
+    stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
+    stimulus temperature 25C -40C..85C "of the chip"
+    // What one piece differs from another in.
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 100 mg that are typical on a board"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 10 degrees/s that are typical on a board"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
+    behavior "qmi8658.c" { symbol qmi8658_model; supply VDD on 1.1V off 1V }
+    driver "qmi8658_drv.c" "qmi8658_drv.h" "imu_sample.h"
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "QST"; mpn "QMI8658A"; lcsc "C3021082"
+        cpl 0deg
+        price 2.0036USD; price 1.7789USD from 10; price 1.5659USD from 30
+        price 1.4073USD from 100; price 1.0439USD from 500; price 1.0125USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6d82261d3163ceec7c0a6ff46ab1f743.pdf"
+    }
+    // Figure 38 draws the case and no land pattern: the lands are as large as its pads.
+    footprint "LGA-14 3x2.5" {
+        pad 1 rect 0.475mm x 0.25mm at -1.1625mm 0.75mm
+        pad 2 rect 0.475mm x 0.25mm at -1.1625mm 0.25mm
+        pad 3 rect 0.475mm x 0.25mm at -1.1625mm -0.25mm
+        pad 4 rect 0.475mm x 0.25mm at -1.1625mm -0.75mm
+        pad 5 rect 0.25mm x 0.475mm at -0.5mm -0.9125mm
+        pad 6 rect 0.25mm x 0.475mm at 0mm -0.9125mm
+        pad 7 rect 0.25mm x 0.475mm at 0.5mm -0.9125mm
+        pad 8 rect 0.475mm x 0.25mm at 1.1625mm -0.75mm
+        pad 9 rect 0.475mm x 0.25mm at 1.1625mm -0.25mm
+        pad 10 rect 0.475mm x 0.25mm at 1.1625mm 0.25mm
+        pad 11 rect 0.475mm x 0.25mm at 1.1625mm 0.75mm
+        pad 12 rect 0.25mm x 0.475mm at 0.5mm 0.9125mm
+        pad 13 rect 0.25mm x 0.475mm at 0mm 0.9125mm
+        pad 14 rect 0.25mm x 0.475mm at -0.5mm 0.9125mm
+        pin1 -1.75mm 0.75mm
+    }
+    body 3mm x 2.5mm x 0.86mm color "#202020"
+}
+
+part Lis2dw12 {
+    class sensor
+    brief "ST LIS2DW12, acceleration to 16 g for a microampere, SPI or I2C, LGA-12"
+
+    cell io { supply VDD_IO; vih 0.8; vil 0.2; drive 50ohm; max 4mA; over-supply 0.3V }
+    pin 1 "SCL/SPC" input cell io required
+    // Open or on VDD_IO for I2C. The size of the two pull-ups is an estimate.
+    pin 2 CS input cell io pull 50k
+    // With I2C it chooses the lowest bit of the address: on ground for the one below.
+    pin 3 "SDO/SA0" bidir cell io pull 50k
+    pin 4 "SDA/SDI/SDO" bidir cell io required
+    pin 5 NC no-connect
+    pin 6 8 GND ground
+    // To ground.
+    pin 7 RES ground
+    pin 9 VDD power-in operating 1.62V..3.6V absolute -0.3V..4.8V
+    pin 10 VDD_IO power-in operating 1.62V..3.6V absolute -0.3V..4.8V
+    pin 11 INT2 bidir cell io
+    pin 12 INT1 output cell io
+    port i2c I2C { sda "SDA/SDI/SDO"; scl "SCL/SPC"; address 0x18; max 400kHz }
+    port spi SPI { sck "SCL/SPC"; mosi "SDA/SDI/SDO"; miso "SDO/SA0"; cs CS; max 10MHz }
+    need decoupling VDD 100nF within 3mm
+
+    stimulus accel_x 0 -50..50 bench -0.2..0.2 "acceleration along x in g; 1 when x points up at rest"
+    stimulus accel_y 0 -50..50 bench -0.2..0.2 "acceleration along y in g; 1 when y points up at rest"
+    stimulus accel_z 1 -50..50 bench 0.95..1.05 "acceleration along z in g; 1 when the chip lies on its pads"
+    stimulus temperature 25C -40C..85C "of the chip"
+    // What one piece differs from another in.
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 20 mg of the datasheet"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
+    behavior "lis2dw12.c" { symbol lis2dw12_model; supply VDD on 1.6V off 1.5V }
+    driver "lis2dw12_drv.c" "lis2dw12_drv.h"
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "STMicroelectronics"; mpn "LIS2DW12TR"; lcsc "C189624"
+        cpl 0deg
+        price 0.906USD; price 0.7879USD from 10; price 0.6762USD from 30
+        price 0.5942USD from 100; price 0.5597USD from 500; price 0.5417USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/faa0f1ff935ff2be849a090ec963fd19.pdf"
+    }
+    // Figure 18 draws the case and no land pattern: the lands are as large as its pads.
+    footprint "LGA-12 2x2" {
+        pad 1 rect 0.275mm x 0.25mm at -0.7625mm 0.75mm
+        pad 2 rect 0.275mm x 0.25mm at -0.7625mm 0.25mm
+        pad 3 rect 0.275mm x 0.25mm at -0.7625mm -0.25mm
+        pad 4 rect 0.275mm x 0.25mm at -0.7625mm -0.75mm
+        pad 5 rect 0.25mm x 0.275mm at -0.25mm -0.7625mm
+        pad 6 rect 0.25mm x 0.275mm at 0.25mm -0.7625mm
+        pad 7 rect 0.275mm x 0.25mm at 0.7625mm -0.75mm
+        pad 8 rect 0.275mm x 0.25mm at 0.7625mm -0.25mm
+        pad 9 rect 0.275mm x 0.25mm at 0.7625mm 0.25mm
+        pad 10 rect 0.275mm x 0.25mm at 0.7625mm 0.75mm
+        pad 11 rect 0.25mm x 0.275mm at 0.25mm 0.7625mm
+        pad 12 rect 0.25mm x 0.275mm at -0.25mm 0.7625mm
+        pin1 -1.3mm 0.75mm
+    }
+    body 2mm x 2mm x 0.7mm color "#202020"
+}

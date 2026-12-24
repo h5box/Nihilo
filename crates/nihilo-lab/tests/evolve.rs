@@ -589,6 +589,7 @@ fn exact_values_are_not_enough() {
 #[test]
 fn laws_forbid_everything() {
     let text = FILTER.replace("vary r in [22ohm, 47ohm, 100ohm]", "vary r in [220ohm, 330ohm]").replace("r: Res(22ohm)", "r: Res(47ohm)");
+    let text = text.replace("1nF..22uF", "[1nF, 10nF, 100nF, 1uF, 2.2uF, 4.7uF, 10uF, 22uF]");
     let d = refused(&project("filter", &text), 1000);
     assert_eq!(d.code, "E081");
     assert!(d.message.contains("C006") && d.message.contains("96 of 96"), "{}", d.message);
@@ -633,7 +634,9 @@ fn what_the_source_says_now() {
 /// The space is larger than the budget, and the report says so.
 #[test]
 fn a_small_budget() {
-    let e = found(&project("divider", DIVIDER), 1, 20);
+    // Values of its own: the registry gets new ones, and the space grows with it.
+    let few = "[100ohm, 220ohm, 330ohm, 470ohm, 680ohm, 1k, 1.5k, 2.2k, 3.3k, 4.7k, 5.1k, 6.8k, 10k, 22k, 47k, 100k, 1M]";
+    let e = found(&project("divider", &DIVIDER.replace("100ohm..1M", few)), 1, 20);
     assert_eq!((e.space, e.report.evaluated, e.settled), (289, 20, false));
     assert_eq!(e.unseen + e.unlawful + 20, 289);
     // Whatever it found holds.

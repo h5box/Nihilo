@@ -1,0 +1,46 @@
+part,pad,name,kind
+# Sp3485: Exar SP3485, SP3485_100_061912 (Rev. 1.0.0, 19 June 2012), page 4, SOIC-8
+Sp3485,1,RO,output
+Sp3485,2,RE,input
+Sp3485,3,DE,input
+Sp3485,4,DI,input
+Sp3485,5,GND,ground
+Sp3485,6,A,analog
+Sp3485,7,B,analog
+Sp3485,8,Vcc,power-in
+# Thvd1450: TI ZHCSI82E (Rev. E, May 2019; English SLLSEY3), page 5, D SOIC-8
+Thvd1450,1,R,output
+Thvd1450,2,RE,input
+Thvd1450,3,DE,input
+Thvd1450,4,D,input
+Thvd1450,5,GND,ground
+Thvd1450,6,A,analog
+Thvd1450,7,B,analog
+Thvd1450,8,VCC,power-in
+# Sp485e: MaxLinear SP481E / SP485E, REV 1.0.5, page 4, SOIC-8
+Sp485e,1,RO,output
+Sp485e,2,RE,input
+Sp485e,3,DE,input
+Sp485e,4,DI,input
+Sp485e,5,GND,ground
+Sp485e,6,A,analog
+Sp485e,7,B,analog
+Sp485e,8,VCC,power-in
+# Sn65hvd75: TI ZHCS823F (Rev. F, December 2016; English SLLSE11), page 4, D SOIC-8
+Sn65hvd75,1,R,output
+Sn65hvd75,2,RE,input
+Sn65hvd75,3,DE,input
+Sn65hvd75,4,D,input
+Sn65hvd75,5,GND,ground
+Sn65hvd75,6,A,analog
+Sn65hvd75,7,B,analog
+Sn65hvd75,8,VCC,power-in
+# Max3485: Maxim 19-0333, Rev 0 (12/94), pages 6 and 7, SO-8
+Max3485,1,RO,output
+Max3485,2,RE,input
+Max3485,3,DE,input
+Max3485,4,DI,input
+Max3485,5,GND,ground
+Max3485,6,A,analog
+Max3485,7,B,analog
+Max3485,8,VCC,power-in

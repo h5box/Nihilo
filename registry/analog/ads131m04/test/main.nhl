@@ -1,0 +1,55 @@
+// 0.6 V upright and upside down, a hundredth of it at a gain of 32, and the test voltage of the chip.
+use passive
+use mcu/ch32v003
+use analog/ads131m04
+use world/bench-supply
+use world/terminal
+
+device Ads131m04Test {
+    net V3V3 3.3V
+    net GND ground
+    net REF
+    net LOW
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    u: Ads131m04
+    u.AVDD -- V3V3
+    u.DVDD -- V3V3
+    u.GND -- GND
+    u.SYNC -- V3V3
+    mcu.pwm(clock) -- u.CLKIN
+    mcu.out(cs) -- u.CS
+    mcu.out(sclk) -- u.SCLK
+    mcu.out(din) -- u.DIN
+    mcu.in(dout) -- u.DOUT
+    mcu.in(drdy) -- u.DRDY
+    REF -- r1: Res(10k) -- LOW -- r2: Res(100ohm) -- GND
+    u.AIN0P -- REF
+    u.AIN0N -- GND
+    u.AIN1P -- GND
+    u.AIN1N -- REF
+    u.AIN2P -- LOW
+    u.AIN2N -- GND
+    u.AIN3P -- GND
+    u.AIN3N -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        ref: BenchSupply
+        ref.P -- REF
+        ref.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+// In thousandths of the full scale, 1.2 V and for the third 37.5 mV. LOW has 5.9400 mV, 0.158 of that; the
+// last one measures 2/15.
+scenario values for 80ms {
+    at 0s { set supply.volts 3.3V; set ref.volts 0.6V }
+    expect term "500 -500 158 133" by 60ms
+}
