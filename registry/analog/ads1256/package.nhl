@@ -1,0 +1,88 @@
+package "1.0.0"
+brief "Converter of 24 bits with nine inputs, an amplifier and up to 30000 results a second, on SPI"
+use passive
+
+// TI SBAS288K (September 2013): pages 2 to 4 (limits, levels, currents), 5 (pins), 6 and 7 (times),
+// 14 to 39. AGND and DGND are one ground here, as page 28 wants it.
+//
+// The clock is a crystal between XTAL1 and XTAL2, 2 MHz to 10 MHz, or comes into XTAL1, 0.1 MHz to 10 MHz.
+// All rates and times go with it. SPI mode 1; the digital inputs bear 5 V.
+part Ads1256 {
+    class other
+    brief "ADS1256, 8 inputs and a common one, 24 bits, gain 1 to 64, 5 V and 1.8 V to 3.6 V, SSOP-28"
+    param crystal frequency 7.68MHz // counts while no clock comes in at XTAL1
+    cell in { supply DVDD; vih 0.8; vil 0.2; operating 0V..5.25V; absolute -0.3V..6V; leakage 10uA }
+    // 0.2 of the supply at 5 mA is the worst that is guaranteed.
+    cell out { supply DVDD; drive 130ohm; max 5mA }
+    cell io { supply DVDD; vih 0.8; vil 0.2; over-supply 0.3V; absolute -0.3V..; drive 130ohm; max 5mA; leakage 10uA }
+    cell ana { supply AVDD; over-supply 0.3V; absolute -0.3V.. }
+    pin 1 AVDD power-in operating 4.75V..5.25V absolute -0.3V..6V
+    pin 2 17 GND ground
+    pin 3 VREFN analog cell ana
+    pin 4 VREFP analog cell ana
+    pin 5 AINCOM analog cell ana
+    pin 6 AIN0 analog cell ana
+    pin 7 AIN1 analog cell ana
+    pin 8 AIN2 analog cell ana
+    pin 9 AIN3 analog cell ana
+    pin 10 AIN4 analog cell ana
+    pin 11 AIN5 analog cell ana
+    pin 12 AIN6 analog cell ana
+    pin 13 AIN7 analog cell ana
+    pin 14 SYNC input cell in required
+    pin 15 RESET input cell in required
+    pin 16 DVDD power-in operating 1.8V..3.6V absolute -0.3V..3.6V
+    pin 18 XTAL2 analog
+    pin 19 XTAL1 input cell in required
+    pin 20 CS input cell in required
+    pin 21 DRDY output cell out
+    pin 22 DOUT output cell out
+    pin 23 DIN input cell in required
+    pin 24 SCLK input cell in required
+    // Gives the clock until the firmware switches it off.
+    pin 25 D0 bidir cell io
+    pin 26 D1 bidir cell io
+    pin 27 D2 bidir cell io
+    pin 28 D3 bidir cell io
+    port spi SPI { sck SCLK; mosi DIN; miso DOUT; cs CS }
+    need decoupling AVDD 100nF within 5mm
+    need decoupling AVDD 10uF within 20mm
+    need decoupling DVDD 100nF within 5mm
+    need decoupling DVDD 10uF within 20mm
+    model {
+        resistor reference VREFP VREFN ohms 18.5kohm
+        // The currents that look for a broken sensor.
+        load into_ain0 AVDD AIN0 amps 0A volts_min 1V
+        load into_ain1 AVDD AIN1 amps 0A volts_min 1V
+        load into_ain2 AVDD AIN2 amps 0A volts_min 1V
+        load into_ain3 AVDD AIN3 amps 0A volts_min 1V
+        load into_ain4 AVDD AIN4 amps 0A volts_min 1V
+        load into_ain5 AVDD AIN5 amps 0A volts_min 1V
+        load into_ain6 AVDD AIN6 amps 0A volts_min 1V
+        load into_ain7 AVDD AIN7 amps 0A volts_min 1V
+        load into_aincom AVDD AINCOM amps 0A volts_min 1V
+        load out_ain0 AIN0 GND amps 0A volts_min 0.1V
+        load out_ain1 AIN1 GND amps 0A volts_min 0.1V
+        load out_ain2 AIN2 GND amps 0A volts_min 0.1V
+        load out_ain3 AIN3 GND amps 0A volts_min 0.1V
+        load out_ain4 AIN4 GND amps 0A volts_min 0.1V
+        load out_ain5 AIN5 GND amps 0A volts_min 0.1V
+        load out_ain6 AIN6 GND amps 0A volts_min 0.1V
+        load out_ain7 AIN7 GND amps 0A volts_min 0.1V
+        load out_aincom AINCOM GND amps 0A volts_min 0.1V
+    }
+    rating { junction ..150C; ambient -40C..85C }
+    behavior "ads1256.c" { symbol ads1256; supply DVDD on 1.6V off 1.4V }
+    driver "ads1256_drv.c" "ads1256_drv.h"
+    source {
+        maker "Texas Instruments"; mpn "ADS1256IDBR"; lcsc "C28186"; cpl 270deg
+        price 5.628USD; price 4.9366USD from 10; price 4.4932USD from 30; price 4.0646USD from 100
+        datasheet "https://www.ti.com/lit/ds/symlink/ads1256.pdf"
+        as-of "2026-12-24"
+    }
+    footprint "SSOP-28-5.3" {
+        dual 28 pitch 0.65mm span 7mm pad 1.8mm x 0.45mm
+        pin1 -4mm 4.9mm
+    }
+    body 5.3mm x 10.2mm x 2mm color "#202020"
+}

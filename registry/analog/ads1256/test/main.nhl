@@ -1,0 +1,61 @@
+// Two dividers from the reference and their difference, with the clock from the processor.
+use passive
+use mcu/ch32v003
+use analog/ads1256
+use world/bench-supply
+use world/terminal
+
+device Ads1256Test {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net REF
+    net ONE
+    net TWO
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    u: Ads1256
+    u.AVDD -- V5
+    u.DVDD -- V3V3
+    u.GND -- GND
+    u.SYNC -- V3V3
+    u.RESET -- V3V3
+    mcu.pwm(clock) -- u.XTAL1
+    mcu.out(cs) -- u.CS
+    mcu.out(sclk) -- u.SCLK
+    mcu.out(din) -- u.DIN
+    mcu.in(dout) -- u.DOUT
+    mcu.in(drdy) -- u.DRDY
+    u.VREFP -- REF
+    u.VREFN -- GND
+    u.AINCOM -- GND
+    REF -- r1: Res(1k) -- ONE -- r2: Res(1k) -- GND
+    REF -- r3: Res(1k) -- TWO -- r4: Res(1k) -- GND
+    TWO -- r5: Res(100k) -- GND
+    u.AIN0 -- ONE
+    u.AIN1 -- TWO
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        analog: BenchSupply
+        analog.P -- V5
+        analog.N -- GND
+        ref: BenchSupply
+        ref.P -- REF
+        ref.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+// The full scale is 5 V. ONE has half of 2.5 V: a quarter. TWO has 990.10 ohm below 1 k: 1.24378 V, and the
+// difference of 6.2189 mV is 0.0796 of 5 V by 64. In thousandths of the full scale by 100.
+scenario values for 80ms {
+    at 0s { set supply.volts 3.3V; set analog.volts 5V; set ref.volts 2.5V }
+    expect term "one 25000" by 60ms
+    expect term "difference 7960" by 80ms
+}

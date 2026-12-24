@@ -1,0 +1,17 @@
+# TI SBAS288K, Rev. K, September 2013. AGND may lie 0.3 V beside DGND at most (page 2); here they are one
+part,what,pin,low,high,page
+Ads1256,absolute,AVDD,-0.3V,6V,2
+Ads1256,absolute,DVDD,-0.3V,3.6V,2
+Ads1256,absolute,VREFN VREFP AINCOM AIN0 AIN1 AIN2 AIN3 AIN4 AIN5 AIN6 AIN7,-0.3V,,2
+Ads1256,over-supply,VREFN VREFP AINCOM AIN0 AIN1 AIN2 AIN3 AIN4 AIN5 AIN6 AIN7,,0.3V,2
+Ads1256,absolute,DIN SCLK CS RESET SYNC XTAL1,-0.3V,6V,2
+Ads1256,absolute,D0 D1 D2 D3,-0.3V,,2
+Ads1256,over-supply,D0 D1 D2 D3,,0.3V,2
+Ads1256,operating,AVDD,4.75V,5.25V,4
+Ads1256,operating,DVDD,1.8V,3.6V,4
+Ads1256,operating,DIN SCLK CS RESET SYNC XTAL1,0V,5.25V,3
+Ads1256,max,DOUT DRDY D0 D1 D2 D3,,5mA,3
+Ads1256,junction,,,150C,2
+Ads1256,ambient,,-40C,85C,4
+Ads1256,theta-ja,,,,-
+Ads1256,esd-hbm,,,,-
