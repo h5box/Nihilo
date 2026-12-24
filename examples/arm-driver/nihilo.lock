@@ -76,6 +76,14 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 version = "1.0.0"
 sha256 = "8e14c4d25258ae5442ceaf42d987c602a92dcfc657b4c6f74710264d16af508c"
 
+[packages."monitor/tlv803"]
+version = "1.0.0"
+sha256 = "ab50af0b67eface916fc96a22315576afe158ba0d336fe7671df20c759e552c5"
+
+[packages."monitor/tps3823"]
+version = "1.0.0"
+sha256 = "4ed04c6db072cabbb2d57c624743ff3ade5a0af7332152ac3e644ce576420d77"
+
 [packages.passive]
 version = "1.0.0"
 sha256 = "14b4f6241bbbbfb8f36e94c012516a32ddb7d6294c1a30b8ddc44c7b9e8e84ef"
