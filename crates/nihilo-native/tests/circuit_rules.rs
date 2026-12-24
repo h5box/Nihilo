@@ -995,11 +995,12 @@ fn a_supply_that_comes_up_slowly() {
 }
 
 /// Everything measured in circuits put together at random, against sums over their
-/// voltages. `NIHILO_SEEDS` chooses others, `NIHILO_SHOW` prints all values.
+/// voltages. In 5331 and 5757 pins were once hundreds of volts above a supply that they
+/// never left. `NIHILO_SEEDS` chooses others, `NIHILO_SHOW` prints all values.
 #[test]
 fn measurements_follow_from_the_voltages() {
     let mut bad = Vec::new();
-    for seed in random::seeds(&[0, 1, 2, 3, 4, 5]) {
+    for seed in random::seeds(&[0, 1, 2, 3, 4, 5, 5331, 5757]) {
         let case = random::circuit(seed);
         for fidelity in BOTH {
             match books::check(&case, fidelity) {

@@ -283,5 +283,9 @@ All of these were seen in circuits put together at random, whose values no devic
   nanocoulombs (seeds 77 and 5695).
 - A load of 95 A on a supply that cannot deliver it may end the run with the diagnostic that
   there is no solution (seed 8268).
+- What may be missing from a supply net is reckoned by all its capacitance, also by that
+  behind a series resistance. A net with nothing but such a capacitor, tied by nanofarads to a
+  signal that is pulled hard, stays where it was for a nanosecond and then falls by volts at
+  once (seed 5823, `Exact`). With a ceramic capacitor at the net this does not happen.
 - Seed 5627 takes minutes in `Exact`, and in `Fast` its supply settles elsewhere than that of
   the referee.
