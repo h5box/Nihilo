@@ -15,7 +15,8 @@ pub struct Candidate {
     pub step: TestStep,
     /// Working time of the operator.
     pub seconds: f64,
-    /// Nothing behind it works without it.
+    /// Always part of the plan: nothing behind it works without it, or nothing else finds
+    /// what it finds.
     pub needed: bool,
     /// Another candidate without which it makes no sense.
     pub after: Option<usize>,

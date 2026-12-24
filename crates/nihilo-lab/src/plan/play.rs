@@ -134,6 +134,8 @@ impl<'a, 'n> Player<'a, 'n> {
             let action = operator(d, &[], &[], &signs, vec![watch(d, look.part, look.window)], station::time::LOOK);
             let mut c = Candidate::new(format!("look at {}", d.parts[look.part].refdes), action, station::time::LOOK);
             c.signs = signs;
+            // Nothing measures a picture, and no part on the bill stands for a broken glass.
+            c.needed = d.def(look.part).class == PartClass::Display;
             self.all.push(c);
         }
         Ok(())
@@ -492,25 +494,40 @@ mod tests {
         assert_eq!(tone_net(&d, sounder), told);
     }
 
+    /// The candidates for the sample if it has only this scenario and beeps for so long.
+    fn of_the_sample(scenario: &str, beep_ms: &str) -> Vec<Candidate> {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel");
+        let mut p = Project::load(&dir).unwrap();
+        let firmware = std::fs::read_to_string(dir.join("fw/main.c")).unwrap();
+        assert!(firmware.contains("#define BEEP_MS 60000"));
+        p.overlay.insert("fw/main.c".into(), firmware.replace("#define BEEP_MS 60000", &format!("#define BEEP_MS {beep_ms}")));
+        let mut d = compile(&p).design.unwrap();
+        d.scenarios.retain(|s| s.name == scenario);
+        let f = nihilo_native::build_firmware(&p, &d).unwrap();
+        let net = |name: &str| d.net_by_name(name).unwrap();
+        let serial = Some(SerialPort { tx: net("SERIAL_TX"), rx: d.net_by_name("SERIAL_RX"), baud: 115200 });
+        let good = Stand::new(&p, &d, serial, f.as_ref()).unwrap();
+        let program = d.parts[d.mcu().unwrap()].pins[d.def(d.mcu().unwrap()).pin("PD1").unwrap()];
+        let wires = Wires { nets: Vec::new(), feeds: vec![(net("VBUS"), 5.0)], limit: 1.0, serial, program, first: Vec::new() };
+        candidates(&d, &good, &wires, f.as_ref(), None, &mut Vec::new()).unwrap()
+    }
+
+    /// No instrument tells whether a display shows anything, and a device rarely knows it. Its
+    /// glass or its cable may be broken while everything that is tried works.
+    #[test]
+    fn every_plan_looks_at_the_display() {
+        let all = of_the_sample("boot", "60000");
+        let looks: Vec<(&str, bool)> =
+            all.iter().filter(|c| c.signs.iter().any(|s| s.1 == Sign::Shows)).map(|c| (c.step.name.as_str(), c.needed)).collect();
+        assert_eq!(looks, [("look at U3", true)]);
+    }
+
     /// The buzzer of the sample can be tried by a command. Nobody is asked about it if it
     /// stops before he has read the question.
     #[test]
     fn a_command_is_worth_a_question() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel");
         let asked = |longest: &str| {
-            let mut p = Project::load(&dir).unwrap();
-            let firmware = std::fs::read_to_string(dir.join("fw/main.c")).unwrap();
-            assert!(firmware.contains("#define BEEP_MS 60000"));
-            p.overlay.insert("fw/main.c".into(), firmware.replace("#define BEEP_MS 60000", &format!("#define BEEP_MS {longest}")));
-            let mut d = compile(&p).design.unwrap();
-            d.scenarios.retain(|s| s.name == "beep");
-            let f = nihilo_native::build_firmware(&p, &d).unwrap();
-            let net = |name: &str| d.net_by_name(name).unwrap();
-            let serial = Some(SerialPort { tx: net("SERIAL_TX"), rx: d.net_by_name("SERIAL_RX"), baud: 115200 });
-            let good = Stand::new(&p, &d, serial, f.as_ref()).unwrap();
-            let program = d.parts[d.mcu().unwrap()].pins[d.def(d.mcu().unwrap()).pin("PD1").unwrap()];
-            let wires = Wires { nets: Vec::new(), feeds: vec![(net("VBUS"), 5.0)], limit: 1.0, serial, program, first: Vec::new() };
-            let all = candidates(&d, &good, &wires, f.as_ref(), None, &mut Vec::new()).unwrap();
+            let all = of_the_sample("beep", longest);
             let from = all.iter().position(|c| c.step.action == TestAction::Send { text: "beep".into() }).expect("it is sent");
             let asked = all[from + 1..].iter().map(|c| {
                 let TestAction::Operator { prompt, .. } = &c.step.action else { panic!("{c:?}") };
