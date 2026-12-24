@@ -319,7 +319,10 @@ mod tests {
             CheckResult { text, node: 0, passed: false, measured: "nothing".into(), at: None, span: None }
         };
         r.checks = d.scenarios[0].expects.iter().map(missed).collect();
-        let told = |r: &SimReport| findings(&d, std::slice::from_ref(r)).0.into_iter().map(|x| (x.message, x.help.unwrap())).collect();
+        let told = |r: &SimReport| {
+            let missed = findings(&d, std::slice::from_ref(r)).0.into_iter().filter(|x| x.code == "S001");
+            missed.map(|x| (x.message, x.help.unwrap())).collect()
+        };
         let all: Vec<(String, String)> = told(&r);
         assert_eq!(all[0], ("`s`: expected term \"T=\" by 1s; seen: nothing".to_string(), "`term` received nothing at all".to_string()));
         r.nodes[0].consoles.insert("term".into(), "boot\r\n\tH=4\u{1}\r\n\r\n".into());
