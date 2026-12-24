@@ -298,6 +298,10 @@ there is an exchange. In a rest
 Supplies whose loads come and go so often that they never stand still rest under the same
 condition. Those with inductors, or with protection that conducts between them, do not.
 
+What a supply shows for less than 10 ps is neither its lowest nor its highest voltage. A switch that closes takes
+the charge of a track, some 10 pF, from the capacitors within a picosecond: tens of amperes through their series
+resistance, which no real one would let through so fast. Curves show the point.
+
 A changed mean current is no discontinuity. Charge is conserved exactly, and supply voltages
 stay within `2 · band` of those of the circuit solved as one system. For that the supply
 clusters use the step tolerances of `Exact` in both cases. Between the units of a machine that is not so while a

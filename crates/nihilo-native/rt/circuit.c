@@ -47,6 +47,9 @@
  * current of the coil changes by no more than this, and that is no longer than this. */
 #define STAIR_AMPS 0.01
 #define STAIR_SECONDS 5e-7
+/* s: the charge of a track that a closing switch takes from a supply is gone after less. What it does there
+ * to the voltage across the resistance of the capacitors is no low of the supply: they are coils by then. */
+#define SPIKE 10e-12
 /* What may come back of an error in the voltage at the other end of a cable. */
 #define ECHO 0.75
 #define GUARD_VOLTS 0.65
@@ -2774,15 +2777,21 @@ static void follow_net(nh_circuit *c, int k, int p, int net, nh_time from, nh_ti
                        double area) {
     const nh_net_def *d = &nh_design.net[net];
     net_state *n = &net_of(c)[net];
-    n->min = smaller(n->min, v1);
-    n->max = larger(n->max, v1);
     n->integral += area;
     if (d->cell >= 0)
         follow_edge(c, k, p, net, v0, v1);
-    if (d->volts > 0)
-        follow_supply(c, k, p, net, from, to, v0, v1);
-    if (n->windows)
-        follow_windows(c, net, v1);
+    /* Where a supply is at the end of so short a step shows in the next long one, if it stays there. */
+    if (!is_supply(k) || seconds(from, to) >= SPIKE) {
+        double low = is_supply(k) ? smaller(v0, v1) : v1, high = is_supply(k) ? larger(v0, v1) : v1;
+        n->min = smaller(n->min, low);
+        n->max = larger(n->max, high);
+        if (n->windows) {
+            follow_windows(c, net, low);
+            follow_windows(c, net, high);
+        }
+        if (d->volts > 0)
+            follow_supply(c, k, p, net, from, to, v0, v1);
+    }
     if (n->traced)
         trace_to(c, k, p, net, to);
 }
