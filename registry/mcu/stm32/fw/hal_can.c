@@ -198,7 +198,7 @@ hal_can_health hal_can_status(hal_can bus) {
 }
 
 int hal_can_init(hal_can bus, uint32_t bit_rate, uint32_t data_rate) {
-#ifndef BOARD_CHIP_HSE_HERTZ
+#if !BOARD_CHIP_HSE_HERTZ
     (void)divide;
     (void)bus;
     (void)bit_rate;

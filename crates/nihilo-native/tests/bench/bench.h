@@ -65,6 +65,8 @@ const nh_msg *bench_sending(const bench *b, int port); /* or NULL */
 void bench_over(bench *b, int port, bool good);
 /* The same for one that was damaged */
 void bench_spoil(bench *b, int port);
+/* Whether a port that takes messages is at the other end; none is at first. */
+void bench_hearing(bench *b, int port, bool someone);
 /* A message reaches the port. */
 void bench_tell(bench *b, int port, const nh_msg *m);
 /* What the model has said with nh_listen(), or NULL */

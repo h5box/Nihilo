@@ -56,13 +56,13 @@ TEST(at_full_speed) {
 /* DS table 21 has 2.6 mA at 16 MHz and more than eight times as much at 170 MHz. */
 TEST(current) {
     rig_start();
-    double slow = bench_load(b, PIN_VDD);
+    double slow = bench_load(b, PIN_VDD_24);
     CHECK_NEAR(slow, 2.6e-3, 0.4e-3);
     rig_fast();
-    CHECK(bench_load(b, PIN_VDD) > 8 * slow);
-    double busy = bench_load(b, PIN_VDD);
+    CHECK(bench_load(b, PIN_VDD_24) > 8 * slow);
+    double busy = bench_load(b, PIN_VDD_24);
     wfi();
-    CHECK(bench_load(b, PIN_VDD) < busy / 2);
+    CHECK(bench_load(b, PIN_VDD_24) < busy / 2);
 }
 
 /* RM table 9: 34 MHz for each wait state in boost mode, 30 MHz in normal mode */

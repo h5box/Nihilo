@@ -1,29 +1,34 @@
 /* g431.c - STM32G431: what this chip has, for the model that all STM32 share. Sizes and addresses
  * from RM0440 table 3, interrupts from table 100, clock enables from chapter 7.4. */
 #define SOC stm32g431
+/* Not made from SOC: whoever compiles a model gives its symbol another name with a macro, and that one
+ * must not get into these. */
+#define SOC_(function) stm32g431##function
+#define SOC_DECLARED NH_SOC_DECLARE(stm32g431)
 #define CHIP_NAME "STM32G431"
 #define PADS_FILE "pads_g431.h"
+/* All pins of the supply hang together, and so do those of ground. */
+#define PIN_VDD PIN_VDD_24
+#define PIN_VSS PIN_VSS_23
 
 enum { SRAM1_BYTES = 0x4000, SRAM2_BYTES = 0x1800, CCM_BYTES = 0x2800, FLASH_BYTES = 0x20000, FLASH_PAGE = 2048 };
 enum { ADCS = 2, TIMERS = 10, OPAMPS = 3, COMPARATORS = 4, DACS = 2, DMA_CHANNELS = 6 };
 
 /* name, position in the vector table */
-#define IRQ_LIST(I)                                                                                                    \
-    I(WWDG, 0)                                                                                                         \
-    I(PVD_PVM, 1)                                                                                                      \
-    I(RTC_TAMP, 2)                                                                                                     \
-    I(RTC_WKUP, 3) I(FLASH, 4) I(RCC, 5) I(EXTI0, 6) I(EXTI1, 7) I(EXTI2, 8) I(EXTI3, 9) I(EXTI4, 10) I(DMA1_CH1, 11)  \
-        I(DMA1_CH2, 12) I(DMA1_CH3, 13) I(DMA1_CH4, 14) I(DMA1_CH5, 15) I(DMA1_CH6, 16) I(ADC1_2, 18) I(USB_HP, 19)    \
-            I(USB_LP, 20) I(FDCAN1_IT0, 21) I(FDCAN1_IT1, 22) I(EXTI9_5, 23) I(TIM1_BRK_TIM15, 24)                     \
-                I(TIM1_UP_TIM16, 25) I(TIM1_TRG_COM_TIM17, 26) I(TIM1_CC, 27) I(TIM2, 28) I(TIM3, 29) I(TIM4, 30)      \
-                    I(I2C1_EV, 31) I(I2C1_ER, 32) I(I2C2_EV, 33) I(I2C2_ER, 34) I(SPI1, 35) I(SPI2, 36) I(USART1, 37)  \
-                        I(USART2, 38) I(USART3, 39) I(EXTI15_10, 40) I(RTC_ALARM, 41) I(USB_WAKEUP, 42)                \
-                            I(TIM8_BRK, 43) I(TIM8_UP, 44) I(TIM8_TRG_COM, 45) I(TIM8_CC, 46) I(LPTIM1, 49)            \
-                                I(SPI3, 51) I(UART4, 52) I(TIM6_DAC, 54) I(TIM7, 55) I(DMA2_CH1, 56) I(DMA2_CH2, 57)   \
-                                    I(DMA2_CH3, 58) I(DMA2_CH4, 59) I(DMA2_CH5, 60) I(UCPD1, 63) I(COMP1_2_3, 64)      \
-                                        I(COMP4, 65) I(CRS, 75) I(SAI1, 76) I(FPU, 81) I(RNG, 90) I(LPUART1, 91)       \
-                                            I(I2C3_EV, 92) I(I2C3_ER, 93) I(DMAMUX_OVR, 94) I(DMA2_CH6, 97)            \
-                                                I(CORDIC, 100) I(FMAC, 101)
+/* clang-format off */
+#define IRQ_LIST(I) \
+    I(WWDG, 0) I(PVD_PVM, 1) I(RTC_TAMP, 2) I(RTC_WKUP, 3) I(FLASH, 4) I(RCC, 5) I(EXTI0, 6) I(EXTI1, 7) \
+    I(EXTI2, 8) I(EXTI3, 9) I(EXTI4, 10) I(DMA1_CH1, 11) I(DMA1_CH2, 12) I(DMA1_CH3, 13) I(DMA1_CH4, 14) \
+    I(DMA1_CH5, 15) I(DMA1_CH6, 16) I(ADC1_2, 18) I(USB_HP, 19) I(USB_LP, 20) I(FDCAN1_IT0, 21) \
+    I(FDCAN1_IT1, 22) I(EXTI9_5, 23) I(TIM1_BRK_TIM15, 24) I(TIM1_UP_TIM16, 25) I(TIM1_TRG_COM_TIM17, 26) \
+    I(TIM1_CC, 27) I(TIM2, 28) I(TIM3, 29) I(TIM4, 30) I(I2C1_EV, 31) I(I2C1_ER, 32) I(I2C2_EV, 33) \
+    I(I2C2_ER, 34) I(SPI1, 35) I(SPI2, 36) I(USART1, 37) I(USART2, 38) I(USART3, 39) I(EXTI15_10, 40) \
+    I(RTC_ALARM, 41) I(USB_WAKEUP, 42) I(TIM8_BRK, 43) I(TIM8_UP, 44) I(TIM8_TRG_COM, 45) I(TIM8_CC, 46) \
+    I(LPTIM1, 49) I(SPI3, 51) I(UART4, 52) I(TIM6_DAC, 54) I(TIM7, 55) I(DMA2_CH1, 56) I(DMA2_CH2, 57) \
+    I(DMA2_CH3, 58) I(DMA2_CH4, 59) I(DMA2_CH5, 60) I(UCPD1, 63) I(COMP1_2_3, 64) I(COMP4, 65) I(CRS, 75) \
+    I(SAI1, 76) I(FPU, 81) I(RNG, 90) I(LPUART1, 91) I(I2C3_EV, 92) I(I2C3_ER, 93) I(DMAMUX_OVR, 94) \
+    I(DMA2_CH6, 97) I(CORDIC, 100) I(FMAC, 101)
+/* clang-format on */
 enum { IRQS = 102 };
 
 /* name, base, bytes, register that enables its clock, bit in it, kind, number among its kind. The
@@ -96,8 +101,9 @@ enum { IRQS = 102 };
     W(TIM, timer_due, 0)                                                                                               \
     W(TIM8, timer_due, 1)                                                                                              \
     W(TIM2, timer_due, 2)                                                                                              \
-    W(TIM3, timer_due, 3) W(TIM4, timer_due, 4) W(TIM6, timer_due, 5) W(TIM7, timer_due, 6) W(TIM15, timer_due, 7)     \
-        W(TIM16, timer_due, 8) W(TIM17, timer_due, 9)
+    W(TIM3, timer_due, 3)                                                                                              \
+    W(TIM4, timer_due, 4)                                                                                              \
+    W(TIM6, timer_due, 5) W(TIM7, timer_due, 6) W(TIM15, timer_due, 7) W(TIM16, timer_due, 8) W(TIM17, timer_due, 9)
 #define CHIP_ADCS(W) W(ADC1, adc_due, 0) W(ADC2, adc_due, 1)
 
 /* Pads + 1 at the channels of the converters, DS table 12 */

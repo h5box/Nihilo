@@ -340,7 +340,7 @@ void rig_new(void) {
     model = CHIP;
     model.edge = edge;
     b = bench_new(&model, PINS);
-    static const int supplies[] = {PIN_VDD, PIN_VDDA, PIN_VREF_, PIN_VBAT};
+    static const int supplies[] = {PIN_VDD_24, PIN_VDDA, PIN_VREF, PIN_VBAT};
     for (int i = 0; i < 4; i++) {
         bench_volts(b, supplies[i], 3.3);
         bench_wire(b, supplies[i], NH_HIGH);

@@ -29,6 +29,9 @@ const ROUTINES: &[(&str, &str)] = &[
     ("softfloat.h", include_str!("../../fw/softfloat.h")),
 ];
 
+/// The names under which clang calls them for an Arm core.
+const ARM_ROUTINES: (&str, &str) = ("aeabi.c", include_str!("../../fw/aeabi.c"));
+
 pub struct Packages {
     /// By `<package>/<file>`, so that the files of a package find each other.
     files: BTreeMap<String, Vec<u8>>,
@@ -40,6 +43,7 @@ pub struct Packages {
     pub chip: String,
     pub include: String,
     pub script_file: String,
+    routines: Vec<(&'static str, &'static str)>,
 }
 
 /// All of it on disk.
@@ -65,6 +69,7 @@ impl Packages {
             chip: chip.package.clone(),
             include: join(&chip.package, &mcu.include),
             script_file: join(&chip.package, &mcu.linker_script),
+            routines: ROUTINES.iter().copied().chain(super::is_arm(mcu).then_some(ARM_ROUTINES)).collect(),
         };
         let mut with_drivers: Vec<&PartDef> = d.defs.iter().filter(|def| !def.drivers.is_empty()).collect();
         with_drivers.sort_by_key(|def| &def.package);
@@ -147,11 +152,11 @@ impl Packages {
     /// `texts` are those of the user.
     pub fn place(&self, cc: &Cc, texts: &[&str]) -> Result<Placed, Diag> {
         let dir = cc.directory(&self.files)?;
-        let routines = cc.directory(ROUTINES.iter().copied())?;
+        let routines = cc.directory(self.routines.iter().copied())?;
         let unit = |name: &str, file: PathBuf, spare: bool| Unit { name: name.into(), file, of_user: false, spare };
         let spare = |package: &Option<String>| package.as_ref().is_some_and(|p| !self.asked_for(p, texts));
         let mut units: Vec<Unit> = self.units.iter().map(|(u, package)| unit(u, dir.join(u), spare(package))).collect();
-        units.extend(ROUTINES.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| unit(name, routines.join(name), false)));
+        units.extend(self.routines.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| unit(name, routines.join(name), false)));
         Ok(Placed { units, script: dir.join(&self.script_file), dir })
     }
 

@@ -127,13 +127,13 @@ and DMA. That interrupts of up to 52 us do not spoil a frame rests on the assume
 instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` returns
 `HAL_ELATE`. No lamp has been driven by a real chip.
 
-**STM32.** Pins, supplies and footprints of three chips are there, and of one of them, the
-STM32G431, models of clocks, power scales, flash with wait states, pins, external interrupts, DMA,
-all timers but LPTIM1, ADC1 and ADC2, the serial ports, SPI and FDCAN1, written from RM0440. No program runs on it yet: the
-instructions of Arm cores are not translated, so a device with such a chip does not simulate its
-firmware. Until then drivers and models are tested against each other: the drivers are compiled for
-the computer that tests them, and their accesses to registers reach the model. That shows whether
-they do what `hal.h` promises, not how long they take.
+**STM32.** Pins, supplies and footprints of three chips are there. For one of them, the STM32G431,
+firmware is compiled and runs in the simulation, on models of clocks, power scales, flash with wait
+states, pins, external interrupts, DMA, all timers but LPTIM1, ADC1 and ADC2, the serial ports, SPI
+and FDCAN1, written from RM0440. For the STM32G474 and the STM32G031 there is neither, and a device
+with one of them says so. Most tests of the drivers run on the computer that tests them, where their
+accesses to registers reach the model; that shows whether they do what `hal.h` promises, not how long
+they take. `hse: 8MHz` tells the chip of a crystal, and nobody checks that one is on the board.
 
 What the G431 model lacks it refuses with a message, among it: Stop and Standby, MCO, writing flash,
 two converters that work together, oversampling, retriggerable pulses, dithering, the index of

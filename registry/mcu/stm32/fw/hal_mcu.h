@@ -1,7 +1,7 @@
 /* hal_mcu.h - the handles of hal.h for the STM32, and what is special here.
  *
  * Clock: a G4 runs at 170 MHz. A crystal between PF0 and PF1 is told to the part in the source,
- * `hse 8MHz`, and then everything counts by it. Without one it is the internal oscillator, which
+ * `hse: 8MHz`, and then everything counts by it. Without one it is the internal oscillator, which
  * is up to 1 % off from 0 to 85 C and up to 2 % beyond (DS12589 table 42): hal_millis() and all
  * delays, baud rates and frequencies are as good as that, and it is too coarse for CAN.
  *

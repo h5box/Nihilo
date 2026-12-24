@@ -76,8 +76,8 @@ enum {
 #define VBATSEL BIT(24)
 
 /* Small packages have no pin for the reference, there it is the analog supply. */
-#ifdef PIN_VREF_
-#define ADC_REFERENCE PIN_VREF_
+#ifdef PIN_VREF
+#define ADC_REFERENCE PIN_VREF
 #else
 #define ADC_REFERENCE PIN_VDDA
 #endif

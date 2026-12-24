@@ -1,5 +1,5 @@
-/* names.h - what nihilo_native::names would write for an STM32G431CBT6: the pins of its package in the
- * order of DS table 12, without the second and third of a supply. */
+/* names.h - what nihilo_native::names writes for an STM32G431CBT6: the pins in the order of the package,
+ * its stimuli and its parameters. PARAM_LSE is a crystal that no part of the package has yet. */
 #define PIN_VBAT 0
 #define PIN_PC13 1
 #define PIN_PC14 2
@@ -19,11 +19,11 @@
 #define PIN_PB1 16
 #define PIN_PB2 17
 #define PIN_VSSA 18
-#define PIN_VREF_ 19
+#define PIN_VREF 19
 #define PIN_VDDA 20
 #define PIN_PB10 21
-#define PIN_VSS 22
-#define PIN_VDD 23
+#define PIN_VSS_23 22
+#define PIN_VDD_24 23
 #define PIN_PB11 24
 #define PIN_PB12 25
 #define PIN_PB13 26
@@ -34,17 +34,21 @@
 #define PIN_PA10 31
 #define PIN_PA11 32
 #define PIN_PA12 33
-#define PIN_PA13 34
-#define PIN_PA14 35
-#define PIN_PA15 36
-#define PIN_PB3 37
-#define PIN_PB4 38
-#define PIN_PB5 39
-#define PIN_PB6 40
-#define PIN_PB7 41
-#define PIN_PB8 42
-#define PIN_PB9 43
-#define PINS 44
+#define PIN_VSS_35 34
+#define PIN_VDD_36 35
+#define PIN_PA13 36
+#define PIN_PA14 37
+#define PIN_PA15 38
+#define PIN_PB3 39
+#define PIN_PB4 40
+#define PIN_PB5 41
+#define PIN_PB6 42
+#define PIN_PB7 43
+#define PIN_PB8 44
+#define PIN_PB9 45
+#define PIN_VSS_47 46
+#define PIN_VDD_48 47
+#define PINS 48
 #define STIM_CLOCK_ERROR 0
 #define STIM_SLOW_CLOCK 1
 #define STIM_REFERENCE 2

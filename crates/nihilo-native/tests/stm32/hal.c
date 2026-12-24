@@ -253,7 +253,7 @@ static void supply(void) {
     static const double volts[] = {3.3, 3.0, 2.7, 3.6};
     for (int i = 0; i < 4; i++) {
         program_start();
-        static const int supplies[] = {PIN_VDD, PIN_VDDA, PIN_VREF_, PIN_VBAT};
+        static const int supplies[] = {PIN_VDD_24, PIN_VDDA, PIN_VREF, PIN_VBAT};
         for (int k = 0; k < 4; k++)
             bench_volts(b, supplies[k], volts[i]);
         CHECK_NEAR(hal_supply_mv(), volts[i] * 1000, 3);
@@ -263,6 +263,8 @@ static void supply(void) {
 
 static void reset_reasons(void) {
     program_start();
+    CHECK(hal_reset_reason() == HAL_RESET_POWER);
+    hal_init(); /* main() is entered after it ran, but many call it again */
     CHECK(hal_reset_reason() == HAL_RESET_POWER);
     bench_wire(b, PIN_PG10, NH_LOW);
     run_for(100 * NH_US);

@@ -140,7 +140,8 @@ static hal_reset_cause find_cause(void) {
         return HAL_RESET_WATCHDOG;
     if (flags & BIT(28))
         return HAL_RESET_SOFTWARE;
-    return HAL_RESET_PIN;
+    /* None at all: a program that calls hal_init() once more has not started again. */
+    return flags & BIT(26) ? HAL_RESET_PIN : reset_cause;
 }
 
 hal_reset_cause hal_reset_reason(void) {
@@ -153,7 +154,7 @@ hal_reset_cause hal_reset_reason(void) {
 
 /* The PLL makes 340 MHz, and half of it is SYSCLK. Its input behind the divider is 4 or 5 MHz, for the
  * rate has to be a whole multiple. */
-#ifdef BOARD_CHIP_HSE_HERTZ
+#if BOARD_CHIP_HSE_HERTZ
 #define PLL_SOURCE 3u
 #define PLL_IN BOARD_CHIP_HSE_HERTZ
 #else
@@ -171,7 +172,7 @@ static void start_clock(void) {
     io_put(FLASH_ACR, 0x700 | 4);
     if (!turns(PWR_SR2, BIT(10), 0, 1000) || !turns(FLASH_ACR, 15, 4, 1000))
         io_give_up();
-#ifdef BOARD_CHIP_HSE_HERTZ
+#if BOARD_CHIP_HSE_HERTZ
     io_set(RCC_CR, BIT(16)); /* a crystal takes some ms */
     if (!turns(RCC_CR, BIT(17), BIT(17), 100000))
         io_give_up(); /* CAN would not work, and nobody would know why */

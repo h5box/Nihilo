@@ -19,9 +19,7 @@
 #define JOIN(a, b) JOIN_(a, b)
 #define TEXT_(a) #a
 #define TEXT(a) TEXT_(a)
-#define SOC_(function) JOIN(SOC, function)
-#define DECLARED(soc) NH_SOC_DECLARE(soc)
-DECLARED(SOC);
+SOC_DECLARED;
 
 #define BIT(n) (1u << (n))
 /* For blocks that not every chip has */
@@ -43,12 +41,11 @@ enum { IRQ_LIST(IRQ_NUMBER) };
 
 /* A pad is port * 16 + bit. */
 enum { PORTS = 7, PADS = 16 * PORTS, NO_PAD = 0xff, NO_PIN = 0xff };
-#define PORT_PADS(P, port)                                                                                             \
-    P(port, 0)                                                                                                         \
-    P(port, 1)                                                                                                         \
-    P(port, 2)                                                                                                         \
-    P(port, 3) P(port, 4) P(port, 5) P(port, 6) P(port, 7) P(port, 8) P(port, 9) P(port, 10) P(port, 11) P(port, 12)   \
-        P(port, 13) P(port, 14) P(port, 15)
+/* clang-format off */
+#define PORT_PADS(P, port) \
+    P(port, 0) P(port, 1) P(port, 2) P(port, 3) P(port, 4) P(port, 5) P(port, 6) P(port, 7) P(port, 8) \
+    P(port, 9) P(port, 10) P(port, 11) P(port, 12) P(port, 13) P(port, 14) P(port, 15)
+/* clang-format on */
 #define PAD_LIST(P)                                                                                                    \
     PORT_PADS(P, A) PORT_PADS(P, B) PORT_PADS(P, C) PORT_PADS(P, D) PORT_PADS(P, E) PORT_PADS(P, F) PORT_PADS(P, G)
 #define PAD_NUMBER(port, bit) P##port##bit = (#port[0] - 'A') * 16 + bit,

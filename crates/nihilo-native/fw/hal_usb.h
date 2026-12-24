@@ -1,6 +1,6 @@
 /* hal_usb.h - the chip's own USB; a computer sees a serial port, whose baud rate means nothing.
  *
- * `mcu.usbfs(host)` becomes BOARD_HOST, made by HAL_USBFS(dp, dm). Not for interrupts.
+ * `mcu.usbfs(host)` becomes BOARD_HOST, made by HAL_USBFS(dp, dm, unit). Not for interrupts.
  */
 #ifndef HAL_USB_H
 #define HAL_USB_H
