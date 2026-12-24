@@ -493,7 +493,9 @@ machine Arm {
 parentheses are macros for its firmware beside the `defines` of its project: numbers, words and
 texts, in the units that the firmware takes them for. `on` says on which link it sits and where the
 middle of the underside of its board is, `mass` what it weighs there. `without bench` leaves out a part of the `harness` that stood for the
-world while the device was tested alone, and that the machine now has for real.
+world while the device was tested alone, and that the machine now has for real. `set end.position 1` says
+how whoever builds the machine sets a switch of this one: every scenario begins like that, and the termination
+of a bus counts only if its switch is on.
 
 Everything in a unit has the name of the unit in front, in the source and in every report:
 `drive1/q3`, `hub/V3V3`.
@@ -530,6 +532,21 @@ stands on.
 
 **Cables** join two connectors. Without any `wire` each contact goes to the one of the same name. A
 contact is named as in the package of the connector.
+
+**Buses** may say what goes over them, and `nihilo check` works out how much of the time that takes:
+
+```
+bus joints on hub/CANH {
+    rate 1MHz;  fast 5MHz                 // classic CAN without `fast`
+    frames 12 of 16 bytes every 2ms       // six orders and six answers
+    frames 6 of 8 bytes every 100ms
+    load 70%                              // 80% if nothing is said
+}
+```
+
+`on` takes a wire of the bus on any unit. A CAN frame counts with an identifier of 11 bits and as many stuffed
+bits as it can get at worst; more than 8 bytes, or `fast`, make it one of CAN FD. On RS-485 and on a serial line
+of one wire a byte is ten bits, and pauses between frames are not counted.
 
 **Stops** are chains of hardware: what is pressed, which nets that takes the power from, whatever
 the firmware does, and within what time. `nihilo check` proves the first part from the circuit, with

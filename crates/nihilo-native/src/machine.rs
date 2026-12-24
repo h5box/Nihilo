@@ -167,7 +167,15 @@ impl Builder<'_> {
         let parts: Vec<Option<PartId>> = (d.parts.iter().enumerate())
             .map(|(p, part)| {
                 let pins = part.pins.iter().map(|n| n.map(|n| nets[n])).collect();
-                let part = Part { path: name(&part.path), refdes: name(&part.refdes), def: defs[part.def], pins, ..part.clone() };
+                let mut def = defs[part.def];
+                if unit.set.iter().any(|s| s.part == p) {
+                    let mut own = self.d.defs[def].clone();
+                    for s in unit.set.iter().filter(|s| s.part == p) {
+                        own.stimuli.iter_mut().filter(|x| x.name == s.stimulus).for_each(|x| x.default.value = s.value);
+                    }
+                    def = self.def(own);
+                }
+                let part = Part { path: name(&part.path), refdes: name(&part.refdes), def, pins, ..part.clone() };
                 (!unit.replaced.contains(&p)).then(|| self.part(part))
             })
             .collect();

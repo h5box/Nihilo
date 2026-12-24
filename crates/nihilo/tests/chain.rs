@@ -141,6 +141,7 @@ fn a_machine_is_packed_with_all_its_devices() {
     let dir = Dir::new("whole");
     let project = dir.0.join("lever");
     copy_source(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lever")), &project);
+    replace(&project.join("hw/main.nhl"), "mass 12g\n", "mass 12g; set touch.pressed 0\n");
     assert_eq!(codes(&nihilo(&project, &["deploy"])), ["F040"]);
     let made = fine(nihilo(&project, &["fab"]));
     assert_eq!(made["result"]["pieces"][1], serde_json::json!({ "device": "tip", "each": 1, "all": 1 }));
@@ -156,6 +157,7 @@ fn a_machine_is_packed_with_all_its_devices() {
     assert_ne!(read("firmware/tip.bin"), read("devices/tip/firmware/lever-tip.bin"));
     assert!(text("order.md").contains("| tip | `firmware/tip.bin` | NUMBER=7 |"), "{}", text("order.md"));
     assert!(text("order.md").contains("- `touched` passed\n- `falls` passed\n"), "{}", text("order.md"));
+    assert!(text("order.md").contains("- on `tip` set `touch` ("), "{}", text("order.md"));
     let cables = text("cables.csv");
     let wires: Vec<&str> = cables.lines().skip(1).collect();
     assert!(wires.len() == 3 && wires.iter().all(|w| w.starts_with("lead,1,350,0.129,hub/out,P")), "{cables}");

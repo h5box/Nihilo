@@ -4,6 +4,7 @@
 //! device can know of itself.
 
 use crate::facts::{Facts, Way};
+use crate::traffic::{Busy, busy};
 use nihilo_ir::machine::*;
 use nihilo_ir::*;
 // The physical one, not a device of a machine.
@@ -18,6 +19,37 @@ const ALIKE: f64 = 0.1;
 /// A net of one unit.
 pub type Place = (UnitId, NetId);
 
+/// What a supply of the machine may have to give by cable, if all units take what they may at once.
+pub struct Feed {
+    /// The unit where it begins, and its net.
+    pub from: String,
+    pub amps: f64,
+    pub units: Vec<String>,
+    /// Those that do not say what they take, which is not in `amps`.
+    pub silent: Vec<String>,
+}
+
+/// What a drive has to hold in the hardest pose, N m or N.
+pub struct Hold {
+    pub joint: String,
+    pub torque: f64,
+    pub most: Option<f64>,
+    pub unit: Unit,
+}
+
+/// What the checks have worked out, for whoever wants to know how much room there is.
+pub struct Numbers {
+    pub feeds: Vec<Feed>,
+    pub holds: Vec<Hold>,
+    pub buses: Vec<Busy>,
+}
+
+/// The same numbers that [`check_machine`] judges.
+pub fn numbers(m: &Machine) -> Numbers {
+    let (w, mut told) = (Wiring::new(m, None), Diags::default());
+    Numbers { feeds: supplies(m, &w, &mut told), holds: held(m, &mut told), buses: busy(m, &w, &mut told) }
+}
+
 pub fn check_machine(m: &Machine) -> Diags {
     let mut out = Diags::default();
     let w = Wiring::new(m, None);
@@ -30,6 +62,7 @@ pub fn check_machine(m: &Machine) -> Diags {
     shafts(m, &mut out);
     held(m, &mut out);
     crate::bus::buses(m, &w, &mut out);
+    busy(m, &w, &mut out);
     crate::stop::stops(m, &mut out);
     out.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
     out
@@ -302,7 +335,7 @@ fn lane(m: &Machine, c: &Cable, fits: impl Fn([Place; 2]) -> bool) -> Option<Lan
 }
 
 /// Who feeds whom, with what current, and what the copper on the way costs.
-fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) {
+fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) -> Vec<Feed> {
     let supply = |g: &BTreeSet<Place>| g.iter().any(|p| kind(m, *p) == NetKind::Power);
     let wanted: Vec<usize> = (0..w.groups.len()).filter(|g| supply(&w.groups[*g])).collect();
     let mut trees: Vec<Tree> = Vec::new();
@@ -413,6 +446,16 @@ fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) {
         cables(m, w, &mut trees[t], out);
     }
     boards(m, w, &trees, &springs, out);
+    let first_of_all = trees.iter().filter(|t| t.above.is_none() && t.order.len() > 1);
+    first_of_all
+        .map(|t| {
+            let name = |u: &UnitId| m.units[*u].name.clone();
+            let from = w.groups[t.group].iter().find(|p| p.0 == t.order[0].0).map(|p| m.net_name(p.0, p.1)).unwrap_or_default();
+            let quiet = |u: &&UnitId| m.design(**u).limits.supply_amps.is_none();
+            let units = || t.order[1..].iter().map(|(u, _)| u);
+            Feed { from, amps: t.amps[0], units: units().map(name).collect(), silent: units().filter(quiet).map(name).collect() }
+        })
+        .collect()
 }
 
 /// A converter that changes the voltage gives at least this share of the power on. A choice of ours:
@@ -727,11 +770,14 @@ fn shafts(m: &Machine, out: &mut Diags) {
 }
 
 /// Whether each drive can hold what hangs on its joint, in the pose in which that is hardest.
-fn held(m: &Machine, out: &mut Diags) {
+fn held(m: &Machine, out: &mut Diags) -> Vec<Hold> {
+    let mut all = Vec::new();
     let (Moving { bodies, .. }, _) = Moving::new(m, |d| rotor(m, d));
     for h in bodies.hardest() {
         let Some(j) = bodies.links[h.joint].joint.axis().and_then(|a| m.joints.iter().find(|j| j.name == a.name)) else { continue };
         let Some(drive) = &j.drive else { continue };
+        let unit = if j.kind == JointKind::Slide { Unit::Newton } else { Unit::NewtonMetre };
+        all.push(Hold { joint: j.name.clone(), torque: h.torque, most: j.max_torque, unit });
         if j.safe == Safe::Brake
             && j.kind != JointKind::Slide
             && let Some(brake) = brakes(m, drive).filter(|b| h.torque > *b)
@@ -763,4 +809,5 @@ fn held(m: &Machine, out: &mut Diags) {
             out.push(Diag::error("J014", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
         }
     }
+    all
 }

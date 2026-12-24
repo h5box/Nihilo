@@ -81,8 +81,8 @@ joint does within a step is not recorded. The shaft of a motor turns with the ci
 hangs on it pulls evenly for that time. Bodies pass through each other. The angles before 0 s are those of `pose`, whatever
 the parts on a shaft say about where they are.
 
-What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
-bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of
+What `check` does not see: how long a stop takes, and what motors feed back meanwhile; whether the
+frames that `bus` lists are those the firmware sends, and whether the line is short enough for its rate; how warm a wire gets; tracks and contacts on the way of
 a supply, and parts in its ground; whether bodies hit each other. The mass of a unit is that of a
 point. Closed chains and a base that moves cannot be said.
 

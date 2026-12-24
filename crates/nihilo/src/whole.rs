@@ -352,6 +352,18 @@ fn sheet(m: &Machine, images: &[(usize, String)], played: &[(String, Vec<String>
         let _ = writeln!(s, "- `{}` joins `{}` to `{}`", j.name, m.links[j.child].name, m.links[j.parent].name);
     }
     s += "\n`units.csv` says on which link each unit stands, and where.\n";
+    // What stands for the world in a test is not there to be set.
+    let real = |u: &nihilo_ir::machine::Unit, part: usize| !m.designs[u.design].def(part).is_virtual();
+    for u in m.units.iter().filter(|u| u.set.iter().any(|x| real(u, x.part))) {
+        let d = &m.designs[u.design];
+        let all = u.set.iter().filter(|x| real(u, x.part)).map(|x| {
+            let part = &d.parts[x.part];
+            let brief = d.def(x.part).stimuli.iter().find(|y| y.name == x.stimulus).map(|y| (y.default.unit, y.brief.as_str()));
+            let (unit, brief) = brief.unwrap_or((Unit::One, ""));
+            format!("`{}` ({}): {} {} ({brief})", part.path, part.refdes, x.stimulus, format_si(x.value, unit))
+        });
+        let _ = writeln!(s, "- on `{}` set {}", u.name, all.collect::<Vec<_>>().join(", "));
+    }
 
     if !played.is_empty() {
         s += "\n## What was simulated\n\nAll units together with their own firmware, their cables and what their motors move:\n\n";

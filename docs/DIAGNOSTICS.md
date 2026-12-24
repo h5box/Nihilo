@@ -689,6 +689,17 @@ two boards has to swap them, or the cable.
 
 ## Firmware and simulation
 
+### J034 - A bus that is too full
+
+The frames that `bus` lists take more of its time than `load` allows, 80 % if nothing is said, each counted
+at its longest. Above 100 % it is an error: they do not fit. What is left free is needed: a frame waits until the one
+on the wire is over, and one that was disturbed is sent again.
+
+### J035 - A bus that cannot be like that
+
+`on` names a net where nothing speaks CAN, RS-485 or a serial line on one wire, for instance the side of the
+controller; or the rate is above what a transceiver bears; or the frames are longer than CAN FD allows.
+
 ### S001 - An expectation did not come true
 
 The scenario promises something the simulated device did not do. The message has what
