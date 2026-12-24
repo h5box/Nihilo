@@ -31,7 +31,7 @@
 #define TOO_HOT 155.0
 #define THETA 44.5
 #define RUN_AMPS 1.5e-3
-#define STANDBY_AMPS 50e-6
+#define REST_AMPS 50e-6 /* as the element `rest` has it */
 
 typedef enum phase { OFF, CHARGES, DONE, TESTS, WAKES, FAILED } phase;
 
@@ -232,7 +232,7 @@ static void wake(nh_part *p, void *state) {
     double most = powered ? input_limit(p, c, in, out, taken, ilim) : 0;
     nh_tune(p, ELEM_RUN_VOLTS, powered ? 2 : 0);
     nh_tune(p, ELEM_FRONT_LIMIT, most > 1e-3 ? most : 1e-3);
-    nh_load(p, PIN_IN, powered ? RUN_AMPS : in > 1 ? STANDBY_AMPS : 0);
+    nh_load(p, PIN_IN, powered ? RUN_AMPS - REST_AMPS : 0);
     charge(p, c, powered, most, in, out, bat);
     guard(p, c, bat, out);
     nh_wake_at(p, nh_now(p) + POLL);

@@ -21,16 +21,7 @@ pub fn short(d: &Design, r: &Results) -> String {
     judged(&r.attacks).lines().for_each(|l| {
         let _ = writeln!(s, "          {l}");
     });
-    if let Some(t) = &r.physics.thermal {
-        let hottest = r.physics.thermal.iter().flat_map(|t| &t.parts).max_by(|a, b| a.junction_c.total_cmp(&b.junction_c));
-        if let Some(h) = hottest {
-            let _ = writeln!(
-                s,
-                "heat      {} at {:.0} C inside, with {:.0} C around the device",
-                d.parts[h.part].path, h.junction_c, t.ambient_c
-            );
-        }
-    }
+    s.push_str(&warmest(d, &r.physics));
     let _ = writeln!(s, "test      finds {:.0} % of {} assembly mistakes", 100.0 * r.coverage.share(), r.coverage.faults.len());
     if let Some(line) = unnoticed(d, &r.coverage) {
         let _ = writeln!(s, "          {line}");
@@ -72,7 +63,12 @@ pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
         s += &hidden_lights(d).unwrap_or_default();
         s.push('\n');
     }
-    let missing = if d.enclosure.is_some() && !housed { "its enclosure, " } else { "" };
+    let missing = match &d.enclosure {
+        Some(_) if !housed => "its enclosure, ",
+        // Of a print only the plastic is in the price: at home nobody pays for the work, a service asks for it.
+        Some(_) => "the work of printing, ",
+        None => "",
+    };
     let _ = writeln!(s, "cost      {:.2} USD per device at {} pieces, {missing}shipping and taxes not included", c.total_usd, c.quantity);
     let items = std::iter::once(("parts", c.parts_usd)).chain(c.extras.iter().map(|x| (x.what.as_str(), x.usd)));
     let worth_a_word = items.filter(|(_, usd)| *usd >= 0.01).map(|(what, usd)| format!("{what} {usd:.2}"));
@@ -118,7 +114,11 @@ pub fn full(d: &Design, r: &Results, remarks: &Diags) -> String {
 }
 
 fn scenarios(d: &Design, r: &Results, s: &mut String) {
-    s.push_str("\n## Promises\n\nThe real firmware ran on the simulated device, with the fine tolerances.\n\n");
+    let ran = match d.firmware.is_empty() {
+        true => "The device has no firmware; its circuit was simulated",
+        false => "The real firmware ran on the simulated device",
+    };
+    let _ = writeln!(s, "\n## Promises\n\n{ran}, with the fine tolerances.\n");
     s.push_str("| scenario | expected | seen |\n|---|---|---|\n");
     for run in &r.runs {
         for c in &run.checks {
@@ -127,14 +127,21 @@ fn scenarios(d: &Design, r: &Results, s: &mut String) {
             let _ = writeln!(s, "| {} | `{text}` | {seen} |", run.scenario);
         }
     }
-    let supply = r.runs.iter().flat_map(|r| &r.nodes).map(|n| n.supply);
-    let (average, peak) = supply.fold((0.0f64, 0.0f64), |(a, p), x| (a.max(x.avg_amps), p.max(x.peak_amps)));
-    let _ = writeln!(
-        s,
-        "\nSupply current: {} on average in the hungriest scenario, {} at most.",
-        si(average, Unit::Ampere),
-        si(peak, Unit::Ampere)
-    );
+    let supply = || r.runs.iter().flat_map(|r| r.nodes.iter().map(|n| (r.scenario.as_str(), n.supply)));
+    let average = supply().map(|(_, x)| x.avg_amps).fold(0.0, f64::max);
+    // Of several the first.
+    let most = supply().reduce(|a, b| if b.1.peak_amps > a.1.peak_amps { b } else { a });
+    if let Some((scenario, x)) = most {
+        let _ = writeln!(
+            s,
+            "\nSupply current: {} on average in the hungriest scenario, {} at most, over 1us, at {} of `{scenario}`. \
+             Such a peak when a supply comes on charges the capacitors. The inductance of a real cable is not counted \
+             and keeps it lower.",
+            si(average, Unit::Ampere),
+            si(x.peak_amps, Unit::Ampere),
+            si(x.peak_at, Unit::Second)
+        );
+    }
     for chip in d.mcus() {
         let used = r.runs.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.firmware).filter(|f| f.chip == chip);
         let Some(f) = used.max_by_key(|f| f.ram_bytes) else { continue };
@@ -195,9 +202,6 @@ fn board(d: &Design, r: &Results, s: &mut String) {
         l.vias.len()
     );
     classes(d, s);
-    if b.layers > 2 {
-        s.push_str("\nHeat, voltage drop, return paths and emissions below are calculated without the copper inside.\n");
-    }
     if let Some((x, y, z)) = d.outer_mm() {
         let _ = writeln!(s, "\nEnclosure: {x:.1} x {y:.1} x {z:.1} mm outside{}.", standing_out(d));
     }
@@ -226,7 +230,7 @@ fn classes(d: &Design, s: &mut String) {
         }
     }
     for p in &d.pairs {
-        let f = pair_form(b, p.ohms);
+        let f = pair_form(b, Copper(0), p.ohms);
         lines.push(format!(
             "{} and {}: tracks {} mm wide and {} mm apart have {:.0} ohm between them, {} mm above ground and with ground beside them; {} are asked for",
             d.nets[p.nets[0]].name,
@@ -244,6 +248,30 @@ fn classes(d: &Design, s: &mut String) {
     if !lines.is_empty() {
         let _ = writeln!(s, "\nWhat nets ask of their copper:\n\n- {}", lines.join("\n- "));
     }
+}
+
+/// How hot the hottest part gets.
+pub fn warmest(d: &Design, p: &PhysicsReport) -> String {
+    let Some(t) = &p.thermal else { return String::new() };
+    let Some(h) = t.parts.iter().max_by(|a, b| a.junction_c.total_cmp(&b.junction_c)) else { return String::new() };
+    let path = &d.parts[h.part].path;
+    let mut s = format!("heat      {path} at {:.0} C inside, with {:.0} C around the device\n", h.junction_c, t.ambient_c);
+    if let Some(line) = while_it_lasts(d, p) {
+        let _ = writeln!(s, "          {line}");
+    }
+    s
+}
+
+/// The hottest part when the busiest second goes on, unless that is no warmer than what is usual.
+fn while_it_lasts(d: &Design, p: &PhysicsReport) -> Option<String> {
+    let hottest = |t: &ThermalReport| t.parts.iter().max_by(|a, b| a.junction_c.total_cmp(&b.junction_c)).map(|h| (h.part, h.junction_c));
+    let (soon, good) = (hottest(p.ten_minutes.as_ref()?)?, hottest(p.lasting.as_ref()?)?);
+    let usual = hottest(p.thermal.as_ref()?)?;
+    let name = |part: PartId| &d.parts[part].path;
+    (good.1 >= usual.1 + 1.0).then(|| {
+        let same = if soon.0 == good.0 { String::new() } else { format!("{} at ", name(good.0)) };
+        format!("busiest second lasting: {} at {:.0} C after ten minutes, {same}{:.0} C for good", name(soon.0), soon.1, good.1)
+    })
 }
 
 fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
@@ -274,6 +302,9 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
             let limit = h.limit_c.map_or("-".into(), |l| format!("{l:.0} C"));
             let path = &d.parts[h.part].path;
             let _ = writeln!(s, "| {path} | {} | {:.0} C | {:.0} C | {limit} |", si(h.watts, Unit::Watt), h.board_c, h.junction_c);
+        }
+        if let Some(line) = while_it_lasts(d, p) {
+            let _ = writeln!(s, "\nThe {line}.");
         }
     }
     if !p.rails.is_empty() {
@@ -377,6 +408,18 @@ mod tests {
     use super::*;
     use nihilo_lang::{Project, compile};
 
+    /// A board that only carries a computer has none that could have run.
+    #[test]
+    fn no_firmware_has_run_where_there_is_none() {
+        let sample = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel");
+        let mut d = compile(&Project::load(sample.as_ref()).unwrap()).design.unwrap();
+        let r = results(&d);
+        assert!(full(&d, &r, &Diags::default()).contains("The real firmware ran"));
+        d.firmware.clear();
+        let text = full(&d, &r, &Diags::default());
+        assert!(!text.contains("firmware ran") && text.contains("The device has no firmware; its circuit was simulated"), "{text}");
+    }
+
     /// A percentage says nothing of a sensor that may be missing.
     #[test]
     fn whole_parts_that_nobody_misses() {
@@ -414,7 +457,7 @@ mod tests {
         let said = |at| LogLine { at, part: "host".into(), text: "VBUS is at 2.0 V before the source switches on".into(), fault: false };
         let node = NodeReport {
             log: vec![said(0.155), said(1.7)],
-            supply: SupplyUse { avg_amps: 0.0213, peak_amps: 0.18, joules: 0.27, ..SupplyUse::default() },
+            supply: SupplyUse { avg_amps: 0.0213, peak_amps: 0.18, peak_at: 0.155, joules: 0.27, ..SupplyUse::default() },
             firmware: vec![FirmwareUse { flash_bytes: 9123, flash_total: 16384, ram_bytes: 811, ram_total: 2048, ..Default::default() }],
             ..NodeReport::default()
         };
@@ -460,6 +503,7 @@ mod tests {
                 }),
                 lasting: None,
                 endurance: None,
+                ten_minutes: None,
                 rails: vec![RailDrop {
                     net: v3,
                     amps: 0.09,
@@ -474,6 +518,8 @@ mod tests {
                     second_at: None,
                     via: None,
                     second_via: None,
+                    solved_kelvin: None,
+                    second_solved_kelvin: None,
                     paths: Paths::Fed,
                 }],
                 shunts: Vec::new(),
@@ -563,6 +609,7 @@ mod tests {
             "| boot | `volts V3V3 3.2V..3.4V from 400ms` | 3.297V..3.303V |",
             "| boot | `term \"T \\| RH\"` | after 1.2s |",
             "- host: VBUS is at 2.0 V before the source switches on (boot, too-hot)\n",
+            "\nSupply current: 21.3mA on average in the hungriest scenario, 180mA at most, over 1us, at 155ms of `boot`. Such",
             "| esd | 1 | recovered | recovered |",
             "Steady state with 50 C around the device: 54 C air inside, 58 C at the hottest spot of the board.",
             "| usb.ldo | 43mW | 55 C | 69 C | 125 C |",
@@ -585,6 +632,26 @@ mod tests {
             "; oled lies ",
         ] {
             assert!(short(&d, &r).contains(line), "{line}");
+        }
+        let printed = size_and_cost(&d, &r.cost, true);
+        assert!(printed.contains(" at 100 pieces, the work of printing, shipping and taxes not included\n"), "{printed}");
+        // What a busy second leads to is said where it is more than usual.
+        assert!(!text.contains("lasting"));
+        let mut r = r;
+        let hotter = |more: [f64; 2]| {
+            let mut t = r.physics.thermal.clone().unwrap();
+            t.parts.iter_mut().zip(more).for_each(|(p, more)| p.junction_c += more);
+            Some(t)
+        };
+        let cases = [
+            ([0.4, 0.4], [0.5, 0.5], None),
+            ([1.0, 9.0], [2.0, 30.0], Some("busiest second lasting: usb.ldo at 78 C after ten minutes, 99 C for good")),
+            ([1.0, 9.0], [90.0, 30.0], Some("busiest second lasting: usb.ldo at 78 C after ten minutes, mcu at 150 C for good")),
+        ];
+        for (ten, good, wanted) in cases.map(|(ten, good, wanted)| (hotter(ten), hotter(good), wanted)) {
+            (r.physics.ten_minutes, r.physics.lasting) = (ten, good);
+            assert_eq!(while_it_lasts(&d, &r.physics).as_deref(), wanted);
+            assert_eq!(short(&d, &r).matches("          busiest").count(), usize::from(wanted.is_some()));
         }
         // Tables have as many cells in every row as in the head.
         let mut width = None;

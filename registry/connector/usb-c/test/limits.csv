@@ -18,3 +18,9 @@ UsbC5V,volts,,,5V,1
 UsbC5V,ambient,,-25C,85C,1
 # The document does not say how many contacts share the 3 A.
 UsbC5V,max,VBUS,,,-
+# HRO TYPE-C-31-M-17, revision A.
+UsbC6,amps,,,5A,1
+UsbC6,volts,,,20V,1
+UsbC6,ambient,,-30C,80C,1
+# Nor how many share these 5 A.
+UsbC6,max,VBUS,,,-

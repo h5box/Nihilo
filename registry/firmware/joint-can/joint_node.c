@@ -1,11 +1,11 @@
 #include "joint_node.h"
 
-#define MARK 0x314e4a4eu /* "NJN1": another layout gets another one */
+#define MARK 0x324e4a4eu /* "NJN2": another layout gets another one */
 
 /* ------------------------------------------------------------- parameters */
 
-/* The first five can be written. */
-typedef enum { FLOAT, BOOL, CHOICE, NODE, REST, LIVE, SHORT, SIGN, ANGLE } place;
+/* The first five can be written, and so can what lies in a calibration. */
+typedef enum { FLOAT, BOOL, CHOICE, NODE, REST, LIVE, SHORT, SIGN, ANGLE, TIMES } place;
 
 typedef struct {
     uint16_t index;
@@ -50,16 +50,21 @@ static const parameter ALL[] = {
     {25, NODE, IN(wakes_at_rest), 0, 1, "", "wakes_at_rest"},
     {26, REST, IN(rest), -1000, 1000, "rad", "rest"},
     /* What a calibration has found. */
-    {64, LIVE, FOUND(ohms), 0, 0, "ohm", "ohms"},
-    {65, LIVE, FOUND(henries), 0, 0, "H", "henries"},
-    {66, SHORT, FOUND(poles), 0, 0, "", "pole_pairs"},
-    {67, SIGN, FOUND(direction), 0, 0, "", "encoder_direction"},
-    {68, ANGLE, FOUND(offset), 0, 0, "", "encoder_offset"},
+    {64, LIVE, FOUND(ohms), 0, 100, "ohm", "ohms"},
+    {65, LIVE, FOUND(henries), 0, 1, "H", "henries"},
+    {66, SHORT, FOUND(poles), 0, 1000, "", "pole_pairs"},
+    {67, SIGN, FOUND(direction), -1, 1, "", "encoder_direction"},
+    {68, ANGLE, FOUND(offset), 0, 4294967296.0f, "", "encoder_offset"},
+    {69, LIVE, FOUND(dead_s), 0, 1e-4f, "s", "dead_time"},
     /* What the joint measures. */
     {80, LIVE, NOW(amps.q), 0, 0, "A", "amps"},
     {81, LIVE, NOW(amps.d), 0, 0, "A", "amps_along"},
     {82, LIVE, NOW(amps_allowed), 0, 0, "A", "amps_allowed"},
     {83, LIVE, NOW(motor_c), 0, 0, "C", "motor"},
+    {86, LIVE, NOW(board_c), 0, 0, "C", "board"},
+    /* Since the start. */
+    {84, TIMES, IN(saved), 0, 0, "", "saved"},
+    {85, TIMES, IN(unsaved), 0, 0, "", "not_saved"},
 };
 #define COUNT (sizeof ALL / sizeof *ALL)
 
@@ -72,8 +77,13 @@ static const parameter *find(uint16_t index) {
     return 0;
 }
 
+static bool is_found(const parameter *p) {
+    return p->index >= 64 && p->index <= 69;
+}
+
 static bool is_whole(const parameter *p) {
-    return p->where == BOOL || p->where == CHOICE || p->where == SHORT || p->where == ANGLE || p->where == NODE;
+    return p->where == BOOL || p->where == CHOICE || p->where == SHORT || p->where == ANGLE || p->where == NODE ||
+           p->where == TIMES;
 }
 
 static float highest(const joint_node *n, const parameter *p) {
@@ -92,6 +102,7 @@ static uint32_t value(const joint_node *n, const parameter *p) {
     case CHOICE:
         return (uint32_t) * (const joint_reaction *)config;
     case NODE:
+    case TIMES:
         return *(const uint32_t *)((const char *)n + p->offset);
     case REST:
         return joint_can_bits(n->rest);
@@ -107,6 +118,9 @@ static uint32_t value(const joint_node *n, const parameter *p) {
 }
 
 static bool within(const joint_node *n, const parameter *p, uint32_t bits) {
+    if (p->where == ANGLE) {
+        return true;
+    }
     if (is_whole(p)) {
         return bits >= (uint32_t)p->low && bits <= (uint32_t)p->high;
     }
@@ -135,9 +149,30 @@ static void set(joint_node *n, joint_config *c, const parameter *p, uint32_t bit
     }
 }
 
+/* Into what waits for JOINT_CAN_RESTORE. */
+static void give(joint_node *n, const parameter *p, uint32_t bits) {
+    char *at = (char *)&n->given + (p->offset - offsetof(joint, motor));
+    switch (p->where) {
+    case SHORT:
+        *(uint16_t *)at = (uint16_t)bits;
+        break;
+    case SIGN: {
+        float x = joint_can_number(bits);
+        *(int8_t *)at = (int8_t)(x > 0 ? 1 : x < 0 ? -1 : 0);
+        break;
+    }
+    case ANGLE:
+        *(uint32_t *)at = bits;
+        break;
+    default:
+        *(float *)at = joint_can_number(bits);
+        break;
+    }
+}
+
 /* 0, or why not. */
 static uint32_t write(joint_node *n, const parameter *p, uint32_t bits) {
-    if (p->where > REST) {
+    if (p->where > REST && !is_found(p)) {
         return JOINT_CAN_READ_ONLY;
     }
     if (n->joint->state != JOINT_OFF) {
@@ -145,6 +180,10 @@ static uint32_t write(joint_node *n, const parameter *p, uint32_t bits) {
     }
     if (!within(n, p, bits)) {
         return JOINT_CAN_RANGE;
+    }
+    if (is_found(p)) {
+        give(n, p, bits);
+        return 0;
     }
     joint_config c = n->joint->config;
     set(n, &c, p, bits);
@@ -241,6 +280,15 @@ static uint32_t act(joint_node *n, uint16_t what, uint32_t bits) {
         }
         n->save = true;
         return 0;
+    case JOINT_CAN_RESTORE:
+        if (j->state != JOINT_OFF) {
+            return JOINT_CAN_NOT_NOW;
+        }
+        if (!joint_restore(j, &n->given)) {
+            return JOINT_CAN_RANGE;
+        }
+        n->save = true;
+        return 0;
     default:
         return JOINT_CAN_UNKNOWN;
     }
@@ -264,14 +312,14 @@ static bool request(joint_node *n, const joint_can_frame *in, joint_can_frame *o
         wrong = JOINT_CAN_UNKNOWN;
     } else if (operation == JOINT_CAN_WRITE) {
         wrong = write(n, p, bits);
-        bits = value(n, p);
+        bits = is_found(p) ? bits : value(n, p);
     } else if (operation == JOINT_CAN_READ) {
         bits = value(n, p);
     } else {
         out->length = 48;
         bits = 0;
         out->data[4] = is_whole(p) ? JOINT_CAN_WHOLE : JOINT_CAN_NUMBER;
-        out->data[5] = p->where <= REST;
+        out->data[5] = p->where <= REST || is_found(p);
         put32(out->data + 8, joint_can_bits(p->low));
         put32(out->data + 12, joint_can_bits(highest(n, p)));
         for (unsigned i = 0; i < sizeof p->unit; i++) {
@@ -355,6 +403,7 @@ void joint_node_store(const joint_node *n, joint_stored *out) {
     const joint_calibration *m = &n->joint->motor;
     out->motor.ohms = m->ohms;
     out->motor.henries = m->henries;
+    out->motor.dead_s = m->dead_s;
     out->motor.offset = m->offset;
     out->motor.poles = m->poles;
     out->motor.direction = m->direction;

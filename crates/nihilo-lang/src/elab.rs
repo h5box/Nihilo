@@ -5,7 +5,7 @@
 use crate::infer;
 use crate::netlist::group;
 use crate::parser::{Arg, Elem, Instance, Node as Syntax, Path, Seg, Stmt, StmtKind, Value, Word, parse};
-use crate::partdef::{NEAR_MM, PackageFiles, Param, ParamValue, PartTemplate, Row, SIDES, no_arguments, part_template};
+use crate::partdef::{NEAR_MM, PackageFiles, Param, ParamValue, PartTemplate, Row, SIDES, drivers, no_arguments, part_template};
 use crate::pins::{self, Failure, Request};
 use crate::project::{LockedPackage, OWN_PACKAGES, Project};
 use crate::read::{Args, closest, interface, no_block, once, quantity, unknown, wrong};
@@ -80,8 +80,8 @@ pub struct FunctionRequest {
     pub fixed: BTreeMap<String, (usize, Span)>,
     pub span: Span,
     pub first_terminal: usize,
-    /// Set once pins are assigned: index into the function's maps.
-    pub choice: Option<usize>,
+    /// Set once pins are assigned: index into the function's maps, and the pin of each role.
+    pub choice: Option<(usize, Vec<usize>)>,
     /// Clock of an I2C bus, set by inference.
     pub hertz: Option<f64>,
 }
@@ -148,11 +148,13 @@ pub struct Elab<'p> {
     footprints: BTreeMap<String, BTreeMap<String, Footprint>>,
     files: BTreeMap<String, FileScope>,
     pub locked: BTreeMap<String, LockedPackage>,
+    /// Files for firmware that a package brings whatever the parts are.
+    pub libraries: BTreeMap<String, Vec<String>>,
     pub parts: Vec<PartBuild>,
     pub terminals: Vec<Terminal>,
     pub edges: Vec<(usize, usize, Span)>,
     /// Terminals of nets that are laid side by side, and the ohms between them.
-    pub pairs: Vec<([usize; 2], f64, Span)>,
+    pub pairs: Vec<([usize; 2], [f64; 2], Span)>,
     /// Terminals of a pin and of the pin at which it takes its voltage.
     pub taps: Vec<([usize; 2], Span)>,
     pub requests: Vec<FunctionRequest>,
@@ -161,6 +163,7 @@ pub struct Elab<'p> {
     pub scenarios: Vec<Syntax>,
     solids: Vec<Syntax>,
     gears: Vec<Syntax>,
+    assemblies: Vec<Syntax>,
     pub brief: String,
     pub device_name: Option<Word>,
     /// Where `board` and `limits` say what they say, see [`Design::stated`].
@@ -197,6 +200,7 @@ impl<'p> Elab<'p> {
             footprints: BTreeMap::new(),
             files: BTreeMap::new(),
             locked: BTreeMap::new(),
+            libraries: BTreeMap::new(),
             parts: Vec::new(),
             terminals: Vec::new(),
             edges: Vec::new(),
@@ -207,6 +211,7 @@ impl<'p> Elab<'p> {
             scenarios: Vec::new(),
             solids: Vec::new(),
             gears: Vec::new(),
+            assemblies: Vec::new(),
             brief: String::new(),
             device_name: None,
             stated: BTreeMap::new(),
@@ -255,13 +260,16 @@ impl<'p> Elab<'p> {
                 "scenario" => self.scenarios.push(n),
                 "solid" => self.solids.push(n),
                 "gear" => self.gears.push(n),
+                "assembly" => self.assemblies.push(n),
                 "device" if device.is_some() => {
                     self.diags.push(Diag::error("E041", "a project has exactly one `device`").at(&n.head.span));
                 }
                 "device" => device = Some(n),
-                _ => {
-                    self.diags.push(unknown(&n.head, &file, &["use", "device", "solid", "gear", "scenario", "part", "module", "footprint"]))
-                }
+                _ => self.diags.push(unknown(
+                    &n.head,
+                    &file,
+                    &["use", "device", "solid", "gear", "assembly", "scenario", "part", "module", "footprint"],
+                )),
             }
         }
         let Some(device) = device else {
@@ -347,8 +355,23 @@ impl<'p> Elab<'p> {
                 "part" | "module" => self.define(n, path, &version),
                 "solid" => self.solids.push(n.clone()),
                 "gear" => self.gears.push(n.clone()),
+                "assembly" => self.assemblies.push(n.clone()),
+                "driver" => {
+                    let uses = self.files.get(&file).map_or(&[][..], |f| &f.uses);
+                    match drivers(
+                        &mut Args::new(n),
+                        &PackageFiles { own: &pkg, registry: &self.project.registry, uses, footprints: &self.footprints },
+                    ) {
+                        Ok(files) => self.libraries.entry(path.into()).or_default().extend(files),
+                        Err(d) => self.diags.push(d),
+                    }
+                }
                 "brief" | "footprint" => {}
-                _ => self.diags.push(unknown(&n.head, &file, &["package", "brief", "use", "part", "module", "footprint", "solid", "gear"])),
+                _ => self.diags.push(unknown(
+                    &n.head,
+                    &file,
+                    &["package", "brief", "use", "driver", "part", "module", "footprint", "solid", "gear", "assembly"],
+                )),
             }
         }
         self.loading.pop();
@@ -424,6 +447,19 @@ impl<'p> Elab<'p> {
                 out.push(s);
             }
             self.diags.extend(diags);
+        }
+        out
+    }
+
+    /// How the solids go together.
+    pub fn assemblies(&mut self, solids: &[nihilo_ir::solid::SolidSpec]) -> Vec<nihilo_ir::assembly::AssemblySpec> {
+        let mut out = Vec::new();
+        for n in std::mem::take(&mut self.assemblies) {
+            // What a solid that cannot be read would leave unknown is no mistake of its own.
+            if self.diags.has_errors() {
+                break;
+            }
+            out.extend(crate::assembly::assembly(&n, solids, &out, &mut self.diags));
         }
         out
     }
@@ -773,9 +809,10 @@ impl<'p> Elab<'p> {
                     }
                 }
                 let ohms = a.positive(Unit::Ohm)?;
+                let skew = if a.eat("within") { a.size()? } else { NetPair::SKEW_MM };
                 a.done()?;
                 if !broken {
-                    self.pairs.push((ends, ohms, n.head.span.clone()));
+                    self.pairs.push((ends, [ohms, skew], n.head.span.clone()));
                 }
             }
             "sense" => {
@@ -1246,7 +1283,30 @@ impl<'p> Elab<'p> {
     /// Attaches hints to their parts. Those about parts that only inference adds
     /// are kept until the `last` call, which complains about what is left.
     pub fn apply_places(&mut self, last: bool) {
-        for p in std::mem::take(&mut self.places) {
+        // Places that lead from another part wait until that one has its own, over any number of steps.
+        let mut places = std::mem::take(&mut self.places);
+        places.sort_by_key(|p| p.hint.args.iter().any(|a| a.word() == Some("from")));
+        loop {
+            let before = places.len();
+            self.apply_each(places, false);
+            places = std::mem::take(&mut self.places);
+            if places.len() == before {
+                break;
+            }
+        }
+        self.apply_each(places, last);
+        if last {
+            for (prefix, n) in std::mem::take(&mut self.texts) {
+                match self.text(&n, &prefix) {
+                    Ok(t) => self.board.texts.push(t),
+                    Err(d) => self.diags.push(d),
+                }
+            }
+        }
+    }
+
+    fn apply_each(&mut self, places: Vec<Place>, last: bool) {
+        for p in places {
             let hint = self.find_part(&p.part, &p.prefix).and_then(|(part, pin)| match pin {
                 _ if !self.parts[part].template.def.on_board() => Err(self.off_the_board(part, &p.part.span)),
                 None => match self.hint(&p.hint, &p.prefix)? {
@@ -1271,14 +1331,27 @@ impl<'p> Elab<'p> {
                 Err(_) => self.places.push(p),
             }
         }
-        if last {
-            for (prefix, n) in std::mem::take(&mut self.texts) {
-                match self.text(&n, &prefix) {
-                    Ok(t) => self.board.texts.push(t),
-                    Err(d) => self.diags.push(d),
-                }
-            }
+    }
+
+    /// `at X Y rot R from PART`: seen from the middle of that part, turned as it is.
+    fn from(&self, a: &mut Args, prefix: &str, (x, y): (f64, f64), rot: f64) -> Result<PlacementHint, Diag> {
+        let span = a.peek().map(|t| t.span.clone());
+        let (part, _) = self.target(a, prefix)?;
+        let other = &self.parts[part];
+        let refuse = |what: String, help: &str| Err(Diag::error("E021", what).at_opt(span.as_ref()).help(help));
+        if other.hints.contains(&PlacementHint::Bottom) {
+            return refuse(format!("{} is on the solder side", other.path), "`from` is for two parts on the component side");
         }
+        let found = other
+            .hints
+            .iter()
+            .find_map(|h| if let PlacementHint::At { x_mm, y_mm, rot_deg } = h { Some((*x_mm, *y_mm, *rot_deg)) } else { None });
+        let Some((x_mm, y_mm, rot_deg)) = found else {
+            return refuse(format!("{} has no place yet", other.path), "say where it is with `at X Y`");
+        };
+        let there = Placement { part: PartId::default(), x_mm, y_mm, rot_deg, face: Face::Top };
+        let (x_mm, y_mm) = there.apply((x, y));
+        Ok(PlacementHint::At { x_mm, y_mm, rot_deg: (rot_deg + rot).rem_euclid(360.0) })
     }
 
     fn hint(&self, n: &Syntax, prefix: &str) -> Result<PlacementHint, Diag> {
@@ -1287,7 +1360,7 @@ impl<'p> Elab<'p> {
             "at" => {
                 let (x_mm, y_mm) = (a.mm()?, a.mm()?);
                 let rot_deg = if a.eat("rot") { a.quantity(Unit::Degree)? } else { 0.0 };
-                PlacementHint::At { x_mm, y_mm, rot_deg }
+                if a.eat("from") { self.from(&mut a, prefix, (x_mm, y_mm), rot_deg)? } else { PlacementHint::At { x_mm, y_mm, rot_deg } }
             }
             "edge" => {
                 let side = a.one_of("a side of the board", SIDES)?;
@@ -1434,7 +1507,7 @@ impl<'p> Elab<'p> {
                     let mut notes = Vec::new();
                     let names = |pins: &[usize]| pins.iter().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+");
                     for &i in &a.moved {
-                        let new = &pins::function(def, requests[i].interface).unwrap().maps[a.choices[i]].pins;
+                        let new = &a.pins[i];
                         let old = requests[i].locked.as_deref().unwrap_or(&[]);
                         notes.push(
                             Diag::warning("E062", format!("{} moves from {} to {}", show(i), names(old), names(new)))
@@ -1456,12 +1529,11 @@ impl<'p> Elab<'p> {
                     for n in notes {
                         self.diags.push(n);
                     }
-                    for (&i, c) in ids.iter().zip(a.choices) {
+                    for (&i, routed) in ids.iter().zip(a.choices.into_iter().zip(a.pins)) {
                         let r = &mut self.requests[i];
-                        r.choice = Some(c);
-                        let f = pins::function(def, r.interface).unwrap();
                         let (first, span) = (r.first_terminal, r.span.clone());
-                        for (role, &pin) in f.maps[c].pins.iter().enumerate() {
+                        let (_, pins) = r.choice.insert(routed).clone();
+                        for (role, pin) in pins.into_iter().enumerate() {
                             let t = self.pin_terminal(part, pin);
                             self.connect(first + role, t, &span);
                         }
@@ -1482,14 +1554,14 @@ impl<'p> Elab<'p> {
             Failure::BadPins { request } => {
                 let r = &requests[request];
                 let f = pins::function(def, r.interface).unwrap();
-                let names = |m: &FunctionMap| m.pins.iter().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+");
+                let names = |m: &FunctionMap| m.show_pins(def, "+");
                 let mut ways: Vec<String> = Vec::new();
                 let mut blocked: BTreeMap<usize, &Span> = BTreeMap::new();
                 for m in f.maps.iter().filter(|m| pins::obeys(f, m, &r.fixed)) {
                     if !ways.contains(&names(m)) {
                         ways.push(names(m));
                     }
-                    blocked.extend(m.pins.iter().filter_map(|p| Some((*p, *wired.get(p)?))));
+                    blocked.extend(m.pins.iter().flatten().filter_map(|p| Some((*p, *wired.get(p)?))));
                 }
                 if ways.is_empty() {
                     let mut all: Vec<String> = f.maps.iter().map(names).collect();

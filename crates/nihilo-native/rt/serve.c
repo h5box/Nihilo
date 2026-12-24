@@ -7,6 +7,7 @@
  * socket is the end of the process. */
 #define _XOPEN_SOURCE 700
 #include "core.h"
+#include "nh_acts.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -19,7 +20,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#define PROTOCOL 1
+#define PROTOCOL 5
 
 enum {
     START,
@@ -29,6 +30,7 @@ enum {
     ACT,
     INJECT,
     HOLD,
+    BREAK,
     VOLTS,
     SNAPSHOT,
     RESTORE,
@@ -38,6 +40,8 @@ enum {
     WORKED,
     COUNTS,
     HEAR,
+    MOTION,
+    MOVE,
     REQUESTS
 };
 enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
@@ -257,13 +261,16 @@ static void put_stats(nh_device *d) {
     nh_net_stats *n = calloc(nets + 1, sizeof *n);
     nh_pin_stats *p = calloc(pins + 1, sizeof *p);
     nh_part_stats *q = calloc(parts + 1, sizeof *q);
-    nh_supply_stats s = {0, 0, 0};
+    nh_supply_stats s = {0, 0, 0, 0};
     if (!n || !p || !q) {
         nh_die("out of memory");
     }
     nh_circuit_stats(nh_circuit_at(d), d->now, n, p, q, &s);
     put(&s, sizeof s);
     put(q, parts * sizeof *q);
+    for (int i = 0; i < nh_board.pins; i++) {
+        put_u32((nh_has_held(d, i) ? 1 : 0) | (nh_has_raised(d, i) ? 2 : 0));
+    }
     put(p, pins * sizeof *p);
     put(n, nets * sizeof *n);
     free(n);
@@ -271,19 +278,42 @@ static void put_stats(nh_device *d) {
     free(q);
 }
 
-static void put_core(nh_device *d) {
-    const nh_firmware *f = nh_program;
-    put_u32(f && nh_board.mcu >= 0);
-    if (f && nh_board.mcu >= 0) {
-        put_u64(nh_core_busy(d));
-        put_u64(d->instructions);
-        put_u32(d->sp_min);
-        put_u32(nh_program_bytes);
+/* Of the parts that have told something, each with a 1 in front, then a 0. */
+static void put_tellings(nh_device *d) {
+    for (int part = 0; part < nh_board.parts; part++) {
+        const nh_telling *t = nh_telling_at(d, part);
+        if (t->told) {
+            put_u32(1);
+            put_u32((uint32_t)part);
+            put_f64(t->now);
+            put_f64(t->low);
+            put_f64(t->high);
+        }
+    }
+    put_u32(0);
+}
+
+/* The cores that have firmware, each with a 1 in front, then a 0. */
+static void put_cores(nh_device *d) {
+    for (int core = 0; core < nh_board.cores; core++) {
+        const nh_firmware *f = nh_programs[core].firmware;
+        const nh_core *k = nh_core_at(d, core);
+        if (!f) {
+            continue;
+        }
+        put_u32(1);
+        put_u32((uint32_t)nh_chips[core]);
+        put_u64(nh_core_busy(d, core));
+        put_u64(k->instructions);
+        put_u32(k->sp_min);
+        put_u32(k->watched);
+        put_u32(nh_programs[core].bytes);
         put_u32(f->flash_size);
         put_u32(f->ram_base);
         put_u32(f->ram_size);
         put_u32(f->stack_limit);
     }
+    put_u32(0);
 }
 
 static void put_picture(const nh_shot *s, const uint8_t *pixels) {
@@ -345,7 +375,8 @@ static bool report(reader *r) {
         put_log(d);
         put_consoles(d);
         put_stats(d);
-        put_core(d);
+        put_tellings(d);
+        put_cores(d);
         put_pictures(d);
         put_curves(d);
         const nh_tape *seen = nh_tape_at(d, NH_SEEN);
@@ -371,7 +402,8 @@ static bool counts(reader *r) {
             put_text("", 0);
         }
         put_stats(d);
-        put_core(d);
+        put_tellings(d);
+        put_cores(d);
         put_u32(0); /* pictures */
         put_u32(0); /* curves */
         put_u64(d->curve_step);
@@ -634,6 +666,66 @@ static bool get_traced(reader *r) {
     return true;
 }
 
+/* Where joints are put. */
+static bool get_poses(reader *r) {
+    uint32_t poses = get_u32(r);
+    if (poses && !nh_moves) {
+        return refuse("there are no bodies");
+    }
+    for (; poses; poses--) {
+        int link = get_i32(r);
+        double angle = get_f64(r);
+        for (int i = 0; i < nh_nodes; i++) {
+            if (r->bad || !isfinite(angle) || !nh_moves->place(nh_device_at(i), link, angle)) {
+                return refuse("there is no joint %d that could be put to %g", link, angle);
+            }
+        }
+    }
+    return true;
+}
+
+/* What pushes and holds them. `now`: at once, else as the scenario comes to it. */
+static bool get_acts(reader *r, nh_time origin, bool now) {
+    uint32_t acts = get_u32(r);
+    if (acts && !nh_moves) {
+        return refuse("there are no bodies");
+    }
+    nh_time before = 0;
+    for (; acts; acts--) {
+        nh_act a = {0};
+        nh_time from = get_u64(r), until = get_u64(r);
+        a.deed = get_u8(r);
+        a.link = get_i32(r);
+        a.torque = get_f64(r);
+        for (int i = 0; i < 3; i++) {
+            a.force[i] = get_f64(r);
+        }
+        for (int i = 0; i < 3; i++) {
+            a.point[i] = get_f64(r);
+        }
+        if (r->bad || a.deed > NH_PUSH || !nh_moves->has(a.link)) {
+            return refuse("something is done to a joint that there is not");
+        }
+        if (now && from) {
+            return refuse("what is done to the bodies now cannot begin later");
+        }
+        if (from < before || !thinkable(from) || (until != NH_NEVER && !thinkable(until))) {
+            return *refusal ? false : refuse("what is done to the bodies is not in the order of time");
+        }
+        before = from;
+        a.from = origin + from;
+        a.until = until == NH_NEVER ? NH_NEVER : origin + until;
+        for (int i = 0; i < nh_nodes; i++) {
+            if (now) {
+                nh_moves->act(nh_device_at(i), &a);
+            } else {
+                nh_add(nh_tape_at(nh_device_at(i), NH_ACTS), &a, sizeof a);
+            }
+        }
+    }
+    return true;
+}
+
 static bool begin(reader *r) {
     nh_time length = get_u64(r), origin = nh_device_at(0)->now;
     double ambient = get_f64(r);
@@ -644,7 +736,8 @@ static bool begin(reader *r) {
     for (int i = 0; i < nh_nodes; i++) {
         nh_clear_story(nh_device_at(i));
     }
-    bool good = get_traced(r) && get_steps(r, origin) && get_checks(r, origin) && complete(r);
+    bool good = get_traced(r) && get_steps(r, origin) && get_checks(r, origin) && get_poses(r) &&
+                get_acts(r, origin, false) && complete(r);
     for (int i = 0; i < nh_nodes; i++) {
         nh_device *d = nh_device_at(i);
         if (!good) {
@@ -692,12 +785,32 @@ static bool hold(reader *r) {
     if (!complete(r)) {
         return false;
     }
-    if (nh_board.mcu < 0) {
+    if (!nh_board.cores) {
         return refuse("there is no microcontroller");
     }
     for (int i = first; i <= last; i++) {
         nh_device_at(i)->acted = nh_device_at(i)->now;
         nh_hold(nh_device_at(i), on);
+    }
+    return true;
+}
+
+static bool breaks(reader *r) {
+    int first, last;
+    if (!get_nodes(r, &first, &last)) {
+        return false;
+    }
+    int part = get_i32(r), how = get_u8(r);
+    if (!complete(r) || !in_range("part", part, nh_board.parts) || !in_range("ailment", how, NH_STANDS_STILL + 1)) {
+        return false;
+    }
+    for (int i = first; i <= last; i++) {
+        nh_device *d = nh_device_at(i);
+        const char *why;
+        d->acted = d->now;
+        if (!nh_break(d, part, (nh_ailment)how, &why)) {
+            return refuse("nothing can become of `%s` in node %d: %s", nh_parts[part].path, i, why);
+        }
     }
     return true;
 }
@@ -828,6 +941,30 @@ static bool hear(reader *r) {
     return true;
 }
 
+/* Moves bodies now. */
+static bool move(reader *r) {
+    return get_poses(r) && get_acts(r, nh_device_at(0)->now, true) && complete(r);
+}
+
+/* Moments, each with angle, speed and torque of every link. On demand all but the last are forgotten then. */
+static bool motion(reader *r) {
+    bool forget = get_u8(r);
+    if (!complete(r) || !nh_moves) {
+        return *refusal ? false : refuse("there are no bodies");
+    }
+    for (int i = 0; i < nh_nodes; i++) {
+        nh_device *d = nh_device_at(i);
+        const nh_tape *t = nh_tape_at(d, NH_MOTION);
+        put_u64(d->origin);
+        put_u32(nh_moves->unsolved(d));
+        put_text(t->bytes, t->length);
+        if (forget) {
+            nh_moves->forget(d);
+        }
+    }
+    return true;
+}
+
 /* -------------------------------------------------------------------- main */
 
 /* Who is speaking: protocol, design, sizes, and what each part can do. */
@@ -852,10 +989,10 @@ static void greet(void) {
 
 static void serve(void) {
     static bool (*const handlers[REQUESTS])(reader *) = {
-        [START] = start,       [RUN] = run,         [BEGIN] = begin,   [FINISH] = finish,
-        [ACT] = act,           [INJECT] = inject,   [HOLD] = hold,     [VOLTS] = volts,
-        [SNAPSHOT] = snapshot, [RESTORE] = restore, [REPORT] = report, [FORGET] = forget,
-        [ALLOW] = allow,       [WORKED] = worked,   [COUNTS] = counts, [HEAR] = hear,
+        [START] = start,     [RUN] = run,       [BEGIN] = begin,   [FINISH] = finish, [ACT] = act,
+        [INJECT] = inject,   [HOLD] = hold,     [BREAK] = breaks,  [VOLTS] = volts,   [SNAPSHOT] = snapshot,
+        [RESTORE] = restore, [REPORT] = report, [FORGET] = forget, [ALLOW] = allow,   [WORKED] = worked,
+        [COUNTS] = counts,   [HEAR] = hear,     [MOTION] = motion, [MOVE] = move,
     };
     uint32_t length;
     receive((uint8_t *)&length, sizeof length);

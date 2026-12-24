@@ -1,0 +1,6 @@
+# Hongfa HF49FD, 2024, revision 1.00, wiring diagram from below, page 2: the document has no numbers at the pins
+pad,name,kind
+1,COM,passive
+2,NO,passive
+3,COIL1,passive
+4,COIL2,passive

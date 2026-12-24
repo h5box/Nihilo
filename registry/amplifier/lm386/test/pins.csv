@@ -1,0 +1,10 @@
+# HGSEMI LM386, VER V1.3, connection diagram on page 2: there is no table of pins
+pad,name,kind
+1,GAIN1,analog
+2,INN,analog
+3,INP,analog
+4,GND,ground
+5,VOUT,power-out
+6,VS,power-in
+7,BYPASS,analog
+8,GAIN8,analog

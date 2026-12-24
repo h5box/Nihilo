@@ -20,11 +20,14 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- Two types of microcontroller, the CH32V003 and the ESP32-C3. A device may have several, each with
-  firmware of its own: `check` takes it and the compiler builds an image for each, but the simulator still runs
-  one per device, so nothing that needs a run (`sim`, `evolve`, `redteam`, `fab`) takes such a
-  device. The steps of its production test are there and have not been played. No FPGA, no
-  logic of one's own, no radio, no mains voltage.
+- Five types of microcontroller, the CH32V003, the ESP32-C3, the STM32G431, the STM32G474 and the STM32F405. A device may have
+  several, each with firmware of its own, which the simulator runs side by side. Two that both work all the time and never wait take
+  turns every few instructions, which costs more than the instructions: two at 48 MHz that ask
+  each other through a serial line without a pause ran 1.6 times as fast as real time on one core
+  of a server. What happens to the firmware as a whole, such as holding the controllers in reset,
+  happens to all of them at once. The steps of the production test of such a device are there and
+  have not been played. No FPGA, no logic of one's own, no radio of one's own, only a module that
+  brings its firmware along, no mains voltage.
 - A flat board. No tracks within the enclosure.
 - Four and six layers: no buried vias. Nobody has ordered such a board with our files; KiCad and
   gerbonara read them. The factory publishes its builds for 35 um
@@ -37,9 +40,8 @@ way there:
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
 - What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
-  and the rule check holds the distances and looks at pairs (F010, F023). Of these
-  the router reads `amps` only: it does not keep the larger distances by voltage, and lays no
-  pairs. A part whose pads are too small or too crowded for its current gets the width that there
+  and the rule check holds the distances and looks at pairs (F010, F023, F025 to
+  F027). The router reads `amps` and lays pairs, but does not keep the larger distances by voltage. A part whose pads are too small or too crowded for its current gets the width that there
   is room for; P003 tells how warm that becomes, and only where a run or `amps` lets it know the
   current. Of 12 made up boards with one or three half bridges and shunts for 3 to 10 A, laid out by
   our own placer, all were complete, without a fault, and no copper got more than 30 K warmer than
@@ -50,9 +52,19 @@ way there:
   which asks for more copper than most boards need.
   `crates/nihilo-fab/tests/power.rs` makes such boards. KiCad's
   project has the distances by voltage as rules, but not the pairs, whose names KiCad wants to end
-  in P and N. What a machine of several boards costs can be calculated (`machine_cost`), but no
-  command asks for it before there are machines. Pads of one part are
+  in P and N. Pads of one part are
   taken to be as far apart as their voltage needs.
+- Pairs are laid on their own layer, and through the board where there is a second layer next to
+  ground: with two layers and with six, not with four, where the solder side has supplies above it.
+  Their pads have to stand at a multiple of 45 degrees. The arrangement of the parts does not know of
+  pairs: with parts left free the protector of a USB plug came to stand with its pads the wrong way
+  round. Give what a pair passes its place with `at` and `rot`. In a gap for equal length, at a via
+  and in front of pads the impedance is another one; how much is not calculated.
+- `examples/brain` carries a computer that runs Linux. What stands in for that writes registers on the
+  wires; Linux itself, its drivers, and what the module does with its high frequencies are not simulated.
+- That a pad may be 0.2 mm narrow if it has the copper of 0.25 x 0.25 mm follows from two numbers that
+  the factory publishes, pins 0.35 mm apart and 0.15 mm between pads. It does not say so itself: ask
+  before you order such a board in quantity.
 - Impedance of pairs is calculated from the field in their cross section, within 1 % of published
   solutions; the solder mask in it is an estimate, no factory's test strip was measured, and such
   boards are not ordered with impedance control. No other field is solved: heat, edges and
@@ -80,22 +92,55 @@ device at a moment that depends on them and on this computer, so no two live run
 and nothing is expected of one. Every part of the harness that a person can type into and that
 shows text is a pseudo terminal, `build/live/NAME`; it runs at the rate that the source gives it,
 and a program that sets another is told of, but not obeyed. A pseudo terminal has no lines like
-DTR and RTS. One device at a time.
+DTR and RTS. A machine runs live with all its units; the terminal `term` of the unit `hub` is
+`build/live/hub/term`. Six units with motors are slower than the clock, and then it says so. One
+scenario, and one machine or device, at a time.
+
+## Limits of a chip with another ground
+
+The voltages at a chip whose ground pin is not on the ground of the device, such as the guard of a cell,
+are known from the highest and the lowest of both nets over the whole run, not from their difference at each moment.
+`sim` reports only what these prove (S003): as both begin at 0 V, 3.7 V below ground and 3.3 V above it
+count as 3.7 V, and not as the 7 V that the chip has.
+
+## Parts that break
+
+The runtime can switch a part off, let the program of a controller hang and let a controller stand still
+in the middle of a pulse, a bit of I2C or a character of a UART. Of a frame of CAN or USB and of a word of
+SPI that are one event in `sim`, no bit stays on the wire: the pins rest, except in SPI the chip select. A part
+that is off keeps its elements in the circuit, such as the regulator of a module.
 
 ## Machines
 
-Machines are read, checked and packed. Their scenarios are read with every name and unit looked up,
-but nothing plays them: neither bodies nor several devices with firmware of their own are in the
-simulator yet.
+Machines are read, checked, simulated and packed. `nihilo sim` runs the devices of a machine with their
+firmware, the cables between them and the bodies that their motors move. `redteam` and `evolve` work on
+one of its devices. `nihilo view` shows links as boxes and cylinders and units as bare
+boards: no cables, parts or enclosures. `expect temperature` in a machine is not judged (S007).
 
 `nihilo motion` writes the bodies for other programs; what a motor can do without getting too hot is
 not in them. `nihilo fab` packs what the devices need and what joins them. It makes no drawings of
-links, does not price links, cables and the plugs at their ends, and firmware with macros of its own
-is compiled, not simulated: `order.md` says so to whoever orders. `sim`, `view`, `redteam` and
-`evolve` work on one of its devices.
+links and does not price links, cables and the plugs at their ends. It plays the scenarios of the
+machine before it packs, but attacks each device alone: `order.md` says so to whoever orders.
 
-What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
-bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of
+Two and six boards with an STM32G431 each, firmware of their own and one pair of RS-485 have been tried, with a motor and a
+joint behind each but the first, and two on CAN, whose counters of errors follow ISO 11898-1 when a wire is cut or
+shorted. Two CH32V003 have talked over a pair of RS-485 on one board, with the same
+characters at the same times in `fast` and in `exact`.
+
+In that simulation all units are one circuit, and their grounds one point. What the ground wires of a cable lose is taken
+from its supply wires, so a unit sees the right voltage. How far that puts one ground above the other is computed after the run, and a
+signal that does not bear it is reported (S019), but no transfer fails by it. That sum is
+right for one supply per cable, or for wires in parallel that share the current evenly. When some of several ground wires are cut, the
+others do not get more resistance. Copper is at 20 °C, contacts have no resistance of their own, and the inductance is that of two
+wires in 0.4 mm of plastic side by side. The `supply-current` of a device is not checked in a machine.
+
+Bodies take steps of half a millisecond, shorter ones only where a scenario begins or ends to act. What a
+joint does within a step is not recorded. The shaft of a motor turns with the circuit in between, but what
+hangs on it pulls evenly for that time. Bodies pass through each other. The angles before 0 s are those of `pose`, whatever
+the parts on a shaft say about where they are.
+
+What `check` does not see: how long a stop takes, and what motors feed back meanwhile; whether the
+frames that `bus` lists are those the firmware sends, and whether the line is short enough for its rate; how warm a wire gets; tracks and contacts on the way of
 a supply, and parts in its ground; whether bodies hit each other. The mass of a unit is that of a
 point. Closed chains and a base that moves cannot be said.
 
@@ -121,6 +166,22 @@ point. Closed chains and a base that moves cannot be said.
 
 **Circuit.** The equations are in `crates/nihilo-native/rt/analog.md`.
 
+- A `battery` neither warms nor ages, and its voltage does not depend on which way it was charged. An
+  `opamp` or `sense` has one pole, no noise and no limit to its input voltage; without a supply its
+  output is held at vee by its resistance. An `npn` or `pnp` has constant capacitances, no storage
+  time and the same currents at every temperature.
+- No resistance is below 10 µΩ, and none before the base of a transistor below 0.1 Ω: smaller values
+  count as these.
+- A `bridge` has no switching losses: none from its edges, from the charge of its transistors or
+  from the recovery of its diodes. Without `--exact` a bridge with a coil or a motor behind it does
+  not switch at all but has the mean voltage and heat of a period; then the coil and the motor
+  lack the heat of the ripple, and nothing shows its peaks. A converter and a servo
+  drive agree with switches in ngspice within 2 % in current and 5 % in heat; without a load the
+  heat of the converter, 36 mW, comes out a tenth too high.
+- A `pmsm` induces sines, has the same inductance in every direction and does not saturate; no
+  motor has cogging or losses in its iron; friction and inertia are what the model of the part says of its
+  shaft. Motor and shaft hear of each other every 50 us, 20 us in `exact`: what happens faster in a motor whose
+  L / R is shorter than that is not right.
 - Tracks are ideal while the device runs: no resistance, no inductance, no reflections, no
   coupling from one to the next. Each pin adds 2 pF for its share of the trace.
 - A cable has resistance but no inductance. The moment of plugging in shows as several
@@ -142,15 +203,19 @@ point. Closed chains and a base that moves cannot be said.
   spread of the production test, and by `redteam`, but there not those of diodes,
   light-emitting diodes and transistors, which are as typical as their package says.
 
-**Messages.** Characters, words of SPI and frames of CAN are one event each, in `exact` as in
-`fast`; I2C has all its edges.
+**Messages.** Characters, words of SPI and frames of CAN are one event each; I2C has all its edges.
 
-- The voltage of the net stays that of the line at rest while a message goes over it. An
-  oscilloscope, `volts` and `pulses` do not see the message, and neither does an input that
-  belongs to no port. The current that the bits cost is missing too.
-- A model that sends messages is not understood by one that reads the edges of its wire, nor the
-  other way round. That is a fault in the name of the one that should have heard it. The serial
-  port of the CH32V003 and `world/terminal` read and make edges.
+- In `fast` the voltage of the net stays that of the line at rest while a message goes over it. An
+  oscilloscope, `volts` and `pulses` do not see the message, and the current that its bits cost is
+  missing. In `exact`, and wherever a part reads the edges of its wire, serial characters are
+  made bit by bit, by the last digital output in front of the reader and without the delay of the
+  transceivers before it. Words of SPI become edges of clock and data in the same places, with the times of
+  the chosen mode and no others: the first edge half a bit after the start. Frames of CAN and the wires
+  of an RS-485 pair stay at rest in `exact` too.
+- The serial port of the CH32V003 reads edges, and makes them except in front of a transceiver, where
+  it says whole characters. A port that takes messages samples what comes as edges, if nh_listen() has said
+  at which rate. A transceiver does not pass edges on and says so: those of pins that firmware sets itself, and of a
+  CH32V003 with a single wire, an open drain, a stop bit of a half or less than 233 baud. SPI that is made with single edges reaches no model that takes words.
 - A line is judged by its levels at rest and active and by one time constant. There are no
   reflections, so a missing resistor at the end of an RS-485 line shows only where levels or
   time constants suffer from it.
@@ -168,19 +233,28 @@ rest and in motion.
 
 **Processor.** WCH does not publish how long an instruction takes. The simulator counts one
 cycle, one more for an access to memory, two more for a jump, and the wait states of the
-flash. A delay made of counted instructions will differ on the real chip, so let a timer
-decide wherever time matters. Firmware that rewrites its own flash is not supported.
-A cache for instructions is computed line by line if the package of the chip names one. A line that is
-missing costs the time for all of it, although a core goes on with the first word it gets, and
-prefetching counts for nothing: both make the simulated chip slower than the real one. Constants
-that are read from flash cost no wait states, which makes it faster.
+flash. Somebody has timed a CH32V003 at 48 MHz (github.com/CaiB/CH32V003-Architecture-Exploration):
+instructions of 2 bytes in a row take one cycle each, as here; of 4 bytes 5 take 8 cycles and 9 take
+16, where the simulator counts 10 and 18. So both rows are 2 cycles shorter than simulated, probably
+by what the chip had fetched ahead. Loads, stores and jumps were not timed. A delay made of counted instructions will differ on the real chip, so let a timer
+decide wherever time matters. A package can say what the instructions of a RISC-V core take. One number for each kind is all it
+can say: on a real ESP32-C3 a division takes 32 cycles and one more if the highest bit of the dividend is set, a
+register of its RTC takes 24 cycles where others take 4, and code in RAM that reads or writes the RAM takes a
+quarter of a cycle more for each access. These three are left out. Firmware can write
+the flash behind itself, as for settings, if the model of the chip and its package provide for it; firmware
+that replaces a part of itself, as an update does, is not supported.
+Caches of the flash, for instructions and for constants, are computed line by line if the package of the
+chip names them. A line that is missing costs the time for all of it, although a core goes on with the
+first word it gets, and prefetching counts for nothing: both make the simulated chip slower than the real
+one. The address of a handler that a Cortex-M reads from its vector table when an interrupt comes costs no
+wait states, which makes it faster. On a chip whose package names no cache, neither do constants.
 
 **Cores by Arm.** The decoder, what each instruction does, and the model of the core exist and are
-tested by themselves, and so is firmware for made-up chips with them; no package of a chip uses them yet. Left out:
+tested by themselves, and so is firmware for made-up chips with them; the package of the STM32G4 uses them. Left out:
 code that a program makes at run time in RAM and that stands nowhere in its image, which is told; exceptions that floating point
 collects in `FPSCR` (`IXC` and its like stay 0) and all rounding but to the nearest, with subnormals,
 which firmware is told of when it asks for another mode; the memory protection unit; trace and
-debugging; the traps for divisions by zero and for accesses that are not aligned (`CCR`). An exclusive store fails only if an exception came between, and not because the address is
+debugging. An exclusive store fails only if an exception came between, and not because the address is
 another one than that of the load.
 
 Cycles of these cores follow the tables of Arm's manuals and, for the M4, what they say of loads and stores
@@ -199,28 +273,209 @@ does not change its edges. Address and count of a DMA channel that is written wh
 is enabled are a fault and stay as they were, as the manual has it (RM 8.3.4). WCH's own example
 SoftUART does just that, so here it sends only its first byte; whether the chip takes it is open.
 
-**ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a
-chip. The radio is not there. The model has the core at 80 MHz or less, interrupts, both UARTs, the
-system timer, watchdogs, pins and resets; every other unit and register it refuses with a message:
-160 MHz, ADC, PWM, I2C, SPI, DMA, RMT, CAN, USB, sleep modes, the timers of the timer groups, code in
-the RAM, writing flash, user mode, drive strengths of the outputs, a reset of the core alone. That
-`hal_half_write()` lets go of the wire within 2 us holds as long as no interrupt comes in between. The
-times are more approximate than those of other chips: Espressif publishes no table of instructions,
-and what it costs to fill the cache from the flash is left out, so the program is slower at its first
-pass on the real chip. The device starts by direct boot, which the manual describes, without a loader:
-no update over the air, no encrypted flash. The brown-out detector is not set up; below 2.7 V the model
-is off, the true chip may do anything between 3.0 V and there.
+**STM32F405.** Written from the manual and the datasheet and never compared with a chip. One finished image
+that asks registers, both memories, floating point and nested interrupts says the same here and on the two
+boards with this chip that QEMU plays; QEMU knows neither clocks nor pins. The model has the supply and its reset,
+NRST, BOOT0, the clock tree with its limits and wait states, pins with their interrupts, bit banding, CCM RAM,
+the six serial ports, all fourteen timers, both DMA controllers, the three converters with regular and injected
+groups, SPI as a controller and both CAN controllers with their filters. Everything else is refused with a message:
+I2C, USB, the DAC, the watchdogs, writing flash and the loader of the maker. SPI has two data lines and no CRC, and
+its frame arrives with the last edge of the clock. Of CAN it leaves out the time triggered mode with its time stamps
+and a lost arbitration (ALST); a node that sleeps is woken by the end of a frame, not by its first bit, and since
+nobody tells what was wrong with a frame, the code of the last error is the likeliest one. Where CAN2 begins to count
+its filters the manual does not say; the model says at its own first bank. Of the serial ports it leaves out LIN, IrDA, smart
+cards, the synchronous mode and mute mode; of the timers DMA bursts, clearing an output by ETR, TIMx_OR and the
+trigger TRC; of DMA the flow control by a peripheral; of the converters those that work together (MULTI) and with it
+their common data register. A transfer of DMA takes five cycles, which is an estimate, and does not slow the core down. A
+converter is exact: its errors, noise and the resistance of the source are left out. The manual does not say
+whether channel 4 of TIM8 starts converters while the outputs are off; the model says no, and hal_motor.h therefore
+takes TIM1 only. There are no drivers for I2C and the watchdogs. The frequency of a crystal is a number in the source, `hse 8MHz`: whether the
+crystal starts with its capacitors is not computed. The current of the chip is interpolated between typical
+values with all peripherals off. How strongly it pulls NRST low is an estimate.
 
-**HAL.** On the CH32V003 I2C is made in software and runs at 271 to 289 kHz where 400 are asked for, and at 80 to
-87 kHz for 100. The times of the bus are kept. Pulses for addressable lamps are timed by timer
+**ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a chip. The
+radio is not there for a program on the chip itself. The maker no longer recommends the module, ESP32-C3-MINI-1-N4, for
+new designs; its successor N4X has a later revision of the chip, and has not been looked at. The model has the core at 80 MHz or less, interrupts, both UARTs, the system timer,
+watchdogs, pins, the PWM, single conversions of ADC1, SPI2 as a controller that exchanges whole bytes,
+CAN, pulses for lamps from the RMT, erasing and programming the flash, the USB serial port and resets; every other unit and register it
+refuses with a message: 160 MHz, the I2C unit, the select lines, commands and wide modes of SPI, DMA,
+JTAG and downloads over USB, the greeting of the ROM there, sleep modes, the timers of the timer groups,
+user mode, drive strengths of the outputs, a reset of the core alone; of
+the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of the ADC its second
+converter, series of conversions, thresholds and attenuations other than 12 dB; of CAN the modes to
+listen only and to test itself, two filters, taking a request back, and where in a frame an error or a
+lost arbitration was; of the RMT everything but one sender. After an error the wait for a quiet bus is
+counted as if the others kept silent. Of the flash there are the commands that `hal_store.h` needs, over one
+data line; the controller for them is not in the manual, its registers are those of Espressif's ESP-IDF, and
+Espressif's emulator takes the same driver. What a loss of the supply leaves half erased or half programmed
+is made up, and that the flash loses its supply together with the pin EN is an assumption. That a program
+reads old values out of the cache behind what it has written is not noticed. The calibration of the ADC is not in the manual: places in the
+eFuses, analog registers and the curve are those of Espressif's ESP-IDF, and model and driver share them,
+so a misreading of that source would not show. A source too weak for the sampling time is not noticed.
+The chip cannot measure its supply, so `hal_supply_mv()` is missing and `hal_adc_read()` takes it for 3.3
+V. The USB port has been tried with `world/computer` alone, which is written after the standard but is
+ours too; what the chip says about itself is compared with a listing from a real one. The computer knows
+no hubs and no suspend, and leaves a device alone after three attempts, until it is plugged in again. A
+board that leads the wires straight to a socket does not pass `fab`: what a spark clamp leaves is still too much for
+the chip, and 5 V at a data line feed the board through it. `protection/tpd2s701` holds off both, as in the
+device beside the package, at 1.10 USD; whether the signal is still good behind it nobody has computed or measured. A
+program has to call `hal_usb_replug()` when no computer is there for some seconds. That `hal_half_write()` lets go of the wire within 2 us
+holds as long as no interrupt comes in between. The times are more approximate than those of other chips:
+Espressif publishes no table of instructions, and what a real chip of revision 0.4 said (`plan/truth`) is not all in the
+model yet: it needs 32 cycles for a division and 4 or 5 for a register of a unit. The ROM leaves the flash at 20 MHz with one data
+line, 14.6 us for every 32 bytes that the cache does not hold, as that chip took. The start-up code sets 80 MHz and two lines,
+2.1 us, reads a pattern to see whether that is right, and goes back if not. The chip has read like this without a fault, but
+has not run this start-up code yet. Four lines would take 1.25 us and are not used: not every flash is ready for them. The drivers run
+in RAM. `hal_store_write()` lost data on that chip because the controller of the flash forgets commands while it
+waits for an erasure; the model does so now, and the driver waits. The device starts by direct boot, which
+the manual describes, without a loader: no update over the air, no encrypted flash. The brown-out
+detector is not set up; below 2.7 V the model is off, the true chip may do anything between 3.0 V and
+there. That the housing leaves the antenna 15 mm of air on all sides, as Espressif recommends, is not checked.
+
+**Wireless network.** `radio/esp-at` is the module with the ESP32-C3 and the firmware ESP-AT that Espressif gives away: any
+controller with a serial port joins a network with it and has one TCP connection. The model answers as the published
+user guide says, whose example of a client passes line for line; it has been compared with nothing else, neither with
+the firmware itself, which is not in Nihilo, nor with a module. Not in the guide are all the times (start 0.6 s, up to
+5 s of search, 0.3 s for the address, 18 s without an answer, 10 s between signs of life), where its answers have empty
+lines, and in which order it tells of a lost network and a lost connection: estimates or from memory, and the driver relies
+on none of them. The model is a station: no access point of its own, one connection, no UDP, TLS, MQTT, HTTP or Bluetooth, no
+passthrough, no sleep, no flow control; each such command is a fault with its name. So what is sent goes out in the
+clear. The current is that of the datasheet, 350 mA for as long as a packet takes at 1 Mbit/s and 84 mA while it listens,
+and between two beacons it is taken to run at 21 mA. The network, `world/wlan`, has an access point with two names to
+choose from, no distance, no neighbours and no losses, and a server that takes one connection. That its bytes are
+printed is all it does: nothing leads from there to a real network. The module comes from the factory
+without the firmware. Nihilo says so where the parts are listed, but neither brings it nor writes it; the production test
+finds a module without it only if a scenario expects what the server hears. No device with it has been built, and none has been
+measured or approved for its radio.
+
+**HAL.** I2C is made in software. On the CH32V003 it runs at 271 to 289 kHz where 400 are asked for, and at
+80 to 87 kHz for 100; on the ESP32-C3 at some 345 kHz for 400. The times of the bus are kept. Pulses for addressable lamps are timed by timer
 and DMA. That interrupts of up to 52 us do not spoil a frame rests on the assumed cost of
 instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` returns
 `HAL_ELATE`. No lamp has been driven by a real chip.
 
+**STM32.** Pins, supplies and footprints of three chips are there, and two of them, the STM32G431
+and the STM32G474, run firmware: models of clocks, power scales, flash with wait states, pins,
+external interrupts, DMA, all timers but LPTIM1 and HRTIM1, all converters to digital, CORDIC, the
+converters to analog, serial ports, SPI1 to SPI3, I2C, FDCAN, the USB device with its clock recovery and both watchdogs, written from RM0440. A device with the
+STM32G031 does not simulate its firmware. Most drivers are tested against the models in another way
+still: compiled for the computer that tests them, their accesses to registers reach the model. That
+shows whether they do what `hal.h` promises, not how long they take. In `registry/mcu/stm32/test`
+the real instructions convert, put out pulses, keep time, talk and drive a bridge, and in
+`crates/nihilo-native/tests/drivers` they keep settings in flash over a loss of the supply. The cache
+for instructions is computed; that filling one of its lines takes four accesses to the flash, wait
+states included, is an estimate. The cache for data and the prefetch are not computed.
+
+The converters to digital err as table 62 of DS12589 allows after a calibration: noise always, offset and
+error at full scale as far as a scenario or the red team sets them, for neighbouring converters to opposite
+sides, since nobody publishes how well two of them agree. Left out are errors of linearity, the
+smaller errors of differential inputs and the drift with temperature and supply. `hal_supply_mv()` measures
+VREF+, against which `hal_adc_read()` converts too; on a board where that is not the supply, it is not the
+supply.
+
+The comparators look at their inputs instead of being called: a slope is met within 10 ns, a jump out of rest is
+seen up to 1 us late. Their offset, 9 mV at the most, is left out, their delay and hysteresis are the
+typical ones, and what an output does while its comparator is off, with its polarity turned round, is an assumption.
+
+A centre-aligned timer in `fast` tells its pulses as a train if all at the wire take them so. Trains
+of a pair with dead time then stand half a dead time earlier than the edges would; `exact` has the edges.
+The pins of the converters to analog, PA4 to PA6, always have edges.
+
+The converters to analog have an output resistance of 50 ohm through their buffer, an estimate. They refuse
+noise and triangles, sawtooth, sample and hold, calibration by software and double requests for DMA.
+
+What the models of the G4 lack they refuse with a message, among it: Stop and Standby, MCO, fast
+programming of the flash and its option bytes, two converters that work together, oversampling,
+retriggerable pulses, dithering, the index of an encoder, comparators as inputs of a timer or to clear OCxREF, bursts of a
+timer's DMA. Amplifiers, FMAC and clock calendar are missing
+altogether, and on the G474 HRTIM1, SPI4, FMC and QUADSPI too; firmware
+that touches them is told so. CORDIC counts step by step as the chip does, but with more digits, so
+the last bits of its results differ, by some 2^-20; and a core that reads one too early waits up to
+15 cycles in the chip, but not here. The STM32G474RB has 128 KiB of flash in two banks that lie
+apart; model and linker script know the first one, and its last 4 KiB are for settings, which leaves
+60 KiB for a program. The crystal is the parameter `hse`: whether there is one at PF0 and PF1, and
+with the right capacitors, nobody checks; a program that puts something out there while the crystal
+runs is told so. A source too weak for the sampling time of the converter goes unnoticed. A break
+takes effect after the time of its filter; what its path through the chip takes beside that is left
+out.
+
+Its serial ports, SPI and CAN send and hear whole characters, words and frames, never edges. So a
+serial port has a character when its stop bit is over, half a bit later than the chip; the flags for
+an idle line and for the timeout of the receiver come later by a character; the flags for noise and
+for a character under way are never set; and lines that rest at low are refused. MOSI is at rest at
+the last bit of the word before. On CAN, a frame that has been handed over cannot be called back or
+overtaken any more, and which kind of error the chip reports is a guess: that something was wrong
+is all the wire tells. I2C has its edges and is a controller only: being a target, addresses of 10
+bits, SMBus and its timeouts are refused. An address of its own may be set, as ST's library always does; the
+model refuses once another controller calls on the bus. Its filter for spikes always takes 70 ns. Of CAN, time
+stamps, the timeout counter, internal loop-back and the restricted mode are refused, and the delay of
+the transceiver is missing from what TDCV shows.
+
+These models have also run a program of others, once and by hand: ST's own library, HAL 1.2.7, with ST's
+start-up code on the STM32G431 at 160 MHz. It sent and got the right data over USART with FIFO, DMA and
+interrupts, one wire at 1 Mbit/s, LPUART with parity, SPI with 8 and 16 bits, I2C at 400 kHz, and CAN FD with
+a faster data phase, and both watchdogs bit. No test repeats this.
+
+USB sends and hears whole packets. The serial port over it has been tried with `world/computer` alone,
+which is written after the standard but is ours too. Once, by hand, a program of others ran on the
+STM32G431: TinyUSB (commit 2d09fd9b, its example `cdc_dual_ports` at 170 MHz) was found as a serial port,
+echoed text and was found again after the plug had been out. With the core at 16 MHz it lost a request,
+because `world/computer` asks the next one some 13 µs after the last; with 1 ms between them it did not.
+No test repeats this.
+Isochronous and double-buffered endpoints, link power management, charger detection and waking up the
+computer are refused. The manual contradicts itself on a request that comes to an endpoint which is not
+ready for it: the model takes it, for TinyUSB counts on that. The manual does not say how long the transceiver
+takes to start; the driver gives it 1 us. A step of the oscillator's trim is the typical one, 0.11 %.
+
+`hal_motor.h`, `hal_encoder.h`, `hal_timer.h` and `hal_store.h` are there for the G4, and all of
+`hal.h`, and with them `hal_spi.h`, `hal_half.h`, `hal_can.h` and `hal_usb.h`.
+CAN needs a crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE
+without one. Of the driver for motors this is measured on the model: pulses with one middle for 1.4
+to 100 kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind the middle of
+the period, duties that take effect all together at the next one, and all six outputs low 1 us after
+a trip without help of the core. Settings have been written while the supply failed at 197 moments,
+and the next start found the old block or the new one each time. Double words that such a failure
+leaves behind read as bits that are neither old nor new; the error that the ECC of a real flash
+raises then, for which the driver has a handler, is not modelled.
+
+**Bus servo STS3215.** Its motor is the one that others have measured (BAM), its stall torque that
+of the datasheet: 2.94 Nm at 12 V. The measured motor alone would give 6 Nm, more than anybody
+promises; the difference is taken for losses in the gearbox. At the rated load it then draws some
+20 % more than the datasheet says. In a test the unmodified LeRobot 0.7.1 numbers, calibrates and
+moves six of them through a pseudo terminal without a board: once
+straight to the servos and once through the firmware of `examples/arm-driver`, which watches them. Its shaft `out` turns
+what hangs on it, such as the arm `world/so101`, with a supply or without. Settings outlast a loss of supply when
+the lock was open while they were written, as the manual says. The capacitor behind its plug and the voltage at which it falls
+silent are estimates. Left out: backlash (up to 0.5
+degrees), the integral and the differential part of the position loop, a coarser angle, another
+direction, the torque limit while braking. How it closes its loop in the speed mode is not
+published and only keeps the speed. The price of the 12 V servo is that of one shop in the EU, turned into dollars.
+
+**Arm driver.** `examples/arm-driver` runs whole: its firmware on the ESP32-C3, USB, switch, current monitor, bus
+buffer, six servos and the bodies of an SO-101 on their shafts. In tests the unmodified LeRobot moves the
+arm through the board's USB port, and the way of every joint agrees with MuJoCo within 0.2 degrees: that says
+that the bodies are computed right, not that a real arm moves so, for both sides have the same servo model, without the backlash of up
+to 0.5 degrees. Its scenarios
+and tests hold for one and six blocked servos, a cut bus wire, two servos with one number, a supply that sags, is reversed or too high, a short
+circuit, a supply that breaks down under the load, a hot servo, the emergency stop, a pulled USB cable and a chip that was reset. Its test
+without a board adds servos for less volts, a switch that does not open, wheels and a contact that carries too much.
+The emergency stop has one channel, which goes through one transistor; there is no fuse. In every plug
+the data wire lies beside 12 V: where the two touch, in a worn cable or a burnt servo, the 3.3 V side of the board dies. Without USB a supply that gives up in a
+short circuit takes the board's memory along, which then closes the switch again each time. There are no factory
+files yet: with the tracks of today's layout 17 A would heat the copper by 84 K; they need areas. The
+plate that holds its housing to the arm fits the published drawing of the base; nobody has printed it. The hand that leads the arm
+while LeRobot calibrates it is a spring with limits that were chosen, not measured. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
+supply. Whether the program on the computer still lives it cannot tell: an arm whose program has crashed
+holds its last goal.
+
 ## Bodies and joints
 
+**The arm on its servos.** `world/so101` puts the bodies of an SO-101 on the shafts of six servos in a device. The joints
+feel each other a millisecond late. That a servo and its joint count in the same direction is how LeRobot
+calibrates an arm; no document of the arm says it. The arm touches nothing: not itself, not the table.
+
 There is an engine for links and joints, and robot descriptions in MJCF and URDF can be read and written,
-but no command, no source and no scenario uses them yet.
+and the motors of a machine move them, see "Machines".
 
 - Reduced joints have been fitted to servos computed in tests, not yet to a board with its firmware. They know no
   dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
@@ -228,6 +483,13 @@ but no command, no source and no scenario uses them yet.
 - The bodies of a machine take a gear that gives way as damped by a twentieth of the critical value, which is an estimate. What is lost
   in a gear is taken as dry friction, so one with less than half its power left locks itself. Links of a machine pass
   through each other.
+- `nihilo step` moves a device or a machine on for a program outside, and `python/nihilo_gym` makes environments of
+  Gymnasium of it. It plays bytes, stimuli, voltages and the joints of a machine, and has no camera; wires
+  of cables cannot be cut there. Each environment is a process of its own, and none runs on a graphics card.
+- `nihilo compare` lays what a real device wrote to its terminal beside what the simulated one writes and names what differs by more than
+  `tolerances.txt` allows. It has been tried on simulated chips whose tables were bent on purpose, and it reads a file:
+  nothing fetches the record from a device yet. The core of the CH32V003 wakes up between two edges of the clock of its
+  units, so a number of cycles that its program measures is one more or less from time to time, which a real chip does not do.
 - `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
   machines. It believes the masses of the description, does not see limits of the torque, and its
   uncertainty is that of the scatter: what the model leaves out comes on top.
@@ -254,23 +516,6 @@ but no command, no source and no scenario uses them yet.
   0.1 ms.
 - The numbers of the SO-101 are those of its published description. Nobody here has weighed one.
 
-**Bus servo STS3215.** Its motor is the one that others have measured (BAM), its stall torque that
-of the datasheet: 2.94 Nm at 12 V. The measured motor alone would give 6 Nm, more than anybody
-promises; the difference is taken for losses in the gearbox. At the rated load it then draws some
-20 % more than the datasheet says. In a test the unmodified LeRobot 0.7.1 numbers, calibrates and
-moves six of them through a pseudo terminal, without a board so far: once
-straight to the servos and once through the firmware of `examples/arm-driver`, which watches them. Left out: backlash (up to 0.5
-degrees), the integral and the differential part of the position loop, a coarser angle, another
-direction, the torque limit while braking. How it closes its loop in the speed mode is not
-published and only keeps the speed. What is written into its registers is gone when the supply is,
-also what the real one keeps. As a part it belongs to the harness so far: it is in no parts list.
-
-**Arm driver.** Of `examples/arm-driver` there is the part of the firmware that needs no chip: it passes on
-what a computer and the servos say to each other and stops the arm in steps when a servo is blocked, hot,
-silent or reports a fault, when the supply sags, when USB is pulled in motion and when the emergency stop
-opens. It runs on the host against simulated servos. The board itself is still missing. Whether the
-program on the computer still lives it cannot tell: an arm whose program has crashed holds its last goal.
-
 ## Attacks and production test
 
 `redteam` does to a device what its connectors, supplies, buses, tolerances and stimuli allow.
@@ -290,6 +535,10 @@ What it does not do:
   what rings then has to be taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice. With 5.5 V
   and capacitors at the unlucky ends of their tolerance its regulator may still see 6.7 V for a
   moment, 0.2 V more than it stands. What pulses its damping resistor stands is not verified.
+- The minus of a cell that is not ground meets ground and is exchanged with the plus, but no wire with
+  a voltage touches it.
+- What a datasheet says of the output of a regulator is taken to hold for every input and load. So the
+  weakest and the strongest piece are nearer to the nominal one, by what line and load take from it here.
 - Where no package says how much pieces differ, it takes 20 % for capacitors, 4.75 V to 5.5 V for
   USB and 5 % for other supplies.
 
@@ -368,6 +617,12 @@ that out: see on the first boards by how much.
   ISO 281, without heat, dirt or the weight of the discs. Neither has been held against a measured gear.
 - The drive `gear/cycloid-mj5208` is a drawing that fits together. Nobody has built it. How deep the threads in the
   rotor of its motor are, and the holes for threaded inserts, are assumed.
+- `assembly Drive` in it and `assembly Arm` in `link/arm-mj5208` go together step by step in the model. The masses of bearing 61800,
+  magnet, inserts and of the screws in the servos are estimates, and so is the depth of the threads in motor and servo.
+- Nobody has built the links `link/arm-mj5208`. That nothing touches is computed at eight poses with all screws and
+  estimated plugs, without cables; how far the bearings of a drive and of a servo give way under a load beside their axis is not
+  computed. A drive weighs about 1.7 kg, so three of them make an arm with small servos for the wrist: stretched out
+  it asks 2.8 Nm of the shoulder, and 4.6 Nm with 0.5 kg at the flange. Six drives in a row could not lift themselves.
 - The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
   the walls, sizes and corners that two makers publish. Not looked at: how thin and long the tool has to be, how the
   block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in
@@ -381,7 +636,11 @@ that out: see on the first boards by how much.
 - Sheet metal: the size of the flat sheet is that of the usual tables for where the neutral layer lies, and the maker corrects it.
   Whether the tool of the press gets between two flanges, how large a sheet the press takes, and that a bend springs back
   or hardens the metal is not looked at. Flanges begin at straight edges of a flat box; there are no hems, louvres or welds.
-- What is bought and sits in a solid is not in its mass. Fits are yours: a hole is as wide as you write it.
+- What is bought and sits in a solid is not in its mass, but in that of an `assembly` it is, as if it were equally heavy throughout.
+  Fits are yours: a hole is as wide as you write it, and `pressed` is taken at its word.
+- An `assembly` is looked at along lines about half a millimetre apart, one straight movement for each step. Not looked at: hands,
+  cables, gravity, the washers you may want, how tight a screw is turned, and whether an unfinished one can be held or turned over. A key is
+  as long as ISO 2936 says and needs room above the screw only, not to swing. It is one pose: what moves later is not moved.
 - One radius or bevel for all edges of a feature. No threads, no bends of sheet metal.
 - Mass and inertia count the solid as full. Printed parts are mostly hollow inside.
 
@@ -402,6 +661,8 @@ that out: see on the first boards by how much.
   warning says where that is so.
 - Damage that nothing else in the files contradicts goes unnoticed: a wrong digit in the
   place of a screw hole, for example.
+- Modules of the registry that consist of parts alone are recognised. Of one with another module
+  in it, such as `CanFdEnd`, the inner one comes back with the parts around it.
 - Firmware comes back as an image, which runs as it is. There is no way back to its source.
 - It was tried with boards of this compiler and with the eleven sample boards of KiCad that
   have two layers and parts on them: every net came back. Of fifty other collections of files
@@ -411,8 +672,34 @@ that out: see on the first boards by how much.
 ## Brushless joints
 
 `firmware/foc` is a library for firmware that nobody has run on a chip or with a motor. It closes its loops
-in tests around a motor that is calculated, with an average bridge. What that leaves out stands at the
-end of the document about the joint in the repository of Nihilo.
+in tests around a motor that is calculated, with an average bridge and in some with one that switches. Cogging,
+losses in the iron and the way from the winding to the housing are estimates in the motor's package. Left out are
+saturation, field weakening and compensation of cogging in the control, and motors whose inductance differs along
+and across the magnets. An encoder that keeps saying the same valid angle looks like a blocked rotor.
+
+Of the gear, damping and moments of inertia are estimates; its stiffness is the same at every load, and nothing wears.
+
+The example of such a joint in the repository of Nihilo does not compile yet. The registry lacks its
+buck converter and its shunts of 2 mohm, and the STM32G431 lacks the functions `bridge`, `spi` and `can`. With a
+stand-in for the converter and with the work that is under way for the rest, the firmware runs on the simulated chip,
+holds torque at stall with 5, 10 and 20 A, does in seven attacks what its scenarios say and still knows its
+calibration after a loss of the supply; earlier it has also calibrated itself there. That is a trial and no test
+repeats it. A short in the cable that several joints share
+is not covered: the capacitors of each feed it, and what the input switch does to such a current is not known. The
+source asks for a round board, which the compiler cannot lay out yet. The line of the emergency stop is a single
+one: it takes the gates away without firmware, but nothing watches whether the chip behind it still works.
+
+`firmware/motion` plans in joints, not in space: a tool that has to follow a straight line needs points on
+that line first, and between points a joint comes to rest. It knows limits of speed, acceleration and jerk, no
+limits of place and no torque. A goal that comes while a joint moves is reached by a way that in one case of fifty is
+noticeably slower than the fastest, by 28 % at most in the tests. Nobody has timed it on a chip.
+
+`firmware/joint-group` has commanded six joints in tests on the host only, each with the calculated motor above, whose load
+is an inertia: no weight, no link that shakes another, a bus that loses frames or not but never delays them. After
+a fault each joint brakes for itself, so an arm leaves its way a little.
+
+The hub of the arm with six joints, `examples/arm6/hub`, is firmware without a board and without a program for its chip.
+It has moved three such joints and three simulated servos in tests on the host, without the weight of the arm.
 
 ## The page for people
 
@@ -422,7 +709,7 @@ end of the document about the joint in the repository of Nihilo.
 - It has been opened in Chromium only, in windows as small as a phone's too. No one has tried
   Firefox, Safari or a real phone.
 - The light of a lamp is estimated from its voltage at that moment. The current out of the supply
-  is told as an average and a peak, not over time.
+  is told as an average and a peak with its time, not over time.
 
 ## Numbers nobody has published
 
@@ -432,7 +719,9 @@ the package.
 | part | assumed |
 |---|---|
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
-| ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
+| ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
+| ESP32-C3 with ESP-AT | all its times, see "Wireless network"; the rate of 1 Mbit/s at which it sends; how long it listens around a beacon |
+| STM32G4 | time from the end of a reset to the first instruction, time for VOSF beside the boost and for a change of the system clock, factors that the ADC's calibration finds and its error without them, output resistance of the DAC, time to fill a line of the cache; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
 | SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |
@@ -441,14 +730,27 @@ the package.
 | BME280 | the trimming of the humidity is made up, that of the rest is an example of Bosch's; what it draws is the largest value of its datasheet for the whole of a measurement; the voltage at which it stops is an estimate. Left out: SPI, noise, and the second in which humidity follows |
 | BMP581 | the voltages at which it starts and stops are estimates; what it draws while it measures is its published peak; `STATUS` never shows the ready core. Left out: SPI, I3C, noise, the FIFO and the memory for users, and who turns one of those two on is told |
 | VEML7700 | the light is that of the white LED with which its maker calibrates; the white channel shows the same as the other one; a change of the configuration starts the measurement anew, and reading the flags clears them: neither is published. The formula of the application note is taken for every gain |
-| LTR-303ALS-01 | the light is that of the cold white LED of its datasheet, with a fixed share of infrared; what is written in the first 100 ms is ignored; the interrupt follows the last measurement. The driver's formula is that of an appendix which the published datasheet names and does not contain |
+| LTR-303ALS-01, LTR-329ALS-01 | the light is that of the cold white LED of its datasheet, with a fixed share of infrared; what is written in the first 100 ms is ignored; the interrupt follows the last measurement. The driver's formula is that of an appendix which the published datasheet names and does not contain |
 | BH1750FVI | the voltage at which it stops, that a new command ends a measurement that runs, and that the coarse mode counts in steps of four are estimates. Left out: noise, the dark counts, the colour of the light, and a second reset by DVI while VCC stays |
+| DS18B20 | the alarm limits of a new one, byte 6 of its scratchpad, and that a conversion may be done after three quarters of its longest time are estimates. Left out: life from the data wire, noise, and that settings outlive the supply |
+| TSC2046 | from pins moved one by one it acquires for 3 clocks, as the real one does. If whole words come from a controller, all bits of a word come at once, and the first conversion after a change of channel sees the foils as they were before; the second is right. It looks for a finger every 0.5 ms. Left out: control bytes that do not begin where a byte begins, its noise, the 20 uA before the first control byte |
+| `world/touch-panel` | two foils of 300 and 600 ohm, estimates, that are even all over; one finger; no capacitance and no bounce |
+| PAM8302A | its outputs are the mean of their pulses, each 16 us. The current at which it protects itself, 3 A, the 10 ms until it tries again, and 6 % for switching are estimates. Left out: the pulses with their disturbance, noise, distortion below the limit of the supply, less gain at 20 kHz, the time to wake, and that heat turns it off |
+| LM386 | its resistors are those of the sheet's equivalent circuit; the 1.3 V of its input transistors are an estimate, and with them the output rests 0.65 V above half the supply. Left out: more than 5 kHz of bandwidth, noise, distortion below the limits, the current of its inputs |
+| `world/speaker` | a resistor: no inductance, no resonance. It hears tones up to 5 kHz, and of a mixture only how often it goes through zero |
+| MLX90614 | it forgets its EEPROM without a supply, which the real one does not. What it answers before its first result, and that a cell of its EEPROM that was not erased keeps its value, are estimates. Left out: noise, the outputs of pulses and of a switch, other filters, the field of view, a case that is not equally warm everywhere, and the error that talking to it without a pause brings |
+| MAX31855K | the voltage at T-, what tells a short from an open wire, and zeros before the first result and after its 32 bits are estimates. Left out: noise, and that no thermocouple is a straight line, which neither chip nor model corrects |
+| MAX31865 | the resistance of its switches is an estimate; it takes its inputs once at the beginning of a conversion and needs the longest time for it; writing the configuration ends a conversion that runs. Left out: noise, how its filter answers to hum, and that it cuts off inputs beyond the supply, though it tells of them |
+| ATGM336H | which sentences it sends without being asked, that they begin 50 ms after the full second, 0.1 s for 1PPS, what it draws switched off, and 10 ohm to the supply of the antenna are estimates; its calendar begins on 24 December 2026. Left out: the commands of its maker, which is told; other rates, the warm start from `VBAT`, single satellites, and the errors of a real position |
 | SHT30-DIS | left out: clock stretching, which is told; the alert with its limits, so ALERT stays low; noise, and how slowly it follows the air |
 | SHTC3 | left out: clock stretching, which is told; noise, the larger errors at the ends of the ranges, and how slowly it follows the air |
 | SGP40 | its raw signal is 30000 at 0.5 ppm of ethanol, follows the air with 5 s and comes near the end of the range below 0.3 ppm: estimates, like the error of its first value. The humidity that firmware sends changes nothing. Left out: noise and the drift of the first hour |
 | SCD40 | how long a peak of its current lasts is an estimate that gives the published mean; temperature and humidity follow at once. Left out: noise, what pressure, altitude and recalibration change, the self-calibration, and that settings outlive the supply |
 | CAN transceivers | where the datasheet has only limits, a delay or a current is their middle. Left out: the current of dominant bits of frames, waking up by the bus, slower edges by a resistor at RS |
-| RS-485 transceivers | the voltages from which on they work are estimates. Left out: the current of the driver while characters pass |
+| RS-485 transceivers | the voltages from which on they work are estimates. Left out: the current of the driver while characters pass. The wires of the THVD2450 bear 70 V; driving into such a voltage, the real one limits its current to 250 mA and switches off when hot, the simulated one does neither |
+| Circuits below `registry/block` | what a block bears was simulated and attacked, and its board drawn, but none has been built. `can-fd` and `rs485` have no clamp at their wires, since the chips bear 58 V and 70 V: of surges after IEC 61000-4-5, which neither datasheet names for bare wires, nothing is known. Of `higher-of-two` the load has to bear what the higher supply gives, up to 42 V |
+| TJA1021 | its delays are estimates of 4 us, where the document has 6 us at most, and the wire goes low without the slope that the part makes. Left out: thermal protection, the limit of the current at LIN, a wake-up from the wire that began before the part slept |
+| CH334F | its supplies, its reset, the power of its ports and what it takes, which a scenario sets with `computer` and `devices`. Left out: all data, so a computer in `harness` does not see what is behind it; the LEDs; the memory with its names; charging by a high RESET; a current of devices slower than 480 Mbit/s. Which level of V5 lies between its two ranges is told in `sim`, not in `check` |
 | 74LVC, 74AHCT, 74HC, TXS, TXB | one output resistance for each family; an input between its levels keeps what it was. Left out: the current of each change, and that the TXS0108E changes its pull-ups |
 | CD4051B, CD4052B, CD74HC4067, 74LVC1G3157 | the resistance goes with the supply and not with the signal. Left out: the charge that a switch injects |
 | ADS1115, MCP3008 | no noise, no error of scale or offset. Left out: the SMBus alert response and the high-speed mode of the ADS1115 |
@@ -463,6 +765,8 @@ the package.
 | W25Q flash, M24C, AT24C and FM24 memories | the output resistance of the W25Q. Left out: two and four wires, what the protection bits protect, wear. The W25Q holds at most 128 KB that are not empty, and says so |
 | NE555 | its comparators see a pulse at TRIG only if it lasts 2 us. Left out: the current of each change at the output |
 | DS3231 | its oscillator runs at once, and its temperature follows at once. Left out: what the aging register changes, and the spread of the crystal |
+| PCF8563 | whether a crystal is there: it runs without one, 0.3 s after power, an estimate. Below 1.8 V, where its bus is not sure, it answers and says so; what its bus takes is not in its current. Left out, and the model says so: the test mode with a clock at CLKOUT |
+| RV-3028-C7 | its factory calibration reads as 0, and its crystal is right with that; its start takes 0.2 s, also in the cold, where the manual gives up to 3 s; the correction of the crystal is spread evenly instead of in steps over 64 s. It looks at its two supplies every millisecond, so it changes over up to 1 ms late, and the time it needs to come back, 0.18 ms, is in that. A level between supply and 0.3 V above it is not checked at EVI and INT, only the 5.8 V that no supply allows. Left out: the unused VBACKUP through 10 kohm to ground, which the check of supplies refuses, so that a charger switched on by mistake then feeds ground with 1 mA and more; writing the EEPROM too often; the 64 Hz of a timer whose value is set to 0 while it runs is there, its CLKOUT edge synchronisation is not |
 | AM26LV32E | what crosses no level of 1.6 V is seen up to 5 us late; the bias of an open pair is an estimate |
 | AW9523B | the outputs have the larger one of their two resistances. Left out: the other three addresses, and how pins and currents spread |
 | TM1637 | a digit takes 0.5 ms and an eighth of that each line of keys: estimates, its datasheet gives no times. A segment sinks its typical 30 mA from 0.3 V on. Of several keys the first counts |
@@ -471,28 +775,39 @@ the package.
 | AP2112K | the 60 ohm that discharge its output need 2.5 V at the input, and take up to 10 ms to notice that it has gone |
 | WS2812B | pulses between the limits of the datasheet are decided at 480 ns |
 | TS-1187A | the contact bounces for up to 10 ms, as in a comparable switch of another maker |
-| TS-1088, MSK12C02 | as the TS-1187A; the slide switch joins nothing for 5 ms while it moves, an estimate |
+| TS-1088, MSK12C02, SK12D07 | as the TS-1187A; the MSK12C02 joins nothing for 5 ms while it moves, the SK12D07 all three contacts, both estimates of the time. More than 20 mA between the outer contacts then are a fault |
+| TTP223-BA6 | 0.5 s from the supply to the first measurement, and that a finger that is there in that moment is no touch, are estimates. Left out: how electrode, capacitor and cover share the sensitivity |
 | EC11E18 | turns at 36 detents in a second, whoever turns it; which level signal B has in a detent is left to chance, as its maker leaves it open |
-| HF2150, SRD-05 | the slowest and least willing relay that the datasheet allows, at room temperature: a warm coil needs more voltage. The inductance of the coil is an estimate, for the SRD-05 the limits for direct current as well. Left out: bouncing and welding contacts, and that the armature changes the inductance |
+| HF2150, HF49FD, SRD-05 | the slowest and least willing relay that the datasheet allows, at room temperature: a warm coil needs more voltage. The inductance of the coil is an estimate, for the SRD-05 the limits for direct current as well. Left out: bouncing and welding contacts, and that the armature changes the inductance |
 | SN74LV1T34 | its delay at 5 V holds at every supply |
-| AS5047P, MT6701, MT6816 | which way the error of an angle goes over a turn; the magnitude that the AS5047P keeps (4700) and its thermal resistance. Left out: burning settings, I2C of the MT6701 and what only it can set, U V W of both MagnTek chips, noise on A and B, the lag of the compensated angle while the speed changes, the temperature |
+| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; register 80 as it leaves the factory |
+| AS5047P, MT6701, MT6816 | which way the error of an angle goes over a turn; the magnitude that the AS5047P keeps (4700). Left out: burning settings, I2C of the MT6701 and what only it can set, U V W of the MT6816 and on the lines of the MT6701 (the MT6701QT has its own, for one pair of poles), noise on A and B, the lag of the compensated angle while the speed changes, the temperature |
 | AS5600, MT6835 | what a magnet beside the axis costs the AS5600, how far it lags behind a shaft that turns, its gain between the weakest and the strongest field and the resistance of its output; the voltage at which the MT6835 warns of its supply. Left out and reported when a program asks for it: burning settings into either, the watchdog and the magnitude of the AS5600, the calibrations of the MT6835, the speed at its OUT and other places of its pulse at Z. Left out: the fast filter and the hysteresis of the AS5600, the bandwidth of the MT6835, the temperature |
 | KTH7812 | what a magnet beside the axis costs it, the strength of its outputs and of its pull-ups; its hysteresis at A and B is not published and is 0. Left out and reported when a program asks for it: the correction for a magnet beside the chip, other shapes of the pulse at Z, a limit for the frequency at A and B. Left out: its filter of 0.51 ms, which delays no steady turning, and the temperature |
 | BMI088, ICM-42688-P, LSM6DS3TR-C | the shape of their noise (white, as wide as the filter), the time that the LSM6DS3TR-C takes to start (15 ms) and to reset (50 µs), how long the interrupt of the BMI088's accelerometer lasts (100 µs), the lands of the LGA-14 (as large as the pads). Left out and reported when a program uses it: FIFOs, self-tests, motion functions, offsets that the user sets, an external clock, the BMI088 on I2C. Left out: the lag of the filters, the tolerance of the data rate, how offset and gain follow the temperature |
+| ICM-45686 | the shape of its noise (white, up to the filter's bandwidth), the size of its pull-ups, the time of a reset (that of the start), what the data are worth before the first sample (0, as the register table says), its current at other rates than 1600 Hz and 50 Hz, the lands (as large as the pads). Left out and reported when a program uses it: the FIFO, the motion processor and its memory, an external clock, SPI with three wires, offsets that the user sets. Left out: the second interface, I3C, self-tests, the anti-aliasing filter, the averaging of the low-power modes, the lag of the filters, the tolerance of the data rate, how offset and gain follow the temperature |
 | QMI8658A, LIS2DW12 | the shape of their noise (white, as wide as the filter), how long INT2 of the QMI8658A tells of new data (half a period), the strength of its outputs, the time that the LIS2DW12 takes to start (20 ms) and to reset (5 µs) and the length of its pulse (75 µs), the size of its pull-ups, the lands (as large as the pads). The datasheet of the QMI8658A contradicts itself about the byte order, the word that resets it and its revision; the model says what it follows. Left out and reported when a program uses it: FIFOs, self-tests, motion functions, offsets that the user sets, the commands of CTRL9, locked data, a conversion started at INT2 and the high-pass filter of the LIS2DW12. Left out: the samples to be thrown away after a change of the rate, the lag of the filters, the tolerance of the data rate, how offset and gain follow the temperature |
 | MPU-6050 | the time it takes to start (30 ms) and to reset (1 ms), which its documents do not tell; the shape of its noise (white, as wide as the filter); what the registers of an axis on standby show (their last value); the strength of INT (from its level at 0.3 mA). Left out and reported when a program uses it: the FIFO, the self-tests, the detection of motion, the motion processor, the sensors behind AUX_DA and AUX_CL, FSYNC and a clock from outside. Left out: the lag of the filters, the tolerance of the clock, how offset and gain follow the temperature. The lands are 0.05 mm narrower than the maker's, so that 0.2 mm stay between two |
+| BMI270 | whether the 8 kB of configuration are the ones of Bosch: the model checks that all of them come, in time and once; the package names where they are and does not have them. The FIFO, the features (motion, steps, gestures), the second interface, the self-tests, the user's offsets, its memory and SPI with three wires are missing, and each is told when it is asked for; the influence of z on the rate about x is 0. Estimates: the bands of the filters other than the normal one, the noise in low power, the current of the slow accelerometer between two numbers of the datasheet, three pull-ups |
+| ICM-20948 | the time a reset takes (11 ms, as long as a typical start), the size of the pull-ups at AUX_DA and AUX_CL, the current of the sensors when they are always on (tables 17 and 19 drawn on to their ends), noise of the magnetometer, of which the datasheet tells nothing. Left out and reported when a program turns it on: FIFO, self-tests, motion processor, wake on motion, FSYNC, offsets, swapped bytes and delays of the I2C master, sensors behind it; left out in silence: the time the master takes for its transfers, the lag of the filters, the tolerance of the clock (9 %) |
+| BNO055 | how it fuses: Bosch does not tell, so it is a complementary filter from the literature that lets gravity and the field correct within a second; which way the axes of the world point (x east, y north, z up) and the sign of roll; 100 new values a second in the modes without fusion; how the 12.3 mA divide between VDD and VDDIO; the time from one mode to another without CONFIGMODE between. Its calibration is a stimulus, since the movements that it wants are not simulated. Left out and reported: UART and HID, boot loader, interrupts, low power mode, self-test on request, power modes of the single sensors; left out in silence: the radii that a calibration finds, soft iron, the stretched clock, the crystal, the lag of the filters |
 | LSM6DSV16X | the time it takes to start (15 ms) and to reset (50 µs), the shape of its noise (white, as wide as the filter), the current of the low-power modes between and beyond the two rates of its table, the size of its pull-ups, the lands (as large as the pads). Left out and reported when a program turns it on: the fusion of both sensors, the FIFO, the self-tests, the embedded functions, the second channel, the chains for cameras, the sensor hub, Qvar, rates led by INT2, the other rates of high accuracy, the high-pass filter, user offsets, the time stamp. Left out: the lag of the filters, the tolerance of the data rate, how offset and gain follow the temperature |
-| DRV8837, DRV8870, DRV8871, A4950, L9110S, DRV8833, TB6612FNG, DRV8876, BTN8982TA | the current at which the DRV8837 and the DRV8833 turn off a short (the middle of what the datasheet allows), the same and its deglitch for the A4950, dead time of the DRV8837, delays of the A4950, L9110S and TB6612FNG, the diodes where no drop is given, the resistance behind VCP and VINT of the DRV8833, how the DRV8871 and the BTN8982TA measure the resistors at ILIM and SR, the clamp of IPROPI, the filter of the BTN8982TA's current limit, and the voltages at which it turns on and off. IS of the BTN8982TA is the mean of eight looks, 10 µs apart. A current is looked at every 20 µs at the latest, and sooner when it comes near the limit. Left out: the turn-off when the chip is too hot (S003 tells of the temperature), the slopes of the outputs, the error of the DRV8876's current mirror, how the limit of the BTN8982TA moves with the slope of the current, the A4950's stop at zero current while the current runs down |
+| DRV8837, DRV8870, DRV8871, A4950, L9110S, DRV8833, TB6612FNG, DRV8876, BTN8982TA | the current at which the DRV8837 turns off a short (the middle of what the datasheet allows), the same and its deglitch for the A4950, dead time of the DRV8837, delays of the A4950, L9110S and TB6612FNG, the diodes where no drop is given, the resistance behind VCP and VINT of the DRV8833, how the DRV8871 and the BTN8982TA measure the resistors at ILIM and SR, the clamp of IPROPI, the filter of the BTN8982TA's current limit, and the voltages at which it turns on and off. IS of the BTN8982TA is the mean of eight looks, 10 µs apart. A current is looked at every 20 µs at the latest, and sooner when it comes near the limit. Left out: the turn-off when the chip is too hot (S003 tells of the temperature), the slopes of the outputs, the error of the DRV8876's current mirror, how the limit of the BTN8982TA moves with the slope of the current, the A4950's stop at zero current while the current runs down |
 | A4988, DRV8825 | the turn-off when the chip is too hot, the slopes of the outputs, the charge pump, the error of the current steps, the supply of the outputs as a condition (A4988). How fast the protection against shorts of the A4988 is, the dead time of the DRV8825, its body diodes and the voltage at which it stops again are estimates. While a current is to be zero both transistors to ground are closed, or both are open once it has run down fast; the datasheets do not say. The capacitors at VREG and V3P3OUT are not asked for yet, since the catalog has none of 220 nF and 470 nF |
-| TMC2208, TMC2209 | a clock at CLK, writing to the OTP memory, CoolStep (told when it is switched on), the tuning of PWM_GRAD while the motor runs, warnings of heat and of an open load, the filter for uneven steps. StallGuard does not measure the motor: its number follows the stimulus `load`. How fast the voltage chopper settles, the body diodes and the voltage at which the chip stops again are estimates; the land is IPC-7351 for the leads, since the datasheet draws none. The capacitor of 22 nF between CPO and CPI is not in the catalog |
+| TMC2208, TMC2209 | a clock at CLK, writing to the OTP memory, CoolStep (told when it is switched on), the tuning of PWM_GRAD while the motor runs, warnings of heat and of an open load, the filter for uneven steps. StallGuard does not measure the motor: its number follows the stimulus `load`. How fast the voltage chopper settles, the body diodes and the voltage at which the chip stops again are estimates; the land is IPC-7351 for the leads, since the datasheet draws none. |
+| TMC2240 | a clock at CLK, the warmth of the chip itself (ADC_TEMP shows the ambient temperature, and nothing overheats), CoolStep, the chopper with a constant time off and full steps at high speed (each told when it is switched on), the passive fast decay, the tuning of PWM_GRAD while the motor runs, a measurement in the slow decay, an open load, SG4_IND, the rate of the edges, `chopper on` at DIAG1, a charge pump that fails. StallGuard follows the stimulus `load`: where its line begins is an estimate. So are the settling of the voltage chopper, the body diodes and the land, whose drawing the datasheet only names. That datasheet is marked preliminary; the maker's newer one could not be read |
+| TMC5160A | a clock at CLK, the warmth of the chip and its thresholds, DcStep, the chopper with a constant time off and full steps at high speed (each told when it is asked for), CoolStep, the passive fast decay, the tuning of PWM_GRAD, an open load, the memory that is written once, steps and direction at the DIAG pins for a second driver, `chopper on` at DIAG1, SWN as the second line of the wire. The ramp is computed in pieces of constant acceleration instead of the chip's ticks; what it does when it cannot stop in time is this model's reading of the datasheet. StallGuard follows the stimulus `load`: where its line begins is an estimate, as are the start of the chip, the currents from the pump to the bootstrap capacitors, the settling of the voltage chopper and the land, which the datasheet does not draw |
+| L298P | the slopes of the currents, the turn-off when it is too hot, what the slug is tied to (no page says it), and a thermal resistance on a plain board: the document has only the one on aluminium. Estimates: how far beyond the supplies an output may go (2 V), the capacitance there, the size of the pull-downs, which are taken from the current into an input |
+| TCRT5000L | how fast it is: the document says nothing, and the model looks at the emitter every 20 µs; daylight; the voltage that the transistor keeps when it has more light than it needs, which is lower here (some 30 mV at a tenth of its current) than in figure 7 (140 mV); the seventh by which its current grows from 1 to 30 V. What a surface sends back is a share of the maker's mirror: paper and floors are not in the document |
 | DRV5055A3, DRV5032FA | noise, the roll-off at 20 kHz, the drift of the voltage at rest with temperature and age; the DRV5032 draws its average current all the time. The field is a stimulus of each chip: no magnet is computed |
 | LIS2MDL, MMC5603NJ, TMAG5273A1 | the shape of their noise (white), what they pull a line down with, the current of a single measurement, the lands of the LGA-12 (as large as the pads). Left out and reported when a program uses it: self-tests, SPI and swapped bytes of the LIS2MDL, I3C, single axes and a set once in many measurements of the MMC5603NJ, thresholds, sleeping, CRC, short reads, another address and corrections of the TMAG5273A1. Left out: the tolerance of the gain and of the data rate, the drift with temperature. The field is a stimulus of each chip: no magnet is computed |
+| HX711 | the strength of DOUT, the noise at other gains than 128. Left out: the regulator at BASE, a crystal or clock at XI, the drift, the error of the gain |
 | NAU7802, CS1237 | how long a calibration of the NAU7802 takes (six results) and how large the offset is that it takes away, the losses of its regulator and of the CS1237's REFOUT, the noise of the CS1237 at other gains and rates than 128 and 10 a second, the count of its temperature sensor, the edge at which it takes a bit (SCLK falls), the land of the SO cases (IPC-7351). Left out and reported when a program uses it: a crystal, results that begin by themselves on the bus, the strong pull-ups, the current that finds a broken sensor and the extended common mode of the NAU7802. Left out: the lag of the filters, the drift with temperature |
 | IR2104, FD6288Q, EG2134, DRV8300D, UCC27211A, UCC27524 | the resistance of the outputs (that which gives the rise and fall times of the datasheets with their test load), the voltage below which the EG2134 stops and its thermal resistance, how the DRV8300 measures the resistor at DT. The table of the EG2134's datasheet contradicts its drawing about which output belongs to which phase: the drawing is followed. A pulse shorter than the delay that it has to pass is swallowed, also where the datasheet promises less. Left out: the peak currents as limits, the spread of the delays, that an output without any supply is held low only weakly, the current that each pulse costs inside the chip |
 | MOSFETs in `transistor/mosfet` | the curve just above the threshold: a level-1 model fitted to on-resistance carries up to six times the real current there. Lasting current of parts rated for a cooled case alone (HYG025N06, TPN19008QM), pulses of the 2N7002, share of solder paste on large pads and the land of HSOF-8 and TSON-8 are estimates of ours. Resistance and threshold do not follow the temperature |
+| B5819W, SMBJ14A, SMBJ24CA, 470 uF 25 V | the leakage of the Schottky diode when it is warm, 1 mA at 100 C, does not grow with the temperature; breakdown of the clamps is the highest of the datasheet, for a line that they protect the worst case, for their own heat the best |
 | DRV8323 | its gate monitors see a gate on above 2 V and off below 1 V; after a fault it switches off with 50 mA; output resistances of charge pump (100 ohm) and amplifiers (10 ohm); current of its logic supply beyond 30 mA. Left out: its own temperature, offset and settling of the amplifiers, a missing flying capacitor, the energy that the charge pump takes from VM |
 | DRV8353 | as DRV8323, and: DVDD beyond 10 mA; its gates go off gently as 8.3.6.6 says. Of its two statements about register 5 after a reset (figure and table differ) the table counts. Left out besides: the 100 ns to 200 ns more dead time while current holds the phase up |
 | DRV8301, DRV8302 | the resistances of the regulators, of the bootstrap diodes and of the charge pump; the pump gives at most twice PVDD1 less 1.5 V; 10 V through 1 Mohm keep a bootstrap capacitor charged while its high side stays on; the level at which one gate waits for the other (1 V); from 2.6 V on OC_ADJ of the DRV8302 counts as "no protection"; -5 V to 65 V for SH_x, for which there is no rating. Left out: the buck converter, and a device that switches it on is told so; the temperature of the chip with its warning and its stop; the offset of the amplifiers and so what their calibration is for; the device ID reads 0, since the document does not give it |
 | DRV8701E | the resistances of its charge pump and of the amplifier's output, the dropout of its regulators and the current at which they give way (40 mA; 30 mA are promised), the level at which one gate waits for the other (1 V, where the chip also looks for faults). Left out: its own temperature, the error and the settling of the amplifier, a missing flying capacitor, the energy that the charge pump takes from VM |
 | DRV8313, DRV8316C, DRV8317H | the drops of the body diodes, the resistances of charge pumps and amplifier outputs, the voltage of the DRV8313's pump and the supply at which it stops, and how fast the DRV8316C's buck regulator settles. Currents are looked at every 5 µs at the latest, and sooner near the limit. Left out: the turn-off when the chip is too hot (S003 tells of the temperature), the slopes of the outputs, the errors of the amplifiers, the current that each transistor of the DRV8313 holds during the 5 µs before it turns off, in the DRV8316C the ripple of the buck regulator, AVDD fed from it, and, with a note when firmware switches them on, active demagnetization and delay compensation |
-| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; registers 80, 85 and 86 as they leave the factory |

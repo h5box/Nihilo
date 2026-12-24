@@ -1,0 +1,247 @@
+/* clock.c - what a program finds after a reset, oscillators, the PLL, wait states, the voltage of the
+ * core and resets. RM chapters 3, 5 and 7. */
+#include "rig.h"
+
+#include <string.h>
+
+#define DEMCR 0xe000edfcu
+#define DWT_CTRL 0xe0001000u
+#define DWT_CYCCNT 0xe0001004u
+#define AIRCR 0xe000ed0cu
+enum { HSI, HSE, PLL };
+#define PLLON BIT(24)
+#define PLLRDY BIT(25)
+
+/* HCLK as the counter of the core sees it */
+static double counted(void) {
+    set(DEMCR, BIT(24));
+    set(DWT_CTRL, get(DWT_CTRL) | 1);
+    uint32_t from = get(DWT_CYCCNT);
+    run_for(10 * NH_MS);
+    return (get(DWT_CYCCNT) - from) * 100.0;
+}
+
+/* RM 7.2.6, 7.3.1 to 7.3.4, 7.3.10, 7.3.21, 3.9.1, 5.4.1 */
+TEST(after_a_reset) {
+    rig_start();
+    CHECK_NEAR(counted(), 16e6, 200);
+    CHECK(rig_wait() == 0);
+    CHECK((get(RCC_CR) & 0xffff00ff) == 0x83);
+    CHECK(get(RCC_PLLCFGR) == 0x24003010);
+    CHECK(get(RCC_CFGR) == 0 && get(RCC_CIR) == 0);
+    CHECK(get(RCC_AHB1ENR) == 0x00100000 && get(RCC_APB1ENR) == 0 && get(RCC_APB2ENR) == 0);
+    CHECK(get(RCC_CSR) == 0x0e000000);
+    CHECK(get(FLASH_ACR) == 0);
+    set_bits(RCC_APB1ENR, BIT(28));
+    CHECK(get(PWR_CR) == 0x4000 && get(PWR_CSR) == 0x4000);
+}
+
+/* RM 7.3.3, HPRE */
+TEST(dividers) {
+    static const int by[] = {1, 1, 1, 1, 1, 1, 1, 1, 2, 4, 8, 16, 64, 128, 256, 512};
+    rig_start();
+    for (uint32_t code = 0; code < 16; code++) {
+        set(RCC_CFGR, code << 4);
+        CHECK_NEAR(rig_hertz(), 16e6 / by[code], 1);
+        CHECK_NEAR(counted(), 16e6 / by[code], 200);
+    }
+}
+
+TEST(at_full_speed) {
+    rig_start();
+    rig_fast();
+    CHECK_NEAR(counted(), 168e6, 1e3);
+    CHECK(rig_wait() == 0);
+    /* The clock that is in use stays. */
+    clear_bits(RCC_CR, PLLON);
+    expect_fault("cannot be switched off");
+    CHECK(get(RCC_CR) & PLLON);
+    /* DS table 14 */
+    set(RCC_CFGR, 4 << 10 | 4 << 13 | PLL);
+    expect_fault("PCLK1 is 84 MHz");
+    set(RCC_CFGR, 5 << 10 | 0 << 13 | PLL);
+    expect_fault("PCLK2 168 MHz");
+}
+
+/* DS tables 20 and 22: 5 mA at 16 MHz, 40 mA at 168 MHz and 12 mA in sleep */
+TEST(current) {
+    rig_start();
+    CHECK_NEAR(bench_load(b, PIN_VDD), 5e-3, 1e-6);
+    rig_fast();
+    CHECK_NEAR(bench_load(b, PIN_VDD), 40e-3, 1e-6);
+    wfi();
+    CHECK_NEAR(bench_load(b, PIN_VDD), 12e-3, 1e-6);
+}
+
+/* RM table 11 */
+TEST(too_few_wait_states) {
+    rig_start();
+    rig_fast();
+    set(FLASH_ACR, 0x700 | 4);
+    expect_fault("with 4 wait states");
+    rig_start();
+    set(RCC_PLLCFGR, 16 | 300 << 6 | 7 << 24); /* 150 MHz */
+    set_bits(RCC_CR, PLLON);
+    CHECK(wait_bits(RCC_CR, PLLRDY, PLLRDY, NH_MS));
+    set(FLASH_ACR, 0x700 | 4);
+    set(RCC_CFGR, 5 << 10 | 4 << 13 | PLL);
+    run_for(NH_US);
+    CHECK_NEAR(rig_hertz(), 150e6, 500);
+    no_fault();
+    /* The same at 2.5 V: 24 MHz for each */
+    bench_volts(b, PIN_VDD, 2.5);
+    set(FLASH_ACR, 0x700 | 4);
+    expect_fault("only 120 MHz are allowed");
+    set(FLASH_ACR, 0x700 | 6);
+    no_fault();
+}
+
+/* DS 3.2: the cache hides the wait states; without it the core waits. */
+TEST(without_a_cache) {
+    rig_start();
+    set(FLASH_ACR, 5);
+    CHECK(rig_wait() == 2);
+    set(FLASH_ACR, BIT(9) | 5);
+    CHECK(rig_wait() == 0);
+}
+
+/* RM 5.4.1 and 3.5.1: 144 MHz in scale 2 */
+TEST(too_fast_for_the_voltage) {
+    rig_start();
+    set_bits(RCC_APB1ENR, BIT(28));
+    set(PWR_CR, 0);
+    CHECK(get(PWR_CSR) == 0);
+    CHECK(wait_bits(PWR_CSR, BIT(14), BIT(14), NH_MS));
+    set(FLASH_ACR, 0x700 | 5);
+    set(RCC_PLLCFGR, 8 | 168 << 6 | 7 << 24);
+    set_bits(RCC_CR, PLLON);
+    CHECK(wait_bits(RCC_CR, PLLRDY, PLLRDY, NH_MS));
+    set(RCC_CFGR, 5 << 10 | 4 << 13 | PLL);
+    run_for(NH_US);
+    expect_fault("scale 2 of the regulator allows 144 MHz");
+}
+
+/* DS table 36 and RM 7.3.2 */
+TEST(limits_of_the_pll) {
+    rig_start();
+    set(RCC_PLLCFGR, 8 | 250 << 6 | 7 << 24);
+    set_bits(RCC_CR, PLLON);
+    expect_fault("500 MHz");
+    set(RCC_PLLCFGR, 8 | 168 << 6 | 7 << 24);
+    expect_fault("only while the PLL is off");
+    clear_bits(RCC_CR, PLLON);
+    set(RCC_PLLCFGR, 4 | 100 << 6 | 7 << 24);
+    set_bits(RCC_CR, PLLON);
+    expect_fault("gets 4.00 MHz");
+    clear_bits(RCC_CR, PLLON);
+    set(RCC_PLLCFGR, 16 | 40 << 6 | 7 << 24);
+    set_bits(RCC_CR, PLLON);
+    expect_fault("PLLN = 40");
+}
+
+/* RM 7.2.6: the switch waits until the clock is there. */
+TEST(crystals) {
+    rig_start_with(25e6);
+    set_bits(RCC_CR, BIT(16));
+    set(RCC_CFGR, HSE);
+    CHECK((get(RCC_CFGR) & 12) == HSI << 2);
+    CHECK_NEAR(rig_hertz(), 16e6, 1);
+    CHECK(wait_bits(RCC_CFGR, 12, HSE << 2, 10 * NH_MS));
+    CHECK_NEAR(rig_hertz(), 25e6, 1);
+    /* 25 / 25 * 336 / 2: the PLL may be told before its input is there. */
+    rig_start_with(25e6);
+    set(FLASH_ACR, 0x700 | 5);
+    set(RCC_PLLCFGR, 25 | 336 << 6 | 7 << 24 | BIT(22));
+    set_bits(RCC_CR, BIT(16) | PLLON);
+    set(RCC_CFGR, 5 << 10 | 4 << 13 | PLL);
+    CHECK(wait_bits(RCC_CFGR, 12, PLL << 2, 10 * NH_MS));
+    CHECK_NEAR(rig_hertz(), 168e6, 500);
+
+    rig_start(); /* and without a crystal it never comes */
+    set_bits(RCC_CR, BIT(16));
+    CHECK(!wait_bits(RCC_CR, BIT(17), BIT(17), 100 * NH_MS));
+    CHECK(strstr(bench_log(b), "no crystal"));
+}
+
+/* RM 7.3.4: a flag for each oscillator that is ready */
+TEST(interrupt) {
+    rig_start();
+    enable(5);
+    set(RCC_CIR, BIT(12)); /* PLLRDYIE */
+    set(RCC_PLLCFGR, 8 | 168 << 6 | 7 << 24);
+    set_bits(RCC_CR, PLLON);
+    CHECK(entered() == NO_HANDLER);
+    run_for(NH_MS);
+    CHECK(entered() == 5 && get(RCC_CIR) == (BIT(12) | BIT(4)));
+    set(RCC_CIR, BIT(12) | BIT(20));
+    leave();
+    CHECK(entered() == NO_HANDLER && get(RCC_CIR) == BIT(12));
+}
+
+/* The oscillator of a specimen is off by some part, and everything with it. */
+TEST(clock_error) {
+    rig_start();
+    bench_stimulus(b, STIM_CLOCK_ERROR, 0.04);
+    CHECK_NEAR(counted(), 16.64e6, 200);
+    rig_fast_off(0.04); /* the limits are meant for the nominal value */
+}
+
+/* RM 7.1.1, 7.1.2 and 7.3.21: a reset pulls NRST down for 20 us and leaves its reason. */
+TEST(resets) {
+    rig_start();
+    set(RCC_CSR, BIT(24));
+    CHECK(get(RCC_CSR) == 0);
+    set_bits(RCC_AHB1ENR, 1);
+    set(MODER(A), 0xa8000001);
+    set(0x20000100, 0x12345678);
+    set(0x10000100, 0x9abcdef0);
+    CHECK(bench_level(b, PIN_NRST));
+    set(AIRCR, 0x05fa0004);
+    CHECK(!bench_level(b, PIN_NRST));
+    CHECK(!rig_runs());
+    run_for(19 * NH_US);
+    CHECK(!bench_level(b, PIN_NRST));
+    run_for(2 * NH_US);
+    CHECK(bench_level(b, PIN_NRST));
+    run_for(NH_MS);
+    CHECK(rig_runs());
+    CHECK(get(RCC_CSR) == (BIT(26) | BIT(28)));
+    CHECK(get(RCC_AHB1ENR) == BIT(20));
+    CHECK(get(0x20000100) == 0x12345678 && get(0x10000100) == 0x9abcdef0);
+
+    set(RCC_CSR, BIT(24));
+    bench_wire(b, PIN_NRST, NH_LOW);
+    run_for(NH_MS);
+    CHECK(!rig_runs());
+    bench_wire(b, PIN_NRST, NH_Z);
+    run_for(NH_MS);
+    CHECK(rig_runs());
+    CHECK(get(RCC_CSR) == BIT(26));
+}
+
+/* RM table 2 */
+TEST(boot_pin) {
+    rig_new();
+    bench_wire(b, PIN_BOOT0, NH_HIGH);
+    bench_power(b, true);
+    run_for(10 * NH_MS);
+    CHECK(!rig_runs());
+    expect_fault("BOOT0");
+}
+
+int main(void) {
+    RUN(after_a_reset);
+    RUN(dividers);
+    RUN(at_full_speed);
+    RUN(current);
+    RUN(too_few_wait_states);
+    RUN(without_a_cache);
+    RUN(too_fast_for_the_voltage);
+    RUN(limits_of_the_pll);
+    RUN(crystals);
+    RUN(interrupt);
+    RUN(clock_error);
+    RUN(resets);
+    RUN(boot_pin);
+    return verdict();
+}

@@ -1,0 +1,472 @@
+package "1.0.0"
+// Pins, voltages, currents, module: "Raspberry Pi Compute Module 5", release 5 of 17 December 2026,
+// tables 4 and 7 to 9, sections 3 and 4.1. Pads: Hirose DF40 catalogue, page 8.
+brief "The two sockets that take a Raspberry Pi Compute Module 5; what runs on it is not simulated"
+
+// The module lies 1.5 mm above the board, on two sockets that the assembler places one by one. Each
+// is a part, with the piece of the module that is above it:
+//
+//     low: Cm5Low
+//     high: Cm5High
+//     board { place low at 40mm 50mm;  place high at 0mm -34mm from low }
+//
+// `low` alone will do if nothing of pins 101 to 200 is needed; the module then lies on one socket
+// and on screws. Seen from above with the pins 1 and 2 to the right, the antenna is at the left.
+//
+// A contact bears 0.3 A, so the six for 5 V bear 1.8 A for good. The module may take 2.5 A for a
+// while, says its appendix B.3.
+
+part Cm5Low {
+    class module
+    brief "Pins 1 to 100 of a Raspberry Pi CM5: supply, GPIO, Ethernet, SD card"
+
+    // Thresholds at 3.3 V and at 1.8 V, and a line between them. The outputs as they are when set to 4
+    // mA, at their weakest: 6.8 mA with 0.4 V lost. The capacitance is an estimate.
+    cell gpio {
+        supply GPIO_VREF; vih 0.5533 0.174V; vil 0.1133 0.426V; over-supply 0.5V
+        drive 59ohm; pull 55k; max 4mA; leakage 7uA; capacitance 10pF
+    }
+    // "3.3 V signals". The manual gives no levels for them; taken to be those of the GPIO.
+    cell own {
+        supply CM5_3V3; vih 2V; vil 0.8V; over-supply 0.5V
+        drive 59ohm; pull 55k; max 4mA; leakage 3uA; capacitance 10pF
+    }
+
+    pin 1 2 7 8 13 14 22 23 32 33 42 43 52 53 59 60 65 66 71 74 98 GND ground
+    pin 3 Ethernet_Pair3_P passive
+    pin 4 Ethernet_Pair1_P passive
+    pin 5 Ethernet_Pair3_N passive
+    pin 6 Ethernet_Pair1_N passive
+    pin 9 Ethernet_Pair2_N passive
+    pin 10 Ethernet_Pair0_N passive
+    pin 11 Ethernet_Pair2_P passive
+    pin 12 Ethernet_Pair0_P passive
+    pin 15 Ethernet_nLED3 output cell own max 8mA
+    pin 16 Fan_Tacho input cell own
+    pin 17 Ethernet_nLED2 output cell own max 8mA
+    pin 18 Ethernet_SYNC_OUT bidir cell own max 8mA
+    pin 19 Fan_PWM open-drain cell own
+    pin 20 EEPROM_nWP input cell own
+    pin 21 LED_nACT open-drain vih 2V vil 0.8V absolute -0.5V..5.5V drive 20ohm max 20mA
+    pin 24 GPIO26 bidir cell gpio
+    pin 25 GPIO21 bidir cell gpio
+    pin 26 GPIO19 bidir cell gpio
+    pin 27 GPIO20 bidir cell gpio
+    pin 28 GPIO13 bidir cell gpio
+    pin 29 GPIO16 bidir cell gpio
+    pin 30 GPIO6 bidir cell gpio
+    pin 31 GPIO12 bidir cell gpio
+    pin 34 GPIO5 bidir cell gpio
+    pin 35 ID_SC bidir cell gpio
+    pin 36 ID_SD bidir cell gpio
+    pin 37 GPIO7 bidir cell gpio
+    pin 38 GPIO11 bidir cell gpio
+    pin 39 GPIO8 bidir cell gpio
+    pin 40 GPIO9 bidir cell gpio
+    pin 41 GPIO25 bidir cell gpio
+    pin 44 GPIO10 bidir cell gpio
+    pin 45 GPIO24 bidir cell gpio
+    pin 46 GPIO22 bidir cell gpio
+    pin 47 GPIO23 bidir cell gpio
+    pin 48 GPIO27 bidir cell gpio
+    pin 49 GPIO18 bidir cell gpio
+    pin 50 GPIO17 bidir cell gpio
+    pin 51 GPIO15 bidir cell gpio
+    pin 54 GPIO4 bidir cell gpio
+    pin 55 GPIO14 bidir cell gpio
+    pin 56 GPIO3 bidir cell gpio
+    pin 57 SD_CLK output cell own
+    pin 58 GPIO2 bidir cell gpio
+    pin 61 SD_DAT3 bidir cell own
+    pin 62 SD_CMD bidir cell own
+    pin 63 SD_DAT0 bidir cell own
+    pin 64 SD_DAT5 bidir cell own
+    pin 67 SD_DAT1 bidir cell own
+    pin 68 SD_DAT4 bidir cell own
+    pin 69 SD_DAT2 bidir cell own
+    pin 70 SD_DAT7 bidir cell own
+    pin 72 SD_DAT6 bidir cell own
+    pin 73 SD_VDD_OVERRIDE input cell own
+    pin 75 SD_PWR_ON output cell own
+    pin 76 VBAT passive
+    pin 77 79 81 83 85 87 VIN power-in operating 4.75V..5.25V absolute -0.5V..6V
+    pin 78 GPIO_VREF power-in operating 1.71V..3.465V absolute -0.5V..3.6V
+    pin 80 SCL0 open-drain cell own
+    pin 82 SDA0 open-drain cell own
+    pin 84 86 CM5_3V3 power-out operating 3.135V..3.465V max 600mA
+    pin 88 90 CM5_1V8 power-out operating 1.71V..1.89V max 600mA
+    pin 89 WL_nDisable input cell own
+    pin 91 BT_nDisable input cell own
+    pin 92 PWR_Button input supply VIN pull 10k vih 2V vil 0.8V absolute -0.5V..6V
+    pin 93 nRPIBOOT input cell own
+    pin 94 CC1 passive
+    pin 95 LED_nPWR output cell own
+    pin 96 CC2 passive
+    pin 97 CAM_GPIO0 bidir cell own
+    pin 99 PMIC_Enable input supply VIN pull 100k vih 2V vil 0.4V absolute -0.5V..6V
+    pin 100 CAM_GPIO1 bidir cell own
+
+    port i2c0 I2C { sda SDA0; scl SCL0; pull-up 1.8k }
+
+    // What it takes from 5 V beside what it hands on. 0.4 A while it has nothing to do.
+    stimulus amps 0.9A 0A..2.5A bench 0.3A..1.5A "current that the module takes for itself"
+    model {
+        load self VIN GND amps 0A volts_min 1V
+        // On the module both are switching regulators, which take less from 5 V than what these do.
+        // They deliver 600 mA; that they end there is an estimate.
+        ldo rail_3v3 VIN CM5_3V3 GND on_3v3 volts 3.3V dropout_ohms 0.2ohm limit 0.7A en_volts 1V soft_start 500us
+        ldo rail_1v8 VIN CM5_1V8 GND on_1v8 volts 1.8V dropout_ohms 0.2ohm limit 0.7A en_volts 1V soft_start 500us
+        switch start_3v3 VIN on_3v3 ron 1k roff 1Gohm
+        switch start_1v8 VIN on_1v8 ron 1k roff 1Gohm
+        resistor rest_3v3 on_3v3 GND ohms 100k
+        resistor rest_1v8 on_1v8 GND ohms 100k
+        // "Powered down": how it gets rid of what is left in them is an estimate.
+        switch empty_3v3 CM5_3V3 GND ron 100ohm roff 1Gohm
+        switch empty_1v8 CM5_1V8 GND ron 100ohm roff 1Gohm
+        resistor r_enable VIN PMIC_Enable ohms 100k
+        resistor r_button VIN PWR_Button ohms 10k
+        resistor r_boot CM5_3V3 nRPIBOOT ohms 10k
+        resistor r_wp CM5_3V3 EEPROM_nWP ohms 100k
+        resistor r_wl CM5_3V3 WL_nDisable ohms 1.8k
+        resistor r_bt CM5_3V3 BT_nDisable ohms 1.8k
+        resistor r_tacho CM5_3V3 Fan_Tacho ohms 1.8k
+        resistor r_sda0 CM5_3V3 SDA0 ohms 1.8k
+        resistor r_scl0 CM5_3V3 SCL0 ohms 1.8k
+        resistor r_cam CM5_3V3 CAM_GPIO1 ohms 15k
+        resistor r_card CM5_3V3 SD_PWR_ON ohms 4.53k
+        resistor r_gpio2 GPIO_VREF GPIO2 ohms 1.8k
+        resistor r_gpio3 GPIO_VREF GPIO3 ohms 1.8k
+    }
+    // Where it stops when its supply goes is not said; 4 V is an estimate.
+    behavior "cm5.c" { symbol cm5; supply VIN on 4.75V off 4V }
+
+    // The chip slows down to stay below 85 C. Through a hundred contacts, 2 mm of bronze each, some 20
+    // K/W lead into the board: an estimate.
+    rating { volts 30V; theta-jb 20C/W; junction -20C..85C; ambient -20C..85C }
+    source {
+        maker "Hirose"; mpn "DF40C-100DS-0.4V(51)"; lcsc "C597931"
+        cpl 0deg; look-for "its two rows of contacts must lie on the pads; which way round makes no difference"
+        price 1.0006USD; price 0.8823USD from 10; price 0.7706USD from 30
+        price 0.6884USD from 100; price 0.6539USD from 500; price 0.6375USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/452775c3cc29bd1096285bb33b611d32.pdf?productCode=C2858577"
+    }
+    // One of those without radio, which needs no SD card. Others fit as well.
+    accessory "Raspberry Pi Compute Module 5, 2 GB RAM, 16 GB eMMC" {
+        maker "Raspberry Pi"; mpn "CM5002016"; by-hand; price 92.5USD; as-of "2026-12-24"
+        datasheet "https://datasheets.raspberrypi.com/cm5/cm5-datasheet.pdf"
+    }
+    // Its aluminium, 56 x 41 x 12.7 mm, is part of `body`. No document says how many kelvin per watt.
+    accessory "cooler for the Raspberry Pi Compute Module 5, with screws and washers" {
+        maker "Raspberry Pi"; mpn "SC1752"; by-hand; price 6.85USD; as-of "2026-12-24"
+        datasheet "https://pip-assets.raspberrypi.com/categories/1211-raspberry-pi-cooler/documents/RP-008184-DS-1-cooler-product-brief.pdf"
+    }
+
+    footprint "CM5-LOW" {
+        pad 1 rect 0.2mm x 0.7mm at 9.8mm 1.54mm
+        pad 2 rect 0.2mm x 0.7mm at 9.8mm -1.54mm
+        pad 3 rect 0.2mm x 0.7mm at 9.4mm 1.54mm
+        pad 4 rect 0.2mm x 0.7mm at 9.4mm -1.54mm
+        pad 5 rect 0.2mm x 0.7mm at 9.0mm 1.54mm
+        pad 6 rect 0.2mm x 0.7mm at 9.0mm -1.54mm
+        pad 7 rect 0.2mm x 0.7mm at 8.6mm 1.54mm
+        pad 8 rect 0.2mm x 0.7mm at 8.6mm -1.54mm
+        pad 9 rect 0.2mm x 0.7mm at 8.2mm 1.54mm
+        pad 10 rect 0.2mm x 0.7mm at 8.2mm -1.54mm
+        pad 11 rect 0.2mm x 0.7mm at 7.8mm 1.54mm
+        pad 12 rect 0.2mm x 0.7mm at 7.8mm -1.54mm
+        pad 13 rect 0.2mm x 0.7mm at 7.4mm 1.54mm
+        pad 14 rect 0.2mm x 0.7mm at 7.4mm -1.54mm
+        pad 15 rect 0.2mm x 0.7mm at 7.0mm 1.54mm
+        pad 16 rect 0.2mm x 0.7mm at 7.0mm -1.54mm
+        pad 17 rect 0.2mm x 0.7mm at 6.6mm 1.54mm
+        pad 18 rect 0.2mm x 0.7mm at 6.6mm -1.54mm
+        pad 19 rect 0.2mm x 0.7mm at 6.2mm 1.54mm
+        pad 20 rect 0.2mm x 0.7mm at 6.2mm -1.54mm
+        pad 21 rect 0.2mm x 0.7mm at 5.8mm 1.54mm
+        pad 22 rect 0.2mm x 0.7mm at 5.8mm -1.54mm
+        pad 23 rect 0.2mm x 0.7mm at 5.4mm 1.54mm
+        pad 24 rect 0.2mm x 0.7mm at 5.4mm -1.54mm
+        pad 25 rect 0.2mm x 0.7mm at 5.0mm 1.54mm
+        pad 26 rect 0.2mm x 0.7mm at 5.0mm -1.54mm
+        pad 27 rect 0.2mm x 0.7mm at 4.6mm 1.54mm
+        pad 28 rect 0.2mm x 0.7mm at 4.6mm -1.54mm
+        pad 29 rect 0.2mm x 0.7mm at 4.2mm 1.54mm
+        pad 30 rect 0.2mm x 0.7mm at 4.2mm -1.54mm
+        pad 31 rect 0.2mm x 0.7mm at 3.8mm 1.54mm
+        pad 32 rect 0.2mm x 0.7mm at 3.8mm -1.54mm
+        pad 33 rect 0.2mm x 0.7mm at 3.4mm 1.54mm
+        pad 34 rect 0.2mm x 0.7mm at 3.4mm -1.54mm
+        pad 35 rect 0.2mm x 0.7mm at 3.0mm 1.54mm
+        pad 36 rect 0.2mm x 0.7mm at 3.0mm -1.54mm
+        pad 37 rect 0.2mm x 0.7mm at 2.6mm 1.54mm
+        pad 38 rect 0.2mm x 0.7mm at 2.6mm -1.54mm
+        pad 39 rect 0.2mm x 0.7mm at 2.2mm 1.54mm
+        pad 40 rect 0.2mm x 0.7mm at 2.2mm -1.54mm
+        pad 41 rect 0.2mm x 0.7mm at 1.8mm 1.54mm
+        pad 42 rect 0.2mm x 0.7mm at 1.8mm -1.54mm
+        pad 43 rect 0.2mm x 0.7mm at 1.4mm 1.54mm
+        pad 44 rect 0.2mm x 0.7mm at 1.4mm -1.54mm
+        pad 45 rect 0.2mm x 0.7mm at 1.0mm 1.54mm
+        pad 46 rect 0.2mm x 0.7mm at 1.0mm -1.54mm
+        pad 47 rect 0.2mm x 0.7mm at 0.6mm 1.54mm
+        pad 48 rect 0.2mm x 0.7mm at 0.6mm -1.54mm
+        pad 49 rect 0.2mm x 0.7mm at 0.2mm 1.54mm
+        pad 50 rect 0.2mm x 0.7mm at 0.2mm -1.54mm
+        pad 51 rect 0.2mm x 0.7mm at -0.2mm 1.54mm
+        pad 52 rect 0.2mm x 0.7mm at -0.2mm -1.54mm
+        pad 53 rect 0.2mm x 0.7mm at -0.6mm 1.54mm
+        pad 54 rect 0.2mm x 0.7mm at -0.6mm -1.54mm
+        pad 55 rect 0.2mm x 0.7mm at -1.0mm 1.54mm
+        pad 56 rect 0.2mm x 0.7mm at -1.0mm -1.54mm
+        pad 57 rect 0.2mm x 0.7mm at -1.4mm 1.54mm
+        pad 58 rect 0.2mm x 0.7mm at -1.4mm -1.54mm
+        pad 59 rect 0.2mm x 0.7mm at -1.8mm 1.54mm
+        pad 60 rect 0.2mm x 0.7mm at -1.8mm -1.54mm
+        pad 61 rect 0.2mm x 0.7mm at -2.2mm 1.54mm
+        pad 62 rect 0.2mm x 0.7mm at -2.2mm -1.54mm
+        pad 63 rect 0.2mm x 0.7mm at -2.6mm 1.54mm
+        pad 64 rect 0.2mm x 0.7mm at -2.6mm -1.54mm
+        pad 65 rect 0.2mm x 0.7mm at -3.0mm 1.54mm
+        pad 66 rect 0.2mm x 0.7mm at -3.0mm -1.54mm
+        pad 67 rect 0.2mm x 0.7mm at -3.4mm 1.54mm
+        pad 68 rect 0.2mm x 0.7mm at -3.4mm -1.54mm
+        pad 69 rect 0.2mm x 0.7mm at -3.8mm 1.54mm
+        pad 70 rect 0.2mm x 0.7mm at -3.8mm -1.54mm
+        pad 71 rect 0.2mm x 0.7mm at -4.2mm 1.54mm
+        pad 72 rect 0.2mm x 0.7mm at -4.2mm -1.54mm
+        pad 73 rect 0.2mm x 0.7mm at -4.6mm 1.54mm
+        pad 74 rect 0.2mm x 0.7mm at -4.6mm -1.54mm
+        pad 75 rect 0.2mm x 0.7mm at -5.0mm 1.54mm
+        pad 76 rect 0.2mm x 0.7mm at -5.0mm -1.54mm
+        pad 77 rect 0.2mm x 0.7mm at -5.4mm 1.54mm
+        pad 78 rect 0.2mm x 0.7mm at -5.4mm -1.54mm
+        pad 79 rect 0.2mm x 0.7mm at -5.8mm 1.54mm
+        pad 80 rect 0.2mm x 0.7mm at -5.8mm -1.54mm
+        pad 81 rect 0.2mm x 0.7mm at -6.2mm 1.54mm
+        pad 82 rect 0.2mm x 0.7mm at -6.2mm -1.54mm
+        pad 83 rect 0.2mm x 0.7mm at -6.6mm 1.54mm
+        pad 84 rect 0.2mm x 0.7mm at -6.6mm -1.54mm
+        pad 85 rect 0.2mm x 0.7mm at -7.0mm 1.54mm
+        pad 86 rect 0.2mm x 0.7mm at -7.0mm -1.54mm
+        pad 87 rect 0.2mm x 0.7mm at -7.4mm 1.54mm
+        pad 88 rect 0.2mm x 0.7mm at -7.4mm -1.54mm
+        pad 89 rect 0.2mm x 0.7mm at -7.8mm 1.54mm
+        pad 90 rect 0.2mm x 0.7mm at -7.8mm -1.54mm
+        pad 91 rect 0.2mm x 0.7mm at -8.2mm 1.54mm
+        pad 92 rect 0.2mm x 0.7mm at -8.2mm -1.54mm
+        pad 93 rect 0.2mm x 0.7mm at -8.6mm 1.54mm
+        pad 94 rect 0.2mm x 0.7mm at -8.6mm -1.54mm
+        pad 95 rect 0.2mm x 0.7mm at -9.0mm 1.54mm
+        pad 96 rect 0.2mm x 0.7mm at -9.0mm -1.54mm
+        pad 97 rect 0.2mm x 0.7mm at -9.4mm 1.54mm
+        pad 98 rect 0.2mm x 0.7mm at -9.4mm -1.54mm
+        pad 99 rect 0.2mm x 0.7mm at -9.8mm 1.54mm
+        pad 100 rect 0.2mm x 0.7mm at -9.8mm -1.54mm
+        hole 2.7mm at -21.5mm -0.5mm
+        hole 2.7mm at 26.5mm -0.5mm
+        // Below the antenna of those that have one. Better if no metal is within 10 mm.
+        keepout 6.5mm x 11mm at -21.75mm -13mm through
+        courtyard 55mm x 34mm at 2.5mm -14mm
+        pin1 10.6mm 1.6mm
+    }
+    // With the cooler. Without fins it gives off less than it does.
+    body 55mm x 34mm x 14mm at 2.5mm -14mm 1.5mm color "#1d5c36"
+}
+
+part Cm5High {
+    class module
+    brief "Pins 101 to 200 of a Raspberry Pi CM5: USB, PCIe, cameras, displays"
+
+    // The supply of its signals is on the other socket. What the 3.3 V ones bear is taken to be 0.5 V
+    // more, as with the GPIO. How strong the pulls of USB_OTG_ID, PCIe_CLK_nREQ and PCIE_nWAKE are is
+    // not said: an estimate.
+    pin 101 USB_OTG_ID input pull 55k vih 2V vil 0.8V absolute -0.5V..3.8V
+    pin 102 PCIe_CLK_nREQ input pull 55k vih 2V vil 0.8V absolute -0.5V..3.8V
+    pin 103 USB_N passive
+    pin 104 PCIE_nWAKE input pull 55k vih 2V vil 0.8V absolute -0.5V..3.8V
+    pin 105 USB_P passive
+    pin 106 PCIE_PWR_EN output absolute -0.5V..3.8V drive 42ohm max 4mA
+    pin 107 108 113 114 119 120 125 126 131 132 137 138 144 150 155 156 161 162 167 168 173 174 179 180 185 186 191 192 197 198 GND ground
+    pin 109 PCIe_nRST output absolute -0.5V..3.8V drive 42ohm max 4mA
+    pin 110 PCIe_CLK_P passive
+    pin 111 VBUS_EN output absolute -0.5V..3.8V drive 42ohm max 4mA
+    pin 112 PCIe_CLK_N passive
+    pin 115 MIPI0_D0_N passive
+    pin 116 PCIe_RX_P passive
+    pin 117 MIPI0_D0_P passive
+    pin 118 PCIe_RX_N passive
+    pin 121 MIPI0_D1_N passive
+    pin 122 PCIe_TX_P passive
+    pin 123 MIPI0_D1_P passive
+    pin 124 PCIe_TX_N passive
+    pin 127 MIPI0_C_N passive
+    pin 128 USB3_0_RX_N passive
+    pin 129 MIPI0_C_P passive
+    pin 130 USB3_0_RX_P passive
+    pin 133 MIPI0_D2_N passive
+    pin 134 USB3_0_DP passive
+    pin 135 MIPI0_D2_P passive
+    pin 136 USB3_0_DM passive
+    pin 139 MIPI0_D3_N passive
+    pin 140 USB3_0_TX_N passive
+    pin 141 MIPI0_D3_P passive
+    pin 142 USB3_0_TX_P passive
+    pin 143 HDMI1_HOTPLUG input pull 100k vih 2V vil 0.8V absolute -0.5V..5.5V
+    pin 145 HDMI1_SDA open-drain vih 2V vil 0.8V absolute -0.5V..5.5V
+    pin 146 HDMI1_TX2_P passive
+    pin 147 HDMI1_SCL open-drain vih 2V vil 0.8V absolute -0.5V..5.5V
+    pin 148 HDMI1_TX2_N passive
+    pin 149 HDMI1_CEC passive
+    pin 151 HDMI0_CEC passive
+    pin 152 HDMI1_TX1_P passive
+    pin 153 HDMI0_HOTPLUG input pull 100k vih 2V vil 0.8V absolute -0.5V..5.5V
+    pin 154 HDMI1_TX1_N passive
+    pin 157 USB3_1_RX_N passive
+    pin 158 HDMI1_TX0_P passive
+    pin 159 USB3_1_RX_P passive
+    pin 160 HDMI1_TX0_N passive
+    pin 163 USB3_1_DP passive
+    pin 164 HDMI1_CLK_P passive
+    pin 165 USB3_1_DM passive
+    pin 166 HDMI1_CLK_N passive
+    pin 169 USB3_1_TX_N passive
+    pin 170 HDMI0_TX2_P passive
+    pin 171 USB3_1_TX_P passive
+    pin 172 HDMI0_TX2_N passive
+    pin 175 MIPI1_D0_N passive
+    pin 176 HDMI0_TX1_P passive
+    pin 177 MIPI1_D0_P passive
+    pin 178 HDMI0_TX1_N passive
+    pin 181 MIPI1_D1_N passive
+    pin 182 HDMI0_TX0_P passive
+    pin 183 MIPI1_D1_P passive
+    pin 184 HDMI0_TX0_N passive
+    pin 187 MIPI1_C_N passive
+    pin 188 HDMI0_CLK_P passive
+    pin 189 MIPI1_C_P passive
+    pin 190 HDMI0_CLK_N passive
+    pin 193 MIPI1_D2_N passive
+    pin 194 MIPI1_D3_N passive
+    pin 195 MIPI1_D2_P passive
+    pin 196 MIPI1_D3_P passive
+    pin 199 HDMI0_SDA open-drain vih 2V vil 0.8V absolute -0.5V..5.5V
+    pin 200 HDMI0_SCL open-drain vih 2V vil 0.8V absolute -0.5V..5.5V
+
+    port usb USBFS { dp USB_P; dm USB_N }
+
+    rating { volts 30V; ambient -20C..85C }
+    source {
+        maker "Hirose"; mpn "DF40C-100DS-0.4V(51)"; lcsc "C597931"
+        cpl 0deg; look-for "its two rows of contacts must lie on the pads; which way round makes no difference"
+        price 1.0006USD; price 0.8823USD from 10; price 0.7706USD from 30
+        price 0.6884USD from 100; price 0.6539USD from 500; price 0.6375USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/452775c3cc29bd1096285bb33b611d32.pdf?productCode=C2858577"
+    }
+    footprint "CM5-HIGH" {
+        pad 101 rect 0.2mm x 0.7mm at 9.8mm 1.54mm
+        pad 102 rect 0.2mm x 0.7mm at 9.8mm -1.54mm
+        pad 103 rect 0.2mm x 0.7mm at 9.4mm 1.54mm
+        pad 104 rect 0.2mm x 0.7mm at 9.4mm -1.54mm
+        pad 105 rect 0.2mm x 0.7mm at 9.0mm 1.54mm
+        pad 106 rect 0.2mm x 0.7mm at 9.0mm -1.54mm
+        pad 107 rect 0.2mm x 0.7mm at 8.6mm 1.54mm
+        pad 108 rect 0.2mm x 0.7mm at 8.6mm -1.54mm
+        pad 109 rect 0.2mm x 0.7mm at 8.2mm 1.54mm
+        pad 110 rect 0.2mm x 0.7mm at 8.2mm -1.54mm
+        pad 111 rect 0.2mm x 0.7mm at 7.8mm 1.54mm
+        pad 112 rect 0.2mm x 0.7mm at 7.8mm -1.54mm
+        pad 113 rect 0.2mm x 0.7mm at 7.4mm 1.54mm
+        pad 114 rect 0.2mm x 0.7mm at 7.4mm -1.54mm
+        pad 115 rect 0.2mm x 0.7mm at 7.0mm 1.54mm
+        pad 116 rect 0.2mm x 0.7mm at 7.0mm -1.54mm
+        pad 117 rect 0.2mm x 0.7mm at 6.6mm 1.54mm
+        pad 118 rect 0.2mm x 0.7mm at 6.6mm -1.54mm
+        pad 119 rect 0.2mm x 0.7mm at 6.2mm 1.54mm
+        pad 120 rect 0.2mm x 0.7mm at 6.2mm -1.54mm
+        pad 121 rect 0.2mm x 0.7mm at 5.8mm 1.54mm
+        pad 122 rect 0.2mm x 0.7mm at 5.8mm -1.54mm
+        pad 123 rect 0.2mm x 0.7mm at 5.4mm 1.54mm
+        pad 124 rect 0.2mm x 0.7mm at 5.4mm -1.54mm
+        pad 125 rect 0.2mm x 0.7mm at 5.0mm 1.54mm
+        pad 126 rect 0.2mm x 0.7mm at 5.0mm -1.54mm
+        pad 127 rect 0.2mm x 0.7mm at 4.6mm 1.54mm
+        pad 128 rect 0.2mm x 0.7mm at 4.6mm -1.54mm
+        pad 129 rect 0.2mm x 0.7mm at 4.2mm 1.54mm
+        pad 130 rect 0.2mm x 0.7mm at 4.2mm -1.54mm
+        pad 131 rect 0.2mm x 0.7mm at 3.8mm 1.54mm
+        pad 132 rect 0.2mm x 0.7mm at 3.8mm -1.54mm
+        pad 133 rect 0.2mm x 0.7mm at 3.4mm 1.54mm
+        pad 134 rect 0.2mm x 0.7mm at 3.4mm -1.54mm
+        pad 135 rect 0.2mm x 0.7mm at 3.0mm 1.54mm
+        pad 136 rect 0.2mm x 0.7mm at 3.0mm -1.54mm
+        pad 137 rect 0.2mm x 0.7mm at 2.6mm 1.54mm
+        pad 138 rect 0.2mm x 0.7mm at 2.6mm -1.54mm
+        pad 139 rect 0.2mm x 0.7mm at 2.2mm 1.54mm
+        pad 140 rect 0.2mm x 0.7mm at 2.2mm -1.54mm
+        pad 141 rect 0.2mm x 0.7mm at 1.8mm 1.54mm
+        pad 142 rect 0.2mm x 0.7mm at 1.8mm -1.54mm
+        pad 143 rect 0.2mm x 0.7mm at 1.4mm 1.54mm
+        pad 144 rect 0.2mm x 0.7mm at 1.4mm -1.54mm
+        pad 145 rect 0.2mm x 0.7mm at 1.0mm 1.54mm
+        pad 146 rect 0.2mm x 0.7mm at 1.0mm -1.54mm
+        pad 147 rect 0.2mm x 0.7mm at 0.6mm 1.54mm
+        pad 148 rect 0.2mm x 0.7mm at 0.6mm -1.54mm
+        pad 149 rect 0.2mm x 0.7mm at 0.2mm 1.54mm
+        pad 150 rect 0.2mm x 0.7mm at 0.2mm -1.54mm
+        pad 151 rect 0.2mm x 0.7mm at -0.2mm 1.54mm
+        pad 152 rect 0.2mm x 0.7mm at -0.2mm -1.54mm
+        pad 153 rect 0.2mm x 0.7mm at -0.6mm 1.54mm
+        pad 154 rect 0.2mm x 0.7mm at -0.6mm -1.54mm
+        pad 155 rect 0.2mm x 0.7mm at -1.0mm 1.54mm
+        pad 156 rect 0.2mm x 0.7mm at -1.0mm -1.54mm
+        pad 157 rect 0.2mm x 0.7mm at -1.4mm 1.54mm
+        pad 158 rect 0.2mm x 0.7mm at -1.4mm -1.54mm
+        pad 159 rect 0.2mm x 0.7mm at -1.8mm 1.54mm
+        pad 160 rect 0.2mm x 0.7mm at -1.8mm -1.54mm
+        pad 161 rect 0.2mm x 0.7mm at -2.2mm 1.54mm
+        pad 162 rect 0.2mm x 0.7mm at -2.2mm -1.54mm
+        pad 163 rect 0.2mm x 0.7mm at -2.6mm 1.54mm
+        pad 164 rect 0.2mm x 0.7mm at -2.6mm -1.54mm
+        pad 165 rect 0.2mm x 0.7mm at -3.0mm 1.54mm
+        pad 166 rect 0.2mm x 0.7mm at -3.0mm -1.54mm
+        pad 167 rect 0.2mm x 0.7mm at -3.4mm 1.54mm
+        pad 168 rect 0.2mm x 0.7mm at -3.4mm -1.54mm
+        pad 169 rect 0.2mm x 0.7mm at -3.8mm 1.54mm
+        pad 170 rect 0.2mm x 0.7mm at -3.8mm -1.54mm
+        pad 171 rect 0.2mm x 0.7mm at -4.2mm 1.54mm
+        pad 172 rect 0.2mm x 0.7mm at -4.2mm -1.54mm
+        pad 173 rect 0.2mm x 0.7mm at -4.6mm 1.54mm
+        pad 174 rect 0.2mm x 0.7mm at -4.6mm -1.54mm
+        pad 175 rect 0.2mm x 0.7mm at -5.0mm 1.54mm
+        pad 176 rect 0.2mm x 0.7mm at -5.0mm -1.54mm
+        pad 177 rect 0.2mm x 0.7mm at -5.4mm 1.54mm
+        pad 178 rect 0.2mm x 0.7mm at -5.4mm -1.54mm
+        pad 179 rect 0.2mm x 0.7mm at -5.8mm 1.54mm
+        pad 180 rect 0.2mm x 0.7mm at -5.8mm -1.54mm
+        pad 181 rect 0.2mm x 0.7mm at -6.2mm 1.54mm
+        pad 182 rect 0.2mm x 0.7mm at -6.2mm -1.54mm
+        pad 183 rect 0.2mm x 0.7mm at -6.6mm 1.54mm
+        pad 184 rect 0.2mm x 0.7mm at -6.6mm -1.54mm
+        pad 185 rect 0.2mm x 0.7mm at -7.0mm 1.54mm
+        pad 186 rect 0.2mm x 0.7mm at -7.0mm -1.54mm
+        pad 187 rect 0.2mm x 0.7mm at -7.4mm 1.54mm
+        pad 188 rect 0.2mm x 0.7mm at -7.4mm -1.54mm
+        pad 189 rect 0.2mm x 0.7mm at -7.8mm 1.54mm
+        pad 190 rect 0.2mm x 0.7mm at -7.8mm -1.54mm
+        pad 191 rect 0.2mm x 0.7mm at -8.2mm 1.54mm
+        pad 192 rect 0.2mm x 0.7mm at -8.2mm -1.54mm
+        pad 193 rect 0.2mm x 0.7mm at -8.6mm 1.54mm
+        pad 194 rect 0.2mm x 0.7mm at -8.6mm -1.54mm
+        pad 195 rect 0.2mm x 0.7mm at -9.0mm 1.54mm
+        pad 196 rect 0.2mm x 0.7mm at -9.0mm -1.54mm
+        pad 197 rect 0.2mm x 0.7mm at -9.4mm 1.54mm
+        pad 198 rect 0.2mm x 0.7mm at -9.4mm -1.54mm
+        pad 199 rect 0.2mm x 0.7mm at -9.8mm 1.54mm
+        pad 200 rect 0.2mm x 0.7mm at -9.8mm -1.54mm
+        hole 2.7mm at -21.5mm 0.5mm
+        hole 2.7mm at 26.5mm 0.5mm
+        courtyard 55mm x 5.5mm at 2.5mm -0.25mm
+        pin1 10.6mm 1.6mm
+    }
+    body 55mm x 5.5mm x 14mm at 2.5mm -0.25mm 1.5mm color "#1d5c36"
+}

@@ -11,10 +11,13 @@ use std::process::Command;
 fn closed(d: &Design, p: &Placement, k: &Keepout) -> Vec<Value> {
     let whole = Polygon::from(place::rect(p, &k.area).polygon(0.005));
     let ways: Vec<Polygon> = ways_out(d, p, k).into_iter().map(|(_, way)| way).collect();
-    let area = |ring: &[Point], tracks: bool, vias: bool, pour: bool| json!({ "ring": ring, "layer": p.face, "tracks": tracks, "vias": vias, "pour": pour });
+    let area = |face: Face, ring: &[Point], tracks: bool, vias: bool, pour: bool| json!({ "ring": ring, "layer": face, "tracks": tracks, "vias": vias, "pour": pour });
     let rest = if k.tracks { subtract(std::slice::from_ref(&whole), &ways) } else { Vec::new() };
-    let mut out = vec![area(&whole.outer, false, k.vias, k.pour)];
-    out.extend(rest.iter().map(|r| area(&r.outer, true, false, false)));
+    let mut out = Vec::new();
+    for face in Face::ALL.into_iter().filter(|f| *f == p.face || k.through) {
+        out.push(area(face, &whole.outer, false, k.vias, k.pour));
+        out.extend(rest.iter().map(|r| area(face, &r.outer, true, false, false)));
+    }
     out
 }
 

@@ -462,7 +462,7 @@ mod tests {
     #[test]
     fn every_command_that_is_named_exists() {
         // `mcp` serves the others.
-        let commands: Vec<&str> = crate::Command::all().iter().map(|c| c.0).chain(["mcp"]).collect();
+        let commands: Vec<&str> = crate::Command::all().iter().map(|c| c.0).chain(["mcp", "step"]).collect();
         let mut wrong = Vec::new();
         let mut seen = 0;
         let everything =

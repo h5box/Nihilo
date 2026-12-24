@@ -10,6 +10,22 @@ use serde_json::{Value, json};
 use std::f64::consts::PI;
 
 #[test]
+fn it_can_be_put_together() {
+    let c = compiled("use gear/cycloid-mj5208");
+    let drive = common::assembled(&c);
+    assert_eq!(drive.name, "Drive");
+    let count = |name: &str| drive.bought.iter().find(|x| x.0.starts_with(name)).map_or(0, |x| x.1);
+    let want = [("bearing 61811", 2), ("bearing 61805", 2), ("bearing 61800", 1), ("dowel pin 8", 16), ("dowel pin 6", 8)];
+    assert_eq!(want.map(|(name, _)| count(name)), want.map(|x| x.1));
+    assert_eq!(["M3 x 6 ", "M3 x 10 ", "M3 x 16 ", "M3 x 35 "].map(|s| count(&format!("screw {s}"))), [4, 4, 8, 3]);
+    assert_eq!(drive.made.iter().find(|x| x.0 == "Disc").unwrap().1, 2);
+    // Its own parts weigh 0.934 kg by their volumes, the motor 0.193; what turns stands on the axis.
+    let m = drive.mass.unwrap();
+    assert!((1.55..1.65).contains(&m.kg), "{}", m.kg);
+    assert!(m.centre_mm[0].abs() < 0.1 && m.centre_mm[1].abs() < 0.1, "{:?}", m.centre_mm);
+}
+
+#[test]
 fn everything_fits_and_can_be_made() {
     let c = compiled("use gear/cycloid-mj5208");
     let g = &c.gears[0];

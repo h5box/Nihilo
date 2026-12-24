@@ -17,6 +17,7 @@ mod taps;
 pub(crate) mod trial;
 mod zone;
 
+use super::pairs;
 use super::pour::fill;
 use missing::{missing, short_cuts};
 use negotiate::Router;
@@ -76,6 +77,8 @@ fn once(d: &Design, placements: Vec<Placement>, care: &Care, slowness: u32) -> L
     let split = Split::new(d);
     let d = &split.design;
     let mut scene = Scene::new(d, &l.placements, &care.first);
+    let laid = pairs::lay(d, &scene, &l.placements);
+    scene.take(&laid);
     let stubs = split.open(&mut scene, &l.placements);
     let mut router = Router::new(&scene, prices(seed, &scene.roles), &care.spots);
     let mut order: Vec<usize> = (0..router.nets.len()).collect();
@@ -83,6 +86,7 @@ fn once(d: &Design, placements: Vec<Placement>, care: &Care, slowness: u32) -> L
     router.slowness = slowness;
     router.run(&order);
     draw::draw(&router, &mut l);
+    l.tracks.extend(laid.tracks);
     // One that nothing leads to would hang loose.
     let used: Vec<_> =
         stubs.into_iter().filter(|s| l.tracks.iter().any(|t| t.net == s.net) || l.vias.iter().any(|v| v.net == s.net)).collect();

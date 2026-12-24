@@ -1,0 +1,10 @@
+# ACS712-DS Rev. 15, page 3
+pad,name,kind
+1,IP_P,passive
+2,IP_P,passive
+3,IP_N,passive
+4,IP_N,passive
+5,GND,ground
+6,FILTER,analog
+7,VIOUT,analog
+8,VCC,power-in

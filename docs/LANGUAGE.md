@@ -6,7 +6,7 @@ A project is a directory:
 nihilo.toml        name, version, which files belong to it
 hw/main.nhl        the hardware, as text
 fw/*.c             the firmware
-packages/          the project's own packages (optional), such as packages/sensor/my-light/package.nhl
+packages/          the project's own packages (optional), such as packages/my/level/package.nhl
 nihilo.lock        package hashes and pin assignments; commit it
 build/             everything generated; do not commit it
 ```
@@ -39,7 +39,7 @@ defines = { CHANNEL = "7" }       # these beside those of [device], which all ar
 Each is compiled, linked and flashed by itself, and hears in its `board.h` of all parts, but
 only of its own functions. Two controllers may have a function of the same label: `led` of the
 one is `hub.led` wherever a scenario or a command names it, that of the other `radio.led`.
-`nihilo check` takes such a device; running it in the simulator is not possible yet (C050).
+In the simulator each runs its own program, all by the same clock.
 
 ## Statements
 
@@ -139,6 +139,7 @@ A net may say what its copper has to stand, and two of them that they belong tog
 net MOTOR 24V amps 10A               // carries 10 A for good
 net PHASE_A amps 20A volts 30V       // a signal that reaches 30 V
 pair USB_DP USB_DM 90ohm             // laid side by side, 90 ohm between them
+pair TX_P TX_N 85ohm within 0.127mm // one at most this much longer than the other
 sense amp.INP at shunt.A             // measures at this end of the shunt
 ```
 
@@ -201,6 +202,9 @@ board {
 }
 ```
 
+`place right at 0mm -34mm rot 90deg from left` counts from the middle of another part and turns with
+it: two sockets that take one module. The other part needs an `at` of its own.
+
 Round boards and pieces that are cut out:
 
 ```
@@ -231,7 +235,8 @@ The smallest coordinates are 0. `edge left` and its like mean the sides of the r
 
 Copper stays as far from a cut-out as from the edge, and no part reaches over it. A circle has its
 lower left corner where the square around it has one, and `edge bottom` is the lower side of that
-square: on a round board only a narrow part fits there, others get `at`.
+square. Where that side is round, a part stands as far inwards as its corners need, and a socket
+ends at the chord that is as long as the socket is wide; `at` moves both along the round edge.
 
 **`heatsink`** is anything that takes heat out of a side of the board: fins, the housing, the
 structure of a machine. It states the area that touches the board and its middle, its resistance
@@ -307,6 +312,17 @@ harness {
     term.GND -- GND
     term.RX -- link.P2
     term.TX -- link.P3
+}
+```
+
+What a device has around it in the air touches no wire. A `Wlan` is an access point with an address for
+everybody who knows the password, and a `WlanServer` a computer in its network; they are there because they
+stand in the `harness`:
+
+```
+harness {
+    air: Wlan
+    server: WlanServer          // `expect server "hello"`, `send server "1"`
 }
 ```
 
@@ -409,6 +425,53 @@ device: `use gear/cycloid-mj5208` brings a whole drive with its housing.
 has a `mount`: `motor: Motor { in wall.left at 20mm 36mm turn 45deg }`. Its features are called
 `motor.screws` and the like.
 
+### Putting it together
+
+A solid with `bought "bearing 61811-2Z" 81g` is not made: it stands for something that comes finished, as far as other
+parts meet it, and weighs what you say. `assembly` puts solids together, in the order in which somebody does it:
+
+```
+solid Box {
+    material "6061"; made milled
+    box body 60mm x 60mm x 30mm
+    hole room 40mm in body.top depth 20mm
+    hole screws 3.3mm in body.top depth 12mm grid 2 x 2 by 48mm x 48mm // as wide as the drill for the thread
+}
+solid Bearing { bought "bush 20 x 40 x 20" 100g; cylinder rings 40mm x 20mm; cut cylinder bore 20mm x 20mm }
+solid Lid {
+    material "6061"; made milled
+    box plate 60mm x 60mm x 6mm
+    hole eye 30mm in plate.top through
+    hole screws 4.5mm in plate.top through head 8mm depth 4.4mm grid 2 x 2 by 48mm x 48mm
+}
+assembly Hub {
+    put Box
+    put Bearing at 0mm 0mm 10mm
+    put Lid at 0mm 0mm 30mm
+    screws lid "M4" 12mm in Lid.screws
+}
+assembly Pair {
+    put Hub as left
+    put Hub as right at 80mm 0mm 0mm along x turn x 90deg on left.Box from x glued
+}
+```
+
+**`put`** takes a solid or an assembly that stands before this one. `as` gives it a name of its own, `at`, `along` and `turn` place it as they do a
+form in a solid, `ring 8 across 99mm start 11deg` puts eight on a circle, and `on left.Box` measures from the axes of something that is
+there. It moves in along a straight line from above, or `from x`, `from back z` and the like, in the axes of the assembly.
+`glued` and `pressed` say how it stays without screws, `pressed 0.02mm` also by how much it is too large for its seat.
+
+**`screws`** puts one into every place of a hole, head where the hole begins, or with `back` at its other end:
+`screws lid "M4" 12mm "10.9" in Lid.screws`. The class is 8.8 unless you say so. In a hole with a `cone` they are countersunk (ISO 10642), otherwise
+they have a socket head (ISO 4762) or behind the length `button` a low round one (ISO 7380-1). `tapping` makes them screws of that size for
+plastic. A countersunk screw is as long as it is with its head. Draw the hole for a thread as wide as its core; a nut or an insert is
+a solid that was bought.
+
+`check` and `solids` go through the steps. Whatever would be in something else or finds its way barred is `M009`; screws
+that are too long or too short, that hit nothing with a thread, or that no key can reach are `M010`; what nothing holds is `M011`. You
+get the steps in words, with what each part comes to rest on and how deep every screw goes, the mass and inertia of all, and the lists of what to make and what
+to buy: `solids` and `fab` write them as a text with the name of the assembly.
+
 ### Gears
 
 `gear` holds the numbers of a cycloidal gear once, and solids take from it what has to fit:
@@ -489,7 +552,7 @@ scenario too-hot for 4s {
 
 | expected | what is measured |
 |---|---|
-| `volts NET 3V..4V` | the voltage against ground does not leave the range for a picosecond of the window |
+| `volts NET 3V..4V` | the voltage against ground does not leave the range for a picosecond of the window; a microvolt beside a limit is rounding and still inside |
 | `current PART ..10mA` | average over the window of what the part draws from its supply. Of a part with two ends it is what flows through it, both ways counted as positive: a capacitor that is charged and discharged does not average to nothing |
 | `frequency NET 1kHz..2kHz` | half the number of edges in the window, divided by its length |
 | `pulses NET 3..5` | rising edges in the window. An input on the net tells high from low. While its part has no supply there are none, so `pulses NET 0` holds as well when the receiver is dead: expect its supply too, `volts V3V3 3.2V..3.4V` |
@@ -584,9 +647,11 @@ machine Arm {
 **Units.** `drive1: Joint24(NODE: 1)` is one use of the device whose source begins with
 `device Joint24`; use it as often as needed. Each unit is a circuit of its own. What stands in
 parentheses are macros for its firmware beside the `defines` of its project: numbers, words and
-texts, in the units that the firmware takes them for. `on` says on which link it sits and where,
-`mass` what it weighs there. `without bench` leaves out a part of the `harness` that stood for the
-world while the device was tested alone, and that the machine now has for real.
+texts, in the units that the firmware takes them for. `on` says on which link it sits and where the
+middle of the underside of its board is, `mass` what it weighs there. `without bench` leaves out a part of the `harness` that stood for the
+world while the device was tested alone, and that the machine now has for real. `set end.position 1` says
+how whoever builds the machine sets a switch of this one: every scenario begins like that, and the termination
+of a bus counts only if its switch is on.
 
 Everything in a unit has the name of the unit in front, in the source and in every report:
 `drive1/q3`, `hub/V3V3`.
@@ -603,7 +668,8 @@ where the child lies in the parent while the joint is at 0. A joint is `hinge`, 
 axis is `x`, `y`, `z` or three numbers, in the frame of the child. Every joint that moves has a
 `range`, or is a hinge that is `endless`. A slide has `force 200N` in place of `torque`, friction in N,
 damping in Ns/m, stiffness in N/m, and `lead 8mm` in place of `ratio`: how far one turn of the shaft
-moves it. How heavy the rotor is to turn says the
+moves it. `ratio 15` are 15 turns of the shaft for one of the joint; `ratio -15` the same where the joint
+turns the other way round, as behind a cycloidal gear whose ring stands still. How heavy the rotor is to turn says the
 package of the motor. A joint with a `drive` says what it does when that gets no orders, has no supply or
 finds a fault: `safe coast` turns freely, `safe damp` is slowed by the shorted motor, `safe hold` keeps
 its place and needs supply, `safe brake` has a brake.
@@ -612,16 +678,32 @@ its place and needs supply, `safe brake` has a brake.
 pose in which that is hardest. `nihilo motion` tells these numbers and writes the machine to
 `build/motion` as MJCF and URDF, for MuJoCo and other programs that train and plan.
 
-`nihilo fab` makes the package of every device, unless the one it has still belongs to its source, and
+`nihilo fab` plays the scenarios of the machine and makes the package of every device, unless the one it has still belongs to its source, and
 puts all of them into `build/fab` with what makes a machine of them: the firmware of each unit with
-its macros, `units.csv`, `cables.csv` with every wire to cut, `purchase.csv` for the `quantity` of
-machines, and `order.md`. `nihilo deploy` makes sure that nothing has changed since.
+its macros, `units.csv`, `cables.csv` with every wire to cut, `purchase.csv` with every part once for the
+`quantity` of machines, and `order.md` with what to order and what all devices cost. `nihilo deploy` makes sure that nothing has changed since.
 
 `turn z 90deg` may stand several times: one turn after the other, about axes of what the thing
 stands on.
 
-**Cables** join two connectors. Without any `wire` each contact goes to the one of the same name. A
-contact is named as in the package of the connector.
+**Cables** join two connectors. Without any `wire` each contact goes to the one of the same name,
+except those that the package calls `no-connect`, such as tabs that hold the housing. A contact is named
+as in the package of the connector.
+
+**Buses** may say what goes over them, and `nihilo check` works out how much of the time that takes:
+
+```
+bus joints on hub/CANH {
+    rate 1MHz;  fast 5MHz                 // classic CAN without `fast`
+    frames 12 of 16 bytes every 2ms       // six orders and six answers
+    frames 6 of 8 bytes every 100ms
+    load 70%                              // 80% if nothing is said
+}
+```
+
+`on` takes a wire of the bus on any unit. A CAN frame counts with an identifier of 11 bits and as many stuffed
+bits as it can get at worst; more than 8 bytes, or `fast`, make it one of CAN FD. On RS-485 and on a serial line
+of one wire a byte is ten bits, and pauses between frames are not counted.
 
 **Stops** are chains of hardware: what is pressed, which nets that takes the power from, whatever
 the firmware does, and within what time. `nihilo check` proves the first part from the circuit, with
@@ -655,8 +737,11 @@ without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of
 or `by` at some moment until then. `rest` means that from then on no joint, or not the one named, is
 faster than 1 mrad/s or 1 mm/s.
 
-`nihilo check` looks at each device and then at the whole. Machines cannot be simulated yet, and
-their scenarios are read but not played.
+`nihilo check` looks at each device and then at the whole. `nihilo sim` plays the scenarios with the
+firmware of all units, their cables and what the motors move; nets and terminals have the name of
+their unit in front, as in `--wave tip/V5`. It writes what the joints did to
+`build/sim/SCENARIO/motion.csv`, with angles in radians, and an expectation that nothing can judge yet
+makes a scenario `NOT JUDGED`. `nihilo view` shows every scenario as a film in `build/view.html`.
 
 ## What the compiler adds
 
@@ -683,9 +768,9 @@ plus the files they refer to. Its name is the path of that directory. A project 
 own packages below `packages/`:
 
 ```
-packages/sensor/my-light/package.nhl     its parts, as in the example below
-packages/sensor/my-light/my-light.c        the files it names, beside it
-hw/main.nhl                            says: use sensor/my-light
+packages/my/level/package.nhl          its parts, as in the example below
+packages/my/level/level.c              the files it names, beside it
+hw/main.nhl                            says: use my/level
 ```
 
 A package of the project replaces one of the registry that has the same name. What stands in its
@@ -720,7 +805,7 @@ part Sht40 {
     footprint "DFN-4" {
         dual 4 pitch 0.8mm span 1.6mm pad 0.6mm x 0.4mm
         pin1 -1mm 0.9mm
-        keepout 1.5mm x 1.5mm              // no copper under the sensor
+        keepout 1.5mm x 1.5mm              // no copper under the sensor, but on the other side
     }
     body 1.5mm x 1.5mm x 0.59mm color "#202020"
     opening vent 6mm x 6mm at 0mm 0mm 0.59mm
@@ -789,7 +874,8 @@ Several parts share one `spi` or `half` as they share an `i2c`: `mcu.spi(bus) --
 chip is not selected is `bidir`: two of kind `output` on one wire are an error. For I2C a port also states the
 `address`, the highest clock `max` and any `pull-up` the part brings along. A port of one role is wired like a
 pin: `port data PWM { out DIN }` takes `mcu.pwm(strip) -- lamp.data`, also through a resistor.
-Wiring another function straight to it is an error.
+Wiring another function straight to it is an error. The pin of a `shaft` port on a part that is soldered, an encoder
+below a magnet, has a number of its own and no pad.
 
 **`off-board`** makes a part that is delivered with the device and wired to its board, but not
 soldered to it: a motor, a servo, a battery, a cable, a bearing. It stands in the device, not in
@@ -837,6 +923,10 @@ twice: `param window ratio 50%` of a part named `light` is `BOARD_LIGHT_WINDOW_P
 `board.h`. The name is made of part, parameter and unit, the value is an integer, rounded where
 the unit is too coarse for it:
 
+`param low-while-low text "Y: A B"`, or a column of that name, says of a chip that it holds its output `Y` low while `A` or `B`
+is low; several such sets are parted by `;`. The proof of a machine's `stop` rests on it, so take it from
+the truth table of the datasheet.
+
 | type | unit in the name |
 |---|---|
 | resistance | `OHMS`, or `MILLIOHMS` if it is not whole |
@@ -847,8 +937,12 @@ the unit is too coarse for it:
 | ratio | `PPM`: 1% is 10000 |
 | number | none, or `MILLI` for its thousandths if it is not whole |
 
+The parameters of the microcontroller are there a second time as those of `CHIP`, such as
+`BOARD_CHIP_HSE_HERTZ`, for its drivers do not know what the source calls it.
+
 Resistors and capacitors tell their value alone, without the name of a parameter:
-`BOARD_USB_RCC1_OHMS`. What only the simulated part can be, such as an older revision or a
+`BOARD_USB_RCC1_OHMS`. A microcontroller finds its own under `BOARD_CHIP_..` as well, whatever the
+source calls it: `mcu: Stm32g431cb(hse: 8MHz)` is `BOARD_CHIP_HSE_HERTZ 8000000`. What only the simulated part can be, such as an older revision or a
 clock that is off, is a `stimulus`.
 
 Where a number stands in `pin`, `cell`, `rating`, `need`, `body` and `mass`, the name of a column may stand
@@ -887,20 +981,29 @@ model {
 | `inductor` | a b | `henries`, `dcr` (0) |
 | `diode` | anode cathode | `is`, `n` (1), `rs` (0), `cj` (0), `bv` (0 = none), `rbv` (1), `tc_v` (-2mV) |
 | `nmos`, `pmos` | drain gate source | `vto`, `kp`, `lambda` (0), `rds` (0), `cgs cgd cds` (0), `body_is` (1e-12), `body_n` (1), `body_rs` (0.01) |
-| `ldo` | in out gnd enable | `volts`, `dropout_ohms`, `limit`, `short` (0 = no foldback): limit into a short, `dropout_volts` (0), `iq` (0), `en_volts` (0), `out_ohms` (0.02), `line` (0.001), `soft_start` (0) |
+| `ldo` | in out gnd enable | `volts`, `dropout_ohms`, `limit`, `short` (0 = no foldback): limit into a short, `dropout_volts` (0), `iq` (0), `en_volts` (0 = works from 1 V on `in`), `out_ohms` (0.02), `line` (0.001), `soft_start` (0) |
 | `switch` | a b | `ron` (0.05), `roff` (1e9), `closed` (0) |
 | `supply` | plus minus | `volts`, `ohms` (0.1) |
-| `load` | plus minus | `amps`, `volts_min` (0.5) |
+| `load` | plus minus | `amps`, `volts_min` (1) |
+| `bridge` | high mid low | `duty` (0), `hertz`, `ron_high`, `ron_low`, `vf` (0.8) of the body diodes at 1 A, `dead` (0) in seconds, `on` (1): with 0 both switches are open |
+| `pmsm` | u v w | `ohms`, `henries` from terminal to star point, `kt` in N m for each ampere of amplitude in the phases, `poles`: north and south, so twice the pairs |
+| `dcmotor` | a b | `ohms`, `henries`, `kt` in N m/A, which is also V s/rad. A motor turns the one pin of its part that has `port NAME shaft { shaft PIN }`; its model says with `nh_inertia` what that weighs |
+| `npn`, `pnp` | collector base emitter | `is`, `bf`, `br` (1), `vaf` (0 = none), `rb` (0), `cbe` (0), `cbc` (0) |
+| `opamp` | plus minus out vcc vee | `gain` (1e5), `gbw`, `slew` (0 = no limit) in V/s, `vos` (0), `ib` (0), `ohms` (10) of the output, `low` and `high` (0): how far it stays from vee and vcc, `amps` (0 = what `ohms` allows), `iq` (0) |
+| `sense` | plus minus out ref vcc vee | the same with a `gain` that has to be given; `gbw` is its bandwidth times `gain`; `out` is measured from `ref` |
+| `battery` | plus minus | `v0 v20 v40 v60 v80 v100`: without load at this charge in percent, `ohms`, `r1` and `c1` (0) in parallel behind them, `coulombs`, `charge` (1): share at the start, `charging` (1): with 0 it takes no current |
 
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] "what it means" [ask "what" "the same in Chinese" within ERROR]`**
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing] "what it means" [ask "what" "the same in Chinese" within ERROR]`**
 is what the world does to the part, or how one piece differs from the next. Scenarios set it,
 and the red team turns it to both ends of the range. A sensor it turns back after a while. On any
 other part the value stays from the first moment to the last, and the device has to keep all its
 promises with it. One called `connected` on a part of the harness is a plug: that is pulled and
-put back in, and nothing is asked of the device in between.
+put back in, and nothing is asked of the device in between. So is every other one of the harness that is
+`passing`, which means that somebody does it now and then and undoes it: closes the program at the other
+end of a cable, or holds a button there. Afterwards the device has to work again.
 
 `bench` is what there is where finished boards are tested, for somebody may hold a light sensor
 into the dark at home, but in a factory it lies under a lamp:
@@ -936,11 +1039,25 @@ what one has to buy for it. `isa` is `rv32i` or `rv32e` with extensions, `cortex
 `cortex-m4`, with floating point. With those two, start-up code includes
 `cortex.h`, and the linker script ends with `INCLUDE cortex.ld`; both say in their first lines what
 the package has to add.
+
 Where the processor sees a part of its flash or RAM at a second address, `window 10KiB at 0x10000000
 of 0x20005800` says so: 10 KiB from `0x10000000` on are those from `0x20005800` on. Code and data can
-be linked for either address. `cache 1KiB line 32 ways 32` names a cache for instructions between flash
-and core: its size, the bytes of a line, and in how many places a line can stand. The model of the
-chip then says what a line costs that is not there (`nh_core_cache()` in `nh_cpu.h`).
+be linked for either address. `cache 1KiB line 32 ways 32` names a cache between flash
+and core: its size, the bytes of a line, and in how many places a line can stand. Instructions and what a
+program reads from the flash both go through it, unless `data-cache 256B line 32 ways 8` names another one
+for what is read. The model of the chip then says what a line costs that is not there (`nh_core_cache()`
+and `nh_core_data_cache()` in `nh_cpu.h`). `cycles load 1 load-use 1 store 1 unit-load 4 unit-store 5 jump 2 branch 3 multiply-high 5 divide 32
+csr 4` says what the instructions of a RISC-V core take, measured on the chip or from its manual: `load` and
+`store` in RAM, `unit-load` and `unit-store` at a register of the chip, `load-use` on top of a load if the next
+instruction needs what was read, `branch` for one that is taken, `csr` for a register of the core that the
+standard names. What is not said there takes 2 cycles if it is a load or store, 3 if it is a jump or a taken
+branch, and 1 otherwise; so do all instructions without `cycles`. `rewritable 8KiB`
+is how much of the flash behind the program the program itself may change, in pages of 1 KiB that
+differ from what the chip was flashed with. Every simulated device has room for so many, so name what the
+drivers of the package need for settings, not the whole flash.
+
+A package without parts, a library for firmware, says `driver "foc.h" "foc.c"` beside `package` and `brief`. Whoever
+has it behind `use`, directly or through another package, gets these files.
 
 **`function`** lists what a microcontroller can do on which pins:
 
@@ -949,6 +1066,19 @@ function pwm out {
     map PD2 TIM1 channel 1 { remap TIM1 0 }
     map PC6 TIM1 channel 1 { remap TIM1 1 }
 }
+```
+
+Where every signal has its own choice of pins, the map lists them for each role, the best first,
+and `any` stands for the pins that `function out` lists:
+
+```
+function uart tx rx {
+    map USART1 { tx PA9 PB6; rx PA10 PB7 }
+}
+function i2c sda scl {
+    map SOFT1 { sda any; scl any }
+}
+function out pin { map { pin PB2 PB1 PA0 } }
 ```
 
 Two functions can coexist if they use different pins, do not claim the same
@@ -995,7 +1125,8 @@ footprint "USB-C" {
     pad S1 tht oval 1mm x 2.1mm at -4.32mm 3.1mm drill 0.6mm x 1.7mm
     hole 0.65mm at -2.89mm 2.6mm           // unplated
     edge bottom 3.65mm                     // the board ends here, on this side
-    keepout 6mm x 2mm at 0mm 0mm vias      // no vias here; without the word, no copper at all, inside neither
+    keepout 6mm x 2mm at 0mm 0mm vias      // no vias here
+    keepout 6mm x 9mm at 0mm 20mm through  // no copper at all, on no layer: for an antenna
     courtyard 11mm x 8mm at 0mm 1.5mm      // room it needs on the board
     silk -4mm -2mm to 4mm -2mm
     pin1 -3mm 5mm                          // a dot beside pin 1 or the cathode
@@ -1004,7 +1135,9 @@ footprint "USB-C" {
 ```
 
 A pad is `rect`, `roundrect`, `oval` or `circle`, and one that ends with `no-paste` gets no
-solder paste. `hole 1mm x 2mm at 0mm 0mm` is a slot. A line of `silk` is 0.15 mm wide unless
+solder paste. A `keepout` without a word keeps all copper from the side on which the part lies and from the
+layers inside; the copper of the other side stays. `through` clears that as well, and no part can stand there.
+`hole 1mm x 2mm at 0mm 0mm` is a slot. A line of `silk` is 0.15 mm wide unless
 it ends with a `width 0.2mm` of its own.
 
 Rows and grids are drawn in one line, counted counter-clockwise from the upper left:

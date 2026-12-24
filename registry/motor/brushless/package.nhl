@@ -1,0 +1,74 @@
+package "1.0.0"
+brief "Brushless motors for joints: bought, screwed on, and wired to a board"
+
+// Numbers of the maker, read on 2026-12-24: the page of the shop; the model of this motor in the
+// maker's tool, github.com/mjbots/moteus at commit 5d9c6693, docs/mpat.html and
+// fw/test/spmsm_motor_simulator.h; the drawing, revision 3 of 26 July 2025. Resistance and inductance
+// are those of one phase to the star point, currents are amplitudes.
+part Mj5208 {
+    class motor
+    off-board
+    mass 193g
+    brief "mjbots mj5208: outrunner 63 mm x 25 mm, 193 g, 14 poles, 1.7 Nm at its peak"
+
+    pin 1 U passive
+    pin 2 V passive
+    pin 3 W passive
+    // Of the thermistor below, not of the motor.
+    pin 4 T1 passive
+    pin 5 T2 passive
+    pin 6 SHAFT passive
+    port phases PHASES { u U; v V; w W }
+    port shaft SHAFT { shaft SHAFT }
+
+    param ohms resistance 47mohm
+    param henries inductance 28.6uH
+    // Pairs; Nm per ampere: 304 rpm/V between two wires.
+    param poles number 7
+    param kt number 0.0273
+    // kg m2 of what turns.
+    param inertia number 0.000056
+    // Nm, and Nm per rad/s: measured without a load, 0.01289 + 0.0001469 per turn in a second.
+    param drag number 0.01289
+    param drag-speed number 0.00002338
+    // Nm, waves per turn. No document says either: 0.005 Nm is an estimate from others of this size, and
+    // 84 waves follow from 12 slots for 14 poles, which is usual.
+    param cogging number 0.005
+    param cogs number 84
+    // Above 22.5 A the torque is 22.5 kt + 0.6638 log2(1 + 0.02494 (I - 22.5)).
+    param linear-amps number 22.5
+    param soft-nm number 0.6638
+    param soft-per-a number 0.02494
+    // K/W to still air and J/K, measured as one body. That the copper is 0.5 K/W above the iron and
+    // follows within 20 s is an estimate.
+    param k-w number 4.55
+    param j-k number 164.59
+    param winding-k-w number 0.5
+    param winding-s number 20
+    // C: where the maker's own tool stops. No document says what the winding can bear.
+    param most number 80
+    // The iron does not follow a fast change: to an edge of the bridge the winding is a resistor. An
+    // estimate from others of this size; it damps what winding and transistors would do as a resonator.
+    param iron-ohms resistance 150ohm
+    param ntc-ohms resistance 10k
+    param ntc-beta number 3988
+
+    model {
+        inductor lu U a henries henries
+        resistor fu U a ohms iron-ohms
+        supply eu a star volts 0V ohms ohms
+        inductor lv V b henries henries
+        resistor fv V b ohms iron-ohms
+        supply ev b star volts 0V ohms ohms
+        inductor lw W c henries henries
+        resistor fw W c ohms iron-ohms
+        supply ew c star volts 0V ohms ohms
+        resistor ntc T1 T2 ohms ntc-ohms
+    }
+    behavior "pmsm.c" { symbol pmsm_model }
+    source {
+        maker "mjbots"; mpn "mj5208"; supplier "mjbots"
+        price 74USD; as-of "2026-12-24"; datasheet "https://mjbots.com/products/mj5208"
+        fitting "Four screws M3 on a circle of 25 mm hold its stator. A thermistor is not in the box: glue one of 10 kohm to a winding."
+    }
+}

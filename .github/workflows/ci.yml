@@ -99,7 +99,7 @@ jobs:
           sudo apt-get update
           # llvm-18 has the disassembler: without it nothing is compared with QEMU either.
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 \
-            ngspice qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos gerbv poppler-utils \
+            ngspice atlc qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos gerbv poppler-utils \
             libsdl2-2.0-0 libslirp0 libpixman-1-0
           sudo tools/qemu-esp.sh
           python3 -m venv .venv
@@ -109,22 +109,31 @@ jobs:
           echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
           # For whoever puts them away.
           sudo chown -R "$USER" ~/packages
-      # Large, and only the tests of the simulator ask them. Branches go without: there it is
-      # one part that has another name.
-      - name: LeRobot for the bus servo, and GCC for images by others
+      # Large, and only some parts ask them. Branches go without: there it is one part that has
+      # another name.
+      - uses: actions/cache@v5
+        if: ${{ matrix.part == 'simulator' || matrix.part == 'program' }}
+        with:
+          path: ~/lerobot
+          key: lerobot-${{ hashFiles('tools/lerobot.txt') }}
+      - name: LeRobot for the bus servo and the arm
+        if: ${{ matrix.part == 'simulator' || matrix.part == 'program' }}
+        run: |
+          python3 -m venv .venv-lerobot
+          .venv-lerobot/bin/pip install --cache-dir ~/lerobot -r tools/lerobot.txt
+          .venv-lerobot/bin/python -c 'import bam.actuators, lerobot.motors.feetech'
+          echo "NIHILO_LEROBOT=$PWD/.venv-lerobot/bin/python" >> "$GITHUB_ENV"
+      - name: GCC for images by others, and ST's library
         if: ${{ matrix.part == 'simulator' }}
         run: |
           sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi
           sudo chown -R "$USER" ~/packages
           arm-none-eabi-gcc --version
-          python3 -m venv .venv-lerobot
-          .venv-lerobot/bin/pip install --no-cache-dir -r tools/lerobot.txt
-          .venv-lerobot/bin/python -c 'import bam.actuators, lerobot.motors.feetech'
-          echo "NIHILO_LEROBOT=$PWD/.venv-lerobot/bin/python" >> "$GITHUB_ENV"
+          sudo tools/st-library.sh
       # A test whose referee is missing says so and passes, but nobody reads that here.
       - name: No referee is missing
         run: |
-          for program in clang-18 ld.lld-18 llvm-objdump-18 llvm-objcopy-18 gcc ngspice qemu-riscv32 \
+          for program in clang-18 ld.lld-18 llvm-objdump-18 llvm-objcopy-18 gcc ngspice atlc qemu-riscv32 \
             qemu-system-riscv32 qemu-arm qemu-system-arm kicad-cli gerbv sha256sum unzip taskset node; do
             command -v "$program"
           done
@@ -137,4 +146,17 @@ jobs:
         with:
           path: ~/.cargo/registry
           key: cargo-${{ hashFiles('Cargo.lock') }}
-      - run: ${{ matrix.run }}
+      # The log keeps everything, the page what is worth reading: not what passing tests say.
+      - name: Tests
+        shell: bash
+        run: |
+          (${{ matrix.run }}) 2>&1 | tee tests.log |
+            awk '/^successes:$/ { quiet = 1 } /^(failures:$|test result:)/ { quiet = 0 } !quiet { print; fflush() }'
+      # A test that lacks its referee says so and passes. Where everything is tested nobody may.
+      - name: No test went without its referee
+        if: ${{ !cancelled() && matrix.part != 'what it touched' }}
+        shell: bash
+        run: |
+          if grep -aE '^skipped: |(is|are) not installed' tests.log | sort | uniq -c; then
+            echo "::warning::${{ matrix.part }}: tests went without what they compare with"
+          fi

@@ -57,6 +57,8 @@ device Bq27220Test {
         term.GND -- GND
         term.RX -- TERM
     }
+
+    board { finish enig }
 }
 
 // The curve in the data memory has 3725 mV at 40 % and 3821 mV at 30 % of discharge, so 3.8 V are

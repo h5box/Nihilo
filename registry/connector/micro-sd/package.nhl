@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "Socket for a microSD card"
+
+part MicroSd {
+    class connector
+    brief "HRO TF-01A, microSD, push to put in and to take out"
+    // The drawing numbers the contacts; what they are for says the specification of the SD cards.
+    // With SPI: DAT3 is the chip select, CMD the data to the card, DAT0 the data from it. Every one
+    // of these but CLK needs a pull-up of 10 to 100 kohm, also those that nobody uses.
+    pin 1 DAT2 passive max 1A
+    pin 2 DAT3 passive max 1A
+    pin 3 CMD passive max 1A
+    pin 4 VDD passive max 1A
+    pin 5 CLK passive max 1A
+    pin 6 VSS ground
+    pin 7 DAT0 passive max 1A
+    pin 8 DAT1 passive max 1A
+    // Tells that a card is in. What it is joined with then, and when, the drawing does not say:
+    // measure it before you rely on it.
+    pin CD DETECT passive max 1A
+    pin SH SHELL passive
+    // The drawing gives no temperatures.
+    rating { amps 1A; volts 30V }
+    source {
+        maker "Korean Hroparts Elec"; mpn "TF-01A"; lcsc "C91145"
+        cpl 0deg
+        price 0.1942USD from 5; price 0.1546USD from 50; price 0.1353USD from 150
+        price 0.1135USD from 1000; price 0.1087USD from 2000; price 0.1059USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7650eac21a54674b08ad4ba21e17fceb.pdf"
+    }
+    // "Pattern Side" of the drawing, with the mouth down. The shell pad beside CD is 0.1 mm narrower
+    // than there, so that 0.25 mm stay between the two.
+    footprint "MICROSD-TF-01A" {
+        pad CD rect 0.7mm x 1.3mm at -6.65mm 7.6mm
+        pad 8 rect 0.7mm x 1.3mm at -5.55mm 7.6mm
+        pad 7 rect 0.7mm x 1.3mm at -4.45mm 7.6mm
+        pad 6 rect 0.7mm x 1.3mm at -3.35mm 7.6mm
+        pad 5 rect 0.7mm x 1.3mm at -2.25mm 7.6mm
+        pad 4 rect 0.7mm x 1.3mm at -1.15mm 7.6mm
+        pad 3 rect 0.7mm x 1.3mm at -0.05mm 7.6mm
+        pad 2 rect 0.7mm x 1.3mm at 1.05mm 7.6mm
+        pad 1 rect 0.7mm x 1.3mm at 2.15mm 7.6mm
+        pad SH rect 1.1mm x 1.4mm at -7.8mm 6.75mm
+        pad SH rect 1.2mm x 1.4mm at 6.93mm 6.75mm
+        pad SH rect 1.2mm x 2mm at -7.75mm -2.95mm
+        pad SH rect 1.2mm x 2mm at 7.77mm -2.95mm
+        hole 1mm at -4.94mm -3.24mm
+        hole 1mm at 3.06mm -3.24mm
+        // The front of the shell at the edge; a card that is in stands out 2.65 mm.
+        edge bottom 7.25mm
+        pin1 2.15mm 8.6mm
+    }
+    body 14.8mm x 14.5mm x 1.9mm color "#c8ccd0"
+    // For the card and the finger that pushes it.
+    opening plug 14mm x 4mm at 0mm -7.25mm 1mm
+}

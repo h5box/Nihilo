@@ -15,6 +15,8 @@ pub struct PackageInfo {
     pub brief: String,
     pub parts: Vec<PartInfo>,
     pub modules: Vec<ModuleInfo>,
+    /// What firmware gets from the package whatever the parts are.
+    pub drivers: Vec<String>,
     /// Models, drivers, catalogs.
     pub files: Vec<String>,
 }
@@ -89,6 +91,10 @@ pub struct ModulePort {
 }
 
 impl PackageInfo {
+    /// The headers that firmware includes.
+    pub fn headers(&self) -> impl Iterator<Item = &String> {
+        self.drivers.iter().chain(self.parts.iter().flat_map(|p| &p.def.drivers)).filter(|f| f.ends_with(".h"))
+    }
     /// Every type the package defines.
     pub fn types(&self) -> impl Iterator<Item = &str> {
         self.modules.iter().map(|m| m.name.as_str()).chain(self.parts.iter().map(|p| p.def.name.as_str()))
@@ -109,6 +115,7 @@ pub fn describe(project: &Project, path: &str) -> Result<PackageInfo, Diags> {
         brief: brief(package.text("package.nhl").unwrap_or_default()),
         parts: Vec::new(),
         modules: Vec::new(),
+        drivers: e.libraries.get(path).cloned().unwrap_or_default(),
         files: package.files.keys().filter(|f| *f != "package.nhl").cloned().collect(),
     };
     for ty in e.types.get(path).into_iter().flat_map(|t| t.values()) {

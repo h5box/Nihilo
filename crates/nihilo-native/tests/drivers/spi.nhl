@@ -1,0 +1,44 @@
+//! hal_spi_init, hal_spi_gap, hal_spi_exchange, hal_spi_exchange16
+//! needs HAL_HAS_SPI
+//! hears upright: word 12
+//! hears upright: word 34
+//! hears upright: word 56
+//! hears upright: let go
+//! hears turned: word 8001
+//! hears turned: let go
+//! hears turned: word 7ffe
+//! hears turned: let go
+//! hears upright: word 00
+//! hears upright: word 00
+//! hears upright: let go
+//! hears upright: word 00
+//! hears upright: let go
+//! hears upright: word 00
+//! hears upright: let go
+use test/talk
+device Spi {
+    @chip
+    harness {
+        // Bytes in mode 0, and words of 16 bits in mode 3, whose two flags are NH_CPHA and NH_CPOL
+        upright: SpiPart
+        upright.GND -- GND
+        upright.spi -- mcu.spi(bus)
+        turned: SpiPart(mode: 6, bits: 16)
+        turned.GND -- GND
+        // Its select line is an output of its own.
+        turned.SCK -- mcu.spi(bus).sck
+        turned.MOSI -- mcu.spi(bus).mosi
+        turned.MISO -- mcu.spi(bus).miso
+        turned.CS -- mcu.out(second)
+    }
+}
+scenario it for 100ms {
+    @on
+    // Each part answers a word with the one before it.
+    expect term "bytes 0 a5 12 34\n"
+    expect term "words 0 a5a5 a5a5\n"
+    expect term "nothing sent\n"
+    expect term "too slow -5\n"
+    expect term "gap ok\n"
+    expect term "done"
+}

@@ -1,0 +1,105 @@
+// Two ends and a node between them at 1 Mbit/s, each in front of a controller.
+use passive
+use block/rs485
+use world/bench-supply
+use world/bench-touch
+use world/serial-node
+
+device Rs485Test {
+    net V3V3 3.3V
+    net GND ground
+    net BUS_A
+    net BUS_B
+    net TALK
+    net RX
+    a: Rs485End
+    a.v3v3 -- V3V3
+    a.gnd -- GND
+    a.talk -- TALK
+    b: Rs485
+    b.v3v3 -- V3V3
+    b.gnd -- GND
+    c: Rs485End
+    c.v3v3 -- V3V3
+    c.gnd -- GND
+    a.bus -- b.bus
+    a.bus -- c.bus
+    a.node.phy.A -- BUS_A
+    a.node.phy.B -- BUS_B
+    a.node.phy.R -- RX
+    harness {
+        wrong_a: Touch
+        wrong_a.P -- BUS_A
+        wrong_a.N -- GND
+        wrong_b: Touch
+        wrong_b.P -- BUS_B
+        wrong_b.N -- GND
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        // The pin of a controller: open until it is told what to do.
+        t: Touch(100ohm)
+        t.P -- TALK
+        t.N -- GND
+        far: PairNode(1000000baud)
+        far.A -- BUS_A
+        far.B -- BUS_B
+        far.GND -- GND
+        na: SerialNode(1000000baud)
+        na.GND -- GND
+        na.line -- a.line
+        nb: SerialNode(1000000baud)
+        nb.GND -- GND
+        nb.line -- b.line
+        nc: SerialNode(1000000baud)
+        nc.GND -- GND
+        nc.line -- c.line
+    }
+    board { test-points none }
+}
+
+// At both ends of its supply. An open `talk` listens.
+scenario talks for 30ms {
+    at 0s { set s3.volts 3V; set t.volts 3V }
+    at 1ms send far "ask"
+    expect na "ask" by 1.1ms
+    expect nb "ask" by 1.1ms
+    expect nc "ask" by 1.1ms
+    expect volts RX 2.9V..3.1V from 0.5ms to 1ms
+    at 5ms set t.touching 1
+    // TIA-485 asks for 1.5 V at 54 ohm, and the chip promises them down to 3 V.
+    expect volts BUS_A 2V..2.6V from 5.5ms to 6ms
+    expect volts BUS_B 0.4V..1V from 5.5ms to 6ms
+    expect volts RX 2.9V..3.1V from 5.5ms to 7ms
+    at 6ms send na "answer"
+    expect far "answer" by 6.1ms
+    expect nb "answer" by 6.1ms
+    expect nc "answer" by 6.1ms
+    expect na never "answer"
+    at 8ms set t.touching 0
+    at 10ms set s3.volts 3.6V
+    at 12ms send far "again"
+    expect na "again" by 12.1ms
+    // At rest after its own words, too.
+    expect volts RX 2.9V..3.7V from 8.1ms to 12ms
+    // Somebody holds the bus low as the node begins to talk: its own line is at rest all the same.
+    at 14ms { set wrong_a.volts 1V; set wrong_a.touching 1; set wrong_b.volts 2.5V; set wrong_b.touching 1 }
+    expect volts RX -0.1V..0.4V from 14.6ms to 15ms
+    at 15ms { set t.volts 3.6V; set t.touching 1 }
+    expect volts RX 3.5V..3.7V from 15.1ms to 17ms
+    at 17ms { set t.touching 0; set wrong_a.touching 0; set wrong_b.touching 0 }
+}
+
+// 1.5 times 28 V touch one wire, then the other, both ways round; afterwards the bus works.
+scenario wrong-wire for 60ms {
+    at 0s set s3.volts 3.3V
+    at 1ms { set wrong_a.volts 42V; set wrong_a.touching 1 }
+    at 11ms set wrong_a.volts -42V over 100us
+    at 21ms set wrong_a.touching 0
+    at 22ms { set wrong_b.volts 42V; set wrong_b.touching 1 }
+    at 31ms set wrong_b.volts -42V over 100us
+    at 41ms set wrong_b.touching 0
+    at 50ms send far "still here"
+    expect na "still here" by 50.2ms
+    expect nb "still here" by 50.2ms
+}

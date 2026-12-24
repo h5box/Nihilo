@@ -1,0 +1,106 @@
+// An STM32F405 with a crystal of 8 MHz and its drivers: it blinks, answers at one serial port and hears
+// itself at another, with real instructions on the model of the chip.
+use mcu/stm32f4
+use diode/1n4148w
+use led/indicator
+use passive
+use world/bench-supply
+use world/terminal
+
+device Stm32f4Test {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Stm32f405rg(hse: 8MHz)
+    mcu.VBAT -- V3V3
+    mcu.VDD_19 -- V3V3
+    mcu.VDD_32 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDD_64 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VSS_18 -- GND
+    mcu.VSS_63 -- GND
+    mcu.VSSA -- GND
+    // The registry has no crystal, and no capacitor as small as it needs: these only keep its pins free.
+    mcu.PH0 -- c1: Cap(100pF) -- GND
+    mcu.PH1 -- c2: Cap(100pF) -- GND
+    mcu.out(blink) -- r: Res(1k) -- d: Led(red) -- GND
+    net KEY
+    mcu.in(key) -- KEY
+    // USART6 hears what USART2 sends, one behind the faster bus and one behind the slower.
+    mcu.uart(near, tx: PA2, rx: PA3).tx -- mcu.uart(far, tx: PC6, rx: PC7).rx
+    mcu.uart(far).tx -- mcu.uart(near).rx
+
+    net HALF
+    KEY -- upper: Res(10k) -- HALF -- lower: Res(10k) -- GND
+    mcu.adc(level) -- KEY
+    mcu.adc(half) -- HALF
+    mcu.pwm(tone) -- load: Res(10k) -- GND
+    // The bridge has nothing to drive but wires; the encoder sees two outputs of the chip.
+    net UPPER
+    net LOWER
+    mcu.bridge(drive).uh -- UPPER -- high: Res(10k) -- GND
+    mcu.bridge(drive).ul -- LOWER -- low: Res(10k) -- GND
+    mcu.encoder(wheel).a -- mcu.out(turn_a)
+    mcu.encoder(wheel).b -- mcu.out(turn_b)
+
+    // Nobody is there to answer by SPI, so the line is what the resistor makes of it. Both CAN controllers
+    // pull one wire low through a diode each, which is all of a bus that a pair of them needs on one board.
+    mcu.spi(bus).miso -- rest: Res(4.7k) -- V3V3
+    net CAN_WIRE
+    V3V3 -- up: Res(1k) -- CAN_WIRE
+    CAN_WIRE -- one: Diode4148 -- mcu.can(left).tx
+    CAN_WIRE -- two: Diode4148 -- mcu.can(right).tx
+    CAN_WIRE -- mcu.can(left).rx
+    CAN_WIRE -- mcu.can(right).rx
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        hand: BenchSupply
+        hand.P -- KEY
+        hand.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial, tx: PB6, rx: PB7)
+    }
+}
+
+scenario talks for 300ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    expect term "ready after power\r\n" by 20ms
+    // The program finds its data in CCM RAM and in both halves of the other.
+    expect term "memory good\r\n" by 25ms
+    at 50ms send term "abc\r"
+    expect term "heard abc" from 50ms to 60ms
+    at 80ms set hand.volts 3.3V
+    expect term "key 1" from 80ms to 85ms
+    expect frequency blink 99.9Hz..100.1Hz from 30ms
+}
+
+// The converters, the timers and the bridge, which main() asks about while they run
+scenario drives for 200ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 2V
+    expect term "memory good\r\n" by 25ms
+    at 50ms send term "?\r"
+    at 100ms send term "?\r"
+    expect term "missed 0 wheel good hertz 20000" from 100ms to 115ms
+    // 3.3 V, 2 V and half of it, each to a step of the converter, 0.8 mV
+    expect term "supply 3298 level 2001 motor 2000 999 2000 " from 100ms to 115ms
+    expect term "buses good" from 100ms to 115ms
+    expect frequency tone 999Hz..1001Hz from 30ms
+    expect frequency UPPER 19.99kHz..20.01kHz from 30ms
+    expect frequency LOWER 19.99kHz..20.01kHz from 30ms
+}
+
+// A supply that breaks down for a moment
+scenario browns-out for 200ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    expect term "ready after power\r\n" by 20ms
+    at 100ms set supply.volts 0.5V over 1ms
+    at 120ms set supply.volts 3.3V over 1ms
+    expect term "ready after power\r\n" from 120ms to 150ms
+}

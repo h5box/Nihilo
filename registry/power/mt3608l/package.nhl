@@ -1,0 +1,50 @@
+package "1.0.0"
+brief "Step-up converter 2.2 to 16 V to 19 V, 2.5 A in the switch, 1.2 MHz, diode outside, SOT-23-6"
+use passive
+use model/boost
+
+// Aerosemi MT3608L, v1.3.1, pages 1 to 8. Typical values. It has no pin at the output, so every pulse is computed, in
+// `fast` as well: that takes longer than the average of other converters. Nothing is said of the loop, of the length of
+// the soft start, of the losses of the edges nor of the voltage at OC: 30 A/V with 40 us, 1 ms, 10 ns times the voltage
+// at SW and the current, and 0.6 V behind 10 kohm are estimates, as is the 0.1 A of the smallest pulse.
+// Left out: the thermal shutdown.
+part Mt3608l {
+    class regulator
+    brief "MT3608L, 2.5 A in the switch, SOT-23-6"
+    // It needs the anode of a Schottky diode to the output. The shutdown at 20 V keeps the output below the 22 V.
+    pin 1 SW analog absolute -0.3V..22V required
+    pin 2 GND ground
+    pin 3 FB analog absolute -0.3V..6V required
+    pin 4 EN input vih 1.5V vil 0.6V absolute -0.3V..18V required
+    pin 5 VIN power-in operating 2.2V..16V absolute -0.3V..18V
+    // Open: 2.5 A. Otherwise 19 to 96 kohm to ground: 48000 V over the resistor. The maker names no limit.
+    pin 6 OC analog
+    need decoupling VIN 10uF within 5mm
+    model {
+        // Only its low side is there. The supply without volts keeps its switching from being averaged.
+        bridge stage NOTHING HALF GND hertz 1.2MHz ron_high 1Mohm ron_low 75mohm vf 3V on 0
+        supply apart HALF PART volts 0V ohms 1mohm
+        capacitor nothing NOTHING GND farads 10pF esr 1kohm
+        // Part of the switch: what flows through it is the current of the coil while it is closed.
+        resistor sense SW PART ohms 5mohm
+        // Of the switch, an estimate.
+        capacitor node SW GND farads 60pF esr 100ohm
+        load self VIN GND amps 0.1uA volts_min 1V
+        supply program OC GND volts 0.6V ohms 10kohm
+    }
+    behavior "boost.c" { symbol boost; supply VIN on 2.2V off 2.1V }
+    rating { theta-ja 250C/W; junction -40C..160C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Aerosemi"; mpn "MT3608L"; lcsc "C2932326"
+        cpl 180deg
+        price 0.0395USD from 5; price 0.0308USD from 50; price 0.0262USD from 150
+        price 0.0225USD from 500; price 0.0219USD from 3000; price 0.021USD from 6000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/28bde6b2f6a53c067ef18a25e9ffed22.pdf"
+    }
+    // The maker's land pattern, page 8.
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.2mm x 0.6mm rect
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

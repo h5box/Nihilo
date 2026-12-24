@@ -34,11 +34,11 @@ pub fn drc(d: &Design, l: &Layout) -> Diags {
         s = Scene::new(d, l);
         out.extend(found.clone());
     }
-    pairs::check(d, &l, &mut out);
     let mut faults = Faults::default();
     gaps::copper(&s, &mut faults);
     nets::check(&s, &mut faults, &mut out);
     nets::taps(&s, &mut out);
+    pairs::check(&s, &mut out);
     gaps::holes(&s, &mut faults);
     gaps::edge(&s, &mut faults);
     gaps::holes_at_the_edge(&s, &mut faults);

@@ -383,6 +383,7 @@ const WITH_BLOCK: &[&str] = &[
     "behavior",
     "mcu",
     "solid",
+    "assembly",
     "mount",
     "turned",
     "machine",
@@ -392,7 +393,7 @@ const WITH_BLOCK: &[&str] = &[
 ];
 
 /// And these may have one.
-const MAY_HAVE_BLOCK: &[&str] = &["cell", "accessory", "map", "port", "at", "footprint", "plate", "cut", "gear", "stop"];
+const MAY_HAVE_BLOCK: &[&str] = &["cell", "accessory", "map", "port", "at", "plate", "cut", "gear", "stop", "footprint"];
 
 /// Whether anybody reads the block of a statement that begins with this word.
 pub fn takes_block(word: &str) -> bool {

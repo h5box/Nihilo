@@ -112,9 +112,10 @@ fn stuck_high(f: &Facts, net: NetId, out: &mut Diags) {
     // A way to ground that something opens and closes: a switch, a transistor or an output.
     let opens = |n: NetId| {
         f.digital(n).any(|(_, _, role)| matches!(role, Role::Drives | Role::Sinks))
-            || f.ways(n)
-                .iter()
-                .any(|w| matches!(w.element.kind, ElementKind::Switch | ElementKind::Nmos) && f.d.nets[w.to].kind == NetKind::Ground)
+            || f.ways(n).iter().any(|w| {
+                matches!(w.element.kind, ElementKind::Switch | ElementKind::Nmos | ElementKind::Npn | ElementKind::Bridge)
+                    && f.d.nets[w.to].kind == NetKind::Ground
+            })
     };
     let (mut amps, mut siemens, mut by) = (0.0, 0.0, None);
     for (part, ohms, to) in f.resistors(net) {
@@ -158,7 +159,10 @@ fn floating(f: &Facts, net: NetId, out: &mut Diags) {
     while let Some(n) = todo.pop() {
         let held = f.d.nets[n].kind != NetKind::Signal
             || f.d.pins_on(n).any(|(r, p)| {
-                matches!(f.role(r), Role::Drives | Role::Free)
+                // A chip with a ground of its own, or a reference, is set by what is tied to that.
+                let of_its_own = p.kind == PinKind::Analog && victims.iter().all(|v| v.part == r.part);
+                of_its_own
+                    || matches!(f.role(r), Role::Drives | Role::Free)
                     || (f.role(r) == Role::Sinks && f.high_level(n).is_some())
                     || p.kind == PinKind::PowerOut
                     || f.d.def(r.part).class == PartClass::Connector
@@ -169,7 +173,15 @@ fn floating(f: &Facts, net: NetId, out: &mut Diags) {
         }
         for w in f.ways(n) {
             // A switch is open most of the time and a transistor may be off.
-            let conducts = matches!(w.element.kind, ElementKind::Resistor | ElementKind::Inductor | ElementKind::Supply);
+            let conducts = matches!(
+                w.element.kind,
+                ElementKind::Resistor
+                    | ElementKind::Inductor
+                    | ElementKind::Supply
+                    | ElementKind::Battery
+                    | ElementKind::Pmsm
+                    | ElementKind::Dcmotor
+            );
             if conducts && seen.insert(w.to) {
                 todo.push(w.to);
             }

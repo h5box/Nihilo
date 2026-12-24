@@ -78,7 +78,7 @@ heat      usb.ldo at 61 C inside, with 50 C around the device
 test      finds 67 % of 225 assembly mistakes
           a board passes even without buzzer.dfly, drx, dtx, sw, usb.tvs
 outside   54.8 x 42.8 x 14.9 mm, and 1.0 mm stand out of the lid, no lower because of oled; link stands 0.3 mm out of its window; oled lies 3.2 mm deep in its window; dled lies 7.6 mm deep in a hole of 2 mm: out of sight from 7 degrees aside
-cost      5.73 USD per device at 100 pieces, shipping and taxes not included
+cost      5.73 USD per device at 100 pieces, the work of printing, shipping and taxes not included
           parts 3.70, bare boards 0.33, set-up and stencil 0.34, feeders 0.34, surface joints 0.48, joints by hand 0.17, printed plastic 0.35, screws 0.03
 
 build/fab: 48 files; order.md says how to order, `nihilo deploy` prepares it
@@ -108,6 +108,7 @@ nihilo view
 | `solids` | 把源文件里的支架、连杆、外壳做成 STEP 和 STL |
 | `fit` | 从机器人的运行记录（指令和角度）反推关节的刚度、摩擦、惯量、延时，并给出不确定度 |
 | `explain` | 查诊断代码、元件和文档 |
+| `step` | 让外面的程序按步推进仿真（训练、闭环控制）；`python/nihilo_gym` 用它做成 Gymnasium 环境 |
 | `mcp` | 供智能体调用的 MCP 服务 |
 
 每个命令加上 `--json` 就输出一个 JSON 对象。
@@ -122,7 +123,7 @@ nihilo view
 
 ## 现在的范围
 
-- 单片机有两种：CH32V003 和 ESP32-C3（只到直接启动、串口、引脚和计时，无线不用）；一台设备里一颗。没有市电。
+- 单片机有五种：CH32V003、ESP32-C3（直接启动、串口、USB 串口、单线半双工、SPI、CAN、灯带、定时回调、掉电不丢的设置、引脚中断、PWM、I2C、模拟输入和计时；无线不用）、STM32G431、STM32G474 和 STM32F405；一台设备里可以有几颗，各跑各的固件。没有市电。
 - 电路板两层或四层，外壳和结构件用 3D 打印。工厂文件按嘉立创（JLCPCB）的规则做；四层板的价格是估计，还没有人用我们的文件订过。
 - 元件库约 300 个能直接下单的型号：电源、电池、电机驱动、传感器、逻辑、通信、存储、接插件，加上只在仿真里出现的外部设备（USB 主机、串口终端、台式电源、负载）。缺的可以在项目里自己写，`nihilo explain model` 有说明。
 - 不联网：价格和库存是元件包里写明日期的那一天的，下单也不会自动发生。
@@ -137,6 +138,8 @@ nihilo view
 | `crates/` | 编译器本身，分工见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | `registry/` | 元件包：电气类型、封装、价格、仿真模型、固件驱动 |
 | `examples/sentinel/` | 样例设备 |
+| `examples/wifi-lamp/` | 样例联网设备：服务器通过无线网络开关一盏灯（没有实物验证过） |
+| `examples/brain/` | 样例主控板：四层，载一块树莓派 CM5，两路 CAN FD、USB、惯性传感器、急停，24 V 供电（没有实物验证过） |
 | `examples/lever/` | 样例整机：两块板、一根线、一个关节 |
 | `docs/` | 语言、架构、工厂规则、物理模型、诊断代码、现状 |
 

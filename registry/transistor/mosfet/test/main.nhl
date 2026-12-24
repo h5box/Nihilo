@@ -28,10 +28,24 @@ device Transistors {
     qcsd19532q5b: Csd19532q5b
     qipt015n10n5: Ipt015n10n5
     qao4606: Ao4606
+    // In the line of a signal, its gate at 5 V: both sides rest at 3.3 V, and 1.7 V open one piece and
+    // not another. That harms nobody.
+    net V5 5V
+    net V33 3.3V
+    pass: M2n7002
+    pass.G -- V5
+    V33 -- near: Res(4.7k) -- pass.S
+    V33 -- far: Res(4.7k) -- pass.D
     harness {
         main: BenchSupply
         main.P -- V24
         main.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        three: BenchSupply
+        three.P -- V33
+        three.N -- GND
         t2n7002: NTester
         t2n7002.V -- V24
         t2n7002.GND -- GND
@@ -158,6 +172,8 @@ device Transistors {
 
 scenario typical-figures for 30ms {
     set main.volts 24V
+    set five.volts 5V
+    set three.volts 3.3V
     set t2n7002.gate 5V
     set t2n7002.amps 0.05A
     set tbss138l.gate 2.75V

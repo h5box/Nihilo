@@ -1,0 +1,17 @@
+# TPS5430, SLVS632H, April 2016
+# TPS5430 values (TPS5431: 25 V absolute, 23 V operating). PH may go to -1.2 V for less than 10 ns.
+# Theta-JA is the "standard board" row; the custom boards of the maker give 33 C/W (2 layers, first row) and 26 C/W (4 layers).
+# Limits that hang on another pin, or that the package has no word for:
+# Tps5430 absolute BOOT: PH-0.3V to PH+10V, page 4
+part,what,pin,low,high,page
+Tps5430,absolute,VIN,-0.3V,40V,4
+Tps5430,absolute,PH,-0.6V,40V,4
+Tps5430,absolute,ENA,-0.3V,7V,4
+Tps5430,absolute,VSENSE,-0.3V,3V,4
+Tps5430,operating,VIN,5.5V,36V,4
+Tps5430,amps,,,3A,1
+Tps5430,theta-ja,,,42.3C/W,5
+Tps5430,junction,,-40C,125C,4
+Tps5430,esd-hbm,,,2kV,4
+# BOOT: PH + 10 V, so 50 V.
+Tps5430,absolute,BOOT,,,-

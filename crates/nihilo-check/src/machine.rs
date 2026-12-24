@@ -4,6 +4,7 @@
 //! device can know of itself.
 
 use crate::facts::{Facts, Way};
+use crate::traffic::{Busy, busy};
 use nihilo_ir::machine::*;
 use nihilo_ir::*;
 // The physical one, not a device of a machine.
@@ -18,6 +19,37 @@ const ALIKE: f64 = 0.1;
 /// A net of one unit.
 pub type Place = (UnitId, NetId);
 
+/// What a supply of the machine may have to give by cable, if all units take what they may at once.
+pub struct Feed {
+    /// The unit where it begins, and its net.
+    pub from: String,
+    pub amps: f64,
+    pub units: Vec<String>,
+    /// Those that do not say what they take, which is not in `amps`.
+    pub silent: Vec<String>,
+}
+
+/// What a drive has to hold in the hardest pose, N m or N.
+pub struct Hold {
+    pub joint: String,
+    pub torque: f64,
+    pub most: Option<f64>,
+    pub unit: Unit,
+}
+
+/// What the checks have worked out, for whoever wants to know how much room there is.
+pub struct Numbers {
+    pub feeds: Vec<Feed>,
+    pub holds: Vec<Hold>,
+    pub buses: Vec<Busy>,
+}
+
+/// The same numbers that [`check_machine`] judges.
+pub fn numbers(m: &Machine) -> Numbers {
+    let (w, mut told) = (Wiring::new(m, None), Diags::default());
+    Numbers { feeds: supplies(m, &w, &mut told), holds: held(m, &mut told), buses: busy(m, &w, &mut told) }
+}
+
 pub fn check_machine(m: &Machine) -> Diags {
     let mut out = Diags::default();
     let w = Wiring::new(m, None);
@@ -27,8 +59,10 @@ pub fn check_machine(m: &Machine) -> Diags {
     supplies(m, &w, &mut out);
     benches(m, &mut out);
     bodies(m, &mut out);
+    shafts(m, &mut out);
     held(m, &mut out);
     crate::bus::buses(m, &w, &mut out);
+    busy(m, &w, &mut out);
     crate::stop::stops(m, &mut out);
     out.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
     out
@@ -301,7 +335,7 @@ fn lane(m: &Machine, c: &Cable, fits: impl Fn([Place; 2]) -> bool) -> Option<Lan
 }
 
 /// Who feeds whom, with what current, and what the copper on the way costs.
-fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) {
+fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) -> Vec<Feed> {
     let supply = |g: &BTreeSet<Place>| g.iter().any(|p| kind(m, *p) == NetKind::Power);
     let wanted: Vec<usize> = (0..w.groups.len()).filter(|g| supply(&w.groups[*g])).collect();
     let mut trees: Vec<Tree> = Vec::new();
@@ -412,6 +446,16 @@ fn supplies(m: &Machine, w: &Wiring, out: &mut Diags) {
         cables(m, w, &mut trees[t], out);
     }
     boards(m, w, &trees, &springs, out);
+    let first_of_all = trees.iter().filter(|t| t.above.is_none() && t.order.len() > 1);
+    first_of_all
+        .map(|t| {
+            let name = |u: &UnitId| m.units[*u].name.clone();
+            let from = w.groups[t.group].iter().find(|p| p.0 == t.order[0].0).map(|p| m.net_name(p.0, p.1)).unwrap_or_default();
+            let quiet = |u: &&UnitId| m.design(**u).limits.supply_amps.is_none();
+            let units = || t.order[1..].iter().map(|(u, _)| u);
+            Feed { from, amps: t.amps[0], units: units().map(name).collect(), silent: units().filter(quiet).map(name).collect() }
+        })
+        .collect()
 }
 
 /// A converter that changes the voltage gives at least this share of the power on. A choice of ours:
@@ -634,12 +678,120 @@ fn bodies(m: &Machine, out: &mut Diags) {
     }
 }
 
+/// A part on the shaft of a drive, or behind a gear on it.
+struct Turning {
+    part: PartId,
+    /// Turns of it for one of the shaft that the machine drives by, without the sign.
+    turns: f64,
+}
+
+/// All that turns with the shaft of a drive, and what the machine has instead of it left out.
+fn turning(m: &Machine, drive: &Drive) -> Vec<Turning> {
+    let d = m.design(drive.unit);
+    let gone = &m.units[drive.unit].replaced;
+    let mut found: Vec<Turning> = Vec::new();
+    let mut open: Vec<(Option<NetId>, f64)> = vec![(d.parts[drive.part].pins[drive.pin], 1.0)];
+    while let Some((net, turns)) = open.pop() {
+        for pin in net.map_or(&[][..], |n| &d.nets[n].pins) {
+            if gone.contains(&pin.part) || found.iter().any(|t| t.part == pin.part) {
+                continue;
+            }
+            found.push(Turning { part: pin.part, turns });
+            if let Some((ratio, outside, other)) = gear(d, pin.part, pin.pin) {
+                open.push((d.parts[pin.part].pins[other], if outside { turns * ratio } else { turns / ratio }));
+            }
+        }
+    }
+    if found.is_empty() {
+        found.push(Turning { part: drive.part, turns: 1.0 });
+    }
+    found
+}
+
+/// Of a gear between two shafts: its ratio without the sign, whether this pin is the slow side, and the
+/// pin of the other side.
+fn gear(d: &Design, part: PartId, pin: usize) -> Option<(f64, bool, usize)> {
+    let ratio = d.parts[part].params.get("ratio")?.value.abs();
+    let side =
+        |name: &str| d.def(part).ports.iter().find(|p| p.interface == Interface::Shaft && p.name == name)?.roles.first().map(|r| r.1);
+    let (fast, slow) = (side("in")?, side("out")?);
+    (ratio > 0.0 && (pin == fast || pin == slow)).then_some((ratio, pin == slow, if pin == slow { fast } else { slow }))
+}
+
+/// N m that the brakes on a drive hold at its joint without any supply; `None` if there is no brake.
+fn brakes(m: &Machine, drive: &Drive) -> Option<f64> {
+    let d = m.design(drive.unit);
+    let each = turning(m, drive).into_iter().filter_map(|t| Some(d.parts[t.part].params.get("holds")?.value * t.turns));
+    each.reduce(|a, b| a + b).map(|all| all * drive.ratio.abs())
+}
+
+/// Brakes that are not there, gears that count twice, and what the bench has left on a shaft.
+fn shafts(m: &Machine, out: &mut Diags) {
+    for j in &m.joints {
+        let Some(drive) = &j.drive else { continue };
+        let (d, unit) = (m.design(drive.unit), &m.units[drive.unit]);
+        let shaft = format!("{}.{}", m.part_name(drive.unit, drive.part), d.def(drive.part).pins[drive.pin].name);
+        if j.safe == Safe::Brake && brakes(m, drive).is_none() {
+            let text = format!("joint {} is to brake without supply, and nothing on {shaft} does", j.name);
+            let help = "a motor whose wires are shorted only slows down: that is `safe damp`. Put a brake that closes by a spring on the shaft; \
+                        its package says with `param holds number 2` how many Nm it holds";
+            out.push(Diag::error("J016", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
+        }
+        let net = d.parts[drive.part].pins[drive.pin];
+        for pin in net.map_or(&[][..], |n| &d.nets[n].pins) {
+            let (path, param) = (&d.parts[pin.part].path, |name: &str| d.parts[pin.part].params.contains_key(name));
+            if unit.replaced.contains(&pin.part) {
+                continue;
+            }
+            let geared = gear(d, pin.part, pin.pin);
+            if let Some((ratio, true, _)) = geared {
+                if (drive.ratio.abs() - 1.0).abs() > 1e-9 {
+                    let text = format!(
+                        "between the motor and joint {} are two gears: {} with {ratio}:1 and the `drive` with {}:1, together {}:1",
+                        j.name,
+                        m.part_name(drive.unit, pin.part),
+                        drive.ratio.abs(),
+                        ratio * drive.ratio.abs()
+                    );
+                    let help = format!(
+                        "if there is only one, take the shaft before {path} for the drive and leave {path} out with `without`, or drop `ratio`"
+                    );
+                    out.push(Diag::warning("J017", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
+                }
+                continue;
+            }
+            if pin.part != drive.part && d.def(pin.part).is_virtual() && !param("holds") {
+                let text = format!("{} is still on {shaft}, which moves joint {} now", m.part_name(drive.unit, pin.part), j.name);
+                let help = format!("it stands for the world in the tests of this device alone: `{}: .. {{ without {path} }}`", unit.name);
+                out.push(Diag::warning("J007", text).at_opt(unit.origin.as_ref()).about(&unit.name).help(help));
+            }
+        }
+    }
+}
+
 /// Whether each drive can hold what hangs on its joint, in the pose in which that is hardest.
-fn held(m: &Machine, out: &mut Diags) {
+fn held(m: &Machine, out: &mut Diags) -> Vec<Hold> {
+    let mut all = Vec::new();
     let (Moving { bodies, .. }, _) = Moving::new(m, |d| rotor(m, d));
-    for h in bodies.hardest() {
+    for mut h in bodies.hardest() {
+        // What sines and cosines leave of nothing.
+        if h.torque < 1e-9 {
+            h.torque = 0.0;
+        }
         let Some(j) = bodies.links[h.joint].joint.axis().and_then(|a| m.joints.iter().find(|j| j.name == a.name)) else { continue };
-        let (Some(_), Some(most)) = (&j.drive, j.max_torque) else { continue };
+        let Some(drive) = &j.drive else { continue };
+        let unit = if j.kind == JointKind::Slide { Unit::Newton } else { Unit::NewtonMetre };
+        all.push(Hold { joint: j.name.clone(), torque: h.torque, most: j.max_torque, unit });
+        if j.safe == Safe::Brake
+            && j.kind != JointKind::Slide
+            && let Some(brake) = brakes(m, drive).filter(|b| h.torque > *b)
+        {
+            let nm = |v| format_si(v, Unit::NewtonMetre);
+            let text = format!("without supply {} has to hold {} against gravity, and its brake holds {}", j.name, nm(h.torque), nm(brake));
+            let help = "a stronger brake, or one before a gear with more turns";
+            out.push(Diag::error("J016", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
+        }
+        let Some(most) = j.max_torque else { continue };
         if h.torque > most {
             let (unit, word) = if j.kind == JointKind::Slide { (Unit::Newton, "force") } else { (Unit::NewtonMetre, "torque") };
             let text = format!(
@@ -661,4 +813,5 @@ fn held(m: &Machine, out: &mut Diags) {
             out.push(Diag::error("J014", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
         }
     }
+    all
 }

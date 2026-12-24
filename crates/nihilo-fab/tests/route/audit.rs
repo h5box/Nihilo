@@ -124,9 +124,9 @@ pub fn ways_out(d: &Design, p: &Placement, k: &Keepout) -> Vec<(Option<NetId>, P
 }
 
 fn keepouts(d: &Design, l: &Layout, layer: Copper, out: &mut Vec<String>) {
-    let inside = d.board.face(layer).is_none();
+    let face = d.board.face(layer);
     for p in &l.placements {
-        let here = |k: &&Keepout| d.board.copper(p.face) == layer || inside && k.tracks && k.vias && k.pour;
+        let here = |k: &&Keepout| d.board.copper(p.face) == layer || if face.is_some() { k.through } else { k.tracks && k.vias && k.pour };
         for k in d.footprint(p.part).keepouts.iter().filter(here) {
             let area = place::rect(p, &k.area).grown(-FORGIVEN);
             let ways = ways_out(d, p, k);

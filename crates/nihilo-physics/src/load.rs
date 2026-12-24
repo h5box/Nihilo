@@ -160,13 +160,7 @@ pub(crate) fn currents(d: &Design, runs: &[SimReport]) -> BTreeMap<NetId, Vec<Fl
 /// The pins between which the first element of a part carries what was measured in it. Behind a
 /// node of its own the current goes on to the pin where it leaves the part, if there is but one.
 fn ends(p: &Part) -> Option<(&Element, [usize; 2])> {
-    let sides = |e: &Element| match (e.kind, &e.nodes[..]) {
-        (ElementKind::Capacitor, _) => None,
-        // A transistor carries its current from drain to source.
-        (ElementKind::Nmos | ElementKind::Pmos, [d, _, s, ..]) => Some([d.clone(), s.clone()]),
-        (_, [a, b, ..]) => Some([a.clone(), b.clone()]),
-        _ => None,
-    };
+    let sides = |e: &Element| e.kind.ways().first().map(|(a, b)| [e.nodes[*a].clone(), e.nodes[*b].clone()]);
     let first = p.elements.first()?;
     let far = |start: Node| {
         let (mut nodes, mut next) = (vec![start], 0);
@@ -272,8 +266,8 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
         let mut ends_here = |end: usize, at: PinRef, net: NetId| {
             // Whether current enters the net there: always, never, or either way.
             let enters = match e.kind {
-                ElementKind::Pmos => Some(end == 0),
-                ElementKind::Nmos | ElementKind::Diode => Some(end == 1),
+                ElementKind::Pmos | ElementKind::Pnp => Some(end == 0),
+                ElementKind::Nmos | ElementKind::Npn | ElementKind::Diode => Some(end == 1),
                 _ => None,
             };
             if enters != Some(false) && def.on_board() {
@@ -298,7 +292,7 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
                     nets: [x, y],
                     amps: amps(part),
                     forward,
-                    usual: e.kind != ElementKind::Pmos,
+                    usual: !matches!(e.kind, ElementKind::Pmos | ElementKind::Pnp),
                 });
             }
             (Some(n), None) => ends_here(0, pin(a), n),
@@ -412,7 +406,9 @@ fn known(d: &Design, at: PinRef, amps: &[f64]) -> Known {
     let here = Node::Pin(at.pin);
     match part.elements.first().and_then(|e| Some((e.kind, e.nodes.iter().position(|n| *n == here)?))) {
         // What a capacitor takes it gives back.
-        Some((ElementKind::Capacitor, _) | (ElementKind::Nmos | ElementKind::Pmos, 1)) => Known::Hardly,
+        Some((ElementKind::Capacitor, _) | (ElementKind::Nmos | ElementKind::Pmos | ElementKind::Npn | ElementKind::Pnp, 1)) => {
+            Known::Hardly
+        }
         Some(_) => of_part,
         None => Known::Nothing,
     }

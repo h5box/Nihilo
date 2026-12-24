@@ -102,8 +102,8 @@ module Stage {
     u.AGND -- gnd
     u.EP -- gnd
     u.VREF -- v3v3
-    u.CPL -- cfly: Cap(100nF, volts: 50V) -- u.CPH
-    u.VCP -- cvcp: Cap(1uF, volts: 25V) -- vbus
+    u.CPL -- cfly: Cap(100nF, volts: 50V) { near u.CPH within 5mm } -- u.CPH
+    u.VCP -- cvcp: Cap(1uF, volts: 25V) { near u.VCP within 5mm } -- vbus
     u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
     vbus -- cvm: Cap(100nF, volts: 50V) -- gnd
     v3v3 -- cref: Cap(100nF) -- gnd
@@ -252,8 +252,8 @@ module Stage100 {
     u.AGND -- gnd
     u.EP -- gnd
     u.VREF -- v3v3
-    u.CPL -- cfly: Cap(47nF, volts: 100V) -- u.CPH
-    u.VCP -- cvcp: Cap(1uF, volts: 25V) -- vbus
+    u.CPL -- cfly: Cap(47nF, volts: 100V) { near u.CPH within 5mm } -- u.CPH
+    u.VCP -- cvcp: Cap(1uF, volts: 25V) { near u.VCP within 5mm } -- vbus
     u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
     vm -- cvm: Cap(100nF, volts: 50V) -- gnd
     u.VGLS -- cvgls: Cap(1uF, volts: 25V) { near u.VGLS within 4mm } -- gnd

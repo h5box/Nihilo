@@ -1,0 +1,58 @@
+* A step-down converter with peak current mode, every pulse of it: the circuit of main.nhl, in which the
+* chip is a clock, a comparator that sees the current of the coil at every moment, and a latch.
+* Gain, integral, limit and what the chip draws for itself are the numbers of registry/power/tps54202.
+.options reltol=1e-3 abstol=1e-7 vntol=1e-5 method=gear
+.param gain=49 lag=66u most=3.2 start=0.35m
+
+* 12 V within 1 ms behind 50 mohm
+Vsource source 0 PWL(0 0 1m 12)
+Rsource source in 0.05
+Cin in 0 10u
+
+* switches, coil and output
+Shigh in half high 0 upper
+Slow half 0 low 0 lower
+Dlow 0 half body
+.model upper sw(ron=0.143 roff=1meg vt=0.5 vh=0.2)
+.model lower sw(ron=0.073 roff=1meg vt=0.5 vh=0.2)
+.model body d(is=1e-9 n=1.2 rs=0.02)
+Vsense half inner 0
+Rsense inner sw 5m
+Cnode sw damp 150p
+Rnode damp 0 200
+Lcoil sw coil 15u
+Rcoil coil out 0.05
+Cout out 0 88u
+Rupper out fb 100k
+Clead out fb 75p
+Rlower fb 0 13.3k
+Iload out 0 PWL(0 0 1m 0 1.001m 0.5 6.5m 0.5 6.504m 1.5 7.5m 1.5 7.504m 0.5 8.5m 0.5 8.504m 4)
+
+* what it draws for itself
+Bself in 0 I=45u+500k*(3.4n+23n*max(i(Vsense),0))
+
+* what FB lacks asks for a peak of the current
+Vaim aim 0 PWL(0 0 {start} 0 {start+5m} 0.596)
+Berror error 0 V=v(aim)-v(fb)
+Bintegral 0 integral I={gain/lag*1n}*v(error)*((v(ask)<most || v(error)<0) ? 1 : 0)*((v(ask)>0 || v(error)>0) ? 1 : 0)
+Cintegral integral 0 1n ic=0
+Rintegral integral 0 1G
+Bask ask 0 V=min(max(gain*v(error)+v(integral),0),most)
+
+* clock, comparator, latch
+Vclock clock 0 PULSE(0 1 0 5n 5n 60n 2u)
+Vrun run 0 PWL(0 0 {start} 0 {start+1u} 1)
+Benough enough 0 V=1/(1+exp(-(i(Vsense)-v(ask))*2000))*(1-v(clock))
+Blatch 0 latch I=v(clock)*v(run)*1m*(1-v(latch))-v(enough)*2m*v(latch)
+Clatch latch 0 5p ic=0
+Rlatch latch 0 1G
+Bhigh high 0 V=v(latch)
+Blow low 0 V=(1-v(latch))*v(run)
+
+.control
+tran 50n 9m 0 50n uic
+
+wrdata waves.txt v(out) v(in)
+quit
+.endc
+.end

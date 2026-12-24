@@ -1,0 +1,22 @@
+// C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// The sensor bears 3.8 V, and gets a tenth more.
+use sensor/ltr303
+use world/bench-supply
+
+device Wrong {
+    net VIN 4.2V
+    net GND ground
+    t: Ltr303
+    t.VDD -- VIN
+    t.GND -- GND
+    t.SDA -- VIN
+    t.SCL -- VIN
+    t.INT -- a: TestPoint
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

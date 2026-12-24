@@ -73,3 +73,16 @@ scenario measures for 1.6s {
     expect term "mV=23968 uA=50" by 1.5s
     expect term never "ERR"
 }
+
+// The configuration after a reset is 399F. Then 4096 in the calibration register, for which the current equals the shunt
+// (equation 4): 11205 steps of 10 uV, and times 5969 steps of the bus over 5000 (equation 5) a power of 13376.
+scenario registers for 0.7s {
+    at 0ms set bench.volts 24V
+    set load.amps 200mA
+    expect term "reset 399f" by 0.2s
+    expect term " 01=2bc" by 0.6s
+    expect term " 02=ba8" by 0.6s
+    expect term " 04=2bc" by 0.6s
+    expect term " 03=344" by 0.6s
+    expect term never "ERR"
+}
