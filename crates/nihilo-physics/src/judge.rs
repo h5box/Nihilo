@@ -3,6 +3,7 @@
 use crate::copper::PLATING_MM;
 use crate::pulse::Strip;
 use crate::signal::{strictest, weakest};
+use crate::spacing::{Cover, FROM_VOLTS, better_mm, least_mm};
 use crate::stack::{Foil, foils};
 use nihilo_ir::*;
 use serde_json::json;
@@ -54,11 +55,13 @@ pub(crate) const EMISSION_ERROR_DB: f64 = 20.0;
 pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     let mut out = Diags::default();
     out.0.extend(warm(d, r.thermal.as_ref(), r.lasting.as_ref()));
+    out.0.extend(r.thermal.iter().flat_map(|t| held_off(d, t)));
     out.0.extend(r.rails.iter().filter_map(|x| lost_voltage(d, &r.rails, x)));
     out.0.extend(r.rails.iter().filter_map(|x| dense_current(d, x)));
     out.0.extend(r.rails.iter().filter_map(|x| busy_via(d, x)));
     out.0.extend(r.shunts.iter().filter_map(|x| wrong_current(d, x)));
     out.0.extend(r.hot_loops.iter().filter_map(|x| overshoot(d, x)));
+    out.0.extend(r.spacings.iter().filter_map(|x| too_close(d, x)));
     for e in &r.edges {
         out.0.extend(slow_edge(d, e));
         out.0.extend(weak_levels(d, e));
@@ -88,6 +91,26 @@ fn warm(d: &Design, usual: Option<&ThermalReport>, lasting: Option<&ThermalRepor
         out.push(late);
     }
     out
+}
+
+/// A heat sink has to lie flat for its heat to go the way that was computed.
+fn held_off(d: &Design, t: &ThermalReport) -> Vec<Diag> {
+    let one = |(i, s): (usize, &SinkHeat)| {
+        let sink = d.board.heatsinks.get(i)?;
+        let names: Vec<&str> = s.in_the_way.iter().take(5).map(|p| d.parts[*p].path.as_str()).collect();
+        let first = names.first()?;
+        let more = s.in_the_way.len() - names.len();
+        let rest = if more > 0 { format!(" and {more} more") } else { String::new() };
+        let text = format!(
+            "the heat sink at {:.1} mm {:.1} mm does not lie flat: {}{rest} stand in its way",
+            sink.x_mm,
+            sink.y_mm,
+            names.join(", ")
+        );
+        let help = "place them on the other side or beside it; leads of parts with wires come out on both sides";
+        Some(Diag::error("P010", text).about(*first).help(help).data(json!({ "sink": i, "parts": names })))
+    };
+    t.sinks.iter().enumerate().filter_map(one).collect()
 }
 
 /// An error when `broken`, a warning when only `near`.
@@ -318,14 +341,7 @@ fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
         false => (usual, r.dense_amps, r.amps_per_mm, r.dense_at),
     };
     let (net, dense) = (&d.nets[r.net].name, format_si(per_mm, Unit::Ampere));
-    let place = at.map_or(String::new(), |(layer, x, y)| {
-        let side = match layer {
-            CopperName::Top => "on the component side".into(),
-            CopperName::Bottom => "on the solder side".into(),
-            CopperName::Inner(n) => format!("in layer {} from above", n + 1),
-        };
-        format!(" at ({x:.1}, {y:.1}) {side}")
-    });
+    let place = at.map_or(String::new(), |(layer, x, y)| format!(" at ({x:.1}, {y:.1}) {}", side(layer)));
     let diag = graded(
         "P003",
         (at_once > HOT_K || rise > HOT_K && !lasting) && r.paths != Paths::Assumed,
@@ -421,6 +437,48 @@ fn wrong_current(d: &Design, s: &ShuntReport) -> Option<Diag> {
     let help = "take the voltage at the inner edges of its two pads, with a thin track of its own for each side that carries nothing else";
     let numbers = json!({ "error": error, "amps": s.amps, "ohms": s.ohms, "extra_volts": s.extra_volts });
     Some(diag.about(path).about(&taps[0]).about(&taps[1]).help(help).data(numbers))
+}
+
+fn side(layer: CopperName) -> String {
+    match layer {
+        CopperName::Top => "on the component side".into(),
+        CopperName::Bottom => "on the solder side".into(),
+        CopperName::Inner(n) => format!("in layer {} from above", n + 1),
+    }
+}
+
+/// By the standard and the voltage that is certain it is an error, by what others ask for and the
+/// voltage that is possible a warning.
+fn too_close(d: &Design, x: &Spacing) -> Option<Diag> {
+    let cover = match x.layer {
+        CopperName::Inner(_) => Cover::Laminate,
+        _ if x.bare => Cover::Bare,
+        _ => Cover::Mask,
+    };
+    let [a, b] = [x.nets.0, x.nets.1].map(|n| d.nets[n].name.as_str());
+    let (least, better) = (least_mm(cover, x.least_volts), better_mm(cover, x.most_volts));
+    let broken = x.least_volts > FROM_VOLTS && x.gap_mm < least - 1e-6;
+    let diag = graded("P011", broken, x.gap_mm < better - 1e-6, |broken| {
+        let (volts, must) = if broken { (x.least_volts, least) } else { (x.most_volts, better) };
+        let (gap, (x_mm, y_mm)) = (x.gap_mm, x.at);
+        let up_to = if broken { "" } else { "up to " };
+        format!(
+            "{a} and {b} have {up_to}{volts:.0} V between them and come within {gap:.2} mm at {x_mm:.1} mm {y_mm:.1} mm {}: it takes {must} mm",
+            side(x.layer)
+        )
+    })?;
+    let help = match cover {
+        Cover::Laminate => "move the tracks or areas in this layer apart; a larger `clearance` in `rules` does it for all nets",
+        Cover::Mask => {
+            "move them apart: the mask between them is thin and may have holes; a larger `clearance` in `rules` does it for all nets"
+        }
+        Cover::Bare => "nothing covers pads: move the two parts apart, or turn one of them",
+    };
+    let numbers = json!({
+        "gap_mm": x.gap_mm, "least_mm": least, "better_mm": better, "x_mm": x.at.0, "y_mm": x.at.1,
+        "least_volts": x.least_volts, "most_volts": x.most_volts,
+    });
+    Some(diag.about(a).about(b).help(help).data(numbers))
 }
 
 fn overshoot(d: &Design, x: &HotLoop) -> Option<Diag> {

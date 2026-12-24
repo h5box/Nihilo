@@ -4,6 +4,7 @@ mod alike;
 mod array;
 mod cost;
 mod fit;
+mod manners;
 mod model;
 mod near;
 mod random;

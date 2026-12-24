@@ -1,0 +1,256 @@
+//! Whether somebody can make a solid the way its source says.
+//!
+//! The rules are those that makers publish; what they are held against is measured on the surface
+//! itself: rays from many points of it find how thick the wall is there, and from where a tool
+//! could reach it.
+
+use crate::Solid;
+use crate::rays::{Rays, add, cross, dot, length, scale, sub, unit};
+use nihilo_ir::solid::{Made, SolidSpec};
+use nihilo_ir::{Diag, Diags};
+use std::collections::BTreeMap;
+
+/// How far the triangles may lie from the solid.
+const ERROR_MM: f64 = 0.005;
+/// From one point that is looked at to the next, as a part of the diagonal of the solid.
+const SPACING: f64 = 1.0 / 60.0;
+/// So far off the surface a ray begins.
+const OFF_MM: f64 = 1e-3;
+
+/// Largest part and thinnest wall by JLC3DP, "3D Printing Design Guideline" of 2026-11-04.
+struct Printer {
+    name: &'static str,
+    most_mm: [f64; 3],
+    /// Wall for a part of so many millimetres.
+    walls: &'static [(f64, f64)],
+    /// Whether what hangs over needs something below it. Powder carries it.
+    supports: bool,
+}
+
+const NYLON: &[(f64, f64)] = &[(5.0, 1.0), (10.0, 1.2), (50.0, 1.5), (100.0, 2.0), (200.0, 2.0)];
+const FILAMENT: &[(f64, f64)] = &[(50.0, 1.6), (100.0, 2.0), (200.0, 2.5)];
+
+fn printer(material: &str) -> Printer {
+    match material {
+        "PA12" => Printer { name: "a powder printer (MJF)", most_mm: [370.0, 360.0, 276.0], walls: NYLON, supports: false },
+        "ABS" | "ASA" => Printer { name: "a large filament printer", most_mm: [580.0, 480.0, 480.0], walls: FILAMENT, supports: true },
+        _ => Printer { name: "a filament printer", most_mm: [300.0, 250.0, 250.0], walls: FILAMENT, supports: true },
+    }
+}
+
+/// Largest block, and walls that are recommended and that are the least, for metal and for plastic: JLCCNC,
+/// "CNC Machining Design Guideline" of 2025-08-20 and its ordering guidelines.
+const BLOCK_MM: [f64; 3] = [1100.0, 600.0, 500.0];
+const METAL_WALL: [f64; 2] = [0.8, 0.5];
+const PLASTIC_WALL: [f64; 2] = [1.5, 1.0];
+
+/// A point of the surface, how it is turned, how much of the surface it stands for and
+/// the feature that made it.
+struct Spot {
+    at: [f64; 3],
+    out: [f64; 3],
+    area: f64,
+    feature: usize,
+}
+
+const WAYS: [[f64; 3]; 6] = [[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, -1.0]];
+
+/// What a maker would send back, as `M006`.
+pub fn judge(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
+    let mut diags = Diags::default();
+    let (mesh, owners) = solid.faceted(ERROR_MM)?;
+    let (low, high) = solid.bounds()?;
+    let size = sub(high, low);
+    let rays = Rays::new(&mesh);
+    let spots = spots(&mesh, &owners, length(size) * SPACING);
+    let told = |what: String, help: &str| Diag::warning("M006", format!("{} {what}", spec.name)).about(&spec.name).help(help);
+    let name = |feature: usize| format!("{}/{}", spec.name, spec.features[feature].name);
+    let place = |p: [f64; 3]| format!("{:.1} {:.1} {:.1}", p[0], p[1], p[2]);
+
+    let mut sorted = size;
+    sorted.sort_by(|a, b| b.total_cmp(a));
+    let (maker, most) = match spec.made {
+        Made::Printed => (printer(&spec.material).name, printer(&spec.material).most_mm),
+        Made::Milled => ("the milling machine", BLOCK_MM),
+    };
+    if (0..3).any(|i| sorted[i] > most[i]) {
+        diags.push(told(
+            format!(
+                "is {:.0} x {:.0} x {:.0} mm, and {maker} takes {:.0} x {:.0} x {:.0}",
+                sorted[0], sorted[1], sorted[2], most[0], most[1], most[2]
+            ),
+            "make two solids of it that are screwed together",
+        ));
+    }
+
+    // What was made later is what left so little.
+    let thinnest = (spots.iter())
+        .filter_map(|s| wall(&rays, s).map(|(thick, other)| (thick, s.at, s.feature.max(owners[other].1))))
+        .min_by(|a, b| a.0.total_cmp(&b.0));
+    if let Some((thick, at, feature)) = thinnest {
+        let metal = matches!(spec.material.as_str(), "6061" | "7075" | "");
+        let [good, least] = match spec.made {
+            Made::Printed => [between(printer(&spec.material).walls, sorted[0]), 0.0],
+            Made::Milled if metal => METAL_WALL,
+            Made::Milled => PLASTIC_WALL,
+        };
+        if thick < good - 2.0 * ERROR_MM {
+            let mut d = told(
+                format!("has a wall of {thick:.2} mm at {}, beside {}; a part of this size needs {good:.1} mm", place(at), name(feature)),
+                "make the form thicker or move the cut away from its edge",
+            );
+            d.subject = vec![name(feature)];
+            d.span.clone_from(&spec.features[feature].span);
+            if thick < least {
+                d.severity = nihilo_ir::Severity::Error;
+            }
+            diags.push(d);
+        }
+    }
+
+    match spec.made {
+        Made::Printed if printer(&spec.material).supports => {
+            // Steeper than 45 degrees a layer holds onto the one below.
+            let steep = -std::f64::consts::FRAC_1_SQRT_2 - 1e-3;
+            let hangs = spots.iter().filter(|s| s.out[2] < steep && s.at[2] > low[2] + 0.1);
+            if let Some((feature, _)) = most_of(hangs) {
+                let total: f64 = spots.iter().filter(|s| s.out[2] < steep && s.at[2] > low[2] + 0.1).map(|s| s.area).sum();
+                diags.push(
+                    Diag::note("M006", format!("{} needs supports below {total:.0} mm2, most of it at {}", spec.name, name(feature)))
+                        .about(name(feature))
+                        .help("z is up in the printer: turn the solid, or let what hangs over rise by 45 degrees"),
+                );
+            }
+        }
+        Made::Printed => {}
+        Made::Milled => {
+            let hidden = spots.iter().filter(|s| !WAYS.iter().any(|w| reaches(&rays, s.at, s.out, *w)));
+            if let Some((feature, area)) = most_of(hidden) {
+                let mut d = told(
+                    format!("has {area:.0} mm2 at {} that no tool reaches along x, y or z", name(feature)),
+                    "open it to a side, turn it so that it lies along an axis, or have the solid printed",
+                );
+                d.subject = vec![name(feature)];
+                d.span.clone_from(&spec.features[feature].span);
+                diags.push(d);
+            }
+            if let Some((feature, at, deep)) = corner(&mesh, &owners, &rays) {
+                let radius = deep / 10.0 + 0.5;
+                let mut d = told(
+                    format!("has a sharp inner corner {deep:.1} mm deep at {}, beside {}", place(at), name(feature)),
+                    &format!("an end mill is round: round the edge with {radius:.1} mm or more"),
+                );
+                d.subject = vec![name(feature)];
+                d.span.clone_from(&spec.features[feature].span);
+                diags.push(d);
+            }
+        }
+    }
+    Ok(diags)
+}
+
+/// The feature with the largest part of an area, and that part.
+fn most_of<'a>(spots: impl Iterator<Item = &'a Spot>) -> Option<(usize, f64)> {
+    let mut by: BTreeMap<usize, f64> = BTreeMap::new();
+    spots.for_each(|s| *by.entry(s.feature).or_default() += s.area);
+    // Less than this is where triangles meet, and no face.
+    by.into_iter().filter(|(_, area)| *area > 0.5).max_by(|a, b| a.1.total_cmp(&b.1))
+}
+
+fn between(table: &[(f64, f64)], at: f64) -> f64 {
+    let Some(i) = table.iter().position(|p| p.0 >= at) else { return table[table.len() - 1].1 };
+    if i == 0 {
+        return table[0].1;
+    }
+    let ((a, x), (b, y)) = (table[i - 1], table[i]);
+    x + (y - x) * (at - a) / (b - a)
+}
+
+/// Distance to the opposite side, where that side looks the other way. Where two sides meet
+/// at an edge there is no wall between them.
+fn wall(rays: &Rays, s: &Spot) -> Option<(f64, usize)> {
+    let inwards = scale(s.out, -1.0);
+    let (far, other) = rays.first(add(s.at, scale(inwards, OFF_MM)), inwards)?;
+    (dot(rays.normal(other), s.out) < -0.97).then_some((far + OFF_MM, other))
+}
+
+fn reaches(rays: &Rays, at: [f64; 3], out: [f64; 3], way: [f64; 3]) -> bool {
+    dot(out, way) > -1e-6 && rays.first(add(at, scale(out, 10.0 * OFF_MM)), way).is_none()
+}
+
+/// The deepest edge at which two walls meet inside, and that no tool can make with its end.
+fn corner(mesh: &crate::Mesh, owners: &[(usize, usize)], rays: &Rays) -> Option<(usize, [f64; 3], f64)> {
+    let mut sides: BTreeMap<(u32, u32), Vec<usize>> = BTreeMap::new();
+    for (i, t) in mesh.triangles.iter().enumerate() {
+        for k in 0..3 {
+            let (a, b) = (t[k], t[(k + 1) % 3]);
+            sides.entry((a.min(b), a.max(b))).or_default().push(i);
+        }
+    }
+    let point = |i: u32| mesh.corners[i as usize];
+    let mut worst: Option<(usize, [f64; 3], f64)> = None;
+    for ((a, b), both) in &sides {
+        let [s, t] = both[..] else { continue };
+        // An upright edge is one long side of triangles; the many short ones are where walls
+        // cross in a curve, as two bores do, which no tool minds.
+        let deep = length(sub(point(*a), point(*b)));
+        if owners[s].0 == owners[t].0 || deep < 1.0 {
+            continue;
+        }
+        let (n, m) = (rays.normal(s), rays.normal(t));
+        // The third corner of the one triangle lies in front of the other where the edge is inside.
+        let third = mesh.triangles[t].into_iter().find(|c| c != a && c != b)?;
+        let front = unit(sub(point(third), point(*a)));
+        if dot(front, n) < 0.05 || dot(n, m) > 0.94 {
+            continue;
+        }
+        let middle = scale(add(point(*a), point(*b)), 0.5);
+        let off = unit(add(n, m));
+        // One of the walls is the floor for a tool that comes from its side.
+        let floor = |up: [f64; 3], wall: [f64; 3]| {
+            WAYS.iter().any(|w| dot(*w, up) > 0.9999 && dot(*w, wall) > -1e-6 && reaches(rays, middle, off, *w))
+        };
+        // Where nothing gets to at all another message says so.
+        if floor(n, m) || floor(m, n) || !WAYS.iter().any(|w| reaches(rays, middle, off, *w)) {
+            continue;
+        }
+        if worst.is_none_or(|w| deep > w.2 + 1e-9) {
+            worst = Some((owners[s].1.max(owners[t].1), middle, deep));
+        }
+    }
+    worst
+}
+
+fn spots(mesh: &crate::Mesh, owners: &[(usize, usize)], spacing: f64) -> Vec<Spot> {
+    let mut out = Vec::new();
+    for (t, (_, feature)) in mesh.triangles.iter().zip(owners) {
+        let [a, b, c] = t.map(|i| mesh.corners[i as usize]);
+        let (u, v) = (sub(b, a), sub(c, a));
+        let normal = cross(u, v);
+        let area = length(normal) / 2.0;
+        if area < 1e-9 {
+            continue;
+        }
+        let longest = length(u).max(length(v)).max(length(sub(c, b)));
+        let n = (longest / spacing).ceil().clamp(1.0, 60.0) as u32;
+        let each = 1.0 / f64::from(n);
+        // Middles of n x n smaller triangles, upright and upside down.
+        for i in 0..n {
+            for j in 0..n - i {
+                for third in [1.0 / 3.0, 2.0 / 3.0] {
+                    if third > 0.5 && i + j + 1 >= n {
+                        continue;
+                    }
+                    let (x, y) = ((f64::from(i) + third) * each, (f64::from(j) + third) * each);
+                    out.push(Spot {
+                        at: add(a, add(scale(u, x), scale(v, y))),
+                        out: unit(normal),
+                        area: area * each * each,
+                        feature: *feature,
+                    });
+                }
+            }
+        }
+    }
+    out
+}

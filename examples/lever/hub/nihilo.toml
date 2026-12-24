@@ -1,0 +1,3 @@
+[device]
+name = "lever-hub"
+firmware = ["fw/main.c"]

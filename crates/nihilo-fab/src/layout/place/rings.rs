@@ -54,7 +54,7 @@ pub fn rings(d: &Design, parts: &[PartId]) -> Vec<Vec<Stop>> {
     out
 }
 
-fn is_supply(d: &Design, net: NetId) -> bool {
+pub fn is_supply(d: &Design, net: NetId) -> bool {
     d.nets[net].kind != NetKind::Ground && d.nets[net].volts.is_some_and(|v| v > 0.0)
 }
 
@@ -77,7 +77,7 @@ fn switches(d: &Design, part: PartId) -> impl Iterator<Item = Switch> + '_ {
 }
 
 /// The two nets and the value of a part that is one element of this kind.
-fn single(d: &Design, part: PartId, kind: ElementKind, value: &str) -> Option<([NetId; 2], f64)> {
+pub fn single(d: &Design, part: PartId, kind: ElementKind, value: &str) -> Option<([NetId; 2], f64)> {
     let [e] = &d.parts[part].elements[..] else { return None };
     let nets = [net_of(d, part, e.nodes.first()?)?, net_of(d, part, e.nodes.get(1)?)?];
     (e.kind == kind).then_some((nets, *e.params.get(value)?))

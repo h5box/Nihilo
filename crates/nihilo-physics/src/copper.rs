@@ -81,6 +81,59 @@ pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
     currents(d, runs).into_iter().filter_map(worst).collect()
 }
 
+/// Heat that a current makes in the copper around one place.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CopperHeat {
+    pub layer: Copper,
+    pub at: Point,
+    /// With copper as warm as the warmest room.
+    pub watts: f64,
+}
+
+/// The heat of the copper of every net in the scenario in which it carries most, or, with
+/// `lasting`, in its worst second as if that went on for good. A net whose currents would warm
+/// the thinnest track by less than 10 K is left out.
+pub fn copper_heat(d: &Design, l: &Layout, runs: &[SimReport], lasting: bool) -> Vec<CopperHeat> {
+    let through = |f: &Flow| f.pins.values().filter(|a| **a > 0.0).sum::<f64>();
+    let one = |(net, flows): (NetId, Vec<Flow>)| {
+        let all = flows.iter().filter(|f| lasting || f.over == Over::Scenario);
+        let most = all.max_by(|a, b| through(a).total_cmp(&through(b)))?;
+        if judge::warmth_in(d, through(most), thinnest(d, l, net)) <= judge::WARM_K {
+            return None;
+        }
+        Some(copper_heat_at(d, l, net, &most.pins.iter().map(|(p, a)| (*p, *a)).collect::<Vec<_>>()))
+    };
+    currents(d, runs).into_iter().filter_map(one).flatten().collect()
+}
+
+/// The same for one net and stated currents, as in [`rail_drop`].
+pub fn copper_heat_at(d: &Design, l: &Layout, net: NetId, amps: &[(PinRef, f64)]) -> Vec<CopperHeat> {
+    let Some(rail) = Rail::new(d, l, net, amps) else { return Vec::new() };
+    let mesh = Mesh::new(&rail, CELL_MM);
+    let volts = mesh.solve(&rail).0;
+    let made = |a: usize, b: usize, g: f64| volts[a].zip(volts[b]).map_or(0.0, |(a, b)| g * (a - b) * (a - b));
+    let mut watts: Vec<Vec<f64>> = mesh.sheets.iter().map(|s| vec![0.0; s.pieces.len()]).collect();
+    for (layer, joint, links) in mesh.ways() {
+        let half = links.iter().map(|(a, b, g)| made(*a, *b, *g)).sum::<f64>() / 2.0;
+        let j = &mesh.sheets[layer].joints[joint];
+        [j.from, j.to].into_iter().for_each(|p| watts[layer][p] += half);
+    }
+    let mut out = Vec::new();
+    for (layer, (sheet, watts)) in mesh.sheets.iter().zip(watts).enumerate() {
+        let warm = sheet.pieces.iter().zip(watts).filter(|(_, w)| *w > 0.0);
+        out.extend(warm.map(|(p, watts)| CopperHeat { layer: Copper(layer as u8), at: mesh.lattice.centre(p.cell), watts }));
+    }
+    // A barrel gives half of its heat to each of the layers that it joins.
+    for b in &mesh.barrels {
+        let [a, c] = b.nodes.map(|n| mesh.merged[n]);
+        let watts = made(a, c, b.siemens) / 2.0;
+        if watts > 0.0 {
+            out.extend([b.above, b.above + 1].map(|layer| CopperHeat { layer: Copper(layer as u8), at: b.at, watts }));
+        }
+    }
+    out
+}
+
 /// Width of the thinnest copper that the net may have.
 fn thinnest(d: &Design, l: &Layout, net: NetId) -> f64 {
     l.tracks.iter().filter(|t| t.net == net).map(|t| t.width_mm).fold(d.board.rules.track_mm, f64::min)
@@ -259,6 +312,9 @@ struct Cut {
 }
 
 struct Barrel {
+    at: Point,
+    /// The upper one of the two layers that it joins.
+    above: usize,
     nodes: [usize; 2],
     siemens: f64,
     /// Which via it belongs to. A lead with its solder fills the hole of a pad.
@@ -351,10 +407,12 @@ impl Mesh {
             // Millimetres of wall that conduct, side by side, over the way from layer to layer.
             let wall = perimeter(&hole.shape.grown(PLATING_MM / 2.0));
             let via = if let copper::Origin::Via(i) = hole.origin { Some(i) } else { None };
+            let b = hole.shape.bounds();
+            let at = ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0);
             for layer in 1..self.sheets.len() {
                 let squares = wall / (self.foils[layer].depth_mm - self.foils[layer - 1].depth_mm);
                 let siemens = self.square[0] * squares * PLATING_MM / self.foils[0].mm();
-                self.barrels.push(Barrel { nodes: [first + layer - 1, first + layer], siemens, via });
+                self.barrels.push(Barrel { at, above: layer - 1, nodes: [first + layer - 1, first + layer], siemens, via });
             }
         }
     }

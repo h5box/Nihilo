@@ -4,6 +4,7 @@ pub mod decode;
 pub mod float;
 pub mod insn;
 pub mod lower;
+pub mod timing;
 
 pub use insn::Insn;
 
@@ -66,7 +67,7 @@ pub fn decode(core: Core, code: &[u8], at: u32, state: u8) -> Option<(Insn, u32)
 /// Cycles from the tables of instructions in the technical reference manuals of the cores: 3.3.1 of
 /// Arm DDI 0439 (Cortex-M4, r0p1) and its 7.2.3 for the floating-point unit, 3.3 of Arm DDI 0484
 /// (Cortex-M0+, r0p1). Where they give a range: a division takes 2 to 12 cycles, here always 12, and
-/// refilling the pipeline 1 to 3, here 2.
+/// refilling the pipeline 1 to 3, here 2. What neighbours save each other is in `timing`.
 const M4F: Costs = Costs {
     skipped: 1,
     simple: 1,
@@ -91,7 +92,12 @@ const M0_PLUS: Costs = Costs { multiply_long: 1, divide: 1, special: 3, barrier:
 impl InstructionSet for Core {
     fn decode(&self, code: &[u8], at: u32, context: u8) -> Option<Inst> {
         let (insn, length) = decode(*self, code, at, context)?;
-        Some(lower::lower(*self, &insn, length, at, context))
+        let mut inst = lower::lower(*self, &insn, length, at, context);
+        if *self == Core::M4F {
+            let next = code.get(length as usize..).and_then(|code| decode(*self, code, at.wrapping_add(length), inst.context));
+            inst.class = timing::class(&M4F, &insn, &inst, next.map(|(insn, _)| insn).as_ref());
+        }
+        Some(inst)
     }
     fn roles(&self) -> Roles {
         Roles { stack: 13, frame: 7, link: 14 }

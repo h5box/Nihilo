@@ -3,7 +3,8 @@
 
 mod cpu;
 
-use cpu::{INTERPRETED, MIXED, firmware, for_qemu, referee, simulator};
+use cpu::{INTERPRETED, MIXED, firmware, firmware_for, for_qemu, mcu, referee, simulator, simulator_for};
+use nihilo_ir::{McuInfo, MemoryCache, MemoryWindow};
 use nihilo_native::Firmware;
 use std::process::{Command, Output};
 
@@ -55,5 +56,57 @@ fn a_motor_is_controlled() {
     for (core, optimize) in [("cortex-m0plus", "-Os"), ("cortex-m4", "-O2"), ("cortex-m4", "-Os"), ("cortex-m4", "-O0")] {
         let f = firmware(core, optimize, &[("control.c", include_str!("cpu/control.c"))]);
         compare(core, &f, &format!("control {core}{optimize}"));
+    }
+}
+
+/// Memory that is seen twice: code and data at the second address of the RAM, constants at that of the
+/// flash. The model of the chip knows nothing of these addresses and would complain if it was asked.
+#[test]
+fn through_windows() {
+    for core in ["cortex-m4", "rv32imc"] {
+        let source = [("control.c", include_str!("cpu/control.c"))];
+        let as_usual = firmware(core, "-O2", &source);
+        let whole = mcu(core);
+        let window = |base, bytes, of| MemoryWindow { base, bytes, of };
+        let last = whole.ram_base + whole.ram_bytes - 0x2000;
+        let mcu = if core == "cortex-m4" {
+            let cache = Some(MemoryCache { bytes: 1024, line: 32, ways: 32 });
+            McuInfo { cache, windows: vec![window(0x1000_0000, 0x2000, last), window(0, 0x1_0000, whole.flash_base)], ..whole }
+        } else {
+            // As in the ESP32-C3: 4 MiB for code at one address and for data at another.
+            let (flash_base, flash_bytes) = (0x4200_0000, 4 << 20);
+            let windows = vec![window(0x4038_0000, 0x2000, last), window(0x3c00_0000, flash_bytes, flash_base)];
+            McuInfo { flash_base, flash_bytes, windows, ..whole }
+        };
+        let f = firmware_for(&mcu, &["-O2"], &source);
+        let mut before = String::new();
+        let expected = Command::new(simulator(core, &as_usual, &[])).output().unwrap();
+        for (how, define) in [("translated", "NH_AS_USUAL"), ("interpreted", INTERPRETED), ("mixed", MIXED)] {
+            let ours = Command::new(simulator_for(&mcu, &f, &[define])).output().unwrap();
+            let said = numbers(&ours);
+            assert!(said.starts_with("code 42 ") && said.contains(" faults 0 "), "{core} {how}: {}", String::from_utf8_lossy(&ours.stderr));
+            assert!(ours.stdout == expected.stdout, "{core} {how}: output differs");
+            assert!(before.is_empty() || said == before, "{core} {how}: {said} instead of {before}");
+            before = said;
+        }
+        println!("{core} through windows: {before}");
+    }
+}
+
+/// Seconds of the host for one second of a control loop with 20,000 rounds at 170 MHz, which waits
+/// for a counter in between.
+#[test]
+#[ignore = "a measurement"]
+fn a_second_of_control() {
+    let cache = Some(MemoryCache { bytes: 1024, line: 32, ways: 32 });
+    for (core, whole) in [("cortex-m4", mcu("cortex-m4")), ("cortex-m4 with a cache", McuInfo { cache, ..mcu("cortex-m4") })] {
+        let flags = ["-O2", "-DPERIOD=8500", "-DROUNDS=20000"];
+        let f = firmware_for(&whole, &flags, &[("control.c", include_str!("cpu/control.c"))]);
+        for (how, define) in [("translated", "NH_AS_USUAL"), ("interpreted", INTERPRETED)] {
+            let exe = simulator_for(&whole, &f, &[define]);
+            println!("EXE {}", exe.display());
+            let ours = Command::new(exe).args(["--quiet", "--end", "9000000"]).output().unwrap();
+            println!("{core} {how}: {}", String::from_utf8_lossy(&ours.stderr).trim());
+        }
     }
 }

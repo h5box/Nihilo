@@ -221,10 +221,10 @@ fn resistance(d: &Design, part: PartId) -> f64 {
 
 /// Millimetres down to each foil and its micrometres, as docs/PHYSICS.md has them.
 fn foils(b: &BoardSpec) -> Vec<Value> {
-    let whole = b.thickness_mm;
     let depths = match b.layers {
-        2 => vec![0.0, whole],
-        4 => vec![0.0, 0.2104, whole - 0.2104, whole],
+        2 => vec![0.0, b.thickness_mm],
+        // JLC04161H-7628
+        4 => vec![0.0, 0.2104, 0.2104 + 1.065, 2.0 * 0.2104 + 1.065],
         n => panic!("{n} layers"),
     };
     let last = depths.len() - 1;

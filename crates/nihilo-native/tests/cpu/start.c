@@ -2,7 +2,7 @@
  * those of Linux, so the same image runs under qemu-riscv32. */
 #include "firmware.h"
 
-extern uint32_t _data[], _edata[], _data_kept[], _bss[], _ebss[];
+extern uint32_t _data[], _edata[], _data_kept[], _bss[], _ebss[], _fast[], _efast[], _fast_kept[];
 
 #ifdef __arm__
 extern uint32_t _stack[];
@@ -63,6 +63,9 @@ __attribute__((noreturn)) void leave(uint32_t code) {
 __attribute__((used, noreturn)) void begin(void) {
     const uint32_t *from = _data_kept;
     for (uint32_t *to = _data; to < _edata;)
+        *to++ = *from++;
+    from = _fast_kept;
+    for (uint32_t *to = _fast; to < _efast;)
         *to++ = *from++;
     for (uint32_t *to = _bss; to < _ebss;)
         *to++ = 0;

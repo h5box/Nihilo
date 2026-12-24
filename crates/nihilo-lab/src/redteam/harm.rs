@@ -186,7 +186,7 @@ mod tests {
             pins: vec![pin],
             nets: vec![NetStress::default(); d.nets.len()],
             frames: Vec::new(),
-            firmware: None,
+            firmware: Vec::new(),
             waves: Vec::new(),
         }
     }

@@ -12,12 +12,14 @@ mod inductance;
 mod judge;
 mod load;
 pub mod losses;
+pub mod motor;
 mod network;
 pub mod pulse;
 mod returns;
 mod sheet;
 mod shunt;
 mod signal;
+pub mod spacing;
 mod stack;
 
 #[cfg(test)]
@@ -26,11 +28,12 @@ extern crate self as nihilo_physics;
 #[path = "../tests/support/mod.rs"]
 mod support;
 
-pub use copper::{rail_drop, rail_drop_at, rails};
+pub use copper::{CopperHeat, copper_heat, copper_heat_at, rail_drop, rail_drop_at, rails};
 pub use emissions::emissions;
-pub use heat::{heat, heat_at};
+pub use heat::{heat, heat_at, heat_with};
 pub use hotloop::hot_loops;
 pub use judge::findings;
 pub use load::{lasting_watts, watts};
 pub use shunt::shunts;
 pub use signal::edges;
+pub use spacing::spacings;

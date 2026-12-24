@@ -69,7 +69,8 @@ pub struct NodeReport {
     /// Per net, parallel to `Design::nets`.
     pub nets: Vec<NetStress>,
     pub frames: Vec<Frame>,
-    pub firmware: Option<FirmwareUse>,
+    /// One for each controller that has firmware, in the order of the parts.
+    pub firmware: Vec<FirmwareUse>,
     pub waves: Vec<Wave>,
 }
 
@@ -177,6 +178,8 @@ impl Frame {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FirmwareUse {
+    /// The controller it runs on.
+    pub chip: PartId,
     /// Share of time the core was executing, 0..1.
     pub busy: f64,
     pub instructions: u64,
@@ -244,15 +247,30 @@ pub struct ThermalReport {
     pub ambient_c: f64,
     /// Air inside the enclosure.
     pub inside_c: f64,
+    /// What currents turn into heat in the copper itself; not counted before there was this field.
+    #[serde(default)]
+    pub copper_watts: f64,
     pub cell_mm: f64,
     pub columns: usize,
     pub rows: usize,
     /// Board temperature per cell, row 0 at the bottom edge.
     pub board_c: Vec<f32>,
     pub parts: Vec<PartHeat>,
+    /// One for each heat sink of the board.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sinks: Vec<SinkHeat>,
     /// Relative mismatch between heat produced and heat given off; tells how
     /// far the solver converged.
     pub imbalance: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SinkHeat {
+    pub sink_c: f64,
+    /// What comes out of the board into it.
+    pub watts: f64,
+    /// Parts whose bodies or leads keep it off the board.
+    pub in_the_way: Vec<PartId>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -263,6 +281,22 @@ pub struct PartHeat {
     pub board_c: f64,
     pub junction_c: f64,
     pub limit_c: Option<f64>,
+}
+
+/// Two nets where they are closest for the voltage between them.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Spacing {
+    pub nets: (NetId, NetId),
+    pub layer: CopperName,
+    /// Millimetres.
+    pub at: (f64, f64),
+    /// Between two pads, which no mask covers.
+    pub bare: bool,
+    pub gap_mm: f64,
+    /// The largest voltage between them lies between these two: the runs tell the extremes of each
+    /// net, not whether they came at the same time.
+    pub least_volts: f64,
+    pub most_volts: f64,
 }
 
 /// Voltage lost in the copper of a supply net, or what flows in a signal net that carries much.
@@ -407,6 +441,9 @@ pub struct PhysicsReport {
     pub shunts: Vec<ShuntReport>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hot_loops: Vec<HotLoop>,
+    /// Nets with many volts between them that come close to each other.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spacings: Vec<Spacing>,
     pub edges: Vec<EdgeReport>,
     pub emissions: Vec<EmissionReport>,
 }

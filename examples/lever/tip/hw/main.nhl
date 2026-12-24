@@ -1,0 +1,37 @@
+// The board at the end of the lever: says when somebody touches it.
+
+use mcu/ch32v003
+use connector/header
+use switch/ts1187a
+use world/bench-supply
+use world/terminal
+
+device Tip {
+    brief "A button at the end of a cable"
+    net V5 5V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+    plug: Header4
+    plug.P1 -- V5
+    plug.P2 -- mcu.uart(link).tx
+    plug.P4 -- GND
+    mcu.in(touch) -- touch: Button -- GND
+
+    harness {
+        bench: BenchSupply
+        bench.P -- plug.P1
+        bench.N -- GND
+        term: Terminal
+        term.GND -- GND
+        term.RX -- plug.P2
+    }
+    limits { supply-current 20mA }
+}
+
+scenario touched for 500ms {
+    at 100ms press touch for 100ms
+    expect term "tip 0 touched\n" by 300ms
+}

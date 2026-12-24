@@ -97,6 +97,8 @@ fn memories(isa: &str, flash: (u32, u32), ram: (u32, u32)) -> McuInfo {
         flash_bytes: flash.1,
         ram_base: ram.0,
         ram_bytes: ram.1,
+        windows: Vec::new(),
+        cache: None,
         startup: Vec::new(),
         linker_script: String::new(),
         include: String::new(),
@@ -154,7 +156,10 @@ pub fn firmware_for(mcu: &McuInfo, more: &[&str], sources: &[(&str, &str)]) -> F
         "MEMORY {{\nFLASH (rx) : ORIGIN = {:#x}, LENGTH = {}\nRAM (rwx) : ORIGIN = {:#x}, LENGTH = {}\n}}\n",
         mcu.flash_base, mcu.flash_bytes, mcu.ram_base, mcu.ram_bytes
     );
-    files.push(("chip.ld", memory + include_str!("chip.ld")));
+    let windows = ["FAST (rwx)", "SEEN (r)"].iter().zip(&mcu.windows);
+    let windows: String = windows.map(|(n, w)| format!("{n} : ORIGIN = {:#x}, LENGTH = {}\n", w.base, w.bytes)).collect();
+    let script = if mcu.windows.is_empty() { include_str!("chip.ld") } else { include_str!("windows.ld") };
+    files.push(("chip.ld", memory.replace("}\n", &windows) + "}\n" + script));
     let dir = cc.directory(files).unwrap();
     let mut flags = target(&mcu.isa);
     flags.extend(more.iter().map(|f| f.to_string()));
@@ -185,6 +190,7 @@ pub fn simulator_for(mcu: &McuInfo, f: &Firmware, defines: &[&str]) -> PathBuf {
         format!("-DRAM_BASE={:#x}u", mcu.ram_base),
         format!("-DRAM_SIZE={}u", mcu.ram_bytes),
     ]);
+    of_chip.extend(mcu.cache.map(|c| format!("-DCACHE_LINES={}", c.bytes / c.line)));
     of_chip.extend(is_arm(&mcu.isa).then(|| "-DARM=1".to_string()));
     let own = cc.directory([("chip.c", include_str!("chip.c")), ("runner.c", include_str!("runner.c"))]).unwrap();
     let code = aot::translate(f, mcu, "test_chip").unwrap_or_else(|e| panic!("{e:#?}"));

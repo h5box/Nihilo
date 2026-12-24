@@ -155,11 +155,11 @@ impl<'m> Wiring<'m> {
     /// where a contact of an item is.
     fn connect(&mut self, k: usize, at: &impl Fn(usize, usize) -> Contact) -> f64 {
         let t = &mut self.trial;
-        let ends = &self.nets[t.nets[k]].ends;
+        let Net { ends, weight } = &self.nets[t.nets[k]];
         t.ends.clear();
         t.ends.extend(ends.iter().map(|(item, contact)| at(*item, *contact)));
         let at = &t.ends;
-        let way = |i: usize, j: usize| if ends[i].0 == ends[j].0 { octile(at[i].at, at[j].at) } else { run(&at[i], &at[j]) };
+        let way = |i: usize, j: usize| weight * if ends[i].0 == ends[j].0 { octile(at[i].at, at[j].at) } else { run(&at[i], &at[j]) };
         // Prim's algorithm.
         t.rest.clear();
         t.rest.extend((1..ends.len()).map(|i| (i, f64::INFINITY, 0)));
