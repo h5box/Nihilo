@@ -201,6 +201,15 @@ TEXT = {
     "more_hints": ("and {n} more", "以及另外 {n} 种"),
     "stopped": ("Board {serial} was not finished.", "板子 {serial} 没有测完。"),
     "bye": ("{good} good, {bad} bad. The list is in {file}.", "合格 {good} 块，不合格 {bad} 块。记录在 {file}。"),
+    "unfelt": (
+        "The jig cannot feel these contacts, so a board passes although one of them is not soldered:",
+        "治具碰不到下列插座触点，其中有虚焊的板子也会通过测试：",
+    ),
+    "unfelt_try": (
+        "Plug a real cable into each of them on every finished device, and see that the device works with it.",
+        "每台成品都要在这些插座上插一次真线，确认设备工作正常。",
+    ),
+    "unfelt_turn": ("Into {plugs} both ways round: each way has contacts of its own.", "{plugs} 要正反各插一次：两面用的触点不同。"),
     "port_none": ("I see no serial port. Plug the USB-serial adapter in and press Enter (or type its name): ", "没有找到串口。请插上 USB 转串口线后按回车（或直接输入串口名）："),
     "port_which": ("Which serial port leads to the jig?", "治具接在哪个串口上？"),
     "port_number": ("Number or name: ", "输入序号或名称："),
@@ -1498,6 +1507,20 @@ def introduce(plan, practice):
         print("\n" + say("practise"))
 
 
+def remind(plan):
+    """What is left to do by hand with the boards that have passed."""
+    unfelt = plan.data.get("unfelt", [])
+    if not unfelt:
+        return
+    print("\n" + say("unfelt"))
+    for u in unfelt:
+        print("  - %s: %s" % (u["plug"], ", ".join(u["contacts"])))
+    print(say("unfelt_try"))
+    turns = [u["plug"] for u in unfelt if u["turns"]]
+    if turns:
+        print(say("unfelt_turn", plugs=", ".join(turns)))
+
+
 def ask_serial(station):
     default = station.next_serial()
     question = say("serial_no") + (say("serial_default", default=default) if default else say("serial_plain"))
@@ -1694,6 +1717,8 @@ def main():
         bench.close()
     if station.good or station.bad:
         print("\n" + say("bye", good=station.good, bad=station.bad, file=station.results))
+    if station.good:
+        remind(plan)
     return 0
 
 

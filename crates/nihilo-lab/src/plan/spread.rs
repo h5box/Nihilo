@@ -117,6 +117,13 @@ pub fn culprit(d: &Design, factors: &[Factor], fails: &[(usize, bool)]) -> Optio
     edges.find(|(f, high)| splits(*f, *high)).map(|(f, high)| factors[f].at(d, high))
 }
 
+/// What moves a reading most from board to board, at the edge at which it is highest.
+pub fn mover(d: &Design, factors: &[Factor], read: &[(usize, f64)]) -> Option<String> {
+    let effect = |f: usize| read.iter().map(|(run, v)| if at_high_edge(*run, f) { *v } else { -*v }).sum::<f64>();
+    let most = (0..factors.len()).map(|f| (f, effect(f))).max_by(|a, b| a.1.abs().total_cmp(&b.1.abs()))?;
+    (most.1 != 0.0).then(|| factors[most.0].at(d, most.1 > 0.0))
+}
+
 /// Everything that differs between good boards on a good jig.
 pub fn factors(d: &Design) -> Vec<Factor> {
     let mut all = vec![

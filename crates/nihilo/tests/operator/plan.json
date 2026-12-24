@@ -35,13 +35,13 @@
       "kind": "missing",
       "part": "R1 (bus.r_scl)",
       "step": 0,
-      "reads": "1.13MΩ"
+      "reads": "1.14MΩ"
     },
     {
       "kind": "missing",
       "part": "R2 (bus.r_sda)",
       "step": 0,
-      "reads": "1.13MΩ"
+      "reads": "1.14MΩ"
     },
     {
       "kind": "missing",
@@ -59,7 +59,7 @@
       "kind": "missing",
       "part": "C1 (env.c_vdd)",
       "step": 2,
-      "reads": "99.6nF"
+      "reads": "99.8nF"
     },
     {
       "kind": "missing",
@@ -71,7 +71,7 @@
       "kind": "missing",
       "part": "C3 (mcu.c_vdd)",
       "step": 2,
-      "reads": "99.6nF"
+      "reads": "99.8nF"
     },
     {
       "kind": "missing",
@@ -101,31 +101,31 @@
       "kind": "reversed",
       "part": "U2 (mcu)",
       "step": 0,
-      "reads": "1.12MΩ"
+      "reads": "1.13MΩ"
     },
     {
       "kind": "open",
       "pin": "R1 (bus.r_scl) A",
       "step": 0,
-      "reads": "1.13MΩ"
+      "reads": "1.14MΩ"
     },
     {
       "kind": "open",
       "pin": "R1 (bus.r_scl) B",
       "step": 0,
-      "reads": "1.13MΩ"
+      "reads": "1.14MΩ"
     },
     {
       "kind": "open",
       "pin": "R2 (bus.r_sda) A",
       "step": 0,
-      "reads": "1.13MΩ"
+      "reads": "1.14MΩ"
     },
     {
       "kind": "open",
       "pin": "R2 (bus.r_sda) B",
       "step": 0,
-      "reads": "1.13MΩ"
+      "reads": "1.14MΩ"
     },
     {
       "kind": "open",
@@ -167,13 +167,13 @@
       "kind": "open",
       "pin": "C1 (env.c_vdd) A",
       "step": 2,
-      "reads": "99.6nF"
+      "reads": "99.8nF"
     },
     {
       "kind": "open",
       "pin": "C1 (env.c_vdd) B",
       "step": 2,
-      "reads": "99.6nF"
+      "reads": "99.8nF"
     },
     {
       "kind": "open",
@@ -203,13 +203,13 @@
       "kind": "open",
       "pin": "U2 (mcu) PC1",
       "step": 0,
-      "reads": "1.13MΩ"
+      "reads": "1.14MΩ"
     },
     {
       "kind": "open",
       "pin": "U2 (mcu) PC2",
       "step": 0,
-      "reads": "1.13MΩ"
+      "reads": "1.14MΩ"
     },
     {
       "kind": "open",
@@ -221,13 +221,13 @@
       "kind": "open",
       "pin": "C3 (mcu.c_vdd) A",
       "step": 2,
-      "reads": "99.6nF"
+      "reads": "99.8nF"
     },
     {
       "kind": "open",
       "pin": "C3 (mcu.c_vdd) B",
       "step": 2,
-      "reads": "99.6nF"
+      "reads": "99.8nF"
     },
     {
       "kind": "open",
@@ -344,14 +344,14 @@
       "a": "U2 (mcu) PC7",
       "b": "U2 (mcu) PD1",
       "step": 1,
-      "reads": "1.7MΩ"
+      "reads": "1.59MΩ"
     },
     {
       "kind": "bridge",
       "a": "U2 (mcu) PD1",
       "b": "U2 (mcu) PD2",
       "step": 1,
-      "reads": "1.7MΩ"
+      "reads": "1.59MΩ"
     },
     {
       "kind": "bridge",
@@ -387,6 +387,16 @@
       "b": "R3 (rled) B",
       "step": 7,
       "reads": "not as it should: 5.73mA"
+    }
+  ],
+  "unfelt": [
+    {
+      "plug": "J1 (plug)",
+      "contacts": [
+        "P1",
+        "P2"
+      ],
+      "turns": false
     }
   ],
   "probes": [
@@ -449,7 +459,7 @@
         "from": 0,
         "to": 1,
         "min": 1480.0,
-        "max": 810000.0
+        "max": 815000.0
       }
     },
     {
@@ -458,7 +468,7 @@
         "do": "measure_ohms",
         "from": 8,
         "to": 1,
-        "min": 2230000.0,
+        "min": 2060000.0,
         "max": 1000000000.0
       }
     },
@@ -468,7 +478,7 @@
         "do": "measure_farads",
         "net": 0,
         "min": 1.31e-7,
-        "max": 2.94e-7
+        "max": 2.95e-7
       }
     },
     {

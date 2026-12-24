@@ -87,6 +87,32 @@ pub fn stages(d: &Design, terminal: Option<PartId>, sc: &Scenario) -> Vec<Stage>
     stages
 }
 
+/// The first step of a scenario that nobody at a jig can do, and whether something comes
+/// after it that somebody could.
+pub fn blocked<'d>(d: &Design, terminal: Option<PartId>, sc: &'d Scenario) -> Option<(&'d Step, bool)> {
+    let mut steps: Vec<&Step> = sc.steps.iter().filter(|s| !(s.at == 0.0 && of_the_world(d, &s.action))).collect();
+    steps.sort_by(|a, b| a.at.total_cmp(&b.at));
+    let can = |s: &Step| stage(d, terminal, &s.action).is_some();
+    let at = steps.iter().position(|s| !can(s))?;
+    Some((steps[at], steps[at + 1..].iter().any(|s| can(s))))
+}
+
+/// As it stands in the source, more or less.
+pub fn written(d: &Design, action: &Action) -> String {
+    let value = |part: PartId, stimulus: &str, value: f64| {
+        let unit = d.def(part).stimuli.iter().find(|s| s.name == stimulus).map_or(Unit::One, |s| s.default.unit);
+        format!("{}.{stimulus} {}", d.parts[part].path, format_si(value, unit))
+    };
+    match action {
+        Action::Set { part, stimulus, value: v, .. } => format!("set {}", value(*part, stimulus, *v)),
+        Action::Pulse { part, stimulus, value: v, hold } => {
+            format!("set {} for {}", value(*part, stimulus, *v), format_si(*hold, Unit::Second))
+        }
+        Action::Send { part, bytes } => format!("send {} {:?}", d.parts[*part].path, String::from_utf8_lossy(bytes)),
+        Action::Ambient { celsius, .. } => format!("ambient {}", format_si(*celsius, Unit::Celsius)),
+    }
+}
+
 /// The jig stands in for the parts of the harness.
 fn of_the_world(d: &Design, action: &Action) -> bool {
     match action {

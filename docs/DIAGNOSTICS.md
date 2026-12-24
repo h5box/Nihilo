@@ -1212,6 +1212,10 @@ supply that alone makes the difference, if there is one. Where that is up to the
 `bench` in the package narrows it. The step is not part of the test; what only it would
 find is in the coverage as not found.
 
+Without a step the board comes to the next ones earlier, or in another state. So good boards go
+through all that is left once more, and what they fail then goes in the same way, until they pass
+the plan as it is written.
+
 ### Q006 - A step was left out for want of time
 
 One board may take the operator less than a minute. This step finds mistakes that no other
@@ -1228,7 +1232,8 @@ The jig does to the device what no scenario does: it feeds the supplies directly
 chip empty until it writes it, and measures. The simulated good board does not get through
 that. Most often a supply rises too slowly behind the current limit, or the chip holds its
 programming pin. The message names the step and what was read there. No plan is written,
-because it would fail every board.
+because without power or firmware nothing is tested. Any other step that a good board fails is
+left out, see Q005.
 
 ### Q008 - No room for a contact
 
@@ -1261,6 +1266,24 @@ bench, add `ask` (see `stimulus` in the language reference): the test then holds
 against that, instead of letting pass whatever some bench could make it say. Leave it as it is where the
 value never differs from the start on a test bench, such as a fault that only a scenario
 brings.
+
+### Q011 - A scenario that the jig cannot play to its end
+
+The steps of the test come from the scenarios. At the jig there is a person and a terminal: they
+type a line, press a button, blow hot air or breath on a sensor. At the first thing that is none of
+that, a light set to 200 lx, a supply that sags, a cable that is pulled, the test leaves the scenario,
+for what comes later may depend on it. The message names it. If commands or touches follow,
+give them a scenario of their own:
+
+```
+scenario commands for 2s {
+    at 1s send term "test\n"
+    expect term "TEST ok" by 1.5s
+}
+```
+
+What a voltage of the harness is from the start, `at 0s`, does not matter: the jig feeds the board
+as the source says. `nihilo explain fab` has all of it under "Production test".
 
 ## Files and tools
 
