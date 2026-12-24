@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "RS-485 for a controller of 3.3 V: a node, and one with the resistor for the end of the bus"
+use passive
+use comms/rs485
+
+// TI SLLSF20B (THVD2450), sections 6 and 9. Its wires bear 70 V either way for good and sparks of 12 kV after
+// IEC 61000-4-2 without a clamp. So a wire that touches a supply of 24 V or 48 V does no harm, which any clamp for this
+// bus would end. A bus at rest reads as high without resistors to the supply.
+module Rs485 {
+    brief "One node, up to 50 Mbit/s; both wires bear 70 V either way and 12 kV of sparks"
+    port v3v3 3.3V
+    port gnd ground
+    port line uart { tx phy.D; rx phy.R }
+    port bus rs485 { a phy.A; b phy.B }
+    // High: talks, and does not hear itself. Left alone it listens.
+    port talk
+
+    // The compiler puts 100 nF at its supply.
+    phy: Thvd2450
+    phy.VCC -- v3v3
+    phy.GND -- gnd
+    phy.DE -- talk
+    phy.RE -- talk
+    // While the controller starts its pins are open, and a node that talks then blocks everybody.
+    talk -- r_listen: Res(10k) -- gnd
+    // While it talks nobody drives R, and an open line looks like a character.
+    phy.R -- r_rest: Res(10k) -- v3v3
+
+    layout {
+        place r_listen near phy.DE within 10mm
+        place r_rest near phy.R within 10mm
+    }
+}
+
+// The two ends of the bus need 120 ohm between the wires, and nobody else. At 60 ohm in all the 3.3 V of the
+// driver, more than it makes of a supply of 3.3 V, are 91 mW in it.
+module Rs485End {
+    brief "The node at the end of the bus, with its 120 ohm"
+    port v3v3 3.3V
+    port gnd ground
+    port line uart { tx node.phy.D; rx node.phy.R }
+    port bus rs485 { a node.phy.A; b node.phy.B }
+    port talk
+
+    node: Rs485
+    node.v3v3 -- v3v3
+    node.gnd -- gnd
+    node.talk -- talk
+    node.phy.A -- r_end: Res(120) -- node.phy.B
+
+    layout {
+        place r_end near node.phy within 10mm
+    }
+}

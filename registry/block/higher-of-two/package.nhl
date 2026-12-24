@@ -1,0 +1,50 @@
+package "1.0.0"
+brief "Two supplies of 9 V to 28 V of which the higher one feeds, 5 A, and neither feeds the other"
+use capacitor/x7r-100v
+use power/lm74700
+use transistor/mosfet
+
+// TI SNOSD17 (LM74700-Q1), "Typical Application" and "OR-ing": in each path a transistor that is a diode of
+// 15 mohm. At 5 A it makes 25 A2 * 14.7 mohm * 1.7 = 0.6 W when hot, a diode would make 2.5 W. The transistors bear
+// 80 V: one supply may be reversed at 42 V while the other gives 28 V.
+//
+// Between the moment one path shuts and the other opens, 1.4 us, the current runs through the body of the other
+// transistor: the output falls less than 1.2 V below the supply that takes over. A short right at an input pulls the output
+// down, too, until that path has shut after 0.45 us: 5 V deep for less than 10 us, with 10 uF of 50 V at the output.
+module HigherOfTwo {
+    brief "The higher of two supplies feeds; both may be reversed, shorted or missing; 5 A"
+    port in_a 24V
+    port in_b 24V
+    port gnd ground
+    port vout 24V
+
+    // The compiler puts 100 nF at each ANODE.
+    diode_a: Lm74700
+    fet_a: Tpn19008qm
+    diode_a.ANODE -- in_a
+    diode_a.EN -- in_a
+    diode_a.GND -- gnd
+    diode_a.CATHODE -- vout
+    diode_a.VCAP -- pump_a: Cap100v(100nF) -- in_a
+    diode_a.GATE -- fet_a.G
+    fet_a.S -- in_a
+    fet_a.D -- vout
+
+    diode_b: Lm74700
+    fet_b: Tpn19008qm
+    diode_b.ANODE -- in_b
+    diode_b.EN -- in_b
+    diode_b.GND -- gnd
+    diode_b.CATHODE -- vout
+    diode_b.VCAP -- pump_b: Cap100v(100nF) -- in_b
+    diode_b.GATE -- fet_b.G
+    fet_b.S -- in_b
+    fet_b.D -- vout
+
+    layout {
+        place diode_a near fet_a within 10mm
+        place pump_a near diode_a.VCAP within 6mm
+        place diode_b near fet_b within 10mm
+        place pump_b near diode_b.VCAP within 6mm
+    }
+}

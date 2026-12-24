@@ -322,7 +322,10 @@ fn spreads(d: &Design) -> Vec<Spread> {
                 },
                 ElementKind::Capacitor if def.class == PartClass::Capacitor => ("farads", around(e.params["farads"], CAPACITOR_TOLERANCE)),
                 ElementKind::Ldo => match e.nodes.get(1) {
-                    Some(Node::Pin(out)) if def.pins[*out].operating.is_some() => ("volts", def.pins[*out].operating.unwrap()),
+                    Some(Node::Pin(out)) if !def.passes_on(*out, e.params["volts"]) => match def.pins[*out].operating {
+                        Some(range) => ("volts", range),
+                        None => continue,
+                    },
                     _ => continue,
                 },
                 _ => continue,
@@ -362,5 +365,30 @@ mod tests {
         let seen: Vec<(&str, Option<&str>, f64)> = feeds.iter().map(|f| (f.name.as_str(), f.knob.as_deref(), f.volts)).collect();
         assert_eq!(seen, [("t.A", Some("high"), 5.0), ("t.B", Some("low"), 3.3)]);
         assert!(fixed.is_empty(), "{fixed:?}");
+    }
+
+    /// The output of a regulator differs from piece to piece. An electronic fuse has none of its own.
+    #[test]
+    fn only_a_regulator_has_a_spread() {
+        let mut p = nihilo_lang::Project::detached();
+        let part = |name: &str, volts: &str, made: &str| {
+            format!(
+                "part {name} {{\n class other\n brief \"x\"\n pin 1 IN power-in operating 2V..6V\n pin 2 GND ground\n \
+                 pin 3 OUT power-out operating {made}\n model {{ ldo pass IN OUT GND IN volts {volts} dropout_ohms 0.1ohm limit 1A iq 1uA }}\n \
+                 footprint \"x\" {{ pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }}\n}}\n"
+            )
+        };
+        let two = format!("package \"1.0.0\"\nbrief \"x\"\n{}{}", part("Made", "3.3V", "3.2V..3.4V"), part("Passed", "9V", "0V..6V"));
+        let files = [("package.nhl".to_string(), two.into_bytes().into())].into();
+        p.registry.insert(nihilo_lang::Package { path: "lab/two".into(), files });
+        let device = "use lab/two\ndevice X {\n net VIN 5V\n net V3 3.3V\n net SAFE 5V\n net GND ground\n \
+             made: Made\n made.IN -- VIN\n made.OUT -- V3\n made.GND -- GND\n \
+             passed: Passed\n passed.IN -- VIN\n passed.OUT -- SAFE\n passed.GND -- GND\n}\n";
+        p.overlay.insert(p.manifest.device.hardware.clone(), device.into());
+        let c = nihilo_lang::compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let seen: Vec<(String, Range)> =
+            spreads(&d).into_iter().filter(|s| s.param == "volts").map(|s| (d.parts[s.part].path.clone(), s.value)).collect();
+        assert_eq!(seen, [("made".to_string(), Range::new(3.2, 3.4))]);
     }
 }

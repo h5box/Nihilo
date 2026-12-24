@@ -34,6 +34,18 @@ part Reg33 {
     body 1mm x 1mm x 1mm
 }
 
+// Passes on what it gets: the element aims at 9 V, where its output never comes.
+part Breaker {
+    class other
+    pin 1 IN power-in operating 2.5V..6V absolute -0.3V..6.5V
+    pin 2 GND ground
+    pin 3 OUT power-out operating 0V..6V
+    model { ldo pass IN OUT GND IN volts 9V dropout_ohms 0.1ohm limit 1uA iq 60uA }
+    source { mpn "BREAKER"; price 0.1USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+    body 1mm x 1mm x 1mm
+}
+
 part Fuse {
     class fuse
     param hold current 100mA
