@@ -69,10 +69,12 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
     }
 
     let total = attacks.len();
-    if crew.mute.is_none() {
-        let sc = &crew.scenario;
-        w.say(format!("{total} attacks; scenario `{}`, {} s long, is the judge of most", sc.name, sc.duration));
-    }
+    let sc = &crew.scenario;
+    w.say(match &crew.mute {
+        None => format!("{total} attacks; scenario `{}`, {} s long, is the judge of most", sc.name, sc.duration),
+        // Whoever has to repair this first need not wait for the end.
+        Some(why) => format!("{total} attacks, but {}", why.message),
+    });
     let mut clock = Clock::new(total);
     let news = |done: usize, r: &Result<(AttackResult, f64), Diag>| {
         let (r, _) = r.as_ref().ok()?;

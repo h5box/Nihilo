@@ -93,7 +93,8 @@ device Sentinel {
     link: Header4
     link.P1 -- GND
     mcu.uart(serial).tx -- rtx: Res(470) -- link.P2   // one wire of an interface
-    mcu.uart(serial).rx -- rrx: Res(470) -- link.P3
+    mcu.uart(serial).rx -- rrx: Res(4.7k) -- link.P3
+    V3V3 -- rbleed: Res(3.3k) -- GND                  // why: "Scenarios", what a terminal does
 
     oled: Oled096
     oled.VCC -- V3V3
@@ -156,8 +157,8 @@ board {
     place c1 near mcu.VDD within 2mm     // 3 mm where nothing is said
     place env away usb.ldo 12mm          // at least
     place rled bottom                    // on the solder side
-    text "TX" near link.P2
-    text "Sentinel" at 8mm 9mm rot 90deg // its centre
+    text "TX" near link.P2              // on the side of the part; a pin with a hole: component side
+    text "Sentinel" at 8mm 9mm rot 90deg // its centre, on the component side
 }
 ```
 
@@ -275,8 +276,10 @@ nothing is said.
 
 A terminal feeds the device through its serial input even while the supply is unplugged, in
 the simulation as on the bench: the supply then stops at about 2 V instead of falling to
-nothing. For a real start from nothing pull both cables, `at 1s set host.connected 0` and
-`at 1s set term.connected 0`.
+nothing. A USB-C source that sees more than 0.8 V does not switch on, and the device stays
+dead. With 4.7 k in the line to the input and 3.3 k from the 3.3 V supply to ground, as in the
+`sentinel`, it starts. For a real start from nothing pull both cables,
+`at 1s set host.connected 0` and `at 1s set term.connected 0`.
 
 For several devices at once, up to 64:
 

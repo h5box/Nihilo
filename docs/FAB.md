@@ -190,10 +190,18 @@ Beyond the tables:
   larger than drawn some are made.
 - A part whose footprint has an `edge` reaches through an edge of the board, wished or not:
   it faces the edge and ends at most 0.2 mm inside it, as exactly as outlines are milled.
-- Texts of the source are printed where it puts them. One that is `near` a pin is closer
-  to a pad of this pin than to any other pad of the part.
+- A wish that the board cannot keep even for the parts alone that it is about is F001: there is
+  no layout. One that is only lost in the crowd is F021: the layout is made, and the finding says
+  what it misses.
+- Texts of the source are printed where it puts them: one that is `at` a place on the component
+  side, one that is `near` a part or a pin on the side of that part. A pin with a hole has pads on
+  both sides, and its name is on the component side. One that is `near` a pin is closer to a pad
+  of this pin than to any other pad of the part.
+- A part that is soldered by hand has its designator printed on its side. Where there is no room
+  for it, `drc` says so as a note, F021.
 - The dot beside pin 1 and letters are never cut, and letters lie over nothing else that
-  is printed. With a `mask-margin` the dot makes way for the larger openings of its part. Lines of a footprint may be cut.
+  is printed. With a `mask-margin` the dot makes way for the larger openings of its part. Lines
+  of a footprint may be cut.
 - `power-track` is what supply tracks get from 1 mm beyond a pad on. Whether that
   suffices is decided by the computed voltage drop and current density.
 

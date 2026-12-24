@@ -189,6 +189,22 @@ fn the_names_of_a_header_keep_their_room() {
     }
 }
 
+/// Names belong beside their pins, also on the side where nobody looks first. A pin with a
+/// hole shows on both, and is named on the component side.
+#[test]
+fn names_go_to_the_side_of_their_part() {
+    let board = "text \"GND\" near link0.P1\n text \"TX\" near link0.P2\n text \"RX\" near link0.P3\n text \"3V3\" near link0.P4\n \
+        text \"LINK\" near link0\n text \"+\" near dl0.A\n text \"-\" near dl0.K\n place link0 bottom\n place dl0 bottom";
+    let d = Recipe { sensors: 1, links: 1, lights: 1, density: 0.35, board, ..Recipe::default() }.design();
+    for seed in 1..=4 {
+        let l = layout(&d, &LayoutOptions { effort: 1, seed }).unwrap_or_else(|e| panic!("{}", said(&e)));
+        assert_eq!(faults(&d, &l), Vec::<String>::new(), "seed {seed}");
+        for (text, layer) in [("TX", Layer::Top), ("LINK", Layer::Bottom), ("+", Layer::Bottom), ("-", Layer::Bottom)] {
+            assert!(l.texts.iter().any(|t| t.text == text && t.layer == layer), "{text}, seed {seed}");
+        }
+    }
+}
+
 /// A device with this board, `more` being lines of its board block.
 fn on_board(r: Recipe, size: (f64, f64), more: &'static str) -> Design {
     design_of(&Recipe { board: more, ..r }.source(size))

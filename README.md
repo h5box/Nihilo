@@ -72,7 +72,7 @@ nihilo fab
 ...
 monitor 0.1.0: 7 scenarios passed, 22 promises kept
 attacks   286 survived
-          judged by scenario `boot`, unless a finding names another
+          judged by scenario `boot`, 2.5 s long, unless a finding names another
 heat      usb.ldo at 61 C inside, with 50 C around the device
 test      finds 67 % of 225 assembly mistakes
           a board passes even without buzzer.dfly, drx, dtx, sw, usb.tvs

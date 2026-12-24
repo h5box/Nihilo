@@ -611,8 +611,8 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
         let r = &d.board.rules;
         (font::width(text) * r.silk_text_mm + r.silk_width_mm, r.silk_text_mm + r.silk_width_mm)
     };
-    // Names of pins, by item.
-    let mut pins: BTreeMap<usize, Vec<PinName>> = BTreeMap::new();
+    // Names of pins, by item and side.
+    let mut pins: BTreeMap<(usize, Layer), Vec<PinName>> = BTreeMap::new();
     for t in &d.board.texts {
         match t.place {
             TextPlace::At { x_mm, y_mm, rot_deg } => {
@@ -626,16 +626,17 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
             TextPlace::Near { part, pin } => {
                 let Some(i) = index(part) else { continue };
                 let pads = pin.map_or(Vec::new(), |pin| pads_of(d, part, pin));
+                let layer = pin.map_or(parts[i].layer, |pin| surface::pin_layer(d, PinRef { part, pin }, parts[i].layer));
                 if pads.is_empty() {
-                    add(Freedom::Beside(i), Layer::Top, nowhere, name(&parts[i], size(&t.text), Layer::Top), true);
+                    add(Freedom::Beside(i), layer, nowhere, name(&parts[i], size(&t.text), layer), true);
                 } else {
-                    pins.entry(i).or_default().push(PinName { text: &t.text, pads, size: size(&t.text) });
+                    pins.entry((i, layer)).or_default().push(PinName { text: &t.text, pads, size: size(&t.text) });
                 }
             }
         }
     }
-    for (i, texts) in pins {
-        add(Freedom::Beside(i), Layer::Top, nowhere, names_of_pins(d, &parts[i], &texts), true);
+    for ((i, layer), texts) in pins {
+        add(Freedom::Beside(i), layer, nowhere, names_of_pins(d, &parts[i], &texts, layer), true);
     }
     for (i, item) in parts.iter().enumerate() {
         let part = &d.parts[item.part.expect("only parts so far")];
@@ -678,7 +679,7 @@ struct PinName<'a> {
 }
 
 /// The names of pins stand all on the same side of their part.
-fn names_of_pins(d: &Design, item: &Item, texts: &[PinName]) -> Vec<Stance> {
+fn names_of_pins(d: &Design, item: &Item, texts: &[PinName], layer: Layer) -> Vec<Stance> {
     /// They run into each other, or name another pin: worse than any detour.
     const ENTANGLED: f64 = 100.0;
     /// By how much what stands on their other side has to be farther away from
@@ -691,7 +692,7 @@ fn names_of_pins(d: &Design, item: &Item, texts: &[PinName]) -> Vec<Stance> {
     };
     let ways = [0, 1, 2, 3].map(|turn| {
         let at = at_origin(d, part, turn);
-        let way = |t: &PinName| (beside(turn, t, t.size), names_pin(d, &at, &t.pads, t.text, |size| beside(turn, t, size)));
+        let way = |t: &PinName| (beside(turn, t, t.size), names_pin(d, &at, layer, &t.pads, t.text, |size| beside(turn, t, size)));
         texts.iter().map(way).collect::<Vec<(Vec<Spot>, Vec<bool>)>>()
     });
     let stance = |k: usize| {
@@ -706,7 +707,7 @@ fn names_of_pins(d: &Design, item: &Item, texts: &[PinName]) -> Vec<Stance> {
             Block { round: pin.max(0.0) + ALOOF_MM, ..*b }
         };
         let rooms = blocks.iter().zip(texts).map(aloof).collect();
-        Stance::of_letters(blocks, rooms, Layer::Top, cost)
+        Stance::of_letters(blocks, rooms, layer, cost)
     };
     (0..4 * ways[0][0].0.len()).map(stance).collect()
 }

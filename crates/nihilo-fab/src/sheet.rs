@@ -365,6 +365,24 @@ impl<'a> Sheet<'a> {
         ));
         let row = |k: &crate::assembly::Kind| [k.number.into(), k.comment.clone(), k.parts.len().to_string(), designators(&k.parts, ", ")];
         p.table(["part number", "part", "on a board", "designators"], kinds.iter().map(row));
+        p.say(format!(
+            "**Before you pay, look at the stock of every row.** The page shows how many the shop has. {} are to get parts, so it has to have \
+             that many times what the table says, and some to spare: what is there today may be gone tomorrow.",
+            many(a.boards, "board")
+        ));
+        let chips: Vec<String> = a
+            .placed
+            .iter()
+            .filter(|x| self.d.def(x.id).class == PartClass::Mcu)
+            .map(|x| format!("{} (`{}`)", x.part.refdes, x.number))
+            .collect();
+        if !chips.is_empty() {
+            p.say(format!(
+                "**No substitute for {}.** The program is made for exactly this part number. If somebody offers another one, say no, even \
+                 if it is called compatible.",
+                chips.join(" and ")
+            ));
+        }
         p.say(
             "Is one out of stock? Do not pick another one on this page: how a part lies, and which pin is which, belongs to its number. \
              Choose another one in the source and run `nihilo fab` again.",

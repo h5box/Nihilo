@@ -9,7 +9,7 @@ mod referee;
 
 use board::{Random, both_sides, finished, finished_at, sentinel};
 use nihilo_geom::surface::{Mark, printed};
-use nihilo_geom::{Point, Shape, area, copper, edges, place, subtract, union};
+use nihilo_geom::{Point, Shape, area, copper, edges, grow, place, subtract, union};
 use nihilo_ir::*;
 use referee::{Scratch, cli, installed, script};
 use serde_json::Value;
@@ -334,6 +334,15 @@ fn kicad_plots_the_board_without_a_complaint() {
     }
 }
 
+/// Area of what only one of two pours has. KiCad keeps a strip that is just as wide as the
+/// narrowest one allowed, the crude pour of these tests drops it, and both may.
+fn disputed(d: &Design, pieces: &[Polygon]) -> f64 {
+    let half = d.board.rules.track_mm / 2.0;
+    let inside = |p: &Polygon, by: f64| area(&grow(std::slice::from_ref(p), -by)) > 1e-9;
+    let sure = pieces.iter().filter(|p| !inside(p, 0.9 * half) || inside(p, 1.02 * half));
+    sure.map(|p| area(std::slice::from_ref(p))).sum()
+}
+
 #[test]
 fn filling_the_areas_again_changes_hardly_anything() {
     if !installed() {
@@ -349,7 +358,7 @@ fn filling_the_areas_again_changes_hardly_anything() {
         for p in &l.pours {
             let name = &d.nets[p.net].name;
             let (a, b) = (filled(&old, name, p.layer, &holes), filled(&new, name, p.layer, &holes));
-            let (more, less) = (area(&subtract(&b, &a)), area(&subtract(&a, &b)));
+            let (more, less) = (disputed(d, &subtract(&b, &a)), disputed(d, &subtract(&a, &b)));
             println!("{name} on {:?}: {:.2} mm2, {more:.3} more, {less:.3} less", p.layer, area(&a));
             assert!(more + less < 1e-3 * area(&a), "{more} mm2 more and {less} less");
             // KiCad leaves out spokes that lead nowhere, which are smaller.

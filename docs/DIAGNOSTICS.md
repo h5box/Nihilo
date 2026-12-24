@@ -537,7 +537,9 @@ package of it, which it refuses.
 
 The scenario promises something the simulated device did not do. The message has what
 was seen instead. Look at the nets involved (`nihilo sim NAME --wave NET`) and at what the
-device says on its console. Change the expectation only when it is wrong, and say so.
+device says on its console. What parts, and the world around the device, remarked in this
+scenario stands with the first expectation it broke, and often is the reason. Change the
+expectation only when it is wrong, and say so.
 
 ### S002 - A part reports a fault
 
@@ -746,6 +748,15 @@ The source says where a part or a text goes, and the layout does not do it; `mis
 tells by how much. A part on the solder side that nobody sent there counts as well: it costs a
 second pass at the factory. So does a socket that does not reach through the edge of the
 board, because no plug goes in. Relax the wish, or make room for it.
+
+As a note it names a part that is soldered by hand and has no designator on its side: whoever
+fits it cannot find its place on the board.
+
+The name of a pin finds no place where the pins are closer together than letters are high: no
+place is closer to it than to its neighbours. Name the part (`text .. near`), or say where the
+text goes (`text .. at`).
+
+A wish that cannot be kept even with nothing else on the board is F001.
 
 ### F022 - A display does not stand upright
 
