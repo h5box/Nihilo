@@ -360,8 +360,7 @@ void hal_usb_init(hal_usb port) {
     io_set(RCC_CRRCR, BIT(0));
     turns(RCC_CRRCR, BIT(1), BIT(1), 1000);
     io_change(RCC_CCIPR, 3u << 26, 0);
-    io_set(RCC_APB1ENR1, BIT(8) | BIT(23));
-    io_get(RCC_APB1ENR1);
+    clocks_on(RCC_APB1ENR1, BIT(8) | BIT(23));
     /* HSI48 may be 3 % off (DS12589 table 43), and 0.25 % are allowed: the frames of the computer trim it. */
     io_put(CRS_CR, 64u << 8 | BIT(6) | BIT(5));
     io_put(CNTR, FRES);

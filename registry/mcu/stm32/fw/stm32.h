@@ -102,6 +102,15 @@ static inline void irqs_back(uint32_t mask) {
     io_irq_restore(mask);
 }
 
+/* Switches clocks on in one of RCC_xENR and waits until they answer, two cycles (RM 7.2.17). An interrupt that
+ * switched one on between reading and writing would have it off again. */
+static inline void clocks_on(uint32_t enable, uint32_t bits) {
+    uint32_t mask = irqs_off();
+    io_set(enable, bits);
+    io_get(enable);
+    irqs_back(mask);
+}
+
 /* Sleeps unless *ready has become true; whoever sets it does so in an interrupt. An interrupt that
  * is masked ends the sleep all the same, so none can come between the question and the sleep. */
 static inline void sleep_until(const volatile bool *ready) {

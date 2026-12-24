@@ -48,8 +48,7 @@ static void switch_on(uint32_t enable, uint32_t ccr, const uint32_t both[2]) {
         io_change(RCC_CCIPR, 3u << 28, 2u << 28);
     else
         io_change(RCC_CCIPR, 3u << 30, 2u << 30);
-    io_set(RCC_AHB2ENR, enable);
-    io_get(RCC_AHB2ENR);
+    clocks_on(RCC_AHB2ENR, enable);
     io_put(ccr, 3u << 18 | VREFEN);
     for (int i = 0; i < 2; i++) {
         io_put(ADC_CR(both[i]), 0); /* out of DEEPPWD */
