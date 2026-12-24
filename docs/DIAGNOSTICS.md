@@ -2161,7 +2161,7 @@ The message carries the reason given by the operating system.
 `nihilo sim --live` opens a pseudo terminal for every serial cable that ends at a computer, and
 runs one device or one machine at a time. On Windows it listens on a TCP port of 127.0.0.1 instead. The message
 says what is in the way: this computer has no pseudo terminals, something forbids to listen, or the scenario has
-several devices.
+several devices. At `build/live/control` it means an action that only a scenario can bring about.
 
 ### T010 - clang is missing
 

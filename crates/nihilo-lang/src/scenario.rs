@@ -144,6 +144,24 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
     Some(s)
 }
 
+/// One action as a scenario writes it, such as `set env.temperature 45C over 2s`, for a device that runs already.
+pub fn action(text: &str, d: &Design) -> Result<Action, Diag> {
+    device_step(0.0, &alone(text)?, d)
+}
+
+/// The one statement of a line that nobody finds in a file.
+pub(crate) fn alone(text: &str) -> Result<Syntax, Diag> {
+    let mut diags = Diags::default();
+    let mut all = crate::parser::parse("", text, &mut diags);
+    if let Some(e) = diags.0.into_iter().next() {
+        return Err(e);
+    }
+    match (all.pop().map(|s| s.kind), all.is_empty()) {
+        (Some(StmtKind::Node(n)), true) => Ok(n),
+        _ => Err(Diag::error("E020", "expected one action, such as `set env.temperature 45C`")),
+    }
+}
+
 /// What can happen to a device, for one of a machine.
 pub fn device_step(at: f64, n: &Syntax, d: &Design) -> Result<Action, Diag> {
     let s = step(at, n, d)?;

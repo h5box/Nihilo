@@ -9,6 +9,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 const EXAMPLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel");
@@ -29,6 +30,13 @@ fn copy(from: &Path, to: &Path) {
 fn start(dir: &Path, args: &[&str]) -> Child {
     let mut c = Command::new(env!("CARGO_BIN_EXE_nihilo"));
     c.current_dir(dir).args(["--json", "sim"]).args(args).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap()
+}
+
+/// One at a time, or they are slower than the clock on a small computer.
+static ALONE: Mutex<()> = Mutex::new(());
+
+fn alone() -> MutexGuard<'static, ()> {
+    ALONE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// Lines of a port as they come, with their time.
@@ -73,6 +81,7 @@ fn port_of(dir: &Path, name: &str) -> PathBuf {
 
 #[test]
 fn a_program_talks_to_the_device() {
+    let _alone = alone();
     let dir = Dir::new("live");
     copy(EXAMPLE.as_ref(), &dir.0);
     let child = start(&dir.0, &["--live=15"]);
@@ -106,6 +115,7 @@ fn a_program_talks_to_the_device() {
 /// Who only listens, and who does nothing: the steps of a scenario come at their times.
 #[test]
 fn a_scenario_plays_live() {
+    let _alone = alone();
     let dir = Dir::new("live-steps");
     copy(EXAMPLE.as_ref(), &dir.0);
     let child = start(&dir.0, &["too-hot", "--live=4"]);
@@ -114,9 +124,149 @@ fn a_scenario_plays_live() {
     assert!(child.wait_with_output().unwrap().status.success());
 }
 
+/// The far end of the terminal at which one does what a scenario does.
+struct Control {
+    says: File,
+    hears: Receiver<(Instant, String)>,
+}
+
+impl Control {
+    fn of(dir: &Path) -> Control {
+        let says = OpenOptions::new().read(true).write(true).open(port_of(dir, "control")).unwrap();
+        Control { hears: lines(says.try_clone().unwrap()), says }
+    }
+    /// Seconds of the device.
+    fn time(&mut self) -> f64 {
+        self.ask("time")[0].strip_suffix(" s").unwrap().parse().unwrap()
+    }
+    fn pass(&mut self, seconds: f64) {
+        let end = self.time() + seconds;
+        while self.time() < end {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+    /// The answer to a line, the verdict last.
+    fn ask(&mut self, line: &str) -> Vec<String> {
+        self.says.write_all(format!("{line}\n").as_bytes()).unwrap();
+        let mut out = Vec::new();
+        loop {
+            let (_, line) = self.hears.recv_timeout(Duration::from_secs(60)).expect("an answer");
+            let last = line == "ok" || line.starts_with("error: ");
+            out.push(line);
+            if last {
+                return out;
+            }
+        }
+    }
+}
+
+/// Says something without being asked, and is no terminal: nobody can type into it.
+const METER: &str = r#"
+package "1.0.0"
+brief "Reports"
+part Meter {
+    class harness
+    brief "Reports"
+    pin 1 GND ground
+    stimulus report 0 0..9 "a number that it writes down"
+    behavior "meter.c" { symbol meter }
+}
+"#;
+const METER_C: &str = r#"
+#include "nh_model.h"
+static void changed(nh_part *p, void *state, int index, double value) {
+    (void)state;
+    (void)index;
+    nh_console(p, 'n');
+    nh_console(p, (uint8_t)('0' + (int)value));
+    nh_console(p, '\n');
+}
+const nh_model meter = {.name = "meter", .state_size = 1, .stimulus = changed};
+"#;
+
+/// What a scenario writes, somebody writes while the device runs.
+#[test]
+fn a_hand_at_the_running_device() {
+    let _alone = alone();
+    let dir = Dir::new("live-control");
+    copy(EXAMPLE.as_ref(), &dir.0);
+    let package = dir.0.join("packages/world/meter");
+    std::fs::create_dir_all(&package).unwrap();
+    std::fs::write(package.join("package.nhl"), METER).unwrap();
+    std::fs::write(package.join("meter.c"), METER_C).unwrap();
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    let text = text.replace("use world/terminal", "use world/terminal\nuse world/meter");
+    std::fs::write(&main, text.replace("term: Terminal(", "meter: Meter\n        meter.GND -- GND\n        term: Terminal(")).unwrap();
+    let child = start(&dir.0, &["--live=100"]);
+    let mut control = Control::of(&dir.0);
+    let heard = lines(File::open(port(&dir.0)).unwrap());
+    wait_for(&heard, "T=");
+
+    let all = control.ask("list");
+    assert!(all.iter().any(|l| l.starts_with("env.temperature ") && l.contains("25C")), "{all:#?}");
+    assert_eq!(control.ask("set env.temperature 47C"), ["ok"]);
+    let one = control.ask("list env");
+    assert!(one[0].starts_with("env.temperature ") && one[0].contains("47C") && one.last().unwrap() == "ok", "{one:#?}");
+    wait_for(&heard, "ALARM");
+    assert_eq!(control.ask("press sw for 80ms"), ["ok"]);
+    wait_for(&heard, "MUTED");
+    assert_eq!(control.ask("send term \"version\\n\""), ["ok"]);
+    wait_for(&heard, "sentinel 0.1.0");
+
+    let refused = |answer: Vec<String>, why: &str| assert!(answer.len() == 1 && answer[0].contains(why), "{answer:?}");
+    refused(control.ask("set env.temperature 4000C"), "temperature goes from");
+    refused(control.ask("set env.temprature 40C"), "no stimulus `temprature`; it has temperature");
+    refused(control.ask("watch metre"), "did you mean `meter`?");
+    refused(control.ask("expect term \"x\""), "error: ");
+    refused(control.ask("set env.temperature ("), "error: ");
+
+    assert_eq!(control.ask("set meter.report 3"), ["ok"]);
+    assert_eq!(control.ask("watch meter"), ["ok"]);
+    assert_eq!(control.ask("set meter.report 4"), ["ok"]);
+    assert_eq!(control.hears.recv_timeout(Duration::from_secs(10)).unwrap().1, "n4");
+
+    assert_eq!(control.ask("quit"), ["ok"]);
+    let out = child.wait_with_output().unwrap();
+    let told = String::from_utf8(out.stderr).unwrap();
+    assert!(told.contains("`meter` reports something; `watch meter`") && told.contains("control: press sw for 80ms: ok"), "{told}");
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(v["ok"] == true && v["result"]["control"].as_str().unwrap().ends_with("build/live/control"), "{v:#}");
+}
+
+/// A machine: the unit stands in front, and a cable can be pulled.
+#[test]
+fn a_hand_at_the_running_machine() {
+    let _alone = alone();
+    let dir = Dir::new("live-control-machine");
+    copy(MACHINE.as_ref(), &dir.0);
+    let child = start(&dir.0, &["--live=100"]);
+    let mut control = Control::of(&dir.0);
+    let heard = lines(File::open(port_of(&dir.0, "hub/term")).unwrap());
+    let all = control.ask("list");
+    assert!(all.iter().any(|l| l.starts_with("tip/touch.pressed ")) && !all.iter().any(|l| l.starts_with("lead")), "{all:#?}");
+    // A button that is held while the chip starts is no press.
+    control.pass(0.3);
+    assert_eq!(control.ask("press tip/touch for 100ms"), ["ok"]);
+    wait_for(&heard, "tip 7 touched");
+    // Without its cable the lever is not heard, and after that it is.
+    assert_eq!(control.ask("cut lead for 1s"), ["ok"]);
+    assert_eq!(control.ask("press tip/touch for 100ms"), ["ok"]);
+    control.pass(0.7);
+    assert!(!heard.try_iter().any(|(_, line)| line.contains("touched")));
+    control.pass(0.6);
+    assert_eq!(control.ask("press tip/touch for 100ms"), ["ok"]);
+    wait_for(&heard, "tip 7 touched");
+    let answer = control.ask("load pivot 1Nm");
+    assert!(answer[0].contains("come from its scenario alone"), "{answer:?}");
+    assert_eq!(control.ask("quit"), ["ok"]);
+    assert!(child.wait_with_output().unwrap().status.success());
+}
+
 /// Two boards, the cable between them and what falls on the switch of one, with the terminal of the other.
 #[test]
 fn a_machine_runs_live() {
+    let _alone = alone();
     let dir = Dir::new("live-machine");
     copy(MACHINE.as_ref(), &dir.0);
     let child = start(&dir.0, &["touched", "--live=5"]);

@@ -112,6 +112,12 @@ on this computer can connect to it, one program at a time, and nobody can set a 
 `build/live/hub/term`. Six units with motors are slower than the clock, and then it says so. One
 scenario, and one machine or device, at a time.
 
+`build/live/control` takes the actions of a scenario, one in a line, and answers `ok`, or `error:` and why not; `help`,
+`time`, `list`, `watch PART` and `quit` are its own words. An action happens within 2 ms of the clock after the line has come. Of a machine it
+takes what happens to its units, `ambient`, `stop` and `cut`; what blocks, pushes or loads a joint has to stand in the scenario,
+and `cut` is refused beside a scenario that cuts cables itself. A device whose terminal is called `control` has this one at
+`build/live/nihilo-control`.
+
 ## Limits of a chip with another ground
 
 The voltages at a chip whose ground pin is not on the ground of the device, such as the guard of a cell,
