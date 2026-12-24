@@ -1,6 +1,7 @@
 /* soc.c - an STM32: everything around its core. soc/chip.h says what the model is written after; the
  * other files of soc/ hold the blocks. This one has the time, the buses and the functions the runtime
  * calls. The file of a chip defines what it has and includes this one. */
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -11,9 +12,11 @@
 #include "soc/clock.c"
 #include "soc/pins.c"
 #include "soc/power.c"
+#include "soc/flash.c"
 #include "soc/dma.c"
 #include "soc/timer.c"
 #include "soc/adc.c"
+#include "soc/cordic.c"
 #include "soc/talk.c"
 #include "soc/usart.c"
 #include "soc/spi.c"
@@ -100,7 +103,12 @@ static const block_kind absent;
 static const block blocks[BLOCKS] = {
     MOTOR_BLOCKS(ROW) COMMS_BLOCKS(ROW) SIGNAL_ROW(SYS, absent, 0) SIGNAL_ROW(COMP1, absent, 0)
         SIGNAL_ROW(COMP2, absent, 1) SIGNAL_ROW(COMP3, absent, 2) SIGNAL_ROW(COMP4, absent, 3)
-            SIGNAL_ROW(I2S, absent, 0) SIGNAL_ROW(I2S2, absent, 0) SIGNAL_ROW(I2S3, absent, 0)};
+            SIGNAL_ROW(I2S, absent, 0) SIGNAL_ROW(I2S2, absent, 0) SIGNAL_ROW(I2S3, absent, 0)
+#ifdef CHIP_IS_BIG
+                SIGNAL_ROW(COMP5, absent, 4) SIGNAL_ROW(COMP6, absent, 5) SIGNAL_ROW(COMP7, absent, 6)
+                    SIGNAL_ROW(FMC, absent, 0) SIGNAL_ROW(QUADSPI1, absent, 0)
+#endif
+};
 
 /* Blocks begin at multiples of 256 bytes: at 0x40000000 up to 192 KiB, at 0x48000000, at 0x50000000
  * and, for the generator of random numbers, at 0x50060000 up to 8 KiB each. */
@@ -194,6 +202,8 @@ static uint32_t bus_read(nh_part *p, void *state, uint32_t addr, int bytes) {
     }
     uint32_t at = addr < FLASH_BASE ? addr : addr - FLASH_BASE;
     if (at <= (uint32_t)(FLASH_BYTES - bytes)) {
+        if (c->flash.busy > c->now && c->dma.moves) /* the core has waited, see nh_flash_waits() */
+            refuse(p, "reading the flash by DMA while it is written");
         const nh_firmware *f = nh_firmware_of(p);
         return f ? assemble(f->flash + at, bytes) : lanes(bytes);
     }
@@ -215,8 +225,10 @@ static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, in
         int n = block_of(p, c, addr, true);
         if (n >= 0)
             blocks[n].kind->write(p, c, blocks[n].n, addr - blocks[n].base, value & lanes(bytes), bytes);
-    } else if (addr < FLASH_BYTES || addr - FLASH_BASE < FLASH_BYTES || addr >> 16 == 0x1fff) {
-        refuse(p, "writing flash");
+    } else if (addr - FLASH_BASE < FLASH_BYTES) {
+        flash_store(p, c, addr - FLASH_BASE, value, bytes);
+    } else if (addr < FLASH_BYTES || addr >> 16 == 0x1fff) {
+        refuse(p, "writing the flash at its second address, its option bytes or its OTP area");
     } else {
         nowhere(p, c, addr, true);
     }
@@ -239,7 +251,7 @@ static nh_time core_sleeps(nh_part *p, void *state, bool on, bool deep) {
     return 0;
 }
 
-const nh_cortex_chip JOIN(SOC, _arm) = {
+const nh_cortex_chip SOC_(_arm) = {
     .kind = NH_CORTEX_M4F,
     .irqs = IRQS,
     .priority_bits = 4,

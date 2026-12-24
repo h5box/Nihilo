@@ -131,6 +131,16 @@ const nh_firmware *nh_firmware_of(const nh_part *p) {
     return nh_core_at(x.d, x.core)->held ? NULL : nh_programs[x.core].firmware;
 }
 
+/* The core reads the flash of the image, which does not change. */
+void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes) {
+    (void)from;
+    nh_fault(p, "firmware that writes flash is not modelled (%u bytes at 0x%08x)", (unsigned)bytes, (unsigned)address);
+}
+void nh_flash_waits(nh_part *p, nh_time until) {
+    (void)p;
+    (void)until;
+}
+
 void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
     chip x = ready_chip(p, "nh_core_clock");
     nh_cpu *c = x.cpu;

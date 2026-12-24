@@ -37,6 +37,8 @@ static struct {
     promise promises[STEADY];
     int promised, moves;
 
+    nh_time stalled; /* until then */
+
     bool lags, behind, sent_back; /* see nh_core_lags() */
 
     event events[EVENTS];
@@ -97,6 +99,20 @@ void nh_core_shows(nh_part *p, const void *from, int width) {
 void nh_core_hides(nh_part *p) {
     (void)p;
     CHECK(!r.behind);
+}
+
+void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes) {
+    (void)p;
+    uint32_t at = address - r.image.flash_base;
+    CHECK(at < FLASH_BYTES && bytes <= FLASH_BYTES - at);
+    memcpy(r.flash + at, from, bytes);
+}
+void nh_flash_waits(nh_part *p, nh_time until) {
+    (void)p;
+    r.stalled = until;
+}
+nh_time rig_stalled(void) {
+    return r.stalled;
 }
 
 /* Between the bench and the chip. The core is never there at first. What the chip does then
@@ -340,7 +356,7 @@ void rig_new(void) {
     model = CHIP;
     model.edge = edge;
     b = bench_new(&model, PINS);
-    static const int supplies[] = {PIN_VDD_24, PIN_VDDA, PIN_VREF, PIN_VBAT};
+    static const int supplies[] = {PIN_VDD, PIN_VDDA, PIN_VREF, PIN_VBAT};
     for (int i = 0; i < 4; i++) {
         bench_volts(b, supplies[i], 3.3);
         bench_wire(b, supplies[i], NH_HIGH);
@@ -367,6 +383,16 @@ void rig_start(void) {
 void rig_start_with(double crystal) {
     rig_new();
     bench_param(b, PARAM_HSE, crystal);
+    rig_on();
+}
+
+void rig_off(void) {
+    bench_power(b, false);
+    r.stands = true;
+    r.stalled = 0;
+}
+
+void rig_on(void) {
     bench_power(b, true);
     CHECK(run_until(started, 100 * NH_MS));
     CHECK(core()->cpu.pc == START);

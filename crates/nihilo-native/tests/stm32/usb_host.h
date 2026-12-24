@@ -6,7 +6,7 @@
 
 #include "rig.h"
 
-enum { PORT = NH_CHIP_PORT + 17 };
+enum { PORT = NH_CHIP_PORT + 19 };
 
 /* What a test does while a packet is on the way */
 static void host_waits(nh_time t);

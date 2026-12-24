@@ -115,8 +115,16 @@ impl Design {
         }
     }
 
-    /// All macros that follow from the values of this part, whatever these are.
-    pub fn value_macros(&self, id: PartId) -> Vec<String> {
+    /// What the macros of a part begin with. The drivers of a microcontroller cannot know how the
+    /// source calls it, so its parameters are there as those of `chip` too.
+    fn paths(&self, chip: PartId, id: PartId) -> Vec<&str> {
+        let own = self.parts[id].path.as_str();
+        [own].into_iter().chain((chip == id && macro_name(own) != "CHIP").then_some("chip")).collect()
+    }
+
+    /// All macros that follow from the values of this part in what `chip` is told, whatever
+    /// these are.
+    pub fn value_macros(&self, chip: PartId, id: PartId) -> Vec<String> {
         let units = |q: Quantity| match q.unit {
             Unit::Ohm => vec!["ohms", "milliohms"],
             Unit::One => vec!["", "milli"],

@@ -46,7 +46,7 @@ void TIM7_IRQHandler(void) {
 }
 
 int hal_encoder_init(hal_encoder encoder, uint32_t counts) {
-    if (counts < 2 || (counts > 65536 && encoder.timer != HAL_TIM2))
+    if (counts < 2 || (counts > 65536 && encoder.timer != HAL_TIM2 && encoder.timer != HAL_TIM5))
         return HAL_ERANGE;
     uint32_t tim = timer_fresh(encoder.timer);
     io_put(TIM_ARR(tim), counts - 1);

@@ -31,6 +31,15 @@ const CHIPS: &[Chip] = &[
                  mcu.VSS_23 -- GND\nmcu.VSS_35 -- GND\nmcu.VSS_47 -- GND\nmcu.VSSA -- GND
                  mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n",
     },
+    Chip {
+        name: "stm32g474",
+        package: "mcu/stm32",
+        wiring: "mcu: Stm32g474rb(hse: 8MHz)
+                 mcu.VDD_16 -- V3V3\nmcu.VDD_32 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDD_64 -- V3V3
+                 mcu.VDDA -- V3V3\nmcu.VREF -- V3V3\nmcu.VBAT -- V3V3
+                 mcu.VSS_15 -- GND\nmcu.VSS_31 -- GND\nmcu.VSS_47 -- GND\nmcu.VSS_63 -- GND\nmcu.VSSA -- GND
+                 mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n",
+    },
 ];
 
 /// The supply and the terminal that every program talks to.

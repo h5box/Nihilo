@@ -3,7 +3,14 @@
 #ifndef COMMS_H
 #define COMMS_H
 
-enum { USARTS = 5, USART_FIFO = 8 }; /* RM table 370 */
+#ifdef CHIP_IS_BIG
+#define COMMS_BIG(...) __VA_ARGS__
+enum { USARTS = 6, CANS = 3, I2CS = 4 }; /* RM table 370 */
+#else
+#define COMMS_BIG(...)
+enum { USARTS = 5, CANS = 1, I2CS = 3 };
+#endif
+enum { USART_FIFO = 8 };
 
 typedef struct usart {
     uint32_t cr1, cr2, cr3, brr, rtor;
@@ -64,8 +71,6 @@ typedef struct fdcan {
     bool got_fd, got_fast; /* REDL and RBRS in PSR */
 } fdcan;
 
-enum { I2CS = 3 };
-
 typedef struct i2c {
     uint32_t cr1, cr2, timingr;
     uint32_t flags; /* those of ISR that something sets */
@@ -125,7 +130,7 @@ typedef struct crs {
 typedef struct comms {
     usart usart[USARTS];
     spi spi[SPIS];
-    fdcan can;
+    fdcan can[CANS];
     i2c i2c[I2CS];
     iwdg iwdg;
     wwdg wwdg;
@@ -139,14 +144,18 @@ typedef struct comms {
     B(USART3, 0x40004800, 0x400, APB1, 18, usart_kind, 2)                                                              \
     B(UART4, 0x40004c00, 0x400, APB1, 19, usart_kind, 3)                                                               \
     B(LPUART1, 0x40008000, 0x400, APB1_2, 0, usart_kind, 4)                                                            \
+    COMMS_BIG(B(UART5, 0x40005000, 0x400, APB1, 20, usart_kind, 5))                                                    \
     B(I2C1, 0x40005400, 0x400, APB1, 21, i2c_kind, 0)                                                                  \
     B(I2C2, 0x40005800, 0x400, APB1, 22, i2c_kind, 1)                                                                  \
     B(I2C3, 0x40007800, 0x400, APB1, 30, i2c_kind, 2)                                                                  \
+    COMMS_BIG(B(I2C4, 0x40008400, 0x400, APB1_2, 1, i2c_kind, 3))                                                      \
     B(SPI1, 0x40013000, 0x400, APB2, 12, spi_kind, 0)                                                                  \
     B(SPI2, 0x40003800, 0x400, APB1, 14, spi_kind, 1)                                                                  \
     B(SPI3, 0x40003c00, 0x400, APB1, 15, spi_kind, 2)                                                                  \
     B(FDCAN1, 0x40006400, 0x400, APB1, 25, can_kind, 0)                                                                \
-    B(CANRAM, 0x4000a400, 0x400, APB1, 25, canram_kind, 0)                                                             \
+    COMMS_BIG(B(FDCAN2, 0x40006800, 0x400, APB1, 25, can_kind, 1))                                                     \
+    COMMS_BIG(B(FDCAN3, 0x40006c00, 0x400, APB1, 25, can_kind, 2))                                                     \
+    B(CANRAM, 0x4000a400, 0x400 * CANS, APB1, 25, canram_kind, 0)                                                      \
     B(USB, 0x40005c00, 0x400, APB1, 23, usb_kind, 0)                                                                   \
     B(USBRAM, 0x40006000, 0x400, APB1, 23, usbram_kind, 0)                                                             \
     B(IWDG, 0x40003000, 0x400, FREE, 0, iwdg_kind, 0)                                                                  \
@@ -159,10 +168,12 @@ typedef struct comms {
 #define COMMS_TIMED(W) \
     W(USART1_TX, usart_send_due, 0) W(USART2_TX, usart_send_due, 1) W(USART3_TX, usart_send_due, 2) \
     W(UART4_TX, usart_send_due, 3) W(LPUART1_TX, usart_send_due, 4) \
+    COMMS_BIG(W(UART5_TX, usart_send_due, 5)) COMMS_BIG(W(UART5_RX, usart_receive_due, 5)) \
     W(USART1_RX, usart_receive_due, 0) W(USART2_RX, usart_receive_due, 1) W(USART3_RX, usart_receive_due, 2) \
     W(UART4_RX, usart_receive_due, 3) W(LPUART1_RX, usart_receive_due, 4) \
-    W(CAN1, can_due, 0) \
+    W(CAN1, can_due, 0) COMMS_BIG(W(CAN2, can_due, 1)) COMMS_BIG(W(CAN3, can_due, 2)) \
     W(I2C1, i2c_due, 0) W(I2C2, i2c_due, 1) W(I2C3, i2c_due, 2) \
+    COMMS_BIG(W(I2C4, i2c_due, 3)) \
     W(IWDG, iwdg_due, 0) W(IWDG_UPDATE, iwdg_updated, 0) \
     W(USB_FRAME, usb_frame_missed, 0) W(USB_RESET, usb_reset_due, 0) W(CRS, crs_due, 0)
 /* clang-format on */

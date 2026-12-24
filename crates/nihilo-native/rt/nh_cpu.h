@@ -195,6 +195,12 @@ extern const nh_firmware nh_image;
  * nh_firmware_of() is NULL for a chip nobody has programmed. */
 const nh_firmware *nh_firmware_of(const nh_part *p);
 
+/* A program writes the flash of its own chip. Replaces bytes in the device's copy of it, which
+ * nh_firmware.flash shows, also after a loss of the supply. NOT YET: a fault says so. */
+void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes);
+/* The flash is busy until `until`: the core waits as soon as it needs code, a vector or data from it. */
+void nh_flash_waits(nh_part *p, nh_time until);
+
 /* The only way to change the clock or the number of wait states, which is at
  * most NH_WAIT_MAX. nh_now() does not move. Has to be called once in power(). */
 void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait);

@@ -84,3 +84,19 @@ fn one_signal_may_be_fixed() {
     assert_eq!((unit, uart[1], bus_unit, bus[1]), ("USART1", "PB7", "I2C1", "PA15"));
     assert!(["PA9", "PB6"].contains(&uart[0]) && bus[0] == "PB9", "{uart:?} {bus:?}");
 }
+
+/// Its drivers read the crystal under one name, whatever the source calls the chip.
+#[test]
+fn drivers_know_the_crystal() {
+    for (chip, hertz) in [("Stm32g431cb", "0"), ("Stm32g431cb(hse: 8MHz)", "8000000")] {
+        let d = run(chip, "").design.unwrap();
+        let told = d.defines(d.mcus().next().unwrap());
+        for name in ["MCU_HSE_HERTZ", "CHIP_HSE_HERTZ"] {
+            assert!(told.iter().any(|x| x.name == name && x.value == hertz), "{name} {told:#?}");
+        }
+        let id = d.mcus().next().unwrap();
+        assert_eq!(d.value_macros(id, id), ["MCU_HSE_HERTZ", "CHIP_HSE_HERTZ"]);
+        // It is not what one orders it by.
+        assert_eq!(d.parts[id].value, None);
+    }
+}

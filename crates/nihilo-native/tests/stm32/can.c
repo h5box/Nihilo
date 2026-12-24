@@ -1,11 +1,31 @@
-/* can.c - FDCAN1. The other nodes are played here: they see the frames as messages and decide what
- * becomes of them. RM chapter 44. */
+/* can.c - FDCAN, each of those that the chip has. The other nodes are played here: they see the frames as messages and
+ * decide what becomes of them. RM chapter 44. */
 #include "rig.h"
 
 #include <string.h>
 
-#define CAN_ 0x40006400u
-#define RAM_ 0x4000a400u
+/* The one that is tried: RM table 3 and 44.3.6, its pins with their alternate function (DS table 13) */
+static const struct node {
+    uint32_t base, ram;
+    int irq, port, tx, rx;
+    int gpio, tx_bit, rx_bit;
+    uint32_t function;
+} nodes[] =
+    {
+        {0x40006400, 0x4000a400, 21, NH_CHIP_PORT + 16, PIN_PA12, PIN_PA11, A, 12, 11, 9},
+#ifdef BIG
+        {0x40006800, 0x4000a750, 86, NH_CHIP_PORT + 17, PIN_PB13, PIN_PB12, B, 13, 12, 9},
+        {0x40006c00, 0x4000aaa0, 88, NH_CHIP_PORT + 18, PIN_PB4, PIN_PB3, B, 4, 3, 11},
+#endif
+},
+  *node = nodes;
+#define CAN_ node->base
+#define RAM_ node->ram
+#define PORT node->port
+#define RXD node->rx
+#define TXD node->tx
+#define IRQ_IT0 node->irq
+#define IRQ_IT1 (node->irq + 1)
 enum { DBTP = 0x0c, TEST_ = 0x10, CCCR = 0x18, NBTP = 0x1c, TSCC = 0x20, ECR = 0x40, PSR = 0x44, TDCR = 0x48 };
 enum { IR = 0x50, IE = 0x54, ILS = 0x58, ILE = 0x5c, RXGFC = 0x80, XIDAM = 0x84, HPMS = 0x88 };
 enum { RXF0S = 0x90, RXF0A = 0x94, RXF1S = 0x98, RXF1A = 0x9c, TXBC = 0xc0, TXFQS = 0xc4, TXBRP = 0xc8 };
@@ -13,8 +33,6 @@ enum { TXBAR = 0xcc, TXBCR = 0xd0, TXBTO = 0xd4, TXBCF = 0xd8, TXBTIE = 0xdc, TX
 enum { TXEFA = 0xe8, CKDIV = 0x100 };
 enum { INIT = 1, CCE = 2, MON = 1 << 5, DAR = 1 << 6, TESTS = 1 << 7, FDOE = 1 << 8, BRSE = 1 << 9 };
 enum { TC = 1 << 7, TCF = 1 << 8, TFE = 1 << 9, EP = 1 << 17, EW = 1 << 18, BO = 1 << 19, PEA = 1 << 21 };
-enum { IRQ_IT0 = 21, IRQ_IT1 = 22 };
-enum { PORT = NH_CHIP_PORT + 16, RXD = PIN_PA11, TXD = PIN_PA12 };
 #define XTD (1u << 30)
 #define RTR (1u << 29)
 #define FDF (1u << 21)
@@ -42,8 +60,8 @@ static void prepare(uint32_t cccr) {
     set_bits(RCC_APB1ENR, BIT(25));
     set(RCC_CCIPR, 2u << 24);
     bench_wire(b, RXD, NH_HIGH);
-    set(AFR(A, 8), 9 << 12 | 9 << 16);
-    set(MODER(A), 0xaabfffff);
+    pin_function(node->gpio, node->tx_bit, node->function);
+    pin_function(node->gpio, node->rx_bit, node->function);
     CHECK(reg(CCCR) == INIT);
     put(CCCR, INIT | CCE);
     put(CCCR, INIT | CCE | cccr);
@@ -182,7 +200,7 @@ TEST(send_fifo) {
     expect_fault("put index 1");
     put(TXBAR, 2);
     set(RAM_ + 0x278 + 72, 0);
-    expect_fault("buffer 1 is written while it waits");
+    expect_fault("buffer 1 of FDCAN");
 }
 
 /* RM 44.3.6, "Tx queue": the lowest identifier first, standard before extended, then the lowest buffer.
@@ -490,7 +508,7 @@ TEST(modes) {
 /* Without a receive pin it does not see its own first bit. */
 TEST(without_pins) {
     open(0);
-    set(MODER(A), 0xaaffffff); /* PA11 no longer belongs to it */
+    pin_mode(node->gpio, node->rx_bit, 3); /* no longer belongs to it */
     fill(0, STANDARD(1), 0, "");
     put(TXBAR, 1);
     run_for(27 * BIT_1M);
@@ -517,6 +535,9 @@ TEST(misuse) {
     put(CCCR, INIT | CCE);
     put(TXBAR, 1);
     expect_fault("CCE = 1");
+    /* What changes nothing is no mistake: so ST's library leaves loop-back at every start. */
+    put(TEST_, reg(TEST_));
+    no_fault();
     put(TEST_, 1 << 4);
     expect_fault("TEST = 1");
     put(TSCC, 1);
@@ -525,7 +546,7 @@ TEST(misuse) {
     expect_fault("not modelled");
     set8(RAM_, 1);
     expect_fault("by words");
-    set(RAM_ + 0x350, 1);
+    set(nodes[sizeof nodes / sizeof *nodes - 1].ram + 0x350, 1);
     expect_fault("no such register");
     /* Rates: the data phase slower than the rest; a quantum faster than PCLK1 */
     put(CCCR, INIT | CCE | FDOE | BRSE);
@@ -555,8 +576,13 @@ TEST(stopping) {
     put(CCCR, INIT);
     put(CCCR, INIT | CCE);
     CHECK(!reg(TXBRP) && !reg(RXF0S) && reg(TXFQS) == 3);
-    /* The clock divider and the delay compensation */
-    put(CKDIV, 2);
+    /* The delay compensation and the clock divider, which FDCAN1 has for all (RM 44.4.37) */
+    if (node != nodes) {
+        put(CKDIV, 2);
+        expect_fault("divides for all");
+        set(nodes->base + CCCR, INIT | CCE);
+    }
+    set(nodes->base + CKDIV, 2);
     put(TDCR, 27 << 8);
     put(DBTP, FAST | 1 << 23);
     put(CCCR, 0);
@@ -566,17 +592,20 @@ TEST(stopping) {
 }
 
 int main(void) {
-    RUN(sending);
-    RUN(send_fifo);
-    RUN(send_queue);
-    RUN(cancelling);
-    RUN(filters);
-    RUN(receive_fifos);
-    RUN(errors);
-    RUN(interrupts);
-    RUN(modes);
-    RUN(without_pins);
-    RUN(misuse);
-    RUN(stopping);
+    for (size_t i = 0; i < sizeof nodes / sizeof *nodes; i++) {
+        node = &nodes[i];
+        RUN(sending);
+        RUN(send_fifo);
+        RUN(send_queue);
+        RUN(cancelling);
+        RUN(filters);
+        RUN(receive_fifos);
+        RUN(errors);
+        RUN(interrupts);
+        RUN(modes);
+        RUN(without_pins);
+        RUN(misuse);
+        RUN(stopping);
+    }
     return verdict();
 }

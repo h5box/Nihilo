@@ -54,10 +54,11 @@ static const struct {
     int tx, rx;
     uint32_t baud;
 } ports[] = {
-    {HAL_UART(PA9, PA10, USART1), PIN_PA9, PIN_PA10, 115200},
-    {HAL_UART(PA2, PA3, USART2), PIN_PA2, PIN_PA3, 1000000},
-    {HAL_UART(PB10, PB11, USART3), PIN_PB10, PIN_PB11, 9600},
-    {HAL_UART(PA2, PA3, LPUART1), PIN_PA2, PIN_PA3, 460800},
+    {HAL_UART(PA9, PA10, USART1), PIN_PA9, PIN_PA10, 115200}, {HAL_UART(PA2, PA3, USART2), PIN_PA2, PIN_PA3, 1000000},
+    {HAL_UART(PB10, PB11, USART3), PIN_PB10, PIN_PB11, 9600}, {HAL_UART(PA2, PA3, LPUART1), PIN_PA2, PIN_PA3, 460800},
+#ifdef BIG
+    {HAL_UART(PC10, PC11, UART4), PIN_PC10, PIN_PC11, 57600}, {HAL_UART(PC12, PD2, UART5), PIN_PC12, PIN_PD2, 250000},
+#endif
 };
 
 static void uart_talks(void) {
@@ -215,12 +216,24 @@ static void spi_exchanges(void) {
 
 /* --------------------------------------------------------------------- CAN */
 
-static const hal_can can = HAL_CAN(PA12, PA11, FDCAN1);
-enum { CAN_PORT = NH_CHIP_PORT + 16 };
+static const struct {
+    hal_can bus;
+    int rx;
+} cans[HAL_CAN_BUSES] = {
+    {HAL_CAN(PA12, PA11, FDCAN1), PIN_PA11},
+#ifdef BIG
+    {HAL_CAN(PB13, PB12, FDCAN2), PIN_PB12},
+    {HAL_CAN(PB4, PB3, FDCAN3), PIN_PB3},
+#endif
+};
+static int which_can; /* that is tried */
+#define can cans[which_can].bus
+#define CAN_PORT (NH_CHIP_PORT + 16 + which_can)
+#define CAN_BASE (0x40006400u + 0x400u * (uint32_t)which_can)
 
 static void can_starts(uint32_t slow, uint32_t fast) {
     program_start();
-    bench_wire(b, PIN_PA11, NH_HIGH);
+    bench_wire(b, cans[which_can].rx, NH_HIGH);
     CHECK(hal_can_init(can, slow, fast) == HAL_OK);
     program_runs((nh_time)(12e12 / slow));
 }
@@ -242,7 +255,7 @@ static void can_rates(void) {
     };
     for (size_t i = 0; i < sizeof rows / sizeof *rows; i++) {
         program_start();
-        bench_wire(b, PIN_PA11, NH_HIGH);
+        bench_wire(b, cans[which_can].rx, NH_HIGH);
         CHECK(hal_can_init(can, rows[i].slow, rows[i].fast) == rows[i].result);
         if (rows[i].result)
             continue;
@@ -252,11 +265,11 @@ static void can_rates(void) {
         CHECK(!(as->flags & NH_FD) == !rows[i].fast);
         CHECK(!rows[i].fast || fabs(as->fast_ps * 1e-12 * rows[i].fast - 1) < 0.001);
         /* Read after 80 %, by the registers of the two rates */
-        uint32_t r = get(0x4000641c), before = (r >> 8 & 0xff) + 2, all = before + (r & 0x7f) + 1;
+        uint32_t r = get(CAN_BASE + 0x1c), before = (r >> 8 & 0xff) + 2, all = before + (r & 0x7f) + 1;
         CHECK_NEAR((double)before / all, 0.8, 0.02);
-        r = get(0x4000640c), before = (r >> 8 & 31) + 2, all = before + (r >> 4 & 15) + 1;
+        r = get(CAN_BASE + 0x0c), before = (r >> 8 & 31) + 2, all = before + (r >> 4 & 15) + 1;
         CHECK(!rows[i].fast || fabs((double)before / all - 0.8) < 0.025);
-        CHECK(rows[i].fast != 5000000 || ((r >> 23 & 1) && get(0x40006448) >> 8 == before));
+        CHECK(rows[i].fast != 5000000 || ((r >> 23 & 1) && get(CAN_BASE + 0x48) >> 8 == before));
     }
 }
 
@@ -364,15 +377,44 @@ static void can_trouble(void) {
     CHECK(hal_can_get(can, &f) && f.id == 7); /* the filter is still there */
 }
 
+/* All that the chip has, at rates of their own; none hears what another one says. */
+static void cans_together(void) {
+    static const uint32_t rates[] = {1000000, 500000, 250000};
+    program_start();
+    for (int i = 0; i < HAL_CAN_BUSES; i++) {
+        bench_wire(b, cans[i].rx, NH_HIGH);
+        CHECK(hal_can_init(cans[i].bus, rates[i], 0) == HAL_OK);
+        CHECK(hal_can_accept(cans[i].bus, 0, 0, false) == HAL_OK);
+    }
+    program_runs(NH_MS);
+    for (which_can = 0; which_can < HAL_CAN_BUSES; which_can++) {
+        CHECK_NEAR(bench_listens(b, CAN_PORT)->bit_ps * 1e-12 * rates[which_can], 1, 0.001);
+        bus_says(0x10 + (uint32_t)which_can, 0, "x", 1);
+        CHECK(hal_can_send(can, &(hal_can_frame){.id = 0x20 + (uint32_t)which_can}) == HAL_OK);
+    }
+    program_runs(NH_MS);
+    for (which_can = 0; which_can < HAL_CAN_BUSES; which_can++) {
+        hal_can_frame f;
+        CHECK(hal_can_get(can, &f) && f.id == 0x10 + (uint32_t)which_can && !hal_can_get(can, &f));
+        CHECK(bench_sending(b, CAN_PORT)->id == 0x20 + (uint32_t)which_can);
+        bench_over(b, CAN_PORT, true);
+        CHECK(!bench_sending(b, CAN_PORT));
+    }
+    which_can = 0;
+}
+
 int main(void) {
     RUN(uart_talks);
     RUN(uart_buffer);
     RUN(half_wire);
     RUN(half_direction);
     RUN(spi_exchanges);
-    RUN(can_rates);
-    RUN(can_sends);
-    RUN(can_receives);
-    RUN(can_trouble);
+    for (which_can = 0; which_can < HAL_CAN_BUSES; which_can++) {
+        RUN(can_rates);
+        RUN(can_sends);
+        RUN(can_receives);
+        RUN(can_trouble);
+    }
+    RUN(cans_together);
     return verdict();
 }

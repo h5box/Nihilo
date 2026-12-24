@@ -12,6 +12,13 @@
 #include "nh_cortex.h"
 #include "regs.h"
 
+/* BIG: the chip has what those of category 3 have, RM 1.5. */
+#ifdef BIG
+#define PIN_VDD PIN_VDD_16
+#else
+#define PIN_VDD PIN_VDD_24
+#endif
+
 #define JOINED_(a, b) a##b
 #define JOINED(a, b) JOINED_(a, b)
 /* The chip under test, such as stm32g431 */
@@ -59,6 +66,12 @@ enum { NO_HANDLER = -16 };
 int entered(void);
 /* The handler returns. */
 void leave(void);
+
+/* The core stands still until then, for it needs the flash: see nh_flash_waits(). */
+nh_time rig_stalled(void);
+/* The supply fails, and comes back: the flash keeps what it has. */
+void rig_off(void);
+void rig_on(void);
 
 /* The core as the model sees it, and its clock. */
 nh_cortex *core(void);

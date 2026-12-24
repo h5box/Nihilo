@@ -1,20 +1,20 @@
 /* g431.c - STM32G431: what this chip has, for the model that all STM32 share. Sizes and addresses
  * from RM0440 table 3, interrupts from table 100, clock enables from chapter 7.4. */
 #define SOC stm32g431
-/* Not made from SOC: whoever compiles a model gives its symbol another name with a macro, and that one
- * must not get into these. */
+/* The name itself is a macro in front of this file, but not that of its functions. */
 #define SOC_(function) stm32g431##function
-#define SOC_DECLARED NH_SOC_DECLARE(stm32g431)
+#define SOC_DECLARE() NH_SOC_DECLARE(stm32g431)
 #define CHIP_NAME "STM32G431"
 #define PADS_FILE "pads_g431.h"
-/* All pins of the supply hang together, and so do those of ground. */
+/* One of three, joined on the board */
 #define PIN_VDD PIN_VDD_24
-#define PIN_VSS PIN_VSS_23
 
 enum { SRAM1_BYTES = 0x4000, SRAM2_BYTES = 0x1800, CCM_BYTES = 0x2800, FLASH_BYTES = 0x20000, FLASH_PAGE = 2048 };
+enum { FLASH_BANKS = 1, FLASH_KIB = 128 };
 enum { ADCS = 2, TIMERS = 10, OPAMPS = 3, COMPARATORS = 4, DACS = 2, DMA_CHANNELS = 6 };
 
 /* name, position in the vector table */
+/* The program for layouts finds another one for such a list each time. */
 /* clang-format off */
 #define IRQ_LIST(I) \
     I(WWDG, 0) I(PVD_PVM, 1) I(RTC_TAMP, 2) I(RTC_WKUP, 3) I(FLASH, 4) I(RCC, 5) I(EXTI0, 6) I(EXTI1, 7) \
@@ -66,7 +66,7 @@ enum { IRQS = 102 };
     B(DAC3, 0x50001000, 0x400, AHB2, 18, absent, 1)                                                                    \
     B(COMP, 0x40010200, 0x100, APB2, 0, absent, 0)                                                                     \
     B(OPAMP, 0x40010300, 0x100, APB2, 0, absent, 0)                                                                    \
-    B(CORDIC, 0x40020c00, 0x400, AHB1, 3, absent, 0)                                                                   \
+    B(CORDIC, 0x40020c00, 0x400, AHB1, 3, cordic_kind, 0)                                                              \
     B(FMAC, 0x40021400, 0x400, AHB1, 4, absent, 0)                                                                     \
     B(CRC, 0x40023000, 0x400, AHB1, 12, absent, 0)                                                                     \
     B(RNG, 0x50060800, 0x400, AHB2, 26, absent, 0)                                                                     \
@@ -97,23 +97,24 @@ enum { IRQS = 102 };
     T(TIM17, 1, 1, 1, 8, false, false, false, TIM1_TRG_COM_TIM17, TIM1_TRG_COM_TIM17, TIM1_TRG_COM_TIM17,              \
       TIM1_TRG_COM_TIM17, DMA_TIM17_CH1, DMA_TIM17_UP, 0, 0)
 /* The same timers, and the converters, as alarms */
-#define CHIP_TIMERS(W)                                                                                                 \
-    W(TIM, timer_due, 0)                                                                                               \
-    W(TIM8, timer_due, 1)                                                                                              \
-    W(TIM2, timer_due, 2)                                                                                              \
-    W(TIM3, timer_due, 3)                                                                                              \
-    W(TIM4, timer_due, 4)                                                                                              \
-    W(TIM6, timer_due, 5) W(TIM7, timer_due, 6) W(TIM15, timer_due, 7) W(TIM16, timer_due, 8) W(TIM17, timer_due, 9)
+/* The program for layouts finds another one for such a list each time. */
+/* clang-format off */
+#define CHIP_TIMERS(W) \
+    W(TIM, timer_due, 0) W(TIM8, timer_due, 1) W(TIM2, timer_due, 2) W(TIM3, timer_due, 3) W(TIM4, timer_due, 4) \
+    W(TIM6, timer_due, 5) W(TIM7, timer_due, 6) W(TIM15, timer_due, 7) W(TIM16, timer_due, 8) \
+    W(TIM17, timer_due, 9)
+/* clang-format on */
 #define CHIP_ADCS(W) W(ADC1, adc_due, 0) W(ADC2, adc_due, 1)
 
 /* Pads + 1 at the channels of the converters, DS table 12 */
-#define ADC_PADS                                                                                                       \
-    {[1] = PA0 + 1, PA1 + 1, PA2 + 1,  PA3 + 1, PB14 + 1, PC0 + 1,  PC1 + 1, PC2 + 1,                                  \
-     PC3 + 1,       PF0 + 1, PB12 + 1, PB1 + 1, 0,        PB11 + 1, PB0 + 1},                                          \
-    {                                                                                                                  \
-        [1] = PA0 + 1, PA1 + 1, PA6 + 1, PA7 + 1, PC4 + 1, PC0 + 1, PC1 + 1, PC2 + 1, PC3 + 1, PF1 + 1, PC5 + 1,       \
-        PB2 + 1, PA5 + 1, PB11 + 1, PB15 + 1, 0, PA4 + 1                                                               \
-    }
+/* The program for layouts finds another one for such a list each time. */
+/* clang-format off */
+#define ADC_PADS \
+    {[1] = PA0 + 1, PA1 + 1, PA2 + 1, PA3 + 1, PB14 + 1, PC0 + 1, PC1 + 1, PC2 + 1, PC3 + 1, PF0 + 1, PB12 + 1, \
+     PB1 + 1, 0, PB11 + 1, PB0 + 1}, \
+    {[1] = PA0 + 1, PA1 + 1, PA6 + 1, PA7 + 1, PC4 + 1, PC0 + 1, PC1 + 1, PC2 + 1, PC3 + 1, PF1 + 1, PC5 + 1, \
+     PB2 + 1, PA5 + 1, PB11 + 1, PB15 + 1, 0, PA4 + 1}
+/* clang-format on */
 #define adc_irq(n) ((void)(n), IRQ_ADC1_2)
 #define adc_request(n) ((n) ? DMA_ADC2 : DMA_ADC1)
 /* Channel k of a DMA controller, whose first has the interrupt `first`: the sixth of DMA2 lies apart. */

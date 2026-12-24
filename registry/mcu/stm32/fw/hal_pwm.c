@@ -10,6 +10,9 @@ static const struct {
     [HAL_TIM1] = {0x40012c00, 1, 11},  [HAL_TIM8] = {0x40013400, 1, 13},  [HAL_TIM2] = {0x40000000, 0, 0},
     [HAL_TIM3] = {0x40000400, 0, 1},   [HAL_TIM4] = {0x40000800, 0, 2},   [HAL_TIM15] = {0x40014000, 1, 16},
     [HAL_TIM16] = {0x40014400, 1, 17}, [HAL_TIM17] = {0x40014800, 1, 18}, [HAL_TIM7] = {0x40001400, 0, 5},
+#ifdef STM32G474
+    [HAL_TIM5] = {0x40000c00, 0, 3},   [HAL_TIM20] = {0x40015000, 1, 20},
+#endif
 };
 
 uint32_t timer_on(uint8_t timer) {
