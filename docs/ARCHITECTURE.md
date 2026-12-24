@@ -524,7 +524,10 @@ of simulations:
    the jig feels nothing. From a scenario with several devices comes one line that the first sends and
    what the second makes of it. Texts that the source forbids fail the board at any time.
 2. **Limits.** Good boards differ in every value of every part (`plan/spread.rs` has the
-   shares), in the room (15 to 35 °C) and in the supply of the jig (±2 %). As many boards as
+   shares), in the room (15 to 35 °C), in the supply of the jig (±2 %) and in what else the
+   world does to them: anything within `StimulusDef::bench`, or where a package does not say
+   what there is on a test bench, within the whole range. What a scenario changes and no package
+   says anything about stays as it starts, and the plan says so (`Q010`). As many boards as
    the next power of two are simulated, each value at one edge or the other as a Hadamard
    matrix says. That gives the effect of every value by itself, their sum the worst board, and
    the two boards at the ends of every chosen reading are simulated as well. What follows

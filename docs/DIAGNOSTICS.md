@@ -1118,6 +1118,22 @@ component side, usually because the source has a test point of its own and does 
 it goes. The jig then needs a second plate that comes down on the board, which costs more
 and takes the operator longer. `place NAME bottom` brings the test point to the others.
 
+### Q010 - The test takes something for granted
+
+A scenario changes what is named here, the light on a sensor or the weight on a scale, so the
+simulator cannot let it be anything on a good board: in the light the display is on, in the
+dark it is not. The limits then hold only for the value it starts with, and a good board fails
+on a bench where it is another one. Say in the package what there is where boards are tested:
+
+```
+stimulus lux 0 0..65535 bench 100..1000 "light on it"
+```
+
+The limits then allow for all of that, and what depends on it is no step. For the property of a
+piece, such as the error of a sensor, that is its whole range. Leave it as it is where the
+value never differs from the start on a test bench, such as a fault that only a scenario
+brings.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written

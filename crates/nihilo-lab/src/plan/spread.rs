@@ -79,15 +79,34 @@ pub fn factors(d: &Design) -> Vec<Factor> {
             }
         }
         for (stimulus, s) in d.def(part).stimuli.iter().enumerate() {
-            let Some(range) = s.range else { continue };
-            // A finger and the air are not properties of a board.
-            let outside = s.name == "pressed" || s.default.unit == Unit::Celsius || acted.contains(&(part, s.name.as_str()));
-            if !outside && range.min.is_finite() && range.max.is_finite() {
+            // Without a word about the bench, only what no scenario changes may be anything.
+            let unsaid = || s.range.filter(|_| !is_given(s) && !acted.contains(&(part, s.name.as_str())));
+            let Some(range) = s.bench.or_else(unsaid) else { continue };
+            if range.min < range.max && range.min.is_finite() && range.max.is_finite() {
                 all.push(Factor::new(Knob::Stimulus { part, stimulus }, range.min, range.max));
             }
         }
     }
     all
+}
+
+/// Whether the operator sees to it: a finger on a button, the air in the room.
+fn is_given(s: &StimulusDef) -> bool {
+    s.name == "pressed" || s.default.unit == Unit::Celsius
+}
+
+/// Says what the test takes for granted: whatever a scenario changes and no package
+/// says anything about stays on a test bench as it starts.
+pub fn taken_for_granted(d: &Design) -> Option<Diag> {
+    let one = |(part, name): (PartId, &str)| {
+        let s = d.def(part).stimuli.iter().find(|s| s.name == name)?;
+        let silent = !d.def(part).is_virtual() && !is_given(s) && s.bench.is_none();
+        silent.then(|| format!("`{}.{name}` is {}", d.parts[part].path, format_si(s.default.value, s.default.unit)))
+    };
+    let all: Vec<String> = acted_on(d).into_iter().filter_map(one).collect();
+    let text = format!("the limits of the test hold only where {}", all.join(" and "));
+    let help = "good boards fail where it is not; `bench MIN..MAX` in the package says what there is on a test bench";
+    (!all.is_empty()).then(|| Diag::note("Q010", text).help(help))
 }
 
 /// Stimuli that the scenarios change: what they stand for is up to the operator.
@@ -212,6 +231,31 @@ pub fn worst(readings: &[f64], factors: usize) -> Spread {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Limits allow for what there is on a test bench. Where no package says what that
+    /// is and a scenario changes it, the plan says what it takes for granted.
+    #[test]
+    fn what_there_is_on_a_test_bench() {
+        let device = |story: &str| {
+            let mut p = nihilo_lang::Project::detached();
+            let source = "use sensor/sht40\ndevice X {\n net V 3.3V\n net GND ground\n net SDA\n net SCL\n env: Sht40\n \
+                 env.VDD -- V\n env.VSS -- GND\n env.SDA -- SDA\n env.SCL -- SCL\n}\n";
+            p.overlay.insert(p.manifest.device.hardware.clone(), format!("{source}scenario s for 1s {{\n{story}}}\n"));
+            let compiled = nihilo_lang::compile(&p);
+            compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags))
+        };
+        let range = |d: &Design, name: &str| {
+            let named = |f: &&Factor| matches!(&f.knob, Knob::Stimulus { part, stimulus } if d.def(*part).stimuli[*stimulus].name == name);
+            factors(d).iter().find(named).map(|f| (f.low, f.high))
+        };
+        let calm = device("");
+        assert_eq!((range(&calm, "humidity"), range(&calm, "noise")), (Some((0.1, 0.95)), Some((0.0, 3.0))));
+        assert_eq!(taken_for_granted(&calm), None);
+        let story = device("at 0s set env.humidity 90%\n at 0s set env.noise 2\n at 0s set env.temperature 30C\n");
+        assert_eq!((range(&story, "humidity"), range(&story, "noise")), (Some((0.1, 0.95)), None));
+        let note = taken_for_granted(&story).expect("nobody says how much noise there is");
+        assert_eq!((&note.code[..], &note.message[..]), ("Q010", "the limits of the test hold only where `env.noise` is 1"));
+    }
 
     #[test]
     fn columns_are_orthogonal() {

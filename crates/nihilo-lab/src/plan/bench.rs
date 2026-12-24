@@ -75,6 +75,7 @@ impl Stand {
     /// Takes the outside world off the board and puts it into the jig.
     pub fn new(p: &Project, d: &Design, serial: Option<SerialPort>, f: Option<&Firmware>) -> Result<Stand, Diags> {
         let mut design = d.clone();
+        design.defs.iter_mut().flat_map(|def| &mut def.stimuli).for_each(on_the_bench);
         let world: Vec<PartId> = (0..d.parts.len()).filter(|id| !d.def(*id).pins.is_empty() && is_world(d, *id)).collect();
         for part in world {
             for pin in 0..design.parts[part].pins.len() {
@@ -101,6 +102,13 @@ impl Stand {
         };
         let image = build_with(p, &design, f)?;
         Ok(Stand { design, image, terminal, talks: serial.is_some_and(|port| port.rx.is_some()) })
+    }
+}
+
+/// Lets a stimulus begin with something that there is where boards are tested.
+fn on_the_bench(s: &mut StimulusDef) {
+    if let Some(there) = s.bench.filter(|b| !b.contains(s.default.value)) {
+        s.default.value = there.mid();
     }
 }
 
@@ -528,4 +536,22 @@ pub fn volts_text(v: f64) -> String {
 
 fn seconds_text(s: f64) -> String {
     format_si(s, Unit::Second)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A package may start with something else than there is where boards are tested.
+    #[test]
+    fn begins_with_what_there_is() {
+        let start = |value: f64, bench: Option<Range>| {
+            let default = Quantity::new(value, Unit::One);
+            let mut s = StimulusDef { name: "lux".into(), default, range: None, bench, brief: String::new() };
+            on_the_bench(&mut s);
+            s.default.value
+        };
+        let lamp = Some(Range::new(100.0, 1000.0));
+        assert_eq!([start(0.0, lamp), start(300.0, lamp), start(0.0, None)], [550.0, 300.0, 0.0]);
+    }
 }

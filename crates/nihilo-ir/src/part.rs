@@ -316,6 +316,9 @@ pub struct StimulusDef {
     pub name: String,
     pub default: Quantity,
     pub range: Option<Range>,
+    /// What it may be where finished boards are tested, if the package says so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bench: Option<Range>,
     pub brief: String,
 }
 

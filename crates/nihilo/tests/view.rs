@@ -129,8 +129,13 @@ fn sentences_fit_a_small_device() {
     unplayed(&mut open, "on a hill");
     unplayed(&mut open, "在海边");
     let source = open.design.part_by_path("host").unwrap();
-    let glow =
-        StimulusDef { name: "glow".into(), default: Quantity::new(0.0, Unit::One), range: None, brief: "light on it, in lux".into() };
+    let glow = StimulusDef {
+        name: "glow".into(),
+        default: Quantity::new(0.0, Unit::One),
+        range: None,
+        bench: None,
+        brief: "light on it, in lux".into(),
+    };
     let def = open.design.parts[source].def;
     open.design.defs[def].stimuli.push(glow);
     let set = |stimulus: &str, value| Action::Set { part: source, stimulus: stimulus.into(), value, over: 0.0 };

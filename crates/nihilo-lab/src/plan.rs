@@ -39,6 +39,7 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
     let relay = wires::relay(p, d, f, wires.serial)?;
     let mut all = candidates(d, &good, &wires, f, relay, &mut notes)?;
     let factors = spread::factors(d);
+    notes.extend(spread::taken_for_granted(d));
     let mut ranges = good::ranges(&good, &factors, &mut all, &mut notes, w)?;
 
     let faults = faults::faults(d, l);

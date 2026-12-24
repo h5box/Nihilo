@@ -224,8 +224,24 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
                     Some(Value::Range(..)) => Some(a.range(default.unit)?),
                     _ => None,
                 };
+                let all = range.unwrap_or(Range::new(f64::NEG_INFINITY, f64::INFINITY));
+                if !all.contains(default.value) {
+                    return Err(wrong(arg, &format!("a value within {}", all.show(default.unit))));
+                }
+                let bench = if a.eat("bench") {
+                    let arg = a.next("a range")?;
+                    let own = crate::read::range(arg, default.unit)?;
+                    if !(own.min.is_finite() && own.max.is_finite() && all.contains(own.min) && all.contains(own.max)) {
+                        let what =
+                            format!("`bench` names what there is where finished boards are tested, within {}", all.show(default.unit));
+                        return Err(Diag::error("E021", what).at(&arg.span).help("for example `bench 100..1000` for the light on a table"));
+                    }
+                    Some(own)
+                } else {
+                    None
+                };
                 let brief = if a.peek().is_some() { a.string("a description")?.into() } else { String::new() };
-                def.stimuli.push(StimulusDef { name, default, range, brief });
+                def.stimuli.push(StimulusDef { name, default, range, bench, brief });
             }
             "model" => {
                 for s in n.block.iter().flatten() {
@@ -1579,6 +1595,23 @@ mod tests {
         let r = t.resolve(&[], &at(), &BTreeMap::new()).unwrap();
         assert_eq!(r.elements[0].bind["closed"], "pressed");
         assert_eq!(r.elements[0].params["roff"], 1e9);
+    }
+
+    #[test]
+    fn what_the_world_does_to_a_part() {
+        let read = |stimulus: &str| {
+            let (t, d) = template(&format!("part Eye {{ class sensor; pin 1 A passive\n stimulus {stimulus} }}"), &[]);
+            t.def.stimuli.first().cloned().ok_or_else(|| d.0[0].clone())
+        };
+        let light = read(r#"lux 0 0..65535 bench 100..1000 "light on it""#).unwrap();
+        assert_eq!((light.range, light.bench), (Some(Range::new(0.0, 65535.0)), Some(Range::new(100.0, 1000.0))));
+        assert_eq!((light.default.value, &light.brief[..]), (0.0, "light on it"));
+        assert_eq!(read("lux 0").unwrap().bench, None);
+        for wrong in
+            ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V", "lux 0 bench"]
+        {
+            assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");
+        }
     }
 
     /// The first eight addresses and the last eight mean something else on every bus.

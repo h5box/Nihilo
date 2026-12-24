@@ -85,7 +85,8 @@ fn part(s: &mut String, p: &PartInfo) {
     // As a package writes them.
     for x in &d.stimuli {
         let range = x.range.map(|r| format!(" {}", r.show(x.default.unit))).unwrap_or_default();
-        let _ = writeln!(s, "  stimulus {} {}{range} \"{}\"", x.name, x.default, x.brief);
+        let bench = x.bench.map(|r| format!(" bench {}", r.show(x.default.unit))).unwrap_or_default();
+        let _ = writeln!(s, "  stimulus {} {}{range}{bench} \"{}\"", x.name, x.default, x.brief);
     }
     if !d.is_virtual() && d.class != PartClass::TestPoint {
         let (w, h, z) = d.body.size_mm;
