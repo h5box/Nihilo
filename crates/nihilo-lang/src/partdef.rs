@@ -2,7 +2,7 @@
 //! instance arguments into a concrete orderable component.
 
 use crate::parser::{Arg, Node as Syntax, Stmt, StmtKind, Value, Word};
-use crate::read::{Args, Words, closest, each_node, interface, listed, lookup, mm, quantity, unit_ok, unknown, wrong};
+use crate::read::{Args, Words, closest, each_node, interface, listed, lookup, mm, once, quantity, unit_ok, unknown, wrong};
 use crate::registry::{Package, Registry};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
@@ -87,6 +87,9 @@ pub struct Resolved {
     pub elements: Vec<Element>,
 }
 
+/// Those of which a part has one.
+const PART_ONCE: &[&str] = &["brief", "class", "catalog", "source", "rating", "model", "behavior", "mcu", "body", "through"];
+
 const PART_WORDS: &[&str] = &[
     "brief",
     "class",
@@ -170,6 +173,7 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
     let mut mcu: Option<McuInfo> = None;
     let mut catalog_at: Option<Span> = None;
 
+    once(block, PART_ONCE, diags);
     // Cells first, then pins, so that everything may be used before it is
     // declared.
     let of = |word: &str| {
@@ -178,7 +182,6 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
     };
     let pins: Vec<Stmt> = [of("cell"), of("pin")].concat();
     let others: Vec<Stmt> = block.iter().filter(|s| !pins.iter().any(|p| p.span == s.span)).cloned().collect();
-    let mut body_given = false;
 
     each_node(&pins, "a part", PART_WORDS, diags, |n, _, _| {
         if n.head.text == "cell" {
@@ -227,6 +230,7 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 catalog_at = Some(arg.span.clone());
             }
             "source" => {
+                once(n.block.as_deref().unwrap_or(&[]), SOURCE_ONCE, diags);
                 each_node(n.block.as_deref().unwrap_or(&[]), "`source`", SOURCE_WORDS, diags, |n, _, _| source_statement(n, &mut t.source))
             }
             // accessory 2 "pin header 1x4" { mpn ".."; price 0.02USD }
@@ -234,6 +238,7 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 let count = if a.peek().and_then(Arg::num).is_some() { a.some("a number of pieces")? } else { 1 };
                 let brief = a.string("what to buy with it")?.into();
                 let mut source = Sourcing::default();
+                once(n.block.as_deref().unwrap_or(&[]), SOURCE_ONCE, diags);
                 each_node(n.block.as_deref().unwrap_or(&[]), "`accessory`", SOURCE_WORDS, diags, |n, _, _| {
                     source_statement(n, &mut source)
                 });
@@ -255,6 +260,7 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 def.needs.push(need);
             }
             "rating" => {
+                once(n.block.as_deref().unwrap_or(&[]), RATING_WORDS, diags);
                 each_node(n.block.as_deref().unwrap_or(&[]), "`rating`", RATING_WORDS, diags, |n, _, _| rating(n, &mut def.ratings))
             }
             "stimulus" => {
@@ -308,8 +314,6 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 def.footprints.push(fp);
             }
             "body" => {
-                once(n, body_given)?;
-                body_given = true;
                 let openings = std::mem::take(&mut def.body.openings);
                 def.body = Body { openings, ..body(&mut a)? };
             }
@@ -365,13 +369,6 @@ fn missing_file(file: &str, arg: &Arg, pkg: &Package) -> Diag {
     Diag::error("E023", format!("{who} has no file `{file}`")).at(&arg.span)
 }
 
-fn once(n: &Syntax, given: bool) -> Result<(), Diag> {
-    match given {
-        true => Err(Diag::error("E041", format!("`{}` is given twice", n.head.text)).at(&n.head.span)),
-        false => Ok(()),
-    }
-}
-
 /// Cross-field sanity: things that would otherwise surface as wrong hardware.
 fn finish(t: &mut PartTemplate, name: &Word, diags: &mut Diags) {
     let def = &mut t.def;
@@ -399,6 +396,19 @@ fn finish(t: &mut PartTemplate, name: &Word, diags: &mut Diags) {
                 }
             }
         }
+    }
+    let twice = |what: &str, names: Vec<&str>| {
+        let second = names.iter().enumerate().find(|(i, name)| names[..*i].contains(name));
+        second.map(|(_, name)| format!("{what} {name} is defined twice"))
+    };
+    let all = [
+        twice("port", def.ports.iter().map(|p| p.name.as_str()).collect()),
+        twice("stimulus", def.stimuli.iter().map(|s| s.name.as_str()).collect()),
+        twice("footprint", def.footprints.iter().map(|f| f.name.as_str()).collect()),
+        twice("the element", t.elements.iter().map(|e| e.name.as_str()).collect()),
+    ];
+    for text in all.into_iter().flatten() {
+        complain("E041", text, None);
     }
     for need in &def.needs {
         if let Need::PullUp { pin, .. } = need
@@ -507,7 +517,7 @@ fn body(a: &mut Args) -> Result<Body, Diag> {
         b.leads_mm = a.size()?;
     }
     if a.eat("color") {
-        b.color = a.string("a colour such as \"#202020\"")?.into();
+        b.color = a.colour()?;
     }
     Ok(b)
 }
@@ -598,7 +608,7 @@ fn pin(n: &Syntax, cells: &BTreeMap<String, PinDef>) -> Result<PinDef, Diag> {
     }
     let pads = n.args[..kind_at - 1].iter().map(text).collect::<Result<Vec<_>, _>>()?;
     let mut p = PinDef::new(&name, "", kind);
-    let rest = Syntax { head: n.head.clone(), args: n.args[kind_at + 1..].to_vec(), block: None };
+    let rest = Syntax { head: n.head.clone(), args: n.args[kind_at + 1..].to_vec(), block: n.block.clone() };
     let mut a = Args::new(&rest);
     while let Some(arg) = a.peek() {
         let attr = a.word("a pin attribute")?;
@@ -607,6 +617,7 @@ fn pin(n: &Syntax, cells: &BTreeMap<String, PinDef>) -> Result<PinDef, Diag> {
             return Err(unknown(&head, "a pin", PIN_ATTRS));
         }
     }
+    a.done()?;
     p.name = name;
     p.pads = pads;
     p.kind = kind;
@@ -715,6 +726,9 @@ fn catalog(file: &str, text: &str) -> Result<Catalog, String> {
     let mut lines = text.lines().enumerate().filter(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'));
     let (_, header) = lines.next().ok_or("the catalog is empty")?;
     let mut c = Catalog { file: file.into(), columns: csv_fields(header)?, ..Default::default() };
+    if let Some((_, name)) = c.columns.iter().enumerate().find(|(i, name)| c.columns[..*i].contains(name)) {
+        return Err(format!("the column `{name}` is there twice"));
+    }
     for (i, line) in lines {
         let fields = csv_fields(line)?;
         if fields.len() != c.columns.len() {
@@ -775,6 +789,9 @@ const SOURCE_WORDS: &[&str] = &[
     "fitting",
 ];
 
+/// All but the price, which may fall with the quantity.
+const SOURCE_ONCE: &[&str] = &["maker", "mpn", "lcsc", "cpl", "look-for", "lifecycle", "datasheet", "as-of", "fitting"];
+
 fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
     let mut a = Args::new(n);
     match n.head.text.as_str() {
@@ -785,6 +802,9 @@ fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
         "price" => {
             let usd = a.positive(Unit::Usd)?;
             let quantity = if a.eat("from") { a.some("a quantity")? } else { 1 };
+            if s.price_usd.iter().any(|(q, _)| *q == quantity) {
+                return Err(Diag::error("E041", format!("the price from {quantity} pieces is given twice")).at(&n.head.span));
+            }
             s.price_usd.push((quantity, usd));
             s.price_usd.sort_by_key(|(q, _)| *q);
         }
@@ -878,7 +898,10 @@ fn function(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Resul
             let mut a = Args::new(x);
             match x.head.text.as_str() {
                 "remap" => {
-                    map.remap.insert(a.word("a remap field")?.into(), a.count("a remap value")?);
+                    let field = a.word("a remap field")?;
+                    if map.remap.insert(field.into(), a.count("a remap value")?).is_some() {
+                        return Err(Diag::error("E041", format!("`{field}` is remapped twice")).at(&x.head.span));
+                    }
                 }
                 "attr" => {
                     map.attrs.insert(a.word("a name")?.into(), a.count("a number")? as i64);
@@ -974,6 +997,9 @@ fn element(n: &Syntax, def: &PartDef) -> Result<ElementTemplate, Diag> {
             Value::Path(p) if p.word().is_some() => Expr::Name(p.word().unwrap().into()),
             _ => return Err(wrong(v, "a number or a parameter name")),
         };
+        if params.iter().any(|(given, _, _)| given == k) {
+            return Err(Diag::error("E041", format!("`{k}` of {name} is given twice")).at(&key.span));
+        }
         params.push((k.to_string(), expr, v.span.clone()));
     }
     for (p, default) in kind.params() {
@@ -1062,22 +1088,29 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         program: None,
     };
     const WORDS: &[&str] = &["isa", "flash", "ram", "startup", "linker-script", "include", "cflags", "program"];
+    let block = n.block.as_deref().unwrap_or(&[]);
+    once(block, WORDS, diags);
+    for word in ["isa", "flash", "ram", "startup", "linker-script"] {
+        if !block.iter().any(|s| matches!(&s.kind, StmtKind::Node(x) if x.head.text == word)) {
+            diags.push(Diag::error("E022", format!("`mcu` needs `{word}`")).at(&n.head.span));
+        }
+    }
     let file = |a: &mut Args| -> Result<String, Diag> {
         let arg = a.next("a file name")?;
         let name = arg.str().ok_or_else(|| wrong(arg, "a file name in quotes"))?;
         if pkg.files.contains_key(name) { Ok(name.into()) } else { Err(missing_file(name, arg, pkg)) }
     };
-    each_node(n.block.as_deref().unwrap_or(&[]), "`mcu`", WORDS, diags, |x, _, _| {
+    each_node(block, "`mcu`", WORDS, diags, |x, _, _| {
         let mut a = Args::new(x);
         match x.head.text.as_str() {
             "isa" => m.isa = a.word("an instruction set")?.into(),
             "flash" => {
-                m.flash_bytes = a.quantity(Unit::Byte)? as u32;
+                m.flash_bytes = a.positive(Unit::Byte)? as u32;
                 a.eat("at");
                 m.flash_base = a.count("an address")?;
             }
             "ram" => {
-                m.ram_bytes = a.quantity(Unit::Byte)? as u32;
+                m.ram_bytes = a.positive(Unit::Byte)? as u32;
                 a.eat("at");
                 m.ram_base = a.count("an address")?;
             }
@@ -1119,6 +1152,7 @@ const FOOTPRINT_WORDS: &[&str] = &["pad", "hole", "dual", "body", "courtyard", "
 
 fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
     let mut fp = Footprint { name, ..Default::default() };
+    once(block, &["courtyard", "body", "pin1", "edge"], diags);
     each_node(block, "a footprint", FOOTPRINT_WORDS, diags, |n, _, _| {
         let mut a = Args::new(n);
         match n.head.text.as_str() {
@@ -1195,11 +1229,9 @@ fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
             }
             // courtyard 3mm x 1.5mm [at 0mm 0.2mm]
             "courtyard" => {
-                once(n, fp.courtyard != RectMm::default())?;
                 fp.courtyard = area(&mut a)?;
             }
             "body" => {
-                once(n, fp.body.is_some())?;
                 fp.body = Some(body(&mut a)?);
             }
             // keepout 1.5mm x 1.5mm [at 0mm 0mm] [vias]
@@ -1216,12 +1248,10 @@ fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
                 fp.silk.push(SilkLine { from, to, width_mm });
             }
             "pin1" => {
-                once(n, fp.pin1_mark.is_some())?;
                 fp.pin1_mark = Some((a.mm()?, a.mm()?));
             }
             // edge bottom 3.65mm
             "edge" => {
-                once(n, fp.edge.is_some())?;
                 let faces = a.one_of("a side", SIDES)?;
                 fp.edge = Some(EdgeMount { faces, offset_mm: a.mm()? });
             }
@@ -1504,6 +1534,10 @@ impl PartTemplate {
                         }
                     }
                 };
+                if let Some(wanted) = t.kind.impossible(key, v) {
+                    let text = format!("`{key}` of {} is {}, it has to be {wanted}", t.name, format_si(v, t.kind.param_unit(key)));
+                    return Err(Diag::error("E021", text).at(span));
+                }
                 params.insert(key.clone(), v);
             }
             out.push(Element { name: t.name.clone(), kind: t.kind, nodes: t.nodes.clone(), params, bind });

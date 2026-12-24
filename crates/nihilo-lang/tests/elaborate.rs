@@ -858,3 +858,62 @@ fn suggestions_point_at_the_fix() {
     let c = run(&device("mcu: Tiny\nV3 -- mcu.VDDD"));
     assert_eq!(c.diags.0[0].help.as_deref(), Some("did you mean `VDD`?"));
 }
+
+/// What nobody reads and what a later line replaces would leave a device other than its source says.
+#[test]
+fn nothing_is_dropped_without_a_word() {
+    const LENS: &str = "part Lens {\nclass sensor\npin 1 VDD power-in operating 2V..5V\npin 2 GND ground\nstimulus light 1 0..10\n\
+         source { mpn \"A\"; price 1USD; price 0.5USD from 100 }\nrating { amps 20mA }\nmodel { resistor r VDD GND ohms 5k }\n\
+         footprint \"F\" { dual 2 pitch 1mm span 2mm pad 1mm x 1mm }\nbody 1mm x 1mm x 1mm color \"#102030\"\n}\n";
+    let with = |old: &str, new: &str| {
+        assert!(LENS.contains(old), "{old}");
+        format!("{}{}", LENS.replace(old, new), device("l: Lens\nl.VDD -- V3\nl.GND -- GND"))
+    };
+    design(&with("class sensor", "class sensor"));
+    for (old, new, says) in [
+        ("class sensor", "class sensor\nclass logic", "`class` is given twice"),
+        ("rating { amps 20mA }", "rating { amps 20mA }\nrating { amps 2A }", "`rating` is given twice"),
+        ("amps 20mA", "amps 20mA; amps 2A", "`amps` is given twice"),
+        ("mpn \"A\"", "mpn \"A\"; mpn \"B\"", "`mpn` is given twice"),
+        ("from 100", "from 100; price 0.4USD from 100", "the price from 100 pieces is given twice"),
+        ("body 1mm", "body 1mm x 1mm x 2mm\nbody 1mm", "`body` is given twice"),
+        ("0..10", "0..10\nstimulus light 2 0..10", "stimulus light is defined twice"),
+        ("ohms 5k", "ohms 5k ohms 6k", "`ohms` of r is given twice"),
+        ("ohms 5k", "ohms 5k; resistor r VDD GND ohms 6k", "the element r is defined twice"),
+        ("footprint", "footprint \"F\" { dual 2 pitch 2mm span 2mm pad 1mm x 1mm }\nfootprint", "footprint F is defined twice"),
+    ] {
+        let e = error(&with(old, new), "E041");
+        assert!(e.starts_with(says), "{e}");
+    }
+    for (old, new) in [("GND ground", "GND ground { max 2mA }"), ("color \"#102030\"", "{ leads 3mm }")] {
+        assert!(error(&with(old, new), "E020").contains("takes no block"));
+    }
+    assert!(error(&with("#102030", "blue"), "E021").contains("a colour"));
+    for ohms in ["0ohm", "-5k"] {
+        assert!(error(&with("ohms 5k", &format!("ohms {ohms}")), "E021").contains("it has to be greater than zero"));
+    }
+    assert!(error(&device("f: Filter\nf.in(3V) -- V3"), "E040").starts_with("`in` takes no arguments"));
+    assert!(error(&device("V3 -- r: Res(1k) -- GND\nboard { place r near r }"), "E021").contains("by itself"));
+    assert!(error(&device("V3 -- r: Res(1k) -- GND\nboard { place r bottom { x } }"), "E020").starts_with("`place` takes no block"));
+    assert!(error(&(device("") + "scenario s for 1s {\nambient 10C\nambient 20C\n}"), "E041").starts_with("`ambient` is given twice"));
+    assert!(error(&device("board { size 40mm x 40mm { corner 2mm } }"), "E020").starts_with("`size` takes no block"));
+
+    let package =
+        |head: &str| run_with(&[("a/b", format!("{head}\n{LENS}"))], &format!("use a/b\n{}", device("l: Lens\nl.VDD -- V3\nl.GND -- GND")));
+    for (head, code) in [
+        ("package \"1.0.0\"", None),
+        ("package", Some("E021")),
+        ("package 1", Some("E021")),
+        ("package \"1\"\npackage \"2\"", Some("E041")),
+    ] {
+        let c = package(head);
+        let first = c.diags.0.iter().find(|d| d.is_error());
+        assert_eq!(first.map(|d| d.code.as_str()), code, "{head}: {first:?}");
+    }
+}
+
+#[test]
+fn a_name_that_a_module_lacks() {
+    let e = error(&device("f: Filter\nf.nowhere -- V3"), "E040");
+    assert!(e.contains("in f; it has") && e.contains("out"), "{e}");
+}
