@@ -46,7 +46,7 @@ fn looked_at(ctx: &Context, circuit_only: bool) -> Result<Result<Sound, Outcome>
     diags.extend(found);
     let (solids, mut wrong) = solids::made(&compiled.solids, &project);
     wrong.extend(solids::gears(&compiled.gears, &compiled.solids).2);
-    let (assembled, apart) = pieces::assembled(&compiled.assemblies, &solids, compiled.design.as_ref(), None);
+    let (_, apart) = pieces::assembled(&compiled.assemblies, &solids, compiled.design.as_ref(), None);
     wrong.extend(apart);
     if circuit_only {
         for x in wrong.0.iter_mut().filter(|x| x.is_error()) {
