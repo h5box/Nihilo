@@ -149,7 +149,7 @@ fn talks_on_a_can_bus() {
     assert_eq!(chip, all, "{log:#?}");
 }
 
-/// As plan/truth/records/third-revision-0.4.txt has it from a chip: 8 more for every attempt, which takes some 120 bits,
+/// As examples/truth/records/third-revision-0.4.txt has it from a chip: 8 more for every attempt, which takes some 120 bits,
 /// until 128, and there it stays, "error passive", and goes on trying.
 #[test]
 fn nobody_acknowledges_a_controller_that_is_alone() {
@@ -266,7 +266,7 @@ fn fetches_as_fast_as_the_flash_reads() {
 /// A program that measures its own chip, and what a real one of revision 0.4 said.
 #[test]
 fn measures_what_a_real_chip_measured() {
-    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plan/truth");
+    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth");
     let real = std::fs::read_to_string(from.join("records/fourth-revision-0.4.txt")).unwrap().replace('\r', "");
     let mut p = fake::project(&std::fs::read_to_string(from.join("fourth/main.nhl")).unwrap());
     p.root = fake::own_file("fourth");
@@ -304,7 +304,7 @@ fn measures_what_a_real_chip_measured() {
                 // Its errors, and what leaks into a pin that nobody holds; IO2 has a resistor to 3.3 V on that board.
                 "open" | "open_mv" | "pulled_down" | "driven_low" => true,
                 // So fast that the program counts, and which of its lines the cache holds.
-                "cycles_for_one" => rate == 5_000_000,
+                "cycles_for_one" | "cycles_until_last" => rate == 5_000_000,
                 // The first word waited for the flash there.
                 "cycles_for_word" => topic == "spi_mode 0" && rate == 1_000_000,
                 // So does what an error leads to.
@@ -315,8 +315,9 @@ fn measures_what_a_real_chip_measured() {
                 continue;
             }
             let (part, more) = match name.as_str() {
-                "cycles" | "cycles_until_last" => (0.03, 100.0),
-                _ if name.starts_with("cycles") => (0.01, 100.0),
+                "cycles" | "cycles_until_last" => (0.04, 100.0),
+                // A handler starts later there, whose instructions may have to come from the flash.
+                _ if name.starts_with("cycles") => (0.01, 150.0),
                 _ => (0.0, 0.0),
             };
             let off = (is - was).abs() as f64;

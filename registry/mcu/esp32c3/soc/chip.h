@@ -243,11 +243,12 @@ typedef struct chip {
 
     nh_time now; /* moment of the callback under way */
     nh_time due[WAITS];
-    nh_time asked;    /* the wake-up asked for */
-    bool replan;      /* something in `due` has changed */
-    bool enabled;     /* level of the pin EN */
-    nh_time supplied; /* when the supply had come up */
-    enum { RUNNING, ROM_BEGINS, ROM_SPOKE } boot;
+    nh_time asked;     /* the wake-up asked for */
+    bool replan;       /* something in `due` has changed */
+    bool enabled;      /* level of the pin EN */
+    nh_time supplied;  /* when the supply had come up */
+    uint32_t saved_pc; /* where a reset caught the program */
+    enum { RUNNING, ROM_BEGINS, ROM_SPOKE, ROM_ADDED } boot;
     uint32_t cause;      /* of the last reset */
     uint32_t raw;        /* levels at the input cells, bit = pad */
     uint32_t seen;       /* those that the digital part sees */

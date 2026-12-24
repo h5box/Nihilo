@@ -229,7 +229,7 @@ static void send_due(nh_part *p, chip *c, int n) {
 /* -------------------------------------------------------------- receiving */
 
 /* From the end of a character on. A real chip of revision 0.4 told of a single one half a bit earlier than
- * its threshold says, at every rate (plan/truth/records/fourth-revision-0.4.txt). */
+ * its threshold says, at every rate (examples/truth/records/fourth-revision-0.4.txt). */
 static nh_time silence(const uart *u) {
     nh_time wanted = bits_time(u, 2 * (u->r[UART_MEM] >> 16 & 0x3ff)), early = bits_time(u, 1);
     return wanted > early ? wanted - early : 0;

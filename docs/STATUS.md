@@ -7,8 +7,8 @@ tell anybody that a device is finished, and pass on what concerns yours.
 ## Nothing has been built yet
 
 No board made by this compiler has been through a factory. Firmware built by it has run on one
-real chip, an ESP32-C3 on a board from a shop: `examples/truth` in the repository holds the programs that
-asked it and what it said, and `nihilo compare` lays that beside the simulation, line by line. It found a driver that failed there each time and had
+real chip, an ESP32-C3 on a board from a shop. [TRUTH.md](TRUTH.md) tells what it said and what is still different; `examples/truth`
+in the repository holds the programs that asked it, and `nihilo compare` lays that beside the simulation, line by line. It found a driver that failed there each time and had
 passed every test here, so expect the like of the chips that nobody has tried, the CH32V003 among
 them. What stands behind all other results are referees on a computer:
 ngspice for the circuit, QEMU for the instructions, the manual, the datasheet and the
@@ -306,7 +306,7 @@ crystal starts with its capacitors is not computed. The current of the chip is i
 values with all peripherals off. How strongly it pulls NRST low is an estimate.
 
 **ESP32-C3.** It has been compared with Espressif's emulator, with the manual, and in instructions, memory, SPI, one serial
-port, USB and the watchdog with a real chip (`examples/truth/records`). The
+port, I2C, USB and the watchdog with a real chip ([TRUTH.md](TRUTH.md)). The
 radio is not there for a program on the chip itself. The maker no longer recommends the module, ESP32-C3-MINI-1-N4, for
 new designs; its successor N4X has a later revision of the chip, and has not been looked at. The model has the core at 80 MHz or less, interrupts, both UARTs, the system timer,
 watchdogs, pins, the PWM, single conversions of ADC1, SPI2 as a controller that exchanges whole bytes,
@@ -318,8 +318,7 @@ the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of th
 converter, series of conversions, thresholds and attenuations other than 12 dB; of CAN the modes to
 listen only and to test itself, two filters, taking a request back, and where in a frame an error or a
 lost arbitration was; of the RMT everything but one sender. After an error the wait for a quiet bus is
-counted as if the others kept silent, and a controller whose TX and RX are one pin takes its own frames for broken and
-leaves the bus, where that chip goes on trying. Of the flash there are the commands that `hal_store.h` needs, over one
+counted as if the others kept silent. Of the flash there are the commands that `hal_store.h` needs, over one
 data line; the controller for them is not in the manual, its registers are those of Espressif's ESP-IDF, and
 Espressif's emulator takes the same driver. What a loss of the supply leaves half erased or half programmed
 is made up, and that the flash loses its supply together with the pin EN is an assumption. That a program
@@ -328,8 +327,8 @@ eFuses, analog registers and the curve are those of Espressif's ESP-IDF, and mod
 so a misreading of that source would not show. A source too weak for the sampling time is not noticed,
 and a pin that nobody holds keeps its voltage where a real chip read 48 to 68 mV after 0 V.
 Serial lines that rest at low are refused, and nothing shows that a character is on its way in. How long the ROM takes until it
-speaks is an estimate; `main` begins about 8 ms after a reset, and below 10 ms on that chip. An erasure takes the 70 ms that the
-datasheet calls typical, and half of that on that chip. `hal_i2c_*` tells of a clock held low 10 % sooner than there.
+speaks is an estimate; `main` begins about 7 ms after a reset, and below 10 ms on that chip. An erasure takes the 70 ms that
+the datasheet calls typical, and half of that on that chip.
 The chip cannot measure its supply, so `hal_supply_mv()` is missing and `hal_adc_read()` takes it for 3.3
 V. The USB port has been tried with `world/computer` alone, which is written after the standard but is
 ours too; what the chip says about itself is compared with a listing from a real one. The computer knows
@@ -339,10 +338,10 @@ sometimes noticed a watchdog's reset only 1 to 3 s later, and what the chip said
 board that leads the wires straight to a socket does not pass `fab`: what a spark clamp leaves is still too much for
 the chip, and 5 V at a data line feed the board through it. `protection/tpd2s701` holds off both, as in the
 device beside the package, at 1.10 USD; whether the signal is still good behind it nobody has computed or measured. A
-program has to call `hal_usb_replug()` when no computer is there for some seconds. That `hal_half_write()` lets go of the wire within 2 us
-holds as long as no interrupt comes in between. The times are more approximate than those of other chips:
-Espressif publishes no table of instructions, and what a real chip of revision 0.4 said (`examples/truth/records`) is not all in the
-model yet: it needs 3 to 35 cycles for a division, the more the smaller the divisor, and 4 or 5 for a register of a unit. The ROM leaves the flash at 20 MHz with one data
+program has to ask `hal_usb_given_up()` now and then, and call `hal_usb_replug()` if so. The chip does not tell a program that a computer
+has configured it: one that opens no port and falls asleep within 6 s of finding the device is taken once for one that has given up. That `hal_half_write()` lets go of the wire within 2 us
+holds as long as no interrupt comes in between. Espressif publishes no table of instructions, so what they take is what
+a real chip of revision 0.4 said; the little that is missing stands in [TRUTH.md](TRUTH.md). The ROM leaves the flash at 20 MHz with one data
 line, 14.6 us for every 32 bytes that the cache does not hold, as that chip took. The start-up code sets 80 MHz and two lines,
 2.1 us, reads a pattern to see whether that is right, and goes back if not; both have been seen on that chip. Four lines would take 1.25 us and are not used: not every flash is ready for them. The drivers run
 in RAM. `hal_store_write()` lost data on that chip because the controller of the flash forgets commands while it

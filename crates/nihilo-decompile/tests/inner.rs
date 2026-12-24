@@ -14,7 +14,8 @@ fn file(name: &str, text: String) -> (String, Vec<u8>) {
 }
 
 /// A film with attributes at its head, discs `(x, y, diameter)` and lines `(from, to, width)`.
-fn film(head: &str, discs: &[(f64, f64, f64)], lines: &[((f64, f64), (f64, f64), f64)]) -> String {
+type Line = ((f64, f64), (f64, f64), f64);
+fn film(head: &str, discs: &[(f64, f64, f64)], lines: &[Line]) -> String {
     let n = |v: f64| (v * 1e6).round() as i64;
     let (mut apertures, mut body, mut d) = (String::new(), String::new(), 9);
     for (x, y, wide) in discs {

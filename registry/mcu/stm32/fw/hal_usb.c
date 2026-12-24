@@ -53,6 +53,7 @@ enum { IRQ_USB_LP = 20 };
 enum { CONTROL, DATA, NOTIFY, ENDPOINTS };
 enum { PACKET = 64 };
 #define PATIENCE_US 20000u
+#define GIVEN_UP_MS 1000u /* between two attempts of a computer it is quiet for less */
 
 /* The packet memory: first the table of the buffers, four halves for each endpoint */
 enum { TX_ADDR = 0, TX_COUNT = 2, RX_ADDR = 4, RX_COUNT = 6 };
@@ -108,6 +109,8 @@ static uint32_t text_is_number(void) {
 /* ---------------------------------------------------------------- endpoints */
 
 static volatile bool configured, asleep, unfetched;
+static volatile bool tried;           /* the computer has begun with the device and not come to its end */
+static volatile uint32_t asleep_from; /* ms */
 static volatile uint32_t came, taken; /* bytes of the packet that waits for hal_usb_get() */
 static bool deaf;                     /* the computer has not fetched the last packet in time */
 
@@ -144,6 +147,7 @@ static void configure(bool on) {
     set_up(DATA, TYPE_BULK, on ? VALID : DISABLED, on ? NAK : DISABLED);
     set_up(NOTIFY, TYPE_INTERRUPT, DISABLED, on ? NAK : DISABLED);
     configured = on;
+    tried = tried && !on;
 }
 
 /* --------------------------------------------------- questions of the computer */
@@ -316,6 +320,7 @@ void USB_LP_IRQHandler(void) {
     if (status & RESET) {
         io_put(ISTR, ~RESET);
         bus_reset();
+        tried = true;
     }
     if (status & WKUP) {
         io_put(ISTR, ~WKUP);
@@ -326,6 +331,7 @@ void USB_LP_IRQHandler(void) {
         io_put(ISTR, ~SUSP);
         io_set(CNTR, FSUSP);
         asleep = true;
+        asleep_from = hal_millis();
     }
     while ((status = io_get(ISTR)) & CTR) {
         int n = (int)(status & 15);
@@ -374,9 +380,18 @@ void hal_usb_init(hal_usb port) {
     io_put(BCDR, BIT(15)); /* the pull-up that tells the computer of the device */
 }
 
+bool hal_usb_given_up(hal_usb port) {
+    (void)port;
+    uint32_t old = irqs_off();
+    bool alone = tried && asleep && hal_millis() - asleep_from > GIVEN_UP_MS;
+    irqs_back(old);
+    return alone;
+}
+
 void hal_usb_replug(hal_usb port) {
     (void)port;
     io_put(BCDR, 0);
+    tried = false;
     hal_delay_us(10000);
     io_put(BCDR, BIT(15));
 }

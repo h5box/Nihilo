@@ -64,11 +64,11 @@ static void supply_current(nh_part *p, const chip *c) {
 /* ----------------------------------------------------------------- resets */
 
 /* How long the ROM takes before it says something, and afterwards until it jumps into the flash.
- * Espressif does not say. The first is an estimate. As for the second, a real chip of revision 0.4 had sent 54 to 71
- * characters of its greeting by then, which take 5 to 6 ms, and did not wait for the others
- * (plan/truth/records/boot-revision-0.4.txt). */
+ * Espressif does not say. The first is an estimate. As for the second, a real chip of revision 0.4 had sent 32 to 69
+ * characters of its greeting by then, which take 2.8 to 6 ms, and did not wait for the others
+ * (examples/truth/records/boot-revision-0.4.txt). */
 #define ROM_BEFORE (3 * NH_MS)
-#define ROM_AFTER (5 * NH_MS)
+#define ROM_AFTER (4 * NH_MS)
 #define ROM_USES 0x3fcde400u
 /* DS table 2-11: after the supply is there, EN has to stay low so long. */
 #define EN_LOW (50 * NH_US)
@@ -110,6 +110,7 @@ static void rtc_reset(chip *c) {
 }
 
 static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
+    c->saved_pc = c->cpu.pc;
     nh_core_reset(p);
     c->reset_wanted = 0;
     flash_reset(p, c);
@@ -169,11 +170,12 @@ static void rom_puts(nh_part *p, chip *c, const char *text) {
 }
 
 static void rom_hex(nh_part *p, chip *c, uint32_t value) {
-    char text[] = {'0', 'x', 0, 0, 0};
-    int n = 2;
-    if (value > 15)
-        text[n++] = "0123456789abcdef"[value >> 4 & 15];
-    text[n] = "0123456789abcdef"[value & 15];
+    char text[11] = "0x";
+    int n = 2, shift = 28;
+    while (shift && !(value >> shift))
+        shift -= 4;
+    for (; shift >= 0; shift -= 4)
+        text[n++] = "0123456789abcdef"[value >> shift & 15];
     rom_puts(p, c, text);
 }
 
@@ -191,6 +193,17 @@ static void rom_speaks(nh_part *p, chip *c) {
     rom_puts(p, c, "),boot:");
     rom_hex(p, c, c->strapping);
     rom_puts(p, c, " (SPI_FAST_FLASH_BOOT)\r\n");
+    uart_irqs(c, 0);
+}
+
+/* A real chip says so after a reset over USB, and the true ROM in Espressif's emulator does not after one by software.
+ * All of it is more than the FIFO holds, so this comes later. */
+static void rom_adds(nh_part *p, chip *c) {
+    if (c->cause != RESET_USB_UART)
+        return;
+    rom_puts(p, c, "Saved PC:");
+    rom_hex(p, c, c->saved_pc);
+    rom_puts(p, c, "\r\n");
     uart_irqs(c, 0);
 }
 
@@ -227,7 +240,13 @@ static void start_due(nh_part *p, chip *c) {
         }
         rom_speaks(p, c);
         c->boot = ROM_SPOKE;
-        wait_for(c, WAIT_START, c->now + ROM_AFTER);
+        wait_for(c, WAIT_START, c->now + ROM_AFTER / 2);
+        return;
+    }
+    if (c->boot == ROM_SPOKE) {
+        rom_adds(p, c);
+        c->boot = ROM_ADDED;
+        wait_for(c, WAIT_START, c->now + ROM_AFTER / 2);
         return;
     }
     c->boot = RUNNING;
