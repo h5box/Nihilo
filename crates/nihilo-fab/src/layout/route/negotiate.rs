@@ -50,7 +50,7 @@ pub struct Router<'a> {
 impl<'a> Router<'a> {
     pub fn new(scene: &'a Scene<'a>, prices: Prices) -> Router<'a> {
         let raster = Raster::new(scene);
-        let n = 2 * raster.side();
+        let n = raster.nodes();
         let mut nets = Vec::new();
         for id in 0..scene.kinds.len() {
             let pads: Vec<usize> = (0..scene.pads.len()).filter(|p| scene.pads[*p].net == Some(id)).collect();
@@ -213,7 +213,7 @@ impl<'a> Router<'a> {
             // Every pad is free to look for the nearest via again.
             net.chains.clear();
         } else {
-            net.tidy(self.raster.side());
+            net.tidy(&self.raster);
         }
     }
 
@@ -263,7 +263,7 @@ impl<'a> Router<'a> {
             let found = if from.is_empty() || aim == 0 { None } else { self.search.quick(&self.raster, extra, &self.prices, &e) };
             let net = &mut self.nets[n];
             match found {
-                Some((path, _)) => net.add(path, self.raster.side()),
+                Some((path, _)) => net.add(path, &self.raster),
                 None => net.missing.push((a, b)),
             }
         }
@@ -307,6 +307,11 @@ impl<'a> Router<'a> {
         }
         for i in surface {
             let net = &self.nets[n];
+            // Holes in the pad itself lead to the area already.
+            if net.inner[i].iter().any(|node| net.pads_at(*node).any(|p| self.scene.pads[net.pads[p]].through)) {
+                ends.extend(net.inner[i].iter().map(any));
+                continue;
+            }
             let from: Vec<End> = net.inner[i].iter().map(any).collect();
             let vias = net.vias(&self.raster);
             let limit = 3000 + 40 * pressure.min(100);
@@ -319,11 +324,12 @@ impl<'a> Router<'a> {
             if let [.., a, b] = path.nodes[..]
                 && a as usize % self.raster.side() == b as usize % self.raster.side()
             {
-                ends.extend([any(&a), any(&b)]);
+                let open = self.raster.column(a as usize).filter(|k| !self.raster.shut[k / self.raster.side()]);
+                ends.extend(open.map(|k| any(&(k as u32))));
             }
             self.nets[n].chains.push(path);
         }
-        self.nets[n].tidy(self.raster.side());
+        self.nets[n].tidy(&self.raster);
     }
 
     /// Looks for a cheaper way for every chain of a net while all others stay.
@@ -354,7 +360,6 @@ impl<'a> Router<'a> {
     }
 
     fn improve_chain(&mut self, n: usize, chain: &Path) -> bool {
-        let side = self.raster.side();
         let Some(i) = self.nets[n].chains.iter().position(|c| c.nodes == chain.nodes) else { return false };
         self.nets[n].chains.remove(i);
         // Whatever the chain connected falls apart now.
@@ -363,7 +368,7 @@ impl<'a> Router<'a> {
         let (groups, _) = net.groups();
         let (a, b) = (net.group_at(&groups, chain.nodes[0]), net.group_at(&groups, chain.nodes[chain.nodes.len() - 1]));
         if a == b {
-            self.nets[n].tidy(side);
+            self.nets[n].tidy(&self.raster);
             self.note(chain);
             return true;
         }
@@ -381,17 +386,18 @@ impl<'a> Router<'a> {
         let net = &mut self.nets[n];
         net.settled.retain(|s| s.0 != chain.nodes);
         net.settled.push((path.nodes.clone(), self.search.seen, self.changes.len()));
-        net.add(path, side);
+        net.add(path, &self.raster);
         better
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::super::scene::Closed;
+    use super::super::scene::{Closed, Sheets};
     use super::super::trial::{device, pad};
     use super::*;
     use nihilo_geom::Shape;
+    use nihilo_ir::Copper;
 
     /// A link of the ground lies across the only way out of a pocket, and has to
     /// make room like every other copper.
@@ -407,11 +413,11 @@ mod tests {
         // Too narrow for a via.
         let wall = |at, size| {
             let area = Shape::rect(at, size, 0.0, 0.0);
-            Closed { area, on: [true, false], tracks: true, vias: true, pour: true, part: None }
+            Closed { area, on: Sheets::one(Copper::TOP), tracks: true, vias: true, pour: true, part: None }
         };
         scene.closed.extend([wall((12.6, 10.0), (0.2, 1.6)), wall((13.4, 10.0), (0.2, 1.6)), wall((13.0, 9.1), (1.0, 0.2))]);
 
-        let mut router = Router::new(&scene, super::super::prices(1));
+        let mut router = Router::new(&scene, super::super::prices(1, &scene.roles));
         let order: Vec<usize> = (0..router.nets.len()).collect();
         let ground = router.ground.expect("a ground");
         let from = router.raster.nearest((9.0, 11.3)).expect("a place on the board") as u32;

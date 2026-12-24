@@ -13,17 +13,61 @@ const ROUND_EDGE: f64 = 0.002;
 /// How far a spoke reaches into the area, so that the two surely become one.
 const SPOKE_OVERLAP: f64 = 0.03;
 
+/// Layers of copper, one bit for each.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Sheets(u8);
+
+impl Sheets {
+    pub const ALL: Sheets = Sheets(!0);
+
+    pub fn one(c: Copper) -> Sheets {
+        Sheets(1 << c.0)
+    }
+    pub fn has(self, layer: usize) -> bool {
+        self.0 >> layer & 1 == 1
+    }
+}
+
+/// What a layer of copper is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role {
+    /// Tracks of everybody, and ground where they leave room.
+    Signals,
+    /// Ground and nothing else: the way back below every signal.
+    Ground,
+    /// Areas of the supplies. Signals only where there is no other way.
+    Supplies,
+}
+
+impl Role {
+    /// From the component side downwards. Every layer of signals outside has one of ground
+    /// or supply below it.
+    pub fn of_board(b: &BoardSpec) -> Vec<Role> {
+        use Role::{Ground, Signals, Supplies};
+        match b.layers {
+            4 => vec![Signals, Ground, Supplies, Signals],
+            6 => vec![Signals, Ground, Signals, Supplies, Ground, Signals],
+            n => vec![Signals; usize::from(n)],
+        }
+    }
+}
+
 pub struct Scene<'a> {
     pub board: &'a BoardSpec,
+    /// One for each layer of copper.
+    pub roles: Vec<Role>,
     pub pads: Vec<Terminal>,
     pub holes: Vec<Drill>,
     pub closed: Vec<Closed>,
     /// Narrow gaps between neighbouring pads of one part. A track across would
     /// look like a solder bridge, also where the net is the same.
-    pub gaps: Vec<(Face, Shape)>,
+    pub gaps: Vec<(Copper, Shape)>,
     pub kinds: Vec<NetKind>,
     /// The net that fills what is left.
     pub poured: Option<NetId>,
+    /// Supplies with an area of their own in the layers for supplies: those with fewer pads
+    /// first, the last one gets what the others leave.
+    pub supplies: Vec<NetId>,
 }
 
 /// A pad with copper.
@@ -37,7 +81,7 @@ pub struct Terminal {
     pub size: (f64, f64),
     pub rot_deg: f64,
     pub corner: f64,
-    pub on: [bool; 2],
+    pub on: Sheets,
     pub through: bool,
     /// Belongs to a part that is made to give off heat.
     pub hot: bool,
@@ -58,7 +102,7 @@ pub struct Drill {
 /// A place without tracks, vias or areas. The pads of `part` are not meant.
 pub struct Closed {
     pub area: Shape,
-    pub on: [bool; 2],
+    pub on: Sheets,
     pub tracks: bool,
     pub vias: bool,
     pub pour: bool,
@@ -108,12 +152,14 @@ impl<'a> Scene<'a> {
     pub fn new(d: &'a Design, placements: &[Placement]) -> Scene<'a> {
         let mut s = Scene {
             board: &d.board,
+            roles: Role::of_board(&d.board),
             pads: Vec::new(),
             holes: Vec::new(),
             closed: Vec::new(),
             gaps: Vec::new(),
             kinds: d.nets.iter().map(|n| n.kind).collect(),
             poured: None,
+            supplies: Vec::new(),
         };
         for p in placements.iter().filter(|p| p.x_mm.is_finite() && p.y_mm.is_finite() && p.rot_deg.is_finite()) {
             s.part(d, p);
@@ -127,18 +173,27 @@ impl<'a> Scene<'a> {
                 keep: Some(d.board.rules.hole_clearance_mm),
             });
             let area = Shape::disc(at, h.keepout_mm);
-            s.closed.push(Closed { area, on: [true; 2], tracks: true, vias: true, pour: true, part: None });
+            s.closed.push(Closed { area, on: Sheets::ALL, tracks: true, vias: true, pour: true, part: None });
         }
         s.poured = s.most_pads(NetKind::Ground);
+        if s.roles.contains(&Role::Supplies) {
+            let count = s.pad_counts();
+            s.supplies = (0..s.kinds.len()).filter(|n| s.kinds[*n] == NetKind::Power && count[*n] > 1).collect();
+            s.supplies.sort_by_key(|n| (count[*n], *n));
+        }
         s
+    }
+
+    /// Whether the net that fills what is left does so in this layer.
+    pub fn is_poured(&self, layer: usize) -> bool {
+        self.poured.is_some() && (self.roles[layer] != Role::Supplies || self.supplies.is_empty())
     }
 
     fn part(&mut self, d: &Design, p: &Placement) {
         let fp = d.footprint(p.part);
         let first = self.pads.len();
         for (pad, at, rot_deg) in p.pads(fp) {
-            let layers = p.pad_faces(pad);
-            if !layers.is_empty() {
+            if pad.kind != PadKind::Npth {
                 let short = pad.w.min(pad.h);
                 self.pads.push(Terminal {
                     net: d.pad_net(p.part, pad),
@@ -152,7 +207,7 @@ impl<'a> Scene<'a> {
                         PadShape::RoundRect => 0.25 * short,
                         PadShape::Oval | PadShape::Circle => 0.5 * short,
                     },
-                    on: Face::ALL.map(|l| layers.contains(&l)),
+                    on: if pad.kind == PadKind::Tht { Sheets::ALL } else { Sheets::one(d.board.copper(p.face)) },
                     through: pad.kind == PadKind::Tht,
                     hot: d.def(p.part).ratings.watts.is_some_and(|w| w >= HOT_WATTS),
                 });
@@ -167,15 +222,15 @@ impl<'a> Scene<'a> {
             }
         }
         for k in &fp.keepouts {
-            let on = Face::ALL.map(|l| l == p.face);
+            let on = Sheets::one(d.board.copper(p.face));
             let Keepout { tracks, vias, pour, .. } = *k;
             self.closed.push(Closed { area: place::rect(p, &k.area), on, tracks, vias, pour, part: Some(p.part) });
         }
-        self.find_gaps(first, p.face);
+        self.find_gaps(first, d.board.copper(p.face));
     }
 
     /// Gaps that no track of another net fits through.
-    fn find_gaps(&mut self, first: usize, layer: Face) {
+    fn find_gaps(&mut self, first: usize, layer: Copper) {
         let r = &self.board.rules;
         let widest = r.track_mm + 2.0 * r.clearance_mm;
         for i in first..self.pads.len() {
@@ -207,11 +262,16 @@ impl<'a> Scene<'a> {
         }
     }
 
-    fn most_pads(&self, kind: NetKind) -> Option<NetId> {
+    fn pad_counts(&self) -> Vec<usize> {
         let mut count = vec![0; self.kinds.len()];
         for n in self.pads.iter().filter_map(|p| p.net) {
             count[n] += 1;
         }
+        count
+    }
+
+    fn most_pads(&self, kind: NetKind) -> Option<NetId> {
+        let count = self.pad_counts();
         let nets = (0..count.len()).filter(|n| self.kinds[*n] == kind && count[*n] > 0);
         nets.max_by_key(|n| (count[*n], std::cmp::Reverse(*n)))
     }

@@ -95,6 +95,43 @@ fn small_boards_are_complete() {
     ask_kicad(&dir);
 }
 
+/// Four layers and six: ground inside in one piece, an area for every supply.
+#[test]
+fn more_layers() {
+    let dir = fresh("route-layers");
+    let boards = [
+        (4, Wanted { seed: 27, fill: 0.45, aspect: 1.0, below: 0.3, turns: Turns::Quarter }),
+        (4, Wanted { seed: 148, fill: 0.45, aspect: 1.4, below: 0.3, turns: Turns::Any }),
+        (6, Wanted { seed: 141, fill: 0.40, aspect: 5.0, below: 0.7, turns: Turns::Eighth }),
+    ];
+    for (layers, w) in boards {
+        let (mut d, p) = grown(w);
+        d.board.layers = layers;
+        let name = format!("layers{layers}-{}", w.seed);
+        let l = routed(&name, &d, p, w.seed);
+        assert!(l.unrouted.is_empty(), "{name}: {:?}", l.unrouted);
+        let on = |layer: u8| l.pours.iter().filter(move |p| p.layer.0 == layer);
+        let (ground, supplies) = (1, if layers == 4 { 2 } else { 3 });
+        assert!(on(ground).all(|p| p.net == d.ground && p.polygons.len() == 1) && on(ground).count() == 1, "{name}");
+        assert!(l.tracks.iter().all(|t| t.layer.0 != ground), "{name}: a track parts the ground");
+        // A supply of one pad has nothing to be joined with.
+        let pads = |net| {
+            l.placements
+                .iter()
+                .flat_map(|p| d.footprint(p.part).pads.iter().map(|x| d.pad_net(p.part, x)))
+                .filter(|n| *n == Some(net))
+                .count()
+        };
+        let powers = (0..d.nets.len()).filter(|n| d.nets[*n].kind == NetKind::Power && pads(*n) > 1);
+        assert!(powers.clone().count() > 1);
+        for net in powers {
+            assert!(on(supplies).any(|p| p.net == net), "{name}: no area of {}", d.nets[net].name);
+        }
+        std::fs::write(dir.join(format!("{name}.json")), paper::numbers(&d, &l).to_string()).unwrap();
+    }
+    ask_kicad(&dir);
+}
+
 /// Faults planted in a good board: the audit is worth nothing if it misses them.
 #[test]
 fn the_audit_finds_planted_faults() {
@@ -356,7 +393,8 @@ struct Outcome {
 
 fn try_board(seed: u64, quick: bool) -> Outcome {
     let w = wanted(seed);
-    let (d, p) = board(w);
+    let (mut d, p) = board(w);
+    d.board.layers = std::env::var("ROUTE_LAYERS").map_or(2, |n| n.parse().expect("a number of layers"));
     let start = busy();
     let l = route(&d, p, seed);
     let seconds = busy() - start;
@@ -377,7 +415,7 @@ fn try_board(seed: u64, quick: bool) -> Outcome {
 
 /// `cargo test --release --test route campaign -- --ignored --nocapture`
 ///
-/// `ROUTE_FIRST` and `ROUTE_BOARDS` choose a range, `ROUTE_QUICK` leaves the
+/// `ROUTE_FIRST` and `ROUTE_BOARDS` choose a range, `ROUTE_LAYERS` the layers of copper, `ROUTE_QUICK` leaves the
 /// audit out, `ROUTE_OUT` keeps the boards in a directory.
 #[test]
 #[ignore = "takes minutes; run it by hand after changes"]

@@ -1,11 +1,11 @@
 //! Small boards for the tests of the modules beside this one.
 
 use super::raster::Raster;
-use super::scene::{Scene, Terminal};
+use super::scene::{Scene, Sheets, Terminal};
 use super::search::{DIRECTIONS, Path};
 use nihilo_geom::place::Footing;
 use nihilo_geom::{Point, Shape};
-use nihilo_ir::{Design, Face, NetId, Placement};
+use nihilo_ir::{Copper, Design, Face, NetId, Placement};
 use nihilo_lang::{Project, compile};
 
 /// SplitMix64.
@@ -113,7 +113,8 @@ pub fn walk(r: &Raster, rng: &mut Random) -> Path {
             d = rng.below(DIRECTIONS);
         }
         let drop = rng.below(50) == 0;
-        path.nodes.push(if drop { r.across(a) } else { a.wrapping_add_signed(r.steps()[d]) } as u32);
+        let below = if a / r.side() + 1 < r.layers { a + r.side() } else { a - r.side() };
+        path.nodes.push(if drop { below } else { a.wrapping_add_signed(r.steps()[d]) } as u32);
         path.wide.push(!drop && path.nodes.len() % 60 > 30);
     }
     path
@@ -129,5 +130,16 @@ pub fn scene<'a>(d: &'a Design, r: &mut Random) -> (Scene<'a>, Raster) {
 /// A rectangular pad on the upper side.
 pub fn pad(net: NetId, at: Point, size: (f64, f64)) -> Terminal {
     let shape = Shape::rect(at, size, 0.0, 0.0);
-    Terminal { net: Some(net), part: 0, shape, at, size, rot_deg: 0.0, corner: 0.0, on: [true, false], through: false, hot: false }
+    Terminal {
+        net: Some(net),
+        part: 0,
+        shape,
+        at,
+        size,
+        rot_deg: 0.0,
+        corner: 0.0,
+        on: Sheets::one(Copper::TOP),
+        through: false,
+        hot: false,
+    }
 }
