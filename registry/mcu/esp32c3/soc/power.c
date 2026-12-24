@@ -105,6 +105,12 @@ static void digital_reset(nh_part *p, chip *c) {
     clocks_changed(p, c);
 }
 
+/* TRM 6.1: these reset the whole chip, all others leave the RTC as it is, with its watchdog, and the pins that say how
+ * to start are not read again. */
+static bool resets_rtc(uint32_t cause) {
+    return cause == RESET_CHIP || cause == RESET_RWDT || cause == RESET_SWD;
+}
+
 static void rtc_reset(chip *c) {
     unit_values(c, U_RTC);
     c->rwdt = (watchdog){.since = c->now};
@@ -125,16 +131,21 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->cause = cause;
     c->cpu.bitten = cause == RESET_MWDT0 || cause == RESET_MWDT1 || cause == RESET_RWDT_CORE || cause == RESET_RWDT ||
                     cause == RESET_SWD;
-    if (cause == RESET_CHIP || cause == RESET_RWDT || cause == RESET_SWD)
+    if (resets_rtc(cause))
         rtc_reset(c);
     if (cause == RESET_SWD)
         c->rtc[RTC_SWD_CONF] |= SWD_FLAG;
-    /* TRM 12.2.2.4: both watchdogs run while it starts from the flash. */
-    c->rtc[RTC_WDTCONFIG0] = 0x13214;
-    c->rtc[RTC_WDTCONFIG1] = 200000;
-    c->rtc[RTC_WDTWPROTECT] = 0;
+    /* TRM 12.2.2.4: both watchdogs run while it starts from the flash. One of the RTC that the program had started goes
+     * on: on a real chip it bit 0.56 s after a reset by the computer. */
+    bool goes_on = c->rtc[RTC_WDTCONFIG0] & WDT_EN;
+    if (!goes_on) {
+        c->rtc[RTC_WDTCONFIG0] = 0x13214;
+        c->rtc[RTC_WDTCONFIG1] = 200000;
+        c->rtc[RTC_WDTWPROTECT] = 0;
+    }
     digital_reset(p, c);
-    watchdog_feed(c, &c->rwdt);
+    if (!goes_on)
+        watchdog_feed(c, &c->rwdt);
     memset(&c->cache, 0, sizeof c->cache);
     c->boot = ROM_BEGINS;
     if (!c->enabled)
@@ -195,9 +206,7 @@ static void rom_speaks(nh_part *p, chip *c) {
     rom_puts(p, c, "),boot:");
     rom_hex(p, c, c->strapping);
     /* As the true ROM says it in Espressif's emulator */
-    rom_puts(p, c,
-             c->strapping & BIT(3) ? " (SPI_FAST_FLASH_BOOT)\r\n"
-                                   : " (DOWNLOAD(USB/UART0/1))\r\nwaiting for download\r\n");
+    rom_puts(p, c, c->strapping & BIT(3) ? " (SPI_FAST_FLASH_BOOT)\r\n" : " (DOWNLOAD(USB/UART0/1))\r\n");
     uart_irqs(c, 0);
 }
 
@@ -231,12 +240,30 @@ static void enter_flash(nh_part *p, chip *c) {
     nh_core_resume(p, 0);
 }
 
+/* The ROM stops the watchdogs of the start, but not one of the RTC that a program had started: a real chip was thrown
+ * out of its loader by it. */
+static void loader_waits(chip *c) {
+    c->boot = ROM_LOADS;
+    wait_for(c, WAIT_START, c->now + ROM_AFTER / 2);
+    watchdogs_silence(c);
+    if (c->rtc[RTC_WDTCONFIG0] & WDT_EN)
+        wait_for(c, WAIT_RWDT, rwdt_end(c));
+}
+
 static void start_due(nh_part *p, chip *c) {
     if (c->boot == ROM_BEGINS) {
-        /* TRM 7.1: only a chip reset reads the strapping pins. DS table 3-2 wants them to hold
+        /* TRM 7.1: only a reset of the whole chip reads the strapping pins. DS table 3-2 wants them to hold
          * their level for 3 ms after EN has risen, so they are read at the end of that. */
-        if (c->cause == RESET_CHIP)
+        if (resets_rtc(c->cause))
             c->strapping = (c->raw >> 8 & 1) << 2 | (c->raw >> 9 & 1) << 3;
+        if (c->cause == RESET_USB_UART && c->loads) {
+            nh_note(p, "the computer holds it in its loader, so it runs no program");
+            c->strapping &= ~BIT(3);
+            rom_speaks(p, c);
+            c->strapping |= BIT(3);
+            loader_waits(c);
+            return;
+        }
         if (!(c->strapping & BIT(3))) {
             /* Somebody holds a key, or the board is wrong; the chip cannot tell. No program runs in either case. */
             if (c->strapping & BIT(2)) {
@@ -245,12 +272,17 @@ static void start_due(nh_part *p, chip *c) {
             } else {
                 nh_fault(p, "IO8 and IO9 are low when the chip starts, which is not allowed");
             }
-            watchdogs_silence(c);
+            loader_waits(c);
             return;
         }
         rom_speaks(p, c);
         c->boot = ROM_SPOKE;
         wait_for(c, WAIT_START, c->now + ROM_AFTER / 2);
+        return;
+    }
+    if (c->boot == ROM_LOADS) {
+        rom_puts(p, c, "waiting for download\r\n"); /* with the rest it is more than the FIFO holds */
+        uart_irqs(c, 0);
         return;
     }
     if (c->boot == ROM_SPOKE) {

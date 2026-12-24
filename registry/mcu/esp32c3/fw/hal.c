@@ -284,21 +284,38 @@ static uint32_t slow_periods(void) {
     return TIMG_RTCCALICFG1 >> 7;
 }
 
+/* That of timer group 0 keeps the time: a reset over the USB port clears it, so that a computer can load a new program.
+ * The one of the RTC does not know that reset. On a real chip it threw the loader out after half a second, each
+ * time that a program was to be loaded. It has its own oscillator, though, and nothing that a program does to the
+ * clocks stops it, so it stands behind the first with a time in which a computer has long taken it away. */
+#define BEHIND_MS 8000u
+
 void hal_watchdog_start(uint32_t ms) {
-    /* 256 * 40 MHz / 1000 = 10240000. The oscillator may drift by 10 % once it is warm. Of the
-     * first stage the hardware takes twice the number, TRM 12.2.2.2. */
-    uint64_t periods = (uint64_t)ms * 10240000 / slow_periods();
-    periods += periods / 8 + 1;
+    /* 256 * 40 MHz / 1000 = 10240000. Of the first stage the hardware takes twice the number, TRM 12.2.2.2. */
+    uint64_t behind = ms < BEHIND_MS / 2 ? BEHIND_MS : 2 * (uint64_t)ms;
+    uint64_t periods = behind * 10240000 / slow_periods() / 2;
+    uint32_t before = hal_irq_off();
     RTC_WDTWPROTECT = WDT_KEY;
     RTC_WDTCONFIG0 = 0;
-    RTC_WDTCONFIG1 = periods / 2 < UINT32_MAX ? (uint32_t)(periods / 2) + 1 : UINT32_MAX;
+    RTC_WDTCONFIG1 = periods < UINT32_MAX ? (uint32_t)periods : UINT32_MAX;
     RTC_WDTFEED = BIT(31);
     RTC_WDTCONFIG0 = RTC_WDT_EN | WDT_STG0_RESET_ALL | WDT_RESET_LENGTHS;
     RTC_WDTWPROTECT = 0;
+    TIMG_WDTWPROTECT(0) = WDT_KEY;
+    TIMG_WDTCONFIG0(0) = WDT_CONF_UPDATE_EN;
+    TIMG_WDTCONFIG1(0) = 40000u << 16; /* periods of the crystal in a millisecond */
+    TIMG_WDTCONFIG2(0) = ms < UINT32_MAX ? ms + 1 : ms;
+    TIMG_WDTFEED(0) = 1;
+    TIMG_WDTCONFIG0(0) = TIMG_WDT_EN | TIMG_WDT_STG0_RESET | WDT_USE_XTAL | TIMG_WDT_RESET_LENGTHS | WDT_CONF_UPDATE_EN;
+    TIMG_WDTWPROTECT(0) = 0;
+    hal_irq_on(before);
 }
 
 void hal_watchdog_feed(void) {
     uint32_t before = hal_irq_off();
+    TIMG_WDTWPROTECT(0) = WDT_KEY;
+    TIMG_WDTFEED(0) = 1;
+    TIMG_WDTWPROTECT(0) = 0;
     RTC_WDTWPROTECT = WDT_KEY;
     RTC_WDTFEED = BIT(31);
     RTC_WDTWPROTECT = 0;

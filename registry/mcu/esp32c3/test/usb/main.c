@@ -70,7 +70,7 @@ int main(void) {
     hal_every(10000, tick, (void *)&beat);
     hal_pin_mode(BOARD_LAMP, HAL_OUT);
     hal_usb_init(BOARD_HOST);
-    bool greeted = false, lost = false;
+    bool greeted = false, lost = false, watched = false;
     for (uint32_t ticks = 0, next = hal_millis();; hal_idle()) {
         if ((int32_t)(hal_millis() - next) >= 0) {
             next += 100;
@@ -93,6 +93,8 @@ int main(void) {
                 hal_usb_puts(BOARD_HOST, "\r\n");
             }
         }
+        if (watched)
+            hal_watchdog_feed();
         /* Together, for the computer may fetch only a few packets a millisecond. */
         uint8_t heard[64];
         size_t count = 0;
@@ -101,6 +103,9 @@ int main(void) {
                 much();
             } else if (c == '*') {
                 count_beats();
+            } else if (c == '%') {
+                hal_watchdog_start(500);
+                watched = true;
             } else if (c == '!') {
                 hal_watchdog_start(100);
                 for (;;) {

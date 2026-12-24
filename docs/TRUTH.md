@@ -50,6 +50,11 @@ section `.noinit` below 0x3fccae00, where the ROM begins when it loads over a ca
 **The black box outlives a crash.** `box-flash` writes the box of `firmware/black-box` into the flash, hangs on purpose, is reset by its
 watchdog, and reads the box back whole. That write took 44 ms, 77 in the simulation, for the reason below: how long an erasure takes.
 
+**A chip that could be programmed only once.** With `hal_watchdog_start(500)` no second program went in over the USB port: seven attempts
+out of seven failed. The computer resets the chip into its loader, but the watchdog of the RTC, which the driver used, does not know that
+reset and bit 0.56 s later. In the simulation the chip forgot the setting, and it had no loader. Now it keeps the setting and is thrown out after the same 0.56 s
+with the old driver; the new one takes the watchdog of a timer group, which that reset clears. The new one has not yet been on the chip.
+
 **Turning a wire round.** `hal_half_write()` of 8 bytes at 1 MBd took 6534 or 6535 cycles in 1998 of 2000 runs, 6400 of them the
 bits, also while the computer flooded the USB port. It lets go of the wire 6 or 7 cycles after the end was seen, and an answer that
 begins with the very end of the stop bit is received whole.

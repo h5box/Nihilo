@@ -32,6 +32,7 @@ enum {
 static void units_reset(nh_part *p, chip *c);
 static void unit_values(chip *c, int n);
 static void watchdogs_silence(chip *c);
+static bool resets_rtc(uint32_t cause);
 
 /* Later parts use the names of register bits that earlier ones define. */
 /* clang-format off */
@@ -263,8 +264,8 @@ static void unit_reset(nh_part *p, chip *c, int n) {
 /* All but the RTC. The reset may cut a frame of a UART short, which is no fault. One that comes over USB
  * leaves the USB port as it is, or the computer would lose it, and so did one by software on a real chip. */
 static void units_reset(nh_part *p, chip *c) {
-    uint32_t stays =
-        BIT(U_RTC) | BIT(U_SYSTEM) | (c->cause == RESET_USB_UART || c->cause == RESET_SOFTWARE ? BIT(U_USB) : 0);
+    bool all = resets_rtc(c->cause);
+    uint32_t stays = BIT(U_RTC) | BIT(U_SYSTEM) | (all ? 0 : BIT(U_USB));
     for (int n = 0; n < 2; n++)
         uart_cut(p, c, n);
     memset(c->uarts, 0, sizeof c->uarts);

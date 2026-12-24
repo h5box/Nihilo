@@ -248,8 +248,9 @@ typedef struct chip {
     bool enabled;      /* level of the pin EN */
     nh_time supplied;  /* when the supply had come up */
     uint32_t saved_pc; /* where a reset caught the program */
-    enum { RUNNING, ROM_BEGINS, ROM_SPOKE, ROM_ADDED } boot;
+    enum { RUNNING, ROM_BEGINS, ROM_SPOKE, ROM_ADDED, ROM_LOADS } boot;
     uint32_t cause;      /* of the last reset */
+    bool loads;          /* the last one over USB was for the loader */
     uint32_t raw;        /* levels at the input cells, bit = pad */
     uint32_t seen;       /* those that the digital part sees */
     uint8_t drive[PADS]; /* what the pads do now, as nh_out */

@@ -360,7 +360,7 @@ new designs; its successor N4X has a later revision of the chip, and has not bee
 watchdogs, pins, the PWM, single conversions of ADC1, SPI2 as a controller that exchanges whole bytes,
 CAN, pulses for lamps from the RMT, erasing and programming the flash, the USB serial port and resets; every other unit and register it
 refuses with a message: 160 MHz, the I2C unit, the select lines, commands and wide modes of SPI, DMA,
-JTAG and downloads over USB, the greeting of the ROM there, sleep modes, the timers of the timer groups,
+JTAG, the greeting of the ROM over USB, sleep modes, the timers of the timer groups,
 user mode, drive strengths of the outputs, a reset of the core alone; of
 the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of the ADC its second
 converter, series of conversions, thresholds and attenuations other than 12 dB; of CAN the modes to
@@ -382,7 +382,10 @@ V. The USB port has been tried with `world/computer` alone, which is written aft
 ours too; what the chip says about itself is compared with a listing from a real one. The computer knows
 no hubs and no suspend, and leaves a device alone after three attempts, until it is plugged in again. That it fetches two packets a
 millisecond and loses a device that was reset for half a second was measured with one computer; others may differ. That one
-sometimes noticed a watchdog's reset only 1 to 3 s later, and what the chip said meanwhile was lost; `world/computer` always notices at once. A
+sometimes noticed a watchdog's reset only 1 to 3 s later, and what the chip said meanwhile was lost; `world/computer` always notices at once.
+`set pc.loader 1` brings the chip into its loader and `set pc.loader 0` out of it: that shows whether it stays there, but no
+program can be loaded, since the ROM's answers are left out. The watchdog of `hal_watchdog_start()` is now the one of timer group 0, with that of the
+RTC far behind it; that it leaves the USB port alone when it bites is concluded from what a reset by software does, and has not been seen. A
 board that leads the wires straight to a socket does not pass `fab`: what a spark clamp leaves is still too much for
 the chip, and 5 V at a data line feed the board through it. `protection/tpd2s701` holds off both, as in the
 device beside the package, at 1.10 USD; whether the signal is still good behind it nobody has computed or measured. A

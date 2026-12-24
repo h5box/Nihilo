@@ -56,9 +56,10 @@
  * piece; on a real chip the longest of a dozen took 40 to 58 ms.
  *
  * hal_usb.h: the serial port that the chip has by itself; it stays there while the program is reset by the
- * computer, or because of an error of the core. hal_usb_connected() may take 1.1 ms, for it waits for the next frame.
- * After a reset by the watchdog the port is away for a moment, and the computer decides when it takes notice: the one
- * with a real chip mostly did at once, but sometimes only 1 to 3 s later, and what the program says meanwhile is lost.
+ * computer, by the watchdog, or because of an error of the core. hal_usb_connected() may take 1.1 ms, for it waits for the next frame.
+ * After a reset of the whole chip, by EN or by the watchdog that stands behind, the port is away for a moment, and the
+ * computer decides when it takes notice: the one with a real chip mostly did at once, but sometimes only 1 to 3 s
+ * later, and what the program says meanwhile is lost.
  * Let a program wait until the computer has said something, and not for a time.
  *
  * Variables in the section `.noinit` keep what they hold over a reset, but not over a loss of the supply. The
@@ -68,8 +69,12 @@
  * Reset: the pin EN switches the chip off and on, so hal_reset_reason() calls that
  * HAL_RESET_POWER. HAL_RESET_PIN means that a computer has asked for it through the USB port.
  *
- * Watchdog: its own oscillator, some 136 kHz, is measured against the crystal when it starts. It
- * bites after the time asked for at the earliest and after 1.25 times that at the latest.
+ * Watchdog: it bites 1 ms after the time asked for at the latest, by the crystal. A second one with an oscillator of
+ * its own is fed with it and bites after 8 s, or twice the time asked for if that is more: it is there for a crystal
+ * that stands still and for a program that switches off the clock of the first. A computer that loads a program over
+ * the USB port resets the chip, which stops the first but not the second; esptool stops that when it begins. A program
+ * that sets the watchdog of the RTC to a short time by itself can be loaded once and then only with IO9 held while the
+ * supply comes.
  */
 #ifndef HAL_MCU_H
 #define HAL_MCU_H

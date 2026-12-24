@@ -176,7 +176,7 @@ scenario one-wire for 1s {
 // The program stops feeding its watchdog and comes back.
 scenario watchdog for 2s {
     at 500ms send term "!"
-    expect term "rst:0x10 (RTCWDT_RTC_RST)" by 1.4s
+    expect term "rst:0x7 (TG0WDT_SYS_RST)" by 1.4s
     expect term "hello, reset 2" by 1.5s
 }
 
