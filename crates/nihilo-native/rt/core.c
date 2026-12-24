@@ -53,7 +53,8 @@ typedef struct ear {
     size_t self, state, wire; /* where part and target lie in a device */
     void (*edge)(nh_part *, void *, int, bool);
     const char *path;
-    int port; /* of the target */
+    int port;  /* of the target */
+    int words; /* nh_talk_words() */
 } ear;
 
 static uint8_t *blocks; /* of all devices */
@@ -115,6 +116,7 @@ static ear ear_of(int pin) {
     const nh_part_info *info = &nh_parts[part];
     ear e = {.kind = ELSE, .part = part, .pin = pin - info->first_pin, .core = info->core, .path = info->path};
     e.edge = info->model ? info->model->edge : NULL;
+    e.words = e.edge ? nh_talk_words(part, pin) : -1;
     e.self = nh_at.parts + (size_t)part * sizeof(nh_part);
     e.state = nh_at.states[part];
     if (nh_witness) {
@@ -451,6 +453,9 @@ static inline nh_part *part_of(nh_device *d, const ear *who) {
 
 /* Calls edge(). False if the chip wants it again when the core is there. */
 static inline bool told(nh_device *d, const ear *who, bool high) {
+    if (who->words >= 0 && nh_talk_twice(d, who->words)) {
+        return true;
+    }
     nh_here.path = who->path;
     nh_here.what = "edge()";
     nh_here.count++;

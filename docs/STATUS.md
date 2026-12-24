@@ -146,8 +146,9 @@ point. Closed chains and a base that moves cannot be said.
   oscilloscope, `volts` and `pulses` do not see the message, and the current that its bits cost is
   missing. In `exact`, and wherever a part reads the edges of its wire, serial characters are
   made bit by bit, by the last digital output in front of the reader and without the delay of the
-  transceivers before it. Words of SPI, frames of CAN and the wires of an RS-485 pair stay at rest
-  in `exact` too.
+  transceivers before it. Words of SPI become edges of clock and data in the same places, with the times of
+  the chosen mode and no others: the first edge half a bit after the start. Frames of CAN and the wires
+  of an RS-485 pair stay at rest in `exact` too.
 - `world/terminal` and the serial port of the CH32V003 read and make edges. A port that takes
   messages samples such characters, if nh_listen() has said at which rate. A transceiver does not
   pass them on and says so. SPI that is made with single edges reaches no model that takes words.

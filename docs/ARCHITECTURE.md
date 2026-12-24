@@ -191,8 +191,9 @@ checksum, its stuffing and the pause before it; on swapped wires, or while the o
 arrives damaged. Which packet follows which, retries and time-outs are up to the models of both ends.
 
 Not everybody knows messages. If somebody on the way reads edges, and always in `exact`, a serial
-character is made of edges as well, and a port that hears messages samples characters that others
-make bit by bit.
+character and a word over SPI are made of edges as well. A part with `spi()` gets the word and is not told of
+the edges that belong to it; if none that is selected has `spi()`, the answer is what MISO is at the edges.
+A port that hears characters samples those that others make bit by bit.
 
 A pulse train (`nh_pwm`, and `nh_pwm_around` with the pulse at both ends of the period) is told to those who hear it
 if all of them take it as a message; otherwise it makes edges on the wire. A part that is told may answer that it wants the

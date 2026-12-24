@@ -404,6 +404,53 @@ fn words_go_both_ways() {
     assert_eq!(of(&heard, "h"), ["got a561", "got 6263"]);
 }
 
+/// A model that reads the edges of the clock, as those of bought parts do, understands words too.
+#[test]
+fn words_reach_parts_that_read_edges() {
+    let by_edges = |host: &str, part: &str, more: &str, text: &str| {
+        let parts = format!("h: SpiHost({host})\nh.GND -- GND\nt: SpiEdges({part})\nt.GND -- GND\n");
+        let wires = FOUR.replace("t.CS", "t.NSS");
+        play("", &format!("{parts}{wires}{more}"), &format!("at 1ms send h \"{text}\""))
+    };
+    // Phase and polarity.
+    for mode in [0, 2, 4, 6] {
+        let heard = by_edges(&format!("1MHz, mode: {mode}"), &format!("mode: {mode}"), "", "abc");
+        assert_eq!(of(&heard, "t"), ["word 61", "word 62", "word 63"], "mode {mode}: {heard:?}");
+        assert_eq!(of(&heard, "h"), ["got a5", "got 61", "got 62"], "mode {mode}: {heard:?}");
+        // The word begins at 1001 us. Its last bit is read half a bit before the end, or with it.
+        let read = if mode & 2 == 0 { 1008.5 } else { 1009.0 };
+        assert!((time(&heard["t"][0]) - read).abs() < 0.02, "mode {mode}: {heard:?}");
+        assert_eq!(time(&heard["h"][2]), 1025.0);
+    }
+    let heard = by_edges("10MHz, bits: 16", "bits: 16", "", "abcd");
+    assert_eq!(of(&heard, "t"), ["word 6162", "word 6364"]);
+    assert_eq!(of(&heard, "h"), ["got a5a5", "got 6162"]);
+    // The wrong phase does what it does in reality.
+    let heard = by_edges("1MHz, mode: 2", "", "", "a");
+    assert_ne!(of(&heard, "t"), ["word 61"], "{heard:?}");
+    // Another part on the bus, which answers with messages and is selected as well.
+    let more = "u: SpiPart\nu.GND -- GND\nh.SCK -- u.SCK\nh.MOSI -- u.MOSI\n";
+    let heard = by_edges("1MHz", "", &format!("{more}h.CS -- u.CS\n"), "ab");
+    assert_eq!(of(&heard, "u"), ["word 61", "word 62", "let go"], "{heard:?}");
+    assert_eq!(of(&heard, "t"), ["word 61", "word 62"], "{heard:?}");
+}
+
+/// `exact` has edges on the wire always. Who takes words gets them once all the same.
+#[test]
+fn words_are_not_heard_twice() {
+    let parts = |t: &str| format!("h: SpiHost(1MHz)\nh.GND -- GND\nt: {t}\nt.GND -- GND\n{FOUR}");
+    let (d, image) = build("", &parts("SpiBoth"), "at 1ms send h \"ab\"");
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+        let heard = notes(&run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap());
+        assert_eq!(heard["t"], ["word 61", "word 62"], "{heard:?}");
+        assert_eq!(of(&heard, "h"), ["got 5a", "got 5a"], "{heard:?}");
+    }
+    // Neither one nor the other: told, once.
+    let heard = play("", &parts("SpiMute"), "at 1ms send h \"ab\"");
+    assert_eq!(heard["t"], ["FAULT is selected, but its model takes neither words over SPI nor the edges of the clock"]);
+}
+
 #[test]
 fn spi_with_faults() {
     let swapped = "h.SCK -- t.SCK\nh.MOSI -- t.MISO\nh.MISO -- t.MOSI\nh.CS -- t.CS\n";
