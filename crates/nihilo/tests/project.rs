@@ -329,6 +329,8 @@ fn mistakes_have_codes() {
     assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["E021"]);
     for known in ["language", "workflow", "C013", "Buzzer", "mcu/ch32v003"] {
         assert_eq!(nihilo(&dir.0, &["explain", known])["ok"], true, "{known}");
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).args(["explain", known]).output().unwrap();
+        assert!(out.stdout.ends_with(b"\n") && !out.stdout.ends_with(b"\n\n"), "{known}");
     }
 }
 

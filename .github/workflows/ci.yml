@@ -73,7 +73,8 @@ jobs:
           printf '%s\n' "Dir::Cache::archives \"$HOME/packages\";" 'APT::Keep-Downloaded-Packages "true";' 'Acquire::Retries "3";' |
             sudo tee /etc/apt/apt.conf.d/90packages
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang-18 lld-18 \
+          # llvm-18 has the disassembler: without it nothing is compared with QEMU either.
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 \
             ngspice qemu-user qemu-system-misc kicad kicad-demos gerbv poppler-utils
           python3 -m venv .venv
           .venv/bin/pip install cadquery-ocp==8.0.1.1.0 gerbonara==1.6.3 trimesh==5.2.6 numpy==2.5.5 \

@@ -48,7 +48,8 @@ behaves like the finished device, and the files a factory needs to build it.
 - **Third-party EDA tools are referees, not parts.** ngspice, QEMU, KiCad, gerbv
   and OpenCASCADE appear only in tests. A test whose referee is not installed
   says so and passes (`cargo test -- --show-output` shows it); CI installs all of
-  them. At run time Nihilo needs one thing: clang 18 or later with lld
+  them, and `.github/workflows/ci.yml` is the list to install them from.
+  At run time Nihilo needs one thing: clang 18 or later with lld
   (`NIHILO_CLANG` overrides the name). `NIHILO_CACHE` names another place than
   `build/cache` for what is compiled, and `NIHILO_REGISTRY` a directory of packages to use
   instead of those in the binary.
