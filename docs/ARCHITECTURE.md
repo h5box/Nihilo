@@ -200,8 +200,13 @@ E or I, C, M, Zicsr) turns the bytes at an address into a list of operations - r
 by number, loads, stores, arithmetic, flags, a guard, jumps, events - and says what classes
 of instructions cost and which registers are the stack pointer and its companions. The rules for such
 lists stand at the head of `ops.rs`, and `Inst::check` tests them. Code it did not find ahead of time is interpreted by the
-same rules. Code that the program copies to RAM is translated, too: each instruction is
-compared with what stands in RAM before it runs, and what has changed is interpreted.
+same rules, one instruction at a time: `aot/table.rs` writes the same operations as numbers, for every
+halfword of the image, and `interp.c` carries them out, so there is one decoder for both ways. Code
+that the program copies to RAM is translated, too: each instruction is
+compared with what stands in RAM before it runs, and what has changed is interpreted. If it is an
+instruction that stands anywhere in the image, that has an entry already. For RISC-V
+`interp_rv32.h` decodes what does not; on other processors code that is made at run time is a fault
+that is told.
 
 ### Rust interface
 

@@ -76,7 +76,7 @@ typedef struct nh_cpu {
     uint32_t sp_min;  /* lowest value written to the stack pointer, except by
                          instructions that make half an address */
     uint32_t retired; /* instructions, without those that raised an event other
-                         than WFI and MRET */
+                         than WFI, WFE, CORE and MRET */
 
     uint32_t lags;  /* see nh_core_lags() */
     int64_t charge; /* what translated code takes for a wait state */
@@ -91,7 +91,8 @@ typedef struct nh_cpu {
     struct nh_known {
         uint64_t access, until, value; /* until: the cycle in which it ends */
     } known[NH_KNOWN];
-    uint32_t shows; /* which of these is replaced next, see nh_core_shows() */
+    uint32_t shows;  /* which of these is replaced next, see nh_core_shows() */
+    uint32_t showed; /* 0 if they are all empty */
     struct nh_shown {
         uint64_t access;        /* 0 if it holds nothing */
         uint32_t from, width;   /* from: where in the state */
@@ -132,6 +133,10 @@ typedef enum {
      * to an address that is no multiple of 4, on a chip without compressed
      * instructions, stands itself at pc and has written no register. */
     NH_CPU_BAD_FETCH,
+    NH_CPU_WFE,
+    /* What the instruction set has agreed on with the model of its core: arg says what. pc points
+     * behind it. */
+    NH_CPU_CORE,
 } nh_cpu_event;
 
 /* Implemented by the SoC model, called by translated code:
@@ -144,7 +149,7 @@ typedef enum {
  *
  * read/write see every access that is neither plain RAM nor a read of the
  * firmware image at the address it was linked for. csr returns the old value;
- * `write` is false when the instruction only reads. For WFI, pc already points
+ * `write` is false when the instruction only reads. For WFI, WFE and CORE, pc already points
  * behind the instruction, for all other events at it. ram points at the RAM
  * bytes inside the state; the translated code accesses them directly.
  *

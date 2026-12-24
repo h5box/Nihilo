@@ -5,8 +5,9 @@ mod calm;
 mod code;
 mod known;
 mod rounds;
+mod table;
 
-use crate::elf::{Elf, Segment};
+use crate::elf::{ARM, Elf, Segment};
 use crate::firmware::Firmware;
 use crate::ops::{Costs, InstructionSet, Roles};
 use crate::rv32;
@@ -17,9 +18,14 @@ use rounds::Loops;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::ops::Bound::{Excluded, Included};
+use table::Table;
 
 /// Files the translated code includes.
-pub const FILES: &[(&str, &str)] = &[("interp.h", include_str!("../rt/interp.h")), ("interp.c", include_str!("../rt/interp.c"))];
+pub const FILES: &[(&str, &str)] = &[
+    ("interp.h", include_str!("../rt/interp.h")),
+    ("interp.c", include_str!("../rt/interp.c")),
+    ("interp_rv32.h", include_str!("../rt/interp_rv32.h")),
+];
 
 /// Instructions in one C function, where clang is fastest: it has to follow the
 /// registers through all blocks of a function at once, and on the other hand
@@ -39,7 +45,11 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
     if elf.machine != isa.elf().0 {
         return Err(refused(format!("{} is a program for another processor", f.elf.display())).into());
     }
-    let (functions, copied) = (find(f, mcu, isa, &elf), copied(mcu, isa, &elf));
+    let mut found = finder(f, mcu, isa, &elf);
+    let functions = functions(&mut found, &elf);
+    let in_ram = copied(mcu, isa, &elf);
+    let copied: Vec<Block> =
+        in_ram.iter().flat_map(|(_, finder)| finder.copied()).map(|b| (b.start, b)).collect::<BTreeMap<_, _>>().into_values().collect();
     let all = functions.iter().flatten().chain(&copied);
     let insts: Insts = all.flat_map(|b| b.each().map(|(at, i)| (at, Code { inst: i.clone(), copied: b.copied }))).collect();
     let about = About { mcu, roles: isa.roles(), costs: isa.costs(), alignment: isa.alignment() };
@@ -52,7 +62,8 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
         return Err(refused(format!("{} KiB are too much code", f.image.len() / 1024)).into());
     }
 
-    let head = head(mcu, about, soc);
+    let tables = Tables::of(f, &about, isa, &found, &in_ram)?;
+    let head = head(f, about, isa, soc);
     let mut files = vec![("interpreter.c".to_string(), format!("{head}#include \"interp.c\"\n"))];
     let mut text = String::new();
     let mut size = 0;
@@ -65,7 +76,7 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
             size = 0;
         }
     }
-    files.push(("image.c".into(), image(f, mcu, &head, &chunks)));
+    files.push(("image.c".into(), image(f, mcu, &head, &chunks, &tables)));
     Ok(files)
 }
 
@@ -118,10 +129,13 @@ fn is_code(elf: &Elf, at: u32) -> bool {
     elf.sections.iter().any(|s| s.executable && at.wrapping_sub(s.address) < s.size)
 }
 
-/// The code of the image by functions of the firmware, by address.
-fn find(f: &Firmware, mcu: &McuInfo, isa: &dyn InstructionSet, elf: &Elf) -> Vec<Vec<Block>> {
+/// The code of the image.
+fn finder<'a>(f: &'a Firmware, mcu: &McuInfo, isa: &'a dyn InstructionSet, elf: &Elf) -> Finder<'a> {
     let mut finder = Finder::new(&f.image, f.base, isa);
-    finder.follow(mcu.flash_base);
+    // An Arm core begins with a table of addresses.
+    if elf.machine != ARM {
+        finder.follow(mcu.flash_base);
+    }
     finder.follow(elf.entry);
     for s in elf.symbols.iter().filter(|s| is_code(elf, s.address)) {
         if s.function {
@@ -130,29 +144,34 @@ fn find(f: &Firmware, mcu: &McuInfo, isa: &dyn InstructionSet, elf: &Elf) -> Vec
             finder.follow(s.address);
         }
     }
+    finder
+}
+
+/// The same in blocks, by functions of the firmware and by address.
+fn functions(finder: &mut Finder, elf: &Elf) -> Vec<Vec<Block>> {
     let mut blocks = finder.blocks();
     let borders: BTreeSet<u32> = elf.symbols.iter().filter(|s| s.function).map(|s| s.address).collect();
     let same = |a: &Block, b: &Block| borders.range((Excluded(a.start), Included(b.start))).next().is_none();
+    let roles = finder.isa.roles();
     let functions = blocks.chunk_by_mut(same).map(|f| {
-        blocks::mark_frame(f, isa.roles());
+        blocks::mark_frame(f, roles);
         f.to_vec()
     });
     functions.collect()
 }
 
-/// The code that the program copies to RAM, by address.
-fn copied(mcu: &McuInfo, isa: &dyn InstructionSet, elf: &Elf) -> Vec<Block> {
+/// The code that the program copies to RAM.
+fn copied<'a>(mcu: &McuInfo, isa: &'a dyn InstructionSet, elf: &'a Elf) -> Vec<(&'a Segment, Finder<'a>)> {
     let whole = |s: &&Segment| {
         let from = s.address.wrapping_sub(mcu.ram_base);
         from < mcu.ram_bytes && s.bytes.len() as u64 <= u64::from(mcu.ram_bytes - from)
     };
-    let find = |s: &Segment| {
+    let find = |s: &'a Segment| {
         let mut finder = Finder::new(&s.bytes, s.address, isa);
         elf.symbols.iter().filter(|f| f.function && is_code(elf, f.address)).for_each(|f| finder.function(f.address, f.size));
-        finder.copied()
+        (s, finder)
     };
-    let blocks: BTreeMap<u32, Block> = elf.segments.iter().filter(whole).flat_map(find).map(|b| (b.start, b)).collect();
-    blocks.into_values().collect()
+    elf.segments.iter().filter(whole).map(find).filter(|(_, f)| !f.instructions().is_empty()).collect()
 }
 
 /// Blocks for one C function each. Going from one to the next takes a detour, so
@@ -176,8 +195,8 @@ fn pack(functions: Vec<Vec<Block>>) -> Vec<Vec<Block>> {
     chunks
 }
 
-fn head(mcu: &McuInfo, about: About, soc: &str) -> String {
-    let mut out = String::new();
+fn head(f: &Firmware, about: About, isa: &dyn InstructionSet, soc: &str) -> String {
+    let (mut out, mcu) = (String::new(), about.mcu);
     let mut define = |name: &str, value: String| {
         let _ = writeln!(out, "#define {name} {value}");
     };
@@ -187,15 +206,34 @@ fn head(mcu: &McuInfo, about: About, soc: &str) -> String {
     define("NH_RAM_BASE", format!("{:#x}u", mcu.ram_base));
     define("NH_RAM_SIZE", format!("{}u", mcu.ram_bytes));
     define("NH_STACK_REGISTER", about.roles.stack.to_string());
+    define("NH_MAP_SIZE", format!("{}u", mapped(f, mcu)));
     if let Some(isa) = rv32::Isa::parse(&mcu.isa) {
+        define("NH_RV32", "1".into());
         define("NH_REGISTERS", isa.registers().to_string());
         define("NH_MULTIPLY", u32::from(isa.multiply).to_string());
         define("NH_COMPRESSED", u32::from(isa.compressed).to_string());
     }
+    for name in isa.headers() {
+        let _ = writeln!(out, "#include \"{name}\"");
+    }
     out
 }
 
-fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk]) -> String {
+/// Whether the interpreter can decode this by itself. Any other code has to stand in the image, in
+/// the same words, before it is written to RAM.
+fn decodes(mcu: &McuInfo) -> bool {
+    rv32::Isa::parse(&mcu.isa).is_some()
+}
+
+/// The part of the flash that the maps are about: as much as is used, and a power of two, so that
+/// little changes when the image grows by little.
+fn mapped(f: &Firmware, mcu: &McuInfo) -> u32 {
+    (f.image.len() as u32).max(1 << 12).next_power_of_two().min(mcu.flash_bytes)
+}
+
+/// Everything about the image that is no function: its bytes, what stands where, what each
+/// instruction does.
+fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk], table: &Tables) -> String {
     let mut out = format!("{head}#include \"interp.h\"\n\nconst uint8_t nh_image_flash[NH_FLASH_SIZE] = {{\n");
     for line in f.image.chunks(32) {
         for b in line {
@@ -220,12 +258,12 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk]) -> String {
             let _ = write!(out, "{line}[{}] = {what},", (*at - first) / 2);
         }
     };
-    list("const uint32_t nh_image_map[NH_FLASH_SIZE / 2]", mcu.flash_base, &kept);
-    let first = copied.first().map_or(0, |(at, _)| **at);
-    list("const uint32_t nh_image_copied_map[]", first, &copied);
+    list("const uint32_t nh_image_map[NH_MAP_SIZE / 2]", mcu.flash_base, &kept);
+    let (first, size) = (table.copied_base, 2 * table.copied.len());
+    list(&format!("const uint32_t nh_image_copied_map[{}]", table.copied.len().max(1)), first, &copied);
     out.push_str("\n};\n\n");
-    let size = copied.last().map_or(0, |(at, _)| **at - first + 2);
     let _ = writeln!(out, "const uint32_t nh_image_copied_base = {first:#x}u, nh_image_copied_size = {size}u;\n");
+    table.table.write(&mut out, &table.flash, &table.copied);
     for i in 0..chunks.len() {
         let _ = writeln!(out, "nh_code nh_image_code_{i};");
     }
@@ -241,4 +279,31 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk]) -> String {
         "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER}};"
     );
     out
+}
+
+/// What every instruction does, by halfwords of the image and of the code in RAM.
+struct Tables {
+    table: Table,
+    flash: Vec<u32>,
+    copied_base: u32,
+    copied: Vec<u32>,
+}
+
+impl Tables {
+    fn of(f: &Firmware, about: &About, isa: &dyn InstructionSet, found: &Finder, in_ram: &[(&Segment, Finder)]) -> Result<Tables, Diag> {
+        let mut table = Table::new(about, !decodes(about.mcu));
+        let flash = table.read(&f.image, f.base, isa, found.instructions());
+        let mut each: BTreeMap<u32, u32> = BTreeMap::new();
+        for (segment, finder) in in_ram {
+            for (at, inst) in finder.instructions() {
+                let from = (at - segment.address) as usize;
+                each.insert(*at, table.add(*at, &segment.bytes[from..from + inst.length as usize], inst, None));
+            }
+        }
+        table.check().map_err(|n| refused(format!("its instructions need {n} functions")))?;
+        let copied_base = each.keys().next().copied().unwrap_or(0);
+        let mut copied = vec![0; each.keys().last().map_or(0, |last| (last - copied_base) as usize / 2 + 1)];
+        each.iter().for_each(|(at, entry)| copied[(at - copied_base) as usize / 2] = *entry);
+        Ok(Tables { table, flash, copied_base, copied })
+    }
 }
