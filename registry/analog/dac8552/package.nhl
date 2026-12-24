@@ -23,8 +23,12 @@ part Dac8552 {
         resistor string VREF GND ohms 62kohm
         // Short circuit at 3 V: 20 mA.
         ldo amplifiera VDD VOUTA GND VDD volts 0V dropout_ohms 1ohm limit 20mA out_ohms 1ohm line 0
+        supply floora lowa GND volts 0V ohms 1Gohm
+        diode sinka VOUTA lowa is 100uA n 0.02 tc_v 0
         resistor grounda VOUTA GND ohms 1Gohm
         ldo amplifierb VDD VOUTB GND VDD volts 0V dropout_ohms 1ohm limit 20mA out_ohms 1ohm line 0
+        supply floorb lowb GND volts 0V ohms 1Gohm
+        diode sinkb VOUTB lowb is 100uA n 0.02 tc_v 0
         resistor groundb VOUTB GND ohms 1Gohm
     }
     rating { theta-ja 206C/W; junction ..150C; ambient -40C..105C }

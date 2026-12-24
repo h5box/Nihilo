@@ -20,7 +20,8 @@ device Dac8552Test {
     mcu.out(sync) -- u.SYNC
     mcu.out(sclk) -- u.SCLK
     mcu.out(din) -- u.DIN
-    u.VOUTA -- A -- ra: Res(2.2k) -- GND
+    // At a quarter this output sinks, at a half it feeds B.
+    u.VOUTA -- A -- ra: Res(4.7k) -- V3V3
     // From the other output: it shows with which resistance this one rests.
     u.VOUTB -- B -- rb: Res(1k) -- A
     harness {

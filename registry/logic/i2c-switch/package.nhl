@@ -4,7 +4,6 @@ use passive
 
 // The port has the address that belongs to three low address pins. The model refuses any other.
 // Every branch in use needs its own pull-ups, to a supply between 1.65 V and 5.5 V.
-// The transistors carry levels up to 1.9 V at 3.3 V and 3.6 V at 5 V; in the model it is the usual thresholds.
 // Pads: TI's drawing PW0024A, "land pattern example".
 
 part Tca9548a {
@@ -47,24 +46,42 @@ part Tca9548a {
     port b6 I2C { sda SD6; scl SC6; max 400kHz }
     port b7 I2C { sda SD7; scl SC7; max 400kHz }
     need decoupling VCC 100nF within 5mm
-    // Typical at 3.3 V; at 5 V 10 ohm, at 1.8 V 25 ohm.
+    // Transistors whose gate is at the supply while their channel is chosen: they carry a low level and
+    // stop at 1.9 V with a supply of 3.3 V and at 3.6 V with 5 V, their typical values; 12 ohm at 3.3 V.
+    // Their body is at ground, so the diode of the element must not conduct.
     model {
-        switch sd0 SDA SD0 ron 12ohm roff 100Mohm
-        switch sc0 SCL SC0 ron 12ohm roff 100Mohm
-        switch sd1 SDA SD1 ron 12ohm roff 100Mohm
-        switch sc1 SCL SC1 ron 12ohm roff 100Mohm
-        switch sd2 SDA SD2 ron 12ohm roff 100Mohm
-        switch sc2 SCL SC2 ron 12ohm roff 100Mohm
-        switch sd3 SDA SD3 ron 12ohm roff 100Mohm
-        switch sc3 SCL SC3 ron 12ohm roff 100Mohm
-        switch sd4 SDA SD4 ron 12ohm roff 100Mohm
-        switch sc4 SCL SC4 ron 12ohm roff 100Mohm
-        switch sd5 SDA SD5 ron 12ohm roff 100Mohm
-        switch sc5 SCL SC5 ron 12ohm roff 100Mohm
-        switch sd6 SDA SD6 ron 12ohm roff 100Mohm
-        switch sc6 SCL SC6 ron 12ohm roff 100Mohm
-        switch sd7 SDA SD7 ron 12ohm roff 100Mohm
-        switch sc7 SCL SC7 ron 12ohm roff 100Mohm
+        switch gate0 VCC g0 ron 1kohm roff 1Gohm
+        resistor off0 g0 GND ohms 1Mohm
+        nmos sd0 SDA g0 SD0 vto 1.35V kp 0.054 body_is 1e-30A body_n 8
+        nmos sc0 SCL g0 SC0 vto 1.35V kp 0.054 body_is 1e-30A body_n 8
+        switch gate1 VCC g1 ron 1kohm roff 1Gohm
+        resistor off1 g1 GND ohms 1Mohm
+        nmos sd1 SDA g1 SD1 vto 1.35V kp 0.054 body_is 1e-30A body_n 8
+        nmos sc1 SCL g1 SC1 vto 1.35V kp 0.054 body_is 1e-30A body_n 8
+        switch gate2 VCC g2 ron 1kohm roff 1Gohm
+        resistor off2 g2 GND ohms 1Mohm
+        nmos sd2 SDA g2 SD2 vto 1.35V kp 0.054 body_is 1e-30A body_n 8
+        nmos sc2 SCL g2 SC2 vto 1.35V kp 0.054 body_is 1e-30A body_n 8
+        switch gate3 VCC g3 ron 1kohm roff 1Gohm
+        resistor off3 g3 GND ohms 1Mohm
+        nmos sd3 SDA g3 SD3 vto 1.35V kp 0.054 body_is 1e-30A body_n 8
+        nmos sc3 SCL g3 SC3 vto 1.35V kp 0.054 body_is 1e-30A body_n 8
+        switch gate4 VCC g4 ron 1kohm roff 1Gohm
+        resistor off4 g4 GND ohms 1Mohm
+        nmos sd4 SDA g4 SD4 vto 1.35V kp 0.054 body_is 1e-30A body_n 8
+        nmos sc4 SCL g4 SC4 vto 1.35V kp 0.054 body_is 1e-30A body_n 8
+        switch gate5 VCC g5 ron 1kohm roff 1Gohm
+        resistor off5 g5 GND ohms 1Mohm
+        nmos sd5 SDA g5 SD5 vto 1.35V kp 0.054 body_is 1e-30A body_n 8
+        nmos sc5 SCL g5 SC5 vto 1.35V kp 0.054 body_is 1e-30A body_n 8
+        switch gate6 VCC g6 ron 1kohm roff 1Gohm
+        resistor off6 g6 GND ohms 1Mohm
+        nmos sd6 SDA g6 SD6 vto 1.35V kp 0.054 body_is 1e-30A body_n 8
+        nmos sc6 SCL g6 SC6 vto 1.35V kp 0.054 body_is 1e-30A body_n 8
+        switch gate7 VCC g7 ron 1kohm roff 1Gohm
+        resistor off7 g7 GND ohms 1Mohm
+        nmos sd7 SDA g7 SD7 vto 1.35V kp 0.054 body_is 1e-30A body_n 8
+        nmos sc7 SCL g7 SC7 vto 1.35V kp 0.054 body_is 1e-30A body_n 8
     }
     // Above 3.6 V; below, 130 C and 125 C are allowed.
     rating { theta-ja 108.8C/W; junction ..90C; ambient -40C..85C; esd-hbm 2kV }

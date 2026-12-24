@@ -1,13 +1,14 @@
 /* TI DAC8552, after SLAS430A.
  *
  * An amplifier takes its current from the supply and never gets above it; the element of a regulator does
- * that, and here it follows the code. Left out: the 8 us until an output is there, and that it pulls down
- * as well: the model says so if somebody else holds the output up. */
+ * that, and here it follows the code. What it sinks runs through a diode of next to no voltage into a source
+ * at the same voltage. Left out: the 8 us until an output is there. */
 #include "nh_model.h"
 #include <string.h>
 
 #define LOOK (200 * NH_US)
-#define ASTRAY 0.05 /* V: at 20 mA the resistance of the output makes less than half of that */
+#define ASTRAY 0.05  /* V: at 20 mA the resistance of the output makes less than half of that */
+#define RAISED 0.023 /* V: what 20 mA into the output make of its diode and 1 ohm */
 
 typedef struct setting {
     uint16_t code;
@@ -24,9 +25,9 @@ typedef struct chip {
 } chip;
 
 static const struct {
-    int pin, volts, ground;
-} channels[2] = {{PIN_VOUTA, ELEM_AMPLIFIERA_VOLTS, ELEM_GROUNDA_OHMS},
-                 {PIN_VOUTB, ELEM_AMPLIFIERB_VOLTS, ELEM_GROUNDB_OHMS}};
+    int pin, volts, floor, sink, ground;
+} channels[2] = {{PIN_VOUTA, ELEM_AMPLIFIERA_VOLTS, ELEM_FLOORA_VOLTS, ELEM_FLOORA_OHMS, ELEM_GROUNDA_OHMS},
+                 {PIN_VOUTB, ELEM_AMPLIFIERB_VOLTS, ELEM_FLOORB_VOLTS, ELEM_FLOORB_OHMS, ELEM_GROUNDB_OHMS}};
 
 static double target(nh_part *p, const chip *c, int i) {
     double v = c->reference * c->shown[i].code / 65536 + nh_stimulus(p, STIM_OFFSET);
@@ -40,6 +41,8 @@ static void show(nh_part *p, chip *c) {
     for (int i = 0; i < 2; i++) {
         uint8_t off = c->shown[i].off;
         nh_tune(p, channels[i].volts, off ? 0 : target(p, c, i));
+        nh_tune(p, channels[i].floor, off ? 0 : target(p, c, i));
+        nh_tune(p, channels[i].sink, off ? 1e9 : 1);
         nh_tune(p, channels[i].ground, GROUND[off]);
         on += !off;
         c->high[i] = c->low[i] = 0;
@@ -55,6 +58,7 @@ static void power(nh_part *p, void *state, bool on) {
     if (!on) {
         for (int i = 0; i < 2; i++) {
             nh_tune(p, channels[i].volts, 0);
+            nh_tune(p, channels[i].sink, 1e9);
             nh_tune(p, channels[i].ground, 1e9);
         }
         nh_wake_at(p, NH_NEVER);
@@ -84,10 +88,10 @@ static void wake(nh_part *p, void *state) {
     }
     for (int i = 0; i < 2; i++) {
         double off = c->shown[i].off ? 0 : nh_volts(p, channels[i].pin) - target(p, c, i);
-        c->high[i] = count(c->high[i], off > ASTRAY);
+        c->high[i] = count(c->high[i], off > RAISED);
         c->low[i] = count(c->low[i], off < -ASTRAY);
         if (c->high[i] == 2)
-            nh_fault(p, "output %c is held above what it should give; that it pulls down is not computed", 'A' + i);
+            nh_fault(p, "output %c takes all it can and is still held above what the code says", 'A' + i);
         if (c->low[i] == 2)
             nh_fault(p, "output %c gives all it can: its voltage is lower than the code says", 'A' + i);
     }

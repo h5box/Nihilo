@@ -41,7 +41,8 @@ device DacTest {
     sw.b1 -- four.i2c
     four.SDA -- rbd: Res(4.7k) -- V3V3
     four.SCL -- rbc: Res(4.7k) -- V3V3
-    four.VOUTA -- A -- ra: Res(5.1k) -- GND
+    // This one has to sink.
+    four.VOUTA -- A -- ra: Res(5.1k) -- V3V3
     four.VOUTB -- B -- rb: Res(5.1k) -- GND
     four.VOUTC -- C -- rc: Res(5.1k) -- GND
     four.VOUTD -- D -- rd: Res(5.1k) -- GND

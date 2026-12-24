@@ -32,18 +32,13 @@ static void a_channel_opens_with_the_stop(void) {
     bench *b = powered();
     const uint8_t channel = 0x20;
     CHECK(chosen(b) == 0);
-    bench_wire(b, PIN_SDA, NH_LOW);
     CHECK(bench_i2c_write(b, PORT_I2C, &channel, 1, false) == 1);
-    CHECK(!closed(b, ELEM_SD5_CLOSED));
+    CHECK(!closed(b, ELEM_GATE5_CLOSED));
     CHECK(bench_i2c_write(b, PORT_I2C, &channel, 1, true) == 1);
-    CHECK(closed(b, ELEM_SD5_CLOSED) && !closed(b, ELEM_SD4_CLOSED) && !closed(b, ELEM_SC5_CLOSED));
+    CHECK(closed(b, ELEM_GATE5_CLOSED) && !closed(b, ELEM_GATE4_CLOSED));
+    /* 1.9 V come through at 3.3 V. */
+    CHECK_NEAR(bench_tuned(b, ELEM_SD5_VTO), 3.3 - 1.9 - 0.06, 1e-9);
     CHECK(chosen(b) == 0x20);
-    /* High on both sides: each at its own supply. */
-    bench_wire(b, PIN_SDA, NH_Z);
-    CHECK(!closed(b, ELEM_SD5_CLOSED));
-    /* A chip on the branch pulls its side down. */
-    bench_wire(b, PIN_SD5, NH_LOW);
-    CHECK(closed(b, ELEM_SD5_CLOSED));
     bench_free(b);
 }
 
@@ -51,10 +46,9 @@ static void reset(void) {
     bench *b = powered();
     const uint8_t all = 0xff;
     CHECK(bench_i2c_write(b, PORT_I2C, &all, 1, true) == 1);
-    bench_wire(b, PIN_SCL, NH_LOW);
-    CHECK(closed(b, ELEM_SC0_CLOSED) && closed(b, ELEM_SC7_CLOSED));
+    CHECK(closed(b, ELEM_GATE0_CLOSED) && closed(b, ELEM_GATE7_CLOSED));
     bench_wire(b, PIN_RESET, NH_LOW);
-    CHECK(!closed(b, ELEM_SC0_CLOSED) && !closed(b, ELEM_SC7_CLOSED));
+    CHECK(!closed(b, ELEM_GATE0_CLOSED) && !closed(b, ELEM_GATE7_CLOSED));
     CHECK(bench_i2c_write(b, PORT_I2C, &all, 1, true) == -1);
     bench_wire(b, PIN_RESET, NH_HIGH);
     CHECK(chosen(b) == 0);

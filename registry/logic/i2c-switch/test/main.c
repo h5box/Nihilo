@@ -31,6 +31,8 @@ int main(void) {
     show("none", 0);
     show(" 0", 0x01);
     show(" 7", 0x80);
+    /* Two pull the line at once, so of A and B the bits stay that both have. */
+    show(" both", 0x81);
     hal_uart_puts(BOARD_SERIAL, "\n");
     for (;;)
         hal_sleep_ms(100);

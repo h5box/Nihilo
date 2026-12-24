@@ -1,36 +1,44 @@
 /* TI TCA9548A, after SCPS207H.
  *
- * Between SDA and SD0, SCL and SC0 .. lies a transistor whose gate is at the supply: it carries a
- * low level and lets each side rise to its own pull-up. Here it is a switch, closed while its
- * channel is chosen and one of its ends is low; `model` has `sd0` to `sd7` and `sc0` to `sc7`. */
+ * The register and its address. Between SDA and SD0, SCL and SC0 .. lies a transistor each, in
+ * `model`; `gate0` to `gate7` put the gates of a channel at the supply. */
 #include "nh_model.h"
 
 enum { CHANNELS = 8 };
 
-static const struct wire {
-    int up, down, element;
-} wires[2 * CHANNELS] = {
-    {PIN_SDA, PIN_SD0, ELEM_SD0_CLOSED}, {PIN_SCL, PIN_SC0, ELEM_SC0_CLOSED}, {PIN_SDA, PIN_SD1, ELEM_SD1_CLOSED},
-    {PIN_SCL, PIN_SC1, ELEM_SC1_CLOSED}, {PIN_SDA, PIN_SD2, ELEM_SD2_CLOSED}, {PIN_SCL, PIN_SC2, ELEM_SC2_CLOSED},
-    {PIN_SDA, PIN_SD3, ELEM_SD3_CLOSED}, {PIN_SCL, PIN_SC3, ELEM_SC3_CLOSED}, {PIN_SDA, PIN_SD4, ELEM_SD4_CLOSED},
-    {PIN_SCL, PIN_SC4, ELEM_SC4_CLOSED}, {PIN_SDA, PIN_SD5, ELEM_SD5_CLOSED}, {PIN_SCL, PIN_SC5, ELEM_SC5_CLOSED},
-    {PIN_SDA, PIN_SD6, ELEM_SD6_CLOSED}, {PIN_SCL, PIN_SC6, ELEM_SC6_CLOSED}, {PIN_SDA, PIN_SD7, ELEM_SD7_CLOSED},
-    {PIN_SCL, PIN_SC7, ELEM_SC7_CLOSED},
-};
+#define VTO(w)                                                                                                         \
+    {                                                                                                                  \
+        ELEM_##w##0_VTO, ELEM_##w##1_VTO, ELEM_##w##2_VTO, ELEM_##w##3_VTO, ELEM_##w##4_VTO, ELEM_##w##5_VTO,          \
+            ELEM_##w##6_VTO, ELEM_##w##7_VTO                                                                           \
+    }
+
+static const int thresholds[2][CHANNELS] = {VTO(SD), VTO(SC)};
+static const int clocks[CHANNELS] = {PIN_SC0, PIN_SC1, PIN_SC2, PIN_SC3, PIN_SC4, PIN_SC5, PIN_SC6, PIN_SC7};
+static const int gates[CHANNELS] = {ELEM_GATE0_CLOSED, ELEM_GATE1_CLOSED, ELEM_GATE2_CLOSED, ELEM_GATE3_CLOSED,
+                                    ELEM_GATE4_CLOSED, ELEM_GATE5_CLOSED, ELEM_GATE6_CLOSED, ELEM_GATE7_CLOSED};
 
 typedef struct i2c_switch {
+    bool told;
     uint8_t chosen, coming; /* a bit for each channel; what is written counts from the STOP on */
-    uint16_t closed;
 } i2c_switch;
 
-static void connect(nh_part *p, i2c_switch *s) {
-    for (int i = 0; i < 2 * CHANNELS; i++) {
-        bool low = !nh_level(p, wires[i].up) || !nh_level(p, wires[i].down);
-        bool closed = s->chosen >> i / 2 & 1 && low;
-        if (closed != (s->closed >> i & 1))
-            nh_tune(p, wires[i].element, closed);
-        s->closed = (uint16_t)((s->closed & ~(1u << i)) | (unsigned)closed << i);
+/* From the typical voltage that comes through at 1.8, 2.5, 3.3 and 5 V, with 0.06 V for the 100 uA at which
+ * it is measured. */
+static double threshold(double supply) {
+    static const double at[4] = {1.8, 2.5, 3.3, 5}, passed[4] = {1.1, 1.5, 1.9, 3.6};
+    int i = supply < at[1] ? 0 : supply < at[2] ? 1 : 2;
+    return supply - 0.06 - (passed[i] + (supply - at[i]) * (passed[i + 1] - passed[i]) / (at[i + 1] - at[i]));
+}
+
+static void choose(nh_part *p, i2c_switch *s, uint8_t channels) {
+    for (int i = 0; i < CHANNELS; i++) {
+        if (!((channels ^ s->chosen) >> i & 1))
+            continue;
+        for (int k = 0; k < 2 && channels >> i & 1; k++)
+            nh_tune(p, thresholds[k][i], threshold(nh_volts(p, PIN_VCC)));
+        nh_tune(p, gates[i], channels >> i & 1);
     }
+    s->chosen = channels;
 }
 
 static void power(nh_part *p, void *state, bool on) {
@@ -44,13 +52,22 @@ static void power(nh_part *p, void *state, bool on) {
 
 static void edge(nh_part *p, void *state, int pin, bool high) {
     i2c_switch *s = state;
-    if (pin == PIN_RESET && !high)
-        s->chosen = s->coming = 0;
-    connect(p, s);
+    if (pin == PIN_RESET && !high) {
+        s->coming = 0;
+        choose(p, s, 0);
+    }
 }
 
 static bool i2c_start(nh_part *p, void *state, int port, bool read) {
-    (void)state, (void)port, (void)read;
+    i2c_switch *s = state;
+    (void)port, (void)read;
+    /* SCL is high at a START, and so has to be that of every branch. */
+    for (int i = 0; i < CHANNELS && !s->told; i++)
+        if (s->chosen >> i & 1 && !nh_level(p, clocks[i])) {
+            s->told = true;
+            nh_fault(p, "SC%d rests at %.1f V: this branch needs pull-ups of its own, for no more comes through", i,
+                     nh_volts(p, clocks[i]));
+        }
     return nh_level(p, PIN_RESET);
 }
 
@@ -68,8 +85,7 @@ static uint8_t i2c_read(nh_part *p, void *state, int port) {
 static void i2c_stop(nh_part *p, void *state, int port) {
     i2c_switch *s = state;
     (void)port;
-    s->chosen = s->coming;
-    connect(p, s);
+    choose(p, s, s->coming);
 }
 
 const nh_model tca9548a = {

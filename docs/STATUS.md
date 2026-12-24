@@ -291,8 +291,8 @@ the package.
 | ADS131M04 | the filter is computed over whole periods, without noise and offset; DRDY goes up between two results that wait only for a moment nobody can see. Left out: global chopping, the phases of the channels, the filter against direct voltage and the search for a current without a clock; the model says so when firmware switches one on |
 | ADS1220 | a result is the voltage at the end of the conversion, without the filter and without noise. Reading again after CS was high gives the same result. Through an `spi` port, a result that comes while CS is low is not what the next words bring; it says so. Left out: a negative analog supply, how long references and currents take to start |
 | MCP3421 | a result is the voltage at the end of the conversion, without the filter and without noise. Left out: the high speed mode of the bus |
-| DAC8552 | the output is there at once instead of after 8 us. Left out: errors other than an offset, and that it pulls down against others; whoever holds it up is told |
-| MCP4725, MCP4728 | the output is there at once instead of after 6 us and has no error. Left out: that it pulls down against others; whoever holds it up is told |
+| DAC8552 | the output is there at once instead of after 8 us. Left out: errors other than an offset |
+| MCP4725, MCP4728 | the output is there at once instead of after 6 us and has no error |
 | W25Q flash, M24C, AT24C and FM24 memories | the output resistance of the W25Q. Left out: two and four wires, what the protection bits protect, wear. The W25Q holds at most 128 KB that are not empty, and says so |
 | NE555 | its comparators see a pulse at TRIG only if it lasts 2 us. Left out: the current of each change at the output |
 | DS3231 | its oscillator runs at once, and its temperature follows at once. Left out: what the aging register changes, and the spread of the crystal |
