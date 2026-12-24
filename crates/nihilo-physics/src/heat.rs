@@ -406,8 +406,8 @@ impl<'a> Model<'a> {
                 self.d.footprint(at.part).pads.iter().filter(|p| p.kind == PadKind::Tht).filter_map(|p| p.drill).map(|(w, h)| w * h).sum();
             let (w, h, tall) = body.size_mm;
             let gap = body.offset_mm.2;
-            let raised = gap >= RAISED_MM && leads > 0.0;
-            let total = if raised {
+            let raised = gap >= RAISED_MM && !lands.is_empty();
+            let total = if raised && leads > 0.0 {
                 // Leads take up about half of their holes.
                 BRASS * 0.5 * leads * 1e-3 / gap
             } else {

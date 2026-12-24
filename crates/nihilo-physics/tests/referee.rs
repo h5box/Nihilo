@@ -260,12 +260,12 @@ fn plain(b: &Board, ambient: f64) -> Value {
         let body = d.body(at.part);
         let ((w, h, tall), (x, y, gap)) = (body.size_mm, body.offset_mm);
         let drills: f64 = d.footprint(at.part).pads.iter().filter_map(|p| p.drill).map(|(w, h)| w * h).sum();
-        let raised = gap >= 0.5 && drills > 0.0;
+        let raised = gap >= 0.5 && !d.footprint(at.part).pads.is_empty();
         let shadow = place::rect(at, &RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 });
         json!({
             "watts": b.watts[at.part], "side": at.face.index(), "size": [w, h, tall], "gap": gap, "raised": raised,
             "shadow": shadow.polygon(TOLERANCE_MM), "pads": pads(at, None),
-            "resistance": if raised { gap * 1e-3 / (110.0 * 0.5 * drills * 1e-6) } else { resistance(d, at.part) },
+            "resistance": if raised && drills > 0.0 { gap * 1e-3 / (110.0 * 0.5 * drills * 1e-6) } else { resistance(d, at.part) },
         })
     });
     let enclosure = d.enclosure.as_ref().map(|e| {

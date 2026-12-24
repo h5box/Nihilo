@@ -30,9 +30,10 @@ layer to layer through laminate and plated holes, and leaves through the surface
 
       junction = mean over the pads of the board's temperature + watts x R
 
-- **Raised parts**: a body at least 0.5 mm above the board on leads, a display module for
-  instance, is a node of its own. Leads of brass, 110 W/mK, join it with its pads: as long as
-  the gap, each half as large in section as width times height of its drill. Its top and sides
+- **Raised parts**: a body at least 0.5 mm above the board, a display module or one on a socket,
+  is a node of its own. Leads of brass, 110 W/mK, join it with its pads: as long as
+  the gap, each half as large in section as width times height of its drill; where there are none,
+  the `R` of below. Its top and sides
   give heat to the air. Below it the board does not see the air but a gap, and across it the
   body.
 - A part without a pad gives its heat to the air alone.
