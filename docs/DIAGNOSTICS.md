@@ -860,8 +860,8 @@ In this run they met. What happens then depends on what was overwritten.
 The voltage of an input went back between `vih` and `vil` and returned without the input
 switching. The simulated chip took it well; the datasheet does not promise that another
 piece does. Typical causes are slow edges, noise coupled into a long wire, a weak driver.
-Inputs that measure a voltage are left out, and so is the time in which the supply of the
-input comes up or goes down.
+Inputs that measure a voltage are left out, and those that compare it with their supply (a `vil` of 1 or
+more times that); so is the time in which the supply of the input comes up or goes down.
 
 ### S007 - An expectation that nothing judges yet
 
@@ -978,6 +978,14 @@ itself in the scenario that keeps it busiest. How much there is to do is counted
 point. Whether the device works is not known then, and it counts as one that does not.
 
 The session can go back to a snapshot.
+
+### S024 - A watchdog reset the controller
+
+The program did not feed the watchdog in time: it hung, or it slept for longer than the watchdog waits. The chip then
+starts again from the beginning, perhaps again and again, and a scenario that only looks at voltages may pass all the
+same. The message names the first moments and the last one. A scenario that tries the watchdog on purpose says so with an
+`expect` of a text that arrives after the last reset, such as what the program prints when it starts; then there is no
+warning. A supervisor beside the controller that pulls its reset pin is not counted.
 
 ## Layout, enclosure, physics
 

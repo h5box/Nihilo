@@ -554,7 +554,7 @@ scenario too-hot for 4s {
 
 | expected | what is measured |
 |---|---|
-| `volts NET 3V..4V` | the voltage against ground does not leave the range for a picosecond of the window; a microvolt beside a limit is rounding and still inside |
+| `volts NET 3V..4V` | the voltage against ground does not leave the range for a picosecond of the window; a nanovolt beside a limit is rounding and still inside |
 | `current PART ..10mA` | average over the window of what the part draws from its supply. Of a part with two ends it is what flows through it, both ways counted as positive: a capacitor that is charged and discharged does not average to nothing |
 | `frequency NET 1kHz..2kHz` | half the number of edges in the window, divided by its length |
 | `pulses NET 3..5` | rising edges in the window. An input on the net tells high from low. While its part has no supply there are none, so `pulses NET 0` holds as well when the receiver is dead: expect its supply too, `volts V3V3 3.2V..3.4V` |

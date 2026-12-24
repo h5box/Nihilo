@@ -257,6 +257,10 @@ void chip_write(nh_part *p, void *state, uint32_t addr, uint32_t value, int byte
         nh_note(p, "keeps %u", (unsigned)value);
         nh_flash_store(p, CHIP_FLASH - sizeof value, &value, sizeof value);
         nh_flash_waits(p, nh_now(p) + 100 * NH_US);
+        nh_note(p, "waits from %llu", (unsigned long long)nh_now(p));
+        break;
+    case IO_LEAP:
+        nh_core_resume(p, value * NH_US);
         break;
     case IO_PRINT:
         nh_console(p, (uint8_t)value);
@@ -317,6 +321,7 @@ static void wake(nh_part *p, void *state) {
     }
     if (s->alarm == now) {
         s->alarm = s->repeat ? now + cycles(s, s->repeat) : NH_NEVER;
+        nh_note(p, "alarm at %llu", (unsigned long long)now);
         cause(p, s, TIMER);
     }
     if (s->send_at == now) {

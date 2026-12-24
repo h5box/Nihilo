@@ -888,7 +888,7 @@ typedef struct nh_pin_def {
     bool guard_low, guard_supply, guard_fixed;
     bool harness, digital, open_drain;
     bool supplied;           /* `high` is a supply pin: tell how far above it goes */
-    bool lenient;            /* of an I2C port or a converter: doubts do not count */
+    bool lenient;            /* of an I2C port, a converter or a comparator: doubts do not count */
     int tie_high, tie_low;   /* or -1 */
     int heat, stage, enters; /* meters: heat of the part, output stage, current into its supply pin; or -1 */
     int draw_high, draw_low; /* meters of what it takes from there, or -1 */
