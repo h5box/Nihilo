@@ -510,9 +510,19 @@ where the child lies in the parent while the joint is at 0. A joint is `hinge`, 
 axis is `x`, `y`, `z` or three numbers, in the frame of the child. Every joint that moves has a
 `range`, or is a hinge that is `endless`. A slide has `force 200N` in place of `torque`, friction in N,
 damping in Ns/m, stiffness in N/m, and `lead 8mm` in place of `ratio`: how far one turn of the shaft
-moves it. A joint with a `drive` says what it does when that gets no orders, has no supply or
+moves it. How heavy the rotor is to turn says the
+package of the motor. A joint with a `drive` says what it does when that gets no orders, has no supply or
 finds a fault: `safe coast` turns freely, `safe damp` is slowed by the shorted motor, `safe hold` keeps
 its place and needs supply, `safe brake` has a brake.
+
+`check` holds the `torque` or `force` of each drive against the weight that hangs on its joint, in the
+pose in which that is hardest. `nihilo motion` tells these numbers and writes the machine to
+`build/motion` as MJCF and URDF, for MuJoCo and other programs that train and plan.
+
+`nihilo fab` makes the package of every device, unless the one it has still belongs to its source, and
+puts all of them into `build/fab` with what makes a machine of them: the firmware of each unit with
+its macros, `units.csv`, `cables.csv` with every wire to cut, `purchase.csv` for the `quantity` of
+machines, and `order.md`. `nihilo deploy` makes sure that nothing has changed since.
 
 `turn z 90deg` may stand several times: one turn after the other, about axes of what the thing
 stands on.

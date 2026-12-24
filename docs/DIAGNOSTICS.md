@@ -569,7 +569,11 @@ The boards at the ends of a cable state voltages for this net that are more than
 
 No unit delivers power to nets that cables join, usually because `without` took the bench supply
 away: the machine needs a unit with the battery, or one that keeps its supply. If several units feed
-the same net, most often the bench supply of a device is still there.
+the same net, most often the bench supply of a device is still there; currents and losses are then
+worked out as if the first of them were alone.
+
+A board may pass on what it gets by cable, through a switch, a fuse, a shunt or a regulator. If such
+boards feed each other in a ring, there is no source at all.
 
 ### J005 - Nobody says what a unit draws
 
@@ -590,6 +594,14 @@ A part of the `harness` of a device is on a net where a cable comes to. It stood
 the other end: `without term` in the unit takes it away. A bench supply may stay where the machine
 is fed from outside; J004 tells when there are two.
 
+### J008 - A source, fuse or switch for too much current
+
+All units that hang on a board may draw the `supply-current` of their devices at once, for instance when
+several joints are blocked. That current flows through every part between the source, or the plug that it
+comes in by, and the plugs that it goes out by, and one of them bears less by the `rating { amps .. }` or
+the `max` of the pin in its package. Parts side by side share evenly. A regulator that changes the
+voltage takes the same power and a quarter more. What the board itself draws is not in it.
+
 ### J010 - A unit without mass
 
 It moves with its link, and nobody says what it weighs. Without `mass` it counts as nothing.
@@ -605,6 +617,13 @@ It would wind up and tear.
 ### J013 - The machine is too heavy
 
 All links and the units mounted on them together, against `limits { mass .. }`.
+
+### J014 - A drive that cannot hold the arm
+
+What hangs on the joint pulls harder than the `torque` or `force` of the joint in at least one pose
+within all ranges; the hint names one. Counted are the links and the units with their mass, without
+the help of friction and without anything that the machine carries: a load comes on top. Poses in
+which links would touch count too.
 
 ### J020 - A stop that is not proved to cut
 
