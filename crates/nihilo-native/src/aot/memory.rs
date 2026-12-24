@@ -1,0 +1,105 @@
+//! Where addresses lead: flash and RAM of the chip, and the windows through which the same bytes are seen
+//! at other addresses.
+
+use super::refused;
+use nihilo_ir::{Diag, McuInfo, MemoryCache};
+
+/// So many bytes from the start of one of the two.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Place {
+    Flash(u32),
+    Ram(u32),
+}
+
+struct Window {
+    base: u32,
+    bytes: u32,
+    of: Place,
+}
+
+pub struct Memory {
+    flash: (u32, u32),
+    ram: (u32, u32),
+    windows: Vec<Window>,
+    cache: Option<MemoryCache>,
+}
+
+impl Memory {
+    /// What is wrong with the memories of a chip otherwise.
+    pub fn of(mcu: &McuInfo) -> Result<Memory, Diag> {
+        let mut memory =
+            Memory { flash: (mcu.flash_base, mcu.flash_bytes), ram: (mcu.ram_base, mcu.ram_bytes), windows: Vec::new(), cache: mcu.cache };
+        let windows = mcu.windows.iter().map(|w| ("a window", w.base, w.bytes));
+        let all: Vec<_> =
+            [("flash", mcu.flash_base, mcu.flash_bytes), ("RAM", mcu.ram_base, mcu.ram_bytes)].into_iter().chain(windows).collect();
+        for (i, &(name, base, bytes)) in all.iter().enumerate() {
+            if !base.is_multiple_of(4) || !bytes.is_multiple_of(4) || bytes == 0 {
+                return Err(refused(format!("{name} has {bytes} bytes at {base:#x}, which are not whole words")));
+            }
+            if base.checked_add(bytes - 1).is_none() {
+                return Err(refused(format!("{name} has {bytes} bytes at {base:#x}, which is beyond 32 bits")));
+            }
+            let overlaps = |other: &&(&str, u32, u32)| base <= other.1 + (other.2 - 1) && other.1 <= base + (bytes - 1);
+            if let Some(other) = all[..i].iter().find(overlaps) {
+                let at = if name == "RAM" { String::new() } else { format!(" at {base:#x}") };
+                return Err(refused(format!("{} and {name} overlap{at}", other.0)));
+            }
+        }
+        if let Some(MemoryCache { bytes, line, ways }) = mcu.cache {
+            let whole = line.is_power_of_two() && (4..=256).contains(&line) && ways > 0;
+            let lines = if whole && bytes % line == 0 { bytes / line } else { 0 };
+            if !(1..=4096).contains(&lines) || !lines.is_multiple_of(ways) {
+                return Err(refused(format!("no cache has {bytes} bytes in lines of {line} and {ways} places for each")));
+            }
+        }
+        for w in &mcu.windows {
+            let Some(of) = memory.place(w.of, w.bytes) else {
+                let what = format!("the window at {:#x} shows {} bytes from {:#x} on, which are neither all flash", w.base, w.bytes, w.of);
+                return Err(refused(what + " nor all RAM"));
+            };
+            memory.windows.push(Window { base: w.base, bytes: w.bytes, of });
+        }
+        Ok(memory)
+    }
+
+    /// Where so many bytes from an address on lie. None if they do not all lie in one memory.
+    pub fn place(&self, address: u32, bytes: u32) -> Option<Place> {
+        let within = |(base, size): (u32, u32)| {
+            let from = address.wrapping_sub(base);
+            (from < size && bytes <= size - from).then_some(from)
+        };
+        let window = |w: &Window| {
+            within((w.base, w.bytes)).map(|from| match w.of {
+                Place::Flash(at) => Place::Flash(at + from),
+                Place::Ram(at) => Place::Ram(at + from),
+            })
+        };
+        let whole = || within(self.ram).map(Place::Ram).or_else(|| within(self.flash).map(Place::Flash));
+        whole().or_else(|| self.windows.iter().find_map(window))
+    }
+    pub fn ram(&self, address: u32, bytes: u32) -> Option<u32> {
+        if let Some(Place::Ram(at)) = self.place(address, bytes) { Some(at) } else { None }
+    }
+    pub fn flash(&self, address: u32, bytes: u32) -> Option<u32> {
+        if let Some(Place::Flash(at)) = self.place(address, bytes) { Some(at) } else { None }
+    }
+
+    /// The lines of the cache, if there is one, through which so many bytes of the flash come.
+    pub fn lines(&self, address: u32, bytes: u32) -> std::ops::Range<u32> {
+        match (self.cache, self.flash(address, bytes)) {
+            (Some(cache), Some(at)) => at / cache.line..(at + bytes - 1) / cache.line + 1,
+            _ => 0..0,
+        }
+    }
+
+    /// The windows as `nh_window` of `rt/interp.h`.
+    pub fn windows(&self) -> impl Iterator<Item = String> {
+        self.windows.iter().map(|w| {
+            let (from, ram) = match w.of {
+                Place::Flash(at) => (at, "false"),
+                Place::Ram(at) => (at, "true"),
+            };
+            format!("{{{:#x}u, {}u, {from}u, {ram}}}", w.base, w.bytes)
+        })
+    }
+}

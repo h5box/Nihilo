@@ -7,7 +7,14 @@
 #include "chip_registers.h"
 #include "nh_cpu.h"
 
-/* FLASH_BASE, FLASH_SIZE, RAM_BASE and RAM_SIZE come with the compiler flags. */
+/* 1 if the core is one by Arm, of which this chip has only the instructions: neither its interrupts nor
+ * its registers. */
+#ifndef ARM
+#define ARM 0
+#endif
+
+/* FLASH_BASE, FLASH_SIZE, RAM_BASE and RAM_SIZE come with the compiler flags, and CACHE_LINES if there is
+ * a cache. */
 
 typedef struct chip {
     nh_cpu cpu;
@@ -23,12 +30,15 @@ typedef struct chip {
     nh_time flag; /* when it becomes 1 */
     uint16_t level;
     bool shut;
+#ifdef CACHE_LINES
+    NH_CACHE(CACHE_LINES) cache;
+#endif
     _Alignas(8) uint8_t ram[RAM_SIZE];
 } chip;
 
-/* From runner.c: wait states after a reset, and one line for whatever leaves the
+/* From runner.c: wait states after a reset, cycles for a line of the cache, and one line for whatever leaves the
  * core. */
-extern uint32_t chip_wait;
+extern uint32_t chip_wait, chip_fill;
 void trace(nh_part *p, const char *what, uint32_t a, uint32_t b, uint32_t c);
 void trace_registers(nh_part *p, const nh_cpu *c);
 void say(nh_part *p, const uint8_t *bytes, uint32_t n);

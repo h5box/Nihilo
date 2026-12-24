@@ -1,5 +1,6 @@
 //! `nihilo sim`
 
+use crate::live::live;
 use crate::stages::{Played, built, by_name, played, sound, write_all};
 use crate::{Context, Done, picture};
 use nihilo_ir::*;
@@ -37,6 +38,12 @@ pub struct Sim {
     #[arg(long)]
     #[serde(default)]
     exact: bool,
+    /// Keep pace with the clock on the wall until it is interrupted, or for so many seconds, and
+    /// open a pseudo terminal for each serial cable to a computer. With a scenario its steps
+    /// happen, without one nothing does
+    #[arg(long, value_name = "SECONDS", num_args = 0..=1, require_equals = true, conflicts_with_all = ["wave", "frames"])]
+    #[serde(skip)]
+    live: Option<Option<f64>>,
 }
 
 impl Sim {
@@ -47,7 +54,7 @@ impl Sim {
         };
         let d = &s.design;
         let there: Vec<&str> = d.scenarios.iter().map(|s| s.name.as_str()).collect();
-        if there.is_empty() {
+        if there.is_empty() && self.live.is_none() {
             let help = "write a `scenario`: what happens, and what has to be true; `nihilo explain language` shows how";
             return Err(Diag::error("E040", "the device has no scenario, so there is nothing to simulate").help(help).into());
         }
@@ -63,6 +70,24 @@ impl Sim {
             // Errors in the firmware are findings like any other.
             Err(diags) => return Ok(s.outcome(diags)),
         };
+        if let Some(seconds) = self.live {
+            let sc = match &chosen[..] {
+                _ if self.scenarios.is_empty() => None,
+                [one] => Some(&d.scenarios[*one]),
+                _ => return Err(Diag::error("T002", "only one scenario at a time can run live").into()),
+            };
+            let folder = s.project.build_dir().join("live");
+            let fidelity = if self.exact { Fidelity::Exact } else { Fidelity::Fast };
+            let lived = match live(&image, d, sc, fidelity, seconds, &folder, &mut ctx.watch()) {
+                Ok(lived) => lived,
+                Err(e) => return Ok(s.outcome(e.into())),
+            };
+            let text = format!("{} s simulated, {:.2} times the pace of the clock\n", short(lived.seconds), lived.pace());
+            let port = |(part, at): &(String, std::path::PathBuf)| (part.clone(), json!(at));
+            let ports: serde_json::Map<String, Value> = lived.ports.iter().map(port).collect();
+            let result = json!({ "seconds": lived.seconds, "pace": lived.pace(), "ports": ports });
+            return Ok(crate::Outcome { text, result, ..s.outcome(found) });
+        }
         let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &d.scenarios[i]).collect();
         let options = RunOptions { waves, frames_every: self.frames.then_some(LOOK_EVERY) };
         let fidelity = if self.exact { Fidelity::Exact } else { Fidelity::Fast };
@@ -117,10 +142,11 @@ impl Sim {
     fn node(&self, d: &Design, r: &SimReport, node: usize, n: &NodeReport, out: &mut String) {
         let amps = |a: f64| format_si(rounded(a), Unit::Ampere);
         let _ = writeln!(out, "  supply    {} on average, {} at most", amps(n.supply.avg_amps), amps(n.supply.peak_amps));
-        if let Some(f) = &n.firmware {
+        for f in &n.firmware {
+            let whose = if n.firmware.len() > 1 { format!("{}: ", d.parts[f.chip].path) } else { String::new() };
             let _ = writeln!(
                 out,
-                "  firmware  {} of {} bytes flash, {} of {} bytes RAM ({} of them stack), core busy {:.1} % of the time",
+                "  firmware  {whose}{} of {} bytes flash, {} of {} bytes RAM ({} of them stack), core busy {:.1} % of the time",
                 f.flash_bytes,
                 f.flash_total,
                 f.ram_bytes,
@@ -358,7 +384,7 @@ mod tests {
         let runs = [run];
         let mute = SimReport { scenario: "mute".into(), passed: true, checks: Vec::new(), nodes: Vec::new(), ..runs[0].clone() };
 
-        let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), frames: true, exact: false };
+        let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), frames: true, exact: false, live: None };
         // Nobody should take it for a proof.
         assert!(sim.text(&d, &[mute], false).starts_with("mute         expects nothing   2.5 s simulated"));
         let text = sim.text(&d, &runs, true);

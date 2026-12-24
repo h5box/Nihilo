@@ -110,13 +110,6 @@ typedef struct nh_cortex {
     nh_cpu cpu; /* x[0] to x[12], x[13] = SP in use, x[14] = LR; pc without bit 0.
                    x[0] is an ordinary register here */
 
-    /* Up to date where cpu.x[] is. Translated code holds them in variables meanwhile. */
-    uint32_t apsr;     /* N Z C V Q in bits 31 to 27, GE in 19 to 16, all others 0 */
-    uint32_t s[32];    /* S0 to S31 as bits */
-    uint32_t fpscr;    /* with its flags in 31 to 28 */
-    uint32_t fp_ready; /* An instruction for floating point may run. Otherwise the translated
-                          code raises NH_CORTEX_FLOAT in front of it and looks again. */
-
     uint32_t banked_sp; /* the stack pointer not in use */
     uint32_t ipsr;      /* exception being handled, 0 in thread mode */
     uint32_t primask, faultmask, basepri, control;
@@ -212,19 +205,15 @@ enum {
     NH_CORTEX_FAULTMASK = 19,
 };
 
-/* What _event knows beside the events of nh_cpu.h. pc points behind the instruction for those
- * marked with +, at it for the others. Of nh_cpu.h, ILLEGAL, EBREAK (BKPT), WFI and BAD_FETCH
- * are used; an exception returns by BAD_FETCH at an address from 0xf0000000 on. */
+/* The argument of NH_CPU_CORE has one of these in its lowest byte, as in src/thumb/lower.rs. The
+ * other events of nh_cpu.h mean what they say: ECALL is SVC, EBREAK is BKPT, a jump to an address
+ * without bit 0 is a BAD_FETCH at an odd one, and an exception returns by a BAD_FETCH at an
+ * address from 0xf0000000 on. */
 enum {
-    NH_CORTEX_SVC = 64,  /* + arg: its number */
-    NH_CORTEX_WFE,       /* + */
-    NH_CORTEX_SEV,       /* + */
-    NH_CORTEX_MRS,       /* + arg: SYSm | register << 8, for all but the four above */
-    NH_CORTEX_MSR,       /* + arg: SYSm | register << 8 | mask (bits 11 and 10 of the word) << 16 */
-    NH_CORTEX_FLOAT,     /* floating point while fp_ready is 0; runs the instruction afterwards */
-    NH_CORTEX_UNALIGNED, /* arg: the address */
-    NH_CORTEX_DIVIDE,    /* by zero with CCR.DIV_0_TRP set */
-    NH_CORTEX_ARM_STATE, /* jump to an address with bit 0 clear, which is in arg; pc as after it */
+    NH_CORTEX_SEV = 1,
+    NH_CORTEX_MRS,        /* | SYSm << 8 | register << 16, for all but the four above and APSR */
+    NH_CORTEX_MSR,        /* likewise */
+    NH_CORTEX_FLOAT_MODE, /* VMSR asks for another rounding, or for subnormals or NaNs to be dropped */
 };
 
 #endif

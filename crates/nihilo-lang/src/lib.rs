@@ -13,6 +13,7 @@ mod elab;
 mod gear;
 mod infer;
 mod inspect;
+mod machine;
 mod netlist;
 pub mod parser;
 mod partdef;
@@ -24,7 +25,11 @@ mod scenario;
 mod solid;
 
 pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, brief, describe};
-pub use project::{DeviceSection, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, Manifest, Project, replace_file};
+pub use machine::{CompiledMachine, Used, compile_machine};
+pub use project::{
+    DeviceSection, FirmwareSection, Found, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, MachineProject, MachineSection, Manifest,
+    Project, replace_file,
+};
 pub use read::{closest, distance};
 pub use registry::{Package, Registry, TESTS, read_file};
 
@@ -32,11 +37,13 @@ use nihilo_ir::{Design, Diag, Diags};
 use std::collections::BTreeMap;
 
 pub struct Compiled {
-    /// Present when elaboration found no error.
+    /// Present when nothing is wrong but the assignment of firmware (C050).
     pub design: Option<Design>,
     /// The parts that carry load, as the source describes them. `nihilo-solid` makes them.
     pub solids: Vec<nihilo_ir::solid::SolidSpec>,
     pub gears: Vec<nihilo_ir::gear::Cycloid>,
+    /// What the device is called in its source.
+    pub device: Option<String>,
     pub diags: Diags,
     /// Text of every source file read, by the name used in spans.
     pub sources: BTreeMap<String, String>,
@@ -97,6 +104,9 @@ pub fn compile(project: &Project) -> Compiled {
     if e.diags.has_errors() {
         design = None;
     }
+    if let Some(d) = &mut design {
+        d.firmware = netlist::firmware(&project.manifest, d, &mut e.diags);
+    }
     let mut lock = Lock { packages: e.locked.clone(), pins: BTreeMap::new() };
     if let Some(d) = &design {
         for f in &d.functions {
@@ -104,5 +114,6 @@ pub fn compile(project: &Project) -> Compiled {
             lock.pins.insert(format!("{}.{}", d.parts[f.part].path, f.label), names);
         }
     }
-    Compiled { design, solids, gears, diags: e.diags, sources: e.sources, lock }
+    let device = e.device_name.map(|w| w.text);
+    Compiled { design, solids, gears, device, diags: e.diags, sources: e.sources, lock }
 }

@@ -1,0 +1,325 @@
+//! Machines from their source, with two devices of made-up parts.
+
+use nihilo_ir::machine::*;
+use nihilo_ir::{Action, Diag, Expectation};
+use nihilo_lang::{CompiledMachine, Found, compile_machine};
+use std::path::{Path, PathBuf};
+
+const HUB: &str = "use a/parts\ndevice Hub {\nnet V 12V\nnet GND ground\nharness { b: Bench\nb.P -- V\nb.N -- GND }\nout: Plug\nout.V -- V\nout.G -- GND\n\
+                   out.D -- r: Res(1k) -- GND\nkey: Key\nkey.A -- V\nkey.B -- s: Res(1k) -- GND\n}\n";
+const DRIVE: &str = "use a/parts\ndevice Drive {\nnet V 12V\nnet GND ground\nharness { b: Bench\nb.P -- V\nb.N -- GND }\nin: Plug\nin.V -- V\n\
+                     in.G -- GND\nin.D -- r: Res(1k) -- GND\nmotor: Motor\nmotor.A -- V\nmotor.B -- GND\n}\n";
+const PARTS: &str = "package \"1.0.0\"\n\
+    part Bench { class harness; pin 1 P power-out; pin 2 N ground; stimulus volts 12V 0V..30V \"supply\"; model { supply s P N volts volts } }\n\
+    part Plug { class connector; pin 1 V passive max 3A; pin 2 D passive max 3A; pin 3 G passive max 3A\nfootprint \"P\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n\
+    part Key { class switch; pin 1 A passive; pin 2 B passive; stimulus pressed 0 0..1 \"a finger\"; model { switch s A B }\nfootprint \"K\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
+    part Motor { class other; pin 1 A passive; pin 2 B passive; pin 3 SHAFT passive\nfootprint \"M\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n";
+
+const HEAD: &str = "use hub drives/one\n";
+const ARM: &str = "link base { box 100mm x 100mm x 50mm; material steel }\nlink arm { box 20mm x 20mm x 200mm; material aluminium }\n\
+    joint turn from base to arm { hinge y; at 0mm 0mm 50mm; range -90deg..90deg; drive m/motor.SHAFT ratio 15 efficiency 90% stiffness 500Nm/rad backlash 0.2deg; safe brake; speed 60rpm; torque 20Nm; friction 0.1Nm; damping 0.01Nms/rad }\n\
+    hub: Hub\nm: Drive { on base at 0mm 0mm 10mm turn z 90deg; mass 200g; without b }\n\
+    cable bus from hub/out to m/in { length 1000mm; section 0.5mm2; over turn }\n\
+    stop off { press hub/key; cuts m/V ..1V; within 50ms }\n";
+
+struct Dir(PathBuf);
+
+impl Drop for Dir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn project(name: &str) -> Dir {
+    let dir = Dir(std::env::temp_dir().join(format!("nihilo-machine-{name}-{}", std::process::id())));
+    let write = |path: &str, text: &str| {
+        let path = dir.0.join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    };
+    write("nihilo.toml", "[machine]\nname = \"arm\"\n");
+    write("hw/main.nhl", "");
+    for (place, text) in [("hub", HUB), ("drives/one", DRIVE)] {
+        write(&format!("{place}/nihilo.toml"), &format!("[device]\nname = \"{}\"\n", place.replace('/', "-")));
+        write(&format!("{place}/hw/main.nhl"), text);
+        write(&format!("{place}/packages/a/parts/package.nhl"), PARTS);
+    }
+    dir
+}
+
+fn compiled(dir: &Path, source: &str) -> CompiledMachine {
+    let Ok(Found::Machine(mut p)) = Found::load(dir) else { panic!("this is a machine") };
+    p.overlay.insert("hw/main.nhl".into(), source.into());
+    compile_machine(&p)
+}
+
+fn whole(body: &str, after: &str) -> String {
+    format!("{HEAD}machine Arm {{\n{body}}}\n{after}")
+}
+
+fn machine(dir: &Path, source: &str) -> Machine {
+    let c = compiled(dir, source);
+    let of_devices: Vec<Diag> = c.devices.iter().flat_map(|u| u.compiled.diags.0.iter().filter(|d| d.is_error()).cloned()).collect();
+    c.machine.unwrap_or_else(|| panic!("{:#?}\n{of_devices:#?}", c.diags.0))
+}
+
+/// Code, message and advice of all errors: one, if the source has one mistake.
+fn error(dir: &Path, source: &str) -> String {
+    let c = compiled(dir, source);
+    let all: Vec<&Diag> = c.diags.0.iter().filter(|d| d.is_error()).collect();
+    assert!(all.is_empty() == c.machine.is_some() && all.iter().all(|d| d.span.is_some()), "{all:?}");
+    let said: Vec<String> = all.iter().map(|d| format!("{} {}; {}", d.code, d.message, d.help.as_deref().unwrap_or(""))).collect();
+    said.join("\n")
+}
+
+/// All that is not said in one line as it should be.
+fn compare(all: &[(String, String, &str)]) {
+    let wrong = all.iter().filter(|(_, said, says)| said.lines().count() != 1 || !said.contains(says));
+    let wrong: String = wrong.map(|(what, said, says)| format!("\n{what}\n  said: {said}\n  says: {says}\n")).collect();
+    assert!(wrong.is_empty(), "{wrong}");
+}
+
+#[test]
+fn a_whole_machine() {
+    let dir = project("whole");
+    let after = "scenario swing for 2s {\nambient 30C\npose turn 45deg\npress hub/key for 10ms\nat 1s { block turn for 100ms; load turn -2Nm }\n\
+        at 500ms push arm 0N 0N -20N at 0mm 0mm 200mm for 300ms\nat 1.5s cut bus.D for 20ms\nat 1.6s cut bus\nat 1.7s stop off\n\
+        at 1.8s release turn\nexpect angle turn -10deg..10deg by 1s\nexpect speed turn ..60rpm\nexpect torque turn -5Nm..5Nm from 1s to 1.5s\n\
+        expect temperature m/motor ..90C\nexpect volts m/V 11V..13V to 1s\nexpect rest turn by 1.9s\nexpect rest by 1.95s\n}\n";
+    // Statements may come in any order.
+    let reversed: Vec<&str> = ARM.lines().rev().collect();
+    let m = machine(&dir.0, &whole(ARM, after));
+    let r = machine(&dir.0, &whole(&(reversed.join("\n") + "\n"), ""));
+    assert_eq!((r.joints[0].parent, r.links.len(), r.cables[0].wires.len()), (1, 2, 3));
+    assert_eq!(m.base(), Some(0));
+
+    let j = &m.joints[0];
+    let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-9 * b.abs().max(1e-3), "{a} is not {b}");
+    near(j.range.max, std::f64::consts::FRAC_PI_2);
+    near(j.max_speed.unwrap(), std::f64::consts::TAU);
+    let d = j.drive.as_ref().unwrap();
+    near(d.backlash, 0.2f64.to_radians());
+    assert_eq!((d.ratio, d.efficiency, d.stiffness, j.safe, j.axis), (15.0, 0.9, Some(500.0), Safe::Brake, [0.0, 1.0, 0.0]));
+    assert_eq!((m.units[1].name.as_str(), m.design(1).def(d.part).pins[d.pin].name.as_str()), ("m", "SHAFT"));
+
+    // 20 x 20 x 200 mm of aluminium, 2.7 g/cm3; about its middle m (a2 + b2) / 12.
+    let arm = &m.links[1];
+    near(arm.mass_kg, 0.216);
+    near(arm.inertia[0], 0.216 * (0.02f64.powi(2) + 0.2f64.powi(2)) / 12.0);
+    near(arm.centre_mm[2], 100.0);
+    // 5 kg of steel are 3.925 here, and the drive on it.
+    near(m.mass(0).kg, 3.925 + 0.2);
+    let (_, at) = m.units[1].mount.as_ref().unwrap();
+    assert_eq!(at.direction([1.0, 0.0, 0.0]), [0.0, 1.0, 0.0]);
+    assert_eq!(m.units[1].replaced.len(), 1);
+
+    let c = &m.cables[0];
+    assert_eq!((c.wires.len(), &c.over[..], c.length_mm), (3, &[0][..], 1000.0));
+    assert_eq!(m.stops[0].within, 0.05);
+
+    let s = &m.scenarios[0];
+    near(s.pose[&0], std::f64::consts::FRAC_PI_4);
+    let steps: Vec<(f64, &MachineAction)> = s.steps.iter().map(|x| (x.at, &x.action)).collect();
+    assert!(matches!(steps[0], (0.0, MachineAction::Unit { unit: 0, action: Action::Pulse { .. } })), "{steps:?}");
+    assert_eq!(steps[1], (0.5, &MachineAction::Push { link: 1, newtons: [0.0, 0.0, -20.0], at_mm: [0.0, 0.0, 200.0], hold: Some(0.3) }));
+    assert_eq!(steps[2], (1.0, &MachineAction::Block { joint: 0, hold: Some(0.1) }));
+    assert_eq!(steps[3], (1.0, &MachineAction::Load { joint: 0, torque: -2.0, hold: None }));
+    assert_eq!(steps[4], (1.5, &MachineAction::Cut { cable: 0, wire: Some(1), hold: Some(0.02) }));
+    assert_eq!(steps[5], (1.6, &MachineAction::Cut { cable: 0, wire: None, hold: None }));
+    assert_eq!(steps[6].1, &MachineAction::Stop { stop: 0 });
+    assert_eq!(s.expects.len(), 7);
+    assert!(matches!(&s.expects[0].check, MachineExpectation::MotionBy { what: Motion::Angle, by: 1.0, .. }));
+    assert!(matches!(&s.expects[4].check, MachineExpectation::Unit { unit: 1, check: Expectation::Volts { .. } }));
+    assert_eq!(s.expects[6].check, MachineExpectation::Rest { joint: None, by: 1.95 });
+    assert_eq!(s.expects[3].text, "expect temperature m/motor ..90C");
+
+    let text = serde_json::to_string(&m).unwrap();
+    assert_eq!(serde_json::from_str::<Machine>(&text).unwrap(), m);
+}
+
+/// The same thing said in another way is the same machine.
+#[test]
+fn a_mass_beside_the_shape() {
+    let dir = project("mass");
+    let link = |text: &str| machine(&dir.0, &whole(&format!("link one {{ {text} }}\n"), "")).links.remove(0);
+    let (a, b) = (link("cylinder 40mm x 100mm; material steel"), link("cylinder 40mm x 100mm; mass 986.460g"));
+    assert!((a.mass_kg - b.mass_kg).abs() < 1e-6 && a.inertia.iter().zip(b.inertia).all(|(x, y)| (x - y).abs() < 1e-9), "{a:?} {b:?}");
+    let c = link("mass 2kg; centre 1mm 2mm 3mm; inertia 1e-3kgm2 2e-3kgm2 20000gcm2 0gcm2 1e-4kgm2 0kgm2");
+    assert_eq!((c.mass_kg, c.centre_mm, c.inertia), (2.0, [1.0, 2.0, 3.0], [1e-3, 2e-3, 2e-3, 0.0, 1e-4, 0.0]));
+}
+
+#[test]
+fn what_people_get_wrong() {
+    let dir = project("wrong");
+    let change = |old: &str, new: &str| {
+        assert!(ARM.contains(old), "{old}");
+        error(&dir.0, &whole(&ARM.replacen(old, new, 1), ""))
+    };
+    let table = [
+        ("hub: Hub", "hub: Hob", "E030 unknown device `Hob`; did you mean `Hub`?"),
+        ("m: Drive", "m: Drive(NODE: 3)", "E031 `Drive` has no firmware that macros could be for"),
+        ("m: Drive", "hub: Drive", "E041 `hub` is defined twice"),
+        ("from base to arm", "from bose to arm", "E040 there is no link `bose`; did you mean `base`?"),
+        ("from base to arm", "to arm", "E022 `joint turn` does not say what it joins; write `joint elbow from upper to forearm"),
+        ("hinge y; ", "", "E022 `joint turn` does not say how it moves; `hinge z`"),
+        ("hinge y; ", "hinge y; slide z; ", "E041 `joint turn` moves in two ways"),
+        ("hinge y; ", "hinge 0 0 0; ", "`0 0 0` points nowhere"),
+        ("range -90deg..90deg; ", "", "E022 `joint turn` does not say how far it goes; `range -90deg..90deg`, or `endless`"),
+        ("range -90deg..90deg", "range -90deg..", "a joint that turns on and on is `endless`"),
+        ("range -90deg..90deg", "range 0mm..90mm", "E021 expected a range of angle, found a range"),
+        ("; safe brake", "", "E022 `joint turn` does not say what it does when its drive gets no orders"),
+        ("safe brake", "safe break", "found `break`; one of coast, damp, hold, brake"),
+        ("m/motor.SHAFT", "motor.SHAFT", "E021 expected a unit, found `motor.SHAFT`"),
+        ("m/motor.SHAFT", "m/motor.AXLE", "E040 motor has no pin `AXLE`; it has A, B, SHAFT"),
+        ("efficiency 90%", "efficiency 110%", "a percentage above 0% and up to 100%"),
+        ("torque 20Nm", "force 20N", "E020 a hinge has a torque; `torque 20Nm`"),
+        ("material steel", "material wood", "one of aluminium, steel, PLA"),
+        ("; material steel", "", "E022 nobody knows what `base` is made of"),
+        ("without b", "without motor", "what is soldered to the board is there in every machine"),
+        ("length 1000mm; ", "", "E022 `cable bus` has no `length`"),
+        ("section 0.5mm2; ", "", "E022 nobody knows how thick the wires of `cable bus` are; `section 0.25mm2`, or `gauge 24`"),
+        ("section 0.5mm2; ", "section 0.5mm2; wire V to X; ", "E040 in has no contact `X`; it has V, D, G"),
+        ("hub/out to m/in", "hub/out to hub/out", "E042 both ends of `cable bus` are in hub/out"),
+        ("; within 50ms", "", "E022 `stop off` needs what is pressed, what that cuts and within what time"),
+        ("press hub/key", "press hub/out", "expected something that can be pressed"),
+        ("stop off", "shop off", "E020 `shop` means nothing in a machine; did you mean `stop`?"),
+        ("hub: Hub\n", "hub: Hub\nhub.V -- m.V\n", "E020 units are not wired to each other pin by pin; a cable joins two connectors"),
+    ];
+    compare(&table.map(|(old, new, says)| (format!("{old} -> {new}"), change(old, new), says)));
+    let link = "link hand { mass 1g; inertia 1gcm2 1gcm2 3gcm2 }\n";
+    assert!(error(&dir.0, &whole(&format!("{ARM}{link}"), "")).starts_with("E021 no body has these moments of inertia"));
+    let link = link.replace("3gcm2", "1gcm2");
+    assert!(
+        error(&dir.0, &whole(&format!("{ARM}{link}"), "")).starts_with("E042 nothing holds `hand`; join it: `joint x from base to hand")
+    );
+    let twice = format!("{ARM}{link}joint a from arm to hand {{ fixed }}\njoint b from base to hand {{ fixed }}\n");
+    assert!(error(&dir.0, &whole(&twice, "")).starts_with("E042 `hand` hangs on two joints"));
+    let ring = format!(
+        "{ARM}{link}link palm {{ mass 1g; inertia 1gcm2 1gcm2 1gcm2 }}\njoint a from palm to hand {{ fixed }}\njoint b from hand to palm {{ fixed }}\n"
+    );
+    assert!(error(&dir.0, &whole(&ring, "")).starts_with("E042 `hand` hangs on itself"));
+}
+
+#[test]
+fn scenarios_that_make_no_sense() {
+    let dir = project("scenarios");
+    let table = [
+        ("block elbow", "E040 there is no joint `elbow`; it has turn"),
+        ("load turn 20N", "E021 expected a torque, found 20N, a force"),
+        ("at 2s block turn", "E070 the scenario lasts 1s"),
+        ("pose turn 100deg", "E070 turn goes from -90deg..90deg"),
+        ("press key", "the unit comes first: `press hub/..`"),
+        ("press hob/key", "E040 there is no unit `hob`; did you mean `hub`?"),
+        ("press hub/kay", "E040 there is no part `kay`; did you mean `key`?"),
+        ("cut bus.X", "E040 bus has no wire `X`; it has V, D, G"),
+        ("expect angel turn 0deg..1deg", "did you mean `angle`?"),
+        ("expect position turn 0mm..1mm", "E070 turn is a hinge: it has `angle`, `speed` and `torque`"),
+        ("expect rest", "E022 by when does it have to stand still?"),
+        ("push arm 1N 0N 0N 5mm", "`push` takes no further argument here"),
+        ("jump arm", "E020 `jump` means nothing in a scenario of a machine"),
+    ];
+    let story = |line: &str| error(&dir.0, &whole(ARM, &format!("scenario s for 1s {{\n{line}\n}}\n")));
+    compare(&table.map(|(line, says)| (line.to_string(), story(line), says)));
+}
+
+#[test]
+fn devices_keep_their_own_mistakes() {
+    let dir = project("devices");
+    assert!(
+        error(&dir.0, "use hob\nmachine A { }\n")
+            .starts_with("E010 there is no device in hob; a machine uses projects below its own directory")
+    );
+    // One that does not compile is told from where the machine stands, and nothing is said of its units.
+    std::fs::write(dir.0.join("hub/hw/main.nhl"), HUB.replace("key: Key", "key: Kay")).unwrap();
+    let c = compiled(&dir.0, &whole(ARM, ""));
+    assert!(c.machine.is_none() && c.diags.0.is_empty(), "{:#?}", c.diags.0);
+    let told = c.devices[0].told(&c.devices[0].compiled.diags);
+    let d = told.0.iter().find(|d| d.is_error()).unwrap();
+    let place = d.span.as_ref().unwrap();
+    assert_eq!((d.code.as_str(), place.file.as_str()), ("E030", "hub/hw/main.nhl"));
+    assert!(c.devices[0].sources().any(|(file, text)| file == place.file && text.contains("Kay")));
+}
+
+/// What works on one device says so on a machine, and the other way round.
+#[test]
+fn a_machine_is_no_device() {
+    let dir = project("no-device");
+    let e = nihilo_lang::Project::load(&dir.0).unwrap_err();
+    assert!(e.0[0].code == "E002" && e.0[0].message.contains("describes a machine"), "{e:?}");
+    assert!(matches!(Found::load(&dir.0.join("hub")), Ok(Found::Device(_))));
+}
+
+const GUIDE: &str = include_str!("../../../docs/LANGUAGE.md");
+
+/// The first example of the guide that contains `mark`.
+fn example(mark: &str) -> &'static str {
+    let mut blocks = GUIDE.split("\n```").skip(1).step_by(2).filter_map(|b| b.split_once('\n'));
+    blocks.find(|(_, b)| b.contains(mark)).unwrap_or_else(|| panic!("no example with {mark:?}")).1
+}
+
+/// Two devices that have what the example of the guide speaks of.
+fn of_the_guide() -> Dir {
+    let dir = project("guide");
+    let parts = PARTS.to_string()
+        + "part Bus { class connector; pin 1 VIN passive; pin 2 GND passive; pin 3 CANH passive; pin 4 CANL passive\n\
+           footprint \"B\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm } }\n";
+    let hub = "use a/parts\nuse mcu/ch32v003\nuse world/terminal\ndevice Hub {\nnet VSERVO 12V\nnet V3 3.3V\nnet GND ground\nj_out: Bus\nj_out.VIN -- VSERVO\nj_out.GND -- GND\n\
+               estop: Key\nestop.A -- VSERVO\nestop.B -- s: Res(1k) -- GND\nmcu: Ch32v003\nmcu.VDD -- V3\nmcu.VSS -- GND\n\
+               harness { bench: Bench\nbench.P -- VSERVO\nbench.N -- GND\nterm: Terminal\nterm.GND -- GND\nmcu.uart(link) -- term.uart }\n}\n";
+    let joint = "use a/parts\nuse mcu/ch32v003\ndevice Joint24 {\nnet V 12V\nnet V3 3.3V\nnet GND ground\nj_in: Bus\nj_in.VIN -- V\nj_in.GND -- GND\n\
+                 motor: Motor\nmotor.A -- V\nmotor.B -- GND\nq3: Motor\nq3.A -- V\nq3.B -- GND\nmcu: Ch32v003\nmcu.VDD -- V3\nmcu.VSS -- GND\n\
+                 harness { bench: Bench\nbench.P -- V\nbench.N -- GND }\n}\n";
+    for (place, text) in [("hub", hub), ("boards/joint", joint)] {
+        let at = dir.0.join(place);
+        for inner in ["hw", "fw", "packages/a/parts"] {
+            std::fs::create_dir_all(at.join(inner)).unwrap();
+        }
+        std::fs::write(at.join("nihilo.toml"), "[device]\nname = \"x\"\nfirmware = [\"fw/main.c\"]\n").unwrap();
+        std::fs::write(at.join("fw/main.c"), "int main(void) { return 0; }\n").unwrap();
+        std::fs::write(at.join("hw/main.nhl"), text).unwrap();
+        std::fs::write(at.join("packages/a/parts/package.nhl"), &parts).unwrap();
+    }
+    dir
+}
+
+#[test]
+fn the_machine_of_the_guide_compiles() {
+    let dir = of_the_guide();
+    let m = machine(&dir.0, &format!("{}\n{}", example("machine Arm {"), example("scenario reach")));
+    assert_eq!((m.units.len(), m.links.len(), m.joints.len(), m.cables[0].wires.len()), (2, 2, 1, 4));
+    assert_eq!(m.device(1).firmware[0].defines["NODE"], "1");
+    assert!(!m.design(1).firmware[0].defines.contains_key("NODE"));
+    assert_eq!((m.scenarios[0].steps.len(), m.scenarios[0].expects.len()), (6, 6));
+}
+
+/// Where a machine does not know a word, it lists those that it knows, and the guide has them.
+#[test]
+fn the_guide_has_every_word_of_machines() {
+    let dir = project("words");
+    let (start, _) = GUIDE.split_once("\n## Machines\n").map(|(_, s)| s.split_once("\n## ").unwrap()).unwrap();
+    let words: std::collections::BTreeSet<&str> = start.split(|c: char| !(c.is_alphanumeric() || "_-".contains(c))).collect();
+    let mut missing = Vec::new();
+    for source in [
+        whole("qqqqqqqq 1\n", ""),
+        whole("link a { qqqqqqqq 1 }\n", ""),
+        whole("link a { box 1mm x 1mm x 1mm; material qqqqqqqq }\n", ""),
+        whole(&ARM.replace("hinge y;", "hinge y; qqqqqqqq 1;"), ""),
+        whole(&ARM.replace("safe brake", "safe qqqqqqqq"), ""),
+        whole(&ARM.replace("ratio 15", "qqqqqqqq 15"), ""),
+        whole(&ARM.replace("mass 200g;", "mass 200g; qqqqqqqq 1;"), ""),
+        whole(&ARM.replace("over turn", "over turn; qqqqqqqq 1"), ""),
+        whole(&ARM.replace("within 50ms", "within 50ms; qqqqqqqq 1"), ""),
+        whole("limits { qqqqqqqq 1 }\n", ""),
+        whole(ARM, "scenario s for 1s { qqqqqqqq 1 }\n"),
+        whole(ARM, "scenario s for 1s { at 0s qqqqqqqq 1 }\n"),
+        whole(ARM, "scenario s for 1s { expect qqqqqqqq turn 1deg..2deg }\n"),
+    ] {
+        let found = compiled(&dir.0, &source).diags;
+        let helps: Vec<&str> = found.0.iter().flat_map(|d| [Some(d.message.as_str()), d.help.as_deref()]).flatten().collect();
+        let lists = helps.iter().filter_map(|h| h.split_once("known here: ").or(h.split_once("one of ")));
+        let offered: Vec<&str> = lists.flat_map(|(_, l)| l.split(';').next().unwrap().split(", ")).collect();
+        assert!(!offered.is_empty(), "nothing is offered for\n{source}\n{helps:#?}");
+        missing.extend(offered.into_iter().filter(|w| !words.contains(w)).map(str::to_string));
+    }
+    assert_eq!(missing, [""; 0]);
+}

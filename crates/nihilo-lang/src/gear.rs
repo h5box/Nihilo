@@ -3,9 +3,9 @@
 use crate::parser::Node;
 use crate::read::{Args, each_node, once};
 use nihilo_ir::gear::Cycloid;
-use nihilo_ir::{Diag, Diags};
+use nihilo_ir::{Diag, Diags, Unit};
 
-const GEAR_WORDS: &[&str] = &["lobes", "rollers", "offset", "discs", "bearing", "outputs", "screws", "play"];
+const GEAR_WORDS: &[&str] = &["lobes", "rollers", "offset", "discs", "bearing", "outputs", "screws", "play", "torque"];
 
 pub(crate) fn gear(n: &Node, diags: &mut Diags) -> Option<Cycloid> {
     let mut a = Args::new(n);
@@ -36,6 +36,7 @@ pub(crate) fn gear(n: &Node, diags: &mut Diags) -> Option<Cycloid> {
         output_ring_mm: 0.0,
         screws: None,
         play_mm: 0.0,
+        torque_nm: None,
         span: Some(n.head.span.clone()),
     };
     let mut said = Vec::new();
@@ -76,6 +77,7 @@ pub(crate) fn gear(n: &Node, diags: &mut Diags) -> Option<Cycloid> {
                 g.screws = Some((count, hole, a.size()?));
             }
             "play" => g.play_mm = a.size()?,
+            "torque" => g.torque_nm = Some(a.positive(Unit::NewtonMetre)?),
             _ => return Ok(false),
         }
         a.done()?;
@@ -85,7 +87,8 @@ pub(crate) fn gear(n: &Node, diags: &mut Diags) -> Option<Cycloid> {
     if diags.0[before..].iter().any(Diag::is_error) {
         return None;
     }
-    let missing: Vec<&str> = GEAR_WORDS.iter().copied().filter(|w| *w != "screws" && !said.iter().any(|s| s == w)).collect();
+    let missing: Vec<&str> =
+        GEAR_WORDS.iter().copied().filter(|w| !["screws", "torque"].contains(w) && !said.iter().any(|s| s == w)).collect();
     if !missing.is_empty() {
         diags.push(Diag::error("E021", format!("gear {name} does not say its {}", missing.join(", "))).at(&n.head.span));
         return None;
