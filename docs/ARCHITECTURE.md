@@ -147,7 +147,7 @@ they are conductances into the same node.
 
 ### Messages
 
-A character of a serial line, a word over SPI and a frame of CAN are one event each, `nh_msg`,
+A character of a serial line, a word over SPI, a frame of CAN and a packet of USB are one event each, `nh_msg`,
 with the time that they take on the wire. `rt/talk.c` carries them. The wires count all the same:
 when a port sends, the runtime solves the small network around its output twice, once with the
 line at rest and once with it active, with every resistor, coil, switch, transistor, pull and
@@ -161,7 +161,9 @@ What a receiver makes of it is worked out bit by bit: a character is sampled whe
 its own rate samples it, a frame of CAN has its stuffing and its checksum, loses arbitration to a
 lower identifier, and fails if nobody acknowledges it, if its sender does not see its own bits or
 if a node that is set to another rate disturbs it. The answer is `sent(.., good)`; counting errors
-as the standard says is up to the model of the controller.
+as the standard says is up to the model of the controller. A packet of USB at full speed has its
+checksum, its stuffing and the pause before it; on swapped wires, or while the other end talks too, it
+arrives damaged. Which packet follows which, retries and time-outs are up to the models of both ends.
 
 A pulse train (`nh_pwm`) is told to those who hear it if all of them take it as a message, and
 otherwise makes edges on the wire.

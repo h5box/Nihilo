@@ -133,6 +133,25 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
 const nh_model cannode = {
     .name = "can", .state_size = sizeof(queue), .power = on, .console = typed, .sent = sent, .heard = heard};
 
+#elif defined PARAM_PID
+
+static void typed(nh_part *p, void *state, uint8_t byte) {
+    (void)state;
+    nh_msg m = {.id = (uint32_t)nh_param(p, PARAM_PID) | (uint32_t)nh_param(p, PARAM_TOKEN) << 8,
+                .bit_ps = NH_USB_BIT_PS,
+                .length = (uint8_t)nh_param(p, PARAM_LENGTH)};
+    for (int i = 0; i < m.length; i++) {
+        m.data[i] = byte;
+    }
+    nh_send(p, PORT_USB, &m);
+}
+static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
+    (void)state, (void)port;
+    nh_note(p, "heard %05x and %d times %02x%s at %.3f us", m->id, m->length, m->data[0],
+            m->flags & NH_BAD ? " bad" : "", (double)nh_now(p) / NH_US);
+}
+const nh_model usbend = {.name = "usb", .console = typed, .heard = heard};
+
 #elif defined PIN_H
 
 static void follow(nh_part *p) {

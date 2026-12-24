@@ -45,6 +45,12 @@ enum { NOTHING, CLEAN, FLIPPED, LOW };
 #define PAIR_LOAD_OHMS 12e3
 #define PAIR_MARK (-0.05)
 #define PAIR_SPACE (-0.2)
+/* USB at full speed after USB 2.0, chapter 7: drivers of 28 to 44 ohm, their resistors included, which
+ * let go between packets; receivers that need 200 mV. A mark is what the pull-up of a device makes
+ * of the wires, DP above DM. */
+#define USB_VOLTS 3.3
+#define USB_OHMS 36.0
+#define USB_LEVEL 0.2
 
 /* -------------------------------------------------------- what never changes */
 
@@ -137,7 +143,10 @@ static bool is_can(const nh_talker *t) {
     return t->kind == NH_CAN;
 }
 static bool is_pair(int kind) {
-    return kind == NH_CANBUS || kind == NH_RS485;
+    return kind == NH_CANBUS || kind == NH_RS485 || kind == NH_USBFS;
+}
+static bool is_usb(const nh_talker *t) {
+    return t->kind == NH_USBFS;
 }
 static bool is_target(const nh_talker *t) {
     return t->kind == NH_SPI && t->pins[3] >= 0;
@@ -386,6 +395,11 @@ static void add_pairs(const nh_device *d, const source *s) {
         if (t->kind == NH_CANBUS) {
             hold(a, space ? CAN_HIGH : CAN_REST, 1 / (space ? CAN_OHMS : CAN_REST_OHMS));
             hold(b, space ? CAN_LOW : CAN_REST, 1 / (space ? CAN_OHMS : CAN_REST_OHMS));
+        } else if (t->kind == NH_USBFS) {
+            if (i == s->talker) {
+                hold(a, space ? 0 : USB_VOLTS, 1 / USB_OHMS);
+                hold(b, space ? USB_VOLTS : 0, 1 / USB_OHMS);
+            }
         } else if (i == s->talker || drives_pair(d, i)) {
             hold(a, space ? 0 : PAIR_VOLTS, 1 / PAIR_OHMS);
             hold(b, space ? PAIR_VOLTS : 0, 1 / PAIR_OHMS);
@@ -561,6 +575,9 @@ static bool view_of(const nh_device *d, int kind, const int pin[2], view *v) {
     } else if (kind == NH_RS485) {
         v->up = PAIR_MARK;
         v->down = PAIR_SPACE;
+    } else if (kind == NH_USBFS) {
+        v->up = USB_LEVEL;
+        v->down = -USB_LEVEL;
     } else {
         const nh_pin_info *info = &nh_pins[pin[0]];
         double supply = supply_of(d, pin[0]);
@@ -836,6 +853,48 @@ static frame measure(const nh_msg *m) {
     return (frame){quick + AFTER, all - quick, quick + 1};
 }
 
+/* The same for a packet of USB: a zero follows after six ones, which count from the end of SYNC. */
+typedef struct wire_bits {
+    int count, ones;
+    uint32_t crc;
+} wire_bits;
+
+/* `poly` is that of the checksum, turned round because the lowest bit goes first; 0: none. */
+static void add_low_first(wire_bits *b, uint32_t value, int count, uint32_t poly) {
+    for (int i = 0; i < count; i++) {
+        uint32_t bit = value >> i & 1;
+        b->crc = b->crc >> 1 ^ ((b->crc ^ bit) & 1 ? poly : 0);
+        b->count++;
+        b->ones = bit ? b->ones + 1 : 0;
+        if (b->ones == 6) {
+            b->count++;
+            b->ones = 0;
+        }
+    }
+}
+
+static int packet_bits(const nh_msg *m) {
+    enum { SYNC = 8, END = 3 };
+    wire_bits b = {.ones = 1};
+    add_low_first(&b, m->id & 0xff, 8, 0);
+    if ((m->id & 3) == 1) {
+        b.crc = 0x1f;
+        add_low_first(&b, m->id >> 8 & 0x7ff, 11, 0x14);
+        add_low_first(&b, ~b.crc & 0x1f, 5, 0);
+    } else if ((m->id & 3) == 3) {
+        b.crc = 0xffff;
+        for (int i = 0; i < m->length; i++) {
+            add_low_first(&b, m->data[i], 8, 0xa001);
+        }
+        add_low_first(&b, ~b.crc & 0xffff, 16, 0);
+    }
+    return SYNC + b.count + END;
+}
+
+/* USB 2.0, 7.1.18: between two packets there are 2 bits, and an answer comes after 6.5 at the
+ * latest. */
+#define USB_PAUSE 3
+
 static int bits_of(const nh_msg *m) {
     return m->bits ? m->bits : 8;
 }
@@ -847,6 +906,9 @@ static nh_time length_of(const nh_talker *t, const nh_msg *m) {
     if (is_can(t)) {
         frame f = measure(m);
         return (nh_time)f.slow * m->bit_ps + (nh_time)f.fast * m->fast_ps;
+    }
+    if (is_usb(t)) {
+        return (nh_time)packet_bits(m) * m->bit_ps;
     }
     int all = 1 + bits_of(m) + ((m->flags & (NH_EVEN | NH_ODD)) != 0) + (m->flags & NH_STOP2 ? 2 : 1);
     return (nh_time)m->bit_ps * (nh_time)all;
@@ -1149,6 +1211,20 @@ static void deliver_frame(nh_device *d, int from, const nh_msg *m, fate what) {
     }
 }
 
+/* ----------------------------------------------------------------------- USB */
+
+static void deliver_packet(nh_device *d, int from, const nh_msg *m, bool damaged) {
+    for (int i = 0; i < nh_board.talkers; i++) {
+        const nh_talker *t = talker_at(d, i);
+        if (i == from || way_at(d, from, i)->how == NOTHING || way_at(d, from, i)->how == LOW || t->deaf) {
+            continue;
+        }
+        nh_msg out = *m;
+        out.flags |= damaged || !arrives(*way_at(d, from, i), m) || !follows(t, m) ? NH_BAD : 0;
+        tell(d, i, &out);
+    }
+}
+
 /* ----------------------------------------------------------------------- SPI */
 
 static int word_of(const nh_talker *t) {
@@ -1313,7 +1389,7 @@ static void collide(nh_device *d, int from) {
         if (i == from || !other->sending || other->kind == NH_SPI || is_can(other)) {
             continue;
         }
-        bool meet = way_at(d, from, i)->how && other->kind == NH_HALF;
+        bool meet = way_at(d, from, i)->how && (other->kind == NH_HALF || is_usb(other));
         for (int k = 0; k < nh_board.talkers; k++) {
             meet |= way_at(d, from, k)->how && way_at(d, i, k)->how;
         }
@@ -1355,7 +1431,7 @@ static void finish(nh_device *d, int from) {
     }
     uint32_t answer = t->answer;
     int kind = t->kind;
-    nh_time after = is_can(t) ? quiet_after(t, &m) : t->ends;
+    nh_time after = is_can(t) ? quiet_after(t, &m) : is_usb(t) ? t->ends + USB_PAUSE * (nh_time)m.bit_ps : t->ends;
     memmove(t->queue, t->queue + 1, (NH_QUEUE - 1) * sizeof *t->queue);
     t->queued--;
     t->sending = t->damaged = t->cut = false;
@@ -1377,6 +1453,8 @@ static void finish(nh_device *d, int from) {
         tell(d, from, &back);
     } else if (kind == NH_CAN) {
         deliver_frame(d, from, &m, what);
+    } else if (kind == NH_USBFS) {
+        deliver_packet(d, from, &m, damaged || cut);
     } else if (kind != NH_SPI) {
         for (int i = 0; i < nh_board.talkers; i++) {
             deliver_character(d, from, i, &m, damaged || cut);
@@ -1598,7 +1676,10 @@ void nh_send(nh_part *p, int port, const nh_msg *m) {
     if (is_can(t) && (m->length > (m->flags & NH_FD ? 64 : 8) || fd_code(m->length) > 15)) {
         nh_die("`%s`: nh_send() with a frame of %d bytes", path, m->length);
     }
-    if (is_pair(t->kind) || is_target(t)) {
+    if (is_usb(t) && ((m->id & 15) != (~m->id >> 4 & 15) || (m->id & 3) == 0 || m->length > 64)) {
+        nh_die("`%s`: nh_send() with a packet %02x of %d bytes", path, m->id & 0xff, m->length);
+    }
+    if ((is_pair(t->kind) && !is_usb(t)) || is_target(t)) {
         nh_die("`%s`: nh_send() at port %d, which only passes on or answers", path, port);
     }
     if (t->queued == NH_QUEUE) {
@@ -1606,11 +1687,11 @@ void nh_send(nh_part *p, int port, const nh_msg *m) {
     }
     nh_msg *own = &t->queue[t->queued++];
     *own = *m;
-    if (!is_can(t)) {
+    if (!is_can(t) && !is_usb(t)) {
         own->length = (uint8_t)((bits_of(m) + 7) / 8);
     }
     if (t->queued == 1) {
-        nh_time now = nh_time_of(d);
+        nh_time now = nh_time_of(d) + (is_usb(t) ? USB_PAUSE * (nh_time)m->bit_ps : 0);
         t->begins = t->free > now ? t->free : now;
         talk_next(d);
     }

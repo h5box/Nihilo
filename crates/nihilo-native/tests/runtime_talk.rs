@@ -530,3 +530,89 @@ fn where_a_run_is_cut_changes_nothing() {
     let said = whole.0[0].log.iter().filter(|l| l.text.starts_with("heard") || l.text.starts_with("word")).count();
     assert!(said >= 12 + 11, "only {said} messages have come");
 }
+
+/// The checksum of a token or of data as polynomials divide it, USB 2.0, 8.3.5.
+fn checksum(token: bool, body: &[bool]) -> Vec<bool> {
+    let (width, poly) = if token { (5, 0b00101u32) } else { (16, 0b1000_0000_0000_0101) };
+    let top = 1 << (width - 1);
+    let mut rest = (1u32 << width) - 1;
+    for &bit in body {
+        let out = rest & top != 0;
+        rest = (rest << 1) & ((1 << width) - 1);
+        rest ^= if out != bit { poly } else { 0 };
+    }
+    (0..width).rev().map(|i| rest >> i & 1 == 0).collect()
+}
+
+/// Bits on the wire of a packet of USB, written after USB 2.0, chapters 7 and 8: SYNC, the identifier,
+/// what follows with its checksum, a zero after six ones, and the end.
+fn packet_bits(pid: u8, body: &[bool]) -> usize {
+    let check = checksum(pid & 3 == 1, body);
+    let mut all = vec![false, false, false, false, false, false, false, true];
+    all.extend((0..8).map(|i| pid >> i & 1 == 1));
+    if pid & 3 != 2 {
+        all.extend(body);
+        all.extend(check);
+    }
+    let (mut ones, mut stuffed) = (0, 0);
+    for bit in &all {
+        ones = if *bit { ones + 1 } else { 0 };
+        if ones == 6 {
+            (ones, stuffed) = (0, stuffed + 1);
+        }
+    }
+    all.len() + stuffed + 3
+}
+
+fn low_first(value: u32, bits: usize) -> Vec<bool> {
+    (0..bits).map(|i| value >> i & 1 == 1).collect()
+}
+
+fn usb(settings: &str, wires: &str, story: &str) -> BTreeMap<String, Vec<String>> {
+    let harness = format!("a: UsbEnd({settings})\nb: UsbEnd\na.GND -- GND\nb.GND -- GND\n{wires}");
+    play("", &harness, story)
+}
+
+const USB: &str = "a.DP -- b.DP\na.DM -- b.DM";
+
+#[test]
+fn a_packet_takes_its_bits() {
+    // The examples in "Cyclic Redundancy Checks in USB" of the USB Implementers Forum.
+    let shown = |c: Vec<bool>| c.iter().map(|b| if *b { '1' } else { '0' }).collect::<String>();
+    let bytes = |all: &[u32]| all.iter().flat_map(|b| low_first(*b, 8)).collect::<Vec<_>>();
+    assert_eq!(shown(checksum(true, &[low_first(0x15, 7), low_first(0xe, 4)].concat())), "10111");
+    assert_eq!(shown(checksum(true, &[low_first(0x3a, 7), low_first(0xa, 4)].concat())), "11100");
+    assert_eq!(shown(checksum(false, &bytes(&[0, 1, 2, 3]))), "1111011101011110");
+    assert_eq!(shown(checksum(false, &bytes(&[0x23, 0x45, 0x67, 0x89]))), "0111000000111000");
+    let bytes = |byte: u8, n: usize| low_first(byte as u32, 8).repeat(n);
+    for (settings, byte, pid, body) in [
+        ("pid: 0xc3, length: 1", 'x', 0xc3, bytes(b'x', 1)),
+        ("pid: 0x4b, length: 64", '~', 0x4b, bytes(b'~', 64)),
+        ("pid: 0x4b, length: 0", 'x', 0x4b, vec![]),
+        ("pid: 0xd2, length: 0", 'x', 0xd2, vec![]),
+        ("pid: 0x2d, length: 0, token: 0x715", 'x', 0x2d, low_first(0x715, 11)),
+        ("pid: 0xa5, length: 0, token: 0x7f", 'x', 0xa5, low_first(0x7f, 11)),
+    ] {
+        let heard = usb(settings, USB, &format!("at 1ms send a \"{byte}\""));
+        assert_eq!(heard["b"].len(), 1, "{settings}: {heard:?}");
+        assert!(!heard["b"][0].contains("bad") && !heard.contains_key("a"), "{settings}: {heard:?}");
+        // Three bits of pause come before it.
+        let us = (packet_bits(pid, &body) + 3) as f64 * 0.083333;
+        assert!((time(&heard["b"][0]) - 1000.0 - us).abs() < 0.0011, "{settings}: {heard:?} instead of {us}");
+    }
+}
+
+#[test]
+fn a_pair_of_usb_with_faults() {
+    let say = "at 1ms send a \"x\"";
+    let fine = "heard 000c3 and 1 times 78";
+    let wires = "a.DP -- r1: Res(22ohm) -- b.DP\na.DM -- r2: Res(22ohm) -- b.DM";
+    assert_eq!(of(&usb("", wires, say), "b"), [fine]);
+    let swapped = usb("", "a.DP -- b.DM\na.DM -- b.DP", say);
+    assert_eq!(of(&swapped, "b"), [format!("{fine} bad")]);
+    // One wire alone.
+    assert!(of(&usb("", "a.DP -- b.DP", say), "b").is_empty());
+    let both = usb("", USB, "at 1ms send a \"x\"\nat 1.001ms send b \"y\"");
+    assert_eq!(of(&both, "b"), [format!("{fine} bad")]);
+    assert_eq!(of(&both, "a"), ["heard 000c3 and 1 times 79 bad"]);
+}

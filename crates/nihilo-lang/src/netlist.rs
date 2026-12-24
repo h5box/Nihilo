@@ -313,15 +313,15 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
     let mut functions = Vec::new();
     let mut buses = Vec::new();
     for r in &e.requests {
-        let Some(choice) = r.choice else { continue };
+        let Some((choice, pins)) = &r.choice else { continue };
         let def = &e.parts[r.part].template.def;
         let f = def.functions.iter().find(|f| f.interface == r.interface)?;
-        let m = &f.maps[choice];
+        let m = &f.maps[*choice];
         functions.push(PinFunction {
             part: new_id[r.part],
             label: r.label.clone(),
             interface: r.interface,
-            pins: f.roles.iter().cloned().zip(m.pins.iter().copied()).collect(),
+            pins: f.roles.iter().cloned().zip(pins.iter().copied()).collect(),
             peripheral: m.peripheral.clone(),
             channel: m.channel,
             remap: m.remap.clone(),
