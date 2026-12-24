@@ -160,7 +160,9 @@ typedef struct nh_touch {
 typedef struct nh_train {
     int32_t pin;
     bool told; /* as a message; no edges */
-    nh_time period, start, rise, fall, next;
+    bool ask;  /* those who hear it, when the next period begins */
+    bool around, next_around;
+    nh_time period, start, rise, fall, next; /* period 0: ended */
     double duty;
     nh_time next_period; /* from the next period on */
     double next_duty;
