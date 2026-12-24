@@ -22,6 +22,7 @@ you.
 | `M` | enclosure and jig |
 | `P` | heat, copper, edges, emissions |
 | `R` | red team |
+| `H` | hazards: what happens when one part breaks, `nihilo faults` |
 | `Q` | production test |
 | `D` | decompiling |
 | `B` | bodies and joints |
@@ -1769,13 +1770,14 @@ the two is a difference as well: a sensor that does not answer.
 ### H026 - A difference that tolerances explain
 
 The device is not like the simulated one with its nominal values, but like one whose parts deviate as much as they are
-allowed to. It is one of the pieces that this design makes; the report says how one such device deviates. If it should not do that, ask for closer parts.
+allowed to. It is one of the pieces that this design makes; the report says how one such device deviates. If it
+should not do that, ask for closer parts.
 
 ### H027 - The box has forgotten the beginning
 
 Its ring was full, and the oldest changes were overwritten. The simulated device starts a second before the
-oldest change that is left, with the inputs of that moment. What the program had
-already counted or stored then is not in the simulated one. Give the box more room, or let it leave out smaller changes with a
+oldest change that is left, with the inputs of that moment. What the program had already counted or stored then
+is not in the simulated one. Give the box more room, or let it leave out smaller changes with a
 larger `step`.
 
 ### H028 - Inputs that come at another time
@@ -1788,6 +1790,34 @@ not succeed within 25 ms. Note an input where the firmware reads it, each time i
 A state of the program is another one than in the simulated device from the first moment that the box still knows.
 What brought the device there, a command or a count, came before and is overwritten, so nobody can tell a defect
 from a past that is not known. Give the box more room, or stop it earlier, and record it once more.
+
+## Hazards: one part breaks
+
+### H001 - Nothing says what has to hold when a part breaks
+
+`safety { .. }` is there, or a `when` in it, but without a promise. One line that fits this device is
+enough: `temperature any ..150C`, or `when press stop { current motor ..50mA within 100ms }`.
+`nihilo explain language` has all of them under "When a part breaks".
+
+### H005 - There is no such fault
+
+An exclusion or the command names a fault that this device cannot have. `nihilo faults` lists all it
+can, in the words that `exclude` takes: a part and what it does, `q always-on`, or two pins that
+touch, `u.P1 to u.P2`. The path of a part alone means all of its faults. A harness part does not
+break by itself unless its package says how: `fails stuck at 1 "its contacts weld"`.
+
+### H007 - Nobody knows this temperature
+
+A promise about the temperature of a part needs somebody who knows it. The model of a harness part
+tells it with `nh_tell(p, NH_TEMPERATURE, celsius)`, and `tells temperature` in its package says that
+it does. Of a real part it is computed from its heat and the thermal resistance that its datasheet
+gives, `rating { theta-ja 60C/W }`.
+
+### H013 - A device that heats or moves something has no `safety`
+
+A motor, a servo or a part that tells its temperature is in the device, and nothing says what must
+hold even when a part of it is broken. It is a note: not every motor can hurt somebody. One line of
+`safety { .. }` answers it.
 
 ## Production test
 
