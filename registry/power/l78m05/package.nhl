@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "500 mA regulator for up to 35 V, 5 V, DPAK"
+use passive
+
+// STMicroelectronics DS0425 Rev 24, pages 3, 5, 8, 34 and the curves on page 16. Typical where the
+// maker states it, the quiescent current is the largest. The dropout is 1.5 V and 1 ohm by the
+// curves. The limit is the 700 mA of the table; with more than 10 V between input and output the
+// real one falls, to 300 mA at 35 V, which is left out. How far the output gives way under load
+// is an estimate: half of the 100 mV that are allowed from 5 to 500 mA.
+
+part L78m05 {
+    class regulator
+    brief "L78M05ABDT, 5 V, 500 mA, DPAK"
+    pin 1 INPUT power-in operating 7V..25V absolute -0.3V..35V
+    pin 2 GND ground
+    pin 3 OUTPUT power-out operating 4.8V..5.2V
+    need decoupling INPUT 1uF within 6mm
+    need decoupling OUTPUT 100nF within 6mm
+    model { ldo reg INPUT OUTPUT GND INPUT volts 5V dropout_volts 1.5V dropout_ohms 1ohm limit 700mA iq 6mA out_ohms 0.1ohm line 0.001 }
+    rating { amps 500mA; watts 1W; theta-ja 100C/W; junction -40C..125C; ambient -40C..85C }
+    source {
+        maker "STMicroelectronics"; mpn "L78M05ABDT-TR"; lcsc "C58069"
+        cpl 0deg
+        price 0.1904USD from 5; price 0.1472USD from 50; price 0.1261USD from 150
+        price 0.1074USD from 500; price 0.1022USD from 2500; price 0.0991USD from 5000
+        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/l78m.pdf"
+    }
+    // The maker's land pattern: tab 6.7 x 6.7 mm, leads 1.6 x 3 mm, 1.8 mm between them.
+    footprint "TO-252" {
+        pad 1 rect 3mm x 1.6mm at -4.25mm 2.3mm
+        pad 2 rect 6.7mm x 6.7mm at 2.4mm 0mm
+        pad 3 rect 3mm x 1.6mm at -4.25mm -2.3mm
+        pin1 -5.5mm 3.5mm
+    }
+    body 6.1mm x 6.6mm x 2.3mm at 0.9mm 0mm 0mm color "#202020"
+}

@@ -1,5 +1,6 @@
 //! Vectors, rotations and masses in space.
 
+use nihilo_ir::{machine, solid};
 use serde::{Deserialize, Serialize};
 use std::array::from_fn;
 
@@ -46,8 +47,8 @@ impl Turn {
         let (s, c) = (angle / 2.0).sin_cos();
         Turn([c, s * axis[0], s * axis[1], s * axis[2]])
     }
-    /// First `self` as seen from outside, then `inner` within.
-    pub fn then(self, inner: Turn) -> Turn {
+    /// `inner` within this one, seen from outside.
+    pub fn carry(self, inner: Turn) -> Turn {
         let ([aw, ax, ay, az], [bw, bx, by, bz]) = (self.0, inner.0);
         let q = [
             aw * bw - ax * bx - ay * by - az * bz,
@@ -108,11 +109,12 @@ impl Turn {
     }
     pub fn from_roll_pitch_yaw([r, p, y]: V3) -> Turn {
         let [x_axis, y_axis, z_axis] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
-        Turn::about(z_axis, y).then(Turn::about(y_axis, p)).then(Turn::about(x_axis, r))
+        Turn::about(z_axis, y).carry(Turn::about(y_axis, p)).carry(Turn::about(x_axis, r))
     }
 }
 
-/// Where something stands in something else, in metres.
+/// Where something stands in something else, in metres. Outside of this crate places are [`solid::Pose`], in
+/// millimetres; `From` is the only way from one to the other.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Pose {
     pub at: V3,
@@ -122,8 +124,10 @@ pub struct Pose {
 impl Pose {
     pub const NONE: Pose = Pose { at: [0.0; 3], turn: Turn::NONE };
 
-    pub fn then(self, inner: Pose) -> Pose {
-        Pose { at: self.apply(inner.at), turn: self.turn.then(inner.turn) }
+    /// Where `inner`, which stands in this one, is seen from outside. [`solid::Pose::then`] goes the other way round:
+    /// from the inside out.
+    pub fn carry(self, inner: Pose) -> Pose {
+        Pose { at: self.apply(inner.at), turn: self.turn.carry(inner.turn) }
     }
     pub fn apply(self, point: V3) -> V3 {
         add(self.at, self.turn.apply(point))
@@ -134,6 +138,18 @@ impl Pose {
     }
     pub fn moved(self, by: V3) -> Pose {
         Pose { at: add(self.at, by), ..self }
+    }
+}
+
+impl From<solid::Pose> for Pose {
+    fn from(p: solid::Pose) -> Pose {
+        Pose { at: scale(p.at_mm, 1e-3), turn: Turn::new(p.quat).unwrap_or(Turn::NONE) }
+    }
+}
+
+impl From<machine::Mass> for Mass {
+    fn from(m: machine::Mass) -> Mass {
+        Mass { kg: m.kg, centre: scale(m.centre_mm, 1e-3), inertia: m.inertia }
     }
 }
 
@@ -209,9 +225,9 @@ mod tests {
         let x = Turn::about([1.0, 0.0, 0.0], 0.3);
         let z = Turn::about([0.0, 0.0, 1.0], std::f64::consts::FRAC_PI_2);
         assert!(near(&z.apply([1.0, 0.0, 0.0]), &[0.0, 1.0, 0.0]));
-        let both = z.then(x);
+        let both = z.carry(x);
         assert!(near(&both.apply([0.1, 0.2, 0.3]), &z.apply(x.apply([0.1, 0.2, 0.3]))));
-        assert!(near(&both.then(both.back()).0, &Turn::NONE.0));
+        assert!(near(&both.carry(both.back()).0, &Turn::NONE.0));
         for t in [x, z, both, Turn([0.0, 1.0, 0.0, 0.0]), Turn([0.0, 0.0, 1.0, 0.0]), Turn([0.0, 0.0, 0.0, 1.0])] {
             let m = t.matrix();
             let column = |i: usize| [m[0][i], m[1][i], m[2][i]];
@@ -225,6 +241,20 @@ mod tests {
         for to in [[0.0, 0.0, 1.0], [0.0, 0.0, -1.0], [0.6, 0.0, 0.8], [0.0, -0.6, -0.8]] {
             assert!(near(&Turn::z_to(to).apply([0.0, 0.0, 1.0]), &to));
         }
+    }
+
+    /// The two kinds of poses are put together in opposite order; whoever mixes them up stands somewhere else.
+    #[test]
+    fn a_pose_in_millimetres_is_the_same_place() {
+        let outer = solid::Pose::at(100.0, 20.0, -5.0).turned([1.0, 2.0, 0.5], 70.0);
+        let inner = solid::Pose::at(-30.0, 0.0, 250.0).turned([0.0, 1.0, 1.0], -130.0);
+        let (o, i) = (Pose::from(outer), Pose::from(inner));
+        let both = inner.then(&outer);
+        let p = [12.0, -7.0, 3.0];
+        let there = scale(both.point(p), 1e-3);
+        assert!(near(&o.carry(i).apply(scale(p, 1e-3)), &there));
+        assert!(near(&Pose::from(both).apply(scale(p, 1e-3)), &there));
+        assert!(!near(&i.carry(o).apply(scale(p, 1e-3)), &there));
     }
 
     /// A rod out of two halves weighs like the whole one: m l2 / 12.

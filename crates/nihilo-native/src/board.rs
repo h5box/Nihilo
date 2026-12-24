@@ -1,9 +1,14 @@
 //! Tables that tell the runtime which parts a design has; see `rt/board.h`.
 
 use crate::cc::hash;
+use crate::circuit::{DRIVE_OHMS, PULL_OHMS};
 use crate::names::model_header;
 use crate::number::Numbers;
-use nihilo_ir::{Behavior, BehaviorKind, Design, Diag, Interface, Part, PartId, PinKind, PinRef, StimulusDef};
+use nihilo_ir::bus::{PIN_FARADS, TRACE_FARADS_PER_PIN};
+use nihilo_ir::{
+    Behavior, BehaviorKind, Design, Diag, ElementKind, Interface, NetKind, Node, Part, PartId, PinKind, PinRef, StimulusDef, Threshold,
+};
+use std::collections::BTreeMap;
 use std::fmt::Write;
 
 /// The behaviour of a part type: a C file, compiled with the names of that type.
@@ -52,7 +57,9 @@ pub fn mcu(d: &Design) -> Result<Option<PartId>, Diag> {
     let mut all = (0..d.parts.len()).filter(is_mcu);
     let first = all.next();
     match all.next() {
-        Some(second) => Err(Diag::error("C050", "only one microcontroller per device is supported").about(&d.parts[second].path)),
+        Some(second) => Err(Diag::error("C050", "the simulator runs one microcontroller per device")
+            .about(&d.parts[second].path)
+            .help("`nihilo check` takes all of them; to simulate, make each half a device of its own")),
         None => Ok(first),
     }
 }
@@ -73,7 +80,19 @@ pub fn source(d: &Design) -> Result<String, Diag> {
         t.part(id, part);
     }
     let n = &t.numbers;
-    let counts = [d.parts.len(), n.pin_count(), n.param_count(), t.knobs.len(), t.value_count, t.ports.len(), n.net_count()];
+    let (nets, nodes) = (n.net_count(), n.net_count() + t.inside.len());
+    let counts = [
+        d.parts.len(),
+        n.pin_count(),
+        n.param_count(),
+        t.knobs.len(),
+        t.value_count,
+        t.ports.len(),
+        nets,
+        t.talkers.len(),
+        t.joints.len(),
+        nodes,
+    ];
     let counts = counts.map(|c| c.to_string()).join(", ");
     let mut out = String::from("#include \"board.h\"\n\n");
     for symbol in &t.models {
@@ -86,6 +105,11 @@ pub fn source(d: &Design) -> Result<String, Diag> {
     table("nh_pin_info nh_pins[]", &t.pins, "{0}");
     table("nh_knob_info nh_knobs[]", &t.knobs, "{0}");
     table("nh_port_info nh_ports[]", &t.ports, "{0}");
+    table("nh_talker_info nh_talkers[]", &t.talkers, "{0}");
+    table("nh_joint_info nh_joints[]", &t.joints, "{0}");
+    let fixed = |net: usize| d.nets.get(net).is_some_and(|n| n.kind != NetKind::Signal);
+    table("bool nh_fixed[]", &(0..nets).map(|n| fixed(n).to_string()).collect::<Vec<_>>(), "0");
+    table("bool nh_loaded[]", &(0..nodes).map(|n| t.loaded.contains(&n).to_string()).collect::<Vec<_>>(), "0");
     table("int nh_binds[]", &t.binds, "0");
     let mcu = mcu.map_or("-1".to_string(), |p| p.to_string());
     let _ = writeln!(out, "\nconst nh_board_info nh_board = {{\"{}\", {counts}, {mcu}}};", identity(d));
@@ -102,7 +126,44 @@ struct Tables<'a> {
     knobs: Vec<String>,
     ports: Vec<String>,
     binds: Vec<String>,
+    talkers: Vec<String>,
+    joints: Vec<String>,
+    /// Nodes inside of parts.
+    inside: BTreeMap<(PartId, String), usize>,
+    /// Nodes on which something hangs that is no joint.
+    loaded: Vec<usize>,
     value_count: usize,
+}
+
+/// `NH_CHIP_PORT` and `NH_CHIP_PORTS` of `rt/nh_model.h`.
+const CHIP_PORT: usize = 64;
+const CHIP_PORTS: usize = 32;
+
+/// How `rt/nh_model.h` calls an interface that carries messages, and its roles in order.
+fn wire(i: Interface) -> Option<(&'static str, &'static [&'static str])> {
+    Some(match i.name() {
+        "uart" => ("NH_UART", &["tx", "rx"]),
+        "half" => ("NH_HALF", &["data"]),
+        "rs485" => ("NH_RS485", &["a", "b"]),
+        "can" => ("NH_CAN", &["tx", "rx"]),
+        "canbus" => ("NH_CANBUS", &["h", "l"]),
+        "spi" => ("NH_SPI", &["sck", "mosi", "miso", "cs"]),
+        _ => return None,
+    })
+}
+
+/// What `rt/talk.c` calls an element that lets a direct current through.
+fn joint(kind: ElementKind) -> Option<&'static str> {
+    Some(match kind {
+        ElementKind::Resistor => "NH_J_RESISTOR",
+        ElementKind::Inductor => "NH_J_COIL",
+        ElementKind::Switch => "NH_J_SWITCH",
+        ElementKind::Supply => "NH_J_SUPPLY",
+        ElementKind::Diode => "NH_J_DIODE",
+        ElementKind::Nmos => "NH_J_NMOS",
+        ElementKind::Pmos => "NH_J_PMOS",
+        _ => return None,
+    })
 }
 
 impl<'a> Tables<'a> {
@@ -116,6 +177,10 @@ impl<'a> Tables<'a> {
             knobs: Vec::new(),
             ports: Vec::new(),
             binds: Vec::new(),
+            talkers: Vec::new(),
+            joints: Vec::new(),
+            inside: BTreeMap::new(),
+            loaded: Vec::new(),
             value_count: 0,
         }
     }
@@ -132,25 +197,93 @@ impl<'a> Tables<'a> {
             [self.knobs.len(), def.stimuli.len()],
             [self.value_count, part.params.len()],
         ];
-        let first_port = self.ports.len();
+        let (first_port, first_talker) = (self.ports.len(), self.talkers.len());
         self.value_count += part.params.len();
         self.add_pins(id, part);
         self.add_knobs(id, part);
         self.add_ports(id);
+        self.add_talkers(id);
+        self.add_joints(id, part);
         let columns = columns.iter().flatten().map(|c| c.to_string()).collect::<Vec<_>>().join(", ");
         let address = model.as_ref().map_or("NULL".to_string(), |m| format!("&{m}"));
         let ports = self.ports.len() - first_port;
-        self.parts.push(format!("{{{}, {address}, {supplied}, {columns}, {first_port}, {ports}}}", quoted(&part.path)));
+        let talkers = self.talkers.len() - first_talker;
+        self.parts.push(format!(
+            "{{{}, {address}, {supplied}, {columns}, {first_port}, {ports}, {first_talker}, {talkers}}}",
+            quoted(&part.path)
+        ));
         if let Some(m) = model.filter(|m| !self.models.contains(m)) {
             self.models.push(m);
         }
     }
 
     fn add_pins(&mut self, id: PartId, part: &Part) {
-        for (pin, def) in self.d.def(id).pins.iter().enumerate().take(part.pins.len()) {
+        let whole = self.d.def(id);
+        for (pin, def) in whole.pins.iter().enumerate().take(part.pins.len()) {
             let net = self.numbers.net(PinRef { part: id, pin });
             let open_drain = def.kind == PinKind::OpenDrain;
-            self.pins.push(format!("{{{id}, {net}, {}, {open_drain}}}", def.kind.has_input()));
+            let sends = def.kind.is_digital() && def.kind != PinKind::Input;
+            let supply = def.supply.as_deref().and_then(|s| whole.pin(s)).map(|pin| self.numbers.net(PinRef { part: id, pin }));
+            let ideal = part.params.get("volts").map_or(3.3, |v| v.value);
+            let siemens = |has: bool, ohms: Option<f64>, usual: f64| if has { 1.0 / ohms.unwrap_or(usual).max(1e-3) } else { 0.0 };
+            let own = if def.kind.is_digital() || def.kind == PinKind::Analog { PIN_FARADS } else { 0.0 };
+            let trace = if part.pins[pin].is_some() { TRACE_FARADS_PER_PIN } else { 0.0 };
+            let level = |t: Option<Threshold>, ratio| t.unwrap_or(Threshold { ratio, offset: 0.0 });
+            let (up, down) = (level(def.vih, 0.7), level(def.vil, 0.3));
+            self.pins.push(format!(
+                "{{{id}, {net}, {}, {open_drain}, {sends}, {}, {ideal:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {:?}}}",
+                def.kind.has_input(),
+                supply.map_or("-1".into(), |n| n.to_string()),
+                siemens(sends, def.drive_ohms, DRIVE_OHMS),
+                siemens(def.kind.is_digital(), def.pull_ohms, PULL_OHMS),
+                def.farads.unwrap_or(own) + trace,
+                up.ratio,
+                up.offset,
+                down.ratio,
+                down.offset
+            ));
+        }
+    }
+
+    /// Ports of a part with a model, and those a chip gives its pins to.
+    fn add_talkers(&mut self, id: PartId) {
+        let def = self.d.def(id);
+        let Some(behavior) = &def.behavior else { return };
+        for (i, p) in def.ports.iter().enumerate() {
+            let Some((kind, roles)) = wire(p.interface) else { continue };
+            let pin = |role: &&str| p.roles.iter().find(|(r, _)| r == role).map(|(_, pin)| self.numbers.first_pin(id) + pin);
+            let pins: Vec<String> = (0..4).map(|k| roles.get(k).and_then(pin).map_or("-1".into(), |n| n.to_string())).collect();
+            self.talkers.push(format!("{{{id}, {i}, {kind}, {{{}}}, {:?}}}", pins.join(", "), p.max_hertz.unwrap_or(0.0)));
+        }
+        if matches!(behavior.kind, BehaviorKind::Mcu(_)) {
+            let port = |k| format!("{{{id}, {k}, NH_NO_PORT, {{-1, -1, -1, -1}}, 0.0}}");
+            self.talkers.extend((CHIP_PORT..CHIP_PORT + CHIP_PORTS).map(port));
+        }
+    }
+
+    fn add_joints(&mut self, id: PartId, part: &Part) {
+        let mut param = self.numbers.first_param(id);
+        for e in &part.elements {
+            let nodes: Vec<usize> = e.nodes.iter().map(|n| self.node(id, n)).collect();
+            let params = e.kind.params().len();
+            match joint(e.kind) {
+                Some(kind) => {
+                    let at: Vec<String> = (0..3).map(|i| nodes.get(i).map_or("-1".into(), |n| n.to_string())).collect();
+                    self.joints.push(format!("{{{kind}, {{{}}}, {param}, {params}}}", at.join(", ")));
+                }
+                None => self.loaded.extend(nodes),
+            }
+            param += params;
+        }
+    }
+
+    fn node(&mut self, part: PartId, node: &Node) -> usize {
+        match node {
+            Node::Pin(pin) => self.numbers.net(PinRef { part, pin: *pin }),
+            Node::Internal(name) => {
+                let next = self.numbers.net_count() + self.inside.len();
+                *self.inside.entry((part, name.clone())).or_insert(next)
+            }
         }
     }
 

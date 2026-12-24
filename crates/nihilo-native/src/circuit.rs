@@ -5,6 +5,8 @@ mod plan;
 mod solver;
 mod tables;
 
+pub(crate) use tables::{DRIVE_OHMS, PULL_OHMS};
+
 use nihilo_ir::{Design, Diags};
 
 /// Files of the runtime that do not depend on the design.

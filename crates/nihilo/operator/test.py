@@ -370,10 +370,11 @@ class Plan:
             self.flash_step = next((i for i, a in enumerate(self.actions) if a["do"] == "flash"), None)
         except (ValueError, KeyError, TypeError) as e:
             raise Problem(say("plan_bad", why=e))
-        self.image = self.find_image()
+        self.images = self.find_images()
 
-    def find_image(self):
-        """The firmware, if the plan writes one, is the one it was made for."""
+    def find_images(self):
+        """Where each firmware lies that the plan writes; it is the one the plan was made for."""
+        images = {}
         for a in self.actions:
             if a["do"] != "flash":
                 continue
@@ -383,8 +384,14 @@ class Plan:
             with open(path, "rb") as f:
                 if hashlib.sha256(f.read()).hexdigest() != a["sha256"]:
                     raise Problem(say("image_bad", image=a["image"]))
-            return os.path.abspath(path)
-        return None
+            images[a["image"]] = os.path.abspath(path)
+        return images
+
+    def command(self, a):
+        """What writes this firmware unless somebody has said otherwise, and the name of that setting."""
+        usual = self.data.get("tool") or "wlink flash {image}"
+        own = a.get("tool") or usual
+        return own, "flash" if own == usual else "flash " + (split(own) or [""])[0]
 
     def contact(self, net):
         return self.contacts.get(net, self.nets[net])
@@ -922,21 +929,21 @@ class Bench:
         if self.line is not None:
             self.line.heard()
             self.line.forget()
-        example = self.plan.data.get("tool") or "wlink flash {image}"
+        example, setting = self.plan.command(a)
         while True:
-            command = self.station.get("flash")
+            command = self.station.get(setting)
             if not command:
-                command = self.ask_command(example, example)
+                command = self.ask_command(setting, example, example)
             if command == "hand":
                 if self.line is not None:
                     self.line.forget()
                 return yes("    " + say("flash_hand", image=a["image"])), ""
-            words = [w.replace("{image}", self.plan.image) for w in split(command)]
+            words = [w.replace("{image}", self.plan.images[a["image"]]) for w in split(command)]
             try:
                 done = subprocess.run(words, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=120)
             except (OSError, IndexError):
                 print("    " + say("flash_tool", tool=words[0] if words else command))
-                self.ask_command(example, command)
+                self.ask_command(setting, example, command)
                 continue
             except subprocess.TimeoutExpired:
                 output, code = b"120 s", 1
@@ -952,13 +959,13 @@ class Bench:
             if answer.startswith("n"):
                 return False, tail[-1] if tail else ""
             if answer.startswith("c"):
-                self.ask_command(example, command)
+                self.ask_command(setting, example, command)
             if self.line is not None:
                 self.line.forget()
 
-    def ask_command(self, example, now):
+    def ask_command(self, setting, example, now):
         command = ask("    " + say("flash_which", example=example, now=now)) or now
-        self.station.set("flash", command)
+        self.station.set(setting, command)
         return command
 
     def heard(self):
@@ -1631,13 +1638,14 @@ def check(plan, station):
     if plan.does("flash"):
         import shutil
 
-        command = station.get("flash") or plan.data.get("tool") or "wlink flash {image}"
-        tool = "hand" if command == "hand" else (split(command) or [""])[0]
-        if tool == "hand" or shutil.which(tool):
-            print(say("ready_tool", tool=tool))
-        else:
-            print(say("flash_tool", tool=tool))
-            fine = False
+        for own, setting in dict.fromkeys(plan.command(a) for a in plan.does("flash")):
+            command = station.get(setting) or own
+            tool = "hand" if command == "hand" else (split(command) or [""])[0]
+            if tool == "hand" or shutil.which(tool):
+                print(say("ready_tool", tool=tool))
+            else:
+                print(say("flash_tool", tool=tool))
+                fine = False
     print(say("ready" if fine else "not_ready"))
     return 0 if fine else 1
 

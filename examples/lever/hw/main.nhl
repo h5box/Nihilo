@@ -1,0 +1,55 @@
+// The smallest machine: a lever on a hinge, a board on each side of it, and a cable
+// from the one to the other. A person moves it; no motor does.
+
+use hub
+use tip
+
+machine Lever {
+    brief "A lever that says when somebody touches its tip"
+
+    link stand { box 80mm x 80mm x 60mm; material PETG }
+    link arm {
+        box 20mm x 12mm x 200mm
+        material aluminium
+    }
+
+    joint pivot from stand to arm {
+        hinge y
+        at 0mm 0mm 60mm
+        range -60deg..60deg
+        friction 0.02Nm
+    }
+
+    // Alone on the bench each board has a supply and a terminal of its own.
+    hub: Hub {
+        on stand at 0mm 0mm 5mm
+        without tip
+    }
+    tip: Tip(NUMBER: 7) {
+        on arm at 0mm 8mm 180mm turn x 90deg
+        mass 12g
+        without bench term
+    }
+
+    cable lead from hub/out to tip/plug {
+        length 350mm
+        gauge 26
+        over pivot
+        wire P1 to P1
+        wire P2 to P2
+        wire P4 to P4
+    }
+
+    limits { cable-drop 3%; mass 1.2kg }
+}
+
+scenario touched for 1s {
+    at 200ms press tip/touch for 100ms
+    expect hub/term "tip 7 touched" by 500ms
+}
+
+scenario falls for 3s {
+    pose pivot 10deg
+    expect angle pivot 55deg..60deg by 2s
+    expect rest by 2.8s
+}

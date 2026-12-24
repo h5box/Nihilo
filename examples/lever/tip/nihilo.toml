@@ -1,0 +1,3 @@
+[device]
+name = "lever-tip"
+firmware = ["fw/main.c"]

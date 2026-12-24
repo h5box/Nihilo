@@ -1,0 +1,10 @@
+# TI ZHCSO25A (SNOSDE5), page 3
+pad,name,kind
+1,EN/UVLO,input
+2,GND,ground
+3,NC,no-connect
+4,VCAP,analog
+5,VS,power-in
+6,GATE,output
+7,OV,input
+8,SRC,analog

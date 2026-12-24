@@ -1,0 +1,12 @@
+package "1.0.0"
+brief "A transistor of the bench"
+
+// Made up for the bench: 60 V, 5 mohm, 3 nF.
+part BenchFet {
+    class harness
+    brief "N-channel, 60 V, 5 mohm"
+    pin 1 G passive
+    pin 2 S passive
+    pin 3 D passive
+    model { nmos m D G S vto 2V kp 200 rds 4.5mohm cgs 2.5nF cgd 200pF cds 500pF body_is 1e-11A body_rs 2mohm }
+}

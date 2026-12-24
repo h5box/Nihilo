@@ -66,6 +66,11 @@ pub struct Closed {
 }
 
 impl Terminal {
+    /// Whether it has copper on this side, or, for none, inside of the board.
+    pub fn is_on(&self, face: Option<Face>) -> bool {
+        face.map_or(self.through, |f| self.on[f.index()])
+    }
+
     /// The pad without a rim: where the middle of a track may end so that the
     /// track joins the pad in its full width.
     pub fn core(&self, rim: f64) -> Shape {

@@ -1,0 +1,12 @@
+# Richtek DS9013-10 and the RT9193 datasheet, pin configurations
+part,pad,name,kind
+Rt901333,1,VIN,power-in
+Rt901333,2,GND,ground
+Rt901333,3,EN,input
+Rt901333,4,NC,no-connect
+Rt901333,5,VOUT,power-out
+Rt919333,1,VIN,power-in
+Rt919333,2,GND,ground
+Rt919333,3,EN,input
+Rt919333,4,BP,analog
+Rt919333,5,VOUT,power-out

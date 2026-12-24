@@ -433,6 +433,46 @@ fn no_package_with_an_empty_chip() {
     assert!(!dir.0.join("build/fab").exists());
 }
 
+/// Two controllers, two programs: compiled, checked and explained, but not simulated.
+#[test]
+fn a_program_for_each_controller() {
+    let dir = Dir::new("two-controllers");
+    let chip = |name: &str| {
+        format!(
+            "{name}: Ch32v003\nV3 -- {name}.VDD\nGND -- {name}.VSS\n{name}.PD1 -- tp_{name}: TestPoint\n\
+             {name}.out(lamp) -- r_{name}: Res(1k) -- d_{name}: Led(green) -- GND\n"
+        )
+    };
+    let hardware = format!(
+        "use mcu/ch32v003\nuse passive\nuse led/indicator\nuse connector/header\ndevice Pair {{\nnet V3 3.3V\nnet GND ground\nin: Header4\nin.P1 -- V3\nin.P4 -- GND\n{}{}hub.uart(link) -- radio.uart(host)\n}}\nscenario quiet for 10ms {{ }}\n",
+        chip("hub"),
+        chip("radio")
+    );
+    let program = |name: &str| {
+        format!(
+            "#include \"board.h\"\n#include \"hal.h\"\nstatic const hal_uart line = {name};\nint main(void) {{ hal_pin_write(BOARD_LAMP, RATE); (void)line; }}\n"
+        )
+    };
+    std::fs::create_dir_all(dir.0.join("fw")).unwrap();
+    std::fs::create_dir_all(dir.0.join("hw")).unwrap();
+    let manifest = "[device]\nname = \"pair\"\ndefines = { RATE = \"1\" }\n[firmware.hub]\nsources = [\"fw/hub.c\"]\n\
+                    [firmware.radio]\nsources = [\"fw/radio.c\"]\n";
+    for (file, text) in [
+        ("nihilo.toml", manifest.into()),
+        ("hw/main.nhl", hardware),
+        ("fw/hub.c", program("BOARD_LINK")),
+        ("fw/radio.c", program("BOARD_HOST")),
+    ] {
+        std::fs::write(dir.0.join(file), text).unwrap();
+    }
+    let v = nihilo(&dir.0, &["check"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    let v = nihilo(&dir.0, &["explain", "board.h"]);
+    let text = v["result"]["text"].as_str().unwrap_or_else(|| panic!("{v:#}"));
+    assert!(text.contains("BOARD_LINK") && text.contains("BOARD_HOST") && text.contains("radio"), "{text}");
+    assert_eq!(codes(&nihilo(&dir.0, &["sim"])), ["C050"]);
+}
+
 /// A project whose hardware is this text.
 fn with_hardware(dir: &Dir, text: &str) -> Value {
     std::fs::create_dir_all(dir.0.join("hw")).unwrap();
@@ -581,4 +621,60 @@ fn a_directory_is_named_as_people_do() {
     assert!(said(".").starts_with("this directory already holds a project: "), "{}", said("."));
     assert_eq!(nihilo(&dir.0, &["init", "sub", "--name", "lamp"])["ok"], true);
     assert!(said("./sub/").starts_with("sub already holds a project: "), "{}", said("./sub/"));
+}
+
+fn copy(from: &std::path::Path, to: &std::path::Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap().map(Result::unwrap) {
+        let (path, to) = (e.path(), to.join(e.file_name()));
+        if path.is_dir() {
+            copy(&path, &to);
+        } else {
+            std::fs::copy(&path, &to).unwrap();
+        }
+    }
+}
+
+/// The sample with two boards, a joint and a cable, and what is said of it when it is changed.
+#[test]
+fn a_machine_is_checked_as_a_whole() {
+    let dir = Dir::new("machine");
+    for part in ["nihilo.toml", "hw", "hub/nihilo.toml", "hub/hw", "hub/fw", "tip/nihilo.toml", "tip/hw", "tip/fw"] {
+        let from = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lever")).join(part);
+        if from.is_dir() {
+            copy(&from, &dir.0.join(part));
+        } else {
+            std::fs::create_dir_all(dir.0.join(part).parent().unwrap()).unwrap();
+            std::fs::copy(from, dir.0.join(part)).unwrap();
+        }
+    }
+    // The first check writes the lock file of each device, the next one agrees with them.
+    for args in [&["check"][..], &["check", "--locked"]] {
+        let v = nihilo(&dir.0, args);
+        assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec![]), "{v:#}");
+    }
+    let v = nihilo(&dir.0, &["check"]);
+    let names: Vec<&str> = v["result"]["units"].as_array().unwrap().iter().map(|u| u["name"].as_str().unwrap()).collect();
+    assert_eq!((names, v["result"]["joints"][0].as_str()), (vec!["hub", "tip"], Some("pivot")));
+    // 80 x 80 x 60 mm of PETG, 20 x 12 x 200 mm of aluminium, and the board of 12 g.
+    let kg = 0.384 * 1.27 + 0.048 * 2.7 + 0.012;
+    assert!((v["result"]["mass_kg"].as_f64().unwrap() - kg).abs() < 1e-9, "{v:#}");
+
+    // Both boards have what a device has, and the whole has not.
+    assert_eq!(nihilo(&dir.0.join("tip"), &["check"])["ok"], true);
+    assert_eq!(codes(&nihilo(&dir.0, &["sim"])), ["E002"]);
+
+    let change = |file: &str, old: &str, new: &str| {
+        let path = dir.0.join(file);
+        let before = std::fs::read_to_string(&path).unwrap();
+        assert!(before.contains(old), "{old}");
+        std::fs::write(&path, before.replacen(old, new, 1)).unwrap();
+        let v = nihilo(&dir.0, &["check"]);
+        std::fs::write(&path, before).unwrap();
+        v
+    };
+    assert_eq!(codes(&change("hw/main.nhl", "        wire P4 to P4\n", "")), ["J002"]);
+    // A place in a device is named from here.
+    let v = change("tip/hw/main.nhl", "touch: Button", "touch: Buton");
+    assert_eq!((codes(&v), v["diagnostics"][0]["span"]["file"].as_str()), (vec!["E030"], Some("tip/hw/main.nhl")), "{v:#}");
 }
