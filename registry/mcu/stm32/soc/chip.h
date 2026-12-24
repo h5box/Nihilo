@@ -131,7 +131,8 @@ enum {
     W(LSE, oscillator_due, 5)                                                                                          \
     W(VOLTAGE, voltage_due, 0)                                                                                         \
     W(RESET, reset_due, 0)                                                                                             \
-    W(FLASH, flash_due, 0)
+    W(FLASH, flash_due, 0)                                                                                             \
+    W(COMP, comp_due, 0)
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum {
     MOTOR_CLOCKED(WAIT_NUMBER) COMMS_CLOCKED(WAIT_NUMBER) CLOCKED,
@@ -201,6 +202,15 @@ typedef struct dac {
     nh_time ready[2];
     bool late[2]; /* a request for DMA came before the last one was served */
 } dac;
+
+typedef struct comparator {
+    uint32_t csr;
+    bool wants, high, told; /* what the inputs say; what the stage puts out; and after blanking and polarity */
+    nh_time ready, scaled;  /* when it works, and its inner reference */
+    nh_time follows;        /* when `high` becomes `wants` */
+    nh_time looked;
+    double above; /* V, at that time */
+} comparator;
 
 /* RM 3.3.5 and 5.3.4: the cache for instructions, and the reads of 64 bits that fill one of its lines */
 enum { CACHE_LINES = 32, CACHE_READS = 4 };
@@ -275,6 +285,7 @@ struct chip {
     } dma;
     adc adc[ADCS];
     dac dac[DACS];
+    comparator comp[COMPARATORS];
     uint32_t adc_ccr[2]; /* of ADC1 and ADC2, and of the others */
     struct {
         uint32_t csr, with; /* as written, and for the calculation under way or done */
@@ -340,6 +351,8 @@ static void timer_plan(nh_part *p, chip *c, int n);
 static bool timer_pulses(const chip *c, int n, int signal);
 static void timers_rewired(nh_part *p, chip *c);
 static const block_kind timer_kind;
+/* The output of a comparator, by number from 0, has changed. */
+static void timers_hear_comp(nh_part *p, chip *c, int comp);
 
 /* adc.c: a timer tells something, see there; which of it somebody waits for; a line of EXTI; the DMA
  * has made the last transfer for a request. */
@@ -349,6 +362,11 @@ static void adc_line(nh_part *p, chip *c, int line);
 static void dac_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges);
 static uint32_t dac_listens(const chip *c, int timer);
 static void dac_line(nh_part *p, chip *c, int line);
+/* comp.c: a converter to analog has moved; the channels of timer n that blank a comparator, as bits; one of
+ * them has changed. */
+static void comp_moved(nh_part *p, chip *c);
+static uint32_t comp_blanks(const chip *c, int n);
+static void comp_tells(nh_part *p, chip *c);
 static void adc_moved(nh_part *p, chip *c, int request);
 
 /* power.c */

@@ -162,6 +162,7 @@ static void dac_loads(nh_part *p, chip *c, int n, int k) {
         return;
     d->dor[k] = (uint16_t)code;
     dac_shows(p, c, n, k);
+    comp_moved(p, c);
 }
 
 static void dac_triggers(nh_part *p, chip *c, int n, int k, bool software) {
@@ -309,6 +310,7 @@ static void dac_control(nh_part *p, chip *c, int n, uint32_t value) {
             dac_shows(p, c, n, k);
     }
     dac_irq(p, c, n);
+    comp_moved(p, c);
     for (int i = 0; i < TIMERS; i++) /* they have to know that somebody listens now */
         if (c->tim[i].clocked) {
             timer_sync(p, c, i);

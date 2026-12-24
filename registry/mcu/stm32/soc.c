@@ -17,6 +17,7 @@
 #include "soc/timer.c"
 #include "soc/adc.c"
 #include "soc/dac.c"
+#include "soc/comp.c"
 #include "soc/cordic.c"
 #include "soc/talk.c"
 #include "soc/usart.c"
@@ -100,12 +101,12 @@ static const block_kind absent;
 #define ROW(name, base, size, bus, bit, kind, n) [B_##name] = {base, size, bus, bit, n, &kind, #name},
 #define SIGNAL_ROW(name, kind, n) [B_##name] = {0, 0, FREE, 0, n, &kind, #name},
 static const block blocks[BLOCKS] = {
-    MOTOR_BLOCKS(ROW) COMMS_BLOCKS(ROW) SIGNAL_ROW(SYS, absent, 0) SIGNAL_ROW(COMP1, absent, 0)
-        SIGNAL_ROW(COMP2, absent, 1) SIGNAL_ROW(COMP3, absent, 2) SIGNAL_ROW(COMP4, absent, 3)
+    MOTOR_BLOCKS(ROW) COMMS_BLOCKS(ROW) SIGNAL_ROW(SYS, absent, 0) SIGNAL_ROW(COMP1, comp_pin_kind, 0)
+        SIGNAL_ROW(COMP2, comp_pin_kind, 1) SIGNAL_ROW(COMP3, comp_pin_kind, 2) SIGNAL_ROW(COMP4, comp_pin_kind, 3)
             SIGNAL_ROW(I2S, absent, 0) SIGNAL_ROW(I2S2, absent, 0) SIGNAL_ROW(I2S3, absent, 0)
 #ifdef CHIP_IS_BIG
-                SIGNAL_ROW(COMP5, absent, 4) SIGNAL_ROW(COMP6, absent, 5) SIGNAL_ROW(COMP7, absent, 6)
-                    SIGNAL_ROW(FMC, absent, 0) SIGNAL_ROW(QUADSPI1, absent, 0)
+                SIGNAL_ROW(COMP5, comp_pin_kind, 4) SIGNAL_ROW(COMP6, comp_pin_kind, 5)
+                    SIGNAL_ROW(COMP7, comp_pin_kind, 6) SIGNAL_ROW(FMC, absent, 0) SIGNAL_ROW(QUADSPI1, absent, 0)
 #endif
 };
 

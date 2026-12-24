@@ -83,7 +83,7 @@ enum { IRQS = 102 };
     B(FDCAN2, 0x40006800, 0x400, APB1, 25, absent, 0)                                                                  \
     B(FDCAN3, 0x40006c00, 0x400, APB1, 25, absent, 0)                                                                  \
     B(FDCANRAM2, 0x4000a800, 0x800, APB1, 25, absent, 0)                                                               \
-    B(COMP, 0x40010200, 0x100, APB2, 0, absent, 0)                                                                     \
+    B(COMP, 0x40010200, 0x100, APB2, 0, comp_kind, 0)                                                                  \
     B(OPAMP, 0x40010300, 0x100, APB2, 0, absent, 0)                                                                    \
     B(CORDIC, 0x40020c00, 0x400, AHB1, 3, cordic_kind, 0)                                                              \
     B(FMAC, 0x40021400, 0x400, AHB1, 4, absent, 0)                                                                     \
