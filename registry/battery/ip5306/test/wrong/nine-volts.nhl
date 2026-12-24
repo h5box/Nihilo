@@ -1,0 +1,77 @@
+// C004 C028
+// It does not ask for more than 5 V, and an old quick charger that gives 9 V destroys it.
+use passive
+use battery/ip5306
+use led/indicator
+use switch/ts1187a
+use bench
+use world/bench-supply
+use world/bench-load
+use world/battery-pack
+
+device Wrong {
+    net VIN 9V
+    net BAT 3.7V
+    net CELL 3.7V
+    net VOUT 5V
+    net SW
+    net KEY
+    net PRESSED
+    net L1
+    net L2
+    net L3
+    net GND ground
+
+    u: Ip5306
+    u.VIN -- VIN
+    u.BAT -- BAT
+    u.SW -- SW
+    u.VOUT -- VOUT
+    u.GND -- GND
+    u.KEY -- KEY -- r1: Res(10k) -- PRESSED
+    s1: Button
+    s1.A -- PRESSED
+    s1.B -- GND
+    u.LED1 -- L1
+    u.LED2 -- L2
+    u.LED3 -- L3
+    d1: Led(red)
+    d1.A -- L1
+    d1.K -- L3
+    d2: Led(red)
+    d2.A -- L3
+    d2.K -- L1
+    d3: Led(red)
+    d3.A -- L2
+    d3.K -- L3
+    d4: Led(red)
+    d4.A -- L3
+    d4.K -- L2
+    VOUT -- c4: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c5: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(1uH, ohms: 10mohm)
+        coil.A -- BAT
+        coil.B -- SW
+        cell: LithiumPack(1, amp_hours: 5, lead: 0.05m)
+        // A small cell with its protection and the plug.
+        plug: BenchOhms(40mohm)
+        cell.P -- CELL
+        CELL -- plug.A
+        plug.B -- BAT
+        cell.N -- GND
+        flat: BenchCell
+        flat.P -- CELL
+        flat.N -- GND
+        port: BenchSupply
+        port.P -- VIN
+        port.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}

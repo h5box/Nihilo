@@ -1,0 +1,51 @@
+package "1.0.0"
+brief "Synchronous step-down converter 2.7 to 5.5 V, 2 A, 1 MHz, SOT-23-5"
+use passive
+use model/converter
+
+// Silergy SY8089A (AN_SY8089/A Rev. 0.9A), pages 1 to 9. Typical values. This is the A version, which after a short begins
+// again by itself: 2.2 ms with 3 A at the peak and three tenths of the frequency, 4 ms of rest, read from page 6. The
+// other one stays off. The limit of 3.5 A is the least the maker says. How the loop is made is not said: what one volt at
+// FB asks for is as much as is stable here; a step of 1.8 A costs 0.14 V, with the chip 0.09 V. The edges cost 5 ns times input voltage and current and 2 nC in
+// each period, from the efficiency on page 5 with 40 mohm in the coil. That the resistance of 50 ohm which empties the
+// output while EN is low lies at LX is an estimate, and that the lockout lets it start at the greatest value of the table.
+// Left out: the thermal shutdown.
+part Sy8089a {
+    class regulator
+    brief "SY8089AAAC, 2 A, SOT-23-5"
+    // Must not be left open.
+    pin 1 EN input vih 1.5V vil 0.4V absolute -0.3V..6.6V over-supply 0.6V supply IN
+    pin 2 GND ground
+    pin 3 LX power-out required
+    pin 4 IN power-in operating 2.7V..5.5V absolute -0.3V..6V
+    pin 5 FB analog absolute -0.3V..6.6V over-supply 0.6V supply IN required
+    need decoupling IN 10uF within 5mm
+    model {
+        bridge stage IN HALF GND hertz 1MHz ron_high 105mohm ron_low 75mohm vf 0.8V on 0
+        // Part of both switches: what flows through it is the current of the coil.
+        resistor sense HALF LX ohms 5mohm
+        // Of both switches, an estimate.
+        capacitor node LX GND farads 100pF esr 100ohm
+        resistor discharge LX GND ohms 1Mohm
+        load self IN GND amps 0.1uA volts_min 1V
+    }
+    behavior "buck.c" { symbol buck; supply IN on 2.5V off 2.3V }
+    rating { amps 2A; peak-amps 3A; watts 0.6W; theta-ja 170C/W; junction -40C..150C; ambient -40C..85C }
+    source {
+        maker "Silergy"; mpn "SY8089AAAC"; lcsc "C78988"
+        cpl 180deg
+        price 0.1429USD from 5; price 0.1101USD from 50; price 0.0941USD from 150
+        price 0.0798USD from 500; price 0.0714USD from 3000; price 0.069USD from 6000
+        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C78988.pdf"
+    }
+    // The maker's land pattern, page 9: 0.95 mm apart, 2.4 mm between the rows.
+    footprint "SOT-23-5" {
+        pad 1 rect 0.8mm x 0.55mm at -1.2mm 0.95mm
+        pad 2 rect 0.8mm x 0.55mm at -1.2mm 0mm
+        pad 3 rect 0.8mm x 0.55mm at -1.2mm -0.95mm
+        pad 4 rect 0.8mm x 0.55mm at 1.2mm -0.95mm
+        pad 5 rect 0.8mm x 0.55mm at 1.2mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.3mm color "#202020"
+}

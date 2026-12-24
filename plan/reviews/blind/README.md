@@ -46,7 +46,7 @@ The letters that the eye in `world/honey-bench` reads by, `face.h`, are drawn fr
 | 27 | **B** | `keepout` says "no copper at all", but the copper of the other side stays. | Say which sides, or let one choose. | `layers` |
 | 28 | **B** | `check` takes 24 to 43 s with two solids under load, each time, and so does everything that calls it. | Keep the result in the cache. | `solids` |
 | 29 | **B** | The holes for the sounder lie 6.8 mm above it, over a wide cavity: 9 to 19 dB less, by the designer's own arithmetic. | A hint, as a button that lies too deep gets a plunger. | `solids` |
-| 30 | **B** | No cells and no holder, no bare piezo and no way to drive it loudly, no Hall switch with its magnet, no lamp that reaches the lid, no bridge to weigh with. | `packages/` has one of each. | `parts-power` cells, `parts-io` piezo and lamp, `parts-motion` Hall switch and bridge |
+| 30 | **B** | No cells and no holder, no bare piezo and no way to drive it loudly, no Hall switch with its magnet, no lamp that reaches the lid, no bridge to weigh with. | `packages/` has one of each. | ~~`parts-power` cells~~ (`battery/aaa-holder`, `world/aaa-cells`), `parts-io` piezo and lamp, `parts-motion` Hall switch and bridge |
 | 31 | **B** | The model of the CS1237 leaves out that its filter needs three results to settle, 75 ms at 40 a second. | | `parts-motion` |
 | 32 | **C** | "5.349 A at most", printed without a word: the capacitors behind the socket at plug-in. | Say when, and what it was. | `runtime` |
 | 33 | **C** | No door for the cells, no pocket for a magnet, no mark on the outside of the case ("plus", "magnet here"), nothing but a board inside it. | | `solids` |

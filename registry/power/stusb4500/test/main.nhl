@@ -1,0 +1,167 @@
+// The maker's circuit without firmware, figure 9: the chip lives on VBUS and opens the way to the device.
+use passive
+use power/stusb4500
+use transistor/ao3401a
+use bench
+use world/bench-load
+use world/bench-supply
+use world/pd-charger
+
+device Stusb4500Test {
+    net VBUS 20V
+    net OUT 20V
+    net CC1
+    net CC2
+    net SENSE
+    net GATE
+    net EN
+    net PULL
+    net OK2
+    net OK3
+    net SIDE
+    net FAULT
+    net ATTACHED
+    net RESET
+    net GND ground
+
+    u: Stusb4500
+    u.GND -- GND
+    u.VDD -- VBUS
+    u.VSYS -- GND
+    u.CC1 -- CC1
+    u.CC1DB -- CC1
+    u.CC2 -- CC2
+    u.CC2DB -- CC2
+    VBUS -- r1: Res(470) -- SENSE -- u.VBUS_VS_DISCH
+    OUT -- r2: Res(1k) -- u.DISCH
+    u.SCL -- GND
+    u.SDA -- GND
+    u.ADDR0 -- GND
+    u.ADDR1 -- GND
+    u.RESET -- RESET
+    VBUS -- c4: Cap(4.7uF, volts: 50V) -- GND
+
+    // Half of VBUS for the gate: it bears 12 V.
+    q: Ao3401a
+    q.S -- VBUS
+    q.D -- OUT
+    q.G -- GATE
+    VBUS -- r3: Res(10k) -- GATE
+    GATE -- r4: Res(10k) -- EN -- u.VBUS_EN_SNK
+    OUT -- c5: Cap(4.7uF, volts: 50V) -- GND
+
+    PULL -- r5: Res(100k) -- OK2 -- u.POWER_OK2
+    PULL -- r6: Res(100k) -- OK3 -- u.POWER_OK3
+    PULL -- r7: Res(100k) -- SIDE -- u.A_B_SIDE
+    PULL -- r8: Res(100k) -- FAULT -- u.GPIO
+    PULL -- r9: Res(100k) -- ATTACHED -- u.ATTACH
+
+    harness {
+        host: PdCharger(65W)
+        host.VBUS -- VBUS
+        host.GND -- GND
+        host.CC1 -- CC1
+        host.CC2 -- CC2
+        small: PdCharger(20W)
+        small.VBUS -- VBUS
+        small.GND -- GND
+        small.CC1 -- CC1
+        small.CC2 -- CC2
+        logic: BenchSupply
+        logic.P -- PULL
+        logic.N -- GND
+        again: BenchSupply
+        again.P -- RESET
+        again.N -- GND
+        surge: BenchSurge
+        surge.P -- VBUS
+        surge.N -- GND
+        short: BenchSetting
+        short.A -- VBUS
+        short.B -- CC2
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+    }
+}
+
+// As delivered: 20 V with at least 1 A, which a charger of 65 W has. The way opens at 5 V already.
+scenario twenty for 700ms {
+    set logic.volts 3.3V
+    set again.volts 0V
+    set small.connected 0
+    set short.kiloohms 1000
+    at 550ms set load.amps 0.9A
+    expect volts OUT -20mV..0.1V to 300ms
+    expect volts OUT 4.5V..5.1V from 320ms to 400ms
+    expect volts OUT 19.6V..20.05V from 500ms
+    expect volts OK3 -10mV..0.1V from 500ms
+    expect volts OK2 3.2V..3.35V from 50ms
+    expect volts ATTACHED -10mV..0.1V from 320ms
+    expect volts SIDE 3.2V..3.35V from 50ms
+    expect volts FAULT 3.2V..3.35V from 50ms
+}
+
+// A charger of 20 W has 9 V and 12 V and none of the wishes: 5 V stay. The plug the other way round.
+scenario turned for 600ms {
+    set logic.volts 3.3V
+    set again.volts 0V
+    set host.connected 0
+    set small.flipped 1
+    set short.kiloohms 1000
+    expect volts OUT 4.95V..5.05V from 400ms
+    expect volts OK2 3.2V..3.35V from 50ms
+    expect volts OK3 3.2V..3.35V from 50ms
+    expect volts SIDE -10mV..0.1V from 340ms
+}
+
+// Pulled out: the way is shut and VBUS empties through the resistor; the flag needs the chip and goes with it.
+scenario gone for 700ms {
+    set logic.volts 3.3V
+    set again.volts 0V
+    set small.connected 0
+    set short.kiloohms 1000
+    at 550ms set host.connected 0
+    expect volts OUT 19.8V..20.05V from 500ms to 550ms
+    expect volts VBUS -20mV..3.5V from 600ms
+    expect volts ATTACHED 3.2V..3.35V from 610ms
+}
+
+// The charger fails: 17 V where 20 V were agreed are within 20 %; 17 V where there are 5 V are not.
+scenario surge for 700ms {
+    set logic.volts 3.3V
+    set again.volts 0V
+    set small.connected 0
+    set host.speaks 0
+    set short.kiloohms 1000
+    at 500ms set surge.on 1
+    at 510ms set surge.on 0
+    expect volts OUT 4.9V..5.05V from 400ms to 500ms
+    expect volts ATTACHED 3.2V..3.35V from 502ms to 520ms
+    expect volts OUT ..17V
+}
+
+// CC2 touches VBUS, as in a dirty plug: 20 V there destroy nothing, it lets go and says so.
+scenario dirty for 600ms {
+    set logic.volts 3.3V
+    set again.volts 0V
+    set small.connected 0
+    set short.kiloohms 1000
+    at 500ms set short.kiloohms 0
+    expect volts OUT 19.8V..20.05V from 480ms to 500ms
+    expect volts FAULT -10mV..0.1V from 502ms to 510ms
+    expect volts ATTACHED 3.2V..3.35V from 502ms to 510ms
+}
+
+// While RESET is high nothing is asked for, and the charger sees nobody.
+scenario reset for 1.4s {
+    set logic.volts 3.3V
+    set again.volts 0V
+    set small.connected 0
+    set short.kiloohms 1000
+    at 550ms set again.volts 3.3V
+    at 600ms set again.volts 0V
+    expect volts OUT 19.8V..20.05V from 500ms to 550ms
+    expect volts VBUS -20mV..1V from 700ms to 750ms
+    expect volts OUT 19.8V..20.05V from 1.3s
+}

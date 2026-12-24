@@ -1,0 +1,23 @@
+# TI SBVS204F, pages 4 and 5
+pad,name,kind
+1,OUT_A,power-out
+2,NC_A,no-connect
+3,SENSE,analog
+4,P6V4_2,analog
+5,P6V4_1,analog
+6,P3V2,analog
+7,GND,ground
+8,P1V6,analog
+9,P0V8,analog
+10,P0V4,analog
+11,P0V2,analog
+12,P0V1,analog
+13,EN,input
+14,NR,analog
+15,IN_A,power-in
+16,IN_B,power-in
+17,NC_B,no-connect
+18,NC_C,no-connect
+19,NC_D,no-connect
+20,OUT_B,power-out
+21,EP,ground

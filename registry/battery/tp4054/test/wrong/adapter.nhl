@@ -1,0 +1,15 @@
+// C004 C006
+// 11V at an input that bears 10 V.
+use passive
+use battery/tp4054
+
+device WrongTp4054 {
+    net VIN 11V
+    net BAT
+    net GND ground
+    u: Tp4054
+    u.VCC -- VIN -- c1: Cap(10uF) -- GND
+    u.GND -- GND
+    u.BAT -- BAT -- c2: Cap(10uF) -- GND
+    u.PROG -- r1: Res(2.2k) -- GND
+}

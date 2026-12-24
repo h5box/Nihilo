@@ -1,0 +1,13 @@
+# TI LM2596, SNVS124C, April 2013
+# The supply range is that of the family; the version for 5 V is specified from 7 V on (page 3).
+# The junction bears 150 C; -40 C to 125 C are what it is made to work at.
+part,what,pin,low,high,page
+Lm259650,absolute,VIN,,45V,2
+Lm259650,absolute,FEEDBACK ON_OFF,-0.3V,25V,2
+# At the switch the document has -1 V alone; up to the input, which bears 45 V.
+Lm259650,absolute,OUTPUT,-1V,-,2
+Lm259650,operating,VIN,7V,40V,3
+Lm259650,amps,,,3A,1
+Lm259650,theta-ja,,,30C/W,5
+Lm259650,junction,,-40C,125C,2
+Lm259650,esd-hbm,,,2kV,2

@@ -1,0 +1,207 @@
+// C001
+// Without a divider at TS nobody knows how warm the cells are.
+use passive
+use mcu/ch32v003
+use battery/bq25756
+use diode/1n4148w
+use transistor/mosfet
+use bench
+use world/bench-load
+use world/bench-supply
+use world/terminal
+
+device WrongBq25756 {
+    // The boards of the maker lie on a table.
+    limits { ambient 10C..25C }
+    // The catalog has no capacitor for 30 V and more.
+    net VAC 24V
+    net VIN
+    net VO
+    net BAT
+    net SW1
+    net SW2
+    net BOOT1
+    net BOOT2
+    net H1
+    net L1
+    net H2
+    net L2
+    net ACP
+    net ACN
+    net SRP
+    net SRN
+    net ACUV
+    net ACOV
+    net FB
+    net FBG
+    net FSW
+    net ICHG
+    net ILIM
+    net REGN 5V
+    net INT
+    net PG
+    net STAT1
+    net STAT2
+    net CE
+    net TERM
+    net FROM
+    net PLUG
+    net V3 3.3V
+    net GND ground
+
+    u: Bq25756
+    u.VAC -- VAC -- c0: Cap(1uF, volts: 50V) -- GND
+    u.ACP -- ACP
+    u.ACN -- ACN
+    u.SRP -- SRP
+    u.SRN -- SRN
+    u.ACUV -- ACUV
+    u.ACOV -- ACOV
+    u.FB -- FB
+    u.FBG -- FBG
+    u.FSW_SYNC -- FSW
+    u.ICHG -- ICHG
+    u.ILIM_HIZ -- ILIM
+    u.PGND -- GND
+    u.REGN -- REGN
+    u.DRV_SUP -- REGN
+    REGN -- c1: Cap(4.7uF, volts: 25V) -- GND
+    REGN -- c2: Cap(4.7uF, volts: 25V) -- GND
+    q1: Hyg025n06
+    q1.D -- VIN
+    q1.G -- H1 -- u.HIDRV1
+    q1.S -- SW1 -- u.SW1
+    q2: Hyg025n06
+    q2.D -- SW1
+    q2.G -- L1 -- u.LODRV1
+    q2.S -- GND
+    q3: Hyg025n06
+    q3.D -- SW2
+    q3.G -- L2 -- u.LODRV2
+    q3.S -- GND
+    q4: Hyg025n06
+    q4.D -- VO
+    q4.G -- H2 -- u.HIDRV2
+    q4.S -- SW2 -- u.SW2
+    d1: Diode4148
+    REGN -- d1.A
+    d1.K -- BOOT1 -- u.BTST1
+    d2: Diode4148
+    REGN -- d2.A
+    d2.K -- BOOT2 -- u.BTST2
+    BOOT1 -- c3: Cap(100nF) -- SW1
+    BOOT2 -- c4: Cap(100nF) -- SW2
+    V3 -- r1: Res(10k) -- INT -- u.INT
+    V3 -- r2: Res(10k) -- PG -- u.PG
+    V3 -- r3: Res(10k) -- STAT1 -- u.STAT1
+    V3 -- r4: Res(10k) -- STAT2 -- u.STAT2
+    GND -- r5: Res(10k) -- CE -- u.CE
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- c5: Cap(100nF) -- GND
+    mcu.i2c(bus) -- u.i2c
+    mcu.uart(serial).tx -- r6: Res(1k) -- TERM
+    FROM -- r7: Res(1k) -- mcu.uart(serial).rx
+
+    harness {
+        main: BenchSource
+        main.P -- PLUG
+        main.N -- GND
+        plug: BenchPlug
+        plug.A -- PLUG
+        plug.B -- VAC
+        coil: BenchCoil(10uH, ohms: 12mohm)
+        coil.A -- SW1
+        coil.B -- SW2
+        pack: BenchPack
+        pack.P -- BAT
+        pack.N -- GND
+        load: BenchLoad
+        load.P -- VAC
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- BAT
+        motor.N -- GND
+        in1: BenchCan(80uF, 3mohm)
+        in1.A -- VAC
+        in1.B -- GND
+        in2: BenchCan(80uF, 3mohm)
+        in2.A -- VIN
+        in2.B -- GND
+        out1: BenchCan(80uF, 3mohm)
+        out1.A -- VO
+        out1.B -- GND
+        out2: BenchCan(80uF, 3mohm)
+        out2.A -- BAT
+        out2.B -- GND
+        rac: BenchOhms(5mohm)
+        rac.A -- VAC
+        rac.B -- VIN
+        rbat: BenchOhms(5mohm)
+        rbat.A -- VO
+        rbat.B -- BAT
+        f1: BenchOhms(10)
+        f1.A -- VAC
+        f1.B -- ACP
+        f2: BenchOhms(10)
+        f2.A -- VIN
+        f2.B -- ACN
+        f3: BenchFarads(470nF)
+        f3.A -- ACP
+        f3.B -- ACN
+        f4: BenchFarads(100nF)
+        f4.A -- ACP
+        f4.B -- GND
+        f5: BenchFarads(100nF)
+        f5.A -- ACN
+        f5.B -- GND
+        f6: BenchOhms(10)
+        f6.A -- VO
+        f6.B -- SRP
+        f7: BenchOhms(10)
+        f7.A -- BAT
+        f7.B -- SRN
+        f8: BenchFarads(470nF)
+        f8.A -- SRP
+        f8.B -- SRN
+        f9: BenchFarads(100nF)
+        f9.A -- SRP
+        f9.B -- GND
+        f10: BenchFarads(100nF)
+        f10.A -- SRN
+        f10.B -- GND
+        w1: BenchOhms(1Mohm)
+        w1.A -- VAC
+        w1.B -- ACUV
+        w2: BenchOhms(73.2k)
+        w2.A -- ACUV
+        w2.B -- ACOV
+        w3: BenchOhms(27.4k)
+        w3.A -- ACOV
+        w3.B -- GND
+        b1: BenchOhms(249k)
+        b1.A -- BAT
+        b1.B -- FB
+        b2: BenchOhms(13.7k)
+        b2.A -- FB
+        b2.B -- FBG
+        rs: BenchOhms(133k)
+        rs.A -- FSW
+        rs.B -- GND
+        rc: BenchOhms(10k)
+        rc.A -- ICHG
+        rc.B -- GND
+        ri: BenchOhms(2.2k)
+        ri.A -- ILIM
+        ri.B -- GND
+        logic: BenchSupply
+        logic.P -- V3
+        logic.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- TERM
+        term.TX -- FROM
+    }
+}

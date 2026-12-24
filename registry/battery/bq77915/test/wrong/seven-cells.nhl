@@ -1,0 +1,29 @@
+// C003 C006 C022
+use passive
+use battery/bq77915
+
+// Seven cells across a chip for five, instead of two chips on top of each other: 29.4 V where it works to 25 V.
+device Wrong {
+    board { size 30mm x 20mm }
+    net PACK 29.4V
+    net AVDD 2.5V
+    net TOP
+    net TS
+    net GND ground
+    b: Bq77915
+    PACK -- b.VDD
+    b.VSS -- GND
+    b.AVDD -- AVDD -- c2: Cap(1uF) -- GND
+    PACK -- r1: Res(47) -- TOP
+    b.VC5 -- TOP
+    b.VC4 -- TOP
+    b.VC3 -- TOP
+    b.VC2 -- TOP
+    b.VC1 -- TOP
+    b.VC0 -- GND
+    b.SRP -- GND
+    b.SRN -- GND
+    b.TS -- TS -- r2: Res(10k) -- GND
+    b.CTRC -- GND
+    b.CTRD -- GND
+}

@@ -1,0 +1,64 @@
+package "1.0.0"
+brief "Step-down converter 4.5 to 28 V, 3 A, 0.1 to 1.5 MHz, diode outside, SOIC-8-EP"
+use passive
+use model/converter
+
+// Monolithic Power Systems MP1584, Rev. 1.0 of 8/8/2011, pages 1 to 13 and 17. Typical values. The maker does not
+// recommend it for new designs and names the MP2338. The amplifier leaves its current to the network at COMP, as in the
+// chip: 60 uA/V, 200 V/V and 9 A/V. In `fast` the current of the diode on the board flows in the part, through a
+// Schottky diode of 0.38 V and 35 mohm, an estimate; its own ratings and heat are checked in `exact` alone, where it
+// carries the current itself. The edges cost 12 ns times input voltage and current and 5 nC in each period, from the
+// efficiency curve on page 1. Estimates: the volts at FREQ; how much slower it gets while the output is too low, of
+// which the maker says only that it does; the 0.88 V at COMP that stand for no current.
+// The chip compares the current at every moment, the model decides once in a period: a loop much quicker than the
+// maker's own begins to swing here earlier than on a board.
+// Left out: the thermal shutdown, the lockout of BST, the ramp against subharmonic oscillation.
+part Mp1584 {
+    class regulator
+    brief "MP1584EN, 28 V, 3 A, SOIC-8-EP"
+    // It needs the cathode of a Schottky diode from ground. The table says -0.3 V, which the diode of the maker's own
+    // circuit does not keep; -0.6 V is an estimate.
+    pin 1 SW power-out absolute -0.6V..30.3V required
+    // Open it is on.
+    pin 2 EN input vih 1.5V vil 1.2V pull 2.5Mohm absolute -0.3V..6V
+    pin 3 COMP analog absolute -0.3V..6V required
+    pin 4 FB analog absolute -0.3V..6V required
+    pin 5 GND ground
+    // 100 kohm to ground are 900 kHz, 200 kohm some 480 kHz.
+    pin 6 FREQ analog absolute -0.3V..6V required
+    pin 7 VIN power-in operating 4.5V..28V absolute -0.3V..30V
+    // At most 6 V above SW.
+    pin 8 BST analog absolute -0.3V..36.3V required
+    pin 9 EP ground
+    need decoupling VIN 10uF within 5mm
+    model {
+        bridge stage VIN HALF FOOT hertz 500kHz ron_high 150mohm ron_low 35mohm vf 3V on 0
+        // The diode on the board, for `fast`: 0.38 V and the 35 mohm of the low side.
+        supply catch GND FOOT volts 0.38V ohms 1mohm
+        // Part of the switch: what flows through it is the current of the coil.
+        resistor sense HALF SW ohms 5mohm
+        // Of the switch, an estimate.
+        capacitor node SW GND farads 100pF esr 300ohm
+        load self VIN GND amps 12uA volts_min 1V
+        // 1 uA out of EN.
+        supply enable_pull EN GND volts 0V ohms 2.5Mohm
+        supply timer FREQ GND volts 0.5V ohms 1kohm
+        supply amplifier COMP GND volts 0V ohms 3.33Mohm
+        resistor boot BST SW ohms 1Mohm
+    }
+    behavior "buck.c" { symbol buck; supply VIN on 3V off 2.65V }
+    rating { amps 3A; theta-ja 50C/W; theta-jb 10C/W; junction -20C..125C; ambient -20C..85C }
+    source {
+        maker "Monolithic Power Systems"; mpn "MP1584EN-LF-Z"; lcsc "C15051"
+        cpl 270deg
+        price 1.7724USD
+        as-of "2026-12-24"; datasheet "https://docs.rs-online.com/b924/A700000013716646.pdf"
+    }
+    // The maker's land pattern: rows 5.4 mm apart, the metal below 3.51 mm long and 2.62 mm wide.
+    footprint "SOIC-8-EP" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.6mm x 0.61mm rect
+        pad 9 rect 2.62mm x 3.51mm at 0mm 0mm
+        pin1 -2.6mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.5mm color "#202020"
+}

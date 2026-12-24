@@ -1,0 +1,58 @@
+// C004
+use passive
+use power/tps63802
+use bench
+use world/bench-load
+
+// Two cells in series: 8.4 V at a part that bears 6 V.
+device Wrong {
+    net CELL 8.4V
+    net VOUT 3.3V
+    net L1
+    net L2
+    net FB
+    net EN 8.4V
+    net PS 8.4V
+    net PG
+    net GND ground
+
+    u: Tps63802
+    u.VIN -- CELL
+    u.GND -- GND
+    u.AGND -- GND
+    u.L1 -- L1
+    u.L2 -- L2
+    u.VOUT -- VOUT
+    u.FB -- FB
+    u.EN -- EN
+    u.MODE -- PS
+    u.PG -- PG
+    VOUT -- rpg: Res(1M) -- PG
+
+    harness {
+        coil: BenchCoil(0.47uH, ohms: 7.6mohm)
+        coil.A -- L1
+        coil.B -- L2
+        upper: BenchOhms(511k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(91k)
+        lower.A -- FB
+        lower.B -- GND
+        cell: BenchCell
+        cell.P -- meter: BenchOhms(1mohm) -- CELL
+        cell.N -- GND
+        enable: BenchCell
+        enable.P -- EN
+        enable.N -- GND
+        mode: BenchCell
+        mode.P -- PS
+        mode.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
