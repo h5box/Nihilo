@@ -45,6 +45,10 @@ static nh_bodies *bodies_of(nh_device *d) {
     return (nh_bodies *)((uint8_t *)body_of(d) + bodies_at());
 }
 
+static size_t one_moment(void) {
+    return sizeof(nh_time) + 3 * sizeof(double) * (size_t)nh_moving.links;
+}
+
 static void look_less(nh_device *d, nh_tape *t, size_t moment) {
     size_t left = 0;
     for (size_t i = 0; i < t->length; i += 2 * moment, left += moment) {
@@ -62,7 +66,7 @@ static void record(nh_device *d) {
     if (d->now < body_of(d)->next_look) {
         return;
     }
-    size_t moment = sizeof d->now + 3 * sizeof(double) * (size_t)nh_moving.links;
+    size_t moment = one_moment();
     if (t->length + moment > MOTION_KEPT / nh_tight) {
         look_less(d, t, moment);
     }
@@ -132,11 +136,20 @@ static void start(nh_device *d) {
     }
     nh_bodies_start(&nh_moving, bodies_of(d));
     body_of(d)->since = d->now;
+    record(d);
     begin_step(d);
 }
 
 static void begin(nh_device *d) {
+    static const double nothing[3];
     end_step(d);
+    /* What the scenario before did ends with it. */
+    for (int i = 0; i < nh_moving.links; i++) {
+        nh_bodies_block(bodies_of(d), i, 0);
+        nh_bodies_twist(bodies_of(d), i, 0);
+        nh_bodies_push(bodies_of(d), i, nothing, nothing, nothing);
+    }
+    nh_tape_at(d, NH_MOTION)->length = 0;
     body_of(d)->every = body_of(d)->next_look = 0;
     record(d);
     begin_step(d);
@@ -149,6 +162,9 @@ static bool place(nh_device *d, int link, double angle) {
     }
     end_step(d);
     nh_bodies_place(&nh_moving, bodies_of(d), link, angle, 0);
+    body_of(d)->next_look = d->now;
+    record(d);
+    begin_step(d);
     return true;
 }
 
@@ -156,8 +172,45 @@ static bool has(int link) {
     return link >= 0 && link < nh_moving.links;
 }
 
+/* Of a joint that is held and let go only the later counts, so there are three for each link at most. */
+static nh_deed about(nh_deed deed) {
+    return deed == NH_LET_GO ? NH_HOLD : deed;
+}
+
+static void act(nh_device *d, const nh_act *a) {
+    nh_tape *t = nh_tape_at(d, NH_ACTS);
+    end_step(d);
+    size_t left = 0, before = 0;
+    for (size_t i = 0; i < t->length; i += sizeof *a) {
+        nh_act old;
+        memcpy(&old, t->bytes + i, sizeof old);
+        bool begun = old.from <= d->now;
+        if (begun && old.link == a->link && about(old.deed) == about(a->deed)) {
+            continue;
+        }
+        memcpy(t->bytes + left, &old, sizeof old);
+        left += sizeof old;
+        before = begun ? left : before;
+    }
+    t->length = left;
+    nh_add(t, a, sizeof *a);
+    memmove(t->bytes + before + sizeof *a, t->bytes + before, left - before);
+    memcpy(t->bytes + before, a, sizeof *a);
+    begin_step(d);
+}
+
+static void forget(nh_device *d) {
+    nh_tape *t = nh_tape_at(d, NH_MOTION);
+    size_t moment = one_moment();
+    if (t->length > moment) {
+        memmove(t->bytes, t->bytes + t->length - moment, moment);
+        t->length = moment;
+    }
+    body_of(d)->every = 0;
+}
+
 static uint32_t unsolved(nh_device *d) {
     return bodies_of(d)->unsolved;
 }
 
-const nh_mover nh_body = {size, start, begin, due, place, has, unsolved};
+const nh_mover nh_body = {size, start, begin, due, place, has, act, forget, unsolved};

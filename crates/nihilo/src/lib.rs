@@ -23,6 +23,7 @@ mod report;
 mod sim;
 mod solids;
 mod stages;
+pub mod step;
 pub mod view;
 
 use nihilo_ir::{Diag, Diags, Summary};

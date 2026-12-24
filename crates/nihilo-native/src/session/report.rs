@@ -49,7 +49,13 @@ impl Layout<'_> {
         }
         // Over no time at all an average is what it began with: nothing.
         let mean = |total: f64| if span > 0.0 { total / span } else { 0.0 };
-        n.supply = SupplyUse { avg_amps: mean(r.f64()?), peak_amps: r.f64()?, joules: r.f64()?, ..SupplyUse::default() };
+        n.supply = SupplyUse {
+            avg_amps: mean(r.f64()?),
+            peak_amps: r.f64()?,
+            joules: r.f64()?,
+            peak_at: seconds(r.u64()?),
+            ..SupplyUse::default()
+        };
         for _ in &self.d.parts {
             n.parts.push(part(r, mean)?);
         }

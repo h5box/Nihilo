@@ -88,7 +88,11 @@ pub struct LogLine {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SupplyUse {
     pub avg_amps: f64,
+    /// Largest magnitude, over 1 us.
     pub peak_amps: f64,
+    /// When that was, in seconds of the scenario, and as exact as a step of the solver.
+    #[serde(default)]
+    pub peak_at: f64,
     pub joules: f64,
     /// Average over the worst second of a whole scenario. 0 where nobody looked second by second.
     #[serde(default)]

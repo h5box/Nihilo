@@ -203,6 +203,22 @@ What turns together is a net of `shaft` ports. `rt/shaft.c` adds up torques, mom
 friction and stops, and has the angle and the speed between two changes in closed form, so a shaft
 costs nothing while nobody asks for it.
 
+A `pmsm` or `dcmotor` among the elements of a part turns the `shaft` port of that part. Every 50 us, 20 us in `exact`,
+motor and shaft tell each other how it went (`nh_shaft_due`): the circuit gets angle, speed and acceleration of the shaft,
+the shaft gets the torque. Until the next time it is the present torque, and what that misses is made good then with
+the integral that the circuit has kept, so no momentum is lost, whatever switches do in between. A motor with
+brushes and one with magnets that start, idle and are loaded stay within 0.04 % of the solution of their equations in
+`fast` and 0.02 % in `exact` (`tests/runtime_motors.rs`). In a machine the shaft is lent by the bodies for a step
+(`nh_shaft_lend`): its inertia, friction and stops are theirs then.
+
+A `pmsm` or `dcmotor` among the elements of a part turns the `shaft` port of that part. Every 50 us, 20 us in `exact`,
+motor and shaft tell each other how it went (`nh_shaft_due`): the circuit gets angle, speed and acceleration of the shaft,
+the shaft gets the torque. Until the next time it is the present torque, and what that misses is made good then with
+the integral that the circuit has kept, so no momentum is lost, whatever switches do in between. A motor with
+brushes and one with magnets that start, idle and are loaded stay within 0.04 % of the solution of their equations in
+`fast` and 0.02 % in `exact` (`tests/runtime_motors.rs`). In a machine the shaft is lent by the bodies for a step
+(`nh_shaft_lend`): its inertia, friction and stops are theirs then.
+
 [analog.md](../crates/nihilo-native/rt/analog.md) has the equations, how the
 circuit is cut into clusters, and what is measured. A signal net with linear
 elements only is solved in closed form; everything else gets a nodal solver with
@@ -236,7 +252,14 @@ ends. Until then `nh_shaft_lend` has given each motor's shaft to the circuit wit
 it, and `shaft.c` moves it on whenever a part changes its torque. Then the bodies take the step with the mean of what the parts
 did. Friction and stops that parts state themselves act within the step; the inertia they state goes to the rotor. State
 of the bodies is in the block of the device, acts and motion on its tapes, so a snapshot holds them. `Moves` is what a scenario does
-to bodies, `Session::begin_moving` takes it.
+to bodies, `Session::begin_moving` takes it. For runs without an end `Session::move_bodies` does the same at once, and
+`Stand::moved` is the motion since the last question.
+
+`Stand::film(&played.motion)` is a `nihilo_motion::Film` of it, 100 pictures a second with the torque of every gear;
+`film.page(title)` makes one page of HTML that needs nothing else. A motor with brushes, a gear of 20:1 and an arm agree with
+their equations within 0.003 rad over 0.4 s, with 2 degrees of play and a soft spring in the gear within 0.004 rad
+(`tests/machine_drive.rs`). The lever of the examples falls as in MuJoCo within 0.09 degrees, with the firmware and the circuits of its
+boards (`nihilo-motion`, `tests/machine.rs`).
 
 ### Bodies
 
@@ -889,6 +912,31 @@ in between. Every result can be repeated alone, with the command line the report
 Where no package says how much pieces differ, redteam assumes: capacitors 20 %, USB sources
 4.75 V to 5.5 V at the plug, other supplies 5 %. A connector that is no USB socket lets people
 plug in the next common voltages (5, 9, 12, 24 V) and exchange neighbouring wires.
+
+### Steps from outside
+
+`nihilo step` lets a program outside close a loop around a device or a machine: a policy that is trained, a
+controller, a script. It reads a JSON object from each line of its standard input and answers each with one line.
+The first line it writes, unasked, has the names of everything: `terminals`, `stimuli` with value and range, `nets`,
+and `values`, the numbers of all parts. Simulated time stands still between two requests, so the same requests give the
+same answers.
+
+| Request | What it does |
+|---|---|
+| `{"do":"step","seconds":0.02,"send":{"hub/term":"ff01"},"set":{"tip/touch.pressed":1},"volts":["hub/V5"]}` | bytes in hexadecimal go into terminals and stimuli change now, then time goes on; the answer has `seconds`, `heard` (bytes by terminal), `log` if a part said something, `volts` |
+| `{"do":"touch","place":{"pivot":0.2},"load":{"pivot":-0.1},"block":{"pivot":true},"push":{"arm":{"newtons":[1,0,0],"at_mm":[0,0,180]}}}` | what the world does to the bodies of a machine from now on: puts joints somewhere at rest, twists them, holds them or lets go, pushes links; it lasts until something else is said about the same |
+| `{"do":"keep"}`, `{"do":"back","to":0}` | a snapshot, and the way back to it: how an episode starts without starting the firmware |
+| `{"do":"vary","values":{"tip/mcu.c_vdd.c.farads":1.1e-7}}` | another value of a part than the source has |
+| `{"do":"counts"}` | amperes and watts of the supply and of each part since the last time |
+
+The first line of a machine also has `joints` with their range, and `links`; answers to `step` and `touch` have `joints`: angle, speed
+and torque of the gear of each. That is the truth, at most half a millisecond old, for rewards and comparisons: what the machine itself
+knows of its joints comes over its wires.
+
+What cannot be done is answered with `error`, a list of diagnostics, and the next request is welcome.
+`python/nihilo_gym` speaks this in Python. Its `MachineEnv` is an environment of Gymnasium: a task says what an action
+is on the wire and what is seen of the answer, the rest, with values drawn from the seed of `reset`, is there. The
+checker of Gymnasium judges it in `crates/nihilo/tests/step.rs`.
 
 ## Production test
 

@@ -106,6 +106,7 @@ nihilo view
 | `solids` | 把源文件里的支架、连杆、外壳做成 STEP 和 STL |
 | `fit` | 从机器人的运行记录（指令和角度）反推关节的刚度、摩擦、惯量、延时，并给出不确定度 |
 | `explain` | 查诊断代码、元件和文档 |
+| `step` | 让外面的程序按步推进仿真（训练、闭环控制）；`python/nihilo_gym` 用它做成 Gymnasium 环境 |
 | `mcp` | 供智能体调用的 MCP 服务 |
 
 每个命令加上 `--json` 就输出一个 JSON 对象。

@@ -336,12 +336,24 @@ impl Circuit {
                 }
                 None => self.both(ends[0], ends[1], id, None),
             },
-            ElementKind::Supply => {
+            ElementKind::Supply | ElementKind::Battery => {
                 for (from, to, add) in [(ends[1], ends[0], value("volts")), (ends[0], ends[1], -value("volts"))] {
                     self.ways.push(Way { from, to, add, part: id, valve: None, fed: fed.to_vec() });
                 }
             }
             ElementKind::Load => self.way(ends[0], ends[1], 0.0, id, None),
+            // What turns these off is not looked at, so they conduct from everywhere to everywhere.
+            ElementKind::Npn
+            | ElementKind::Pnp
+            | ElementKind::Opamp
+            | ElementKind::Sense
+            | ElementKind::Bridge
+            | ElementKind::Pmsm
+            | ElementKind::Dcmotor => {
+                for (i, a) in ends.iter().enumerate() {
+                    ends[i + 1..].iter().for_each(|b| self.both(*a, *b, id, None));
+                }
+            }
         }
     }
 

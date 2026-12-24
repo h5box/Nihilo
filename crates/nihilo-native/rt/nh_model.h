@@ -225,8 +225,8 @@ void nh_load(nh_part *p, int pin, double amps);
  * suspended device does are not messages: nh_drive(), nh_tune() and nh_level() are for that.
  *
  * A transceiver may have an output stage of switches in its `model`, so that the pair has its voltage while it
- * rests. For what a message meets on its way the runtime puts a stage of its own in place of the switches at a pair that the
- * part drives.
+ * rests. For what a message meets on its way the runtime puts a stage of its own in place of the switches at a pair
+ * that the part drives.
  *
  * `uart` and `half` understand each other. A pin declared as input never sends and one declared
  * as output never hears, whatever its role is called.
@@ -306,7 +306,8 @@ void nh_stops(nh_part *p, int pin, double lowest, double highest);
 
 /* Current through one of this part's own circuit elements, from its first terminal to its second,
  * of a transistor from drain to source, of a regulator out of its output. `element` is
- * ELEMENT_<name>. */
+ * ELEMENT_<name>. Not of capacitors, bipolar transistors, amplifiers, bridges, batteries and motors with three
+ * windings: a small resistor in the wire says it. */
 double nh_amps(nh_part *p, int element);
 
 /* Current value of a knob, an instance parameter, or the air temperature. A
