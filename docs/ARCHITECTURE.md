@@ -19,7 +19,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
-| `nihilo-check` | static laws, milliseconds | ir, geom |
+| `nihilo-check` | static laws, milliseconds | ir, geom, mech |
 | `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |

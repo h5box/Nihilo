@@ -134,6 +134,9 @@ impl Project {
         };
         let mut registry = Registry::standard();
         registry.add_dir(&root.join(OWN_PACKAGES));
+        if !registry.problems.0.is_empty() {
+            return Err(registry.problems);
+        }
         Ok(Project { root: root.to_path_buf(), manifest, lock, registry, overlay: BTreeMap::new() })
     }
 

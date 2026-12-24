@@ -67,7 +67,11 @@ pub fn damaged(dir: &Path, m: &Manifest) -> Diags {
         let text = format!("{MANIFEST} was changed after it was made, or comes from an earlier Nihilo");
         out.push(Diag::error("F040", text).help("run `nihilo fab` again"));
     }
-    for name in foreign(dir).iter().filter(|name| !of_station(name)) {
+    let added = foreign(dir).unwrap_or_else(|unread| {
+        out.push(unread);
+        Vec::new()
+    });
+    for name in added.iter().filter(|name| !of_station(name)) {
         // Whoever uploads files by hand takes what lies there, but not what KiCad keeps
         // beside a board it has open.
         let ending = name.rsplit('.').next().unwrap_or_default().to_lowercase();
