@@ -4,7 +4,7 @@ use super::Heard;
 use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
-    Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartId, PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Wave,
+    Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Wave,
 };
 use std::ops::Range;
 
@@ -60,11 +60,8 @@ impl Layout<'_> {
                 n.nets.push(stress);
             }
         }
-        // As many as there are cores with firmware, in the order of the parts.
-        let cores = r.u32()? as usize;
-        let chips = self.d.mcus().filter(|chip| self.d.mcus().count() == cores || self.d.firmware_of(*chip).is_some());
-        for chip in chips.take(cores) {
-            n.firmware.push(firmware(r, chip, mean)?);
+        while r.u32()? == 1 {
+            n.firmware.push(firmware(r, mean)?);
         }
         while r.u32()? == 1 {
             n.frames.push(frame(r, seconds)?);
@@ -169,7 +166,8 @@ fn net_stress(r: &mut Reader, span: f64, origin: u64) -> Option<NetStress> {
 }
 
 /// What the runtime tells about one core.
-fn firmware(r: &mut Reader, chip: PartId, mean: impl Fn(f64) -> f64) -> Option<FirmwareUse> {
+fn firmware(r: &mut Reader, mean: impl Fn(f64) -> f64) -> Option<FirmwareUse> {
+    let chip = r.u32()? as usize;
     let (busy, instructions) = (mean(r.u64()? as f64 / PICOSECOND), r.u64()?);
     let (lowest, flash_bytes, flash_total) = (r.u32()?, r.u32()?, r.u32()?);
     let (ram_base, ram_total, stack_limit) = (r.u32()?, r.u32()?, r.u32()?);

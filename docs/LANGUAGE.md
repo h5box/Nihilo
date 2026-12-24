@@ -39,7 +39,7 @@ defines = { CHANNEL = "7" }       # these beside those of [device], which all ar
 Each is compiled, linked and flashed by itself, and hears in its `board.h` of all parts, but
 only of its own functions. Two controllers may have a function of the same label: `led` of the
 one is `hub.led` wherever a scenario or a command names it, that of the other `radio.led`.
-`nihilo check` takes such a device; running it in the simulator is not possible yet (C050).
+In the simulator each runs its own program, all by the same clock.
 
 ## Statements
 

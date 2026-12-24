@@ -18,9 +18,12 @@ The charter in the repository of Nihilo describes where this is going. What is m
 way there:
 
 - One type of microcontroller, the CH32V003. A device may have several, each with firmware of its
-  own: `check` takes it and the compiler builds an image for each, but the simulator still runs
-  one per device, so nothing that needs a run (`sim`, `evolve`, `redteam`, `fab`) takes such a
-  device. The steps of its production test are there and have not been played. No FPGA, no
+  own, which the simulator runs side by side. Two that both work all the time and never wait take
+  turns every few instructions, which costs more than the instructions: two at 48 MHz that ask
+  each other through a serial line without a pause ran 1.6 times as fast as real time on one core
+  of a server. What happens to the firmware as a whole, such as holding the controllers in reset,
+  happens to all of them at once. The steps of the production test of such a device are there and
+  have not been played. No FPGA, no
   logic of one's own, no radio, no mains voltage.
 - Two copper layers on a flat board. No tracks within the enclosure.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and

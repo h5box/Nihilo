@@ -271,19 +271,26 @@ static void put_stats(nh_device *d) {
     free(q);
 }
 
-static void put_core(nh_device *d) {
-    const nh_firmware *f = nh_program;
-    put_u32(f && nh_board.mcu >= 0);
-    if (f && nh_board.mcu >= 0) {
-        put_u64(nh_core_busy(d));
-        put_u64(d->instructions);
-        put_u32(d->sp_min);
-        put_u32(nh_program_bytes);
+/* The cores that have firmware, each with a 1 in front, then a 0. */
+static void put_cores(nh_device *d) {
+    for (int core = 0; core < nh_board.cores; core++) {
+        const nh_firmware *f = nh_programs[core].firmware;
+        const nh_core *k = nh_core_at(d, core);
+        if (!f) {
+            continue;
+        }
+        put_u32(1);
+        put_u32((uint32_t)nh_chips[core]);
+        put_u64(nh_core_busy(d, core));
+        put_u64(k->instructions);
+        put_u32(k->sp_min);
+        put_u32(nh_programs[core].bytes);
         put_u32(f->flash_size);
         put_u32(f->ram_base);
         put_u32(f->ram_size);
         put_u32(f->stack_limit);
     }
+    put_u32(0);
 }
 
 static void put_picture(const nh_shot *s, const uint8_t *pixels) {
@@ -345,7 +352,7 @@ static bool report(reader *r) {
         put_log(d);
         put_consoles(d);
         put_stats(d);
-        put_core(d);
+        put_cores(d);
         put_pictures(d);
         put_curves(d);
         const nh_tape *seen = nh_tape_at(d, NH_SEEN);
@@ -371,7 +378,7 @@ static bool counts(reader *r) {
             put_text("", 0);
         }
         put_stats(d);
-        put_core(d);
+        put_cores(d);
         put_u32(0); /* pictures */
         put_u32(0); /* curves */
         put_u64(d->curve_step);
@@ -692,7 +699,7 @@ static bool hold(reader *r) {
     if (!complete(r)) {
         return false;
     }
-    if (nh_board.mcu < 0) {
+    if (!nh_board.cores) {
         return refuse("there is no microcontroller");
     }
     for (int i = first; i <= last; i++) {

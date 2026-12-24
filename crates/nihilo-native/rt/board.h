@@ -62,6 +62,7 @@ typedef struct nh_part_info {
     int first_value, values;
     int first_port, ports;
     int first_talker, talkers;
+    int core; /* its number in nh_chips[], or -1: no microcontroller */
 } nh_part_info;
 
 typedef struct nh_board_info {
@@ -69,7 +70,7 @@ typedef struct nh_board_info {
     int parts, pins, params, knobs, values, ports;
     int nets; /* those of loose pins included */
     int talkers, joints, nodes;
-    int mcu; /* a part, or -1 */
+    int cores;
 } nh_board_info;
 
 /* Every table ends with an entry that is not counted: C has no empty arrays. */
@@ -82,11 +83,15 @@ extern const nh_talker_info nh_talkers[];
 extern const nh_joint_info nh_joints[];
 extern const bool nh_fixed[];  /* by net: a supply or ground */
 extern const bool nh_loaded[]; /* by node: something else than joints and pins hangs on it */
+extern const int nh_chips[];   /* by core: the part it is in, in the order of the parts */
 extern const int nh_binds[];   /* element parameters that move with a stimulus */
 
-/* What the chip is flashed with. In an object of its own, so that neither
+/* What the chips are flashed with, by core. In an object of its own, so that neither
  * depends on the other. */
-extern const nh_firmware *const nh_program; /* NULL: nothing */
-extern const uint32_t nh_program_bytes;
+typedef struct nh_program {
+    const nh_firmware *firmware; /* NULL: nothing */
+    uint32_t bytes;
+} nh_program;
+extern const nh_program nh_programs[];
 
 #endif

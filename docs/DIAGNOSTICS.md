@@ -533,9 +533,6 @@ With several controllers `firmware` below `[device]` does not say whose it is: g
 own `sources` below `[firmware.<path of the part>]` in `nihilo.toml`. The path must be that of a
 microcontroller, and nobody gets firmware from both places.
 
-The simulator runs one controller per device so far. `check` takes a device with more, but
-`sim` and what needs it (`evolve`, `redteam`, `fab`) refuse it with this code. Until then test each half as a device of its own.
-
 ## Firmware and simulation
 
 ### S001 - An expectation did not come true

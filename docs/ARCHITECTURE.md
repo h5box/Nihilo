@@ -116,6 +116,12 @@ loop
     handle what is due at t
 ```
 
+With several controllers the core that is furthest behind goes on, at equal times the first in
+the order of the parts, and only until another one is. What they do outside of themselves
+therefore happens in the order of time. While one waits in a loop, or is known not to touch
+anything outside for some cycles, the others have their turns until then without bringing it back.
+Each has its image; two with the same firmware share one.
+
 An access to a peripheral happens at the start of its instruction. If something
 else is due before that, the core returns with the instruction still ahead of it.
 Interrupts are taken where the core stands when the SoC model finds them, at most one
