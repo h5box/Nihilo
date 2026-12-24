@@ -57,11 +57,14 @@ import subprocess
 import sys
 import threading
 import time
+import unicodedata
 
 FORMAT = 1
 OPEN = 1e9
 # USB-serial adapters and people add a little to what the board takes.
 GRACE_SECONDS = 1.5
+# So long the rest of a line may take. An adapter passes it on in pieces.
+REST_SECONDS = 0.3
 
 # ---------------------------------------------------------------- words
 
@@ -172,6 +175,10 @@ TEXT = {
     "port_gone": ("The serial cable came off ({why}). Plug it in again and press Enter. This board starts over.", "串口线断开了（{why}）。请重新插好后按回车，这块板子从头再测。"),
     "power_cycle": ("Switch the supply off first.", "请先关掉电源。"),
     "instruments_bad": ("The instrument does not answer ({why}). Do this step by hand.", "仪器没有响应（{why}）。这一步请手动完成。"),
+    "not_saved": (
+        "I cannot write {path}: {why}. Put the folder where you may write, for example on the desktop.",
+        "无法写入 {path}：{why}。请把文件夹放到有写入权限的位置，例如桌面。",
+    ),
     "plan_none": ("plan.json is not in {folder}. Unpack the whole folder `test` again.", "{folder} 中没有 plan.json。请重新解压整个 test 文件夹。"),
     "plan_bad": ("plan.json is damaged: {why}", "plan.json 已损坏：{why}"),
     "image_none": ("The firmware {image} is missing. Unpack the whole package, not only the folder `test`.", "缺少固件 {image}。请解压整个文件包，而不只是 test 文件夹。"),
@@ -243,9 +250,14 @@ NUMBER = re.compile(r"^([+-]?[0-9]*[.,]?[0-9]+(?:[eE][+-]?[0-9]+)?)\s*([pnuµμm
 OPEN_WORDS = ("ol", "0l", "o.l", "0.l", "o.l.", "open", "inf", "1.", "开路")
 
 
+def plain(text):
+    """Letters and digits as they are on the keys: an input method may make wide ones."""
+    return unicodedata.normalize("NFKC", text).replace("。", ".").strip()
+
+
 def number(text, usual):
     """What somebody typed. `usual` is the unit of a number without a prefix."""
-    text = text.strip()
+    text = plain(text)
     if text.lower() in OPEN_WORDS:
         return math.inf
     found = NUMBER.match(text)
@@ -531,10 +543,16 @@ def list_ports():
                     names.append(winreg.EnumValue(key, i)[1])
         except OSError:
             pass
-        return sorted(names)
+        return sorted(names, key=by_number)
     if sys.platform == "darwin":
         return sorted(glob.glob("/dev/cu.*usb*") + glob.glob("/dev/cu.*serial*") + glob.glob("/dev/cu.wch*"))
-    return sorted(glob.glob("/dev/ttyUSB*") + glob.glob("/dev/ttyACM*"))
+    return sorted(glob.glob("/dev/ttyUSB*") + glob.glob("/dev/ttyACM*"), key=by_number)
+
+
+def by_number(name):
+    """COM3 comes before COM10."""
+    letters, digits = re.match(r"(.*?)([0-9]*)$", name).groups()
+    return letters, int(digits or 0)
 
 
 class Listener:
@@ -607,9 +625,9 @@ def ask(question, helps=None):
         except EOFError:
             raise KeyboardInterrupt
         answer = answer.strip()
-        if answer in ("?", "？"):
+        if plain(answer) == "?":
             print(helps or say("keys"))
-        elif answer.lower() == "stop":
+        elif plain(answer).lower() == "stop":
             raise Stop
         else:
             return answer
@@ -617,7 +635,7 @@ def ask(question, helps=None):
 
 def yes(question):
     while True:
-        answer = ask(question, say("help_yes_no")).lower()
+        answer = plain(ask(question, say("help_yes_no"))).lower()
         if answer in ("y", "yes", "j", "ja", "是", "好", "对"):
             return True
         if answer in ("n", "no", "nein", "否", "不", "不是"):
@@ -706,8 +724,9 @@ class Bench:
             self.line.close()
             self.line = None
         baud = self.plan.data["serial"]["baud"]
+        refused = None
         while True:
-            port = self.station.get("port") or self.choose_port()
+            port = self.station.get("port") or self.choose_port(refused)
             try:
                 self.line = Listener(open_port(port, baud))
                 self.station.set("port", port)
@@ -715,8 +734,9 @@ class Bench:
             except Exception as e:
                 print(say("port_bad", port=port, why=e))
                 self.station.set("port", None)
+                refused = port
 
-    def choose_port(self):
+    def choose_port(self, refused):
         while True:
             ports = list_ports()
             if not ports:
@@ -724,14 +744,16 @@ class Bench:
                 if name:
                     return name
                 continue
-            if len(ports) == 1:
+            # What has just been refused is not tried again before somebody says so.
+            if len(ports) == 1 and ports[0] != refused:
                 return ports[0]
             print(say("port_which"))
             for i, name in enumerate(ports, 1):
                 print("  %d  %s" % (i, name))
             answer = ask(say("port_number"))
-            if answer.isdigit() and 1 <= int(answer) <= len(ports):
-                return ports[int(answer) - 1]
+            digits = plain(answer)
+            if re.match("^[0-9]{1,3}$", digits) and 1 <= int(digits) <= len(ports):
+                return ports[int(digits) - 1]
             if answer:
                 return answer
 
@@ -744,22 +766,23 @@ class Bench:
         if value is not None:
             return value, True
         print("    " + say(entry, **(self.plan.names(net) if net is not None else {})))
-        return self.type_number(say("ask_" + entry), usual), False
+        return self.type_number(say("ask_" + entry), usual, signed=unit == "V"), False
 
     def read_again(self, a, _step, value, shown, wanted):
         """The first reading was bad: contacts do not always touch."""
-        _, usual, entry = METERS[a["do"]]
+        unit, usual, _ = METERS[a["do"]]
         question = "    " + say("measure_again", value=shown, range=wanted)
-        return self.type_number(question, usual, value, first="")
+        return self.type_number(question, usual, value, first="", signed=unit == "V")
 
-    def type_number(self, question, usual, enter=None, first="    "):
+    def type_number(self, question, usual, enter=None, first="    ", signed=False):
         while True:
             text = ask(first + question, say("help_number"))
             if not text and enter is not None:
                 return enter
             try:
                 value = number(text, usual)
-                if value >= 0:
+                # A meter that is a little off shows less than nothing.
+                if value >= 0 or signed:
                     return value
             except ValueError:
                 pass
@@ -810,11 +833,11 @@ class Bench:
                 output, code = done.stdout, done.returncode
             if code == 0:
                 return True, ""
-            tail = [l for l in output.decode("utf-8", "replace").splitlines() if l.strip()][-4:]
+            tail = [l for l in decoded(output).splitlines() if l.strip()][-4:]
             print("    " + say("flash_failed"))
             for l in tail:
                 print("      | " + l)
-            answer = ask("    " + say("flash_next")).lower()
+            answer = plain(ask("    " + say("flash_next"))).lower()
             if answer.startswith("n"):
                 return False, tail[-1] if tail else ""
             if answer.startswith("c"):
@@ -841,6 +864,14 @@ class Bench:
             self.line.close()
 
 
+def decoded(output):
+    """What a program has written, in UTF-8 or in the encoding of this computer."""
+    try:
+        return output.decode("utf-8")
+    except UnicodeDecodeError:
+        return output.decode(locale.getpreferredencoding(False), "replace")
+
+
 def split(command):
     """The words of a command line; Windows keeps its backslashes."""
     try:
@@ -851,9 +882,15 @@ def split(command):
 
 
 def middle(wanted):
-    """A number that is right. A range without ends takes any."""
+    """A number that is right, with as many digits as that takes. A range without ends
+    takes any."""
     ends = [v for v in (wanted["min"], wanted["max"]) if v is not None]
-    return sum(ends) / len(ends) if ends else 1.0
+    value = sum(ends) / len(ends) if ends else 1.0
+    for digits in range(1, 9):
+        text = "%.*f" % (digits, value)
+        if all((end - value) * (end - float(text)) >= 0 for end in ends):
+            break
+    return text
 
 
 class PracticeBench(Bench):
@@ -879,7 +916,7 @@ class PracticeBench(Bench):
         return self.fault is not None and self.fault["step"] == step
 
     def typical(self, a):
-        low, high = a["min"], a["max"]
+        low, high = a["min"] or 0.0, OPEN if a["max"] is None else a["max"]
         if high >= OPEN:
             return math.inf if low >= 1e5 else low * 3
         if a["do"] in ("measure_ohms", "measure_farads"):
@@ -929,7 +966,7 @@ class PracticeBench(Bench):
         pieces = a["text"].split("{}") if middles else [a["text"]]
         text = pieces[0]
         for value, piece in zip(middles, pieces[1:]):
-            text += "%.1f" % value + piece
+            text += value + piece
         self.text += text + "\r\n"
 
     def heard(self):
@@ -956,7 +993,8 @@ def search(wanted, count, heard):
         return None if at < 0 else ([], at, at + len(wanted))
     pattern = "([-+]?[0-9]+(?:[.][0-9]+)?)".join(re.escape(p) for p in wanted.split("{}"))
     for found in re.finditer(pattern, heard):
-        if wanted.endswith("{}") and found.end() == len(heard):
+        # More of the number may be on the way.
+        if wanted.endswith("{}") and heard[found.end():] in ("", "."):
             return None
         return [float(g) for g in found.groups()], found.start(), found.end()
     return None
@@ -965,7 +1003,13 @@ def search(wanted, count, heard):
 def line_at(heard, start, end):
     first = heard.rfind("\n", 0, start) + 1
     last = heard.find("\n", end)
-    return heard[first: len(heard) if last < 0 else last].strip()
+    return clean(heard[first: len(heard) if last < 0 else last])
+
+
+def clean(line):
+    """A line for people and lists. A board that gets its power sends noise, and a NUL makes
+    a list unreadable for Python before 3.11."""
+    return "".join(c if c.isprintable() else " " for c in line).strip()
 
 
 class Test:
@@ -1055,21 +1099,30 @@ class Test:
             self.bench.expecting(a, i)
         ranges = a.get("numbers", [])
         end = time.monotonic() + a["within_seconds"] + (0 if self.bench.practice else GRACE_SECONDS)
+        # When the text was there for the first time.
+        came = None
         while True:
             heard = self.bench.heard()
+            now = time.monotonic()
             for bad in a.get("never", []):
                 at = heard.find(bad)
                 # The line may not be complete yet.
-                if at >= 0 and ("\n" in heard[at:] or time.monotonic() > end):
+                if at >= 0 and ("\n" in heard[at:] or now > end):
                     line = line_at(heard, at, at + len(bad))
                     self.note(i, line)
                     raise Verdict(say("expect_never", line=line))
             fresh = heard[self.read_to:]
             found = search(a["text"], len(ranges), fresh)
             if found:
-                break
-            if time.monotonic() > end:
-                lines = [l.strip() for l in fresh.splitlines() if l.strip()]
+                came = now if came is None else came
+                # What follows in the same line may be that the board has a problem.
+                if "\n" in fresh[found[2]:]:
+                    break
+                end = came + REST_SECONDS
+                if now > end or self.bench.practice:
+                    break
+            elif now > end:
+                lines = [l for l in map(clean, fresh.splitlines()) if l]
                 self.note(i, lines[-1] if lines else "")
                 if not lines:
                     raise Verdict(say("expect_none", seconds=a["within_seconds"]))
@@ -1142,9 +1195,17 @@ class Station:
     @staticmethod
     def save(path, data):
         """All of it or nothing, whatever happens in between."""
-        with open(path + ".new", "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-        os.replace(path + ".new", path)
+        for tries in range(10):
+            try:
+                with open(path + ".new", "w", encoding="utf-8") as f:
+                    json.dump(data, f, ensure_ascii=False, indent=2)
+                os.replace(path + ".new", path)
+                return
+            except OSError as e:
+                # On Windows a virus scanner keeps a new file to itself for a moment.
+                why = e
+                time.sleep(0.05)
+        raise Problem(say("not_saved", path=path, why=why))
 
     def results_file(self, name):
         """A list with the same columns; a new one if the plan has changed."""
@@ -1158,9 +1219,11 @@ class Station:
 
     @staticmethod
     def rows(path):
+        """Whatever a spreadsheet has made of the file: numbers of boards and results are
+        plain letters in every encoding."""
         try:
-            with open(path, newline="", encoding="utf-8-sig") as f:
-                return [r for r in csv.reader(f) if r]
+            with open(path, newline="", encoding="utf-8-sig", errors="replace") as f:
+                return [r for r in csv.reader(l.replace("\0", "") for l in f) if r]
         except OSError:
             return []
 
@@ -1203,7 +1266,11 @@ class Station:
                 return
             except OSError as e:
                 # A spreadsheet that has the file open keeps others out of it.
-                ask("%s: %s. " % (self.results, e) + {0: "Close it and press Enter. ", 1: "请关闭该文件后按回车。"}[LANG])
+                try:
+                    ask("%s: %s. " % (self.results, e) + {0: "Close it and press Enter. ", 1: "请关闭该文件后按回车。"}[LANG])
+                except Stop:
+                    # The board is done, and its result does not get lost.
+                    pass
 
     def begin(self, serial):
         if not self.practice:
@@ -1292,7 +1359,7 @@ def ask_serial(station):
     while True:
         print()
         try:
-            serial = ask(question)
+            serial = plain(ask(question))
         except Stop:
             return None
         if serial.lower() in ("q", "quit", "exit"):
@@ -1302,8 +1369,11 @@ def ask_serial(station):
             print(say("serial_bad"))
             continue
         before = station.before(serial)
-        if before is None or yes(say("serial_again", serial=serial, result=before[2], time=before[1]) + say("yes_no")):
-            return serial
+        try:
+            if before is None or yes(say("serial_again", serial=serial, result=before[2], time=before[1]) + say("yes_no")):
+                return serial
+        except Stop:
+            pass
 
 
 def test_board(plan, bench, station, serial):
