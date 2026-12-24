@@ -222,7 +222,10 @@ fn compare_pins(info: &PackageInfo, table: &str) -> Vec<String> {
         }
     }
     for def in real {
-        let missing = def.pins.iter().flat_map(|p| &p.pads).filter(|pad| !seen.contains(&(def.name.as_str(), pad.to_string())));
+        // A shaft has a number and no pad.
+        let soldered = |pad: &String| def.footprints.iter().any(|f| f.pads.iter().any(|x| x.num == *pad));
+        let all = def.pins.iter().flat_map(|p| &p.pads).filter(|pad| soldered(pad));
+        let missing = all.filter(|pad| !seen.contains(&(def.name.as_str(), pad.to_string())));
         out.extend(missing.map(|pad| format!("pins.csv does not have pad {pad} of {}", def.name)));
     }
     out

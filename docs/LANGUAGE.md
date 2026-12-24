@@ -685,7 +685,8 @@ Several parts share one `spi` or `half` as they share an `i2c`: `mcu.spi(bus) --
 `mcu.spi(bus) -- imu.spi`, `mcu.out(imu_cs) -- imu.CS`. For I2C a port also states the
 `address`, the highest clock `max` and any `pull-up` the part brings along. A port of one role is wired like a
 pin: `port data PWM { out DIN }` takes `mcu.pwm(strip) -- lamp.data`, also through a resistor.
-Wiring another function straight to it is an error.
+Wiring another function straight to it is an error. The pin of a `shaft` port on a part that is soldered, an encoder
+below a magnet, has a number of its own and no pad.
 
 **Parameters and catalogs** make one part stand for a series:
 

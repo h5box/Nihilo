@@ -536,10 +536,16 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
     if def.footprints.is_empty() {
         complain(format!("part {} has no footprint", def.name));
     }
+    // What turns above or below a part is joined to it by nothing: its pin has no pad.
+    let turns = |i: usize| def.ports.iter().any(|p| p.interface == Interface::Shaft && p.roles.iter().any(|r| r.1 == i));
     for fp in &def.footprints {
-        for p in &def.pins {
+        for (i, p) in def.pins.iter().enumerate() {
             for pad in &p.pads {
-                if !fp.pads.iter().any(|x| x.num == *pad) {
+                let there = fp.pads.iter().any(|x| x.num == *pad);
+                if there && turns(i) {
+                    complain(format!("pin {} is a shaft, which has no pad; footprint {} has one", p.name, fp.name));
+                }
+                if !there && !turns(i) {
                     complain(format!("footprint {} has no pad {pad} for pin {}", fp.name, p.name));
                 }
             }
@@ -2031,5 +2037,21 @@ mod tests {
         assert!(m.iter().any(|m| m.contains("no pad 3 for pin B")), "{m:?}");
         assert!(m.iter().any(|m| m.contains("pad 2 of footprint f belongs to no pin")), "{m:?}");
         assert!(m.iter().any(|m| m.contains("unknown supply VX")), "{m:?}");
+    }
+
+    /// An encoder on a board sees a magnet that stands on the shaft of a motor.
+    #[test]
+    fn a_shaft_has_no_pad() {
+        let part = |pads: &str| {
+            let text = format!(
+                r#"part U {{ class sensor; pin 1 A passive; pin 2 SHAFT analog; port shaft SHAFT {{ shaft SHAFT }}
+                   footprint "f" {{ {pads} }} }}"#
+            );
+            template(&text, &[]).1.0.iter().map(|d| d.message.clone()).collect::<Vec<_>>()
+        };
+        let one = "pad 1 rect 1mm x 1mm at 0mm 0mm";
+        assert_eq!(part(one), Vec::<String>::new());
+        let both = part(&format!("{one}; pad 2 rect 1mm x 1mm at 2mm 0mm"));
+        assert_eq!(both, ["pin SHAFT is a shaft, which has no pad; footprint f has one"]);
     }
 }
