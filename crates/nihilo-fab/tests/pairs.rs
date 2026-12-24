@@ -145,6 +145,23 @@ fn lengths_are_made_equal() {
     right_for_kicad("strict", &d);
 }
 
+/// A protector that stands across the way: the pair comes in on its one side and goes on from the
+/// other, and what joins the two below it is as long for the one as for the other.
+#[test]
+fn through_a_protector_that_stands_across() {
+    let place = |g: &str| {
+        let places = format!("place j edge bottom at 20mm; place g at {g}; place u at 24mm 28mm rot 90deg; {ASIDE}");
+        device("Phy", "pair DP DN 90ohm within 0.5mm", &format!("layers 4\n{places}"))
+    };
+    for (name, g) in [("left", "18mm 13mm"), ("middle", "20mm 14mm"), ("right", "23.3mm 15mm"), ("far", "26mm 14.7mm")] {
+        right(&format!("across-{name}"), &place(g));
+    }
+    // So close to the plug there is no room for a detour, and the check says what is missing.
+    let d = place("20.7mm 12mm");
+    let found = drc(&d, &laid("across-below", &d));
+    assert_eq!(found.0.iter().map(|f| f.code.as_str()).collect::<Vec<_>>(), ["F025"], "{}", found.render(&Default::default()));
+}
+
 /// Something lies across the whole board: the pair goes below it and comes back, on a board with
 /// six layers above a plane of its own on either side.
 #[test]
