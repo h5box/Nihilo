@@ -112,7 +112,79 @@ fn what_a_solid_holds() {
     assert!(down.contains("times the load jar: 30 N towards -z\n") && down.contains(" mm towards -z\n"), "{down}");
     let up = said(&shelf.replace("back z", "z"));
     assert!(up.contains("times the load jar: 30 N towards +z\n") && up.contains(" mm towards +z\n"), "{up}");
-    assert!(up.contains("not looked at: whether a solid goes through a board"), "{up}");
+    assert!(up.contains("not looked at: whether Shelf goes through a board"), "{up}");
+}
+
+/// A foot under the case: the device is in the assembly, closed or in pieces.
+#[test]
+fn a_device_stands_on_its_foot() {
+    let dir = Dir::new("foot");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let write = |text: &str| std::fs::write(&main, format!("{device}\n{text}")).unwrap();
+    let foot =
+        "solid Foot { material \"PLA\"; box plate 60mm x 50mm x 5mm; hole screws 3mm in plate.top through grid 2 x 2 by 52mm x 42mm }\n";
+    let stand = |what: &str, z: f64| format!("{foot}assembly Stand {{ put Foot at 20mm 15mm {z}mm\nput {what} glued }}\n");
+    let name = device.lines().find_map(|l| l.strip_prefix("device ")).unwrap().trim_end_matches(" {").to_string();
+
+    write(&stand(&name, -50.0));
+    let check = nihilo(&dir.0, &["check"]);
+    assert_eq!((check["ok"].as_bool(), codes(&check)), (Some(true), Vec::new()), "{check:#}");
+    assert!(check["result"]["assemblies"].as_array().unwrap().is_empty());
+    let far = nihilo(&dir.0, &["solids"]);
+    assert_eq!(far["ok"], true, "{far:#}");
+    let low = far["result"]["device_mm"]["base"][2][0].as_f64().unwrap();
+    // The board of 1.6 mm, 3 mm for the solder below it and a floor of 2 mm at least.
+    assert!(low <= -6.6 && low > -12.0, "{low}");
+    assert_eq!(far["result"]["device_mm"]["board"][0], serde_json::json!([0.0, 40.0]), "{far:#}");
+    // Walls of 2 mm, and 0.4 mm of air.
+    assert_eq!(far["result"]["device_mm"]["base"][0], serde_json::json!([-2.4, 42.4]));
+
+    // The upper side of the foot is the lower one of the case, and then half a millimetre in it.
+    let near = |up: f64, what: &str| {
+        write(&stand(what, low - 5.0 + up));
+        nihilo(&dir.0, &["solids"])
+    };
+    let good = near(0.0, &name);
+    assert_eq!((good["ok"].as_bool(), codes(&good)), (Some(true), Vec::new()), "{good:#}");
+    let steps = good["result"]["assemblies"][0]["steps"].to_string();
+    assert!(steps.contains("until it meets Foot"), "{steps}");
+    let deep = near(0.5, &format!("{name}.base"));
+    assert_eq!(codes(&deep), ["M009"], "{deep:#}");
+    assert_eq!(codes(&near(0.5, &format!("{name}.board"))), Vec::<String>::new());
+
+    // `fab` goes the same way, and the page shows what stands around the device.
+    write(&stand(&name, low - 4.0));
+    assert!(codes(&nihilo(&dir.0, &["fab", "--draft"])).contains(&"M009"));
+    write(&stand(&name, low - 5.0));
+    nihilo(&dir.0, &["view"]);
+    let page = std::fs::read_to_string(dir.0.join("build/view.html")).unwrap();
+    assert!(page.contains("\"kind\":\"solid\""));
+
+    std::fs::write(&main, format!("{}\n{}", device.replace("enclosure { wall 2mm }", ""), stand(&format!("{name}.lid"), 0.0))).unwrap();
+    assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["E030"]);
+}
+
+/// 484 g of plastic beside a board are no gift.
+#[test]
+fn a_solid_is_in_the_bill() {
+    let dir = Dir::new("bill");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let usd = |text: &str| {
+        std::fs::write(&main, format!("{device}\n{text}")).unwrap();
+        let v = nihilo(&dir.0, &["fab", "--draft"]);
+        v["result"]["cost"]["total_usd"].as_f64().unwrap_or_else(|| panic!("{v:#}"))
+    };
+    let bare = usd("");
+    let block = "solid Block { material \"PLA\"; box b 100mm x 100mm x 10mm }\n";
+    // 100 cm3 of 1.24 g at 19.99 a kilogram.
+    assert!((usd(block) - bare - 0.124 * 19.99).abs() < 1e-6);
+    // As often as it is put there, also from inside of another assembly.
+    let twice = "assembly Pair { put Block as a; put Block as b at 0mm 0mm 10mm glued }\nassembly Four { put Pair as low; put Pair as high at 0mm 0mm 20mm glued }\n";
+    assert!((usd(&format!("{block}{twice}")) - bare - 4.0 * 0.124 * 19.99).abs() < 1e-6);
 }
 
 /// The assemblies of the guide, and what becomes of them when a solid cannot be made.

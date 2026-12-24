@@ -6,7 +6,7 @@ use crate::print::WALL_MM;
 use nihilo_geom::Point;
 use nihilo_geom::exact::{self, Area, circle};
 use nihilo_geom::plunger::Plunger;
-use nihilo_ir::{BoardHole, OpeningKind, PartId, Polygon};
+use nihilo_ir::{BoardHole, Diag, Diags, OpeningKind, PartId, Polygon};
 
 /// Width of an air slot and of the web to the next one.
 const SLOT_MM: f64 = 1.2;
@@ -150,6 +150,27 @@ impl Case<'_> {
             };
             self.refuse(Some(b.part), message, help);
         }
+    }
+
+    /// Sounders so far below their holes that the way sideways, all around under the lid, is wider than
+    /// their own opening: pi D h against pi D^2 / 4.
+    pub(super) fn muffled(&self, holes: &[Hole]) -> Diags {
+        let far = |h: &Hole| {
+            let item = self.items.iter().find(|i| i.part == h.part)?;
+            let height = item.body.openings.iter().find(|o| o.kind == h.kind && (o.at_mm.0, o.at_mm.1) == h.at)?.at_mm.2;
+            let deep = if h.below { self.base.inside } else { self.lid.inside } - height;
+            let (name, half) = (&*self.d.parts[h.part].path, if h.below { "floor" } else { "lid" });
+            (deep > h.size.0 / 4.0).then(|| {
+                let message = format!(
+                    "{name} sounds {deep:.1} mm away from its holes in the {half}: around it {:.0} mm² lead into the case, the holes have {:.0} mm²",
+                    std::f64::consts::PI * h.size.0 * deep,
+                    h.open.iter().map(Area::size).sum::<f64>()
+                );
+                let ring = format!("a ring of foam {deep:.1} mm high and {} mm wide inside", h.size.0);
+                Diag::note("M012", message).about(name).help(format!("lead the sound to the {half}: {ring}, or bring the two closer together"))
+            })
+        };
+        Diags(holes.iter().filter(|h| h.kind == OpeningKind::Sound).filter_map(far).collect())
     }
 
     /// Makes a soft opening as large as walls, posts and the openings before it

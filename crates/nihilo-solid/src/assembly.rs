@@ -28,6 +28,8 @@ pub struct Assembled {
     /// What there is of what, in the order of first use.
     pub made: List,
     pub bought: List,
+    /// The assemblies in it.
+    pub within: Vec<String>,
     /// Without it something in it has no material and no mass.
     pub mass: Option<Mass>,
     bodies: Vec<Body>,
@@ -42,6 +44,7 @@ pub struct Done {
 struct Shape {
     rays: Rays,
     corners: Vec<V>,
+    triangles: Vec<[u32; 3]>,
     mass: Option<Mass>,
 }
 
@@ -61,6 +64,8 @@ struct Body {
     group: (usize, usize),
     /// By a screw of this assembly.
     held: bool,
+    /// Of the device, whose maker has seen to it that its pieces go together.
+    own: bool,
 }
 
 /// Of a screw, and how far its key looks out of the socket.
@@ -138,8 +143,51 @@ fn head(kind: &Kind, which: usize, cone: bool) -> Option<(Head, String)> {
     })
 }
 
-/// Each assembly after those that are put into it. One whose solids could not be made is left out.
-pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)]) -> (Vec<Assembled>, Diags) {
+impl Assembled {
+    /// The box around it in its own axes. None around nothing.
+    pub fn bounds(&self) -> Option<(V, V)> {
+        let join = |a: (V, V), b: (V, V)| ([0, 1, 2].map(|i| a.0[i].min(b.0[i])), [0, 1, 2].map(|i| a.1[i].max(b.1[i])));
+        self.bodies.iter().map(|b| (b.low, b.high)).reduce(join)
+    }
+
+    /// What stands around the device, in the axes of its board: each with its name, and which of the solids it is, or a screw. None if
+    /// the device is not in it. If it is there more than once, they stand around the first.
+    pub fn around_device(&self) -> Option<Vec<(&str, Option<usize>, Mesh)>> {
+        let to = self.bodies.iter().find(|b| b.own)?.pose;
+        let back = |p: V| {
+            let away = sub(p, to.at_mm);
+            let m = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|axis| to.direction(axis));
+            m.map(|axis| dot(axis, away))
+        };
+        let one = |b: &Body| {
+            let corners = b.shape.corners.iter().map(|c| back(b.pose.point(*c))).collect();
+            Mesh { corners, triangles: b.shape.triangles.clone() }
+        };
+        Some(self.bodies.iter().filter(|b| !b.own).map(|b| (b.path.as_str(), b.solid, one(b))).collect())
+    }
+}
+
+/// The device or a piece of it, `Lamp.board`: what stands there, each with its name, in the axes of the board. A body without a
+/// name is the whole piece.
+pub fn device(name: &str, bodies: Vec<(String, Mesh)>) -> Assembled {
+    let one = |(i, (path, mesh)): (usize, (String, Mesh))| {
+        let body = Body::new(path, None, Arc::new(shape_of(mesh, None)), Pose::default(), (0, i));
+        Body { own: true, ..body }
+    };
+    Assembled {
+        name: name.into(),
+        steps: Vec::new(),
+        made: vec![(name.into(), 1)],
+        bought: List::new(),
+        within: Vec::new(),
+        mass: None,
+        bodies: bodies.into_iter().enumerate().map(one).collect(),
+    }
+}
+
+/// Each assembly after those that are put into it. One whose solids could not be made is left out. `ready` is what [`device`]
+/// gives, if one of them needs it.
+pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)], ready: Vec<Assembled>) -> (Vec<Assembled>, Diags) {
     let mut diags = Diags::default();
     let mut used = vec![false; solids.len()];
     for s in specs.iter().flat_map(|a| &a.steps) {
@@ -164,14 +212,15 @@ pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)]) -> (Vec
             }
         });
     }
-    let mut done: Vec<Assembled> = Vec::new();
+    let given = ready.len();
+    let mut done = ready;
     for spec in specs {
         let mut site = Site { spec, solids, shapes: &known, before: &done, bodies: Vec::new(), diags: Diags::default() };
         let out = site.run();
         diags.extend(site.diags);
         done.extend(out);
     }
-    (done, diags)
+    (done.split_off(given), diags)
 }
 
 fn shape(spec: &SolidSpec, solid: &Solid) -> Result<Shape, Diag> {
@@ -184,7 +233,7 @@ fn shape(spec: &SolidSpec, solid: &Solid) -> Result<Shape, Diag> {
 }
 
 fn shape_of(mesh: Mesh, mass: Option<Mass>) -> Shape {
-    Shape { rays: Rays::new(&mesh), corners: mesh.corners, mass }
+    Shape { rays: Rays::new(&mesh), corners: mesh.corners, triangles: mesh.triangles, mass }
 }
 
 impl Body {
@@ -201,7 +250,7 @@ impl Body {
             axis[i] = 1.0;
             pose.direction(axis)
         });
-        Body { path, solid, shape, pose, turn, low, high, group, held: false }
+        Body { path, solid, shape, pose, turn, low, high, group, held: false, own: false }
     }
 
     /// Where the line from a point outside of it runs inside.
@@ -408,14 +457,23 @@ impl Site<'_> {
         }
         self.loose();
         let mass = self.mass();
-        Some(Assembled { name: self.spec.name.clone(), steps, made, bought, mass, bodies: std::mem::take(&mut self.bodies) })
+        let put = |s: &Step| if let Step::Put(p) = s { Some(p.what.clone()) } else { None };
+        let within = self.spec.steps.iter().filter_map(put).filter(|w| self.before.iter().any(|a| a.name == *w)).collect();
+        Some(Assembled { name: self.spec.name.clone(), steps, made, bought, within, mass, bodies: std::mem::take(&mut self.bodies) })
+    }
+
+    fn of_device(&self, p: &Put) -> bool {
+        self.before.iter().any(|a| a.name == p.what && a.bodies.iter().all(|b| b.own))
     }
 
     /// Copies of a solid or an assembly at one of its places.
     fn copies(&self, step: usize, p: &Put, place: usize) -> Option<Vec<Body>> {
         let pose = &p.places[place];
         if let Some(a) = self.before.iter().find(|a| a.name == p.what) {
-            let moved = |b: &Body| Body::new(format!("{}.{}", p.name, b.path), b.solid, b.shape.clone(), b.pose.then(pose), (step, place));
+            let moved = |b: &Body| {
+                let path = if b.path.is_empty() { p.name.clone() } else { format!("{}.{}", p.name, b.path) };
+                Body { own: b.own, ..Body::new(path, b.solid, b.shape.clone(), b.pose.then(pose), (step, place)) }
+            };
             return Some(a.bodies.iter().map(moved).collect());
         }
         let i = self.solids.iter().position(|s| s.0.name == p.what)?;
@@ -430,8 +488,9 @@ impl Site<'_> {
             let standing: Vec<&Body> = self.bodies.iter().collect();
             let found = arrive(&moving, &standing, p.from, over);
             let name = |of: &Body| if p.places.len() > 1 { format!("{} at place {}", of.path, place + 1) } else { of.path.clone() };
-            let inside = found.iter().filter(|x| x.1.inside > 0).max_by_key(|x| x.1.inside);
-            let blocks = found.iter().filter(|x| x.1.blocks > 0).max_by_key(|x| x.1.blocks);
+            let other = |x: &(&(usize, usize), &Seen)| !(moving[x.0.0].own && standing[x.0.1].own);
+            let inside = found.iter().filter(other).filter(|x| x.1.inside > 0).max_by_key(|x| x.1.inside);
+            let blocks = found.iter().filter(other).filter(|x| x.1.blocks > 0).max_by_key(|x| x.1.blocks);
             let mut diag = None;
             if let Some(((m, s), seen)) = inside {
                 let what = format!(
@@ -472,6 +531,8 @@ impl Site<'_> {
         if step > 0 {
             text += &format!(", from {}", end(p.from));
             text += &match p.fast {
+                // It has screws of its own.
+                _ if self.of_device(p) && !all_rest => String::new(),
                 _ if all_rest => format!(", until it meets {}", listed(at_rest)),
                 Fast::Loose => ", and hold it: nothing stops it at its place".into(),
                 _ => ", no farther than its place: nothing stops it there".into(),
@@ -485,7 +546,7 @@ impl Site<'_> {
         let mut loose = Vec::new();
         for (i, step) in self.spec.steps.iter().enumerate().skip(1) {
             let Step::Put(p) = step else { continue };
-            if p.fast != Fast::Loose {
+            if p.fast != Fast::Loose || self.of_device(p) {
                 continue;
             }
             for place in 0..p.places.len() {

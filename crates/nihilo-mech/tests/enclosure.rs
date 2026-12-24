@@ -277,6 +277,23 @@ fn every_opening_of_a_part_counts() {
     assert!(found.iter().all(|f| f["wrong"] == serde_json::json!([])), "{found:#?}");
 }
 
+/// Under a high lid, what the sounder says stays inside.
+#[test]
+fn a_sounder_far_below_its_holes() {
+    let said = |case: &str| {
+        let d = common::device("s: Mlt8530", "size 40mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place s at 20mm 15mm", case);
+        let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+        (enclosure(&d, &l).unwrap().unwrap().notes, nihilo_geom::plunger::inside(&d, false).unwrap())
+    };
+    assert!(said("above 0.8mm").0.0.is_empty());
+    let (notes, above) = said("above 6mm");
+    // 3.3 mm is where its package puts the opening, 7 mm wide.
+    let deep = above - 3.3;
+    let [note] = &notes.0[..] else { panic!("{notes:?}") };
+    let ring = format!("{:.0} mm² lead into the case", std::f64::consts::PI * 7.0 * deep);
+    assert!(note.code == "M012" && note.message.contains(&format!("{deep:.1} mm away")) && note.message.contains(&ring), "{note:?}");
+}
+
 /// However deep the case is, a screw of a usual length holds its lid, if need be with the
 /// head deeper in the floor. A part beside it can be in the way of that, but the case does
 /// not run into the part.
@@ -388,6 +405,41 @@ fn the_size_is_that_of_the_closed_case() {
     let (size, lid) = (d.size_mm(), d.outer_mm().unwrap());
     assert!([size.0, size.1, size.2].iter().zip(across).all(|(said, found)| (said - found).abs() < 1e-6), "{size:?}, but {across:?}");
     assert_eq!(size.2 - lid.2, 1.0, "a plunger stands out");
+}
+
+/// A real module whose antenna hangs 5.4 mm over the edge: inside if the case has room, outside if somebody wants it, and in
+/// any case the size is what a caliper finds.
+#[test]
+fn an_antenna_out_of_the_wall_is_told() {
+    let device = |case: &str| {
+        let mut project = nihilo_lang::Project::detached();
+        let parts = "radio: EspAtC3Mini1(1)\nradio.3V3 -- V3V3\nradio.GND -- GND\nV3V3 -- a: Res(10k) -- radio.EN\nV3V3 -- b: Res(10k) -- radio.IO8";
+        let board = "size 60mm x 40mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place radio edge right at 20mm";
+        let source = format!(
+            "use passive\nuse radio/esp-at\ndevice T {{\nnet V3V3 3.3V\nnet GND ground\n{parts}\nboard {{ {board} }}\nenclosure {{ {case} }}\n}}\n"
+        );
+        project.overlay.insert("hw/main.nhl".into(), source);
+        common::compile(&project)
+    };
+    let refused = device("wall 1.6mm");
+    let found = enclosure(&refused, &scatter(&refused, 1).unwrap()).unwrap_err();
+    let [d] = &found.0[..] else { panic!("{found:?}") };
+    // Figure 11-3 of the datasheet: 11.0 mm from the middle of the pads to the end, the edge of the board 5.6 mm from it.
+    assert!(d.code == "M001" && d.subject == ["radio"] && d.message.contains("3.4 mm out of the right wall"), "{d:?}");
+    assert!(d.help.as_ref().unwrap().contains("gap 5.6mm"), "{d:?}");
+    for (case, out) in [("wall 1.6mm; stands-out radio", 3.4), ("wall 1.6mm; gap 5.6mm", 0.0)] {
+        let mut d = device(case);
+        let l = scatter(&d, 1).unwrap();
+        let e = enclosure(&d, &l).unwrap().unwrap();
+        let radio = l.placements.iter().find(|p| d.parts[p.part].path == "radio").unwrap();
+        let end = radio.apply((0.0, 11.0)).0;
+        let (low, high) = e.lid.bounds().unwrap();
+        let (across, housed) = (end.max(high[0]) - low[0], high[0] - low[0]);
+        assert!((d.size_mm().0 - across).abs() < 1e-6 && (across - housed - out).abs() < 1e-6, "{case}: {across} {housed}");
+        let (_, y, z) = d.size_mm();
+        d.limits.size_mm = Some((housed, y, z));
+        assert_eq!(d.is_too_large(), out > 0.0);
+    }
 }
 
 #[test]

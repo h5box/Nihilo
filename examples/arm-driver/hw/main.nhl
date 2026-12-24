@@ -325,7 +325,7 @@ device ArmDriver {
         place mcu edge left at 42mm
     }
 
-    enclosure { material "PETG" }
+    enclosure { material "PETG"; stands-out mcu } // its antenna
 }
 
 // Between the housing and the back of the arm's base. The holes are those that the base of the SO-101 has
@@ -340,6 +340,10 @@ solid ArmPlate {
     hole upper 4.5mm in plate.top through cone 9mm at -27.78mm 34.9mm, 27.78mm 34.9mm
     cut box slots 5.2mm x 2mm x 4mm at -40mm -34.6mm 0mm, 40mm -34.6mm 0mm, -40mm 34.6mm 0mm, 40mm 34.6mm 0mm
     cut box groove 5.2mm x 71.2mm x 1.6mm at -40mm 0mm 0mm, 40mm 0mm 0mm
+}
+assembly Mounted {
+    put ArmPlate at 45mm 31mm -10.6mm
+    put ArmDriver glued // with the cable ties
 }
 
 // The supply comes on; the computer reads where the arm lies and lifts it. The arm follows within 10 degrees.

@@ -1,6 +1,6 @@
 //! `nihilo check`
 
-use crate::{Context, Done, Outcome, solids};
+use crate::{Context, Done, Outcome, pieces, solids};
 use nihilo_ir::*;
 use nihilo_lang::{Compiled, CompiledMachine, Found, MachineProject, Project, compile, compile_machine};
 use serde_json::{Value, json};
@@ -37,7 +37,7 @@ impl Check {
         diags.extend(unmade);
         let (gears, gear_numbers, weak) = solids::gears(&compiled.gears, &compiled.solids);
         diags.extend(weak);
-        let (together, wrong) = solids::assembled(&compiled.assemblies, &solids);
+        let (together, wrong) = pieces::assembled(&compiled.assemblies, &solids, Some(d), None);
         diags.extend(wrong);
 
         if project.lock != compiled.lock && !diags.has_errors() {
@@ -54,6 +54,7 @@ impl Check {
 
         let mut text = summary(d);
         text.push_str(&solids::list(&solids));
+        text.push_str(&solids::not_looked_at(&solids, &compiled.assemblies, &together));
         text.push_str(&gears);
         text.push_str(&solids::steps(&together));
         for n in &d.notes {

@@ -23,6 +23,7 @@ mod motion;
 mod package;
 mod parts;
 mod picture;
+mod pieces;
 mod redteam;
 mod replay;
 mod report;

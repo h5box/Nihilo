@@ -3,13 +3,14 @@
 use crate::check::checked_machine;
 use crate::deploy::{compared, verified};
 use crate::fab::Fab;
-use crate::known::{Known, plastic_cm3, shown_by};
+use crate::known::{Known, bodies, shown_by};
 use crate::package::{DIR, MANIFEST, Package, Source, changed, sha256, source_state};
+use crate::pieces::{self, Placed};
 use crate::sim::together;
 use crate::stages::{currents_of, laid_out, sound};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
-use crate::{Context, Done, Outcome};
+use crate::{Context, Done, Outcome, solids};
 use nihilo_fab::{Job, MachineCost, machine_cost};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, Wire};
 use nihilo_ir::*;
@@ -288,14 +289,18 @@ fn costs(options: &Fab, m: &Machine, devices: &[Used], ctx: &mut Context) -> Res
             }
         };
         let l = laid_out(&used.project, d, &shown, &options.layout(), &mut inner.watch())?;
-        let plastic = plastic_cm3(enclosure(d, &l)?.as_ref());
+        let (solids, _) = solids::made(&used.compiled.solids, &used.project);
+        let case = enclosure(d, &l)?;
+        let there = Placed { design: d, layout: &l, enclosure: case.as_ref() };
+        let (together, _) = pieces::assembled(&used.compiled.assemblies, &solids, Some(d), Some(there));
+        let plastic = bodies(case.as_ref(), &solids, &together);
         boards.push((used, d, l, plastic));
     }
     let jobs = boards.iter().enumerate().map(|(i, (used, d, l, plastic))| Job {
         name: &used.place,
         d,
         l,
-        plastic_cm3: *plastic,
+        bodies: plastic.clone(),
         each: each(m, i),
     });
     Ok(machine_cost(&jobs.collect::<Vec<_>>(), m.limits.quantity))

@@ -38,13 +38,16 @@ def run(out):
     for example in sorted(p for p in EXAMPLES.iterdir() if (p / "nihilo.toml").is_file()):
         at = out / example.name
         shutil.copytree(example, at, ignore=shutil.ignore_patterns("build"))
-        for command in COMMANDS:
+        # A machine has no solids of its own, those of its devices are in what `fab` writes.
+        for command in [c for c in COMMANDS if c != "solids" or "[machine]" not in (at / "nihilo.toml").read_text()]:
             done = subprocess.run([nihilo, "--json", command], cwd=at, stdout=subprocess.PIPE, timeout=1500)
             try:
                 said = timeless(json.loads(done.stdout))
             except ValueError:
                 said = {"ok": None, "said": done.stdout.decode(errors="replace")}
-            (at / f"{command}.json").write_bytes(json.dumps(said, indent=1).encode())
+            # Where it lies here is no difference either.
+            text = json.dumps(said, indent=1).replace(json.dumps(str(at))[1:-1], "HERE")
+            (at / f"{command}.json").write_bytes(text.encode())
             print(f"{example.name}: {command} ends with {done.returncode}", flush=True)
             # 1 is what it says of an example with a mistake in it. CI of the main line asks for examples without one;
             # here it has to be the same mistake everywhere.

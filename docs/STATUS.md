@@ -180,6 +180,7 @@ point. Closed chains and a base that moves cannot be said.
 - An enclosure is a box of two halves with openings. It has no clear pane over a display or a
   lamp, no text, no feet, no hooks and no place for a magnet. Its holes stay open to water.
   A module such as a display is held by its soldered pins alone, so a push on it bends them.
+- How loud a sounder is outside its case is not computed. A note says when it lies far below its holes (`M012`).
 - A promise looks at a fixed stretch of its story, not at one that begins with an event, and it
   counts pulses, not bursts or pauses. `sim` and `fab` can differ by milliseconds, so leave
   some room at both ends.
@@ -768,15 +769,20 @@ that out: see on the first boards by how much.
   it asks 2.8 Nm of the shoulder, and 4.6 Nm with 0.5 kg at the flange. Six drives in a row could not lift themselves.
 - The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
   the walls, sizes and corners that two makers publish. Not looked at: how thin and long the tool has to be, how the
-  block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in
-  the cost of the device.
+  block is clamped, threads, tolerances of fits, warping. The cost of the device has the
+  material of printed ones in PLA, PETG, ABS or ASA; nobody quotes a price for the others, and the cost names them.
 - Whether a `solid` holds is computed for loads that rest, in material that springs back, at room temperature. Within 5 %
   of the formulas for beams, shafts, tubes and a plate with a hole. Screws are reckoned as EN 1993-1-8 does, without its safety factors,
   each group as if it held the solid alone and the solid were stiff; whether they are tight enough not to slip or to come loose,
   what a threaded insert holds, and what pushes on a plate from its edge is not computed. Not computed: buckling, fatigue, creep of plastics,
   impact, what screws and bearings press on their holes (a force spreads evenly over a whole side), the solid's own
   weight, and prints that are hollow inside. The loads are those that you write; none comes from a scenario yet.
-- A `solid` has no place in the device. Nobody looks whether it goes through a board, the case or a solid that no `assembly` puts beside it.
+- Whether a `solid` goes through a board, the case or another solid is only looked at where an `assembly` puts them beside one another; `check` names the
+  solids that stand in none. The device is in it as its plate, its parts as boxes with their leads, and what is printed, without its
+  screws and cables; it has no mass there. `view.html` shows what the last assembly with the device in it puts around it, and no other solid.
+- An enclosure has no foot, no clip, no door for cells, no pocket for a magnet, no words on its outside and no wall that is thinner before a light. A foot can be
+  a `solid` with the device on it in an `assembly`. A board has no recess in its edge and no cut-out below a part, so an antenna whose
+  maker wants air under it has to look over the edge of the board, and a larger `gap` keeps it inside the walls.
 - Sheet metal: the size of the flat sheet is that of the usual tables for where the neutral layer lies, and the maker corrects it.
   Whether the tool of the press gets between two flanges, how large a sheet the press takes, and that a bend springs back
   or hardens the metal is not looked at. Flanges begin at straight edges of a flat box; there are no hems, louvres or welds.

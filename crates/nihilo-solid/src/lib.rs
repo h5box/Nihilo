@@ -14,7 +14,7 @@ mod screws;
 mod sheet;
 mod strength;
 
-pub use assembly::{Assembled, Done, assemble};
+pub use assembly::{Assembled, Done, List, assemble, device};
 pub use build::{Mass, Mesh, Solid, build};
 pub use making::judge;
 pub use screws::{ScrewsHold, Weakest};

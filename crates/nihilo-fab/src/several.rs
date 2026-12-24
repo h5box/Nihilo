@@ -2,6 +2,7 @@
 //! factory, and what a person buys and fits is bought once for all of them.
 
 use crate::assembly::row;
+use crate::bodies::Bodies;
 use crate::cost::{AS_OF, work};
 use crate::gerber::number;
 use crate::order::Order;
@@ -15,8 +16,8 @@ pub struct Job<'a> {
     pub name: &'a str,
     pub d: &'a Design,
     pub l: &'a Layout,
-    /// Volume of the printed parts that belong to one of them.
-    pub plastic_cm3: f64,
+    /// What belongs to one of them.
+    pub bodies: Bodies,
     /// How many of them one machine has.
     pub each: u32,
 }
@@ -75,7 +76,7 @@ pub fn machine_cost(jobs: &[Job], machines: u32) -> MachineCost {
     for job in jobs.iter().filter(|j| j.each > 0) {
         let needed = job.each.saturating_mul(machines);
         let order = Order::new(job.d, job.l, needed);
-        let charges = work(&order, job.plastic_cm3);
+        let charges = work(&order, &job.bodies);
         days.extend(charges.iter().map(|c| c.as_of.unwrap_or(AS_OF).to_string()));
         let mut parts_usd = 0.0;
         let screws = screws(job.d, needed, None).into_iter().map(|line| Purchase { by_assembler: false, line });

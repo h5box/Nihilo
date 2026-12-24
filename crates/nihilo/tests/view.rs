@@ -639,6 +639,7 @@ fn plungers_go_with_their_half() {
         lid: block("lid", 0.0, 8.0),
         plungers: vec![block("button-SW1", 2.0, 9.0), block("button-SW2", -8.0, -3.0)],
         screws: Screws { count: 0, thread_mm: 2.5, length_mm: 8.0 },
+        notes: Default::default(),
     });
     let page = data(&page(&s.scene()));
     let kinds: Vec<&str> = page["model"]["items"].as_array().unwrap().iter().map(|i| i["kind"].as_str().unwrap()).collect();

@@ -671,10 +671,10 @@ pub fn factory_files_with(d: &Design, l: &Layout, beside: &Beside) -> Vec<(Strin
 /// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`; `<name>.kicad_dru` where the
 /// voltage of a net asks for distances of its own.
 pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
-/// `plastic_cm3`: volume of the printed parts of one device.
-pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostReport;
+/// `Bodies`: the volume of the enclosure of one device, and its solids.
+pub fn cost(d: &Design, l: &Layout, bodies: &Bodies, devices: u32) -> CostReport;
 /// Several kinds of board in one machine: an order for each, and one table of all parts.
-pub struct Job<'a> { pub name: &'a str, pub d: &'a Design, pub l: &'a Layout, pub plastic_cm3: f64, pub each: u32 }
+pub struct Job<'a> { pub name: &'a str, pub d: &'a Design, pub l: &'a Layout, pub bodies: Bodies, pub each: u32 }
 pub fn machine_cost(jobs: &[Job], machines: u32) -> MachineCost;
 /// `order.md`. `purchase.csv` among the factory files is for `limits.quantity` devices.
 pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String;
@@ -706,7 +706,9 @@ impl Solid {
 /// What each load of the source does, and M007 where it is too much.
 pub fn strength(spec: &SolidSpec, solid: &Solid) -> Result<(Vec<Holds>, Diags), Diag>;
 /// The steps of each assembly in words, its mass and lists, and M009 to M011 where it does not go together.
-pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)]) -> (Vec<Assembled>, Diags);
+pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)], ready: Vec<Assembled>) -> (Vec<Assembled>, Diags);
+/// The device or a piece of it as something that `assemble` can put: `ready`.
+pub fn device(name: &str, bodies: Vec<(String, Mesh)>) -> Assembled;
 
 // nihilo-physics
 /// The heat of every part in the scenario that heats it most.

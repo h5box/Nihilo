@@ -2,6 +2,7 @@
 //! cost. The rules and formats are in docs/FAB.md.
 
 mod assembly;
+mod bodies;
 mod cost;
 mod drc;
 mod drill;
@@ -15,6 +16,7 @@ mod several;
 mod sheet;
 mod zip;
 
+pub use bodies::{Bodies, OwnSolid};
 pub use cost::cost;
 pub use drc::drc;
 pub use kicad::kicad_project;
