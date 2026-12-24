@@ -91,28 +91,28 @@ part Tmc5160a {
         ldo five VSA "5VOUT" GNDA enabled volts 5V dropout_ohms 25ohm limit 30mA en_volts 0.5V out_ohms 0.5ohm soft_start 100us
         supply pump VCP VS volts 0V ohms 100ohm
         diode boot_a1 "12VOUT" CA1 is 1e-12A rs 1ohm
-        load ca1_kept VCP CA1 amps 0
-        load ha1_up CA1 HA1 amps 0
+        load ca1_kept VCP CA1 amps 0 volts_min 0.1V
+        load ha1_up CA1 HA1 amps 0 volts_min 0.1V
         switch ha1_down HA1 BMA1 ron 2.2ohm roff 1e8ohm closed 1
-        load la1_up "12VOUT" LA1 amps 0
+        load la1_up "12VOUT" LA1 amps 0 volts_min 0.1V
         switch la1_down LA1 EP ron 1.8ohm roff 1e8ohm closed 1
         diode boot_a2 "12VOUT" CA2 is 1e-12A rs 1ohm
-        load ca2_kept VCP CA2 amps 0
-        load ha2_up CA2 HA2 amps 0
+        load ca2_kept VCP CA2 amps 0 volts_min 0.1V
+        load ha2_up CA2 HA2 amps 0 volts_min 0.1V
         switch ha2_down HA2 BMA2 ron 2.2ohm roff 1e8ohm closed 1
-        load la2_up "12VOUT" LA2 amps 0
+        load la2_up "12VOUT" LA2 amps 0 volts_min 0.1V
         switch la2_down LA2 EP ron 1.8ohm roff 1e8ohm closed 1
         diode boot_b1 "12VOUT" CB1 is 1e-12A rs 1ohm
-        load cb1_kept VCP CB1 amps 0
-        load hb1_up CB1 HB1 amps 0
+        load cb1_kept VCP CB1 amps 0 volts_min 0.1V
+        load hb1_up CB1 HB1 amps 0 volts_min 0.1V
         switch hb1_down HB1 BMB1 ron 2.2ohm roff 1e8ohm closed 1
-        load lb1_up "12VOUT" LB1 amps 0
+        load lb1_up "12VOUT" LB1 amps 0 volts_min 0.1V
         switch lb1_down LB1 EP ron 1.8ohm roff 1e8ohm closed 1
         diode boot_b2 "12VOUT" CB2 is 1e-12A rs 1ohm
-        load cb2_kept VCP CB2 amps 0
-        load hb2_up CB2 HB2 amps 0
+        load cb2_kept VCP CB2 amps 0 volts_min 0.1V
+        load hb2_up CB2 HB2 amps 0 volts_min 0.1V
         switch hb2_down HB2 BMB2 ron 2.2ohm roff 1e8ohm closed 1
-        load lb2_up "12VOUT" LB2 amps 0
+        load lb2_up "12VOUT" LB2 amps 0 volts_min 0.1V
         switch lb2_down LB2 EP ron 1.8ohm roff 1e8ohm closed 1
     }
     behavior "motor-driver/trinamic/tmc5160.c" { symbol tmc5160; supply VSA on 4V off 3.8V }

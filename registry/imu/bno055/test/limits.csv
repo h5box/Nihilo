@@ -4,18 +4,6 @@
 part,what,pin,low,high,page
 Bno055,absolute,VDD,-0.3V,4.2V,17
 Bno055,absolute,VDDIO,-0.3V,3.6V,17
-Bno055,absolute,nBOOT_LOAD_PIN,-0.3V,,17
-Bno055,absolute,PS1,-0.3V,,17
-Bno055,absolute,PS0,-0.3V,,17
-Bno055,absolute,BL_IND,-0.3V,,17
-Bno055,absolute,nRESET,-0.3V,,17
-Bno055,absolute,INT,-0.3V,,17
-Bno055,absolute,COM3,-0.3V,,17
-Bno055,absolute,COM2,-0.3V,,17
-Bno055,absolute,COM1,-0.3V,,17
-Bno055,absolute,COM0,-0.3V,,17
-Bno055,absolute,XOUT32,-0.3V,,17
-Bno055,absolute,XIN32,-0.3V,,17
 # Bno055: absolute "any logic pin": up to VDDIO+0.3V, page 17; no pin is named there, the list is the pins that Table 5-1 calls digital, and nRESET
 # Bno055: page 17 titles the absolute maximum ratings "preliminary target values"; the VDDIO maximum (3.6 V) equals the operating maximum, so there is no margin
 # Bno055: no rating of its own for CAP
@@ -26,3 +14,6 @@ Bno055,ambient,,-40C,85C,12
 Bno055,esd-hbm,,,2000V,17
 # Bno055: CDM 500 V, MM 200 V, page 17. Supply current at most 12.3 mA in 9DOF at 100 Hz (VDD 3 V, VDDIO 2.5 V), page 12
 # Bno055: no thermal resistance and no junction limit in the document
+# Read later, by another reader who did not see the package either.
+# Bno055: any logic (non-supply) pin; relative to VDDIO; crystal pins not named separately
+Bno055,over-supply,BL_IND COM0 COM1 COM2 COM3 INT PS0 PS1 XIN32 XOUT32 nBOOT_LOAD_PIN nRESET,,0.3V,17

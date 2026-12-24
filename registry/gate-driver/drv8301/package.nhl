@@ -96,32 +96,32 @@ part Drv8301 {
         diode a_boot GVDD BST_A is 1.7e-16A rs 5ohm
         supply a_trickle BST_A a_t volts 10V ohms 1ohm
         resistor a_t_r a_t SH_A ohms 1M
-        load ha_up BST_A GH_A amps 0
-        load ha_down GH_A SH_A amps 0
+        load ha_up BST_A GH_A amps 0 volts_min 0.1V
+        load ha_down GH_A SH_A amps 0 volts_min 0.1V
         switch ha_rest GH_A SH_A ron 2k roff 1e8ohm closed 1
         diode ha_clamp SH_A GH_A is 1e-14A rs 0.5ohm
-        load la_up GVDD GL_A amps 0
-        load la_down GL_A SL_A amps 0
+        load la_up GVDD GL_A amps 0 volts_min 0.1V
+        load la_down GL_A SL_A amps 0 volts_min 0.1V
         switch la_rest GL_A SL_A ron 2k roff 1e8ohm closed 1
         diode b_boot GVDD BST_B is 1.7e-16A rs 5ohm
         supply b_trickle BST_B b_t volts 10V ohms 1ohm
         resistor b_t_r b_t SH_B ohms 1M
-        load hb_up BST_B GH_B amps 0
-        load hb_down GH_B SH_B amps 0
+        load hb_up BST_B GH_B amps 0 volts_min 0.1V
+        load hb_down GH_B SH_B amps 0 volts_min 0.1V
         switch hb_rest GH_B SH_B ron 2k roff 1e8ohm closed 1
         diode hb_clamp SH_B GH_B is 1e-14A rs 0.5ohm
-        load lb_up GVDD GL_B amps 0
-        load lb_down GL_B SL_B amps 0
+        load lb_up GVDD GL_B amps 0 volts_min 0.1V
+        load lb_down GL_B SL_B amps 0 volts_min 0.1V
         switch lb_rest GL_B SL_B ron 2k roff 1e8ohm closed 1
         diode c_boot GVDD BST_C is 1.7e-16A rs 5ohm
         supply c_trickle BST_C c_t volts 10V ohms 1ohm
         resistor c_t_r c_t SH_C ohms 1M
-        load hc_up BST_C GH_C amps 0
-        load hc_down GH_C SH_C amps 0
+        load hc_up BST_C GH_C amps 0 volts_min 0.1V
+        load hc_down GH_C SH_C amps 0 volts_min 0.1V
         switch hc_rest GH_C SH_C ron 2k roff 1e8ohm closed 1
         diode hc_clamp SH_C GH_C is 1e-14A rs 0.5ohm
-        load lc_up GVDD GL_C amps 0
-        load lc_down GL_C SL_C amps 0
+        load lc_up GVDD GL_C amps 0 volts_min 0.1V
+        load lc_down GL_C SL_C amps 0 volts_min 0.1V
         switch lc_rest GL_C SL_C ron 2k roff 1e8ohm closed 1
     }
     behavior "drv8301.c" { symbol drv8301; supply PVDD1 on 4V off 3.5V }
@@ -245,32 +245,32 @@ part Drv8302 {
         diode a_boot GVDD BST_A is 1.7e-16A rs 5ohm
         supply a_trickle BST_A a_t volts 10V ohms 1ohm
         resistor a_t_r a_t SH_A ohms 1M
-        load ha_up BST_A GH_A amps 0
-        load ha_down GH_A SH_A amps 0
+        load ha_up BST_A GH_A amps 0 volts_min 0.1V
+        load ha_down GH_A SH_A amps 0 volts_min 0.1V
         switch ha_rest GH_A SH_A ron 2k roff 1e8ohm closed 1
         diode ha_clamp SH_A GH_A is 1e-14A rs 0.5ohm
-        load la_up GVDD GL_A amps 0
-        load la_down GL_A SL_A amps 0
+        load la_up GVDD GL_A amps 0 volts_min 0.1V
+        load la_down GL_A SL_A amps 0 volts_min 0.1V
         switch la_rest GL_A SL_A ron 2k roff 1e8ohm closed 1
         diode b_boot GVDD BST_B is 1.7e-16A rs 5ohm
         supply b_trickle BST_B b_t volts 10V ohms 1ohm
         resistor b_t_r b_t SH_B ohms 1M
-        load hb_up BST_B GH_B amps 0
-        load hb_down GH_B SH_B amps 0
+        load hb_up BST_B GH_B amps 0 volts_min 0.1V
+        load hb_down GH_B SH_B amps 0 volts_min 0.1V
         switch hb_rest GH_B SH_B ron 2k roff 1e8ohm closed 1
         diode hb_clamp SH_B GH_B is 1e-14A rs 0.5ohm
-        load lb_up GVDD GL_B amps 0
-        load lb_down GL_B SL_B amps 0
+        load lb_up GVDD GL_B amps 0 volts_min 0.1V
+        load lb_down GL_B SL_B amps 0 volts_min 0.1V
         switch lb_rest GL_B SL_B ron 2k roff 1e8ohm closed 1
         diode c_boot GVDD BST_C is 1.7e-16A rs 5ohm
         supply c_trickle BST_C c_t volts 10V ohms 1ohm
         resistor c_t_r c_t SH_C ohms 1M
-        load hc_up BST_C GH_C amps 0
-        load hc_down GH_C SH_C amps 0
+        load hc_up BST_C GH_C amps 0 volts_min 0.1V
+        load hc_down GH_C SH_C amps 0 volts_min 0.1V
         switch hc_rest GH_C SH_C ron 2k roff 1e8ohm closed 1
         diode hc_clamp SH_C GH_C is 1e-14A rs 0.5ohm
-        load lc_up GVDD GL_C amps 0
-        load lc_down GL_C SL_C amps 0
+        load lc_up GVDD GL_C amps 0 volts_min 0.1V
+        load lc_down GL_C SL_C amps 0 volts_min 0.1V
         switch lc_rest GL_C SL_C ron 2k roff 1e8ohm closed 1
     }
     behavior "drv8301.c" { symbol drv8301; supply PVDD1 on 4V off 3.5V }
