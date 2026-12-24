@@ -111,7 +111,7 @@ fn wish(d: &Design, h: &PlacementHint) -> String {
 }
 
 /// Texts of the source are printed, and where they belong. So are the designators that
-/// somebody looks for with a soldering iron in his hand.
+/// somebody looks for with a soldering iron in the hand.
 pub fn texts(d: &Design, l: &Layout, out: &mut Diags) {
     for t in &d.board.texts {
         let layer = surface::text_layer(d, l, t);
