@@ -82,7 +82,7 @@ Each of these states can be used and is described: whoever comes later can go on
 | session | branch `claude/nihilo-` | owns |
 |---|---|---|
 | parts platform | `parts-base` | `ir/part.rs`, `lang/partdef.rs`, `check`, tests and lint of packages, `registry/{passive,diode,led,crystal,fuse}` |
-| machine language | `machine` | `ir/{machine,scenario,units,board_h}.rs`, the rest of `ir/design.rs` and of `lang`, `check/machine.rs` |
+| machine language | `machine` | `ir/{machine,scenario,units,board_h}.rs`, the rest of `ir/design.rs` and of `lang`, `check/{machine,stop}.rs`, the section `stop` of `examples/arm6` |
 | layers | `layers` | `ir/layout.rs`, `BoardSpec` and what belongs to it, `lang/device.rs`, `geom` without `place.rs`, `fab` without `layout` |
 | runtime | `runtime` | `native/rt/{core,bus,serve,story,tape}.*`, `nh_model.h`, `native/src` except what stands in the next lines |
 | translator | `cpu` | `native/src/{aot*,ops,rv32,elf}.rs`, `rt/{nh_cpu.h,cpu.c,interp.*}` |
@@ -97,10 +97,10 @@ Each of these states can be used and is described: whoever comes later can go on
 | parts: motion | `parts-motion` | `registry/{transistor,gate-driver,motor-driver,encoder,imu,load-cell}` |
 | parts: signals | `parts-signal` | `registry/{comms,analog,logic,memory,clock}` |
 | parts: outside world | `parts-io` | `registry/{sensor,connector,switch,relay,display,sounder,audio,radio}`, `registry/world/{usb-host,terminal}` |
-| dynamics | `dynamics` | new crate `nihilo-motion`, `rt/nh_bodies.*`: bodies, joints, MJCF, URDF |
+| dynamics | `dynamics` | new crate `nihilo-motion`, `rt/nh_bodies.*`: bodies, joints, MJCF, URDF; since 24 December, 20:10 UTC, `examples/arm6` without `hub/` |
 | structure | `solids` | new crate `nihilo-solid`, then `mech` |
 | joint | `joint` | `examples/joint24`, `registry/{motor,gear,firmware}`: field-oriented control, joint protocol |
-| arm | `arm` | `examples/arm-driver`, `registry/servo`, the test with LeRobot |
+| arm | `arm` | `examples/arm-driver`, `examples/arm6/hub`, `registry/servo`, the test with LeRobot |
 | solver | `reader-sim` | `rt/circuit*`, `nh_circuit.h`, `nh_math.*`, `native/src/circuit*`, `ElementKind` |
 | merge train | `campaigns` | `.github`, `tools/`, speed of the tests |
 

@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = the model of the pack has the voltages of four cells, and only its C code knows how many there are: the proof counts with 16.8 V, also where the net is named for more

@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = a rounding error in `shared` of stop.rs: 1e-15 is meant to hold what hangs on nothing and is lost beside 16 S, so 1/16 ohm or less between two nodes that get their voltage through diodes gives 0/0, and a net behind them that the source names later counts as 0 V
