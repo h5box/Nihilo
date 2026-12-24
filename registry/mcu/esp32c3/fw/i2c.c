@@ -127,7 +127,7 @@ void hal_i2c_init(hal_i2c bus, uint32_t hertz) {
      * a period is more. It wants SCL high for 0.6 or 4 us, counted from 70 % of the supply. A
      * wire that rises as slowly as allowed gets there up to 0.34 or 1.14 us after the pin has
      * seen it high. */
-    uint32_t period = (uint32_t)AT_LEAST_NS(1000000000) / hertz + 1;
+    uint32_t period = 80000000 / hertz + 1;
     uint32_t low = period / 2;
     uint32_t high = hertz > 100000 ? AT_LEAST_NS(600 + 340) : AT_LEAST_NS(4000 + 1140);
     if (low < AT_LEAST_NS(1300))

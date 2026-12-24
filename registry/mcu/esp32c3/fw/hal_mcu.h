@@ -19,12 +19,17 @@
  * hal_half.h: the same two units. While a message goes out they hear nothing, so its echo is
  * never received.
  *
- * I2C: any two pins, driven by software, at 400 kHz at the most and never faster than asked for. The
- * last hal_i2c_init() sets the clock for every bus.
+ * I2C: any two pins, driven by software, never faster than asked for: some 345 kHz for 400. The last
+ * hal_i2c_init() sets the clock for every bus.
  *
  * PWM: six outputs on any pins, from 10 Hz to 5 MHz. 0 and 4 share a timer, so do 1 and 5. The duty
  * is right to 1/4096 up to 9.7 kHz and to frequency / 80 MHz above. A new duty begins with a
  * period; if another frequency comes with it, one period may have the old duty at the new one.
+ *
+ * Analog inputs: IO0 to IO4, from 0 to 2500 mV and within 35 mV, against the reference in the chip;
+ * hal_adc_mv() says it like that. Above, up to some 2700 mV, nothing is promised. There is no way to
+ * measure the supply: hal_supply_mv() is missing, and hal_adc_read() takes the supply for 3300 mV
+ * sharp. A module that the factory has not calibrated gives HAL_ERANGE, or 0.
  *
  * Reset: the pin EN switches the chip off and on, so hal_reset_reason() calls that
  * HAL_RESET_POWER. HAL_RESET_PIN means that a computer has asked for it through the USB port.
@@ -87,10 +92,14 @@ typedef struct {
 typedef enum { HAL_EDGE_NONE, HAL_EDGE_RISING, HAL_EDGE_FALLING, HAL_EDGE_BOTH } hal_edge;
 void hal_pin_watch(hal_pin pin, hal_edge edge, void (*handler)(void));
 
+/* Millivolts, or HAL_ERANGE. Takes some 20 us, in which interrupts have to wait. */
+int hal_adc_mv(hal_adc in);
+
 #define HAL_PIN(pin) ((hal_pin)HAL_##pin)
 #define HAL_I2C(sda, scl, unit) ((hal_i2c){HAL_##sda, HAL_##scl})
 #define HAL_UART(tx, rx, unit) ((hal_uart){HAL_##tx, HAL_##rx, HAL_##unit})
 #define HAL_PWM(pin, timer, channel, complementary) ((hal_pwm){HAL_##pin, HAL_##timer, channel})
+#define HAL_ADC(pin, channel) ((hal_adc){HAL_##pin, channel})
 #define HAL_HALF(data, unit) ((hal_half){HAL_##data, HAL_##data, HAL_##unit})
 #define HAL_HALF_OF(port) (port)
 

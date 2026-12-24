@@ -74,8 +74,9 @@ enum {
     WAIT_CALIBRATION,
     WAIT_LEDC_TIMER,
     WAIT_LEDC_CHANNEL = WAIT_LEDC_TIMER + 4,
-    WAIT_START = WAIT_LEDC_CHANNEL + 6, /* the program in the ROM goes on */
-    WAIT_CORE,                          /* a reset, a trap or an interrupt has to be looked at */
+    WAIT_ADC = WAIT_LEDC_CHANNEL + 6,
+    WAIT_START, /* the program in the ROM goes on */
+    WAIT_CORE,  /* a reset, a trap or an interrupt has to be looked at */
     WAITS,
 };
 
@@ -120,6 +121,7 @@ enum { UART_WORDS = 0x84 / 4, GPIO_WORDS = 0x630 / 4, MUX_WORDS = 0x100 / 4 };
 enum { SYSTEM_WORDS = 0x5c / 4, MATRIX_WORDS = 0x198 / 4, RTC_WORDS = 0x130 / 4 };
 enum { SYSTIMER_WORDS = 0x74 / 4, TIMG_WORDS = 0x100 / 4, USB_WORDS = 0x4c / 4 };
 enum { LEDC_WORDS = 0xd4 / 4, LEDC_TIMERS = 4, LEDC_CHANNELS = 6 };
+enum { ADC_WORDS = 0x58 / 4, ANALOG_WORDS = 0x4c / 4, EFUSE_WORDS = 0x7c / 4 };
 enum { FIFO_BYTES = 128 };
 
 typedef struct uart {
@@ -218,6 +220,9 @@ typedef struct chip {
         bool high[LEDC_CHANNELS];
         nh_time tick; /* of the clock of all timers */
     } ledc;
+    uint32_t adc[ADC_WORDS], analog[ANALOG_WORDS], efuse[EFUSE_WORDS];
+    uint8_t sar[8];    /* analog registers of the converter */
+    uint32_t adc_code; /* of the conversion under way */
     watchdog mwdt[2], rwdt;
     nh_time swd_fed;
 } chip;
