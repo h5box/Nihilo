@@ -187,6 +187,11 @@ fn five_of_the_example() {
     assert!(parts.contains(&["C14663", "100nF", "4", "C2, C3, C4, C5"].map(String::from).to_vec()));
     assert!(s.flat("Compare the parts").contains("Missing on purpose: U3 (fitted by hand)."));
 
+    // One part that is not in stock stops the whole order, and a program runs on one chip only.
+    let stock = s.flat("Compare the parts");
+    assert!(stock.contains("look at the stock of every row") && stock.contains("5 boards are to get parts"), "{stock}");
+    assert!(stock.contains("No substitute for U2 (`C5187096`)"), "{stock}");
+
     check_placement(d, l, &s);
     let look = |refdes: &str| {
         let all = tables(s.section("Compare the placement"));
