@@ -2,7 +2,7 @@
 //! out element by element in the order of elimination, so nothing is looked up
 //! and nothing that is zero is computed.
 
-use super::plan::{Cluster, MeterKind, NodeId, PlacedElement, Plan, TieKind, WatchKind, currents};
+use super::plan::{Cluster, MeterKind, NodeId, PlacedElement, Plan, STILL, TieKind, WatchKind, currents};
 use nihilo_ir::ElementKind;
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -736,9 +736,15 @@ impl Writer<'_, '_> {
         for i in linear..n {
             let _ = writeln!(out, "v{i} = way == 1 ? w{i} : (v{i} + w{i}) / 2;");
         }
-        let mut near = vec!["moved < NH_NEAR".to_string()];
+        let fine = self.this().still / STILL;
+        let (still, close) = if fine < 1.0 {
+            (format!("{:?}", self.this().still), format!("NH_NEAR * {:?}", fine.sqrt()))
+        } else {
+            ("NH_STILL".into(), "NH_NEAR".into())
+        };
+        let mut near = vec![format!("moved < {close}")];
         near.append(&mut self.pieces);
-        let mut done = vec!["moved < NH_STILL".to_string(), format!("({})", near.join(" && "))];
+        let mut done = vec![format!("moved < {still}"), format!("({})", near.join(" && "))];
         if let Some(constant) = &self.constant {
             done.push(format!("({} && moved < 1e9)", constant.join(" && ")));
         }

@@ -820,6 +820,7 @@ pub const PIN_ATTRS: &[&str] = &[
     "max",
     "leakage",
     "clamp-max",
+    "resolution",
     "capacitance",
     "required",
 ];
@@ -908,6 +909,7 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
         "leakage" => p.leakage_amps = Some(a.quantity(Unit::Ampere)?),
         "clamp-max" => p.clamp_max_amps = Some(a.positive(Unit::Ampere)?),
         "capacitance" => p.farads = Some(a.quantity(Unit::Farad)?),
+        "resolution" => p.resolution = Some(a.positive(Unit::Volt)?),
         "required" => p.required = true,
         _ => return Ok(false),
     }

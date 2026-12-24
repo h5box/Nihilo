@@ -332,6 +332,11 @@ a diagnostic that names the net. Results are never silently wrong.
 A cluster whose voltages would change by less than 10 µV in the next second is
 settled and costs nothing until something disturbs it.
 
+Where a pin tells smaller voltages apart (`resolution` in its package), its cluster stops, rests and
+has arrived at a tenth of that instead of 10 µV, but at no less than 1 nV, and its steps may err
+less in the same proportion. What it knows of the supplies it draws from is no further off than
+`resolution`, or 50 µV if that is more: those copies are told on their own, the others at `band`.
+
 `rt/` brings its own exp, log, atan, sin and Wright omega in plain C, and everything
 is compiled with `-ffp-contract=off` and for the baseline of the architecture, because
 the C library picks its implementation by processor. `sqrt` and `fabs` are exact and may

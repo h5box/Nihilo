@@ -861,7 +861,14 @@ for good in `rating { amps 500mA }`.
 | `drive 40ohm`, `pull 45k` | output and internal pull resistance |
 | `max 20mA`, `leakage 1uA`, `capacitance 5pF` | current it may deliver, what flows into it, what it adds to its net |
 | `clamp-max 4mA` | what its clamp diodes bear for good; 5 mA where nothing is said |
+| `resolution 7.8uV` | the smallest difference of voltage that the part tells here: the simulator solves the net that finely |
 | `required` | must be wired even though nothing drives it |
+
+A converter or an amplifier that tells less than 100 µV apart says so with **`resolution`** on each input
+that its model reads finely, or `nihilo sim` rounds away what it measures: elsewhere a net counts as
+settled when it moves by less than 10 µV. Whoever writes the package fills it in, with one step of
+the converter at its largest gain or with its noise if that is more; the solver goes down to a tenth
+of it, and no lower than 1 nV.
 
 Whatever reads a level needs a `supply`, or `vih` and `vil` in volts.
 

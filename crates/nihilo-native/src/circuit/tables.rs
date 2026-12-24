@@ -512,7 +512,7 @@ impl Tables<'_, '_> {
             shared.extend(c.meters.clone().filter(|m| self.is_shared(p.meters[*m].kind)).map(|m| m as i64));
             let count = |fits: fn(MeterKind) -> bool| p.meters[c.meters.clone()].iter().filter(|m| fits(m.kind)).count();
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}, {:?}}}",
                 solvers[k],
                 strides[k],
                 c.at,
@@ -538,7 +538,8 @@ impl Tables<'_, '_> {
                 c.pins.len(),
                 c.pins.iter().filter(|i| p.pins[**i].guard != Guard::None).count(),
                 c.simple,
-                c.states
+                c.states,
+                c.still
             ));
             modal += (c.states > 0) as usize;
             terms += c.terms();
