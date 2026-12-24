@@ -675,6 +675,8 @@ What it does not do:
   and capacitors at the unlucky ends of their tolerance its regulator may still see 6.7 V for a
   moment, 0.2 V more than it stands. What pulses its damping resistor stands is not verified.
 - Cells are put in the wrong way round all together, never one of several.
+- While something holds or turns the shaft of a motor or servo, the device need not keep its promises, as with a sensor
+  that is told something else. It must take no harm, and work when that is over.
 - The minus of a cell that is not ground meets ground and is exchanged with the plus, but no wire with
   a voltage touches it.
 - What a datasheet says of the output of a regulator is taken to hold for every input and load. So the

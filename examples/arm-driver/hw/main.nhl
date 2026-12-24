@@ -20,6 +20,7 @@ use led/indicator
 use fuse/0451
 use logic/gate
 use monitor/ina226
+use monitor/tlv803
 use passive/electrolytic
 use passive/shunt
 use power/ap2112k
@@ -216,6 +217,11 @@ device ArmDriver {
     mcu: Esp32c3Mini1
     mcu.3V3 -- V3V3
     mcu.GND -- GND
+    // The capacitor at EN would keep it high through a dip of the supply, and the chip would start without a reset.
+    watch: Tlv803s
+    watch.VDD -- V3V3
+    watch.GND -- GND
+    watch.RESET -- mcu.EN
     mcu.IO9 -- tboot: TestPoint
     GND -- tgnd: TestPoint
     // Read at the start; its datasheet wants it up.
