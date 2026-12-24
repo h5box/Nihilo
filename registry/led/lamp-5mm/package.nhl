@@ -1,0 +1,63 @@
+package "1.0.0"
+brief "Lamps of 5 mm on two legs, which look out of the lid"
+
+// XINGLIGHT XL-502SYGD and XL-502SURD, pages 3, 5 and 7 of each. An indicator that lies on the board sits deep
+// below the lid and is seen from straight above only; these are 8.7 mm high and reach through a lid whose inside is
+// 6 to 8 mm above the board. Above a taller part their light still comes out of the hole.
+//
+// The maker wants 2 mm between the case and the solder. A board of 1.6 mm is too thin for that, so half a
+// millimetre has to stay free below the lamp. More than 20 mA is too much, and above 30 C less:
+// 10 mA at 85 C.
+//
+// The curves go through the typical 2.2 V at 20 mA; it is 2.0 to 2.6 V for the green one and 1.8 to 2.4 V for the
+// red one. How much they bear the wrong way round is not said, only that 10 uA flow at 5 V. The 10 ohm in them are an estimate: the curve that is printed has 3.0 V there and belongs to another lamp.
+part LampGreen {
+    class led
+    brief "XL-502SYGD, 5 mm, green, 570 nm, 50 to 200 mcd at 20 mA, 30 degrees"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    model { diode d A K is 2.5e-19 n 2 rs 10ohm }
+    rating { amps 20mA; peak-amps 80mA; watts 70mW; ambient -20C..85C }
+    source {
+        maker "XINGLIGHT"; mpn "XL-502SYGD"; lcsc "C2895550"; by-hand
+        fitting "The longer leg goes into the round pad. Lay a card of 0.5 mm under the lamp, solder for 3 s at most, take the card out"
+        price 0.0321USD from 20; price 0.0255USD from 200; price 0.0203USD from 1000
+        price 0.0181USD from 2000; price 0.0162USD from 10000; price 0.0152USD from 20000
+        as-of "2026-12-24"; datasheet "https://www.xinglight.cn/uploadfile/202602/dc9fed87e487a07.pdf"
+    }
+    footprint "LED-5" {
+        pad 1 tht rect 1.8mm x 1.8mm at -1.27mm 0mm drill 0.9mm
+        pad 2 tht circle 1.8mm x 1.8mm at 1.27mm 0mm drill 0.9mm
+        courtyard 6.4mm x 6.4mm
+        pin1 -3.5mm 0mm
+    }
+    // What is higher than this stands in the hole of the lid.
+    body 5.5mm x 5.5mm x 5.5mm leads 3mm color "#50c040"
+    opening light 5.8mm x 5.8mm at 0mm 0mm 5.5mm
+}
+
+part LampRed {
+    class led
+    brief "XL-502SURD, 5 mm, red, 620 nm, 400 to 900 mcd at 20 mA, 30 degrees"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    model { diode d A K is 2.5e-19 n 2 rs 10ohm }
+    rating { amps 20mA; peak-amps 80mA; watts 70mW; ambient -20C..85C }
+    source {
+        maker "XINGLIGHT"; mpn "XL-502SURD"; lcsc "C2895492"; by-hand
+        fitting "The longer leg goes into the round pad. Lay a card of 0.5 mm under the lamp, solder for 3 s at most, take the card out"
+        price 0.0317USD from 20; price 0.0248USD from 200; price 0.02USD from 1000
+        price 0.0177USD from 2000; price 0.0157USD from 10000; price 0.0146USD from 20000
+        as-of "2026-12-24"; datasheet "https://www.xinglight.cn/uploadfile/202602/2d8b22b5c70c622.pdf"
+    }
+    footprint "LED-5" {
+        pad 1 tht rect 1.8mm x 1.8mm at -1.27mm 0mm drill 0.9mm
+        pad 2 tht circle 1.8mm x 1.8mm at 1.27mm 0mm drill 0.9mm
+        courtyard 6.4mm x 6.4mm
+        pin1 -3.5mm 0mm
+    }
+    body 5.5mm x 5.5mm x 5.5mm leads 3mm color "#d03020"
+    opening light 5.8mm x 5.8mm at 0mm 0mm 5.5mm
+}
