@@ -90,6 +90,9 @@
 /* Errors of many steps can add up. So each uses only this share of what is tolerated. */
 #define FAST_SHARE 0.3
 #define EXACT_SHARE 0.1
+/* A regulator that fills its capacitor stops when it is full, and the current of a whole board
+ * ends at once: what is late by a tenth of a microsecond after two hundred is off by 50 mV. */
+#define EXACT_SUPPLY_SHARE 0.03
 /* What a step without a solution is off, as such a share. */
 #define UNSOLVED 1e30
 /* What the parts of the work take, in the unit of nh_circuit_work(): a net planned in closed
@@ -7315,8 +7318,10 @@ void nh_circuit_start(nh_circuit *c, nh_fidelity f, const double *param, double 
     ARRAYS(X)
 #undef X
     c->band = f == NH_FAST ? 1e-3 : 0.1e-3;
-    c->supplies = (tolerance){200e-6 * EXACT_SHARE, 0.05e-2 * EXACT_SHARE};
-    c->signals = f == NH_FAST ? (tolerance){1e-3 * FAST_SHARE, 0.2e-2 * FAST_SHARE} : c->supplies;
+    double share = f == NH_FAST ? EXACT_SHARE : EXACT_SUPPLY_SHARE;
+    c->supplies = (tolerance){200e-6 * share, 0.05e-2 * share};
+    c->signals = f == NH_FAST ? (tolerance){1e-3 * FAST_SHARE, 0.2e-2 * FAST_SHARE}
+                              : (tolerance){200e-6 * EXACT_SHARE, 0.05e-2 * EXACT_SHARE};
     c->steep = f == NH_FAST ? FAST_CURVE : EXACT_CURVE;
     c->ambient.from = c->ambient.to = ambient_c;
     c->leaves = leaves();

@@ -307,7 +307,9 @@ the parabola through the last two points and the new one; how far the parabola t
 last three points misses the new one tells how wrong that is. The errors may add up to
 200 µV + 0.05 % (`Exact`) or 1 mV + 0.2 % (`Fast`) for node voltages and for the drop
 `dcr · i` of an inductor, so each step may use a tenth of that (`Exact`), or three tenths
-(`Fast`). Within a step the current of a diode or a transistor may differ from a straight
+(`Fast`). Supplies count to the finer of the two in both, and with `Exact` each step to three
+hundredths of it: they fill for thousands of steps, and the moment in which they are full is a
+corner. Within a step the current of a diode or a transistor may differ from a straight
 line by 2 % (`Exact`) or 4 % (`Fast`), because it can follow a voltage exponentially that
 goes in a straight line itself. Steps are whole picoseconds, and the test never asks for
 less than one. Where one is still too long the step is taken with backward Euler: something that
