@@ -138,7 +138,7 @@ world of a test. Every part may have a `mass`.
 | `can` | `tx rx` | chip and transceiver |
 | `canbus` | `h l` | transceivers, also over cables |
 | `rs485` | `a b` | transceivers, also over cables |
-| `bridge` | `uh ul vh vl wh wl` | motor timer and gate driver |
+| `bridge` | `uh ul vh vl wh wl`, `trip` | motor timer and gate driver; `trip`, its fault line, is optional and sits only on some pins of a chip |
 | `phases` | `u v w` | power stage and motor |
 | `encoder` | `a b`, `z` | quadrature |
 | `usbfs` | `dp dm` | data pair of USB, full speed; the port `usb` of a socket or cable gets the roles `dp dm` as well |
@@ -183,8 +183,10 @@ is slow enough stays bit by bit as today.
 
 `fw/hal.h` stays. What not every chip can do has a header of its own beside it: `hal_spi.h`,
 `hal_can.h`, `hal_motor.h`, `hal_encoder.h`, `hal_timer.h`, `hal_store.h`, `hal_usb.h`, `hal_half.h`,
-`hal_dac.h`. They are there; a chip implements those that it can. One suite of driver tests runs
-on every chip.
+`hal_dac.h`. They are there and say which macros a chip's `hal_mcu.h` defines; a chip implements those
+that it can and defines `HAL_HAS_..` for them. `board.h` makes the handles with the constructors that
+the headers name. Outputs of amplifiers inside a chip are inputs of its converter like others. One
+suite of driver tests runs on every chip.
 
 ### C5 Several controllers in one device (machine language; runtime)
 
