@@ -42,7 +42,7 @@ sha256 = "0554ee9d029dc48b923511703826e304e913350c5e929c0dfef8abcfe6007b61"
 
 [packages."diode/schottky"]
 version = "1.0.0"
-sha256 = "fccda208a8bda9e0fb9c10e0d348c806c00e8a0fe228e5fea9bca27c778f39de"
+sha256 = "ee9cb6218e2451269172961a540d939b7edad12af4a99380e561c8cb60fac351"
 
 [packages."diode/smbj"]
 version = "1.0.0"
@@ -112,6 +112,18 @@ sha256 = "c2eccb90729667071b39c3bcf3dcfd5936d0d7c404351bdd57d6a8847e74f591"
 version = "1.0.0"
 sha256 = "f0cbc978f2b2d74a82ed8c520a2e7cc02c7073027c6569cab2da3a6eeb6c0d17"
 
+[packages."model/regmap"]
+version = "1.0.0"
+sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
+
+[packages."monitor/ina228"]
+version = "1.0.0"
+sha256 = "47f0c09968175a4f1a30cc0dae27f41ad6e1f23e811d259226cd389c23a90667"
+
+[packages."monitor/ina237"]
+version = "1.0.0"
+sha256 = "e36615c7d44ffae6127af065a5c71148c60a1edc3c9805c2c397dfac6396e8d2"
+
 [packages.passive]
 version = "1.0.0"
 sha256 = "ccd6dc816fceb01be4c86a76d923dcfb5770e996fa9fb72b534f50833f88fd75"
@@ -119,6 +131,10 @@ sha256 = "ccd6dc816fceb01be4c86a76d923dcfb5770e996fa9fb72b534f50833f88fd75"
 [packages."passive/electrolytic"]
 version = "1.0.0"
 sha256 = "d1ea7774b5bf1c90e4fa6300ea50fb26db9e3263adcd20908eae5fd29e59a59a"
+
+[packages."passive/shunt"]
+version = "1.0.0"
+sha256 = "2dbce187d2e67411337786b3e9468ad589bcdae8c6839efaf2b0979fb845aad8"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
@@ -138,7 +154,7 @@ sha256 = "e93348de0260ce0243ef839fcae2dd187760f88e019d078398df487e81f99475"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "03f10e6d6023767cb55d115fec2fdac86ba203519ccca39769327219172a360f"
+sha256 = "4ffd78cdec92405a8c6f6ee805b2fa60ac316c256b98ba184ab87c29da4bf7fd"
 
 [packages.stop-button]
 version = "1.0.0"
@@ -147,6 +163,10 @@ sha256 = "54a34f77e8f395c2edf019f72eaa1549c74471335acc60401ca4827bfbc4acf6"
 [packages."transistor/mosfet"]
 version = "1.0.0"
 sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
+
+[packages."world/bench-load"]
+version = "1.0.0"
+sha256 = "d636bbd12625faa7150c354ee04b9e548323c34a948a9ca2aeaa8192ab4ee7de"
 
 [packages."world/computer"]
 version = "1.0.0"
@@ -157,9 +177,13 @@ version = "1.0.0"
 sha256 = "e3ffd13c3d000b75c31c0baba8d54af0b4225e80bd6d8930cc2c03e49012720c"
 
 [pins]
+"mcu.allowed" = ["PC14"]
 "mcu.chain" = ["PC13"]
 "mcu.computer" = ["PA12", "PA11"]
 "mcu.joints" = ["PB6", "PB5"]
+"mcu.sense" = ["PB7", "PA15"]
 "mcu.servos" = ["PC1"]
 "mcu.status" = ["PC4"]
 "mcu.supply" = ["PD2"]
+"mcu.volts_in" = ["PA0"]
+"mcu.volts_servos" = ["PA1"]

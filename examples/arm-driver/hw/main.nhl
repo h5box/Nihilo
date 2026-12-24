@@ -136,8 +136,15 @@ device ArmDriver {
     held.AK -- HELD
     held.K -- V3V3
     held.A -- GND
-    HELD -- mcu.in(chain)
-    HELD -- both.A
+    // 20 us, for sparks and what the servos' cables send across. The gate wants edges faster than 10 ns/V: the Schmitt
+    // input makes them.
+    HELD -- cheld: Cap(1nF, volts: 50V) -- GND
+    clean: SchmittBuffer
+    clean.VCC -- V3V3
+    clean.GND -- GND
+    clean.A -- HELD
+    clean.Y -- mcu.in(chain)
+    clean.Y -- both.A
     net ALLOWED
     mcu.out(supply) -- rsupply: Res(1k) -- ALLOWED
     ALLOWED -- roff: Res(10k) -- GND
@@ -210,6 +217,7 @@ device ArmDriver {
     mcu.3V3 -- V3V3
     mcu.GND -- GND
     mcu.IO9 -- tboot: TestPoint
+    GND -- tgnd: TestPoint
     // Read at the start; its datasheet wants it up.
     V3V3 -- rio2: Res(10k) -- mcu.IO2
 
@@ -221,12 +229,12 @@ device ArmDriver {
     mcu.out(sends) -- buffer.2OE
     mcu.out(sends) -- rsends: Res(10k) -- GND
     mcu.uart(bus).tx -- buffer.2A
-    // 12 V lie beside the data in every plug, and cables of an arm bend all day. What of them comes through the resistors,
-    // three for the heat, ends in the diode: 13 mA, and 21 mA while the buffer holds its side low, which may take 24. The wire is low at
-    // 0.3 V when the board says so, and a servo takes up to 0.45 V for low.
+    // 12 V lie beside the data in every plug, and cables of an arm bend all day. What of them comes through the resistors, two
+    // for the heat, ends in the diode: 13 mA, and 22 mA while the buffer holds its side low, which may take 24. The wire is
+    // low at 0.3 V when the board says so, and a servo takes up to 0.45 V for low.
     net LINE
     buffer.2Y -- LINE
-    LINE -- rbus1: Res(220ohm) -- rbus2: Res(120ohm) -- rbus3: Res(220ohm) -- SERVO
+    LINE -- rbus1: PowerRes(270ohm) -- rbus2: PowerRes(270ohm) -- SERVO
     LINE -- dline: Zener(5.1V) -- GND
     LINE -- buffer.1A
     buffer.1Y -- mcu.uart(bus).rx

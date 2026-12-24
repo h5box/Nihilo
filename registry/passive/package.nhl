@@ -35,7 +35,7 @@ part PowerRes {
     through A B
     model { resistor r A B ohms value }
     rating { watts 250mW; ambient -55C..155C }
-    source { cpl 0deg; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3d76197a3b676314965751c558d0214e.pdf" }
+    source { cpl 0deg }
 
     footprint "1206" {
         pad 1 rect 1.13mm x 1.75mm at -1.46mm 0mm

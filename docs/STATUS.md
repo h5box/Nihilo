@@ -707,7 +707,9 @@ is an inertia: no weight, no link that shakes another, a bus that loses frames o
 a fault each joint brakes for itself, so an arm leaves its way a little.
 
 The hub of the arm with six joints, `examples/arm6/hub`, is a board and its firmware, checked and simulated with three
-real servos' models and three joints that are played: a wheel each, without motor and weight. It is not routed, not
+real servos' models and three joints that are played: a wheel each, without motor and weight. With the board, firmware and motor of one real joint in place of a played one it has turned
+30 degrees and stopped (`plan/repro/arm-one-joint`); three have not been tried. A short of its cable is opened by a monitor; what the transistor
+bears in that 0.2 ms is judged by its heating alone, not by the safe area of its datasheet. It is not
 attacked and not built. `hub.c` has also moved three joints with their own firmware and calculated motors on the host.
 
 ## The page for people
