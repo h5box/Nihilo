@@ -137,6 +137,13 @@ void nh_lay_out(void) {
     nh_at.alarms = take(&end, (size_t)nh_at.alarm_count, sizeof(nh_time));
     nh_at.values = take(&end, (size_t)nh_board.values, sizeof(double));
     nh_at.outs = take(&end, (size_t)nh_board.pins, 1);
+    nh_at.talkers = take(&end, (size_t)nh_board.talkers, sizeof(nh_talker));
+    nh_at.ways = take(&end, (size_t)nh_board.talkers * (size_t)nh_board.talkers, sizeof(nh_way));
+    nh_at.chatty = take(&end, (size_t)nh_board.nodes, 1);
+    nh_at.touches = take(&end, (size_t)nh_board.nets, sizeof(nh_touch));
+    nh_at.trains = take(&end, NH_TRAINS, sizeof(nh_train));
+    nh_at.shafts = take(&end, (size_t)nh_board.nets, sizeof(nh_shaft));
+    nh_at.turners = take(&end, (size_t)nh_board.pins, sizeof(nh_turner));
     nh_at.circuit = take(&end, 1, nh_circuit_size());
     nh_at.states = need(calloc((size_t)nh_board.parts + 1, sizeof(size_t)));
     for (int part = 0; part < nh_board.parts; part++) {
@@ -153,6 +160,7 @@ void nh_make_devices(int nodes) {
     memset(blocks, 0, nh_at.size * (size_t)nodes);
     nh_make_tapes(nodes);
     number_ears();
+    nh_talk_number();
 }
 
 nh_device *nh_device_at(int node) {
@@ -283,6 +291,8 @@ static void forget_part(nh_device *d, int part) {
         memset(nh_bus_at(d, i), 0, sizeof(nh_bus));
         nh_bus_alarm(d, i, NH_NEVER);
     }
+    nh_talk_power(d, part);
+    nh_shaft_power(d, part);
     if (info->model) {
         set_alarm(d, nh_at.alarm_of[part], NH_NEVER);
     }
@@ -386,6 +396,9 @@ static void power(nh_device *d, int part, bool on) {
         m->power(p, state, on);
         nh_core_settle(d, part);
     }
+    if (on) {
+        nh_talk_ready(d, part);
+    }
     if (on && m->frame) {
         measure_picture(d, part);
     }
@@ -442,6 +455,9 @@ static outcome edge(nh_device *d, int pin, bool high) {
     outcome what = who->edge ? hears(d, who, high) : HANDLED;
     for (int i = info->first_port; what != WAITS && i < info->first_port + info->ports; i++) {
         nh_bus_edge(d, i, pin, high);
+    }
+    if (what != WAITS && info->talkers) {
+        nh_talk_edge(d, who->part, pin, high);
     }
     return what;
 }
@@ -504,7 +520,7 @@ void nh_type(nh_device *d, int part, const uint8_t *bytes, size_t count) {
     static const char lost[] = "off, so nobody reads what is typed";
     if (!p->on && info->supplied && !p->missed) {
         p->missed = true;
-        nh_log(d, d->now, part, false, lost, sizeof lost - 1);
+        nh_write_line(d, d->now, part, false, lost, sizeof lost - 1);
     }
 }
 
@@ -684,6 +700,10 @@ static void give_up(nh_device *d, nh_due due) {
         nh_give_up(d, "%s, and the circuit has more to come", many);
         return;
     }
+    if (due == NH_TALK) {
+        nh_give_up(d, "%s, and there are more messages to come", many);
+        return;
+    }
     const char *path = nh_parts[alarm_infos[next_alarm(d)].part].path;
     nh_give_up(d, "%s, and `%s` wants to be woken again", many, path);
 }
@@ -693,7 +713,7 @@ static inline bool goes_on(nh_device *d, nh_due due, nh_time t) {
     if (t < d->now) {
         nh_die("%s asks for a moment that is over", due == NH_CIRCUIT ? "the circuit" : "the runtime");
     }
-    if ((due == NH_CIRCUIT || due == NH_WAKE) && crowded(d, t)) {
+    if ((due == NH_CIRCUIT || due == NH_WAKE || due == NH_TALK) && crowded(d, t)) {
         give_up(d, due);
         return false;
     }
@@ -709,8 +729,11 @@ HOT outcome circuit_due(nh_device *d, nh_circuit *circuit) {
 
 /* One thing that is due. False if it is one too many. */
 static bool handled(nh_device *d, nh_due due) {
-    static void (*const others[NH_DUES])(nh_device *) = {
-        [NH_CLOSE] = nh_check_close, [NH_STORY] = nh_story_due, [NH_WAKE] = wake, [NH_OPEN] = nh_check_open};
+    static void (*const others[NH_DUES])(nh_device *) = {[NH_CLOSE] = nh_check_close,
+                                                         [NH_STORY] = nh_story_due,
+                                                         [NH_TALK] = nh_talk_due,
+                                                         [NH_WAKE] = wake,
+                                                         [NH_OPEN] = nh_check_open};
     if (!goes_on(d, due, d->due[due])) {
         return false;
     }
@@ -872,6 +895,8 @@ void nh_start(nh_device *d, const nh_setup *s) {
             params[nh_binds[nh_knobs[i].first_bind + b]] = nh_knob_now(d, i);
         }
     }
+    nh_talk_start(d);
+    nh_shaft_start(d);
     nh_enter(-1, "the circuit");
     nh_circuit_start(nh_circuit_at(d), s->fidelity, params, s->ambient);
     d->stale = true;
@@ -880,7 +905,7 @@ void nh_start(nh_device *d, const nh_setup *s) {
 
 /* ---------------------------------------------------------------- services */
 
-static nh_device *acting(const nh_part *p, const char *service) {
+nh_device *nh_acting(const nh_part *p, const char *service) {
     if (looking) {
         nh_die("`%s`: frame() only looks; it must not call %s()", nh_parts[p->index].path, service);
     }
@@ -912,7 +937,7 @@ nh_time nh_now(const nh_part *p) {
 }
 
 void nh_wake_at(nh_part *p, nh_time t) {
-    nh_device *d = acting(p, "nh_wake_at");
+    nh_device *d = nh_acting(p, "nh_wake_at");
     nh_time now = nh_time_of(d);
     if (p->on) {
         set_alarm(d, nh_at.alarm_of[p->index], t < now ? now : t);
@@ -932,6 +957,7 @@ HOT void put(nh_device *d, int pin, nh_out out) {
     }
     if (tell(d, pin, OUT, out)) {
         nh_circuit_drive(nh_circuit_at(d), nh_time_of(d), pin, out);
+        nh_talk_pin(d, pin);
         nh_disturbed(d);
     }
 }
@@ -940,24 +966,26 @@ void nh_put(nh_device *d, int pin, nh_out out) {
 }
 
 void nh_drive(nh_part *p, int pin, nh_out out) {
-    nh_device *d = acting(p, "nh_drive");
+    nh_device *d = nh_acting(p, "nh_drive");
     int n = pin_number(p, "nh_drive", pin);
     if (p->on) {
+        nh_train_ends(d, n);
         put(d, n, out);
     }
 }
 
 void nh_pull(nh_part *p, int pin, nh_out pull) {
-    nh_device *d = acting(p, "nh_pull");
+    nh_device *d = nh_acting(p, "nh_pull");
     int n = pin_number(p, "nh_pull", pin);
     if (p->on && tell(d, n, PULL, pull << 2)) {
         nh_circuit_pull(nh_circuit_at(d), nh_time_of(d), n, pull);
+        nh_talk_pin(d, n);
         nh_disturbed(d);
     }
 }
 
 void nh_load(nh_part *p, int pin, double amps) {
-    nh_device *d = acting(p, "nh_load");
+    nh_device *d = nh_acting(p, "nh_load");
     int n = pin_number(p, "nh_load", pin);
     finite(p, "nh_load", amps);
     if (p->on) {
@@ -968,13 +996,14 @@ void nh_load(nh_part *p, int pin, double amps) {
 }
 
 void nh_tune(nh_part *p, int param, double value) {
-    nh_device *d = acting(p, "nh_tune");
+    nh_device *d = nh_acting(p, "nh_tune");
     const nh_part_info *info = &nh_parts[p->index];
     int n = numbered(p, "nh_tune", param, info->first_param, info->params);
     finite(p, "nh_tune", value);
     if (p->on) {
         nh_time now = nh_time_of(d);
         nh_circuit_param(nh_circuit_at(d), now, n, value, now, true);
+        nh_talk_param(d, n);
         nh_disturbed(d);
     }
 }
@@ -1003,6 +1032,17 @@ double nh_param(nh_part *p, int index) {
     return nh_values_at(device_of(p))[numbered(p, "nh_param", index, info->first_value, info->values)];
 }
 
+double nh_amps(nh_part *p, int element) {
+    nh_device *d = device_of(p);
+    const nh_part_info *info = &nh_parts[p->index];
+    int n = numbered(p, "nh_amps", element, info->first_param, info->params);
+    double amps = nh_circuit_amps(nh_circuit_at(d), nh_time_of(d), n);
+    if (isnan(amps)) {
+        nh_die("`%s`: nh_amps() of a capacitor, or of an element between two supplies", info->path);
+    }
+    return amps;
+}
+
 double nh_ambient(nh_part *p) {
     nh_device *d = device_of(p);
     return nh_circuit_ambient_now(nh_circuit_at(d), nh_time_of(d));
@@ -1013,7 +1053,7 @@ int nh_node(const nh_part *p) {
 }
 
 void nh_console(nh_part *p, uint8_t byte) {
-    nh_device *d = acting(p, "nh_console");
+    nh_device *d = nh_acting(p, "nh_console");
     nh_hear(d, p->index, byte);
     nh_check_text(d, p->index);
     if (p->index == nh_chain && d->node + 1 < nh_nodes) {
@@ -1025,12 +1065,12 @@ void nh_console(nh_part *p, uint8_t byte) {
 
 static void say(nh_part *p, bool fault, const char *format, va_list list) {
     char text[500];
-    nh_device *d = acting(p, fault ? "nh_fault" : "nh_note");
+    nh_device *d = nh_acting(p, fault ? "nh_fault" : "nh_note");
     if (fault && !nh_first_time(d, p->index, format)) {
         return;
     }
     vsnprintf(text, sizeof text, format, list);
-    nh_log(d, nh_time_of(d), p->index, fault, text, strlen(text));
+    nh_write_line(d, nh_time_of(d), p->index, fault, text, strlen(text));
 }
 
 void nh_note(nh_part *p, const char *format, ...) {
