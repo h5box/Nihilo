@@ -6756,9 +6756,13 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
     if (net < 0 || net >= nh_design.nets)
         return 0;
     int k = nh_design.net[net].cluster;
-    if (k < 0 || !cluster_of(c)[k].stale || cluster_of(c)[k].at >= t)
+    /* Supplies at rest hear only when time goes on that a load is more than they rest with. */
+    bool news = k == 0 && c->calm && (!is_planned(c) || first_due(c) <= t);
+    if (k < 0 || cluster_of(c)[k].at >= t || !(cluster_of(c)[k].stale || news))
         return net_volts(c, t, net);
     nh_circuit *copy = planned_copy(c);
+    if (k == 0)
+        settle_up(copy, t);
     double v = net_volts(copy, t, net);
     free(copy);
     return v;
@@ -6988,7 +6992,7 @@ void nh_circuit_trace(nh_circuit *c, nh_time t, int net, bool on) {
     net_of(c)[net].traced = on;
     if (on)
         net_of(c)[net].traced_until = NH_NEVER;
-    send_point(c, net, t, net_volts(c, t, net));
+    send_point(c, net, t, nh_circuit_volts(c, t, net));
 }
 
 uint64_t nh_circuit_solves(const nh_circuit *c) {
