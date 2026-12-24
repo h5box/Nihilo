@@ -165,7 +165,11 @@ that out: see on the first boards by how much.
 - The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
   the walls, sizes and corners that two makers publish. Not looked at: how thin and long the tool has to be, how the
   block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in
-  the cost of the device. Whether it holds its load is not examined yet.
+  the cost of the device. 
+- Whether a `solid` holds is computed for loads that rest, in material that springs back, at room temperature. Within 5 %
+  of the formulas for beams, shafts, tubes and a plate with a hole. Not computed: buckling, fatigue, creep of plastics,
+  impact, what screws and bearings press on their holes (a force spreads evenly over a whole side), the solid's own
+  weight, and prints that are hollow inside. The loads are those that you write; none comes from a scenario yet.
 - What is bought and sits in a solid is not in its mass. Fits are yours: a hole is as wide as you write it.
 - One radius or bevel for all edges of a feature. No threads, no bends of sheet metal.
 - Mass and inertia count the solid as full. Printed parts are mostly hollow inside.

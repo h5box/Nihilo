@@ -5,7 +5,7 @@ use crate::{Context, Done, Outcome};
 use nihilo_ir::gear::{Cycloid, GearPart};
 use nihilo_ir::solid::{Made as Way, Material, SolidSpec};
 use nihilo_ir::{Diag, Diags};
-use nihilo_solid::{Solid, gear};
+use nihilo_solid::{Holds, Solid, gear};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
 
@@ -16,6 +16,8 @@ pub struct Solids {}
 pub struct Made {
     pub spec: SolidSpec,
     pub solid: Solid,
+    /// What each of its loads does.
+    pub holds: Vec<Holds>,
 }
 
 /// How far the triangles for a printer lie from the solid: a tenth of what the finest one resolves.
@@ -25,8 +27,19 @@ const ERROR_MM: f64 = 0.01;
 pub fn made(specs: &[SolidSpec]) -> (Vec<Made>, Diags) {
     let one = |spec: &SolidSpec| {
         let solid = nihilo_solid::build(spec)?;
-        let found = nihilo_solid::judge(spec, &solid)?;
-        Ok::<_, Diag>((Made { spec: spec.clone(), solid }, found))
+        let mut found = nihilo_solid::judge(spec, &solid)?;
+        // A load that cannot be answered leaves the solid what it is.
+        let holds = match nihilo_solid::strength(spec, &solid) {
+            Ok((holds, weak)) => {
+                found.extend(weak);
+                holds
+            }
+            Err(d) => {
+                found.push(d);
+                Vec::new()
+            }
+        };
+        Ok::<_, Diag>((Made { spec: spec.clone(), solid, holds }, found))
     };
     let all: Vec<_> = std::thread::scope(|s| {
         let running: Vec<_> = specs.iter().map(|spec| s.spawn(|| one(spec))).collect();
@@ -78,6 +91,9 @@ pub fn list(all: &[Made]) -> String {
             let _ = write!(out, ", {:.1} g", m.solid.mass(of.density).kg * 1000.0);
         }
         let _ = writeln!(out, ", {}", how(m));
+        for h in &m.holds {
+            let _ = writeln!(out, "    holds {:.1} times the load {}, which moves it by {:.3} mm", h.safety, h.load, h.moves_mm);
+        }
     }
     out
 }
@@ -89,6 +105,11 @@ pub fn numbers(all: &[Made]) -> Value {
             "name": m.solid.name, "size_mm": size(m), "volume_mm3": m.solid.volume(), "area_mm2": m.solid.area(),
             "centre_mm": m.solid.centre(), "material": m.spec.material, "made": m.spec.made,
             "kg": mass.map(|x| x.kg), "inertia_kgm2": mass.map(|x| x.inertia), "bought": m.spec.bought,
+            "loads": m.holds.iter().map(|h| json!({
+                "name": h.load, "safety": h.safety, "stress_mpa": h.stress_mpa, "at_mm": h.at_mm,
+                "between_layers": h.between_layers, "moves_mm": h.moves_mm, "unsettled": h.unsettled,
+            })).collect::<Vec<_>>(),
+            "strength_from": Material::named(&m.spec.material).map(|of| of.source),
         })
     };
     all.iter().map(one).collect()

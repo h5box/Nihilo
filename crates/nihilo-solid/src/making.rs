@@ -46,11 +46,11 @@ const PLASTIC_WALL: [f64; 2] = [1.5, 1.0];
 
 /// A point of the surface, how it is turned, how much of the surface it stands for and
 /// the feature that made it.
-struct Spot {
-    at: [f64; 3],
-    out: [f64; 3],
-    area: f64,
-    feature: usize,
+pub(crate) struct Spot {
+    pub at: [f64; 3],
+    pub out: [f64; 3],
+    pub area: f64,
+    pub feature: usize,
 }
 
 const WAYS: [[f64; 3]; 6] = [[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, -1.0]];
@@ -221,7 +221,7 @@ fn corner(mesh: &crate::Mesh, owners: &[(usize, usize)], rays: &Rays) -> Option<
     worst
 }
 
-fn spots(mesh: &crate::Mesh, owners: &[(usize, usize)], spacing: f64) -> Vec<Spot> {
+pub(crate) fn spots(mesh: &crate::Mesh, owners: &[(usize, usize)], spacing: f64) -> Vec<Spot> {
     let mut out = Vec::new();
     for (t, (_, feature)) in mesh.triangles.iter().zip(owners) {
         let [a, b, c] = t.map(|i| mesh.corners[i as usize]);

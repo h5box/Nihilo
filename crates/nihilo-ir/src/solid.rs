@@ -433,6 +433,24 @@ pub struct Geared {
     pub pose: Pose,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub enum Push {
+    /// Newtons.
+    Force([f64; 3]),
+    /// Newton metres, about an axis through the middle of the sides it acts on.
+    Torque([f64; 3]),
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Load {
+    /// Loads of one name act together, others at another time.
+    pub name: String,
+    pub push: Push,
+    /// Sides of features, such as `boss.side`.
+    pub on: Vec<String>,
+    pub span: Option<Span>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SolidSpec {
     pub name: String,
@@ -445,6 +463,9 @@ pub struct SolidSpec {
     pub color: String,
     /// In the order in which they are made.
     pub features: Vec<Feature>,
+    /// Sides that do not move when a load acts.
+    pub held: Vec<String>,
+    pub loads: Vec<Load>,
 }
 
 impl SolidSpec {

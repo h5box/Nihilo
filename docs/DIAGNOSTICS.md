@@ -877,6 +877,21 @@ Measured on the finished solid and held against what makers publish: JLC3DP for 
 
 The place is given in the axes of the solid.
 
+### M007 - A solid does not hold its load
+
+Computed with finite elements at every `load` of the solid, and in finer cells around the three places where the
+material is used most.
+
+- It holds less than twice a load, as a warning, or less than the load itself, as an error. The stress is that of von
+  Mises, or what pulls the layers of a print apart; the message says which, and where.
+- A note says that the stress is not certain, if finer cells still change it by more than a fifth and it
+  holds less than six times the load. In a sharp inner corner
+  that is always so: round it.
+- There is a `load` and no `hold`, no material, or the side that is meant was cut away.
+
+Nearer to a held side than one cell (about a fourteenth of the edge of a cube with the same volume) nobody looks:
+a real screw or clamp gives way a little there, `hold` does not.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in

@@ -254,6 +254,10 @@ solid Shoulder {
 
     bevel lead-in 1mm bore.side boss.top
     round corners 4mm foot.right foot.front, foot.right foot.back
+
+    hold foot.bottom                                   // what does not move
+    load arm 300N along back z on bore.side            // each name is a load of its own
+    load twist 5Nm along x on bore.side
 }
 ```
 
@@ -279,6 +283,13 @@ behind. `head 10mm depth 4mm` sinks the head of a screw, `cone 6mm` one with a c
 1mm bore.side boss.top`. `side` means all the sides around, so `foot.side foot.side` are the upright
 edges of the foot. Features are made in the order in which they stand; round first and drill
 afterwards.
+
+**Loads.** `load NAME` puts a force in `N` or a torque in `Nm` on one side or more, `along [back] x`, y
+or z of the solid; a torque turns about an axis through the middle of these sides. Loads with the same name act
+together, others one at a time. `hold` names the sides that do not move. The computed stress is held against the strength of
+the material, and for prints also against that between the layers, which lie flat in x and y:
+`solids` and `check` say how many times the load the solid holds, and warn below twice (`M007`). That takes
+some seconds for each load. A side is called as at an edge; `foot` alone means all its sides.
 
 **From a package.** A package may hold solids and gears of its own, and `use` adds them to those of the
 device: `use gear/cycloid-m6c12` brings a whole drive with its housing.

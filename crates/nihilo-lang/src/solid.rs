@@ -7,12 +7,12 @@ use crate::parser::{Arg, Instance, Node, Path, Stmt, StmtKind, Value, Word};
 use crate::partdef::PartTemplate;
 use crate::read::{Args, Words, each_node, once, quantity, unknown, wrong};
 use nihilo_ir::gear::{Cycloid, GearPart};
-use nihilo_ir::solid::{Between, Bought, Feature, Flat, Form, Geared, Loop, MATERIALS, Made, Material, Pose, SolidSpec, Work};
+use nihilo_ir::solid::{Between, Bought, Feature, Flat, Form, Geared, Load, Loop, MATERIALS, Made, Material, Pose, Push, SolidSpec, Work};
 use nihilo_ir::{Diag, Diags, Span, Unit};
 use std::rc::Rc;
 
 pub(crate) const SOLID_WORDS: &[&str] =
-    &["brief", "material", "made", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel", "gear"];
+    &["brief", "material", "made", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel", "gear", "hold", "load"];
 /// What the `mount` of a part may ask of the solid it is put into.
 const MOUNT_WORDS: &[&str] = &["box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel"];
 const FORMS: &[&str] = &["box", "cylinder", "plate", "turned"];
@@ -60,6 +60,8 @@ pub(crate) fn solid(n: &Node, find: &FindPart, gears: &[Cycloid], diags: &mut Di
             StmtKind::Node(n) => match r.setting(n) {
                 Ok(true) => Ok(()),
                 Ok(false) if n.head.text == "gear" => r.gear(n, &s.span),
+                Ok(false) if n.head.text == "hold" => r.hold(n),
+                Ok(false) if n.head.text == "load" => r.load(n, &s.span),
                 Ok(false) => r.feature(n, &s.span, &whole, "a solid", SOLID_WORDS),
                 Err(d) => Err(d),
             },
@@ -468,6 +470,44 @@ impl Reader<'_> {
         self.solid.geared.push(Geared { name: name.into(), gear: gear.name.clone(), part, pose });
         Ok(())
     }
+}
+
+impl Reader<'_> {
+    /// `hold foot.bottom screws.side`
+    fn hold(&mut self, n: &Node) -> Read<()> {
+        let mut a = Args::new(n);
+        let held = sides(&mut a)?;
+        self.solid.held.extend(held);
+        a.done()
+    }
+
+    /// `load tip 200N along back z on boss.side`, or a torque: `load twist 5Nm along x on boss.side`
+    fn load(&mut self, n: &Node, span: &Span) -> Read<()> {
+        let mut a = Args::new(n);
+        let name = a.word("a name")?;
+        let turns = a.peek().and_then(Arg::num).is_some_and(|q| q.unit == Unit::NewtonMetre);
+        let size = a.positive(if turns { Unit::NewtonMetre } else { Unit::Newton })?;
+        a.expect("along")?;
+        let (axis, forwards) = axis(&mut a)?;
+        let mut way = [0.0; 3];
+        way[axis] = if forwards { size } else { -size };
+        a.expect("on")?;
+        let on = sides(&mut a)?;
+        a.done()?;
+        let push = if turns { Push::Torque(way) } else { Push::Force(way) };
+        self.solid.loads.push(Load { name: name.into(), push, on, span: Some(span.clone()) });
+        Ok(())
+    }
+}
+
+/// One side or more, or whole features.
+fn sides(a: &mut Args) -> Read<Vec<String>> {
+    let mut out = Vec::new();
+    while out.is_empty() || a.peek().is_some() {
+        let one = a.next("a side of a feature")?;
+        out.push(path(one).ok_or_else(|| wrong(one, "a side of a feature").help("for example `foot.bottom`"))?);
+    }
+    Ok(out)
 }
 
 /// `foot.top`, or `front.seat`.
