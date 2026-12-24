@@ -7,12 +7,12 @@ use nihilo_physics::{findings, rail_drop};
 /// Of more contacts not every two are looked at, but the largest with every other.
 const FEW: usize = 6;
 
-/// How many ways from one contact of a net to another get too warm by the rule of the product
-/// (P003) if all of the current goes there. Nobody says between which it flows, so all count but
+/// What the rule of the product (P003) refuses if all of the current of a net goes from one of its
+/// contacts to another, one finding for each such way, the warmest place first. Nobody says between which it flows, so all count but
 /// capacitors, through which none flows for good.
-pub fn too_warm(d: &Design, l: &Layout) -> usize {
+pub fn too_warm(d: &Design, l: &Layout) -> Vec<Diag> {
     let heavy = d.nets.iter().enumerate().filter(|(n, _)| *n != d.ground);
-    let mut count = 0;
+    let mut out = Vec::new();
     for (net, amps) in heavy.filter_map(|(n, net)| Some((n, net.class.amps?))) {
         let mut stops: Vec<(f64, PinRef)> = Vec::new();
         for r in &d.nets[net].pins {
@@ -34,9 +34,15 @@ pub fn too_warm(d: &Design, l: &Layout) -> usize {
                 let mut rails = rail_drop(&alone, l, &[(a.1, -amps), (b.1, amps)]);
                 rails.retain(|r| r.net == net);
                 let report = PhysicsReport { rails, ..PhysicsReport::default() };
-                count += findings(&alone, &report).0.iter().filter(|f| f.code == "P003" && f.severity == Severity::Error).count();
+                out.extend(findings(&alone, &report).0.into_iter().filter(|f| f.code == "P003" && f.severity == Severity::Error));
             }
         }
     }
-    count
+    out.sort_by(|a, b| kelvin(b).total_cmp(&kelvin(a)));
+    out
+}
+
+/// By which the place that a finding names gets warmer than the board.
+pub fn kelvin(f: &Diag) -> f64 {
+    f.data["rise_kelvin"].as_f64().unwrap_or(0.0)
 }

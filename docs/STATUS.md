@@ -45,7 +45,9 @@ way there:
   our own placer, all were complete and no copper got more than 30 K warmer than the board, against
   19 before the placer knew of currents; at least 13 of them got other places for that, and
   the slowest took five times as long as before, all together 1.8 times. If nothing helps, the board
-  with the fewest warm ways is kept.
+  with the fewest warm ways is kept and F029 names the warmest place. Nobody says between which
+  parts a stated current flows, so all of it is sent from every large contact to every other,
+  which asks for more copper than most boards need.
   `crates/nihilo-fab/tests/power.rs` makes such boards. KiCad's
   project has the distances by voltage as rules, but not the pairs, whose names KiCad wants to end
   in P and N. What a machine of several boards costs can be calculated (`machine_cost`), but no

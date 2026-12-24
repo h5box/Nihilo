@@ -10,7 +10,7 @@ mod boards;
 #[allow(dead_code)]
 mod paper;
 
-use nihilo_fab::{LayoutOptions, drc, layout, route};
+use nihilo_fab::{LayoutOptions, drc, layout, layout_telling, remarks, route};
 
 use nihilo_ir::*;
 use std::path::Path;
@@ -140,16 +140,40 @@ fn places_leave_room_for_copper() {
     });
 }
 
+/// More than there is room for: it is told why the search goes on, and in the end that it was in
+/// vain. A net that carries little is no reason for either.
+#[test]
+fn what_does_not_fit_is_told() {
+    let try_with = |amps: f64| {
+        let d = bridge(2, 1, amps, false);
+        let mut said = Vec::new();
+        let l = layout_telling(&d, &LayoutOptions { seed: 0, effort: 1 }, &mut |what| said.push(what.to_string())).unwrap();
+        let warm = remarks(&d, &l).0.into_iter().find(|f| f.code == "F029");
+        (said, warm.map(|f| (f.severity, f.message)))
+    };
+    assert_eq!(try_with(0.5), (Vec::new(), None));
+    let (said, warm) = try_with(60.0);
+    let ends = ["; trying other places, 1 to 4 of 12", "; trying other places, 5 to 8 of 12", "; trying other places, 9 to 12 of 12"];
+    let last: Vec<&String> = said.iter().filter(|s| s.contains("trying other places")).collect();
+    assert!(last.len() == 3 && last.iter().zip(ends).all(|(s, end)| s.ends_with(end)), "{said:#?}");
+    let (severity, message) = warm.expect("60 A are too much");
+    assert!(severity == Severity::Warning && message.starts_with("with all that `amps` says, copper of"), "{message}");
+}
+
 /// The same boards with places of the product's own placer, six of each. They judge both:
 /// `cargo test --release --test power campaign -- --ignored --nocapture`; `POWER_FIRST` and
-/// `POWER_SEEDS` choose others.
+/// `POWER_SEEDS` choose others, `POWER_AMPS=15` two bridges for so much.
 #[test]
 #[ignore = "takes minutes; run it by hand after changes"]
 fn campaign() {
     let number = |name: &str, otherwise: u64| std::env::var(name).map_or(otherwise, |n| n.parse().unwrap());
     let first = number("POWER_FIRST", 0);
-    let (mut hot, mut open, mut boards) = (0, 0, 0);
-    for (layers, phases, amps, _) in BOARDS {
+    let (mut hot, mut open, mut faulty, mut boards) = (0, 0, 0, 0);
+    let mut boards_of: Vec<(u8, usize, f64)> = BOARDS.iter().map(|b| (b.0, b.1, b.2)).collect();
+    if let Ok(amps) = std::env::var("POWER_AMPS") {
+        boards_of = [2, 4].map(|layers| (layers, 2, amps.parse().unwrap())).to_vec();
+    }
+    for (layers, phases, amps) in boards_of {
         for seed in first..first + number("POWER_SEEDS", 6) {
             let d = bridge(layers, phases, amps, true);
             let start = std::time::Instant::now();
@@ -163,12 +187,15 @@ fn campaign() {
                 found.len()
             );
             found.iter().for_each(|f| println!("     {f}"));
+            let wrong: Vec<_> = drc(&d, &l).0.into_iter().filter(|x| x.severity == Severity::Error && x.code != "F002").collect();
+            wrong.iter().for_each(|f| println!("     {} {}", f.code, f.message));
+            faulty += usize::from(!wrong.is_empty());
             hot += usize::from(!found.is_empty());
             open += usize::from(!l.unrouted.is_empty());
             boards += 1;
         }
     }
-    println!("{boards} boards: {hot} too hot, {open} with open connections");
+    println!("{boards} boards: {hot} too hot, {open} with open connections, {faulty} with other faults");
 }
 
 /// No copper and no via gets too hot by the rule of the product (P003), whichever bridge carries

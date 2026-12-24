@@ -4,7 +4,7 @@ use super::*;
 
 fn bytes(d: &Design, seed: u64, threads: usize) -> String {
     let o = LayoutOptions { seed, effort: 3 };
-    let l = layout_on(d, &o, threads).unwrap_or_else(|e| panic!("{e:?}"));
+    let l = layout_on(d, &o, threads, &mut |_| {}).unwrap_or_else(|e| panic!("{e:?}"));
     serde_json::to_string(&l).unwrap()
 }
 

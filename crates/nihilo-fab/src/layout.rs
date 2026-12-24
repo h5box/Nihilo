@@ -33,7 +33,12 @@ impl Default for LayoutOptions {
 /// Fails only when the parts do not fit. Connections it cannot make are listed
 /// in `unrouted`.
 pub fn layout(d: &Design, o: &LayoutOptions) -> Result<Layout, Diags> {
-    layout_on(d, o, std::thread::available_parallelism().map_or(1, NonZero::get))
+    layout_telling(d, o, &mut |_| {})
+}
+
+/// The same, and `say` hears why it takes longer than usual.
+pub fn layout_telling(d: &Design, o: &LayoutOptions, say: &mut dyn FnMut(&str)) -> Result<Layout, Diags> {
+    layout_on(d, o, std::thread::available_parallelism().map_or(1, NonZero::get), say)
 }
 
 /// So many times the usual room between parts, tried one after the other while connections
@@ -47,7 +52,7 @@ const COOLER: usize = 3;
 const BATCH: usize = 4;
 
 /// The number of threads changes the time it takes and nothing else.
-fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Diags> {
+fn layout_on(d: &Design, o: &LayoutOptions, threads: usize, say: &mut dyn FnMut(&str)) -> Result<Layout, Diags> {
     let mut placer = Placer::new(d)?;
     let effort = o.effort.max(1) as usize;
     let seed = |k: usize| Random::new(Random::new(o.seed).next() ^ k as u64).next();
@@ -77,6 +82,7 @@ fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Di
         if best.score.unrouted == 0 || best.score.unrouted * FEW > pads {
             break;
         }
+        say(&format!("{} connections are missing; trying more room between the parts", best.score.unrouted));
         let roomy = placer.with_room(times);
         let own = |i: usize| seed(effort * (k + 2) + i);
         let half = effort.div_ceil(2);
@@ -92,6 +98,8 @@ fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Di
         if best.score.unrouted > 0 || best.score.warm == 0 {
             break;
         }
+        let (first, last, all) = (k * BATCH + 1, (k + 1) * BATCH, COOLER * BATCH);
+        say(&format!("{}; trying other places, {first} to {last} of {all}", best.warmest.as_deref().unwrap_or_default()));
         let own = |i: usize| seed(effort * (ROOMIER.len() + 2) + k * BATCH + i);
         let found = side_by_side(threads, BATCH, |i| placer.search(own(i)));
         best = race(d, threads, Some(best), &found).expect("there is one already");
@@ -156,6 +164,8 @@ struct Attempt {
     found: Found,
     layout: Layout,
     score: Score,
+    /// What is said of the place where the current of a net warms its copper most, if too much.
+    warmest: Option<String>,
 }
 
 /// What attempts are compared by, the first field first. Less is better.
@@ -191,15 +201,16 @@ impl Attempt {
         let mut layout = route(d, found.placements.clone(), found.seed);
         let letters = letters::letters(d, &layout);
         layout.texts = letters.texts;
+        let warm = warm::too_warm(d, &layout);
         let score = Score {
             unrouted: layout.unrouted.len(),
-            warm: warm::too_warm(d, &layout),
+            warm: warm.len(),
             faults: drc(d, &layout).0.iter().filter(|f| !COUNTED.contains(&&f.code[..])).count(),
             missed: found.missed + letters.lost,
             untidy: found.untidy,
             length: length(d, &layout) + letters.cost + found.looks,
         };
-        Attempt { found: found.clone(), layout, score }
+        Attempt { found: found.clone(), layout, score, warmest: warm.into_iter().next().map(|f| f.message) }
     }
 }
 

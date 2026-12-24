@@ -954,13 +954,21 @@ pads on a way that does not lead over that pad, so the current of others flows t
 voltage drop counts as measured. It needs a track of its own to the pad; areas of the net, ground
 included, keep away from the pin and the track.
 
-### F025 - Ceramic where the board bends
+### F028 - Ceramic where the board bends
 
 A ceramic capacitor of the size 1206 or larger is less than 5 mm from the edge of the board or
 from the head of a screw. Boards bend there, when they are broken out of the panel or screwed
 down. The capacitor cracks, nobody sees it, and later it is a short circuit. The compiler keeps
 away where it can. The distance is an estimate, and only capacitors whose model says that they
 lose capacitance under voltage are known to be ceramic.
+
+### F029 - A stated current has too little copper
+
+`net .. amps ..` says what a net carries. The compiler sends all of it from one large contact of the
+net to another, in the copper that it has laid, and somewhere that gets more than 30 K warmer than
+the board (P003). Up to twelve other arrangements were tried, and this is the best. Between which
+parts the current really flows nobody has said, so this is on the safe side and a warning; P003
+judges the currents of a run. More room helps: a larger board, `layers 4`, `copper 70um`.
 
 ### F030 - Dearer than the limit
 
