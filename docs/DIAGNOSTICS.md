@@ -1484,22 +1484,33 @@ The message names the element.
 ### B003 - A robot description uses something that is not modelled
 
 Leaving it out would make the robot move differently, so nothing is read. Not modelled are ball joints, closed
-chains (`equality`), tendons that pull, soft bodies, `gravcomp`, muscles, several actuators on one
+chains (`equality`, two joints that carry one link), joints that follow others (`mimic`), tendons that pull, soft bodies, `gravcomp`, muscles, several actuators on one
 joint, and elements that stand for many others (`replicate`, `include`). The hint says what to write
 instead.
 
 ### B004 - Part of a robot description was left out
 
-The robot moves, but not entirely as the file says: the law of an actuator other than
+Reading: the robot moves, but not entirely as the file says. Left out is the law of an actuator other than
 `motor` and `position`, or the resistance of the air. Meshes, contacts and pictures are left out without
 a word.
+
+Writing: the format has no word for something that the robot has, such as the losses of a gear in MJCF, or
+rotors, springs and servos in URDF. Whoever uses the file sees a robot that moves more easily.
 
 ### B005 - Bodies that cannot move like this
 
 A link or joint is impossible: moments of inertia that no mass can have, a joint that moves
 nothing that weighs, an axis without direction, a range whose lower end is above the upper one, a
-gear with ratio 0, a free link that hangs on another, two links of one name, or more than 64 links.
+gear with ratio 0, a free link that hangs on another, two links of one name, more than 64 links,
+a pad without stiffness, or a block with an edge of 0.
 Give the values in kg, m and kg m2 about the centre of mass.
+
+### B006 - A reduced joint does not show everything
+
+A joint without its circuit and firmware is fitted to runs of the whole thing, and can only know what these
+show. As a warning: the runs never asked the joint for more than it can do, so the reduced one has no
+limits; add a step so large that the motor gives all it can. As an error: a run is empty, its curves differ
+in length, or the motor did nothing in it.
 
 ## Files and tools
 
