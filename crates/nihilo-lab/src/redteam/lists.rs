@@ -190,10 +190,13 @@ impl Facts<'_> {
     fn miswire(&self, out: &mut Vec<Attack>) {
         let fed = |net| self.surface.feeds.iter().any(|f| f.net == net);
         let is_serial = |net| self.surface.serials.iter().any(|s| s.net == net);
+        // What a USB plug brings along.
+        let in_usb = |net: NetId| self.d.pins_on(net).any(|(r, _)| is_usb(self.d, r.part));
+        let plug = rails(self.d).filter(|(net, ..)| in_usb(*net)).map(|(.., v)| v).fold(0.0, f64::max);
         // A short of the supply itself is a loss of power, and has its own attacks.
         for c in self.surface.contacts.iter().filter(|c| !fed(c.net)) {
             let mut targets = vec![(self.d.nets[self.d.ground].name.as_str(), 0.0)];
-            for (_, name, v) in rails(self.d).filter(|(net, ..)| *net != c.net) {
+            for (_, name, v) in rails(self.d).filter(|(net, _, v)| *net != c.net && (!c.usb || *v <= plug)) {
                 // A wire has a voltage and no name.
                 if targets.iter().all(|(_, t)| *t != v) {
                     targets.push((name, v));

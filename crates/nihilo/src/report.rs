@@ -21,16 +21,7 @@ pub fn short(d: &Design, r: &Results) -> String {
     judged(&r.attacks).lines().for_each(|l| {
         let _ = writeln!(s, "          {l}");
     });
-    if let Some(t) = &r.physics.thermal {
-        let hottest = r.physics.thermal.iter().flat_map(|t| &t.parts).max_by(|a, b| a.junction_c.total_cmp(&b.junction_c));
-        if let Some(h) = hottest {
-            let _ = writeln!(
-                s,
-                "heat      {} at {:.0} C inside, with {:.0} C around the device",
-                d.parts[h.part].path, h.junction_c, t.ambient_c
-            );
-        }
-    }
+    s.push_str(&warmest(d, &r.physics));
     let _ = writeln!(s, "test      finds {:.0} % of {} assembly mistakes", 100.0 * r.coverage.share(), r.coverage.faults.len());
     if let Some(line) = unnoticed(d, &r.coverage) {
         let _ = writeln!(s, "          {line}");
@@ -246,6 +237,30 @@ fn classes(d: &Design, s: &mut String) {
     }
 }
 
+/// How hot the hottest part gets.
+pub fn warmest(d: &Design, p: &PhysicsReport) -> String {
+    let Some(t) = &p.thermal else { return String::new() };
+    let Some(h) = t.parts.iter().max_by(|a, b| a.junction_c.total_cmp(&b.junction_c)) else { return String::new() };
+    let path = &d.parts[h.part].path;
+    let mut s = format!("heat      {path} at {:.0} C inside, with {:.0} C around the device\n", h.junction_c, t.ambient_c);
+    if let Some(line) = while_it_lasts(d, p) {
+        let _ = writeln!(s, "          {line}");
+    }
+    s
+}
+
+/// The hottest part when the busiest second goes on, unless that is no warmer than what is usual.
+fn while_it_lasts(d: &Design, p: &PhysicsReport) -> Option<String> {
+    let hottest = |t: &ThermalReport| t.parts.iter().max_by(|a, b| a.junction_c.total_cmp(&b.junction_c)).map(|h| (h.part, h.junction_c));
+    let (soon, good) = (hottest(p.ten_minutes.as_ref()?)?, hottest(p.lasting.as_ref()?)?);
+    let usual = hottest(p.thermal.as_ref()?)?;
+    let name = |part: PartId| &d.parts[part].path;
+    (good.1 >= usual.1 + 1.0).then(|| {
+        let same = if soon.0 == good.0 { String::new() } else { format!("{} at ", name(good.0)) };
+        format!("busiest second lasting: {} at {:.0} C after ten minutes, {same}{:.0} C for good", name(soon.0), soon.1, good.1)
+    })
+}
+
 fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
     if let Some(t) = &p.thermal {
         let hottest = t.board_c.iter().copied().fold(f32::NEG_INFINITY, f32::max);
@@ -274,6 +289,9 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
             let limit = h.limit_c.map_or("-".into(), |l| format!("{l:.0} C"));
             let path = &d.parts[h.part].path;
             let _ = writeln!(s, "| {path} | {} | {:.0} C | {:.0} C | {limit} |", si(h.watts, Unit::Watt), h.board_c, h.junction_c);
+        }
+        if let Some(line) = while_it_lasts(d, p) {
+            let _ = writeln!(s, "\nThe {line}.");
         }
     }
     if !p.rails.is_empty() {
@@ -460,6 +478,7 @@ mod tests {
                 }),
                 lasting: None,
                 endurance: None,
+                ten_minutes: None,
                 rails: vec![RailDrop {
                     net: v3,
                     amps: 0.09,
@@ -585,6 +604,24 @@ mod tests {
             "; oled lies ",
         ] {
             assert!(short(&d, &r).contains(line), "{line}");
+        }
+        // What a busy second leads to is said where it is more than usual.
+        assert!(!text.contains("lasting"));
+        let mut r = r;
+        let hotter = |more: [f64; 2]| {
+            let mut t = r.physics.thermal.clone().unwrap();
+            t.parts.iter_mut().zip(more).for_each(|(p, more)| p.junction_c += more);
+            Some(t)
+        };
+        let cases = [
+            ([0.4, 0.4], [0.5, 0.5], None),
+            ([1.0, 9.0], [2.0, 30.0], Some("busiest second lasting: usb.ldo at 78 C after ten minutes, 99 C for good")),
+            ([1.0, 9.0], [90.0, 30.0], Some("busiest second lasting: usb.ldo at 78 C after ten minutes, mcu at 150 C for good")),
+        ];
+        for (ten, good, wanted) in cases.map(|(ten, good, wanted)| (hotter(ten), hotter(good), wanted)) {
+            (r.physics.ten_minutes, r.physics.lasting) = (ten, good);
+            assert_eq!(while_it_lasts(&d, &r.physics).as_deref(), wanted);
+            assert_eq!(short(&d, &r).matches("          busiest").count(), usize::from(wanted.is_some()));
         }
         // Tables have as many cells in every row as in the head.
         let mut width = None;

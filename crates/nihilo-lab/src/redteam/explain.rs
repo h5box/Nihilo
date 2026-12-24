@@ -260,14 +260,23 @@ fn steadier(a: &Attack) -> String {
     }
 }
 
+/// A cable that swings at a supply of 5 V stays below 10 V, for some microseconds. No datasheet says
+/// what that does, and boards for 5 V are built without anything against it: worth a warning, no
+/// proof of damage.
+pub fn is_low_swing(facts: &Facts, a: &Attack) -> bool {
+    const LOW_VOLTS: f64 = 5.5;
+    let Cause::Supply { feed } = &a.cause else { return false };
+    a.rewires && facts.surface.feeds.iter().any(|f| f.name == *feed && f.volts <= LOW_VOLTS)
+}
+
 /// Something was driven beyond what its datasheet allows.
 pub fn damage(facts: &Facts, a: &Attack, o: &Overload) -> Diag {
     let d = facts.d;
     let code = if harm::is_strike(o) { "R002" } else { "R003" };
     let from = source(d, o, a.hottest.unwrap_or(d.limits.ambient_c.max));
     let text = format!("{}: {} of {}, the limit is {} ({from})", o.subject, o.what, harm::amount(o, o.value), harm::amount(o, o.limit));
-    Diag::error(code, text)
-        .at_opt(d.parts[o.part].origin.as_ref())
+    let said = if is_low_swing(facts, a) { Diag::warning(code, text) } else { Diag::error(code, text) };
+    said.at_opt(d.parts[o.part].origin.as_ref())
         .about(&o.subject)
         .help(cure(facts, a, o))
         .data(json!({ "cause": a.cause.to_string(), "what": o.what, "value": o.value, "limit": o.limit }))

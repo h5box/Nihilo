@@ -1413,6 +1413,11 @@ much, whose limit it is, and what helps. An event of less than a second gives it
 average current over a whole one, because parts need time to get hot; a state in which the
 device is used, such as the hottest day, counts as if it lasted.
 
+A cable that is plugged in with the voltage already on it swings against ceramic capacitors, up to
+twice the supply. The cable is taken for 1 uH, an estimate. From 12 V on this counts as damage. At 5 V
+it is a warning: it lasts microseconds, no datasheet says what that does, and many boards are
+built that way.
+
 ### R004 - The device does not find back to work
 
 The attack is over, and after more than 10 seconds the device did not keep the promises of the
@@ -1463,7 +1468,9 @@ survived this attack; nobody knows.
 After an attack the device has to keep the promises of its own scenarios again. Here no
 scenario promises anything that a dead device, or one whose firmware stands still, would fail
 to do when it begins while the device is at work: there is none, or it only holds right after
-power-up. Write one about what the device does all the time: what it says, shows, switches.
+power-up. A button that switches on and off by turns is no obstacle: the presses and texts of the
+scenario are repeated behind it to get the device back. Where on and off are two buttons or two
+texts, let the scenario use both. Write one about what the device does all the time: what it says, shows, switches.
 Until then the attacks tell what is damaged and nothing else, and none counts as survived.
 
 `redteam` and `fab` say which scenario they judge by: the one that promises most, of those the

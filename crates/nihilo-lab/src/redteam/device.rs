@@ -199,7 +199,9 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
         let def = d.def(part);
         let outputs: Vec<usize> = (0..def.pins.len()).filter(|i| def.pins[*i].kind == PinKind::PowerOut).collect();
         for &pin in &outputs {
-            let Some(net) = p.pins[pin].filter(|net| *net != d.ground) else { continue };
+            // A value that a part of the bench shows as a voltage feeds nobody.
+            let feeds = |net: &NetId| *net != d.ground && d.pins_on(*net).any(|(r, _)| r.part != part);
+            let Some(net) = p.pins[pin].filter(feeds) else { continue };
             let name = if outputs.len() == 1 { p.path.clone() } else { format!("{}.{}", p.path, def.pins[pin].name) };
             let sources = || p.elements.iter().filter(|e| e.kind == ElementKind::Supply);
             let direct = |e: &&Element| e.nodes.first() == Some(&Node::Pin(pin));
@@ -322,7 +324,11 @@ fn spreads(d: &Design) -> Vec<Spread> {
                 },
                 ElementKind::Capacitor if def.class == PartClass::Capacitor => ("farads", around(e.params["farads"], CAPACITOR_TOLERANCE)),
                 ElementKind::Ldo => match e.nodes.get(1) {
-                    Some(Node::Pin(out)) if def.pins[*out].operating.is_some() => ("volts", def.pins[*out].operating.unwrap()),
+                    // Of a switch the range is what it may carry, and what it regulates to lies beyond.
+                    Some(Node::Pin(out)) => match def.pins[*out].operating.filter(|r| r.contains(e.params["volts"])) {
+                        Some(range) => ("volts", range),
+                        None => continue,
+                    },
                     _ => continue,
                 },
                 _ => continue,
@@ -362,5 +368,29 @@ mod tests {
         let seen: Vec<(&str, Option<&str>, f64)> = feeds.iter().map(|f| (f.name.as_str(), f.knob.as_deref(), f.volts)).collect();
         assert_eq!(seen, [("t.A", Some("high"), 5.0), ("t.B", Some("low"), 3.3)]);
         assert!(fixed.is_empty(), "{fixed:?}");
+        // What it shows to a meter on the bench feeds nothing.
+        let shown = device.replace("harness {", "harness { net SHOWN;").replace("t.B -- LOW", "t.B -- SHOWN");
+        p.overlay.insert(p.manifest.device.hardware.clone(), shown);
+        let c = nihilo_lang::compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        assert_eq!(super::feeds(&d).0.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), ["t.A"]);
+    }
+
+    /// A regulator says between which voltages its output lies. A switch says what it may carry,
+    /// and no piece of it makes 0 V of 5 V.
+    #[test]
+    fn a_switch_is_no_regulator() {
+        let mut p = nihilo_lang::Project::detached();
+        let device = "use power/sy6280\nuse power/ap2112k\nuse world/bench-supply\ndevice X {\n net VIN 5V\n net VOUT\n net V3V3 3.3V\n \
+             net GND ground\n sw: Sy6280\n sw.IN -- VIN\n sw.GND -- GND\n sw.EN -- VIN\n sw.ISET -- set: Res(6.8k) -- GND\n \
+             sw.OUT -- VOUT\n VOUT -- load: Res(1k) -- GND\n ldo: Ap2112k33\n ldo.VIN -- VIN\n ldo.EN -- VIN\n ldo.GND -- GND\n \
+             ldo.VOUT -- V3V3\n harness { b: BenchSupply; b.P -- VIN; b.N -- GND }\n}\n\
+             scenario on for 1ms { expect volts V3V3 0V..3.4V }\n";
+        p.overlay.insert(p.manifest.device.hardware.clone(), device.into());
+        let c = nihilo_lang::compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let volts: Vec<(String, Range)> =
+            spreads(&d).into_iter().filter(|s| s.param == "volts").map(|s| (d.parts[s.part].path.clone(), s.value)).collect();
+        assert_eq!(volts, [("ldo".to_string(), Range::new(3.25, 3.35))]);
     }
 }

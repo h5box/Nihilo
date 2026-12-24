@@ -475,6 +475,9 @@ pub struct PhysicsReport {
     /// How soon that is too hot.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub endurance: Option<Endurance>,
+    /// Ten minutes after the load of `lasting` came to a board at rest under the usual one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ten_minutes: Option<ThermalReport>,
     pub rails: Vec<RailDrop>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shunts: Vec<ShuntReport>,
