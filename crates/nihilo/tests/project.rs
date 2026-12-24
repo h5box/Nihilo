@@ -8,7 +8,7 @@ use serde_json::Value;
 #[test]
 fn templates_start_clean() {
     let dir = Dir::new("templates");
-    for from in ["blank", "sentinel"] {
+    for from in ["blank", "sentinel", "lever"] {
         let made = nihilo(&dir.0, &["init", from, "--from", from]);
         assert_eq!(made["ok"], true, "{made:#}");
         let project = dir.0.join(from);
@@ -20,6 +20,25 @@ fn templates_start_clean() {
         assert_eq!(nihilo(&project, &["check", "--locked"])["ok"], true);
         assert_eq!(codes(&nihilo(&dir.0, &["init", from, "--from", from])), ["E001"]);
     }
+    // A machine with another name, and the names of its devices after it.
+    assert_eq!(nihilo(&dir.0, &["init", "seesaw", "--from", "lever"])["ok"], true);
+    let read = |file: &str| std::fs::read_to_string(dir.0.join("seesaw").join(file)).unwrap();
+    assert!(read("hw/main.nhl").contains("\nmachine Seesaw {"));
+    assert!(read("nihilo.toml").contains("\"seesaw\"") && read("tip/nihilo.toml").contains("\"seesaw-tip\""));
+
+    // What the registry has can be looked up there, and what belongs to one device names the devices.
+    let machine = dir.0.join("seesaw");
+    assert!(nihilo(&machine, &["explain", "sensor/sht40"])["result"].to_string().contains("Sht40"));
+    assert_eq!(codes(&nihilo(&machine, &["explain", "board.h"])), ["E002"]);
+    // A package without parts shows what firmware can include.
+    assert!(nihilo(&machine, &["explain", "sts_servo.h"])["result"].to_string().contains("firmware/sts-servo"));
+    let shown = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"))
+        .current_dir(&machine)
+        .args(["explain", "firmware/sts-servo"])
+        .output()
+        .unwrap();
+    let servo = String::from_utf8(shown.stdout).unwrap();
+    assert!(servo.contains("without a part") && servo.contains("---- sts_servo.h"), "{servo}");
 }
 
 #[test]
@@ -517,6 +536,48 @@ fn with_hardware(dir: &Dir, text: &str) -> Value {
 
 /// One mistake can make a hundred thousand. They are not compared with each other until
 /// the next morning.
+/// A key is let go, and nothing happens afterwards: the table shows an edge there and no slope until the end of the run.
+#[test]
+fn an_edge_is_drawn_as_one() {
+    let dir = Dir::new("edge");
+    let device = "use passive, switch/ts1187a, world/bench-supply
+device Key {
+    net V 3.3V
+    net KEY
+    net GND ground
+    V -- up: Res(10k) -- KEY
+    KEY -- c: Cap(100pF) -- GND
+    KEY -- sw: Button -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+}
+scenario held for 3s {
+    set s.volts 3.3V
+    press sw for 1.2s
+}
+";
+    std::fs::create_dir_all(dir.0.join("hw")).unwrap();
+    std::fs::write(dir.0.join("nihilo.toml"), "[device]\nname = \"key\"\nhardware = \"hw/main.nhl\"\n").unwrap();
+    std::fs::write(dir.0.join("hw/main.nhl"), device).unwrap();
+    for exact in [&[][..], &["--exact"]] {
+        let found = nihilo(&dir.0, &[&["sim", "held", "--wave", "KEY"], exact].concat());
+        assert_eq!(found["ok"], true, "{found:#}");
+        let table = std::fs::read_to_string(dir.0.join("build/sim/held/KEY.csv")).unwrap();
+        let points: Vec<(f64, f64)> =
+            table.lines().skip(1).map(|l| l.split_once(',').unwrap()).map(|(t, v)| (t.parse().unwrap(), v.parse().unwrap())).collect();
+        // Straight lines between the points, a millisecond after the last contact and long after it.
+        let at = |t: f64| {
+            let w = points.windows(2).find(|w| w[0].0 <= t && t <= w[1].0).unwrap();
+            w[0].1 + (w[1].1 - w[0].1) * (t - w[0].0) / (w[1].0 - w[0].0).max(1e-12)
+        };
+        assert!(at(1.0) < 0.01 && (3.29..3.31).contains(&at(1.21)) && (3.29..3.31).contains(&at(2.0)), "{exact:?}: {table}");
+        assert_eq!(points.last().unwrap().0, 3.0);
+    }
+}
+
 #[test]
 fn a_file_full_of_mistakes() {
     let dir = Dir::new("full-of-mistakes");
@@ -740,6 +801,33 @@ fn a_machine_is_played_as_a_whole() {
     assert_eq!((codes(&v), v["diagnostics"][0]["span"]["file"].as_str()), (vec!["S010"], Some("tip/fw/main.c")), "{v:#}");
 }
 
+/// It falls faster than it may as soon as somebody says how fast that is, and no attack is to blame.
+#[test]
+fn a_machine_is_attacked_as_a_whole() {
+    let dir = lever("machine-redteam");
+    let v = nihilo(&dir.0, &["redteam"]);
+    let attacks = v["result"]["attacks"].as_array().unwrap();
+    let names: Vec<&str> = attacks.iter().map(|a| a["name"].as_str().unwrap()).collect();
+    let of =
+        |sc: &str| ["cable lead", "wire lead.P1", "wire lead.P2", "wire lead.P4", "loose lead"].map(|a| format!("{a} in {sc}")).to_vec();
+    assert_eq!(names, [of("touched"), of("falls"), vec!["block pivot in falls".to_string()]].concat());
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec![]), "{v:#}");
+    let verdict = |name: &str| attacks[names.iter().position(|n| *n == name).unwrap()]["verdict"].as_str().unwrap();
+    assert_eq!([verdict("wire lead.P2 in touched"), verdict("loose lead in touched")], ["stuck", "unharmed"]);
+
+    let path = dir.0.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, source.replacen("friction 0.02Nm", "friction 0.02Nm; speed 90deg/s", 1)).unwrap();
+    let v = nihilo(&dir.0, &["redteam", "block"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec!["R013"]), "{v:#}");
+    let said = v["diagnostics"][0]["message"].as_str().unwrap();
+    assert!(said.contains("without any attack, in `falls`: pivot reaches") && said.contains("it may 90 deg/s"), "{said}");
+    assert_eq!(codes(&nihilo(&dir.0, &["redteam", "blok"])), ["E040"]);
+
+    std::fs::write(&path, source.split("scenario").next().unwrap()).unwrap();
+    assert_eq!(codes(&nihilo(&dir.0, &["redteam"])), ["E040"]);
+}
+
 /// The sample with two boards, a joint and a cable, and what is said of it when it is changed.
 #[test]
 fn a_machine_is_checked_as_a_whole() {
@@ -758,7 +846,7 @@ fn a_machine_is_checked_as_a_whole() {
 
     // Both boards have what a device has, and the whole has not.
     assert_eq!(nihilo(&dir.0.join("tip"), &["check"])["ok"], true);
-    assert_eq!(codes(&nihilo(&dir.0, &["redteam"])), ["E002"]);
+    assert_eq!(codes(&nihilo(&dir.0, &["evolve"])), ["E002"]);
 
     // 141.6 g of arm with their middle at 100 mm and a board at 180 mm, in the range up to 60 degrees.
     let v = nihilo(&dir.0, &["motion"]);

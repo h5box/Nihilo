@@ -386,6 +386,27 @@ fn measures_what_a_real_chip_measured() {
     assert!(compared > 150, "{compared}");
 }
 
+/// The serial port of the ROM holds IO21 high from the start. Only what the program itself drives counts as its doing.
+#[test]
+fn the_rom_is_not_the_firmware() {
+    let board = include_str!("esp32c3/alone.nhl");
+    let silent = board.lines().filter(|l| !l.contains("term")).collect::<Vec<_>>().join("\n");
+    for (name, sets, wanted) in [("quiet", "", ""), ("sets", "hal_pin_mode(HAL_IO4, HAL_OUT);\nhal_pin_write(HAL_IO4, true);", "mcu.IO4")] {
+        let mut p = fake::project(&silent);
+        p.root = fake::own_file(name);
+        std::fs::create_dir_all(&p.root).unwrap();
+        let program = format!("#include \"hal.h\"\nint main(void) {{\n{sets}\nfor (;;)\nhal_idle();\n}}\n");
+        std::fs::write(p.root.join("main.c"), program).unwrap();
+        p.manifest.device.firmware = vec!["main.c".into()];
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+        let sc = fake::scenario(&d, "talks");
+        let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        let driven: Vec<String> = report.nodes[0].nowhere.iter().map(|pin| d.pin_path(*pin)).collect();
+        assert_eq!(driven.join(" "), wanted, "{name}");
+    }
+}
+
 /// Every scenario of a device in registry/mcu/esp32c3.
 fn keeps_its_promises(device: &str) {
     let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/esp32c3").join(device);

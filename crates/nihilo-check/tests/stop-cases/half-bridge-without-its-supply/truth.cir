@@ -1,0 +1,18 @@
+half-bridge-without-its-supply: after the press
+* Without supply the driver joins HO with VS and LO with COM, or nothing with nothing.
+.model aod4184a nmos level=1 vto=2.432 kp=192 lambda=0.00307 rd=0.00508 is=1e-30
+.model body d is=8.27e-13 n=1 rs=0.00217
+v12 v12 0 12
+mh v12 ho out out aod4184a
+dh out v12 body
+ml out lo 0 0 aod4184a
+dl 0 out body
+rh ho out 10k
+rl lo 0 10k
+rload out 0 2.2k
+.control
+op
+print v(out)
+quit
+.endc
+.end

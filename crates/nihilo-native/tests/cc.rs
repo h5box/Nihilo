@@ -75,6 +75,18 @@ fn a_missing_function_is_named() {
     assert!(d.0[0].help.as_ref().unwrap().contains("m.c"), "{d:?}");
 }
 
+/// GNU's linker does not say "error".
+#[test]
+fn a_missing_function_is_named_by_any_linker() {
+    let cc = Cc::new(&cache("cc-bfd")).unwrap();
+    let text = "int nowhere(void);\nint neither(void);\nint main(void) { return nowhere() + neither(); }\n";
+    let src = cc.directory([("m.c", text)]).unwrap();
+    let o = cc.object(&src.join("m.c"), HOST_FLAGS, Key::Path).unwrap();
+    let d = cc.link(&[o.path], &["-fuse-ld=bfd"], "exe").unwrap_err();
+    let said: Vec<_> = d.0.iter().map(|d| d.message.as_str()).collect();
+    assert_eq!(said, ["undefined reference to `nowhere'", "undefined reference to `neither'"]);
+}
+
 /// lld puts other letters in place of a %, the shell and make have their own ideas.
 #[test]
 fn a_cache_anywhere() {

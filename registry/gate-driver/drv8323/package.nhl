@@ -31,9 +31,9 @@ part Drv8323h {
     pin 18 GLC passive absolute -0.5V..13.5V max 25mA
     pin 19 SPC analog absolute -1V..1V required
     pin 20 SNC analog absolute -1V..1V required
-    pin 21 SOC analog max 5mA
-    pin 22 SOB analog max 5mA
-    pin 23 SOA analog max 5mA
+    pin 21 SOC analog supply VREF max 5mA
+    pin 22 SOB analog supply VREF max 5mA
+    pin 23 SOA analog supply VREF max 5mA
     pin 24 VREF power-in operating 3V..5.5V absolute -0.3V..5.75V
     pin 25 nFAULT open-drain supply DVDD drive 20ohm absolute -0.3V..5.75V operating 0V..5.5V max 5mA
     pin 26 MODE analog absolute -0.3V..5.75V operating 0V..5.5V
@@ -185,9 +185,9 @@ part Drv8353s {
     pin 18 GLC passive absolute -1V..18V max 25mA
     pin 19 SPC analog absolute -1V..1V required
     pin 20 SNC analog absolute -1V..1V required
-    pin 21 SOC analog max 5mA
-    pin 22 SOB analog max 5mA
-    pin 23 SOA analog max 5mA
+    pin 21 SOC analog supply VREF max 5mA
+    pin 22 SOB analog supply VREF max 5mA
+    pin 23 SOA analog supply VREF max 5mA
     pin 24 VREF power-in operating 3V..5.5V absolute -0.3V..5.75V
     pin 25 AGND ground
     pin 26 nFAULT open-drain supply DVDD vih 1.5V vil 0.8V drive 20ohm absolute -0.3V..5.75V operating 0V..5.5V max 5mA

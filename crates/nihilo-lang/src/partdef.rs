@@ -138,6 +138,8 @@ const PART_WORDS: &[&str] = &[
     "opening",
     "through",
     "driver",
+    "fails",
+    "tells",
 ];
 
 /// The files that a part may name.
@@ -277,6 +279,8 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             accessories: Vec::new(),
             off_board: false,
             mass_g: None,
+            fails: Vec::new(),
+            tells_temperature: false,
             span: Some(name.span.clone()),
         },
         params: Vec::new(),
@@ -496,11 +500,30 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             "driver" => {
                 def.drivers.extend(drivers(&mut a, files)?);
             }
+            // Both look at elements, stimuli and the model, which may stand below them.
+            "fails" | "tells" => return Ok(true),
             _ => return Ok(false),
         }
         a.done()?;
         Ok(true)
     });
+    if !diags.0[before..].iter().any(Diag::is_error) {
+        let of_failure = [of("fails"), of("tells")].concat();
+        each_node(&of_failure, "a part", PART_WORDS, diags, |n, _, _| {
+            if n.head.text == "tells" {
+                crate::safety::tells(n, names(&program, "nh_tell"))?;
+                t.def.tells_temperature = true;
+                return Ok(true);
+            }
+            for f in crate::safety::failures(n, &t.def, &t.elements)? {
+                if t.def.fails.iter().any(|g| (&g.of, g.mode) == (&f.of, f.mode)) {
+                    return Err(Diag::error("E041", format!("`{}` of {} is given twice", f.mode.name(), f.of)).at(&n.head.span));
+                }
+                t.def.fails.push(f);
+            }
+            Ok(true)
+        });
+    }
 
     // A role that takes `any` pin has none so far.
     let outputs = t.def.functions.iter().find(|f| f.interface == Interface::Output);

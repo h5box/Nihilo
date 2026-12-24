@@ -115,6 +115,12 @@ pub struct PartDef {
     /// What one piece weighs.
     #[serde(default)]
     pub mass_g: Option<f64>,
+    /// How it breaks, where the package says more than its elements do.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fails: Vec<crate::WayToFail>,
+    /// Its model says how warm it is.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tells_temperature: bool,
     #[serde(default)]
     pub span: Option<Span>,
 }
