@@ -193,8 +193,13 @@ firmware can include the freestanding headers, and `fw/builtins.c` and
 point where the chip has none.
 
 The same bytes are flashed in the factory and translated for the simulator:
-`aot.rs` decodes RV32 (E or I, C, M, Zicsr) and emits C that counts cycles by the
-table in `nh_cpu.h`. Code it did not find ahead of time is interpreted by the
+`aot.rs` finds the code and emits C that counts cycles by the
+table in `nh_cpu.h`. It does not know which processor it translates for: an
+instruction set (the trait `InstructionSet` in `ops.rs`; `rv32.rs` is the one for RV32 with
+E or I, C, M, Zicsr) turns the bytes at an address into a list of operations - registers
+by number, loads, stores, arithmetic, flags, a guard, jumps, events - and says what classes
+of instructions cost and which registers are the stack pointer and its companions. The rules for such
+lists stand at the head of `ops.rs`, and `Inst::check` tests them. Code it did not find ahead of time is interpreted by the
 same rules. Code that the program copies to RAM is translated, too: each instruction is
 compared with what stands in RAM before it runs, and what has changed is interpreted.
 
