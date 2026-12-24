@@ -226,7 +226,7 @@ pub enum Found {
 
 impl Found {
     /// The directories of the devices of a machine, as its source names them.
-    fn devices(&self) -> Vec<String> {
+    pub fn devices(&self) -> Vec<String> {
         let Found::Machine(m) = self else { return Vec::new() };
         let file = &m.manifest.hardware;
         let text = m.source(file).unwrap_or_default();

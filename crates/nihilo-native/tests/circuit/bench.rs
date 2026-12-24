@@ -96,6 +96,8 @@ impl Bench {
             accessories: Vec::new(),
             off_board: false,
             mass_g: None,
+            fails: Vec::new(),
+            tells_temperature: false,
             span: None,
         });
         self.design.parts.push(Part {

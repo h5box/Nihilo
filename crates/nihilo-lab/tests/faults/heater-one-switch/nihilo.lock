@@ -1,0 +1,42 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."connector/header"]
+version = "1.0.0"
+sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
+
+[packages."led/indicator"]
+version = "1.0.0"
+sha256 = "4f077223952c0b8e149126aa7cdd2e49492f607427277703699fe7034759b552"
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "259a6db320dd3452b2add6a57ce0cec3cb46b8cc9a7338900141184d4636d427"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "7b96f765ecb46025dea11018696ed79c1c62b8e1b11e4e5364d3acb05cdf769f"
+
+[packages."power/78l05"]
+version = "1.0.0"
+sha256 = "b8cbb96826bc23763f3e8b65391f08f9c26c6bb0073843d5131f9a17370470ee"
+
+[packages.rig]
+version = "1.0.0"
+sha256 = "fa5c9e898af384436f677ecf8db61d51a0e7ded6f51f73f7aee0d09bb2fda90f"
+
+[packages."transistor/ao3400a"]
+version = "1.0.0"
+sha256 = "09567f59c6eb7195e1d6a9b03b7fb99ce4fe3b7b333f8dc679305e9f61ff63e2"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "901ec60d420d720bb1e837cb371735808e287f5ddf66898015f7f3788b3370ab"
+
+[packages."world/terminal"]
+version = "1.0.0"
+sha256 = "39b716be2864011573320350f68a557e287aa44c8a8e3f6a09e5cd693dd43272"
+
+[pins]
+"mcu.heat" = ["PC0"]
+"mcu.red" = ["PC1"]
+"mcu.warm" = ["PA2"]

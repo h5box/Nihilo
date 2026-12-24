@@ -2,12 +2,15 @@
 //! test. Sessions run side by side on all processors, and nothing that is
 //! reported depends on how many there are.
 
+mod assault;
 mod crew;
 mod evolve;
+pub mod faults;
 pub mod kept;
 pub mod plan;
 mod redteam;
 
+pub use assault::assault;
 pub use crew::{Watch, play, side_by_side};
 pub use evolve::{Evolution, EvolveOptions, evolve, explore, metric_unit};
 pub use plan::{coverage, sheet, test_plan};
