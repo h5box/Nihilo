@@ -28,11 +28,13 @@ class Board:
 
     def __init__(self, port, sim):
         self.port, self.process, self.begun, self.behind = port, sim, time.monotonic(), 0
+        self.pace = "a pace that it has not told yet"
         threading.Thread(target=self.listen, args=(sim.stdout,), daemon=True).start()
 
     def listen(self, lines):
         for line in lines:
             if pace := re.search(r"runs at ([\d.]+) times the pace", line):
+                self.pace = f"{pace[1]} times the pace of the clock"
                 self.behind += 5 * (1 - float(pace[1]))  # it says so every 5 s
 
     def seconds(self):
@@ -60,8 +62,12 @@ def live(nihilo, device, scenario):
             said.append(sim.stdout.readline())
             assert said[-1], "".join(said)
         board = Board(port[0], sim)
-        board.ready()
-        yield board
+        try:
+            board.ready()
+            yield board
+        except Exception as e:
+            # LeRobot waits by the clock: a slow computer looks like a silent servo.
+            raise RuntimeError(f"while the simulation ran at {board.pace}") from e
     finally:
         sim.terminate()
         sim.wait()
