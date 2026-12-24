@@ -468,6 +468,20 @@ fn chips_that_nobody_listens_to() {
     assert_eq!(said("V3 -- r: Res(10k) -- m.SCL\nV3 -- s: Res(10k) -- m.SDA"), [""; 0]);
 }
 
+/// The bare chips can stand on a board with the rules that a source has if it says nothing.
+#[test]
+fn footprints_of_the_microcontrollers_keep_the_rules() {
+    let chips = [("ch32v003", "Ch32v003"), ("stm32", "Stm32g031g8"), ("stm32", "Stm32g431cb"), ("stm32", "Stm32g474rb")];
+    for (package, chip) in chips {
+        let mut project = Project::detached();
+        project.overlay.insert("hw/main.nhl".into(), format!("use mcu/{package}\ndevice T {{\nnet GND ground\nmcu: {chip}\n}}\n"));
+        let c = compile(&project);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let wrong: Vec<_> = nihilo_check::check(&d).0.into_iter().filter(|d| d.code == "C037").collect();
+        assert!(wrong.is_empty(), "{chip}: {wrong:?}");
+    }
+}
+
 /// The same as the rule check of the finished board says, only earlier.
 #[test]
 fn footprints_that_break_the_rules() {

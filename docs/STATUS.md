@@ -283,7 +283,9 @@ the transceiver is missing from what TDCV shows.
 These models have also run a program of others, once and by hand: ST's own library, HAL 1.2.7, with ST's
 start-up code on the STM32G431 at 160 MHz. It sent and got the right data over USART with FIFO, DMA and
 interrupts, one wire at 1 Mbit/s, LPUART with parity, SPI with 8 and 16 bits, I2C at 400 kHz, and CAN FD with
-a faster data phase, and both watchdogs bit. No test repeats this.
+a faster data phase, and both watchdogs bit. The one for the STM32G0, HAL 1.4.7, did the same on the
+STM32G031 at 64 MHz without CAN and LPUART, and besides converted a pin and the reference one after the other by DMA, made
+a pulse output, and erased and programmed a page that was still so after a reset. No test repeats this.
 
 USB sends and hears whole packets. The serial port over it has been tried with `world/computer` alone,
 which is written after the standard but is ours too. Once, by hand, a program of others ran on the
