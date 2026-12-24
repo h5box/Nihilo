@@ -65,10 +65,12 @@ static uint32_t low(uint32_t value, int bytes) {
 static inline bool flash_is_away(const nh_cpu *c) {
     return NH_PAGES && c->flash_until;
 }
-/* Before the model hears of a store, which stands at `pc`. */
-static inline void note_store(nh_cpu *c, uint32_t pc) {
-    if (NH_PAGES)
-        c->in_ram = place_at(pc, 2).in == IN_RAM;
+/* The model hears of a store, which stands at `pc`. The flash may be busy from then on: the core waits when the
+ * model has returned, so that its time stands still in the callback. */
+static inline void tell_store(nh_part *p, nh_cpu *c, uint32_t pc, uint32_t address, uint32_t value, int bytes) {
+    NH_CALL(write)(p, c, address, value, bytes);
+    if (flash_is_away(c) && place_at(pc, 2).in != IN_RAM)
+        nh_core_awaits_flash(p);
 }
 
 static bool aligned(uint32_t address, int bytes) {
@@ -265,8 +267,7 @@ static void store(nh_part *p, nh_cpu *c, spot m, uint32_t address, int bytes, ui
         memcpy(ram_at(c, m), &value, (size_t)bytes);
     } else {
         c->steady = 0;
-        note_store(c, c->pc);
-        NH_CALL(write)(p, c, address, low(value, bytes), bytes);
+        tell_store(p, c, c->pc, address, low(value, bytes), bytes);
         c->budget -= NH_UNIT_STORE;
     }
 }
@@ -406,8 +407,7 @@ nh_got nh_image_poll(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32
 /* What a store does at c->budget, and what others have to do then. */
 static inline void put_out(nh_part *p, nh_cpu *c, uint64_t place, uint32_t address, uint32_t how, uint32_t value) {
     c->steady = 0;
-    note_store(c, (uint32_t)place);
-    NH_CALL(write)(p, c, address, value, NH_WIDTH(how));
+    tell_store(p, c, (uint32_t)place, address, value, NH_WIDTH(how));
     if (c->budget > 0 || how >> 8 == 0)
         return;
     uint64_t calm = (how >> 8 & 0xff) + (uint64_t)(how >> 16) * c->wait;

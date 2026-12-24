@@ -234,9 +234,6 @@ void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t byt
 void nh_flash_waits(nh_part *p, nh_time until) {
     chip x = ready_chip(p, "nh_flash_waits");
     x.cpu->flash_until = until;
-    if (x.d->running && x.d->core == x.core && !x.cpu->in_ram) {
-        nh_core_awaits_flash(p);
-    }
 }
 
 void nh_core_awaits_flash(nh_part *p) {
@@ -250,6 +247,9 @@ void nh_core_awaits_flash(nh_part *p) {
     }
     c->flash_until = 0;
 }
+
+/* Cycles that the entry of an exception stays well below. */
+#define LEAD 1000
 
 void nh_core_resume(nh_part *p, nh_time delay) {
     chip x = ready_chip(p, "nh_core_resume");
@@ -266,6 +266,11 @@ void nh_core_resume(nh_part *p, nh_time delay) {
         nh_die("`%s`: nh_core_resume() before nh_core_clock()", nh_parts[p->index].path);
     }
     nh_time now = nh_time_of(x.d), reached = nh_core_now(c), from = reached > now ? reached : now;
+    /* From here on now() of the callback would be then, and whatever the model does to others would push them there. */
+    if (x.d->running && x.d->core == x.core && delay / LEAD > c->period_fs / 1000) {
+        nh_die("`%s`: nh_core_resume() %.4g us ahead while its program runs; ask for nh_wake_at() and do it there",
+               nh_parts[p->index].path, (double)delay / (double)NH_US);
+    }
     if (c->asleep) {
         k->reach = reached;
         nh_core_slept(k);

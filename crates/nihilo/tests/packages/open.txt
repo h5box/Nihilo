@@ -24,7 +24,6 @@ connector/screw-terminal
 encoder/magnetic
 gate-driver/drv8301
 gate-driver/drv8323
-gate-driver/drv8701
 gate-driver/half-bridge
 imu/lsm6dsv16x
 imu/mpu6050
@@ -40,7 +39,6 @@ monitor/tps3823
 monitor/tps3839
 motor-driver/h-bridge
 motor-driver/stepper
-motor-driver/three-phase
 motor-driver/trinamic
 power/78l05
 power/ch221k

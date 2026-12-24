@@ -149,6 +149,20 @@ fn talks_on_a_can_bus() {
     assert_eq!(chip, all, "{log:#?}");
 }
 
+/// As plan/truth/records/third-revision-0.4.txt has it from a chip: 8 more for every attempt, which takes some 120 bits,
+/// until 128, and there it stays, "error passive", and goes on trying.
+#[test]
+fn nobody_acknowledges_a_controller_that_is_alone() {
+    let (said, log, _) = simulated("alone", include_str!("esp32c3/alone.nhl"), include_str!("esp32c3/alone.c"));
+    let errors = said.split("errors ").nth(1).unwrap().split("\r\n").next().unwrap();
+    let ours: Vec<i32> = errors.split(' ').map(|n| n.parse().unwrap()).collect();
+    let chip = (0..64).map(|i| if i == 0 { 0 } else { 128.min(8 * ((i + 2) / 3)) });
+    for (i, (ours, chip)) in ours.iter().zip(chip).enumerate() {
+        assert!((ours - chip).abs() <= 16, "after {} bits: {ours}, a chip {chip}: {said} {log:#?}", 40 * i);
+    }
+    assert!(said.contains("later 1 128 0\r\n"), "{said}");
+}
+
 /// What tests/esp32c3/store.c says before anybody takes its supply away
 fn settings_are_kept(said: &str) {
     let calls = ["empty", "too long", "five", "other length", "nothing", "lengths", "after a reset", "first", "time"];
