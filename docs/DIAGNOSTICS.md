@@ -95,7 +95,8 @@ There is no such package, or it is damaged. `nihilo add` without arguments lists
 packages. A project's own packages live in `packages/`: `use sensor/my-light` finds
 `packages/sensor/my-light/package.nhl`. A `package.nhl` right in `packages/` has no name to
 be used by. For `nihilo parts`: no part of the registry has a number by that name; the
-message lists those that there are.
+message lists those that there are. `nihilo explain` takes the whole name of a package, its last word
+or the name of a part, in small or large letters, and else names the three nearest.
 
 ### E012 - A package changed
 

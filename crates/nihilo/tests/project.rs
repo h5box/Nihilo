@@ -623,6 +623,32 @@ fn only_files_of_the_project() {
     }
 }
 
+/// Nobody knows the packages by heart: the last word of one is enough, and who asks for a part gets this part.
+#[test]
+fn a_part_is_explained_by_its_name() {
+    let dir = Dir::new("names");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let shown = |what: &str| {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).args(["-C", dir.0.to_str().unwrap(), "explain", what]).output();
+        String::from_utf8(out.unwrap().stdout).unwrap()
+    };
+    let one = shown("Bss138");
+    assert!(one.contains("    use transistor/mosfet\n    x: Bss138\n") && one.contains("\nBss138 - ") && one.contains("LCSC C"), "{one}");
+    assert!(one.lines().count() < 20 && !one.contains("Ao3407a - "), "{one}");
+    let last = one.lines().last().unwrap();
+    assert!(last.starts_with("transistor/mosfet has ") && last.contains("Ao3407a, "), "{one}");
+    assert_eq!(shown("bss138"), one);
+    // What it cannot do without is said.
+    assert!(shown("cap").contains("    x: Cap(value)\n"), "{}", shown("cap"));
+    for package in ["tp4056", "TP4056", "battery/tp4056"] {
+        assert!(shown(package).starts_with("battery/tp4056 "), "{package}");
+    }
+    let v = nihilo(&dir.0, &["explain", "bss183"]);
+    assert_eq!(codes(&v), ["E010"]);
+    let help = v["diagnostics"][0]["help"].as_str().unwrap();
+    assert!(help.starts_with("the nearest names are Bss138 of transistor/mosfet, ") && help.matches(" of ").count() == 3, "{help}");
+}
+
 /// Whatever firmware includes without having written it can be looked up.
 #[test]
 fn headers_are_explained_by_name() {

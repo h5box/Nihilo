@@ -173,7 +173,7 @@ The proof of a stop is about a drawing and is no certificate: docs/DIAGNOSTICS.m
 J024 where neither yes nor no is proved. How
 long a net takes to fall is seen only where a scenario presses the button (J023), with the parts as they are drawn and no fault.
 The proof counts every single failure of a part, a wire and an insulation: with three motor boards that takes about two minutes on
-four cores.
+four cores. The answer is kept until something changes that it reads.
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; whether the
 frames that `bus` lists are those the firmware sends, and whether the line is short enough for its rate; how warm a wire gets; tracks and contacts on the way of
 a supply, and parts in its ground; whether bodies hit each other. The mass of a unit is that of a
