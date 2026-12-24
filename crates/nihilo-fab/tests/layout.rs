@@ -109,6 +109,17 @@ fn cables_come_to_the_edge() {
     }
 }
 
+/// Three corners are enough, but no board lies on two.
+#[test]
+fn a_jig_can_hold_a_board_without_screws() {
+    for name in ["bare", "blinker-crowded", "panel-crowded"] {
+        let d = device(name);
+        let l = laid_out(name, &d, 1);
+        let held = measure::held_corners(&d, &l.placements);
+        assert!(held >= 3, "{name}: only at {held} corners");
+    }
+}
+
 #[test]
 fn nothing_covers_a_text_of_the_source() {
     // The controller would like to stand in the middle of so narrow a board.
@@ -214,7 +225,7 @@ fn campaign() {
     let own = [("sentinel", devices::sentinel()), ("guide", devices::guide()), ("blank", devices::blank())];
     let mut all: Vec<(&str, Design)> = own.into_iter().filter(|x| wanted(x.0)).collect();
     all.extend(devices::recipes().iter().filter(|r| wanted(r.name)).map(|r| (r.name, r.design())));
-    println!("device               parts cover  clash miss open  vias  track   wire  loop  over named    cpu   wall");
+    println!("device               parts cover  clash miss open  vias  track   wire  loop  over named held    cpu   wall");
     let mut wrong = 0;
     for (name, d) in &all {
         let (started, before) = (Instant::now(), cpu());
@@ -235,7 +246,7 @@ fn campaign() {
         let longest = loops.iter().map(|x| x.1).fold(0.0, f64::max);
         let over = loops.iter().map(|(x, l)| l - measure::least_loop(d, x)).fold(0.0, f64::max);
         println!(
-            "{name:20} {:5} {:4.0}% {:6} {:4} {:4} {:5} {track:6.0} {:6.0} {longest:5.1} {over:5.1} {:4.0}% {cpu:6.1} {wall:6.1}",
+            "{name:20} {:5} {:4.0}% {:6} {:4} {:4} {:5} {track:6.0} {:6.0} {longest:5.1} {over:5.1} {:4.0}% {:4} {cpu:6.1} {wall:6.1}",
             l.placements.len(),
             100.0 * devices::covered(d) / area,
             place::clashes(d, &l.placements).len(),
@@ -244,6 +255,7 @@ fn campaign() {
             l.vias.iter().filter(|v| v.net != d.ground).count(),
             measure::wire_length(d, &l.placements),
             100.0 * legible::named_share(d, &l),
+            measure::held_corners(d, &l.placements),
         );
         for f in faults(d, &l) {
             println!("    {f}");

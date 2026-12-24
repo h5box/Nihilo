@@ -4,6 +4,7 @@
 use super::alike::{Alike, alike};
 use super::cost::{Cost, DEEP, INSIDE, OVERHANG, TOUCH_MM, UNREADABLE};
 use super::room::{Block, blocks};
+use super::support::Supports;
 use crate::layout::letters::names_pin;
 use crate::layout::letters::spots::{self, Area, Spot};
 use nihilo_geom::place::{self, Claim, EXCESS_MM};
@@ -162,6 +163,7 @@ pub enum TieKind {
 }
 
 pub struct Board {
+    pub supports: Supports,
     pub width: f64,
     pub height: f64,
     corner: f64,
@@ -662,6 +664,7 @@ impl Board {
     fn new(d: &Design) -> Board {
         let b = &d.board;
         Board {
+            supports: Supports::new(d),
             width: b.width_mm,
             height: b.height_mm,
             corner: b.corner_mm,

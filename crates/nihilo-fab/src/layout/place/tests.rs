@@ -39,6 +39,28 @@ fn steps_agree_with_a_fresh_calculation() {
     }
 }
 
+#[test]
+fn corners_for_the_jig_agree_with_a_second_count() {
+    let mut seen = [0; 4];
+    for name in ["below", "bare", "thermometer-crowded"] {
+        let d = device(name);
+        let m = Model::new(&d);
+        for seed in 0..12 {
+            let placed = placements(&Search::new(&m, Random::new(seed)).now);
+            let missing = m.board.supports.missing(&d, &placed);
+            assert_eq!(missing, 3usize.saturating_sub(measure::held_corners(&d, &placed)), "{name} {seed}");
+            seen[missing] += 1;
+        }
+    }
+    assert!(seen[0] > 5 && seen[1] + seen[2] > 5, "{seen:?}");
+    // Screws hold it, or nothing can.
+    let missing = |d: &Design| Model::new(d).board.supports.missing(d, &[]);
+    assert_eq!(missing(&device("clock")), 0);
+    let r = devices::Recipe { board: "place sw0 at 4mm 4mm\n place sw1 at 4mm 20mm", buttons: 2, ..Default::default() };
+    let d = devices::design_of(&r.source((30.0, 24.0)));
+    assert!(Model::new(&d).board.supports.is_empty() && measure::held_corners(&d, &[]) == 4);
+}
+
 /// Whether the dot beside pin 1 of the first cannot be printed whole because of
 /// the second, or because of the edge of the board.
 fn dot_is_cut(d: &Design, p: &Placement, q: Option<&Placement>) -> bool {
