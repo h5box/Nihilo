@@ -13,7 +13,7 @@ pub fn audit(d: &Design, l: &Layout) -> Vec<String> {
     let mut out = Vec::new();
     let holes = holes(d, l);
     for layer in Face::ALL {
-        let pieces = pieces(d, l, Copper(layer as u8));
+        let pieces = pieces(d, l, d.board.copper(layer));
         gaps(d, &pieces, &mut out);
         to_holes(d, &pieces, &holes, &mut out);
         to_board(d, l, layer, &pieces, &mut out);
@@ -85,7 +85,7 @@ fn to_board(d: &Design, l: &Layout, layer: Face, pieces: &[Piece], out: &mut Vec
         for p in pieces.iter().filter(|p| laid(p) && p.shape.distance(&screw) == 0.0) {
             out.push(format!("{} lies under a screw", name(d, p)));
         }
-        for pour in l.pours.iter().filter(|p| p.layer == Copper(layer as u8)) {
+        for pour in l.pours.iter().filter(|p| p.layer == d.board.copper(layer)) {
             if distance(&pour.polygons, &screw.grown(-FORGIVEN)) == 0.0 {
                 out.push("the pour reaches under a screw".into());
             }
@@ -110,7 +110,7 @@ fn keepouts(d: &Design, l: &Layout, layer: Face, out: &mut Vec<String>) {
         for k in &d.footprint(p.part).keepouts {
             let area = place::rect(p, &k.area).grown(-FORGIVEN);
             let ways = ways_out(d, p, k);
-            for t in l.tracks.iter().filter(|t| k.tracks && t.layer == Copper(layer as u8)) {
+            for t in l.tracks.iter().filter(|t| k.tracks && t.layer == d.board.copper(layer)) {
                 let track = Shape::stroke(t.from, t.to, t.width_mm);
                 if track.distance(&area) > 0.0 {
                     continue;
@@ -126,7 +126,7 @@ fn keepouts(d: &Design, l: &Layout, layer: Face, out: &mut Vec<String>) {
                     out.push(format!("a via of {} is in the keep-out of {}", d.nets[v.net].name, d.parts[p.part].path));
                 }
             }
-            for pour in l.pours.iter().filter(|x| k.pour && x.layer == Copper(layer as u8)) {
+            for pour in l.pours.iter().filter(|x| k.pour && x.layer == d.board.copper(layer)) {
                 if distance(&pour.polygons, &area) == 0.0 {
                     out.push(format!("the pour reaches into the keep-out of {}", d.parts[p.part].path));
                 }
@@ -156,7 +156,7 @@ fn bridges(d: &Design, l: &Layout, layer: Face, out: &mut Vec<String>) {
                         to_a.min(to_b) > 0.01 && to_a + to_b < gap + 1e-4
                     })
                 };
-                for t in l.tracks.iter().filter(|t| t.layer == Copper(layer as u8)).filter(between) {
+                for t in l.tracks.iter().filter(|t| t.layer == d.board.copper(layer)).filter(between) {
                     out.push(format!("a track of {} runs between two pads of {}", d.nets[t.net].name, d.parts[p.part].path));
                 }
             }
@@ -167,7 +167,7 @@ fn bridges(d: &Design, l: &Layout, layer: Face, out: &mut Vec<String>) {
 /// The areas: clear of everything else, wide enough everywhere, well formed.
 fn poured(d: &Design, l: &Layout, layer: Face, pieces: &[Piece], holes: &[Hole], out: &mut Vec<String>) {
     let r = &d.board.rules;
-    for pour in l.pours.iter().filter(|p| p.layer == Copper(layer as u8)) {
+    for pour in l.pours.iter().filter(|p| p.layer == d.board.copper(layer)) {
         for p in pieces.iter().filter(|p| p.net != Some(pour.net)) {
             let gap = distance(&pour.polygons, &p.shape);
             if gap < r.clearance_mm - FORGIVEN {
@@ -218,7 +218,7 @@ fn poured(d: &Design, l: &Layout, layer: Face, pieces: &[Piece], holes: &[Hole],
 fn threads(d: &Design, l: &Layout, layer: Face, pieces: &[Piece], out: &mut Vec<String>) {
     let half = d.board.rules.track_mm / 2.0 - 0.003;
     let hair = 0.05;
-    for pour in l.pours.iter().filter(|p| p.layer == Copper(layer as u8)) {
+    for pour in l.pours.iter().filter(|p| p.layer == d.board.copper(layer)) {
         let own = pieces.iter().filter(|p| p.net == Some(pour.net));
         let copper = union(&own.map(|p| p.shape.polygon(TOLERANCE_MM).into()).collect::<Vec<_>>(), &pour.polygons);
         let count = |all: &[Polygon]| {
@@ -381,7 +381,7 @@ fn pads_by_net(d: &Design, l: &Layout) -> Vec<Vec<(Face, Shape)>> {
 /// Reads the nets from the copper and compares them with the netlist.
 fn connected(d: &Design, l: &Layout, out: &mut Vec<String>) {
     let shrink = d.board.rules.track_mm / 2.0 - 0.002;
-    let layers = Face::ALL.map(|layer| pieces(d, l, Copper(layer as u8)));
+    let layers = Face::ALL.map(|layer| pieces(d, l, d.board.copper(layer)));
     let mut missing: BTreeMap<NetId, usize> = BTreeMap::new();
     for u in &l.unrouted {
         *missing.entry(u.net).or_default() += 1;
@@ -404,7 +404,7 @@ fn connected(d: &Design, l: &Layout, out: &mut Vec<String>) {
             let own: Vec<&Piece> = pieces.iter().filter(|p| p.net == Some(net)).collect();
             let solid: Vec<Polygon> = own.iter().map(|p| p.shape.polygon(TOLERANCE_MM).into()).collect();
             let poured: Vec<Polygon> =
-                l.pours.iter().filter(|p| p.net == net && p.layer == Copper(*layer as u8)).flat_map(|p| p.polygons.clone()).collect();
+                l.pours.iter().filter(|p| p.net == net && p.layer == d.board.copper(*layer)).flat_map(|p| p.polygons.clone()).collect();
             let islands = grow(&union(&solid, &poured), -shrink);
             for island in &islands {
                 let area = nodes.add();

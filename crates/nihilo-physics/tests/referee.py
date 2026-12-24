@@ -23,9 +23,18 @@ except ImportError:
     sys.exit(0)
 
 SIGMA = 5.670e-8
-# Layers of laminate as shares of its thickness, thin where the copper is.
-FINE = np.array([0.04, 0.08, 0.13, 0.27, 0.28, 0.28, 0.27, 0.13, 0.08, 0.04]) / 1.6
-COARSE = FINE[::2] + FINE[1::2]
+
+
+def slices(gap, fine):
+    """Layers of laminate between two of copper `gap` millimetres apart, thin where the copper is;
+    half as many of them for the coarse mesh."""
+    if gap > 0.8:
+        shares = np.array([0.04, 0.08, 0.13, 0.27, 0.28, 0.28, 0.27, 0.13, 0.08, 0.04]) / 1.6
+    elif gap > 0.3:
+        shares = np.array([0.04, 0.08, 0.08, 0.08, 0.08, 0.04]) / 0.4
+    else:
+        shares = np.array([0.2, 0.3, 0.3, 0.2])
+    return gap * (shares if fine else shares[::2] + shares[1::2])
 
 
 class Mesh:
@@ -194,13 +203,18 @@ def across(a, b):
 
 
 class Heat:
-    def __init__(self, b, h, slices):
-        rings = [r for p in [*b["outline"], *b["copper"][0], *b["copper"][1]] for r in p] + b["holes"]
+    def __init__(self, b, h, fine):
+        rings = [r for c in [b["outline"], *b["copper"]] for p in c for r in p] + b["holes"]
         rings += [pad["ring"] for p in b["parts"] for pad in p["pads"]] + [p["shadow"] for p in b["parts"] if p["raised"]]
         rings += [circle(p["x"], p["y"], p["d"]) for p in b["plated"]]
         self.b, self.g = b, Mesh(b["width"], b["height"], rings, h)
         g = self.g
-        self.layers, self.slices = len(slices), slices * b["thickness"] * 1e-3
+        depths = [f["depth"] for f in b["foils"]]
+        # From the solder side up; `planes` has the layer of nodes for each foil.
+        gaps = [slices(q - p, fine) for p, q in zip(depths, depths[1:])][::-1]
+        self.planes = np.cumsum([0] + [len(s) for s in gaps])[::-1]
+        self.slices = np.concatenate(gaps) * 1e-3
+        self.layers = len(self.slices)
         self.room = b["ambient"] + 273.15
         board = g.within(b["outline"]) & ~g.within([[r] for r in b["holes"]])
         copper = [g.within(c) & board for c in b["copper"]]
@@ -214,13 +228,13 @@ class Heat:
             kz[k : k + 2, k : k + 2] += stiff
             mz[k : k + 2, k : k + 2] += mass
         self.fixed = 0.81 * sp.kron(mz, g.stiffness(board)) + 0.29 * sp.kron(kz, g.mass(board))
-        for side, c in enumerate(copper):
+        for foil, plane, c in zip(b["foils"], self.planes, copper):
             face = sp.lil_matrix((self.layers + 1,) * 2)
-            face[self.plane(side), self.plane(side)] = 1
-            self.fixed = self.fixed + 385 * b["copper_um"] * 1e-6 * sp.kron(face, g.stiffness(c))
-        self.holes(copper)
+            face[plane, plane] = 1
+            self.fixed = self.fixed + 385 * foil["um"] * 1e-6 * sp.kron(face, g.stiffness(c))
+        self.holes()
         self.inside()
-        covered = self.parts(copper)
+        covered = self.parts([copper[0], copper[-1]])
         self.surfaces(board, covered)
 
     def plane(self, side):
@@ -248,15 +262,17 @@ class Heat:
         found = np.nonzero(away <= max(d / 2 + 1e-6, away.min() * 1.0001))[0]
         return found, np.full(len(found), 1 / len(found))
 
-    def holes(self, copper):
+    def holes(self):
         for p in self.b["plated"]:
             nodes, share = self.disc(p["x"], p["y"], p["d"])
             r = p["d"] / 2
             g = 385 * np.pi * ((r + 0.018) ** 2 - r**2)
             if p["solder"]:
                 g += 50 * np.pi * r**2
-            g *= 1e-6 / (self.b["thickness"] * 1e-3)
-            self.link(nodes + self.plane(0) * self.g.n, nodes + self.plane(1) * self.g.n, g * share)
+            foils = self.b["foils"]
+            for k in range(1, len(foils)):
+                long = (foils[k]["depth"] - foils[k - 1]["depth"]) * 1e-3
+                self.link(nodes + self.planes[k - 1] * self.g.n, nodes + self.planes[k] * self.g.n, g * 1e-6 / long * share)
 
     def inside(self):
         e = self.b["enclosure"]
@@ -406,13 +422,13 @@ def drops(b, rail, h):
     rings = [r for side in rail["copper"] for p in side for r in p] + rims
     g = Mesh(b["width"], b["height"], rings + [pad["ring"] for pin in rail["pins"] for pad in pin["pads"]], h)
     resistivity = 1.724e-8 * (1 + 3.93e-3 * (b["warmest"] - 20))
-    square = b["copper_um"] * 1e-6 / resistivity
-    blocks = [square * g.stiffness(g.within(c)) for c in rail["copper"]]
+    foils, layers = b["foils"], len(b["foils"])
+    blocks = [f["um"] * 1e-6 / resistivity * g.stiffness(g.within(c)) for f, c in zip(foils, rail["copper"])]
     m = sp.block_diag(blocks, format="csr")
     active = np.asarray(m.diagonal() > 0)
     x, y = g.nodes()
-    n = 2 * g.n
-    group = np.arange(n + len(rail["pins"]) + 2 * len(rail["holes"]))
+    n = layers * g.n
+    group = np.arange(n + len(rail["pins"]) + layers * len(rail["holes"]))
 
     def find(i):
         while group[i] != i:
@@ -429,20 +445,22 @@ def drops(b, rail, h):
             ring = np.asarray(pad["ring"], float)
             middle = ring.mean(axis=0)
             on = np.nonzero(within(middle + (ring - middle) * (1 + 1e-6), x, y))[0]
-            join(on + pad["side"] * g.n, n + i)
+            join(on + pad["side"] * (layers - 1) * g.n, n + i)
     for i, p in enumerate(rail["holes"]):
         away = np.hypot(x - p["x"], y - p["y"])
         on = np.nonzero(away <= max(p["d"] / 2 + 0.018 + 1e-6, away.min() * 1.0001))[0]
-        for side in (0, 1):
-            join(on + side * g.n, n + len(rail["pins"]) + 2 * i + side)
+        for k in range(layers):
+            join(on + k * g.n, n + len(rail["pins"]) + layers * i + k)
     roots = np.array([find(i) for i in range(len(group))])
     names, index = np.unique(roots, return_inverse=True)
     merge = sp.csr_matrix((np.ones(n), (np.arange(n), index[:n])), (n, len(names)))
     m = sp.csr_matrix(merge.T @ m @ merge)
     for i, p in enumerate(rail["holes"]):
-        a, c = (index[n + len(rail["pins"]) + 2 * i + side] for side in (0, 1))
-        ohms = resistivity * b["thickness"] * 1e-3 / (np.pi * (p["d"] + 0.018) * 0.018 * 1e-6)
-        m = m + pairs(np.array([a]), np.array([c]), np.array([1 / ohms]), len(names))
+        for k in range(1, layers):
+            a, c = (index[n + len(rail["pins"]) + layers * i + j] for j in (k - 1, k))
+            long = (foils[k]["depth"] - foils[k - 1]["depth"]) * 1e-3
+            ohms = resistivity * long / (np.pi * (p["d"] + 0.018) * 0.018 * 1e-6)
+            m = m + pairs(np.array([a]), np.array([c]), np.array([1 / ohms]), len(names))
     pins = index[n : n + len(rail["pins"])]
     q = np.zeros(len(names))
     held = np.zeros(len(names), bool)
@@ -476,8 +494,8 @@ def finer(fine, coarse):
     return fine if fine is None or fine < 0 else 2 * fine - coarse
 
 
-def temperatures(b, h, slices):
-    model = Heat(b, h, slices)
+def temperatures(b, h, fine):
+    model = Heat(b, h, fine)
     model.solve()
     return model.report()
 
@@ -487,7 +505,7 @@ def main():
     heat, copper = float(sys.argv[2]), float(sys.argv[3])
     out = []
     for b in boards:
-        t = finer(temperatures(b, heat, FINE), temperatures(b, 2 * heat, COARSE))
+        t = finer(temperatures(b, heat, True), temperatures(b, 2 * heat, False))
         out.append({"heat": t, "rails": [finer(drops(b, r, copper), drops(b, r, 2 * copper)) for r in b["rails"]]})
     print(json.dumps(out))
 

@@ -12,6 +12,7 @@ use crate::aot;
 use crate::cc::{Built, Cc, Key, parallel};
 use crate::elf::{Elf, Section};
 use crate::ops::InstructionSet;
+use crate::thumb::Core;
 use header::Header;
 use nihilo_ir::{BehaviorKind, Design, Diag, Diags, FirmwareSpec, McuInfo, PartId};
 use nihilo_lang::Project;
@@ -153,7 +154,7 @@ impl Job<'_> {
         let built = self.compile(&units, &flags)?;
         let objects: Vec<PathBuf> = built.iter().map(|b| b.path.clone()).collect();
         let some = |spare: bool| units.iter().zip(&objects).filter(move |(u, _)| u.spare == spare).map(|(_, o)| o.clone());
-        let elf = self.cc.program(&Vec::from_iter(some(false)), &self.link_flags(&others.script, some(true)), "elf");
+        let elf = self.cc.program(&Vec::from_iter(some(false)), &self.link_flags(&others.script, &others.routines, some(true)), "elf");
         let elf = elf.map_err(|e| explain::linking(e, self, &units, &objects))?;
         let mut f = Firmware::read(&elf.path, self.mcu)?;
         if f.image.is_empty() {
@@ -191,12 +192,12 @@ impl Job<'_> {
         Ok(flags)
     }
 
-    fn link_flags(&self, script: &Path, spare: impl Iterator<Item = PathBuf>) -> Vec<String> {
+    fn link_flags(&self, script: &Path, routines: &Path, spare: impl Iterator<Item = PathBuf>) -> Vec<String> {
         let mut flags = target(self.mcu);
         flags.extend(["-nostdlib", "-fuse-ld=lld", "-Wl,--gc-sections"].map(String::from));
         flags.extend(self.mcu.cflags.iter().cloned());
-        if let Some(dir) = script.parent() {
-            // For scripts that include others.
+        // For scripts that include others.
+        for dir in script.parent().into_iter().chain([routines]) {
             flags.push(format!("-L{}", dir.display()));
         }
         flags.push(format!("-T{}", script.display()));
@@ -299,21 +300,12 @@ fn without_origin(dir: &Path) -> Result<String, Diag> {
 }
 
 fn target(mcu: &McuInfo) -> Vec<String> {
-    if is_arm(mcu) {
-        let of_core: &[&str] = match mcu.isa.as_str() {
-            // `eabihf`: arguments of functions travel in the registers of the floating-point unit.
-            "cortex-m4" => &["--target=thumbv7em-none-eabihf", "-mfpu=fpv4-sp-d16"],
-            _ => &["--target=thumbv6m-none-eabi", "-mfloat-abi=soft"],
-        };
-        return of_core.iter().map(|f| f.to_string()).chain([format!("-mcpu={}", mcu.isa)]).collect();
+    if let Some(core) = Core::parse(&mcu.isa) {
+        return core.flags().split_whitespace().map(String::from).collect();
     }
     let isa = if mcu.isa.contains("zicsr") { mcu.isa.clone() } else { format!("{}_zicsr", mcu.isa) };
     let abi = if mcu.isa.starts_with("rv32e") { "ilp32e" } else { "ilp32" };
     vec!["--target=riscv32-unknown-none-elf".into(), format!("-march={isa}"), format!("-mabi={abi}")]
-}
-
-fn is_arm(mcu: &McuInfo) -> bool {
-    mcu.isa.starts_with("cortex-")
 }
 
 /// The marked macros of `board.h` that a file expands. clang reports them as

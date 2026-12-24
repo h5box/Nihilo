@@ -152,7 +152,7 @@ fn copper_of(d: &Design, l: &Layout, layer: Copper, net: &str) -> Vec<Polygon> {
 /// Whether copper of a net comes closer to itself than KiCad can tell.
 fn almost_touching(d: &Design, l: &Layout, net: &str) -> bool {
     let close = |all: &[Polygon]| (1..all.len()).any(|i| (0..i).any(|k| gap(&all[i..=i], &all[k..=k]) < 0.01));
-    Face::ALL.iter().any(|layer| close(&copper_of(d, l, Copper(*layer as u8), net)))
+    Face::ALL.iter().any(|layer| close(&copper_of(d, l, d.board.copper(*layer), net)))
 }
 
 /// By how much a finding of KiCad misses its limit: "min width 0.2200 mm; actual 0.2196 mm)".
@@ -220,14 +220,14 @@ impl Shrunk {
 
 fn narrow(d: &Design, l: &Layout, f: &Diag) -> bool {
     let (at, layer) = spot(f);
-    Shrunk::new(d, l, Copper(layer as u8), &f.subject[0]).narrow_at(at)
+    Shrunk::new(d, l, d.board.copper(layer), &f.subject[0]).narrow_at(at)
 }
 
 /// Whether there is a neck at one of the tracks that a finding of KiCad names. Where it
 /// names none it is believed.
 fn neck_at_tracks(d: &Design, l: &Layout, x: &Value) -> bool {
     let named = |t: &&Track| {
-        t.layer == Copper(side(x) as u8)
+        t.layer == d.board.copper(side(x))
             && x[3].as_array().unwrap().iter().any(|i| {
                 let at = (i[0].as_f64().unwrap(), i[1].as_f64().unwrap());
                 i[2].as_str().unwrap().starts_with(&format!("Track [{}]", d.nets[t.net].name)) && far(at, t.from) < 0.001
@@ -256,7 +256,7 @@ fn solid(d: &Design, l: &Layout, f: &Diag) -> bool {
     let (_, pad) = pads.min_by(|a, b| far(a.0, at).total_cmp(&far(b.0, at))).unwrap();
     let r = &d.board.rules;
     let ring = subtract(&[pad.grown(r.clearance_mm).polygon(0.001).into()], &[pad.polygon(0.001).into()]);
-    let own = l.pours.iter().filter(|a| a.layer == Copper(layer as u8) && d.nets[a.net].name == f.subject[1]);
+    let own = l.pours.iter().filter(|a| a.layer == d.board.copper(layer) && d.nets[a.net].name == f.subject[1]);
     let poured: Vec<Polygon> = own.flat_map(|a| a.polygons.clone()).collect();
     area(&intersect(&ring, &union(&poured, &[]))) > 5.0 * r.power_track_mm * r.clearance_mm
 }

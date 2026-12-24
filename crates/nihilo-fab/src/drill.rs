@@ -36,7 +36,8 @@ pub fn drill_file(d: &Design, l: &Layout, plated: bool) -> String {
     }
 
     let mut out = String::from("M48\n");
-    let kind = if plated { "Plated,1,2,PTH" } else { "NonPlated,1,2,NPTH" };
+    let kind = if plated { ("Plated", "PTH") } else { ("NonPlated", "NPTH") };
+    let kind = format!("{},1,{},{}", kind.0, d.board.layers, kind.1);
     let _ = writeln!(out, "; {} {}", text(&d.name), text(&d.version));
     let _ = writeln!(out, "; #@! TF.GenerationSoftware,Nihilo,nihilo-fab,{}", env!("CARGO_PKG_VERSION"));
     let _ = writeln!(out, "; #@! TF.SameCoordinates\n; #@! TF.FileFunction,{kind}\nMETRIC");

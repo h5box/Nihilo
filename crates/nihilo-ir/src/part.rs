@@ -483,6 +483,10 @@ pub struct Ratings {
     pub peak_amps: Option<f64>,
     /// Junction-to-ambient thermal resistance on a typical board, °C/W.
     pub theta_ja: Option<f64>,
+    /// Junction to the copper below the pads, °C/W: theta-JB of a datasheet, or theta-JC of the side
+    /// with a die pad that is soldered down.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theta_jb: Option<f64>,
     pub junction_c: Option<Range>,
     pub ambient_c: Option<Range>,
     /// Human-body-model ESD rating, volts.
@@ -637,6 +641,14 @@ pub struct Keepout {
     pub tracks: bool,
     pub vias: bool,
     pub pour: bool,
+}
+
+impl Keepout {
+    /// Whether it means the layers inside of the board, too: no copper at all may be there,
+    /// so what the part minds is copper, and not what touches its underside.
+    pub fn goes_inside(&self) -> bool {
+        self.tracks && self.vias && self.pour
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]

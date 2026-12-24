@@ -1,7 +1,9 @@
 //! The elaborated device: a flat list of parts and nets plus every constraint
 //! the source put on it. This is what all back ends compile from.
 
-use crate::{Body, Diag, Interface, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, Scenario, Side, Sourcing, Span};
+use crate::{
+    Body, Diag, Face, Interface, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, RectMm, Scenario, Side, Sourcing, Span,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -667,7 +669,11 @@ pub struct BoardSpec {
     pub corner_mm: f64,
     pub thickness_mm: f64,
     pub layers: u8,
-    /// Copper thickness per layer, micrometres (35 = 1 oz).
+    /// Name of a [`Stackup`](crate::Stackup). None: the usual one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stackup: Option<String>,
+    /// Copper of the two layers outside, micrometres (35 = 1 oz). Those inside have what the
+    /// build has, see [`BoardSpec::copper_um_of`].
     pub copper_um: f64,
     pub holes: Vec<BoardHole>,
     pub texts: Vec<BoardText>,
@@ -675,6 +681,8 @@ pub struct BoardSpec {
     pub color: String,
     pub finish: Finish,
     pub rules: DesignRules,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub heatsinks: Vec<HeatSink>,
 }
 
 /// A finger reaches a button that lies no deeper than this in its hole; for others the
@@ -710,12 +718,14 @@ impl Default for BoardSpec {
             corner_mm: 2.0,
             thickness_mm: 1.6,
             layers: 2,
+            stackup: None,
             copper_um: 35.0,
             holes: Vec::new(),
             texts: Vec::new(),
             color: "green".into(),
             finish: Finish::default(),
             rules: DesignRules::default(),
+            heatsinks: Vec::new(),
         }
     }
 }
@@ -768,6 +778,32 @@ pub enum TextPlace {
     At { x_mm: f64, y_mm: f64, rot_deg: f64 },
     /// As close to the part, or to a pad of it, as the silkscreen leaves room.
     Near { part: PartId, pin: Option<usize> },
+}
+
+/// What takes heat out of one side of the board through a pad: fins, a housing, the structure
+/// of a machine. It has one temperature.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct HeatSink {
+    pub side: Face,
+    /// Middle and size of the area that touches the board.
+    pub x_mm: f64,
+    pub y_mm: f64,
+    pub width_mm: f64,
+    pub height_mm: f64,
+    /// From it to the air around the device, °C/W.
+    pub to_air: f64,
+    /// Of the pad between it and the board, all of its area taken together, °C/W.
+    pub through: f64,
+    /// Heat that others give it, a motor in the same housing for example.
+    pub watts: f64,
+}
+
+impl HeatSink {
+    /// The area that it touches.
+    pub fn area(&self) -> RectMm {
+        let (w, h) = (self.width_mm / 2.0, self.height_mm / 2.0);
+        RectMm { x0: self.x_mm - w, y0: self.y_mm - h, x1: self.x_mm + w, y1: self.y_mm + h }
+    }
 }
 
 /// Unplated mounting hole.
@@ -841,6 +877,9 @@ impl DesignRules {
         silk_width_mm: 0.15,
         silk_text_mm: 1.0,
     };
+    /// Copper inside of a board to the plated hole of a pad: nobody sees how far the drill
+    /// went astray there. For the hole of a via it is as outside.
+    pub const INNER_TO_PAD_HOLE_MM: f64 = 0.3;
     /// Between surface pads the factory wants more than between tracks.
     pub const PAD_TO_PAD_MM: f64 = 0.15;
     /// All rules with their words in the source.
