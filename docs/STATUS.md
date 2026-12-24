@@ -28,6 +28,9 @@ way there:
 - `deploy` prepares an order and checks that it is what was verified. No factory is told.
 - Nothing comes back from devices in the field. What happened there has to be written down as
   a scenario by whoever looks at the measurements.
+- Nihilo has run on Linux with an x86-64 processor only. It does not compile on Windows, and
+  nobody has tried macOS or ARM. `test.py`, which tests finished boards, should run wherever
+  Python does, but has not been tried elsewhere either.
 
 ## A project is a program
 
@@ -116,7 +119,9 @@ No jig has held a board yet. The limits of the test come from simulated boards w
 differ by assumed shares and from the errors of a cheap meter; expect to move some after the
 first hundred. The coverage counts single faults: a part missing or turned, an open joint, a
 bridge between neighbours. It does not count parts of a wrong value, damaged ones, or a poor
-joint that still conducts.
+joint that still conducts. About a third of the faults it counts are not found within the time
+that a board gets, and the report names them: of the `sentinel` even one without its button passes.
+Press every button of a finished device once.
 
 What a sensor says is held against what somebody measures beside the jig. How far the two may
 be apart, 2 C and 8 % of humidity for the SHT40, is an assumption about cheap instruments and the
