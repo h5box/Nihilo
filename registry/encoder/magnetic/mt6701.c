@@ -61,7 +61,7 @@ static uint16_t angle(nh_part *p, mt6701 *m) {
 static unsigned status(nh_part *p, const mt6701 *m) {
     double field = nh_stimulus(p, STIM_FIELD);
     unsigned magnet = field > STRONGEST ? 1 : field < WEAKEST ? 2 : 0;
-    return (unsigned)(fabs(m->magnet.hertz) > FASTEST) << 3 | magnet;
+    return (unsigned)(fabs(magnet_speed(p, &m->magnet)) > FASTEST) << 3 | magnet;
 }
 
 /* x^6 + x + 1 over the 18 bits before it, the first bit first: 7.8.2. */
@@ -82,7 +82,7 @@ static void show_pulses(nh_part *p, mt6701 *m) {
     int per_turn = 4 * ((m->own[PULSES] & 3) << 8 | m->own[PULSES + 1]) + 4;
     int width = WIDTH[m->own[ZERO] >> 4 & 7];
     double slack = SLACK[(m->own[ZERO] >> 7) << 2 | m->own[HYSTERESIS] >> 6];
-    double turns = seen(p, m), hertz = m->own[TURNING] & 2 ? -m->magnet.hertz : m->magnet.hertz;
+    double turns = seen(p, m), hertz = (m->own[TURNING] & 2 ? -1 : 1) * magnet_speed(p, &m->magnet);
     if (!m->pulses)
         m->abz.at = (long long)floor(turns * per_turn);
 #ifdef PIN_U
@@ -105,7 +105,7 @@ static void show_output(nh_part *p, mt6701 *m) {
     unsigned code = magnet_code(seen(p, m), 12), output = m->own[OUTPUT];
     if (!(output & AS_PWM)) {
         nh_tune(p, ELEM_LEVEL_VOLTS, supply * code / 4095);
-        m->output_at = m->magnet.hertz != 0 ? nh_now(p) + ANALOG_LOOK : NH_NEVER;
+        m->output_at = nh_now(p) + ANALOG_LOOK;
         return;
     }
     m->pwm.clock = output & PWM_SLOW ? 2 * PWM_CLOCK : PWM_CLOCK;
@@ -125,7 +125,7 @@ static void go_on(nh_part *p, mt6701 *m) {
     if (!nh_level(p, PIN_MODE)) {
         if (now >= m->pulses_at) {
             show_pulses(p, m);
-            next = earlier(next, m->abz.next);
+            next = earlier(next, earlier(m->abz.next, now + MAGNET_LOOK));
 #ifdef PIN_U
             next = earlier(next, m->uvw.next);
 #endif

@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "Aluminium capacitors with polymer and electrolyte, for the ripple of bridges and converters"
+
+// Rubycon, engineering bulletin P101, series PFV.
+part Hybrid100u50 {
+    class capacitor
+    brief "50PFV100M10X10.5, 100 uF, 50 V, 28 mohm, 1.6 A of ripple at 125 C, 10 x 10.5 mm"
+    // Written from the supply to ground: `VBUS -- bulk: Hybrid100u50 -- GND`.
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    through PLUS MINUS
+    // The most at 20 C and 100 kHz. The ripple is 1.6 A at 100 kHz, 0.7 of it at 10 kHz.
+    model { capacitor c PLUS MINUS farads 100uF esr 28mohm }
+    rating { volts 50V; ambient -55C..125C }
+    source {
+        maker "Rubycon"; mpn "50PFV100M10X10.5"; lcsc "C2162061"
+        cpl 0deg; look-for "the dark part of the top, which is minus, away from the end with the dot"
+        price 0.9871USD; price 0.8085USD from 10; price 0.7192USD from 30
+        price 0.6316USD from 100; price 0.5787USD from 500; price 0.5506USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/58fd7ab221a7b466705abfb490b7eb5c.pdf"
+    }
+    // The bulletin has no land pattern. The terminals are 1.1 mm wide and reach from 2.25 mm to 5.45 mm: 0.25 mm
+    // more inside, 0.55 mm outside, 0.7 mm on each side.
+    footprint "CAP-10x10.5" {
+        pad 1 rect 4mm x 2.5mm at -4mm 0mm
+        pad 2 rect 4mm x 2.5mm at 4mm 0mm
+        pin1 -6.6mm 0mm
+    }
+    body 10.3mm x 10.3mm x 10.5mm color "#c8ccd0"
+}

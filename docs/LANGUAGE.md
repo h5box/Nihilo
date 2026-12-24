@@ -874,7 +874,8 @@ Several parts share one `spi` or `half` as they share an `i2c`: `mcu.spi(bus) --
 chip is not selected is `bidir`: two of kind `output` on one wire are an error. For I2C a port also states the
 `address`, the highest clock `max` and any `pull-up` the part brings along. A port of one role is wired like a
 pin: `port data PWM { out DIN }` takes `mcu.pwm(strip) -- lamp.data`, also through a resistor.
-Wiring another function straight to it is an error.
+Wiring another function straight to it is an error. The pin of a `shaft` port on a part that is soldered, an encoder
+below a magnet, has a number of its own and no pad.
 
 **`off-board`** makes a part that is delivered with the device and wired to its board, but not
 soldered to it: a motor, a servo, a battery, a cable, a bearing. It stands in the device, not in
@@ -1049,6 +1050,9 @@ and `nh_core_data_cache()` in `nh_cpu.h`). `rewritable 8KiB`
 is how much of the flash behind the program the program itself may change, in pages of 1 KiB that
 differ from what the chip was flashed with. Every simulated device has room for so many, so name what the
 drivers of the package need for settings, not the whole flash.
+
+A package without parts, a library for firmware, says `driver "foc.h" "foc.c"` beside `package` and `brief`. Whoever
+has it behind `use`, directly or through another package, gets these files.
 
 **`function`** lists what a microcontroller can do on which pins:
 

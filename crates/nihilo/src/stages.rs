@@ -188,6 +188,7 @@ pub fn laid_out(p: &Project, design: &Design, o: &LayoutOptions, w: &mut Watch) 
         notes: Vec::new(),
         search: SearchSpace::default(),
         firmware: Vec::new(),
+        libraries: Vec::new(),
         limits: Limits::default(),
         ..design.clone()
     };

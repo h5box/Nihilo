@@ -1,0 +1,4 @@
+# Read a second time in the maker's drawing (page 1): the band is the cathode.
+pad,name,kind
+1,K,passive
+2,A,passive

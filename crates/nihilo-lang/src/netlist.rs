@@ -410,6 +410,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         limits: Limits::default(),
         // Comes last, see `firmware`.
         firmware: Vec::new(),
+        libraries: e.libraries.iter().map(|(package, drivers)| Library { package: package.clone(), drivers: drivers.clone() }).collect(),
         scenarios: Vec::new(),
         search: SearchSpace::default(),
         notes: Vec::new(),

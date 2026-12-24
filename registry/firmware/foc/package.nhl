@@ -1,2 +1,3 @@
 package "1.0.0"
 brief "Field-oriented control of a brushless motor, and the joint around it: limits, faults, calibration"
+driver "foc.h" "foc.c" "joint.h" "joint.c"

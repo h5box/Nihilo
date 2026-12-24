@@ -9,10 +9,12 @@ on the computer that tests it.
 | `firmware/joint-can` | `joint_can.h`: the frames, for both ends of the bus. `joint_node.h`: the joint as a node, with its parameters and what it keeps in flash |
 | `firmware/motion` | `motion.h`: ways of joints within limits of speed, acceleration and jerk, several that arrive together |
 | `firmware/joint-group` | `joint_group.h`: the other end of the bus, up to eight joints as one arm |
+| `motor/brushless` | motors for the harness of a device: the mjbots mj5208, with friction, cogging, saturation, heat and the thermistor beside it |
+| `gear/reducer` | gears between two shafts: a printed cycloidal gear 15:1 with the efficiency, stiffness and backlash that were measured on one |
 
 The firmware of a board calls it in two places. The interrupt that comes when the three currents
-have been converted fills a `joint_sense`, calls `joint_step()` and writes duties and enable of the
-`joint_drive`. The main loop brings temperatures and commands: `joint_temperatures()`,
+have been converted fills a `joint_sense`, calls `joint_step()`, writes duties and enable of the
+`joint_drive` and then calls `joint_rest()`, which does what can wait. The main loop brings temperatures and commands: `joint_temperatures()`,
 `joint_order()`, `joint_reference()`, `joint_calibrate()`, `joint_clear()`.
 
 ## What it expects of a board
@@ -27,6 +29,9 @@ have been converted fills a `joint_sense`, calls `joint_step()` and writes dutie
 - `tripped` from the gate driver, which has to switch off by itself. A phase that touches ground
   carries its current past the shunts below the low sides: only a driver that watches the voltage across
   the high side can see it.
+
+- `asleep` when something other than the firmware has taken the gate driver's enable away, such as the
+  line of an emergency stop: the joint is then `STOPPED`, and does nothing when it wakes up until it is told to.
 
 ## How it behaves
 
@@ -47,13 +52,17 @@ above `volts_soft` the joint gives back less and less and burns what comes in th
 the last volt above `volts_min` it draws less.
 
 **Faults** stay until `joint_clear()`. After `JOINT_SILENCE` the joint does what `silent` says, after the
-others what `failed` says: `COAST`, `DAMP`, `HOLD` or `BRAKE`. Without a valid angle, with a supply out of its
-range or too hot, `DAMP` and `HOLD` become `BRAKE`, the short through the low sides. When the bridge itself is in
-doubt, all transistors stay off.
+others what `failed` says: `COAST`, `DAMP`, `HOLD` or `BRAKE`. Without a valid angle `DAMP` and `HOLD` become
+`BRAKE`, the short through the low sides. The short of a fast motor drives more current than the bridge bears, and
+each time the bridge lets go of it, that current runs into the supply. So after the first time the short waits as long as
+the supply is above `volts_soft`: into a supply that takes nothing back a fast motor then turns freely, held by friction alone.
+When the bridge itself is in doubt, all transistors stay off; that is watched while a joint damps or holds after another
+fault, too.
 
 **Calibration** needs a rotor that can turn freely by a little more than two turns and takes five
 seconds. It finds resistance, inductance, pole pairs, direction and angle of the encoder, and the
-error of a magnet that sits beside the axis.
+error of a magnet that sits beside the axis. It also finds what each leg loses of its pulse: that is the dead
+time and what gate driver and transistors take to switch, which no setting of the timer tells.
 
 ## On the bus
 
@@ -105,7 +114,12 @@ only, 3 out of range or not fitting to the other parameters, 4 not now.
 |---|---|
 | 1 read, 2 write | a parameter by its index; the reply has its value. Written only while the joint is off |
 | 3 describe | reply of 48 bytes: from byte 4 type (0 `f32`, 1 `u32`), writable, two of 0, lowest and highest value (`f32`), unit (8 letters), name (24 letters), filled up with 0. A program that asks for the indices 1 to 99 learns all there is |
-| 4 do | index 1 clear a fault, 2 calibrate, 3 reference: the joint is at about `value`, 4 the joint is at 0 now, 5 save |
+| 4 do | index 1 clear a fault, 2 calibrate, 3 reference: the joint is at about `value`, 4 the joint is at 0 now, 5 save, 6 take the calibration that was written |
+
+A calibration can be read, kept elsewhere and given back, to a new board on the old motor for instance: write the
+parameters 64 to 69, which until then only wait, and take them with action 6. It is refused unless all of them make
+sense together with the configuration, and saves them. Reading tells the calibration in use. What the calibration
+found of a magnet beside the axis is not among them.
 
 Written parameters are lost with the supply unless they are saved. A calibration and a new zero save themselves.
 With `wakes_at_rest` the joint takes the position `rest` as its reference when it gets its supply: only for a
@@ -153,10 +167,56 @@ there against formulas: step of the current within 1 %, at 500 rad/s within 5 %;
 speed within 5 % of kt times current; stiffness and damping within 3 % of the pendulum of second order. And
 against the state of the simulated motor: what every fault and limit above does.
 
+`examples/joint24/fw/main.c` runs there as well, between a played chip and a played hub on the bus
+(`crates/nihilo-native/tests/joint/host`): set-up of a new board, torque, the line of the emergency stop, a broken
+wire of the encoder, faults of the gate driver, a hub that falls silent, thermometers.
+
+`registry/firmware/foc/test` has the bridge itself: a DRV8323H, six BSC014N06NS, shunts of 1 mohm and the
+motor as models that switch, and the same `joint.c` in the place of a chip. There the current is within 5 % after 0.35 ms,
+the held shaft feels kt times current less friction, at 40 turns in a second the current stays on its axis, and a phase that touches
+ground is switched off by the gate driver and becomes a fault. One calibration there, too slow to be repeated in every test,
+found 28.7 uH of 28.6, 7 pairs, 52.7 mohm where winding, transistor and shunt have about 49, and 406 ns lost of each
+pulse with a dead time of 200. `registry/motor/brushless/test` holds the motor
+against its maker's numbers: torque, saturation, voltage without a load, friction, and heat over ten minutes, which are
+calculated in six seconds with a hundredth of the heat capacity.
+
+`examples/joint24` as a whole, with the firmware on the simulated STM32G431, has run in a trial with stand-ins for
+the parts that are missing (docs/STATUS.md). In seven seconds of its time it calibrated itself over the bus: 50.6 mohm and
+28.7 uH, 7 pairs, 0.2 degrees beside the electrical zero, 419 ns lost of each pulse, against 49.4, 28.6, 7, 0 and about
+406. With 4.88 A at stall it pushed with 0.1332 Nm where kt times current is 0.1333. That was with shunts of 1 mohm. As the
+board stands now, with a calibration given over the bus, a brake that feels 0.0129 Nm of friction less than the magnets give:
+
+| | expected | at the brake |
+|---|---|---|
+| 10 A at stall, 4.1 Nm at the joint | 0.260 Nm | 0.259 to 0.260 Nm |
+| 20 A at stall, 8 Nm at the joint | 0.520 Nm | 0.518 to 0.519 Nm |
+| plug pulled at 240 rad/s of the motor, then a stop | supply below 34 V | 30.6 V |
+
+The same control, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred
+thousand periods. A period takes 1440 instructions, 1800 at most. `hal_motor.h` leaves 25 us at 20 kHz from the middle
+of a period until the duties have to be written. On the simulated STM32G431 at 170 MHz the firmware of `examples/joint24` begins
+6.6 us behind the middle, has written them after 22.2 us and reads the encoder afterwards; interrupts keep the core busy for
+30 us of each 50. That holds with the code of the loop in RAM: from the flash of this chip, with its wait states and 1 KiB
+of cache, the interrupt took 48 us, the main loop starved and the joint took its hub for silent. So `foc.c` and `joint.c` ask for
+the section `.ramcode` when clang builds them for an Arm core, some 11 KiB together with the interrupt of the example; for
+another compiler or chip that is up to whoever uses them. Duties that come late count one period later: the current then
+overshoots.
+
+## The board
+
+`examples/joint24` sits behind the motor. What it asks of whoever builds it in:
+
+- a magnet, magnetized across, on the axis of the motor, 0.5 to 2.5 mm above the encoder and within 0.5 mm of its middle;
+- a fuse of 15 A in the cable of the supply: nothing on the board switches off a supply that feeds a broken transistor;
+- pin 4 of the bus is the ground of the board. Supply and bus of a chain must have one ground, joined where the supply
+  comes from, so that no current of a motor finds its way through the thin wire of the bus;
+- the line of the emergency stop is closed, 3.3 V against pin 4, while the machine may move. Open or cut takes the gates away.
+  It is a single line through a single gate: a machine that can hurt somebody needs a switch in its supply as well.
+
 Not shown, not modelled:
 
-- nothing has run on a chip or a real motor yet;
-- the bench averages the bridge: ripple and what switching does to the samples are not there;
+- nothing has run on a real chip or with a real motor yet;
+- the bench that calibrates averages the bridge; with one that switches only the scenarios above are shown;
 - a motor with different inductance along and across the magnets is regulated with the one along
   them; saturation, field weakening and compensation of cogging are left out;
 - an encoder that keeps saying the same valid angle looks like a blocked rotor: the torque stays

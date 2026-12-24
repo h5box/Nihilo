@@ -96,12 +96,13 @@ static void go_on(nh_part *p, kth7812 *m) {
         m->written_at = NH_NEVER;
         m->pulses = false;
     }
-    double turns = seen(p, m), hertz = clockwise(m) ? -m->magnet.hertz : m->magnet.hertz;
+    double turns = seen(p, m), hertz = (clockwise(m) ? -1 : 1) * magnet_speed(p, &m->magnet);
     show_field(p, m);
     show_abz(p, m, turns, hertz);
     show_uvw(p, m, turns, hertz);
     m->pulses = true;
-    nh_wake_at(p, earlier(m->written_at, earlier(m->abz.next, m->uvw.next)));
+    nh_time next = earlier(nh_now(p) + MAGNET_LOOK, m->written_at);
+    nh_wake_at(p, earlier(next, earlier(m->abz.next, m->uvw.next)));
 }
 
 /* ------------------------------------------------------------------------ SPI */
