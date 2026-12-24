@@ -124,6 +124,10 @@ static inline uint32_t cycles_of_ns(uint32_t ns) {
     return (uint32_t)(((uint64_t)ns * PER_US + 999) / 1000);
 }
 
+/* For what runs in every period of a motor: from the flash, each line of 32 bytes that the cache lacks costs
+ * some 20 cycles, and a large main() leaves nothing in there. */
+#define IN_RAM __attribute__((section(".ramcode"), noinline))
+
 /* Cycles since the start; goes on while the core sleeps, wraps around. */
 uint32_t ticks(void);
 /* Calls a function during which the core stands still, for up to 20 s, and interrupts with it. The time

@@ -82,8 +82,8 @@ enum { IRQS = 102 };
     B(COMP, 0x40010200, 0x100, APB2, 0, comp_kind, 0)                                                                  \
     B(OPAMP, 0x40010300, 0x100, APB2, 0, absent, 0)                                                                    \
     B(CORDIC, 0x40020c00, 0x400, AHB1, 3, cordic_kind, 0)                                                              \
-    B(FMAC, 0x40021400, 0x400, AHB1, 4, absent, 0)                                                                     \
-    B(CRC, 0x40023000, 0x400, AHB1, 12, absent, 0)                                                                     \
+    B(FMAC, 0x40021400, 0x400, AHB1, 4, fmac_kind, 0)                                                                  \
+    B(CRC, 0x40023000, 0x400, AHB1, 12, crc_kind, 0)                                                                   \
     B(RNG, 0x50060800, 0x400, AHB2, 26, absent, 0)                                                                     \
     B(LPTIM1, 0x40007c00, 0x400, APB1, 31, absent, 0)                                                                  \
     B(SAI1, 0x40015400, 0x400, APB2, 21, absent, 0)                                                                    \

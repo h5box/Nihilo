@@ -119,7 +119,7 @@ enum {
  * the second at a moment. */
 #define MOTOR_CLOCKED(W)                                                                                               \
     W(SWITCH, switch_due, 0)                                                                                           \
-    CHIP_TIMERS(W) CHIP_ADCS(W) W(DMA1, dma_due, 0) W(DMA2, dma_due, 1) W(CORDIC, cordic_due, 0)
+    CHIP_TIMERS(W) CHIP_ADCS(W) W(DMA1, dma_due, 0) W(DMA2, dma_due, 1) W(CORDIC, cordic_due, 0) W(FMAC, fmac_due, 0)
 #define MOTOR_TIMED(W)                                                                                                 \
     W(START, start_due, 0)                                                                                             \
     W(RELEASE, release_due, 0)                                                                                         \
@@ -295,6 +295,17 @@ struct chip {
         bool runs, pending;  /* one is calculated; the next waits for it */
         bool given, stale;   /* the second argument was written; and for another function */
     } cordic;
+    struct {
+        uint32_t sum, idr, cr, init, polynomial;
+    } crc;
+    struct {
+        int16_t memory[256];
+        uint32_t x1, x2, y, param, cr, errors; /* registers; OVFL, UNFL and SAT */
+        uint32_t first, held;                  /* the oldest sample in use, counted in X1, and how many there are */
+        uint32_t next, unread;                 /* where the next result goes, counted in Y; results nobody has read */
+        uint32_t loaded;                       /* words of a buffer that is filled */
+        bool runs;
+    } fmac;
 
     comms comms;
 };

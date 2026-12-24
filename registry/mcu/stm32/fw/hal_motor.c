@@ -12,7 +12,10 @@ static struct {
     uint32_t steps;       /* of the timer in half a period */
     uint32_t last;        /* waits for its end: the converter that is ready later */
     uint32_t served;      /* ticks() at which the last sample that counted could be taken */
-    uint32_t trips;       /* flags of the break input in use */
+    uint32_t since;       /* cycles from that moment to `begun`, when the callback was called */
+    uint32_t begun;
+    bool called, late; /* it is under way; and has said its duties too late */
+    uint32_t trips;    /* flags of the break input in use */
     hal_pin trip;
     bool trip_high;
     uint8_t count, currents;
@@ -131,6 +134,7 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     feasible(plan, pins, count, setup->currents, &best); /* says once more who is last */
     m.step = step;
     m.context = context;
+    m.called = m.late = false;
     m.tim = tim;
     m.steps = steps;
     m.period = 2 * steps;
@@ -175,12 +179,12 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
 }
 
 /* Left justified numbers would lose the lowest bits of full scale: 4095 has to become 65535. */
-static uint16_t scaled(uint32_t value) {
+static inline uint16_t scaled(uint32_t value) {
     return (uint16_t)(value << 4 | value >> 8);
 }
 
 void ADC1_2_IRQHandler(void);
-void ADC1_2_IRQHandler(void) {
+IN_RAM void ADC1_2_IRQHandler(void) {
     hal_motor_sample now = {0};
     uint16_t value[INPUTS];
     do { /* again if the next ones arrived meanwhile */
@@ -191,14 +195,20 @@ void ADC1_2_IRQHandler(void) {
     } while (io_get(ADC_ISR(m.last)) & JEOS);
     for (uint32_t i = 0; i < m.count; i++)
         *(i < m.currents ? &now.current[i] : &now.input[i - m.currents]) = value[i];
-    uint32_t periods = (ticks() - m.served) / m.period;
+    uint32_t since = ticks() - m.served, periods = since / m.period;
+    m.begun = cycles();
+    m.since = since - periods * m.period;
     m.served += periods * m.period;
     now.missed = (uint16_t)(periods - 1);
+    now.late = m.late;
+    m.late = false;
+    m.called = true;
     m.step(m.context, &now);
+    m.called = false;
     io_barrier();
 }
 
-void hal_motor_duty(hal_motor motor, uint16_t u, uint16_t v, uint16_t w) {
+IN_RAM void hal_motor_duty(hal_motor motor, uint16_t u, uint16_t v, uint16_t w) {
     (void)motor;
     const uint16_t duty[3] = {u, v, w};
     uint32_t steps[3];
@@ -211,22 +221,30 @@ void hal_motor_duty(hal_motor motor, uint16_t u, uint16_t v, uint16_t w) {
     }
     for (uint32_t i = 0; i < 3; i++)
         io_put(TIM_CCR(m.tim, i + 1), steps[i]);
+    /* The update is half a period behind the samples. */
+    if (m.called && m.since + (cycles() - m.begun) >= m.steps)
+        m.late = true;
     io_irq_restore(old);
 }
 
-bool hal_motor_tripped(hal_motor motor) {
-    (void)motor;
+static inline bool tripped(void) {
     return io_get(TIM_SR(m.tim)) & m.trips;
 }
 
-void hal_motor_on(hal_motor motor, bool on) {
+IN_RAM bool hal_motor_tripped(hal_motor motor) {
+    (void)motor;
+    return tripped();
+}
+
+IN_RAM void hal_motor_on(hal_motor motor, bool on) {
+    (void)motor;
     uint32_t old = io_irq_off(); /* the callback may call this, too */
     if (!on)
         io_clear(TIM_BDTR(m.tim), TIM_MOE);
-    else if (!hal_motor_tripped(motor))
+    else if (!tripped())
         io_set(TIM_BDTR(m.tim), TIM_MOE);
     /* It may have tripped in between, and be over. */
-    if (hal_motor_tripped(motor))
+    if (tripped())
         io_clear(TIM_BDTR(m.tim), TIM_MOE);
     io_irq_restore(old);
 }

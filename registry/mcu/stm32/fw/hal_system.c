@@ -14,7 +14,7 @@
 static uint32_t milliseconds;
 
 /* Cycles since the counter was at 0 last */
-static uint32_t since_zero(void) {
+static inline uint32_t since_zero(void) {
     uint32_t left = io_get(SYST_CVR);
     return left ? PER_MS - left : 0;
 }
@@ -22,7 +22,7 @@ static uint32_t since_zero(void) {
 /* Milliseconds, and the cycles of the one that runs. COUNTFLAG says that the counter has got to 0 since
  * somebody asked last, and forgets it (Armv7-M, B3.3.3): so it does not matter who looks first,
  * SysTick_Handler() or somebody who interrupts it. Somebody has to look in every millisecond. */
-static uint32_t now(uint32_t *cycles) {
+static inline uint32_t now(uint32_t *cycles) {
     uint32_t old = io_irq_off();
     *cycles = since_zero();
     if (io_get(SYST_CSR) & COUNTFLAG) {
@@ -59,7 +59,7 @@ uint32_t hal_micros(void) {
     return ms * 1000 + cycles / PER_US;
 }
 
-uint32_t ticks(void) {
+IN_RAM uint32_t ticks(void) {
     uint32_t cycles, ms = now(&cycles);
     return ms * PER_MS + cycles;
 }
