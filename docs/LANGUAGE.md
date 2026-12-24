@@ -736,7 +736,7 @@ model {
 | `load` | plus minus | `amps`, `volts_min` (1) |
 | `bridge` | high mid low | `duty` (0), `hertz`, `ron_high`, `ron_low`, `vf` (0.8) of the body diodes at 1 A, `dead` (0) in seconds, `on` (1): with 0 both switches are open |
 | `pmsm` | u v w | `ohms`, `henries` from terminal to star point, `kt` in N m for each ampere of amplitude in the phases, `poles`: north and south, so twice the pairs |
-| `dcmotor` | a b | `ohms`, `henries`, `kt` in N m/A, which is also V s/rad |
+| `dcmotor` | a b | `ohms`, `henries`, `kt` in N m/A, which is also V s/rad. A motor turns the one pin of its part that has `port NAME shaft { shaft PIN }`; its model says with `nh_inertia` what that weighs |
 | `npn`, `pnp` | collector base emitter | `is`, `bf`, `br` (1), `vaf` (0 = none), `rb` (0), `cbe` (0), `cbc` (0) |
 | `opamp` | plus minus out vcc vee | `gain` (1e5), `gbw`, `slew` (0 = no limit) in V/s, `vos` (0), `ib` (0), `ohms` (10) of the output, `low` and `high` (0): how far it stays from vee and vcc, `amps` (0 = what `ohms` allows), `iq` (0) |
 | `sense` | plus minus out ref vcc vee | the same with a `gain` that has to be given; `gbw` is its bandwidth times `gain`; `out` is measured from `ref` |

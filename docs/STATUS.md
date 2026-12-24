@@ -99,7 +99,9 @@ base that moves cannot be said.
   drive agree with switches in ngspice within 2 % in current and 5 % in heat; without a load the
   heat of the converter, 36 mW, comes out a tenth too high.
 - A `pmsm` induces sines, has the same inductance in every direction and does not saturate; no
-  motor has cogging, friction or losses in its iron. Nothing turns its shaft yet: it stands still.
+  motor has cogging or losses in its iron; friction and inertia are what the model of the part says of its
+  shaft. Motor and shaft hear of each other every 50 us, 20 us in `exact`: what happens faster in a motor whose
+  L / R is shorter than that is not right.
 - Tracks are ideal while the device runs: no resistance, no inductance, no reflections, no
   coupling from one to the next. Each pin adds 2 pF for its share of the trace.
 - A cable has resistance but no inductance. The moment of plugging in shows as several

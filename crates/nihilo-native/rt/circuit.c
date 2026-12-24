@@ -33,6 +33,8 @@
 #define LEAST_VF 0.1
 #define TURN 6.283185307179586
 #define ROOT3_HALF 0.8660254037844386
+/* V: by so much another speed than the one foretold may change what a motor induces. */
+#define SLIGHT_JUMP 0.01
 #define GUARD_VOLTS 0.65
 #define GUARD_SIEMENS 0.5
 #define LOAD_VOLTS 1.0
@@ -225,6 +227,7 @@ typedef struct cluster_state {
     bool jumped;   /* something in it was changed at once */
     bool moving;   /* parameters are ramping */
     bool busy;     /* it changes without being told: it moves, switches or turns */
+    bool turning;  /* what its motors induce changes by itself */
     double hertz;  /* of the fastest motor in it, electrically */
     bool driven;   /* a sine or a discharge acts on it */
     bool fed;      /* something is injected into it, or its meters still feel that */
@@ -488,7 +491,9 @@ enum { NEITHER, LOW_SIDE, HIGH_SIDE };
 
 typedef struct motor_state {
     nh_time since;
-    double angle, speed; /* then: rad and rad/s of the shaft, which goes on in that way */
+    double angle, speed; /* then: rad and rad/s of the shaft */
+    double acceleration; /* rad/s2, from then on */
+    double impulse;      /* N m s since somebody asked */
 } motor_state;
 
 typedef struct injection_state {
@@ -976,11 +981,19 @@ static double pairs_of(const nh_circuit *c, const nh_element_def *e, nh_time t) 
     return e->kind == NH_PMSM ? param_at(c, e->param + 3, t) / 2 : 0;
 }
 
+static double speed_of(const motor_state *q, nh_time t) {
+    return q->speed + q->acceleration * seconds(q->since, t);
+}
+static double angle_of(const motor_state *q, nh_time t) {
+    double past = seconds(q->since, t);
+    return q->angle + past * (q->speed + q->acceleration * past / 2);
+}
+
 /* -sin(x - 2 pi n / 3) for n of 0 to 2, where x is the electrical angle of a motor at t: what a
  * volt of amplitude induces in the phases, and the share of `kt` with which their amperes turn it. */
 static void phases_of(const nh_circuit *c, const nh_element_def *e, nh_time t, double out[3]) {
     const motor_state *q = &motor_of(c)[e->slot];
-    double turns = (q->angle + q->speed * seconds(q->since, t)) * pairs_of(c, e, t) / TURN;
+    double turns = angle_of(q, t) * pairs_of(c, e, t) / TURN;
     turns -= floor(turns);
     double sine = nh_sin_turns(turns), cosine = nh_sin_turns(turns + 0.25);
     out[0] = -sine;
@@ -993,15 +1006,15 @@ static void induce(const nh_circuit *c, const nh_element_def *e, nh_time t, doub
     const motor_state *q = &motor_of(c)[e->slot];
     double kt = param_at(c, e->param + 2, t);
     if (e->kind == NH_DCMOTOR) {
-        volts[0] = kt * q->speed;
+        volts[0] = kt * speed_of(q, t);
         return;
     }
     volts[0] = volts[1] = volts[2] = 0;
-    if (q->speed == 0)
+    if (q->speed == 0 && q->acceleration == 0)
         return;
     phases_of(c, e, t, volts);
     for (int i = 0; i < 3; i++)
-        volts[i] *= kt / 1.5 * q->speed;
+        volts[i] *= kt / 1.5 * speed_of(q, t);
 }
 
 /* Has everything in a cluster that turns induce what it does at t. */
@@ -1011,6 +1024,8 @@ static void follow_motors(nh_circuit *c, int k, nh_time t) {
         const nh_element_def *e = &nh_design.element[i];
         if (e->kind == NH_PMSM)
             induce(c, e, t, ((nh_star *)(card_of(c) + e->card))->volts);
+        else if (e->kind == NH_DCMOTOR)
+            induce(c, e, t, &((nh_rotor *)(card_of(c) + e->card))->volts);
     }
 }
 
@@ -1121,6 +1136,23 @@ static nh_time ramp_end(const nh_circuit *c, int element, nh_time t) {
 
 static void drop_forms(nh_circuit *c, int k);
 
+/* Whether something in a cluster changes without being told, and hertz of the field of its fastest motor. */
+static void look_busy(nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    cluster_state *s = &cluster_of(c)[k];
+    s->hertz = 0;
+    s->turning = false;
+    for (int i = d->elements; i < d->elements + d->element_count; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        if (e->kind != NH_PMSM && e->kind != NH_DCMOTOR)
+            continue;
+        const motor_state *q = &motor_of(c)[e->slot];
+        s->hertz = larger(s->hertz, fabs(q->speed) * pairs_of(c, e, s->at) / TURN);
+        s->turning |= s->hertz > 0 || q->acceleration != 0;
+    }
+    s->busy = s->corner != NH_NEVER || s->turning;
+}
+
 /* Looks at a cluster after something in it has changed. */
 static void examine(nh_circuit *c, int k) {
     const nh_cluster_def *d = &nh_design.cluster[k];
@@ -1141,15 +1173,12 @@ static void examine(nh_circuit *c, int k) {
         }
     }
     s->moving = s->corner != NH_NEVER;
-    s->hertz = 0;
     for (int i = d->elements; i < d->elements + d->element_count; i++) {
         const nh_element_def *e = &nh_design.element[i];
         if (is_switching(c, e))
             s->corner = earlier(s->corner, leg_of(c)[e->slot].next);
-        if (e->kind == NH_PMSM)
-            s->hertz = larger(s->hertz, fabs(motor_of(c)[e->slot].speed) * pairs_of(c, e, s->at) / TURN);
     }
-    s->busy = s->corner != NH_NEVER || s->hertz > 0;
+    look_busy(c, k);
     s->driven = false;
     for (int p = d->at; p < d->at + d->nodes; p++) {
         int net = nh_design.net_of[p];
@@ -4696,7 +4725,7 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, rails from, con
         past[i] = s->rate * x[i] + s->back * (x[i] - x1[i]);
     if (s->moving)
         follow_ramps(c, k, end);
-    else if (s->hertz > 0)
+    else if (s->turning)
         follow_motors(c, k, end);
     nh_step step = {.rate = s->rate,
                     .back = s->back,
@@ -4990,7 +5019,7 @@ static double solve_alone(nh_circuit *c, int k, nh_time end) {
     double *y = y_of(c) + at;
     set_formula(s, h, false);
     weigh_points(s, h, w);
-    if (s->hertz > 0)
+    if (s->turning)
         follow_motors(c, k, end);
     for (int i = unknown; i < unknown + d->rails; i++)
         y[i] = supply_ahead(c, nh_design.tap_of[at + i], end);
@@ -5194,6 +5223,30 @@ static void follow_pins(nh_circuit *c, int k, nh_time from, nh_time to, const do
 
 /* Measures a cluster that is solved in steps, or rests, up to a time that is not
  * after the end of its step. */
+/* What a motor applies to its shaft at t. */
+static double torque_at(const nh_circuit *c, const nh_element_def *e, nh_time t) {
+    double kt = param_at(c, e->param + 2, t), of[3], sum = 0;
+    if (e->kind == NH_DCMOTOR)
+        return kt * value_at(c, e->cluster, e->coil, t);
+    phases_of(c, e, t, of);
+    for (int i = 0; i < 3; i++)
+        sum += of[i] * value_at(c, e->cluster, e->coil + i, t);
+    return kt / 1.5 * sum;
+}
+
+/* Within a step currents are parabolas and the shaft goes on evenly: Simpson's rule. */
+static void count_motors(nh_circuit *c, int k, nh_time from, nh_time to) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    for (int i = d->elements; nh_design.motors && i < d->elements + d->element_count; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        if (e->kind != NH_PMSM && e->kind != NH_DCMOTOR)
+            continue;
+        double middle = torque_at(c, e, from + (to - from) / 2);
+        motor_of(c)[e->slot].impulse +=
+            seconds(from, to) / 6 * (torque_at(c, e, from) + 4 * middle + torque_at(c, e, to));
+    }
+}
+
 static void count_steps(nh_circuit *c, int k, nh_time to) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     cluster_state *s = &cluster_of(c)[k];
@@ -5223,6 +5276,7 @@ static void count_steps(nh_circuit *c, int k, nh_time to) {
     follow_pins(c, k, from, to, a, b);
     for (int i = d->watches; i < d->watches + d->watch_count; i++)
         doubt(c, i, b[nh_design.watch[i].at - d->at]);
+    count_motors(c, k, from, to);
     s->counted = to;
     note_draw(c, to);
 }
@@ -7083,11 +7137,11 @@ static const nh_element_def *motor_named(nh_circuit *c, int param) {
     return 0;
 }
 
-void nh_circuit_turn(nh_circuit *c, nh_time t, int param, double angle, double speed) {
+void nh_circuit_turn(nh_circuit *c, nh_time t, int param, double angle, double speed, double acceleration) {
     const nh_element_def *e = motor_named(c, param);
     if (!e || e->cluster < 0)
         return;
-    if (!is_number(angle) || !is_number(speed)) {
+    if (!is_number(angle) || !is_number(speed) || !is_number(acceleration)) {
         fail(c, "a motor cannot turn at %g rad/s", speed);
         return;
     }
@@ -7096,13 +7150,24 @@ void nh_circuit_turn(nh_circuit *c, nh_time t, int param, double angle, double s
         return;
     motor_state *q = &motor_of(c)[e->slot];
     /* Its currents go on without a jump, whatever it induces from now on. */
-    double off = fabs(q->angle + q->speed * seconds(q->since, t) - angle);
-    bool same = q->speed == speed && (speed == 0 || off < 1e-9);
+    double was = speed_of(q, t), off = fabs(angle_of(q, t) - angle);
+    bool still = q->acceleration == 0 && acceleration == 0;
+    bool same = still && was == speed && (speed == 0 || off < 1e-9);
+    if (same && speed != 0)
+        return;
     if (!same)
         interrupt(c, e->cluster, t);
-    *q = (motor_state){.since = t, .angle = angle, .speed = speed};
-    if (!same)
+    /* What a shaft with some inertia induces has no jumps, only corners too slight to see. A cluster that
+     * began anew each time would never get beyond the crude steps with which it begins. */
+    bool slight = !same && fabs(speed - was) * param_at(c, e->param + 2, t) < SLIGHT_JUMP;
+    *q = (motor_state){.since = t, .angle = angle, .speed = speed, .acceleration = acceleration, .impulse = q->impulse};
+    if (slight) {
+        refresh(c, nh_design.param_element[param], t);
+        look_busy(c, e->cluster);
+        cluster_of(c)[e->cluster].still = false;
+    } else if (!same) {
         change_element(c, nh_design.param_element[param], t);
+    }
 }
 
 void nh_circuit_ambient(nh_circuit *c, nh_time t, double celsius, nh_time end) {
@@ -7219,13 +7284,22 @@ double nh_circuit_torque(const nh_circuit *c, nh_time t, int param) {
         free(copy);
         return torque;
     }
-    double kt = param_at(c, e->param + 2, t), of[3], sum = 0;
-    if (e->kind == NH_DCMOTOR)
-        return kt * coil_amps(c, t, e->coil);
-    phases_of(c, e, t, of);
-    for (int i = 0; i < 3; i++)
-        sum += of[i] * coil_amps(c, t, e->coil + i);
-    return kt / 1.5 * sum;
+    return torque_at(c, e, t);
+}
+
+double nh_circuit_impulse(nh_circuit *c, nh_time t, int param) {
+    const nh_element_def *e = motor_named(c, param);
+    if (!e || e->cluster < 0)
+        return 0;
+    catch_up(c, t);
+    if (c->failed)
+        return 0;
+    set_clock(c, t);
+    count_steps(c, e->cluster, earlier(t, cluster_of(c)[e->cluster].end));
+    motor_state *q = &motor_of(c)[e->slot];
+    double impulse = q->impulse;
+    q->impulse = 0;
+    return impulse;
 }
 
 double nh_circuit_ambient_now(const nh_circuit *c, nh_time t) {

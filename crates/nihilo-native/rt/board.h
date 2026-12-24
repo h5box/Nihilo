@@ -37,6 +37,11 @@ typedef struct nh_joint_info {
     int param, params;
 } nh_joint_info;
 
+/* An element that turns the shaft of its part. */
+typedef struct nh_motor_info {
+    int pin, param; /* that of the `shaft` port, and the first of the element */
+} nh_motor_info;
+
 /* A stimulus. */
 typedef struct nh_knob_info {
     int part;
@@ -70,7 +75,7 @@ typedef struct nh_board_info {
     int parts, pins, params, knobs, values, ports;
     int nets; /* those of loose pins included */
     int talkers, joints, nodes;
-    int cores;
+    int cores, motors;
 } nh_board_info;
 
 /* Every table ends with an entry that is not counted: C has no empty arrays. */
@@ -81,6 +86,7 @@ extern const nh_knob_info nh_knobs[];
 extern const nh_port_info nh_ports[];
 extern const nh_talker_info nh_talkers[];
 extern const nh_joint_info nh_joints[];
+extern const nh_motor_info nh_motors[];
 extern const bool nh_fixed[];  /* by net: a supply or ground */
 extern const bool nh_loaded[]; /* by node: something else than joints and pins hangs on it */
 extern const int nh_chips[];   /* by core: the part it is in, in the order of the parts */

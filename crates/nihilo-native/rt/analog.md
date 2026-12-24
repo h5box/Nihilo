@@ -119,8 +119,10 @@ At angle 0 the magnets lie along phase u. Current across them, of amplitude `I`,
 
 **dcmotor** `L di/dt = v - R · i - kt · w`, `torque = kt · i`.
 
-A shaft stands still at 0 until `nh_circuit_turn` says how it goes on. While a motor turns, its
-cluster never rests, and a step is at most 1/16 of an electrical turn.
+A shaft stands still at 0 until `nh_circuit_turn` says how it goes on: angle, speed and acceleration, so that
+what is induced has no steps. While a motor turns, its cluster never rests, and a step is at most 1/16 of an
+electrical turn. `nh_circuit_impulse` is the integral of the torque since the last question, by Simpson's rule over
+every step.
 
 ## Pins
 

@@ -138,7 +138,7 @@ static bool execute(nh_time t, char *text) {
     } else if (!strcmp(verb, "ambient") && sscanf(args, "%lf %llu", &x, &end) == 2) {
         nh_circuit_ambient(circuit, t, x, end);
     } else if (!strcmp(verb, "turn") && sscanf(args, "%d %lf %lf", &index, &x, &y) == 3) {
-        nh_circuit_turn(circuit, t, index, x, y);
+        nh_circuit_turn(circuit, t, index, x, y, 0);
     } else if (!strcmp(verb, "torque") && sscanf(args, "%d", &index) == 1) {
         printf("torque %llu %d %.12g\n", (unsigned long long)t, index, nh_circuit_torque(circuit, t, index));
     } else if (!strcmp(verb, "inject")) {

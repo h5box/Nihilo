@@ -714,6 +714,11 @@ microcontroller of this kind: millions of instructions.
 A package uses an element that has its names and parameters in the language but no equations in
 the solver. docs/STATUS.md lists them. Everything that needs no simulation works with it.
 
+### S015 - A motor without the one shaft that it turns
+
+An element `pmsm` or `dcmotor` turns the shaft of its part, so the part has exactly one pin that turns,
+`port out shaft { shaft PIN }`, and no second motor. Two motors on one shaft are two parts whose pins are joined.
+
 ### S020 - The simulation cannot go on
 
 The equations of the circuit have no solution at this moment, whatever the step. The

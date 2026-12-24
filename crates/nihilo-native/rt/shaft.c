@@ -7,7 +7,12 @@
  *
  * and are worked out when somebody asks, in as many pieces as the shaft comes to a stand or to a
  * stop on the way. Nothing is due because of a shaft, and how often it is asked changes nothing
- * but the last digits. */
+ * but the last digits.
+ *
+ * A motor among the elements of a part feels its shaft and turns it. Circuit and shaft go on side by side
+ * and tell each other every few dozen microseconds how it went. The torque until the next time is the
+ * present one, and what the last guess missed is made good, so no momentum is lost: the speed is that of
+ * the integral of the torque however it jumps in between. */
 #include "core.h"
 
 #include "nh_math.h"
@@ -107,7 +112,8 @@ static nh_shaft shaft_now(const nh_device *d, int net) {
 
 static void add_up(nh_device *d, int net) {
     nh_shaft s = shaft_now(d, net);
-    s.torque = s.inertia = s.dry = s.viscous = 0;
+    s.torque = s.lent ? s.lent_torque : 0;
+    s.inertia = s.dry = s.viscous = 0;
     s.lowest = -INFINITY;
     s.highest = INFINITY;
     for (int pin = 0; pin < nh_board.pins; pin++) {
@@ -115,13 +121,17 @@ static void add_up(nh_device *d, int net) {
         if (nh_pins[pin].net != net) {
             continue;
         }
-        s.torque += t->torque;
+        s.torque += t->torque + t->drive;
+        if (s.lent) {
+            continue;
+        }
         s.inertia += t->inertia;
         s.dry += t->dry;
         s.viscous += t->viscous;
         s.lowest = t->stops && t->lowest > s.lowest ? t->lowest : s.lowest;
         s.highest = t->stops && t->highest < s.highest ? t->highest : s.highest;
     }
+    s.inertia = s.lent ? s.lent_inertia : s.inertia;
     /* A stop that is put where the shaft has been turns it back. */
     if (s.angle > s.highest || s.angle < s.lowest) {
         s.angle = s.angle > s.highest ? s.highest : s.lowest;
@@ -130,22 +140,84 @@ static void add_up(nh_device *d, int net) {
     *shaft_at(d, net) = s;
 }
 
+/* How often motors and shafts tell each other. Currents take longer than that to change, L / R of the
+ * smallest motors is 0.1 ms, and speeds take much longer. */
+#define SPIN_FAST (50 * NH_US)
+#define SPIN_EXACT (20 * NH_US)
+
 void nh_shaft_start(nh_device *d) {
     for (int net = 0; net < nh_board.nets; net++) {
         *shaft_at(d, net) = (nh_shaft){.lowest = -INFINITY, .highest = INFINITY};
     }
+    /* Not at 0, when parts have not said yet what they weigh. */
+    d->due[NH_SPIN] = nh_board.motors ? SPIN_EXACT : NH_NEVER;
+    nh_others_next(d);
 }
 
 void nh_shaft_power(nh_device *d, int part) {
     const nh_part_info *info = &nh_parts[part];
-    static const nh_turner nothing;
     for (int pin = info->first_pin; pin < info->first_pin + info->pins; pin++) {
         nh_turner *t = turner_at(d, pin);
-        if (memcmp(t, &nothing, sizeof nothing) != 0) {
-            memset(t, 0, sizeof *t);
+        /* Magnets need no supply. */
+        nh_turner left;
+        memset(&left, 0, sizeof left);
+        left.drive = t->drive;
+        left.seen = t->seen;
+        if (memcmp(t, &left, sizeof left) != 0) {
+            memcpy(t, &left, sizeof left);
             add_up(d, nh_pins[pin].net);
         }
     }
+}
+
+/* ------------------------------------------------------------------- motors */
+
+void nh_shaft_due(nh_device *d) {
+    nh_circuit *c = nh_circuit_at(d);
+    nh_time last = d->now, every = d->exact ? SPIN_EXACT : SPIN_FAST;
+    double seconds = (double)every / NH_S;
+    /* All torques first: motors may share a shaft. */
+    for (int i = 0; i < nh_board.motors; i++) {
+        const nh_motor_info *m = &nh_motors[i];
+        nh_turner *t = turner_at(d, m->pin);
+        double impulse = nh_circuit_impulse(c, last, m->param), torque = nh_circuit_torque(c, last, m->param);
+        t->drive = torque + impulse / seconds - t->seen;
+        t->seen = torque;
+    }
+    for (int i = 0; i < nh_board.motors; i++) {
+        const nh_motor_info *m = &nh_motors[i];
+        int net = nh_pins[m->pin].net;
+        add_up(d, net);
+        const nh_shaft *s = shaft_at(d, net);
+        if (!(s->inertia > 0)) {
+            nh_die("`%s`: its motor is on a shaft on which nothing has a moment of inertia",
+                   nh_parts[nh_pins[m->pin].part].path);
+        }
+        nh_shaft then = *s;
+        double left = seconds;
+        for (int k = 0; k < 6 && left > 0; k++) {
+            left = move(&then, left);
+        }
+        nh_circuit_turn(c, last, m->param, s->angle, s->speed, (then.speed - s->speed) / seconds);
+    }
+    nh_disturbed(d);
+    d->due[NH_SPIN] = last + every;
+    nh_others_next(d);
+}
+
+void nh_shaft_lend(nh_device *d, int net, double angle, double speed, double inertia, double torque) {
+    nh_shaft *s = shaft_at(d, net);
+    *s = (nh_shaft){.at = nh_time_of(d),
+                    .angle = angle,
+                    .speed = speed,
+                    .lent = true,
+                    .lent_torque = torque,
+                    .lent_inertia = inertia};
+    add_up(d, net);
+}
+
+double nh_shaft_speed(const nh_device *d, int net) {
+    return shaft_now(d, net).speed;
 }
 
 /* ------------------------------------------------------------------ services */

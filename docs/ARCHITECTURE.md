@@ -203,6 +203,22 @@ What turns together is a net of `shaft` ports. `rt/shaft.c` adds up torques, mom
 friction and stops, and has the angle and the speed between two changes in closed form, so a shaft
 costs nothing while nobody asks for it.
 
+A `pmsm` or `dcmotor` among the elements of a part turns the `shaft` port of that part. Every 50 us, 20 us in `exact`,
+motor and shaft tell each other how it went (`nh_shaft_due`): the circuit gets angle, speed and acceleration of the shaft,
+the shaft gets the torque. Until the next time it is the present torque, and what that misses is made good then with
+the integral that the circuit has kept, so no momentum is lost, whatever switches do in between. A motor with
+brushes and one with magnets that start, idle and are loaded stay within 0.04 % of the solution of their equations in
+`fast` and 0.02 % in `exact` (`tests/runtime_motors.rs`). In a machine the shaft is lent by the bodies for a step
+(`nh_shaft_lend`): its inertia, friction and stops are theirs then.
+
+A `pmsm` or `dcmotor` among the elements of a part turns the `shaft` port of that part. Every 50 us, 20 us in `exact`,
+motor and shaft tell each other how it went (`nh_shaft_due`): the circuit gets angle, speed and acceleration of the shaft,
+the shaft gets the torque. Until the next time it is the present torque, and what that misses is made good then with
+the integral that the circuit has kept, so no momentum is lost, whatever switches do in between. A motor with
+brushes and one with magnets that start, idle and are loaded stay within 0.04 % of the solution of their equations in
+`fast` and 0.02 % in `exact` (`tests/runtime_motors.rs`). In a machine the shaft is lent by the bodies for a step
+(`nh_shaft_lend`): its inertia, friction and stops are theirs then.
+
 [analog.md](../crates/nihilo-native/rt/analog.md) has the equations, how the
 circuit is cut into clusters, and what is measured. A signal net with linear
 elements only is solved in closed form; everything else gets a nodal solver with
