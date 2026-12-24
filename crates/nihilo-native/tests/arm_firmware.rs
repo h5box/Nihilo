@@ -12,7 +12,7 @@ use std::process::Command;
 
 const THUMB: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/thumb");
 
-fn build(name: &str, part: &str, files: &[(&str, &str)]) -> Firmware {
+fn project(name: &str, part: &str, files: &[(&str, &str)]) -> Project {
     let mut p = Project::detached();
     p.registry = Registry::default();
     for registry in ["tests/cpu/registry", "tests/thumb/registry"] {
@@ -26,11 +26,17 @@ fn build(name: &str, part: &str, files: &[(&str, &str)]) -> Firmware {
     }
     let source = format!("use chip/arm\ndevice Tester {{\nnet V3 3.3V\nnet GND ground\nmcu: {part}\nV3 -- mcu.VDD\nGND -- mcu.VSS\n}}\n");
     p.overlay.insert("hw/main.nhl".into(), source);
-    let c = nihilo_lang::compile(&p);
+    p
+}
+fn built(p: &Project) -> Firmware {
+    let c = nihilo_lang::compile(p);
     let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
-    let f = build_firmware(&p, &d).unwrap_or_else(|e| panic!("{:#?}", e.0)).expect("there is firmware");
+    let f = build_firmware(p, &d).unwrap_or_else(|e| panic!("{:#?}", e.0)).expect("there is firmware");
     assert!(f.warnings.0.is_empty(), "{:#?}", f.warnings.0);
     f
+}
+fn build(name: &str, part: &str, files: &[(&str, &str)]) -> Firmware {
+    built(&project(name, part, files))
 }
 
 /// What the calculations of `numbers.h` give on this computer.
@@ -206,6 +212,56 @@ fn alike(first: &(String, Vec<u8>, String), seen: &(String, Vec<u8>, String), wh
     }
     assert_eq!(seen.0, first.0, "{what}");
     assert!(seen.1 == first.1, "{what}: memory differs");
+}
+
+/// The bytes alone, as somebody else hands them over: nobody says where code begins, which of it
+/// runs in RAM, and what is a table.
+#[test]
+fn a_finished_image() {
+    for (part, _, near, stack) in CHIPS {
+        let dir = format!("arm-finished-{part}");
+        let of_sources = starts(&dir, part);
+        let (mut p, image) = (project(&dir, part, &[]), "firmware.bin");
+        std::fs::write(p.root.join(image), &of_sources.image).unwrap();
+        p.manifest.device.firmware = vec![image.into()];
+        let f = built(&p);
+        assert!(f.image == of_sources.image && f.base == of_sources.base);
+        for define in [None, Some(INTERPRETED)] {
+            let ours = limited(&mut Command::new(simulator(part, &f, define)), 60);
+            same(&ours.stdout, &expected(&dir, near, stack), &dir);
+        }
+    }
+}
+
+/// An image that another compiler made, with a C library that is not ours.
+#[test]
+fn an_image_by_others() {
+    let (Some(gcc), Some(qemu)) = (referee(&["arm-none-eabi-gcc"]), referee(&["qemu-system-arm"])) else { return };
+    let one = &|(part, machine, ..): (&str, &str, u32, u32), optimize: &str| {
+        let cpu: &[&str] =
+            if part == "Large" { &["-mcpu=cortex-m4", "-mfpu=fpv4-sp-d16", "-mfloat-abi=hard"] } else { &["-mcpu=cortex-m0plus"] };
+        let what = format!("arm-others-{part}{optimize}");
+        let mut p = project(&what, part, &[]);
+        let (elf, image) = (p.root.join("others.elf"), p.root.join("others.bin"));
+        let files = [format!("{THUMB}/foreign.c"), format!("-T{THUMB}/foreign.ld"), "-o".into(), elf.to_str().unwrap().into()];
+        let mut flags = [&["-mthumb", optimize, "-nostartfiles", "-ffunction-sections", "--specs=nosys.specs"], cpu].concat();
+        flags.extend(files.iter().map(String::as_str));
+        flags.push("-lm");
+        run(&gcc, &flags);
+        run("arm-none-eabi-objcopy", &["-O", "binary", elf.to_str().unwrap(), image.to_str().unwrap()]);
+        p.manifest.device.firmware = vec!["others.bin".into()];
+        let theirs = String::from_utf8(on_qemu(&qemu, machine, &elf)).unwrap();
+        assert!(theirs.contains("cbf43926 cbf43926\n") && theirs.ends_with("ticks\n"), "{what}: {theirs}");
+        let out = limited(&mut Command::new(simulator(part, &built(&p), None)), 60);
+        same(&out.stdout, &theirs, &what);
+    };
+    std::thread::scope(|scope| {
+        for chip in CHIPS {
+            for optimize in ["-O2", "-Os"] {
+                scope.spawn(move || one(chip, optimize));
+            }
+        }
+    });
 }
 
 /// The same program in the simulator, whichever part of it is translated and however the run is cut.
