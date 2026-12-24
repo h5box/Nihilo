@@ -840,7 +840,9 @@ belongs to a contact: a load on the net of a supply stays with the device when t
 pulled, and `Design::plugs` tells what is plugged into which connector. Two more things are in a
 second design that only the attacks get which need them: the wires that change places, and 1 uH in
 each supply cable for the moment at which it is plugged in under voltage. In a USB socket no
-contact meets more volts than the plug brings. Contacts on ground are not struck and are listed
+contact meets more volts than the plug brings. Where a source of the harness stands on another net
+than ground, as a cell behind its protection, that contact is only touched with ground: any voltage
+there is a short of the source. Contacts on ground are not struck and are listed
 as not tested. What could not be simulated is `Unknown`.
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.
