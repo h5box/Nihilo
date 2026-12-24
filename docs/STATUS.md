@@ -29,6 +29,9 @@ way there:
   have not been played. No FPGA, no logic of one's own, no radio of one's own, only a module that
   brings its firmware along, no mains voltage.
 - A flat board. No tracks within the enclosure.
+- KiCad finds nothing wrong with the areas as they are in the package. Whoever lets it fill them again
+  gets its own filling, and beside the spokes of a pad that can be narrower than its rule allows:
+  0.139 mm for 0.2 mm on one of our boards (`connection_width`).
 - Four and six layers: no buried vias. Nobody has ordered such a board with our files; KiCad and
   gerbonara read them. The factory publishes its builds for 35 um
   outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,

@@ -416,8 +416,16 @@ fn filling_the_areas_again_changes_hardly_anything() {
             assert_eq!(pieces(&a), pieces(&b), "{name} on {:?} falls into other pieces", p.layer);
         }
         let list = scratch.dir.join(format!("{i}.txt"));
-        std::fs::write(&list, format!("{}\n", after.display())).unwrap();
-        assert_eq!(script("check.py", &[&list]), serde_json::json!([[]]));
+        std::fs::write(&list, format!("{}\n{}\n", before.display(), after.display())).unwrap();
+        let found = script("check.py", &[&list]);
+        assert_eq!(found[0], json!([]), "{i}: the areas as we made them");
+        // Beside a spoke KiCad's own filling can be narrower than its own rule: 0.139 mm for 0.2 mm on
+        // the round board, where ours keeps its shape until 0.1 mm are taken from its rim.
+        let own_neck = |x: &&Value| {
+            x[0] == "connection_width" && x[3].as_array().unwrap().iter().all(|at| at[2].as_str().unwrap().starts_with("Zone ["))
+        };
+        let bad: Vec<&Value> = found[1].as_array().unwrap().iter().filter(|x| !own_neck(x)).collect();
+        assert!(bad.is_empty(), "{i}: {bad:?}");
     }
 }
 
