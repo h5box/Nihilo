@@ -195,6 +195,8 @@ def show(name):
 
 
 def board(names):
+    if not os.environ.get("TRAIN_TRAILER"):
+        sys.exit("set TRAIN_TRAILER to the lines that end a commit message")
     if git("status", "--porcelain", "--untracked-files=no"):
         sys.exit("commit what is changed here first")
     git("fetch", "-q", "--prune", "origin")
@@ -211,10 +213,10 @@ def board(names):
         if state in ("WIP", "red", "nothing new"):
             print(f"{name}: {state}, not taken")
             continue
-        subject = f"Merge {name}: {git('log', '-1', '--no-merges', '--format=%s', tip)}"
-        # What the hand that drives the train has to sign with.
-        signed = [x for x in (subject, os.environ.get("TRAIN_TRAILER")) if x]
-        merge = ["git", "merge", "--no-ff", "-m", "\n\n".join(signed), tip]
+        # Its own last commit, not one of the main line, which may say that nothing is to be tested.
+        last = git("log", "-1", "--no-merges", "--format=%s", tip, f"^{MAIN}") or tip[:7]
+        subject = f"Merge {name}: {last}".replace(" [skip ci]", "")
+        merge = ["git", "merge", "--no-ff", "-m", f"{subject}\n\n{os.environ['TRAIN_TRAILER']}", tip]
         if subprocess.run(merge, capture_output=True).returncode == 0:
             print(f"{name}: {tip[:7]} taken")
             continue
