@@ -106,7 +106,7 @@ impl Circuit {
             });
             pins.push((s, choice));
         }
-        let tries = places.iter().map(|n| *n as f64).product::<f64>() * (near.len() as f64 + 1.0).powi(3);
+        let tries = places.iter().map(|n| *n as f64).product::<f64>() * (near.len() as f64 + 1.0).powi_(3);
         if tries > TRIES {
             return None;
         }
