@@ -191,30 +191,6 @@ fn board(d: &Design, r: &Results, s: &mut String) {
     }
 }
 
-/// How hot the hottest part gets.
-pub fn warmest(d: &Design, p: &PhysicsReport) -> String {
-    let Some(t) = &p.thermal else { return String::new() };
-    let Some(h) = t.parts.iter().max_by(|a, b| a.junction_c.total_cmp(&b.junction_c)) else { return String::new() };
-    let path = &d.parts[h.part].path;
-    let mut s = format!("heat      {path} at {:.0} C inside, with {:.0} C around the device\n", h.junction_c, t.ambient_c);
-    if let Some(line) = while_it_lasts(d, p) {
-        let _ = writeln!(s, "          {line}");
-    }
-    s
-}
-
-/// The hottest part when the busiest second goes on, unless that is no warmer than what is usual.
-fn while_it_lasts(d: &Design, p: &PhysicsReport) -> Option<String> {
-    let hottest = |t: &ThermalReport| t.parts.iter().max_by(|a, b| a.junction_c.total_cmp(&b.junction_c)).map(|h| (h.part, h.junction_c));
-    let (soon, good) = (hottest(p.ten_minutes.as_ref()?)?, hottest(p.lasting.as_ref()?)?);
-    let usual = hottest(p.thermal.as_ref()?)?;
-    let name = |part: PartId| &d.parts[part].path;
-    (good.1 >= usual.1 + 1.0).then(|| {
-        let same = if soon.0 == good.0 { String::new() } else { format!("{} at ", name(good.0)) };
-        format!("busiest second lasting: {} at {:.0} C after ten minutes, {same}{:.0} C for good", name(soon.0), soon.1, good.1)
-    })
-}
-
 /// What nets ask of their copper, and why.
 fn classes(d: &Design, s: &mut String) {
     use nihilo_geom::classes::{Between, HIGH_VOLTS, WARMER_K, pair_form, spacing_mm, via_amps, vias_for, width_for_mm};
@@ -253,6 +229,30 @@ fn classes(d: &Design, s: &mut String) {
     if !lines.is_empty() {
         let _ = writeln!(s, "\nWhat nets ask of their copper:\n\n- {}", lines.join("\n- "));
     }
+}
+
+/// How hot the hottest part gets.
+pub fn warmest(d: &Design, p: &PhysicsReport) -> String {
+    let Some(t) = &p.thermal else { return String::new() };
+    let Some(h) = t.parts.iter().max_by(|a, b| a.junction_c.total_cmp(&b.junction_c)) else { return String::new() };
+    let path = &d.parts[h.part].path;
+    let mut s = format!("heat      {path} at {:.0} C inside, with {:.0} C around the device\n", h.junction_c, t.ambient_c);
+    if let Some(line) = while_it_lasts(d, p) {
+        let _ = writeln!(s, "          {line}");
+    }
+    s
+}
+
+/// The hottest part when the busiest second goes on, unless that is no warmer than what is usual.
+fn while_it_lasts(d: &Design, p: &PhysicsReport) -> Option<String> {
+    let hottest = |t: &ThermalReport| t.parts.iter().max_by(|a, b| a.junction_c.total_cmp(&b.junction_c)).map(|h| (h.part, h.junction_c));
+    let (soon, good) = (hottest(p.ten_minutes.as_ref()?)?, hottest(p.lasting.as_ref()?)?);
+    let usual = hottest(p.thermal.as_ref()?)?;
+    let name = |part: PartId| &d.parts[part].path;
+    (good.1 >= usual.1 + 1.0).then(|| {
+        let same = if soon.0 == good.0 { String::new() } else { format!("{} at ", name(good.0)) };
+        format!("busiest second lasting: {} at {:.0} C after ten minutes, {same}{:.0} C for good", name(soon.0), soon.1, good.1)
+    })
 }
 
 fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
