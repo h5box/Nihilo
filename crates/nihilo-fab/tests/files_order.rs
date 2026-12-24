@@ -183,7 +183,7 @@ fn five_of_the_example() {
     assert!(assembly("*Confirm Parts Placement*").starts_with("**Yes**"));
 
     let parts = &tables(s.section("Compare the parts"))[0];
-    assert!(s.flat("Compare the parts").contains("**20 rows, every one ticked**") && parts.len() == 21);
+    assert!(s.flat("Compare the parts").contains("**22 rows, every one ticked**") && parts.len() == 23);
     assert!(parts.contains(&["C14663", "100nF", "4", "C2, C3, C4, C5"].map(String::from).to_vec()));
     assert!(s.flat("Compare the parts").contains("Missing on purpose: U3 (fitted by hand)."));
 
@@ -301,7 +301,7 @@ fn every_field() {
     );
     let in_short = &tables(s.section("How to order sentinel 0.1.0"))[0];
     assert_eq!(in_short[1][1], "5 of 50 x 38 mm, for 2 devices");
-    assert_eq!(in_short[2][1], "29 on each board, of 20 kinds, on the component side");
+    assert_eq!(in_short[2][1], "30 on each board, of 22 kinds, on the component side");
     assert!(s.flat("When the boards arrive").contains("Sometimes fewer than the 2 come with parts on"));
     assert!(s.flat("When the boards arrive").contains("3 bare boards are left over"));
 

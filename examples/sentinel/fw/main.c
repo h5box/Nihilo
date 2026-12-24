@@ -18,8 +18,8 @@
 /* A steady tone would heat the buzzer beyond its limit in a hot room, and the sensor with it. */
 #define CHIRP_MS 200
 #define PAUSE_MS 800
-#define LOUD 500  /* permille of the time that the coil is on */
-#define FAINT 250 /* half the heat, for a steady tone */
+#define LOUD 500      /* permille of the time that the coil is on */
+#define FAINT 250     /* half the heat, for a steady tone */
 #define BEEP_MS 60000 /* at most, if nobody presses the button */
 #define DEBOUNCE_MS 20
 #define SUPPLY_LOW_MV 4400
@@ -31,7 +31,7 @@ static alarm_state alarm;
 static uint32_t beep_end; /* 0: no beep */
 static uint32_t chirp_next;
 static bool chirping;
-static int sensor_error;  /* reported once, not every second */
+static int sensor_error; /* reported once, not every second */
 
 /* Supply of the board in front of the regulator, through the divider. */
 static uint32_t supply_mv(void) {
