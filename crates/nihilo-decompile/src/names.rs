@@ -119,16 +119,18 @@ fn by_words(name: &str) -> Option<Role> {
     if has(&["inner", "innerlayer"]) {
         return Some(Role::Inner);
     }
-    // `L2`, `lyr3`, `Conductive-1`, `In1_Cu`
+    // `L2`, `lyr3`, `Conductive-1`, `In1_Cu`, `group1`
     let number = words.windows(2).find_map(|w| {
         let number = w[1].parse().ok()?;
-        ["l", "lyr", "layer", "conductive", "in", "cu", "copper", "signal", "etch"]
+        ["l", "lyr", "layer", "conductive", "in", "cu", "copper", "signal", "etch", "group"]
             .contains(&w[0].as_str())
             .then_some((w[0].as_str(), number))
     });
     match (number, side) {
         (Some(("in", _)), _) => Some(Role::Inner),
-        (_, Some(side)) if is(&["cu", "copper", "etch", "top", "bottom", "bot", "layer"]) || number.is_some() => Some(Role::Copper(side)),
+        (_, Some(side)) if is(&["cu", "copper", "etch", "top", "bottom", "bot", "front", "back", "layer"]) || number.is_some() => {
+            Some(Role::Copper(side))
+        }
         (Some((_, n)), None) => Some(Role::Numbered(n)),
         _ => None,
     }
@@ -139,9 +141,9 @@ fn side(words: &[String]) -> Option<Layer> {
         "top" | "t" | "f" | "front" | "component" | "comp" | "primary" | "prm" | "prim" | "a" | "spc" | "smc" | "spt" | "smt" | "sst"
         | "tslk" => Some(Top),
         "bottom" | "bot" | "b" | "back" | "secondary" | "sec" | "sps" | "sms" | "spb" | "smb" | "ssb" | "bslk" => Some(Bottom),
-        // `topmask`, `bottomsilk`
-        w if w.starts_with("top") => Some(Top),
-        w if w.starts_with("bot") => Some(Bottom),
+        // `topmask`, `bottomsilk`, `frontmask`
+        w if w.starts_with("top") || w.starts_with("front") => Some(Top),
+        w if w.starts_with("bot") || w.starts_with("back") => Some(Bottom),
         _ => None,
     };
     words.iter().rev().find_map(of)
@@ -201,15 +203,15 @@ mod tests {
         let expected = [
             (
                 Role::Copper(Top),
-                "x-F_Cu.gbr F.Cu.gbr x.GTL copper_top.gbr copper_top_l1.gbr Top.pho TOP.art x.top.gbr l1_primary.art Gerber_TopLayer.GTL EtchLayerTop.gdo x.cmp tl IRNAS1.2.Top mainboard_Top.gbr 80101_0125_F200_L01_Top.gdo",
+                "x-F_Cu.gbr F.Cu.gbr x.GTL copper_top.gbr copper_top_l1.gbr Top.pho TOP.art x.top.gbr l1_primary.art x.front.gbr Gerber_TopLayer.GTL EtchLayerTop.gdo x.cmp tl IRNAS1.2.Top mainboard_Top.gbr 80101_0125_F200_L01_Top.gdo",
             ),
             (
                 Role::Copper(Bottom),
-                "x-B_Cu.gbr B.Cu.gbr x.GBL copper_bottom.gbr Bottom.pho BOTTOM.art x.bottom.gbr l4_secondary.art Gerber_BottomLayer.GBL EtchLayerBottom.gdo x.sol bl x.Bot 80101_0125_F200_L12_Bottom.gdo",
+                "x-B_Cu.gbr B.Cu.gbr x.GBL copper_bottom.gbr Bottom.pho BOTTOM.art x.bottom.gbr l4_secondary.art x.back.gbr Gerber_BottomLayer.GBL EtchLayerBottom.gdo x.sol bl x.Bot 80101_0125_F200_L12_Bottom.gdo",
             ),
             (
                 Role::Mask(Top),
-                "x-F_Mask.gbr F.Mask.gbr x.GTS soldermask_top.gbr SMT.pho Solder_Mask_Top.art x.topmask.gbr mask_prm.art Gerber_TopSolderMaskLayer.GTS SoldermaskTop.gdo x.stc x.StopTop mainboard_TopMask.gbr Resist-A.fph MinnowMax_smc_GAF.art",
+                "x-F_Mask.gbr F.Mask.gbr x.GTS soldermask_top.gbr SMT.pho Solder_Mask_Top.art x.topmask.gbr x.frontmask.gbr mask_prm.art Gerber_TopSolderMaskLayer.GTS SoldermaskTop.gdo x.stc x.StopTop mainboard_TopMask.gbr Resist-A.fph MinnowMax_smc_GAF.art",
             ),
             (
                 Role::Mask(Bottom),
@@ -226,7 +228,7 @@ mod tests {
             ),
             (
                 Role::Silk(Bottom),
-                "x-B_Silkscreen.gbr x-B_SilkS.gbr x.GBO silkscreen_bottom.gbr SSB.pho x.bottomsilk.gbr silk_sec.art x.pls Symbol-B.fph",
+                "x-B_Silkscreen.gbr x-B_SilkS.gbr x.GBO silkscreen_bottom.gbr x.backsilk.gbr SSB.pho x.bottomsilk.gbr silk_sec.art x.pls Symbol-B.fph",
             ),
             (
                 Role::Outline,
@@ -234,7 +236,7 @@ mod tests {
             ),
             (Role::Drill, "x-PTH-drl.gbr Drill.gbr drl.gbr ThruHolePlated-drill.gbr"),
             (Role::Inner, "x-In1_Cu.gbr In2.Cu.gbr x.G1 x.G12 x.GP2 Gerber_InnerLayer1.G1 copper_inner_l2.gbr"),
-            (Role::Numbered(2), "Layer2.pho LAYER_2.art l2_gnd.art MinnowMax_lyr2.art Conductive-2.fph"),
+            (Role::Numbered(2), "Layer2.pho LAYER_2.art l2_gnd.art MinnowMax_lyr2.art Conductive-2.fph x.group2.gbr"),
             (
                 Role::Other,
                 "x-F_Courtyard.gbr x-F_Fab.gbr x-User_Drawings.gbr x-Margin.gbr x.GM13 x.GPT x.GD1 assy1.art fab1.art Assembly.art DrillDrawingThrough.gdo x.fab.gbr x-F_Adhesive.gta x-drl_map.gbr MinnowMax_fab.art",

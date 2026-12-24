@@ -218,7 +218,7 @@ fn a_chip_that_talks() {
     let chip = d.part_by_path("chip").unwrap();
     let mut sc = fake::scenario(&d, "watch").clone();
     (sc.nodes, sc.chain, sc.duration) = (2, Some(chip), 2e-3);
-    let check = Expectation::Received { part: chip, text: "bc".into(), by: 2e-3 };
+    let check = Expectation::Received { part: chip, text: "bc".into(), from: 0.0, by: 2e-3 };
     sc.expects = vec![Expect { node: Some(0), check, text: "bc".into(), origin: None }];
     let spoken = |n: u64| CORE_STARTS + (2 + 1000 * n) * FIRST_CLOCK;
     let run = |stops: &[u64]| {

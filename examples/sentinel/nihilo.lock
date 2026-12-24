@@ -6,7 +6,7 @@ sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
-sha256 = "e3652c3f3c2ca256580386f29d7e50d6978504e67c8d49341c8b5cf559b28abe"
+sha256 = "76bc5667464993822802685fec9996132b3afbc15a1a658f84489b17428a77c3"
 
 [packages."diode/1n4148w"]
 version = "1.0.0"
@@ -22,23 +22,23 @@ sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
 
 [packages."display/oled-096"]
 version = "1.0.0"
-sha256 = "338de84f93c7d5a16b6f04f54aec0375cf6b414260db329eb6b7bf0f30197bef"
+sha256 = "984dc23f2d51f5ad9884f83c9dda8ef14e23bece56434fd4edf4dd52590bb86d"
 
 [packages."led/indicator"]
 version = "1.0.0"
-sha256 = "9f9f25bf24d31e51a1621fb8e57f4dc69a8260d62bc07a90f734f7fa2ae1f73c"
+sha256 = "4f077223952c0b8e149126aa7cdd2e49492f607427277703699fe7034759b552"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "9cbbcfcc122a9a62a89f7715a0ff4f7e5ba28cf9d806372195827dd68e0cdb34"
+sha256 = "3c1c699a81c418b3b143effa03a6719e8a46e76aa4c421236d9c54f6763e2278"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "e8ff540bec22d115e1274bb3ca1af430ecfb4a0168b74eebaf07bd1ec1a9e237"
+sha256 = "804c61f8b32329c0b6c61b7048ddc546da2c5f576743aae77dcf52de400b40c5"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
-sha256 = "f78e8a822896cee41381372a51e33ac1afdcfda7463a0893ba41d282baabb089"
+sha256 = "9eb85c169ca38ff1128770a0b754ad2c1acc2c0a4781f7d6ec22c36c6db602ff"
 
 [packages."power/usb-c-3v3"]
 version = "1.0.0"
@@ -46,19 +46,19 @@ sha256 = "9b158336a67d9203e22d72f073a6e03071c0e5bd410dfdf9ae8f10a38b8320b3"
 
 [packages."sensor/sht40"]
 version = "1.0.0"
-sha256 = "063f72053eb390dc29be2a7773209bf24c5d65d915e7deea0f60e7b4444608fc"
+sha256 = "ff64f7e43af5894dfd95c0ffb94935bb05ff1db7aafe1395bfc7779aa9044907"
 
 [packages."sounder/mlt8530"]
 version = "1.0.0"
-sha256 = "8f4ce3116cb36e615084bdda9bfbbf47ba1a419cae8d47a6b1f24a1b8c76ac8a"
+sha256 = "b58df2824e00f280b2bfc529ab443e414d44a3f7235cb419b07c5815160d112e"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
-sha256 = "f4dc77e19a3a47389e92d332c8c88cd65504bca3b853a22c6c770bd20829ee0f"
+sha256 = "3ec13c5f003db5358beaed11367d49d1caac7f25c1a9affbe2356266c573eed6"
 
 [packages."transistor/ao3400a"]
 version = "1.0.0"
-sha256 = "48f63c5cb47609ec6873cc2ba0336a521ce7c636fc825fd674897080e925cbb9"
+sha256 = "09567f59c6eb7195e1d6a9b03b7fb99ce4fe3b7b333f8dc679305e9f61ff63e2"
 
 [packages."world/terminal"]
 version = "1.0.0"
@@ -66,7 +66,7 @@ sha256 = "39b716be2864011573320350f68a557e287aa44c8a8e3f6a09e5cd693dd43272"
 
 [packages."world/usb-host"]
 version = "1.0.0"
-sha256 = "473fbc4e984df6f029ea2d23cd335b4135a0dfa70a55be7e0ec7aeec13ac1da0"
+sha256 = "48d969a45a736b42f521e0ff6039834129a3de7e5b22bb8f15108d2d4b18a2a7"
 
 [pins]
 "mcu.bus" = ["PC1", "PC2"]

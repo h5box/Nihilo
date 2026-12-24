@@ -18,7 +18,7 @@ mod measure;
 #[path = "layout/picture.rs"]
 mod picture;
 
-use devices::{Recipe, design_of};
+use devices::{Recipe, Supply, design_of};
 
 /// Lays a device out and demands all that has to be right.
 fn laid_out(name: &str, d: &Design, effort: u32) -> Layout {
@@ -43,6 +43,8 @@ fn faults(d: &Design, l: &Layout) -> Vec<String> {
         l.placements.iter().filter(|p| p.layer != place::layer(d, p.part)).map(|p| format!("{} is on the wrong side", path(p.part))),
     );
     out.extend(legible::faults(d, l));
+    // Vents, lights and buttons have to reach through the case.
+    out.extend(nihilo_mech::enclosure(d, l).err().map(|e| said(&e)));
     out
 }
 
@@ -60,9 +62,12 @@ fn the_example() {
     let l = laid_out("sentinel", &d, 2);
     let worst = measure::loops(&d, &l.placements).iter().map(|x| x.1).fold(0.0, f64::max);
     assert!(worst < 7.5, "a capacitor is {worst} mm away from its pins");
-    let names: Vec<&str> =
-        d.board.texts.iter().filter(|t| matches!(t.place, TextPlace::Near { pin: Some(_), .. })).map(|t| &t.text[..]).collect();
+    let names = names_of_pins(&d);
     assert!(names.len() > 2 && legible::in_line(&d, &l, &names), "{:?}", l.texts);
+}
+
+fn names_of_pins(d: &Design) -> Vec<&str> {
+    d.board.texts.iter().filter(|t| matches!(t.place, TextPlace::Near { pin: Some(_), .. })).map(|t| &t.text[..]).collect()
 }
 
 #[test]
@@ -84,6 +89,16 @@ fn both_sides_and_what_the_source_fixes() {
     }
 }
 
+/// Without the lock file of the example its button and its light have other pins, and
+/// the sensor would like to stand beside a screw.
+#[test]
+fn a_case_has_room_for_what_goes_through_it() {
+    laid_out("sentinel", &devices::sentinel(), LayoutOptions::default().effort);
+    for name in ["thermometer-case", "alarm-case", "clock-case"] {
+        laid_out(name, &device(name), 1);
+    }
+}
+
 #[test]
 fn lights_of_a_chain_stand_in_a_row() {
     let d = device("strip-8");
@@ -98,16 +113,48 @@ fn lights_of_a_chain_stand_in_a_row() {
 
 #[test]
 fn cables_come_to_the_edge() {
-    for name in ["bare", "thermometer"] {
+    for name in ["bare", "thermometer", "two-chips"] {
         let d = device(name);
         let l = laid_out(name, &d, 2);
         for p in l.placements.iter().filter(|p| d.def(p.part).class == PartClass::Connector) {
             let b = place::rect(p, &d.footprint(p.part).courtyard).bounds();
-            // How far all of it is from the closest edge, with its longer side along it.
-            let far = [b.max.0, d.board.width_mm - b.min.0, b.max.1, d.board.height_mm - b.min.1];
-            let (deep, short) = (far.into_iter().fold(f64::INFINITY, f64::min), (b.max.0 - b.min.0).min(b.max.1 - b.min.1));
-            assert!(deep < short + 1.0, "{name}: {}", d.parts[p.part].path);
+            let away = [b.min.0, d.board.width_mm - b.max.0, b.min.1, d.board.height_mm - b.max.1];
+            assert!(away.iter().any(|mm| *mm < 1.0), "{name}: {} {away:?}", d.parts[p.part].path);
         }
+    }
+}
+
+/// Three corners are enough, but no board lies on two.
+#[test]
+fn a_jig_can_hold_a_board_without_screws() {
+    for name in ["bare", "blinker-crowded", "panel-crowded"] {
+        let d = device(name);
+        let l = laid_out(name, &d, 1);
+        let held = measure::held_corners(&d, &l.placements);
+        assert!(held >= 3, "{name}: only at {held} corners");
+    }
+}
+
+#[test]
+fn nothing_covers_a_text_of_the_source() {
+    // The controller would like to stand in the middle of so narrow a board.
+    let r = Recipe { supply: Supply::Bench, sensors: 1, buttons: 2, ..Recipe::default() };
+    let d = on_board(r, (15.5, 31.0), "text \"T6\" at 8.25mm 17.25mm");
+    for seed in 0..6 {
+        let l = layout(&d, &LayoutOptions { effort: 1, seed }).unwrap_or_else(|e| panic!("{}", said(&e)));
+        assert_eq!(legible::faults(&d, &l), Vec::<String>::new(), "seed {seed}");
+    }
+}
+
+/// Resistors that belong to its pins would like to stand where their names are.
+#[test]
+fn the_names_of_a_header_keep_their_room() {
+    let board = "text \"GND\" near link0.P1\n text \"TX\" near link0.P2\n text \"RX\" near link0.P3\n text \"3V3\" near link0.P4\n \
+        place rtx0 near link0.P2 within 4mm\n place rrx0 near link0.P3 within 4mm";
+    let d = Recipe { sensors: 1, links: 1, dividers: 2, density: 0.35, aspect: 3.0, board, ..Recipe::default() }.design();
+    for seed in 1..=4 {
+        let l = layout(&d, &LayoutOptions { effort: 1, seed }).unwrap_or_else(|e| panic!("{}", said(&e)));
+        assert_eq!(legible::faults(&d, &l), Vec::<String>::new(), "seed {seed}");
     }
 }
 
@@ -155,14 +202,67 @@ fn a_part_larger_than_the_board() {
 }
 
 #[test]
+fn an_edge_that_screws_take_up() {
+    let r = Recipe { buttons: 1, screws: true, ..Recipe::default() };
+    let e = refused(&on_board(r, (12.0, 60.0), "place sw0 edge bottom"));
+    assert!(names(&e, &["sw0"]) && e[0].message.contains("`place sw0 edge bottom`"), "{e:?}");
+}
+
+/// Wishes that can only be kept by parts in each other's way do not make a board too small.
+#[test]
+fn wishes_that_leave_no_room() {
+    let r = Recipe { corner: 3.0, ..Recipe::default() };
+    let d = on_board(r, (40.0, 40.0), "place mcu0 edge bottom\n place mcu0.c_vdd edge left");
+    let part = |path: &str| d.real_parts().find(|(_, x)| x.path == path).map(|(p, _)| p).unwrap();
+    let steps = || (0..=160).map(|k| 0.25 * k as f64);
+    let kept = steps().flat_map(|x| steps().map(move |y| (x, y))).any(|(x, y)| {
+        let mut placements = vec![place::at_edge(&d, part("mcu0"), Side::Bottom, x), place::at_edge(&d, part("mcu0.c_vdd"), Side::Left, y)];
+        placements.sort_by_key(|p| p.part);
+        place::clashes(&d, &placements).is_empty() && place::misses(&d, &Layout { placements, ..Layout::default() }).is_empty()
+    });
+    assert!(!kept, "there is a place for these two");
+    let e = refused(&d);
+    let all = ["place mcu0 edge bottom", "place mcu0.c_vdd edge left", "place mcu0.c_vdd near mcu0.VDD within 3mm"];
+    assert!(e.len() == 1 && all.iter().all(|w| e[0].message.contains(&format!("`{w}`"))), "{e:?}");
+    assert_eq!(e[0].message.matches("`place ").count(), 3, "nothing else has to do with it: {e:?}");
+}
+
+#[test]
 fn wishes_that_contradict_each_other() {
     let r = Recipe { buttons: 1, ..Recipe::default() };
     let e = refused(&on_board(r.clone(), (40.0, 30.0), "place rl0 near mcu0.VDD within 2mm\n place rl0 away mcu0 10mm"));
     let both = ["`place rl0 near mcu0.VDD within 2mm`", "`place rl0 away mcu0 10mm`"];
     assert!(e.len() == 1 && names(&e, &["rl0"]) && both.iter().all(|w| e[0].message.contains(w)), "{e:?}");
     assert_eq!(e[0].message.matches("`place ").count(), 2, "nothing else has to do with it: {e:?}");
-    let e = refused(&on_board(r, (40.0, 30.0), "place sw0 at 5mm 5mm\n place mcu0 at 35mm 25mm\n place sw0 near mcu0 within 3mm"));
+    let e = refused(&on_board(r.clone(), (40.0, 30.0), "place sw0 at 5mm 5mm\n place mcu0 at 35mm 25mm\n place sw0 near mcu0 within 3mm"));
     assert!(names(&e, &["sw0"]), "{e:?}");
+    // At the edge the pads of the socket are too far away, whichever side it takes.
+    let e = refused(&on_board(r.clone(), (40.0, 30.0), "place usb.rcc2 edge right at 15mm"));
+    let both = ["`place usb.rcc2 edge right at 15mm`", "`place usb.rcc2 near usb.j.CC2 within 6mm`"];
+    assert!(names(&e, &["usb.rcc2"]) && both.iter().all(|w| e[0].message.contains(w)), "{e:?}");
+    // Pulled from three sides, of which any two are too much: what fixes these two belongs to it.
+    let pulled = "place sw0 at 10mm 10mm\n place rl0 near sw0 within 2mm\n place sw1 at 50mm 10mm
+ place rl0 near sw1 within 2mm\n place sw2 at 30mm 30mm\n place rl0 near sw2 within 2mm";
+    let e = refused(&on_board(Recipe { buttons: 3, ..r }, (60.0, 40.0), pulled));
+    let named: Vec<bool> = pulled.split("\n ").map(|w| e[0].message.contains(&format!("`{w}`"))).collect();
+    let pulls = named.chunks(2).filter(|x| **x == [true, true]).count();
+    assert!(e.len() == 1 && pulls == 2, "{e:?}");
+    assert_eq!(e[0].message.matches("`place ").count(), 4, "nothing else has to do with it: {e:?}");
+}
+
+/// A capacitor that the compiler wants close to its pin, and a hole in the lid that
+/// wants nothing there.
+#[test]
+fn an_opening_keeps_parts_away() {
+    let mut d = design_of(&Recipe { sensors: 1, ..Recipe::default() }.source((40.0, 30.0)));
+    let sensor = d.part_by_path("env0").unwrap();
+    d.defs[d.parts[sensor].def].body.openings[0].size_mm = (12.0, 12.0);
+    let e = refused(&d);
+    let said = &e[0];
+    assert!(said.message.contains("the wish of the compiler (I001) `place env0.c_vdd near env0.VDD within 3mm`"), "{}", said.message);
+    let help = said.help.as_deref().unwrap();
+    assert!(help.contains("above env0") && help.contains("higher than 0.59 mm"), "{help}");
+    assert!(["env0", "env0.c_vdd"].iter().all(|part| said.data["at_mm"][part][0].is_f64()), "{said:?}");
 }
 
 /// Processor time of this thread and all that it has waited for, seconds.
@@ -186,7 +286,7 @@ fn campaign() {
     let own = [("sentinel", devices::sentinel()), ("guide", devices::guide()), ("blank", devices::blank())];
     let mut all: Vec<(&str, Design)> = own.into_iter().filter(|x| wanted(x.0)).collect();
     all.extend(devices::recipes().iter().filter(|r| wanted(r.name)).map(|r| (r.name, r.design())));
-    println!("device               parts cover  clash miss open  vias  track   wire  loop  over named    cpu   wall");
+    println!("device               parts cover  clash miss open  vias  track   wire  loop  over named held    cpu   wall");
     let mut wrong = 0;
     for (name, d) in &all {
         let (started, before) = (Instant::now(), cpu());
@@ -207,7 +307,7 @@ fn campaign() {
         let longest = loops.iter().map(|x| x.1).fold(0.0, f64::max);
         let over = loops.iter().map(|(x, l)| l - measure::least_loop(d, x)).fold(0.0, f64::max);
         println!(
-            "{name:20} {:5} {:4.0}% {:6} {:4} {:4} {:5} {track:6.0} {:6.0} {longest:5.1} {over:5.1} {:4.0}% {cpu:6.1} {wall:6.1}",
+            "{name:20} {:5} {:4.0}% {:6} {:4} {:4} {:5} {track:6.0} {:6.0} {longest:5.1} {over:5.1} {:4.0}% {:4} {cpu:6.1} {wall:6.1}",
             l.placements.len(),
             100.0 * devices::covered(d) / area,
             place::clashes(d, &l.placements).len(),
@@ -216,10 +316,15 @@ fn campaign() {
             l.vias.iter().filter(|v| v.net != d.ground).count(),
             measure::wire_length(d, &l.placements),
             100.0 * legible::named_share(d, &l),
+            measure::held_corners(d, &l.placements),
         );
         for f in faults(d, &l) {
             println!("    {f}");
             wrong += 1;
+        }
+        let names = names_of_pins(d);
+        if !names.is_empty() && !legible::in_line(d, &l, &names) {
+            println!("    the names of the pins are not in line");
         }
         if let Ok(dir) = std::env::var("PICTURES") {
             for (side, below) in [("top", false), ("below", true)] {

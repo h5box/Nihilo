@@ -31,7 +31,7 @@ impl Placed<'_> {
 /// meant to be fitted by hand, and those of which the assembler would not know which
 /// one it is or how it lies.
 pub fn placed<'a>(d: &'a Design, l: &'a Layout) -> Vec<Placed<'a>> {
-    let by_machine = d.real_parts().filter(|(id, p)| !p.source.by_hand && d.def(*id).class != PartClass::TestPoint);
+    let by_machine = d.real_parts().filter(|(id, _)| d.fitted_by_factory(*id));
     let one = |(id, part): (PartId, &'a Part)| {
         let s = &part.source;
         Some(Placed { id, part, at: l.placement(id)?, number: s.lcsc.as_deref()?, frame: s.cpl.as_ref()? })

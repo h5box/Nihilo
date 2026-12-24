@@ -6,11 +6,25 @@ use crate::partdef::{ParamValue, same};
 use crate::read::{Args, Words, each_node, quantity, range, unknown, wrong};
 use crate::scenario::{find_net, find_part};
 use nihilo_ir::*;
+use std::collections::BTreeMap;
 
 const BOARD_WORDS: &[&str] =
     &["size", "corner", "thickness", "layers", "copper", "color", "finish", "screws", "hole", "rules", "place", "text", "test-points"];
 
 const FINISHES: &Words<Finish> = &[("hasl", Finish::Hasl), ("leaded-hasl", Finish::LeadedHasl), ("enig", Finish::Enig)];
+
+/// Boards are cut from sheets that exist: `value` if it is one of them.
+fn sold(n: &Syntax, value: f64, all: &[f64], unit: &str) -> Result<f64, Diag> {
+    let nearest = all.iter().copied().min_by(|a, b| (a - value).abs().total_cmp(&(b - value).abs())).unwrap_or(value);
+    if (nearest - value).abs() < 1e-3 {
+        return Ok(nearest);
+    }
+    let (word, value) = (&n.head.text, (value * 1000.0).round() / 1000.0);
+    let all: Vec<String> = all.iter().map(f64::to_string).collect();
+    let text = format!("no factory sells boards of `{word} {value}{unit}`");
+    let help = format!("the nearest is `{word} {nearest}{unit}`; there are {} {unit}", all.join(", "));
+    Err(Diag::error("E021", text).at(&n.head.span).help(help))
+}
 
 /// `"M2.5"`: thread, clearance hole and room for the head of an ISO 7380 or
 /// DIN 912 screw.
@@ -25,12 +39,14 @@ fn screw(a: &mut Args) -> Result<BoardHole, Diag> {
     Ok(BoardHole { x_mm: 0.0, y_mm: 0.0, thread_mm, drill_mm, keepout_mm })
 }
 
-pub fn board_statement(n: &Syntax, b: &mut BoardSpec, diags: &mut Diags) -> Result<(), Diag> {
+pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut Stated, diags: &mut Diags) -> Result<(), Diag> {
     let mut a = Args::new(n);
+    let holes = b.holes.len();
+    stated.insert(n.head.text.clone(), at.clone());
     match n.head.text.as_str() {
         "size" => (b.width_mm, b.height_mm) = a.size2()?,
         "corner" => b.corner_mm = a.gap()?,
-        "thickness" => b.thickness_mm = a.size()?,
+        "thickness" => b.thickness_mm = sold(n, a.size()?, BOARD_THICKNESSES_MM, "mm")?,
         "layers" => {
             let arg = a.next("a layer count")?;
             match arg.num() {
@@ -38,7 +54,7 @@ pub fn board_statement(n: &Syntax, b: &mut BoardSpec, diags: &mut Diags) -> Resu
                 _ => return Err(wrong(arg, "2 (the only stack-up supported so far)")),
             }
         }
-        "copper" => b.copper_um = a.positive(Unit::Metre)? * 1e6,
+        "copper" => b.copper_um = sold(n, a.positive(Unit::Metre)? * 1e6, &COPPERS_UM.map(|c| c.0), "um")?,
         "color" => {
             let words: Vec<(&'static str, &'static str)> = MASK_COLORS.iter().map(|c| (*c, *c)).collect();
             b.color = a.one_of("a solder-mask colour", &words)?.into();
@@ -73,8 +89,9 @@ pub fn board_statement(n: &Syntax, b: &mut BoardSpec, diags: &mut Diags) -> Resu
                 "silk-text",
             ];
             let rules = &mut b.rules;
-            each_node(n.block.as_deref().unwrap_or(&[]), "`rules`", WORDS, diags, |r, _, _| {
+            each_node(n.block.as_deref().unwrap_or(&[]), "`rules`", WORDS, diags, |r, at, _| {
                 let mut a = Args::new(r);
+                stated.insert(r.head.text.clone(), at.clone());
                 match r.head.text.as_str() {
                     "track" => rules.track_mm = a.size()?,
                     "power-track" => rules.power_track_mm = a.size()?,
@@ -104,11 +121,26 @@ pub fn board_statement(n: &Syntax, b: &mut BoardSpec, diags: &mut Diags) -> Resu
         }
         _ => return Err(unknown(&n.head, "`board`", BOARD_WORDS)),
     }
+    for i in holes..b.holes.len() {
+        stated.insert(hole_name(i), at.clone());
+    }
     a.done()
 }
 
+type Stated = BTreeMap<String, Span>;
+
+fn hole_name(i: usize) -> String {
+    format!("hole {i}")
+}
+
+const SMALLEST_MM: f64 = 5.0;
+/// Shorter and longer side of the largest board that a machine puts parts on, see
+/// docs/FAB.md.
+const LARGEST_MM: (f64, f64) = (470.0, 500.0);
+
 /// Turns corner-relative holes into board coordinates and checks the outline.
-pub fn finish_board(b: &mut BoardSpec, diags: &mut Diags) {
+pub fn finish_board(b: &mut BoardSpec, stated: &Stated, diags: &mut Diags) {
+    let said = |words: &[&str]| words.iter().find_map(|w| stated.get(*w));
     for h in &mut b.holes {
         if h.x_mm < 0.0 {
             h.x_mm += b.width_mm;
@@ -116,13 +148,53 @@ pub fn finish_board(b: &mut BoardSpec, diags: &mut Diags) {
         if h.y_mm < 0.0 {
             h.y_mm += b.height_mm;
         }
-        let r = h.drill_mm / 2.0 + b.rules.edge_mm;
-        if h.x_mm < r || h.y_mm < r || h.x_mm > b.width_mm - r || h.y_mm > b.height_mm - r {
-            diags.push(Diag::error("C030", format!("the hole at {:.2}, {:.2} mm breaks through the board edge", h.x_mm, h.y_mm)));
-        }
     }
-    if b.width_mm < 5.0 || b.height_mm < 5.0 || 2.0 * b.corner_mm > b.width_mm.min(b.height_mm) {
-        diags.push(Diag::error("C030", "the board outline is not buildable").help("check `size` and `corner`"));
+    let (short, long) = (b.width_mm.min(b.height_mm), b.width_mm.max(b.height_mm));
+    let size = format!("{} x {} mm", b.width_mm, b.height_mm);
+    if short < SMALLEST_MM || short > LARGEST_MM.0 || long > LARGEST_MM.1 {
+        let help = format!("a side may have {SMALLEST_MM} to {} mm, one of the two up to {} mm", LARGEST_MM.0, LARGEST_MM.1);
+        diags.push(
+            Diag::error("C030", format!("a board of {size} does not fit the machines of a factory"))
+                .at_opt(said(&["size", "board"]))
+                .help(help),
+        );
+        return;
+    }
+    if 2.0 * b.corner_mm > short {
+        let help = format!("`corner` may have up to {} mm here", short / 2.0);
+        diags.push(
+            Diag::error("C030", format!("corners of {} mm do not fit on a board of {size}", b.corner_mm))
+                .at_opt(said(&["corner", "size", "board"]))
+                .help(help),
+        );
+        return;
+    }
+    const ROUNDING_MM: f64 = 1e-6;
+    let short = |mm: f64| (mm * 100.0).round() / 100.0;
+    let spot = |h: &BoardHole| format!("{}, {} mm", short(h.x_mm), short(h.y_mm));
+    let rim = b.rules.edge_mm.max(BoardSpec::HOLE_TO_EDGE_MM);
+    let web = b.rules.hole_to_hole_mm.max(b.finest().hole_to_hole_mm);
+    for (i, h) in b.holes.iter().enumerate() {
+        let left = b.depth_mm(h.x_mm, h.y_mm) - h.drill_mm / 2.0;
+        if left < rim - ROUNDING_MM {
+            let what =
+                if left <= 0.0 { "breaks through the edge of the board".into() } else { format!("is {} mm from the edge", short(left)) };
+            let help =
+                format!("{rim} mm of the board have to stay beside it: move it {} mm inwards", ((rim - left) * 100.0).ceil() / 100.0);
+            diags.push(Diag::error("C030", format!("the hole at {} {what}", spot(h))).at_opt(stated.get(&hole_name(i))).help(help));
+        }
+        for (k, other) in b.holes.iter().enumerate().skip(i + 1) {
+            let left = (h.x_mm - other.x_mm).hypot(h.y_mm - other.y_mm) - (h.drill_mm + other.drill_mm) / 2.0;
+            if left < web - ROUNDING_MM {
+                let what = if left <= 0.0 { "run into each other".into() } else { format!("are {} mm apart", short(left)) };
+                let help = format!("the wall between them needs {web} mm: leave one of them out, or move it");
+                diags.push(
+                    Diag::error("C030", format!("the holes at {} and {} {what}", spot(h), spot(other)))
+                        .at_opt(stated.get(&hole_name(k)))
+                        .help(help),
+                );
+            }
+        }
     }
 }
 
@@ -132,7 +204,7 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
         let mut diags = Diags::default();
         match n.head.text.as_str() {
             "enclosure" => {
-                let mut s = EnclosureSpec::default();
+                let mut s = d.enclosure.take().unwrap_or_default();
                 const WORDS: &[&str] = &["wall", "gap", "below", "above", "corner", "material", "color"];
                 each_node(&block, "`enclosure`", WORDS, &mut diags, |n, _, _| {
                     let mut a = Args::new(n);
@@ -142,8 +214,15 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                         "below" => s.below_mm = a.gap()?,
                         "above" => s.above_mm = a.gap()?,
                         "corner" => s.corner_mm = a.gap()?,
-                        "material" => s.material = a.string("a material in quotes")?.into(),
-                        "color" => s.color = a.string("a colour such as \"#202020\"")?.into(),
+                        "material" => {
+                            let arg = a.next("a plastic in quotes")?;
+                            let known = arg.str().and_then(Plastic::named).ok_or_else(|| {
+                                let names = PLASTICS.map(|p| format!("\"{}\"", p.name)).join(", ");
+                                wrong(arg, &format!("a plastic whose data are known: {names}"))
+                            })?;
+                            s.material = known.name.into();
+                        }
+                        "color" => s.color = a.colour()?,
                         _ => return Ok(false),
                     }
                     a.done()?;
@@ -153,9 +232,15 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
             }
             "limits" => {
                 let l = &mut d.limits;
+                d.stated.insert("limits".into(), n.head.span.clone());
                 const WORDS: &[&str] = &["quantity", "cost", "ambient", "supply-current", "size", "board-temperature"];
-                each_node(&block, "`limits`", WORDS, &mut diags, |n, _, _| {
+                each_node(&block, "`limits`", WORDS, &mut diags, |n, at, _| {
                     let mut a = Args::new(n);
+                    match n.head.text.as_str() {
+                        // `size` is that of the board.
+                        "cost" => d.stated.insert("cost".into(), at.clone()),
+                        _ => None,
+                    };
                     match n.head.text.as_str() {
                         "quantity" => l.quantity = a.some("a number of pieces")?,
                         "cost" => l.cost_usd = Some(a.positive(Unit::Usd)?),

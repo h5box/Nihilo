@@ -1,6 +1,6 @@
 //! `nihilo redteam`
 
-use crate::stages::{sound, write_all};
+use crate::stages::{attacked, built, sound, write_all};
 use crate::{Context, Done, Outcome, picture};
 use nihilo_ir::*;
 use nihilo_lab::RedteamOptions;
@@ -34,7 +34,9 @@ impl Redteam {
             Err(outcome) => return Ok(outcome),
         };
         let options = RedteamOptions { seed: self.seed, only: self.attacks.clone() };
-        let report = match nihilo_lab::redteam(&s.project, &s.design, &options, &mut ctx.watch()) {
+        ctx.watch().say("building the device");
+        let image = built(&s, &mut Diags::default()).map(|made| made.1);
+        let report = match image.and_then(|image| attacked(&s, &image, &options, &mut ctx.watch())) {
             Ok(r) => r,
             Err(diags) => return Ok(Outcome { refused: true, ..s.outcome(diags) }),
         };
@@ -87,26 +89,51 @@ struct Cause {
 }
 
 /// Findings that would be the same whatever the attack.
-const ABOUT_THE_DEVICE: [&str; 3] = ["R008", "R009", "R012"];
+const ABOUT_THE_DEVICE: [&str; 4] = ["R008", "R009", "R012", "R013"];
 
 /// Two findings with the same key are one explanation: the same place of the device
 /// has to be changed.
 fn key(a: &AttackResult, f: &Diag) -> String {
     let cause = f.data["cause"].as_str().unwrap_or(&a.category);
     let same = match f.code.as_str() {
-        "R002" | "R003" => cause.to_string(),
-        "R004" | "R005" => format!("{} {cause} {} {}", a.category, f.data["missed"], f.data["symptoms"]),
+        "R002" => cause.to_string(),
+        "R003" => format!("{cause} {}", harm(f)),
+        "R004" | "R005" => format!("{} {cause} {} {}", a.category, f.data["missed"], symptoms(f)),
         "R006" | "R010" => f.subject.join(" "),
         "R001" => a.category.clone(),
-        _ => f.message.clone(),
+        _ => without_numbers(&f.message),
     };
     format!("{} {same}", f.code)
 }
 
+fn symptoms(f: &Diag) -> String {
+    let all = f.data["symptoms"].as_array().into_iter().flatten();
+    all.filter_map(Value::as_str).map(without_numbers).collect::<Vec<_>>().join(", ")
+}
+
+/// Times, sizes and volts differ from attack to attack.
+fn without_numbers(text: &str) -> String {
+    let is_number = |w: &str| {
+        let unit = w.trim_start_matches(|c: char| c.is_ascii_digit() || "+-.".contains(c));
+        w.parse::<f64>().is_ok() || (unit.len() < w.len() && !unit.contains(|c: char| c.is_ascii_digit()))
+    };
+    text.split(' ').filter(|w| !is_number(w)).collect::<Vec<_>>().join(" ")
+}
+
+/// Heat, average and peak of a current are one load: what helps against one helps
+/// against all.
+fn harm(f: &Diag) -> &str {
+    match f.data["what"].as_str() {
+        Some(what @ ("voltage" | "current through the protection")) => what,
+        _ => "load",
+    }
+}
+
 /// How far beyond a limit something is.
 fn excess(f: &Diag) -> f64 {
-    match (f.data["value"].as_f64(), f.data["limit"].as_f64()) {
-        (Some(value), Some(limit)) if limit != 0.0 => (value / limit).abs(),
+    let of = |value: &str, limit: &str| Some((f.data[value].as_f64()?, f.data[limit].as_f64()?));
+    match of("value", "limit").or_else(|| of("ram", "total")) {
+        Some((value, limit)) if limit != 0.0 => (value / limit).abs(),
         _ => 0.0,
     }
 }
@@ -157,15 +184,10 @@ pub fn word(v: Verdict) -> &'static str {
     match v {
         Verdict::Unharmed => "unharmed",
         Verdict::Recovered => "recovered",
+        Verdict::Unknown => "not judged",
         Verdict::Stuck => "stuck",
         Verdict::Damaged => "damaged",
     }
-}
-
-/// `Verdict` has no word for an attack nobody could judge; its findings have.
-fn outcome(a: &AttackResult) -> &'static str {
-    let unknown = |f: &Diag| f.code == "R007" || f.code == "R008";
-    if a.verdict == Verdict::Stuck && a.findings.iter().any(unknown) { "not judged" } else { word(a.verdict) }
 }
 
 /// One line per kind of attack; one per attack where something is wrong, or when
@@ -182,16 +204,16 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
     for kind in kinds {
         let of: Vec<&AttackResult> = r.attacks.iter().filter(|a| a.category == kind).collect();
         let bad = of.iter().filter(|a| a.verdict > a.tolerated).count();
-        let count = |what: &str| of.iter().filter(|a| outcome(a) == what).count();
-        let outcomes = ["unharmed", "recovered", "stuck", "not judged", "damaged"];
-        let seen: Vec<String> = outcomes.iter().filter(|o| count(o) > 0).map(|o| format!("{} {o}", count(o))).collect();
+        let count = |v: Verdict| of.iter().filter(|a| a.verdict == v).count();
+        let verdicts = [Verdict::Unharmed, Verdict::Recovered, Verdict::Unknown, Verdict::Stuck, Verdict::Damaged];
+        let seen: Vec<String> = verdicts.iter().filter(|v| count(**v) > 0).map(|v| format!("{} {}", count(*v), word(*v))).collect();
         let sign = if bad > 0 { "FAIL" } else { "ok  " };
         let attacks = if of.len() == 1 { "attack: " } else { "attacks:" };
         let _ = writeln!(out, "{sign}  {kind:width$}  {:4} {attacks} {}", of.len(), seen.join(", "));
         let shown: Vec<_> = of.iter().filter(|a| all || a.verdict > a.tolerated).collect();
         let most = if all { shown.len() } else { NAMED };
         for a in shown.iter().take(most) {
-            let _ = writeln!(out, "        {}: {}   {}", a.name, outcome(a), a.reproduce);
+            let _ = writeln!(out, "        {}: {}   {}", a.name, word(a.verdict), a.reproduce);
         }
         if shown.len() > most {
             let _ = writeln!(out, "        and {} more   nihilo redteam {kind}", shown.len() - most);
@@ -204,7 +226,7 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
 
 /// A file or directory name that shells and people can handle.
 fn slug(name: &str) -> String {
-    let words = name.split(|c: char| !(c.is_ascii_alphanumeric() || "+-.".contains(c)));
+    let words = name.split(|c: char| !(c.is_alphanumeric() || "+-.".contains(c)));
     words.filter(|w| !w.is_empty()).collect::<Vec<_>>().join("_")
 }
 
@@ -319,9 +341,62 @@ mod tests {
     }
 
     #[test]
-    fn what_nobody_could_judge_is_not_called_stuck() {
-        let r = report(vec![attack("bus noise", Verdict::Stuck, Verdict::Recovered, vec![Diag::error("R007", "no solution")])]);
-        assert!(text(&r, false).contains("1 attack:  1 not judged\n"), "{}", text(&r, false));
+    fn heat_and_current_are_one_load() {
+        let over = |what: &str, value: f64| {
+            let data = json!({ "cause": "link.P4", "what": what, "value": value, "limit": 1.0 });
+            Diag::error("R003", format!("ldo: {what}")).about("ldo").data(data)
+        };
+        let all = vec![over("average current", 2.0), over("chip temperature on the hottest day", 3.0), over("voltage", 1.5)];
+        let found = findings(&report(vec![attack("miswire link.P4", Verdict::Damaged, Verdict::Recovered, all)]));
+        let texts: Vec<_> = found.0.iter().map(|f| f.message.as_str()).collect();
+        assert_eq!(texts, ["miswire link.P4: ldo: chip temperature on the hottest day", "miswire link.P4: ldo: voltage"]);
+    }
+
+    /// Every attack fills the stack to another height, and gives up at another time.
+    #[test]
+    fn sizes_and_times_are_no_causes() {
+        let deep = |ram: u64| {
+            let text = format!("the stack runs into the data: {} bytes of stack and 1800 of data in 2048 bytes of RAM", ram - 1800);
+            Diag::error("R011", text).data(json!({ "stack": ram - 1800, "ram": ram, "total": 2048 }))
+        };
+        let lost = |net: &str, at: &str| {
+            Diag::error("R007", format!("could not be simulated: the circuit around {net} has no solution after {at} s: its equations"))
+        };
+        let of = |name: &str, all: Vec<Diag>| attack(name, Verdict::Stuck, Verdict::Recovered, all);
+        let found = findings(&report(vec![
+            of("serial a", vec![deep(2100), lost("OUT1", "0.0123")]),
+            of("serial b", vec![deep(2300), lost("OUT1", "1.5e-05")]),
+            of("serial c", vec![deep(2200), lost("OUT2", "0.0123")]),
+        ]));
+        let texts: Vec<_> = found.0.iter().map(|f| f.message.as_str()).collect();
+        assert_eq!(
+            texts,
+            [
+                "serial b: the stack runs into the data: 500 bytes of stack and 1800 of data in 2048 bytes of RAM (also `serial a`, `serial c`)",
+                "serial a: could not be simulated: the circuit around OUT1 has no solution after 0.0123 s: its equations (also `serial b`)",
+                "serial c: could not be simulated: the circuit around OUT2 has no solution after 0.0123 s: its equations",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_same_symptoms_are_one_cause() {
+        let stuck = |volts: &str, line: &str| {
+            let symptoms = [format!("V3V3 is at {volts} instead of 3.3V"), format!("{line} stays low")];
+            Diag::error("R004", "stuck").data(json!({ "cause": "host", "missed": ["volts V3V3"], "symptoms": symptoms }))
+        };
+        let of = |name: &str, f: Diag| attack(name, Verdict::Stuck, Verdict::Recovered, vec![f]);
+        let r =
+            report(vec![of("supply a", stuck("2.1V", "SDA")), of("supply b", stuck("2.15V", "SDA")), of("supply c", stuck("2.1V", "SCL"))]);
+        let texts: Vec<_> = findings(&r).0.into_iter().map(|f| f.message).collect();
+        assert_eq!(texts, ["supply a: stuck (also `supply b`)", "supply c: stuck"]);
+        assert_eq!(without_numbers("net 3V3 at -2.5e-05 V, 12ms after 4"), "net 3V3 at V, after");
+    }
+
+    #[test]
+    fn what_nobody_could_judge_has_not_passed() {
+        let r = report(vec![attack("bus noise", Verdict::Unknown, Verdict::Recovered, vec![Diag::error("R007", "no solution")])]);
+        assert!(!r.passed() && text(&r, false).starts_with("FAIL  bus     1 attack:  1 not judged\n"), "{}", text(&r, false));
     }
 
     #[test]

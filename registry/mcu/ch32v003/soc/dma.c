@@ -19,7 +19,7 @@ enum { DMA_CFGR = 0x00, DMA_CNTR = 0x04, DMA_PADDR = 0x08, DMA_MADDR = 0x0c };
  * arbitration, a read and a write on an STM32F1. */
 enum { TRANSFER = 5 };
 
-/* RM table 8-3: requests of the timers, as bits of their INTFR */
+/* RM table 8-2: requests of the timers, as bits of their INTFR */
 static const uint32_t timer_requests[7][2] = {
     {0, CCIF(2)},   {CCIF(0), UIF}, {CCIF(1), 0},           {CCIF(3) | TIF | COMIF, 0},
     {UIF, CCIF(0)}, {CCIF(2), 0},   {0, CCIF(1) | CCIF(3)},
@@ -136,6 +136,7 @@ static void dma_due(nh_part *p, chip *c) {
 /* -------------------------------------------------------------- registers */
 
 static uint32_t dma_read(nh_part *p, chip *c, uint32_t reg) {
+    stays(p, c, NEVER);
     if (reg == DMA_INTFR)
         return c->dma.intfr;
     if (reg == DMA_INTFCR)

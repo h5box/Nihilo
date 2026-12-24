@@ -86,17 +86,21 @@ typedef struct nh_model {
      * fallen, both at this part's own pins. If SCL falls again before that, the
      * later change takes the place of the earlier; START and STOP cancel it. A
      * repeated START ends the transfer before it without a stop. i2c_stop comes
-     * once per STOP, only to the target that was addressed. Address 0 is not
-     * acknowledged. When SCL is faster than `max` of the port allows by more than
-     * 5 %, in two periods running after a START, the part that is addressed gets a
-     * fault in its name, whether it answers or not. */
+     * once per STOP, only to the target that was addressed. When SCL is faster than `max` of the port allows by more
+     * than 5 %, in two periods running after a START, the part that is addressed gets a fault in its name, whether it
+     * answers or not. */
     bool (*i2c_start)(nh_part *p, void *state, int port, bool read);
     bool (*i2c_write)(nh_part *p, void *state, int port, uint8_t byte);
     uint8_t (*i2c_read)(nh_part *p, void *state, int port);
     void (*i2c_stop)(nh_part *p, void *state, int port);
+    /* A byte to address 0, the general call to every target on the bus; true to
+     * acknowledge it. The address itself is acknowledged for each part whose model
+     * has this, and for no other. Neither i2c_start nor i2c_stop comes with it. */
+    bool (*i2c_general)(nh_part *p, void *state, int port, uint8_t byte);
 
     /* The outside world types into a terminal. All bytes of a text come at the
-     * same moment; how fast they go on is up to the model. */
+     * same moment; how fast they go on is up to the model. A scenario can `send`
+     * to parts of the harness whose model has this, and to no others. */
     void (*console)(nh_part *p, void *state, uint8_t byte);
 
     /* What a person would see on this display now. The size may not change: it is
@@ -141,8 +145,10 @@ int nh_node(const nh_part *p);
  * switch: nh_tune(p, ELEM_SW_CLOSED, 1). */
 void nh_tune(nh_part *p, int param, double value);
 
-/* A terminal shows one received byte to the outside world. In a chain of
- * devices the byte reaches the next one's console() NH_LINK_DELAY later. */
+/* A terminal shows one received byte to the outside world. A scenario can
+ * `expect` a text from parts of the harness whose model calls this, in its own
+ * file or in one that it includes. In a chain of devices the byte reaches the next
+ * one's console() NH_LINK_DELAY later. */
 void nh_console(nh_part *p, uint8_t byte);
 #define NH_LINK_DELAY (100 * NH_US)
 

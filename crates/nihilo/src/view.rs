@@ -10,16 +10,17 @@ mod shapes;
 mod waves;
 
 use crate::check::checked;
-use crate::fab::{printed, too_dear};
-use crate::package::{DIR, MANIFEST, Manifest, sha256, source_state};
-use crate::stages::{Sound, laid_out, sound};
+use crate::deploy::damaged;
+use crate::known::Known;
+use crate::package::{DIR, MANIFEST, Manifest, source_state};
+use crate::stages::{Sound, sound};
 use crate::{Context, Done, Outcome};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
 use nihilo_lab::Watch;
 use nihilo_lang::Project;
-use nihilo_mech::{Enclosure, Solid, enclosure};
-use nihilo_native::{RunOptions, Session, SessionOptions, build, run_scenario};
+use nihilo_mech::Enclosure;
+use nihilo_native::RunOptions;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::path::Path;
@@ -188,8 +189,7 @@ fn packaged(p: &Project) -> Result<Option<Vec<u8>>, Diags> {
     let dir = p.build_dir().join(DIR);
     let read = |name: &str| std::fs::read(dir.join(name)).ok();
     let Some(m) = read(MANIFEST).and_then(|b| serde_json::from_slice::<Manifest>(&b).ok()) else { return Ok(None) };
-    let whole = || m.files.iter().all(|f| read(&f.path).is_some_and(|b| sha256(&b) == f.sha256));
-    if m.source != source_state(p)? || !m.files.iter().any(|f| f.path == IN_PACKAGE) || !whole() {
+    if m.source != source_state(p)? || !m.files.iter().any(|f| f.path == IN_PACKAGE) || damaged(&dir, &m).has_errors() {
         return Ok(None);
     }
     Ok(read(IN_PACKAGE))
@@ -212,83 +212,21 @@ fn nothing(d: &Design) -> Scene<'_> {
     }
 }
 
-/// Whatever the quick stages find out about the present source. A stage that
-/// fails leaves a gap, and the page says so.
+/// Whatever the quick stages find out about the present source, with coarse
+/// tolerances. A stage that fails leaves a gap, and the page says so.
 fn draft(s: Sound, w: &mut Watch) -> Done {
-    let d = &s.design;
-    let mut found = Diags::default();
-    let runs = played(&s, &mut found, w);
-    found.extend(nihilo_native::findings(d, &runs));
-    let layout = take(laid_out(&s, &LayoutOptions::default(), w), &mut found);
-    let (mut printed_parts, mut physics, mut cost) = (None, None, None);
-    if let Some(l) = &layout {
-        w.say("checking the board");
-        found.extend(nihilo_fab::drc(d, l));
-        printed_parts = take(enclosure(d, l), &mut found).flatten();
-        let plastic: f64 = printed_parts.iter().flat_map(printed).map(Solid::volume).sum();
-        cost = Some(nihilo_fab::cost(d, l, plastic / crate::fab::MM3_PER_CM3, d.limits.quantity));
-    }
-    if !runs.is_empty() {
-        let mut p = PhysicsReport { edges: nihilo_physics::edges(d, &runs), ..PhysicsReport::default() };
-        if let Some(l) = &layout {
-            p.thermal = Some(nihilo_physics::heat(d, l, &nihilo_physics::watts(d, &runs), d.limits.ambient_c.max));
-            p.rails = nihilo_physics::rail_drop(d, l, &nihilo_physics::supply_amps(d, &runs));
-            p.emissions = nihilo_physics::emissions(d, l, &runs);
-        }
-        found.extend(nihilo_physics::findings(d, &p));
-        physics = Some(p);
-    }
-    found.extend(Diags(cost.iter().filter_map(|c| too_dear(d, c)).collect()));
+    let mut k = Known::new(&s.design);
+    k.simulate(&s, Fidelity::Fast, w);
+    k.lay_out(&s, &LayoutOptions::default(), w);
     if w.cancel.load(Ordering::Relaxed) {
         return Err(Diag::error("T011", "interrupted").into());
     }
-
-    let mut all = s.diags.clone();
-    all.extend(found.clone());
-    let scene = Scene {
-        layout: layout.as_ref(),
-        enclosure: printed_parts.as_ref(),
-        runs: &runs,
-        physics: physics.as_ref(),
-        cost: cost.as_ref(),
-        found: &all,
-        ..nothing(d)
-    };
-    let (text, result) = drawn(&s.project, &scene)?;
-    Ok(Outcome { text, result, ..s.outcome(found) })
-}
-
-fn take<T>(r: Result<T, Diags>, found: &mut Diags) -> Option<T> {
-    r.map_err(|diags| found.extend(diags)).ok()
-}
-
-/// All scenarios with coarse tolerances. A simulation that breaks down does not
-/// take away what the others have shown.
-fn played(s: &Sound, found: &mut Diags, w: &mut Watch) -> Vec<SimReport> {
-    let d = &s.design;
-    if d.scenarios.is_empty() {
-        let help = "write down what the device must do; `nihilo explain language` shows how";
-        found.push(Diag::error("E040", "the device has no scenario, so nothing shows that it works").help(help));
-        return Vec::new();
-    }
-    w.say("building firmware and simulator");
-    let Some(image) = take(build(&s.project, d), found) else { return Vec::new() };
-    let o = recording(d);
-    let run = |sc: &Scenario| {
-        let options = SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain };
-        let report = Session::start(&image, d, &options).and_then(|mut s| run_scenario(&mut s, d, sc, &o));
-        report.map_err(|e| Diags::from(Diag { message: format!("scenario `{}`: {}", sc.name, e.message), ..e }))
-    };
-    let news = |done, r: &Result<SimReport, Diags>| {
-        let r = r.as_ref().ok()?;
-        Some(format!("{done}/{}: {} {}", d.scenarios.len(), r.scenario, if r.passed { "passed" } else { "failed" }))
-    };
-    let runs = take(w.each(&d.scenarios, run, news), found).unwrap_or_default();
-    runs.into_iter().filter_map(|r| take(r, found)).collect()
+    let (text, result) = drawn(&s.project, &k.scene(&s.design, &s.remarks(&k.found), false))?;
+    Ok(Outcome { text, result, ..s.outcome(k.found) })
 }
 
 /// Writes the page of a draft. Returns what to tell people and programs.
-fn drawn(p: &Project, s: &Scene) -> Result<(String, serde_json::Value), Diags> {
+pub fn drawn(p: &Project, s: &Scene) -> Result<(String, serde_json::Value), Diags> {
     write(p, page(s).as_bytes())?;
     let missing = data::missing(s);
     let text = format!(
@@ -298,7 +236,7 @@ fn drawn(p: &Project, s: &Scene) -> Result<(String, serde_json::Value), Diags> {
     Ok((text, json!({ "page": "build/view.html", "package": false, "missing": missing })))
 }
 
-fn write(p: &Project, page: &[u8]) -> Result<(), Diags> {
+pub fn write(p: &Project, page: &[u8]) -> Result<(), Diags> {
     let dir = p.build_dir();
     std::fs::create_dir_all(&dir).map_err(|e| failed(&dir, &e))?;
     std::fs::write(dir.join(PAGE), page).map_err(|e| failed(&dir.join(PAGE), &e))

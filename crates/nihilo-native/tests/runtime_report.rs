@@ -49,7 +49,12 @@ fn from_a_text_to_a_report() {
     let expected = [("expect term \"abcd\" by 40ms", 24, true, "at 35.084ms"), ("expect volts VDD 4.9V..5.1V from 1ms", 25, true, "5V")];
     assert_eq!(checks, expected);
     let n = &r.nodes[0];
-    assert_eq!((r.nodes.len(), &n.consoles), (1, &[("term".to_string(), "abcd".to_string())].into()));
+    // The model of the chip could say something as well.
+    let said = [("chip".to_string(), String::new()), ("term".to_string(), "abcd".to_string())];
+    assert_eq!((r.nodes.len(), &n.consoles), (1, &said.into()));
+    // The end of the line has not come yet.
+    let ends = [("chip".to_string(), vec![]), ("term".to_string(), vec![r.checks[0].at.unwrap()])];
+    assert_eq!(n.lines, ends.into());
     assert!(n.log.is_empty() && n.frames.is_empty() && n.waves.is_empty());
     assert_eq!((n.parts.len(), n.nets.len()), (d.parts.len(), d.nets.len()));
     let f = n.firmware.unwrap();
@@ -79,7 +84,14 @@ fn every_number_in_its_place() {
     assert_eq!(n.supply, SupplyUse { avg_amps: 1.0 / 0.5, peak_amps: 2.0, joules: 3.0 });
     for (i, part) in n.parts.iter().enumerate() {
         let at = |place: usize| (100 * i + place) as f64;
-        let expected = PartStress { avg_amps: at(1) / 0.5, peak_amps: at(2), peak_volts: at(3), avg_watts: at(4) / 0.5, peak_watts: at(5) };
+        let expected = PartStress {
+            avg_amps: at(1) / 0.5,
+            peak_amps: at(2),
+            peak_volts: at(3),
+            avg_watts: at(4) / 0.5,
+            peak_watts: at(5),
+            ..PartStress::default()
+        };
         assert_eq!(*part, expected);
     }
     // Of the real parts, the pins that are neither ground nor passive nor loose.

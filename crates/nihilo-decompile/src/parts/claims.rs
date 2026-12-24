@@ -9,6 +9,7 @@ use crate::layers::side_name;
 use crate::library::Library;
 use crate::register::Spot;
 use crate::search::{Fit, REDRAWN, SAME, Where, middle, placed, turn};
+use crate::silk::Writing;
 use crate::tables::Listed;
 use nihilo_geom::{Point, Rect};
 use nihilo_ir::{Diag, Diags, Footprint, Layer, PadKind, PartClass};
@@ -222,7 +223,7 @@ impl Finder<'_> {
 
     /// Pads that belong to nothing known become parts too: they are on the board and
     /// have a net.
-    pub(super) fn rest(&mut self, library: &mut Library, notes: &mut Diags) {
+    pub(super) fn rest(&mut self, library: &mut Library, writings: &[Writing], notes: &mut Diags) {
         let mut groups: Vec<Vec<usize>> = Vec::new();
         let mut group_of: BTreeMap<usize, usize> = BTreeMap::new();
         let free: Vec<usize> = (0..self.field.lands.len()).filter(|l| self.owner[*l].is_none()).collect();
@@ -246,24 +247,37 @@ impl Finder<'_> {
                 k += 1;
             }
         }
-        let mut places: Vec<String> = Vec::new();
-        for mut lands in groups {
+        let mut names = self.names_of(&groups, writings);
+        let (mut places, mut named): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
+        for (g, mut lands) in groups.into_iter().enumerate() {
             lands.sort_unstable();
-            let name = self.field.lands[lands[0]].label.part.clone().unwrap_or_default();
-            let i = match self.list.iter().position(|l| !name.is_empty() && l.designator == name) {
+            let given = self.field.lands[lands[0]].label.part.clone().unwrap_or_default();
+            let printed = names.remove(&g);
+            let i = match self.list.iter().position(|l| !given.is_empty() && l.designator == given) {
                 Some(i) if !self.done(i) => i,
-                _ => {
-                    self.list.push(Listed::default());
-                    self.spots.push(Spot::default());
-                    self.list.len() - 1
-                }
+                _ => match printed.as_ref().and_then(|n| self.waiting(n)) {
+                    Some(i) => i,
+                    None => {
+                        self.list.push(Listed { designator: printed.clone().unwrap_or_default(), ..Default::default() });
+                        self.spots.push(Spot::default());
+                        self.list.len() - 1
+                    }
+                },
             };
             self.own(library, i, &lands);
             let part = self.parts.last_mut().expect("just added");
             part.certain = false;
+            if let Some(name) = printed {
+                named.push(name);
+                continue;
+            }
             let (at, side) = (part.fit.at, side_name(part.fit.layer));
             let what = if lands.len() == 1 { "one".to_string() } else { lands.len().to_string() };
             places.push(format!("{what} at {} on the {side}", self.shown(at)));
+        }
+        if !named.is_empty() {
+            let text = format!("no list says which pads belong to {}: those beside the designators were taken", some(&named));
+            notes.push(Diag::warning("D022", text).help("compare the number of pads with the old board"));
         }
         if places.is_empty() {
             return;

@@ -2,7 +2,7 @@ mod common;
 
 use common::{Dir, Random, describe, follow, placed, scatter, sentinel, write};
 use nihilo_geom::exact::{circle, rounded_rect};
-use nihilo_ir::{Design, Diags, Layer, Layout};
+use nihilo_ir::{Design, Diags, Layer, Layout, Opening, Polygon};
 use nihilo_mech::{Enclosure, enclosure};
 use std::path::PathBuf;
 
@@ -16,8 +16,9 @@ fn hand_over(dir: PathBuf, d: &Design, l: &Layout, e: &Enclosure) -> PathBuf {
     let s = e.screws;
     about["screws"] = serde_json::json!({ "count": s.count, "thread": s.thread_mm, "length": s.length_mm, "head": head(s.thread_mm) });
     // Plungers stand on the end that touches the button.
-    let below = l.placements.iter().filter(|p| p.layer == Layer::Bottom).map(|p| format!("button-{}", d.parts[p.part].refdes));
-    about["upside_down"] = below.collect();
+    let below: Vec<_> = l.placements.iter().filter(|p| p.layer == Layer::Bottom).map(|p| &d.parts[p.part].refdes).collect();
+    let presses = |name: &str| name.split('-').nth(1).is_some_and(|part| below.iter().any(|b| *b == part));
+    about["upside_down"] = e.plungers.iter().map(|p| p.name.clone()).filter(|n| presses(n)).collect();
     write(&dir, about, &[&e.base, &e.lid].into_iter().chain(&e.plungers).collect::<Vec<_>>());
     dir
 }
@@ -53,7 +54,7 @@ fn the_sample_closes() {
 fn all_kinds_of_devices_close() {
     let some: Vec<_> = common::devices().iter().map(|(name, d)| placed(name, d, 0).expect("there is room")).collect();
     assert!(some.len() > 20);
-    let refused = try_out("devices", &some, &["socket on the solder side", "parts below", "two displays"]);
+    let refused = try_out("devices", &some, &["socket on the solder side", "parts below", "two displays", "low lid"]);
     assert!(refused.is_empty(), "{refused:?}");
 }
 
@@ -164,6 +165,13 @@ fn a_refusal_says_what_to_do() {
             "h stands in the way of the plug of u",
         ),
         (
+            "a: UsbC; b: UsbC",
+            "place a edge bottom at 13.8mm; place b edge bottom at 25.6mm",
+            "",
+            (13.8, 3.0),
+            "the plugs of a and b do not fit side by side",
+        ),
+        (
             "a: Button; b: Button",
             "place a at 16mm 15mm; place b at 20.5mm 15mm",
             "",
@@ -233,6 +241,69 @@ fn a_refusal_says_what_to_do() {
     }
 }
 
+/// A part can have several openings of a kind, and each is in its own place.
+#[test]
+fn every_opening_of_a_part_counts() {
+    let places = "place e at 12mm 12mm; place b at 12mm 36mm; place l at 40mm 12mm; place s at 42mm 36mm";
+    let board = format!("size 70mm x 48mm; corner 2mm; screws \"M2.5\" inset 3.5mm; {places}");
+    let mut d = common::device("e: Sht40; b: Button; l: Led(red); s: Mlt8530", &board, "");
+    for def in &mut d.defs {
+        let second = |o: &Opening| Opening { at_mm: (o.at_mm.0 + 12.0, o.at_mm.1, o.at_mm.2), ..*o };
+        let more: Vec<Opening> = def.body.openings.iter().map(second).collect();
+        def.body.openings.extend(more);
+    }
+    let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+    let e = enclosure(&d, &l).unwrap().unwrap();
+    let outside = e.lid.bounds().unwrap().1[2];
+    let lid: Vec<Polygon> = e.lid.section(outside - 0.5).iter().map(Polygon::from).collect();
+    for p in &l.placements {
+        for o in &d.body(p.part).openings {
+            let all = [Polygon::from(&circle(p.apply((o.at_mm.0, o.at_mm.1)), o.size_mm.0.min(o.size_mm.1) / 2.0))];
+            let open = nihilo_geom::area(&nihilo_geom::subtract(&all, &lid)) / nihilo_geom::area(&all);
+            assert!(open > 0.15, "{:?} of {} at {:?}: {open:.2}", o.kind, d.parts[p.part].path, o.at_mm);
+        }
+    }
+    assert_eq!(e.plungers.iter().map(|p| &*p.name).collect::<Vec<_>>(), ["button-SW1", "button-SW1-2"]);
+    let dir = Dir::new("twice");
+    let found = common::referee("enclosure.py", &[hand_over(dir.0.join("all"), &d, &l, &e)]).unwrap_or_default();
+    assert!(found.iter().all(|f| f["wrong"] == serde_json::json!([])), "{found:#?}");
+}
+
+/// However deep the case is, a screw of a usual length holds its lid, if need be with the
+/// head deeper in the floor. A part beside it can be in the way of that, but the case does
+/// not run into the part.
+#[test]
+fn a_screw_fits_every_depth() {
+    let mut deeper = 0;
+    for k in 0..56 {
+        let (below, beside) = (4.25 + 0.25 * f64::from(k / 2), k % 2 == 1);
+        let (parts, places) =
+            if beside { ("l: Led(red); s: Mlt8530", "; place s at 11mm 5mm; place s bottom") } else { ("l: Led(red)", "") };
+        let board = format!("size 40mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place l at 20mm 15mm{places}");
+        let d = common::device(parts, &board, &format!("below {below}mm; above 2.4mm"));
+        let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+        let e = match enclosure(&d, &l) {
+            Ok(e) => e.unwrap(),
+            Err(e) if beside && e.0[0].message.starts_with("no M2.5 screw") => continue,
+            Err(e) => panic!("{below}: {e:?}"),
+        };
+        let (floor, top) = (e.base.bounds().unwrap().0[2], e.lid.bounds().unwrap().1[2]);
+        let is_solid = |x: f64, y: f64, z: f64| {
+            let here: Vec<_> = e.base.section(z).iter().map(Polygon::from).collect();
+            nihilo_geom::contains(&here, (3.5 + x, 3.5 + y))
+        };
+        // The head bears on the first plastic above it.
+        let heights = || (0..).map(|k| floor + 0.05 * f64::from(k));
+        let seat = heights().take(400).find(|z| is_solid(2.0, 0.0, z + 0.01)).unwrap();
+        let tip = seat + e.screws.length_mm;
+        assert!(tip >= 0.4 + 2.5 - 1e-9 && tip <= top - 1.0 + 1e-9, "{below}: from {seat:.2} to {tip:.2} of {top:.2}");
+        let around = |z: f64| [2.7, 3.3].iter().all(|r| [(*r, 0.0), (-r, 0.0), (0.0, *r), (0.0, -r)].iter().all(|p| is_solid(p.0, p.1, z)));
+        assert!(heights().take_while(|z| *z < seat).all(|z| around(z + 0.01)), "{below}: the wall around the head has a hole");
+        deeper += usize::from(seat > floor + 1.55);
+    }
+    assert!(deeper > 20, "{deeper}");
+}
+
 /// However close a button is to a screw, on whichever side: either that is refused, or
 /// the plunger has a little air around it.
 #[test]
@@ -249,8 +320,8 @@ fn a_plunger_keeps_off_the_screws() {
         let (low, high) = e.plungers[0].bounds().unwrap();
         for i in 0..((high[2] - low[2]) / 0.1) as i32 {
             let z = low[2] + 0.05 + 0.1 * f64::from(i);
-            let around: Vec<_> = e.plungers[0].section(z).iter().map(|a| nihilo_ir::Polygon::from(a)).collect();
-            let case: Vec<_> = half.section(z).iter().map(|a| nihilo_ir::Polygon::from(a)).collect();
+            let around: Vec<_> = e.plungers[0].section(z).iter().map(Polygon::from).collect();
+            let case: Vec<_> = half.section(z).iter().map(Polygon::from).collect();
             let shared = nihilo_geom::area(&nihilo_geom::intersect(&nihilo_geom::grow(&around, 0.09), &case));
             assert!(shared < 1e-3, "{x}{side}: {shared:.3} mm2 at {z:.2}");
         }
@@ -280,4 +351,73 @@ fn the_same_input_gives_the_same_bytes() {
         [&e.base, &e.lid].into_iter().chain(&e.plungers).map(|s| (s.step(), s.stl())).collect::<Vec<_>>()
     };
     assert!(bytes() == bytes());
+}
+
+/// An opening may be wider than it is high. Round ones are as wide as the smaller of
+/// both, and what goes through them is thinner still.
+#[test]
+fn an_oblong_button_still_moves_and_a_light_keeps_its_size() {
+    for size in [(8.0, 5.0), (5.0, 8.0)] {
+        let board = "size 50mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place b at 14mm 15mm; place l at 34mm 15mm";
+        let mut d = common::device("b: Button; l: Led(red)", board, "above 5mm");
+        d.defs.iter_mut().flat_map(|d| &mut d.body.openings).for_each(|o| o.size_mm = size);
+        let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+        let e = enclosure(&d, &l).unwrap().unwrap();
+        let (low, high) = e.plungers[0].bounds().unwrap();
+        let outside = high[2] - 1.0;
+        for i in 0..((high[2] - low[2]) / 0.1) as i32 {
+            let z = low[2] + 0.05 + 0.1 * f64::from(i);
+            let part: Vec<_> = e.plungers[0].section(z).iter().map(Polygon::from).collect();
+            let lid: Vec<_> = e.lid.section(z).iter().map(Polygon::from).collect();
+            let shared = nihilo_geom::area(&nihilo_geom::intersect(&part, &lid));
+            assert!(shared < 1e-3, "{size:?}: plunger and lid share {shared:.2} mm2 at {z:.2}");
+        }
+        let lid: Vec<_> = e.lid.section(outside - 0.5).iter().map(Polygon::from).collect();
+        let disc = |r: f64| [Polygon::from(&circle((34.0, 15.0), r))];
+        assert!(nihilo_geom::area(&nihilo_geom::intersect(&disc(2.45), &lid)) < 1e-3, "{size:?}: the light is covered");
+        let ring = nihilo_geom::subtract(&disc(3.5), &disc(2.55));
+        let solid = nihilo_geom::area(&nihilo_geom::intersect(&ring, &lid)) / nihilo_geom::area(&ring);
+        assert!(solid > 0.99, "{size:?}: the hole of the light is wider than its part says: {solid:.2}");
+    }
+}
+
+/// Two sockets may stand closer than their plugs are wide.
+#[test]
+fn two_plugs_do_not_get_in_each_others_way() {
+    for k in 0..12 {
+        let pitch = 10.7 + 0.25 * f64::from(k);
+        let (a, b) = (22.0 - pitch / 2.0, 22.0 + pitch / 2.0);
+        let board = format!(
+            "size 45mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place a edge bottom at {a:.3}mm; place b edge bottom at {b:.3}mm"
+        );
+        let d = common::device("a: UsbC; b: UsbC", &board, "");
+        let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+        let r = enclosure(&d, &l);
+        // The package gives a plug and its grip 13 mm.
+        assert_eq!(r.is_ok(), pitch >= 13.0, "sockets {pitch:.2} mm apart: {:?}", r.err());
+    }
+}
+
+/// Nothing says that packages look like those of the registry.
+#[test]
+#[ignore = "takes minutes"]
+fn odd_packages() {
+    let some = common::odd(150);
+    let refused = try_out("odd", &some, &["odd"]);
+    common::print_refused(&some, &refused);
+    assert!(refused.len() < some.len() * 9 / 10);
+}
+
+/// A plunger that would press into its own button does so wherever that is moved.
+#[test]
+fn a_button_inside_its_body_is_a_mistake_of_the_package() {
+    let board = "size 40mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place b at 20mm 15mm";
+    let mut d = common::device("b: Button", board, "above 4mm");
+    let id = d.part_by_path("b").unwrap();
+    let def = d.parts[id].def;
+    d.defs[def].body.openings[0].at_mm.2 = 0.5;
+    let l = Layout { placements: vec![nihilo_geom::place::fixed(&d, id).unwrap()], ..Layout::default() };
+    let refused = enclosure(&d, &l).unwrap_err();
+    let help = refused.0[0].help.as_deref().unwrap();
+    assert!(help.contains("`opening button`") && !help.contains("move"), "{refused:?}");
 }

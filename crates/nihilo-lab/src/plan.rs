@@ -28,7 +28,7 @@ use nihilo_lang::Project;
 use nihilo_native::Firmware;
 
 pub use limits::passes;
-pub use sheet::sheet;
+pub use sheet::{serial_volts, sheet, tool};
 
 /// Works out the test of a finished board.
 pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &mut Watch) -> Result<TestPlan, Diags> {
@@ -39,44 +39,48 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
     let relay = wires::relay(p, d, f, wires.serial)?;
     let mut all = candidates(d, &good, &wires, f, relay, &mut notes)?;
     let factors = spread::factors(d);
-    let mut ranges = good::ranges(&good, &factors, &mut all, &mut notes, w)?;
+    notes.extend(spread::taken_for_granted(d));
+    let (mut ranges, pace) = good::ranges(&good, &factors, &mut all, &mut notes, w)?;
 
     let faults = faults::faults(d, l);
     let cases = cases(d, &faults);
     let readings = vec![Vec::new(); cases.len()];
-    let mut shop = Shop { p, f, serial: wires.serial, all: &all, faults: faults.len(), cases, readings };
+    let mut shop = Shop { p, f, serial: wires.serial, all: &all, faults: &faults, pace, cases, readings };
     let budget = choose::BUDGET - station::time::LOAD - station::time::UNLOAD;
     let quick = good::quick(&all);
     shop.test(quick, &ranges, &vec![true; shop.cases.len()], w)?;
-    let (steps, finds) = shop.verdicts(quick, &ranges);
-    let first = choose::choose(&all[..quick], &finds, budget);
-    // Only what they do not find is worth the longer steps.
-    let escapes = |r: &Vec<Reading>| first.steps.iter().all(|s| r.get(*s).is_none_or(|r| passes(&steps[*s], r)));
-    let slow: Vec<bool> = shop.readings.iter().map(escapes).collect();
-    shop.test(all.len(), &ranges, &slow, w)?;
-    let (_, finds) = shop.verdicts(all.len(), &ranges);
-    let choice = choose::choose(&all, &finds, budget);
+    let known = shop.verdicts(quick, &ranges).1;
+    let boards: Vec<Vec<usize>> = shop.cases.iter().map(|c| c.faults.clone()).collect();
+    let mut choice = choose::in_rounds(&all, known, budget, &boards, |boards| {
+        shop.test(all.len(), &ranges, boards, w)?;
+        Ok::<_, Diags>(shop.verdicts(all.len(), &ranges).1)
+    })?;
 
-    good::extremes(&good, &factors, &all, &choice.steps, &mut ranges, w)?;
+    good::extremes(&good, &factors, &all, &mut choice.steps, &mut ranges, &mut notes, w)?;
     let (steps, _) = shop.verdicts(all.len(), &ranges);
     for (step, only) in &choice.dropped {
-        let text = format!("no time for `{}`, which would find {only} more faults", all[*step].step.name);
+        let text = format!("no time for `{}`, which would find {only} more", all[*step].step.name);
         notes.push(Diag::note("Q006", text));
     }
     let seconds = station::time::LOAD + station::time::UNLOAD + choice.steps.iter().map(|s| all[*s].seconds).sum::<f64>();
-    let steps = joined(&all, &steps, &choice.steps);
+    let mut steps = joined(d, &all, &steps, &choice.steps);
+    draft::spare(&good, &mut steps)?;
     let used = nets_of(&steps, &wires);
-    let probes = probes::probes(d, l, &used);
+    let probes = probes::some(d, l, &wires.nets, &used, &wires.first);
+    notes.extend(probes::both_sides(d, l, &probes));
     Ok(TestPlan { probes, serial: wires.serial, steps, seconds, notes })
 }
 
 /// Runs the plan against boards with one fault each.
 pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<&Firmware>, w: &mut Watch) -> Result<Coverage, Diags> {
-    let good = readings(&Stand::new(p, d, plan.serial, f)?, plan)?;
+    let stand = Stand::new(p, d, plan.serial, f)?;
+    let mut b = Bench::new(&stand, &stand.design, Room::USUAL)?;
+    let good = readings(&mut b, plan);
     if let Some((step, r)) = failure(plan, &good) {
         let text = format!("a good board fails at `{}`: {}", plan.steps[step].name, r.show(&plan.steps[step].action));
         return Err(Diag::error("Q007", text).into());
     }
+    let pace = b.pace()?;
     let faults = faults::faults(d, l);
     let cases = cases(d, &faults);
     let same = faults::wiring(d);
@@ -84,7 +88,10 @@ pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<
         if plan.steps.is_empty() || faults::wiring(&c.design) == same {
             return Ok(good.clone());
         }
-        readings(&Stand::new(p, &c.design, plan.serial, f).map_err(first)?, plan)
+        let stand = Stand::new(p, &c.design, plan.serial, f).map_err(first)?;
+        let mut b = Bench::new(&stand, &stand.design, Room::USUAL)?;
+        b.mistrust(pace)?;
+        Ok::<_, Diag>(readings(&mut b, plan))
     };
     let done = w.each(&cases, one, |n, _| (n % 10 == 0).then(|| format!("test plan: {n} of {} faulty boards", cases.len())))?;
     let mut all = Coverage {
@@ -106,6 +113,14 @@ pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<
             };
         }
     }
+    // What is not there is seen, whatever the instruments say.
+    for (i, fault) in faults.iter().enumerate() {
+        let looked = plan.steps.iter().position(|s| faults::absent(&s.action, *fault));
+        if looked.is_some_and(|step| all.faults[i].1.is_none_or(|known| step < known)) {
+            all.faults[i].1 = looked;
+            all.reasons[i] = "it is not there".into();
+        }
+    }
     Ok(all)
 }
 
@@ -114,8 +129,7 @@ fn first(d: Diags) -> Diag {
 }
 
 /// What a board reads up to the first step that it fails.
-fn readings(stand: &Stand, plan: &TestPlan) -> Result<Vec<Reading>, Diag> {
-    let mut b = Bench::new(stand, &stand.design, Room::USUAL)?;
+fn readings(b: &mut Bench, plan: &TestPlan) -> Vec<Reading> {
     let mut all = Vec::new();
     for step in &plan.steps {
         all.push(b.step(&step.action));
@@ -123,7 +137,7 @@ fn readings(stand: &Stand, plan: &TestPlan) -> Result<Vec<Reading>, Diag> {
             break;
         }
     }
-    Ok(all)
+    all
 }
 
 /// The last step, if the board fails it.
@@ -133,11 +147,12 @@ fn failure<'r>(plan: &TestPlan, readings: &'r [Reading]) -> Option<(usize, &'r R
 }
 
 /// The chosen steps; what can be looked at together is asked in one question.
-fn joined(all: &[Candidate], steps: &[TestAction], chosen: &[usize]) -> Vec<TestStep> {
+fn joined(d: &Design, all: &[Candidate], steps: &[TestAction], chosen: &[usize]) -> Vec<TestStep> {
     let mut plan: Vec<TestStep> = Vec::new();
     let mut before: Option<usize> = None;
     for &i in chosen {
-        let looks = |i: usize| all[i].acts.is_empty() && !all[i].signs.is_empty();
+        // What is seen after a command waits for it.
+        let looks = |i: usize| all[i].acts.is_empty() && !all[i].signs.is_empty() && all[i].after.is_none();
         let mut step = TestStep { name: all[i].step.name.clone(), action: steps[i].clone() };
         if let (Some(c), TestAction::Expect { text, numbers, .. }) = (&all[i].line, &mut step.action) {
             let varies: Vec<bool> = numbers.iter().map(|r| r.min < r.max).collect();
@@ -146,14 +161,17 @@ fn joined(all: &[Candidate], steps: &[TestAction], chosen: &[usize]) -> Vec<Test
             step.name = format!("says `{text}`");
         }
         match (plan.last_mut(), before) {
-            (Some(TestStep { name, action: TestAction::Operator { sees, seconds, prompt, prompt_zh, .. } }), Some(b))
+            (Some(TestStep { name, action: TestAction::Operator { sees, fitted, seconds, prompt, prompt_zh, .. } }), Some(b))
                 if looks(b) && looks(i) =>
             {
-                let TestAction::Operator { sees: more, seconds: longer, .. } = &step.action else { unreachable!("it is looked at") };
+                let TestAction::Operator { sees: more, fitted: others, seconds: longer, .. } = &step.action else {
+                    unreachable!("it is looked at")
+                };
                 sees.extend(more.iter().cloned());
+                fitted.extend(others);
                 *seconds += longer;
                 let signs: Vec<_> = chosen.iter().filter(|c| **c <= i && looks(**c)).flat_map(|c| all[*c].signs.clone()).collect();
-                let words = words::prompt(&[], &signs);
+                let words = words::prompt(d, &[], &signs);
                 (*prompt, *prompt_zh) = (words.en, words.zh);
                 *name = "look at the board".into();
             }
@@ -164,9 +182,11 @@ fn joined(all: &[Candidate], steps: &[TestAction], chosen: &[usize]) -> Vec<Test
     plan
 }
 
-/// Nets that the plan touches.
+/// Nets that the plan touches. The serial lines are among them whatever the steps are:
+/// every board has been tried with the adapter on them.
 fn nets_of(steps: &[TestStep], wires: &draft::Wires) -> Vec<NetId> {
     let mut used: Vec<NetId> = wires.nets.first().copied().into_iter().collect();
+    used.extend(wires.serial.iter().flat_map(|s| [Some(s.tx), s.rx]).flatten());
     for s in steps {
         match &s.action {
             TestAction::MeasureOhms { from, to, .. } => used.extend([*from, *to]),
@@ -174,9 +194,7 @@ fn nets_of(steps: &[TestStep], wires: &draft::Wires) -> Vec<NetId> {
             | TestAction::Power { net, .. }
             | TestAction::MeasureVolts { net, .. }
             | TestAction::Flash { net, .. } => used.push(*net),
-            TestAction::Send { .. } => used.extend(wires.serial.map(|s| s.rx)),
-            TestAction::Expect { .. } => used.extend(wires.serial.map(|s| s.tx)),
-            TestAction::MeasureSupplyAmps { .. } | TestAction::Operator { .. } => {}
+            TestAction::Send { .. } | TestAction::Expect { .. } | TestAction::MeasureSupplyAmps { .. } | TestAction::Operator { .. } => {}
         }
     }
     wires.nets.iter().filter(|n| used.contains(n)).copied().collect()

@@ -5,21 +5,23 @@ use super::*;
 use front::hypervolume;
 use search::nth;
 
+/// From the values of the parts to the scores of the goals and the promised numbers.
+type Formula = fn(&[f64]) -> (Vec<f64>, Vec<f64>);
+
 struct Circuit {
     name: &'static str,
     /// Values of each variable, ascending, and its tolerance.
     vars: Vec<(Vec<f64>, f64)>,
     goals: Vec<Goal>,
     pledges: Vec<Range>,
-    /// Scores of the goals and the promised numbers.
-    formula: fn(&[f64]) -> (Vec<f64>, Vec<f64>),
+    formula: Formula,
     asked: usize,
 }
 
 const OHMS: [f64; 17] = [100.0, 220.0, 330.0, 470.0, 680.0, 1e3, 1.5e3, 2.2e3, 3.3e3, 4.7e3, 5.1e3, 6.8e3, 10e3, 22e3, 47e3, 100e3, 1e6];
 /// Capacitors, the voltage that leaves half of each, and prices.
 const FARADS: [f64; 8] = [1e-9, 1e-8, 1e-7, 1e-6, 2.2e-6, 4.7e-6, 1e-5, 2.2e-5];
-const HALVES: [f64; 8] = [99.0, 99.0, 99.0, 11.25, 4.5, 7.55, 5.1, 3.85];
+const HALVES: [f64; 8] = [99.0, 99.0, 99.0, 11.25, 4.5, 7.55, 5.1, 4.5];
 const PRICES: [f64; 8] = [28e-4, 29e-4, 27e-4, 31e-4, 31e-4, 42e-4, 45e-4, 67e-4];
 
 /// Nearest entry of a list, also from the ends of a tolerance.
@@ -54,7 +56,7 @@ fn circuits() -> Vec<Circuit> {
         circuit(
             "a divider with a load of 100k that has to give 2.3 V to 2.6 V",
             vec![ohms(0, 17), ohms(0, 17)],
-            vec![goal(Metric::SupplyCurrent, least.clone()), goal(Metric::Cost, least.clone())],
+            vec![goal(Metric::SupplyCurrent, least), goal(Metric::Cost, least)],
             vec![Range::new(2.3, 2.6)],
             |v| {
                 let low = 1.0 / (1.0 / v[1] + 1e-5);
@@ -64,7 +66,7 @@ fn circuits() -> Vec<Circuit> {
         circuit(
             "a filter for a load that comes for 50 us",
             vec![farads(0, 8), (vec![22.0, 47.0, 100.0], 0.01), (vec![330.0, 470.0, 680.0, 1e3, 1.5e3, 2.2e3], 0.01)],
-            vec![goal(Metric::Cost, least.clone()), goal(part(0), most.clone()), goal(Metric::Ripple { net: 0 }, up_to(0.06))],
+            vec![goal(Metric::Cost, least), goal(part(0), most), goal(Metric::Ripple { net: 0 }, up_to(0.06))],
             vec![],
             |v| {
                 let k = nearest(&FARADS, v[0]);
@@ -77,7 +79,7 @@ fn circuits() -> Vec<Circuit> {
         circuit(
             "two lamps of which the dimmer one counts",
             vec![ohms(0, 17), ohms(0, 17)],
-            vec![goal(Metric::SupplyCurrent, least.clone()), goal(part(0), most.clone())],
+            vec![goal(Metric::SupplyCurrent, least), goal(part(0), most)],
             vec![Range::new(2e-4, f64::INFINITY)],
             |v| {
                 let (a, b) = (lamp(5.0, v[0]), lamp(5.0, v[1]));
@@ -87,7 +89,7 @@ fn circuits() -> Vec<Circuit> {
         circuit(
             "a relay driver: two promises about switching, and laws alone rank",
             vec![(OHMS[5..15].to_vec(), 0.01), (OHMS[5..15].to_vec(), 0.01), (OHMS[3..10].to_vec(), 0.01)],
-            vec![goal(Metric::BomLines, least.clone()), goal(Metric::Cost, least.clone())],
+            vec![goal(Metric::BomLines, least), goal(Metric::Cost, least)],
             vec![Range::new(3.3, 3.5), Range::new(1e-3, 3e-3)],
             |v| {
                 let kinds: BTreeMap<usize, ()> = v.iter().map(|r| (nearest(&OHMS, *r), ())).collect();
@@ -98,7 +100,7 @@ fn circuits() -> Vec<Circuit> {
             "a gate driver: three goals, and a voltage that must arrive",
             vec![ohms(0, 9), ohms(6, 15), farads(0, 3)],
             vec![
-                goal(part(0), least.clone()),
+                goal(part(0), least),
                 goal(Metric::SupplyCurrent, least),
                 goal(Metric::Cost, Sense::Minimize),
                 goal(Metric::RiseTime { net: 0 }, up_to(3e-6)),
@@ -139,12 +141,12 @@ impl Circuit {
         });
         let known = |v: &f64| Some((*v, *v));
         if let Some((line, by)) = broken.next() {
-            let scores = scores.iter().enumerate().map(|(i, s)| Some(*s).filter(|_| i == line)).collect();
+            let scores = scores.iter().enumerate().map(|(i, s)| (i == line).then_some(*s)).collect();
             return Verdict { scores, broken: vec![(line, by)], pledged: vec![None; pledged.len()], cut: true, ..Verdict::default() };
         }
         let missed = self.pledges.iter().zip(&pledged).find(|(r, v)| !r.contains(**v));
         Verdict {
-            scores: scores.iter().map(|s| Some(*s).filter(|_| missed.is_none())).collect(),
+            scores: scores.iter().map(|s| missed.is_none().then_some(*s)).collect(),
             findings: missed.iter().map(|_| Diag::error("S001", "")).collect(),
             pledged: pledged.iter().map(known).collect(),
             cut: missed.is_some(),
@@ -268,8 +270,11 @@ fn it_ends_when_nothing_is_left() {
 #[test]
 fn close_to_a_limit() {
     let goals = [Goal { metric: Metric::Ripple { net: 0 }, sense: Sense::Within(Range::new(1.0, 5.0)) }];
-    let near = |x: f64| near(&goals, &Verdict { scores: vec![Some(x)], ..Verdict::default() });
-    assert_eq!([1.005, 1.02, 3.0, 4.94, 4.96].map(near), [true, false, false, false, true]);
+    let limit = |x: f64| near(&goals, &[], &Verdict { scores: vec![Some(x)], ..Verdict::default() });
+    assert_eq!([1.005, 1.02, 3.0, 4.94, 4.96].map(limit), [true, false, false, false, true]);
+    let pledges = [Range::new(1.0, 5.0)];
+    let promise = |low: f64, high: f64| near(&[], &pledges, &Verdict { pledged: vec![Some((low, high))], ..Verdict::default() });
+    assert_eq!([promise(1.005, 3.0), promise(2.0, 4.0), promise(2.0, 4.96)], [true, false, true]);
 }
 
 /// The same seed gives the same front, another one may not.

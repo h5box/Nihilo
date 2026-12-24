@@ -8,7 +8,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 struct Patient {
     weakness: &'static str,
-    /// An attack that shows it. The campaign tries its whole category.
+    /// The attack that shows it. Within its whole category it has the same verdict:
+    /// `alone_or_among_others` sees to that.
     attack: &'static str,
     case: Case,
     /// Code of the finding, and what its message has to name.
@@ -207,23 +208,20 @@ fn side_by_side<J: Sync>(jobs: &[J], f: impl Fn(&J) -> Result<(), String> + Sync
 }
 
 impl Patient {
-    fn category(&self) -> &'static str {
-        self.attack.split(' ').next().unwrap()
-    }
-
-    /// Whether `only` shows the weakness.
-    fn is_found(&self, only: &str) -> Result<(), String> {
-        let r = self.case.attacked(&[only]);
+    fn is_found(&self) -> Result<(), String> {
+        let r = self.case.attacked(&[self.attack]);
         let says = |f: &Diag| f.severity >= Severity::Warning && f.code == self.code && f.message.contains(self.about);
-        let found = r.attacks.iter().flat_map(|a| &a.findings).any(says);
-        let all: Vec<_> = r.attacks.iter().collect();
-        if found { Ok(()) } else { Err(format!("not found: {}\n{}", self.weakness, tell(&all))) }
+        if r.attacks[0].findings.iter().any(says) {
+            Ok(())
+        } else {
+            Err(format!("not found: {}\n{}", self.weakness, tell(&[&r.attacks[0]])))
+        }
     }
 }
 
 #[test]
 fn every_weakness_is_found() {
-    side_by_side(PATIENTS, |p| p.is_found(p.attack));
+    side_by_side(PATIENTS, Patient::is_found);
 }
 
 /// The same attacks do nothing to the devices without the weakness.
@@ -237,12 +235,6 @@ fn the_healthy_devices_stand_the_same() {
         let r = Case { hardware, changes: &[], defines: &[] }.attacked(&names);
         assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
     }
-}
-
-#[test]
-#[ignore = "takes two minutes of computing"]
-fn every_weakness_is_found_by_its_category() {
-    side_by_side(PATIENTS, |p| p.is_found(p.category()));
 }
 
 #[test]

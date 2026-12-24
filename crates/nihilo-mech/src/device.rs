@@ -241,17 +241,19 @@ pub struct Item<'a> {
     design: &'a Design,
 }
 
-/// All parts of the board, in the order of their numbers.
+/// Parts that have a place on the board, in the order of their numbers.
+pub fn placed<'a>(d: &'a Design, l: &Layout) -> Vec<Item<'a>> {
+    let item = |part: PartId| Some(Item { part, at: *l.placement(part)?, body: d.body(part), design: d });
+    d.real_parts().filter_map(|(part, _)| item(part)).collect()
+}
+
+/// The same, unless one has none.
 pub fn items<'a>(d: &'a Design, l: &Layout, code: &str) -> Result<Vec<Item<'a>>, Diags> {
     let mut missing = Diags::default();
-    let mut out = Vec::new();
-    for (part, p) in d.real_parts() {
-        match l.placement(part) {
-            Some(at) => out.push(Item { part, at: *at, body: d.body(part), design: d }),
-            None => missing.push(Diag::error(code, format!("{} has no place on the board", p.path)).about(&*p.path)),
-        }
+    for (_, p) in d.real_parts().filter(|(part, _)| l.placement(*part).is_none()) {
+        missing.push(Diag::error(code, format!("{} has no place on the board", p.path)).about(&*p.path));
     }
-    if missing.has_errors() { Err(missing) } else { Ok(out) }
+    if missing.has_errors() { Err(missing) } else { Ok(placed(d, l)) }
 }
 
 /// The point of a side that is closest to `p`.

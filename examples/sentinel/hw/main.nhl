@@ -25,6 +25,13 @@ device Sentinel {
     usb.vbus -- VBUS
     usb.v3v3 -- V3V3
     usb.gnd -- GND
+    // The neighbour on the serial link feeds this device through RX while it has no supply of
+    // its own. This keeps VBUS below the 0.8 V that a USB-C source wants to see before it starts.
+    V3V3 -- rbleed: Res(3.3k) -- GND
+    // Two resistors in there ask a charger for power. Nothing else shows that one of
+    // them is missing, so the test of a finished board has to reach them.
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
 
     mcu: Ch32v003
     mcu.VDD -- V3V3
@@ -59,7 +66,7 @@ device Sentinel {
     link: Header4
     link.P1 -- GND
     mcu.uart(serial).tx -- rtx: Res(1k) -- link.P2
-    mcu.uart(serial).rx -- rrx: Res(1k) -- link.P3
+    mcu.uart(serial).rx -- rrx: Res(4.7k) -- link.P3
     link.P2 -- dtx: Esd5z5v0 -- GND
     link.P3 -- drx: Esd5z5v0 -- GND
     link.P4 -- GND
@@ -85,6 +92,9 @@ device Sentinel {
         place env away usb.ldo 12mm
         place dtx near link.P2 within 6mm
         place drx near link.P3 within 6mm
+        // A jig that touches the board from one side only is simpler.
+        place cc1 bottom
+        place cc2 bottom
 
         text "GND" near link.P1
         text "TX" near link.P2
@@ -92,7 +102,7 @@ device Sentinel {
         text "GND" near link.P4
     }
 
-    enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material "PLA" }
+    enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material "PETG" }
 
     limits {
         quantity 100
@@ -138,6 +148,14 @@ scenario too-hot for 5s {
     expect frequency tone ..1Hz from 4s
 }
 
+// Whoever tests a finished device tries buzzer and button without heating anything.
+scenario beep for 2.5s {
+    at 1.2s send term "beep\n"
+    at 1.7s press sw for 80ms
+    expect frequency tone 2.6kHz..2.8kHz from 1.3s to 1.6s
+    expect frequency tone ..1Hz from 2s
+}
+
 // The supply dips; the device must come back by itself.
 scenario brown-out for 4s {
     at 1.5s pulse host.volts 0V for 300ms
@@ -151,4 +169,14 @@ scenario relay for 4s {
     nodes 3 chain term
     at 1s node 0 set env.temperature 31C
     expect node 2 term "2 T=31.0" by 4s
+}
+
+// The neighbour is there and running, and only then somebody plugs the supply in.
+scenario late-supply for 12s {
+    ambient 23C
+    at 0s set host.connected 0
+    at 8s set host.connected 1
+    expect volts VBUS ..0.8V from 7s to 7.9s
+    expect volts V3V3 3.2V..3.4V from 9s
+    expect term "sentinel 0.1.0" by 10s
 }

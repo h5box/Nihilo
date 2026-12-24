@@ -47,6 +47,18 @@ fn strangers() -> Vec<Stranger> {
     for (k, name) in ["J1", "J2", "J3"].into_iter().enumerate() {
         all.push(one(name, "SCREW", (30.0 + 5.08 * k as f64, 12.0), vec![pin(0.0, -1.27), pin(0.0, 1.27)]));
     }
+    // KiCad has the first pin on the list. Two sockets in line look like a longer one.
+    let dip =
+        |n: usize| (0..n).map(|k| if k < n / 2 { pin(0.0, -2.54 * k as f64) } else { pin(7.62, -2.54 * (n - 1 - k) as f64) }).collect();
+    all.push(one("P2", "DIP-28_W7.62mm_Socket", (70.0, 75.0), dip(28)));
+    all.push(one("U5", "DIP-18_W7.62mm_Socket", (70.254, 36.0), dip(18)));
+    all.push(one("U4", "DIP-8_W7.62mm", (85.0, 60.0), dip(8)));
+    // What holds the connector is on both ends.
+    let held = [6.96, -18.04].map(|x| ((x, -1.42), (4.0, 4.0), Some(0.8)));
+    let pins = (0..9).map(|k| pin(-1.385 * k as f64, if k % 2 == 0 { 0.0 } else { -2.84 }));
+    all.push(one("P9", "DSUB-9_Female_Horizontal_P2.77x2.84mm", (40.0, 60.0), pins.chain(held).collect()));
+    all.push(one("C2", "CP_Axial_L18.0mm_D6.5mm_P25.00mm_Horizontal", (10.0, 48.0), vec![pin(0.0, 0.0), pin(25.0, 0.0)]));
+    all.push(one("SW1", "SW_PUSH_6mm", (10.0, 70.0), [(0.0, 0.0), (6.5, 0.0), (0.0, -4.5), (6.5, -4.5)].map(|(x, y)| pin(x, y)).to_vec()));
     for (k, name) in ["DS1", "DS2", "DS3"].into_iter().enumerate() {
         let small = [-0.95, 0.95].map(|x| ((x, -1.0), (0.9, 0.9), None));
         let large = ((0.0, 1.0), (0.9, 1.3), None);
@@ -89,7 +101,7 @@ fn files(all: &[Stranger]) -> Vec<(String, Vec<u8>)> {
         let _ = writeln!(layers[1], "{}D02*\n{}D01*", at(x, 13.27), at(x, 16.0));
     }
     layers[4] += "%ADD10C,0.05*%\nD10*\n";
-    let corners = [(0.0, 0.0), (60.0, 0.0), (60.0, 40.0), (0.0, 40.0), (0.0, 0.0)];
+    let corners = [(0.0, 0.0), (100.0, 0.0), (100.0, 80.0), (0.0, 80.0), (0.0, 0.0)];
     let _ = writeln!(layers[4], "{}D02*", at(0.0, 0.0));
     corners.iter().skip(1).for_each(|(x, y)| layers[4] += &format!("{}D01*\n", at(*x, *y)));
     let mut list = String::from("Designator,Footprint,Mid X,Mid Y,Rotation,Layer\n");

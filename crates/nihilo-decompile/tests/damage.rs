@@ -3,14 +3,15 @@
 
 mod common;
 
-use common::compare::{compiled, difference};
+use common::busy;
+use common::compare::{compiled, difference, keep_files};
 use common::devices::{design, source};
 use common::factory::{Labels, PLAIN, Style, files};
 use common::layout::{Dice, Wish, lay_out};
 use nihilo_decompile::{Recovered, decompile};
 use nihilo_ir::{Design, Diags, Layer, Layout, Track};
 use nihilo_lang::Registry;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 type Files = Vec<(String, Vec<u8>)>;
 
@@ -22,9 +23,10 @@ fn board(seed: u64) -> (Design, Layout) {
 
 /// Reads files, which must not take long.
 fn read(files: &Files) -> Result<Recovered, Diags> {
-    let start = Instant::now();
+    let start = busy();
     let found = decompile(files, &Registry::standard());
-    assert!(start.elapsed() < Duration::from_secs(20), "it took {:?}", start.elapsed());
+    let took = busy() - start;
+    assert!(took < Duration::from_secs(15), "it took {took:?}");
     found
 }
 
@@ -177,6 +179,37 @@ fn a_list_with_more_than_the_board() {
     assert!(told.iter().any(|m| m.starts_with("R1-1 (Socket) goes with R1")), "{told:?}");
 }
 
+/// The number decides what a part is. If the value beside it is another one, somebody has to
+/// look at the old board.
+#[test]
+fn a_number_that_stands_for_something_else() {
+    let (old, layout) = board(1);
+    let plain = files(&old, &layout, &PLAIN);
+    let bom = plain.iter().position(|(n, _)| n.ends_with("bom.csv")).unwrap();
+    let list = String::from_utf8(plain[bom].1.clone()).unwrap();
+    // The first line about parts whose designators begin with the letter.
+    let is_of = |l: &str, letter: char| l.split(',').nth(1).is_some_and(|d| d.trim_matches('"').starts_with(letter));
+    let line = |letter: char| list.lines().skip(1).find(|l| is_of(l, letter)).unwrap();
+    let told = |from: &str, to: String| {
+        let mut changed = plain.clone();
+        changed[bom].1 = list.replace(from, &to).into_bytes();
+        let found = read(&changed).unwrap();
+        found.notes.0.into_iter().filter(|d| d.code == "D013").map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(told("", String::new()), [""; 0]);
+
+    let (resistor, capacitor) = (line('R'), line('C'));
+    let number = |l: &str| l.rsplit(',').next().unwrap().to_string();
+    // A capacitor that has got the number of a resistor.
+    let wrong = told(capacitor, capacitor.replace(&number(capacitor), &number(resistor)));
+    assert!(!wrong.is_empty() && wrong.iter().all(|m| m.contains(&format!("but {} is a Res(", number(resistor)))), "{wrong:?}");
+    // A resistor whose value was changed, but not its number.
+    let value = resistor.split(',').next().unwrap().trim_matches('"');
+    let wrong = told(resistor, resistor.replacen(value, "123k", 1));
+    let start = format!(": the list says `123k`, but {} is a Res(", number(resistor));
+    assert!(!wrong.is_empty() && wrong.iter().all(|m| m.contains(&start)), "{wrong:?}");
+}
+
 #[test]
 fn nothing_and_too_much() {
     let archive = |entry: &[u8]| {
@@ -203,6 +236,67 @@ fn nothing_and_too_much() {
     assert!(read(&Files::new()).unwrap_err().has_errors());
 }
 
+/// Pictures and hatched areas are made of strokes that cover each other many times.
+#[test]
+fn a_dense_drawing() {
+    let (old, layout) = board(1);
+    let mut all = files(&old, &layout, &PLAIN);
+    let mut dice = Dice::new(1);
+    let mut drawn = String::from("%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\n");
+    for _ in 0..20_000 {
+        let (x, y) = (20_000 + dice.roll(4000), 20_000 + dice.roll(4000));
+        let (to_x, to_y) = (x + dice.roll(600) - 300, y + dice.roll(600) - 300);
+        drawn += &format!("X{x}000Y{y}000D02*\nX{to_x}000Y{to_y}000D01*\n");
+    }
+    let print = all.iter_mut().find(|(n, _)| n.ends_with("GTO")).unwrap();
+    print.1 = (drawn + "M02*\n").into_bytes();
+    let start = busy();
+    let found = read(&all).unwrap();
+    let took = busy() - start;
+    assert!(took < Duration::from_secs(5), "it took {took:?}");
+    assert_eq!(changed(&old, &layout, &found), None);
+}
+
+/// A region whose sides cross everywhere has more corners than fit into memory.
+#[test]
+fn a_tangle() {
+    let (old, layout) = board(1);
+    let corner = |i: usize| format!("X{}000Y{}000", i * 7919 % 49999, i * 104729 % 37999);
+    let corners: Vec<String> = (0..100_000).map(corner).collect();
+    let region = format!("G36*\nX0Y0D02*\n{}D01*\nG37*\n", corners.join("D01*\n"));
+    let outline = format!("%AMT*4,1,19999,{},0*%\n", corners[..20_000].join(",").replace("000Y", ",").replace("000", "").replace('X', ""));
+    for drawn in [region, outline + "%ADD10T*%\nD10*\nX0Y0D03*\n"] {
+        let mut all = files(&old, &layout, &PLAIN);
+        let print = all.iter_mut().find(|(n, _)| n.ends_with("GTO")).unwrap();
+        print.1 = format!("%FSLAX46Y46*%\n%MOMM*%\n{drawn}M02*\n").into_bytes();
+        let found = match read(&all) {
+            Ok(found) => found.notes,
+            Err(e) => e,
+        };
+        assert!(found.0.iter().any(|d| d.code == "D006" && d.message.contains("crosses itself")), "{found:?}");
+    }
+}
+
+/// One corner of a pour lies far away, some with a decimal point in the number.
+#[test]
+fn a_distant_corner() {
+    let (old, layout) = board(1);
+    let all = files(&old, &layout, &PLAIN);
+    for far in ["X99999.0Y99999.0", "X99999000000Y99999000000", "X3602580.0Y0", "X1e300Y0"] {
+        for kind in ["GTL", "GBL", "GTO", "GKO", "GTS"] {
+            let mut bad = all.clone();
+            let file = bad.iter_mut().find(|(n, _)| n.ends_with(kind)).unwrap();
+            let text = String::from_utf8_lossy(&file.1).replace("M02*", &format!("G36*\nX0Y0D02*\nX1000000Y0D01*\n{far}D01*\nG37*\nM02*"));
+            file.1 = text.into_bytes();
+            let found = match read(&bad) {
+                Ok(found) => found.notes,
+                Err(e) => e,
+            };
+            assert!(far.contains("99999") || codes(&found).contains(&"D006"), "{far} in {kind}: {found:?}");
+        }
+    }
+}
+
 /// Flips bits all over the files. The names in them show most of the damage; what
 /// they do not show must at least not stop the reader.
 fn flips(seeds: std::ops::Range<u64>) -> (usize, usize, usize) {
@@ -226,6 +320,7 @@ fn flips(seeds: std::ops::Range<u64>) -> (usize, usize, usize) {
                 None => right += 1,
                 Some(what) if found.notes.0.iter().all(|d| ["D011", "D016"].contains(&d.code.as_str())) => {
                     println!("seed {seed}: {what}");
+                    keep_files(&bad, &format!("flipped-{seed}"));
                     silent += 1;
                 }
                 Some(_) => {}
@@ -240,10 +335,15 @@ fn flipped_bits() {
     flips(0..12);
 }
 
-/// `cargo test --release -p nihilo-decompile --test damage -- --ignored --nocapture`
+/// `cargo test --release -p nihilo-decompile --test damage -- --ignored --nocapture`.
+/// NIHILO_SEEDS=100..200 picks sets, NIHILO_OUT keeps those that fooled the reader.
 #[test]
 #[ignore = "takes minutes"]
 fn many_flipped_bits() {
-    let (refused, right, silent) = flips(100..1100);
-    println!("1000 damaged sets: {refused} refused, {right} read right, {silent} different without a word");
+    let range = std::env::var("NIHILO_SEEDS").unwrap_or("100..1100".into());
+    let (from, to) = range.split_once("..").expect("from..to");
+    let seeds = from.parse().unwrap()..to.parse().unwrap();
+    let count = seeds.end - seeds.start;
+    let (refused, right, silent) = flips(seeds);
+    println!("{count} damaged sets: {refused} refused, {right} read right, {silent} different without a word");
 }

@@ -19,11 +19,11 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
-| `nihilo-check` | static laws, milliseconds | ir, geom |
+| `nihilo-check` | static laws, milliseconds | ir, geom, mech |
 | `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
-| `nihilo-lab` | whatever needs many simulations: evolve, redteam, test plan and its coverage | ir, geom, lang, native, check |
+| `nihilo-lab` | whatever needs many simulations: evolve, redteam, test plan and its coverage | ir, geom, lang, native, check, mech |
 | `nihilo-decompile` | factory files → source | ir, geom, lang |
 | `nihilo` | the CLI, the MCP server, the viewer, order packages, `init` | all |
 
@@ -47,8 +47,12 @@ behaves like the finished device, and the files a factory needs to build it.
   What a stage does not model is listed in [STATUS.md](STATUS.md).
 - **Third-party EDA tools are referees, not parts.** ngspice, QEMU, KiCad, gerbv
   and OpenCASCADE appear only in tests. A test whose referee is not installed
-  says so and passes; CI installs all of them. At run time Nihilo needs one
-  thing: clang 18 or later with lld (`NIHILO_CLANG` overrides the name).
+  says so and passes (`cargo test -- --show-output` shows it); CI installs all of
+  them, and `.github/workflows/ci.yml` is the list to install them from.
+  At run time Nihilo needs one thing: clang 18 or later with lld
+  (`NIHILO_CLANG` overrides the name). `NIHILO_CACHE` names another place than
+  `build/cache` for what is compiled, and `NIHILO_REGISTRY` a directory of packages to use
+  instead of those in the binary.
 
 ## The native back end
 
@@ -73,7 +77,11 @@ value.
 Everything that changes during a run lives in one block of bytes per simulated
 device, without pointers in it. A snapshot is a copy of the blocks and of what was
 recorded so far; several devices are several blocks; a snapshot saved by one
-process continues in another process of the same image. Models are written against
+process continues in another process of the same image. However long a run is, what is
+recorded of it stays below a hundred megabytes for each device: the longest curve keeps
+its beginning and what lies around steps, faults and verdicts, and becomes one pulse for
+every step of time in between; looks at displays become rarer. The text that terminals receive
+is the exception: all of it is kept, a byte for each byte sent. Models are written against
 `rt/nh_model.h`, processor models also against `rt/nh_cpu.h`; `rt/nh_circuit.h`
 separates the scheduler from the circuit. These headers are the contract; read
 them first.
@@ -85,7 +93,9 @@ event is handled with `nh_now()` equal to the moment it is due, in the order of 
 At equal times:
 
 1. windows of expectations that close,
-2. steps of the scenario, in the order of the source,
+2. what comes from outside: ends of pulses and moving values by the number of the
+   stimulus, then steps of the scenario in the order of the source, then letters from
+   the neighbour,
 3. the circuit: supplies going off, supplies coming on, inputs, each by part and pin,
 4. wake-ups, by part,
 5. windows that open.
@@ -159,12 +169,16 @@ implements it. `board.h` is generated from the `Design`:
 ```
 
 Rules: names are upper case with everything that is not a letter or digit turned
-into `_`; two sources of the same macro are an error (E041). `HAL_PIN` serves both
-`in` and `out`. Pins come in the order of the roles: `sda, scl`, `tx, rx`. The last
-argument of `HAL_PWM` is the `complementary` attribute of the pin map, that of
-`HAL_ADC` its `channel`. Resistances are in ohms, those that are not whole numbers
-in milliohms (`_MILLIOHMS` instead of `_OHMS`), capacitances in picofarads
-(`_PICOFARADS`), rounded.
+into `_`; letters of all scripts stay, `mcu.in(按钮)` gives `BOARD_按钮`. Two sources of
+the same macro are an error (E041). `HAL_PIN` serves both `in` and `out`. Pins come in
+the order of the roles: `sda, scl`, `tx, rx`. The last argument of `HAL_PWM` is the
+`complementary` attribute of the pin map, that of `HAL_ADC` its `channel`. Resistances
+are in ohms, those that are not whole numbers in milliohms (`_MILLIOHMS` instead of
+`_OHMS`), capacitances in picofarads (`_PICOFARADS`), rounded. Numeric parameters of other
+parts follow as `BOARD_<part>_<parameter>_<unit>`; LANGUAGE.md lists the units.
+
+Start-up code sets `sp` without passing through other addresses of the RAM, with `lui`
+and `addi` for example: whoever watches the stack takes every value of `sp` seriously.
 
 The image is linked by clang for the real chip with
 `--target=riscv32-unknown-none-elf -march=<isa>_zicsr -mabi=ilp32e` (`ilp32` without
@@ -287,31 +301,36 @@ pub fn drc(d: &Design, l: &Layout) -> Diags;
 /// Board files, their archive, and the lists for assembly and purchase, by path
 /// below `electronics/`.
 pub fn factory_files(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
+pub fn factory_files_with(d: &Design, l: &Layout, beside: &Beside) -> Vec<(String, Vec<u8>)>;
 /// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`.
 pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
 /// `plastic_cm3`: volume of the printed parts of one device.
 pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostReport;
 /// `order.md`. `purchase.csv` among the factory files is for `limits.quantity` devices.
 pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String;
-pub fn order_sheet_with_screws(d: &Design, l: &Layout, devices: u32, length_mm: f64) -> String;
+pub struct Beside { pub screw_mm: Option<f64>, pub jig: bool }           // what else is in the package
+pub fn order_sheet_with(d: &Design, l: &Layout, devices: u32, beside: &Beside) -> String;
 /// What the files of a device are called, whatever is in its name.
 pub fn file_name(d: &Design) -> String;
 
 // nihilo-mech
 pub struct Enclosure { pub base: Solid, pub lid: Solid, pub plungers: Vec<Solid>, pub screws: Screws }
 pub struct Screws { pub count: u32, pub thread_mm: f64, pub length_mm: f64 }
+/// Solids are called `base`, `lid`, `button-<refdes>` (`-2` for its second button),
+/// `jig-foot`, `jig-bed`, `jig-clamp`, `jig-key-1`, `jig-key-2`, and lie as they are mounted.
+/// The screws of a board have one thread.
 pub fn enclosure(d: &Design, l: &Layout) -> Result<Option<Enclosure>, Diags>;
 pub fn jig(d: &Design, l: &Layout, plan: &TestPlan) -> Result<Vec<Solid>, Diags>;
+/// Why no contact of the jig gets to a place on the board, and what would help.
+pub fn obstacle(d: &Design, l: &Layout, p: &Probe) -> Option<(String, String)>;
 
 // nihilo-physics
-/// What the next two are fed with: the heat of every part in its hungriest scenario,
-/// and what flows through every pin of a supply net, balanced net by net.
+/// The heat of every part in the scenario that heats it most.
 pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
-pub fn supply_amps(d: &Design, runs: &[SimReport]) -> Vec<(PinRef, f64)>;
 /// Steady state; `watts` per part.
 pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport;
-/// `amps` into pins of supply nets and ground.
-pub fn rail_drop(d: &Design, l: &Layout, amps: &[(PinRef, f64)]) -> Vec<RailDrop>;
+/// Every supply net and ground, each in the scenario in which its copper loses most.
+pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop>;
 pub fn edges(d: &Design, runs: &[SimReport]) -> Vec<EdgeReport>;
 pub fn emissions(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<EmissionReport>;
 /// Errors where a limit is broken, warnings where it is close.
@@ -341,14 +360,24 @@ prices.
 `fab` runs the stages in the order of their price: laws, firmware, all scenarios in
 `Exact`, layout, rules, enclosure, physics, cost. All of these report together, so that one
 run shows everything there is to repair. Only when none has an error do the long ones
-follow: attacks, test plan, jig, what the test is worth. A layout is kept under the hash of
-everything it depends on; a change of firmware or of a scenario does not route again.
+follow: the attacks, and if they change nothing in the circuit, test plan, jig and what the
+test is worth. Whatever the stages found out is on the page `build/view.html`, with or
+without a package.
+
+Layouts, runs of scenarios, attacks and the verdicts of `evolve` can be repeated to the last
+digit, so `build/cache` keeps each under the hash of all it follows from, this very program
+included (`nihilo_lab::kept`). A change of the board plays no scenario again, a change of
+one scenario only that one, and neither firmware nor scenarios route anything again. All
+kinds have room for 256 MB each; what has not been used for longest goes first. Whatever is
+kept there carries a hash of its own: what a full disk, a crash or a hand has changed is made
+again.
 
 The package is written beside the old one and then takes its place, completely or not at
 all: not while any stage reports an error, a scenario fails or an attack does more than it
-may. `manifest.json` has the hash of every file in it and of every source file it was made
-from. `deploy` checks both, so nobody orders what was not verified, and stops there: money
-is spent by people.
+may. Files that somebody added to the old one, such as the results of tested boards, move
+on. `manifest.json` has the hash of every file in it and of every source file it was made
+from. `deploy` checks both, and that nothing was added, so nobody orders what was not
+verified, and stops there: money is spent by people.
 
 ## Everything that needs many runs
 
@@ -359,7 +388,8 @@ from snapshots, and puts the results in order before anyone sees them.
 /// Whom to tell what is going on, and whether anybody still waits.
 pub struct Watch<'a> { pub progress: &'a mut dyn FnMut(&str), pub cancel: &'a AtomicBool }
 
-pub fn simulate(i: &Image, d: &Design, scenarios: &[&Scenario], f: Fidelity, o: &RunOptions, w: &mut Watch) -> Result<Vec<SimReport>, Diags>;
+/// One result for every scenario, so that one that breaks down does not hide the others.
+pub fn play(i: &Image, d: &Design, scenarios: &[&Scenario], f: Fidelity, o: &RunOptions, w: &mut Watch) -> Result<Vec<Result<SimReport, Diag>>, Diags>;
 pub fn evolve(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<EvolveReport, Diags>;
 /// `evolve`, with an account of what was left out.
 pub fn explore(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<Evolution, Diags>;
@@ -374,16 +404,19 @@ ratings, budgets), `overloads` lists what no datasheet allows.
 
 **evolve** changes only what the source allows it to, to values that are on stock. A
 variant is what the front end makes of the source with other values in it, so inference,
-bus speeds and laws react as they will for the user; only a part that inference itself
-added is changed in the `Design`, for want of a place in the source. Each step is for
-those the one before has left:
+bus speeds and laws react as they will for the user, who can write down just what was
+simulated. Each step is for those the one before has left:
 
 1. Laws (`nihilo_check`) and whatever is known without simulation: cost, lines of the
    parts list.
 2. All scenarios with `Fast`, the shortest first, cut short at fixed moments of simulated
    time once something is wrong that no later moment makes good. Whoever is among the
    best so far is run once more, with the parts that vary at the ends of their tolerance
-   where most is to be feared. The runs so far tell which these are.
+   where most is to be feared. The runs so far tell which these are. The other parts are not
+   the same in every device either. One variant is run with every value of every part at both
+   edges that the production test allows a good board (`plan/spread.rs`); this tells for each
+   limit and numeric promise which pieces together bring it closest, and whoever comes near
+   is run with those. The search then leaves that much room.
 3. The best at all ends of the tolerance that count: each number at its lowest and
    highest, each part at both ends; with one or two parts every combination.
 4. The best with `Exact` and all expectations. This is what is reported.
@@ -391,14 +424,18 @@ those the one before has left:
 Who fails leaves its place to the next, and the search goes on if there is budget. The
 budget counts variants, not how often the best of them are run again.
 
+Heat and current count by the worst second, as in every other run. What comes within 1 % of
+a limit or a numeric promise at the ends is judged by `Exact`.
+
 A limit has to hold in the worst scenario and node, a goal counts as the mean over
 simulated time. One variant beats another if it is better in a goal and worse in none,
-and only differences count that are larger than what step 3 did to both. The front holds
+and only differences count that are larger than what the parts that vary did to both at their
+ends. The front holds
 one of each group that real parts cannot tell apart, the one with the fewest changes.
 
 A space no larger than the budget is simulated completely, except for variants that a
 cheaper one already beats when only laws rank them. Of a larger one the next batch is
-chosen by Gaussian processes over the logarithms of the values, one for each goal, limit
+chosen, after a first one that has both ends of each variable, by Gaussian processes over the logarithms of the values, one for each goal, limit
 and numeric promise, by the volume a variant is expected to add to the front. The search
 ends early when none is expected to add any, or when all that got so far break the same
 rating by the same number; `Evolution`, from `explore`, says what nobody looked at.
@@ -407,30 +444,53 @@ A variant gets an image of its own if its firmware would read something else in
 `board.h`: a part in `Firmware::value_parts`, the speed of a bus. All others run on the
 first one, with their own values from `Session::start`. Runs at the ends of a tolerance
 always keep the image, because that is what will be flashed. Verdicts without findings
-stay in `build/cache/evolve`, named by image, design, fidelity and the program that
-judged.
+are kept.
 
 **redteam** derives its attacks from the device: every connector is touched, reversed and
 hit by sparks, every supply sags, every bus is disturbed, power fails at every moment of
 the start. An undisturbed run tells which moments hurt: the bits of a transfer, the voltages
 at which parts wake up, how long a supply takes to fall to each of them, and when to cut it so
-that the processor stops while a sensor holds the data line. The simulated design has a switch
-in every supply wire of the harness, and in each of two wires that are exchanged, so that a
-plug is pulled without touching the source behind it. Contacts on ground are not struck and
-are listed as not tested. What could not be simulated counts as `Stuck`.
+that the processor stops while a sensor holds the data line. A neighbour on a serial line goes
+on feeding a device that has lost its supply, through the input. So levels that are not reached
+because of that are tried with all cables out, and so is a plug that bounces. The simulated
+design has a switch in every supply wire of the harness, and in each of two wires that are
+exchanged, so that a plug is pulled without touching the source behind it. Contacts on ground
+are not struck and are listed as not tested. What could not be simulated is `Unknown`.
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.
 Before any attack one of them is tried on an undisturbed one, at four moments that have nothing
-to do with its main loop; what holds every time is what the device owes, and a promise that is
-broken already right after power-up is reported (R012). The one that says most, and of those
-the shortest, follows every attack, the others only a few of each kind. Their steps on the
-supply are left out, since they would help a device that is stuck. A number in a text may be 5
-% off, as from another piece of the same sensor; while a sensor is being moved, promises that
-hang on what it measures do not count. An attack of less than 20 ms comes before the scenario,
-a longer one while it runs. What holds throughout is `Unharmed`. After that a device has 10 s
-to keep all its promises again, `Recovered`; else it is `Stuck`, and its supply is cut for 2 s
-to tell the reader whether that helps. A scenario that a dead device would pass, or one whose
-firmware is held, proves nothing: then every attack counts as `Stuck`, with R008 as the reason.
+to do with its main loop, twice in a row and after the other scenarios; what holds every time is
+what the device owes, and a promise that is broken already right after power-up is reported
+(R012). Of a text that comes with other numbers each time, because the device counts, only the
+words are owed. The one that says most, and of those the shortest, follows every attack, the
+others only a few of each kind. A scenario begins with the stimuli as it sets them itself, or as
+nobody has touched them, and leaves no trace for the next one. Its steps on the supply are left
+out, since they would help a device that is stuck. A number in a text may be 5 % off, as from
+another piece of the same sensor.
+
+An attack of less than 20 ms comes before the scenario, a longer one while it runs. One that
+turns a knob of a part takes the scenario's steps on that part away, and nothing is owed that
+hangs on them. Of a sensor, the lowest and the highest value that any scenario gives to each of
+its knobs are held as well, one at a time, and what breaks then is not owed either, but for the
+voltage of a supply: a display that comes on with the light is no failure in the brightest one.
+While a sensor is being moved a device may say other things than usual: whether they are right
+only its designer knows, so that is a note (R014), but silence is not excused.
+
+What holds throughout is `Unharmed`. After that a device has 10 s to keep all its promises
+again, `Recovered`; else it is `Stuck`, and its supply is cut for 2 s to tell the reader whether
+that helps. A scenario that a dead device would pass, or one whose firmware is held, proves
+nothing: then no attack counts as survived, they are `Unknown` with R008 as the reason. Where a
+device of other pieces breaks a promise, half of the deviations are taken back, and half of the
+rest, until only those are left that it takes, and up to three of them are named.
+
+Some attacks are only more of what people do with a device every day: they press its button, send
+it a word that it understands, warm its sensor. That may put it into another mode, such as an
+alarm that sounds until somebody presses the button. Where a scenario does the same, the device
+is not stuck before every press and every text of all scenarios has been tried in turn, three
+times. If none of them brings it back, it is compared with a device that nobody attacks and to
+which only the scenario's own act is done: one that misses the same after 10 s, and works again
+once its supply was gone, is in the same mode. What no scenario tells anything of is never taken
+for a mode.
 
 This part runs with `Fast`. *Whether something was damaged* is judged on `Exact` runs,
 against the datasheets. They cost several times as much, so only sparks always get one; any
@@ -449,9 +509,12 @@ can account for (1 % of a voltage, 5 % of a current, 0.6 mA through a protection
   `max_amps`; `peak_volts`, `avg_amps`, `peak_amps` or `avg_watts` above the `ratings`.
 
 `reset_stats` separates the two. Averages are taken second by second: a long attack does not
-hide a short overload, and less than a second counts as spread over one, because heat needs
-time. A pin that was `doubtful` is a finding even when all went well. Every result can be
-repeated alone, with the command line the report gives.
+hide a short overload, and an event of less than a second counts as spread over one, because
+heat needs time. A state in which the device is used, such as the hottest day or another piece,
+counts as lasting. What the device overloads when nobody attacks it is told once (R013) and
+is no attack's fault, unless the attack makes it 10 % worse. A pin that was `doubtful` is a
+finding even when all went well, unless a supply that came or went took it through the levels
+in between. Every result can be repeated alone, with the command line the report gives.
 
 Where no package says how much pieces differ, redteam assumes: capacitors 20 %, USB sources
 4.75 V to 5.5 V at the plug, other supplies 5 %. A connector that is no USB socket lets people
@@ -460,44 +523,72 @@ plug in the next common voltages (5, 9, 12, 24 V) and exchange neighbouring wire
 ## Production test
 
 The jig holds the board on spring contacts, at test points and round plated holes, below if
-one side reaches all of them. `TestPlan` says what happens, in the order that protects the
-board: resistances and capacitances while it is off, power with a current limit, voltages,
-supply current, firmware, what the firmware says, and last what only a person can do and
-judge. Every step is the result of simulations:
+one side reaches all of them. Of the leads in such holes it takes the shortest: a long one is
+cut by hand, and what is left of it may not reach the contact. Contacts of one side stand
+2.4 mm apart. Where there is no room for all, ground comes first, then the supplies, the
+programming pin and the line on which the board sends (`Q008` names the net that goes
+without). `SerialPort::rx` is empty if no contact reaches the line on which the board listens:
+then the jig hears the firmware and does not talk to it.
+
+`TestPlan` says what happens, in the order that protects the board: resistances and
+capacitances while it is off, power with a current limit, voltages, supply current, firmware,
+what the firmware says, and last what only a person can do and judge. Every step is the result
+of simulations:
 
 1. **Candidates.** Everything the contacts allow, against ground, and everything a person or
    a terminal can follow of the scenarios with one device: texts that arrive (`{}` where a
-   number stands), a button pressed, hot air on a sensor, lights, displays and sounders before
-   and after. From a scenario with several devices comes one line that the first sends and
+   number stands), a command typed, a button pressed, hot air on a sensor, lights, displays and
+   sounders before and after, and whether connectors and other big parts are there (`fitted`): of a connector
+   the jig feels nothing. From a scenario with several devices comes one line that the first sends and
    what the second makes of it. Texts that the source forbids fail the board at any time.
 2. **Limits.** Good boards differ in every value of every part (`plan/spread.rs` has the
-   shares), in the room (15 to 35 °C) and in the supply of the jig (±2 %). As many boards as
+   shares), in the room (15 to 35 °C), in the supply of the jig (±2 %) and in what else the
+   world does to them: anything within `StimulusDef::bench`, or where a package does not say
+   what there is on a test bench, within the whole range. What a scenario changes and no package
+   says anything about stays as it starts, and the plan says so (`Q010`). As many boards as
    the next power of two are simulated, each value at one edge or the other as a Hadamard
    matrix says. That gives the effect of every value by itself, their sum the worst board, and
-   the two boards at the ends of every chosen reading are simulated as well. Around that come
+   the two boards at the ends of every chosen reading are simulated as well. What follows
+   when a person does something is tried on a few boards that have every value at both edges
+   between them; the numbers they say count with twice their spread. A board with nominal
+   values also goes through everything at the pace of somebody who takes his time, and each
+   instrument is read at every moment of the first 10 s: a bus carries a picture now and then,
+   a light flashes. What then does not come is no step (`Q005`), and a number in a text that is
+   another one, for it counts seconds, may be any. Around all that come
    the error of a meter of the 3 1/2 digit class and a quarter of the spread, for what the
    models leave out, but never more than half the way to the reading of the nearest board with
    a fault.
 3. **Choice.** One board with each fault goes through the candidates. Steps are taken as they
    find most faults per second of the operator's time, and go again if the others find
-   everything they do. What needs a person is only tried on boards that nothing else finds.
+   everything they do. A look at every display is always among them: nothing measures a picture,
+   and a cracked glass is none of the faults that are tried. What needs a person is only tried on
+   boards that the plan so far lets through, in rounds, for such a step may push another one out.
    55 s is all a board may take (`Q006` if that costs anything).
 
-The current limit is 2.5 times what a good board takes on average over a step, rounded up,
-at least 50 mA. The resistances come first, so a short never gets any power that way; one
-that shows only under power gets `volts · limit_amps` at most, and for 0.1 s if the voltage
-does not come up.
+The current limit is twice the most that a good board takes during this plan or while it waits
+for the operator (an alarm sounds until somebody stops it), averaged over half a second and
+rounded up, at least 50 mA. The resistances come first, so a short never gets any power that
+way; one that shows only under power gets `volts · limit_amps` at most, and for 0.1 s if the
+voltage does not come up.
 
 `Coverage` is what the finished plan finds, one fault at a time: every part missing, every
 part that does not fit both ways turned by 180°, every wired joint open, every two
 neighbouring pads bridged. Pads are neighbours if at most 1.4 mm of bare board lie between
 them and no third pad on that side is closer to both. Connectors and switches are not turned:
-people would see it, and most do not fit. `reasons` says what the failing step reads, or why a
-board passes; `harmless` names faults that are none, such as solder between two pins that
-nobody uses. For these runs
+people would see it, and most do not fit. Solder is 50 mohm. A chip whose supply or ground is
+not where it belongs stays off: what would come in through its signals is not worked out.
+`reasons` says what the failing step reads, or why a board passes; `harmless` names faults that
+are none: solder between two free pins of chips, or at a pin that ends inside its package. An
+open or bridged contact of a connector is never harmless. The jig cannot see it, for it touches
+the board and not the plug, but the next device may live on the ground and the 3.3 V it finds
+there. For these runs
 
 - all pins of harness parts are unconnected; numbers of parts stay as they are. When the
-  plan has a serial port, a `world/terminal` is added there, `connected` from `Power` on.
+  plan has a serial port, a `world/terminal` is added there, `connected` from `Power` on: a
+  jig that connects its serial adapter earlier feeds the board through the pull-up in it.
+  Until then `test.py` holds the line on which the board listens low, and so does the
+  simulated jig, with 50 ohm. No meter looks at either serial line of a board at rest: it
+  would read the adapter.
 - `Power` is a `Source` behind 0.1 ohm, or behind as much more as keeps the current at
   `limit_amps` while the voltage rises. It has to arrive within 0.1 s and stays on.
   `SupplyUse` counts it; volts and amperes are averages over 0.5 s. No step may take more
@@ -508,9 +599,17 @@ nobody uses. For these runs
   voltage draws an unknown current; limits allow for anything between none and what its model
   says or 10 kohm.
 - `Session::hold_core` keeps the chip blank until `Flash`, which asks whether the chip has
-  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm.
+  its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm. What is
+  measured under power before that has limits for an empty chip, so `test.py` leaves it out on
+  a board that got its firmware in an earlier test, as its list of results tells.
+- What the board says before a `Send` or an act is no answer to it.
 - `Operator` does what `acts` says and checks what `sees` says, or the same a little earlier:
-  people answer as soon as it is so.
+  people answer as soon as it is so. Every question has one check. It asks for what is not as
+  it was before the act, at the pace of a person: a light is watched for 2 s, for it may
+  flash, and one that goes out with the finger is watched while the button stays down for
+  1.5 s. What a command brings has to be there still 3 to 5 s later, or nobody is asked about
+  it: people read the question first. Of a tone people hear that it is there. That it has stopped is measured on the net
+  where the chip makes it: direct current through a sounder is silent.
 
 `test/plan.json` is the plan with everything `test/test.py` tells the operator: names of nets,
 places, what is probably wrong with a board that fails a step (`plan/sheet.rs`). The script
@@ -544,8 +643,9 @@ device has no page; an older one is removed.
   LZ4 block. All waves of a page share a million points; one that would need more than its
   share keeps them around the moments worth a look, and the lowest and highest voltage of
   2000 steps elsewhere.
-- The device is drawn when something changes and while it is in sight. A still picture is
-  refined for a second and a half at most, then nothing runs.
+- The device is drawn when something changes and while it is in sight; one picture is ready
+  for whoever jumps to it. A still picture is refined for a second and a half at most, then
+  nothing runs.
 - The page itself judges only what a limit, a promise or a tolerated harm decides. Any of
   them broken, any error found and any stage missing keeps it from saying "ready".
 
@@ -560,8 +660,11 @@ pub struct Recovered { pub project: Vec<(String, Vec<u8>)>, pub notes: Diags }
 Copper and holes give the nets, openings in the solder mask the pads, the lists and the
 land patterns of the registry the parts, the registry their meaning. Positions on a list
 are matched with the pads, so unit, origin, side and sense of rotation of the list do not
-matter. A module of the registry is used where the board has exactly its parts with exactly
-its wires. Two layers only: a board with more is refused, because its nets would be wrong.
+matter. Parts of a list without positions are found by the designators printed beside pads that
+fit them. A module of the registry is used where the board has exactly its parts with exactly
+its wires. Two layers only: a board with more is refused, because its nets would be wrong. Nothing
+relies on how a program draws: pads may be flashed or painted with lines, slots routed or
+drilled hole by hole, and the strokes of a text come in any order.
 
 Whatever is not known is marked in the new source: `ASSUMED` where something was taken for
 granted, `QUESTION` where the user has to answer. Parts that the registry does not have get
@@ -571,11 +674,13 @@ looks most like one part and is found around all parts with the same footprint. 
 is compiled and compared with the copper before it is returned, so `notes` tells if the two
 differ. Texts end up in the source only if their letters are drawn with a pen. Firmware is
 taken along as a finished image (`firmware = ["fw/firmware.bin"]`), and pins of the
-microcontroller are wired by name.
+microcontroller are wired by name: what the image does with them nobody knows. Only a pin
+to which resistors give a voltage between the levels becomes an analog input.
 
 ## Numbers to beat
 
-Measured on the example device, one core, release build.
+Goals for the example device, on one core with a release build. `sim` is still far from
+some of them: `boot` runs at about 16 times real time, `too-hot` at 1.4 times.
 
 | | target |
 |---|---|

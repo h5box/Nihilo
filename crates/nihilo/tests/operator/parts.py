@@ -1,0 +1,285 @@
+"""What `play.py` cannot reach through a terminal: ports that do not open, lines that
+come in pieces, lists that a spreadsheet has saved in its own way.
+
+    python3 parts.py
+"""
+
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import sys
+import tempfile
+import time
+import unittest
+from unittest import mock
+
+# The script lies among the sources.
+sys.dont_write_bytecode = True
+SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "operator", "test.py")
+spec = importlib.util.spec_from_file_location("station", SCRIPT)
+script = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(script)
+
+LINE = {"do": "expect", "text": "T={} V={}", "within_seconds": 0.3, "never": ["ERR"]}
+LINE["numbers"] = [{"min": 10.0, "max": 40.0}, {"min": 3.2, "max": 3.4}]
+
+
+class Line:
+    """The serial line of a board that says each piece at its time, in seconds."""
+
+    practice = False
+
+    def __init__(self, *pieces):
+        self.start = time.monotonic()
+        self.pieces = pieces
+
+    def heard(self):
+        return "".join(text for at, text in self.pieces if time.monotonic() - self.start >= at)
+
+
+class Port:
+    def __init__(self, name, baud):
+        self.name = name
+
+    def read(self):
+        time.sleep(0.01)
+        return b""
+
+    def hold_low(self, low):
+        pass
+
+    def close(self):
+        pass
+
+
+class Parts(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        with open(os.path.join(self.folder.name, "plan.json"), "w") as f:
+            step = {"name": "says `T={} V={}`", "action": LINE}
+            json.dump({"format": 1, "device": "d", "version": "1", "steps": [step], "nets": ["GND"], "probes": [], "ground": 0,
+                       "serial": {"tx": 0, "rx": None, "baud": 115200}}, f)
+        self.plan = script.Plan(self.folder.name)
+        self.screen = io.StringIO()
+
+    def station(self):
+        return script.Station(self.plan, self.folder.name, False)
+
+    @contextlib.contextmanager
+    def typing(self, *answers):
+        """Answers these questions and no more."""
+        too_many = AssertionError("one more question")
+        with contextlib.redirect_stdout(self.screen), mock.patch("builtins.input", side_effect=[*answers, too_many]):
+            yield
+
+    def listen(self, *pieces):
+        """None if the board is good, else why not; and what the list says about it."""
+        test = script.Test(self.plan, Line(*pieces), "1")
+        with self.typing():
+            failed = test.run()
+        return failed and failed[1], test.readings[0]
+
+    # ------------------------------------------------------------ the serial line
+
+    def test_a_line_comes_in_pieces(self):
+        whole = "T=22.5 V=3.30\r\n"
+        for cut in range(1, len(whole)):
+            why, line = self.listen((0, whole[:cut]), (0.06, whole[cut:]))
+            self.assertEqual((why, line), (None, whole.strip()), whole[:cut])
+
+    def test_a_problem_at_the_end_of_the_line(self):
+        for pieces in ([(0, "T=22.5 V=3.30 ERR"), (0.06, " 7\r\n")], [(0, "T=22.5 V=3.30 "), (0.06, "ERR 7\r\n")]):
+            why, line = self.listen(*pieces)
+            self.assertIn("reports a problem", why or "it is good", pieces)
+            self.assertEqual(line, "T=22.5 V=3.30 ERR 7")
+
+    def test_a_board_that_ends_no_line(self):
+        self.assertEqual(self.listen((0, "T=22.5 V=3.30 ")), (None, "T=22.5 V=3.30"))
+
+    def test_noise_does_not_get_into_the_list(self):
+        why, line = self.listen((0, "\x00\xff\x1b[2JT=22.5 V=3.30\x00\r\n"))
+        self.assertIsNone(why)
+        self.assertTrue(line.isprintable(), repr(line))
+
+    # ------------------------------------------------------------ once more
+
+    def retest(self, serials, gone=0):
+        """Tests these boards with a plan that measures an empty chip. The cable comes off
+        so many times once the firmware is there."""
+        amps = {"do": "measure_supply_amps", "min": 0.0002, "max": 0.0012}
+        self.plan.actions = [{"do": "power", "net": 0, "volts": 5.0, "limit_amps": 0.05}, amps, {"do": "flash"}, {"do": "send", "text": "up"}]
+        self.plan.steps = [{"name": a["do"], "action": a} for a in self.plan.actions]
+        self.plan.flash_step = 2
+
+        class Jig(script.Bench):
+            has_firmware = set()
+            gone = 0
+
+            def new_board(self, serial):
+                self.board = serial
+
+            def power(self, a, step):
+                return True
+
+            def power_off(self):
+                return True
+
+            def read(self, a, step):
+                return (0.0026 if self.board in self.has_firmware else 0.0008), True
+
+            def flash(self, a, step):
+                self.has_firmware.add(self.board)
+                return True, ""
+
+            def heard(self):
+                return ""
+
+            def send(self, text):
+                if self.gone:
+                    self.gone -= 1
+                    raise script.CableGone("gone")
+
+        station = self.station()
+        jig = Jig(self.plan, station)
+        jig.gone = gone
+        with mock.patch.object(script.time, "sleep"):
+            return [script.test_board(self.plan, jig, station, serial) for serial in serials]
+
+    def test_a_good_board_once_more(self):
+        """A chip that works takes more than an empty one."""
+        with self.typing():
+            self.assertEqual(self.retest(["1", "2", "1", "1"]), [True] * 4)
+        self.assertEqual(self.screen.getvalue().count("Left out"), 2)
+
+    def test_the_cable_comes_off_after_the_firmware(self):
+        with self.typing("", ""):
+            self.assertEqual(self.retest(["1"], gone=2), [True])
+
+    # ------------------------------------------------------------ ports
+
+    def test_the_only_port_does_not_open(self):
+        """Somebody else has it open. The operator closes that, and says so."""
+        tries = []
+
+        def open_port(name, baud):
+            tries.append(name)
+            if len(tries) == 1:
+                raise OSError("busy")
+            return Port(name, baud)
+
+        bench = script.Bench(self.plan, self.station())
+        with mock.patch.object(script, "open_port", open_port), mock.patch.object(script, "list_ports", lambda: ["COM5"]):
+            with self.typing("1"):
+                bench.connect()
+        bench.close()
+        self.assertEqual(tries, ["COM5", "COM5"])
+        self.assertEqual(self.screen.getvalue().count("I cannot open COM5: busy"), 1)
+        self.assertIn("Which serial port", self.screen.getvalue(), "it tries again and asks nobody")
+
+    def test_ports_in_the_order_of_their_numbers(self):
+        names = ["COM10", "COM3", "COM21"]
+        self.assertEqual(sorted(names, key=script.by_number), ["COM3", "COM10", "COM21"])
+
+    # ------------------------------------------------------------ what people type
+
+    def test_numbers_from_an_input_method(self):
+        for typed, value in (("３．３", 3.3), ("3。3", 3.3), ("４７ｋ", 47e3), ("4.7ｋ", 4700.0), ("ＯＬ", float("inf")), ("4.7 kΩ", 4700.0)):
+            self.assertAlmostEqual(script.number(typed, 1.0), value, msg=typed)
+
+    def test_a_comma_that_may_mean_two_things(self):
+        for typed in ("1,200", "12,500 V", "１，２００"):
+            self.assertRaises(ValueError, script.number, typed, 1.0)
+        for typed, value in (("3,3", 3.3), ("0,125", 0.125), ("4,70k", 4700.0), ("1.200", 1.2)):
+            self.assertAlmostEqual(script.number(typed, 1.0), value, msg=typed)
+        with self.typing("1,200", "1200"):
+            self.assertEqual(script.Bench(self.plan, self.station()).type_number("?", 1.0), 1200.0)
+        self.assertIn("may mean two numbers", self.screen.getvalue())
+
+    def test_answers_from_an_input_method(self):
+        with self.typing("ｙ", "Ｎ", "ｓｔｏｐ"):
+            self.assertEqual((script.yes("?"), script.yes("?")), (True, False))
+            self.assertRaises(script.Stop, script.yes, "?")
+
+    def test_a_number_of_a_board_from_an_input_method(self):
+        with self.typing("Ａ－１２"):
+            self.assertEqual(script.ask_serial(self.station()), "A-12")
+
+    def test_a_meter_that_is_a_little_off(self):
+        a = {"do": "measure_volts", "net": 0, "min": -0.1, "max": 0.1}
+        bench = script.Bench(self.plan, self.station())
+        with self.typing("-0.01"):
+            self.assertEqual(bench.read(a, 0), (-0.01, False))
+
+    # ------------------------------------------------------------ the list
+
+    def done(self):
+        test = script.Test(self.plan, None, "1")
+        test.readings = {0: "T=22.5 V=3.30"}
+        return test
+
+    def test_stop_at_a_question_between_two_boards(self):
+        station = self.station()
+        station.write(self.done(), "PASS", None, 1.0)
+        with self.typing("1", "stop", "2"):
+            self.assertEqual(script.ask_serial(station), "2")
+
+    def test_no_answer_loses_a_result(self):
+        """A spreadsheet has the list open."""
+        station, tries, plain = self.station(), [], open
+
+        def busy(path, *how, **more):
+            if path == station.results and how[:1] == ("a",):
+                tries.append(path)
+                if len(tries) == 1:
+                    raise PermissionError("in use")
+            return plain(path, *how, **more)
+
+        with self.typing("stop"), mock.patch("builtins.open", busy):
+            station.write(self.done(), "FAIL", (0, "it is bad"), 1.0)
+        self.assertEqual(station.before("1")[2], "FAIL")
+
+    def test_a_list_that_a_spreadsheet_has_saved(self):
+        """In the encoding of a Chinese Windows, and with what noise left in it."""
+        station = self.station()
+        station.write(self.done(), "FAIL", (0, "电压不对"), 1.0)
+        with open(station.results, encoding="utf-8-sig", newline="") as f:
+            text = f.read()
+        for data in (text.encode("gbk"), text.replace("22.5", "\x0022.5").encode("utf-8-sig")):
+            with open(station.results, "wb") as f:
+                f.write(data)
+            again = self.station()
+            self.assertEqual((again.results, again.before("1")[2], again.next_serial()), (station.results, "FAIL", "2"))
+
+    def test_a_folder_that_cannot_be_written(self):
+        """Another program holds the file for a moment, or nobody may write there."""
+        station, plain, tries = self.station(), os.replace, []
+
+        def held(*paths):
+            tries.append(paths)
+            if len(tries) < 3:
+                raise PermissionError("in use")
+            plain(*paths)
+
+        with mock.patch("os.replace", held):
+            station.begin("1")
+        self.assertEqual(script.Station.load(station.unfinished_path)["serial"], "1")
+        with mock.patch("os.replace", mock.Mock(side_effect=PermissionError("not allowed"))):
+            self.assertRaises(script.Problem, station.begin, "2")
+
+    # ------------------------------------------------------------ practice
+
+    def test_a_good_board_of_the_practice_is_good(self):
+        """However narrow the limits are."""
+        for low, high in ((3.26, 3.29), (0.041, 0.049), (-0.52, -0.51), (1200, 1300)):
+            action = dict(LINE, text="V={}", numbers=[{"min": low, "max": high}])
+            bench = script.PracticeBench(self.plan, self.station(), "1")
+            bench.expecting(action, 0)
+            (value,), _, _ = script.search("V={}", 1, bench.heard())
+            self.assertTrue(low <= value <= high, "%s in %s..%s" % (value, low, high))
+
+
+if __name__ == "__main__":
+    unittest.main()

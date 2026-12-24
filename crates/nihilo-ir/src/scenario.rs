@@ -2,7 +2,7 @@
 //! while it does. Written in source next to the hardware, run by `sim`,
 //! `evolve` and `redteam` alike.
 
-use crate::{NetId, PartId, Range, Span};
+use crate::{Colors, NetId, PartId, Range, Rgb, Span};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -62,10 +62,10 @@ pub struct Expect {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Expectation {
-    /// The terminal received this text no later than `by`.
-    Received { part: PartId, text: String, by: f64 },
-    /// The terminal never received this text.
-    NotReceived { part: PartId, text: String },
+    /// The end of this text arrived at the terminal between `from` and `by`.
+    Received { part: PartId, text: String, from: f64, by: f64 },
+    /// It did not during the window.
+    NotReceived { part: PartId, text: String, from: f64, to: f64 },
     /// The net stays inside the range during the window.
     Volts { net: NetId, range: Range, from: f64, to: f64 },
     /// Average current of a part during the window, as in
@@ -80,6 +80,59 @@ pub enum Expectation {
     /// So many pixels of a display are not black at the end, or, with `by`, at
     /// some moment until then; it is looked at every 10 ms.
     Lit { part: PartId, range: Range, by: Option<f64> },
+    /// So many at every look during the window.
+    LitThroughout { part: PartId, range: Range, from: f64, to: f64 },
+    /// All pixels of a display or of a light have such a colour at the end, or, with
+    /// `by`, at some moment until then; it is looked at as often.
+    Color { part: PartId, range: Colors, by: Option<f64> },
+    /// They have at every look during the window.
+    ColorThroughout { part: PartId, range: Colors, from: f64, to: f64 },
+}
+
+impl Expectation {
+    /// The number that is measured has to lie in here.
+    pub fn range(&self) -> Option<Range> {
+        match self {
+            Expectation::Received { .. }
+            | Expectation::NotReceived { .. }
+            | Expectation::Color { .. }
+            | Expectation::ColorThroughout { .. } => None,
+            Expectation::Volts { range, .. }
+            | Expectation::Amps { range, .. }
+            | Expectation::Frequency { range, .. }
+            | Expectation::Pulses { range, .. }
+            | Expectation::Lit { range, .. }
+            | Expectation::LitThroughout { range, .. } => Some(*range),
+        }
+    }
+
+    /// Begin and end of the window, if there is one.
+    pub fn window(&self) -> Option<(f64, f64)> {
+        self.clone().window_mut().map(|(from, to)| (*from, *to))
+    }
+
+    pub fn window_mut(&mut self) -> Option<(&mut f64, &mut f64)> {
+        match self {
+            Expectation::Received { .. } | Expectation::Lit { .. } | Expectation::Color { .. } => None,
+            Expectation::NotReceived { from, to, .. }
+            | Expectation::Volts { from, to, .. }
+            | Expectation::Amps { from, to, .. }
+            | Expectation::Frequency { from, to, .. }
+            | Expectation::Pulses { from, to, .. }
+            | Expectation::LitThroughout { from, to, .. }
+            | Expectation::ColorThroughout { from, to, .. } => Some((from, to)),
+        }
+    }
+
+    /// Whether a device that does nothing keeps this promise.
+    pub fn suits_the_dead(&self) -> bool {
+        match self {
+            Expectation::Received { .. } => false,
+            Expectation::NotReceived { .. } => true,
+            Expectation::Color { range, .. } | Expectation::ColorThroughout { range, .. } => range.contains(Rgb::BLACK),
+            other => other.range().is_none_or(|r| r.contains(0.0)),
+        }
+    }
 }
 
 #[cfg(test)]

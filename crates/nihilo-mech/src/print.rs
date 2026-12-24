@@ -7,7 +7,7 @@ use nihilo_geom::{Point, Rect, bounds, contains, edges, grow, subtract};
 use nihilo_ir::Polygon;
 
 /// Thinnest wall: two passes of the nozzle.
-pub const WALL_MM: f64 = 0.8;
+pub use nihilo_geom::place::WALL_MM;
 /// Longest way across nothing from one support to the other.
 pub const BRIDGE_MM: f64 = 10.0;
 /// Height of a printed layer. At 45 degrees each reaches out this far over the
@@ -39,6 +39,16 @@ pub fn farthest(piece: &Polygon, core: &[Polygon]) -> f64 {
 pub enum Bed {
     Lowest,
     Highest,
+}
+
+/// The same in words, for a part by its name: the files show all of them as they are
+/// mounted.
+pub fn how_to_print(name: &str) -> &'static str {
+    match name {
+        "lid" | "jig-clamp" => "turned over",
+        n if n.starts_with("button-") => "standing on the end that touches the button",
+        _ => "as it lies in the file",
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -248,7 +258,7 @@ fn crossings(a: &[Polygon], y: f64) -> Vec<(f64, f64)> {
     let hits = edges(a).filter(|(p, q)| (p.1 > y) != (q.1 > y));
     let mut x: Vec<f64> = hits.map(|(p, q)| p.0 + (y - p.1) / (q.1 - p.1) * (q.0 - p.0)).collect();
     x.sort_by(f64::total_cmp);
-    x.chunks_exact(2).map(|w| (w[0], w[1])).collect()
+    x.as_chunks().0.iter().map(|[from, to]| (*from, *to)).collect()
 }
 
 #[cfg(test)]

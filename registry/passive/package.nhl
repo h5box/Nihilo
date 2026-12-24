@@ -56,6 +56,7 @@ part TestPoint {
     pin 1 P passive
     footprint "TP-1.0" {
         pad 1 circle 1mm x 1mm at 0mm 0mm no-paste
-        courtyard 2mm x 2mm
+        // So much apart stand the contacts of a jig.
+        courtyard 2.4mm x 2.4mm
     }
 }

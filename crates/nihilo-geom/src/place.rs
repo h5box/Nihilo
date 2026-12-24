@@ -9,6 +9,8 @@ use std::fmt;
 pub const EXCESS_MM: f64 = 0.25;
 /// Air between a raised body and what stands below it.
 pub const AIR_MM: f64 = 0.3;
+/// Thinnest wall of a printed case, also between two openings of its lid.
+pub const WALL_MM: f64 = 0.8;
 /// Courtyards may touch, so less than this is rounding.
 const SLACK_MM: f64 = 0.0005;
 /// Shapes with sides on one line are sometimes this far apart when they overlap.

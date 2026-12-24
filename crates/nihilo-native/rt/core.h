@@ -14,6 +14,8 @@
 #ifndef NH_CORE_H
 #define NH_CORE_H
 
+#include <signal.h>
+
 #include "board.h"
 #include "nh_circuit.h"
 
@@ -34,6 +36,7 @@ typedef struct nh_device {
     nh_time now;   /* of the event being handled, else the end of the last run */
     nh_time acted; /* when something last happened */
     nh_time due[NH_DUES];
+    nh_time others;   /* the first of them that is no event of the circuit */
     nh_time counting; /* events of circuit and models, since then */
     uint64_t events;
 
@@ -48,6 +51,8 @@ typedef struct nh_device {
     /* Scenario. */
     nh_time origin, end;
     nh_time look_every, next_look; /* at displays, for the report */
+    uint64_t points;               /* of all curves */
+    nh_time curve_step;            /* that a pulse stands for where a curve was thinned out */
     uint64_t steps_done;
     nh_ramp ambient;
 
@@ -63,6 +68,7 @@ struct nh_part {
     bool rgb;               /* the display, once it was on */
     uint16_t width, height; /* 0: nothing is known about a picture */
     uint64_t picture;       /* place of the last one on its tape, counted from 1 */
+    nh_time heard;          /* last byte of its console */
 };
 
 /* A stimulus: a base and at most one pulse on top. */
@@ -84,6 +90,7 @@ typedef struct nh_bus {
     uint8_t phase, bits, byte;
     bool scl, sda;
     bool addressed, agreed;
+    bool general;       /* a call to all is under way, and it listens */
     bool low, next_low; /* it pulls SDA, and will after the hold time */
 } nh_bus;
 
@@ -98,7 +105,17 @@ typedef struct nh_step {
     uint32_t text, length; /* bytes to send, on the tape of texts */
 } nh_step;
 
-typedef enum { NH_RECEIVED, NH_NEVER_RECEIVED, NH_VOLTS, NH_AMPS, NH_EDGES, NH_LIT } nh_check_kind;
+typedef enum {
+    NH_RECEIVED,
+    NH_NEVER_RECEIVED,
+    NH_VOLTS,
+    NH_AMPS,
+    NH_EDGES,
+    NH_LIT,
+    NH_LIT_THROUGHOUT,
+    NH_COLOR,
+    NH_COLOR_THROUGHOUT
+} nh_check_kind;
 typedef enum { NH_WAITING, NH_WATCHING, NH_DECIDED } nh_check_state;
 
 typedef struct nh_check {
@@ -106,19 +123,29 @@ typedef struct nh_check {
     int32_t source; /* number of the expectation in the scenario */
     int32_t index;  /* net or part */
     int32_t slot;   /* window of the circuit */
-    int32_t held;   /* the number of lit pixels was right */
+    int32_t held;   /* the pixels were right */
     uint32_t text, length;
     nh_time from, to; /* window; for pixels the next look and the last */
     nh_time at;       /* when it was decided */
-    double low, high; /* pixels that will do */
-    double a, b;      /* seen: volts; coulombs; rises and falls; pixels */
+    double low, high; /* numbers of lit pixels that will do, or colours as 0xrrggbb */
+    double a, b;      /* seen: volts; coulombs; rises and falls; pixels; colours; in a the
+                         last time that a text came before its window */
 } nh_check;
+
+static inline bool nh_of_colors(const nh_check *k) {
+    return k->kind == NH_COLOR || k->kind == NH_COLOR_THROUGHOUT;
+}
+
+static inline bool nh_of_pixels(const nh_check *k) {
+    return k->kind == NH_LIT || k->kind == NH_LIT_THROUGHOUT || nh_of_colors(k);
+}
 
 /* ------------------------------------------------------------------ core.c */
 
 /* Where the pieces of a block lie, in bytes. */
 typedef struct nh_layout {
     size_t size, parts, knobs, buses, alarms, values, outs, circuit;
+    size_t cpu;     /* state of the chip, which begins with that of its core */
     size_t *states; /* by part */
     int *alarm_of;  /* wake-up of a part */
     int alarm_count;
@@ -128,6 +155,7 @@ extern nh_layout nh_at;
 extern int nh_nodes;
 extern int nh_chain;      /* terminal through which devices talk, or -1 */
 extern bool nh_backwards; /* the last device goes first, for tests */
+extern size_t nh_tight;   /* recordings have only this part of their room, for tests */
 
 typedef struct nh_setup {
     nh_fidelity fidelity;
@@ -140,16 +168,33 @@ void nh_make_devices(int nodes);
 void nh_start(nh_device *d, const nh_setup *s);
 
 nh_device *nh_device_at(int node);
-nh_part *nh_part_at(nh_device *d, int part);
-nh_knob *nh_knob_at(nh_device *d, int knob);
-nh_bus *nh_bus_at(nh_device *d, int port);
-void *nh_state_at(nh_device *d, int part);
-nh_circuit *nh_circuit_at(nh_device *d);
-double *nh_values_at(nh_device *d);
+static inline nh_part *nh_part_at(nh_device *d, int part) {
+    return (nh_part *)((uint8_t *)d + nh_at.parts) + part;
+}
+static inline nh_knob *nh_knob_at(nh_device *d, int knob) {
+    return (nh_knob *)((uint8_t *)d + nh_at.knobs) + knob;
+}
+static inline nh_bus *nh_bus_at(nh_device *d, int port) {
+    return (nh_bus *)((uint8_t *)d + nh_at.buses) + port;
+}
+static inline void *nh_state_at(nh_device *d, int part) {
+    return (uint8_t *)d + nh_at.states[part];
+}
+static inline nh_circuit *nh_circuit_at(nh_device *d) {
+    return (nh_circuit *)((uint8_t *)d + nh_at.circuit);
+}
+static inline double *nh_values_at(nh_device *d) {
+    return (double *)((uint8_t *)d + nh_at.values);
+}
+static inline nh_cpu *nh_cpu_at(const nh_device *d) {
+    return (nh_cpu *)((uint8_t *)(uintptr_t)d + nh_at.cpu);
+}
 
 /* Everything that is due no later than `until`, in all devices. False when
  * the simulation cannot go on; nh_trouble() says why. */
 bool nh_run(nh_time until);
+/* Whether the core has come to the event being handled. If not, that comes again. */
+bool nh_core_waits(void);
 
 /* At the present time of the device. */
 void nh_type(nh_device *d, int part, const uint8_t *bytes, size_t count);
@@ -161,11 +206,25 @@ void nh_bus_alarm(nh_device *d, int port, nh_time t);
 void nh_put(nh_device *d, int pin, nh_out out);
 /* A change that the circuit heard of. */
 void nh_disturbed(nh_device *d);
-nh_time nh_time_of(const nh_device *d);
+
+/* due[] has changed, that of the circuit left aside. */
+static inline void nh_others_next(nh_device *d) {
+    const nh_time *due = d->due;
+    nh_time test = due[NH_CLOSE] < due[NH_OPEN] ? due[NH_CLOSE] : due[NH_OPEN];
+    nh_time act = due[NH_STORY] < due[NH_WAKE] ? due[NH_STORY] : due[NH_WAKE];
+    d->others = test < act ? test : act;
+}
 
 /* The picture on a display, black while it is off. False: it was never on. */
 bool nh_picture(nh_device *d, int part, nh_frame *out);
 int nh_lit(const nh_frame *f);
+
+/* From the least to the most red, green and blue, each for itself, as 0xrrggbb. */
+typedef struct nh_colors {
+    uint32_t least, most;
+} nh_colors;
+nh_colors nh_both(nh_colors a, nh_colors b);
+nh_colors nh_colors_of(const nh_frame *f);
 
 /* A mistake in a model or in the runtime: the process ends with these words. */
 _Noreturn void nh_die(const char *format, ...) __attribute__((format(printf, 1, 2)));
@@ -175,15 +234,36 @@ const char *nh_trouble(void);
 void nh_recover(void);  /* the state is another one now */
 bool nh_unsolved(void); /* because the circuit has no solution */
 
+/* How much was done since a moment, in the unit of nh_circuit_work(), and how much may be done
+ * before the simulation gives up: some at once, and more as time goes on. */
+typedef struct nh_work {
+    uint64_t events, before; /* `before`: what the circuits had done at that moment */
+    nh_time since;
+    double at_once, per_second;
+} nh_work;
+extern nh_work nh_done;
+uint64_t nh_worked(void);
+void nh_count_anew(void); /* from the present moment on */
+
 /* What the process is doing, for the message when it does not come back. */
 typedef struct nh_place {
     const char *path, *what;
     volatile uint64_t count;
 } nh_place;
 extern nh_place nh_here;
-void nh_enter(int part, const char *what);
-/* Called between events, from serve.c. */
-void nh_breathe(void);
+static inline void nh_enter(int part, const char *what) {
+    nh_here.path = part < 0 ? NULL : nh_parts[part].path;
+    nh_here.what = what;
+    nh_here.count++;
+}
+/* Between events: tells whoever waits, now and then, that it takes long. */
+extern volatile sig_atomic_t nh_beat;
+void nh_say_busy(void);
+static inline void nh_breathe(void) {
+    if (nh_beat) {
+        nh_say_busy();
+    }
+}
 
 /* Every event as it is handled, for tests of the order. */
 typedef struct nh_seen {
@@ -209,28 +289,122 @@ typedef enum {
     NH_SAW_SDA,
     NH_SAW_WAKE,
     NH_SAW_OPEN,
-    NH_SAW_LOOK
+    NH_SAW_LOOK,
+    NH_SAW_GENERAL
 } nh_saw;
 extern bool nh_witness;
-void nh_saw_it(nh_device *d, nh_due due, nh_saw what, int part, int detail);
+void nh_testify(nh_device *d, nh_due due, nh_saw what, int part, int detail);
+static inline void nh_saw_it(nh_device *d, nh_due due, nh_saw what, int part, int detail) {
+    if (nh_witness) {
+        nh_testify(d, due, what, part, detail);
+    }
+}
 
 /* ------------------------------------------------------------------- cpu.c */
 
 void nh_core_run(nh_device *d, nh_time stop);
 /* The chip has lost its supply or got it back: the core stands still. */
 void nh_core_power(nh_device *d);
+void nh_core_slept(nh_device *d);
 /* After a callback of any part: that of the chip may have put the core to
  * sleep. */
-void nh_core_settle(nh_device *d, int part);
+static inline void nh_core_settle(nh_device *d, int part) {
+    if (part == nh_board.mcu) {
+        nh_cpu *c = nh_cpu_at(d);
+        c->steady = 0;
+        if (d->awake && c->asleep) {
+            nh_core_slept(d);
+        }
+    }
+}
+
+/* The cycle that the core has come to, and when one begins. */
+static inline int64_t nh_cycle_of(const nh_cpu *c) {
+    return c->target - c->budget;
+}
+static inline nh_time nh_time_at(const nh_cpu *c, int64_t cycle) {
+    uint64_t fs;
+    if (!__builtin_mul_overflow((uint64_t)cycle, c->period_fs, &fs)) {
+        return c->epoch + fs / 1000;
+    }
+    return c->epoch + (nh_time)((unsigned __int128)cycle * c->period_fs / 1000);
+}
+/* The first one that does not begin before t. */
+static inline int64_t nh_cycle_at(const nh_cpu *c, nh_time t) {
+    if (t <= c->epoch) {
+        return 0;
+    }
+    uint64_t length = t - c->epoch, fs;
+    if (!__builtin_mul_overflow(length, 1000, &fs)) {
+        return (int64_t)(fs / c->period_fs + (fs % c->period_fs != 0));
+    }
+    unsigned __int128 cycle = ((unsigned __int128)length * 1000 + c->period_fs - 1) / c->period_fs;
+    return cycle > INT64_MAX ? INT64_MAX : (int64_t)cycle;
+}
+
+/* Cycles in one go: few enough for `retired`, and for an answer now and then. */
+#define NH_STRETCH ((int64_t)1 << 24)
 /* Something is due at t: the core has to stop there. */
-void nh_core_due(nh_device *d, nh_time t);
-nh_time nh_core_now(const nh_device *d);
+static inline void nh_core_stop(nh_device *d, nh_time t) {
+    nh_cpu *c = nh_cpu_at(d);
+    int64_t now = nh_cycle_of(c), stop = nh_cycle_at(c, t);
+    d->stop = t;
+    stop = stop > now + NH_STRETCH ? now + NH_STRETCH : stop;
+    c->target = stop > now ? stop : now;
+    c->budget = c->target - now;
+}
+static inline void nh_core_due(nh_device *d, nh_time t) {
+    if (d->running && t < d->stop) {
+        nh_core_stop(d, t);
+    }
+}
+/* It has to stop at once. */
+static inline void nh_core_halt(nh_device *d) {
+    nh_cpu *c = nh_cpu_at(d);
+    if (d->running && c->budget > 0) {
+        d->stop = 0;
+        c->target -= c->budget;
+        c->budget = 0;
+    }
+}
+
+/* What the core has done since the last time. The stack is found too deep when the core comes
+ * back, which depends on how the run is cut; the last event before does not. Instructions may be
+ * counted ahead and taken back later. */
+void nh_core_stack(nh_device *d, uint32_t sp);
+static inline void nh_core_stock(nh_device *d, nh_cpu *c) {
+    if (c->sp_min < d->sp_min) {
+        nh_core_stack(d, c->sp_min);
+    }
+    d->instructions += (uint64_t)(int32_t)c->retired;
+    c->sp_min = UINT32_MAX;
+    c->retired = 0;
+}
+static inline nh_time nh_core_now(const nh_device *d) {
+    const nh_cpu *c = nh_cpu_at(d);
+    return nh_time_at(c, nh_cycle_of(c));
+}
+static inline nh_time nh_time_of(const nh_device *d) {
+    return d->running ? nh_core_now(d) : d->now;
+}
 nh_time nh_core_busy(const nh_device *d);
 void nh_core_reset_stats(nh_device *d);
 
 /* ------------------------------------------------------------------- bus.c */
 
 void nh_bus_edge(nh_device *d, int port, int pin, bool high);
+/* If the target only has to keep a level in mind: that of SDA while SCL is low, and that of
+ * SCL (`clock`) as long as nobody has addressed it. Of all on a bus one decodes what goes
+ * over it. False if there is more to do. */
+static inline bool nh_bus_notes(nh_bus *b, bool clock, bool high) {
+    if (clock ? b->phase != NH_BUS_IDLE || b->low || b->next_low : b->scl) {
+        return false;
+    }
+    *(clock ? &b->scl : &b->sda) = high;
+    return true;
+}
+/* Does that. */
+void nh_bus_hears(nh_device *d, nh_bus *b, int port, bool clock, bool high);
 void nh_bus_hold_over(nh_device *d, int port);
 
 /* ----------------------------------------------------------------- story.c */
@@ -259,13 +433,14 @@ typedef struct nh_tape {
     size_t length, room;
 } nh_tape;
 
-/* One tape of each kind per device; then a console for every part and a curve
- * for every net. */
+/* One tape of each kind per device; then for every part a console and the times at
+ * which its lines ended, and a curve for every net. */
 enum { NH_LOG, NH_TOLD, NH_PICTURES, NH_LINK, NH_STEPS, NH_TEXTS, NH_CHECKS, NH_TRACED, NH_SEEN, NH_CONSOLES };
 
 int nh_tape_count(void);
 nh_tape *nh_tape_at(const nh_device *d, int tape);
 nh_tape *nh_console_at(const nh_device *d, int part);
+nh_tape *nh_lines_at(const nh_device *d, int part);
 nh_tape *nh_curve_at(const nh_device *d, int net);
 void nh_make_tapes(int nodes);
 
@@ -290,6 +465,7 @@ typedef struct nh_letter {
     uint32_t byte;
 } nh_letter;
 void nh_post(nh_device *d, nh_time at, int part, uint8_t byte);
+void nh_hear(nh_device *d, int part, uint8_t byte);
 
 typedef struct nh_shot {
     nh_time at;
@@ -297,10 +473,13 @@ typedef struct nh_shot {
     uint16_t width, height;
     uint64_t channels;
 } nh_shot;
-void nh_shoot(nh_device *d, int part);
+/* Takes a picture of every display and settles when to look again. */
+void nh_look(nh_device *d);
 /* Whether `f` is what was last recorded of this display, and when that was. */
 bool nh_still_shown(nh_device *d, int part, const nh_frame *f, nh_time *since);
 
+/* Of a curve. A pair of points without a voltage (not a number) encloses a stretch that
+ * was thinned out. */
 typedef struct nh_point {
     nh_time at;
     double volts;

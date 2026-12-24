@@ -1,6 +1,8 @@
 //! The production test of several devices: what it finds, checked by somebody
 //! else, and what it does with boards that offer less than it would like.
 
+#[path = "plan/chance.rs"]
+mod chance;
 #[path = "plan/common.rs"]
 mod common;
 #[path = "plan/electric.rs"]
@@ -14,12 +16,14 @@ mod robust;
 #[path = "plan/spice.rs"]
 mod spice;
 
+use chance::Random;
 use common::*;
 use nihilo_ir::*;
-use nihilo_lab::plan::{bench, good, passes, spread};
-use nihilo_lab::{Watch, coverage, test_plan};
+use nihilo_lab::plan::{bench, passes};
+use nihilo_lab::{Watch, coverage, sheet, test_plan};
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, build_firmware};
+use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
@@ -44,20 +48,38 @@ pub fn watched<T>(work: impl FnOnce(&mut Watch) -> Result<T, Diags>) -> Result<T
     work(&mut Watch { progress: &mut progress, cancel: &AtomicBool::new(false) })
 }
 
+/// Works out plan and coverage, or takes those that an earlier run has left in the
+/// directory `KEEP`: a campaign goes in parts. `name-sheet.json` there is what the
+/// operator's script gets.
 fn tested(name: &str) -> Tested {
     let (p, d) = device(name);
     let l = rows(&d);
     let f = build_firmware(&p, &d).unwrap();
+    let keep = std::env::var_os("KEEP").map(PathBuf::from);
+    let kept = keep.as_ref().map(|dir| dir.join(format!("{name}.json")));
+    if let Some(text) = kept.as_ref().and_then(|file| std::fs::read(file).ok()) {
+        let (plan, coverage) = serde_json::from_slice(&text).unwrap();
+        return Tested { p, d, f, plan, coverage };
+    }
     let (start, busy) = (Instant::now(), processor_seconds());
     let plan = watched(|w| test_plan(&p, &d, &l, f.as_ref(), w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
-    let (planned, busy_with_plan) = (start.elapsed().as_secs_f64(), processor_seconds());
-    let coverage = watched(|w| coverage(&p, &d, &l, &plan, f.as_ref(), w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
-    let t = Tested { p, d, f, plan, coverage };
-    let tried = start.elapsed().as_secs_f64() - planned;
-    println!("{name}: plan {planned:.1} s, coverage {tried:.1} s, {:.1} faults per second", t.coverage.faults.len() as f64 / tried);
-    println!("    processor time {:.1} s and {:.1} s", busy_with_plan - busy, processor_seconds() - busy_with_plan);
-    t.show();
+    println!("{name}: plan {:.1} s, processor time {:.1} s", start.elapsed().as_secs_f64(), processor_seconds() - busy);
+    let mut t = Tested { p, d, f, plan, coverage: Coverage::default() };
+    t.contacts();
     t.inrush();
+    t.nobody_hurries();
+    t.at_any_pace();
+    t.beside_the_adapter();
+    let (start, busy) = (Instant::now(), processor_seconds());
+    t.coverage = watched(|w| coverage(&t.p, &t.d, &l, &t.plan, t.f.as_ref(), w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+    let (tried, faults) = (start.elapsed().as_secs_f64(), t.coverage.faults.len() as f64);
+    println!("    coverage {tried:.1} s, processor time {:.1} s, {:.1} faults per second", processor_seconds() - busy, faults / tried);
+    t.show();
+    if let Some(dir) = keep {
+        let sheet = sheet(&t.d, &l, &t.plan, &t.coverage);
+        std::fs::write(dir.join(format!("{name}.json")), serde_json::to_vec(&(&t.plan, &t.coverage)).unwrap()).unwrap();
+        std::fs::write(dir.join(format!("{name}-sheet.json")), serde_json::to_string_pretty(&sheet).unwrap() + "\n").unwrap();
+    }
     t
 }
 
@@ -79,6 +101,21 @@ impl Tested {
             Fault::Bridge { a, b } => format!("{} - {}", self.d.pin_path(a), self.d.pin_path(b)),
         }
     }
+    /// The plan finds everything but `known`, and what is no fault at all.
+    fn only_these_escape(&self, known: &[&[&str]]) {
+        let c = &self.coverage;
+        let all = c.faults.iter().enumerate().filter(|(i, f)| f.1.is_none() && !c.harmless.contains(i));
+        let mut escapes: Vec<String> = all.map(|(_, f)| self.fault(f.0)).collect();
+        let mut known = known.concat();
+        escapes.sort();
+        known.sort();
+        assert_eq!(escapes, known);
+    }
+    /// What the operator is asked, word for word.
+    fn asks(&self, wanted: &[&str]) {
+        let prompt = |s: &TestStep| if let TestAction::Operator { prompt, .. } = &s.action { Some(prompt.clone()) } else { None };
+        assert_eq!(self.plan.steps.iter().filter_map(prompt).collect::<Vec<_>>(), wanted);
+    }
     fn show(&self) {
         let c = &self.coverage;
         println!("{:.0} s for the operator, {:.1} % of {} faults", self.plan.seconds, 100.0 * c.share(), c.faults.len());
@@ -94,19 +131,130 @@ impl Tested {
         }
     }
 
-    /// How long the supplies work at their limit until a good board has its voltages.
+    /// Every net that a step touches has a contact, no contact is idle, and all of them
+    /// fit into one jig. The serial adapter was on both of its lines in every simulation, so
+    /// it is on the jig, too.
+    fn contacts(&self) {
+        let serial = self.plan.serial.as_ref();
+        let adapter = serial.iter().flat_map(|s| [Some(s.tx), s.rx]).flatten();
+        let touched = |s: &TestStep| match s.action {
+            TestAction::MeasureOhms { from, to, .. } => vec![from, to],
+            TestAction::MeasureFarads { net, .. } | TestAction::Power { net, .. } => vec![net],
+            TestAction::MeasureVolts { net, .. } | TestAction::Flash { net, .. } => vec![net],
+            TestAction::Send { .. } => vec![serial.expect("there is a line").rx.expect("the board listens")],
+            TestAction::Expect { .. } => vec![serial.expect("somebody speaks").tx],
+            TestAction::MeasureSupplyAmps { .. } | TestAction::Operator { .. } => vec![],
+        };
+        let mut used: Vec<NetId> = self.plan.steps.iter().flat_map(touched).chain([self.d.ground]).chain(adapter).collect();
+        used.sort();
+        used.dedup();
+        let mut there: Vec<NetId> = self.plan.probes.iter().map(|p| p.net).collect();
+        there.sort();
+        assert_eq!(there, used, "nets with a contact, and nets that need one");
+        for (i, a) in self.plan.probes.iter().enumerate() {
+            for b in self.plan.probes[i + 1..].iter().filter(|b| b.from_below == a.from_below) {
+                let gap = (a.at_mm.0 - b.at_mm.0).hypot(a.at_mm.1 - b.at_mm.1);
+                assert!(gap >= 2.4, "{} and {} are {gap:.2} mm apart", a.name, b.name);
+            }
+        }
+    }
+
+    /// How long the supplies work at their limit until a good board has its voltages, and
+    /// that the limit is no larger than this plan needs.
     fn inrush(&self) {
         let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, self.f.as_ref()).unwrap();
         let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
+        let mut from = 0.0;
         for step in &self.plan.steps {
-            let from = b.now();
             b.step(&step.action);
+            if let TestAction::Operator { .. } = step.action {
+                b.idle(3.0);
+            }
+            // Power starts on a fresh board.
             if let TestAction::Power { volts, limit_amps, .. } = step.action {
                 let watts = volts * limit_amps;
                 println!("    {}: {:.0} ms at {limit_amps} A, a bad board gets {watts:.2} W at most", step.name, (b.now() - from) * 1e3);
+                from = b.now();
             }
         }
-        println!("    a good board takes {:.1} mA at most, averaged over a step", b.most_amps * 1e3);
+        println!("    a good board takes {:.1} mA at most, averaged over half a second", b.most_amps * 1e3);
+        for step in &self.plan.steps {
+            if let TestAction::Power { limit_amps, .. } = step.action {
+                // Twice what it takes, on the next mark of 1, 2, 5, 10.
+                let fits = 2.0 * b.most_amps..=(5.0 * b.most_amps).max(0.05);
+                assert!(fits.contains(&limit_amps), "{}: {limit_amps} A for a board that takes {} A", step.name, b.most_amps);
+            }
+        }
+    }
+
+    /// Who does not find a buzzer silent hears a tone.
+    fn nobody_hears_direct_current(&self) {
+        for ((fault, step), why) in self.coverage.faults.iter().zip(&self.coverage.reasons) {
+            let Some(step) = step.map(|s| &self.plan.steps[s]) else { continue };
+            if matches!(&step.action, TestAction::Operator { prompt, .. } if prompt.contains(" silent?")) {
+                assert!(why.ends_with("Hz"), "{} at `{}`: {why}", self.fault(*fault), step.name);
+            }
+        }
+    }
+
+    /// What somebody sees on a good board stays true until he does something else, the
+    /// supply bears it for as long, and he can do what he is told.
+    fn nobody_hurries(&self) {
+        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, self.f.as_ref()).unwrap();
+        let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
+        for step in &self.plan.steps {
+            let r = b.step(&step.action);
+            assert!(passes(&step.action, &r), "`{}`: {}", step.name, r.show(&step.action));
+            let TestAction::Operator { prompt, acts, sees, .. } = &step.action else { continue };
+            let held = acts.iter().any(|(_, a)| matches!(a, Action::Pulse { hold, .. } if *hold >= 1.0));
+            assert_eq!(prompt.starts_with("Hold "), held, "{prompt}");
+            let mut sees = sees.clone();
+            for e in &mut sees {
+                match e {
+                    Expectation::Amps { part, from, to, .. } => {
+                        let light = self.d.def(*part).class == PartClass::Led;
+                        assert!(!light || *to - *from >= 1.0, "nobody looks for only {} s: {prompt}", *to - *from);
+                        (*from, *to) = (3.0, 5.0);
+                    }
+                    Expectation::Frequency { from, to, .. } => (*from, *to) = (3.0, 5.0),
+                    Expectation::Lit { by, .. } => *by = Some(5.0),
+                    other => panic!("nobody sees {other:?}"),
+                }
+            }
+            if held || sees.is_empty() {
+                continue;
+            }
+            let (prompt, prompt_zh) = (format!("{prompt} (some seconds later)"), String::new());
+            let later = TestAction::Operator { prompt, prompt_zh, acts: vec![], sees, fitted: vec![], seconds: 0.0 };
+            let r = b.step(&later);
+            assert!(passes(&later, &r), "`{}`, some seconds later: {}", step.name, r.show(&later));
+        }
+    }
+
+    /// However long somebody takes from one step to the next, a good board passes.
+    fn at_any_pace(&self) {
+        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, self.f.as_ref()).unwrap();
+        for pause in [0.3, 1.1, 2.9, 4.0, 6.5] {
+            let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
+            for step in &self.plan.steps {
+                let r = b.step(&step.action);
+                assert!(passes(&step.action, &r), "`{}`, {pause} s after the step before: {}", step.name, r.show(&step.action));
+                if !matches!(step.action, TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. }) {
+                    b.idle(pause);
+                }
+            }
+        }
+    }
+
+    /// The script holds TX of the serial adapter low while the board has no power, and
+    /// nobody knows what is behind its RX. No meter looks at a line with something on it.
+    fn beside_the_adapter(&self) {
+        let Some(port) = self.plan.serial else { return };
+        for s in &self.plan.steps {
+            if let TestAction::MeasureOhms { from: net, .. } | TestAction::MeasureFarads { net, .. } = s.action {
+                assert!(net != port.tx && Some(net) != port.rx, "`{}` reads the adapter", s.name);
+            }
+        }
     }
 
     /// Asks the referee about some of the faults, and about the good board.
@@ -143,13 +291,16 @@ impl Tested {
     /// Good boards of all kinds on good jigs pass.
     fn no_false_alarms(&self, boards: usize) {
         let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, self.f.as_ref()).unwrap();
-        let factors = spread::factors(&self.d);
-        let steps: Vec<TestAction> = self.plan.steps.iter().map(|s| s.action.clone()).collect();
+        let still = |s: &&TestStep| matches!(s.action, TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
+        let (still, live) = self.plan.steps.split_at(self.plan.steps.iter().take_while(still).count());
         let jobs: Vec<u64> = (1..=boards as u64).collect();
         let one = |seed: &u64| {
-            let mut random = Random(*seed);
-            let at: Vec<f64> = factors.iter().map(|_| random.next()).collect();
-            good::run(&stand, &factors, &steps, |f| at[f]).unwrap()
+            let run = |steps: &[TestStep], asleep: bool| {
+                let (board, room) = chance::board(&stand.design, *seed, asleep);
+                let mut b = bench::Bench::new(&stand, &board, room).unwrap();
+                steps.iter().map(|s| b.step(&s.action)).collect::<Vec<_>>()
+            };
+            [run(still, true), run(live, false)].concat()
         };
         let mut wrong = Vec::new();
         for (seed, readings) in jobs.iter().zip(watched(|w| w.each(&jobs, one, |_, _| None)).unwrap()) {
@@ -164,22 +315,13 @@ impl Tested {
     }
 }
 
-/// Numbers from 0 to 1 (splitmix64).
-struct Random(u64);
-
-impl Random {
-    fn next(&mut self) -> f64 {
-        self.0 = self.0.wrapping_add(0x9e3779b97f4a7c15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
-        ((z ^ (z >> 31)) >> 11) as f64 / (1u64 << 53) as f64
-    }
-}
-
 #[test]
 fn a_light_without_a_chip() {
     let t = tested("lamp");
+    // The light goes out with the finger.
+    t.asks(&["Is connector J1 in its place?", "Hold button SW1 down. Is red light D1 lit?"]);
+    // The jig touches the board and not the plug.
+    t.only_these_escape(&[&["plug.P1 open", "plug.P2 open", "plug.P3 open", "plug.P4 open"]]);
     t.second_opinion(usize::MAX);
     t.no_false_alarms(20);
 }
@@ -187,6 +329,8 @@ fn a_light_without_a_chip() {
 #[test]
 fn two_supplies() {
     let t = tested("valve");
+    t.asks(&["Is connector J1 in its place?", "Hold button SW1 down. Are green lights D1 and D2 lit?"]);
+    t.only_these_escape(&[&["plug.P1 open", "plug.P2 open", "plug.P3 open", "plug.P4 open"]]);
     t.second_opinion(usize::MAX);
     t.no_false_alarms(20);
 }
@@ -194,6 +338,17 @@ fn two_supplies() {
 #[test]
 fn parts_on_both_sides() {
     let t = tested("node");
+    t.asks(&["Does green light D1 flash, and is connector J1 in its place?"]);
+    let filter = ["mcu.c_pd7 missing", "mcu.PD7 open", "mcu.c_pd7.A open", "mcu.c_pd7.B open"];
+    // The firmware listens to nobody, and the jig touches the board and not the plug.
+    let unheard = ["mcu.PD6 open", "plug.P1 open", "plug.P2 open", "plug.P2 - plug.P3", "plug.P3 - plug.P4"];
+    let spare = ["mcu.PD7 - mcu.PA1", "mcu.PA2 - mcu.VSS", "mcu.VSS - mcu.PD0", "mcu.PD0 - mcu.VDD", "mcu.PC2 - mcu.PC3"];
+    // The light is on as it should be, and 43 mA flow only while the firmware starts.
+    let hidden = ["env.SCL - rled.B", "mcu.VDD - mcu.PC0"];
+    // A free pin on the line on which it speaks, and the capacitor of the reset on the one on
+    // which nobody listens. Only leakage would tell, and the adapter is on both lines.
+    let beside_the_adapter = ["mcu.PD4 - mcu.PD5", "mcu.PD6 - mcu.PD7"];
+    t.only_these_escape(&[&filter, &unheard, &spare, &hidden, &beside_the_adapter]);
     t.second_opinion(30);
     t.no_false_alarms(20);
 }
@@ -201,15 +356,97 @@ fn parts_on_both_sides() {
 #[test]
 fn a_chip_that_says_nothing() {
     let t = tested("blink");
+    // The button switches the light over.
+    t.asks(&["Is connector J1 in its place?", "Press button SW1 once, briefly. Is green light D1 lit?"]);
+    // Filters: at the reset, and 100 nF beside 10 uF.
+    let filter = ["mcu.c_pd7 missing", "mcu.PD7 open", "mcu.c_pd7.A open", "mcu.c_pd7.B open"];
+    let small = ["mcu.c_vdd missing", "mcu.c_vdd.A open", "mcu.c_vdd.B open"];
+    // No contact reaches the lines that tell a USB host to switch the power on, and the
+    // jig feeds the board without them.
+    let host = [
+        "usb.rcc1 missing",
+        "usb.rcc2 missing",
+        "usb.rcc1.A open",
+        "usb.rcc1.B open",
+        "usb.rcc2.A open",
+        "usb.rcc2.B open",
+        "usb.rcc1.A - usb.rcc1.B",
+        "usb.rcc1.B - usb.rcc2.A",
+        "usb.rcc2.A - usb.rcc2.B",
+    ];
+    let plug = ["usb.j.VBUS open", "usb.j.CC1 open", "usb.j.CC2 open", "usb.j.GND open", "usb.j.SHELL open"];
+    // Lines for data, which this device leaves free and a computer does not.
+    let data = [
+        "usb.j.VBUS - usb.j.SBU2",
+        "usb.j.CC1 - usb.j.SBU2",
+        "usb.j.CC1 - usb.j.DN2",
+        "usb.j.DP1 - usb.j.DN2",
+        "usb.j.DP1 - usb.j.DN1",
+        "usb.j.DN1 - usb.j.DP2",
+        "usb.j.DP2 - usb.j.SBU1",
+        "usb.j.CC2 - usb.j.SBU1",
+    ];
+    let surge = ["usb.tvs missing", "usb.tvs.A open", "usb.tvs.K open"];
+    let spare =
+        ["mcu.PD6 - mcu.PD7", "mcu.PD7 - mcu.PA1", "mcu.PA2 - mcu.VSS", "mcu.VSS - mcu.PD0", "mcu.PD0 - mcu.VDD", "mcu.PC1 - mcu.PC2"];
+    t.only_these_escape(&[&filter, &small, &host, &plug, &data, &surge, &spare]);
     t.second_opinion(20);
     t.no_false_alarms(20);
 }
 
-/// The example, as a campaign: `cargo test --release -- --ignored sentinel`.
+#[test]
+fn what_depends_on_the_moment() {
+    let t = tested("patient");
+    t.asks(&["Is connector J1 in its place?", "Press button SW1 once, briefly."]);
+    let says = |s: &TestStep| match &s.action {
+        TestAction::Expect { text, numbers, .. } => Some((text.clone(), numbers.clone())),
+        _ => None,
+    };
+    // The first press is the first, whoever comes when.
+    let any = vec![Range::new(f64::NEG_INFINITY, f64::INFINITY)];
+    let wanted = [("patient 1.0.0", vec![]), ("up {} s", any.clone()), ("press 1 at {} s", any)];
+    assert_eq!(t.plan.steps.iter().filter_map(says).collect::<Vec<_>>(), wanted.map(|(text, numbers)| (text.to_string(), numbers)));
+    t.second_opinion(20);
+    t.no_false_alarms(20);
+}
+
+/// Every resistor is off by as much as it may be, to the side that makes the voltage
+/// higher. The board is good, so what it says is no reason to throw it away.
+#[test]
+fn all_tolerances_to_one_side() {
+    let t = tested("gauge");
+    let stand = bench::Stand::new(&t.p, &t.d, t.plan.serial, t.f.as_ref()).unwrap();
+    let mut board = stand.design.clone();
+    for (names, share) in [(["r2", "r3", "r4", "r5"], 0.99), (["r1", "r6", "r7", "r8"], 1.01)] {
+        for name in names {
+            *board.parts[t.d.part_by_path(name).unwrap()].elements[0].params.get_mut("ohms").unwrap() *= share;
+        }
+    }
+    let mut b = bench::Bench::new(&stand, &board, bench::Room::USUAL).unwrap();
+    for step in &t.plan.steps {
+        let r = b.step(&step.action);
+        assert!(passes(&step.action, &r), "`{}`: {}", step.name, r.show(&step.action));
+    }
+    let left_out = |n: &Diag| n.code == "Q005" && n.message.contains("`says `half ..``") && n.message.contains("too much");
+    assert!(t.plan.notes.iter().any(left_out), "{:?}", t.plan.notes);
+}
+
+/// The example, as a campaign: `KEEP=<directory> cargo test --release -- --ignored
+/// sentinel --test-threads=1`.
+#[test]
+#[ignore = "takes a minute"]
+fn sentinel_plan() {
+    tested("sentinel").nobody_hears_direct_current();
+}
+
+#[test]
+#[ignore = "takes a minute"]
+fn sentinel_referee() {
+    tested("sentinel").second_opinion(24);
+}
+
 #[test]
 #[ignore = "takes minutes"]
-fn the_sentinel() {
-    let t = tested("sentinel");
-    t.second_opinion(24);
-    t.no_false_alarms(200);
+fn sentinels_two_hundred() {
+    tested("sentinel").no_false_alarms(200);
 }

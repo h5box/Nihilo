@@ -1104,8 +1104,9 @@ fn what_ends_with_a_supply() {
 // ---------------------------------------------------------------- balances
 
 /// Energy in the capacitances and coils of a design whose nets have these voltages.
-/// `amps` is what flows through a part now.
-fn stored(d: &Device, volts: &[f64], amps: impl Fn(usize) -> f64) -> f64 {
+/// `amps` is what flows through a part now, `inner` the voltage inside of a capacitor: behind
+/// its series resistance it may be far from that of its nets.
+fn stored(d: &Device, volts: &[f64], amps: impl Fn(usize) -> f64, inner: impl Fn(usize) -> f64) -> f64 {
     let mut joules = 0.0;
     for (id, part) in d.design.parts.iter().enumerate() {
         let def = d.design.def(id);
@@ -1122,13 +1123,15 @@ fn stored(d: &Device, volts: &[f64], amps: impl Fn(usize) -> f64) -> f64 {
                 of(&e.nodes[a]) - of(&e.nodes[b])
             };
             let p = |name: &str| *e.params.iter().find(|(n, _)| *n == name).unwrap().1;
+            // Nobody sees less than a millivolt in the balance.
+            let behind = || if p("esr") * amps(id) > 1e-3 { inner(id) } else { v(0, 1) };
             joules += match e.kind {
                 // The integral of v dq.
                 Capacitor if p("v_half") > 0.0 => {
                     let half = p("v_half");
-                    0.5 * p("farads") * half * half * (1.0 + (v(0, 1) / half).powi(2)).ln()
+                    0.5 * p("farads") * half * half * (1.0 + (behind() / half).powi(2)).ln()
                 }
-                Capacitor => 0.5 * p("farads") * v(0, 1).powi(2),
+                Capacitor => 0.5 * p("farads") * behind().powi(2),
                 Inductor => 0.5 * p("henries") * amps(id).powi(2),
                 Diode => 0.5 * p("cj") * v(0, 1).powi(2),
                 Nmos | Pmos => 0.5 * (p("cgs") * v(1, 2).powi(2) + p("cgd") * v(1, 0).powi(2) + p("cds") * v(0, 2).powi(2)),
@@ -1140,11 +1143,11 @@ fn stored(d: &Device, volts: &[f64], amps: impl Fn(usize) -> f64) -> f64 {
 }
 
 /// Energy delivered, turned into heat, and stored at the end.
-fn balance(d: &Device, script: &str, seconds: f64, fidelity: &str) -> Result<[f64; 3], String> {
+fn balance(d: &Device, case: &compare::Case, fidelity: &str) -> Result<[f64; 3], String> {
     let (parts, nets) = (d.design.parts.len(), d.numbers.net_count());
     let list = (0..nets).map(|n| n.to_string()).collect::<Vec<_>>().join(" ");
-    let (end, before) = (ps(seconds), ps(seconds) - 1000);
-    let mut text = script.to_string();
+    let (end, before) = (ps(case.seconds), ps(case.seconds) - 1000);
+    let mut text = case.script.text();
     for t in [before, end] {
         for p in 0..parts {
             text += &format!("{t} coulombs {p}\n");
@@ -1161,7 +1164,9 @@ fn balance(d: &Device, script: &str, seconds: f64, fidelity: &str) -> Result<[f6
         (q[1].1[0] - q[0].1[0]) / 1e-9
     };
     let heat = (0..parts).map(|p| run.part(p).joules).sum();
-    Ok([run.supply()[2], heat, stored(d, &volts, amps)])
+    let books = std::cell::OnceCell::new();
+    let inner = |part: usize| books.get_or_init(|| books::inner(case, fidelity).expect("it has just run"))[part];
+    Ok([run.supply()[2], heat, stored(d, &volts, amps, inner)])
 }
 
 /// What sources deliver is heat, or stored: in circuits put together at random and
@@ -1169,7 +1174,8 @@ fn balance(d: &Device, script: &str, seconds: f64, fidelity: &str) -> Result<[f6
 #[test]
 fn energy_is_conserved() {
     let mut judged = 0;
-    for seed in random::seeds(&Vec::from_iter(0..60)) {
+    // In 5223 a large capacitor is far from full behind its series resistance.
+    for seed in random::seeds(&Vec::from_iter((0..60).chain([5223]))) {
         let c = random::circuit(seed);
         // Batteries on the board, tones and sparks do not count as supplies.
         let battery = |p: &nihilo_ir::Part| p.elements.iter().any(|e| e.kind == Supply) && !c.bench.design.defs[p.def].is_virtual();
@@ -1180,7 +1186,7 @@ fn energy_is_conserved() {
         judged += 1;
         let d = Device::at(&c.bench, c.celsius);
         for fidelity in BOTH {
-            let [given, heat, kept] = balance(&d, &c.script.text(), c.seconds, fidelity).unwrap_or_else(|e| panic!("{seed}: {e}"));
+            let [given, heat, kept] = balance(&d, &c, fidelity).unwrap_or_else(|e| panic!("{seed}: {e}"));
             println!("{seed} {fidelity}: delivered {given:.6e} heat {heat:.6e} stored {kept:.6e} off {:.2e}", (heat + kept) / given - 1.0);
             close(&format!("circuit {seed} {fidelity}"), heat + kept, given, 0.01);
         }

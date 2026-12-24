@@ -1,10 +1,11 @@
 //! One small device per rule. The base design is clean; every test breaks
 //! exactly one thing.
 
+use nihilo_ir::{Design, Diags};
 use nihilo_lang::{Project, Registry, compile};
 use std::path::Path;
 
-fn check(source: &str) -> nihilo_ir::Diags {
+fn design(source: &str) -> Design {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut project = Project::detached();
     project.registry = Registry::default();
@@ -12,8 +13,10 @@ fn check(source: &str) -> nihilo_ir::Diags {
     project.registry.add_dir(&here.join("tests/registry"));
     project.overlay.insert("hw/main.nhl".into(), source.into());
     let c = compile(&project);
-    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
-    nihilo_check::check(&d)
+    c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
+}
+fn check(source: &str) -> Diags {
+    nihilo_check::check(&design(source))
 }
 
 /// A regulator, a gate and a pulled-up input, all correct.
@@ -45,7 +48,10 @@ fn without(line: &str) -> Vec<String> {
     codes(&format!("use checked\ndevice T {{ {} }}", BASE.replace(line, "")))
 }
 fn codes(source: &str) -> Vec<String> {
-    let mut v: Vec<String> = check(source).0.into_iter().map(|d| d.code).collect();
+    names(check(source))
+}
+fn names(found: Diags) -> Vec<String> {
+    let mut v: Vec<String> = found.0.into_iter().map(|d| d.code).collect();
     v.dedup();
     v
 }
@@ -94,6 +100,10 @@ fn clean_design_is_silent() {
 #[test]
 fn power() {
     assert_eq!(without("g.VCC -- V3"), ["C001"]);
+    let open =
+        |line: &str| check(&format!("use checked\ndevice T {{ {} }}", BASE.replace(&format!(" {line}\n"), "\n"))).0.remove(0).message;
+    assert_eq!(open("g.VCC -- V3"), "g.VCC has no supply");
+    assert_eq!(open("g.GND -- GND"), "g.GND is not wired to ground");
     assert_eq!(without("g.EN -- V3"), ["C001"]);
     assert_eq!(with("g.NC -- V3"), ["C001"]);
     assert_eq!(with("r: Res(1k)\nr.A -- V3"), ["C002"]);
@@ -107,6 +117,49 @@ fn power() {
         ),
         ["C003"]
     );
+}
+
+/// A regulator keeps its output between two voltages, not at the one the net is named for.
+#[test]
+fn what_a_regulator_makes_of_3v3() {
+    let fed = |part: &str, more: &str| {
+        let source = format!("use checked\ndevice T {{ {BASE}\nx: {part}\nx.VCC -- V3\nx.GND -- GND\n{more}\n}}");
+        check(&source).0.iter().map(|d| format!("{} {:?}: {}", d.code, d.severity, d.message)).collect::<Vec<_>>()
+    };
+    assert_eq!(fed("Fussy", ""), ["C003 Warning: reg.OUT makes 3.25V..3.35V, and x.VCC needs 3.3V..3.6V"]);
+    assert_eq!(fed("Frail", ""), ["C004 Error: x.VCC may get 3.35V from reg.OUT and does not survive that"]);
+    // A bench supply is as good as its number.
+    let source = format!(
+        "use checked\ndevice T {{ {BASE}\nx: Fussy\nx.VCC -- V2\nx.GND -- GND\nnet V2 3.3V\nk: Jack {{ edge right }}\nk.P -- V2\nk.N -- GND\n}}"
+    );
+    assert_eq!(codes(&source), [""; 0]);
+}
+
+/// What the last module in a row passes on may lead nowhere, a net of the device not.
+#[test]
+fn an_output_to_spare() {
+    let stage = "module Stage {\nport vcc 3.3V\nport gnd ground\nport in\nport out\ng: Gate\ng.VCC -- vcc\ng.GND -- gnd\n\
+                 g.EN -- vcc\nin -- g.A\ng.Y -- out\n}";
+    let row = "a: Stage\nb: Stage\na.vcc -- V3\nb.vcc -- V3\na.gnd -- GND\nb.gnd -- GND\ng.Y -- a.in\na.out -- b.in";
+    let device = |more: &str| codes(&format!("use checked\n{stage}\ndevice T {{ {BASE}\n{row}\n{more}\n}}"));
+    assert_eq!(device(""), [""; 0]);
+    assert_eq!(device("net ready\nb.out -- ready"), ["C002"]);
+}
+
+/// The compiler has added what the datasheet asks for, a search changed it.
+#[test]
+fn capacitors_stay_as_large_as_the_datasheet_wants_them() {
+    let mut d = design(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nmcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- GND\n}}"));
+    let c = d.part_by_path("mcu.c_vdd").unwrap();
+    let before = names(nihilo_check::check(&d));
+    let mut added = |farads: f64| {
+        d.parts[c].value.as_mut().unwrap().value = farads;
+        let found = nihilo_check::check(&d);
+        found.0.into_iter().filter(|x| !before.contains(&x.code)).map(|x| format!("{} {}", x.code, x.message)).collect::<Vec<_>>()
+    };
+    assert_eq!(added(10e-6), [""; 0]);
+    assert_eq!(added(51e-9), [""; 0]);
+    assert_eq!(added(10e-9), ["C015 mcu.c_vdd has 10nF, but mcu.VDD asks for 100nF"]);
 }
 
 #[test]
@@ -130,6 +183,18 @@ fn dividers() {
     assert_eq!(halves("4.7k"), ["C009"]);
 }
 
+/// A resistor in series with a button divides what the pull-up leaves.
+#[test]
+fn a_low_level_that_is_none() {
+    let part = "g2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\nV3 -- up: Watt(10k) -- g2.A\n";
+    let key = |ohms: &str| with(&format!("{part}g2.A -- r: Watt({ohms}) -- k: Key -- GND"));
+    assert_eq!(key("1k"), [""; 0]);
+    assert_eq!(key("10k"), ["C009"]);
+    assert_eq!(with(&format!("{part}g2.A -- k: Key -- GND")), [""; 0]);
+    assert_eq!(with(&format!("{part}g2.A -- r: Watt(4.7k) -- g.Y")), ["C009"]);
+    assert_eq!(with(&format!("{part}g2.A -- r: Watt(1k) -- g.Y")), [""; 0]);
+}
+
 #[test]
 fn a_pin_that_may_measure() {
     let level = |pin: &str| {
@@ -151,9 +216,29 @@ fn i2c() {
     // Four pull-ups in parallel ask too much of the drivers.
     let strong: String = (0..4).map(|i| format!("V3 -- r{i}: Res(1k) -- mcu.i2c(bus).sda\n")).collect();
     assert_eq!(quiet(with(&format!("{bus}{strong}"))), ["C013"]);
+    let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{bus}{strong}\n}}"));
+    let window = &found.0.iter().find(|d| d.code == "C013").unwrap().data;
+    assert!(window["ohms"].as_f64() < window["low"].as_f64() && window["low"].as_f64() < window["high"].as_f64(), "{window}");
     // Pulled up to 5 V, the 3.3 V side is overdriven.
     let five = "VIN -- p: Res(2.2k) -- mcu.i2c(bus).sda\nVIN -- q: Res(2.2k) -- mcu.i2c(bus).scl\n";
     assert_eq!(quiet(with(&format!("{bus}{five}"))), ["C010"]);
+}
+
+#[test]
+fn i2c_wire_by_wire() {
+    let parts = "mcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- GND\nm: Meter\nm.VCC -- V3\nm.GND -- GND\n";
+    let found = |wires: &str| {
+        let all = severity(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{parts}{wires}\n}}"));
+        all.into_iter().filter(|c| !c.starts_with("C041") && !c.starts_with("C050")).collect::<Vec<_>>()
+    };
+    assert_eq!(found("mcu.i2c(bus).sda -- m.SDA\nmcu.i2c(bus).scl -- m.SCL"), [""; 0]);
+    assert_eq!(found("mcu.i2c(bus).sda -- m.SCL\nmcu.i2c(bus).scl -- m.SDA"), ["C014", "C014"]);
+    // Pull-ups are added to a bus, and to pins with a name there is none.
+    assert_eq!(found("mcu.P0 -- m.SDA\nmcu.P1 -- m.SCL"), ["C013?", "C013?"]);
+    let pulled = "mcu.P0 -- m.SDA\nmcu.P1 -- m.SCL\nV3 -- a: Res(2.2k) -- m.SDA\nV3 -- b: Res(2.2k) -- m.SCL";
+    assert_eq!(found(pulled), [""; 0]);
+    let second = "n: Meter\nn.VCC -- V3\nn.GND -- GND\nn.SDA -- m.SDA\nn.SCL -- m.SCL";
+    assert_eq!(found(&format!("{pulled}\n{second}")), ["C012"]);
 }
 
 #[test]
@@ -163,9 +248,132 @@ fn loads() {
     // 1.5 V over 100 ohm is fine for the LED but not for the output behind it.
     assert_eq!(with("g.Y -- r: Watt(100ohm) -- d: Glow -- GND"), ["C021"]);
     assert_eq!(with("g.Y -- r: Watt(330ohm) -- GND"), ["C021"]);
+    // Three times 3.5 mA is too much for 8 mA, half of them when the output is low is not.
+    let three = "g.Y -- r1: Watt(900ohm) -- GND\ng.Y -- r2: Watt(900ohm) -- GND\ng.Y -- r3: Watt(900ohm) --";
+    let found = check(&format!("use checked\ndevice T {{ {BASE}\n{three} GND\n}}"));
+    assert_eq!(names(found.clone()), ["C021"]);
+    assert!(found.0[0].message.contains("9.7") && found.0[0].message.contains("to r1, r2, r3"), "{}", found.0[0].message);
+    assert_eq!(with(&format!("{three} V3")), [""; 0]);
+    let light = |r: &str, d: &str, to: &str| format!("g.Y -- {r}: Watt(150ohm) -- {d}: Glow -- {to}\n");
+    assert_eq!(with(&light("r1", "d1", "GND")), [""; 0]);
+    assert_eq!(with(&(light("r1", "d1", "GND") + &light("r2", "d2", "GND"))), ["C021"]);
     // 25 V² / 200 ohm = 125 mW in a 100 mW part.
     assert_eq!(with("VIN -- r: Watt(200ohm) -- GND"), ["C022"]);
+    // As much as long as a transistor or a switch conducts, on either side of it.
+    let switched = |wires: &str| severity(&format!("use checked\ndevice T {{ {BASE}\n{wires}\n}}"));
+    let low = |ohms: u32| format!("VIN -- r: Watt({ohms}ohm)\nq: Low\nr.B -- q.D\nq.S -- GND\nq.G -- g.Y");
+    assert_eq!(switched(&low(200)), ["C022?"]);
+    assert_eq!(switched(&low(300)), [""; 0]);
+    assert_eq!(switched("VIN -- k: Key -- r: Watt(200ohm) -- GND"), ["C022?"]);
+    // Two in series share it.
+    assert_eq!(with("VIN -- r: Watt(200ohm) -- s: Watt(200ohm) -- GND"), [""; 0]);
     assert_eq!(with("VIN -- c: Cap(100nF, volts: 6.3V) -- GND"), [""; 0]);
+}
+
+/// It feeds what is behind it, carries what the device may take, and is no wire.
+#[test]
+fn fuses() {
+    let source = |budget: &str| {
+        let base = BASE.replace("j.P -- VIN", "net IN 5V\nj.P -- IN -- f: Fuse -- VIN").replace("supply-current 100mA", budget);
+        format!("use checked\nuse world/bench\ndevice T {{ {base}\nharness {{ b: Bench; b.P -- IN; b.N -- GND }} }}")
+    };
+    assert_eq!(severity(&source("supply-current 100mA")), [""; 0]);
+    assert_eq!(severity(&source("supply-current 150mA")), ["C022?"]);
+    assert_eq!(severity(&source("")), [""; 0]);
+    let d = design(&source(""));
+    assert_eq!(d.parts[d.part_by_path("f").unwrap()].refdes, "F1");
+    assert_eq!(with("VIN -- f: Fuse -- GND"), ["C022"]);
+}
+
+#[test]
+fn parts_the_wrong_way_round() {
+    let found = |extra: &str| severity(&format!("use checked\ndevice T {{ {BASE}\n{extra}\n}}"));
+    assert_eq!(found("V3 -- r: Watt(1k) -- d: Glow -- GND"), [""; 0]);
+    assert_eq!(found("V3 -- r: Watt(1k) -- d: Glow -- g.Y"), [""; 0]);
+    assert_eq!(found("GND -- d: Glow -- r: Watt(1k) -- V3"), ["C026?"]);
+    assert_eq!(found("g.Y -- r: Watt(1k) -- d: Glow -- V3"), ["C026?"]);
+    assert_eq!(found("VIN -- z: Clamp -- GND"), [""; 0]);
+    assert_eq!(found("GND -- z: Clamp -- VIN"), ["C020"]);
+}
+
+#[test]
+fn a_button_shorts_nothing() {
+    assert_eq!(with("V3 -- k: Key -- GND"), ["C028"]);
+    assert_eq!(with("V3 -- k: Key -- VIN"), ["C028"]);
+    // An output pushes the other way with all it has.
+    assert_eq!(with("g.Y -- k: Key -- GND"), ["C021"]);
+    // Limited, between two places with one voltage, or on an input that is pulled up.
+    assert_eq!(with("V3 -- k: Key -- r: Res(1k) -- GND"), [""; 0]);
+    assert_eq!(with("g.Y -- r: Res(1k) -- k: Key -- GND"), [""; 0]);
+    assert_eq!(with("k: Key\ng.A -- k.A\nk.B -- GND"), [""; 0]);
+}
+
+#[test]
+fn transistors_can_be_switched_off() {
+    let found = |extra: &str| severity(&format!("use checked\ndevice T {{ {BASE}\n{extra}\n}}"));
+    let high = |supply: &str, gate: &str| found(&format!("q: High\nq.S -- {supply}\nq.D -- r: Watt(1k) -- GND\n{gate}"));
+    assert_eq!(high("V3", "g.Y -- q.G"), [""; 0]);
+    // 3.3 V at the gate are 1.7 V below 5 V.
+    assert_eq!(high("VIN", "g.Y -- q.G"), ["C027?"]);
+    assert_eq!(high("VIN", "g.Y -- s: Watt(1k) -- q.G"), ["C027?"]);
+    assert_eq!(high("VIN", "n: Low\nn.S -- GND\nn.G -- g.Y\nn.D -- q.G\nq.G -- p: Watt(10k) -- VIN"), [""; 0]);
+    // On for good, as in a protection against a supply that is turned around.
+    assert_eq!(found("q: High\nq.D -- VIN\nq.G -- GND\nq.S -- r: Watt(1k) -- GND"), [""; 0]);
+    // Drain and source swapped, unless a second one blocks the other direction.
+    assert_eq!(found("n: Low\nn.D -- GND\nn.G -- g.Y\nn.S -- r: Watt(1k) -- VIN"), ["C027?"]);
+    assert_eq!(found("q: High\nq.D -- V3\nq.G -- g.Y\nq.S -- r: Watt(1k) -- GND"), ["C027?"]);
+    assert_eq!(found("a: High\nb: High\na.D -- V3\na.S -- b.S\nb.D -- r: Watt(1k) -- GND\ng.Y -- a.G\na.G -- b.G"), [""; 0]);
+}
+
+/// An N-channel transistor above its load gives away its threshold.
+#[test]
+fn transistors_can_be_switched_on() {
+    let found = |extra: &str| check(&format!("use checked\ndevice T {{ {BASE}\n{extra}\n}}"));
+    let above = |supply: &str, gate: &str| found(&format!("q: Low\nq.D -- {supply}\nq.S -- r: Watt(1k) -- GND\n{gate}"));
+    let d = above("V3", "g.Y -- q.G");
+    assert_eq!(d.0.len(), 1, "{d:?}");
+    assert_eq!((d.0[0].code.as_str(), d.0[0].is_error()), ("C027", false));
+    assert_eq!(d.0[0].message, "q is never fully on: g.Y lifts its gate to 3.3V, so its source stays 1.4V or more below V3");
+    // Always on, as a follower, or with a gate that is lifted far enough.
+    assert_eq!(names(above("V3", "q.G -- V3")), [""; 0]);
+    assert_eq!(names(found("q: Low\nq.S -- GND\nq.D -- r: Watt(1k) -- VIN\ng.Y -- q.G")), [""; 0]);
+}
+
+/// Until the firmware runs nobody drives the pins of a microcontroller.
+#[test]
+fn gates_are_held() {
+    // The controller has no firmware here, and nobody sells it.
+    let found = |extra: &str| -> Vec<String> {
+        let all = severity(&format!(
+            "use checked\nuse chip/tiny\ndevice T {{ {BASE}\nmcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- GND\n\
+             q: Low\nq.S -- GND\nq.D -- r: Watt(1k) -- VIN\n{extra}\n}}"
+        ));
+        all.into_iter().filter(|c| !["C041?", "C050?"].contains(&c.as_str())).collect()
+    };
+    assert_eq!(found("mcu.out(load) -- q.G"), ["C029?"]);
+    assert_eq!(found("mcu.out(load) -- s: Res(1k) -- q.G"), ["C029?"]);
+    assert_eq!(found("mcu.P2 -- q.G"), ["C029?"]);
+    // On either side of the resistor that slows the edges.
+    assert_eq!(found("mcu.out(load) -- s: Res(1k) -- q.G\nq.G -- h: Res(10k) -- GND"), [""; 0]);
+    assert_eq!(found("mcu.out(load) -- s: Res(1k) -- q.G\nmcu.out(load) -- h: Res(10k) -- GND"), [""; 0]);
+    // A gate of its own never lets go.
+    assert_eq!(found("g.Y -- q.G"), [""; 0]);
+}
+
+#[test]
+fn a_supply_has_one_source() {
+    let second = "r2: Reg33\nr2.IN -- VIN\nr2.OUT -- V3\nr2.GND -- GND";
+    let d = check(&format!("use checked\ndevice T {{ {BASE}\n{second}\n}}"));
+    assert_eq!(d.0.len(), 1, "{d:?}");
+    assert_eq!((d.0[0].code.as_str(), d.0[0].is_error(), d.0[0].message.as_str()), ("C016", false, "r2 and reg both feed V3"));
+    // One socket feeds the device, two of them each other.
+    let sockets = |names: &[&str]| {
+        let one = |n: &&str| format!("{n}: Socket\n{n}.VBUS -- VIN\n{n}.GND -- GND\nboard {{ place {n} edge top }}\n");
+        let lines: String = names.iter().map(one).collect();
+        with(&lines)
+    };
+    assert_eq!(sockets(&["a"]), [""; 0]);
+    assert_eq!(sockets(&["a", "b"]), ["C016"]);
 }
 
 #[test]
@@ -174,7 +382,9 @@ fn regulator() {
     assert_eq!(severity(&changed("supply-current 100mA", "supply-current 400mA")), ["C025?"]);
     assert_eq!(severity(&changed("supply-current 100mA", "supply-current 700mA")), ["C024?", "C025?"]);
     assert_eq!(severity(&changed("VIN 5V", "VIN 3.32V")), ["C024?"]);
-    assert_eq!(severity(&changed("VIN 5V", "VIN 3.2V")), ["C024"]);
+    let low = check(&changed("VIN 5V", "VIN 3.2V"));
+    assert_eq!(low.0.len(), 1);
+    assert!(low.0[0].message.ends_with("cannot make 3.3V from 3.2V: it needs more than it makes"), "{}", low.0[0].message);
     assert!(severity(&changed("V3 3.3V", "V3 3V")).contains(&"C024".to_string()));
 }
 
@@ -186,9 +396,110 @@ fn commerce_and_space() {
     assert!(codes(&changed("40mm x 40mm", "13mm x 13mm")).contains(&"C031".to_string()));
     assert_eq!(codes(&changed("; place j edge left", "")), ["C033"]);
     let rules = |r: &str| with(&format!("board {{ rules {{ {r} }} }}"));
-    assert_eq!(rules("track 0.1mm; clearance 0.1mm; via 0.25mm drill 0.15mm; edge 0.2mm"), [""; 0]);
+    assert_eq!(rules("track 0.1mm; clearance 0.1mm; via 0.26mm drill 0.16mm; edge 0.2mm"), [""; 0]);
     assert_eq!(rules("track 0.09mm"), ["C037"]);
     assert_eq!(rules("via 0.4mm drill 0.1mm"), ["C037"]);
+    // Thick copper is etched less finely, and deep holes are wide.
+    let of = |board: &str| check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ {board} }}\n}}"));
+    assert_eq!(of("copper 70um").0.len(), 0);
+    let thick = of("copper 122.5um");
+    let said: Vec<&str> = thick.0.iter().map(|d| &d.message[..]).collect();
+    assert_eq!(
+        said,
+        [
+            "`track 0.2mm` is finer than a factory can make it in copper of 122.5 um, 0.25 mm at best",
+            "`clearance 0.2mm` is finer than a factory can make it in copper of 122.5 um, 0.25 mm at best",
+        ]
+    );
+    assert_eq!(thick.0[0].help.as_deref(), Some("write `rules { track 0.25mm }` in `board`"));
+    assert_eq!(of("copper 122.5um; rules { track 0.25mm; clearance 0.25mm }").0.len(), 0);
+    assert_eq!(of("thickness 1.2mm; rules { via 0.25mm drill 0.15mm }").0.len(), 0);
+    let deep = of("thickness 2mm; rules { via 0.3mm drill 0.18mm }");
+    assert_eq!(deep.0.len(), 1);
+    assert_eq!(deep.0[0].message, "`drill 0.18mm` is finer than a factory can make it in a board of 2 mm, 0.2 mm at best");
+    assert_eq!(deep.0[0].help.as_deref(), Some("write `rules { via 0.3mm drill 0.2mm }` in `board`"));
+}
+
+/// The font is small. What it lacks must not come back from the factory as an empty box.
+#[test]
+fn texts_can_be_printed() {
+    let of = |text: &str| check(&format!("use checked\ndevice T {{ {BASE}\nboard {{ text \"{text}\" at 20mm 20mm }}\n}}"));
+    assert_eq!(of("I2C: 4.7k\u{3a9} \u{b1}5% 10\u{b5}F 85\u{b0}C {~}").0.len(), 0);
+    // The other micro and the other ohm look the same.
+    assert_eq!(of("10\u{3bc}F 1k\u{2126}").0.len(), 0);
+    let found = of("\u{4f60}\u{597d} Gr\u{fc}\u{df}e \u{4f60}");
+    let said: Vec<(&str, &str)> = found.0.iter().map(|d| (&d.code[..], &d.message[..])).collect();
+    let message = "the text `\u{4f60}\u{597d} Gr\u{fc}\u{df}e \u{4f60}` cannot be printed: the font lacks \u{4f60} \u{597d} \u{fc} \u{df}";
+    assert_eq!(said, [("C038", message)]);
+}
+
+#[test]
+fn complaints_about_the_whole_have_a_place() {
+    let line = |code: &str, extra: &str| {
+        // A size is given once.
+        let base = if extra.contains("size") { BASE.replace("size 40mm x 40mm; ", "") } else { BASE.into() };
+        let source = format!("use checked\nuse chip/tiny\ndevice T {{ {base}\n{extra}\n}}");
+        let own = source[..source.find(extra).unwrap()].lines().count();
+        let found = check(&source).0.into_iter().find(|d| d.code == code).unwrap_or_else(|| panic!("no {code}"));
+        found.span.unwrap_or_else(|| panic!("{code} without a place")).line as usize - own
+    };
+    assert_eq!(line("C031", "board {\ncorner 1mm\nsize 12mm x 12mm\n}"), 3);
+    assert_eq!(line("C037", "board {\nrules {\ntrack 0.2mm\nclearance 0.01mm\n}\n}"), 4);
+    assert_eq!(line("C037", "board {\nsize 40mm x 40mm\ncopper 157.5um\n}"), 3);
+    assert_eq!(line("C043", "limits {\nquantity 5\ncost 0.01USD\n}"), 3);
+}
+
+#[test]
+fn chips_that_nobody_listens_to() {
+    let said = |wires: &str| {
+        let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nm: Meter\nm.VCC -- V3\nm.GND -- GND\n{wires}\n}}"));
+        found.0.into_iter().filter(|d| d.code == "C002").map(|d| d.message).collect::<Vec<_>>()
+    };
+    // The clock floats as well, which is an error of its own.
+    assert_eq!(said(""), ["m has power, but nothing is wired to its signals: SDA"]);
+    assert_eq!(said("V3 -- r: Res(10k) -- m.SCL"), ["only a part of m.i2c is wired: SDA leads nowhere"]);
+    assert_eq!(said("V3 -- r: Res(10k) -- m.SCL\nV3 -- s: Res(10k) -- m.SDA"), [""; 0]);
+}
+
+/// The same as the rule check of the finished board says, only earlier.
+#[test]
+fn footprints_that_break_the_rules() {
+    let found = |board: &str| {
+        let mut project = Project::detached();
+        let source = format!(
+            "use power/usb-c-3v3\ndevice T {{\nnet VBUS 5V\nnet V3 3.3V\nnet GND ground\nusb: UsbPower\nusb.vbus -- VBUS\nusb.v3v3 -- V3\n\
+             usb.gnd -- GND\nboard {{ size 40mm x 40mm; place usb.j edge bottom; {board} }}\n}}"
+        );
+        project.overlay.insert("hw/main.nhl".into(), source);
+        let c = compile(&project);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        nihilo_check::check(&d).0.into_iter().filter(|d| d.code == "C037").collect::<Vec<_>>()
+    };
+    assert!(found("copper 35um").is_empty());
+    let holes = found("rules { hole-clearance 0.3mm }");
+    assert_eq!(holes.len(), 1, "{holes:?}");
+    assert!(holes[0].message.starts_with("in usb.j pad ") && holes[0].message.ends_with("`hole-clearance` asks for 0.3 mm"), "{holes:?}");
+    // Its own advice is enough.
+    let help = holes[0].help.as_ref().unwrap();
+    let rule = help.strip_prefix("write `").unwrap().split('`').next().unwrap();
+    assert!(found(&format!("rules {{ {rule} }}")).is_empty(), "{help}");
+    for (copper, needs) in [("122.5um", 0.25), ("157.5um", 0.3)] {
+        let thick = found(&format!("copper {copper}; rules {{ track {needs}mm; clearance {needs}mm }}"));
+        assert!(!thick.is_empty() && thick.iter().any(|d| d.message.starts_with("in usb.j pad ")), "{thick:?}");
+        for d in thick {
+            assert!(d.help.as_ref().unwrap().contains("copper 87.5um") || d.help.as_ref().unwrap().contains("copper 70um"), "{d:?}");
+        }
+    }
+}
+
+#[test]
+fn texts_stay_on_the_board() {
+    let text = |place: &str| with(&format!("board {{ text \"Nihilo\" {place} }}"));
+    assert_eq!(text("at 20mm 20mm"), [""; 0]);
+    assert_eq!(text("at 60mm 20mm"), ["C038"]);
+    assert_eq!(text("at 1mm 20mm"), ["C038"]);
+    assert_eq!(text("at 1mm 20mm rot 90deg"), [""; 0]);
+    assert_eq!(text("at 0.5mm 20mm rot 90deg"), ["C038"]);
 }
 
 #[test]
@@ -199,10 +510,49 @@ fn enclosure() {
     let screws = "test-points none; screws \"M2.5\" inset 3.5mm;";
     assert_eq!(shell(screws, "enclosure { }"), [""; 0]);
     assert_eq!(shell(screws, "enclosure { }\nlimits { size 41mm x 60mm x 60mm }"), ["C032"]);
+    // Without an enclosure the board has to keep to it.
+    let bare = |size: &str| codes(&changed("limits {", &format!("limits {{ size {size};")));
+    assert_eq!(bare("40mm x 40mm x 60mm"), [""; 0]);
+    assert_eq!(bare("39.99mm x 40mm x 60mm"), ["C032"]);
+    assert_eq!(bare("40mm x 40mm x 1.6mm"), ["C032"]);
+    // Exactly as high as allowed, however the sum is rounded.
+    let source = |wall: u32, limit: &str| {
+        let device = changed("test-points none;", screws);
+        let device = device.replace("size 40mm x 40mm;", "size 40mm x 40mm; thickness 0.8mm;");
+        let shell = format!("enclosure {{ below 3mm; wall {}mm }}\n{limit} }}", f64::from(wall) / 10.0);
+        format!("{} {shell}", device.trim_end().strip_suffix('}').unwrap())
+    };
+    let mut above = 0;
+    for wall in 10..30 {
+        let (x, y, z) = design(&source(wall, "")).size_mm();
+        let limit = format!("{z:.2}");
+        above += u32::from(z > limit.parse().unwrap());
+        assert_eq!(codes(&source(wall, &format!("limits {{ size {x:.2}mm x {y:.2}mm x {limit}mm }}"))), [""; 0], "{wall}");
+    }
+    assert!(above > 0, "nothing was rounded up");
     // The leads of the jack reach 3 mm down, 1.6 mm of that inside the board.
-    assert_eq!(shell(screws, "enclosure { below 1.5mm }"), [""; 0]);
-    assert_eq!(shell(screws, "enclosure { below 1.3mm }"), ["C034"]);
+    assert_eq!(shell(screws, "enclosure { below 1.6mm }"), [""; 0]);
+    assert_eq!(shell(screws, "enclosure { below 1.5mm }"), ["C034"], "a case needs 0.2 mm of air");
+    // What no printer makes and no screw holds is known before the board is laid out.
+    for wrong in ["wall 0.01mm", "gap 0mm", "above 0mm", "corner 30mm"] {
+        assert_eq!(shell(screws, &format!("enclosure {{ {wrong} }}")), ["M001"], "{wrong}");
+    }
+    assert_eq!(shell("test-points none; hole \"M2.5\" at 5mm 5mm; hole \"M2.5\" at 9mm 5mm;", "enclosure { }"), ["M001"]);
+    // However thick, an answer comes at once.
+    shell(screws, "enclosure { wall 1000000m }");
     assert_eq!(shell("test-points none;", "enclosure { }"), ["C036"]);
+}
+
+/// A part of unknown height would count as flat, and a lid could stand on it.
+#[test]
+fn an_enclosure_needs_the_height_of_every_part() {
+    let glow =
+        |rest: &str| check(&format!("use checked\ndevice T {{ {BASE}\nV3 -- r: Res(1k) -- d: Glow -- GND\nV3 -- t: TestPoint\n{rest}\n}}"));
+    assert_eq!(glow("").0.len(), 0);
+    let found = glow("V3 -- r2: Res(1k) -- d2: Glow -- GND\nboard { screws \"M2.5\" inset 3.5mm }\nenclosure { }");
+    let said: Vec<(&str, &str)> = found.0.iter().map(|d| (&d.code[..], &d.message[..])).collect();
+    assert_eq!(said, [("C039", "the height of d, d2 is not known, so the enclosure may be too low")]);
+    assert_eq!(found.0[0].severity, nihilo_ir::Severity::Warning);
 }
 
 #[test]
@@ -218,4 +568,11 @@ fn fixed_places() {
     let d = &found.0[0];
     assert_eq!(d.message, "g and reg need the same place on the board");
     assert_eq!(d.data["reg"]["x0"], 18.25);
+    let help = d.help.as_deref().unwrap();
+    assert!(help.contains("reg takes x 18.25..") && help.contains("g takes x "), "{help}");
+    let found =
+        check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ screws \"M2.5\" inset 3.5mm; place g at 4mm 36mm }} }}"));
+    let help = found.0[0].help.as_deref().unwrap();
+    assert!(help.contains("each screw a circle of ") && help.contains("(3.5, 3.5)"), "{help}");
+    assert_eq!(found.0[0].data["screws"][0][0], 3.5);
 }

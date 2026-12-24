@@ -26,6 +26,15 @@ int oled_fill(hal_i2c bus, uint8_t address, uint8_t x, uint8_t page, uint8_t wid
  * 8 * scale columns and `scale` pages; scale is 1 to 4. */
 int oled_text(hal_i2c bus, uint8_t address, uint8_t x, uint8_t page, uint8_t scale, const char *text);
 
+/* Shows pixels as they are, for other alphabets and for pictures: `pages` rows of
+ * `width` columns, 8 pixels each with the lowest bit at the top. */
+int oled_draw(hal_i2c bus, uint8_t address, uint8_t x, uint8_t page, uint8_t width, uint8_t pages,
+              const uint8_t *columns);
+
+/* Off the display is dark and takes a few microamperes. It keeps its picture, can be
+ * drawn on, and lights up 100 ms after it was switched on again. */
+int oled_power(hal_i2c bus, uint8_t address, bool on);
+
 /* 0 to 255. */
 int oled_contrast(hal_i2c bus, uint8_t address, uint8_t level);
 

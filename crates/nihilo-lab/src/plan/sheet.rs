@@ -19,6 +19,7 @@ pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage) -> Value {
         "nets": d.nets.iter().map(|n| n.name.as_str()).collect::<Vec<_>>(),
         "marks": marks(d, l),
         "tool": tool(d),
+        "serial_volts": serial_volts(d),
         "faults": faults(d, c),
     });
     if let (Value::Object(sheet), Value::Object(plan)) = (&mut sheet, json!(plan)) {
@@ -41,11 +42,19 @@ fn marks(d: &Design, l: &Layout) -> Vec<Value> {
     l.placements.iter().filter(seen).map(mark).collect()
 }
 
-/// Command that writes a file into the chip, for a tool everybody can get. The
-/// operator may set another one.
-fn tool(d: &Design) -> Option<&'static str> {
-    let ports = &d.def(d.mcu()?).ports;
-    ports.iter().any(|p| p.interface == Interface::Swio).then_some("wlink flash {image}")
+/// Command that writes a file into the chip. The operator may set another one.
+pub fn tool(d: &Design) -> Option<&str> {
+    match &d.def(d.mcu()?).behavior.as_ref()?.kind {
+        BehaviorKind::Mcu(m) => m.program.as_deref(),
+        BehaviorKind::Device => None,
+    }
+}
+
+/// Level of the serial lines: the supply of the chip that they lead to.
+pub fn serial_volts(d: &Design) -> Option<f64> {
+    let mcu = d.mcu()?;
+    let supply = d.def(mcu).pins.iter().position(|p| p.kind == PinKind::PowerIn)?;
+    d.nets[d.parts[mcu].pins[supply]?].volts
 }
 
 /// Mistakes that the test finds, with the step and what is seen there.

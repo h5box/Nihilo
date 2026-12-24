@@ -1,5 +1,6 @@
-/* Loops whose speed matters. COMPUTE rounds of a checksum over 4 KiB, or a wait
- * of so many ns for a flag. */
+/* Loops whose speed matters. COMPUTE rounds of a checksum over 4 KiB, WAIT for so many
+ * ns for a flag of which the chip says nothing, or PAUSES like those between two bits of
+ * a bus, by a counter that the chip has explained. */
 #include "chip_registers.h"
 #include "firmware.h"
 
@@ -23,6 +24,17 @@ int main(void) {
     for (int round = 0; round < COMPUTE; round++)
         crc = crc32(crc);
     put(&crc, sizeof crc);
+    return 42;
+}
+#elif defined(PAUSES)
+int main(void) {
+    CHIP(REG_PACE) = 1;
+    for (uint32_t i = 0; i < PAUSES; i++) {
+        uint32_t since = CHIP(REG_COUNT);
+        while (CHIP(REG_COUNT) - since < 120)
+            ;
+        CHIP(REG_SCRATCH) = i;
+    }
     return 42;
 }
 #else

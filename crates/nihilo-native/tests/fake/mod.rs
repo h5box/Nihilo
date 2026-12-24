@@ -70,8 +70,14 @@ pub fn example() -> Option<(Design, Image)> {
 
 /// A copy of it.
 pub fn example_project() -> Project {
-    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/sentinel");
-    let to = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("sentinel");
+    copied("../../examples/sentinel")
+}
+
+/// A copy of a project, for building leaves files in it. `from` is relative to this
+/// crate.
+pub fn copied(from: &str) -> Project {
+    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join(from);
+    let to = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(from.file_name().unwrap());
     for dir in ["", "hw", "fw"] {
         std::fs::create_dir_all(to.join(dir)).unwrap();
         for file in std::fs::read_dir(from.join(dir)).unwrap().map(|f| f.unwrap().path()).filter(|f| f.is_file()) {

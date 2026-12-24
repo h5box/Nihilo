@@ -4,7 +4,7 @@
 mod fake;
 
 use fake::Random;
-use nihilo_ir::{Design, Scenario, SimReport};
+use nihilo_ir::{Design, NodeReport, Scenario, SimReport};
 use nihilo_native::session::Tweaks;
 use nihilo_native::{Image, RunOptions, Session, Snapshot};
 
@@ -13,6 +13,7 @@ struct Subject {
     image: Image,
     scenario: String,
     options: RunOptions,
+    tweaks: Tweaks,
     /// Moments at which something happens, in seconds, by device.
     busy: Vec<f64>,
 }
@@ -42,7 +43,7 @@ impl Subject {
 
     fn of((d, image): (Design, Image), scenario: &str, frames_every: f64) -> Subject {
         let options = RunOptions { waves: (1..d.nets.len()).collect(), frames_every: Some(frames_every) };
-        let mut subject = Subject { d, image, scenario: scenario.into(), options, busy: Vec::new() };
+        let mut subject = Subject { d, image, scenario: scenario.into(), options, tweaks: Tweaks::default(), busy: Vec::new() };
         let sc = subject.sc();
         let mut s = fake::witnessed(&subject.image, &subject.d, sc);
         s.begin(&subject.d, sc, &subject.options).unwrap();
@@ -56,8 +57,29 @@ impl Subject {
         fake::scenario(&self.d, &self.scenario)
     }
 
+    /// With a tenth of the room that the curves need, and hardly any for pictures.
+    fn tight(mut self) -> Subject {
+        self.options.frames_every = Some(20e-6);
+        let nodes = |s: &Subject| {
+            let mut whole = s.begun();
+            whole.run_until(s.end()).unwrap();
+            whole.finish().unwrap().nodes
+        };
+        let points = |n: &NodeReport| n.waves.iter().map(|w| w.points.len()).sum::<usize>();
+        let least = nodes(&self).iter().map(points).min().unwrap();
+        self.tweaks.tight = (4 << 20) * 10 / least;
+        for n in nodes(&self) {
+            assert!(points(&n) <= least / 10 + 1, "{} points of {least}", points(&n));
+        }
+        self
+    }
+
+    fn idle(&self) -> Session {
+        Session::start_with(&self.image, &self.d, &fake::options(self.sc()), &self.tweaks).unwrap()
+    }
+
     fn begun(&self) -> Session {
-        let mut s = fake::start(&self.image, &self.d, self.sc());
+        let mut s = self.idle();
         s.begin(&self.d, self.sc(), &self.options).unwrap();
         s
     }
@@ -125,13 +147,40 @@ fn pieces_of_a_run_of_three() {
     cuts(Subject::new("chain"), fake::rounds(2), 2000);
 }
 
+#[test]
+fn pieces_of_a_run_with_little_room() {
+    cuts(Subject::new("everything").tight(), fake::rounds(3), 2000);
+    cuts(Subject::new("chain").tight(), fake::rounds(2), 2000);
+}
+
+/// What does not concern the chip is handled while its program is under way. If the program
+/// leaves for each event instead, everything is the same.
+#[test]
+fn events_while_the_core_is_under_way() {
+    let mut r = Random(0xc0de);
+    for round in 0..fake::rounds(3) {
+        let seed = r.below(1 << 32) | 1;
+        for scenario in ["everything", "chain"] {
+            let [(seen, one), (seen_alone, alone)] = [0, 1].map(|alone| {
+                let code = fake::program("chaos", &[("SEED", seed), ("ALONE", alone)]);
+                let subject = Subject::of(fake::bench(fake::EVERYTHING, Some(code)), scenario, 0.0017);
+                let mut s = subject.begun();
+                s.run_until(subject.end()).unwrap();
+                (subject.busy, outcome(&mut s))
+            });
+            same(&one, &alone, &format!("round {round}, {scenario}"));
+            assert!(seen == seen_alone, "round {round}, {scenario}");
+        }
+    }
+}
+
 fn branches(subject: Subject, rounds: u64) {
     let mut whole = subject.begun();
     whole.run_until(subject.end()).unwrap();
     let whole = outcome(&mut whole);
     let mut r = Random(0xb4a9c);
     let file = fake::own_file(&format!("{}-{}.snapshot", subject.d.name, subject.scenario));
-    let mut other = fake::start(&subject.image, &subject.d, subject.sc());
+    let mut other = subject.idle();
     for round in 0..rounds {
         let mut s = subject.begun();
         let t = subject.moment(&mut r);
@@ -166,6 +215,11 @@ fn snapshots_of_three_devices() {
     branches(Subject::new("chain"), fake::rounds(8));
 }
 
+#[test]
+fn snapshots_with_little_room() {
+    branches(Subject::new("everything").tight(), fake::rounds(12));
+}
+
 /// The real thing: firmware, circuit and models of the example.
 #[test]
 fn pieces_of_the_example() {
@@ -186,7 +240,7 @@ fn devices_in_any_order() {
     let subject = Subject::new("chain");
     let sc = subject.sc();
     let mut outcomes = [false, true].map(|backwards| {
-        let tweaks = Tweaks { backwards, ..Tweaks::default() };
+        let tweaks = Tweaks { backwards, ..subject.tweaks };
         let mut s = Session::start_with(&subject.image, &subject.d, &fake::options(sc), &tweaks).unwrap();
         s.begin(&subject.d, sc, &subject.options).unwrap();
         s.run_until(sc.duration).unwrap();

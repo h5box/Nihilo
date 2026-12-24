@@ -23,7 +23,8 @@ fn tokens(text: &str) -> Vec<Token<'_>> {
     while at < bytes.len() {
         let from = at;
         let column = (from - line_start) as u32 + 1;
-        let in_name = |b: &u8| b.is_ascii_alphanumeric() || *b == b'_';
+        // All bytes of letters outside ASCII are above it.
+        let in_name = |b: &u8| b.is_ascii_alphanumeric() || *b == b'_' || !b.is_ascii();
         match bytes[at] {
             b'\n' => at += 1,
             b if b.is_ascii_whitespace() => {
@@ -69,7 +70,7 @@ fn end_of_line(bytes: &[u8], from: usize) -> usize {
 
 /// All names that a header mentions or defines as a macro.
 pub fn names(text: &str) -> BTreeSet<&str> {
-    let is_sign = |c: char| !c.is_ascii_alphanumeric() && c != '_';
+    let is_sign = |c: char| c.is_ascii() && !c.is_ascii_alphanumeric() && c != '_';
     let macros = text.lines().filter_map(|l| l.trim_start().strip_prefix("#define ")?.trim_start().split(is_sign).next());
     tokens(text).iter().map(|t| t.text).chain(macros).filter(|n| !n.is_empty() && !n.starts_with(is_sign)).collect()
 }

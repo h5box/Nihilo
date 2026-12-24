@@ -10,9 +10,9 @@ use nihilo_geom::{Point, Shape, TOLERANCE_MM, subtract, union};
 use nihilo_ir::Polygon;
 use std::collections::BTreeMap;
 
-/// Corners of all areas of a layer. The busiest layers of real boards have some
-/// hundred thousand.
-const MAX_POINTS: usize = 4_000_000;
+/// Corners of all areas of a layer. The busiest copper of real boards has some hundred
+/// thousand, the busiest drawing we know 1.7 million.
+const MAX_POINTS: usize = 2_500_000;
 const MAX_APERTURES: usize = 20_000;
 
 /// One layer as its file draws it.
@@ -524,7 +524,9 @@ impl Reader {
                 'G' => self.function(code()?)?,
                 'X' | 'Y' => {
                     let axis = usize::from(letter == 'Y');
-                    to[axis] = Some(self.coordinate(&value, axis)?);
+                    if to[axis].replace(self.coordinate(&value, axis)?).is_some() {
+                        return Err(format!("`{}` names two places", shown(&block)));
+                    }
                     moves = true;
                 }
                 'I' | 'J' => {
@@ -587,8 +589,9 @@ impl Reader {
     /// A length in millimetres.
     fn coordinate(&mut self, value: &str, axis: usize) -> Result<f64, String> {
         let mm = self.mm();
+        let on_board = |v: f64| if v.abs() > 1e5 { Err(format!("coordinate `{}` lies outside any board", shown(value))) } else { Ok(v) };
         if value.contains('.') {
-            return Ok(decimal(value)? * mm);
+            return on_board(decimal(value)? * mm);
         }
         let Some(format) = self.format else {
             return Err("the file does not say its number format (FS), so the scale is not known".into());
@@ -601,8 +604,7 @@ impl Reader {
         };
         let missing = if self.trailing_omitted { (whole + fraction).saturating_sub(digits.len()) } else { 0 };
         let number: f64 = digits.parse().map_err(|_| format!("`{}` is no coordinate", shown(value)))?;
-        let v = sign * number * 10f64.powi(missing as i32 - fraction as i32) * mm;
-        if v.abs() > 1e5 { Err(format!("coordinate `{}` lies outside any board", shown(value))) } else { Ok(v) }
+        on_board(sign * number * 10f64.powi(missing as i32 - fraction as i32) * mm)
     }
 
     fn operate(&mut self, to: Point, offset: Point) -> Read {
@@ -654,7 +656,8 @@ impl Reader {
         for ring in &rings {
             // EasyEDA leaves the line that closes a contour to the reader.
             let line: Vec<Point> = ring.iter().flat_map(points).collect();
-            area = if area.is_empty() { filled(line) } else { union(&area, &filled(line)) };
+            let new = filled(line)?;
+            area = if area.is_empty() { new } else { union(&area, &new) };
         }
         let function = self.aperture_attributes.get("AperFunction").and_then(|f| f.first()).cloned();
         let label = self.label_for(function);
@@ -814,7 +817,7 @@ impl Image {
         // small even if polarity changes ten thousand times.
         let mut runs: Vec<(Vec<Polygon>, Vec<Polygon>)> = Vec::new();
         for run in self.objects.chunk_by(|a, b| a.dark == b.dark) {
-            let area = union(&run.iter().flat_map(|o| o.area.iter().cloned()).collect::<Vec<_>>(), &[]);
+            let area = joined(run);
             runs.push(if run[0].dark { (Vec::new(), area) } else { (area, Vec::new()) });
         }
         while runs.len() > 1 {
@@ -826,6 +829,27 @@ impl Image {
         }
         runs.pop().map(|(_, dark)| dark).unwrap_or_default()
     }
+}
+
+/// The area of some objects together. Old programs fill areas with thousands of lines
+/// that cover each other: of a few neighbours little is left to be joined with the
+/// others.
+fn joined(run: &[Object]) -> Vec<Polygon> {
+    const AT_ONCE: usize = 3000;
+    let area = |o: &[Object]| union(&o.iter().flat_map(|o| o.area.iter().cloned()).collect::<Vec<_>>(), &[]);
+    let mut parts: Vec<Vec<Polygon>> = run.chunks(AT_ONCE).map(area).collect();
+    while parts.len() > 1 {
+        parts = parts.chunks(8).map(|p| union(&p.concat(), &[])).collect();
+        // A corner that is rounded to the grid leaves a crack beside a side that has none.
+        parts.iter_mut().flatten().for_each(|p| p.holes.retain(|h| !is_crack(h)));
+    }
+    parts.pop().unwrap_or_default()
+}
+
+/// Whether a ring encloses nothing that is wider than some steps of the grid.
+fn is_crack(ring: &[Point]) -> bool {
+    let around: f64 = ring.iter().zip(ring.iter().cycle().skip(1)).map(|(a, b)| distance(*a, *b)).sum();
+    crate::geometry::signed_area(ring).abs() < 1e-5 * around
 }
 
 /// Letters with the number behind each.
@@ -867,7 +891,7 @@ fn unescaped(text: &str) -> String {
     for part in parts {
         let hex = part.get(..4).and_then(|h| u32::from_str_radix(h, 16).ok()).and_then(char::from_u32);
         match hex {
-            Some(c) => out.extend(std::iter::once(c).chain(part[4..].chars())),
+            Some(c) => out.extend(std::iter::once(if c.is_control() { ' ' } else { c }).chain(part[4..].chars())),
             None => out.extend(["\\u", part]),
         }
     }

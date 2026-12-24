@@ -17,7 +17,7 @@ const TEXT_GAP_MM: f64 = 0.2;
 /// How far from its pad a text of the source may be.
 const REACH_MM: f64 = 10.0;
 /// What it costs that the name of a pin is out of line with those of the others.
-const OUT_OF_LINE: f64 = 3.0;
+const OUT_OF_LINE: f64 = 10.0;
 /// What a board is worse by for every part without its designator.
 const NAMELESS: f64 = 2.0;
 /// What a text is worth in millimetres of distance: a text of the source, the
@@ -234,6 +234,15 @@ fn rows(d: &Design, all: &[Placement]) -> Vec<Vec<usize>> {
     };
     let ways = [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)];
     all.iter().map(|p| ways.iter().filter_map(|w| next(p, *w)).collect()).collect()
+}
+
+/// Where nobody would take the name of a pin for that of another pin of its part:
+/// for every one of the spots, which are given for the width and height of the text.
+pub fn names_pin(d: &Design, at: &Placement, pads: &[usize], text: &str, spots: impl Fn((f64, f64)) -> Vec<Spot>) -> Vec<bool> {
+    let side = Side::of_pads(d, at, Layer::Top);
+    let print = Print { text, layer: Layer::Top, names: Names::Pads(at.part, pads), under: false };
+    let count = spots(size(text, &d.board.rules).0).len();
+    (0..count).map(|k| !choices(d, &side, &print, |size| vec![spots(size)[k]]).is_empty()).collect()
 }
 
 /// A text that looks for a place.

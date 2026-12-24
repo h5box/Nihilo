@@ -8,7 +8,24 @@ enum { FULL_SPEED_FS = 20833333 };
 
 static void arm(nh_part *p, chip *s) {
     bool now = s->reset || s->finished || (s->mstatus & MIE && s->pending & s->mie);
-    nh_wake_at(p, now ? nh_now(p) : s->tick);
+    nh_time next = s->flag > nh_now(p) && s->flag < s->tick ? s->flag : s->tick;
+    nh_wake_at(p, now ? nh_now(p) : next);
+}
+
+/* What the counter is. The core starts its cycles up to a picosecond early, so what
+ * lies on the border of a cycle may count with it or not: `even` if there is none. */
+static uint32_t count(nh_part *p, const chip *s, bool *even) {
+    uint64_t fs = (nh_now(p) - s->since) * 1000 + 2000, phase = fs % s->period_fs;
+    *even = s->pace == 1 && phase >= 999 && phase < s->period_fs - 999;
+    return s->count + (s->pace ? (uint32_t)(fs / s->period_fs / s->pace) : 0);
+}
+
+/* It goes on from here in another way. */
+static void count_anew(nh_part *p, chip *s) {
+    bool even;
+    s->count = count(p, s, &even);
+    s->since = nh_now(p);
+    nh_core_counts(p, false);
 }
 
 static void enter(nh_part *p, chip *s, uint32_t cause, uint32_t value) {
@@ -38,6 +55,8 @@ static void start(nh_part *p, chip *s) {
     memset(&s->mstatus, 0, offsetof(chip, ram) - offsetof(chip, mstatus));
     s->starts = starts;
     s->tick = NH_NEVER;
+    s->since = nh_now(p);
+    s->period_fs = FULL_SPEED_FS;
     s->cpu.pc = nh_firmware_of(p)->flash_base;
     nh_core_clock(p, FULL_SPEED_FS, chip_wait);
     nh_core_resume(p, 0);
@@ -65,6 +84,7 @@ static void wake(nh_part *p, void *state) {
 void chip_line(nh_part *p, chip *s) {
     trace(p, "line", 0, 0, 0);
     s->pending |= LINE;
+    s->level++;
     interrupt(p, s);
     arm(p, s);
 }
@@ -83,8 +103,41 @@ static bool is_scratch(uint32_t address) {
     return (address & ~3u) == REG_SCRATCH || address - REG_PAGE < 4096;
 }
 
+static uint32_t read_count(nh_part *p, const chip *s) {
+    bool even;
+    uint32_t value = count(p, s, &even);
+    if (even)
+        nh_core_counts(p, true);
+    else if (!s->pace)
+        nh_core_steady(p, NH_NEVER);
+    return value;
+}
+
+static uint32_t read_level(nh_part *p, const chip *s) {
+    if (s->shut)
+        return 0;
+    nh_core_shows(p, &s->level, sizeof s->level);
+    return s->level;
+}
+
+/* It is 0 again as soon as it has been taken. */
+static uint32_t take_flag(nh_part *p, chip *s) {
+    bool flag = nh_now(p) >= s->flag;
+    s->flag = flag ? NH_NEVER : s->flag;
+    return flag;
+}
+
 static uint32_t get(nh_part *p, chip *s, uint32_t address) {
     switch (address) {
+    case REG_COUNT:
+        return read_count(p, s);
+    case REG_FLAG:
+        nh_core_steady(p, NH_NEVER);
+        return nh_now(p) >= s->flag;
+    case REG_TAKE:
+        return take_flag(p, s);
+    case REG_LEVEL:
+        return read_level(p, s);
     case REG_NOW:
         return (uint32_t)(nh_now(p) / NH_NS);
     case REG_READY:
@@ -102,6 +155,7 @@ static uint32_t get(nh_part *p, chip *s, uint32_t address) {
 }
 
 uint32_t test_chip_read(nh_part *p, void *state, uint32_t address, int bytes) {
+    noticed(p);
     chip *s = state;
     uint32_t value = 0;
     if (is_scratch(address))
@@ -113,6 +167,7 @@ uint32_t test_chip_read(nh_part *p, void *state, uint32_t address, int bytes) {
 }
 
 void test_chip_write(nh_part *p, void *state, uint32_t address, uint32_t value, int bytes) {
+    noticed(p);
     chip *s = state;
     trace(p, bytes == 4 ? "w4" : bytes == 2 ? "w2" : "w1", address, value, 0);
     if (is_scratch(address)) {
@@ -135,7 +190,30 @@ void test_chip_write(nh_part *p, void *state, uint32_t address, uint32_t value, 
         s->pending &= ~((value & 1 ? TIMER : 0) | (value & 2 ? LINE : 0));
         break;
     case REG_SPEED:
-        nh_core_clock(p, (uint64_t)FULL_SPEED_FS * (value & 0xff ? value & 0xff : 1), value >> 8 & 3);
+        count_anew(p, s);
+        s->period_fs = (uint64_t)FULL_SPEED_FS * (value & 0xff ? value & 0xff : 1);
+        nh_core_clock(p, s->period_fs, value >> 8 & 3);
+        break;
+    case REG_COUNT:
+        count_anew(p, s);
+        s->count = value;
+        break;
+    case REG_PACE:
+        count_anew(p, s);
+        s->pace = value;
+        break;
+    case REG_FLAG:
+        s->flag = nh_now(p) + value * NH_NS;
+        break;
+    case REG_LEVEL:
+        s->level = (uint16_t)value;
+        break;
+    case REG_GATE:
+        s->shut = value & 1;
+        nh_core_hides(p);
+        break;
+    case REG_PIN:
+        disturb(p);
         break;
     case REG_RESET:
         s->reset = true;
@@ -151,6 +229,7 @@ void test_chip_write(nh_part *p, void *state, uint32_t address, uint32_t value, 
 }
 
 uint32_t test_chip_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t value, bool write) {
+    noticed(p);
     chip *s = state;
     trace(p, op == NH_CSR_WRITE ? "csrw" : op == NH_CSR_SET ? "csrs" : "csrc", (uint32_t)csr, value, write);
     uint32_t *r;
@@ -221,6 +300,7 @@ void test_chip_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) 
         [NH_CPU_ECALL] = 11,          [NH_CPU_EBREAK] = 3,           [NH_CPU_ILLEGAL] = 2,
         [NH_CPU_LOAD_MISALIGNED] = 4, [NH_CPU_STORE_MISALIGNED] = 6, [NH_CPU_BAD_FETCH] = 1,
     };
+    noticed(p);
     chip *s = state;
     /* A jump that does not hit a whole instruction is not at the address itself. */
     uint32_t why = event == NH_CPU_BAD_FETCH && arg != s->cpu.pc ? 0 : cause[event];

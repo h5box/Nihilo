@@ -20,6 +20,8 @@ pub(super) struct Hole {
     pub kind: OpeningKind,
     /// Through the floor.
     pub below: bool,
+    /// Its middle in the frame of the footprint, and on the board.
+    at: Point,
     pub centre: Point,
     pub size: (f64, f64),
     /// Height that the opening of the part is at.
@@ -57,17 +59,18 @@ impl Case<'_> {
                     continue;
                 }
                 let centre = item.opening_centre(o);
-                let (w, h) = o.size_mm;
+                let (w, h) = o.clear_mm();
                 let outline = |by: f64| match o.kind {
-                    OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound => circle(centre, w.min(h) / 2.0 + by),
+                    OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound => circle(centre, w / 2.0 + by),
                     _ => item.rect((o.at_mm.0, o.at_mm.1), (w + 2.0 * by, h + 2.0 * by)),
                 };
                 holes.push(Hole {
                     part: item.part,
                     kind: o.kind,
                     below: item.is_below(),
+                    at: (o.at_mm.0, o.at_mm.1),
                     centre,
-                    size: o.size_mm,
+                    size: (w, h),
                     height: o.at_mm.2,
                     whole: outline(0.0),
                     around: outline(WALL_MM),
@@ -139,7 +142,12 @@ impl Case<'_> {
             let names = [a, b].map(|h| self.d.parts[h.part].path.clone());
             let message = format!("only {web:.1} mm would be left between the openings for {} and {}", names[0], names[1]);
             let by = tenth(away(&b.around, b.centre, &a.whole, a.centre));
-            self.refuse(Some(b.part), message, format!("move {} {by} mm away from {}", names[1], names[0]));
+            let help = if a.part == b.part {
+                format!("in the package of {} put them {by} mm farther apart", names[0])
+            } else {
+                format!("move {} {by} mm away from {}", names[1], names[0])
+            };
+            self.refuse(Some(b.part), message, help);
         }
     }
 
@@ -166,20 +174,19 @@ impl Case<'_> {
                 (if r > 0.0 { vec![circle(h.centre, r)] } else { Vec::new() }, h.whole.size())
             }
             OpeningKind::Sound => {
-                let all = pattern(h.centre, w.min(l) / 2.0 - SOUND_MM.0 / 2.0);
+                let all = pattern(h.centre, w / 2.0 - SOUND_MM.0 / 2.0);
                 let hole = |p: &Point| circle(*p, SOUND_MM.0 / 2.0);
                 let free = all.iter().filter(|p| room(**p) >= SOUND_MM.0 / 2.0).map(hole).collect();
                 (free, all.iter().map(hole).map(|a| a.size()).sum())
             }
             _ => {
                 let item = self.items.iter().find(|i| i.part == h.part).expect("every hole belongs to a part");
-                let middle = item.body.openings.iter().find(|o| o.kind == h.kind).expect("this one").at_mm;
                 let n = ((w + SLOT_MM) / (2.0 * SLOT_MM) + 1e-9).floor().max(1.0);
                 let width = SLOT_MM.min(w);
-                let across = (0..n as usize).map(|k| middle.0 + (2.0 * k as f64 + 1.0 - n) * SLOT_MM);
+                let across = (0..n as usize).map(|k| h.at.0 + (2.0 * k as f64 + 1.0 - n) * SLOT_MM);
                 let slots = across.flat_map(|x| {
                     let free = |y: f64| [-0.5, 0.0, 0.5].iter().all(|s| room(item.at.apply((x + s * width, y))) > 0.05);
-                    runs(middle.1 - l / 2.0, middle.1 + l / 2.0, free).into_iter().map(move |(a, b)| ((x, (a + b) / 2.0), (width, b - a)))
+                    runs(h.at.1 - l / 2.0, h.at.1 + l / 2.0, free).into_iter().map(move |(a, b)| ((x, (a + b) / 2.0), (width, b - a)))
                 });
                 (slots.map(|(at, size)| item.rect(at, size)).collect(), n * width * l)
             }

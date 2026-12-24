@@ -125,6 +125,30 @@ TEST(dead_time) {
     }
 }
 
+/* It ends in the cycle in which the program writes to another pad of the port, which may come up to
+ * 2 ps before that cycle begins: both pads change at the same moment. */
+TEST(dead_time_and_port) {
+    for (nh_time early = 0; early <= 2; early++) {
+        start();
+        pin_mode(PORT_D, 2, 11);
+        pin_mode(PORT_D, 4, 3);
+        tim(TIM1, ATRLR, 3999);
+        tim(TIM1, CH1CVR, 1000);
+        tim(TIM1, CHCTLR1, PWM1);
+        tim(TIM1, CCER, 5);
+        tim(TIM1, SWEVGR, 1);
+        tim(TIM1, BDTR, MOE | 16);
+        tim(TIM1, CTLR1, CEN);
+        nh_time from = bench_now(b) + 100 * CYCLE, ends = bench_now(b) + 4016 * CYCLE;
+        run_to(ends - early);
+        set(PORT_D + BSHR, BIT(4));
+        run_for(CYCLE);
+        CHECK(edge_of(PIN_PD4, true, from, 0) == ends - early);
+        CHECK(edge_of(PIN_PD2, true, from, 0) == ends - early);
+        rig_end();
+    }
+}
+
 /* Figure 10-3: with OCx off, OCxN follows OCxREF without being inverted. */
 TEST(complementary_output_alone) {
     start();
@@ -315,6 +339,29 @@ TEST(gated_and_triggered) {
     CHECK(get16(TIM2 + CNT) == 140 && (get16(TIM2 + CTLR1) & CEN));
 }
 
+/* RM 11.4.3: MSM is for a slave timer, and without one the timer goes on as before. */
+TEST(master_without_a_slave) {
+    enum { MSM = 1 << 7 };
+    start();
+    tim(TIM2, CHCTLR1, 1);
+    tim(TIM2, SMCFGR, MSM | 5 << 4 | 5);
+    CHECK(get16(TIM2 + SMCFGR) == (MSM | 5 << 4 | 5));
+    tim(TIM2, CTLR1, CEN);
+    pulse(PIN_PD4, 40, 100);
+    CHECK(get16(TIM2 + CNT) == 40);
+}
+
+/* TIM2 needs no MOE and has no BDTR, but WCH's examples set it there as well. */
+TEST(outputs_of_tim2_switched_on) {
+    start();
+    pin_mode(PORT_D, 4, 11);
+    tim(TIM2, CHCTLR1, 5 << 4);
+    tim(TIM2, CCER, 1);
+    CHECK(bench_drives(b, PIN_PD4) == NH_HIGH);
+    tim(TIM2, BDTR, get16(TIM2 + BDTR) | MOE);
+    CHECK(bench_drives(b, PIN_PD4) == NH_HIGH && !get16(TIM2 + BDTR));
+}
+
 /* RM 10.4.2, TI1S: an edge at any of the first three inputs */
 TEST(three_inputs_as_one) {
     start();
@@ -371,6 +418,24 @@ TEST(brake) {
     CHECK((get16(TIM1 + BDTR) & MOE) && bench_drives(b, PIN_PD2) == NH_HIGH);
     tim(TIM1, SWEVGR, BIF);
     CHECK(entered() == V_TIM1_BREAK);
+    rig_end();
+    /* What happens at the pin while the function is off counts once it is on. */
+    start();
+    tim(TIM1, BDTR, MOE | BKP);
+    bench_wire(b, PIN_PC2, NH_HIGH);
+    run_for(CYCLE);
+    CHECK((get16(TIM1 + BDTR) & MOE) && !(get16(TIM1 + INTFR) & BIF));
+    tim(TIM1, BDTR, MOE | BKP | BKE);
+    CHECK(!(get16(TIM1 + BDTR) & MOE) && (get16(TIM1 + INTFR) & BIF));
+    tim(TIM1, BDTR, MOE | BKP);
+    tim(TIM1, INTFR, 0);
+    bench_wire(b, PIN_PC2, NH_LOW);
+    run_for(CYCLE);
+    tim(TIM1, BDTR, MOE | BKP | BKE);
+    CHECK((get16(TIM1 + BDTR) & MOE) && !(get16(TIM1 + INTFR) & BIF));
+    bench_wire(b, PIN_PC2, NH_HIGH);
+    run_for(CYCLE);
+    CHECK(!(get16(TIM1 + BDTR) & MOE) && (get16(TIM1 + INTFR) & BIF));
     rig_end();
     /* RM table 10-2: without OSSI the pins are let go. */
     start();
@@ -483,10 +548,26 @@ TEST(wake_ups) {
     CHECK_NEAR(rig_wakes() - before, edges, 3);
 }
 
+/* Times are rounded to picoseconds, so the core may see a cycle begin shortly before the wake-up
+ * for what happens in it. The read that finds it changes more than what it reads. */
+TEST(seen_first_by_the_core) {
+    start();
+    tim(TIM1, ATRLR, 99);
+    tim(TIM1, DMAINTENR, UIF);
+    tim(TIM1, CTLR1, CEN);
+    run_for(100 * CYCLE - 1);
+    int wakes = rig_wakes();
+    CHECK(!(get(PFIC_IPR2) & BIT(V_TIM1_UPDATE - 32)));
+    CHECK(get16(TIM1 + INTFR) & UIF);
+    CHECK(get(PFIC_IPR2) & BIT(V_TIM1_UPDATE - 32));
+    CHECK(rig_wakes() == wakes);
+}
+
 int main(void) {
     RUN(pwm);
     RUN(preload);
     RUN(dead_time);
+    RUN(dead_time_and_port);
     RUN(complementary_output_alone);
     RUN(single_pulse);
     RUN(capture);
@@ -495,6 +576,8 @@ int main(void) {
     RUN(encoder);
     RUN(external_clock);
     RUN(gated_and_triggered);
+    RUN(master_without_a_slave);
+    RUN(outputs_of_tim2_switched_on);
     RUN(three_inputs_as_one);
     RUN(brake);
     RUN(lock);
@@ -503,5 +586,6 @@ int main(void) {
     RUN(repetition);
     RUN(an_interrupt_that_may_never_come);
     RUN(wake_ups);
+    RUN(seen_first_by_the_core);
     puts("ok");
 }

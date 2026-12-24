@@ -637,8 +637,8 @@ mod tests {
             for j in y..(y + h).min(ny) {
                 for i in x..(x + w).min(nx) {
                     let k = side * nx * ny + j * nx + i;
-                    for class in 0..2 {
-                        let s = &mut r.tracks[class][k];
+                    for (class, tracks) in r.tracks.iter_mut().enumerate() {
+                        let s = &mut tracks[k];
                         match what {
                             0 => (s.owner, s.cell_owner) = (CLOSED, CLOSED),
                             1 => (s.owner, s.cell_owner) = (ME, ME),

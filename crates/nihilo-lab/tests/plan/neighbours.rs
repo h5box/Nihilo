@@ -1,8 +1,9 @@
-//! Where solder may flow, drawn by hand from the footprints.
+//! What can go wrong, by hand: where solder may flow, from the footprints, and the parts and
+//! joints, from the source.
 
 use crate::common::*;
 use nihilo_ir::*;
-use nihilo_lab::plan::faults::neighbours;
+use nihilo_lab::plan::faults::{faults, matters, neighbours};
 use std::collections::BTreeSet;
 
 /// Parts of the sentinel. Leads that lie beside each other, but never across a body:
@@ -71,4 +72,48 @@ fn parts_beside_each_other() {
     assert_eq!(found(&d, vec![at(a, 10.0, Layer::Top), at(b, 11.3, Layer::Top)]), close);
     assert_eq!(found(&d, vec![at(a, 10.0, Layer::Top), at(b, 13.0, Layer::Top)]), own, "2.2 mm of bare board");
     assert_eq!(found(&d, vec![at(a, 10.0, Layer::Top), at(b, 11.3, Layer::Bottom)]), own, "the board is between them");
+}
+
+/// Of all that can go wrong on the sentinel only this leaves a device that is as good as
+/// any: solder between two free pins of the chip, or at a pin that ends inside its package.
+/// No contact of a socket is free, for a cable may use it, and the next device may live on
+/// the ground and the 3.3 V that it finds there.
+#[test]
+fn only_these_do_no_harm() {
+    let (_, d) = device("sentinel");
+    let pair = |f: Fault| match f {
+        Fault::Bridge { a, b } => sorted(d.pin_path(a), d.pin_path(b)),
+        Fault::Open { pin } => (d.pin_path(pin), "open".into()),
+        Fault::Missing { part } | Fault::Reversed { part } => (d.parts[part].path.clone(), "missing or reversed".into()),
+    };
+    let harmless: BTreeSet<_> = faults(&d, &rows(&d)).into_iter().filter(|f| !matters(&d, *f)).map(pair).collect();
+    // Which pads lie beside those that end inside is up to the placer.
+    let ends_inside = |(a, b): &(String, String)| [a, b].iter().any(|p| p.rsplit('.').next().unwrap().starts_with("NC"));
+    let (inside, free): (BTreeSet<_>, BTreeSet<_>) = harmless.into_iter().partition(ends_inside);
+    assert_eq!(free, drawn("mcu", "PC4-PC5 PC5-PC6 PC6-PC7"));
+    let bridges = faults(&d, &rows(&d)).into_iter().filter(|f| matches!(f, Fault::Bridge { .. }));
+    assert_eq!(inside, bridges.map(pair).filter(ends_inside).collect());
+    assert!(inside.contains(&sorted("usb.ldo.NC".into(), "usb.ldo.VOUT".into())), "{inside:?}");
+}
+
+/// Every share of faults that a report names is a share of this list.
+#[test]
+fn every_part_and_every_joint() {
+    let (_, d) = device("sentinel");
+    let (mut missing, mut open, mut turned) = (0, 0, Vec::new());
+    for f in faults(&d, &rows(&d)) {
+        match f {
+            Fault::Missing { .. } => missing += 1,
+            Fault::Open { .. } => open += 1,
+            Fault::Reversed { part } => turned.push(d.parts[part].path.clone()),
+            Fault::Bridge { .. } => {}
+        }
+    }
+    // Resistors, ceramic capacitors and the button work either way round, plugs do not fit.
+    assert_eq!(turned, ["buzzer.bz", "buzzer.dfly", "buzzer.q", "dled", "drx", "dtx", "env", "mcu", "oled", "usb.ldo", "usb.tvs"]);
+    // Supply 8, chip 3, sensor 2, display 1, button 1, light 2, buzzer 6, divider 3, link 5.
+    // A test point is bare copper.
+    assert_eq!(missing, 31);
+    // Wired pins in the same order; the chip uses 12 of its 20.
+    assert_eq!(open, 21 + (12 + 4) + (4 + 2) + 4 + 2 + 4 + 13 + 6 + (4 + 4 + 4));
 }

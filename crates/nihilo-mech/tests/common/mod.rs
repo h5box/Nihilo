@@ -66,7 +66,7 @@ fn thrown(k: u64) -> Option<Design> {
     let (corner, thickness) = (r.within(0.0, 5.0), r.one_of(&[0.8, 1.0, 1.2, 1.6, 2.0]));
     let mut parts = "t: TestPoint; s: TestPoint".to_string();
     let mut board = format!("size {w}mm x {h}mm; corner {corner:.2}mm; thickness {thickness}mm; place s bottom");
-    if r.next() % 2 == 0 {
+    if r.next().is_multiple_of(2) {
         board += &format!("; screws \"{thread}\" inset {inset:.2}mm");
     } else {
         let mut holes: Vec<(f64, f64)> = Vec::new();
@@ -81,7 +81,7 @@ fn thrown(k: u64) -> Option<Design> {
     for k in 0..r.within(1.0, 8.9) as u32 {
         let kind = r.one_of(&["UsbC", "Oled096", "Header4", "Mlt8530", "Button", "Button", "Sht40", "Led(red)", "Ws2812b"]);
         parts += &format!("; p{k}: {kind}");
-        if r.next() % 3 == 0 {
+        if r.next().is_multiple_of(3) {
             board += &format!("; place p{k} bottom");
         }
         if kind == "UsbC" {
@@ -245,6 +245,12 @@ pub fn devices_with(more_parts: &str, more_board: &str) -> Vec<(&'static str, De
             "u: UsbC; sw: Button; e: Sht40; led: Led(red)",
             "size 34mm x 30mm; corner 2mm; screws \"M3\" inset 4mm; place u edge top at 17mm",
             "above 12mm; below 8mm",
+        ),
+        (
+            "low lid, deep floor",
+            "led: Led(red); s: Mlt8530; sw: Button",
+            "size 38mm x 28mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place s bottom; place sw bottom",
+            "above 2.4mm; below 9mm",
         ),
         (
             "screws in the middle",
@@ -466,12 +472,46 @@ impl Drop for Dir {
 pub fn referee(script: &str, dirs: &[PathBuf]) -> Option<Vec<serde_json::Value>> {
     let python = std::env::var("NIHILO_PYTHON").unwrap_or("python3".into());
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(script);
-    let out = std::process::Command::new(python).arg("-B").arg(script).args(dirs).output().ok()?;
-    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    if text == "missing" {
+    let out = std::process::Command::new(python).arg("-B").arg(script).args(dirs).output().ok();
+    let said = |out: &std::process::Output| String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let Some(out) = out.filter(|out| said(out) != "missing") else {
         eprintln!("skipped: no Python with cadquery-ocp (set NIHILO_PYTHON)");
         return None;
-    }
+    };
+    let text = said(&out);
     let found = serde_json::from_str(&text);
     Some(found.unwrap_or_else(|e| panic!("{e}: {text}\n{}", String::from_utf8_lossy(&out.stderr))))
+}
+
+/// Devices thrown together from packages that no registry has yet: bodies of other
+/// heights, openings that are not square, not in the middle and not at the top.
+/// `NIHILO_ONLY` picks one.
+pub fn odd(count: u64) -> Vec<(String, Design, Layout)> {
+    let one = |k: u64| {
+        let (mut d, r) = (thrown(k)?, &mut Random::new(k + 77_777));
+        for def in d.defs.iter_mut().filter(|d| !d.body.openings.is_empty()) {
+            let body = &mut def.body;
+            let by = r.within(0.6, 1.6);
+            body.size_mm.2 *= by;
+            for o in &mut body.openings {
+                o.at_mm.2 *= by;
+                // A cable or a tone does not fit through less than it does today, and an opening
+                // as wide as the board leaves nothing that guides it.
+                let (least, most) = match o.kind {
+                    OpeningKind::Plug => (1.0, 1.2),
+                    OpeningKind::Sound => (1.0, 1.6),
+                    _ => (0.7, 1.6),
+                };
+                o.size_mm = (o.size_mm.0 * r.within(least, most), o.size_mm.1 * r.within(least, most));
+                if o.kind != OpeningKind::Plug {
+                    o.at_mm = (o.at_mm.0 + r.within(-1.0, 1.0), o.at_mm.1 + r.within(-1.0, 1.0), o.at_mm.2 + r.within(-0.3, 0.6));
+                }
+            }
+        }
+        let e = d.enclosure.as_mut()?;
+        (e.above_mm, e.below_mm) = (r.within(0.8, 8.0), r.within(4.0, 11.0));
+        placed(&format!("odd {k}"), &d, k)
+    };
+    let only = std::env::var("NIHILO_ONLY").unwrap_or_default();
+    (0..count).filter_map(one).filter(|(name, ..)| name.contains(&only)).collect()
 }

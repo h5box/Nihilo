@@ -9,6 +9,9 @@ use nihilo_ir::*;
 /// Between the worst good board and the limit lies a quarter of the spread of
 /// good boards, for what the models of the parts leave out.
 const GUARD: f64 = 0.25;
+/// A few boards hardly meet the one on which all effects add up. How far they lie
+/// apart counts this many times.
+const UNSEEN: f64 = 2.0;
 /// Consumption of a chip from piece to piece. Its model has a single value.
 const CHIPS: f64 = 0.3;
 /// A person notices when a light or a tone is this many times stronger or weaker.
@@ -38,7 +41,7 @@ pub fn numbers(r: &Reading) -> Option<Vec<f64>> {
 }
 
 /// The range of a number over all good boards, from its readings on the boards of
-/// [`at_high_edge`](super::spread::at_high_edge).
+/// [`at_high_edge`](super::spread::at_high_edge), or with 0 `factors` on a few of them.
 pub fn spread(action: &TestAction, readings: &[f64], factors: usize) -> Spread {
     let mut seen = Spread { low: f64::INFINITY, high: f64::NEG_INFINITY, top: Vec::new() };
     readings.iter().for_each(|v| seen.include(*v));
@@ -55,7 +58,35 @@ pub fn spread(action: &TestAction, readings: &[f64], factors: usize) -> Spread {
             let logs = worst(&logs, factors);
             Spread { low: logs.low.exp(), high: logs.high.exp(), top: logs.top }
         }
+        // How many pixels are lit depends on the digits, not on the sum of all effects.
+        // The limits of what people see are wide anyway.
+        TestAction::Operator { .. } => seen,
+        TestAction::Expect { .. } if factors == 0 => {
+            let (middle, reach) = ((seen.low + seen.high) / 2.0, (seen.high - seen.low) / 2.0);
+            Spread { low: middle - UNSEEN * reach, high: middle + UNSEEN * reach, top: Vec::new() }
+        }
         _ => worst(readings, factors),
+    }
+}
+
+/// The range over all moments, if a board with nominal values reads `nominal` at some of
+/// them. A number in a text that is another one then tells of the operator: how often
+/// somebody pressed a button, how long the board has been waiting. It may be any.
+pub fn at_any_moment(action: &TestAction, good: Spread, nominal: &[f64], resolution: f64) -> Spread {
+    let mut seen = Spread { low: f64::INFINITY, high: f64::NEG_INFINITY, top: Vec::new() };
+    nominal.iter().for_each(|v| seen.include(*v));
+    if nominal.is_empty() {
+        return good;
+    }
+    match action {
+        // The others read as much more and less than this one as they do now.
+        TestAction::MeasureVolts { .. } | TestAction::MeasureSupplyAmps { .. } => {
+            let reach = (good.high - good.low) / 2.0;
+            Spread { low: good.low.min(seen.low - reach), high: good.high.max(seen.high + reach), ..good }
+        }
+        TestAction::Expect { .. } if seen.low >= good.low - resolution && seen.high <= good.high + resolution => good,
+        TestAction::Expect { .. } => Spread { low: f64::NEG_INFINITY, high: f64::INFINITY, ..good },
+        _ => Spread { low: good.low.min(seen.low), high: good.high.max(seen.high), ..good },
     }
 }
 
@@ -90,9 +121,9 @@ pub fn limited(action: &TestAction, good: &[Spread], resolution: &[f64], bad: &[
             *min = min.max(0.0);
         }
         TestAction::Expect { numbers, .. } => {
-            // A number that never changes is part of the text.
+            // A number that never changes is part of the text, and another one may be any.
             let one = |i: usize| match good[i] {
-                (low, high) if low == high => (low, high),
+                (low, high) if low == high || (low.is_infinite() && high.is_infinite()) => (low, high),
                 range => bounds(range, Scale::Linear, |_| resolution[i], others(i)),
             };
             *numbers = (0..good.len()).map(one).map(|(min, max)| Range::new(min, max)).collect();
@@ -111,7 +142,10 @@ pub fn limited(action: &TestAction, good: &[Spread], resolution: &[f64], bad: &[
 fn see(e: &mut Expectation, good: (f64, f64)) {
     let (low, high) = (good.0.min(good.1), good.0.max(good.1));
     match e {
-        Expectation::Lit { range, .. } if !range.min.is_finite() => *range = Range::new(outward(low / 2.0, false), f64::INFINITY),
+        // It is right as soon as the picture is there.
+        Expectation::Lit { range, by, .. } if !range.min.is_finite() => {
+            (*range, *by) = (Range::new(outward(low / 2.0, false), f64::INFINITY), Some(station::GAZE));
+        }
         Expectation::Amps { range, .. } if !range.min.is_finite() && !range.max.is_finite() => {
             let min = if low > station::FAINT { outward(low / EYE, false) } else { f64::NEG_INFINITY };
             *range = Range::new(min, outward(high.max(DIM) * EYE, true));
@@ -165,7 +199,11 @@ pub fn passes(action: &TestAction, r: &Reading) -> bool {
         (TestAction::Expect { numbers, .. }, Reading::Text { numbers: read, .. }) => {
             numbers.is_empty() || (numbers.len() == read.len() && numbers.iter().zip(read).all(|(range, v)| range.contains(*v)))
         }
-        (TestAction::Operator { .. }, Reading::Seen(seen)) => seen.iter().all(|(ok, _)| *ok),
+        (TestAction::Operator { sees, .. }, Reading::Seen(seen)) => {
+            // Somebody may have looked at the board before there were limits.
+            let as_wanted = |(e, (ok, text)): (&Expectation, &(bool, String))| *ok && e.range().is_none_or(|r| r.contains(value(text)));
+            seen.len() == sees.len() && sees.iter().zip(seen).all(as_wanted)
+        }
         (_, Reading::Done) => true,
         // Nobody knows; that is no reason to throw a board away.
         (_, Reading::Lost(_)) => true,
@@ -224,11 +262,74 @@ mod tests {
     use super::*;
 
     #[test]
+    fn both_limits_count() {
+        let (min, max) = (2.0, 3.0);
+        let steps = [
+            TestAction::MeasureOhms { from: 1, to: 0, min, max },
+            TestAction::MeasureFarads { net: 1, min, max },
+            TestAction::MeasureVolts { net: 1, min, max },
+            TestAction::MeasureSupplyAmps { min, max },
+        ];
+        for step in steps {
+            let pass = [1.9, 2.0, 2.5, 3.0, 3.1].map(|v| passes(&step, &Reading::Number(v)));
+            assert_eq!(pass, [false, true, true, true, false], "{step:?}");
+            assert!(!passes(&step, &Reading::Overload(0.3)) && !passes(&step, &Reading::Refused(String::new())), "{step:?}");
+        }
+    }
+
+    #[test]
     fn an_open_net_is_no_short() {
         let open = Spread { low: OPEN_OHMS, high: OPEN_OHMS, top: Vec::new() };
         let action = TestAction::MeasureOhms { from: 1, to: 0, min: 0.0, max: 0.0 };
         let TestAction::MeasureOhms { min, max, .. } = limited(&action, &[open], &[], &[vec![0.05]]) else { panic!() };
         assert!(min > 1e6 && min < station::OPEN && max == OPEN_OHMS, "{min} to {max}");
+    }
+
+    #[test]
+    fn a_dark_light_fails_whoever_looked() {
+        let any = Range::new(f64::NEG_INFINITY, f64::INFINITY);
+        let sees = vec![Expectation::Amps { part: 3, range: any, from: 0.0, to: 2.0 }];
+        let look = TestAction::Operator {
+            prompt: String::new(),
+            prompt_zh: String::new(),
+            acts: Vec::new(),
+            sees,
+            fitted: Vec::new(),
+            seconds: 2.5,
+        };
+        // Both were watched without any limits, so the simulator calls both well.
+        let (good, dark) = (Reading::Seen(vec![(true, "1.2mA".into())]), Reading::Seen(vec![(true, "0A".into())]));
+        assert!(passes(&look, &good) && passes(&look, &dark));
+        let look = limited(&look, &[Spread { low: 1e-3, high: 1.5e-3, top: Vec::new() }], &[], &[]);
+        assert!(passes(&look, &good) && !passes(&look, &dark));
+    }
+
+    #[test]
+    fn few_boards_prove_less() {
+        let said = TestAction::Expect { text: "V={}".into(), within_seconds: 1.0, numbers: Vec::new(), never: Vec::new() };
+        let few = spread(&said, &[4.9, 5.1, 5.0], 0);
+        assert!((few.low - 4.8).abs() < 1e-9 && (few.high - 5.2).abs() < 1e-9, "{few:?}");
+        // A number that never changes stays part of the text.
+        let same = spread(&said, &[2.0, 2.0], 0);
+        assert_eq!((same.low, same.high), (2.0, 2.0));
+    }
+
+    #[test]
+    fn what_depends_on_the_moment() {
+        let good = || Spread { low: 3.2, high: 3.4, top: vec![true] };
+        let volts = TestAction::MeasureVolts { net: 1, min: 0.0, max: 0.0 };
+        // Nothing but noise, then a bus that carries something at some moments.
+        let steady = at_any_moment(&volts, good(), &[3.3, 3.3], 0.0);
+        assert!((steady.low - 3.2).abs() < 1e-9 && (steady.high - 3.4).abs() < 1e-9, "{steady:?}");
+        let busy = at_any_moment(&volts, good(), &[3.3, 3.0], 0.0);
+        assert!((busy.low - 2.9).abs() < 1e-9 && (busy.high - 3.4).abs() < 1e-9 && busy.top == [true], "{busy:?}");
+        let said = TestAction::Expect { text: "V={}".into(), within_seconds: 1.0, numbers: Vec::new(), never: Vec::new() };
+        assert_eq!(at_any_moment(&said, good(), &[3.41], 0.1), good());
+        let count = at_any_moment(&said, good(), &[7.0], 1.0);
+        assert_eq!((count.low, count.high), (f64::NEG_INFINITY, f64::INFINITY));
+        // Such a number stays a gap in the text, whatever others read.
+        let TestAction::Expect { numbers, .. } = limited(&said, &[count], &[1.0], &[vec![5.0], vec![9.0]]) else { panic!() };
+        assert_eq!(numbers, [Range::new(f64::NEG_INFINITY, f64::INFINITY)]);
     }
 
     #[test]

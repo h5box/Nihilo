@@ -9,6 +9,7 @@ use crate::{Command, Context, Effect, Outcome};
 use nihilo_ir::base64;
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -28,6 +29,7 @@ const PARSE_ERROR: i32 = -32700;
 const INVALID_REQUEST: i32 = -32600;
 const METHOD_NOT_FOUND: i32 = -32601;
 const INVALID_PARAMS: i32 = -32602;
+const INTERNAL_ERROR: i32 = -32603;
 const UNSUPPORTED_VERSION: i32 = -32022;
 
 struct Error {
@@ -66,6 +68,8 @@ pub fn serve(dir: PathBuf) {
             continue;
         }
         match serde_json::from_slice::<Value>(&line) {
+            // Version 2025-03-26 let clients send several at once. Each gets its own answer.
+            Ok(Value::Array(batch)) if !batch.is_empty() => batch.into_iter().for_each(|m| server.receive(m, &mut initialized)),
             Ok(message) => server.receive(message, &mut initialized),
             Err(e) => server.reply(Value::Null, Err(error(PARSE_ERROR, format!("not a JSON message: {e}")))),
         }
@@ -141,25 +145,34 @@ impl Server {
             Some(Value::Object(m)) => m.clone(),
             Some(_) => return self.reply(id, Err(error(INVALID_PARAMS, "`arguments` must be an object"))),
         };
+        let wrong = |e: String| {
+            let content = json!([{ "type": "text", "text": format!("wrong arguments for `{name}`: {e}") }]);
+            finish(json!({ "content": content, "isError": true }), era)
+        };
         // Not arguments of the command itself, as on the command line.
-        let dir = args.remove("dir");
+        let dir = match args.remove("dir") {
+            None | Some(Value::Null) => self.dir.clone(),
+            Some(Value::String(d)) => self.dir.join(d),
+            Some(other) => return self.reply(id, Ok(wrong(format!("`dir` is a path, not {other}")))),
+        };
         let as_json = args.remove("json").is_some_and(|v| v == true);
         let command = match Command::parse(&name, args.into()) {
             None => return self.reply(id, Err(error(INVALID_PARAMS, format!("Unknown tool: {name}")))),
-            Some(Err(e)) => {
-                let content = json!([{ "type": "text", "text": format!("wrong arguments for `{name}`: {e}") }]);
-                return self.reply(id, Ok(finish(json!({ "content": content, "isError": true }), era)));
-            }
+            Some(Err(e)) => return self.reply(id, Ok(wrong(e.to_string()))),
             Some(Ok(c)) => c,
         };
-        let dir = dir.as_ref().and_then(Value::as_str).map_or_else(|| self.dir.clone(), |d| self.dir.join(d));
         let token = params["_meta"].get("progressToken").cloned();
         let cancel = Arc::new(AtomicBool::new(false));
         let key = id.to_string();
-        self.running.lock().unwrap().insert(key.clone(), cancel.clone());
+        match self.running.lock().unwrap().entry(key.clone()) {
+            // Nobody could tell the answers apart, nor which of them to cancel.
+            Entry::Occupied(_) => return self.reply(id, Err(error(INVALID_REQUEST, "a request with this `id` is still running"))),
+            Entry::Vacant(free) => free.insert(cancel.clone()),
+        };
 
         let server = Arc::clone(self);
-        std::thread::spawn(move || {
+        let (asked, listed) = (id.clone(), key.clone());
+        let started = std::thread::Builder::new().spawn(move || {
             let mut told = (0u64, None::<Instant>);
             let mut progress = |what: &str| {
                 let Some(token) = &token else { return };
@@ -185,6 +198,10 @@ impl Server {
                 server.reply(id, Ok(finish(result, era)));
             }
         });
+        if let Err(e) = started {
+            self.running.lock().unwrap().remove(&listed);
+            self.reply(asked, Err(error(INTERNAL_ERROR, format!("too much is running at once: {e}"))));
+        }
     }
 
     fn reply(&self, id: Value, result: Result<Value, Error>) {

@@ -10,6 +10,9 @@ use nihilo_ir::{Diags, Goal, Sense};
 const LISTED: usize = 3000;
 /// Share of the volume of the front that is worth a simulation.
 const WORTHWHILE: f64 = 1e-3;
+/// Volumes reach this far where the worst score lies at 1. Close to it, the ends of a
+/// front would hardly count, and would be looked for last.
+const REFERENCE: f64 = 1.4;
 /// Models err more than they think. Before the search ends, so many times more.
 const DOUBT: f64 = 3.0;
 /// Simulated at a time. Not the number of processors: what is tried must not depend
@@ -149,18 +152,28 @@ fn in_order(t: &Table) -> Vec<usize> {
     left.into_iter().map(|(i, _)| i).take(size).collect()
 }
 
-/// Variants far from each other, what the source says now among them.
+/// Variants far from each other, what the source says now among them, and both ends of
+/// each variable as long as there are enough: models know nothing of what lies beyond the
+/// outermost.
 fn spread_out(t: &Table, now: Option<Pick>, count: usize, random: &mut Random) -> Vec<usize> {
     let mut chosen: Vec<usize> = Vec::new();
     chosen.extend(now.and_then(|now| t.rows.iter().position(|r| r.pick == now)));
     let rows = t.rows.len();
+    let ends: Vec<(f64, f64)> = (0..t.rows.first().map_or(0, |r| r.point.len()))
+        .map(|v| t.rows.iter().map(|r| r.point[v]).fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), x| (a.min(x), b.max(x))))
+        .collect();
+    let news = |i: usize, chosen: &[usize]| {
+        let is_new = |v: usize, end: f64| t.rows[i].point[v] == end && !chosen.iter().any(|&c| t.rows[c].point[v] == end);
+        ends.iter().enumerate().map(|(v, (low, high))| usize::from(is_new(v, *low)) + usize::from(is_new(v, *high))).sum::<usize>()
+    };
     while chosen.len() < count.min(rows) {
         // Every other one from the middle of the space: at its rim limits break first.
         let tries = if chosen.len() % 2 == 1 { 400 } else { 4 };
         let some: Vec<usize> = (0..tries).map(|_| random.below(rows)).filter(|i| !chosen.contains(i)).collect();
         let free = |i: &usize| chosen.iter().map(|&c| distance(&t.rows[*i].point, &t.rows[c].point)).fold(f64::INFINITY, f64::min);
-        let far = some.into_iter().map(|i| (free(&i), i)).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)));
-        chosen.extend(far.map(|(_, i)| i).or_else(|| (0..rows).find(|i| !chosen.contains(i))));
+        let worth = |i: usize| (if tries > 4 { news(i, &chosen) } else { 0 }, free(&i), i);
+        let far = some.into_iter().map(worth).max_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(b.2.cmp(&a.2)));
+        chosen.extend(far.map(|(.., i)| i).or_else(|| (0..rows).find(|i| !chosen.contains(i))));
     }
     chosen
 }
@@ -204,7 +217,7 @@ struct Outlook<'a> {
     /// Lines that rank.
     ranking: Vec<usize>,
     guesses: Vec<Guess>,
-    /// For each goal the best and the worst turned score of those that hold.
+    /// For each goal the best and the worst turned score of those that hold or may.
     spans: Vec<(f64, f64)>,
 }
 
@@ -214,7 +227,9 @@ impl<'a> Outlook<'a> {
         o.guesses = t.untried().into_iter().map(|i| o.guess(i)).collect();
         let holding = t.rows.iter().enumerate().filter_map(|(i, r)| Some((i, r.verdict.as_ref().filter(|v| v.holds())?)));
         let mut seen: Vec<Vec<f64>> = holding.filter_map(|(i, v)| Some(t.rated(models, i, v)?.scores)).collect();
-        seen.extend(o.guesses.iter().filter(|g| g.chance > 0.2).map(|g| o.hope(g, 0.0)));
+        // Of the others what they may reach, which after one run is a lot.
+        let likely = o.guesses.iter().filter(|g| g.chance > 0.2);
+        seen.extend(likely.flat_map(|g| [-1.0, 1.0].map(|bold| o.hope(g, bold))));
         let ends = |g: usize| {
             let all = seen.iter().map(|s| s[g]).filter(|x| x.is_finite());
             let (low, high) = all.fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), x| (a.min(x), b.max(x)));
@@ -270,7 +285,7 @@ impl<'a> Outlook<'a> {
         if front.is_empty() || self.ranking.is_empty() {
             return 1.0;
         }
-        let reference = vec![1.1; self.ranking.len()];
+        let reference = vec![REFERENCE; self.ranking.len()];
         let better = [front, &[self.unit(&self.hope(g, bold))]].concat();
         hypervolume(&better, &reference) - hypervolume(front, &reference)
     }

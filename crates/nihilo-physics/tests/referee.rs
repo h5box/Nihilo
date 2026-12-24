@@ -11,6 +11,10 @@ use nihilo_physics::*;
 use serde_json::{Value, json};
 use support::*;
 
+/// What docs/PHYSICS.md says about the error of the method, as a share.
+const RISE_ERROR: f64 = 0.04;
+const DROP_ERROR: f64 = 0.03;
+
 /// Splitmix64.
 struct Random(u64);
 
@@ -330,7 +334,7 @@ fn random_boards() {
         let volts = theirs["rails"][0].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).fold(0.0, f64::max);
         lost.push((rail.worst_volts / volts - 1.0, format!("board {seed}: {:.3} mV and {:.3} mV", rail.worst_volts * 1e3, volts * 1e3)));
     }
-    for (what, mut all, most) in [("parts", hottest, 0.04), ("map", spread, 0.04), ("drop", lost, 0.02)] {
+    for (what, mut all, most) in [("parts", hottest, RISE_ERROR), ("map", spread, RISE_ERROR), ("drop", lost, DROP_ERROR)] {
         all.sort_by(|a, b| b.0.abs().total_cmp(&a.0.abs()));
         let mean = all.iter().map(|x| x.0).sum::<f64>() / all.len() as f64;
         println!("{what}: {} values, on average {:+.2} %, worst:", all.len(), mean * 100.0);
@@ -339,24 +343,28 @@ fn random_boards() {
     }
 }
 
-/// Cells of half the size change no rise and no drop by 3 %.
+/// Cells of half the size change results by less than the stated error.
 #[test]
 fn half_the_cells() {
     let (d, l) = sentinel();
     let sample = Board { watts: sentinel_watts(&d), amps: sentinel_amps(&d), d, l };
     let mut worst = (0.0f64, 0.0f64);
-    for b in (101..105).map(board).chain([sample]) {
+    let first = setting("NIHILO_FIRST", 101);
+    let random = (first..first + setting("NIHILO_BOARDS", 4)).map(|seed| (format!("board {seed}"), board(seed)));
+    for (name, b) in random.chain([("sample".into(), sample)]) {
+        let (mut rise, mut drop) = (0.0f64, 0.0f64);
         let [coarse, fine] = [1.0, 0.5].map(|cell| heat_at(&b.d, &b.l, &b.watts, 25.0, cell));
         for (a, b) in coarse.parts.iter().zip(&fine.parts) {
             for (a, b) in [(a.board_c, b.board_c), (a.junction_c, b.junction_c)] {
-                worst.0 = worst.0.max(((a - 25.0) / (b - 25.0) - 1.0).abs());
+                rise = rise.max(((a - 25.0) / (b - 25.0) - 1.0).abs());
             }
         }
         let [coarse, fine] = [0.2, 0.1].map(|cell| rail_drop_at(&b.d, &b.l, &b.amps, cell));
         for (a, b) in coarse.iter().zip(&fine) {
-            worst.1 = worst.1.max((a.worst_volts / b.worst_volts - 1.0).abs());
+            drop = drop.max((a.worst_volts / b.worst_volts - 1.0).abs());
         }
+        println!("{name}: temperatures {:.2} %, drops {:.2} %", rise * 100.0, drop * 100.0);
+        worst = (worst.0.max(rise), worst.1.max(drop));
     }
-    println!("temperatures {:.2} %, drops {:.2} %", worst.0 * 100.0, worst.1 * 100.0);
-    assert!(worst.0 < 0.03 && worst.1 < 0.03, "{worst:?}");
+    assert!(worst.0 < RISE_ERROR && worst.1 < DROP_ERROR, "{worst:?}");
 }

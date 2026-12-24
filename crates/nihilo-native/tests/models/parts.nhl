@@ -6,6 +6,9 @@ use display/oled-096
 use led/ws2812b
 use logic/level-shift
 use switch/ts1187a
+use power/ap2112k
+use transistor/ao3400a
+use transistor/ao3401a
 use world/usb-host
 use world/terminal
 
@@ -34,6 +37,19 @@ device Parts {
     sw: Button
     sw.A -- GND
     sw.B -- shift.A
+
+    reg: Ap2112k33
+    reg.VIN -- V5
+    reg.GND -- GND
+    reg.EN -- V5
+    net VREG 3.3V
+    reg.VOUT -- VREG
+    low: Ao3400a
+    low.S -- GND
+    low.G -- sw.B
+    high: Ao3401a
+    high.S -- V5
+    high.G -- low.D
 
     harness {
         host: UsbHost

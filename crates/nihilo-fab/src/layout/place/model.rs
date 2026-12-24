@@ -2,8 +2,10 @@
 //! contacts, wishes.
 
 use super::alike::{Alike, alike};
-use super::cost::{Cost, TOUCH_MM};
+use super::cost::{Cost, DEEP, HIDDEN, INSIDE, LOST, OVERHANG, TOUCH_MM, unreadable};
 use super::room::{Block, blocks};
+use super::support::{Shade, Supports};
+use crate::layout::letters::names_pin;
 use crate::layout::letters::spots::{self, Area, Spot};
 use nihilo_geom::place::{self, Claim, EXCESS_MM};
 use nihilo_geom::surface::INK_GAP_MM;
@@ -13,6 +15,11 @@ use std::collections::BTreeMap;
 
 /// Width and height.
 type Size = (f64, f64);
+
+/// What a contact of the jig needs around its test point: half the sides of two squares,
+/// and the height from which on nothing may stand in them, mm. The first is for the tip,
+/// the second for what holds it.
+const CONTACT_ROOM: [(f64, f64); 2] = [(1.1, 0.0), (1.9, 2.5)];
 
 /// Where an item stands: its origin, and which of its stances it takes.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -37,14 +44,21 @@ pub struct Contact {
 /// An item in one of its orientations, seen from its origin.
 #[derive(Clone, Debug, Default)]
 pub struct Stance {
+    /// Where the test jig cannot hold the board because of it.
+    pub shade: Shade,
     /// Needed surface, per layer.
     pub floor: [Vec<Block>; 2],
     pub body: Vec<Block>,
-    /// Openings in the lid, and the height each starts at.
+    /// Openings in the lid, and the height each starts at. For a test point the room of
+    /// the contact that touches it.
     pub open: Vec<(Block, f64)>,
+    /// The same as holes in a case; none without one.
+    pub holes: Vec<(Block, OpeningKind)>,
     pub yard: Vec<Block>,
-    /// Where letters cannot be read, per layer. For letters: they themselves.
+    /// Where letters cannot be read, per layer. For letters: the room they need for it.
     pub dark: [Vec<Block>; 2],
+    /// Letters themselves.
+    pub ink: Vec<Block>,
     /// Of the solder mask, per layer.
     pub openings: [Vec<Block>; 2],
     /// The dot beside pin 1, with the room it needs to be printed whole.
@@ -97,6 +111,9 @@ pub struct Item {
     pub plugged: bool,
     /// Small enough to stand in a row with others.
     pub small: bool,
+    /// Letters that the source asks for.
+    pub asked: bool,
+    pub is_test_point: bool,
     /// Room that routing wants around it.
     pub apron: f64,
 }
@@ -111,10 +128,16 @@ pub struct Pair {
     pub bodies: bool,
     /// The first may hide an opening of the second, and the other way round.
     pub covers: [bool; 2],
+    /// Both need holes in the same half of the case, and not just one for their lights.
+    pub holes: bool,
     /// Layer of the dot beside pin 1 of the first, and of the second.
     pub dots: [Option<usize>; 2],
     /// Letters, and something that would make them unreadable on this layer.
     pub letters: Option<usize>,
+    /// These letters can stand nowhere else.
+    pub given: bool,
+    /// The source asks for these letters.
+    pub asked: bool,
     /// Wished gap between the two.
     pub apart: f64,
     /// They look good in line.
@@ -159,13 +182,22 @@ pub enum TieKind {
 }
 
 pub struct Board {
+    pub supports: Supports,
     pub width: f64,
     pub height: f64,
     corner: f64,
     edge: f64,
     screws: Vec<(Point, f64)>,
-    /// Nothing may stick out, not even above the board.
-    enclosed: bool,
+    /// Nothing may stick out of it, not even above the board.
+    case: Option<Case>,
+}
+
+/// How far from the board holes in lid and floor can be.
+struct Case {
+    /// Up to the wall.
+    gap: f64,
+    /// Up to what has to stay of the wall.
+    rim: f64,
 }
 
 pub struct Model<'a> {
@@ -274,13 +306,18 @@ impl<'a> Model<'a> {
         let dot = |i: &Item, s: &Stance| s.dot.map(|_| i.layer.index());
         let apart = if !same_side || tied { 0.0 } else { i.apron + j.apron };
         let row = same_side && i.small && j.small && !tied;
+        let lamps = |s: &Stance| s.holes.iter().all(|(_, kind)| *kind == OpeningKind::Light);
+        let holes = same_side && !s.holes.is_empty() && !t.holes.is_empty() && !(lamps(s) && lamps(t));
         Pair {
-            reach: if row { apart.max(ROW_REACH_MM) } else { apart },
+            reach: [(row, ROW_REACH_MM), (holes, place::WALL_MM)].iter().filter(|r| r.0).fold(apart, |most, r| most.max(r.1)),
             floor: [near(0), near(1)],
             bodies: same_side && !s.body.is_empty() && !t.body.is_empty() && air < place::AIR_MM - 0.0005,
             covers: [hides(i, j), hides(j, i)],
+            holes,
             dots: [dot(i, s), dot(j, t)],
             letters: None,
+            given: false,
+            asked: false,
             apart,
             row,
         }
@@ -292,7 +329,8 @@ impl<'a> Model<'a> {
         let layer = if i.part.is_none() { i.layer } else { j.layer };
         let dark = |i: &Item| i.stances.iter().any(|s| !s.dark[layer.index()].is_empty());
         let apart = !belongs(i, b) && !belongs(j, a) && dark(i) && dark(j);
-        Pair { letters: apart.then_some(layer.index()), ..Pair::default() }
+        let given = [i, j].iter().any(|x| x.part.is_none() && x.is_fixed());
+        Pair { letters: apart.then_some(layer.index()), given, asked: i.asked || j.asked, ..Pair::default() }
     }
 }
 
@@ -302,11 +340,10 @@ impl Item {
         let layer = place::layer(d, part);
         let fixed = place::fixed(d, part);
         let freedom = if fixed.is_some() { Freedom::Fixed } else { Freedom::of(d, part) };
-        let base = fixed.map_or(0.0, |p| p.rot_deg);
         let home = fixed.map_or(Pose { x: 0.0, y: 0.0, turn: 0 }, |p| Pose { x: p.x_mm, y: p.y_mm, turn: 0 });
-        let stance = |turn: f64| {
-            let at = Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: (base + turn).rem_euclid(360.0), layer };
-            Stance::of_part(d, &at, &needs)
+        let stance = |turn: usize| {
+            let at = at_origin(d, part, turn);
+            Stance { shade: Shade::of(d, &at), ..Stance::of_part(d, &at, &needs) }
         };
         let c = &fp.courtyard;
         let pads = fp.pads.len();
@@ -323,11 +360,13 @@ impl Item {
             plugged: d.def(part).class == PartClass::Connector && matches!(freedom, Freedom::Free),
             freedom,
             layer,
-            stances: [0.0, 90.0, 180.0, 270.0].map(stance).to_vec(),
+            stances: [0, 1, 2, 3].map(stance).to_vec(),
             home,
             body: needs.body.map_or((0.0, 0.0), |(_, low, top)| (low, top)),
             reaches_out: fp.edge.is_some(),
             small,
+            asked: false,
+            is_test_point: d.def(part).class == PartClass::TestPoint,
             apron,
         }
     }
@@ -346,6 +385,12 @@ impl Item {
         let twice: f64 = floor.iter().enumerate().flat_map(|(i, a)| floor[..i].iter().map(move |b| shared(a, b))).sum();
         floor.iter().map(Block::surface).sum::<f64>() - twice
     }
+}
+
+/// A part at the origin of the board, after so many quarter turns.
+fn at_origin(d: &Design, part: PartId, turn: usize) -> Placement {
+    let base = place::fixed(d, part).map_or(0.0, |p| p.rot_deg);
+    Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: (base + 90.0 * turn as f64).rem_euclid(360.0), layer: place::layer(d, part) }
 }
 
 impl Freedom {
@@ -371,6 +416,11 @@ impl Freedom {
 }
 
 impl Stance {
+    /// Around the courtyard.
+    pub fn whole_yard(&self) -> Block {
+        self.yard.iter().copied().reduce(Block::around).expect("a part has a courtyard")
+    }
+
     fn of_part(d: &Design, at: &Placement, needs: &place::Needs) -> Stance {
         let fp = d.footprint(at.part);
         let sharp = |area: &RectMm| blocks(at, &Claim { area: *area, corner_mm: 0.0 });
@@ -380,7 +430,10 @@ impl Stance {
             floor.reverse();
         }
         let body: Vec<Block> = needs.body.iter().flat_map(|(plan, ..)| sharp(plan)).collect();
-        let open: Vec<(Block, f64)> = needs.open.iter().flat_map(|(plan, z)| sharp(plan).into_iter().map(|b| (b, *z))).collect();
+        let mut open: Vec<(Block, f64)> = needs.open.iter().flat_map(|(plan, z)| sharp(plan).into_iter().map(|b| (b, *z))).collect();
+        if d.def(at.part).class == PartClass::TestPoint {
+            open.extend(CONTACT_ROOM.map(|(half, z)| (Block::new((-half, -half), (half, half), 0.0), z)));
+        }
         let opening = |layer: Layer| {
             let open = fp.pads.iter().filter(|p| layer == at.layer || p.kind != PadKind::Smd);
             let margin = d.board.rules.mask_margin_mm;
@@ -394,6 +447,17 @@ impl Stance {
             blocks.collect::<Vec<Block>>()
         };
         let openings = Layer::ALL.map(opening);
+        let hole = |o: &Opening| {
+            let ((x, y, _), (w, h)) = (o.at_mm, o.size_mm);
+            let is_round = matches!(o.kind, OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound);
+            // What is round has the smaller of the two as its diameter.
+            let (w, h) = if is_round { (w.min(h), w.min(h)) } else { (w, h) };
+            let area = RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 };
+            let kind = o.kind;
+            blocks(at, &Claim { area, corner_mm: if is_round { w / 2.0 } else { 0.0 } }).into_iter().map(move |b| (b, kind))
+        };
+        let through = d.body(at.part).openings.iter().filter(|o| o.kind != OpeningKind::Plug && d.enclosure.is_some());
+        let holes = through.flat_map(hole).collect();
         let dot = fp.pin1_mark.map(|m| at.apply(m)).map(|p| Block::new(p, p, PIN1_DOT_MM / 2.0 + INK_GAP_MM));
         let turned = |v: Point| {
             let (o, p) = (at.apply((0.0, 0.0)), at.apply(v));
@@ -405,15 +469,15 @@ impl Stance {
         let mut dark = floor.clone();
         dark[at.layer.index()].extend(&body);
         dark[at.layer.index()].extend(&dot);
-        let mut s = Stance { floor, body, open, yard: sharp(&fp.courtyard), dark, openings, dot, contacts, ..Stance::default() };
+        let mut s = Stance { floor, body, open, holes, yard: sharp(&fp.courtyard), dark, openings, dot, contacts, ..Stance::default() };
         s.hull = s.around();
         s
     }
 
-    fn of_letters(texts: Vec<Block>, layer: Layer, cost: f64) -> Stance {
+    fn of_letters(ink: Vec<Block>, rooms: Vec<Block>, layer: Layer, cost: f64) -> Stance {
         let mut dark = [Vec::new(), Vec::new()];
-        dark[layer.index()] = texts;
-        let mut s = Stance { dark, cost, ..Stance::default() };
+        dark[layer.index()] = rooms;
+        let mut s = Stance { dark, ink, cost, ..Stance::default() };
         s.hull = s.around();
         s
     }
@@ -428,7 +492,7 @@ impl Stance {
 /// what is soldered by hand.
 fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) -> Vec<Item> {
     let mut out = Vec::new();
-    let mut add = |freedom: Freedom, layer: Layer, home: Pose, stances: Vec<Stance>| {
+    let mut add = |freedom: Freedom, layer: Layer, home: Pose, stances: Vec<Stance>, asked: bool| {
         let item = Item {
             part: None,
             freedom,
@@ -439,6 +503,8 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
             reaches_out: false,
             plugged: false,
             small: false,
+            asked,
+            is_test_point: false,
             apron: 0.0,
         };
         out.push(item)
@@ -448,8 +514,8 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
         let r = &d.board.rules;
         (font::width(text) * r.silk_text_mm + r.silk_width_mm, r.silk_text_mm + r.silk_width_mm)
     };
-    // Names of pins, by item: with their pads and sizes.
-    let mut pins: BTreeMap<usize, Vec<(usize, Size)>> = BTreeMap::new();
+    // Names of pins, by item.
+    let mut pins: BTreeMap<usize, Vec<PinName>> = BTreeMap::new();
     for t in &d.board.texts {
         match t.place {
             TextPlace::At { x_mm, y_mm, rot_deg } => {
@@ -458,24 +524,26 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
                 let area = RectMm { x0: -w / 2.0, y0: -h / 2.0, x1: w / 2.0, y1: h / 2.0 };
                 let at = Placement { part: 0, x_mm: 0.0, y_mm: 0.0, rot_deg, layer: Layer::Top };
                 let text = blocks(&at, &Claim { area, corner_mm: 0.0 });
-                add(Freedom::Fixed, Layer::Top, home, vec![Stance::of_letters(text, Layer::Top, 0.0); 4]);
+                add(Freedom::Fixed, Layer::Top, home, vec![Stance::of_letters(text.clone(), text, Layer::Top, 0.0); 4], true);
             }
             TextPlace::Near { part, pin } => {
                 let Some(i) = index(part) else { continue };
-                match pin.and_then(|pin| pads_of(d, part, pin).first().copied()) {
-                    Some(pad) => pins.entry(i).or_default().push((pad, size(&t.text))),
-                    None => add(Freedom::Beside(i), Layer::Top, nowhere, name(&parts[i], size(&t.text), Layer::Top)),
+                let pads = pin.map_or(Vec::new(), |pin| pads_of(d, part, pin));
+                if pads.is_empty() {
+                    add(Freedom::Beside(i), Layer::Top, nowhere, name(&parts[i], size(&t.text), Layer::Top), true);
+                } else {
+                    pins.entry(i).or_default().push(PinName { text: &t.text, pads, size: size(&t.text) });
                 }
             }
         }
     }
     for (i, texts) in pins {
-        add(Freedom::Beside(i), Layer::Top, nowhere, names_of_pins(&parts[i], &texts, Layer::Top));
+        add(Freedom::Beside(i), Layer::Top, nowhere, names_of_pins(d, &parts[i], &texts), true);
     }
     for (i, item) in parts.iter().enumerate() {
         let part = &d.parts[item.part.expect("only parts so far")];
         if part.source.by_hand {
-            add(Freedom::Beside(i), item.layer, nowhere, name(item, size(&part.refdes), item.layer));
+            add(Freedom::Beside(i), item.layer, nowhere, name(item, size(&part.refdes), item.layer), false);
         }
     }
     out
@@ -499,29 +567,51 @@ fn name(item: &Item, size: Size, layer: Layer) -> Vec<Stance> {
     let spots = [0, 1, 2, 3].map(|turn| spots::around(visible(&item.stances[turn]), size, LETTER_GAP_MM));
     let stance = |k: usize| {
         let s = &spots[k % 4][k / 4];
-        Stance::of_letters(vec![letters_at(s, size)], layer, s.cost)
+        let text = vec![letters_at(s, size)];
+        Stance::of_letters(text.clone(), text, layer, s.cost)
     };
     (0..4 * spots[0].len()).map(stance).collect()
 }
 
+struct PinName<'a> {
+    text: &'a str,
+    /// Those of the pin, at least one.
+    pads: Vec<usize>,
+    size: Size,
+}
+
 /// The names of pins stand all on the same side of their part.
-fn names_of_pins(item: &Item, texts: &[(usize, Size)], layer: Layer) -> Vec<Stance> {
-    /// Worse than any detour.
+fn names_of_pins(d: &Design, item: &Item, texts: &[PinName]) -> Vec<Stance> {
+    /// They run into each other, or name another pin: worse than any detour.
     const ENTANGLED: f64 = 100.0;
-    /// Pads on their other side have to be farther away than the pins.
-    const ALOOF_MM: f64 = 0.5;
-    let spots = [0, 1, 2, 3].map(|turn| {
+    /// By how much what stands on their other side has to be farther away from
+    /// them than their pins.
+    const ALOOF_MM: f64 = 0.1;
+    let part = item.part.expect("pins belong to a part");
+    let beside = |turn: usize, t: &PinName, size: Size| {
         let s = &item.stances[turn];
-        texts.iter().map(|(pad, size)| spots::beside(s.contacts[*pad].at, visible(s), *size, LETTER_GAP_MM)).collect::<Vec<_>>()
+        spots::beside(s.contacts[t.pads[0]].at, visible(s), size, LETTER_GAP_MM)
+    };
+    let ways = [0, 1, 2, 3].map(|turn| {
+        let at = at_origin(d, part, turn);
+        let way = |t: &PinName| (beside(turn, t, t.size), names_pin(d, &at, &t.pads, t.text, |size| beside(turn, t, size)));
+        texts.iter().map(way).collect::<Vec<(Vec<Spot>, Vec<bool>)>>()
     });
     let stance = |k: usize| {
-        let all = spots[k % 4].iter().map(|s| &s[k / 4]);
-        let blocks: Vec<Block> = all.clone().zip(texts).map(|(s, (_, size))| letters_at(s, *size)).collect();
-        let entangled = blocks.iter().enumerate().any(|(i, a)| blocks[..i].iter().any(|b| a.gap(b) < LETTER_GAP_MM));
-        let cost = if entangled { ENTANGLED } else { all.map(|s| s.cost).fold(0.0, f64::max) };
-        Stance::of_letters(blocks.iter().map(|b| Block { round: ALOOF_MM, ..*b }).collect(), layer, cost)
+        let (turn, way) = (k % 4, k / 4);
+        let blocks: Vec<Block> = ways[turn].iter().zip(texts).map(|((s, _), t)| letters_at(&s[way], t.size)).collect();
+        let crowded = blocks.iter().enumerate().any(|(i, a)| blocks[..i].iter().any(|b| a.gap(b) < LETTER_GAP_MM));
+        let entangled = crowded || ways[turn].iter().any(|(_, clear)| !clear[way]);
+        let cost = if entangled { ENTANGLED } else { ways[turn].iter().map(|(s, _)| s[way].cost).fold(0.0, f64::max) };
+        let aloof = |(b, t): (&Block, &PinName)| {
+            let copper = &d.footprint(part).pads[t.pads[0]];
+            let pin = b.gap_to(item.stances[turn].contacts[t.pads[0]].at) - copper.w.min(copper.h) / 2.0;
+            Block { round: pin.max(0.0) + ALOOF_MM, ..*b }
+        };
+        let rooms = blocks.iter().zip(texts).map(aloof).collect();
+        Stance::of_letters(blocks, rooms, Layer::Top, cost)
     };
-    (0..4 * spots[0][0].len()).map(stance).collect()
+    (0..4 * ways[0][0].0.len()).map(stance).collect()
 }
 
 /// For every pad the direction in which tracks leave it, and how far it is
@@ -628,12 +718,13 @@ impl Board {
     fn new(d: &Design) -> Board {
         let b = &d.board;
         Board {
+            supports: Supports::new(d),
             width: b.width_mm,
             height: b.height_mm,
             corner: b.corner_mm,
             edge: b.rules.edge_mm,
             screws: b.holes.iter().map(|h| ((h.x_mm, h.y_mm), h.keepout_mm / 2.0)).collect(),
-            enclosed: d.enclosure.is_some(),
+            case: d.enclosure.as_ref().map(|e| Case { gap: e.gap_mm, rim: e.gap_mm + e.wall_mm - place::WALL_MM }),
         }
     }
 
@@ -660,12 +751,28 @@ impl Board {
         out - corner
     }
 
-    /// By how much a courtyard reaches deeper into the board than if it stood along
-    /// the closest edge.
-    fn depth(&self, yard: &[Block], p: &Pose) -> f64 {
-        let y = yard.iter().copied().reduce(Block::around).expect("a part has a courtyard").shifted(p.x, p.y);
-        let far = [y.x1, self.width - y.x0, y.y1, self.height - y.y0];
-        far.into_iter().fold(f64::INFINITY, f64::min) - y.width().min(y.height())
+    /// What it costs a connector to stand away from the edge, or not along it.
+    fn reach(&self, s: &Stance, p: &Pose) -> f64 {
+        let y = s.whole_yard().shifted(p.x, p.y);
+        let least = |of: [f64; 4]| of.into_iter().fold(f64::INFINITY, f64::min);
+        let near = least([y.x0, self.width - y.x1, y.y0, self.height - y.y1]).max(0.0);
+        let far = least([y.x1, self.width - y.x0, y.y1, self.height - y.y0]) - y.width().min(y.height());
+        INSIDE * near + DEEP * far
+    }
+
+    /// How much of its holes in the case a wall or a screw post takes from an item, in
+    /// millimetres.
+    fn hidden(&self, s: &Stance, p: &Pose) -> f64 {
+        let Some(case) = &self.case else { return 0.0 };
+        let hidden = |(b, kind): &(Block, OpeningKind)| {
+            let b = b.shifted(p.x, p.y);
+            // Light, air and sound find a way beside the wall, what is reached for or
+            // read goes through a part of it.
+            let is_soft = matches!(kind, OpeningKind::Light | OpeningKind::Vent | OpeningKind::Sound);
+            let wall = self.beyond(&b, -if is_soft { case.gap } else { case.rim });
+            self.screws.iter().map(|(centre, radius)| radius - b.gap_to(*centre)).fold(wall, f64::max).max(0.0)
+        };
+        s.holes.iter().map(hidden).fold(0.0, f64::max)
     }
 
     /// What it costs that an item stands in screws, beyond the edge, or in the
@@ -676,7 +783,7 @@ impl Board {
             let most = blocks.map(|b| depth(&b.shifted(p.x, p.y))).fold(0.0, f64::max);
             if most > ROUNDING { most + TOUCH_MM } else { 0.0 }
         };
-        let floor = if item.part.is_none() { &s.dark } else { &s.floor };
+        let floor = if item.part.is_none() { std::slice::from_ref(&s.ink) } else { &s.floor[..] };
         let hull = s.hull.shifted(p.x, p.y);
         let (mut sum, mut overhang) = (0.0, 0.0);
         for (centre, radius) in &self.screws {
@@ -689,13 +796,14 @@ impl Board {
         } else if self.beyond(&hull, EXCESS_MM) > 0.0 {
             sum += deepest(&mut floor.iter().flatten(), &|b| self.beyond(b, EXCESS_MM));
             let out = deepest(&mut s.body.iter(), &|b| self.beyond(b, 0.0));
-            if self.enclosed { sum += out } else { overhang = out }
+            if self.case.is_some() { sum += out } else { overhang = out }
         }
         sum += deepest(&mut s.dot.iter(), &|b| self.beyond(b, 0.0));
-        let inside = if item.plugged { self.depth(&s.yard, p) } else { 0.0 };
+        let cables = if item.plugged { self.reach(s, p) } else { 0.0 };
         match item.part {
-            Some(_) => Cost { hard: sum, soft: s.cost + super::cost::OVERHANG * overhang + super::cost::INSIDE * inside },
-            None => Cost { hard: 0.0, soft: s.cost + super::cost::UNREADABLE * sum },
+            Some(_) => Cost { hard: sum, soft: s.cost + OVERHANG * overhang + cables + HIDDEN * self.hidden(s, p) },
+            None if sum > 0.0 => Cost { hard: 0.0, soft: s.cost + LOST + unreadable(item.asked) * sum },
+            None => Cost { hard: 0.0, soft: s.cost },
         }
     }
 }

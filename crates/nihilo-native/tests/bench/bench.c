@@ -25,6 +25,8 @@ struct bench {
     double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES];
     double ambient;
     bool settling;
+    int moves;  /* of the state, one for each call of the model */
+    bool fixed; /* it stays where it is: translated code is under way */
     int edges, room, faults;
     bench_edge *edge;
     uint8_t *pixels;
@@ -55,6 +57,9 @@ void bench_free(bench *b) {
 
 /* The state at a new address, the old one spoiled. */
 static void *moved(bench *b) {
+    b->moves++;
+    if (b->fixed)
+        return b->state;
     void *next = malloc(b->m->state_size + 1);
     memcpy(next, b->state, b->m->state_size);
     memset(b->state, 0xa5, b->m->state_size);
@@ -225,6 +230,12 @@ int bench_i2c_read(bench *b, int port, uint8_t *bytes, int n) {
         b->m->i2c_stop(&b->part, moved(b), port);
     settle(b);
     return ack ? n : -1;
+}
+
+bool bench_i2c_general(bench *b, int port, uint8_t byte) {
+    bool ack = b->m->i2c_general(&b->part, moved(b), port, byte);
+    settle(b);
+    return ack;
 }
 
 const char *bench_said(const bench *b) {

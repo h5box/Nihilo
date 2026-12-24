@@ -211,7 +211,7 @@ fn real_boards() {
     let row = |cells: [&str; 4]| cells.map(String::from).to_vec();
     assert!(all.bom.contains(&row(["100nF", "C2,C3,C4,C5", "C0603", "C14663"])), "{:?}", all.bom);
     assert!(all.bom.contains(&row(["220R", "R1", "R0603", "C22962"])));
-    assert!(all.bom.contains(&row(["5.1k", "R8,R9", "R0603", "C23186"])));
+    assert!(all.bom.contains(&row(["5.1k", "R9,R10", "R0603", "C23186"])));
     assert!(all.bom.contains(&row(["CH32V003F4P6", "U2", "TSSOP-20", "C5187096"])));
     // The display is fitted by hand, and its pins with it, though the assembler puts the
     // same pin header on as J1.
@@ -259,7 +259,7 @@ fn whole_library() {
         check_lists(&d, &l, &all);
         examined += check_directions(&d, &l, &all);
     }
-    assert_eq!(examined, 6 * 12);
+    assert_eq!(examined, 6 * 13);
 }
 
 /// Maker, number and price of a part changed by hand.

@@ -41,7 +41,9 @@ pub fn of_class(text: &str, class: PartClass) -> Option<Read> {
             return None;
         }
     }
-    read.value.is_some().then_some(read)
+    // A link has no resistance; no capacitor has no capacity.
+    let is_real = |v: f64| v > 0.0 || own == Unit::Ohm;
+    read.value.is_some_and(is_real).then_some(read)
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -61,10 +63,24 @@ fn is_size(word: &str) -> bool {
     SIZES.contains(&word)
 }
 
-/// `0603` in `R_0603_1608Metric` and `C0603`
+/// The same sizes in tenths of a millimetre, as some programs name them. The smallest
+/// share their names with larger ones in inches.
+const METRIC: [(&str, &str); 8] = [
+    ("1005", "0402"),
+    ("1608", "0603"),
+    ("2012", "0805"),
+    ("3216", "1206"),
+    ("3225", "1210"),
+    ("4532", "1812"),
+    ("5025", "2010"),
+    ("6332", "2512"),
+];
+
+/// `0603` in `R_0603_1608Metric`, `C0603` and `1608_C`
 pub fn size_code(footprint: &str) -> Option<&'static str> {
-    let words = || footprint.split(|c: char| !c.is_ascii_digit());
-    SIZES.into_iter().find(|s| words().any(|w| w == *s))
+    let has = |code: &str| footprint.split(|c: char| !c.is_ascii_digit()).any(|w| w == code);
+    let metric = || METRIC.into_iter().find(|(m, _)| has(m)).map(|(_, code)| code);
+    SIZES.into_iter().find(|s| has(s)).or_else(metric)
 }
 
 /// A value as a person writes it into a source: `4.7k`, `100nF`.
@@ -160,6 +176,7 @@ mod tests {
     fn sizes_in_names() {
         assert_eq!(size_code("R_0603_1608Metric"), Some("0603"));
         assert_eq!(size_code("C0805"), Some("0805"));
+        assert_eq!((size_code("1005_C"), size_code("C_1608")), (Some("0402"), Some("0603")));
         assert_eq!(size_code("TSSOP-20"), None);
     }
 
@@ -195,6 +212,7 @@ mod tests {
         ] {
             assert_eq!(c(text), Some(value), "{text}");
         }
+        assert_eq!((c("0"), c("0pF")), (None, None));
         assert_eq!(of_class("1uF 10V", PartClass::Capacitor).unwrap().volts, Some(10.0));
         assert_eq!(of_class("4.7uH", PartClass::Inductor).unwrap().value, Some(4.7e-6));
         for text in ["100nF", "10k NTC", "LM358", "", "DNP", "ferrite", "10k 20k", "1..5"] {

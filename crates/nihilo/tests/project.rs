@@ -22,6 +22,18 @@ fn templates_start_clean() {
     }
 }
 
+/// The sample is a start for one's own device, which goes by its own name.
+#[test]
+fn the_sample_takes_another_name() {
+    let dir = Dir::new("renamed");
+    assert_eq!(nihilo(&dir.0, &["init", "weather", "--from", "sentinel"])["result"]["name"], "weather");
+    let project = dir.0.join("weather");
+    let found = nihilo(&project, &["check"]);
+    assert_eq!((found["ok"].as_bool(), found["result"]["device"].as_str()), (Some(true), Some("weather")), "{found:#}");
+    let text = std::fs::read_to_string(project.join("hw/main.nhl")).unwrap();
+    assert!(text.contains("device Weather {") && text.contains("expect term \"weather 0.1.0\""), "{text}");
+}
+
 #[test]
 fn add_wires_by_type() {
     let dir = Dir::new("add");
@@ -42,6 +54,13 @@ fn add_wires_by_type() {
     assert_eq!(wrote(&clash)[0], "env2: Sht40");
     let found: Vec<&str> = clash["result"]["findings"].as_array().unwrap().iter().map(|d| d["code"].as_str().unwrap()).collect();
     assert!(found.contains(&"C012"), "two sensors with one address: {found:?}");
+    // What a regulator takes lies above what it makes, whatever the others run on.
+    let regulator = nihilo(&dir.0, &["add", "power/ap2112k", "--name", "ldo"]);
+    assert!(wrote(&regulator).contains(&"VBUS -- ldo.VIN".to_string()), "{regulator:#}");
+
+    // An interface of one wire tells which function drives it.
+    let lamp = nihilo(&dir.0, &["add", "led/ws2812b", "--name", "lamp"]);
+    assert!(wrote(&lamp).contains(&"mcu.pwm(lamp) -- lamp.data".to_string()), "{lamp:#}");
 
     // Simulated parts go into the harness, links of a chain only get a `use`.
     nihilo(&dir.0, &["add", "world/terminal", "--name", "term"]);
@@ -71,6 +90,230 @@ fn add_makes_missing_supplies_but_not_voltages() {
     assert_eq!(nihilo(&dir.0, &["add", "sensor/sht40"])["ok"], true);
 }
 
+/// Whoever edits a package of the project knows that it changed.
+#[test]
+fn own_packages_change_without_a_word() {
+    let dir = Dir::new("own");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    std::fs::write(&main, format!("use test/mark\n{text}")).unwrap();
+    let package = dir.0.join("packages/test/mark/package.nhl");
+    std::fs::create_dir_all(package.parent().unwrap()).unwrap();
+    for version in ["1.0.0", "1.1.0"] {
+        std::fs::write(&package, format!("package \"{version}\"\nmodule Mark {{ port gnd ground }}\n")).unwrap();
+        assert_eq!(codes(&nihilo(&dir.0, &["check"])), [""; 0]);
+        let lock = std::fs::read_to_string(dir.0.join("nihilo.lock")).unwrap();
+        assert!(lock.contains("test/mark") && lock.contains(version), "{lock}");
+    }
+}
+
+/// The same button in another package: what somebody wrote for the one works for the other.
+#[test]
+fn a_package_uses_the_files_of_another() {
+    let dir = Dir::new("lent");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let package = dir.0.join("packages/switch/small/package.nhl");
+    std::fs::create_dir_all(package.parent().unwrap()).unwrap();
+    let text = |uses: &str| {
+        format!(
+            "package \"1.0.0\"\n{uses}\npart Button {{\nclass switch\npin 1 A passive\npin 2 B passive\nthrough A B\n\
+             stimulus pressed 0 0..1 \"a finger\"\nstimulus bounce 10ms 0ms..20ms \"how long it bounces\"\n\
+             model {{ switch contact A B ron 0.1ohm roff 50Mohm }}\nbehavior \"switch/ts1187a/contact.c\" {{ symbol button }}\n\
+             driver \"switch/ts1187a/button.c\" \"switch/ts1187a/button.h\"\nsource {{ maker \"x\"; mpn \"y\"; by-hand }}\n\
+             footprint \"F\" {{ dual 2 pitch 1mm span 4mm pad 1mm x 1mm }}\nbody 3mm x 3mm x 1mm\n}}\n"
+        )
+    };
+    std::fs::write(&package, text("")).unwrap();
+    let main = dir.0.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&main).unwrap();
+    let wires = "    b: Button\n    mcu.in(key) -- b.A\n    b.B -- GND\n    pull: Res(10k)\n    V3V3 -- pull -- mcu.in(key)\n    board {";
+    let source = source
+        .replacen("    board {", wires, 1)
+        .replace("scenario alive", "scenario press for 600ms { at 400ms press b for 100ms; expect pulses status 1 }\n\nscenario alive");
+    std::fs::write(&main, format!("use switch/small\n{source}")).unwrap();
+    let found = nihilo(&dir.0, &["check"]);
+    let wrong = &found["diagnostics"][0];
+    assert_eq!(
+        (&wrong["code"], &wrong["help"]),
+        (&"E023".into(), &"to take it from there, write `use switch/ts1187a` above the part".into()),
+        "{found:#}"
+    );
+
+    std::fs::write(&package, text("use switch/ts1187a")).unwrap();
+    // The driver sees one press, the model has bounced.
+    let c = "#include \"board.h\"\n#include \"button.h\"\nint main(void) {\nbutton_state b;\nhal_pin_mode(BOARD_STATUS, HAL_OUT);\n\
+             button_init(&b, BOARD_KEY, HAL_IN);\nfor (;;) {\nhal_pin_write(BOARD_STATUS, button_held(&b) > 0);\nhal_sleep_ms(1);\n}\n}\n";
+    std::fs::write(dir.0.join("fw/main.c"), c).unwrap();
+    let ran = nihilo(&dir.0, &["sim", "press"]);
+    assert_eq!(ran["ok"], true, "{ran:#}");
+    let lock = std::fs::read_to_string(dir.0.join("nihilo.lock")).unwrap();
+    assert!(lock.contains("switch/small") && lock.contains("switch/ts1187a"), "{lock}");
+    let header = nihilo(&dir.0, &["explain", "button.h"])["result"].to_string();
+    assert_eq!(header.matches("of package switch/ts1187a").count(), 1, "{header}");
+}
+
+/// Pins may be called anything, and what `add` writes has to be read again.
+#[test]
+fn add_writes_odd_names_of_pins() {
+    let dir = Dir::new("odd");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let package = dir.0.join("packages/logic/odd/package.nhl");
+    std::fs::create_dir_all(package.parent().unwrap()).unwrap();
+    let text = "package \"1.0.0\"\npart Odd {\nclass logic\npin 1 \"V+\" power-in operating 3V..3.6V\npin 2 2G ground\n\
+                pin 3 1B input vih 2V vil 1V\npin 4 \"Q-\" output supply \"V+\"\n\
+                source { maker \"x\"; mpn \"y\" }\nfootprint \"F\" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm }\nbody 3mm x 3mm x 1mm\n}\n";
+    std::fs::write(package, text).unwrap();
+    let added = nihilo(&dir.0, &["add", "logic/odd", "--name", "odd"]);
+    assert_eq!(added["ok"], true, "{added:#}");
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    assert!(text.contains("V3V3 -- odd.\"V+\"") && text.contains("GND -- odd.2G"), "{text}");
+    let open: Vec<&str> = added["result"]["added"][0]["open"].as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect();
+    let wires: Vec<&str> = open.iter().map(|x| x.split("  (").next().unwrap()).collect();
+    assert_eq!(wires, ["mcu.out(p1b) -- odd.1B", "mcu.in(q) -- odd.\"Q-\""]);
+    let end = text.find("    board {").unwrap();
+    std::fs::write(&main, format!("{}{}\n{}", &text[..end], wires.join("\n"), &text[end..])).unwrap();
+    let found = nihilo(&dir.0, &["check"]);
+    let errors = found["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] == "error").count();
+    assert_eq!(errors, 0, "{found:#}");
+}
+
+#[test]
+fn add_inserts_lines_and_touches_nothing_else() {
+    let dir = Dir::new("lines");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    for name in ["foo bar", "3x", "a--b", "", "x: Res(1k) -- GND //"] {
+        assert_eq!(codes(&nihilo(&dir.0, &["add", "sensor/sht40", "--name", name])), ["E021"], "{name}");
+        assert_eq!(std::fs::read_to_string(&main).unwrap(), text);
+    }
+    // Some editors end lines with two characters.
+    let text = text.replace('\n', "\r\n");
+    std::fs::write(&main, &text).unwrap();
+    assert_eq!(nihilo(&dir.0, &["add", "sensor/sht40"])["ok"], true);
+    let after = std::fs::read_to_string(&main).unwrap();
+    assert!(after.contains("sht40: Sht40\r\n"), "{after:?}");
+    assert_eq!(after.matches('\n').count(), after.matches("\r\n").count());
+    let mut lines = after.split_inclusive('\n');
+    assert!(text.split_inclusive('\n').all(|old| lines.any(|l| l == old)), "{after:?}");
+    // A line behind the last wire would be outside.
+    let tight = "use mcu/ch32v003\ndevice X {\nnet V3 3.3V\nnet GND ground\nmcu: Ch32v003\nmcu.VDD -- V3\nmcu.VSS -- GND }\n";
+    std::fs::write(&main, tight).unwrap();
+    assert_eq!(codes(&nihilo(&dir.0, &["add", "sensor/sht40"])), ["E020"]);
+    assert_eq!(std::fs::read_to_string(&main).unwrap(), tight);
+}
+
+#[test]
+fn what_updates_the_lock_file_says_so() {
+    let dir = Dir::new("lock");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    assert_eq!(nihilo(&dir.0, &["check"])["ok"], true);
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    std::fs::write(&main, &text[..text.find("scenario").unwrap()]).unwrap();
+    let lock = dir.0.join("nihilo.lock");
+    let text = std::fs::read_to_string(&lock).unwrap();
+    let at = text.find("sha256 = \"").unwrap() + 10;
+    std::fs::write(&lock, format!("{}{}{}", &text[..at], "0".repeat(64), &text[at + 64..])).unwrap();
+    assert_eq!(codes(&nihilo(&dir.0, &["fab"])), ["E012", "E040"]);
+    assert_eq!(std::fs::read_to_string(&lock).unwrap(), text);
+}
+
+/// A scenario that expects nothing passes whatever the device does.
+#[test]
+fn a_package_takes_a_promise() {
+    let dir = Dir::new("promise");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    let mute: Vec<&str> = text.lines().filter(|l| !l.trim_start().starts_with("expect")).collect();
+    std::fs::write(&main, mute.join("\n")).unwrap();
+    assert_eq!(codes(&nihilo(&dir.0, &["fab"])), ["E040"]);
+    // An earlier package must not be taken for one of this run.
+    std::fs::create_dir_all(dir.0.join("build/fab")).unwrap();
+    assert_eq!(codes(&nihilo(&dir.0, &["fab"])), ["E040", "F040"]);
+}
+
+/// Whoever repairs a device wants to know what the others did.
+#[test]
+fn a_run_that_breaks_down_hides_no_other() {
+    let dir = Dir::new("bomb");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let write = |name: &str, text: &str| {
+        let path = dir.0.join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    };
+    write(
+        "packages/test/bomb/package.nhl",
+        "package \"1.0.0\"\npart Bomb {\n    class harness\n    pin 1 A input vih 2V vil 0.8V\n    pin 2 GND ground\n\
+         \x20   stimulus fuse 0 0..1 \"lit or not\"\n    behavior \"bomb.c\" { symbol bomb }\n}\n",
+    );
+    write(
+        "packages/test/bomb/bomb.c",
+        "#include \"nh_model.h\"\n\nstatic void stimulus(nh_part *p, void *memory, int id, double value) {\n    (void)p, (void)memory, (void)id;\n\
+         \x20   if (value > 0.5) {\n        *(volatile int *)(uintptr_t)16 = 1;\n    }\n}\n\n\
+         const nh_model bomb = {.name = \"bomb\", .state_size = 1, .stimulus = stimulus};\n",
+    );
+    let main = std::fs::read_to_string(dir.0.join("hw/main.nhl")).unwrap();
+    let host = "        host: UsbHost\n";
+    assert!(main.contains(host));
+    let main = main.replace(host, &format!("{host}        bomb: Bomb\n        bomb.A -- V3V3\n        bomb.GND -- GND\n"));
+    write(
+        "hw/main.nhl",
+        &format!("use test/bomb\n{main}\nscenario bang for 100ms {{\n    at 50ms set bomb.fuse 1\n    expect volts GND 0V..0V\n}}\n"),
+    );
+
+    let said = nihilo(&dir.0, &["sim"]);
+    assert_eq!(codes(&said), ["S021"], "{said:#}");
+    assert!(said["diagnostics"][0]["message"].as_str().unwrap().starts_with("scenario `bang`: "), "{said:#}");
+    let runs: Vec<_> = said["result"]["runs"].as_array().unwrap().iter().map(|r| (&r["scenario"], &r["passed"])).collect();
+    assert_eq!(runs, [(&"alive".into(), &true.into())]);
+    // There is no package, and a page of all that is known.
+    let said = nihilo(&dir.0, &["fab"]);
+    assert_eq!(codes(&said), ["S021"], "{said:#}");
+    assert_eq!((&said["result"]["page"], &said["result"]["package"]), (&"build/view.html".into(), &false.into()));
+    let missing: Vec<&str> = said["result"]["missing"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert_eq!(missing, ["situations", "attacks", "plan", "coverage"]);
+    assert!(dir.0.join("build/view.html").exists() && !dir.0.join("build/fab").exists());
+}
+
+/// `nihilo check --json > answer.json` on a full disk.
+#[cfg(target_os = "linux")]
+/// Who thinks in Chinese names things in Chinese, in the hardware and in the firmware.
+#[test]
+fn names_of_all_scripts() {
+    let dir = Dir::new("names");
+    let made = nihilo(&dir.0, &["init", "小夜灯 2"]);
+    assert_eq!(made["result"]["name"], "小夜灯-2", "{made:#}");
+    let project = dir.0.join("小夜灯 2");
+    let rename = |file: &str, pairs: &[(&str, &str)]| {
+        let path = project.join(file);
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(pairs.iter().all(|(old, _)| text.contains(old)), "{text}");
+        std::fs::write(&path, pairs.iter().fold(text, |t, (old, new)| t.replace(old, new))).unwrap();
+    };
+    let names = [("device 小夜灯2", "device 夜灯"), ("status", "指示灯"), ("rled", "限流电阻"), ("V3V3", "主电源"), ("alive", "上电")];
+    rename("hw/main.nhl", &names);
+    rename("fw/main.c", &[("BOARD_STATUS", "BOARD_指示灯")]);
+    let said = nihilo(&project, &["sim"]);
+    assert_eq!((said["ok"].as_bool(), codes(&said)), (Some(true), vec![]), "{said:#}");
+    assert_eq!(said["result"]["runs"][0]["scenario"], "上电");
+}
+
+#[test]
+fn an_answer_that_gets_lost_is_a_failure() {
+    let dir = Dir::new("lost");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let full = std::fs::File::options().write(true).open("/dev/full").unwrap();
+    let mut check = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    let out = check.current_dir(&dir.0).args(["check", "--json"]).stdout(full).output().unwrap();
+    assert!(!out.status.success());
+    assert!(String::from_utf8(out.stderr).unwrap().starts_with("cannot write the answer"));
+}
+
 #[test]
 fn mistakes_have_codes() {
     let dir = Dir::new("mistakes");
@@ -79,7 +322,181 @@ fn mistakes_have_codes() {
     assert_eq!(codes(&nihilo(&dir.0, &["add", "sensor/sht41"])), ["E010"]);
     assert_eq!(codes(&nihilo(&dir.0, &["add", "passive", "--type", "Coil"])), ["E030"]);
     assert_eq!(codes(&nihilo(&dir.0, &["explain", "C999"])), ["E010"]);
+    // What was added to a device with errors is no news.
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    std::fs::write(&main, text.replace("for 3s", "for 3s 4s")).unwrap();
+    assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["E021"]);
     for known in ["language", "workflow", "C013", "Buzzer", "mcu/ch32v003"] {
         assert_eq!(nihilo(&dir.0, &["explain", known])["ok"], true, "{known}");
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).args(["explain", known]).output().unwrap();
+        assert!(out.stdout.ends_with(b"\n") && !out.stdout.ends_with(b"\n\n"), "{known}");
     }
+}
+
+/// The supply comes up without firmware, too, but nobody orders empty chips.
+#[test]
+fn no_package_with_an_empty_chip() {
+    let dir = Dir::new("empty-chip");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    for (file, gone) in [("nihilo.toml", "firmware ="), ("hw/main.nhl", "expect frequency")] {
+        let path = dir.0.join(file);
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains(gone));
+        std::fs::write(&path, text.lines().filter(|l| !l.contains(gone)).map(|l| format!("{l}\n")).collect::<String>()).unwrap();
+    }
+    assert_eq!(nihilo(&dir.0, &["sim"])["ok"], true);
+    let v = nihilo(&dir.0, &["fab"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(false), vec!["C050", "C050"]));
+    assert!(!dir.0.join("build/fab").exists());
+}
+
+/// A project whose hardware is this text.
+fn with_hardware(dir: &Dir, text: &str) -> Value {
+    std::fs::create_dir_all(dir.0.join("hw")).unwrap();
+    std::fs::write(dir.0.join("nihilo.toml"), "[device]\nname = \"x\"\n").unwrap();
+    std::fs::write(dir.0.join("hw/main.nhl"), text).unwrap();
+    nihilo(&dir.0, &["check"])
+}
+
+/// One mistake can make a hundred thousand. They are not compared with each other until
+/// the next morning.
+#[test]
+fn a_file_full_of_mistakes() {
+    let dir = Dir::new("full-of-mistakes");
+    for text in
+        ["\0".repeat(200_000), "\"\n".repeat(200_000), "a(\n".repeat(200_000), format!("device X {{\n{}}}", "a()\n".repeat(200_000))]
+    {
+        let start = std::time::Instant::now();
+        let v = with_hardware(&dir, &text);
+        assert!(start.elapsed().as_secs() < 20, "{:?} for {:?}", start.elapsed(), &text[..5]);
+        let codes = codes(&v);
+        assert!(codes.last() == Some(&"T012") && codes.len() < 1100, "{} for {:?}", codes.len(), &text[..5]);
+    }
+}
+
+/// Files that lie elsewhere, and things that have a path but are no files.
+#[test]
+fn only_files_of_the_project() {
+    let dir = Dir::new("elsewhere");
+    for path in ["/etc/passwd", "../../../../../../etc/passwd", "hw/../../x.nhl"] {
+        std::fs::write(dir.0.join("nihilo.toml"), format!("[device]\nname = \"x\"\nhardware = \"{path}\"\n")).unwrap();
+        assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["E002"], "{path}");
+    }
+    with_hardware(&dir, "device X { net GND ground }");
+    std::fs::create_dir_all(dir.0.join("packages/a")).unwrap();
+    let pipe = |path: &str| {
+        let _ = std::fs::remove_file(dir.0.join(path));
+        std::process::Command::new("mkfifo").arg(dir.0.join(path)).status().is_ok_and(|s| s.success())
+    };
+    // Whoever opens a pipe waits until somebody writes into it.
+    if pipe("packages/a/package.nhl") {
+        assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["T001"]);
+        std::fs::remove_file(dir.0.join("packages/a/package.nhl")).unwrap();
+        assert!(pipe("hw/main.nhl"));
+        assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["T001"]);
+    }
+}
+
+/// Whatever firmware includes without having written it can be looked up.
+#[test]
+fn headers_are_explained_by_name() {
+    let dir = Dir::new("headers");
+    let text = |what: &str| {
+        let v = nihilo(&dir.0, &["explain", what]);
+        assert_eq!(v["ok"], true, "{what}: {v:#}");
+        v["result"]["text"].as_str().unwrap().to_string()
+    };
+    for (header, package, holds) in [
+        ("hal_mcu.h", "mcu/ch32v003", "HAL_UART_BUFFER"),
+        ("ws2812b.h", "led/ws2812b", "ws2812b_show"),
+        ("button.h", "switch/ts1187a", "button_held"),
+    ] {
+        for what in [header, holds] {
+            let text = text(what);
+            assert!(text.contains(holds) && text.contains(&format!("package {package}")), "{what}: {text}");
+        }
+    }
+    // Drivers keep this one to themselves.
+    assert_eq!(codes(&nihilo(&dir.0, &["explain", "font8x8.h"])), ["E010"]);
+
+    let v = nihilo(&dir.0, &["explain", "board.h"]);
+    assert_eq!(codes(&v), ["E001"]);
+    assert!(v["diagnostics"][0]["help"].as_str().unwrap().contains("in the directory of a project"), "{v:#}");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let sim = nihilo(&dir.0, &["sim"]);
+    assert_eq!(sim["ok"], true, "{sim:#}");
+    let shown = text("board.h");
+    assert!(shown.contains("#define BOARD_NAME \"thing\""), "{shown}");
+    let mut left = vec![dir.0.join("build/cache")];
+    let mut compiled = Vec::new();
+    while let Some(d) = left.pop() {
+        for path in std::fs::read_dir(d).unwrap().map(|e| e.unwrap().path()) {
+            if path.is_dir() {
+                left.push(path);
+            } else if path.ends_with("board.h") {
+                compiled.push(std::fs::read_to_string(path).unwrap());
+            }
+        }
+    }
+    assert!(compiled.contains(&shown), "not what firmware gets:\n{shown}");
+
+    // The project's own package comes first.
+    let own = dir.0.join("packages/switch/own");
+    std::fs::create_dir_all(&own).unwrap();
+    let package = "package \"1.0.0\"\npart Key {\n class switch\n pin 1 A passive\n driver \"button.c\" \"button.h\"\n\
+                   source { maker \"x\"; mpn \"y\" }\n footprint \"P\" { pad 1 rect 1mm x 1mm at 0mm 0mm }\n body 1mm x 1mm x 1mm\n}\n";
+    std::fs::write(own.join("package.nhl"), package).unwrap();
+    std::fs::write(own.join("button.c"), "").unwrap();
+    std::fs::write(own.join("button.h"), "int my_button(void);\n").unwrap();
+    let mine = text("button.h");
+    assert!(mine.contains("my_button") && mine.contains("package switch/own") && !mine.contains("button_held"), "{mine}");
+
+    let main = dir.0.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&main).unwrap();
+    std::fs::write(&main, source.replace("for 3s", "for 3s 4s")).unwrap();
+    let (header, check) = (nihilo(&dir.0, &["explain", "board.h"]), nihilo(&dir.0, &["check"]));
+    assert_eq!(header["diagnostics"], check["diagnostics"]);
+    assert_eq!(codes(&header), ["E021"]);
+}
+
+/// A project that cannot be read may be the reason why nothing is found.
+#[test]
+fn a_broken_manifest_is_not_ignored() {
+    let dir = Dir::new("manifest");
+    std::fs::write(dir.0.join("nihilo.toml"), "[device\n").unwrap();
+    for what in ["board.h", "sensor/own"] {
+        assert_eq!(codes(&nihilo(&dir.0, &["explain", what])), ["E002"], "{what}");
+    }
+    assert_eq!(nihilo(&dir.0, &["explain", "language"])["ok"], true);
+}
+
+#[test]
+fn a_wrong_call_is_answered_as_it_was_asked() {
+    let dir = Dir::new("misread");
+    for args in [&["check", "--fast"][..], &["cheque"], &["sim", "--exact=7"], &[]] {
+        let v = nihilo(&dir.0, args);
+        assert_eq!((codes(&v), v["ok"] == false), (vec!["E004"], true), "{args:?}: {v:#}");
+        let d = &v["diagnostics"][0];
+        assert!(d["help"].is_string() && !d["message"].as_str().unwrap().starts_with("error"), "{d:#}");
+    }
+    let bare = |args: &[&str]| std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).args(args).output().unwrap();
+    let wrong = bare(&["--json", "check", "--fast"]);
+    assert_eq!(wrong.status.code(), Some(2));
+    // Without `--json` a person reads it.
+    let told = bare(&["check", "--fast"]);
+    assert!(told.stdout.is_empty() && String::from_utf8_lossy(&told.stderr).starts_with("error: unexpected argument '--fast'"));
+    assert_eq!(told.status.code(), Some(2));
+    let help = bare(&["--json", "--help"]);
+    assert!(help.status.success() && String::from_utf8_lossy(&help.stdout).contains("Usage: nihilo"));
+}
+
+#[test]
+fn a_directory_is_named_as_people_do() {
+    let dir = Dir::new("twice");
+    assert_eq!(nihilo(&dir.0, &["init", ".", "--name", "lamp"])["ok"], true);
+    let said = |path: &str| nihilo(&dir.0, &["init", path, "--name", "lamp"])["diagnostics"][0]["message"].as_str().unwrap().to_string();
+    assert!(said(".").starts_with("this directory already holds a project: "), "{}", said("."));
+    assert_eq!(nihilo(&dir.0, &["init", "sub", "--name", "lamp"])["ok"], true);
+    assert!(said("./sub/").starts_with("sub already holds a project: "), "{}", said("./sub/"));
 }

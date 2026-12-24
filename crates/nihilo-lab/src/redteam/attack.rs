@@ -1,6 +1,7 @@
 //! One thing that is done to a device, and what is asked of it.
 
-use super::device::{Contact, Feed};
+use super::acts::What;
+use super::device::{Contact, Feed, Serial, Surface};
 use nihilo_ir::*;
 use nihilo_native::Injection;
 use std::fmt;
@@ -29,7 +30,7 @@ pub enum Start {
 pub enum During {
     /// Every promise.
     Everything,
-    /// Every promise that does not hang on what the device measures or is told.
+    /// Every promise that does not hang on what the device measures.
     Calm,
     /// Nothing, as long as it is well again afterwards.
     Nothing,
@@ -57,6 +58,9 @@ pub struct Attack {
     /// Name of the scenario that shows best what this attack does, if it is not the
     /// usual one.
     pub measure: Option<String>,
+    /// Something that people do with a device as well, or that just happens to it. It may do
+    /// something else then, and nothing is wrong.
+    pub uses: Option<What>,
     /// Why there is no such attack although there should be.
     pub impossible: Option<String>,
     pub cause: Cause,
@@ -101,6 +105,7 @@ pub enum Cause {
     Pieces,
     Knob {
         name: String,
+        part: PartId,
     },
 }
 
@@ -116,7 +121,7 @@ impl fmt::Display for Cause {
             Cause::Heat { .. } => write!(f, "temperature"),
             Cause::Finger { button } => write!(f, "{button}"),
             Cause::Pieces => write!(f, "tolerances"),
-            Cause::Knob { name } => write!(f, "{name}"),
+            Cause::Knob { name, .. } => write!(f, "{name}"),
         }
     }
 }
@@ -136,6 +141,7 @@ impl Attack {
             hottest: None,
             crossed: false,
             measure: None,
+            uses: None,
             impossible: None,
             cause,
         }
@@ -148,6 +154,11 @@ impl Attack {
 
     pub fn owes(mut self, during: During) -> Attack {
         self.during = during;
+        self
+    }
+
+    pub fn uses(mut self, what: What) -> Attack {
+        self.uses = Some(what);
         self
     }
 
@@ -172,12 +183,23 @@ impl Attack {
         self.at(from, Move::Inject(net, Injection::Source { volts, ohms })).at(from + seconds, Move::Inject(net, Injection::None))
     }
 
+    /// The part whose knob it turns.
+    pub fn turns(&self) -> Option<PartId> {
+        if let Cause::Knob { part, .. } = self.cause { Some(part) } else { None }
+    }
+
     pub fn tolerated(&self) -> Verdict {
         if self.during == During::Nothing { Verdict::Recovered } else { Verdict::Unharmed }
     }
 
     pub fn is_spark(&self) -> bool {
         matches!(self.cause, Cause::Spark { .. })
+    }
+
+    /// Whether this is a state in which a device is used and no event: what the scenario
+    /// shows of a second goes on for hours.
+    pub fn is_state(&self) -> bool {
+        self.during != During::Nothing || matches!(self.cause, Cause::Heat { .. })
     }
 
     /// Whether the supply leaves the range in which the device has to work.
@@ -216,6 +238,22 @@ impl Feed {
             None if out => self.pull(),
             None => self.plug(),
         }
+    }
+}
+
+impl Serial {
+    /// Takes the cable out or puts it back in, if the part knows what that is.
+    pub fn unplug(&self, d: &Design, out: bool) -> Option<Move> {
+        let can = d.def(self.part).stimuli.iter().any(|s| s.name == CONNECTED);
+        can.then(|| Move::Set { part: self.part, stimulus: CONNECTED.into(), value: f64::from(!out), over: 0.0 })
+    }
+}
+
+impl Surface {
+    /// Takes out every cable that could feed the device, or puts them all back in.
+    pub fn unplug(&self, d: &Design, out: bool) -> Vec<Move> {
+        let feeds = self.feeds.iter().map(|f| if out { f.pull() } else { f.plug() });
+        feeds.chain(self.serials.iter().filter_map(|s| s.unplug(d, out))).collect()
     }
 }
 

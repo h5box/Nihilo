@@ -6,6 +6,8 @@ mod packages;
 mod place;
 mod sources;
 
+pub use packages::headers;
+
 use crate::aot;
 use crate::cc::{Built, Cc, Key, parallel};
 use crate::elf::{Elf, Section};
@@ -35,6 +37,16 @@ pub struct Firmware {
     pub value_parts: Vec<PartId>,
     /// What clang has to say about the sources.
     pub warnings: Diags,
+}
+
+/// The files of the project that its firmware is compiled from, headers included.
+pub fn firmware_files(p: &Project) -> Result<Vec<String>, Diags> {
+    Ok(Sources::of(p, &p.manifest.device.firmware, None)?.files.into_keys().collect())
+}
+
+/// The text firmware includes as `board.h`.
+pub fn board_header(d: &Design) -> String {
+    Header::of(d).text(false)
 }
 
 /// None for a device without a microcontroller or without sources.
@@ -87,6 +99,9 @@ struct Unit {
     file: PathBuf,
     /// Not from a package.
     of_user: bool,
+    /// Nobody asks for it: it is linked only where something it defines is missing, and
+    /// firmware can use its names for functions of its own.
+    spare: bool,
 }
 
 struct Job<'a> {
@@ -103,8 +118,9 @@ struct Job<'a> {
 impl Job<'_> {
     fn run(&self) -> Result<Firmware, Diags> {
         let own = self.cc.directory(&self.sources.files)?;
-        let others = self.packages.place(&self.cc)?;
-        let user = self.sources.units.iter().map(|u| Unit { name: u.clone(), file: own.join(u), of_user: true });
+        let texts: Vec<&str> = self.sources.texts().chain(self.macros.iter().map(String::as_str)).collect();
+        let others = self.packages.place(&self.cc, &texts)?;
+        let user = self.sources.units.iter().map(|u| Unit { name: u.clone(), file: own.join(u), of_user: true, spare: false });
         // The user's files last: what does not change keeps its address then, and
         // its translation.
         let units: Vec<Unit> = others.units.into_iter().chain(user).collect();
@@ -113,7 +129,8 @@ impl Job<'_> {
 
         let built = self.compile(&units, &flags)?;
         let objects: Vec<PathBuf> = built.iter().map(|b| b.path.clone()).collect();
-        let elf = self.cc.program(&objects, &self.link_flags(&others.script), "elf");
+        let some = |spare: bool| units.iter().zip(&objects).filter(move |(u, _)| u.spare == spare).map(|(_, o)| o.clone());
+        let elf = self.cc.program(&Vec::from_iter(some(false)), &self.link_flags(&others.script, some(true)), "elf");
         let elf = elf.map_err(|e| explain::linking(e, self, &units, &objects))?;
         let mut f = Firmware::read(&elf.path, self.mcu)?;
         if f.image.is_empty() {
@@ -151,7 +168,7 @@ impl Job<'_> {
         Ok(flags)
     }
 
-    fn link_flags(&self, script: &Path) -> Vec<String> {
+    fn link_flags(&self, script: &Path, spare: impl Iterator<Item = PathBuf>) -> Vec<String> {
         let mut flags = target(self.mcu);
         flags.extend(["-nostdlib", "-fuse-ld=lld", "-Wl,--gc-sections"].map(String::from));
         flags.extend(self.mcu.cflags.iter().cloned());
@@ -160,12 +177,48 @@ impl Job<'_> {
             flags.push(format!("-L{}", dir.display()));
         }
         flags.push(format!("-T{}", script.display()));
+        flags.push("-Wl,--start-lib".into());
+        flags.extend(spare.map(|o| o.display().to_string()));
+        flags.push("-Wl,--end-lib".into());
         flags
     }
 
     fn compile(&self, units: &[Unit], flags: &[String]) -> Result<Vec<Built>, Diags> {
+        self.nothing_hidden(units, flags)?;
         let units: Vec<(PathBuf, Vec<String>)> = units.iter().map(|u| (u.file.clone(), flags.to_vec())).collect();
         self.cc.objects(&units, Key::Text).map_err(|e| explain::compiling(e, self))
+    }
+
+    /// Files from outside would be in the image without anybody noticing them, nor when
+    /// they change.
+    fn nothing_hidden(&self, units: &[Unit], flags: &[String]) -> Result<(), Diags> {
+        let one = |u: &Unit| -> Result<Vec<Diag>, Diag> {
+            // What does not compile is reported by the compiler.
+            let Ok(text) = self.cc.preprocess(&u.file, flags) else { return Ok(Vec::new()) };
+            let mut wrong: Vec<Diag> = self
+                .cc
+                .foreign(&text)?
+                .iter()
+                .map(|path| {
+                    Diag::error("S010", format!("{} includes `{path}`, which does not lie in the project", u.name))
+                        .help("copy it into the project")
+                })
+                .collect();
+            if text.assembles
+                && let Ok(made) = self.cc.listing(&u.file, flags, Key::Text)
+            {
+                let text = std::fs::read(&made.path).unwrap_or_default();
+                if let Some(directive) = sources::reads_a_file(&String::from_utf8_lossy(&text)) {
+                    wrong.push(sources::not_supported(directive).about(&u.name));
+                }
+            }
+            Ok(wrong)
+        };
+        let mut wrong = Diags::default();
+        for found in parallel(units, one) {
+            found?.into_iter().for_each(|d| wrong.push(d));
+        }
+        if wrong.has_errors() { Err(wrong) } else { Ok(()) }
     }
 
     /// Everything somebody wrote for this firmware, macros of the manifest too.

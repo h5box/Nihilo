@@ -38,8 +38,9 @@ fn board(p: &Project, d: &Design, f: Option<&Firmware>, plan: &TestPlan, fault: 
     let mut failed = None;
     for (i, step) in plan.steps.iter().enumerate() {
         let r = bench.step(&step.action);
-        readings.push(shown(&step.action, &r));
-        if !passes(&step.action, &r) {
+        let absent = fault.is_some_and(|f| faults::absent(&step.action, f));
+        readings.push(if absent { json!({ "seen": false }) } else { shown(&step.action, &r) });
+        if absent || !passes(&step.action, &r) {
             failed = Some(i);
             break;
         }
@@ -106,6 +107,17 @@ fn an_operator_at_the_jig() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// What the script does with ports, pieces of lines and lists that no terminal shows.
+#[test]
+fn parts_of_the_script() {
+    let mut python = Command::new("python3");
+    let Ok(out) = python.arg(here("tests/operator/parts.py")).env("PYTHONDONTWRITEBYTECODE", "1").output() else {
+        println!("Python is not installed: nobody looks at the script");
+        return;
+    };
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+}
+
 /// Makes `operator/plan.json`.
 #[test]
 #[ignore = "a tool, not a test"]
@@ -116,13 +128,15 @@ fn write_the_plan() {
         let (mut x, mut y, mut high) = (1.0, 1.0, 0.0f64);
         for (part, _) in d.real_parts().filter(|(id, _)| d.is_below(*id) == (layer == Layer::Bottom)) {
             let c = d.footprint(part).courtyard;
+            // The contacts of a jig need 2.4 mm from middle to middle.
+            let air = if d.def(part).class == PartClass::TestPoint { 0.5 } else { 0.1 };
             if x + c.width() > d.board.width_mm {
-                (x, y, high) = (1.0, y + high + 0.1, 0.0);
+                (x, y, high) = (1.0, y + high, 0.0);
             }
             let left = if layer == Layer::Bottom { c.x1 } else { -c.x0 };
             placements.push(Placement { part, x_mm: x + left, y_mm: y - c.y0, rot_deg: 0.0, layer });
-            x += c.width() + 0.1;
-            high = high.max(c.height());
+            x += c.width() + air;
+            high = high.max(c.height() + air);
         }
     }
     placements.sort_by_key(|p| p.part);

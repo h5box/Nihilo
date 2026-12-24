@@ -1,15 +1,17 @@
 //! Devices in every state an attack may find them in, and the judgement of one
 //! attack on them.
 
+use super::acts::{Act, acts, reach};
 use super::attack::{Attack, Cause, During, Move, Start, volts};
 use super::bench::{Bench, Run};
 use super::device::{Feed, rails};
 use super::harm;
-use super::proof::{Eye, Proof};
+use super::proof::{Eye, Held, Proof};
 use crate::Watch;
 use nihilo_ir::*;
 use nihilo_native::judge::Overload;
 use nihilo_native::{RunOptions, Snapshot};
+use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
 /// Attacks shorter than this are over before a device could keep a promise; the
@@ -17,6 +19,8 @@ use std::sync::OnceLock;
 pub const BRIEF: f64 = 0.02;
 /// How long a device may need to find its way back. Longer than usual watchdogs.
 const PATIENCE: f64 = 10.0;
+/// How often somebody tries every button and every word: some devices have more than two modes.
+const ROUNDS: usize = 3;
 /// Without supply before it comes back, when nothing else helped.
 const POWER_OFF: f64 = 2.0;
 /// Time of a spark, and when what follows it counts as something of its own.
@@ -36,6 +40,10 @@ pub struct Stand<'a> {
     /// Tried after every attack; the others only after those that speak for more.
     pub proof: Proof,
     pub others: Vec<Proof>,
+    /// The usual scenario without what it does to a part, for attacks on that part, and
+    /// with what is left of its promises then.
+    calm: Vec<(PartId, Proof)>,
+    acts: Vec<Act>,
     fast: States,
     exact: OnceLock<Result<States, Diag>>,
     /// What to keep of the fine runs.
@@ -47,6 +55,9 @@ struct States {
     cold: Snapshot,
     working: Snapshot,
     moments: Vec<(Start, Snapshot)>,
+    /// What the undisturbed device overloads on its way to work; with coarse
+    /// tolerances also what it may overload.
+    loads: Vec<Overload>,
 }
 
 /// What was seen of a device during and after an attack.
@@ -56,6 +67,10 @@ pub struct Seen {
     /// Promises broken while the attack went on, or never kept again: what was
     /// expected and what was seen.
     pub missed: Vec<(String, String)>,
+    /// The scenario they belong to, where that is not the one the attack is judged by.
+    pub scenario: Option<String>,
+    /// What was expected and what the device said instead while a sensor was moved.
+    pub otherwise: Vec<(String, String)>,
     /// Only cutting the supply helps.
     pub needs_power_cut: Option<bool>,
     pub symptoms: Vec<String>,
@@ -65,6 +80,9 @@ pub struct Seen {
     pub memory: Option<FirmwareUse>,
     /// Something came close enough to a limit to look at it with fine tolerances.
     pub close: bool,
+    /// When the attack began, and how much later that was still seen, once it was over.
+    began: f64,
+    pub late: f64,
     pub simulated: f64,
 }
 
@@ -72,7 +90,8 @@ impl<'a> Stand<'a> {
     /// Starts devices and lets them come to work.
     pub fn new(bench: Bench<'a>, feeds: Vec<Feed>, proof: Proof, others: Vec<Proof>, moments: &[Start]) -> Result<Stand<'a>, Diag> {
         let fast = States::new(&bench, &feeds, &proof, Fidelity::Fast, moments)?;
-        Ok(Stand { bench, feeds, proof, others, fast, exact: OnceLock::new(), moments: Vec::new() })
+        let acts = acts(&bench.d);
+        Ok(Stand { bench, feeds, proof, others, calm: Vec::new(), acts, fast, exact: OnceLock::new(), moments: Vec::new() })
     }
 
     /// Moments that fine runs will be asked for.
@@ -88,6 +107,11 @@ impl<'a> Stand<'a> {
     fn exact(&self) -> Result<&States, Diag> {
         let make = || States::new(&self.bench, &self.feeds, &self.proof, Fidelity::Exact, &self.moments);
         self.exact.get_or_init(make).as_ref().map_err(Clone::clone)
+    }
+
+    /// What the device overloads without any attack.
+    pub fn own_loads(&self) -> Result<&[Overload], Diag> {
+        if self.fast.loads.is_empty() { Ok(&[]) } else { Ok(&self.exact()?.loads) }
     }
 
     /// Runs `f` on undisturbed devices from the moment `start` on.
@@ -106,20 +130,78 @@ impl<'a> Stand<'a> {
         })
     }
 
-    /// Notes which promises of a scenario an undisturbed device keeps, wherever in its
-    /// work the scenario finds it.
-    pub fn learn(&self, mut proof: Proof, offsets: &[f64], w: &mut Watch) -> Result<Proof, Diags> {
-        let starts: Vec<Start> = std::iter::once(Start::Starting(0.0)).chain(offsets.iter().map(|t| Start::Working(*t))).collect();
-        let checks = |start: &Start| self.from(*start, Fidelity::Fast, |run| Ok(proof.run(&self.bench.d, run, None)?.checks));
-        let mut runs = w.each(&starts, checks, |_, _| None)?.into_iter();
-        let first = runs.next().transpose()?.unwrap_or_default();
-        proof.again = vec![true; first.len()];
-        for r in runs {
-            proof.again.iter_mut().zip(&r?).for_each(|(held, c)| *held &= c.passed);
+    /// Notes which promises of these scenarios an undisturbed device keeps: wherever in
+    /// its work they find it, every time anew, and whatever the others left behind.
+    pub fn learn(&self, mut proofs: Vec<Proof>, offsets: &[f64], w: &mut Watch) -> Result<Vec<Proof>, Diags> {
+        let d = &self.bench.d;
+        // As after an attack.
+        let mut rows = vec![(Start::Working(0.0), std::iter::once(&self.proof).chain(&proofs).collect::<Vec<_>>())];
+        for p in &proofs {
+            rows.push((Start::Starting(0.0), vec![p]));
+            rows.extend(offsets.iter().map(|t| (Start::Working(*t), vec![p, p])));
         }
-        proof.first = first.iter().map(|c| c.passed).collect();
-        proof.broken = first.into_iter().filter(|c| !c.passed).map(|c| (c.text, c.measured)).collect();
-        Ok(proof)
+        let play = |(start, row): &(Start, Vec<&Proof>)| {
+            let one = |run: &mut Run, p: &Proof| {
+                let r = p.run(d, run, &[])?;
+                p.leave(run, &[])?;
+                Ok((p.kept(d, &r), r.checks))
+            };
+            self.from(*start, Fidelity::Fast, |run| row.iter().map(|p| one(run, p)).collect::<Result<Vec<_>, Diag>>())
+        };
+        let mut seen = Vec::new();
+        for ((start, row), runs) in rows.iter().zip(w.each(&rows, play, |_, _| None)?) {
+            seen.extend(row.iter().zip(runs?).map(|(p, run)| (p.scenario.name.clone(), *start, run)));
+        }
+        for p in &mut proofs {
+            for (_, start, (kept, checks)) in seen.iter().filter(|(name, ..)| *name == p.scenario.name) {
+                if *start == Start::Starting(0.0) {
+                    p.first = kept.clone();
+                    p.broken = checks.iter().filter(|c| !c.passed).map(|c| (c.text.clone(), c.measured.clone())).collect();
+                } else if p.again.is_empty() {
+                    p.again = kept.clone();
+                } else {
+                    p.again.iter_mut().zip(kept).for_each(|(held, k)| *held = (*held).min(*k));
+                }
+            }
+        }
+        Ok(proofs)
+    }
+
+    /// Finds out which promises of the usual scenario hang on what happens to these
+    /// parts: those that are broken when nothing happens to them. Where a part measures
+    /// something, also those that are broken when that stays as some scenario sets it: a
+    /// display that comes on with the light is no failure in the brightest one.
+    pub fn learn_calm(&mut self, parts: BTreeSet<PartId>, w: &mut Watch) -> Result<(), Diags> {
+        let d = &self.bench.d;
+        let (mut calm, mut runs) = (Vec::new(), Vec::new());
+        for part in parts {
+            let quiet = self.proof.without(part);
+            let measures = d.def(part).class == PartClass::Sensor;
+            let turned = if measures { reach(&self.acts, part) } else { Vec::new() };
+            let states = quiet.iter().map(|_| None).chain(turned.into_iter().map(Some));
+            runs.extend(states.flat_map(|m| [Start::Starting(0.0), Start::Working(0.0)].map(|start| (calm.len(), start, m.clone()))));
+            calm.push((part, quiet.unwrap_or_else(|| self.proof.clone())));
+        }
+        let play = |(i, start, turned): &(usize, Start, Option<Move>)| {
+            let p = &calm[*i].1;
+            let turned: Vec<(f64, Move)> = turned.iter().map(|m| (0.0, m.clone())).collect();
+            self.from(*start, Fidelity::Fast, |run| {
+                run.play(run.s.now(), &turned, 0.0)?;
+                Ok(p.kept(d, &p.run(d, run, &turned)?))
+            })
+        };
+        let seen = w.each(&runs, play, |_, _| None)?;
+        for ((i, start, turned), kept) in runs.iter().zip(seen) {
+            let p = &mut calm[*i].1;
+            let mut kept = kept?;
+            if turned.is_some() {
+                p.never_excused(d).zip(&mut kept).filter(|(never, _)| *never).for_each(|(_, k)| *k = Held::Yes);
+            }
+            let held = if *start == Start::Starting(0.0) { &mut p.first } else { &mut p.again };
+            held.iter_mut().zip(kept).for_each(|(held, k)| *held = (*held).min(k));
+        }
+        self.calm = calm;
+        Ok(())
     }
 
     /// Whether the usual scenario misses anything when the firmware stands still.
@@ -127,7 +209,7 @@ impl<'a> Stand<'a> {
         let d = &self.bench.d;
         self.from(Start::Working(0.0), Fidelity::Fast, |run| {
             run.s.hold_core(None, true)?;
-            let r = self.proof.run(d, run, None)?;
+            let r = self.proof.run(d, run, &[])?;
             Ok(!self.proof.missed(d, &r, &self.proof.again, Eye::Strict).is_empty())
         })
     }
@@ -144,10 +226,10 @@ impl<'a> Stand<'a> {
 
     /// What becomes of the device's work.
     pub fn function(&self, a: &Attack, fidelity: Fidelity) -> Result<Seen, Diag> {
-        let proof = self.measure(a);
+        let proof = if a.lasts { self.meanwhile(a) } else { self.measure(a) };
         self.from(a.start, fidelity, |run| {
-            let mut seen = Seen::default();
-            let calm = self.during(a, proof, run, &mut seen)?;
+            let mut seen = Seen { began: run.s.now(), ..Seen::default() };
+            let calm = self.during(a, run, &mut seen)?;
             self.after(a, proof, run, calm, &mut seen)?;
             seen.simulated = run.simulated;
             Ok(seen)
@@ -160,15 +242,23 @@ impl<'a> Stand<'a> {
         self.others.iter().find(named).unwrap_or(&self.proof)
     }
 
+    /// The same as it goes on during the attack: one that turns a knob is not disturbed by
+    /// what the scenario does to the same part.
+    fn meanwhile(&self, a: &Attack) -> &Proof {
+        let calm = a.turns().and_then(|part| self.calm.iter().find(|(p, _)| *p == part));
+        calm.map_or(self.measure(a), |(_, proof)| proof)
+    }
+
     /// The attack itself. Returns whether the device kept its promises, and whether
     /// that already shows that it works afterwards.
-    fn during(&self, a: &Attack, proof: &Proof, run: &mut Run, seen: &mut Seen) -> Result<(bool, bool), Diag> {
-        let origin = run.s.now();
-        if a.length < BRIEF {
+    fn during(&self, a: &Attack, run: &mut Run, seen: &mut Seen) -> Result<(bool, bool), Diag> {
+        let (proof, origin) = (self.meanwhile(a), run.s.now());
+        // What is owed all the time is looked at, however short the scenario.
+        if a.length < BRIEF && a.during == During::Nothing {
             run.s.reset_stats()?;
             run.play(origin, &a.moves, a.length)?;
             for n in run.s.report()? {
-                self.look(a, &n, a.length.max(1e-9), seen);
+                self.look(a, &n, a.length.max(1e-9), seen)?;
             }
             return Ok((true, false));
         }
@@ -177,22 +267,28 @@ impl<'a> Stand<'a> {
         let mut moves = &a.moves[..];
         let mut kept = true;
         loop {
-            proof.begin(&self.bench.d, run, a.celsius(), &RunOptions::default())?;
+            let done = &a.moves[..a.moves.len() - moves.len()];
+            proof.begin(&self.bench.d, run, a.celsius(), done)?;
             let end = run.s.now() - origin + proof.seconds();
             moves = run.play(origin, moves, end)?;
             let r = run.s.finish()?;
-            r.nodes.iter().for_each(|n| self.look(a, n, proof.seconds(), seen));
+            r.nodes.iter().try_for_each(|n| self.look(a, n, proof.seconds(), seen))?;
             let missed = proof.missed(&self.bench.d, &r, held, eye);
             if kept && a.during != During::Nothing {
                 seen.missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
+            }
+            if eye == Eye::Calm && seen.otherwise.is_empty() {
+                seen.otherwise = proof.otherwise(&self.bench.d, &r, held);
             }
             kept &= missed.is_empty();
             held = &proof.again;
             if end >= a.length {
                 let begun = end - proof.seconds();
                 let shown = |c: &CheckResult| c.passed && (a.lasts || c.at.is_none_or(|at| begun + at > a.length));
-                let proven = missed.is_empty() && held.iter().zip(&r.checks).all(|(h, c)| !h || shown(c));
-                return Ok((kept, proven && eye == Eye::Strict));
+                let proven = missed.is_empty() && held.iter().zip(&r.checks).all(|(h, c)| *h == Held::No || shown(c));
+                // Less than the whole scenario shows nothing about the whole one.
+                let whole = a.lasts || (eye == Eye::Strict && std::ptr::eq(proof, self.measure(a)));
+                return Ok((kept, proven && whole));
             }
             // What the device owes nobody is only of interest until it fails.
             if a.during == During::Nothing && !kept {
@@ -200,7 +296,7 @@ impl<'a> Stand<'a> {
                 let from = run.s.now();
                 run.play(origin, moves, a.length)?;
                 for n in run.s.report()? {
-                    self.look(a, &n, run.s.now() - from, seen);
+                    self.look(a, &n, run.s.now() - from, seen)?;
                 }
                 return Ok((kept, false));
             }
@@ -209,67 +305,106 @@ impl<'a> Stand<'a> {
 
     /// Gives the device time to work again.
     fn after(&self, a: &Attack, proof: &Proof, run: &mut Run, (kept, proven): (bool, bool), seen: &mut Seen) -> Result<(), Diag> {
-        let over = run.s.now();
-        let mut tries = 0;
-        // Another piece stays another piece, however long one waits.
-        let patience = if a.lasts { 0.0 } else { PATIENCE };
-        let mut works = proven;
-        while !works {
-            let r = proof.run(&self.bench.d, run, None)?;
-            tries += 1;
-            r.nodes.iter().for_each(|n| self.look(a, n, proof.seconds(), seen));
-            let missed = proof.missed(&self.bench.d, &r, &proof.again, Eye::Strict);
-            works = missed.is_empty();
-            if !works && run.s.now() - over > patience {
-                seen.missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
-                seen.symptoms.extend(self.symptoms(run, &r)?);
-                if !a.lasts {
-                    self.cut_supply(proof, run, seen)?;
-                }
-                seen.verdict = Some(Verdict::Stuck);
-                return Ok(());
-            }
-        }
+        let tries = if proven { Some(0) } else { self.back(a, proof, run, seen)? };
+        let Some(tries) = tries else { return Ok(()) };
         let at_once = tries <= if a.during == During::Calm { 2 } else { 1 };
         seen.verdict = Some(if kept && at_once { Verdict::Unharmed } else { Verdict::Recovered });
-        if a.speaks {
-            self.other_proofs(run, seen)?;
+        if !a.speaks {
+            return Ok(());
+        }
+        // The scenarios that look at something else.
+        proof.leave(run, a.stays())?;
+        for proof in self.others.iter().filter(|p| p.tells(&p.again)) {
+            let Some(tries) = self.back(a, proof, run, seen)? else { return Ok(()) };
+            if tries > 1 {
+                seen.verdict = seen.verdict.max(Some(Verdict::Recovered));
+            }
+            proof.leave(run, a.stays())?;
         }
         Ok(())
     }
 
-    /// The scenarios that look at something else.
-    fn other_proofs(&self, run: &mut Run, seen: &mut Seen) -> Result<(), Diag> {
-        for proof in self.others.iter().filter(|p| p.tells(&p.again)) {
-            let over = run.s.now();
-            let mut tries = 0;
-            loop {
-                let r = proof.run(&self.bench.d, run, None)?;
-                tries += 1;
-                let missed = proof.missed(&self.bench.d, &r, &proof.again, Eye::Strict);
-                if missed.is_empty() {
-                    if tries > 1 {
-                        seen.verdict = seen.verdict.max(Some(Verdict::Recovered));
-                    }
-                    break;
+    /// Runs a scenario until the device keeps its promises again, and returns how often. If it
+    /// never does, it is stuck. An attack that people make every day may have brought it into
+    /// another mode, so they do what its scenarios tell to get it out of there.
+    fn back(&self, a: &Attack, proof: &Proof, run: &mut Run, seen: &mut Seen) -> Result<Option<usize>, Diag> {
+        let (d, over) = (&self.bench.d, run.s.now());
+        let judges = std::ptr::eq(proof, if a.lasts { self.meanwhile(a) } else { self.measure(a) });
+        // Another piece stays another piece, however long one waits.
+        let patience = if a.lasts { 0.0 } else { PATIENCE };
+        let known = !a.lasts && self.same_acts(a).next().is_some();
+        let hands: Vec<&Act> = self.acts.iter().filter(|x| known && x.by_hand).collect();
+        let mut hands = hands.iter().cycle().take(ROUNDS * hands.len());
+        let mut least: Option<Vec<String>> = None;
+        let mut tries = 0;
+        loop {
+            tries += 1;
+            let begun = run.s.now() - over;
+            let r = proof.run(d, run, a.stays())?;
+            if judges {
+                let before = std::mem::take(&mut seen.close);
+                r.nodes.iter().try_for_each(|n| self.look(a, n, proof.seconds(), seen))?;
+                if seen.close {
+                    seen.late = run.s.now() - seen.began;
                 }
-                if run.s.now() - over > PATIENCE {
-                    seen.missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
-                    seen.symptoms.extend(self.symptoms(run, &r)?);
-                    seen.verdict = Some(Verdict::Stuck);
-                    return Ok(());
+                seen.close |= before;
+            }
+            let missed = proof.missed(d, &r, &proof.again, Eye::Strict);
+            if missed.is_empty() {
+                return Ok(Some(tries));
+            }
+            if least.as_ref().is_none_or(|l| missed.len() < l.len()) {
+                least = Some(missed.iter().map(|c| c.text.clone()).collect());
+            }
+            if let Some(act) = hands.next() {
+                proof.leave(run, a.stays())?;
+                run.play(run.s.now(), &act.moves, act.seconds)?;
+            } else if begun >= patience {
+                let missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
+                let mut symptoms = self.symptoms(run, &r)?;
+                let helps = if a.lasts { None } else { self.cut_supply(proof, run, &mut symptoms)? };
+                if known && helps != Some(false) && self.is_a_mode(a, proof, &least.unwrap_or_default())? {
+                    return Ok(Some(tries));
                 }
+                (seen.missed, seen.needs_power_cut, seen.verdict) = (missed, helps, Some(Verdict::Stuck));
+                seen.symptoms.extend(symptoms);
+                seen.scenario = (!judges).then(|| proof.scenario.name.clone());
+                return Ok(None);
+            } else {
+                proof.leave(run, a.stays())?;
             }
         }
-        Ok(())
+    }
+
+    /// What scenarios do that this attack does as well, only harder.
+    fn same_acts(&self, a: &Attack) -> impl Iterator<Item = &Act> {
+        self.acts.iter().filter(move |x| a.uses.as_ref() == Some(&x.what))
+    }
+
+    /// Whether a device that nobody attacks misses all this too, and as long, after a scenario
+    /// has done to it what this attack does.
+    fn is_a_mode(&self, a: &Attack, proof: &Proof, missed: &[String]) -> Result<bool, Diag> {
+        let d = &self.bench.d;
+        for act in self.same_acts(a) {
+            let there = self.from(a.start, Fidelity::Fast, |run| {
+                run.play(run.s.now(), &act.moves, act.seconds)?;
+                run.wait(PATIENCE)?;
+                let r = proof.run(d, run, &[])?;
+                Ok(proof.missed(d, &r, &proof.again, Eye::Strict).iter().map(|c| c.text.clone()).collect::<Vec<_>>())
+            })?;
+            if missed.iter().all(|m| there.contains(m)) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// Finds out whether the device works again once its supply was gone, if somebody
     /// can take it away.
-    fn cut_supply(&self, proof: &Proof, run: &mut Run, seen: &mut Seen) -> Result<(), Diag> {
+    fn cut_supply(&self, proof: &Proof, run: &mut Run, symptoms: &mut Vec<String>) -> Result<Option<bool>, Diag> {
         let d = &self.bench.d;
         if self.feeds.is_empty() {
-            return Ok(());
+            return Ok(None);
         }
         for f in &self.feeds {
             run.act(&f.unplug(d, true))?;
@@ -286,19 +421,19 @@ impl<'a> Stand<'a> {
             run.act(&f.unplug(d, false))?;
         }
         run.wait(proof.seconds())?;
-        let r = proof.run(d, run, None)?;
+        let r = proof.run(d, run, &[])?;
         let helps = proof.missed(d, &r, &proof.again, Eye::Strict).is_empty();
-        seen.needs_power_cut = Some(helps);
         if !helps {
-            seen.symptoms.extend(kept);
+            symptoms.extend(kept);
         }
-        Ok(())
+        Ok(Some(helps))
     }
 
     /// Collects what a report says besides promises.
-    fn look(&self, a: &Attack, n: &NodeReport, seconds: f64, seen: &mut Seen) {
+    fn look(&self, a: &Attack, n: &NodeReport, seconds: f64, seen: &mut Seen) -> Result<(), Diag> {
         let d = &self.bench.d;
-        seen.close |= harm::close(d, n, seconds, a.length, a.hottest);
+        let near = harm::nearly(d, n, seconds, a.length, a.hottest);
+        seen.close |= harm::may_be_news(&near, self.own_loads()?, &self.fast.loads);
         for l in n.log.iter().filter(|l| l.fault) {
             if d.part_by_path(&l.part).is_some_and(|p| d.def(p).is_virtual()) {
                 let text = format!("{} says: {}", l.part, l.text);
@@ -309,9 +444,13 @@ impl<'a> Stand<'a> {
                 seen.faults.push(l.clone());
             }
         }
-        // A pin on nothing has no level, and none is promised while the supply moves.
+        // When a supply comes, goes or does both, a pin with a capacitor passes through the
+        // levels in between once each way, and that counts as a doubt although it switches.
+        let moves = rails(d).any(|(net, _, nominal)| n.nets[net].min_volts < 0.9 * nominal);
+        let usual = if moves { 2 } else { 0 };
+        // A pin on nothing has no level.
         let connected = |p: &PinStress| d.parts[p.pin.part].pins[p.pin.pin].is_some_and(|net| d.nets[net].pins.len() > 1);
-        for p in n.pins.iter().filter(|p| p.doubtful > 0 && !a.moves_supply() && connected(p)) {
+        for p in n.pins.iter().filter(|p| p.doubtful > usual && !a.moves_supply() && connected(p)) {
             match seen.doubts.iter_mut().find(|(pin, _)| *pin == p.pin) {
                 Some((_, count)) => *count += p.doubtful,
                 None => seen.doubts.push((p.pin, p.doubtful)),
@@ -320,6 +459,7 @@ impl<'a> Stand<'a> {
         if let Some(f) = n.firmware.filter(|f| f.ram_bytes > f.ram_total && seen.memory.is_none_or(|m| f.ram_bytes > m.ram_bytes)) {
             seen.memory = Some(f);
         }
+        Ok(())
     }
 
     /// What is wrong with a device that does not come back.
@@ -352,7 +492,7 @@ impl<'a> Stand<'a> {
 
     /// The attack as pictures: what the nets it is about do, from its beginning on.
     pub fn record(&self, a: &Attack, nets: &[NetId]) -> Result<Vec<Wave>, Diag> {
-        let proof = self.measure(a);
+        let proof = self.meanwhile(a);
         let ambient_c = a.celsius().unwrap_or(proof.scenario.ambient_c);
         let (fidelity, sc) = if a.length < BRIEF {
             let seconds = if a.is_spark() { SPARK_SHOWN } else { (3.0 * a.length).max(20e-6) };
@@ -369,11 +509,13 @@ impl<'a> Stand<'a> {
         })
     }
 
-    /// What no datasheet allows, from a run with fine tolerances.
-    pub fn damage(&self, a: &Attack) -> Result<(Vec<Overload>, f64), Diag> {
+    /// What the attack does that no datasheet allows, from a run with fine tolerances. The
+    /// run takes at least so many seconds: a device may harm itself when all is over.
+    pub fn damage(&self, a: &Attack, late: f64) -> Result<(Vec<Overload>, f64), Diag> {
+        let own = self.own_loads()?;
         self.from(a.start, Fidelity::Exact, |run| {
-            let found = if a.is_spark() { self.strike(a, run)? } else { self.load(a, run)? };
-            Ok((worst(found), run.simulated))
+            let found = if a.is_spark() { self.strike(a, run)? } else { self.load(a, late, run)? };
+            Ok((harm::worst(found.into_iter().filter(|o| harm::is_news(o, own))), run.simulated))
         })
     }
 
@@ -392,16 +534,17 @@ impl<'a> Stand<'a> {
 
     /// Averages are taken second by second, so that a short overload does not hide in
     /// a long attack. When a supply comes back or a short goes away, that belongs to it.
-    fn load(&self, a: &Attack, run: &mut Run) -> Result<Vec<Overload>, Diag> {
+    fn load(&self, a: &Attack, late: f64, run: &mut Run) -> Result<Vec<Overload>, Diag> {
         let (d, origin) = (&self.bench.d, run.s.now());
-        self.measure(a).begin(d, run, a.celsius(), &RunOptions::default())?;
+        self.meanwhile(a).begin(d, run, a.celsius(), &[])?;
         let mut moves: &[(f64, Move)] = &a.moves;
         let mut found = Vec::new();
-        let (mut at, end) = (0.0, a.length + AFTERMATH);
+        let (mut at, end) = (0.0, late.max(a.length + AFTERMATH));
         while at < end {
             let next = (at + harm::HEAT_SECONDS).min(end);
             moves = run.play(origin, moves, next)?;
-            found.extend(run.s.report()?.iter().flat_map(|n| harm::loaded(d, n, next - at, a.hottest)));
+            let seconds = if a.is_state() { harm::HEAT_SECONDS } else { next - at };
+            found.extend(run.s.report()?.iter().flat_map(|n| harm::loaded(d, n, seconds, a.hottest)));
             run.s.reset_stats()?;
             at = next;
         }
@@ -411,17 +554,31 @@ impl<'a> Stand<'a> {
 
 impl States {
     fn new(b: &Bench, feeds: &[Feed], proof: &Proof, fidelity: Fidelity, moments: &[Start]) -> Result<States, Diag> {
-        let (cold, working) = b.fresh(fidelity, |run| {
+        let mut states = b.fresh(fidelity, |run| {
             for f in feeds {
                 run.act(&f.volts(f.volts, 0.0))?;
             }
             let cold = run.s.snapshot()?;
             let seconds = proof.seconds().max(SETTLED);
             run.s.begin(&b.d, &proof.quiet(seconds), &RunOptions::default())?;
-            run.wait(seconds)?;
-            Ok((cold, run.s.snapshot()?))
+            let mut loads = Vec::new();
+            let mut left = seconds;
+            let mut pace: f64 = 0.0;
+            while left > 0.0 {
+                let piece = left.min(harm::HEAT_SECONDS);
+                run.wait(piece)?;
+                pace = pace.max(run.s.pace()?);
+                let over = |n: &NodeReport| match fidelity {
+                    Fidelity::Fast => harm::nearly(&b.d, n, piece, piece, None),
+                    Fidelity::Exact => harm::loaded(&b.d, n, piece, None),
+                };
+                loads.extend(run.s.report()?.iter().flat_map(over));
+                run.s.reset_stats()?;
+                left -= piece;
+            }
+            b.pace.get_or_init(|| pace);
+            Ok(States { cold, working: run.s.snapshot()?, moments: Vec::new(), loads: harm::worst(loads) })
         })?;
-        let mut states = States { cold, working, moments: Vec::new() };
         states.add(b, moments)?;
         Ok(states)
     }
@@ -457,20 +614,12 @@ impl States {
 /// A device that was switched on so long ago is at work, whatever its scenario says.
 const SETTLED: f64 = 1.0;
 
-/// Each overload once, where it was worst.
-fn worst(all: Vec<Overload>) -> Vec<Overload> {
-    let mut out: Vec<Overload> = Vec::new();
-    for o in all {
-        match out.iter_mut().find(|x| x.subject == o.subject && x.what == o.what) {
-            Some(x) if (o.value / o.limit).abs() > (x.value / x.limit).abs() => *x = o,
-            Some(_) => {}
-            None => out.push(o),
-        }
-    }
-    out
-}
-
 impl Attack {
+    /// What it has changed for good.
+    fn stays(&self) -> &[(f64, Move)] {
+        if self.lasts { &self.moves } else { &[] }
+    }
+
     /// Ambient in which the scenario runs, where the attack is about that.
     fn celsius(&self) -> Option<f64> {
         match self.cause {

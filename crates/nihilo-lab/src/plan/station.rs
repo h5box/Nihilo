@@ -22,6 +22,8 @@ pub const LEAKY: f64 = 1e6;
 
 /// Resistance of leads and contacts of the supply.
 pub const SUPPLY_OHMS: f64 = 0.1;
+/// Driver of a serial adapter that holds its line low, ohms.
+pub const ADAPTER_OHMS: f64 = 50.0;
 /// Seconds in which the supply must reach its voltage. With the current limited,
 /// this is also how long a board with a short is fed.
 pub const RISE: f64 = 0.1;
@@ -29,13 +31,17 @@ pub const RISE: f64 = 0.1;
 pub const SUPPLY_ERROR: f64 = 0.02;
 /// Seconds over which volts and amperes are averaged, as a hand-held meter does.
 pub const LOOK: f64 = 0.5;
+/// Seconds from the moment on which an instrument can be read. Within them somebody does.
+pub const MOMENTS: f64 = 10.0;
 
-/// A light that never takes this much is dark, a sounder that does not on
-/// average is silent, A.
+/// A light that takes less at any moment is dark, a sounder that does is silent, A.
 pub const NOTICED: f64 = 20e-6;
 /// Average of a light that flashes for a moment every few seconds, A. Below it
 /// there is only leakage.
 pub const FAINT: f64 = 2e-6;
+
+/// Seconds for which somebody watches a light, which may flash, or waits for a picture.
+pub const GAZE: f64 = 2.0;
 
 /// Temperature of a factory hall, °C.
 pub const ROOM: (f64, f64) = (15.0, 35.0);
@@ -69,6 +75,8 @@ pub mod time {
     pub const FLASH: f64 = 5.0;
     /// Look at something or listen, and answer.
     pub const LOOK: f64 = 2.5;
+    /// See that one part is there, and answer.
+    pub const GLANCE: f64 = 1.5;
     /// Press a button.
     pub const PRESS: f64 = 1.5;
     /// Hot air until a sensor has got warm.

@@ -427,6 +427,45 @@ static void forgets_when_it_loses_its_supply(void) {
     bench_free(b);
 }
 
+/* Section 4.8: 6 to address 0 aborts everything, as a soft reset does. */
+static void a_call_to_all_resets_it(void) {
+    bench *b = ready(25, 50);
+    CHECK(command(b, 0x39));
+    wait_us(b, 500000);
+    CHECK(!bench_i2c_general(b, PORT_I2C, 0x04));
+    CHECK(bench_load(b, PIN_VDD) > 0.05);
+    CHECK(bench_i2c_general(b, PORT_I2C, 0x06));
+    CHECK(bench_load(b, PIN_VDD) < 0.001);
+    wait_us(b, 999);
+    CHECK(!command(b, FD) && !bench_i2c_general(b, PORT_I2C, 0x06));
+    wait_us(b, 2);
+    CHECK(!answers(b));
+    measure(b, FD);
+    CHECK(bench_faults(b) == 0);
+    bench_free(b);
+}
+
+/* Table 4: 20 V/ms at most between 1.08 V and 3.6 V. */
+static void notes_a_supply_that_comes_too_fast(void) {
+    for (int fast = 0; fast < 2; fast++) {
+        bench *b = bench_new(&sht40, 4);
+        bench_volts(b, PIN_VDD, 1.0);
+        bench_power(b, true);
+        nh_time start = bench_now(b);
+        for (int us = 1; us <= 100; us++) {
+            double volts = 1.0 + (fast ? 21e-3 : 19e-3) * us;
+            bench_volts(b, PIN_VDD, volts);
+            bench_run(b, start + us * NH_US);
+        }
+        CHECK((strstr(bench_log(b), "the supply comes at 21 V/ms") != NULL) == fast);
+        bench_run(b, start + 299 * NH_US);
+        CHECK(!command(b, FD));
+        bench_run(b, start + 1001 * NH_US);
+        CHECK(command(b, FD) && bench_faults(b) == 0);
+        bench_free(b);
+    }
+}
+
 int main(void) {
     sends_the_bytes_of_the_facts();
     takes_its_time(FD, 6900, 8300);
@@ -453,5 +492,7 @@ int main(void) {
     is_as_far_off_as_it_is_told();
     follows_the_knob_at_once();
     forgets_when_it_loses_its_supply();
+    a_call_to_all_resets_it();
+    notes_a_supply_that_comes_too_fast();
     return 0;
 }

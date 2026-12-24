@@ -17,6 +17,7 @@ reading for each step that is reached:
 import csv
 import hashlib
 import json
+import math
 import os
 import re
 import select
@@ -25,6 +26,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 try:
     import pty
@@ -52,6 +54,29 @@ os.replace(os.path.join(here, "half"), os.path.join(here, "written"))
 print("done")
 """
 
+METERS = """
+import json, os
+here = os.path.dirname(os.path.abspath(__file__))
+
+def answer(*call):
+    with open(os.path.join(here, "calls"), "a") as f:
+        f.write(json.dumps(call) + "\\n")
+    with open(os.path.join(here, "answers")) as f:
+        now, *later = json.load(f)
+    with open(os.path.join(here, "answers"), "w") as f:
+        json.dump(later, f)
+    if now == "unplugged":
+        raise OSError("no cable")
+    return now
+
+def ohms(contact, ground): return answer("ohms", contact, ground)
+def farads(contact, ground): return answer("farads", contact, ground)
+def volts(contact, ground): return answer("volts", contact, ground)
+def amps(): return answer("amps")
+def power_on(contact, volts, limit): return answer("power_on", contact, volts, limit)
+def power_off(): answer("power_off")
+"""
+
 
 STEP = re.compile(r"(?:Step |第 )(\d+)(?: of |/)\d+")
 NEXT_BOARD = re.compile(r"Its number|板子编号")
@@ -61,7 +86,7 @@ class Station:
     """A folder as the package makes it, a jig with a board in it, and a terminal
     with an operator in front of it."""
 
-    def __init__(self, source, *options, tool=True, lang="en", change=None):
+    def __init__(self, source, *options, tool=True, lang="en", change=None, meters=None):
         self.top = tempfile.mkdtemp(prefix="operator-")
         self.test = os.path.join(self.top, "test")
         os.makedirs(self.test)
@@ -89,8 +114,28 @@ class Station:
         self.options = ["--port", self.port, "--lang", lang, *options]
         if tool:
             self.options += ["--flash", '"%s" "%s" write {image}' % (sys.executable, self.tool)]
+        if meters is not None:
+            with open(os.path.join(self.test, "meters.py"), "w") as f:
+                f.write(meters)
+            with open(os.path.join(self.test, "station.json"), "w") as f:
+                json.dump({"instruments": "meters.py"}, f)
         self.process = None
         self.start()
+
+    def meters_say(self, *answers):
+        """What the instruments answer from now on, one after the other."""
+        with open(os.path.join(self.test, "answers"), "w") as f:
+            json.dump(answers, f)
+
+    def meters_heard(self):
+        """What the instruments were asked since the last time."""
+        path = os.path.join(self.test, "calls")
+        if not os.path.exists(path):
+            return []
+        with open(path) as f:
+            calls = [json.loads(l) for l in f]
+        os.remove(path)
+        return calls
 
     def plug(self):
         """A new serial cable under the old name."""
@@ -355,6 +400,185 @@ def said(folder, boards):
     station.close()
 
 
+def after_the_act(folder, boards):
+    """What the board has said before somebody did something is no answer to that."""
+    good = boards[0]["readings"]
+    # Before it says 25, it says 99.
+    steps = [i for i, r in enumerate(good) if re.search("=[0-9]+", r.get("line") or "")]
+    if not steps:
+        return
+    last = steps[-1]
+    line = good[last]["line"]
+    early = {"line": line + "\r\n" + re.sub("=[0-9]+", "=99", line)}
+    press = {"do": "operator", "prompt": "Press the button.", "acts": [[0.0, {"do": "pulse"}]], "sees": [], "seconds": 1.5}
+    for act, reading in ((press, {"seen": True}), ({"do": "send", "text": "how warm"}, {"done": True})):
+
+        def twice(plan):
+            plan["steps"][last + 1: last + 1] = [{"name": "act", "action": act}, dict(plan["steps"][last])]
+
+        station = Station(folder, change=twice)
+        station.read()
+        data = {"name": act["do"], "step": None, "readings": good[:last] + [early, reading, {"line": line}] + good[last + 1:]}
+        verdict(follow(station, data, "T1"), data, "T1", station)
+        station.close()
+
+
+def one_way(folder, boards):
+    """Nobody is asked to connect a line that no contact reaches."""
+    if not any(r.get("line") for r in boards[0]["readings"]):
+        return
+
+    def deaf(plan):
+        plan["serial"]["rx"] = None
+
+    for change, wanted in ((None, "its TX to P"), (deaf, "Its TX stays free")):
+        station = Station(folder, change=change)
+        intro = station.read()
+        check(wanted in intro, "wrong wires", intro)
+        station.close()
+
+
+def with_live_steps(plan):
+    """The plan with two more steps after the supply: a current that may be nothing, and
+    the voltage."""
+    powered = next(i for i, s in enumerate(plan["steps"]) if s["action"]["do"] == "power")
+    supply = plan["steps"][powered]["action"]
+    current = {"do": "measure_supply_amps", "min": 0.0, "max": 0.02}
+    volts = {"do": "measure_volts", "net": supply["net"], "min": 0.9 * supply["volts"], "max": 1.1 * supply["volts"]}
+    steps = [{"name": "supply current", "action": current}, {"name": "supply voltage", "action": volts}]
+    plan["steps"][powered + 1: powered + 1] = steps
+
+
+def calls(station, good):
+    """For each step that an instrument can do: its number, what the instrument is asked,
+    and what it answers on a good board."""
+    contact = {}
+    for p in station.plan["probes"]:
+        contact.setdefault(p["net"], p["name"])
+    ground = contact[station.plan["ground"]]
+    names = {"measure_ohms": "ohms", "measure_farads": "farads", "measure_volts": "volts"}
+    found = []
+    for i, (s, r) in enumerate(zip(station.steps, good)):
+        a = s["action"]
+        if a["do"] in names:
+            found.append((i, [names[a["do"]], contact[a.get("from", a.get("net"))], ground], r["number"]))
+        elif a["do"] == "measure_supply_amps":
+            found.append((i, ["amps"], r["number"]))
+        elif a["do"] == "power":
+            found.append((i, ["power_on", contact[a["net"]], a["volts"], a["limit_amps"]], r["done"]))
+    return found
+
+
+def instruments(folder, boards):
+    """Meters and a supply on a cable: nobody is asked for what they tell. Whoever has to
+    step in for them hears of it, above all if the supply is still on."""
+    station = Station(folder, change=with_live_steps, meters=METERS)
+    station.read()
+    powered = next(i for i, s in enumerate(station.steps) if s["action"]["do"] == "power")
+    good = boards[0]["readings"]
+    # One meter is a little off.
+    live = [{"number": -2e-7}, {"number": station.steps[powered]["action"]["volts"]}]
+    good = good[: powered + 1] + live + good[powered + 1:]
+    plan = calls(station, good)
+    ask, tell = [c[1] for c in plan], [c[2] for c in plan]
+    check({c[0] for c in ask} == {"ohms", "farads", "power_on", "amps", "volts"}, "not every instrument is asked: %s" % ask)
+    before = sum(1 for c in plan if c[0] < powered)
+    by_hand = "Switch the supply off"
+
+    def play(serial, step, readings, answers, wanted, hands=()):
+        """One board. The instruments hear `wanted`; only the steps `hands` ask somebody."""
+        asked = []
+
+        def meddle(step, text):
+            if step in [c[0] for c in plan]:
+                asked.append(step)
+
+        data = {"name": serial, "step": step, "readings": readings}
+        station.meters_say(*answers)
+        text = follow(station, data, serial, meddle=meddle)
+        verdict(text, data, serial, station)
+        check(asked == list(hands), "%s: somebody is asked at steps %s" % (serial, asked), text)
+        heard = station.meters_heard()
+        check(heard == wanted, "%s: the instruments hear %s and not %s" % (serial, heard, wanted), text)
+        return text
+
+    text = play("good", None, good, tell + [None], ask + [["power_off"]])
+    check(by_hand not in text, "the supply is off already", text)
+    # A contact that touches at the second try.
+    play("late", None, good, [math.inf] + tell + [None], ask[:1] + ask + [["power_off"]])
+    # It is bad at the second try, too, and never gets any power.
+    play("bad", plan[0][0], [{"number": 1.0}], [1.0, 1.0], ask[:1] * 2)
+    # The supply gives up and is switched off at once.
+    dead = good[:powered] + [{"done": False}]
+    text = play("short", powered, dead, tell[:before] + [False, None], ask[: before + 1] + [["power_off"]])
+    check(by_hand not in text, "the supply is off already", text)
+    # It does not answer when it has to go off.
+    text = play("stuck", None, good, tell + ["unplugged"], ask + [["power_off"]])
+    check(by_hand in text, "nobody learns that the supply is still on", text)
+    # Every kind of trouble, one after the other; somebody reads the meters instead.
+    trouble = ["unplugged", "ERROR 7", math.nan, None]
+    answers = [trouble[i % len(trouble)] for i in range(len(plan))] + ["unplugged"]
+    text = play("torn", None, good, answers, ask + [["power_off"]], [c[0] for c in plan])
+    check(text.count("does not answer") == len(plan) + 1, "it hides that an instrument does not answer", text)
+    check(by_hand in text, "nobody learns that the supply is still on", text)
+    # Who switches it on by hand is told to switch it off, whatever the instruments say.
+    answers = tell[:before] + ["unplugged"] + tell[before + 1:] + [None]
+    text = play("half", None, good, answers, ask + [["power_off"]], [powered])
+    check(by_hand in text, "nobody learns that the supply is still on", text)
+
+    def enough(step, text):
+        return "stop" if step > powered else None
+
+    station.meters_say(*tell, None)
+    text = follow(station, {"name": "stopped", "step": None, "readings": good}, "stopped", meddle=enough)
+    check("was not finished" in text and by_hand not in text, "it does not stop as it should", text)
+    check(station.meters_heard()[-1] == ["power_off"], "the supply stays on", text)
+
+    station.kill()
+    plain = station.options
+    for file, fine in ((METERS, True), ("def ohms(contact, ground:\n", False), ("def ohm(): pass\n", False), (None, False)):
+        path = os.path.join(station.test, "meters.py")
+        os.remove(path)
+        if file is not None:
+            with open(path, "w") as f:
+                f.write(file)
+        for options in [["--check"]] + ([] if fine else [[]]):
+            station.options = plain + options
+            station.start()
+            text = station.read()
+            check(station.process.poll() == (0 if fine else 1), "it ends with %s" % station.process.poll(), text)
+            check(("power_off" if fine else "meters.py") in text and "Traceback" not in text, "it does not say what is wrong", text)
+            os.close(station.keys)
+    station.close()
+
+
+def words(folder, boards):
+    """An instrument that answers in words, and one that answers nonsense."""
+
+    def only_ohms(plan):
+        step = next(s for s in plan["steps"] if s["action"]["do"] == "measure_ohms")
+        step["action"].update({"min": 1000.0, "max": None})
+        plan["steps"] = [step]
+
+    for answer, result in (("OL", "is good"), ("4.7k", "is good"), ("0.5", "is bad"), ("ERROR 7", None)):
+        station = Station(folder, change=only_ohms)
+        station.kill()
+        with open(os.path.join(station.test, "bench.py"), "w") as f:
+            f.write("def ohms(contact, ground):\n    return %r\n" % answer)
+        with open(os.path.join(station.test, "station.json"), "w") as f:
+            json.dump({"instruments": "bench.py"}, f)
+        station.start()
+        station.read()
+        station.type("W1")
+        text = station.read()
+        if result is None:
+            check(answer in text and "in ohms?" in text, "nobody is asked instead", text)
+            station.type("5k")
+            text, result = station.read(), "is good"
+        check(result in text, "%s is read as something else" % answer, text)
+        station.close()
+
+
 def in_chinese(folder, boards):
     """A good and a bad board without a word of English, but for what the board says."""
     station = Station(folder, lang="zh")
@@ -502,10 +726,17 @@ def once_more(folder, boards):
     station.close()
 
 
-def practice(folder, boards):
+def any_number(plan):
+    """Every number that the board says is right."""
+    for s in plan["steps"]:
+        for wanted in s["action"].get("numbers", []):
+            wanted.update({"min": None, "max": None})
+
+
+def practice(folder, boards, change=None):
     """What the screen shows in practice leads to the right verdict, and nothing of
     it gets into the list of real boards."""
-    station = Station(folder, "--practise", "11")
+    station = Station(folder, "--practise", "11", change=change)
     station.read()
     known = {}
     for serial in range(1, 9):
@@ -535,20 +766,32 @@ def practice(folder, boards):
     station.close()
 
 
+def practice_with_any_number(folder, boards):
+    practice(folder, boards, any_number)
+
+
 def main():
     folder = sys.argv[1]
     with open(os.path.join(folder, "boards.json"), encoding="utf-8") as f:
         boards = json.load(f)
     good = [b for b in boards if b["step"] is None]
     check(good, "there is no good board")
-    tests = [every_board, limits, said, in_chinese, nonsense, cable, tool, image, restart, once_more, practice]
+    tests = [
+        every_board, limits, said, after_the_act, one_way, instruments, words, in_chinese, nonsense, cable, tool, image, restart,
+        once_more, practice, practice_with_any_number,
+    ]
     wanted = sys.argv[2:]
-    for t in tests:
-        if wanted and t.__name__ not in wanted:
-            continue
+    boards = good + [b for b in boards if b["step"] is not None]
+
+    def play(test):
         start = time.time()
-        t(folder, good + [b for b in boards if b["step"] is not None])
-        print("%-12s %5.1f s" % (t.__name__, time.time() - start), flush=True)
+        test(folder, boards)
+        return "%-24s %5.1f s" % (test.__name__, time.time() - start)
+
+    # Each has a station of its own, and all of them mostly wait.
+    with ThreadPoolExecutor(4) as crew:
+        for line in crew.map(play, [t for t in tests if not wanted or t.__name__ in wanted]):
+            print(line, flush=True)
 
 
 if __name__ == "__main__":

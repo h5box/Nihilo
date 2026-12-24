@@ -38,7 +38,7 @@ fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Di
     let placer = Placer::new(d)?;
     let effort = o.effort.max(1) as usize;
     let seed = |k: usize| Random::new(Random::new(o.seed).next() ^ k as u64).next();
-    let first = side_by_side(threads, effort.div_ceil(2), |k| placer.search(seed(k)));
+    let first = fresh(threads, effort, |k| placer.search(seed(k)));
     if !first.iter().any(Found::is_right) {
         // The one that comes closest says what is wrong.
         let best = first.iter().min_by(|a, b| (a.clashes, a.missed).cmp(&(b.clashes, b.missed)).then(a.cost.total_cmp(&b.cost)));
@@ -50,6 +50,19 @@ fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Di
     // The others start from what came out best.
     let again = side_by_side(threads, effort - first.len(), |k| placer.improve(&best.found, seed(first.len() + k)));
     Ok(race(d, threads, Some(best), &again).expect("there is one already").layout)
+}
+
+/// Searches from scratch: half of all attempts, or all of them if none of those
+/// is right but one almost is.
+fn fresh(threads: usize, effort: usize, search: impl Fn(usize) -> Found + Sync) -> Vec<Found> {
+    /// Clashes that are left.
+    const ALMOST: usize = 2;
+    let mut found = side_by_side(threads, effort.div_ceil(2), &search);
+    let begun = found.len();
+    if !found.iter().any(Found::is_right) && found.iter().any(|f| f.clashes <= ALMOST) {
+        found.extend(side_by_side(threads, effort - begun, |k| search(begun + k)));
+    }
+    found
 }
 
 /// Finishes the arrangements that can win and returns the best of all, the first

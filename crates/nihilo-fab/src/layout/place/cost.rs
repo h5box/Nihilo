@@ -1,10 +1,12 @@
 //! What an arrangement is worth, and what it is worth after a step. Everything
 //! is counted in millimetres of track.
 
-use super::model::{Contact, Freedom, Model, Pose, ROW_REACH_MM, Stance, TieKind};
+use super::model::{Contact, Freedom, Item, Model, Pose, ROW_REACH_MM, Stance, TieKind};
 use super::room::Block;
+use super::support::Taken;
 use super::wires::{Wiring, run};
 use nihilo_geom::Point;
+use nihilo_geom::place::WALL_MM;
 
 /// Things that only just clash are as wrong as others.
 pub const TOUCH_MM: f64 = 0.1;
@@ -18,18 +20,34 @@ const TIGHT: f64 = 1.0;
 const ROW: f64 = 0.8;
 /// How far neighbours may be off a common line to be worth something.
 const ROW_WIDTH_MM: f64 = 0.5;
-/// Per millimetre by which letters are covered.
-pub const UNREADABLE: f64 = 6.0;
+/// Per millimetre by which letters are covered that could stand elsewhere: designators,
+/// and those that the source asks for.
+const UNREADABLE: [f64; 2] = [6.0, 12.0];
+/// Letters that reach over the edge of the board or into the room of a screw are not
+/// printed at all.
+pub const LOST: f64 = 10.0;
+/// Per millimetre by which a body keeps a contact of the jig from a test point.
+const UNTESTED: f64 = 12.0;
 /// Per millimetre by which the dot beside pin 1 is in another part's outline.
 const MISLEADING: f64 = 4.0;
+/// Per millimetre by which walls, posts or other holes of the case are in the way of a
+/// hole that a part needs in it.
+pub const HIDDEN: f64 = 6.0;
 /// Per millimetre by which a body reaches over the edge of the board.
 pub const OVERHANG: f64 = 5.0;
-/// Per millimetre by which a connector stands away from the edge.
-pub const INSIDE: f64 = 2.0;
+/// Per millimetre by which a connector stands away from the edge, and by which it
+/// reaches deeper into the board than if it stood along the edge.
+pub const INSIDE: f64 = 4.0;
+pub const DEEP: f64 = 1.0;
+
+pub fn unreadable(asked: bool) -> f64 {
+    UNREADABLE[usize::from(asked)]
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Cost {
-    /// Millimetres by which things clash or wishes are missed. 0 in the end.
+    /// Millimetres by which things clash, wishes are missed, or what stands at a
+    /// text of the source covers it. 0 in the end.
     pub hard: f64,
     pub soft: f64,
 }
@@ -51,6 +69,8 @@ pub struct Arrangement<'m, 'd> {
     /// Of every pair of items; on the diagonal between an item and the board.
     pairs: Vec<Cost>,
     ties: Vec<Cost>,
+    /// How far parts reach into the places where the test jig holds the board.
+    taken: Taken,
     pub wiring: Wiring<'m>,
     trial: Trial,
 }
@@ -63,6 +83,7 @@ struct Trial {
     moved: Vec<usize>,
     pairs: Vec<(usize, Cost)>,
     ties: Vec<(usize, Cost)>,
+    taken: Taken,
 }
 
 impl<'m, 'd> Arrangement<'m, 'd> {
@@ -75,6 +96,7 @@ impl<'m, 'd> Arrangement<'m, 'd> {
             poses,
             pairs: vec![Cost::default(); items * items],
             ties: vec![Cost::default(); m.ties.len()],
+            taken: Taken::default(),
             trial: Trial { moved: vec![0; items], ..Trial::default() },
         };
         for i in 0..items {
@@ -85,12 +107,16 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         for t in 0..m.ties.len() {
             a.ties[t] = a.tie(t);
         }
+        for i in 0..items {
+            a.take(i, 1.0, a.poses[i]);
+        }
+        a.taken = a.trial.taken;
         a
     }
 
     pub fn total(&self) -> Cost {
         let items = self.poses.len();
-        let mut c = Cost { hard: 0.0, soft: self.wiring.cost() };
+        let mut c = Cost { hard: 0.0, soft: self.wiring.cost() + self.m.board.supports.cost(&self.taken) };
         for i in 0..items {
             for j in i..items {
                 c += self.pairs[i * items + j];
@@ -153,7 +179,7 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         let (m, items) = (self.m, self.poses.len());
         self.trial.pairs.clear();
         self.trial.ties.clear();
-        let mut more = -self.wiring.begin(moves.iter().flat_map(|(i, _)| m.ends_of[*i].iter().copied()));
+        let mut more = self.tilt(moves) - self.wiring.begin(moves.iter().flat_map(|(i, _)| m.ends_of[*i].iter().copied()));
         // What was paid so far for all that changes.
         for k in 0..moves.len() {
             let row = &self.pairs[moves[k].0 * items..][..items];
@@ -190,6 +216,29 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         self.wiring.weigh(more, limit, |item, contact| on_board(m, poses, item, contact)).is_some()
     }
 
+    /// Counts an item that comes to a place, or goes from there with a `sign` of -1,
+    /// where the test jig holds the board.
+    fn take(&mut self, i: usize, sign: f64, p: Pose) {
+        let item = &self.m.items[i];
+        if item.part.is_some() {
+            let by = self.m.board.supports.taken_by(&item.stances[p.turn].shade, &p);
+            self.trial.taken.iter_mut().zip(by).for_each(|(t, by)| *t += sign * by);
+        }
+    }
+
+    /// What a step costs because the jig holds the board worse.
+    fn tilt(&mut self, moves: &[(usize, Pose)]) -> f64 {
+        if self.m.board.supports.is_empty() {
+            return 0.0;
+        }
+        self.trial.taken = self.taken;
+        for (k, (i, p)) in moves.iter().enumerate() {
+            self.take(*i, -1.0, self.trial.old[k]);
+            self.take(*i, 1.0, *p);
+        }
+        self.m.board.supports.cost(&self.trial.taken) - self.m.board.supports.cost(&self.taken)
+    }
+
     /// Ties of the item that moves as number `k`, without those that belong to an
     /// earlier one too.
     fn ties_from<'a>(&'a self, moves: &[(usize, Pose)], k: usize) -> impl Iterator<Item = usize> + 'a {
@@ -208,6 +257,7 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         for (t, c) in &self.trial.ties {
             self.ties[*t] = *c;
         }
+        self.taken = self.trial.taken;
         self.wiring.accept();
     }
 
@@ -240,8 +290,9 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         let depth = |gap: f64| if gap < -ROUNDING_MM { TOUCH_MM - gap } else { 0.0 };
         let mut c = Cost::default();
         if let Some(layer) = pair.letters {
-            c.soft = UNREADABLE * depth(gap(&s.dark[layer], &t.dark[layer]));
-            return c;
+            let covered = depth(gap(&s.dark[layer], &t.dark[layer]));
+            let soft = unreadable(pair.asked) * covered;
+            return if pair.given { Cost { hard: covered, soft: 0.0 } } else { Cost { hard: 0.0, soft } };
         }
         for layer in 0..2 {
             if pair.floor[layer] {
@@ -253,11 +304,17 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         }
         // The openings that a body with this upper face would hide.
         let under = |open: &'m [(Block, f64)], top: f64| open.iter().filter(move |(_, z)| top > *z).map(|(b, _)| b);
+        let hidden =
+            |by: f64, of: &Item| if of.is_test_point { Cost { hard: 0.0, soft: UNTESTED * by } } else { Cost { hard: by, soft: 0.0 } };
         if pair.covers[0] {
-            c.hard += depth(least_gap(s.body.iter(), under(&t.open, a.body.1), (dx, dy)));
+            c += hidden(depth(least_gap(s.body.iter(), under(&t.open, a.body.1), (dx, dy))), b);
         }
         if pair.covers[1] {
-            c.hard += depth(least_gap(under(&s.open, b.body.1), t.body.iter(), (dx, dy)));
+            c += hidden(depth(least_gap(under(&s.open, b.body.1), t.body.iter(), (dx, dy))), a);
+        }
+        if pair.holes {
+            let web = least_gap(s.holes.iter().map(|h| &h.0), t.holes.iter().map(|h| &h.0), (dx, dy));
+            c.soft += HIDDEN * (WALL_MM - web).max(0.0);
         }
         if let (Some(layer), Some(dot)) = (pair.dots[0], &s.dot) {
             c += self.marked(dot, t, layer, (dx, dy));

@@ -1,14 +1,17 @@
 //! The simulated jig: does what a plan says to a simulated board and writes down
 //! what the instruments show.
 
-use super::faults::{add_part, unwire, wire};
+use super::faults::{self, add_part, unwire, wire};
 use super::{station, text};
+use crate::crew::mistrust;
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, Image, Injection, RunOptions, Session, SessionOptions, Snapshot, build_with};
 
 /// Seconds between two looks at what the terminal has received.
 const POLL: f64 = 0.02;
+/// So long the script waits for the rest of a line, which may tell of a problem.
+const REST: f64 = 0.3;
 /// A programming tool answers bits of 1 us and more, so its pin has to follow
 /// this fast, s.
 const EDGE: f64 = 2e-6;
@@ -42,6 +45,10 @@ pub struct Stand {
     pub design: Design,
     image: Image,
     terminal: Option<PartId>,
+    /// Whether a contact reaches the line on which the board listens.
+    talks: bool,
+    /// The line on which the board listens. The script holds it low until there is power.
+    held: Option<NetId>,
 }
 
 /// The surroundings of one test.
@@ -73,6 +80,7 @@ impl Stand {
     /// Takes the outside world off the board and puts it into the jig.
     pub fn new(p: &Project, d: &Design, serial: Option<SerialPort>, f: Option<&Firmware>) -> Result<Stand, Diags> {
         let mut design = d.clone();
+        design.defs.iter_mut().flat_map(|def| &mut def.stimuli).for_each(on_the_bench);
         let world: Vec<PartId> = (0..d.parts.len()).filter(|id| !d.def(*id).pins.is_empty() && is_world(d, *id)).collect();
         for part in world {
             for pin in 0..design.parts[part].pins.len() {
@@ -89,8 +97,8 @@ impl Stand {
                 let id = add_part(&mut design, "~terminal", def, part.elements);
                 design.parts[id].params = part.params;
                 design.parts[id].options = part.options;
-                for (pin, net) in [(tx, port.rx), (rx, port.tx), (gnd, d.ground)] {
-                    if let Some(pin) = pin {
+                for (pin, net) in [(tx, port.rx), (rx, Some(port.tx)), (gnd, Some(d.ground))] {
+                    if let (Some(pin), Some(net)) = (pin, net) {
                         wire(&mut design, PinRef { part: id, pin }, net);
                     }
                 }
@@ -98,12 +106,19 @@ impl Stand {
             }
         };
         let image = build_with(p, &design, f)?;
-        Ok(Stand { design, image, terminal })
+        Ok(Stand { design, image, terminal, talks: serial.is_some_and(|port| port.rx.is_some()), held: serial.and_then(|port| port.rx) })
+    }
+}
+
+/// Lets a stimulus begin with something that there is where boards are tested.
+fn on_the_bench(s: &mut StimulusDef) {
+    if let Some(there) = s.bench.filter(|b| !b.contains(s.default.value)) {
+        s.default.value = there.mid();
     }
 }
 
 fn is_world(d: &Design, part: PartId) -> bool {
-    d.def(part).is_virtual() && d.def(part).name != super::faults::BRIDGE
+    d.def(part).is_virtual() && d.def(part).name != faults::BRIDGE
 }
 
 /// A test under way.
@@ -118,7 +133,8 @@ pub struct Bench<'a> {
     limit: Option<f64>,
     /// What the terminal received before the present part of the story.
     heard: String,
-    /// How much of the text earlier steps have read.
+    /// How much of the text earlier steps have read. What the board said before somebody
+    /// did something is no answer to that.
     read: usize,
     /// Averages of the last look, until something happens to the board.
     look: Option<(NodeReport, f64)>,
@@ -149,6 +165,16 @@ impl<'a> Bench<'a> {
             lost: None,
             most_amps: 0.0,
         })
+    }
+
+    /// This board has a fault, and a good one the pace `good`.
+    pub fn mistrust(&mut self, good: f64) -> Result<(), Diag> {
+        mistrust(&mut self.s, good, false)
+    }
+
+    /// Work per second since the board got power, for [`Bench::mistrust`].
+    pub fn pace(&mut self) -> Result<f64, Diag> {
+        self.s.pace()
     }
 
     /// Never fails: what the simulator cannot do is a reading, too.
@@ -193,6 +219,37 @@ impl<'a> Bench<'a> {
         }
     }
 
+    /// Leaves the board alone for so many seconds; `most_amps` knows what it took.
+    pub fn idle(&mut self, seconds: f64) {
+        let end = self.s.now() + seconds;
+        while self.lost.is_none() && self.s.now() < end {
+            self.look = None;
+            self.step(&TestAction::MeasureSupplyAmps { min: 0.0, max: f64::MAX });
+        }
+    }
+
+    /// What each of these instruments shows at every moment of so many seconds, while nobody
+    /// does anything. After that the board is as before.
+    pub fn watch(&mut self, meters: &[&TestAction], seconds: f64) -> Result<Vec<Vec<Reading>>, Diag> {
+        let mut shown = vec![Vec::new(); meters.len()];
+        if meters.is_empty() || self.lost.is_some() {
+            return Ok(shown);
+        }
+        let before = self.s.snapshot()?;
+        let end = self.s.now() + seconds;
+        while self.lost.is_none() && self.s.now() < end {
+            self.look = None;
+            for (shown, meter) in shown.iter_mut().zip(meters) {
+                shown.push(self.step(meter));
+            }
+        }
+        self.look = None;
+        if self.lost.is_none() {
+            self.s.restore(&before)?;
+        }
+        Ok(shown)
+    }
+
     /// Seconds that this board has seen.
     pub fn now(&self) -> f64 {
         self.s.now()
@@ -201,11 +258,6 @@ impl<'a> Bench<'a> {
     /// Voltage of a net at this moment.
     pub fn volts(&mut self, net: NetId) -> Result<f64, Diag> {
         self.s.volts(0, net)
-    }
-
-    /// Largest current of each part during the last step.
-    pub fn peaks(&mut self) -> Result<Vec<f64>, Diag> {
-        Ok(self.report()?.parts.iter().map(|p| p.peak_amps).collect())
     }
 
     fn report(&mut self) -> Result<NodeReport, Diag> {
@@ -241,6 +293,9 @@ impl<'a> Bench<'a> {
         let rest = self.rest.clone();
         self.s.restore(&rest)?;
         self.powered = false;
+        if let Some(net) = self.stand.held.filter(|net| *net != from && *net != to) {
+            self.s.inject(None, net, Injection::Source { volts: 0.0, ohms: station::ADAPTER_OHMS })?;
+        }
         if to != self.board.ground {
             self.s.inject(None, to, Injection::Source { volts: 0.0, ohms: 0.0 })?;
         }
@@ -312,13 +367,11 @@ impl<'a> Bench<'a> {
             Some(net) => self.s.volts(0, net)?,
             None => 0.0,
         };
-        let grounded = self.board.nets[self.board.ground].pins.iter().any(|r| r.part == mcu);
-        let lowest = def.pins[supply].operating.map_or(0.0, |r| r.min);
-        if !grounded || vdd < lowest {
-            return refused(format!("the chip has {}", volts_text(if grounded { vdd } else { 0.0 })));
+        if faults::starved(self.board, mcu) {
+            return refused("the chip has no supply or no ground".into());
         }
-        if !self.board.nets[net].pins.iter().any(|r| r.part == mcu) {
-            return refused("the contact does not reach the chip".into());
+        if vdd < def.pins[supply].operating.map_or(0.0, |r| r.min) {
+            return refused(format!("the chip has {}", volts_text(vdd)));
         }
         let level = |b: &mut Self, volts: f64, ohms: f64| -> Result<f64, Diag> {
             b.s.inject(None, net, Injection::Source { volts, ohms })?;
@@ -331,6 +384,9 @@ impl<'a> Bench<'a> {
         self.s.inject(None, net, Injection::None)?;
         if high < 0.7 * vdd || low > 0.3 * vdd {
             return refused(format!("the line to the chip only gets to {} and {}", volts_text(high), volts_text(low)));
+        }
+        if !self.board.nets[net].pins.iter().any(|r| r.part == mcu) {
+            return refused("the contact does not reach the chip".into());
         }
         self.s.hold_core(None, false)?;
         Ok(Reading::Done)
@@ -346,19 +402,26 @@ impl<'a> Bench<'a> {
 
     fn expect(&mut self, wanted: &str, within: f64, never: &[String]) -> Result<Reading, Diag> {
         let start = self.s.now();
+        // When the text was there for the first time.
+        let mut came = None;
         loop {
             let all = self.listen()?;
             if let Some(bad) = never.iter().find(|n| all.contains(n.as_str())) {
-                return Ok(Reading::Wrong(format!("it says `{}`", line_with(&all, bad))));
+                return Ok(Reading::Wrong(format!("it says `{}`", short(line_with(&all, bad)))));
             }
             let fresh = all.get(self.read..).unwrap_or("");
             if let Some(found) = text::find(wanted, fresh) {
-                self.read += found.end;
-                return Ok(Reading::Text { numbers: found.numbers, line: found.line, after: self.s.now() - start });
+                let came = *came.get_or_insert(self.s.now());
+                if never.is_empty() || fresh[found.end..].contains('\n') || self.s.now() - came >= REST {
+                    self.read += found.end;
+                    return Ok(Reading::Text { numbers: found.numbers, line: found.line, after: came - start });
+                }
+                self.go(POLL)?;
+                continue;
             }
             if self.s.now() - start >= within {
                 let said = fresh.trim().lines().last().unwrap_or("");
-                let instead = if said.is_empty() { "nothing".into() } else { format!("only `{said}`") };
+                let instead = if said.is_empty() { "nothing".into() } else { format!("only `{}`", short(said)) };
                 return Ok(Reading::Wrong(format!("{instead} in {}", seconds_text(within))));
             }
             self.go(POLL.min(within - (self.s.now() - start)).max(1e-6))?;
@@ -366,7 +429,10 @@ impl<'a> Bench<'a> {
     }
 
     fn send(&mut self, text: &str) -> Result<Reading, Diag> {
-        let Some(t) = self.stand.terminal else { return Ok(Reading::Refused("the jig has no terminal".into())) };
+        let Some(t) = self.stand.terminal.filter(|_| self.stand.talks) else {
+            return Ok(Reading::Refused("the jig cannot talk to the board".into()));
+        };
+        self.read = self.listen()?.len();
         self.s.send(None, t, format!("{text}\n").as_bytes())?;
         Ok(Reading::Done)
     }
@@ -376,10 +442,13 @@ impl<'a> Bench<'a> {
     /// source has them, too.
     fn operate(&mut self, acts: &[(f64, Action)], sees: &[Expectation]) -> Result<Reading, Diag> {
         self.heard = self.listen()?;
+        if !acts.is_empty() {
+            self.read = self.heard.len();
+        }
         let tries: Vec<Vec<Expectation>> = if acts.is_empty() || !sees.iter().any(demands) {
             vec![sees.to_vec()]
         } else {
-            let latest = sees.iter().filter_map(window).map(|w| w.0).fold(0.0, f64::max);
+            let latest = sees.iter().filter_map(Expectation::window).map(|w| w.0).fold(0.0, f64::max);
             let count = (latest / GLIMPSE + 1e-9) as usize;
             (0..=count).rev().map(|k| sees.iter().map(|e| earlier(e, k as f64 * GLIMPSE)).collect()).collect()
         };
@@ -414,36 +483,14 @@ impl<'a> Bench<'a> {
 /// Seconds between two tries of an operator who waits for something.
 const GLIMPSE: f64 = 0.1;
 
-/// The times between which a check looks.
-fn window(e: &Expectation) -> Option<(f64, f64)> {
-    match *e {
-        Expectation::Volts { from, to, .. }
-        | Expectation::Amps { from, to, .. }
-        | Expectation::Frequency { from, to, .. }
-        | Expectation::Pulses { from, to, .. } => Some((from, to)),
-        _ => None,
-    }
-}
-
 /// Not everything passes.
 fn demands(e: &Expectation) -> bool {
-    match e {
-        Expectation::Volts { range, .. }
-        | Expectation::Amps { range, .. }
-        | Expectation::Frequency { range, .. }
-        | Expectation::Pulses { range, .. }
-        | Expectation::Lit { range, .. } => range.min.is_finite() || range.max.is_finite(),
-        Expectation::Received { .. } | Expectation::NotReceived { .. } => true,
-    }
+    e.range().is_none_or(|r| r.min.is_finite() || r.max.is_finite())
 }
 
 fn earlier(e: &Expectation, by: f64) -> Expectation {
     let mut e = e.clone();
-    if let Expectation::Volts { from, to, .. }
-    | Expectation::Amps { from, to, .. }
-    | Expectation::Frequency { from, to, .. }
-    | Expectation::Pulses { from, to, .. } = &mut e
-    {
+    if let Some((from, to)) = e.window_mut() {
         let by = by.min(*from);
         (*from, *to) = (*from - by, *to - by);
     }
@@ -461,8 +508,8 @@ pub fn span(acts: &[(f64, Action)], sees: &[Expectation]) -> f64 {
     });
     let seen = sees.iter().filter_map(|e| match e {
         Expectation::Received { by, .. } => Some(*by),
-        Expectation::Lit { by, .. } => *by,
-        other => window(other).map(|w| w.1),
+        Expectation::Lit { by, .. } => Some(by.unwrap_or(station::GAZE)),
+        other => other.window().map(|w| w.1),
     });
     done.chain(seen).fold(POLL, f64::max)
 }
@@ -499,10 +546,37 @@ fn line_with<'t>(all: &'t str, part: &str) -> &'t str {
     all.lines().find(|l| l.contains(part)).unwrap_or(all).trim()
 }
 
+/// As much of a line as somebody needs to know it again: a board that starts over and
+/// over never ends its line.
+fn short(line: &str) -> String {
+    match line.char_indices().nth(60) {
+        Some((end, _)) => format!("{}..", &line[..end]),
+        None => line.into(),
+    }
+}
+
 pub fn volts_text(v: f64) -> String {
     if v.abs() < 1e-4 { "0 V".into() } else { format_si(v, Unit::Volt) }
 }
 
 fn seconds_text(s: f64) -> String {
     format_si(s, Unit::Second)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A package may start with something else than there is where boards are tested.
+    #[test]
+    fn begins_with_what_there_is() {
+        let start = |value: f64, bench: Option<Range>| {
+            let default = Quantity::new(value, Unit::One);
+            let mut s = StimulusDef { name: "lux".into(), default, range: None, bench, brief: String::new() };
+            on_the_bench(&mut s);
+            s.default.value
+        };
+        let lamp = Some(Range::new(100.0, 1000.0));
+        assert_eq!([start(0.0, lamp), start(300.0, lamp), start(0.0, None)], [550.0, 300.0, 0.0]);
+    }
 }

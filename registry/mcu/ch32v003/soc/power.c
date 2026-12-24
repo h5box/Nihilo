@@ -58,6 +58,7 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->cpu.asleep = 1;
     c->sleep = HALTED;
     initial_values(c);
+    units_open(p, c);
     clock_update(p, c);
     c->seen = 0;
     pads_refresh(p, c);
@@ -167,6 +168,7 @@ static void pwr_reset(nh_part *p, chip *c) {
 }
 
 static uint32_t pwr_read(nh_part *p, chip *c, uint32_t reg) {
+    stays(p, c, NEVER);
     switch (reg) {
     case PWR_CTLR:
         return c->pwr_ctlr;
@@ -208,7 +210,7 @@ static void pwr_write(nh_part *p, chip *c, uint32_t reg, uint32_t value) {
 
 /* ---------------------------------------------------------------- current */
 
-/* DS tables 3-6 to 3-10, running from HSI, in amperes. */
+/* DS tables 3-6-1 to 3-7-2, running from HSI, in amperes. */
 static const struct {
     double hertz;
     double run[2][2]; /* [3.3 V, 5 V][peripheral clocks off, on] */
@@ -246,7 +248,7 @@ static double draw(const chip *c, int row, double volts) {
 static void supply_current(nh_part *p, chip *c) {
     double amps;
     if (c->standby) {
-        amps = lsi_wanted(c) ? 9.1e-6 : 7.6e-6; /* DS table 3-11 */
+        amps = lsi_wanted(c) ? 9.1e-6 : 7.6e-6; /* DS table 3-8 */
     } else {
         double f = hclk(c), volts = nh_volts(p, PIN_VDD);
         int row = 0;

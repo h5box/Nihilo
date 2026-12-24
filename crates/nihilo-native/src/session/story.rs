@@ -2,7 +2,7 @@
 
 use super::wire::{Reader, Writer};
 use super::{Known, picoseconds, wrong};
-use nihilo_ir::{Action, CheckResult, Diag, Expect, Expectation, Range, Scenario, Unit, format_si};
+use nihilo_ir::{Action, CheckResult, Colors, Diag, Expect, Expectation, Range, Rgb, Scenario, Unit, format_si};
 
 /// Windows of voltages one device can watch at a time; `NH_WINDOWS`.
 const WINDOWS: usize = 64;
@@ -21,6 +21,9 @@ const VOLTS: u8 = 2;
 const AMPS: u8 = 3;
 const EDGES: u8 = 4;
 const LIT: u8 = 5;
+const LIT_THROUGHOUT: u8 = 6;
+const COLOR: u8 = 7;
+const COLOR_THROUGHOUT: u8 = 8;
 
 /// What happens to a device, without its time.
 pub struct Step<'a> {
@@ -51,7 +54,7 @@ impl Known {
             Action::Set { part, stimulus, value, over } => step(SET, self.stimulus(*part, stimulus, *value)?, *value, *over),
             Action::Pulse { part, stimulus, value, hold } => step(PULSE, self.stimulus(*part, stimulus, *value)?, *value, *hold),
             Action::Ambient { celsius, over } => step(AMBIENT, 0, self.celsius(*celsius)?, *over),
-            Action::Send { part, bytes } => Ok(Step { act: SEND, index: self.terminal(*part)?, value: 0.0, span: 0, bytes }),
+            Action::Send { part, bytes } => Ok(Step { act: SEND, index: self.reader(*part)?, value: 0.0, span: 0, bytes }),
         }
     }
 
@@ -119,23 +122,33 @@ impl Known {
             let w = Check { kind, index, from, to, low: 0.0, high: 0.0, text: "" };
             if from < to { Ok(w) } else { Err(wrong(format!("the window of `{}` is empty", e.text))) }
         };
-        let text = |kind, part, text: &'a str, by| {
-            let index = self.terminal(part)?;
-            let c = Check { kind, index, from: 0, to: by, low: 0.0, high: 0.0, text };
+        let text = |kind, part, text: &'a str, from, to| {
+            let index = self.console(part)?;
+            let c = Check { kind, index, from: time(from)?, to: time(to)?, low: 0.0, high: 0.0, text };
             if text.is_empty() { Err(wrong("an empty text is always there")) } else { Ok(c) }
         };
+        // At the end, or from the start until some moment.
+        let looks = |kind, index, by: Option<f64>, (low, high)| {
+            let to = time(by.unwrap_or(duration))?;
+            Ok(Check { kind, index, from: if by.is_some() { 0 } else { to }, to, low, high, text: "" })
+        };
+        let codes = |r: &Colors| (r.min.code().into(), r.max.code().into());
         match &e.check {
-            Expectation::Received { part, text: t, by } => text(RECEIVED, *part, t, time(*by)?),
-            Expectation::NotReceived { part, text: t } => text(NEVER_RECEIVED, *part, t, time(duration)?),
+            Expectation::Received { part, text: t, from, by } => text(RECEIVED, *part, t, *from, *by),
+            Expectation::NotReceived { part, text: t, from, to } => text(NEVER_RECEIVED, *part, t, *from, *to),
             Expectation::Volts { net, from, to, .. } => window(VOLTS, self.net(*net)?, *from, *to),
             Expectation::Amps { part, from, to, .. } => window(AMPS, self.part(*part)?, *from, *to),
             Expectation::Frequency { net, from, to, .. } | Expectation::Pulses { net, from, to, .. } => {
                 window(EDGES, self.net(*net)?, *from, *to)
             }
-            Expectation::Lit { part, range, by } => {
-                let to = time(by.unwrap_or(duration))?;
-                let from = if by.is_some() { 0 } else { to };
-                Ok(Check { kind: LIT, index: self.display(*part)?, from, to, low: range.min, high: range.max, text: "" })
+            Expectation::Lit { part, range, by } => looks(LIT, self.display(*part)?, *by, (range.min, range.max)),
+            Expectation::LitThroughout { part, range, from, to } => {
+                Ok(Check { low: range.min, high: range.max, ..window(LIT_THROUGHOUT, self.display(*part)?, *from, *to)? })
+            }
+            Expectation::Color { part, range, by } => looks(COLOR, self.display(*part)?, *by, codes(range)),
+            Expectation::ColorThroughout { part, range, from, to } => {
+                let (low, high) = codes(range);
+                Ok(Check { low, high, ..window(COLOR_THROUGHOUT, self.display(*part)?, *from, *to)? })
             }
         }
     }
@@ -147,7 +160,7 @@ struct Check<'a> {
     index: usize,
     from: u64,
     to: u64,
-    /// Pixels that will do.
+    /// Numbers of lit pixels that will do, or colours as `0xrrggbb`.
     low: f64,
     high: f64,
     text: &'a str,
@@ -171,12 +184,13 @@ enum State {
 pub struct Outcome {
     pub source: usize,
     state: State,
-    /// The number of lit pixels was right.
+    /// The pixels were right.
     held: bool,
     from: u64,
     /// When it was decided.
     at: u64,
-    /// What was seen: volts; coulombs; rises and falls; pixels.
+    /// What was seen: volts; coulombs; rises and falls; pixels; colours; when a text came
+    /// too early.
     a: f64,
     b: f64,
 }
@@ -209,11 +223,19 @@ impl Outcome {
                 if !passed {
                     at = (now >= limit).then_some(*by);
                 }
-                (passed, if decided { when } else { "not received".into() })
+                let early = || format!("only at {}", moment((self.a - origin as f64) * 1e-12));
+                let measured = if self.a > 0.0 { early() } else { "not received".into() };
+                (passed, if decided { when } else { measured })
             }
             Expectation::NotReceived { .. } => (!decided, if decided { when } else { "not received".into() }),
-            Expectation::Lit { by, .. } => {
-                (self.held, pixels(self.a, self.b) + &if by.is_some() && self.held && decided { format!(" {when}") } else { String::new() })
+            // It tells when the first right picture was seen, or the first wrong one of a window.
+            Expectation::Lit { by, .. } | Expectation::Color { by, .. } => {
+                (self.held, self.seen(&e.check) + &if by.is_some() && self.held && decided { format!(" {when}") } else { String::new() })
+            }
+            // Nobody has looked yet.
+            Expectation::LitThroughout { .. } | Expectation::ColorThroughout { .. } if self.a > self.b => (false, "not reached".into()),
+            Expectation::LitThroughout { .. } | Expectation::ColorThroughout { .. } => {
+                (self.held, self.seen(&e.check) + &if self.held { String::new() } else { format!(" {when}") })
             }
             _ if self.state == State::Waiting || length == 0.0 => (false, "not reached".into()),
             Expectation::Volts { range: r, .. } => range(r, self.a, self.b, Unit::Volt),
@@ -225,6 +247,17 @@ impl Outcome {
             Expectation::Pulses { range: r, .. } => (r.contains(self.a), self.a.to_string()),
         };
         CheckResult { text: e.text.clone(), node, passed, measured, at, span: e.origin.clone() }
+    }
+
+    /// Pixels or colours.
+    fn seen(&self, e: &Expectation) -> String {
+        match e {
+            Expectation::Color { .. } | Expectation::ColorThroughout { .. } => {
+                let [min, max] = [self.a, self.b].map(|code| Rgb::from_code(code as u32));
+                Colors { min, max }.to_string()
+            }
+            _ => pixels(self.a, self.b),
+        }
     }
 }
 

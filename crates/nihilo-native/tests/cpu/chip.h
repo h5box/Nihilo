@@ -16,6 +16,13 @@ typedef struct chip {
     bool reset, finished;
     int32_t code; /* given to exit() */
     nh_time tick, ready;
+    /* The counter had `count` at `since`. */
+    uint32_t count, pace;
+    nh_time since;
+    uint64_t period_fs;
+    nh_time flag; /* when it becomes 1 */
+    uint16_t level;
+    bool shut;
     _Alignas(8) uint8_t ram[RAM_SIZE];
 } chip;
 
@@ -25,6 +32,10 @@ extern uint32_t chip_wait;
 void trace(nh_part *p, const char *what, uint32_t a, uint32_t b, uint32_t c);
 void trace_registers(nh_part *p, const nh_cpu *c);
 void say(nh_part *p, const uint8_t *bytes, uint32_t n);
+/* Something is due for others now. */
+void disturb(nh_part *p);
+/* The core does something of which others may hear: it is not to have promised otherwise. */
+void noticed(nh_part *p);
 
 extern const nh_model test_chip;
 /* The line from outside. */

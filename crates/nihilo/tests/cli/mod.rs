@@ -1,4 +1,5 @@
 //! The program as a person or an agent uses it.
+#![allow(dead_code)] // no test needs all of it
 
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -23,7 +24,12 @@ impl Drop for Dir {
 }
 
 pub fn nihilo(dir: &Path, args: &[&str]) -> Value {
-    let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(dir).arg("--json").args(args).output().unwrap();
+    nihilo_with(dir, args, &[])
+}
+
+pub fn nihilo_with(dir: &Path, args: &[&str], env: &[(&str, &str)]) -> Value {
+    let env = env.iter().copied();
+    let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(dir).envs(env).arg("--json").args(args).output().unwrap();
     let text = String::from_utf8(out.stdout).unwrap();
     let v: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}\n{}", String::from_utf8_lossy(&out.stderr)));
     assert_eq!(v["ok"] == true, out.status.success());

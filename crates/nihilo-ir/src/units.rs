@@ -225,7 +225,10 @@ fn parse_suffix(s: &str) -> Option<(Scale, Unit)> {
 
 /// Rounds away binary noise and trailing zeros: at most four significant digits.
 pub fn format_si(value: f64, unit: Unit) -> String {
-    if value == 0.0 || !value.is_finite() {
+    if value == 0.0 {
+        return format!("0{}", unit.symbol());
+    }
+    if !value.is_finite() {
         return format!("{value}{}", unit.symbol());
     }
     if unit == Unit::Percent {
@@ -264,7 +267,8 @@ fn trim(v: f64) -> String {
     } else {
         3
     };
-    let s = format!("{v:.decimals$}");
+    // What is rounded to nothing has no sign.
+    let s = format!("{:.decimals$}", if v.abs() < 0.0005 { 0.0 } else { v });
     if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.').to_string() } else { s }
 }
 
@@ -318,6 +322,15 @@ mod tests {
     fn q(s: &str) -> (f64, Unit) {
         let q = Quantity::parse(s).unwrap();
         (q.value, q.unit)
+    }
+
+    #[test]
+    fn nothing_has_no_sign() {
+        assert_eq!(format_si(-0.0, Unit::Volt), "0V");
+        assert_eq!(format_si(-1e-6, Unit::Celsius), "0C");
+        assert_eq!(format_si(-1e-9, Unit::Metre), "0mm");
+        assert_eq!(format_si(-6e-4, Unit::Celsius), "-0.001C");
+        assert_eq!(format_si(-1e-3, Unit::Volt), "-1mV");
     }
 
     #[test]

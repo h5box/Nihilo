@@ -7,6 +7,8 @@ use nihilo_ir::*;
 /// A reading that moved by less than this share of what it may move has not
 /// moved.
 const STILL: f64 = 0.02;
+/// Of all that happens at a connector the jig sees nothing.
+const PLUG: &str = "the jig touches the board and not the plug";
 
 /// Why a board with `fault` passes all steps: what is known about the part, and
 /// how close the plan came to noticing.
@@ -31,7 +33,8 @@ fn about(d: &Design, fault: Fault) -> Option<String> {
         Fault::Open { pin } => pin.part,
         Fault::Bridge { a, b } => {
             let idle = [a, b].into_iter().find(|r| d.parts[r.part].pins[r.pin].is_none())?;
-            return Some(format!("{} is not used", d.pin_path(idle)));
+            let plug = d.def(idle.part).class == PartClass::Connector;
+            return Some(if plug { PLUG.into() } else { format!("{} is not used", d.pin_path(idle)) });
         }
     };
     let def = d.def(part);
@@ -41,7 +44,7 @@ fn about(d: &Design, fault: Fault) -> Option<String> {
     if def.ratings.esd_contact_volts.is_some() && def.class == PartClass::Diode {
         return Some("it only works while a surge comes in".into());
     }
-    (def.class == PartClass::Connector).then(|| "the jig touches the board and not the plug".into())
+    (def.class == PartClass::Connector).then(|| PLUG.into())
 }
 
 /// A capacitor next to much larger ones cannot be told from their tolerance.

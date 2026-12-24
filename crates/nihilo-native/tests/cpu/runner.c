@@ -4,7 +4,8 @@
  * state moves to another address after it.
  *
  *   --cut one | <seed>   pieces of one cycle, or of random length
- *   --lines <seed>       pulls the line from outside at random times
+ *   --lines <seed>       pulls the line from outside at random times, and lets other
+ *                        things happen of which the chip hears nothing
  *   --end <us>           gives up then; 1 s without
  *   --wait <n>           wait states of the flash after a reset; 1 without
  *   --trace <file>       everything that leaves the core, one line each
@@ -22,6 +23,10 @@
 #include <string.h>
 #include <time.h>
 
+#ifndef NH_ASK
+#define NH_ASK 0
+#endif
+
 typedef unsigned __int128 wide;
 
 uint32_t chip_wait = 1;
@@ -29,23 +34,29 @@ uint32_t chip_wait = 1;
 struct nh_part {
     chip *s;
     bool running;
-    nh_time now, wake, due, line;
+    nh_time now, wake, due, line, other;
+    nh_time end, limit; /* of the whole run and of the present piece */
+    uint64_t others;
     FILE *trace;
     bool quiet, rehearsal, registers;
     uint64_t retired, runs;
     uint32_t sp_min, faults;
     int64_t ahead;
+    nh_time calm; /* nobody notices anything of the core before that, unless something happens to it */
 };
 
+static nh_time later(const nh_cpu *c, uint64_t cycles) {
+    return c->epoch + (nh_time)((wide)((uint64_t)(c->target - c->budget) + cycles) * c->period_fs / 1000);
+}
 static nh_time core_time(const nh_cpu *c) {
-    return c->epoch + (nh_time)((wide)(uint64_t)(c->target - c->budget) * c->period_fs / 1000);
+    return later(c, 0);
 }
 
 /* Lets the budget end at the first cycle that is not before t. */
 static void aim(nh_cpu *c, nh_time t) {
-    int64_t position = c->target - c->budget;
+    int64_t position = c->target - c->budget, most = position + (1 << 30);
     wide cycles = t <= c->epoch ? 0 : ((wide)(t - c->epoch) * 1000 + c->period_fs - 1) / c->period_fs;
-    c->target = cycles > INT64_MAX / 2 ? INT64_MAX / 2 : (int64_t)cycles;
+    c->target = cycles > (wide)most ? most : (int64_t)cycles;
     c->budget = c->target - position;
 }
 
@@ -54,6 +65,7 @@ static void restart(nh_part *p, nh_time t) {
     nh_cpu *c = &p->s->cpu;
     c->epoch = t;
     c->target = c->budget = 0;
+    c->counter = NH_NO_COUNTER;
     if (p->running)
         aim(c, p->due);
 }
@@ -84,6 +96,24 @@ void nh_core_resume(nh_part *p, nh_time delay) {
     nh_time reached = core_time(&p->s->cpu), now = nh_now(p);
     p->s->cpu.asleep = 0;
     restart(p, (reached > now ? reached : now) + delay);
+}
+
+void nh_core_steady(nh_part *p, uint64_t cycles) {
+    p->s->cpu.stays = cycles;
+}
+void nh_core_counts(nh_part *p, bool on) {
+    if (on)
+        p->s->cpu.counts = true;
+    else
+        p->s->cpu.counter = NH_NO_COUNTER;
+}
+void nh_core_shows(nh_part *p, const void *from, int width) {
+    p->s->cpu.showing.from = (uint32_t)((const uint8_t *)from - (const uint8_t *)p->s);
+    p->s->cpu.showing.width = (uint32_t)width;
+}
+void nh_core_hides(nh_part *p) {
+    for (int i = 0; i < NH_KNOWN; i++)
+        p->s->cpu.shown[i].access = 0;
 }
 
 static void message(nh_part *p, const char *kind, const char *format, va_list list) {
@@ -118,6 +148,18 @@ void trace_registers(nh_part *p, const nh_cpu *c) {
     if (p->registers)
         trace(p, "registers", sum, 0, 0);
 }
+void noticed(nh_part *p) {
+    if (!NH_ASK && p->calm && nh_now(p) < p->calm) {
+        fprintf(stderr, "the core does something before %" PRIu64 " ps and was to be calm until %" PRIu64 "\n",
+                nh_now(p), p->calm);
+        exit(1);
+    }
+    p->calm = 0;
+}
+void disturb(nh_part *p) {
+    p->other = p->due = nh_now(p);
+    aim(&p->s->cpu, p->due);
+}
 void say(nh_part *p, const uint8_t *bytes, uint32_t n) {
     if (!p->quiet && !p->rehearsal)
         fwrite(bytes, 1, n, stdout);
@@ -127,6 +169,42 @@ static uint64_t next(uint64_t *seed) {
     *seed ^= *seed << 13;
     *seed ^= *seed >> 7;
     return *seed ^= *seed << 17;
+}
+
+static nh_time first(nh_time a, nh_time b) {
+    return a < b ? a : b;
+}
+
+/* The runtime dates a stack that is too deep by the last of these events. */
+static void other(nh_part *p) {
+    p->now = p->other;
+    trace(p, "other", p->sp_min, 0, 0);
+    p->other += next(&p->others) % (2 * NH_US);
+}
+
+/* What the core has done since the last time. The stack has not grown while the core was calm. */
+static void take_stock(nh_part *p) {
+    nh_cpu *c = &p->s->cpu;
+    if (c->sp_min < p->sp_min)
+        noticed(p);
+    p->sp_min = c->sp_min < p->sp_min ? c->sp_min : p->sp_min;
+    p->retired += (uint64_t)(int32_t)c->retired;
+    c->sp_min = UINT32_MAX;
+    c->retired = 0;
+}
+
+void nh_core_more(nh_part *p, uint64_t quiet, bool looks) {
+    (void)looks;
+    nh_cpu *c = &p->s->cpu;
+    nh_time there = later(c, quiet), chips = first(p->wake, p->line);
+    take_stock(p);
+    p->calm = there > p->calm ? there : p->calm;
+    p->running = false;
+    while (p->other <= there && p->other < first(chips, p->limit))
+        other(p);
+    p->running = true;
+    p->due = first(p->limit, first(chips, p->other));
+    aim(c, p->due);
 }
 
 /* The state at another address, the old one spoiled. */
@@ -140,20 +218,17 @@ static void move(nh_part *p) {
 
 static void run(nh_part *p, int64_t piece) {
     nh_cpu *c = &p->s->cpu;
+    p->limit = first(p->end, later(c, (uint64_t)piece));
+    p->due = first(p->due, p->limit);
     aim(c, p->due);
-    if (piece < c->budget) {
-        c->target -= c->budget - piece;
-        c->budget = piece;
-    }
     c->sp_min = UINT32_MAX;
     c->retired = 0;
     p->running = true;
     nh_image.run(p, p->s);
+    take_stock(p);
     p->running = false;
     c = &p->s->cpu;
     p->ahead = -c->budget > p->ahead ? -c->budget : p->ahead;
-    p->retired += c->retired;
-    p->sp_min = c->sp_min < p->sp_min ? c->sp_min : p->sp_min;
     p->runs++;
 }
 
@@ -164,7 +239,8 @@ static void run_twice(nh_part *p, int64_t piece) {
     memcpy(copy.s, p->s, sizeof *copy.s);
     run(&copy, piece);
     run(p, piece);
-    if (memcmp(copy.s, p->s, sizeof *copy.s) != 0 || copy.wake != p->wake || copy.faults != p->faults) {
+    if (memcmp(copy.s, p->s, sizeof *copy.s) != 0 || copy.wake != p->wake || copy.other != p->other ||
+        copy.faults != p->faults) {
         fprintf(stderr, "a second run from the same state differs\n");
         exit(1);
     }
@@ -173,9 +249,8 @@ static void run_twice(nh_part *p, int64_t piece) {
 
 int main(int argc, char **argv) {
     uint64_t cuts = 0, lines = 0;
-    nh_time end = NH_S;
     const char *ram = NULL;
-    nh_part p = {.wake = NH_NEVER, .line = NH_NEVER, .sp_min = UINT32_MAX};
+    nh_part p = {.wake = NH_NEVER, .line = NH_NEVER, .other = NH_NEVER, .end = NH_S, .sp_min = UINT32_MAX};
     for (int i = 1; i < argc; i++) {
         const char *next_word = i + 1 < argc ? argv[i + 1] : "0";
         if (strcmp(argv[i], "--quiet") == 0)
@@ -187,7 +262,7 @@ int main(int argc, char **argv) {
         if (strcmp(argv[i], "--lines") == 0)
             lines = 1 + strtoull(next_word, NULL, 0) * 0x9e3779b97f4a7c15;
         if (strcmp(argv[i], "--end") == 0)
-            end = strtoull(next_word, NULL, 0) * NH_US;
+            p.end = strtoull(next_word, NULL, 0) * NH_US;
         if (strcmp(argv[i], "--wait") == 0)
             chip_wait = (uint32_t)strtoul(next_word, NULL, 0);
         if (strcmp(argv[i], "--trace") == 0)
@@ -197,17 +272,19 @@ int main(int argc, char **argv) {
     }
     p.s = calloc(1, sizeof *p.s);
     p.s->cpu.asleep = 1;
+    p.others = lines + 1;
     test_chip.power(&p, p.s, true);
-    if (lines)
+    if (lines) {
         p.line = 50 * NH_US;
+        p.other = 30 * NH_US;
+    }
     clock_t begun = clock();
     while (!p.s->finished) {
         nh_cpu *c = &p.s->cpu;
-        p.due = p.wake < p.line ? p.wake : p.line;
-        p.due = p.due < end ? p.due : end;
+        p.due = first(first(p.wake, p.line), first(p.other, p.end));
         if (!c->asleep && core_time(c) < p.due) {
             if (cuts == 0) {
-                run(&p, INT64_MAX);
+                run(&p, 1 << 30);
             } else {
                 run_twice(&p, cuts == 1 ? 1 : (int64_t)(next(&cuts) % 40) + 1);
                 move(&p);
@@ -215,15 +292,20 @@ int main(int argc, char **argv) {
             continue;
         }
         p.now = p.due;
-        if (p.now == end)
+        if (p.now == p.end)
             break;
         if (p.now == p.wake) {
             p.wake = NH_NEVER;
             test_chip.wake(&p, p.s);
-        } else {
+        } else if (p.now == p.line) {
             p.line += next(&lines) % (15 * NH_US);
             chip_line(&p, p.s);
+        } else {
+            other(&p);
+            continue;
         }
+        p.s->cpu.steady = 0;
+        p.calm = 0;
     }
     double host = (double)(clock() - begun) / CLOCKS_PER_SEC;
     nh_time reached = core_time(&p.s->cpu);

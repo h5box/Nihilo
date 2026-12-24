@@ -91,6 +91,58 @@ TEST(output_registers) {
     CHECK(get(PORT_C + OUTDR) == 0x80 && get(PORT_C + BSHR) == 0 && get(PORT_C + BCR) == 0);
 }
 
+/* What a pad does by RM tables 7-4 and 7-5 if no peripheral drives it, and what is seen of it. */
+static void check_pad(int port, int bit, uint32_t mode, uint32_t out, uint32_t seen) {
+    int pin = ports[port].pins[bit];
+    nh_out level = out >> bit & 1 ? NH_HIGH : NH_LOW;
+    bool puts_out = (mode & 3) && !(mode & 8), drains = mode & 4;
+    CHECK(bench_drives(b, pin) == (!puts_out || (drains && level == NH_HIGH) ? NH_Z : level));
+    CHECK(bench_pulls(b, pin) == (mode == 8 ? level : NH_Z));
+    CHECK((seen >> bit & 1) == (mode && bench_level(b, pin)));
+}
+
+/* Modes, levels put out and levels from outside in any order. */
+TEST(any_order) {
+    static const uint8_t modes[] = {0, 4, 8, 1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15}; /* 12 is reserved */
+    static const nh_out wires[] = {NH_Z, NH_LOW, NH_HIGH};
+    uint32_t seed = 1, fields[3] = {0x44444444, 0x44444444, 0x44444444}, out[3] = {0};
+    start();
+    for (int i = 0; i < 4000; i++) {
+        int port = (int)random_below(&seed, 3), bit = (int)random_below(&seed, 8), pin = ports[port].pins[bit];
+        uint32_t base = ports[port].port, some = random_below(&seed, 256), others = random_below(&seed, 256);
+        switch (random_below(&seed, 8)) {
+        case 0:
+            set(AFIO_PCFR1, SWCFG_OFF); /* has the chip look at all pads again */
+            break;
+        case 1:
+            set(base + OUTDR, out[port] = some);
+            break;
+        case 2:
+        case 3:
+            set(base + BSHR, others << 16 | some);
+            out[port] = (out[port] & ~others) | some;
+            break;
+        case 4:
+        case 5:
+            set(base + BCR, some);
+            out[port] &= ~some;
+            break;
+        case 6:
+            if (pin >= 0 && pin != PIN_PD7)
+                bench_wire(b, pin, wires[some % 3]);
+            break;
+        default:
+            if (pin == PIN_PD7)
+                break;
+            fields[port] = (fields[port] & ~(15u << 4 * bit)) | (uint32_t)modes[some % 15] << 4 * bit;
+            set(base + CFGLR, fields[port]);
+        }
+        uint32_t seen[3] = {get(PORT_A + INDR), get(PORT_C + INDR), get(PORT_D + INDR)};
+        for (port = 0, bit = -1; each(&port, &bit);)
+            check_pad(port, bit, fields[port] >> 4 * bit & 15, out[port], seen[port]);
+    }
+}
+
 /* RM 7.3.1.6 */
 TEST(lock) {
     enum { LCKK = 1 << 16 };
@@ -271,6 +323,7 @@ TEST(two_for_one_pin) {
 int main(void) {
     RUN(modes);
     RUN(output_registers);
+    RUN(any_order);
     RUN(lock);
     RUN(pins_with_a_task);
     RUN(edges_raise_interrupts);

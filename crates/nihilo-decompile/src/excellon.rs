@@ -275,20 +275,28 @@ impl Reader {
     }
 
     fn words(&mut self, line: &str) -> Result<bool, String> {
-        let words = split(line).ok_or_else(|| format!("`{}` is not known", shown(line)))?;
-        if let Some(('T', number)) = words.first() {
-            self.tool(number, &words[1..])?;
-            return Ok(false);
+        let all = split(line).ok_or_else(|| format!("`{}` is not known", shown(line)))?;
+        let mut words = &all[..];
+        if let [('T', number), rest @ ..] = words {
+            self.tool(number, rest)?;
+            // The first hole may stand on the same line.
+            if !rest.iter().any(|(l, _)| matches!(l, 'X' | 'Y')) {
+                return Ok(false);
+            }
+            words = rest;
         }
         let mut to: [Option<f64>; 2] = [None, None];
         let mut slot_from: Option<[Option<f64>; 2]> = None;
         let (mut offset, mut radius, mut repeat, mut end) = ([0.0, 0.0], None, None, false);
         let mut step = false;
-        for (letter, value) in &words {
+        for (letter, value) in words {
             let code = || value.parse::<u32>().map_err(|_| format!("`{}` is not known", shown(line)));
             match letter {
-                'X' => to[0] = Some(self.coordinate(value)?),
-                'Y' => to[1] = Some(self.coordinate(value)?),
+                'X' | 'Y' => {
+                    if to[usize::from(*letter == 'Y')].replace(self.coordinate(value)?).is_some() {
+                        return Err(format!("`{}` names two places", shown(line)));
+                    }
+                }
                 'I' => offset[0] = self.coordinate(value)?,
                 'J' => offset[1] = self.coordinate(value)?,
                 'A' => radius = Some(self.coordinate(value)?),
@@ -482,4 +490,21 @@ fn decimal(text: &str) -> Result<f64, String> {
 fn shown(text: &str) -> String {
     let short: String = text.chars().filter(|c| !c.is_control()).take(30).collect();
     if short.len() < text.len() { format!("{short}...") } else { short }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_hole_behind_its_tool() {
+        let holes = |program: &str| {
+            let drill = read(&format!("M48\nMETRIC\nT1C0.8\nT2C2.7\n%\n{program}M30\n"));
+            assert!(drill.problems.is_empty(), "{:?}", drill.problems);
+            drill.holes.iter().map(|h| (h.from, h.to, h.diameter)).collect::<Vec<_>>()
+        };
+        let apart = holes("T1\nX1.0Y2.0\nT2\nX3.5Y3.5\nX6.0\n");
+        assert_eq!(apart.len(), 3);
+        assert_eq!(holes("T1X1.0Y2.0\nT2X3.5Y3.5\nX6.0\n"), apart);
+    }
 }

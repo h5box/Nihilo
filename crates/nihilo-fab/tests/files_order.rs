@@ -4,7 +4,7 @@
 mod files;
 
 use files::*;
-use nihilo_fab::{cost, order_sheet, order_sheet_with_screws};
+use nihilo_fab::{Beside, cost, order_sheet, order_sheet_with};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -183,7 +183,7 @@ fn five_of_the_example() {
     assert!(assembly("*Confirm Parts Placement*").starts_with("**Yes**"));
 
     let parts = &tables(s.section("Compare the parts"))[0];
-    assert!(s.flat("Compare the parts").contains("**20 rows, every one ticked**") && parts.len() == 21);
+    assert!(s.flat("Compare the parts").contains("**22 rows, every one ticked**") && parts.len() == 23);
     assert!(parts.contains(&["C14663", "100nF", "4", "C2, C3, C4, C5"].map(String::from).to_vec()));
     assert!(s.flat("Compare the parts").contains("Missing on purpose: U3 (fitted by hand)."));
 
@@ -212,17 +212,35 @@ fn five_of_the_example() {
         "Solder its 4 pins from the solder side",
         "4 screws",
         "It needs 1 x pin header",
-        "stands 1.5 mm",
+        "Its lowest point is 1.5 mm above the board",
         "The short ends of the pin header",
     ] {
         assert!(own.contains(word), "{word} is missing in {own}");
     }
     // Its leads end 4.1 mm below the upper face of a board of 1.6 mm.
     assert!(own.contains("No more than 2.5 mm may stand out there"), "{own}");
-    let with = Read::new(order_sheet_with_screws(d, l, 5, 10.0));
+    // The module rests on its pin header, whose plastic is higher than that.
+    assert!(!own.contains("stands 1.5 mm"), "{own}");
+    let with = Read::new(order_sheet_with(d, l, 5, &Beside { screw_mm: Some(10.0), jig: true }));
     assert!(with.flat("What you buy and solder yourself").contains("M2.5 x 10 mm"));
     assert!(!with.flat("What nobody has verified").contains("length of the screws"));
+    assert!(with.text.contains("`test/jig.md`") && !s.text.contains("jig.md"));
+    assert!(own.contains("the lid turned over, what presses a button"), "{own}");
     assert_eq!(order_sheet(d, l, 5), s.text, "two runs differ");
+}
+
+/// Who buys from the list needs to know how long the screws are, as who reads the sheet does.
+#[test]
+fn screws_have_a_length() {
+    let (d, l) = sentinel_board();
+    let list = |screw_mm: Option<f64>| {
+        let files = nihilo_fab::factory_files_with(d, l, &Beside { screw_mm, jig: false });
+        String::from_utf8(files.into_iter().find(|(name, _)| name == "purchase.csv").unwrap().1).unwrap()
+    };
+    let known = list(Some(12.0));
+    let screws: Vec<&str> = known.lines().filter(|line| line.contains("screw")).collect();
+    assert!(matches!(&screws[..], [one] if one.starts_with("you,,M2.5 x 12 mm,") && one.contains(",4,")), "{screws:?}");
+    assert_eq!(known.replace("M2.5 x 12 mm", "M2.5"), list(None), "nothing else differs");
 }
 
 /// Everything that is copied from the tables to the page, for a board that has little in
@@ -244,7 +262,7 @@ fn every_field() {
         "Upload the board",
         &[
             ("component side", "the words \"GND\", \"TX\", \"RX\" can be read, they are not mirrored"),
-            ("solder side", "the test points TP1, TP2, TP3, TP4 are blank metal, not covered"),
+            ("solder side", "the test points TP1, TP2, TP3, TP4, TP5, TP6, TP7 are blank metal, not covered"),
             ("holes for screws", "4 of 2.7 mm"),
             ("slots", "4 at J2"),
             ("outline", "one closed line, corners rounded with 3 mm"),
@@ -283,7 +301,7 @@ fn every_field() {
     );
     let in_short = &tables(s.section("How to order sentinel 0.1.0"))[0];
     assert_eq!(in_short[1][1], "5 of 50 x 38 mm, for 2 devices");
-    assert_eq!(in_short[2][1], "29 on each board, of 20 kinds, on the component side");
+    assert_eq!(in_short[2][1], "30 on each board, of 22 kinds, on the component side");
     assert!(s.flat("When the boards arrive").contains("Sometimes fewer than the 2 come with parts on"));
     assert!(s.flat("When the boards arrive").contains("3 bare boards are left over"));
 
@@ -439,9 +457,9 @@ fn odd_boards() {
     let s = Read::new(order_sheet(d, l, 0));
     assert!(s.text.contains("for 1 device ") && s.text.contains("3 bare boards are left over"), "{}", s.text);
 
-    let mut d = bare(700.0, 20.0, 0.0);
-    (d.board.color, d.board.thickness_mm, d.board.copper_um) = (String::new(), 1.55, 70.0);
+    let mut d = bare(500.0, 20.0, 0.0);
+    (d.board.color, d.board.thickness_mm, d.board.copper_um) = (String::new(), 1.2, 70.0);
     let s = Read::new(order_sheet(&d, &Layout::default(), 5));
     let open = s.flat("What nobody has verified");
-    assert!(open.contains("Whether there are boards of 1.55 mm") && open.contains("copper of 70 um"), "{open}");
+    assert!(open.contains("a thickness of 1.2 mm, copper of 70 um"), "{open}");
 }

@@ -21,7 +21,7 @@ build/fab/
   firmware/             <name>.bin and .elf, exactly what was simulated
   report/               results of check, sim, redteam, heat, copper, cost;
                         view.html shows all of it to the person who decides
-  test/                 test plan, script for the operator, jig: .step and .stl
+  test/                 test plan, script for the operator, jig: .step and .stl, jig.md
 ```
 
 It is written completely or not at all. An error at any stage, a scenario that
@@ -107,7 +107,7 @@ how the factory draws them are in neither; test points are bare copper.
 `purchase.csv` lists everything there is to buy for the quantity of the device: who fits
 it, `assembler` or `you`, how many a device needs, how many have to be bought, the price
 and its day, maker, numbers and data sheet. If both fit the same part, it is there twice,
-because they do not buy together. The screws of the enclosure are in it.
+because they do not buy together. The screws of the enclosure are in it, with their length.
 
 All three are CSV after RFC 4180, in UTF-8 without a mark at the beginning; lines end with
 carriage return and line feed, as those of the tools do that the factory recommends.
@@ -156,18 +156,22 @@ The limits are those for copper of 35 um. Thicker copper is etched less finely:
 
 | copper | track and gap | ring around a plated hole | solder mask between pads |
 |---|---|---|---|
-| up to 70 um | 0.16 | 0.254 | 0.2 in any colour |
-| up to 87.5 um | 0.2 | 0.254 | 0.2 |
-| up to 122.5 um | 0.25 | 0.254 | 0.2 |
-| up to 157.5 um | 0.3 | 0.254 | 0.2 |
+| up to 70 um | 0.16 | 0.25 | 0.2 in any colour |
+| up to 87.5 um | 0.2 | 0.25 | 0.2 |
+| up to 122.5 um | 0.25 | 0.25 | 0.2 |
+| up to 157.5 um | 0.3 | 0.25 | 0.2 |
+
+The factory writes 0.254 for the ring, ten thousandths of an inch. We take 0.25, as its
+drills wander far more than the difference.
 
 Beyond the tables:
 
 - Every net is one piece. Copper narrower than the narrowest track does not connect:
   the layers are shrunk by `track / 2 - 0.002` before the pieces are counted. Such a neck
   is a fault by itself, also where the net has another way: the round end of a track has
-  to lie in the pad. Beside a pinhole there is none, a hole in the copper that is nowhere
-  wider than a track.
+  to lie in the pad. What stays in one piece is connected, also where only rims overlap.
+  Beside a pinhole there is no neck, a hole in the copper that is nowhere wider than a
+  track.
 - No two nets touch. Nets are read from the copper, not from the layout's own claims:
   a track that hangs only on pads of another net belongs to that net.
 - Keep-outs of the footprints hold for tracks, vias and pours of everybody; pads of
@@ -193,11 +197,19 @@ Beyond the tables:
   suffices is decided by the computed voltage drop and current density.
 
 **Pours.** Ground fills what is left on both layers. A pour keeps `clearance`,
-`hole-clearance` and `edge`. From the free area only what is at least `track` wide
-remains: the area shrunk by `track / 2`, pieces without a pad or via of the net
-dropped, grown again by `track / 2` and cut with the free area. Surface pads and vias
+`hole-clearance` and `edge`. From the free area only what is more than `track` + 0.02 mm
+wide remains: the area shrunk by half of that, pieces without a pad or via of the net
+dropped, grown again and cut with the free area. Surface pads and vias
 are joined solidly. Pads with a hole get four spokes, `power-track` wide, across a gap
-of `clearance`: solid copper on both sides takes the heat away from the iron.
+of `clearance`: solid copper on both sides takes the heat away from the iron. `drc`
+measures along the middle of the gap. Copper of the area may cover six times
+`power-track` there, as a spoke covers one and a half times its width at a corner. Where a
+track leads from the pad into the area already and would leave less than 0.12 mm beside a
+spoke, there is none. Curves become polygons that err by at most 0.005 mm, away from other
+copper.
+
+**Tracks** end in the middle of pads. None runs between two surface pads of a part that are
+closer than `track` + 2 x `clearance`, whatever its net: it would look like a solder bridge.
 
 ## Enclosure
 
@@ -218,12 +230,13 @@ side of the board. What cannot be made is refused with M001, which says what to 
   that does not help one diameter will do. At least two screws are needed (C036), all of one
   thread, and 0.8 mm between the holes for their heads.
 - **Openings** follow the parts, on whichever side these stand: what is on the solder side
-  looks out through the floor. Plugs go through the side wall. Their openings are as large
-  as the package says, which includes the grip of the cable; up to 0.1 mm of the height is
-  given up to keep 0.8 mm of the lid above. Windows and button holes are never cut short, and
-  two windows less than 0.8 mm apart become one. Light holes, air slots (1.2 mm wide, 1.2 mm
-  apart) and sound holes (1.2 mm, 2.2 mm from one to the next) make way for walls, screws and
-  windows down to half of their area. Lights in a row share a slot.
+  looks out through the floor. Plugs go through the side wall. Their openings are as large as
+  the package says, which includes the grip of the cable, so those of two sockets must not
+  overlap; up to 0.1 mm of the height is given up to keep 0.8 mm of the lid above. Windows and
+  button holes are never cut short, and two windows less than 0.8 mm apart become one. Light
+  holes, air slots (1.2 mm wide, 1.2 mm apart) and sound holes (1.2 mm, 2.2 mm from one to the
+  next) make way for walls, screws and windows down to half of their area. Lights in a row share
+  a slot.
 - **Buttons.** Where the actuator is more than 1 mm below the outer face of the lid,
   there is a plunger: a shaft 0.4 mm thinner than the hole, from 0.2 mm above the
   actuator to 1 mm above the lid, with a collar 0.1 mm under the lid that keeps it in. Where
@@ -245,8 +258,8 @@ Five printed parts hold a finished board on the contacts of the test plan, witho
 and with nothing to drill: `jig-foot`, a frame with room for the wires; `jig-bed`, in which the
 board lies between a rim and on pins through its screw holes; `jig-clamp`, which presses it
 down around the screws and between the parts; and two bars, `jig-key-1` and `jig-key-2`,
-that go through the four posts of the bed and hold the clamp. How it is put together stands
-at the top of `crates/nihilo-mech/src/jig.rs`.
+that go through the four posts of the bed and hold the clamp. `test/jig.md` tells how it is
+printed, put together, wired and used, and what to buy.
 
 - **Contacts** are the size sold as P75 with receptacles R75. Those are pressed into the holes
   until they are flush with the rings around them, 2.6 mm below what the contact touches,
@@ -260,7 +273,8 @@ at the top of `crates/nihilo-mech/src/jig.rs`.
   opening over a button is 12 mm wide, for a finger, or 8 mm or just as wide as the button
   where more would leave too little of the clamp.
 
-What cannot be made is refused with M002.
+What cannot be made is told with M002. The device can be made all the same, so the package is
+written, without a jig.
 
 ## Cost
 

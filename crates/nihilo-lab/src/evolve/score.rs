@@ -106,7 +106,7 @@ fn samples(d: &Design, m: &Metric, runs: &[SimReport]) -> Vec<(f64, f64)> {
                 Metric::Ripple { net } => {
                     let s = &n.nets[*net];
                     let swing = s.settled_at.map_or(f64::INFINITY, |_| s.settled_max_volts - s.settled_min_volts);
-                    Some(swing).filter(|_| !story.is_some_and(|s| shakes_supply(d, s)))
+                    (!story.is_some_and(|s| shakes_supply(d, s))).then_some(swing)
                 }
             };
             out.extend(value.map(|v| (v, r.seconds)));
@@ -155,6 +155,8 @@ pub struct Verdict {
     pub dark: bool,
     /// The runs were stopped before their end.
     pub cut: bool,
+    /// Events per second in the busiest scenario.
+    pub pace: f64,
 }
 
 impl Verdict {
@@ -165,25 +167,15 @@ impl Verdict {
     /// The simulator itself gave up.
     pub fn failed(d: &Design, why: Diag) -> Verdict {
         let scores = vec![None; d.search.goals.len()];
-        Verdict { scores, broken: Vec::new(), findings: vec![why], pledged: vec![None; pledges(d).len()], dark: true, cut: true }
-    }
-}
-
-fn pledge(e: &Expect) -> Option<Range> {
-    match &e.check {
-        Expectation::Volts { range, .. }
-        | Expectation::Amps { range, .. }
-        | Expectation::Frequency { range, .. }
-        | Expectation::Pulses { range, .. }
-        | Expectation::Lit { range, .. } => Some(*range),
-        Expectation::Received { .. } | Expectation::NotReceived { .. } => None,
+        let pledged = vec![None; pledges(d).len()];
+        Verdict { scores, findings: vec![why], pledged, dark: true, cut: true, ..Verdict::default() }
     }
 }
 
 /// Promises of the scenarios that are about a number, in the order of the source:
 /// where it has to lie.
 pub fn pledges(d: &Design) -> Vec<Range> {
-    d.scenarios.iter().flat_map(|s| &s.expects).filter_map(pledge).collect()
+    d.scenarios.iter().flat_map(|s| &s.expects).filter_map(|e| e.check.range()).collect()
 }
 
 /// The least and the most that was measured for each of them, in any device.
@@ -194,7 +186,7 @@ fn pledged(d: &Design, runs: &[SimReport]) -> Vec<Option<(f64, f64)>> {
         mine.filter_map(|c| numbers(&c.measured)).reduce(|(a, b), (c, d)| (a.min(c), b.max(d)))
     };
     let expects = d.scenarios.iter().flat_map(|s| s.expects.iter().map(move |e| (s, e)));
-    expects.filter(|(_, e)| pledge(e).is_some()).map(|(s, e)| of(s, e)).collect()
+    expects.filter(|(_, e)| e.check.range().is_some()).map(|(s, e)| of(s, e)).collect()
 }
 
 /// `3.2V..3.4V`, `2.7kHz`, `12..14 pixels by 1s`.
@@ -252,7 +244,7 @@ pub fn lost(d: &Design, whole: &[SimReport], underway: Option<&SimReport>) -> Op
         let mut r = r.clone();
         r.checks.retain(|c| c.at.is_some());
         for n in &mut r.nodes {
-            // Averages may still go down.
+            // Averages may still go down. The worst second so far stays.
             n.supply.avg_amps = 0.0;
             n.parts.iter_mut().for_each(|p| (p.avg_amps, p.avg_watts) = (0.0, 0.0));
         }

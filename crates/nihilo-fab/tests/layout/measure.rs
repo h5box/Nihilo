@@ -1,6 +1,6 @@
 //! What a placement is worth, calculated a second time and without the placer.
 
-use nihilo_geom::{Point, place};
+use nihilo_geom::{Point, Shape, place};
 use nihilo_ir::*;
 
 /// Centres of the pads of a net.
@@ -40,6 +40,46 @@ pub fn wires(d: &Design, placements: &[Placement]) -> Vec<(NetId, Point, Point)>
 
 pub fn wire_length(d: &Design, placements: &[Placement]) -> f64 {
     wires(d, placements).iter().map(|(_, a, b)| distance(*a, *b)).sum()
+}
+
+/// The corners of the board where the test jig can hold it: at a screw hole, or on
+/// a pillar 3 mm thick with half a millimetre of air around it on both sides.
+pub fn held_corners(d: &Design, placements: &[Placement]) -> usize {
+    const PILLAR_MM: f64 = 1.5 + 0.5;
+    // The jig refuses what rounding makes too close.
+    const APART_MM: f64 = PILLAR_MM + 1e-6;
+    let (w, h) = (d.board.width_mm, d.board.height_mm);
+    let near = |corner: Point, p: Point| distance(corner, p) <= 0.2 * distance((0.0, 0.0), (w, h));
+    let stands = |p: &Placement, at: Point| {
+        let (x, y, low) = d.body(p.part).offset_mm;
+        let (bw, bh, height) = d.body(p.part).size_mm;
+        let body = Shape::rect(p.apply((x, y)), (bw, bh), p.rot_deg, 0.0);
+        let leads = d.footprint(p.part).pads.iter().filter(|x| x.kind == PadKind::Tht).map(|x| place::pad(p, x));
+        // A contact 1.52 mm thick touches a test point.
+        let tip = (d.def(p.part).class == PartClass::TestPoint).then(|| Shape::disc((p.x_mm, p.y_mm), 1.52));
+        // The jig has an opening 0.8 mm larger all round over what is reached from above.
+        let reached = d.body(p.part).openings.iter().filter(|_| p.layer == Layer::Top).filter_map(|o| {
+            let (at, (w, h)) = (p.apply((o.at_mm.0, o.at_mm.1)), o.size_mm);
+            match o.kind {
+                OpeningKind::Window => Some(Shape::rect(at, (w + 1.6, h + 1.6), p.rot_deg, 0.0)),
+                OpeningKind::Light | OpeningKind::Button => Some(Shape::disc(at, w + 1.6)),
+                OpeningKind::Plug => {
+                    assert!(d.footprint(p.part).edge.is_some(), "no part of the registry is plugged in from above");
+                    None
+                }
+                OpeningKind::Vent | OpeningKind::Sound => None,
+            }
+        });
+        (low + height > 0.0 && body.distance_to(at) < APART_MM) || leads.chain(tip).chain(reached).any(|s| s.distance_to(at) < APART_MM)
+    };
+    let board = Shape::rect((w / 2.0, h / 2.0), (w - 2.0 * PILLAR_MM, h - 2.0 * PILLAR_MM), 0.0, d.board.corner_mm - PILLAR_MM);
+    let is_free = |at: Point| board.distance_to(at) < 1e-9 && !placements.iter().any(|p| stands(p, at));
+    let raster = || (0..=(2.0 * h) as i32).flat_map(|j| (0..=(2.0 * w) as i32).map(move |i| (0.5 * f64::from(i), 0.5 * f64::from(j))));
+    let is_held = |c: &&Point| {
+        let screw = d.board.holes.iter().any(|x| near(**c, (x.x_mm, x.y_mm)));
+        screw || raster().any(|p| near(**c, p) && is_free(p))
+    };
+    [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)].iter().filter(is_held).count()
 }
 
 /// A decoupling capacitor and the pin that it is for.

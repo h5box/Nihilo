@@ -13,6 +13,7 @@ part Res {
         pad 1 roundrect 0.8mm x 0.95mm at -0.825mm 0mm
         pad 2 roundrect 0.8mm x 0.95mm at 0.825mm 0mm
     }
+    body 1.6mm x 0.8mm x 0.55mm
 }
 
 part Cap {
@@ -28,6 +29,7 @@ part Cap {
         pad 1 roundrect 0.8mm x 0.95mm at -0.825mm 0mm
         pad 2 roundrect 0.8mm x 0.95mm at 0.825mm 0mm
     }
+    body 1.6mm x 0.8mm x 0.9mm
 }
 
 part TestPoint {

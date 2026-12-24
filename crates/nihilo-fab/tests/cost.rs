@@ -16,6 +16,13 @@ fn order(d: &Design, l: &Layout, devices: u32) -> BTreeMap<String, f64> {
     for x in &c.extras {
         assert!(x.basis.len() > 20 && !x.basis.contains(['|', '\n']), "{x:?}");
         assert!(x.usd == 0.0 || x.basis.ends_with("prices of 2026-12-23"), "{x:?}");
+        let numbers = |text: &str| {
+            let mut all: Vec<String> = text.split(|c: char| !c.is_ascii_digit() && c != '.').map(|n| n.trim_matches('.').into()).collect();
+            all.retain(|n| !n.is_empty());
+            all.sort();
+            all
+        };
+        assert_eq!(numbers(&x.basis), numbers(&x.basis_zh), "both languages say the same: {x:?}");
     }
     let out: BTreeMap<String, f64> = c.extras.iter().map(|x| (x.what.clone(), x.usd * f64::from(devices))).collect();
     assert_eq!(out.len(), c.extras.len(), "a position is there twice");
@@ -153,15 +160,15 @@ fn small_two_sided_by_hand() {
 }
 
 /// A hundred of the example, 50 x 38 mm. On a board: buzzer 4, 7 capacitors, 4 diodes, a
-/// light, a transistor 3, 9 resistors, sensor 4, controller 20, button 4, socket 12,
-/// regulator 5: 94 joints of 19 numbers. By hand 4 pins and the 4 tabs of the socket.
+/// light, a transistor 3, 10 resistors, sensor 4, controller 20, button 4, socket 12,
+/// regulator 5: 96 joints of 21 numbers. By hand 4 pins and the 4 tabs of the socket.
 #[test]
 fn hundred_of_one_side_by_hand() {
     let (d, l) = sentinel_board();
     let is = order(d, l, 100);
     assert_usd(is["set-up and stencil"], 25.56 + 8.21);
-    assert_usd(is["feeders"], 19.0 * 1.53);
-    // 94 x 100 x 0.0016 = 15.04 is less than the least charge.
+    assert_usd(is["feeders"], 21.0 * 1.53);
+    // 96 x 100 x 0.0016 = 15.36 is less than the least charge.
     assert_usd(is["surface joints"], 48.0);
     assert_usd(is["joints by hand"], 3.58 + 8.0 * 100.0 * 0.0164);
     // 19 square decimetres.
@@ -173,7 +180,7 @@ fn hundred_of_one_side_by_hand() {
     let is = order(d, l, 5);
     assert_usd(is["set-up and stencil"], 8.18 + 1.53);
     assert_usd(is["feeders"], 8.0 * 3.07);
-    assert_usd(is["surface joints"], 94.0 * 5.0 * 0.0016);
+    assert_usd(is["surface joints"], 96.0 * 5.0 * 0.0016);
     assert_usd(is["joints by hand"], 3.58 + 8.0 * 5.0 * 0.0164);
     assert!(!is.contains_key("packing"));
     // Fifty is the smallest order.
@@ -299,13 +306,13 @@ fn plastic_and_days() {
         let c = nihilo_fab::cost(d, l, 24.0, 100);
         c.extras.into_iter().find(|x| x.what == "printed plastic").expect("there is an enclosure")
     };
-    // 24 cm3 of 1.24 g at 19.99 a kilogram.
+    // 24 cm3 of 1.27 g at 20.99 a kilogram.
     let item = plastic(d);
-    assert_usd(item.usd, 24.0 * 1.24 * 0.01999);
-    assert!(item.basis.contains("PLA"));
+    assert_usd(item.usd, 24.0 * 1.27 * 0.02099);
+    assert!(item.basis.contains("PETG"));
     let mut other = d.clone();
-    other.enclosure.as_mut().unwrap().material = "petg".into();
-    assert_usd(plastic(&other).usd, 24.0 * 1.27 * 0.02099);
+    other.enclosure.as_mut().unwrap().material = "PLA".into();
+    assert_usd(plastic(&other).usd, 24.0 * 1.24 * 0.01999);
     // An unknown material is not passed off as a known one.
     other.enclosure.as_mut().unwrap().material = "oak".into();
     assert!(plastic(&other).basis.contains("no price is known for oak"));

@@ -1,5 +1,6 @@
 //! Writes the source a person would have written.
 
+mod analog;
 mod chains;
 mod names;
 mod plane;
@@ -12,6 +13,7 @@ use crate::board::Board;
 use crate::geometry::distance;
 use crate::library::Library;
 use crate::modules::Placed;
+use crate::packages::plain;
 use crate::parts::Found;
 use crate::wiring::{Kind, Wiring};
 use chains::Written;
@@ -303,6 +305,10 @@ impl Sheet<'_> {
             });
         }
         for (pin, net) in ends {
+            if let Some(volts) = self.measured(pin.0, pin.1) {
+                let volts = (volts * 100.0).round() / 100.0;
+                lines.push(format!("// ASSUMED: this pin measures a voltage; {volts}V may be too little for a digital high."));
+            }
             self.wire(pin, net, &own, state, &mut lines);
         }
         for p in &own {
@@ -348,7 +354,11 @@ impl Sheet<'_> {
             out.push("QUESTION: does it stand on the component side? Its holes look the same from both.".to_string());
         }
         if part.by_pads && self.def(p).class != PartClass::TestPoint {
-            out.push("ASSUMED from its pads alone: it is on no list.".to_string());
+            let told = part.listed.map(|i| self.found.list[i].told()).filter(|t| !t.is_empty());
+            out.push(match told {
+                Some(what) => format!("ASSUMED from its pads alone: the list says {}.", plain(&what)),
+                None => "ASSUMED from its pads alone: it is on no list.".to_string(),
+            });
         }
         out
     }

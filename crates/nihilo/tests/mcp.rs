@@ -95,6 +95,33 @@ fn a_modern_client_builds_a_device() {
 }
 
 #[test]
+fn no_call_lands_in_another_project() {
+    let mut c = Client::new("directories");
+    assert_eq!(c.call(1, "init", json!({ "path": "one" }))["isError"], false);
+    assert_eq!(c.call(2, "check", json!({ "dir": "one/hw" }))["isError"], false);
+    for dir in [json!("one/../two"), json!("one/typo"), json!(["one"]), json!(2)] {
+        let answer = c.call(3, "check", json!({ "dir": dir }));
+        assert_eq!(answer["isError"], true, "{dir}: {answer}");
+    }
+}
+
+/// With two answers to one question nobody knows which is which, nor what a cancellation
+/// means.
+#[test]
+fn a_number_is_used_once_at_a_time() {
+    let mut c = Client::new("twice");
+    assert_eq!(c.call(1, "init", json!({ "name": "gadget" }))["isError"], false);
+    let sim = json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": modern(json!({ "name": "sim" })) }).to_string();
+    c.send(&sim);
+    c.send(&sim);
+    let (first, second) = (c.receive(), c.receive());
+    assert_eq!((&first["id"], &first["error"]["code"]), (&json!(2), &json!(-32600)), "{first}");
+    assert_eq!((&second["id"], second["result"].is_object()), (&json!(2), true), "{second}");
+    // Free again.
+    assert!(c.ask(2, "tools/call", modern(json!({ "name": "check" })))["result"].is_object());
+}
+
+#[test]
 fn mistakes_are_answered_as_the_protocol_wants() {
     let mut c = Client::new("mistakes");
     c.send("not json");
@@ -121,4 +148,8 @@ fn an_older_client_starts_with_a_handshake() {
     let answer = c.ask(3, "tools/call", json!({ "name": "explain", "arguments": { "what": "C013" } }));
     assert_eq!(answer["result"]["isError"], false);
     assert!(answer["result"].get("resultType").is_none());
+    // Several at once, as version 2025-03-26 had it.
+    let ping = |id: u32| json!({ "jsonrpc": "2.0", "id": id, "method": "ping" });
+    c.send(&json!([ping(4), ping(5)]).to_string());
+    assert_eq!([c.receive()["id"].clone(), c.receive()["id"].clone()], [4, 5]);
 }

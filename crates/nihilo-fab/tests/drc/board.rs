@@ -166,11 +166,24 @@ pub fn finished(d: &Design, seed: u64) -> Layout {
 
 /// The same with parts turned by one of these angles.
 pub fn finished_at(d: &Design, seed: u64, angles: &[f64]) -> Layout {
-    let placements = (0..30).find_map(|again| placed(d, 100 * seed + again, angles)).expect("room for all parts");
-    let mut l = routed(d, placements, 0.1);
-    l.pours = poured(d, &l);
-    l.texts = lettered(d, &l);
-    l
+    let finish = |placements| {
+        let mut l = routed(d, placements, 0.1);
+        l.pours = poured(d, &l);
+        l.texts = lettered(d, &l)?;
+        (!hangs_by_a_thread(d, &l)).then_some(l)
+    };
+    let mut all = (0..30).filter_map(|again| placed(d, 100 * seed + again, angles));
+    all.find_map(finish).expect("room for all parts and texts, and copper as wide as it has to be")
+}
+
+/// Whether an area meets a track of its net in less than the width of a track. The crude
+/// pour does not look at tracks.
+fn hangs_by_a_thread(d: &Design, l: &Layout) -> bool {
+    let shape = |all: &[Polygon]| (all.len(), all.iter().map(|p| p.holes.len()).sum::<usize>());
+    l.pours.iter().any(|p| {
+        let all = union(&p.polygons, &copper::of_net(d, l, p.layer, p.net));
+        shape(&all) != shape(&grow(&all, 0.003 - d.board.rules.track_mm / 2.0))
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -739,31 +752,36 @@ pub fn pour(d: &Design, l: &Layout, layer: Layer, net: NetId) -> Vec<Polygon> {
 // ---------------------------------------------------------------------------
 // Letters
 
-/// The texts of the source and as many designators as find room.
-pub fn lettered(d: &Design, l: &Layout) -> Vec<SilkText> {
+/// The texts of the source, unless one finds no room, and as many designators as do.
+pub fn lettered(d: &Design, l: &Layout) -> Option<Vec<SilkText>> {
     let mut l = Layout { texts: Vec::new(), ..l.clone() };
     for t in &d.board.texts {
         let place = match t.place {
             TextPlace::At { x_mm, y_mm, rot_deg } => Some(SilkText { text: t.text.clone(), layer: Layer::Top, x_mm, y_mm, rot_deg }),
             TextPlace::Near { part, pin } => {
                 let p = l.placement(part).unwrap();
-                let pads: Vec<_> =
-                    p.pads(d.footprint(part)).filter(|(x, _, _)| pin.is_none() || d.pad_pin(part, x).map(|r| r.pin) == pin).collect();
+                let own = |x: &Pad| pin.is_none() || d.pad_pin(part, x).map(|r| r.pin) == pin;
+                let (pads, others): (Vec<_>, Vec<_>) = p.pads(d.footprint(part)).partition(|(x, _, _)| own(x));
                 let at = pads.first().map_or((p.x_mm, p.y_mm), |x| x.1);
-                beside(d, &l, &t.text, Layer::Top, at)
+                // It has to be closer to its own pad than to the next.
+                let far = |all: &[(&Pad, (f64, f64), f64)], ink: &[Shape]| {
+                    let pads = all.iter().map(|(x, _, _)| place::pad(p, x));
+                    pads.flat_map(|pad| ink.iter().map(move |s| pad.distance(s))).fold(f64::INFINITY, f64::min)
+                };
+                beside(d, &l, &t.text, Layer::Top, at, &|ink| far(&pads, ink) + 0.05 < far(&others, ink))
             }
         };
-        l.texts.push(place.unwrap_or_else(|| panic!("no room for {}", t.text)));
+        l.texts.push(place?);
     }
     for p in &l.placements.clone() {
-        let found = beside(d, &l, &d.parts[p.part].refdes, p.layer, (p.x_mm, p.y_mm));
+        let found = beside(d, &l, &d.parts[p.part].refdes, p.layer, (p.x_mm, p.y_mm), &|_| true);
         l.texts.extend(found);
     }
-    l.texts
+    Some(l.texts)
 }
 
 /// The nearest free place for a text, on a raster around a point.
-fn beside(d: &Design, l: &Layout, text: &str, layer: Layer, at: (f64, f64)) -> Option<SilkText> {
+fn beside(d: &Design, l: &Layout, text: &str, layer: Layer, at: (f64, f64), clear: &dyn Fn(&[Shape]) -> bool) -> Option<SilkText> {
     let mut tries: Vec<(f64, f64, f64)> = Vec::new();
     for i in -24..=24 {
         for k in -24..=24 {
@@ -780,7 +798,7 @@ fn beside(d: &Design, l: &Layout, text: &str, layer: Layer, at: (f64, f64)) -> O
     tries.into_iter().map(|(_, x_mm, y_mm)| SilkText { text: text.into(), layer, x_mm, y_mm, rot_deg: 0.0 }).find(|t| {
         let own = shapes(t);
         let inside = |s: &Shape| s.polygon(0.01).into_iter().all(|p| depth(&d.board, p) > 0.2);
-        own.iter().all(|s| inside(s) && open.iter().all(|o| o.distance(s) > 0.2) && ink.iter().all(|o| o.distance(s) > 0.2))
+        own.iter().all(|s| inside(s) && open.iter().all(|o| o.distance(s) > 0.2) && ink.iter().all(|o| o.distance(s) > 0.2)) && clear(&own)
     })
 }
 

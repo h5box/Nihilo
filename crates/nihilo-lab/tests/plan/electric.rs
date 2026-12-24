@@ -33,10 +33,36 @@ fn resistances_against_ngspice() {
         let t = t0 + (t1 - t0) * (goal - v0) / (v1 - v0);
         let their_farads = t / (1000.0 * theirs / (1000.0 + theirs));
         println!("{name}: {ohms:.1} ohm and {farads:.4e} F, ngspice {theirs:.1} ohm and {their_farads:.4e} F");
-        assert!((ohms / theirs - 1.0).abs() < 0.01, "{name}: {ohms} ohm, ngspice {theirs} ohm");
+        // The simulator leaves a net alone that is within 10 uV of its final voltage.
+        let error = 0.001 * theirs + 10e-6 / 0.2 * theirs * theirs / 1000.0;
+        assert!((ohms - theirs).abs() < error, "{name}: {ohms} ohm, ngspice {theirs} ohm");
         assert!((farads / their_farads - 1.0).abs() < 0.01, "{name}: {farads} F, ngspice {their_farads} F");
     }
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// The script holds the line on which the board listens low until the board has power. A
+/// resistor from there to a supply is one from the supply to ground.
+#[test]
+fn a_pull_up_ends_at_the_adapter() {
+    let (mut p, _) = device("node");
+    let file = p.manifest.device.hardware.clone();
+    let text = std::fs::read_to_string(p.root.join(&file)).unwrap();
+    let plug = "    plug: Header4\n";
+    assert!(text.contains(plug));
+    let pulled = format!("{plug}    mcu.uart(serial).rx -- rpull: Res(1k) -- V3V3\n");
+    p.overlay.insert(file, text.replace(plug, &pulled));
+    let d = nihilo_lang::compile(&p).design.unwrap();
+    let net = |name| d.net_by_name(name).unwrap();
+    let serial = SerialPort { tx: net("SERIAL_TX"), rx: Some(net("SERIAL_RX")), baud: 115200 };
+    let ohms = |serial| {
+        let stand = Stand::new(&p, &d, serial, None).unwrap();
+        let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
+        read(&mut b, TestAction::MeasureOhms { from: net("V3V3"), to: d.ground, min: 0.0, max: OPEN_OHMS })
+    };
+    let (alone, wired) = (ohms(None), ohms(Some(serial)));
+    let both = 1.0 / (1.0 / alone + 1.0 / 1050.0);
+    assert!((wired / both - 1.0).abs() < 0.05, "{alone} ohm without an adapter, {wired} ohm with it");
 }
 
 /// A dead short, and the worst one for the board: a load that takes half the voltage
@@ -62,4 +88,59 @@ fn the_supply_spares_a_board_with_a_short() {
         println!("{ohms} ohm behind a limit of {LIMIT} A: {:.3} mW for {:.0} ms", watts * 1e3, seconds * 1e3);
         assert!(watts <= most_watts && seconds < 0.11, "{ohms} ohm: {watts} W for {seconds} s");
     }
+}
+
+/// The resistor of the light is bridged: nothing to see while the board is off, and none
+/// while it is on, until somebody presses the button.
+#[test]
+fn a_short_behind_the_button_is_an_overload() {
+    let (p, d) = device("lamp");
+    let [resistor, light, button] = ["rled", "dled", "sw"].map(|path| d.part_by_path(path).unwrap());
+    let pin = |pin| PinRef { part: resistor, pin };
+    let press = TestAction::Operator {
+        prompt: String::new(),
+        prompt_zh: String::new(),
+        acts: vec![(0.0, Action::Pulse { part: button, stimulus: "pressed".into(), value: 1.0, hold: 1.5 })],
+        sees: vec![Expectation::Amps { part: light, range: Range::new(1e-3, f64::INFINITY), from: 0.4, to: 1.5 }],
+        fitted: Vec::new(),
+        seconds: 4.0,
+    };
+    let power = TestAction::Power { net: d.net_by_name("VIN").unwrap(), volts: 5.0, limit_amps: 0.05 };
+    let act = |board: &Design| {
+        let stand = Stand::new(&p, board, None, None).unwrap();
+        let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
+        assert_eq!(b.step(&power), Reading::Done);
+        b.step(&press)
+    };
+    assert!(matches!(act(&d), Reading::Seen(seen) if seen[0].0), "a good board");
+    let r = act(&damaged(&d, Fault::Bridge { a: pin(0), b: pin(1) }));
+    assert!(matches!(r, Reading::Overload(amps) if amps > 0.05), "{r:?}");
+}
+
+/// The board says what it should and ends the line with a problem, which leaves it a while
+/// later: the script reads to the end of the line, and so does the simulated jig.
+#[test]
+fn a_problem_at_the_end_of_the_line() {
+    let (mut p, _) = device("node");
+    let speak = |rest: &str| {
+        format!(
+            "#include \"board.h\"\n#include \"hal.h\"\nint main(void) {{\n    hal_uart_init(BOARD_SERIAL, 115200);\n    \
+             hal_uart_puts(BOARD_SERIAL, \"T=22\");\n    hal_sleep_ms(60);\n    hal_uart_puts(BOARD_SERIAL, \"{rest}\\n\");\n    \
+             for (;;)\n        hal_idle();\n}}\n"
+        )
+    };
+    let mut says = |rest: &str| {
+        p.overlay.insert("fw/main.c".into(), speak(rest));
+        let d = nihilo_lang::compile(&p).design.unwrap();
+        let f = nihilo_native::build_firmware(&p, &d).unwrap();
+        let net = |name| d.net_by_name(name).unwrap();
+        let serial = SerialPort { tx: net("SERIAL_TX"), rx: Some(net("SERIAL_RX")), baud: 115200 };
+        let stand = Stand::new(&p, &d, Some(serial), f.as_ref()).unwrap();
+        let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
+        b.step(&TestAction::Power { net: net("V3V3"), volts: 3.3, limit_amps: 0.2 });
+        b.step(&TestAction::Flash { net: net("mcu.PD1"), image: String::new(), sha256: String::new() });
+        b.step(&TestAction::Expect { text: "T=22".into(), within_seconds: 0.5, numbers: vec![], never: vec!["ERR".into()] })
+    };
+    assert!(matches!(says(" ERR 7"), Reading::Wrong(why) if why.contains("ERR 7")));
+    assert!(matches!(says(" fine"), Reading::Text { line, .. } if line == "T=22 fine"));
 }

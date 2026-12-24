@@ -2,12 +2,12 @@
 
 use super::hold::rest;
 use super::{AIR_MM, CLEAR_MM, standing};
-use crate::device::{Item, away, between, nearest, show, spot, tenth};
+use crate::device::{Item, away, between, nearest, placed, show, spot, tenth};
 use crate::print::WALL_MM;
 use nihilo_geom::Point;
 use nihilo_geom::contains;
 use nihilo_geom::exact::{Area, circle};
-use nihilo_ir::{Design, Diag, Diags, OpeningKind, PartId, Polygon, TestPlan};
+use nihilo_ir::{Design, Diag, Diags, Layout, OpeningKind, PartId, Polygon, Probe, TestPlan};
 
 /// Diameter of the widest tip.
 pub(super) const TIP_MM: f64 = 1.52;
@@ -31,13 +31,26 @@ pub(super) struct Contact {
     pub part: Option<PartId>,
 }
 
+/// Why no contact gets to a place on the board whatever else is touched, and what
+/// would help. The contact is called by the name of the probe.
+pub fn obstacle(d: &Design, l: &Layout, p: &Probe) -> Option<(String, String)> {
+    let items = placed(d, l);
+    room(d, &items, &Contact::new(d, &items, p)).err()
+}
+
+impl Contact {
+    fn new(d: &Design, items: &[Item], p: &Probe) -> Contact {
+        let part = items.iter().find(|i| has_pad(d, i, p.at_mm, p.from_below)).map(|i| i.part);
+        Contact { name: p.name.clone(), at: p.at_mm, below: p.from_below, mouth: 0.0, part }
+    }
+}
+
 /// A contact for every probe of the plan, or the reasons why there is none.
 pub(super) fn contacts(d: &Design, items: &[Item], plan: &TestPlan) -> Result<Vec<Contact>, Diags> {
     let mut found = Diags::default();
     let mut out: Vec<Contact> = Vec::new();
     for p in &plan.probes {
-        let part = items.iter().find(|i| has_pad(d, i, p.at_mm, p.from_below)).map(|i| i.part);
-        let mut c = Contact { name: p.name.clone(), at: p.at_mm, below: p.from_below, mouth: 0.0, part };
+        let mut c = Contact::new(d, items, p);
         let refusal = match room(d, items, &c) {
             Ok(mouth) => {
                 c.mouth = mouth;
@@ -47,7 +60,7 @@ pub(super) fn contacts(d: &Design, items: &[Item], plan: &TestPlan) -> Result<Ve
         };
         if let Some((message, help)) = refusal {
             let diag = Diag::error("M002", message).help(help);
-            found.push(match part {
+            found.push(match c.part {
                 Some(part) => diag.about(&*d.parts[part].path),
                 None => diag,
             });
@@ -116,7 +129,7 @@ fn room(d: &Design, items: &[Item], c: &Contact) -> Result<f64, (String, String)
         let (gap, path) = (gap(&outline), &d.parts[part].path);
         if gap < around {
             let place = if gap == 0.0 { "under" } else { "right beside" };
-            let message = format!("{name} is {place} {path}, a contact does not get there");
+            let message = format!("{name} is {place} {path} and does not get to its pad");
             let help = if c.part == Some(part) {
                 format!("give the net a `TestPoint` instead: the leads of {path} are too close to each other")
             } else {

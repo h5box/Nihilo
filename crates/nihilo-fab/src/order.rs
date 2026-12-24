@@ -34,7 +34,7 @@ pub struct Order<'a> {
 pub struct Assembly<'a> {
     pub service: Service,
     /// Why it is this service, to be put in brackets.
-    pub why: String,
+    pub why: Both,
     pub sides: Vec<Layer>,
     /// Boards that get parts.
     pub boards: u32,
@@ -85,13 +85,16 @@ impl<'a> Assembly<'a> {
         let sides: Vec<Layer> = Layer::ALL.into_iter().filter(|s| placed.iter().any(|p| p.at.layer == *s)).collect();
         let mut against = Vec::new();
         if sides.len() > 1 {
-            against.push("parts on both sides".to_string());
+            against.push(both("parts on both sides", "两面都有元件"));
         }
         let special: Vec<Placed> = placed.iter().filter(|p| p.part.source.standard_only).copied().collect();
         if !special.is_empty() {
-            against.push(format!("only this service places {}", designators(&special, ", ")));
+            let names = designators(&special, ", ");
+            against.push(both(format!("only this service places {names}"), format!("只有这种服务能贴 {names}")));
         }
-        let look = format!("{} boards of {} mm with {}", b.color, number(b.thickness_mm), finish(b.finish));
+        let mm = number(b.thickness_mm);
+        let look = format!("{} boards of {mm} mm with {}", b.color, finish(b.finish).en);
+        let look_zh = format!("{mm} mm 厚的{}{}板", colour_zh(&b.color), finish(b.finish).zh);
         let taken = ECONOMIC.iter().find(|(mm, colors, finishes, _)| {
             (mm - b.thickness_mm).abs() < 1e-6 && colors.contains(&b.color.as_str()) && finishes.contains(&b.finish)
         });
@@ -99,29 +102,66 @@ impl<'a> Assembly<'a> {
         // A few more boards than needed are cheaper than the dearer service.
         let mut economic = boards;
         match taken.map(|t| &t.3) {
-            None => against.push(format!("the Economic one does not take {look}")),
+            None => against.push(both(format!("the Economic one does not take {look}"), format!("经济型不接{look_zh}"))),
             Some(numbers) if boards > *numbers.end() => {
-                against.push(format!("the Economic one takes at most {} {look}", numbers.end()));
+                let most = numbers.end();
+                against.push(both(format!("the Economic one takes at most {most} {look}"), format!("经济型最多接 {most} 块{look_zh}")));
             }
             Some(numbers) => economic = boards.max(*numbers.start()),
         }
         let (short, long) = (b.width_mm.min(b.height_mm), b.width_mm.max(b.height_mm));
         let [least, most] = ECONOMIC_MM;
         if short < least.0 || short > most.0 || long > most.1 {
-            against.push(format!("the Economic one takes boards from {} x {} to {} x {} mm", least.0, least.1, most.0, most.1));
+            let (least, most) = (format!("{} x {}", least.0, least.1), format!("{} x {}", most.0, most.1));
+            against.push(both(
+                format!("the Economic one takes boards from {least} to {most} mm"),
+                format!("经济型只接 {least} 到 {most} mm 的板"),
+            ));
         }
         if against.is_empty() {
-            let why = "parts on one side, all of them allowed there, on a board it takes".into();
+            let why =
+                both("parts on one side, all of them allowed there, on a board it takes", "元件都在一面，元件和电路板都在它的受理范围内");
             return Assembly { service: Service::Economic, why, sides, boards: economic, placed };
         }
-        Assembly { service: Service::Standard, why: against.join("; "), sides, boards, placed }
+        let (en, zh): (Vec<String>, Vec<String>) = against.into_iter().map(|why| (why.en, why.zh)).unzip();
+        Assembly { service: Service::Standard, why: both(en.join("; "), zh.join("；")), sides, boards, placed }
     }
 }
 
-pub fn finish(f: Finish) -> &'static str {
+pub fn finish(f: Finish) -> Both {
     match f {
-        Finish::Hasl => "lead-free tin",
-        Finish::LeadedHasl => "leaded tin",
-        Finish::Enig => "gold",
+        Finish::Hasl => both("lead-free tin", "无铅喷锡"),
+        Finish::LeadedHasl => both("leaded tin", "有铅喷锡"),
+        Finish::Enig => both("gold", "沉金"),
+    }
+}
+
+pub fn colour_zh(name: &str) -> &str {
+    match name {
+        "green" => "绿色",
+        "black" => "黑色",
+        "blue" => "蓝色",
+        "purple" => "紫色",
+        "red" => "红色",
+        "white" => "白色",
+        "yellow" => "黄色",
+        other => other,
+    }
+}
+
+/// A piece of text in English and in Chinese.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Both {
+    pub en: String,
+    pub zh: String,
+}
+
+pub fn both(en: impl Into<String>, zh: impl Into<String>) -> Both {
+    Both { en: en.into(), zh: zh.into() }
+}
+
+impl Both {
+    pub fn then(self, more: Both) -> Both {
+        Both { en: self.en + &more.en, zh: self.zh + &more.zh }
     }
 }

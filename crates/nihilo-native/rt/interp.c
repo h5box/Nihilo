@@ -127,11 +127,99 @@ static uint32_t get(const uint8_t *from, int bytes) {
     return value;
 }
 static uint32_t low(uint32_t value, int bytes) {
-    return bytes == 4 ? value : value & ((1u << 8 * bytes) - 1);
+    return value & UINT32_MAX >> (32 - 8 * bytes);
 }
 
 static bool aligned(uint32_t address, int bytes) {
     return (address & (uint32_t)(bytes - 1)) == 0;
+}
+
+/* The cycle that c->budget stands for. */
+static uint64_t present(const nh_cpu *c) {
+    return (uint64_t)(c->target - c->budget);
+}
+
+/* Whether the model has said what a read gives in this cycle, except that it shows bytes of the state. */
+static inline bool known_in(const nh_cpu *c, uint64_t cycle, uint32_t address, int bytes, uint32_t *value) {
+    if (address == c->counter && bytes == 4) {
+        *value = c->counted + (uint32_t)cycle;
+        return true;
+    }
+    const struct nh_known *known = nh_known(c, nh_access(address, bytes));
+    if (!known || cycle >= known->until)
+        return false;
+    *value = known->value;
+    return true;
+}
+/* Whether it has said so in any way. */
+static inline bool foreseen(const nh_cpu *c, uint64_t cycle, uint32_t address, int bytes, uint32_t *value) {
+    const struct nh_shown *shown = nh_shown(c, nh_access(address, bytes));
+    if (!shown)
+        return known_in(c, cycle, address, bytes, value);
+    *value = nh_show(c, shown);
+    return true;
+}
+
+static void keep_steady(nh_cpu *c, uint64_t access, uint32_t value) {
+    uint64_t now = present(c), until = c->stays < NH_NEVER - now ? now + c->stays : NH_NEVER;
+    const struct nh_known *known = nh_known(c, access);
+    if (!known && c->steady == NH_KNOWN)
+        c->steady = 0;
+    c->known[known ? known - c->known : c->steady++] = (struct nh_known){access, until, value};
+}
+
+/* Keeps what the model has said of the register that it has just read. */
+static void remember(nh_cpu *c, uint32_t address, int bytes, uint32_t value) {
+    if (c->counts && bytes == 4) {
+        c->counter = address;
+        c->counted = value - (uint32_t)present(c);
+    } else if (c->showing.width) {
+        uint32_t size = (uint32_t)bytes, width = c->showing.width < size ? c->showing.width : size;
+        c->shown[c->shows] = (struct nh_shown){nh_access(address, bytes), c->showing.from, width};
+        c->shows = (c->shows + 1) % NH_KNOWN;
+    } else if (c->stays) {
+        keep_steady(c, nh_access(address, bytes), value);
+    }
+}
+
+NH_RARE nh_sight nh_image_look(const nh_cpu *c, uint32_t address, int bytes, uint64_t first, uint32_t length) {
+    const struct nh_shown *shown = nh_shown(c, nh_access(address, bytes));
+    if (shown)
+        return (nh_sight){nh_show(c, shown), UINT32_MAX, true};
+    const struct nh_known *known = nh_known(c, nh_access(address, bytes));
+    if (known) {
+        uint64_t rounds = known->until > first ? (known->until - first - 1) / length + 1 : 0;
+        return (nh_sight){known->value, rounds < UINT32_MAX ? (uint32_t)rounds : UINT32_MAX, true};
+    }
+    if (!aligned(address, bytes) || !(in_ram(address) || in_flash(address)))
+        return (nh_sight){0, 0, false};
+    const uint8_t *from = in_ram(address) ? NH_CALL(ram)((void *)(uintptr_t)c) + (address - NH_RAM_BASE)
+                                          : nh_image_flash + (address - NH_FLASH_BASE);
+    return (nh_sight){nh_peek(from, (uint32_t)bytes), UINT32_MAX, false};
+}
+
+/* The model is asked at c->budget. */
+static uint32_t answer(nh_part *p, nh_cpu *c, uint32_t address, int bytes) {
+    c->stays = c->counts = c->showing.width = 0;
+    return low(NH_CALL(read)(p, c, address, bytes), bytes);
+}
+/* The same if it has not said before what it will be. */
+static inline uint32_t ask_anew(nh_part *p, nh_cpu *c, uint32_t address, int bytes) {
+    uint32_t value = answer(p, c, address, bytes);
+    if (c->stays || c->counts || c->showing.width)
+        remember(c, address, bytes, value);
+    else
+        c->steady = 0; /* the read may have had an effect */
+    return value;
+}
+static uint32_t ask(nh_part *p, nh_cpu *c, uint32_t address, int bytes) {
+    uint32_t expected;
+    if (!foreseen(c, present(c), address, bytes, &expected))
+        return ask_anew(p, c, address, bytes);
+    uint32_t value = NH_ASK ? answer(p, c, address, bytes) : expected;
+    if (value != expected)
+        nh_fault(p, "0x%08x reads 0x%x, not 0x%x as the model has said", address, value, expected);
+    return value;
 }
 
 /* An aligned access. One to the SoC model takes place at c->budget. */
@@ -140,37 +228,38 @@ static uint32_t load(nh_part *p, nh_cpu *c, uint32_t address, int bytes) {
         return get(nh_image_flash + (address - NH_FLASH_BASE), bytes);
     if (in_ram(address))
         return get(NH_CALL(ram)(c) + (address - NH_RAM_BASE), bytes);
-    return low(NH_CALL(read)(p, c, address, bytes), bytes);
+    return ask(p, c, address, bytes);
 }
 static void store(nh_part *p, nh_cpu *c, uint32_t address, int bytes, uint32_t value) {
-    if (in_ram(address))
+    if (in_ram(address)) {
         memcpy(NH_CALL(ram)(c) + (address - NH_RAM_BASE), &value, (size_t)bytes);
-    else
+    } else {
+        c->steady = 0;
         NH_CALL(write)(p, c, address, low(value, bytes), bytes);
+    }
+}
+static uint32_t control(nh_part *p, nh_cpu *c, int csr, nh_csr_op op, uint32_t value, bool write) {
+    c->steady = 0;
+    return NH_CALL(csr)(p, c, csr, op, value, write);
 }
 
 /* ------------------------------------------------- on behalf of translated code */
 
-/* So many cycles are handed out at a time. */
-enum { SLICE = 1 << 30 };
-
 /* From c->budget to what a translated function counts with, and back. */
 static int64_t hand_out(nh_cpu *c) {
-    int64_t cycles = c->budget;
-    cycles = cycles > SLICE ? SLICE : cycles < -SLICE ? -SLICE : cycles;
-    c->budget -= cycles;
-    return cycles * NH_CYCLE;
+    int64_t left = (c->budget - 1) * NH_CYCLE;
+    c->budget = 0;
+    c->charge = c->wait * NH_CYCLE;
+    c->last = c->counted + (uint32_t)c->target - 1;
+    return left;
 }
 static void take_back(nh_cpu *c, int64_t left) {
-    c->budget += left >> 32;
+    c->budget = (left >> 32) + 1;
     c->retired += (uint32_t)left;
 }
 
 static uint32_t instructions(uint64_t place) {
     return place >> 32 & 0xff;
-}
-static int64_t cost(const nh_cpu *c, uint64_t place) {
-    return (int64_t)((place >> 40 & 0xff) + (place >> 48 & 0xff) * c->wait);
 }
 
 NH_RARE int64_t nh_image_undo(nh_cpu *c, int64_t left, uint64_t place) {
@@ -178,49 +267,91 @@ NH_RARE int64_t nh_image_undo(nh_cpu *c, int64_t left, uint64_t place) {
     /* Not from `left`: after a call of the SoC model it may count fewer, and
      * would borrow a cycle. */
     c->retired -= instructions(place);
-    return left + cost(c, place) * NH_CYCLE;
+    return NH_THERE(place);
 }
 
 /* Brings c->budget up to date for a call. False if it is used up, or if the
  * instruction cannot do what it wants to. */
-static bool begin(nh_cpu *c, int64_t left, uint64_t place, bool possible) {
+static bool begin(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, bool possible) {
     take_back(c, left);
-    c->budget += cost(c, place);
+    if (possible && c->budget <= 0)
+        nh_core_more(p, 0, false);
     if (possible && c->budget > 0)
         return true;
     c->pc = (uint32_t)place;
     c->retired -= instructions(place);
     return false;
 }
-static nh_got done(nh_cpu *c, uint64_t place, uint32_t value) {
-    c->budget -= cost(c, place);
+static nh_got done(nh_cpu *c, uint64_t value) {
     return (nh_got){hand_out(c), value};
 }
-static nh_got refused(nh_cpu *c) {
-    return (nh_got){hand_out(c), NH_REFUSED};
+
+/* The functions that follow are in two parts: what happens most often calls nothing, or only once,
+ * so that few registers have to be kept. */
+static NH_RARE nh_got load_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes) {
+    uint32_t value;
+    bool now = !NH_ASK && NH_LEFT(left);
+    if (now && known_in(c, nh_cycle(c, left), address, bytes, &value))
+        return (nh_got){left, value};
+    if (!begin(p, c, left, place, aligned(address, bytes)))
+        return done(c, NH_REFUSED);
+    /* What lies in RAM or flash does not get here, and nobody had a turn since the model was found to
+     * have said nothing. */
+    return done(c, now ? ask_anew(p, c, address, bytes) : ask(p, c, address, bytes));
 }
 
 NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes) {
     if (aligned(address, bytes) && in_flash(address))
-        return (nh_got){left, load(p, c, address, bytes)};
-    if (!begin(c, left, place, aligned(address, bytes)))
-        return refused(c);
-    return done(c, place, load(p, c, address, bytes));
+        return (nh_got){left, nh_peek(nh_image_flash + (address - NH_FLASH_BASE), (uint32_t)bytes)};
+    const struct nh_shown *shown = nh_shown(c, nh_access(address, bytes));
+    if (!NH_ASK && NH_LEFT(left) && shown)
+        return (nh_got){left, nh_show(c, shown)};
+    return load_out(p, c, left, place, address, bytes);
 }
 
-NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes,
+/* What a store does at c->budget, and what others have to do then. */
+static inline void put_out(nh_part *p, nh_cpu *c, uint32_t address, uint32_t how, uint32_t value) {
+    c->steady = 0;
+    NH_CALL(write)(p, c, address, value, (int)(how & 0xff));
+    if (c->budget > 0 || how >> 8 == 0)
+        return;
+    uint64_t calm = (how >> 8 & 0xff) + (uint64_t)(how >> 16) * c->wait;
+    /* Nothing is known of the word that counts, maybe since this store, which itself takes two cycles. */
+    if (c->counter == NH_NO_COUNTER && calm > 2)
+        calm = 2;
+    nh_core_more(p, calm, false);
+}
+static NH_RARE nh_got store_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how,
+                                uint32_t value) {
+    bool possible = begin(p, c, left, place, aligned(address, (int)(how & 0xff)));
+    if (possible)
+        put_out(p, c, address, how, value);
+    return done(c, possible ? 0 : NH_REFUSED);
+}
+
+NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how,
                               uint32_t value) {
-    if (!begin(c, left, place, aligned(address, bytes)))
-        return refused(c);
-    store(p, c, address, bytes, value);
-    return done(c, place, 0);
+    if (!NH_LEFT(left) || !aligned(address, (int)(how & 0xff)))
+        return store_out(p, c, left, place, address, how, value);
+    take_back(c, left);
+    put_out(p, c, address, how, value);
+    return done(c, 0);
 }
 
 NH_RARE nh_got nh_image_csr(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, int csr, nh_csr_op op, uint32_t value,
                             bool write) {
-    if (!begin(c, left, place, true))
-        return refused(c);
-    return done(c, place, NH_CALL(csr)(p, c, csr, op, value, write));
+    if (!begin(p, c, left, place, true))
+        return done(c, NH_REFUSED);
+    return done(c, control(p, c, csr, op, value, write));
+}
+
+NH_RARE int64_t nh_image_wait(nh_part *p, nh_cpu *c, int64_t left, uint64_t quiet, bool looks) {
+    take_back(c, left);
+    nh_core_more(p, quiet, looks);
+    return hand_out(c);
+}
+NH_RARE int64_t nh_image_more(nh_part *p, nh_cpu *c, int64_t left) {
+    return nh_image_wait(p, c, left, 0, false);
 }
 
 /* --------------------------------------------------------- one instruction */
@@ -274,6 +405,7 @@ static outcome event(nh_part *p, nh_cpu *c, fetched f, nh_cpu_event e, uint32_t 
         return STAY;
     bool completes = e == NH_CPU_WFI || e == NH_CPU_MRET;
     c->pc += e == NH_CPU_WFI ? f.length : 0;
+    c->steady = 0;
     NH_CALL(event)(p, c, e, arg);
     c->budget -= 1 + (e == NH_CPU_MRET ? 2 : 0) + waits(c, f, e == NH_CPU_MRET);
     c->retired += completes;
@@ -469,7 +601,7 @@ static outcome step(nh_part *p, nh_cpu *c) {
         bool write = op == NH_CSR_WRITE || rs1 != 0;
         if (c->budget <= 0)
             return STAY;
-        value = NH_CALL(csr)(p, c, (int)(w >> 20), op, function < 4 ? a : rs1, write);
+        value = control(p, c, (int)(w >> 20), op, function < 4 ? a : rs1, write);
     }
     if (!NH_COMPRESSED && jumped && next % 4 != 0)
         return event(p, c, f, NH_CPU_BAD_FETCH, next);
@@ -494,7 +626,7 @@ static void interpret(nh_part *p, nh_cpu *c) {
         if (o == STAY)
             return;
         uint32_t there = nh_at(c->pc);
-        if (there == NH_INSIDE && o == GO_ON)
+        if (o == GO_ON && there == NH_INSIDE)
             continue;
         if (there > NH_INSIDE || c->budget <= 0 || c->asleep)
             return;
@@ -504,18 +636,19 @@ static void interpret(nh_part *p, nh_cpu *c) {
 void nh_image_run(nh_part *p, void *state) {
     nh_cpu *c = state;
     while (c->budget > 0 && !c->asleep) {
-        uint32_t block = nh_at(c->pc);
-        if (block <= NH_INSIDE) {
+        uint32_t where = nh_at(c->pc);
+        if (where <= NH_INSIDE) {
             interpret(p, c);
             continue;
         }
         nh_left now = {hand_out(c), false};
         do {
-            now = nh_image_code[(block >> 16) - 1](p, c, now.left, block);
-            block = nh_at(c->pc);
-        } while (!now.interpret && now.left >= NH_CYCLE && block > NH_INSIDE);
+            now = nh_image_code[nh_function_of(where) - 1](p, c, now.left, where);
+            where = nh_at(c->pc);
+        } while (!now.interpret && NH_LEFT(now.left) && where > NH_INSIDE);
         take_back(c, now.left);
         if (now.interpret)
             interpret(p, c);
     }
+    c->charge = c->last = 0; /* how the run was cut leaves no trace */
 }

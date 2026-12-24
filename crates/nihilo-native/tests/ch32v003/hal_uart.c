@@ -191,7 +191,7 @@ TEST(overrun_at_any_cycle) {
     int lost = 0;
     for (int cycle = 0; cycle < 400; cycle++) {
         order(CALL_INTERRUPTS, 200, 0, 0, 0);
-        at(reaches("masked") + 30 * NH_US + (nh_time)(cycle * bit_at(48e6)), send_two, NULL);
+        at(reaches("masked") + 34 * NH_US + (nh_time)(cycle * bit_at(48e6)), send_two, NULL);
         CHECK(run_until(is_done, 10 * NH_MS));
         uint64_t before = instructions();
         run_for(NH_MS);

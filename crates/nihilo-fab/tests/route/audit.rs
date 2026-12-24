@@ -477,7 +477,7 @@ pub struct Quality {
     pub track_mm: f64,
     /// Sum of the shortest trees between the pads of each net that is not poured.
     pub least_mm: f64,
-    /// Share of the lower side that is ground.
+    /// Share of the lower side that is ground in one piece.
     pub plane: f64,
     /// Pieces of ground on the upper and on the lower side.
     pub pieces: [usize; 2],
@@ -503,7 +503,8 @@ pub fn quality(d: &Design, l: &Layout) -> Quality {
     for p in &l.pours {
         q.pieces[p.layer.index()] += p.polygons.len();
         if p.layer == Layer::Bottom {
-            q.plane = area(&p.polygons) / area(&[board.clone().into()]);
+            let largest = p.polygons.iter().map(|x| area(std::slice::from_ref(x))).fold(0.0, f64::max);
+            q.plane = largest / area(&[board.clone().into()]);
         }
     }
     let cuts = |t: &&Track| Some(t.net) != poured && t.layer == Layer::Bottom;

@@ -67,25 +67,29 @@ fn named(d: &Design, l: &Layout, t: &SilkText) -> Option<Placement> {
     l.placements.iter().find(|p| d.parts[p.part].refdes == t.text && p.layer == t.layer).copied()
 }
 
+pub fn is_below(d: &Design, t: &SilkText, body: &Shape) -> bool {
+    gap(&strokes(d, t), body) == 0.0
+}
+
 fn body(d: &Design, p: &Placement) -> Option<(Shape, f64)> {
     place::needs(d, p.part).body.map(|(plan, low, _)| (place::rect(p, &plan), low))
 }
 
-/// Letters below something, once everything is soldered. What stands below the
-/// same body as its part is as visible as the part.
+/// Letters below something, once everything is soldered. Below a body that
+/// covers most of its part a designator is as visible as the part.
 fn covered(d: &Design, l: &Layout, text: usize, out: &mut Vec<String>) {
-    let (t, own) = (&l.texts[text], strokes(d, &l.texts[text]));
+    let t = &l.texts[text];
     let part = named(d, l, t);
     for p in l.placements.iter().filter(|p| p.layer == t.layer) {
         let Some((plan, low)) = body(d, p) else { continue };
-        let shared = part.is_some_and(|q| q.part != p.part && low >= AIR_MM && seen(d, &q).distance(&plan) == 0.0);
+        let shared = part.is_some_and(|q| q.part != p.part && low >= AIR_MM && plan.distance_to(middle(d, &q)) < 1e-6);
         let by_hand = part.is_some_and(|q| q.part == p.part) && d.parts[p.part].source.by_hand;
-        if gap(&own, &plan) == 0.0 && !shared && !by_hand {
+        if is_below(d, t, &plan) && !shared && !by_hand {
             out.push(format!("{} is below {}", t.text, d.parts[p.part].refdes));
         }
     }
     for h in &d.board.holes {
-        if gap(&own, &Shape::disc((h.x_mm, h.y_mm), h.keepout_mm)) == 0.0 {
+        if is_below(d, t, &Shape::disc((h.x_mm, h.y_mm), h.keepout_mm)) {
             out.push(format!("{} is below a screw", t.text));
         }
     }
@@ -102,25 +106,41 @@ fn seen(d: &Design, p: &Placement) -> Shape {
     place::rect(p, &RectMm { x0: least(|p| p.0), y0: least(|p| p.1), x1: most(|p| p.0), y1: most(|p| p.1) })
 }
 
-/// Texts of the source are there, where it says.
+fn middle(d: &Design, p: &Placement) -> Point {
+    let b = seen(d, p).bounds();
+    ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0)
+}
+
+/// Whether letters that name a pin are closest to a pad of another one.
+pub fn misnames(d: &Design, l: &Layout, t: &SilkText, pin: PinRef) -> bool {
+    let letters = strokes(d, t);
+    let pads = l.placements.iter().flat_map(|p| d.footprint(p.part).pads.iter().map(move |pad| (p, pad)));
+    let copper: Vec<_> = pads.filter(|(p, pad)| p.pad_layers(pad).contains(&t.layer)).collect();
+    let named = |(p, pad): &&(&Placement, &Pad)| d.pad_pin(p.part, pad) == Some(pin);
+    let distance = |x: &(&Placement, &Pad)| gap(&letters, &place::pad(x.0, x.1));
+    let closest = copper.iter().min_by(|a, b| distance(a).total_cmp(&distance(b)));
+    // What is only on the other side has no neighbours on this one.
+    copper.iter().any(|x| named(&x)) && !closest.as_ref().is_some_and(named)
+}
+
+/// Texts of the source are there, where it says. A word may stand in several
+/// places.
 fn sources(d: &Design, l: &Layout, out: &mut Vec<String>) {
-    for t in &d.board.texts {
-        let Some(i) = l.texts.iter().position(|x| x.text == t.text && x.layer == Layer::Top) else {
+    for (k, t) in d.board.texts.iter().enumerate() {
+        let before = d.board.texts[..k].iter().filter(|x| x.text == t.text).count();
+        let same: Vec<&SilkText> = l.texts.iter().filter(|x| x.text == t.text && x.layer == Layer::Top).collect();
+        if same.len() <= before {
             out.push(format!("{:?} is missing", t.text));
             continue;
-        };
+        }
         match t.place {
             TextPlace::At { x_mm, y_mm, rot_deg } => {
-                if (l.texts[i].x_mm, l.texts[i].y_mm, l.texts[i].rot_deg) != (x_mm, y_mm, rot_deg) {
+                if !same.iter().any(|x| (x.x_mm, x.y_mm, x.rot_deg) == (x_mm, y_mm, rot_deg)) {
                     out.push(format!("{:?} is not where the source wants it", t.text));
                 }
             }
             TextPlace::Near { part, pin: Some(pin) } => {
-                let own = strokes(d, &l.texts[i]);
-                let pads = l.placements.iter().flat_map(|p| d.footprint(p.part).pads.iter().map(move |pad| (p, pad)));
-                let copper = pads.filter(|(_, pad)| pad.kind != PadKind::Npth);
-                let closest = copper.min_by(|a, b| gap(&own, &place::pad(a.0, a.1)).total_cmp(&gap(&own, &place::pad(b.0, b.1))));
-                if closest.is_none_or(|(p, pad)| d.pad_pin(p.part, pad) != Some(PinRef { part, pin })) {
+                if same.iter().all(|x| misnames(d, l, x, PinRef { part, pin })) {
                     out.push(format!("{:?} is closer to another pad", t.text));
                 }
             }

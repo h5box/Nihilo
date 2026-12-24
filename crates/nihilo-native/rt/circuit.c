@@ -5811,8 +5811,13 @@ static bool lie_down(nh_circuit *c, const double *amps) {
             return false;
     for (int i = 0; i < d->nodes; i++)
         lie_of(c)[i] = y[i];
-    for (int i = 0; i < nh_design.taps; i++)
-        tap_of(c)[i].assumed = amps[i];
+    for (int i = 0; i < nh_design.taps; i++) {
+        tap_state *q = &tap_of(c)[i];
+        q->assumed = amps[i];
+        /* What came faster than the windows allow for has been taken into account. */
+        q->heap = 0;
+        q->heaped = q->empty = q->at;
+    }
     accept_readings(c, 0);
     return true;
 }
@@ -5833,6 +5838,9 @@ static void show_lasting(nh_circuit *c) {
     for (int i = 0; i < n; i++)
         *low_now(c, meter[i]) = now[meter[i]];
     for (int i = 0; i < n; i++) {
+        /* The power out of a source has no gauge. */
+        if (gauge_index(meter[i]) < 0)
+            continue;
         if (is_shared(meter[i]))
             gauge_of(c)[gauge_index(meter[i])].looked = NH_NEVER;
         notice(c, meter[i], now[meter[i]], s->at);

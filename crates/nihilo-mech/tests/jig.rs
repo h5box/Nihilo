@@ -100,6 +100,7 @@ fn the_referee_sees_faults() {
     ];
     let other = [
         ("jig-clamp", true, (1.0, 6.0), circle(button, 1.0), "sw and jig-clamp share"),
+        ("jig-bed", false, (-1.6, 5.0), circle((2.5, 2.5), 1.5), "no pin fills the screw hole at 2.5 2.5"),
         // What keeps the button out of the clamp when the board lies turned.
         ("jig-clamp", false, (0.0, 2.0), rounded_rect((6.5, 7.5), (15.5, 15.5), 0.0), "goes in turned by 180"),
     ];
@@ -305,4 +306,54 @@ fn the_same_input_gives_the_same_bytes() {
     let l = scatter(&d, 1).unwrap();
     let bytes = || jig(&d, &l, &plan(&d, &l)).unwrap().iter().map(|s| (s.name.clone(), s.step(), s.stl())).collect::<Vec<_>>();
     assert!(bytes() == bytes());
+}
+
+/// Nothing says that packages look like those of the registry.
+#[test]
+#[ignore = "takes minutes"]
+fn odd_packages() {
+    // On a narrow board the rests around two screws are one, and count as one place.
+    let some: Vec<_> = common::odd(150).into_iter().filter(|(_, d, _)| d.board.width_mm.min(d.board.height_mm) >= 20.0).collect();
+    let refused = try_out("jig-odd", &some, &["odd"]);
+    common::print_refused(&some, &refused);
+    assert!(refused.len() < some.len() * 9 / 10);
+}
+
+/// Where a large part leaves no place close to a contact for what holds the board against
+/// it, the closest place farther away will do. The corners alone would let it bend.
+#[test]
+fn a_contact_under_a_display_has_something_against_it() {
+    let places = "place o at 45mm 30mm; place t at 45mm 30mm; place t bottom; place l at 10mm 12mm";
+    let board = format!("size 90mm x 60mm; corner 2mm; thickness 0.8mm; screws \"M3\" inset 4mm; {places}");
+    let d = common::device("o: Oled096; t: TestPoint; l: Led(red)", &board, "");
+    let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+    let mut plan = plan(&d, &l);
+    plan.probes.retain(|p| p.at_mm == (45.0, 30.0));
+    let solids = jig(&d, &l, &plan).unwrap();
+    let clamp = solids.iter().find(|s| s.name == "jig-clamp").unwrap();
+    let presses = clamp.section(0.05);
+    let near = presses.iter().map(nihilo_geom::exact::Area::bounds).map(|b| {
+        let (x, y) = ((b.min.0 + b.max.0) / 2.0, (b.min.1 + b.max.1) / 2.0);
+        (x - 45.0).hypot(y - 30.0)
+    });
+    let near = near.fold(f64::INFINITY, f64::min);
+    assert!(near < 20.0, "nothing presses closer than {near:.1} mm to the contact");
+    let dir = Dir::new("jig-display");
+    let found = common::referee("jig.py", &[hand_over(dir.0.join("all"), &d, &l, &plan, &solids)]).unwrap_or_default();
+    assert!(found.iter().all(|f| f["wrong"] == serde_json::json!([])), "{found:#?}");
+}
+
+/// Three places below the board and three above it are not enough when only two of them
+/// face each other: contacts push from both sides.
+#[test]
+fn a_board_held_from_one_side_only_tilts() {
+    let parts = "h: Header4; a: Button; g: Header4; b: Button; c: Button; e: Sht40; x: Ws2812b; s: TestPoint; t: TestPoint";
+    let places = "place h at 22.25mm 10.85mm; place a at 15.25mm 4.8mm rot 270deg; place g at 11.9mm 16.95mm rot 90deg; place g bottom; \
+                  place b at 10.55mm 5.85mm rot 90deg; place b bottom; place c at 9.25mm 11.8mm; place e at 1.9mm 9.4mm rot 90deg; \
+                  place x at 9.25mm 4.4mm rot 90deg; place s at 2.05mm 4.8mm; place s bottom; place t at 2.35mm 2.25mm";
+    let board = format!("size 26mm x 19mm; corner 1mm; thickness 1mm; hole \"M2.5\" at 15.75mm 11.7mm; {places}");
+    let d = common::device(parts, &board, "");
+    let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+    let Err(refused) = jig(&d, &l, &plan(&d, &l)) else { panic!("only two places are free on both sides") };
+    assert!(refused.0.iter().any(|x| x.code == "M002" && x.message.contains("the board would tilt")), "{refused:?}");
 }

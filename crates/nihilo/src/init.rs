@@ -4,7 +4,7 @@
 use crate::{Context, Done, Outcome, fail};
 use nihilo_ir::Diag;
 use serde_json::json;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -58,7 +58,10 @@ const SENTINEL: Files = &[
 
 impl Init {
     pub fn run(&self, ctx: &mut Context) -> Done {
+        // Joined, `.` and `.` would be shown as `./.`.
         let root = ctx.dir.join(self.path.as_deref().unwrap_or(Path::new(".")));
+        let root: PathBuf = root.components().filter(|c| *c != Component::CurDir).collect();
+        let root = if root.as_os_str().is_empty() { PathBuf::from(".") } else { root };
         let io = |what: &Path, e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", what.display()));
         if let Err(e) = std::fs::create_dir_all(&root) {
             return fail(io(&root, e));
@@ -72,11 +75,9 @@ impl Init {
             Template::Blank => BLANK,
             Template::Sentinel => SENTINEL,
         };
+        let shown = if root == Path::new(".") { "this directory".into() } else { root.display().to_string() };
         if let Some((taken, _)) = project.iter().find(|(f, _)| root.join(f).exists()) {
-            return fail(
-                Diag::error("E001", format!("{} already holds a project: {taken} exists", root.display()))
-                    .help("choose an empty directory"),
-            );
+            return fail(Diag::error("E001", format!("{shown} already holds a project: {taken} exists")).help("choose an empty directory"));
         }
         let mut written = Vec::new();
         for (file, text) in project.iter().chain(COMMON) {
@@ -85,6 +86,9 @@ impl Init {
                 continue; // Such as a .gitignore the repository already has.
             }
             let text = text.replace("{{name}}", &name).replace("{{Name}}", &type_name(&name));
+            // In the sample: its manifest, and what it says when it starts.
+            let text =
+                text.replace("\"sentinel", &format!("\"{name}")).replace("device Sentinel ", &format!("device {} ", type_name(&name)));
             let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, text));
             if let Err(e) = made {
                 return fail(io(&path, e));
@@ -97,15 +101,18 @@ impl Init {
     }
 }
 
-/// `My Thing 2` to `my-thing-2`.
+/// `My Thing 2` to `my-thing-2`. Letters of all scripts are letters.
 fn slug(name: &str) -> String {
-    let words = name.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty());
-    let s = words.map(str::to_ascii_lowercase).collect::<Vec<_>>().join("-");
-    s.trim_start_matches(|c: char| !c.is_ascii_alphabetic()).to_string()
+    let words = name.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty());
+    let s = words.map(str::to_lowercase).collect::<Vec<_>>().join("-");
+    s.trim_start_matches(|c: char| !c.is_alphabetic()).to_string()
 }
 
 /// `my-thing-2` to `MyThing2`.
 fn type_name(slug: &str) -> String {
-    let capital = |w: &str| w[..1].to_ascii_uppercase() + &w[1..];
+    let capital = |w: &str| {
+        let mut letters = w.chars();
+        letters.next().into_iter().flat_map(char::to_uppercase).chain(letters).collect::<String>()
+    };
     slug.split('-').map(capital).collect()
 }

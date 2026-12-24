@@ -365,6 +365,7 @@ dependencies = [
  "nihilo-geom",
  "nihilo-ir",
  "nihilo-lang",
+ "nihilo-mech",
  "serde_json",
 ]
 
@@ -372,6 +373,7 @@ dependencies = [
 name = "nihilo-decompile"
 version = "0.1.0"
 dependencies = [
+ "nihilo-check",
  "nihilo-fab",
  "nihilo-geom",
  "nihilo-ir",
@@ -386,6 +388,7 @@ dependencies = [
  "nihilo-geom",
  "nihilo-ir",
  "nihilo-lang",
+ "nihilo-mech",
  "serde_json",
 ]
 
@@ -415,7 +418,9 @@ dependencies = [
  "nihilo-geom",
  "nihilo-ir",
  "nihilo-lang",
+ "nihilo-mech",
  "nihilo-native",
+ "serde",
  "serde_json",
 ]
 

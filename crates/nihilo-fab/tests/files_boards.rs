@@ -31,6 +31,9 @@ fn assert_same(seen: &Value) {
         assert_eq!(report["warnings"], json!([]), "{file}");
         assert!(report.get("tight").is_none_or(|t| *t == json!([])), "{file}: contours meet themselves at {}", report["tight"]);
         assert!(agrees(&report["gerbonara"]) && agrees(&report["gerbv"]), "{file}: {} {}", report["gerbonara"], report["gerbv"]);
+        if report["gerbv"].is_null() {
+            eprintln!("gerbv is not installed: {file} is not compared with it");
+        }
     }
 }
 
@@ -279,8 +282,10 @@ fn circuit_read_back() {
     let (lantern, turned) = lantern_board();
     assert_eq!(read_back("circuit-turned", lantern, turned).unwrap(), circuit(lantern));
 
-    // Without a pour, every track of a net is needed.
-    let needed: Vec<usize> = (0..l.tracks.len()).filter(|i| l.tracks[*i].net != d.ground).collect();
+    // Without a pour, every track of a net is needed, unless its neighbours meet over it.
+    let length = |t: &Track| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1);
+    let needed: Vec<usize> =
+        (0..l.tracks.len()).filter(|i| l.tracks[*i].net != d.ground && length(&l.tracks[*i]) > 2.0 * l.tracks[*i].width_mm).collect();
     for i in [needed[0], needed[needed.len() / 2], needed[needed.len() - 1]] {
         let mut broken = l.clone();
         let net = broken.tracks.remove(i).net;
@@ -331,7 +336,8 @@ fn a_wrong_picture_is_noticed() {
         let gerbv_is_there = seen["sentinel.GTL"].get("gerbv").is_some();
         assert_eq!(agrees(&seen, &format!("sentinel{kind}")), [false, !gerbv_is_there], "{kind}");
     }
-    for kind in [".GBP", ".GBO", ".GKO", "-NPTH.drl"] {
+    // Not `.GBO`: letters end before the opening of the slot.
+    for kind in [".GBP", ".GKO", "-NPTH.drl"] {
         assert_eq!(agrees(&seen, &format!("sentinel{kind}")), [true, true], "{kind}");
     }
 }

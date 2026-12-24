@@ -1,8 +1,9 @@
 //! How a device shows that it works: by keeping the promises of a scenario that
 //! begins while it is already at work.
 
+use super::attack::{CONNECTED, Move};
 use super::bench::Run;
-use super::device::{Feed, at_start};
+use super::device::{Feed, at_start, untouched};
 use nihilo_ir::*;
 use nihilo_native::RunOptions;
 
@@ -17,14 +18,27 @@ pub const OFFSETS: [f64; 4] = [0.0, 0.137, 0.529, 0.863];
 pub struct Proof {
     /// Without what it does to the supply: that would help a device that is stuck.
     pub scenario: Scenario,
+    /// It does something to the supply, and may not hold what it promises without.
+    pub cut_short: bool,
     /// What the scenario needs to find, whatever came before.
     rest: Vec<(PartId, String, f64)>,
-    /// Which checks hold on a device that nobody disturbs, in the order of the
-    /// report; those of a device that has just started, and of one at work.
-    pub first: Vec<bool>,
-    pub again: Vec<bool>,
+    /// What it changes, as it was when nobody had touched it.
+    before: Vec<(PartId, String, f64)>,
+    /// How well a device that nobody disturbs keeps the promises, in the order of the
+    /// report: one that has just started, and one at work.
+    pub first: Vec<Held>,
+    pub again: Vec<Held>,
     /// Promises broken right after power-up without any attack, and what was seen.
     pub broken: Vec<(String, String)>,
+}
+
+/// How well a promise is kept.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Held {
+    No,
+    /// The words come, but with other numbers: the device counts something.
+    Loosely,
+    Yes,
 }
 
 /// How strictly a run is looked at.
@@ -40,16 +54,18 @@ impl Proof {
     pub fn new(d: &Design, sc: &Scenario, feeds: &[Feed]) -> Proof {
         let feeds_it = |s: &Step| match &s.action {
             Action::Set { part, stimulus, .. } | Action::Pulse { part, stimulus, .. } => {
-                feeds.iter().any(|f| f.part == *part && f.knob.as_ref() == Some(stimulus))
+                feeds.iter().any(|f| f.part == *part && (f.knob.as_ref() == Some(stimulus) || stimulus == CONNECTED))
             }
             _ => false,
         };
         let mut scenario = sc.clone();
         scenario.steps.retain(|s| !feeds_it(s));
-        let mut rest = Vec::new();
+        let cut_short = scenario.steps.len() < sc.steps.len();
+        let (mut rest, mut before) = (Vec::new(), Vec::new());
         for s in &scenario.steps {
             if let Action::Set { part, stimulus, .. } = &s.action {
-                rest.push((*part, stimulus.clone(), at_start(d, *part, stimulus)));
+                rest.push((*part, stimulus.clone(), at_start(d, sc, *part, stimulus)));
+                before.push((*part, stimulus.clone(), untouched(d, *part, stimulus)));
             }
         }
         // Set by hand so that attacks with heat reach the device, not the sensor.
@@ -63,9 +79,18 @@ impl Proof {
                 rest.push((part, FOLLOWS_AMBIENT.into(), given.unwrap_or(scenario.ambient_c)));
             }
         }
-        rest.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
-        rest.dedup();
-        Proof { scenario, rest, first: Vec::new(), again: Vec::new(), broken: Vec::new() }
+        for list in [&mut rest, &mut before] {
+            list.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+            list.dedup();
+        }
+        Proof { scenario, cut_short, rest, before, first: Vec::new(), again: Vec::new(), broken: Vec::new() }
+    }
+
+    /// The same without what the scenario does to this part, if it does anything.
+    pub fn without(&self, part: PartId) -> Option<Proof> {
+        let mut out = self.clone();
+        out.scenario.steps.retain(|s| !matches!(&s.action, Action::Set { part: p, .. } | Action::Pulse { part: p, .. } if *p == part));
+        (out.scenario.steps.len() < self.scenario.steps.len()).then_some(out)
     }
 
     pub fn seconds(&self) -> f64 {
@@ -77,63 +102,89 @@ impl Proof {
         Scenario { duration: seconds, steps: Vec::new(), expects: Vec::new(), ..self.scenario.clone() }
     }
 
-    /// Begins the scenario now, in other air than it says if `celsius` is given.
-    pub fn begin(&self, d: &Design, run: &mut Run, celsius: Option<f64>, o: &RunOptions) -> Result<(), Diag> {
-        for (part, name, value) in &self.rest {
-            run.s.stimulus(None, *part, name, *value, 0.0)?;
-        }
+    /// Begins the scenario now, in other air than it says if `celsius` is given. What an
+    /// attack that goes on has set stays so.
+    pub fn begin(&self, d: &Design, run: &mut Run, celsius: Option<f64>, attack: &[(f64, Move)]) -> Result<(), Diag> {
+        put(run, &self.rest, attack)?;
         match celsius {
-            Some(ambient_c) => run.s.begin(d, &Scenario { ambient_c, ..self.scenario.clone() }, o),
-            None => run.s.begin(d, &self.scenario, o),
+            Some(ambient_c) => run.s.begin(d, &Scenario { ambient_c, ..self.scenario.clone() }, &RunOptions::default()),
+            None => run.s.begin(d, &self.scenario, &RunOptions::default()),
         }
     }
 
-    /// The whole scenario, undisturbed.
-    pub fn run(&self, d: &Design, run: &mut Run, celsius: Option<f64>) -> Result<SimReport, Diag> {
-        self.begin(d, run, celsius, &RunOptions::default())?;
+    /// The whole scenario, with nothing but what an attack that goes on has set.
+    pub fn run(&self, d: &Design, run: &mut Run, attack: &[(f64, Move)]) -> Result<SimReport, Diag> {
+        self.begin(d, run, None, attack)?;
         run.wait(self.seconds())?;
         run.s.finish()
     }
 
-    /// Whether anything it promises would be missed on a device that is dead.
-    pub fn tells(&self, held: &[bool]) -> bool {
+    /// Puts back what the scenario has changed: the next one may not even know of it.
+    pub fn leave(&self, run: &mut Run, attack: &[(f64, Move)]) -> Result<(), Diag> {
+        put(run, &self.before, attack)
+    }
+
+    /// The promises in the order of a report, one for each device that has to keep it.
+    fn promises(&self) -> impl Iterator<Item = &Expectation> {
         let nodes = self.scenario.nodes;
-        let mut checks = self.scenario.expects.iter().flat_map(|e| std::iter::repeat_n(e, if e.node.is_some() { 1 } else { nodes }));
-        held.iter().any(|h| checks.next().is_some_and(|e| *h && needs_life(&e.check)))
+        self.scenario.expects.iter().flat_map(move |e| std::iter::repeat_n(&e.check, if e.node.is_some() { 1 } else { nodes }))
+    }
+
+    /// Whether anything it promises would be missed on a device that is dead.
+    pub fn tells(&self, held: &[Held]) -> bool {
+        self.promises().zip(held).any(|(e, h)| *h != Held::No && !e.suits_the_dead())
+    }
+
+    /// Which of the promises a device owes whatever it measures.
+    pub fn never_excused(&self, d: &Design) -> impl Iterator<Item = bool> {
+        self.promises().map(|e| matches!(e, Expectation::Volts { net, .. } if d.nets[*net].kind == NetKind::Power))
+    }
+
+    /// How well the promises were kept in a run.
+    pub fn kept(&self, d: &Design, r: &SimReport) -> Vec<Held> {
+        let one = |(e, c): (&Expectation, &CheckResult)| match e {
+            _ if c.passed => Held::Yes,
+            _ if says_so(d, e, c, &r.nodes[c.node], f64::INFINITY) => Held::Loosely,
+            _ => Held::No,
+        };
+        self.promises().zip(&r.checks).map(one).collect()
     }
 
     /// The promises that were not kept although a healthy device keeps them.
-    pub fn missed<'r>(&self, d: &Design, r: &'r SimReport, held: &[bool], eye: Eye) -> Vec<&'r CheckResult> {
-        let mut index = 0;
-        let mut out = Vec::new();
-        for e in &self.scenario.expects {
-            for _ in 0..if e.node.is_some() { 1 } else { self.scenario.nodes } {
-                let Some(c) = r.checks.get(index) else { return out };
-                if held[index] && !c.passed && !excused(d, &e.check, c, &r.nodes[c.node], eye) {
-                    out.push(c);
-                }
-                index += 1;
-            }
-        }
-        out
+    pub fn missed<'r>(&self, d: &Design, r: &'r SimReport, held: &[Held], eye: Eye) -> Vec<&'r CheckResult> {
+        let kept = |e: &Expectation, c: &CheckResult, h: Held| {
+            let n = &r.nodes[c.node];
+            let share = if h == Held::Loosely || eye == Eye::Calm { f64::INFINITY } else { NUMBERS };
+            h == Held::No || c.passed || says_so(d, e, c, n, share) || (eye == Eye::Calm && excused(d, e, c, n))
+        };
+        self.promises().zip(&r.checks).zip(held).filter(|((e, c), h)| !kept(e, c, **h)).map(|((_, c), _)| c).collect()
     }
+
+    /// Texts that a healthy device says and that did not come in this run, not even with
+    /// other numbers, and the last thing that it said instead.
+    pub fn otherwise(&self, d: &Design, r: &SimReport, held: &[Held]) -> Vec<(String, String)> {
+        let instead = |((e, c), h): ((&Expectation, &CheckResult), &Held)| {
+            let Expectation::Received { text, .. } = e else { return None };
+            let said = heard(d, e, &r.nodes[c.node])?;
+            let last = said.lines().rfind(|l| !l.trim().is_empty())?;
+            let missing = *h != Held::No && !c.passed && !says(said, text, f64::INFINITY);
+            missing.then(|| (c.text.clone(), last.trim().to_string()))
+        };
+        self.promises().zip(&r.checks).zip(held).filter_map(instead).collect()
+    }
+}
+
+/// Sets stimuli to these values, but for those that an attack has set.
+fn put(run: &mut Run, values: &[(PartId, String, f64)], attack: &[(f64, Move)]) -> Result<(), Diag> {
+    let taken = |part: PartId, name: &str| {
+        attack.iter().any(|(_, m)| matches!(m, Move::Set { part: p, stimulus, .. } if *p == part && stimulus == name))
+    };
+    let free = values.iter().filter(|(part, name, _)| !taken(*part, name));
+    free.into_iter().try_for_each(|(part, name, value)| run.s.stimulus(None, *part, name, *value, 0.0))
 }
 
 /// The one stimulus that the runtime ties to the air until somebody sets it.
 const FOLLOWS_AMBIENT: &str = "temperature";
-
-/// A dead device keeps no promise of this kind.
-fn needs_life(e: &Expectation) -> bool {
-    match e {
-        Expectation::Received { .. } => true,
-        Expectation::NotReceived { .. } => false,
-        Expectation::Volts { range, .. }
-        | Expectation::Amps { range, .. }
-        | Expectation::Frequency { range, .. }
-        | Expectation::Pulses { range, .. }
-        | Expectation::Lit { range, .. } => !range.contains(0.0),
-    }
-}
 
 /// What a promise is about; the more different ones, the more a scenario says.
 pub fn subject(e: &Expectation) -> Option<String> {
@@ -143,9 +194,12 @@ pub fn subject(e: &Expectation) -> Option<String> {
         Expectation::Volts { net, .. } => format!("volts {net}"),
         Expectation::Amps { part, .. } => format!("amps {part}"),
         Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => format!("edges {net}"),
-        Expectation::Lit { part, .. } => format!("light {part}"),
+        Expectation::Lit { part, .. }
+        | Expectation::LitThroughout { part, .. }
+        | Expectation::Color { part, .. }
+        | Expectation::ColorThroughout { part, .. } => format!("light {part}"),
     };
-    needs_life(e).then_some(about)
+    (!e.suits_the_dead()).then_some(about)
 }
 
 /// The net whose edges a promise counts.
@@ -156,19 +210,34 @@ pub fn edges(e: &Expectation) -> Option<NetId> {
     }
 }
 
-/// A promise that was broken in a way that does not matter here.
-fn excused(d: &Design, e: &Expectation, c: &CheckResult, n: &NodeReport, eye: Eye) -> bool {
-    let share = if eye == Eye::Calm { f64::INFINITY } else { NUMBERS };
-    let heard = |part: &PartId| n.consoles.get(&d.parts[*part].path).map_or("", String::as_str);
+/// What a terminal received that is promised a text.
+fn heard<'r>(d: &Design, e: &Expectation, n: &'r NodeReport) -> Option<&'r str> {
+    let Expectation::Received { part, .. } = e else { return None };
+    n.consoles.get(&d.parts[*part].path).map(String::as_str)
+}
+
+/// Whether a text that did not come came with other numbers, which may differ by this
+/// share. By the end of the scenario will do.
+fn says_so(d: &Design, e: &Expectation, c: &CheckResult, n: &NodeReport, share: f64) -> bool {
+    let Expectation::Received { text, .. } = e else { return false };
+    c.measured == "not received" && heard(d, e, n).is_some_and(|h| says(h, text, share))
+}
+
+/// A promise that was broken in a way that does not matter while a sensor is moved.
+fn excused(d: &Design, e: &Expectation, c: &CheckResult, n: &NodeReport) -> bool {
     match e {
-        // By the end of the scenario will do when the text differs in a number.
-        Expectation::Received { part, text, .. } => c.measured == "not received" && says(heard(part), text, share),
-        _ if eye == Eye::Strict => false,
+        // It says something else, and only its scenarios could tell whether that is right.
+        Expectation::Received { .. } => heard(d, e, n).is_some_and(|h| !h.trim().is_empty()),
         // Something that the device says when it has reason to.
         Expectation::NotReceived { text, .. } => wanted_somewhere(d, text),
         Expectation::Volts { net, .. } => d.nets[*net].kind != NetKind::Power,
-        Expectation::Lit { range, .. } => range.max.is_finite() && !range.contains(0.0) && c.measured != "0 pixels",
-        Expectation::Amps { .. } | Expectation::Frequency { .. } | Expectation::Pulses { .. } => true,
+        Expectation::Lit { .. } => !e.suits_the_dead() && c.measured != "0 pixels",
+        Expectation::Color { .. } => !e.suits_the_dead() && c.measured != Rgb::BLACK.to_string(),
+        Expectation::Amps { .. }
+        | Expectation::Frequency { .. }
+        | Expectation::Pulses { .. }
+        | Expectation::LitThroughout { .. }
+        | Expectation::ColorThroughout { .. } => true,
     }
 }
 
@@ -225,10 +294,17 @@ fn number(text: &str) -> Option<(f64, f64, usize)> {
     Some((text[..end].parse().ok()?, 0.1f64.powi(fraction as i32), end))
 }
 
+/// A bare 0 or 1.
+fn is_flag(value: f64, last_digit: f64) -> bool {
+    last_digit == 1.0 && (value == 0.0 || value == 1.0)
+}
+
 fn fits(mut heard: &str, wanted: &[Piece], share: f64) -> bool {
     wanted.iter().all(|p| match p {
         Piece::Words(w) => heard.strip_prefix(w).map(|rest| heard = rest).is_some(),
         Piece::Number(value, step) => match number(heard) {
+            // A yes is no measurement that came out one higher than a no.
+            Some((seen, last, _)) if seen != *value && share.is_finite() && is_flag(seen, last) && is_flag(*value, *step) => false,
             Some((seen, _, length)) if (seen - value).abs() <= share * value.abs() + step * 1.001 => {
                 heard = &heard[length..];
                 true
@@ -257,6 +333,13 @@ mod tests {
         assert!(says("sentinel 0.1.0", "sentinel 0.1.0", NUMBERS));
         assert!(says("grüße 5", "e 5", 0.0));
         assert!(!says("", "x", 1.0));
+    }
+
+    #[test]
+    fn a_yes_is_not_a_no() {
+        assert!(!says("door=0 T=5", "door=1", NUMBERS) && !says("ok 1", "ok 0", NUMBERS));
+        assert!(says("door=1", "door=1", NUMBERS) && says("door=0", "door=1", f64::INFINITY));
+        assert!(says("I=0.0", "I=0.1", NUMBERS) && says("n=2", "n=1", NUMBERS) && says("n=10", "n=11", NUMBERS));
     }
 
     #[test]

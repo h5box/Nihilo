@@ -1,6 +1,6 @@
 //! Devices that lack something, or have more of it than usual.
 
-use crate::devices::{Case, HEALTHY, LAMP, attack, bad, tell};
+use crate::devices::{Case, HEALTHY, LAMP, alarms, attack, bad, tell};
 use nihilo_ir::{RedteamReport, Verdict};
 
 const fn lamp(changes: &'static [(&'static str, &'static str)]) -> Case {
@@ -39,7 +39,7 @@ fn without_scenario() {
     let r = lamp(changes).attacked(&["supply", "esd"]);
     assert!(r.attacks.len() > 20);
     for a in &r.attacks {
-        assert!(a.verdict >= Verdict::Stuck, "{}", tell(&[a]));
+        assert!(a.verdict >= Verdict::Unknown, "{}", tell(&[a]));
         assert!(a.findings.iter().any(|f| f.code == "R008"), "{}", tell(&[a]));
     }
     assert_eq!(verdict(&r, "supply power at 12V"), Verdict::Damaged);
@@ -53,7 +53,7 @@ fn a_scenario_that_does_not_look_at_the_firmware() {
     let to = HEALTHY.rfind('}').unwrap();
     let changes = Box::leak(Box::new([(&HEALTHY[from..to], "")]));
     let r = Case { hardware: HEALTHY, changes, defines: &[] }.attacked(&["bus BUS_SDA low for 1ms"]);
-    assert_eq!(r.attacks[0].verdict, Verdict::Stuck);
+    assert_eq!(r.attacks[0].verdict, Verdict::Unknown);
     assert!(r.attacks[0].findings.iter().any(|f| f.code == "R008"), "{}", tell(&bad(&r)));
 }
 
@@ -64,6 +64,238 @@ fn a_promise_that_is_broken_without_any_attack() {
     let codes: Vec<&str> = r.attacks[0].findings.iter().map(|f| f.code.as_str()).collect();
     assert_eq!((codes.as_slice(), r.attacks[0].verdict), (["R012"].as_slice(), Verdict::Unharmed), "{}", tell(&[&r.attacks[0]]));
     assert!(r.attacks[0].findings[0].message.contains("pulses"));
+}
+
+/// It never says the same again, and it has gone on counting when the attack is over.
+#[test]
+fn a_device_that_counts() {
+    let changes = &[("    expect term \"pong\"", "    expect term \"press 01\" by 650ms\n    expect term \"pong\"")];
+    let r = Case { hardware: HEALTHY, changes, defines: &["COUNTS_PRESSES"] }.attacked(&["operator", "bus BUS_SDA low for 1s"]);
+    assert!(r.attacks.len() > 5 && alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+}
+
+/// The scenario that judges most attacks wants the light off, and another one shows how it
+/// is switched on, and off again.
+macro_rules! with_a_light {
+    ($scenario:literal) => {
+        &[
+            ("    // Both edges between two measurements, when the firmware looks at the button.\n    at 465ms press sw for 75ms\n", ""),
+            (
+                "    expect pulses status 1..1\n}",
+                concat!("    expect current dled ..1uA from 100ms\n}\n\nscenario light for 800ms {\n", $scenario, "}"),
+            ),
+        ]
+    };
+}
+
+const ORDERED: &[(&str, &str)] = with_a_light!(
+    "    at 100ms send term \"siren\\n\"
+    at 500ms press sw for 75ms
+    expect current dled 500uA.. from 200ms to 450ms
+    expect current dled ..1uA from 600ms
+"
+);
+
+const TIMES: &str = "serial term `siren` 40 times";
+const RUN_ON: &str = "serial term `siren` 10 times without a line end";
+
+/// A button, a word that the device understands and the weather put it into another mode,
+/// which it leaves only when somebody presses the button. Its scenarios say so, thus nothing
+/// is wrong.
+#[test]
+fn a_device_with_modes() {
+    let quiet = |changes, defines, attacks: &[&str]| {
+        let r = Case { hardware: HEALTHY, changes, defines }.attacked(attacks);
+        assert_eq!(r.attacks.len(), attacks.len());
+        assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+        r
+    };
+    let r = quiet(ORDERED, &["TAKES_ORDERS"], &[TIMES, RUN_ON, "serial term `siren` cut after 3"]);
+    assert_eq!(verdict(&r, TIMES), Verdict::Recovered);
+    let pressed = with_a_light!(
+        "    at 100ms press sw for 75ms
+    at 500ms press sw for 75ms
+    expect current dled 500uA.. from 200ms to 450ms
+    expect current dled ..1uA from 600ms
+"
+    );
+    quiet(pressed, &["TOGGLES"], &["operator sw pressed for good", "operator sw hammered"]);
+    let warmed = with_a_light!(
+        "    at 100ms set env.temperature 50C
+    at 400ms set env.temperature 23C
+    at 500ms press sw for 75ms
+    expect current dled 500uA.. from 200ms to 450ms
+    expect current dled ..1uA from 600ms
+"
+    );
+    quiet(warmed, &["HOLDS_THE_ALARM"], &["stimulus env.temperature at 125C", "stimulus env.temperature from end to end"]);
+}
+
+/// Nobody can end this mode, or only by pulling the plug. A device that nobody attacks does
+/// the same once it was told so.
+#[test]
+fn a_mode_that_lasts() {
+    let siren = with_a_light!("    at 100ms send term \"siren\\n\"\n    expect current dled 500uA.. from 200ms\n");
+    let off = with_a_light!("    at 100ms send term \"off\\n\"\n    expect current dled ..1uA\n");
+    let cases = [(siren, &["TAKES_ORDERS", "LIGHTS_FOR_A_MINUTE"][..], TIMES), (off, &["TAKES_ORDERS"], "serial term `off` 40 times")];
+    for (changes, defines, attack) in cases {
+        let r = Case { hardware: HEALTHY, changes, defines }.attacked(&[attack]);
+        assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+        assert_eq!(verdict(&r, attack), Verdict::Recovered);
+    }
+}
+
+/// The same words choke this one, which is no mode; and what no scenario tells anything of
+/// may be one or not.
+#[test]
+fn no_mode_is_an_excuse() {
+    let r = Case { hardware: HEALTHY, changes: ORDERED, defines: &["TAKES_ORDERS", "CHOKES_ON_ORDERS"] }.attacked(&[TIMES]);
+    assert_eq!(r.attacks[0].verdict, Verdict::Stuck, "{}", tell(&[&r.attacks[0]]));
+    let silent = with_a_light!("    at 500ms press sw for 75ms\n    expect current dled ..1uA from 600ms\n");
+    let r = Case { hardware: HEALTHY, changes: silent, defines: &["TAKES_ORDERS"] }.attacked(&[TIMES]);
+    let f = &r.attacks[0].findings[0];
+    let told = f.help.as_ref().is_some_and(|h| h.contains("write a scenario"));
+    assert!(r.attacks[0].verdict == Verdict::Stuck && f.code == "R004" && told, "{}", tell(&[&r.attacks[0]]));
+}
+
+/// One scenario begins with a held button and leaves it so, one lets it go, and one
+/// presses it: each has to find what it needs.
+#[test]
+fn scenarios_that_know_nothing_of_each_other() {
+    let changes = &[
+        ("at 465ms press sw for 75ms", "at 465ms set sw.pressed 1\n    at 540ms set sw.pressed 0"),
+        (
+            "    expect pulses status 1..1\n}",
+            "    expect current dled 5uA.. from 450ms to 600ms
+}
+
+scenario held for 700ms {
+    at 0s set sw.pressed 1
+    expect current env 1uA.. from 100ms to 600ms
+    expect pulses status 0..1
+}
+
+scenario flash for 700ms {
+    at 465ms press sw for 75ms
+    expect pulses status 1..1
+}",
+        ),
+    ];
+    let r = Case { hardware: HEALTHY, changes, defines: &[] }.attacked(&["bus BUS_SDA low for 1s"]);
+    assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+}
+
+/// The scenario that judges most attacks does not look at the light. The one that does
+/// begins while the button is still held by the one before.
+#[test]
+fn who_misses_something_is_named() {
+    let changes = &[(
+        "    expect pulses status 1..1\n}",
+        "}
+
+scenario held for 700ms {
+    at 0s set sw.pressed 1
+    expect current env 1uA.. from 100ms to 600ms
+}
+
+scenario flash for 700ms {
+    at 465ms press sw for 75ms
+    expect pulses status 1..1
+}",
+    )];
+    let r = Case { hardware: HEALTHY, changes, defines: &["FORGETS_THE_LIGHT"] }.attacked(&["bus BUS_SDA low for 1s"]);
+    let named = |f: &nihilo_ir::Diag| f.code == "R004" && f.message.contains("`flash` misses");
+    assert_eq!(r.attacks[0].verdict, Verdict::Stuck, "{}", tell(&[&r.attacks[0]]));
+    assert!(r.attacks[0].findings.iter().any(named), "{}", tell(&[&r.attacks[0]]));
+}
+
+/// What the device says of the weather is another thing at the ends of the range. Only
+/// its designer knows whether that is right, so it is told and does no harm.
+#[test]
+fn a_device_that_judges_what_it_measures() {
+    let at = |temperature: &str| format!("stimulus env.temperature {temperature}");
+    let device = |changes| Case { hardware: HEALTHY, changes, defines: &["JUDGES_THE_WEATHER"] };
+    let r =
+        device(&[("    expect term \"pong\"", "    expect term \"fine\" by 600ms\n    expect term \"pong\"")]).attacked(&[&at("at 125C")]);
+    let codes: Vec<&str> = r.attacks[0].findings.iter().map(|f| f.code.as_str()).collect();
+    assert_eq!((codes.as_slice(), r.attacks[0].verdict), (["R014"].as_slice(), Verdict::Unharmed), "{}", tell(&[&r.attacks[0]]));
+    assert!(r.attacks[0].findings[0].message.contains("says `hot`"), "{}", tell(&[&r.attacks[0]]));
+    // Here the scenario itself makes it hot, which the attack undoes.
+    let warmed = &[
+        ("    expect term \"pong\"", "    at 200ms set env.temperature 50C\n    expect term \"hot\" by 500ms\n    expect term \"pong\""),
+        ("    expect term \"T=23.0\" by 600ms\n", ""),
+    ];
+    let r = device(warmed).attacked(&[&at("at -40C"), &at("at 125C")]);
+    assert!(r.attacks.iter().all(|a| a.verdict == Verdict::Unharmed && a.findings.is_empty()), "{}", tell(&[&r.attacks[0], &r.attacks[1]]));
+}
+
+/// The usual scenario never hears it cry in the heat. Another one makes it hot and expects
+/// something else of it, which is enough to see that it cries on purpose. An error at the
+/// end of the range stays one.
+#[test]
+fn a_scenario_shows_what_the_weather_does() {
+    const HOT: &[(&str, &str)] = &[(
+        "    expect term never \"ERR\"\n    expect pulses status 1..1\n}",
+        "    expect term never \"ERR\"\n    expect term never \"hot\"\n    expect pulses status 1..1\n}
+
+scenario heat for 700ms {
+    at 0s set env.temperature 50C
+    expect term \"T=50.0\" by 600ms
+}",
+    )];
+    let at_the_end = |changes, defines| Case { hardware: HEALTHY, changes, defines }.attacked(&["stimulus env.temperature at 125C"]);
+    let r = at_the_end(HOT, &["JUDGES_THE_WEATHER"]);
+    assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+    let r = at_the_end(HOT, &["HAS_NO_WORD_FOR_HOT"]);
+    let f = &r.attacks[0].findings[0];
+    let told = f.help.as_ref().is_some_and(|h| h.contains("write a scenario that sets `env.temperature` so far"));
+    assert!(f.code == "R005" && f.message.contains("ERR") && told, "{}", tell(&[&r.attacks[0]]));
+}
+
+/// Every piece of the device differs from the usual one, and one of them is enough.
+#[test]
+fn the_piece_to_blame_is_named() {
+    let corner = "tolerance resistors high capacitors high chips high supply high";
+    let r = Case { hardware: HEALTHY, changes: &[], defines: &["TIGHT_WATCHDOG"] }.attacked(&[corner]);
+    let f = r.attacks[0].findings.iter().find(|f| f.code == "R005").unwrap();
+    let help = f.help.as_deref().unwrap_or_default();
+    assert!(help.starts_with("`mcu.slow-clock` at 150kHz is enough for this (low-speed oscillator"), "{help}");
+    assert_eq!(f.data["enough"], serde_json::json!(["`mcu.slow-clock` at 150kHz"]));
+}
+
+/// The sweep takes longer than the scenario, which must not put the air back meanwhile.
+#[test]
+fn a_sweep_reaches_the_end() {
+    let sweep = "stimulus env.temperature from end to end";
+    let r = Case { hardware: HEALTHY, changes: &[], defines: &["HAS_NO_WORD_FOR_HOT"] }.attacked(&[sweep]);
+    assert!(r.attacks[0].findings.iter().any(|f| f.code == "R005" && f.message.contains("ERR")), "{}", tell(&[&r.attacks[0]]));
+}
+
+/// A scenario that pulls the plug would free a device that is stuck. In the field nobody
+/// does that.
+#[test]
+fn a_scenario_that_pulls_the_plug() {
+    const PULL: (&str, &str) = ("    ambient 23C", "    ambient 23C\n    at 10ms set host.connected 0\n    at 60ms set host.connected 1");
+    const START: (&str, &str) = ("    expect term \"pong\"", "    expect volts V3V3 ..1V from 40ms to 60ms\n    expect term \"pong\"");
+    let r = Case { hardware: HEALTHY, changes: &[PULL], defines: &["GIVES_UP"] }.attacked(&["bus BUS_SDA low for 1s"]);
+    assert_eq!(r.attacks[0].verdict, Verdict::Stuck, "{}", tell(&[&r.attacks[0]]));
+    // What it promises of a start does not come without it. That is told, and nobody's fault.
+    let r = Case { hardware: HEALTHY, changes: &[PULL, START], defines: &[] }.attacked(&["bus BUS_SDA low for 1ms"]);
+    let f = &r.attacks[0].findings;
+    assert_eq!((f.len(), f[0].code.as_str(), f[0].severity), (1, "R012", nihilo_ir::Severity::Note), "{}", tell(&[&r.attacks[0]]));
+}
+
+/// Nobody says what feeds it, so its supply cannot be attacked. That is told, and does
+/// not count as survived.
+#[test]
+fn what_cannot_be_simulated() {
+    let from = LAMP.find("        power: BenchSupply").unwrap();
+    let to = LAMP.find("    }\n\n    board").unwrap();
+    let changes = Box::leak(Box::new([(&LAMP[from..to], "")]));
+    let r = lamp(changes).attacked(&["supply"]);
+    assert_eq!((r.attacks.len(), r.attacks[0].verdict), (1, Verdict::Unknown));
+    let f = &r.attacks[0].findings[0];
+    assert!(f.code == "R007" && f.message.contains("no part of the harness feeds the device"), "{}", tell(&[&r.attacks[0]]));
 }
 
 /// Two supplies, each through a diode: what happens to one of them does not matter.
@@ -113,6 +345,102 @@ fn a_level_that_nobody_guarantees() {
     let r = Case { hardware: HEALTHY, changes, defines: &[] }.attacked(&["serial term at 460800 baud"]);
     let says = |f: &nihilo_ir::Diag| f.code == "R006" && f.message.contains("mcu.PD6");
     assert!(r.attacks[0].findings.iter().any(says), "{}", tell(&[&r.attacks[0]]));
+}
+
+/// When the supply goes the processor stops in the middle of what a sensor tells it, and
+/// firmware that does not free the bus never gets on.
+fn stops_while_it_reads(changes: &'static [(&'static str, &'static str)], cable: &str) {
+    let cut = format!("power-loss {cable} stops mcu while it reads from 0x44");
+    let device = |defines| Case { hardware: HEALTHY, changes, defines };
+    assert_eq!(verdict(&device(&["NEEDS_A_FREE_BUS_AT_START"]).attacked(&[&cut]), &cut), Verdict::Stuck);
+    let r = device(&[]).attacked(&[&cut]);
+    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
+}
+
+/// With so small a resistor the terminal feeds the device through its input. That is too
+/// little for the processor, but it keeps the sensor alive for as long as one likes.
+#[test]
+fn a_neighbour_that_feeds_the_device() {
+    stops_while_it_reads(&[("rrx: Res(2.2k)", "rrx: Res(470)")], "host");
+}
+
+/// Without USB the other supply takes over. Only without both the processor stops.
+#[test]
+fn a_supply_that_takes_over() {
+    let spare = &[
+        ("use world/terminal", "use world/terminal\nuse world/bench-supply"),
+        ("    link.P1 -- GND", "    link.P1 -- GND\n    link.P4 -- spare: Diode4148 -- VBUS"),
+        (
+            "        term.GND -- GND",
+            "        term.GND -- GND\n        battery: BenchSupply\n        battery.P -- link.P4\n        battery.N -- GND",
+        ),
+    ];
+    stops_while_it_reads(spare, "all cables out");
+}
+
+/// The terminal feeds the processor through its input until USB comes, and then the
+/// capacitor at the reset pin is still being charged. Nobody could mend anything there.
+#[test]
+fn a_reset_that_rises_slowly() {
+    let only = ["tolerance resistors high capacitors high chips high supply low", "miswire usb.j.CC1 to GND for 1s"];
+    let r = Case { hardware: HEALTHY, changes: &[("rrx: Res(2.2k)", "rrx: Res(1k)")], defines: &[] }.attacked(&only);
+    assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+}
+
+/// Its scenario is over sooner than most attacks. With the least that the supply may give
+/// it breaks a promise, however short the look at it is.
+#[test]
+fn a_scenario_of_a_few_milliseconds() {
+    const CURRENT: &str = "expect current dled 0.3mA..2mA from 50ms";
+    let at_the_least = |changes| {
+        let r = lamp(changes).attacked(&["supply"]);
+        let owed = |a: &&nihilo_ir::AttackResult| a.tolerated == Verdict::Unharmed && a.name.starts_with("supply power at 4");
+        let a = r.attacks.iter().find(owed).expect("the least that the supply may give");
+        (a.verdict, a.findings.iter().map(|f| f.code.clone()).collect::<Vec<_>>())
+    };
+    let long = at_the_least(&[(CURRENT, "expect volts VIN 4.2V..5V from 50ms")]);
+    assert_eq!(long, (Verdict::Recovered, vec!["R005".to_string()]));
+    let short =
+        &[(CURRENT, "expect volts VIN 4.2V..5V from 5ms"), ("for 200ms", "for 12ms"), ("3.2V..3.4V from 50ms", "3.2V..3.4V from 5ms")];
+    assert_eq!(at_the_least(short), long);
+}
+
+/// It gives up on its sensor and switches something on that asks too much of the pin, long
+/// after the attack is over.
+#[test]
+fn damage_that_comes_later() {
+    let changes = &[("    link: Header4", "    mcu.out(heater) -- rheat: Res(22) -- GND\n\n    link: Header4")];
+    let only = "bus BUS_SDA low for 1s";
+    let damage = |defines| {
+        let r = Case { hardware: HEALTHY, changes, defines }.attacked(&[only]);
+        (r.attacks[0].verdict, tell(&[&r.attacks[0]]))
+    };
+    let (verdict, why) = damage(&[]);
+    assert_eq!(verdict, Verdict::Recovered, "{why}");
+    let (verdict, why) = damage(&["HEATS_AFTER_ERRORS"]);
+    assert!(verdict == Verdict::Damaged && why.contains("mcu"), "{why}");
+}
+
+/// A number that is a yes or a no has no last digit to be off by.
+#[test]
+fn a_flag_is_no_measurement() {
+    let changes = &[("    expect term \"pong\"", "    expect term \"sensor=1\" by 600ms\n    expect term \"pong\"")];
+    let r = Case { hardware: HEALTHY, changes, defines: &["SAYS_WHETHER_IT_MEASURES", "FORGETS_THE_SENSOR"] }
+        .attacked(&["bus BUS_SDA low for 1s"]);
+    assert_eq!(r.attacks[0].verdict, Verdict::Stuck, "{}", tell(&[&r.attacks[0]]));
+}
+
+/// Another seed makes other random attacks, so the command that repeats one names it.
+#[test]
+fn the_command_names_the_seed() {
+    let (p, d) = lamp(&[]).compile();
+    let command = |seed| {
+        let options = nihilo_lab::RedteamOptions { seed, only: vec!["supply power reversed".into()] };
+        let mut w = nihilo_lab::Watch { progress: &mut |_| {}, cancel: &false.into() };
+        nihilo_lab::redteam(&p, &d, &options, &mut w).unwrap().attacks[0].reproduce.clone()
+    };
+    assert_eq!(command(1), "nihilo redteam 'supply power reversed'");
+    assert_eq!(command(7), "nihilo redteam 'supply power reversed' --seed 7");
 }
 
 #[test]

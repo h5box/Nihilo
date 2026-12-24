@@ -38,7 +38,7 @@ impl Sources {
 pub fn image(p: &Project, path: &str) -> Result<Vec<u8>, Diag> {
     let wrong = |why: &str| Diag::error("E002", format!("`firmware` in nihilo.toml: `{path}` {why}"));
     let file = inside("", path).ok_or_else(|| wrong("does not lie in the project").help("copy it into the project"))?;
-    let bytes = std::fs::read(p.root.join(&file)).map_err(|e| Diag::error("T001", format!("cannot read {file}: {e}")))?;
+    let bytes = nihilo_lang::read_file(&p.root.join(&file)).map_err(|e| Diag::error("T001", format!("cannot read {file}: {e}")))?;
     let is_hex = bytes.starts_with(b":") && bytes.iter().all(|b| b.is_ascii_hexdigit() || b":\r\n".contains(b));
     if bytes.starts_with(b"\x7fELF") || is_hex {
         let help = "it has to hold the bytes of the flash and nothing else; `objcopy -O binary` makes such a file";
@@ -169,9 +169,24 @@ impl Collector<'_> {
 pub fn hidden_file(file: &str, text: &str) -> Option<Diag> {
     let line = text.lines().position(|l| l.contains(".incbin"))? as u32 + 1;
     let here = Span { file: file.into(), line, col: 1, end_line: line, end_col: 1 };
-    Some(
-        Diag::error("S010", "`.incbin` is not supported").at(&here).help("write the bytes into an array: `const uint8_t font[] = { .. };`"),
-    )
+    Some(not_supported(".incbin").at(&here))
+}
+
+pub fn not_supported(directive: &str) -> Diag {
+    let help = match directive {
+        ".incbin" => "write the bytes into an array: `const uint8_t font[] = { .. };`",
+        _ => "write what the file holds into the source",
+    };
+    Diag::error("S010", format!("`{directive}` is not supported")).help(help)
+}
+
+/// The same in what clang makes of a source, where neither a macro of C nor a way to
+/// write a string can hide it.
+pub fn reads_a_file(listing: &str) -> Option<&'static str> {
+    // Constants begin with @. They may talk about such things.
+    let assembler = listing.lines().filter(|l| l.contains("asm ") && !l.starts_with('@'));
+    let lines: Vec<String> = assembler.map(str::to_lowercase).collect();
+    [".incbin", ".include"].into_iter().find(|d| lines.iter().any(|l| l.contains(d)))
 }
 
 /// A path relative to the project, from one relative to `dir`. None if it leads
@@ -228,8 +243,8 @@ pub fn macros(defines: &BTreeMap<String, String>) -> Result<Vec<String>, Diags> 
     let mut wrong = Diags::default();
     for (name, value) in defines {
         let bad = |why: String| Diag::error("E002", format!("`defines` in nihilo.toml: {why}"));
-        let starts = name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_');
-        if !starts || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') || name == "defined" {
+        let starts = name.starts_with(|c: char| c.is_alphabetic() || c == '_');
+        if !starts || !name.chars().all(|c| c.is_alphabetic() || c.is_ascii_digit() || c == '_') || name == "defined" {
             wrong.push(bad(format!("`{name}` cannot be the name of a macro")));
         }
         if name.starts_with("BOARD_") {

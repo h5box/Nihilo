@@ -1,8 +1,9 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,34 +12,91 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
 jobs:
-  test:
-    # The referees below are the versions of this release.
+  style:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    env:
-      CARGO_TERM_COLOR: always
-      NIHILO_CLANG: clang-18
-      NIHILO_PYTHON: ${{ github.workspace }}/.venv/bin/python
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - name: Compiler and referees
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang-18 lld-18 clang-format-18 \
-            ngspice qemu-user qemu-system-misc kicad kicad-demos gerbv poppler-utils
-          python3 -m venv .venv
-          .venv/bin/pip install cadquery-ocp gerbonara trimesh numpy scipy networkx pillow
-          sudo npm install --global playwright@1.63.0
-          npx playwright@1.63.0 install --with-deps chromium
-          echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            target
-          key: cargo-${{ hashFiles('Cargo.lock') }}
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang-format-18
+      # A fixed version: every new one finds something else.
+      - run: rustup toolchain install 1.100.0 --profile minimal -c clippy -c rustfmt && rustup default 1.100.0
       - run: cargo fmt --check
       - run: git ls-files '*.c' '*.h' | grep -v font8x8.h | xargs clang-format-18 --dry-run -Werror
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
+
+      # The oldest Rust that Cargo.toml promises.
+      - run: rustup toolchain install 1.89.0 --profile minimal
+      - run: cargo +1.89.0 check --workspace --locked
+
+  test:
+    name: ${{ matrix.part }}
+    # The referees below are the versions of this release.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: language and board
+            crates: -p nihilo-ir -p nihilo-lang -p nihilo-check -p nihilo-geom -p nihilo-fab
+          - part: simulator
+            crates: -p nihilo-native
+          - part: case, heat, attacks and production test
+            crates: -p nihilo-mech -p nihilo-physics -p nihilo-lab
+          - part: program and decompiler
+            crates: -p nihilo-decompile -p nihilo
+    env:
+      NIHILO_CLANG: clang-18
+      NIHILO_PYTHON: ${{ github.workspace }}/.venv/bin/python
+    steps:
+      - uses: actions/checkout@v6
+      # The mirrors are slow at times, so what has come once is kept for a month.
+      - id: this
+        run: echo "month=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/packages
+            ~/.cache/pip
+            ~/.cache/ms-playwright
+          key: referees-${{ steps.this.outputs.month }}-${{ hashFiles('.github/workflows/ci.yml') }}
+          restore-keys: referees-
+      - name: Compiler and referees
+        timeout-minutes: 45
+        run: |
+          mkdir -p ~/packages/partial
+          printf '%s\n' "Dir::Cache::archives \"$HOME/packages\";" 'APT::Keep-Downloaded-Packages "true";' 'Acquire::Retries "3";' |
+            sudo tee /etc/apt/apt.conf.d/90packages
+          sudo apt-get update
+          # llvm-18 has the disassembler: without it nothing is compared with QEMU either.
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 \
+            ngspice qemu-user qemu-system-misc kicad kicad-demos gerbv poppler-utils
+          python3 -m venv .venv
+          .venv/bin/pip install cadquery-ocp==8.0.1.1.0 gerbonara==1.6.3 trimesh==5.2.6 numpy==2.5.5 \
+            scipy==1.18.1 networkx==3.7 pillow==13.0.0
+          sudo npm install --global playwright@1.63.0
+          npx playwright@1.63.0 install --with-deps chromium
+          echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
+          # For whoever puts them away.
+          sudo chown -R "$USER" ~/packages
+      # A test whose referee is missing says so and passes, but nobody reads that here.
+      - name: No referee is missing
+        run: |
+          for program in clang-18 ld.lld-18 llvm-objdump-18 llvm-objcopy-18 gcc ngspice qemu-riscv32 \
+            qemu-system-riscv32 kicad-cli gerbv sha256sum unzip taskset node; do
+            command -v "$program"
+          done
+          ls -d /usr/share/kicad/demos
+          /usr/bin/python3 -c 'import pcbnew'
+          .venv/bin/python -c 'import gerbonara, networkx, numpy, OCP, PIL, scipy, trimesh'
+          node -e "require('fs').accessSync(require('playwright').chromium.executablePath())"
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cargo/registry
+          key: cargo-${{ hashFiles('Cargo.lock') }}
+      - run: cargo test --locked --no-fail-fast ${{ matrix.crates }}

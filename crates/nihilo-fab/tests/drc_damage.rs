@@ -275,3 +275,20 @@ fn quick_enough() {
         assert_eq!(read["unconnected"], 0);
     }
 }
+
+/// A missing connection has two pads. Where the net has none on the board, because it has
+/// no pins or its parts are not placed, there is nothing to look for.
+#[test]
+fn missing_connections_without_pads() {
+    let good = everything();
+    let mut d = good.d.clone();
+    d.nets.push(Net { pins: Vec::new(), name: "E".into(), ..d.nets[0].clone() });
+    let mut l = good.l.clone();
+    l.unrouted.push(Unrouted { net: d.nets.len() - 1, from: (12.0, 12.0), to: (14.0, 12.0) });
+    let found = drc(&d, &l);
+    assert_eq!(found.0.iter().map(|x| &*x.code).collect::<Vec<_>>(), ["F003"], "{}", found.render(&Default::default()));
+    let mut l = good.l.clone();
+    l.placements.clear();
+    l.unrouted.push(Unrouted { net: 0, from: (12.0, 12.0), to: (14.0, 12.0) });
+    assert!(drc(&good.d, &l).0.iter().any(|x| x.code == "F003"));
+}

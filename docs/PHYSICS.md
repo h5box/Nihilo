@@ -96,7 +96,7 @@ face.
 - Surfaces of the board and of raised bodies also radiate to the inner wall, as across a gap.
 - The narrow side of the board sees the wall across `gap`.
 - The walls conduct over the outside of lid and all four sides, through `wall`: PLA 0.13, ABS
-  and ASA 0.17, PETG and PC 0.20, nylon 0.25, aluminium 150 W/mK, unknown plastics 0.15.
+  and ASA 0.17, PETG 0.20 W/mK.
 - Outside, lid and sides lose heat to the room by the law for a cuboid with the outer size, at
   one temperature.
 
@@ -139,12 +139,13 @@ board.
 
 ### Errors
 
-- **The method.** Finite elements (below) agree with it on 36 random boards of 11 to 17 by 9 to
-  14 mm, a third of them in an enclosure: the rise of parts is 0.8 % too small on average and
-  never more than 3.3 % off, cells of the map miss by up to 3.2 % of the largest rise. Cells of
-  half the size change no rise by more than 0.8 %. The smaller the only copper is, the more is
-  missing. Compared once with a series solution, a pad alone on a bare board came out up to
-  2.4 % too cool with a side of 1 mm or more, up to 5.3 % with 0.6 mm.
+- **The method** is good to 4 % of a rise. Finite elements (below) agree with it on 46 random
+  boards of 11 to 18 by 9 to 14 mm, a third of them in an enclosure: the rise of parts is 0.7 %
+  too small on average and never more than 3.3 % off, cells of the map miss by up to 3.2 % of
+  the largest rise. Cells of half the size change the rises on 48 such boards and on the sample
+  by 1.6 % at most. The smaller the only copper is, the more is missing. Compared once with a
+  series solution, a pad alone on a bare board came out up to 2.4 % too cool with a side of 1 mm
+  or more, up to 5.3 % with 0.6 mm.
 - **The numbers that go in** weigh more: conductivity of the laminate, thickness of the foil,
   how the air moves. Against measurements of others (below) rises come out between 20 % too
   small and 19 % too large; only the old curve of IPC-2221 for tracks lies further off, and on
@@ -162,7 +163,9 @@ board.
 Solder mask and silkscreen, heat that leaves through cables, screws and the floor, the breeze of
 a fan, the sun, neighbours of the device; heat that runs directly from the body of a part into
 the air or, under it, into the board; the time it takes. All but the sun and the neighbours make
-the result too hot.
+the result too hot. The watts are averages over a scenario: a load that is on for a tenth of it
+counts with a tenth of its heat, which is too cool for a device that may stay on. Write a scenario
+in which it does.
 
 ## Voltage lost in copper
 
@@ -183,7 +186,15 @@ For each supply net and for ground: the potential `V` in its copper on both side
 `worst_volts` is the highest voltage at a feeding pin less that at the pin that gets the least.
 A pin that no copper connects with a source loses the whole supply. Pins feed a net when their
 current is negative; if there is none, the output of a regulator does, or the connector by which
-power comes in.
+power comes in, or else the strongest of the transistors, diodes, resistors and inductors that
+lead to a net which is no supply by name. That net itself is not solved: give it a voltage,
+`net SWITCHED 5V`, if it carries much.
+
+The currents are averages over one scenario and add up to zero in every net: what the parts take
+comes out of the regulator or the connector that feeds them. Of all scenarios each net is
+reported with the one in which it loses most. The pin that keeps least above its `operating`
+minimum, `tightest`, need not be the one that loses most, and the copper gets warmest perhaps in
+yet another scenario, with `dense_amps` in the net: both are looked for in all of them.
 
 `amps_per_mm` is the largest current per width of copper, averaged over squares of 0.5 mm, at
 least 1 mm away from the pads and 0.5 mm from the holes at which currents enter: right at a pad
@@ -194,11 +205,12 @@ Cells of 0.2 mm, cut as above, no more than 200 000 per side.
 
 ### Errors
 
-- **The method.** A straight strip has its resistance within 0.5 %, whatever its width and
-  angle; half a ring within 0.1 %. A contact smaller than two cells adds an error of its own,
-  3.3 % between two round lands of 0.34 mm, 0.6 % from 0.6 mm on. On the 36 random boards the
-  worst drop is 0.3 % too large on average, between 0.6 % too small and 1.6 % too large. Cells
-  of half the size change no drop by more than 1.9 %.
+- **The method** is good to 3 % of a drop. A straight strip has its resistance within 0.5 %,
+  whatever its width and angle; half a ring within 0.1 %. A contact smaller than two cells adds
+  an error of its own, 3.3 % between two round lands of 0.34 mm, 0.6 % from 0.6 mm on. On the 46
+  random boards the worst drop is 0.4 % too large on average, between 0.6 % too small and 2.3 %
+  too large. Cells of half the size change drops by 2.3 % at most and bring all of them within
+  0.8 % of the finite elements, for five times the time.
 - **The numbers that go in** make the true loss 10 to 20 % larger than the computed one, see
   "left out". The limits of P002 leave room for that.
 - `amps_per_mm` is a mean over half a millimetre. Right at an inner corner the current is
@@ -209,6 +221,13 @@ Cells of 0.2 mm, cut as above, no more than 200 000 per side.
 Resistance of solder and pins, foil that is thinner than ordered or less pure than annealed
 copper, and copper that is warmer than the room, 0.4 % per kelvin. All of them make the true
 loss larger than the computed one.
+
+Nets that are no supply: what a transistor switches, a motor for instance, or what lies behind a
+fuse without a voltage of its own in the source. They are routed as narrow as signals and
+**nothing is said about their current**. Give such a net wide tracks by hand.
+
+Averages hide a load that is on for a part of the scenario only. While it is on, copper loses
+more than reported. A scenario in which it stays on shows that.
 
 ## Edges
 
@@ -391,10 +410,12 @@ An error means that a limit is broken, a warning that it is close.
 | code | error | warning |
 |---|---|---|
 | P001 | a part is hotter than its `junction`, or than its `ambient` if it states no junction; the board is hotter than `board-temperature`, or 130 C if the source sets none | the same with a rise over the room that is 25 % larger |
-| P002 | a pin gets less than its `operating` range asks for, losses in ground included, or copper loses more than 10 % of the supply | more than 3 % |
+| P002 | a pin gets less than its `operating` range asks for, losses in ground included, or copper loses more than 10 % of the supply | more than 3 %, or the pin gets too little when its regulator makes the least that it promises |
 | P003 | the densest copper would get more than 30 K warmer than the board, by IPC-2221 [17] | more than 10 K |
 | P004 | an edge takes longer than its standard allows (I2C may fall in 300 ns at most), or a level misses a threshold | more than 80 % of the time, or less than 10 % of the supply between level and threshold |
 | P005 | the estimate is more than 20 dB above the limit | it is above the limit |
+| P006 | the air in the enclosure is as hot as the plastic can stand: PLA 57, PETG 69, ABS 87, ASA 100 C | less than 10 K are left |
+| P007 | | a part with a stimulus in degrees gets more than 1 K warmer than the room |
 
 - P002 for ground counts in shares of the lowest supply.
 - P003: `rise = (I / (0.048 a^0.725))^(1/0.44)`, `a` being the cross-section in square mils of a
@@ -403,6 +424,12 @@ An error means that a limit is broken, a warning that it is close.
 - P005: the estimate is an upper one, see its errors. Between the limit and 20 dB above it a
   device may well pass. Above, none of the errors that the method was found to make excuses it;
   slower edges than assumed still may.
+- P006: the temperatures are those at which a bar bends under 0.45 MPa, from the filament guide
+  of Bambu Lab; other makers differ by several degrees. The 10 K are for that, for screws that
+  pull for years, and for the posts, which touch the board.
+- P007: a sensor for the temperature of the room, and not a limit of it. The runs keep every part
+  as warm as the room, so none of them shows it. 1 K is what one notices beside another
+  thermometer; the best sensors state 0.1 to 0.2 K.
 
 ## What the referees found
 
@@ -420,7 +447,7 @@ An error means that a limit is broken, a warning that it is close.
 | a strip that changes sides through 1, 2 and 4 vias of 0.3 and 0.6 mm, by mirror images | 0.3 % |
 | loop of a metre by 1.27 mm, Paul's 100 uV/m [13] | 0.5 % |
 | cable of a metre, Paul's 100 uV/m [13], against the wire that tests ours | 3 % |
-| field for each ampere of a wire of a metre on a floor, by the sum of its dipoles, 30 to 1000 MHz | 0 to 9.1 dB above it |
+| field for each ampere of a wire of a metre on a floor, by the sum of its dipoles, 30 to 1000 MHz | 1.8 to 9.7 dB above it |
 | what a driver behind 5 to 500 ohms can give, `U^2/4R` | never above it |
 | resistance of a wire 1 to 13 quarter waves long, by the integral of its field | 2 % |
 | envelope of a trapezoid against its integral | never below it |
@@ -432,8 +459,8 @@ that follow every outline, 0.1 mm long at the copper for heat and 0.05 mm for vo
 layers of laminate. It solves everything twice, the second time with elements twice as large,
 and extrapolates. Coarser by another factor of two, its own numbers change by 0.3 %, by 1 % for
 a single pad of 0.6 mm. Boards are random: 4 to 6 parts with pads of 0.6 to 3 mm, a module on
-leads, tracks from 0.5 mm at any angle, areas with windows, vias, enclosures. 350 temperatures
-of parts, 6244 cells and 36 drops were compared; the tests repeat two of the boards.
+leads, tracks from 0.5 mm at any angle, areas with windows, vias, enclosures. 442 temperatures
+of parts, 7825 cells and 46 drops were compared; the tests repeat two of the boards.
 
 It found that tracks were up to 30 % too hot as long as cells joined narrow copper with the
 laminate below without the resistance of narrowing, and small pads up to 5 % off before the rim
@@ -483,6 +510,11 @@ loses 1.3 mV of 3.3 V; the loudest signal is 2.5 dB below the limit: the serial 
 out of the case. No finding. Each mistake made on purpose gives the one it should: a regulator
 without copper, a thin supply track, weak pull-ups, weak levels, a fast clock, a fast clock
 without ground. The whole report takes 0.7 s of computing.
+
+The board that `nihilo fab` places and routes for it, 50 x 38 mm with 80 vias, was judged once
+with the watts and currents of its exact simulation: 54 C inside, the board up to 60 C, the
+regulator 65 C, the sounder 62 C of 70 allowed, 0.6 mV lost, the loudest signal 12 dB below the
+limit, no finding.
 
 ## Sources
 

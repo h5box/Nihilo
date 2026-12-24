@@ -15,14 +15,24 @@ const CAPACITOR: f64 = 0.2;
 /// Resistors inside a part, of which the data sheet names no tolerance.
 const INNER_RESISTOR: f64 = 0.3;
 const INDUCTOR: f64 = 0.2;
-const COIL_OHMS: f64 = 0.1;
+/// The buzzer MLT-8530 has 16 ± 3 ohm.
+const COIL_OHMS: f64 = 0.2;
 /// Saturation current of junctions, times or divided by: ±30 mV.
 const JUNCTION: f64 = 3.0;
+/// Forward voltage of an indicator below and above the typical curve, V. Makers sort them,
+/// and any bin may come: 1.8 to 2.4 V for KT-0603R, 2.5 to 3.1 V for KT-0603G.
+const LIGHT_VOLTS: (f64, f64) = (0.3, 0.46);
+/// kT/q at 25 °C.
+const THERMAL_VOLTS: f64 = 0.0257;
 const SERIES_OHMS: f64 = 0.3;
 /// Threshold and gain of field-effect transistors.
 const TRANSISTOR: f64 = 0.3;
 const REGULATOR_VOLTS: f64 = 0.02;
-const REGULATOR_OTHER: f64 = 0.3;
+/// What a regulator takes for itself: 55 uA as a rule and 80 uA at most for the AP2112K.
+const REGULATOR_OWN: f64 = 0.5;
+/// Its drop: 125 mV as a rule and 200 mV at most for the same.
+const REGULATOR_DROP: f64 = 0.6;
+const REGULATOR_LIMIT: f64 = 0.3;
 const LOAD_AMPS: f64 = 0.3;
 
 /// Something that is not the same on every board.
@@ -47,6 +57,42 @@ impl Factor {
     fn new(knob: Knob, low: f64, high: f64) -> Factor {
         Factor { knob, low, high, asleep: None }
     }
+    /// The part that differs.
+    pub fn part(&self) -> Option<PartId> {
+        match self.knob {
+            Knob::Param { part, .. } | Knob::Stimulus { part, .. } => Some(part),
+            Knob::Celsius | Knob::Supply => None,
+        }
+    }
+    /// Whether it is about the same value, whatever that is.
+    pub fn is_like(&self, other: &Factor) -> bool {
+        self.knob == other.knob
+    }
+    /// `eye.lux at 100`
+    fn at(&self, d: &Design, high: bool) -> String {
+        let value = if high { self.high } else { self.low };
+        match &self.knob {
+            Knob::Param { part, element, param } => {
+                let p = &d.parts[*part];
+                let unit = p.elements[*element].kind.param_unit(param);
+                format!("{param} of `{}` at {}", p.path, format_si(value, unit))
+            }
+            Knob::Stimulus { part, stimulus } => {
+                let s = &d.def(*part).stimuli[*stimulus];
+                format!("`{}.{}` at {}", d.parts[*part].path, s.name, format_si(value, s.default.unit))
+            }
+            Knob::Celsius => format!("the room at {}", format_si(value, Unit::Celsius)),
+            Knob::Supply => format!("the supply at {} of its voltage", format_si(value, Unit::Percent)),
+        }
+    }
+}
+
+/// What tells the boards that fail from the others if one thing alone does: a factor
+/// that is at one edge on all that do and at the other on all that do not.
+pub fn culprit(d: &Design, factors: &[Factor], fails: &[(usize, bool)]) -> Option<String> {
+    let splits = |f: usize, high: bool| fails.iter().all(|(run, fails)| at_high_edge(*run, f) == (*fails == high));
+    let mut edges = (0..factors.len()).flat_map(|f| [(f, false), (f, true)]);
+    edges.find(|(f, high)| splits(*f, *high)).map(|(f, high)| factors[f].at(d, high))
 }
 
 /// Everything that differs between good boards on a good jig.
@@ -69,15 +115,40 @@ pub fn factors(d: &Design) -> Vec<Factor> {
             }
         }
         for (stimulus, s) in d.def(part).stimuli.iter().enumerate() {
-            let Some(range) = s.range else { continue };
-            // A finger and the air are not properties of a board.
-            let outside = s.name == "pressed" || s.default.unit == Unit::Celsius || acted.contains(&(part, s.name.as_str()));
-            if !outside && range.min.is_finite() && range.max.is_finite() {
+            // Without a word about the bench, only what no scenario changes may be anything.
+            let unsaid = || s.range.filter(|_| !is_given(s) && !acted.contains(&(part, s.name.as_str())));
+            let Some(range) = s.bench.or_else(unsaid) else { continue };
+            if range.min < range.max && range.min.is_finite() && range.max.is_finite() {
                 all.push(Factor::new(Knob::Stimulus { part, stimulus }, range.min, range.max));
             }
         }
     }
     all
+}
+
+/// What is not the same from one piece of a part to the next. Weather, supply and
+/// stimuli are up to the scenarios.
+pub fn pieces(d: &Design) -> Vec<Factor> {
+    factors(d).into_iter().filter(|f| matches!(f.knob, Knob::Param { .. })).collect()
+}
+
+/// Whether the operator sees to it: a finger on a button, the air in the room.
+fn is_given(s: &StimulusDef) -> bool {
+    s.name == "pressed" || s.default.unit == Unit::Celsius
+}
+
+/// Says what the test takes for granted: whatever a scenario changes and no package
+/// says anything about stays on a test bench as it starts.
+pub fn taken_for_granted(d: &Design) -> Option<Diag> {
+    let one = |(part, name): (PartId, &str)| {
+        let s = d.def(part).stimuli.iter().find(|s| s.name == name)?;
+        let silent = !d.def(part).is_virtual() && !is_given(s) && s.bench.is_none();
+        silent.then(|| format!("`{}.{name}` is {}", d.parts[part].path, format_si(s.default.value, s.default.unit)))
+    };
+    let all: Vec<String> = acted_on(d).into_iter().filter_map(one).collect();
+    let text = format!("the limits of the test hold only where {}", all.join(" and "));
+    let help = "good boards fail where it is not; `bench MIN..MAX` in the package says what there is on a test bench";
+    (!all.is_empty()).then(|| Diag::note("Q010", text).help(help))
 }
 
 /// Stimuli that the scenarios change: what they stand for is up to the operator.
@@ -102,6 +173,11 @@ fn edges(d: &Design, part: PartId, e: &Element, param: &str, value: f64) -> Opti
         (ElementKind::Capacitor, "farads") => by(CAPACITOR),
         (ElementKind::Inductor, "henries") => by(INDUCTOR),
         (ElementKind::Inductor, "dcr") => by(COIL_OHMS),
+        // More voltage for the same current is less saturation current.
+        (ElementKind::Diode, "is") if d.def(part).class == PartClass::Led => {
+            let at = |volts: f64| value * (-volts / (e.params.get("n").unwrap_or(&1.0) * THERMAL_VOLTS)).exp();
+            Some((at(LIGHT_VOLTS.1), at(-LIGHT_VOLTS.0)))
+        }
         (ElementKind::Diode, "is") => Some((value / JUNCTION, value * JUNCTION)),
         (ElementKind::Diode, "rs") => by(SERIES_OHMS),
         (ElementKind::Nmos | ElementKind::Pmos, "vto" | "kp") => by(TRANSISTOR),
@@ -109,7 +185,9 @@ fn edges(d: &Design, part: PartId, e: &Element, param: &str, value: f64) -> Opti
             let output = d.def(part).pins.iter().find(|p| p.kind == PinKind::PowerOut).and_then(|p| p.operating);
             output.filter(|r| r.min.is_finite() && r.max.is_finite()).map_or(by(REGULATOR_VOLTS), |r| Some((r.min, r.max)))
         }
-        (ElementKind::Ldo, "iq" | "limit" | "short" | "dropout_ohms") => by(REGULATOR_OTHER),
+        (ElementKind::Ldo, "iq") => by(REGULATOR_OWN),
+        (ElementKind::Ldo, "dropout_ohms") => by(REGULATOR_DROP),
+        (ElementKind::Ldo, "limit" | "short") => by(REGULATOR_LIMIT),
         (ElementKind::Load, "amps") => by(LOAD_AMPS),
         _ => None,
     }
@@ -124,6 +202,12 @@ pub fn runs(factors: usize) -> usize {
 /// Column 0 is constant and belongs to the mean.
 pub fn at_high_edge(run: usize, factor: usize) -> bool {
     (run & (factor + 1)).count_ones() % 2 == 1
+}
+
+/// A few of all `runs` that between them have every factor at both edges: all are low
+/// on the first, and one with a single bit shows every factor high whose number has it.
+pub fn one_of_few(run: usize, runs: usize) -> bool {
+    run == 0 || run.is_power_of_two() || run + 1 == runs
 }
 
 /// The board and the room in which each factor has the value that `at` picks
@@ -190,6 +274,37 @@ pub fn worst(readings: &[f64], factors: usize) -> Spread {
 mod tests {
     use super::*;
 
+    /// A sensor of air, and what happens to it.
+    fn device(story: &str) -> Design {
+        let mut p = nihilo_lang::Project::detached();
+        let source = "use sensor/sht40\ndevice X {\n net V 3.3V\n net GND ground\n net SDA\n net SCL\n env: Sht40\n \
+             env.VDD -- V\n env.VSS -- GND\n env.SDA -- SDA\n env.SCL -- SCL\n}\n";
+        p.overlay.insert(p.manifest.device.hardware.clone(), format!("{source}scenario s for 1s {{\n{story}}}\n"));
+        let compiled = nihilo_lang::compile(&p);
+        compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags))
+    }
+
+    /// Limits allow for what there is on a test bench. Where no package says what that
+    /// is and a scenario changes it, the plan says what it takes for granted.
+    #[test]
+    fn what_there_is_on_a_test_bench() {
+        let range = |d: &Design, name: &str| {
+            let named = |f: &&Factor| matches!(&f.knob, Knob::Stimulus { part, stimulus } if d.def(*part).stimuli[*stimulus].name == name);
+            factors(d).iter().find(named).map(|f| (f.low, f.high))
+        };
+        let calm = device("");
+        let mut d = device("at 0s set env.humidity 90%\n at 0s set env.noise 2\n at 0s set env.temperature 30C\n");
+        for d in [&calm, &d] {
+            assert_eq!((range(d, "humidity"), range(d, "noise")), (Some((0.1, 0.95)), Some((0.0, 1.0))));
+            assert_eq!(taken_for_granted(d), None);
+        }
+        d.defs.iter_mut().flat_map(|def| &mut def.stimuli).for_each(|s| s.bench = None);
+        assert_eq!((range(&d, "humidity"), range(&d, "deviation")), (None, Some((-1.0, 1.0))));
+        let note = taken_for_granted(&d).expect("nobody says anything about the bench");
+        assert_eq!(note.code, "Q010");
+        assert_eq!(note.message, "the limits of the test hold only where `env.humidity` is 45% and `env.noise` is 1");
+    }
+
     #[test]
     fn columns_are_orthogonal() {
         let n = runs(40);
@@ -202,16 +317,52 @@ mod tests {
         }
     }
 
+    /// All boards name it, and so do the few on which a person tries everything.
+    #[test]
+    fn what_is_to_blame() {
+        let d = device("");
+        let factors: Vec<Factor> = (0..40).map(|f| Factor::new(Knob::Celsius, f as f64, 100.0 + f as f64)).collect();
+        let n = runs(factors.len());
+        for few in [false, true] {
+            let boards: Vec<usize> = (0..n).filter(|run| !few || one_of_few(*run, n)).collect();
+            let blamed =
+                |fails: &dyn Fn(usize) -> bool| culprit(&d, &factors, &boards.iter().map(|run| (*run, fails(*run))).collect::<Vec<_>>());
+            for f in 0..factors.len() {
+                assert_eq!(blamed(&|run| at_high_edge(run, f)), Some(format!("the room at {}C", 100 + f)));
+                assert_eq!(blamed(&|run| !at_high_edge(run, f)), Some(format!("the room at {f}C")));
+            }
+            assert_eq!(blamed(&|_| true), None);
+            assert_eq!(blamed(&|run| at_high_edge(run, 3) && at_high_edge(run, 7)), None);
+        }
+    }
+
+    #[test]
+    fn a_few_boards_show_both_edges() {
+        for n in [2, 8, 64, 256] {
+            let few: Vec<usize> = (0..n).filter(|run| one_of_few(*run, n)).collect();
+            assert!(few.len() <= 10, "{few:?}");
+            for f in 0..n - 1 {
+                let high = few.iter().filter(|run| at_high_edge(**run, f)).count();
+                assert!(high > 0 && high < few.len(), "factor {f} of {n}");
+            }
+        }
+    }
+
     #[test]
     fn worst_of_all_corners() {
+        /// 1 for a factor at its high edge, -1 at its low one.
+        type Signs<'a> = &'a dyn Fn(usize) -> f64;
         // Five factors and a product of two of them: all 32 corners against 8 runs.
-        let f = |s: &dyn Fn(usize) -> f64| 10.0 + 3.0 * s(0) - 2.0 * s(1) + 0.5 * s(2) + s(3) - 0.1 * s(4) + 0.2 * s(0) * s(1);
+        let f = |s: Signs| 10.0 + 3.0 * s(0) - 2.0 * s(1) + 0.5 * s(2) + s(3) - 0.1 * s(4) + 0.2 * s(0) * s(1);
         let sign = |high: bool| if high { 1.0 } else { -1.0 };
         let corners: Vec<f64> = (0..32).map(|c| f(&|i| sign(c >> i & 1 == 1))).collect();
         let (low, high) = corners.iter().fold((f64::MAX, f64::MIN), |r, v| (r.0.min(*v), r.1.max(*v)));
         let n = runs(5);
-        let readings: Vec<f64> = (0..n).map(|run| f(&|i| sign(at_high_edge(run, i)))).collect();
-        let mut found = worst(&readings, 5);
+        let read = |f: &dyn Fn(Signs) -> f64| (0..n).map(|run| f(&|i| sign(at_high_edge(run, i)))).collect::<Vec<f64>>();
+        // Without the product the runs alone say it exactly.
+        let exact = worst(&read(&|s| f(s) - 0.2 * s(0) * s(1)), 5);
+        assert!((exact.low - 3.4).abs() < 1e-9 && (exact.high - 16.6).abs() < 1e-9, "{exact:?}");
+        let mut found = worst(&read(&f), 5);
         assert!(found.high - found.low < 1.2 * (high - low), "{found:?} is far wider than {low}..{high}");
         // The product hides behind the third factor; the two boards at the ends show it.
         let top = found.top.clone();

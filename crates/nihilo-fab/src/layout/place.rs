@@ -8,6 +8,7 @@ mod model;
 mod random;
 mod room;
 mod search;
+mod support;
 mod wires;
 
 use array::Array;
@@ -34,6 +35,7 @@ pub struct Found {
     /// One for every real part, ascending by part.
     pub placements: Vec<Placement>,
     pub clashes: usize,
+    /// Wishes, and corners where the test jig should hold the board and cannot.
     pub missed: usize,
     /// So many groups of circuits that repeat do not stand in rows.
     pub untidy: usize,
@@ -78,10 +80,11 @@ impl<'d> Placer<'d> {
         let arrays: f64 = s.arrays.iter().map(Array::cost).sum();
         let l = Layout { placements: placements(&s.now), ..Layout::default() };
         let (clashes, missed) = (place::clashes(d, &l.placements).len(), place::misses(d, &l).len());
+        let tilting = self.m.board.supports.missing(d, &l.placements);
         Found {
             placements: l.placements,
             clashes,
-            missed,
+            missed: missed + tilting,
             untidy: self.m.alike.len() - s.arrays.len(),
             cost: plan.strict.1 * cost.hard + cost.soft + arrays,
             looks: cost.soft - s.now.wiring.cost() + arrays,

@@ -40,10 +40,30 @@ static uint8_t read(nh_part *p, void *memory, int port) {
     return s->at < room(p) ? s->bytes[s->at++] : 0xff;
 }
 
+/* A call to all with 6 brings it back to its first byte. */
+static bool general(nh_part *p, void *memory, int port, uint8_t byte) {
+    state *s = memory;
+    (void)p, (void)port;
+    if (byte != 6) {
+        return false;
+    }
+    s->at = 0;
+    return true;
+}
+
 const nh_model memory = {
     .name = "memory",
     .state_size = sizeof(state),
     .i2c_start = start,
     .i2c_write = write,
     .i2c_read = read,
+};
+
+const nh_model slow_memory = {
+    .name = "slow_memory",
+    .state_size = sizeof(state),
+    .i2c_start = start,
+    .i2c_write = write,
+    .i2c_read = read,
+    .i2c_general = general,
 };

@@ -5,11 +5,12 @@
 use crate::infer;
 use crate::netlist::group;
 use crate::parser::{Arg, Elem, Instance, Node as Syntax, Path, Seg, Stmt, StmtKind, Value, Word, parse};
-use crate::partdef::{NEAR_MM, Param, ParamValue, PartTemplate, Row, SIDES, part_template};
+use crate::partdef::{NEAR_MM, PackageFiles, Param, ParamValue, PartTemplate, Row, SIDES, no_arguments, part_template};
 use crate::pins::{self, Failure, Request};
-use crate::project::{LockedPackage, Project};
-use crate::read::{Args, closest, interface, quantity, unknown, wrong};
+use crate::project::{LockedPackage, OWN_PACKAGES, Project};
+use crate::read::{Args, closest, interface, no_block, once, quantity, unknown, wrong};
 use nihilo_ir::*;
+use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -59,6 +60,8 @@ pub struct PartBuild {
     pub template: Rc<PartTemplate>,
     pub given: Row,
     pub at: Option<Span>,
+    /// The `value` statement that has changed what was given.
+    pub changed_at: Option<Span>,
     /// Part indices in hints are positions in `Elab::parts`.
     pub hints: Vec<PlacementHint>,
     pub inferred: Option<String>,
@@ -88,6 +91,13 @@ struct Place {
     prefix: String,
     part: Path,
     hint: Syntax,
+}
+
+/// `value usb.cout 22uF`: waits until the part exists.
+struct NewValue {
+    prefix: String,
+    part: Path,
+    value: Arg,
 }
 
 /// What a source file can see besides its own definitions.
@@ -144,18 +154,29 @@ pub struct Elab<'p> {
     pub scenarios: Vec<Syntax>,
     pub brief: String,
     pub device_name: Option<Word>,
+    /// Where `board` and `limits` say what they say, see [`Design::stated`].
+    pub stated: BTreeMap<String, Span>,
     pub board: BoardSpec,
     /// Cleared by `test-points none` in `board`.
     pub wants_test_points: bool,
     loading: Vec<String>,
     /// Modules being expanded, outermost first.
     expanding: Vec<String>,
+    /// Parts and modules so far.
+    instances: usize,
+    /// What the device says about itself, such as `board size`.
+    settings: BTreeSet<String>,
     places: Vec<Place>,
+    values: Vec<NewValue>,
     texts: Vec<(String, Syntax)>,
 }
 
-const DEVICE_WORDS: &[&str] = &["brief", "net", "harness", "board", "enclosure", "limits", "evolve"];
-const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "harness", "layout"];
+/// Far more than fits on a board. Modules that hold each other many times over would fill
+/// the memory otherwise.
+const MOST_INSTANCES: usize = 10_000;
+
+const DEVICE_WORDS: &[&str] = &["brief", "net", "value", "harness", "board", "enclosure", "limits", "evolve"];
+const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "value", "harness", "layout"];
 
 impl<'p> Elab<'p> {
     pub fn new(project: &'p Project) -> Self {
@@ -174,11 +195,15 @@ impl<'p> Elab<'p> {
             scenarios: Vec::new(),
             brief: String::new(),
             device_name: None,
+            stated: BTreeMap::new(),
             board: BoardSpec::default(),
             wants_test_points: true,
             loading: Vec::new(),
             expanding: Vec::new(),
+            instances: 0,
+            settings: BTreeSet::new(),
             places: Vec::new(),
+            values: Vec::new(),
             texts: Vec::new(),
         }
     }
@@ -224,8 +249,14 @@ impl<'p> Elab<'p> {
             return;
         };
         self.device_name = device.args.first().and_then(|a| Some(Word { text: a.word()?.to_string(), span: a.span.clone() }));
+        if let (Some(arg), None) = (device.args.first(), &self.device_name) {
+            let d = wrong(arg, "the name of the device").help("a device takes no parameters: `device Lamp { .. }`");
+            self.diags.push(d);
+        }
+        self.only_a_name(&device);
         let mut scope = Scope::default();
         self.block(device.block.as_deref().unwrap_or(&[]), &mut scope, true);
+        self.apply_values(false);
         self.apply_places(false);
         if !self.diags.has_errors() {
             self.assign_pins();
@@ -256,7 +287,9 @@ impl<'p> Elab<'p> {
             let hint = closest(path, self.project.registry.paths());
             self.diags.push(match hint {
                 Some(c) => d.help(format!("did you mean `{c}`?")),
-                None => d.help("run `nihilo add` without arguments to list packages"),
+                None => d.help(format!(
+                    "run `nihilo add` without arguments to list packages; one of the project's own would be the file {OWN_PACKAGES}/{path}/package.nhl"
+                )),
             });
             return;
         };
@@ -270,6 +303,12 @@ impl<'p> Elab<'p> {
         self.sources.insert(file.clone(), text);
         self.files.insert(file.clone(), FileScope { package: path.into(), uses: Vec::new() });
         let mut version = "0.0.0".to_string();
+        if !stmts.iter().any(|s| matches!(&s.kind, StmtKind::Node(n) if n.head.text == "package")) {
+            let start = Span { file: file.clone(), line: 1, col: 1, end_line: 1, end_col: 2 };
+            let help = "begin the file with `package \"1.0.0\"`; raise it when something changes that users of the package notice";
+            self.diags.push(Diag::error("E022", format!("the package {path} has no version")).at(&start).help(help));
+        }
+        once(&stmts, &["package", "brief"], &mut self.diags);
         for s in &stmts {
             let StmtKind::Node(n) = &s.kind else {
                 self.diags.push(Diag::error("E020", "a package holds only definitions").at(&s.span));
@@ -277,8 +316,10 @@ impl<'p> Elab<'p> {
             };
             match n.head.text.as_str() {
                 "package" => {
-                    if let Some(v) = n.args.first().and_then(Arg::str) {
-                        version = v.to_string();
+                    let mut a = Args::new(n);
+                    match a.string("a version in quotes, such as \"1.0.0\"").and_then(|v| a.done().map(|()| v)) {
+                        Ok(v) => version = v.to_string(),
+                        Err(d) => self.diags.push(d),
                     }
                 }
                 "use" => self.use_statement(n),
@@ -289,15 +330,25 @@ impl<'p> Elab<'p> {
         }
         self.loading.pop();
         let sha256 = pkg.sha256();
+        // Who edits a package of the project knows that it changed.
         if let Some(old) = self.project.lock.packages.get(path)
             && old.sha256 != sha256
+            && !self.project.owns(path)
         {
+            let versions = if old.version == version { String::new() } else { format!(" ({} -> {version})", old.version) };
             self.diags.push(
-                Diag::note("E012", format!("package {path} changed since the lock file was written ({} -> {version})", old.version))
+                Diag::note("E012", format!("package {path} changed since the lock file was written{versions}"))
                     .help("rerun check, sim and redteam before trusting earlier results"),
             );
         }
         self.locked.insert(path.to_string(), LockedPackage { version, sha256 });
+    }
+
+    fn only_a_name(&mut self, n: &Syntax) {
+        if let Some(more) = n.args.get(1) {
+            let text = format!("`{}` takes a name and nothing else", n.head.text);
+            self.diags.push(Diag::error("E021", text).at(&more.span).help("everything else stands in its block"));
+        }
     }
 
     fn define(&mut self, n: &Syntax, package: &str, version: &str) {
@@ -305,6 +356,7 @@ impl<'p> Elab<'p> {
             self.diags.push(Diag::error("E021", format!("`{}` needs a name", n.head.text)).at(&n.head.span));
             return;
         };
+        self.only_a_name(n);
         if !name.text.starts_with(|c: char| c.is_ascii_uppercase()) {
             self.diags.push(Diag::error("E021", format!("type names start with a capital letter: `{}`", name.text)).at(&name.span));
         }
@@ -315,8 +367,10 @@ impl<'p> Elab<'p> {
         let block = n.block.as_deref().unwrap_or(&[]);
         let def = if n.head.text == "part" {
             let empty = crate::registry::Package { path: package.into(), files: BTreeMap::new() };
-            let pkg = self.project.registry.get(package).cloned().unwrap_or(empty);
-            TypeDef::Part(Rc::new(part_template(&name, block, &pkg, version, &mut self.diags)))
+            let own = self.project.registry.get(package).unwrap_or(&empty);
+            let uses = self.files.get(&name.span.file).map_or(&[][..], |f| &f.uses);
+            let files = PackageFiles { own, registry: &self.project.registry, uses };
+            TypeDef::Part(Rc::new(part_template(&name, block, &files, version, &mut self.diags)))
         } else {
             let mut params = Vec::new();
             let mut rest = Vec::new();
@@ -425,7 +479,12 @@ impl<'p> Elab<'p> {
         let (kind, volts) = if a.eat("ground") {
             (NetKind::Ground, Some(0.0))
         } else if a.peek().is_some() {
-            (NetKind::Power, Some(a.quantity(Unit::Volt)?))
+            let volts = a.quantity(Unit::Volt)?;
+            if volts == 0.0 {
+                let d = Diag::error("E021", format!("{name} is ground, not a supply of 0V"));
+                self.diags.push(d.at(&arg.span).help(format!("write `{} {name} ground`", n.head.text)));
+            }
+            (if volts == 0.0 { NetKind::Ground } else { NetKind::Power }, Some(volts))
         } else {
             (NetKind::Signal, None)
         };
@@ -451,7 +510,16 @@ impl<'p> Elab<'p> {
     }
 
     fn instance(&mut self, i: &Instance, scope: &mut Scope, harness: bool) {
-        let e = self.instantiate(i, scope, harness).unwrap_or_else(|d| {
+        let before = self.instances;
+        self.instances += 1;
+        let made = match before.cmp(&MOST_INSTANCES) {
+            Ordering::Less => self.instantiate(i, scope, harness),
+            Ordering::Equal => Err(Diag::error("E045", format!("the device has more than {MOST_INSTANCES} parts and modules"))
+                .at(&i.name.span)
+                .help("look for modules that hold each other many times over")),
+            Ordering::Greater => Ok(Entity::Broken),
+        };
+        let e = made.unwrap_or_else(|d| {
             self.diags.push(d);
             Entity::Broken
         });
@@ -461,6 +529,7 @@ impl<'p> Elab<'p> {
     fn instantiate(&mut self, i: &Instance, scope: &Scope, harness: bool) -> Result<Entity, Diag> {
         let path = format!("{}{}", scope.prefix, i.name.text);
         match self.find_type(&i.ty)? {
+            TypeDef::Part(t) if t.broken => Ok(Entity::Broken),
             TypeDef::Part(t) => {
                 let given = t.bind_args(&i.args, &i.ty.span)?;
                 if harness != t.def.is_virtual() {
@@ -508,6 +577,7 @@ impl<'p> Elab<'p> {
             template,
             given,
             at,
+            changed_at: None,
             hints: Vec::new(),
             inferred: inferred.map(str::to_string),
             minimums: BTreeMap::new(),
@@ -525,6 +595,15 @@ impl<'p> Elab<'p> {
     }
 
     fn wire(&mut self, block: &[Stmt], scope: &mut Scope, device: bool) {
+        for s in block.iter().filter(|_| !device) {
+            if let StmtKind::Node(n) = &s.kind
+                && n.head.text == "port"
+                && n.block.is_some()
+                && let Err(d) = self.interface_port(n, scope)
+            {
+                self.diags.push(d);
+            }
+        }
         for s in block {
             match &s.kind {
                 StmtKind::Instance(i) => self.instance_hints(i, scope),
@@ -547,22 +626,43 @@ impl<'p> Elab<'p> {
         }
     }
 
+    /// A second size or price would replace the first without a word.
+    fn once(&mut self, n: &Syntax) {
+        for s in n.block.iter().flatten() {
+            let StmtKind::Node(x) = &s.kind else { continue };
+            let word = x.head.text.as_str();
+            let many = matches!(word, "place" | "text" | "hole" | "screws" | "rules");
+            if !many && !self.settings.insert(format!("{} {word}", n.head.text)) {
+                let text = format!("`{word}` is given twice in `{}`", n.head.text);
+                self.diags.push(Diag::error("E041", text).at(&x.head.span).help("keep one of them"));
+            }
+        }
+    }
+
     fn node(&mut self, n: &Syntax, scope: &mut Scope, device: bool) -> Result<(), Diag> {
         let block = n.block.as_deref().unwrap_or(&[]);
+        if device && matches!(n.head.text.as_str(), "board" | "enclosure" | "limits") {
+            self.once(n);
+        }
         match n.head.text.as_str() {
             "net" => {}
             "harness" => self.wire(block, scope, device),
             "brief" => {
                 let mut a = Args::new(n);
                 let text = a.string("a description")?;
+                a.done()?;
                 if device {
                     self.brief = text.into();
                 }
             }
-            "port" if !device => {
-                if n.block.is_some() {
-                    self.interface_port(n, scope)?;
-                }
+            "port" if !device => {}
+            "value" => {
+                let mut a = Args::new(n);
+                let arg = a.next("a part")?;
+                let Value::Path(part) = &arg.value else { return Err(wrong(arg, "a part")) };
+                let value = a.next("its new value")?.clone();
+                a.done()?;
+                self.values.push(NewValue { prefix: scope.prefix.clone(), part: part.clone(), value });
             }
             "layout" if !device => {
                 for s in block {
@@ -573,6 +673,7 @@ impl<'p> Elab<'p> {
                 }
             }
             "board" if device => {
+                self.stated.insert("board".into(), n.head.span.clone());
                 for s in block {
                     let StmtKind::Node(b) = &s.kind else {
                         self.diags.push(Diag::error("E020", "unexpected statement in `board`").at(&s.span));
@@ -585,7 +686,7 @@ impl<'p> Elab<'p> {
                             Ok(())
                         }
                         "test-points" => test_points(b).map(|on| self.wants_test_points = on),
-                        _ => crate::device::board_statement(b, &mut self.board, &mut self.diags),
+                        _ => crate::device::board_statement(b, &s.span, &mut self.board, &mut self.stated, &mut self.diags),
                     };
                     if let Err(d) = r {
                         self.diags.push(d);
@@ -682,6 +783,18 @@ impl<'p> Elab<'p> {
                 }
             }
             (Conn::Broken, _) | (_, Conn::Broken) => {}
+            // An interface of one role is a wire, but not for every function.
+            (Conn::Bundle(x), Conn::Wire(w)) | (Conn::Wire(w), Conn::Bundle(x)) if x.roles.len() == 1 => {
+                if let Terminal::Role { request, .. } = self.terminals[*w]
+                    && self.requests[request].interface != x.interface
+                {
+                    let (function, port) = (self.requests[request].interface.name(), x.interface.name());
+                    return Err(Diag::error("E042", format!("cannot connect {function} to {port}"))
+                        .at(span)
+                        .help(format!("take `{port}` of the microcontroller, or name the pin behind the port")));
+                }
+                self.connect(x.roles[0].1, *w, span);
+            }
             _ => {
                 return Err(Diag::error("E042", "one side is a single wire, the other a whole interface")
                     .at(span)
@@ -691,10 +804,10 @@ impl<'p> Elab<'p> {
         Ok(())
     }
 
-    /// Left and right ends of a two-terminal part inside a chain.
+    /// Left and right ends of a part inside a chain. One with a single pin is like a net.
     fn through(&self, part: usize, span: &Span) -> Result<(Conn, Conn), Diag> {
         let def = &self.parts[part].template.def;
-        match def.through {
+        match def.through.or((def.pins.len() == 1).then_some((0, 0))) {
             Some((l, r)) => Ok((Conn::Wire(self.pin_terminal(part, l)), Conn::Wire(self.pin_terminal(part, r)))),
             None => {
                 let two = if let [a, b] = &def.pins[..] {
@@ -730,9 +843,15 @@ impl<'p> Elab<'p> {
                 let d = Diag::error("E040", format!("there is no `{}` {what}", name.text)).at(&name.span);
                 return Err(match closest(&name.text, scope.names.keys().map(String::as_str)) {
                     Some(c) => d.help(format!("did you mean `{c}`?")),
+                    None if scope.depth > 0 => {
+                        d.help(format!("it has {}", scope.names.keys().map(String::as_str).collect::<Vec<_>>().join(", ")))
+                    }
                     None => d.help("declare it with `net NAME` or `name: Type`"),
                 });
             };
+            if let (Some(_), true) = (&seg.call, !matches!(entity, Entity::Broken)) {
+                return Err(Diag::error("E040", format!("`{0}` takes no arguments; write `{0}` alone", name.text)).at(&name.span));
+            }
             match entity {
                 Entity::Broken => return Ok((Conn::Broken, Conn::Broken)),
                 Entity::Net(t) => {
@@ -825,8 +944,7 @@ impl<'p> Elab<'p> {
         // A module may get the label as a text parameter.
         let word = |a: &Arg| -> Option<String> {
             let s = a.word().or(a.str())?;
-            let plain =
-                s.starts_with(|c: char| c.is_ascii_alphabetic()) && s.chars().all(|c| c.is_ascii_alphanumeric() || "_-".contains(c));
+            let plain = s.starts_with(char::is_alphabetic) && s.chars().all(|c| c.is_alphanumeric() || "_-".contains(c));
             plain.then(|| s.to_string())
         };
         let Some(label) = args.first().filter(|a| a.name.is_none()).and_then(word) else {
@@ -895,6 +1013,7 @@ impl<'p> Elab<'p> {
 
     /// `place usb.j edge left at 17mm`
     fn place(&mut self, n: &Syntax, prefix: &str) -> Result<(), Diag> {
+        no_block(n)?;
         let mut a = Args::new(n);
         let arg = a.next("a part")?;
         let Value::Path(part) = &arg.value else { return Err(wrong(arg, "a part")) };
@@ -905,12 +1024,70 @@ impl<'p> Elab<'p> {
         Ok(())
     }
 
+    /// Gives parts their new values. Those of parts that only inference adds are kept
+    /// until the `last` call, which complains about what is left.
+    pub fn apply_values(&mut self, last: bool) {
+        let mut done: BTreeSet<(usize, String)> = BTreeSet::new();
+        // Statements of an outer block come later and have the last word.
+        for v in std::mem::take(&mut self.values) {
+            let (part, new) = match self.new_value(&v) {
+                Ok(x) => x,
+                Err(d) if last || d.code != "E040" => {
+                    self.diags.push(d);
+                    continue;
+                }
+                Err(_) => {
+                    self.values.push(v);
+                    continue;
+                }
+            };
+            let p = &mut self.parts[part];
+            if !done.insert((part, v.prefix)) {
+                self.diags.push(Diag::error("E041", format!("the value of {} is given twice", p.path)).at(&v.part.span));
+                continue;
+            }
+            p.given.extend([new]);
+            p.changed_at = Some(v.value.span);
+        }
+    }
+
+    /// Adds to the notes about added parts what a `value` has made of them.
+    pub fn say_changes(&self, notes: &mut [Diag]) {
+        for p in self.parts.iter().filter(|p| p.changed_at.is_some()) {
+            let Some(value) = p.template.params.first().and_then(|first| p.given.get(&first.name)) else { continue };
+            for n in notes.iter_mut().filter(|n| n.subject.contains(&p.path)) {
+                n.message += &format!("; the source makes it {value}");
+            }
+        }
+    }
+
+    fn new_value(&self, v: &NewValue) -> Result<(usize, (String, ParamValue)), Diag> {
+        let at = &v.part.span;
+        let (part, pin) = self.find_part(&v.part, &v.prefix)?;
+        let p = &self.parts[part];
+        if pin.is_some() {
+            return Err(Diag::error("E021", "expected a part, not a pin").at(at));
+        }
+        if p.inferred.is_none() && v.part.segs.len() == 1 {
+            return Err(Diag::error("E041", format!("`{}` has its value where it is declared", v.part.segs[0].name.text))
+                .at(at)
+                .help("change it there; `value` is for parts inside a module and for those that the compiler adds"));
+        }
+        Ok((part, p.template.bind_value(&v.value)?))
+    }
+
     /// Attaches hints to their parts. Those about parts that only inference adds
     /// are kept until the `last` call, which complains about what is left.
     pub fn apply_places(&mut self, last: bool) {
         for p in std::mem::take(&mut self.places) {
             let hint = self.find_part(&p.part, &p.prefix).and_then(|(part, pin)| match pin {
-                None => Ok((part, self.hint(&p.hint, &p.prefix)?)),
+                _ if self.parts[part].template.def.is_virtual() => Err(self.off_the_board(part, &p.part.span)),
+                None => match self.hint(&p.hint, &p.prefix)? {
+                    PlacementHint::Near { part: other, .. } | PlacementHint::Away { part: other, .. } if other == part => {
+                        Err(Diag::error("E021", format!("{} cannot be placed by itself", self.parts[part].path)).at(&p.hint.head.span))
+                    }
+                    hint => Ok((part, hint)),
+                },
                 Some(_) => Err(Diag::error("E021", "expected a part, not a pin").at(&p.part.span)),
             });
             match hint {
@@ -990,7 +1167,17 @@ impl<'p> Elab<'p> {
     fn target(&self, a: &mut Args, prefix: &str) -> Result<(usize, Option<usize>), Diag> {
         let t = a.next("a part or pin")?;
         let Value::Path(p) = &t.value else { return Err(wrong(t, "a part or pin")) };
-        self.find_part(p, prefix)
+        let (part, pin) = self.find_part(p, prefix)?;
+        if self.parts[part].template.def.is_virtual() {
+            return Err(self.off_the_board(part, &t.span));
+        }
+        Ok((part, pin))
+    }
+
+    fn off_the_board(&self, part: usize, at: &Span) -> Diag {
+        Diag::error("E044", format!("{} stands in `harness`, it is not on the board", self.parts[part].path))
+            .at(at)
+            .help("name a part of the device, such as the connector that it is plugged into")
     }
 
     /// A part, or a pin of one, by the path that a statement within `prefix`
@@ -1060,7 +1247,7 @@ impl<'p> Elab<'p> {
                     // The highest level that reaches this function from outside.
                     let volts = (0..f.roles.len())
                         .filter(|&k| infer::reads(r.interface, &f.roles[k]) || r.interface == Interface::Adc)
-                        .filter_map(|k| Some(infer::driver_volts(self, &g, &resolved, g.of[r.first_terminal + k]?)?.0))
+                        .filter_map(|k| Some(infer::level(self, &g, &resolved, g.of[r.first_terminal + k]?)?.0))
                         .fold(0.0, f64::max);
                     let weak = |p: &usize| infer::survives(self, &g, part, *p) < volts;
                     Request {
@@ -1092,7 +1279,10 @@ impl<'p> Elab<'p> {
                         notes.push(
                             Diag::note("E063", format!("{} and {} share {timer}, so they have the same frequency", show(i), show(j)))
                                 .at(&self.requests[ids[j]].span)
-                                .help("the last call of hal_pwm_set() decides for both; that is fine for two lamps, not for a lamp and a servo"),
+                                .help(
+                                    "the last call of hal_pwm_set() decides for both, which is fine for two lamps, not for a lamp and a servo; \
+                                     hal_pulses() on one keeps the other silent while it sends",
+                                ),
                         );
                     }
                     for n in notes {
@@ -1196,15 +1386,21 @@ fn bind_module(m: &ModuleDef, args: &[Arg], at: &Span) -> Result<Row, Diag> {
             None => m.params.get(i),
         }
         .ok_or_else(|| {
+            if m.params.is_empty() {
+                return no_arguments(&format!("module {}", m.name), &m.name).at(&a.span);
+            }
             let names: Vec<&str> = m.params.iter().map(|p| p.name.as_str()).collect();
-            let d = Diag::error("E031", format!("module {} takes no such argument", m.name)).at(&a.span);
-            if names.is_empty() { d } else { d.help(format!("its parameters: {}", names.join(", "))) }
+            Diag::error("E031", format!("module {} takes no such argument", m.name))
+                .at(&a.span)
+                .help(format!("its parameters: {}", names.join(", ")))
         })?;
         let v = match p.unit {
             Some(u) => ParamValue::Num(Quantity::new(quantity(a, u)?, u)),
             None => ParamValue::Text(a.word().or(a.str()).ok_or_else(|| wrong(a, "a word or a string"))?.to_string()),
         };
-        row.insert(p.name.clone(), v);
+        if row.insert(p.name.clone(), v).is_some() {
+            return Err(Diag::error("E031", format!("`{}` is given twice", p.name)).at(&a.span));
+        }
     }
     for p in &m.params {
         if !row.contains_key(&p.name) {
@@ -1275,7 +1471,7 @@ fn substitute(args: &[Arg], params: &Row) -> Vec<Arg> {
                 (Value::List(items), None) => Value::List(substitute(items, params)),
                 (v, None) => v.clone(),
             };
-            Arg { value, ..a.clone() }
+            Arg { value, digits: None, ..a.clone() }
         })
         .collect()
 }

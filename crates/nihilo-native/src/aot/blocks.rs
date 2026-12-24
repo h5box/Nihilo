@@ -2,7 +2,8 @@
 //!
 //! What is found decides about speed only. Whatever stands at an address, a
 //! block that starts there does what the chip would do, and what no block covers
-//! is interpreted.
+//! is interpreted. Code that the program copies to RAM is found where it runs. It
+//! may change, so each instruction is a block that looks whether it is still there.
 
 use crate::rv32::{Isa, Kind, Math, Op, decode};
 use std::collections::{BTreeMap, BTreeSet};
@@ -15,6 +16,8 @@ pub struct Block {
     pub ops: Vec<Op>,
     /// x8 points into the stack here.
     pub framed: bool,
+    /// In RAM: the bits of its only instruction.
+    pub copied: Option<u32>,
 }
 
 impl Block {
@@ -35,6 +38,9 @@ impl Block {
     }
 }
 
+/// Every instruction that is translated, by address, and its bits if it stands in RAM.
+pub type Ops = BTreeMap<u32, (Op, Option<u32>)>;
+
 /// Cycles without wait states, and how often these come on top.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Cost {
@@ -43,11 +49,13 @@ pub struct Cost {
 }
 
 impl Cost {
-    /// By the table in `nh_cpu.h`. `taken` counts for branches only.
-    pub fn of(op: &Op, taken: bool) -> Cost {
+    /// By the table in `nh_cpu.h`. `taken` counts for branches only, and nobody waits
+    /// for the RAM.
+    pub fn of(op: &Op, taken: bool, ram: bool) -> Cost {
         let access = matches!(op.kind, Kind::Load { .. } | Kind::Store { .. });
         let jump = matches!(op.kind, Kind::Jal | Kind::Jalr) || taken;
-        Cost { cycles: 1 + u32::from(access) + if jump { 2 } else { 0 }, waits: u32::from(op.length == 4) + u32::from(jump) }
+        let waits = u32::from(op.length == 4) + u32::from(jump);
+        Cost { cycles: 1 + u32::from(access) + if jump { 2 } else { 0 }, waits: if ram { 0 } else { waits } }
     }
     pub fn plus(self, other: Cost) -> Cost {
         Cost { cycles: self.cycles + other.cycles, waits: self.waits + other.waits }
@@ -145,7 +153,7 @@ impl<'a> Finder<'a> {
     /// Words of the image that hold the address of an instruction: tables of a
     /// `switch`, of handlers.
     fn mark_addresses_in_data(&mut self) {
-        let words = self.image.chunks_exact(4).map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]]) & !1);
+        let words = self.image.as_chunks().0.iter().map(|w| u32::from_le_bytes(*w) & !1);
         let found: Vec<u32> = words.filter(|w| self.ops.contains_key(w)).collect();
         self.starts.extend(found);
     }
@@ -164,17 +172,27 @@ impl<'a> Finder<'a> {
         self.starts.iter().map(|s| self.block(*s).0).filter(|b| !b.ops.is_empty()).collect()
     }
 
+    /// The code where the program copies it to, by address.
+    pub fn copied(self) -> Vec<Block> {
+        let bits = |at: u32, op: &Op| {
+            let from = (at - self.base) as usize;
+            self.image[from..from + op.length as usize].iter().rev().fold(0, |v, b| v << 8 | u32::from(*b))
+        };
+        let ops = self.ops.iter().filter(|(at, op)| !is_event(op) && self.hits(**at, op));
+        ops.map(|(at, op)| Block { start: *at, ops: vec![*op], framed: false, copied: Some(bits(*at, op)) }).collect()
+    }
+
     /// The block at `start`, and the address at which it has to be cut because it
     /// would take too long.
     fn block(&self, start: u32) -> (Block, Option<u32>) {
-        let mut block = Block { start, ops: Vec::new(), framed: false };
+        let mut block = Block { start, ops: Vec::new(), framed: false, copied: None };
         let mut cost = Cost::default();
         let mut at = start;
         while let Some(op) = self.ops.get(&at).filter(|op| !is_event(op) && self.hits(at, op)) {
             if at != start && self.starts.contains(&at) {
                 break;
             }
-            cost = cost.plus(Cost::of(op, matches!(op.kind, Kind::Branch(_))));
+            cost = cost.plus(Cost::of(op, matches!(op.kind, Kind::Branch(_)), false));
             if cost.cycles + cost.waits * WAITS > AHEAD {
                 return (block, Some(at));
             }

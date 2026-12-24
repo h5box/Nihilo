@@ -30,6 +30,8 @@ pub enum Request {
     Restore,
     Report,
     Forget,
+    Allow,
+    Worked,
 }
 
 /// First byte of an answer.
@@ -45,6 +47,8 @@ const PAUSE: Duration = Duration::from_millis(50);
 const GRACE: Duration = Duration::from_secs(3);
 /// So many bytes of it are kept.
 const WORDS: usize = 4096;
+/// Nobody does this to himself.
+const KILL: i32 = 9;
 const CHUNK: usize = 1 << 18;
 
 pub struct Answer {
@@ -108,7 +112,7 @@ impl Link {
                 BUSY => continue,
                 REFUSED => "S022",
                 UNSOLVED => "S020",
-                _ => "S021",
+                _ => "S023",
             };
             return Err(Diag::error(code, String::from_utf8_lossy(&body)));
         }
@@ -202,7 +206,11 @@ impl Link {
             (None, Some(how)) => format!("{why} ({how})"),
             (None, None) => why.to_string(),
         };
-        let diag = Diag::error("S021", about).data(json!({ "exit": how, "stderr": said }));
+        let mut diag = Diag::error("S021", about).data(json!({ "exit": how, "stderr": said }));
+        if status.and_then(|s| s.signal()) == Some(KILL) && last.is_none() {
+            diag =
+                diag.help("something outside has killed it, usually the system because memory ran out: let fewer programs run beside it");
+        }
         self.dead = Some(diag.clone());
         diag
     }

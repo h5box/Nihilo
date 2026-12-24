@@ -64,8 +64,8 @@ impl Canvas {
             cover.fill(0.0);
             for crossing in &mut crossings[i * FINE..(i + 1) * FINE] {
                 crossing.sort_by(f64::total_cmp);
-                for pair in crossing.chunks_exact(2) {
-                    let (from, to) = (pair[0].clamp(left, right), pair[1].clamp(left, right));
+                for [from, to] in crossing.as_chunks().0 {
+                    let (from, to) = (from.clamp(left, right), to.clamp(left, right));
                     for x in (from as usize)..(to.ceil() as usize) {
                         let part = (to.min(x as f64 + 1.0) - from.max(x as f64)).max(0.0);
                         cover[x - columns.start] += part as f32 / FINE as f32;
@@ -108,8 +108,25 @@ pub fn metal(b: &BoardSpec) -> Rgb {
     if b.finish == Finish::Enig { [0.85, 0.7, 0.35] } else { [0.78, 0.78, 0.8] }
 }
 
-/// One side of the board as a PNG file, `scale` pixels per millimetre.
-pub fn board(d: &Design, l: &Layout, side: Layer, scale: f64) -> Vec<u8> {
+/// Nothing on a board has this colour.
+const PART: Rgb = [1.0, 0.6, 0.15];
+const PART_LINE_MM: f64 = 0.12;
+
+/// Outlines of the bodies that stand on this side.
+fn bodies(d: &Design, l: &Layout, side: Layer) -> Vec<Shape> {
+    let mut lines = Vec::new();
+    for p in l.placements.iter().filter(|p| p.layer == side) {
+        let b = &d.def(p.part).body;
+        let ((w, h, _), (x, y, _)) = (b.size_mm, b.offset_mm);
+        let corners = [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)].map(|(i, j)| p.apply((x + i * w, y + j * h)));
+        lines.extend((0..4).filter(|_| w > 0.0 && h > 0.0).map(|i| Shape::stroke(corners[i], corners[(i + 1) % 4], PART_LINE_MM)));
+    }
+    lines
+}
+
+/// One side of the board as a PNG file, `scale` pixels per millimetre; with `parts` also
+/// where their bodies will be.
+pub fn board(d: &Design, l: &Layout, side: Layer, scale: f64, parts: bool) -> Vec<u8> {
     let view = View { scale, board: (d.board.width_mm, d.board.height_mm), from: side };
     let size = |mm: f64| ((mm + 2.0 * MARGIN_MM) * scale).ceil() as usize;
     let (width, height) = (size(d.board.width_mm), size(d.board.height_mm));
@@ -131,6 +148,9 @@ pub fn board(d: &Design, l: &Layout, side: Layer, scale: f64) -> Vec<u8> {
     c.fill(&view, &nihilo_geom::intersect(&copper, &open), metal(&d.board), 1.0);
     c.shapes(&view, printed(d, l, side).iter().map(|i| i.shape()), ink);
     c.shapes(&view, copper::holes(d, l).into_iter().map(|h| h.shape), [0.15; 3]);
+    if parts {
+        c.shapes(&view, bodies(d, l, side), PART);
+    }
 
     let bytes: Vec<u8> = c.pixels.iter().flatten().map(|v| (v * 255.0).round().clamp(0.0, 255.0) as u8).collect();
     let mut out = Vec::new();
@@ -189,7 +209,7 @@ mod tests {
             pours: vec![Pour { net: v, layer: Layer::Bottom, polygons: vec![square] }],
             ..Layout::default()
         };
-        let (top, bottom) = (read(&board(&d, &l, Layer::Top, 10.0)), read(&board(&d, &l, Layer::Bottom, 10.0)));
+        let [top, bottom] = [Layer::Top, Layer::Bottom].map(|side| read(&board(&d, &l, side, 10.0, false)));
         assert_eq!((top.0, top.1), (320, 220));
         let pixel = |side: &(usize, usize, Vec<u8>), x_mm: f64, y_mm: f64| {
             let (x, y) = (((x_mm + 1.0) * 10.0) as usize, ((21.0 - y_mm) * 10.0) as usize);
@@ -212,5 +232,15 @@ mod tests {
         let hole = d.footprint(d.part_by_path("link").unwrap()).pads[0].clone();
         assert_eq!(pixel(&top, 8.0 + hole.x, 10.0 + hole.y), [38; 3]);
         assert_eq!(pixel(&bottom, 30.0 - (8.0 + hole.x), 10.0 + hole.y), [38; 3]);
+
+        // With the parts there is a line around the resistor, on its side only.
+        let edge = 22.0 + d.def(d.part_by_path("r").unwrap()).body.size_mm.0 / 2.0;
+        let [top, bottom] = [Layer::Top, Layer::Bottom].map(|side| read(&board(&d, &l, side, 20.0, true)));
+        let pixel = |side: &(usize, usize, Vec<u8>), x_mm: f64| {
+            let at = 3 * (220 * side.0 + ((x_mm + 1.0) * 20.0) as usize);
+            [side.2[at], side.2[at + 1], side.2[at + 2]]
+        };
+        assert_eq!(pixel(&bottom, 30.0 - edge), [255, 153, 38]);
+        assert_ne!(pixel(&top, edge), [255, 153, 38]);
     }
 }

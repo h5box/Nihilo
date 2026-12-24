@@ -65,17 +65,31 @@ fn written(text: &str, name: &str, value: Quantity) -> String {
 // ----------------------------------------------------------- pen and paper
 
 /// Volts across a green lamp at some amperes; 25 C.
-fn lamp_volts(amps: f64) -> f64 {
+fn lamp_volts(amps: f64, l: Lamp) -> f64 {
     let (is, n, rs, vt) = (2.935e-10, 6.0058, 14.682, 0.025693);
-    n * vt * (amps / is + 1.0).ln() + rs * amps
+    n * vt * (amps / is + 1.0).ln() + l.more_volts + l.series * rs * amps
 }
 
+/// How a lamp differs from the usual one: in its forward voltage, and by a factor in what
+/// it has in series.
+#[derive(Clone, Copy)]
+struct Lamp {
+    more_volts: f64,
+    series: f64,
+}
+
+const USUAL: Lamp = Lamp { more_volts: 0.0, series: 1.0 };
+/// The ends of what makers sell under one number: 2.5 to 3.1 V instead of 2.8 V, and
+/// some more for the ones with the highest.
+const EAGER: Lamp = Lamp { more_volts: -0.3, series: 0.7 };
+const LAZY: Lamp = Lamp { more_volts: 0.46, series: 1.3 };
+
 /// Amperes through a lamp and a resistor at 5 V, by halving.
-fn lamp_amps(ohms: f64) -> f64 {
+fn lamp_amps(ohms: f64, l: Lamp) -> f64 {
     let (mut low, mut high) = (0.0, 1.0);
     for _ in 0..100 {
         let mid = 0.5 * (low + high);
-        if lamp_volts(mid) + mid * (ohms + 0.05) < 5.0 { low = mid } else { high = mid }
+        if lamp_volts(mid, l) + mid * (ohms + 0.05) < 5.0 { low = mid } else { high = mid }
     }
     low
 }
@@ -86,15 +100,20 @@ const RESISTORS: [f64; 19] =
 /// The least current that is still bright enough, for any idea of bright enough.
 #[test]
 fn a_lamp_as_dim_as_allowed() {
-    for least in [0.1e-3, 0.3e-3, 0.5e-3, 1e-3, 2e-3, 4e-3, 8e-3] {
-        // A resistor may have one percent more.
-        let enough = |r: &&f64| lamp_amps(**r * 1.01) >= least && lamp_amps(**r * 0.99) <= 20e-3;
+    for least in [0.1e-3, 0.3e-3, 0.5e-3, 1e-3, 2e-3, 4e-3, 6e-3] {
+        // A resistor may have one percent more, and lamps differ.
+        let enough = |r: &&f64| lamp_amps(**r * 1.01, LAZY) >= least && lamp_amps(**r * 0.99, EAGER) <= 20e-3;
         let paper = *RESISTORS.iter().filter(enough).max_by(|a, b| a.total_cmp(b)).unwrap();
         let text = LED.replace("1mA..20mA", &format!("{least:e}A..20mA"));
         let e = found(&project("led", &text), 1, 100);
         let [best] = &e.report.front[..] else { panic!("{least}: {:?}", e.report.front) };
         assert_eq!(values(best), [paper], "at least {least} A");
-        assert!((best.scores[0] / lamp_amps(paper) - 1.0).abs() < 0.01, "{} A, on paper {}", best.scores[0], lamp_amps(paper));
+        assert!(
+            (best.scores[0] / lamp_amps(paper, USUAL) - 1.0).abs() < 0.01,
+            "{} A, on paper {}",
+            best.scores[0],
+            lamp_amps(paper, USUAL)
+        );
     }
 }
 
@@ -110,8 +129,10 @@ fn a_pull_up_as_weak_as_allowed() {
         // From 30 % to 70 % of the swing; 15 pF at the lamp and a few more of the
         // traces do not matter beside 1 nF.
         let rise = |r: f64| (0.7f64 / 0.3).ln() * r * 1.015e-9;
+        // The capacitor is always the same type, but a piece of it may have 20 % more.
+        let slowest = |r: f64| rise(r * 1.01) * 1.215 / 1.015;
         // And the button has to pull the line below 0.6 V against it.
-        let enough = |r: &&f64| rise(**r * 1.01) <= longest && 5.0 * 100.1 / (**r * 0.99 + 100.1) <= 0.6;
+        let enough = |r: &&f64| slowest(**r) <= longest && 5.0 * 101.1 / (**r * 0.99 + 101.1) <= 0.6;
         let paper = *RESISTORS.iter().filter(enough).max_by(|a, b| a.total_cmp(b)).unwrap();
         let e = found(&project("pullup", &text.replace("..10us", &format!("..{longest:e}s"))), 1, 100);
         let [best] = &e.report.front[..] else { panic!("{longest}: {:?}", e.report.front) };
@@ -238,7 +259,7 @@ impl Space {
     /// slightest, which hold at every end of their tolerance.
     fn best(&self) -> (Vec<Truth>, Vec<Truth>) {
         let mut all: Vec<(usize, Truth)> =
-            self.some(&(0..self.size()).collect::<Vec<_>>(), false).into_iter().flatten().enumerate().collect();
+            self.some(&(0..self.size()).collect::<Vec<_>>(), false).into_iter().enumerate().filter_map(|(i, t)| Some((i, t?))).collect();
         all.retain(|(_, t)| t.holds);
         let mut proven: BTreeMap<usize, bool> = BTreeMap::new();
         loop {
@@ -265,7 +286,7 @@ impl Space {
             values.push(q.value);
         }
         let mut p = self.p.clone();
-        p.overlay.insert("hw/main.nhl".into(), text.into());
+        p.overlay.insert("hw/main.nhl".into(), text);
         let c = compile(&p);
         let d = c.design.filter(|_| !c.diags.has_errors())?;
         if nihilo_check::check(&d).has_errors() {
@@ -282,6 +303,20 @@ impl Space {
             let (there, still) = self.run(&image, &at_corner(&d, corner));
             holds &= still;
             blur.iter_mut().zip(there.iter().zip(&scores)).for_each(|(b, (x, y))| *b = b.max((x - y).abs()));
+        }
+        // The others do not vary from one line of the front to another, but from one
+        // device to the next.
+        let all = spreads(&d);
+        for corner in 0..1usize << all.len() {
+            if !holds || !ends {
+                break;
+            }
+            let mut there = d.clone();
+            for (k, (part, element, param, low, high)) in all.iter().enumerate() {
+                let end = if corner >> k & 1 == 1 { *high } else { *low };
+                there.parts[*part].elements[*element].params.insert(param.clone(), end);
+            }
+            holds &= self.run(&image, &there).1;
         }
         let measured = |g: &Goal| ends && !matches!(g.metric, Metric::Cost | Metric::BomLines);
         for (i, _) in self.goals.iter().enumerate().filter(|(_, g)| measured(g)) {
@@ -354,6 +389,30 @@ fn at_corner(d: &Design, corner: usize) -> Design {
         }
     }
     e
+}
+
+/// Every value of every part that a piece may have at two ends: part, element, name, low
+/// and high.
+fn spreads(d: &Design) -> Vec<(PartId, usize, String, f64, f64)> {
+    let mut out = Vec::new();
+    for (part, p) in d.parts.iter().enumerate().filter(|(part, _)| !d.def(*part).is_virtual()) {
+        for (i, e) in p.elements.iter().enumerate() {
+            for (name, x) in &e.params {
+                let (low, high) = match (e.kind, name.as_str()) {
+                    (ElementKind::Resistor, "ohms") => (0.99 * x, 1.01 * x),
+                    (ElementKind::Capacitor, "farads") => (0.8 * x, 1.2 * x),
+                    (ElementKind::Diode, "is") => {
+                        let less = |volts: f64| x * (-volts / (e.params["n"] * 0.0257)).exp();
+                        (less(LAZY.more_volts), less(EAGER.more_volts))
+                    }
+                    (ElementKind::Diode, "rs") => (EAGER.series * x, LAZY.series * x),
+                    _ => continue,
+                };
+                out.push((part, i, name.clone(), low, high));
+            }
+        }
+    }
+    out
 }
 
 fn some(text: &str, from: &str, to: &str) -> String {
@@ -519,7 +578,10 @@ fn exact_values_are_not_enough() {
     let d = refused(&project("led", &text), 100);
     assert_eq!(d.code, "E081");
     assert!(d.message.contains("ends of its tolerance") && d.message.contains("2.5"), "{}", d.message);
-    let e = found(&project("led", &text.replace("..2.51mA", "..2.53mA")), 1, 100);
+    // The resistor alone would do now, but lamps differ: with 0.3 V less it is 2.77 mA.
+    let d = refused(&project("led", &text.replace("..2.51mA", "..2.7mA")), 100);
+    assert!(d.message.contains("ends of its tolerance") && d.message.contains("2.76"), "{}", d.message);
+    let e = found(&project("led", &text.replace("..2.51mA", "..2.9mA")), 1, 100);
     assert_eq!(values(&e.report.front[0]), [1e3]);
 }
 
@@ -564,7 +626,7 @@ fn what_the_source_says_now() {
     // A lamp that is too dim now.
     let e = found(&project("led", &LED.replace("Res(1k)", "Res(47k)")), 1, 100);
     assert!(!e.report.baseline.feasible && e.report.front[0].feasible);
-    assert!((e.report.baseline.scores[0] / lamp_amps(47e3) - 1.0).abs() < 0.02);
+    assert!((e.report.baseline.scores[0] / lamp_amps(47e3, USUAL) - 1.0).abs() < 0.02);
 }
 
 /// The space is larger than the budget, and the report says so.
@@ -585,7 +647,7 @@ fn inside_modules() {
     let ends: Vec<f64> = e.report.front.iter().map(|c| c.scores[0]).collect();
     // The right one keeps its 2.2k.
     for (amps, left) in ends.iter().zip([1e3, 470.0]) {
-        let paper = lamp_amps(left) + lamp_amps(2.2e3);
+        let paper = lamp_amps(left, USUAL) + lamp_amps(2.2e3, USUAL);
         assert!((amps / paper - 1.0).abs() < 0.01, "{amps} A, on paper {paper}");
     }
 }
@@ -628,13 +690,13 @@ fn values_the_firmware_reads() {
 /// Nobody has to wait for a second, whatever is going on.
 #[test]
 fn interrupted() {
-    let p = meter(&some(METER, "on for 60ms", "on for 300s"), &some(METER_C, "hal_idle();", ""));
+    let p = meter(&some(METER, "on for 60ms", "on for 3000s"), &some(METER_C, "hal_idle();", ""));
     let d = design(&p);
     let cancel = AtomicBool::new(false);
     let mut quiet = |_: &str| {};
     let (after, took) = std::thread::scope(|s| {
         let waiting = s.spawn(|| {
-            // In the middle of the first run, which takes a minute.
+            // In the middle of the first run, which takes many times that.
             std::thread::sleep(Duration::from_secs(4));
             cancel.store(true, Ordering::Relaxed);
             Instant::now()
@@ -678,4 +740,17 @@ fn as_many_processors_as_you_like() {
     let text = String::from_utf8(alone.stdout).unwrap();
     let theirs = text.split_once("<<").and_then(|(_, t)| t.split_once(">>")).unwrap_or_else(|| panic!("{text}")).0.to_string();
     assert_eq!(fingerprint(), theirs);
+}
+
+/// A second of too much heat does not hide in a long scenario: averaged over all of it the
+/// resistor is as cool as can be.
+#[test]
+fn a_short_overload_in_a_long_scenario() {
+    let text = some(DIVIDER, "    evolve {", "    V -- hot: Res(220ohm) -- sw: Button -- GND\n    evolve {");
+    let text = some(&text, "bench-supply\n", "bench-supply switch/ts1187a\n");
+    let press = |seconds: &str| some(&text, "on for 20ms {", &format!("on for 20s {{\n    at 5s press sw for {seconds}"));
+    let d = refused(&project("divider", &press("1200ms")), 30);
+    assert!(d.message.contains("S003: hot: heat"), "{}", d.message);
+    // Averages of a second forgive a moment.
+    found(&project("divider", &press("300ms")), 1, 30);
 }

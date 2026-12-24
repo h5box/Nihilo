@@ -23,7 +23,7 @@ pub struct Frame {
 
 impl Frame {
     /// The inverse of [`crate::search::placed`].
-    fn local(&self, p: Point) -> Point {
+    pub fn local(&self, p: Point) -> Point {
         let (s, c) = sin_cos_deg(self.rot);
         let d = (p.0 - self.at.0, p.1 - self.at.1);
         let (x, y) = (c * d.0 + s * d.1, c * d.1 - s * d.0);
@@ -69,7 +69,7 @@ fn tidy(rot: f64) -> f64 {
 }
 
 /// Pads with holes this wide are for screws, not for wires.
-const SCREW_MM: f64 = 2.0;
+const SCREW_PAD_MM: f64 = 2.0;
 
 /// Where the numbers of pads come from.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -232,12 +232,13 @@ fn counted(lands: &[&Land], points: &[Point], first: Option<usize>) -> Vec<Strin
         });
         around = points.iter().filter(|p| !within(**p)).count();
     }
-    // One pad of another shape marks the beginning of a row.
+    // One pad of another shape marks the beginning.
     let odd = |i: &usize| lands.iter().filter(|l| l.form.shape == lands[*i].form.shape).count() == 1;
     match first.and_then(|f| order.iter().position(|i| *i == f)) {
         Some(k) if row && k == n - 1 => order.reverse(),
         Some(k) if !row && k < around => order[..around].rotate_left(k),
         None if row && n > 2 && odd(&order[n - 1]) && !odd(&order[0]) => order.reverse(),
+        None if !row && around == n && n > 4 && n.is_multiple_of(2) && odd(&order[n / 2]) => order.rotate_left(n / 2),
         _ => {}
     }
     let mut out = vec![String::new(); n];
@@ -265,6 +266,7 @@ pub fn class(designator: &str) -> PartClass {
         "R" | "RN" | "RV" | "VR" | "RP" => PartClass::Resistor,
         "C" | "CP" | "EC" => PartClass::Capacitor,
         "L" | "FB" => PartClass::Inductor,
+        "F" | "FU" | "PTC" => PartClass::Fuse,
         "D" | "Z" | "ZD" | "TVS" | "CR" => PartClass::Diode,
         "LED" => PartClass::Led,
         "Q" | "T" | "VT" => PartClass::Transistor,
@@ -326,6 +328,7 @@ pub fn new(library: &Library, drawing: Drawing, l: &Listed, class: PartClass, fi
         ratings: Ratings::default(),
         needs: Vec::new(),
         stimuli: Vec::new(),
+        params: Vec::new(),
         behavior: None,
         through: (two && class != PartClass::Connector).then_some((0, 1)),
         drivers: Vec::new(),
@@ -401,13 +404,14 @@ fn type_name(library: &Library, l: &Listed, class: PartClass, fitted: bool, seri
         PartClass::Resistor => "Res",
         PartClass::Capacitor => "Cap",
         PartClass::Inductor => "Coil",
+        PartClass::Fuse => "Fuse",
         PartClass::Diode => "Diode",
         PartClass::Led => "Led",
         PartClass::Transistor => "Transistor",
         PartClass::Connector => "Connector",
         PartClass::Switch => "Switch",
         PartClass::Sounder => "Sounder",
-        PartClass::TestPoint if f.pads.iter().any(|p| p.drill.is_some_and(|d| d.0 >= SCREW_MM)) => "MountingPad",
+        PartClass::TestPoint if f.pads.iter().any(|p| p.drill.is_some_and(|d| d.0 >= SCREW_PAD_MM)) => "MountingPad",
         PartClass::TestPoint => "BarePad",
         _ => "Part",
     };
@@ -474,6 +478,27 @@ fn words(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gerber::Label;
+    use crate::lands::Measured;
+    use nihilo_ir::PadShape;
+
+    /// A chip with two columns of three pins, the first of them square.
+    #[test]
+    fn chips_are_counted_from_their_square_pin() {
+        let points: Vec<Point> = [(0.0, 5.08), (0.0, 2.54), (0.0, 0.0), (7.62, 0.0), (7.62, 2.54), (7.62, 5.08)].into();
+        let numbers = |square: Option<usize>| {
+            let land = |(i, p): (usize, &Point)| {
+                let shape = if square == Some(i) { PadShape::Rect } else { PadShape::Circle };
+                let form = Measured { shape, w: 1.6, h: 1.6, rot: 0.0, error: 0.0 };
+                Land { at: *p, layer: Layer::Top, hole: Some(i), ring: Vec::new(), form, net: None, paste: false, label: Label::default() }
+            };
+            let lands: Vec<Land> = points.iter().enumerate().map(land).collect();
+            counted(&lands.iter().collect::<Vec<_>>(), &points, None).concat()
+        };
+        assert_eq!((numbers(None), numbers(Some(0)), numbers(Some(3))), ("123456".into(), "123456".into(), "456123".into()));
+        // A square pin elsewhere means something else.
+        assert_eq!(numbers(Some(1)), "123456");
+    }
 
     #[test]
     fn names_of_types() {

@@ -52,10 +52,15 @@ impl Rig {
         files
     }
 
-    /// Files of the package of a part, by name.
+    /// Files of the package of a part, by name, and what they need to run here.
     fn driver(&self, part: PartId, names: &[&str]) -> Vec<(String, String)> {
-        let package = self.project.registry.get(&self.design.def(part).package).unwrap();
-        names.iter().map(|n| (n.to_string(), package.text(n).unwrap().into())).collect()
+        self.driver_in(&self.design.def(part).package, names)
+    }
+
+    fn driver_in(&self, package: &str, names: &[&str]) -> Vec<(String, String)> {
+        let package = self.project.registry.get(package).unwrap();
+        let files = names.iter().map(|n| (n.to_string(), package.text(n).unwrap().into()));
+        files.chain(owned(HAL)).collect()
     }
 
     /// Compiles C files as Nihilo does and links them.
@@ -69,6 +74,16 @@ impl Rig {
         }
         let objects: Vec<PathBuf> = built.into_iter().map(|b| b.path).collect();
         self.cc.link(&objects, &["-lm"], "exe").unwrap()
+    }
+
+    /// Runs a program that ends with 0 when every check in it holds. Returns it.
+    fn check(&self, files: &[(String, String)]) -> PathBuf {
+        let exe = self.build(files, &[]);
+        succeed(&exe, &[]);
+        if let Some(checked) = self.build_checked(files, &[]) {
+            succeed(&checked, &[]);
+        }
+        exe
     }
 
     /// The same with the sanitizers of gcc; clang's need a runtime that not every
@@ -123,12 +138,7 @@ fn check_with(part: &str, name: &str, program: &str, more: impl Fn(&Rig, PartId)
     let mut files = rig.sources(id);
     files.extend(more(&rig, id));
     files.push((format!("test_{name}"), program.into()));
-    let exe = rig.build(&files, &[]);
-    succeed(&exe, &[]);
-    if let Some(checked) = rig.build_checked(&files, &[]) {
-        succeed(&checked, &[]);
-    }
-    exe
+    rig.check(&files)
 }
 
 #[test]
@@ -168,6 +178,20 @@ fn sht40() {
 }
 
 #[test]
+fn ap2112k() {
+    check("reg", "ap2112k.c", include_str!("models/ap2112k.c"));
+    fuzz("reg", 1, 10, 1000);
+}
+
+#[test]
+fn gates() {
+    check("low", "gate.c", &["#define HIGH_SIDE 0\n", include_str!("models/gate.c")].concat());
+    check("high", "gate.c", &["#define HIGH_SIDE 1\n", include_str!("models/gate.c")].concat());
+    fuzz("low", 1, 10, 1000);
+    fuzz("high", 1, 10, 1000);
+}
+
+#[test]
 fn ssd1306() {
     let rows = ("ssd1315_rows.h", include_str!("models/ssd1315_rows.h"));
     check_with("oled", "ssd1306.c", include_str!("models/ssd1306.c"), |_, _| owned(&[rows]));
@@ -177,7 +201,28 @@ fn ssd1306() {
 #[test]
 fn sht40_driver() {
     let driver = ["sht40_drv.c", "sht40_drv.h"];
-    check_with("env", "sht40_drv.c", include_str!("models/sht40_drv.c"), |rig, part| [owned(HAL), rig.driver(part, &driver)].concat());
+    check_with("env", "sht40_drv.c", include_str!("models/sht40_drv.c"), |rig, part| rig.driver(part, &driver));
+}
+
+#[test]
+fn ws2812b_driver() {
+    let driver = ["ws2812b.c", "ws2812b.h"];
+    check_with("light", "ws2812b_drv.c", include_str!("models/ws2812b_drv.c"), |rig, part| rig.driver(part, &driver));
+}
+
+#[test]
+fn button_driver() {
+    let driver = ["button.c", "button.h"];
+    check_with("sw", "button_drv.c", include_str!("models/button_drv.c"), |rig, part| rig.driver(part, &driver));
+}
+
+/// The sounder is a coil in the circuit, without a model of its own.
+#[test]
+fn buzzer_driver() {
+    let rig = Rig::new();
+    let driver = rig.driver_in("sounder/mlt8530", &["buzzer.c", "buzzer.h"]);
+    let program = [("names.h", ""), ("test_buzzer_drv.c", include_str!("models/buzzer_drv.c"))];
+    rig.check(&[owned(HEADERS), owned(BENCH), driver, owned(&program)].concat());
 }
 
 /// Besides the checks two pictures, as a person sees them: two rows of pixels in one
@@ -185,7 +230,7 @@ fn sht40_driver() {
 #[test]
 fn oled_driver() {
     let driver = ["oled.c", "oled.h", "font8x8.h"];
-    let exe = check_with("oled", "oled.c", include_str!("models/oled.c"), |rig, part| [owned(HAL), rig.driver(part, &driver)].concat());
+    let exe = check_with("oled", "oled.c", include_str!("models/oled.c"), |rig, part| rig.driver(part, &driver));
     let known = [("characters", include_str!("models/characters.txt")), ("sizes", include_str!("models/sizes.txt"))];
     for (name, picture) in known {
         let shown = String::from_utf8(succeed(&exe, &[name]).stdout).unwrap();
@@ -207,6 +252,9 @@ const FUZZED: &[Fuzzed] = &[
     Fuzzed { part: "sw", times: &[1e-3, 10e-3], volts: &[3.3], words: &[0] },
     Fuzzed { part: "shift", times: &[2e-9, 3e-9], volts: &[2.4, 3.3, 5.0], words: &[0] },
     Fuzzed { part: "light", times: &[300e-9, 480e-9, 800e-9, 280e-6], volts: &[5.0], words: &[0] },
+    Fuzzed { part: "reg", times: &[10e-3], volts: &[0.0, 2.5, 5.0], words: &[0] },
+    Fuzzed { part: "low", times: &[10e-3], volts: &[0.0, 0.65, 1.2, 1.45], words: &[0] },
+    Fuzzed { part: "high", times: &[10e-3], volts: &[5.0, 4.0, 3.7], words: &[0] },
     Fuzzed { part: "host", times: &[5e-3, 0.2], volts: &[0.0, 0.95, 4.6, 4.98], words: &[0] },
     Fuzzed {
         part: "env",

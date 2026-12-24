@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* A display is looked at so often while `lit .. by` waits. */
+/* A display is looked at so often while somebody expects something of it. */
 #define LOOK (10 * NH_MS)
 
 /* ------------------------------------------------------------- stimuli */
@@ -154,6 +154,7 @@ void nh_story_next(nh_device *d) {
     t = next_step(d, &s) ? sooner(t, s.at) : t;
     t = letter_at(d, 0, &l) ? sooner(t, l.at) : t;
     d->due[NH_STORY] = t;
+    nh_others_next(d);
 }
 
 /* A pulse ends or a value has moved on; false when no stimulus has to do with
@@ -224,6 +225,7 @@ void nh_check_next(nh_device *d) {
             d->due[NH_CLOSE] = sooner(d->due[NH_CLOSE], k->to);
         }
     }
+    nh_others_next(d);
 }
 
 static void decide(nh_device *d, nh_check *k) {
@@ -268,18 +270,41 @@ static int free_window(const nh_device *d) {
     return slot;
 }
 
-static void look_at_pixels(nh_device *d, nh_check *k) {
-    nh_frame f;
-    int lit = nh_picture(d, k->index, &f) ? nh_lit(&f) : 0;
+/* True when this look settles it: the first right number, or the first wrong one
+ * of a window. It is what gets reported then, otherwise all that were seen. */
+static bool look_at_lit(nh_check *k, int lit) {
     k->held = lit >= k->low && lit <= k->high;
-    k->a = k->held ? lit : fmin(k->a, lit);
-    k->b = k->held ? lit : fmax(k->b, lit);
+    bool settled = k->held == (k->kind == NH_LIT);
+    k->a = settled ? lit : fmin(k->a, lit);
+    k->b = settled ? lit : fmax(k->b, lit);
+    return settled;
+}
+
+/* Likewise, but of those before a right colour only the last is worth a word. */
+static bool look_at_colors(nh_check *k, nh_colors seen) {
+    nh_colors right = {(uint32_t)k->low, (uint32_t)k->high}, both = nh_both(right, seen);
+    k->held = both.least == right.least && both.most == right.most;
+    bool settled = k->held == (k->kind == NH_COLOR), first = k->a > k->b;
+    if (!settled && !first && k->kind == NH_COLOR_THROUGHOUT) {
+        seen = nh_both(seen, (nh_colors){(uint32_t)k->a, (uint32_t)k->b});
+    }
+    k->a = seen.least;
+    k->b = seen.most;
+    return settled;
+}
+
+static bool look_at_pixels(nh_device *d, nh_check *k) {
+    nh_frame f;
+    bool any = nh_picture(d, k->index, &f);
+    if (nh_of_colors(k)) {
+        return look_at_colors(k, any ? nh_colors_of(&f) : (nh_colors){0, 0});
+    }
+    return look_at_lit(k, any ? nh_lit(&f) : 0);
 }
 
 static void open_check(nh_device *d, nh_check *k) {
-    if (k->kind == NH_LIT) {
-        look_at_pixels(d, k);
-        if (k->held || k->from >= k->to) {
+    if (nh_of_pixels(k)) {
+        if (look_at_pixels(d, k) || k->from >= k->to) {
             decide(d, k);
         } else {
             k->from = sooner(k->from + LOOK, k->to);
@@ -306,12 +331,7 @@ void nh_check_open(nh_device *d) {
         }
     }
     nh_saw_it(d, NH_OPEN, NH_SAW_LOOK, 0, 0);
-    for (int part = 0; part < nh_board.parts; part++) {
-        if (nh_parts[part].model && nh_parts[part].model->frame) {
-            nh_shoot(d, part);
-        }
-    }
-    d->next_look = d->end - d->now >= d->look_every ? d->now + d->look_every : NH_NEVER;
+    nh_look(d);
     nh_check_next(d);
 }
 
@@ -338,12 +358,16 @@ void nh_check_close(nh_device *d) {
 
 void nh_check_text(nh_device *d, int part) {
     const nh_tape *said = nh_console_at(d, part), *texts = nh_tape_at(d, NH_TEXTS);
+    nh_time now = nh_time_of(d);
     for (size_t i = 0; i < check_count(d); i++) {
         nh_check *k = check_at(d, i);
-        if (!is_text(k) || k->index != part || k->state == NH_DECIDED || said->length < k->length) {
+        if (!is_text(k) || k->index != part || k->state == NH_DECIDED || said->length < k->length ||
+            memcmp(said->bytes + said->length - k->length, texts->bytes + k->text, k->length)) {
             continue;
         }
-        if (!memcmp(said->bytes + said->length - k->length, texts->bytes + k->text, k->length)) {
+        if (now < k->from) {
+            k->a = (double)now;
+        } else if (k->kind == NH_RECEIVED || now <= k->to) {
             decide(d, k);
         }
     }
@@ -382,7 +406,7 @@ nh_check nh_check_so_far(nh_device *d, size_t index) {
         free(copy);
     } else if (k.state == NH_WATCHING) {
         add_totals(d, &k);
-    } else if (k.kind == NH_LIT && k.a > k.b) {
+    } else if ((k.kind == NH_LIT || k.kind == NH_COLOR) && k.a > k.b) {
         look_at_pixels(d, &k);
     }
     return k;
@@ -428,11 +452,12 @@ void nh_clear_story(nh_device *d) {
         nh_tape_at(d, cleared[i])->length = 0;
     }
     for (int part = 0; part < nh_board.parts; part++) {
-        nh_console_at(d, part)->length = 0;
-        nh_part_at(d, part)->picture = 0;
+        nh_console_at(d, part)->length = nh_lines_at(d, part)->length = 0;
+        nh_part_at(d, part)->heard = nh_part_at(d, part)->picture = 0;
         nh_part_at(d, part)->missed = false;
     }
-    d->steps_done = d->lines = d->lines_lost = d->last_line = 0;
+    d->steps_done = d->lines = d->lines_lost = d->last_line = d->points = 0;
+    d->curve_step = 1000000; /* 1 us */
     d->origin = d->acted = d->now;
 }
 

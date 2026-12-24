@@ -71,6 +71,8 @@ pub fn records(text: &str, delimiter: char) -> Vec<Vec<String>> {
                 record.push(std::mem::take(&mut field));
                 out.push(std::mem::take(&mut record));
             }
+            // What stands in a cell may end up in a comment of the source, which ends with the line.
+            '\n' => field.push(' '),
             c if c == delimiter && !quoted => record.push(std::mem::take(&mut field)),
             c => field.push(c),
         }

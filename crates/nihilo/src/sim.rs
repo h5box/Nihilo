@@ -1,17 +1,21 @@
 //! `nihilo sim`
 
-use crate::stages::{built, by_name, sound, write_all};
+use crate::stages::{Played, built, by_name, played, sound, write_all};
 use crate::{Context, Done, picture};
 use nihilo_ir::*;
-use nihilo_lab::simulate;
 use nihilo_native::{RunOptions, findings};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 /// Seconds between two looks at the displays with `--frames`.
 const LOOK_EVERY: f64 = 0.1;
 /// Pictures handed to an agent; all of them are files.
 const SHOWN: usize = 6;
+/// Of a longer text only so many lines from either end are shown, and of a longer line so many
+/// characters. All of it is a file.
+const LINES: usize = 40;
+const CHARS: usize = 200;
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -19,11 +23,13 @@ pub struct Sim {
     /// Scenarios to run; all of them when none is named
     #[serde(default)]
     scenarios: Vec<String>,
-    /// Record the voltage of a net: a sketch, and a table in build/sim. May be repeated
+    /// Record the voltage of a net (`V3V3`, `bus.sda` or `mcu.PD4`): a sketch, and a table
+    /// in build/sim. May be repeated
     #[arg(long, value_name = "NET")]
     #[serde(default)]
     wave: Vec<String>,
-    /// Show what displays and lights look like whenever it changes; pictures are in build/sim
+    /// Show what lights and displays look like whenever it changes: colours of lights in the
+    /// text, pictures of displays in build/sim
     #[arg(long)]
     #[serde(default)]
     frames: bool,
@@ -47,7 +53,8 @@ impl Sim {
         }
         let chosen = if self.scenarios.is_empty() { (0..there.len()).collect() } else { by_name("scenario", &self.scenarios, &there)? };
         let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
-        let waves = by_name("net", &self.wave, &nets)?;
+        let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
+        let waves = by_name("net", &self.wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
 
         ctx.watch().say("building the simulator");
         let mut found = Diags::default();
@@ -59,18 +66,19 @@ impl Sim {
         let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &d.scenarios[i]).collect();
         let options = RunOptions { waves, frames_every: self.frames.then_some(LOOK_EVERY) };
         let fidelity = if self.exact { Fidelity::Exact } else { Fidelity::Fast };
-        let mut runs = simulate(&image, d, &scenarios, fidelity, &options, &mut ctx.watch())?;
+        let Played { mut runs, kept } = played(&s, &image, &scenarios, fidelity, &options, &mut found, &mut ctx.watch());
         for n in runs.iter_mut().flat_map(|r| &mut r.nodes) {
             only_changes(&mut n.frames);
         }
 
         let detailed = runs.len() == 1 || self.frames || !self.wave.is_empty();
-        let (text, result, files) = (self.text(d, &runs, detailed), json!({ "runs": digest(d, &runs) }), files(d, &runs));
+        let mut text = self.text(d, &runs, detailed);
+        if !kept.is_empty() {
+            let _ = writeln!(text, "nothing has changed for {} since an earlier run, so it was not repeated", kept.join(", "));
+        }
+        let (result, files) = (json!({ "runs": digest(d, &runs), "kept": kept }), files(d, &runs));
         let images = shown(&files);
         found.extend(findings(d, &runs));
-        for r in &runs {
-            let _ = std::fs::remove_dir_all(s.project.build_dir().join("sim").join(&r.scenario));
-        }
         for r in &runs {
             let own =
                 |(name, bytes): &(String, Vec<u8>)| Some((name.strip_prefix(&format!("{}/", r.scenario))?.to_string(), bytes.clone()));
@@ -82,9 +90,12 @@ impl Sim {
     fn text(&self, d: &Design, runs: &[SimReport], detailed: bool) -> String {
         let mut out = String::new();
         for r in runs {
-            let verdict = if r.passed { "passed" } else { "FAILED" };
-            let speed = r.seconds / r.host_seconds.max(1e-9);
-            let _ = writeln!(out, "{:12} {verdict}   {} s simulated, {speed:.0} times real time", r.scenario, short(r.seconds));
+            let verdict = match r.checks.is_empty() {
+                _ if !r.passed => "FAILED",
+                true => "expects nothing",
+                false => "passed",
+            };
+            let _ = writeln!(out, "{:12} {verdict}   {} s simulated, {} times real time", r.scenario, short(r.seconds), pace(r));
             let width = r.checks.iter().map(|c| c.text.chars().count()).max().unwrap_or(0);
             for c in &r.checks {
                 let sign = if c.passed { "ok  " } else { "FAIL" };
@@ -119,9 +130,12 @@ impl Sim {
         }
         for (part, text) in &n.consoles {
             let _ = writeln!(out, "  {part} received");
-            for line in text.lines() {
-                let _ = writeln!(out, "    | {}", line.escape_debug());
+            let (lines, more) = ends(text);
+            let mut lines: Vec<String> = lines.iter().map(|l| format!("| {}", l.escape_debug())).collect();
+            if more > 0 {
+                lines.insert(LINES, format!("  .. {more} more lines in {}", console_file(r, node, part)));
             }
+            lines.iter().for_each(|line| out.extend(["    ", line, "\n"]));
         }
         for l in &n.log {
             let sign = if l.fault { "FAULT " } else { "" };
@@ -130,8 +144,19 @@ impl Sim {
         for w in &n.waves {
             if let Some((line, low, high)) = picture::sketch(w, 60) {
                 let range = format!("{}..{}", format_si(rounded(low), Unit::Volt), format_si(rounded(high), Unit::Volt));
-                let _ = writeln!(out, "  {}  {line}  {range}  {}", d.nets[w.net].name, wave_file(d, r, node, w));
+                let _ = write!(out, "  {}  {line}  {range}  {}", d.nets[w.net].name, wave_file(d, r, node, w));
+                // A spike is too short for the sketch.
+                let first = |volts| w.points.iter().find(|p| p.1 == volts).map_or(0.0, |p| p.0);
+                let at = |volts| format_si(format!("{:.6e}", first(volts)).parse().unwrap_or(0.0), Unit::Second);
+                out.push_str(&if low < high { format!("  lowest at {}, highest at {}\n", at(low), at(high)) } else { "\n".into() });
             }
+        }
+        if let Some(p) = n.waves.iter().find_map(|w| w.pulses.as_ref()) {
+            let step = format_si(rounded(p.step), Unit::Second);
+            let _ = writeln!(
+                out,
+                "  too long to keep every edge: between the events of the scenario the tables have one pulse for every {step}, with the lowest, the highest and the mean voltage"
+            );
         }
         let mut parts: Vec<PartId> = n.frames.iter().map(|f| f.part).collect();
         parts.dedup();
@@ -139,8 +164,9 @@ impl Sim {
             let all: Vec<&Frame> = n.frames.iter().filter(|f| f.part == part).collect();
             let Some(last) = all.last() else { continue };
             if picture::is_picture(last) {
-                let _ = writeln!(out, "  {} at {} s  {}", d.parts[part].path, short(last.at), frame_file(d, r, node, last));
-                if last.channels == 1 {
+                let dark = if picture::is_dark(last) { "dark  " } else { "" };
+                let _ = writeln!(out, "  {} at {} s  {dark}{}", d.parts[part].path, short(last.at), frame_file(d, r, node, last));
+                if last.channels == 1 && dark.is_empty() {
                     let lines = picture::braille(last).unwrap_or_default();
                     out.extend(lines.lines().map(|l| format!("    {l}\n")));
                 }
@@ -150,6 +176,39 @@ impl Sim {
             }
         }
     }
+}
+
+/// How much faster than the clock on the wall it went.
+fn pace(r: &SimReport) -> String {
+    let speed = r.seconds / r.host_seconds.max(1e-9);
+    if speed < 9.95 { format!("{speed:.1}") } else { format!("{speed:.0}") }
+}
+
+/// The first and the last lines of a terminal, and how many are missing between them.
+fn ends(text: &str) -> (Vec<String>, usize) {
+    let mut lines: Vec<&str> = text.lines().collect();
+    let more = lines.len().saturating_sub(2 * LINES);
+    if more > 0 {
+        lines.drain(LINES..LINES + more);
+    }
+    (lines.into_iter().map(shortened).collect(), more)
+}
+fn shortened(line: &str) -> String {
+    match line.char_indices().nth(CHARS) {
+        Some((end, _)) => format!("{} .. {} more characters", &line[..end], line[end..].chars().count()),
+        None => line.into(),
+    }
+}
+/// What a terminal received, for a program: as it was, unless that is more than anybody reads.
+fn excerpt(text: &str, file: &str) -> String {
+    let (mut lines, more) = ends(text);
+    if more == 0 && text.lines().eq(lines.iter().map(String::as_str)) {
+        return text.into();
+    }
+    if more > 0 {
+        lines.insert(LINES, format!(".. {more} more lines in {file}"));
+    }
+    lines.join("\n")
 }
 
 /// The first few, and how many more there are.
@@ -189,12 +248,19 @@ fn frame_file(d: &Design, r: &SimReport, node: usize, f: &Frame) -> String {
     format!("build/sim/{}/{}-{:.1}s.png", folder(r, node), d.parts[f.part].path, f.at)
 }
 
-/// Waves as tables, frames as pictures, by path below `build/sim`.
+fn console_file(r: &SimReport, node: usize, part: &str) -> String {
+    format!("build/sim/{}/{part}.txt", folder(r, node))
+}
+
+/// What terminals received, waves as tables, frames as pictures, by path below `build/sim`.
 fn files(d: &Design, runs: &[SimReport]) -> Vec<(String, Vec<u8>)> {
     let mut out = Vec::new();
     let mut put = |path: String, bytes: Vec<u8>| out.push((path.trim_start_matches("build/sim/").to_string(), bytes));
     for r in runs {
         for (i, n) in r.nodes.iter().enumerate() {
+            for (part, text) in &n.consoles {
+                put(console_file(r, i, part), text.clone().into_bytes());
+            }
             for w in &n.waves {
                 let mut table = String::from("seconds,volts\n");
                 for (t, v) in &w.points {
@@ -225,12 +291,15 @@ pub fn digest(d: &Design, runs: &[SimReport]) -> Vec<Value> {
         let parts: serde_json::Map<String, Value> = d.parts.iter().zip(&n.parts).map(|(p, s)| (p.path.clone(), json!(s))).collect();
         let nets: serde_json::Map<String, Value> = d.nets.iter().zip(&n.nets).map(|(x, s)| (x.name.clone(), json!(s))).collect();
         let waves: Vec<Value> = n.waves.iter().map(|w| json!({ "net": d.nets[w.net].name, "file": wave_file(d, r, i, w) })).collect();
+        let consoles: BTreeMap<&String, String> =
+            n.consoles.iter().map(|(part, text)| (part, excerpt(text, &console_file(r, i, part)))).collect();
+        let files: BTreeMap<&String, String> = n.consoles.keys().map(|part| (part, console_file(r, i, part))).collect();
         let frame = |f: &Frame| match picture::is_picture(f) {
             true => json!({ "part": d.parts[f.part].path, "at": f.at, "file": frame_file(d, r, i, f) }),
             false => json!({ "part": d.parts[f.part].path, "at": f.at, "colour": picture::colour(f) }),
         };
         json!({
-            "consoles": n.consoles, "log": n.log, "supply": n.supply, "firmware": n.firmware,
+            "consoles": consoles, "console_files": files, "log": n.log, "supply": n.supply, "firmware": n.firmware,
             "parts": parts, "nets": nets, "waves": waves, "frames": n.frames.iter().map(frame).collect::<Vec<_>>(),
         })
     };
@@ -271,7 +340,7 @@ mod tests {
         let node = NodeReport {
             consoles: [("term".to_string(), "sentinel\nT=23.0\n".to_string())].into(),
             supply: SupplyUse { avg_amps: 0.0123456, peak_amps: 0.05, joules: 0.1 },
-            waves: vec![Wave { net: rail, points: vec![(0.0, 0.0), (0.1, 3.3), (1.0, 3.3)] }],
+            waves: vec![Wave::new(rail, vec![(0.0, 0.0), (0.1, 3.3), (1.0, 3.3)])],
             frames,
             ..NodeReport::default()
         };
@@ -286,15 +355,18 @@ mod tests {
             nodes: vec![node],
         };
         let runs = [run];
+        let mute = SimReport { scenario: "mute".into(), passed: true, checks: Vec::new(), nodes: Vec::new(), ..runs[0].clone() };
 
         let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), frames: true, exact: false };
+        // Nobody should take it for a proof.
+        assert!(sim.text(&d, &[mute], false).starts_with("mute         expects nothing   2.5 s simulated"));
         let text = sim.text(&d, &runs, true);
         for line in [
             "boot         FAILED   2.5 s simulated, 100 times real time",
             "  FAIL  lit oled 200..  1",
             "  supply    12.35mA on average, 50mA at most",
             "    | T=23.0",
-            "  0V..3.3V  build/sim/boot/V3V3.csv",
+            "  0V..3.3V  build/sim/boot/V3V3.csv  lowest at 0s, highest at 100ms",
             "  oled at 0.3 s  build/sim/boot/oled-0.3s.png",
             "    ⠁⠀",
             "  dled  0.1 s #000000, 0.3 s #00c800",
@@ -302,10 +374,38 @@ mod tests {
             assert!(text.contains(line), "{line}\n{text}");
         }
         let files = files(&d, &runs);
-        assert_eq!(files.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["boot/V3V3.csv", "boot/oled-0.1s.png", "boot/oled-0.3s.png"]);
+        assert_eq!(
+            files.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(),
+            ["boot/term.txt", "boot/V3V3.csv", "boot/oled-0.1s.png", "boot/oled-0.3s.png"]
+        );
+        assert_eq!(files[0].1, b"sentinel\nT=23.0\n");
         assert_eq!(shown(&files).len(), 2);
+        // Nobody reads a flood.
+        let mut runs = runs;
+        let flood: String = (0..100_000).map(|i| format!("line {i}\n")).chain(["x".repeat(100_000)]).collect();
+        runs[0].nodes[0].consoles.insert("term".into(), flood);
+        let text = sim.text(&d, &runs, true);
+        let term = &text[text.find("term received").unwrap()..];
+        let (first, last) =
+            (format!("    | line {}\n      .. 99921 more lines in build/sim/boot/term.txt\n", LINES - 1), "x .. 99800 more characters\n");
+        assert!(term.contains(&first) && term.contains("    | line 99961\n") && term.contains(last), "{term}");
+        assert!(text.len() < 10_000);
         let digest = digest(&d, &runs);
+        let node = &digest[0]["nodes"][0];
+        let term = node["consoles"]["term"].as_str().unwrap();
+        assert!(term.contains(&format!("line {}\n.. 99921 more lines in build/sim/boot/term.txt\nline 99961\n", LINES - 1)), "{term}");
+        assert!(term.ends_with(&last[..last.len() - 1]) && term.len() < 2000);
+        assert_eq!(node["console_files"]["term"], "build/sim/boot/term.txt");
+        assert_eq!(excerpt("a\r\n\tb", "x"), "a\r\n\tb");
         assert_eq!(digest[0]["nodes"][0]["frames"].as_array().unwrap().len(), 4);
+
+        // On a slow machine, and with a display that is off in the end.
+        let mut slow = runs;
+        slow[0].host_seconds = 6.0;
+        slow[0].nodes[0].frames.retain(|f| f.at < 0.2);
+        let text = sim.text(&d, &slow, true);
+        assert!(text.contains("2.5 s simulated, 0.4 times real time"), "{text}");
+        assert!(text.contains("  oled at 0.1 s  dark  build/sim/boot/oled-0.1s.png\n") && !text.contains('\u{2800}'), "{text}");
         assert_eq!(digest[0]["nodes"][0]["waves"][0]["net"], "V3V3");
     }
 

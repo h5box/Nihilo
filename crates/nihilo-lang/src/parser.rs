@@ -9,8 +9,10 @@
 //! instance := WORD ':' WORD [ '(' args ')' ] [ block ]     rled: Res(1k)
 //! chain    := elem '--' elem { '--' elem }       mcu.out(led) -- rled: Res(1k) -- GND
 //! elem     := path | instance
-//! path     := WORD [ '(' args ')' ] { '.' WORD [ '(' args ')' ] }
+//! path     := WORD [ '(' args ')' ] { '.' NAME [ '(' args ')' ] }
 //! ```
+//!
+//! A NAME is whatever a datasheet calls a pin: `1B`, `4A`, or `"D+"` in quotes.
 //!
 //! A wire goes on in the next line when that line starts with `--`.
 
@@ -73,6 +75,8 @@ pub struct Arg {
     /// `volts: 16V` inside parentheses.
     pub name: Option<Word>,
     pub value: Value,
+    /// A number as it is written: `1B` is one byte, and the name of a pin.
+    pub digits: Option<String>,
     pub span: Span,
 }
 
@@ -83,6 +87,8 @@ pub enum Value {
     Path(Path),
     /// `a..b`; either end may be missing.
     Range(Option<Quantity>, Option<Quantity>),
+    /// `"a".."b"`
+    Between(String, String),
     List(Vec<Arg>),
     /// `/` and `@` and the like, kept for the few statements that use them.
     Sym(&'static str),
@@ -144,6 +150,10 @@ impl Arg {
             _ => None,
         }
     }
+    /// What it says where a pin or a pad is named: there nothing is a number.
+    pub fn called(&self) -> Option<&str> {
+        self.word().or(self.digits.as_deref()).or(self.str())
+    }
     pub fn num(&self) -> Option<Quantity> {
         match self.value {
             Value::Num(q) => Some(q),
@@ -163,8 +173,10 @@ impl Arg {
 #[derive(Clone, Debug, PartialEq)]
 enum Tok {
     Word(String),
-    Num(Quantity),
-    /// Digits as written, for pad numbers such as `01`.
+    /// With the text it was read from.
+    Num(Quantity, String),
+    /// It begins like a number and is none, and what is wrong with it.
+    Digits(String, String),
     Str(String),
     Sym(&'static str),
     Newline,
@@ -184,6 +196,10 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
     let mut out: Vec<Lexed> = Vec::new();
     let span = |l0: u32, c0: u32, l1: u32, c1: u32| Span { file: file.to_string(), line: l0, col: c0, end_line: l1, end_col: c1 };
     let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    // Some editors put a mark for the byte order in front of the text.
+    if chars.first() == Some(&'\u{feff}') {
+        i = 1;
+    }
     while i < chars.len() {
         let c = chars[i];
         let (l0, c0) = (line, col);
@@ -246,8 +262,9 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
             out.push(Lexed { tok: Tok::Str(s), span: sp });
             continue;
         }
-        // In a package path a segment may start with a digit: `diode/1n4148w`.
-        let in_path = matches!(out.last(), Some(l) if matches!(l.tok, Tok::Sym("/")) && (l.span.end_line, l.span.end_col) == (line, col));
+        // After the first, a name in a path may start with a digit: `diode/1n4148w`, `u.1B`.
+        let in_path =
+            matches!(out.last(), Some(l) if matches!(l.tok, Tok::Sym("/" | ".")) && (l.span.end_line, l.span.end_col) == (line, col));
         let signed = c == '-' && chars.get(i + 1).is_some_and(|d| d.is_ascii_digit());
         if (c.is_ascii_digit() || signed) && !in_path {
             let mut j = i + 1;
@@ -259,7 +276,7 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
                 let sp = span(l0, c0, l0, c0 + (j - i) as u32);
                 let digits: String = chars[i + 2..j].iter().collect();
                 match u32::from_str_radix(&digits, 16) {
-                    Ok(v) => out.push(Lexed { tok: Tok::Num(Quantity::new(v as f64, Unit::One)), span: sp }),
+                    Ok(v) => out.push(Lexed { tok: Tok::Num(Quantity::new(v as f64, Unit::One), chars[i..j].iter().collect()), span: sp }),
                     Err(_) => diags.push(Diag::error("L003", "bad hexadecimal number").at(&sp)),
                 }
                 col += (j - i) as u32;
@@ -282,14 +299,8 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
             let word: String = chars[i..j].iter().collect();
             let sp = span(l0, c0, l0, c0 + (j - i) as u32);
             match Quantity::parse(&word) {
-                Ok(q) => out.push(Lexed { tok: Tok::Num(q), span: sp }),
-                Err(e) => {
-                    diags.push(Diag::error("L003", e).at(&sp).help(
-                        "write a number with an optional prefix and unit: 10k, 4.7uF, 3.3V, 25C, 44mm. \
-                         Names start with a letter, for example V3V3",
-                    ));
-                    out.push(Lexed { tok: Tok::Num(Quantity::new(0.0, Unit::One)), span: sp });
-                }
+                Ok(q) => out.push(Lexed { tok: Tok::Num(q, word), span: sp }),
+                Err(e) => out.push(Lexed { tok: Tok::Digits(word, e), span: sp }),
             }
             col += (j - i) as u32;
             i = j;
@@ -338,10 +349,15 @@ struct Parser<'a> {
     diags: &'a mut Diags,
     /// Blocks, lists and calls around the present token.
     depth: usize,
+    /// In the definition of a part, which is full of names that others chose.
+    in_part: bool,
     /// Opening braces of blocks that hold a statement indented no deeper than
     /// the line the block began in. When a closing brace is missing it is most
     /// likely that of the first one.
     suspects: Vec<Span>,
+    /// For the token of each `(` the one behind the `)` that belongs to it, 0 where there
+    /// is none.
+    behind: Vec<usize>,
 }
 
 const MAX_DEPTH: usize = 64;
@@ -368,13 +384,33 @@ const WITH_BLOCK: &[&str] = &[
     "footprint",
 ];
 
+/// And these may have one.
+const MAY_HAVE_BLOCK: &[&str] = &["cell", "accessory", "map", "port", "at"];
+
+/// Whether anybody reads the block of a statement that begins with this word.
+pub fn takes_block(word: &str) -> bool {
+    WITH_BLOCK.contains(&word) || MAY_HAVE_BLOCK.contains(&word)
+}
+
 type PResult<T> = Result<T, Diag>;
 
 pub fn parse(file: &str, text: &str, diags: &mut Diags) -> Vec<Stmt> {
+    let before = diags.0.len();
     let toks = lex(file, text, diags);
-    let mut p = Parser { toks, pos: 0, diags, depth: 0, suspects: Vec::new() };
+    let mut behind = vec![0; toks.len()];
+    let mut open = Vec::new();
+    for (i, t) in toks.iter().enumerate() {
+        match t.tok {
+            Tok::Sym("(") => open.push(i),
+            Tok::Sym(")") => open.pop().into_iter().for_each(|from| behind[from] = i + 1),
+            _ => {}
+        }
+    }
+    let mut p = Parser { toks, pos: 0, diags, depth: 0, in_part: false, suspects: Vec::new(), behind };
     let stmts = p.stmts(None);
     debug_assert!(matches!(p.peek(), Tok::Eof));
+    // That there are too many to show has no place, and stands at the end.
+    diags.0[before..].sort_by_key(|d| d.span.as_ref().map_or((u32::MAX, 0), |s| (s.line, s.col)));
     stmts
 }
 
@@ -418,7 +454,7 @@ impl Parser<'_> {
     fn describe(&self) -> String {
         match self.peek() {
             Tok::Word(w) => format!("`{w}`"),
-            Tok::Num(q) => format!("`{q}`"),
+            Tok::Num(_, text) | Tok::Digits(text, _) => format!("`{text}`"),
             Tok::Str(_) => "a string".into(),
             Tok::Sym(s) => format!("`{s}`"),
             Tok::Newline => "end of line".into(),
@@ -426,6 +462,9 @@ impl Parser<'_> {
         }
     }
     fn unexpected(&self, wanted: &str) -> Diag {
+        if let Tok::Digits(_, why) = self.peek() {
+            return no_number(why, &self.span());
+        }
         Diag::error("L010", format!("expected {wanted}, found {}", self.describe())).at(&self.span())
     }
 
@@ -457,8 +496,8 @@ impl Parser<'_> {
             }
             if let (Some(i), Some(indent)) = (open, indent)
                 && self.span().line != self.toks[i].span.line
-                && self.indent(self.pos) == self.span().col
                 && self.span().col <= indent
+                && self.indent(self.pos) == self.span().col
             {
                 self.suspects.push(self.toks[i].span.clone());
             }
@@ -541,7 +580,11 @@ impl Parser<'_> {
                 _ => args.push(self.arg(false)?),
             }
         }
-        let block = if WITH_BLOCK.contains(&head.text.as_str()) { Some(self.due_block(&head)?) } else { self.block()? };
+        let around = self.in_part;
+        self.in_part |= head.text == "part";
+        let block = if WITH_BLOCK.contains(&head.text.as_str()) { self.due_block(&head).map(Some) } else { self.block() };
+        self.in_part = around;
+        let block = block?;
         Ok(Stmt { span: join(&start, &self.prev_span()), kind: StmtKind::Node(Node { head, args, block }) })
     }
 
@@ -587,23 +630,14 @@ impl Parser<'_> {
     fn path_then_dashes(&self) -> bool {
         let mut n = 0;
         loop {
-            if !matches!(self.peek_at(n), Tok::Word(_)) {
+            if !matches!(self.peek_at(n), Tok::Word(_)) && !(n > 0 && matches!(self.peek_at(n), Tok::Str(_))) {
                 return false;
             }
             n += 1;
             if matches!(self.peek_at(n), Tok::Sym("(")) {
-                let mut depth = 0;
-                loop {
-                    match self.peek_at(n) {
-                        Tok::Sym("(") => depth += 1,
-                        Tok::Sym(")") => depth -= 1,
-                        Tok::Eof => return false,
-                        _ => {}
-                    }
-                    n += 1;
-                    if depth == 0 {
-                        break;
-                    }
+                match self.behind[self.pos + n] {
+                    0 => return false,
+                    behind => n = behind - self.pos,
                 }
             }
             if matches!(self.peek_at(n), Tok::Sym(".")) {
@@ -660,7 +694,14 @@ impl Parser<'_> {
         let start = self.span();
         let mut segs = Vec::new();
         loop {
-            let name = self.word("a name")?;
+            let name = match self.peek() {
+                Tok::Str(s) if !segs.is_empty() => {
+                    let name = Word { text: s.clone(), span: self.span() };
+                    self.advance();
+                    name
+                }
+                _ => self.word("a name")?,
+            };
             let call = if self.is("(") { Some(self.call()?) } else { None };
             segs.push(Seg { name, call });
             if !self.eat(".") {
@@ -707,11 +748,28 @@ impl Parser<'_> {
         } else {
             None
         };
+        let mut digits = None;
         let value = match self.peek() {
-            Tok::Num(q) => {
-                let q = *q;
+            Tok::Num(q, text) => {
+                let (q, text) = (*q, text.clone());
                 self.advance();
-                if self.eat("..") { Value::Range(Some(q), self.range_end()) } else { Value::Num(q) }
+                if self.eat("..") {
+                    Value::Range(Some(q), self.range_end())
+                } else {
+                    digits = Some(text);
+                    Value::Num(q)
+                }
+            }
+            Tok::Digits(text, why) => {
+                let is_name = (self.in_part || name.is_some()) && text.chars().all(|c| c.is_alphanumeric() || c == '_');
+                let (word, d) = (Word { text: text.clone(), span: self.span() }, no_number(why, &self.span()));
+                self.advance();
+                if is_name {
+                    Value::Path(Path { span: word.span.clone(), segs: vec![Seg { name: word, call: None }] })
+                } else {
+                    self.diags.push(d);
+                    Value::Num(Quantity::new(0.0, Unit::One))
+                }
             }
             Tok::Sym("..") => {
                 self.advance();
@@ -721,7 +779,7 @@ impl Parser<'_> {
             Tok::Str(s) => {
                 let s = s.clone();
                 self.advance();
-                Value::Str(s)
+                if self.eat("..") { Value::Between(s, self.text()?) } else { Value::Str(s) }
             }
             Tok::Word(_) => Value::Path(self.path()?),
             Tok::Sym("[") => {
@@ -735,18 +793,36 @@ impl Parser<'_> {
             }
             _ => return Err(self.unexpected("a value")),
         };
-        Ok(Arg { name, value, span: join(&start, &self.prev_span()) })
+        Ok(Arg { name, value, digits, span: join(&start, &self.prev_span()) })
+    }
+
+    fn text(&mut self) -> PResult<String> {
+        let Tok::Str(s) = self.peek() else { return Err(self.unexpected("a string")) };
+        let s = s.clone();
+        self.advance();
+        Ok(s)
     }
 
     fn range_end(&mut self) -> Option<Quantity> {
-        if let Tok::Num(q) = self.peek() {
-            let q = *q;
-            self.advance();
-            Some(q)
-        } else {
-            None
-        }
+        let q = match self.peek() {
+            Tok::Num(q, _) => *q,
+            Tok::Digits(_, why) => {
+                let d = no_number(why, &self.span());
+                self.diags.push(d);
+                Quantity::new(0.0, Unit::One)
+            }
+            _ => return None,
+        };
+        self.advance();
+        Some(q)
     }
+}
+
+fn no_number(why: &str, at: &Span) -> Diag {
+    Diag::error("L003", why).at(at).help(
+        "write a number with an optional prefix and unit: 10k, 4.7uF, 3.3V, 25C, 44mm. \
+         Names start with a letter, for example V3V3",
+    )
 }
 
 #[cfg(test)]

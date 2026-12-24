@@ -15,6 +15,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* For what is done at each of many events. */
+#define HOT static inline __attribute__((always_inline))
+
 /* What one pin is told by its part; the circuit forgets it with the supply. */
 enum { OUT = 3, PULL = 3 << 2, LOADED = 1 << 4 };
 
@@ -30,8 +33,26 @@ bool nh_backwards;
 nh_place nh_here;
 bool nh_witness;
 
+static const char at_circuit[] = "the circuit";
+
+/* What an edge at a pin leads to. */
+typedef struct ear {
+    enum {
+        CHIP, /* it is one of the chip, which has an edge() and is no I2C target */
+        WIRE, /* it is SCL or SDA of one I2C target, and nothing else hears of it */
+        ELSE,
+    } kind;
+    bool clock;               /* it is SCL */
+    int part, pin;            /* its number in there */
+    size_t self, state, wire; /* where part and target lie in a device */
+    void (*edge)(nh_part *, void *, int, bool);
+    const char *path;
+    int port; /* of the target */
+} ear;
+
 static uint8_t *blocks; /* of all devices */
 static alarm_info *alarm_infos;
+static ear *ears;    /* by pin */
 static bool looking; /* inside frame() */
 
 /* ------------------------------------------------------------------ layout */
@@ -66,6 +87,46 @@ static void number_alarms(void) {
     }
 }
 
+/* The target that has this pin, or -1 if it is not exactly one. */
+static int only_target(const nh_part_info *info, int pin) {
+    int found = -1, count = 0;
+    for (int i = info->first_port; i < info->first_port + info->ports; i++) {
+        if (nh_ports[i].scl == pin || nh_ports[i].sda == pin) {
+            found = i;
+            count++;
+        }
+    }
+    return count == 1 ? found : -1;
+}
+
+static ear ear_of(int pin) {
+    int part = nh_pins[pin].part;
+    const nh_part_info *info = &nh_parts[part];
+    ear e = {.kind = ELSE, .part = part, .pin = pin - info->first_pin, .path = info->path};
+    e.edge = info->model ? info->model->edge : NULL;
+    e.self = nh_at.parts + (size_t)part * sizeof(nh_part);
+    e.state = nh_at.states[part];
+    if (nh_witness) {
+        return e; /* the long way sees all */
+    }
+    if (part == nh_board.mcu) {
+        e.kind = e.edge && info->ports == 0 ? CHIP : ELSE;
+    } else if (info->model && !e.edge && only_target(info, pin) >= 0) {
+        e.kind = WIRE;
+        e.port = only_target(info, pin);
+        e.wire = nh_at.buses + (size_t)e.port * sizeof(nh_bus);
+        e.clock = nh_ports[e.port].scl == pin;
+    }
+    return e;
+}
+
+static void number_ears(void) {
+    ears = need(calloc((size_t)nh_board.pins + 1, sizeof *ears));
+    for (int pin = 0; pin < nh_board.pins; pin++) {
+        ears[pin] = ear_of(pin);
+    }
+}
+
 void nh_lay_out(void) {
     size_t end = 0;
     number_alarms();
@@ -81,6 +142,7 @@ void nh_lay_out(void) {
     for (int part = 0; part < nh_board.parts; part++) {
         const nh_model *m = nh_parts[part].model;
         nh_at.states[part] = take(&end, 1, m ? m->state_size : 0);
+        nh_at.cpu = part == nh_board.mcu ? nh_at.states[part] : nh_at.cpu;
     }
     nh_at.size = take(&end, 0, 0);
 }
@@ -90,38 +152,15 @@ void nh_make_devices(int nodes) {
     blocks = need(aligned_alloc(64, nh_at.size * (size_t)nodes));
     memset(blocks, 0, nh_at.size * (size_t)nodes);
     nh_make_tapes(nodes);
+    number_ears();
 }
 
 nh_device *nh_device_at(int node) {
     return (nh_device *)(blocks + (size_t)node * nh_at.size);
 }
 
-nh_part *nh_part_at(nh_device *d, int part) {
-    return (nh_part *)((uint8_t *)d + nh_at.parts) + part;
-}
-
-nh_knob *nh_knob_at(nh_device *d, int knob) {
-    return (nh_knob *)((uint8_t *)d + nh_at.knobs) + knob;
-}
-
-nh_bus *nh_bus_at(nh_device *d, int port) {
-    return (nh_bus *)((uint8_t *)d + nh_at.buses) + port;
-}
-
-void *nh_state_at(nh_device *d, int part) {
-    return (uint8_t *)d + nh_at.states[part];
-}
-
-nh_circuit *nh_circuit_at(nh_device *d) {
-    return (nh_circuit *)((uint8_t *)d + nh_at.circuit);
-}
-
-double *nh_values_at(nh_device *d) {
-    return (double *)((uint8_t *)d + nh_at.values);
-}
-
-static nh_time *alarms_of(nh_device *d) {
-    return (nh_time *)((uint8_t *)d + nh_at.alarms);
+static nh_time *alarms_of(const nh_device *d) {
+    return (nh_time *)((uint8_t *)(uintptr_t)d + nh_at.alarms);
 }
 
 static uint8_t *outs_of(nh_device *d) {
@@ -170,24 +209,12 @@ void nh_die(const char *format, ...) {
     exit(2);
 }
 
-void nh_enter(int part, const char *what) {
-    nh_here.path = part < 0 ? NULL : nh_parts[part].path;
-    nh_here.what = what;
-    nh_here.count++;
-}
-
-void nh_saw_it(nh_device *d, nh_due due, nh_saw what, int part, int detail) {
-    if (nh_witness) {
-        nh_seen seen = {nh_time_of(d), d->node, (uint8_t)due, (uint8_t)what, (uint16_t)part, detail, 0};
-        nh_add(nh_tape_at(d, NH_SEEN), &seen, sizeof seen);
-    }
+void nh_testify(nh_device *d, nh_due due, nh_saw what, int part, int detail) {
+    nh_seen seen = {nh_time_of(d), d->node, (uint8_t)due, (uint8_t)what, (uint16_t)part, detail, 0};
+    nh_add(nh_tape_at(d, NH_SEEN), &seen, sizeof seen);
 }
 
 /* -------------------------------------------------------------------- time */
-
-nh_time nh_time_of(const nh_device *d) {
-    return d->running ? nh_core_now(d) : d->now;
-}
 
 /* Alarms are few, and most changes do not need the search. */
 static void set_alarm(nh_device *d, int alarm, nh_time t) {
@@ -201,6 +228,7 @@ static void set_alarm(nh_device *d, int alarm, nh_time t) {
             *due = alarms[i] < *due ? alarms[i] : *due;
         }
     }
+    nh_others_next(d);
     nh_core_due(d, t);
 }
 
@@ -212,22 +240,33 @@ void nh_bus_alarm(nh_device *d, int port, nh_time t) {
 
 void nh_disturbed(nh_device *d) {
     d->stale = true;
-    nh_core_due(d, nh_time_of(d));
+    nh_core_halt(d);
+}
+
+static __attribute__((noinline)) void find_error(nh_device *d, const nh_circuit *c) {
+    const char *error = nh_circuit_error(c);
+    if (error && !*trouble) {
+        unsolved = true;
+        nh_give_up(d, "%s", error);
+    }
+}
+
+static inline nh_time ask_circuit(nh_device *d, nh_circuit *c) {
+    nh_time next = d->due[NH_CIRCUIT] = nh_circuit_next(c);
+    d->stale = false;
+    /* A circuit that cannot go on has nothing to come. */
+    if (next == NH_NEVER) {
+        find_error(d, c);
+    }
+    return next;
 }
 
 static nh_due earliest(nh_device *d) {
-    if (d->stale) {
-        nh_circuit *c = nh_circuit_at(d);
-        nh_enter(-1, "the circuit");
-        d->due[NH_CIRCUIT] = nh_circuit_next(c);
-        d->stale = false;
-        const char *error = nh_circuit_error(c);
-        if (error && !nh_trouble()) {
-            unsolved = true;
-            nh_give_up(d, "%s", error);
-        }
-    }
     nh_due first = 0;
+    if (d->stale) {
+        nh_enter(-1, at_circuit);
+        ask_circuit(d, nh_circuit_at(d));
+    }
     for (nh_due i = 1; i < NH_DUES; i++) {
         first = d->due[i] < d->due[first] ? i : first;
     }
@@ -249,13 +288,17 @@ static void forget_part(nh_device *d, int part) {
     }
 }
 
+static size_t size_of(const nh_frame *f) {
+    return (size_t)f->width * f->height * (f->rgb ? 3 : 1);
+}
+
 static void look(nh_device *d, int part, nh_frame *out) {
     const nh_model *m = nh_parts[part].model;
     nh_enter(part, "frame()");
     looking = true;
     m->frame(nh_part_at(d, part), nh_state_at(d, part), out);
     looking = false;
-    if ((size_t)out->width * out->height * (out->rgb ? 3 : 1) > NH_FRAME_BYTES) {
+    if (size_of(out) > NH_FRAME_BYTES) {
         nh_die("`%s`: a picture of %d x %d pixels is too large", nh_parts[part].path, out->width, out->height);
     }
 }
@@ -263,21 +306,52 @@ static void look(nh_device *d, int part, nh_frame *out) {
 bool nh_picture(nh_device *d, int part, nh_frame *out) {
     static uint8_t pixels[NH_FRAME_BYTES];
     const nh_part *p = nh_part_at(d, part);
-    memset(pixels, 0, sizeof pixels);
     *out = (nh_frame){p->width, p->height, p->rgb, pixels};
+    size_t black = size_of(out);
+    memset(pixels, 0, black);
     if (p->on) {
+        look(d, part, out);
+    }
+    /* Nobody has looked before, or it has grown since power-up. */
+    if (size_of(out) > black) {
+        memset(pixels, 0, sizeof pixels);
         look(d, part, out);
     }
     return out->width > 0 && out->height > 0;
 }
 
+static uint32_t pixel(const nh_frame *f, int i) {
+    const uint8_t *p = f->pixels + i * (f->rgb ? 3 : 1);
+    return f->rgb ? (uint32_t)(p[0] << 16 | p[1] << 8 | p[2]) : p[0] * 0x010101u;
+}
+
 int nh_lit(const nh_frame *f) {
-    int lit = 0, channels = f->rgb ? 3 : 1;
-    for (int i = 0; i < f->width * f->height; i++) {
-        const uint8_t *pixel = f->pixels + i * channels;
-        lit += pixel[0] || (f->rgb && (pixel[1] || pixel[2]));
+    int lit = 0, count = f->width * f->height;
+    const uint8_t *grey = f->pixels;
+    for (int i = 0; !f->rgb && i < count; i++) {
+        lit += grey[i] != 0;
+    }
+    for (int i = 0; f->rgb && i < count; i++) {
+        lit += pixel(f, i) != 0;
     }
     return lit;
+}
+
+nh_colors nh_both(nh_colors a, nh_colors b) {
+    nh_colors out = {0, 0};
+    for (uint32_t part = 0xff0000; part; part >>= 8) {
+        out.least |= (a.least & part) < (b.least & part) ? a.least & part : b.least & part;
+        out.most |= (a.most & part) > (b.most & part) ? a.most & part : b.most & part;
+    }
+    return out;
+}
+
+nh_colors nh_colors_of(const nh_frame *f) {
+    nh_colors all = {pixel(f, 0), pixel(f, 0)};
+    for (int i = 1; i < f->width * f->height; i++) {
+        all = nh_both(all, (nh_colors){pixel(f, i), pixel(f, i)});
+    }
+    return all;
 }
 
 /* The size of the black picture that a display shows when it is off again. */
@@ -317,29 +391,73 @@ static void power(nh_device *d, int part, bool on) {
     }
 }
 
-static void edge(nh_device *d, int pin, bool high) {
-    int part = nh_pins[pin].part;
-    const nh_part_info *info = &nh_parts[part];
-    if (!info->model || !nh_part_at(d, part)->on) {
-        return;
+/* Where the core is when an edge comes to its chip. */
+static enum { HERE, BEHIND, LOOKING } core_is;
+static bool sent_back; /* the chip wants the edge when the core is there */
+
+bool nh_core_waits(void) {
+    sent_back = core_is != HERE;
+    return !sent_back;
+}
+
+/* What becomes of an event. */
+typedef enum {
+    HANDLED,
+    CHIPS, /* the same, by the chip, which may have changed its registers */
+    WAITS, /* for the core */
+} outcome;
+
+static inline nh_part *part_of(nh_device *d, const ear *who) {
+    return (nh_part *)((uint8_t *)d + who->self);
+}
+
+/* Calls edge(). False if the chip wants it again when the core is there. */
+static inline bool told(nh_device *d, const ear *who, bool high) {
+    nh_here.path = who->path;
+    nh_here.what = "edge()";
+    nh_here.count++;
+    who->edge(part_of(d, who), (uint8_t *)d + who->state, who->pin, high);
+    nh_here.path = NULL;
+    nh_here.what = at_circuit;
+    bool done = !sent_back;
+    sent_back = false;
+    return done;
+}
+
+static outcome hears(nh_device *d, const ear *who, bool high) {
+    if (!told(d, who, high)) {
+        return WAITS;
     }
-    nh_saw_it(d, NH_CIRCUIT, NH_SAW_EDGE, part, (pin - info->first_pin) * 2 + high);
-    if (info->model->edge) {
-        nh_enter(part, "edge()");
-        info->model->edge(nh_part_at(d, part), nh_state_at(d, part), pin - info->first_pin, high);
-        nh_core_settle(d, part);
+    nh_core_settle(d, who->part);
+    return who->part == nh_board.mcu && core_is == HERE ? CHIPS : HANDLED;
+}
+
+static outcome edge(nh_device *d, int pin, bool high) {
+    const ear *who = &ears[pin];
+    const nh_part_info *info = &nh_parts[who->part];
+    if (!info->model || !part_of(d, who)->on) {
+        return HANDLED;
     }
-    for (int i = info->first_port; i < info->first_port + info->ports; i++) {
+    nh_saw_it(d, NH_CIRCUIT, NH_SAW_EDGE, who->part, who->pin * 2 + high);
+    outcome what = who->edge ? hears(d, who, high) : HANDLED;
+    for (int i = info->first_port; what != WAITS && i < info->first_port + info->ports; i++) {
         nh_bus_edge(d, i, pin, high);
     }
+    return what;
+}
+
+/* The first of the alarms that come next. */
+static int next_alarm(const nh_device *d) {
+    const nh_time *alarms = alarms_of(d);
+    int i = 0;
+    while (alarms[i] != d->due[NH_WAKE]) {
+        i++;
+    }
+    return i;
 }
 
 static void wake(nh_device *d) {
-    const nh_time *alarms = alarms_of(d);
-    int i = 0;
-    while (alarms[i] != d->now) {
-        i++;
-    }
+    int i = next_alarm(d);
     int part = alarm_infos[i].part, port = alarm_infos[i].port;
     set_alarm(d, i, NH_NEVER);
     if (port >= 0) {
@@ -433,62 +551,255 @@ void nh_hold(nh_device *d, bool hold) {
 
 /* ---------------------------------------------------------------- the loop */
 
-static void circuit_due(nh_device *d) {
-    nh_circuit *c = nh_circuit_at(d);
-    nh_event e;
-    nh_enter(-1, "the circuit");
-    nh_circuit_advance(c, d->now);
-    d->stale = true;
-    while (nh_circuit_event(c, &e)) {
-        if (e.kind == NH_EV_POWER) {
-            power(d, e.index, e.high);
-        } else {
-            edge(d, e.index, e.high);
+/* What is handled while translated code is under way concerns other parts. An event of the
+ * circuit for the chip waits here until the core has come to it and has left its registers in
+ * order. A chip may take an edge without that, see nh_core_lags(), unless the core looks at
+ * registers on its way: an edge changes what it sees. */
+static struct {
+    bool waits;
+    nh_event event;
+} aside;
+static nh_time limit; /* of the run under way */
+
+/* Whether the chip can be told of an event now. Nobody looks on when an edge may come again. */
+static bool chip_hears(nh_device *d, const nh_event *e) {
+    return core_is == HERE || (e->kind == NH_EV_EDGE && core_is == BEHIND && !nh_witness && nh_cpu_at(d)->lags);
+}
+
+static __attribute__((noinline)) outcome whatever(nh_device *d, const nh_event *e) {
+    int part = e->kind == NH_EV_EDGE ? ears[e->index].part : e->index;
+    if (part == nh_board.mcu && !chip_hears(d, e)) {
+        return WAITS;
+    }
+    outcome what = part == nh_board.mcu ? CHIPS : HANDLED;
+    if (e->kind == NH_EV_EDGE) {
+        what = edge(d, e->index, e->high);
+    } else {
+        power(d, part, e->high);
+    }
+    nh_enter(-1, at_circuit);
+    return what;
+}
+
+/* Most edges are those of a bus: at its targets, which mostly note them, and at the chip while its
+ * core is behind. Both have a way of their own. */
+HOT outcome happens(nh_device *d, const nh_event *e) {
+    if (e->kind != NH_EV_EDGE) {
+        return whatever(d, e);
+    }
+    const ear *who = &ears[e->index];
+    if (who->kind == ELSE || !part_of(d, who)->on) {
+        return whatever(d, e);
+    }
+    if (who->kind == WIRE) {
+        nh_bus *b = (nh_bus *)((uint8_t *)d + who->wire);
+        if (!nh_bus_notes(b, who->clock, e->high)) {
+            nh_bus_hears(d, b, who->port, who->clock, e->high);
+            nh_enter(-1, at_circuit);
         }
+        return HANDLED;
+    }
+    nh_cpu *c = nh_cpu_at(d);
+    if (core_is != BEHIND || !c->lags) {
+        return whatever(d, e);
+    }
+    c->steady = 0;
+    return told(d, who, e->high) ? HANDLED : WAITS;
+}
+
+/* What the circuit has to tell about the present moment. The outcome that weighs most. */
+HOT outcome listen(nh_device *d, nh_circuit *circuit) {
+    nh_event e;
+    outcome most = HANDLED;
+    while (nh_circuit_event(circuit, &e)) {
+        outcome what = happens(d, &e);
+        most = what > most ? what : most;
+        if (what == WAITS) {
+            aside.waits = true;
+            aside.event = e;
+            break;
+        }
+    }
+    return most;
+}
+
+/* The same after something has waited for the core, which may go on waiting. */
+static __attribute__((noinline)) void listen_again(nh_device *d) {
+    if (whatever(d, &aside.event) != WAITS) {
+        aside.waits = false;
+        listen(d, nh_circuit_at(d));
     }
 }
 
-static void handle(nh_device *d, nh_due due) {
-    static void (*const handlers[NH_DUES])(nh_device *) = {
-        [NH_CLOSE] = nh_check_close, [NH_STORY] = nh_story_due, [NH_CIRCUIT] = circuit_due, [NH_WAKE] = wake,
-        [NH_OPEN] = nh_check_open,
-    };
-    handlers[due](d);
+/* What an event takes besides the work of the circuit, in the unit of nh_circuit_work(). */
+#define EVENT_WORK 4
+/* So much of that a usual processor does in a second. */
+#define A_SECOND 8e7
+/* After so many events it is time to look whether they were too many. */
+#define LOOK 256
+
+nh_work nh_done = {.at_once = INFINITY};
+
+uint64_t nh_worked(void) {
+    uint64_t all = nh_done.events * EVENT_WORK;
+    for (int i = 0; i < nh_nodes; i++) {
+        all += nh_circuit_work(nh_circuit_at(nh_device_at(i)));
+    }
+    return all - nh_done.before;
+}
+
+void nh_count_anew(void) {
+    nh_done.events = nh_done.before = 0;
+    nh_done.before = nh_worked();
+    nh_done.since = nh_device_at(0)->now;
+}
+
+static __attribute__((noinline)) bool too_much(nh_time t) {
+    return (double)nh_worked() > nh_done.at_once + nh_done.per_second * (double)(t - nh_done.since) / NH_S;
 }
 
 /* Whoever has so much to do in so little time does not get on: a model that wants
- * to be woken at once each time it is woken, or a picosecond later. What a
- * scenario holds comes to an end by itself. */
-static bool crowded(nh_device *d, nh_due due, nh_time t) {
-    if (due != NH_CIRCUIT && due != NH_WAKE) {
-        return false;
-    }
+ * to be woken at once each time it is woken, or a picosecond later. Or it does get on,
+ * but nobody wants to wait for it: a supply that swings around the level at which a chip
+ * starts. What a scenario holds comes to an end by itself. */
+static inline bool crowded(nh_device *d, nh_time t) {
     if (t - d->counting > 10 * NH_US) {
         d->counting = t;
         d->events = 0;
     }
-    return ++d->events > 1000000;
+    d->events++;
+    nh_done.events++;
+    return d->events > 1000000 || (nh_done.events % LOOK == 0 && too_much(t));
 }
 
 static void give_up(nh_device *d, nh_due due) {
-    char many[80];
-    snprintf(many, sizeof many, "a million events within 10 us, the last at %.12g s", (double)d->now / NH_S);
+    char many[120];
+    if (d->events > 1000000) {
+        snprintf(many, sizeof many, "a million events within 10 us, the last at %.12g s", (double)d->now / NH_S);
+    } else {
+        snprintf(many, sizeof many, "this takes too long: %.2g s of the device took about %.2g s of a processor",
+                 (double)(d->now - nh_done.since) / NH_S, (double)nh_worked() / A_SECOND);
+    }
     if (due == NH_CIRCUIT) {
         nh_give_up(d, "%s, and the circuit has more to come", many);
         return;
     }
-    int i = 0;
-    while (alarms_of(d)[i] != d->due[NH_WAKE]) {
-        i++;
+    const char *path = nh_parts[alarm_infos[next_alarm(d)].part].path;
+    nh_give_up(d, "%s, and `%s` wants to be woken again", many, path);
+}
+
+/* Time goes on to t, when this is due. False if it is one thing too many. */
+static inline bool goes_on(nh_device *d, nh_due due, nh_time t) {
+    if (t < d->now) {
+        nh_die("%s asks for a moment that is over", due == NH_CIRCUIT ? "the circuit" : "the runtime");
     }
-    nh_give_up(d, "%s, and `%s` wants to be woken again", many, nh_parts[alarm_infos[i].part].path);
+    if ((due == NH_CIRCUIT || due == NH_WAKE) && crowded(d, t)) {
+        give_up(d, due);
+        return false;
+    }
+    d->now = d->acted = t;
+    return true;
+}
+
+HOT outcome circuit_due(nh_device *d, nh_circuit *circuit) {
+    d->stale = true;
+    nh_circuit_advance(circuit, d->now);
+    return listen(d, circuit);
+}
+
+/* One thing that is due. False if it is one too many. */
+static bool handled(nh_device *d, nh_due due) {
+    static void (*const others[NH_DUES])(nh_device *) = {
+        [NH_CLOSE] = nh_check_close, [NH_STORY] = nh_story_due, [NH_WAKE] = wake, [NH_OPEN] = nh_check_open};
+    if (!goes_on(d, due, d->due[due])) {
+        return false;
+    }
+    if (due == NH_CIRCUIT) {
+        nh_enter(-1, at_circuit);
+        circuit_due(d, nh_circuit_at(d));
+    } else {
+        others[due](d);
+    }
+    return true;
+}
+
+/* Handles events of the circuit one after the other as long as they come before everything
+ * else and up to `end`, and until the chip has something to do or the run cannot go on.
+ * They are most of what happens. Returns when something is due next, the present moment if
+ * that is not certain. */
+HOT nh_time follow_circuit(nh_device *d, nh_time end) {
+    nh_circuit *circuit = nh_circuit_at(d);
+    nh_enter(-1, at_circuit);
+    nh_time next = d->stale ? ask_circuit(d, circuit) : d->due[NH_CIRCUIT];
+    while (next <= end && next < d->others) {
+        if (!goes_on(d, NH_CIRCUIT, next)) {
+            return next;
+        }
+        if (circuit_due(d, circuit) != HANDLED) {
+            return next;
+        }
+        nh_here.count++;
+        nh_breathe();
+        next = ask_circuit(d, circuit);
+    }
+    return next < d->others ? next : d->others;
+}
+
+static bool of_others(const nh_device *d, nh_due due) {
+    return due == NH_CIRCUIT || (due == NH_WAKE && alarm_infos[next_alarm(d)].part != nh_board.mcu);
+}
+
+/* Handles what is due up to `end` and none of the chip's business. Returns when that comes. */
+static inline nh_time meanwhile(nh_device *d, nh_time end) {
+    for (;;) {
+        nh_time next = follow_circuit(d, end);
+        if (next > end || aside.waits || *trouble) {
+            return next;
+        }
+        nh_due due = earliest(d);
+        if (!of_others(d, due) || !handled(d, due) || aside.waits) {
+            return d->due[due];
+        }
+    }
+}
+
+/* See interp.h. The registers of the core are not in order, so the chip can hear of nothing. */
+void nh_core_more(nh_part *p, uint64_t quiet, bool looks) {
+    nh_device *d = device_of(p);
+    nh_cpu *c = nh_cpu_at(d);
+    const nh_place place = nh_here;
+    int64_t cycle = nh_cycle_of(c);
+    nh_core_stock(d, c);
+    d->running = false;
+    nh_time stop = d->now;
+    if (!aside.waits || nh_time_at(c, cycle) >= stop) {
+        nh_time reach = nh_time_at(c, cycle + (int64_t)quiet);
+        core_is = looks ? LOOKING : BEHIND;
+        if (aside.waits) {
+            listen_again(d);
+        }
+        stop = aside.waits ? stop : meanwhile(d, reach < limit ? reach : limit);
+        core_is = HERE;
+    }
+    d->running = true;
+    nh_core_stop(d, *trouble ? 0 : stop < limit ? stop : limit);
+    nh_here.path = place.path;
+    nh_here.what = place.what;
 }
 
 static void run_device(nh_device *d, nh_time until) {
+    limit = until;
     for (;; nh_breathe()) {
+        if (aside.waits) {
+            listen_again(d);
+        }
+        follow_circuit(d, d->awake && d->reach < until ? d->reach : until);
+        if (*trouble) {
+            return;
+        }
         nh_due due = earliest(d);
         nh_time t = d->due[due], stop = t < until ? t : until;
-        if (nh_trouble()) {
+        if (*trouble) {
             return;
         }
         if (d->awake && d->reach < stop) {
@@ -498,15 +809,9 @@ static void run_device(nh_device *d, nh_time until) {
         if (t > until) {
             break;
         }
-        if (t < d->now) {
-            nh_die("%s asks for a moment that is over", due == NH_CIRCUIT ? "the circuit" : "the runtime");
-        }
-        if (crowded(d, due, t)) {
-            give_up(d, due);
+        if (!handled(d, due)) {
             return;
         }
-        d->now = d->acted = t;
-        handle(d, due);
     }
     d->now = until;
 }
@@ -549,7 +854,7 @@ void nh_start(nh_device *d, const nh_setup *s) {
     for (int i = 0; i < NH_DUES; i++) {
         d->due[i] = NH_NEVER;
     }
-    d->next_look = d->end = NH_NEVER;
+    d->others = d->next_look = d->end = NH_NEVER;
     d->sp_min = UINT32_MAX;
     d->ambient.from = d->ambient.to = s->ambient;
     for (int i = 0; i < nh_board.parts; i++) {
@@ -621,7 +926,7 @@ static bool tell(nh_device *d, int pin, int mask, int bits) {
     return *told != was;
 }
 
-void nh_put(nh_device *d, int pin, nh_out out) {
+HOT void put(nh_device *d, int pin, nh_out out) {
     if (out == NH_HIGH && nh_pins[pin].open_drain) {
         out = NH_Z;
     }
@@ -630,12 +935,15 @@ void nh_put(nh_device *d, int pin, nh_out out) {
         nh_disturbed(d);
     }
 }
+void nh_put(nh_device *d, int pin, nh_out out) {
+    put(d, pin, out);
+}
 
 void nh_drive(nh_part *p, int pin, nh_out out) {
     nh_device *d = acting(p, "nh_drive");
     int n = pin_number(p, "nh_drive", pin);
     if (p->on) {
-        nh_put(d, n, out);
+        put(d, n, out);
     }
 }
 
@@ -706,7 +1014,7 @@ int nh_node(const nh_part *p) {
 
 void nh_console(nh_part *p, uint8_t byte) {
     nh_device *d = acting(p, "nh_console");
-    nh_add(nh_console_at(d, p->index), &byte, 1);
+    nh_hear(d, p->index, byte);
     nh_check_text(d, p->index);
     if (p->index == nh_chain && d->node + 1 < nh_nodes) {
         nh_device *next = nh_device_at(d->node + 1);

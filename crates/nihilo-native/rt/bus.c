@@ -15,11 +15,13 @@ static const nh_model *model_of(int port) {
     return nh_parts[nh_ports[port].part].model;
 }
 
-/* Lets the target act on SDA once the hold time is over. */
-static void pull_later(nh_device *d, int port, bool low) {
-    nh_bus *b = nh_bus_at(d, port);
-    b->next_low = low;
-    nh_bus_alarm(d, port, low != b->low ? d->now + HOLD : NH_NEVER);
+/* Lets the target act on SDA once the hold time is over. An alarm is set as long as
+ * `low` and `next_low` differ. */
+static void pull_later(nh_device *d, int port, nh_bus *b, bool low) {
+    if (low != b->low || low != b->next_low) {
+        b->next_low = low;
+        nh_bus_alarm(d, port, low != b->low ? d->now + HOLD : NH_NEVER);
+    }
 }
 
 void nh_bus_hold_over(nh_device *d, int port) {
@@ -42,7 +44,7 @@ static talk begin_talk(nh_device *d, int port, nh_saw what, int detail) {
     static const char *const names[] = {"i2c_start()", "i2c_write()", "i2c_read()", "i2c_stop()"};
     int part = nh_ports[port].part;
     nh_saw_it(d, NH_CIRCUIT, what, part, detail);
-    nh_enter(part, names[what - NH_SAW_START]);
+    nh_enter(part, what == NH_SAW_GENERAL ? "i2c_general()" : names[what - NH_SAW_START]);
     return (talk){model_of(port), nh_part_at(d, part), nh_state_at(d, part), part, nh_ports[port].port};
 }
 
@@ -56,6 +58,13 @@ static bool ask_start(nh_device *d, int port, bool read) {
 static bool ask_write(nh_device *d, int port, uint8_t byte) {
     talk t = begin_talk(d, port, NH_SAW_WRITE, byte);
     bool yes = t.m->i2c_write && t.m->i2c_write(t.p, t.state, t.port, byte);
+    nh_core_settle(d, t.part);
+    return yes;
+}
+
+static bool ask_general(nh_device *d, int port, uint8_t byte) {
+    talk t = begin_talk(d, port, NH_SAW_GENERAL, byte);
+    bool yes = t.m->i2c_general(t.p, t.state, t.port, byte);
     nh_core_settle(d, t.part);
     return yes;
 }
@@ -94,58 +103,60 @@ static void begin_byte(nh_bus *b, nh_bus_phase phase) {
     b->byte = 0;
 }
 
-static void started(nh_device *d, int port) {
-    nh_bus *b = nh_bus_at(d, port);
+static void started(nh_device *d, int port, nh_bus *b) {
     begin_byte(b, NH_BUS_ADDRESS);
-    b->addressed = false;
+    b->addressed = b->general = false;
     b->rise = 0;
     b->period = b->shortest = NH_NEVER;
-    pull_later(d, port, b->low);
+    pull_later(d, port, b, b->low);
 }
 
-static void stopped(nh_device *d, int port) {
-    nh_bus *b = nh_bus_at(d, port);
+static void stopped(nh_device *d, int port, nh_bus *b) {
     bool addressed = b->addressed;
     begin_byte(b, NH_BUS_IDLE);
-    b->addressed = false;
-    pull_later(d, port, false);
+    b->addressed = b->general = false;
+    pull_later(d, port, b, false);
     if (addressed) {
         tell_stop(d, port);
     }
 }
 
-static void clock_rises(nh_device *d, int port) {
-    nh_bus *b = nh_bus_at(d, port);
+static void clock_rises(nh_device *d, int port, nh_bus *b) {
+    b->scl = true;
     if (b->phase == NH_BUS_IDLE) {
         return;
     }
+    nh_time now = d->now;
+    bool faster = false;
     if (b->rise) {
         /* One short period may be a wire that trembles while a supply comes back. */
-        nh_time period = d->now - b->rise, longer = period > b->period ? period : b->period;
+        nh_time period = now - b->rise, longer = period > b->period ? period : b->period;
+        faster = longer < b->shortest;
         b->period = period;
-        if (longer < b->shortest) {
-            b->shortest = longer;
-            if (b->addressed) {
-                check_speed(d, port);
-            }
-        }
+        b->shortest = faster ? longer : b->shortest;
     }
-    b->rise = d->now;
+    b->rise = now;
     if (b->bits < 8) {
         b->byte = b->phase == NH_BUS_READ ? b->byte : (uint8_t)(b->byte << 1 | b->sda);
     } else if (b->phase == NH_BUS_READ) {
         b->agreed = !b->sda;
     }
     b->bits++;
+    if (faster && (b->addressed || b->general)) {
+        check_speed(d, port);
+    }
 }
 
 /* Eight bits are complete; true to acknowledge them. When it was the target that
  * sent them, that is up to the controller. */
-static bool received(nh_device *d, int port) {
-    nh_bus *b = nh_bus_at(d, port);
+static bool received(nh_device *d, int port, nh_bus *b) {
     uint8_t byte = b->byte;
     if (b->phase == NH_BUS_WRITE) {
-        return ask_write(d, port, byte);
+        return b->general ? ask_general(d, port, byte) : ask_write(d, port, byte);
+    }
+    if (b->phase == NH_BUS_ADDRESS && !byte && model_of(port)->i2c_general) {
+        check_speed(d, port);
+        return b->general = true;
     }
     if (b->phase == NH_BUS_READ || byte >> 1 != nh_ports[port].address || !(byte >> 1)) {
         return false;
@@ -157,8 +168,7 @@ static bool received(nh_device *d, int port) {
 
 /* The bit for the acknowledge is over. Without one the target waits for the next
  * START, or for the STOP that it is told if it was addressed. */
-static void next_byte(nh_device *d, int port) {
-    nh_bus *b = nh_bus_at(d, port);
+static void next_byte(nh_device *d, int port, nh_bus *b) {
     bool reads = b->phase == NH_BUS_READ || (b->phase == NH_BUS_ADDRESS && b->byte & 1);
     if (!b->agreed) {
         begin_byte(b, NH_BUS_IDLE);
@@ -170,36 +180,46 @@ static void next_byte(nh_device *d, int port) {
     }
 }
 
-static void clock_falls(nh_device *d, int port) {
-    nh_bus *b = nh_bus_at(d, port);
+static void clock_falls(nh_device *d, int port, nh_bus *b) {
     bool low = false;
+    b->scl = false;
     if (b->bits == 8) {
-        b->agreed = low = received(d, port);
+        b->agreed = low = received(d, port, b);
     } else if (b->bits == 9) {
-        next_byte(d, port);
+        next_byte(d, port, b);
     }
     if (b->phase == NH_BUS_READ && b->bits < 8) {
         low = !(b->byte & 0x80 >> b->bits);
     }
-    pull_later(d, port, low);
+    pull_later(d, port, b, low);
+}
+
+/* SDA has changed while SCL is high. */
+static void framed(nh_device *d, int port, nh_bus *b, bool high) {
+    b->sda = high;
+    if (high) {
+        stopped(d, port, b);
+    } else {
+        started(d, port, b);
+    }
+}
+
+void nh_bus_hears(nh_device *d, nh_bus *b, int port, bool clock, bool high) {
+    if (!clock) {
+        framed(d, port, b, high);
+    } else if (high) {
+        clock_rises(d, port, b);
+    } else {
+        clock_falls(d, port, b);
+    }
 }
 
 void nh_bus_edge(nh_device *d, int port, int pin, bool high) {
     nh_bus *b = nh_bus_at(d, port);
-    if (pin == nh_ports[port].scl) {
-        b->scl = high;
-        if (high) {
-            clock_rises(d, port);
-        } else {
-            clock_falls(d, port);
-        }
+    if (pin == nh_ports[port].scl && !nh_bus_notes(b, true, high)) {
+        nh_bus_hears(d, b, port, true, high);
     }
-    if (pin == nh_ports[port].sda) {
-        b->sda = high;
-        if (b->scl && high) {
-            stopped(d, port);
-        } else if (b->scl) {
-            started(d, port);
-        }
+    if (pin == nh_ports[port].sda && !nh_bus_notes(b, false, high)) {
+        nh_bus_hears(d, b, port, false, high);
     }
 }

@@ -42,7 +42,6 @@ enum {
 #define TI1S BIT(7)
 /* SMCFGR */
 #define SMS 7u
-#define MSM BIT(7)
 #define ECE BIT(14)
 #define ETP BIT(15)
 enum { INTERNAL, ENCODER_TI2, ENCODER_TI1, ENCODER_BOTH, RESTART, GATED, START, EXTERNAL };
@@ -649,9 +648,12 @@ static void stop_outputs(nh_part *p, chip *c) {
     timer_pads(p, c, 0, 15);
 }
 
+static bool timer_may_break(const chip *c) {
+    return c->tim[0].bdtr & BKE;
+}
 static void timer_break(nh_part *p, chip *c, bool high) {
     timer *t = &c->tim[0];
-    bool active = (t->bdtr & BKE) && high == ((t->bdtr & BKP) != 0);
+    bool active = timer_may_break(c) && high == ((t->bdtr & BKP) != 0);
     if (active == t->breaking || !timer_clocked(c, 0))
         return;
     timer_sync(p, c, 0);
@@ -677,11 +679,20 @@ static void timer_reset(nh_part *p, chip *c, int n) {
     timer_plan(c, n);
 }
 
+/* The cycle after `counts` counts, if the clock drives the counter. */
+static uint64_t count_at(const chip *c, int n, uint32_t counts) {
+    const timer *t = &c->tim[n];
+    return timer_clocked(c, n) && runs(t) ? time_of_count(t, counts) : NEVER;
+}
+
 static uint32_t timer_read(nh_part *p, chip *c, int n, uint32_t reg) {
     timer *t = &c->tim[n];
+    bool calm = count_at(c, n, counts_to_event(t)) > c->cycle; /* nothing happens in timer_sync() */
     timer_sync(p, c, n);
     timer_plan(c, n);
-    if (n && (reg == TIM_RPTCR || reg == TIM_BDTR)) {
+    if (calm && !(reg >= TIM_CH1CVR && reg <= TIM_CH4CVR))
+        stays(p, c, count_at(c, n, reg == TIM_CNT ? 1 : counts_to_event(t)));
+    if (n && reg == TIM_RPTCR) {
         no_register(p, "TIM2", reg);
         return 0;
     }
@@ -743,13 +754,12 @@ static void write_ctlr1(nh_part *p, timer *t, uint32_t value) {
 
 static void write_smcfgr(nh_part *p, timer *t, uint32_t value) {
     uint32_t mode = value & SMS, source = value >> 4 & 7;
-    if (value & MSM)
-        refuse(p, "MSM in TIMx_SMCFGR");
     if (mode >= RESTART && source < 4)
         refuse(p, "one timer as trigger of the other (TS = ITRx in TIMx_SMCFGR)");
     if ((t->smcfgr & SMS) && mode && ((value ^ t->smcfgr) & 0x70))
         nh_fault(p, "TS in TIMx_SMCFGR changes while a slave mode is selected (RM 10.4.3)");
-    t->smcfgr = value & 0xff77;
+    /* MSM only waits for a slave timer (RM 10.4.3), and those are refused above. */
+    t->smcfgr = value & 0xfff7;
 }
 
 static void write_chctlr(nh_part *p, timer *t, int first, uint32_t value) {
@@ -891,9 +901,8 @@ static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
             write_count_register(t, reg, value);
         break;
     case TIM_BDTR:
-        if (n)
-            no_register(p, "TIM2", reg);
-        else
+        /* TIM2 has none, but WCH's TIM_CtrlPWMOutputs(TIM2) in its examples writes it. */
+        if (!n)
             write_bdtr(p, c, value);
         break;
     case TIM_DMACFGR:

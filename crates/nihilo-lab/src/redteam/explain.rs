@@ -1,10 +1,10 @@
 //! What a finding says: what broke, by how much, where the limit comes from, and
 //! what to do about it.
 
-use super::attack::{Attack, Cause, During, volts};
-use super::device::rails;
+use super::acts::What;
+use super::attack::{Attack, Cause, During, Move, volts};
 use super::harm::{self, HEAT_SECONDS};
-use super::lists::Facts;
+use super::lists::{Facts, shown};
 use super::proof::Proof;
 use super::stand::Seen;
 use nihilo_ir::*;
@@ -26,13 +26,36 @@ pub fn mute(d: &Design) -> Diag {
 
 /// Promises that say nothing about an attack, because the device breaks them anyway.
 pub fn broken(proof: &Proof) -> Option<Diag> {
-    let list = proof.broken.iter().map(|(e, s)| format!("{e} (seen: {s})")).collect::<Vec<_>>().join(", ");
-    let text = format!("`{}` breaks promises before anybody attacks the device: {list}", proof.scenario.name);
-    (!proof.broken.is_empty()).then(|| {
-        Diag::warning("R012", text)
+    let (name, broken) = (&proof.scenario.name, &proof.broken);
+    let list = broken.iter().map(|(e, s)| format!("{e} (seen: {s})")).collect::<Vec<_>>().join(", ");
+    let d = if proof.cut_short {
+        Diag::note("R012", format!("without what `{name}` does to the supply it does not hold what it promises: {list}"))
+            .help("no attack was judged by these promises, as nobody pulls the plug of a device that is stuck; if they matter, write a scenario that leaves the supply alone")
+    } else {
+        Diag::warning("R012", format!("`{name}` breaks promises before anybody attacks the device: {list}"))
             .help("let the device pass `nihilo sim` first: no attack was judged by these promises")
-            .data(json!({ "scenario": proof.scenario.name, "broken": proof.broken.iter().map(|b| &b.0).collect::<Vec<_>>() }))
-    })
+    };
+    let texts: Vec<&String> = broken.iter().map(|b| &b.0).collect();
+    (!broken.is_empty()).then(|| d.data(json!({ "scenario": name, "broken": texts })))
+}
+
+/// What the device does to itself before anybody attacks it.
+pub fn own_load(facts: &Facts, o: &Overload) -> Diag {
+    let d = facts.d;
+    let text = format!(
+        "{}: {} of {} without any attack, the limit is {} ({})",
+        o.subject,
+        o.what,
+        harm::amount(o, o.value),
+        harm::amount(o, o.limit),
+        source(d, o, d.limits.ambient_c.max)
+    );
+    let cure = (o.what == PROTECTION).then(|| more_resistance(facts, None, o)).flatten();
+    Diag::warning("R013", text)
+        .at_opt(d.parts[o.part].origin.as_ref())
+        .about(&o.subject)
+        .help(cure.unwrap_or_else(|| usual_cure(o)))
+        .data(json!({ "what": o.what, "value": o.value, "limit": o.limit }))
 }
 
 pub fn not_simulated(a: &Attack, why: &Diag) -> Diag {
@@ -65,8 +88,9 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
     let mut out = Vec::new();
     let verdict = seen.verdict.unwrap_or(Verdict::Stuck);
     let list = |all: &[(String, String)]| all.iter().map(|(e, s)| format!("{e} (seen: {s})")).collect::<Vec<_>>().join(", ");
+    let scenario = seen.scenario.as_ref().unwrap_or(&proof.scenario.name);
     let data = json!({
-        "cause": a.cause.to_string(), "scenario": proof.scenario.name, "missed": missed(seen), "symptoms": seen.symptoms,
+        "cause": a.cause.to_string(), "scenario": scenario, "missed": missed(seen), "symptoms": seen.symptoms,
         "power_cut_helps": seen.needs_power_cut,
     });
     let state = if seen.symptoms.is_empty() { String::new() } else { format!("; {}", seen.symptoms.join(", ")) };
@@ -76,17 +100,24 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
             Some(false) => "; not even without the supply for 2 s",
             None => "",
         };
-        let text = format!(
-            "the device does not find back to work within 10 s: `{}` misses {}{state}{helped}",
-            proof.scenario.name,
-            list(&seen.missed)
-        );
+        let text = format!("the device does not find back to work within 10 s: `{scenario}` misses {}{state}{helped}", list(&seen.missed));
         out.push(Diag::error("R004", text).help(way_back(a)).data(data));
     } else if verdict > a.tolerated() && a.during != During::Nothing {
         let trouble =
             if seen.missed.is_empty() { "it needs a while to work again".to_string() } else { format!("missed {}", list(&seen.missed)) };
-        let text = format!("the device has to work all the time here: `{}` {trouble}{state}", proof.scenario.name);
+        let text = format!("the device has to work all the time here: `{scenario}` {trouble}{state}");
         out.push(Diag::error("R005", text).help(steadier(a)).data(data));
+    }
+    if let (Some((expected, said)), Cause::Knob { name, .. }) = (seen.otherwise.first(), &a.cause) {
+        out.push(
+            Diag::note(
+                "R014",
+                format!("`{scenario}` misses {expected}, and the device says `{said}`: nobody has told whether that is right"),
+            )
+            .about(name)
+            .help(format!("write a scenario that sets `{name}` so far and promises what the device does then"))
+            .data(json!({ "scenario": scenario, "missed": seen.otherwise.iter().map(|o| &o.0).collect::<Vec<_>>(), "said": said })),
+        );
     }
     for l in &seen.faults {
         let text = format!("{}: {}", l.part, l.text);
@@ -116,8 +147,8 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
     }
     for (pin, count) in &seen.doubts {
         let path = d.pin_path(*pin);
-        let text =
-            format!("{path} left the guaranteed level {count} times without switching: another chip of the same type may switch there");
+        let often = if *count == 1 { "once".to_string() } else { format!("{count} times") };
+        let text = format!("{path} left the guaranteed level {often} without switching: another chip of the same type may switch there");
         out.push(
             Diag::warning("R006", text)
                 .at_opt(d.parts[pin.part].origin.as_ref())
@@ -135,7 +166,7 @@ fn missed(seen: &Seen) -> Vec<&str> {
 }
 
 fn way_back(a: &Attack) -> String {
-    match &a.cause {
+    let cure = match &a.cause {
         Cause::Bus { .. } => {
             "let the firmware watch the time of every transfer; after a timeout it has to clock SCL nine times, send a stop and set up \
              the parts on the bus again"
@@ -150,8 +181,51 @@ fn way_back(a: &Attack) -> String {
         }
         Cause::Finger { .. } => "let the firmware wait for the contact to settle, and never wait without end for its release",
         _ => "let a watchdog restart the firmware when it does not get through its main loop, and set up all parts again",
+    };
+    let does = match (&a.uses, &a.cause) {
+        (Some(What::Sends(_, text)), _) => format!("sends `{}`", shown(text)),
+        (Some(_), Cause::Finger { button }) => format!("presses {button}"),
+        (Some(_), Cause::Knob { name, .. }) => format!("turns {name} so far"),
+        _ => return cure.into(),
+    };
+    format!("{cure}; or if the device is meant to do this, write a scenario that {does}, and tells what comes of it and what ends it")
+}
+
+/// Names the pieces that are enough for a broken promise.
+pub fn blamed(d: &Design, moves: &[Move], f: &mut Diag) {
+    let named: Vec<(String, Option<&str>)> = moves.iter().filter_map(|m| piece(d, m)).collect();
+    let names: Vec<&str> = named.iter().map(|(name, _)| name.as_str()).collect();
+    let cure = match named.as_slice() {
+        [(name, Some(brief))] => {
+            format!("{name} is enough for this ({brief}): let the device cope with it, or allow for it in the scenario")
+        }
+        [(name, None)] => format!("{name} is enough for this: choose a value with more distance to the limits, or a closer tolerance"),
+        [] => return,
+        _ => format!("together these are enough for this: {}; every piece within its tolerance has to do", names.join(", ")),
+    };
+    f.data["enough"] = json!(names);
+    f.help = Some(cure);
+}
+
+/// `r1 at 990ohm`, or a knob of a part with what the package says about it.
+fn piece<'d>(d: &'d Design, m: &Move) -> Option<(String, Option<&'d str>)> {
+    let short = |value: f64, unit| format_si(format!("{value:.2e}").parse().unwrap_or(value), unit);
+    match m {
+        Move::Param { part, param, value, .. } => {
+            let unit = match param.as_str() {
+                "ohms" => Unit::Ohm,
+                "farads" => Unit::Farad,
+                _ => Unit::Volt,
+            };
+            let source = d.def(*part).is_virtual().then_some("a source may be so far off");
+            Some((format!("{} at {}", d.parts[*part].path, short(*value, unit)), source))
+        }
+        Move::Set { part, stimulus, value, .. } => {
+            let s = d.def(*part).stimuli.iter().find(|s| s.name == *stimulus)?;
+            Some((format!("`{}.{stimulus}` at {}", d.parts[*part].path, short(*value, s.default.unit)), Some(&s.brief)))
+        }
+        _ => None,
     }
-    .to_string()
 }
 
 fn steadier(a: &Attack) -> String {
@@ -165,7 +239,15 @@ fn steadier(a: &Attack) -> String {
         Cause::Heat { .. } => {
             "the device is within its own limits: find the part that changes with temperature, or narrow `ambient`".into()
         }
-        Cause::Knob { name } => format!("this is within the declared range of `{name}`: the firmware has to cope with every value"),
+        Cause::Knob { name, .. } => {
+            let cope = format!("this is within the declared range of `{name}`: the firmware has to cope with every value");
+            match a.during {
+                During::Calm => format!(
+                    "{cope}; or if the device is meant to do this, write a scenario that sets `{name}` so far, and tells what comes of it"
+                ),
+                _ => cope,
+            }
+        }
         Cause::Finger { button } => format!(
             "contacts of the type of {button} may bounce this long: let the firmware take a new level only when it has lasted longer"
         ),
@@ -177,8 +259,8 @@ fn steadier(a: &Attack) -> String {
 pub fn damage(facts: &Facts, a: &Attack, o: &Overload) -> Diag {
     let d = facts.d;
     let code = if harm::is_strike(o) { "R002" } else { "R003" };
-    let text =
-        format!("{}: {} of {}, the limit is {} ({})", o.subject, o.what, harm::amount(o, o.value), harm::amount(o, o.limit), source(d, o));
+    let from = source(d, o, a.hottest.unwrap_or(d.limits.ambient_c.max));
+    let text = format!("{}: {} of {}, the limit is {} ({from})", o.subject, o.what, harm::amount(o, o.value), harm::amount(o, o.limit));
     Diag::error(code, text)
         .at_opt(d.parts[o.part].origin.as_ref())
         .about(&o.subject)
@@ -187,20 +269,17 @@ pub fn damage(facts: &Facts, a: &Attack, o: &Overload) -> Diag {
 }
 
 /// Where a limit comes from.
-fn source(d: &Design, o: &Overload) -> String {
+fn source(d: &Design, o: &Overload, hottest: f64) -> String {
     let def = d.def(o.part);
     match o.what {
         harm::SPARK_AMPS | harm::SPARK_COULOMBS => match def.ratings.esd_hbm_volts {
             Some(v) => format!("{}, {} human body model", def.name, volts(v)),
             None => format!("2kV human body model: {} says nothing", def.name),
         },
-        "chip temperature on the hottest day" => format!(
-            "{}, heat of the worst {} at {}",
-            def.name,
-            format_si(HEAT_SECONDS, Unit::Second),
-            format_si(d.limits.ambient_c.max, Unit::Celsius)
-        ),
-        "current through the protection" if clamp_limit(d, o).is_none() => format!("the usual one: {} says nothing", def.name),
+        "chip temperature on the hottest day" => {
+            format!("{}, heat of the worst {} at {}", def.name, format_si(HEAT_SECONDS, Unit::Second), format_si(hottest, Unit::Celsius))
+        }
+        PROTECTION if clamp_limit(d, o).is_none() => format!("the usual one: {} says nothing", def.name),
         _ => format!("datasheet of {}", def.name),
     }
 }
@@ -212,23 +291,14 @@ fn clamp_limit(d: &Design, o: &Overload) -> Option<f64> {
 
 fn cure(facts: &Facts, a: &Attack, o: &Overload) -> String {
     let d = facts.d;
+    if o.what == PROTECTION
+        && let Some(cure) = more_resistance(facts, Some(a), o)
+    {
+        return cure;
+    }
     match (&a.cause, o.what) {
-        (Cause::Spark { contact, net, .. }, _) => {
-            // A clamp for supplies would be 1200 pF on a signal.
-            let clamp = if rails(d).any(|(rail, ..)| rail == *net) { "diode/smf5v0a" } else { "diode/esd5z5v0" };
-            format!(
-                "put a TVS diode (`{clamp}`) from {contact} to ground, right at the connector, and a series resistor of 100 ohm or more \
-                 between it and {}",
-                o.subject
-            )
-        }
-        (Cause::Wire { contact, volts: v, .. }, "current through the protection") => {
-            // The resistance there is, from the current that flows.
-            let driving = (v.abs() - PROTECTION_VOLTS).max(0.5);
-            let more = driving / (0.8 * o.limit) - driving / o.value;
-            let more = series::nearest(more.max(10.0) * 1.05, decades()).unwrap_or(more);
-            format!("add {} in series between {contact} and {}", format_si(more, Unit::Ohm), o.subject)
-        }
+        (Cause::Spark { .. }, harm::SPARK) => "take a clamp that is rated for a contact discharge of so many volts".into(),
+        (Cause::Spark { contact, net, .. }, _) => against_sparks(facts, contact, *net, o),
         (Cause::Wire { contact, net, .. }, "voltage") => {
             let name = &d.nets[*net].name;
             format!(
@@ -240,17 +310,198 @@ fn cure(facts: &Facts, a: &Attack, o: &Overload) -> String {
             "give the connector a shape or an order in which {contacts} cannot be mixed up, or limit the current with series resistors"
         ),
         (Cause::Wire { contact, .. }, _) => format!("limit the current at {contact} with a series resistor or a switch that opens"),
-        (Cause::Supply { feed }, "voltage") => format!(
-            "clamp the supply behind {feed} with a TVS diode (`diode/smf5v0a`), or keep the wrong one away with a P-channel transistor \
-             (`transistor/ao3401a`)"
-        ),
-        _ => "choose a part that stands this, or limit what reaches it".into(),
+        (Cause::Supply { feed }, "voltage") => {
+            let net = facts.surface.feeds.iter().find(|f| f.name == *feed).map(|f| f.net);
+            let clamp = net.map_or("a TVS diode".to_string(), |net| clamp(facts, net));
+            format!(
+                "clamp the supply behind {feed} with {clamp}, or keep the wrong one away with a P-channel transistor \
+                 (`transistor/ao3401a`)"
+            )
+        }
+        _ => usual_cure(o),
     }
 }
 
+/// What to put between a net and ground against too much voltage.
+fn clamp(facts: &Facts, net: NetId) -> String {
+    // Those on stock block 5 V, and begin to conduct a little above that.
+    const CLAMP_VOLTS: f64 = 5.5;
+    let fed = || facts.surface.feeds.iter().find(|f| f.net == net).map(|f| f.volts);
+    let supply = facts.d.nets[net].volts.filter(|v| *v > 0.0).or_else(fed);
+    // On a signal a large one would be a large capacitor.
+    let package = if supply.is_some() { facts.clamps.last() } else { facts.clamps.first() };
+    match (supply, package) {
+        (Some(v), _) if v > CLAMP_VOLTS => format!("a TVS diode for {}", volts(v)),
+        (_, Some(package)) => format!("a TVS diode (`{package}`)"),
+        (_, None) => "a TVS diode".into(),
+    }
+}
+
+/// A clamp at the contact takes the spark, a resistor behind it what is left. Says
+/// which of them is missing.
+fn against_sparks(facts: &Facts, contact: &str, net: NetId, o: &Overload) -> String {
+    const ENOUGH_OHMS: f64 = 100.0;
+    let d = facts.d;
+    let clamped = d.pins_on(net).any(|(r, _)| d.def(r.part).ratings.esd_contact_volts.is_some());
+    let resistor = pin_net(d, o).and_then(|pin| {
+        let between = |part: PartId| d.parts[part].pins.contains(&Some(pin)) && d.def(part).class == PartClass::Resistor;
+        let ohms = |part: PartId| d.parts[part].params.get("value").map_or(0.0, |q| q.value);
+        d.pins_on(net).map(|(r, _)| r.part).find(|p| between(*p) && ohms(*p) >= ENOUGH_OHMS)
+    });
+    let resistor = resistor.map(|p| &d.parts[p].path);
+    let clamp = format!("put {} from {contact} to ground, right at the connector", clamp(facts, net));
+    let resist = format!("a series resistor of 100 ohm or more between it and {}", o.subject);
+    match (clamped, resistor) {
+        (false, Some(r)) => format!("{clamp}; {r} keeps what it leaves away from {}", o.subject),
+        (false, None) => format!("{clamp}, and {resist}"),
+        (true, None) => format!("the clamp at {contact} leaves a few volts: put {resist}"),
+        (true, Some(_)) => usual_cure(o),
+    }
+}
+
+/// The net of an overloaded pin.
+fn pin_net(d: &Design, o: &Overload) -> Option<NetId> {
+    let pin = d.def(o.part).pin(o.subject.rsplit('.').next()?)?;
+    d.parts[o.part].pins[pin]
+}
+
+fn usual_cure(o: &Overload) -> String {
+    match o.what {
+        "heat" | "chip temperature on the hottest day" => "let less voltage fall across it, draw less through it, or take a larger part",
+        "average current" | "driven current" => "draw less through it, or take a part for more",
+        "peak current" => "limit what rushes through with a series resistor or a slower switch, or take a part that stands it",
+        _ => "choose a part that stands this, or limit what reaches it",
+    }
+    .to_string()
+}
+
+/// The current through a pin comes from a contact. How much resistance has to be
+/// between them, if there is such a contact and one knows what is driven there.
+fn more_resistance(facts: &Facts, a: Option<&Attack>, o: &Overload) -> Option<String> {
+    let d = facts.d;
+    let net = pin_net(d, o)?;
+    let driven = |net: NetId| match a.map(|a| &a.cause) {
+        Some(Cause::Wire { net: at, volts, .. }) if *at == net => Some(*volts),
+        _ => facts.surface.serials.iter().find(|s| s.net == net).map(|s| s.volts),
+    };
+    let contact = |net: NetId| Some((&facts.surface.contacts.iter().find(|c| c.net == net)?.name, driven(net)?.abs()));
+    // The resistance there is follows from the current: a part of it is in the
+    // driver, and the current lifts the supply of the chip.
+    let needed = |volts: f64| {
+        let driving = (volts - PROTECTION_VOLTS).max(0.5);
+        (driving / (0.8 * o.limit) - driving / o.value.abs()).max(0.0)
+    };
+    if let Some((name, volts)) = contact(net) {
+        let ohms = format_si(at_least(needed(volts), &facts.resistors), Unit::Ohm);
+        return Some(format!("put {ohms} in series between {name} and {}", o.subject));
+    }
+    let resistors = d.pins_on(net).filter(|(r, _)| d.def(r.part).class == PartClass::Resistor);
+    let (part, name, volts) = resistors
+        .filter_map(|(r, _)| {
+            let other = d.parts[r.part].pins.iter().flatten().copied().find(|n| *n != net)?;
+            let (name, volts) = contact(other)?;
+            Some((r.part, name, volts))
+        })
+        .next()?;
+    let ohms = d.parts[part].params.get("value")?.value;
+    Some(format!(
+        "raise {} from {} to {} or more: it limits what {name} drives into {}",
+        d.parts[part].path,
+        format_si(ohms, Unit::Ohm),
+        format_si(at_least(ohms + needed(volts), &facts.resistors), Unit::Ohm),
+        o.subject
+    ))
+}
+
+const PROTECTION: &str = "current through the protection";
 /// What protection and supply take of a voltage at a contact, roughly.
 const PROTECTION_VOLTS: f64 = 0.65;
 
-fn decades() -> impl Iterator<Item = f64> {
-    (1..5).flat_map(|p| series::E12.into_iter().map(move |v| v * 10f64.powi(p)))
+/// The next value on `stock`, or the next usual one.
+fn at_least(ohms: f64, stock: &[f64]) -> f64 {
+    let enough = |r: &f64| *r >= 0.999 * ohms;
+    let usual = || (0..7).flat_map(|p| series::E12.into_iter().map(move |v| v * 10f64.powi(p))).find(enough);
+    stock.iter().copied().find(enough).or_else(usual).unwrap_or(ohms)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::device::Surface;
+    use super::super::sample::healthy;
+    use super::super::stop::Cut;
+    use super::*;
+    use nihilo_lang::{Project, describe};
+
+    #[test]
+    fn resistors_that_one_can_order() {
+        let stock = [470.0, 1e3, 2.2e3];
+        assert_eq!([400.0, 470.0, 480.0, 2.2e3].map(|r| at_least(r, &stock)), [470.0, 470.0, 1e3, 2.2e3]);
+        assert_eq!([at_least(2.3e3, &stock), at_least(641.0, &[])], [2.7e3, 680.0]);
+    }
+
+    fn facts(d: &Design) -> Facts<'_> {
+        Facts {
+            d,
+            surface: Surface::of(d),
+            seconds: 1.0,
+            idle: 0.0,
+            busy: None,
+            moments: Vec::new(),
+            cuts: Vec::new(),
+            blackout: Cut::default(),
+            events: Vec::new(),
+            commands: Vec::new(),
+            resistors: Vec::new(),
+            clamps: ["diode/small", "diode/large"].map(String::from).to_vec(),
+            pressed: Vec::new(),
+            seed: 1,
+        }
+    }
+
+    fn net_at(d: &Design, contact: &str) -> NetId {
+        let (part, pin) = contact.rsplit_once('.').unwrap();
+        let part = d.part_by_path(part).unwrap();
+        d.parts[part].pins[d.def(part).pin(pin).unwrap()].unwrap()
+    }
+
+    #[test]
+    fn only_what_is_missing_is_advised() {
+        const CLAMP: &str = "    link.P3 -- trx: Smf5v0a -- GND\n";
+        const INPUT: &str = "mcu.uart(serial).rx -- rrx: Res(2.2k) -- link.P3";
+        let advice = |clamp: &str, input: &str| {
+            let d = healthy(&[(CLAMP, clamp), (INPUT, input)]);
+            let (part, what, unit) = (d.part_by_path("mcu").unwrap(), harm::SPARK_AMPS, Unit::Ampere);
+            let o = Overload { part, subject: "mcu.PD6".into(), what, value: 9.0, limit: 2.7, unit };
+            against_sparks(&facts(&d), "link.P3", net_at(&d, "link.P3"), &o)
+        };
+        let (bare, resistor) = ("mcu.uart(serial).rx -- link.P3", "mcu.uart(serial).rx -- rrx: Res(470) -- link.P3");
+        assert!(advice("", bare).contains("right at the connector, and a series resistor of 100 ohm"), "{}", advice("", bare));
+        assert!(advice("", resistor).ends_with("right at the connector; rrx keeps what it leaves away from mcu.PD6"));
+        assert!(advice(CLAMP, bare).starts_with("the clamp at link.P3 leaves a few volts: put a series resistor"));
+        assert_eq!(advice(CLAMP, resistor), "choose a part that stands this, or limit what reaches it");
+    }
+
+    /// A large clamp is a large capacitor, and one for 5 V burns at 12 V.
+    #[test]
+    fn a_clamp_suits_its_net() {
+        let mut d = healthy(&[]);
+        let (signal, supply) = (net_at(&d, "link.P2"), net_at(&d, "usb.j.VBUS"));
+        assert_eq!(clamp(&facts(&d), signal), "a TVS diode (`diode/small`)");
+        assert_eq!(clamp(&facts(&d), supply), "a TVS diode (`diode/large`)");
+        d.nets[supply].volts = Some(12.0);
+        assert_eq!(clamp(&facts(&d), supply), "a TVS diode for 12V");
+    }
+
+    #[test]
+    fn packages_that_are_advised_exist() {
+        let p = Project::detached();
+        let named = include_str!("explain.rs").split('`').filter(|w| w.starts_with("diode/") || w.starts_with("transistor/"));
+        let named: Vec<&str> = named.filter(|w| !["diode/small", "diode/large"].contains(w)).collect();
+        assert!(named.len() >= 2, "{named:?}");
+        for package in named {
+            assert!(describe(&p, package).is_ok(), "{package}");
+        }
+        let clamps = super::super::clamps(&p);
+        assert_eq!(clamps.last().map(String::as_str), Some("diode/smf5v0a"), "{clamps:?}");
+    }
 }

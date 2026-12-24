@@ -2,7 +2,7 @@
 
 use super::layout::real;
 use nihilo_decompile::Recovered;
-use nihilo_ir::{Design, Diags, Layer, Layout, PadKind, Placement, PlacementHint, TextPlace};
+use nihilo_ir::{Design, Diags, Layer, Layout, PadKind, Placement, PlacementHint, Severity, TextPlace};
 use nihilo_lang::{Compiled, Package, Project, compile};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -27,13 +27,17 @@ pub fn compiled(found: &Recovered) -> Compiled {
 
 /// Leaves a project in a directory of the one that NIHILO_OUT names, to be read.
 pub fn keep(found: &Recovered, name: &str) {
+    keep_files(&found.project, name);
+    keep_files(&[("notes.txt".into(), rendered(&found.notes).into_bytes())], name);
+}
+
+pub fn keep_files(files: &[(String, Vec<u8>)], name: &str) {
     let Ok(out) = std::env::var("NIHILO_OUT") else { return };
     let dir = Path::new(&out).join(name);
-    for (file, data) in &found.project {
+    for (file, data) in files {
         std::fs::create_dir_all(dir.join(file).parent().unwrap()).unwrap();
         std::fs::write(dir.join(file), data).unwrap();
     }
-    std::fs::write(dir.join("notes.txt"), rendered(&found.notes)).unwrap();
 }
 
 pub fn text(found: &Recovered, path: &str) -> String {
@@ -140,9 +144,9 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
     None
 }
 
-/// A text on the component side that did not come back. Designators are named by the
-/// parts, not by the board.
-pub fn missing_text(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
+/// A text on the component side that did not come back, or one that nobody asked for.
+/// Designators are named by the parts, not by the board.
+pub fn other_text(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
     let names: BTreeSet<&str> = old.parts.iter().map(|p| p.refdes.as_str()).collect();
     let own = layout.texts.iter().filter(|t| t.layer == Layer::Top && !names.contains(t.text.as_str()));
     for t in own {
@@ -157,5 +161,57 @@ pub fn missing_text(old: &Design, layout: &Layout, new: &Design) -> Option<Strin
             return Some(format!("the text {t:?} is not among {:?}", new.board.texts));
         }
     }
+    let known = |t: &&nihilo_ir::BoardText| old.board.texts.iter().any(|o| o.text == t.text);
+    new.board.texts.iter().find(|t| !known(t)).map(|t| format!("nobody asked for the text {:?}", t.text))
+}
+
+/// An error that `nihilo check` finds in the new device and not in the old one, those
+/// aside that `but` names.
+pub fn other_error(old: &Design, new: &Design, but: &[&str]) -> Option<String> {
+    let errors = |d: &Design| nihilo_check::check(d).0.into_iter().filter(|e| e.severity == Severity::Error).collect::<Vec<_>>();
+    let mut known: Vec<String> = errors(old).into_iter().map(|e| e.code).collect();
+    for e in errors(new) {
+        match known.iter().position(|k| *k == e.code) {
+            Some(i) => drop(known.swap_remove(i)),
+            None if but.contains(&e.code.as_str()) => {}
+            None => return Some(format!("only the new device has the error {}: {}", e.code, e.message)),
+        }
+    }
     None
+}
+
+/// Like [`difference`], for files that do not say which way round a part stands: the
+/// parts by type, number and place, and the pads on each net, wherever they count from.
+pub fn difference_of_pads(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
+    let theirs = real(new);
+    if real(old).len() != theirs.len() {
+        return Some(format!("{} parts became {}", real(old).len(), theirs.len()));
+    }
+    for part in real(old) {
+        let p = layout.placement(part).expect("every part is placed");
+        let name = &old.parts[part].path;
+        let near = |q: &&usize| {
+            place(new, **q).is_some_and(|(x, y, _, layer)| (x - p.x_mm).abs() < 0.01 && (y - p.y_mm).abs() < 0.01 && layer == p.layer)
+        };
+        let Some(q) = theirs.iter().find(near).copied() else { return Some(format!("nothing at the place of {name}: {p:?}")) };
+        let (a, b) = (&old.parts[part], &new.parts[q]);
+        if old.def(part).name != new.def(q).name || a.source.lcsc != b.source.lcsc || a.source.mpn != b.source.mpn || a.value != b.value {
+            let (was, is) = (&old.def(part).name, &new.def(q).name);
+            return Some(format!("{name} {was} {:?} {:?} became {is} {:?} {:?}", a.value, a.source.lcsc, b.value, b.source.lcsc));
+        }
+    }
+    let there = pads(new);
+    let mut nets: BTreeMap<usize, usize> = BTreeMap::new();
+    for c in super::layout::contacts(old, layout) {
+        let name = format!("pad {} of {}", c.num, old.parts[c.part].path);
+        let near = |p: &&PadThere| (p.at.0 - c.at.0).hypot(p.at.1 - c.at.1) < 0.02 && c.layer.is_none_or(|l| p.sides[l as usize]);
+        let Some(pad) = there.iter().find(near) else { return Some(format!("{name} is missing")) };
+        match (c.net, pad.net) {
+            (None, None) => {}
+            (Some(a), Some(b)) if *nets.entry(a).or_insert(b) == b => {}
+            _ => return Some(format!("{name} is on another net")),
+        }
+    }
+    let joined = nets.values().collect::<BTreeSet<_>>().len() < nets.len();
+    joined.then(|| "two nets became one".to_string())
 }

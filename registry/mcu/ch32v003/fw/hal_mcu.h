@@ -18,6 +18,13 @@
  * PWM: changes take effect when the running period ends, without a broken pulse in
  * between. The inactive level is low, also for complementary outputs.
  *
+ * Pulses: on every output that can do PWM, with periods from 800 ns to 100 ms and pulses from
+ * nothing to a whole period. Times are right to 10 ns if no pulse is longer than 5.3 us and
+ * the period not longer than 1.36 ms; otherwise to 1/255 of the longer pulse or 1/65536 of
+ * the period. An interrupt may take 40 periods, which is 52 us with WS2812B lamps, and all
+ * together half of the time. Needs 230 bytes of stack and DMA channel 5 for TIM1 or 2 for
+ * TIM2, and must not be called by interrupt handlers.
+ *
  * Watchdog: its own oscillator runs at 100 to 150 kHz. It bites after the time asked for
  * at the earliest and after 1.5 times that at the latest; 6900 ms are the most it can.
  */

@@ -48,11 +48,8 @@ impl Palette {
     }
 }
 
-/// `#rrggbb`
-pub fn rgb(colour: &str) -> Option<[u8; 3]> {
-    let digits = colour.strip_prefix('#').filter(|d| d.len() == 6 && d.is_ascii())?;
-    let v = u32::from_str_radix(digits, 16).ok()?;
-    Some([(v >> 16) as u8, (v >> 8) as u8, v as u8])
+fn rgb(colour: &str) -> Option<[u8; 3]> {
+    Rgb::parse(colour).map(|c| c.0)
 }
 
 /// Triangles and the surface of each.
@@ -282,7 +279,7 @@ pub fn shape(d: &Design, part: PartId, stuffs: &mut Palette) -> Shape {
         return s.bare(stuffs);
     }
     match def.class {
-        PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor if two => s.chip(stuffs),
+        PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Fuse if two => s.chip(stuffs),
         PartClass::Led if two => s.light(&d.parts[part], stuffs),
         PartClass::Led if fp.pads.iter().all(|p| p.kind == PadKind::Smd) => s.lamp(stuffs),
         _ if has(OpeningKind::Plug) => s.socket(stuffs),
@@ -728,8 +725,8 @@ fn named(colour: &str) -> Option<[u8; 3]> {
 }
 
 /// The colour in which a light shines when nothing else is known about it.
-pub fn light_colour(p: &Part) -> [u8; 3] {
-    p.options.get("color").and_then(|c| named(c)).unwrap_or([255, 255, 255])
+pub fn light_colour(p: &Part) -> Rgb {
+    Rgb(p.options.get("color").and_then(|c| named(c)).unwrap_or([255, 255, 255]))
 }
 
 #[cfg(test)]

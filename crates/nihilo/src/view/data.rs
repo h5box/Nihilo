@@ -19,6 +19,8 @@ pub struct Data<'a> {
     pub nets: Vec<NetText<'a>>,
     pub model: Option<Model>,
     pub runs: Vec<Run<'a>>,
+    /// Situations of the design of which no run tells.
+    pub unplayed: Vec<&'a str>,
     pub signals: Signals,
     pub heat: Option<Heat>,
     pub rails: Vec<Rail<'a>>,
@@ -176,14 +178,8 @@ fn cost_fact(d: &Design, c: &CostReport) -> CostFact {
 
 fn size(d: &Design) -> SizeFact {
     let limit_mm = d.limits.size_mm.map(|(x, y, z)| [x, y, z]);
-    let b = &d.board;
-    match d.outer_mm() {
-        Some((x, y, z)) => SizeFact { mm: [x, y, z], limit_mm, enclosed: true },
-        None => {
-            let stack = d.stack();
-            SizeFact { mm: [b.width_mm, b.height_mm, b.thickness_mm + stack.above_mm + stack.below_mm], limit_mm, enclosed: false }
-        }
-    }
+    let (x, y, z) = d.size_mm();
+    SizeFact { mm: [x, y, z], limit_mm, enclosed: d.enclosure.is_some() }
 }
 
 // ---------------------------------------------------------------------------
@@ -203,7 +199,8 @@ pub struct PartText<'a> {
     pub lcsc: Option<&'a str>,
     /// Exists only in the simulated world around the device.
     pub outside: bool,
-    pub by_hand: bool,
+    /// Bought and soldered by whoever orders.
+    pub own: bool,
     pub below: bool,
     /// Price of one piece in this order, accessories included.
     pub usd: Option<f64>,
@@ -230,6 +227,7 @@ fn parts<'a>(s: &Scene<'a>) -> Vec<PartText<'a>> {
         Some(c) => c.lines.clone(),
         None => d.bom(d.limits.quantity),
     };
+    let own = own(d);
     let of = |(id, p): (PartId, &'a Part)| {
         let def = d.def(id);
         let outside = def.is_virtual();
@@ -244,7 +242,7 @@ fn parts<'a>(s: &Scene<'a>) -> Vec<PartText<'a>> {
             mpn: &p.source.mpn,
             lcsc: p.source.lcsc.as_deref(),
             outside,
-            by_hand: p.source.by_hand,
+            own: own.contains_key(&p.refdes),
             below: s.layout.and_then(|l| l.placement(id)).map_or(d.is_below(id), |p| p.layer == Layer::Bottom),
             usd: if outside { None } else { price(&lines, &p.refdes) },
             heat: warm.get(&id).copied(),
@@ -252,6 +250,19 @@ fn parts<'a>(s: &Scene<'a>) -> Vec<PartText<'a>> {
         }
     };
     d.parts.iter().enumerate().map(of).collect()
+}
+
+/// What whoever orders buys and solders, by designator, with the number of pieces.
+/// The factory fits only what it knows by a number and of which somebody told how
+/// it lies, and never what is bought along with a part.
+fn own(d: &Design) -> BTreeMap<String, u32> {
+    let mut out = BTreeMap::new();
+    for (id, p) in d.real_parts().filter(|(id, _)| d.def(*id).class != PartClass::TestPoint) {
+        out.extend((!d.fitted_by_factory(id)).then(|| (p.refdes.clone(), 1)));
+        let along = d.def(id).accessories.iter().enumerate();
+        out.extend(along.map(|(i, a)| (format!("{}-{}", p.refdes, i + 1), a.count)));
+    }
+    out
 }
 
 /// Of a part and of what is bought with it, `U3` and `U3-1`.
@@ -357,7 +368,7 @@ fn spare_volts(d: &Design, net: NetId) -> Option<f64> {
         real.filter_map(|(_, p)| Some(p.operating?.min))
     };
     let source = least(PinKind::PowerOut).reduce(f64::min).or(d.nets[net].volts)?;
-    Some(source - least(PinKind::PowerIn).reduce(f64::max)?).filter(|v| *v > 0.0)
+    Some(source - least(PinKind::PowerIn).reduce(f64::max)?)
 }
 
 // ---------------------------------------------------------------------------
@@ -434,6 +445,7 @@ pub struct Item<'a> {
     pub usd: f64,
     pub percent: f64,
     pub basis: Option<&'a str>,
+    pub basis_zh: Option<&'a str>,
 }
 
 #[derive(Serialize)]
@@ -443,17 +455,31 @@ pub struct Line<'a> {
     pub text: Option<String>,
     /// What the line adds to the price of one device.
     pub each_usd: Option<f64>,
+    /// Those that whoever orders buys and solders.
+    pub own: Vec<&'a str>,
 }
 
 fn cost<'a>(d: &Design, c: &'a CostReport) -> Cost<'a> {
     let percent = |usd: f64| 100.0 * usd / c.total_usd.max(f64::MIN_POSITIVE);
-    let mut items: Vec<Item> =
-        c.extras.iter().map(|x| Item { what: Some(&x.what), usd: x.usd, percent: percent(x.usd), basis: Some(&x.basis) }).collect();
-    items.push(Item { what: None, usd: c.parts_usd, percent: percent(c.parts_usd), basis: None });
+    // The page gives the day of the prices once; only another day stays at its item.
+    let day = c.as_of.as_deref().unwrap_or_default();
+    let dated = [format!("; prices of {day}"), format!("；{day} 的价格")];
+    let bare = |text: &'a str| dated.iter().find_map(|d| text.strip_suffix(d)).unwrap_or(text);
+    let item = |x: &'a CostItem| Item {
+        what: Some(&x.what),
+        usd: x.usd,
+        percent: percent(x.usd),
+        basis: Some(bare(&x.basis)),
+        basis_zh: Some(bare(&x.basis_zh)).filter(|text| !text.is_empty()),
+    };
+    let mut items: Vec<Item> = c.extras.iter().map(item).collect();
+    items.push(Item { what: None, usd: c.parts_usd, percent: percent(c.parts_usd), basis: None, basis_zh: None });
     items.sort_by(|a, b| b.usd.total_cmp(&a.usd));
     let each = |l: &BomLine| l.usd.map(|u| u / f64::from(c.quantity.max(1)));
-    let mut lines: Vec<Line> =
-        c.lines.iter().map(|line| Line { line, text: line.value.map(|v| v.to_string()), each_usd: each(line) }).collect();
+    let own = own(d);
+    let mine = |l: &'a BomLine| l.refdes.iter().map(String::as_str).filter(|r| own.contains_key(*r)).collect();
+    let line = |l: &'a BomLine| Line { line: l, text: l.value.map(|v| v.to_string()), each_usd: each(l), own: mine(l) };
+    let mut lines: Vec<Line> = c.lines.iter().map(line).collect();
     lines.sort_by(|a, b| b.each_usd.unwrap_or(f64::INFINITY).total_cmp(&a.each_usd.unwrap_or(f64::INFINITY)));
     Cost { fact: cost_fact(d, c), items, lines, as_of: c.as_of.as_deref() }
 }
@@ -536,6 +562,8 @@ pub enum Gap<'a> {
     Stage {
         stage: &'static str,
     },
+    /// Nothing of the kind exists yet, see docs/STATUS.md.
+    First,
     /// Situations that no scenario describes.
     Situations {
         count: usize,
@@ -553,23 +581,25 @@ pub enum Gap<'a> {
     Prices {
         as_of: Option<&'a str>,
     },
-    /// Soldered by hand after the machine.
+    /// Pieces that whoever orders buys and solders.
     Hand {
-        count: usize,
+        count: u32,
     },
     /// Assembly mistakes that the factory test lets through.
     Mistakes {
         count: usize,
     },
+    /// Assembly mistakes that nobody tried.
+    Untried,
     /// Plated slots about which the factory's own pages disagree.
     Slots {
         count: usize,
     },
     /// Printed parts nobody has fitted together.
     Fit,
-    /// Sparks into contacts that lie on ground.
-    Ground,
-    /// Ageing, moisture, falls.
+    /// Sparks into anything but the contacts of sockets.
+    Sparks,
+    /// Ageing, water, falls.
     Wear,
     Approval,
 }
@@ -579,12 +609,13 @@ const SURE_SLOT_MM: f64 = 0.65;
 
 fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec<Gap<'a>> {
     let d = s.design;
-    let mut out: Vec<Gap> = missing.iter().map(|stage| Gap::Stage { stage }).collect();
+    let mut out: Vec<Gap> = missing.iter().map(|stage| Gap::Stage { stage }).chain([Gap::First]).collect();
     if !s.runs.is_empty() {
         out.push(Gap::Situations { count: s.runs.len(), attacked: s.attacks.is_some() });
     }
     out.push(Gap::Models);
-    let placed = d.real_parts().filter(|(id, p)| !p.source.by_hand && d.def(*id).class != PartClass::TestPoint);
+    let own = own(d);
+    let placed = d.real_parts().filter(|(id, p)| !own.contains_key(&p.refdes) && d.def(*id).class != PartClass::TestPoint);
     match placed.count() {
         0 => {}
         count => out.push(Gap::Angles { count }),
@@ -597,7 +628,7 @@ fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec
         0 => {}
         count => out.push(Gap::Slots { count }),
     }
-    match d.real_parts().filter(|(_, p)| p.source.by_hand).count() {
+    match own.values().sum() {
         0 => {}
         count => out.push(Gap::Hand { count }),
     }
@@ -605,11 +636,14 @@ fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec
         0 => {}
         count => out.push(Gap::Mistakes { count }),
     }
+    if test.is_some_and(|t| !t.faults.is_empty()) {
+        out.push(Gap::Untried);
+    }
     if let Some(p) = s.physics {
         out.extend(p.thermal.is_some().then_some(Gap::Heat));
         out.push(Gap::Emissions);
     }
-    out.push(Gap::Ground);
+    out.push(Gap::Sparks);
     if d.enclosure.is_some() {
         out.push(Gap::Fit);
     }
@@ -626,6 +660,7 @@ pub fn missing(s: &Scene) -> Vec<&'static str> {
     let no_heat = s.physics.is_none_or(|p| p.thermal.is_none());
     let all = [
         ("runs", s.runs.is_empty()),
+        ("situations", !s.runs.is_empty() && !unplayed(s).is_empty()),
         ("layout", s.layout.is_none()),
         ("enclosure", s.enclosure.is_none() && d.enclosure.is_some()),
         ("physics", no_heat),
@@ -635,6 +670,11 @@ pub fn missing(s: &Scene) -> Vec<&'static str> {
         ("coverage", s.coverage.is_none()),
     ];
     all.into_iter().filter(|x| x.1).map(|x| x.0).collect()
+}
+
+fn unplayed<'a>(s: &Scene<'a>) -> Vec<&'a str> {
+    let all = s.design.scenarios.iter().map(|x| x.name.as_str());
+    all.filter(|name| s.runs.iter().all(|r| r.scenario != *name)).collect()
 }
 
 /// Volts between a line and what its receivers could misread; nothing is left of
@@ -701,6 +741,7 @@ pub fn data<'a>(s: &Scene<'a>) -> Data<'a> {
         nets: d.nets.iter().map(|n| NetText { name: &n.name, kind: n.kind, volts: n.volts }).collect(),
         model: s.layout.map(|l| model(d, l, s.enclosure, &pixels)),
         runs: runs(s),
+        unplayed: unplayed(s),
         signals: signals(s),
         heat,
         rails: s.physics.iter().flat_map(|p| &p.rails).map(rail).collect(),

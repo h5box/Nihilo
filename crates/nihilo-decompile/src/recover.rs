@@ -42,7 +42,7 @@ pub fn project(files: &[File], registry: &Registry, notes: &mut Diags) -> Result
     let image = firmware::find(files, notes);
     let title = title(&board, files);
     let modules = modules::find(&base, &library, &found, &wiring);
-    let texts = extras::texts(&board, &writings, &found, notes);
+    let texts = extras::texts(&board.outline, &writings, &found, notes);
     let look = Look { letters: extras::letters(&texts, notes), ..extras::look(files) };
     let mut sheet = Sheet {
         holes: extras::screw_holes(&board, &found, notes),

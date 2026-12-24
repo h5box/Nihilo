@@ -14,11 +14,14 @@ first, whatever the simulation says.
 
 ## Outside of this version
 
-CHARTER.md describes where this is going. What is missing on the way there:
+The charter in the repository of Nihilo describes where this is going. What is missing on the
+way there:
 
 - One microcontroller per device, and one type of it: the CH32V003. No FPGA, no logic of one's
   own, no radio, no mains voltage.
 - Two copper layers on a flat board. No tracks within the enclosure.
+- Boards of a few dozen parts. Laying out 116 took a minute at the least effort, and 316 were
+  not done after two.
 - No field solver: heat, edges and emissions are estimates with their basis, see below.
 - Several devices talk to each other over a serial line and run the same firmware.
 - Stock and prices are those of the day that each package states. Nothing asks a supplier.
@@ -26,16 +29,48 @@ CHARTER.md describes where this is going. What is missing on the way there:
 - Nothing comes back from devices in the field. What happened there has to be written down as
   a scenario by whoever looks at the measurements.
 
+## A project is a program
+
+The models in a project's own packages are C. Whatever simulates a device compiles them and runs
+them on this machine, with the rights of whoever calls `nihilo`. Read a project of somebody else
+before you run it, like any other program. `check` runs nothing of it.
+
+## What the source cannot say
+
+- An enclosure is a box of two halves with openings. It has no clear pane over a display or a
+  lamp, no text, no feet, no hooks and no place for a magnet. Its holes stay open to water.
+  A module such as a display is held by its soldered pins alone, so a push on it bends them.
+- A promise looks at a fixed stretch of its story, not at one that begins with an event, and it
+  counts pulses, not bursts or pauses. `sim` and `fab` can differ by milliseconds, so leave
+  some room at both ends.
+- A board is a rectangle, with round corners if wanted, and screw holes for M2, M2.5 or M3. No
+  other outline, no slots and cut-outs of one's own, and no parts that have pads but are not
+  fitted.
+- A warning cannot be accepted with a reason. It comes with every run and is in the report.
+- Nothing complains about ceramic capacitors or crystals so close to the edge of the board that
+  they can crack where boards are separated. Give them a `place`.
+
 ## What the simulation leaves out
 
 **Circuit.** The equations are in `crates/nihilo-native/rt/analog.md`.
 
 - Tracks are ideal while the device runs: no resistance, no inductance, no reflections, no
   coupling from one to the next. Each pin adds 2 pF for its share of the trace.
-- Every part has the temperature of the room. Its own heat does not change what it does.
+- A cable has resistance but no inductance. The moment of plugging in shows as several
+  amperes for a few microseconds, while the capacitors behind the plug fill; a real cable makes
+  the peak lower and longer.
+- Every part has the temperature of the room. Its own heat does not change what it does; `P007`
+  tells by how much a sensor for the room's temperature will be wrong.
 - A regulator has no thermal shutdown and no undershoot beyond its output resistance.
+- A fuse never blows and never trips: it is a small resistance. Carrying more than its rating is
+  reported like for any other part (`S003`).
+- Light does not travel. What a lamp or a display gives off does not reach a light sensor, not
+  even one beside it in the same device: the sensor sees what its stimulus says, and a scenario
+  has to change that by itself. Heat and sound of the device reach no sensor either.
 - Capacitors do not age. How a ceramic one shrinks under voltage comes from typical curves.
-- `sim` uses nominal values. Tolerances are varied by `evolve` and `redteam`.
+- `sim` uses nominal values. Tolerances are varied by `evolve`, which gives every part the
+  spread of the production test, and by `redteam`, but there not those of diodes,
+  light-emitting diodes and transistors, which are as typical as their package says.
 
 **Processor.** WCH does not publish how long an instruction takes. The simulator counts one
 cycle, one more for an access to memory, two more for a jump, and the wait states of the
@@ -47,10 +82,15 @@ SPI, the operational amplifier, one timer triggering the other, timer DMA bursts
 flash and option bytes, and the rarer modes of the USART (LIN, IrDA, smart card, synchronous,
 mute, flow control). It does not notice a source too weak for the sampling time of
 the converter; the HAL's 60 us is enough up to about 2 Mohm. The speed setting of an output
-does not change its edges.
+does not change its edges. Address and count of a DMA channel that is written while the channel
+is enabled are a fault and stay as they were, as the manual has it (RM 8.3.4). WCH's own example
+SoftUART does just that, so here it sends only its first byte; whether the chip takes it is open.
 
 **HAL.** I2C is made in software and runs at 271 to 289 kHz where 400 are asked for, and at 80 to
-87 kHz for 100. The times of the bus are kept.
+87 kHz for 100. The times of the bus are kept. Pulses for addressable lamps are timed by timer
+and DMA. That interrupts of up to 52 us do not spoil a frame rests on the assumed cost of
+instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` returns
+`HAL_ELATE`. No lamp has been driven by a real chip.
 
 ## Attacks and production test
 
@@ -83,11 +123,53 @@ joint that still conducts.
   `order.md` lists them, those that nobody has seen first. Look at them before you pay.
 - Prices come from published lists and from quotes for bare boards. No quote for an assembled
   board of ours exists.
-- No one has printed an enclosure or a jig, or put a board into one.
+- Nothing tells the worker what must be kept from a part while others are soldered by hand,
+  such as flux and cleaner from a humidity sensor. Its data sheet does.
+- No one has printed an enclosure or a jig, or put a board into one. Gaps, and the holes for
+  screws and contacts, come from data sheets and geometry. Print the base, the lid, a plunger
+  and the bed of the jig once before you print more.
+- A board that is turned by half may go into the bed of the jig if its outline and its screw
+  holes look the same then. The clamp does not go down on it: do not force it.
 - Heat, voltage drop, edges and emissions are steady-state estimates.
   docs/PHYSICS.md says how far each of them can be trusted; where a model is coarse it
   warns too early. Passing P005 is no proof of passing a test laboratory.
+- Heat and voltage drop take the current of a whole scenario on average. An alarm that sounds
+  for one second out of five counts with a fifth of its power, even if in the field it sounds
+  until somebody comes. Write a scenario in which it does so from start to end, at the highest
+  `ambient`: only then `P001` sees it.
 - The compiler does not know the laws for selling a device: safety, radio, waste, batteries.
+
+## Reading boards back
+
+`decompile` is exact about the copper and has to guess about the rest.
+
+- It reads what a factory gets: Gerber, drill files, lists of parts, and an image of the
+  firmware. No photographs and no project files of other programs.
+- Two copper layers on a rectangular board. More layers are refused; another outline,
+  cut-outs and holes for other screws are named, but do not come back.
+- Nets follow from copper and holes and can be relied on. Parts and values come from the
+  lists. A part that the registry does not know comes back with its pads, its pins and
+  questions, and does nothing in the simulation until somebody answers them.
+- Files that name their pads (Gerber X2) and come with a placement list are read best. Without
+  the names, pads of unknown parts side by side can be given to the wrong one. Without the
+  list, a part is found only where its designator is printed beside pads that fit it. A
+  warning says where that is so.
+- Damage that nothing else in the files contradicts goes unnoticed: a wrong digit in the
+  place of a screw hole, for example.
+- Firmware comes back as an image, which runs as it is. There is no way back to its source.
+- It was tried with boards of this compiler and with the eleven sample boards of KiCad that
+  have two layers and parts on them: every net came back. Of fifty other collections of files
+  that people have published, 23 came back as projects that compile, and 27 were refused with
+  a reason. Nobody has held those projects against the boards they came from.
+
+## The page for people
+
+- It is in English and Chinese. Diagnostics, descriptions of parts and the texts of the source
+  stay in the language in which they were written.
+- It has been opened in Chromium only, in windows as small as a phone's too. No one has tried
+  Firefox, Safari or a real phone.
+- The light of a lamp is estimated from its voltage at that moment. The current out of the supply
+  is told as an average and a peak, not over time.
 
 ## Numbers nobody has published
 
@@ -99,7 +181,8 @@ the package.
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
-| SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms |
+| SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |
+| AP2112K | the 60 ohm that discharge its output need 2.5 V at the input, and take up to 10 ms to notice that it has gone |
 | WS2812B | pulses between the limits of the datasheet are decided at 480 ns |
 | TS-1187A | the contact bounces for up to 10 ms, as in a comparable switch of another maker |
 | SN74LV1T34 | its delay at 5 V holds at every supply |

@@ -251,7 +251,8 @@ I2C port, whose acknowledge causes such bumps, nor for those of an analog conver
 **Parts.** The current of a part with a behavioural supply is everything that enters
 its supply pin: `nh_load`, output stages, pull-ups. Any other part is measured at its
 first element; a part without elements reports zeros. Averages are of the
-magnitude. Power is heat: what elements, output stages, pulls, protection and loads
+magnitude, also those that `expect current` compares: what flows into a capacitor and out
+again counts twice and does not cancel. Power is heat: what elements, output stages, pulls, protection and loads
 of the part dissipate, not what they store or pass on.
 
 **Supply.** Sum over all `supply` elements of harness parts and every injected `Source`,

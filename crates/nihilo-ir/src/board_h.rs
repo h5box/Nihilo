@@ -2,7 +2,7 @@
 //! `board.h`. The front end uses the list to find names that collide, the native
 //! back end to write the file.
 
-use crate::{Design, Interface, NetKind, PartClass, Span, Unit};
+use crate::{Design, Interface, NetKind, PartClass, PartId, Quantity, Span, Unit};
 use std::fmt::Write;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -15,9 +15,11 @@ pub struct Define {
     pub origin: Option<Span>,
 }
 
-/// Upper case, everything C does not allow in a name turned into `_`.
+/// Upper case, everything that is no letter or digit turned into `_`. C takes the letters
+/// of all scripts.
 pub fn macro_name(s: &str) -> String {
-    s.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_uppercase() } else { '_' }).collect()
+    let one = |c: char| if c.is_alphabetic() || c.is_ascii_digit() { c.to_uppercase().collect() } else { "_".to_string() };
+    s.chars().map(one).collect()
 }
 
 impl Design {
@@ -62,14 +64,11 @@ impl Design {
             }
         }
         for (id, p) in self.real_parts() {
-            let Some(q) = p.value else { continue };
-            let (unit, value) = match (self.def(id).class, q.unit) {
-                (PartClass::Resistor, Unit::Ohm) if q.value.fract() == 0.0 => ("ohms", q.value),
-                (PartClass::Resistor, Unit::Ohm) => ("milliohms", (q.value * 1e3).round()),
-                (PartClass::Capacitor, Unit::Farad) => ("picofarads", (q.value * 1e12).round()),
-                _ => continue,
-            };
-            add(&format!("{}_{unit}", p.path), format!("{value}"), &format!("{} {q}", p.path), p.origin.as_ref());
+            for (param, q) in self.told(id) {
+                let Some((unit, value)) = whole(q) else { continue };
+                let about = joined([&p.path, param, &q.to_string()], " ");
+                add(&joined([&p.path, param, unit], "_"), format!("{value}"), &about, p.origin.as_ref());
+            }
         }
         for n in self.nets.iter().filter(|n| n.kind == NetKind::Power) {
             if let Some(v) = n.volts {
@@ -78,6 +77,59 @@ impl Design {
         }
         out
     }
+
+    /// The numbers of a part that firmware is told, with the names of their parameters.
+    /// A resistor or a capacitor has one that needs no name.
+    fn told(&self, id: PartId) -> Vec<(&str, Quantity)> {
+        let (part, def) = (&self.parts[id], self.def(id));
+        match (def.class, part.value) {
+            (PartClass::Resistor, Some(q)) if q.unit == Unit::Ohm => vec![("", q)],
+            (PartClass::Capacitor, Some(q)) if q.unit == Unit::Farad => vec![("", q)],
+            _ => def.params.iter().filter_map(|k| Some((k.as_str(), *part.params.get(k)?))).collect(),
+        }
+    }
+
+    /// All macros that follow from the values of this part, whatever these are.
+    pub fn value_macros(&self, id: PartId) -> Vec<String> {
+        let units = |q: Quantity| match q.unit {
+            Unit::Ohm => vec!["ohms", "milliohms"],
+            Unit::One => vec!["", "milli"],
+            _ => whole(q).map(|(unit, _)| unit).into_iter().collect(),
+        };
+        let path = &self.parts[id].path;
+        let of =
+            |(param, q): (&str, Quantity)| units(q).into_iter().map(|u| macro_name(&joined([path, param, u], "_"))).collect::<Vec<_>>();
+        self.told(id).into_iter().flat_map(of).collect()
+    }
+}
+
+fn joined(words: [&str; 3], with: &str) -> String {
+    words.into_iter().filter(|w| !w.is_empty()).collect::<Vec<_>>().join(with)
+}
+
+/// A quantity as firmware wants it: an integer in a unit that the name tells. For each unit
+/// that a parameter can have.
+fn whole(q: Quantity) -> Option<(&'static str, f64)> {
+    let (unit, scale) = match q.unit {
+        Unit::Ohm if q.value.fract() == 0.0 => ("ohms", 1.0),
+        Unit::Ohm => ("milliohms", 1e3),
+        Unit::One if q.value.fract() == 0.0 => ("", 1.0),
+        Unit::One => ("milli", 1e3),
+        Unit::Farad => ("picofarads", 1e12),
+        Unit::Henry => ("nanohenries", 1e9),
+        Unit::Volt => ("millivolts", 1e3),
+        Unit::Ampere => ("microamps", 1e6),
+        Unit::Watt => ("milliwatts", 1e3),
+        Unit::Hertz => ("hertz", 1.0),
+        Unit::Baud => ("baud", 1.0),
+        Unit::Second => ("microseconds", 1e6),
+        Unit::Metre => ("micrometres", 1e6),
+        Unit::Celsius => ("millicelsius", 1e3),
+        Unit::Percent => ("ppm", 1e6),
+        Unit::Usd | Unit::Gram | Unit::Joule | Unit::Byte | Unit::Degree | Unit::CelsiusPerWatt | Unit::Decibel => return None,
+    };
+    // Adding zero takes the sign off a zero.
+    Some((unit, (q.value * scale).round() + 0.0))
 }
 
 /// A string literal of C for any text.

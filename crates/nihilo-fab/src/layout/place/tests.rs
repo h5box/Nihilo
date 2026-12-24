@@ -2,16 +2,17 @@
 
 use super::alike::Order;
 use super::cost::Arrangement;
-use super::model::{Freedom, Model};
+use super::model::{Freedom, Model, Pose};
 use super::random::Random;
 use super::search::{Plan, Search};
 use super::{PLAN, Placer, placements};
-use crate::layout::{devices, side_by_side};
+use crate::layout::letters::letters;
+use crate::layout::{devices, legible, side_by_side};
 use nihilo_geom::Shape;
 use nihilo_geom::copper::Origin;
-use nihilo_geom::place::{Footing, misses, outline};
+use nihilo_geom::place::{Clash, Footing, clashes, fixed, misses, outline};
 use nihilo_geom::surface::{INK_GAP_MM, Mark, ink, openings};
-use nihilo_ir::{Design, Layout, Placement};
+use nihilo_ir::{Design, Layer, Layout, PinRef, Placement, SilkText};
 
 #[path = "../../../tests/layout/measure.rs"]
 #[allow(dead_code)]
@@ -36,6 +37,28 @@ fn steps_agree_with_a_fresh_calculation() {
             assert!((quick.hard - slow.hard).abs() < 1e-9 && (quick.soft - slow.soft).abs() < 1e-6, "{quick:?} {slow:?}");
         }
     }
+}
+
+#[test]
+fn corners_for_the_jig_agree_with_a_second_count() {
+    let mut seen = [0; 4];
+    for name in ["below", "bare", "thermometer-crowded"] {
+        let d = device(name);
+        let m = Model::new(&d);
+        for seed in 0..12 {
+            let placed = placements(&Search::new(&m, Random::new(seed)).now);
+            let missing = m.board.supports.missing(&d, &placed);
+            assert_eq!(missing, 3usize.saturating_sub(measure::held_corners(&d, &placed)), "{name} {seed}");
+            seen[missing] += 1;
+        }
+    }
+    assert!(seen[0] > 5 && seen[1] + seen[2] > 5, "{seen:?}");
+    // Screws hold it, or nothing can.
+    let missing = |d: &Design| Model::new(d).board.supports.missing(d, &[]);
+    assert_eq!(missing(&device("clock")), 0);
+    let r = devices::Recipe { board: "place sw0 at 4mm 4mm\n place sw1 at 4mm 20mm", buttons: 2, ..Default::default() };
+    let d = devices::design_of(&r.source((30.0, 24.0)));
+    assert!(Model::new(&d).board.supports.is_empty() && measure::held_corners(&d, &[]) == 4);
 }
 
 /// Whether the dot beside pin 1 of the first cannot be printed whole because of
@@ -94,6 +117,85 @@ fn wishes_agree_with_the_rules() {
             assert!((quick - slow).abs() < if odd { 2.0 } else { 0.01 }, "{quick} {slow}");
         }
     }
+}
+
+/// Where the search would have the name of a pin, nobody takes it for that of
+/// another pin of the part.
+#[test]
+fn names_of_pins_are_beside_their_pins() {
+    let r = devices::Recipe { lights: 1, links: 1, outputs: 1, ..Default::default() };
+    let named = ["rl0.A", "rl0.B", "dl0.A", "q0.G", "q0.D", "link0.P1", "link0.P3", "link0.P4"];
+    for name in named {
+        let board: &str = format!("text \"N2\" near {name}").leak();
+        let d = devices::design_of(&devices::Recipe { board, ..r.clone() }.source((40.0, 30.0)));
+        let (path, pin) = name.split_once('.').unwrap();
+        let part = d.part_by_path(path).unwrap();
+        let pin = d.def(part).pins.iter().position(|p| p.name == pin).unwrap();
+        let m = Model::of(&d, &[part]);
+        let ways = m.items[1].stances.iter().enumerate().filter(|(_, s)| s.cost < 10.0);
+        let mut good = [0; 4];
+        for (k, s) in ways {
+            let (turn, b) = (k % 4, s.ink[0]);
+            let at = Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 90.0 * turn as f64, layer: Layer::Top };
+            let (x_mm, y_mm, rot_deg) = ((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0, if b.width() < b.height() { 90.0 } else { 0.0 });
+            let text = SilkText { text: "N2".into(), layer: Layer::Top, x_mm, y_mm, rot_deg };
+            let l = Layout { placements: vec![at], ..Layout::default() };
+            assert!(!legible::misnames(&d, &l, &text, PinRef { part, pin }), "{name} {at:?} {text:?}");
+            good[turn] += 1;
+        }
+        assert!(good.iter().all(|n| *n > 0), "{name} {good:?}");
+    }
+}
+
+/// A header at the edge, and a resistor somewhere on its other side.
+#[test]
+fn room_for_the_names_of_pins_agrees_with_the_letters() {
+    const NAMES: [&str; 4] = ["GND", "TX", "RX", "3V3"];
+    let texts = [0, 1, 2, 3].map(|i| format!("text \"{}\" near link0.P{}\n", NAMES[i], i + 1)).concat();
+    let board = format!("place link0 edge right at 15mm\n {texts}");
+    let d = devices::design_of(&devices::Recipe { links: 1, lights: 1, board: board.leak(), ..Default::default() }.source((40.0, 30.0)));
+    let [header, resistor] = ["link0", "rl0"].map(|path| d.part_by_path(path).unwrap());
+    let m = Model::of(&d, &[header, resistor]);
+    let names = *m.letters_of[0].iter().find(|i| m.items[**i].stances[0].ink.len() == NAMES.len()).unwrap();
+    let mut r = Random::new(6);
+    let (mut roomy, mut unseen) = (0, 0);
+    for _ in 0..250 {
+        let (x, y, turn) = (29.0 + 8.0 * r.share(), 9.0 + 12.0 * r.share(), r.below(4));
+        let beside = Placement { part: resistor, x_mm: x, y_mm: y, rot_deg: 90.0 * turn as f64, layer: Layer::Top };
+        let mut l = Layout { placements: vec![fixed(&d, header).unwrap(), beside], ..Layout::default() };
+        if !clashes(&d, &l.placements).is_empty() {
+            continue;
+        }
+        let mut poses = vec![m.items[0].home; m.items.len()];
+        poses[1] = Pose { x, y, turn };
+        let room = (0..m.items[names].stances.len()).step_by(4).any(|way| {
+            poses[names].turn = way;
+            let a = Arrangement::new(&m, poses.clone());
+            let own = m.items[names].stances[way].cost;
+            own < 10.0 && a.between(names, names).soft == own && a.between(names, 1).soft == 0.0
+        });
+        l.texts = letters(&d, &l).texts;
+        let in_line = legible::in_line(&d, &l, &NAMES);
+        assert!(in_line || !room, "{:?} {:?}", l.placements, l.texts);
+        roomy += usize::from(room);
+        unseen += usize::from(in_line && !room);
+    }
+    assert!(roomy > 50 && unseen < roomy / 4, "{roomy} {unseen}");
+}
+
+/// The pads of two lights can come as close as 2 mm, where the lights stand exactly in
+/// line and touch. Whoever is told that a wish is impossible will give it up.
+#[test]
+fn no_wish_is_blamed_that_can_be_kept() {
+    let blamed = |board: &'static str| {
+        let r = devices::Recipe { board, chain: 11, sensors: 1, lights: 3, links: 1, ..Default::default() };
+        let d = devices::design_of(&r.source((62.5, 16.0)));
+        let trouble = ["px5", "px0", "link0", "px3"].map(|p| (d.part_by_path(p).unwrap(), None, Clash::Outline));
+        super::fit::torn(&d, &trouble).map(|e| e.message)
+    };
+    assert_eq!(blamed("place px5 near px10.DIN within 2.08mm"), None);
+    let impossible = "no place keeps the wish `place px5 near px10.DIN within 1.9mm`";
+    assert_eq!(blamed("place px5 near px10.DIN within 1.9mm").as_deref(), Some(impossible));
 }
 
 /// The parts of every repeated circuit by their names, unit by unit.

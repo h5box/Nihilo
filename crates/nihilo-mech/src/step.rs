@@ -2,6 +2,7 @@
 
 use crate::boundary::{Boundary, Curve, Surface};
 use crate::solid::Solid;
+use nihilo_ir::Rgb;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
@@ -84,7 +85,7 @@ impl Solid {
         let definition_shape = f.put(format_args!("PRODUCT_DEFINITION_SHAPE('','',#{definition})"));
         f.put(format_args!("SHAPE_DEFINITION_REPRESENTATION(#{definition_shape},#{shape})"));
 
-        if let Some([r, g, b]) = rgb(&self.color) {
+        if let Some([r, g, b]) = Rgb::parse(&self.color).map(|c| c.0.map(|part| f64::from(part) / 255.0)) {
             let colour = f.put(format_args!("COLOUR_RGB('',{},{},{})", real(r), real(g), real(b)));
             let fill = f.put(format_args!("FILL_AREA_STYLE_COLOUR('',#{colour})"));
             let fill = f.put(format_args!("FILL_AREA_STYLE('',(#{fill}))"));
@@ -175,11 +176,6 @@ impl File {
     }
 }
 
-fn rgb(hex: &str) -> Option<[f64; 3]> {
-    let v = u32::from_str_radix(hex.strip_prefix('#').filter(|h| h.len() == 6)?, 16).ok()?;
-    Some([v >> 16, v >> 8, v].map(|c| f64::from(c & 255) / 255.0))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -188,8 +184,6 @@ mod tests {
     #[test]
     fn numbers() {
         assert_eq!([real(1.0), real(-0.0), real(2.5), real(-0.1)], ["1.", "0.", "2.5", "-0.1"]);
-        assert_eq!(rgb("#ff0080"), Some([1.0, 0.0, 128.0 / 255.0]));
-        assert_eq!(rgb("red"), None);
     }
 
     /// OpenCASCADE reads the files, finds nothing wrong and measures the same.

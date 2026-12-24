@@ -68,6 +68,13 @@ pub struct Serial {
     pub volts: f64,
 }
 
+impl Serial {
+    /// Seconds for so many bytes: start bit, eight bits, stop bit.
+    pub fn takes(&self, bytes: usize) -> f64 {
+        bytes as f64 * 10.0 / self.baud
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Button {
     pub name: String,
@@ -99,6 +106,7 @@ pub struct Spread {
 }
 
 /// Everything that can be attacked.
+#[derive(Clone)]
 pub struct Surface {
     pub contacts: Vec<Contact>,
     /// Names of contacts that are not struck: on ground, and on nothing.
@@ -130,6 +138,20 @@ impl Surface {
             knobs: knobs(d),
             spreads: spreads(d),
         }
+    }
+
+    /// The same as this scenario finds it.
+    pub fn found_by(&self, d: &Design, sc: &Scenario) -> Surface {
+        let mut out = self.clone();
+        for f in &mut out.feeds {
+            if let Some(knob) = &f.knob {
+                f.volts = at_start(d, sc, f.part, knob);
+            }
+        }
+        for k in &mut out.knobs {
+            k.default = at_start(d, sc, k.part, &k.stimulus);
+        }
+        out
     }
 }
 
@@ -173,41 +195,49 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
     let (mut out, mut fixed) = (Vec::new(), Vec::new());
     for (part, p) in harness(d) {
         let def = d.def(part);
-        let output = def.pins.iter().position(|x| x.kind == PinKind::PowerOut);
-        let Some((pin, net)) = output.and_then(|i| Some((i, p.pins[i]?))).filter(|(_, net)| *net != d.ground) else { continue };
-        let sources = || p.elements.iter().filter(|e| e.kind == ElementKind::Supply);
-        let direct = |e: &&Element| e.nodes.first() == Some(&Node::Pin(pin));
-        let Some(e) = sources().find(|e| e.bind.contains_key("volts")).or_else(|| sources().find(direct)) else {
-            fixed.push(p.path.clone());
-            continue;
-        };
-        let knob = e.bind.get("volts").cloned();
-        let contact = d.pins_on(net).find(|(r, _)| d.def(r.part).class == PartClass::Connector).map(|(r, _)| d.pin_path(r));
-        out.push(Feed {
-            name: p.path.clone(),
-            part,
-            net,
-            element: e.name.clone(),
-            volts: knob.as_ref().map_or(e.params["volts"], |k| at_start(d, part, k)),
-            knob,
-            ohms: e.params["ohms"],
-            plug: cable::plug(d, net),
-            usb: is_usb(d, part),
-            contact,
-        });
+        let outputs: Vec<usize> = (0..def.pins.len()).filter(|i| def.pins[*i].kind == PinKind::PowerOut).collect();
+        for &pin in &outputs {
+            let Some(net) = p.pins[pin].filter(|net| *net != d.ground) else { continue };
+            let name = if outputs.len() == 1 { p.path.clone() } else { format!("{}.{}", p.path, def.pins[pin].name) };
+            let sources = || p.elements.iter().filter(|e| e.kind == ElementKind::Supply);
+            let direct = |e: &&Element| e.nodes.first() == Some(&Node::Pin(pin));
+            // Something may lie between a source and the only pin that it can feed.
+            let only = || sources().find(|e| outputs.len() == 1 && e.bind.contains_key("volts"));
+            let Some(e) = only().or_else(|| sources().find(direct)) else {
+                fixed.push(name);
+                continue;
+            };
+            let knob = e.bind.get("volts").cloned();
+            let contact = d.pins_on(net).find(|(r, _)| d.def(r.part).class == PartClass::Connector).map(|(r, _)| d.pin_path(r));
+            out.push(Feed {
+                name,
+                part,
+                net,
+                element: e.name.clone(),
+                volts: knob.as_ref().map_or(e.params["volts"], |k| untouched(d, part, k)),
+                knob,
+                ohms: e.params["ohms"],
+                plug: cable::plug(d, net),
+                usb: is_usb(d, part),
+                contact,
+            });
+        }
     }
     (out, fixed)
 }
 
-/// Value of a stimulus while the device works: what a scenario sets it to when it
-/// begins, or its default.
-pub fn at_start(d: &Design, part: PartId, stimulus: &str) -> f64 {
-    let set = d.scenarios.iter().flat_map(|s| &s.steps).filter(|s| s.at == 0.0).find_map(|s| match &s.action {
-        Action::Set { part: p, stimulus: name, value, .. } if *p == part && name == stimulus => Some(*value),
+/// Value of a stimulus that no scenario has touched.
+pub fn untouched(d: &Design, part: PartId, stimulus: &str) -> f64 {
+    d.def(part).stimuli.iter().find(|s| s.name == stimulus).map_or(0.0, |s| s.default.value)
+}
+
+/// Value of a stimulus when a scenario begins.
+pub fn at_start(d: &Design, sc: &Scenario, part: PartId, stimulus: &str) -> f64 {
+    let mut set = sc.steps.iter().filter(|s| s.at == 0.0).filter_map(|s| match &s.action {
+        Action::Set { part: p, stimulus: name, value, over } if *p == part && name == stimulus && *over == 0.0 => Some(*value),
         _ => None,
     });
-    let default = || d.def(part).stimuli.iter().find(|s| s.name == stimulus).map_or(0.0, |s| s.default.value);
-    set.unwrap_or_else(default)
+    set.next_back().unwrap_or_else(|| untouched(d, part, stimulus))
 }
 
 fn buses(d: &Design) -> Vec<Wires> {
@@ -219,7 +249,7 @@ fn buses(d: &Design) -> Vec<Wires> {
     d.buses.iter().filter(|b| b.interface == Interface::I2c).filter_map(wires).collect()
 }
 
-fn serials(d: &Design) -> Vec<Serial> {
+pub fn serials(d: &Design) -> Vec<Serial> {
     let one = |(part, p): (PartId, &Part)| {
         let port = d.def(part).ports.iter().find(|x| x.interface == Interface::Uart)?;
         let (_, pin) = port.roles.iter().find(|(role, _)| role == "rx")?;
@@ -249,7 +279,7 @@ fn knobs(d: &Design) -> Vec<Knob> {
     let mut out = Vec::new();
     for (part, p) in d.parts.iter().enumerate() {
         for s in &d.def(part).stimuli {
-            let default = at_start(d, part, &s.name);
+            let default = s.default.value;
             out.push(Knob {
                 name: format!("{}.{}", p.path, s.name),
                 part,
@@ -295,4 +325,30 @@ fn spreads(d: &Design) -> Vec<Spread> {
 
 fn around(value: f64, tolerance: f64) -> Range {
     Range::new(value * (1.0 - tolerance), value * (1.0 + tolerance))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A supply with several outputs feeds the device through each of them.
+    #[test]
+    fn a_supply_with_two_outputs() {
+        let mut p = nihilo_lang::Project::detached();
+        let twin = "package \"1.0.0\"\nbrief \"Two rails\"\npart Twin {\n class harness\n brief \"Two rails\"\n pin 1 A power-out\n \
+             pin 2 B power-out\n pin 3 N ground\n stimulus high 5V 0V..30V \"one\"\n stimulus low 3.3V 0V..30V \"other\"\n \
+             model { supply a A N volts high ohms 0.05ohm; supply b B N volts low ohms 0.05ohm }\n}\n";
+        let files = [("package.nhl".to_string(), twin.as_bytes().into())].into();
+        p.registry.insert(nihilo_lang::Package { path: "lab/twin".into(), files });
+        let device = "use lab/twin\ndevice X {\n net HIGH 5V\n net LOW 3.3V\n net GND ground\n \
+             harness { t: Twin; t.A -- HIGH; t.B -- LOW; t.N -- GND }\n HIGH -- r: Res(10k) -- GND\n LOW -- s: Res(10k) -- GND\n}\n\
+             scenario on for 1ms { expect volts LOW 3.2V..3.4V }\n";
+        p.overlay.insert(p.manifest.device.hardware.clone(), device.into());
+        let c = nihilo_lang::compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let (feeds, fixed) = feeds(&d);
+        let seen: Vec<(&str, Option<&str>, f64)> = feeds.iter().map(|f| (f.name.as_str(), f.knob.as_deref(), f.volts)).collect();
+        assert_eq!(seen, [("t.A", Some("high"), 5.0), ("t.B", Some("low"), 3.3)]);
+        assert!(fixed.is_empty(), "{fixed:?}");
+    }
 }

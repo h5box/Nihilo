@@ -33,6 +33,13 @@ pub struct Listed {
     pub absent: bool,
 }
 
+impl Listed {
+    /// What the part is, in the words of the list.
+    pub fn told(&self) -> String {
+        [&self.value, &self.mpn, &self.lcsc].into_iter().find(|t| !t.is_empty()).cloned().unwrap_or_default()
+    }
+}
+
 /// All lists together.
 #[derive(Debug, Default)]
 pub struct Lists {

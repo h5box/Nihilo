@@ -5,7 +5,7 @@
 
 mod fake;
 
-use nihilo_ir::{Action, Design, Expect, Expectation, NetId, PartId, Range, Scenario, SimReport, Step};
+use nihilo_ir::{Action, Colors, Design, Expect, Expectation, NetId, PartId, Range, Rgb, Scenario, SimReport, Step};
 use nihilo_native::{Image, Injection, RunOptions, Session, run_scenario};
 
 const STAGE: &str = r#"
@@ -38,6 +38,9 @@ device Stage {
     oled: Display
     oled.VDD -- VDD
     oled.VSS -- GND
+    lamp: Sign
+    lamp.VDD -- VDD
+    lamp.VSS -- GND
     harness {
         power: BenchSupply
         power.P -- VDD
@@ -55,10 +58,13 @@ device Stage {
 scenario stage for 100ms {
     at 10ms press key for 5ms
     at 20ms set sign.lamps 7
+    at 20ms set lamp.color 16744448         // #ff8000
     at 30ms send term "hello"
     at 40ms set sign.lamps 9
+    at 40ms set lamp.color 2097408          // #200100
     at 50ms set power.volts 4V over 10ms
     at 62ms pulse sign.lamps 30 for 6ms
+    at 62ms pulse lamp.color 255 for 6ms
 }
 scenario empty for 100ms { }
 "#;
@@ -214,6 +220,7 @@ fn transitions() {
 fn pixels() {
     let (d, image) = stage("idle");
     let lit = |name: &str, min, max, by| Expectation::Lit { part: part(&d, name), range: Range::new(min, max), by };
+    let all = |min, max, from, to| Expectation::LitThroughout { part: part(&d, "sign"), range: Range::new(min, max), from, to };
     let most = f64::INFINITY;
     judge(
         &d,
@@ -234,6 +241,54 @@ fn pixels() {
             (lit("oled", 0.0, 0.0, None), (true, "0 pixels", Some(0.1))),
             (lit("oled", 1.0, most, None), (false, "0 pixels", Some(0.1))),
             (lit("oled", 0.0, 0.0, Some(MS)), (true, "0 pixels at 0s", Some(0.0))),
+            // During a window: at both ends and every 10 ms between them.
+            (all(0.0, 0.0, 0.0, 20.0 * MS - PS), (true, "0 pixels", Some(20.0 * MS - PS))),
+            (all(0.0, 0.0, 0.0, 20.0 * MS), (false, "7 pixels at 20ms", Some(20.0 * MS))),
+            (all(7.0, 9.0, 20.0 * MS, 60.0 * MS), (true, "7..9 pixels", Some(60.0 * MS))),
+            (all(0.0, 7.0, 5.0 * MS, 0.1), (false, "9 pixels at 45ms", Some(45.0 * MS))),
+            (all(0.0, 9.0, 5.0 * MS, 0.1), (false, "30 pixels at 65ms", Some(65.0 * MS))),
+        ],
+    );
+}
+
+fn colors(min: &str, max: &str) -> Colors {
+    let [min, max] = [min, max].map(|c| Rgb::parse(c).unwrap());
+    Colors { min, max }
+}
+
+#[test]
+fn colours() {
+    let (d, image) = stage("idle");
+    let (lamp, sign, oled) = (part(&d, "lamp"), part(&d, "sign"), part(&d, "oled"));
+    let color = |min, max, by| Expectation::Color { part: lamp, range: colors(min, max), by };
+    let all = |min, max, from, to| Expectation::ColorThroughout { part: lamp, range: colors(min, max), from, to };
+    let end = |part, min, max| Expectation::Color { part, range: colors(min, max), by: None };
+    judge(
+        &d,
+        &image,
+        0.1,
+        vec![
+            (color("#ff8000", "#ff8000", Some(20.0 * MS)), (true, "#ff8000 at 20ms", Some(20.0 * MS))),
+            (color("#ff8000", "#ff8000", Some(20.0 * MS - PS)), (false, "#000000", Some(20.0 * MS - PS))),
+            // Red, green and blue count each for itself.
+            (color("#fe7f00", "#ff8000", Some(45.0 * MS)), (true, "#ff8000 at 20ms", Some(20.0 * MS))),
+            (color("#fe7f01", "#ffffff", Some(45.0 * MS)), (false, "#200100", Some(45.0 * MS))),
+            (color("#010000", "#fe8000", Some(45.0 * MS)), (true, "#200100 at 40ms", Some(40.0 * MS))),
+            (color("#000000", "#ffffff", Some(MS)), (true, "#000000 at 0s", Some(0.0))),
+            // Blue from 62 to 68 ms, when nobody looks.
+            (color("#0000ff", "#0000ff", Some(0.1)), (false, "#200100", Some(0.1))),
+            (color("#0000ff", "#0000ff", Some(65.0 * MS)), (true, "#0000ff at 65ms", Some(65.0 * MS))),
+            // Without a time: at the end, and all lamps.
+            (end(lamp, "#200100", "#200100"), (true, "#200100", Some(0.1))),
+            (end(lamp, "#200101", "#ffffff"), (false, "#200100", Some(0.1))),
+            (end(oled, "#000000", "#000000"), (true, "#000000", Some(0.1))),
+            (end(sign, "#000000", "#c8c8c8"), (true, "#000000..#c8c8c8", Some(0.1))),
+            (end(sign, "#000000", "#c8c7c8"), (false, "#000000..#c8c8c8", Some(0.1))),
+            // During a window.
+            (all("#000000", "#000000", 0.0, 20.0 * MS - PS), (true, "#000000", Some(20.0 * MS - PS))),
+            (all("#000000", "#000000", 0.0, 20.0 * MS), (false, "#ff8000 at 20ms", Some(20.0 * MS))),
+            (all("#200100", "#ff80ff", 20.0 * MS, 60.0 * MS), (true, "#200100..#ff8000", Some(60.0 * MS))),
+            (all("#000000", "#ff8000", 5.0 * MS, 0.1), (false, "#0000ff at 65ms", Some(65.0 * MS))),
         ],
     );
 }
@@ -249,8 +304,10 @@ fn letter(k: u64) -> f64 {
 fn texts() {
     let (d, image) = stage("idle");
     let term = part(&d, "term");
-    let received = |text: &str, by| Expectation::Received { part: term, text: text.into(), by };
-    let never = |text: &str| Expectation::NotReceived { part: term, text: text.into() };
+    let received = |text: &str, by| Expectation::Received { part: term, text: text.into(), from: 0.0, by };
+    let between = |text: &str, from, by| Expectation::Received { part: term, text: text.into(), from, by };
+    let never = |text: &str| Expectation::NotReceived { part: term, text: text.into(), from: 0.0, to: 0.1 };
+    let absent = |text: &str, from, to| Expectation::NotReceived { part: term, text: text.into(), from, to };
     let (ell, hello) = (30.0 * MS + letter(3), 30.0 * MS + letter(4));
     let r = judge(
         &d,
@@ -265,6 +322,15 @@ fn texts() {
             (never("hello!"), (true, "not received", None)),
             (never("ll"), (false, "at 30.343ms", Some(ell))),
             (never("ello"), (false, "at 30.43ms", Some(hello))),
+            // From the picosecond in which its last letter is there to the same one.
+            (between("hello", hello, 0.1), (true, "at 30.43ms", Some(hello))),
+            (between("hello", hello + PS, 0.1), (false, "only at 30.43ms", Some(0.1))),
+            (between("l", ell, 0.1), (true, "at 30.343ms", Some(ell))),
+            (between("hello!", 50.0 * MS, 0.1), (false, "not received", Some(0.1))),
+            (absent("hello", 0.0, hello - PS), (true, "not received", None)),
+            (absent("hello", 0.0, hello), (false, "at 30.43ms", Some(hello))),
+            (absent("hello", hello, 0.1), (false, "at 30.43ms", Some(hello))),
+            (absent("hello", hello + PS, 0.1), (true, "not received", None)),
         ],
     );
     assert_eq!(r.nodes[0].consoles["term"], "hello");
@@ -276,11 +342,19 @@ fn before_the_end() {
     let (vdd, key, term) = (net(&d, "VDD"), net(&d, "KEY"), part(&d, "term"));
     let volts = |net, from, to| Expectation::Volts { net, range: Range::new(5.0, 5.0), from, to };
     let lit = |min, max, by| Expectation::Lit { part: part(&d, "sign"), range: Range::new(min, max), by };
+    let all = |min, max, from, to| Expectation::LitThroughout { part: part(&d, "sign"), range: Range::new(min, max), from, to };
+    let color = |c, by| Expectation::Color { part: part(&d, "lamp"), range: colors(c, c), by };
+    let lasting = |from, to| Expectation::ColorThroughout { part: part(&d, "lamp"), range: colors("#000000", "#000000"), from, to };
     judge(
         &d,
         &image,
         12.0 * MS,
         vec![
+            (color("#000000", None), (true, "#000000", None)),
+            (color("#ff8000", None), (false, "#000000", None)),
+            (color("#ff8000", Some(0.1)), (false, "#000000", None)),
+            (lasting(0.0, 50.0 * MS), (true, "#000000", None)),
+            (lasting(30.0 * MS, 50.0 * MS), (false, "not reached", None)),
             // Nobody has looked yet, so that happens now.
             (lit(0.0, 0.0, None), (true, "0 pixels", None)),
             (lit(1.0, 9.0, None), (false, "0 pixels", None)),
@@ -291,9 +365,12 @@ fn before_the_end() {
             (volts(key, MS, 50.0 * MS), (false, "0V..5V", None)),
             (volts(key, 30.0 * MS, 50.0 * MS), (false, "not reached", None)),
             (volts(key, 12.0 * MS, 50.0 * MS), (false, "not reached", None)),
-            (Expectation::Received { part: term, text: "hello".into(), by: 0.1 }, (false, "not received", None)),
-            (Expectation::Received { part: term, text: "hello".into(), by: 5.0 * MS }, (false, "not received", Some(5.0 * MS))),
-            (Expectation::NotReceived { part: term, text: "hello".into() }, (true, "not received", None)),
+            (all(0.0, 0.0, 0.0, 50.0 * MS), (true, "0 pixels", None)),
+            (all(1.0, 9.0, 5.0 * MS, 50.0 * MS), (false, "0 pixels at 5ms", Some(5.0 * MS))),
+            (all(0.0, 0.0, 30.0 * MS, 50.0 * MS), (false, "not reached", None)),
+            (Expectation::Received { part: term, text: "hello".into(), from: 0.0, by: 0.1 }, (false, "not received", None)),
+            (Expectation::Received { part: term, text: "hello".into(), from: 0.0, by: 5.0 * MS }, (false, "not received", Some(5.0 * MS))),
+            (Expectation::NotReceived { part: term, text: "hello".into(), from: 0.0, to: 0.1 }, (true, "not received", None)),
         ],
     );
 }
@@ -304,7 +381,7 @@ fn a_scenario_begins_anew() {
     let term = part(&d, "term");
     let mut s = fake::start(&image, &d, fake::scenario(&d, "stage"));
     let mut sc = fake::scenario(&d, "stage").clone();
-    let check = Expectation::NotReceived { part: term, text: "x".into() };
+    let check = Expectation::NotReceived { part: term, text: "x".into(), from: 0.0, to: 0.1 };
     sc.expects = vec![Expect { node: None, check, text: "no x".into(), origin: None }];
     // Before the scenario, in it, and in the one after it.
     s.send(None, term, b"x").unwrap();
@@ -467,6 +544,40 @@ fn a_picture_of_another_size() {
     let frames = s.report().unwrap().remove(0).frames;
     let sizes: Vec<_> = frames.iter().filter(|f| f.part == sign).map(|f| (f.at / MS, f.width, f.height, f.channels)).collect();
     assert_eq!(sizes, [(1.0, 8, 4, 3), (2.0, 4, 8, 3), (3.0, 4, 8, 1), (4.5, 4, 8, 1)]);
+}
+
+/// Nothing of an earlier picture shows where one has grown since its display was
+/// switched on: without colours it takes 32 bytes, with them 96.
+#[test]
+fn a_picture_that_has_grown() {
+    let (d, image) = stage("idle");
+    let (power, sign) = (part(&d, "power"), part(&d, "sign"));
+    let mut sc = fake::scenario(&d, "empty").clone();
+    let set = |ms: f64, part, stimulus: &str, value| Step {
+        at: ms * MS,
+        node: None,
+        action: Action::Set { part, stimulus: stimulus.into(), value, over: 0.0 },
+    };
+    sc.steps = vec![
+        set(0.0, sign, "grey", 1.0),
+        set(1.0, power, "volts", 0.0),
+        set(5.0, power, "volts", 5.0),
+        set(9.0, sign, "grey", 0.0),
+        set(15.0, sign, "lamps", 30.0),
+        set(25.0, sign, "lamps", 3.0),
+    ];
+    // Nobody looks at another display, whose picture would hide what is left of this one.
+    let lit = |n: f64| Expect {
+        node: None,
+        check: Expectation::Lit { part: sign, range: Range::new(n, n), by: Some(0.1) },
+        text: String::new(),
+        origin: None,
+    };
+    sc.expects = vec![lit(30.0), lit(3.0)];
+    let mut s = fake::start(&image, &d, &sc);
+    let r = run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
+    let measured: Vec<&str> = r.checks.iter().map(|c| c.measured.as_str()).collect();
+    assert_eq!(measured, ["30 pixels at 20ms", "3 pixels at 30ms"]);
 }
 
 /// A terminal without a supply is not on yet at time 0, and still reads everything,

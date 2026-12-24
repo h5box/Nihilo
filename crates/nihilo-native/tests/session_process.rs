@@ -118,7 +118,7 @@ fn models_that_break_something() {
     says(1.0, "the simulation died: wake() of `rogue`: does not come to an end");
     says(3.0, "the simulation died: wake() of `rogue`: access to memory that is not there");
     let e = says(4.0, "the simulation died (exit code 7)");
-    assert_eq!(e.data["exit"], "exit code 7");
+    assert_eq!((e.data["exit"].as_str(), e.help), (Some("exit code 7"), None));
     says(6.0, "the simulation died: `rogue`: nh_drive() for number 99 of 2");
     says(7.0, "the simulation died: `rogue`: nh_load() with a value that is not a number");
     let e = says(9.0, "the simulation died: last word");
@@ -223,7 +223,7 @@ fn back_from_a_dead_end() {
         s.stimulus(None, rogue, "mood", mood, 0.0).unwrap();
         let e = refused(s.run_until(5e-3));
         let words = format!("a million events within 10 us, the last at {last} s, and `rogue` wants to be woken again");
-        assert_eq!((e.code.as_str(), &e.message), ("S021", &words));
+        assert_eq!((e.code.as_str(), &e.message), ("S023", &words));
         assert_eq!(refused(s.run_until(6e-3)), e);
         s.restore(&kept).unwrap();
     }
@@ -250,10 +250,53 @@ fn back_from_a_dead_end() {
     s.restore(&kept).unwrap();
     // The next dead end has a reason of its own.
     s.stimulus(None, d.part_by_path("rogue").unwrap(), "mood", 2.0, 0.0).unwrap();
-    assert_eq!(refused(s.run_until(5e-3)).code, "S021");
+    assert_eq!(refused(s.run_until(5e-3)).code, "S023");
     s.restore(&kept).unwrap();
     let sc = fake::scenario(&d, "quiet");
     assert!(run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap().passed);
+}
+
+/// As much work as somebody has patience for.
+#[test]
+fn a_device_that_takes_too_long() {
+    let (d, image) = den();
+    let rogue = d.part_by_path("rogue").unwrap();
+    let mut s = open(&d, &image);
+    s.run_until(1e-3).unwrap();
+    let kept = s.snapshot().unwrap();
+    // It has an event of its own every microsecond, each worth four units.
+    let busy = |s: &mut Session, until: f64| {
+        s.restore(&kept).unwrap();
+        s.stimulus(None, rogue, "mood", 25.0, 0.0).unwrap();
+        s.run_until(until)
+    };
+    busy(&mut s, 21e-3).unwrap();
+    let pace = s.pace().unwrap();
+    assert!((4e6..4.4e6).contains(&pace), "{pace}");
+
+    s.allow(2e4, 0.0).unwrap();
+    let e = refused(busy(&mut s, 21e-3));
+    assert!(e.code == "S023" && e.message.starts_with("this takes too long: 0.005"), "{e:?}");
+    assert!(e.message.ends_with("and `rogue` wants to be woken again"), "{e:?}");
+    // It stays like that, and the way back is open. How a run is cut into pieces changes nothing.
+    assert_eq!(refused(s.run_until(30e-3)), e);
+    s.restore(&kept).unwrap();
+    s.stimulus(None, rogue, "mood", 25.0, 0.0).unwrap();
+    s.run_until(4e-3).unwrap();
+    assert_eq!(refused(s.run_until(21e-3)), e);
+
+    assert_eq!(refused(s.allow(1e9, 0.0)), e);
+
+    // More is allowed as time goes on.
+    s.restore(&kept).unwrap();
+    s.allow(100.0, 4.4e6).unwrap();
+    busy(&mut s, 21e-3).unwrap();
+    s.allow(100.0, 4e6).unwrap();
+    assert_eq!(refused(busy(&mut s, 21e-3)).code, "S023");
+    // Others are not held up.
+    s.restore(&kept).unwrap();
+    s.run_until(21e-3).unwrap();
+    assert_eq!(refused(s.allow(f64::NAN, 0.0)).code, "S022");
 }
 
 #[test]
@@ -264,6 +307,7 @@ fn killed_from_outside() {
     assert!(Command::new("kill").args(["-9", &s.process().to_string()]).status().unwrap().success());
     let e = refused(s.run_until(2e-3));
     assert_eq!((e.code.as_str(), e.message.as_str()), ("S021", "the simulation died (signal 9)"));
+    assert!(e.help.as_ref().unwrap().contains("memory ran out"));
     assert_eq!(refused(s.volts(0, 0)), e);
 
     // In the middle of a long run.
@@ -463,8 +507,8 @@ fn wrong_requests() {
     begin(&expect(Expectation::Pulses { net: 0, range: any, from: 0.0, to: 1.0 }), plain(), "1 s is not within the scenario");
     begin(&expect(Expectation::Amps { part: parts, range: any, from: 0.0, to: 1e-3 }), plain(), "there is no part");
     begin(&expect(Expectation::Lit { part: part("chip"), range: any, by: None }), plain(), "`chip` is no display");
-    begin(&expect(Expectation::Received { part: part("sign"), text: "x".into(), by: 0.0 }), plain(), "`sign` is no terminal");
-    begin(&expect(Expectation::NotReceived { part: part("term"), text: String::new() }), plain(), "an empty text");
+    begin(&expect(Expectation::Received { part: part("sign"), text: "x".into(), from: 0.0, by: 0.0 }), plain(), "`sign` is no terminal");
+    begin(&expect(Expectation::NotReceived { part: part("term"), text: String::new(), from: 0.0, to: 0.0 }), plain(), "an empty text");
     let mut absent = sc.clone();
     expect(Expectation::Volts { net: nets, range: any, from: 0.0, to: 1e-3 })(&mut absent);
     let origin = sc.expects[0].origin.clone();
@@ -666,6 +710,7 @@ impl Raw {
         start.extend(1u32.to_ne_bytes());
         start.extend((-1i32).to_ne_bytes());
         start.extend([0, 0]);
+        start.extend(1u32.to_ne_bytes());
         start.extend(8u32.to_ne_bytes());
         start.resize(start.len() + 8 * (1 + values as usize), 0);
         (raw, start)
@@ -705,6 +750,9 @@ impl Drop for Raw {
 fn stories_out_of_order() {
     let (_, image) = den();
     let (mut raw, blank) = Raw::open(&image);
+    let mut cramped = blank.clone();
+    cramped[11..15].fill(0);
+    assert_eq!(raw.ask(0, &cramped).unwrap(), (2, 0, b"no room for recordings".to_vec()));
     assert_eq!(raw.ask(0, &blank).unwrap().0, 0);
     let begin = |steps: &[u64], windows: &[(u64, u64)]| {
         let mut w = [1_000_000u64.to_ne_bytes(), 25f64.to_ne_bytes(), [0; 8]].concat();

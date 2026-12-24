@@ -170,7 +170,7 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, pixels: &BTreeMap<Pa
     }
 
     let scale = board_picture::scale_for(d, PICTURE_PIXELS);
-    let picture = |side| format!("data:image/png;base64,{}", base64::encode(&board_picture::board(d, l, side, scale)));
+    let picture = |side| format!("data:image/png;base64,{}", base64::encode(&board_picture::board(d, l, side, scale, false)));
     let board = Board {
         width: d.board.width_mm,
         height: d.board.height_mm,
@@ -205,12 +205,11 @@ fn placed(d: &Design, p: &Placement, mesh: usize) -> Item {
 
 fn light(d: &Design, part: PartId) -> Light {
     let b = d.body(part);
-    let [r, g, blue] = light_colour(&d.parts[part]);
     Light {
         part,
         at: [b.offset_mm.0, b.offset_mm.1, b.top_mm()],
         size: b.size_mm.0.min(b.size_mm.1),
-        colour: format!("#{r:02x}{g:02x}{blue:02x}"),
+        colour: light_colour(&d.parts[part]).to_string(),
     }
 }
 

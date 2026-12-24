@@ -8,7 +8,7 @@ mod drill;
 mod gerber;
 mod kicad;
 mod layout;
-mod markdown;
+pub mod markdown;
 mod order;
 mod purchase;
 mod sheet;
@@ -18,13 +18,18 @@ pub use cost::cost;
 pub use drc::drc;
 pub use kicad::kicad_project;
 pub use layout::{LayoutOptions, layout, route};
-pub use sheet::{order_sheet, order_sheet_with_screws};
+pub use sheet::{Beside, order_sheet, order_sheet_with};
 
 use nihilo_ir::{Design, Layout};
 
 /// Board files, their archive, and the lists for assembly and purchase, by path
 /// below `electronics/`.
 pub fn factory_files(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)> {
+    factory_files_with(d, l, &Beside::default())
+}
+
+/// The same with what is known only where the whole package is made.
+pub fn factory_files_with(d: &Design, l: &Layout, beside: &Beside) -> Vec<(String, Vec<u8>)> {
     let name = file_name(d);
     let mut board: Vec<(String, Vec<u8>)> =
         gerber::gerber_files(d, l).into_iter().map(|(kind, file)| (format!("{name}.{kind}"), file.into_bytes())).collect();
@@ -36,7 +41,7 @@ pub fn factory_files(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)> {
     out.push((format!("{name}-bom.csv"), assembly::bill(d, &placed).into_bytes()));
     out.push((format!("{name}-cpl.csv"), assembly::positions(&placed).into_bytes()));
     let order = order::Order::new(d, l, d.limits.quantity);
-    out.push(("purchase.csv".into(), purchase::shopping_list(&order).into_bytes()));
+    out.push(("purchase.csv".into(), purchase::shopping_list(&order, beside.screw_mm).into_bytes()));
     out
 }
 

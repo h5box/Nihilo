@@ -1,0 +1,57 @@
+// All small tolerances together change what it says. None of the boards that tell their
+// effects apart gets that far.
+
+use passive
+use mcu/ch32v003
+use connector/header
+use world/bench-supply
+use world/terminal
+
+device Gauge {
+    brief "Tells whether half of the supply is half of it"
+
+    net V3V3 3.3V
+    net GND ground
+    net N1
+    net N2
+    net N3
+    net HALF
+    net N4
+    net N5
+    net N6
+
+    plug: Header4
+    plug.P1 -- GND
+    plug.P2 -- V3V3
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    HALF -- r1: Res(1k) -- N4
+    V3V3 -- r2: Res(1k) -- N1
+    N1 -- r3: Res(1k) -- N2
+    N2 -- r4: Res(1k) -- N3
+    N3 -- r5: Res(1k) -- HALF
+    N4 -- r6: Res(1k) -- N5
+    N5 -- r7: Res(1k) -- N6
+    N6 -- r8: Res(1k) -- GND
+    mcu.adc(half) -- HALF
+
+    harness {
+        bench: BenchSupply
+        bench.P -- V3V3
+        bench.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        mcu.uart(serial).tx -- term.RX
+        mcu.uart(serial).rx -- term.TX
+    }
+
+    board { size 30mm x 25mm }
+}
+
+scenario half for 200ms {
+    at 0s set bench.volts 3.3V
+    expect term "gauge 1.0.0" by 50ms
+    expect term "half 2048" by 150ms
+}
