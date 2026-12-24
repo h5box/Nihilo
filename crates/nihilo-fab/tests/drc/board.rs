@@ -32,7 +32,10 @@ impl Random {
 
 /// A device from its body: parts, wires and `board { .. }`.
 pub fn device(uses: &str, body: &str) -> Design {
-    let source = format!("use {uses}\ndevice T {{\n{body}\n}}");
+    compiled(format!("use {uses}\ndevice T {{\n{body}\n}}"))
+}
+
+pub fn compiled(source: String) -> Design {
     let mut project = Project::detached();
     project.overlay.insert("hw/main.nhl".into(), source);
     let c = compile(&project);

@@ -21,6 +21,8 @@ that can be trusted.
    A copy made by somebody else has a datasheet of its own; one that is sold under the number of
    the original is refused.
 2. **Choose the package.** Parts with one pin table and one model are one package with a catalog.
+   Limits, currents and the height may differ from row to row: name the column where the number
+   would stand (docs/LANGUAGE.md, "Parameters and catalogs").
    Other pins or another behaviour: another package.
 3. **Write the pins** from the datasheet's table, with their limits. The name is the one in the
    datasheet, the pad number too. Mind drawings that show the part from below.

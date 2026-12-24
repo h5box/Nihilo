@@ -143,7 +143,7 @@ struct Between {
 
 /// Which way current runs in all of them: to where nothing else feeds a net.
 fn directed(d: &Design, mut all: Vec<Between>) -> Vec<(PinRef, PinRef, f64)> {
-    let from_outside = |net: NetId| d.pins_on(net).any(|(r, p)| d.def(r.part).is_virtual() && p.kind == PinKind::PowerOut);
+    let from_outside = |net: NetId| d.pins_on(net).any(|(r, p)| !d.def(r.part).on_board() && p.kind == PinKind::PowerOut);
     let passes = |part: PartId| all.iter().any(|b| b.pins[0].part == part);
     let battery = |net: NetId| d.pins_on(net).any(|(r, p)| p.kind == PinKind::PowerOut && !passes(r.part));
     let mut fed: Vec<bool> = (0..d.nets.len()).map(|n| from_outside(n) || battery(n)).collect();
@@ -185,7 +185,7 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
     // Pins through which a net without a name may feed a supply, and whether current
     // runs no other way.
     let mut inlets: Vec<(PinRef, f64, bool)> = Vec::new();
-    let feeds = |part: PartId| d.def(part).is_virtual() && d.def(part).pins.iter().any(|p| p.kind == PinKind::PowerOut);
+    let feeds = |part: PartId| !d.def(part).on_board() && d.def(part).pins.iter().any(|p| p.kind == PinKind::PowerOut);
     for (part, p) in d.parts.iter().enumerate().filter(|(part, _)| !feeds(*part)) {
         let def = d.def(part);
         let pin = |pin: usize| PinRef { part, pin };
@@ -215,7 +215,7 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
                 ElementKind::Nmos | ElementKind::Diode => Some(end == 1),
                 _ => None,
             };
-            if enters != Some(false) && !def.is_virtual() {
+            if enters != Some(false) && def.on_board() {
                 inlets.push((at, amps(part), enters.is_some()));
             }
             add(at, if d.nets[net].kind == NetKind::Ground { -amps(part) } else { amps(part) });
@@ -252,7 +252,7 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
 
     // A socket through which the outside world feeds a supply also takes back
     // what comes through ground.
-    let fed_from_outside = |net: NetId| d.pins_on(net).any(|(r, p)| d.def(r.part).is_virtual() && p.kind == PinKind::PowerOut);
+    let fed_from_outside = |net: NetId| d.pins_on(net).any(|(r, p)| !d.def(r.part).on_board() && p.kind == PinKind::PowerOut);
     let socket = |part: PartId| {
         let on_feed = d.parts[part].pins.iter().flatten().any(|&n| d.nets[n].kind == NetKind::Power && fed_from_outside(n));
         d.def(part).class == PartClass::Connector && on_feed
@@ -266,8 +266,8 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
             doors.retain(contact);
         }
         let mut paths = Paths::Fed;
-        let outside: f64 = pins.iter().filter(|(p, _)| d.def(p.part).is_virtual()).map(|(_, a)| a).sum();
-        pins.retain(|p, _| !d.def(p.part).is_virtual());
+        let outside: f64 = pins.iter().filter(|(p, _)| !d.def(p.part).on_board()).map(|(_, a)| a).sum();
+        pins.retain(|p, _| d.def(p.part).on_board());
         let connector = |r: &PinRef| d.def(r.part).class == PartClass::Connector && !doors.iter().any(|door| door.part == r.part);
         let contacts: Vec<PinRef> = d.pins_on(net).map(|(r, _)| r).filter(connector).collect();
         if outside != 0.0 && !contacts.is_empty() {
@@ -335,7 +335,7 @@ fn known(d: &Design, at: PinRef, amps: &[f64]) -> Known {
 /// nothing is known, a connector's for instance. If there is one of these, that is certain, and
 /// it is no less than what is said here. How it divides among several is a guess.
 fn switched(d: &Design, net: NetId, amps: &[f64]) -> Option<(Currents, Paths)> {
-    let real = |r: &PinRef| !d.def(r.part).is_virtual() && d.def(r.part).class != PartClass::TestPoint;
+    let real = |r: &PinRef| d.def(r.part).on_board() && d.def(r.part).class != PartClass::TestPoint;
     let mut pins: Vec<(PinRef, Known)> = d.pins_on(net).map(|(r, _)| r).filter(real).map(|r| (r, known(d, r, amps))).collect();
     let size = |k: &Known| if let Known::Amps(a) = k { *a } else { 0.0 };
     let most = (0..pins.len()).max_by(|a, b| size(&pins[*a].1).total_cmp(&size(&pins[*b].1)))?;

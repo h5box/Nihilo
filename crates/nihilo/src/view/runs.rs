@@ -472,7 +472,7 @@ pub fn wires(d: &Design) -> Vec<Wire<'_>> {
         }
     }
     for (id, p) in d.parts.iter().enumerate() {
-        if d.def(id).is_virtual() || d.def(id).class == PartClass::Led {
+        if !d.def(id).on_board() || d.def(id).class == PartClass::Led {
             p.pins.iter().for_each(|net| add(*net, Role::Other, "", None));
         }
     }

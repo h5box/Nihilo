@@ -514,7 +514,7 @@ impl Stance {
             open.extend(CONTACT_ROOM.map(|(half, z)| (Block::new((-half, -half), (half, half), 0.0), z)));
         }
         let opening = |layer: Layer| {
-            let open = fp.pads.iter().filter(|p| layer == at.layer || p.kind != PadKind::Smd);
+            let open = fp.pads.iter().filter(|p| p.kind != PadKind::Via && (layer == at.layer || p.kind != PadKind::Smd));
             let margin = d.board.rules.mask_margin_mm;
             let blocks = open.flat_map(|p| {
                 // Around holes without copper the mask stays away a little.

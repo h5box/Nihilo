@@ -130,8 +130,8 @@ means, a file that does not begin with `package "1.0.0"`.
 
 Catalogs are CSV with a header line; models and drivers lie in the package directory, or in
 that of a package it uses: `use switch/ts1187a` and `driver "switch/ts1187a/button.c"`.
-A catalog needs a line below its header, and every column has to be of use: as a `param`, in
-`model`, as `PARAM_NAME` in the C file of `behavior`, or to order by, such as `mpn` and `usd`.
+A catalog needs a line below its header, and every column has to be of use: as a `param`, for a
+number of the definition, in `model`, as `PARAM_NAME` in the C file of `behavior`, or to order by, such as `mpn` and `usd`.
 
 ### E030 - Unknown type
 
@@ -141,7 +141,8 @@ Sht40` finds it, too.
 
 ### E031 - Wrong parameters
 
-The part or module has no such parameter, or none at all, or needs one that was not given.
+The part or module has no such parameter, or none at all, or needs one that was not given. A family
+of parts without parameters needs the number of the product: `Mosfet("AO3400A")`.
 `nihilo explain` lists them with defaults.
 
 ### E032 - Not on stock
@@ -220,7 +221,7 @@ to, or waits for darkness `by` some moment: before anything happens everything i
 ### E080 - Nothing to vary
 
 `vary` needs a part with a catalog and a range that holds at least two stocked
-values.
+values. It cannot choose among parts whose limits differ from row to row.
 
 ### E081 - No variant holds
 

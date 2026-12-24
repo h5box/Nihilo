@@ -474,6 +474,17 @@ pub fn lantern_board() -> &'static (Design, Layout) {
     })
 }
 
+/// Paste windows and holes below the cases of two parts.
+pub fn cooled_board() -> &'static (Design, Layout) {
+    static BOARD: OnceLock<(Design, Layout)> = OnceLock::new();
+    BOARD.get_or_init(|| {
+        let d = compile(&include_str!("../cooled.nhl").replace("PLACE", "place q bottom"));
+        let l = board(&d, 1, &[0.0, 90.0, 180.0, 270.0]);
+        assert!(l.unrouted.is_empty());
+        (d, l)
+    })
+}
+
 /// What the files of a board must show, as polygons 0.05 um from the true shape: the
 /// geometry crate is the author, the files are what is examined.
 pub fn expected(d: &Design, l: &Layout) -> Value {

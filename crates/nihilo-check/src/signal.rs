@@ -160,7 +160,7 @@ fn floating(f: &Facts, net: NetId, out: &mut Diags) {
                     || (f.role(r) == Role::Sinks && f.high_level(n).is_some())
                     || p.kind == PinKind::PowerOut
                     || f.d.def(r.part).class == PartClass::Connector
-                    || f.d.def(r.part).is_virtual()
+                    || !f.d.def(r.part).on_board()
             });
         if held {
             return;

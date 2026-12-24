@@ -30,6 +30,9 @@ pub struct PartInfo {
     /// The same for every row of the catalog, with its line in the file.
     #[serde(skip)]
     pub rows: Vec<(usize, Sourcing)>,
+    /// The products of a family, each with the numbers that are its own; `def` is the first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub products: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -100,6 +103,7 @@ pub fn describe(project: &Project, path: &str) -> Result<PackageInfo, Diags> {
                     values: t.values().iter().map(|v| format_si(*v, unit)).collect(),
                     source: t.source.clone(),
                     rows: t.row_sources(),
+                    products: t.products(),
                 });
             }
             TypeDef::Module(m) => {

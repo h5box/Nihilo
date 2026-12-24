@@ -108,6 +108,13 @@ pub struct PartDef {
     /// What has to be bought with every piece: the pin header of a module that
     /// comes without one.
     pub accessories: Vec<Accessory>,
+    /// Delivered with the device and wired to it, but not soldered to the board: a motor, a
+    /// battery, a cable.
+    #[serde(default)]
+    pub off_board: bool,
+    /// What one piece weighs.
+    #[serde(default)]
+    pub mass_g: Option<f64>,
     #[serde(default)]
     pub span: Option<Span>,
 }
@@ -118,6 +125,10 @@ impl PartDef {
     }
     pub fn is_virtual(&self) -> bool {
         self.class == PartClass::Harness
+    }
+    /// It has a footprint and a place in the layout.
+    pub fn on_board(&self) -> bool {
+        !self.is_virtual() && !self.off_board
     }
 }
 
@@ -552,6 +563,9 @@ pub struct McuInfo {
 pub struct Footprint {
     pub name: String,
     pub pads: Vec<Pad>,
+    /// Paste on pads that are not [`Pad::paste`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub windows: Vec<PasteWindow>,
     /// Area this part needs on the surface of the board, the pin-1 mark
     /// included. A module that stands above the board needs only its feet.
     pub courtyard: RectMm,
@@ -614,8 +628,22 @@ pub enum PadKind {
     Smd,
     /// Plated through hole.
     Tht,
+    /// Plated hole in a surface pad with the same number that leads heat and current
+    /// through the board. No wire goes in, and the mask covers it on the other side.
+    Via,
     /// Unplated hole, no copper.
     Npth,
+}
+
+impl PadKind {
+    /// The part itself is soldered to it.
+    pub fn is_land(self) -> bool {
+        matches!(self, PadKind::Smd | PadKind::Tht)
+    }
+    /// A hole with copper on its wall.
+    pub fn is_plated(self) -> bool {
+        matches!(self, PadKind::Tht | PadKind::Via)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -640,8 +668,17 @@ pub struct Pad {
     pub h: f64,
     /// Drill size; the two values differ for a slot.
     pub drill: Option<(f64, f64)>,
-    /// Solder paste is printed on this pad.
+    /// Solder paste is printed on this pad, as large as the pad is.
     pub paste: bool,
+}
+
+/// An opening of the stencil that is smaller than its pad. On one large opening the part
+/// would float, and what evaporates from the paste would find no way out.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PasteWindow {
+    /// Index in [`Footprint::pads`].
+    pub pad: usize,
+    pub area: RectMm,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -753,6 +790,9 @@ pub struct Sourcing {
     pub mpn: String,
     /// LCSC catalog number, e.g. `C165948`.
     pub lcsc: Option<String>,
+    /// The shop that sells it, if it is none of the assembler's parts.
+    #[serde(default)]
+    pub supplier: Option<String>,
     /// `(minimum quantity, unit price in USD)`, ascending by quantity.
     pub price_usd: Vec<(u32, f64)>,
     pub lifecycle: Lifecycle,

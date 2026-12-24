@@ -62,7 +62,7 @@ fn lists(d: &Design, l: &Layout) -> Lists {
         cpl: read(format!("{name}-cpl.csv"), "Designator,Mid X,Mid Y,Layer,Rotation"),
         purchase: read(
             "purchase.csv".into(),
-            "Fitted by,Designator,Comment,Description,Per device,Buy,Unit USD,Total USD,Price from,Maker,Maker part #,LCSC part #,Datasheet",
+            "Fitted by,Designator,Comment,Description,Per device,Buy,Unit USD,Total USD,Price from,Maker,Maker part #,LCSC part #,Supplier,Datasheet",
         ),
     }
 }

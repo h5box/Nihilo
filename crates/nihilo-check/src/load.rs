@@ -387,7 +387,7 @@ fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
 /// Between the outside world and the device it has to carry all that the device may take.
 fn fuse(f: &Facts, id: PartId, ends: [NetId; 2], out: &mut Diags) {
     let (Some(max), Some(budget)) = (f.d.def(id).ratings.amps, f.d.limits.supply_amps) else { return };
-    let from_outside = |n: NetId| f.d.pins_on(n).any(|(r, p)| f.d.def(r.part).is_virtual() && p.kind == PinKind::PowerOut);
+    let from_outside = |n: NetId| f.d.pins_on(n).any(|(r, p)| !f.d.def(r.part).on_board() && p.kind == PinKind::PowerOut);
     if budget > max && ends.into_iter().any(from_outside) {
         let text = format!("{} is made for {}, and `limits` lets the device take {}", f.path(id), amps(max), amps(budget));
         out.push(f.about(Diag::warning("C022", text).help("take a larger fuse or lower `supply-current`"), id));

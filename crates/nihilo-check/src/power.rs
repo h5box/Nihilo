@@ -48,7 +48,7 @@ fn silent(f: &Facts, id: PartId, out: &mut Diags) {
 }
 
 fn unconnected(f: &Facts, out: &mut Diags) {
-    for (id, p) in f.d.real_parts() {
+    for (id, p) in f.d.delivered_parts() {
         let def = f.d.def(id);
         let connected = p.pins.iter().filter(|n| n.is_some()).count();
         if connected == 0 && def.class != PartClass::TestPoint {

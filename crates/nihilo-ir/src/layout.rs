@@ -144,7 +144,7 @@ impl Placement {
         match (pad.kind, self.layer) {
             (PadKind::Smd, Layer::Top) => &[Layer::Top],
             (PadKind::Smd, Layer::Bottom) => &[Layer::Bottom],
-            (PadKind::Tht, _) => &Layer::ALL,
+            (PadKind::Tht | PadKind::Via, _) => &Layer::ALL,
             (PadKind::Npth, _) => &[],
         }
     }

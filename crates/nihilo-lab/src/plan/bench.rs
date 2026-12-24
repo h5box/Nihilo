@@ -118,7 +118,7 @@ fn on_the_bench(s: &mut StimulusDef) {
 }
 
 fn is_world(d: &Design, part: PartId) -> bool {
-    d.def(part).is_virtual() && d.def(part).name != faults::BRIDGE
+    !d.def(part).on_board() && d.def(part).name != faults::BRIDGE
 }
 
 /// A test under way.
