@@ -1,0 +1,40 @@
+// C003
+// It needs 5 V, and gets 3.3 V. The current of a load on 24 V, measured by a chip on 5 V.
+use passive
+use monitor/acs712
+use bench
+use world/bench-load
+
+device Wrong {
+    net BUS 24V
+    net LOAD 24V
+    net V5 3.3V
+    net OUT
+    net FILTER
+    net PUSH 30V
+    net GND ground
+    u: Acs712x20
+    u.VCC -- V5 -- c1: Cap(100nF) -- GND
+    u.GND -- GND
+    u.IP_P -- BUS
+    u.IP_N -- LOAD
+    u.FILTER -- FILTER -- c2: Cap(1nF, volts: 50V) -- GND
+    u.VIOUT -- OUT -- r1: Res(10k) -- GND
+    harness {
+        main: BenchSource
+        main.P -- BUS
+        main.N -- GND
+        logic: BenchSource
+        logic.P -- V5
+        logic.N -- GND
+        load: BenchLoad
+        load.P -- LOAD
+        load.N -- GND
+        motor: BenchLoad
+        motor.P -- PUSH
+        motor.N -- LOAD
+        push: BenchSource
+        push.P -- PUSH
+        push.N -- GND
+    }
+}

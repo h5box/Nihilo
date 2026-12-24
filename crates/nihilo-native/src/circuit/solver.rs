@@ -497,13 +497,13 @@ impl Writer<'_, '_> {
         }
         let _ = write!(
             self.finish,
-            "const double *const a{i} = {here};\ns->y[{coil}] = nh_total(&p{i}.inner, a{i});\n\
-             const double i{i} = nh_total(&p{i}.up, a{i}), j{i} = nh_total(&p{i}.down, a{i});\n"
+            "const double *const across{i} = {here};\ns->y[{coil}] = nh_total(&p{i}.inner, across{i});\n\
+             const double i{i} = nh_total(&p{i}.up, across{i}), j{i} = nh_total(&p{i}.down, across{i});\n"
         );
         self.flow(e, supply, 2, &format!("i{i}"));
         self.flow(e, supply + 1, 2, &format!("j{i}"));
-        self.stress(i, e, &format!("(i{i} + j{i})"), &format!("a{i}[2]"));
-        self.measure(MeterKind::Heat(e.part), true, &format!("(i{i} * (a{i}[1] - a{i}[2]) - j{i} * a{i}[2])"));
+        self.stress(i, e, &format!("(i{i} + j{i})"), &format!("across{i}[2]"));
+        self.measure(MeterKind::Heat(e.part), true, &format!("(i{i} * (across{i}[1] - across{i}[2]) - j{i} * across{i}[2])"));
         // What it takes for itself, and its inputs, as long as there is some voltage for that.
         let quiet = [
             ("iq", supply, supply + 1),

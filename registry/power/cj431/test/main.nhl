@@ -1,0 +1,57 @@
+// 5 V out of 9 V, and 2.5 V beside it.
+use passive
+use power/cj431
+use world/bench-supply
+use world/bench-load
+
+device Cj431Test {
+    net IN 9V
+    net FIVE
+    net REF
+    net HALF
+    net GND ground
+    a: Cj431
+    IN -- r1: Res(1k) -- FIVE
+    a.CATHODE -- FIVE -- top: Res(10k) -- REF -- low: Res(10k) -- GND
+    a.REF -- REF
+    a.ANODE -- GND
+    b: Cj431
+    IN -- r2: Res(1k) -- HALF
+    b.CATHODE -- HALF
+    b.REF -- HALF
+    b.ANODE -- GND
+    harness {
+        main: BenchSupply
+        main.P -- IN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- FIVE
+        load.N -- GND
+        other: BenchLoad
+        other.P -- HALF
+        other.N -- GND
+    }
+}
+
+// 1 % of the reference and 15 mV for the current of REF in 10 kohm. 4 V over 1 kohm are 4 mA: at 3.8 mA of load, and
+// 0.25 mA in the divider, nothing is left for it. 5 mA more or less move 2.5 V by 0.7 to 2.5 mV (0.15 to 0.5 ohm).
+scenario holds for 60ms {
+    set main.volts 0V
+    at 0ms set main.volts 9V over 5ms
+    expect volts FIVE 4.95V..5.08V from 6ms to 20ms
+    expect volts HALF 2.495V..2.505V from 6ms to 20ms
+    at 20ms set load.amps 2mA
+    at 20ms set other.amps 5mA
+    expect volts FIVE 4.95V..5.08V from 21ms to 30ms
+    expect volts HALF 2.494V..2.503V from 21ms to 30ms
+    at 30ms set load.amps 4.2mA
+    at 30ms set other.amps 6.3mA
+    expect volts FIVE 4V..4.85V from 31ms to 40ms
+    expect volts HALF 2.3V..2.49V from 31ms to 40ms
+    at 40ms set load.amps 0A
+    at 40ms set other.amps 0A
+    at 40ms set main.volts 7V over 1ms
+    expect volts FIVE 4.95V..5.08V from 42ms to 50ms
+    at 50ms set main.volts 0V over 1ms
+    expect volts FIVE ..0.1V from 55ms
+}

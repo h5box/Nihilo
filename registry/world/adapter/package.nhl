@@ -1,0 +1,47 @@
+package "1.0.0"
+brief "Switching power supply with a cable: it gives up when too much is taken, and takes nothing back"
+
+// What most devices hang on: the power brick beside the socket, not the ideal source of
+// `world/bench-supply`. `Adapter(24V, 5A, cable: 2m)`.
+//
+// Too much: a quarter above its current is as far as it goes, the middle of the 105 to 150 % that
+// Mean Well states for its GST60A, GST120A and other desktop supplies ("Overload protection"). After
+// 20 ms there it switches off for 0.2 s and tries again, which these data sheets call hiccup mode; the two times
+// are estimates. With `hiccup: 0` it holds the current as a laboratory supply does, right at `amps`.
+// Nothing back: its rectifier lets current out only, so a motor that brakes lifts the voltage of
+// the whole wire. `sinks: 1` is for a source that does take it.
+// The cable: 1 uH and 42 mohm for a metre of two wires. The formula for two wires side by side,
+// 0.4 uH/m x (ln(distance / radius) + 1/4), gives 0.65 uH where they touch and 1.25 uH where they are 1 cm
+// apart; AWG 18 has 21 mohm/m, there and back. Together with a ceramic capacitor it swings to
+// nearly twice the voltage when the plug goes in with the supply running (`connected`).
+// Estimates: 470 uF with 30 mohm at its output and 5 ms until it has risen, 5 mA that it burns itself.
+// Left out: its ripple, and that it is slow to answer a step of the load.
+part Adapter {
+    class harness
+    brief "Power brick with a cable"
+    param volts voltage 12V
+    param amps current 2A
+    param cable length 1m
+    param hiccup number 1
+    param sinks number 0
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus connected 1 0..1 "plug in the device"
+    stimulus mains 1 0..1 "adapter in the socket"
+    model {
+        supply mains RAW N volts 0V ohms 1mohm
+        supply on RUN N volts 0V ohms 1kohm
+        ldo converter RAW BULK N RUN volts volts dropout_ohms 10mohm limit amps iq 0A en_volts 1V out_ohms 5mohm line 0 soft_start 5ms
+        capacitor bulk BULK N farads 470uF esr 30mohm
+        load own BULK N amps 5mA volts_min 0.5V
+        supply level LEVEL N volts volts ohms 1mohm
+        // Steep, so that it takes over some 50 mV above.
+        diode eats BULK TAKEN is 1e-9A n 0.1 rs 5mohm
+        switch sink TAKEN LEVEL ron 1mohm closed 0
+        switch plug BULK LINE ron 10mohm closed 0
+        // When the plug is pulled the current of the cable goes on through the spark. Here it comes from N.
+        diode spark N LINE is 1e-9A rs 10mohm
+        inductor line LINE P henries 1uH dcr 42mohm
+    }
+    behavior "adapter.c" { symbol adapter }
+}
