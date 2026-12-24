@@ -217,16 +217,15 @@ flash. Somebody has timed a CH32V003 at 48 MHz (github.com/CaiB/CH32V003-Archite
 instructions of 2 bytes in a row take one cycle each, as here; of 4 bytes 5 take 8 cycles and 9 take
 16, where the simulator counts 10 and 18. So both rows are 2 cycles shorter than simulated, probably
 by what the chip had fetched ahead. Loads, stores and jumps were not timed. A delay made of counted instructions will differ on the real chip, so let a timer
-decide wherever time matters. A package can say what the instructions of a RISC-V core take. One number for each kind is all it
-can say: on a real ESP32-C3 a division takes 32 cycles and one more if the highest bit of the dividend is set, a
-register of its RTC takes 24 cycles where others take 4, and code in RAM that reads or writes the RAM takes a
-quarter of a cycle more for each access. These three are left out. Firmware can write
+decide wherever time matters. A package can say what the instructions of a RISC-V core take. It cannot say everything
+that a real ESP32-C3 did: a register of its RTC takes 24 cycles where others take 4, and code in RAM that reads
+or writes the RAM takes a quarter of a cycle more for each access. These two are left out. Firmware can write
 the flash behind itself, as for settings, if the model of the chip and its package provide for it; firmware
 that replaces a part of itself, as an update does, is not supported.
 Caches of the flash, for instructions and for constants, are computed line by line if the package of the
 chip names them. A line that is missing costs the time for all of it, although a core goes on with the
-first word it gets, and prefetching counts for nothing: both make the simulated chip slower than the real
-one. The address of a handler that a Cortex-M reads from its vector table when an interrupt comes costs no
+first word it gets (a real ESP32-C3 had the word it read after 64 cycles and the line after 168), and prefetching
+counts for nothing: both make the simulated chip slower than the real one. The address of a handler that a Cortex-M reads from its vector table when an interrupt comes costs no
 wait states, which makes it faster. On a chip whose package names no cache, neither do constants.
 
 **Cores by Arm.** The decoder, what each instruction does, and the model of the core exist and are

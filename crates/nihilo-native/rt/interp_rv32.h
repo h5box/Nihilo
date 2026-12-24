@@ -303,9 +303,9 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
     case LOAD: {
         int bytes = 1 << (function & 3);
         uint32_t address = a + imm;
-        if (!aligned(address, bytes))
-            return event(p, c, f, NH_CPU_LOAD_MISALIGNED, address);
         spot m = place_at(address, (uint32_t)bytes);
+        if (!aligned(address, bytes) && !(NH_TAKES_UNALIGNED && m.in))
+            return event(p, c, f, NH_CPU_LOAD_MISALIGNED, address);
         if (!can_load(p, c, m))
             return STAY;
         value = load(p, c, m, address, bytes);
@@ -320,9 +320,9 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
     case STORE: {
         int bytes = 1 << function;
         uint32_t address = a + extend(upper << 5 | rd, 12);
-        if (!aligned(address, bytes))
-            return event(p, c, f, NH_CPU_STORE_MISALIGNED, address);
         spot m = place_at(address, (uint32_t)bytes);
+        if (!aligned(address, bytes) && !(NH_TAKES_UNALIGNED && m.in == IN_RAM))
+            return event(p, c, f, NH_CPU_STORE_MISALIGNED, address);
         if (m.in != IN_RAM && c->budget <= 0)
             return STAY;
         store(p, c, m, address, bytes, b);
@@ -335,6 +335,8 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
     case MATH:
         value = upper == 1 ? multiply(function, a, b) : math_rv32(function, upper != 0, a, b);
         cycles = upper != 1 || function == 0 ? 1 : function < 4 ? NH_TAKES_MULTIPLY_HIGH : NH_TAKES_DIVIDE;
+        if (NH_TAKES_DIVISOR_ZEROS && upper == 1 && function >= 4)
+            cycles += NH_TAKES_DIVISOR_ZEROS * nh_zeros(b, !(function & 1));
         break;
     case FENCE:
         break;

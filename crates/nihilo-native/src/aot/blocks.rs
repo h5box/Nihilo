@@ -248,7 +248,7 @@ impl<'a> Finder<'a> {
             if context == 0 {
                 whole = (at, block.insts.len());
             }
-            cost = cost.plus(Cost::of(inst, &costs, true, copied));
+            cost = cost.plus(Cost::of(inst, &costs, true, copied)).plus(Cost { cycles: inst.may_add(&costs), waits: 0 });
             if cost.cycles + cost.waits * WAITS > AHEAD && whole.1 > 0 {
                 block.insts.truncate(whole.1);
                 block.copied.iter_mut().for_each(|bits| bits.truncate(whole.1));

@@ -1421,6 +1421,8 @@ const CYCLES: &Words<Field> = &[
     ("branch", |c| &mut c.branch),
     ("multiply-high", |c| &mut c.multiply_high),
     ("divide", |c| &mut c.divide),
+    ("divisor-zeros", |c| &mut c.divisor_zeros),
+    ("unaligned", |c| &mut c.unaligned),
     ("csr", |c| &mut c.csr),
 ];
 
@@ -1498,7 +1500,8 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 a.eat("line");
                 let line = a.count("the bytes of a line")?;
                 a.eat("ways");
-                let cache = Some(MemoryCache { bytes, line, ways: a.count("a number of places")? });
+                let ways = a.count("a number of places")?;
+                let cache = Some(MemoryCache { bytes, line, ways, oldest: a.eat("oldest-first") });
                 *(if x.head.text == "cache" { &mut m.cache } else { &mut m.data_cache }) = cache;
             }
             // cycles load 1 store 1 jump 2; the others as they are without a word

@@ -962,15 +962,18 @@ the package has to add.
 Where the processor sees a part of its flash or RAM at a second address, `window 10KiB at 0x10000000
 of 0x20005800` says so: 10 KiB from `0x10000000` on are those from `0x20005800` on. Code and data can
 be linked for either address. `cache 1KiB line 32 ways 32` names a cache between flash
-and core: its size, the bytes of a line, and in how many places a line can stand. Instructions and what a
+and core: its size, the bytes of a line, and in how many places a line can stand. The line used least
+recently makes room for a new one; `oldest-first` behind the numbers says that it is the one that came first. Instructions and what a
 program reads from the flash both go through it, unless `data-cache 256B line 32 ways 8` names another one
 for what is read. The model of the chip then says what a line costs that is not there (`nh_core_cache()`
-and `nh_core_data_cache()` in `nh_cpu.h`). `cycles load 1 load-use 1 store 1 unit-load 4 unit-store 5 jump 2 branch 3 multiply-high 5 divide 32
-csr 4` says what the instructions of a RISC-V core take, measured on the chip or from its manual: `load` and
+and `nh_core_data_cache()` in `nh_cpu.h`). `cycles load 1 load-use 1 store 1 unit-load 4 unit-store 5 jump 2 branch 3 multiply-high 5
+divide 3 divisor-zeros 1 unaligned 1 csr 4` says what the instructions of a RISC-V core take, measured on the chip or from its manual: `load` and
 `store` in RAM, `unit-load` and `unit-store` at a register of the chip, `load-use` on top of a load if the next
-instruction needs what was read, `branch` for one that is taken, `csr` for a register of the core that the
+instruction needs what was read, `divisor-zeros` on top of a division for every zero bit in front of the first one of
+the divisor (without its sign), `unaligned` on top of a load or store in memory that reaches into a second word, `branch` for one that is taken, `csr` for a register of the core that the
 standard names. What is not said there takes 2 cycles if it is a load or store, 3 if it is a jump or a taken
-branch, and 1 otherwise; so do all instructions without `cycles`. `rewritable 8KiB`
+branch, and 1 otherwise; so do all instructions without `cycles`. Without `unaligned` an access at an address
+that is no multiple of its bytes raises an exception. `rewritable 8KiB`
 is how much of the flash behind the program the program itself may change, in pages of 1 KiB that
 differ from what the chip was flashed with. Every simulated device has room for so many, so name what the
 drivers of the package need for settings, not the whole flash.
