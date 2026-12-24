@@ -90,6 +90,7 @@ typedef struct nh_bus {
     uint8_t phase, bits, byte;
     bool scl, sda;
     bool addressed, agreed;
+    bool general;       /* a call to all is under way, and it listens */
     bool low, next_low; /* it pulls SDA, and will after the hold time */
 } nh_bus;
 
@@ -288,7 +289,8 @@ typedef enum {
     NH_SAW_SDA,
     NH_SAW_WAKE,
     NH_SAW_OPEN,
-    NH_SAW_LOOK
+    NH_SAW_LOOK,
+    NH_SAW_GENERAL
 } nh_saw;
 extern bool nh_witness;
 void nh_testify(nh_device *d, nh_due due, nh_saw what, int part, int detail);

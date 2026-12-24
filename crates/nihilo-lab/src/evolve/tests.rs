@@ -270,8 +270,11 @@ fn it_ends_when_nothing_is_left() {
 #[test]
 fn close_to_a_limit() {
     let goals = [Goal { metric: Metric::Ripple { net: 0 }, sense: Sense::Within(Range::new(1.0, 5.0)) }];
-    let near = |x: f64| near(&goals, &Verdict { scores: vec![Some(x)], ..Verdict::default() });
-    assert_eq!([1.005, 1.02, 3.0, 4.94, 4.96].map(near), [true, false, false, false, true]);
+    let limit = |x: f64| near(&goals, &[], &Verdict { scores: vec![Some(x)], ..Verdict::default() });
+    assert_eq!([1.005, 1.02, 3.0, 4.94, 4.96].map(limit), [true, false, false, false, true]);
+    let pledges = [Range::new(1.0, 5.0)];
+    let promise = |low: f64, high: f64| near(&[], &pledges, &Verdict { pledged: vec![Some((low, high))], ..Verdict::default() });
+    assert_eq!([promise(1.005, 3.0), promise(2.0, 4.0), promise(2.0, 4.96)], [true, false, true]);
 }
 
 /// The same seed gives the same front, another one may not.

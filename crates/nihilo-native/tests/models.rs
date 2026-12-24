@@ -178,6 +178,20 @@ fn sht40() {
 }
 
 #[test]
+fn ap2112k() {
+    check("reg", "ap2112k.c", include_str!("models/ap2112k.c"));
+    fuzz("reg", 1, 10, 1000);
+}
+
+#[test]
+fn gates() {
+    check("low", "gate.c", &["#define HIGH_SIDE 0\n", include_str!("models/gate.c")].concat());
+    check("high", "gate.c", &["#define HIGH_SIDE 1\n", include_str!("models/gate.c")].concat());
+    fuzz("low", 1, 10, 1000);
+    fuzz("high", 1, 10, 1000);
+}
+
+#[test]
 fn ssd1306() {
     let rows = ("ssd1315_rows.h", include_str!("models/ssd1315_rows.h"));
     check_with("oled", "ssd1306.c", include_str!("models/ssd1306.c"), |_, _| owned(&[rows]));
@@ -238,6 +252,9 @@ const FUZZED: &[Fuzzed] = &[
     Fuzzed { part: "sw", times: &[1e-3, 10e-3], volts: &[3.3], words: &[0] },
     Fuzzed { part: "shift", times: &[2e-9, 3e-9], volts: &[2.4, 3.3, 5.0], words: &[0] },
     Fuzzed { part: "light", times: &[300e-9, 480e-9, 800e-9, 280e-6], volts: &[5.0], words: &[0] },
+    Fuzzed { part: "reg", times: &[10e-3], volts: &[0.0, 2.5, 5.0], words: &[0] },
+    Fuzzed { part: "low", times: &[10e-3], volts: &[0.0, 0.65, 1.2, 1.45], words: &[0] },
+    Fuzzed { part: "high", times: &[10e-3], volts: &[5.0, 4.0, 3.7], words: &[0] },
     Fuzzed { part: "host", times: &[5e-3, 0.2], volts: &[0.0, 0.95, 4.6, 4.98], words: &[0] },
     Fuzzed {
         part: "env",

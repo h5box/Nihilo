@@ -44,7 +44,7 @@ static talk begin_talk(nh_device *d, int port, nh_saw what, int detail) {
     static const char *const names[] = {"i2c_start()", "i2c_write()", "i2c_read()", "i2c_stop()"};
     int part = nh_ports[port].part;
     nh_saw_it(d, NH_CIRCUIT, what, part, detail);
-    nh_enter(part, names[what - NH_SAW_START]);
+    nh_enter(part, what == NH_SAW_GENERAL ? "i2c_general()" : names[what - NH_SAW_START]);
     return (talk){model_of(port), nh_part_at(d, part), nh_state_at(d, part), part, nh_ports[port].port};
 }
 
@@ -58,6 +58,13 @@ static bool ask_start(nh_device *d, int port, bool read) {
 static bool ask_write(nh_device *d, int port, uint8_t byte) {
     talk t = begin_talk(d, port, NH_SAW_WRITE, byte);
     bool yes = t.m->i2c_write && t.m->i2c_write(t.p, t.state, t.port, byte);
+    nh_core_settle(d, t.part);
+    return yes;
+}
+
+static bool ask_general(nh_device *d, int port, uint8_t byte) {
+    talk t = begin_talk(d, port, NH_SAW_GENERAL, byte);
+    bool yes = t.m->i2c_general(t.p, t.state, t.port, byte);
     nh_core_settle(d, t.part);
     return yes;
 }
@@ -98,7 +105,7 @@ static void begin_byte(nh_bus *b, nh_bus_phase phase) {
 
 static void started(nh_device *d, int port, nh_bus *b) {
     begin_byte(b, NH_BUS_ADDRESS);
-    b->addressed = false;
+    b->addressed = b->general = false;
     b->rise = 0;
     b->period = b->shortest = NH_NEVER;
     pull_later(d, port, b, b->low);
@@ -107,7 +114,7 @@ static void started(nh_device *d, int port, nh_bus *b) {
 static void stopped(nh_device *d, int port, nh_bus *b) {
     bool addressed = b->addressed;
     begin_byte(b, NH_BUS_IDLE);
-    b->addressed = false;
+    b->addressed = b->general = false;
     pull_later(d, port, b, false);
     if (addressed) {
         tell_stop(d, port);
@@ -135,7 +142,7 @@ static void clock_rises(nh_device *d, int port, nh_bus *b) {
         b->agreed = !b->sda;
     }
     b->bits++;
-    if (faster && b->addressed) {
+    if (faster && (b->addressed || b->general)) {
         check_speed(d, port);
     }
 }
@@ -145,7 +152,11 @@ static void clock_rises(nh_device *d, int port, nh_bus *b) {
 static bool received(nh_device *d, int port, nh_bus *b) {
     uint8_t byte = b->byte;
     if (b->phase == NH_BUS_WRITE) {
-        return ask_write(d, port, byte);
+        return b->general ? ask_general(d, port, byte) : ask_write(d, port, byte);
+    }
+    if (b->phase == NH_BUS_ADDRESS && !byte && model_of(port)->i2c_general) {
+        check_speed(d, port);
+        return b->general = true;
     }
     if (b->phase == NH_BUS_READ || byte >> 1 != nh_ports[port].address || !(byte >> 1)) {
         return false;

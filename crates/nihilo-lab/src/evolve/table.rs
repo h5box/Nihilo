@@ -26,6 +26,20 @@ pub trait Field {
     fn measure(&mut self, picks: &[Pick]) -> Result<Vec<Verdict>, Diags>;
     /// Runs variants with their parts at these ends of the tolerance.
     fn stretch(&mut self, picks: &[(Pick, Ends)]) -> Result<Vec<Verdict>, Diags>;
+    /// By what factors other pieces of the parts that do not vary may lower and raise a
+    /// number, as far as is known.
+    fn others(&self, _: Number) -> (f64, f64) {
+        (1.0, 1.0)
+    }
+}
+
+/// A number that has to lie somewhere: of a line of the `evolve` block, or the least or
+/// the most that was seen where a scenario promises something.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Number {
+    Line(usize),
+    Least(usize),
+    Most(usize),
 }
 
 /// For each variable -1 or 1, the low or the high end of its tolerance.
@@ -42,6 +56,8 @@ pub struct Table {
     pub ruled_out: usize,
     /// Tolerance of each variable in the coordinates of the points.
     reach: Vec<f64>,
+    /// Where numbers have to lie when nothing varies, for the others to hold as well.
+    narrow: Vec<(Number, Range)>,
     known: BTreeSet<Pick>,
 }
 
@@ -56,6 +72,8 @@ pub struct Row {
     pub ends: BTreeSet<Ends>,
     /// How far the scores of the goals that rank moved there.
     pub blur: Vec<f64>,
+    /// How it failed after it had seemed to hold.
+    pub failed: Option<Verdict>,
 }
 
 /// What to expect of variants nobody has tried.
@@ -76,7 +94,16 @@ impl Table {
         let sizes = f.sizes();
         let size = sizes.iter().try_fold(1usize, |n, s| n.checked_mul(*s)).unwrap_or(usize::MAX);
         let reach = (0..sizes.len()).map(|v| f.tolerance(v) / width(f, v)).collect();
-        Table { goals: goals.to_vec(), pledges: f.pledges(), rows: Vec::new(), size, ruled_out: 0, reach, known: BTreeSet::new() }
+        Table {
+            goals: goals.to_vec(),
+            pledges: f.pledges(),
+            rows: Vec::new(),
+            size,
+            ruled_out: 0,
+            reach,
+            narrow: Vec::new(),
+            known: BTreeSet::new(),
+        }
     }
 
     /// Whether every variant was looked at, if not simulated.
@@ -94,7 +121,16 @@ impl Table {
             };
             let logs: Vec<f64> = pick.iter().enumerate().map(|(v, &k)| f.log(v, k)).collect();
             let (point, changes) = (self.point(f, &logs), f.changes(pick));
-            self.rows.push(Row { pick: pick.clone(), point, laws, changes, verdict: None, ends: BTreeSet::new(), blur: Vec::new() });
+            self.rows.push(Row {
+                pick: pick.clone(),
+                point,
+                laws,
+                changes,
+                verdict: None,
+                ends: BTreeSet::new(),
+                blur: Vec::new(),
+                failed: None,
+            });
         }
         Ok(())
     }
@@ -127,6 +163,7 @@ impl Table {
                 all = false;
             }
         }
+        self.narrow = numbers(&self.goals, &self.pledges).into_iter().map(|(n, r)| (n, narrowed(&r, f.others(n)))).collect();
         Ok(all)
     }
 
@@ -153,24 +190,31 @@ impl Table {
         (0..self.goals.len()).filter(|&g| ranks(&self.goals[g])).collect()
     }
 
+    fn narrow(&self, number: Number, r: &Range) -> Range {
+        self.narrow.iter().find(|(n, _)| *n == number).map_or(*r, |(_, r)| *r)
+    }
+
     /// Models of everything that had to be measured.
     pub fn models(&self) -> Models {
         let mut limits = Vec::new();
         for (i, r) in self.pledges.iter().enumerate() {
             let seen = |v: &Verdict| v.pledged[i];
+            let (least, most) = (self.narrow(Number::Least(i), r).min, self.narrow(Number::Most(i), r).max);
             // One that was never missed says nothing about where it would be.
             let all: Vec<(f64, f64)> = self.rows.iter().filter_map(|row| seen(row.verdict.as_ref()?)).collect();
-            if all.iter().any(|s| s.0 < r.min) {
-                limits.extend(self.model(|v| Some(squeezed(r, seen(v)?.0))).map(|m| (Range::new(r.min, f64::INFINITY), m)));
+            if all.iter().any(|s| s.0 < least) {
+                limits.extend(self.model(|v| Some(squeezed(r, seen(v)?.0))).map(|m| (Range::new(least, f64::INFINITY), m)));
             }
-            if all.iter().any(|s| s.1 > r.max) {
-                limits.extend(self.model(|v| Some(squeezed(r, seen(v)?.1))).map(|m| (Range::new(f64::NEG_INFINITY, r.max), m)));
+            if all.iter().any(|s| s.1 > most) {
+                limits.extend(self.model(|v| Some(squeezed(r, seen(v)?.1))).map(|m| (Range::new(f64::NEG_INFINITY, most), m)));
             }
         }
         let mut lines = BTreeMap::new();
         for (g, goal) in self.goals.iter().enumerate().filter(|(_, g)| !is_static(&g.metric)) {
             match &goal.sense {
-                Sense::Within(r) => limits.extend(self.model(|v| Some(squeezed(r, v.scores[g]?))).map(|m| (*r, m))),
+                Sense::Within(r) => {
+                    limits.extend(self.model(|v| Some(squeezed(r, v.scores[g]?))).map(|m| (self.narrow(Number::Line(g), r), m)))
+                }
                 _ => lines.extend(self.model(|v| v.scores[g]).map(|m| (g, m))),
             }
         }
@@ -292,6 +336,7 @@ impl Row {
             v.broken = why.broken.clone();
             v.findings = why.findings.clone();
         }
+        self.failed = Some(why.clone());
     }
 }
 
@@ -301,6 +346,22 @@ fn squeezed(r: &Range, v: f64) -> f64 {
     let low = if r.min > 0.0 { r.min / 100.0 } else { f64::NEG_INFINITY };
     let high = if r.max > 0.0 { r.max * 100.0 } else { f64::INFINITY };
     v.max(low).min(high)
+}
+
+/// Where numbers have to lie that need a simulation.
+pub fn numbers(goals: &[Goal], pledges: &[Range]) -> Vec<(Number, Range)> {
+    let line = |(g, goal): (usize, &Goal)| match goal.sense {
+        Sense::Within(r) if !is_static(&goal.metric) => Some((Number::Line(g), r)),
+        _ => None,
+    };
+    let promised = |(i, r): (usize, &Range)| [(Number::Least(i), *r), (Number::Most(i), *r)];
+    goals.iter().enumerate().filter_map(line).chain(pledges.iter().enumerate().flat_map(promised)).collect()
+}
+
+/// What is left of a range for a number that something may lower and raise by factors.
+fn narrowed(r: &Range, (low, high): (f64, f64)) -> Range {
+    let end = |x: f64, by: f64| if x > 0.0 { x / by } else { x };
+    Range { min: end(r.min, low), max: end(r.max, high) }
 }
 
 /// Logarithm from the first to the last value of a variable.
