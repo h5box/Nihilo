@@ -164,6 +164,13 @@ So a look at a value costs 1.7 us on this chip and a change that is kept 3.1 us.
 bridges does that, and `nihilo replay` says so: it is the model of the processor. "What instructions cost" below explains all three:
 `look` asks for the time, and a unit answers later than the simulation has it; `keep` mostly writes to RAM, which takes one cycle and not two.
 
+### In the flash (not run on a real chip yet)
+
+`box-flash/` puts the box into the flash (`save`) and, after the watchdog has bitten, prints what lies there (`old`), by the same
+`steps.json`. It asks two things that the simulation cannot answer for itself: whether a box of 404 bytes comes back whole from a flash
+that is erased for real, and how long the erasing keeps the program (`saved 0 in .... ms`: 77 ms in the simulation). The watchdog is
+set to 1 s, so a slow sector does not trip it.
+
 ## Fifth round: when a UART begins to listen
 
 `fifth/`, `records/fifth-revision-0.4.txt`. UART0 listens to a pin that UART1 drives; its input is switched from a constant 1 to the pin
