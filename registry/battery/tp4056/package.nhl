@@ -14,7 +14,7 @@ part Tp4056 {
     class other
     brief "TP4056-42-ESOP8, 4.2 V, 1 A, ESOP-8"
     pin 1 TEMP analog absolute -0.3V..10V required
-    pin 2 PROG analog required
+    pin 2 PROG analog supply VCC over-supply 0.3V required
     pin 3 GND ground
     pin 9 EP ground
     pin 4 VCC power-in operating 4V..8V absolute -0.3V..8V
@@ -31,6 +31,7 @@ part Tp4056 {
         load leak BAT GND amps 2.5uA volts_min 0.5V
     }
     behavior "tp4056.c" { symbol tp4056; supply VCC on 3.7V off 3.5V }
+    // The document has no resistance from the chip to the pad below, so heat is computed too high.
     rating { amps 1A; theta-ja 85C/W; junction -40C..145C; ambient -40C..85C }
     source {
         maker "Top Power ASIC"; mpn "TP4056-42-ESOP8"; lcsc "C16581"

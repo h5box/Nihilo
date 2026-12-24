@@ -26,7 +26,7 @@ part Tps3839g33 {
     rating { theta-ja 216.1C/W; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TPS3839G33DQNR"; lcsc "C128421"
-        cpl 270deg
+        cpl 0deg
         price 0.699USD; price 0.6031USD from 10; price 0.5354USD from 30
         price 0.4809USD from 100; price 0.4627USD from 500; price 0.4528USD from 1000
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps3839.pdf"

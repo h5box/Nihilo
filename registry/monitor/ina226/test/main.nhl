@@ -92,3 +92,17 @@ scenario overload for 1.3s {
     expect term never "ERR"
     expect volts OVER 3.2V..3.4V from 1.2s
 }
+
+// The registers as table 4 gives them after a reset; bit 3 of number 06 says that a result is ready. Then 2048 in the
+// calibration register, for which the current equals the shunt (equation 3): 11209 steps of 2.5 uV, and times 19176
+// steps of the bus over 20000 (equation 4) a power of 10747.
+scenario registers for 0.7s {
+    at 0ms set bench.volts 24V
+    set load.amps 50mA
+    expect term "reset 4127 0000 0008 0000 5449 2260" by 0.2s
+    expect term " 01=2bc" by 0.6s
+    expect term " 02=4ae" by 0.6s
+    expect term " 04=2bc" by 0.6s
+    expect term " 03=29f" by 0.6s
+    expect term never "ERR"
+}

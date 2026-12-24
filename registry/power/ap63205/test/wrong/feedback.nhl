@@ -1,0 +1,41 @@
+// C004
+use passive
+use power/ap63205
+use bench
+use world/bench-supply
+use world/bench-load
+
+// FB, which bears 6 V, at the input instead of the output.
+device Wrong {
+    net MAIN 12V
+    net VOUT 5V
+    net SW
+    net BOOT
+    net GND ground
+
+    u: Ap63205
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.SW -- SW
+    u.BST -- BOOT
+    BOOT -- cboot: Cap(100nF) -- SW
+    u.FB -- MAIN
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c2: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(4.7uH, ohms: 30mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}

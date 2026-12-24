@@ -44,7 +44,8 @@ part Bq27220 {
         price 0.4054USD from 100; price 0.3477USD from 500; price 0.3362USD from 1000
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq27220.pdf"
     }
-    // The maker's land pattern: nine balls 0.5 mm apart. The one in the middle needs a via in its pad, or
+    // The maker's land pattern: nine balls 0.5 mm apart; its pads of 0.245 mm are made
+    // 0.25 mm here, the least that the factory promises without gold. The one in the middle needs a via in its pad, or
     // finer tracks than usual.
     // The maker draws 0.245 mm; the factory makes no pad below 0.25 mm.
     footprint "DSBGA-9" {

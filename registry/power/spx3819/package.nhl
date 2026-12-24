@@ -22,7 +22,7 @@ part Spx381933 {
     rating { amps 500mA; watts 0.52W; theta-ja 191C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "MaxLinear"; mpn "SPX3819M5-L-3-3/TR"; lcsc "C9055"
-        cpl 180deg
+        cpl 270deg
         price 0.2309USD from 10; price 0.1788USD from 100; price 0.1534USD from 300
         price 0.1275USD from 3000; price 0.1213USD from 6000; price 0.1175USD from 9000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/33444d20793c49818529bbaff7909153.pdf"
