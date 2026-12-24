@@ -2,7 +2,7 @@
 //! report, and loads no datasheet allows.
 
 use nihilo_ir::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// What a pin's protection may carry for good where the datasheet is silent.
 const CLAMP_AMPS: f64 = 5e-3;
@@ -84,8 +84,16 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     let mut out = Diags::default();
     let mut worst: BTreeMap<(String, &str), (&SimReport, Overload)> = BTreeMap::new();
     for r in runs {
+        let mut told = BTreeSet::new();
         for c in r.checks.iter().filter(|c| !c.passed) {
-            out.push(missed(d, r, c));
+            let mut broken = missed(d, r, c);
+            // Often it is the reason, and once is enough.
+            if told.insert(c.node)
+                && let Some(remarks) = r.nodes.get(c.node).and_then(remarks)
+            {
+                broken.help = broken.help.map(|help| format!("{help}; {remarks}"));
+            }
+            out.push(broken);
         }
         for (i, n) in r.nodes.iter().enumerate() {
             faults(d, r, i, n, &mut out);
@@ -151,6 +159,21 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
         .at_opt(c.span.as_ref())
         .help(help)
         .data(serde_json::json!({ "scenario": r.scenario, "node": c.node, "at": c.at }))
+}
+
+/// What parts, and the world around the device, said that is no fault: the first few.
+fn remarks(n: &NodeReport) -> Option<String> {
+    const MOST: usize = 3;
+    let mut said: Vec<&LogLine> = Vec::new();
+    for l in n.log.iter().filter(|l| !l.fault) {
+        if !said.iter().any(|s| s.part == l.part && s.text == l.text) {
+            said.push(l);
+        }
+    }
+    let first: Vec<String> =
+        said.iter().take(MOST).map(|l| format!("{} said at {}: {}", l.part, format_si(l.at, Unit::Second), l.text)).collect();
+    let more = said.len().saturating_sub(MOST);
+    (!first.is_empty()).then(|| first.join("; ") + &if more > 0 { format!("; and {more} more") } else { String::new() })
 }
 
 /// Parts that complain, each complaint once.
@@ -305,6 +328,15 @@ mod tests {
         let line = "the last that `term` received is `H=4\\u{1}`; `nihilo sim s --exact` shows what came before";
         let light = "`nihilo sim s --exact --frames` shows what `rgb` looks like whenever it changes";
         assert_eq!(helps, [line, line, light, "`nihilo sim s --exact --wave V` shows what it does, and when"]);
+
+        // What parts remarked goes with the first promise only, and each remark once.
+        let said = |at, text: &str| LogLine { at, part: "rgb".into(), text: text.into(), fault: false };
+        let remarks = [said(0.155, "weak"), said(0.2, "weak"), said(0.3, "b"), said(0.4, "c"), said(0.5, "d")];
+        r.nodes[0].log = [vec![LogLine { fault: true, ..said(0.1, "broken") }], remarks.to_vec()].concat();
+        let helps: Vec<String> = told(&r).into_iter().map(|(_, help): (String, String)| help).collect();
+        let first = "rgb said at 155ms: weak; rgb said at 300ms: b; rgb said at 400ms: c; and 1 more";
+        assert_eq!(helps[0], format!("{line}; {first}"));
+        assert_eq!(helps[1], line);
     }
 
     #[test]

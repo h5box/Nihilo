@@ -537,7 +537,9 @@ package of it, which it refuses.
 
 The scenario promises something the simulated device did not do. The message has what
 was seen instead. Look at the nets involved (`nihilo sim NAME --wave NET`) and at what the
-device says on its console. Change the expectation only when it is wrong, and say so.
+device says on its console. What parts, and the world around the device, remarked in this
+scenario stands with the first expectation it broke, and often is the reason. Change the
+expectation only when it is wrong, and say so.
 
 ### S002 - A part reports a fault
 
