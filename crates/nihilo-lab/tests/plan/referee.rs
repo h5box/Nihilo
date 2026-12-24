@@ -220,11 +220,14 @@ impl Judge<'_> {
                     step = (step * 1.1).min(0.01);
                 }
                 let end = curve.last().unwrap().1;
-                let half = curve.windows(2).find(|w| w[1].1 >= end / 2.0).unwrap();
-                let t = half[0].0 + (half[1].0 - half[0].0) * (end / 2.0 - half[0].1) / (half[1].1 - half[0].1).max(1e-12);
+                // Not at the half: where 1 kohm leads on to a capacitor, the net is there at once,
+                // because the source has 1 kohm, too, and the last digit decides what comes out.
+                let goal = 0.7 * end;
+                let there = curve.windows(2).find(|w| w[1].1 >= goal).unwrap();
+                let t = there[0].0 + (there[1].0 - there[0].0) * (goal - there[0].1) / (there[1].1 - there[0].1).max(1e-12);
                 // The source and the board side by side, seen by the capacitor.
                 let ohms = 1000.0 * end / 0.2;
-                within(t / std::f64::consts::LN_2 / ohms, *min, *max)
+                within(t / (1.0f64 / 0.3).ln() / ohms, *min, *max)
             }
             TestAction::Power { net, volts, limit_amps } => {
                 let net = self.net(*net);
