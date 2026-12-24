@@ -13,7 +13,7 @@ part Drv8837 {
     pin 5 IN2 input cell logic pull 100k operating 0V..5.5V
     pin 6 IN1 input cell logic pull 100k operating 0V..5.5V
     pin 7 nSLEEP input cell logic pull 100k operating 0V..5.5V
-    pin 8 VCC power-in operating 1.8V..7V absolute -0.3V..7V
+    pin 8 VCC power-in draws 1.5mA operating 1.8V..7V absolute -0.3V..7V  // draws: p5, 50kHz PWM, VCC 3V
     pin EP PAD ground
     need decoupling VM 100nF within 4mm
     need decoupling VCC 100nF within 4mm
@@ -263,7 +263,7 @@ part Tb6612fng {
     pin 17 BIN1 input cell logic pull 200k
     pin 18 GND ground
     pin 19 STBY input cell logic pull 200k
-    pin 20 Vcc power-in operating 2.7V..5.5V absolute -0.3V..6V
+    pin 20 Vcc power-in draws 2.2mA operating 2.7V..5.5V absolute -0.3V..6V  // draws: p5, Vcc 5.5V, STBY high
     pin 21 AIN1 input cell logic pull 200k
     pin 22 AIN2 input cell logic pull 200k
     pin 23 PWMA input cell logic pull 200k

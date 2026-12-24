@@ -363,6 +363,17 @@ part Thrifty {
     footprint "thrifty" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm }
 }
 
+// Its maker lets a second supply and an input stay open.
+part Easy {
+    class sensor
+    pin 1 VCC power-in operating 1.8V..5.5V absolute -0.3V..6V draws 1mA
+    pin 2 GND ground
+    pin 3 VIO power-in operating 1.8V..5.5V absolute -0.3V..6V optional
+    pin 4 EN input supply VCC vih 0.7 vil 0.3 over-supply 0.3V optional
+    source { mpn "EASY"; price 0.05USD }
+    footprint "easy" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm }
+}
+
 // Says that it draws a lot.
 part Hungry {
     class other

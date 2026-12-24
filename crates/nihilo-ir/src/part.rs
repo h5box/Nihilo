@@ -208,6 +208,9 @@ pub struct PinDef {
     pub draws_amps: Option<f64>,
     /// Must be connected for the part to work even though nothing drives it.
     pub required: bool,
+    /// Its maker allows that nothing is wired to it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub optional: bool,
 }
 
 /// A named bundle of pins that speaks a known interface.

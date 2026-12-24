@@ -6,7 +6,7 @@ use model/regmap
 part Ltr303 {
     class sensor
     brief "Lite-On LTR-303ALS-01, light and infrared, I2C"
-    pin 1 VDD power-in operating 2.4V..3.6V absolute 0V..3.8V
+    pin 1 VDD power-in draws 220uA operating 2.4V..3.6V absolute 0V..3.8V  // draws: p6, active, VDD 3.6V, 25C, 100ms integration
     pin 2 NC no-connect
     pin 3 GND ground
     pin 4 SCL input vih 1.2V vil 0.6V absolute -0.5V..3.8V

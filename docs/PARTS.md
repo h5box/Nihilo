@@ -65,6 +65,9 @@ separated by commas; without it every package has its turn. The test
 - refuses a part with a large land below its body that names `theta-ja` without `theta-jb`: how well the
   land hands the heat to the board decides how large the copper has to be. The packages in
   `crates/nihilo/tests/packages/tabs.txt` are older than that; that list, too, only gets shorter;
+- asks of every `analog`, `passive` and `power-out` pin of a chip whether it may stay open: `required`,
+  `optional`, or a `need` that names it. A compensation that was forgotten otherwise looks like a pin
+  that is not used. Older packages stand in `crates/nihilo/tests/packages/pins.txt`, with the same rule;
 - refuses a part without maker, number, price, day or datasheet, numbers that nobody can order, and
   files with the mark of a library that may not be passed on.
 

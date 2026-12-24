@@ -923,6 +923,13 @@ fn a_ground_pin_on_a_supply() {
     assert_eq!(with("x: Thrifty\nx.VCC -- V3\nx.GND -- V3"), ["C001"]);
 }
 
+#[test]
+fn a_pin_that_may_stay_open() {
+    assert_eq!(with("x: Easy\nx.VCC -- V3\nx.GND -- GND"), [""; 0]);
+    // The others are asked for as ever.
+    assert_eq!(with("x: Easy\nx.GND -- GND"), ["C001"]);
+}
+
 /// A diode keeps nothing from the computer when it stands on the other way.
 #[test]
 fn a_battery_beside_a_socket() {

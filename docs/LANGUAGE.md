@@ -744,6 +744,7 @@ for good in `rating { amps 500mA }`.
 | `draws 12mA` | of a `power-in` pin: the most that the part takes there while it works, without what its outputs deliver; `max` there is what the pin survives |
 | `clamp-max 4mA` | what its clamp diodes bear for good; 5 mA where nothing is said |
 | `required` | must be wired even though nothing drives it |
+| `optional` | may stay open: its maker says so. Then nobody complains of an open supply or input either. Not together with `required`, not at `ground` and `no-connect` |
 
 Whatever reads a level needs a `supply`, or `vih` and `vil` in volts.
 

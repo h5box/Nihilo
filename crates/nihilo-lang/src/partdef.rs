@@ -768,6 +768,7 @@ pub const PIN_ATTRS: &[&str] = &[
     "clamp-max",
     "capacitance",
     "required",
+    "optional",
 ];
 
 const OPENINGS: &Words<OpeningKind> = &[
@@ -829,6 +830,11 @@ fn pin(n: &Syntax, cells: &BTreeMap<String, PinDef>) -> Result<PinDef, Diag> {
     p.name = name;
     p.pads = pads;
     p.kind = kind;
+    if p.optional && (p.required || matches!(kind, PinKind::Ground | PinKind::NoConnect)) {
+        let other = if p.required { "`required`" } else { "a ground or a `no-connect` pin" };
+        let text = format!("`optional` does not go with {other}");
+        return Err(Diag::error("E021", text).at(&n.head.span).help("`optional` says that the maker allows this pin to stay open"));
+    }
     Ok(p)
 }
 
@@ -861,6 +867,7 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
         }
         "capacitance" => p.farads = Some(a.quantity(Unit::Farad)?),
         "required" => p.required = true,
+        "optional" => p.optional = true,
         _ => return Ok(false),
     }
     Ok(true)

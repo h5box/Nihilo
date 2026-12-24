@@ -69,7 +69,7 @@ part Mmc5603nj {
 
     pin A1 VSA ground
     pin A2 SCL input supply VDD vih 0.7 vil 0.3 required
-    pin B1 VDD power-in operating 1.62V..3.6V absolute -0.5V..5V
+    pin B1 VDD power-in draws 4mA operating 1.62V..3.6V absolute -0.5V..5V  // draws: p2, BW = 00, continuous at the highest rate (75 a second)
     // The resistance is an estimate, the datasheet does not tell what it pulls down.
     pin B2 SDA open-drain supply VDD vih 0.7 vil 0.3 drive 50ohm required
     port i2c I2C { sda SDA; scl SCL; address 0x30; max 400kHz }

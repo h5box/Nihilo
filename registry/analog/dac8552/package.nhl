@@ -9,7 +9,7 @@ part Dac8552 {
     brief "DAC8552, two outputs from ground to VREF, 2.7 V to 5.5 V, MSOP-8"
     // 0.8 V and 2.4 V at 5 V, 0.6 V and 2.1 V at 3 V.
     cell in { supply VDD; vih 0.15 1.65V; vil 0.1 0.3V; over-supply 0.3V; absolute -0.3V..; leakage 1uA; capacitance 3pF; required }
-    pin 1 VDD power-in operating 2.7V..5.5V absolute -0.3V..6V
+    pin 1 VDD power-in draws 500uA operating 2.7V..5.5V absolute -0.3V..6V  // draws: p3, 3.6V..5.5V, no load, code 32768
     pin 2 VREF analog supply VDD
     pin 3 VOUTB analog supply VDD over-supply 0.3V absolute -0.3V..
     pin 4 VOUTA analog supply VDD over-supply 0.3V absolute -0.3V..

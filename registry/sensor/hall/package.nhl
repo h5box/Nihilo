@@ -8,7 +8,7 @@ part Drv5055a3 {
     class sensor
     brief "TI DRV5055A3, linear Hall sensor, 15 mV/mT at 3.3 V and 25 mV/mT at 5 V, SOT-23"
     // It has two ranges, 3 V to 3.63 V and 4.5 V to 5.5 V: between them the model finds a fault.
-    pin 1 VCC power-in operating 3V..5.5V absolute -0.3V..7V
+    pin 1 VCC power-in draws 10mA operating 3V..5.5V absolute -0.3V..7V  // draws: p4, over temperature
     pin 2 OUT analog supply VCC over-supply 0.3V max 1mA
     pin 3 GND ground
     need decoupling VCC 10nF within 5mm
@@ -43,7 +43,7 @@ part Drv5055a3 {
 part Drv5032fa {
     class sensor
     brief "TI DRV5032FA, Hall switch for either pole, 1.6 uA, looks 20 times a second, SOT-23"
-    pin 1 VCC power-in operating 1.65V..5.5V absolute -0.3V..5.5V
+    pin 1 VCC power-in draws 2.7mA operating 1.65V..5.5V absolute -0.3V..5.5V  // draws: p6, peak while it samples (40us)
     // Low near a magnet. 0.1 V at 1 mA.
     pin 2 OUT output supply VCC drive 100ohm max 5mA over-supply 0.3V operating 0V..5.5V
     pin 3 GND ground

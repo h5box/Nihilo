@@ -290,6 +290,7 @@ The factory needs to touch supplies, the programming pin and the serial port. Sa
 A part without supply or ground does nothing; some pins must be tied to work at all;
 some must stay free because the maker uses them. A ground pin belongs on ground and not on a
 supply.
+A pin that its package calls `optional` may stay open.
 
 ### C002 - A net or part leads nowhere
 

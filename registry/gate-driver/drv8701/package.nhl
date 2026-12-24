@@ -6,7 +6,7 @@ part Drv8701e {
     class other
     brief "TI DRV8701E, phase and enable, one shunt amplifier, current regulation, VQFN-24"
     cell logic { vih 1.5V; vil 0.8V; absolute -0.3V..5.75V }
-    pin 1 VM power-in operating 5.9V..45V absolute -0.3V..47V
+    pin 1 VM power-in draws 9.5mA operating 5.9V..45V absolute -0.3V..47V  // draws: p7, nSLEEP high, VM 24V
     pin 2 VCP power-out operating 0V..54.5V absolute -0.3V..59V required
     pin 3 CPH passive required
     pin 4 CPL passive required

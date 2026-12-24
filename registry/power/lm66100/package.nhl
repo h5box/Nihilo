@@ -15,7 +15,7 @@ part Lm66100 {
     pin 3 CE input supply VIN vih 1 35mV vil 1 -150mV absolute -0.3V..6V required
     pin 4 NC no-connect
     pin 5 ST open-drain supply VIN drive 100ohm absolute -0.3V..6V
-    pin 6 VOUT power-out operating 0V..5.5V absolute -0.3V..6V
+    pin 6 VOUT power-out operating 0V..5.5V absolute -0.3V..6V required
     model {
         pmos pass VIN gate VOUT vto 1V kp 10 rds 54mohm body_is 1e-9A body_rs 30mohm
         supply drive VOUT gate volts 0V ohms 100ohm

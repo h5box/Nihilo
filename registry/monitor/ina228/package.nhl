@@ -15,7 +15,7 @@ part Ina228 {
     pin 3 ALERT open-drain supply VS drive 133ohm max 3mA
     pin 4 SDA bidir supply VS vih 1.2V vil 0.4V drive 133ohm max 3mA absolute -0.3V..6V
     pin 5 SCL input supply VS vih 1.2V vil 0.4V absolute -0.3V..6V
-    pin 6 VS power-in operating 2.7V..5.5V absolute -0.3V..6V
+    pin 6 VS power-in draws 1.1mA operating 2.7V..5.5V absolute -0.3V..6V  // draws: p6, operating, -40C..125C
     pin 7 GND ground
     pin 8 VBUS analog absolute -0.3V..85V
     pin 9 IN_N analog absolute -0.3V..85V required

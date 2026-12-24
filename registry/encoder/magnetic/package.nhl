@@ -18,7 +18,7 @@ part As5047p {
     pin 8 "W/PWM" output cell out
     pin 9 V output cell out
     pin 10 U output cell out
-    pin 11 VDD power-in operating 3V..5.5V absolute -0.3V..7V
+    pin 11 VDD power-in draws 15mA operating 3V..5.5V absolute -0.3V..7V  // draws: p6, not stated
     // Tied to VDD at 3.3 V, for the regulator needs more. At 5 V a regulator for the chip alone, which wants its capacitor.
     pin 12 VDD3V3 power-out operating 3V..3.6V absolute -0.3V..5V
     pin 13 GND ground
@@ -64,7 +64,7 @@ part Mt6701 {
     catalog "mt6701.csv"
 
     cell io { supply VDD; vih 0.7; vil 0.3; drive 200ohm; max 2mA; over-supply 0.3V }
-    pin 1 VDD power-in operating 3V..5.5V absolute -0.5V..7V
+    pin 1 VDD power-in draws 14mA operating 3V..5.5V absolute -0.5V..7V  // draws: p7, 3.0V..5.5V, -40C..125C
     // Low for A, B and Z. High, or open, for SSI, with Z as its select line, and for I2C, which
     // the model does not have: the chip answers at 0x06, an address that the bus reserves.
     pin 2 MODE input supply VDD vih 0.7 vil 0.3 pull 200k over-supply 0.3V
@@ -108,7 +108,7 @@ part Mt6816 {
     // High for SPI, low for A, B and Z. More than VDD only to burn its memory.
     pin 2 HVPP input supply VDD vih 0.7 vil 0.3 pull 150k absolute -0.5V..8V operating 7V..7.2V
     pin 3 OUT output cell io
-    pin 4 VDD power-in operating 3V..5.5V absolute -0.5V..6.5V
+    pin 4 VDD power-in draws 15mA operating 3V..5.5V absolute -0.5V..6.5V  // draws: p7, as stated
     pin 5 "A/U" bidir cell io
     pin 6 "B/V" bidir cell io
     pin 7 "Z/W" bidir cell io
@@ -137,7 +137,7 @@ part As5600 {
     class sensor
     brief "ams AS5600, 12 bits over I2C, analog or as a pulse, SOIC-8"
 
-    pin 1 VDD5V power-in operating 3V..5.5V absolute -0.3V..6.1V
+    pin 1 VDD5V power-in draws 6.5mA operating 3V..5.5V absolute -0.3V..6.1V  // draws: p5, always on (PM = 00), field 60mT
     // Tied to VDD5V at 3.3 V. At 5 V, which is 4.5 V to 5.5 V, the output of a regulator for the chip
     // alone, which wants 1 uF of less than 100 milliohms.
     pin 2 VDD3V3 power-out operating 3V..3.6V absolute -0.3V..4V required
@@ -200,7 +200,7 @@ part Mt6835 {
     pin 6 MOSI input cell in
     pin 7 SCK input cell in
     pin 8 CSN input cell in required
-    pin 9 VDD power-in operating 3V..5.5V absolute -0.5V..6.5V
+    pin 9 VDD power-in draws 28mA operating 3V..5.5V absolute -0.5V..6.5V  // draws: p6, 3.0V..5.5V
     pin 10 OUT output cell out
     // For the maker's tests: to ground, as in his circuit.
     pin 11 TEST analog required

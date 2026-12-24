@@ -261,7 +261,7 @@ part Drv8317h {
     pin 30 SLEW analog absolute -0.3V..6V
     pin 31 MODE analog absolute -0.3V..6V
     // Half of it stands at SOA, SOB and SOC when no current flows.
-    pin 33 CSAREF power-in absolute -0.3V..4V
+    pin 33 CSAREF power-in draws 20uA absolute -0.3V..4V  // draws: p10, 3.0V
     pin 34 SOC analog absolute -0.3V..4V
     pin 35 SOB analog absolute -0.3V..4V
     pin 36 SOA analog absolute -0.3V..4V

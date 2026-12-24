@@ -103,8 +103,8 @@ part Ams1117_18 {
 part Ams1117Adj {
     class regulator
     brief "AMS1117-ADJ of UMW, adjustable from 1.25 V, 1 A, SOT-223"
-    pin 1 ADJ_GND analog
-    pin 2 4 VOUT power-out operating 1.231V..10.7V
+    pin 1 ADJ_GND analog required
+    pin 2 4 VOUT power-out operating 1.231V..10.7V required
     pin 3 VIN power-in operating 2.55V..12V absolute -0.3V..18V
     model {
         // Regulates against ADJ, so what stands at VOUT is not `volts`.

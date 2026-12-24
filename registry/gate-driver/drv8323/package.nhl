@@ -11,7 +11,7 @@ part Drv8323h {
     pin 1 CPL passive required
     pin 2 CPH passive required
     pin 3 VCP power-out operating 4V..80V required
-    pin 4 VM power-in operating 6V..60V absolute -0.3V..65V
+    pin 4 VM power-in draws 14mA operating 6V..60V absolute -0.3V..65V  // draws: p14, ENABLE high, inputs 0, VM 24V
     pin 5 VDRAIN analog absolute -0.3V..65V required
     pin 6 GHA passive absolute -5V..80V max 25mA
     pin 7 SHA analog absolute -5V..70V
@@ -31,7 +31,7 @@ part Drv8323h {
     pin 21 SOC analog max 5mA
     pin 22 SOB analog max 5mA
     pin 23 SOA analog max 5mA
-    pin 24 VREF power-in operating 3V..5.5V absolute -0.3V..5.75V
+    pin 24 VREF power-in draws 3mA operating 3V..5.5V absolute -0.3V..5.75V  // draws: p17, VREF 5V
     pin 25 nFAULT open-drain supply DVDD drive 20ohm absolute -0.3V..5.75V operating 0V..5.5V max 5mA
     pin 26 MODE analog absolute -0.3V..5.75V operating 0V..5.5V
     pin 27 IDRIVE analog absolute -0.3V..5.75V operating 0V..5.5V
@@ -163,7 +163,7 @@ part Drv8353s {
     // The two open drains read nothing; their levels are given so that any logic may pull them up.
     pin 1 CPL passive required
     pin 2 CPH passive required
-    pin 3 VM power-in operating 9V..75V absolute -0.3V..80V
+    pin 3 VM power-in draws 13mA operating 9V..75V absolute -0.3V..80V  // draws: p12, ENABLE high, inputs 0, VM 48V
     pin 4 VDRAIN analog operating 7V..100V absolute -0.3V..102V required
     pin 5 VCP power-out operating 9V..112V required
     pin 6 GHA passive absolute -5V..118V max 25mA
@@ -184,7 +184,7 @@ part Drv8353s {
     pin 21 SOC analog max 5mA
     pin 22 SOB analog max 5mA
     pin 23 SOA analog max 5mA
-    pin 24 VREF power-in operating 3V..5.5V absolute -0.3V..5.75V
+    pin 24 VREF power-in draws 2.5mA operating 3V..5.5V absolute -0.3V..5.75V  // draws: p15, VREF 5V
     pin 25 AGND ground
     pin 26 nFAULT open-drain supply DVDD vih 1.5V vil 0.8V drive 20ohm absolute -0.3V..5.75V operating 0V..5.5V max 5mA
     pin 27 SDO open-drain supply DVDD vih 1.5V vil 0.8V drive 20ohm absolute -0.3V..5.75V operating 0V..5.5V max 5mA

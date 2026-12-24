@@ -62,6 +62,7 @@ fn unconnected(f: &Facts, out: &mut Diags) {
         for (pin, net) in def.pins.iter().zip(&p.pins) {
             let name = format!("{}.{}", p.path, pin.name);
             match (pin.kind, net) {
+                (_, None) if pin.optional => {}
                 (PinKind::PowerIn | PinKind::Ground, None) => {
                     let lacks = if pin.kind == PinKind::Ground { "is not wired to ground" } else { "has no supply" };
                     out.push(

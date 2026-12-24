@@ -26,7 +26,7 @@ part Tmc2208 {
     pin 13 CLK input cell logic required
     // Low: the current goes down when the motor stands. Or a serial port on one wire.
     pin 14 PDN_UART bidir cell logic drive 100ohm required
-    pin 15 VCC_IO power-in operating 3V..5.25V absolute -0.5V..5.5V
+    pin 15 VCC_IO power-in draws 30uA operating 3V..5.25V absolute -0.5V..5.5V  // draws: p69, no load, inputs at VIO or GND
     pin 16 STEP input cell logic required
     // Up to 2.5 V it scales the current; open, it stands there.
     pin 17 VREF analog absolute -0.5V..6V
@@ -143,7 +143,7 @@ part Tmc2209 {
     pin 13 CLK input cell logic required
     // Low: the current goes down when the motor stands. Or a serial port on one wire.
     pin 14 PDN_UART bidir cell logic drive 100ohm required
-    pin 15 VCC_IO power-in operating 3V..5.25V absolute -0.5V..5.5V
+    pin 15 VCC_IO power-in draws 30uA operating 3V..5.25V absolute -0.5V..5.5V  // draws: p73, no load, inputs at VIO or GND
     pin 16 STEP input cell logic required
     // Up to 2.5 V it scales the current; open, it stands there.
     pin 17 VREF analog absolute -0.5V..6V

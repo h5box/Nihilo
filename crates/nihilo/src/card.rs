@@ -219,6 +219,9 @@ fn pin(x: &PinDef) -> String {
     if x.required {
         add("must be wired".into());
     }
+    if x.optional {
+        add("may stay open".into());
+    }
     s
 }
 

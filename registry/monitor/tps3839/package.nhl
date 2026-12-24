@@ -13,7 +13,7 @@ part Tps3839g33 {
     pin 1 RESET output supply VDD drive 200ohm max 10mA absolute -0.3V..7V
     pin 2 NC no-connect
     pin 3 GND ground
-    pin 4 VDD power-in operating 0.9V..6.5V absolute -0.3V..7V
+    pin 4 VDD power-in draws 500nA operating 0.9V..6.5V absolute -0.3V..7V  // draws: p7, output not connected, -40C..85C
     pin 5 THERMAL_PAD ground
     need decoupling VDD 100nF within 4mm
     stimulus delay 200ms 120ms..350ms "how long RESET stays low once all is well"

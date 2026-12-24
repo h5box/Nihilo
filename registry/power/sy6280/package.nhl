@@ -9,7 +9,7 @@ use passive
 part Sy6280 {
     class other
     brief "SY6280AAC, 5.5 V, 0.4 to 2 A, 80 mohm, SOT-23-5"
-    pin 1 OUT power-out operating 0V..5.5V absolute -0.3V..6V
+    pin 1 OUT power-out operating 0V..5.5V absolute -0.3V..6V required
     pin 2 GND ground
     pin 3 ISET analog required
     pin 4 EN input vih 2V vil 0.8V absolute -0.3V..6V required

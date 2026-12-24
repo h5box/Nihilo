@@ -170,6 +170,8 @@ fn a_part_that_cannot_be_meant() {
             "pin IN takes 1.4V for high and 1.5V for low with 2V at VCC, the wrong way round",
         ),
         ("vih 0.7 vil 0.3", "vih 0.5V", "E021", 7, "pin IN takes 500mV for high and 600mV for low with 2V at VCC, the wrong way round"),
+        ("pin 2 GND ground", "pin 2 GND ground optional", "E021", 6, "`optional` does not go with a ground or a `no-connect` pin"),
+        ("vil 0.3", "vil 0.3 optional required", "E021", 7, "`optional` does not go with `required`"),
         ("class sensor\n", "", "E022", 2, "part Eye has no class"),
         ("package \"1.0.0\"\n", "", "E022", 1, "the package a/b has no version"),
         ("circle 1mm x 1mm", "circle 1mm x 2mm", "E021", 12, "a circle of 1 x 2 mm is none"),

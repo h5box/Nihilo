@@ -16,8 +16,8 @@ part Lm74502 {
     pin 2 GND ground
     pin 3 NC no-connect
     // Up to 15 V above VS, wherever that is.
-    pin 4 VCAP analog absolute -65V..80V
-    pin 5 VS power-in operating 4V..60V absolute -65V..65V
+    pin 4 VCAP analog absolute -65V..80V required
+    pin 5 VS power-in draws 65uA operating 4V..60V absolute -65V..65V  // draws: p5, operating
     pin 6 GATE output supply VS absolute -65V..80V
     pin 7 OV input vih 1.25V vil 1.143V absolute -65V..65V required
     pin 8 SRC analog absolute -70V..65V required

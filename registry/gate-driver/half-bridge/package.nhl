@@ -6,7 +6,7 @@ part Ir2104s {
     class other
     brief "Infineon IR2104S, gate driver for a half bridge up to 600 V, one input, SOIC-8"
     cell logic { supply VCC; vih 3V; vil 0.8V; over-supply 0.3V }
-    pin 1 VCC power-in operating 10V..20V absolute -0.3V..25V
+    pin 1 VCC power-in draws 270uA operating 10V..20V absolute -0.3V..25V  // draws: p3, quiescent, input at 0V or 5V, 25C, VCC 15V
     pin 2 IN input cell logic pull 1.67M
     pin 3 SD input cell logic pull 1.67M
     pin 4 COM ground
@@ -48,7 +48,7 @@ part Fd6288q {
     pin 1 LIN1 input cell logic pull 200k
     pin 2 LIN2 input cell logic pull 200k
     pin 3 LIN3 input cell logic pull 200k
-    pin 4 VCC power-in operating 5V..20V absolute -0.3V..25V
+    pin 4 VCC power-in draws 500uA operating 5V..20V absolute -0.3V..25V  // draws: p11, inputs at 20kHz without load
     pin 5 7 8 21 NC no-connect
     pin 6 COM ground
     pin 9 LO3 passive
@@ -147,7 +147,7 @@ part Eg2134 {
     pin 4 LIN1 input cell logic pull 240k
     pin 5 LIN2 input cell logic pull 240k
     pin 6 LIN3 input cell logic pull 240k
-    pin 7 VCC power-in operating 4.5V..20V absolute -0.3V..25V
+    pin 7 VCC power-in draws 500uA operating 4.5V..20V absolute -0.3V..25V  // draws: p9, inputs at 16kHz without load
     pin 8 GND ground
     pin 9 LO3 passive
     pin 10 LO2 passive
@@ -207,7 +207,7 @@ part Drv8300d {
     pin 1 INLA input cell logic pull 200k
     pin 2 INLB input cell logic pull 200k
     pin 3 INLC input cell logic pull 200k
-    pin 4 GVDD power-in operating 5V..20V absolute -0.3V..21.5V
+    pin 4 GVDD power-in draws 1.4mA operating 5V..20V absolute -0.3V..21.5V  // draws: p7, inputs at 20kHz, no FETs connected
     // Open: GLx follows INLx. At GVDD: it is the opposite.
     pin 5 MODE input supply GVDD vih 3.7V vil 0.6V pull 200k over-supply 0.3V
     pin 6 GND ground
@@ -304,7 +304,7 @@ part Ucc27211a {
     class other
     brief "TI UCC27211A, fast gate driver for a half bridge up to 120 V with bootstrap diode, VSON-8"
     cell logic { vih 2.7V; vil 1.3V; absolute -10V..20V }
-    pin 1 VDD power-in operating 8V..17V absolute -0.3V..20V
+    pin 1 VDD power-in draws 6.5mA operating 8V..17V absolute -0.3V..20V  // draws: p5, 500kHz, no load
     pin 2 HB passive absolute -0.3V..120V required
     pin 3 HO passive
     pin 4 HS passive absolute -1V..115V operating -1V..105V required

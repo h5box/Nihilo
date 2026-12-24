@@ -12,7 +12,7 @@ part Sht30 {
     pin 2 ADDR input supply VDD vih 0.7 vil 0.3 over-supply 0.3V
     pin 3 ALERT output supply VDD
     pin 4 SCL input supply VDD vih 0.7 vil 0.3 over-supply 0.3V
-    pin 5 VDD power-in operating 2.15V..5.5V absolute -0.3V..6V
+    pin 5 VDD power-in draws 1.5mA operating 2.15V..5.5V absolute -0.3V..6V  // draws: p6, measuring, -40C..125C
     // Pulled up inside, by 50 kilohm. May stay open.
     pin 6 nRESET input supply VDD vih 0.7 vil 0.3 over-supply 0.3V pull 50k
     pin 7 R ground

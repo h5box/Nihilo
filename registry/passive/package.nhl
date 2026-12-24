@@ -51,7 +51,8 @@ part Cap {
     param volts voltage at-least 6.3V
     // Class 2 ceramics lose capacitance under voltage: at `half` volts, half of
     // it is left. Fitted to the makers' DC-bias curves; 0 means constant.
-    // Below 100 pF the series resistance is an estimate: at such currents it does nothing.
+    // `esr` is the makers' figure at 1 MHz. Of the class 1 ceramics up to 330 pF it is an estimate: at
+    // such currents it does nothing.
     catalog "capacitors.csv"
 
     pin 1 A passive
@@ -69,6 +70,11 @@ part Cap {
         pad 1 rect 0.96mm x 1.4mm at -0.92mm 0mm
         pad 2 rect 0.96mm x 1.4mm at 0.92mm 0mm
         body 2mm x 1.25mm x 1.45mm color "#b59a74"
+    }
+    footprint "1206" {
+        pad 1 rect 1.13mm x 1.75mm at -1.46mm 0mm
+        pad 2 rect 1.13mm x 1.75mm at 1.46mm 0mm
+        body 3.2mm x 1.6mm x 1.8mm color "#b59a74"
     }
     body 1.6mm x 0.8mm x 0.9mm color "#b59a74"
 }

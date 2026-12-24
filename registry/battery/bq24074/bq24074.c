@@ -15,6 +15,8 @@
 #define ISET_SHARE 400.0
 #define PULL_AMPS 75e-6
 
+#define MORE_AMPS 20e-3 /* a POLL that the cell gets back what the device left it, an estimate */
+
 #define FULL 4.2
 #define AGAIN 4.1
 #define TRICKLE_BELOW 3.0
@@ -41,6 +43,7 @@ typedef struct chip {
     uint32_t phase_ticks;
     double timer;           /* s that count of the time allowed */
     double input_most;      /* A, with what the input can bear */
+    double granted;         /* A that the cell may take */
     double iset, ilim, tmr; /* volts behind the pins */
     phase phase;
 } chip;
@@ -175,6 +178,10 @@ static void charge(nh_part *p, chip *c, bool powered, double most, double in, do
     double limit = left < cool ? left : cool;
     bool limited = limit < set;
     limit = limited ? (limit > 0 ? limit : 0) : set;
+    /* It gives way at once and comes back slowly: a single look at the currents while they change
+     * must not take from the device what it needs. */
+    limit = limit > c->granted + MORE_AMPS ? c->granted + MORE_AMPS : limit;
+    c->granted = limit;
     step(p, c, bat, amps, set, limited);
     bool on = (c->phase == CHARGES && !c->cold_or_hot && limit > 0) || c->phase == WAKES;
     nh_tune(p, ELEM_FILL_VOLTS, on ? 2 : 0);

@@ -1048,6 +1048,7 @@ impl PinDef {
             draws_amps: None,
             farads: None,
             required: false,
+            optional: false,
         }
     }
 }

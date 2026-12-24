@@ -4,7 +4,7 @@
 //!
 //! `NIHILO_PACKAGES=sensor/,power/ap2112k` takes only packages whose path begins so.
 
-use nihilo_ir::{Diag, Fidelity, Footprint, Need, Pad, PadKind, PartClass, PartDef, PinKind, Severity, Sourcing};
+use nihilo_ir::{Diag, Fidelity, Footprint, Need, Pad, PadKind, PartClass, PartDef, PinDef, PinKind, Severity, Sourcing};
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
 use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
 use std::collections::{BTreeMap, BTreeSet};
@@ -424,6 +424,54 @@ fn a_tab_says_how_well_it_takes_the_heat() {
             (true, true) => wrong.push(format!("{path}: it says how its tab takes the heat, take it out of tabs.txt")),
             (true, false) => {}
             (false, _) => wrong.append(&mut lacks),
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Older than the law below. Nothing is added to this list; whoever has read about the pins of a
+/// package takes it out.
+const SILENT: &str = include_str!("packages/pins.txt");
+
+/// Pins of a chip that nobody would miss: the check tells of an open supply, ground or input by
+/// itself, and an output may always stay open. Of all others only the package knows.
+fn silent_pins(def: &PartDef) -> Vec<&str> {
+    use PartClass::{Display, Logic, Mcu, Module, Other, Regulator, Sensor, Transistor};
+    if !matches!(def.class, Display | Logic | Mcu | Module | Other | Regulator | Sensor | Transistor) || def.pins.len() < 3 {
+        return Vec::new();
+    }
+    let needed = |i: usize| {
+        def.needs.iter().any(|n| match n {
+            Need::Decoupling { pin, to, .. } => *pin == i || *to == Some(i),
+            Need::PullUp { pin, .. } | Need::PullDown { pin, .. } => *pin == i,
+            Need::Load { pins, .. } => pins.0 == i || pins.1 == i,
+            _ => false,
+        })
+    };
+    let open = |(i, p): &(usize, &PinDef)| {
+        matches!(p.kind, PinKind::Analog | PinKind::Passive | PinKind::PowerOut) && !p.required && !p.optional && !needed(*i)
+    };
+    def.pins.iter().enumerate().filter(open).map(|(_, p)| p.name.as_str()).collect()
+}
+
+/// A compensation or a bootstrap that was forgotten looks like a pin that is not used.
+#[test]
+fn every_pin_says_whether_it_may_stay_open() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        let lacks: Vec<String> = info
+            .parts
+            .iter()
+            .map(|p| (&p.def.name, silent_pins(&p.def)))
+            .filter(|(_, pins)| !pins.is_empty())
+            .map(|(name, pins)| format!("{path}: {name} does not say whether {} may stay open: `required` or `optional`", pins.join(", ")))
+            .collect();
+        match (SILENT.lines().any(|l| l == path), lacks.is_empty()) {
+            (true, true) => wrong.push(format!("{path}: every pin is spoken for, take it out of pins.txt")),
+            (true, false) => {}
+            (false, _) => wrong.extend(lacks),
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));

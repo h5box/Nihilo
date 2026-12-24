@@ -15,7 +15,7 @@ part Esp32c3Mini1 {
         drive 33ohm; pull 45k; max 20mA; leakage 50nA; capacitance 2pF
     }
 
-    pin 3 3V3 power-in operating 3V..3.6V absolute -0.3V..3.6V
+    pin 3 3V3 power-in draws 350mA operating 3V..3.6V absolute -0.3V..3.6V  // draws: p22, Wi-Fi 802.11b 1Mbps at 20.5dBm sending, 3.3V, 25C
     pin 1 2 11 14 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 GND ground
     pin 4 7 9 10 15 17 24 25 28 29 32 33 34 35 NC no-connect
     pin 8 EN input supply 3V3 vih 0.75 vil 0.25 over-supply 0.3V leakage 50nA capacitance 2pF required

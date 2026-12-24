@@ -35,9 +35,9 @@ part Thvd1450 {
     pin 3 DE input cell in pull 2Mohm
     pin 4 D input cell in required
     pin 5 GND ground
-    pin 6 A analog max 60mA absolute -18V..18V capacitance 15pF
-    pin 7 B analog max 60mA absolute -18V..18V capacitance 15pF
-    pin 8 VCC power-in operating 3V..5.5V absolute -0.5V..7V
+    pin 6 A analog max 60mA absolute -18V..18V capacitance 15pF required
+    pin 7 B analog max 60mA absolute -18V..18V capacitance 15pF required
+    pin 8 VCC power-in draws 3mA operating 3V..5.5V absolute -0.5V..7V  // draws: p10, driver and receiver on, no load
     need decoupling VCC 100nF within 5mm
     port line uart { tx D; rx R }
     port bus rs485 { a A; b B }
@@ -83,9 +83,9 @@ part Sn65hvd75 {
     pin 3 DE input cell in required
     pin 4 D input cell in required
     pin 5 GND ground
-    pin 6 A analog max 60mA absolute -13V..16.5V capacitance 15pF
-    pin 7 B analog max 60mA absolute -13V..16.5V capacitance 15pF
-    pin 8 VCC power-in operating 3V..3.6V absolute -0.5V..5V
+    pin 6 A analog max 60mA absolute -13V..16.5V capacitance 15pF required
+    pin 7 B analog max 60mA absolute -13V..16.5V capacitance 15pF required
+    pin 8 VCC power-in draws 950uA operating 3V..3.6V absolute -0.5V..5V  // draws: p7, driver and receiver on, no load
     need decoupling VCC 100nF within 5mm
     port line uart { tx D; rx R }
     port bus rs485 { a A; b B }
@@ -131,9 +131,9 @@ part Sp3485 {
     pin 3 DE input cell in required
     pin 4 DI input cell in required
     pin 5 GND ground
-    pin 6 A analog absolute -15V..15V capacitance 15pF
-    pin 7 B analog absolute -15V..15V capacitance 15pF
-    pin 8 VCC power-in operating 3.135V..3.465V absolute ..6V
+    pin 6 A analog absolute -15V..15V capacitance 15pF required
+    pin 7 B analog absolute -15V..15V capacitance 15pF required
+    pin 8 VCC power-in draws 2mA operating 3.135V..3.465V absolute ..6V  // draws: p3, driver on, no load
     need decoupling VCC 100nF within 5mm
     port line uart { tx DI; rx RO }
     port bus rs485 { a A; b B }
@@ -179,9 +179,9 @@ part Max3485 {
     pin 3 DE input cell in required
     pin 4 DI input cell in required
     pin 5 GND ground
-    pin 6 A analog absolute -7.5V..12.5V capacitance 15pF
-    pin 7 B analog absolute -7.5V..12.5V capacitance 15pF
-    pin 8 VCC power-in operating 3V..3.6V absolute ..7V
+    pin 6 A analog absolute -7.5V..12.5V capacitance 15pF required
+    pin 7 B analog absolute -7.5V..12.5V capacitance 15pF required
+    pin 8 VCC power-in draws 2.2mA operating 3V..3.6V absolute ..7V  // draws: p3, driver on, no load, TMIN..TMAX
     need decoupling VCC 100nF within 5mm
     port line uart { tx DI; rx RO }
     port bus rs485 { a A; b B }
@@ -228,8 +228,8 @@ part Sp485e {
     pin 3 DE input cell in required
     pin 4 DI input cell in required
     pin 5 GND ground
-    pin 6 A analog absolute -15V..15V capacitance 15pF
-    pin 7 B analog absolute -15V..15V capacitance 15pF
+    pin 6 A analog absolute -15V..15V capacitance 15pF required
+    pin 7 B analog absolute -15V..15V capacitance 15pF required
     pin 8 VCC power-in operating 4.75V..5.25V absolute ..7V
     need decoupling VCC 100nF within 5mm
     port line uart { tx DI; rx RO }

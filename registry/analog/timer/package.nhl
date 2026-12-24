@@ -24,7 +24,7 @@ part Ne555 {
     // An open collector; it empties the capacitor, for whose current the document has no limit. Typical
     // 0.15 V at 8 mA.
     pin 7 DISCH passive
-    pin 8 VCC power-in operating 4.5V..16V absolute ..18V
+    pin 8 VCC power-in draws 15mA operating 4.5V..16V absolute ..18V  // draws: p6, output low, no load, VCC 15V
     need decoupling VCC 100nF within 5mm
     // The follower of the high output is a diode through three points of figure 5-4: 1.3 V at 1 mA, 1.4 V
     // at 10 mA, 1.6 V at 100 mA; its temperature from the same figure.
