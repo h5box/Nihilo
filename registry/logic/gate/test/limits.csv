@@ -114,3 +114,15 @@ QuadAnd2,junction,,,,-
 QuadAnd2,theta-ja,,,,-
 Inverter,junction,,,,-
 QuadBuffer125,junction,,,,-
+# SN74LVC1G17, SCES351Y, October 2025; no junction temperature
+SchmittBuffer,absolute,VCC,-0.5V,6.5V,4
+SchmittBuffer,absolute,A,-0.5V,6.5V,4
+# in the high-impedance or power-off state
+SchmittBuffer,absolute,Y,-0.5V,6.5V,4
+SchmittBuffer,operating,VCC,1.65V,5.5V,5
+# at 3 V; 32 mA at 4.5 V
+SchmittBuffer,max,Y,,24mA,5
+SchmittBuffer,junction,,,,-
+SchmittBuffer,ambient,,-40C,125C,5
+SchmittBuffer,theta-ja,,,357.1C/W,5
+SchmittBuffer,esd-hbm,,,2kV,4
