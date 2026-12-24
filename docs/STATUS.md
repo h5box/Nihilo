@@ -114,6 +114,11 @@ first hundred. The coverage counts single faults: a part missing or turned, an o
 bridge between neighbours. It does not count parts of a wrong value, damaged ones, or a poor
 joint that still conducts.
 
+What a sensor says is held against what somebody measures beside the jig. How far the two may
+be apart, 2 C and 8 % of humidity for the SHT40, is an assumption about cheap instruments and the
+air there. A board that has been on for a while warms its own sensor, and the simulation leaves
+that out: see on the first boards by how much.
+
 ## Board and order
 
 - No file has ever been uploaded to a factory. Programs of others (gerbv, gerbonara, KiCad)
