@@ -24,6 +24,10 @@ device Drv8323Stage {
     big.v3v3 -- V3V3
     big.gnd -- GND
     big.fault -- FAULT100
+    harness {
+        counts: Scope
+        counts.X -- stage.u.SHA
+    }
     board { size 130mm x 60mm; test-points none }
 }
 

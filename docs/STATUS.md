@@ -224,10 +224,18 @@ point. Closed chains and a base that moves cannot be said.
   heat within 5 % or 3 mW, against the same two switched edge by edge (24 V, 20 kHz, up to 20 A)
   and against ngspice. The diodes have no charge to recover, the driver's inductances and the
   ringing of the middle are missing, and so is the ripple in what feeds the bridge: a capacitor
-  there has no heat from it. `volts` of the middle, of the shunt and of the gates show means. Only
-  what a rating needs, the highest current and voltage of a transistor, contains the ripple, and
-  comes out up to 1 A too high where switching takes time. Three coils that meet in a star count
-  as one coil to ground each, which gives the wrong ripple; a motor is a `pmsm`.
+  there has no heat from it. `volts` of the middle, of the shunt and of the gates show means, and
+  so does the highest current of a shunt. Only what a rating needs, the highest current and voltage
+  of a transistor, contains the ripple, and comes out up to 1 A too high where switching takes
+  time. Where a digital input follows the middle, or a second coil hangs there that is not behind
+  an open switch, every edge counts.
+- The DRV8323 goes by that mean after three periods that are alike, until a transistor or a shunt
+  comes near a limit of the chip, the supply goes or the pulses change their beat. What its
+  amplifiers show in the middle of the low side is within 60 mA of the edges (24 V, 3 A). It looks
+  at the current every 2 µs, and sees the mean, not the ripple on top.
+- Where the voltage that a motor's model induces jumps from step to step behind its coil, the circuit
+  does not begin anew: except in `exact`, what follows within 0.5 µs, or until the current of the
+  coil has changed by 10 mA, is not resolved.
 - `nh_pwm` tells the duty only through resistors. Towards the gate of a transistor there are edges.
 
 **Shafts.** Stiff, without play. What runs into a stop stays there. Dry friction is the same at
