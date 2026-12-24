@@ -1,0 +1,10 @@
+part,pad,name,kind
+# NXP TJA1021, Rev. 7, 25 March 2011, page 4. TXD also pulls low after a wake-up at WAKE_N: a switch in the model does that
+Tja1021t,1,RXD,open-drain
+Tja1021t,2,SLP_N,input
+Tja1021t,3,WAKE_N,input
+Tja1021t,4,TXD,input
+Tja1021t,5,GND,ground
+Tja1021t,6,LIN,open-drain
+Tja1021t,7,VBAT,power-in
+Tja1021t,8,INH,output
