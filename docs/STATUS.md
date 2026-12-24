@@ -300,7 +300,9 @@ trigger TRC; of DMA the flow control by a peripheral; of the converters those th
 their common data register. A transfer of DMA takes five cycles, which is an estimate, and does not slow the core down. A
 converter is exact: its errors, noise and the resistance of the source are left out. The manual does not say
 whether channel 4 of TIM8 starts converters while the outputs are off; the model says no, and hal_motor.h therefore
-takes TIM1 only. There are no drivers for I2C and the watchdogs. The frequency of a crystal is a number in the source, `hse 8MHz`: whether the
+takes TIM1 only. There are no drivers for I2C and the watchdogs. `Stm32f405Core` of `block/stm32f405-core` is the chip with a crystal
+and the capacitors that go with it. The firmware leaves the detector of brown-outs as shipped, off: when the supply falls slowly the chip runs for
+a while at 168 MHz below the 2.7 V which that needs, and `redteam` warns of it. The frequency of a crystal is a number in the source, `hse 8MHz`: whether the
 crystal starts with its capacitors is not computed. The current of the chip is interpolated between typical
 values with all peripherals off. How strongly it pulls NRST low is an estimate. What a miss of the caches in front of its flash
 costs is not counted. Translated code does not notice that CCMDATARAMEN is off.

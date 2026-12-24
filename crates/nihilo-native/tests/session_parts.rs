@@ -160,7 +160,7 @@ fn a_sensor_fed_by_its_bus() {
 }
 
 const PRESSED: &str = r#"
-use mcu/ch32v003, passive, switch/ts1187a, world/bench-supply
+use crystal/yxc-3225, mcu/ch32v003, passive, switch/ts1187a, world/bench-supply
 device Pressed {
     net V 3.3V
     net BTN
@@ -214,6 +214,8 @@ fn a_button_that_floats() {
     assert_eq!(found("V -- up: Res(10k) -- BTN", "HAL_IN"), [""; 0]);
     // A resistor that leads to nothing holds nothing.
     assert_eq!(found("net FAR\n    FAR -- up: Res(10k) -- BTN", "HAL_IN").len(), 1);
+    // Between a crystal and its capacitors there is no level at all, but a wave.
+    assert_eq!(found("xtal: Crystal3225(8MHz)\n    xtal.X1 -- BTN\n    xtal.GND -- GND", "HAL_IN"), [""; 0]);
 }
 
 /// The first promise that breaks says that the firmware drives a pin without a wire; a pin that is kept low because nobody
