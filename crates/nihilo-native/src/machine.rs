@@ -347,8 +347,8 @@ impl Whole {
             supply: n.supply,
             parts: parts.iter().map(|p| p.map_or(PartStress::default(), |p| n.parts[p])).collect(),
             busy: n.busy.iter().map(|amps| parts.iter().map(|p| p.map_or(0.0, |p| amps[p])).collect()).collect(),
-            pins: n.pins.iter().filter_map(|s| Some(PinStress { pin: PinRef { part: own[s.pin.part]?, ..s.pin }, ..s.clone() })).collect(),
-            nets: nets.iter().map(|net| n.nets[*net].clone()).collect(),
+            pins: n.pins.iter().filter_map(|s| Some(PinStress { pin: PinRef { part: own[s.pin.part]?, ..s.pin }, ..*s })).collect(),
+            nets: nets.iter().map(|net| n.nets[*net]).collect(),
             warmth: n.warmth.iter().filter_map(|w| Some(Warmth { part: own[w.part]?, ..*w })).collect(),
             ..NodeReport::default()
         };
