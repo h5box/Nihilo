@@ -38,7 +38,7 @@ OWNERS = {
     "esp32": [R + "mcu/esp32c3"],
     "router": [L + "fab/src/layout"],
     "placer": [L + "fab/src/layout/place", L + "fab/src/layout/letters.rs", L + "geom/src/place.rs"],
-    "power-physics": [L + "physics/"],
+    "power-physics": [L + "physics/", L + "lab/"],
     "parts-power": [R + p for p in ("power", "battery", "monitor")],
     "parts-motion": [R + p for p in ("transistor", "gate-driver", "motor-driver", "encoder", "imu", "load-cell")],
     "parts-signal": [R + p for p in ("comms", "analog", "logic", "memory", "clock")],
@@ -51,7 +51,7 @@ OWNERS = {
     "campaigns": [".github/", "tools/"],
 }
 # Everybody writes here.
-SHARED = ("docs/", "plan/", "Cargo.lock", "Cargo.toml", L + "lab/", L + "decompile/", "crates/nihilo/")
+SHARED = ("docs/", "plan/", "Cargo.lock", "Cargo.toml", L + "decompile/", "crates/nihilo/")
 
 # In added lines: what may not be there, or needs a look.
 SUSPECT = [
