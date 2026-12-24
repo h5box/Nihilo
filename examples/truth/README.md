@@ -30,6 +30,7 @@ unplug it and plug it in again.
 | `boot` | what a reset leaves of the RAM and the RTC, what the ROM has not yet sent when `main` begins, how late the system timer is | `boot-*` |
 | `cost`, `cost-more` | what short sequences of instructions take | `cost-*` |
 | `fifth` | when a UART begins to listen: a start bit that is already there, an answer that follows at once | `fifth-*` |
+| `asleep` | what the computer does with the port while it has the device disabled or sleeps, and whether the driver takes that for giving up | - |
 | `store` | what the controller of the flash does while a sector is erased or a page written | `store-*` |
 | `store-many` | whether 80 blocks written one after the other are all kept | `store-*` |
 | `speed` | every way to read the flash, and how fast it is. **The simulation refuses most of them**: it knows those that our own start-up code uses | `flash-reading-*` |
