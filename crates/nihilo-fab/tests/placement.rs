@@ -169,3 +169,76 @@ fn large_ceramics_stay_away_from_the_edge() {
     let d = bulky(there, "0V");
     assert_eq!(bends(&d, &laid_out(&d, 1)), None);
 }
+
+/// A chip without leads, 32 pins 0.5 mm apart around a pad for the heat, a resistor at each
+/// signal, on four layers.
+fn leadless() -> Design {
+    let (mut pads, mut pins, mut wires) = (String::new(), String::new(), String::new());
+    for i in 0..32 {
+        let along = 0.5 * ((i % 8) as f64 - 3.5);
+        let (x, y) = [(-2.45, -along), (along, -2.45), (2.45, along), (-along, 2.45)][i / 8];
+        let (w, h) = if i / 8 % 2 == 0 { (0.8, 0.3) } else { (0.3, 0.8) };
+        pads += &format!("pad {} rect {w}mm x {h}mm at {x}mm {y}mm\n", i + 1);
+        if i % 8 == 7 {
+            pins += &format!("pin {} V{i} power-in operating 1.8V..3.6V\n", i + 1);
+            wires += &format!("u.V{i} -- V3\nV3 -- c{i}: Cap(100nF) {{ near u.V{i} within 4mm }} -- GND\n");
+        } else {
+            pins += &format!("pin {} P{i} passive\n", i + 1);
+            let to = if i % 2 == 0 { "GND".into() } else { format!("h{}.P{}", i / 8, i % 8 / 2 + 1) };
+            wires += &format!("u.P{i} -- r{i}: Res(1k) -- {to}\n");
+        }
+    }
+    let headers: String = (0..4).map(|i| format!("h{i}: Header4\nh{i}.P4 -- V3\n")).collect();
+    let mut d = devices::design_of(&format!(
+        "use passive, connector/header
+        part Chip {{
+            class other
+            brief \"a chip\"
+            {pins} pin 33 EP ground
+            footprint \"QFN-32\" {{ {pads} pad 33 rect 3.45mm x 3.45mm at 0mm 0mm }}
+            body 5mm x 5mm x 0.9mm color \"#202020\"
+        }}
+        device Dense {{
+            net V3 3.3V
+            net GND ground
+            u: Chip
+            u.EP -- GND
+            pw: Header4
+            pw.P1 -- V3
+            pw.P2 -- GND
+            {headers}{wires}
+            board {{
+                size 34mm x 34mm; test-points none
+                rules {{ track 0.15mm; clearance 0.15mm; power-track 0.3mm; via 0.45mm drill 0.2mm }}
+            }}
+        }}"
+    ));
+    d.board.layers = 4;
+    d
+}
+
+/// A track leaves such a pin outwards and needs a via there, 0.45 mm with 0.15 mm on both sides.
+/// Only the capacitors of its supplies may stand closer.
+#[test]
+fn pins_without_leads_have_room_for_vias() {
+    let d = leadless();
+    let u = d.part_by_path("u").unwrap();
+    let mut mm = Vec::new();
+    for seed in 1..=3 {
+        // Whether every track finds its way is for the tests of the router.
+        let l = layout(&d, &LayoutOptions { effort: 2, seed }).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+        let pads = |p: &Placement| {
+            p.pads(d.footprint(p.part))
+                .map(|x| x.0)
+                .map(|x| place::rect(p, &RectMm { x0: x.x - x.w / 2.0, y0: x.y - x.h / 2.0, x1: x.x + x.w / 2.0, y1: x.y + x.h / 2.0 }))
+                .collect::<Vec<_>>()
+        };
+        let chip = pads(l.placement(u).unwrap());
+        for p in l.placements.iter().filter(|p| p.part != u && !d.parts[p.part].path.starts_with('c')) {
+            let gap = pads(p).iter().flat_map(|a| chip.iter().map(move |b| a.distance(b))).fold(f64::INFINITY, f64::min);
+            mm.push((gap * 100.0).round() / 100.0);
+        }
+    }
+    mm.sort_by(f64::total_cmp);
+    assert!(mm[0] >= 0.75, "{:?}", &mm[..12]);
+}

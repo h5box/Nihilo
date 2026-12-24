@@ -609,7 +609,9 @@ of its own if there are enough that the source puts nowhere else.
 net, and regulators and transistors 10 mm away from a part with a stimulus `temperature`, where
 there is room; analog nets count more than others, those of a shunt still more
 and those of a crystal most, so that it gets the place at its pins. These distances are
-taste, no rule: nothing reports when they are not kept.
+taste, no rule: nothing reports when they are not kept. Around a chip with a pitch of 0.5 mm or
+less and a pad for the heat below it, room for a row of vias stays free, because its tracks leave
+it only outwards. Large ceramic capacitors keep away from edge and screws (F024).
 
 If the best attempt leaves a few connections open, `layout` searches again with two, three and
 four and a half times the room between parts until none is open. Such a board takes several times

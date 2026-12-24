@@ -12,6 +12,9 @@ const QUIET_MM: f64 = 5.0;
 /// Between what gets hot and what feels heat, millimetres. An estimate, see docs/PHYSICS.md:
 /// copper spreads the heat of a small part over about as much.
 const COOL_MM: f64 = 10.0;
+/// Around the pins of a chip that leave it only outwards: a track with a via at its end, between
+/// the courtyards. Without it, up to 8 connections of a QFN-32 stayed open.
+const ESCAPE_MM: f64 = 0.6;
 /// What a millimetre counts of a net that hears everything around it, and of one that
 /// carries the voltage of a shunt, which is a few millivolts.
 const FAINT: f64 = 1.5;
@@ -27,6 +30,8 @@ struct Manners {
     listens: bool,
     is_hot: bool,
     feels_heat: bool,
+    /// Its pins are close to each other, and a pad for the heat fills the room below it.
+    is_dense: bool,
 }
 
 /// For every part of a design.
@@ -48,6 +53,7 @@ impl<'d> Society<'d> {
             let def = d.def(p);
             all[p].is_hot |= def.class == PartClass::Regulator || d.parts[p].elements.iter().any(|e| e.kind == ElementKind::Ldo);
             all[p].feels_heat = def.stimuli.iter().any(|s| s.name.contains("temperature"));
+            all[p].is_dense = is_dense(d.footprint(p));
             all[p].listens = !all[p].is_loud && d.parts[p].pins.iter().flatten().any(|n| weight(d, *n) > 1.0);
         }
         Society { d, all }
@@ -63,9 +69,21 @@ impl<'d> Society<'d> {
             let signal = |n: NetId| is_signal(self.d, n);
             self.d.parts[a].pins.iter().flatten().any(|n| signal(*n) && self.d.parts[b].pins.contains(&Some(*n)))
         };
-        let heat = if heat { COOL_MM } else { 0.0 };
+        let room = if p.is_dense || q.is_dense { ESCAPE_MM } else { 0.0 };
+        let heat = if heat { COOL_MM } else { room };
         if noise && !together() { heat.max(QUIET_MM) } else { heat }
     }
+}
+
+fn is_dense(f: &Footprint) -> bool {
+    /// Between the middles of neighbours. Two tracks leave room for a via between them from
+    /// here on.
+    const PITCH_MM: f64 = 0.5;
+    /// Smaller pads leave room for vias beside them.
+    const FILLS_MM: f64 = 1.5;
+    let apart = |a: &Pad, b: &Pad| (a.x - b.x).hypot(a.y - b.y);
+    let close = |a: &&Pad| f.pads.iter().any(|b| a.num != b.num && apart(a, b) < PITCH_MM + 0.01);
+    f.pads.iter().any(|p| p.w.min(p.h) > FILLS_MM) && f.pads.iter().filter(close).count() >= 12
 }
 
 fn is_signal(d: &Design, net: NetId) -> bool {
