@@ -10,7 +10,7 @@ mod boards;
 #[allow(dead_code)]
 mod paper;
 
-use nihilo_fab::{LayoutOptions, drc, layout, route};
+use nihilo_fab::{LayoutOptions, drc, layout, route_cool};
 
 use nihilo_ir::*;
 use std::path::Path;
@@ -122,7 +122,7 @@ fn currents_get_areas() {
             s.spawn(move || {
                 let name = format!("{phases} bridges of {amps} A on {layers} layers");
                 let d = bridge(layers, phases, amps, true);
-                let l = route(&d, serde_json::from_str(places).unwrap(), 0);
+                let l = route_cool(&d, serde_json::from_str(places).unwrap(), 0);
                 let file = name.replace(' ', "-") + ".json";
                 std::fs::write(dir.join(file), paper::numbers(&d, &l).to_string()).unwrap();
                 assert!(l.unrouted.is_empty(), "{name}: {:?}", l.unrouted);

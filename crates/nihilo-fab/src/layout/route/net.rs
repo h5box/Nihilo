@@ -306,6 +306,9 @@ impl Sets {
     pub fn new(n: usize) -> Sets {
         Sets((0..n).collect())
     }
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
     pub fn root(&mut self, mut i: usize) -> usize {
         while self.0[i] != i {
             self.0[i] = self.0[self.0[i]];

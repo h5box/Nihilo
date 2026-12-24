@@ -1,6 +1,7 @@
 //! Places parts, routes connections, pours ground, puts letters where there is
 //! room.
 
+mod cool;
 mod letters;
 mod place;
 mod pour;
@@ -11,7 +12,7 @@ pub use remarks::remarks;
 pub use route::route;
 
 use crate::drc::drc;
-use nihilo_ir::{Design, Diags, Layout, Track};
+use nihilo_ir::{Design, Diags, Layout, Placement, Track};
 use place::{Found, Placer, Random};
 use std::num::NonZero;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -32,7 +33,7 @@ impl Default for LayoutOptions {
 /// Fails only when the parts do not fit. Connections it cannot make are listed
 /// in `unrouted`.
 pub fn layout(d: &Design, o: &LayoutOptions) -> Result<Layout, Diags> {
-    layout_on(d, o, std::thread::available_parallelism().map_or(1, NonZero::get))
+    layout_on(d, o, threads())
 }
 
 /// The number of threads changes the time it takes and nothing else.
@@ -61,7 +62,22 @@ fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Di
     let best = race(d, threads, None, &first).expect("one of them has no clashes");
     // The others start from what came out best.
     let again = side_by_side(threads, effort.saturating_sub(first.len()), |k| placer.improve(&best.found, seed(first.len() + k)));
-    Ok(race(d, threads, Some(best), &again).expect("there is one already").layout)
+    let best = race(d, threads, Some(best), &again).expect("there is one already");
+    let mut l = cool::cooled(d, best.layout, best.found.seed, threads);
+    if l.texts.is_empty() {
+        l.texts = letters::letters(d, &l).texts;
+    }
+    Ok(l)
+}
+
+/// Routes parts that have their places, and goes on where much flows until the copper stays
+/// cool or no attempt helps. Without letters.
+pub fn route_cool(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout {
+    cool::cooled(d, route(d, placements, seed), seed, threads())
+}
+
+fn threads() -> usize {
+    std::thread::available_parallelism().map_or(1, NonZero::get)
 }
 
 /// Searches from scratch: half of all attempts, or all of them and some more if none of

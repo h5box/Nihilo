@@ -109,7 +109,7 @@ mod tests {
             let area = Shape::rect((13.0, (from + to) / 2.0), (0.5, to - from), 0.0, 0.0);
             scene.closed.push(Closed { area, on, tracks: true, vias: true, pour: true, part: None });
         }
-        let mut router = Router::new(&scene, super::super::prices(1, &scene.roles));
+        let mut router = Router::new(&scene, super::super::prices(1, &scene.roles), &[]);
         let order: Vec<usize> = (0..router.nets.len()).collect();
         router.settle(&order, super::super::negotiate::PUSH);
         let short: Vec<NetId> = router.nets.iter().filter(|n| !n.missing.is_empty()).map(|n| n.id).collect();

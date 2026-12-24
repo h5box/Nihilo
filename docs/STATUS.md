@@ -27,9 +27,10 @@ way there:
   gerbonara read them. The factory publishes its builds for 35 um
   outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,
   see "Cost" in docs/FAB.md.
-- Chips with a fine pitch. Boards of 140 to 400 pads around one such chip, places from our own
-  placer, tracks and gaps of 0.15 mm, four layers: with LQFP-48, LQFP-64 and LQFP-100 all nine
-  came out complete, with QFN-56 (0.4 mm) one of two, with QFN-32 none of three, there 3 to 5
+- Chips with a fine pitch. Boards of 130 to 400 pads around one such chip, places from our own
+  placer, tracks and gaps of 0.15 mm, four layers, three boards each: with LQFP-48 and LQFP-64 all
+  came out complete, with LQFP-100 two (the third lacks 16 connections of 383 pads), with QFN-56
+  (0.4 mm) two, with QFN-32 none, there 3 to 5
   connections are missing. On two layers it is worse. `crates/nihilo-fab/tests/dense.rs` makes them.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.

@@ -5,6 +5,7 @@ mod draw;
 mod ground;
 mod lines;
 mod missing;
+mod necks;
 mod negotiate;
 mod net;
 mod raster;
@@ -17,23 +18,49 @@ pub(crate) mod trial;
 mod zone;
 
 use super::pour::fill;
-use missing::missing;
+use missing::{missing, short_cuts};
 use negotiate::Router;
-use nihilo_ir::{Design, Layout, Placement, Pour};
+use nihilo_geom::Point;
+use nihilo_ir::{Copper, Design, Layout, NetId, Placement, Pour};
+pub use rooms::CONTACT_MM2;
 use scene::{Role, Scene};
 use search::{MOST_LAYERS, Prices};
 use taps::Split;
+
+/// A place on the board where the copper of a net gets hot, or a via, where no layer is told.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Spot {
+    pub net: NetId,
+    pub layer: Option<Copper>,
+    pub at: Point,
+}
+
+/// What to heed because of what came out before.
+#[derive(Clone, Debug, Default)]
+pub struct Care {
+    pub seed: u64,
+    /// Others keep away from here if they can, and the areas of these nets are planned first.
+    pub spots: Vec<Spot>,
+    /// A narrow piece of an area here is taken out.
+    pub cuts: Vec<Spot>,
+}
 
 /// A layout without letters: tracks, vias, areas, and the connections that
 /// could not be made. `placements` ascend by part and do not clash. Another seed
 /// gives another attempt of the same quality.
 pub fn route(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout {
+    route_with(d, placements, &Care { seed, ..Care::default() })
+}
+
+pub fn route_with(d: &Design, placements: Vec<Placement>, care: &Care) -> Layout {
+    let seed = care.seed;
     let mut l = Layout { placements, ..Layout::default() };
     let split = Split::new(d);
     let d = &split.design;
     let mut scene = Scene::new(d, &l.placements);
+    scene.set_aside(d, &care.spots);
     let stubs = split.open(&mut scene, &l.placements);
-    let mut router = Router::new(&scene, prices(seed, &scene.roles));
+    let mut router = Router::new(&scene, prices(seed, &scene.roles), &care.spots);
     let mut order: Vec<usize> = (0..router.nets.len()).collect();
     order.sort_by_key(|n| lot(seed, *n as u64));
     router.run(&order);
@@ -42,9 +69,13 @@ pub fn route(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout {
     let used: Vec<_> =
         stubs.into_iter().filter(|s| l.tracks.iter().any(|t| t.net == s.net) || l.vias.iter().any(|v| v.net == s.net)).collect();
     l.tracks.extend(used);
-    let fills = fill(d, &scene, &l);
+    let mut fills = fill(d, &scene, &l);
+    necks::take_out(d, &scene, &l, &mut fills, &care.cuts);
     l.unrouted = missing(&scene, &l, &fills);
     router.explain(&mut l.unrouted);
+    let gone = short_cuts(&scene, &l, &fills);
+    let mut i = 0..;
+    l.tracks.retain(|_| !gone.contains(&i.next().expect("there is always another")));
     let pours = fills.into_iter().filter(|f| !f.polygons.is_empty());
     l.pours = pours.map(|f| Pour { net: f.net, layer: f.layer, polygons: f.polygons }).collect();
     split.close(&scene, &mut l);

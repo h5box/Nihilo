@@ -1,5 +1,6 @@
 //! The board as the router sees it: pads, holes, places without copper.
 
+use super::Spot;
 use super::lines::Lines;
 use super::rooms::{Room, rooms};
 use nihilo_geom::{Point, Shape, classes, place};
@@ -239,9 +240,14 @@ impl<'a> Scene<'a> {
             s.supplies = (0..s.kinds.len()).filter(|n| s.kinds[*n] == NetKind::Power && count[*n] > 1).collect();
             s.supplies.sort_by_key(|n| (count[*n], *n));
         }
-        s.rooms = rooms(d, &s);
+        s.set_aside(d, &[]);
         s.lines = Lines::new(&s);
         s
+    }
+
+    /// Plans room for the nets that carry much, first for those that got hot before.
+    pub fn set_aside(&mut self, d: &Design, hot: &[Spot]) {
+        self.rooms = rooms(d, self, hot);
     }
 
     /// Whether the net that fills what is left does so in this layer.

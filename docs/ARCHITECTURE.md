@@ -21,7 +21,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
 | `nihilo-motion` | links and joints: robot descriptions in and out, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
 | `nihilo-check` | static laws, milliseconds | ir, geom, mech |
-| `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
+| `nihilo-fab` | placement, routing, design rules, factory files | ir, geom, physics |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
 | `nihilo-solid` | parts that carry load: exact solids from named features, mass, STEP and STL | ir |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
@@ -640,8 +640,11 @@ a layer of the board is for, `Prices` in `search.rs` what a step on it and a via
 ground is shut for tracks. Tracks of different nets may first run over each other for a price
 that grows, until none does. `layout/route/rooms.rs` sets places aside for nets that carry
 much; others pay to pass. `layout/route/taps.rs` makes nets of
-their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then computes the areas from exact shapes, not
-from the grid.
+their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then
+computes the areas from exact shapes, not from the grid. `layout/route/missing.rs` reads from the
+finished copper what is connected, and `layout/route/blame.rs` asks the grid what is in the way of
+what is not. `layout/cool.rs` asks `nihilo_physics` where the copper of nets with `amps` gets hot and
+routes again with that in mind.
 
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again

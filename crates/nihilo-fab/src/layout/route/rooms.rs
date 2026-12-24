@@ -2,8 +2,9 @@
 //! anything is routed, along the ways between the pads that carry the current that get least
 //! warm. Others may pass through it, for a price.
 
+use super::Spot;
 use super::raster::Raster;
-use super::scene::{CLEAR_OF_KEEPOUT, Kind, Scene, Sheets};
+use super::scene::{CLEAR_OF_KEEPOUT, Kind, Role, Scene, Sheets};
 use nihilo_geom::{Point, Rect, Shape, classes, contains, grow, union};
 use nihilo_ir::{Copper, Design, NetId, PartId, Polygon};
 use std::cmp::Reverse;
@@ -19,7 +20,7 @@ const WIDEST_MM: f64 = 10.0;
 const SPARE: f64 = 1.1;
 /// Copper of a part that belongs to one net: with less than this it is no contact for much
 /// current, but one that listens, or a small capacitor.
-const CONTACT_MM2: f64 = 1.5;
+pub const CONTACT_MM2: f64 = 1.5;
 /// Going through the board costs as much as so many millimetres in full width.
 const THROUGH_MM: f64 = 5.0;
 /// Of the width that a way should have; from there on it needs no help from the other side.
@@ -27,7 +28,7 @@ const ENOUGH: f64 = 0.9;
 /// Curves are drawn as closely as this.
 const ERROR_MM: f64 = 0.01;
 /// What a step of others through a room costs beyond its length.
-pub const TOLL: u16 = 60;
+pub const TOLL: u16 = 400;
 
 /// The room of one net.
 pub struct Room {
@@ -55,10 +56,27 @@ impl Room {
         nodes.dedup();
         nodes
     }
+
+    /// Where others would rather not lay tracks: in the room, and above and below it in the
+    /// layers where the net has an area as a supply. That one takes its share of the current, and
+    /// a slot across it lets that crowd at its ends.
+    pub fn guarded(&self, s: &Scene, r: &Raster, by: f64) -> Vec<u32> {
+        let mut nodes = self.nodes(r, by);
+        if s.supplies.contains(&self.net) {
+            let side = r.side() as u32;
+            for layer in (0..s.roles.len() as u32).filter(|layer| s.roles[*layer as usize] == Role::Supplies) {
+                nodes.extend(nodes.clone().iter().map(|k| layer * side + k % side));
+            }
+            nodes.sort_unstable();
+            nodes.dedup();
+        }
+        nodes
+    }
 }
 
-/// Rooms for all nets that need them, those with the fewest contacts first.
-pub fn rooms(d: &Design, s: &Scene) -> Vec<Room> {
+/// Rooms for all nets that need them: first those that got hot in an earlier layout, then those
+/// with the fewest contacts.
+pub fn rooms(d: &Design, s: &Scene, hot: &[Spot]) -> Vec<Room> {
     let mut heavy: Vec<(NetId, f64, f64, Vec<Vec<usize>>)> = Vec::new();
     for (net, n) in d.nets.iter().enumerate().filter(|(net, _)| s.poured != Some(*net)) {
         let Some(amps) = n.class.amps else { continue };
@@ -68,7 +86,7 @@ pub fn rooms(d: &Design, s: &Scene) -> Vec<Room> {
             heavy.push((net, amps, width, contacts));
         }
     }
-    heavy.sort_by_key(|(net, _, _, contacts)| (contacts.len(), *net));
+    heavy.sort_by_key(|(net, _, _, contacts)| (!hot.iter().any(|spot| spot.net == *net), contacts.len(), *net));
     let mut out: Vec<Room> = Vec::new();
     for (net, amps, width, contacts) in heavy {
         let vias = classes::vias_for(&d.board, amps);
