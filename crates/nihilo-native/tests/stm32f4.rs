@@ -104,4 +104,4 @@ macro_rules! model {
         }
     };
 }
-model!(stm32f405 F405: adc clock dma hal hal_motor pins timer usart);
+model!(stm32f405 F405: adc can clock dma hal hal_buses hal_motor pins spi timer usart);

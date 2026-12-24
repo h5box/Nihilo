@@ -60,8 +60,8 @@ enum { IRQS = 82 };
     B(RTC, 0x40002800, 0x400, FREE, 0, absent, 0)                                                                      \
     B(WWDG, 0x40002c00, 0x400, APB1, 11, absent, 0)                                                                    \
     B(IWDG, 0x40003000, 0x400, FREE, 0, absent, 0)                                                                     \
-    B(SPI2, 0x40003800, 0x400, APB1, 14, absent, 1)                                                                    \
-    B(SPI3, 0x40003c00, 0x400, APB1, 15, absent, 2)                                                                    \
+    B(SPI2, 0x40003800, 0x400, APB1, 14, spi_kind, 1)                                                                  \
+    B(SPI3, 0x40003c00, 0x400, APB1, 15, spi_kind, 2)                                                                  \
     B(USART2, 0x40004400, 0x400, APB1, 17, usart_kind, 1)                                                              \
     B(USART3, 0x40004800, 0x400, APB1, 18, usart_kind, 2)                                                              \
     B(UART4, 0x40004c00, 0x400, APB1, 19, usart_kind, 3)                                                               \
@@ -69,8 +69,8 @@ enum { IRQS = 82 };
     B(I2C1, 0x40005400, 0x400, APB1, 21, absent, 0)                                                                    \
     B(I2C2, 0x40005800, 0x400, APB1, 22, absent, 1)                                                                    \
     B(I2C3, 0x40005c00, 0x400, APB1, 23, absent, 2)                                                                    \
-    B(CAN1, 0x40006400, 0x400, APB1, 25, absent, 0)                                                                    \
-    B(CAN2, 0x40006800, 0x400, APB1, 26, absent, 1)                                                                    \
+    B(CAN1, 0x40006400, 0x400, APB1, 25, can_kind, 0)                                                                  \
+    B(CAN2, 0x40006800, 0x400, APB1, 26, can_kind, 1)                                                                  \
     B(PWR, 0x40007000, 0x400, APB1, 28, pwr_kind, 0)                                                                   \
     B(DAC, 0x40007400, 0x400, APB1, 29, absent, 0)                                                                     \
     B(TIM1, 0x40010000, 0x400, APB2, 0, timer_kind, 0)                                                                 \
@@ -82,7 +82,7 @@ enum { IRQS = 82 };
     B(ADC3, 0x40012200, 0x100, APB2, 10, adc_kind, 2)                                                                  \
     B(ADC_COMMON, 0x40012300, 0x100, APB2, 8, adc_common_kind, 0)                                                      \
     B(SDIO, 0x40012c00, 0x400, APB2, 11, absent, 0)                                                                    \
-    B(SPI1, 0x40013000, 0x400, APB2, 12, absent, 0)                                                                    \
+    B(SPI1, 0x40013000, 0x400, APB2, 12, spi_kind, 0)                                                                  \
     B(SYSCFG, 0x40013800, 0x400, APB2, 14, syscfg_kind, 0)                                                             \
     B(EXTI, 0x40013c00, 0x400, FREE, 0, exti_kind, 0)                                                                  \
     B(TIM9, 0x40014000, 0x400, APB2, 16, timer_kind, 8)                                                                \

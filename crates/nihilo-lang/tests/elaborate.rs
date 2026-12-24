@@ -23,7 +23,8 @@ fn run_with(packages: &[(&str, String)], source: &str) -> Compiled {
     project.registry = Registry::default();
     project.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry"));
     for (path, text) in packages {
-        let files = [("package.nhl".to_string(), text.clone().into_bytes().into())].into();
+        let files = [("package.nhl", text.as_str()), ("chip.c", ""), ("chip.ld", "")];
+        let files = files.map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).into();
         project.registry.insert(Package { path: path.to_string(), files });
     }
     project.overlay.insert("hw/main.nhl".into(), source.into());
@@ -802,6 +803,31 @@ fn a_usb_source_offers_what_the_standard_knows() {
     assert!(wrong.help.as_ref().is_some_and(|h| h.contains("1.5A") && h.contains("3A")), "{wrong:?}");
 }
 
+/// Start-up code is written before anybody has named the chip.
+#[test]
+fn a_chip_finds_its_own_parameters() {
+    let chip = "    param crystal frequency 0Hz
+    behavior \"chip.c\" { symbol chip; supply VDD on 2V off 1V }
+    mcu { isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup \"chip.c\"; linker-script \"chip.ld\"; include \".\" }
+";
+    let brain = BUSES.replace("    pin 1 VDD", &format!("{chip}    pin 1 VDD"));
+    for name in ["brain", "chip"] {
+        let head = format!("{HEAD}use test/buses\n");
+        let body = format!("{name}: Brain(8MHz)\nV3 -- {name}.VDD\nGND -- {name}.VSS");
+        let c = run_with(&[("test/buses", brain.clone())], &device(&body).replace(HEAD, &head));
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        let chip = d.part_by_path(name).unwrap();
+        let told: Vec<_> = d.defines(chip).into_iter().filter(|m| m.name.ends_with("CRYSTAL_HERTZ")).map(|m| (m.name, m.value)).collect();
+        let macros = d.value_macros(chip, chip);
+        let mut wanted = vec![(format!("{}_CRYSTAL_HERTZ", name.to_uppercase()), "8000000".to_string())];
+        if name != "chip" {
+            wanted.push(("CHIP_CRYSTAL_HERTZ".into(), "8000000".into()));
+        }
+        assert_eq!(told, wanted);
+        assert!(told.iter().all(|(name, _)| macros.contains(name)), "{macros:?}");
+    }
+}
+
 /// What the source says about a part of the device need not be said again in C.
 #[test]
 fn firmware_is_told_the_parameters() {
@@ -816,7 +842,7 @@ fn firmware_is_told_the_parameters() {
         let all: Vec<_> = d.defines(0).into_iter().filter(|m| m.name.starts_with("EYE") || m.name.starts_with("R_")).collect();
         let id = d.part_by_path("eye").unwrap();
         for m in all.iter().filter(|m| m.name.starts_with("EYE")) {
-            assert!(d.value_macros(id).contains(&m.name), "{}", m.name);
+            assert!(d.value_macros(0, id).contains(&m.name), "{}", m.name);
         }
         all.into_iter().map(|m| (m.name, m.value)).collect()
     };

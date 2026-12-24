@@ -36,6 +36,12 @@
  *
  * Beat (hal_timer.h): TIM7, which nothing else uses. 1 Hz to 168 kHz.
  *
+ * SPI: SPI1 makes 328 kHz to 42 MHz, the others 164 kHz to 21 MHz, each step twice the one before.
+ *
+ * CAN (hal_can.h): needs a crystal, `hse`; without one hal_can_init() returns HAL_ERANGE. Classic frames only.
+ * Of the usual rates all from 10 kbit/s to 1 Mbit/s but 800. Each bus has 14 filters for identifiers of either
+ * length and room for 3 frames to be sent and HAL_CAN_BUFFER received ones to be fetched.
+ *
  * Without drivers so far: I2C and the watchdog. A program that calls their functions is not linked.
  */
 #ifndef HAL_MCU_H
@@ -46,10 +52,13 @@
 #include "af_f4.h"
 
 #define HAL_UART_BUFFER 256
+#define HAL_CAN_BUFFER 16
 
 #define HAL_HAS_MOTOR
 #define HAL_HAS_ENCODER
 #define HAL_HAS_TIMER
+#define HAL_HAS_SPI
+#define HAL_HAS_CAN
 
 /* The port, 0 for A, times 16 plus the number of the pin. PA13 and PA14 are for the debugger. */
 typedef uint8_t hal_pin;
@@ -66,6 +75,8 @@ enum {
     HAL_NO_PIN = 0xff,
 };
 enum { HAL_USART1, HAL_USART2, HAL_USART3, HAL_UART4, HAL_UART5, HAL_USART6, HAL_SERIAL_PORTS };
+enum { HAL_SPI1, HAL_SPI2, HAL_SPI3, HAL_SPI_BUSES };
+enum { HAL_CAN1, HAL_CAN2, HAL_CAN_BUSES };
 enum {
     HAL_TIM1,
     HAL_TIM2,
@@ -116,6 +127,14 @@ typedef struct {
     hal_signal a, b;
     uint8_t timer;
 } hal_encoder;
+typedef struct {
+    hal_signal sck, mosi, miso;
+    uint8_t unit;
+} hal_spi;
+typedef struct {
+    hal_signal tx, rx;
+    uint8_t unit;
+} hal_can;
 
 #define HAL_PIN(pin) ((hal_pin)HAL_##pin)
 #define HAL_UART(tx, rx, unit) ((hal_uart){HAL_SIGNAL(tx, unit##_TX), HAL_SIGNAL(rx, unit##_RX), HAL_##unit})
@@ -139,5 +158,8 @@ typedef struct {
                  HAL_##timer})
 #define HAL_ENCODER(a, b, timer)                                                                                       \
     ((hal_encoder){{HAL_##a, HAL_AF_##timer##_CH1_##a}, {HAL_##b, HAL_AF_##timer##_CH2_##b}, HAL_##timer})
+#define HAL_SPI(sck, mosi, miso, unit)                                                                                 \
+    ((hal_spi){HAL_SIGNAL(sck, unit##_SCK), HAL_SIGNAL(mosi, unit##_MOSI), HAL_SIGNAL(miso, unit##_MISO), HAL_##unit})
+#define HAL_CAN(tx, rx, unit) ((hal_can){HAL_SIGNAL(tx, unit##_TX), HAL_SIGNAL(rx, unit##_RX), HAL_##unit})
 
 #endif

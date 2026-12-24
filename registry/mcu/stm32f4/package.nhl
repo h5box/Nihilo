@@ -117,6 +117,15 @@ part Stm32f405rg {
         map UART5 { tx PC12; rx PD2 }
         map USART6 { tx PC6; rx PC7 }
     }
+    function spi sck mosi miso {
+        map SPI1 { sck PB3 PA5; mosi PB5 PA7; miso PB4 PA6 }
+        map SPI2 { sck PB13 PB10; mosi PB15 PC3; miso PB14 PC2 }
+        map SPI3 { sck PB3 PC10; mosi PC12 PB5; miso PB4 PC11 }
+    }
+    function can tx rx {
+        map CAN1 { tx PA12 PB9; rx PA11 PB8 }
+        map CAN2 { tx PB13 PB6; rx PB12 PB5 }
+    }
     function pwm out {
         map TIM1 channel 1 { out PA8 }
         map TIM1 channel 1 { out PB13 PA7; attr complementary 1 }
@@ -227,7 +236,7 @@ part Stm32f405rg {
         ram 128KiB at 0x20000000
         // RM0090 table 3. The 64 KiB of CCM RAM at 0x10000000 are no place for code and belong to the model.
         window 1024KiB at 0x0 of 0x08000000
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_motor.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_spi.c" "fw/hal_can.c"
         linker-script "fw/f405xg.ld"
         include "fw"
         cflags "-Os" "-DSTM32F405"

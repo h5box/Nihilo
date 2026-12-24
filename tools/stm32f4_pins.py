@@ -37,6 +37,7 @@ KNOWN = {
     "UART": "TX|RX",
     "SPI": "SCK|MISO|MOSI|NSS",
     "I2C": "SCL|SDA|SMBA",
+    "CAN": "TX|RX",
     "SYS": "JTMS_SWDIO|JTCK_SWCLK|JTDI|JTDO_SWO|JTRST",
 }
 
@@ -118,6 +119,13 @@ def package_text(pins, functions):
     lines.append("function uart tx rx {")
     for unit in ("USART1", "USART2", "USART3", "UART4", "UART5", "USART6"):
         lines.append(f"    map {unit} {{ tx {' '.join(on(unit + '_TX'))}; rx {' '.join(on(unit + '_RX'))} }}")
+    lines += ["}", "function spi sck mosi miso {"]
+    for unit in ("SPI1", "SPI2", "SPI3"):
+        ways = "; ".join(f"{role} {' '.join(on(f'{unit}_{role.upper()}'))}" for role in ("sck", "mosi", "miso"))
+        lines.append(f"    map {unit} {{ {ways} }}")
+    lines += ["}", "function can tx rx {"]
+    for unit in ("CAN1", "CAN2"):
+        lines.append(f"    map {unit} {{ tx {' '.join(on(unit + '_TX'))}; rx {' '.join(on(unit + '_RX'))} }}")
     lines += ["}", "function pwm out {"]
     for timer in (1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14):
         for channel in range(1, 5):
@@ -155,7 +163,7 @@ def header(functions):
         "",
     ]
     for (pin, signal), number in sorted(functions.items(), key=lambda x: (x[0][1], order(x[0][0]))):
-        if re.fullmatch(r"US?ART\d_[TR]X|TIM\d+_(CH\dN?|BKIN)", signal):
+        if re.fullmatch(r"(US?ART|CAN)\d_[TR]X|SPI\d_(SCK|MOSI|MISO)|TIM\d+_(CH\dN?|BKIN)", signal):
             lines.append(f"#define HAL_AF_{signal}_{pin} {number}")
     return "\n".join(lines + ["", "#endif", ""])
 

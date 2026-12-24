@@ -1,7 +1,9 @@
 #include "board.h"
 #include "hal.h"
+#include "hal_can.h"
 #include "hal_encoder.h"
 #include "hal_motor.h"
+#include "hal_spi.h"
 #include "hal_timer.h"
 
 #include <stdbool.h>
@@ -72,6 +74,40 @@ static void starts_the_rest(void) {
     hal_motor_on(BOARD_DRIVE, true);
 }
 
+/* SPI hears a line at rest; a frame goes from one CAN controller to the other and its answer back. */
+static bool buses_are_good(void) {
+    static const uint8_t out[8] = "anybody?";
+    uint8_t in[8] = {0};
+    if (hal_spi_init(BOARD_BUS, 10000000, 0) != HAL_OK)
+        return false;
+    hal_spi_exchange(BOARD_BUS, HAL_NO_PIN, out, in, sizeof in);
+    for (uint32_t i = 0; i < sizeof in; i++)
+        if (in[i] != 0xff)
+            return false;
+    if (hal_spi_exchange16(BOARD_BUS, HAL_NO_PIN, 0xbeef) != 0xffff)
+        return false;
+    if (hal_can_init(BOARD_LEFT, 500000, 0) != HAL_OK || hal_can_init(BOARD_RIGHT, 500000, 0) != HAL_OK ||
+        hal_can_accept(BOARD_LEFT, 0x7654321, 0x1fffffff, true) != HAL_OK ||
+        hal_can_accept(BOARD_RIGHT, 0x120, 0x7f0, false) != HAL_OK)
+        return false;
+    hal_can_frame frame = {.id = 0x123, .length = 4, .data = "left"}, got;
+    if (hal_can_send(BOARD_LEFT, &frame) != HAL_OK)
+        return false;
+    for (uint32_t begin = hal_millis(); !hal_can_get(BOARD_RIGHT, &got);)
+        if (hal_millis() - begin > 2)
+            return false;
+    if (got.id != 0x123 || got.length != 4 || got.data[3] != 't')
+        return false;
+    got.id = 0x7654321;
+    got.extended = true;
+    if (hal_can_send(BOARD_RIGHT, &got) != HAL_OK)
+        return false;
+    for (uint32_t begin = hal_millis(); !hal_can_get(BOARD_LEFT, &got);)
+        if (hal_millis() - begin > 2)
+            return false;
+    return got.id == 0x7654321 && got.data[0] == 'l' && hal_can_status(BOARD_LEFT).send_errors == 0;
+}
+
 /* All in a line: millivolts at the pins, seen by main() and by the motor, and what has been counted */
 static void reports(void) {
     uint32_t supply = hal_supply_mv(), read = hal_adc_read(BOARD_LEVEL);
@@ -88,7 +124,7 @@ static void reports(void) {
     put_number(" hertz ", (uint32_t)(((uint64_t)(count - was) * 1000000 + (now - since) / 2) / (now - since)));
     was = count;
     since = now;
-    hal_uart_puts(BOARD_SERIAL, "\r\n");
+    hal_uart_puts(BOARD_SERIAL, buses_are_good() ? " buses good\r\n" : " buses bad\r\n");
 }
 
 int main(void) {

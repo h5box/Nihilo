@@ -93,7 +93,8 @@ enum {
     W(TIM, timer_due, 0) W(TIM2, timer_due, 1) W(TIM3, timer_due, 2) W(TIM4, timer_due, 3) W(TIM5, timer_due, 4) \
     W(TIM6, timer_due, 5) W(TIM7, timer_due, 6) W(TIM8, timer_due, 7) W(TIM9, timer_due, 8) W(TIM10, timer_due, 9) \
     W(TIM11, timer_due, 10) W(TIM12, timer_due, 11) W(TIM13, timer_due, 12) W(TIM14, timer_due, 13) \
-    W(DMA1, dma_due, 0) W(DMA2, dma_due, 1) W(ADC1, adc_due, 0) W(ADC2, adc_due, 1) W(ADC3, adc_due, 2)
+    W(DMA1, dma_due, 0) W(DMA2, dma_due, 1) W(ADC1, adc_due, 0) W(ADC2, adc_due, 1) W(ADC3, adc_due, 2) \
+    W(SPI1_END, spi_unheard, 0) W(SPI2_END, spi_unheard, 1) W(SPI3_END, spi_unheard, 2)
 #define TIMED_LIST(W) \
     W(START, start_due, 0) W(RELEASE, release_due, 0) W(HSI, oscillator_due, 0) W(HSE, oscillator_due, 1) \
     W(PLL, oscillator_due, 2) W(LSI, oscillator_due, 3) W(LSE, oscillator_due, 4) W(VOLTAGE, voltage_due, 0) \
@@ -101,7 +102,8 @@ enum {
     W(USART1_TX, usart_send_due, 0) W(USART2_TX, usart_send_due, 1) W(USART3_TX, usart_send_due, 2) \
     W(UART4_TX, usart_send_due, 3) W(UART5_TX, usart_send_due, 4) W(USART6_TX, usart_send_due, 5) \
     W(USART1_RX, usart_receive_due, 0) W(USART2_RX, usart_receive_due, 1) W(USART3_RX, usart_receive_due, 2) \
-    W(UART4_RX, usart_receive_due, 3) W(UART5_RX, usart_receive_due, 4) W(USART6_RX, usart_receive_due, 5)
+    W(UART4_RX, usart_receive_due, 3) W(UART5_RX, usart_receive_due, 4) W(USART6_RX, usart_receive_due, 5) \
+    W(CAN1, can_due, 0) W(CAN2, can_due, 1)
 /* clang-format on */
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST(WAIT_NUMBER) WAITS };
@@ -209,6 +211,48 @@ typedef struct usart {
     bool cts, awaits_idle;
 } usart;
 
+enum { SPIS = 3 };
+typedef struct spi {
+    uint32_t cr1, cr2, crcpr;
+    uint32_t flags;              /* those of SR that something sets */
+    uint16_t tx, rx;             /* the frame that waits and the one received */
+    bool waits, received;        /* whether there are such */
+    bool busy, on_wire;          /* a frame is on its way; the runtime carries it */
+    bool mosi, last_bit;         /* the level between frames, and what it will be */
+    bool status_read, data_read; /* the first steps of clearing MODF and OVR */
+    bool calls;                  /* its interrupt */
+    uint64_t ends;               /* the cycle in which the frame is over */
+} spi;
+
+enum { CANS = 2, CAN_BANKS = 28, CAN_DEEP = 3 };
+typedef struct can_fifo {
+    uint32_t frame[CAN_DEEP][4]; /* as the registers of a mailbox show them */
+    uint8_t get, fill;           /* the oldest, and how many there are */
+    uint8_t flags;               /* FULL and FOVR of its register */
+} can_fifo;
+typedef struct bxcan {
+    uint32_t mcr, msr, tsr, ier, btr; /* of msr and tsr what software clears, and the acknowledges */
+    uint32_t tx[CAN_DEEP][4];
+    uint32_t asked[CAN_DEEP], requests; /* in which order the mailboxes were filled */
+    can_fifo rx[2];
+    nh_msg looped;           /* the frame that nobody else hears */
+    uint64_t clock;          /* of its bus */
+    uint16_t tec;            /* the counters of errors */
+    uint8_t rec, lec;        /* and the last error */
+    uint8_t pending, aborts; /* mailboxes */
+    uint8_t on_wire;         /* the mailbox that the runtime has, from 1 on */
+    uint8_t recovers;        /* it waits for so many times eleven recessive bits */
+    uint8_t told, calls;     /* what the runtime knows of it, and its interrupts */
+    bool alone;              /* the frame on its way does not leave the chip */
+    bool joined, off;        /* takes part in the bus; bus-off */
+} bxcan;
+typedef struct can_filters {
+    uint32_t fmr, fm, fs, ffa, fa, bank[CAN_BANKS][2];
+} can_filters;
+
+/* Numbers of the ports for messages, see talk.c */
+enum { TALK_SPI = USARTS, TALK_CAN = TALK_SPI + SPIS, TALKS = TALK_CAN + CANS };
+
 struct chip {
     nh_cortex core; /* has to be first */
     uint8_t ram[RAM_BYTES], ccm[CCM_BYTES];
@@ -223,8 +267,8 @@ struct chip {
     uint16_t raw[PORTS]; /* levels at the input cells */
     uint8_t drive[PADS]; /* what the pads do now, as nh_out */
     uint8_t pull[PADS];
-    bool nrst;                /* the level of the reset pin */
-    uint8_t wired[USARTS][4]; /* what the runtime knows about the ports for messages, see talk.c */
+    bool nrst;               /* the level of the reset pin */
+    uint8_t wired[TALKS][4]; /* what the runtime knows about the ports for messages, see talk.c */
     uint32_t reset_flags, reset_wanted;
     bool powered;          /* the core has started once since the supply came */
     bool held;             /* the chip is in reset */
@@ -256,6 +300,9 @@ struct chip {
         uint32_t imr, emr, rtsr, ftsr, swier, pr;
     } exti;
     usart usart[USARTS];
+    spi spi[SPIS];
+    bxcan can[CANS];
+    can_filters filters; /* of both */
     timer tim[TIMERS];
     struct {
         uint32_t isr[2][2];                    /* LISR and HISR of each controller */

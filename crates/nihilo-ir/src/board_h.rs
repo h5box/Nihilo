@@ -73,7 +73,9 @@ impl Design {
             for (param, q) in self.told(id) {
                 let Some((unit, value)) = whole(q) else { continue };
                 let about = joined([&p.path, param, &q.to_string()], " ");
-                add(&joined([&p.path, param, unit], "_"), format!("{value}"), &about, p.origin.as_ref());
+                for path in self.paths(chip, id) {
+                    add(&joined([path, param, unit], "_"), format!("{value}"), &about, p.origin.as_ref());
+                }
             }
         }
         for n in self.nets.iter().filter(|n| n.kind == NetKind::Power) {
@@ -95,17 +97,29 @@ impl Design {
         }
     }
 
-    /// All macros that follow from the values of this part, whatever these are.
-    pub fn value_macros(&self, id: PartId) -> Vec<String> {
+    /// What the macros of a part begin with. The drivers of a microcontroller cannot know how the
+    /// source calls it, so its parameters are there as those of `chip` too.
+    fn paths(&self, chip: PartId, id: PartId) -> Vec<&str> {
+        let own = self.parts[id].path.as_str();
+        [own].into_iter().chain((chip == id && macro_name(own) != "CHIP").then_some("chip")).collect()
+    }
+
+    /// All macros that follow from the values of this part in what `chip` is told, whatever
+    /// these are.
+    pub fn value_macros(&self, chip: PartId, id: PartId) -> Vec<String> {
         let units = |q: Quantity| match q.unit {
             Unit::Ohm => vec!["ohms", "milliohms"],
             Unit::One => vec!["", "milli"],
             _ => whole(q).map(|(unit, _)| unit).into_iter().collect(),
         };
-        let path = &self.parts[id].path;
-        let of =
-            |(param, q): (&str, Quantity)| units(q).into_iter().map(|u| macro_name(&joined([path, param, u], "_"))).collect::<Vec<_>>();
-        self.told(id).into_iter().flat_map(of).collect()
+        let of = |path: &str| {
+            let name = |param: &str, u: &str| macro_name(&joined([path, param, u], "_"));
+            self.told(id)
+                .into_iter()
+                .flat_map(|(param, q)| units(q).into_iter().map(|u| name(param, u)).collect::<Vec<_>>())
+                .collect::<Vec<_>>()
+        };
+        self.paths(chip, id).into_iter().flat_map(of).collect()
     }
 }
 

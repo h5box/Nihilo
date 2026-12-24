@@ -726,6 +726,9 @@ the unit is too coarse for it:
 | ratio | `PPM`: 1% is 10000 |
 | number | none, or `MILLI` for its thousandths if it is not whole |
 
+The parameters of the microcontroller are there a second time as those of `CHIP`, such as
+`BOARD_CHIP_HSE_HERTZ`, for its drivers do not know what the source calls it.
+
 Resistors and capacitors tell their value alone, without the name of a parameter:
 `BOARD_USB_RCC1_OHMS`. What only the simulated part can be, such as an older revision or a
 clock that is off, is a `stimulus`.

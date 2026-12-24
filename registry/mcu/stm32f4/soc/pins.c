@@ -107,6 +107,10 @@ static bool pad_connected(const chip *c, int block, int signal) {
     return c->pads_of[block][signal][0];
 }
 
+static nh_out level_of(bool high) {
+    return high ? NH_HIGH : NH_LOW;
+}
+
 static bool pad_seen(const chip *c, int block, int signal) {
     int pad = c->pads_of[block][signal][0] - 1;
     return pad < 0 ? blocks[block].kind->idle >> signal & 1 : sees(c, pad);

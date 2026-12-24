@@ -16,6 +16,8 @@
 #include "soc/dma.c"
 #include "soc/timer.c"
 #include "soc/adc.c"
+#include "soc/spi.c"
+#include "soc/can.c"
 /* clang-format on */
 
 static void refuse(nh_part *p, const char *what) {
@@ -379,15 +381,24 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
 static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
     chip *c = state;
     begin(p, c);
-    usart_heard(p, c, port - NH_CHIP_PORT, m);
+    int talk = port - NH_CHIP_PORT;
+    if (talk < TALK_SPI)
+        usart_heard(p, c, talk, m);
+    else if (talk < TALK_CAN)
+        spi_heard(p, c, talk - TALK_SPI, m);
+    else
+        can_heard(p, c, talk - TALK_CAN, m);
     settle(p, c);
 }
 
 static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) {
     chip *c = state;
     begin(p, c);
-    (void)good;
-    usart_sent(p, c, port - NH_CHIP_PORT, m);
+    int talk = port - NH_CHIP_PORT;
+    if (talk < TALK_SPI)
+        usart_sent(p, c, talk, m);
+    else if (talk >= TALK_CAN)
+        can_sent(p, c, talk - TALK_CAN, m, good);
     settle(p, c);
 }
 

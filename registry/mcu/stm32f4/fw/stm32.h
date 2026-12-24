@@ -102,6 +102,14 @@ static inline void sleep_until(const volatile bool *ready) {
     }
 }
 
+static inline void wait_cycles(uint32_t since, uint32_t n) {
+    while (io_get(DWT_CYCCNT) - since < n) {
+    }
+}
+static inline uint32_t cycles_of_ns(uint32_t ns) {
+    return (uint32_t)(((uint64_t)ns * PER_US + 999) / 1000);
+}
+
 /* Cycles since the start, also while the core sleeps; wraps around. */
 uint32_t ticks(void);
 /* Waits, busy, until the bits have this value. False if they have not after `us`. */
