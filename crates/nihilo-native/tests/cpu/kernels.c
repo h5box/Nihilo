@@ -13,7 +13,8 @@ KERNEL(nothing, "")
 KERNEL(sums, "add a2, a2, a3\n addi a2, a2, 1\n lui a3, 5\n auipc a3, 0\n sltu a4, a2, a3")
 KERNEL(products, "mul a2, a2, a3\n mul zero, a2, a3")
 KERNEL(high, "mulh a2, a2, a3\n mulhu a2, a2, a3\n mulhsu a2, a2, a3\n mulh zero, a2, a3")
-KERNEL(divisions, "div a2, a2, a3\n divu a4, a2, a3\n rem a2, a2, a3\n remu zero, a2, a3")
+KERNEL(by_small, "li a3, 7\n div a2, a1, a3\n li a3, -7\n rem a3, a1, a3\n divu zero, a1, zero")
+KERNEL(divisions, "li a3, 1\n div a2, a2, a3\n divu a4, a2, a3\n rem a2, a2, a3\n remu zero, a2, a3")
 KERNEL(loads, "lw a2, 0(a0)\n lb a3, 1(a0)\n lhu a4, 2(a0)\n nop")
 KERNEL(used_first, "lw a2, 0(a0)\n add a3, a2, a0")
 KERNEL(used_second, "lw a2, 0(a0)\n add a3, a0, a2")
@@ -27,6 +28,7 @@ KERNEL(only_looks_like_it, "lw a5, 0(a0)\n csrrwi zero, mscratch, 15\n lw a2, 0(
 KERNEL(into_nothing, "lw zero, 0(a0)\n add a2, zero, zero")
 KERNEL(stores, "sw a2, 0(a0)\n sb a2, 4(a0)\n sh a2, 6(a0)")
 KERNEL(units, "lw a2, 0(a1)\n nop\n sw a2, 0(a1)\n lbu a2, 0(a1)\n mv a3, a2\n sh a3, 0(a1)")
+KERNEL(crossing, "lw a2, 1(a0)\n sh a2, 3(a0)\n lhu a3, 1(a0)\n sw a2, 2(a0)\n lh a3, 3(a0)")
 KERNEL(jumps, "j 1f\n 1: jal t0, 2f\n 2: auipc t0, 0\n jr 8(t0)\n nop")
 KERNEL(branches, "beq a0, a0, 1f\n 1: bne a0, a0, 2f\n 2: beqz a0, 3f\n 3: bnez a0, 4f\n 4:")
 KERNEL(registers, "csrr a2, mscratch\n csrw mscratch, a2\n csrrsi a2, mscratch, 1")
@@ -36,13 +38,29 @@ KERNEL(registers, "csrr a2, mscratch\n csrw mscratch, a2\n csrrsi a2, mscratch, 
 static const struct {
     const uint16_t *from, *end;
 } kernels[] = {
-    LINE(nothing),        LINE(sums),         LINE(products),
-    LINE(high),           LINE(divisions),    LINE(loads),
-    LINE(used_first),     LINE(used_second),  LINE(used_long),
-    LINE(used_later),     LINE(used_as_data), LINE(used_as_address),
-    LINE(used_by_branch), LINE(only_written), LINE(only_looks_like_it),
-    LINE(into_nothing),   LINE(stores),       LINE(units),
-    LINE(jumps),          LINE(branches),     LINE(registers),
+    LINE(nothing),
+    LINE(sums),
+    LINE(products),
+    LINE(high),
+    LINE(divisions),
+    LINE(by_small),
+    LINE(crossing),
+    LINE(loads),
+    LINE(used_first),
+    LINE(used_second),
+    LINE(used_long),
+    LINE(used_later),
+    LINE(used_as_data),
+    LINE(used_as_address),
+    LINE(used_by_branch),
+    LINE(only_written),
+    LINE(only_looks_like_it),
+    LINE(into_nothing),
+    LINE(stores),
+    LINE(units),
+    LINE(jumps),
+    LINE(branches),
+    LINE(registers),
 };
 
 static uint32_t words[4], room[64];
