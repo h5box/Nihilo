@@ -83,6 +83,7 @@ impl Facts<'_> {
         self.stimulus(&mut all);
         self.at_work(&mut all);
         self.late(&mut all);
+        all.sort_by_key(|a| CATEGORIES.iter().position(|c| *c == a.category));
         unambiguous(&mut all);
         all
     }

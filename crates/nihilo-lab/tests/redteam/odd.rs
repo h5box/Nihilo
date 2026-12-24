@@ -935,6 +935,11 @@ fn a_load_that_the_judge_never_sees() {
             "scenario pulls for 400ms {\n    at 100ms set c.closed 1\n    expect volts V3V3 3.2V..3.4V from 50ms\n}\n\nscenario shine",
         ),
     ];
+    let (p, d) = lamp(MAGNET).compile();
+    let all = nihilo_lab::attacks(&p, &d, 1, &mut Watch { progress: &mut |_| {}, cancel: &AtomicBool::new(false) }).unwrap();
+    let mut kinds: Vec<&str> = all.iter().map(|a| a.kind.as_str()).collect();
+    kinds.dedup();
+    assert_eq!(kinds, ["supply", "esd", "miswire", "power-loss", "temperature", "second-blow", "tolerance", "stimulus"]);
     let r = lamp(MAGNET).attacked(&["power-loss"]);
     assert_eq!(r.judged_by.as_deref(), Some("shine"));
     let [load] = &r.at_work[..] else { panic!("{:?}", r.at_work) };
