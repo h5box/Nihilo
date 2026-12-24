@@ -45,10 +45,14 @@ pub fn layout(d: &Design, o: &LayoutOptions) -> Result<Layout, Diags> {
 /// The same with room for currents that a run has shown where the source states
 /// none. `say` hears of them, and why it takes longer than usual.
 pub fn layout_for(d: &Design, shown: &Shown, o: &LayoutOptions, say: &mut dyn FnMut(&str)) -> Result<Layout, Diags> {
-    let with = shown.stated(d);
+    let with = shown.laid_for(d);
     if !shown.nets.is_empty() {
         let each = shown.nets.iter().map(|(n, amps)| format!("{} {}", d.nets[*n].name, format_si(*amps, Unit::Ampere)));
         say(&format!("room for currents that the scenarios showed: {}", each.collect::<Vec<_>>().join(", ")));
+    }
+    if !shown.volts.is_empty() {
+        let each = shown.volts.iter().map(|(n, volts)| format!("{} {}", d.nets[*n].name, format_si(*volts, Unit::Volt)));
+        say(&format!("distance for voltages that the scenarios showed: {}", each.collect::<Vec<_>>().join(", ")));
     }
     layout_on(&with, &shown.most, o, threads(), say)
 }

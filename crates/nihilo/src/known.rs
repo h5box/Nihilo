@@ -70,7 +70,7 @@ impl Known {
     /// for this board. From then on the design states the currents that the runs have shown where
     /// the source says none: the rules, KiCad and the report judge what was laid for them.
     pub fn lay_out(&mut self, s: &mut Sound, o: &LayoutOptions, w: &mut Watch) {
-        let shown = Shown::by(&s.design, &nihilo_physics::demands(&s.design, &self.runs));
+        let shown = Shown::by(&s.design, &self.runs);
         self.layout = take(laid_out(&s.project, &s.design, &shown, o, w), &mut self.found);
         // What the source says itself. The rest is judged by the runs, below.
         self.found.extend(self.layout.as_ref().map(|l| nihilo_fab::remarks(&s.design, l)).unwrap_or_default());

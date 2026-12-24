@@ -620,8 +620,10 @@ that out: see on the first boards by how much.
   if its worst second lasted. Write a scenario in which it sounds from start to end; then it
   is an error. Lost volts (`P002`) count in every second. Seconds are counted from the start
   of the scenario, so a load that is on for less than two may be seen in part only.
-- Distances by voltage are judged (`P011`), not made: the router keeps the one `clearance` of the board
-  and does not know which nets carry 48 V.
+- Distances by voltage are kept by tracks and areas, for what the source says of a net and for what the
+  scenarios have shown, each net counted from ground: two that rise together get more than they need.
+  Parts are not placed by it, so that pads of two of them can come too close (`P011`, `F010`). `fab --draft`
+  runs no scenario and knows only the source.
 - A `heatsink` counts for the heat only. It is in no drawing, list of parts or enclosure, nothing
   keeps parts away from it (`P010` finds them), and whether its pad insulates is up to you. Heat that
   goes through the upper side of a package into a heat sink on top of it is not known.
