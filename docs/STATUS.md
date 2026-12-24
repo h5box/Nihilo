@@ -732,9 +732,9 @@ SO-101 make of a controller that was tuned on ideal joints has been
 
 ## Records of real devices
 
-`nihilo replay` has been tried on records that simulated devices with a hidden defect have written, and on one of a real
-ESP32-C3 with nothing around it (`examples/truth/records/box-2-revision-0.4.txt`): there chip and simulation differ in how long three
-loops take, by up to 17 %, and in nothing else that the box notes. No record of a real device with sensors
+`nihilo replay` has been tried on records that simulated devices with a hidden defect have written, and on two of a real
+ESP32-C3 with nothing around it (docs/TRUTH.md). Of one, from its flash, nothing differs; in the other chip and simulation differ in how
+long two loops take, by 7 % and 4 %, and in nothing else that the box notes. No record of a real device with sensors
 or a motor has been played yet.
 
 - It explains a difference by one number of the design, one bad solder joint or one connection too many. Two defects at once,
@@ -1091,7 +1091,7 @@ the package.
 | EC11E18 | turns at 36 detents in a second, whoever turns it; which level signal B has in a detent is left to chance, as its maker leaves it open |
 | HF2150, HF49FD, SRD-05 | the slowest and least willing relay that the datasheet allows, at room temperature: a warm coil needs more voltage. The inductance of the coil is an estimate, for the SRD-05 the limits for direct current as well. Left out: bouncing and welding contacts, and that the armature changes the inductance |
 | SN74LV1T34 | its delay at 5 V holds at every supply |
-| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that it turns the wire round in 2 µs when no delay is asked for, as LeRobot 0.3.3 says; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; register 80 as it leaves the factory; the pull-up at its wire |
+| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; register 80 as it leaves the factory; the pull-up at its wire; that with a return delay of 0 it answers after 2 us, as LeRobot 0.3.3 says |
 | AS5047P, MT6701, MT6816 | which way the error of an angle goes over a turn; the magnitude that the AS5047P keeps (4700). Left out: burning settings, I2C of the MT6701 and what only it can set, U V W of the MT6816 and on the lines of the MT6701 (the MT6701QT has its own, for one pair of poles), noise on A and B, the lag of the compensated angle while the speed changes, the temperature |
 | AS5600, MT6835 | what a magnet beside the axis costs the AS5600, how far it lags behind a shaft that turns, its gain between the weakest and the strongest field and the resistance of its output; the voltage at which the MT6835 warns of its supply. Left out and reported when a program asks for it: burning settings into either, the watchdog and the magnitude of the AS5600, the calibrations of the MT6835, the speed at its OUT and other places of its pulse at Z. Left out: the fast filter and the hysteresis of the AS5600, the bandwidth of the MT6835, the temperature |
 | KTH7812 | what a magnet beside the axis costs it, the strength of its outputs and of its pull-ups; its hysteresis at A and B is not published and is 0. Left out and reported when a program asks for it: the correction for a magnet beside the chip, other shapes of the pulse at Z, a limit for the frequency at A and B. Left out: its filter of 0.51 ms, which delays no steady turning, and the temperature |
