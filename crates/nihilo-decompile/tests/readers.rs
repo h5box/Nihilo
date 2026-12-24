@@ -152,6 +152,10 @@ fn compare(name: &str, jobs: Vec<Value>, exceptions: &[(&str, &str, &str)]) {
         let name = r["name"].as_str().unwrap();
         assert!(r["covered_mm2"].as_f64().unwrap() > 0.1, "{name} is empty");
         for referee in ["gerbonara", "gerbv"] {
+            if r[referee].is_null() {
+                println!("{referee} is not installed: {name} is not compared with it");
+                continue;
+            }
             let excused = exceptions.iter().any(|(n, who, _)| (*n, *who) == (name, referee));
             if (r[referee][1] == 0) == excused {
                 wrong.push(format!("{name}: {referee} {}", r[referee]));
