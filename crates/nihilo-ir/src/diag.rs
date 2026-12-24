@@ -37,6 +37,7 @@ pub enum Severity {
 /// | `P` | heat, copper, edges, emissions |
 /// | `R` | `redteam` |
 /// | `D` | `decompile` |
+/// | `B` | bodies and joints: robot descriptions, motion |
 /// | `T` | tools: missing compiler, I/O |
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Diag {
