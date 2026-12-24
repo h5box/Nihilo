@@ -89,7 +89,9 @@ fn part(s: &mut String, p: &PartInfo) {
     let _ = writeln!(s, "\n{} - {}", d.name, d.brief);
     params(s, &p.params);
     if !p.values.is_empty() {
-        let _ = writeln!(s, "  on stock: {}", p.values.join(" "));
+        // Nobody buys a part of the harness.
+        let what = if d.is_virtual() { "one of" } else { "on stock" };
+        let _ = writeln!(s, "  {what}: {}", p.values.join(" "));
     }
     let name = d.pins.iter().map(|x| x.name.len()).max().unwrap_or(0);
     for x in &d.pins {
@@ -256,7 +258,8 @@ mod tests {
         // A larger housing has another body.
         let cap = card("passive");
         assert!(cap.contains(" of the board (0603), body ") && cap.contains(" of the board (0805), body "), "{cap}");
-        assert!(!card("world/usb-host").contains("of the board"));
+        let host = card("world/usb-host");
+        assert!(!host.contains("of the board") && host.contains("  one of: 500mA 1.5A 3A\n"), "{host}");
     }
 
     #[test]

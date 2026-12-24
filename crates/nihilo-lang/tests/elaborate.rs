@@ -521,6 +521,33 @@ fn a_label_and_a_net_of_one_name_are_one_wire() {
     }
 }
 
+/// What a charger offers is what it says on CC, and nobody offers anything in between.
+#[test]
+fn a_usb_source_offers_what_the_standard_knows() {
+    let source = |args: &str| {
+        let body =
+            format!("net V 5V\nnet G ground\nV -- r: Res(1k) -- G\nharness {{ h: UsbHost{args}\nh.cable.vbus -- V\nh.cable.gnd -- G }}");
+        format!("use world/usb-host\ndevice D {{\n{body}\n}}\n")
+    };
+    let shipped = |text: String| {
+        let mut p = Project::detached();
+        p.overlay.insert("hw/main.nhl".into(), text);
+        compile(&p)
+    };
+    for (args, ohms) in [("", 22e3), ("(500mA)", 56e3), ("(1.5A)", 22e3), ("(offers: 3A)", 10e3)] {
+        let c = shipped(source(args));
+        assert!(!c.diags.has_errors(), "{:#?}", c.diags.0);
+        let d = c.design.unwrap();
+        let host = &d.parts[d.part_by_path("h").unwrap()];
+        let pulls = host.elements.iter().filter(|e| e.name.starts_with("rp")).map(|e| e.params["ohms"]).collect::<Vec<_>>();
+        assert_eq!(pulls, [ohms; 2], "{args}");
+    }
+    let c = shipped(source("(2A)"));
+    let wrong = c.diags.0.iter().find(|d| d.is_error()).unwrap();
+    assert_eq!((wrong.code.as_str(), wrong.message.as_str()), ("E032", "no UsbHost in the catalog with offers 2A"));
+    assert!(wrong.help.as_ref().is_some_and(|h| h.contains("1.5A") && h.contains("3A")), "{wrong:?}");
+}
+
 /// What the source says about a part of the device need not be said again in C.
 #[test]
 fn firmware_is_told_the_parameters() {

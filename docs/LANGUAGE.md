@@ -214,6 +214,10 @@ harness {
 }
 ```
 
+A `UsbHost` offers 1.5 A. `UsbHost(500mA)` is the port of a computer, `UsbHost(3A)` a stronger
+charger: each says so with its resistor on CC and switches off when a device takes more. `nihilo
+explain world` lists what else there is.
+
 ## Scenarios
 
 A scenario is a story and what must hold. `sim` runs them all, `evolve` uses them

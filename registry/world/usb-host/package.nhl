@@ -3,7 +3,10 @@ brief "Charger or computer at the other end of the USB-C cable"
 
 part UsbHost {
     class harness
-    brief "USB-C source, 5 V, offers 1.5 A, switches on after it has seen a device"
+    brief "USB-C source, 5 V, switches on after it has seen a device, and off when more is taken than it offers"
+    // What the resistors on CC promise: 500 mA is a port of a computer, the others chargers.
+    param offers current 1.5A
+    catalog "offers.csv"
     pin 1 VBUS power-out
     pin 2 GND ground
     pin 3 CC1 passive
@@ -23,8 +26,8 @@ part UsbHost {
         supply aux AUX GND volts 5V ohms 1ohm
         switch side1 AUX S1 ron 1ohm closed 1
         switch side2 AUX S2 ron 1ohm closed 0
-        resistor rp1 S1 CC1 ohms 22k
-        resistor rp2 S2 CC2 ohms 22k
+        resistor rp1 S1 CC1 ohms rp
+        resistor rp2 S2 CC2 ohms rp
     }
     behavior "usb_host.c" { symbol usb_host }
 }
