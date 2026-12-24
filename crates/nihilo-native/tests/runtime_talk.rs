@@ -754,6 +754,22 @@ fn edges_and_messages_understand_each_other() {
     assert!(heard["a"][0].starts_with("FAULT a character comes bit by bit"), "{heard:?}");
 }
 
+/// Characters at another rate are nonsense, and the terminal says which rate it was.
+#[test]
+fn a_terminal_names_the_speed_of_the_device() {
+    let sent = |baud: f64| {
+        let harness = format!("x: Terminal\nx.GND -- GND\nb: BitTerminal({baud}baud)\nb.GND -- GND\nb.TX -- x.RX\n");
+        let (_, heard) = with_terminal("", &harness, &format!("at 1ms send b \"{}\"", "Hello, world. ".repeat(20)));
+        let note = heard["x"].iter().find(|n| n.contains("the device sends")).unwrap_or_else(|| panic!("{baud}: {heard:?}")).clone();
+        assert!(note.ends_with(", this terminal listens at 115200"), "{note}");
+        let rate = note.split("the device sends ").nth(1).unwrap().split(' ').next().unwrap().parse::<f64>().unwrap();
+        (rate, note.contains("which is no usual rate"))
+    };
+    assert_eq!([9600.0, 19776.0, 921600.0].map(sent), [(9600.0, false), (19200.0, false), (921600.0, false)]);
+    let (rate, odd) = sent(74880.0);
+    assert!((rate / 74880.0 - 1.0).abs() < 1e-4 && odd, "{rate}");
+}
+
 /// The stop bit is looked at 9.5 bit times after the start. A sender that is slower than 9.5/9 has not
 /// begun it by then, one faster than 9.5/10 is through with it. 0x35 begins and ends with a low bit.
 #[test]
@@ -763,7 +779,7 @@ fn a_clock_may_be_wrong_by_5_percent() {
         let (shown, heard) = with_terminal("", &harness, "at 1ms send b \"55\"");
         assert_eq!(shown == "55", good, "{slow}: {shown:?}");
         assert_eq!(!heard.contains_key("x"), good, "{slow}: {heard:?}");
-        assert!(good || heard["x"][0].starts_with("framing error 1: no stop bit after"), "{heard:?}");
+        assert!(good || heard["x"][0].starts_with("framing error 1: the device sends 1"), "{heard:?}");
     }
     // A device without power holds the line low for long.
     let board = "net LINE\nVDD -- up: Res(10k) -- LINE\nLINE -- s: Button -- GND\n";

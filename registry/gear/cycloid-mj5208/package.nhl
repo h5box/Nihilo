@@ -21,8 +21,8 @@ brief "Drive of a robot joint: cycloidal gear 15:1 with its housing, for the mot
 //
 // Printed bores come out smaller by up to 0.3 mm: ream the seats, or print a gauge first.
 //
-// From the back: BackPlate, motor, Crank with Housing around it, disc, CrankCap, disc, Output, Cover. Three screws
-// M3 x 35 go through cap and crank into the rotor. The link that is driven presses with a boss
+// `assembly Drive` below tells the order and all that is needed, but not the board: put it on when the wires are out.
+// Four of the holes in the rim of the back plate are left for what carries the drive, with inserts behind them. The link that is driven presses with a boss
 // of at most 64 mm on the inner ring of the front bearing, which is why the neck ends before it.
 
 gear Reducer {
@@ -72,9 +72,10 @@ solid BackPlate {
     hole stator 3.4mm in plate.bottom through head 6.5mm depth 3.2mm ring 4 across 25mm // M3 x 6
     hole magnet 10mm in plate.top through
     hole board 2.5mm in plate.bottom through grid 2 x 2 by 52mm x 52mm // threads M3
-    hole rim 3.4mm in plate.top through ring 8 across 99mm
+    hole rim 3.4mm in plate.bottom through cone 6.8mm ring 4 across 99mm // M3 x 10 close the drive
+    hole mount 3.4mm in plate.bottom through ring 4 across 99mm start 45deg // and four hold it to something
     cut plate wires 5mm { circle 6mm at 25mm -5mm; circle 6mm at 25mm 5mm }
-    hold rim
+    hold mount
     load torque 1.7Nm along z on stator          // the peak of the motor
 }
 
@@ -102,4 +103,67 @@ solid Cover {
     hold arm
     load torque 8Nm along z on screws
     load push 300N along x on seat.side
+}
+
+// What is bought, as far as other parts meet it.
+
+solid Mj5208 {
+    bought "motor mj5208, mjbots" 193g
+    cylinder can 63mm x 25mm
+    cylinder shaft 5mm x 2mm at 0mm 0mm -2mm
+    hole stator 2.5mm in can.bottom depth 5mm ring 4 across 25mm
+    hole rotor 2.5mm in can.top depth 5mm ring 3 across 16.5mm start 60deg // or 16 or 17, see above
+}
+solid Magnet { bought "magnet 6 x 2.5, magnetized across" 0.5g; cylinder disc 6mm x 2.5mm }
+// The masses of the bearings are those of NSK's and FAG's catalogues; that of the 61800 is an estimate.
+solid Ball61811 { bought "bearing 61811-2Z, 55 x 72 x 9" 81g; cylinder rings 72mm x 9mm; cut cylinder bore 55mm x 9mm }
+solid Ball61805 { bought "bearing 61805-2Z, 25 x 37 x 7" 21g; cylinder rings 37mm x 7mm; cut cylinder bore 25mm x 7mm }
+solid Ball61800 { bought "bearing 61800-2Z, 10 x 19 x 5" 5.5g; cylinder rings 19mm x 5mm; cut cylinder bore 10mm x 5mm }
+// Of steel, by their volume.
+solid Roller { bought "dowel pin 8 x 28, ISO 8734" 11.05g; cylinder pin 8mm x 28mm }
+solid OutputPin { bought "dowel pin 6 x 30, ISO 8734" 6.66g; cylinder pin 6mm x 30mm }
+// Of brass, by their volume: an estimate, as their length is.
+solid InsertM3 { bought "threaded insert M3 x 5.8 for a hole of 4 mm" 0.4g; cylinder sleeve 4mm x 5.8mm; cut cylinder thread 2.5mm x 5.8mm }
+solid InsertM4 { bought "threaded insert M4 x 8 for a hole of 5.6 mm" 1.1g; cylinder sleeve 5.6mm x 8mm; cut cylinder thread 3.3mm x 8mm }
+
+assembly HousingReady {
+    put Housing
+    put InsertM3 as front ring 8 across 99mm start 11.25deg at 0mm 0mm 51.2mm pressed
+    put InsertM3 as back ring 8 across 99mm from back z pressed
+    put Roller as rollers ring 16 across 80mm at 0mm 0mm 29mm glued
+}
+
+assembly DiscReady {
+    put Disc
+    put Ball61805 as ball at 0mm 0mm 3mm pressed
+}
+
+assembly OutputReady {
+    put Output
+    put Ball61800 as ball at 0mm 0mm 2.5mm from back z pressed
+    put OutputPin as pins ring 8 across 54mm at 0mm 0mm -22mm from back z pressed
+}
+
+assembly CoverReady {
+    put Cover
+    put Ball61811 as front at 0mm 0mm 20.5mm from back z pressed
+    put Ball61811 as rear at 0mm 0mm 11.5mm from back z pressed
+    put InsertM4 as arm ring 8 across 92mm start 33.75deg at 0mm 0mm 24.5mm pressed
+}
+
+assembly Drive {
+    put BackPlate
+    put Mj5208 as motor at 0mm 0mm 5mm
+    screws stator "M3" 6mm in BackPlate.stator
+    put Magnet at 0mm 0mm 0.5mm from back z glued
+    put HousingReady as housing at 0mm 0mm 5mm
+    screws rim "M3" 10mm in BackPlate.rim
+    put Crank at 0mm 0mm 30mm
+    put DiscReady as first at 1.4mm 0mm 40mm
+    put CrankCap at 0mm 0mm 50mm
+    put DiscReady as second at -1.4mm 0mm 51mm turn z 180deg
+    screws crank "M3" 35mm in CrankCap.drive.screws back
+    put OutputReady as output at 0mm 0mm 62.5mm
+    put CoverReady as cover at 0mm 0mm 62mm
+    screws lid "M3" 16mm in cover.Cover.screws
 }

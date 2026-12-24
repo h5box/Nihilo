@@ -84,18 +84,28 @@ scenario twin-joins for 3s {
 }
 
 /// A program of others that knows nothing of all this.
-#[test]
-fn lerobot_moves_it() {
+fn lerobot(what: &str) {
     let python = std::env::var("NIHILO_LEROBOT").unwrap_or("python3".into());
     if !has(&python, "lerobot.motors") {
         println!("skipped: no Python with lerobot (set NIHILO_LEROBOT, see tools/lerobot.txt)");
         return;
     }
-    let dir = arm("arm-lerobot");
+    let dir = arm(&format!("arm-lerobot-{what}"));
     let script = Path::new(ROOT).join("crates/nihilo/tests/arm_lerobot.py");
-    let out = Command::new(python).arg(script).arg(env!("CARGO_BIN_EXE_nihilo")).arg(&dir.0).output().unwrap();
+    let out = Command::new(python).arg(script).arg(what).arg(env!("CARGO_BIN_EXE_nihilo")).arg(&dir.0).output().unwrap();
     println!("{}", String::from_utf8_lossy(&out.stdout));
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+}
+
+#[test]
+fn lerobot_moves_it() {
+    lerobot("goals");
+}
+
+/// The steps of examples/arm-driver/README.md: `lerobot-calibrate`, then a program with LeRobot's own robot.
+#[test]
+fn lerobot_calibrates_it() {
+    lerobot("readme");
 }
 
 /// Firmware, bus, supply, servos and bodies here; there the same goals, servos written down by somebody

@@ -24,12 +24,12 @@ double bench_random(bench *b) {
 
 void bench_init(bench *b, bool ideal) {
     *b = (bench){
-        /* mj5208, as registry/motor/mj5208 says it, with where each number comes from. */
+        /* mj5208, as registry/motor/brushless says it, with where each number comes from. */
         .ohms = 0.047,         .henries = 28.6e-6,  .kt = 0.0273,           .poles = 7,       .inertia = 5.6e-5,
         .winding_k_w = 0.5,    .winding_s = 20,     .housing_k_w = 4.55,    .housing_s = 749, .air = 25,
         .hertz = 20000,        .delay = 0.5,        .limit_amps = 80,       .counts = 4250,   .encoder_bits = 14,
         .encoder_age = 100e-6, .encoder_at = 1.234, .amps_gain = {1, 1, 1}, .volts = 24,      .supply_ohms = 0.03,
-        .farads = 1000e-6,     .ratio = 15,         .load_inertia = 0.02,   .dice = 1,
+        .farads = 310e-6,      .ratio = 15,         .load_inertia = 0.02,   .dice = 1,        .divider_s = 30e-6,
     };
     if (!ideal) {
         b->friction = 0.0129;
@@ -48,7 +48,7 @@ void bench_init(bench *b, bool ideal) {
         b->encoder_noise = 0.068 * M_PI / 180;
         b->encoder_bent = 0.6 * M_PI / 180;
     }
-    b->bus = b->volts;
+    b->bus = b->bus_seen = b->volts;
     b->highest_bus = b->volts;
     b->hottest = b->air;
 }
@@ -57,7 +57,6 @@ joint_config bench_config(const bench *b) {
     return (joint_config){
         .hertz = (float)b->hertz,
         .delay = (float)b->delay,
-        .dead_s = (float)b->dead_s,
         .duty_max = 0.95f,
         .amps_max = 20,
         .amps_trip = 40,
@@ -98,6 +97,7 @@ joint_calibration bench_truth(const bench *b) {
     return (joint_calibration){
         .ohms = (float)(b->ohms + b->on_ohms),
         .henries = (float)b->henries,
+        .dead_s = (float)b->dead_s,
         .offset = (uint32_t)(int64_t)(turn * 4294967296.0),
         .poles = (uint16_t)b->poles,
         .direction = b->encoder_back ? -1 : 1,
@@ -115,7 +115,7 @@ void bench_sense(bench *b, joint_sense *in) {
         double amps = (b->now.on ? b->i[k] * b->amps_gain[k] : 0) + b->amps_zero[k] + b->amps_noise * bench_random(b);
         in->amps[k] = (float)(b->amps_step > 0 ? b->amps_step * floor(amps / b->amps_step + 0.5) : amps);
     }
-    in->bus = (float)b->bus;
+    in->bus = (float)b->bus_seen;
     unsigned late = (unsigned)lround(b->encoder_age / STEP);
     double at = b->late[(b->at - late) % AGES] + b->slip;
     at += b->encoder_bent * sin(at + 0.5) + b->encoder_noise * bench_random(b);
@@ -129,6 +129,11 @@ void bench_sense(bench *b, joint_sense *in) {
         in->encoder = 0xffffffffu;
     }
     in->tripped = b->tripped;
+    in->asleep = b->asleep;
+    for (int k = 0; b->asleep && k < 3; k++) {
+        /* An amplifier without supply says 0 V, which is the lowest number. */
+        in->amps[k] = -41;
+    }
 }
 
 static double clip(double x, double low, double high) {
@@ -194,7 +199,11 @@ static void turn(bench *b) {
     if (b->gives_only && given < 0) {
         given = 0;
     }
+    if (b->most_amps > 0 && given > b->most_amps) {
+        given = b->most_amps;
+    }
     b->bus += (given - drawn) * STEP / b->farads;
+    b->bus_seen += (b->bus - b->bus_seen) * STEP / b->divider_s;
     b->highest_bus = fmax(b->highest_bus, b->bus);
     /* A short to ground drives hundreds of amperes through the high side: the gate driver sees
      * the voltage across it within microseconds. */
@@ -208,6 +217,13 @@ void bench_step(bench *b, joint *j) {
     joint_sense in;
     bench_sense(b, &in);
     joint_step(j, &in, &b->next);
+    if (b->rests) {
+        joint_rest(j);
+    }
+    bench_turn(b);
+}
+
+void bench_turn(bench *b) {
     /* Off is off at once: that does not wait for the timer. */
     if (!b->next.on) {
         b->now = b->next;

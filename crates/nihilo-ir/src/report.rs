@@ -393,6 +393,13 @@ pub struct RailDrop {
     pub via: Option<ViaLoad>,
     #[serde(default)]
     pub second_via: Option<ViaLoad>,
+    /// Kelvin above the room where the copper of this net gets warmest by all currents of the board, if
+    /// that has been solved: only where the net by itself, on bare laminate, would get warm. The parts
+    /// give no heat then. And the same if the worst second lasted.
+    #[serde(default)]
+    pub solved_kelvin: Option<f64>,
+    #[serde(default)]
+    pub second_solved_kelvin: Option<f64>,
     #[serde(default)]
     pub paths: Paths,
 }
@@ -503,6 +510,9 @@ pub struct PhysicsReport {
     /// How soon that is too hot.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub endurance: Option<Endurance>,
+    /// Ten minutes after the load of `lasting` came to a board at rest under the usual one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ten_minutes: Option<ThermalReport>,
     pub rails: Vec<RailDrop>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shunts: Vec<ShuntReport>,

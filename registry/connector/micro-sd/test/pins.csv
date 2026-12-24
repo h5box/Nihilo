@@ -1,0 +1,12 @@
+# HRO TF-01A, revision A, 29 September 2014, page 1: numbers 1 to 8 and Cd; their names are those of the SD specification
+pad,name,kind
+1,DAT2,passive
+2,DAT3,passive
+3,CMD,passive
+4,VDD,passive
+5,CLK,passive
+6,VSS,ground
+7,DAT0,passive
+8,DAT1,passive
+CD,DETECT,passive
+SH,SHELL,passive

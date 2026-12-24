@@ -9,6 +9,9 @@ use nihilo_mech::{Enclosure, Solid, enclosure};
 use nihilo_native::{Firmware, Image};
 use serde_json::json;
 
+/// Long enough for the copper of a board to get warm, and as long as devices are tried under load.
+const TEN_MINUTES: f64 = 600.0;
+
 /// Plastic is modelled in cubic millimetres and paid by weight.
 pub const MM3_PER_CM3: f64 = 1000.0;
 
@@ -96,8 +99,10 @@ impl Known {
         let physics = PhysicsReport {
             thermal: layout.map(|l| heat(l, &before)),
             endurance: layout.and_then(|l| Some(nihilo_physics::endurance(d, l, &before, then.as_ref()?, lasting.as_ref()?))),
+            ten_minutes: layout
+                .and_then(|l| Some(nihilo_physics::heat_after(d, l, &before, then.as_ref()?, d.limits.ambient_c.max, TEN_MINUTES))),
             lasting,
-            rails: layout.map(|l| nihilo_physics::rails(d, l, runs)).unwrap_or_default(),
+            rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
             shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
             hot_loops: layout.map(|l| nihilo_physics::hot_loops(d, l, runs)).unwrap_or_default(),
             spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),

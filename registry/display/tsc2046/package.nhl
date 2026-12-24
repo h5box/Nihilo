@@ -1,0 +1,66 @@
+package "1.0.0"
+brief "Controller for touch screens of resistive foil"
+use passive
+use model/spi
+
+// The foils: X+ and X- are the ends of one, Y+ and Y- of the other. From X+ to Y- there may be 21 kohm
+// at the most, or PENIRQ does not see the finger.
+// VBAT takes what is before the regulator, 0.5 V to 6 V, and loads it with 10 kohm while it measures.
+// IOVDD may not be above VCC.
+part Tsc2046 {
+    class sensor
+    brief "Texas Instruments TSC2046I, four wires, 12 bits, pressure, battery, temperature, SPI, TSSOP-16"
+    cell foil { supply VCC; over-supply 0.3V; absolute -0.3V.. }
+    cell in { supply IOVDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; capacitance 5pF }
+    pin 1 VCC power-in operating 2.2V..5.25V absolute -0.3V..6V
+    pin 2 XP analog cell foil max 50mA
+    pin 3 YP analog cell foil max 50mA
+    pin 4 XN analog cell foil max 50mA
+    pin 5 YN analog cell foil max 50mA
+    pin 6 GND ground
+    // The limit for all analog inputs, 0.3 V above VCC, cannot be meant for this one. It is its range.
+    pin 7 VBAT analog absolute ..6V
+    pin 8 AUX analog cell foil
+    // 2.5 V when the firmware asks for them, else open, for a reference of 1 V to VCC. Needs no capacitor.
+    pin 9 VREF analog cell foil
+    pin 10 IOVDD power-in operating 1.5V..5.25V absolute -0.3V..6V
+    pin 11 PENIRQ output supply IOVDD drive 1.6kohm
+    pin 12 DOUT output supply IOVDD drive 1.6kohm
+    pin 13 BUSY output supply IOVDD drive 1.6kohm
+    pin 14 DIN input cell in
+    pin 15 CS input cell in
+    pin 16 DCLK input cell in
+    port spi SPI { sck DCLK; mosi DIN; miso DOUT; cs CS; max 2.5MHz }
+    need decoupling VCC 100nF within 5mm
+    model {
+        switch xp VCC XP ron 5ohm closed 0
+        switch yp VCC YP ron 5ohm closed 0
+        switch xn XN GND ron 6ohm closed 0
+        switch yn YN GND ron 6ohm closed 0
+        switch pen VCC XP ron 50kohm closed 0
+        switch battery VBAT T ron 7.5kohm closed 0
+        resistor divider T GND ohms 2.5k
+        supply inner R GND volts 2.5V ohms 250ohm
+        switch reference R VREF ron 0.1ohm closed 0
+    }
+    rating { junction ..150C; ambient -40C..85C }
+    // What one chip differs from another in.
+    stimulus offset 0 -6..6 bench -6..6 "error, in steps of the converter"
+    stimulus inner 2.5V 2.45V..2.55V bench 2.45V..2.55V "its own reference"
+    stimulus temperature 25C -40C..85C "of the chip"
+    behavior "tsc2046.c" { symbol tsc2046_model; supply VCC on 2.1V off 2V }
+    driver "tsc2046_drv.c" "tsc2046_drv.h"
+    driver "model/spi/spi_hand.c" "model/spi/spi_hand.h"
+    source {
+        maker "Texas Instruments"; mpn "TSC2046IPWR"; lcsc "C8954"
+        cpl 0deg; look-for "the dot at pin 1"
+        price 1.9747USD; price 1.7168USD from 10; price 1.5755USD from 30
+        price 1.4161USD from 100; price 1.2699USD from 500; price 1.2387USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tsc2046.pdf"
+    }
+    footprint "TSSOP-16-TSC2046" {
+        dual 16 pitch 0.65mm span 5.6mm pad 1.6mm x 0.35mm
+        pin1 -3mm 3mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

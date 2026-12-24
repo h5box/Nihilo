@@ -1,0 +1,33 @@
+// The clamp lets 12 V stand and carries a surge away. What is expected is the row of the datasheet: not more
+// than 10 nA at 12 V, not more than 1 mA below 14.1 V, and 25 V at 9.6 A.
+use passive
+use diode/esd5z12
+use world/bench-supply
+
+device Esd5z12Test {
+    net SOURCE
+    net LINE
+    net GND ground
+    SOURCE -- r: PowerRes(0.56) -- LINE
+    LINE -- clamp: Esd5z12 -- GND
+    net SMALL
+    SOURCE -- r2: Res(100k) -- SMALL -- small: Esd5z12 -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- SOURCE
+        bench.N -- GND
+    }
+}
+
+// 10 nA through 100 kohm are 1 mV.
+scenario stands for 100ms {
+    at 0s set bench.volts 12V
+    expect volts SMALL 11.999V..12.001V from 50ms
+}
+
+scenario clamps for 100ms {
+    at 0s set bench.volts 12V
+    at 50ms pulse bench.volts 28V for 20us
+    expect volts LINE 14.1V..25V from 50.005ms to 50.018ms
+    expect volts LINE 11.99V..12.01V from 60ms
+}

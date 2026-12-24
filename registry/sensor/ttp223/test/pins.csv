@@ -1,0 +1,9 @@
+# TDSEMIC TTP223-BA6-TD, no revision or date, SOT-23-6, page 3
+part,pad,name,kind
+TouchKey,1,OUT,output
+TouchKey,2,GND,ground
+TouchKey,3,SO,analog
+TouchKey,4,SLH,input
+TouchKey,5,VDD,power-in
+TouchKey,6,STG,input
+TouchPad,1,P,passive

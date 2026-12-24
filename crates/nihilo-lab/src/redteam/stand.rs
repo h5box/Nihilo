@@ -120,16 +120,21 @@ impl<'a> Stand<'a> {
     /// Runs `f` on undisturbed devices from the moment `start` on.
     pub fn from<R>(&self, start: Start, fidelity: Fidelity, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
         let states = if fidelity == Fidelity::Fast { &self.fast } else { self.exact()? };
-        if let Some((_, s)) = states.moments.iter().find(|(m, _)| *m == start) {
-            return self.bench.on(s, f);
-        }
-        let (base, wait) = match start {
-            Start::Working(t) => (&states.working, t),
-            Start::Starting(t) => (&states.cold, t),
-        };
+        let (base, wait) = states.at(start);
         self.bench.on(base, |run| {
             run.wait(wait)?;
             f(run)
+        })
+    }
+
+    /// The same with devices that nobody will disturb, and from then on it is known how busy they are.
+    fn sound<R>(&self, start: Start, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
+        let (base, wait) = self.fast.at(start);
+        self.bench.undisturbed(base, |run| {
+            run.wait(wait)?;
+            let result = f(run)?;
+            self.bench.was_busy(run.s.pace()?);
+            Ok(result)
         })
     }
 
@@ -149,7 +154,7 @@ impl<'a> Stand<'a> {
                 p.leave(run, &[])?;
                 Ok((p.kept(d, &r), r.checks))
             };
-            self.from(*start, Fidelity::Fast, |run| row.iter().map(|p| one(run, p)).collect::<Result<Vec<_>, Diag>>())
+            self.sound(*start, |run| row.iter().map(|p| one(run, p)).collect::<Result<Vec<_>, Diag>>())
         };
         let mut seen = Vec::new();
         for ((start, row), runs) in rows.iter().zip(w.each(&rows, play, |_, _| None)?) {
@@ -597,6 +602,17 @@ impl<'a> Stand<'a> {
 }
 
 impl States {
+    /// The nearest state before this moment that somebody kept, and how long before.
+    fn at(&self, start: Start) -> (&Snapshot, f64) {
+        if let Some((_, s)) = self.moments.iter().find(|(m, _)| *m == start) {
+            return (s, 0.0);
+        }
+        match start {
+            Start::Working(t) => (&self.working, t),
+            Start::Starting(t) => (&self.cold, t),
+        }
+    }
+
     fn new(b: &Bench, feeds: &[Feed], proof: &Proof, fidelity: Fidelity, moments: &[Start]) -> Result<States, Diag> {
         let mut states = b.fresh(fidelity, |run| {
             for f in feeds {
@@ -620,7 +636,10 @@ impl States {
                 run.s.reset_stats()?;
                 left -= piece;
             }
-            b.pace.get_or_init(|| pace);
+            // Coarse runs are the measure for all: fine ones come when attacks are already on their way.
+            if fidelity == Fidelity::Fast {
+                b.was_busy(pace);
+            }
             Ok(States { cold, working: run.s.snapshot()?, moments: Vec::new(), loads: harm::worst(loads) })
         })?;
         states.add(b, moments)?;
@@ -640,7 +659,7 @@ impl States {
             if times.is_empty() {
                 continue;
             }
-            let taken = b.on(&base, |run| {
+            let taken = b.undisturbed(&base, |run| {
                 let origin = run.s.now();
                 let mut out = Vec::new();
                 for t in times.iter() {

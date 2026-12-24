@@ -1,0 +1,35 @@
+// S002
+// A supply of 5 V lies straight on the contacts of the socket.
+use connector/usb-c
+use world/usb-host
+use world/bench-supply
+
+device Wrong {
+    net VBUS 5V
+    net GND ground
+    j: UsbC
+    j.VBUS -- VBUS
+    j.GND -- GND
+    j.SHELL -- GND
+    j.CC1 -- r1: Res(5.1k) -- GND
+    j.CC2 -- r2: Res(5.1k) -- GND
+    // What the device takes: 5 mA.
+    VBUS -- load: Res(1k) -- GND
+    harness {
+        host: UsbHost
+        host.cable.vbus -- VBUS
+        host.cable.gnd -- GND
+        host.cable.cc1 -- j.CC1
+        host.cable.cc2 -- j.CC2
+        supply: BenchSupply
+        supply.P -- VBUS
+        supply.N -- GND
+    }
+    board {
+        size 40mm x 30mm
+        place j edge bottom
+    }
+}
+
+scenario both for 1s {
+}

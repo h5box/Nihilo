@@ -14,8 +14,6 @@ part,what,pin,low,high,page
 Ir2104s,absolute,VB,-0.3V,625V,2
 Ir2104s,absolute,VCC,-0.3V,25V,2
 # not in the package (end): Ir2104s,absolute,LO,-0.3V,,2
-Ir2104s,absolute,IN,-0.3V,,2
-Ir2104s,absolute,SD,-0.3V,,2
 # Ir2104s: absolute VS is VB - 25 V to VB + 0.3 V; HO VS - 0.3 V to VB + 0.3 V; LO, IN, SD high is VCC + 0.3 V.
 Ir2104s,operating,VCC,10V,20V,2
 # not in the package (end): Ir2104s,operating,VS,,600V,2
@@ -35,12 +33,6 @@ Fd6288q,absolute,VCC,-0.3V,25V,10
 # not in the package (end): Fd6288q,absolute,LO1,-0.3V,,10
 # not in the package (end): Fd6288q,absolute,LO2,-0.3V,,10
 # not in the package (end): Fd6288q,absolute,LO3,-0.3V,,10
-Fd6288q,absolute,HIN1,-0.3V,,10
-Fd6288q,absolute,HIN2,-0.3V,,10
-Fd6288q,absolute,HIN3,-0.3V,,10
-Fd6288q,absolute,LIN1,-0.3V,,10
-Fd6288q,absolute,LIN2,-0.3V,,10
-Fd6288q,absolute,LIN3,-0.3V,,10
 # Fd6288q: absolute VS is VB - 25 V to VB + 0.3 V; HO VS - 0.3 V to VB + 0.3 V; LO, HIN, LIN high is VCC + 0.3 V.
 Fd6288q,operating,VCC,5.0V,20V,10
 Fd6288q,operating,VS1,-4V,250V,10
@@ -67,12 +59,6 @@ Eg2134,absolute,VCC,-0.3V,25V,8
 # not in the package (end): Eg2134,absolute,LO1,-0.3V,,8
 # not in the package (end): Eg2134,absolute,LO2,-0.3V,,8
 # not in the package (end): Eg2134,absolute,LO3,-0.3V,,8
-Eg2134,absolute,HIN1,-0.3V,,8
-Eg2134,absolute,HIN2,-0.3V,,8
-Eg2134,absolute,HIN3,-0.3V,,8
-Eg2134,absolute,LIN1,-0.3V,,9
-Eg2134,absolute,LIN2,-0.3V,,9
-Eg2134,absolute,LIN3,-0.3V,,9
 # Eg2134: absolute VS is VB - 25 V to VB + 0.3 V; HO VS - 0.3 V to VB + 0.3 V; LO, HIN, LIN high is VCC + 0.3 V.
 Eg2134,operating,VCC,4.5V,20V,9
 # Eg2134: the supply range 4.5 V / 12 V / 20 V stands under "typical parameters" as "VDD"; the pin is called VCC. No recommended operating conditions are given.
@@ -91,13 +77,6 @@ Drv8300d,absolute,GHC,-22V,125V,6
 # not in the package (end): Drv8300d,absolute,GLA,-0.3V,,6
 # not in the package (end): Drv8300d,absolute,GLB,-0.3V,,6
 # not in the package (end): Drv8300d,absolute,GLC,-0.3V,,6
-Drv8300d,absolute,INHA,-0.3V,,6
-Drv8300d,absolute,INHB,-0.3V,,6
-Drv8300d,absolute,INHC,-0.3V,,6
-Drv8300d,absolute,INLA,-0.3V,,6
-Drv8300d,absolute,INLB,-0.3V,,6
-Drv8300d,absolute,INLC,-0.3V,,6
-Drv8300d,absolute,MODE,-0.3V,,6
 # not in the package (end): Drv8300d,absolute,DT,-0.3V,,6
 # Drv8300d: BSTx to SHx -0.3 V to 21.5 V; GHx to SHx -0.3 V to 22 V (-5 V for 500 ns); GLx, INHx, INLx, MODE, DT high is VGVDD + 0.3 V.
 Drv8300d,operating,GVDD,5V,20V,6
@@ -156,3 +135,22 @@ Ucc27524,theta-ja,,,46.7C/W,4
 Ucc27524,junction,,-40C,150C,3
 # Ucc27524: the recommended operating junction temperature is -40 to 140 C. No ambient range stated.
 Ucc27524,esd-hbm,,,4000V,3
+# Read later, by another reader who did not see the package either.
+# Eg2134: VS: VB - 25 V to VB + 0.3 V
+Eg2134,absolute,VS1 VS2 VS3,-,-,8
+Eg2134,junction,,,,-
+Eg2134,over-supply,HIN1 HIN2 HIN3,,0.3V,8
+Eg2134,over-supply,LIN1 LIN2 LIN3,,0.3V,9
+Eg2134,theta-ja,,,,-
+# Fd6288q: VS: VB - 25 V to VB + 0.3 V
+Fd6288q,absolute,VS1 VS2 VS3,-,-,10
+Fd6288q,over-supply,HIN1 HIN2 HIN3 LIN1 LIN2 LIN3,,0.3V,10
+# Ir2104s: VS: VB - 25 V to VB + 0.3 V
+Ir2104s,absolute,VS,-,-,2
+Ir2104s,over-supply,IN SD,,0.3V,2
+# Ucc27211a: stated as condition "-40 C < TJ = TA < 140 C"; the row itself is operating junction temperature -40 to 140 C
+Ucc27211a,ambient,,-40C,140C,4
+# Ucc27524: ordering table "operating temperature range; TA"; recommended conditions p3 call -40 to 140 C junction temperature
+Ucc27524,ambient,,-40C,140C,2
+# Drv8300d: relative to GVDD
+Drv8300d,over-supply,INHA INHB INHC INLA INLB INLC MODE,,0.3V,6

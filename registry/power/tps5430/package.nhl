@@ -1,0 +1,58 @@
+package "1.0.0"
+brief "Step-down converter 5.5 to 36 V, 3 A, 500 kHz, diode outside, hiccup, HSOIC-8"
+use passive
+use model/converter
+
+// Texas Instruments SLVS632H (TPS5430), pages 3 to 20. Typical values. The chip has one loop, for the voltage, and
+// the model two, with a current asked for by the error: one volt at VSENSE asks for as much as gives the 18 kHz at
+// which the loop of the maker's example ends. So another coil changes less than it does in the chip. The losses are
+// those of the maker's formulas on page 18. In `fast` the current of the diode on the board flows in the part, through
+// a Schottky diode for 40 V with 0.35 V and 35 mohm, an estimate; its own ratings and heat are checked in `exact`
+// alone, where it carries the current itself. How long the limit lasts before the pause, 0.2 ms, is an estimate, as is
+// the smallest pulse.
+// Left out: the thermal shutdown, the pauses in which BOOT is charged again.
+part Tps5430 {
+    class regulator
+    brief "TPS5430DDAR, 36 V, 3 A, HSOIC-8"
+    // 10 V above PH.
+    pin 1 BOOT analog absolute -0.3V..50V required
+    pin 2 3 NC no-connect
+    pin 4 VSENSE analog absolute -0.3V..3V required
+    // Open: on. It does not bear the input.
+    pin 5 ENA input vih 1.3V vil 0.5V pull 1Mohm absolute -0.3V..7V
+    pin 6 GND ground
+    pin 7 VIN power-in operating 5.5V..36V absolute -0.3V..40V
+    // It needs the cathode of a Schottky diode from ground.
+    pin 8 PH power-out absolute -0.6V..40V required
+    pin 9 EP ground
+    need decoupling VIN 4.7uF within 5mm
+    model {
+        bridge stage VIN HALF FOOT hertz 500kHz ron_high 105mohm ron_low 35mohm vf 3V on 0
+        // The diode on the board, for `fast`.
+        supply catch GND FOOT volts 0.35V ohms 1mohm
+        // Part of the switch: what flows through it is the current of the coil.
+        resistor sense HALF PH ohms 5mohm
+        // Of the switch, an estimate.
+        capacitor node PH GND farads 100pF esr 300ohm
+        load self VIN GND amps 18uA volts_min 1V
+        // 5 uA out of ENA.
+        supply enable_pull ENA GND volts 0V ohms 0.6Mohm
+        resistor boot BOOT PH ohms 1Mohm
+    }
+    behavior "buck.c" { symbol buck; supply VIN on 5.3V off 4.97V }
+    rating { amps 3A; theta-ja 42.3C/W; theta-jb 0.8C/W; junction -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS5430DDAR"; lcsc "C9864"
+        cpl 270deg
+        price 0.5449USD; price 0.453USD from 10; price 0.389USD from 30
+        price 0.3365USD from 100; price 0.3185USD from 500; price 0.3086USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps5430.pdf"
+    }
+    // The maker's land pattern: rows 5.4 mm apart. The metal below is 2.6 by 3.1 mm where solder comes.
+    footprint "HSOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pad 9 rect 2.6mm x 3.1mm at 0mm 0mm
+        pin1 -2.6mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}

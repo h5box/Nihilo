@@ -1,0 +1,68 @@
+// A small processor whistles through a loudspeaker.
+use mcu/ch32v003
+use passive
+use amplifier/lm386
+use connector/jst-ph
+use power/usb-c-3v3
+use world/usb-host
+use world/speaker
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    net TONE
+    net QUIET
+    net LS
+    net LOW
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    // The pulses become a tone of 66 mV.
+    mcu.pwm(whistle) -- r1: Res(10k) -- TONE -- r2: Res(330) -- GND
+    TONE -- c1: Cap(100nF) -- GND
+    // 200 times with 10 uF there, for a tone of 6 mV.
+    TONE -- r3: Res(1k) -- QUIET -- r4: Res(100) -- GND
+    amp: Lm386
+    amp.VS -- VBUS
+    amp.GND -- GND
+    QUIET -- cib: Cap(1uF) -- amp.INP
+    amp.INN -- GND
+    amp.BYPASS -- cb: Cap(1uF) -- GND
+    amp.GAIN1 -- cg: Cap(10uF) -- amp.GAIN8
+    amp.VOUT -- co1: Cap(22uF) -- LS
+    amp.VOUT -- co2: Cap(22uF) -- LS
+    amp.VOUT -- co3: Cap(22uF) -- LS
+    amp.VOUT -- zb: Cap(100nF) -- LOW
+    LOW -- rb1: Res(22) -- GND
+    LOW -- rb2: Res(22) -- GND
+    j: PhSide2
+    j.P1 -- LS
+    j.P2 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        ls: Speaker
+        ls.P -- j.P1
+        ls.N -- j.P2
+    }
+    board {
+        size 60mm x 45mm
+        place usb.j edge bottom
+        place j edge right
+    }
+    limits { quantity 100 }
+}
+
+// 3.7 mV at the peak, 200 times, make 0.74 V and 0.03 W, less what the capacitors take away.
+scenario whistles for 600ms {
+    expect ls "tone 1000 Hz 0.0" by 550ms
+}

@@ -1,0 +1,33 @@
+# Bosch Sensortec BNO055, BST-BNO055-DS000-14 Revision 1.4, June 2016, page 97; bottom view page 96, top view page 98
+pad,name,kind
+1,PIN1,no-connect
+2,GND,ground
+3,VDD,power-in
+4,nBOOT_LOAD_PIN,input
+5,PS1,input
+6,PS0,input
+7,PIN7,no-connect
+8,PIN8,no-connect
+9,CAP,passive
+10,BL_IND,output
+11,nRESET,input
+12,PIN12,no-connect
+13,PIN13,no-connect
+14,INT,output
+15,PIN15,ground
+16,PIN16,ground
+17,COM3,input
+18,COM2,bidir
+19,COM1,bidir
+20,COM0,bidir
+21,PIN21,no-connect
+22,PIN22,no-connect
+23,PIN23,no-connect
+24,PIN24,no-connect
+25,GNDIO,ground
+26,XOUT32,output
+27,XIN32,input
+28,VDDIO,power-in
+# CAP: 100 nF to ground (pages 98 to 100); the table gives no I/O type for CAP and nRESET, their kinds are read from the description
+# PIN15, PIN16: "connect to GNDIO"; COM2 goes to GNDIO in every interface mode; PS0, PS1 must not float, page 90
+# ? BL_IND: the function column says DNC, the connection diagrams bring it out as a signal and label the pad PIN10

@@ -1,0 +1,9 @@
+# JST PH CONNECTOR catalogue sheet, layout of the side entry type on page 3: circuit no. 1 on the left, opening below
+# XYECONN drawing "WAFER 2.00", Rev A: numbers no contact, the notch is on the left
+part,pad,name,kind
+PhSide2,1,P1,passive
+PhSide2,2,P2,passive
+PhSmd2,1,P1,passive
+PhSmd2,2,P2,passive
+PhSmd2,M1,TAB1,no-connect
+PhSmd2,M2,TAB2,no-connect

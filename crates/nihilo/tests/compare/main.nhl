@@ -1,0 +1,24 @@
+use mcu/ch32v003
+use world/bench-supply
+use world/terminal
+
+device Measured {
+    net V5V 5V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V5V
+    mcu.VSS -- GND
+    V5V -- c1: Cap(100nF) -- GND
+    harness {
+        source: BenchSupply
+        source.P -- V5V
+        source.N -- GND
+        term: Terminal(115200baud)
+        mcu.uart(term).tx -- term.RX
+        term.GND -- GND
+    }
+}
+
+scenario says for 100ms {
+    expect term "done"
+}

@@ -1,0 +1,6 @@
+# Melexis MLX90614 family, 3901090614, Revision 13, September 2019, TO-39, figure 2 on page 8, seen from below
+pad,name,kind
+1,SCL,input
+2,SDA,open-drain
+3,VDD,power-in
+4,VSS,ground

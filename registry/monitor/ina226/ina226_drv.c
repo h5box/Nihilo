@@ -59,3 +59,10 @@ int ina226_alerted(hal_i2c bus, uint8_t address) {
     int e = get(bus, address, MASK, &mask);
     return e ? e : !!(mask & ALERTED);
 }
+
+/* MASK says it, too, but reading that forgets an alert, and whatever ALERT has shut off comes on again. */
+int ina226_guards(hal_i2c bus, uint8_t address, int32_t shunt_nanovolts) {
+    uint16_t limit;
+    int e = get(bus, address, LIMIT, &limit);
+    return e ? e : (int16_t)limit == shunt_nanovolts / NANOVOLTS;
+}

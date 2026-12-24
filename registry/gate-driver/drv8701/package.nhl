@@ -2,6 +2,9 @@ package "1.0.0"
 brief "Gate driver for one full bridge of 6 V to 45 V, for motors with brushes"
 
 // After the datasheet SLVSCX5B of March 2015, revised in July 2015.
+
+// `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
+
 part Drv8701e {
     class other
     brief "TI DRV8701E, phase and enable, one shunt amplifier, current regulation, VQFN-24"
@@ -57,18 +60,18 @@ part Drv8701e {
         capacitor low_store vgls GND farads 1nF
         resistor low_bleed vgls GND ohms 100k
         supply pump VCP VM volts 0V ohms 50ohm
-        load h1_up VCP GH1 amps 0
-        load h1_down GH1 SH1 amps 0
-        load l1_up vgls GL1 amps 0
-        load l1_down GL1 GND amps 0
+        load h1_up VCP GH1 amps 0 volts_min 0.1V
+        load h1_down GH1 SH1 amps 0 volts_min 0.1V
+        load l1_up vgls GL1 amps 0 volts_min 0.1V
+        load l1_down GL1 GND amps 0 volts_min 0.1V
         resistor h1_off GH1 SH1 ohms 200k
         resistor l1_off GL1 GND ohms 150k
         diode h1_clamp SH1 GH1 is 1e-14A rs 0.5ohm bv 11.7V
         diode l1_clamp GND GL1 is 1e-14A rs 0.5ohm bv 11.7V
-        load h2_up VCP GH2 amps 0
-        load h2_down GH2 SH2 amps 0
-        load l2_up vgls GL2 amps 0
-        load l2_down GL2 GND amps 0
+        load h2_up VCP GH2 amps 0 volts_min 0.1V
+        load h2_down GH2 SH2 amps 0 volts_min 0.1V
+        load l2_up vgls GL2 amps 0 volts_min 0.1V
+        load l2_down GL2 GND amps 0 volts_min 0.1V
         resistor h2_off GH2 SH2 ohms 200k
         resistor l2_off GL2 GND ohms 150k
         diode h2_clamp SH2 GH2 is 1e-14A rs 0.5ohm bv 11.7V
@@ -78,7 +81,7 @@ part Drv8701e {
         resistor idrive_down IDRIVE GND ohms 310k
     }
     behavior "drv8701.c" { symbol drv8701; supply VM on 4V off 3.5V }
-    rating { theta-ja 34.8C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    rating { theta-ja 34.8C/W; theta-jb 3.7C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "DRV8701ERGER"; lcsc "C90964"
         cpl 270deg
@@ -87,31 +90,32 @@ part Drv8701e {
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8701.pdf"
     }
     // The land pattern RGE0024F of the datasheet, its stencil under the chip.
+    // The maker draws pads 0.24 mm wide; the factory places nothing on less than 0.25 mm.
     footprint "VQFN-24 4x4" {
-        pad 1 roundrect 0.6mm x 0.24mm at -1.9mm 1.25mm
-        pad 2 roundrect 0.6mm x 0.24mm at -1.9mm 0.75mm
-        pad 3 roundrect 0.6mm x 0.24mm at -1.9mm 0.25mm
-        pad 4 roundrect 0.6mm x 0.24mm at -1.9mm -0.25mm
-        pad 5 roundrect 0.6mm x 0.24mm at -1.9mm -0.75mm
-        pad 6 roundrect 0.6mm x 0.24mm at -1.9mm -1.25mm
-        pad 7 roundrect 0.24mm x 0.6mm at -1.25mm -1.9mm
-        pad 8 roundrect 0.24mm x 0.6mm at -0.75mm -1.9mm
-        pad 9 roundrect 0.24mm x 0.6mm at -0.25mm -1.9mm
-        pad 10 roundrect 0.24mm x 0.6mm at 0.25mm -1.9mm
-        pad 11 roundrect 0.24mm x 0.6mm at 0.75mm -1.9mm
-        pad 12 roundrect 0.24mm x 0.6mm at 1.25mm -1.9mm
-        pad 13 roundrect 0.6mm x 0.24mm at 1.9mm -1.25mm
-        pad 14 roundrect 0.6mm x 0.24mm at 1.9mm -0.75mm
-        pad 15 roundrect 0.6mm x 0.24mm at 1.9mm -0.25mm
-        pad 16 roundrect 0.6mm x 0.24mm at 1.9mm 0.25mm
-        pad 17 roundrect 0.6mm x 0.24mm at 1.9mm 0.75mm
-        pad 18 roundrect 0.6mm x 0.24mm at 1.9mm 1.25mm
-        pad 19 roundrect 0.24mm x 0.6mm at 1.25mm 1.9mm
-        pad 20 roundrect 0.24mm x 0.6mm at 0.75mm 1.9mm
-        pad 21 roundrect 0.24mm x 0.6mm at 0.25mm 1.9mm
-        pad 22 roundrect 0.24mm x 0.6mm at -0.25mm 1.9mm
-        pad 23 roundrect 0.24mm x 0.6mm at -0.75mm 1.9mm
-        pad 24 roundrect 0.24mm x 0.6mm at -1.25mm 1.9mm
+        pad 1 roundrect 0.6mm x 0.25mm at -1.9mm 1.25mm
+        pad 2 roundrect 0.6mm x 0.25mm at -1.9mm 0.75mm
+        pad 3 roundrect 0.6mm x 0.25mm at -1.9mm 0.25mm
+        pad 4 roundrect 0.6mm x 0.25mm at -1.9mm -0.25mm
+        pad 5 roundrect 0.6mm x 0.25mm at -1.9mm -0.75mm
+        pad 6 roundrect 0.6mm x 0.25mm at -1.9mm -1.25mm
+        pad 7 roundrect 0.25mm x 0.6mm at -1.25mm -1.9mm
+        pad 8 roundrect 0.25mm x 0.6mm at -0.75mm -1.9mm
+        pad 9 roundrect 0.25mm x 0.6mm at -0.25mm -1.9mm
+        pad 10 roundrect 0.25mm x 0.6mm at 0.25mm -1.9mm
+        pad 11 roundrect 0.25mm x 0.6mm at 0.75mm -1.9mm
+        pad 12 roundrect 0.25mm x 0.6mm at 1.25mm -1.9mm
+        pad 13 roundrect 0.6mm x 0.25mm at 1.9mm -1.25mm
+        pad 14 roundrect 0.6mm x 0.25mm at 1.9mm -0.75mm
+        pad 15 roundrect 0.6mm x 0.25mm at 1.9mm -0.25mm
+        pad 16 roundrect 0.6mm x 0.25mm at 1.9mm 0.25mm
+        pad 17 roundrect 0.6mm x 0.25mm at 1.9mm 0.75mm
+        pad 18 roundrect 0.6mm x 0.25mm at 1.9mm 1.25mm
+        pad 19 roundrect 0.25mm x 0.6mm at 1.25mm 1.9mm
+        pad 20 roundrect 0.25mm x 0.6mm at 0.75mm 1.9mm
+        pad 21 roundrect 0.25mm x 0.6mm at 0.25mm 1.9mm
+        pad 22 roundrect 0.25mm x 0.6mm at -0.25mm 1.9mm
+        pad 23 roundrect 0.25mm x 0.6mm at -0.75mm 1.9mm
+        pad 24 roundrect 0.25mm x 0.6mm at -1.25mm 1.9mm
         pad EP rect 2.8mm x 2.8mm at 0mm 0mm no-paste
         pad EP rect 1.23mm x 1.23mm at -0.715mm 0.715mm
         pad EP rect 1.23mm x 1.23mm at -0.715mm -0.715mm

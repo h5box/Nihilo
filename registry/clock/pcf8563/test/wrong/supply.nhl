@@ -1,0 +1,34 @@
+// C004 C010
+// Four fresh alkaline cells in series give 6.6 V, and VDD bears 6.5 V.
+use passive
+use mcu/ch32v003
+use clock/pcf8563
+use world/bench-supply
+
+device Wrong {
+    net VPACK 6.6V
+    net V3V3 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    u: Pcf8563
+    u.VDD -- VPACK
+    u.VSS -- GND
+    u.OSCI -- t2: TestPoint
+    u.OSCO -- t1: TestPoint
+    u.SDA -- r1: Res(4.7k) -- VPACK
+    u.SCL -- r2: Res(4.7k) -- VPACK
+    harness {
+        s: BenchSupply
+        s.P -- VPACK
+        s.N -- GND
+        t: BenchSupply
+        t.P -- V3V3
+        t.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s { set s.volts 6.6V; set t.volts 3.3V }
+}

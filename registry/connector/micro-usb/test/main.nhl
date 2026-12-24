@@ -1,0 +1,37 @@
+// A socket that brings 5 V, at nearly all that its contacts bear.
+use connector/micro-usb
+use world/bench-supply
+
+device Test {
+    net VBUS 5V
+    net GND ground
+    j: MicroUsb
+    j.VBUS -- VBUS
+    j.GND -- GND
+    j.SHELL -- GND
+    j.DP -- dp: TestPoint
+    j.DN -- dn: TestPoint
+    harness {
+        s: BenchSupply
+        s.P -- VBUS
+        s.N -- GND
+        l: Drain
+        l.P -- VBUS
+        l.N -- GND
+    }
+    board {
+        size 40mm x 30mm
+        place j edge bottom
+    }
+}
+
+part Drain {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 1.6 }
+}
+
+scenario loaded for 50ms {
+    expect volts VBUS 4.3V..5.6V from 10ms
+}

@@ -16,6 +16,7 @@ pub mod losses;
 pub mod motor;
 mod network;
 pub mod pulse;
+pub mod rest;
 mod returns;
 mod sheet;
 mod shunt;
@@ -30,7 +31,7 @@ extern crate self as nihilo_physics;
 mod support;
 
 pub use contact::contacts;
-pub use copper::{CopperHeat, copper_heat, copper_heat_at, rail_drop, rail_drop_at, rails};
+pub use copper::{CopperHeat, copper_heat, copper_heat_at, rail_drop, rail_drop_at, rails, warmed};
 pub use emissions::emissions;
 pub use heat::{Heats, endurance, heat, heat_after, heat_at, heat_with};
 pub use hotloop::hot_loops;

@@ -1,0 +1,20 @@
+# WCH CH334/CH335 data sheet, V2.91. No junction temperature and no thermal resistance.
+part,what,pin,low,high,page
+Ch334f,absolute,V5,-0.4V,5.5V,19
+Ch334f,absolute,VDD33,-0.4V,4V,19
+Ch334f,absolute,OVCUR RESET,-0.4V,5.3V,19
+Ch334f,absolute,XI XO DPU DMU DP1 DM1 DP2 DM2 DP3 DM3 DP4 DM4 PSELF LED1 LED2 LED3 LED4,-0.4V,,19
+Ch334f,over-supply,XI XO DPU DMU DP1 DM1 DP2 DM2 DP3 DM3 DP4 DM4 PSELF LED1 LED2 LED3 LED4,,0.4V,19
+# the table of limits has VDD33 + 0.4 V, the one of page 20 lets the high of PWREN be 4.3 V
+Ch334f,absolute,PWREN,-0.4V,4.3V,20
+# with the regulator 4.5 V to 5.25 V, without it 3.15 V to 3.5 V
+Ch334f,operating,V5,3.15V,5.25V,19
+Ch334f,operating,VDD33,3.15V,3.5V,19
+Ch334f,max,VDD33,,20mA,19
+# test currents of the output voltages
+Ch334f,max,LED1 LED2 LED3 LED4 PSELF,,10mA,20
+Ch334f,max,PWREN,,4mA,20
+Ch334f,junction,,,,-
+Ch334f,theta-ja,,,,-
+Ch334f,ambient,,-40C,85C,19
+Ch334f,esd-hbm,,,6kV,19

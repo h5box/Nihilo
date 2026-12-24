@@ -1,0 +1,10 @@
+# Jushuo AFC01-S**FCA-00, specification of 18 May 2024; it holds for all numbers of contacts
+part,what,pin,low,high,page
+Fpc24,amps,,,0.5A,4
+Fpc24,max,P*,,0.5A,4
+Fpc24,volts,,,50V,4
+Fpc24,ambient,,-45C,85C,4
+Fpc22,amps,,,0.5A,4
+Fpc22,max,P*,,0.5A,4
+Fpc22,volts,,,50V,4
+Fpc22,ambient,,-45C,85C,4
