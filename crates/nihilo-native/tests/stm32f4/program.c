@@ -7,6 +7,8 @@
 typedef void handler(void);
 #define HANDLER_OF(name) handler name __attribute__((weak));
 #define HANDLERS(H)                                                                                                    \
+    H(ADC_IRQHandler, 18)                                                                                              \
+    H(TIM7_IRQHandler, 55)                                                                                             \
     H(USART1_IRQHandler, 37)                                                                                           \
     H(USART2_IRQHandler, 38)                                                                                           \
     H(USART3_IRQHandler, 39)                                                                                           \

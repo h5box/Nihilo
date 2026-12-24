@@ -13,6 +13,9 @@
 #include "soc/power.c"
 #include "soc/talk.c"
 #include "soc/usart.c"
+#include "soc/dma.c"
+#include "soc/timer.c"
+#include "soc/adc.c"
 /* clang-format on */
 
 static void refuse(nh_part *p, const char *what) {
@@ -113,6 +116,10 @@ static uint32_t assemble(const uint8_t *from, int bytes) {
 
 static void nowhere(nh_part *p, chip *c, uint32_t addr, bool write) {
     nh_fault(p, "there is nothing at the address 0x%08x", (unsigned)addr);
+    if (c->dma.moves) { /* the error is the controller's, not the core's */
+        c->dma.bad = true;
+        return;
+    }
     nh_cortex_refuses(p, c, addr, write);
     c->replan = true;
 }
@@ -163,6 +170,8 @@ static int block_of(nh_part *p, chip *c, uint32_t addr, bool write) {
 static uint8_t *memory(chip *c, uint32_t addr, int bytes) {
     if (addr - RAM_BASE <= (uint32_t)(RAM_BYTES - bytes))
         return c->ram + (addr - RAM_BASE);
+    if (c->dma.moves) /* RM 2.3.1 */
+        return NULL;
     if (addr - CCM_BASE <= (uint32_t)(CCM_BYTES - bytes) && (c->rcc.on[AHB1] & CCMDATARAMEN))
         return c->ccm + (addr - CCM_BASE);
     return NULL;
@@ -252,6 +261,13 @@ const nh_cortex_chip SOC_(_arm) = {
 static void irq_line(nh_part *p, chip *c, int irq, bool on) {
     nh_cortex_line(p, &arm, c, irq, on);
     c->replan = true;
+}
+
+static void irq_share(nh_part *p, chip *c, int irq, int who, bool on) {
+    uint32_t *asks = &c->shares[irq], old = *asks;
+    *asks = on ? old | BIT(who) : old & ~BIT(who);
+    if (!old != !*asks)
+        irq_line(p, c, irq, *asks);
 }
 
 /* ---------------------------------------------- what the runtime calls */

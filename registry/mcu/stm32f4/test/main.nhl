@@ -26,6 +26,19 @@ device Stm32f4Test {
     mcu.uart(near, tx: PA2, rx: PA3).tx -- mcu.uart(far, tx: PC6, rx: PC7).rx
     mcu.uart(far).tx -- mcu.uart(near).rx
 
+    net HALF
+    KEY -- upper: Res(10k) -- HALF -- lower: Res(10k) -- GND
+    mcu.adc(level) -- KEY
+    mcu.adc(half) -- HALF
+    mcu.pwm(tone) -- load: Res(10k) -- GND
+    // The bridge has nothing to drive but wires; the encoder sees two outputs of the chip.
+    net UPPER
+    net LOWER
+    mcu.bridge(drive).uh -- UPPER -- high: Res(10k) -- GND
+    mcu.bridge(drive).ul -- LOWER -- low: Res(10k) -- GND
+    mcu.encoder(wheel).a -- mcu.out(turn_a)
+    mcu.encoder(wheel).b -- mcu.out(turn_b)
+
     harness {
         supply: BenchSupply
         supply.P -- V3V3
@@ -35,7 +48,7 @@ device Stm32f4Test {
         hand.N -- GND
         term: Terminal(115200baud)
         term.GND -- GND
-        term.uart -- mcu.uart(serial, tx: PA9, rx: PA10)
+        term.uart -- mcu.uart(serial, tx: PB6, rx: PB7)
     }
 }
 
@@ -50,6 +63,19 @@ scenario talks for 300ms {
     at 80ms set hand.volts 3.3V
     expect term "key 1" from 80ms to 85ms
     expect frequency blink 99.9Hz..100.1Hz from 30ms
+}
+
+// The converters, the timers and the bridge, which main() asks about while they run
+scenario drives for 200ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 2V
+    expect term "memory good\r\n" by 25ms
+    at 50ms send term "?\r"
+    at 100ms send term "?\r"
+    expect term "missed 0 wheel good hertz 20000" from 100ms to 115ms
+    expect frequency tone 999Hz..1001Hz from 30ms
+    expect frequency UPPER 19.99kHz..20.01kHz from 30ms
+    expect frequency LOWER 19.99kHz..20.01kHz from 30ms
 }
 
 // A supply that breaks down for a moment

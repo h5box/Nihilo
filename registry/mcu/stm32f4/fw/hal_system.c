@@ -1,6 +1,7 @@
 /* hal_system.c - clocks, time, sleep, pins, and why the chip has started, for the STM32F4. RM is RM0090
  * Rev 23, DS the datasheet of the STM32F405, DS8626 Rev 12. */
 #include "board.h"
+#include "hal_timer.h"
 #include "stm32.h"
 
 /* ------------------------------------------------------------------- time */
@@ -48,24 +49,32 @@ uint32_t hal_micros(void) {
     return ms * 1000 + cycles / PER_US;
 }
 
-static uint32_t cycles(void) {
+uint32_t ticks(void) {
+    uint32_t cycles, ms = now(&cycles);
+    return ms * PER_MS + cycles;
+}
+
+uint32_t hal_cycles(void) {
     return io_get(DWT_CYCCNT);
+}
+
+uint32_t hal_cycles_hertz(void) {
+    return HERTZ;
 }
 
 void hal_delay_us(uint32_t us) {
     const uint32_t most = 1u << 23; /* us that the counter can tell apart */
-    for (uint32_t start = cycles(), part; us; us -= part, start += part * PER_US) {
+    for (uint32_t start = hal_cycles(), part; us; us -= part, start += part * PER_US) {
         part = us < most ? us : most;
-        while (cycles() - start < part * PER_US) {
+        while (hal_cycles() - start < part * PER_US) {
         }
     }
 }
 
-/* Whether the bits of a register become `value` within so many microseconds */
-static bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us) {
-    for (uint32_t start = cycles(); (io_get(address) & mask) != value;)
-        if (cycles() - start > us * PER_US)
-            return false;
+bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us) {
+    for (uint32_t start = hal_cycles(); (io_get(address) & mask) != value;)
+        if (hal_cycles() - start > us * PER_US)
+            return (io_get(address) & mask) == value; /* an interrupt may have taken the time */
     return true;
 }
 
@@ -187,7 +196,7 @@ static void start_clock(void) {
 }
 
 void hal_init(void) {
-    io_set(DEMCR, BIT(24)); /* the counter of cycles() */
+    io_set(DEMCR, BIT(24)); /* the counter of hal_cycles() */
     io_put(DWT_CYCCNT, 0);
     io_put(DWT_CTRL, 1);
     io_set(RCC_AHB1ENR, 0x1ff); /* all ports */

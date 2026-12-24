@@ -48,7 +48,9 @@ enum {
 #define RTSE BIT(8)
 #define CTSE BIT(9)
 #define CTSIE BIT(10)
-#define DMA_BITS 0xc0u
+#define EIE BIT(0)
+#define DMAR BIT(6)
+#define DMAT BIT(7)
 #define CR3_REFUSED 0x36u /* smart cards, IrDA */
 
 static const uint8_t usart_blocks[USARTS] = {B_USART1, B_USART2, B_USART3, B_UART4, B_UART5, B_USART6};
@@ -93,11 +95,12 @@ static uint32_t usart_status(const usart *u) {
     return u->flags | (u->received ? RXNE : 0) | (u->waiting ? 0 : TXE);
 }
 
-/* RM table 148. EIE only counts together with DMA. */
+/* RM table 148. EIE only counts together with DMAR. */
 static bool usart_calls(const usart *u, uint32_t s) {
     uint32_t one = u->cr1;
     return ((one & TXEIE) && (s & TXE)) || ((one & TCIE) && (s & TC)) || ((one & RXNEIE) && (s & (RXNE | ORE))) ||
-           ((one & IDLEIE) && (s & IDLE)) || ((one & PEIE) && (s & PE)) || ((u->cr3 & CTSIE) && (s & CTS));
+           ((one & IDLEIE) && (s & IDLE)) || ((one & PEIE) && (s & PE)) || ((u->cr3 & CTSIE) && (s & CTS)) ||
+           ((u->cr3 & EIE) && (u->cr3 & DMAR) && (s & (ORE | NF | FE)));
 }
 
 /* After anything has happened */
@@ -108,6 +111,9 @@ static void usart_tell(nh_part *p, chip *c, int n) {
         u->calls = on;
         irq_line(p, c, usart_irqs[n], on);
     }
+    /* RM 30.3.13 */
+    dma_ask(p, c, REQ_USART1_TX + n, (u->cr3 & DMAT) && transmits(u) && !u->waiting);
+    dma_ask(p, c, REQ_USART1_RX + n, (u->cr3 & DMAR) && u->received);
     if (u->cr3 & RTSE)
         pad_out(p, c, usart_blocks[n], SIG_RTS);
 }
@@ -426,9 +432,7 @@ static void usart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         value = merged(u->cr3, value, at, bytes);
         if (value & CR3_REFUSED)
             refuse(p, "smart cards and IrDA of a serial port (USART_CR3)");
-        if (value & DMA_BITS)
-            refuse(p, "DMA of a serial port (DMAT, DMAR in USART_CR3)");
-        u->cr3 = value & 0xfff & ~(CR3_REFUSED | DMA_BITS);
+        u->cr3 = value & 0xfff & ~CR3_REFUSED;
         break;
     case USART_GTPR:
         if (value)

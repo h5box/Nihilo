@@ -103,6 +103,10 @@ static bool sees(const chip *c, int pad) {
     return c->port[pad >> 4].idr >> (pad & 15) & 1;
 }
 
+static bool pad_connected(const chip *c, int block, int signal) {
+    return c->pads_of[block][signal][0];
+}
+
 static bool pad_seen(const chip *c, int block, int signal) {
     int pad = c->pads_of[block][signal][0] - 1;
     return pad < 0 ? blocks[block].kind->idle >> signal & 1 : sees(c, pad);
@@ -493,8 +497,10 @@ static void exti_happens(nh_part *p, chip *c, int line) {
 }
 
 static void exti_edge(nh_part *p, chip *c, int line, bool high) {
-    if ((high ? c->exti.rtsr : c->exti.ftsr) >> line & 1)
-        exti_happens(p, c, line);
+    if (!((high ? c->exti.rtsr : c->exti.ftsr) >> line & 1))
+        return;
+    exti_happens(p, c, line);
+    adc_line(p, c, line);
 }
 
 static void exti_reset(nh_part *p, chip *c, int n) {

@@ -104,6 +104,12 @@ static uint32_t bus_cycles(const chip *c, int block) {
 
 /* ------------------------------------------------------------- the clocks */
 
+/* RM 7.2, figure 21: the timers get twice the clock of a bus that is divided. */
+static uint32_t timer_cycles(const chip *c, int block) {
+    uint32_t divider = bus_cycles(c, block);
+    return divider > 1 ? divider / 2 : 1;
+}
+
 /* Megahertz that one more wait state allows, by the supply: RM table 11 */
 static double hertz_per_wait(nh_part *p) {
     double volts = nh_volts(p, PIN_VDD);
@@ -255,6 +261,10 @@ static void rcc_reset(nh_part *p, chip *c, int n) {
     c->rcc.bdcr = bdcr;
 }
 
+/* RM 7.3.9: ADCRST resets all converters, the bits after it, where the enables of two of them are, do
+ * not exist. */
+#define ADC_RESETS (BIT(9) | BIT(10))
+
 /* The bits of the resets and enables that belong to a block */
 static uint32_t bus_bits(int bus) {
     uint32_t bits = bus == AHB1 ? CCMDATARAMEN : 0;
@@ -290,7 +300,7 @@ static uint32_t rcc_word(nh_part *p, chip *c, uint32_t reg) {
     }
     int bus = bus_register(reg, RCC_AHB1RSTR);
     if (bus >= 0)
-        return c->rcc.reset[bus];
+        return c->rcc.reset[bus] & ~(bus == APB2 ? ADC_RESETS : 0);
     bus = bus_register(reg, RCC_AHB1ENR);
     if (bus >= 0)
         return c->rcc.on[bus];
@@ -349,6 +359,8 @@ static void write_cfgr(nh_part *p, chip *c, uint32_t value) {
 
 /* Blocks whose bits go up are put back to their initial state. */
 static void write_resets(nh_part *p, chip *c, int bus, uint32_t value) {
+    if (bus == APB2)
+        value = (value & ~ADC_RESETS) | (value & BIT(8) ? ADC_RESETS : 0);
     uint32_t held = value & ~c->rcc.reset[bus];
     c->rcc.reset[bus] = value;
     blocks_open(p, c);

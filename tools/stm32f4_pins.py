@@ -118,6 +118,24 @@ def package_text(pins, functions):
     lines.append("function uart tx rx {")
     for unit in ("USART1", "USART2", "USART3", "UART4", "UART5", "USART6"):
         lines.append(f"    map {unit} {{ tx {' '.join(on(unit + '_TX'))}; rx {' '.join(on(unit + '_RX'))} }}")
+    lines += ["}", "function pwm out {"]
+    for timer in (1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14):
+        for channel in range(1, 5):
+            for n, attribute in (("", ""), ("N", "; attr complementary 1")):
+                if ways := on(f"TIM{timer}_CH{channel}{n}"):
+                    lines.append(f"    map TIM{timer} channel {channel} {{ out {' '.join(ways)}{attribute} }}")
+    # hal_motor.c says why TIM8 is not among them.
+    roles = {"uh": "CH1", "ul": "CH1N", "vh": "CH2", "vl": "CH2N", "wh": "CH3", "wl": "CH3N"}
+    ways = "; ".join(f"{role} {' '.join(on('TIM1_' + signal))}" for role, signal in roles.items())
+    lines += ["}", f"function bridge {' '.join(roles)} {{", f"    map TIM1 {{ {ways} }}", "}", "function encoder a b {"]
+    for timer in (1, 2, 3, 4, 5, 8):
+        a, b = on(f"TIM{timer}_CH1"), on(f"TIM{timer}_CH2")
+        lines.append(f"    map TIM{timer} {{ a {' '.join(a)}; b {' '.join(b)} }}")
+    lines += ["}", "function adc in {"]
+    for n in sorted(free, key=order):
+        # All inputs of this package are on ADC1.
+        if inputs := [m[1] for s in free[n] if (m := re.fullmatch(r"ADC1_IN(\d+)", s))]:
+            lines.append(f"    map {n} ADC1 channel {inputs[0]}")
     lines.append("}")
     ranked = sorted(free, key=lambda n: (worth(n), order(n)))
     slow = [n for n in ranked if CELL[n] == "slow"]
@@ -137,7 +155,7 @@ def header(functions):
         "",
     ]
     for (pin, signal), number in sorted(functions.items(), key=lambda x: (x[0][1], order(x[0][0]))):
-        if re.fullmatch(r"US?ART\d_[TR]X", signal):
+        if re.fullmatch(r"US?ART\d_[TR]X|TIM\d+_(CH\dN?|BKIN)", signal):
             lines.append(f"#define HAL_AF_{signal}_{pin} {number}")
     return "\n".join(lines + ["", "#endif", ""])
 

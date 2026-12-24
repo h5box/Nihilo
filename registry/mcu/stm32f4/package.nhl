@@ -117,6 +117,75 @@ part Stm32f405rg {
         map UART5 { tx PC12; rx PD2 }
         map USART6 { tx PC6; rx PC7 }
     }
+    function pwm out {
+        map TIM1 channel 1 { out PA8 }
+        map TIM1 channel 1 { out PB13 PA7; attr complementary 1 }
+        map TIM1 channel 2 { out PA9 }
+        map TIM1 channel 2 { out PB14 PB0; attr complementary 1 }
+        map TIM1 channel 3 { out PA10 }
+        map TIM1 channel 3 { out PB15 PB1; attr complementary 1 }
+        map TIM1 channel 4 { out PA11 }
+        map TIM2 channel 1 { out PA15 PA0 PA5 }
+        map TIM2 channel 2 { out PB3 PA1 }
+        map TIM2 channel 3 { out PB10 PA2 }
+        map TIM2 channel 4 { out PB11 PA3 }
+        map TIM3 channel 1 { out PB4 PC6 PA6 }
+        map TIM3 channel 2 { out PC7 PB5 PA7 }
+        map TIM3 channel 3 { out PC8 PB0 }
+        map TIM3 channel 4 { out PC9 PB1 }
+        map TIM4 channel 1 { out PB6 }
+        map TIM4 channel 2 { out PB7 }
+        map TIM4 channel 3 { out PB8 }
+        map TIM4 channel 4 { out PB9 }
+        map TIM5 channel 1 { out PA0 }
+        map TIM5 channel 2 { out PA1 }
+        map TIM5 channel 3 { out PA2 }
+        map TIM5 channel 4 { out PA3 }
+        map TIM8 channel 1 { out PC6 }
+        map TIM8 channel 1 { out PA5 PA7; attr complementary 1 }
+        map TIM8 channel 2 { out PC7 }
+        map TIM8 channel 2 { out PB14 PB0; attr complementary 1 }
+        map TIM8 channel 3 { out PC8 }
+        map TIM8 channel 3 { out PB15 PB1; attr complementary 1 }
+        map TIM8 channel 4 { out PC9 }
+        map TIM9 channel 1 { out PA2 }
+        map TIM9 channel 2 { out PA3 }
+        map TIM10 channel 1 { out PB8 }
+        map TIM11 channel 1 { out PB9 }
+        map TIM12 channel 1 { out PB14 }
+        map TIM12 channel 2 { out PB15 }
+        map TIM13 channel 1 { out PA6 }
+        map TIM14 channel 1 { out PA7 }
+    }
+    function bridge uh ul vh vl wh wl {
+        map TIM1 { uh PA8; ul PB13 PA7; vh PA9; vl PB14 PB0; wh PA10; wl PB15 PB1 }
+    }
+    function encoder a b {
+        map TIM1 { a PA8; b PA9 }
+        map TIM2 { a PA15 PA0 PA5; b PB3 PA1 }
+        map TIM3 { a PB4 PC6 PA6; b PC7 PB5 PA7 }
+        map TIM4 { a PB6; b PB7 }
+        map TIM5 { a PA0; b PA1 }
+        map TIM8 { a PC6; b PC7 }
+    }
+    function adc in {
+        map PA0 ADC1 channel 0
+        map PA1 ADC1 channel 1
+        map PA2 ADC1 channel 2
+        map PA3 ADC1 channel 3
+        map PA4 ADC1 channel 4
+        map PA5 ADC1 channel 5
+        map PA6 ADC1 channel 6
+        map PA7 ADC1 channel 7
+        map PB0 ADC1 channel 8
+        map PB1 ADC1 channel 9
+        map PC0 ADC1 channel 10
+        map PC1 ADC1 channel 11
+        map PC2 ADC1 channel 12
+        map PC3 ADC1 channel 13
+        map PC4 ADC1 channel 14
+        map PC5 ADC1 channel 15
+    }
     function out pin {
         map { pin PH0 PH1 PD2 PA8 PA9 PA10 PA12 PB12 PC4 PC5 PC8 PC12 PA11 PA15 PB3 PB4 PB7 PB11 PB13 PC0 PC1 PC6 PC7 PC9 PC10 PC11 PB5 PB6 PB8 PB10 PB14 PB15 PC2 PC3 PA4 PA6 PB0 PB1 PB9 PA0 PA1 PA5 PA2 PA3 PA7 }
     }
@@ -148,6 +217,8 @@ part Stm32f405rg {
     // Tables 34 (from -10 to 85 C) and 35
     stimulus clock-error 0% -4%..4% bench -1%..1% "deviation of the internal oscillator"
     stimulus slow-clock 32kHz 17kHz..47kHz bench 17kHz..47kHz "low-speed oscillator, which clocks the watchdog"
+    // Table 72
+    stimulus reference 1.21V 1.18V..1.24V bench 1.18V..1.24V "internal reference of the converters"
     // Table 19: the reset of the supply. The brownout reset is off, as ST delivers the chip.
     behavior "f405.c" { symbol stm32f405; supply VDD_19 on 1.72V off 1.68V }
     mcu {
@@ -156,7 +227,7 @@ part Stm32f405rg {
         ram 128KiB at 0x20000000
         // RM0090 table 3. The 64 KiB of CCM RAM at 0x10000000 are no place for code and belong to the model.
         window 1024KiB at 0x0 of 0x08000000
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_motor.c"
         linker-script "fw/f405xg.ld"
         include "fw"
         cflags "-Os" "-DSTM32F405"

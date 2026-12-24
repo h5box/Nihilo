@@ -369,8 +369,8 @@ TEST(misuse) {
     expect_fault("while the transmitter is off");
     set(USART1_ + CR2, 1 << 14);
     expect_fault("not modelled");
-    set(USART1_ + CR3, 1 << 7);
-    expect_fault("DMA of a serial port");
+    set(USART1_ + CR3, 1 << 1);
+    expect_fault("smart cards and IrDA");
     set(USART1_ + 0x1c, 1);
     expect_fault("no such register");
 }

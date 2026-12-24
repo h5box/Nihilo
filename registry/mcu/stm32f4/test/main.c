@@ -1,5 +1,8 @@
 #include "board.h"
 #include "hal.h"
+#include "hal_encoder.h"
+#include "hal_motor.h"
+#include "hal_timer.h"
 
 #include <stdbool.h>
 
@@ -18,6 +21,76 @@ static bool memory_is_good(void) {
     return large[19999] == 19999 * 2654435761u;
 }
 
+static void put_number(const char *before, uint32_t n) {
+    char text[12];
+    int at = sizeof text - 1;
+    text[at] = 0;
+    do
+        text[--at] = (char)('0' + n % 10);
+    while (n /= 10);
+    hal_uart_puts(BOARD_SERIAL, before);
+    hal_uart_puts(BOARD_SERIAL, text + at);
+}
+
+/* What the callback of the motor has counted and seen */
+static volatile uint32_t periods, missed, seen[3];
+static void step(void *context, const hal_motor_sample *now) {
+    (void)context;
+    periods++;
+    missed += now->missed;
+    seen[0] = now->current[0];
+    seen[1] = now->current[1];
+    seen[2] = now->input[0];
+    hal_motor_duty(BOARD_DRIVE, 16384, 32768, 49151);
+}
+
+/* Two outputs that turn like an encoder, 2000 steps a second */
+static volatile uint32_t steps;
+static void turn(void *context) {
+    (void)context;
+    uint32_t phase = ++steps & 3;
+    hal_pin_write(BOARD_TURN_A, phase == 1 || phase == 2);
+    hal_pin_write(BOARD_TURN_B, phase >= 2);
+}
+
+static void starts_the_rest(void) {
+    static const hal_motor_setup setup = {
+        .pwm_hertz = 20000,
+        .dead_time_ns = 500,
+        .currents = 2,
+        .inputs = 1,
+        .current = {BOARD_LEVEL, BOARD_HALF},
+        .input = {BOARD_LEVEL},
+        .trip = HAL_NO_PIN,
+    };
+    hal_pin_mode(BOARD_TURN_A, HAL_OUT);
+    hal_pin_mode(BOARD_TURN_B, HAL_OUT);
+    hal_pwm_set(BOARD_TONE, 1000, 250);
+    if (hal_encoder_init(BOARD_WHEEL, 4000) != HAL_OK || hal_every(2000, turn, NULL) != HAL_OK ||
+        hal_motor_init(BOARD_DRIVE, &setup, step, NULL) != HAL_OK)
+        hal_uart_puts(BOARD_SERIAL, "does not start\r\n");
+    hal_motor_on(BOARD_DRIVE, true);
+}
+
+/* All in a line: millivolts at the pins, seen by main() and by the motor, and what has been counted */
+static void reports(void) {
+    uint32_t supply = hal_supply_mv(), read = hal_adc_read(BOARD_LEVEL);
+    put_number("supply ", supply);
+    put_number(" level ", (read * supply + 32767) / 65535);
+    put_number(" motor ", (seen[0] * supply + 32767) / 65535);
+    put_number(" ", (seen[1] * supply + 32767) / 65535);
+    put_number(" ", (seen[2] * supply + 32767) / 65535);
+    put_number(" missed ", missed);
+    uint32_t lag = steps - hal_encoder_read(BOARD_WHEEL);
+    hal_uart_puts(BOARD_SERIAL, lag % 4000 <= 1 ? " wheel good" : " wheel bad");
+    static uint32_t was, since;
+    uint32_t now = hal_micros(), count = periods;
+    put_number(" hertz ", (uint32_t)(((uint64_t)(count - was) * 1000000 + (now - since) / 2) / (now - since)));
+    was = count;
+    since = now;
+    hal_uart_puts(BOARD_SERIAL, "\r\n");
+}
+
 int main(void) {
     static const char *const reasons[] = {[HAL_RESET_POWER] = "power",
                                           [HAL_RESET_PIN] = "pin",
@@ -32,6 +105,7 @@ int main(void) {
     hal_uart_puts(BOARD_SERIAL, reasons[hal_reset_reason()]);
     hal_uart_puts(BOARD_SERIAL, "\r\n");
     hal_uart_puts(BOARD_SERIAL, memory_is_good() ? "memory good\r\n" : "memory bad\r\n");
+    starts_the_rest();
     bool key = false;
     for (uint32_t next = hal_millis() + 5;;) {
         /* What comes in goes round through both other ports before it is answered. */
@@ -49,6 +123,8 @@ int main(void) {
             }
             line[length] = 0;
             length = 0;
+            if (line[0] == '?')
+                reports();
             hal_uart_puts(BOARD_SERIAL, "heard ");
             hal_uart_puts(BOARD_SERIAL, line);
             hal_uart_puts(BOARD_SERIAL, "\r\n");

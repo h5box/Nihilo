@@ -34,6 +34,8 @@ static inline void io_clear(uint32_t address, uint32_t bits) {
 #define RCC_CR (RCC_ + 0x00)
 #define RCC_PLLCFGR (RCC_ + 0x04)
 #define RCC_CFGR (RCC_ + 0x08)
+#define RCC_APB1RSTR (RCC_ + 0x20)
+#define RCC_APB2RSTR (RCC_ + 0x24)
 #define RCC_AHB1ENR (RCC_ + 0x30)
 #define RCC_APB1ENR (RCC_ + 0x40)
 #define RCC_APB2ENR (RCC_ + 0x44)
@@ -73,7 +75,8 @@ void pin_signal(hal_signal to, int output, int pull);
 #define SYSRESETREQ (0x05fau << 16 | BIT(2))
 
 /* Who interrupts whom: the lower number goes first. The chip has sixteen. */
-enum { FIRST_TIME = 1, FIRST_BUSES = 2 };
+enum { FIRST_MOTOR = 0, FIRST_TIME = 1, FIRST_BUSES = 2, FIRST_BEAT = 3 };
+enum { IRQ_ADC = 18, IRQ_TIM7 = 55 };
 
 static inline void irq_enable(int irq, int priority) {
     io_put8(NVIC_IPR(irq), (uint32_t)priority << 4);
@@ -98,5 +101,84 @@ static inline void sleep_until(const volatile bool *ready) {
         irqs_back(mask);
     }
 }
+
+/* Cycles since the start, also while the core sleeps; wraps around. */
+uint32_t ticks(void);
+/* Waits, busy, until the bits have this value. False if they have not after `us`. */
+bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us);
+
+/* ---------------------------------------------------------------- timers */
+
+#define TIM_CR1(tim) ((tim) + 0x00)
+#define TIM_CEN BIT(0)
+#define TIM_UDIS BIT(1)
+#define TIM_URS BIT(2)
+#define TIM_DIR BIT(4)
+#define TIM_CENTRED BIT(5)
+#define TIM_ARPE BIT(7)
+#define TIM_CR2(tim) ((tim) + 0x04)
+#define TIM_SMCR(tim) ((tim) + 0x08)
+#define TIM_DIER(tim) ((tim) + 0x0c)
+#define TIM_SR(tim) ((tim) + 0x10)
+#define TIM_UIF BIT(0)
+#define TIM_BIF BIT(7)
+#define TIM_EGR(tim) ((tim) + 0x14)
+#define TIM_UG BIT(0)
+#define TIM_CCMR(tim, channel) ((tim) + 0x18 + 4 * (((channel) - 1) / 2))
+#define TIM_CCER(tim) ((tim) + 0x20)
+#define TIM_CNT(tim) ((tim) + 0x24)
+#define TIM_PSC(tim) ((tim) + 0x28)
+#define TIM_ARR(tim) ((tim) + 0x2c)
+#define TIM_RCR(tim) ((tim) + 0x30)
+#define TIM_CCR(tim, channel) ((tim) + 0x30 + 4 * (channel))
+#define TIM_BDTR(tim) ((tim) + 0x44)
+#define TIM_OSSI BIT(10)
+#define TIM_OSSR BIT(11)
+#define TIM_BKE BIT(12)
+#define TIM_BKP BIT(13)
+#define TIM_MOE BIT(15)
+
+/* Switches the clock of a timer on and returns its address. */
+uint32_t timer_on(uint8_t timer);
+/* The same, and everything in it as after a reset. */
+uint32_t timer_fresh(uint8_t timer);
+
+/* ------------------------------------------------------------- converters */
+
+#define ADC1 0x40012000u
+#define ADC2 0x40012100u
+#define ADC3 0x40012200u
+#define ADC_SR(adc) ((adc) + 0x00)
+#define EOC BIT(1)
+#define JEOC BIT(2)
+#define ADC_CR1(adc) ((adc) + 0x04)
+#define JEOCIE BIT(7)
+#define SCAN BIT(8)
+#define ADC_CR2(adc) ((adc) + 0x08)
+#define ADON BIT(0)
+#define SWSTART BIT(30)
+#define ADC_SMPR(adc, channel) ((adc) + ((channel) < 10 ? 0x10 : 0x0c))
+#define ADC_SQR3(adc) ((adc) + 0x34)
+#define ADC_JSQR(adc) ((adc) + 0x38)
+#define ADC_JDR(adc, rank) ((adc) + 0x38 + 4 * (rank)) /* from 1 */
+#define ADC_DR(adc) ((adc) + 0x4c)
+#define ADC_CCR 0x40012304u
+#define TSVREFE BIT(23)
+
+/* Their clock is that of APB2 divided by 4, 21 MHz: divided by 2 it would be more than the 36 MHz that they
+ * bear (DS table 67). A conversion to 12 bits lasts 12 of these cycles behind the sampling time (RM 13.5). */
+#define ADC_DIVIDER (4 * HERTZ / APB2_HERTZ)
+/* Codes of sampling times, RM 13.13.4 */
+enum { SAMPLE_15 = 1, SAMPLE_28 = 2, SAMPLE_480 = 7 };
+#define ADC_CURRENT_CYCLES ((15 + 12) * ADC_DIVIDER)
+#define ADC_INPUT_CYCLES ((28 + 12) * ADC_DIVIDER)
+
+/* Starts all three converters, once. */
+void adc_on(void);
+/* The channel of a pin, the same for all converters that reach it; -1 for none. */
+int adc_channel(hal_pin pin);
+bool adc_reaches(uint32_t adc, hal_pin pin);
+/* Sampling time of a channel; nothing may be converting. */
+void adc_sampling(uint32_t adc, uint32_t channel, uint32_t code);
 
 #endif

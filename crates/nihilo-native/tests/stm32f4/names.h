@@ -63,4 +63,5 @@
 #define PINS 60
 #define STIM_CLOCK_ERROR 0
 #define STIM_SLOW_CLOCK 1
+#define STIM_REFERENCE 2
 #define PARAM_HSE 0

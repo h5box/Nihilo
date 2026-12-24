@@ -175,10 +175,16 @@ SoftUART does just that, so here it sends only its first byte; whether the chip 
 **STM32F405.** Written from the manual and the datasheet and never compared with a chip. One finished image
 that asks registers, both memories, floating point and nested interrupts says the same here and on the two
 boards with this chip that QEMU plays; QEMU knows neither clocks nor pins. The model has the supply and its reset,
-NRST, BOOT0, the clock tree with its limits and wait states, pins with their interrupts, bit banding, CCM RAM and
-the six serial ports. Everything else is refused with a message: timers, converters, SPI, I2C, CAN, USB, DMA,
-the watchdogs, writing flash and the loader of the maker. Of the serial ports it leaves out DMA, LIN, IrDA, smart
-cards, the synchronous mode and mute mode. The frequency of a crystal is a number in the source, `hse 8MHz`: whether the
+NRST, BOOT0, the clock tree with its limits and wait states, pins with their interrupts, bit banding, CCM RAM,
+the six serial ports, all fourteen timers, both DMA controllers and the three converters with regular and injected
+groups. Everything else is refused with a message: SPI, I2C, CAN, USB, the DAC, the watchdogs, writing flash and
+the loader of the maker. Of the serial ports it leaves out LIN, IrDA, smart
+cards, the synchronous mode and mute mode; of the timers DMA bursts, clearing an output by ETR, TIMx_OR and the
+trigger TRC; of DMA the flow control by a peripheral; of the converters those that work together (MULTI) and with it
+their common data register. A transfer of DMA takes five cycles, which is an estimate, and does not slow the core down. A
+converter is exact: its errors, noise and the resistance of the source are left out. The manual does not say
+whether channel 4 of TIM8 starts converters while the outputs are off; the model says no, and hal_motor.h therefore
+takes TIM1 only. There are no drivers for I2C and the watchdogs. The frequency of a crystal is a number in the source, `hse 8MHz`: whether the
 crystal starts with its capacitors is not computed. The current of the chip is interpolated between typical
 values with all peripherals off. How strongly it pulls NRST low is an estimate.
 

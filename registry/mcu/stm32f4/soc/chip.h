@@ -86,9 +86,14 @@ enum {
 
 /* Those of the first list are due in a cycle of HCLK and stay right when the clock changes, those of
  * the second at a moment. */
-#define CLOCKED_LIST(W) W(SWITCH, switch_due, 0)
 /* The program for layouts finds another one for such a list each time. */
 /* clang-format off */
+#define CLOCKED_LIST(W) \
+    W(SWITCH, switch_due, 0) \
+    W(TIM, timer_due, 0) W(TIM2, timer_due, 1) W(TIM3, timer_due, 2) W(TIM4, timer_due, 3) W(TIM5, timer_due, 4) \
+    W(TIM6, timer_due, 5) W(TIM7, timer_due, 6) W(TIM8, timer_due, 7) W(TIM9, timer_due, 8) W(TIM10, timer_due, 9) \
+    W(TIM11, timer_due, 10) W(TIM12, timer_due, 11) W(TIM13, timer_due, 12) W(TIM14, timer_due, 13) \
+    W(DMA1, dma_due, 0) W(DMA2, dma_due, 1) W(ADC1, adc_due, 0) W(ADC2, adc_due, 1) W(ADC3, adc_due, 2)
 #define TIMED_LIST(W) \
     W(START, start_due, 0) W(RELEASE, release_due, 0) W(HSI, oscillator_due, 0) W(HSE, oscillator_due, 1) \
     W(PLL, oscillator_due, 2) W(LSI, oscillator_due, 3) W(LSE, oscillator_due, 4) W(VOLTAGE, voltage_due, 0) \
@@ -115,6 +120,77 @@ typedef struct port {
     uint16_t digital; /* pads whose Schmitt trigger is on */
     uint8_t lock_step;
 } port;
+
+/* TIM1 to TIM14, counted from 0; four channels, the external trigger and the break */
+enum { TIMERS = 14, INPUTS = 6 };
+typedef struct timer {
+    uint32_t cr1, cr2, smcr, dier, flags, ccmr[2], ccer, bdtr;
+    uint32_t cnt, psc, arr, repeat, ccr[4];
+    uint32_t psc_now, arr_now, repeat_left, ccr_now[4], ccmr_now[2], ccer_now; /* preloaded ones in use */
+    uint32_t top;                                                              /* the highest count it can hold */
+    uint32_t divider;   /* cycles of HCLK per clock of the prescaler */
+    uint32_t tick;      /* cycles, or edges of an external clock, since the last count */
+    uint64_t base;      /* cycle */
+    uint64_t turned[4]; /* cycles in which OCxREF changed */
+    uint64_t broke;     /* cycle in which MOE went */
+    uint64_t settles[INPUTS];
+    uint8_t ref;                  /* OCxREF */
+    uint8_t oc;                   /* levels of the outputs as told to others */
+    uint8_t raw, input;           /* inputs before and after their filters */
+    uint8_t captured[4], divided; /* edges since the last that counted */
+    bool breaking;                /* the break input is active */
+    bool clocked, down, trigger, told_cen;
+} timer;
+
+/* What asks for DMA, by the names of tables 43 and 44; those of a timer in the order of the bits of its
+ * SR. Whether a stream hears it is a matter of dma.c. */
+#define TIMER_REQUESTS(timer)                                                                                          \
+    REQ_##timer##_UP, REQ_##timer##_CH1, REQ_##timer##_CH2, REQ_##timer##_CH3, REQ_##timer##_CH4, REQ_##timer##_COM,   \
+        REQ_##timer##_TRIG
+enum {
+    REQ_NONE,
+    TIMER_REQUESTS(TIM1),
+    TIMER_REQUESTS(TIM2),
+    TIMER_REQUESTS(TIM3),
+    TIMER_REQUESTS(TIM4),
+    TIMER_REQUESTS(TIM5),
+    REQ_TIM6_UP,
+    REQ_TIM7_UP,
+    TIMER_REQUESTS(TIM8),
+    REQ_ADC1,
+    REQ_ADC2,
+    REQ_ADC3,
+    REQ_USART1_TX, /* six in the order of the ports, then the other way */
+    REQ_USART1_RX = REQ_USART1_TX + 6,
+    REQ_SPI1_TX = REQ_USART1_RX + 6,
+    REQ_SPI1_RX = REQ_SPI1_TX + 3,
+    REQ_OTHER = REQ_SPI1_RX + 3, /* of a peripheral that is not modelled */
+    REQUESTS,
+};
+
+/* A stream of a DMA controller */
+enum { STREAMS = 8 };
+typedef struct stream {
+    uint32_t cr, left, par, mar[2], fcr; /* `left` is NDTR */
+    uint32_t written;                    /* what software last put there */
+    uint32_t block;                      /* items of the block under way */
+    uint32_t stored;                     /* bytes of it, or of the next, that the memory's side has seen */
+    bool ahead;                          /* that is the next block */
+    uint8_t fifo[16], first, filled;     /* where its oldest byte lies, and how many there are */
+} stream;
+
+enum { ADCS = 3 };
+typedef struct adc {
+    uint32_t sr, cr1, cr2, smpr[2], jofr[4], htr, ltr, sqr[3], jsqr, jdr[4], dr;
+    uint8_t doing;
+    bool sampled;
+    bool asks, frozen;        /* a request for DMA; it makes no more of them */
+    uint8_t left[2], rank[2]; /* conversions, for each group */
+    uint32_t code;            /* the last sample */
+    nh_time steady;           /* when it is awake after ADON */
+    uint64_t begun, period;   /* the cycle in which its present step ends; its clock, in fs */
+    uint64_t checked;         /* the clock that has been compared with its limits */
+} adc;
 
 enum { USARTS = 6 };
 typedef struct usart {
@@ -180,6 +256,17 @@ struct chip {
         uint32_t imr, emr, rtsr, ftsr, swier, pr;
     } exti;
     usart usart[USARTS];
+    timer tim[TIMERS];
+    struct {
+        uint32_t isr[2][2];                    /* LISR and HISR of each controller */
+        uint32_t asks[(REQUESTS + 31) / 32];   /* requests that are there now */
+        uint32_t pulses[(REQUESTS + 31) / 32]; /* and those that happened and wait */
+        stream stream[2 * STREAMS];
+        bool moves, bad; /* it uses the bus now, and has met an error */
+    } dma;
+    adc adc[ADCS];
+    uint32_t adc_ccr;
+    uint32_t shares[IRQS]; /* who asks for an interrupt that several have */
 };
 
 /* soc.c */
@@ -196,11 +283,15 @@ static void wait_cycle(chip *c, int what, uint64_t cycle); /* NEVER for not at a
 static void wait_time(chip *c, int what, nh_time when);
 static bool block_on(const chip *c, int block); /* clocked and not held in reset */
 static void irq_line(nh_part *p, chip *c, int irq, bool on);
+/* The same for a line that several have; `who` is below 32. */
+static void irq_share(nh_part *p, chip *c, int irq, int who, bool on);
 static void stays(nh_part *p, const chip *c, uint64_t change); /* see soc.c */
 static void refuse(nh_part *p, const char *what);              /* "... is not modelled" */
 static void no_register(nh_part *p, const char *unit, uint32_t reg);
 static uint32_t merged(uint32_t word, uint32_t value, uint32_t at, int bytes);
 static uint32_t lanes(int bytes);
+static uint32_t bus_read(nh_part *p, void *state, uint32_t addr, int bytes);
+static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, int bytes);
 extern const nh_cortex_chip SOC_(_arm);
 #define arm SOC_(_arm)
 
@@ -209,6 +300,7 @@ static void clocks_update(nh_part *p, chip *c);
 static void blocks_open(nh_part *p, chip *c);
 /* Cycles of HCLK in one of the bus of a block */
 static uint32_t bus_cycles(const chip *c, int block);
+static uint32_t timer_cycles(const chip *c, int block); /* and in one of a timer */
 
 /* power.c */
 static void ask_reset(nh_part *p, chip *c, uint32_t cause);
@@ -221,9 +313,22 @@ static void pads_refresh(nh_part *p, chip *c);
 static void pad_level(nh_part *p, chip *c, int pad, bool high);
 /* A block does something else with one of its signals. */
 static void pad_out(nh_part *p, chip *c, int block, int signal);
+static bool pad_connected(const chip *c, int block, int signal);
 /* The level of a signal that comes in. */
 static bool pad_seen(const chip *c, int block, int signal);
 /* A line of EXTI has another level: 0 to 15 are pads. */
 static void exti_edge(nh_part *p, chip *c, int line, bool high);
+
+/* dma.c: a request that is a level, one that has just happened, and one that is taken back */
+static void dma_ask(nh_part *p, chip *c, int request, bool on);
+static void dma_pulse(nh_part *p, chip *c, int request);
+static void dma_forget(chip *c, int request);
+
+/* adc.c: a timer tells something, see there; which of it somebody waits for; a line of EXTI; the DMA
+ * has made the last transfer of a block for a request. */
+static void adc_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges);
+static uint32_t adc_listens(const chip *c, int timer);
+static void adc_line(nh_part *p, chip *c, int line);
+static void adc_moved(nh_part *p, chip *c, int request);
 
 #endif

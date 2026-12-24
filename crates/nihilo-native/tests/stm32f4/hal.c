@@ -1,6 +1,10 @@
 /* hal.h against what it promises. */
 #include "program.h"
 
+#include "hal_encoder.h"
+#include "hal_timer.h"
+
+#include <math.h>
 #include <stm32_io.h>
 #include <string.h>
 
@@ -67,6 +71,48 @@ static void waits(void) {
         double took = (double)(bench_now(b) - from) * 1e-9;
         CHECK(took >= ms[i] && took <= ms[i] + 1.01);
     }
+}
+
+/* A beat of its own frequency, first after one period */
+
+static int beats;
+static nh_time beat_at[100];
+static uint32_t beat_works;
+static void beat(void *context) {
+    CHECK(context == &beats);
+    CHECK(beats < 100);
+    beat_at[beats++] = bench_now(b);
+    program_works(beat_works);
+}
+static void every(void) {
+    static const uint32_t hertz[] = {1, 3, 100, 997, 1000, 10000, 48000, 168000};
+    for (int i = 0; i < 8; i++) {
+        program_start();
+        beats = 0;
+        beat_works = 0;
+        nh_time from = bench_now(b), period = NH_S / hertz[i];
+        CHECK(hal_every(hertz[i], beat, &beats) == HAL_OK);
+        while (beats < 3)
+            hal_idle();
+        CHECK_NEAR((double)(beat_at[0] - from), (double)period, (double)period * 1e-3 + 1e6);
+        CHECK_NEAR((double)(beat_at[2] - beat_at[1]), (double)period, (double)period * 1e-3 + 0.1e6);
+        CHECK(hal_every(0, NULL, NULL) == HAL_OK);
+        beats = 0;
+        program_runs(2 * period < 10 * NH_MS ? 2 * period : 10 * NH_MS);
+        CHECK(beats == 0);
+        rig_end();
+    }
+}
+static void late_beats_are_left_out(void) {
+    program_start();
+    CHECK(hal_every(84000000, beat, &beats) == HAL_ERANGE);
+    beats = 0;
+    beat_works = 16800 * 7 / 2; /* 3.5 periods of 0.1 ms */
+    CHECK(hal_every(10000, beat, &beats) == HAL_OK);
+    program_runs(4 * NH_MS);
+    CHECK(beats == 10); /* every fourth */
+    for (int i = 1; i < 10; i++)
+        CHECK_NEAR((double)(beat_at[i] - beat_at[i - 1]), 0.4e9, 0.1e6);
 }
 
 /* ------------------------------------------------------------------- pins */
@@ -188,14 +234,190 @@ static void full_ring(void) {
     CHECK(hal_uart_get(port) == 'c' && hal_uart_get(port) < 0);
 }
 
+/* ----------------------------------------------------------------- pulses */
+static nh_time edge_after(int pin, bool high, nh_time from) {
+    const bench_edge *list;
+    int n = bench_edges(b, &list);
+    for (int i = 0; i < n; i++)
+        if (list[i].at > from && list[i].pin == pin && list[i].high == high)
+            return list[i].at;
+    return NH_NEVER;
+}
+
+#define COUNT_OF(array) (int)(sizeof(array) / sizeof *(array))
+#define STEP (1e12 / HERTZ)
+/* Some of the outputs in package.nhl, all timers, all channels, complementary ones, too */
+static const struct {
+    hal_pwm out;
+    int pin;
+} outputs[] = {
+    {HAL_PWM(PA8, TIM1, 1, 0), PIN_PA8},  {HAL_PWM(PB13, TIM1, 1, 1), PIN_PB13},  {HAL_PWM(PA11, TIM1, 4, 0), PIN_PA11},
+    {HAL_PWM(PB1, TIM1, 3, 1), PIN_PB1},  {HAL_PWM(PA5, TIM2, 1, 0), PIN_PA5},    {HAL_PWM(PB11, TIM2, 4, 0), PIN_PB11},
+    {HAL_PWM(PB5, TIM3, 2, 0), PIN_PB5},  {HAL_PWM(PB0, TIM3, 3, 0), PIN_PB0},    {HAL_PWM(PB7, TIM4, 2, 0), PIN_PB7},
+    {HAL_PWM(PA2, TIM5, 3, 0), PIN_PA2},  {HAL_PWM(PC8, TIM8, 3, 0), PIN_PC8},    {HAL_PWM(PB14, TIM8, 2, 1), PIN_PB14},
+    {HAL_PWM(PA2, TIM9, 1, 0), PIN_PA2},  {HAL_PWM(PA3, TIM9, 2, 0), PIN_PA3},    {HAL_PWM(PB8, TIM10, 1, 0), PIN_PB8},
+    {HAL_PWM(PB9, TIM11, 1, 0), PIN_PB9}, {HAL_PWM(PB15, TIM12, 2, 0), PIN_PB15}, {HAL_PWM(PA6, TIM13, 1, 0), PIN_PA6},
+    {HAL_PWM(PA7, TIM14, 1, 0), PIN_PA7},
+};
+
+static void shows(int pin, bool fast, double hertz, double duty) {
+    nh_time from = bench_now(b), period = (nh_time)(1e12 / hertz);
+    program_runs(4 * period);
+    double clock = fast ? HERTZ : HERTZ / 2, unit = (floor(clock / hertz / 65536) + 1) * 1e12 / clock;
+    nh_time rise = edge_after(pin, true, from + period), fall = edge_after(pin, false, rise);
+    nh_time next = edge_after(pin, true, rise);
+    CHECK(next != NH_NEVER);
+    CHECK_NEAR((double)(next - rise), 1e12 / hertz, 1.01 * unit);
+    CHECK_NEAR((double)(fall - rise), duty * 1e12 / hertz, 1.51 * unit);
+}
+
+static void pulse_outputs(void) {
+    static const uint32_t hertz[] = {500, 3000, 20000, 1000000};
+    for (int i = 0; i < COUNT_OF(outputs); i++) {
+        program_start();
+        for (int k = 0; k < 4; k++) {
+            hal_pwm_set(outputs[i].out, hertz[k], 250);
+            program_runs(k ? 21 * NH_MS / 10 : 0); /* the period before this one ends */
+            uint8_t timer = outputs[i].out.timer;
+            shows(outputs[i].pin, timer == HAL_TIM1 || (timer >= HAL_TIM8 && timer <= HAL_TIM11), hertz[k], 0.25);
+        }
+        hal_pwm_set(outputs[i].out, 1000000, 1000);
+        program_runs(5 * NH_US);
+        nh_time from = bench_now(b);
+        program_runs(50 * NH_US);
+        CHECK(bench_level(b, outputs[i].pin) && edge_after(outputs[i].pin, false, from) == NH_NEVER);
+        hal_pwm_set(outputs[i].out, 0, 500);
+        program_runs(5 * NH_US);
+        from = bench_now(b);
+        program_runs(50 * NH_US);
+        CHECK(!bench_level(b, outputs[i].pin) && edge_after(outputs[i].pin, true, from) == NH_NEVER);
+        rig_end();
+    }
+}
+
+/* Whenever the duty changes, every pulse has one of the two lengths and every period its own. */
+static void no_broken_pulse(void) {
+    program_start();
+    hal_pwm out = HAL_PWM(PB5, TIM3, 2, 0);
+    hal_pwm_set(out, 20000, 300);
+    uint32_t seed = 4;
+    program_runs(110 * NH_US);
+    for (int i = 0; i < 300; i++) {
+        hal_pwm_set(out, 20000, i & 1 ? 300 : 600);
+        program_runs(random_below(&seed, 120000000));
+    }
+    nh_time rise = edge_after(PIN_PB5, true, 0);
+    for (int n = 0;; n++) {
+        nh_time fall = edge_after(PIN_PB5, false, rise), next = edge_after(PIN_PB5, true, fall);
+        if (next == NH_NEVER) {
+            CHECK(n > 300);
+            break;
+        }
+        CHECK_NEAR((double)(next - rise), 50e6, 10); /* cycles are whole femtoseconds */
+        double length = (double)(fall - rise);
+        CHECK(fabs(length - 15e6) < 2 * STEP || fabs(length - 30e6) < 2 * STEP);
+        rise = next;
+    }
+}
+
+/* ------------------------------------------------------------- converters */
+
+static void converters(void) {
+#define INPUT(pin, channel)                                                                                            \
+    { HAL_ADC(pin, channel), PIN_##pin }
+    static const struct {
+        hal_adc in;
+        int pin;
+    } inputs[] = {INPUT(PA0, 0),  INPUT(PA1, 1),  INPUT(PA2, 2),  INPUT(PA3, 3), INPUT(PA4, 4),  INPUT(PA5, 5),
+                  INPUT(PA6, 6),  INPUT(PA7, 7),  INPUT(PB0, 8),  INPUT(PB1, 9), INPUT(PC0, 10), INPUT(PC1, 11),
+                  INPUT(PC2, 12), INPUT(PC3, 13), INPUT(PC4, 14), INPUT(PC5, 15)};
+    program_start();
+    for (int i = 0; i < 16; i++)
+        bench_volts(b, inputs[i].pin, 0.1 + 0.19 * i);
+    for (int i = 0; i < 16; i++)
+        CHECK_NEAR(hal_adc_read(inputs[i].in), round((0.1 + 0.19 * i) / 3.3 * 4096) * 65535 / 4095, 1);
+    bench_volts(b, PIN_PA0, 3.3);
+    CHECK(hal_adc_read(inputs[0].in) == 65535);
+    bench_volts(b, PIN_PA0, 0);
+    CHECK(hal_adc_read(inputs[0].in) == 0);
+}
+
+static void supply(void) {
+    static const double volts[] = {3.3, 3.0, 2.7, 3.6};
+    for (int i = 0; i < 4; i++) {
+        program_start();
+        static const int supplies[] = {PIN_VDD_19, PIN_VDDA, PIN_VBAT};
+        for (int k = 0; k < 3; k++)
+            bench_volts(b, supplies[k], volts[i]);
+        CHECK_NEAR(hal_supply_mv(), volts[i] * 1000, 3);
+        rig_end();
+    }
+}
+
+/* --------------------------------------------------------------- encoders */
+
+static int phase;
+static void turn(int a, int c, int steps, nh_time each) {
+    for (; steps; steps += steps > 0 ? -1 : 1) {
+        phase += steps > 0 ? 1 : -1;
+        int at = phase & 3; /* a leads: 00 10 11 01 */
+        bench_wire(b, a, at == 1 || at == 2 ? NH_HIGH : NH_LOW);
+        bench_wire(b, c, at == 2 || at == 3 ? NH_HIGH : NH_LOW);
+        program_runs(each);
+    }
+}
+
+static void encoders(void) {
+    static const struct {
+        hal_encoder encoder;
+        int a, b;
+    } some[] = {{HAL_ENCODER(PA0, PA1, TIM2), PIN_PA0, PIN_PA1},
+                {HAL_ENCODER(PA6, PA7, TIM3), PIN_PA6, PIN_PA7},
+                {HAL_ENCODER(PB6, PB7, TIM4), PIN_PB6, PIN_PB7},
+                {HAL_ENCODER(PC6, PC7, TIM8), PIN_PC6, PIN_PC7}};
+    for (int i = 0; i < 4; i++) {
+        program_start();
+        phase = i + 1; /* wherever it stands at first counts as 0 */
+        turn(some[i].a, some[i].b, 1, NH_US);
+        CHECK(hal_encoder_init(some[i].encoder, i ? 100000 : 4000) == (i ? HAL_ERANGE : HAL_OK));
+        CHECK(hal_encoder_init(some[i].encoder, 4000) == HAL_OK);
+        CHECK(hal_encoder_read(some[i].encoder) == 0);
+        turn(some[i].a, some[i].b, 10, NH_US);
+        CHECK(hal_encoder_read(some[i].encoder) == 10);
+        turn(some[i].a, some[i].b, -11, NH_US);
+        CHECK(hal_encoder_read(some[i].encoder) == 3999);
+        turn(some[i].a, some[i].b, 4000 + 1234, 100 * NH_NS);
+        CHECK(hal_encoder_read(some[i].encoder) == 1233);
+        bench_wire(b, some[i].a, bench_level(b, some[i].a) ? NH_LOW : NH_HIGH); /* a spark */
+        run_for(30 * NH_NS);
+        bench_wire(b, some[i].a, bench_level(b, some[i].a) ? NH_LOW : NH_HIGH);
+        program_runs(NH_US);
+        CHECK(hal_encoder_read(some[i].encoder) == 1233);
+        rig_end();
+    }
+    program_start();
+    hal_encoder wide = HAL_ENCODER(PA0, PA1, TIM2);
+    CHECK(hal_encoder_init(wide, 100000) == HAL_OK);
+    phase = 0;
+    turn(PIN_PA0, PIN_PA1, -1, NH_US);
+    CHECK(hal_encoder_read(wide) == 99999);
+}
+
 int main(void) {
     RUN(clocks);
     RUN(time_goes_on);
     RUN(late_ticks);
     RUN(waits);
+    RUN(every);
+    RUN(late_beats_are_left_out);
     RUN(pins);
     RUN(reset_reasons);
     RUN(serial_ports);
     RUN(full_ring);
+    RUN(pulse_outputs);
+    RUN(no_broken_pulse);
+    RUN(converters);
+    RUN(supply);
+    RUN(encoders);
     return verdict();
 }
