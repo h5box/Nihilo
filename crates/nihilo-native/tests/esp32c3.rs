@@ -101,6 +101,21 @@ fn exchanges_words_over_spi() {
     assert!(log.iter().any(|l| l.contains("word 1234 ")), "{log:#?}");
 }
 
+#[test]
+fn talks_on_a_can_bus() {
+    let (said, log, _) = simulated("can", include_str!("esp32c3/can.nhl"), include_str!("esp32c3/can.c"));
+    for what in ["range", "queue", "filter", "extended", "buffer", "overrun", "off", "back", "filter of the chip"] {
+        assert!(said.contains(&format!("{what} right\r\n")), "{said}\n{log:#?}");
+    }
+    // What c, which only listens, hears of the chip. The last one from before the trouble does not come after it.
+    let heard: Vec<_> = log.iter().filter_map(|l| l.strip_prefix("c: heard ")?.split(" at ").next()).collect();
+    let chip: Vec<_> = heard.into_iter().filter(|l| !l.ends_with("205") && !l.ends_with("bad")).collect();
+    let small = (0..6).map(|i| format!("0{i} from {}", 10 + i));
+    let first = ["45 from 1abcdef", "68 from 123", "00 from 1"].map(String::from);
+    let all: Vec<_> = first.into_iter().chain(small).chain(["62 from 77".into()]).collect();
+    assert_eq!(chip, all, "{log:#?}");
+}
+
 /// Every scenario of a device in registry/mcu/esp32c3.
 fn keeps_its_promises(device: &str) {
     let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/esp32c3").join(device);

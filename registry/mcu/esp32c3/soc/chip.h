@@ -61,6 +61,7 @@ enum {
     SIGNAL_SPI_CLK = 63,
     SIGNAL_SPI_Q = 64,
     SIGNAL_SPI_D = 65,
+    SIGNAL_TWAI = 74, /* in and out */
     SIGNAL_GPIO = 128,
     INPUTS = 128,
 };
@@ -79,6 +80,7 @@ enum {
     WAIT_LEDC_CHANNEL = WAIT_LEDC_TIMER + 4,
     WAIT_ADC = WAIT_LEDC_CHANNEL + 6,
     WAIT_USB,
+    WAIT_TWAI,
     WAIT_START, /* the program in the ROM goes on */
     WAIT_CORE,  /* a reset, a trap or an interrupt has to be looked at */
     WAITS,
@@ -131,7 +133,7 @@ enum { SPI_WORDS = 0xec / 4 };
 enum { FIFO_BYTES = 128 };
 
 /* Ports of the runtime */
-enum { USB_PORT = NH_CHIP_PORT, SPI_PORT };
+enum { USB_PORT = NH_CHIP_PORT, SPI_PORT, CAN_PORT };
 
 typedef struct uart {
     uint32_t r[UART_WORDS];
@@ -182,6 +184,33 @@ typedef struct ledc_channel {
     uint32_t up, width;          /* of the pulse in this period, in counts */
     uint32_t turn;               /* of 16 periods with pulses that differ by one count */
 } ledc_channel;
+
+enum { TWAI_WORDS = 0x80 / 4, TWAI_FIFO = 64, TWAI_FRAMES = 64, FRAME_BYTES = 13 };
+
+typedef struct twai_frame {
+    uint8_t bytes[FRAME_BYTES], length; /* as in the receive buffer, and how much of the FIFO it takes */
+    bool missed;                        /* there was no room for all of it */
+} twai_frame;
+
+typedef struct twai {
+    uint32_t r[TWAI_WORDS];
+    uint32_t raw;    /* interrupts */
+    uint32_t bit_ps; /* length of a bit */
+    nh_time since;   /* when it went to the bus */
+    bool attached;   /* its pins are a port of the runtime */
+    bool joined;     /* it has seen 11 recessive bits and takes part */
+    bool off;        /* too many errors, or on the way back from there */
+    bool pending;    /* the transmit buffer waits, or is being sent */
+    bool complete;   /* the last request has been done */
+    bool overrun;
+    uint16_t tec;
+    uint8_t rec;
+    uint8_t filter[8]; /* code and mask */
+    uint8_t tx[FRAME_BYTES];
+    twai_frame rx[TWAI_FRAMES];
+    uint8_t first, count;
+    uint32_t used; /* bytes of the FIFO */
+} twai;
 
 typedef struct watchdog {
     nh_time since; /* start of the stage */
@@ -255,6 +284,7 @@ typedef struct chip {
         uint32_t bit_ps;
         uint32_t bytes, said, got; /* all, given to the wire, and answered */
     } spi;
+    twai twai;
     uint32_t adc[ADC_WORDS], analog[ANALOG_WORDS], efuse[EFUSE_WORDS];
     uint8_t sar[8];    /* analog registers of the converter */
     uint32_t adc_code; /* of the conversion under way */

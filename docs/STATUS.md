@@ -126,26 +126,28 @@ SoftUART does just that, so here it sends only its first byte; whether the chip 
 **ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a chip. The
 radio is not there. The model has the core at 80 MHz or less, interrupts, both UARTs, the system timer,
 watchdogs, pins, the PWM, single conversions of ADC1, SPI2 as a controller that exchanges whole bytes,
-the USB serial port and resets; every other unit and register it refuses with a message: 160 MHz, the I2C
-unit, the select lines, commands and wide modes of SPI, DMA, RMT, CAN, JTAG and downloads over USB, the
-greeting of the ROM there, sleep modes, the timers of the timer groups, code in the RAM, writing flash,
-user mode, drive strengths of the outputs, a reset of the core alone; of the PWM the fading, the pause of
-a timer and other clocks than the 80 MHz; of the ADC its second converter, series of conversions,
-thresholds and attenuations other than 12 dB. The calibration of the ADC is not in the manual: places in
-the eFuses, analog registers and the curve are those of Espressif's ESP-IDF, and model and driver share
-them, so a misreading of that source would not show. A source too weak for the sampling time is not
-noticed. The chip cannot measure its supply, so `hal_supply_mv()` is missing and `hal_adc_read()` takes
-it for 3.3 V. The USB port has been tried with `world/computer` alone, which is written after the
-standard but is ours too; what the chip says about itself is compared with a listing from a real one. The
-computer knows no hubs and no suspend, and leaves a device alone after three attempts, until it is
-plugged in again. A board that leads the wires straight to a socket does not pass `fab`: they need a
-spark clamp of low capacitance, and there is no package of one yet. That `hal_half_write()` lets go of
-the wire within 2 us holds as long as no interrupt comes in between. The times are more approximate than
-those of other chips: Espressif publishes no table of instructions, and what it costs to fill the cache
-from the flash is left out, so the program is slower at its first pass on the real chip. The device
-starts by direct boot, which the manual describes, without a loader: no update over the air, no encrypted
-flash. The brown-out detector is not set up; below 2.7 V the model is off, the true chip may do anything
-between 3.0 V and there.
+CAN, the USB serial port and resets; every other unit and register it refuses with a message: 160 MHz,
+the I2C unit, the select lines, commands and wide modes of SPI, DMA, RMT, JTAG and downloads over USB,
+the greeting of the ROM there, sleep modes, the timers of the timer groups, code in the RAM, writing
+flash, user mode, drive strengths of the outputs, a reset of the core alone; of the PWM the fading, the
+pause of a timer and other clocks than the 80 MHz; of the ADC its second converter, series of
+conversions, thresholds and attenuations other than 12 dB; of CAN the modes to listen only and to test
+itself, two filters, taking a request back, and where in a frame an error or a lost arbitration was.
+After an error the wait for a quiet bus is counted as if the others kept silent. The calibration of the
+ADC is not in the manual: places in the eFuses, analog registers and the curve are those of Espressif's
+ESP-IDF, and model and driver share them, so a misreading of that source would not show. A source too
+weak for the sampling time is not noticed. The chip cannot measure its supply, so `hal_supply_mv()` is
+missing and `hal_adc_read()` takes it for 3.3 V. The USB port has been tried with `world/computer` alone,
+which is written after the standard but is ours too; what the chip says about itself is compared with a
+listing from a real one. The computer knows no hubs and no suspend, and leaves a device alone after three
+attempts, until it is plugged in again. A board that leads the wires straight to a socket does not pass
+`fab`: they need a spark clamp of low capacitance, and there is no package of one yet. That
+`hal_half_write()` lets go of the wire within 2 us holds as long as no interrupt comes in between. The
+times are more approximate than those of other chips: Espressif publishes no table of instructions, and
+what it costs to fill the cache from the flash is left out, so the program is slower at its first pass on
+the real chip. The device starts by direct boot, which the manual describes, without a loader: no update
+over the air, no encrypted flash. The brown-out detector is not set up; below 2.7 V the model is off, the
+true chip may do anything between 3.0 V and there.
 
 **HAL.** I2C is made in software. On the CH32V003 it runs at 271 to 289 kHz where 400 are asked for, and at
 80 to 87 kHz for 100; on the ESP32-C3 at some 345 kHz for 400. The times of the bus are kept. Pulses for addressable lamps are timed by timer

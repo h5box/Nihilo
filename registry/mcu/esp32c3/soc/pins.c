@@ -100,6 +100,8 @@ static output signal_output(const chip *c, uint32_t signal, int pad) {
         return ledc_output(c, (int)(signal - SIGNAL_LEDC));
     if (signal == SIGNAL_SPI_CLK || signal == SIGNAL_SPI_D)
         return spi_output(c, signal);
+    if (signal == SIGNAL_TWAI) /* recessive as long as nothing is sent */
+        return (output){true, true, true};
     return (output){0};
 }
 
@@ -336,4 +338,29 @@ static void pad_level(nh_part *p, chip *c, int pad, bool high) {
         seen_changed(p, c);
     else
         c->gpio_was = c->seen;
+}
+
+/* ------------------------------------------- pins of the runtime's ports */
+
+/* The pin that puts out a signal of the matrix, or NH_NOWHERE */
+static int pin_sends(const chip *c, uint32_t signal) {
+    for (int pad = 0; pad < PADS; pad++)
+        if (BONDED & BIT(pad) && pad_in_matrix(c, pad) && (c->gpio[GPIO_OUT_SEL + pad] & 0xff) == signal &&
+            c->drive[pad] != NH_Z)
+            return pin_of_pad[pad];
+    return NH_NOWHERE;
+}
+
+/* The pin that an input of the matrix listens to */
+static int pin_hears(nh_part *p, const chip *c, uint8_t signal) {
+    const listener l = {.signal = signal, .direct = NO_PAD};
+    bool level;
+    int pad = input_pad(c, &l, &level);
+    if (pad == NO_PAD || !(BONDED & BIT(pad)))
+        return NH_NOWHERE;
+    if (!(c->mux[MUX_PAD + pad] & FUN_IE)) {
+        nh_fault(p, "signal %u of the GPIO matrix listens to IO%d, whose input is off (FUN_IE)", signal, pad);
+        return NH_NOWHERE;
+    }
+    return pin_of_pad[pad];
 }

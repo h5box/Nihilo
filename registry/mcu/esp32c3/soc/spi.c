@@ -68,29 +68,8 @@ static output spi_output(const chip *c, uint32_t signal) {
     return (output){true, true, signal == SIGNAL_SPI_D || c->spi.r[SPI_MISC] & SPI_CK_IDLE_EDGE};
 }
 
-/* ---------------------------------------------------------------- the pins */
-
-static int pad_with(const chip *c, uint32_t signal) {
-    for (int pad = 0; pad < PADS; pad++)
-        if (BONDED & BIT(pad) && pad_in_matrix(c, pad) && (c->gpio[GPIO_OUT_SEL + pad] & 0xff) == signal &&
-            c->drive[pad] != NH_Z)
-            return pad;
-    return NO_PAD;
-}
-
-static int spi_pin(int pad) {
-    return pad == NO_PAD || !(BONDED & BIT(pad)) ? NH_NOWHERE : pin_of_pad[pad];
-}
-
 static void spi_attach(nh_part *p, chip *c) {
-    static const listener answers = {.signal = SIGNAL_SPI_Q, .direct = NO_PAD};
-    bool level;
-    int miso = input_pad(c, &answers, &level);
-    if (miso != NO_PAD && !(c->mux[MUX_PAD + miso] & FUN_IE)) {
-        nh_fault(p, "IO%d is to hear the answers over SPI, but its input is off (FUN_IE)", miso);
-        miso = NO_PAD;
-    }
-    int pins[4] = {spi_pin(pad_with(c, SIGNAL_SPI_CLK)), spi_pin(pad_with(c, SIGNAL_SPI_D)), spi_pin(miso), NH_NOWHERE};
+    int pins[4] = {pin_sends(c, SIGNAL_SPI_CLK), pin_sends(c, SIGNAL_SPI_D), pin_hears(p, c, SIGNAL_SPI_Q), NH_NOWHERE};
     if (c->spi.attached && !memcmp(pins, c->spi.pins, sizeof pins))
         return;
     memcpy(c->spi.pins, pins, sizeof pins);

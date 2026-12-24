@@ -22,6 +22,10 @@
  * I2C: any two pins, driven by software, never faster than asked for: some 345 kHz for 400. The last
  * hal_i2c_init() sets the clock for every bus.
  *
+ * hal_can.h: classic frames only, so a second rate is HAL_ERANGE; frames of CAN FD on the bus are errors for
+ * this chip, and it disturbs them. 196 bit/s to 1 Mbit/s, 16 filters, 8 frames wait to be sent and one more is
+ * being sent.
+ *
  * hal_spi.h: one bus on any pins, from 78.2 kHz to 40 MHz, which is 80 MHz divided by a product of 2 to
  * 64 and 1 to 16. How fast it may be depends on how late the answers come, and no document says how
  * much of that is lost in the chip. After 64 bytes the clock rests for some 10 us.
@@ -89,6 +93,11 @@ typedef struct {
 typedef hal_uart hal_half;
 #define HAL_HAS_USB 1
 #define HAL_HAS_TIMER 1
+#define HAL_HAS_CAN 1
+#define HAL_CAN_BUFFER 32
+typedef struct {
+    hal_pin tx, rx;
+} hal_can;
 #define HAL_HAS_SPI 1
 typedef struct {
     hal_pin sck, mosi, miso;
@@ -119,6 +128,7 @@ int hal_adc_mv(hal_adc in);
 #define HAL_UART(tx, rx, unit) ((hal_uart){HAL_##tx, HAL_##rx, HAL_##unit})
 #define HAL_PWM(pin, timer, channel, complementary) ((hal_pwm){HAL_##pin, HAL_##timer, channel})
 #define HAL_USBFS(dp, dm, unit) ((hal_usb){HAL_##dp, HAL_##dm})
+#define HAL_CAN(tx, rx, unit) ((hal_can){HAL_##tx, HAL_##rx})
 #define HAL_SPI(sck, mosi, miso, unit) ((hal_spi){HAL_##sck, HAL_##mosi, HAL_##miso})
 #define HAL_ADC(pin, channel) ((hal_adc){HAL_##pin, channel})
 #define HAL_HALF(data, unit) ((hal_half){HAL_##data, HAL_##data, HAL_##unit})
