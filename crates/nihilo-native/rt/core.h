@@ -28,14 +28,18 @@
  * first. */
 typedef enum { NH_CLOSE, NH_STORY, NH_CIRCUIT, NH_SPIN, NH_TALK, NH_WAKE, NH_BODIES, NH_OPEN, NH_DUES } nh_due;
 
+enum { NH_BITES_TOLD = 4 };
+
 /* A processor core. `awake`: it has something to execute and executes it. */
 typedef struct nh_core {
     bool awake, held, stack_told;
     bool hung;  /* see nh_break() */
     bool wrote; /* its flash differs from the image */
     uint32_t sp_min;
-    bool watched;  /* a watchdog of the chip has run */
-    nh_time reach; /* it has come so far */
+    bool watched;                  /* a watchdog of the chip has run */
+    uint32_t bites;                /* how often one has reset the chip in this scenario */
+    nh_time bitten[NH_BITES_TOLD]; /* when, the first ones and the last */
+    nh_time reach;                 /* it has come so far */
     nh_time awake_since, awake_for;
     uint64_t instructions;
 } nh_core;
@@ -457,11 +461,15 @@ static inline void nh_saw_it(nh_device *d, nh_due due, nh_saw what, int part, in
 
 /* Runs one of them until `stop`. */
 void nh_core_run(nh_device *d, int core, nh_time stop);
+/* Whether something else has its turn before this core, or at the same moment. */
+bool nh_core_lets_by(nh_device *d, int core);
 /* Its chip has lost its supply or got it back: the core stands still. */
 void nh_core_power(nh_device *d, int core);
 /* A core that hung goes on. */
 void nh_core_goes_on(nh_device *d, int core);
 void nh_core_slept(nh_core *k);
+/* A watchdog has reset the chip. */
+void nh_core_bitten(nh_device *d, int core);
 /* After a callback of any part: that of a chip may have put its core to
  * sleep. */
 static inline void nh_core_settle(nh_device *d, int part) {
@@ -470,6 +478,9 @@ static inline void nh_core_settle(nh_device *d, int part) {
         nh_cpu *c = nh_cpu_at(d, core);
         nh_core *k = nh_core_at(d, core);
         c->steady = 0;
+        if (c->bitten) {
+            nh_core_bitten(d, core);
+        }
         if (k->awake && c->asleep) {
             nh_core_slept(k);
         }

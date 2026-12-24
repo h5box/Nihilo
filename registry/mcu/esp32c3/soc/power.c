@@ -5,6 +5,7 @@
 
 /* Offsets / 4 */
 enum {
+    SYS_CPU_PERI_CLK_EN,
     SYS_CPU_PER_CONF = 0x08 / 4,
     SYS_CLK_EN0 = 0x10 / 4,
     SYS_CLK_EN1,
@@ -15,6 +16,7 @@ enum {
 };
 
 static const reg system_regs[] = {
+    {SYS_CPU_PERI_CLK_EN, 1, PLAIN, 0, 0, "SYSTEM_CPU_PERI_CLK_EN_REG"},
     {SYS_CPU_PER_CONF, 1, PLAIN, 0x0c, 3, "SYSTEM_CPU_PER_CONF_REG"},
     {SYS_CLK_EN0, 1, PLAIN, 0xf9c1e06f, ~0u, "SYSTEM_PERIP_CLK_EN0_REG"},
     {SYS_CLK_EN1, 1, PLAIN, 0x200, 0x7fe, "SYSTEM_PERIP_CLK_EN1_REG"},
@@ -64,9 +66,12 @@ static void supply_current(nh_part *p, const chip *c) {
 /* ----------------------------------------------------------------- resets */
 
 /* How long the ROM takes before it says something, and afterwards until it jumps into the flash.
- * Espressif does not say; these are estimates. */
+ * Espressif does not say. The first is an estimate. As for the second, a real chip of revision 0.4 had sent 32 to 69
+ * characters of its greeting by then, which take 2.8 to 6 ms, and did not wait for the others
+ * (examples/truth/records/boot-revision-0.4.txt). */
 #define ROM_BEFORE (3 * NH_MS)
-#define ROM_AFTER (5 * NH_MS)
+#define ROM_AFTER (4 * NH_MS)
+#define ROM_USES 0x3fcde400u
 /* DS table 2-11: after the supply is there, EN has to stay low so long. */
 #define EN_LOW (50 * NH_US)
 
@@ -107,6 +112,7 @@ static void rtc_reset(chip *c) {
 }
 
 static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
+    c->saved_pc = c->cpu.pc;
     nh_core_reset(p);
     c->reset_wanted = 0;
     flash_reset(p, c);
@@ -117,6 +123,8 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->cpu.asleep = 1;
     c->sleep = HALTED;
     c->cause = cause;
+    c->cpu.bitten = cause == RESET_MWDT0 || cause == RESET_MWDT1 || cause == RESET_RWDT_CORE || cause == RESET_RWDT ||
+                    cause == RESET_SWD;
     if (cause == RESET_CHIP || cause == RESET_RWDT || cause == RESET_SWD)
         rtc_reset(c);
     if (cause == RESET_SWD)
@@ -164,11 +172,12 @@ static void rom_puts(nh_part *p, chip *c, const char *text) {
 }
 
 static void rom_hex(nh_part *p, chip *c, uint32_t value) {
-    char text[] = {'0', 'x', 0, 0, 0};
-    int n = 2;
-    if (value > 15)
-        text[n++] = "0123456789abcdef"[value >> 4 & 15];
-    text[n] = "0123456789abcdef"[value & 15];
+    char text[11] = "0x";
+    int n = 2, shift = 28;
+    while (shift && !(value >> shift))
+        shift -= 4;
+    for (; shift >= 0; shift -= 4)
+        text[n++] = "0123456789abcdef"[value >> shift & 15];
     rom_puts(p, c, text);
 }
 
@@ -185,7 +194,21 @@ static void rom_speaks(nh_part *p, chip *c) {
     rom_puts(p, c, cause_name(c->cause));
     rom_puts(p, c, "),boot:");
     rom_hex(p, c, c->strapping);
-    rom_puts(p, c, " (SPI_FAST_FLASH_BOOT)\r\n");
+    /* As the true ROM says it in Espressif's emulator */
+    rom_puts(p, c,
+             c->strapping & BIT(3) ? " (SPI_FAST_FLASH_BOOT)\r\n"
+                                   : " (DOWNLOAD(USB/UART0/1))\r\nwaiting for download\r\n");
+    uart_irqs(c, 0);
+}
+
+/* A real chip says so after a reset over USB, and the true ROM in Espressif's emulator does not after one by software.
+ * All of it is more than the FIFO holds, so this comes later. */
+static void rom_adds(nh_part *p, chip *c) {
+    if (c->cause != RESET_USB_UART)
+        return;
+    rom_puts(p, c, "Saved PC:");
+    rom_hex(p, c, c->saved_pc);
+    rom_puts(p, c, "\r\n");
     uart_irqs(c, 0);
 }
 
@@ -198,6 +221,9 @@ static void enter_flash(nh_part *p, chip *c) {
         refuse(p, "a program without the two words 0xaedb041d of direct boot at its beginning");
         return;
     }
+    /* The program in the ROM needs some RAM itself. What lies below a reset leaves alone, on the same chip. */
+    for (uint32_t at = ROM_USES - RAM_DATA; at < RAM_BYTES; at++)
+        c->ram[at] = (uint8_t)rubbish(at);
     c->cpu.pc = FLASH_CODE + 8;
     c->sleep = AWAKE;
     c->counted_at = c->now;
@@ -212,19 +238,29 @@ static void start_due(nh_part *p, chip *c) {
         if (c->cause == RESET_CHIP)
             c->strapping = (c->raw >> 8 & 1) << 2 | (c->raw >> 9 & 1) << 3;
         if (!(c->strapping & BIT(3))) {
-            nh_fault(p, c->strapping & BIT(2) ? "IO9 is low when the chip starts, so it waits for a download"
-                                              : "IO8 and IO9 are low when the chip starts, which is not allowed");
+            /* Somebody holds a key, or the board is wrong; the chip cannot tell. No program runs in either case. */
+            if (c->strapping & BIT(2)) {
+                nh_note(p, "IO9 is low when the chip starts, so it waits for a download and runs no program");
+                rom_speaks(p, c);
+            } else {
+                nh_fault(p, "IO8 and IO9 are low when the chip starts, which is not allowed");
+            }
             watchdogs_silence(c);
             return;
         }
         rom_speaks(p, c);
         c->boot = ROM_SPOKE;
-    } else if (!c->uarts[0].tx_count && !c->uarts[0].sending) {
-        c->boot = RUNNING;
-        enter_flash(p, c);
+        wait_for(c, WAIT_START, c->now + ROM_AFTER / 2);
         return;
     }
-    wait_for(c, WAIT_START, c->now + ROM_AFTER);
+    if (c->boot == ROM_SPOKE) {
+        rom_adds(p, c);
+        c->boot = ROM_ADDED;
+        wait_for(c, WAIT_START, c->now + ROM_AFTER / 2);
+        return;
+    }
+    c->boot = RUNNING;
+    enter_flash(p, c);
 }
 
 /* TRM 6.1.3: a chip reset. */

@@ -212,7 +212,8 @@ model cannot know which part it is.
 
 A gate driver that knows how its two transistors switch says so with `nh_half_bridge`, and the
 circuit takes their mean over a period instead of a dozen edges. It answers false where that would
-not be the same, and the driver makes the edges.
+not be the same, and the driver makes the edges. `gate-driver/drv8323` is the example: how it finds the
+beat of the pulses, when it begins and what ends it.
 
 ### Shafts
 
@@ -449,7 +450,7 @@ A model is not asked about addresses in windows. Of the flash only the image has
 tables; what is erased behind it is one directive for the assembler, so that 4 MiB cost no time.
 
 With `McuInfo.cache` each line of flash from which code is fetched goes through a cache that replaces the
-line used least recently, translated and interpreted alike: `NH_LINE` stands in a block where a line
+line used least recently, or the one that came first, translated and interpreted alike: `NH_LINE` stands in a block where a line
 begins, `through_cache()` in front of an interpreted instruction. A line that is not there costs what
 the model has said; a run may end there, or the core would get further ahead than 64 cycles. Loops
 that only wait are left out only while all their lines are there. What is read from flash as data is paid
@@ -1254,8 +1255,10 @@ land patterns of the registry the parts, the registry their meaning. Positions o
 are matched with the pads, so unit, origin, side and sense of rotation of the list do not
 matter. Parts of a list without positions are found by the designators printed beside pads that
 fit them. A module of the registry is used where the board has exactly its parts with exactly
-its wires. Two layers only: a board with more is refused, because its nets would be wrong. Nothing
-relies on how a program draws: pads may be flashed or painted with lines, slots routed or
+its wires. Every layer of copper takes part in the nets, planes also when the file shows what is cut out of
+them, and a board of which one is missing is refused, because its nets would be wrong. The line around the
+board is taken apart into straight lines and arcs, and passes for an outline of the language only if what that
+draws lies within 0.02 mm of it. Nothing relies on how a program draws: pads may be flashed or painted with lines, slots routed or
 drilled hole by hole, and the strokes of a text come in any order.
 
 Whatever is not known is marked in the new source: `ASSUMED` where something was taken for

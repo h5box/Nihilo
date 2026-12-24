@@ -172,7 +172,7 @@ fn a_record_stays_as_a_test() {
     assert!(shown(&dir.0, "field-day-1").contains("\n@end "));
 }
 
-const CHIP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../plan/truth/box");
+const CHIP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/truth/box");
 
 #[test]
 fn a_watchdog_is_in_the_record() {

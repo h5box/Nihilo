@@ -600,6 +600,9 @@ pub struct MemoryCache {
     pub line: u32,
     /// In how many places a line can stand.
     pub ways: u32,
+    /// What came first has to go first, not what was used least recently.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub oldest: bool,
 }
 
 /// What the instructions of a RISC-V core take, in cycles without waiting for memory. Those that are
@@ -619,6 +622,13 @@ pub struct CoreCycles {
     /// The upper half of a product.
     pub multiply_high: u8,
     pub divide: u8,
+    /// On top of it for every zero in front of the highest one of the divisor, which is taken without its sign.
+    pub divisor_zeros: u8,
+    /// On top of a load or a store that reaches into a second word. 0 if one at an address that is no
+    /// multiple of its bytes raises an exception.
+    pub unaligned: u8,
+    /// On top of a jump that is taken to an instruction of 4 bytes that begins in the middle of a word.
+    pub across: u8,
     /// A register of the core that the standard knows; those of the maker take one.
     pub csr: u8,
 }
@@ -631,7 +641,21 @@ impl CoreCycles {
 impl Default for CoreCycles {
     /// Taken for granted where nobody says anything; `rt/nh_cpu.h` compares them with a chip.
     fn default() -> Self {
-        CoreCycles { load: 2, load_use: 0, store: 2, unit_load: 2, unit_store: 2, jump: 3, branch: 3, multiply_high: 1, divide: 1, csr: 1 }
+        CoreCycles {
+            load: 2,
+            load_use: 0,
+            store: 2,
+            unit_load: 2,
+            unit_store: 2,
+            jump: 3,
+            branch: 3,
+            multiply_high: 1,
+            divide: 1,
+            divisor_zeros: 0,
+            unaligned: 0,
+            across: 0,
+            csr: 1,
+        }
     }
 }
 

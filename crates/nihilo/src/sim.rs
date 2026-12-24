@@ -339,7 +339,7 @@ impl Sim {
         if let Some(seconds) = self.live {
             let sc = self.alone(&chosen)?.map(|i| &m.scenarios[i]);
             let stand = match stand(&project.root, &c, m, ctx) {
-                Ok(built) => built,
+                Ok(stand) => stand,
                 Err(wrong) => {
                     out.diags.extend(wrong);
                     return Ok(out);

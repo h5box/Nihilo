@@ -20,7 +20,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#define PROTOCOL 6
+#define PROTOCOL 7
 
 enum {
     START,
@@ -310,6 +310,10 @@ static void put_cores(nh_device *d) {
         put_u64(k->instructions);
         put_u32(k->sp_min);
         put_u32(k->watched);
+        put_u32(k->bites);
+        for (int i = 0; i < NH_BITES_TOLD; i++) {
+            put_u64(k->bitten[i]);
+        }
         put_u32(nh_programs[core].bytes);
         put_u32(f->flash_size);
         put_u32(f->ram_base);
@@ -348,6 +352,12 @@ static void put_pictures(nh_device *d) {
     put_u32(0);
 }
 
+static void add_point(void *to, nh_time t, double volts) {
+    nh_tape *more = to;
+    nh_point p = {t, volts};
+    nh_add(more, &p, sizeof p);
+}
+
 /* Every curve goes on to the present moment. */
 static void put_curves(nh_device *d) {
     const nh_tape *traced = nh_tape_at(d, NH_TRACED);
@@ -357,13 +367,24 @@ static void put_curves(nh_device *d) {
         int32_t net;
         memcpy(&net, traced->bytes + i, sizeof net);
         const nh_tape *t = nh_curve_at(d, net);
-        nh_point last = {d->now, nh_circuit_volts(nh_circuit_at(d), d->now, net)}, recorded;
+        nh_tape more = {NULL, 0, 0};
+        nh_circuit_rest(nh_circuit_at(d), d->now, net, add_point, &more);
+        nh_point recorded, first;
         memcpy(&recorded, t->bytes + t->length - sizeof recorded, sizeof recorded);
-        bool more = recorded.at < last.at;
+        size_t from = 0;
+        for (; from < more.length; from += sizeof first) {
+            memcpy(&first, more.bytes + from, sizeof first);
+            if (first.at > recorded.at) {
+                break;
+            }
+        }
         put_u32((uint32_t)net);
-        put_u32((uint32_t)(t->length + (more ? sizeof last : 0)));
+        put_u32((uint32_t)(t->length + more.length - from));
         put(t->bytes, t->length);
-        put(&last, more ? sizeof last : 0);
+        if (from < more.length) {
+            put(more.bytes + from, more.length - from);
+        }
+        free(more.bytes);
     }
 }
 

@@ -1,0 +1,19 @@
+use transistor/ao3400a, transistor/ao3401a
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V24 24V
+    net OUT 24V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V24; main.N -- GND }
+    // On by itself as soon as the supply has some 12 V.
+    q1: Ao3401a; q1.S -- V24; q1.D -- OUT
+    V24 -- r1: Res(4.7k) -- q1.G
+    q2: Ao3400a; q2.S -- GND
+    q1.G -- r2: Res(10k) -- q2.D
+    V24 -- r3: Res(47k) -- q2.G; q2.G -- r4: Res(6.8k) -- GND
+    V24 -- rs: Res(10k) -- stop: Button -- GND; stop.A -- rt: Res(4.7k) -- GND
+    OUT -- load: Res(10k) -- GND
+}

@@ -338,8 +338,9 @@ typedef struct nh_half {
  * them. A call with other values counts at once. It ends with the supply of the part.
  *
  * False: nothing has changed, both have to be switched edge by edge. It is so in `exact`, where the
- * middle leads to no coil or has a capacitor, where a gate meets something else than resistors, where
- * only one of the two switches, and where both would conduct at once. */
+ * middle leads to no coil or to two, has a capacitor or a digital input, where a gate meets something
+ * else than resistors, where only one of the two switches, and where both would conduct at once.
+ * With hertz 0 it only ends, and says whether the circuit knows the two as a pair. */
 bool nh_half_bridge(nh_part *p, int high, int low, const nh_half *how);
 
 /* What is to be seen in the middle of the pulses, where the ripple is zero. The voltages of the

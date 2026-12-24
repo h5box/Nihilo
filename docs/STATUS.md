@@ -7,8 +7,8 @@ tell anybody that a device is finished, and pass on what concerns yours.
 ## Nothing has been built yet
 
 No board made by this compiler has been through a factory. Firmware built by it has run on one
-real chip, an ESP32-C3 on a board from a shop: `plan/truth` in the repository lays what was measured
-beside what the simulator says, line by line. It found a driver that failed there each time and had
+real chip, an ESP32-C3 on a board from a shop. [TRUTH.md](TRUTH.md) tells what it said and what is still different; `examples/truth`
+in the repository holds the programs that asked it, and `nihilo compare` lays that beside the simulation, line by line. It found a driver that failed there each time and had
 passed every test here, so expect the like of the chips that nobody has tried, the CH32V003 among
 them. What stands behind all other results are referees on a computer:
 ngspice for the circuit, QEMU for the instructions, the manual, the datasheet and the
@@ -240,10 +240,18 @@ point. Closed chains and a base that moves cannot be said.
   heat within 5 % or 3 mW, against the same two switched edge by edge (24 V, 20 kHz, up to 20 A)
   and against ngspice. The diodes have no charge to recover, the driver's inductances and the
   ringing of the middle are missing, and so is the ripple in what feeds the bridge: a capacitor
-  there has no heat from it. `volts` of the middle, of the shunt and of the gates show means. Only
-  what a rating needs, the highest current and voltage of a transistor, contains the ripple, and
-  comes out up to 1 A too high where switching takes time. Three coils that meet in a star count
-  as one coil to ground each, which gives the wrong ripple; a motor is a `pmsm`.
+  there has no heat from it. `volts` of the middle, of the shunt and of the gates show means, and
+  so does the highest current of a shunt. Only what a rating needs, the highest current and voltage
+  of a transistor, contains the ripple, and comes out up to 1 A too high where switching takes
+  time. Where a digital input follows the middle, or a second coil hangs there that is not behind
+  an open switch, every edge counts.
+- The DRV8323 goes by that mean after three periods that are alike, until a transistor or a shunt
+  comes near a limit of the chip, the supply goes or the pulses change their beat. What its
+  amplifiers show in the middle of the low side is within 60 mA of the edges (24 V, 3 A). It looks
+  at the current every 2 µs, and sees the mean, not the ripple on top.
+- Where the voltage that a motor's model induces jumps from step to step behind its coil, the circuit
+  does not begin anew: except in `exact`, what follows within 0.5 µs, or until the current of the
+  coil has changed by 10 mA, is not resolved.
 - `nh_pwm` tells the duty only through resistors. Towards the gate of a transistor there are edges.
 
 **Shafts.** Stiff, without play. What runs into a stop stays there. Dry friction is the same at
@@ -255,16 +263,15 @@ flash. Somebody has timed a CH32V003 at 48 MHz (github.com/CaiB/CH32V003-Archite
 instructions of 2 bytes in a row take one cycle each, as here; of 4 bytes 5 take 8 cycles and 9 take
 16, where the simulator counts 10 and 18. So both rows are 2 cycles shorter than simulated, probably
 by what the chip had fetched ahead. Loads, stores and jumps were not timed. A delay made of counted instructions will differ on the real chip, so let a timer
-decide wherever time matters. A package can say what the instructions of a RISC-V core take. One number for each kind is all it
-can say: on a real ESP32-C3 a division takes 32 cycles and one more if the highest bit of the dividend is set, a
-register of its RTC takes 24 cycles where others take 4, and code in RAM that reads or writes the RAM takes a
-quarter of a cycle more for each access. These three are left out. Firmware can write
+decide wherever time matters. A package can say what the instructions of a RISC-V core take. It cannot say everything
+that a real ESP32-C3 did: a register of its RTC takes 24 cycles where others take 4, and code in RAM that reads
+or writes the RAM takes a quarter of a cycle more for each access. These two are left out. Firmware can write
 the flash behind itself, as for settings, if the model of the chip and its package provide for it; firmware
 that replaces a part of itself, as an update does, is not supported.
 Caches of the flash, for instructions and for constants, are computed line by line if the package of the
 chip names them. A line that is missing costs the time for all of it, although a core goes on with the
-first word it gets, and prefetching counts for nothing: both make the simulated chip slower than the real
-one. The address of a handler that a Cortex-M reads from its vector table when an interrupt comes costs no
+first word it gets (a real ESP32-C3 had the word it read after 64 cycles and the line after 168), and prefetching
+counts for nothing: both make the simulated chip slower than the real one. The address of a handler that a Cortex-M reads from its vector table when an interrupt comes costs no
 wait states, which makes it faster. On a chip whose package names no cache, neither do constants.
 
 **Cores by Arm.** The decoder, what each instruction does, and the model of the core exist and are
@@ -312,7 +319,7 @@ crystal starts with its capacitors is not computed. The current of the chip is i
 values with all peripherals off. How strongly it pulls NRST low is an estimate.
 
 **ESP32-C3.** It has been compared with Espressif's emulator, with the manual, and in instructions, memory, SPI, one serial
-port, USB and the watchdog with a real chip (`plan/truth`). The
+port, I2C, USB and the watchdog with a real chip ([TRUTH.md](TRUTH.md)). The
 radio is not there for a program on the chip itself. The maker no longer recommends the module, ESP32-C3-MINI-1-N4, for
 new designs; its successor N4X has a later revision of the chip, and has not been looked at. The model has the core at 80 MHz or less, interrupts, both UARTs, the system timer,
 watchdogs, pins, the PWM, single conversions of ADC1, SPI2 as a controller that exchanges whole bytes,
@@ -324,8 +331,7 @@ the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of th
 converter, series of conversions, thresholds and attenuations other than 12 dB; of CAN the modes to
 listen only and to test itself, two filters, taking a request back, and where in a frame an error or a
 lost arbitration was; of the RMT everything but one sender. After an error the wait for a quiet bus is
-counted as if the others kept silent, and a controller whose TX and RX are one pin takes its own frames for broken and
-leaves the bus, where that chip goes on trying. Of the flash there are the commands that `hal_store.h` needs, over one
+counted as if the others kept silent. Of the flash there are the commands that `hal_store.h` needs, over one
 data line; the controller for them is not in the manual, its registers are those of Espressif's ESP-IDF, and
 Espressif's emulator takes the same driver. What a loss of the supply leaves half erased or half programmed
 is made up, and that the flash loses its supply together with the pin EN is an assumption. That a program
@@ -333,20 +339,22 @@ reads old values out of the cache behind what it has written is not noticed. The
 eFuses, analog registers and the curve are those of Espressif's ESP-IDF, and model and driver share them,
 so a misreading of that source would not show. A source too weak for the sampling time is not noticed,
 and a pin that nobody holds keeps its voltage where a real chip read 48 to 68 mV after 0 V.
-Serial lines that rest at low are refused, a time-out of a receiver comes later than it should by one character, and nothing shows
-that one is on its way. How long the ROM takes is an estimate; the chip is faster than the model, below 10 ms against 15 ms.
+Serial lines that rest at low are refused, and nothing shows that a character is on its way in. How long the ROM takes until it
+speaks is an estimate; `main` begins about 7 ms after a reset, and below 10 ms on that chip. An erasure takes the 70 ms that
+the datasheet calls typical, and half of that on that chip.
 The chip cannot measure its supply, so `hal_supply_mv()` is missing and `hal_adc_read()` takes it for 3.3
 V. The USB port has been tried with `world/computer` alone, which is written after the standard but is
 ours too; what the chip says about itself is compared with a listing from a real one. The computer knows
 no hubs and no suspend, and leaves a device alone after three attempts, until it is plugged in again. That it fetches two packets a
-millisecond and loses a device that was reset for half a second was measured with one computer; others may differ. A
+millisecond and loses a device that was reset for half a second was measured with one computer; others may differ. That one
+sometimes noticed a watchdog's reset only 1 to 3 s later, and what the chip said meanwhile was lost; `world/computer` always notices at once. A
 board that leads the wires straight to a socket does not pass `fab`: what a spark clamp leaves is still too much for
 the chip, and 5 V at a data line feed the board through it. `protection/tpd2s701` holds off both, as in the
 device beside the package, at 1.10 USD; whether the signal is still good behind it nobody has computed or measured. A
-program has to call `hal_usb_replug()` when no computer is there for some seconds. That `hal_half_write()` lets go of the wire within 2 us
-holds as long as no interrupt comes in between. The times are more approximate than those of other chips:
-Espressif publishes no table of instructions, and what a real chip of revision 0.4 said (`plan/truth`) is not all in the
-model yet: it needs 3 to 35 cycles for a division, the more the smaller the divisor, and 4 or 5 for a register of a unit. The ROM leaves the flash at 20 MHz with one data
+program has to ask `hal_usb_given_up()` now and then, and call `hal_usb_replug()` if so. The chip does not tell a program that a computer
+has configured it: one that opens no port and falls asleep within 6 s of finding the device is taken once for one that has given up. That `hal_half_write()` lets go of the wire within 2 us
+holds as long as no interrupt comes in between. Espressif publishes no table of instructions, so what they take is what
+a real chip of revision 0.4 said; the little that is missing stands in [TRUTH.md](TRUTH.md). The ROM leaves the flash at 20 MHz with one data
 line, 14.6 us for every 32 bytes that the cache does not hold, as that chip took. The start-up code sets 80 MHz and two lines,
 2.1 us, reads a pattern to see whether that is right, and goes back if not; both have been seen on that chip. Four lines would take 1.25 us and are not used: not every flash is ready for them. The drivers run
 in RAM. `hal_store_write()` lost data on that chip because the controller of the flash forgets commands while it
@@ -516,8 +524,10 @@ and the motors of a machine move them, see "Machines".
   Gymnasium of it. It plays bytes, stimuli, voltages and the joints of a machine, and has no camera; wires
   of cables cannot be cut there. Each environment is a process of its own, and none runs on a graphics card.
 - `nihilo compare` lays what a real device wrote to its terminal beside what the simulated one writes and names what differs by more than
-  `tolerances.txt` allows. It has been tried on simulated chips whose tables were bent on purpose, and it reads a file:
-  nothing fetches the record from a device yet. The core of the CH32V003 wakes up between two edges of the clock of its
+  `tolerances.txt` allows. It has been tried on simulated chips whose tables were bent on purpose and on the records of a real
+  ESP32-C3 in `examples/truth`. It reads a file; `board.py` there fetches one from an ESP32-C3 on its USB, and for other chips nothing does.
+- `nihilo firmware` writes the image for a board that is there already and the command of the package that flashes it. It does not run
+  that command. Of these commands only that of the ESP32-C3 has ever flashed a real chip. The core of the CH32V003 wakes up between two edges of the clock of its
   units, so a number of cycles that its program measures is one more or less from time to time, which a real chip does not do.
 - `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
   machines. It believes the masses of the description, does not see limits of the torque, and its
@@ -707,22 +717,28 @@ that out: see on the first boards by how much.
 
 - It reads what a factory gets: Gerber, drill files, lists of parts, and an image of the
   firmware. No photographs and no project files of other programs.
-- Two copper layers on a rectangular board. More layers are refused; another outline,
-  cut-outs and holes for other screws are named, but do not come back.
+- Any number of copper layers, if the files of all are there: a gap in their numbers or a stated number that
+  does not fit is refused. Which copper blind and buried holes join only files with attributes (Gerber X2) say;
+  others that have such holes are refused. The new source says how many layers there are and what lay inside,
+  and leaves tracks and planes to the compiler: they do not come back as they were.
+- Outlines of up to 200 straight lines and arcs, and what is cut out of them if it is a circle, a slot or a
+  rectangle with round corners, 1 mm wide or more. Of anything else the source holds the rectangle around it, or
+  the cut-out is named and left out. Sharp inner corners become as round as the cutter makes them.
 - Nets follow from copper and holes and can be relied on. Parts and values come from the
   lists. A part that the registry does not know comes back with its pads, its pins and
   questions, and does nothing in the simulation until somebody answers them.
 - Files that name their pads (Gerber X2) and come with a placement list are read best. Without
   the names, pads of unknown parts side by side can be given to the wrong one. Without the
   list, a part is found only where its designator is printed beside pads that fit it. A
-  warning says where that is so.
+  warning says where that is so. On a crowded board that goes wrong: of the 189 parts of a sample of KiCad with
+  four layers 135 were found, and at least 12 of the claims were false.
 - Damage that nothing else in the files contradicts goes unnoticed: a wrong digit in the
   place of a screw hole, for example.
 - Modules of the registry that consist of parts alone are recognised. Of one with another module
   in it, such as `CanFdEnd`, the inner one comes back with the parts around it.
 - Firmware comes back as an image, which runs as it is. There is no way back to its source.
 - It was tried with boards of this compiler and with the eleven sample boards of KiCad that
-  have two layers and parts on them: every net came back. Of fifty other collections of files
+  have two layers and parts on them, and with two that have four: every net came back. Of fifty other collections of files
   that people have published, 23 came back as projects that compile, and 27 were refused with
   a reason. Nobody has held those projects against the boards they came from.
 
@@ -838,7 +854,7 @@ the package.
 | EC11E18 | turns at 36 detents in a second, whoever turns it; which level signal B has in a detent is left to chance, as its maker leaves it open |
 | HF2150, HF49FD, SRD-05 | the slowest and least willing relay that the datasheet allows, at room temperature: a warm coil needs more voltage. The inductance of the coil is an estimate, for the SRD-05 the limits for direct current as well. Left out: bouncing and welding contacts, and that the armature changes the inductance |
 | SN74LV1T34 | its delay at 5 V holds at every supply |
-| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that it turns the wire round in 2 µs when no delay is asked for; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; register 80 as it leaves the factory |
+| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that it turns the wire round in 2 µs when no delay is asked for; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; register 80 as it leaves the factory; the pull-up at its wire |
 | AS5047P, MT6701, MT6816 | which way the error of an angle goes over a turn; the magnitude that the AS5047P keeps (4700). Left out: burning settings, I2C of the MT6701 and what only it can set, U V W of the MT6816 and on the lines of the MT6701 (the MT6701QT has its own, for one pair of poles), noise on A and B, the lag of the compensated angle while the speed changes, the temperature |
 | AS5600, MT6835 | what a magnet beside the axis costs the AS5600, how far it lags behind a shaft that turns, its gain between the weakest and the strongest field and the resistance of its output; the voltage at which the MT6835 warns of its supply. Left out and reported when a program asks for it: burning settings into either, the watchdog and the magnitude of the AS5600, the calibrations of the MT6835, the speed at its OUT and other places of its pulse at Z. Left out: the fast filter and the hysteresis of the AS5600, the bandwidth of the MT6835, the temperature |
 | KTH7812 | what a magnet beside the axis costs it, the strength of its outputs and of its pull-ups; its hysteresis at A and B is not published and is 0. Left out and reported when a program asks for it: the correction for a magnet beside the chip, other shapes of the pulse at Z, a limit for the frequency at A and B. Left out: its filter of 0.51 ms, which delays no steady turning, and the temperature |

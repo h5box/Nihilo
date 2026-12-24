@@ -1,7 +1,8 @@
-//! hal_usb_init, hal_usb_write, hal_usb_puts, hal_usb_get, hal_usb_connected, hal_usb_replug
+//! hal_usb_init, hal_usb_write, hal_usb_puts, hal_usb_get, hal_usb_connected, hal_usb_given_up, hal_usb_replug
 //! needs HAL_HAS_USB
 use test/talk
 use world/computer
+use world/bench-load
 device Usb {
     @chip
     harness {
@@ -9,6 +10,10 @@ device Usb {
         pc: Computer(packets: 0)
         pc.GND -- GND
         pc.usb -- mcu.usbfs(host)
+        // A wire that touches ground
+        fault: BenchLoad
+        fault.P -- pc.DP
+        fault.N -- GND
     }
 }
 // 100 ms until the computer believes in the plug, 50 ms of reset, then questions.
@@ -52,6 +57,7 @@ scenario alone for 400ms {
     set pc.connected 0
     expect term "init\n" by 30ms
     expect term never "there"
+    expect term never "given up"
     expect term "time-out -2 in 20 ms\n" by 200ms
 }
 scenario replugged for 1s {
@@ -72,4 +78,13 @@ scenario anew for 1s {
     expect term "there\n" from 450ms to 800ms
     at 900ms send pc "again"
     expect pc "again" from 900ms to 950ms
+}
+// A computer that got no answer three times leaves the device alone, also when the wire is whole again.
+scenario shorted for 5s {
+    @on
+    at 130ms set fault.shorted 1
+    at 1900ms set fault.shorted 0
+    expect term "given up\n" by 3.5s
+    expect term "there\n" by 4s
+    expect pc "hello" by 4s
 }

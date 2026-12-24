@@ -536,6 +536,48 @@ fn with_hardware(dir: &Dir, text: &str) -> Value {
 
 /// One mistake can make a hundred thousand. They are not compared with each other until
 /// the next morning.
+/// A key is let go, and nothing happens afterwards: the table shows an edge there and no slope until the end of the run.
+#[test]
+fn an_edge_is_drawn_as_one() {
+    let dir = Dir::new("edge");
+    let device = "use passive, switch/ts1187a, world/bench-supply
+device Key {
+    net V 3.3V
+    net KEY
+    net GND ground
+    V -- up: Res(10k) -- KEY
+    KEY -- c: Cap(100pF) -- GND
+    KEY -- sw: Button -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+}
+scenario held for 3s {
+    set s.volts 3.3V
+    press sw for 1.2s
+}
+";
+    std::fs::create_dir_all(dir.0.join("hw")).unwrap();
+    std::fs::write(dir.0.join("nihilo.toml"), "[device]\nname = \"key\"\nhardware = \"hw/main.nhl\"\n").unwrap();
+    std::fs::write(dir.0.join("hw/main.nhl"), device).unwrap();
+    for exact in [&[][..], &["--exact"]] {
+        let found = nihilo(&dir.0, &[&["sim", "held", "--wave", "KEY"], exact].concat());
+        assert_eq!(found["ok"], true, "{found:#}");
+        let table = std::fs::read_to_string(dir.0.join("build/sim/held/KEY.csv")).unwrap();
+        let points: Vec<(f64, f64)> =
+            table.lines().skip(1).map(|l| l.split_once(',').unwrap()).map(|(t, v)| (t.parse().unwrap(), v.parse().unwrap())).collect();
+        // Straight lines between the points, a millisecond after the last contact and long after it.
+        let at = |t: f64| {
+            let w = points.windows(2).find(|w| w[0].0 <= t && t <= w[1].0).unwrap();
+            w[0].1 + (w[1].1 - w[0].1) * (t - w[0].0) / (w[1].0 - w[0].0).max(1e-12)
+        };
+        assert!(at(1.0) < 0.01 && (3.29..3.31).contains(&at(1.21)) && (3.29..3.31).contains(&at(2.0)), "{exact:?}: {table}");
+        assert_eq!(points.last().unwrap().0, 3.0);
+    }
+}
+
 #[test]
 fn a_file_full_of_mistakes() {
     let dir = Dir::new("full-of-mistakes");

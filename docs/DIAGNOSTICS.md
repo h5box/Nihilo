@@ -23,6 +23,7 @@ you.
 | `P` | heat, copper, edges, emissions |
 | `R` | red team |
 | `H` | hazards: what happens when one part breaks, `nihilo faults` |
+| `H` | hazards: what happens when one part breaks, `nihilo faults` |
 | `Q` | production test |
 | `D` | decompiling |
 | `B` | bodies and joints |
@@ -732,20 +733,35 @@ behind a gearbox, and wrong if both say the same gear.
 
 ### J020 - A stop that is not proved to cut
 
-Something can still feed a net that the stop has to cut. Assumed is the worst: every pin of a
-controller or another chip has any voltage up to that of its supply, whatever the firmware is, unless it
-can only pull down (and the supply up to 1.1 times what `net V3V3 3.3V` says, where it says so);
-every other contact is open or closed; a transistor conducts unless its gate is proved to stay
-below half of its threshold, a regulator unless its enable pin does. The message names the way from
+Something can still give a net a voltage that `cuts` does not allow, above it or below. Assumed is the worst:
+
+- every pin of a controller or another chip has any voltage up to that of its supply, whatever the firmware is, unless it can
+  only pull down; the supply has up to 1.1 times what `net V3V3 3.3V` says, where it says so;
+- every other contact is open or closed, and what a `stimulus` sets has the worst value of its range;
+- a transistor conducts unless its gate is proved to stay below a quarter of the threshold in its model, a regulator likewise with
+  its enable pin, a bipolar transistor below 0.3 V;
+- a coil with a transistor or a pin at its end that switches has any voltage there, as in a step-up converter; one of a regulator
+  has not;
+- a diode lets back four times the current of its model, as on a board 20 degrees warmer: at 1 Mohm that of a Schottky diode opens a gate;
+- a passive pin of a chip that its package says nothing about is joined with the others of that kind;
+- boards whose grounds no wire joins may have any voltage against each other.
+
+Resistors count with the value that the source gives them. The message names the way from
 the source to the net, the help what keeps it open. What usually works is the contact of the button
 in the supply itself, or between the gate of the switch and all that turns it on, with a resistor
 that turns it off. A pin that measures the net can feed it too, and needs a resistor to ground
 beside it. A button that only the controller sees proves nothing.
 
-A chip can stand in the way too, if its package says which outputs it holds low while an input is low: an AND gate
-with `low-while-low` `Y: A B`. That input has to stay below 0.5 V, held by a resistor. The output then
-pulls down with its own resistance, so whatever else pushes the net up may still win: a pin of a controller,
-for instance, that has no resistor between itself and the net.
+A chip can stand in the way too, if its package says so (docs/LANGUAGE.md, "Parameters that the proof of a stop reads"):
+an AND gate with `low-while-low` `Y: A B` holds its output low while an input is low. That input has to stay below 0.5 V, held by
+a resistor. The output then pulls down with twice the resistance in its package, so whatever else pushes the net up may still win:
+a pin of a controller, for instance, that has no resistor between itself and the net.
+It pulls only while the chip has its supply. That counts as there if it comes from outside through wires, diodes and plugs, and
+through regulators and transistors that nothing moves: their inputs hang on supplies and resistors alone. If a
+pin of the controller can switch it off, the output holds nothing, and a resistor to ground has to.
+An inverter (`inverts` `Y: A`) turns low into high, and a second one turns it back. High counts between them only if both have
+the same supply and nothing but inputs hangs on that net: a pin of a controller, a resistor or a plug there could pull it down.
+A load switch (`open-while-low`) and a relay (`contacts`) are open while their input is low or their coil has no voltage.
 
 A net may be alive in the proof and dead on the bench, because no firmware does what is assumed.
 The other way round is an error in Nihilo.
@@ -754,8 +770,18 @@ The other way round is an error in Nihilo.
 
 The stop cuts its nets whatever the firmware does. That is about the voltages that stay: how long
 capacitors hold theirs, and what a motor feeds back while it turns, is not in it, and neither is what
-leaks through open contacts and transistors that are off. The help lists each contact, transistor,
-chip and wire that keeps the net alive if it fails alone.
+leaks through open contacts and transistors that are off. The help lists all that keeps the net alive if it fails alone:
+contacts that stay closed, transistors, diodes and resistors that break or become a wire, chips ("and its supply": also if only that is
+gone), wires and plugs of cables that open, and the insulation between two wires beside each other.
+
+"Counted is that ..." names what nobody can see in the source and was taken for granted: that a supply that somebody
+sets gives no more than a tenth above what its net is named for, that the supply of a chip that holds something is there, and that
+nobody puts a second supply into a plug that is empty in this machine.
+
+### J022 - A stop that takes nothing away
+
+Whatever firmware does, the net stays within what `cuts` allows before the button is pressed, too. So finding it there afterwards
+proves nothing, and J021 does not come. Mostly another net is meant, or the supply that feeds it is missing in the machine.
 
 ### J030 - A pair the wrong way round
 
@@ -835,8 +861,8 @@ In this run they met. What happens then depends on what was overwritten.
 The voltage of an input went back between `vih` and `vil` and returned without the input
 switching. The simulated chip took it well; the datasheet does not promise that another
 piece does. Typical causes are slow edges, noise coupled into a long wire, a weak driver.
-Inputs that measure a voltage are left out, and so is the time in which the supply of the
-input comes up or goes down.
+Inputs that measure a voltage are left out, and those that compare it with their supply (a `vil` of 1 or
+more times that); so is the time in which the supply of the input comes up or goes down.
 
 ### S007 - An expectation that nothing judges yet
 
@@ -953,6 +979,14 @@ itself in the scenario that keeps it busiest. How much there is to do is counted
 point. Whether the device works is not known then, and it counts as one that does not.
 
 The session can go back to a snapshot.
+
+### S024 - A watchdog reset the controller
+
+The program did not feed the watchdog in time: it hung, or it slept for longer than the watchdog waits. The chip then
+starts again from the beginning, perhaps again and again, and a scenario that only looks at voltages may pass all the
+same. The message names the first moments and the last one. A scenario that tries the watchdog on purpose says so with an
+`expect` of a text that arrives after the last reset, such as what the program prints when it starts; then there is no
+warning. A supervisor beside the controller that pulls its reset pin is not counted.
 
 ## Layout, enclosure, physics
 
@@ -1457,14 +1491,17 @@ matters, give it the name that its layer usually has: `.GTL` and `.GBL` for copp
 ### D004 - A layer is missing or not clear
 
 Two files claim to be the same layer, or none is a layer that is needed. Without copper or holes
-the board is refused, because its nets would be wrong. Without the solder mask the pads are taken
+the board is refused, because its nets would be wrong. A layer inside that joins nothing may be a plane whose file shows
+what is cut out of it, and does not say so. Without the solder mask the pads are taken
 from the copper, without the outline the size is a guess, without the silkscreen directions cannot
 be checked: the message says what it costs.
 
-### D005 - More than two layers of copper
+### D005 - Layers inside of the board are missing
 
-Boards with inner layers cannot be read back yet. The list of nets without them would be wrong, so
-they are refused, not ignored.
+The names or attributes of the files count more layers of copper than are there, or a hole ends at a layer that
+nothing names. The list of nets without them would be wrong, so the board is refused: give the files of all
+layers. Blind and buried holes are understood only from files with attributes (Gerber X2). A warning says that many
+vias lead nowhere, which looks like a layer of which no file tells.
 
 ### D006 - A file cannot be read to its end
 
@@ -1477,14 +1514,14 @@ The holes should meet the pads. If the file does not state its unit or format, o
 another corner, that is found out and noted. If nothing makes them fit, the file belongs to another
 board or to another version of this one. A hole without plating has to keep away from copper: where
 it does not, a screw may join nets, and a track may be cut. Where two holes for screws overlap, one
-is wrong.
+is wrong. A layer inside of the board whose pads do not lie on the holes is mirrored or belongs to another board.
 
 ### D008 - An outline or hole that Nihilo cannot make
 
-A board is a rectangle, with round corners if wanted, and holes for screws are M2, M2.5 or M3.
-Whatever else the old board has - another shape, cut-outs, slots, several boards in a panel - is
-named here and not in the source. Several boards beside each other are refused: give the files of
-one.
+A board is a rectangle, a circle or made of straight lines and arcs, 200 corners at most. Holes for screws are
+M2, M2.5 or M3; what is cut out is a circle, a slot or a rectangle with round corners, 1 mm wide or more. Whatever
+else the old board has is named here and not in the source. A note says where a sharp inner corner became
+as round as the cutter makes it. Several boards beside each other are refused: give the files of one.
 
 ### D009 - Copper and names of nets contradict each other
 
@@ -1580,6 +1617,12 @@ type, or as far apart as the name of its footprint says (`0603`, `P10.16mm`, `DI
 other part could be meant. Parts of a type that fits on as many places as there are such parts need
 no designator. A designator may stand nearer to a neighbour than to its own part: compare the values
 with the old board before you build. All others are named by D010.
+
+### D023 - Parts that stand where nobody wants them
+
+A data sheet or a package wants a part near another one, such as a capacitor at its supply pin, and the old board has
+it farther away. The source keeps the place, and `nihilo fab` refuses it (F001). Remove the `place` lines of the parts
+that are named, and the compiler looks for better ones.
 
 ## Attacks
 
@@ -1716,6 +1759,26 @@ a device that measures its battery is right to say `4.2 V` when that is what it 
 converter takes the supply for its reference is not, and may say the wrong pressure for the same
 reason. Look which of the two it is.
 
+### R015 - An attack makes a joint go beyond its limits
+
+A cable of a machine broke, a joint was held or a stop was pressed, and for 10 ms or longer a joint was more
+than 2 % faster than its `speed`, or its gear gave more than its `torque`. It is an error if the drive did work on the joint
+meanwhile: nobody commands it any more, and it goes on, or it runs away. A joint that only falls gets
+a warning; a brake, a drive that damps, or a counterweight keeps it slower. What the same scenario shows without any
+attack is told once, as R013. A joint without `speed` and `torque` cannot exceed them.
+
+### R016 - A stop does not take the force from a drive
+
+After the time that `within` allows a net of the stop is outside its range, or a drive that the stop cuts goes on working:
+it gave the joint more than its rotor held at that moment and more than its torque does over one degree. A drive that only
+damps takes work and is no finding. J020 and J021 prove the same from the circuit; this one looks at the motion.
+
+### R017 - A machine does not go on after a loose plug
+
+All wires of a cable were open for 10 ms, as a plug is that somebody hits, and what the scenario promises for the time
+from 100 ms later on does not come true. A device that lost its supply has to start again by itself, one that lost its
+partner has to listen again, and whoever commands them has to notice that they begin anew.
+
 ## Records of real devices
 
 `nihilo replay FILE` plays what the black box of a device has written (`firmware/black-box`) to the
@@ -1818,26 +1881,6 @@ gives, `rating { theta-ja 60C/W }`.
 A motor, a servo or a part that tells its temperature is in the device, and nothing says what must
 hold even when a part of it is broken. It is a note: not every motor can hurt somebody. One line of
 `safety { .. }` answers it.
-
-### R015 - An attack makes a joint go beyond its limits
-
-A cable of a machine broke, a joint was held or a stop was pressed, and for 10 ms or longer a joint was more
-than 2 % faster than its `speed`, or its gear gave more than its `torque`. It is an error if the drive did work on the joint
-meanwhile: nobody commands it any more, and it goes on, or it runs away. A joint that only falls gets
-a warning; a brake, a drive that damps, or a counterweight keeps it slower. What the same scenario shows without any
-attack is told once, as R013. A joint without `speed` and `torque` cannot exceed them.
-
-### R016 - A stop does not take the force from a drive
-
-After the time that `within` allows a net of the stop is outside its range, or a drive that the stop cuts goes on working:
-it gave the joint more than its rotor held at that moment and more than its torque does over one degree. A drive that only
-damps takes work and is no finding. J020 and J021 prove the same from the circuit; this one looks at the motion.
-
-### R017 - A machine does not go on after a loose plug
-
-All wires of a cable were open for 10 ms, as a plug is that somebody hits, and what the scenario promises for the time
-from 100 ms later on does not come true. A device that lost its supply has to start again by itself, one that lost its
-partner has to listen again, and whoever commands them has to notice that they begin anew.
 
 ## Production test
 
@@ -2070,8 +2113,9 @@ names.
 ### T014 - A record or its tolerances cannot be read
 
 `nihilo compare` reads what a real device has written to its terminal, and `tolerances.txt`, which says
-what may differ. Of a record count the lines that are a name and a number, `loop_cycles 1042`; there has to be one.
-Lines like that which are indented belong to the one above them. A line of the tolerances is a name, in which `*`
+what may differ. Of a record count the lines that are a name and one or more numbers, `loop_cycles 1042`; there has to be one.
+The first `cycles` of the record is held against the first that the simulated device says, the second against the
+second, so the scenarios have to ask for things in the order of the record. A line of the tolerances is a name, in which `*`
 stands for anything, and `1%` of what the real device says, `10` for so much more or less, or `ignore`;
 what stands behind `#` is the reason. Later lines count more than earlier ones. It is a warning if a line is for a
 name that nobody says.

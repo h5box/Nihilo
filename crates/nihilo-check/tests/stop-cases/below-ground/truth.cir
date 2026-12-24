@@ -1,0 +1,9 @@
+below-ground: after the press
+v1 out 0 -12
+rl out 0 10k
+.control
+op
+print v(out)
+quit
+.endc
+.end

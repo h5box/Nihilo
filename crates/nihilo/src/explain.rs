@@ -84,12 +84,18 @@ const TOPICS: &[Topic] = &[
         text: DIAGNOSTICS,
     },
     Topic { name: "status", file: "docs/STATUS.md", about: "what a green run does not say", text: include_str!("../../../docs/STATUS.md") },
+    Topic {
+        name: "truth",
+        file: "docs/TRUTH.md",
+        about: "what a real chip said to the simulation",
+        text: include_str!("../../../docs/TRUTH.md"),
+    },
 ];
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
-    /// A code (C013), the beginning of codes (C), a package (sensor/sht40), a type (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a header firmware includes (board.h as this project generates it, hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, fab, physics, diagnostics, status); nothing lists what there is
+    /// A code (C013), the beginning of codes (C), a package (sensor/sht40), a type (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a header firmware includes (board.h as this project generates it, hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, fab, physics, diagnostics, status, truth); nothing lists what there is
     #[serde(default)]
     what: Option<String>,
 }
@@ -205,12 +211,11 @@ fn headers(project: &Project) -> Vec<Header> {
     let mut all: Vec<Header> = Vec::new();
     for path in project.registry.paths() {
         let Ok(info) = describe(project, path) else { continue };
-        // A driver on its own, for whoever says `use`; without C files it is for models.
-        if info.parts.is_empty() && info.modules.is_empty() && info.files.iter().any(|f| f.ends_with(".c")) {
-            for file in info.files.iter().filter(|f| f.ends_with(".h")) {
-                if let Some(text) = project.registry.get(path).and_then(|p| p.text(file)) {
-                    all.push(Header { is_own: project.owns(path), name: file.clone(), text: text.into(), package: path.into() });
-                }
+        // What it brings without a part.
+        for file in info.drivers.iter().filter(|f| f.ends_with(".h")) {
+            if let Some((of, text)) = project.registry.file(path, file).and_then(|(of, name)| Some((of, of.text(name)?))) {
+                let name = file.rsplit('/').next().unwrap_or(file).to_string();
+                all.push(Header { is_own: project.owns(&of.path), name, text: text.into(), package: of.path.clone() });
             }
         }
         for h in info.parts.iter().flat_map(|p| nihilo_native::headers(project, &p.def)) {

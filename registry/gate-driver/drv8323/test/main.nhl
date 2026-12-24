@@ -40,6 +40,8 @@ device Drv8323Stage {
     converts.gnd -- GND
     converts.node -- NODE
     harness {
+        counts: Scope
+        counts.X -- stage.u.SHA
         d: BenchSchottky
         d.K -- NODE
         d.A -- GND

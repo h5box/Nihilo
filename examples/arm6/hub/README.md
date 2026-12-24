@@ -73,5 +73,7 @@ from the joints, and with that 12 V go away from the servos, whose converter han
 cannot hold the switch closed, it can only open it: 24 V need the line and a program that runs. The hub keeps its own
 supply and says what happened.
 
-**One broken part can defeat the cut of 24 V:** the switch transistor, if it fails shorted. The joints still let go by
-the line. This is a stop for a small arm on a table, not a safety function of any standard.
+**What still goes wrong.** If the switch transistor fails shorted, the button no longer takes 24 V away; the fuse melts
+only when more than its 15 A flow. The joints still let go by the line, but the servos keep their 12 V, and the hub can
+do no more than tell them to go loose. Two wires of the stop's cable that touch each other stop nothing at all. This is a
+stop for a small arm on a table, not a safety function of any standard.

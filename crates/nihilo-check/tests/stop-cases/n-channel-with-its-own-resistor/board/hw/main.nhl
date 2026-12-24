@@ -1,0 +1,19 @@
+use case/parts
+use transistor/ao3400a, transistor/ao3401a
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net V12 12V
+    net OUT 5V
+    harness { gate: BenchSupply; gate.P -- V12; gate.N -- GND }
+    // The button interrupts what lifts the gate; then its resistor holds it at its source.
+    q1: Ao3400a; q1.D -- V5; q1.S -- OUT
+    V12 -- stop: Mushroom -- r2: Res(1k) -- q1.G
+    q1.G -- r1: Res(10k) -- OUT
+    OUT -- load: Res(1k) -- GND
+}

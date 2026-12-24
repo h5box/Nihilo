@@ -40,6 +40,7 @@ static struct {
     int promised, moves;
 
     nh_time stalled; /* until then */
+    double stalled_load[MAX_PINS];
 
     bool lags, behind, sent_back; /* see nh_core_lags() */
 
@@ -142,6 +143,10 @@ void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t byt
 void nh_flash_waits(nh_part *p, nh_time until) {
     (void)p;
     r.stalled = until;
+    memcpy(r.stalled_load, b->load, sizeof r.stalled_load);
+}
+double rig_stalled_load(int pin) {
+    return r.stalled_load[pin];
 }
 nh_time rig_stalled(void) {
     return r.stalled;
