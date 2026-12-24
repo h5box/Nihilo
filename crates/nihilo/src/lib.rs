@@ -24,6 +24,7 @@ mod package;
 mod parts;
 mod picture;
 mod redteam;
+mod replay;
 mod report;
 mod sim;
 mod solids;
@@ -113,6 +114,8 @@ commands! {
     decompile: Decompile, Effect::Source;
     /// Find what the joints of a robot are like, stiffness, friction, rotor, delay, from a record of its commands and angles
     fit: Fit, Effect::Source;
+    /// Play what the black box of a real device has recorded to the simulated one, and say when the two part and why
+    replay: Replay, Effect::Source;
     /// Hold the simulated device against a real one: a file with what that wrote to its terminal, line by line beside what the simulated one writes
     compare: Compare, Effect::Build;
     /// Look up a diagnostic code, a package, or a topic such as `language`

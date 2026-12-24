@@ -257,14 +257,21 @@ fn lies<'a>(p: &'a Project, (package, files): Named<'a>) -> Vec<(&'a str, &'a st
     files.iter().map(place).collect()
 }
 
-/// The files of the driver in this package that has a header of this name: what the package or a part of it names.
+/// The files of the driver in this package that has a header of this name: what the package or a part of it
+/// names, or all C files at the top of a package that names neither.
 pub fn driver_with(p: &Project, package: &str, header: &str) -> Option<Vec<(String, String)>> {
     let named = |file: &str| file.rsplit('/').next() == Some(header);
     let info = nihilo_lang::describe(p, package).ok()?;
-    let all = info.parts.iter().map(|x| &x.def.drivers).chain([&info.drivers]);
-    let mut found = all.map(|files| lies(p, (package, files)));
-    let files = found.find(|files| files.iter().any(|(_, f)| f.ends_with(".h") && named(f)))?;
-    Some(files.into_iter().map(|(package, file)| (package.to_string(), file.to_string())).collect())
+    let owned = |(package, file): (&str, &str)| (package.to_string(), file.to_string());
+    if info.parts.is_empty() && info.drivers.is_empty() {
+        let files = p.registry.get(package)?.files.keys().filter(|f| !f.contains('/') && (f.ends_with(".c") || f.ends_with(".h")));
+        let files: Vec<_> = files.map(|f| owned((package, f))).collect();
+        return files.iter().any(|(_, f)| named(f)).then_some(files);
+    }
+    let of_parts = info.parts.iter().map(|x| lies(p, (&x.def.package, &x.def.drivers)));
+    let mut all = of_parts.chain([lies(p, (package, &info.drivers))]);
+    let files = all.find(|files| files.iter().any(|(_, f)| f.ends_with(".h") && named(f)))?;
+    Some(files.into_iter().map(owned).collect())
 }
 
 /// A header that comes with a part.

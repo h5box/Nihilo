@@ -139,6 +139,30 @@ How even a beat of 20 kHz is, in cycles between two calls of `hal_every()`; 4000
 against the clock, a kilobyte echoed after each line. After 81 minutes: 483 echoes without a wrong byte, 4.87 million beats, every sum
 of the flash right, and 11 of 17 stores refused, see above. It runs again with the repaired driver.
 
+## The black box
+
+`box/`: a program with the black box of `registry/firmware/black-box`. `steps.json` moves a pin twice, stops the program until its
+watchdog bites, and asks for the box. What the port says from `@box` to `@end` goes into a file, and in `plan/truth/box`
+`nihilo replay FILE` plays it to the simulated chip.
+
+`records/box-revision-0.4.txt` is what a chip of revision 0.4 answered to the first version of that program (without `look`
+and `keep`, and with `starts` as a state). The box outlived a reset over USB and one by the watchdog, with all three starts
+in it. Played to the simulated chip it differs in one thing: `work`, 20000 rounds of multiply and add, took 1752 us each
+time and 1502 us in the simulation. The loop jumps to an instruction of 4 bytes that does not lie at a multiple of 4, for
+which the chip needs one cycle more each round.
+
+`records/box-2-revision-0.4.txt` is from the program as it is now, twice the same but for 1 us at the end, with five starts in one
+box. `nihilo replay` finds all presses, states and starts at the same moments, and three durations that are other ones:
+
+| | chip | simulation | |
+|---|---|---|---|
+| `work`: 20000 rounds of multiply and add | 1752 us | 1502 us | the jump of above |
+| `look`: 1000 calls of `box_note()` with a value that stays | 1690 us | 1541 us | the chip is 9.7 % slower |
+| `keep`: 1000 calls with one that changes each time | 3121 us | 3413 us | the chip is 8.6 % faster |
+
+So a look at a value costs 1.7 us on this chip and a change that is kept 3.1 us. No piece of the design with other parts, joints or
+bridges does that, and `nihilo replay` says so: it is the model of the processor.
+
 ## Not asked yet
 
 Lamps at IO8 or IO10, I2C and CAN with a partner, the converter against a known voltage, the radio, currents, heat.

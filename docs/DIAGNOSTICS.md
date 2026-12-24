@@ -1775,19 +1775,78 @@ reason. Look which of the two it is.
 
 ### R015 - An attack makes a joint go beyond its limits
 
-A cable of a machine broke, a joint was held or a stop was pressed, and for 10 ms or longer a joint was more
-than 2 % faster than its `speed`, or its gear gave more than its `torque`. It is an error if the drive did work on the joint
-meanwhile: nobody commands it any more, and it goes on, or it runs away. A joint that only falls gets
-a warning; a brake, a drive that damps, or a counterweight keeps it slower. What the same scenario shows without any
-attack is told once, as R013. A joint without `speed` and `torque` cannot exceed them.
+`nihilo replay FILE` plays what the black box of a device has written (`firmware/black-box`) to the
+simulated one.
 
-### R016 - A stop does not take the force from a drive
+### H021 - A record that cannot be read
 
-After the time that `within` allows a net of the stop is outside its range, or a drive that the stop cuts goes on working:
-it gave the joint more than its rotor held at that moment and more than its torque does over one degree. A drive that only
-damps takes work and is no finding. J020 and J021 prove the same from the circuit; this one looks at the motion.
+The file has no complete box: lines are missing or changed, or it is from a newer version. The number after
+`@end` tells whether each character has arrived. Ask the device for its box once more and save everything
+from `@box` to `@end`. The lines before and after do no harm; of several boxes the last one counts. Without
+a file, `nihilo replay` looks for `*.box` in `records` of the project.
 
-### R017 - A machine does not go on after a loose plug
+The box knows what the firmware noted, not that a supply was at 24 V or a plug was in. If the harness does not start that
+way by itself, `--like SCENARIO` begins as that scenario does at 0 s; a record that is kept remembers it. A box that
+came over CAN is a list of frames as `candump` writes them, `702#1122` or `702##11122` at the end of a line: the
+characters in the frames of one identifier are put together.
+
+### H022 - The record names something that the design does not have
+
+An input of the box is called like the knob of the part it comes from, `sw.pressed` or `env.temperature`,
+or `ambient`; a command like the terminal in the harness from which it came. Only then does the replay know
+whom to give it to. The same code stands for a value outside the range of the knob: note it in the unit of
+the knob, and tell with `per_unit` how many of the noted numbers one unit is.
+
+### H023 - The record is from another firmware
+
+The channels of the box in the record are not those of the box in this project. Check out the state
+of the project that is in the device and replay the record there. Two programs with the same channels
+cannot be told apart by their boxes.
+
+### H024 - The simulated device does not give out its box
+
+It was sent the line that the record names as the one which asks for the box, at the terminal from which the
+record has commands, or the first in the harness, and did not print a complete one within 20 seconds.
+
+### H025 - The device does something else than the simulation
+
+The message has the first moment at which the two part, counted from the start of the program, the channel, and
+both values. Everything before that was the same. Then the replay asks what in the design would have to be
+different for the simulated device to do what the real one did: a supply, its cable, a resistor, a capacitor, a coil, a
+motor, a knob that the box does not note, the air. It tries one at a time, with all other parts
+anywhere within their tolerances, and names those that explain it, the best first. Several can explain it equally well,
+the two halves of a divider for example. Measure them at the device.
+
+When none explains it to the end, it asks the same of every solder joint of a part with more than two pins, and of solder
+or dirt between each net and the ground, the supply, and its neighbours on the same part.
+
+When nothing explains it, it may be two things at once, a crack that several parts share, something that lasted only a
+moment, such as a supply that dipped, or something that the simulation leaves out. A quantity that is `never noted` in one of
+the two is a difference as well: a sensor that does not answer.
+
+### H026 - A difference that tolerances explain
+
+The device is not like the simulated one with its nominal values, but like one whose parts deviate as much as they are
+allowed to. It is one of the pieces that this design makes; the report says how one such device deviates. If it
+should not do that, ask for closer parts.
+
+### H027 - The box has forgotten the beginning
+
+Its ring was full, and the oldest changes were overwritten. The simulated device starts a second before the
+oldest change that is left, with the inputs of that moment. What the program had already counted or stored then
+is not in the simulated one. Give the box more room, or let it leave out smaller changes with a
+larger `step`.
+
+### H028 - Inputs that come at another time
+
+The replay moves each input until the simulated firmware notes it at the moment the real one did. Here that did
+not succeed within 25 ms. Note an input where the firmware reads it, each time it reads it.
+
+### H029 - The record begins too late to be judged
+
+A state of the program is another one than in the simulated device from the first moment that the box still knows.
+What brought the device there, a command or a count, came before and is overwritten, so nobody can tell a defect
+from a past that is not known. Give the box more room, or stop it earlier, and record it once more.
 
 All wires of a cable were open for 10 ms, as a plug is that somebody hits, and what the scenario promises for the time
 from 100 ms later on does not come true. A device that lost its supply has to start again by itself, one that lost its

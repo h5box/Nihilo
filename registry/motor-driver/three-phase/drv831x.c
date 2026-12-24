@@ -503,7 +503,13 @@ static void power(nh_part *p, void *state, bool on) {
     sleep(p, d);
     if (!on)
         return;
+    static const int DOWN[] = {PIN_NSLEEP, PIN_INHA, PIN_INLA, PIN_INHB, PIN_INLB, PIN_INHC, PIN_INLC};
+    for (unsigned i = 0; i < sizeof DOWN / sizeof *DOWN; i++)
+        nh_pull(p, DOWN[i], NH_LOW);
 #if BY_SPI
+    nh_pull(p, PIN_DRVOFF, NH_LOW);
+    nh_pull(p, PIN_SDI, NH_LOW);
+    nh_pull(p, PIN_SCLK, NH_LOW);
     nh_listen(p, PORT_SPI, &(nh_msg){.bits = 1, .flags = NH_CPHA});
 #endif
     if (nh_level(p, PIN_NSLEEP))

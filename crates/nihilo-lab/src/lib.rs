@@ -9,9 +9,11 @@ pub mod faults;
 pub mod kept;
 pub mod plan;
 mod redteam;
+mod replay;
 
 pub use assault::assault;
 pub use crew::{Watch, play, side_by_side};
 pub use evolve::{Evolution, EvolveOptions, evolve, explore, metric_unit};
 pub use plan::{coverage, sheet, test_plan};
 pub use redteam::{FIRST, RedteamOptions, redteam, redteam_kept};
+pub use replay::{Apart, Channel, Explanation, Kind, Parting, Record, ReplayOptions, ReplayReport, replay};

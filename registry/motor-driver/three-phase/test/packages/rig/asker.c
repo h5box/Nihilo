@@ -17,10 +17,6 @@ static void begin(nh_part *p, asker *a) {
         word |= 1u << 8;
     *a = (asker){.was = true, .busy = true, .word = (uint16_t)word};
     nh_drive(p, PIN_CS, NH_LOW);
-    if (nh_stimulus(p, STIM_WORDS) > 0.5) {
-        nh_msg m = nh_spi_word(word, 16, 2 * HALF, NH_CPHA);
-        nh_send(p, PORT_BUS, &m);
-    }
 }
 
 static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
@@ -38,8 +34,12 @@ static void wake(nh_part *p, void *state) {
         if (go && !a->was)
             begin(p, a);
         a->was = go;
-        nh_wake_at(p,
-                   a->busy && nh_stimulus(p, STIM_WORDS) > 0.5 ? NH_NEVER : nh_now(p) + (a->busy ? HALF : 10 * NH_US));
+        nh_wake_at(p, nh_now(p) + (a->busy ? HALF : 10 * NH_US));
+        return;
+    }
+    if (!a->half && nh_stimulus(p, STIM_WORDS) > 0.5) {
+        nh_msg m = nh_spi_word(a->word, 16, 2 * HALF, NH_CPHA);
+        nh_send(p, PORT_BUS, &m);
         return;
     }
     if (a->half == 32) {

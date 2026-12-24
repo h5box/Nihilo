@@ -42,6 +42,9 @@ into the files a factory needs to build it. There is nothing to draw.
 `nihilo view` writes one page that shows the result to people. Every command takes
 `--json`. The same commands exist as MCP tools (`nihilo mcp`).
 
+When a real device misbehaves: put `firmware/black-box` into the firmware (its header says how), save what
+the device prints, and `nihilo replay FILE` tells when it leaves the simulation and what explains it.
+
 For machines and what is not a board:
 
 - `nihilo solids` makes the brackets, links and housings of the source, as STEP and STL.

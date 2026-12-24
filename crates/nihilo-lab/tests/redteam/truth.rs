@@ -327,6 +327,7 @@ fn a_plug_under_voltage() {
     // What draws from it sleeps below half a volt, and yet by the next morning the capacitors are empty.
     let (rest, _) = extremes(&d, &a, "VIN", 0.995..1.0);
     assert!(rest.abs() < 1e-3, "{rest}");
+    let near = d.parts.iter().find(|p| p.path != "cbulk" && on_supply(&d, p)).expect("the regulator needs a capacitor");
     // The regulator fills 1 uF to 3.3 V within its soft start of 20 us, from 1 V on.
     let netlist = format!(
         "* cable, capacitor and nothing that damps\n\
