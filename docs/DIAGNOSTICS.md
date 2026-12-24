@@ -619,6 +619,30 @@ capacitors hold theirs, and what a motor feeds back while it turns, is not in it
 leaks through open contacts and transistors that are off. The help lists each contact, transistor
 and wire that keeps the net alive if it fails alone.
 
+### J030 - A pair the wrong way round
+
+A cable joins the first wire of a CAN or RS-485 pair with the second one of another board. Compare
+the contacts of both connectors.
+
+### J031 - A bus without its terminations
+
+A CAN or RS-485 bus is a line with 120 ohms between its two wires at both ends and nowhere else.
+ISO 11898-2 allows 100 to 130. Counted are resistors from wire to wire, also two in a row as with a
+split termination, in the units where the line ends; one behind a switch is not counted. A CAN bus
+without any does not work and is an error, everything else a warning. A line that branches into more
+than two ends echoes: lead it from unit to unit, in at one connector and out at the next.
+
+### J032 - Two with the same name on one bus
+
+Two I2C parts on different boards have the same address, which is an error. Or two units of one
+device share a CAN, RS-485 or servo bus and have the very same firmware, so that nothing tells them
+apart: give each its number, `drive1: Joint24(NODE: 1)`, and take it as the address.
+
+### J033 - Two outputs on one wire
+
+Outputs on different boards push against each other, most often because `tx` leads to `tx`. One of the
+two boards has to swap them, or the cable.
+
 ## Firmware and simulation
 
 ### S001 - An expectation did not come true

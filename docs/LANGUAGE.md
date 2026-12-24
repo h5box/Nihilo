@@ -567,8 +567,7 @@ hw/main.nhl                            says: use sensor/bh1750
 ```
 
 A package of the project replaces one of the registry that has the same name. What stands in its
-directory `test` is a device that tries it out and no part of the package: docs/PARTS.md says how
-to add a part that can be trusted.
+directory `test` is a device that tries it out and no part of the package.
 
 ```
 package "1.0.0"

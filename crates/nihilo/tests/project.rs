@@ -616,18 +616,7 @@ fn copy(from: &std::path::Path, to: &std::path::Path) {
 #[test]
 fn a_machine_is_checked_as_a_whole() {
     let dir = Dir::new("machine");
-    for part in [
-        "nihilo.toml",
-        "hw",
-        "hub/nihilo.toml",
-        "hub/nihilo.lock",
-        "hub/hw",
-        "hub/fw",
-        "tip/nihilo.toml",
-        "tip/nihilo.lock",
-        "tip/hw",
-        "tip/fw",
-    ] {
+    for part in ["nihilo.toml", "hw", "hub/nihilo.toml", "hub/hw", "hub/fw", "tip/nihilo.toml", "tip/hw", "tip/fw"] {
         let from = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lever")).join(part);
         if from.is_dir() {
             copy(&from, &dir.0.join(part));
@@ -636,8 +625,12 @@ fn a_machine_is_checked_as_a_whole() {
             std::fs::copy(from, dir.0.join(part)).unwrap();
         }
     }
-    let v = nihilo(&dir.0, &["check", "--locked"]);
-    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec![]), "{v:#}");
+    // The first check writes the lock file of each device, the next one agrees with them.
+    for args in [&["check"][..], &["check", "--locked"]] {
+        let v = nihilo(&dir.0, args);
+        assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec![]), "{v:#}");
+    }
+    let v = nihilo(&dir.0, &["check"]);
     let names: Vec<&str> = v["result"]["units"].as_array().unwrap().iter().map(|u| u["name"].as_str().unwrap()).collect();
     assert_eq!((names, v["result"]["joints"][0].as_str()), (vec!["hub", "tip"], Some("pivot")));
     // 80 x 80 x 60 mm of PETG, 20 x 12 x 200 mm of aluminium, and the board of 12 g.

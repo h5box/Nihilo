@@ -5,6 +5,7 @@
 //! wrong pull-up - is left to simulation.
 
 mod board;
+mod bus;
 mod commerce;
 mod facts;
 mod load;

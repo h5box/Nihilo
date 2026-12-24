@@ -47,10 +47,10 @@ Machines are read and checked, not more. `nihilo check` takes them, and their sc
 with every name and unit looked up, but nothing plays them: neither bodies nor several devices with
 firmware of their own are in the simulator yet. All other commands work on one of its devices.
 
-What `check` does not see: how long a stop takes, and what motors feed back meanwhile; bus load,
-addresses and termination; how warm a wire gets; tracks and contacts on the way of a supply; whether
-bodies hit each other. The mass of a unit is that of a point. Closed chains and a base that moves
-cannot be said.
+What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
+bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of
+a supply; whether bodies hit each other. The mass of a unit is that of a point. Closed chains and a
+base that moves cannot be said.
 
 ## What the source cannot say
 
@@ -250,8 +250,8 @@ that out: see on the first boards by how much.
 ## Brushless joints
 
 `firmware/foc` is a library for firmware that nobody has run on a chip or with a motor. It closes its loops
-in tests around a motor that is calculated, with an average bridge. What that leaves out stands at the
-end of docs/JOINT.md in the repository of Nihilo.
+in tests around a motor that is calculated, with an average bridge. What that leaves out stands
+with the documents in the repository of Nihilo, at the end of the one about joints.
 
 ## The page for people
 

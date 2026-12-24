@@ -25,6 +25,7 @@ pub fn check_machine(m: &Machine) -> Diags {
     supplies(m, &w, &mut out);
     benches(m, &mut out);
     bodies(m, &mut out);
+    crate::bus::buses(m, &w, &mut out);
     crate::stop::stops(m, &mut out);
     out.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
     out
@@ -36,7 +37,7 @@ pub struct Wiring {
     pub groups: Vec<BTreeSet<Place>>,
 }
 
-fn ends_of(m: &Machine, c: &Cable, w: &Wire) -> [Option<Place>; 2] {
+pub fn ends_of(m: &Machine, c: &Cable, w: &Wire) -> [Option<Place>; 2] {
     [(c.from, w.from), (c.to, w.to)].map(|((unit, part), pin)| Some((unit, m.design(unit).parts[part].pins[pin]?)))
 }
 
