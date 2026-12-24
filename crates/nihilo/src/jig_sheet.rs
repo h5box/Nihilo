@@ -2,6 +2,7 @@
 
 use nihilo_fab::markdown::Page;
 use nihilo_ir::*;
+use nihilo_lab::plan::{serial_volts, tool};
 use nihilo_mech::{Solid, how_to_print};
 
 /// For the printed parts `jig`, which hold a board on the contacts of `plan`.
@@ -27,6 +28,11 @@ pub fn sheet(d: &Design, plan: &TestPlan, jig: &[Solid]) -> String {
         ]
         .map(|row| row.map(String::from)),
     );
+    let with = instruments(d, plan);
+    if !with.is_empty() {
+        p.say("Besides these, the test needs");
+        p.list(with);
+    }
 
     p.title(2, "Put it together");
     let (below, above): (Vec<&Probe>, Vec<&Probe>) = plan.probes.iter().partition(|p| p.from_below);
@@ -74,6 +80,39 @@ pub fn sheet(d: &Design, plan: &TestPlan, jig: &[Solid]) -> String {
         .map(String::from),
     );
     p.text()
+}
+
+/// What stands beside the jig and is wired to it.
+fn instruments(d: &Design, plan: &TestPlan) -> Vec<String> {
+    let actions = || plan.steps.iter().map(|s| &s.action);
+    let supply = |a: &TestAction| match a {
+        TestAction::Power { volts, limit_amps, .. } => {
+            let (volts, amps) = (format_si(*volts, Unit::Volt), format_si(*limit_amps, Unit::Ampere));
+            Some(format!("a power supply that gives {volts} and can limit its current to {amps}"))
+        }
+        _ => None,
+    };
+    let mut out: Vec<String> = actions().filter_map(supply).collect();
+    if actions().any(|a| matches!(a, TestAction::MeasureOhms { .. })) {
+        out.push(
+            "a multimeter that measures resistances with less than 0.3 V, for with more the chips begin to conduct: `test.py --help` \
+             tells how to find out"
+                .into(),
+        );
+    } else if actions().any(|a| matches!(a, TestAction::MeasureFarads { .. } | TestAction::MeasureVolts { .. })) {
+        out.push("a multimeter".into());
+    }
+    if plan.serial.is_some() {
+        let level = serial_volts(d).map_or(String::new(), |v| format!(" for signals of {}", format_si(v, Unit::Volt)));
+        out.push(format!("a USB-serial adapter{level}"));
+    }
+    if actions().any(|a| matches!(a, TestAction::Flash { .. })) {
+        out.push(match tool(d).and_then(|command| command.split_whitespace().next()) {
+            Some(program) => format!("a programmer that `{program}` works with"),
+            None => "the programmer of the chip".into(),
+        });
+    }
+    out
 }
 
 /// Where the wires of a contact go.
@@ -140,8 +179,23 @@ mod tests {
         ] {
             assert!(text.contains(line), "{line}\n{text}");
         }
-        // One that is reached from above only needs no bed with contacts.
-        let above = TestPlan { probes: plan.probes[3..4].to_vec(), ..plan };
-        assert!(sheet(&d, &above, &[]).contains("Lay the bed into the foot."));
+        // Whoever buys the contacts buys the instruments at the same time.
+        let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        for thing in [
+            "- a power supply that gives 5V and can limit its current to 200mA",
+            "- a multimeter",
+            "- a USB-serial adapter for signals of 3.3V",
+            "- a programmer that `wlink` works with",
+        ] {
+            assert!(flat.contains(thing), "{thing}\n{text}");
+        }
+        assert!(!flat.contains("resistances with less than"), "nobody measures any here: {text}");
+        // One that is reached from above only needs no bed with contacts, and who only measures
+        // resistances needs a meter for that and nothing else.
+        let ohms = step(TestAction::MeasureOhms { from: nets[1], to: nets[0], min: 1e3, max: 1e6 });
+        let above = TestPlan { probes: plan.probes[3..4].to_vec(), steps: vec![ohms], serial: None, ..plan };
+        let text = sheet(&d, &above, &[]);
+        assert!(text.contains("Lay the bed into the foot."));
+        assert!(text.contains("resistances with less than") && !text.contains("power supply") && !text.contains("programmer"), "{text}");
     }
 }
