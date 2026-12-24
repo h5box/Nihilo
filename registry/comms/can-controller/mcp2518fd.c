@@ -43,7 +43,7 @@ enum { SCLKDIV = 0x10, LPMEN = 8, OSCDIS = 4, PLLEN = 1, XSTBYEN = 0x40 };
 #define NACKERR 0x00040000u
 #define NBIT1ERR 0x00020000u
 
-enum { CLOCKED, CHANGED, LOOPED, REJOINED, PAUSED, TURNED, EVENT_COUNT };
+enum { CLOCKED, CHANGED, LOOPED, REJOINED, PAUSED, TURNED, MISSED, EVENT_COUNT };
 
 typedef struct fifo {
     uint32_t con;
@@ -428,7 +428,7 @@ static void defaults(chip *c) {
     c->sending = NONE;
     c->off = false;
     for (int i = 0; i < EVENT_COUNT; i++)
-        c->due[i] = i == CLOCKED ? c->due[i] : NH_NEVER;
+        c->due[i] = i == CLOCKED || i == MISSED ? c->due[i] : NH_NEVER;
 }
 
 static void reset(nh_part *p, chip *c) {
@@ -1154,6 +1154,8 @@ static void tick(nh_part *p, chip *c) {
     double hertz = c->period ? (double)NH_S / (double)c->period : 0;
     if (before && fabs((double)before * hertz / (double)NH_S - 1) < 0.01 && fabs(hertz - c->hertz) > 0.01 * hertz)
         clock_runs(p, c, hertz);
+    if (c->due[MISSED] == NH_NEVER)
+        at(p, c, MISSED, 10 * NH_US);
 }
 
 static void edge(nh_part *p, void *state, int pin, bool high) {
@@ -1187,6 +1189,12 @@ static void wake(nh_part *p, void *state) {
             feed(p, c);
             settle(p, c);
             listen(p, c);
+            break;
+        case MISSED: /* Four periods without an edge: nobody says that such a clock has stopped. */
+            if (now - c->rose > 4 * c->period)
+                clock_runs(p, c, 0);
+            else
+                at(p, c, MISSED, 10 * NH_US);
             break;
         case CHANGED:
             enter(p, c, c->want);
@@ -1223,7 +1231,7 @@ static void power(nh_part *p, void *state, bool on) {
     memset(c, 0, sizeof *c);
     if (!on)
         return;
-    c->due[CLOCKED] = NH_NEVER;
+    c->due[CLOCKED] = c->due[MISSED] = NH_NEVER;
     c->sending = NONE;
     c->hertz = nh_param(p, PARAM_CRYSTAL);
     nh_drive(p, PIN_TXCAN, NH_HIGH);
