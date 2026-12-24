@@ -40,9 +40,12 @@ way there:
   found nothing on any of the nine. With the usual rules LQFP-100 was complete, and
   QFN-56 lacked 2 to 10 connections: a track there just fits between two pins. On two layers it is worse.
   `crates/nihilo-fab/tests/dense.rs` makes them.
-
-- Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
-  room to spare, in two minutes on four cores. That as many do not fit took five to find out.
+- Boards of 48 to 410 parts, ten made up ones, two layers or four, with 129 to 1076 pads, were all
+  complete, and KiCad found nothing on them (docs/ARCHITECTURE.md, "The bench of whole boards"). On four
+  cores 178 parts took one to two minutes, 410 took four. They consist of small chips with a pitch of
+  0.65 mm or 1.27 mm, plugs and what goes with them, in several copies: no memory, no chip with hundreds of
+  pins, no pairs. Boards by others from PCBench are not in these numbers. That 300 parts do not fit took five
+  minutes to find out.
 - What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
   and the rule check holds the distances and looks at pairs (F010, F023, F025 to
   F027). The router reads `amps`, lays pairs and keeps the larger distances by

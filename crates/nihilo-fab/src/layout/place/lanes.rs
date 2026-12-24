@@ -48,7 +48,7 @@ pub struct Piece {
 }
 
 impl Lanes {
-    /// `items` are the parts, letters are left out.
+    /// Of all items; nothing flows through letters, and they are in nobody's way.
     pub fn new(d: &Design, items: &[Item]) -> Lanes {
         let heavy = d.nets.iter().enumerate().filter(|(n, net)| *n != d.ground && classes::is_solid(&d.board, &net.class));
         let lanes: Vec<Lane> = heavy.filter_map(|(n, net)| Lane::new(d, items, n, net.class.amps?)).collect();
@@ -91,12 +91,13 @@ impl Lanes {
     /// What an item costs that stands beside or in the way.
     pub fn taken(&self, lane: usize, way: &[Piece], item: usize, p: &Pose, hull: &Block) -> f64 {
         let lane = &self.lanes[lane];
-        let Some(stances) = lane.others.get(item) else { return 0.0 };
+        // Letters take no copper.
+        let Some(stance) = lane.others[item].get(p.turn) else { return 0.0 };
         let near = |w: &&Piece| hull.apart(&w.bounds()) < lane.half;
         let missing = |w: &Piece| {
             // On the side where more is free.
             let on = |face: usize| {
-                let gaps = stances[p.turn][face].iter().map(|b| w.gap(&b.shifted(p.x, p.y)));
+                let gaps = stance[face].iter().map(|b| w.gap(&b.shifted(p.x, p.y)));
                 (lane.half - gaps.fold(lane.half, f64::min)).max(0.0)
             };
             (0..2).filter(|f| w.faces[*f]).map(on).fold(f64::INFINITY, f64::min)

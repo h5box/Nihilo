@@ -61,6 +61,10 @@ fn own() -> Vec<Task> {
         Recipe { name: "chips-3", density: 0.45, supply: Supply::Header, ..of(3) },
         Recipe { name: "chips-6", density: 0.42, supply: Supply::Header, ..of(6) },
         Recipe { name: "chips-10", density: 0.4, supply: Supply::Header, ..of(10) },
+        Recipe { name: "tight-6", density: 0.6, supply: Supply::Header, ..of(6) },
+        Recipe { name: "four-6", density: 0.75, supply: Supply::Header, board: "layers 4", ..of(6) },
+        Recipe { name: "four-10", density: 0.65, supply: Supply::Header, board: "layers 4", ..of(10) },
+        Recipe { name: "four-14", density: 0.55, supply: Supply::Header, board: "layers 4", ..of(14) },
     ];
     all.iter().map(|r| Task { name: r.name.into(), design: r.design(), given: None, drawn: None }).collect()
 }

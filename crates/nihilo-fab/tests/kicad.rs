@@ -297,6 +297,26 @@ fn a_finished_board_comes_back_as_it_was() {
     }
 }
 
+/// The ground of a board with 400 parts has as many corners. KiCad reads no line with more than a
+/// million characters.
+#[test]
+fn kicad_opens_an_area_with_many_corners() {
+    if !installed() {
+        return;
+    }
+    let (scratch, mut b) = (Scratch::new("corners"), bench::bench());
+    let turn = |i: u32| std::f64::consts::TAU * f64::from(i) / 60_000.0;
+    // A gear: on a smooth round the corners would be too close to be told apart.
+    let far = |i: u32| if i.is_multiple_of(2) { 9.0 } else { 8.9 };
+    let outer: Vec<Point> = (0..60_000).map(|i| (20.0 + far(i) * turn(i).cos(), 15.0 + far(i) * turn(i).sin())).collect();
+    let polygons = vec![Polygon { outer, holes: Vec::new() }];
+    b.l.tracks.clear();
+    b.l.pours = vec![Pour { net: b.d.ground, layer: Copper::TOP, polygons: polygons.clone() }];
+    let read = script("read.py", &[&scratch.export(&b.d, &b.l, "gear")]);
+    let theirs = filled(&b.d.board, &read, &b.d.nets[b.d.ground].name, Copper::TOP, &[]);
+    assert!(seam(&polygons, &theirs) < SEAM_MM);
+}
+
 /// Copper of a net on a layer, as KiCad has it in its areas, without what is drilled away.
 fn filled(b: &BoardSpec, read: &Value, net: &str, layer: Copper, holes: &[Polygon]) -> Vec<Polygon> {
     let all = read["areas"].as_array().unwrap().iter();

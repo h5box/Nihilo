@@ -826,7 +826,7 @@ Enclosures and jigs stay with the slabs of `nihilo-mech`, which are faster and s
 ### The bench of whole boards
 
 What a change of the placer or the router is worth shows only on whole boards.
-`crates/nihilo-fab/tests/bench.rs` lays out six of our own with 48 parts and more, and those
+`crates/nihilo-fab/tests/bench.rs` lays out ten of our own with 48 parts and more, and those
 of [PCBench](https://github.com/PCBench/PCBench) that `bench/chosen.txt` names. The boards of
 PCBench belong to many people and none of them is in this repository.
 
