@@ -10,6 +10,8 @@ a program and a list of steps, and gets the record back within minutes.
 - `registry/mcu/esp32c3/test-usb` as it stood in 4098e21f, flashed as compiled. The direct start works. Its beat of
   10 kHz (`96 beats in 9950 us, all watched`), echo, 4096 bytes in a row, a port that nobody reads (`not fetched`),
   the refused 3 MHz and the reason of the reset are word for word those of the simulation.
+- A program of 200 KB with constants and code beyond the first pages of 64 KiB, and marks at 512 KiB, 2 MiB and 4 MiB:
+  all of the flash stands in both windows after a direct start, page by page in its order.
 - `make_truth.py` here: it writes a program that measures its own chip and says `name value`. The same image ran in the
   simulation and on the chip. `records/` holds what both said, `compare.py` puts them side by side.
 
@@ -43,6 +45,36 @@ after an erase or a program operation the controller SPI1 itself waits for the f
 stands, and a command that comes meanwhile is forgotten. The driver looked at the first bit only, took the bytes that it
 had just written for the status of the flash, and went on. Waiting for `SPI1_CMD` to be 0 repairs it: 8 of 8 failed
 before, 8 of 8 right after. The model has to keep the second bit as long as the chip does.
+
+## The flash can be read seven to twelve times faster
+
+`speed/` tries every way to read it, `records/flash-reading-revision-0.4.txt` is what came out. Cycles of a core of
+80 MHz for a line of 32 bytes that the cache lacks, some 10 of them the loop that measures:
+
+| | 20 MHz | 26.7 | 40 | 80 MHz | |
+|---|---|---|---|---|---|
+| 0x03, one line | **1175** | 882 | 593 | 253 of 2048 words wrong | what the ROM leaves |
+| 0x0B, one line | 1207 | 906 | 609 | 312 | |
+| 0x3B, two lines for the data | 697 | 523 | 354 | 184 | |
+| 0xBB, two lines for all | 633 | 475 | 322 | **168** | |
+| 0x6B, four lines for the data | 442 | 332 | 226 | 120 | |
+| 0xEB, four lines for all | 362 | 272 | 186 | **100** | |
+
+200 times 8 KiB in each of the last three ways at 80 MHz: not one word wrong. The law: clocks of the flash (8 for the
+command, 24 bits of address and 256 of data by the number of lines, the dummies) times the divider, and 16 more, 18 at
+half and a third of the clock, 23 at a quarter.
+
+What to write, from code in RAM, without interrupts, SPI0 at 0x60003000; names from Espressif's `soc/spi_mem_reg.h`:
+
+- 0xBB: `CTRL` (0x08) |= bits 3, 13, 18, 19, 23 (the lines stay high between address and data, or the flash could take
+  what it sees there for its continuous mode); `USER` (0x18) |= bit 29; `USER1` (0x1C) = 23 << 26 | 3; `USER2` (0x20)
+  = 7 << 28 | 0xBB; `CLOCK` (0x14) = 0x80000000; then empty the cache: `EXTMEM_ICACHE_SYNC_CTRL` (0x600C4028) = 1 with
+  address and size 0, and wait for its bit 1.
+- 0xEB: bit 24 in place of 23, `USER1` 23 << 26 | 5, command 0xEB, and before it `IO_MUX` of the pins 12 and 13 as that
+  of pin 14: the ROM leaves them as plain pins. It works only if bit 1 of the second status register of the flash (command
+  0x35) is set. Here it is; whether it is on another board has to be asked, not assumed.
+- No further cycle is needed at 80 MHz, as in Espressif's own loader. The middle of the window: with one dummy more, the
+  input later by half a cycle, by one, and by all four steps of `DIN_MODE` 3 is right, by one and a half is on the edge.
 
 ## Starting and flashing
 
