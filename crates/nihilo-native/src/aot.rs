@@ -61,7 +61,7 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
             context = inst.context;
         }
     }
-    let about = About { mcu, memory: &memory, roles: isa.roles(), costs: isa.costs(), alignment: isa.alignment() };
+    let about = About { mcu, memory: &memory, roles: isa.roles(), costs: isa.costs(), across: isa.across(), alignment: isa.alignment() };
     let loops = Loops::find(&insts, about);
     let from = Source { about, image: &f.image, insts: &insts, loops: &loops };
     let packed = pack(functions).into_iter().chain(pack(vec![copied]));
@@ -96,6 +96,7 @@ pub struct About<'a> {
     pub memory: &'a Memory,
     pub roles: Roles,
     pub costs: Costs,
+    pub across: u32,
     pub alignment: u32,
 }
 
@@ -229,12 +230,14 @@ fn head(f: &Firmware, about: About, isa: &dyn InstructionSet, soc: &str) -> Stri
     if cache.0 > 0 {
         define("NH_CACHE_LINE", format!("{}u", cache.1));
         define("NH_CACHE_WAYS", format!("{}u", cache.2));
+        define("NH_CACHE_OLDEST", u8::from(mcu.cache.is_some_and(|c| c.oldest)).to_string());
     }
     let data = mcu.data_cache.map_or((0, 0, 0), |c| (c.bytes / c.line, c.line, c.ways));
     define("NH_DATA_LINES", data.0.to_string());
     if data.0 > 0 {
         define("NH_DATA_LINE", format!("{}u", data.1));
         define("NH_DATA_WAYS", format!("{}u", data.2));
+        define("NH_DATA_OLDEST", u8::from(mcu.data_cache.is_some_and(|c| c.oldest)).to_string());
     }
     define("NH_STACK_REGISTER", about.roles.stack.to_string());
     define("NH_MAP_SIZE", format!("{}u", mapped(f, mcu)));
@@ -244,6 +247,8 @@ fn head(f: &Firmware, about: About, isa: &dyn InstructionSet, soc: &str) -> Stri
     // An Arm core has stores that let the next instruction overlap.
     let quickest = core.map_or(1, |_| about.costs.of(Class::Store(1)) + about.costs.unit_store);
     define("NH_QUICKEST_STORE", quickest.to_string());
+    define("NH_TAKES_UNALIGNED", about.costs.unaligned.to_string());
+    define("NH_TAKES_ACROSS", about.across.to_string());
     if let Some(core) = core {
         let isa = core.isa;
         define("NH_RV32", "1".into());

@@ -287,6 +287,11 @@ fn outside(d: &Design, part: PartId) -> Option<&Behavior> {
 }
 
 fn shows_text(d: &Design, part: PartId, arg: &Arg) -> Result<(), Diag> {
+    if d.def(part).class == PartClass::Display {
+        let readable = d.def(part).behavior.as_ref().is_some_and(|b| b.shows_text);
+        let help = "nobody has told how its letters look: `.font` in its model, see nh_model.h; `lit` counts its pixels";
+        return if readable { Ok(()) } else { Err(wrong(arg, "a display with letters").help(help)) };
+    }
     match outside(d, part) {
         Some(b) if b.shows_text => Ok(()),
         Some(b) => {

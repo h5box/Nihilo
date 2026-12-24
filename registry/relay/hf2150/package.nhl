@@ -8,6 +8,9 @@ use transistor/ao3400a
 part Hf2150 {
     class switch
     brief "Hongfa HF2150-1A-24DE, coil 24 V 660 ohm, one contact that closes, 20 A at 30 V DC"
+    param contacts text "COM NO: COIL1 COIL2"
+    // The sheet's drop-out voltage at 23 C.
+    param releases voltage 2.4V
     pin 1 COIL1 passive
     pin 2 COIL2 passive
     pin 3 COM passive

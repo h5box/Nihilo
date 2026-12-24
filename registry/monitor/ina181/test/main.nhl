@@ -1,0 +1,99 @@
+// 10 mohm in the supply of a load: 0.5 V for an ampere, above 2.5 V.
+use passive
+use monitor/ina181
+use bench
+use world/bench-supply
+use world/bench-load
+
+device Ina181Test {
+    net BUS 24V
+    net LOAD 24V
+    net V5 5V
+    net OUT
+    net MIDDLE
+    net PUSH 26V
+    net GND ground
+    u: Ina181a2
+    u.VS -- V5 -- c1: Cap(100nF) -- GND
+    u.GND -- GND
+    u.IN_P -- BUS
+    u.IN_N -- LOAD
+    u.REF -- MIDDLE
+    u.OUT -- OUT -- r1: Res(10k) -- GND
+    harness {
+        shunt: BenchOhms(10mohm)
+        shunt.A -- BUS
+        shunt.B -- LOAD
+        main: BenchSupply
+        main.P -- BUS
+        main.N -- GND
+        logic: BenchSupply
+        logic.P -- V5
+        logic.N -- GND
+        middle: BenchSupply
+        middle.P -- MIDDLE
+        middle.N -- GND
+        load: BenchLoad
+        load.P -- LOAD
+        load.N -- GND
+        motor: BenchLoad
+        motor.P -- PUSH
+        motor.N -- LOAD
+        push: BenchSupply
+        push.P -- PUSH
+        push.N -- GND
+    }
+}
+
+// 1 % of error and 0.5 mV at the input are allowed: at 3 A 40 mV. The bias current adds 75 uA.
+scenario measures for 8ms {
+    set main.volts 24V
+    set push.volts 26V
+    set logic.volts 5V
+    set middle.volts 2.5V
+    at 1ms set load.amps 3A
+    expect volts OUT 2.495V..2.505V from 0.5ms to 1ms
+    expect volts OUT 3.99V..4.01V from 1.1ms to 2ms
+    // A step of 2 A: 210 kHz pass, so after 1.7 us 90 % are there.
+    at 2ms set load.amps 1A
+    at 3ms set load.amps 3A
+    expect volts OUT 2.99V..3.01V from 2.1ms to 3ms
+    expect volts OUT 3.3V..3.95V from 3.0007ms to 3.001ms
+    expect volts OUT 3.95V..4.01V from 3.005ms to 3.99ms
+    at 4ms set u.error 500uV
+    expect volts OUT 4.015V..4.035V from 4.1ms to 5ms
+    at 5ms set u.error 0V
+    at 5ms set load.amps 0A
+    at 5ms set motor.amps 3A
+    expect volts OUT 0.99V..1.01V from 5.1ms to 6ms
+    at 6ms set motor.amps 0A
+}
+
+// A short circuit in the load leaves the output at its upper end, and 0.1 ms later it measures again.
+scenario shorted for 6ms {
+    set main.volts 24V
+    set push.volts 24V
+    set logic.volts 5V
+    set middle.volts 2.5V
+    set load.amps 1A
+    at 2ms pulse load.shorted 1 for 1ms
+    expect volts OUT 4.97V..5V from 2.1ms to 2.9ms
+    expect volts OUT 2.99V..3.01V from 3.1ms
+}
+
+// The supply comes slowly, sags to 2.7 V and goes; REF stands at 1 V all the time that there is a supply.
+scenario supply for 40ms {
+    set main.volts 24V
+    set push.volts 24V
+    set logic.volts 0V
+    set middle.volts 0V
+    set load.amps 2A
+    at 0ms set logic.volts 5V over 10ms
+    at 5ms set middle.volts 1V
+    expect volts OUT 1.98V..2.02V from 10ms to 15ms
+    at 15ms set logic.volts 2.7V over 1ms
+    expect volts OUT 1.98V..2.02V from 15ms to 25ms
+    at 25ms set middle.volts 0V over 1ms
+    at 26ms set logic.volts 0V over 5ms
+    expect volts OUT ..0.1V from 34ms
+}

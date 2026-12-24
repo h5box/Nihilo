@@ -87,7 +87,7 @@ fn names_that_mean_nothing() {
         ("a net that does not exist", |l| l.tracks[3].net = 99),
         ("a net that does not exist", |l| l.vias[1].net = usize::MAX),
         ("a net that does not exist", |l| l.pours[0].net = 4),
-        ("a net that does not exist", |l| l.unrouted.push(Unrouted { net: 7, from: (1.0, 1.0), to: (2.0, 2.0) })),
+        ("a net that does not exist", |l| l.unrouted.push(Unrouted::new(7, (1.0, 1.0), (2.0, 2.0)))),
         ("a part that is not on this board", |l| {
             l.placements.push(Placement { part: 12, x_mm: 5.0, y_mm: 5.0, rot_deg: 0.0, face: Face::Top })
         }),
@@ -292,11 +292,11 @@ fn missing_connections_without_pads() {
     let mut d = good.d.clone();
     d.nets.push(Net { pins: Vec::new(), name: "E".into(), ..d.nets[0].clone() });
     let mut l = good.l.clone();
-    l.unrouted.push(Unrouted { net: d.nets.len() - 1, from: (12.0, 12.0), to: (14.0, 12.0) });
+    l.unrouted.push(Unrouted::new(d.nets.len() - 1, (12.0, 12.0), (14.0, 12.0)));
     let found = drc(&d, &l);
     assert_eq!(found.0.iter().map(|x| &*x.code).collect::<Vec<_>>(), ["F003"], "{}", found.render(&Default::default()));
     let mut l = good.l.clone();
     l.placements.clear();
-    l.unrouted.push(Unrouted { net: 0, from: (12.0, 12.0), to: (14.0, 12.0) });
+    l.unrouted.push(Unrouted::new(0, (12.0, 12.0), (14.0, 12.0)));
     assert!(drc(&good.d, &l).0.iter().any(|x| x.code == "F003"));
 }

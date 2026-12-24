@@ -1,0 +1,8 @@
+# YLPTEC K78xx-1000R3, V1.00, 06/2013
+# There is no table of absolute ratings. Above 71 C ambient it wants less than 1 A.
+part,what,pin,low,high,page
+K7805,operating,VIN,8V,36V,1
+K7805,absolute,VIN,,,-
+K7805,absolute,VOUT,,,-
+K7805,amps,,,1A,1
+K7805,ambient,,-40C,85C,2

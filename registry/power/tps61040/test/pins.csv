@@ -1,0 +1,7 @@
+# TI SLVS413F, page 3, DBV
+pad,name,kind
+1,SW,analog
+2,GND,ground
+3,FB,analog
+4,EN,input
+5,VIN,power-in

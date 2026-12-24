@@ -96,6 +96,8 @@ impl Bench {
             accessories: Vec::new(),
             off_board: false,
             mass_g: None,
+            fails: Vec::new(),
+            tells_temperature: false,
             span: None,
         });
         self.design.parts.push(Part {
@@ -172,10 +174,14 @@ impl Bench {
         self.add(path, class, pins, Some(behavior), Vec::new())
     }
 
-    /// Another element of a part, between pins of these names.
+    /// Another element of a part, between pins of these names. `.x` is a node inside of it.
     pub fn inside(&mut self, part: PartId, name: &str, kind: ElementKind, pins: &[&str], params: &[(&str, f64)]) {
         let def = &self.design.defs[self.design.parts[part].def];
-        let nodes = pins.iter().map(|p| Node::Pin(def.pin(p).unwrap())).collect();
+        let node = |p: &&str| match p.strip_prefix('.') {
+            Some(inner) => Node::Internal(inner.into()),
+            None => Node::Pin(def.pin(p).unwrap()),
+        };
+        let nodes = pins.iter().map(node).collect();
         self.design.parts[part].elements.push(make(name, kind, nodes, params));
     }
 

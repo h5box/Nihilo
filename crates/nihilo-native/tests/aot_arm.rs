@@ -70,8 +70,8 @@ fn through_windows() {
         let window = |base, bytes, of| MemoryWindow { base, bytes, of };
         let last = whole.ram_base + whole.ram_bytes - 0x2000;
         let mcu = if core == "cortex-m4" {
-            let cache = Some(MemoryCache { bytes: 1024, line: 32, ways: 32 });
-            let data_cache = Some(MemoryCache { bytes: 256, line: 32, ways: 8 });
+            let cache = Some(MemoryCache { bytes: 1024, line: 32, ways: 32, oldest: false });
+            let data_cache = Some(MemoryCache { bytes: 256, line: 32, ways: 8, oldest: false });
             McuInfo { cache, data_cache, windows: vec![window(0x1000_0000, 0x2000, last), window(0, 0x1_0000, whole.flash_base)], ..whole }
         } else {
             // As in the ESP32-C3: 4 MiB for code at one address and for data at another.
@@ -134,8 +134,8 @@ fn a_ram_for_data() {
 #[test]
 #[ignore = "a measurement"]
 fn a_second_of_control() {
-    let cache = Some(MemoryCache { bytes: 1024, line: 32, ways: 32 });
-    let data_cache = Some(MemoryCache { bytes: 256, line: 32, ways: 8 });
+    let cache = Some(MemoryCache { bytes: 1024, line: 32, ways: 32, oldest: false });
+    let data_cache = Some(MemoryCache { bytes: 256, line: 32, ways: 8, oldest: false });
     let cached = McuInfo { cache, data_cache, ..mcu("cortex-m4") };
     for (core, whole) in [("cortex-m4", mcu("cortex-m4")), ("cortex-m4 with its caches", cached)] {
         let flags = ["-O2", "-DPERIOD=8500", "-DROUNDS=20000"];

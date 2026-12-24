@@ -1,0 +1,19 @@
+// C004 C050
+// 6.6 V, where 6 V are the most that it bears.
+use sensor/tsop38238
+use world/bench-supply
+
+device Wrong {
+    net V 6.6V
+    net GND ground
+    t: IrReceiver
+    t.VS -- V
+    t.GND -- GND
+    t.OUT -- o: TestPoint
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+    board { size 40mm x 30mm }
+}

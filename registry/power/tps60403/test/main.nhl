@@ -1,0 +1,107 @@
+use passive
+use power/tps60403
+use bench
+use world/bench-supply
+use world/bench-load
+
+// Figure 1 of the maker, with 1 uF of ceramic three times.
+device Tps60403Test {
+    net MAIN 5V
+    net NEG -5V
+    net UP
+    net DOWN
+    net GND ground
+    u: Tps60403
+    u.IN -- MAIN -- cin: Cap(1uF, volts: 50V, footprint: "0805") -- GND
+    u.GND -- GND
+    u.CFLY_P -- UP -- cfly: Cap(1uF, volts: 50V, footprint: "0805") -- DOWN -- u.CFLY_N
+    u.OUT -- NEG -- cout: Cap(1uF, volts: 50V, footprint: "0805") -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- GND
+        load.N -- NEG
+        // Pulls the output further below ground.
+        motor: BenchMotor
+        motor.P -- GND
+        motor.N -- NEG
+
+        back: BenchLoad
+    }
+}
+
+// Figure 15 at 5 V: -4.52 V with 60 mA. Figure 3: 97 % at 5 mA, 90 % at 60 mA. 425 uA without a load.
+scenario loaded for 6ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 100us
+    expect volts NEG -5.01V..-4.98V from 1ms to 2ms
+    expect current u 0.4mA..0.46mA from 1.2ms to 2ms
+    at 2ms set load.amps 5mA
+    expect current u 5.3mA..5.5mA from 3ms to 4ms
+    at 4ms set load.amps 60mA
+    expect volts NEG -4.65V..-4.4V from 5ms
+    expect current u 60mA..61mA from 5ms
+}
+
+// Figure 15 at 3.3 V: -2.75 V with 60 mA, -3.0 V with 30 mA.
+scenario less for 5ms {
+    set main.volts 0V
+    at 0ms set main.volts 3.3V over 100us
+    set load.amps 30mA
+    expect volts NEG -3.06V..-2.94V from 2ms to 3ms
+    at 3ms set load.amps 60mA
+    expect volts NEG -2.8V..-2.55V from 4ms
+}
+
+// Figure 15 at 1.8 V: -1.4 V with 30 mA; with 40 mA it falls to -0.6 V, and comes back.
+scenario little for 9ms {
+    set main.volts 0V
+    at 0ms set main.volts 1.8V over 100us
+    at 2ms set load.amps 25mA
+    expect volts NEG -1.55V..-1.38V from 3ms to 4ms
+    at 4ms set load.amps 40mA
+    expect volts NEG -0.95V..-0.3V from 5.5ms to 6ms
+    at 6ms set load.amps 5mA
+    expect volts NEG -1.8V..-1.65V from 8ms
+}
+
+scenario slow-rise for 25ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 20ms
+    set load.amps 5mA
+    expect volts NEG -20mV..20mV to 6ms
+    expect volts NEG -5V..-4.9V from 21ms
+}
+
+// To half and back.
+scenario sag for 6ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 100us
+    set load.amps 10mA
+    at 2ms set main.volts 2.5V over 50us
+    at 4ms set main.volts 5V over 50us
+    expect volts NEG -2.42V..-2.3V from 3ms to 4ms
+    expect volts NEG -4.95V..-4.85V from 5ms
+}
+
+// Nothing but the slower clock keeps a short small.
+scenario shorted for 6ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 100us
+    at 2ms pulse load.shorted 1 for 1ms
+    expect current u 0.1A..0.3A from 2.3ms to 3ms
+    expect volts NEG -5.01V..-4.9V from 5ms
+}
+
+// What pulls the output further down goes through the switches back into the input.
+scenario fed-back for 5ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 100us
+    at 2ms set motor.amps 20mA
+    at 3ms set motor.amps 0A
+    expect volts NEG -5.3V..-4.98V from 1ms
+    expect current u -21mA..-18mA from 2.3ms to 3ms
+    expect volts NEG -5.01V..-4.98V from 4.5ms
+}

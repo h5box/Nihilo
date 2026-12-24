@@ -16,13 +16,26 @@ fn what_is_refused() {
     let f = firmware("rv32ec", "-Os", &[("main.c", PLAIN)]);
     let good = mcu("rv32ec");
     let seen = |base, bytes, of| McuInfo { windows: vec![MemoryWindow { base, bytes, of }], ..good.clone() };
-    let cached = |bytes, line, ways| McuInfo { cache: Some(MemoryCache { bytes, line, ways }), ..good.clone() };
+    let cached = |bytes, line, ways| McuInfo { cache: Some(MemoryCache { bytes, line, ways, oldest: false }), ..good.clone() };
     let takes = |cycles| McuInfo { cycles: Some(cycles), ..good.clone() };
     let usual = CoreCycles::default();
     let cases: &[(&str, McuInfo)] = &[
-        ("its `cycles` cannot be: each instruction takes 1 to 40 cycles", takes(CoreCycles { load: 0, ..usual })),
-        ("its `cycles` cannot be: each instruction takes 1 to 40 cycles", takes(CoreCycles { divide: 41, ..usual })),
-        ("its `cycles` cannot be: each instruction takes 1 to 40 cycles", takes(CoreCycles { load_use: 255, ..usual })),
+        (
+            "its `cycles` cannot be: each instruction takes 1 to 40 cycles, a division by 0 with the zeros of its divisor, too",
+            takes(CoreCycles { divide: 9, divisor_zeros: 1, ..usual }),
+        ),
+        (
+            "its `cycles` cannot be: each instruction takes 1 to 40 cycles, a division by 0 with the zeros of its divisor, too",
+            takes(CoreCycles { load: 0, ..usual }),
+        ),
+        (
+            "its `cycles` cannot be: each instruction takes 1 to 40 cycles, a division by 0 with the zeros of its divisor, too",
+            takes(CoreCycles { divide: 41, ..usual }),
+        ),
+        (
+            "its `cycles` cannot be: each instruction takes 1 to 40 cycles, a division by 0 with the zeros of its divisor, too",
+            takes(CoreCycles { load_use: 255, ..usual }),
+        ),
         (
             "its `cycles` cannot be: a store takes 1 at a unit of the chip and 2 in RAM, the wrong way round",
             takes(CoreCycles { unit_store: 1, ..usual }),

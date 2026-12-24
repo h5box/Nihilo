@@ -1,0 +1,37 @@
+// S002
+// 29 V on one wire while the other is held at ground: each alone bears 58 V, but 27 V is all they bear between them.
+use passive
+use comms/can
+use world/bench-supply
+
+device Between {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net HIGH
+    x: Tja1051t3
+    x.VCC -- V5
+    x.VIO -- V3V3
+    x.GND -- GND
+    x.S -- GND
+    x.TXD -- V3V3
+    x.RXD -- xr: TestPoint
+    x.CANH -- HIGH
+    x.CANL -- r: Res(1k) -- GND
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        wrong: BenchSupply
+        wrong.P -- HIGH
+        wrong.N -- GND
+    }
+}
+scenario touched for 30ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set wrong.volts 0V }
+    at 10ms set wrong.volts 29V over 1ms
+    expect volts HIGH 28.9V..29.1V from 20ms
+}

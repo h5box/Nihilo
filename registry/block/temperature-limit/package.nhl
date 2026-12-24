@@ -1,0 +1,60 @@
+package "1.0.0"
+brief "Says when a thermistor is too hot, without a program: 42 C to 117 C, and a broken wire counts as too hot"
+use analog/comparator
+use diode/schottky
+use passive
+
+// For a thermistor of 10 kohm with B = 3380 K, `passive/ntc`: `limit.probe -- hot_spot: Ntc10k -- GND`. Everything
+// is a share of the supply, so 2.8 V to 5.5 V make no difference.
+//
+// The probe is pulled up by 10 kohm (and by 110 kohm more through `r_step` as long as all is well), with 22 kohm to
+// ground. Its voltage falls as it gets hot. `hot` compares it with trip / (10 kohm + trip) of the supply:
+//     trip 4.7 kohm 42 C, 3.3 kohm 55 C, 2.2 kohm 70 C, 1.5 kohm 85 C, 1 kohm 101 C, 680 ohm 117 C,
+// each 1 K more or less for the error of a comparator, 1 K for resistors of 1 %, and good again 4 K below it. A wire that
+// is shorted reads as hot. One that is broken leaves the probe at 0.72 of the supply, one at
+// -20 C at 0.66, and `gone` parts them at 0.69: below -20 C a good one may count as broken. If the wire breaks while it
+// is too hot, `ok` is high for up to 15 ms, as the probe rises past all the good values.
+module TemperatureLimit {
+    brief "ok is high while a thermistor of 10 kohm, B 3380 K, from probe to gnd is there and cooler than trip says: 4.7k 42 C, 3.3k 55 C, 2.2k 70 C, 1.5k 85 C, 1k 101 C, 680 ohm 117 C, 3 K more or less, and good again 4 K below. Broken or shorted counts as too hot; below -20 C a good one may, too. It answers 10 ms late, and for 15 ms wrongly high if the wire breaks while it is too hot. vcc 2.8 to 5.5 V. ok is pulled up by 10 kohm and drives an enable that is on when high. probe bears vcc and gnd, not 12 or 24 V, and 8 kV of a spark. It does not tell a thermistor that has come off what it measures"
+    param trip resistance 1.5k
+    port vcc 3.3V
+    port gnd ground
+    port probe
+    // Pulled to the supply by 10 kohm; low, at most 0.5 V, when too hot, broken, shorted. For the enable of what heats.
+    port ok
+
+    net hot_at
+    net gone_at
+    net cool
+    vcc -- r_pull: Res(10k) -- probe -- r_open: Res(22k) -- gnd
+    // Hum on a cable; and with less than 470 nF sparks of 8 kV would be too much for the comparators.
+    probe -- c_probe: Cap(470nF) -- gnd
+    vcc -- r_hot: Res(10k) -- hot_at -- r_trip: Res(trip) -- gnd
+    vcc -- r_gone: Res(10k) -- gone_at -- r_gone_low: Res(22k) -- gnd
+
+    hot: Lmv331
+    hot.VCC -- vcc
+    hot.GND -- gnd
+    hot.IN1P -- probe
+    hot.IN1N -- hot_at
+    hot.OUT1 -- cool
+    vcc -- r_cool: Res(10k) -- cool
+    cool -- r_step: Res(100k) -- probe
+    // A broken wire must not reach `r_step`, or it would hide itself.
+    ok -- joins: Schottky(1A, footprint: "SOD-123") -- cool
+
+    gone: Lmv331
+    gone.VCC -- vcc
+    gone.GND -- gnd
+    gone.IN1P -- gone_at
+    gone.IN1N -- probe
+    gone.OUT1 -- ok
+    vcc -- r_ok: Res(10k) -- ok
+
+    layout {
+        place c_probe near hot.IN1P within 5mm
+        place r_trip near hot.IN1N within 8mm
+        place gone near hot within 12mm
+        place r_gone_low near gone.IN1P within 8mm
+    }
+}

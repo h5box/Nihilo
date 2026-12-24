@@ -1,0 +1,15 @@
+package "1.0.0"
+brief "What the converter is tried with"
+
+part BenchMotor {
+    class harness
+    brief "Pushes current into the output"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    stimulus amps 0A 0A..5A "current out of P"
+    model {
+        supply volts INNER N volts 40V ohms 1mohm
+        load push INNER P amps amps volts_min 0.1V
+    }
+}

@@ -1,0 +1,65 @@
+// C004
+// FSW, which bears 7 V, at an input of 12 V.
+use passive
+use power/tps62130
+use bench
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 12V
+    net VOUT 3.3V
+    net SW
+    net FB
+    net SS
+    net GOOD
+    net ON
+    net MORE
+    net GND ground
+
+    u: Tps62130
+    u.PVIN -- MAIN
+    u.AVIN -- MAIN
+    u.PGND -- GND
+    u.AGND -- GND
+    u.SW -- SW
+    u.VOS -- VOUT
+    u.FB -- FB
+    u.EN -- ON
+    u.DEF -- MORE
+    u.FSW -- MAIN
+    u.SS -- SS
+    SS -- css: Cap(2.2nF) -- GND
+    VOUT -- up: Res(100k) -- GOOD
+    u.PG -- GOOD
+    MAIN -- cin: Cap(10uF, volts: 25V) -- GND
+    MAIN -- cin2: Cap(100nF) -- GND
+    VOUT -- cout: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(2.2uH, ohms: 21mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(470k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(150k)
+        lower.A -- FB
+        lower.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        enable: BenchSupply
+        enable.P -- ON
+        enable.N -- GND
+        more: BenchSupply
+        more.P -- MORE
+        more.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}

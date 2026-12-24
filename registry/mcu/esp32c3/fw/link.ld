@@ -61,8 +61,19 @@ SECTIONS {
         _ebss = .;
     } > RAM :data
 
+    /* What a reset leaves as it is, unless the supply went too */
+    .noinit (NOLOAD) : {
+        *(.noinit .noinit.*)
+        . = ALIGN(4);
+        _enoinit = .;
+    } > RAM :data
+    /* From here on the ROM uses the RAM in every start: buffers of the download mode, its stack, its variables
+     * (bootloader.ld of ESP-IDF 5.3). One chip of revision 0.4 that started from flash left all below 0x3fcde400 as
+     * it was; the download mode was not tried. */
+    ASSERT(SIZEOF(.noinit) == 0 || _enoinit <= 0x3fccae00, "what a reset shall leave as it is lies where the ROM writes")
+
     _estack = ORIGIN(RAM) + LENGTH(RAM);
-    ASSERT(_estack - _ebss >= 4096, "static data leaves less than 4 KiB of RAM for the stack")
+    ASSERT(_estack - _enoinit >= 4096, "static data leaves less than 4 KiB of RAM for the stack")
 
     /DISCARD/ : { *(.eh_frame .comment .note.*) }
 }

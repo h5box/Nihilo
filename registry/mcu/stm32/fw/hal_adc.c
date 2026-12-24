@@ -80,13 +80,23 @@ void adc_on(void) {
 }
 
 /* One conversion, 0..4095. Those in step with a motor may come in between. */
-static uint32_t convert(uint32_t adc, uint32_t channel) {
+static uint32_t convert_once(uint32_t adc, uint32_t channel) {
     io_put(ADC_SQR1(adc), channel << 6);
     io_put(ADC_ISR(adc), EOC);
     io_put(ADC_CR(adc), ADVREGEN | ADSTART); /* the other bits do nothing when written 0 */
     if (!turns(ADC_ISR(adc), EOC, EOC, 10000))
         io_give_up();
     return io_get(ADC_DR(adc));
+}
+
+/* DS table 60: at least 1000 conversions a second, so the first after a pause does not count. */
+static uint32_t convert(uint32_t adc, uint32_t channel) {
+    static uint32_t used[8]; /* the millisecond after each converter's last conversion, 0 for none yet */
+    uint32_t *last = &used[adc >> 8 & 7], now = hal_millis() + 1;
+    if (*last != now)
+        convert_once(adc, channel);
+    *last = now;
+    return convert_once(adc, channel);
 }
 
 uint16_t hal_adc_read(hal_adc in) {

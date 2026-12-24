@@ -145,8 +145,10 @@ sense amp.INP at shunt.A             // measures at this end of the shunt
 
 `amps` comes before `volts`. What follows for width, vias and distance is told in
 `report.md`, and docs/FAB.md has the formulas. The rule check holds the distances and says
-whether a pair is one; whether the copper is wide enough for its current is judged by the
-physics from the current of the scenarios.
+whether a pair is one. USB of 12 Mbit/s over less than 100 mm works without: there a wrong pair is a warning, at
+480 Mbit/s and for whatever is faster an error. Whether the copper is wide enough for its current is judged by the
+physics from the current of the scenarios. `nihilo fab` gives a net that carries much in a scenario
+its room without `amps`, and says so (F031); where the source states more, that counts.
 
 `sense PIN at PIN` is for whatever measures millivolts: a milliohm of copper counts like a
 milliohm of the shunt. Both pins are connected as usual, with `--`; `sense` says that the copper of
@@ -237,6 +239,9 @@ Copper stays as far from a cut-out as from the edge, and no part reaches over it
 lower left corner where the square around it has one, and `edge bottom` is the lower side of that
 square. Where that side is round, a part stands as far inwards as its corners need, and a socket
 ends at the chord that is as long as the socket is wide; `at` moves both along the round edge.
+A sensor with a `shaft` port, the only one of the device, stands exactly in the middle of a circle:
+there the shaft ends whose magnet it reads. `place enc bottom` turns it to the other side, any other
+`place` of this part puts it elsewhere, and so does an opening in the middle.
 
 **`heatsink`** is anything that takes heat out of a side of the board: fins, the housing, the
 structure of a machine. It states the area that touches the board and its middle, its resistance
@@ -289,6 +294,9 @@ evolve {
 
 Metrics: `cost`, `bom-lines`, `supply-current`, `current PART`, `peak-current
 PART`, `rise-time NET`, `ripple NET`. `maximize` asks for as much as possible of one.
+
+`cost 8USD from 100` holds at 100 pieces, whatever `quantity` is: so the first five can be ordered of what is meant to
+be cheap in a series. Without `from` it holds at `quantity`.
 
 Without `limits` a device is made 5 times and used at 0 to 40 C, and nothing else is
 limited. The values of `enclosure` above are the defaults; without the block there is none.
@@ -412,8 +420,9 @@ are those it had while it lay flat: `wall.back` is the free end, and `wall.top` 
 or z of the solid; a torque turns about an axis through the middle of these sides. Loads with the same name act
 together, others one at a time. `hold` names the sides that do not move. The computed stress is held against the strength of
 the material, and for prints also against that between the layers, which lie flat in x and y:
-`solids` and `check` say how many times the load the solid holds, and warn below twice (`M007`). That takes
-some seconds for each load. A side is called as at an edge; `foot` alone means all its sides.
+`solids` and `check` say how many times the load the solid holds, and warn below twice (`M007`). Look at the line below it, too: where the
+solid gives way most, how far and in which direction, for a load that points the wrong way passes as easily. That takes
+some seconds for each load, once. A side is called as at an edge; `foot` alone means all its sides.
 
 `hold screws with "M4" "8.8" into "6061" 8mm` says that screws of this size and class sit in the holes `screws`, 8 mm deep in a
 thread in that material; without `into` they have nuts. Then you also hear how many times the load they hold (`M008`). The
@@ -524,7 +533,8 @@ bearings outlive at that torque.
 
 ## Scenarios
 
-A scenario is a story and what must hold. `sim` runs them all (`sim NAME --live` plays one by the clock on the wall, with
+A scenario is a story and what must hold. It stands on its own in the source, beside the `device` or the `machine` and not in
+its braces. `sim` runs them all (`sim NAME --live` plays one by the clock on the wall, with
 its serial cables as ports of this computer), `evolve` uses them
 to judge variants, `redteam` to judge damage.
 
@@ -548,6 +558,7 @@ scenario too-hot for 4s {
     expect term never "ALARM" to 1s                    // and not before
     expect term "T=" from 1s to 2s                     // once in between, whatever came earlier
     expect term never "ERR"
+    expect oled "500 g" by 1s                          // it stands on the display
 }
 ```
 
@@ -560,7 +571,8 @@ scenario too-hot for 4s {
 | `lit PART 200..` | pixels that are not black, looked at every 10 ms. A light such as `led/ws2812b` has one |
 | `color PART "#200000".."#ff1010"` | the colour of every pixel, likewise; red, green and blue are each between the two |
 | `PART "text"` | what the model of a terminal shows with `nh_console`. The end of the text comes in the window; it may begin in an earlier line, as in `"ready\r\nT=2"` |
-| `PART never "text"` | it does not come in the window |
+| `DISPLAY "text"` | it stands on the display, looked at every 10 ms and at both ends of the window. The model names the letters of its driver, and they are found among the pixels in any size, place and two colours, also on a display that is turned. The text stands in one line and one size; the degree sign of `OLED_DEGREE` is a `°` here. `nihilo sim` lists what was read |
+| `PART never "text"` | it does not come in the window; of a display: at no look it stands there |
 
 The window is `from 1s to 2s`; without `from` it begins with the scenario and without `to` it
 ends with it. `by 2s` is for what has to happen once until then. `lit` and `color` without
@@ -590,6 +602,34 @@ scenario relay for 3s {
 
 A stimulus called `temperature` follows the ambient until it is set.
 
+## When a part breaks
+
+`limits` is the budget of the design, `expect` what the sound device does in one scenario at its time.
+`safety`, at most once in a device, is the little that has to hold even when any one part of it is broken:
+
+```
+safety {
+    volts VSERVO -1V..16V                       // always: in every scenario, from beginning to end
+    volts V5 4.5V.. within 50ms                 // but for 50 ms at a stretch: a lower limit needs that, for every net begins at 0 V
+    current motor ..2A
+    temperature any ..150C                      // every part whose temperature is known
+    when set estop.closed 0 {                   // from this act on, until the scenario ends or undoes it
+        volts VSERVO ..4V within 100ms
+    }
+    told by pc, red                             // of all that speaks, shines or sounds only these count
+    accidents shorted, reversed                 // scenarios in which the world outside is at fault
+    exclude rtop half, q.G open "why it cannot happen here"
+    second-fault after start                    // it is an error, not a warning, if a fault stays hidden and the next one is dangerous
+}
+```
+
+A line is `volts NET`, `current PART`, `frequency NET` or `temperature PART` with a range, and what is measured is
+what `expect` measures. The act of a `when` is written as in a scenario, without `at`. For the temperature of a part its
+package must have `rating { theta-ja .. }`, or its model tells it (`tells temperature`, under "Packages").
+
+`nihilo faults` lists what can break and in which ways, `nihilo faults q` that of one part. `exclude` takes the same
+words, or the path of a part for all of its faults. It does not play them yet: so far nothing judges these promises.
+
 ## Machines
 
 A machine is devices on bodies that joints hold together, with cables between them. Its project
@@ -602,6 +642,8 @@ hw/main.nhl        the machine
 hub/               a device: nihilo.toml, hw/main.nhl, fw/
 boards/joint/      another one
 ```
+
+`nihilo init --from lever` writes a small one with all its files.
 
 ```
 use hub boards/joint              // devices, by their directory
@@ -632,7 +674,7 @@ machine Arm {
     cable trunk from hub/j_out to drive1/j_in {
         length 400mm
         section 0.5mm2                    // or gauge 20, by AWG
-        over shoulder
+        over shoulder                     // all joints that it bends or twists over: `over pan tilt`
         wire VIN to VIN section 1.5mm2
         wire GND to GND section 1.5mm2
         wire CANH to CANH
@@ -653,6 +695,10 @@ middle of the underside of its board is, `mass` what it weighs there. `without b
 world while the device was tested alone, and that the machine now has for real. `set end.position 1` says
 how whoever builds the machine sets a switch of this one: every scenario begins like that, and the termination
 of a bus counts only if its switch is on.
+
+What is no board, such as a motor or a bought servo, belongs to the device that it is wired to: as a part beside the others if
+its package says `off-board`, else in the `harness`. Its weight is part of the `mass` of a link or of a unit. It turns
+a joint if its package has a `port` with a `shaft`.
 
 Everything in a unit has the name of the unit in front, in the source and in every report:
 `drive1/q3`, `hub/V3V3`.
@@ -724,10 +770,10 @@ scenario reach for 3s {
     at 2s stop estop
     expect hub/term "ready" by 100ms
     expect angle shoulder 28deg..32deg by 1s
-    expect speed shoulder -60rpm..60rpm
+    expect speed shoulder -90deg/s..90deg/s   // or rpm
     expect torque shoulder ..20Nm from 1s to 2s
-    expect temperature drive1/q3 ..90C
-    expect rest by 2.5s
+    expect volts hub/VSERVO ..1V from 2.1s
+    expect rest by 2.5s                   // or `from 2.5s`: it stands from then on
 }
 ```
 
@@ -735,14 +781,20 @@ scenario reach for 3s {
 is until `release`, or `for` some time. `push` acts on a point of a link, in directions of the base;
 without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
 `position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,
-or `by` at some moment until then. `rest` means that from then on no joint, or not the one named, is
+or `by` at some moment until then. `expect temperature` is read, but nothing judges it in a machine yet. `rest` means that from then on no joint, or not the one named, is
 faster than 1 mrad/s or 1 mm/s.
 
 `nihilo check` looks at each device and then at the whole. `nihilo sim` plays the scenarios with the
 firmware of all units, their cables and what the motors move; nets and terminals have the name of
 their unit in front, as in `--wave tip/V5`. It writes what the joints did to
-`build/sim/SCENARIO/motion.csv`, with angles in radians, and an expectation that nothing can judge yet
-makes a scenario `NOT JUDGED`. `nihilo view` shows every scenario as a film in `build/view.html`.
+`build/sim/SCENARIO/motion.csv`, with angles in radians, and an expectation that nothing can judge
+makes a scenario `NOT JUDGED`. `expect temperature` lays out the board of the part, and tells how hot
+the part gets if the scenario goes on for good. `nihilo view` shows every scenario as a film in `build/view.html`.
+
+`nihilo redteam` plays every scenario again and cuts each cable and each wire, opens each cable for 10 ms, holds each joint that
+moves and presses each stop, always while a joint is at its fastest. No joint may be faster than its `speed` or get more than its
+`torque` from its drive (R015), no part may be overloaded (R003), a stop has to stop (R016), and after a loose plug the
+machine has to keep the promises of the scenario again (R017). So give every joint its limits.
 
 ## What the compiler adds
 
@@ -806,7 +858,7 @@ part Sht40 {
     footprint "DFN-4" {
         dual 4 pitch 0.8mm span 1.6mm pad 0.6mm x 0.4mm
         pin1 -1mm 0.9mm
-        keepout 1.5mm x 1.5mm              // no copper under the sensor
+        keepout 1.5mm x 1.5mm              // no copper under the sensor, but on the other side
     }
     body 1.5mm x 1.5mm x 0.59mm color "#202020"
     opening vent 6mm x 6mm at 0mm 0mm 0.59mm
@@ -834,7 +886,14 @@ for good in `rating { amps 500mA }`.
 | `drive 40ohm`, `pull 45k` | output and internal pull resistance |
 | `max 20mA`, `leakage 1uA`, `capacitance 5pF` | current it may deliver, what flows into it, what it adds to its net |
 | `clamp-max 4mA` | what its clamp diodes bear for good; 5 mA where nothing is said |
+| `resolution 7.8uV` | the smallest difference of voltage that the part tells here: the simulator solves the net that finely |
 | `required` | must be wired even though nothing drives it |
+
+A converter or an amplifier that tells less than 100 µV apart says so with **`resolution`** on each input
+that its model reads finely, or `nihilo sim` rounds away what it measures: elsewhere a net counts as
+settled when it moves by less than 10 µV. Whoever writes the package fills it in, with one step of
+the converter at its largest gain or with its noise if that is more; the solver goes down to a tenth
+of it, and no lower than 1 nV.
 
 Whatever reads a level needs a `supply`, or `vih` and `vil` in volts.
 
@@ -894,6 +953,14 @@ part Motor {
 }
 ```
 
+**`fails r open 59%, half 18% "document"`** says how an element of `model` breaks, with its share among the failures
+of such parts if a document gives one. It replaces what is assumed of elements of its kind, so a way that it does not
+name does not exist. `fails stuck at 1 "its contacts weld"` is for a part of the harness: the stimulus `stuck` stays at 1.
+Without `fails` a harness part never breaks. The ways are those that `nihilo faults` prints.
+
+**`tells temperature`** says that the model calls `nh_tell(p, NH_TEMPERATURE, celsius)` whenever it knows how warm the
+part is, as `safety` and the reports need it.
+
 **Parameters and catalogs** make one part stand for a series:
 
 ```
@@ -924,9 +991,16 @@ twice: `param window ratio 50%` of a part named `light` is `BOARD_LIGHT_WINDOW_P
 `board.h`. The name is made of part, parameter and unit, the value is an integer, rounded where
 the unit is too coarse for it:
 
-`param low-while-low text "Y: A B"`, or a column of that name, says of a chip that it holds its output `Y` low while `A` or `B`
-is low; several such sets are parted by `;`. The proof of a machine's `stop` rests on it, so take it from
-the truth table of the datasheet.
+Parameters that the proof of a stop reads, or columns of these names; several sets are parted by `;`. The proof of a machine's
+`stop` rests on them, so take them from the truth table of the datasheet:
+
+| parameter | what the part does |
+|---|---|
+| `low-while-low text "Y: A B"` | holds its output `Y` low while `A` or `B` is low |
+| `inverts text "Y: A"` | `Y` is always the opposite of `A` |
+| `open-while-low text "VIN VOUT: ON"` | nothing flows between `VIN` and `VOUT` while `ON` is low, but through the diodes of its model |
+| `contacts text "COM NO: COIL1 COIL2"` | joins `COM` and `NO` only while there is a voltage between `COIL1` and `COIL2` |
+| `releases voltage 2.4V` | the voltage of the coil below which these contacts have surely opened; 0.1 V if nobody says |
 
 | type | unit in the name |
 |---|---|
@@ -978,7 +1052,7 @@ model {
 | element | terminals | parameters (default) |
 |---|---|---|
 | `resistor` | a b | `ohms`, `tc` (0) per °C |
-| `capacitor` | a b | `farads`, `esr` (0), `v_half` (0 = constant): voltage that leaves half of the capacitance |
+| `capacitor` | a b | `farads`, `esr` (0), `v_half` (0 = constant): voltage that leaves half of the capacitance, `floor` (0): share of it that stays at any voltage; `v_half` then halves the rest |
 | `inductor` | a b | `henries`, `dcr` (0) |
 | `diode` | anode cathode | `is`, `n` (1), `rs` (0), `cj` (0), `bv` (0 = none), `rbv` (1), `tc_v` (-2mV) |
 | `nmos`, `pmos` | drain gate source | `vto`, `kp`, `lambda` (0), `rds` (0), `cgs cgd cds` (0), `body_is` (1e-12), `body_n` (1), `body_rs` (0.01) |
@@ -997,11 +1071,14 @@ model {
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing] "what it means" [ask "what" "the same in Chinese" within ERROR]`**
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing] "what it means" [ask "what" "the same in Chinese" within ERROR] [hand "what a person does" "the same in Chinese"]`**
 is what the world does to the part, or how one piece differs from the next. Scenarios set it,
 and the red team turns it to both ends of the range. A sensor it turns back after a while. On any
 other part the value stays from the first moment to the last, and the device has to keep all its
-promises with it. One called `connected` on a part of the harness is a plug: that is pulled and
+promises with it. So the range is that of the world, not that of a good day. The voltage of a supply
+belongs down to 0 V, for it sags and is taken away, and a range of `-5V..5V` for a sensor is right
+if somebody can turn it round: what lies beyond is never tried, and an attack that needs it ends as
+`R007`. One called `connected` on a part of the harness is a plug: that is pulled and
 put back in, and nothing is asked of the device in between. So is every other one of the harness that is
 `passing`, which means that somebody does it now and then and undoes it: closes the program at the other
 end of a cable, or holds a button there. Afterwards the device has to work again.
@@ -1022,10 +1099,16 @@ between them and the jig: more of it saves good boards, less finds sensors that 
 All parts of a device that ask for the same name share one answer, and all that ask in degrees
 share the warmth of the room.
 
+`hand` is for what a person at the test bench can bring about: `hand "Hold the magnet {} away." "把磁铁放在
+{} 外。"`. Where a scenario sets this stimulus, the operator reads these sentences, with the value for
+`{}`, and the test goes on with what the scenario expects then. Without it the test ends there (`Q011`).
+
 **`behavior "file.c"`** adds what circuit elements cannot express, written in C
-against `nh_model.h`. **`driver`** lists the C files compiled into every firmware that has
+against `nh_model.h`. `long` has 32 bits on Windows and 64 elsewhere: `int64_t` is the same
+everywhere. **`driver`** lists the C files compiled into every firmware that has
 this part, and the headers firmware includes to use them; headers that only the driver itself
-needs lie beside it unnamed. Both may name a file of a package that this one uses, so that
+needs lie beside it unnamed. A device that needs only the driver, because the button is on another board of the
+machine, says `use switch/ts1187a` and includes the header. Both may name a file of a package that this one uses, so that
 another button works like the one there is: `use switch/ts1187a` at the top, and in the part
 `behavior "switch/ts1187a/contact.c" { symbol button }` and
 `driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"`. Such a model expects the names
@@ -1045,15 +1128,18 @@ Where the processor sees a part of its flash or RAM at a second address, `window
 of 0x20005800` says so: 10 KiB from `0x10000000` on are those from `0x20005800` on. Code and data can
 be linked for either address. `data-ram 64KiB at 0x10000000` is a second RAM of its own, in which no code runs;
 `nh_soc.ram` gives its bytes behind those of `ram`. `cache 1KiB line 32 ways 32` names a cache between flash
-and core: its size, the bytes of a line, and in how many places a line can stand. Instructions and what a
+and core: its size, the bytes of a line, and in how many places a line can stand. The line used least
+recently makes room for a new one; `oldest-first` behind the numbers says that it is the one that came first. Instructions and what a
 program reads from the flash both go through it, unless `data-cache 256B line 32 ways 8` names another one
 for what is read. The model of the chip then says what a line costs that is not there (`nh_core_cache()`
-and `nh_core_data_cache()` in `nh_cpu.h`). `cycles load 1 load-use 1 store 1 unit-load 4 unit-store 5 jump 2 branch 3 multiply-high 5 divide 32
-csr 4` says what the instructions of a RISC-V core take, measured on the chip or from its manual: `load` and
+and `nh_core_data_cache()` in `nh_cpu.h`). `cycles load 1 load-use 1 store 1 unit-load 4 unit-store 5 jump 2 branch 3 multiply-high 5
+divide 3 divisor-zeros 1 unaligned 1 across 1 csr 4` says what the instructions of a RISC-V core take, measured on the chip or from its manual: `load` and
 `store` in RAM, `unit-load` and `unit-store` at a register of the chip, `load-use` on top of a load if the next
-instruction needs what was read, `branch` for one that is taken, `csr` for a register of the core that the
+instruction needs what was read, `divisor-zeros` on top of a division for every zero bit in front of the first one of
+the divisor (without its sign), `unaligned` on top of a load or store in memory that reaches into a second word, `across` on top of a jump, a taken branch or a return to an instruction of 4 bytes that begins in the middle of a word, `branch` for one that is taken, `csr` for a register of the core that the
 standard names. What is not said there takes 2 cycles if it is a load or store, 3 if it is a jump or a taken
-branch, and 1 otherwise; so do all instructions without `cycles`. `rewritable 8KiB`
+branch, and 1 otherwise; so do all instructions without `cycles`. Without `unaligned` an access at an address
+that is no multiple of its bytes raises an exception. `rewritable 8KiB`
 is how much of the flash behind the program the program itself may change, in pages of 1 KiB that
 differ from what the chip was flashed with. Every simulated device has room for so many, so name what the
 drivers of the package need for settings, not the whole flash.
@@ -1127,7 +1213,8 @@ footprint "USB-C" {
     pad S1 tht oval 1mm x 2.1mm at -4.32mm 3.1mm drill 0.6mm x 1.7mm
     hole 0.65mm at -2.89mm 2.6mm           // unplated
     edge bottom 3.65mm                     // the board ends here, on this side
-    keepout 6mm x 2mm at 0mm 0mm vias      // no vias here; without the word, no copper at all, inside neither
+    keepout 6mm x 2mm at 0mm 0mm vias      // no vias here
+    keepout 6mm x 9mm at 0mm 20mm through  // no copper at all, on no layer: for an antenna
     courtyard 11mm x 8mm at 0mm 1.5mm      // room it needs on the board
     silk -4mm -2mm to 4mm -2mm
     pin1 -3mm 5mm                          // a dot beside pin 1 or the cathode
@@ -1136,7 +1223,9 @@ footprint "USB-C" {
 ```
 
 A pad is `rect`, `roundrect`, `oval` or `circle`, and one that ends with `no-paste` gets no
-solder paste. `hole 1mm x 2mm at 0mm 0mm` is a slot. A line of `silk` is 0.15 mm wide unless
+solder paste. A `keepout` without a word keeps all copper from the side on which the part lies and from the
+layers inside; the copper of the other side stays. `through` clears that as well, and no part can stand there.
+`hole 1mm x 2mm at 0mm 0mm` is a slot. A line of `silk` is 0.15 mm wide unless
 it ends with a `width 0.2mm` of its own.
 
 Rows and grids are drawn in one line, counted counter-clockwise from the upper left:

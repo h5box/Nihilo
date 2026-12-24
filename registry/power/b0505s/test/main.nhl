@@ -1,0 +1,77 @@
+use passive
+use power/b0505s
+use bench
+use world/bench-supply
+use world/bench-load
+
+// The circuit of page 4. The load knows nothing of the ground at the input.
+device B0505sTest {
+    net MAIN 5V
+    net VOUT 5V
+    net GND ground
+    net FAR
+    net SEEN
+    u: B0505s
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.VOUT -- VOUT
+    u.GND_OUT -- FAR
+    MAIN -- cin: Cap(4.7uF, volts: 25V) -- GND
+    VOUT -- cout: Cap(10uF, volts: 25V) -- FAR
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- FAR
+        meter: BenchMeter
+        meter.A -- VOUT
+        meter.B -- FAR
+        meter.OUT -- SEEN
+        meter.GND -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- FAR
+    }
+}
+
+// Pages 2 and 3: 5 V at 200 mA and 5 % more at 20 mA; 240 mA at the input and 6 mA without a load.
+scenario steady for 24ms {
+    set main.volts 5V
+    expect current main 5.8mA..6.2mA from 4ms to 6ms
+    at 6ms set load.amps 20mA
+    expect volts SEEN 5.2V..5.3V from 8ms to 12ms
+    at 12ms set load.amps 200mA
+    expect volts SEEN 4.98V..5.02V from 14ms to 18ms
+    expect current main 230mA..242mA from 14ms to 18ms
+    // Not regulated: 1 % at the input is 1.1 % at the output.
+    at 18ms set main.volts 5.05V
+    expect volts SEEN 5.04V..5.07V from 20ms
+}
+
+scenario shorted for 30ms {
+    set main.volts 5V
+    set load.amps 0.1A
+    at 5ms set load.shorted 1
+    at 10ms set load.shorted 0
+    expect volts SEEN ..0.1V from 6ms to 10ms
+    expect current main ..0.5A from 6ms to 10ms
+    expect volts SEEN 5V..5.2V from 12ms
+}
+
+// The output follows the input; what a motor sends back does not reach the input.
+scenario supply for 40ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 10ms
+    set load.amps 0.1A
+    expect volts SEEN 5V..5.2V from 12ms to 20ms
+    at 20ms set main.volts 2.7V
+    expect volts SEEN 2.4V..2.7V from 24ms to 28ms
+    at 28ms set main.volts 5V
+    expect volts SEEN 5V..5.2V from 30ms to 32ms
+    at 32ms { set load.amps 0A; set motor.amps 1mA }
+    at 36ms { set motor.amps 0A; set load.amps 0.1A }
+    expect volts SEEN 5V..6V from 32ms
+    expect volts SEEN 5V..5.2V from 39ms
+}

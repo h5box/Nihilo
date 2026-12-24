@@ -1,0 +1,26 @@
+# Sfn1407: S&S, Kunshan Haixu Electronic Technology, SFN-1407PA7.6, "Specification for approval", no number, no date, 5 pages; drawing PDF page 2
+#   the sheet neither numbers the two leads nor marks a polarity ("passive piezo buzzer", page 1); 1 A and 2 B are the names here, not of the sheet
+# Max3232: UMW (Youtai Semiconductor), MAX3232 / MAX3232ESE, SOP-16, no number, no revision, no date, 7 pages; pin table and pin picture PDF page 2, block diagram page 3, application page 6: all agree
+#   1/3 and 4/5 flying capacitors, + ends 1 and 4; V+ and V- are outputs of the charge pump, for their capacitor only (INFERRED)
+#   8, 13 RIN: 5k to ground inside; 10, 11 DIN: no pull-up mentioned, input current at most 1uA (page 5), so do not leave open (INFERRED)
+#   drivers and receivers invert (page 6); V+, V- and the drivers are no levels of the supply, hence analog
+# Written VP and VN here: V+ and V- of the sheet
+part,pad,name,kind
+Sfn1407,1,A,passive
+Sfn1407,2,B,passive
+Max3232,1,C1+,passive
+Max3232,2,VP,analog
+Max3232,3,C1-,passive
+Max3232,4,C2+,passive
+Max3232,5,C2-,passive
+Max3232,6,VN,analog
+Max3232,7,DOUT2,analog
+Max3232,8,RIN2,input
+Max3232,9,ROUT2,output
+Max3232,10,DIN2,input
+Max3232,11,DIN1,input
+Max3232,12,ROUT1,output
+Max3232,13,RIN1,input
+Max3232,14,DOUT1,analog
+Max3232,15,GND,ground
+Max3232,16,VCC,power-in

@@ -56,7 +56,7 @@ impl Memory {
                 return Err(refused(format!("{} and {name} overlap{at}", other.0)));
             }
         }
-        for MemoryCache { bytes, line, ways } in mcu.cache.into_iter().chain(mcu.data_cache) {
+        for MemoryCache { bytes, line, ways, .. } in mcu.cache.into_iter().chain(mcu.data_cache) {
             let whole = line.is_power_of_two() && (4..=256).contains(&line) && ways > 0;
             let lines = if whole && bytes % line == 0 { bytes / line } else { 0 };
             if !(1..=4096).contains(&lines) || !lines.is_multiple_of(ways) {

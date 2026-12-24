@@ -1,0 +1,23 @@
+# TI SLVSDJ0E, page 4
+pad,name,kind
+1,DEVSLP,input
+2,PGOOD,open-drain
+3,PGTH,input
+4,OUT,power-out
+5,OUT,power-out
+6,OUT,power-out
+7,OUT,power-out
+8,OUT,power-out
+9,IN,power-in
+10,IN,power-in
+11,IN,power-in
+12,IN,power-in
+13,IN,power-in
+14,EN_UVLO,input
+15,OVP,input
+16,GND,ground
+17,ILIM,analog
+18,DVDT,analog
+19,IMON,analog
+20,FLT,open-drain
+21,GND,ground

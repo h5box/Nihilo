@@ -1,0 +1,16 @@
+# MPS MP1584, Rev. 1.0, 8/8/2011
+# The document allows SW -0.3 V; the diode that it asks for pulls it to -0.5 V. BST may be 6 V above SW, which may be 0.3 V above the input.
+# The absolute junction temperature is 150 C. ESD is not stated.
+part,what,pin,low,high,page
+Mp1584,absolute,VIN,-0.3V,30V,2
+Mp1584,absolute,EN,-0.3V,6V,2
+Mp1584,absolute,COMP,-0.3V,6V,2
+Mp1584,absolute,FB,-0.3V,6V,2
+Mp1584,absolute,FREQ,-0.3V,6V,2
+Mp1584,absolute,BST,-0.3V,36.3V,2
+Mp1584,absolute,SW,,,-
+Mp1584,operating,VIN,4.5V,28V,2
+Mp1584,amps,,,3A,1
+Mp1584,theta-ja,,,50C/W,2
+Mp1584,junction,,-20C,125C,2
+Mp1584,ambient,,-20C,85C,2

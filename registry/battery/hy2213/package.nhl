@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "Balancer for one lithium cell of a stack: turns a bleeder on at 4.2 V and off at 4.19 V"
+use passive
+
+// HYCON DS-HY2213-V05 (HY2213), pages 6 to 9 and 11. Typical values. One chip for each cell: OUT turns an N-channel
+// transistor on, which draws through a resistor what the charger still gives while the other cells are not yet full.
+// It is told nothing and tells nothing. OUT is a little below VDD without a load; the 10 kohm of its high side and the
+// 1 kohm of its low side are estimates.
+// Left out: the delay of coming back, of which the document says nothing.
+part Hy2213 {
+    class other
+    brief "HY2213-BB3A, 4.2 V and 4.19 V, for an N-channel transistor, SOT-23-6"
+    pin 1 4 5 NC no-connect
+    pin 2 VDD power-in operating 1.5V..8V absolute -0.3V..10V
+    pin 3 VSS ground
+    pin 6 OUT output supply VDD over-supply 0.3V
+    need decoupling VDD 100nF within 5mm
+    // What one piece differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: on at 4.225 V and off at 4.225 V, the highest that the datasheet allows"
+    model {
+        switch up VDD OUT ron 10kohm
+        switch down OUT VSS ron 1kohm closed 1
+        load self VDD VSS amps 2uA volts_min 1V
+    }
+    behavior "hy2213.c" { symbol hy2213; supply VDD on 1.5V off 1.4V }
+    rating { watts 0.25W; ambient -40C..85C }
+    source {
+        maker "HYCON"; mpn "HY2213-BB3A"; lcsc "C113632"
+        cpl 180deg
+        price 0.1346USD from 5; price 0.1086USD from 50; price 0.0956USD from 150
+        price 0.0859USD from 500; price 0.0702USD from 3000; price 0.0663USD from 6000
+        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C113632.pdf"
+    }
+    // Six leads 0.95 mm apart, 2.8 mm from tip to tip, page 11; IPC-7351, nominal.
+    footprint "SOT-23-6" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0mm
+        pad 6 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.4mm color "#202020"
+}

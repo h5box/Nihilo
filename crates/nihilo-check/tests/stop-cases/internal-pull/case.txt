@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = `pull 50k` at an input is never used: neither the voltage that it gives nor the resistor that would have to hold against it

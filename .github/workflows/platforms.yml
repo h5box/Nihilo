@@ -1,0 +1,47 @@
+# The finished program for each system, and whether it does the same on all of them. Nothing is released
+# here: the archives stay with the run for some days.
+name: Platforms
+on:
+  push:
+    branches: ["claude/nihilo-solids"]
+  workflow_dispatch:
+  # By release.yml
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platforms-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  each:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-msvc, build: windows-latest, try: windows-latest }
+          - { target: x86_64-unknown-linux-gnu, build: ubuntu-22.04, try: ubuntu-24.04 }
+          - { target: aarch64-unknown-linux-gnu, build: ubuntu-22.04-arm, try: ubuntu-24.04-arm }
+          - { target: aarch64-apple-darwin, build: macos-latest, try: macos-latest }
+    uses: ./.github/workflows/platform.yml
+    with:
+      target: ${{ matrix.target }}
+      build: ${{ matrix.build }}
+      try: ${{ matrix.try }}
+
+  # The same source gives the same bytes.
+  compare:
+    needs: each
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: results-*
+          path: all
+      - run: python3 -I .github/platforms.py compare all

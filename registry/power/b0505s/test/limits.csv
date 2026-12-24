@@ -1,0 +1,10 @@
+# EVISUN B_S-1WR3, V1.0
+# theta-ja: 25 C at the case at full load, over the 0.163 W that 86 % leave.
+# The rating of the input is the one for a moment. Above 85 C ambient it wants less than 1 W.
+part,what,pin,low,high,page
+B0505s,operating,VIN,4.5V,5.5V,1
+B0505s,absolute,VIN,-0.7V,9V,2
+B0505s,absolute,VOUT,,,-
+B0505s,amps,,,0.2A,1
+B0505s,theta-ja,,,153C/W,3
+B0505s,ambient,,-40C,105C,3

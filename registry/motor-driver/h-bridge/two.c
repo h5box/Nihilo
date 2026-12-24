@@ -57,6 +57,9 @@ static void power(nh_part *p, void *state, bool on) {
         bridge_off(p, &KIND[i], &s->b[i]);
     if (!on)
         return;
+    static const int DOWN[] = {PULLED_DOWN};
+    for (unsigned i = 0; i < sizeof DOWN / sizeof *DOWN; i++)
+        nh_pull(p, DOWN[i], NH_LOW);
     rails(p, false);
     go_on(p, s);
 }
