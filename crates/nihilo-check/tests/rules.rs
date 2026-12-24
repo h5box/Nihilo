@@ -272,6 +272,13 @@ fn i2c() {
 }
 
 #[test]
+fn contacts_bear_what_stands_between_them() {
+    let found = |net: &str| with(&format!("k: Plug\nk.P -- {net}\nk.N -- GND")).into_iter().filter(|c| c == "C004").count();
+    assert_eq!(found("V3"), 0);
+    assert_eq!(found("VIN"), 1);
+}
+
+#[test]
 fn the_right_way_round() {
     let bulk = |plus: &str, minus: &str| with(&format!("c: Bulk(100uF)\nc.PLUS -- {plus}\nc.MINUS -- {minus}"));
     assert_eq!(bulk("VIN", "GND"), [""; 0]);

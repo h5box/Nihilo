@@ -10,6 +10,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
     unfed(f, out);
     decoupled(f, out);
     loaded(f, out);
+    contacts(f, out);
     turned(f, out);
     tied(f, out);
     doubled(f, out);
@@ -256,6 +257,22 @@ fn loaded(f: &Facts, out: &mut Diags) {
             let d = Diag::warning("C017", text);
             let help = if each > 0.0 { format!("about {} from each end to ground", show(each)) } else { "take them away".into() };
             out.push(f.about(d.help(help), id));
+        }
+    }
+}
+
+/// Between the contacts of a connector or a switch stands what their nets have.
+fn contacts(f: &Facts, out: &mut Diags) {
+    for (id, p) in f.d.real_parts() {
+        let def = f.d.def(id);
+        let (PartClass::Connector | PartClass::Switch, Some(max)) = (def.class, def.ratings.volts) else { continue };
+        let volts = |n: &NetId| if f.d.nets[*n].kind == NetKind::Ground { Some(0.0) } else { f.d.nets[*n].volts };
+        let all: Vec<f64> = p.pins.iter().flatten().filter_map(volts).collect();
+        let between = all.iter().copied().fold(f64::NEG_INFINITY, f64::max) - all.iter().copied().fold(f64::INFINITY, f64::min);
+        if between > max {
+            let show = |v| format_si(v, Unit::Volt);
+            let text = format!("{} stands between the contacts of {}, which is made for {}", show(between), f.path(id), show(max));
+            out.push(f.about(Diag::error("C004", text), id).help("take one with a higher rating"));
         }
     }
 }

@@ -300,7 +300,8 @@ behind it is allowed to make.
 ### C004 - Beyond the absolute maximum
 
 The part is destroyed or its life is cut short. Nothing in simulation will be
-kinder.
+kinder. For a connector or a switch it is the voltage between its contacts, as far
+as their nets have one.
 
 ### C005 - Unknown supply voltage
 

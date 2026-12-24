@@ -122,6 +122,16 @@ part Memory {
     footprint "so6" { dual 6 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm }
 }
 
+// For small voltages.
+part Plug {
+    class connector
+    pin 1 P passive
+    pin 2 N passive
+    rating { volts 4V }
+    source { mpn "PLUG"; price 0.1USD }
+    footprint "plug" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
 // Bursts when it is turned round; 1 V does no harm.
 part Bulk {
     class capacitor
