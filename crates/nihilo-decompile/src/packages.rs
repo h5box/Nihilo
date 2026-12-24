@@ -54,7 +54,7 @@ fn quoted(text: &str) -> String {
 }
 
 /// One line for a comment.
-fn plain(text: &str) -> String {
+pub fn plain(text: &str) -> String {
     text.chars().map(|c| if c.is_control() { ' ' } else { c }).collect::<String>().trim().to_string()
 }
 

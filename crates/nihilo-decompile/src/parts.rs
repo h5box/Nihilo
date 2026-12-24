@@ -8,6 +8,7 @@ pub mod own;
 mod promise;
 mod set;
 mod turns;
+mod unplaced;
 
 pub use claims::some;
 
@@ -69,6 +70,12 @@ struct Finder<'a> {
     parts: Vec<Part>,
     /// Other ways in which each part may stand.
     poses: Vec<Vec<Fit>>,
+    /// The list is that of another board.
+    foreign: bool,
+    /// Parts of the list that it does not place: found by the designators on the board,
+    /// and by the number of places that they fit.
+    by_text: Vec<usize>,
+    by_number: Vec<usize>,
 }
 
 pub fn find(board: &Board, lists: Lists, writings: &[Writing], library: &mut Library, notes: &mut Diags) -> Found {
@@ -84,15 +91,21 @@ pub fn find(board: &Board, lists: Lists, writings: &[Writing], library: &mut Lib
         spots,
         parts: Vec::new(),
         poses: Vec::new(),
+        foreign: false,
+        by_text: Vec::new(),
+        by_number: Vec::new(),
     };
     finder.names();
     finder.known(library, notes);
+    finder.unplaced(library, writings, notes);
     finder.patterns(library, 3);
     finder.claimed(library, notes);
     finder.patterns(library, 1);
-    finder.rest(library, notes);
+    finder.rest(library, writings, notes);
     finder.turn(library, notes);
     finder.label(library, writings);
+    finder.adopt(library);
+    finder.tell_places(notes);
     finder.unlisted(library, notes);
     finder.missing(library, notes);
     Found { parts: finder.parts, list: finder.list }
@@ -181,24 +194,26 @@ impl Finder<'_> {
                 break;
             }
         }
-        let Some((_, (ty, footprint, poses))) = best else { return false };
-        let rows = options[&(ty, footprint)].clone();
-        self.add(
-            Part {
-                designator: self.list[i].designator.clone(),
-                listed: Some(i),
-                ty,
-                footprint,
-                rows,
-                fit: poses[0].clone(),
-                certain,
-                turnable: false,
-                side_assumed: false,
-                by_pads: false,
-            },
-            poses,
-        );
+        let Some((_, offer)) = best else { return false };
+        self.take(i, certain, options, offer);
         true
+    }
+
+    /// The offer is the part on the list.
+    fn take(&mut self, i: usize, certain: bool, options: &Options, (ty, footprint, poses): Offer) {
+        let part = Part {
+            designator: self.list[i].designator.clone(),
+            listed: Some(i),
+            ty,
+            footprint,
+            rows: options[&(ty, footprint)].clone(),
+            fit: poses[0].clone(),
+            certain,
+            turnable: false,
+            side_assumed: false,
+            by_pads: false,
+        };
+        self.add(part, poses);
     }
 
     /// The same part may be drawn differently; without its number the sizes have to
@@ -381,8 +396,11 @@ impl Finder<'_> {
 
     /// Listed parts that stand nowhere.
     fn missing(&self, library: &Library, notes: &mut Diags) {
+        let help = "a placement list, X2 attributes or readable designators on the silkscreen would tell; until then the source lacks it";
+        // Designators with the same value.
+        let mut nowhere: Vec<(String, Vec<&str>)> = Vec::new();
         for (i, l) in self.list.iter().enumerate() {
-            if self.done(i) || l.absent {
+            if self.done(i) || l.absent || l.designator.is_empty() {
                 continue;
             }
             // Screws and marks are on some lists too.
@@ -400,13 +418,24 @@ impl Finder<'_> {
                 }
                 continue;
             }
-            let text = match self.spots[i].at {
-                Some(p) => format!("{}{what} is on the list, but at {} there are no pads left for it", l.designator, self.shown(p)),
-                None => format!("{}{what} is on the list, but nothing says where it stands", l.designator),
+            let Some(p) = self.spots[i].at else {
+                match nowhere.iter_mut().find(|(w, _)| *w == what) {
+                    _ if self.foreign => {}
+                    Some((_, names)) => names.push(&l.designator),
+                    None => nowhere.push((what, vec![&l.designator])),
+                }
+                continue;
             };
-            let help = "a placement list or files with X2 attributes would tell; until then the part is missing from the source";
-            notes.push(Diag::warning("D010", text).about(&l.designator).help(help));
+            let text = format!("{}{what} is on the list, but at {} there are no pads left for it", l.designator, self.shown(p));
+            notes.push(Diag::warning("D010", text).about(&l.designator).help("until it has a place, the source lacks it"));
         }
+        let lines: Vec<String> = nowhere.iter().map(|(what, names)| format!("{}{what}", names.join(", "))).collect();
+        let text = match nowhere.iter().map(|(_, names)| names.len()).sum() {
+            0 => return,
+            1 => format!("{} is on the list, but nothing says where it stands", lines[0]),
+            _ => format!("{} are on the list, but nothing says where they stand", lines.join("; ")),
+        };
+        notes.push(Diag::warning("D010", text).help(help));
     }
 
     /// The part that a line such as `U3-1` belongs to: its pin header, or its socket.

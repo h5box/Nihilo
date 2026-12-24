@@ -55,8 +55,12 @@ pub fn demos() -> Vec<PathBuf> {
     out
 }
 
+/// None without KiCad's samples.
 pub fn demo(name: &str) -> Option<PathBuf> {
-    demos().into_iter().find(|p| p.file_stem().is_some_and(|s| s == name))
+    let all = demos();
+    let found = all.iter().find(|p| p.file_stem().is_some_and(|s| s == name)).cloned();
+    assert!(found.is_some() || all.is_empty(), "KiCad has no sample {name}");
+    found
 }
 
 /// Files for the factory, by name. None without KiCad.
@@ -167,6 +171,10 @@ pub struct Compared {
     pub two_sided: usize,
     /// Pads with another number than they had.
     pub renamed: Vec<String>,
+    /// Parts of the source that have the designator of a part of KiCad and its pads.
+    pub right: Vec<String>,
+    /// Those that have the designator, but not the pads.
+    pub mistaken: Vec<String>,
 }
 
 /// How far the source has moved everything, for it counts from the corner of the
@@ -223,6 +231,17 @@ pub fn compared(design: &nihilo_ir::Design, truth: &Value) -> Compared {
         if *number != found {
             out.wrong.push(format!("{name}, which is {}, is cut off from {first}, both {net}", q.name));
         }
+    }
+    for (i, part) in design.parts.iter().enumerate() {
+        let name = part.path.rsplit('.').next().unwrap_or_default().to_uppercase();
+        let Some(pads) = of_part.get(name.as_str()) else { continue };
+        let own: BTreeSet<usize> = (0..new.len()).filter(|n| new[*n].part == i).collect();
+        if own == *pads {
+            out.right.push(name);
+            continue;
+        }
+        let at = |of: &BTreeSet<usize>| of.iter().take(3).map(|n| format!("{:.2}, {:.2}", new[*n].at.0, new[*n].at.1)).collect::<Vec<_>>();
+        out.mistaken.push(format!("{name} should have pads at {} and has them at {}", at(pads).join("; "), at(&own).join("; ")));
     }
     let known: BTreeSet<usize> = of_part.values().flatten().copied().collect();
     for (owner, pads) in of_part {

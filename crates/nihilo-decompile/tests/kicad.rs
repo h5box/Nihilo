@@ -107,6 +107,73 @@ fn faults(found: &Recovered, truth: &Value, named: bool) -> Vec<String> {
     out
 }
 
+/// The files that are left where nobody kept the placement list, and a bill of
+/// materials with nothing but values and names of footprints.
+fn without_places(mut files: Files, truth: &Value) -> Files {
+    files.retain(|(n, _)| !n.contains("-pos."));
+    let mut list = "Reference;Value;Footprint\n".to_string();
+    for p in truth["parts"].as_array().unwrap() {
+        let of = |key: &str| p[key].as_str().unwrap().replace([';', '"', '\n'], " ");
+        if !of("ref").starts_with(['#', '~']) {
+            list += &format!("{};{};{}\n", of("ref"), of("value"), of("footprint"));
+        }
+    }
+    files.push(("bom.csv".into(), list.into_bytes()));
+    files
+}
+
+/// What came of the lines of a list without places: one line for people, and what is
+/// wrong.
+fn found_without_places(name: &str, found: &Recovered, truth: &Value) -> (String, Vec<String>) {
+    let mut wrong = faults(found, truth, false);
+    wrong.extend(found.notes.0.iter().filter(|d| d.code == "D015").map(|d| d.message.clone()));
+    let Some(design) = compiled(found).design else { return (String::new(), wrong) };
+    let now = compared(&design, truth);
+    let all = truth["parts"].as_array().unwrap().len();
+    let lost: Vec<&str> = found.notes.0.iter().filter(|d| d.code == "D010").map(|d| d.message.as_str()).collect();
+    wrong.extend(now.mistaken);
+    // Chips in two rows are counted from their square pin.
+    let is_chip = |p: &&Value| p["footprint"].as_str().unwrap().starts_with("DIP") && now.right.iter().any(|r| p["ref"] == r.as_str());
+    let chips = truth["parts"].as_array().unwrap().iter().filter(is_chip);
+    let chips: Vec<String> = chips.map(|p| format!("{}.", p["ref"].as_str().unwrap())).collect();
+    wrong.extend(now.renamed.iter().filter(|r| chips.iter().any(|c| r.starts_with(c))).cloned());
+    (format!("{name}: {} of {all} parts have their designator and their pads; {}", now.right.len(), lost.join("; ")), wrong)
+}
+
+/// Chips in rows of pins, resistors, and a row of capacitors whose designators are
+/// closer to the next one.
+#[test]
+fn a_bill_of_materials_without_places() {
+    let Some((truth, files)) = sample("sonde xilinx", 4) else { return };
+    let files = without_places(files, &truth);
+    let found = decompile(&files, &Registry::standard()).unwrap_or_else(|e| panic!("{}", rendered(&e)));
+    let (text, wrong) = found_without_places("sonde_xilinx", &found, &truth);
+    assert_eq!(wrong, Vec::<String>::new());
+    let now = compared(&compiled(&found).design.expect("no faults"), &truth);
+    assert!(now.right.len() >= 19 && now.right.iter().any(|r| r == "U1"), "{text}");
+}
+
+#[test]
+#[ignore = "a campaign of a minute"]
+fn all_samples_without_places() {
+    let only = std::env::var("NIHILO_DEMO").unwrap_or_default();
+    let mut failed = 0;
+    for board in demos() {
+        let name = board.file_stem().unwrap().to_string_lossy().replace(' ', "_");
+        let truth = truth(&board).expect("KiCad is installed");
+        if !name.contains(&only) || truth["layers"] != 2 {
+            continue;
+        }
+        let files = without_places(plot(&board, 4).expect("KiCad is installed"), &truth);
+        let Ok(found) = decompile(&files, &Registry::standard()) else { continue };
+        keep(&found, &format!("{name}-without-places"));
+        let (text, wrong) = found_without_places(&name, &found, &truth);
+        failed += usize::from(!wrong.is_empty());
+        println!("{text}{}", wrong.iter().map(|w| format!("\n    WRONG {w}")).collect::<String>());
+    }
+    assert_eq!(failed, 0);
+}
+
 /// Every two-layer sample becomes a project that compiles. NIHILO_OUT names a
 /// directory in which to leave the projects, NIHILO_SETTINGS=0,1 picks settings.
 #[test]
