@@ -1,0 +1,23 @@
+// S003
+// 1.1 A through 1 A.
+use diode/m7
+use world/bench-supply
+use world/bench-load
+
+device TooMuch {
+    net VIN 12V
+    net OUT 11V
+    net GND ground
+    VIN -- d: M7 -- OUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        OUT -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+scenario on for 100ms {
+    at 1ms set load.amps 1.1A over 1ms
+}

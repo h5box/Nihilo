@@ -1,10 +1,21 @@
-# AP2112, DS39724 Rev. 2-2, June 2017
-# The rating is printed as "VCC Power Supply Voltage"; theta-JA is without heatsink. EN has no absolute maximum.
+# Diodes Incorporated, AP2112, DS39724 rev 2-2, June 2017
 part,what,pin,low,high,page
-Ap2112k33,absolute,VIN,,6.5V,3
+# The table calls it VCC "Power Supply Voltage"; the pin is VIN.
+Ap2112k33,absolute,EN,,,-
+# 3.3 V within 1.5 %, rounded.
+Ap2112k33,operating,VOUT,3.25V,3.35V,8
+Ap2112k33,absolute,VIN,-,6.5V,3
 Ap2112k33,operating,VIN,2.5V,6.0V,3
-Ap2112k33,amps,,,600mA,1
+# No absolute maximum stated for EN; 0 to 6.0 V are the outer limits of VEN low/high in the table of the 3.3 V version.
+# Guaranteed MINIMUM of the largest output current at VIN=4.3V, not a ceiling.
+# "Maximum Output Current" 600 mA in the column Min.
+Ap2112k33,amps,,,600mA,8
+Ap2112k33,peak-amps,,,,-
+Ap2112k33,volts,,,,-
+Ap2112k33,watts,,,,-
+# SOT25, no heatsink.
 Ap2112k33,theta-ja,,,184C/W,3
-Ap2112k33,junction,,,150C,3
+Ap2112k33,junction,,-,150C,3
 Ap2112k33,ambient,,-40C,85C,3
 Ap2112k33,esd-hbm,,,4kV,3
+Ap2112k33,esd-contact,,,,-

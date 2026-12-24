@@ -27,9 +27,10 @@ part Ch32v003 {
     pin 4 PD7 bidir cell reset
     pin 5 PA1 bidir cell io
     pin 6 PA2 bidir cell io
-    pin 7 VSS ground
+    pin 7 VSS ground max 80mA
     pin 8 PD0 bidir cell io
-    pin 9 VDD power-in operating 2.8V..5.5V absolute -0.3V..5.5V
+    // 2.7 V without the converter.
+    pin 9 VDD power-in operating 2.8V..5.5V absolute -0.3V..5.5V max 100mA
     pin 10 PC0 bidir cell io
     pin 11 PC1 bidir cell tolerant
     pin 12 PC2 bidir cell tolerant

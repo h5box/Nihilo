@@ -1,0 +1,21 @@
+# Nexperia, BAV99, 1 July 2022; the surge is that of 1 ms (4 A for 1 us, 0.5 A for 1 s)
+# Zhuhai Hongjiacheng, BAT54 to BAT54S, Rev 2.0
+part,what,pin,low,high,page
+"BAV99,215",amps,,,215mA,3
+"BAV99,215",peak-amps,,,1A,3
+"BAV99,215",volts,,,100V,3
+"BAV99,215",watts,,,250mW,3
+"BAV99,215",theta-ja,,,500C/W,3
+"BAV99,215",junction,,,150C,3
+"BAV99,215",ambient,,-65C,150C,3
+"BAV99,215",esd-contact,,,,-
+"BAV99,215",esd-hbm,,,,-
+BAT54S,amps,,,200mA,1
+BAT54S,peak-amps,,,600mA,1
+BAT54S,volts,,,30V,1
+BAT54S,watts,,,200mW,1
+BAT54S,theta-ja,,,500C/W,1
+BAT54S,junction,,,125C,1
+BAT54S,ambient,,,,-
+BAT54S,esd-contact,,,,-
+BAT54S,esd-hbm,,,,-

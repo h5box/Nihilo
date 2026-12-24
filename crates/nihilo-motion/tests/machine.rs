@@ -3,8 +3,8 @@
 mod common;
 
 use common::*;
-use nihilo_ir::Diags;
 use nihilo_ir::machine::{Drive, Machine};
+use nihilo_ir::{Diags, Fidelity};
 use nihilo_lang::{Found, compile_machine};
 use nihilo_motion::machine::*;
 use serde_json::json;
@@ -48,7 +48,9 @@ const LEVER: &str = r#"<mujoco><option gravity="0 0 -9.81"/><worldbody>
 /// `scenario falls`: without any motor the lever tips over onto its stop.
 #[test]
 fn the_lever_falls_as_in_mujoco() {
-    let m = compiled(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever"));
+    let lever = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever");
+    let Ok(Found::Machine(project)) = Found::load(&lever) else { panic!("no machine") };
+    let m = compiled(&lever);
     let (moving, said) = moving(&m);
     assert!(said.0.is_empty(), "{said:?}");
     assert!((moving.bodies.links[moving.links[1]].mass.kg - 0.1416).abs() < 1e-12, "{:?}", moving.bodies.links);
@@ -66,6 +68,20 @@ fn the_lever_falls_as_in_mujoco() {
         println!("steps of {step} s: {worst:.4} degrees apart, at the end {:.3}", ours[59][pivot].to_degrees());
         assert!(worst < most, "{worst}");
         assert!((ours[59][pivot].to_degrees() - 60.0).abs() < 0.02);
+    }
+
+    // The whole machine, with the firmware and the circuit of both boards and their cable.
+    let c = compile_machine(&project);
+    let devices: Vec<_> = c.devices.iter().map(|u| &u.project).collect();
+    let stand = nihilo_native::Stand::build(&m, &project.root, &devices).unwrap_or_else(|e| panic!("{e:#?}"));
+    for (fidelity, most) in [(Fidelity::Fast, 0.1), (Fidelity::Exact, 0.1)] {
+        let played = stand.play(&mut stand.start(fidelity).unwrap(), falls, &Default::default()).unwrap();
+        let angle = &played.motion.links[pivot].angle;
+        let seen = (1..=60).map(|i| played.motion.read_at(angle, i as f64 * 0.05));
+        let off = seen.zip(theirs[0].as_array().unwrap()).map(|(o, t)| (o - floats(t)[0]).to_degrees().abs());
+        let worst = off.fold(0.0, f64::max);
+        println!("the whole machine, {fidelity:?}: {worst:.4} degrees apart");
+        assert!(worst < most, "{worst}");
     }
 }
 

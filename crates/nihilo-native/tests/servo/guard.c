@@ -32,7 +32,6 @@ static double volts, amps;
 static guard g;
 static uint8_t inbox[1 << 16];
 static size_t received;
-static int remembered, times_remembered;
 static uint64_t supplied, cut_at;
 static uint8_t raw[1 << 16]; /* what went over the bus from the guard */
 static size_t sent;
@@ -122,11 +121,6 @@ void board_servo_supply(bool on) {
     rail = on;
 }
 
-void board_remember(guard_why why, uint8_t servo) {
-    remembered = why << 8 | servo;
-    times_remembered++;
-}
-
 static void turn(void) {
     static uint64_t measured;
     uint32_t us = (uint32_t)(now / US);
@@ -155,11 +149,9 @@ static void start(int servos_there) {
     volts = 12;
     amps = 0;
     received = sent = 0;
-    remembered = -1;
-    times_remembered = 0;
     /* Shortly before the 32 bits of the microseconds wrap around. */
     now = ticked = (4294967296ull - 700000) * US;
-    guard_start(&g, WHY_HOT, 3, (uint32_t)(now / US));
+    guard_start(&g, (uint32_t)(now / US));
     run(0.3);
     CHECK(rail && g.state == GUARD_RUN);
 }
@@ -296,8 +288,8 @@ static void many_at_once(void) {
     printf("%d rounds of six positions in a second\n", rounds);
     CHECK(rounds > 200);
     CHECK(teach(4) == 0);
-    CHECK(g.state == GUARD_RUN && times_remembered == 0);
-    CHECK(read_board(GUARD_REG_LAST_WHY) == WHY_HOT && read_board(GUARD_REG_LAST_SERVO) == 3);
+    CHECK(g.state == GUARD_RUN);
+    CHECK(read_board(GUARD_REG_LAST_WHY) == WHY_NOTHING && read_board(GUARD_REG_LAST_SERVO) == 0);
 }
 
 /* The arm rests where it was when the guard stepped in, and the computer cannot move it. */
@@ -310,7 +302,7 @@ static void rests(guard_why why, int who) {
     teach(1);
     for (int i = 0; i < count; i++)
         CHECK(fabs(DEGREES(servos[i].s) - angle[i]) < 0.5);
-    CHECK(remembered == ((int)why << 8 | who) && times_remembered == 1);
+    CHECK(read_board(GUARD_REG_LAST_WHY) == (int)why && read_board(GUARD_REG_LAST_SERVO) == who);
     CHECK(read_board(GUARD_REG_WHY) == (int)why && read_board(GUARD_REG_SERVO) == who);
 }
 
@@ -436,7 +428,7 @@ static void stop_in_motion(void) {
     turn();
     CHECK(!rail && g.state == GUARD_OFF && g.why == WHY_STOP);
     run(0.1);
-    CHECK(remembered == WHY_STOP << 8);
+    CHECK(read_board(GUARD_REG_LAST_WHY) == WHY_STOP && read_board(GUARD_REG_LAST_SERVO) == 0);
     /* Whoever lets the button go does not start the arm by that. */
     stop_ok = true;
     run(2);
@@ -471,11 +463,13 @@ static void computer_goes_away(void) {
 
 static void short_circuit(void) {
     moving(1);
-    for (int i = 0; i < 100 && rail; i++) {
-        guard_supply(&g, 11000, 30000, (uint32_t)(now / US));
-        until(now + 100 * US);
-    }
-    CHECK(!rail && g.why == WHY_SHORT);
+    guard_short(&g, (uint32_t)(now / US));
+    CHECK(!rail && g.state == GUARD_OFF && g.why == WHY_SHORT);
+    run(1);
+    CHECK(!rail); /* until somebody says so */
+    command(COMMAND_CLEAR);
+    run(0.5);
+    CHECK(rail && g.state == GUARD_RUN);
 }
 
 static void a_program_stops_it(void) {

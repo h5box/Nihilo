@@ -25,7 +25,8 @@ enum {
     IO_BUS = 52,     /* write: BUS_ command; read: the byte, or'ed with BUS_NACK */
     IO_LOAD = 56,    /* microamperes it draws */
     IO_MEASURE = 60, /* read: writes supply and temperature into the log */
-    IO_PRINT = 64    /* write: a letter for the console, if there is one */
+    IO_PRINT = 64,   /* write: a letter for the console, if there is one */
+    IO_KEEP = 68     /* the last word of the flash; a write takes 100 us */
 };
 
 enum { TIMER = 1, RECEIVED = 2, SENT = 4, BUS_DONE = 8, PIN0 = 16, CAUSES = 31 };

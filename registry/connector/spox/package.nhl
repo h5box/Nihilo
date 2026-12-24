@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "Mini-SPOX (5264): lying header for cables of bus servos, 2.5 mm, 3 A on each contact"
+// HCTL's drawing "5264 弯针", HC-5264-NAW, revision A: body, posts, ratings. Contact 1 is the one at
+// the bevelled corner, as in Molex's series and in the drawing of 5264-3AWD by hcdz2017.com, which
+// names it. Seen from above, with the mouth upwards, it is on the left.
+//
+// Mind the bus servos of Feetech: their datasheet calls GND 1 and the signal 3, but its drawings show
+// the signal at the bevelled corner. On this header the signal belongs on P1, the supply on P2 and
+// GND on P3; the other way round the current of the motor flows back through the signal.
+//
+// The holes are 0.95 mm instead of 0.85 mm: posts of up to 0.75 mm, and a factory's hole may be 0.08 mm
+// smaller than ordered.
+
+part Spox3 {
+    class connector
+    brief "Mini-SPOX header, 3 pins, 2.5 mm, lying, 3 A; takes the housing 5264-3P with crimped contacts"
+    pin 1 P1 passive max 3A
+    pin 2 P2 passive max 3A
+    pin 3 P3 passive max 3A
+    rating { amps 3A; volts 250V; ambient -25C..85C }
+    source {
+        maker "HCTL"; mpn "HC-5264-3AW"; lcsc "C2845826"
+        cpl 0deg
+        look-for "the open side of the socket has to look over the edge of the board"
+        price 0.0654USD from 10; price 0.052USD from 100; price 0.0453USD from 300
+        price 0.039USD from 2000; price 0.035USD from 4000; price 0.033USD from 10000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4d6ef1599bc3f71e41fabb25d721c81d.pdf"
+    }
+    footprint "HC-5264-3AW" {
+        pad 1 tht rect 1.7mm x 1.95mm at -2.5mm 0mm drill 0.95mm
+        pad 2 tht oval 1.7mm x 1.95mm at 0mm 0mm drill 0.95mm
+        pad 3 tht oval 1.7mm x 1.95mm at 2.5mm 0mm drill 0.95mm
+        edge top 6.4mm
+        pin1 -5.6mm -1.6mm
+    }
+    body 10mm x 8mm x 4.9mm at 0mm 2.9mm 0mm leads 3.5mm color "#e8e4d4"
+    opening plug 11mm x 6mm at 0mm 6.9mm 2.45mm
+}

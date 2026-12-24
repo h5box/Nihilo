@@ -655,6 +655,7 @@ version = "0.1.0"
 dependencies = [
  "nihilo-ir",
  "nihilo-lang",
+ "nihilo-motion",
  "serde",
  "serde_json",
  "sha2",

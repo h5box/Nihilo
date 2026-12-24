@@ -66,7 +66,7 @@ impl<'a> Facts<'a> {
     /// free to, and the pin leads to a converter.
     pub fn may_measure(&self, r: PinRef) -> bool {
         let mut maps = self.d.def(r.part).functions.iter().filter(|f| f.interface == Interface::Adc).flat_map(|f| &f.maps);
-        self.role(r) == Role::Free && maps.any(|m| m.pins.contains(&r.pin))
+        self.role(r) == Role::Free && maps.any(|m| m.pins.iter().any(|p| p.contains(&r.pin)))
     }
 
     /// `(pin, definition, role)` of every digital pin on a net.
@@ -92,20 +92,19 @@ impl<'a> Facts<'a> {
         for part in parts {
             let p = &d.parts[part];
             for e in &p.elements {
-                let (a, b) = match e.kind {
-                    ElementKind::Capacitor | ElementKind::Ldo | ElementKind::Load => continue,
-                    // Drain and source.
-                    ElementKind::Nmos | ElementKind::Pmos => (&e.nodes[0], &e.nodes[2]),
-                    _ => (&e.nodes[0], &e.nodes[1]),
-                };
+                if matches!(e.kind, ElementKind::Ldo | ElementKind::Load) {
+                    continue;
+                }
                 let at = |n: &Node| match n {
                     Node::Pin(i) => p.pins[*i],
                     Node::Internal(_) => None,
                 };
-                match (at(a), at(b)) {
-                    (Some(x), Some(y)) if x == net && y != net => out.push(Way { part, element: e, to: y, forward: true }),
-                    (Some(x), Some(y)) if y == net && x != net => out.push(Way { part, element: e, to: x, forward: false }),
-                    _ => {}
+                for (a, b) in e.kind.ways() {
+                    match (at(&e.nodes[*a]), at(&e.nodes[*b])) {
+                        (Some(x), Some(y)) if x == net && y != net => out.push(Way { part, element: e, to: y, forward: true }),
+                        (Some(x), Some(y)) if y == net && x != net => out.push(Way { part, element: e, to: x, forward: false }),
+                        _ => {}
+                    }
                 }
             }
         }

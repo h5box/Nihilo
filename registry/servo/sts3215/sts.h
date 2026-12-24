@@ -77,6 +77,7 @@ enum { MODE_POSITION, MODE_SPEED, MODE_PWM, MODE_STEP };
 enum { PING = 1, READ, WRITE, REG_WRITE, ACTION, RESTORE, RESET_TURNS = 0x0a, SYNC_READ = 0x82, SYNC_WRITE = 0x83 };
 
 #define STS_STEPS 4096
+#define TICK_SECONDS 1e-3
 #define STS_EVERYBODY 254
 #define STS_TICK 1000000000ull /* ps; "maximum position update rate 1 ms" [D] */
 #define STS_RADIANS (2 * 3.14159265358979323846 / STS_STEPS)
@@ -95,6 +96,7 @@ typedef struct sts_kind {
 typedef struct sts {
     motor m;
     uint8_t reg[STS_REGISTERS];
+    uint8_t kept[STS_TORQUE];       /* what the registers in front of the torque come back with */
     uint8_t pending[STS_REGISTERS]; /* REG WRITE waits for ACTION */
     uint8_t pending_at, pending_bytes;
 
@@ -185,6 +187,7 @@ static void sts_defaults(sts *s, const sts_kind *k) {
     sts_put(s, STS_MAX_TORQUE, 1000);
     sts_put(s, STS_PROTECT_AMPS, 500);
     sts_put(s, STS_TORQUE_LIMIT, 1000);
+    memcpy(s->kept, s->reg, sizeof s->kept);
 }
 
 /* ---------------------------------------------------------------- angles */
@@ -338,7 +341,7 @@ static uint8_t sts_protect(sts *s) {
 /* Another millisecond with `volts` at the supply. Returns the current from it, which is negative
  * while the motor brakes. */
 static double sts_tick(sts *s, const sts_kind *k, double volts, const shaft_load *l, double air) {
-    double dt = 1e-3;
+    double dt = TICK_SECONDS;
     s->volts = volts;
     uint8_t off = sts_protect(s), torque = s->reg[STS_TORQUE];
     double most = fmin(sts_word(s, STS_TORQUE_LIMIT) / 1000.0, 0.97); /* [B] */
@@ -386,13 +389,18 @@ static bool sts_touches(int first, int bytes, int at, int size) {
 
 static void sts_write(sts *s, int first, const uint8_t *data, int bytes) {
     uint8_t torque = s->reg[STS_TORQUE], mode = s->reg[STS_MODE], id = s->reg[STS_ID];
+    /* [M]: while the lock is open, what is written there outlasts a loss of supply. */
+    bool keeps = !s->reg[STS_LOCK];
     for (int i = 0; i < bytes; i++)
         if (sts_writable(first + i))
             s->reg[first + i] = data[i];
     if (s->reg[STS_ID] >= STS_EVERYBODY)
         s->reg[STS_ID] = id;
+    for (int at = first; keeps && at < first + bytes && at < STS_TORQUE; at++)
+        s->kept[at] = s->reg[at];
     if (s->reg[STS_TORQUE] == 128) { /* here is the middle */
         sts_put(s, STS_OFFSET, sts_signs((sts_counter(s) & (STS_STEPS - 1)) - STS_STEPS / 2, 11));
+        memcpy(s->kept + STS_OFFSET, s->reg + STS_OFFSET, 2);
         s->reg[STS_TORQUE] = torque;
         sts_hold(s);
     }
@@ -524,12 +532,27 @@ static bool sts_hear(sts *s, const sts_kind *k, uint8_t byte, uint64_t now, sts_
     return a->length > 0;
 }
 
-/* The supply has come. The caller has set the angle and cleared the rest. */
+/* The supply has come, with the shaft where it is. */
+static void sts_wakes(sts *s, const sts_kind *k) {
+    uint8_t kept[STS_TORQUE];
+    memcpy(kept, s->kept, sizeof kept);
+    sts_defaults(s, k);
+    memcpy(s->kept, kept, sizeof kept);
+    memcpy(s->reg, kept, sizeof kept);
+    s->volts = k->volts_max;
+    s->tripped = s->pending_bytes = 0;
+    s->got = 0;
+    s->overload_ms = s->overcurrent_ms = 0;
+    /* The magnet tells the place within a turn, and nobody has counted the turns. */
+    s->zero = sts_counter(s) & ~(STS_STEPS - 1);
+    sts_hold(s);
+}
+
+/* Fresh from the factory. The caller has set the angle and cleared the rest. */
 static void sts_start(sts *s, const sts_kind *k, double air) {
     sts_defaults(s, k);
     s->m.winding = s->m.body = air;
-    s->volts = k->volts_max;
-    sts_hold(s);
+    sts_wakes(s, k);
 }
 
 #endif

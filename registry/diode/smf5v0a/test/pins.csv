@@ -1,0 +1,4 @@
+# SMF5.0A, Littelfuse. No pad numbers; the colour band denotes the cathode (p5, p6). That it is pad 1 is a convention.
+pad,name,kind
+1,K,passive
+2,A,passive

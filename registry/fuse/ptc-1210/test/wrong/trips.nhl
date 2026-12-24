@@ -1,0 +1,23 @@
+// S003
+// 0.7 A: one piece holds that, another does not.
+use fuse/ptc-1210
+use world/bench-supply
+use world/bench-load
+
+device Trips {
+    net VIN 5V
+    net OUT 5V
+    net GND ground
+    VIN -- f: Ptc1210 -- OUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        OUT -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+scenario on for 100ms {
+    at 1ms set load.amps 0.7A over 1ms
+}
