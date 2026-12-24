@@ -369,6 +369,16 @@ pub struct Bought {
     pub pose: Pose,
 }
 
+/// What a gear gives shape to in a solid.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Geared {
+    pub name: String,
+    pub gear: String,
+    pub part: crate::gear::GearPart,
+    /// From the axes of the gear to those of the solid.
+    pub pose: Pose,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SolidSpec {
     pub name: String,
@@ -376,6 +386,7 @@ pub struct SolidSpec {
     pub material: String,
     pub made: Made,
     pub bought: Vec<Bought>,
+    pub geared: Vec<Geared>,
     /// `#rrggbb`
     pub color: String,
     /// In the order in which they are made.

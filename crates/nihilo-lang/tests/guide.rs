@@ -69,6 +69,8 @@ fn the_guide_has_every_word_that_the_compiler_offers() {
         solid("cut qqqqqqqq a"),
         solid("plate a 1mm { qqqqqqqq 1mm }"),
         solid("box a 1mm x 1mm x 1mm along qqqqqqqq"),
+        solid("gear a qqqqqqqq"),
+        solid("qqqqqqqq 1").replace("solid S", "gear S"),
         part("mount { qqqqqqqq 1 }"),
         story("qqqqqqqq 1"),
         story("at 0s qqqqqqqq 1"),

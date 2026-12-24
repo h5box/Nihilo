@@ -284,6 +284,48 @@ afterwards.
 has a `mount`: `motor: Motor { in wall.left at 20mm 36mm turn 45deg }`. Its features are called
 `motor.screws` and the like.
 
+### Gears
+
+`gear` holds the numbers of a cycloidal gear once, and solids take from it what has to fit:
+
+```
+gear Reducer {
+    lobes 15                          // so many turns of the crank make one of the output
+    rollers 6mm x 24mm across 80mm    // steel pins, one more than lobes, on a circle
+    offset 1.5mm                      // from the axis to the middle of a disc
+    discs 2 x 8mm gap 1mm             // gap below, between and above them
+    bearing 25mm x 37mm x 7mm         // in each disc, on the crank: 61805
+    outputs 6 x 6mm x 26mm across 54mm // steel pins that take the slow turning out
+    screws 4 x 3.4mm across 16mm      // hold the crank together
+    play 0.1mm                        // by which a disc is smaller all around
+}
+solid Disc { material "PA12"; gear cam disc of Reducer }
+solid Crank {
+    material "6061"; made milled
+    cylinder flange 30mm x 5mm
+    gear drive crank of Reducer in flange.top
+}
+solid CrankCap { material "6061"; made milled; gear drive cap of Reducer }
+solid Housing {
+    material "PA12"
+    cylinder body 96mm x 28mm
+    gear reducer ring of Reducer in body.top
+    hole motor 32mm in body.bottom depth 20mm
+}
+solid Output {
+    material "6061"; made milled
+    cylinder carrier 72mm x 12mm
+    gear pins output of Reducer in carrier.top
+}
+```
+
+`disc` is a whole disc, and all of them are equal. `ring` cuts the room for the discs and the seats of
+the rollers into a housing, `crank` stands on what the motor turns, `cap` is the second eccentric,
+without which no bearing would pass, and `output` cuts the seats of the pins. The floor of the
+ring is where the crank begins, and the output lies on the rim. `at` and `turn` move a part in its side as
+they do a bought one. Numbers with which the gear cannot turn are refused as
+[M004](DIAGNOSTICS.md).
+
 ## Scenarios
 
 A scenario is a story and what must hold. `sim` runs them all, `evolve` uses them

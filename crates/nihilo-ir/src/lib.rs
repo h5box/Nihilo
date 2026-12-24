@@ -13,6 +13,7 @@ pub mod bus;
 mod color;
 mod design;
 mod diag;
+pub mod gear;
 mod layout;
 mod part;
 mod plastic;

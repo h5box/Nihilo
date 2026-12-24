@@ -156,6 +156,8 @@ that out: see on the first boards by how much.
 
 ## Parts that carry load
 
+- A `gear` is a cycloidal one. Its parts are shown to fit and to turn; how much it carries, its
+  backlash under load and its friction are not computed yet. There are no planetary gears and no belts.
 - The volume, mass and inertia of a `solid` are exact. That somebody can make it, and that it
   holds, is not examined yet.
 - What is bought and sits in a solid is not in its mass. Fits are yours: a hole is as wide as you write it.

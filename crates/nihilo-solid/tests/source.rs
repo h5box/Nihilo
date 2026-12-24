@@ -200,3 +200,24 @@ fn the_solid_of_the_guide() {
     let corners = 2.0 * (1.0 - PI / 4.0) * 16.0 * 8.0;
     volume(text, added - cut - bevel - corners);
 }
+
+#[test]
+fn mistakes_in_a_gear_are_answered() {
+    let gear = |offset: &str, more: &str| {
+        format!(
+            "gear G {{\nlobes 15\nrollers 6mm x 24mm across 80mm\noffset {offset}\ndiscs 2 x 8mm gap 1mm\nbearing 25mm x 37mm x 7mm\n\
+             outputs 6 x 6mm x 26mm across 54mm\n}}\nsolid S {{\nbox b 100mm x 100mm x 10mm\n{more}\n}}\n"
+        )
+    };
+    let first = |text: String| {
+        let d = compiled(&text).diags.0.remove(0);
+        format!("{} {}; {}", d.code, d.message, d.help.unwrap_or_default())
+    };
+    assert!(first(gear("1.5mm", "")).starts_with("E021 gear G does not say its play"));
+    let play = |offset: &str, more: &str| gear(offset, more).replace("offset", "play 0.1mm\noffset");
+    assert!(first(play("3mm", "")).starts_with("M004 G has lobes with loops in them; an offset below 2.50 mm"));
+    assert!(first(play("1.5mm", "gear r ring of H in b.top")).ends_with("there is no such gear; defined are G"));
+    assert!(first(play("1.5mm", "gear r ring of G")).contains("say in which side"));
+    let thin = first(play("1.5mm", "gear r ring of G in b.top"));
+    assert_eq!(thin, "E021 r goes 24.0 mm deep and b.top is only 10.0 mm thick; make the form thicker, or the pins in the gear shorter");
+}

@@ -845,6 +845,15 @@ The message names the solid and the feature, `bracket/holes`. The reasons:
 - The geometry program has no answer for exactly these surfaces, mostly where two nearly touch.
   Another tenth of a millimetre helps.
 
+### M004 - A gear cannot turn
+
+With these numbers a cycloidal gear cannot be put together, or not turned. The help gives the
+nearest number that works. What usually
+works: offset times number of rollers is 0.5 to 0.8 of the radius of their circle, rollers are four
+times as thick as the offset or more, and the circle of the output pins lies halfway between
+bearing and lobes. With two discs an odd number of lobes and an even number of output pins make both the
+same part.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in

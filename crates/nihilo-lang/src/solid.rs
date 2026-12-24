@@ -6,16 +6,19 @@
 use crate::parser::{Arg, Instance, Node, Path, Stmt, StmtKind, Value, Word};
 use crate::partdef::PartTemplate;
 use crate::read::{Args, Words, each_node, once, quantity, unknown, wrong};
-use nihilo_ir::solid::{Between, Bought, Feature, Flat, Form, Loop, MATERIALS, Made, Material, Pose, SolidSpec, Work};
+use nihilo_ir::gear::{Cycloid, GearPart};
+use nihilo_ir::solid::{Between, Bought, Feature, Flat, Form, Geared, Loop, MATERIALS, Made, Material, Pose, SolidSpec, Work};
 use nihilo_ir::{Diag, Diags, Span, Unit};
 use std::rc::Rc;
 
 pub(crate) const SOLID_WORDS: &[&str] =
-    &["brief", "material", "made", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel"];
+    &["brief", "material", "made", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel", "gear"];
 /// What the `mount` of a part may ask of the solid it is put into.
 const MOUNT_WORDS: &[&str] = &["box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel"];
 const FORMS: &[&str] = &["box", "cylinder", "plate", "turned"];
 const MADE: &Words<Made> = &[("printed", Made::Printed), ("milled", Made::Milled)];
+const GEAR_PARTS: &Words<GearPart> =
+    &[("disc", GearPart::Disc), ("ring", GearPart::Ring), ("crank", GearPart::Crank), ("cap", GearPart::Cap), ("output", GearPart::Output)];
 const AXES: &Words<(usize, bool)> = &[("x", (0, true)), ("y", (1, true)), ("z", (2, true))];
 
 type Read<T> = Result<T, Diag>;
@@ -34,9 +37,10 @@ struct Frame {
 struct Reader<'a> {
     solid: SolidSpec,
     find: &'a FindPart<'a>,
+    gears: &'a [Cycloid],
 }
 
-pub(crate) fn solid(n: &Node, find: &FindPart, diags: &mut Diags) -> Option<SolidSpec> {
+pub(crate) fn solid(n: &Node, find: &FindPart, gears: &[Cycloid], diags: &mut Diags) -> Option<SolidSpec> {
     let mut a = Args::new(n);
     let name = match a.word("a name").and_then(|name| a.done().map(|()| name)) {
         Ok(name) => name,
@@ -48,13 +52,14 @@ pub(crate) fn solid(n: &Node, find: &FindPart, diags: &mut Diags) -> Option<Soli
     let before = diags.0.len();
     let block = n.block.as_deref().unwrap_or(&[]);
     once(block, &["brief", "material", "made", "color"], diags);
-    let mut r = Reader { solid: SolidSpec::new(name, ""), find };
+    let mut r = Reader { solid: SolidSpec::new(name, ""), find, gears };
     let whole = Frame { prefix: String::new(), pose: Pose::default(), depth: None };
     for s in block {
         let done = match &s.kind {
             StmtKind::Instance(i) => r.part(i, &s.span),
             StmtKind::Node(n) => match r.setting(n) {
                 Ok(true) => Ok(()),
+                Ok(false) if n.head.text == "gear" => r.gear(n, &s.span),
                 Ok(false) => r.feature(n, &s.span, &whole, "a solid", SOLID_WORDS),
                 Err(d) => Err(d),
             },
@@ -72,7 +77,7 @@ pub(crate) fn solid(n: &Node, find: &FindPart, diags: &mut Diags) -> Option<Soli
 /// Whether the block of a `mount` can be read, on a face of its own.
 pub(crate) fn mount(part: &str, block: &[Stmt], diags: &mut Diags) {
     let none = |_: &Word| Err(Diag::error("E020", "a mount holds no parts"));
-    let mut r = Reader { solid: SolidSpec::new(part, ""), find: &none };
+    let mut r = Reader { solid: SolidSpec::new(part, ""), find: &none, gears: &[] };
     let face = Frame { prefix: String::new(), pose: Pose::default(), depth: Some(1.0) };
     each_node(block, "`mount`", MOUNT_WORDS, diags, |n, span, _| {
         if !MOUNT_WORDS.contains(&n.head.text.as_str()) {
@@ -405,6 +410,66 @@ impl Reader<'_> {
     }
 }
 
+impl Reader<'_> {
+    /// `gear drive ring of Reducer in body.top at 0mm 0mm turn 10deg`
+    fn gear(&mut self, n: &Node, span: &Span) -> Read<()> {
+        let mut a = Args::new(n);
+        let name = a.word("a name")?;
+        let part = a.one_of("a part of the gear", GEAR_PARTS)?;
+        a.expect("of")?;
+        let of = a.next("a gear")?;
+        let gear = of.word().and_then(|w| self.gears.iter().find(|g| g.name == w)).ok_or_else(|| {
+            let names: Vec<&str> = self.gears.iter().map(|g| g.name.as_str()).collect();
+            let known =
+                if names.is_empty() { "define one: `gear Reducer { .. }`".into() } else { format!("defined are {}", names.join(", ")) };
+            Diag::error("E030", "there is no such gear").at(&of.span).help(known)
+        })?;
+        let whole = Frame { prefix: String::new(), pose: Pose::default(), depth: None };
+        let cuts = matches!(part, GearPart::Ring | GearPart::Output);
+        let (mut pose, mut depth) = (Pose::default(), 0.0);
+        if a.eat("in") {
+            let side = a.next("a side")?;
+            let (flat, path) = self.side(side, &whole)?;
+            let [one] = places(&mut a, &whole, &flat)?[..] else {
+                return Err(Diag::error("E021", format!("{name} needs exactly one place")).at(&side.span));
+            };
+            (pose, depth) = (one, flat.depth);
+            let [floor, seat] = gear.seats_mm();
+            let deep = match part {
+                GearPart::Ring => gear.depth_mm() + floor,
+                GearPart::Output => seat,
+                _ => 0.0,
+            };
+            if deep >= depth {
+                return Err(Diag::error("E021", format!("{name} goes {deep:.1} mm deep and {path} is only {depth:.1} mm thick"))
+                    .at(&side.span)
+                    .help("make the form thicker, or the pins in the gear shorter"));
+            }
+        } else if cuts {
+            return Err(Diag::error("E021", format!("{name} is cut into something"))
+                .at(&n.head.span)
+                .help("say in which side, for example `in body.top`"));
+        }
+        if a.eat("turn") {
+            let turn = Pose::default().turned([0.0, 0.0, 1.0], quantity(a.next("an angle")?, Unit::Degree)?);
+            pose = turn.then(&pose);
+        }
+        a.done()?;
+        for (own, mut work) in gear.features(part, depth) {
+            if let Work::Add { places, .. } | Work::Cut { places, .. } = &mut work {
+                for p in places {
+                    *p = p.then(&pose);
+                }
+            }
+            self.push(&whole, &format!("{name}.{own}"), work, span);
+        }
+        // The ring is spoken of from its floor, everything else from the side it stands on.
+        let pose = if part == GearPart::Ring { Pose::at(0.0, 0.0, -gear.depth_mm()).then(&pose) } else { pose };
+        self.solid.geared.push(Geared { name: name.into(), gear: gear.name.clone(), part, pose });
+        Ok(())
+    }
+}
+
 /// `foot.top`, or `front.seat`.
 fn path(arg: &Arg) -> Option<String> {
     if let Value::Path(p) = &arg.value { Path::dotted(p) } else { None }
@@ -442,7 +507,7 @@ fn places(a: &mut Args, frame: &Frame, flat: &Flat) -> Read<Vec<Pose>> {
     let mut pattern = vec![[0.0, 0.0]];
     if a.eat("ring") {
         let count = a.some("how many")?;
-        expect(a, "across")?;
+        a.expect("across")?;
         let across = a.size()?;
         let start = if a.eat("start") { quantity(a.next("an angle")?, Unit::Degree)? } else { 0.0 };
         pattern = (0..count)
@@ -455,7 +520,7 @@ fn places(a: &mut Args, frame: &Frame, flat: &Flat) -> Read<Vec<Pose>> {
         let nx = a.some("how many")?;
         a.eat("x");
         let ny = a.some("how many")?;
-        expect(a, "by")?;
+        a.expect("by")?;
         let (dx, dy) = a.size2()?;
         let step = |i: u32, n: u32, d: f64| (f64::from(i) - f64::from(n - 1) / 2.0) * d;
         pattern = (0..ny).flat_map(|j| (0..nx).map(move |i| [step(i, nx, dx), step(j, ny, dy)])).collect();
@@ -493,9 +558,4 @@ fn places(a: &mut Args, frame: &Frame, flat: &Flat) -> Read<Vec<Pose>> {
         .iter()
         .flat_map(|m| pattern.iter().map(|[x, y]| Pose { at_mm: Pose { at_mm: *m, ..face }.point([*x, *y, 0.0]), ..face }))
         .collect())
-}
-
-fn expect(a: &mut Args, word: &str) -> Read<()> {
-    let at = a.next(&format!("`{word}`"))?;
-    if at.word() == Some(word) { Ok(()) } else { Err(wrong(at, &format!("`{word}`"))) }
 }
