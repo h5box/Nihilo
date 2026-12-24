@@ -261,6 +261,13 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
             let _ = writeln!(s, "| {net} | {amps} | {lost} | {at} | {} per mm |", si(x.amps_per_mm, Unit::Ampere));
         }
     }
+    if !p.shunts.is_empty() {
+        s.push_str("\n## Measured currents\n\n| through | current | its volts | from copper | error |\n|---|---|---|---|---|\n");
+        for x in &p.shunts {
+            let (amps, own, extra) = (si(x.amps, Unit::Ampere), si(x.amps * x.ohms, Unit::Volt), si(x.extra_volts, Unit::Volt));
+            let _ = writeln!(s, "| {} | {amps} | {own} | {extra} | {:.1} % |", d.parts[x.shunt].path, 100.0 * x.error());
+        }
+    }
     if !p.edges.is_empty() {
         s.push_str("\n## Signals\n\n| net | rise | fall | allowed | margin high | margin low |\n|---|---|---|---|---|---|\n");
         let mut all: Vec<&EdgeReport> = p.edges.iter().collect();
@@ -430,6 +437,7 @@ mod tests {
                     second_at: None,
                     paths: Paths::Fed,
                 }],
+                shunts: Vec::new(),
                 edges: vec![EdgeReport {
                     net: sda,
                     rise_seconds: 210e-9,

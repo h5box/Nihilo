@@ -294,6 +294,27 @@ pub struct RailDrop {
     pub paths: Paths,
 }
 
+/// What an amplifier gets to see of a resistor through which a current is measured.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ShuntReport {
+    pub shunt: PartId,
+    /// Where the voltage is taken, one pin on either side.
+    pub taps: [PinRef; 2],
+    pub ohms: f64,
+    /// Average through it in the scenario in which it carries most.
+    pub amps: f64,
+    /// Volts that the copper between the resistor and the taps adds to `amps x ohms`; negative
+    /// where currents of others take some away.
+    pub extra_volts: f64,
+}
+
+impl ShuntReport {
+    /// By which share of itself the current is measured too large, or too small if negative.
+    pub fn error(&self) -> f64 {
+        self.extra_volts / (self.amps * self.ohms)
+    }
+}
+
 /// How the current of a net got to its pins.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -340,6 +361,8 @@ pub struct PhysicsReport {
     #[serde(default)]
     pub lasting: Option<ThermalReport>,
     pub rails: Vec<RailDrop>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shunts: Vec<ShuntReport>,
     pub edges: Vec<EdgeReport>,
     pub emissions: Vec<EmissionReport>,
 }

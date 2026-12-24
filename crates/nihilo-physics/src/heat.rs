@@ -13,8 +13,8 @@ const COPPER: f64 = 385.0;
 /// Laminate along its glass fibres and across them: Azar and Graebner,
 /// "Experimental determination of thermal conductivity of printed wiring boards",
 /// SEMI-THERM 1996.
-const LAMINATE_ALONG: f64 = 0.81;
-const LAMINATE_ACROSS: f64 = 0.29;
+pub(crate) const LAMINATE_ALONG: f64 = 0.81;
+pub(crate) const LAMINATE_ACROSS: f64 = 0.29;
 /// What fills a hole with a lead in it; the lead itself conducts better.
 const SOLDER: f64 = 50.0;
 const BRASS: f64 = 110.0;

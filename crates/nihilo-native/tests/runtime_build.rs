@@ -63,7 +63,7 @@ fn only_what_changed_is_compiled() {
         || fresh(test),
         |mut clang| {
             let blink = || Some(fake::program("blink", &[]));
-            let everything = ["core.c", "cpu.c", "bus.c", "story.c", "tape.c", "serve.c", "circuit.c", "board.c", "wires.c"];
+            let everything = ["core.c", "cpu.c", "nh_cortex.c", "bus.c", "story.c", "tape.c", "serve.c", "circuit.c", "board.c", "wires.c"];
             let of_parts = ["chip.c", "terminal.c", "program.c", "? firmware.c", "firmware.c", "link"];
             let mut all: Vec<&str> = everything.into_iter().chain(of_parts).collect();
             all.sort();

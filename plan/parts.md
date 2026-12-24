@@ -38,12 +38,12 @@ firmware talks to has a driver in C that any chip can use through `hal.h` and `h
 
 Pins, order numbers and land patterns: no mistake. These were wrong, and are rules from now on:
 
-1. **The placing angle belongs to the order number, not to the case.** 26 of 96 were wrong: the assembler draws
-   the same SOT-23-5 in two ways and XH2 other than XH3. A connector whose holes fit both ways shows no
-   misfit in the preview, and its contacts end up in reverse order. `plan/cpl.py <package>` (it arrives today at
-   about 12:30 UTC) lays the assembler's drawing of each number over our footprint and prints the words to write, `at`
-   included: run it on every package before you push. Its drawings are a judge only; nothing of them enters
-   the repository. Connectors and everything that fits in two ways get a `look-for`.
+1. **The placing angle belongs to the order number, not to the case.** The assembler draws the same SOT-23-5 in two
+   ways and XH2 other than XH3. A connector whose holes fit both ways shows no misfit in the preview, and its contacts end
+   up in reverse order. Nobody can work the angle out, so it stays without a mark until a person has seen it in the preview,
+   and `alike` is only for what has been compared. Connectors and everything that fits in two ways get a `look-for`.
+   **Do not fetch drawings of the assembler's library (EasyEDA, LCEDA) by any script**: its terms forbid it and its
+   robots.txt shuts us out; see `facts/library.md`. The tool that was announced here will not come.
 2. **Limits are entered twice, too.** Limits wrong by ten went through all the tests of all packages. The second reader
    who writes `pins.csv` also writes `test/limits.csv`, from the datasheet alone:
 
