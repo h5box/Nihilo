@@ -6,6 +6,7 @@ mod compare;
 mod piece;
 mod play;
 mod record;
+mod stray;
 mod suspect;
 
 use crate::Watch;
@@ -16,11 +17,12 @@ pub use compare::{Apart, Parting};
 use compare::{Course, Rules};
 use nihilo_ir::*;
 use nihilo_lang::{Project, closest};
-use nihilo_native::{Session, SessionOptions, build_firmware, build_with};
+use nihilo_native::{Image, Session, SessionOptions, build_firmware, build_with};
 use piece::{Pieces, Shares};
 use play::{Script, Stage};
 pub use record::{Channel, Kind, Record};
 use serde::Serialize;
+use stray::strays;
 use suspect::Suspect;
 
 #[derive(Clone, Debug)]
@@ -68,9 +70,13 @@ pub struct ReplayReport {
     pub forgotten: bool,
     /// A device within the tolerances of its parts does that as well.
     pub tolerated: bool,
+    /// What such a device has, the most important first.
+    pub deviations: Vec<String>,
     /// Those that explain it about equally well, the best first.
     pub explanations: Vec<Explanation>,
     pub tried: usize,
+    /// So many of these broke down, or swung so fast that nobody could wait for them.
+    pub given_up: usize,
     /// What the parts of the simulated device complained of.
     pub faults: Vec<LogLine>,
 }
@@ -80,6 +86,8 @@ pub struct ReplayReport {
 const AS_GOOD: f64 = 2.0;
 /// One that leaves more than this share of the difference explains nothing.
 const LEAST: f64 = 0.3;
+/// And one that changes it by less than this share has nothing to do with it.
+const NOTHING: f64 = 1e-9;
 /// Rounds in which the values of the best are narrowed down, and how many are.
 const ROUNDS: usize = 5;
 const FINALISTS: usize = 8;
@@ -116,8 +124,10 @@ pub fn replay(p: &Project, d: &Design, text: &str, o: &ReplayOptions, w: &mut Wa
         parting: rules.part(&device, &simulated, end),
         forgotten: false,
         tolerated: false,
+        deviations: Vec::new(),
         explanations: Vec::new(),
         tried: 0,
+        given_up: 0,
         faults: found.faults,
         record: record.clone(),
     };
@@ -137,25 +147,53 @@ pub fn replay(p: &Project, d: &Design, text: &str, o: &ReplayOptions, w: &mut Wa
     if let Ok(piece) = stage.play(&script, &pieces.moves(&shares), end) {
         report.tolerated = rules.part(&device, &piece.course(), end).is_none();
     }
-    if !report.tolerated {
+    if report.tolerated {
+        report.deviations = pieces.told(d, &shares);
+    } else {
         let until = end.min(parting.at + AFTER);
         pieces.look(&rules, &simulated, until);
-        let suspects = suspect::all(d, &surface, &script.played, air);
-        let blame = Blame { stage: &stage, script: &script, rules: &rules, device: &device, pieces: &pieces, until, end };
-        let before = blame.left(&simulated).1;
-        (report.explanations, report.tried) = blame.find(&suspects, before, w)?;
+        let mut suspects = suspect::all(d, &surface, &script.played, air);
+        let numbers = suspects.len();
+        let before = Blame::before(&pieces, &rules, &device, &simulated, until);
+        let mut blame =
+            Blame { stage: &stage, strays: &[], script: &script, rules: &rules, device: &device, pieces: &pieces, until, end, before };
+        let mut tried = vec![Vec::new(); numbers];
+        w.say(format!("looking for what explains it: {numbers} numbers of the design"));
+        blame.search(&suspects, &mut tried, 0, w)?;
+        let mut found = blame.best(&suspects, &tried);
+        // Joints and bridges only then: a circuit with all of them takes longer.
+        if !found.iter().any(|e| e.whole) {
+            let (circuits, more): (Vec<Design>, Vec<Vec<Suspect>>) = strays(&wired, &surface).into_iter().unzip();
+            suspects.extend(more.into_iter().flatten());
+            w.say(format!("looking for what explains it: {} joints and bridges", suspects.len() - numbers));
+            let build = |d: &Design| build_with(p, d, &firmware);
+            let images = w.each(&circuits, build, |_, _| None)?.into_iter().collect::<Result<Vec<Image>, Diags>>()?;
+            let stages = circuits.iter().zip(&images).map(|(d, image)| Stage::new(d, image, &record, w.cancel)).collect::<Vec<_>>();
+            stages.iter().for_each(|s| s.paced_like(&stage));
+            tried.resize(suspects.len(), Vec::new());
+            blame.strays = &stages;
+            blame.search(&suspects, &mut tried, numbers, w)?;
+            found = blame.best(&suspects, &tried);
+        }
+        report.explanations = found;
+        report.tried = tried.iter().map(Vec::len).sum();
+        report.given_up = tried.iter().flatten().filter(|t| t.left == f64::INFINITY).count();
     }
     Ok(report)
 }
 
 struct Blame<'a> {
     stage: &'a Stage<'a>,
+    /// Of the circuits with a bad joint or a bridge, once they are needed.
+    strays: &'a [Stage<'a>],
     script: &'a Script,
     rules: &'a Rules<'a>,
     device: &'a Course,
     pieces: &'a Pieces<'a>,
     until: f64,
     end: f64,
+    /// What a piece within the tolerances leaves unexplained.
+    before: f64,
 }
 
 /// What was tried for a number, how the piece differs besides, and what is left then.
@@ -166,75 +204,98 @@ struct Try {
     left: f64,
 }
 
+/// The one that leaves least.
+fn best(t: &[Try]) -> Try {
+    let nothing = Try { value: 0.0, shares: Vec::new(), left: f64::INFINITY };
+    t.iter().min_by(|a, b| a.left.total_cmp(&b.left)).unwrap_or(&nothing).clone()
+}
+
 impl Blame<'_> {
-    fn left(&self, simulated: &Course) -> (Shares, f64) {
-        let (shares, left) = self.pieces.fit(&self.rules.left(self.device, simulated, self.until));
-        (shares, left + self.rules.otherwise(self.device, simulated, self.until))
+    fn before(pieces: &Pieces, rules: &Rules, device: &Course, simulated: &Course, until: f64) -> f64 {
+        pieces.fit(&rules.left(device, simulated, until)).1 + rules.otherwise(device, simulated, until)
+    }
+
+    fn stage(&self, s: &Suspect) -> &Stage<'_> {
+        s.stray.and_then(|i| self.strays.get(i)).unwrap_or(self.stage)
     }
 
     /// What a device with this one difference leaves unexplained.
     fn attempt(&self, s: &Suspect, value: f64) -> Try {
-        match self.stage.play(self.script, &s.moves(value), self.until) {
+        match self.stage(s).play(self.script, &s.moves(value), self.until) {
             Ok(f) => {
-                let (shares, left) = self.left(&f.course());
-                Try { value, shares, left }
+                let simulated = f.course();
+                let (shares, left) = self.pieces.fit(&self.rules.left(self.device, &simulated, self.until));
+                Try { value, shares, left: left + self.rules.otherwise(self.device, &simulated, self.until) }
             }
             // Such a device would not have written the record.
             Err(_) => Try { value, shares: Vec::new(), left: f64::INFINITY },
         }
     }
 
-    fn find(&self, suspects: &[Suspect], before: f64, w: &mut Watch) -> Result<(Vec<Explanation>, usize), Diags> {
-        let jobs: Vec<(usize, f64)> = suspects.iter().enumerate().flat_map(|(i, s)| s.tries.iter().map(move |v| (i, *v))).collect();
-        let total = jobs.len();
-        w.say(format!("looking for what explains it: {} numbers of the design, {total} devices", suspects.len()));
-        let found = w.each(
-            &jobs,
-            |(i, v)| self.attempt(&suspects[*i], *v),
-            |done, _| done.is_multiple_of(50).then(|| format!("{done}/{total} devices")),
-        )?;
-        let mut tried: Vec<Vec<Try>> = vec![Vec::new(); suspects.len()];
-        for ((i, _), t) in jobs.iter().zip(found) {
-            tried[*i].push(t);
-        }
-        let nothing = Try { value: 0.0, shares: Vec::new(), left: f64::INFINITY };
-        let best = |t: &[Try]| t.iter().min_by(|a, b| a.left.total_cmp(&b.left)).unwrap_or(&nothing).clone();
-        let mut order: Vec<usize> = (0..suspects.len()).collect();
-        order.sort_by(|a, b| best(&tried[*a]).left.total_cmp(&best(&tried[*b]).left));
-        order.truncate(FINALISTS);
-        let mut runs = total;
+    /// The suspects from `first` on, the best of them more closely.
+    fn search(&self, suspects: &[Suspect], tried: &mut [Vec<Try>], first: usize, w: &mut Watch) -> Result<(), Diags> {
+        let ends = |s: &Suspect| [s.tries.first().copied(), s.tries.last().copied()].into_iter().flatten().collect::<Vec<_>>();
+        let of = |i: usize, values: Vec<f64>| values.into_iter().map(move |v| (i, v));
+        self.run(suspects, tried, (first..suspects.len()).flat_map(|i| of(i, ends(&suspects[i]))).collect(), w)?;
+        // What changes nothing at its very ends does not in between.
+        let counts = |i: &usize| tried[*i].iter().any(|t| (t.left - self.before).abs() > NOTHING * self.before);
+        let more: Vec<usize> = (first..suspects.len()).filter(counts).collect();
+        let between = |s: &Suspect| s.tries.iter().copied().filter(|v| !ends(s).contains(v)).collect::<Vec<_>>();
+        self.run(suspects, tried, more.into_iter().flat_map(|i| of(i, between(&suspects[i]))).collect(), w)?;
+        let order: Vec<usize> = ranked(tried).into_iter().filter(|i| *i >= first).take(FINALISTS).collect();
         for _ in 0..ROUNDS {
             let more = |&i: &usize| {
                 let values: Vec<f64> = tried[i].iter().map(|t| t.value).collect();
                 suspects[i].between(best(&tried[i]).value, &values).into_iter().map(move |v| (i, v))
             };
-            let next: Vec<(usize, f64)> = order.iter().flat_map(more).collect();
-            runs += next.len();
-            let found = w.each(&next, |(i, v)| self.attempt(&suspects[*i], *v), |_, _| None)?;
-            for ((i, _), t) in next.iter().zip(found) {
-                tried[*i].push(t);
-            }
+            self.run(suspects, tried, order.iter().flat_map(more).collect(), w)?;
         }
-        order.sort_by(|a, b| best(&tried[*a]).left.total_cmp(&best(&tried[*b]).left));
+        Ok(())
+    }
+
+    fn run(&self, suspects: &[Suspect], tried: &mut [Vec<Try>], jobs: Vec<(usize, f64)>, w: &mut Watch) -> Result<(), Diags> {
+        let total = jobs.len();
+        let found = w.each(
+            &jobs,
+            |(i, v)| self.attempt(&suspects[*i], *v),
+            |done, _| done.is_multiple_of(50).then(|| format!("{done}/{total} devices")),
+        )?;
+        for ((i, _), t) in jobs.iter().zip(found) {
+            tried[*i].push(t);
+        }
+        Ok(())
+    }
+
+    /// Those that explain it about equally well, the best first.
+    fn best(&self, suspects: &[Suspect], tried: &[Vec<Try>]) -> Vec<Explanation> {
+        let mut order = ranked(tried);
+        order.truncate(FINALISTS);
         let least = order.first().map_or(f64::INFINITY, |i| best(&tried[*i]).left);
         // A difference that the record cannot tell from none is as good as none.
-        let limit = (AS_GOOD * least + 0.01).min(LEAST * before);
+        let limit = (AS_GOOD * least + 0.01).min(LEAST * self.before);
         let mut out = Vec::new();
         for (s, t) in order.iter().map(|i| (&suspects[*i], best(&tried[*i]))).filter(|(_, t)| t.left <= limit) {
             let changes = [self.pieces.moves(&t.shares), s.moves(t.value)].concat();
             let whole = self
-                .stage
+                .stage(s)
                 .play(self.script, &changes, self.end)
                 .is_ok_and(|f| self.rules.part(self.device, &f.course(), self.end).is_none());
-            let (nominal, value, left) = (s.show(s.nominal), s.show(t.value), t.left / before);
+            let (nominal, value, left) = (s.show(s.nominal), s.show(t.value), t.left / self.before);
             out.push(Explanation { name: s.name.clone(), part: s.part, nominal, value, left, whole });
         }
         // One that explains all of it is better than any that does not.
         if out.iter().any(|e| e.whole) {
             out.retain(|e| e.whole);
         }
-        Ok((out, runs))
+        out
     }
+}
+
+/// The suspects by what the best of their values leaves.
+fn ranked(tried: &[Vec<Try>]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..tried.len()).collect();
+    order.sort_by(|a, b| best(&tried[*a]).left.total_cmp(&best(&tried[*b]).left));
+    order
 }
 
 /// What a scenario sets at its beginning. The knobs and supplies then have these values and not their own.

@@ -14,6 +14,9 @@ use nihilo_ir::*;
 const AT_LEAST: f64 = 0.1;
 /// Rounds of the search for the least squares.
 const ROUNDS: usize = 200;
+/// So many deviations are named, and none that does less than this share of what the first does.
+const NAMED: usize = 3;
+const COUNTS: f64 = 0.1;
 
 /// Something that differs between two pieces.
 struct Deviation {
@@ -107,6 +110,31 @@ impl<'a> Pieces<'a> {
 
     pub fn moves(&self, shares: &[f64]) -> Vec<Move> {
         self.all.iter().zip(shares).map(|(x, s)| self.turn(x, x.nominal + s * (x.tried - x.nominal))).collect()
+    }
+
+    /// The deviations of such a piece that do most, in words.
+    pub fn told(&self, d: &Design, shares: &[f64]) -> Vec<String> {
+        let does = |x: &Deviation, s: f64| s.abs() * x.effect.iter().map(|e| e * e).sum::<f64>().sqrt();
+        let mut all: Vec<(f64, &Deviation, f64)> = self.all.iter().zip(shares).map(|(x, s)| (does(x, *s), x, *s)).collect();
+        all.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let least = all.first().map_or(0.0, |x| COUNTS * x.0);
+        let named = all.iter().filter(|x| x.0 > 0.0 && x.0 >= least).take(NAMED);
+        let one = |(_, x, s): &(f64, &Deviation, f64)| {
+            let (name, unit) = match &x.knob {
+                Knob::Param { part, element, param } => {
+                    let kind = d.parts[*part].elements.iter().find(|e| e.name == *element).map(|e| e.kind);
+                    (format!("{param} of `{}`", d.parts[*part].path), kind.map_or(Unit::One, |k| k.param_unit(param)))
+                }
+                Knob::Set { part, stimulus } => {
+                    let unit = d.def(*part).stimuli.iter().find(|s| s.name == *stimulus).map_or(Unit::One, |s| s.default.unit);
+                    (format!("{stimulus} of `{}`", d.parts[*part].path), unit)
+                }
+                Knob::Feed(i) => (format!("voltage of the supply `{}`", self.surface.feeds[*i].name), Unit::Volt),
+            };
+            let show = |v: f64| format_si(v, unit);
+            format!("{name}: {} instead of {}", show(x.nominal + s * (x.tried - x.nominal)), show(x.nominal))
+        };
+        named.map(one).collect()
     }
 
     /// The deviations that take most away from what is left between two courses, and the mean

@@ -1670,12 +1670,17 @@ motor, a knob that the box does not note, the air. It tries one at a time, with 
 anywhere within their tolerances, and names those that explain it, the best first. Several can explain it equally well,
 the two halves of a divider for example. Measure them at the device.
 
-When none explains it, it may be two things at once, a solder joint, or something that the simulation leaves out.
+When none explains it to the end, it asks the same of every solder joint of a part with more than two pins, and of solder
+or dirt between each net and the ground, the supply, and its neighbours on the same part.
+
+When nothing explains it, it may be two things at once, a crack that several parts share, something that lasted only a
+moment, such as a supply that dipped, or something that the simulation leaves out. A quantity that is `never noted` in one of
+the two is a difference as well: a sensor that does not answer.
 
 ### H026 - A difference that tolerances explain
 
 The device is not like the simulated one with its nominal values, but like one whose parts deviate as much as they are
-allowed to. It is one of the pieces that this design makes. If it should not do that, ask for closer parts.
+allowed to. It is one of the pieces that this design makes; the report says how one such device deviates. If it should not do that, ask for closer parts.
 
 ### H027 - The box has forgotten the beginning
 

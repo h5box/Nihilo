@@ -124,6 +124,8 @@ fn a_capacitor_that_is_too_large() {
 fn another_piece_of_the_same_design_is_no_fault() {
     let v = replayed("piece", &[("ambient 31C", "ambient 31C\n    set main.volts 4.9V")]);
     assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec!["H026"]), "{v:#}");
+    let said = &v["result"]["records"][0]["difference"]["deviations"];
+    assert!(said.as_array().is_some_and(|d| (1..=3).contains(&d.len())), "{v:#}");
 }
 
 #[test]
@@ -269,4 +271,42 @@ fn surroundings_come_from_a_scenario() {
     assert_eq!(run(&good.0, &["replay", "it.box", "--like", "bench", "--keep"])["ok"], true);
     // The kept record knows it.
     assert_eq!(run(&good.0, &["replay"])["ok"], true);
+}
+
+/// A resistor that no reel has, as solder and cracks are.
+fn splash(ohms: &str) -> String {
+    format!(
+        r#"part Splash {{
+    class resistor
+    brief "Something that nobody has drawn"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model {{ resistor r A B ohms {ohms} }}
+    source {{ mpn "any"; by-hand; price 0.1USD; as-of "2026-12-24" }}
+    footprint "J" {{ pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }}
+    body 1mm x 1mm x 1mm
+}}
+
+device Recorded {{"#
+    )
+}
+
+#[test]
+fn a_sensor_that_never_answers() {
+    // The pin has died: it conducts to the ground like a diode, and the bus never gets high.
+    let dead = "mcu.i2c(bus) -- env.i2c\n    mcu.i2c(bus).sda -- hurt: Diode4148 -- GND";
+    let v = replayed("silent", &[("mcu.i2c(bus) -- env.i2c", dead), ("use sensor/sht40", "use sensor/sht40\nuse diode/1n4148w")]);
+    assert_eq!(codes(&v), ["H025"], "{v:#}");
+    let what = v["result"]["records"][0]["difference"]["what"].as_str().unwrap();
+    assert!(what.contains("`env.temperature` is never noted in the device"), "{what}");
+    assert!(explained(&v).iter().any(|(name, _)| name.contains("bus")), "{v:#}");
+}
+
+#[test]
+fn solder_between_two_pads() {
+    let bridge = "warm.S -- GND\n    VIN -- tin: Splash -- warm.D";
+    let v = replayed("bridge", &[("device Recorded {", &splash("0.1ohm")), ("warm.S -- GND", bridge)]);
+    assert_eq!(codes(&v), ["H025"], "{v:#}");
+    assert_eq!(explained(&v)[0].0, "connection between `VIN` and `warm.D`", "{v:#}");
 }

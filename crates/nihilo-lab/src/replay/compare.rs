@@ -84,7 +84,7 @@ pub struct Parting {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Apart {
     /// The device has one value, the simulation others.
-    Value { channel: usize, device: i64, simulated: Option<i64> },
+    Value { channel: usize, device: Option<i64>, simulated: Option<i64> },
     /// Only one of them says it, or they say different things.
     Text { channel: usize, device: Option<Vec<u8>>, simulated: Option<Vec<u8>> },
     /// The device started again, for this reason, and the simulation did not.
@@ -117,7 +117,9 @@ impl Rules<'_> {
         let values = self.compared(&[Kind::Measured, Kind::State, Kind::Count]).filter_map(|c| self.value(c, device, simulated, end));
         let texts = self.compared(&[Kind::Event]).filter_map(|c| self.text(c, device, simulated, end));
         let restart = self.restart(device, simulated, end);
-        values.chain(texts).chain(restart).min_by(|a, b| a.at.total_cmp(&b.at))
+        let never = self.compared(&[Kind::Measured, Kind::State, Kind::Count, Kind::Input]);
+        let never = never.filter_map(|c| self.never(c, device, simulated, end));
+        values.chain(texts).chain(restart).chain(never).min_by(|a, b| a.at.total_cmp(&b.at))
     }
 
     fn value(&self, channel: usize, device: &Course, simulated: &Course, end: f64) -> Option<Parting> {
@@ -134,10 +136,21 @@ impl Rules<'_> {
             let near = |(low, high): (i64, i64)| is >= low.saturating_sub(reach) && is <= high.saturating_add(reach);
             let same = if exact { b.has(is, at - s, at + s) } else { b.within(at - s, at + s).is_some_and(near) };
             if !same {
-                return Some(Parting { at, what: Apart::Value { channel, device: is, simulated: b.at(at) } });
+                return Some(Parting { at, what: Apart::Value { channel, device: Some(is), simulated: b.at(at) } });
             }
         }
         None
+    }
+
+    /// One of them has noted something, and the other nothing at all: a sensor that does not answer.
+    fn never(&self, channel: usize, device: &Course, simulated: &Course, end: f64) -> Option<Parting> {
+        let first = |c: &Course| c.tracks[channel].values.first().copied();
+        let (at, device, simulated) = match (first(device), first(simulated)) {
+            (Some((at, v)), None) => (at, Some(v), None),
+            (None, Some((at, v))) => (at, None, Some(v)),
+            _ => return None,
+        };
+        (at <= end - self.slack).then_some(Parting { at, what: Apart::Value { channel, device, simulated } })
     }
 
     fn text(&self, channel: usize, device: &Course, simulated: &Course, end: f64) -> Option<Parting> {
@@ -196,10 +209,12 @@ impl Rules<'_> {
         out
     }
 
-    /// What texts and restarts add to the mean square of what is left.
+    /// What texts, restarts and channels that only one of them has noted add to the mean square of what is left.
     pub fn otherwise(&self, device: &Course, simulated: &Course, end: f64) -> f64 {
         let apart = self.text_channels_differ(device, simulated, end) || self.restart(device, simulated, end).is_some();
-        f64::from(apart) * MOST
+        let mut all = self.compared(&[Kind::Measured, Kind::State, Kind::Count, Kind::Input]);
+        let never = all.any(|c| self.never(c, device, simulated, end).is_some());
+        (f64::from(apart) + f64::from(never)) * MOST
     }
 
     fn text_channels_differ(&self, device: &Course, simulated: &Course, end: f64) -> bool {
@@ -242,9 +257,22 @@ mod tests {
         let low = course(&[(0.0, 100), (4.0, 30)], &[(0.0, 0), (5.0, 2)], &[(6.0, "off")]);
         let part = rules.part(&low, &sound, 10.0).unwrap();
         assert_eq!(part.at, 4.0);
-        assert_eq!(part.what, Apart::Value { channel: 0, device: 30, simulated: Some(50) });
+        assert_eq!(part.what, Apart::Value { channel: 0, device: Some(30), simulated: Some(50) });
         let most = |c: &Course| rules.left(c, &sound, 10.0).into_iter().map(f64::abs).fold(0.0, f64::max);
         assert_eq!((most(&near), most(&low)), (0.9, MOST));
+    }
+
+    #[test]
+    fn silence_is_a_difference() {
+        let r = record();
+        let rules = Rules { record: &r, slack: 0.02 };
+        let (both, one) = (course(&[(0.0, 1)], &[(3.0, 7)], &[]), course(&[(0.0, 1)], &[], &[]));
+        let parting = |device, simulated| Parting { at: 3.0, what: Apart::Value { channel: 1, device, simulated } };
+        assert_eq!(rules.part(&one, &both, 10.0), Some(parting(None, Some(7))));
+        assert_eq!(rules.part(&both, &one, 10.0), Some(parting(Some(7), None)));
+        // It may have come after the end.
+        assert_eq!(rules.part(&one, &both, 3.0), None);
+        assert!(rules.otherwise(&one, &both, 10.0) > 0.0);
     }
 
     #[test]
@@ -259,7 +287,7 @@ mod tests {
         let rules = Rules { record: &device, slack: 0.02 };
         let part = |r: &Record| rules.part(&Course::new(&device, 0, 0.0), &Course::new(r, 0, 0.0), 2.0);
         assert_eq!(part(&simulated), None);
-        assert_eq!(part(&slow).unwrap().what, Apart::Value { channel: 0, device: 1, simulated: Some(0) });
+        assert_eq!(part(&slow).unwrap().what, Apart::Value { channel: 0, device: Some(1), simulated: Some(0) });
     }
 
     #[test]

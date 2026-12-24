@@ -951,6 +951,9 @@ how far it has gone since the record began. Then:
    after the parting, and judged by what the least squares of step 1 leave of the difference. The best eight are narrowed down
    in five rounds. Named are those that leave at most twice as much as the best, and none that leaves 30 % of the
    difference. If some agree until the end of the record, only those are named.
+3. A joint or a bridge? Only if no number explains all: each joint is a resistor in a circuit of its own, all bridges are
+   resistors in one circuit, and the search is that of step 2. A device that takes ten times the work of the sound one is
+   given up, and the report has the number of those.
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.
 Before any attack one of them is tried on an undisturbed one, at four moments that have nothing

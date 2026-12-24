@@ -15,6 +15,8 @@ pub struct Suspect {
     pub unit: Unit,
     /// What is tried first, without the nominal value.
     pub tries: Vec<f64>,
+    /// Which of the circuits of [`super::stray::strays`] has it; none if it is one of the design.
+    pub stray: Option<usize>,
     turn: Turn,
 }
 
@@ -47,6 +49,12 @@ const AIR: [f64; 6] = [-20.0, 0.0, 10.0, 40.0, 60.0, 85.0];
 const KNOB: [f64; 7] = [0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0];
 
 impl Suspect {
+    /// The resistor `r` of a part that no design has.
+    pub fn stray(name: String, circuit: usize, part: Option<PartId>, resistor: PartId, nominal: f64, tries: &[f64]) -> Suspect {
+        let turn = Turn::Param { part: resistor, elements: vec!["r".into()], param: "ohms".into() };
+        Suspect { name, part, nominal, unit: Unit::Ohm, tries: tries.to_vec(), stray: Some(circuit), turn }
+    }
+
     pub fn moves(&self, value: f64) -> Vec<Move> {
         let set = match &self.turn {
             Turn::Param { part, elements, param } => {
@@ -73,6 +81,12 @@ impl Suspect {
     }
 
     pub fn show(&self, value: f64) -> String {
+        if self.stray.is_some() && value >= 1e8 {
+            return "none".into();
+        }
+        if self.stray.is_some() && value <= 0.01 {
+            return "a good one".into();
+        }
         if self.unit == Unit::Celsius { format!("{value:.0} °C") } else { format_si(value, self.unit) }
     }
 }
@@ -84,7 +98,7 @@ pub fn all(d: &Design, surface: &Surface, played: &[(Option<PartId>, String)], a
     let is_played = |part: PartId, name: &str| played.iter().any(|(p, n)| *p == Some(part) && n == name);
     let mut out = Vec::new();
     for f in &surface.feeds {
-        let one = |name: String, nominal, unit, tries, turn| Suspect { name, part: None, nominal, unit, tries, turn };
+        let one = |name: String, nominal, unit, tries, turn| Suspect { name, part: None, nominal, unit, tries, stray: None, turn };
         if f.knob.as_deref().is_none_or(|k| !is_played(f.part, k)) {
             let tries = VOLTS.iter().map(|s| s * f.volts).collect();
             out.push(one(format!("voltage of the supply `{}`", f.name), f.volts, Unit::Volt, tries, Turn::Volts(f.clone().into())));
@@ -112,6 +126,7 @@ pub fn all(d: &Design, surface: &Surface, played: &[(Option<PartId>, String)], a
                     nominal,
                     unit: e.kind.param_unit(param),
                     tries: SHARES.iter().map(|s| s * nominal).collect(),
+                    stray: None,
                     turn: Turn::Param { part, elements, param: param.to_string() },
                 });
             }
@@ -129,7 +144,7 @@ pub fn all(d: &Design, surface: &Surface, played: &[(Option<PartId>, String)], a
         let tries = KNOB.iter().map(at).filter(|v| *v != k.default).collect();
         let part = (!d.def(k.part).is_virtual()).then_some(k.part);
         let turn = Turn::Knob { part: k.part, stimulus: k.stimulus.clone() };
-        out.push(Suspect { name: format!("`{}`", k.name), part, nominal: k.default, unit: k.unit, tries, turn });
+        out.push(Suspect { name: format!("`{}`", k.name), part, nominal: k.default, unit: k.unit, tries, stray: None, turn });
     }
     if !played.iter().any(|(p, _)| p.is_none()) {
         out.push(Suspect {
@@ -138,6 +153,7 @@ pub fn all(d: &Design, surface: &Surface, played: &[(Option<PartId>, String)], a
             nominal: air,
             unit: Unit::Celsius,
             tries: AIR.iter().copied().filter(|c| *c != air).collect(),
+            stray: None,
             turn: Turn::Ambient,
         });
     }

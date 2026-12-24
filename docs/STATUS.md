@@ -490,8 +490,13 @@ ESP32-C3 with nothing around it (`plan/truth/records/box-revision-0.4.txt`): the
 simulation differed, 20000 rounds of a loop that take 1.752 ms and not 1.502 ms. No record of a real device with sensors
 or a motor has been played yet.
 
-- It explains a difference by one number of the design. Two defects at once, a broken solder joint, a missing part and a
-  chip that is damaged inside are not among the candidates, and neither are diodes and transistors.
+- It explains a difference by one number of the design, one bad solder joint or one connection too many. Two defects at once,
+  a crack in copper that several parts share, a supply that dips for a moment, and a chip, diode or transistor that is
+  damaged inside are not among the candidates.
+- Five defects of a small device were thought up by somebody who had not seen the tool, and hidden. At the first try it named none of
+  them outright: of one it said rightly that tolerances explain it as well, two it explained wrongly, one not at all, and
+  one it took for no difference. With what that taught it (joints, bridges, and quantities that are never noted) it names the
+  bridge and finds the dead bus; a crack in a shared ground it still explains wrongly, but says that something is left.
 - A record has only what the firmware notes. A defect that moves none of it is not found, and
   `nihilo replay` says that the device does the same.
 - Two programs with the same channels in their boxes are taken for the same.

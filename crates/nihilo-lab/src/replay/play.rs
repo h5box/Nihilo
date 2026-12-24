@@ -3,7 +3,6 @@
 use super::compare::Course;
 use super::knob;
 use super::record::{Kind, Record};
-use crate::crew::mistrust;
 use crate::redteam::attack::Move;
 use crate::redteam::device::Surface;
 use nihilo_ir::*;
@@ -22,6 +21,11 @@ const PRINTS: f64 = 20.0;
 const OFF: [f64; 4] = [0.5, 2.0, 8.0, 32.0];
 /// When nothing at all has come after so long, it is asked again.
 const PATIENCE: f64 = 1.0;
+/// A changed device may take so many times the work of the sound one, and as much more at once. One that swings
+/// faster than that is given up; the report has their number.
+const PATIENT: f64 = 10.0;
+/// Work for which nobody would be impatient: ten times that is half a second of a processor.
+const LITTLE: f64 = 4e6;
 /// Moments that are closer than this are the same, seconds; and how often the inputs are moved
 /// to get there.
 const CLOSE: f64 = 0.5e-3;
@@ -231,6 +235,13 @@ impl<'a> Stage<'a> {
         Stage { d, image, record, cancel, pace: OnceLock::new() }
     }
 
+    /// How much work the sound device is, is known from there.
+    pub fn paced_like(&self, sound: &Stage) {
+        if let Some(pace) = sound.pace.get() {
+            self.pace.get_or_init(|| *pace);
+        }
+    }
+
     /// Plays the script again and again until the device notices the inputs when the real one
     /// did. Returns by how much they still are off.
     pub fn rehearse(&self, mut script: Script) -> Result<(Script, Found, f64), Diag> {
@@ -282,7 +293,8 @@ impl<'a> Stage<'a> {
         let options = SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None };
         let mut s = Session::start(self.image, self.d, &options)?;
         if let (Some(pace), false) = (self.pace.get(), changes.is_empty()) {
-            mistrust(&mut s, *pace, false)?;
+            let work = PATIENT * pace.max(LITTLE);
+            s.allow(work, work)?;
         }
         for m in script.start.iter().chain(changes) {
             act(&mut s, m)?;

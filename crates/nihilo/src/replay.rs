@@ -143,13 +143,13 @@ fn parted(r: &ReplayReport, p: &Parting) -> String {
     let channel = |c: usize| &r.record.channels[c];
     match &p.what {
         Apart::Value { channel: c, device, simulated } if channel(*c).kind == Kind::Count => {
-            let simulated = simulated.unwrap_or(0);
+            let (device, simulated) = (device.unwrap_or(0), simulated.unwrap_or(0));
             format!("until {at} `{}` has gone on by {device} in the device and by {simulated} in the simulation", channel(*c).name)
         }
         Apart::Value { channel: c, device, simulated } => {
             let c = channel(*c);
-            let simulated = simulated.map_or("no value".into(), |v| c.show(v));
-            format!("at {at} `{}` is {} in the device and {simulated} in the simulation", c.name, c.show(*device))
+            let shown = |v: Option<i64>| v.map_or("never noted".into(), |v| c.show(v));
+            format!("at {at} `{}` is {} in the device and {} in the simulation", c.name, shown(*device), shown(*simulated))
         }
         Apart::Text { channel: c, device, simulated } => format!(
             "at {at} `{}` says {} in the device and {} in the simulation",
@@ -180,10 +180,16 @@ fn told(s: &Sound, name: &str, r: &ReplayReport, out: &mut String) {
     };
     let _ = writeln!(out, "first difference: {}", parted(r, p));
     if r.tolerated {
-        let _ = writeln!(out, "devices whose parts are at the ends of their tolerances do that as well");
+        let _ = writeln!(out, "devices whose parts are within their tolerances do that as well; one of them has");
+        for x in &r.deviations {
+            let _ = writeln!(out, "  {x}");
+        }
         return;
     }
-    let _ = writeln!(out, "{} devices with one number changed were asked for what explains it best", r.tried);
+    let _ = writeln!(out, "{} devices with one difference were asked for what explains it best", r.tried);
+    if r.given_up > 0 {
+        let _ = writeln!(out, "{} of them broke down in the simulation or took too long, and say nothing", r.given_up);
+    }
     for e in &r.explanations {
         let until = if e.whole { "and then they agree to the end" } else { "and then they still differ somewhere" };
         let _ = writeln!(out, "  {}: {} instead of {}, {until}", e.name, e.value, e.nominal);
@@ -235,10 +241,14 @@ fn findings(s: &Sound, r: &ReplayReport) -> Diags {
         [] if kept => "the record begins with a restart: if the firmware keeps this number over one, note it as BOX_COUNT, whose \
                        beginning is not compared"
             .into(),
-        [] => {
-            "no single number of the design explains it: look at what the simulation leaves out, docs/STATUS.md, and at the solder joints"
-                .into()
-        }
+        [] => "no single part, joint or bridge explains it: it may be something that lasted a moment, two things at once, or what the \
+             simulation leaves out, docs/STATUS.md"
+            .into(),
+        [first, ..] if !first.whole => format!(
+            "nothing alone explains all of it; closest comes {} of {} instead of {}. Look there first, and for something that lasted a \
+             moment or two things at once",
+            first.name, first.value, first.nominal
+        ),
         [one] => format!("measure it at the device: {} of {} instead of {} explains it best", one.name, one.value, one.nominal),
         [first, more @ ..] => {
             let more: Vec<String> = more.iter().map(|e| format!("{} of {}", e.name, e.value)).collect();
@@ -251,10 +261,13 @@ fn findings(s: &Sound, r: &ReplayReport) -> Diags {
 }
 
 fn digest(name: &str, r: &ReplayReport) -> Value {
-    let difference = r.parting.as_ref().map(|p| json!({ "at": p.at + r.zero, "what": parted(r, p), "within_tolerances": r.tolerated }));
+    let difference = r
+        .parting
+        .as_ref()
+        .map(|p| json!({ "at": p.at + r.zero, "what": parted(r, p), "within_tolerances": r.tolerated, "deviations": r.deviations }));
     json!({
         "name": name, "device": r.record.device, "seconds": r.seconds, "steps": r.scenario.len(),
-        "channels": r.record.channels, "difference": difference, "explanations": r.explanations, "devices_tried": r.tried,
+        "channels": r.record.channels, "difference": difference, "explanations": r.explanations, "devices_tried": r.tried, "devices_given_up": r.given_up,
         "faults": r.faults.iter().map(|l| json!({ "at": l.at, "part": l.part, "text": l.text })).collect::<Vec<_>>(),
     })
 }
