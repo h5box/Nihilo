@@ -1104,7 +1104,26 @@ fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
 /// `resistor coil A n1 ohms 16ohm`; a value may be a number, a parameter, a
 /// catalog column or a stimulus. Pin names win over internal node names.
 fn element(n: &Syntax, def: &PartDef) -> Result<ElementTemplate, Diag> {
-    const KINDS: &[&str] = &["resistor", "capacitor", "inductor", "diode", "nmos", "pmos", "ldo", "switch", "supply", "load"];
+    const KINDS: &[&str] = &[
+        "resistor",
+        "capacitor",
+        "inductor",
+        "diode",
+        "nmos",
+        "pmos",
+        "ldo",
+        "switch",
+        "supply",
+        "load",
+        "npn",
+        "pnp",
+        "opamp",
+        "sense",
+        "bridge",
+        "battery",
+        "pmsm",
+        "dcmotor",
+    ];
     let kind = ElementKind::parse(&n.head.text).ok_or_else(|| unknown(&n.head, "`model`", KINDS))?;
     let mut a = Args::new(n);
     let name = a.word("a name for the element")?.to_string();

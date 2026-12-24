@@ -47,6 +47,18 @@ fn the_lever_falls() {
         println!("{t} {}", a.to_degrees());
     }
     assert!((angle[6000].to_degrees() - 60.0).abs() < 0.1, "{}", angle[6000].to_degrees());
+
+    // Its film has 100 pictures a second, and between them what was between them.
+    let film = LEVER.stand.film(&p.motion);
+    let bodies = &LEVER.stand.moving.bodies;
+    for t in [0.0, 0.31, 0.6, 3.0] {
+        let mut angles = vec![0.0; bodies.links.len()];
+        angles[LEVER.stand.moving.joints[0]] = p.motion.read_at(angle, t);
+        for (seen, is) in film.poses(t).iter().zip(bodies.poses(&angles)) {
+            let off = (0..3).map(|i| (seen.at[i] - is.at[i]).abs()).fold(0.0, f64::max);
+            assert!(off < 2e-5, "{off} m at {t} s");
+        }
+    }
 }
 
 /// In the order of the source: supply, signal, ground.

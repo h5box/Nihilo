@@ -4,7 +4,7 @@
 mod fake;
 
 use fake::Random;
-use nihilo_ir::{Action, Design, Diag, ElementKind, Expect, Expectation, Fidelity, PinKind, Range, Step};
+use nihilo_ir::{Action, Design, Diag, ElementKind, Expect, Expectation, Fidelity, PinKind, Range, Scenario, Step};
 use nihilo_native::session::Tweaks;
 use nihilo_native::{Image, Injection, RunOptions, Session, SessionOptions, Snapshot, run_scenario};
 use sha2::{Digest, Sha256};
@@ -567,12 +567,18 @@ scenario quiet for 1s { }
     // nor the present.
     let mut r = Random(4);
     let mut missed = 0;
+    // `run_scenario` would ask after every second, five million times in all.
+    let through = |s: &mut Session, sc: &Scenario, o: &RunOptions| {
+        s.begin(&d, sc, o).unwrap();
+        s.run_until(s.now() + sc.duration).unwrap();
+        s.finish().unwrap()
+    };
     for _ in 0..200 {
         sc.duration = r.below(1 << 40) as f64 / 1e8;
         let check = Expectation::Volts { net: 0, range: Range::new(0.0, 5.0), from: 0.0, to: sc.duration };
         sc.expects = vec![Expect { node: None, check, text: "to the end".into(), origin: None }];
         let end = s.now() + sc.duration;
-        let at = run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap().checks[0].at;
+        let at = through(&mut s, &sc, &RunOptions::default()).checks[0].at;
         assert!((at.expect("the window closes with the scenario") - sc.duration).abs() < 5e-12);
         missed += (s.now() != end) as usize;
         s.begin(&d, &sc, &RunOptions::default()).unwrap();
@@ -585,7 +591,7 @@ scenario quiet for 1s { }
     let action = Action::Ambient { celsius: 30.0, over: LONGEST };
     (sc.duration, sc.steps) = (LONGEST, vec![Step { at: LONGEST, node: None, action }]);
     let options = RunOptions { waves: vec![], frames_every: Some(LONGEST) };
-    assert_eq!(run_scenario(&mut s, &d, &sc, &options).unwrap().seconds, LONGEST);
+    assert_eq!(through(&mut s, &sc, &options).seconds, LONGEST);
     assert_eq!(refused(s.hold_core(None, true)).message, "there is no microcontroller");
     // Another one can begin, but not end.
     s.begin(&d, &sc, &options).unwrap();

@@ -35,6 +35,7 @@ pub enum Request {
     Counts,
     Hear,
     Motion,
+    Move,
 }
 
 /// First byte of an answer.

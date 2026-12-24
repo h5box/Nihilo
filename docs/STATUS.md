@@ -100,6 +100,18 @@ base that moves cannot be said.
 
 **Circuit.** The equations are in `crates/nihilo-native/rt/analog.md`.
 
+- The elements `npn`, `pnp`, `opamp`, `sense` and `battery` have names and parameters but no
+  equations yet: a device that uses one is refused (`S014`).
+- A `bridge` has no switching losses: none from its edges, from the charge of its transistors or
+  from the recovery of its diodes. Without `--exact` a bridge with a coil or a motor behind it does
+  not switch at all but has the mean voltage and heat of a period; then the coil and the motor
+  lack the heat of the ripple, and nothing shows its peaks. A converter and a servo
+  drive agree with switches in ngspice within 2 % in current and 5 % in heat; without a load the
+  heat of the converter, 36 mW, comes out a tenth too high.
+- A `pmsm` induces sines, has the same inductance in every direction and does not saturate; no
+  motor has cogging or losses in its iron; friction and inertia are what the model of the part says of its
+  shaft. Motor and shaft hear of each other every 50 us, 20 us in `exact`: what happens faster in a motor whose
+  L / R is shorter than that is not right.
 - Tracks are ideal while the device runs: no resistance, no inductance, no reflections, no
   coupling from one to the next. Each pin adds 2 pF for its share of the trace.
 - A cable has resistance but no inductance. The moment of plugging in shows as several
@@ -243,6 +255,9 @@ and the motors of a machine move them, see "Machines".
 - The bodies of a machine take a gear that gives way as damped by a twentieth of the critical value, which is an estimate. What is lost
   in a gear is taken as dry friction, so one with less than half its power left locks itself. Links of a machine pass
   through each other.
+- `nihilo step` moves a device or a machine on for a program outside, and `python/nihilo_gym` makes environments of
+  Gymnasium of it. It plays bytes, stimuli, voltages and the joints of a machine, and has no camera; wires
+  of cables cannot be cut there. Each environment is a process of its own, and none runs on a graphics card.
 - `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
   machines. It believes the masses of the description, does not see limits of the torque, and its
   uncertainty is that of the scatter: what the model leaves out comes on top.
@@ -299,7 +314,8 @@ What it does not do:
   no attacks yet.
 - One thing at a time, to a device with nominal values. Devices at the edges of their
   tolerance have to work, but nobody strikes them as well.
-- Cables have resistance and no inductance. What rings when a live cable is plugged in has to be
+- Cables have resistance and no inductance. The peak of the supply current, when a cable is
+  plugged in, is higher than in life. What rings when a live cable is plugged in has to be
   taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice. With 5.5 V
   and capacitors at the unlucky ends of their tolerance its regulator may still see 6.7 V for a
   moment, 0.2 V more than it stands. What pulses its damping resistor stands is not verified.
@@ -403,7 +419,7 @@ end of the document about the joint in the repository of Nihilo.
 - It has been opened in Chromium only, in windows as small as a phone's too. No one has tried
   Firefox, Safari or a real phone.
 - The light of a lamp is estimated from its voltage at that moment. The current out of the supply
-  is told as an average and a peak, not over time.
+  is told as an average and a peak with its time, not over time.
 
 ## Numbers nobody has published
 

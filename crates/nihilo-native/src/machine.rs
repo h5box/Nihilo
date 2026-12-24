@@ -5,7 +5,7 @@
 //! what gets lost in the ground wires of a cable is taken from its supply wires instead, so the voltage
 //! that a unit sees is right, and the shift between two grounds is not there.
 
-use crate::body::{Driven, Motion, Moves};
+use crate::body::{Driven, Motion, Moves, Track};
 use crate::build::{Image, build_driven};
 use crate::firmware::{Firmware, build_firmware};
 use crate::number::Numbers;
@@ -18,6 +18,7 @@ use nihilo_ir::{
     Scenario, SearchSpace, SimReport, Sourcing, Step, StimulusDef, Unit,
 };
 use nihilo_lang::{Project, Registry};
+use nihilo_motion::film::Film;
 use nihilo_motion::machine::{Moving, rotor};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -62,6 +63,8 @@ const INSULATION_MM: f64 = 0.4;
 const WAVE: f64 = 1.5e8;
 /// Vacuum permeability over pi, H/m.
 const MU_PI: f64 = 4e-7;
+/// Seconds from one picture of a film to the next.
+const PICTURE: f64 = 0.01;
 /// Nobody makes a shorter cable, mm.
 const SHORTEST_MM: f64 = 1.0;
 
@@ -516,7 +519,22 @@ impl Stand {
 
     /// How everything moved since the scenario began.
     pub fn motion(&self, s: &mut Session) -> Result<Motion, Diag> {
-        s.motion(self.moving.bodies.links.len())
+        s.motion(self.moving.bodies.links.len(), false)
+    }
+
+    /// How everything moved since it was asked the last time, for runs without an end. It begins with where the last one ended.
+    pub fn moved(&self, s: &mut Session) -> Result<Motion, Diag> {
+        s.motion(self.moving.bodies.links.len(), true)
+    }
+
+    /// The machine as it moved, to look at: 100 pictures a second, with the torque of every gear.
+    pub fn film(&self, motion: &Motion) -> Film {
+        let count = (motion.at.last().copied().unwrap_or(0.0) / PICTURE).round() as usize + 1;
+        let of = |values: fn(&Track) -> &Vec<f64>| -> Vec<Vec<f64>> {
+            let joint = |link: &usize| (0..count).map(|i| motion.read_at(values(&motion.links[*link]), i as f64 * PICTURE)).collect();
+            self.moving.joints.iter().map(joint).collect()
+        };
+        self.moving.film(&self.whole.machine, PICTURE, &of(|t| &t.angle), &of(|t| &t.torque))
     }
 
     /// Where joints stand at the beginning of a scenario, and what it does to them, for [`Session::begin_moving`].

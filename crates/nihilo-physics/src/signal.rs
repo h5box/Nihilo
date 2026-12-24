@@ -212,9 +212,8 @@ fn carries(d: &Design, r: PinRef) -> bool {
     let Some(e) = d.parts[r.part].elements.first() else { return false };
     let at = |i: usize| e.nodes.get(i) == Some(&Node::Pin(r.pin));
     match e.kind {
-        ElementKind::Resistor | ElementKind::Inductor | ElementKind::Diode | ElementKind::Switch => at(0) || at(1),
-        ElementKind::Nmos | ElementKind::Pmos => at(0) || at(2),
-        _ => false,
+        ElementKind::Ldo | ElementKind::Supply | ElementKind::Load => false,
+        kind => kind.ways().first().is_some_and(|(a, b)| at(*a) || at(*b)),
     }
 }
 
