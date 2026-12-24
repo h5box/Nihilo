@@ -46,8 +46,9 @@ enum { PORTS = 7, PADS = 16 * PORTS, NO_PAD = 0xff, NO_PIN = 0xff };
 #define PORT_PADS(P, port)                                                                                             \
     P(port, 0)                                                                                                         \
     P(port, 1)                                                                                                         \
-    P(port, 2) P(port, 3) P(port, 4) P(port, 5) P(port, 6) P(port, 7) P(port, 8) P(port, 9) P(port, 10) P(port, 11)    \
-        P(port, 12) P(port, 13) P(port, 14) P(port, 15)
+    P(port, 2)                                                                                                         \
+    P(port, 3) P(port, 4) P(port, 5) P(port, 6) P(port, 7) P(port, 8) P(port, 9) P(port, 10) P(port, 11) P(port, 12)   \
+        P(port, 13) P(port, 14) P(port, 15)
 #define PAD_LIST(P)                                                                                                    \
     PORT_PADS(P, A) PORT_PADS(P, B) PORT_PADS(P, C) PORT_PADS(P, D) PORT_PADS(P, E) PORT_PADS(P, F) PORT_PADS(P, G)
 #define PAD_NUMBER(port, bit) P##port##bit = (#port[0] - 'A') * 16 + bit,

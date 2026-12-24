@@ -95,6 +95,28 @@ and DMA. That interrupts of up to 52 us do not spoil a frame rests on the assume
 instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` returns
 `HAL_ELATE`. No lamp has been driven by a real chip.
 
+**STM32.** Pins, supplies and footprints of three chips are there, and of one of them, the
+STM32G431, models of clocks, power scales, flash with wait states, pins, external interrupts, DMA,
+all timers but LPTIM1, and ADC1 and ADC2, written from RM0440. No program runs on it yet: the
+instructions of Arm cores are not translated, so a device with such a chip does not simulate its
+firmware. Until then drivers and models are tested against each other: the drivers are compiled for
+the computer that tests them, and their accesses to registers reach the model. That shows whether
+they do what `hal.h` promises, not how long they take.
+
+What the G431 model lacks it refuses with a message, among it: Stop and Standby, MCO, writing flash,
+two converters that work together, oversampling, retriggerable pulses, dithering, the index of
+an encoder, comparators as break inputs, bursts of a timer's DMA. Its amplifiers, comparators,
+converters to analog, CORDIC and FMAC, serial interfaces, watchdogs and clock calendar are missing
+altogether; firmware that touches them is told so. A source too weak for the sampling time of the
+converter goes unnoticed. A break takes effect after the time of its filter; what its path through
+the chip takes beside that is left out.
+
+`hal_motor.h`, `hal_encoder.h` and `hal_timer.h` are there for the G4, and `hal.h` without I2C, UART,
+pulses for lamps and watchdog. Of the drivers for motors this is measured on the model: pulses with one
+middle for 1.4 to 100 kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind
+the middle of the period, duties that take effect all together at the next one, and all six
+outputs low 1 us after a trip without help of the core.
+
 ## Attacks and production test
 
 `redteam` does to a device what its connectors, supplies, buses, tolerances and stimuli allow.
@@ -195,6 +217,7 @@ the package.
 | part | assumed |
 |---|---|
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
+| STM32G431 | time from the end of a reset to the first instruction, time for VOSF and for a change of the system clock, factors that the ADC's calibration finds and its error without them; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
 | SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |

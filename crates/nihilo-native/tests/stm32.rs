@@ -1,5 +1,6 @@
 //! The STM32 models against their reference manuals. The tests are C programs in stm32/ that
-//! play the firmware; rig.h there says how they work. They need no translator.
+//! play the firmware; rig.h there says how they work. They need no translator. Those that are
+//! called `hal..` run the drivers of the package on this computer, see program.h.
 
 use nihilo_native::HEADERS;
 use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
@@ -20,6 +21,14 @@ struct Lab {
 }
 
 static LAB: LazyLock<Lab> = LazyLock::new(Lab::new);
+/// The drivers, and what runs them here.
+static DRIVERS: LazyLock<Vec<PathBuf>> = LazyLock::new(|| {
+    let mut list = Vec::new();
+    files(&Path::new(ROOT).join("registry/mcu/stm32/fw"), "chip/fw/", &mut list);
+    let mut sources: Vec<&str> = list.iter().map(|(name, _)| name.as_str()).filter(|n| n.ends_with(".c")).collect();
+    sources.push("tests/program.c");
+    LAB.compile(&sources)
+});
 
 /// Files under `dir` with their paths behind `prefix`, in order.
 fn files(dir: &Path, prefix: &str, list: &mut Vec<(String, Vec<u8>)>) {
@@ -41,6 +50,7 @@ impl Lab {
         let sources = [
             ("registry/mcu/stm32", "chip/"),
             ("crates/nihilo-native/rt", "rt/"),
+            ("crates/nihilo-native/fw", "fw/"),
             ("crates/nihilo-native/tests/bench", "bench/"),
             ("crates/nihilo-native/tests/stm32", "tests/"),
         ];
@@ -49,7 +59,8 @@ impl Lab {
         let dir = cc.directory(list).unwrap();
         let mut flags: Vec<String> = HOST_FLAGS.iter().map(|s| s.to_string()).collect();
         flags.extend(["-Werror".into(), "-DCHIP=stm32g431".into(), "-include".into(), dir.join("tests/names.h").display().to_string()]);
-        flags.extend(["", "bench"].map(|sub| format!("-I{}", dir.join(sub).display())));
+        // In tests/host lies the file that takes the place of the one of the same name in chip/fw.
+        flags.extend(["", "bench", "tests/host", "chip/fw", "fw"].map(|sub| format!("-I{}", dir.join(sub).display())));
         let mut lab = Lab { cc, dir, flags, objects: Vec::new() };
         lab.objects = lab.compile(&["chip/g431.c", "rt/nh_cortex.c", "tests/rig.c"]);
         lab
@@ -63,7 +74,8 @@ impl Lab {
     /// Builds the test program `name` and runs it. It says `ok` or what is wrong.
     fn run(&self, name: &str) {
         let own = self.compile(&[&format!("tests/{name}.c")]);
-        let exe = self.cc.link(&[&self.objects[..], &own].concat(), &["-lm"], "exe").unwrap();
+        let drivers: &[PathBuf] = if name.starts_with("hal") { &DRIVERS } else { &[] };
+        let exe = self.cc.link(&[&self.objects[..], drivers, &own].concat(), &["-lm"], "exe").unwrap();
         let out = Command::new(exe).output().unwrap();
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim_end(), "ok");
         assert!(out.status.success(), "{:?}", out.status);
@@ -78,4 +90,4 @@ macro_rules! model {
         })*
     };
 }
-model!(adc clock dma pins timer);
+model!(adc clock dma hal hal_motor pins timer);
