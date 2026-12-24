@@ -122,6 +122,7 @@ typedef struct nh_diode {
     nh_junction forward;
     double cj;
     double bv, per_rbv; /* bv is huge without a breakdown */
+    double least, most; /* V between which it blocks */
 } nh_diode;
 typedef struct nh_fet {
     double vto, kp, lambda, rds;
