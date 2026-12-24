@@ -133,6 +133,7 @@ device Joint24 {
 
     // ----------------------------------------------------------------- bridge
 
+    // Phase U is its half bridge C: so the six inputs lie in the order in which the controller has them.
     drv: Drv8323h
     drv.VM -- VBUS
     drv.VDRAIN -- VBUS
@@ -184,20 +185,20 @@ device Joint24 {
     hu: Bsc014n06ns
     lu: Bsc014n06ns
     hu.D -- VBUS
-    hu.G -- drv.GHA
+    hu.G -- drv.GHC
     hu.S -- PHASE_U
     lu.D -- PHASE_U
-    drv.SHA -- PHASE_U
-    lu.G -- drv.GLA
+    drv.SHC -- PHASE_U
+    lu.G -- drv.GLC
     lu.S -- SOURCE_U
     SOURCE_U -- shunt_u: Shunt2m -- GND
-    drv.SPA -- SOURCE_U
-    drv.SNA -- GND
-    sense drv.SPA at shunt_u.A
-    sense drv.SNA at shunt_u.B
-    mcu.bridge(drive).uh -- drv.INHA
-    mcu.bridge(drive).ul -- drv.INLA
-    mcu.adc(amps_u) -- drv.SOA
+    drv.SPC -- SOURCE_U
+    drv.SNC -- GND
+    sense drv.SPC at shunt_u.A
+    sense drv.SNC at shunt_u.B
+    mcu.bridge(drive).uh -- drv.INHC
+    mcu.bridge(drive).ul -- drv.INLC
+    mcu.adc(amps_u) -- drv.SOC
     out_u: WirePad
     out_u.P -- PHASE_U
     VBUS -- cu1: Cap(10uF, volts: 50V) { near hu.D within 8mm } -- GND
@@ -228,20 +229,20 @@ device Joint24 {
     hw: Bsc014n06ns
     lw: Bsc014n06ns
     hw.D -- VBUS
-    hw.G -- drv.GHC
+    hw.G -- drv.GHA
     hw.S -- PHASE_W
     lw.D -- PHASE_W
-    drv.SHC -- PHASE_W
-    lw.G -- drv.GLC
+    drv.SHA -- PHASE_W
+    lw.G -- drv.GLA
     lw.S -- SOURCE_W
     SOURCE_W -- shunt_w: Shunt2m -- GND
-    drv.SPC -- SOURCE_W
-    drv.SNC -- GND
-    sense drv.SPC at shunt_w.A
-    sense drv.SNC at shunt_w.B
-    mcu.bridge(drive).wh -- drv.INHC
-    mcu.bridge(drive).wl -- drv.INLC
-    mcu.adc(amps_w) -- drv.SOC
+    drv.SPA -- SOURCE_W
+    drv.SNA -- GND
+    sense drv.SPA at shunt_w.A
+    sense drv.SNA at shunt_w.B
+    mcu.bridge(drive).wh -- drv.INHA
+    mcu.bridge(drive, wl: PB15).wl -- drv.INLA
+    mcu.adc(amps_w) -- drv.SOA
     out_w: WirePad
     out_w.P -- PHASE_W
     VBUS -- cw1: Cap(10uF, volts: 50V) { near hw.D within 8mm } -- GND
@@ -346,10 +347,32 @@ device Joint24 {
         copper 35um
         place enc bottom
         place enc at 38mm 38mm
-        place power edge bottom
-        place in edge left
-        place out edge right
-        place end edge top
+        // `edge` means the side of the square around the circle, where only narrow parts have room.
+        place in at 3.5mm 38mm rot 270deg
+        place out at 72.5mm 38mm rot 90deg
+        place end at 38mm 2.25mm
+
+        // The current comes in at the top and goes down through each leg: upper transistor, lower transistor, shunt.
+        place power edge top
+        place guard at 27.45mm 65mm
+        place pass at 20.4mm 63mm rot 270deg
+        place cb1 at 50mm 64.3mm rot 90deg
+        place cb2 at 11.5mm 50mm rot 90deg
+        place cb3 at 64mm 27.5mm rot 90deg
+        place hu at 23mm 53.55mm rot 90deg
+        place lu at 23mm 45.6mm rot 90deg
+        place shunt_u at 23mm 39.1mm
+        place out_u at 30.5mm 50mm
+        place hv at 38mm 53.55mm rot 90deg
+        place lv at 38mm 45.6mm rot 90deg
+        place shunt_v at 38mm 39.1mm
+        place out_v at 45.5mm 50mm
+        place hw at 53mm 53.55mm rot 90deg
+        place lw at 53mm 45.6mm rot 90deg
+        place shunt_w at 53mm 39.1mm
+        place out_w at 60.5mm 50mm
+        place drv at 38mm 31mm rot 180deg
+        place mcu at 38mm 15mm rot 90deg
     }
 }
 
