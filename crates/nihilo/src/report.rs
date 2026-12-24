@@ -193,9 +193,6 @@ fn board(d: &Design, r: &Results, s: &mut String) {
         l.vias.len()
     );
     classes(d, s);
-    if b.layers > 2 {
-        s.push_str("\nHeat, voltage drop, return paths and emissions below are calculated without the copper inside.\n");
-    }
     if let Some((x, y, z)) = d.outer_mm() {
         let _ = writeln!(s, "\nEnclosure: {x:.1} x {y:.1} x {z:.1} mm outside{}.", standing_out(d));
     }

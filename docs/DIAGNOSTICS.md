@@ -931,7 +931,7 @@ Or nobody wants to wait so long. That is only said of a device which `redteam` a
 which the production test plants a mistake, or which `evolve` makes up: it swings so fast,
 for example around the supply voltage at which a chip starts, that a processor would need
 more than about six seconds for each of its seconds, and ten times as long as for the device
-itself. How much there is to do is counted, not timed, so every machine gives up at the same
+itself in the scenario that keeps it busiest. How much there is to do is counted, not timed, so every machine gives up at the same
 point. Whether the device works is not known then, and it counts as one that does not.
 
 The session can go back to a snapshot.
