@@ -3,7 +3,9 @@
  * The clock is the inner one of 12.5 MHz. Not in here besides what tmc_smart.h names: a clock at CLK, the warmth of
  * the chip's own losses, so that ADC_TEMP shows the ambient temperature and nothing ever overheats, the rate of the
  * edges, "chopper on" at DIAG1, SG4_IND, the detection of a failed charge pump. */
+#include "tmc_abn.h"
 #include "tmc_smart.h"
+#include "tmc_spi.h"
 #include "tmc_wire.h"
 
 #define HERTZ 12.5e6
@@ -21,11 +23,6 @@
 enum {
     DRV_CONF = 0x0a,
     GLOBAL_SCALER = 0x0b,
-    ENCMODE = 0x38,
-    X_ENC = 0x39,
-    ENC_CONST = 0x3a,
-    ENC_STATUS = 0x3b,
-    ENC_LATCH = 0x3c,
     ADC_VSUPPLY_AIN = 0x50,
     ADC_TEMP = 0x51,
     OTW_OV_VTH = 0x52,
@@ -49,15 +46,8 @@ typedef struct chip {
     uint8_t gstat, ifcnt;
     bool nao;
 
-    uint32_t encmode, enc_const, enc_latch;
-    int64_t position; /* of the encoder, in 1/65536 or 1/10000 */
-    bool n_event, n_was;
-    uint8_t ab;
-
-    uint64_t shift, reply; /* 40 bits */
-    int count;
-    bool selected;
-    nh_time clock_at, freed_at;
+    abn encoder;
+    chain chain;
 } chip;
 
 static double reference_kohms(nh_part *p) {
@@ -70,13 +60,14 @@ static double full_amps(nh_part *p, const chip *s) {
 
 static void choppers(const chip *s, chopper out[2]) {
     int range = (int)(s->drv_conf & 3);
-    chopper a = {{{ELEM_HA1_CLOSED, ELEM_LA1_CLOSED, PIN_OUT1A}, {ELEM_HA2_CLOSED, ELEM_LA2_CLOSED, PIN_OUT2A}},
-                 PIN_VS,
-                 PIN_EP,
-                 HIGH_OHMS,
-                 LOW_OHMS[range],
-                 MOST_AMPS[range],
-                 BLANKING};
+    uint32_t conf = s->e.chopconf;
+    chopper a = {.legs = {{ELEM_HA1_CLOSED, ELEM_LA1_CLOSED, PIN_OUT1A}, {ELEM_HA2_CLOSED, ELEM_LA2_CLOSED, PIN_OUT2A}},
+                 .supply = PIN_VS,
+                 .sense = PIN_EP,
+                 .low_ohms = LOW_OHMS[range],
+                 .high_volts = conf >> 30 & 1 ? 1e3 : MOST_AMPS[range] * HIGH_OHMS,
+                 .low_volts = conf >> 31 ? 1e3 : MOST_AMPS[range] * LOW_OHMS[range],
+                 .looks_at = BLANKING};
     chopper b = a;
     b.legs[0] = (leg){ELEM_HB1_CLOSED, ELEM_LB1_CLOSED, PIN_OUT1B};
     b.legs[1] = (leg){ELEM_HB2_CLOSED, ELEM_LB2_CLOSED, PIN_OUT2B};
@@ -94,14 +85,10 @@ static double measure(nh_part *p, const void *state, int which) {
 
 /* ------------------------------------------------------------- what it tells */
 
-/* The datasheet has only the principle of its two measures of the load: a straight line that is at 0 where the motor
- * stalls. Where it begins, and how far a step of SGT moves it, are estimates; StallGuard4 is that of the TMC2209. */
+/* The line of StallGuard4 is the one of the TMC2209. */
 static uint32_t load_seen(nh_part *p, const chip *s) {
     double load = nh_stimulus(p, STIM_LOAD);
-    if (!s->e.spreads)
-        return (uint32_t)(400 - 300 * load) & ~1u;
-    int sgt = (int32_t)(s->e.coolconf << 9) >> 25;
-    return (uint32_t)fmin(fmax(500 * (1 - load) + 10 * sgt, 0), 1023);
+    return s->e.spreads ? stall_guard(&s->e, load) : (uint32_t)(400 - 300 * load) & ~1u;
 }
 
 static bool stalls(nh_part *p, const chip *s) {
@@ -141,16 +128,11 @@ static void show(nh_part *p, const chip *s) {
 
 /* ----------------------------------------------------------------- registers */
 
-static uint32_t encoder_shown(const chip *s) {
-    return (uint32_t)(s->encmode >> 10 & 1 ? (s->position >= 0 ? s->position : s->position - 9999) / 10000
-                                           : s->position >> 16);
-}
-
 static uint32_t read_register(nh_part *p, const chip *s, uint8_t reg) {
     uint32_t value = 0;
     if (reg == DRV_STATUS)
         return status(p, s);
-    if (engine_read(p, &s->e, reg, &value))
+    if (engine_read(p, &s->e, reg, &value) || abn_read(&s->encoder, reg, &value))
         return value;
     switch (reg) {
     case GSTAT:
@@ -168,16 +150,6 @@ static uint32_t read_register(nh_part *p, const chip *s, uint8_t reg) {
         return s->drv_conf;
     case GLOBAL_SCALER:
         return s->scaler;
-    case ENCMODE:
-        return s->encmode;
-    case X_ENC:
-        return encoder_shown(s);
-    case ENC_CONST:
-        return s->enc_const;
-    case ENC_STATUS:
-        return s->n_event;
-    case ENC_LATCH:
-        return s->enc_latch;
     case ADC_VSUPPLY_AIN:
         return (uint32_t)fmin(fmax(nh_volts(p, PIN_AIN), 0) / AIN_VOLTS, 0x1fff) << 16 | supply_seen(p);
     case ADC_TEMP:
@@ -199,7 +171,7 @@ static uint32_t read_register(nh_part *p, const chip *s, uint8_t reg) {
 }
 
 static void write_register(nh_part *p, chip *s, uint8_t reg, uint32_t value) {
-    if (engine_write(p, &s->e, reg, value))
+    if (engine_write(p, &s->e, reg, value) || abn_write(&s->encoder, reg, value))
         return;
     switch (reg) {
     case GSTAT:
@@ -223,18 +195,6 @@ static void write_register(nh_part *p, chip *s, uint8_t reg, uint32_t value) {
         s->scaler = value & 0xff;
         if (s->scaler && s->scaler < 32)
             nh_fault(p, "GLOBALSCALER is %u: 1 to 31 are not allowed", s->scaler);
-        break;
-    case ENCMODE:
-        s->encmode = value & 0x7ff;
-        break;
-    case X_ENC:
-        s->position = (int64_t)(int32_t)value * (s->encmode >> 10 & 1 ? 10000 : 65536);
-        break;
-    case ENC_CONST:
-        s->enc_const = value;
-        break;
-    case ENC_STATUS:
-        s->n_event &= !(value & 1);
         break;
     case OTW_OV_VTH:
         s->thresholds = value & 0x1fff1fff;
@@ -264,99 +224,21 @@ static void address(nh_part *p, chip *s) {
 
 /* ----------------------------------------------------------------------- SPI */
 
-static bool give(const chip *s) {
-    return s->shift >> 39 & 1;
+static uint32_t chain_read(nh_part *p, void *state, uint8_t reg) {
+    return read_register(p, state, reg);
 }
-
-/* What goes in comes out again 40 clocks later, for the next chip of a chain. */
-static void take(chip *s, bool bit) {
-    s->shift = (s->shift << 1 | bit) & 0xffffffffffu;
-    if (s->count < 40)
-        s->count++;
+static void chain_write(nh_part *p, void *state, uint8_t reg, uint32_t value) {
+    write_register(p, state, reg, value);
 }
-
-static void select_chip(nh_part *p, chip *s, bool high) {
-    nh_time now = nh_now(p);
-    if (!high) {
-        if (s->freed_at && now - s->freed_at < clocks(&s->e, 4))
-            nh_fault(p, "CSN was high for %.0f ns: it takes 4 clocks, %.0f ns", (double)(now - s->freed_at) / NH_NS,
-                     (double)clocks(&s->e, 4) / NH_NS);
-        s->selected = true;
-        s->shift = s->reply;
-        s->count = 0;
-        nh_drive(p, PIN_SDO_NAO, give(s) ? NH_HIGH : NH_LOW);
-        return;
-    }
-    nh_drive(p, PIN_SDO_NAO, NH_Z);
-    if (!s->selected)
-        return;
-    s->selected = false;
-    s->freed_at = now;
-    if (!s->count)
-        return;
-    if (s->count < 40) {
-        nh_fault(p, "SPI message of %d bits: they are 40 bits long, this one is ignored", s->count);
-        return;
-    }
-    uint8_t first = (uint8_t)(s->shift >> 32), reg = first & 0x7f;
-    uint32_t value = (uint32_t)s->shift;
-    if (first & 0x80)
-        write_register(p, s, reg, value);
-    else
-        value = read_register(p, s, reg);
-    uint32_t now_is = status(p, s);
-    uint64_t flags = (uint64_t)(now_is >> 31) << 3 | (now_is >> 24 & 1) << 2 | (s->gstat & 3);
-    s->reply = flags << 32 | value;
+static uint8_t chain_flags(nh_part *p, void *state) {
+    const chip *s = state;
+    uint32_t now = status(p, s);
+    return (uint8_t)((now >> 31) << 3 | (now >> 24 & 1) << 2 | (s->gstat & 3));
 }
-
-static void clock_edge(nh_part *p, chip *s, bool high) {
-    if (!s->selected)
-        return;
-    if (high) {
-        if (s->clock_at && nh_now(p) - s->clock_at < 95 * NH_NS)
-            nh_fault(p, "SCK period of %.0f ns, at least 100 ns are needed", (double)(nh_now(p) - s->clock_at) / NH_NS);
-        s->clock_at = nh_now(p);
-        take(s, nh_level(p, PIN_SDI_AD0));
-    } else {
-        nh_drive(p, PIN_SDO_NAO, give(s) ? NH_HIGH : NH_LOW);
-    }
-}
-
-/* The bits of a transfer that comes as a message, one by one. */
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int count) {
     chip *s = state;
     (void)p, (void)port;
-    if (!s->live || !s->selected)
-        return 1;
-    if (count)
-        take(s, in);
-    return give(s);
-}
-
-/* ------------------------------------------------------------------- encoder */
-
-static void latch(chip *s) {
-    s->enc_latch = encoder_shown(s);
-    s->n_event = true;
-    if (s->encmode >> 8 & 1)
-        s->position = 0;
-    s->encmode &= ~(1u << 5); /* clr_once has done its work */
-}
-
-static void encoder_edge(nh_part *p, chip *s) {
-    static const int8_t STEP[4][4] = {{0, 1, -1, 0}, {-1, 0, 0, 1}, {1, 0, 0, -1}, {0, -1, 1, 0}};
-    bool a = nh_level(p, PIN_ENCA), b = nh_level(p, PIN_ENCB), n = nh_level(p, PIN_ENCN);
-    uint8_t ab = (uint8_t)(b << 1 | a);
-    int64_t whole = (int16_t)(s->enc_const >> 16), part = s->enc_const & 0xffff;
-    s->position += STEP[s->ab][ab] * (s->encmode >> 10 & 1 ? whole * 10000 + part : whole * 65536 + part);
-    s->ab = ab;
-    bool active = n == (s->encmode >> 2 & 1);
-    bool allowed = s->encmode >> 3 & 1 || (a == (s->encmode & 1) && b == (s->encmode >> 1 & 1));
-    uint32_t edges = s->encmode >> 6 & 3;
-    bool event = edges == 0 ? active : (edges & 1 && active && !s->n_was) || (edges & 2 && !active && s->n_was);
-    if (event && allowed && s->encmode & (1 << 4 | 1 << 5))
-        latch(s);
-    s->n_was = active;
+    return s->live ? chain_bits(&s->chain, in, count) : 1;
 }
 
 /* ----------------------------------------------------------------- operation */
@@ -373,7 +255,10 @@ static void reset(nh_part *p, chip *s) {
     s->thresholds = 0xb920f25;
     s->nao = true;
     s->w.wait = 8;
-    s->ab = (uint8_t)(nh_level(p, PIN_ENCB) << 1 | nh_level(p, PIN_ENCA));
+    s->chain.rests = clocks(&s->e, 4);
+    s->chain.period = 100 * NH_NS;
+    s->encoder.factor = 0x10000;
+    s->encoder.ab = (uint8_t)(nh_level(p, PIN_ENCB) << 1 | nh_level(p, PIN_ENCA));
     choppers(s, k);
     release(p, &s->e, k);
     nh_tune(p, ELEM_LA1_RON, LOW_OHMS[0]);
@@ -483,9 +368,9 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         return;
     if (!uart && (pin == PIN_CSN_AD2 || pin == PIN_SCK_AD1 || pin == PIN_SDI_AD0)) {
         if (pin == PIN_CSN_AD2)
-            select_chip(p, s, high);
+            chain_select(p, &s->chain, PIN_SDO_NAO, s, high);
         else if (pin == PIN_SCK_AD1)
-            clock_edge(p, s, high);
+            chain_clock(p, &s->chain, PIN_SDI_AD0, PIN_SDO_NAO, high);
         if (pin != PIN_CSN_AD2 || !high)
             return;
     }
@@ -494,7 +379,7 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         wire_edge(p, &s->w, high);
     }
     if (pin == PIN_ENCA || pin == PIN_ENCB || pin == PIN_ENCN)
-        encoder_edge(p, s);
+        abn_edge(&s->encoder, nh_level(p, PIN_ENCA), nh_level(p, PIN_ENCB), nh_level(p, PIN_ENCN));
     bool halted = s->e.gconf >> 15 & 1 && nh_level(p, PIN_ENCA);
     if (pin == PIN_STEP && (high || s->e.chopconf >> 29 & 1) && !halted)
         step(p, &s->e, nh_level(p, PIN_DIR) == !!(s->e.gconf & SHAFT));

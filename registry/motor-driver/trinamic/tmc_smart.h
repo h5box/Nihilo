@@ -50,6 +50,8 @@ typedef struct engine {
     uint32_t lut[8], lutsel, lutstart, chopconf, coolconf, pwmconf;
     int16_t sine[256]; /* the first quarter */
     coil c[2];
+    int cosine;        /* the coil that gets the cosine: 0 A, 1 B */
+    bool cool_spreads; /* above TCOOLTHRS there is no StealthChop */
     bool on, spreads, moved, told;
     int from, to;            /* places in the 1024 of the sine: the last step goes from one to the other */
     int size;                /* of a step */
@@ -83,14 +85,14 @@ static inline void make_sine(engine *e) {
     }
 }
 
-/* What the table says for a coil, up to 248 to each side. B is the sine, and A the cosine,
- * which has a start and a shift of its own. */
+/* What the table says for a coil, up to 248 to each side. One gets the sine, the other the
+ * cosine, which has a start and a shift of its own. */
 static inline int wave(const engine *e, int place, int which) {
     if (e->gconf & DIRECT_MODE)
         return (int32_t)(e->direct >> (which ? 16 : 0) << 23) >> 23;
-    if (!which && !place)
+    if (which == e->cosine && !place)
         return (int)bits(e->lutstart, 16, 8);
-    int at = (place + (which ? 0 : 256 + (int8_t)(e->lutstart >> 24))) & 1023;
+    int at = (place + (which != e->cosine ? 0 : 256 + (int8_t)(e->lutstart >> 24))) & 1023;
     int value = e->sine[at & 256 ? 255 - (at & 255) : at & 255];
     return at & 512 ? -value : value;
 }
@@ -174,6 +176,8 @@ static inline bool faster(const engine *e, uint32_t t, uint32_t limit, bool alre
 
 static inline bool wants_spread(nh_part *p, const engine *e) {
     uint32_t t = tstep(p, e);
+    if (e->cool_spreads && faster(e, t, e->tcoolthrs, e->spreads))
+        return true;
     return !(e->gconf & EN_PWM_MODE) || faster(e, t, e->tpwmthrs, e->spreads) || faster(e, t, e->thigh, e->spreads);
 }
 
@@ -246,6 +250,13 @@ static inline bool freed(nh_part *p, engine *e, const chopper k[2]) {
 static inline void release(nh_part *p, engine *e, const chopper k[2]) {
     for (int i = 0; i < 2; i++)
         coil_off(p, &k[i], &e->c[i]);
+}
+
+/* StallGuard2. The datasheets have only its principle, a straight line that is at 0 where the motor stalls. Where it
+ * begins, and how far a step of SGT moves it, are estimates. */
+static inline uint32_t stall_guard(const engine *e, double load) {
+    int sgt = (int32_t)(e->coolconf << 9) >> 25;
+    return (uint32_t)fmin(fmax(500 * (1 - load) + 10 * sgt, 0), 1023);
 }
 
 /* Does what the coils need now and tells when to be asked again. */
@@ -323,7 +334,7 @@ static inline bool engine_read(nh_part *p, const engine *e, uint8_t reg, uint32_
         *value = (uint32_t)at;
         return true;
     case MSCURACT:
-        *value = ((uint32_t)wave(e, at, 0) & 0x1ff) << 16 | ((uint32_t)wave(e, at, 1) & 0x1ff);
+        *value = ((uint32_t)wave(e, at, e->cosine) & 0x1ff) << 16 | ((uint32_t)wave(e, at, !e->cosine) & 0x1ff);
         return true;
     case CHOPCONF:
         *value = e->chopconf;

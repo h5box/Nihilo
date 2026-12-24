@@ -27,20 +27,23 @@ enum { ON, SLOW1, BACK, SLOW2 };
 
 typedef struct coil {
     uint8_t phase, is[2], shorts;
-    bool shorted, checked, driven;
+    bool shorted, open, driven;
     bool to_supply; /* the short that was seen last */
     int8_t sign;
     nh_time begun, since, ends, turns; /* of the cycle, of the phase, end of either, end of the time on */
-    nh_time seen_at;
+    nh_time seen_at, short_at;
     double seen;
 } coil;
 
 typedef struct chopper {
     leg legs[2];
     int supply, sense;
-    double high_ohms, low_ohms;
-    double most_amps; /* in a transistor; 0: the chip compares volts, see coil_short() */
-    nh_time looks_at; /* so long after a transistor went on */
+    double low_ohms;
+    double high_volts, low_volts; /* more on a closed transistor is a short */
+    nh_time looks_at;             /* so long after a transistor went on */
+    /* For transistors outside the chip: brings leg `i` to `is`, with `gates` as its memory. */
+    void (*put)(nh_part *p, const struct chopper *k, int i, uint8_t is);
+    void *gates;
 } chopper;
 
 typedef struct spread {
@@ -54,6 +57,10 @@ static inline void coil_set(nh_part *p, const chopper *k, coil *c, uint8_t one, 
         if (c->is[i] == want[i])
             continue;
         c->is[i] = want[i];
+        if (k->put) {
+            k->put(p, k, i, want[i]);
+            continue;
+        }
         nh_tune(p, k->legs[i].high_closed, want[i] == HIGH);
         nh_tune(p, k->legs[i].low_closed, want[i] == LOW);
     }
@@ -72,12 +79,10 @@ static inline double coil_amps(nh_part *p, const chopper *k, const coil *c) {
 
 /* Too much on a closed transistor: a short to ground or to the supply. */
 static inline bool coil_short(nh_part *p, const chopper *k, coil *c) {
-    double high = k->most_amps > 0 ? k->most_amps * k->high_ohms : 2.5;
-    double low = k->most_amps > 0 ? k->most_amps * k->low_ohms : 2;
     for (int i = 0; i < 2; i++) {
         double out = nh_volts(p, k->legs[i].out);
-        bool ground = c->is[i] == HIGH && nh_volts(p, k->supply) - out > high;
-        bool supply = c->is[i] == LOW && out - nh_volts(p, k->sense) > low;
+        bool ground = c->is[i] == HIGH && nh_volts(p, k->supply) - out > k->high_volts;
+        bool supply = c->is[i] == LOW && out - nh_volts(p, k->sense) > k->low_volts;
         if (ground || supply) {
             c->to_supply = supply;
             return true;
@@ -88,23 +93,26 @@ static inline bool coil_short(nh_part *p, const chopper *k, coil *c) {
 
 #define SHORT_TIME (1300 * NH_NS)
 
-/* Looks once in each time on; the third short in a row ends it. True if this time on is over. */
+/* Looks as long as transistors are on: every now and then while the current only goes round, more often while the
+ * supply drives it. A short opens the coil for the rest of the phase, the third one in a row for good. */
 static inline bool coil_guard(nh_part *p, const chopper *k, coil *c, nh_time *next) {
     nh_time now = nh_now(p);
+    if (c->open)
+        return true;
     if (now < c->since + k->looks_at) {
         *next = earlier(*next, c->since + k->looks_at);
         return false;
     }
-    bool first = !c->checked;
-    c->checked = true;
     if (!coil_short(p, k, c)) {
-        /* A short may come later, while the transistors are on. */
-        *next = earlier(*next, now + k->looks_at);
-        if (first)
-            c->shorts = 0;
+        nh_time pause = c->phase == ON || k->looks_at > LOOK / 4 ? k->looks_at : LOOK / 4;
+        *next = earlier(*next, now + pause);
         return false;
     }
-    if (++c->shorts >= 3) {
+    c->shorts = now - c->short_at < NH_MS ? c->shorts + 1 : 1;
+    c->short_at = now;
+    c->open = true;
+    coil_set(p, k, c, OFF, OFF);
+    if (c->shorts >= 3) {
         bool to_supply = c->to_supply;
         coil_off(p, k, c);
         c->shorted = true;
@@ -117,7 +125,7 @@ static inline void coil_phase(coil *c, uint8_t phase, nh_time now) {
     c->phase = phase;
     c->since = now;
     c->seen_at = 0;
-    c->checked = false;
+    c->open = false;
 }
 
 /* `share` is the current with the sign of `target`. */
@@ -131,15 +139,16 @@ static inline nh_time coil_spread(nh_part *p, const chopper *k, coil *c, double 
         coil_phase(c, ON, now);
     }
     double hysteresis = fmax(s->end, s->start - (double)((now - c->begun) / s->sink) * s->step);
-    bool settled = now >= c->since + s->blank;
+    bool settled = now >= c->since + s->blank, over = coil_guard(p, k, c, &next);
+    if (c->shorted)
+        return NH_NEVER;
     if (c->phase == ON) {
-        bool over = coil_guard(p, k, c, &next);
-        if (c->shorted)
-            return NH_NEVER;
-        if (!settled) {
+        if (!settled && !over) {
             next = earlier(next, c->since + s->blank);
-        } else if (over || share >= fabs(target) + hysteresis) {
+        } else if (over || share >= fabs(target) + hysteresis || (target < 0) != (c->sign < 0)) {
+            /* The last: the sine went through zero while the coil was still driven the old way. */
             coil_phase(c, SLOW1, now);
+            c->open = over;
         } else {
             nh_time wait = LOOK;
             if (c->seen_at && share > c->seen) {
@@ -152,7 +161,7 @@ static inline nh_time coil_spread(nh_part *p, const chopper *k, coil *c, double 
         }
     } else if (c->phase == BACK) {
         if (!settled) {
-            next = c->since + s->blank;
+            next = earlier(next, c->since + s->blank);
         } else if (share <= fabs(target) - hysteresis) {
             coil_phase(c, SLOW2, now);
         } else {
@@ -161,7 +170,7 @@ static inline nh_time coil_spread(nh_part *p, const chopper *k, coil *c, double 
                 double until = (share - fabs(target) + hysteresis) / (c->seen - share) * (double)(now - c->seen_at);
                 wait = until < (double)LOOK ? (nh_time)until + 50 * NH_NS : LOOK;
             }
-            next = now + (c->seen_at ? wait : NH_US);
+            next = earlier(next, now + (c->seen_at ? wait : NH_US));
             c->seen = share;
             c->seen_at = now;
         }
@@ -176,9 +185,13 @@ static inline nh_time coil_spread(nh_part *p, const chopper *k, coil *c, double 
         next = earlier(now + k->looks_at, now + s->blank);
     }
     if (c->phase == SLOW1 || c->phase == SLOW2)
-        next = c->since + s->off;
+        next = earlier(next, c->since + s->off);
+    if (c->since == now)
+        next = earlier(next, now + k->looks_at);
     bool forward = (c->sign > 0) == (c->phase == ON);
-    if (c->phase == ON || c->phase == BACK)
+    if (c->open)
+        coil_set(p, k, c, OFF, OFF);
+    else if (c->phase == ON || c->phase == BACK)
         coil_set(p, k, c, forward ? HIGH : LOW, forward ? LOW : HIGH);
     else
         coil_set(p, k, c, LOW, LOW);
@@ -192,18 +205,17 @@ static inline nh_time coil_stealth(nh_part *p, const chopper *k, coil *c, double
     nh_time now = nh_now(p), next = NH_NEVER;
     if (c->shorted)
         return next;
-    if (c->phase == ON && c->driven && now < c->turns) {
-        bool over = coil_guard(p, k, c, &next);
-        if (c->shorted)
-            return next;
-        if (over)
-            c->turns = now;
-    }
-    if (c->phase == ON && c->driven && now >= c->turns) {
-        if (now >= c->since + blank)
+    bool over = c->driven && coil_guard(p, k, c, &next);
+    if (c->shorted)
+        return NH_NEVER;
+    if (c->phase == ON && c->driven && (now >= c->turns || over)) {
+        if (now >= c->since + blank && !over)
             *measured = share;
-        c->phase = SLOW1;
-        coil_set(p, k, c, LOW, LOW);
+        coil_phase(c, SLOW1, now);
+        c->open = over;
+        next = now + k->looks_at;
+        if (!over)
+            coil_set(p, k, c, LOW, LOW);
     }
     if (!c->driven || now >= c->ends) {
         nh_time begin = now / period * period;
@@ -216,8 +228,7 @@ static inline nh_time coil_stealth(nh_part *p, const chopper *k, coil *c, double
             coil_set(p, k, c, duty > 0 ? HIGH : LOW, duty > 0 ? LOW : HIGH);
         else
             coil_set(p, k, c, LOW, LOW);
-        if (c->phase == ON)
-            next = c->since + k->looks_at;
+        next = c->since + k->looks_at;
     }
     return earlier(next, c->phase == ON ? c->turns : c->ends);
 }

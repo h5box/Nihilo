@@ -1,0 +1,59 @@
+// S003
+// A heavy load is braked and nothing burns what it gives back: 66 V at VS and VSA, which bear 60.
+use passive
+use motor-driver/tmc5160
+use world/bench-supply
+use rig
+
+device Wrong {
+    net VMOTOR 24V
+    net V33 3.3V
+    net V5 5V
+    net V12 11.5V
+    net GND ground
+    ic: Tmc5160a
+    ic.VS -- VMOTOR
+    ic.VSA -- VMOTOR
+    ic.VCC_IO -- V33
+    ic."5VOUT" -- V5
+    ic.VCC -- V5
+    ic."12VOUT" -- V12
+    ic.GNDA -- GND
+    ic.GNDD -- GND
+    ic.EP -- GND
+    ic.CLK -- GND
+    ic.TST_MODE -- GND
+    ic.DRV_ENN -- V33
+    ic.SD_MODE -- GND
+    ic.REFL_STEP -- GND
+    ic.REFR_DIR -- GND
+    ic.ENCN_DCO_CFG6 -- GND
+    ic.SRAH -- GND
+    ic.SRAL -- GND
+    ic.SRBH -- GND
+    ic.SRBL -- GND
+    ic.VCP -- c2: Cap(100nF, volts: 25V) -- VMOTOR
+    ic.CPO -- c1: Cap(22nF, volts: 50V) -- ic.CPI
+    ic.SPI_MODE -- V33
+    harness {
+        motor: HighSupply
+        motor.P -- VMOTOR
+        motor.N -- GND
+        logic: BenchSupply
+        logic.P -- V33
+        logic.N -- GND
+        spi: SpiMaster
+        spi.VCC -- V33
+        spi.GND -- GND
+        spi.SCK -- ic.SCK_CFG2
+        spi.MOSI -- ic.SDI_CFG1
+        spi.MISO -- ic.SDO_CFG0
+        spi.CSN -- ic.CSN_CFG3
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 5ms {
+    set logic.volts 3.3V
+    set motor.volts 66V over 2ms
+}
