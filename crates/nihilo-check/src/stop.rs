@@ -24,6 +24,8 @@ const SURELY_OFF: f64 = 0.5;
 const ASLEEP: f64 = 0.5;
 /// A resistance above it holds no gate against leakage. Our own choice.
 const HOLDS_OHMS: f64 = 5e6;
+/// Of a package: outputs that the chip holds low while an input is low.
+const LOW_WHILE_LOW: &str = "low-while-low";
 /// Volts that count as the same.
 const SAME: f64 = 1e-6;
 
@@ -56,12 +58,15 @@ struct Source {
     /// Without anything that feeds it: what comes from outside.
     volts: f64,
     fed: Vec<usize>,
+    /// It is low, whatever else goes on in the chip, while one of these is shut.
+    low: Vec<usize>,
 }
 
 /// What a voltage opens and closes.
 struct Valve {
     part: (UnitId, PartId),
-    kind: ElementKind,
+    /// None for an input of a chip that keeps an output low while it is low.
+    kind: Option<ElementKind>,
     gate: usize,
     source: usize,
     /// Below it nothing conducts.
@@ -72,6 +77,14 @@ struct Resistor {
     ends: [usize; 2],
     ohms: f64,
     part: (UnitId, PartId),
+    /// The output of a chip: there only while one of these is shut.
+    low: Option<Vec<usize>>,
+}
+
+impl Resistor {
+    fn there(&self, open: &[bool]) -> bool {
+        self.low.as_ref().is_none_or(|low| low.iter().any(|v| !open[*v]))
+    }
 }
 
 /// One thing that does not work.
@@ -178,7 +191,9 @@ fn rests_on(m: &Machine, s: &Stop, c: &Circuit, open: &[bool]) -> Diag {
 
 impl Valve {
     fn name(&self, m: &Machine) -> String {
-        m.part_name(self.part.0, self.part.1)
+        let name = m.part_name(self.part.0, self.part.1);
+        // A chip holds nothing low without a supply.
+        if self.kind.is_none() { format!("{name} and its supply") } else { name }
     }
 }
 
@@ -256,11 +271,12 @@ impl Circuit {
                 .collect();
             self.element(e, &ends, id, &fed, (id == (stop.unit, stop.part)).then_some(fault == Some(Fault::Button)));
         }
+        let lows = self.lows(p, def, id, &pins);
         for (i, pin) in def.pins.iter().enumerate() {
             let r = PinRef { part, pin: i };
             let own = d.supply_net(r).map(|n| self.nets[&(unit, n)]);
             let gives = match pin.kind {
-                PinKind::Output | PinKind::Bidir | PinKind::OpenDrain => true,
+                PinKind::Output | PinKind::Bidir => true,
                 PinKind::Analog | PinKind::PowerOut => !touched.contains(&i),
                 _ => false,
             };
@@ -273,7 +289,11 @@ impl Circuit {
                     _ => said.or(nominal),
                 };
                 let fed = if pin.kind == PinKind::PowerOut { fed.clone() } else { own.map_or_else(|| fed.clone(), |n| vec![n]) };
-                self.sources.push(Source { at: pins[i], pin: (unit, r), volts: volts.unwrap_or(0.0), fed });
+                self.sources.push(Source { at: pins[i], pin: (unit, r), volts: volts.unwrap_or(0.0), fed, low: lows[i].clone() });
+                if let (Some(ohms), false) = (pin.drive_ohms, lows[i].is_empty()) {
+                    let ends = [pins[i], GROUND];
+                    self.resistors.push(Resistor { ends, ohms, part: id, low: Some(lows[i].clone()) });
+                }
             }
             // The clamp in the chip feeds it from any pin.
             if let (true, Some(to)) = (pin.kind.is_digital(), own) {
@@ -286,6 +306,24 @@ impl Circuit {
                 }
             }
         }
+    }
+
+    /// For each pin the inputs that keep it low while they are low: `param low-while-low text "Y: A B"` in
+    /// the package.
+    fn lows(&mut self, p: &Part, def: &PartDef, id: (UnitId, PartId), pins: &[usize]) -> Vec<Vec<usize>> {
+        let mut lows = vec![Vec::new(); pins.len()];
+        let mut inputs: BTreeMap<usize, usize> = BTreeMap::new();
+        let said = p.options.get(LOW_WHILE_LOW).map_or("", String::as_str);
+        for (outputs, by) in said.split(';').filter_map(|x| x.split_once(':')) {
+            for input in by.split_whitespace().filter_map(|n| def.pin(n)) {
+                let valve = *inputs.entry(input).or_insert_with(|| {
+                    self.valves.push(Valve { part: id, kind: None, gate: pins[input], source: GROUND, threshold: ASLEEP });
+                    self.valves.len() - 1
+                });
+                outputs.split_whitespace().filter_map(|n| def.pin(n)).for_each(|o| lows[o].push(valve));
+            }
+        }
+        lows
     }
 
     fn node<'a>(&mut self, spots: &mut BTreeMap<Spot<'a>, usize>, s: Spot<'a>, name: String) -> usize {
@@ -311,7 +349,7 @@ impl Circuit {
             ElementKind::Nmos | ElementKind::Pmos => {
                 let [drain, gate, source] = [ends[0], ends[1], ends[2]];
                 let valve = self.valves.len();
-                self.valves.push(Valve { part: id, kind: e.kind, gate, source, threshold: SURELY_OFF * value("vto") });
+                self.valves.push(Valve { part: id, kind: Some(e.kind), gate, source, threshold: SURELY_OFF * value("vto") });
                 self.both(drain, source, id, Some(valve));
                 let body = if e.kind == ElementKind::Nmos { (source, drain) } else { (drain, source) };
                 self.way(body.0, body.1, 0.0, id, None);
@@ -320,7 +358,7 @@ impl Circuit {
                 let valve = self.valves.len();
                 self.valves.push(Valve {
                     part: id,
-                    kind: e.kind,
+                    kind: Some(e.kind),
                     gate: ends[3],
                     source: ends[2],
                     threshold: SURELY_OFF * value("en_volts"),
@@ -371,7 +409,7 @@ impl Circuit {
     fn resistor(&mut self, ends: &[usize], ohms: f64, part: (UnitId, PartId)) {
         if ends[0] != ends[1] {
             // Even a wire has some, and nothing here divides by less.
-            self.resistors.push(Resistor { ends: [ends[0], ends[1]], ohms: ohms.max(1e-3), part });
+            self.resistors.push(Resistor { ends: [ends[0], ends[1]], ohms: ohms.max(1e-3), part, low: None });
         }
     }
 
@@ -396,17 +434,17 @@ impl Circuit {
     fn is_shut(&self, v: &Valve, levels: &Levels, open: &[bool]) -> bool {
         match v.kind {
             // The source is never below ground.
-            ElementKind::Pmos => self.holds(v.gate, v.source) && self.below(v, levels, open).volts[v.gate] < v.threshold,
-            _ => self.holds(v.gate, GROUND) && levels.volts[v.gate] < v.threshold,
+            Some(ElementKind::Pmos) => self.holds(v.gate, v.source, open) && self.below(v, levels, open).volts[v.gate] < v.threshold,
+            _ => self.holds(v.gate, GROUND, open) && levels.volts[v.gate] < v.threshold,
         }
     }
 
     /// Whether resistors keep a node at the voltage of another one while nothing else does.
-    fn holds(&self, node: usize, to: usize) -> bool {
+    fn holds(&self, node: usize, to: usize, open: &[bool]) -> bool {
         let mut seen = BTreeSet::from([node]);
         let mut queue = vec![node];
         while let Some(n) = queue.pop() {
-            for r in self.resistors.iter().filter(|r| r.ohms <= HOLDS_OHMS && r.ends.contains(&n)) {
+            for r in self.resistors.iter().filter(|r| r.there(open) && r.ohms <= HOLDS_OHMS && r.ends.contains(&n)) {
                 let other = r.ends[usize::from(r.ends[0] == n)];
                 if other != GROUND && seen.insert(other) {
                     queue.push(other);
@@ -425,10 +463,10 @@ impl Circuit {
 
     /// The highest voltage of every node.
     fn highest(&self, open: &[bool]) -> Levels {
-        self.solve(BTreeMap::from([(GROUND, 0.0)]), |volts| {
+        self.solve(open, BTreeMap::from([(GROUND, 0.0)]), |volts| {
             let ways = self.ways.iter().enumerate().filter(|(_, w)| self.conducts(w, open, volts));
             let mut floors: Vec<(usize, f64, Cause)> = ways.map(|(i, w)| (w.to, volts[w.from] + w.add, Cause::Way(i))).collect();
-            for (i, s) in self.sources.iter().enumerate().filter(|(_, s)| awake(&s.fed, volts)) {
+            for (i, s) in self.sources.iter().enumerate().filter(|(_, s)| s.low.iter().all(|v| open[*v]) && awake(&s.fed, volts)) {
                 let supply = s.fed.iter().map(|n| volts[*n]).fold(0.0, f64::max);
                 floors.push((s.at, supply.max(s.volts), Cause::Source(i)));
             }
@@ -440,7 +478,7 @@ impl Circuit {
     /// ground, for nobody knows how high a supply is at that moment.
     fn below(&self, v: &Valve, levels: &Levels, open: &[bool]) -> Levels {
         let most = levels.volts[v.source];
-        self.solve(BTreeMap::from([(v.source, 0.0)]), |sag| {
+        self.solve(open, BTreeMap::from([(v.source, 0.0)]), |sag| {
             let mut floors = vec![(GROUND, most, Cause::Nothing)];
             for (i, w) in self.ways.iter().enumerate().filter(|(_, w)| self.conducts(w, open, &levels.volts)) {
                 floors.push((w.from, if w.add > 0.0 { most } else { sag[w.to] + w.add }, Cause::Way(i)));
@@ -455,13 +493,13 @@ impl Circuit {
 
     /// The lowest voltages that are not below any floor and that resistors agree with. Floors
     /// follow the voltages, and both only rise.
-    fn solve(&self, fixed: BTreeMap<usize, f64>, floors: impl Fn(&[f64]) -> Vec<(usize, f64, Cause)>) -> Levels {
+    fn solve(&self, open: &[bool], fixed: BTreeMap<usize, f64>, floors: impl Fn(&[f64]) -> Vec<(usize, f64, Cause)>) -> Levels {
         let n = self.names.len();
         let mut volts = vec![0.0; n];
         let mut causes = vec![Cause::Nothing; n];
         fixed.iter().for_each(|(k, v)| volts[*k] = *v);
         let mut joined: Vec<Vec<(usize, usize)>> = vec![Vec::new(); n];
-        for (i, r) in self.resistors.iter().enumerate() {
+        for (i, r) in self.resistors.iter().enumerate().filter(|(_, r)| r.there(open)) {
             joined[r.ends[0]].push((r.ends[1], i));
             joined[r.ends[1]].push((r.ends[0], i));
         }
@@ -627,6 +665,13 @@ impl Circuit {
             };
         }
         match start {
+            // Of several inputs that would each do, the one is explained that misses least.
+            Some(s) if !self.sources[s].low.is_empty() => {
+                let near = |v: &usize| (!self.holds(self.valves[*v].gate, GROUND, open), levels.volts[self.valves[*v].gate]);
+                let nearest = self.sources[s].low.iter().min_by(|a, b| near(a).partial_cmp(&near(b)).unwrap_or(std::cmp::Ordering::Equal));
+                let v = &self.valves[*nearest.unwrap_or(&self.sources[s].low[0])];
+                format!("an input of {} may be high: {}", m.part_name(v.part.0, v.part.1), self.why_open(m, v, levels, open))
+            }
             Some(s) => {
                 let (unit, pin) = self.sources[s].pin;
                 format!(
@@ -639,13 +684,17 @@ impl Circuit {
     }
 
     fn why_open(&self, m: &Machine, v: &Valve, levels: &Levels, open: &[bool]) -> String {
-        let gate = if v.kind == ElementKind::Ldo { "enable" } else { "gate" };
-        let to = if v.kind == ElementKind::Pmos { v.source } else { GROUND };
-        if !self.holds(v.gate, to) {
+        let gate = match v.kind {
+            None => "input",
+            Some(ElementKind::Ldo) => "enable",
+            _ => "gate",
+        };
+        let to = if v.kind == Some(ElementKind::Pmos) { v.source } else { GROUND };
+        if !self.holds(v.gate, to, open) {
             return format!("no resistor holds its {gate} at {} when nothing else does", self.names[to]);
         }
         let sag;
-        let (levels, does) = if v.kind == ElementKind::Pmos {
+        let (levels, does) = if v.kind == Some(ElementKind::Pmos) {
             sag = self.below(v, levels, open);
             (&sag, "pull down")
         } else {

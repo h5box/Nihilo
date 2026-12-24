@@ -747,6 +747,10 @@ twice: `param window ratio 50%` of a part named `light` is `BOARD_LIGHT_WINDOW_P
 `board.h`. The name is made of part, parameter and unit, the value is an integer, rounded where
 the unit is too coarse for it:
 
+`param low-while-low text "Y: A B"`, or a column of that name, says of a chip that it holds its output `Y` low while `A` or `B`
+is low; several such sets are parted by `;`. The proof of a machine's `stop` rests on it, so take it from
+the truth table of the datasheet.
+
 | type | unit in the name |
 |---|---|
 | resistance | `OHMS`, or `MILLIOHMS` if it is not whole |
