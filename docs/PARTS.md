@@ -184,6 +184,10 @@ mirrored and each limit multiplied by ten. It does not find a connector drawn fr
 contacts do not run around a case, nor an estimate that is wrong and marked as one. Look at a connector
 in the preview, beside the real one. The two ends of a resistor may be exchanged without harm.
 
+Of a thermal resistance the package takes the typical value where the document has two, and names the
+other in a comment: the way of the heat is computed from it, and a part that cools worse than it does would be
+a mistake of the calculation.
+
 `part` is the name of the part, or a number of its catalog. Limits that are columns of a catalog are told by
 number, of five products at least, or of all if there are fewer: the first, the last and some in between.
 
