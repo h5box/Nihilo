@@ -33,6 +33,8 @@ pub struct Plan<'d> {
     /// Transistors one above the other between a supply and ground, by number, the upper one first,
     /// in the order of the clusters.
     pub stacks: Vec<[usize; 2]>,
+    /// In the order of the clusters as well.
+    pub gates: Vec<Gate>,
     pub meters: Vec<Meter>,
     /// Supply nodes that others draw from.
     pub taps: Vec<NodeId>,
@@ -134,6 +136,17 @@ pub struct Pair {
     pub shunt: Option<usize>,
     /// Lead to further coils at the middle, such as wires that may touch it.
     pub contacts: [Option<usize>; CONTACTS],
+}
+
+/// A field-effect transistor whose gate no resistor holds, and what may hold it at times.
+pub struct Gate {
+    pub element: usize,
+    /// Elements over which its net goes on, and loads of models.
+    pub links: Vec<usize>,
+    /// Pins on the way, by number.
+    pub pins: Vec<usize>,
+    /// Nodes on the way whose voltage does not depend on the gate.
+    pub anchors: Vec<NodeId>,
 }
 
 pub struct PlacedPin {
@@ -291,6 +304,7 @@ impl<'d> Plan<'d> {
             loads: Vec::new(),
             pairs: Vec::new(),
             stacks: Vec::new(),
+            gates: Vec::new(),
             meters: Vec::new(),
             taps: Vec::new(),
             home: Vec::new(),
@@ -452,6 +466,76 @@ impl<'d> Plan<'d> {
     }
 
     /// What lies between the lower transistor and ground: nothing, one resistor, or something else.
+    /// What may hold the gate of a transistor on the board. `None` for one that something holds always.
+    fn loose_gate(&self, element: usize) -> Option<Gate> {
+        use ElementKind::*;
+        /// More is no connection, ohm.
+        const LEAKS: f64 = 100e6;
+        let e = &self.elements[element];
+        let k = e.cluster.filter(|_| matches!(e.kind, Nmos | Pmos))?;
+        if !matches!(self.definition(e).nodes[1], Node::Pin(_)) {
+            return None;
+        }
+        let anchored = |n: NodeId| {
+            let holds = |e: &PlacedElement| {
+                let ends = |at: &[usize]| at.iter().any(|i| e.nodes[*i] == n);
+                match e.kind {
+                    Nmos | Pmos => ends(&[0, 2]),
+                    Supply | Ldo | Battery | Opamp | Sense | Bridge | Npn | Pnp => e.nodes.contains(&n),
+                    _ => false,
+                }
+            };
+            // Of a part without a model and without elements nobody knows what it does to its pins.
+            let unknown = |p: &PlacedPin| {
+                let (part, def) = (&self.design.parts[p.r.part], self.design.def(p.r.part));
+                p.net == n && def.behavior.is_none() && part.elements.is_empty() && !matches!(def.class, nihilo_ir::PartClass::Connector)
+            };
+            n == self.ground
+                || self.home[n].is_none_or(|(home, _)| home != k)
+                || self.design.nets.get(n).is_some_and(|n| n.kind != NetKind::Signal)
+                || self.elements.iter().any(holds)
+                || self.pins.iter().any(unknown)
+        };
+        let mut gate = Gate { element, links: Vec::new(), pins: Vec::new(), anchors: Vec::new() };
+        // Nodes, and whether nothing but resistance lies before them.
+        let (mut reached, mut todo) = (BTreeMap::from([(e.nodes[1], true)]), vec![(e.nodes[1], true)]);
+        while let Some((n, solid)) = todo.pop() {
+            if anchored(n) {
+                if solid {
+                    return None;
+                }
+                gate.anchors.push(n);
+                continue;
+            }
+            for (i, e) in self.elements.iter().enumerate().filter(|(_, e)| e.nodes.contains(&n)) {
+                let goes = match e.kind {
+                    Resistor => self.definition(e).params["ohms"] < LEAKS,
+                    Inductor | Pmsm | Dcmotor => true,
+                    Switch => false,
+                    Load => {
+                        gate.links.push(i);
+                        continue;
+                    }
+                    _ => continue,
+                };
+                gate.links.push(i);
+                for other in e.nodes.iter().filter(|o| **o != n) {
+                    let now = solid && goes;
+                    if reached.get(other).is_none_or(|before| now && !before) {
+                        reached.insert(*other, now);
+                        todo.push((*other, now));
+                    }
+                }
+            }
+        }
+        gate.links.sort();
+        gate.links.dedup();
+        gate.anchors.sort();
+        gate.anchors.dedup();
+        gate.pins = (0..self.pins.len()).filter(|i| reached.contains_key(&self.pins[*i].net)).collect();
+        Some(gate)
+    }
+
     fn find_stacks(&self) -> Vec<[usize; 2]> {
         use ElementKind::*;
         /// A resistor up to here only measures what flows, ohm.
@@ -717,6 +801,7 @@ impl<'d> Plan<'d> {
         self.order_nodes();
         self.find_watches();
         self.find_rails();
+        self.gates = (0..self.elements.len()).filter_map(|i| self.loose_gate(i)).collect();
         self.find_meters();
         let mut at = 1;
         for c in &mut self.clusters {

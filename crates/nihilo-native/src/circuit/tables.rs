@@ -26,6 +26,7 @@ pub fn source(plan: &Plan) -> String {
     t.elements();
     t.pairs();
     t.stacks();
+    t.gates();
     t.meters();
     t.gauges();
     t.ties();
@@ -251,6 +252,19 @@ impl Tables<'_, '_> {
     fn stacks(&mut self) {
         let rows: Vec<String> = self.plan.stacks.iter().map(|s| format!("{{{{{}}}}}", join(s))).collect();
         self.table("nh_stack_def", "stacks", &rows);
+    }
+
+    fn gates(&mut self) {
+        let p = self.plan;
+        let (mut rows, mut items) = (Vec::new(), Vec::new());
+        for g in &p.gates {
+            let k = p.elements[g.element].cluster.expect("the gate of a cluster");
+            rows.push(format!("{{{}, {}, {}, {}, {}}}", g.element, items.len(), g.links.len(), g.pins.len(), g.anchors.len()));
+            items.extend(g.links.iter().chain(&g.pins).map(|i| *i as i64));
+            items.extend(g.anchors.iter().map(|n| p.position(k, *n) as i64));
+        }
+        self.table("nh_gate_def", "gates", &rows);
+        self.numbers("gate_items", &items);
     }
 
     fn meters(&mut self) {
@@ -532,9 +546,10 @@ impl Tables<'_, '_> {
             pins.extend(c.pins.iter().map(|i| *i as i64));
             shared.extend(c.meters.clone().filter(|m| self.is_shared(p.meters[*m].kind)).map(|m| m as i64));
             let stacks = super::plan::range_of(&p.stacks, |s| p.elements[s[0]].cluster == Some(k));
+            let gates = super::plan::range_of(&p.gates, |g| p.elements[g.element].cluster == Some(k));
             let count = |fits: fn(MeterKind) -> bool| p.meters[c.meters.clone()].iter().filter(|m| fits(m.kind)).count();
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}, {:?}, {}, {}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}, {:?}, {}, {}, {}, {}}}",
                 solvers[k],
                 strides[k],
                 c.at,
@@ -563,7 +578,9 @@ impl Tables<'_, '_> {
                 c.states,
                 c.still,
                 stacks.start,
-                stacks.len()
+                stacks.len(),
+                gates.start,
+                gates.len()
             ));
             modal += (c.states > 0) as usize;
             terms += c.terms();
@@ -597,6 +614,7 @@ impl Tables<'_, '_> {
             ("legs", self.first.legs),
             ("pairs", p.pairs.len()),
             ("stacks", p.stacks.len()),
+            ("gates", p.gates.len()),
             ("motors", self.first.motors),
             ("batteries", self.first.batteries),
             ("modals", p.clusters.iter().filter(|c| c.states > 0).count()),
@@ -607,6 +625,8 @@ impl Tables<'_, '_> {
             ("element", "elements"),
             ("pair", "pairs"),
             ("stack", "stacks"),
+            ("gate", "gates"),
+            ("gate_items", "gate_items"),
             ("meter", "meters"),
             ("gauge", "gauges"),
             ("tie", "ties"),

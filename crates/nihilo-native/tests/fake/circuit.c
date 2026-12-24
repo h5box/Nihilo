@@ -758,7 +758,12 @@ static void put_labels(nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *pa
                                    .together_with = i,
                                    .together_seconds = n + 8,
                                    .together_amps = n + 9,
-                                   .together_joules = n + 10};
+                                   .together_joules = n + 10,
+                                   .loose_seconds = n + 11,
+                                   .loose_from = n + 12,
+                                   .loose_volts = n + 13,
+                                   .loose_across = n + 14,
+                                   .loose_on = 1};
     }
     for (int i = 0; i < fake_pin_count; i++) {
         double n = 100 * i;

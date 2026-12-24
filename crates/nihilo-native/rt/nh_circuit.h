@@ -134,6 +134,9 @@ typedef struct nh_part_stats {
      * ground: how often, the part of the lower one, the longest time in seconds, what flowed
      * through both on the average of that time, and the heat of all of them. */
     double together, together_with, together_seconds, together_amps, together_joules;
+    /* Of a transistor whose gate nothing held: the longest time, or the longest in which it conducted all the
+     * same, when that began, in ps, the volts from source to gate and to drain at its end, and whether it did. */
+    double loose_seconds, loose_from, loose_volts, loose_across, loose_on;
 } nh_part_stats;
 
 typedef struct nh_supply_stats {

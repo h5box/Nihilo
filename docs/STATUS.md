@@ -276,6 +276,9 @@ point. Closed chains and a base that moves cannot be said.
 - `S026` sees two field-effect transistors that lie one above the other between a net that is declared as a supply and
   ground, with no more than 1 Ω on either side. While a driver tells the mean of its bridge nothing is seen, and nothing can be: it
   is only taken when the pause is long enough.
+- `S027` tells of a gate that nothing holds; the charge itself never leaks away in the simulation, neither through the
+  transistor nor over the board. A diode does not count as a hold, the gate of a transistor inside a chip is not looked at, and
+  neither is that of a part whose pins nobody describes: a part without a model and without elements holds what it touches.
 - `nh_half_bridge` takes the mean of two transistors over a period: currents within 2 % and their
   heat within 5 % or 3 mW, against the same two switched edge by edge (24 V, 20 kHz, up to 20 A)
   and against ngspice. The diodes have no charge to recover, the driver's inductances and the

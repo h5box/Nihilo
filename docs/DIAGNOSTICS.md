@@ -1030,6 +1030,17 @@ the gate takes, take a smaller resistor in front of the gate, or put a diode acr
 chip, bipolar transistors and a pair whose supply net says no `power` are not looked at. That the transistors
 bear it is judged by S003.
 
+### S027 - Nothing holds a gate
+
+The gate of a field-effect transistor is a small capacitor that hardly leaks. When its driver lets go, a contact opens, or
+a plug is pulled, it keeps the voltage it had: a transistor that was on stays on for minutes, and one that was off is switched by a
+finger or a radio. The message names the net, when it was let go, for how long, and the voltage from source to gate that stays there. Put a resistor of 10 to 100 kΩ
+between gate and source, on the board of the transistor and not behind a plug. The simulation keeps the charge as well, without any leakage.
+
+It is told when the transistor conducts for a millisecond like that, or when its gate hangs free for a tenth of a second with more than a volt
+across the transistor. A resistor, a closed switch, a pin that is driven or pulled, another
+transistor and any supply hold a gate; a diode does not. Whether a second transistor at the gate conducts is not asked.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board

@@ -837,6 +837,12 @@ typedef struct nh_pair_def {
     int idle[2];        /* the meters NH_IDLE of the two, or -1 */
 } nh_pair_def;
 
+/* A transistor whose gate no resistor holds. Its net may be held through a pin, a switch or what a
+ * model draws: these follow one another in nh_design.gate_items, after them the positions that are held always. */
+typedef struct nh_gate_def {
+    int element, items, links, pins, anchors;
+} nh_gate_def;
+
 /* Two transistors one above the other between a supply and ground, whoever drives them. */
 typedef struct nh_stack_def {
     int fet[2]; /* elements of one cluster, the upper one first */
@@ -896,6 +902,7 @@ typedef struct nh_cluster_def {
     int terms;           /* and the first entry for its meters, see terms_of() */
     double still;        /* V, NH_STILL or less where a pin tells smaller voltages apart */
     int stacks, stack_count;
+    int gates, gate_count;
 } nh_cluster_def;
 
 /* Something that switches when a voltage crosses a level: an input cell, the
@@ -973,11 +980,13 @@ typedef struct nh_tap_def {
 
 typedef struct nh_circuit_def {
     int positions, clusters, elements, cards, stores, meters, gauges, ties, watches, pins, loads, nets, parts, taps;
-    int params, regulators, legs, pairs, stacks, motors, batteries, modals, terms;
+    int params, regulators, legs, pairs, stacks, gates, motors, batteries, modals, terms;
     const nh_cluster_def *cluster;
     const nh_element_def *element;
     const nh_pair_def *pair;
     const nh_stack_def *stack;
+    const nh_gate_def *gate;
+    const int *gate_items;
     const nh_meter_def *meter;
     const nh_gauge_def *gauge;
     const nh_tie_def *tie;

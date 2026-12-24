@@ -105,6 +105,8 @@
 #define EXACT_SUPPLY_SHARE 0.03
 /* Less than this through two transistors one above the other is nobody's concern, A. */
 #define CROSSES 10e-3
+/* More is no connection, as in src/circuit/plan.rs, ohm. */
+#define LEAKS 100e6
 /* What a step without a solution is off, as such a share. */
 #define UNSOLVED 1e30
 /* What the parts of the work take, in the unit of nh_circuit_work(): a net planned in closed
@@ -645,12 +647,22 @@ static int queue_length(void) {
     X(leg_state, leg, nh_design.legs)                                                                                  \
     X(nh_half, pair, nh_design.pairs) /* hertz 0: its gates say what conducts */                                       \
     X(stack_state, stack, nh_design.stacks)                                                                            \
+    X(gate_state, gate, nh_design.gates)                                                                               \
     X(battery_state, battery, nh_design.batteries)                                                                     \
     X(motor_state, motor, nh_design.motors)                                                                            \
     X(injection_state, injection, nh_design.nets)                                                                      \
     X(param_state, param, nh_design.params)                                                                            \
     X(int, switched, nh_design.parts)                                                                                  \
     X(queued, queue, queue_length())
+
+/* A gate that nothing may hold, since the last reset. */
+typedef struct gate_state {
+    nh_time changed; /* something about it, for the last time */
+    nh_time from;    /* since then nothing holds it, or NH_NEVER, */
+    nh_time open;    /* and since then the transistor conducts all the same, or NH_NEVER */
+    double seconds, began, volts, across;
+    bool on;
+} gate_state;
 
 /* What went through two transistors one above the other, since the last reset. */
 typedef struct stack_state {
@@ -7103,10 +7115,93 @@ static void aim_again(nh_circuit *c, int k, nh_time t) {
         set_supply_due(c, crossing);
 }
 
+static double node_volts(const nh_circuit *c, nh_time t, int k, int p);
+
+/* Whether anything keeps the net of a gate from going where a stray charge takes it. */
+static bool is_held(const nh_circuit *c, const nh_gate_def *g, nh_time t) {
+    const int *links = nh_design.gate_items + g->items, *pins = links + g->links, *anchors = pins + g->pins;
+    int reached[1 + g->links * (TERMINALS - 1)], n = 1;
+    reached[0] = nh_design.element[g->element].at[1];
+    for (int i = 0; i < n; i++) {
+        int at = reached[i], net = net_at(at);
+        for (int a = 0; a < g->anchors; a++)
+            if (anchors[a] == at)
+                return true;
+        if (net >= 0 && injection_of(c)[net].what.kind != NH_INJ_NONE)
+            return true;
+        for (int p = 0; p < g->pins; p++) {
+            const nh_pin_def *d = &nh_design.pin[pins[p]];
+            const pin_state *q = &pin_of(c)[pins[p]];
+            if (d->at == at && (q->pull != NH_Z || q->out == NH_LOW || (q->out != NH_Z && !d->open_drain)))
+                return true;
+        }
+        for (int l = 0; l < g->links; l++) {
+            const nh_element_def *e = &nh_design.element[links[l]];
+            int ends = e->kind == NH_PMSM ? 3 : 2;
+            bool touches = false;
+            for (int j = 0; j < ends; j++)
+                touches |= e->at[j] == at;
+            if (!touches || disconnected(c, e))
+                continue;
+            if (e->kind == NH_LOAD) {
+                if (param_at(c, e->param, t) > 0)
+                    return true;
+                continue;
+            }
+            bool closed = e->kind == NH_SWITCH && param_at(c, e->param + 2, t) >= 0.5;
+            if (e->kind == NH_RESISTOR || e->kind == NH_SWITCH)
+                if (param_at(c, e->param + (e->kind == NH_SWITCH && !closed), t) >= LEAKS)
+                    continue;
+            for (int j = 0; j < ends; j++) {
+                bool known = false;
+                for (int m = 0; m < n; m++)
+                    known |= reached[m] == e->at[j];
+                if (!known)
+                    reached[n++] = e->at[j];
+            }
+        }
+    }
+    return false;
+}
+
+static void note_gate(gate_state *q, nh_time from, nh_time t, bool on, double volts, double across) {
+    double lasted = seconds(from, t);
+    if (on < q->on || (on == q->on && lasted <= q->seconds))
+        return;
+    *q = (gate_state){q->changed, q->from, q->open, lasted, (double)from, volts, across, on};
+}
+
+/* Looks at what was between the last change in a cluster and the one that is about to come. */
+static void follow_gates(nh_circuit *c, int k, nh_time t) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    for (int i = d->gates; i < d->gates + d->gate_count; i++) {
+        gate_state *q = &gate_of(c)[i];
+        const nh_element_def *e = &nh_design.element[nh_design.gate[i].element];
+        if (q->changed >= t)
+            continue;
+        if (is_held(c, &nh_design.gate[i], t)) {
+            q->from = q->open = NH_NEVER;
+        } else {
+            const nh_fet *m = (const nh_fet *)(card_of(c) + e->card);
+            double sign = e->kind == NH_NMOS ? 1 : -1, v[3];
+            for (int j = 0; j < 3; j++)
+                v[j] = e->at[j] ? node_volts(c, t, k, e->at[j]) : 0;
+            double volts = v[1] - v[2], across = v[0] - v[2];
+            q->from = earlier(q->from, q->changed);
+            note_gate(q, q->from, t, false, volts, across);
+            q->open = sign * volts > m->vto ? earlier(q->open, q->changed) : NH_NEVER;
+            if (q->open != NH_NEVER)
+                note_gate(q, q->open, t, true, volts, across);
+        }
+        q->changed = t;
+    }
+}
+
 /* What is known of a cluster ends at t; everything behind is computed again. */
 static void interrupt(nh_circuit *c, int k, nh_time t) {
     if (cluster_of(c)[k].stale)
         return;
+    follow_gates(c, k, t);
     if (k == 0 || cluster_of(c)[k].joined) {
         supply_to(c, t);
     } else {
@@ -8223,6 +8318,12 @@ static void start_measuring(nh_circuit *c, nh_time t) {
         n->highest_low = -ALWAYS;
         n->edge = 0;
     }
+    for (int k = 0; k < nh_design.clusters; k++)
+        follow_gates(c, k, t);
+    for (int i = 0; i < nh_design.gates; i++) {
+        gate_state *q = &gate_of(c)[i];
+        *q = (gate_state){.changed = t, .from = q->from, .open = q->open};
+    }
     for (int i = 0; i < nh_design.stacks; i++)
         stack_of(c)[i] = (stack_state){.amps = stack_of(c)[i].amps, .lone = t};
     for (int i = 0; i < nh_design.pins; i++) {
@@ -8317,6 +8418,20 @@ void nh_circuit_stats(const nh_circuit *live, nh_time t, nh_net_stats *nets, nh_
                                    .peak_volts = nh_design.part[i].volts < 0 ? 0 : peak_of(c)[nh_design.part[i].volts],
                                    .joules = total(c, 2 * i + 1, false),
                                    .peak_watts = gauge_peak(c, 2 * i + 1)};
+    for (int k = 0; parts && k < nh_design.clusters; k++)
+        follow_gates(c, k, t);
+    for (int i = 0; parts && i < nh_design.gates; i++) {
+        const gate_state *q = &gate_of(c)[i];
+        nh_part_stats *p = &parts[nh_design.element[nh_design.gate[i].element].part];
+        if (q->seconds == 0 || (double)q->on < p->loose_on ||
+            (q->on == (p->loose_on > 0) && q->seconds <= p->loose_seconds))
+            continue;
+        p->loose_seconds = q->seconds;
+        p->loose_from = q->began;
+        p->loose_volts = q->volts;
+        p->loose_across = q->across;
+        p->loose_on = q->on;
+    }
     for (int i = 0; parts && i < nh_design.stacks; i++) {
         const stack_state *s = &stack_of(c)[i];
         const int *fet = nh_design.stack[i].fet;

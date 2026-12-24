@@ -384,3 +384,66 @@ scenario runs for 20ms { at 0ms set s.volts 3.3V }
     assert!(both.len() == 1 && both[0].starts_with("upper and lower conducted together "), "{both:?}");
     println!("{}", both[0]);
 }
+
+/// The stop of a panel cuts the wire that holds the gate up, and nothing pulls it down: the heater stays on.
+#[test]
+fn a_gate_that_is_let_go() {
+    let source = r#"use connector/jst-xh, passive, transistor/ao3400a, world/bench-supply
+part Contact {
+    class harness
+    brief "Contact that opens"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 1 0..1 "1 while it is closed"
+    model { switch s A B ron 10mohm roff 1Gohm closed closed }
+}
+device Heats {
+    net V 5V
+    net G
+    net OUT
+    net GND ground
+    j: Xh2
+    j.P1 -- V
+    j.P2 -- G
+    q: Ao3400a
+    q.G -- G
+    q.S -- GND
+    q.D -- OUT
+    V -- heats: Res(1k) -- OUT
+    // more
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+        SWITCH
+    }
+}
+scenario pressed for 300ms {
+    at 0ms set s.volts 5V
+    at 100ms set stop.closed 0
+    expect volts OUT 4V..6V from 200ms
+}
+"#;
+    let found = |more: &str| {
+        let source = source.replace("// more", more).replace("SWITCH", "stop: Contact\n        stop.A -- j.P1\n        stop.B -- j.P2");
+        let p = fake::project(&source);
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r])
+            .0
+            .into_iter()
+            .filter(|x| matches!(x.code.as_str(), "S001" | "S027"))
+            .map(|x| format!("{} {}", x.code, x.message))
+            .collect::<Vec<_>>()
+    };
+    let bad = found("");
+    println!("{bad:?}");
+    assert!(bad.len() == 2 && bad[0].starts_with("S001"), "{bad:?}");
+    assert_eq!(
+        bad[1],
+        "S027 nothing holds G at the gate of q from 100ms of `pressed` on for 200ms, and it goes on conducting with 4.999V there"
+    );
+    assert_eq!(found("G -- down: Res(100k) -- GND"), [""; 0]);
+}
