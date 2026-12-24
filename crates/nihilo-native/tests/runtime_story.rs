@@ -269,6 +269,7 @@ scenario stage for 100ms {
     at 20ms set page.sheet 1
     at 42ms pulse page.sheet 2 for 6ms
     at 60ms set page.sheet 3
+    at 80ms set page.sheet 4
     at 90ms set page.sheet 0
 }
 "#;
@@ -295,6 +296,8 @@ fn texts_on_a_display() {
             (never("To Lo", 45.0 * MS, 46.0 * MS), (true, "not received", None)),
             (shows("o", 45.0 * MS, 46.0 * MS), (true, "at 45ms", Some(45.0 * MS))),
             (shows("Li", 0.0, 0.1), (true, "at 60ms", Some(60.0 * MS))),
+            // Somebody who holds the display upright reads it as well.
+            (shows("To", 70.0 * MS, 0.1), (true, "at 80ms", Some(80.0 * MS))),
             (never(".", 0.0, 0.1), (true, "not received", None)),
             (never("Li", 0.0, 60.0 * MS - PS), (true, "not received", None)),
             (never("Li", 0.0, 60.0 * MS), (false, "at 60ms", Some(60.0 * MS))),
@@ -303,8 +306,8 @@ fn texts_on_a_display() {
         ],
     );
     // What was read, line by line, once each: after 45 ms came the first again.
-    assert_eq!(r.nodes[0].consoles["page"], "To Lo\no\nTo Lo\nLi\n\n");
-    assert_eq!(r.nodes[0].lines["page"].len(), 5);
+    assert_eq!(r.nodes[0].consoles["page"], "To Lo\no\nTo Lo\nLi\nTo\n\n");
+    assert_eq!(r.nodes[0].lines["page"].len(), 6);
 }
 
 fn colors(min: &str, max: &str) -> Colors {

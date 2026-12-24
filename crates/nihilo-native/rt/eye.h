@@ -7,6 +7,6 @@
 #define NH_READ_BYTES 4096
 /* What stands on this picture in the letters of `font`: lines from the top down, and those of one height from left
  * to right, with an end after each but the last. It holds until the next call. */
-const char *nh_read_picture(const nh_frame *picture, const nh_font *font);
+const char *nh_read_picture(const nh_frame *f, const nh_font *font);
 
 #endif

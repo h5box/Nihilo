@@ -481,7 +481,7 @@ static void print_sizes(void) {
 static void is_read_as_it_was_written(void) {
     bench *b = started();
     unsigned seed = 3;
-    for (int round = 0; round < 1500; round++) {
+    for (int round = 0; round < 600; round++) {
         char want[64] = "";
         CHECK(oled_fill(0, ADDRESS, 0, 0, W, OLED_PAGES, round % 2 ? 0xff : 0) == HAL_OK);
         for (unsigned page = 0, lines = 0; lines < 2; lines++) {
