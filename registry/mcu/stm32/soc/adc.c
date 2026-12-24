@@ -65,6 +65,10 @@ enum {
 #define JAUTO BIT(25)
 #define JQDIS BIT(31)
 /* CFGR2 */
+#define ROVSE BIT(0)
+#define JOVSE BIT(1)
+#define TROVS BIT(9)
+#define ROVSM BIT(10)
 #define GCOMP BIT(16)
 /* OFR */
 #define SATEN BIT(25)
@@ -351,6 +355,11 @@ static void check_sampling(nh_part *p, chip *c, int n, int channel) {
         nh_fault(p, "an operational amplifier needs 200 ns of sampling, not %.1f ns (DS table 74)", ns);
 }
 
+/* 21.4.29 */
+static bool oversampled(const adc *a, int group) {
+    return a->cfgr2 & (group == REGULAR ? ROVSE : JOVSE);
+}
+
 static void convert(nh_part *p, chip *c, int n, int group, uint32_t latency) {
     adc *a = &c->adc[n];
     int channel = channel_of(a, group, a->rank[group]);
@@ -382,8 +391,13 @@ static void adc_start(nh_part *p, chip *c, int n, int group) {
     adc *a = &c->adc[n];
     if (a->left[group] || (group == REGULAR && a->frozen))
         return;
+    /* Tables 175 and 176: one sum for both groups, and an injected one leaves it alone only in the continued mode. */
+    if (group == INJECTED && (oversampled(a, INJECTED) || (a->cfgr2 & (ROVSM | TROVS))))
+        a->sum = a->taken = 0;
     int left = group_length(a, group) - a->rank[group];
-    if (a->cfgr & (group == REGULAR ? DISCEN : JDISCEN)) {
+    if (group == REGULAR && oversampled(a, REGULAR) && (a->cfgr2 & TROVS)) {
+        left = 1;
+    } else if (a->cfgr & (group == REGULAR ? DISCEN : JDISCEN)) {
         int part = group == REGULAR ? (int)(a->cfgr >> 17 & 7) + 1 : 1;
         left = left < part ? left : part;
     }
@@ -460,6 +474,8 @@ static void adc_listens_anew(nh_part *p, chip *c) {
 static void adc_stop(nh_part *p, chip *c, int n, int group) {
     adc *a = &c->adc[n];
     a->left[group] = a->rank[group] = 0;
+    if (group == INJECTED || !oversampled(a, INJECTED) || a->doing != INJECTED)
+        a->sum = a->taken = 0;
     if (a->doing != group)
         return;
     wait_cycle(c, WAIT_ADC1 + n, NEVER);
@@ -490,6 +506,19 @@ static uint32_t adc_result(adc *a, int channel) {
     if (a->cfgr & ALIGN) /* figures 117 and 118 */
         value *= bits == 6 ? (offset ? 2 : 4) : 1 << (offset && !positive ? 15 - bits : 16 - bits);
     return (uint32_t)value & 0xffff;
+}
+
+/* 21.4.29: adds up one conversion more. False until there are enough of them; then *result is what the data
+ * register gets, and the watchdogs see its upper 12 bits. */
+static bool oversample(adc *a, uint32_t *result) {
+    uint32_t shift = a->cfgr2 >> 5 & 15;
+    a->sum += a->code >> 2 * (a->cfgr >> 3 & 3);
+    if (++a->taken < 2u << (a->cfgr2 >> 2 & 7))
+        return false;
+    *result = (a->sum + (shift ? BIT(shift - 1) : 0)) >> shift & 0xffff;
+    a->seen = *result >> 4;
+    a->sum = a->taken = 0;
+    return true;
 }
 
 /* 21.4.28 */
@@ -544,8 +573,20 @@ static void group_over(nh_part *p, chip *c, int n, int group) {
 
 static void conversion_over(nh_part *p, chip *c, int n) {
     adc *a = &c->adc[n];
-    int group = a->doing, rank = a->rank[group]++, channel = channel_of(a, group, rank);
-    uint32_t result = adc_result(a, channel);
+    int group = a->doing, rank = a->rank[group], channel = channel_of(a, group, rank);
+    uint32_t result;
+    if (!oversampled(a, group)) {
+        result = adc_result(a, channel);
+    } else if (!oversample(a, &result)) {
+        if (group == REGULAR && (a->cfgr2 & TROVS)) { /* the next one comes with the next trigger */
+            a->left[REGULAR] = 0;
+            if (!trigger_polarity(a, REGULAR))
+                a->cr &= ~ADSTART;
+        }
+        adc_next(p, c, n, 0);
+        return;
+    }
+    a->rank[group]++;
     a->left[group]--;
     watch_levels(a, group, channel);
     if (group == INJECTED) {
@@ -763,6 +804,7 @@ static void write_adc_cr(nh_part *p, chip *c, int n, uint32_t value) {
         a->doing = RESTS;
         memset(a->left, 0, sizeof a->left);
         memset(a->rank, 0, sizeof a->rank);
+        a->sum = a->taken = 0;
         wait_cycle(c, WAIT_ADC1 + n, NEVER);
         context_used(a);
     }
@@ -805,6 +847,21 @@ static void write_jsqr(nh_part *p, adc *a, int n, uint32_t value) {
     }
 }
 
+/* Table 176 and the text above it */
+static void write_oversampling(nh_part *p, const adc *a, int n, uint32_t value) {
+    if (!(value & (ROVSE | JOVSE)))
+        return;
+    bool both = (value & ROVSE) && (value & JOVSE), chained = a->cfgr & JAUTO;
+    if ((value >> 5 & 15) > 8)
+        nh_fault(p, "OVSS of ADC%d shifts by more than 8 bits (RM 21.7.5)", n + 1);
+    if ((value & ROVSE) && (value & TROVS) && (both ? !chained : !(value & ROVSM)))
+        nh_fault(p, "ADC%d cannot oversample with a trigger for each conversion in this mode (RM table 176)", n + 1);
+    if (chained && !both)
+        nh_fault(p, "with JAUTO ADC%d oversamples both groups or none (RM 21.4.29)", n + 1);
+    if (value & GCOMP)
+        refuse(p, "oversampling along with the gain compensation (GCOMP in ADC_CFGR2)");
+}
+
 static void adc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
     adc *a = &c->adc[n];
     uint32_t word = reg & ~3u, *to = adc_register(a, word);
@@ -829,9 +886,8 @@ static void adc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         write_adc_cfgr(p, a, n, value);
         break;
     case ADC_CFGR2:
-        calm(p, a, n, ADSTART, "ADC_CFGR2");
-        if (value & 3)
-            refuse(p, "oversampling (ROVSE and JOVSE in ADC_CFGR2)");
+        calm(p, a, n, (value ^ a->cfgr2) & (ROVSE | JOVSE) ? ADSTART | JADSTART : ADSTART, "ADC_CFGR2");
+        write_oversampling(p, a, n, value);
         if (value & (BIT(25) | BIT(26) | BIT(27)))
             refuse(p, "sampling until a trigger (BULB and SMPTRIG in ADC_CFGR2)");
         a->cfgr2 = value & 0x0e0107ff;

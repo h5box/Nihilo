@@ -400,7 +400,7 @@ The converters to analog have an output resistance of 50 ohm through their buffe
 noise and triangles, sawtooth, sample and hold, calibration by software and double requests for DMA.
 
 What the models of the G4 lack they refuse with a message, among it: Stop and Standby, MCO, fast
-programming of the flash and its option bytes, two converters that work together, oversampling,
+programming of the flash and its option bytes, two converters that work together,
 retriggerable pulses, dithering, the index of an encoder, MCO or the calendar as input of a
 timer, comparators as its ETR or to clear OCxREF, bursts of a
 timer's DMA. Random numbers, UCPD and clock calendar are missing

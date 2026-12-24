@@ -377,6 +377,77 @@ TEST(wrong_order) {
 }
 
 /* DS table 62: after calibration there remain offset, gain error and noise. */
+/* RM 21.4.29. The largest results are those of table 175, for a code of 0xfff. */
+TEST(oversampling) {
+    static const uint32_t most[8][9] = {
+        {0x1ffe, 0x0fff, 0x0800, 0x0400, 0x0200, 0x0100, 0x0080, 0x0040, 0x0020},
+        {0x3ffc, 0x1ffe, 0x0fff, 0x0800, 0x0400, 0x0200, 0x0100, 0x0080, 0x0040},
+        {0x7ff8, 0x3ffc, 0x1ffe, 0x0fff, 0x0800, 0x0400, 0x0200, 0x0100, 0x0080},
+        {0xfff0, 0x7ff8, 0x3ffc, 0x1ffe, 0x0fff, 0x0800, 0x0400, 0x0200, 0x0100},
+        {0xffe0, 0xfff0, 0x7ff8, 0x3ffc, 0x1ffe, 0x0fff, 0x0800, 0x0400, 0x0200},
+        {0xffc0, 0xffe0, 0xfff0, 0x7ff8, 0x3ffc, 0x1ffe, 0x0fff, 0x0800, 0x0400},
+        {0xff80, 0xffc0, 0xffe0, 0xfff0, 0x7ff8, 0x3ffc, 0x1ffe, 0x0fff, 0x0800},
+        {0xff00, 0xff80, 0xffc0, 0xffe0, 0xfff0, 0x7ff8, 0x3ffc, 0x1ffe, 0x0fff},
+    };
+    enum { ROVSE = 1, JOVSE = 2, TROVS = 1 << 9, ROVSM = 1 << 10 };
+    start();
+    bench_volts(b, PIN_PA1, 3.3);
+    set(ADC_SQR(ADC1, 1), 2 << 6);
+    set(ADC_IER(ADC1), EOC);
+    enable(18);
+    for (uint32_t n = 0; n < 8; n++)
+        for (uint32_t m = 0; m < 9; m++) {
+            set(ADC_CFGR2(ADC1), ROVSE | n << 2 | m << 5);
+            nh_time from = bench_now(b);
+            set_bits(ADC_CR(ADC1), ADSTART);
+            while (entered() != 18)
+                run_for(NH_NS);
+            CHECK_NEAR((double)(bench_now(b) - from), (2 + 15 * (2u << n)) * CLOCK, 7e3);
+            CHECK(get(ADC_DR(ADC1)) == most[n][m]);
+            set(ADC_ISR(ADC1), EOS | EOSMP);
+            leave();
+        }
+    set(ADC_IER(ADC1), 0);
+    /* Four conversions, a trigger for each: 1, 2, 3 and 2 volts */
+    set(ADC_CFGR2(ADC1), ROVSE | ROVSM | TROVS | 1 << 2);
+    uint32_t sum = 0;
+    for (int i = 0; i < 4; i++) {
+        double volts = i == 3 ? 2 : 1 + i;
+        CHECK(!(get(ADC_ISR(ADC1)) & EOC));
+        bench_volts(b, PIN_PA1, volts);
+        sum += code_of(volts);
+        set_bits(ADC_CR(ADC1), ADSTART);
+        CHECK(wait_bits(ADC_CR(ADC1), ADSTART, 0, 2 * NH_US));
+    }
+    CHECK((get(ADC_ISR(ADC1)) & EOC) && get(ADC_DR(ADC1)) == sum);
+    /* Figure 133: an injected group comes after five of eight, which go on afterwards or begin anew. */
+    uint32_t low = code_of(1), high = code_of(2);
+    set(ADC_JSQR(ADC1), 3 << 9);
+    bench_volts(b, PIN_PA2, 3);
+    for (uint32_t anew = 0; anew < 2; anew++) {
+        set(ADC_CFGR2(ADC1), ROVSE | 2 << 2 | (anew ? ROVSM : 0));
+        bench_volts(b, PIN_PA1, 1);
+        set_bits(ADC_CR(ADC1), ADSTART);
+        run_for((nh_time)((2 + 5 * 15 + 1) * CLOCK));
+        set_bits(ADC_CR(ADC1), JADSTART);
+        bench_volts(b, PIN_PA1, 2);
+        CHECK(wait_bits(ADC_ISR(ADC1), JEOC, JEOC, 2 * NH_US) && !(get(ADC_ISR(ADC1)) & EOC));
+        CHECK(get(ADC_JDR(ADC1, 1)) == code_of(3));
+        CHECK(wait_bits(ADC_ISR(ADC1), EOC, EOC, 10 * NH_US));
+        CHECK(get(ADC_DR(ADC1)) == (anew ? 8 * high : 5 * low + 3 * high));
+        set(ADC_ISR(ADC1), JEOC | JEOS | EOS | EOSMP);
+    }
+    /* Injected ones only: 16 of them, four bits off */
+    set(ADC_CFGR2(ADC1), JOVSE | 3 << 2 | 4 << 5);
+    set_bits(ADC_CR(ADC1), JADSTART);
+    CHECK(wait_bits(ADC_ISR(ADC1), JEOC, JEOC, 10 * NH_US) && get(ADC_JDR(ADC1, 1)) == code_of(3));
+    no_fault();
+    set(ADC_CFGR2(ADC1), ROVSE | TROVS);
+    expect_fault("table 176");
+    set(ADC_CFGR2(ADC1), ROVSE | 9 << 5);
+    expect_fault("more than 8 bits");
+}
+
 TEST(errors_of_a_piece) {
     start();
     bench_stimulus(b, STIM_ADC_OFFSET, 4);
@@ -423,6 +494,7 @@ int main(void) {
     RUN(queue);
     RUN(watchdogs);
     RUN(wrong_order);
+    RUN(oversampling);
     RUN(errors_of_a_piece);
     return verdict();
 }
