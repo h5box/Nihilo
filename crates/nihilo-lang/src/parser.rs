@@ -381,6 +381,14 @@ const WITH_BLOCK: &[&str] = &[
     "footprint",
 ];
 
+/// And these may have one.
+const MAY_HAVE_BLOCK: &[&str] = &["cell", "accessory", "map", "port", "at"];
+
+/// Whether anybody reads the block of a statement that begins with this word.
+pub fn takes_block(word: &str) -> bool {
+    WITH_BLOCK.contains(&word) || MAY_HAVE_BLOCK.contains(&word)
+}
+
 type PResult<T> = Result<T, Diag>;
 
 pub fn parse(file: &str, text: &str, diags: &mut Diags) -> Vec<Stmt> {

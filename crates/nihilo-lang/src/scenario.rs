@@ -1,7 +1,7 @@
 //! `scenario` blocks: stimuli over time and what must hold.
 
 use crate::parser::{Arg, Node as Syntax, StmtKind, Value};
-use crate::read::{Args, closest, each_node, quantity, range, unknown, wrong};
+use crate::read::{Args, closest, each_node, once, quantity, range, unknown, wrong};
 use nihilo_ir::*;
 
 /// Looks a part up by its path, e.g. `usb.host`.
@@ -70,6 +70,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         expects: Vec::new(),
         origin: Some(n.head.span.clone()),
     };
+    once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes"], diags);
     const WORDS: &[&str] = &["ambient", "nodes", "at", "set", "pulse", "press", "send", "expect"];
     each_node(n.block.as_deref().unwrap_or(&[]), "a scenario", WORDS, diags, |x, span, _| {
         match x.head.text.as_str() {

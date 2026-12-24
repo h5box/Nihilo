@@ -178,14 +178,8 @@ fn cost_fact(d: &Design, c: &CostReport) -> CostFact {
 
 fn size(d: &Design) -> SizeFact {
     let limit_mm = d.limits.size_mm.map(|(x, y, z)| [x, y, z]);
-    let b = &d.board;
-    match d.outer_mm() {
-        Some((x, y, z)) => SizeFact { mm: [x, y, z], limit_mm, enclosed: true },
-        None => {
-            let stack = d.stack();
-            SizeFact { mm: [b.width_mm, b.height_mm, b.thickness_mm + stack.above_mm + stack.below_mm], limit_mm, enclosed: false }
-        }
-    }
+    let (x, y, z) = d.size_mm();
+    SizeFact { mm: [x, y, z], limit_mm, enclosed: d.enclosure.is_some() }
 }
 
 // ---------------------------------------------------------------------------

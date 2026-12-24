@@ -100,7 +100,8 @@ Reported with `--locked` only. Run `nihilo check` without it and commit
 ### E020 - This statement does not belong here
 
 The message says what the place accepts. Parts and wires go into `device`, virtual
-parts into `harness` inside it, geometry into `board`.
+parts into `harness` inside it, geometry into `board`. A statement that takes no block, such
+as `size`, must not have one: nobody would read it.
 
 ### E021 - Wrong argument
 
@@ -113,7 +114,7 @@ letter. A net of 0 V is no supply but ground, and says so: `net GND ground`.
 A device without a ground net, or with two that nothing connects; a file without a
 `device`; a model element without a parameter that has no default. In a package also: an
 input without a `supply` or thresholds in volts, plated holes without the length of the
-`leads`, a machine-placed part without `cpl`.
+`leads`, a machine-placed part without `cpl`, an `mcu` without its memory or start-up files.
 
 ### E023 - A package refers to a file that is missing or malformed
 
@@ -147,7 +148,8 @@ datasheet; `nihilo explain` lists them.
 Names are unique within a device or module, and types within a package. Two packages may
 define the same type as long as no file uses both. A project has one `device`, a part one
 place on the board, and a function label one meaning. `board`, `enclosure` and `limits` say
-everything once: with two sizes the second would replace the first without a word.
+everything once: with two sizes the second would replace the first without a word. The same
+goes for what a part has one of, such as its `class`, `source`, `rating` or `body`.
 
 ### E042 - These ends do not fit together
 
@@ -304,11 +306,12 @@ or a buffer that can be switched off.
 
 A push-pull output is wired straight to a supply or to ground.
 
-### C009 - The high level is too low
+### C009 - A level that the input may not read
 
 The highest voltage this net can reach is below what the input is guaranteed to read
 as high. It may work on the bench and fail in the field. Power both sides from the
-same supply, or let inference add a level shifter by wiring them directly.
+same supply, or let inference add a level shifter by wiring them directly. Or what pulls
+the net low does so through a resistor that is too large next to the pull-up.
 
 ### C010 - Overvoltage at an input
 
@@ -359,15 +362,16 @@ diode.
 
 ### C021 - Too much for a pin
 
-What hangs on this pin needs more current than it may deliver. Switch the load with a
-transistor.
+What hangs on this pin, alone or all of it together, needs more current than it may deliver.
+Switch the load with a transistor.
 
 ### C022 - Too much for a resistor or a fuse
 
 It would run hotter than its rating allows: take a larger resistance or package. Or it carries
 more current than it is made for. A fuse belongs in series with what it protects. As a
-warning: the fuse at the entry of the supply is smaller than `limits { supply-current .. }`,
-so it could blow while the device keeps its promise.
+warning: a resistor in series with a switch or a transistor gets too hot if that stays on;
+short pulses may be fine. Or the fuse at the entry of the supply is smaller than
+`limits { supply-current .. }`, so it could blow while the device keeps its promise.
 
 ### C023 - Too much voltage for a capacitor
 
@@ -427,10 +431,10 @@ breaks through the edge.
 Above three quarters routing gets hard, above one the parts do not fit. Enlarge
 `size`, or put parts on the solder side with `place .. bottom`.
 
-### C032 - The enclosure exceeds the limit
+### C032 - The device exceeds the limit on its size
 
 `limits { size .. }` is the outer size. Walls and gaps count; so does the tallest
-part.
+part. Without an enclosure it is the size of the board with everything that stands on it.
 
 ### C033 - A connector is not at an edge
 
