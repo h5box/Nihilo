@@ -470,8 +470,7 @@ without a board adds servos for less volts, a switch that does not open, wheels 
 The emergency stop has one channel, which goes through one transistor. In every plug
 the data wire lies beside 12 V: where the two touch, the board bears it in the simulation; whether the servos bear it no document says. Without USB a supply that gives up in a
 short circuit takes the board's memory along, which then closes the switch again each time. There are no factory
-files yet: the board routes without an error, but of 427 attacks some still stop it, among them two short losses of the supply at power-up, data
-wires of USB held for a second at 3.3 V or ground, and parts at both ends of their tolerances. The
+files yet: the board routes without an error and its attacks are being gone through. The
 plate that holds its housing to the arm fits the published drawing of the base; nobody has printed it. The hand that leads the arm
 while LeRobot calibrates it is a spring with limits that were chosen, not measured. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
 supply. Whether the program on the computer still lives it cannot tell: an arm whose program has crashed

@@ -8,7 +8,7 @@ part BenchLoad {
     pin 2 N passive
     through P N
     stimulus amps 0A 0A..100A "current from P to N"
-    stimulus shorted 0 0..1 "a short circuit of 0.1 ohm across the terminals, so 1 mV are 10 mA"
+    stimulus shorted 0 0..1 passing "a short circuit of 0.1 ohm across the terminals, so 1 mV are 10 mA"
     model {
         // A real one is a resistor of some mohm in the end. A `load` draws nothing below half of this.
         load l P N amps amps volts_min 0.02V

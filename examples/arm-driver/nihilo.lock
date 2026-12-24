@@ -20,10 +20,6 @@ sha256 = "5af297a2c7cf1d770e6ff73a8e8da54925dbc6fd924fc7ec54f7ebe9e21bab73"
 version = "1.0.0"
 sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
 
-[packages."diode/1n4148w"]
-version = "1.0.0"
-sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
-
 [packages."diode/b5819w"]
 version = "1.0.0"
 sha256 = "4eda251c7cea6e5d71d81aa395cdc3a94f9cae6a195f9174af97474f1097ad61"
@@ -31,6 +27,10 @@ sha256 = "4eda251c7cea6e5d71d81aa395cdc3a94f9cae6a195f9174af97474f1097ad61"
 [packages."diode/esd5z12"]
 version = "1.0.0"
 sha256 = "0554ee9d029dc48b923511703826e304e913350c5e929c0dfef8abcfe6007b61"
+
+[packages."diode/m7"]
+version = "1.0.0"
+sha256 = "45e4a191341954a8ea8f2f1b7768120c2888cd2cb939dc7537ddf404e09967f6"
 
 [packages."diode/series-pair"]
 version = "1.0.0"
@@ -118,7 +118,7 @@ sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
 
 [packages."world/bench-load"]
 version = "1.0.0"
-sha256 = "7cf0316727006b465211fbb9c696c097a69cffd1b4d2eb8df64a7ff88763e8ce"
+sha256 = "d636bbd12625faa7150c354ee04b9e548323c34a948a9ca2aeaa8192ab4ee7de"
 
 [packages."world/computer"]
 version = "1.0.0"

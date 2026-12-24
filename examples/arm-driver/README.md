@@ -21,6 +21,8 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
   to the shell of the USB socket, while you plug the cable in.
 - It speaks to servos at 1 Mbit/s only and refuses to set another rate.
 
+When the computer lost the board and does not find it again, though the cable is in, the button makes it look anew.
+
 After a stop the arm holds or has no supply until somebody presses the button or a program writes 1 into register 32. Then it
 goes slowly, 31 degrees/s, to where the program is by now. After ten minutes of holding it sinks. `fw/guard.h` lists all reasons.
 

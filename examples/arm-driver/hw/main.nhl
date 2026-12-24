@@ -9,7 +9,7 @@ use connector/usb-c
 use connector/amass
 use connector/spox
 use connector/jst-xh
-use diode/1n4148w
+use diode/m7
 use diode/b5819w
 use diode/esd5z12
 use diode/series-pair
@@ -121,13 +121,13 @@ device ArmDriver {
     // The emergency stop is a contact that opens. Without it, or with its cable off, the switch stays
     // open whatever the firmware says; the firmware reads the same line.
     stop: Xh2
-    // 1.4 mA, so that the contact of a usual button stays clean. The diode: a cable that touches 12 V must not
+    // 1 mA, so that the contact of a usual button stays clean. The diode: a cable that touches 12 V must not
     // feed the board backwards.
     V3V3 -- dfeed: B5819w -- rstop: Res(220ohm) -- stop.P1
     net CLOSED
     stop.P2 -- CLOSED
     // Two, for the heat at 12 V.
-    CLOSED -- rclosed1: Res(1k) -- rclosed2: Res(1k) -- GND
+    CLOSED -- rclosed1: Res(1.5k) -- rclosed2: Res(1.5k) -- GND
     // Sparks into the cable end here. 12 V it lets stand: of them 0.4 mA go through the resistor into the 3.3 V.
     CLOSED -- dstop: Esd5z12 -- GND
     net HELD
@@ -152,13 +152,13 @@ device ArmDriver {
     // ------------------------------------------------------------ the board's own supply
 
     // From the computer or from the supply of the servos, whichever is there. A linear regulator does:
-    // 30 mA at 12 V are a third of a watt. The radio stays off: it takes 350 mA, which din does not bear.
+    // 30 mA at 12 V are a third of a watt. The radio stays off: 350 mA would make 2.5 W of it.
     ldo5: L78m05
     net VLOGIC 12V
     // The supply as the monitor sees it: never the wrong way round, and one diode lower.
     net LOGIC 12V
-    VIN -- din: Diode4148 -- LOGIC
-    // Plugged into a live supply, the capacitor would draw 3.6 A through the diode.
+    VIN -- din: M7 -- LOGIC
+    // Plugged into a live supply through a cable that swings, the capacitor still draws 1.2 A through the diode.
     LOGIC -- rdamp: Res(22ohm) -- VLOGIC
     ldo5.INPUT -- VLOGIC
     ldo5.GND -- GND
@@ -348,7 +348,7 @@ scenario starts for 3500ms {
     at 1s set pc.go 1
     expect volts V3V3 3.2V..3.4V from 300ms
     expect volts VSERVO 0V..0.1V to 200ms
-    expect volts VSERVO 11.5V..12V from 700ms
+    expect volts VSERVO 11V..12.7V from 700ms // of a supply that gives 5 % more or less
     expect pc "board running" by 1s
     expect pc "round followed" by 3100ms
     expect pc never "silent"
