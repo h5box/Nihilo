@@ -777,7 +777,10 @@ Where the processor sees a part of its flash or RAM at a second address, `window
 of 0x20005800` says so: 10 KiB from `0x10000000` on are those from `0x20005800` on. Code and data can
 be linked for either address. `cache 1KiB line 32 ways 32` names a cache for instructions between flash
 and core: its size, the bytes of a line, and in how many places a line can stand. The model of the
-chip then says what a line costs that is not there (`nh_core_cache()` in `nh_cpu.h`).
+chip then says what a line costs that is not there (`nh_core_cache()` in `nh_cpu.h`). `rewritable 8KiB`
+is how much of the flash behind the program the program itself may change, in pages of 1 KiB that
+differ from what the chip was flashed with. Every simulated device has room for so many, so name what the
+drivers of the package need for settings, not the whole flash.
 
 **`function`** lists what a microcontroller can do on which pins:
 

@@ -11,6 +11,7 @@
  *
  *   NH_SOC                           symbol of the SoC model
  *   NH_FLASH_BASE, NH_FLASH_SIZE     memory of the chip
+ *   NH_PAGES                         how many pages of the flash the program may change
  *   NH_RAM_BASE, NH_RAM_SIZE
  *   NH_WINDOWS                       how many windows there are to the same bytes at other addresses,
  *   NH_WINDOW_LIST                   and if any, nh_window for each
@@ -40,6 +41,7 @@
 #include <string.h>
 
 #include "nh_cpu.h"
+#include "nh_flash.h"
 
 _Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "RAM and image are read as the chip reads them");
 _Static_assert(NH_RAM_BASE % 4 == 0 && NH_RAM_SIZE % 4 == 0, "words of RAM are whole");

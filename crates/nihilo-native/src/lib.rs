@@ -29,6 +29,7 @@ pub use session::{Heard, Injection, RunOptions, Session, SessionOptions, Snapsho
 pub const HEADERS: &[(&str, &str)] = &[
     ("nh_model.h", include_str!("../rt/nh_model.h")),
     ("nh_cpu.h", include_str!("../rt/nh_cpu.h")),
+    ("nh_flash.h", include_str!("../rt/nh_flash.h")),
     ("nh_cortex.h", include_str!("../rt/nh_cortex.h")),
     ("nh_circuit.h", include_str!("../rt/nh_circuit.h")),
 ];

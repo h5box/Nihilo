@@ -167,6 +167,11 @@ void nh_lay_out(void) {
         nh_at.cpus[core] = nh_at.states[nh_chips[core]];
     }
     places = need(calloc((size_t)nh_board.cores + 1, sizeof *places));
+    nh_at.pages = need(calloc((size_t)nh_board.cores + 1, sizeof(size_t)));
+    for (int core = 0; core < nh_board.cores; core++) {
+        const nh_firmware *f = nh_programs[core].firmware;
+        nh_at.pages[core] = take(&end, f ? f->pages : 0, sizeof(nh_page));
+    }
     nh_at.size = take(&end, 0, 0);
 }
 
