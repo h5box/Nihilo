@@ -200,7 +200,7 @@ part Drv8353s {
     pin 37 INLC input cell logic operating 0V..5.5V
     pin 38 DVDD power-out operating 4.75V..5.25V max 10mA absolute -0.3V..5.75V
     pin 39 GND ground
-    pin 40 VGLS power-out operating 8V..15.5V absolute -0.3V..18V required
+    pin 40 VGLS power-out operating 7V..16V absolute -0.3V..18V required
     // The datasheet has it soldered for the heat and does not say to which net.
     pin PAD EP passive
     need decoupling DVDD 1uF within 4mm

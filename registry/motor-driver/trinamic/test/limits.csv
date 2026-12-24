@@ -10,13 +10,6 @@ Tmc2208,absolute,VS,-0.5V,39V,68
 Tmc2208,absolute,VCC_IO,-0.5V,5.5V,68
 Tmc2208,absolute,5VOUT,-0.5V,5.5V,68
 Tmc2208,absolute,VREF,-0.5V,6V,68
-Tmc2208,absolute,ENN,-0.5V,,68
-Tmc2208,absolute,MS1,-0.5V,,68
-Tmc2208,absolute,MS2,-0.5V,,68
-Tmc2208,absolute,CLK,-0.5V,,68
-Tmc2208,absolute,PDN_UART,-0.5V,,68
-Tmc2208,absolute,STEP,-0.5V,,68
-Tmc2208,absolute,DIR,-0.5V,,68
 # Tmc2208: VS and bridge (OAx, OBx) voltage max. 40 V including ringing; 39 V is with inductive load. Logic inputs up to VVIO + 0.5 V. BRA, BRB, CPI, CPO, VCP: no rating.
 Tmc2208,operating,VS,5.5V,36V,68
 Tmc2208,operating,VCC_IO,3.00V,5.25V,68
@@ -46,15 +39,6 @@ Tmc2209,absolute,VS,-0.5V,32V,72
 Tmc2209,absolute,VCC_IO,-0.5V,5.5V,72
 Tmc2209,absolute,5VOUT,-0.5V,5.5V,72
 Tmc2209,absolute,VREF,-0.5V,6V,72
-Tmc2209,absolute,ENN,-0.5V,,72
-Tmc2209,absolute,MS1_AD0,-0.5V,,72
-Tmc2209,absolute,MS2_AD1,-0.5V,,72
-Tmc2209,absolute,SPREAD,-0.5V,,72
-Tmc2209,absolute,CLK,-0.5V,,72
-Tmc2209,absolute,PDN_UART,-0.5V,,72
-Tmc2209,absolute,STEP,-0.5V,,72
-Tmc2209,absolute,DIR,-0.5V,,72
-Tmc2209,absolute,STDBY,-0.5V,,72
 # Tmc2209: VS and bridge (OAx, OBx) voltage max. 33 V including ringing; 32 V is with inductive load. Logic inputs up to VVIO + 0.5 V. BRA, BRB, CPI, CPO, VCP: no rating.
 Tmc2209,operating,VS,5.5V,29V,72
 Tmc2209,operating,VCC_IO,3.00V,5.25V,72
@@ -82,3 +66,12 @@ Tmc2209,junction,,-50C,150C,72
 # Tmc2209: operational junction range -40 to 125 C. No ambient range stated.
 Tmc2209,esd-hbm,,,1kV,72
 # Tmc2209: 1 kV for handling; 4 kV for interface pins in application.
+# Read later, by another reader who did not see the package either.
+# Tmc2208: ordering table "temperature range"; the operational range p68 calls -40 to 125 C junction temperature
+# Tmc2208: "logic input voltage"; relative to VCC_IO; pins not named
+Tmc2208,ambient,,-40C,125C,79
+Tmc2208,over-supply,CLK DIAG DIR ENN INDEX MS1 MS2 PDN_UART STEP,,0.5V,68
+# Tmc2209: ordering table "temperature range"; the operational range p72 calls -40 to 125 C junction temperature
+# Tmc2209: "logic input voltage"; relative to VCC_IO; pins not named
+Tmc2209,ambient,,-40C,125C,81
+Tmc2209,over-supply,CLK DIAG DIR ENN INDEX MS1_AD0 MS2_AD1 PDN_UART SPREAD STDBY STEP,,0.5V,72

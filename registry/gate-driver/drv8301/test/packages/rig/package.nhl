@@ -106,7 +106,7 @@ module Stage {
     u.GND -- gnd
     u.REF -- v3v3
     u.DTC -- rdtc: Res(1k) -- gnd
-    u.CP1 -- ccp: Cap(22nF, volts: 50V) -- u.CP2
+    u.CP1 -- ccp: Cap(22nF, volts: 50V) { near u.CP1 within 5mm } -- u.CP2
     u.GVDD -- cgvdd: Cap(2.2uF, volts: 25V) { near u.GVDD within 5mm } -- gnd
     u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
     u.AVDD -- cavdd: Cap(1uF, volts: 16V) { near u.AVDD within 4mm } -- gnd
@@ -207,7 +207,7 @@ module StageByPins {
     u.GND -- gnd
     u.REF -- v3v3
     u.DTC -- rdtc: Res(1k) -- gnd
-    u.CP1 -- ccp: Cap(22nF, volts: 50V) -- u.CP2
+    u.CP1 -- ccp: Cap(22nF, volts: 50V) { near u.CP1 within 5mm } -- u.CP2
     u.GVDD -- cgvdd: Cap(2.2uF, volts: 25V) { near u.GVDD within 5mm } -- gnd
     u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
     u.AVDD -- cavdd: Cap(1uF, volts: 16V) { near u.AVDD within 4mm } -- gnd
@@ -330,7 +330,7 @@ module Alone {
     u.BIAS -- rbias: Res(1M) -- gnd
     u.REF -- v3v3
     u.DTC -- rdtc: Res(1k) -- gnd
-    u.CP1 -- ccp: Cap(22nF, volts: 50V) -- u.CP2
+    u.CP1 -- ccp: Cap(22nF, volts: 50V) { near u.CP1 within 5mm } -- u.CP2
     u.GVDD -- cgvdd: Cap(2.2uF, volts: 25V) { near u.GVDD within 5mm } -- gnd
     u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
     u.AVDD -- cavdd: Cap(1uF, volts: 16V) { near u.AVDD within 4mm } -- gnd

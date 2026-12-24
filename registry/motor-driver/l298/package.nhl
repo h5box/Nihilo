@@ -56,7 +56,8 @@ part L298p {
     }
     behavior "l298.c" { symbol l298_model; supply VSS on 4.4V off 4V }
     // The resistance is the one on a substrate of aluminium. The document has none for a plain board, which is worse.
-    rating { watts 25W; theta-ja 13C/W; junction -25C..130C }
+    // The 25 W of the document are for a case that is kept at 75 degrees.
+    rating { theta-ja 13C/W; junction -25C..130C }
     source {
         maker "STMicroelectronics"; mpn "L298P013TR"; lcsc "C111210"
         cpl 0deg

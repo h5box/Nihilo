@@ -325,7 +325,7 @@ part Ucc27211a {
         diode boot VDD HB is 1.2e-15A rs 500mohm
     }
     behavior "ucc27211.c" { symbol half_model; supply VDD on 7V off 6.5V }
-    rating { theta-ja 37.7C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    rating { theta-ja 37.7C/W; junction -40C..150C; ambient -40C..140C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "UCC27211ADRMR"; lcsc "C1848363"
         cpl 0deg
@@ -370,7 +370,7 @@ part Ucc27524 {
         switch l_down OUTB GND ron 1.5ohm roff 1e8ohm closed 1
     }
     behavior "ucc27524.c" { symbol half_model; supply VDD on 4.2V off 3.9V }
-    rating { theta-ja 46.7C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 4kV }
+    rating { theta-ja 46.7C/W; junction -40C..150C; ambient -40C..140C; esd-hbm 4kV }
     source {
         maker "Texas Instruments"; mpn "UCC27524DSDR"; lcsc "C2676911"
         cpl 0deg

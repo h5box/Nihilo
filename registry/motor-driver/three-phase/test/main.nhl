@@ -20,8 +20,8 @@ device ThreePhase {
     old.VM -- V24
     old.GND -- GND
     old.PAD -- GND
-    old.CP1 -- co1: Cap(10nF) -- old.CP2
-    old.VCP -- co2: Cap(100nF) -- V24
+    old.CP1 -- co1: Cap(10nF) { near old.CP1 within 5mm } -- old.CP2
+    old.VCP -- co2: Cap(100nF) { near old.VCP within 5mm } -- V24
     V24 -- co3: Cap(10uF, volts: 35V) -- GND
     old.V3P3OUT -- co4: Cap(1uF) -- GND
     old.PGND1 -- old.PGND2
@@ -38,8 +38,8 @@ device ThreePhase {
     big.PGND -- GND
     big.GND_BK -- GND
     big.PAD -- GND
-    big.CPL -- cb1: Cap(100nF, volts: 50V) -- big.CPH
-    big.CP -- cb2: Cap(1uF) -- V24
+    big.CPL -- cb1: Cap(100nF, volts: 50V) { near big.CPH within 5mm } -- big.CPH
+    big.CP -- cb2: Cap(1uF) { near big.CP within 5mm } -- V24
     V24 -- cb3: Cap(100nF, volts: 50V) -- GND
     big.AVDD -- cb4: Cap(1uF) -- GND
     big."VREF/ILIM" -- VREF
@@ -58,8 +58,8 @@ device ThreePhase {
     small.AGND -- GND
     small.PGND -- GND
     small.PAD -- GND
-    small.CPL -- cs1: Cap(100nF) -- small.CPH
-    small.CP -- cs2: Cap(1uF) -- V12
+    small.CPL -- cs1: Cap(100nF) { near small.CPH within 5mm } -- small.CPH
+    small.CP -- cs2: Cap(1uF) { near small.CP within 5mm } -- V12
     V12 -- cs3: Cap(100nF) -- GND
     V12 -- cs4: Cap(100nF) -- GND
     small.AVDD -- cs5: Cap(4.7uF) -- GND

@@ -14,8 +14,10 @@ part,what,pin,low,high,page
 # not in the package (pair): Tcrt5000l,max,C,,100mA,2
 Tcrt5000l,watts,,,200mW,2
 # Tcrt5000l: 200 mW total at ambient <= 25 C; LED 100 mW at <= 25 C (page 1), transistor 100 mW at <= 55 C (page 2)
-Tcrt5000l,junction,,,100C,2
 Tcrt5000l,ambient,,-25C,85C,2
 # Tcrt5000l: no thermal resistance and no ESD rating in the document; ratings hold at 25 C ambient
 # Tcrt5000l: emitter collector voltage: absolute maximum 5 V, but the characteristics promise at least 7 V at 100 uA, page 2
 # Tcrt5000l: emitter wavelength 950 nm on page 1, 940 nm on page 2
+# Read later, by another reader who did not see the package either.
+# Tcrt5000l: emitter p1; detector p2; both 100 C
+Tcrt5000l,junction,,-,100C,1

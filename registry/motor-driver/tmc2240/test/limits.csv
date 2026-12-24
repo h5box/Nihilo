@@ -19,17 +19,7 @@ Tmc2240,absolute,OV,-0.3V,6V,8
 # not in the package (end): Tmc2240,absolute,OUT1B,-0.3V,,8
 # not in the package (end): Tmc2240,absolute,OUT2B,-0.3V,,8
 Tmc2240,absolute,CPI,-0.3V,41V,8
-Tmc2240,absolute,VCP,,44V,8
-Tmc2240,absolute,CPO,,44V,8
-Tmc2240,absolute,SLEEPN,-0.3V,,8
-Tmc2240,absolute,DRV_ENN,-0.3V,,8
-Tmc2240,absolute,UART_EN,-0.3V,,8
-Tmc2240,absolute,CLK,-0.3V,,8
-Tmc2240,absolute,STEP,-0.3V,,8
-Tmc2240,absolute,DIR,-0.3V,,8
-Tmc2240,absolute,ENCA,-0.3V,,8
-Tmc2240,absolute,ENCB,-0.3V,,8
-Tmc2240,absolute,ENCN,-0.3V,,8
+Tmc2240,absolute,SLEEPN,-0.3V,-,8
 # Tmc2240: VDD1V8 not above VS + 0.3 V; IREF, AIN not above VDD + 0.3 V; OUTxx and SLEEPN high VS + 0.3 V; CPI not above VS + 0.3 V; VCP and CPO from VS - 0.3 V, not above VS + 6 V; logic pins high VCC_IO + 0.3 V.
 Tmc2240,operating,VS,4.5V,36V,8
 Tmc2240,operating,VCC_IO,2.2V,5.5V,9
@@ -41,3 +31,12 @@ Tmc2240,theta-ja,,,29C/W,8
 Tmc2240,junction,,,160C,8
 Tmc2240,ambient,,-40C,125C,8
 # Tmc2240: "operating temperature range" -40 to 125 C, taken as ambient. No device ESD rating in the ratings; page 64 says 8 kV HBM of the motor outputs in the application with a bypass capacitor.
+# Read later, by another reader who did not see the package either.
+# Tmc2240: VOL max 0.4 V at 5 mA load; no absolute maximum output current; pins not named
+# Tmc2240: "VDD current limit" 20 mA in the MIN column; the regulator limit; not a permitted external load
+# Tmc2240: relative to VCC_IO
+# Tmc2240: VS - 0.3 V to min(44 V; VS + 6 V)
+Tmc2240,max,DIAG0 DIAG1_SW OV SDO_NAO,,5mA,9
+Tmc2240,max,VDD1V8,,20mA,9
+Tmc2240,over-supply,CLK CSN_AD2 DIAG0 DIAG1_SW DIR DRV_ENN ENCA ENCB ENCN SCK_AD1 SDI_AD0 SDO_NAO STEP UART_EN,,0.3V,8
+Tmc2240,absolute,VCP CPO,-,44V,8
