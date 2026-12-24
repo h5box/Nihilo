@@ -14,25 +14,26 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 const ALIKE: f64 = 0.1;
 
 /// A net of one unit.
-type Place = (UnitId, NetId);
+pub type Place = (UnitId, NetId);
 
 pub fn check_machine(m: &Machine) -> Diags {
     let mut out = Diags::default();
-    let w = Wiring::new(m);
+    let w = Wiring::new(m, None);
     ends(m, &mut out);
     grounds(m, &w, &mut out);
     levels(m, &w, &mut out);
     supplies(m, &w, &mut out);
     benches(m, &mut out);
     bodies(m, &mut out);
+    crate::stop::stops(m, &mut out);
     out.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
     out
 }
 
 /// Which nets of different units are one, joined by cables.
-struct Wiring {
+pub struct Wiring {
     /// Each net that a wire comes to, with all it is one with, itself included.
-    groups: Vec<BTreeSet<Place>>,
+    pub groups: Vec<BTreeSet<Place>>,
 }
 
 fn ends_of(m: &Machine, c: &Cable, w: &Wire) -> [Option<Place>; 2] {
@@ -43,15 +44,16 @@ fn kind(m: &Machine, p: Place) -> NetKind {
     m.design(p.0).nets[p.1].kind
 }
 
-fn contact(m: &Machine, (unit, part): (UnitId, PartId), pin: usize) -> String {
+pub fn contact(m: &Machine, (unit, part): (UnitId, PartId), pin: usize) -> String {
     format!("{}/{}", m.units[unit].name, m.design(unit).pin_path(PinRef { part, pin }))
 }
 
 impl Wiring {
-    fn new(m: &Machine) -> Wiring {
+    /// `without` this wire of this cable.
+    pub fn new(m: &Machine, without: Option<(usize, usize)>) -> Wiring {
         let mut groups: Vec<BTreeSet<Place>> = Vec::new();
-        for c in &m.cables {
-            for w in &c.wires {
+        for (i, c) in m.cables.iter().enumerate() {
+            for (_, w) in c.wires.iter().enumerate().filter(|(k, _)| without != Some((i, *k))) {
                 let [Some(a), Some(b)] = ends_of(m, c, w) else { continue };
                 let mut one = BTreeSet::from([a, b]);
                 groups.retain(|g| {

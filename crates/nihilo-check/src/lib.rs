@@ -11,6 +11,7 @@ mod load;
 mod machine;
 mod power;
 mod signal;
+mod stop;
 
 pub use machine::check_machine;
 use nihilo_ir::{Design, Diags};

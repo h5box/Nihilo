@@ -499,7 +499,9 @@ stands on.
 contact is named as in the package of the connector.
 
 **Stops** are chains of hardware: what is pressed, which nets that takes the power from, whatever
-the firmware does, and within what time.
+the firmware does, and within what time. `nihilo check` proves the first part from the circuit, with
+every pin of a controller at its worst, and says on which contacts, transistors and wires that rests
+(J020, J021).
 
 Scenarios of a machine know what those of a device do, with the unit in front, and what moves:
 

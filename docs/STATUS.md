@@ -47,9 +47,10 @@ Machines are read and checked, not more. `nihilo check` takes them, and their sc
 with every name and unit looked up, but nothing plays them: neither bodies nor several devices with
 firmware of their own are in the simulator yet. All other commands work on one of its devices.
 
-What `check` does not see: whether a stop channel does what it says; bus load, addresses and
-termination; how warm a wire gets; tracks and contacts on the way of a supply; whether bodies hit
-each other. The mass of a unit is that of a point. Closed chains and a base that moves cannot be said.
+What `check` does not see: how long a stop takes, and what motors feed back meanwhile; bus load,
+addresses and termination; how warm a wire gets; tracks and contacts on the way of a supply; whether
+bodies hit each other. The mass of a unit is that of a point. Closed chains and a base that moves
+cannot be said.
 
 ## What the source cannot say
 

@@ -597,6 +597,27 @@ It would wind up and tear.
 
 All links and the units mounted on them together, against `limits { mass .. }`.
 
+### J020 - A stop that is not proved to cut
+
+Something can still feed a net that the stop has to cut. Assumed is the worst: every pin of a
+controller or another chip has any voltage up to that of its supply, whatever the firmware is;
+every other contact is open or closed; a transistor conducts unless its gate is proved to stay
+below half of its threshold, a regulator unless its enable pin does. The message names the way from
+the source to the net, the help what keeps it open. What usually works is the contact of the button
+in the supply itself, or between the gate of the switch and all that turns it on, with a resistor
+that turns it off. A pin that measures the net can feed it too, and needs a resistor to ground
+beside it. A button that only the controller sees proves nothing.
+
+A net may be alive in the proof and dead on the bench, because no firmware does what is assumed.
+The other way round is an error in Nihilo.
+
+### J021 - What a stop rests on
+
+The stop cuts its nets whatever the firmware does. That is about the voltages that stay: how long
+capacitors hold theirs, and what a motor feeds back while it turns, is not in it, and neither is what
+leaks through open contacts and transistors that are off. The help lists each contact, transistor
+and wire that keeps the net alive if it fails alone.
+
 ## Firmware and simulation
 
 ### S001 - An expectation did not come true
