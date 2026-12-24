@@ -184,7 +184,8 @@ static double temperature(nh_part *p, chip *c) {
         double at = nh_volts(p, PIN_P6_TS), ohms = PULL_DOWN * (nh_volts(p, PIN_REG25) / (at > 1e-3 ? at : 1e-3) - 1);
         kelvin = 1 / (1 / 298.15 + nh_log(ohms > 1 ? ohms / 10e3 : 1e-4) / 3435);
     }
-    return kelvin * 10;
+    /* 25 C are 2981.5: the last digits of the circuit's solution shall not decide which way that is rounded. */
+    return kelvin * 10 + 0.001;
 }
 
 /* Section 3.7, by a current that has become small. */
