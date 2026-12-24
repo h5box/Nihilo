@@ -1,0 +1,3 @@
+# Datasheet of UMW, May 2025, tables 9 and 10: limits. It states one delay only, at 5 V.
+family,truth,delay,quiet,uneasy,uneasy_drop,maker,mpn,lcsc,usd,datasheet,as_of
+lvc,1,20ns,10uA,25uA,0.6V,UMW,SN74LVC1G14DBVR,C434069,10:0.0457 100:0.0363 300:0.0314 3000:0.0249 6000:0.0235 9000:0.0226,https://datasheet.lcsc.com/datasheet/pdf/67c175c28f8e71999b4beb0b0162af70.pdf,2026-12-24
