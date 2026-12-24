@@ -314,6 +314,10 @@ static void irq_share(nh_part *p, chip *c, int irq, int who, bool on) {
 uint32_t SOC_(_read)(nh_part *p, void *state, uint32_t addr, int bytes) {
     chip *c = state;
     begin(p, c);
+#ifndef CHIP_IS_G0
+    if (addr == 0xe0042000 && bytes == 4) /* DBGMCU_IDCODE, among the registers of the core */
+        return DEVICE_ID;
+#endif
     if (nh_cortex_owns(addr)) {
         uint32_t value = nh_cortex_read(p, &arm, state, addr, bytes);
         plan(p, c);

@@ -7,6 +7,7 @@
 #define CHIP_NAME "STM32G431"
 #define CORE NH_CORTEX_M4F
 #define PRIORITY_BITS 4
+#define DEVICE_ID (0x2003u << 16 | 0x468) /* revision X, the last that RM 47.6.1 names */
 #define PADS_FILE "pads_g431.h"
 #define NRST PG10
 #define BOOT0 PB8
