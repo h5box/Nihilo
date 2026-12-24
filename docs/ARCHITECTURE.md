@@ -265,10 +265,10 @@ pad needs no small step. Friction acts against the way of the slide, up to `fric
 before; what it holds creeps by 1e-6 m/s. Pads and ground cost little; a pad on one link that touches another makes the matrix a
 full one.
 
-A circuit takes many steps within one of the bodies. `nh_bodies_feel` tells it what the shaft of each motor
-feels meanwhile, an inertia and an acceleration, with everything that hangs on it, rubs or stands at a
-stop; the mean of the torques then goes to `nh_bodies_motor`, and after the step the shaft has the speed
-that the circuit expects.
+A circuit takes many steps within one of the bodies. `nh_bodies_lend` gives it the shaft of each motor for that time:
+an angle, a speed, an inertia and a constant torque with everything in them that hangs on it, rubs or stands at a
+stop. `nh_bodies_take` turns the speed that the circuit ends with into the mean torque of the motor, and after the step the
+shaft has that speed.
 
 `nihilo_motion::mjcf` and `urdf` read robots and write them. MJCF takes everything but the losses of
 gears: a gear that gives way becomes a rotor of its own and a tendon with a dead band. URDF has no word
@@ -290,6 +290,26 @@ heat store. `Reduced::fit` finds the values from runs of the whole joint, first 
 downhill from the best four, and leaves out every limit that the runs do not need. `Reduced::apart` lets it move by itself
 under everything that acted in a run and says how far the angles are apart; that number belongs beside every result
 that used it. The Rust that is fitted and the C that runs give the same bits.
+
+`machine::Moving::new(&Machine, rotor)` makes the bodies of a machine: links from the base outwards, masses with what is mounted on
+them, joints with their friction, ranges, gears. `Moving::links` and `Moving::joints` say which link of the bodies is which. `rotor`
+gives the moment of inertia behind a drive; `machine::rotor` adds up the parameters `inertia` (kg m2) of the parts on its shaft. The frame of the base is the
+world and its z points up. `Moving::acts` takes `block`, `release`, `load` and `push` out of a scenario, and `acts_table` writes them for
+`rt/nh_acts.c`; what acts follows from the time alone, so there is nothing to copy with a snapshot:
+
+    nh_acts_tell(acts, acts_count, now, b);        /* ps, before each step of the bodies */
+    nh_bodies_step(&machine, b, h);
+    b->link[k].angle, .speed, .passed              /* passed: what the gear gives to the joint */
+
+Outside of the crate places are `nihilo_ir::solid::Pose` in millimetres, inside `space::Pose` in metres; `From` in `space.rs` is the only
+way between them. Beware: `solid::Pose::then` goes from the inside out, `space::Pose::carry` from the outside in.
+
+`identify` finds stiffness, damping, friction, rotor, delay and the limits of the target of every joint from a record of
+commands and angles alone, as a real machine gives them. The links weigh what the description says. The whole machine is played
+to the commands (`c/replay.c`) with other values until its angles are those of the record; as the joints hardly disturb each other, one replay
+tries a value of each at once until the last few rounds. The uncertainty takes stretches of the record as independent, not samples.
+From 16 s of an SO-101 that MuJoCo moved, seen 50 times a second through an encoder of 4096 steps, it finds the
+stiffness and damping of the five joints that carry something within 5 %, friction and rotor within 10 %, in some ten seconds.
 
 `Film` is what a page needs to show a machine at any moment: the links with their solids once, and per joint only the
 moments between which its value does not change evenly, as differences of whole numbers. Ten seconds of an SO-101 that never

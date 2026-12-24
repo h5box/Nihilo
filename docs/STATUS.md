@@ -193,6 +193,12 @@ but no command, no source and no scenario uses them yet.
 - Reduced joints have been fitted to servos computed in tests, not yet to a board with its firmware. They know no
   dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
   that shows as the distance that is reported with it.
+- The bodies of a machine take a gear that gives way as damped by a twentieth of the critical value, which is an estimate. What is lost
+  in a gear is taken as dry friction, so one with less than half its power left locks itself. Links of a machine pass
+  through each other.
+- Joints can be found from a record of angles by the library, not yet by a command. It has only been tried on records of simulated
+  machines. It believes the masses of the description, sees neither currents nor limits of the torque, and its
+  uncertainty is that of the scatter: what the model leaves out comes on top.
 - A film of the poses, torques, currents and temperatures over time plays in a page of its own. Who makes the film has to
   hand over all of it: no simulation writes one yet, and `nihilo view` does not show it yet.
 - Links pass through each other, the table and the floor, except where pads and blocks were given: balls and corners

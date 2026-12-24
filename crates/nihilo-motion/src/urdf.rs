@@ -295,9 +295,9 @@ fn joint(out: &mut String, b: &Bodies, i: usize, world: &str) {
         Joint::Free => ("floating", l.pose),
         Joint::Hinge(a) => {
             let back = Pose { at: [0.0; 3], turn: Turn::about(a.along, -a.zero) };
-            (if a.range.is_some() { "revolute" } else { "continuous" }, if a.zero == 0.0 { l.pose } else { l.pose.then(back) })
+            (if a.range.is_some() { "revolute" } else { "continuous" }, if a.zero == 0.0 { l.pose } else { l.pose.carry(back) })
         }
-        Joint::Slide(a) => ("prismatic", l.pose.then(Pose::NONE.moved(scale(a.along, -a.zero)))),
+        Joint::Slide(a) => ("prismatic", l.pose.carry(Pose::NONE.moved(scale(a.along, -a.zero)))),
     };
     let name = l.joint.axis().map_or_else(|| format!("{}/joint", l.name), |a| a.name.clone());
     let _ = write!(out, "  <joint name=\"{}\" type=\"{kind}\">\n    {}\n", escaped(&name), origin(pose));
