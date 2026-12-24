@@ -18,6 +18,7 @@ use diode/1n4148w
 use diode/smbj33a
 use crystal/smd3225
 use diode/esd5z5v0
+use diode/zener
 use led/indicator
 use world/can-node
 use rig
@@ -88,6 +89,9 @@ device Joint24 {
     pass.S -- let_in.SRC
     pass.G -- let_in.GATE
     pass.D -- VBUS
+    // While the supply falls away, that capacitor holds the gates up where they were: 20.6 V above their sources,
+    // where they bear 20. The pump can feed the 60 uA that flow through it for good.
+    let_in.GATE -- hold: Zener(12V) -- let_in.SRC
     let_in.GATE -- rslow: Res(1k) -- cslow: Cap(22nF, volts: 50V) -- GND
 
     // What a braking motor gives back lifts the supply where nothing takes it. The firmware stops giving at 27 V;
@@ -303,6 +307,16 @@ device Joint24 {
     out.P3 -- STOP
     out.P4 -- GND
 
+    // ---------------------------------------------------------------- motor
+
+    m: Mj5208
+    m.U -- out_u.P
+    m.V -- out_v.P
+    m.W -- out_w.P
+    m.T1 -- ntc_a.P
+    m.T2 -- ntc_b.P
+    m.SHAFT -- enc.SHAFT
+
     net TORQUE
     harness {
         source: BenchSupply
@@ -315,17 +329,10 @@ device Joint24 {
         chain: BenchSupply
         chain.P -- in.P3
         chain.N -- in.P4
-        m: Mj5208
-        m.U -- out_u.P
-        m.V -- out_v.P
-        m.W -- out_w.P
-        m.T1 -- ntc_a.P
-        m.T2 -- ntc_b.P
         brake: Brake
         brake.TORQUE -- TORQUE
         brake.GND -- GND
-        m.SHAFT -- enc.SHAFT
-        m.SHAFT -- brake.SHAFT
+        brake.SHAFT -- m.SHAFT
         // A wire of the motor that has lost its insulation.
         bare: Short
         bare.A -- out_u.P

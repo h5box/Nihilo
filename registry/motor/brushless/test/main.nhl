@@ -16,6 +16,14 @@ device Motor {
     // Two inputs of the scope count apart only on nets of their own.
     WAVE -- apart: Res(1k) -- PEAK
     V3V3 -- top: Res(10k) -- TEMP
+    m: Mj5208
+    m.U -- WAVE
+    // The same motor with a hundredth of its capacity for heat: six seconds are ten minutes. Its
+    // rotor lies along the field and stands.
+    hot: Mj5208(j-k: 1.6459, winding-s: 0.2)
+    hot.V -- hot.W
+    hot.T1 -- TEMP
+    hot.T2 -- GND
     harness {
         logic: BenchSupply
         logic.P -- V3V3
@@ -23,8 +31,6 @@ device Motor {
         src: Source
         src.GND -- GND
         src.U -- WAVE
-        m: Mj5208
-        m.U -- WAVE
         m.V -- src.V
         m.W -- src.W
         d: Dynamometer
@@ -36,16 +42,10 @@ device Motor {
         s.X -- WAVE
         s.Y -- PEAK
 
-        // The same motor with a hundredth of its capacity for heat: six seconds are ten minutes. Its
-        // rotor lies along the field and stands.
         oven: BenchSupply
         oven.P -- hot.U
         oven.N -- GND
-        hot: Mj5208(j-k: 1.6459, winding-s: 0.2)
-        hot.V -- hot.W
         hot.V -- way: BenchLoad -- GND
-        hot.T1 -- TEMP
-        hot.T2 -- GND
     }
 }
 
