@@ -86,7 +86,14 @@ code that a program makes at run time in RAM and that stands nowhere in its imag
 collects in `FPSCR` (`IXC` and its like stay 0) and all rounding but to the nearest, with subnormals,
 which firmware is told of when it asks for another mode; the memory protection unit; trace and
 debugging; the traps for divisions by zero and for accesses that are not aligned (`CCR`). An exclusive store fails only if an exception came between, and not because the address is
-another one than that of the load. A division counts the 12 cycles it takes at the most.
+another one than that of the load.
+
+Cycles of these cores follow the tables of Arm's manuals and, for the M4, what they say of loads and stores
+that overlap; no chip was measured. A division counts the 12 cycles it takes at the most, a jump always 2 for
+filling the pipeline, and an access that is not aligned nothing extra. CoreMark, compiled with GCC 13
+at -O3 and without wait states, comes to 2.1 per MHz on the M0+ and 2.6 on the M4. Arm published 1.8 to 2.5 for
+the first and 3.4 for the second, with its own compiler; how much of the gap is the compiler's is not
+known, so take the M4 as up to a quarter slower here than on the table.
 
 **CH32V003.** The model refuses, with a message, what it does not have: external crystal, MCO,
 SPI, the operational amplifier, one timer triggering the other, timer DMA bursts, writing
