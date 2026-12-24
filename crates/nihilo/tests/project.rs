@@ -388,7 +388,8 @@ fn a_program_for_each_controller() {
     let v = nihilo(&dir.0, &["explain", "board.h"]);
     let text = v["result"]["text"].as_str().unwrap_or_else(|| panic!("{v:#}"));
     assert!(text.contains("BOARD_LINK") && text.contains("BOARD_HOST") && text.contains("radio"), "{text}");
-    assert_eq!(codes(&nihilo(&dir.0, &["sim"])), ["C050"]);
+    let v = nihilo(&dir.0, &["sim"]);
+    assert_eq!(v["ok"], true, "{v:#}");
 }
 
 /// A project whose hardware is this text.
