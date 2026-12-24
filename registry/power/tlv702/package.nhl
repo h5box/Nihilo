@@ -1,0 +1,74 @@
+package "1.0.0"
+brief "300 mA and 200 mA low-dropout regulators, 3.3 V, SOT-23-5"
+use passive
+
+// Texas Instruments SLVSAG6D (TLV702), pages 3 to 5, and SLVSA00 (TLV700), pages 4 to 6. Typical
+// values. Without the P at the end of the name a switched-off regulator leaves its output alone.
+// Left out: that the ground current rises to 370 uA at full load; the shutdown at 165 C.
+
+part Tlv70233 {
+    class regulator
+    brief "TLV70233DBV, 3.3 V, 300 mA, SOT-23-5"
+    pin 1 IN power-in operating 2V..5.5V absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 EN input vih 0.9V vil 0.4V absolute -0.3V..6V required
+    pin 4 NC no-connect
+    pin 5 OUT power-out operating 3.234V..3.366V
+    need decoupling IN 1uF within 4mm
+    need decoupling OUT 1uF within 4mm
+    model {
+        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.867ohm limit 500mA iq 35uA en_volts 0.65V out_ohms 3.3mohm line 0.0006 soft_start 100us
+    }
+    rating { amps 300mA; watts 0.4W; theta-ja 249C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TLV70233DBVR"; lcsc "C26833"
+        cpl 180deg
+        price 0.1762USD from 5; price 0.1391USD from 50; price 0.1232USD from 150
+        price 0.1034USD from 500; price 0.0946USD from 3000; price 0.0892USD from 6000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tlv702.pdf"
+    }
+    // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-23-5" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
+
+part Tlv70033 {
+    class regulator
+    brief "TLV70033DDC, 3.3 V, 200 mA, SOT-23-5 thin"
+    pin 1 IN power-in operating 2V..5.5V absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 EN input vih 0.9V vil 0.4V absolute -0.3V..6V required
+    pin 4 NC no-connect
+    pin 5 OUT power-out operating 3.234V..3.366V
+    need decoupling IN 1uF within 4mm
+    need decoupling OUT 1uF within 4mm
+    // Between 220 and 860 mA, says the maker; 540 mA is the middle, an estimate.
+    model {
+        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.85ohm limit 540mA iq 31uA en_volts 0.65V out_ohms 5mohm line 0.0005 soft_start 100us
+    }
+    rating { amps 200mA; watts 0.42W; theta-ja 236C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TLV70033DDCR"; lcsc "C11337"
+        cpl 180deg
+        price 0.4008USD from 5; price 0.3294USD from 50; price 0.2988USD from 150
+        price 0.2606USD from 500; price 0.2437USD from 3000; price 0.2335USD from 6000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tlv700.pdf"
+    }
+    // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-23-5" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

@@ -20,6 +20,7 @@ nihilo-solid.workspace = true
 nihilo-physics.workspace = true
 nihilo-decompile.workspace = true
 nihilo-native.workspace = true
+nihilo-motion.workspace = true
 nihilo-lab.workspace = true
 clap.workspace = true
 schemars.workspace = true
@@ -27,3 +28,4 @@ serde.workspace = true
 serde_json.workspace = true
 png.workspace = true
 sha2.workspace = true
+rustix = { version = "1", features = ["pty", "termios", "fs"] }

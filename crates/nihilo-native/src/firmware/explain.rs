@@ -15,10 +15,10 @@ const HEADERS: &[&str] =
     &["assert.h", "ctype.h", "errno.h", "inttypes.h", "math.h", "signal.h", "stdio.h", "stdlib.h", "string.h", "time.h", "unistd.h"];
 const FUNCTIONS: &[&str] = &[
     "abort", "abs", "assert", "atoi", "calloc", "cos", "exit", "floor", "fabs", "free", "malloc", "pow", "printf", "putchar", "puts",
-    "rand", "realloc", "round", "sin", "snprintf", "sprintf", "sqrt", "sqrtf", "strcat", "strchr", "strcmp", "strcpy", "strlen", "strncmp",
-    "strncpy", "strtol",
+    "rand", "realloc", "round", "sin", "snprintf", "sprintf", "sqrt", "sqrtf", "fmaf", "strcat", "strchr", "strcmp", "strcpy", "strlen",
+    "strncmp", "strncpy", "strtol",
 ];
-const NO_LIBRARY: &str = "there is no C library; memcpy, memmove, memset and memcmp exist and need a declaration";
+const NO_LIBRARY: &str = "there is no C library; memcpy, memmove, memset, memcmp, sqrtf and fmaf exist and need a declaration";
 
 /// Adds advice to what clang says about a source.
 pub fn compiling(found: Diags, job: &Job) -> Diags {
@@ -70,7 +70,7 @@ fn missing_header(name: &str, job: &Job) -> String {
     }
     let mut there: Vec<&str> = vec!["board.h", "hal.h"];
     if name.starts_with("hal_") {
-        there.extend(Packages::more_headers());
+        there.extend(job.packages.more_headers().map(|name| -> &str { name }));
     }
     there.extend(job.packages.driver_headers());
     format!("there are {}, and your own files relative to the one that includes them", there.join(", "))
@@ -176,7 +176,12 @@ fn too_small(name: &str, over: u64, job: &Job) -> Diag {
     let mcu = job.mcu;
     let (start, length) = region(job.packages.text(&job.packages.script_file).unwrap_or_default(), name);
     let is_ram = match start {
-        Some(at) => at >= mcu.ram_base.into() && at - u64::from(mcu.ram_base) < mcu.ram_bytes.into(),
+        Some(at) => {
+            let in_ram = |at: u64| at >= mcu.ram_base.into() && at - u64::from(mcu.ram_base) < mcu.ram_bytes.into();
+            // Through a window it may have another address.
+            let shown = mcu.windows.iter().filter(|w| at >= w.base.into() && at - u64::from(w.base) < w.bytes.into());
+            in_ram(at) || shown.into_iter().any(|w| in_ram(w.of.into()))
+        }
         None => name.to_uppercase().contains("RAM"),
     };
     let (memory, whole) = if is_ram { ("RAM", mcu.ram_bytes) } else { ("flash", mcu.flash_bytes) };

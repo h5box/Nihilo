@@ -327,18 +327,72 @@ pub struct Material {
     pub name: &'static str,
     /// Grams per cubic centimetre.
     pub density: f64,
+    /// Tensile strength or yield strength, whichever comes first, along the layers and across them.
+    pub strength_mpa: f64,
+    pub across_mpa: f64,
+    /// Young's modulus, along the layers.
+    pub modulus_mpa: f64,
+    pub poisson: f64,
+    /// The document that the strength and the modulus are from.
+    pub source: &'static str,
 }
+
+const ALUMINIUM: &str = "typical values of the Aluminum Association for temper T6, as in ASM's data sheets";
 
 /// What solids are made of. The plastics weigh what [`crate::PLASTICS`] says; PA12 as HP gives it
 /// for its powder 3D High Reusability PA 12, the aluminium alloys as in EN 573 and the usual tables.
+/// Printed samples were filled to 100 % and tested at room temperature.
+///
+/// Estimates, for want of a document: Poisson's ratio of the plastics, and the strength of PLA
+/// across the layers, which is taken to fall as that of PETG does.
 pub const MATERIALS: [Material; 7] = [
-    Material { name: "PLA", density: 1.24 },
-    Material { name: "PETG", density: 1.27 },
-    Material { name: "ABS", density: 1.04 },
-    Material { name: "ASA", density: 1.07 },
-    Material { name: "PA12", density: 1.01 },
-    Material { name: "6061", density: 2.70 },
-    Material { name: "7075", density: 2.81 },
+    Material {
+        name: "PLA",
+        density: 1.24,
+        strength_mpa: 51.0,
+        across_mpa: 21.0,
+        modulus_mpa: 2300.0,
+        poisson: 0.38,
+        source: "Prusament PLA, technical data sheet of 2021-10",
+    },
+    Material {
+        name: "PETG",
+        density: 1.27,
+        strength_mpa: 31.9,
+        across_mpa: 13.4,
+        modulus_mpa: 1472.0,
+        poisson: 0.38,
+        source: "PolyLite PETG, technical data sheet V5.2",
+    },
+    Material {
+        name: "ABS",
+        density: 1.04,
+        strength_mpa: 33.3,
+        across_mpa: 25.4,
+        modulus_mpa: 2174.0,
+        poisson: 0.38,
+        source: "PolyLite ABS, technical data sheet V5.2",
+    },
+    Material {
+        name: "ASA",
+        density: 1.07,
+        strength_mpa: 43.8,
+        across_mpa: 32.0,
+        modulus_mpa: 2379.0,
+        poisson: 0.38,
+        source: "PolyLite ASA, technical data sheet V5.1",
+    },
+    Material {
+        name: "PA12",
+        density: 1.01,
+        strength_mpa: 48.0,
+        across_mpa: 48.0,
+        modulus_mpa: 1700.0,
+        poisson: 0.38,
+        source: "HP 3D High Reusability PA 12, data sheet",
+    },
+    Material { name: "6061", density: 2.70, strength_mpa: 276.0, across_mpa: 276.0, modulus_mpa: 68.9e3, poisson: 0.33, source: ALUMINIUM },
+    Material { name: "7075", density: 2.81, strength_mpa: 503.0, across_mpa: 503.0, modulus_mpa: 71.7e3, poisson: 0.33, source: ALUMINIUM },
 ];
 
 impl Material {

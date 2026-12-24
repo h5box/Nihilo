@@ -1,0 +1,264 @@
+/* hal.c - clocks, time, interrupts, pins, resets and watchdogs of the ESP32-C3.
+ *
+ * After the ESP32-C3 Technical Reference Manual, V1.4 (TRM). */
+#include "hal.h"
+#include "irq.h"
+
+/* ------------------------------------------------------------- interrupts */
+
+static void (*handlers[IRQ_COUNT])(void);
+
+/* Exceptions, and interrupts nobody has a handler for: the device starts anew instead of hanging
+ * until somebody pulls the plug. hal_reset_reason() is HAL_RESET_SOFTWARE then. */
+__attribute__((interrupt, used, aligned(4))) void hal_trap(void) {
+    uint32_t cause;
+    __asm__ volatile("csrr %0, mcause" : "=r"(cause));
+    uint32_t irq = cause & 0x7fffffff;
+    if (cause >> 31 && irq < IRQ_COUNT && handlers[irq]) {
+        handlers[irq]();
+        return;
+    }
+    RTC_OPTIONS0 = RTC_OPTIONS0 | SW_SYS_RST;
+    for (;;) {
+    }
+}
+
+/* TRM 1.5.3.2 */
+void hal_irq(int irq, int source, void (*handler)(void)) {
+    uint32_t before = hal_irq_off();
+    handlers[irq] = handler;
+    INTERRUPT_MAP(source) = (uint32_t)irq;
+    CPU_INT_TYPE &= ~BIT(irq);
+    CPU_INT_PRI(irq) = 1;
+    CPU_INT_ENABLE |= BIT(irq);
+    __asm__ volatile("fence");
+    hal_irq_on(before);
+}
+
+void hal_unit_on(uint32_t bits) {
+    uint32_t before = hal_irq_off();
+    SYSTEM_PERIP_CLK_EN0 |= bits;
+    SYSTEM_PERIP_RST_EN0 |= bits;
+    SYSTEM_PERIP_RST_EN0 &= ~bits;
+    hal_irq_on(before);
+}
+
+/* ------------------------------------------------------------------- time */
+
+/* Counts of the system timer per second. It runs from the crystal, whatever the core does. */
+#define TICKS 16000000u
+#define TICKS_PER_MS (TICKS / 1000)
+
+/* TRM 10.5.1. An interrupt may ask in between, so the lower half is read twice. */
+static uint64_t ticks(void) {
+    SYSTIMER_UNIT0_OP = UPDATE;
+    while (!(SYSTIMER_UNIT0_OP & VALUE_VALID)) {
+    }
+    uint32_t low, high, again = SYSTIMER_UNIT0_VALUE_LO;
+    do {
+        low = again;
+        high = SYSTIMER_UNIT0_VALUE_HI;
+        again = SYSTIMER_UNIT0_VALUE_LO;
+    } while (again != low);
+    return (uint64_t)high << 32 | low;
+}
+
+/* A target that has gone by raises the alarm at once, TRM table 10.4-2. */
+static void set_target(int n, uint64_t when) {
+    SYSTIMER_CONF &= ~TARGET_WORK_EN(n);
+    SYSTIMER_TARGET_HI(n) = (uint32_t)(when >> 32);
+    SYSTIMER_TARGET_LO(n) = (uint32_t)when;
+    SYSTIMER_COMP_LOAD(n) = 1;
+    SYSTIMER_INT_CLR = BIT(n);
+    SYSTIMER_CONF |= TARGET_WORK_EN(n);
+}
+
+enum { ALARM, DELAY }; /* the targets */
+
+static volatile bool waiting;
+
+/* If the alarm comes after the core has looked at the time and before it sleeps, nothing would
+ * wake it any more. So there is always another one. */
+static void on_alarm(void) {
+    SYSTIMER_CONF &= ~TARGET_WORK_EN(ALARM);
+    SYSTIMER_INT_CLR = BIT(ALARM);
+    if (waiting)
+        set_target(ALARM, ticks() + TICKS_PER_MS);
+}
+
+static void sleep_until(uint64_t when) {
+    uint32_t before = hal_irq_off();
+    set_target(ALARM, when);
+    waiting = true;
+    hal_irq_on(before);
+}
+
+static void slept(void) {
+    waiting = false;
+}
+
+uint32_t hal_micros(void) {
+    return (uint32_t)(ticks() / 16);
+}
+
+/* ticks() / 16000 without a division of 64 bits: 2^32 is 34359738 * 125 + 46. */
+uint32_t hal_millis(void) {
+    uint64_t eighths = ticks() >> 7;
+    uint32_t high = (uint32_t)(eighths >> 32), low = (uint32_t)eighths;
+    return high * 34359738 + low / 125 + (low % 125 + high * 46) / 125;
+}
+
+void hal_delay_us(uint32_t us) {
+    uint64_t end = ticks() + (uint64_t)us * 16 + 1;
+    while (ticks() < end) {
+        /* An interrupt that waits as well takes the target away, so the time decides. */
+        set_target(DELAY, end);
+        while (!(SYSTIMER_INT_RAW & BIT(DELAY))) {
+        }
+    }
+}
+
+void hal_sleep_ms(uint32_t ms) {
+    uint64_t end = ticks() + (uint64_t)ms * TICKS_PER_MS + 1;
+    while (ticks() < end) {
+        sleep_until(end);
+        __asm__ volatile("wfi");
+    }
+    slept();
+}
+
+void hal_idle(void) {
+    sleep_until(ticks() + TICKS_PER_MS);
+    __asm__ volatile("wfi");
+    slept();
+}
+
+/* ------------------------------------------------------------------- pins */
+
+enum { PINS = 22 };
+
+void hal_pin_mode(hal_pin pin, hal_mode mode) {
+    if (pin >= PINS)
+        return;
+    uint32_t mux = MCU_SEL_GPIO | FUN_DRV_DEFAULT;
+    if (mode != HAL_ANALOG)
+        mux |= FUN_IE;
+    if (mode == HAL_IN_PULLUP)
+        mux |= FUN_WPU;
+    if (mode == HAL_IN_PULLDOWN)
+        mux |= FUN_WPD;
+    bool out = mode == HAL_OUT || mode == HAL_OUT_OPEN_DRAIN;
+    if (pin == HAL_IO18 || pin == HAL_IO19)
+        USB_CONF0 = (USB_CONF0 | PAD_PULL_OVERRIDE) & ~(DP_PULLUP | USB_PAD_ENABLE);
+    if (!out)
+        GPIO_ENABLE_W1TC = BIT(pin);
+    GPIO_PIN(pin) = mode == HAL_OUT_OPEN_DRAIN ? PAD_DRIVER_OPEN : 0;
+    GPIO_FUNC_OUT_SEL(pin) = SIGNAL_GPIO_OUT | OEN_SEL;
+    IO_MUX_GPIO(pin) = mux;
+    if (out)
+        GPIO_ENABLE_W1TS = BIT(pin);
+}
+
+void hal_pin_write(hal_pin pin, bool high) {
+    if (high)
+        GPIO_OUT_W1TS = BIT(pin);
+    else
+        GPIO_OUT_W1TC = BIT(pin);
+}
+
+bool hal_pin_read(hal_pin pin) {
+    return GPIO_IN >> pin & 1;
+}
+
+void hal_pin_output(int pin, int signal) {
+    GPIO_FUNC_OUT_SEL(pin) = (uint32_t)signal | OEN_SEL;
+    IO_MUX_GPIO(pin) = (IO_MUX_GPIO(pin) & ~MCU_SEL_MASK) | MCU_SEL_GPIO;
+    GPIO_ENABLE_W1TS = BIT(pin);
+}
+
+void hal_pin_input(int pin, int signal) {
+    IO_MUX_GPIO(pin) = (IO_MUX_GPIO(pin) & ~MCU_SEL_MASK) | MCU_SEL_GPIO | FUN_IE;
+    GPIO_FUNC_IN_SEL(signal) = (uint32_t)pin | SIG_IN_SEL;
+}
+
+/* ------------------------------------------------- start, resets, watchdogs */
+
+/* TRM 12.2.2.4: the watchdogs of the RTC and of timer group 0 run after a start from the flash. */
+static void stop_watchdogs(void) {
+    TIMG_WDTWPROTECT(0) = WDT_KEY;
+    TIMG_WDTCONFIG0(0) = WDT_CONF_UPDATE_EN;
+    TIMG_WDTWPROTECT(0) = 0;
+    RTC_WDTWPROTECT = WDT_KEY;
+    RTC_WDTCONFIG0 = 0;
+    RTC_WDTWPROTECT = 0;
+    /* TRM 12.3.2.2: this one cannot be stopped, but feeds itself. */
+    RTC_SWD_WPROTECT = SWD_KEY;
+    RTC_SWD_CONF |= SWD_AUTO_FEED_EN;
+    RTC_SWD_WPROTECT = 0;
+}
+
+void hal_init(void) {
+    stop_watchdogs();
+    /* TRM table 6.2-2: 480 MHz / 6. The PLL runs already, the ROM needs it for the USB port. */
+    SYSTEM_CPU_PER_CONF = (SYSTEM_CPU_PER_CONF & ~3u) | PLL_FREQ_SEL_480M;
+    SYSTEM_SYSCLK_CONF = SOC_CLK_SEL_PLL;
+    CPU_INT_ENABLE = 0;
+    CPU_INT_THRESH = 0;
+    hal_unit_on(PERIP_SYSTIMER);
+    SYSTIMER_INT_ENA = BIT(ALARM);
+    hal_irq(IRQ_ALARM, SOURCE_SYSTIMER0, on_alarm);
+    __asm__ volatile("csrsi mstatus, 8");
+}
+
+/* TRM table 6.1-1 */
+hal_reset_cause hal_reset_reason(void) {
+    switch (RTC_RESET_STATE & 63) {
+    case 0x03: /* software: the whole system */
+    case 0x0c: /* software: the core alone */
+        return HAL_RESET_SOFTWARE;
+    case 0x07:
+    case 0x08:
+    case 0x09:
+    case 0x0b:
+    case 0x0d:
+    case 0x10:
+    case 0x11:
+    case 0x12:
+        return HAL_RESET_WATCHDOG;
+    case 0x15: /* from the USB port */
+    case 0x16:
+        return HAL_RESET_PIN;
+    default:
+        return HAL_RESET_POWER;
+    }
+}
+
+/* Periods of the crystal in 256 of the slow oscillator, TRM 11.2.5 */
+static uint32_t slow_periods(void) {
+    TIMG_RTCCALICFG = 256u << RTC_CALI_MAX_SHIFT;
+    TIMG_RTCCALICFG = 256u << RTC_CALI_MAX_SHIFT | RTC_CALI_START;
+    while (!(TIMG_RTCCALICFG & RTC_CALI_RDY)) {
+    }
+    return TIMG_RTCCALICFG1 >> 7;
+}
+
+void hal_watchdog_start(uint32_t ms) {
+    /* 256 * 40 MHz / 1000 = 10240000. The oscillator may drift by 10 % once it is warm. Of the
+     * first stage the hardware takes twice the number, TRM 12.2.2.2. */
+    uint64_t periods = (uint64_t)ms * 10240000 / slow_periods();
+    periods += periods / 8 + 1;
+    RTC_WDTWPROTECT = WDT_KEY;
+    RTC_WDTCONFIG0 = 0;
+    RTC_WDTCONFIG1 = periods / 2 < UINT32_MAX ? (uint32_t)(periods / 2) + 1 : UINT32_MAX;
+    RTC_WDTFEED = BIT(31);
+    RTC_WDTCONFIG0 = RTC_WDT_EN | WDT_STG0_RESET_ALL | WDT_RESET_LENGTHS;
+    RTC_WDTWPROTECT = 0;
+}
+
+void hal_watchdog_feed(void) {
+    uint32_t before = hal_irq_off();
+    RTC_WDTWPROTECT = WDT_KEY;
+    RTC_WDTFEED = BIT(31);
+    RTC_WDTWPROTECT = 0;
+    hal_irq_on(before);
+}
