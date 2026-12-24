@@ -706,7 +706,8 @@ The message names the place, the help says what to change and by how much. The r
   another part before it reaches its socket.
 - Two sockets stand so close together that their plugs, grips included, do not fit side by side.
 - A button lies so close to a tall part, a screw or a wall that the collar of its plunger has
-  no room, or the hole over it is too narrow for a plunger.
+  no room, or the hole over it is too narrow for a plunger. Or its package puts the button lower
+  than the body around it.
 - A part stands where the case needs a screw post, the ring around a screw head or a wall.
 - What is left of a wall between all this would be thinner than 0.8 mm, hang in the air while it
   is printed, or touch the rest in a line only.

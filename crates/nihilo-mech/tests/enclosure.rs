@@ -407,3 +407,17 @@ fn odd_packages() {
     common::print_refused(&some, &refused);
     assert!(refused.len() < some.len() * 9 / 10);
 }
+
+/// A plunger that would press into its own button does so wherever that is moved.
+#[test]
+fn a_button_inside_its_body_is_a_mistake_of_the_package() {
+    let board = "size 40mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place b at 20mm 15mm";
+    let mut d = common::device("b: Button", board, "above 4mm");
+    let id = d.part_by_path("b").unwrap();
+    let def = d.parts[id].def;
+    d.defs[def].body.openings[0].at_mm.2 = 0.5;
+    let l = Layout { placements: vec![nihilo_geom::place::fixed(&d, id).unwrap()], ..Layout::default() };
+    let refused = enclosure(&d, &l).unwrap_err();
+    let help = refused.0[0].help.as_deref().unwrap();
+    assert!(help.contains("`opening button`") && !help.contains("move"), "{refused:?}");
+}
