@@ -1,4 +1,5 @@
 //! Boards for the tests.
+#![allow(clippy::disallowed_methods)] // it calculates in another way than what it tests
 #![allow(dead_code)]
 
 use nihilo_geom::{Shape, copper, distance, grow, intersect, place, subtract, union};

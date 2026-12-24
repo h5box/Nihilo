@@ -71,6 +71,7 @@ fn only_what_changed_is_compiled() {
                 "story.c",
                 "tape.c",
                 "serve.c",
+                "host.c",
                 "circuit.c",
                 "board.c",
                 "wires.c",

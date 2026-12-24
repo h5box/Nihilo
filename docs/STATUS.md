@@ -68,8 +68,13 @@ way there:
 - `deploy` prepares an order and checks that it is what was verified. No factory is told.
 - Nothing comes back from devices in the field. What happened there has to be written down as
   a scenario by whoever looks at the measurements.
-- Nihilo has run on Linux with an x86-64 processor only. It does not compile on Windows, and
-  nobody has tried macOS or ARM. `test.py`, which tests finished boards, should run wherever
+- Nearly all tests run on Linux with an x86-64 processor only. The program for Windows has been used on a computer with
+  Windows 11 and the clang 18.1.8 of LLVM: `init`, `check`, `sim`, `fab`, `evolve`, `view`, `motion`, `sim --live`, and firmware that it
+  compiled runs on a real ESP32-C3. The programs for macOS and for Linux on ARM have run on the machines of GitHub only.
+  `platforms.yml` builds all four, lets each work through the examples and compares every file. The same source and the
+  same version of clang are to give the same bytes; another version of clang makes another firmware. Two things
+  in models are those of the system still: `sin()`, `exp()` and the like of C, whose last digit may be another one, and the order in
+  which `qsort()` leaves equals. Windows on ARM runs the program for x86-64. `test.py`, which tests finished boards, should run wherever
   Python does, but has not been tried elsewhere either.
 
 ## A project is a program
@@ -86,7 +91,9 @@ device at a moment that depends on them and on this computer, so no two live run
 and nothing is expected of one. Every part of the harness that a person can type into and that
 shows text is a pseudo terminal, `build/live/NAME`; it runs at the rate that the source gives it,
 and a program that sets another is told of, but not obeyed. A pseudo terminal has no lines like
-DTR and RTS. A machine runs live with all its units; the terminal `term` of the unit `hub` is
+DTR and RTS. On Windows, which has no pseudo terminals, `build/live/NAME` is a file with an address such as
+`socket://127.0.0.1:49152`, which pyserial opens like a port and any other program as TCP. Whatever runs
+on this computer can connect to it, one program at a time, and nobody can set a rate. A machine runs live with all its units; the terminal `term` of the unit `hub` is
 `build/live/hub/term`. Six units with motors are slower than the clock, and then it says so. One
 scenario, and one machine or device, at a time.
 

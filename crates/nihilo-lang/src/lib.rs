@@ -31,7 +31,7 @@ pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, RowI
 pub use machine::{CompiledMachine, Used, compile_machine};
 pub use project::{
     DeviceSection, FirmwareSection, Found, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, MachineProject, MachineSection, Manifest,
-    Project, replace_file,
+    Project, real_path, replace_file, touch,
 };
 pub use read::{closest, distance};
 pub use registry::{Package, Registry, TESTS, read_file};

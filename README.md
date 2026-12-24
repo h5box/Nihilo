@@ -17,7 +17,17 @@
 
 ## 装
 
-需要 Rust 1.89 以上，以及 18 以上的 clang 和 lld（固件和仿真程序都用它们编译）；在 Ubuntu 24.04 上是 `sudo apt install clang lld`。目前只在 Linux（x86-64）上试过，Windows 上编译不了。
+需要 18 以上的 clang 和 lld，固件和仿真程序都用它们编译：
+
+| 系统 | 装 clang |
+|---|---|
+| Ubuntu 24.04 | `sudo apt install clang lld` |
+| Windows 10、11 | `winget install LLVM.LLVM`，别的都不用装，也不用 Visual Studio |
+| macOS | `brew install llvm lld`；Xcode 自带的 clang 编不了单片机的固件 |
+
+装在别处的，用环境变量 `NIHILO_CLANG` 指过去。主要在 Linux（x86-64）上用过，其他系统试到什么程度见 [docs/STATUS.md](docs/STATUS.md)。
+
+现在还没有发布现成的程序，要自己编译，需要 Rust 1.89 以上：
 
 ```bash
 cargo install --locked --path crates/nihilo
