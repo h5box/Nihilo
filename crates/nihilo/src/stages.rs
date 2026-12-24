@@ -184,6 +184,7 @@ pub fn laid_out(s: &Sound, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, D
         notes: Vec::new(),
         search: SearchSpace::default(),
         firmware: Vec::new(),
+        libraries: Vec::new(),
         limits: Limits::default(),
         ..s.design.clone()
     };

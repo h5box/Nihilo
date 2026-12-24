@@ -5,7 +5,7 @@
 use crate::infer;
 use crate::netlist::group;
 use crate::parser::{Arg, Elem, Instance, Node as Syntax, Path, Seg, Stmt, StmtKind, Value, Word, parse};
-use crate::partdef::{NEAR_MM, PackageFiles, Param, ParamValue, PartTemplate, Row, SIDES, no_arguments, part_template};
+use crate::partdef::{NEAR_MM, PackageFiles, Param, ParamValue, PartTemplate, Row, SIDES, drivers, no_arguments, part_template};
 use crate::pins::{self, Failure, Request};
 use crate::project::{LockedPackage, OWN_PACKAGES, Project};
 use crate::read::{Args, closest, interface, no_block, once, quantity, unknown, wrong};
@@ -148,6 +148,8 @@ pub struct Elab<'p> {
     footprints: BTreeMap<String, BTreeMap<String, Footprint>>,
     files: BTreeMap<String, FileScope>,
     pub locked: BTreeMap<String, LockedPackage>,
+    /// Files for firmware that a package brings whatever the parts are.
+    pub libraries: BTreeMap<String, Vec<String>>,
     pub parts: Vec<PartBuild>,
     pub terminals: Vec<Terminal>,
     pub edges: Vec<(usize, usize, Span)>,
@@ -195,6 +197,7 @@ impl<'p> Elab<'p> {
             footprints: BTreeMap::new(),
             files: BTreeMap::new(),
             locked: BTreeMap::new(),
+            libraries: BTreeMap::new(),
             parts: Vec::new(),
             terminals: Vec::new(),
             edges: Vec::new(),
@@ -344,8 +347,19 @@ impl<'p> Elab<'p> {
                 "part" | "module" => self.define(n, path, &version),
                 "solid" => self.solids.push(n.clone()),
                 "gear" => self.gears.push(n.clone()),
+                "driver" => {
+                    let uses = self.files.get(&file).map_or(&[][..], |f| &f.uses);
+                    match drivers(&mut Args::new(n), &PackageFiles { own: &pkg, registry: &self.project.registry, uses }) {
+                        Ok(files) => self.libraries.entry(path.into()).or_default().extend(files),
+                        Err(d) => self.diags.push(d),
+                    }
+                }
                 "brief" | "footprint" => {}
-                _ => self.diags.push(unknown(&n.head, &file, &["package", "brief", "use", "part", "module", "footprint", "solid", "gear"])),
+                _ => self.diags.push(unknown(
+                    &n.head,
+                    &file,
+                    &["package", "brief", "use", "driver", "part", "module", "footprint", "solid", "gear"],
+                )),
             }
         }
         self.loading.pop();

@@ -970,6 +970,9 @@ is how much of the flash behind the program the program itself may change, in pa
 differ from what the chip was flashed with. Every simulated device has room for so many, so name what the
 drivers of the package need for settings, not the whole flash.
 
+A package without parts, a library for firmware, says `driver "foc.h" "foc.c"` beside `package` and `brief`. Whoever
+has it behind `use`, directly or through another package, gets these files.
+
 **`function`** lists what a microcontroller can do on which pins:
 
 ```
