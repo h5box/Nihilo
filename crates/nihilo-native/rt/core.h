@@ -3,6 +3,8 @@
  *   core.c   devices, the order of events, models and their services
  *   cpu.c    the processor core
  *   bus.c    I2C targets, bit by bit
+ *   talk.c   transfers as one event, pulse trains
+ *   shaft.c  things that turn
  *   story.c  stimuli, steps of a scenario, expectations
  *   tape.c   what grows: consoles, log, pictures, curves
  *   serve.c  requests of src/session.rs, reports, snapshots
@@ -21,7 +23,7 @@
 
 /* What can be due. Of things due at the same time the first in this list comes
  * first. */
-typedef enum { NH_CLOSE, NH_STORY, NH_CIRCUIT, NH_WAKE, NH_OPEN, NH_DUES } nh_due;
+typedef enum { NH_CLOSE, NH_STORY, NH_CIRCUIT, NH_TALK, NH_WAKE, NH_OPEN, NH_DUES } nh_due;
 
 /* From one value to another in a straight line. */
 typedef struct nh_ramp {
@@ -59,6 +61,9 @@ typedef struct nh_device {
     nh_time counted_from; /* statistics */
     nh_time last_line;    /* of the log */
     uint64_t lines, lines_lost;
+
+    uint64_t wiring; /* goes up when something changes that a message may meet on its way */
+    int32_t trains;  /* pins with a pulse train */
 } nh_device;
 
 struct nh_part {
@@ -93,6 +98,62 @@ typedef struct nh_bus {
     bool general;       /* a call to all is under way, and it listens */
     bool low, next_low; /* it pulls SDA, and will after the hold time */
 } nh_bus;
+
+/* How a message comes from one port to another, see talk.c; how much later the edges to a mark
+ * and to a space arrive there, ps. */
+typedef struct nh_way {
+    uint32_t how, mark, space;
+} nh_way;
+
+/* A port that carries messages. */
+typedef struct nh_talker {
+    uint8_t kind, queued;
+    bool deaf, set; /* nh_listen() has switched it off, has said `as` */
+    bool sending, damaged;
+    bool cut;      /* its supply has gone on the way */
+    bool selected; /* target of SPI */
+    int32_t pins[4];
+    nh_msg as;
+    nh_msg queue[NH_QUEUE];   /* the first is on the wire if it is sending */
+    nh_time begins;           /* the first of the queue, or tries to */
+    nh_time begun, ends;      /* the one on the wire */
+    nh_time free;             /* no other before that */
+    int32_t to[2];            /* ports to which it passes on, or -1 */
+    nh_time later[2];         /* by so much */
+    uint64_t wiring;          /* the ways from here are those of this moment, */
+    nh_time known;            /* and hold until then */
+    int32_t fed, got;         /* target: bits of the word under way, bits of its own word */
+    uint32_t in, out, answer; /* `answer` is that of the targets to a controller */
+} nh_talker;
+
+/* A net that somebody holds from outside. */
+typedef struct nh_touch {
+    double volts, siemens;
+} nh_touch;
+
+/* Pulses at a pin. */
+#define NH_TRAINS 64
+typedef struct nh_train {
+    int32_t pin;
+    bool told; /* as a message; no edges */
+    nh_time period, start, rise, fall, next;
+    double duty;
+    nh_time next_period; /* from the next period on */
+    double next_duty;
+} nh_train;
+
+/* What turns: one for each net. The state is that of the moment `at`. */
+typedef struct nh_shaft {
+    nh_time at;
+    double angle, speed;
+    double torque, inertia, dry, viscous; /* sums */
+    double lowest, highest;
+} nh_shaft;
+/* What one pin adds to its shaft. */
+typedef struct nh_turner {
+    double torque, inertia, dry, viscous, lowest, highest;
+    bool stops;
+} nh_turner;
 
 typedef enum { NH_SET, NH_PULSE, NH_AMBIENT, NH_SEND, NH_PARAM } nh_act;
 
@@ -145,6 +206,7 @@ static inline bool nh_of_pixels(const nh_check *k) {
 /* Where the pieces of a block lie, in bytes. */
 typedef struct nh_layout {
     size_t size, parts, knobs, buses, alarms, values, outs, circuit;
+    size_t talkers, ways, chatty, touches, trains, shafts, turners;
     size_t cpu;     /* state of the chip, which begins with that of its core */
     size_t *states; /* by part */
     int *alarm_of;  /* wake-up of a part */
@@ -212,8 +274,12 @@ static inline void nh_others_next(nh_device *d) {
     const nh_time *due = d->due;
     nh_time test = due[NH_CLOSE] < due[NH_OPEN] ? due[NH_CLOSE] : due[NH_OPEN];
     nh_time act = due[NH_STORY] < due[NH_WAKE] ? due[NH_STORY] : due[NH_WAKE];
+    act = due[NH_TALK] < act ? due[NH_TALK] : act;
     d->others = test < act ? test : act;
 }
+
+/* The device of a part that calls a service, unless it may only look. */
+nh_device *nh_acting(const nh_part *p, const char *service);
 
 /* The picture on a display, black while it is off. False: it was never on. */
 bool nh_picture(nh_device *d, int part, nh_frame *out);
@@ -290,7 +356,11 @@ typedef enum {
     NH_SAW_WAKE,
     NH_SAW_OPEN,
     NH_SAW_LOOK,
-    NH_SAW_GENERAL
+    NH_SAW_GENERAL,
+    NH_SAW_HEARD,
+    NH_SAW_SENT,
+    NH_SAW_SPI,
+    NH_SAW_PWM
 } nh_saw;
 extern bool nh_witness;
 void nh_testify(nh_device *d, nh_due due, nh_saw what, int part, int detail);
@@ -407,6 +477,28 @@ static inline bool nh_bus_notes(nh_bus *b, bool clock, bool high) {
 void nh_bus_hears(nh_device *d, nh_bus *b, int port, bool clock, bool high);
 void nh_bus_hold_over(nh_device *d, int port);
 
+/* ---------------------------------------------------------------- talk.c */
+
+void nh_talk_number(void);
+void nh_talk_start(nh_device *d);
+void nh_talk_due(nh_device *d);
+void nh_talk_power(nh_device *d, int part);
+/* It is on, and its power() has returned. */
+void nh_talk_ready(nh_device *d, int part);
+void nh_talk_edge(nh_device *d, int part, int pin, bool high);
+/* Something has changed: what a pin is told, a parameter, a net held from outside. */
+void nh_talk_pin(nh_device *d, int pin);
+void nh_talk_param(nh_device *d, int param);
+void nh_talk_touch(nh_device *d, int net, const nh_injection *what);
+/* The pin is told something else. */
+void nh_train_ends(nh_device *d, int pin);
+
+/* --------------------------------------------------------------- shaft.c */
+
+void nh_shaft_start(nh_device *d);
+/* What a part has said about its shafts is gone with its supply. */
+void nh_shaft_power(nh_device *d, int part);
+
 /* ----------------------------------------------------------------- story.c */
 
 double nh_ramp_at(const nh_ramp *r, nh_time t);
@@ -454,7 +546,7 @@ typedef struct nh_line {
     uint32_t fault;
     uint64_t length; /* of the text behind it */
 } nh_line;
-void nh_log(nh_device *d, nh_time at, int part, bool fault, const char *text, size_t length);
+void nh_write_line(nh_device *d, nh_time at, int part, bool fault, const char *text, size_t length);
 /* False: this part has said the same before. */
 bool nh_first_time(nh_device *d, int part, const char *format);
 
