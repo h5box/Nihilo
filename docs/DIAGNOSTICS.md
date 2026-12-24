@@ -738,10 +738,16 @@ Something can still give a net a voltage that `cuts` does not allow, above it or
   only pull down; the supply has up to 1.1 times what `net V3V3 3.3V` says, where it says so;
 - every other contact is open or closed, and what a `stimulus` sets has the worst value of its range;
 - a transistor conducts unless its gate is proved to stay below a quarter of the threshold in its model, a regulator likewise with
-  its enable pin, a bipolar transistor below 0.3 V;
-- a coil with a transistor or a pin at its end that switches has any voltage there, as in a step-up converter; one of a regulator
-  has not;
+  its enable pin, a bipolar transistor below 0.3 V; an N channel lifts its source no higher than its gate less that quarter;
+- a coil with a transistor or a pin at its end that switches has any voltage there, as in a step-up converter: that of a relay or
+  a motor too. One of a regulator has not;
+- a capacitor with an end that something moves, a pin, a contact or transistors that keep each other going, is a pump: with two
+  diodes a pin that toggles holds a gate up for ever. Each end counts as lifted and lowered by the highest voltage there is.
+  Beside ground or a supply a capacitor does nothing, and what lives on one supply alone cannot lift that one;
 - a diode lets back four times the current of its model, as on a board 20 degrees warmer: at 1 Mohm that of a Schottky diode opens a gate;
+  a zener lets all through that is behind it, because microamperes come long before its voltage;
+- a pin has a diode to its supply, to each one of the chip if its package does not say which, and a regulator one from its output
+  to its input. These may be there or not: they lift a net, and never hold one down;
 - a passive pin of a chip that its package says nothing about is joined with the others of that kind;
 - boards whose grounds no wire joins may have any voltage against each other.
 
@@ -762,20 +768,35 @@ An inverter (`inverts` `Y: A`) turns low into high, and a second one turns it ba
 the same supply and nothing but inputs hangs on that net: a pin of a controller, a resistor or a plug there could pull it down.
 A load switch (`open-while-low`) and a relay (`contacts`) are open while their input is low or their coil has no voltage.
 
-A net may be alive in the proof and dead on the bench, because no firmware does what is assumed.
+A pin gives no more than its absolute maximum. A switching regulator with its coil keeps the net that it feeds at 1.1 times what the
+source says of it, if nothing but resistors comes to the pin that measures; J021 then says so.
+
+Where the numbers do not settle, a net counts as alive. A net may be alive in the proof and dead on the bench, because no firmware
+does what is assumed.
 The other way round is an error in Nihilo.
 
 ### J021 - What a stop rests on
 
-The stop cuts its nets whatever the firmware does. That is about the voltages that stay: how long
-capacitors hold theirs, and what a motor feeds back while it turns, is not in it, and neither is what
-leaks through open contacts and transistors that are off. The help lists all that keeps the net alive if it fails alone:
+The stop cuts its nets for good in the circuit as it is drawn, whatever its pins do. That is a statement about a drawing and
+no certificate: somebody who knows safety still has to look at the machine. Never looked at are
+
+- how long it takes: capacitors keep their voltage for a while, and a motor that turns feeds back;
+- what leaks through open contacts and through transistors that are off;
+- the voltage lost in the wires between boards, but for the sentence about grounds below;
+- a jumper, a test clip or a foreign plug on contacts that the drawing leaves open, and solder where it does not belong;
+- a contact that welds, a part that ages or breaks: the help says which ones matter, and two failures at once are not looked at;
+- water, dust, sparks, heat, lightning, radio and what comes through the air from one trace to the next;
+- numbers in a package or a source that are wrong.
+
+The help lists all that keeps the net alive if it fails alone:
 contacts that stay closed, transistors, diodes and resistors that break or become a wire, chips ("and its supply": also if only that is
 gone), wires and plugs of cables that open, and the insulation between two wires beside each other.
 
 "Counted is that ..." names what nobody can see in the source and was taken for granted: that a supply that somebody
-sets gives no more than a tenth above what its net is named for, that the supply of a chip that holds something is there, and that
-nobody puts a second supply into a plug that is empty in this machine.
+sets gives no more than a tenth above what its net is named for, that a switching regulator keeps its net, that the supply of a
+chip that holds something is there, that nothing is put into a plug or on a row of pins that is empty in this machine and joined
+with what is cut, and that the grounds of two boards differ by less than so much where one holds a gate of the other: 7 A in 10 m of
+0.75 mm2 are 1.6 V, and open a transistor.
 
 ### J022 - A stop that takes nothing away
 

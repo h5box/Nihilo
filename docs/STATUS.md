@@ -150,6 +150,7 @@ joint does within a step is not recorded. The shaft of a motor turns with the ci
 hangs on it pulls evenly for that time. Bodies pass through each other. The angles before 0 s are those of `pose`, whatever
 the parts on a shaft say about where they are.
 
+The proof of a stop is about a drawing and is no certificate: docs/DIAGNOSTICS.md, J021, lists what is never looked at.
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; whether the
 frames that `bus` lists are those the firmware sends, and whether the line is short enough for its rate; how warm a wire gets; tracks and contacts on the way of
 a supply, and parts in its ground; whether bodies hit each other. The mass of a unit is that of a
