@@ -17,8 +17,8 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- One type of microcontroller, the CH32V003. A device may have several, each with firmware of its
-  own: `check` takes it and the compiler builds an image for each, but the simulator still runs
+- Two types of microcontroller, the CH32V003 and the ESP32-C3. A device may have several, each with
+  firmware of its own: `check` takes it and the compiler builds an image for each, but the simulator still runs
   one per device, so nothing that needs a run (`sim`, `evolve`, `redteam`, `fab`) takes such a
   device. The steps of its production test are there and have not been played. No FPGA, no
   logic of one's own, no radio, no mains voltage.
@@ -140,7 +140,19 @@ does not change its edges. Address and count of a DMA channel that is written wh
 is enabled are a fault and stay as they were, as the manual has it (RM 8.3.4). WCH's own example
 SoftUART does just that, so here it sends only its first byte; whether the chip takes it is open.
 
-**HAL.** I2C is made in software and runs at 271 to 289 kHz where 400 are asked for, and at 80 to
+**ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a
+chip. The radio is not there. The model has the core at 80 MHz or less, interrupts, both UARTs, the
+system timer, watchdogs, pins and resets; every other unit and register it refuses with a message:
+160 MHz, ADC, PWM, I2C, SPI, DMA, RMT, CAN, USB, sleep modes, the timers of the timer groups, code in
+the RAM, writing flash, user mode, drive strengths of the outputs, a reset of the core alone. That
+`hal_half_write()` lets go of the wire within 2 us holds as long as no interrupt comes in between. The
+times are more approximate than those of other chips: Espressif publishes no table of instructions,
+and what it costs to fill the cache from the flash is left out, so the program is slower at its first
+pass on the real chip. The device starts by direct boot, which the manual describes, without a loader:
+no update over the air, no encrypted flash. The brown-out detector is not set up; below 2.7 V the model
+is off, the true chip may do anything between 3.0 V and there.
+
+**HAL.** On the CH32V003 I2C is made in software and runs at 271 to 289 kHz where 400 are asked for, and at 80 to
 87 kHz for 100. The times of the bus are kept. Pulses for addressable lamps are timed by timer
 and DMA. That interrupts of up to 52 us do not spoil a frame rests on the assumed cost of
 instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` returns
@@ -317,6 +329,7 @@ the package.
 | part | assumed |
 |---|---|
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
+| ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
 | SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |

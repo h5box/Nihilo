@@ -11,7 +11,7 @@
 
 > **In English.** Nihilo is a compiler for hardware, made for AI agents. One text source describes a device: circuit, board, enclosure, firmware and what it has to do. It compiles to a native
 > program that behaves like the device, and to the files a factory needs to build it. There is no editor to draw in. Nothing has been built yet: all results come from simulation and from comparing
-> with other programs. Today it knows one microcontroller, the CH32V003, boards with two layers after the rules of JLCPCB, and printed enclosures. The documentation is in English:
+> with other programs. Today it knows two microcontrollers, the CH32V003 and the beginnings of the ESP32-C3, boards with two layers after the rules of JLCPCB, and printed enclosures. The documentation is in English:
 > [language](docs/LANGUAGE.md), [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md).
 
 ## 装
@@ -119,9 +119,9 @@ nihilo view
 
 ## 现在的范围
 
-- 单片机只有一种，CH32V003；一台设备里一颗。没有无线，没有市电。
+- 单片机有两种：CH32V003 和 ESP32-C3（只到直接启动、串口、引脚和计时，无线不用）；一台设备里一颗。没有市电。
 - 电路板两层，外壳用 3D 打印。工厂文件按嘉立创（JLCPCB）的规则做。
-- 元件库还很小：18 个元件包，外加 3 个只在仿真里出现的外部设备（USB 主机、串口终端、台式电源）。缺的可以在项目里自己写，`nihilo explain model` 有说明。
+- 元件库还很小：19 个元件包，外加 3 个只在仿真里出现的外部设备（USB 主机、串口终端、台式电源）。缺的可以在项目里自己写，`nihilo explain model` 有说明。
 - 不联网：价格和库存是元件包里写明日期的那一天的，下单也不会自动发生。
 - 项目就是程序：项目里自带的元件模型是 C 代码，仿真时在你的电脑上编译并运行。别人的项目，看过再跑。
 
