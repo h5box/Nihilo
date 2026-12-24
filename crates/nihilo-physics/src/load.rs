@@ -433,15 +433,51 @@ fn known(d: &Design, at: PinRef, amps: &[f64]) -> Known {
     }
 }
 
+/// The transistors of a leg of a bridge on this net, which take turns: those that feed it from a
+/// supply and those that lead away from it, none where one of the kinds is missing. Both are never on at
+/// once, and what hangs there keeps its current meanwhile, so it carries what all of them carry.
+fn taking_turns(d: &Design, net: NetId) -> Vec<PinRef> {
+    let channel = |r: &PinRef| {
+        let e = d.parts[r.part].elements.first()?;
+        let (drain, source) = (e.nodes.first()?, e.nodes.get(2)?);
+        let here = Node::Pin(r.pin);
+        let far = if *drain == here { source } else { drain };
+        // Fed from above: through the source of an n-channel transistor, the drain of a p-channel one.
+        let upper = match e.kind {
+            ElementKind::Nmos => *source == here,
+            ElementKind::Pmos => *drain == here,
+            _ => return None,
+        };
+        let to = net_of(d, r.part, far).filter(|to| *to != net && (*source == here || *drain == here))?;
+        (upper == (d.nets[to].kind == NetKind::Power)).then_some(upper)
+    };
+    let all: Vec<(PinRef, bool)> = d.pins_on(net).filter_map(|(r, _)| Some((r, channel(&r)?))).collect();
+    let both = all.iter().any(|x| x.1) && all.iter().any(|x| !x.1);
+    if both { all.into_iter().map(|x| x.0).collect() } else { Vec::new() }
+}
+
 /// What flows in a net that is no supply by name: a transistor's drain with a motor on it, what
 /// lies behind a fuse. The pin known to carry most feeds the others here, whichever way it
 /// really goes. What it carries and no other is known to must leave through the pins of which
 /// nothing is known, a connector's for instance. If there is one of these, that is certain, and
-/// it is no less than what is said here. How it divides among several is a guess.
+/// it is no less than what is said here. How it divides among several is a guess. Of a bridge, see
+/// [`taking_turns`].
 fn switched(d: &Design, net: NetId, amps: &[f64]) -> Option<(Currents, Paths)> {
     let real = |r: &PinRef| d.def(r.part).on_board() && d.def(r.part).class != PartClass::TestPoint;
     let mut pins: Vec<(PinRef, Known)> = d.pins_on(net).map(|(r, _)| r).filter(real).map(|r| (r, known(d, r, amps))).collect();
     let size = |k: &Known| if let Known::Amps(a) = k { *a } else { 0.0 };
+    let turns = taking_turns(d, net);
+    let outlets: Vec<PinRef> = pins.iter().filter(|(_, k)| matches!(k, Known::Nothing)).map(|(r, _)| *r).collect();
+    if !turns.is_empty() && !outlets.is_empty() {
+        let mut out: Currents = pins.iter().filter(|(r, _)| turns.contains(r)).map(|(r, k)| (*r, -size(k))).collect();
+        // What else is known to take some, such as a resistor that damps the edges, may come back from there.
+        let all = -out.values().sum::<f64>();
+        if all <= 0.0 {
+            return None;
+        }
+        outlets.iter().for_each(|r| *out.entry(*r).or_default() += all / outlets.len() as f64);
+        return Some((out, if outlets.len() == 1 { Paths::Through } else { Paths::Assumed }));
+    }
     let most = (0..pins.len()).max_by(|a, b| size(&pins[*a].1).total_cmp(&size(&pins[*b].1)))?;
     let (from, found) = pins.remove(most);
     let all = size(&found);
@@ -703,6 +739,38 @@ mod tests {
         };
         assert_eq!(look("two.P1"), ([0.0, 2.0, 2.0], false));
         assert_eq!(look("X"), ([1.0, 1.0, 2.0], true));
+    }
+
+    /// A leg of a bridge with a motor on a contact: the winding keeps its current while the two
+    /// transistors take turns, so all of both goes out there.
+    #[test]
+    fn a_motor_on_a_bridge() {
+        let look = |upper: &str, low: &str| {
+            let mut p = Project::detached();
+            let source = format!(
+                "use transistor/ao3400a, transistor/ao3401a, connector/header, passive
+                device T {{
+                    net VBUS 5V; net GND ground; net G; net K; net X; net LOW
+                    {upper}
+                    lower: Ao3400a; lower.D -- X; lower.S -- {low}; lower.G -- K
+                    LOW -- shunt: Res(100) -- GND
+                    one: Header4; one.P1 -- X; one.P2 -- VBUS; one.P3 -- G; one.P4 -- GND
+                    board {{ size 50mm x 38mm }}
+                }}"
+            );
+            p.overlay.insert("hw/main.nhl".into(), source);
+            let c = compile(&p);
+            let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+            let amps = averages(&one(&d, &[("upper", 3.0), ("lower", 1.5)]));
+            let (pins, paths) = switched(&d, d.net_by_name("X").unwrap(), &amps).unwrap();
+            assert!(pins.values().sum::<f64>().abs() < 1e-12 && paths == Paths::Through, "{pins:?}");
+            pins.iter().find(|(p, _)| d.pin_path(**p) == "one.P1").map_or(0.0, |x| x.1.abs())
+        };
+        let nmos = "upper: Ao3400a; upper.D -- VBUS; upper.S -- X; upper.G -- G";
+        let pmos = "upper: Ao3401a; upper.S -- VBUS; upper.D -- X; upper.G -- G";
+        for upper in [nmos, pmos] {
+            assert_eq!([look(upper, "GND"), look(upper, "LOW")], [4.5, 4.5], "{upper}");
+        }
     }
 
     #[test]

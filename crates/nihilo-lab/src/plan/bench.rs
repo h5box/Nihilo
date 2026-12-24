@@ -315,7 +315,7 @@ impl<'a> Bench<'a> {
     pub fn lasting(&mut self, from: NetId, to: NetId, moments: &[f64]) -> Result<(Vec<f64>, f64), Diag> {
         let from = self.touch(from, to)?;
         let start = self.s.now();
-        let mut at = |b: &mut Self, t: f64| {
+        let at = |b: &mut Self, t: f64| {
             b.s.run_until(start + t)?;
             b.s.volts(0, from)
         };

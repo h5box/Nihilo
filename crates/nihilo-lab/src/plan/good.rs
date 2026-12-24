@@ -184,7 +184,7 @@ pub fn ranges(
             let jobs: Vec<usize> = (0..runs).collect();
             let end = |run: &usize| {
                 let edge = |f: usize| if spread::at_high_edge(*run, f) { 1.0 } else { 0.0 };
-                let (board, room) = spread::board(&good.design, factors_of_all, true, &edge);
+                let (board, room) = spread::board(&good.design, factors_of_all, true, edge);
                 Ok::<_, Diag>(Bench::new(good, &board, room)?.lasting(*from, *to, &[])?.1)
             };
             let ends = w.each(&jobs, end, |_, _| None)?.into_iter().collect::<Result<Vec<f64>, Diag>>()?;
