@@ -91,6 +91,7 @@ typedef struct nh_cpu {
                          than WFI, WFE, CORE and MRET */
 
     bool watched;   /* the model sets it when a watchdog that the program has started counts */
+    bool bitten;    /* the model sets it when it resets the chip because a watchdog was not fed */
     uint32_t lags;  /* see nh_core_lags() */
     int64_t charge; /* what translated code takes for a wait state */
     uint32_t last;  /* what the word that counts is in the last cycle of what is left for it */

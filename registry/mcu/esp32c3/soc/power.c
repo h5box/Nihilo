@@ -117,6 +117,8 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->cpu.asleep = 1;
     c->sleep = HALTED;
     c->cause = cause;
+    c->cpu.bitten = cause == RESET_MWDT0 || cause == RESET_MWDT1 || cause == RESET_RWDT_CORE || cause == RESET_RWDT ||
+                    cause == RESET_SWD;
     if (cause == RESET_CHIP || cause == RESET_RWDT || cause == RESET_SWD)
         rtc_reset(c);
     if (cause == RESET_SWD)

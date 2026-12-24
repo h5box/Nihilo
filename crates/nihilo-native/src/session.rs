@@ -118,7 +118,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 6;
+const PROTOCOL: u32 = 7;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
