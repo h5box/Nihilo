@@ -135,6 +135,8 @@ static bool execute(nh_time t, char *text) {
         nh_circuit_load(circuit, t, index, x);
     } else if (!strcmp(verb, "param") && sscanf(args, "%d %lf %llu %d", &index, &x, &end, &other) == 4) {
         nh_circuit_param(circuit, t, index, x, end, other);
+    } else if (!strcmp(verb, "ahead") && sscanf(args, "%llu %d %lf", &end, &index, &x) == 3) {
+        nh_circuit_param(circuit, t + end, index, x, t + end, 0);
     } else if (!strcmp(verb, "ambient") && sscanf(args, "%lf %llu", &x, &end) == 2) {
         nh_circuit_ambient(circuit, t, x, end);
     } else if (!strcmp(verb, "turn") && sscanf(args, "%d %lf %lf", &index, &x, &y) == 3) {

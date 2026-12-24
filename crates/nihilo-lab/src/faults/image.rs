@@ -153,7 +153,7 @@ fn plugged(d: &Design, contact: PinRef) -> Vec<PinRef> {
 }
 
 fn element(name: &str, pin: usize, closed: bool) -> Element {
-    let params = [("ron", if closed { WIRE_OHMS } else { TOUCH_OHMS }), ("roff", AIR_OHMS), ("closed", f64::from(closed))];
+    let params = [("ron", if closed { WIRE_OHMS } else { TOUCH_OHMS }), ("roff", AIR_OHMS), ("closed", f64::from(closed)), ("limit", 0.0)];
     Element {
         name: name.into(),
         kind: ElementKind::Switch,

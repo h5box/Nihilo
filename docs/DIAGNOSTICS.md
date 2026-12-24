@@ -919,8 +919,10 @@ for what draws the current, or a pair of wires: RS-485 bears 7 V between the gro
 ### S020 - The simulation cannot go on
 
 The equations of the circuit have no solution at this moment, whatever the step. The
-message names the nets. Usual causes are two ideal sources against each other, or an
-element with an absurd value. The session answers nothing else from then on, but it can go
+message names some nets of the part of the circuit where that happens, and the parts whose
+currents do not settle: look at these first. Usual causes are two ideal sources against each other, or an
+element with an absurd value. It also ends when a model tells the circuit of something later than its own
+moment and the next one is earlier: "asked to go back". That is a mistake of the model or of Nihilo. The session answers nothing else from then on, but it can go
 back to a snapshot that was taken before.
 
 ### S021 - The simulation died or answered nonsense

@@ -75,6 +75,7 @@ cases! {
     regulator_starts: start_up();
     regulator_into_a_short: short_circuit();
     regulator_drops_out: dropout();
+    switch_with_a_limit: limited_switch();
     regulator_enabled_slowly: enable();
     capacitance_under_bias: bias();
     buzzer_at_2700_hertz: buzzer().ringing(RINGING, &["N", "G", "TONE"]);
