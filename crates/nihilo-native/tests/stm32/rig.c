@@ -362,7 +362,11 @@ static bool started(void) {
 }
 
 void rig_start(void) {
+    rig_start_with(0);
+}
+void rig_start_with(double crystal) {
     rig_new();
+    bench_param(b, PARAM_HSE, crystal);
     bench_power(b, true);
     CHECK(run_until(started, 100 * NH_MS));
     CHECK(core()->cpu.pc == START);

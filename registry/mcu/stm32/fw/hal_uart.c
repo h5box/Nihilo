@@ -4,9 +4,15 @@
 #include "hal_half.h"
 #include "stm32.h"
 
-typedef struct {
-    volatile uint32_t cr1, cr2, cr3, brr, gtpr, rtor, rqr, isr, icr, rdr, tdr, presc;
-} usart;
+#define CR1(port) ((port) + 0x00)
+#define CR2(port) ((port) + 0x04)
+#define CR3(port) ((port) + 0x08)
+#define BRR(port) ((port) + 0x0c)
+#define ISR(port) ((port) + 0x1c)
+#define ICR(port) ((port) + 0x20)
+#define RDR(port) ((port) + 0x24)
+#define TDR(port) ((port) + 0x28)
+#define PRESC(port) ((port) + 0x2c)
 /* cr1 */
 #define UE BIT(0)
 #define RE BIT(2)
@@ -32,11 +38,10 @@ static const struct {
     uint32_t base, enable;
     uint8_t bit, irq;
 } units[HAL_SERIAL_PORTS] = {
-    [HAL_USART1] = {0x40013800, 0x40021060, 14, 37}, [HAL_USART2] = {0x40004400, 0x40021058, 17, 38},
-    [HAL_USART3] = {0x40004800, 0x40021058, 18, 39}, [HAL_UART4] = {0x40004c00, 0x40021058, 19, 52},
-    [HAL_LPUART1] = {0x40008000, 0x4002105c, 0, 91},
+    [HAL_USART1] = {0x40013800, RCC_APB2ENR, 14, 37},  [HAL_USART2] = {0x40004400, RCC_APB1ENR1, 17, 38},
+    [HAL_USART3] = {0x40004800, RCC_APB1ENR1, 18, 39}, [HAL_UART4] = {0x40004c00, RCC_APB1ENR1, 19, 52},
+    [HAL_LPUART1] = {0x40008000, RCC_APB1ENR2, 0, 91},
 };
-#define UNIT(unit) ((usart *)units[unit].base)
 
 typedef struct {
     uint8_t bytes[HAL_UART_BUFFER];
@@ -49,21 +54,21 @@ typedef struct {
 static serial ports[HAL_SERIAL_PORTS];
 
 static void interrupt(int unit) {
-    usart *u = UNIT(unit);
+    uint32_t u = units[unit].base;
     serial *s = &ports[unit];
     uint32_t isr;
-    while ((isr = u->isr) & RXFNE) {
-        uint8_t byte = (uint8_t)u->rdr;
+    while ((isr = io_get(ISR(u))) & RXFNE) {
+        uint8_t byte = (uint8_t)io_get(RDR(u));
         if (!(isr & (FE | NE)) && !s->deaf && s->head - s->tail < HAL_UART_BUFFER - 1) {
             s->bytes[s->head % HAL_UART_BUFFER] = byte;
             s->head++;
         }
-        u->icr = isr & (FE | NE);
+        io_put(ICR(u), isr & (FE | NE));
     }
-    u->icr = ORE; /* the byte that found no room is gone, those before it have been read */
+    io_put(ICR(u), ORE); /* the byte that found no room is gone, those before it have been read */
     /* Once only: the FIFO stays empty until somebody writes again. */
-    if ((u->cr3 & TXFTIE) && (u->isr & BIT(27))) {
-        u->cr3 &= ~TXFTIE;
+    if ((io_get(CR3(u)) & TXFTIE) && (io_get(ISR(u)) & BIT(27))) {
+        io_clear(CR3(u), TXFTIE);
         s->drained = true;
     }
 }
@@ -111,22 +116,22 @@ static bool divide(int unit, uint32_t baud, uint32_t *presc, uint32_t *brr) {
 }
 
 static void start(hal_uart port, uint32_t presc, uint32_t brr, uint32_t cr3) {
-    usart *u = UNIT(port.unit);
+    uint32_t u = units[port.unit].base;
     serial *s = &ports[port.unit];
-    REG(units[port.unit].enable) |= BIT(units[port.unit].bit);
-    (void)REG(units[port.unit].enable);
-    if (u->cr1 & TE) /* what has been written goes out at the old rate */
-        while (!(u->isr & TC)) {
+    io_set(units[port.unit].enable, BIT(units[port.unit].bit));
+    io_get(units[port.unit].enable);
+    if (io_get(CR1(u)) & TE) /* what has been written goes out at the old rate */
+        while (!(io_get(ISR(u)) & TC)) {
         }
-    u->cr1 = 0;
+    io_put(CR1(u), 0);
     s->head = s->tail = 0;
     s->deaf = false;
-    u->cr2 = 0;
-    u->cr3 = cr3 | TXFTCFG_EMPTY | EIE;
-    u->presc = presc;
-    u->brr = brr;
-    u->cr1 = FIFOEN | UE;
-    u->cr1 = FIFOEN | RXFNEIE | TE | RE | UE;
+    io_put(CR2(u), 0);
+    io_put(CR3(u), cr3 | TXFTCFG_EMPTY | EIE);
+    io_put(PRESC(u), presc);
+    io_put(BRR(u), brr);
+    io_put(CR1(u), FIFOEN | UE);
+    io_put(CR1(u), FIFOEN | RXFNEIE | TE | RE | UE);
     irq_enable(units[port.unit].irq, FIRST_BUSES);
 }
 
@@ -142,17 +147,17 @@ void hal_uart_init(hal_uart port, uint32_t baud) {
 
 /* The core sleeps while more is waiting than the FIFO takes. */
 static void write(int unit, const uint8_t *from, size_t n) {
-    usart *u = UNIT(unit);
+    uint32_t u = units[unit].base;
     serial *s = &ports[unit];
     while (n) {
-        if (u->isr & TXFNF) {
-            u->tdr = *from++;
+        if (io_get(ISR(u)) & TXFNF) {
+            io_put(TDR(u), *from++);
             n--;
             continue;
         }
         s->drained = false;
         uint32_t mask = irqs_off();
-        u->cr3 |= TXFTIE;
+        io_set(CR3(u), TXFTIE);
         irqs_back(mask);
         sleep_until(&s->drained);
     }
@@ -207,23 +212,23 @@ int hal_half_init(hal_half half, uint32_t baud, hal_pin direction) {
 
 void hal_half_write(hal_half half, const void *data, size_t n) {
     int unit = half.port.unit;
-    usart *u = UNIT(unit);
+    uint32_t u = units[unit].base;
     serial *s = &ports[unit];
     if (!n)
         return;
     s->deaf = true;
     uint32_t mask = irqs_off();
-    u->cr1 &= ~RE;
+    io_clear(CR1(u), RE);
     irqs_back(mask);
     if (s->direction != HAL_NO_PIN)
         hal_pin_write(s->direction, true);
     write(unit, data, n);
-    while (!(u->isr & TC)) {
+    while (!(io_get(ISR(u)) & TC)) {
     }
     if (s->direction != HAL_NO_PIN)
         hal_pin_write(s->direction, false);
     mask = irqs_off();
-    u->cr1 |= RE;
+    io_set(CR1(u), RE);
     irqs_back(mask);
     s->deaf = false;
 }
