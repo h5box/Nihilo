@@ -78,20 +78,26 @@ static void systimer_irqs(chip *c) {
 static void systimer_due(chip *c, int n) {
     uint32_t conf = c->systimer.r[ST_TARGET_CONF + n];
     c->systimer.r[ST_RAW] |= BIT(n);
-    if (conf & PERIOD_MODE && conf & 0x3ffffff) {
-        c->systimer.target[n] += conf & 0x3ffffff;
+    if (conf & PERIOD_MODE && c->systimer.length[n]) {
+        c->systimer.target[n] += c->systimer.length[n];
         systimer_plan(c, n);
     }
     systimer_irqs(c);
 }
 
+/* TRM 10.5.3: where the periods begin. The manual sets the mode after it has loaded the length. */
+static void periods_begin(nh_part *p, chip *c, int n) {
+    if (!c->systimer.length[n])
+        nh_fault(p, "target %d of the system timer has a period of 0", n);
+    c->systimer.target[n] = unit_count(c, unit_of_target(c, n)) + c->systimer.length[n];
+}
+
 /* TRM 10.5.2 and 10.5.3: the settings of a target come into force with this. */
 static void target_load(nh_part *p, chip *c, int n) {
     uint32_t conf = c->systimer.r[ST_TARGET_CONF + n], *target = &c->systimer.r[ST_TARGET_HI + 2 * n];
+    c->systimer.length[n] = conf & 0x3ffffff;
     if (conf & PERIOD_MODE) {
-        if (!(conf & 0x3ffffff))
-            nh_fault(p, "target %d of the system timer has a period of 0", n);
-        c->systimer.target[n] = unit_count(c, unit_of_target(c, n)) + (conf & 0x3ffffff);
+        periods_begin(p, c, n);
     } else {
         c->systimer.target[n] = ((uint64_t)target[0] << 32 | target[1]) & COUNT_MASK;
     }
@@ -122,6 +128,9 @@ static void systimer_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint3
             r[at] = ST_VALID;
         }
         return;
+    } else if (at - ST_TARGET_CONF < 3) {
+        if (~old & value & PERIOD_MODE)
+            periods_begin(p, c, (int)(at - ST_TARGET_CONF));
     } else if (at - ST_COMP_LOAD < 3) {
         target_load(p, c, (int)(at - ST_COMP_LOAD));
     } else if (at - ST_UNIT_LOAD < 2) {
@@ -142,6 +151,7 @@ static void systimer_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint3
 static void systimer_reset(chip *c) {
     memset(c->systimer.count, 0, sizeof c->systimer.count);
     memset(c->systimer.target, 0, sizeof c->systimer.target);
+    memset(c->systimer.length, 0, sizeof c->systimer.length);
     unit_set(c, 0, 0);
     unit_set(c, 1, 0);
     for (int n = 0; n < 3; n++)
@@ -254,6 +264,9 @@ static nh_time rwdt_end(const chip *c) {
 }
 
 static void watchdogs_plan(chip *c) {
+    /* Those of the start from the flash, which end when it has succeeded, are not the program's. */
+    uint32_t on = c->timg[0][TG_WDTCONFIG0] | c->timg[1][TG_WDTCONFIG0] | c->rtc[RTC_WDTCONFIG0];
+    c->cpu.watched |= (on & WDT_EN) != 0;
     wait_for(c, WAIT_MWDT, mwdt_end(c, 0));
     wait_for(c, WAIT_MWDT + 1, mwdt_end(c, 1));
     wait_for(c, WAIT_RWDT, rwdt_end(c));
@@ -370,6 +383,7 @@ static void timg_reset(chip *c, int n) {
 /* Sleep and everything that belongs to it is left out. */
 static const reg rtc_regs[] = {
     {RTC_OPTIONS0, 1, PLAIN, 0x1c00a000, SW_SYS_RST | SW_CPU_RST, "RTC_CNTL_OPTIONS0_REG"},
+    {0x34 / 4, 1, PLAIN, 0xc40000, BIT(22), "RTC_CNTL_ANA_CONF_REG"}, /* power of the bus to the ADC */
     {RTC_RESET_STATE, 1, SHOWN, 0, 0, "RTC_CNTL_RESET_STATE_REG"},
     {RTC_INT_ENA, 1, PLAIN, 0, RTC_INT_WDT, "RTC_CNTL_INT_ENA_RTC_REG"},
     {RTC_INT_RAW, 1, PLAIN, 0, 0, "RTC_CNTL_INT_RAW_RTC_REG"},

@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "Adjustable shunt reference, 2.5 V, 1 %, SOT-23"
+use passive
+
+// JSCJ CJ431, M, Oct 2017, pages 2 and 5. Typical values. It draws as much current from CATHODE to ANODE as keeps REF
+// at 2.5 V. Below 0.45 mA, 1 mA for the worst, it does not regulate: the resistor in front must leave that much at full load.
+// REF and CATHODE lie the other way round in the TL431 of Texas Instruments in the same case.
+// From where on it draws current below 2.5 V, 2 V, and that it saturates at some 1.8 V are estimates, and the bandwidth is, 1 MHz.
+// Left out: that a capacitor of 10 nF to 10 uF at CATHODE may make it oscillate; that REF falls by 1 mV for a volt more
+// at CATHODE; the drift with temperature, 4.5 mV over all.
+part Cj431 {
+    class regulator
+    brief "CJ431, 2.5 V to 36 V, 100 mA, SOT-23"
+    pin 1 REF analog required
+    pin 2 CATHODE analog absolute ..36V required
+    pin 3 ANODE analog required
+    stimulus volts 2.5V 2.475V..2.525V "at REF"
+    model {
+        // At 10 mA the error amplifier has to give 0.8 V, of which it needs 12 mV at its input.
+        supply reference IDEAL ANODE volts volts ohms 1ohm
+        supply shift IDEAL NEEDED volts 12mV ohms 1ohm
+        sense error REF NEEDED BASE ANODE CATHODE ANODE gain 67 gbw 1MHz ohms 100ohm low 0V high 1V
+        npn pass CATHODE BASE FOOT is 1e-14A bf 200
+        resistor foot FOOT ANODE ohms 10ohm
+        nmos knee CATHODE REF ANODE vto 2V kp 0.0036 body_is 1e-14
+        load bias REF ANODE amps 1.5uA volts_min 1V
+        diode reverse ANODE CATHODE is 1e-14A rs 1ohm
+    }
+    rating { amps 150mA; watts 0.3W; theta-ja 417C/W; junction ..150C; ambient -25C..85C }
+    source {
+        maker "JSCJ"; mpn "CJ431"; lcsc "C3113"
+        cpl 180deg
+        price 0.034USD from 10; price 0.027USD from 100; price 0.0234USD from 300
+        price 0.0205USD from 3000; price 0.0194USD from 6000; price 0.0187USD from 9000
+        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C3113.pdf"
+    }
+    // The maker's suggested pads.
+    footprint "SOT-23" {
+        pad 1 rect 0.8mm x 0.6mm at -1.01mm 0.95mm
+        pad 2 rect 0.8mm x 0.6mm at -1.01mm -0.95mm
+        pad 3 rect 0.8mm x 0.6mm at 1.01mm 0mm
+        pin1 -1.6mm 1.5mm
+    }
+    body 1.3mm x 2.9mm x 1.15mm color "#202020"
+}

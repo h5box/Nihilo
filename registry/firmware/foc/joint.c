@@ -1,5 +1,11 @@
 #include "joint.h"
 
+/* All of it runs in every period. Behind a flash with wait states the core would spend half of the period waiting:
+ * these functions stand in RAM where the linker script knows `.ramcode`. */
+#if defined(__clang__) && defined(__arm__)
+#pragma clang section text = ".ramcode"
+#endif
+
 #define COPPER 0.00393f /* 1/K, of the resistance of copper at 20 C */
 
 /* For so many periods the angle may be missing or wrong. The rotor goes on as before. */
@@ -23,21 +29,30 @@ static void fail(joint *j, joint_fault why) {
     j->hold_at = j->position;
 }
 
+/* Of the bridge itself: also in a joint that still brakes or holds after another fault. */
+static void give_up(joint *j, joint_fault why) {
+    fail(j, why);
+    j->fault = why;
+    j->cut = true;
+}
+
 static joint_reaction reaction(const joint *j) {
     joint_reaction wanted =
         j->fault == JOINT_SILENCE || j->fault == JOINT_STOPPED ? j->config.silent : j->config.failed;
     switch (j->fault) {
+    /* What the supply cannot take or give, and what the heat does not allow, drive() leaves out by
+     * itself; it turns the energy of the motion into heat, which a short of a fast motor does not:
+     * brake(). */
     case JOINT_SILENCE:
     case JOINT_STOPPED:
     case JOINT_NO_THERMOMETER:
-        return wanted;
-    /* Without an angle, without a supply, or where the supply must not get anything back, only
-     * the short remains. */
-    case JOINT_ENCODER:
-    case JOINT_ANGLE:
     case JOINT_OVERVOLTAGE:
     case JOINT_UNDERVOLTAGE:
     case JOINT_TOO_HOT:
+        return wanted;
+    /* Without an angle only the short remains. */
+    case JOINT_ENCODER:
+    case JOINT_ANGLE:
         return wanted == JOINT_COAST ? JOINT_COAST : JOINT_BRAKE;
     /* The bridge or what it is connected to is broken. */
     default:
@@ -195,7 +210,7 @@ static void apply(const joint *j, foc_dq volts, foc_dq amps, foc_angle at, joint
     foc_modulate(foc_unpark(volts, at), j->bus, out->duty);
     float phase[3];
     foc_unclarke(foc_unpark(amps, at), phase);
-    float lost = j->config.dead_s * j->config.hertz, soft = 0.01f * j->config.amps_max;
+    float lost = j->motor.dead_s * j->config.hertz, soft = 0.01f * j->config.amps_max;
     for (int i = 0; i < 3; i++) {
         out->duty[i] += lost * foc_clamp(phase[i] / soft, -1.0f, 1.0f);
         out->duty[i] = foc_clamp(out->duty[i], 0.0f, j->config.duty_max);
@@ -226,8 +241,8 @@ static bool astray(joint *j) {
     float w = j->rotor.speed * (float)j->motor.poles;
     float induced = w * j->flux;
     foc_dq stray = {
-        j->volts.d - j->motor.ohms * j->amps.d + w * j->motor.henries * j->amps.q,
-        j->volts.q - j->motor.ohms * j->amps.q - w * j->motor.henries * j->amps.d - induced,
+        j->stood.d - j->motor.ohms * j->amps.d + w * j->motor.henries * j->amps.q,
+        j->stood.q - j->motor.ohms * j->amps.q - w * j->motor.henries * j->amps.d - induced,
     };
     float part = j->period / 0.002f;
     j->stray.d += part * (stray.d - j->stray.d);
@@ -251,14 +266,20 @@ static void drive(joint *j, float q, foc_dq fixed, foc_ab amps, joint_drive *out
              foc_turn(w * j->period), amps, out);
 }
 
-static void brake(const joint *j, const float amps[3], joint_drive *out) {
+/* All low sides on. A fast motor makes more current than the transistors bear, and each time the
+ * bridge lets go of it, it runs into the supply: a boost converter. So once that has happened, the
+ * short waits until the supply has room; a motor that turns freely gives nothing back. */
+static void brake(joint *j, const float amps[3], joint_drive *out) {
     out->on = true;
     for (int i = 0; i < 3; i++) {
         out->duty[i] = 0;
-        /* A fast motor makes more than the transistors bear. */
         if (foc_abs(amps[i]) > j->config.amps_max) {
             out->on = false;
+            j->pumps = true;
         }
+    }
+    if (j->pumps && j->bus > j->config.volts_soft) {
+        out->on = false;
     }
 }
 
@@ -332,7 +353,7 @@ static void calibrate(joint *j, const joint_sense *in, foc_ab amps, joint_drive 
         j->blind = 0;
     }
 
-    /* Resistance: the slope between two currents, so that what the dead time takes falls out. */
+    /* Resistance: the slope between two currents, and what the dead time takes. */
     if (j->stage <= RIPPLE) {
         float aim = j->stage <= MEAN_1 ? 0.5f * c->calibration_amps : c->calibration_amps;
         float volts = j->push;
@@ -364,6 +385,10 @@ static void calibrate(joint *j, const joint_sense *in, foc_ab amps, joint_drive 
                     stage(j, RAMP_2);
                 } else {
                     j->motor.ohms = (j->push - j->first_volts) / (d - j->first_amps);
+                    /* What is left without a current: u loses one way, v and w the other, which
+                     * makes 4/3 of what one leg loses. */
+                    float lost = j->push - j->motor.ohms * d;
+                    j->motor.dead_s = foc_clamp(0.75f * lost / j->bus, 0.0f, 0.05f) * j->period;
                     if (!(j->motor.ohms > 0.001f)) {
                         fail(j, JOINT_NO_MOTOR);
                         return;
@@ -516,17 +541,48 @@ static void react(joint *j, const float phases[3], foc_ab amps, joint_drive *out
     }
 }
 
+void joint_rest(joint *j) {
+    if (!j->owes) {
+        return;
+    }
+    j->owes = false;
+    heat(j, j->phases);
+    if (j->state != JOINT_RUNNING) {
+        return;
+    }
+    if (astray(j)) {
+        fail(j, JOINT_ANGLE);
+    } else if (j->config.patience_s > 0 && ++j->silence > periods(j, j->config.patience_s)) {
+        fail(j, JOINT_SILENCE);
+    }
+}
+
 void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
     const joint_config *c = &j->config;
     *out = (joint_drive){0};
+    joint_rest(j);
+    j->stood = j->volts;
 
-    /* 0.25 ms: what the capacitors do is slower, what the PWM does to the reading is faster. */
-    j->bus = j->bus > 0 ? j->bus + j->period / 0.00025f * (in->bus - j->bus) : in->bus;
+    /* At full power the capacitors move by a volt in a period or two, so there is little time to smooth. */
+    j->bus = j->bus > 0 ? j->bus + j->period / (j->period + 0.00002f) * (in->bus - j->bus) : in->bus;
     if (j->state != JOINT_CALIBRATING || j->stage == ZERO) {
         follow(j, in);
     }
     j->speed = j->rotor.speed * j->joint_per_motor;
     j->position = foc_turns(j->rotor.at - j->home) * FOC_TAU * j->joint_per_motor;
+
+    if (in->asleep) {
+        /* Nothing moves by itself when it wakes up: that takes a joint_clear(). */
+        j->cut = j->state != JOINT_OFF;
+        j->settled = 0;
+        j->amps = (foc_dq){0, 0};
+        j->torque = 0;
+        heat(j, (const float[3]){0, 0, 0});
+        if (j->state == JOINT_RUNNING || j->state == JOINT_CALIBRATING) {
+            fail(j, JOINT_STOPPED);
+        }
+        return;
+    }
 
     /* With all gates off no current flows through the shunts, so that is what 0 looks like. */
     bool idle = j->state == JOINT_OFF || (j->state == JOINT_CALIBRATING && j->stage == ZERO);
@@ -546,23 +602,27 @@ void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
             }
         }
     }
-    float phases[3];
+    float *phases = j->phases;
     for (int i = 0; i < 3; i++) {
         phases[i] = in->amps[i] - j->zero[i];
     }
+    j->owes = true;
     foc_ab amps = foc_clarke(phases[0], phases[1], phases[2]);
-    j->amps = foc_park(amps, foc_sincos(electrical(j, c->encoder_age_s)));
-    heat(j, phases);
+    if (j->state != JOINT_RUNNING) { /* there regulate() does it */
+        j->amps = foc_park(amps, foc_sincos(electrical(j, c->encoder_age_s)));
+    }
 
     if (in->tripped) {
         j->cut = true;
         fail(j, JOINT_OVERCURRENT);
         return;
     }
-    if (j->state == JOINT_RUNNING || j->state == JOINT_CALIBRATING) {
+    /* Of the short, whose currents are its own, the driver takes care. */
+    bool regulates = j->state == JOINT_FAULT && !j->cut && (reaction(j) == JOINT_DAMP || reaction(j) == JOINT_HOLD);
+    if (j->state == JOINT_RUNNING || j->state == JOINT_CALIBRATING || regulates) {
         for (int i = 0; i < 3; i++) {
             if (foc_abs(phases[i]) > c->amps_trip) {
-                fail(j, JOINT_OVERCURRENT);
+                give_up(j, JOINT_OVERCURRENT);
                 return;
             }
         }
@@ -572,9 +632,11 @@ void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
         bool leaking = foc_abs(sum) > 0.1f * c->amps_max + 0.1f * most;
         j->leaking = leaking ? (uint16_t)(j->leaking + 1) : 0;
         if (j->leaking > LEAK) {
-            fail(j, JOINT_SHUNTS);
+            give_up(j, JOINT_SHUNTS);
             return;
         }
+    }
+    if (j->state == JOINT_RUNNING || j->state == JOINT_CALIBRATING) {
         if (j->bus > c->volts_max) {
             fail(j, JOINT_OVERVOLTAGE);
         } else if (j->bus < c->volts_min) {
@@ -584,10 +646,6 @@ void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
     if (j->state == JOINT_RUNNING) {
         if (!j->seen) {
             fail(j, JOINT_ENCODER);
-        } else if (astray(j)) {
-            fail(j, JOINT_ANGLE);
-        } else if (c->patience_s > 0 && ++j->silence > periods(j, c->patience_s)) {
-            fail(j, JOINT_SILENCE);
         }
     } else if (j->state == JOINT_FAULT && !j->seen && j->fault != JOINT_ENCODER && reaction(j) != JOINT_COAST) {
         /* Now it is this one that decides what is still possible. */
@@ -617,11 +675,10 @@ void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
 
 bool joint_sane(const joint_config *c) {
     /* Written so that a number that is none is wrong everywhere. */
-    bool board = c->hertz >= 1000 && c->hertz <= 200000 && c->delay > 0 && c->delay <= 1 && c->dead_s >= 0 &&
-                 c->dead_s * c->hertz < 0.1f && c->duty_max > 0.6f && c->duty_max <= 1 && c->amps_max > 0 &&
-                 c->amps_trip > c->amps_max && c->amps_trip < 1000 && c->volts_min > 0 &&
-                 c->volts_soft > c->volts_min && c->volts_max > c->volts_soft + 1 && c->volts_max < 1000 &&
-                 c->board_hot > c->board_warm && c->board_warm > -40 && c->board_hot < 200;
+    bool board = c->hertz >= 1000 && c->hertz <= 200000 && c->delay > 0 && c->delay <= 1 && c->duty_max > 0.6f &&
+                 c->duty_max <= 1 && c->amps_max > 0 && c->amps_trip > c->amps_max && c->amps_trip < 1000 &&
+                 c->volts_min > 0 && c->volts_soft > c->volts_min && c->volts_max > c->volts_soft + 1 &&
+                 c->volts_max < 1000 && c->board_hot > c->board_warm && c->board_warm > -40 && c->board_hot < 200;
     bool motor = c->kt > 0 && c->kt < 100 && c->motor_hot > c->motor_warm && c->motor_warm > -40 &&
                  c->motor_hot < 250 && c->winding_k_w >= 0 && c->winding_k_w < 1000 && c->winding_s > 0 &&
                  c->housing_k_w >= 0 && c->housing_k_w < 1000 && (c->housing_k_w <= 0 || c->housing_s > 0) &&
@@ -670,6 +727,7 @@ static void leave(joint *j) {
     j->state = JOINT_OFF;
     j->command = (joint_command){0};
     j->settled = 0;
+    j->pumps = false;
     for (int i = 0; i < 3; i++) {
         j->zero[i] = 0;
     }
@@ -729,6 +787,20 @@ bool joint_calibrate(joint *j) {
     }
     restart(j, &j->config, 0);
     j->state = JOINT_CALIBRATING;
+    return true;
+}
+
+bool joint_restore(joint *j, const joint_calibration *found) {
+    const joint_config *c = &j->config;
+    bool sane = found->ohms > 0 && found->ohms <= 100 && found->henries > 0 && found->henries <= 1 &&
+                found->dead_s >= 0 && found->dead_s < 0.25f * j->period && found->poles > 0 &&
+                (c->poles == 0 || found->poles == c->poles) && (found->direction == 1 || found->direction == -1);
+    if (j->state != JOINT_OFF || !sane) {
+        return false;
+    }
+    joint_calibration motor = *found;
+    motor.valid = true;
+    restart(j, &j->config, &motor);
     return true;
 }
 

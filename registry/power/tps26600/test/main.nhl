@@ -146,3 +146,46 @@ scenario reversed for 10ms {
     expect volts V_HOLD -20mV..20mV
     expect volts V_BREAK -20mV..20mV
 }
+
+// Switched on into a short circuit: the limit through 0.1 ohm, and the breaker opens after 4 ms here, too
+// (table 2, "Start-up").
+scenario born-shorted for 600ms {
+    set bench.volts 0V
+    set other.shorted 1
+    at 0ms set bench.volts 24V over 1ms
+    expect volts V_BREAK 0.1V..0.13V from 1.5ms to 4ms
+    expect volts V_BREAK -1mV..1mV from 10ms to 530ms
+    expect volts V_BREAK 0.1V..0.13V from 548ms to 549ms
+}
+
+// The input falls below the output, which keeps its charge, and comes back: no new slow start.
+scenario dips for 60ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 1ms
+    set load.amps 100uA
+    set other.amps 100uA
+    at 40ms set bench.volts 22V over 100us
+    at 45ms set bench.volts 24V over 100us
+    expect volts V_BREAK 23.2V..23.99V from 44.8ms to 45ms
+    expect volts V_BREAK 23.9V..24.01V from 45.5ms
+    expect volts V_HOLD 23.9V..24.01V from 45.5ms
+    expect volts GOOD_HOLD -10mV..0.5V from 40.2ms to 45ms
+    expect volts GOOD_HOLD 23.6V..24.01V from 46ms
+}
+
+// The input leaps by a volt at 1 kHz: the fuse opens in every trough, and the 10 uF behind it bridge that.
+// 0.35 A take less than a volt from them before it is closed again.
+scenario ripple for 60ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 1ms
+    set other.amps 0.35A
+    at 40ms pulse bench.volts 23V for 500us
+    at 41ms pulse bench.volts 23V for 500us
+    at 42ms pulse bench.volts 23V for 500us
+    at 43ms pulse bench.volts 23V for 500us
+    at 44ms pulse bench.volts 23V for 500us
+    at 45ms pulse bench.volts 23V for 500us
+    at 46ms pulse bench.volts 23V for 500us
+    at 47ms pulse bench.volts 23V for 500us
+    expect volts V_BREAK 22.7V..24.01V from 41ms
+}

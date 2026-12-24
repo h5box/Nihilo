@@ -1,5 +1,6 @@
 // The knob, a small button and a slide switch beside a processor that says what they do.
 use mcu/ch32v003
+use passive
 use switch/ec11e
 use switch/ts1088
 use switch/msk12c02
@@ -28,6 +29,10 @@ device Test {
     mcu.in(turn_a) -- knob.A
     mcu.in(turn_b) -- knob.B
     knob.C -- GND
+    // What its contacts need to stay clean, 1 mA and 0.5 mA.
+    V3 -- ra: Res(3.3k) -- knob.A
+    V3 -- rb: Res(3.3k) -- knob.B
+    V3 -- rd: Res(4.7k) -- knob.D
     mcu.in(push) -- knob.D
     knob.E -- GND
     knob.FRAME -- GND

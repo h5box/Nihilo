@@ -8,9 +8,9 @@ part Shtc3 {
     brief "Sensirion SHTC3, 2 % humidity, 0.2 C, I2C"
     // Datasheet version 4, December 2022.
     pin 1 VDD power-in draws 900uA operating 1.62V..3.6V absolute -0.3V..4V  // draws: p3, measuring, normal mode
-    pin 2 SCL input supply VDD vih 0.7 vil 0.42 over-supply 0.3V
+    pin 2 SCL input supply VDD vih 0.7 vil 0.42
     // 0.2 VDD with 3 mA at 1.62 V.
-    pin 3 SDA open-drain supply VDD vih 0.7 vil 0.42 over-supply 0.3V drive 108ohm max 3mA
+    pin 3 SDA open-drain supply VDD vih 0.7 vil 0.42 drive 108ohm max 3mA
     pin 4 VSS ground
     pin EP EP ground
     port i2c I2C { sda SDA; scl SCL; address 0x70; max 1MHz }

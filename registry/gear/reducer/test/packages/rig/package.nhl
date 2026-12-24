@@ -1,0 +1,24 @@
+package "1.0.0"
+brief "What holds, turns and loads the two ends of a gear"
+
+part End {
+    class harness
+    brief "Holds a shaft at an angle, turns it at a speed, or pushes; and measures"
+    pin 1 SHAFT passive
+    pin 2 TORQUE passive
+    pin 3 ANGLE passive
+    pin 4 GND ground
+    port shaft SHAFT { shaft SHAFT }
+    stimulus hold 0 0..1 "held at an angle"
+    stimulus angle 0 -10..10 "rad where it is held"
+    stimulus turn 0 0..1 "turned at a speed"
+    stimulus speed 0 -1000..1000 "rad/s"
+    stimulus push 0 -30..30 "Nm on it otherwise"
+    stimulus rubs 0 0..10 "Nm of dry friction"
+    // 1 V is 1 Nm that the gear pushes with, and 0.1 rad.
+    model {
+        supply torque TORQUE GND volts 0V ohms 1ohm
+        supply angle ANGLE GND volts 0V ohms 1ohm
+    }
+    behavior "end.c" { symbol end_model }
+}

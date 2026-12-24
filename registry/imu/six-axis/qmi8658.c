@@ -23,6 +23,7 @@ enum { ACCEL_ON = 1, GYRO_ON = 2, SNOOZE = 16, DRDY_DIS = 32 };
 #define GYRO_START (150 * NH_MS)
 
 typedef struct qmi8658 {
+    bool told;
     serial line;
     uint8_t own[128];
     axes accel, gyro;
@@ -200,13 +201,26 @@ static const wires WIRES = {0, PIN_SCL, PIN_SDA, PIN_SDO_SA0, 0, NH_US / 15};
 /* ------------------------------------------------------------------ callbacks */
 
 static void power(nh_part *p, void *state, bool on) {
+    qmi8658 *b = state;
     if (!on)
         return;
+    static const int UP[] = {PIN_SDO_SA0, PIN_SDX, PIN_SCX, PIN_RESV, PIN_CS, PIN_SCL, PIN_SDA};
+    for (int i = 0; i < (int)(sizeof UP / sizeof *UP); i++)
+        nh_pull(p, UP[i], NH_HIGH);
+    b->told = false;
     reset(p, state);
     go_on(p, state);
 }
 
+static void look_at_resv(nh_part *p, qmi8658 *b) {
+    if (!b->told && !nh_level(p, PIN_RESV)) {
+        nh_fault(p, "RESV, pin 10, is low: the datasheet wants it open or on VDDIO");
+        b->told = true;
+    }
+}
+
 static void wake(nh_part *p, void *state) {
+    look_at_resv(p, state);
     go_on(p, state);
 }
 
@@ -224,6 +238,7 @@ static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
 
 static bool i2c_start(nh_part *p, void *state, int port, bool read) {
     (void)port;
+    look_at_resv(p, state);
     if (!nh_level(p, PIN_CS))
         return false;
     if (nh_level(p, PIN_SDO_SA0)) {

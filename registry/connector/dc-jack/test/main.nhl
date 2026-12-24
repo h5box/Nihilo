@@ -31,7 +31,8 @@ part Drain3 {
     model { load draw P N amps 3 }
 }
 
-// The rated current on each pair of contacts; the supply has 0.05 ohm and may be 10 % off.
+// The rated current flows on the nets of the contacts. Nothing measures what goes through a contact,
+// so more of it would pass as well. The supply has 0.05 ohm and may be 10 % off.
 scenario loaded for 50ms {
     at 0s set s1.volts 12V
     expect volts V1 10.6V..13.2V from 10ms

@@ -1,0 +1,27 @@
+// C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// The sensor bears 4.3 V, and gets a tenth more.
+use sensor/bmp581
+use world/bench-supply
+
+device Wrong {
+    net VIN 4.73V
+    net GND ground
+    t: Bmp581
+    t.VDD -- VIN
+    t.VDDIO -- VIN
+    t.VSS -- GND
+    t.VSS2 -- GND
+    t.VSS3 -- GND
+    t.CSB -- VIN
+    t.SDO -- GND
+    t.SDI -- VIN
+    t.SCK -- VIN
+    t.INT -- a: TestPoint
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

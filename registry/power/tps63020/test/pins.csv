@@ -1,0 +1,17 @@
+# TI SLVS916C, page 4
+pad,name,kind
+1,VINA,power-in
+2,GND,ground
+3,FB,analog
+4,VOUT,power-out
+5,VOUT,power-out
+6,L2,analog
+7,L2,analog
+8,L1,analog
+9,L1,analog
+10,VIN,power-in
+11,VIN,power-in
+12,EN,input
+13,PS_SYNC,input
+14,PG,open-drain
+15,PGND,ground

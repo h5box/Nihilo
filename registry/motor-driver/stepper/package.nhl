@@ -2,6 +2,10 @@ package "1.0.0"
 brief "Drivers for stepping motors"
 
 // After Allegro's datasheet 4988-DS, revision 5.
+
+// `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
+// Silent about it: A4988.
+
 part A4988 {
     class other
     brief "Allegro A4988, driver for a stepping motor, 2 A at 35 V, sixteenth steps, QFN-28"
@@ -176,7 +180,7 @@ part Drv8825 {
     }
     // The supply at which it stops again is an estimate.
     behavior "drv8825.c" { symbol step_dir_model; supply VMA on 7.8V off 7.4V }
-    rating { theta-ja 31.6C/W; junction -40C..150C; ambient -40C..85C; esd-hbm 2kV }
+    rating { theta-ja 31.6C/W; theta-jb 1.4C/W; junction -40C..150C; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "DRV8825PWPR"; lcsc "C81582"
         cpl 0deg

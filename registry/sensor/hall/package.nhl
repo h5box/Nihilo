@@ -3,12 +3,13 @@ brief "Hall sensors: one whose voltage follows the field, and a switch that live
 
 // Positive fields run from the board through the chip to its marked side: a south pole above it.
 
-// After TI's datasheet SBAS640, January 2018.
+// After TI's datasheet SBAS640C, June 2026.
 part Drv5055a3 {
     class sensor
     brief "TI DRV5055A3, linear Hall sensor, 15 mV/mT at 3.3 V and 25 mV/mT at 5 V, SOT-23"
     // It has two ranges, 3 V to 3.63 V and 4.5 V to 5.5 V: between them the model finds a fault.
     pin 1 VCC power-in draws 10mA operating 3V..5.5V absolute -0.3V..7V  // draws: p4, over temperature
+    // A capacitor here only behind a resistor: straight at the pin it can make the output oscillate.
     pin 2 OUT analog supply VCC over-supply 0.3V max 1mA
     pin 3 GND ground
     need decoupling VCC 10nF within 5mm
@@ -21,7 +22,7 @@ part Drv5055a3 {
     // The resistance is an estimate: the datasheet has only the current that the output bears.
     model { supply level OUT GND volts 0V ohms 10ohm }
     behavior "drv5055.c" { symbol drv5055_model; supply VCC on 2.8V off 2.7V }
-    rating { theta-ja 170C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2.5kV }
+    rating { theta-ja 170C/W; junction -40C..170C; ambient -40C..125C; esd-hbm 2.5kV }
     source {
         maker "TI"; mpn "DRV5055A3QDBZR"; lcsc "C266128"
         cpl 180deg

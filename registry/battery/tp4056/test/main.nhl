@@ -3,7 +3,7 @@ use passive
 use battery/tp4056
 use bench/cell
 use bench/eye
-use world/bench-supply
+use bench/plug
 use world/bench-load
 
 device TestTp4056 {
@@ -34,7 +34,7 @@ device TestTp4056 {
         warm: BenchLoad
         warm.P -- WARM
         warm.N -- GND
-        bench: BenchSupply
+        bench: BenchPlug
         bench.P -- VIN
         bench.N -- GND
         cell: BenchCell
@@ -102,4 +102,14 @@ scenario empty for 9s {
     set cell.there 0
     expect volts BAT 4V..4.25V from 1s
     expect pulses CHRG 8..14 from 1s to 9s
+}
+
+// Pulled out in the middle of the charge: the 55 uA that the document names for less than VUV empty the 10 uF,
+// so that a charger at a USB-C cable finds the wire dead and may switch on again.
+scenario pulled for 1200ms {
+    set cell.volts 3.7V
+    at 100ms set bench.connected 0
+    expect volts VIN ..0.8V from 900ms to 1000ms
+    at 1000ms set bench.connected 1
+    expect volts PROG 0.99V..1.01V from 1050ms
 }

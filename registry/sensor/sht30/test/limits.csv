@@ -1,15 +1,11 @@
 # Sensirion Datasheet SHT3x-DIS, Version 7.1, December 2025
+# Not below -0.3V, with a limit above the supply: the package has no word for the lower end alone: Sht30.SDA Sht30.ADDR Sht30.ALERT Sht30.SCL Sht30.nRESET
 part,what,pin,low,high,page
 Sht30,absolute,VDD,-0.3V,6V,7
-Sht30,absolute,SDA,-0.3V,,7
 Sht30,over-supply,SDA,,0.3V,7
-Sht30,absolute,ADDR,-0.3V,,7
 Sht30,over-supply,ADDR,,0.3V,7
-Sht30,absolute,ALERT,-0.3V,,7
 Sht30,over-supply,ALERT,,0.3V,7
-Sht30,absolute,SCL,-0.3V,,7
 Sht30,over-supply,SCL,,0.3V,7
-Sht30,absolute,nRESET,-0.3V,,7
 Sht30,over-supply,nRESET,,0.3V,7
 Sht30,operating,VDD,2.15V,5.5V,6
 Sht30,max,SDA,,3mA,14

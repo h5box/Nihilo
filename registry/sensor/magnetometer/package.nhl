@@ -93,11 +93,13 @@ part Mmc5603nj {
         price 0.1682USD from 500; price 0.1542USD from 2500; price 0.1459USD from 5000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/04cae59a31e0e5a1a28fd793c4cbc8bd.pdf"
     }
+    // The balls want 0.23 mm; the factory places nothing on less than 0.25 mm.
+    // That leaves 0.15 mm between two: a board needs `rules { clearance 0.15mm }`.
     footprint "WLP-4 0.8x0.8" {
-        pad A1 circle 0.23mm x 0.23mm at -0.2mm 0.2mm
-        pad A2 circle 0.23mm x 0.23mm at 0.2mm 0.2mm
-        pad B1 circle 0.23mm x 0.23mm at -0.2mm -0.2mm
-        pad B2 circle 0.23mm x 0.23mm at 0.2mm -0.2mm
+        pad A1 circle 0.25mm x 0.25mm at -0.2mm 0.2mm
+        pad A2 circle 0.25mm x 0.25mm at 0.2mm 0.2mm
+        pad B1 circle 0.25mm x 0.25mm at -0.2mm -0.2mm
+        pad B2 circle 0.25mm x 0.25mm at 0.2mm -0.2mm
         pin1 -0.7mm 0.4mm
     }
     body 0.82mm x 0.82mm x 0.4mm color "#202020"

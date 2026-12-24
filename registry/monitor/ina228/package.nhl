@@ -5,6 +5,8 @@ use model/regmap
 
 // Texas Instruments SLYS021A (INA228), pages 3 to 6 and 12 to 32. Current is the voltage across a
 // shunt outside, 163.84 or 40.96 mV at most.
+// Where a short circuit of the load draws a large current, its edge can destroy the inputs: 10 ohm in series with each
+// protect them up to 40 V across the shunt and hardly change the result (page 34).
 part Ina228 {
     class sensor
     brief "INA228AIDGSR, 20 bits, 85 V, VSSOP-10"
@@ -12,7 +14,7 @@ part Ina228 {
     pin 1 A1 input supply VS vih 1.2V vil 0.4V
     pin 2 A0 input supply VS vih 1.2V vil 0.4V
     // 0.4 V at 3 mA at most.
-    pin 3 ALERT open-drain supply VS drive 133ohm max 3mA
+    pin 3 ALERT open-drain supply VS drive 133ohm max 3mA over-supply 0.3V
     pin 4 SDA bidir supply VS vih 1.2V vil 0.4V drive 133ohm max 3mA absolute -0.3V..6V
     pin 5 SCL input supply VS vih 1.2V vil 0.4V absolute -0.3V..6V
     pin 6 VS power-in draws 1.1mA operating 2.7V..5.5V absolute -0.3V..6V  // draws: p6, operating, -40C..125C

@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "Ceramic capacitors of 100 nF and 1 uF for 100 V"
+
+// For inputs that see more than 50 V for a moment. Samsung Electro-Mechanics, the product page of each with its curves
+// of 1 kHz: at 45 V half of 1 uF is left, at 51 V half of 100 nF. The resistance is that at 1.5 MHz.
+part Cap100v {
+    class capacitor
+    brief "Multilayer ceramic capacitor, X7R, 10 %, 100 V"
+    param value capacitance
+    catalog "x7r.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { capacitor c A B farads value esr esr v_half half }
+    rating { volts 100V; ambient -55C..125C }
+    source { maker "Samsung Electro-Mechanics"; cpl 0deg; as-of "2026-12-24" }
+    // 3.2 x 1.6 mm and 2 x 1.25 mm, the ends 0.5 mm long; IPC-7351, nominal.
+    footprint "1206" {
+        pad 1 rect 1.15mm x 1.8mm at -1.475mm 0mm
+        pad 2 rect 1.15mm x 1.8mm at 1.475mm 0mm
+        body 3.2mm x 1.6mm x 1.6mm color "#b59a74"
+    }
+    footprint "0805" {
+        pad 1 rect 0.96mm x 1.4mm at -0.92mm 0mm
+        pad 2 rect 0.96mm x 1.4mm at 0.92mm 0mm
+        body 2mm x 1.25mm x 1.25mm color "#b59a74"
+    }
+    body 3.2mm x 1.6mm x 1.6mm color "#b59a74"
+}

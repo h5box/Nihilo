@@ -3,7 +3,7 @@ brief "Serial terminal: a computer, a tester or the next device"
 
 part Terminal {
     class harness
-    brief "8N1 terminal, reads and writes the wire bit by bit"
+    brief "8N1 terminal, from 50 baud to 12 Mbaud"
     param baud baud 115200baud
     param volts voltage 3.3V
     pin 1 TX output

@@ -1,0 +1,11 @@
+# TI ZHCSJB3 (SLVSF00), page 3
+pad,name,kind
+1,BOOT,analog
+2,VIN,power-in
+3,EN,input
+4,RT/CLK,analog
+5,FB,analog
+6,COMP,analog
+7,GND,ground
+8,SW,power-out
+9,EP,ground

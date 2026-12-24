@@ -1,0 +1,253 @@
+//! One suite of driver tests for every chip. `drivers/NAME.nhl` is a device with a gap where the chip
+//! belongs and scenarios that say what has to happen, `drivers/NAME.c` its program, which knows
+//! nothing but hal.h. A chip that lacks something is left out by the `HAL_HAS_..` of its hal_mcu.h,
+//! and the summary says so.
+//!
+//! A new chip needs a line in `CHIPS`, and a new function of the drivers a pair of files.
+//! `NIHILO_DRIVERS=uart,stm32g431` takes only what is named.
+
+use nihilo_ir::{Diag, Fidelity};
+use nihilo_lang::{Project, compile};
+use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+struct Chip {
+    name: &'static str,
+    package: &'static str,
+    /// It and its supplies, between `V3V3` and `GND`; what stands for a crystal keeps its pins.
+    wiring: &'static str,
+    /// For a pin that can stop the bridge of a motor by itself
+    trip: &'static str,
+    /// Time before main() that the chip spends on itself, ms. Everything the scenarios say happens so much later.
+    boots: u32,
+}
+
+const CHIPS: &[Chip] = &[
+    Chip { name: "ch32v003", package: "mcu/ch32v003", wiring: "mcu: Ch32v003\nmcu.VDD -- V3V3\nmcu.VSS -- GND\n", trip: "", boots: 0 },
+    Chip {
+        name: "esp32c3",
+        package: "mcu/esp32c3",
+        wiring: "mcu: Esp32c3Mini1\nmcu.3V3 -- V3V3\nmcu.GND -- GND
+                 V3V3 -- ren: Res(10k) -- mcu.EN\nV3V3 -- r8: Res(10k) -- mcu.IO8\n",
+        trip: "",
+        // Its ROM tells about itself at 115200 baud.
+        boots: 27,
+    },
+    Chip {
+        name: "stm32g431",
+        package: "mcu/stm32",
+        wiring: "mcu: Stm32g431cb(hse: 8MHz)
+                 mcu.VDD_24 -- V3V3\nmcu.VDD_36 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDDA -- V3V3\nmcu.VREF -- V3V3\nmcu.VBAT -- V3V3
+                 mcu.VSS_23 -- GND\nmcu.VSS_35 -- GND\nmcu.VSS_47 -- GND\nmcu.VSSA -- GND
+                 mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n",
+        trip: "mcu.in(trip, pin: PB12)",
+        boots: 0,
+    },
+    Chip {
+        name: "stm32g474",
+        package: "mcu/stm32",
+        wiring: "mcu: Stm32g474rb(hse: 8MHz)
+                 mcu.VDD_16 -- V3V3\nmcu.VDD_32 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDD_64 -- V3V3
+                 mcu.VDDA -- V3V3\nmcu.VREF -- V3V3\nmcu.VBAT -- V3V3
+                 mcu.VSS_15 -- GND\nmcu.VSS_31 -- GND\nmcu.VSS_47 -- GND\nmcu.VSS_63 -- GND\nmcu.VSSA -- GND
+                 mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n",
+        trip: "mcu.in(trip, pin: PB12)",
+        boots: 0,
+    },
+];
+
+/// The supply and the terminal that every program talks to.
+const AROUND: &str = "
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+";
+
+fn here(path: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(path)
+}
+
+fn read(path: &Path) -> String {
+    std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+/// What stands in the lines `//! WORD ..` at the head of a device.
+fn told<'t>(text: &'t str, word: &str) -> Vec<&'t str> {
+    let heads = text.lines().take_while(|l| l.starts_with("//!"));
+    heads.filter_map(|l| l.strip_prefix("//! ")?.strip_prefix(word)?.strip_prefix(' ')).map(str::trim).collect()
+}
+
+fn shown(d: &Diag) -> String {
+    format!("{} {} ({})", d.code, d.message, d.help.as_deref().unwrap_or("no hint"))
+}
+
+/// The device of a case with a chip in it.
+fn project(chip: &Chip, case: &str, text: &str) -> Project {
+    let mut p = Project::detached();
+    p.root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("drivers").join(chip.name).join(case);
+    p.registry.add_dir(&here("registry"));
+    p.registry.add_dir(&here("drivers/registry"));
+    p.manifest.device.name = case.into();
+    p.manifest.device.firmware = vec!["fw/main.c".into()];
+    let text = later(text, chip.boots);
+    let wired = text
+        .replacen("    @chip\n", &format!("net V3V3 3.3V\nnet GND ground\n{}{AROUND}", chip.wiring), 1)
+        .replace("@trip", chip.trip)
+        .replace("    @on\n", "    at 0s set supply.volts 3.3V\n");
+    let used = format!("use {}\nuse passive, world/bench-supply, world/terminal\n", chip.package);
+    p.overlay.insert(p.manifest.device.hardware.clone(), used + &wired);
+    p.overlay.insert("fw/main.c".into(), read(&here(&format!("drivers/{case}.c"))));
+    p.overlay.insert("fw/say.h".into(), read(&here("drivers/say.h")));
+    p
+}
+
+/// The scenarios of a device with every time so many ms later, but for the supply that comes at 0.
+fn later(text: &str, by: u32) -> String {
+    let mut out = String::new();
+    let mut inside = false;
+    for line in text.lines() {
+        inside = (inside || line.starts_with("scenario")) && line != "}";
+        let mut before = "";
+        for word in line.split_inclusive(' ') {
+            let time = word.trim_end().strip_suffix("ms").and_then(|n| n.parse::<u32>().ok());
+            match time.filter(|_| inside && ["at", "by", "from", "to", "for"].contains(&before)) {
+                Some(ms) => out += &word.replacen(&ms.to_string(), &(ms + by).to_string(), 1),
+                None => out += word,
+            }
+            before = word.trim();
+        }
+        out.push('\n');
+    }
+    out
+}
+
+#[test]
+fn a_chip_that_starts_later_gets_a_later_scenario() {
+    let text = "device A {\n    r: Res(10k) // for 5ms\n}\nscenario it for 60ms {\n    @on\n    at 5ms set x.y 7ms\n    expect term \"by 3ms\" from 10ms to 20ms // by 1ms\n}\n";
+    let wanted = "device A {\n    r: Res(10k) // for 5ms\n}\nscenario it for 87ms {\n    @on\n    at 32ms set x.y 7ms\n    expect term \"by 3ms\" from 37ms to 47ms // by 28ms\n}\n";
+    assert_eq!(later(text, 27), wanted);
+    assert_eq!(later(text, 0), text);
+}
+
+fn attempt(chip: &Chip, case: &str, text: &str) -> Result<(), String> {
+    let p = project(chip, case, text);
+    let all = |d: &[Diag]| d.iter().filter(|d| d.is_error()).map(shown).collect::<Vec<_>>().join("\n");
+    let compiled = compile(&p);
+    let d = compiled.design.ok_or_else(|| all(&compiled.diags.0))?;
+    let firmware = build_firmware(&p, &d).map_err(|e| all(&e.0))?;
+    let image = build_with(&p, &d, firmware.as_ref()).map_err(|e| all(&e.0))?;
+    let hears = told(text, "hears");
+    let mut wrong = Vec::new();
+    for sc in &d.scenarios {
+        let start = SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain };
+        let run = Session::start(&image, &d, &start).and_then(|mut s| run_scenario(&mut s, &d, sc, &RunOptions::default()));
+        let report = run.map_err(|e| shown(&e))?;
+        let before = wrong.len();
+        wrong.extend(report.checks.iter().filter(|e| !e.passed).map(|e| format!("{}: {}: {}", sc.name, e.text, e.measured)));
+        let node = &report.nodes[0];
+        wrong.extend(node.log.iter().filter(|l| l.fault).map(|l| format!("{}: {} at {:.6} s: {}", sc.name, l.part, l.at, l.text)));
+        // What the parts around it have noted, one after the other.
+        let mut log = node.log.iter();
+        for h in &hears {
+            if !log.any(|l| format!("{}: {}", l.part, l.text).starts_with(h)) {
+                wrong.push(format!("{}: nobody has noted `{h}` at its place", sc.name));
+            }
+        }
+        // Two outputs that work against each other, for one. S001 is what the checks above have said.
+        wrong.extend(
+            findings(&d, std::slice::from_ref(&report)).0.iter().filter(|d| d.is_error()).map(|d| format!("{}: {}", sc.name, shown(d))),
+        );
+        let node = &report.nodes[0];
+        if wrong.len() > before {
+            wrong.push(format!("the terminal has got {:?}", node.consoles.get("term")));
+            wrong.extend(node.log.iter().take(20).map(|l| format!("    {}: {}", l.part, l.text)));
+        }
+    }
+    if wrong.is_empty() { Ok(()) } else { Err(wrong.join("\n")) }
+}
+
+fn cases() -> Vec<(String, String)> {
+    let files = std::fs::read_dir(here("drivers")).unwrap().map(|f| f.unwrap().path());
+    let mut out: Vec<(String, String)> = files
+        .filter(|f| f.extension().is_some_and(|e| e == "nhl"))
+        .map(|f| (f.file_stem().unwrap().to_str().unwrap().to_string(), read(&f)))
+        .collect();
+    out.sort();
+    out
+}
+
+/// What the hal_mcu.h of a chip says it has.
+fn has(chip: &Chip) -> BTreeSet<String> {
+    let text = read(&here("../../../registry").join(chip.package).join("fw/hal_mcu.h"));
+    text.lines().filter_map(|l| l.strip_prefix("#define ")).filter(|l| l.starts_with("HAL_HAS_")).map(|l| l.trim().to_string()).collect()
+}
+
+#[test]
+fn every_chip_does_what_hal_h_promises() {
+    let wanted = std::env::var("NIHILO_DRIVERS").unwrap_or_default();
+    let wanted: Vec<&str> = wanted.split(',').map(str::trim).filter(|w| !w.is_empty()).collect();
+    let chosen = |names: &[&str], one: &str| !wanted.iter().any(|w| names.contains(w)) || wanted.contains(&one);
+    let cases = cases();
+    let (case_names, chip_names): (Vec<&str>, Vec<&str>) =
+        (cases.iter().map(|c| c.0.as_str()).collect(), CHIPS.iter().map(|c| c.name).collect());
+    assert!(wanted.iter().all(|w| case_names.contains(w) || chip_names.contains(w)), "NIHILO_DRIVERS: {case_names:?} and {chip_names:?}");
+
+    let (mut trials, mut summary) = (Vec::new(), Vec::new());
+    for chip in CHIPS.iter().filter(|c| chosen(&chip_names, c.name)) {
+        let has = has(chip);
+        for (name, text) in cases.iter().filter(|c| chosen(&case_names, &c.0)) {
+            match told(text, "needs").into_iter().find(|n| !has.contains(*n)) {
+                Some(lacks) => summary.push(format!("{} {name}: left out, the chip has no {lacks}", chip.name)),
+                None => trials.push((chip, name, text)),
+            }
+        }
+    }
+    let (next, results) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
+    std::thread::scope(|s| {
+        for _ in 0..std::thread::available_parallelism().map_or(4, usize::from).min(trials.len()) {
+            s.spawn(|| {
+                while let Some((chip, name, text)) = trials.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let result = attempt(chip, name, text);
+                    results.lock().unwrap().push((format!("{} {name}", chip.name), result));
+                }
+            });
+        }
+    });
+    let mut failures = Vec::new();
+    for (name, result) in results.into_inner().unwrap() {
+        summary.push(format!("{name}: {}", if result.is_ok() { "ok" } else { "FAILED" }));
+        failures.extend(result.err().map(|e| format!("{name}\n    {}", e.replace('\n', "\n    "))));
+    }
+    summary.sort();
+    failures.sort();
+    println!("{}", summary.join("\n"));
+    assert!(failures.is_empty(), "{} of {} failed:\n{}", failures.len(), trials.len(), failures.join("\n"));
+}
+
+/// Every function of the headers is named by a case.
+#[test]
+fn every_function_has_a_case() {
+    let named: BTreeSet<String> =
+        cases().iter().flat_map(|(_, text)| text.lines().filter(|l| l.starts_with("//!"))).flat_map(words).collect();
+    let headers = std::fs::read_dir(here("../fw")).unwrap().map(|f| f.unwrap().path());
+    let mut missing = Vec::new();
+    for file in headers.filter(|f| f.file_name().unwrap().to_str().unwrap().starts_with("hal") && f.extension().unwrap() == "h") {
+        for line in read(&file).lines().filter(|l| l.contains('(') && !l.starts_with([' ', '#', '/', '*'])) {
+            let name = words(line.split('(').next().unwrap()).last();
+            missing.extend(name.filter(|n| n.starts_with("hal_") && !named.contains(n)));
+        }
+    }
+    assert!(missing.is_empty(), "{missing:?}");
+}
+
+fn words(line: &str) -> impl DoubleEndedIterator<Item = String> + '_ {
+    line.split(|c: char| !c.is_alphanumeric() && c != '_').filter(|w| !w.is_empty()).map(String::from)
+}

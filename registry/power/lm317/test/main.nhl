@@ -7,11 +7,11 @@ device TLm317Test {
     net GND ground
 
     net IN_A 9V
-    net OUT_A 5.1V
+    net OUT_A 5.4V
     a: Lm317
     a.VIN -- IN_A
     a.VOUT -- OUT_A
-    OUT_A -- a_top: Res(330) -- a.ADJ -- a_low: Res(1k) -- GND
+    OUT_A -- a_top: Res(100) -- a.ADJ -- a_low: Res(330) -- GND
 
     harness {
         bench_a: BenchSupply
@@ -23,9 +23,9 @@ device TLm317Test {
     }
 }
 
-// Full load: the output stays within what the maker allows.
+// Full load, for as long as it bears 5 W: the output stays within what the maker allows.
 scenario loaded for 30ms {
     set bench_a.volts 9V
-    at 15ms set load_a.amps 0.3A
-    expect volts OUT_A 4.95V..5.25V from 14ms
+    at 15ms pulse load_a.amps 1.5A for 2ms
+    expect volts OUT_A 5.23V..5.55V from 14ms
 }

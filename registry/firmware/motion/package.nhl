@@ -1,0 +1,4 @@
+package "1.0.0"
+brief "Ways for joints: from any motion to a place at rest, within limits of speed, acceleration and jerk, several at the same time"
+use firmware/foc
+driver "motion.h" "motion.c"

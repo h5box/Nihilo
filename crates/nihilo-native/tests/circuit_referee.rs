@@ -12,6 +12,7 @@ mod compare;
 #[path = "circuit/device.rs"]
 #[allow(dead_code)]
 mod device;
+#[allow(dead_code)]
 #[path = "circuit/random.rs"]
 mod random;
 #[path = "circuit/script.rs"]

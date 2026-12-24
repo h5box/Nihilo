@@ -1,0 +1,24 @@
+// C002 C004 C050
+// C002 because nothing listens to it.
+// C050 because the firmware of the test beside it finds no controller here.
+// The module bears 3.6 V, and gets a tenth more.
+use radio/atgm336h
+use world/bench-supply
+
+device Wrong {
+    net VIN 3.96V
+    net GND ground
+    t: Atgm336h
+    t.VCC -- VIN
+    t.VBAT -- VIN
+    t.GND -- GND
+    t.GND2 -- GND
+    t.GND3 -- GND
+    t.RXD -- VIN
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

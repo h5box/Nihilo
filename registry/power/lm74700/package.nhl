@@ -34,7 +34,7 @@ part Lm74700 {
     rating { theta-ja 189.8C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "LM74700QDBVRQ1"; lcsc "C2941042"
-        cpl 180deg
+        cpl 270deg
         price 2.1752USD; price 1.8644USD from 10; price 1.6688USD from 30
         price 1.4074USD from 100; price 1.3186USD from 500; price 1.2791USD from 1000
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lm74700-q1.pdf"

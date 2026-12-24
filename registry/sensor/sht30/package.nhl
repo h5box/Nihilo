@@ -10,7 +10,7 @@ part Sht30 {
     pin 1 SDA open-drain supply VDD vih 0.7 vil 0.3 over-supply 0.3V drive 133ohm max 3mA
     // Tied to ground: with another level it has another address than the one below.
     pin 2 ADDR input supply VDD vih 0.7 vil 0.3 over-supply 0.3V
-    pin 3 ALERT output supply VDD
+    pin 3 ALERT output supply VDD over-supply 0.3V
     pin 4 SCL input supply VDD vih 0.7 vil 0.3 over-supply 0.3V
     pin 5 VDD power-in draws 1.5mA operating 2.15V..5.5V absolute -0.3V..6V  // draws: p6, measuring, -40C..125C
     // Pulled up inside, by 50 kilohm. May stay open.

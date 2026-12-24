@@ -34,7 +34,7 @@ part Lm74502 {
     rating { theta-ja 133.8C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "LM74502DDFR"; lcsc "C3236215"
-        cpl 180deg
+        cpl 270deg
         price 1.072USD; price 0.8944USD from 10; price 0.7974USD from 30
         price 0.6873USD from 100; price 0.638USD from 500; price 0.6166USD from 1000
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lm74502.pdf"

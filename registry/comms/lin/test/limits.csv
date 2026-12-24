@@ -1,0 +1,27 @@
+# TJA1021, NXP, Rev. 7, 25 March 2011 (TJA1021T/20, SO8). No ambient temperature: its revision history says the parameter was deleted (page 22).
+part,what,pin,low,high,page
+Tja1021t,absolute,VBAT,-0.3V,40V,10
+# without limit of current; 7 V below 500 uA
+Tja1021t,absolute,TXD RXD SLP_N,-0.3V,6V,10
+# with respect to GND, VBAT and WAKE_N
+Tja1021t,absolute,LIN,-40V,40V,10
+Tja1021t,absolute,WAKE_N,-0.3V,40V,10
+# relative to GND and VBAT
+Tja1021t,absolute,INH,-0.3V,,10
+Tja1021t,over-supply,INH,,0.3V,10
+# condition of the static characteristics; the dynamic characteristics hold from 5.5 V to 18 V (page 13)
+Tja1021t,operating,VBAT,5.5V,27V,11
+# lowest VIL and highest VIH, which is 7 V: it counts up to the 6 V that they bear without limit of current (page 10)
+Tja1021t,operating,TXD,-0.3V,6V,11
+Tja1021t,operating,SLP_N,-0.3V,6V,12
+# guaranteed minimum IOL at 0.4 V
+Tja1021t,max,RXD,,1.5mA,12
+# least current limitation of the driver (40 mA to 100 mA) at VBAT = VLIN = 18 V, not at a guaranteed level; the level is 2.0 V at VBAT = 18 V with 500 Ohm to VBAT (page 13), which is 32 mA
+Tja1021t,max,LIN,,40mA,12
+# test condition of the switch-on resistance (50 Ohm), sourced from VBAT; ABSOLUTE maximum -50 mA (page 10)
+Tja1021t,max,INH,,15mA,12
+Tja1021t,junction,,,150C,10
+Tja1021t,ambient,,,,-
+# SO8 in free air, typical
+Tja1021t,theta-ja,,,145C/W,10
+Tja1021t,esd-hbm,,,2kV,10

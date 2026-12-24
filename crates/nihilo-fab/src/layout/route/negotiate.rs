@@ -5,6 +5,7 @@
 use super::ground;
 use super::net::Net;
 use super::raster::Raster;
+use super::rooms::TOLL;
 use super::scene::{Kind, Scene};
 use super::search::{End, Errand, Field, HARD, Path, Prices, Search};
 use super::zone::{Stamps, crossed};
@@ -40,6 +41,8 @@ pub struct Router<'a> {
     /// What it costs because of tracks on the other side.
     pub calm: Vec<u16>,
     pub search: Search,
+    /// Nodes by net where others would cut into the room for its area. They pay for these.
+    tolls: Vec<Vec<u32>>,
     /// The effort up to which others are moved and ways improved.
     pub patience: u64,
     stamps: Stamps,
@@ -59,6 +62,11 @@ impl<'a> Router<'a> {
             }
         }
         let patience = EFFORT + EFFORT_PER_NODE * n as u64;
+        let cut = scene.board.rules.clearance_mm + scene.board.rules.track_mm / 2.0;
+        let room = |net: &Net| scene.rooms.iter().find(|room| room.net == net.id).map_or_else(Vec::new, |room| room.nodes(&raster, cut));
+        let tolls: Vec<Vec<u32>> = nets.iter().map(room).collect();
+        let mut toll = vec![0; n];
+        tolls.iter().flatten().for_each(|k| toll[*k as usize] += TOLL);
         Router {
             scene,
             prices,
@@ -66,8 +74,9 @@ impl<'a> Router<'a> {
             ground: nets.iter().position(|net| net.plane),
             bare: ground::bare(scene, &raster),
             nets,
-            marks: vec![0; n],
-            calm: vec![0; n],
+            marks: toll.clone(),
+            calm: toll,
+            tolls,
             // Whatever is missing after this much more stays so.
             search: Search::new(&raster, 2 * patience),
             stamps: Stamps::new(scene, &raster),
@@ -87,6 +96,7 @@ impl<'a> Router<'a> {
             self.improve_all(order);
         }
         self.prune_links();
+        self.bundle();
         self.stitch();
     }
 
@@ -221,6 +231,10 @@ impl<'a> Router<'a> {
     pub fn lift(&mut self, n: usize) {
         let zone = std::mem::take(&mut self.nets[n].zone);
         zone.take(&mut self.raster);
+        for k in &self.tolls[n] {
+            self.marks[*k as usize] -= TOLL;
+            self.calm[*k as usize] -= TOLL;
+        }
         if !self.nets[n].plane {
             zone.across(&self.raster).for_each(|node| self.calm[node] -= SLOT);
         }
@@ -230,6 +244,10 @@ impl<'a> Router<'a> {
     pub fn lay(&mut self, n: usize) {
         let zone = self.stamps.zone(&self.raster, self.nets[n].paths());
         zone.put(&mut self.raster);
+        for k in &self.tolls[n] {
+            self.marks[*k as usize] += TOLL;
+            self.calm[*k as usize] += TOLL;
+        }
         if !self.nets[n].plane {
             zone.across(&self.raster).for_each(|node| self.calm[node] += SLOT);
         }

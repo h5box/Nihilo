@@ -41,20 +41,24 @@ typedef struct {
     bool encoder_back, encoder_gone;
     double slip; /* the magnet has turned on the shaft */
     /* Supply */
-    double volts, supply_ohms, farads;
-    bool gives_only; /* takes nothing back */
+    double volts, supply_ohms;
+    double farads;    /* three electrolytics of 100 uF and what is left of six ceramics at 24 V */
+    double divider_s; /* of the divider and its capacitor, in front of the converter */
+    bool gives_only;  /* takes nothing back */
+    double most_amps; /* what it gives; 0: whatever is asked */
     /* Load, all at the joint: ratio, inertia, a torque and what a gear could lose is left out */
     double ratio, load_inertia, load_friction, load_torque;
     bool blocked;
 
     /* State */
-    double i[3], angle, speed, bus, warm[3], housing;
+    double i[3], angle, speed, bus, bus_seen, warm[3], housing;
     double late[AGES];
     unsigned at;
+    bool rests; /* the firmware calls joint_rest() after its duties */
     joint_drive next, now;
     double torque; /* of the magnets, motor side */
     double highest_bus, highest_amps, hottest;
-    bool tripped;
+    bool tripped, asleep;
     uint64_t dice;
     double seconds;
 } bench;
@@ -69,6 +73,8 @@ joint_calibration bench_truth(const bench *b);
 void bench_sense(bench *b, joint_sense *in);
 /* One period of the PWM: sense, the firmware, and the motor until the next one. */
 void bench_step(bench *b, joint *j);
+/* The motor alone, with what `next` says. */
+void bench_turn(bench *b);
 void bench_run(bench *b, joint *j, double seconds);
 /* Joint side. */
 double bench_position(const bench *b);
@@ -86,6 +92,7 @@ void near(const char *what, double got, double want, double share);
 void test_wire(void);
 void test_node(void);
 void test_flash(void);
+void test_restore(void);
 void test_any_frame(void);
 
 #endif

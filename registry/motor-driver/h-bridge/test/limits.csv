@@ -68,7 +68,6 @@ Drv8871,theta-ja,,,41.1C/W,4
 Drv8871,junction,,-40C,150C,3
 Drv8871,ambient,,-40C,125C,4
 Drv8871,esd-hbm,,,6000V,3
-A4950,absolute,VBB,,40V,2
 A4950,absolute,IN1,-0.3V,6V,2
 A4950,absolute,IN2,-0.3V,6V,2
 A4950,absolute,VREF,-0.3V,6V,2
@@ -82,7 +81,6 @@ A4950,operating,VREF,0V,5V,3
 # not in the package (sum): A4950,peak-amps,,,6A,2
 A4950,theta-ja,,,35C/W,2
 # A4950: theta-ja 35 on a 4-layer PCB based on the JEDEC standard; 62 C/W on a 2-layer PCB with 0.8 in2 of 2 oz copper each side.
-A4950,junction,,,150C,2
 A4950,ambient,,-40C,85C,2
 # A4950: ambient of temperature range E (A4950ELJTR-T); range K is -40 to 125 C. No ESD rating in the document.
 Drv8833,absolute,VM,-0.3V,11.8V,5
@@ -105,10 +103,6 @@ Drv8833,theta-ja,,,40.5C/W,5
 Drv8833,junction,,-40C,150C,5
 # Drv8833: no ambient range among the ratings; the ordering table gives -40 to 85 C.
 Drv8833,esd-hbm,,,4000V,5
-Tb6612fng,absolute,VM1,,15V,3
-Tb6612fng,absolute,VM2,,15V,3
-Tb6612fng,absolute,VM3,,15V,3
-Tb6612fng,absolute,Vcc,,6V,3
 Tb6612fng,absolute,AIN1,-0.2V,6V,3
 Tb6612fng,absolute,AIN2,-0.2V,6V,3
 Tb6612fng,absolute,BIN1,-0.2V,6V,3
@@ -133,8 +127,6 @@ Tb6612fng,watts,,,0.78W,3
 Tb6612fng,ambient,,-20C,85C,3
 # not in the package (mixed): L9110s,absolute,VCC,2.5V,12V,4
 # L9110s: the absolute-maximum table itself gives VCC 2.5 to 12 V, i.e. it mixes a working minimum into a rating; page 1 calls 2.5-12 V the supply range, the recommended conditions say 3.0 to 9.0 V.
-L9110s,absolute,IA,,10V,4
-L9110s,absolute,IB,,10V,4
 # L9110s: 10 V is the maximum of the "input high level" row (min 2.5, typ 5.0) of the absolute-maximum table.
 L9110s,operating,VCC,3.0V,9.0V,4
 # not in the package (sum): L9110s,amps,,,0.8A,4
@@ -142,7 +134,6 @@ L9110s,operating,VCC,3.0V,9.0V,4
 # not in the package (sum): L9110s,peak-amps,,,2.5A,4
 L9110s,watts,,,625mW,4
 L9110s,theta-ja,,,160C/W,4
-L9110s,junction,,,150C,4
 L9110s,ambient,,-20C,80C,4
 L9110s,esd-hbm,,,4000V,1
 Drv8876,absolute,VM,-0.3V,40V,4
@@ -193,3 +184,28 @@ Btn8982ta,theta-ja,,,19C/W,8
 Btn8982ta,junction,,-40C,150C,6
 Btn8982ta,esd-hbm,,,2kV,6
 # Btn8982ta: 2 kV on IN, INH, SR, IS; 6 kV on OUT, GND, VS.
+# Read later, by another reader who did not see the package either.
+# Drv8833: only "digital input pin voltage" -0.5 to 7 V (p5); nFAULT is an output and not named
+# Drv8833: from the ordering table "Op Temp"; recommended conditions give no ambient range
+# Drv8833: VOL max 0.5 V guaranteed at 5 mA
+Drv8833,absolute,nFAULT,,,-
+Drv8833,ambient,,-40C,85C,19
+Drv8833,max,nFAULT,,5mA,6
+# L9110s: input high level 2.5 to 10 V; input low level max 0.7 V; no lower limit
+# L9110s: 2.5 V is where it begins to work, no limit
+L9110s,absolute,VCC,-,12V,4
+L9110s,absolute,IA IB,-,10V,4
+L9110s,junction,,-,150C,4
+# Btn8982ta: only junction temperature -40 to 150 C
+# Btn8982ta: normal operation 8 to 18 V; extended 5.5 to 40 V with parameter deviations
+Btn8982ta,ambient,,,,-
+# Btn8982ta: 8 V to 18 V nominal; the extended range, in which figures may be off, is 5.5 V to 40 V, page 7
+Btn8982ta,operating,VS,5.5V,40V,7
+# Tb6612fng: operating temperature -20 to 85 C and storage -55 to 150 C only
+# Tb6612fng: IC only; from the PD - Ta diagram
+Tb6612fng,junction,,,,-
+Tb6612fng,theta-ja,,,160C/W,6
+Tb6612fng,absolute,VM1 VM2 VM3,-,15V,3
+Tb6612fng,absolute,Vcc,-,6V,3
+A4950,absolute,VBB,-,40V,2
+A4950,junction,,-,150C,2

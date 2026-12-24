@@ -3,6 +3,9 @@ brief "Three half bridges in one chip for a brushless motor: DRV8313, DRV8316C, 
 
 // After the datasheet ZHCSAD6A, revised November 2012. Its table of pins calls pin 12 a ground;
 // drawing, table of the comparator and typical wiring make it COMPP, and 14, 20 and 28 the grounds.
+
+// `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
+
 part Drv8313 {
     class other
     brief "TI DRV8313, three half bridges of 2.5 A at 60 V and a comparator, HTSSOP-28"
@@ -62,7 +65,7 @@ part Drv8313 {
     }
     // The supply at which it stops again is an estimate.
     behavior "drv8313.c" { symbol drv8313_model; supply VM on 6.3V off 6V }
-    rating { theta-ja 31.6C/W; junction -40C..150C }
+    rating { theta-ja 31.6C/W; theta-jb 1.4C/W; junction -40C..150C }
     source {
         maker "Texas Instruments"; mpn "DRV8313PWPR"; lcsc "C92482"
         cpl 0deg
@@ -158,7 +161,7 @@ part Drv8316c {
         supply so_c SOC AGND volts 0V ohms 100ohm
     }
     behavior "drv831x.c" { symbol drv831x_model; supply VM on 4.4V off 4.2V }
-    rating { theta-ja 25.7C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    rating { theta-ja 25.7C/W; theta-jb 2C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "DRV8316CRRGFR"; lcsc "C5447274"
         cpl 0deg
@@ -302,7 +305,7 @@ part Drv8317h {
         supply so_c SOC AGND volts 0V ohms 100ohm
     }
     behavior "drv831x.c" { symbol drv831x_model; supply VM on 4.4V off 4.2V }
-    rating { theta-ja 36.4C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2.5kV }
+    rating { theta-ja 36.4C/W; theta-jb 4.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2.5kV }
     source {
         maker "Texas Instruments"; mpn "DRV8317HREER"; lcsc "C6022114"
         cpl 0deg
@@ -311,43 +314,45 @@ part Drv8317h {
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b4991965dde90d8325a0b5178cf107a5.pdf"
     }
     // The land pattern and the windows of the stencil are those of REE0036A in the datasheet.
+    // The maker draws pads 0.2 mm wide; the factory places nothing on less than 0.25 mm.
+    // That leaves 0.15 mm between two: a board needs `rules { clearance 0.15mm }`.
     footprint "WQFN-36 4x5" {
-        pad 1 roundrect 0.6mm x 0.2mm at -1.9mm 1.8mm
-        pad 2 roundrect 0.6mm x 0.2mm at -1.9mm 1.4mm
-        pad 3 roundrect 0.6mm x 0.2mm at -1.9mm 1mm
-        pad 4 roundrect 0.6mm x 0.2mm at -1.9mm 0.6mm
-        pad 5 roundrect 0.6mm x 0.2mm at -1.9mm 0.2mm
-        pad 6 roundrect 0.6mm x 0.2mm at -1.9mm -0.2mm
-        pad 7 roundrect 0.6mm x 0.2mm at -1.9mm -0.6mm
-        pad 8 roundrect 0.6mm x 0.2mm at -1.9mm -1mm
-        pad 9 roundrect 0.6mm x 0.2mm at -1.9mm -1.4mm
-        pad 10 roundrect 0.6mm x 0.2mm at -1.9mm -1.8mm
-        pad 11 roundrect 0.2mm x 0.6mm at -1.4mm -2.4mm
-        pad 12 roundrect 0.2mm x 0.6mm at -1mm -2.4mm
-        pad 13 roundrect 0.2mm x 0.6mm at -0.6mm -2.4mm
-        pad 14 roundrect 0.2mm x 0.6mm at -0.2mm -2.4mm
-        pad 15 roundrect 0.2mm x 0.6mm at 0.2mm -2.4mm
-        pad 16 roundrect 0.2mm x 0.6mm at 0.6mm -2.4mm
-        pad 17 roundrect 0.2mm x 0.6mm at 1mm -2.4mm
-        pad 18 roundrect 0.2mm x 0.6mm at 1.4mm -2.4mm
-        pad 19 roundrect 0.6mm x 0.2mm at 1.9mm -1.8mm
-        pad 20 roundrect 0.6mm x 0.2mm at 1.9mm -1.4mm
-        pad 21 roundrect 0.6mm x 0.2mm at 1.9mm -1mm
-        pad 22 roundrect 0.6mm x 0.2mm at 1.9mm -0.6mm
-        pad 23 roundrect 0.6mm x 0.2mm at 1.9mm -0.2mm
-        pad 24 roundrect 0.6mm x 0.2mm at 1.9mm 0.2mm
-        pad 25 roundrect 0.6mm x 0.2mm at 1.9mm 0.6mm
-        pad 26 roundrect 0.6mm x 0.2mm at 1.9mm 1mm
-        pad 27 roundrect 0.6mm x 0.2mm at 1.9mm 1.4mm
-        pad 28 roundrect 0.6mm x 0.2mm at 1.9mm 1.8mm
-        pad 29 roundrect 0.2mm x 0.6mm at 1.4mm 2.4mm
-        pad 30 roundrect 0.2mm x 0.6mm at 1mm 2.4mm
-        pad 31 roundrect 0.2mm x 0.6mm at 0.6mm 2.4mm
-        pad 32 roundrect 0.2mm x 0.6mm at 0.2mm 2.4mm
-        pad 33 roundrect 0.2mm x 0.6mm at -0.2mm 2.4mm
-        pad 34 roundrect 0.2mm x 0.6mm at -0.6mm 2.4mm
-        pad 35 roundrect 0.2mm x 0.6mm at -1mm 2.4mm
-        pad 36 roundrect 0.2mm x 0.6mm at -1.4mm 2.4mm
+        pad 1 roundrect 0.6mm x 0.25mm at -1.9mm 1.8mm
+        pad 2 roundrect 0.6mm x 0.25mm at -1.9mm 1.4mm
+        pad 3 roundrect 0.6mm x 0.25mm at -1.9mm 1mm
+        pad 4 roundrect 0.6mm x 0.25mm at -1.9mm 0.6mm
+        pad 5 roundrect 0.6mm x 0.25mm at -1.9mm 0.2mm
+        pad 6 roundrect 0.6mm x 0.25mm at -1.9mm -0.2mm
+        pad 7 roundrect 0.6mm x 0.25mm at -1.9mm -0.6mm
+        pad 8 roundrect 0.6mm x 0.25mm at -1.9mm -1mm
+        pad 9 roundrect 0.6mm x 0.25mm at -1.9mm -1.4mm
+        pad 10 roundrect 0.6mm x 0.25mm at -1.9mm -1.8mm
+        pad 11 roundrect 0.25mm x 0.6mm at -1.4mm -2.4mm
+        pad 12 roundrect 0.25mm x 0.6mm at -1mm -2.4mm
+        pad 13 roundrect 0.25mm x 0.6mm at -0.6mm -2.4mm
+        pad 14 roundrect 0.25mm x 0.6mm at -0.2mm -2.4mm
+        pad 15 roundrect 0.25mm x 0.6mm at 0.2mm -2.4mm
+        pad 16 roundrect 0.25mm x 0.6mm at 0.6mm -2.4mm
+        pad 17 roundrect 0.25mm x 0.6mm at 1mm -2.4mm
+        pad 18 roundrect 0.25mm x 0.6mm at 1.4mm -2.4mm
+        pad 19 roundrect 0.6mm x 0.25mm at 1.9mm -1.8mm
+        pad 20 roundrect 0.6mm x 0.25mm at 1.9mm -1.4mm
+        pad 21 roundrect 0.6mm x 0.25mm at 1.9mm -1mm
+        pad 22 roundrect 0.6mm x 0.25mm at 1.9mm -0.6mm
+        pad 23 roundrect 0.6mm x 0.25mm at 1.9mm -0.2mm
+        pad 24 roundrect 0.6mm x 0.25mm at 1.9mm 0.2mm
+        pad 25 roundrect 0.6mm x 0.25mm at 1.9mm 0.6mm
+        pad 26 roundrect 0.6mm x 0.25mm at 1.9mm 1mm
+        pad 27 roundrect 0.6mm x 0.25mm at 1.9mm 1.4mm
+        pad 28 roundrect 0.6mm x 0.25mm at 1.9mm 1.8mm
+        pad 29 roundrect 0.25mm x 0.6mm at 1.4mm 2.4mm
+        pad 30 roundrect 0.25mm x 0.6mm at 1mm 2.4mm
+        pad 31 roundrect 0.25mm x 0.6mm at 0.6mm 2.4mm
+        pad 32 roundrect 0.25mm x 0.6mm at 0.2mm 2.4mm
+        pad 33 roundrect 0.25mm x 0.6mm at -0.2mm 2.4mm
+        pad 34 roundrect 0.25mm x 0.6mm at -0.6mm 2.4mm
+        pad 35 roundrect 0.25mm x 0.6mm at -1mm 2.4mm
+        pad 36 roundrect 0.25mm x 0.6mm at -1.4mm 2.4mm
         pad EP rect 2.7mm x 3.7mm at 0mm 0mm no-paste
         pad EP rect 1.19mm x 1.05mm at -0.7mm -1.25mm
         pad EP rect 1.19mm x 1.05mm at -0.7mm 0mm

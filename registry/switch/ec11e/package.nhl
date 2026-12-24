@@ -6,6 +6,9 @@ use switch/ts1187a
 part Knob {
     class switch
     brief "Alps Alpine EC11E18244A5, 36 detents, 18 pulses, with a button, shaft 20 mm"
+    // Through A and B Alps wants 1 mA at least, and through the button 0.5 mA, both at 5 V (its page of
+    // this very type): with less a contact gets unreliable over the years. The pull-ups of a
+    // processor bring a tenth of that. The circuit beside this package has resistors.
     pin A A passive
     pin B B passive
     pin C C passive

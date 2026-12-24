@@ -20,6 +20,7 @@ part Ltr303 {
     stimulus light 300 0..64000 "light on the sensor, in lux, of a cold white LED"
     // What one sensor differs from another in.
     stimulus deviation 0 -1..1 bench -1..1 "1: counts high by all the datasheet allows, 30 %"
+    param start-up time 100ms
     // The sheet does not say from which voltage on it works; these are estimates.
     behavior "ltr303.c" { symbol ltr303; supply VDD on 2.3V off 1.8V }
     driver "ltr303_drv.c" "ltr303_drv.h"

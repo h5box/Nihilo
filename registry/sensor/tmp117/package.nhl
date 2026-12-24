@@ -17,7 +17,7 @@ part Tmp117 {
     need decoupling VDD 100nF within 5mm
 
     // Of the package with its thermal pad soldered; left alone, as here, it is more.
-    rating { theta-ja 70.7C/W; ambient -55C..150C; esd-hbm 2kV }
+    rating { theta-ja 70.7C/W; junction -55C..155C; ambient -55C..150C; esd-hbm 2kV }
     stimulus temperature 25C -55C..150C "temperature of what the sensor touches" ask "temperature of the air beside the jig" "治具旁的气温" within 2C
     // What one sensor differs from another in.
     stimulus deviation 0 -1..1 bench -1..1 "1: reads high by all the datasheet allows, 0.1 C at room temperature"

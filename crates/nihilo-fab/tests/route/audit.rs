@@ -289,12 +289,19 @@ fn drilled(d: &Design, holes: &[Hole], out: &mut Vec<String>) {
 }
 
 /// Solder runs off through a hole in a pad. The pad below a chip is large and has some to
-/// spare, no other one.
+/// spare. So has the tab of a transistor through which much flows, if holes are no more than a
+/// twentieth of it; no other one has.
 fn vias_in_pads(d: &Design, l: &Layout, out: &mut Vec<String>) {
     for p in &l.placements {
         for (pad, ..) in p.pads(d.footprint(p.part)).filter(|(pad, ..)| !d.footprint(p.part).is_thermal(pad)) {
             let shape = place::pad(p, pad);
-            for v in l.vias.iter().filter(|v| shape.distance(&Shape::disc((v.x_mm, v.y_mm), v.diameter_mm)) < 0.05) {
+            let within = |v: &&Via| shape.distance(&Shape::disc((v.x_mm, v.y_mm), v.diameter_mm)) < 0.05;
+            let much = d.pad_net(p.part, pad).is_some_and(|net| d.nets[net].class.amps.is_some());
+            let holes: f64 = l.vias.iter().filter(within).map(|v| std::f64::consts::PI / 4.0 * v.drill_mm.powi(2)).sum();
+            if much && pad.w.min(pad.h) >= 2.5 && holes <= pad.w * pad.h / 20.0 {
+                continue;
+            }
+            for v in l.vias.iter().filter(within) {
                 out.push(format!("a via of {} sits in pad {}.{}", d.nets[v.net].name, d.parts[p.part].path, pad.num));
             }
         }

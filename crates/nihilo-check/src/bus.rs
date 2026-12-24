@@ -152,21 +152,40 @@ impl Lines<'_> {
         }
     }
 
-    /// Resistors from one wire of the pair to the other, also two in a row with a capacitor
-    /// between them, with the unit they are in.
+    /// Contacts of a switch that somebody has set, or that is as it comes: whether this one conducts. A
+    /// switch that is not where it was has each contact in its other place.
+    fn closed(&self, unit: UnitId, part: PartId, e: &Element) -> bool {
+        let moved = self.m.units[unit].set.iter().any(|s| {
+            let def = self.m.design(unit).def(part).stimuli.iter().find(|x| x.name == s.stimulus);
+            s.part == part && ["position", "pressed"].contains(&s.stimulus.as_str()) && def.is_some_and(|x| x.default.value != s.value)
+        });
+        e.kind == ElementKind::Switch && (e.params.get("closed").is_some_and(|v| *v > 0.5) != moved)
+    }
+
+    /// Resistors from one wire of the pair to the other, also several in a row with a capacitor
+    /// between them or a switch that is closed, with the unit they are in.
     fn terminations(&self, (h, l): Pair) -> Vec<(UnitId, f64)> {
         let mut found = Vec::new();
         for unit in 0..self.m.units.len() {
             let f = Facts::new(self.m.design(unit));
-            let there = |p: PartId| !self.m.units[unit].replaced.contains(&p);
-            for (_, net) in self.groups[h].iter().filter(|(u, _)| *u == unit) {
-                for (part, ohms, to) in f.resistors(*net).filter(|(p, ..)| there(*p)) {
-                    if self.of.get(&(unit, to)) == Some(&l) {
-                        found.push((unit, ohms));
-                    } else if self.m.design(unit).nets[to].kind == NetKind::Signal {
-                        let further =
-                            f.resistors(to).filter(|(p, _, end)| *p != part && there(*p) && self.of.get(&(unit, *end)) == Some(&l));
-                        found.extend(further.map(|(_, more, _)| (unit, ohms + more)));
+            let d = self.m.design(unit);
+            // Nets that a way has come to, with the parts it went through and their ohms.
+            let mut open: Vec<(NetId, Vec<PartId>, f64)> =
+                self.groups[h].iter().filter(|(u, _)| *u == unit).map(|(_, net)| (*net, Vec::new(), 0.0)).collect();
+            while let Some((net, by, ohms)) = open.pop() {
+                for way in f.ways(net) {
+                    let more = match way.element.kind {
+                        ElementKind::Resistor => way.element.params["ohms"],
+                        _ if d.def(way.part).class == PartClass::Switch && self.closed(unit, way.part, way.element) => 0.0,
+                        _ => continue,
+                    };
+                    if by.contains(&way.part) || self.m.units[unit].replaced.contains(&way.part) {
+                        continue;
+                    }
+                    if self.of.get(&(unit, way.to)) == Some(&l) {
+                        found.push((unit, ohms + more));
+                    } else if d.nets[way.to].kind == NetKind::Signal && by.len() < 3 {
+                        open.push((way.to, [&by[..], &[way.part]].concat(), ohms + more));
                     }
                 }
             }
@@ -275,7 +294,7 @@ impl Lines<'_> {
             );
             let help = "in one unit, a resistor from the first wire to its supply and one from the second to ground, or a receiver \
                         that is sure of an idle bus";
-            out.push(self.about(Diag::warning("J034", text), units.iter()).help(help));
+            out.push(self.about(Diag::warning("J036", text), units.iter()).help(help));
         }
     }
 }

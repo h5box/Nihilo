@@ -98,6 +98,12 @@ static int32_t convert(nh_part *p, cs1237 *c) {
 }
 
 static void finish(nh_part *p, cs1237 *c) {
+    double amps = fabs(nh_amps(p, ELEMENT_REFERENCE));
+    if (amps + 2.34e-3 > 10e-3)
+        nh_fault(p, "REFOUT gives %.1f mA: with its own the chip may take 10 mA from VDD", 1e3 * amps);
+    double vdd = nh_volts(p, PIN_VDD);
+    if (vdd > 3.6 && vdd < 4.5)
+        nh_fault(p, "%.2f V at VDD are between its two ranges, 3 V to 3.6 V and 4.5 V to 5.5 V", vdd);
     if (c->pulses > 0 && c->pulses < 24)
         nh_fault(p, "the next result came after %d of 24 pulses at SCLK: both are lost", c->pulses);
     c->result = convert(p, c);

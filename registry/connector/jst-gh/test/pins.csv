@@ -26,3 +26,13 @@ GhXunpu4,3,P3,passive
 GhXunpu4,4,P4,passive
 GhXunpu4,M1,TAB1,no-connect
 GhXunpu4,M2,TAB2,no-connect
+Gh8,1,P1,passive
+Gh8,2,P2,passive
+Gh8,3,P3,passive
+Gh8,4,P4,passive
+Gh8,5,P5,passive
+Gh8,6,P6,passive
+Gh8,7,P7,passive
+Gh8,8,P8,passive
+Gh8,M1,TAB1,no-connect
+Gh8,M2,TAB2,no-connect
