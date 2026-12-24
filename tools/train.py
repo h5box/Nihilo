@@ -199,6 +199,7 @@ def board(names):
         sys.exit("commit what is changed here first")
     git("fetch", "-q", "--prune", "origin")
     git("config", "rerere.enabled", "true")
+    git("config", "rerere.autoupdate", "true")
     if git("rev-list", "-1", f"HEAD..{MAIN}"):
         git("merge", "--no-edit", MAIN)
     ready = {n: (t, s) for n, t, s in waiting()}
