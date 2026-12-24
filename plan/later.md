@@ -1,8 +1,9 @@
 # Jobs without an owner yet
 
 Whoever has finished the own page writes to the coordinator, who hands out the next one from here, in
-this order: 9, 3, 1, 4. Do not begin one without that letter: two would do it at once. Taken already: 2 by
-`dynamics`, 5 by `cortex`, 7 by `layers`, 8 by `cpu`; 6 is for `esp32`, 10 for `dynamics`.
+this order: 3, 4. Do not begin one without that letter: two would do it at once. Taken already: 1 by `solids`,
+2 by `dynamics`, 5 by `cortex`, 7 by `layers`, 8 by `cpu`, 9 by `reader-sim`, 11 by `parts-signal`; 6 is for `esp32`,
+10 for `dynamics`.
 
 ## 1. Other computers (`platforms`)
 
@@ -120,6 +121,9 @@ simulated chips are from real ones, which nobody has measured yet.
 
 ## 9. What breaks (`faults`)
 
+**Worked out in [faults.md](faults.md)**, with twelve small devices whose answer is known in `plan/faults/devices/` and the
+count of the faults in `plan/faults/count.py`. Taken by the session `reader-sim`, which knows how the circuit is computed.
+
 Whoever builds something that heats or moves has to answer one question: what happens when one part of it fails?
 In the industry people fill tables with that for weeks, by hand and from memory. Nihilo can play every row.
 
@@ -153,3 +157,28 @@ for ground and contact already, MuJoCo, and nothing that knows what is inside a 
   far does each joint lag, what the bus, the battery and the heat of the servos have to do with it. Which one
   number of the electronics has to change so that it walks again.
 - Fast enough to be used: say how many times real time with 10, 12 and 14 joints, whatever it is.
+
+## 11. Circuits that are right (`blocks`)
+
+There are more than 300 parts now, and only two modules made of them. Whoever designs a device today reads four datasheets
+for a supply of 5 V, and the reviews of our own boards show what is forgotten then: the clamp, the capacitor of the charge
+pump, the resistor at the gate, the diode for the reversed plug. A module that has been through a review says all that in
+one line: `buck: Buck24to5(amps: 2A)`.
+
+- `registry/block/<name>/`: a `module` with ports, a brief that says what it bears, parameters where a design has a choice
+  (voltage, current, address, termination), its `layout` rules, the price at 100 pieces. Whatever a parameter changes (inductor,
+  resistor, copper) follows from a formula that the package names, not from a table of guesses.
+- The first twenty, in this order. *Supply:* an input of 9 to 28 V with fuse, reversed plug, surge and inrush; 24 V to 5 V and to
+  12 V, 3 A each; 5 V to 3.3 V; two supplies of which the higher one feeds; one lithium cell with charger, protection and gauge; 5 V from
+  USB-C with data and their protection; what motors feed back into a supply that cannot take it. *Stop:* a stop with two
+  channels and a way to ask whether both work; a watchdog that cuts a supply; a limit of temperature that needs no
+  program. *Bus:* CAN FD, RS-485, servos on one wire with 12 V beside it, each with protection and termination. *Drive:* a half
+  bridge with its driver, three of them with shunts, a brushed motor of 5 A, a valve or relay with its diode. *Sense:* a
+  thermistor whose broken wire is told, a load cell, a shunt that measures both ways, an encoder on a shaft.
+- Take from `examples/arm-driver` and `examples/joint24` what their reviews have made right (plan/reviews), and let those
+  boards use the blocks then: a block that no device uses is a guess.
+- Proof for each: a device beside it that does what the brief says at both ends of every limit; the attacks survived
+  (reversed, 1.5 times the voltage of the plug beside it, hot plug, short at the output, unplugged under load); `fab --draft` without a finding;
+  each part taken away in turn, and a test must fail. Compare the quiet numbers (ripple, efficiency, temperature) with the
+  datasheet's example circuit and name the page.
+- `nihilo explain` lists the blocks before the parts, and the template's AGENTS.md says to look there first.
