@@ -43,6 +43,7 @@ fn the_guide_has_every_word_that_the_compiler_offers() {
         let pins = "pin 1 A passive\npin 2 B passive\npin 3 C passive\npin 4 D passive";
         format!("part P {{\nclass logic\n{pins}\n{body}\n}}\ndevice T {{\nnet GND ground\n}}\n")
     };
+    let solid = |body: &str| format!("{}solid S {{\n{body}\n}}\n", device(""));
     let story = |body: &str| format!("{}scenario s for 1s {{\n{body}\n}}\n", device(""));
     let elements = ["resistor", "capacitor", "inductor", "diode", "nmos", "pmos", "ldo", "switch", "supply", "load"];
     let terminals = |element: &str| match element {
@@ -63,6 +64,14 @@ fn the_guide_has_every_word_that_the_compiler_offers() {
         device("enclosure { qqqqqqqq 1mm }"),
         device("limits { qqqqqqqq 1 }"),
         device("evolve { qqqqqqqq 1 }"),
+        solid("qqqqqqqq 1"),
+        solid("made qqqqqqqq"),
+        solid("cut qqqqqqqq a"),
+        solid("plate a 1mm { qqqqqqqq 1mm }"),
+        solid("box a 1mm x 1mm x 1mm along qqqqqqqq"),
+        solid("gear a qqqqqqqq"),
+        solid("qqqqqqqq 1").replace("solid S", "gear S"),
+        part("mount { qqqqqqqq 1 }"),
         story("qqqqqqqq 1"),
         story("at 0s qqqqqqqq 1"),
         part("qqqqqqqq 1"),
@@ -120,6 +129,16 @@ fn the_device_compiles() {
         example("scenario relay"),
     );
     compiles(&mut Project::detached(), &source);
+}
+
+#[test]
+fn the_solid_compiles() {
+    let source = format!("device T {{\nnet GND ground\nt: TestPoint\nt.P -- GND\n}}\n{}", example("solid Shoulder {"));
+    let mut project = Project::detached();
+    project.overlay.insert("hw/main.nhl".into(), source);
+    let compiled = compile(&project);
+    assert_eq!((compiled.solids.len(), compiled.diags.has_errors()), (1, false), "{:#?}", compiled.diags.0);
+    assert_eq!(compiled.solids[0].features.len(), 10);
 }
 
 #[test]

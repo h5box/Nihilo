@@ -4,12 +4,14 @@ use crate::judge;
 use crate::load::{Flow, Over, currents};
 use crate::network::Network;
 use crate::sheet::{Groups, Lattice, Sheet};
-use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, place, point_segment};
-use nihilo_ir::{Design, Layer, Layout, NetId, NetKind, PartClass, PartId, Paths, PinKind, PinRef, RailDrop, SimReport};
+use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, intersect, place, point_segment};
+use nihilo_ir::{
+    CopperName, Design, Face, Layout, NetId, NetKind, PartClass, PartId, Paths, PinKind, PinRef, Placement, RailDrop, RectMm, SimReport,
+};
 
 /// Annealed copper at 20 C, ohm metres, and what a kelvin adds to it.
-const RESISTIVITY: f64 = 1.724e-8;
-const RESISTIVITY_PER_KELVIN: f64 = 3.93e-3;
+pub(crate) const RESISTIVITY: f64 = 1.724e-8;
+pub(crate) const RESISTIVITY_PER_KELVIN: f64 = 3.93e-3;
 /// Average thickness of the copper in a plated hole.
 pub(crate) const PLATING_MM: f64 = 0.018;
 
@@ -93,11 +95,15 @@ pub fn rail_drop_at(d: &Design, l: &Layout, amps: &[(PinRef, f64)], cell_mm: f64
     supplies.filter_map(|net| Some(Rail::new(d, l, net, amps)?.report(cell_mm))).collect()
 }
 
+/// How much more copper resists than at 20 C.
+pub(crate) fn warmer(celsius: f64) -> f64 {
+    1.0 + RESISTIVITY_PER_KELVIN * (celsius - 20.0)
+}
+
 /// Siemens of a square of copper. The board is taken to be as warm as the warmest
 /// room that the device is made for.
 fn sheet_siemens(d: &Design) -> f64 {
-    let warm = 1.0 + RESISTIVITY_PER_KELVIN * (d.limits.ambient_c.max - 20.0);
-    d.board.copper_um * 1e-6 / (RESISTIVITY * warm)
+    d.board.copper_um * 1e-6 / (RESISTIVITY * warmer(d.limits.ambient_c.max))
 }
 
 /// A supply net and what flows through it.
@@ -110,6 +116,33 @@ struct Rail<'a> {
     loads: Vec<(PinRef, f64)>,
     /// Pins against which the others are measured.
     feeds: Vec<PinRef>,
+    /// Pins at which the voltage is wanted though they carry nothing.
+    probes: Vec<PinRef>,
+    /// Parts of which each contact is known to be no larger than what they cover of their pads.
+    exact: Vec<PartId>,
+}
+
+/// Volts of each of the `probes` above `from`, both on `net`, while `amps` flow as in
+/// [`rail_drop`]. None for one that no copper connects. The current enters and leaves the parts in
+/// `exact` where they touch their pads, not everywhere on them.
+pub(crate) fn between_pins(
+    d: &Design,
+    l: &Layout,
+    net: NetId,
+    amps: &[(PinRef, f64)],
+    from: PinRef,
+    probes: &[PinRef],
+    exact: &[PartId],
+) -> Option<Vec<Option<f64>>> {
+    let mut rail = Rail::new(d, l, net, amps)?;
+    rail.probes = probes.iter().copied().chain([from]).collect();
+    rail.exact = exact.to_vec();
+    let mesh = Mesh::new(&rail, CELL_MM);
+    let volts = mesh.solve(&rail).0;
+    // Ground is solved with its currents turned round.
+    let sign = if d.nets[net].kind == NetKind::Ground { -1.0 } else { 1.0 };
+    let start = volts[mesh.node(from)]?;
+    Some(probes.iter().map(|p| Some(sign * (volts[mesh.node(*p)]? - start))).collect())
 }
 
 impl<'a> Rail<'a> {
@@ -129,7 +162,7 @@ impl<'a> Rail<'a> {
             feeds = sources(d, net).into_iter().filter(placed).collect();
         }
         let carries = !feeds.is_empty() && loads.iter().any(|(_, a)| *a > 0.0);
-        carries.then_some(Rail { d, l, net, loads, feeds })
+        carries.then_some(Rail { d, l, net, loads, feeds, probes: Vec::new(), exact: Vec::new() })
     }
 
     fn report(&self, cell: f64) -> RailDrop {
@@ -234,20 +267,20 @@ struct Mesh {
 impl Mesh {
     fn new(rail: &Rail, cell: f64) -> Mesh {
         let (d, l) = (rail.d, rail.l);
-        let areas = Layer::ALL.map(|layer| copper::of_net(d, l, layer, rail.net));
+        let areas = Face::ALL.map(|layer| copper::of_net(d, l, d.board.copper(layer), rail.net));
         let bounds: Vec<Rect> = areas.iter().filter_map(|a| nihilo_geom::bounds(a)).collect();
         let bounds = Rect::around(bounds.iter().flat_map(|b| [b.min, b.max])).expect("placed pins have pads");
         let size = (bounds.max.0 - bounds.min.0) * (bounds.max.1 - bounds.min.1);
         let lattice = Lattice::over(bounds, cell.max((size / MOST_CELLS).sqrt()));
         let sheets = areas.map(|a| Sheet::cut(&a, &lattice));
-        let mut pins: Vec<PinRef> = rail.loads.iter().map(|(r, _)| *r).chain(rail.feeds.iter().copied()).collect();
+        let mut pins: Vec<PinRef> = rail.loads.iter().map(|(r, _)| *r).chain(rail.feeds.iter().chain(&rail.probes).copied()).collect();
         pins.sort();
         pins.dedup();
         let count = sheets[0].pieces.len() + sheets[1].pieces.len() + pins.len();
         let square = sheet_siemens(d);
         let (contacts, barrels) = (Vec::new(), Vec::new());
         let mut mesh = Mesh { lattice, sheets, square, pins, contacts, barrels, cuts: Vec::new(), merged: Vec::new(), count };
-        mesh.add_pads(d, l);
+        mesh.add_pads(d, l, &rail.exact);
         mesh.add_holes(rail);
         mesh.touch();
         mesh
@@ -267,12 +300,17 @@ impl Mesh {
 
     /// Pads of pins that carry current. The pin and its solder are much thicker
     /// than the copper around them.
-    fn add_pads(&mut self, d: &Design, l: &Layout) {
+    fn add_pads(&mut self, d: &Design, l: &Layout, exact: &[PartId]) {
         for r in self.pins.clone() {
             let at = l.placement(r.part).expect("only placed parts count");
             for pad in d.footprint(r.part).pads.iter().filter(|p| d.pad_pin(r.part, p) == Some(r)) {
-                let rim = place::pad(at, pad).polygon(TOLERANCE_MM);
-                for layer in at.pad_layers(pad) {
+                let mut rim = place::pad(at, pad).polygon(TOLERANCE_MM);
+                if exact.contains(&r.part)
+                    && let Some(covered) = covered(d, at, &rim)
+                {
+                    rim = covered;
+                }
+                for layer in at.pad_faces(pad) {
                     let contact = Contact { layer: layer.index(), node: self.pin_node(r), rim: rim.clone(), near: NEAR_PAD_MM };
                     self.contacts.push(contact);
                 }
@@ -398,7 +436,7 @@ impl Mesh {
     /// Largest current per width of copper, amperes per millimetre, where the
     /// current has spread out, and the place. On a net that has no such place, the
     /// largest beside its contacts.
-    fn densest(&self, flows: &[Vec<f64>; 2]) -> (f64, Option<(Layer, f64, f64)>) {
+    fn densest(&self, flows: &[Vec<f64>; 2]) -> (f64, Option<(CopperName, f64, f64)>) {
         let mut largest = [(0.0f64, None); 2];
         for (layer, sheet) in self.sheets.iter().enumerate() {
             let carried = carried(sheet, &flows[layer]);
@@ -412,7 +450,7 @@ impl Mesh {
                     let centres = || block.iter().map(|p| self.lattice.centre(sheet.pieces[*p].cell));
                     let mean = |sum: f64| sum / block.len() as f64;
                     let (x, y) = (mean(centres().map(|c| c.0).sum()), mean(centres().map(|c| c.1).sum()));
-                    largest[closest] = (density, Some((Layer::ALL[layer], x, y)));
+                    largest[closest] = (density, Some((Face::ALL[layer].into(), x, y)));
                 }
             }
         }
@@ -479,6 +517,16 @@ fn blocks(sheet: &Sheet, size: usize) -> impl Iterator<Item = Vec<usize>> + '_ {
         }
         block
     })
+}
+
+/// What the body of a part covers of one of its pads. None if that is nothing.
+fn covered(d: &Design, at: &Placement, pad: &[Point]) -> Option<Vec<Point>> {
+    let body = d.body(at.part);
+    let ((w, h, _), (x, y, _)) = (body.size_mm, body.offset_mm);
+    let shadow = place::rect(at, &RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 });
+    let common = intersect(&[pad.to_vec().into()], &[shadow.polygon(TOLERANCE_MM).into()]);
+    // Two convex shapes have one in common.
+    common.into_iter().next().map(|p| p.outer)
 }
 
 fn between(a: Point, b: Point, share: f64) -> Point {

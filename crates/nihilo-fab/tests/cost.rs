@@ -56,7 +56,7 @@ fn resistors(count: usize, numbers: usize, basic: bool) -> (Design, Layout) {
         x_mm: 3.0 + (i % 25) as f64 * 3.5,
         y_mm: 3.0 + (i / 25) as f64 * 3.5,
         rot_deg: 0.0,
-        layer: Layer::Top,
+        face: Face::Top,
     });
     let l = Layout { placements: placements.collect(), ..Layout::default() };
     (d, l)
@@ -262,15 +262,15 @@ fn which_service() {
         service(&d, &l, 5)
     };
     assert_eq!(with(&|_, _| {}), "Economic");
-    assert_eq!(with(&|_, l| l.placements.iter_mut().for_each(|p| p.layer = Layer::Bottom)), "Economic");
-    assert_eq!(with(&|_, l| l.placements[0].layer = Layer::Bottom), "Standard");
+    assert_eq!(with(&|_, l| l.placements.iter_mut().for_each(|p| p.face = Face::Bottom)), "Economic");
+    assert_eq!(with(&|_, l| l.placements[0].face = Face::Bottom), "Standard");
     assert_eq!(with(&|d, _| d.parts[0].source.standard_only = true), "Standard");
     assert_eq!(with(&|d, _| d.board.width_mm = 501.0), "Standard");
     assert_eq!(with(&|d, _| d.board.height_mm = 9.9), "Standard");
     // What a person fits does not matter to the assembler.
     assert_eq!(
         with(&|d, l| {
-            l.placements[0].layer = Layer::Bottom;
+            l.placements[0].face = Face::Bottom;
             (d.parts[0].source.by_hand, d.parts[0].source.standard_only) = (true, true);
         }),
         "Economic"

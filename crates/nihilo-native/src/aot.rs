@@ -3,12 +3,14 @@
 mod blocks;
 mod calm;
 mod code;
+mod known;
 mod rounds;
 
 use crate::elf::{Elf, Segment};
 use crate::firmware::Firmware;
-use crate::rv32::Isa;
-use blocks::{Block, Finder, Ops};
+use crate::ops::{Costs, InstructionSet, Roles};
+use crate::rv32;
+use blocks::{Block, Code, Finder, Insts};
 use code::{Chunk, Source};
 use nihilo_ir::{Diag, Diags, McuInfo};
 use rounds::Loops;
@@ -33,11 +35,16 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
     let unreadable = |why: String| Diag::error("T001", format!("cannot read {}: {why}", f.elf.display()));
     let bytes = std::fs::read(&f.elf).map_err(|e| unreadable(e.to_string()))?;
     let elf = Elf::parse(&bytes).map_err(unreadable)?;
+    let isa = &*isa;
+    if elf.machine != isa.elf().0 {
+        return Err(refused(format!("{} is a program for another processor", f.elf.display())).into());
+    }
     let (functions, copied) = (find(f, mcu, isa, &elf), copied(mcu, isa, &elf));
     let all = functions.iter().flatten().chain(&copied);
-    let ops: Ops = all.flat_map(|b| b.each().map(|(at, op)| (at, (op, b.copied)))).collect();
-    let loops = Loops::find(&ops);
-    let from = Source { mcu, isa, image: &f.image, ops: &ops, loops: &loops };
+    let insts: Insts = all.flat_map(|b| b.each().map(|(at, i)| (at, Code { inst: i.clone(), copied: b.copied }))).collect();
+    let about = About { mcu, roles: isa.roles(), costs: isa.costs(), alignment: isa.alignment() };
+    let loops = Loops::find(&insts, about);
+    let from = Source { about, image: &f.image, insts: &insts, loops: &loops };
     let packed = pack(functions).into_iter().chain(pack(vec![copied]));
     let chunks: Vec<Chunk> = packed.enumerate().map(|(i, blocks)| Chunk::new(i, blocks, from)).collect();
     if chunks.len() > usize::from(u16::MAX) {
@@ -45,7 +52,7 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
         return Err(refused(format!("{} KiB are too much code", f.image.len() / 1024)).into());
     }
 
-    let head = head(mcu, isa, soc);
+    let head = head(mcu, about, soc);
     let mut files = vec![("interpreter.c".to_string(), format!("{head}#include \"interp.c\"\n"))];
     let mut text = String::new();
     let mut size = 0;
@@ -62,18 +69,28 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
     Ok(files)
 }
 
+/// What all parts of the translation have to know of the chip.
+#[derive(Clone, Copy)]
+pub struct About<'a> {
+    pub mcu: &'a McuInfo,
+    pub roles: Roles,
+    pub costs: Costs,
+    pub alignment: u32,
+}
+
 fn refused(why: String) -> Diag {
     Diag::error("S013", format!("the firmware cannot be translated: {why}"))
 }
 
 /// Refuses chips whose instructions nobody here understands.
-pub fn instruction_set(mcu: &McuInfo) -> Result<Isa, Diag> {
+pub fn instruction_set(mcu: &McuInfo) -> Result<Box<dyn InstructionSet>, Diag> {
     let unknown = || refused(format!("the instruction set `{}` is not known", mcu.isa));
-    Isa::parse(&mcu.isa).ok_or_else(|| unknown().help("known are rv32i and rv32e with the extensions m, c, zicsr and zifencei"))
+    let isa = rv32::Isa::parse(&mcu.isa).map(|isa| Box::new(isa) as Box<dyn InstructionSet>);
+    isa.ok_or_else(|| unknown().help("known are rv32i and rv32e with the extensions m, c, zicsr and zifencei"))
 }
 
 /// What the translation takes for granted.
-fn check(f: &Firmware, mcu: &McuInfo) -> Result<Isa, Diag> {
+fn check(f: &Firmware, mcu: &McuInfo) -> Result<Box<dyn InstructionSet>, Diag> {
     let isa = instruction_set(mcu)?;
     let memories = [("flash", mcu.flash_base, mcu.flash_bytes), ("RAM", mcu.ram_base, mcu.ram_bytes)];
     for (name, base, bytes) in memories {
@@ -94,7 +111,7 @@ fn check(f: &Firmware, mcu: &McuInfo) -> Result<Isa, Diag> {
 }
 
 fn length(blocks: &[Block]) -> usize {
-    blocks.iter().map(|b| b.ops.len()).sum()
+    blocks.iter().map(|b| b.insts.len()).sum()
 }
 
 fn is_code(elf: &Elf, at: u32) -> bool {
@@ -102,7 +119,7 @@ fn is_code(elf: &Elf, at: u32) -> bool {
 }
 
 /// The code of the image by functions of the firmware, by address.
-fn find(f: &Firmware, mcu: &McuInfo, isa: Isa, elf: &Elf) -> Vec<Vec<Block>> {
+fn find(f: &Firmware, mcu: &McuInfo, isa: &dyn InstructionSet, elf: &Elf) -> Vec<Vec<Block>> {
     let mut finder = Finder::new(&f.image, f.base, isa);
     finder.follow(mcu.flash_base);
     finder.follow(elf.entry);
@@ -117,14 +134,14 @@ fn find(f: &Firmware, mcu: &McuInfo, isa: Isa, elf: &Elf) -> Vec<Vec<Block>> {
     let borders: BTreeSet<u32> = elf.symbols.iter().filter(|s| s.function).map(|s| s.address).collect();
     let same = |a: &Block, b: &Block| borders.range((Excluded(a.start), Included(b.start))).next().is_none();
     let functions = blocks.chunk_by_mut(same).map(|f| {
-        blocks::mark_frame(f);
+        blocks::mark_frame(f, isa.roles());
         f.to_vec()
     });
     functions.collect()
 }
 
 /// The code that the program copies to RAM, by address.
-fn copied(mcu: &McuInfo, isa: Isa, elf: &Elf) -> Vec<Block> {
+fn copied(mcu: &McuInfo, isa: &dyn InstructionSet, elf: &Elf) -> Vec<Block> {
     let whole = |s: &&Segment| {
         let from = s.address.wrapping_sub(mcu.ram_base);
         from < mcu.ram_bytes && s.bytes.len() as u64 <= u64::from(mcu.ram_bytes - from)
@@ -148,18 +165,18 @@ fn pack(functions: Vec<Vec<Block>>) -> Vec<Vec<Block>> {
             size = CHUNK;
         }
         for b in f {
-            if size + b.ops.len() > CHUNK {
+            if size + b.insts.len() > CHUNK {
                 chunks.push(Vec::new());
                 size = 0;
             }
-            size += b.ops.len();
+            size += b.insts.len();
             chunks.last_mut().expect("the first block makes a chunk").push(b);
         }
     }
     chunks
 }
 
-fn head(mcu: &McuInfo, isa: Isa, soc: &str) -> String {
+fn head(mcu: &McuInfo, about: About, soc: &str) -> String {
     let mut out = String::new();
     let mut define = |name: &str, value: String| {
         let _ = writeln!(out, "#define {name} {value}");
@@ -169,9 +186,12 @@ fn head(mcu: &McuInfo, isa: Isa, soc: &str) -> String {
     define("NH_FLASH_SIZE", format!("{}u", mcu.flash_bytes));
     define("NH_RAM_BASE", format!("{:#x}u", mcu.ram_base));
     define("NH_RAM_SIZE", format!("{}u", mcu.ram_bytes));
-    define("NH_REGISTERS", isa.registers().to_string());
-    define("NH_MULTIPLY", u32::from(isa.multiply).to_string());
-    define("NH_COMPRESSED", u32::from(isa.compressed).to_string());
+    define("NH_STACK_REGISTER", about.roles.stack.to_string());
+    if let Some(isa) = rv32::Isa::parse(&mcu.isa) {
+        define("NH_REGISTERS", isa.registers().to_string());
+        define("NH_MULTIPLY", u32::from(isa.multiply).to_string());
+        define("NH_COMPRESSED", u32::from(isa.compressed).to_string());
+    }
     out
 }
 
@@ -218,7 +238,7 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk]) -> String {
     let limit = mcu.ram_base.saturating_add(f.ram_bytes);
     let _ = writeln!(
         out,
-        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run}};"
+        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER}};"
     );
     out
 }

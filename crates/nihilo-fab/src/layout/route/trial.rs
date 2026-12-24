@@ -5,7 +5,7 @@ use super::scene::{Scene, Terminal};
 use super::search::{DIRECTIONS, Path};
 use nihilo_geom::place::Footing;
 use nihilo_geom::{Point, Shape};
-use nihilo_ir::{Design, Layer, NetId, Placement};
+use nihilo_ir::{Design, Face, NetId, Placement};
 use nihilo_lang::{Project, compile};
 
 /// SplitMix64.
@@ -61,7 +61,7 @@ pub fn scattered(d: &Design, r: &mut Random) -> Vec<Placement> {
         x_mm: r.within(0.0, d.board.width_mm),
         y_mm: r.within(0.0, d.board.height_mm),
         rot_deg: if r.below(2) == 0 { 45.0 * r.below(8) as f64 } else { r.within(0.0, 360.0) },
-        layer: Layer::ALL[r.below(2)],
+        face: Face::ALL[r.below(2)],
     };
     d.real_parts().map(place).collect()
 }

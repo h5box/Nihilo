@@ -10,7 +10,7 @@ use common::factory::{Labels, PLAIN, Style, files};
 use common::layout::{Wish, lay_out};
 use nihilo_decompile::decompile;
 use nihilo_geom::Point;
-use nihilo_ir::{CplFrame, Design, Footprint, Layer, Layout, Placement};
+use nihilo_ir::{CplFrame, Design, Face, Footprint, Layout, Placement};
 use nihilo_lang::Registry;
 use std::fmt::Write;
 
@@ -84,7 +84,7 @@ fn list(design: &Design, layout: &Layout, way: &Way) -> String {
         let part = &design.parts[p.part];
         let frame = part.source.cpl.filter(|_| way.drawing).unwrap_or_default();
         let (x, y, _) = p.cpl(&CplFrame { rot_deg: 0.0, ..frame });
-        let below = p.layer == Layer::Bottom;
+        let below = p.face == Face::Bottom;
         let x = (x - way.origin.0) * if below && way.mirrored { -1.0 } else { 1.0 };
         let rot = if below { (way.below)(p.rot_deg) } else { p.rot_deg } + frame.rot_deg;
         let value = part.value.map_or_else(|| part.source.mpn.clone(), |v| v.to_string());
@@ -98,7 +98,7 @@ fn list(design: &Design, layout: &Layout, way: &Way) -> String {
 /// Whether the pads look the same after half or a quarter of a turn.
 fn turnable(f: &Footprint) -> bool {
     [90.0, 180.0, 270.0].into_iter().any(|rot_deg| {
-        let turned = Placement { part: 0, x_mm: 0.0, y_mm: 0.0, rot_deg, layer: Layer::Top };
+        let turned = Placement { part: 0, x_mm: 0.0, y_mm: 0.0, rot_deg, face: Face::Top };
         f.pads.iter().all(|p| {
             let at = turned.apply((p.x, p.y));
             f.pads.iter().any(|q| (q.x - at.0).abs() < 0.05 && (q.y - at.1).abs() < 0.05)
@@ -111,8 +111,8 @@ fn turnable(f: &Footprint) -> bool {
 fn board() -> (Design, Layout) {
     let one = |seed| lay_out(design(&source(seed)), &Wish { seed, odd_angles: true, both_sides: true, pour: false, screws: true });
     let shows = |(d, l): &(Design, Layout)| {
-        let on = |side| l.placements.iter().any(|p| p.layer == side && !turnable(d.footprint(p.part)));
-        on(Layer::Top) && on(Layer::Bottom)
+        let on = |side| l.placements.iter().any(|p| p.face == side && !turnable(d.footprint(p.part)));
+        on(Face::Top) && on(Face::Bottom)
     };
     (1..).map(one).find(shows).expect("the seeds do not end")
 }
