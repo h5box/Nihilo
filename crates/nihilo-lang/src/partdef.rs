@@ -1624,6 +1624,17 @@ impl PartTemplate {
         }
     }
 
+    /// How to order each row of the catalog, and its line.
+    pub fn row_sources(&self) -> Vec<(usize, Sourcing)> {
+        let of = |(row, line): (&Row, &usize)| {
+            let mut s = self.source.clone();
+            // `check_catalog` has complained about what cannot be read.
+            let _ = row_source(row, &mut s);
+            (*line, s)
+        };
+        self.catalog.rows.iter().zip(&self.catalog.lines).map(of).collect()
+    }
+
     /// Distinct catalog values of the principal parameter, ascending.
     pub fn values(&self) -> Vec<f64> {
         let Some(p) = self.params.first() else { return Vec::new() };

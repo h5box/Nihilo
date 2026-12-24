@@ -1,0 +1,395 @@
+//! Every package of the registry against what lies beside it in `test/`: a device whose
+//! scenarios show what the datasheet promises, devices that are wrong, and the pin table as
+//! somebody read it who had not seen the package. docs/PARTS.md says how to write them.
+//!
+//! `NIHILO_PACKAGES=sensor/,power/ap2112k` takes only packages whose path begins so.
+
+use nihilo_ir::{Diag, Fidelity, PartDef, PinKind, Severity, Sourcing};
+use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
+use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry").canonicalize().unwrap()
+}
+
+/// The packages as they are on the disk, not as they were when this was compiled.
+fn registry() -> Registry {
+    let mut r = Registry::default();
+    r.add_dir(&root());
+    assert!(r.problems.0.is_empty(), "{:?}", r.problems);
+    r
+}
+
+fn chosen(r: &Registry) -> Vec<String> {
+    let wanted = std::env::var("NIHILO_PACKAGES").unwrap_or_default();
+    let wanted: Vec<&str> = wanted.split(',').map(str::trim).filter(|w| !w.is_empty()).collect();
+    let all: Vec<String> = r.paths().filter(|p| wanted.is_empty() || wanted.iter().any(|w| p.starts_with(w))).map(String::from).collect();
+    assert!(!all.is_empty(), "NIHILO_PACKAGES names no package");
+    all
+}
+
+/// Runs `f` for every item on all cores. The answers come in the order of the items.
+fn on_all_cores<T: Sync>(items: &[T], f: impl Fn(&T) -> Vec<String> + Sync) -> Vec<String> {
+    let (next, found) = (AtomicUsize::new(0), Mutex::new(BTreeMap::new()));
+    std::thread::scope(|s| {
+        for _ in 0..std::thread::available_parallelism().map_or(4, usize::from).min(items.len()) {
+            s.spawn(|| {
+                while let Some((i, item)) = Some(next.fetch_add(1, Ordering::Relaxed)).and_then(|i| Some((i, items.get(i)?))) {
+                    let answer = f(item);
+                    found.lock().unwrap().insert(i, answer);
+                }
+            });
+        }
+    });
+    found.into_inner().unwrap().into_values().flatten().collect()
+}
+
+fn shown(d: &Diag) -> String {
+    let at = d.span.as_ref().map_or(String::new(), |s| format!("{}:{}: ", s.file, s.line));
+    let help = d.help.as_ref().map_or(String::new(), |h| format!(" ({h})"));
+    format!("{at}{} {}{help}", d.code, d.message)
+}
+
+/// A device to be built and played, and the codes that have to be found in it.
+struct Trial {
+    package: String,
+    dir: PathBuf,
+    /// `None` for the device that is right.
+    wrong: Option<String>,
+}
+
+fn trials(packages: &[String]) -> Vec<Trial> {
+    let mut out = Vec::new();
+    for package in packages {
+        let dir = root().join(package).join(TESTS);
+        if !dir.is_dir() {
+            continue;
+        }
+        if dir.join("nihilo.toml").is_file() {
+            out.push(Trial { package: package.clone(), dir: dir.clone(), wrong: None });
+        }
+        let Ok(all) = std::fs::read_dir(dir.join("wrong")) else { continue };
+        let mut names: Vec<String> = all.map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.ends_with(".nhl")).collect();
+        names.sort();
+        out.extend(names.into_iter().map(|n| Trial { package: package.clone(), dir: dir.clone(), wrong: Some(n) }));
+    }
+    out
+}
+
+fn attempt(t: &Trial, registry: &Registry) -> Result<(), Vec<String>> {
+    let failed = |d: nihilo_ir::Diags| d.0.iter().map(shown).collect::<Vec<_>>();
+    let mut project = Project::load(&t.dir).map_err(failed)?;
+    if project.root != t.dir {
+        return Err(vec!["test/ has no nihilo.toml".into()]);
+    }
+    // The packages of the disk, and those that the test brings itself.
+    project.registry = registry.clone();
+    project.registry.add_dir(&t.dir.join("packages"));
+    let mut wanted = BTreeSet::new();
+    if let Some(file) = &t.wrong {
+        project.manifest.device.hardware = format!("wrong/{file}");
+        let text = project.source(&format!("wrong/{file}")).map_err(|d| vec![shown(&d)])?;
+        let first = text.lines().next().unwrap_or_default();
+        wanted = first.trim_start_matches('/').split_whitespace().map(String::from).collect();
+        let is_code =
+            |c: &String| c.len() == 4 && c.starts_with(|x: char| x.is_ascii_uppercase()) && c[1..].bytes().all(|b| b.is_ascii_digit());
+        if wanted.is_empty() || !wanted.iter().all(is_code) {
+            return Err(vec!["its first line has to name what is found, for example `// C004`".into()]);
+        }
+    }
+
+    let compiled = compile(&project);
+    let mut found = compiled.diags.0;
+    let design = compiled.design;
+    found.extend(design.iter().flat_map(|d| nihilo_check::check(d).0));
+    let mut played = Vec::new();
+    if let Some(d) = design.as_ref().filter(|_| !found.iter().any(Diag::is_error)) {
+        if t.wrong.is_none() && !d.scenarios.iter().any(|s| !s.expects.is_empty()) {
+            return Err(vec!["no scenario expects anything, so nothing is tested".into()]);
+        }
+        let firmware = build_firmware(&project, d).map_err(failed)?;
+        let image = build_with(&project, d, firmware.as_ref()).map_err(failed)?;
+        for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+            for sc in &d.scenarios {
+                let start = SessionOptions { fidelity, nodes: sc.nodes, chain: sc.chain };
+                let run = Session::start(&image, d, &start).and_then(|mut s| run_scenario(&mut s, d, sc, &RunOptions::default()));
+                played.push(run.map_err(|e| vec![format!("scenario {} ({fidelity:?}): {}", sc.name, shown(&e))])?);
+            }
+        }
+        found.extend(findings(d, &played).0);
+    }
+    if t.wrong.is_none() {
+        let errors: Vec<String> = found.iter().filter(|d| d.is_error()).map(shown).collect();
+        return if errors.is_empty() { Ok(()) } else { Err(errors) };
+    }
+    let codes: BTreeSet<String> = found.iter().map(|d| d.code.clone()).collect();
+    let missing = wanted.difference(&codes).map(|c| format!("{c} was not found"));
+    let more =
+        found.iter().filter(|d| d.severity > Severity::Note && !wanted.contains(&d.code)).map(|d| format!("also found: {}", shown(d)));
+    let all: Vec<String> = missing.chain(more).collect();
+    if all.is_empty() { Ok(()) } else { Err(all) }
+}
+
+#[test]
+fn devices_do_what_their_datasheets_say() {
+    let registry = registry();
+    let all = trials(&chosen(&registry));
+    let failures = on_all_cores(&all, |t| {
+        let name = format!("{}/{TESTS}{}", t.package, t.wrong.as_ref().map_or(String::new(), |w| format!("/wrong/{w}")));
+        match attempt(t, &registry) {
+            Ok(()) => Vec::new(),
+            Err(why) => vec![format!("{name}\n    {}", why.join("\n    "))],
+        }
+    });
+    assert!(failures.is_empty(), "{} of {} devices:\n{}", failures.len(), all.len(), failures.join("\n"));
+    println!("{} devices", all.len());
+}
+
+// ------------------------------------------------------------------- what a package says
+
+/// Packages from the time before there were two readers. The list only gets shorter.
+const READ_ONCE: &[&str] = &[
+    "connector/header",
+    "connector/usb-c",
+    "display/oled-096",
+    "led/ws2812b",
+    "logic/level-shift",
+    "mcu/ch32v003",
+    "power/ap2112k",
+    "sensor/sht40",
+    "sounder/mlt8530",
+    "switch/ts1187a",
+    "transistor/ao3400a",
+    "transistor/ao3401a",
+];
+
+const KINDS: &[(&str, PinKind)] = &[
+    ("power-in", PinKind::PowerIn),
+    ("power-out", PinKind::PowerOut),
+    ("ground", PinKind::Ground),
+    ("input", PinKind::Input),
+    ("output", PinKind::Output),
+    ("bidir", PinKind::Bidir),
+    ("open-drain", PinKind::OpenDrain),
+    ("analog", PinKind::Analog),
+    ("passive", PinKind::Passive),
+    ("no-connect", PinKind::NoConnect),
+];
+
+/// Letters and digits: one writes `CS#`, the other `CS`.
+fn plain(name: &str) -> String {
+    name.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_uppercase()
+}
+
+/// `pad,name,kind`, and `part` in front where a package has several.
+fn compare_pins(info: &PackageInfo, table: &str) -> Vec<String> {
+    let mut lines = table.lines().enumerate().filter(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'));
+    let head = lines.next().map_or("", |(_, l)| l.trim());
+    let many = match head {
+        "pad,name,kind" => false,
+        "part,pad,name,kind" => true,
+        _ => return vec![format!("pins.csv begins with `{head}` instead of `pad,name,kind` or `part,pad,name,kind`")],
+    };
+    let real: Vec<&PartDef> = info.parts.iter().map(|p| &p.def).filter(|d| !d.is_virtual()).collect();
+    if !many && real.len() != 1 {
+        return vec![format!("pins.csv needs the column `part`: the package has {} parts", real.len())];
+    }
+    let mut out = Vec::new();
+    let mut seen: BTreeSet<(&str, String)> = BTreeSet::new();
+    for (i, line) in lines {
+        let mut fields: Vec<&str> = line.split(',').map(str::trim).collect();
+        let part = if many { fields.remove(0) } else { real[0].name.as_str() };
+        let at = format!("pins.csv:{}", i + 1);
+        let (Some(def), [pad, name, kind]) = (real.iter().find(|d| d.name == part), &fields[..]) else {
+            out.push(format!("{at}: `{line}` is not a pad of a part of this package"));
+            continue;
+        };
+        seen.insert((&def.name, pad.to_string()));
+        let Some(pin) = def.pins.iter().find(|p| p.pads.iter().any(|x| x == pad)) else {
+            out.push(format!("{at}: pad {pad} is {name}, but {} has no such pad", def.name));
+            continue;
+        };
+        if plain(&pin.name) != plain(name) {
+            out.push(format!("{at}: pad {pad} is {name}, but the package says {}", pin.name));
+        }
+        let own = KINDS.iter().find(|(_, k)| *k == pin.kind).unwrap().0;
+        if own != *kind {
+            out.push(format!("{at}: pad {pad} ({name}) is {kind}, but the package says {own}"));
+        }
+    }
+    for def in real {
+        let missing = def.pins.iter().flat_map(|p| &p.pads).filter(|pad| !seen.contains(&(def.name.as_str(), pad.to_string())));
+        out.extend(missing.map(|pad| format!("pins.csv does not have pad {pad} of {}", def.name)));
+    }
+    out
+}
+
+#[test]
+fn two_readers_agree_about_the_pins() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        let found = match std::fs::read_to_string(root().join(&path).join(TESTS).join("pins.csv")) {
+            Ok(table) => compare_pins(&info, &table),
+            // Of two alike there is nothing to mistake.
+            Err(_) => {
+                let many = |d: &PartDef| !d.is_virtual() && d.pins.iter().flat_map(|p| &p.pads).count() > 2;
+                let needed = info.parts.iter().any(|p| many(&p.def)) && !READ_ONCE.contains(&path.as_str());
+                needed.then(|| "it has no test/pins.csv".to_string()).into_iter().collect()
+            }
+        };
+        wrong.extend(found.into_iter().map(|f| format!("{path}: {f}")));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Part numbers that belong to one maker. A copy sold under the number of the original has
+/// limits of its own, and whoever orders it gets something else than the datasheet describes.
+const ORIGINALS: &[(&str, &str)] = &[
+    ("TPS", "Texas Instruments"),
+    ("TLV", "Texas Instruments"),
+    ("TXB", "Texas Instruments"),
+    ("TXS", "Texas Instruments"),
+    ("SN74", "Texas Instruments"),
+    ("SN65", "Texas Instruments"),
+    ("DRV8", "Texas Instruments"),
+    ("INA2", "Texas Instruments"),
+    ("BQ", "Texas Instruments"),
+    ("STM32", "STMicroelectronics"),
+    ("USBLC6", "STMicroelectronics"),
+    ("LIS", "STMicroelectronics"),
+    ("LSM", "STMicroelectronics"),
+    ("ICM-", "TDK InvenSense"),
+    ("FT232", "FTDI"),
+    ("CP210", "Silicon Labs"),
+    ("W25Q", "Winbond"),
+    ("ESP32", "Espressif"),
+    ("CH32", "WCH"),
+    ("CH340", "WCH"),
+    ("CH343", "WCH"),
+    ("BMI", "Bosch"),
+    ("BME", "Bosch"),
+    ("SHT4", "Sensirion"),
+    ("AS5", "ams"),
+    ("MT6", "MagnTek"),
+];
+
+fn is_date(text: &str) -> bool {
+    let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
+    matches!(text.split('-').collect::<Vec<_>>()[..], [y, m, d] if [y, m, d].map(str::len) == [4, 2, 2] && [y, m, d].iter().all(|x| digits(x)))
+}
+
+/// What is missing for somebody who wants to order it or to look something up.
+fn complaints(s: &Sourcing) -> Vec<String> {
+    let mut out = Vec::new();
+    if s.maker.is_empty() || s.mpn.is_empty() {
+        out.push("no maker or no part number".to_string());
+    }
+    if s.price_usd.is_empty() {
+        out.push("no price".to_string());
+    }
+    match &s.as_of {
+        Some(date) if is_date(date) => {}
+        Some(date) => out.push(format!("`{date}` is no date such as 2026-12-24")),
+        None => out.push("a price without the day on which it was read (`as-of`, `as_of`)".to_string()),
+    }
+    if !s.datasheet.as_deref().is_some_and(|d| d.starts_with("http")) {
+        out.push("no datasheet: which document do its numbers come from?".to_string());
+    }
+    if let Some((_, owner)) = ORIGINALS.iter().find(|(start, _)| s.mpn.starts_with(start))
+        && !s.maker.to_lowercase().contains(&owner.to_lowercase())
+    {
+        out.push(format!("{} is a number of {owner}, but {} makes it: take the original, or a number of its own", s.mpn, s.maker));
+    }
+    if s.lcsc.as_deref().is_some_and(|n| n.starts_with("C9900") || !n.starts_with('C') || !n[1..].bytes().all(|b| b.is_ascii_digit())) {
+        out.push(format!("nobody can order {}", s.lcsc.as_deref().unwrap_or_default()));
+    }
+    out
+}
+
+/// What programs write into files that we may not pass on.
+const MARKS: &[&str] = &[
+    "(kicad_",
+    "(footprint \"",
+    "(symbol \"",
+    "generator \"pcbnew\"",
+    "easyeda",
+    "lceda",
+    "snapeda",
+    "snapmagic",
+    "ultralibrarian",
+    "ultra librarian",
+];
+
+#[test]
+fn numbers_have_a_source() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        for p in info.parts.iter().filter(|p| !p.def.is_virtual() && p.def.class != nihilo_ir::PartClass::TestPoint) {
+            if p.rows.is_empty() {
+                wrong.extend(complaints(&p.source).into_iter().map(|c| format!("{path}: {}: {c}", p.def.name)));
+            }
+            for (line, s) in &p.rows {
+                wrong.extend(complaints(s).into_iter().map(|c| format!("{path}: {}, line {line} of its catalog: {c}", p.def.name)));
+            }
+        }
+        for (name, bytes) in &project.registry.get(&path).unwrap().files {
+            let text = String::from_utf8_lossy(bytes).to_lowercase();
+            if let Some(mark) = MARKS.iter().find(|m| text.contains(**m)) {
+                wrong.push(format!("{path}/{name}: `{mark}` looks like a file of a library that we may not pass on"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{} complaints\n{}", wrong.len(), wrong.join("\n"));
+}
+
+#[test]
+fn what_the_two_readers_can_differ_in() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let info = describe(&project, "power/ap2112k").unwrap();
+    let good = "pad,name,kind\n1,VIN,power-in\n2,GND,ground\n3,EN,input\n4,NC,no-connect\n5,VOUT,power-out\n";
+    assert_eq!(compare_pins(&info, good), [""; 0]);
+    for (from, to, told) in [
+        ("1,VIN", "1,VOUT", "pad 1 is VOUT, but the package says VIN"),
+        ("3,EN,input", "3,EN,output", "pad 3 (EN) is output, but the package says input"),
+        ("4,NC,no-connect\n", "", "pins.csv does not have pad 4 of Ap2112k33"),
+        ("5,VOUT,power-out", "5,VOUT,power-out\n6,EP,ground", "pad 6 is EP, but Ap2112k33 has no such pad"),
+        ("pad,name,kind", "pin,name", "pins.csv begins with `pin,name`"),
+    ] {
+        let found = compare_pins(&info, &good.replace(from, to));
+        assert!(found.len() == 1 && found[0].contains(told), "{found:?}");
+    }
+}
+
+#[test]
+fn what_nobody_can_order_is_refused() {
+    let good = Sourcing {
+        maker: "Texas Instruments".into(),
+        mpn: "TPS54560BDDAR".into(),
+        lcsc: Some("C1850284".into()),
+        price_usd: vec![(1, 1.0)],
+        datasheet: Some("https://example.com/x.pdf".into()),
+        as_of: Some("2026-12-24".into()),
+        ..Default::default()
+    };
+    assert_eq!(complaints(&good), [""; 0]);
+    let bad = [
+        Sourcing { maker: "Other".into(), ..good.clone() },
+        Sourcing { mpn: String::new(), ..good.clone() },
+        Sourcing { lcsc: Some("C9900012345".into()), ..good.clone() },
+        Sourcing { price_usd: vec![], ..good.clone() },
+        Sourcing { as_of: Some("yesterday".into()), ..good.clone() },
+        Sourcing { as_of: None, ..good.clone() },
+        Sourcing { datasheet: None, ..good.clone() },
+    ];
+    for s in bad {
+        assert_eq!(complaints(&s).len(), 1, "{s:?}");
+    }
+}
