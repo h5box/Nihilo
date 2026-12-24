@@ -1010,6 +1010,28 @@ fn webs_of_solder_mask() {
     b.is_right();
 }
 
+/// The tab of a transistor through which much flows takes narrow vias, also where its paste is printed: some
+/// packages draw each window as a small pad of its own on the large one.
+#[test]
+fn vias_in_a_tab_with_windows() {
+    let tab = |amps: Option<f64>, drill_mm: f64| {
+        let mut b = bench();
+        // The last pad: all others lie on one side of it, or it would be one that leads heat away.
+        let t = b.net(T);
+        b.d.nets[t].class.amps = amps;
+        let pads = &mut b.comb(0).pads;
+        (pads[3].w, pads[3].h, pads[3].paste) = (2.4, 2.4, false);
+        pads.extend([-0.6, 0.6].map(|x| pad("4", PadKind::Smd, (x, 12.0), (0.9, 1.0), None)));
+        b.via(T, 10.6, T).drill_mm = drill_mm;
+        b
+    };
+    tab(Some(10.0), 0.3).is_right();
+    // Through a wide hole the solder runs away, and what carries little needs none there.
+    for b in [tab(Some(10.0), 0.4), tab(None, 0.3)] {
+        assert!(b.found().0.iter().any(|f| f.code == "F018" && f.message.contains("opens into pad 4 of a.P4")));
+    }
+}
+
 #[test]
 fn copper_beside_openings() {
     // The mask opens 0.12 mm beyond the pad, and copper of others has to stay below it.

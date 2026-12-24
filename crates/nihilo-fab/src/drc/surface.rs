@@ -92,7 +92,9 @@ fn open_via(s: &Scene, layer: Face, o: &Opening, (v, hole): (&Via, &Shape), must
     if pad.kind != PadKind::Smd || s.d.pad_net(part, pad) != Some(v.net) {
         return;
     }
-    if v.drill_mm < THERMAL_DRILL_MM + EPS_MM && classes::takes_vias(s.d, part, pad) {
+    // Some packages draw each window for paste as a pad of its own on the large one of the same number.
+    let mut alike = s.d.footprint(part).pads.iter().filter(|p| p.num == pad.num);
+    if v.drill_mm < THERMAL_DRILL_MM + EPS_MM && alike.any(|p| classes::takes_vias(s.d, part, p)) {
         return;
     }
     let Some(gap) = shape_gap(hole, &o.shape, must - EPS_MM) else { return };
