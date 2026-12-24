@@ -202,7 +202,8 @@ point. Closed chains and a base that moves cannot be said.
   output is held at vee by its resistance. An `npn` or `pnp` has constant capacitances, no storage
   time and the same currents at every temperature.
 - Nets are solved to about 10 µV, and finer where a pin says how fine it reads (`resolution`,
-  docs/LANGUAGE.md). A converter whose package does not say so shows wrong last digits without a word.
+  docs/LANGUAGE.md). A converter whose package does not say so shows wrong last digits without a word;
+  the `Ina226` is one, for its shunt lies in the supply and all of that would be solved as finely: up to 4 counts of 2.5 µV.
   What hangs on a supply that moves hears of it when that is off by 1 mV, with `--exact` 0.1 mV; the net of a
   pin with `resolution` when it is off by that, but by no less than 50 µV. `S025` tells when that is too coarse for
   the pin, as far as resistors and switches decide.
