@@ -362,7 +362,8 @@ mod tests {
         for t in &library.types {
             for f in &t.def.footprints {
                 for (rot, layer) in [(0.0, Face::Top), (90.0, Face::Bottom), (37.0, Face::Top), (213.7, Face::Bottom), (315.0, Face::Top)] {
-                    let at = (40.0 * f64::floor(n / 12.0) + 0.123, 40.0 * (n % 12.0) - 0.456);
+                    // So far apart that nothing within reach belongs to a neighbour.
+                    let at = (100.0 * f64::floor(n / 12.0) + 0.123, 100.0 * (n % 12.0) - 0.456);
                     stamp(f, at, rot, layer, &mut lands, &mut holes);
                     truth.push((f, at, rot, layer));
                     n += 1.0;
@@ -371,7 +372,8 @@ mod tests {
         }
         let field = Field::new(&lands, &holes);
         for (f, at, rot, layer) in truth {
-            let found = field.fits(f, SAME, Where::Near(at, 20.0), &|_| true);
+            // The pads of a holder for three cells lie 27 mm off its middle.
+            let found = field.fits(f, SAME, Where::Near(at, 30.0), &|_| true);
             // Plated holes are the same from both sides.
             // A round pad has no angle.
             let round = f.pads.len() == 1;
