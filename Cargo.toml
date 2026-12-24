@@ -28,6 +28,7 @@ toml = "0.9"
 png = "0.18"
 clap = { version = "4", features = ["derive"] }
 schemars = "1"
+libm = "0.2.16"
 
 [workspace.lints.rust]
 unsafe_code = "deny"
