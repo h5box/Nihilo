@@ -24,8 +24,7 @@ way there:
   logic of one's own, no radio, no mains voltage.
 - A flat board. No tracks within the enclosure.
 - Four and six layers: tracks run outside only, and every layer inside is ground. No supply
-  areas, no buried vias. Heat, voltage drop, return paths and emissions are calculated as if
-  the copper inside were not there (C061 says so each time). Nobody has ordered such a board
+  areas, no buried vias. Nobody has ordered such a board
   with our files; KiCad and gerbonara read them. The factory publishes its builds for 35 um
   outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,
   see "Cost" in docs/FAB.md.
@@ -264,8 +263,16 @@ that out: see on the first boards by how much.
   if its worst second lasted. Write a scenario in which it sounds from start to end; then it
   is an error. Lost volts (`P002`) count in every second. Seconds are counted from the start
   of the scenario, so a load that is on for less than two may be seen in part only.
+- Distances by voltage are judged (`P011`), not made: the router keeps the one `clearance` of the board
+  and does not know which nets carry 48 V.
+- A `heatsink` counts for the heat only. It is in no drawing, list of parts or enclosure, nothing
+  keeps parts away from it (`P010` finds them), and whether its pad insulates is up to you. Heat that
+  goes through the upper side of a package into a heat sink on top of it is not known.
 - Shunts are judged (`P008`) by the average of their current. One in the phase of a motor has none
   and is passed over.
+- The overshoot of a power stage (`P009`) takes the largest current of the runs over 1 us, and knows
+  how fast a transistor turns off only from a resistor at its gate or a driver whose pin states its
+  resistance. Drivers with a set current state none.
 - What a switching power stage loses at its edges is known as a formula for whoever calls
   `nihilo_physics::losses`; no command prints it. It knows neither the inductance of the
   board nor how a real driver sags. Recovery of the body diode counts only if somebody states
