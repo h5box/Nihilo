@@ -3,6 +3,8 @@
 # Bmi088: BST-BMI088-DS000-19, revision 1.9, January 2024
 # Icm42688p: DS-000347, revision 1.2, 04/19/2020
 # Lsm6ds3trc: LSM6DS3TR-C, DocID030071 Rev 3, May 2017
+# Qmi8658a: 13-52-25, Rev A, June 20 2022 (QST)
+# Lis2dw12: LIS2DW12, DocID029682 Rev 4, 12-Sep-2017
 part,what,pin,low,high,page
 Bmi088,absolute,VDD,-0.3V,4V,12
 Bmi088,absolute,VDDIO,-0.3V,4V,12
@@ -40,3 +42,29 @@ Lsm6ds3trc,operating,VDDIO,1.62V,,24
 # Lsm6ds3trc: operating Vdd_IO high is Vdd + 0.1 V.
 Lsm6ds3trc,ambient,,-40C,85C,24
 Lsm6ds3trc,esd-hbm,,,2kV,29
+Qmi8658a,absolute,VDD,-0.3V,3.6V,15
+Qmi8658a,absolute,VDDIO,-0.3V,3.6V,15
+Qmi8658a,operating,VDD,1.71V,3.6V,15
+Qmi8658a,operating,VDDIO,1.71V,3.6V,15
+# Qmi8658a: absolute maximum and recommended maximum are the same 3.6 V.
+Qmi8658a,ambient,,-40C,85C,2
+Qmi8658a,esd-hbm,,,2000V,15
+Lis2dw12,absolute,VDD,-0.3V,4.8V,18
+Lis2dw12,absolute,VDD_IO,-0.3V,4.8V,18
+Lis2dw12,absolute,CS,-0.3V,,18
+Lis2dw12,absolute,SCL/SPC,-0.3V,,18
+Lis2dw12,absolute,SDA/SDI/SDO,-0.3V,,18
+Lis2dw12,absolute,SDO/SA0,-0.3V,,18
+# Lis2dw12: absolute CS, SCL/SPC, SDA/SDI/SDO, SDO/SA0: up to VDD_IO+0.3V, page 18; no pin ever above 4.8 V
+# Lis2dw12: no absolute maximum for INT1 and INT2 of their own
+Lis2dw12,operating,VDD,1.62V,3.6V,13
+Lis2dw12,operating,VDD_IO,1.62V,,13
+# Lis2dw12: operating VDD_IO: up to VDD+0.1V, page 13
+Lis2dw12,max,SDO/SA0,,4mA,13
+Lis2dw12,max,SDA/SDI/SDO,,4mA,13
+Lis2dw12,max,INT1,,4mA,13
+Lis2dw12,max,INT2,,4mA,13
+# Lis2dw12: 4 mA is the "maximum driving capability" of a digital pad for the guaranteed output levels (footnote 6), given here for the pads that can be outputs
+Lis2dw12,ambient,,-40C,85C,18
+Lis2dw12,esd-hbm,,,2000V,18
+# Lis2dw12: no thermal resistance and no junction limit in the document

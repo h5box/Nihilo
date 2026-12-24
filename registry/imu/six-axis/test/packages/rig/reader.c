@@ -54,12 +54,36 @@ static const transfer LSM6DS3[] = {
     {0, 7, {0xa2, 0}, 10, 'g', 1, 5734},   /* for ever from here: 17.5 thousandths */
     {0, 7, {0xa8, 0}, 5000, 'a', 1, 1999}, /* until here: 0.061 mg */
 };
+static const transfer QMI8658[] = {
+    {0, 2, {0x80, 0}, 15000},              /* waits */
+    {0, 2, {0xcd, 0}, 10, 'R', 1},         /* it has started well */
+    {0, 2, {0x80, 0}, 10, 'I', 1},         /* identity */
+    {0, 2, {0x02, 0x70}, 10},              /* one register after the other, INT2 on */
+    {0, 2, {0x03, 0x05}, 10},              /* 2 g, 224 Hz */
+    {0, 2, {0x04, 0x55}, 10},              /* 512 degrees/s, 224 Hz */
+    {0, 2, {0x08, 0x03}, 170000},          /* both on */
+    {0, 7, {0xbb, 0}, 10, 'g', 1, 5120},   /* for ever from here */
+    {0, 7, {0xb5, 0}, 5000, 'a', 1, 2000}, /* until here */
+};
+static const transfer LIS2DW12[] = {
+    {0, 2, {0x8f, 0}, 20000},              /* waits */
+    {0, 2, {0x8f, 0}, 10, 'I', 1},         /* identity */
+    {0, 2, {0x21, 0x0e}, 10},              /* both bytes of a word belong together, no I2C */
+    {0, 2, {0x23, 0x01}, 10},              /* INT1 tells of new data */
+    {0, 2, {0x3f, 0xa0}, 10},              /* with a pulse */
+    {0, 2, {0x25, 0x04}, 10},              /* 2 g with little noise */
+    {0, 2, {0x20, 0x54}, 25000},           /* 100 Hz */
+    {0, 2, {0xa6, 0}, 10, 'T', 1},         /* for ever from here: 1 degree from 25 on */
+    {0, 7, {0xa8, 0}, 5000, 'a', 1, 1999}, /* until here: 0.061 mg */
+};
 static const struct {
     const transfer *all;
     uint8_t n;
 } STORY[] = {{BMI088, sizeof BMI088 / sizeof(transfer)},
              {ICM42688, sizeof ICM42688 / sizeof(transfer)},
-             {LSM6DS3, sizeof LSM6DS3 / sizeof(transfer)}};
+             {LSM6DS3, sizeof LSM6DS3 / sizeof(transfer)},
+             {QMI8658, sizeof QMI8658 / sizeof(transfer)},
+             {LIS2DW12, sizeof LIS2DW12 / sizeof(transfer)}};
 
 typedef struct reader {
     uint8_t step, half, got[8];
