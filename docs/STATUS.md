@@ -72,7 +72,9 @@ SPI, the operational amplifier, one timer triggering the other, timer DMA bursts
 flash and option bytes, and the rarer modes of the USART (LIN, IrDA, smart card, synchronous,
 mute, flow control). It does not notice a source too weak for the sampling time of
 the converter; the HAL's 60 us is enough up to about 2 Mohm. The speed setting of an output
-does not change its edges.
+does not change its edges. Address and count of a DMA channel that is written while the channel
+is enabled are a fault and stay as they were, as the manual has it (RM 8.3.4). WCH's own example
+SoftUART does just that, so here it sends only its first byte; whether the chip takes it is open.
 
 **HAL.** I2C is made in software and runs at 271 to 289 kHz where 400 are asked for, and at 80 to
 87 kHz for 100. The times of the bus are kept. Pulses for addressable lamps are timed by timer

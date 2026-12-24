@@ -42,7 +42,6 @@ enum {
 #define TI1S BIT(7)
 /* SMCFGR */
 #define SMS 7u
-#define MSM BIT(7)
 #define ECE BIT(14)
 #define ETP BIT(15)
 enum { INTERNAL, ENCODER_TI2, ENCODER_TI1, ENCODER_BOTH, RESTART, GATED, START, EXTERNAL };
@@ -693,7 +692,7 @@ static uint32_t timer_read(nh_part *p, chip *c, int n, uint32_t reg) {
     timer_plan(c, n);
     if (calm && !(reg >= TIM_CH1CVR && reg <= TIM_CH4CVR))
         stays(p, c, count_at(c, n, reg == TIM_CNT ? 1 : counts_to_event(t)));
-    if (n && (reg == TIM_RPTCR || reg == TIM_BDTR)) {
+    if (n && reg == TIM_RPTCR) {
         no_register(p, "TIM2", reg);
         return 0;
     }
@@ -755,13 +754,12 @@ static void write_ctlr1(nh_part *p, timer *t, uint32_t value) {
 
 static void write_smcfgr(nh_part *p, timer *t, uint32_t value) {
     uint32_t mode = value & SMS, source = value >> 4 & 7;
-    if (value & MSM)
-        refuse(p, "MSM in TIMx_SMCFGR");
     if (mode >= RESTART && source < 4)
         refuse(p, "one timer as trigger of the other (TS = ITRx in TIMx_SMCFGR)");
     if ((t->smcfgr & SMS) && mode && ((value ^ t->smcfgr) & 0x70))
         nh_fault(p, "TS in TIMx_SMCFGR changes while a slave mode is selected (RM 10.4.3)");
-    t->smcfgr = value & 0xff77;
+    /* MSM only waits for a slave timer (RM 10.4.3), and those are refused above. */
+    t->smcfgr = value & 0xfff7;
 }
 
 static void write_chctlr(nh_part *p, timer *t, int first, uint32_t value) {
@@ -903,9 +901,8 @@ static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
             write_count_register(t, reg, value);
         break;
     case TIM_BDTR:
-        if (n)
-            no_register(p, "TIM2", reg);
-        else
+        /* TIM2 has none, but WCH's TIM_CtrlPWMOutputs(TIM2) in its examples writes it. */
+        if (!n)
             write_bdtr(p, c, value);
         break;
     case TIM_DMACFGR:
