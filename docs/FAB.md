@@ -194,9 +194,11 @@ Beyond the tables:
   no layout. One that is only lost in the crowd is F021: the layout is made, and the finding says
   what it misses.
 - Texts of the source are printed where it puts them: one that is `at` a place on the component
-  side, one that is `near` a part or a pin on the side of that part. One that is `near` a pin is
-  closer to a pad of this pin than to any other pad of the part.
-- A part that is soldered by hand has its designator printed on its side.
+  side, one that is `near` a part or a pin on the side of that part. A pin with a hole has pads on
+  both sides, and its name is on the component side. One that is `near` a pin is closer to a pad
+  of this pin than to any other pad of the part.
+- A part that is soldered by hand has its designator printed on its side. Where there is no room
+  for it, `drc` says so as a note, F021.
 - The dot beside pin 1 and letters are never cut, and letters lie over nothing else that
   is printed. With a `mask-margin` the dot makes way for the larger openings of its part. Lines
   of a footprint may be cut.

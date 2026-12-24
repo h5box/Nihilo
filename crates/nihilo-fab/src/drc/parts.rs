@@ -153,8 +153,8 @@ pub fn texts(d: &Design, l: &Layout, out: &mut Diags) {
         let part = &d.parts[p.part];
         if part.source.by_hand && !l.texts.iter().any(|t| t.text == part.refdes && t.layer == p.layer) {
             let text = format!("{} is soldered by hand, and its designator {} is not printed on {}", part.path, part.refdes, side(p.layer));
-            let help = "whoever solders it finds its place by that: leave room for the letters beside it, or make the board larger";
-            out.push(Diag::error("F021", text).about(part.path.clone()).at_opt(part.origin.as_ref()).help(help));
+            let help = "somebody fits it by hand and cannot find its place on the board: leave room for the letters beside it, or make the board larger";
+            out.push(Diag::note("F021", text).about(part.path.clone()).at_opt(part.origin.as_ref()).help(help));
         }
     }
 }
