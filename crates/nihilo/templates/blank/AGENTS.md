@@ -11,8 +11,11 @@ into the files a factory needs to build it. There is nothing to draw.
    size, supply current, ambient temperature, quantity. Everything the device must
    do becomes a `scenario`. Do this first and show it to whoever asked: it is the
    contract.
-2. **Choose parts.** `nihilo explain` lists the packages, `nihilo explain
-   sensor/sht40` shows one: pins, limits, price, driver. `nihilo parts "transistor
+2. **Choose blocks, then parts.** `nihilo explain` lists the packages, and first the
+   finished circuits below `block/`: a supply behind a plug, a bus on a cable, a stop. Take
+   one wherever it fits. Its brief, `nihilo explain block/input-24v`, says what it bears and
+   what has to stand outside of it. `nihilo explain sensor/sht40` shows a part: pins,
+   limits, price, driver. `nihilo parts "transistor
    volts>=60V amps>=20A"` finds them by what they stand, the cheapest first. `nihilo add
    sensor/sht40 --name env` brings one in and wires supply, ground and bus.
 3. **Write circuit and firmware.** `nihilo explain language` is the reference.

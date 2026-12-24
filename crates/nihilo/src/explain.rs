@@ -361,16 +361,20 @@ fn contents(project: &Project) -> Outcome {
     Outcome { text, result: json!({ "topics": topics, "headers": headers, "packages": packages }), ..Outcome::default() }
 }
 
-/// Every package with one line about it.
+/// Every package with one line about it. The finished circuits come first: whoever finds one there
+/// has no need to look for its parts.
 pub fn packages(project: &Project) -> (String, serde_json::Value) {
-    let mut text = String::new();
+    let (mut blocks, mut others) = (String::new(), String::new());
     let mut all = serde_json::Map::new();
     for path in project.registry.paths() {
         let about = project.registry.get(path).and_then(|p| p.text("package.nhl")).map(brief).unwrap_or_default();
-        let _ = writeln!(text, "  {path:22} {about}");
+        let _ = writeln!(if path.starts_with("block/") { &mut blocks } else { &mut others }, "  {path:22} {about}");
         all.insert(path.into(), about.into());
     }
-    (text, all.into())
+    if !blocks.is_empty() {
+        blocks = format!("  Circuits that are finished, with rules for their place on the board:\n{blocks}\n  Everything else:\n");
+    }
+    (blocks + &others, all.into())
 }
 
 #[cfg(test)]
@@ -417,6 +421,14 @@ mod tests {
             }
         }
         assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    #[test]
+    fn finished_circuits_come_before_parts() {
+        let (text, _) = packages(&Project::detached());
+        let at = |what: &str| text.find(what).unwrap_or_else(|| panic!("{what} is not in {text}"));
+        assert!(at("  block/input-24v ") < at("Everything else") && at("Everything else") < at("  battery/dw01a "));
+        assert!(at("Circuits that are finished") < at("  block/buck-3a "));
     }
 
     #[test]

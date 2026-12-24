@@ -1,12 +1,13 @@
 package "1.0.0"
 brief "Reads where a shaft stands, 12 bits in one turn, and tells when its magnet is gone or its cable off"
 use encoder/magnetic
+use diode/srv05-4
 use passive
 
 // ams AS5600, v1-02 of 13 November 2015, figures 11 and 12 and page 33. The magnet of 6 mm and its 0.25 mm come from there, its
 // height of 2.5 mm is an estimate, as is the room without steel.
 module ShaftEncoder {
-    brief "Angle of a shaft in 4096 steps over I2C at 0x36, one for each bus, on up to 0.5 m of cable at 100 kHz. The shaft carries a magnet of 6 mm x 2.5 mm, magnetized across its diameter and giving 30 to 90 mT, 0.5 to 3 mm above the middle of the chip and within 0.25 mm of its axis: 1 degree of error then, 2.2 ms late, and no steel within some 10 mm around the magnet. The angle is there at once after switching on, without a search, but only within one turn. It grows clockwise, seen from above the chip, or the other way with DIR as sense. as5600_check of driver as5600_drv.h tells a magnet that is weak, strong or missing: ask it with each reading, for the angle of a missing one is noise; a cable that is off makes the reading fail. bus wants pull-ups of 2.2 to 4.7 kohm to v3v3 at the controller, and in front of each of its pins 330 ohm with 33 pF to gnd behind them, or the cable radiates. 6.5 mA. It says nothing about how the shaft got there, so a drive that must not run away needs a second sensor"
+    brief "Angle of a shaft in 4096 steps over I2C at 0x36, one for each bus, on up to 0.5 m of cable at 100 kHz. The shaft carries a magnet of 6 mm x 2.5 mm, magnetized across its diameter and giving 30 to 90 mT, 0.5 to 3 mm above the middle of the chip and within 0.25 mm of its axis: 1 degree of error then, 2.2 ms late, and no steel within some 10 mm around the magnet. The angle is there at once after switching on, without a search, but only within one turn. It grows clockwise, seen from above the chip, or the other way with DIR as sense. as5600_check of driver as5600_drv.h tells a magnet that is weak, strong or missing: ask it with each reading, for the angle of a missing one is noise; a cable that is off makes the reading fail. bus wants pull-ups of 2.2 to 4.7 kohm to v3v3 at the controller, and in front of each of its pins 330 ohm with 33 pF to gnd behind them, or the cable radiates. Its side of the cable stands sparks of 8 kV; the controller needs a clamp of its own. 6.5 mA. It says nothing about how the shaft got there, so a drive that must not run away needs a second sensor"
     port v3v3 3.3V
     port gnd ground
     // To `gnd`: clockwise is up. To `v3v3`: counter-clockwise.
@@ -25,6 +26,12 @@ module ShaftEncoder {
     // They take the ringing of the cable out, and what a hand on the plug brings.
     chip.SDA -- r_sda: Res(100) -- SDA
     chip.SCL -- r_scl: Res(100) -- SCL
+    // For the cable, the plug and whoever holds them: sparks of 8 kV.
+    clamp: Srv05
+    clamp.GND -- gnd
+    clamp.REF -- v3v3
+    clamp.IO1 -- SDA
+    clamp.IO2 -- SCL
     // Plugged in while it is live, the cable and the capacitor at the chip alone swing to 5.4 V, and VDD3V3 bears 4 V.
     // It takes 30 mV.
     v3v3 -- r_feed: Res(4.7) -- own
