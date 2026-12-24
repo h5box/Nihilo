@@ -906,6 +906,18 @@ The hub of the arm with six joints, `examples/arm6/hub`, is a board and its firm
 real servos' models and three joints that are played: a wheel each, without motor and weight. It is not routed, not
 attacked and not built. `hub.c` has also moved three joints with their own firmware and calculated motors on the host.
 
+## New firmware over the bus
+
+`firmware/bus-loader` brings a board with an STM32G431 another program over CAN FD; no other chip has its loader yet.
+It has never run on a chip. In the simulator a hub brings a board its program over simulated transceivers, and the
+bridge is off meanwhile. But a simulated controller cannot replace the program that it runs, see `ARCHITECTURE.md`, so
+that is the program it already has: another one is received and checked, and then a fault says so. That
+another one takes its place, also when the supply fails again and again, frames are lost or damaged, the cable is torn
+or the new program hangs, is shown with the loader and the hub compiled for the computer and the model of the chip
+below them; there the programs themselves are played by the test. What a loss of the supply leaves in the flash is made up.
+Programs are checked for errors and for the device and chip in them, not for who has made them: whoever can write to the bus can replace them. The
+loader itself, the bus rates in it and the name of the device change with a probe only.
+
 ## The page for people
 
 - It is in English and Chinese, and so is `test.py`, which leads through the test of finished
