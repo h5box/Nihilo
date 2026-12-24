@@ -698,20 +698,21 @@ impl Builder<'_> {
         let unit = self.of_unit(a, WANTED)?;
         let arg = a.next(WANTED)?;
         let design = self.m.design(unit);
-        let (part, pin) = pin(design, arg, WANTED)?;
-        if !design.def(part).turns(pin) {
+        let there = || {
             let turning = |p: PartId| design.def(p).pins.iter().enumerate().filter(move |(i, _)| design.def(p).turns(*i));
             let all: Vec<String> = (0..design.parts.len())
                 .flat_map(|p| turning(p).map(move |(_, x)| format!("{}.{}", design.parts[p].path, x.name)))
                 .collect();
-            let help = match all.is_empty() {
-                true => {
-                    format!("nothing in {} turns: the package of a motor has `port shaft SHAFT {{ shaft .. }}`", self.m.units[unit].name)
-                }
-                false => format!("in {} there turn {}", self.m.units[unit].name, all.join(", ")),
-            };
+            let unit = &self.m.units[unit].name;
+            match all.is_empty() {
+                true => format!("nothing in {unit} turns: the package of a motor has `port shaft SHAFT {{ shaft .. }}`"),
+                false => format!("in {unit} there turn {}", all.join(", ")),
+            }
+        };
+        let (part, pin) = pin(design, arg, WANTED).map_err(|d| if d.code == "E040" { d.help(there()) } else { d })?;
+        if !design.def(part).turns(pin) {
             let text = format!("{}.{} is no shaft", self.m.part_name(unit, part), design.def(part).pins[pin].name);
-            return Err(Diag::error("J015", text).at(&arg.span).help(help));
+            return Err(Diag::error("J015", text).at(&arg.span).help(there()));
         }
         let mut d = Drive { unit, part, pin, ratio: 1.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
         let mut moves = false;
