@@ -346,6 +346,9 @@ firmware and of a person comes from the scenarios, and only from these:
 - `at 0s set` of a part of `harness`, and `ambient` at 0 s, are skipped: the jig feeds the board.
 - Anything else ends the scenario for the test, and what comes after it is lost (`Q011`). So
   commands belong into scenarios that do nothing but `send` and `press`.
+- A resistance that climbs, because something behind a diode or a transistor fills, says after how many
+  seconds to read it. Its limits hold from then on, however late it is read; where the climb has no
+  end in sight there is no upper limit, and the step finds shorts only.
 - `expect volts` gives no step: contacts are measured anyway.
 - Of a scenario with several devices the test takes one line that the first passes to the second.
 - A step stays only if all good boards pass it (`Q005`), if it finds a mistake that no other one

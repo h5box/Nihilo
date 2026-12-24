@@ -966,6 +966,7 @@ function testSection() {
     }[s.do];
     return el("li", null,
       el("p", null, parts ? say(`step_${s.do}`, parts()) : raw(`${path}.name`),
+        s.after_seconds > 0 && [space(), say("step_climbs", { seconds: num(`${path}.after_seconds`, "seconds") })],
         s.numbers?.length > 0 && [space(), say("step_numbers")], s.never?.length > 0 && [space(), say("step_never", { texts: all("never") })]),
       s.finds > 0 && el("p", { class: "muted small" }, many("step_finds", s.finds, { n: num(`${path}.finds`, "count") })));
   };

@@ -1869,6 +1869,14 @@ scenario commands for 2s {
 What a voltage of the harness is from the start, `at 0s`, does not matter: the jig feeds the board
 as the source says. `nihilo explain fab` has all of it under "Production test".
 
+### Q012 - The current asleep is not tested
+
+A scenario promises that the device takes less than 1 mA from its supply for a while, and no step of
+the test tells a board that keeps this from one that does not: the supply of the jig shows tenths of a
+milliampere, and nobody waits there until the device sleeps. A capacitor that leaks or a chip that is
+damaged can empty the cells in weeks and pass. Read the current on some boards of every batch with a
+meter for microamperes in the lead of the supply, or on all of them if a year on batteries is promised.
+
 ## Bodies and joints
 
 ### B001 - A robot description is not proper XML

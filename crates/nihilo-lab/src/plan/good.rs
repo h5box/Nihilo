@@ -89,6 +89,7 @@ pub fn ranges(
 ) -> Result<(Ranges, f64), Diags> {
     let factors = around.factors;
     let runs = spread::runs(factors.len());
+    let climbs = climbing(good, all)?;
     let steps: Vec<TestAction> = all.iter().map(|c| c.step.action.clone()).collect();
     let quick = quick(all);
     // The slow one takes longest, so it starts first.
@@ -178,7 +179,19 @@ pub fn ranges(
             let now = limits::asleep(&good.design, action, limits::spread(action, &column(k, &numbers), factors));
             limits::at_any_moment(action, now, &column(k, &later), digit(k))
         };
-        let spreads: Vec<Spread> = (0..count).map(one).collect();
+        let mut spreads: Vec<Spread> = (0..count).map(one).collect();
+        if let (true, TestAction::MeasureOhms { from, to, .. }) = (climbs.contains(&i), action) {
+            let jobs: Vec<usize> = (0..runs).collect();
+            let end = |run: &usize| {
+                let edge = |f: usize| if spread::at_high_edge(*run, f) { 1.0 } else { 0.0 };
+                let (board, room) = spread::board(&good.design, factors_of_all, true, &edge);
+                Ok::<_, Diag>(Bench::new(good, &board, room)?.lasting(*from, *to, &[])?.1)
+            };
+            let ends = w.each(&jobs, end, |_, _| None)?.into_iter().collect::<Result<Vec<f64>, Diag>>()?;
+            let s = limits::spread(action, &ends, factors);
+            spreads[0].low = spreads[0].low.min(s.low);
+            spreads[0].high = if s.high >= station::LEAKY { OPEN_OHMS } else { spreads[0].high.max(s.high) };
+        }
         if c.signs.iter().zip(&spreads).any(|((_, sign), s)| !sign.holds(s.low, s.high)) {
             let who = blamed(&|k| c.signs.iter().zip(&numbers[k]).any(|((_, sign), v)| !sign.holds(*v, *v)));
             let why = match who {
@@ -216,6 +229,30 @@ pub fn ranges(
     }
     *all = only(all, &kept);
     Ok(((ranges, near), pace))
+}
+
+/// Finds the contacts at which the reading of a meter climbs long after it seems to stand
+/// still, as with a capacitor behind a diode, and says after how many seconds to read it: once
+/// it has come near its end, or soon if that takes too long. Even then a short is one.
+fn climbing(good: &Stand, all: &mut [Candidate]) -> Result<Vec<usize>, Diag> {
+    let mut found = Vec::new();
+    for (i, c) in all.iter_mut().enumerate() {
+        let TestAction::MeasureOhms { from, to, .. } = c.step.action else { continue };
+        let mut b = Bench::new(good, &good.design, Room::USUAL)?;
+        let Reading::Number(soon) = b.step(&c.step.action) else { continue };
+        let (after, end) = b.lasting(from, to, &station::WAITS)?;
+        if soon >= OPEN_OHMS || (end - soon).abs() <= station::ohms_error(soon) {
+            continue;
+        }
+        let near = after.iter().position(|v| *v < OPEN_OHMS && *v >= station::NEAR * end);
+        let wait = station::WAITS[near.unwrap_or(0)];
+        if let TestAction::MeasureOhms { after_seconds, .. } = &mut c.step.action {
+            *after_seconds = wait;
+        }
+        c.seconds += wait;
+        found.push(i);
+    }
+    Ok(found)
 }
 
 /// The first step that somebody has to do something for. From there on the
