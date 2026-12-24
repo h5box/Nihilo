@@ -1,0 +1,71 @@
+// A battery of four cells at a wire of a board.
+use passive
+use world/battery-pack
+use world/bench-supply
+use world/bench-load
+use bench/ceramic
+
+device PackTest {
+    net GND ground
+    net PACK 14.8V
+    net HIGH 30V
+    net PEAK
+    PACK -- r1: Res(100k) -- GND
+    HIGH -- r2: Res(100k) -- GND
+    PEAK -- r3: Res(1M) -- GND
+    harness {
+        pack: LithiumPack(4, amp_hours: 5, lead: 0.5m)
+        pack.P -- PACK
+        pack.N -- GND
+        inlet: Ceramic
+        inlet.P -- PACK
+        inlet.N -- GND
+        peak: PeakHold
+        peak.P -- PACK
+        peak.HELD -- PEAK
+        peak.N -- GND
+        high: BenchSupply
+        high.P -- HIGH
+        high.N -- GND
+        load: BenchLoad
+        load.P -- PACK
+        load.N -- GND
+        brake: BenchLoad
+        brake.P -- HIGH
+        brake.N -- PACK
+    }
+}
+
+// Full, 16.8 V, less 20 A through 4 x 1 mohm, 5.25 mohm of lead and the plug: 0.205 V. Taken back the same.
+scenario gives for 60ms {
+    set high.volts 0V
+    expect volts PACK 16.75V..16.85V from 10ms to 20ms
+    at 20ms set load.amps 20A
+    expect volts PACK 16.56V..16.63V from 25ms to 35ms
+    at 40ms set load.amps 0A
+}
+
+scenario takes for 60ms {
+    set high.volts 30V
+    set pack.charge 0.5
+    at 20ms set brake.amps 20A
+    expect volts PACK 14.95V..15.05V from 10ms to 20ms
+    expect volts PACK 15.15V..15.26V from 25ms
+}
+
+// 0.5 uH and 10 uF with some 15 mohm between them: z = 0.034, so the first peak lies at 16.8 V x 1.9 = 31.9 V.
+scenario plugged-in for 30ms {
+    set high.volts 0V
+    set pack.connected 0
+    at 10ms set pack.connected 1
+    expect volts PACK ..0.1V to 9.9ms
+    expect volts PEAK 30.5V..32.5V from 10.1ms to 10.2ms
+    expect volts PACK 16.75V..16.85V from 12ms
+}
+
+// 0.1 ohm: it does not give up. 16.8 V / 0.11 ohm = 152 A.
+scenario shorted for 20ms {
+    set high.volts 0V
+    at 10ms set load.shorted 1
+    expect volts PACK 15.1V..15.4V from 11ms
+}

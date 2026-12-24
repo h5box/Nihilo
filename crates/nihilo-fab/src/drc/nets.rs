@@ -117,6 +117,42 @@ pub fn check(s: &Scene, out: &mut Faults, whole: &mut Diags) {
     }
 }
 
+/// Pins that are to take their voltage at one other pin. Without the pads of that one the copper
+/// of such a pin is alone, or the current of others falsifies what it measures.
+pub fn taps(s: &Scene, out: &mut Diags) {
+    let (d, l) = (s.d, s.l);
+    for t in &d.taps {
+        let Some(net) = d.parts[t.pin.part].pins[t.pin.pin] else { continue };
+        let Some(there) = l.placement(t.at.part) else { continue };
+        let pads: Vec<&Pad> = d.footprint(t.at.part).pads.iter().filter(|p| d.pad_pin(t.at.part, p) == Some(t.at)).collect();
+        let without = |layer: Copper| {
+            let here = pads.iter().filter(|p| there.has_copper(p, &d.board, layer));
+            let cut: Vec<Polygon> = here.map(|p| nihilo_geom::place::pad(there, p).polygon(nihilo_geom::TOLERANCE_MM).into()).collect();
+            nihilo_geom::subtract(&s.of_net(layer, net), &cut)
+        };
+        let rest = Net::new(s, net, d.board.coppers().map(without).collect());
+        let pin_of = |k: &usize| {
+            let (part, i) = rest.pads[*k].0;
+            d.pad_pin(part, &d.footprint(part).pads[i])
+        };
+        let (own, away) = (Some(t.pin), Some(t.at));
+        let pieces = rest.pieces();
+        let around = pieces.iter().filter(|p| p.pads.iter().any(|k| pin_of(k) == own)).flat_map(|p| &p.pads);
+        let mut others: Vec<String> =
+            around.filter_map(pin_of).filter(|p| Some(*p) != own && Some(*p) != away).map(|p| d.pin_path(p)).collect();
+        others.sort();
+        others.dedup();
+        if others.is_empty() {
+            continue;
+        }
+        let (pin, at) = (d.pin_path(t.pin), d.pin_path(t.at));
+        let text = format!("{pin} is to take its voltage at {at} alone, but its copper reaches {} on another way", list(&others, NAMED));
+        let help =
+            format!("lay a track from {pin} to the pad of {at} that touches no other copper of {}, areas included", d.nets[net].name);
+        out.push(Diag::error("F024", text).about(pin).about(at).at_opt(t.origin.as_ref()).help(help).data(json!({ "reaches": others })));
+    }
+}
+
 fn neck(s: &Scene, net: NetId, layer: Copper, n: &Neck, torn: bool) -> Fault {
     let (name, must) = (&s.d.nets[net].name, s.d.board.rules.track_mm);
     let near = s.copper[layer.index()].iter().filter(|c| c.net == Some(net));

@@ -13,13 +13,16 @@ brief "Field-effect transistors, each with its curve, its body diode and the lim
 // Lands: 5x6 mm after TI's drawing for the CSD19532Q5B, 3x3 mm after AOS PO-00047, DPAK after AOS
 // PO-00009. Those of HSOF-8 and TSON-8 are ours, 0.35 mm longer than the leads of the outline.
 
+// `theta-jb` is the way of the heat to the soldered pad or tab, or to the leads of a small case, the highest the datasheet names.
+// Silent about it: M2n7002, Bss138, Irlml0060, Bss84.
+
 part M2n7002 {
     class transistor
     brief "2N7002, N-channel, 60 V, 0.115 A, 0.9 ohm at 10 V, SOT-23"
     // The document states no current for pulses: four times the lasting one is an estimate.
-    pin 1 G passive
-    pin 2 S passive
-    pin 3 D passive
+    pin 1 G passive required
+    pin 2 S passive required
+    pin 3 D passive required
     model {
         nmos m D G S vto 1.717V kp 0.798 lambda 0.00194 rds 734mohm cgs 42.5pF cgd 5pF cds 25pF body_is 3.43e-09A body_n 1.71 body_rs 135mohm
     }
@@ -44,9 +47,9 @@ part M2n7002 {
 part Bss138 {
     class transistor
     brief "BSS138LT1G, N-channel, 50 V, 0.2 A, 2.6 ohm at 4.5 V, for level shifters, SOT-23"
-    pin 1 G passive
-    pin 2 S passive
-    pin 3 D passive
+    pin 1 G passive required
+    pin 2 S passive required
+    pin 3 D passive required
     model {
         nmos m D G S vto 1.212V kp 0.509 lambda 0.00537 rds 1960mohm cgs 225pF cgd 15pF cds 25pF body_is 2.59e-09A body_n 1.64 body_rs 221mohm
     }
@@ -71,9 +74,9 @@ part Bss138 {
 part Irlml0060 {
     class transistor
     brief "IRLML0060TRPBF, N-channel, 60 V, 2.7 A, 98 mohm at 4.5 V, SOT-23"
-    pin 1 G passive
-    pin 2 S passive
-    pin 3 D passive
+    pin 1 G passive required
+    pin 2 S passive required
+    pin 3 D passive required
     model {
         nmos m D G S vto 2.53V kp 16.7 lambda 0.001 rds 68.4mohm cgs 223pF cgd 43.3pF cds 25pF body_is 9.33e-10A body_n 1.48 body_rs 7.33mohm
     }
@@ -98,14 +101,14 @@ part Irlml0060 {
 part Si2302cds {
     class transistor
     brief "Si2302CDS-T1-GE3, N-channel, 20 V, 2.6 A, 45 mohm at 4.5 V, SOT-23"
-    pin 1 G passive
-    pin 2 S passive
-    pin 3 D passive
+    pin 1 G passive required
+    pin 2 S passive required
+    pin 3 D passive required
     model {
         nmos m D G S vto 0.845V kp 32 lambda 0.107 rds 36.4mohm cgs 633pF cgd 45pF cds 25pF body_is 2.87e-06A body_n 2.06 body_rs 25.2mohm
     }
     behavior "si2302cds.c" { symbol gate_model }
-    rating { amps 2.6A; peak-amps 10A; volts 20V; watts 0.71W; theta-ja 175C/W; junction -55C..150C; ambient -55C..150C }
+    rating { amps 2.6A; peak-amps 10A; volts 20V; watts 0.71W; theta-ja 175C/W; theta-jb 78C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Vishay"; mpn "Si2302CDS-T1-GE3"; lcsc "C10488"
         cpl 180deg
@@ -125,14 +128,14 @@ part Si2302cds {
 part Si2301cds {
     class transistor
     brief "SI2301CDS-T1-GE3, P-channel, -20 V, -2.3 A, 90 mohm at -4.5 V, SOT-23"
-    pin 1 G passive
-    pin 2 S passive
-    pin 3 D passive
+    pin 1 G passive required
+    pin 2 S passive required
+    pin 3 D passive required
     model {
         pmos m D G S vto 0.852V kp 18 lambda 0.131 rds 74.8mohm cgs 803pF cgd 130pF cds 25pF body_is 7.38e-13A body_n 1.1 body_rs 29.6mohm
     }
     behavior "si2301cds.c" { symbol gate_model }
-    rating { amps 2.3A; peak-amps 10A; volts 20V; watts 0.71W; theta-ja 175C/W; junction -55C..150C; ambient -55C..150C }
+    rating { amps 2.3A; peak-amps 10A; volts 20V; watts 0.71W; theta-ja 175C/W; theta-jb 78C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Vishay"; mpn "SI2301CDS-T1-GE3"; lcsc "C10487"
         cpl 180deg
@@ -152,14 +155,14 @@ part Si2301cds {
 part Ao3407a {
     class transistor
     brief "AO3407A, P-channel, -30 V, -4.3 A, 39 mohm at -10 V, SOT-23"
-    pin 1 G passive
-    pin 2 S passive
-    pin 3 D passive
+    pin 1 G passive required
+    pin 2 S passive required
+    pin 3 D passive required
     model {
         pmos m D G S vto 2.208V kp 14.6 lambda 0.00469 rds 30.1mohm cgs 603pF cgd 267pF cds 25pF body_is 9.38e-14A body_n 1 body_rs 16.9mohm
     }
     behavior "ao3407a.c" { symbol gate_model }
-    rating { amps 4.3A; peak-amps 20A; volts 30V; watts 1W; theta-ja 125C/W; junction -55C..150C; ambient -55C..150C }
+    rating { amps 4.3A; peak-amps 20A; volts 30V; watts 1W; theta-ja 125C/W; theta-jb 80C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AO3407A"; lcsc "C15155"
         cpl 180deg
@@ -179,14 +182,14 @@ part Ao3407a {
 part Ao3415a {
     class transistor
     brief "AO3415A, P-channel, -20 V, -5 A, 34 mohm at -4.5 V, SOT-23"
-    pin 1 G passive
-    pin 2 S passive
-    pin 3 D passive
+    pin 1 G passive required
+    pin 2 S passive required
+    pin 3 D passive required
     model {
         pmos m D G S vto 0.816V kp 43.3 lambda 0.0134 rds 27.6mohm cgs 1360pF cgd 220pF cds 25pF body_is 1.75e-06A body_n 1.81 body_rs 20.7mohm
     }
     behavior "ao3415a.c" { symbol gate_model }
-    rating { amps 5A; peak-amps 30A; volts 20V; watts 1.25W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C }
+    rating { amps 5A; peak-amps 30A; volts 20V; watts 1.25W; theta-ja 100C/W; theta-jb 52C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AO3415A"; lcsc "C133233"
         cpl 180deg
@@ -206,9 +209,9 @@ part Ao3415a {
 part Bss84 {
     class transistor
     brief "BSS84, P-channel, -60 V, -0.17 A, 3.3 ohm at -10 V, SOT-23"
-    pin 1 G passive
-    pin 2 S passive
-    pin 3 D passive
+    pin 1 G passive required
+    pin 2 S passive required
+    pin 3 D passive required
     model {
         pmos m D G S vto 1.497V kp 0.588 lambda 0.00136 rds 3000mohm cgs 153pF cgd 6pF cds 0.1pF body_is 4.04e-10A body_n 1.65 body_rs 264mohm
     }
@@ -233,14 +236,14 @@ part Bss84 {
 part Aod4184a {
     class transistor
     brief "AOD4184A, N-channel, 40 V, 13 A on a board, 5.8 mohm at 10 V, DPAK"
-    pin 1 G passive
-    pin 4 D passive
-    pin 3 S passive
+    pin 1 G passive required
+    pin 4 D passive required
+    pin 3 S passive required
     model {
         nmos m D G S vto 2.432V kp 192 lambda 0.00307 rds 5.08mohm cgs 1800pF cgd 300pF cds 25pF body_is 8.27e-13A body_n 1 body_rs 2.17mohm
     }
     behavior "aod4184a.c" { symbol gate_model }
-    rating { amps 13A; peak-amps 120A; volts 40V; watts 2.3W; theta-ja 55C/W; junction -55C..175C; ambient -55C..175C }
+    rating { amps 13A; peak-amps 120A; volts 40V; watts 2.3W; theta-ja 55C/W; theta-jb 3C/W; junction -55C..175C; ambient -55C..175C }
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AOD4184A"; lcsc "C99124"
         cpl 270deg
@@ -269,14 +272,14 @@ part Aod4184a {
 part Irlr7843 {
     class transistor
     brief "IRLR7843TRPBF, N-channel, 30 V, 30 A in this package, 2.6 mohm at 10 V, DPAK"
-    pin 1 G passive
-    pin 4 D passive
-    pin 3 S passive
+    pin 1 G passive required
+    pin 4 D passive required
+    pin 3 S passive required
     model {
         nmos m D G S vto 2.261V kp 476 lambda 0.00103 rds 2.3mohm cgs 4090pF cgd 800pF cds 600pF body_is 7.18e-10A body_n 1.23 body_rs 1.42mohm
     }
     behavior "irlr7843.c" { symbol gate_model }
-    rating { amps 30A; peak-amps 620A; volts 30V; watts 3W; theta-ja 50C/W; junction -55C..175C; ambient -55C..175C }
+    rating { amps 30A; peak-amps 620A; volts 30V; watts 3W; theta-ja 50C/W; theta-jb 1.05C/W; junction -55C..175C; ambient -55C..175C }
     source {
         maker "Infineon"; mpn "IRLR7843TRPBF"; lcsc "C21988"
         cpl 270deg
@@ -305,14 +308,14 @@ part Irlr7843 {
 part Aod403 {
     class transistor
     brief "AOD403, P-channel, -30 V, -15 A on a board, 6.2 mohm at -10 V, DPAK"
-    pin 1 G passive
-    pin 4 D passive
-    pin 3 S passive
+    pin 1 G passive required
+    pin 4 D passive required
+    pin 3 S passive required
     model {
         pmos m D G S vto 2.766V kp 73.6 lambda 0.02 rds 4.31mohm cgs 2430pF cgd 1070pF cds 25pF body_is 1.29e-11A body_n 1.12 body_rs 1.96mohm
     }
     behavior "aod403.c" { symbol gate_model }
-    rating { amps 15A; peak-amps 200A; volts 30V; watts 2.5W; theta-ja 50C/W; junction -55C..175C; ambient -55C..175C }
+    rating { amps 15A; peak-amps 200A; volts 30V; watts 2.5W; theta-ja 50C/W; theta-jb 1.6C/W; junction -55C..175C; ambient -55C..175C }
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AOD403"; lcsc "C28969"
         cpl 270deg
@@ -341,14 +344,14 @@ part Aod403 {
 part Aon7544 {
     class transistor
     brief "AON7544, N-channel, 30 V, 20 A, 4.1 mohm at 10 V, 3x3 mm"
-    pin 1 2 3 S passive
-    pin 4 G passive
-    pin 5 6 7 8 EP D passive
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin 5 6 7 8 EP D passive required
     model {
         nmos m D G S vto 2.143V kp 116 lambda 0.00235 rds 2.98mohm cgs 1040pF cgd 213pF cds 347pF body_is 2.64e-12A body_n 1.04 body_rs 1.67mohm
     }
     behavior "aon7544.c" { symbol gate_model }
-    rating { amps 20A; peak-amps 120A; volts 30V; watts 1.6W; theta-ja 75C/W; junction -55C..150C; ambient -55C..150C }
+    rating { amps 20A; peak-amps 120A; volts 30V; watts 1.6W; theta-ja 75C/W; theta-jb 5.4C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AON7544"; lcsc "C315567"
         cpl 270deg
@@ -380,14 +383,14 @@ part Tpn19008qm {
     brief "TPN19008QM, N-channel, 80 V, 9 A on a board, 14.7 mohm at 10 V, 3x3 mm"
     // The document rates the lasting current for a cooled case alone. This one is what 2.2 W allow
     // at 150 C, where the resistance is 1.7 times that at 25 C.
-    pin 1 2 3 S passive
-    pin 4 G passive
-    pin 5 6 7 8 EP D passive
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin 5 6 7 8 EP D passive required
     model {
         nmos m D G S vto 3.276V kp 42.6 lambda 0.00735 rds 11.1mohm cgs 1130pF cgd 95pF cds 317pF body_is 1.66e-09A body_n 1.4 body_rs 3.47mohm
     }
     behavior "tpn19008qm.c" { symbol gate_model }
-    rating { amps 9.4A; peak-amps 95A; volts 80V; watts 2.2W; theta-ja 56C/W; junction -55C..175C; ambient -55C..150C }
+    rating { amps 9.4A; peak-amps 95A; volts 80V; watts 2.2W; theta-ja 56C/W; theta-jb 2.6C/W; junction -55C..175C; ambient -55C..150C }
     source {
         maker "Toshiba"; mpn "TPN19008QM,LQ"; lcsc "C5354423"
         cpl 270deg
@@ -417,14 +420,14 @@ part Tpn19008qm {
 part Bsc014n04ls {
     class transistor
     brief "BSC014N04LS, N-channel, 40 V, 32 A on a board, 1.1 mohm at 10 V, 5x6 mm"
-    pin 1 2 3 S passive
-    pin 4 G passive
-    pin 5 6 7 8 EP D passive
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin 5 6 7 8 EP D passive required
     model {
         nmos m D G S vto 1.89V kp 625 lambda 0.00419 rds 0.894mohm cgs 4630pF cgd 490pF cds 2210pF body_is 1.06e-11A body_n 1.06 body_rs 0.482mohm
     }
     behavior "bsc014n04ls.c" { symbol gate_model }
-    rating { amps 32A; peak-amps 792A; volts 40V; watts 2.5W; theta-ja 50C/W; junction -55C..150C; ambient -55C..150C }
+    rating { amps 32A; peak-amps 792A; volts 40V; watts 2.5W; theta-ja 50C/W; theta-jb 1.3C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Infineon"; mpn "BSC014N04LS"; lcsc "C2760081"
         cpl 270deg
@@ -458,14 +461,14 @@ part Bsc014n04ls {
 part Bsc014n06ns {
     class transistor
     brief "BSC014N06NS, N-channel, 60 V, 30 A on a board, 1.2 mohm at 10 V, 5x6 mm"
-    pin 1 2 3 S passive
-    pin 4 G passive
-    pin 5 6 7 8 EP D passive
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin 5 6 7 8 EP D passive required
     model {
         nmos m D G S vto 3.223V kp 501 lambda 0.001 rds 0.896mohm cgs 6770pF cgd 533pF cds 2800pF body_is 2.63e-12A body_n 1 body_rs 0.792mohm
     }
     behavior "bsc014n06ns.c" { symbol gate_model }
-    rating { amps 30A; peak-amps 400A; volts 60V; watts 2.5W; theta-ja 50C/W; junction -55C..150C; ambient -55C..150C }
+    rating { amps 30A; peak-amps 400A; volts 60V; watts 2.5W; theta-ja 50C/W; theta-jb 0.8C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Infineon"; mpn "BSC014N06NS"; lcsc "C113391"
         cpl 270deg
@@ -501,14 +504,14 @@ part Hyg025n06 {
     brief "HYG025N06LS1C2, N-channel, 60 V, 26 A on a board, 2.1 mohm at 10 V, 5x6 mm"
     // The document rates the lasting current for a cooled case alone. This one is what 3.1 W allow
     // at 175 C, where the resistance is about twice that at 25 C.
-    pin 1 2 3 S passive
-    pin 4 G passive
-    pin 5 6 7 8 EP D passive
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin 5 6 7 8 EP D passive required
     model {
         nmos m D G S vto 2.495V kp 321 lambda 0.00155 rds 1.67mohm cgs 4790pF cgd 200pF cds 1800pF body_is 1.13e-12A body_n 1 body_rs 3.8mohm
     }
     behavior "hyg025n06.c" { symbol gate_model }
-    rating { amps 26A; peak-amps 610A; volts 60V; watts 3.1W; theta-ja 47C/W; junction -55C..175C; ambient -55C..175C }
+    rating { amps 26A; peak-amps 610A; volts 60V; watts 3.1W; theta-ja 47C/W; theta-jb 1.15C/W; junction -55C..175C; ambient -55C..175C }
     source {
         maker "HUAYI"; mpn "HYG025N06LS1C2"; lcsc "C2827231"
         cpl 270deg
@@ -542,14 +545,14 @@ part Hyg025n06 {
 part Csd19532q5b {
     class transistor
     brief "CSD19532Q5B, N-channel, 100 V, 17 A on a board, 4 mohm at 10 V, 5x6 mm"
-    pin 1 2 3 S passive
-    pin 4 G passive
-    pin 5 6 7 8 EP D passive
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin 5 6 7 8 EP D passive required
     model {
         nmos m D G S vto 2.923V kp 311 lambda 0.02 rds 3.54mohm cgs 3760pF cgd 174pF cds 2390pF body_is 5.06e-11A body_n 1.1 body_rs 2.94mohm
     }
     behavior "csd19532q5b.c" { symbol gate_model }
-    rating { amps 17A; peak-amps 400A; volts 100V; watts 2.5W; theta-ja 50C/W; junction -55C..150C; ambient -55C..150C }
+    rating { amps 17A; peak-amps 400A; volts 100V; watts 2.5W; theta-ja 50C/W; theta-jb 0.8C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Texas Instruments"; mpn "CSD19532Q5B"; lcsc "C473333"
         cpl 270deg
@@ -583,14 +586,14 @@ part Csd19532q5b {
 part Ipt015n10n5 {
     class transistor
     brief "IPT015N10N5, N-channel, 100 V, 32 A on a board, 1.3 mohm at 10 V, HSOF-8"
-    pin 1 G passive
-    pin 2 3 4 5 6 7 8 S passive
-    pin EP D passive
+    pin 1 G passive required
+    pin 2 3 4 5 6 7 8 S passive required
+    pin EP D passive required
     model {
         nmos m D G S vto 3.394V kp 733 lambda 0.001 rds 1.08mohm cgs 1.28e+04pF cgd 680pF cds 3580pF body_is 1.83e-11A body_n 1.06 body_rs 1mohm
     }
     behavior "ipt015n10n5.c" { symbol gate_model }
-    rating { amps 32A; peak-amps 1200A; volts 100V; watts 3.75W; theta-ja 40C/W; junction -55C..175C; ambient -55C..175C }
+    rating { amps 32A; peak-amps 1200A; volts 100V; watts 3.75W; theta-ja 40C/W; theta-jb 0.4C/W; junction -55C..175C; ambient -55C..175C }
     source {
         maker "Infineon"; mpn "IPT015N10N5"; lcsc "C108964"
         cpl 270deg
@@ -633,18 +636,18 @@ part Ao4606 {
     class transistor
     brief "AO4606, N-channel and P-channel in one body, 30 V, 6 A and -6.5 A, SO-8"
     // Transistor 1 is the P-channel. `amps` is what the weaker one, the N-channel, stands.
-    pin 1 S2 passive
-    pin 2 G2 passive
-    pin 3 S1 passive
-    pin 4 G1 passive
-    pin 5 6 D1 passive
-    pin 7 8 D2 passive
+    pin 1 S2 passive required
+    pin 2 G2 passive required
+    pin 3 S1 passive required
+    pin 4 G1 passive required
+    pin 5 6 D1 passive required
+    pin 7 8 D2 passive required
     model {
         pmos p D1 G1 S1 vto 2.072V kp 24.9 lambda 0.02 rds 16.9mohm cgs 827pF cgd 213pF cds 25pF body_is 7.38e-11A body_n 1.27 body_rs 3.27mohm
         nmos n D2 G2 S2 vto 2.074V kp 32.7 lambda 0.00202 rds 20.9mohm cgs 303pF cgd 86.7pF cds 25pF body_is 1.82e-13A body_n 1 body_rs 10.7mohm
     }
     behavior "ao4606.c" { symbol gate_model }
-    rating { amps 6A; peak-amps 30A; volts 30V; watts 1.38W; theta-ja 90C/W; junction -55C..150C; ambient -55C..150C }
+    rating { amps 6A; peak-amps 30A; volts 30V; watts 1.38W; theta-ja 90C/W; theta-jb 40C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AO4606"; lcsc "C44843"
         cpl 270deg

@@ -5,7 +5,7 @@
 use crate::infer;
 use crate::netlist::group;
 use crate::parser::{Arg, Elem, Instance, Node as Syntax, Path, Seg, Stmt, StmtKind, Value, Word, parse};
-use crate::partdef::{NEAR_MM, PackageFiles, Param, ParamValue, PartTemplate, Row, SIDES, no_arguments, part_template};
+use crate::partdef::{NEAR_MM, PackageFiles, Param, ParamValue, PartTemplate, Row, SIDES, drivers, no_arguments, part_template};
 use crate::pins::{self, Failure, Request};
 use crate::project::{LockedPackage, OWN_PACKAGES, Project};
 use crate::read::{Args, closest, interface, no_block, once, quantity, unknown, wrong};
@@ -80,8 +80,8 @@ pub struct FunctionRequest {
     pub fixed: BTreeMap<String, (usize, Span)>,
     pub span: Span,
     pub first_terminal: usize,
-    /// Set once pins are assigned: index into the function's maps.
-    pub choice: Option<usize>,
+    /// Set once pins are assigned: index into the function's maps, and the pin of each role.
+    pub choice: Option<(usize, Vec<usize>)>,
     /// Clock of an I2C bus, set by inference.
     pub hertz: Option<f64>,
 }
@@ -144,19 +144,26 @@ pub struct Elab<'p> {
     pub sources: BTreeMap<String, String>,
     /// By package, then by name. The project itself is the package "".
     pub types: BTreeMap<String, BTreeMap<String, TypeDef>>,
+    /// Footprints beside the parts, the same way.
+    footprints: BTreeMap<String, BTreeMap<String, Footprint>>,
     files: BTreeMap<String, FileScope>,
     pub locked: BTreeMap<String, LockedPackage>,
+    /// Files for firmware that a package brings whatever the parts are.
+    pub libraries: BTreeMap<String, Vec<String>>,
     pub parts: Vec<PartBuild>,
     pub terminals: Vec<Terminal>,
     pub edges: Vec<(usize, usize, Span)>,
     /// Terminals of nets that are laid side by side, and the ohms between them.
-    pub pairs: Vec<([usize; 2], f64, Span)>,
+    pub pairs: Vec<([usize; 2], [f64; 2], Span)>,
+    /// Terminals of a pin and of the pin at which it takes its voltage.
+    pub taps: Vec<([usize; 2], Span)>,
     pub requests: Vec<FunctionRequest>,
     /// Statements of the `device` block that need the finished netlist.
     pub deferred: Vec<Syntax>,
     pub scenarios: Vec<Syntax>,
     solids: Vec<Syntax>,
     gears: Vec<Syntax>,
+    assemblies: Vec<Syntax>,
     pub brief: String,
     pub device_name: Option<Word>,
     /// Where `board` and `limits` say what they say, see [`Design::stated`].
@@ -180,8 +187,8 @@ pub struct Elab<'p> {
 /// the memory otherwise.
 const MOST_INSTANCES: usize = 10_000;
 
-const DEVICE_WORDS: &[&str] = &["brief", "net", "pair", "value", "harness", "board", "enclosure", "limits", "evolve"];
-const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "pair", "value", "harness", "layout"];
+const DEVICE_WORDS: &[&str] = &["brief", "net", "pair", "sense", "value", "harness", "board", "enclosure", "limits", "evolve"];
+const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "pair", "sense", "value", "harness", "layout"];
 
 impl<'p> Elab<'p> {
     pub fn new(project: &'p Project) -> Self {
@@ -190,17 +197,21 @@ impl<'p> Elab<'p> {
             diags: Diags::default(),
             sources: BTreeMap::new(),
             types: BTreeMap::new(),
+            footprints: BTreeMap::new(),
             files: BTreeMap::new(),
             locked: BTreeMap::new(),
+            libraries: BTreeMap::new(),
             parts: Vec::new(),
             terminals: Vec::new(),
             edges: Vec::new(),
             pairs: Vec::new(),
+            taps: Vec::new(),
             requests: Vec::new(),
             deferred: Vec::new(),
             scenarios: Vec::new(),
             solids: Vec::new(),
             gears: Vec::new(),
+            assemblies: Vec::new(),
             brief: String::new(),
             device_name: None,
             stated: BTreeMap::new(),
@@ -236,6 +247,7 @@ impl<'p> Elab<'p> {
         // Everybody may use passives, and inference does.
         self.load_package("passive", None);
         let mut device: Option<Syntax> = None;
+        self.shared_footprints(&stmts, "");
         for s in stmts {
             let StmtKind::Node(n) = s.kind else {
                 self.diags.push(Diag::error("E020", "parts and wires belong inside `device { .. }`").at(&s.span));
@@ -244,14 +256,20 @@ impl<'p> Elab<'p> {
             match n.head.text.as_str() {
                 "use" => self.use_statement(&n),
                 "part" | "module" => self.define(&n, "", "0"),
+                "footprint" => {}
                 "scenario" => self.scenarios.push(n),
                 "solid" => self.solids.push(n),
                 "gear" => self.gears.push(n),
+                "assembly" => self.assemblies.push(n),
                 "device" if device.is_some() => {
                     self.diags.push(Diag::error("E041", "a project has exactly one `device`").at(&n.head.span));
                 }
                 "device" => device = Some(n),
-                _ => self.diags.push(unknown(&n.head, &file, &["use", "device", "solid", "gear", "scenario", "part", "module"])),
+                _ => self.diags.push(unknown(
+                    &n.head,
+                    &file,
+                    &["use", "device", "solid", "gear", "assembly", "scenario", "part", "module", "footprint"],
+                )),
             }
         }
         let Some(device) = device else {
@@ -319,6 +337,7 @@ impl<'p> Elab<'p> {
             self.diags.push(Diag::error("E022", format!("the package {path} has no version")).at(&start).help(help));
         }
         once(&stmts, &["package", "brief"], &mut self.diags);
+        self.shared_footprints(&stmts, path);
         for s in &stmts {
             let StmtKind::Node(n) = &s.kind else {
                 self.diags.push(Diag::error("E020", "a package holds only definitions").at(&s.span));
@@ -336,8 +355,23 @@ impl<'p> Elab<'p> {
                 "part" | "module" => self.define(n, path, &version),
                 "solid" => self.solids.push(n.clone()),
                 "gear" => self.gears.push(n.clone()),
-                "brief" => {}
-                _ => self.diags.push(unknown(&n.head, &file, &["package", "brief", "use", "part", "module", "solid", "gear"])),
+                "assembly" => self.assemblies.push(n.clone()),
+                "driver" => {
+                    let uses = self.files.get(&file).map_or(&[][..], |f| &f.uses);
+                    match drivers(
+                        &mut Args::new(n),
+                        &PackageFiles { own: &pkg, registry: &self.project.registry, uses, footprints: &self.footprints },
+                    ) {
+                        Ok(files) => self.libraries.entry(path.into()).or_default().extend(files),
+                        Err(d) => self.diags.push(d),
+                    }
+                }
+                "brief" | "footprint" => {}
+                _ => self.diags.push(unknown(
+                    &n.head,
+                    &file,
+                    &["package", "brief", "use", "driver", "part", "module", "footprint", "solid", "gear", "assembly"],
+                )),
             }
         }
         self.loading.pop();
@@ -354,6 +388,33 @@ impl<'p> Elab<'p> {
             );
         }
         self.locked.insert(path.to_string(), LockedPackage { version, sha256 });
+    }
+
+    /// Before the parts, so that they may stand in any order.
+    fn shared_footprints(&mut self, stmts: &[Stmt], package: &str) {
+        for s in stmts {
+            let StmtKind::Node(n) = &s.kind else { continue };
+            if n.head.text != "footprint" {
+                continue;
+            }
+            let mut a = Args::new(n);
+            let name = match a.string("a footprint name in quotes").and_then(|name| a.done().map(|()| name.to_string())) {
+                Ok(name) => name,
+                Err(d) => {
+                    self.diags.push(d);
+                    continue;
+                }
+            };
+            let Some(block) = &n.block else {
+                let help = "write `footprint \"SOT-23-5\" { .. }`; without a block it is the wish of a part, inside of that part";
+                self.diags.push(Diag::error("E022", format!("footprint \"{name}\" is not drawn")).at(&n.head.span).help(help));
+                continue;
+            };
+            let drawn = crate::partdef::footprint(name.clone(), block, &mut self.diags);
+            if self.footprints.entry(package.into()).or_default().insert(name.clone(), drawn).is_some() {
+                self.diags.push(Diag::error("E041", format!("footprint \"{name}\" is defined twice")).at(&n.head.span));
+            }
+        }
     }
 
     pub fn gears(&mut self) -> Vec<nihilo_ir::gear::Cycloid> {
@@ -390,6 +451,19 @@ impl<'p> Elab<'p> {
         out
     }
 
+    /// How the solids go together.
+    pub fn assemblies(&mut self, solids: &[nihilo_ir::solid::SolidSpec]) -> Vec<nihilo_ir::assembly::AssemblySpec> {
+        let mut out = Vec::new();
+        for n in std::mem::take(&mut self.assemblies) {
+            // What a solid that cannot be read would leave unknown is no mistake of its own.
+            if self.diags.has_errors() {
+                break;
+            }
+            out.extend(crate::assembly::assembly(&n, solids, &out, &mut self.diags));
+        }
+        out
+    }
+
     fn only_a_name(&mut self, n: &Syntax) {
         if let Some(more) = n.args.get(1) {
             let text = format!("`{}` takes a name and nothing else", n.head.text);
@@ -415,7 +489,7 @@ impl<'p> Elab<'p> {
             let empty = crate::registry::Package { path: package.into(), files: BTreeMap::new() };
             let own = self.project.registry.get(package).unwrap_or(&empty);
             let uses = self.files.get(&name.span.file).map_or(&[][..], |f| &f.uses);
-            let files = PackageFiles { own, registry: &self.project.registry, uses };
+            let files = PackageFiles { own, registry: &self.project.registry, uses, footprints: &self.footprints };
             TypeDef::Part(Rc::new(part_template(&name, block, &files, version, &mut self.diags)))
         } else {
             let mut params = Vec::new();
@@ -627,6 +701,12 @@ impl<'p> Elab<'p> {
 
     /// Adds a part and one terminal per pin.
     pub fn add_part(&mut self, path: String, template: Rc<PartTemplate>, given: Row, at: Option<Span>, inferred: Option<&str>) -> usize {
+        // Until the voltages are known this is the row; if there is none, that is said later.
+        let anywhere = at.clone().unwrap_or(Span { file: String::new(), line: 1, col: 1, end_line: 1, end_col: 1 });
+        let template = match template.variants.is_empty() {
+            true => template,
+            false => template.as_row(template.resolve_values(given.clone(), &anywhere, &BTreeMap::new()).ok().and_then(|r| r.row)),
+        };
         let part = self.parts.len();
         let first_terminal = self.terminals.len();
         for pin in 0..template.def.pins.len() {
@@ -691,7 +771,7 @@ impl<'p> Elab<'p> {
         for s in n.block.iter().flatten() {
             let StmtKind::Node(x) = &s.kind else { continue };
             let word = x.head.text.as_str();
-            let many = matches!(word, "place" | "text" | "hole" | "heatsink" | "cutout" | "screws" | "rules");
+            let many = matches!(word, "place" | "text" | "hole" | "heatsink" | "screws" | "cutout" | "rules");
             if !many && !self.settings.insert(format!("{} {word}", n.head.text)) {
                 let text = format!("`{word}` is given twice in `{}`", n.head.text);
                 self.diags.push(Diag::error("E041", text).at(&x.head.span).help("keep one of them"));
@@ -729,9 +809,20 @@ impl<'p> Elab<'p> {
                     }
                 }
                 let ohms = a.positive(Unit::Ohm)?;
+                let skew = if a.eat("within") { a.size()? } else { NetPair::SKEW_MM };
                 a.done()?;
                 if !broken {
-                    self.pairs.push((ends, ohms, n.head.span.clone()));
+                    self.pairs.push((ends, [ohms, skew], n.head.span.clone()));
+                }
+            }
+            "sense" => {
+                let mut a = Args::new(n);
+                let pin = self.sensing(&mut a, scope)?;
+                a.expect("at")?;
+                let at = self.sensing(&mut a, scope)?;
+                a.done()?;
+                if let (Some(pin), Some(at)) = (pin, at) {
+                    self.taps.push(([pin, at], n.head.span.clone()));
                 }
             }
             "value" => {
@@ -922,6 +1013,17 @@ impl<'p> Elab<'p> {
     }
 
     /// Resolves a path in a chain to its two ends (equal unless it is a part).
+    /// The terminal of one pin, or none where something is wrong with it that is told elsewhere.
+    fn sensing(&mut self, a: &mut Args, scope: &Scope) -> Result<Option<usize>, Diag> {
+        let arg = a.next("a pin")?;
+        let Value::Path(path) = &arg.value else { return Err(wrong(arg, "a pin, such as `u.SN`")) };
+        match self.conn(path, scope)? {
+            (Conn::Broken, _) => Ok(None),
+            (Conn::Wire(x), Conn::Wire(y)) if x == y && matches!(self.terminals[x], Terminal::Pin { .. }) => Ok(Some(x)),
+            _ => Err(wrong(arg, "one pin of a part, such as `u.SN`")),
+        }
+    }
+
     fn conn(&mut self, path: &Path, scope: &Scope) -> Result<(Conn, Conn), Diag> {
         let first = &path.segs[0];
         if first.call.is_some() {
@@ -1146,6 +1248,9 @@ impl<'p> Elab<'p> {
                 continue;
             }
             p.given.extend([new]);
+            if let Ok(r) = p.template.resolve_values(p.given.clone(), &v.value.span, &BTreeMap::new()) {
+                p.template = p.template.as_row(r.row);
+            }
             p.changed_at = Some(v.value.span);
         }
     }
@@ -1178,9 +1283,32 @@ impl<'p> Elab<'p> {
     /// Attaches hints to their parts. Those about parts that only inference adds
     /// are kept until the `last` call, which complains about what is left.
     pub fn apply_places(&mut self, last: bool) {
-        for p in std::mem::take(&mut self.places) {
+        // Places that lead from another part wait until that one has its own, over any number of steps.
+        let mut places = std::mem::take(&mut self.places);
+        places.sort_by_key(|p| p.hint.args.iter().any(|a| a.word() == Some("from")));
+        loop {
+            let before = places.len();
+            self.apply_each(places, false);
+            places = std::mem::take(&mut self.places);
+            if places.len() == before {
+                break;
+            }
+        }
+        self.apply_each(places, last);
+        if last {
+            for (prefix, n) in std::mem::take(&mut self.texts) {
+                match self.text(&n, &prefix) {
+                    Ok(t) => self.board.texts.push(t),
+                    Err(d) => self.diags.push(d),
+                }
+            }
+        }
+    }
+
+    fn apply_each(&mut self, places: Vec<Place>, last: bool) {
+        for p in places {
             let hint = self.find_part(&p.part, &p.prefix).and_then(|(part, pin)| match pin {
-                _ if self.parts[part].template.def.is_virtual() => Err(self.off_the_board(part, &p.part.span)),
+                _ if !self.parts[part].template.def.on_board() => Err(self.off_the_board(part, &p.part.span)),
                 None => match self.hint(&p.hint, &p.prefix)? {
                     PlacementHint::Near { part: other, .. } | PlacementHint::Away { part: other, .. } if other == part => {
                         Err(Diag::error("E021", format!("{} cannot be placed by itself", self.parts[part].path)).at(&p.hint.head.span))
@@ -1203,14 +1331,27 @@ impl<'p> Elab<'p> {
                 Err(_) => self.places.push(p),
             }
         }
-        if last {
-            for (prefix, n) in std::mem::take(&mut self.texts) {
-                match self.text(&n, &prefix) {
-                    Ok(t) => self.board.texts.push(t),
-                    Err(d) => self.diags.push(d),
-                }
-            }
+    }
+
+    /// `at X Y rot R from PART`: seen from the middle of that part, turned as it is.
+    fn from(&self, a: &mut Args, prefix: &str, (x, y): (f64, f64), rot: f64) -> Result<PlacementHint, Diag> {
+        let span = a.peek().map(|t| t.span.clone());
+        let (part, _) = self.target(a, prefix)?;
+        let other = &self.parts[part];
+        let refuse = |what: String, help: &str| Err(Diag::error("E021", what).at_opt(span.as_ref()).help(help));
+        if other.hints.contains(&PlacementHint::Bottom) {
+            return refuse(format!("{} is on the solder side", other.path), "`from` is for two parts on the component side");
         }
+        let found = other
+            .hints
+            .iter()
+            .find_map(|h| if let PlacementHint::At { x_mm, y_mm, rot_deg } = h { Some((*x_mm, *y_mm, *rot_deg)) } else { None });
+        let Some((x_mm, y_mm, rot_deg)) = found else {
+            return refuse(format!("{} has no place yet", other.path), "say where it is with `at X Y`");
+        };
+        let there = Placement { part: PartId::default(), x_mm, y_mm, rot_deg, face: Face::Top };
+        let (x_mm, y_mm) = there.apply((x, y));
+        Ok(PlacementHint::At { x_mm, y_mm, rot_deg: (rot_deg + rot).rem_euclid(360.0) })
     }
 
     fn hint(&self, n: &Syntax, prefix: &str) -> Result<PlacementHint, Diag> {
@@ -1219,7 +1360,7 @@ impl<'p> Elab<'p> {
             "at" => {
                 let (x_mm, y_mm) = (a.mm()?, a.mm()?);
                 let rot_deg = if a.eat("rot") { a.quantity(Unit::Degree)? } else { 0.0 };
-                PlacementHint::At { x_mm, y_mm, rot_deg }
+                if a.eat("from") { self.from(&mut a, prefix, (x_mm, y_mm), rot_deg)? } else { PlacementHint::At { x_mm, y_mm, rot_deg } }
             }
             "edge" => {
                 let side = a.one_of("a side of the board", SIDES)?;
@@ -1267,14 +1408,15 @@ impl<'p> Elab<'p> {
         let t = a.next("a part or pin")?;
         let Value::Path(p) = &t.value else { return Err(wrong(t, "a part or pin")) };
         let (part, pin) = self.find_part(p, prefix)?;
-        if self.parts[part].template.def.is_virtual() {
+        if !self.parts[part].template.def.on_board() {
             return Err(self.off_the_board(part, &t.span));
         }
         Ok((part, pin))
     }
 
     fn off_the_board(&self, part: usize, at: &Span) -> Diag {
-        Diag::error("E044", format!("{} stands in `harness`, it is not on the board", self.parts[part].path))
+        let why = if self.parts[part].template.def.off_board { "is an off-board part" } else { "stands in `harness`" };
+        Diag::error("E044", format!("{} {why}, it is not on the board", self.parts[part].path))
             .at(at)
             .help("name a part of the device, such as the connector that it is plugged into")
     }
@@ -1365,7 +1507,7 @@ impl<'p> Elab<'p> {
                     let mut notes = Vec::new();
                     let names = |pins: &[usize]| pins.iter().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+");
                     for &i in &a.moved {
-                        let new = &pins::function(def, requests[i].interface).unwrap().maps[a.choices[i]].pins;
+                        let new = &a.pins[i];
                         let old = requests[i].locked.as_deref().unwrap_or(&[]);
                         notes.push(
                             Diag::warning("E062", format!("{} moves from {} to {}", show(i), names(old), names(new)))
@@ -1387,12 +1529,11 @@ impl<'p> Elab<'p> {
                     for n in notes {
                         self.diags.push(n);
                     }
-                    for (&i, c) in ids.iter().zip(a.choices) {
+                    for (&i, routed) in ids.iter().zip(a.choices.into_iter().zip(a.pins)) {
                         let r = &mut self.requests[i];
-                        r.choice = Some(c);
-                        let f = pins::function(def, r.interface).unwrap();
                         let (first, span) = (r.first_terminal, r.span.clone());
-                        for (role, &pin) in f.maps[c].pins.iter().enumerate() {
+                        let (_, pins) = r.choice.insert(routed).clone();
+                        for (role, pin) in pins.into_iter().enumerate() {
                             let t = self.pin_terminal(part, pin);
                             self.connect(first + role, t, &span);
                         }
@@ -1413,14 +1554,14 @@ impl<'p> Elab<'p> {
             Failure::BadPins { request } => {
                 let r = &requests[request];
                 let f = pins::function(def, r.interface).unwrap();
-                let names = |m: &FunctionMap| m.pins.iter().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+");
+                let names = |m: &FunctionMap| m.show_pins(def, "+");
                 let mut ways: Vec<String> = Vec::new();
                 let mut blocked: BTreeMap<usize, &Span> = BTreeMap::new();
                 for m in f.maps.iter().filter(|m| pins::obeys(f, m, &r.fixed)) {
                     if !ways.contains(&names(m)) {
                         ways.push(names(m));
                     }
-                    blocked.extend(m.pins.iter().filter_map(|p| Some((*p, *wired.get(p)?))));
+                    blocked.extend(m.pins.iter().flatten().filter_map(|p| Some((*p, *wired.get(p)?))));
                 }
                 if ways.is_empty() {
                     let mut all: Vec<String> = f.maps.iter().map(names).collect();

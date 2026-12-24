@@ -6,7 +6,9 @@
 
 extern const nh_model terminal;
 
-#define BAUD 115200
+/* Faster ones come as messages, which the runtime makes of edges: tests/runtime_talk.rs. */
+#define BAUD 200
+#define FAST 115200
 static const double BIT = 1e12 / BAUD; /* picoseconds */
 
 static bench *plugged_in(double baud) {
@@ -81,7 +83,7 @@ static void reports_a_missing_stop_bit(void) {
     bench_run(b, bench_now(b) + (nh_time)BIT);
     send_frame(b, 'b', true, 1);
     CHECK(strcmp(bench_said(b), "b") == 0);
-    CHECK(strstr(bench_log(b), "framing error 1: no stop bit after 0x61 at 115200 baud") != NULL);
+    CHECK(strstr(bench_log(b), "framing error 1: no stop bit after 0x61 at 200 baud") != NULL);
     CHECK(bench_faults(b) == 0);
     bench_free(b);
 }
@@ -92,7 +94,7 @@ static void a_break_is_one_note(void) {
     bench_wire(b, PIN_RX, NH_LOW);
     bench_run(b, NH_S);
     bench_wire(b, PIN_RX, NH_HIGH);
-    bench_run(b, NH_S + NH_MS);
+    bench_run(b, NH_S + 10 * NH_MS);
     send_frame(b, 'c', true, 1);
     CHECK(strcmp(bench_said(b), "c") == 0);
     CHECK(strstr(bench_log(b), "break") != NULL && strstr(bench_log(b), "error 2") == NULL);
@@ -104,17 +106,17 @@ static void names_the_speed_of_the_device(void) {
     static const struct {
         double baud;
         const char *said;
-    } cases[] = {{9600, "the device sends 9600 baud, this terminal listens at 115200"},
-                 {19200 * 1.03, "the device sends 19200 baud, "},
-                 {921600, "the device sends 921600 baud, "},
-                 {74880, "the device sends 74880 baud, which is no usual rate, "}};
+    } cases[] = {{4800, "the device sends 4800 baud, this terminal listens at 200"},
+                 {1200 * 1.03, "the device sends 1200 baud, "},
+                 {14400, "the device sends 14400 baud, "},
+                 {750, "the device sends 750 baud, which is no usual rate, "}};
     for (int i = 0; i < 4; i++) {
         bench *b = plugged_in(BAUD);
         bench_wire(b, PIN_RX, NH_LOW);
         bench_run(b, bench_now(b) + 100 * NH_NS);
         bench_wire(b, PIN_RX, NH_HIGH);
         bench_run(b, bench_now(b) + NH_MS);
-        for (int k = 0; k < 20; k++)
+        while (bench_now(b) < 4 * NH_S)
             for (const char *c = "Hello, world\n"; *c; c++)
                 send_frame(b, (unsigned char)*c, true, BAUD / cases[i].baud);
         CHECK(strstr(bench_log(b), cases[i].said) != NULL);
@@ -245,6 +247,41 @@ static void unplugged_while_receiving(void) {
     bench_free(b);
 }
 
+/* Opposite a chip whose characters are messages */
+static void speaks_in_messages(void) {
+    bench *b = plugged_in(FAST);
+    CHECK(bench_listens(b, PORT_UART)->bit_ps == 8680556 && bench_listens(b, PORT_UART)->bits == 8);
+    nh_msg m = {.bit_ps = 8680556, .bits = 8, .length = 1, .data = {'k'}};
+    bench_tell(b, PORT_UART, &m);
+    CHECK(strcmp(bench_said(b), "k") == 0);
+    m.flags = NH_BAD;
+    bench_tell(b, PORT_UART, &m);
+    CHECK(strcmp(bench_said(b), "k") == 0);
+    CHECK(strstr(bench_log(b), "framing error 1: no stop bit after 0x6b") != NULL);
+
+    bench_console(b, 'a'); /* nobody hears messages yet */
+    CHECK(!bench_sending(b, PORT_UART) && bench_drives(b, PIN_TX) == NH_LOW);
+    bench_hearing(b, PORT_UART, true);
+    bench_console(b, 'b');
+    bench_console(b, 'c');
+    bench_run(b, bench_now(b) + (nh_time)(11 * 1e12 / FAST));
+    CHECK(bench_sending(b, PORT_UART)->data[0] == 'b' && bench_drives(b, PIN_TX) == NH_HIGH);
+    bench_over(b, PORT_UART, true);
+    CHECK(bench_sending(b, PORT_UART)->data[0] == 'c');
+
+    /* The plug is pulled while `c` is on the wire, and what is typed then waits for its end. */
+    bench_stimulus(b, STIM_CONNECTED, 0);
+    CHECK(bench_listens(b, PORT_UART) == NULL);
+    bench_stimulus(b, STIM_CONNECTED, 1);
+    bench_console(b, 'd');
+    CHECK(bench_sending(b, PORT_UART)->data[0] == 'c');
+    bench_over(b, PORT_UART, true);
+    CHECK(bench_sending(b, PORT_UART)->data[0] == 'd');
+    bench_over(b, PORT_UART, true);
+    CHECK(!bench_sending(b, PORT_UART) && bench_faults(b) == 0);
+    bench_free(b);
+}
+
 static void starts_unplugged(void) {
     bench *b = bench_new(&terminal, 3);
     bench_param(b, PARAM_BAUD, BAUD);
@@ -293,12 +330,14 @@ int main(void) {
     names_the_speed_of_the_device();
     many_errors_fill_no_log();
     types_at_its_baud_rate(BAUD);
+    types_at_its_baud_rate(FAST);
     types_at_its_baud_rate(50);
     types_at_its_baud_rate(3e6);
     types_a_long_text();
     both_directions_at_once();
     unplugged_it_is_not_there();
     unplugged_while_receiving();
+    speaks_in_messages();
     starts_unplugged();
     says_when_too_much_is_typed();
     refuses_an_impossible_baud_rate();

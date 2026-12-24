@@ -1,0 +1,3 @@
+[device]
+name = "tvs-both"
+hardware = "main.nhl"

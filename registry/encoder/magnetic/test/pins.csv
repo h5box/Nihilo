@@ -1,6 +1,7 @@
 # AS5047P: ams datasheet v2-00 (21 July 2021), pages 3 and 4. MT6701CT: MagnTek, version 1.6 (May 2022), page 3.
 # MT6816CT: MagnTek, version 2.1 (December 2022), page 3. That table calls HVPP a supply, for burning its memory;
 # at work it chooses between SPI and pulses (page 10), which makes it an input.
+# MT6701QT: MagnTek, version 1.9 (May 2024), pages 4 and 35; OUT gives a voltage or a PWM.
 part,pad,name,kind
 As5047p,1,CSn,input
 As5047p,2,CLK,input
@@ -76,3 +77,20 @@ Kth7812,14,NC,no-connect
 Kth7812,15,U,output
 Kth7812,16,MGH,output
 Kth7812,17,EP,passive
+Mt6701qt,1,NC,no-connect
+Mt6701qt,2,NC,no-connect
+Mt6701qt,3,NC,no-connect
+Mt6701qt,4,NC,no-connect
+Mt6701qt,5,PUSH,output
+Mt6701qt,6,A,bidir
+Mt6701qt,7,B,bidir
+Mt6701qt,8,Z,bidir
+Mt6701qt,9,W,output
+Mt6701qt,10,NC,no-connect
+Mt6701qt,11,U,output
+Mt6701qt,12,V,output
+Mt6701qt,13,VDD,power-in
+Mt6701qt,14,MODE,input
+Mt6701qt,15,OUT,analog
+Mt6701qt,16,GND,ground
+Mt6701qt,EP,EP,passive

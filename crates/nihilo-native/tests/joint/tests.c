@@ -295,6 +295,7 @@ static void calibration(bool back, double bent, double delay) {
     IS("direction", J.motor.direction, want.direction);
     NEAR("resistance, ohm", J.motor.ohms, want.ohms, 0.05);
     NEAR("inductance, H", J.motor.henries, want.henries, 0.05);
+    NEAR("dead time, s", J.motor.dead_s, want.dead_s, 0.15);
     /* The electrical angle over a whole turn of the rotor. */
     bench_run(&B, &J, 0.06);
     double worst = 0, angle = B.angle;
@@ -629,6 +630,31 @@ static void test_silence(void) {
     silence_with(JOINT_COAST, 1);
 }
 
+/* What waits until the duties are written changes nothing but the moment of its faults. */
+static void test_rest(void) {
+    double at[2], amps[2], angle[2], warm[2];
+    for (int rests = 0; rests < 2; rests++) {
+        start(false);
+        B.rests = rests;
+        B.load_torque = 1;
+        wake();
+        place(0.3, 60, 1.5);
+        bench_run(&B, &J, 1);
+        amps[rests] = J.amps.q;
+        angle[rests] = B.angle;
+        warm[rests] = J.warm[0];
+        while (J.state == JOINT_RUNNING && B.seconds < 5) {
+            bench_step(&B, &J);
+        }
+        at[rests] = B.seconds * B.hertz;
+        IS("fault", J.fault, JOINT_SILENCE);
+    }
+    IS("current", amps[0] == amps[1] && amps[0] != 0, true);
+    IS("angle", angle[0] == angle[1], true);
+    IS("heat", warm[0] == warm[1] && warm[0] > 0, true);
+    BETWEEN("periods earlier", at[0] - at[1], -0.01, 1.01);
+}
+
 /* The short of a fast motor would carry flux * w / sqrt(R^2 + (w L)^2) = 80 A. */
 static void test_fast_brake(void) {
     start(false);
@@ -655,6 +681,99 @@ static void test_fast_brake(void) {
     BETWEEN("speed after a second, rad/s", B.speed, 0, 450);
 }
 
+/* Shorted and let go again and again, a motor and its bridge are a boost converter. */
+static void test_brake_pumps_nothing(void) {
+    static const joint_fault why[] = {JOINT_ENCODER, JOINT_ANGLE, JOINT_OVERVOLTAGE, JOINT_UNDERVOLTAGE, JOINT_TOO_HOT};
+    static const char *const name[] = {"encoder: highest supply, V", "angle: highest supply, V",
+                                       "too high: highest supply, V", "too low: highest supply, V",
+                                       "too hot: highest supply, V"};
+    for (int k = 0; k < 5; k++) {
+        start(false);
+        B.gives_only = true;
+        B.load_inertia = 0.1;
+        /* The smoothing of the angle is not what this is about. */
+        B.speed = 20 * B.ratio;
+        J.seen = false;
+        wake();
+        torque(0);
+        bench_run(&B, &J, 0.002);
+        J.state = JOINT_FAULT;
+        J.fault = why[k];
+        if (why[k] == JOINT_TOO_HOT) {
+            J.amps_allowed = 0;
+        }
+        B.highest_amps = B.highest_bus = 0;
+        double before = B.speed;
+        bench_run(&B, &J, 1);
+        BETWEEN(name[k], B.highest_bus, 23, 32);
+        /* 1.5 times the current of one phase while the driver looks away: far below what demagnetizes. */
+        BETWEEN("highest current, A", B.highest_amps, 0, 45);
+        if (why[k] == JOINT_OVERVOLTAGE || why[k] == JOINT_UNDERVOLTAGE) {
+            BETWEEN("slower after a second", B.speed / before, 0, 0.6);
+        }
+    }
+}
+
+/* All the torque there is against all the speed there is, into a supply that takes nothing back. */
+static void test_full_stop(void) {
+    static const double inertia[] = {0.02, 0.1, 0.3};
+    for (int k = 0; k < 3; k++) {
+        start(false);
+        B.gives_only = true;
+        B.load_inertia = inertia[k];
+        J.config.volts_soft = 27;
+        J.config.volts_max = 32;
+        wake();
+        B.speed = 20 * B.ratio;
+        J.seen = false;
+        bench_run(&B, &J, 0.01);
+        joint_command c = {.kind = JOINT_COMMAND_TORQUE, .kd = 40, .limit = 8};
+        IS("order", joint_order(&J, &c), true);
+        /* Nothing but the windings takes the energy: 3/2 R I^2 with all the current along the magnets, less
+         * of it as the speed goes down. */
+        double joules = 0.5 * inertia[k] * 20 * 20, watts = 1.5 * (B.ohms + B.on_ohms) * 20 * 20;
+        bench_run(&B, &J, 2 * joules / watts + 0.1);
+        IS("runs on", J.state, JOINT_RUNNING);
+        BETWEEN("highest supply, V", B.highest_bus, 27, 32);
+        BETWEEN("stands, rad/s", fabs(B.speed) / B.ratio, 0, 0.1);
+    }
+}
+
+/* A supply that gives 3 A and not more. */
+static void test_supply_gives_way(void) {
+    start(false);
+    B.most_amps = 3;
+    B.load_inertia = 1;
+    wake();
+    torque(8);
+    double lowest = 99;
+    for (int i = 0; i < 20000; i++) {
+        bench_run(&B, &J, 1 / B.hertz);
+        lowest = fmin(lowest, B.bus);
+    }
+    /* The gate driver goes out between 5.4 and 5.8 V. */
+    BETWEEN("lowest supply, V", lowest, 7, 24);
+}
+
+/* What still can do harm does it after a fault too. */
+static void test_faults_after_a_fault(void) {
+    start(false);
+    J.config.silent = JOINT_HOLD;
+    wake();
+    B.load_torque = 2;
+    torque(2);
+    bench_run(&B, &J, 0.02);
+    J.silence = 1000000;
+    bench_step(&B, &J);
+    IS("silence", J.fault, JOINT_SILENCE);
+    bench_run(&B, &J, 0.05);
+    IS("holds", B.next.on, true);
+    B.amps_zero[2] += 45;
+    bench_run(&B, &J, 0.005);
+    IS("lets go of what draws too much", B.next.on, false);
+    IS("and says so", J.fault, JOINT_OVERCURRENT);
+}
+
 static void test_shorts(void) {
     start(false);
     wake();
@@ -679,6 +798,47 @@ static void test_shorts(void) {
     B.angle += 0.1;
     bench_run(&B, &J, 0.05);
     IS("amplifiers", J.fault, JOINT_SHUNTS);
+}
+
+/* The hardware takes the gate driver's enable away and gives it back. */
+static void test_asleep(void) {
+    start(false);
+    B.asleep = true;
+    bench_run(&B, &J, 0.1);
+    IS("asleep from the start", J.state, JOINT_OFF);
+    IS("no commands", joint_order(&J, &(joint_command){.kind = JOINT_COMMAND_TORQUE, .limit = 1}), false);
+    B.asleep = false;
+    wake();
+    NEAR("zero of u, A", J.zero[0], 0.7, 0.05);
+    torque(2);
+    bench_run(&B, &J, 0.02);
+    IS("runs", J.state, JOINT_RUNNING);
+    B.asleep = true;
+    bench_step(&B, &J);
+    IS("stopped within a period", J.fault, JOINT_STOPPED);
+    IS("bridge", B.next.on, false);
+    B.asleep = false;
+    J.config.failed = JOINT_HOLD;
+    J.config.silent = JOINT_HOLD;
+    bench_run(&B, &J, 0.1);
+    IS("still stopped when it is back", J.state, JOINT_FAULT);
+    IS("bridge stays off", B.next.on, false);
+    joint_clear(&J);
+    wake();
+    torque(2);
+    bench_run(&B, &J, 0.01);
+    IS("goes on when it is told to", J.state, JOINT_RUNNING);
+
+    /* A joint that holds after silence lets go, and does not begin again by itself. */
+    J.silence = 1000000;
+    bench_step(&B, &J);
+    IS("silence", J.fault, JOINT_SILENCE);
+    IS("holds", B.next.on, true);
+    B.asleep = true;
+    bench_step(&B, &J);
+    B.asleep = false;
+    bench_run(&B, &J, 0.05);
+    IS("holds no more", B.next.on, false);
 }
 
 static void test_reference(void) {
@@ -779,13 +939,20 @@ int main(int count, char **names) {
         {"braking", test_braking},
         {"weak-supply", test_weak_supply},
         {"silence", test_silence},
+        {"rest", test_rest},
         {"fast-brake", test_fast_brake},
+        {"brake-pumps-nothing", test_brake_pumps_nothing},
+        {"full-stop", test_full_stop},
+        {"supply-gives-way", test_supply_gives_way},
+        {"faults-after-a-fault", test_faults_after_a_fault},
         {"shorts", test_shorts},
+        {"asleep", test_asleep},
         {"reference", test_reference},
         {"anything", test_anything},
         {"wire", test_wire},
         {"node", test_node},
         {"flash", test_flash},
+        {"restore", test_restore},
         {"any-frame", test_any_frame},
     };
     int run = 0;

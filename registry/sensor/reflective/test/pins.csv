@@ -1,0 +1,6 @@
+# Vishay document 83760 TCRT5000L, Rev. 1.7, 17-Aug-09, pages 1 and 5 (leaded, top view; the document numbers no pins, so the pads carry its letters; page 1 marks collector and cathode both "C")
+pad,name,kind
+C,C,passive
+E,E,passive
+A,A,passive
+K,K,passive

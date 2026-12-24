@@ -465,6 +465,28 @@ fn what_the_world_outside_says() {
     assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
 }
 
+/// A wire of 24 V may end up on any contact for wires, but in a USB socket nothing carries more
+/// than the plug of a USB cable does.
+#[test]
+fn no_wire_fits_a_usb_socket() {
+    let changes = &[
+        ("use world/terminal", "use world/terminal\nuse world/bench-supply"),
+        (
+            "    net GND ground\n",
+            "    net GND ground\n    net LOAD 24V\n    far: Header4\n    far.P1 -- LOAD\n    LOAD -- rfar: Res(10k) -- GND\n",
+        ),
+        (
+            "        term.GND -- GND",
+            "        term.GND -- GND\n        bench: BenchSupply\n        bench.P -- far.P1\n        bench.N -- GND",
+        ),
+        ("    ambient 23C\n", "    ambient 23C\n    set bench.volts 24V\n"),
+    ];
+    let r = Case { hardware: HEALTHY, changes, defines: &[] }.attacked(&["miswire"]);
+    let tried = |name: &str| r.attacks.iter().any(|a| a.name.starts_with(name));
+    assert!(tried("miswire link.P2 to LOAD (24V)") && tried("miswire usb.j.CC1 to VBUS (5V)"));
+    assert!(!tried("miswire usb.j.CC1 to LOAD"), "{}", tell(&r.attacks.iter().collect::<Vec<_>>()));
+}
+
 /// Two presses in the scenario, and one of them falls into the time without supply. Then the
 /// light is one press behind until somebody presses once more.
 #[test]
@@ -481,6 +503,22 @@ fn a_press_that_nobody_saw() {
     let r = Case { hardware: HEALTHY, changes, defines: &["TOGGLES"] }.attacked(&[cut]);
     assert_eq!(verdict(&r, cut), Verdict::Recovered, "{}", tell(&[&r.attacks[0]]));
     assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+}
+
+/// One press switches on, the next one off: played twice, its only scenario fails. It can be
+/// judged all the same, and a firmware that takes a bouncing contact for two presses is found.
+#[test]
+fn a_button_that_toggles() {
+    let changes = &[
+        ("    at 400ms send term \"ping\\n\"\n", ""),
+        ("    expect term \"pong\" by 500ms\n    expect term \"T=23.0\" by 600ms\n    expect term never \"ERR\"\n", ""),
+        ("    expect pulses status 1..1\n", "    expect current dled ..1uA to 460ms\n    expect current dled 500uA.. from 600ms\n"),
+    ];
+    let r = Case { hardware: HEALTHY, changes, defines: &["TOGGLES"] }.attacked(&[]);
+    assert_eq!(r.judged_by.as_deref(), Some("work"));
+    assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+    let r = Case { hardware: HEALTHY, changes, defines: &["TOGGLES", "NO_DEBOUNCE"] }.attacked(&["operator sw bounces for 20ms"]);
+    assert!(!bad(&r).is_empty(), "{}", tell(&r.attacks.iter().collect::<Vec<_>>()));
 }
 
 /// A filter in front of the input is too slow for this speed: the level ends up in
@@ -609,4 +647,85 @@ fn unknown_names_are_refused() {
     assert_eq!(refused.0.len(), 1);
     assert_eq!((refused.0[0].code.as_str(), refused.0[0].help.as_deref()), ("E040", Some("did you mean `esd`?")));
     assert_eq!(attack(&p, &d, &["supply power reversed"]).attacks.len(), 1);
+}
+
+/// Who promises of a supply what the datasheet of its regulator says keeps that with every piece:
+/// input and load are in those numbers already.
+#[test]
+fn a_promise_from_the_datasheet() {
+    let r = lamp(&[("3.2V..3.4V from 50ms", "3.25V..3.35V from 50ms")]).attacked(&["tolerance"]);
+    let of_chips = r.attacks.iter().filter(|a| a.name.contains("chips")).count();
+    assert!(of_chips >= 8 && alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+}
+
+/// A battery and a motor that belong to the device and hang on its plug.
+const FAN: &str = r#"
+use connector/header
+use transistor/ao3400a
+use diode/1n4148w
+
+part Motor {
+    class motor
+    off-board
+    brief "motor with brushes, 6 V"
+    mass 17.5g
+    source { maker "Works"; mpn "M-130"; supplier "Motor shop"; price 1.20USD; price 0.90USD from 50; datasheet "https://example.com/m130.pdf"; as-of "2026-12-24" }
+    pin 1 A passive max 800mA
+    pin 2 B passive max 800mA
+    rating { amps 800mA }
+    model { resistor r A n ohms 10ohm; inductor l n B henries 1mH }
+    body 20mm x 25mm x 15mm
+}
+
+part Pack {
+    class battery
+    off-board
+    brief "four cells, 4.8 V"
+    mass 110g
+    source { maker "Works"; mpn "P-4"; supplier "Cell shop"; price 6USD; datasheet "https://example.com/p4.pdf"; as-of "2026-12-24" }
+    pin 1 P power-out operating 4V..5.6V max 2A
+    pin 2 N ground
+    model { supply e P N volts 4.8V ohms 100mohm }
+    body 60mm x 30mm x 16mm
+}
+
+device Fan {
+    net VBAT 5V
+    net GND ground
+    pack: Pack
+    motor: Motor
+    plug: Header4
+    q: Ao3400a
+    pack.P -- VBAT
+    pack.N -- GND
+    plug.P1 -- VBAT
+    plug.P2 -- GND
+    plug.P3 -- VBAT
+    motor.A -- VBAT
+    net LOW
+    motor.B -- LOW
+    plug.P4 -- LOW
+    q.D -- LOW
+    q.S -- GND
+    VBAT -- r: Res(1k) -- q.G
+    LOW -- d: Diode4148 -- VBAT
+    board { size 30mm x 25mm }
+    limits { quantity 10 }
+}
+
+scenario runs for 5ms {
+    expect volts LOW 0V..0.2V from 2ms
+    expect current motor 400mA..500mA from 3ms
+}
+"#;
+
+/// Nothing of the harness is there, and yet the plug can be mixed up and the battery reversed.
+#[test]
+fn with_its_own_battery() {
+    let r = Case { hardware: FAN, changes: &[], defines: &[] }.attacked(&[]);
+    assert!(r.attacks.iter().all(|a| a.verdict != Verdict::Unknown), "{}", tell(&bad(&r)));
+    let has = |part: &str| r.attacks.iter().any(|a| a.name.contains(part));
+    assert!(has("supply pack") && has("miswire plug.P3 and plug.P4 exchanged"), "{:?}", kinds(&r));
+    // 4.8 V over 10 ohms, without the transistor in the way.
+    assert_eq!(verdict(&r, "miswire plug.P4 to VBAT (5V) for 1s"), Verdict::Damaged);
 }

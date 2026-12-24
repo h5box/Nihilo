@@ -1,0 +1,13 @@
+//! hal_pin_mode, hal_pin_write, hal_pin_read
+device Pins {
+    @chip
+    mcu.out(left) -- between: Res(1k) -- mcu.in(right)
+}
+scenario it for 60ms {
+    @on
+    expect term "driven 10\n"
+    expect term "pulled 10\n"
+    expect term "back 10\n"
+    expect term "drain 10\n"
+    expect term "done"
+}

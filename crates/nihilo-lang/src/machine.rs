@@ -3,7 +3,7 @@
 use crate::parser::{Arg, Instance, Node as Syntax, Seg, StmtKind, Value, Word, parse};
 use crate::project::{MachineProject, Project, stays_inside};
 use crate::read::{Args, Words, closest, each_node, once, quantity, range, unknown, wrong};
-use crate::scenario::{device_expects, device_step, find_net, find_part, moment, source_text};
+use crate::scenario::{device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus};
 use crate::{Compiled, compile};
 use nihilo_ir::machine::*;
 use nihilo_ir::solid::{Form, Pose};
@@ -120,7 +120,8 @@ impl Used {
         Diags(diags.0.iter().map(one).collect())
     }
 
-    fn owns(&self, file: &str) -> bool {
+    /// Whether a place in this file is one of the device, not of a package that comes with the program.
+    pub fn owns(&self, file: &str) -> bool {
         *file == self.project.manifest.device.hardware || self.project.owns(package(file))
     }
 
@@ -153,6 +154,7 @@ fn empty(p: &MachineProject, devices: &[Used]) -> Machine {
         joints: Vec::new(),
         cables: Vec::new(),
         stops: Vec::new(),
+        buses: Vec::new(),
         scenarios: Vec::new(),
         limits: MachineLimits::default(),
     }
@@ -164,7 +166,11 @@ struct Builder<'a> {
     diags: &'a mut Diags,
 }
 
-const WORDS: &[&str] = &["brief", "link", "joint", "cable", "stop", "limits"];
+/// Of the time of a bus, unless the source says something else. A choice of ours: what is left is for
+/// frames that have to be repeated and for those that wait for others to end.
+const FULL: f64 = 0.8;
+
+const WORDS: &[&str] = &["brief", "link", "joint", "cable", "stop", "bus", "limits"];
 
 const AXES: &Words<[f64; 3]> = &[("x", [1.0, 0.0, 0.0]), ("y", [0.0, 1.0, 0.0]), ("z", [0.0, 0.0, 1.0])];
 
@@ -259,7 +265,7 @@ impl Builder<'_> {
         let block = n.block.as_deref().unwrap_or(&[]);
         once(block, &["brief", "limits"], self.diags);
         // Things may be used before the line that brings them in.
-        for word in ["link", "unit", "joint", "cable", "stop", "rest"] {
+        for word in ["link", "unit", "joint", "cable", "stop", "bus", "rest"] {
             for s in block {
                 let done = match &s.kind {
                     StmtKind::Instance(i) if word == "unit" => self.unit(i),
@@ -268,6 +274,7 @@ impl Builder<'_> {
                         "joint" => self.joint(n),
                         "cable" => self.cable(n),
                         "stop" => self.stop(n),
+                        "bus" => self.bus(n),
                         _ => Err(unknown(&n.head, "a machine", WORDS)),
                     },
                     StmtKind::Node(n) if word == "rest" => match n.head.text.as_str() {
@@ -404,8 +411,17 @@ impl Builder<'_> {
             let e = Diag::error("E031", format!("`{}` has no firmware that macros could be for", i.ty.text)).at(&a.span);
             return Err(e.help("take them out, or list its C files in its nihilo.toml"));
         }
-        let mut u = Unit { name, design, defines, mount: None, mass_kg: None, replaced: Vec::new(), origin: Some(i.name.span.clone()) };
-        const KNOWN: &[&str] = &["on", "mass", "without"];
+        let mut u = Unit {
+            name,
+            design,
+            defines,
+            mount: None,
+            mass_kg: None,
+            replaced: Vec::new(),
+            set: Vec::new(),
+            origin: Some(i.name.span.clone()),
+        };
+        const KNOWN: &[&str] = &["on", "mass", "without", "set"];
         let links = self.links();
         let d = &self.m.designs[design];
         let block = i.block.as_deref().unwrap_or(&[]);
@@ -416,6 +432,15 @@ impl Builder<'_> {
             match x.head.text.as_str() {
                 "on" => u.mount = Some((place(&links, a.next("a link")?, "a link")?, pose(&mut a)?)),
                 "mass" => u.mass_kg = Some(a.positive(Measure::Gram)? * 1e-3),
+                // set end.position 1
+                "set" => {
+                    let arg = a.next("a switch and its position, such as end.position")?;
+                    let (part, def) = stimulus(arg, d)?;
+                    if u.set.iter().any(|s| s.part == part && s.stimulus == def.name) {
+                        return Err(Diag::error("E041", format!("`{}` is set twice", def.name)).at(&arg.span));
+                    }
+                    u.set.push(Setting { part, stimulus: def.name.clone(), value: setting(&mut a, def)? });
+                }
                 "without" => {
                     while a.peek().is_some() {
                         let arg = a.next("a part of its harness")?;
@@ -433,6 +458,10 @@ impl Builder<'_> {
             }
             a.done().map(|()| true)
         });
+        if let Some(s) = u.set.iter().find(|s| u.replaced.contains(&s.part)) {
+            let text = format!("`set` and `without` both name {}", self.m.designs[design].parts[s.part].path);
+            found.push(Diag::error("E031", text).at(&i.name.span).help("what is not there cannot be set: take one of them out"));
+        }
         u.replaced.sort_unstable();
         self.diags.extend(found);
         self.m.units.push(u);
@@ -668,7 +697,23 @@ impl Builder<'_> {
         const WANTED: &str = "the shaft that drives it, such as elbow/motor.shaft";
         let unit = self.of_unit(a, WANTED)?;
         let arg = a.next(WANTED)?;
-        let (part, pin) = pin(self.m.design(unit), arg, WANTED)?;
+        let design = self.m.design(unit);
+        let there = || {
+            let turning = |p: PartId| design.def(p).pins.iter().enumerate().filter(move |(i, _)| design.def(p).turns(*i));
+            let all: Vec<String> = (0..design.parts.len())
+                .flat_map(|p| turning(p).map(move |(_, x)| format!("{}.{}", design.parts[p].path, x.name)))
+                .collect();
+            let unit = &self.m.units[unit].name;
+            match all.is_empty() {
+                true => format!("nothing in {unit} turns: the package of a motor has `port shaft SHAFT {{ shaft .. }}`"),
+                false => format!("in {unit} there turn {}", all.join(", ")),
+            }
+        };
+        let (part, pin) = pin(design, arg, WANTED).map_err(|d| if d.code == "E040" { d.help(there()) } else { d })?;
+        if !design.def(part).turns(pin) {
+            let text = format!("{}.{} is no shaft", self.m.part_name(unit, part), design.def(part).pins[pin].name);
+            return Err(Diag::error("J015", text).at(&arg.span).help(there()));
+        }
         let mut d = Drive { unit, part, pin, ratio: 1.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
         let mut moves = false;
         while let Some(arg) = a.peek() {
@@ -785,17 +830,22 @@ impl Builder<'_> {
         };
         if wires.is_empty() {
             // Contact by contact, if both ends name them alike.
-            let [a, b] = ends.map(|(d, part)| d.def(part).pins.iter().map(|p| p.name.as_str()).collect::<Vec<_>>());
-            let same = a.len() == b.len() && a.iter().all(|n| b.contains(n));
+            let [a, b] = ends.map(|(d, part)| {
+                let pins = d.def(part).pins.iter().enumerate();
+                // Tabs that hold the housing take no wire.
+                pins.filter(|(_, p)| p.kind != nihilo_ir::PinKind::NoConnect).map(|(i, p)| (i, p.name.as_str())).collect::<Vec<_>>()
+            });
+            let names = |of: &[(usize, &str)]| of.iter().map(|(_, n)| *n).collect::<Vec<_>>().join(", ");
+            let same = a.len() == b.len() && a.iter().all(|(_, n)| b.iter().any(|(_, m)| m == n));
             if !same {
                 let text = format!("the ends of `cable {name}` do not have the same contacts");
                 return Err(missing(
                     &at,
                     text,
-                    &format!("one has {}, the other {}: say `wire A to B` for each wire", a.join(", "), b.join(", ")),
+                    &format!("one has {}, the other {}: say `wire A to B` for each wire", names(&a), names(&b)),
                 ));
             }
-            wires = a.iter().enumerate().filter_map(|(i, n)| Some((i, b.iter().position(|m| m == n)?, None))).collect();
+            wires = a.iter().filter_map(|(i, n)| Some((*i, b.iter().find(|(_, m)| m == n)?.0, None))).collect();
         }
         for (i, (from, to, _)) in wires.iter().enumerate() {
             if wires[..i].iter().any(|(f, t, _)| (f, t) == (from, to)) {
@@ -812,6 +862,57 @@ impl Builder<'_> {
             ));
         };
         self.m.cables.push(Cable { name, from, to, wires, length_mm, over, origin: Some(at) });
+        Ok(())
+    }
+
+    /// bus joints on hub/CANH { rate 1MHz; fast 5MHz; frames 12 of 16 bytes every 2ms; load 70% }
+    fn bus(&mut self, n: &Syntax) -> Result<(), Diag> {
+        const KNOWN: &[&str] = &["rate", "fast", "frames", "load"];
+        const EXAMPLE: &str = "write `bus joints on hub/CANH { rate 1MHz; frames 12 of 8 bytes every 5ms }`";
+        let at = n.head.span.clone();
+        let mut a = Args::new(n);
+        let name = self.named(&mut a, "a name for the bus", self.m.buses.iter().map(|b| b.name.clone()).collect())?;
+        if !a.eat("on") {
+            return Err(missing(&at, format!("`bus {name}` does not say where it is"), EXAMPLE));
+        }
+        let what = "a net of a unit that is a wire of the bus, such as hub/CANH";
+        let unit = self.of_unit(&mut a, what)?;
+        let net = find_net(self.m.design(unit), a.next(what)?)?;
+        finished(&a)?;
+        let (mut rate, mut fast, mut most, mut frames) = (None, None, FULL, Vec::new());
+        let block = n.block.as_deref().unwrap_or(&[]);
+        let mut found = Diags::default();
+        once(block, &["rate", "fast", "load"], &mut found);
+        each_node(block, "a bus", KNOWN, &mut found, |x, _, _| {
+            let mut a = Args::new(x);
+            match x.head.text.as_str() {
+                "rate" => rate = Some(a.positive(Measure::Hertz)?),
+                "fast" => fast = Some(a.positive(Measure::Hertz)?),
+                "load" => most = share(&mut a)?,
+                "frames" => {
+                    const WANTED: &str = "how many of how many bytes, such as `frames 12 of 16 bytes every 2ms`";
+                    let count = a.count(WANTED)?;
+                    a.eat("of");
+                    let bytes = a.count(WANTED)?;
+                    a.eat("bytes");
+                    if !a.eat("every") {
+                        return Err(missing(&x.head.span, "how often do these frames come?".into(), "`every 2ms` at the end"));
+                    }
+                    frames.push(Frames { count, bytes, every: a.positive(Measure::Second)? });
+                }
+                _ => return Ok(false),
+            }
+            a.done().map(|()| true)
+        });
+        let bad = found.has_errors();
+        self.diags.extend(found);
+        if bad {
+            return Ok(());
+        }
+        let (Some(rate), false) = (rate, frames.is_empty()) else {
+            return Err(missing(&at, format!("`bus {name}` needs its `rate` and its `frames`"), EXAMPLE));
+        };
+        self.m.buses.push(Traffic { name, unit, net, rate, fast, most, frames, origin: Some(at) });
         Ok(())
     }
 

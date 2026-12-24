@@ -1,0 +1,18 @@
+# Worldsemi, WS2812B-V6, V1.5, 2026-07-28 (scanned pages without text)
+part,what,pin,low,high,page
+# The range given there begins at 3.3 V, below which it only does not work.
+Ws2812b,absolute,VDD,-,5.3V,3
+# No recommended supply range stated; tables are for VDD=5V, p1 says "3.3 V power supply is supported".
+Ws2812b,operating,VDD,,,-
+# Logical input voltage -0.3V to VDD+0.7V.
+Ws2812b,over-supply,DIN,,0.7V,3
+# No current stated; 12 mA appears only as a test condition of the LED table p4.
+Ws2812b,amps,,,,-
+Ws2812b,peak-amps,,,,-
+Ws2812b,volts,,,,-
+Ws2812b,watts,,,,-
+Ws2812b,theta-ja,,,,-
+Ws2812b,junction,,,,-
+Ws2812b,ambient,,-40C,85C,3
+Ws2812b,esd-hbm,,,,-
+Ws2812b,esd-contact,,,,-

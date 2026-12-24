@@ -1,21 +1,14 @@
 //! What is too narrow: tracks, vias, rings around holes, holes for the factory's
 //! tools, and necks where copper hangs together by a thread.
 
-use super::factory;
 use super::fault::{Fault, Faults, Owner, short};
 use super::scene::{Copper, EPS_MM, Form, Scene, What, closest, pad_name, pad_path, side_by_side};
+use nihilo_geom::pads::{self, PadFault};
 use nihilo_geom::{Grid, Point, Rect, Shape, point_segment, union};
 use nihilo_ir::*;
 
 /// Half of what a neck may lack: polygons that stand for arcs come and go by as much.
 pub const NECK_MM: f64 = 0.002;
-/// Limits of the factory that no rule of the source covers.
-const PLATED_SLOT_MM: f64 = 0.5;
-/// How many times longer than wide a plated slot is at least.
-const SLOT_LENGTH: f64 = 2.0;
-const PLAIN_HOLE_MM: f64 = 0.5;
-const PLAIN_SLOT_MM: f64 = 1.0;
-const SURFACE_PAD_MM: f64 = 0.25;
 /// Necks closer to each other are one.
 const SAME_NECK_MM: f64 = 1.0;
 
@@ -73,7 +66,7 @@ pub fn vias(s: &Scene, out: &mut Faults) {
 pub fn packages(s: &Scene, out: &mut Faults) {
     for p in &s.l.placements {
         for (i, pad) in s.d.footprint(p.part).pads.iter().enumerate() {
-            let Some((what, is, must)) = pad_fault(pad, &s.d.board) else { continue };
+            let Some(PadFault { what, is, must }) = pads::fault(pad, &s.d.board) else { continue };
             out.add(Fault {
                 code: "F014",
                 rule: "package",
@@ -90,7 +83,7 @@ pub fn packages(s: &Scene, out: &mut Faults) {
             });
         }
     }
-    for (i, h) in s.d.board.holes.iter().enumerate().filter(|(_, h)| h.drill_mm < PLAIN_HOLE_MM - EPS_MM) {
+    for (i, h) in s.d.board.holes.iter().enumerate().filter(|(_, h)| h.drill_mm < pads::PLAIN_HOLE_MM - EPS_MM) {
         out.add(Fault {
             code: "F014",
             rule: "screw",
@@ -98,49 +91,11 @@ pub fn packages(s: &Scene, out: &mut Faults) {
             text: format!("a screw hole is {} mm wide", short(h.drill_mm)),
             at: (h.x_mm, h.y_mm),
             layer: None,
-            mm: Some((h.drill_mm, PLAIN_HOLE_MM)),
+            mm: Some((h.drill_mm, pads::PLAIN_HOLE_MM)),
             help: "the factory has no smaller drill for holes without copper".into(),
             subject: Vec::new(),
         });
     }
-}
-
-/// What the factory cannot make of a pad: the end of a sentence, what it is, what it must be.
-fn pad_fault(pad: &Pad, b: &BoardSpec) -> Option<(String, f64, f64)> {
-    let (hole, copper) = (factory::to_plate(b), factory::ring_mm(b));
-    let all = match (pad.kind, pad.drill) {
-        (PadKind::Npth, hole) => {
-            let (w, h) = hole.unwrap_or((pad.w, pad.h));
-            vec![(" is {} mm wide", w.min(h), if w == h { PLAIN_HOLE_MM } else { PLAIN_SLOT_MM })]
-        }
-        (PadKind::Tht, Some((w, h))) if w == h => {
-            vec![(" has a hole of {} mm", w, hole), (" has a ring of {} mm around its hole", ring(pad, (w, h)), copper)]
-        }
-        (PadKind::Tht, Some((w, h))) => vec![
-            (" has a slot {} mm wide", w.min(h), PLATED_SLOT_MM),
-            (" has a slot {} mm long, less than twice its width", w.max(h), SLOT_LENGTH * w.min(h)),
-            (" has a ring of {} mm around its slot", ring(pad, (w, h)), copper),
-        ],
-        _ => vec![(" is {} mm wide", pad.w.min(pad.h), SURFACE_PAD_MM)],
-    };
-    let (what, is, must) = all.into_iter().find(|(_, is, must)| *is < must - EPS_MM)?;
-    Some((what.replace("{}", &short(is)), is, must))
-}
-
-/// Copper around the hole of a pad where there is least. Hole and pad share their
-/// middle and their axes.
-pub fn ring(pad: &Pad, (w, h): (f64, f64)) -> f64 {
-    let short = pad.w.min(pad.h);
-    let corner = match pad.shape {
-        PadShape::Rect => 0.0,
-        PadShape::RoundRect => 0.25 * short,
-        PadShape::Oval | PadShape::Circle => 0.5 * short,
-    };
-    // From the end of the slot's axis to the rim of the pad.
-    let r = w.min(h) / 2.0;
-    let (x, y) = (w / 2.0 - r - (pad.w / 2.0 - corner), h / 2.0 - r - (pad.h / 2.0 - corner));
-    let rim = corner - if x > 0.0 && y > 0.0 { x.hypot(y) } else { x.max(y) };
-    rim - r
 }
 
 /// A place where copper of one net is narrower than a track may be.

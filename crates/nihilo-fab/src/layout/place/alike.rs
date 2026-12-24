@@ -93,7 +93,7 @@ impl Finder<'_> {
     /// Pins on the net of a pin, without itself.
     fn partners(&self, part: PartId, pin: usize) -> impl Iterator<Item = PinRef> + '_ {
         let pins = self.net(part, pin).into_iter().flat_map(|n| &n.pins);
-        pins.copied().filter(move |r| (r.part, r.pin) != (part, pin) && !self.d.def(r.part).is_virtual())
+        pins.copied().filter(move |r| (r.part, r.pin) != (part, pin) && self.d.def(r.part).on_board())
     }
 
     /// Units around parts of one kind.

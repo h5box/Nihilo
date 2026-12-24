@@ -216,6 +216,7 @@ typedef struct chip {
         uint64_t start;      /* of the frame being received */
         uint64_t quiet;      /* last change of the line, or end of the last frame */
         bool receiving, line, noisy, idle_told;
+        int port; /* 1 more than the pin at which the runtime has the port of the transmitter, or 0 */
     } usart;
 
     struct {
@@ -344,6 +345,7 @@ static void input_settles(nh_part *p, chip *c, int n, int input);
 static nh_out timer_out(const chip *c, int n, int channel, bool second);
 
 static void usart_reset(nh_part *p, chip *c);
+static void usart_unwire(nh_part *p, chip *c);
 static void send_due(nh_part *p, chip *c);
 static void receive_due(nh_part *p, chip *c);
 static void usart_line(nh_part *p, chip *c, bool high);

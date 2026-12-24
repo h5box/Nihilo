@@ -1,0 +1,188 @@
+package "1.0.0"
+brief "Motion controller and gate driver for large stepping motors, over SPI, one wire or on its own"
+use motor-driver/trinamic
+
+// After Trinamic's datasheet, revision 1.13 of November 2019.
+
+// `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
+
+part Tmc5160a {
+    class other
+    brief "Trinamic TMC5160A, ramps, silent chopper and gate drivers for eight transistors, 10 V to 55 V, TQFP-48"
+    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V }
+    cell report { supply VCC_IO; vih 0.7; vil 0.3; drive 100ohm; over-supply 0.5V }
+    pin 1 HB1 passive
+    // Between each Cxx and its BMxx 470 nF, or 220 nF for transistors of less than 20 nC.
+    pin 2 CB1 passive absolute -0.5V..76V
+    // 11.5 V for the gates; 2.2 to 10 uF, and ten times what the four bootstrap capacitors have.
+    pin 3 "12VOUT" power-out absolute -0.5V..14V max 20mA required
+    // Feeds both regulators; up to 13 V it may be tied to 12VOUT and to a supply for the gates.
+    pin 4 VSA power-in operating 10V..50V absolute -0.5V..60V
+    // Its limits are those of VCC: the datasheet has none for it.
+    pin 5 "5VOUT" power-out absolute -0.5V..5.5V max 30mA required
+    pin 6 GNDA ground
+    // At both ends of the resistor below the lower transistors: 325 mV are the full current. Limits as for the 5 V supply:
+    // an estimate, the datasheet has none.
+    pin 7 SRAL analog absolute -0.5V..5.5V required
+    pin 8 SRAH analog absolute -0.5V..5.5V required
+    pin 9 SRBH analog absolute -0.5V..5.5V required
+    pin 10 SRBL analog absolute -0.5V..5.5V required
+    pin 11 TST_MODE input cell logic required
+    // To ground: the clock of 12 MHz inside.
+    pin 12 CLK input cell logic required
+    pin 13 CSN_CFG3 input cell logic required
+    pin 14 SCK_CFG2 input cell logic required
+    pin 15 SDI_CFG1 input cell logic required
+    // On one wire it says the next chip that it is one further.
+    pin 16 SDO_CFG0 bidir cell report
+    // Switches at the ends of the way, or STEP and DIR.
+    pin 17 REFL_STEP input cell logic required
+    pin 18 REFR_DIR input cell logic required
+    pin 19 30 GNDD ground
+    pin 20 VCC_IO power-in operating 3V..5.25V absolute -0.5V..5.5V
+    // Low: the motion controller moves. High: STEP and DIR do.
+    pin 21 SD_MODE input cell logic required
+    // High: SPI. Low: one wire at DIAG1_SWP, or with SD_MODE high nothing at all, and CFG0 to CFG6 are straps.
+    pin 22 SPI_MODE input cell logic pull 166k
+    pin 23 ENCB_DCEN_CFG4 input cell logic pull 166k
+    pin 24 ENCA_DCIN_CFG5 input cell logic pull 166k
+    pin 25 ENCN_DCO_CFG6 bidir cell report required
+    // Both are open drain and active low until GCONF says otherwise.
+    pin 26 DIAG0_SWN bidir cell report
+    pin 27 DIAG1_SWP bidir cell report
+    pin 28 DRV_ENN input cell logic required
+    // The supply of the logic, from 5VOUT, directly or by 2.2 ohms.
+    pin 29 VCC power-in absolute -0.5V..5.5V
+    // 22 nF, 100 V between CPO and CPI, 100 nF, 16 V from VCP to VS.
+    pin 31 CPO passive required
+    pin 32 CPI passive required
+    pin 33 VS power-in operating 10V..55V absolute -0.5V..60V
+    pin 34 VCP power-out absolute -0.5V..76V required
+    pin 35 CA2 passive absolute -0.5V..76V
+    pin 36 HA2 passive
+    // The datasheet lets them go to 6 V beyond ground and VS; -0.5 V at the pins of the capacitors are an estimate.
+    pin 37 BMA2 passive absolute -6V..66V
+    pin 38 LA2 passive
+    pin 39 LA1 passive
+    pin 40 BMA1 passive absolute -6V..66V
+    pin 41 HA1 passive
+    pin 42 CA1 passive absolute -0.5V..76V
+    pin 43 CB2 passive absolute -0.5V..76V
+    pin 44 HB2 passive
+    pin 45 BMB2 passive absolute -6V..66V
+    pin 46 LB2 passive
+    pin 47 LB1 passive
+    pin 48 BMB1 passive absolute -6V..66V
+    pin EP EP ground
+    need decoupling VSA 100nF within 5mm
+    need decoupling VS 100nF within 5mm
+    need decoupling VCC_IO 100nF within 5mm
+    need decoupling VCC 470nF within 3mm
+    need decoupling "5VOUT" 2.2uF within 5mm
+    need decoupling "12VOUT" 2.2uF within 5mm
+    // With the clock inside. On one wire, let SDO_CFG0 lead to the next chip or to a resistor: the check misses it
+    // otherwise.
+    port spi SPI { sck SCK_CFG2; mosi SDI_CFG1; miso SDO_CFG0; cs CSN_CFG3; max 4MHz }
+    port wire HALF { data DIAG1_SWP }
+    port motion STEP { step REFL_STEP; dir REFR_DIR }
+
+    // Gates are driven with the currents of DRVSTRENGTH and let go by the resistances of the table. Estimates are the
+    // resistances of the regulators, of the pump and of the diodes to the bootstrap capacitors.
+    model {
+        supply on enabled GNDA volts 0V ohms 1k
+        ldo gate_rail VSA "12VOUT" GNDA enabled volts 11.5V dropout_ohms 25ohm limit 20mA en_volts 0.5V out_ohms 1ohm soft_start 100us
+        ldo five VSA "5VOUT" GNDA enabled volts 5V dropout_ohms 25ohm limit 30mA en_volts 0.5V out_ohms 0.5ohm soft_start 100us
+        supply pump VCP VS volts 0V ohms 100ohm
+        diode boot_a1 "12VOUT" CA1 is 1e-12A rs 1ohm
+        load ca1_kept VCP CA1 amps 0 volts_min 0.1V
+        load ha1_up CA1 HA1 amps 0 volts_min 0.1V
+        switch ha1_down HA1 BMA1 ron 2.2ohm roff 1e8ohm closed 1
+        load la1_up "12VOUT" LA1 amps 0 volts_min 0.1V
+        switch la1_down LA1 EP ron 1.8ohm roff 1e8ohm closed 1
+        diode boot_a2 "12VOUT" CA2 is 1e-12A rs 1ohm
+        load ca2_kept VCP CA2 amps 0 volts_min 0.1V
+        load ha2_up CA2 HA2 amps 0 volts_min 0.1V
+        switch ha2_down HA2 BMA2 ron 2.2ohm roff 1e8ohm closed 1
+        load la2_up "12VOUT" LA2 amps 0 volts_min 0.1V
+        switch la2_down LA2 EP ron 1.8ohm roff 1e8ohm closed 1
+        diode boot_b1 "12VOUT" CB1 is 1e-12A rs 1ohm
+        load cb1_kept VCP CB1 amps 0 volts_min 0.1V
+        load hb1_up CB1 HB1 amps 0 volts_min 0.1V
+        switch hb1_down HB1 BMB1 ron 2.2ohm roff 1e8ohm closed 1
+        load lb1_up "12VOUT" LB1 amps 0 volts_min 0.1V
+        switch lb1_down LB1 EP ron 1.8ohm roff 1e8ohm closed 1
+        diode boot_b2 "12VOUT" CB2 is 1e-12A rs 1ohm
+        load cb2_kept VCP CB2 amps 0 volts_min 0.1V
+        load hb2_up CB2 HB2 amps 0 volts_min 0.1V
+        switch hb2_down HB2 BMB2 ron 2.2ohm roff 1e8ohm closed 1
+        load lb2_up "12VOUT" LB2 amps 0 volts_min 0.1V
+        switch lb2_down LB2 EP ron 1.8ohm roff 1e8ohm closed 1
+    }
+    behavior "motor-driver/trinamic/tmc5160.c" { symbol tmc5160; supply VSA on 4V off 3.8V }
+    stimulus load 0 0..1 "load on the motor, 1: it stalls"
+    rating { theta-ja 21C/W; theta-jb 3C/W; junction -50C..150C; ambient -40C..125C; esd-hbm 1kV }
+    source {
+        maker "Trinamic"; mpn "TMC5160A-TA-T"; lcsc "C516354"
+        cpl 0deg
+        price 5.1372USD; price 4.5004USD from 10; price 4.0933USD from 30; price 3.7011USD from 100
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/becb2c909b0b5f2d7fa39527d7ee531b.pdf"
+    }
+    // The datasheet draws the case and no land. These pads are IPC-7351 for leads of 0.22 mm x 0.6 mm, 9 mm over them.
+    footprint "TQFP-48" {
+        pad 1 rect 1.48mm x 0.3mm at -4.16mm 2.75mm
+        pad 2 rect 1.48mm x 0.3mm at -4.16mm 2.25mm
+        pad 3 rect 1.48mm x 0.3mm at -4.16mm 1.75mm
+        pad 4 rect 1.48mm x 0.3mm at -4.16mm 1.25mm
+        pad 5 rect 1.48mm x 0.3mm at -4.16mm 0.75mm
+        pad 6 rect 1.48mm x 0.3mm at -4.16mm 0.25mm
+        pad 7 rect 1.48mm x 0.3mm at -4.16mm -0.25mm
+        pad 8 rect 1.48mm x 0.3mm at -4.16mm -0.75mm
+        pad 9 rect 1.48mm x 0.3mm at -4.16mm -1.25mm
+        pad 10 rect 1.48mm x 0.3mm at -4.16mm -1.75mm
+        pad 11 rect 1.48mm x 0.3mm at -4.16mm -2.25mm
+        pad 12 rect 1.48mm x 0.3mm at -4.16mm -2.75mm
+        pad 13 rect 0.3mm x 1.48mm at -2.75mm -4.16mm
+        pad 14 rect 0.3mm x 1.48mm at -2.25mm -4.16mm
+        pad 15 rect 0.3mm x 1.48mm at -1.75mm -4.16mm
+        pad 16 rect 0.3mm x 1.48mm at -1.25mm -4.16mm
+        pad 17 rect 0.3mm x 1.48mm at -0.75mm -4.16mm
+        pad 18 rect 0.3mm x 1.48mm at -0.25mm -4.16mm
+        pad 19 rect 0.3mm x 1.48mm at 0.25mm -4.16mm
+        pad 20 rect 0.3mm x 1.48mm at 0.75mm -4.16mm
+        pad 21 rect 0.3mm x 1.48mm at 1.25mm -4.16mm
+        pad 22 rect 0.3mm x 1.48mm at 1.75mm -4.16mm
+        pad 23 rect 0.3mm x 1.48mm at 2.25mm -4.16mm
+        pad 24 rect 0.3mm x 1.48mm at 2.75mm -4.16mm
+        pad 25 rect 1.48mm x 0.3mm at 4.16mm -2.75mm
+        pad 26 rect 1.48mm x 0.3mm at 4.16mm -2.25mm
+        pad 27 rect 1.48mm x 0.3mm at 4.16mm -1.75mm
+        pad 28 rect 1.48mm x 0.3mm at 4.16mm -1.25mm
+        pad 29 rect 1.48mm x 0.3mm at 4.16mm -0.75mm
+        pad 30 rect 1.48mm x 0.3mm at 4.16mm -0.25mm
+        pad 31 rect 1.48mm x 0.3mm at 4.16mm 0.25mm
+        pad 32 rect 1.48mm x 0.3mm at 4.16mm 0.75mm
+        pad 33 rect 1.48mm x 0.3mm at 4.16mm 1.25mm
+        pad 34 rect 1.48mm x 0.3mm at 4.16mm 1.75mm
+        pad 35 rect 1.48mm x 0.3mm at 4.16mm 2.25mm
+        pad 36 rect 1.48mm x 0.3mm at 4.16mm 2.75mm
+        pad 37 rect 0.3mm x 1.48mm at 2.75mm 4.16mm
+        pad 38 rect 0.3mm x 1.48mm at 2.25mm 4.16mm
+        pad 39 rect 0.3mm x 1.48mm at 1.75mm 4.16mm
+        pad 40 rect 0.3mm x 1.48mm at 1.25mm 4.16mm
+        pad 41 rect 0.3mm x 1.48mm at 0.75mm 4.16mm
+        pad 42 rect 0.3mm x 1.48mm at 0.25mm 4.16mm
+        pad 43 rect 0.3mm x 1.48mm at -0.25mm 4.16mm
+        pad 44 rect 0.3mm x 1.48mm at -0.75mm 4.16mm
+        pad 45 rect 0.3mm x 1.48mm at -1.25mm 4.16mm
+        pad 46 rect 0.3mm x 1.48mm at -1.75mm 4.16mm
+        pad 47 rect 0.3mm x 1.48mm at -2.25mm 4.16mm
+        pad 48 rect 0.3mm x 1.48mm at -2.75mm 4.16mm
+        pad EP rect 5mm x 5mm at 0mm 0mm no-paste
+        pad EP rect 1.9mm x 1.9mm at -1.2mm -1.2mm
+        pad EP rect 1.9mm x 1.9mm at -1.2mm 1.2mm
+        pad EP rect 1.9mm x 1.9mm at 1.2mm -1.2mm
+        pad EP rect 1.9mm x 1.9mm at 1.2mm 1.2mm
+        pin1 -4.6mm 3.4mm
+    }
+    body 7mm x 7mm x 1.1mm color "#202020"
+}

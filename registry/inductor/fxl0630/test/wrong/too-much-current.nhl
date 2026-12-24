@@ -1,0 +1,23 @@
+// S003
+// 10 uH in this case carry 3.8 A for long.
+use inductor/fxl0630
+use world/bench-supply
+use world/bench-load
+
+device TooMuch {
+    net VIN 5V
+    net OUT 5V
+    net GND ground
+    VIN -- l: PowerInductor(10uH) -- OUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        OUT -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+scenario on for 100ms {
+    at 1ms set load.amps 4.2A over 10ms
+}

@@ -31,7 +31,7 @@ fn commands_that_are_named_exist() {
     for dir in ["docs", "registry", "examples", "crates"] {
         texts(&root.join(dir), &mut files);
     }
-    let commands: Vec<&str> = nihilo::Command::all().into_iter().map(|c| c.0).chain(["mcp"]).collect();
+    let commands: Vec<&str> = nihilo::Command::all().into_iter().map(|c| c.0).chain(["mcp", "step"]).collect();
     let mut topics = BTreeMap::new();
     let mut named = 0;
     for file in files {

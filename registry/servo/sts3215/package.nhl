@@ -1,8 +1,8 @@
 package "1.0.0"
 brief "Bus servo with metal gears and a magnetic encoder, one wire at 1 Mbit/s"
+use firmware/sts-servo
 
-// Bought ready made and plugged in. Until a part can say that it is delivered with the device
-// but stands beside the board, it belongs to the outside world.
+// Bought ready made and plugged in.
 //
 // The motor is the one that BAM has identified on real servos (github.com/Rhoban/bam, Apache-2.0,
 // bam/params). Its fits know nothing of the losses in the gearbox under a high load and would
@@ -11,7 +11,9 @@ brief "Bus servo with metal gears and a magnetic encoder, one wire at 1 Mbit/s"
 // Of BAM's fits it is the one that comes nearest to those.
 
 part Sts3215C018 {
-    class harness
+    class servo
+    off-board
+    mass 55g
     brief "Feetech STS3215-C018: 12 V, 3 Nm"
     param id number 1                  // what its register 5 holds when it is switched on
     param angle number 0               // degrees from the middle of its encoder at the start
@@ -28,27 +30,43 @@ part Sts3215C018 {
     param idle current 30mA            // datasheet, at rest
 
     pin 1 GND ground
-    pin 2 V power-in operating 4V..14V
+    pin 2 VCC power-in operating 4V..14V
     // 2 V to 5 V is high, 0 V to 0.45 V low. How strongly it drives is not published: that of a
     // small controller at 3.3 V, estimated.
-    pin 3 DATA bidir vih 2V vil 0.45V drive 50ohm
+    pin 3 SIGNAL bidir vih 2V vil 0.45V drive 50ohm
+    port bus HALF { data SIGNAL }
+    pin 4 OUT passive // the shaft; one turn of the arm is one turn of it
+    port out SHAFT { shaft OUT }
 
-    // What hangs on the shaft: counted at the output, positive the way the steps count.
+    // On a bench, beside what is on `out`: counted at the output, positive the way the steps count.
     stimulus torque 0 -10..10 "torque that the load puts on the shaft, in Nm"
     stimulus inertia 0 0..1 "inertia of the load, in kg m2"
     stimulus low -36000 -36000..36000 "where the shaft runs against a stop, in degrees"
     stimulus high 36000 -36000..36000 "where it runs against the other stop, in degrees"
     stimulus temperature 25C -20C..100C "air around the servo"
 
-    behavior "sts3215.c" { symbol sts3215; supply V on 4V off 3.5V }
+    // Behind the plug. Not published: 10 uF, estimated.
+    model { capacitor input VCC GND farads 10uF }
+    rating { ambient -20C..60C }
+    source {
+        maker "Feetech"; mpn "STS3215-C018"; supplier "OpenELAB"
+        price 29.1USD // 27.25 EUR, at 1.0678 USD of the European Central Bank on 23 December
+        as-of "2026-12-24"; datasheet "https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf"
+    }
+    body 45.2mm x 24.7mm x 35mm color "#202020"
+    // Motor and gears are there without a supply, too: the model itself knows when the electronics run.
+    behavior "sts3215.c" { symbol sts3215 }
+    driver "firmware/sts-servo/sts_servo.c" "firmware/sts-servo/sts_servo.h"
 }
 
 part Sts3215C001 {
-    class harness
+    class servo
+    off-board
+    mass 55g
     brief "Feetech STS3215-C001: 7.4 V, 1.9 Nm"
     param id number 1                  // what its register 5 holds when it is switched on
     param angle number 0               // degrees from the middle of its encoder at the start
-    param volts_max voltage 8V       // from the factory in its register 14
+    param volts_max voltage 8V        // from the factory in its register 14
     // m5.json of feetech_sts3215_7_4V
     param ohms resistance 2.7458ohm    // winding and bridge
     param kt number 1.2717             // Vs/rad and Nm/A, at the output, before the losses
@@ -61,17 +79,31 @@ part Sts3215C001 {
     param idle current 6mA             // datasheet, at rest
 
     pin 1 GND ground
-    pin 2 V power-in operating 4V..7.4V
+    pin 2 VCC power-in operating 4V..7.4V
     // 2 V to 5 V is high, 0 V to 0.45 V low. How strongly it drives is not published: that of a
     // small controller at 3.3 V, estimated.
-    pin 3 DATA bidir vih 2V vil 0.45V drive 50ohm
+    pin 3 SIGNAL bidir vih 2V vil 0.45V drive 50ohm
+    port bus HALF { data SIGNAL }
+    pin 4 OUT passive // the shaft; one turn of the arm is one turn of it
+    port out SHAFT { shaft OUT }
 
-    // What hangs on the shaft: counted at the output, positive the way the steps count.
+    // On a bench, beside what is on `out`: counted at the output, positive the way the steps count.
     stimulus torque 0 -10..10 "torque that the load puts on the shaft, in Nm"
     stimulus inertia 0 0..1 "inertia of the load, in kg m2"
     stimulus low -36000 -36000..36000 "where the shaft runs against a stop, in degrees"
     stimulus high 36000 -36000..36000 "where it runs against the other stop, in degrees"
     stimulus temperature 25C -20C..100C "air around the servo"
 
-    behavior "sts3215.c" { symbol sts3215; supply V on 4V off 3.5V }
+    // Behind the plug. Not published: 10 uF, estimated.
+    model { capacitor input VCC GND farads 10uF }
+    rating { ambient -20C..60C }
+    source {
+        maker "Feetech"; mpn "STS3215-C001"; supplier "Alibaba"
+        price 13.89USD // in the parts list of the SO-101
+        as-of "2026-12-24"; datasheet "https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf"
+    }
+    body 45.2mm x 24.7mm x 35mm color "#202020"
+    // Motor and gears are there without a supply, too: the model itself knows when the electronics run.
+    behavior "sts3215.c" { symbol sts3215 }
+    driver "firmware/sts-servo/sts_servo.c" "firmware/sts-servo/sts_servo.h"
 }

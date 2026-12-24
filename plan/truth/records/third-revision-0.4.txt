@@ -1,0 +1,43 @@
+ESP-ROM:esp32c3-api1-20210207
+Build:Feb  7 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0xd (SPI_FAST_FLASH_BOOT)
+Saved PC:0x403804d2
+can_init 0
+ bit_rate 1000000
+ send 0
+ errors_every_40_bits 16 16 16 24 24 24 32 32 32 40 40 40 48 48 48 56 56 56 64 64 64 72 72 72 80 80 80 80 88 88 88 96 96 96 104 104 104 112 112 112 120 120 120 128 128 128 128 128 128 128 128 128 128 128 128 128 128 128 128 128 128 128 128 128
+ state_later 1
+ send_errors 128
+ receive_errors 0
+ more_frames_queued 8
+ received 0
+can_init 0
+ bit_rate 250000
+ send 0
+ errors_every_40_bits 0 8 8 8 16 16 16 24 24 24 32 32 32 40 40 40 48 48 48 48 56 56 56 64 64 64 72 72 72 80 80 80 88 88 88 96 96 96 104 104 104 112 112 112 112 120 120 120 128 128 128 128 128 128 128 128 128 128 128 128 128 128 128 128
+ state_later 1
+ send_errors 128
+ receive_errors 0
+ more_frames_queued 8
+ received 0
+done
+eye_hertz 0
+pulses 0
+ zero_ns 300
+ one_ns 900
+ period_ns 1250
+ cycles_for_480 52561
+ looks_up_and_down -38 +12 -38 +12 -38 +36 -14 +12 -38 +36 -14 +36 -14 +36 -14 +12 -38 +12 -38 +12
+pulses 0
+ zero_ns 400
+ one_ns 800
+ period_ns 1250
+ cycles_for_480 52302
+ looks_up_and_down -18 +32 -18 +16 -34 +16 -34 +16 -34 +32 -18 +16 -34 +32 -18 +32 -18 +32 -18 +16
+pulses 0
+ zero_ns 250
+ one_ns 600
+ period_ns 900
+ cycles_for_480 38856
+ looks_up_and_down +10 -26 +10 -26 +24 -12 +10 -26 +24 -12 +24 -12 +24 -12 +10 -26 +10 -26 +10 -26
+done

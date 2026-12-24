@@ -1,0 +1,14 @@
+# Semtech Electronics Ltd., 1N4148W, rev 05, 20/09/2016
+part,what,pin,low,high,page
+# Average rectified forward current.
+Diode4148,amps,,,150mA,1
+# Non-repetitive, 1 ms; 4 A for 1 us, 0.5 A for 1 s.
+Diode4148,peak-amps,,,1A,1
+# Reverse voltage VR; peak reverse voltage VRM is 100 V.
+Diode4148,volts,,,75V,1
+Diode4148,watts,,,400mW,1
+Diode4148,theta-ja,,,312C/W,1
+Diode4148,junction,,-,150C,1
+Diode4148,ambient,,,,-
+Diode4148,esd-hbm,,,,-
+Diode4148,esd-contact,,,,-

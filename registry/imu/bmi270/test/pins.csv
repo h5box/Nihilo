@@ -1,0 +1,16 @@
+# Bosch Sensortec BST-BMI270-DS000-05, revision 1.3, November 2020, pages 144-146
+pad,name,kind
+1,SDO,bidir
+2,ASDx,bidir
+3,ASCx,bidir
+4,INT1,bidir
+5,VDDIO,power-in
+6,GNDIO,ground
+7,GND,ground
+8,VDD,power-in
+9,INT2,bidir
+10,OCSB,input
+11,OSDO,output
+12,CSB,input
+13,SCx,input
+14,SDx,bidir

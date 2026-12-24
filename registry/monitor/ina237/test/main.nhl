@@ -98,3 +98,19 @@ scenario overload for 1.3s {
     expect term "ALERT" by 1.2s
     expect term never "ERR"
 }
+
+// The registers as tables 7-5 to 7-20 give them after a reset; bit 1 of number 0b says that a result is ready.
+// Then 4050 in SHUNT_CAL, as in chapter 8.2.2: 22402 steps of 5 uV times 4096 over 4050 are 22656 of current (equations
+// 1 and 2; the maker's 19440 steps make 19660), times 7641 steps of the bus over 64 is a power of 2704914.
+// 25 C are 200 steps of an eighth, 4 bits from the right.
+scenario registers for 0.7s {
+    at 0ms set bench.volts 24V
+    set load.amps 200mA
+    expect term "reset 0000 fb68 1000 0003 7fff 8000 7fff 0000 7fff ffff 5449" by 0.2s
+    expect term " 04=578" by 0.6s
+    expect term " 05=1dd9" by 0.6s
+    expect term " 06=0c80" by 0.6s
+    expect term " 07=588" by 0.6s
+    expect term " 08=2946" by 0.6s
+    expect term never "ERR"
+}

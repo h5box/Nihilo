@@ -12,8 +12,7 @@ pub fn package(info: &PackageInfo, registry: &Registry) -> String {
     for p in &info.parts {
         part(&mut s, p);
     }
-    let headers = info.parts.iter().flat_map(|p| &p.def.drivers).filter(|f| f.ends_with(".h"));
-    for h in headers {
+    for h in info.headers() {
         if let Some(text) = registry.file(&info.path, h).and_then(|(p, name)| p.text(name)) {
             let _ = write!(s, "\n---- {h}\n{text}");
         }
@@ -92,6 +91,12 @@ fn part(s: &mut String, p: &PartInfo) {
         let what = if d.is_virtual() { "one of" } else { "on stock" };
         let _ = writeln!(s, "  {what}: {}", p.values.join(" "));
     }
+    if !p.products.is_empty() {
+        let _ = writeln!(s, "  a family; what follows is told of the first of these:");
+        p.products.iter().for_each(|x| {
+            let _ = writeln!(s, "    {x}");
+        });
+    }
     let name = d.pins.iter().map(|x| x.name.len()).max().unwrap_or(0);
     for x in &d.pins {
         let _ = writeln!(s, "  pin {:4} {:name$}  {}", x.pads.join(","), x.name, pin(x));
@@ -115,8 +120,7 @@ fn part(s: &mut String, p: &PartInfo) {
         // The same pins may be reached through several remappings.
         let mut ways: Vec<String> = Vec::new();
         for m in &f.maps {
-            let pins: Vec<&str> = m.pins.iter().map(|&i| d.pins[i].name.as_str()).collect();
-            let way = pins.join("/");
+            let way = m.show_pins(d, "/");
             if !ways.contains(&way) {
                 ways.push(way);
             }
@@ -137,8 +141,14 @@ fn part(s: &mut String, p: &PartInfo) {
         let ask = x.ask.as_ref().map(|a| format!(" ask \"{}\" \"{}\" within {}", a.what, a.what_zh, within(a.within))).unwrap_or_default();
         let _ = writeln!(s, "  stimulus {} {}{range}{bench} \"{}\"{ask}", x.name, x.default, x.brief);
     }
-    if !d.is_virtual() {
+    if d.on_board() {
         room(s, d);
+    } else if d.off_board {
+        let (x, y, z) = d.body.size_mm;
+        let _ = writeln!(s, "  not on the board: wired to it by a connector, body {x} x {y} x {z} mm");
+    }
+    if let Some(g) = d.mass_g {
+        let _ = writeln!(s, "  weighs {g} g");
     }
     let r = &d.ratings;
     let limits = [(r.volts, Unit::Volt), (r.amps, Unit::Ampere), (r.watts, Unit::Watt)];
@@ -167,6 +177,7 @@ fn part(s: &mut String, p: &PartInfo) {
 fn product(s: &Sourcing) -> String {
     let price = |n| s.unit_price(n).map_or("?".into(), |v| format!("{v:.3}"));
     let lcsc = s.lcsc.as_deref().map(|l| format!(", LCSC {l}")).unwrap_or_default();
+    let lcsc = lcsc + &s.supplier.as_deref().map(|l| format!(", from {l}")).unwrap_or_default();
     let least = match s.buy(1) {
         1 => String::new(),
         n => format!(", at least {n}"),
@@ -223,11 +234,28 @@ pub fn kind(k: PinKind) -> &'static str {
 
 fn need(d: &PartDef, n: &Need) -> String {
     match *n {
-        Need::Decoupling { pin, farads, within_mm } => {
-            format!("{} from {} to ground within {within_mm} mm, added when missing", format_si(farads, Unit::Farad), d.pins[pin].name)
+        Need::Decoupling { pin, to, farads, within_mm, at_most, esr } => {
+            let end = to.map_or("ground", |to| d.pins[to].name.as_str());
+            let most = at_most.map_or(String::new(), |m| format!(", {} at most", format_si(m, Unit::Farad)));
+            let esr = esr.map_or(String::new(), |r| format!(", series resistance {}", r.show(Unit::Ohm)));
+            let farads = format_si(farads, Unit::Farad);
+            format!("{farads} from {} to {end} within {within_mm} mm{most}{esr}, added when missing", d.pins[pin].name)
         }
         Need::PullUp { pin, ohms } => format!("a {} pull-up at {}, added when missing", format_si(ohms, Unit::Ohm), d.pins[pin].name),
         Need::PullDown { pin, ohms } => format!("a {} pull-down at {}, added when missing", format_si(ohms, Unit::Ohm), d.pins[pin].name),
+        Need::Load { pins: (a, b), farads } => {
+            format!(
+                "{} between {} and {}, made of a capacitor to ground at each",
+                format_si(farads, Unit::Farad),
+                d.pins[a].name,
+                d.pins[b].name
+            )
+        }
+        Need::Polarity { pins: (a, b), reverse } if reverse > 0.0 => {
+            format!("{} no more than {} below {}", d.pins[a].name, format_si(reverse, Unit::Volt), d.pins[b].name)
+        }
+        Need::Polarity { pins: (a, b), .. } => format!("{} never below {}", d.pins[a].name, d.pins[b].name),
+        Need::Tie { pin, to } => format!("{} on the net of {}, straight or through a resistor", d.pins[pin].name, d.pins[to].name),
         Need::Access { pin } => format!("a test point at {}, added when missing", d.pins[pin].name),
     }
 }

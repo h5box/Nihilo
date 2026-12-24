@@ -124,8 +124,7 @@ impl Add {
     fn one(&self, project: &Project, info: &PackageInfo, source: &mut Source) -> Result<Added, Diags> {
         let mut added = Added { package: info.path.clone(), ..Added::default() };
         source.use_package(&info.path);
-        let headers = info.parts.iter().flat_map(|p| &p.def.drivers).filter(|f| f.ends_with(".h"));
-        added.headers = headers.map(|h| h.rsplit('/').next().unwrap_or(h).to_string()).collect();
+        added.headers = info.headers().map(|h| h.rsplit('/').next().unwrap_or(h).to_string()).collect();
         if self.use_only {
             return Ok(added);
         }

@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Rectifier for mains frequency, 1000 V, 1 A"
+
+// Datasheet M1 to M7, Rev 2025A5, pages 1 to 3.
+part M7 {
+    class diode
+    brief "M7, 1000 V, 1 A, SMA"
+    pin 2 A passive
+    pin 1 K passive
+    through A K
+    // The slope of the typical curve at 25 C between 0.1 A and 1 A, moved up to the 1.1 V that the table
+    // allows at 1 A. It is slow, and how slow the document does not say: not for a converter.
+    // The simulated one stops conducting at once. It breaks down at 1200 V, an estimate.
+    model { diode d A K is 1.2e-11A n 1.577 rs 73mohm cj 15pF bv 1200V rbv 1ohm }
+    // `watts` is what brings the junction from 25 C to 150 C in still air.
+    rating { amps 1A; peak-amps 30A; volts 1000V; watts 1.67W; theta-ja 75C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "MDD(Microdiode Semiconductor)"; mpn "M7"; lcsc "C95872"
+        cpl 0deg; basic
+        price 0.0102USD from 100; price 0.0084USD from 1000; price 0.0058USD from 5000
+        price 0.0052USD from 10000; price 0.005USD from 50000; price 0.0048USD from 100000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/bc4b96441f3f4cbdcc6cf9e3b6c93228.pdf"
+    }
+    // Page 3, "Suggested Pad Layout".
+    footprint "SMA" {
+        pad 1 rect 1.52mm x 1.68mm at -1.965mm 0mm
+        pad 2 rect 1.52mm x 1.68mm at 1.965mm 0mm
+        pin1 -3.1mm 0mm
+    }
+    body 4.5mm x 2.8mm x 2.45mm color "#202020"
+}
