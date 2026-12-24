@@ -8,8 +8,8 @@ use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, place, point_segment
 use nihilo_ir::{Design, Layer, Layout, NetId, NetKind, PartClass, PartId, Paths, PinKind, PinRef, RailDrop, SimReport};
 
 /// Annealed copper at 20 C, ohm metres, and what a kelvin adds to it.
-const RESISTIVITY: f64 = 1.724e-8;
-const RESISTIVITY_PER_KELVIN: f64 = 3.93e-3;
+pub(crate) const RESISTIVITY: f64 = 1.724e-8;
+pub(crate) const RESISTIVITY_PER_KELVIN: f64 = 3.93e-3;
 /// Average thickness of the copper in a plated hole.
 pub(crate) const PLATING_MM: f64 = 0.018;
 
@@ -93,11 +93,15 @@ pub fn rail_drop_at(d: &Design, l: &Layout, amps: &[(PinRef, f64)], cell_mm: f64
     supplies.filter_map(|net| Some(Rail::new(d, l, net, amps)?.report(cell_mm))).collect()
 }
 
+/// How much more copper resists than at 20 C.
+pub(crate) fn warmer(celsius: f64) -> f64 {
+    1.0 + RESISTIVITY_PER_KELVIN * (celsius - 20.0)
+}
+
 /// Siemens of a square of copper. The board is taken to be as warm as the warmest
 /// room that the device is made for.
 fn sheet_siemens(d: &Design) -> f64 {
-    let warm = 1.0 + RESISTIVITY_PER_KELVIN * (d.limits.ambient_c.max - 20.0);
-    d.board.copper_um * 1e-6 / (RESISTIVITY * warm)
+    d.board.copper_um * 1e-6 / (RESISTIVITY * warmer(d.limits.ambient_c.max))
 }
 
 /// A supply net and what flows through it.

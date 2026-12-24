@@ -1,5 +1,6 @@
 //! What the numbers mean for the device.
 
+use crate::pulse::Strip;
 use crate::signal::{strictest, weakest};
 use nihilo_ir::*;
 use serde_json::json;
@@ -253,10 +254,20 @@ fn rise(d: &Design, amps: f64, amps_per_mm: f64) -> f64 {
     if amps_per_mm <= 0.0 { 0.0 } else { warmth_in(d, amps, amps / amps_per_mm) }
 }
 
+/// Kelvin by which the densest copper gets warmer in the worst second alone. Its current is at
+/// least the average of that second, and pulses of the same average warm it more.
+fn second_rise(d: &Design, r: &RailDrop) -> f64 {
+    let start = d.limits.ambient_c.max;
+    let strip = Strip { width_mm: r.second_amps / r.second_per_mm, copper_um: d.board.copper_um, board_mm: d.board.thickness_mm };
+    strip.after(r.second_amps, 1.0, start) - start
+}
+
 fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
     let (usual, brief) = (warmth(d, r), brief_warmth(d, r));
     // A track in laminate needs far more than a second to get as warm as it ever does.
     let lasting = usual <= HOT_K && brief > HOT_K;
+    // Unless the current is so large that the second itself is enough.
+    let at_once = if lasting { second_rise(d, r) } else { 0.0 };
     let (rise, amps, per_mm, at) = match lasting {
         true => (brief, r.second_amps, r.second_per_mm, r.second_at),
         false => (usual, r.dense_amps, r.amps_per_mm, r.dense_at),
@@ -266,14 +277,24 @@ fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
         let side = if layer == Layer::Top { "component" } else { "solder" };
         format!(" at ({x:.1}, {y:.1}) on the {side} side")
     });
-    let diag = graded("P003", rise > HOT_K && !lasting && r.paths != Paths::Assumed, rise > WARM_K, |_| match lasting {
-        true => {
-            format!(
-                "in its worst second copper of {net} carries {dense} per mm of width{place}; if that lasted, it would get {rise:.0} K warmer than the board"
-            )
-        }
-        false => format!("copper of {net} carries {dense} per mm of width{place} and gets {rise:.0} K warmer than the board"),
-    })?;
+    let diag = graded(
+        "P003",
+        (at_once > HOT_K || rise > HOT_K && !lasting) && r.paths != Paths::Assumed,
+        rise > WARM_K,
+        |_| match lasting {
+            true if at_once > HOT_K => {
+                format!(
+                    "copper of {net} carries {dense} per mm of width{place} in its worst second and gets {at_once:.0} K warmer within it"
+                )
+            }
+            true => {
+                format!(
+                    "in its worst second copper of {net} carries {dense} per mm of width{place}; if that lasted, it would get {rise:.0} K warmer than the board"
+                )
+            }
+            false => format!("copper of {net} carries {dense} per mm of width{place} and gets {rise:.0} K warmer than the board"),
+        },
+    )?;
     let numbers = json!({ "amps_per_mm": per_mm, "amps": amps, "at": at, "rise_kelvin": rise, "copper_um": d.board.copper_um });
     let mut help = String::from("make the narrowest part of its tracks wider; `nihilo explain physics` has the formula");
     if d.nets[r.net].kind == NetKind::Signal {

@@ -144,7 +144,8 @@ that out: see on the first boards by how much.
   and the bed of the jig once before you print more.
 - A board that is turned by half may go into the bed of the jig if its outline and its screw
   holes look the same then. The clamp does not go down on it: do not force it.
-- Heat, voltage drop, edges and emissions are steady-state estimates.
+- Heat, voltage drop, edges and emissions are steady-state estimates. Only copper is followed
+  through the worst second of a scenario (`P003`).
   docs/PHYSICS.md says how far each of them can be trusted; where a model is coarse it
   warns too early. Passing P005 is no proof of passing a test laboratory.
 - Heat is judged by the average over a scenario. An alarm that sounds for one second out of
@@ -152,6 +153,10 @@ that out: see on the first boards by how much.
   if its worst second lasted. Write a scenario in which it sounds from start to end; then it
   is an error. Lost volts (`P002`) count in every second. Seconds are counted from the start
   of the scenario, so a load that is on for less than two may be seen in part only.
+- What a switching power stage loses at its edges is known as a formula for whoever calls
+  `nihilo_physics::losses`; no command prints it. It knows neither the inductance of the
+  board nor how a real driver sags. Recovery of the body diode counts only if somebody states
+  its charge: no package can yet.
 - The compiler does not know the laws for selling a device: safety, radio, waste, batteries.
 
 ## Reading boards back

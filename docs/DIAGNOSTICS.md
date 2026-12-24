@@ -853,7 +853,8 @@ layout is unfinished.
 
 The current per width of copper is so large that by IPC-2221 a track gets more than 30 K
 warmer than the board around it (a warning: 10 K, or 30 K if the worst second of a scenario
-lasted). Make the narrowest part of the net's
+lasted). It is an error, too, if the worst second alone warms it by 30 K, as when a blocked motor
+draws its current through a thin track. Make the narrowest part of the net's
 tracks wider, use more than one via, or order thicker copper (`copper 70um`).
 
 This holds for signals, too: what a transistor switches is laid as thin as any signal. With its

@@ -233,6 +233,18 @@ fn heat_that_may_last_is_a_warning() {
     assert_eq!(judged(&d, &l, &[on_for(&d, 0.05, 1)]).len(), 0);
 }
 
+/// A second is enough for thin copper that carries what a motor takes when it is blocked.
+#[test]
+fn a_second_is_enough_for_thin_copper() {
+    let (d, l) = beside_a_heater(0.3, 3.0);
+    for (amps, wanted) in [(2.0, Severity::Warning), (5.0, Severity::Error)] {
+        let found = judged(&d, &l, &[on_for(&d, amps, 1)]);
+        assert_eq!(of(&found, "P003"), [wanted], "{found:?}");
+        let said = found.iter().any(|f| f.code == "P003" && f.message.contains("within it"));
+        assert_eq!(said, wanted == Severity::Error, "{found:?}");
+    }
+}
+
 /// A transistor that switches what hangs on a connector, 3 A of it.
 fn switch(extra: &str, volts: &str) -> (Design, Layout) {
     let d = design(&format!(
