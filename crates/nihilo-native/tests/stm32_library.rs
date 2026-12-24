@@ -229,7 +229,8 @@ scenario it for 110ms {{
         ("broke", 1, 0),
         ("moe", 0, 0),
         ("comp", 1, 0),
-        ("master", 16 * volts(2.0), 24),
+        // Sixteen at once: the fraction of a step counts, as does the drop of the supply, a step each time.
+        ("master", (16.0 * 2.0 / 3.3 * 4096.0) as i64, 24),
         ("slave", 16 * 1000, 128),
     ];
     agree(name, &said, expected);
