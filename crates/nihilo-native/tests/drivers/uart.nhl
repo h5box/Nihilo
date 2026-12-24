@@ -1,0 +1,13 @@
+//! hal_uart_init, hal_uart_write, hal_uart_puts, hal_uart_get
+device Uart {
+    @chip
+}
+scenario it for 160ms {
+    @on
+    expect term "ready" by 30ms
+    // 64 characters without a gap, while the program sleeps
+    at 40ms send term "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ+/"
+    expect term "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ+/ 64 empty" by 75ms
+    at 90ms send term "xy"
+    expect term "[xy]" by 110ms
+}

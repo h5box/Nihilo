@@ -1,0 +1,16 @@
+//! hal_encoder_init, hal_encoder_read
+//! needs HAL_HAS_ENCODER
+device Encoder {
+    @chip
+    // The program turns the disc itself.
+    mcu.out(a) -- ra: Res(100ohm) -- mcu.encoder(disc).a
+    mcu.out(b) -- rb: Res(100ohm) -- mcu.encoder(disc).b
+}
+scenario it for 100ms {
+    @on
+    expect term "init 0 0\n"
+    expect term "forward 10\n"
+    expect term "round 2\n"
+    expect term "back 97\n"
+    expect term "done"
+}

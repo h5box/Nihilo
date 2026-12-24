@@ -100,19 +100,20 @@ typedef struct {
     uint8_t unit;
 } hal_uart;
 /* One pin that is both, or with a transceiver between two */
-#define HAL_HAS_HALF 1
+#define HAL_HAS_HALF
 typedef hal_uart hal_half;
-#define HAL_HAS_USB 1
-#define HAL_HAS_TIMER 1
-#define HAL_HAS_CAN 1
+#define HAL_HAS_USB
+#define HAL_HAS_TIMER
+#define HAL_HAS_PULSES
+#define HAL_HAS_CAN
 #define HAL_CAN_BUFFER 32
 typedef struct {
     hal_pin tx, rx;
 } hal_can;
-#define HAL_HAS_STORE 1
+#define HAL_HAS_STORE
 #define HAL_STORE_BYTES 2040
 #define HAL_STORE_MS 700 /* DS table 5-10, the longest: 500 for a sector and 5 for each of 32 pieces; and checksums */
-#define HAL_HAS_SPI 1
+#define HAL_HAS_SPI
 typedef struct {
     hal_pin sck, mosi, miso;
 } hal_spi;

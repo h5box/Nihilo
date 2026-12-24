@@ -75,8 +75,8 @@ part Esp32c3Mini1 {
         map IO3 ADC1 channel 3
         map IO4 ADC1 channel 4
     }
-    function spi sck mosi miso {
-        map SPI2 { sck any; mosi any; miso any }
+    function spi sck mosi miso cs {
+        map SPI2 { sck any; mosi any; miso any; cs any }
     }
     function can tx rx {
         map TWAI { tx any; rx any }

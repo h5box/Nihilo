@@ -1,6 +1,6 @@
 /* hal_dac.h - an analog output.
  *
- * `mcu.dac(ref)` becomes BOARD_REF, made by HAL_DAC(pin, channel).
+ * `mcu.dac(ref)` becomes BOARD_REF, made by HAL_DAC(pin, unit, channel).
  */
 #ifndef HAL_DAC_H
 #define HAL_DAC_H

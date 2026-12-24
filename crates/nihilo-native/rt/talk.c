@@ -710,6 +710,7 @@ static void find_ways(nh_device *d, int from) {
     for (int i = 0; i < nh_board.talkers; i++) {
         *way_at(d, from, i) = (nh_way){NOTHING, 0, 0, 0};
     }
+    talker_at(d, from)->edges = 0;
     for (; done < count; done++) {
         int out = todo[done].talker;
         if (!is_on(d, out) || !look_around(d, output_of(d, out))) {
@@ -746,7 +747,7 @@ static void find_ways(nh_device *d, int from) {
             if (!passes_on && w.how != NOTHING) {
                 if (!nh_parts[nh_talkers[i].part].model->heard) {
                     if (!serial) {
-                        says_edges(d, from, i);
+                        talker_at(d, from)->edges = i + 1;
                     }
                     continue;
                 }
@@ -1595,6 +1596,9 @@ static void collide(nh_device *d, int from) {
 static void begin(nh_device *d, int from) {
     nh_talker *t = talker_at(d, from);
     know_ways(d, from);
+    if (t->edges) {
+        says_edges(d, from, t->edges - 1);
+    }
     t->damaged = false;
     if (is_can(t) && !wins(d, from)) {
         return;
@@ -1908,6 +1912,21 @@ bool nh_can_send(nh_part *p, int port) {
     int i;
     nh_device *d = nh_acting(p, "nh_can_send");
     return port_of(d, p, "nh_can_send", port, &i)->queued < NH_QUEUE;
+}
+
+bool nh_hearing(nh_part *p, int port) {
+    int i;
+    nh_device *d = nh_acting(p, "nh_hearing");
+    if (!port_of(d, p, "nh_hearing", port, &i)->kind || !p->on) {
+        return false;
+    }
+    know_ways(d, i);
+    for (int k = 0; k < nh_board.talkers; k++) {
+        if (k != i && way_at(d, i, k)->how != NOTHING) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void nh_listen(nh_part *p, int port, const nh_msg *as) {

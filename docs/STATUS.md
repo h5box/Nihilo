@@ -253,6 +253,43 @@ silent or reports a fault, when the supply sags, when USB is pulled in motion an
 opens. It runs on the host against simulated servos. The board itself is still missing. Whether the
 program on the computer still lives it cannot tell: an arm whose program has crashed holds its last goal.
 
+**STM32.** Pins, supplies and footprints of three chips are there. For one of them, the STM32G431,
+firmware is compiled and runs in the simulation, on models of clocks, power scales, flash with wait
+states, pins, external interrupts, DMA, all timers but LPTIM1, ADC1 and ADC2, the serial ports, SPI,
+I2C, FDCAN1 and both watchdogs, written from RM0440. For the STM32G474 and the STM32G031 there is neither, and a device
+with one of them says so. Most tests of the drivers run on the computer that tests them, where their
+accesses to registers reach the model; that shows whether they do what `hal.h` promises, not how long
+they take. `hse: 8MHz` tells the chip of a crystal, and nobody checks that one is on the board. Its
+pins, PF0 and PF1, stay free for it only if the source wires them; a program that puts something out
+there all the same is told so by the simulation.
+
+What the G431 model lacks it refuses with a message, among it: Stop and Standby, MCO, writing flash,
+two converters that work together, oversampling, retriggerable pulses, dithering, the index of
+an encoder, comparators as break inputs, bursts of a timer's DMA. Its amplifiers, comparators,
+converters to analog, CORDIC and FMAC, USB and clock calendar are missing altogether; firmware that
+touches them is told so. A source too weak for the sampling time of the converter goes unnoticed. A
+break takes effect after the time of its filter; what its path through the chip takes beside that is
+left out.
+
+Its serial ports, SPI and CAN send and hear whole characters, words and frames, never edges. So a
+serial port has a character when its stop bit is over, half a bit later than the chip; the flags for
+an idle line and for the timeout of the receiver come later by a character; the flags for noise and
+for a character under way are never set; and lines that rest at low are refused. MOSI is at rest at
+the last bit of the word before. On CAN, a frame that has been handed over cannot be called back or
+overtaken any more, and which kind of error the chip reports is a guess: that something was wrong
+is all the wire tells. I2C has its edges and is a controller only: being a target, addresses of 10
+bits, SMBus and its timeouts are refused. Its filter for spikes always takes 70 ns. Of CAN, time
+stamps, the timeout counter, internal loop-back and the restricted mode are refused, and the delay of
+the transceiver is missing from what TDCV shows.
+
+`hal_motor.h`, `hal_encoder.h` and `hal_timer.h` are there for the G4, and `hal.h` without
+pulses for lamps, and with them `hal_spi.h`, `hal_half.h` and `hal_can.h`. CAN needs a
+crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE without one.
+Of the driver for motors this is measured on the model: pulses with one middle for
+1.4 to 100 kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind the middle
+of the period, duties that take effect all together at the next one, and all six outputs low 1 us
+after a trip without help of the core.
+
 ## Attacks and production test
 
 `redteam` does to a device what its connectors, supplies, buses, tolerances and stimuli allow.
@@ -381,6 +418,7 @@ the package.
 |---|---|
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
 | ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
+| STM32G431 | time from the end of a reset to the first instruction, time for VOSF and for a change of the system clock, factors that the ADC's calibration finds and its error without them; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
 | SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |
