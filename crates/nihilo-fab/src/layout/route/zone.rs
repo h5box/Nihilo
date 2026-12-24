@@ -22,9 +22,11 @@ impl Zone {
         self.count(r, |busy| *busy -= 1);
     }
 
-    /// The places of thin tracks, seen from the other side of the board.
+    /// The places of thin tracks, seen from the other side of a board with two layers: one
+    /// with more has ground inside, which no track parts.
     pub fn across<'a>(&'a self, r: &'a Raster) -> impl Iterator<Item = usize> + 'a {
-        self.nodes[0].iter().map(|node| r.across(*node as usize))
+        let nodes: &[u32] = if r.layers == 2 { &self.nodes[0] } else { &[] };
+        nodes.iter().map(|node| (*node as usize + r.side()) % r.nodes())
     }
 
     fn count(&self, r: &mut Raster, change: impl Fn(&mut u16)) {
@@ -85,7 +87,7 @@ impl Stamps {
         let n = r.side();
         Stamps {
             discs: std::array::from_fn(|there| std::array::from_fn(|comes| disc(there, comes))),
-            seen: [2, 2, 2, 2, 1].map(|sides| vec![0; sides * n]),
+            seen: [r.layers, r.layers, r.layers, r.layers, 1].map(|layers| vec![0; layers * n]),
             round: 0,
         }
     }
@@ -96,7 +98,12 @@ impl Stamps {
         for p in paths {
             for (step, wide) in p.nodes.windows(2).zip(&p.wide) {
                 let (a, b) = (step[0] as usize, step[1] as usize);
-                let what = if a % r.side() == b % r.side() { VIA } else { usize::from(*wide) };
+                if a % r.side() == b % r.side() {
+                    // A hole goes through all layers.
+                    r.column(a).for_each(|node| self.stamp(r, &mut z, node, VIA, false));
+                    continue;
+                }
+                let what = usize::from(*wide);
                 self.stamp(r, &mut z, a, what, false);
                 self.stamp(r, &mut z, b, what, false);
                 if let Some(cell) = crossed(a, b, r.nx) {

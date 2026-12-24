@@ -387,8 +387,8 @@ fn filling_the_areas_again_changes_hardly_anything() {
     }
 }
 
-/// What the product itself routes on four and on six layers: nothing is missing, ground is
-/// on every layer, and neither check finds anything.
+/// What the product itself routes on four and on six layers: nothing is missing, ground or a
+/// supply is on every layer, and neither check finds anything.
 #[test]
 fn our_own_copper_on_more_layers() {
     let (one, two) = (&boards()[0], &boards()[1]);
@@ -398,8 +398,10 @@ fn our_own_copper_on_more_layers() {
         let (d, _) = board::pressed(d, l, layers);
         let l = Layout { texts: l.texts.clone(), ..nihilo_fab::route(&d, l.placements.clone(), 1) };
         assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
-        let ground = |c: Copper| l.pours.iter().any(|p| p.layer == c && p.net == d.ground && !p.polygons.is_empty());
-        assert!(d.board.coppers().all(ground));
+        // The third layer of four and the fourth of six is for the supplies.
+        let kind = |c: Copper| if c == Copper(layers / 2) { NetKind::Power } else { NetKind::Ground };
+        let filled = |c: Copper| l.pours.iter().any(|p| p.layer == c && d.nets[p.net].kind == kind(c) && !p.polygons.is_empty());
+        assert!(d.board.coppers().all(filled));
         let wrong: Vec<_> = nihilo_fab::drc(&d, &l).0.into_iter().filter(|x| x.severity == Severity::Error).map(|x| x.message).collect();
         // Letters of the source are the business of the placer.
         assert_eq!(wrong, [""; 0]);
