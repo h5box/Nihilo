@@ -208,9 +208,10 @@ its frame arrives with the last edge of the clock. Of CAN it leaves out the time
 and a lost arbitration (ALST); a node that sleeps is woken by the end of a frame, not by its first bit, and since
 nobody tells what was wrong with a frame, the code of the last error is the likeliest one. Where CAN2 begins to count
 its filters the manual does not say; the model says at its own first bank. USB has
-met no host but our own `world/computer`, which stands for Linux with a serial port. Once, by hand, a driver of others
-ran on it: TinyUSB (commit 2d09fd9b, its example `cdc_msc` with our start-up code) was found as a serial port, echoed
-text and was found again after the plug had been out. No test repeats this. Where the manual is silent
+met no host but our own `world/computer`, which stands for Linux with a serial port. With
+TinyUSB, a driver of others (commit 2d09fd9b, its example `cdc_msc` with start-up code of ours), it is found as a serial
+port, echoes text and is found again after the plug has been out: tests/tinyusb.rs of nihilo-native, which needs a
+checkout named by `NIHILO_TINYUSB` and tries nothing without one. Where the manual is silent
 or stricter than that driver, the model follows the driver; soc/usb.c says where. OTG_FS leaves out the host,
 isochronous endpoints, the change of roles, waking the computer, the way out of stop mode by EXTI, and the current of
 its transceiver; VBUS counts from the level that a digital input takes for high. Its driver needs a crystal and stays
