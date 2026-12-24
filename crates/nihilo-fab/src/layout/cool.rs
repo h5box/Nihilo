@@ -1,9 +1,9 @@
 //! Where much flows the copper is routed again until it stays cool: what gets hot is computed,
 //! others keep away from there, and narrow pieces that only look like a help go.
 
+use super::crew::Crew;
 use super::demands::Most;
 use super::route::{Care, Spot, route_with};
-use super::side_by_side;
 use super::warm::{kelvin, warm_ways};
 use crate::drc::drc;
 use nihilo_ir::{Design, Layout, NetId, Severity};
@@ -63,7 +63,7 @@ impl Try {
 }
 
 /// A cooler layout of the same places, without letters, if there is one and it is needed.
-pub fn cooled(d: &Design, most: &[Most], layout: &Layout, seed: u64, threads: usize) -> Option<Layout> {
+pub fn cooled(d: &Design, most: &[Most], layout: &Layout, seed: u64, crew: &mut Crew) -> Option<Layout> {
     let mut best = Try::new(d, layout.clone(), Care { seed, most: most.to_vec(), ..Care::default() });
     let mut found = false;
     for round in 0..ROUNDS as u64 {
@@ -85,7 +85,7 @@ pub fn cooled(d: &Design, most: &[Most], layout: &Layout, seed: u64, threads: us
             2 => Care { first: first(), spots: spots(), ..best.care.clone() },
             _ => Care { spots: spots(), cuts: cuts(), seed: seed ^ (round + 1) << 32, ..best.care.clone() },
         };
-        let tries = side_by_side(threads, TRIES, |k| {
+        let tries = crew.all("laying the tracks so that they stay cool", TRIES, |k| {
             let care = cares(k);
             let l = route_with(d, best.layout.placements.clone(), &care);
             Try::new(d, l, care)

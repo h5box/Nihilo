@@ -4,7 +4,7 @@ use super::*;
 
 fn bytes(d: &Design, seed: u64, threads: usize) -> String {
     let o = LayoutOptions { seed, effort: 3 };
-    let l = layout_on(d, &[], &o, threads, &mut |_| {}).unwrap_or_else(|e| panic!("{e:?}"));
+    let l = layout_on(d, &[], &o, &mut Crew::quiet(threads)).unwrap_or_else(|e| panic!("{e:?}"));
     serde_json::to_string(&l).unwrap()
 }
 
@@ -17,14 +17,6 @@ fn threads_change_nothing_and_seeds_do() {
         assert!(one == bytes(&d, 7, threads), "{threads} threads make another board");
     }
     assert!(one != bytes(&d, 8, 4), "another seed makes the same board");
-}
-
-#[test]
-fn results_come_in_order() {
-    for threads in [1, 3, 8] {
-        assert_eq!(side_by_side(threads, 20, |k| k * k), (0..20).map(|k| k * k).collect::<Vec<usize>>());
-        assert!(side_by_side(threads, 0, |k| k).is_empty());
-    }
 }
 
 #[test]
@@ -54,7 +46,9 @@ fn a_race_ends_as_if_all_were_finished() {
             (f.missed, f.untidy) = (missed, untidy);
         }
         let (some, others) = marked.split_at(2);
-        let best = race(&d, &[], 2, race(&d, &[], 2, None, some), others).unwrap();
+        let mut crew = Crew::quiet(2);
+        let first = race(&d, &[], &mut crew, None, some);
+        let best = race(&d, &[], &mut crew, first, others).unwrap();
         let all = marked.iter().map(|f| Attempt::finish(&d, &[], f));
         let expected = all.reduce(|a, b| if b.score < a.score { b } else { a }).unwrap();
         assert_eq!((best.found.seed, best.score), (expected.found.seed, expected.score), "{case:?}");
@@ -74,7 +68,7 @@ fn what_almost_fits_is_tried_again() {
             (f.clashes, f.missed, f.turned) = all[k];
             f
         };
-        let found = fresh(2, effort, search);
+        let found = fresh(&mut Crew::quiet(2), effort, search);
         assert!(found.iter().zip(all).all(|(f, a)| (f.clashes, f.missed, f.turned) == *a));
         found.len()
     };

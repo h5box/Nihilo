@@ -794,7 +794,9 @@ there is room; analog nets count more than others, those of a shunt still more
 and those of a crystal most, so that it gets the place at its pins. These distances are
 taste, no rule: nothing reports when they are not kept. Around a chip with a pitch of 0.5 mm or
 less and a pad for the heat below it, room for a row of vias stays free, because its tracks leave
-it only outwards. Large ceramic capacitors keep away from edge and screws (F028). The ways of
+it only outwards. Large ceramic capacitors keep away from edge and screws (F028).
+What takes sparks is drawn to the plugs that it is connected to (F032): `nihilo_geom::place::struck`
+says which parts these are, for the placer and for the rule. The ways of
 nets whose `amps` need an area cost more by the millimetre, and so does what the pads of others
 take from their width. Whether the copper is wide enough shows only once it is there: `layout`
 sends the stated current from every contact of such a net to every other but capacitors and asks the

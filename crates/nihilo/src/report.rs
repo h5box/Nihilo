@@ -222,7 +222,7 @@ fn board(d: &Design, r: &Results, s: &mut String) {
     let (b, l) = (&d.board, &r.layout);
     let _ = writeln!(
         s,
-        "\n## Board\n\n{} x {} x {} mm, {} layers of {}, {} parts, {} vias. All rules in the package's KiCad project hold.",
+        "\n## Board\n\n{} x {} x {} mm, {} layers of {}, {} parts, {} vias. Our own check found no error against the rules that the package's KiCad project states, letters included; KiCad itself was not asked.",
         b.width_mm,
         b.height_mm,
         b.thickness_mm,

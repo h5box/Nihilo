@@ -3,6 +3,7 @@
 use crate::pieces::Placed;
 use crate::solids;
 use nihilo_ir::assembly::{AssemblySpec, Step};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Copper, Diag, PartClass, PartId, Plastic, Unit, format_si};
 use nihilo_mech::Solid;
 use nihilo_solid::Assembled;
@@ -68,11 +69,11 @@ pub fn weight(there: &Placed, specs: &[AssemblySpec], all: &[solids::Made], toge
         let sum = |s: &[Solid]| s.iter().map(Solid::volume).sum::<f64>();
         sure += of("base", e.base.volume()) + of("lid", e.lid.volume()) + of("doors", sum(&e.doors)) + of("buttons", sum(&e.plungers));
         if delivered(specs, "base") {
-            sure += spec.magnets.iter().map(|m| std::f64::consts::FRAC_PI_4 * m.across_mm.powi(2) * m.thick_mm * MAGNET).sum::<f64>();
+            sure += spec.magnets.iter().map(|m| std::f64::consts::FRAC_PI_4 * m.across_mm.powi_(2) * m.thick_mm * MAGNET).sum::<f64>();
         }
         if delivered(specs, "lid") {
             // The head of a pan head screw fits into a cylinder twice as wide as the thread and as high as it.
-            let screw = |thread: f64, long: f64| std::f64::consts::FRAC_PI_4 * thread.powi(2) * (long + 4.0 * thread) * STEEL;
+            let screw = |thread: f64, long: f64| std::f64::consts::FRAC_PI_4 * thread.powi_(2) * (long + 4.0 * thread) * STEEL;
             unsure += d.board.holes.len() as f64 * screw(e.screws.thread_mm, e.screws.length_mm);
             unsure += e.door_screws.as_ref().map_or(0.0, |s| 2.0 * e.doors.len() as f64 * screw(s.thread_mm, s.length_mm));
         }
