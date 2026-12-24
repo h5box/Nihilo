@@ -84,6 +84,17 @@ jobs:
           echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
           # For whoever puts them away.
           sudo chown -R "$USER" ~/packages
+      # A test whose referee is missing says so and passes, but nobody reads that here.
+      - name: No referee is missing
+        run: |
+          for program in clang-18 ld.lld-18 llvm-objdump-18 llvm-objcopy-18 gcc ngspice qemu-riscv32 \
+            qemu-system-riscv32 kicad-cli gerbv sha256sum unzip taskset node; do
+            command -v "$program"
+          done
+          ls -d /usr/share/kicad/demos
+          /usr/bin/python3 -c 'import pcbnew'
+          .venv/bin/python -c 'import gerbonara, networkx, numpy, OCP, PIL, scipy, trimesh'
+          node -e "require('fs').accessSync(require('playwright').chromium.executablePath())"
       - uses: actions/cache@v5
         with:
           path: ~/.cargo/registry
