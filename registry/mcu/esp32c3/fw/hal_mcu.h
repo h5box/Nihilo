@@ -12,9 +12,12 @@
  *
  * hal_idle(): time goes on once per millisecond, so it returns after one at the latest.
  *
- * UART: two of them, on any pins, from 40 Bd to 2.5 MBd. HAL_UART_BUFFER - 1 received bytes wait
+ * UART: two of them, on any pins, from 40 Bd to 5 MBd. HAL_UART_BUFFER - 1 received bytes wait
  * for hal_uart_get(); those that come when there is no room are lost, and so are bytes with a
  * broken frame.
+ *
+ * hal_half.h: the same two units. While a message goes out they hear nothing, so its echo is
+ * never received.
  *
  * Reset: the pin EN switches the chip off and on, so hal_reset_reason() calls that
  * HAL_RESET_POWER. HAL_RESET_PIN means that a computer has asked for it through the USB port.
@@ -47,6 +50,7 @@ enum {
     HAL_IO19,
     HAL_IO20,
     HAL_IO21,
+    HAL_NO_PIN = 255,
 };
 enum { HAL_UART0, HAL_UART1 };
 
@@ -57,6 +61,9 @@ typedef struct {
     hal_pin tx, rx;
     uint8_t unit;
 } hal_uart;
+/* One pin that is both, or with a transceiver between two */
+#define HAL_HAS_HALF 1
+typedef hal_uart hal_half;
 typedef struct {
     hal_pin pin;
     uint8_t timer, channel;
@@ -69,5 +76,7 @@ typedef struct {
 #define HAL_PIN(pin) ((hal_pin)HAL_##pin)
 #define HAL_I2C(sda, scl, unit) ((hal_i2c){HAL_##sda, HAL_##scl})
 #define HAL_UART(tx, rx, unit) ((hal_uart){HAL_##tx, HAL_##rx, HAL_##unit})
+#define HAL_HALF(data, unit) ((hal_half){HAL_##data, HAL_##data, HAL_##unit})
+#define HAL_HALF_OF(port) (port)
 
 #endif

@@ -117,6 +117,7 @@ enum {
 #define PAD_DRIVER_OPEN BIT(2)
 #define GPIO_FUNC_IN_SEL(signal) REG(0x60004154 + 4 * (signal))
 #define SIG_IN_SEL BIT(6)
+#define IN_SEL_HIGH 0x1eu /* a constant 1 instead of a pin */
 #define OEN_SEL BIT(9)
 #define GPIO_FUNC_OUT_SEL(n) REG(0x60004554 + 4 * (n))
 #define IO_MUX_GPIO(n) REG(0x60009004 + 4 * (n))

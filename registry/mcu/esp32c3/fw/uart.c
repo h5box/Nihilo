@@ -1,4 +1,6 @@
 /* uart.c - both serial ports, 8N1 (TRM chapter 26). */
+#include "uart.h"
+
 #include "hal.h"
 #include "irq.h"
 
@@ -37,10 +39,14 @@ static void update(int n) {
     }
 }
 
-void hal_uart_init(hal_uart port, uint32_t baud) {
-    int n = port.unit;
-    if (n >= UNITS)
-        return;
+int uart_open(int n, uint32_t baud) {
+    /* From the crystal, 40 MHz. The divider of the bits has 12 bits before the point, so slow
+     * lines need another one in front of it. */
+    if (baud < 40 || baud > 5000000)
+        return HAL_ERANGE;
+    uint32_t before = 40000000 / baud / 4096 + 1;
+    uint32_t sixteenths = (uint32_t)((16ull * 40000000 / before + baud / 2) / baud);
+
     CPU_INT_ENABLE &= ~BIT(IRQ_UART0 + n);
     received[n].head = received[n].tail = 0;
 
@@ -53,14 +59,8 @@ void hal_uart_init(hal_uart port, uint32_t baud) {
     UART_CLK_CONF(n) &= ~RST_CORE;
     update(n);
 
-    /* From the crystal, 40 MHz. The divider of the bits has 12 bits before the point, so slow
-     * lines need another one in front of it. */
-    baud = baud ? baud : 1;
-    uint32_t before = 40000000 / baud / 4096 + 1;
-    before = before > 256 ? 256 : before;
-    uint64_t sixteenths = (16ull * 40000000 / before + baud / 2) / baud;
     UART_CLK_CONF(n) = (before - 1) << 12 | SCLK_SEL_XTAL | SCLK_EN | TX_SCLK_EN | RX_SCLK_EN;
-    UART_CLKDIV(n) = (uint32_t)(sixteenths / 16) | (uint32_t)(sixteenths % 16) << 20;
+    UART_CLKDIV(n) = sixteenths / 16 | sixteenths % 16 << 20;
     /* A frame may follow the one before at once. Bytes with a broken frame do not count. */
     UART_IDLE_CONF(n) = 0x100;
     UART_CONF0(n) = BIT_NUM_8 | STOP_BIT_NUM_1 | ERR_WR_MASK | MEM_CLK_EN | RXFIFO_RST | TXFIFO_RST;
@@ -70,12 +70,18 @@ void hal_uart_init(hal_uart port, uint32_t baud) {
     UART_MEM_CONF(n) = 1u << 1 | 1u << 4 | 20u << 16;
     update(n);
 
-    hal_pin_output(port.tx, n ? SIGNAL_U1TXD : SIGNAL_U0TXD);
-    IO_MUX_GPIO(port.rx) |= FUN_WPU;
-    hal_pin_input(port.rx, n ? SIGNAL_U1RXD : SIGNAL_U0RXD);
     UART_INT_CLR(n) = ~0u;
     UART_INT_ENA(n) = RXFIFO_FULL | RXFIFO_TOUT;
     hal_irq(IRQ_UART0 + n, n ? SOURCE_UART1 : SOURCE_UART0, n ? on_uart1 : on_uart0);
+    return 0;
+}
+
+void hal_uart_init(hal_uart port, uint32_t baud) {
+    if (port.unit >= UNITS || uart_open(port.unit, baud))
+        return;
+    hal_pin_output(port.tx, uart_signal(port.unit));
+    IO_MUX_GPIO(port.rx) |= FUN_WPU;
+    hal_pin_input(port.rx, uart_signal(port.unit));
 }
 
 void hal_uart_write(hal_uart port, const void *data, size_t n) {

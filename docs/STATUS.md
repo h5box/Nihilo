@@ -93,7 +93,8 @@ SoftUART does just that, so here it sends only its first byte; whether the chip 
 chip. The radio is not there. The model has the core at 80 MHz or less, interrupts, both UARTs, the
 system timer, watchdogs, pins and resets; every other unit and register it refuses with a message:
 160 MHz, ADC, PWM, I2C, SPI, DMA, RMT, CAN, USB, sleep modes, the timers of the timer groups, code in
-the RAM, writing flash, user mode, drive strengths of the outputs, a reset of the core alone. The
+the RAM, writing flash, user mode, drive strengths of the outputs, a reset of the core alone. That
+`hal_half_write()` lets go of the wire within 2 us holds as long as no interrupt comes in between. The
 times are more approximate than those of other chips: Espressif publishes no table of instructions,
 and what it costs to fill the cache from the flash is left out, so the program is slower at its first
 pass on the real chip. The device starts by direct boot, which the manual describes, without a loader:
