@@ -1,6 +1,7 @@
 //! Whatever needs many runs of the simulator: search, attacks, the production
 //! test. Sessions run side by side on all processors, and nothing that is
 //! reported depends on how many there are.
+#![deny(clippy::disallowed_methods)]
 
 mod assault;
 mod crew;

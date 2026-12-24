@@ -6,6 +6,7 @@ use crate::package::{DIR, Package, Source, changed, source_state};
 use crate::stages::{Sound, attacked, covered, planned, sound};
 use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_lab::{FIRST, RedteamOptions, Watch, sheet};
 use nihilo_lang::Found;
@@ -316,7 +317,7 @@ fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Cove
 
 fn board(d: &Design, l: &Layout, outside: Option<&Outside>) -> Value {
     let um = |mm: f64| (mm * 1000.0).round() / 1000.0;
-    let length: f64 = l.tracks.iter().map(|t| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1)).sum();
+    let length: f64 = l.tracks.iter().map(|t| (t.to.0 - t.from.0).hypot_(t.to.1 - t.from.1)).sum();
     let place = |p: &Placement| json!({ "part": d.parts[p.part].path, "refdes": d.parts[p.part].refdes, "x_mm": um(p.x_mm), "y_mm": um(p.y_mm), "rot_deg": p.rot_deg, "layer": p.face });
     let outer = d.outer_mm().map(|(x, y, z)| [x, y, z].map(um));
     let window = |(p, deep): (PartId, f64)| (d.parts[p].path.clone(), json!(um(deep)));

@@ -7,6 +7,7 @@
 //!     println!("{} parts, {} nets", design.parts.len(), design.nets.len());
 //! }
 //! ```
+#![deny(clippy::disallowed_methods)]
 
 mod assembly;
 mod device;

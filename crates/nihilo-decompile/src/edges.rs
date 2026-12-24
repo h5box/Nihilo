@@ -2,6 +2,7 @@
 
 use crate::geometry::{distance, signed_area, to_ring, turned};
 use nihilo_geom::{Point, Rect, bounds, edge};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{BoardSpec, Corner, Cutout};
 
 /// How far a point may be from the line or the arc that it is taken for.
@@ -39,7 +40,7 @@ fn cross(a: Point, b: Point) -> f64 {
 
 /// Degrees from one direction to another, counter-clockwise positive.
 fn turn(a: Point, b: Point) -> f64 {
-    cross(a, b).atan2(a.0 * b.0 + a.1 * b.1).to_degrees()
+    cross(a, b).atan2_(a.0 * b.0 + a.1 * b.1).to_degrees()
 }
 
 impl Line {
@@ -68,7 +69,7 @@ fn circle(a: Point, b: Point, c: Point) -> Option<(Point, f64)> {
     }
     let (uu, vv) = (u.0 * u.0 + u.1 * u.1, v.0 * v.0 + v.1 * v.1);
     let centre = ((v.1 * uu - u.1 * vv) / d, (u.0 * vv - v.0 * uu) / d);
-    Some(((a.0 + centre.0, a.1 + centre.1), centre.0.hypot(centre.1)))
+    Some(((a.0 + centre.0, a.1 + centre.1), centre.0.hypot_(centre.1)))
 }
 
 /// An arc through all of these points, with sides short enough to have been one.
@@ -131,7 +132,7 @@ impl Piece {
     fn extremes(&self) -> Vec<Line> {
         let Piece::Round { from, to, centre, radius, ccw } = self else { return Vec::new() };
         let sign = if *ccw { 1.0 } else { -1.0 };
-        let angle = |p: &Point| (p.1 - centre.1).atan2(p.0 - centre.0).to_degrees();
+        let angle = |p: &Point| (p.1 - centre.1).atan2_(p.0 - centre.0).to_degrees();
         let sweep = (sign * (angle(to) - angle(from))).rem_euclid(360.0);
         let mut out: Vec<(f64, Line)> = [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)]
             .map(|(x, y)| (centre.0 + radius * x, centre.1 + radius * y))

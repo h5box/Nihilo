@@ -12,6 +12,7 @@ use crate::silk::{self, Writing};
 use crate::source::{Look, ScrewHole, Text};
 use crate::wiring::Wiring;
 use nihilo_geom::Point;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Cutout, Diag, Diags, Face};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -113,7 +114,7 @@ pub fn screw_holes(board: &Board, found: &Found, notes: &mut Diags) -> (Vec<Scre
         let off = (nearest.1 - h.diameter).abs();
         if (distance(h.from, h.to) > 0.01 || off > 0.35) && h.plated != Some(true) && h.diameter >= Cutout::CUTTER_MM {
             let (d, long) = ((h.to.0 - h.from.0, h.to.1 - h.from.1), distance(h.from, h.to));
-            let rot_deg = if long > 0.01 { d.1.atan2(d.0).to_degrees().rem_euclid(180.0) } else { 0.0 };
+            let rot_deg = if long > 0.01 { d.1.atan2_(d.0).to_degrees().rem_euclid(180.0) } else { 0.0 };
             cut.push(Cutout {
                 x_mm: at.0 - min.0,
                 y_mm: at.1 - min.1,

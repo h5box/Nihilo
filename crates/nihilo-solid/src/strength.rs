@@ -5,6 +5,7 @@ use crate::making::{Spot, spots};
 use crate::rays::{Rays, add, cross, length, scale, sub};
 use crate::screws::{self, Pull, ScrewsHold, Weakest};
 use crate::{Mesh, Solid, build};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Made, Material, Push, SolidSpec};
 use nihilo_ir::{Diag, Diags};
 use serde::{Deserialize, Serialize};
@@ -87,7 +88,7 @@ pub fn strength(spec: &SolidSpec, solid: &Solid) -> Result<(Vec<Holds>, Diags), 
         }
     }
     let rays = Rays::new(&mesh);
-    let grid = Grid::new(&rays, low, high, (solid.volume() / CELLS).cbrt(), elastic);
+    let grid = Grid::new(&rays, low, high, (solid.volume() / CELLS).cbrt_(), elastic);
     let margin = grid.least();
     let part = Part { mesh, owners, fits, rays, low, high, elastic, material, layers, margin, grips: Vec::new() };
     let all = part.surface(&grid);
@@ -192,7 +193,7 @@ impl Traction {
             Push::Force(n) => Traction { even: scale(n, 1.0 / area), middle, turning: [0.0; 3] },
             Push::Torque(nm) => {
                 let axis = scale(nm, 1.0 / length(nm));
-                let lever = |s: &Spot| length(cross(axis, sub(s.at, middle))).powi(2) * s.area;
+                let lever = |s: &Spot| length(cross(axis, sub(s.at, middle))).powi_(2) * s.area;
                 let turning = scale(nm, 1000.0 / on.iter().map(|s| lever(s)).sum::<f64>());
                 Traction { even: [0.0; 3], middle, turning }
             }
@@ -337,9 +338,9 @@ impl Part {
         for (s, stress) in free.iter().zip(stresses.into_iter().flatten()) {
             let Some([x, y, z, xy, xz, yz]) = stress else { continue };
             let shear = xz * xz + yz * yz;
-            let mises = (((x - y).powi(2) + (y - z).powi(2) + (z - x).powi(2)) / 2.0 + 3.0 * (xy * xy + shear)).sqrt();
+            let mises = (((x - y).powi_(2) + (y - z).powi_(2) + (z - x).powi_(2)) / 2.0 + 3.0 * (xy * xy + shear)).sqrt();
             // Layers lie in x and y. What presses on them does not part them.
-            let apart = if self.layers { (z.max(0.0).powi(2) + 3.0 * shear).sqrt() } else { 0.0 };
+            let apart = if self.layers { (z.max(0.0).powi_(2) + 3.0 * shear).sqrt() } else { 0.0 };
             let (along, across) = (mises / self.material.strength_mpa, apart / self.material.across_mpa);
             let between_layers = across > along;
             let (used, stress_mpa) = if between_layers { (across, apart) } else { (along, mises) };

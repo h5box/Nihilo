@@ -1,5 +1,6 @@
 //! The commands of `nihilo`. Terminal, `--json` and MCP all go through
 //! [`Command::run`]: one set of arguments, one result.
+#![deny(clippy::disallowed_methods)]
 
 mod add;
 mod board_picture;

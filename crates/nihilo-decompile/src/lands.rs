@@ -8,6 +8,7 @@ use crate::layers::{Layers, SIDES};
 use crate::locate::Locator;
 use crate::nets::Nets;
 use nihilo_geom::{Grid, Point, Rect, Shape, area, bounds, grow, intersect, union};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Face, PadShape, Polygon};
 
 /// Part of a flash that has to be free of solder mask to be a pad. Some pads are
@@ -504,11 +505,11 @@ fn smallest_box(ring: &[Point]) -> Option<(f64, f64, f64, Point)> {
     let mut best: Option<(f64, (f64, f64, f64, Point))> = None;
     let sides = hull.iter().zip(hull.iter().cycle().skip(1));
     // Long sides are drawn exactly, short ones belong to arcs.
-    let mut directions: Vec<(f64, f64)> = sides.map(|(a, b)| (distance(*a, *b), (b.1 - a.1).atan2(b.0 - a.0))).collect();
+    let mut directions: Vec<(f64, f64)> = sides.map(|(a, b)| (distance(*a, *b), (b.1 - a.1).atan2_(b.0 - a.0))).collect();
     directions.sort_by(|a, b| b.0.total_cmp(&a.0));
     directions.insert(0, (0.0, 0.0));
     for (_, angle) in directions {
-        let (s, c) = angle.sin_cos();
+        let (s, c) = angle.sin_cos_();
         let r = Rect::around(hull.iter().map(|p| (c * p.0 + s * p.1, c * p.1 - s * p.0)))?;
         let (w, h) = (r.max.0 - r.min.0, r.max.1 - r.min.1);
         if best.as_ref().is_none_or(|(a, _)| w * h < a * (1.0 - 1e-6)) {

@@ -6,6 +6,7 @@
 //! capacitance; once more without any insulator gives the inductance. Losses and what
 //! frequency does to the current inside the copper are left out.
 
+use nihilo_ir::math::Exact as _;
 /// Half of the section; lengths in any unit, all in the same one.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Section {
@@ -102,7 +103,7 @@ impl Section {
         }
         let held: Vec<Option<f64>> = (0..nx * ny).map(|n| fixed(n % nx, n / nx)).collect();
         let v = solve(nx, &right, &up, &held);
-        let across = |c: &[f64], step: usize| -> f64 { (0..v.len() - step).map(|n| c[n] * (v[n + step] - v[n]).powi(2)).sum() };
+        let across = |c: &[f64], step: usize| -> f64 { (0..v.len() - step).map(|n| c[n] * (v[n + step] - v[n]).powi_(2)).sum() };
         (across(&right, 1) + across(&up, nx)) / 2.0
     }
 }
@@ -226,12 +227,12 @@ mod tests {
     #[test]
     fn single_tracks_of_a_formula() {
         for (u, er) in [(0.5, 4.4), (1.0, 4.4), (2.0, 4.4), (1.9, 9.8), (3.0, 2.2)] {
-            let f = 6.0 + (2.0 * PI - 6.0) * f64::exp(-(30.666f64 / u).powf(0.7528));
-            let alone = ETA0 / (2.0 * PI) * (f / u + (1.0 + 4.0 / (u * u)).sqrt()).ln();
-            let (u2, u4) = (u * u, u.powi(4));
-            let a = 1.0 + ((u4 + u2 / 2704.0) / (u4 + 0.432)).ln() / 49.0 + (1.0 + (u / 18.1).powi(3)).ln() / 18.7;
-            let b = 0.564 * ((er - 0.9) / (er + 3.0f64)).powf(0.053);
-            let felt = (er + 1.0) / 2.0 + (er - 1.0) / 2.0 * (1.0 + 10.0 / u).powf(-a * b);
+            let f = 6.0 + (2.0 * PI - 6.0) * f64::exp_(-(30.666f64 / u).powf_(0.7528));
+            let alone = ETA0 / (2.0 * PI) * (f / u + (1.0 + 4.0 / (u * u)).sqrt()).ln_();
+            let (u2, u4) = (u * u, u.powi_(4));
+            let a = 1.0 + ((u4 + u2 / 2704.0) / (u4 + 0.432)).ln_() / 49.0 + (1.0 + (u / 18.1).powi_(3)).ln_() / 18.7;
+            let b = 0.564 * ((er - 0.9) / (er + 3.0f64)).powf_(0.053);
+            let felt = (er + 1.0) / 2.0 + (er - 1.0) / 2.0 * (1.0 + 10.0 / u).powf_(-a * b);
             let s = Section { width: u, gap: 30.0, er, ..BARE };
             close(s.differential_ohms() / 2.0, alone / felt.sqrt(), 0.01);
         }
@@ -254,7 +255,7 @@ mod tests {
         }
         for (width, gap, er) in [(0.7, 0.2, 4.4), (0.5, 0.5, 4.1), (1.5, 0.3, 1.0)] {
             let (a, b) = (PI * width / 4.0, PI * (width + gap) / 4.0);
-            let k = a.tanh() / b.tanh();
+            let k = a.tanh_() / b.tanh_();
             let odd = 30.0 * PI / f64::sqrt(er) * ratio(k);
             let s = Section { width, gap, er, lid: Some((1.0, er)), ..BARE };
             close(s.differential_ohms(), 2.0 * odd, 0.01);

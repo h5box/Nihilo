@@ -10,6 +10,7 @@
 use crate::sheet::{Lattice, Sheet};
 use nihilo_geom::Point;
 use nihilo_ir::Polygon;
+use nihilo_ir::math::Exact as _;
 use std::collections::VecDeque;
 
 /// Henries per metre, over 4 pi.
@@ -169,7 +170,7 @@ impl<'a> Flux<'a> {
             }
             (Run::Upright { at: p, height: g, radius: r }, Run::Upright { at: q, height: h, radius: s }) => {
                 // A tube acts on itself as if its current ran at the distance of its radius.
-                let apart = (q.0 - p.0).hypot(q.1 - p.1).max(r.max(*s));
+                let apart = (q.0 - p.0).hypot_(q.1 - p.1).max(r.max(*s));
                 filaments(*g, *h, apart, q.2 - p.2)
             }
             _ => 0.0,
@@ -180,7 +181,7 @@ impl<'a> Flux<'a> {
 /// Two parallel wires of lengths `g` and `h`, millimetres, `apart` from each other and their
 /// middles `along` shifted: Neumann's integral.
 fn filaments(g: f64, h: f64, apart: f64, along: f64) -> f64 {
-    let f = |z: f64| z * (z / apart).asinh() - z.hypot(apart);
+    let f = |z: f64| z * (z / apart).asinh_() - z.hypot_(apart);
     let (p, m) = ((g + h) / 2.0, (g - h) / 2.0);
     MU0_4PI * (f(along + p) + f(along - p) - f(along + m) - f(along - m)) * 1e-3
 }
@@ -194,11 +195,11 @@ fn tapes(long: f64, v: f64, w: f64, across: f64, along: f64, up: f64) -> f64 {
         let r = (x * x + p * p + z * z).sqrt();
         // ln(z + r) of a negative z loses its digits; `asinh` differs from it by what the
         // alternating sum takes away.
-        let log = |a: f64, b: f64| if b > 0.0 { (a / b).asinh() } else { 0.0 };
-        let mut sum = (x * x - p * p) / 2.0 * z * log(z, x.hypot(p)) + (z * z - p * p) / 2.0 * x * log(x, z.hypot(p));
+        let log = |a: f64, b: f64| if b > 0.0 { (a / b).asinh_() } else { 0.0 };
+        let mut sum = (x * x - p * p) / 2.0 * z * log(z, x.hypot_(p)) + (z * z - p * p) / 2.0 * x * log(x, z.hypot_(p));
         sum -= (x * x - 2.0 * p * p + z * z) * r / 6.0;
         if p > 0.0 {
-            sum -= x * p * z * (x * z / (p * r)).atan();
+            sum -= x * p * z * (x * z / (p * r)).atan_();
         }
         sum
     };
@@ -281,7 +282,7 @@ mod tests {
                 for k in 0..MANY {
                     let place = |i: usize, w: f64| ((i as f64 + 0.5) / MANY as f64 - 0.5) * w;
                     let x: f64 = across + place(i, w) - place(k, v);
-                    sum += filaments(1.0, 1.0, x.hypot(up), along);
+                    sum += filaments(1.0, 1.0, x.hypot_(up), along);
                 }
             }
             let (ours, exact) = (tapes(1.0, v, w, across, along, up), sum / (MANY * MANY) as f64);
@@ -289,7 +290,7 @@ mod tests {
         }
         // A thin tape by itself: mu0 l / 2 pi (ln(2 l / w) + 1/2 + w / 3 l), Ruehli 1972.
         let (l, w) = (10.0f64, 0.1f64);
-        let exact = 2.0 * MU0_4PI * l * 1e-3 * ((2.0 * l / w).ln() + 0.5 + w / (3.0 * l));
+        let exact = 2.0 * MU0_4PI * l * 1e-3 * ((2.0 * l / w).ln_() + 0.5 + w / (3.0 * l));
         assert!((tapes(l, w, w, 0.0, 0.0, 0.0) / exact - 1.0).abs() < 1e-3);
     }
 
@@ -317,8 +318,8 @@ mod tests {
             let far = 4.0 * high.max(0.75);
             let ours = (above_plane(12.0, width, high, far, cell) - above_plane(8.0, width, high, far, cell)) / 4e-3;
             let u = width / high;
-            let f = 6.0 + (2.0 * PI - 6.0) * (-(30.666 / u).powf(0.7528)).exp();
-            let exact = MU0 / (2.0 * PI) * (f / u + (1.0 + 4.0 / (u * u)).sqrt()).ln();
+            let f = 6.0 + (2.0 * PI - 6.0) * (-(30.666 / u).powf_(0.7528)).exp_();
+            let exact = MU0 / (2.0 * PI) * (f / u + (1.0 + 4.0 / (u * u)).sqrt()).ln_();
             println!(
                 "{width} mm at {high} mm: {:.3} nH/mm instead of {:.3}, {:+.1} %",
                 ours * 1e6,
@@ -358,7 +359,7 @@ mod tests {
                 .collect();
             let l = loop_of(&plates, &posts, &lattice).unwrap();
             let (a, r) = (side, width / 4.0);
-            let exact = 8.0 * MU0_4PI * a * 1e-3 * ((a / r).ln() - 0.774);
+            let exact = 8.0 * MU0_4PI * a * 1e-3 * ((a / r).ln_() - 0.774);
             println!("{side} mm, {cell}: {:.2} nH instead of {:.2}", l * 1e9, exact * 1e9);
             assert!((0.0..0.035).contains(&(l / exact - 1.0)));
         }

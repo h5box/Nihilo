@@ -1,5 +1,6 @@
 //! Values as people write them into lists: `4k7`, `0.1uF 50V`, `10K 1%`.
 
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{PartClass, Quantity, Unit, format_si};
 
 /// What stands for a link of 0 ohm, which no model takes: an estimate, the most that makers allow theirs.
@@ -163,7 +164,7 @@ fn with_unit(word: &str) -> Option<(f64, Option<Unit>)> {
         _ => return None,
     };
     // Written out in decimal, so that 4.7u is the number closest to 4.7e-6.
-    let exact = format!("{number}e{}", scale.log10().round() as i32).parse().unwrap_or(value * scale);
+    let exact = format!("{number}e{}", scale.log10_().round() as i32).parse().unwrap_or(value * scale);
     Some((exact, unit))
 }
 

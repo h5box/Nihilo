@@ -8,6 +8,7 @@ use super::harm::{self, HEAT_SECONDS, Harm};
 use super::lists::{Clamp, Facts, shown};
 use super::proof::Proof;
 use super::stand::Seen;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_native::judge::Overload;
 use serde_json::json;
@@ -525,7 +526,7 @@ const PROTECTION_VOLTS: f64 = 0.65;
 /// The next value on `stock`, or the next usual one.
 fn at_least(ohms: f64, stock: &[f64]) -> f64 {
     let enough = |r: &f64| *r >= 0.999 * ohms;
-    let usual = || (0..7).flat_map(|p| series::E12.into_iter().map(move |v| v * 10f64.powi(p))).find(enough);
+    let usual = || (0..7).flat_map(|p| series::E12.into_iter().map(move |v| v * 10f64.powi_(p))).find(enough);
     stock.iter().copied().find(enough).or_else(usual).unwrap_or(ohms)
 }
 

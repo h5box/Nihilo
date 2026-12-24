@@ -4,6 +4,7 @@ use super::bench::Reading;
 use super::draft::value;
 use super::spread::{Spread, worst};
 use super::station;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 
 /// Between the worst good board and the limit lies a quarter of the spread of
@@ -54,9 +55,9 @@ pub fn spread(action: &TestAction, readings: &[f64], factors: usize) -> Spread {
             if seen.high >= OPEN_OHMS {
                 return seen;
             }
-            let logs: Vec<f64> = readings.iter().map(|v| v.max(1e-12).ln()).collect();
+            let logs: Vec<f64> = readings.iter().map(|v| v.max(1e-12).ln_()).collect();
             let logs = worst(&logs, factors);
-            Spread { low: logs.low.exp(), high: logs.high.exp(), top: logs.top }
+            Spread { low: logs.low.exp_(), high: logs.high.exp_(), top: logs.top }
         }
         // How many pixels are lit depends on the digits, not on the sum of all effects.
         // The limits of what people see are wide anyway.
@@ -162,8 +163,8 @@ fn see(e: &mut Expectation, good: (f64, f64)) {
 }
 
 fn bounds(good: (f64, f64), scale: Scale, error: impl Fn(f64) -> f64, others: impl Iterator<Item = f64> + Clone) -> (f64, f64) {
-    let to = |v: f64| if scale == Scale::Log { v.max(1e-12).ln() } else { v };
-    let from = |v: f64| if scale == Scale::Log { v.exp() } else { v };
+    let to = |v: f64| if scale == Scale::Log { v.max(1e-12).ln_() } else { v };
+    let from = |v: f64| if scale == Scale::Log { v.exp_() } else { v };
     let (low, high) = (to(good.0 - error(good.0)), to(good.1 + error(good.1)));
     let guard = GUARD * (high - low);
     let below = others.clone().map(to).filter(|v| *v < low).fold(f64::NEG_INFINITY, f64::max);
@@ -177,10 +178,10 @@ fn outward(v: f64, up: bool) -> f64 {
     if v == 0.0 || !v.is_finite() {
         return v;
     }
-    let digits = DIGITS - 1 - v.abs().log10().floor() as i32;
+    let digits = DIGITS - 1 - v.abs().log10_().floor() as i32;
     let turn = |x: f64| if up { x.ceil() } else { x.floor() };
     // Dividing by a power of ten gives the closest number to the decimal one.
-    if digits >= 0 { turn(v * 10f64.powi(digits)) / 10f64.powi(digits) } else { turn(v / 10f64.powi(-digits)) * 10f64.powi(-digits) }
+    if digits >= 0 { turn(v * 10f64.powi_(digits)) / 10f64.powi_(digits) } else { turn(v / 10f64.powi_(-digits)) * 10f64.powi_(-digits) }
 }
 
 /// The limits of the numbers that [`numbers`] reads at this step.

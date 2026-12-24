@@ -10,6 +10,7 @@ use crate::print::WALL_MM;
 use nihilo_geom::Point;
 use nihilo_geom::exact::{self, Area, circle, polygon};
 use nihilo_geom::plunger::{self, BESIDE_MM, COLLAR_MM, LOOSE_MM, REST_MM, STEP_MM};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{OpeningKind, PLUNGER_OUT_MM};
 
 /// What stands beside a button at the height of the collar.
@@ -100,7 +101,7 @@ impl Case<'_> {
         let half = if h.below { &self.base } else { &self.lid };
         let c = h.centre;
         let neighbour = |who: &str, q: Point, closer: f64| {
-            let gap = (q.0 - c.0).hypot(q.1 - c.1);
+            let gap = (q.0 - c.0).hypot_(q.1 - c.1);
             let l = gap.max(1e-9);
             Neighbour { who: who.into(), towards: ((q.0 - c.0) / l, (q.1 - c.1) / l), gap: gap - closer }
         };
@@ -125,7 +126,7 @@ impl Case<'_> {
         out.extend(walls.map(|q| neighbour("the wall", q, 0.0)));
         for o in all.iter().filter(|o| !std::ptr::eq(**o, h) && o.below == h.below) {
             // Two plungers share the room between them; see `plunger::apart`.
-            let gap = (o.centre.0 - c.0).hypot(o.centre.1 - c.1);
+            let gap = (o.centre.0 - c.0).hypot_(o.centre.1 - c.1);
             out.push(neighbour(&self.d.parts[o.part].path, o.centre, gap / 2.0 - BESIDE_MM / 2.0));
         }
         out
@@ -155,7 +156,7 @@ fn trimmed(centre: Point, radius: f64, limits: &[Limit]) -> Vec<Area> {
 fn holds(limits: &[Limit], collar: f64, hole: f64) -> bool {
     const PARTS: i32 = 72;
     let reaches = |k: i32| {
-        let (s, c) = (f64::from(k) * 360.0 / f64::from(PARTS)).to_radians().sin_cos();
+        let (s, c) = (f64::from(k) * 360.0 / f64::from(PARTS)).to_radians().sin_cos_();
         let to = |((x, y), d): &Limit| if x * c + y * s > 1e-9 { d / (x * c + y * s) } else { f64::INFINITY };
         limits.iter().map(to).fold(collar, f64::min) >= hole + COLLAR_MM / 2.0
     };

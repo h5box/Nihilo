@@ -1,5 +1,6 @@
 //! From a design to a board: placement, routing, design rules, factory files,
 //! cost. The rules and formats are in docs/FAB.md.
+#![deny(clippy::disallowed_methods)]
 
 mod assembly;
 mod bodies;

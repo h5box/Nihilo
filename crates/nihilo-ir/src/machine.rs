@@ -5,6 +5,7 @@
 //! carry messages. Reports name the unit first: `elbow/q3`. Angles are radians and torques
 //! newton metres here; a slide has metres and newtons in the same places.
 
+use crate::math::Exact as _;
 use crate::solid::{Form, Pose};
 use crate::{Action, Design, Expectation, NetId, PartId, Range, Span};
 use crate::{Unit as Measure, format_si};
@@ -508,7 +509,7 @@ pub fn show_angle(radians: f64) -> String {
 
 /// Section of a wire by its American number, AWG: ASTM B258.
 pub fn awg_mm2(number: f64) -> f64 {
-    let diameter_mm = 0.127 * 92f64.powf((36.0 - number) / 39.0);
+    let diameter_mm = 0.127 * 92f64.powf_((36.0 - number) / 39.0);
     std::f64::consts::FRAC_PI_4 * diameter_mm * diameter_mm
 }
 

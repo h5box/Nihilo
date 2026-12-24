@@ -5,6 +5,7 @@
 use crate::rays::{Rays, V, add, dot, scale, sub};
 use crate::{Mass, Mesh, Solid, build};
 use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, Put, Screws, Step};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Loop, Material, Pose, SolidSpec, THREADS, Thread, Work};
 use nihilo_ir::{Diag, Diags};
 use std::collections::BTreeMap;
@@ -684,7 +685,7 @@ struct Axis {
 impl Axis {
     /// So far from the axis at one of twelve hours, so deep.
     fn point(&self, far: f64, hour: usize, deep: f64) -> V {
-        let (s, c) = ((hour as f64 + 0.27) / 12.0 * std::f64::consts::TAU).sin_cos();
+        let (s, c) = ((hour as f64 + 0.27) / 12.0 * std::f64::consts::TAU).sin_cos_();
         let side = add(scale(self.across[0], far * c), scale(self.across[1], far * s));
         add(add(self.at, side), scale(self.way, deep))
     }
@@ -813,7 +814,7 @@ impl Site<'_> {
         let Form::Cylinder { height, .. } = form else { return 0.0 };
         let way = pose.direction([0.0, 0.0, 1.0]);
         let begins = (0..12).filter_map(|hour| {
-            let (s, c) = (f64::from(hour) / 12.0 * std::f64::consts::TAU + 0.1).sin_cos();
+            let (s, c) = (f64::from(hour) / 12.0 * std::f64::consts::TAU + 0.1).sin_cos_();
             let runs = self.bodies[owner].through_all(pose.point([far * c, far * s, 0.0]), way);
             runs.into_iter().find(|r| r[1] > TOUCH_MM).map(|r| r[0].max(0.0))
         });

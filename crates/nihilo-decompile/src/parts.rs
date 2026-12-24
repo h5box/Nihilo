@@ -1,5 +1,6 @@
 //! Which part stands on which pads.
 
+use nihilo_ir::math::Exact as _;
 mod around;
 mod claims;
 mod guess;
@@ -212,7 +213,7 @@ impl Finder<'_> {
         for slack in [SAME, self.slack(i, certain)] {
             for (ty, footprint) in options.keys() {
                 let pattern = library.types[*ty].footprint(*footprint);
-                let reach = pattern.pads.iter().map(|p| p.x.hypot(p.y)).fold(0.0, f64::max) + 5.0;
+                let reach = pattern.pads.iter().map(|p| p.x.hypot_(p.y)).fold(0.0, f64::max) + 5.0;
                 let around = place.filter(|_| own.is_none()).map_or(Where::Anywhere, |p| Where::Near(p, reach));
                 let fits = self.field.fits(pattern, slack, around, &free);
                 for fit in &fits {

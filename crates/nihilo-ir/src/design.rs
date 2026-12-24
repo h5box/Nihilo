@@ -1,6 +1,7 @@
 //! The elaborated device: a flat list of parts and nets plus every constraint
 //! the source put on it. This is what all back ends compile from.
 
+use crate::math::Exact as _;
 use crate::{
     Body, Diag, Face, Interface, Opening, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, RectMm, Scenario, Side,
     Sourcing, Span,
@@ -909,7 +910,7 @@ impl BoardSpec {
         let r = self.corner_mm;
         // From the centre of the nearest corner towards the outside.
         let (dx, dy) = (r - x.min(self.width_mm - x), r - y.min(self.height_mm - y));
-        if dx > 0.0 && dy > 0.0 { r - dx.hypot(dy) } else { r - dx.max(dy) }
+        if dx > 0.0 && dy > 0.0 { r - dx.hypot_(dy) } else { r - dx.max(dy) }
     }
 }
 

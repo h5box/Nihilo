@@ -6,6 +6,7 @@ use crate::print::WALL_MM;
 use nihilo_geom::Point;
 use nihilo_geom::exact::{self, Area, circle};
 use nihilo_geom::plunger::Plunger;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{BoardHole, Diag, Diags, OpeningKind, PartId, Polygon};
 
 /// Width of an air slot and of the web to the next one.
@@ -236,7 +237,7 @@ fn pattern(centre: Point, reach: f64) -> Vec<Point> {
     let rows = (reach / pitch).ceil().max(0.0) as i32 + 1;
     let at = |i: i32, j: i32| ((f64::from(i) + f64::from(j) / 2.0) * pitch, f64::from(j) * 0.75f64.sqrt() * pitch);
     let all = (-rows..=rows).flat_map(|j| (-2 * rows..=2 * rows).map(move |i| at(i, j)));
-    all.filter(|p| p.0.hypot(p.1) <= reach.max(0.0) + 1e-9).map(|p| (centre.0 + p.0, centre.1 + p.1)).collect()
+    all.filter(|p| p.0.hypot_(p.1) <= reach.max(0.0) + 1e-9).map(|p| (centre.0 + p.0, centre.1 + p.1)).collect()
 }
 
 /// The stretches between two values that are free, with a wall between them. Those

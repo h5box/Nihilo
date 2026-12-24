@@ -13,6 +13,7 @@ use crate::purchase::{door_screws, magnets, owner, parts, screws};
 use nihilo_geom::copper::{Origin, holes};
 use nihilo_geom::surface::openings;
 use nihilo_geom::{Rect, place};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -509,7 +510,7 @@ impl<'a> Sheet<'a> {
     fn marked(&self, part: PartId) -> Option<&'a Pad> {
         let f = self.d.footprint(part);
         let (x, y) = f.pin1_mark?;
-        f.pads.iter().min_by(|a, b| (a.x - x).hypot(a.y - y).total_cmp(&(b.x - x).hypot(b.y - y)))
+        f.pads.iter().min_by(|a, b| (a.x - x).hypot_(a.y - y).total_cmp(&(b.x - x).hypot_(b.y - y)))
     }
 
     /// A pin in the words of a data sheet.

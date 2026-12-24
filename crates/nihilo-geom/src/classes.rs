@@ -1,6 +1,7 @@
 //! What the current, the voltage and the impedance of a net ask of its copper.
 
 use crate::impedance::Section;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{BoardSpec, Copper, Design, NetClass, NetId, NetPair, Pad, PartId};
 use std::sync::{Mutex, PoisonError};
 
@@ -17,7 +18,7 @@ pub const PIN_RELIEF_MM: f64 = 0.25;
 /// = k x kelvin^0.44 x (square mils)^0.725, with half the k for a track inside.
 pub fn width_for_mm(board: &BoardSpec, layer: Copper, amps: f64) -> f64 {
     let k = if board.face(layer).is_some() { 0.048 } else { 0.024 };
-    let square_mils = (amps / (k * WARMER_K.powf(0.44))).powf(1.0 / 0.725);
+    let square_mils = (amps / (k * WARMER_K.powf_(0.44))).powf_(1.0 / 0.725);
     square_mils * 0.0254 * 0.0254 / (board.copper_um_of(layer) * 1e-3)
 }
 

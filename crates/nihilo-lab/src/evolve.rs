@@ -5,6 +5,7 @@
 //! ends of their tolerance, and then with `Exact`; who fails there leaves its place
 //! to others.
 
+use nihilo_ir::math::Exact as _;
 mod bench;
 mod cache;
 mod front;
@@ -152,7 +153,7 @@ impl Field for Shop<'_, '_, '_> {
         self.space.sizes()
     }
     fn log(&self, var: usize, choice: usize) -> f64 {
-        self.space.vars()[var].choices[choice].value.value.max(f64::MIN_POSITIVE).ln()
+        self.space.vars()[var].choices[choice].value.value.max(f64::MIN_POSITIVE).ln_()
     }
     fn tolerance(&self, var: usize) -> f64 {
         tolerance(self.space.d, self.space.vars()[var].part)
@@ -365,7 +366,7 @@ impl Shop<'_, '_, '_> {
         faults.extend(wrong(&d, if exact.holds() { &now } else { &exact }));
         if faults.is_empty() {
             let models = t.models();
-            let logs: Vec<f64> = d.search.vars.iter().map(|v| d.parts[v.part].value.map_or(0.0, |q| q.value.ln())).collect();
+            let logs: Vec<f64> = d.search.vars.iter().map(|v| d.parts[v.part].value.map_or(0.0, |q| q.value.ln_())).collect();
             let point = t.point(self, &logs);
             let corners: Vec<Design> = t.corners(&models, &point).iter().map(|e| spread(&d, e)).collect();
             let verdicts = self.at_the_ends(&corners)?;

@@ -4,6 +4,7 @@
 use super::faults::{self, add_part, unwire, wire};
 use super::{station, text};
 use crate::crew::mistrust;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, Image, Injection, RunOptions, Session, SessionOptions, Snapshot, build_with};
@@ -595,12 +596,12 @@ impl Charging {
     /// Capacitance from the time to 63 %.
     fn farads(&self) -> f64 {
         let last = self.curve.last().map_or(0.0, |p| p.1);
-        let goal = last * (1.0 - (-1.0f64).exp());
+        let goal = last * (1.0 - (-1.0f64).exp_());
         let Some(after) = self.curve.iter().position(|p| p.1 >= goal) else { return 0.0 };
         let (t1, v1) = self.curve[after];
         let (t0, v0) = if after == 0 { (0.0, 0.0) } else { self.curve[after - 1] };
         // Between two looks the net follows an exponential.
-        let left = |v: f64| (1.0 - v / last).max(1e-12).ln();
+        let left = |v: f64| (1.0 - v / last).max(1e-12).ln_();
         let share = if v1 > v0 { (left(goal) - left(v0)) / (left(v1) - left(v0)) } else { 1.0 };
         let parallel = station::OHMS_SOURCE * self.ohms / (station::OHMS_SOURCE + self.ohms);
         if parallel > 0.0 { (t0 + share * (t1 - t0)) / parallel } else { 0.0 }

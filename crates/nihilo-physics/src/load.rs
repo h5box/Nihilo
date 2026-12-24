@@ -4,6 +4,7 @@
 use crate::copper::warmer;
 use crate::hotloop::net_of;
 use crate::losses::{Fet, channel_ohms};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -76,7 +77,7 @@ pub fn growing(d: &Design, runs: &[SimReport], lasting: bool) -> Vec<Growing> {
                 let ohms = switched_ohms(d, p, e, n, s.peak_amps).unwrap_or(0.0);
                 Growing { channel: (amps * s.peak_amps * ohms).min(watts), ..Growing::default() }
             }
-            _ => Growing { channel: (s.peak_amps.powi(2) * inner_ohms(elements)).min(watts), ..Growing::default() },
+            _ => Growing { channel: (s.peak_amps.powi_(2) * inner_ohms(elements)).min(watts), ..Growing::default() },
         };
         (watts, growing)
     };

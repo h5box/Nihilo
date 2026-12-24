@@ -1,6 +1,7 @@
 //! Physical quantities. A [`Quantity`] always stores its value in the SI base
 //! unit of its [`Unit`]; prefixes exist only in source text and in display.
 
+use crate::math::Exact as _;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
@@ -160,7 +161,7 @@ impl Quantity {
         let scaled = match scale {
             Scale::Pow10(0) => value,
             Scale::Pow10(p) if !text[..digits].contains(['e', 'E']) => format!("{}e{}", &text[..digits], p).parse().unwrap_or(value),
-            Scale::Pow10(p) => value * 10f64.powi(p),
+            Scale::Pow10(p) => value * 10f64.powi_(p),
             Scale::Factor(f) => value * f,
         };
         if !scaled.is_finite() {
