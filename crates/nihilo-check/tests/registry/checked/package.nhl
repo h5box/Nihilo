@@ -58,7 +58,7 @@ part Reg33 {
     model { ldo reg IN OUT GND IN volts 3.3V dropout_ohms 0.5ohm limit 600mA iq 60uA }
     rating { theta-ja 180C/W; junction -40C..125C; ambient -40C..85C }
     source { mpn "REG33"; price 0.1USD }
-    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 0mm 0mm }
     body 1mm x 1mm x 1mm
 }
 
@@ -70,7 +70,7 @@ part Breaker {
     pin 3 OUT power-out operating 0V..6V
     model { ldo pass IN OUT GND IN volts 9V dropout_ohms 0.1ohm limit 1uA iq 60uA }
     source { mpn "BREAKER"; price 0.1USD }
-    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
     body 1mm x 1mm x 1mm
 }
 
@@ -120,7 +120,7 @@ part Bridge {
         switch l2 OUT2 GND ron 0.3ohm
     }
     source { mpn "BRIDGE"; price 0.1USD }
-    footprint "six" { dual 6 pitch 1mm span 3mm pad 1mm x 0.5mm }
+    footprint "six" { dual 6 pitch 1mm span 3mm pad 1mm x 0.5mm; pin1 -4mm 4mm }
     body 1mm x 1mm x 1mm
 }
 
@@ -132,7 +132,7 @@ part Freewheel {
     model { diode d A K is 1e-7A rs 50mohm bv 60V }
     rating { amps 2A; volts 60V }
     source { mpn "WHEEL"; price 0.1USD }
-    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -4mm 4mm }
 }
 
 // Shuts when it sees more than 1.2 V.
@@ -141,7 +141,7 @@ part Guard {
     pin 1 OVLO input vih 1.2V vil 1.1V absolute -0.3V..6.5V required
     pin 2 GND ground
     source { mpn "GUARD"; price 0.1USD }
-    footprint "0402" { pad 1 rect 0.5mm x 0.5mm at 0mm 0mm; pad 2 rect 0.5mm x 0.5mm at 1mm 0mm }
+    footprint "0402" { pad 1 rect 0.5mm x 0.5mm at 0mm 0mm; pad 2 rect 0.5mm x 0.5mm at 1mm 0mm; pin1 -4mm 4mm }
     body 1mm x 1mm x 1mm
 }
 
@@ -166,6 +166,27 @@ part Demanding {
     body 5mm x 1mm x 1mm
 }
 
+part Unmarked {
+    class logic
+    pin 1 A power-in operating 3V..6V
+    pin 2 B ground
+    pin 3 C passive
+    pin 4 D passive
+    source { mpn "UNMARKED"; price 0.1USD }
+    footprint "four" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm }
+    body 1mm x 1mm x 1mm
+}
+
+part Lopsided {
+    class logic
+    pin 1 A power-in operating 3V..6V
+    pin 2 B ground
+    pin 3 C passive
+    source { mpn "LOPSIDED"; price 0.1USD }
+    footprint "three" { pad 1 rect 1mm x 1mm at -1mm 1mm; pad 2 rect 1mm x 1mm at 1mm 1mm; pad 3 rect 1mm x 1mm at 0mm -1mm }
+    body 1mm x 1mm x 1mm
+}
+
 part Fuse {
     class fuse
     param hold current 100mA
@@ -187,7 +208,7 @@ part Gate {
     pin 4 GND ground
     pin 5 NC no-connect
     source { mpn "GATE"; price 0.05USD }
-    footprint "gate" { dual 6 pitch 1mm span 4mm pad 1mm x 0.5mm }
+    footprint "gate" { dual 6 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -1mm 0.5mm }
     body 3mm x 2mm x 1mm
     pin 6 EN input cell io required
 }
@@ -198,7 +219,7 @@ part Fussy {
     pin 1 VCC power-in operating 3.3V..3.6V absolute -0.3V..4V
     pin 2 GND ground
     source { mpn "FUSSY"; price 0.05USD }
-    footprint "fussy" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm }
+    footprint "fussy" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -4mm 4mm }
 }
 
 part Frail {
@@ -206,7 +227,7 @@ part Frail {
     pin 1 VCC power-in operating 3V..3.32V absolute -0.3V..3.32V
     pin 2 GND ground
     source { mpn "FRAIL"; price 0.05USD }
-    footprint "fussy" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm }
+    footprint "fussy" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -4mm 4mm }
 }
 
 // Tells the one who solders it what to mind, and the assembly line solders it.
@@ -215,7 +236,7 @@ part Advised {
     pin 1 VCC power-in operating 1.8V..5.5V absolute -0.3V..6V draws 1mA
     pin 2 GND ground
     source { mpn "ADVISED"; lcsc "C1"; cpl 0deg; price 0.05USD; fitting "Not too hot." }
-    footprint "advised" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm }
+    footprint "advised" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -4mm 4mm }
 }
 
 // The same for a pair of hands.
@@ -224,7 +245,7 @@ part Handed {
     pin 1 VCC power-in operating 1.8V..5.5V absolute -0.3V..6V draws 1mA
     pin 2 GND ground
     source { mpn "HANDED"; lcsc "C1"; cpl 0deg; by-hand; price 0.05USD; fitting "Not too hot." }
-    footprint "handed" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm }
+    footprint "handed" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -4mm 4mm }
 }
 
 // Particular about its capacitors.
@@ -237,7 +258,7 @@ part Picky {
     need decoupling VCC 100nF at-most 10uF esr 5mohm..200mohm
     need decoupling CP to CN 100nF within 2mm at-most 200nF
     source { mpn "PICKY"; price 0.05USD }
-    footprint "picky" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm }
+    footprint "picky" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -4mm 4mm }
 }
 
 part Talker {
@@ -255,7 +276,7 @@ part Talker {
     function spi sck mosi miso { map P1 P2 P3 SPI1 }
     function out pin { map P4; map P5 }
     source { mpn "TALKER"; price 0.2USD }
-    footprint "so8" { dual 8 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm }
+    footprint "so8" { dual 8 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm; pin1 -4mm 4mm }
 }
 
 // Drives its data out while it is selected.
@@ -269,7 +290,7 @@ part Memory {
     pin 6 GND ground
     port spi spi { sck CK; mosi DI; miso DO; cs CS }
     source { mpn "MEMORY"; price 0.2USD }
-    footprint "so6" { dual 6 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm }
+    footprint "so6" { dual 6 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm; pin1 -4mm 4mm }
 }
 
 // For small voltages.
@@ -279,7 +300,7 @@ part Plug {
     pin 2 N passive
     rating { volts 4V }
     source { mpn "PLUG"; price 0.1USD }
-    footprint "plug" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+    footprint "plug" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -4mm 4mm }
 }
 
 // Bursts when it is turned round; 1 V does no harm.
@@ -302,7 +323,7 @@ part Secret {
     pin 3 GND ground
     need tie TEST GND
     source { mpn "SECRET"; price 0.1USD }
-    footprint "row" { pad 1 rect 1mm x 1mm at -2mm 0mm; pad 2 rect 1mm x 1mm at 0mm 0mm; pad 3 rect 1mm x 1mm at 2mm 0mm }
+    footprint "row" { pad 1 rect 1mm x 1mm at -2mm 0mm; pad 2 rect 1mm x 1mm at 0mm 0mm; pad 3 rect 1mm x 1mm at 2mm 0mm; pin1 -4mm 4mm }
 }
 
 // Of any size.
@@ -335,7 +356,7 @@ part Glow {
     model { diode d A K is 1e-20A n 2 rs 5ohm }
     rating { amps 20mA }
     source { mpn "GLOW"; price 0.01USD }
-    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -4mm 4mm }
 }
 
 part Clamp {
@@ -345,7 +366,7 @@ part Clamp {
     through K A
     model { diode d A K is 1e-11A n 1.4 rs 0.06ohm bv 6.7V }
     source { mpn "CLAMP"; price 0.1USD }
-    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -4mm 4mm }
 }
 
 part Zener {
@@ -356,7 +377,7 @@ part Zener {
     model { diode d A K is 1e-17A bv 3.23V rbv 13ohm }
     rating { amps 106mA }
     source { mpn "ZENER"; price 0.1USD }
-    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -4mm 4mm }
 }
 
 // It breaks down later than its datasheet promises, and that is no permission.
@@ -368,7 +389,7 @@ part Blocks {
     model { diode d A K is 1e-17A bv 5V rbv 13ohm }
     rating { amps 106mA; volts 3.23V }
     source { mpn "BLOCKS"; price 0.1USD }
-    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -4mm 4mm }
 }
 
 part Key {
@@ -388,7 +409,7 @@ part Low {
     pin 3 D passive
     model { nmos m D G S vto 1.4V kp 140 }
     source { mpn "LOW"; price 0.1USD }
-    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
 }
 
 part High {
@@ -398,7 +419,7 @@ part High {
     pin 3 D passive
     model { pmos m D G S vto 1.2V kp 37 }
     source { mpn "HIGH"; price 0.1USD }
-    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
 }
 
 part Meter {
@@ -411,7 +432,7 @@ part Meter {
     port i2c I2C { sda SDA; scl SCL; address 0x44; max 400kHz }
     rating { ambient -10C..60C }
     source { mpn "METER"; price 1USD }
-    footprint "m" { dual 4 pitch 1mm span 2mm pad 0.6mm x 0.4mm }
+    footprint "m" { dual 4 pitch 1mm span 2mm pad 0.6mm x 0.4mm; pin1 -4mm 4mm }
 }
 
 part Relic {
@@ -419,7 +440,7 @@ part Relic {
     pin 1 A passive
     pin 2 B passive
     source { mpn "RELIC"; lifecycle obsolete; price 9USD }
-    footprint "r" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }
+    footprint "r" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pin1 -4mm 4mm }
 }
 
 part Watt {
@@ -441,7 +462,7 @@ part Split {
     pin 2 VEE power-in operating -15V..0V
     pin 3 VSS ground
     source { maker "None"; mpn "SPLIT"; price 0.1USD }
-    footprint "SOT-23-3" { pad 1 rect 1mm x 0.6mm at -1mm 0.95mm; pad 2 rect 1mm x 0.6mm at -1mm -0.95mm; pad 3 rect 1mm x 0.6mm at 1mm 0mm }
+    footprint "SOT-23-3" { pad 1 rect 1mm x 0.6mm at -1mm 0.95mm; pad 2 rect 1mm x 0.6mm at -1mm -0.95mm; pad 3 rect 1mm x 0.6mm at 1mm 0mm; pin1 -4mm 4mm }
     body 1.3mm x 2.9mm x 1mm
 }
 
@@ -454,7 +475,7 @@ part Strong {
     model { nmos m D G S vto 1.4V kp 140 }
     rating { amps 40A }
     source { mpn "STRONG"; price 0.1USD }
-    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
 }
 
 part Screwed {
@@ -510,7 +531,7 @@ part Thrifty {
     pin 1 VCC power-in operating 1.8V..5.5V absolute -0.3V..6V draws 1mA
     pin 2 GND ground
     source { mpn "THRIFTY"; price 0.05USD }
-    footprint "thrifty" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm }
+    footprint "thrifty" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -4mm 4mm }
 }
 
 // Its maker lets a second supply and an input stay open.
@@ -521,7 +542,7 @@ part Easy {
     pin 3 VIO power-in operating 1.8V..5.5V absolute -0.3V..6V optional
     pin 4 EN input supply VCC vih 0.7 vil 0.3 over-supply 0.3V optional
     source { mpn "EASY"; price 0.05USD }
-    footprint "easy" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm }
+    footprint "easy" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -4mm 4mm }
 }
 
 // Says that it draws a lot.
@@ -530,7 +551,7 @@ part Hungry {
     pin 1 VCC power-in operating 1.8V..5.5V absolute -0.3V..6V draws 400mA
     pin 2 GND ground
     source { mpn "HUNGRY"; price 0.05USD }
-    footprint "hungry" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm }
+    footprint "hungry" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -4mm 4mm }
 }
 
 // Runs from 3.3 V when its own regulator is bridged.
@@ -540,7 +561,7 @@ part Bridged {
     pin 2 GND ground
     pin 3 V3 power-out operating 3V..3.6V absolute -0.3V..5V
     source { mpn "BRIDGED"; price 0.05USD }
-    footprint "row" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+    footprint "row" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
 }
 
 // A switch, modelled as a regulator that wants more than it gets.
@@ -552,7 +573,7 @@ part Pass {
     model { ldo pass IN OUT GND IN volts 15V dropout_ohms 80mohm limit 1uA }
     rating { theta-ja 180C/W; junction -40C..125C }
     source { mpn "PASS"; price 0.1USD }
-    footprint "row" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+    footprint "row" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
 }
 
 part Charger {
@@ -562,7 +583,7 @@ part Charger {
     pin 3 BAT power-out operating 0V..4.242V
     model { ldo charge IN BAT GND IN volts 4.2V dropout_ohms 500mohm limit 500mA }
     source { mpn "CHARGER"; price 0.1USD }
-    footprint "row" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+    footprint "row" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
 }
 
 // A rectifier with a limit.
@@ -574,7 +595,7 @@ part Rectifier {
     model { diode d A K is 1e-8A n 1.1 rs 0.05ohm }
     rating { amps 1A; volts 40V }
     source { mpn "RECTIFIER"; price 0.02USD }
-    footprint "sma" { pad 1 rect 1mm x 1mm at -2mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }
+    footprint "sma" { pad 1 rect 1mm x 1mm at -2mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pin1 -4mm 4mm }
 }
 
 // A surge clamp for supplies of up to 5 V.
@@ -586,7 +607,7 @@ part Surge {
     model { diode d A K is 1e-11A n 1.4 rs 0.06ohm bv 6.7V }
     rating { standoff 5V; peak-amps 40A }
     source { mpn "SURGE"; price 0.1USD }
-    footprint "sma" { pad 1 rect 1mm x 1mm at -2mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }
+    footprint "sma" { pad 1 rect 1mm x 1mm at -2mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pin1 -4mm 4mm }
 }
 
 // A motor that hangs on two pads.
@@ -596,5 +617,5 @@ part Spins {
     pin 2 N passive
     model { resistor r P N ohms 1kohm }
     source { mpn "SPINS"; price 1USD }
-    footprint "0603" { pad 1 rect 0.8mm x 0.8mm at -0.8mm 0mm; pad 2 rect 0.8mm x 0.8mm at 0.8mm 0mm }
+    footprint "0603" { pad 1 rect 0.8mm x 0.8mm at -0.8mm 0mm; pad 2 rect 0.8mm x 0.8mm at 0.8mm 0mm; pin1 -4mm 4mm }
 }

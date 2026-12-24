@@ -106,6 +106,7 @@ part Bq76930 {
     // As the maker's land pattern DBT0044A, which has the same feet: there is none for 30 of them.
     footprint "TSSOP-30" {
         dual 30 pitch 0.5mm span 5.8mm pad 1.5mm x 0.3mm
+        pin1 -3.2mm 4.05mm
         courtyard 7.8mm x 8.3mm
     }
     body 4.4mm x 7.8mm x 1.2mm color "#202020"

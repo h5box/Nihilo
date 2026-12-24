@@ -1044,6 +1044,19 @@ fn nothing_melts() {
     // A plug for small currents, and a supply that gives no more.
     assert_eq!(behind("Jack", direct, "Mains"), [""; 0]);
     assert_eq!(behind("Screwed", direct, "Small3A"), [""; 0]);
+    // The supply comes in at `j`, behind which there is a fuse; at `k` the wires of a red button go out and come back.
+    let button = |fed: &str| {
+        of(
+            "C063",
+            &format!(
+                "net VIN 12V\nnet V12 12V\nnet BACK\nj: Screwed\nj.P -- VIN\nj.N -- GND\nk: Screwed\nk.P -- VIN\nk.N -- BACK\n\
+                 VIN -- f: Thick -- V12\nq: Strong\nq.D -- V12\nq.S -- GND\na: Strong\na.D -- VIN\na.S -- V12\nharness {{ s: Mains\ns.P -- {fed}.P\ns.N -- GND }}"
+            ),
+        )
+    };
+    let said = |name: &str| format!("nothing melts between {name} and a: a short behind it gets all that the supply has");
+    assert_eq!(button("j"), [said("j")]);
+    assert_eq!(button("k"), [said("k")]);
     // A large plug that nothing feeds is an output.
     let output = "net V12 12V\nq: Strong\nq.D -- V12\nq.S -- GND\nj: Screwed\nj.P -- V12\nj.N -- GND";
     assert_eq!(of("C063", output), [""; 0]);
@@ -1108,6 +1121,11 @@ fn a_sensor_behind_a_filter() {
     assert_eq!(found("Thrifty", "330ohm"), [""; 0]);
     assert_eq!(found("Thrifty", "10k"), ["C006"]);
     assert_eq!(found("Frail", "330ohm"), ["C006"]);
+    let told = check(&format!(
+        "use checked\ndevice T {{ {BASE}\nnet VT 3.3V\nV3 -- r: Watt(330ohm) -- VT\nx: Frail\nx.VCC -- VT\nx.GND -- GND\n}}"
+    ));
+    let help = told.0.iter().find(|d| d.code == "C006").and_then(|d| d.help.clone()).unwrap();
+    assert!(help.starts_with("r with 330Ω counts as a signal path: up to 100Ω"), "{help}");
 }
 
 #[test]
@@ -1197,6 +1215,32 @@ fn three_volts_into_a_driver_on_twelve() {
         told[0].message.contains("needs 9V") && told[0].help.as_deref().is_some_and(|h| h.contains("a driver that reads 3.3V")),
         "{told:?}"
     );
+}
+
+#[test]
+fn a_part_without_a_mark() {
+    let found = |part: &str| {
+        let all = severity(&format!("use checked\ndevice T {{ {BASE}\n{part}\n}}"));
+        all.into_iter().filter(|c| c.starts_with("C045")).collect::<Vec<_>>()
+    };
+    assert_eq!(found("u: Unmarked\nu.A -- VIN\nu.B -- GND"), ["C045?"]);
+    // Turned it lies beside its pads.
+    assert_eq!(found("u: Lopsided\nu.A -- VIN\nu.B -- GND"), [""; 0]);
+    // It is the same turned round, or there is a dot.
+    assert_eq!(found("u: Unmarked\nu.A -- GND\nu.B -- GND\nu.C -- GND\nu.D -- GND"), [""; 0]);
+    assert_eq!(found("r: Watt(1k)\nr.A -- VIN\nr.B -- GND\nc: Compatible\nc.VCC -- VIN\nc.GND -- GND\nc.IN -- GND"), [""; 0]);
+}
+
+/// 5 V through 10 kohm onto an input that bears 3.6 V, with a lower half of two resistors in a row.
+#[test]
+fn a_divider_of_three() {
+    let found = |low: &str| {
+        with(&format!("net MID\nnet LOW\nVIN -- a: Watt(10k) -- MID\nh: Gate\nh.VCC -- V3\nh.GND -- GND\nh.EN -- V3\nh.A -- MID\n{low}"))
+    };
+    assert_eq!(found("MID -- b: Watt(10k) -- LOW -- c: Watt(5.6k) -- GND"), [""; 0]);
+    // Behind this one there is nothing, or another way to the 5 V.
+    assert_eq!(found("MID -- b: Watt(10k) -- LOW\nLOW -- c: Cap(100nF) -- GND"), ["C010"]);
+    assert_eq!(found("MID -- b: Watt(10k) -- LOW -- c: Watt(5.6k) -- VIN"), ["C010"]);
 }
 
 #[test]

@@ -550,12 +550,17 @@ fn unfed(f: &Facts, out: &mut Diags) {
         });
         // The negative supply of a chip may lie on ground.
         if used && net.kind != NetKind::Ground && !fed.contains(&id) {
-            out.push(
-                Diag::error("C006", format!("nothing feeds {}", net.name))
-                    .at_opt(net.origin.as_ref())
-                    .about(&net.name)
-                    .help("it needs a connector, a regulator output or a path from another supply"),
-            );
+            let large = f.resistors(id).filter(|(_, _, to)| fed.contains(to)).min_by(|a, b| a.1.total_cmp(&b.1));
+            let help = match large {
+                Some((part, ohms, _)) => format!(
+                    "{} with {} counts as a signal path: up to {} feed a supply, and more where all that hangs behind says with `draws` that it loses no more than a tenth of the voltage",
+                    f.path(part),
+                    format_si(ohms, Unit::Ohm),
+                    format_si(SUPPLY_OHMS, Unit::Ohm)
+                ),
+                None => "it needs a connector, a regulator output or a path from another supply".into(),
+            };
+            out.push(Diag::error("C006", format!("nothing feeds {}", net.name)).at_opt(net.origin.as_ref()).about(&net.name).help(help));
         }
     }
 }

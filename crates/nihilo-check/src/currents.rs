@@ -65,7 +65,9 @@ fn unfused(f: &Facts, out: &mut Diags) {
             }
             let gives = match def.class {
                 PartClass::Battery => def.pins[pin].kind == PinKind::PowerOut,
-                PartClass::Connector => !usb && def.pins[pin].max_amps.is_some_and(|a| a >= LARGE) && fed_with(d, net) >= LARGE,
+                PartClass::Connector => {
+                    !usb && def.pins[pin].max_amps.is_some_and(|a| a >= LARGE) && fed_with(d, net, PinRef { part: id, pin }) >= LARGE
+                }
                 _ => false,
             };
             if !gives {
@@ -91,9 +93,11 @@ fn unfused(f: &Facts, out: &mut Diags) {
     }
 }
 
-/// What feeds a net from outside gives at most, amperes: endless where nobody says, nothing where nobody feeds it.
-fn fed_with(d: &Design, net: NetId) -> f64 {
-    let feeds = d.pins_on(net).filter(|(r, p)| d.def(r.part).is_virtual() && p.kind == PinKind::PowerOut);
+/// What feeds a net from outside through this plug gives at most, amperes: endless where nobody says, nothing where
+/// nobody feeds it, or where the source says that the supply is plugged in somewhere else.
+fn fed_with(d: &Design, net: NetId, plug: PinRef) -> f64 {
+    let here = |r: PinRef| d.plugged(r).next().is_none() || d.plugged(r).any(|real| real == plug);
+    let feeds = d.pins_on(net).filter(|(r, p)| d.def(r.part).is_virtual() && p.kind == PinKind::PowerOut && here(*r));
     let gives = |r: PinRef| d.parts[r.part].params.get("amps").map(|q| q.value).or(d.def(r.part).ratings.amps).unwrap_or(f64::INFINITY);
     feeds.map(|(r, _)| gives(r)).fold(0.0, f64::max)
 }

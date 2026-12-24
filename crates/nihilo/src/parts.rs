@@ -1,7 +1,7 @@
 //! `nihilo parts`: parts by what they are and by what they stand.
 
 use crate::{Context, Done, Outcome, fail};
-use nihilo_ir::{Diag, Diags, PartDef, PinKind, Quantity, Range, Sourcing, Unit, format_si};
+use nihilo_ir::{Diag, Diags, ElementKind, PartDef, PinKind, Quantity, Range, Sourcing, Unit, format_si};
 use nihilo_lang::{PackageInfo, PartInfo, Project, closest, describe};
 use serde_json::{Map, Value, json};
 use std::cmp::Ordering;
@@ -16,7 +16,7 @@ const PIECES: u32 = 100;
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Parts {
-    /// Words and conditions, all of which must hold, in quotes: "transistor volts>=60V amps>=20A". Words are looked for, from their beginning, in class, package, type, order number, maker, footprint, interfaces and description. Conditions compare (= < <= > >=) a rating (volts, amps, peak-amps, watts, theta-ja, junction, ambient, esd-hbm, esd-contact), the supply it runs from (supply=3.3V), its price for 100 (usd<0.10) or a number of its catalog (value=10uH, dcr<=50mohm)
+    /// Words and conditions, all of which must hold, in quotes: "transistor volts>=60V amps>=20A". Words are looked for, from their beginning, in class, package, type, order number, maker, footprint, interfaces and description; a number with its unit (22uF) is what the part is asked for by. Conditions compare (= < <= > >=) a rating (volts, amps, peak-amps, watts, theta-ja, junction, ambient, esd-hbm, esd-contact), the supply it runs from (supply=3.3V), its price for 100 (usd<0.10) or a number of its catalog (value=10uH, dcr<=50mohm)
     what: String,
 }
 
@@ -73,7 +73,7 @@ impl Parts {
         for c in &conditions {
             known(c, &all)?;
         }
-        let named: Vec<Product> = all.into_iter().filter(|p| words.iter().all(|w| begins(&p.words, w))).collect();
+        let named: Vec<Product> = all.into_iter().filter(|p| words.iter().all(|w| begins(&p.words, &plain(w)) || p.is_worth(w))).collect();
         let mut silent = 0;
         let mut found = Vec::new();
         for p in named {
@@ -92,6 +92,11 @@ impl Parts {
     }
 }
 
+/// `load-switch` and `Load switch` are the same words.
+fn plain(text: &str) -> String {
+    text.to_lowercase().replace('-', " ")
+}
+
 /// Whether a word of the text begins like this: `fuse` is no part of `Littelfuse`.
 fn begins(text: &str, word: &str) -> bool {
     text.match_indices(word).any(|(at, _)| !text[..at].ends_with(char::is_alphanumeric))
@@ -108,7 +113,7 @@ fn read(what: &str) -> Result<(Vec<String>, Vec<Condition>), Diags> {
     for piece in joined.split_whitespace() {
         let sign = OPS.iter().filter_map(|(s, op)| Some((piece.find(s)?, *s, *op))).min_by_key(|(at, s, _)| (*at, usize::MAX - s.len()));
         let Some((at, sign, op)) = sign else {
-            words.push(piece.to_lowercase());
+            words.push(piece.to_string());
             continue;
         };
         let (name, number) = (&piece[..at], &piece[at + sign.len()..]);
@@ -156,6 +161,15 @@ fn fits(q: Quantity, unit: Unit) -> bool {
     q.unit == unit || (q.unit == Unit::One && unit == Unit::Usd)
 }
 
+impl Product {
+    /// Whether a word is a number with its unit, such as `22uF`, and the part is asked for by just that.
+    fn is_worth(&self, word: &str) -> bool {
+        let Ok(q) = Quantity::parse(word) else { return false };
+        let is = |name: &String| Condition { name: name.clone(), op: Op::Is, to: q }.holds(self) == Some(true);
+        q.unit != Unit::One && self.params.iter().any(is)
+    }
+}
+
 impl Condition {
     /// `None` if the part does not say. Of a range, `>=` asks for its upper end, `<=` for its lower one,
     /// and `=` whether it holds the number.
@@ -179,6 +193,7 @@ impl Condition {
 
 /// Every product of a part: each row of its catalog, or the part alone.
 fn products(info: &PackageInfo, p: &PartInfo, out: &mut Vec<Product>) {
+    let linear = p.elements.iter().flatten().any(|e| e.kind == ElementKind::Ldo);
     let mut add = |def: &PartDef, source: &Sourcing, row: Option<&nihilo_lang::RowInfo>| {
         let mut numbers = ratings(def);
         for (name, q) in row.iter().flat_map(|r| &r.numbers) {
@@ -197,8 +212,9 @@ fn products(info: &PackageInfo, p: &PartInfo, out: &mut Vec<Product>) {
         words.extend(source.lcsc.as_deref());
         words.extend(def.ports.iter().map(|x| x.interface.name()));
         words.extend(def.functions.iter().map(|x| x.interface.name()));
+        words.extend(linear.then_some("ldo linear regulator"));
         words.extend(row.iter().flat_map(|r| &r.texts).map(String::as_str));
-        let words = words.join("\n").to_lowercase();
+        let words = plain(&words.join("\n"));
         out.push(Product {
             package: info.path.clone(),
             ty: def.name.clone(),

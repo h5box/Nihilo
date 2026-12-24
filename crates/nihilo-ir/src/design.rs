@@ -198,6 +198,32 @@ impl Design {
         let same_both_ways = [PartClass::Resistor, PartClass::Capacitor, PartClass::Inductor, PartClass::Fuse];
         !same_both_ways.contains(&self.def(part).class) || self.footprint(part).pin1_mark.is_some()
     }
+    /// Whether the part lies as well on its pads when it is turned, by a half or a quarter, and is wired wrongly then.
+    pub fn fits_turned(&self, part: PartId) -> bool {
+        const SAME_MM: f64 = 0.05;
+        // Where the pads lie to each other, not to the frame: that is not always their middle.
+        let pads: Vec<&crate::Pad> = self.footprint(part).pads.iter().collect();
+        let n = pads.len().max(1) as f64;
+        let (cx, cy) = (pads.iter().map(|p| p.x).sum::<f64>() / n, pads.iter().map(|p| p.y).sum::<f64>() / n);
+        let near = |a: f64, b: f64| (a - b).abs() < SAME_MM;
+        [(-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)].into_iter().any(|(cos, sin): (f64, f64)| {
+            let lands = pads.iter().map(|p| {
+                let (x, y) = (p.x - cx, p.y - cy);
+                let (x, y) = (cx + x * cos - y * sin, cy + x * sin + y * cos);
+                let (w, h) = if sin == 0.0 { (p.w, p.h) } else { (p.h, p.w) };
+                let on = |q: &&&crate::Pad| {
+                    near(q.x, x)
+                        && near(q.y, y)
+                        && near(q.w, w)
+                        && near(q.h, h)
+                        && q.kind == p.kind
+                        && q.drill.is_some() == p.drill.is_some()
+                };
+                pads.iter().find(on).map(|q| self.pad_net(part, p) != self.pad_net(part, q))
+            });
+            lands.collect::<Option<Vec<bool>>>().is_some_and(|wrong| wrong.contains(&true))
+        })
+    }
     /// Parts that exist on the board: neither the simulated harness nor what is off the board.
     pub fn real_parts(&self) -> impl Iterator<Item = (PartId, &Part)> {
         self.parts.iter().enumerate().filter(|(id, _)| self.def(*id).on_board())

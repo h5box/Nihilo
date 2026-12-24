@@ -79,6 +79,7 @@ part Bq76920 {
     // The maker's land pattern PW0020A.
     footprint "TSSOP-20" {
         dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
+        pin1 -3.2mm 3.55mm
         courtyard 7.8mm x 7mm
     }
     body 4.4mm x 6.5mm x 1.2mm color "#202020"

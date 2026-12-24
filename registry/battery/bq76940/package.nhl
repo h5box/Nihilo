@@ -127,6 +127,7 @@ part Bq76940 {
     // The maker's land pattern DBT0044A.
     footprint "TSSOP-44" {
         dual 44 pitch 0.5mm span 5.8mm pad 1.5mm x 0.3mm
+        pin1 -3.2mm 5.8mm
         courtyard 7.8mm x 11.5mm
     }
     body 4.4mm x 11mm x 1.2mm color "#202020"

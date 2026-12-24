@@ -28,6 +28,16 @@ pub fn check(f: &Facts, out: &mut Diags) {
             let help = "write `by-hand` in its `source` if a person is to solder it, or leave `fitting` out";
             out.push(f.about(Diag::warning("C044", text), id).help(help));
         }
+        // A button and a crystal do the same either way round, and so do two legs, but for a diode's.
+        let one_way = || p.elements.iter().filter(|e| e.kind == ElementKind::Diode).count() == 1;
+        let turns =
+            matches!(def.class, PartClass::Switch | PartClass::Crystal) || !f.d.has_direction(id) || (def.pins.len() < 3 && !one_way());
+        let foot = f.d.footprint(id);
+        if def.on_board() && foot.pin1_mark.is_none() && foot.edge.is_none() && !turns && f.d.fits_turned(id) {
+            let text = format!("{} lies on its pads turned round as well, and nothing on the board says which way is right", p.path);
+            let help = "its footprint needs `pin1 X Y`, where the dot is printed: beside the pad with the mark of the case";
+            out.push(f.about(Diag::warning("C045", text), id).help(help));
+        }
         if let Some(r) = def.ratings.ambient_c {
             let a = limits.ambient_c;
             if a.min < r.min || a.max > r.max {

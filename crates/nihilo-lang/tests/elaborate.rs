@@ -173,6 +173,12 @@ fn a_part_that_cannot_be_meant() {
         package(&PART.replace(old, new), ("eye.csv", rows))
     };
     assert!(said("class", "class", ROWS).is_empty(), "{:#?}", said("class", "class", ROWS));
+    // A flag that only pulls down needs no levels; what is read through it does.
+    let flag = "open-drain drive 100ohm";
+    assert!(said("input supply VCC vih 0.7 vil 0.3", flag, ROWS).is_empty());
+    let read = format!("{flag}\nport bus I2C {{ sda IN; scl IN; address 0x40 }}");
+    let told = said("input supply VCC vih 0.7 vil 0.3", &read, ROWS);
+    assert!(told.iter().any(|d| d.message == "pin IN needs a `supply`, or `vih` and `vil` in volts"), "{told:#?}");
     for (old, new, code, line, says) in [
         (
             "vih 0.7 vil 0.3",

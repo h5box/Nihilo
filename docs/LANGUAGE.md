@@ -900,7 +900,8 @@ settled when it moves by less than 10 µV. Whoever writes the package fills it i
 the converter at its largest gain or with its noise if that is more; the solver goes down to a tenth
 of it, and no lower than 1 nV.
 
-Whatever reads a level needs a `supply`, or `vih` and `vil` in volts.
+Whatever reads a level needs a `supply`, or `vih` and `vil` in volts. An `open-drain` pin that belongs to no
+`port` only pulls down, and needs neither.
 
 `cell io { supply VDD; vih 0.7; .. }` gives a set of attributes a name;
 `pin 5 PA1 bidir cell io` uses it. **`through A B`** lets the part stand in a chain,

@@ -652,6 +652,13 @@ usually a different part is needed.
 order sheet beside the parts that are soldered by hand. The assembly line solders whatever has an `lcsc`
 number and a `cpl` angle, and reads nothing. `by-hand` takes the part away from it.
 
+### C045 - Nothing says which way round
+
+The pads of the part look the same when it is turned, and its pins do not: one soldered the wrong way
+round fits perfectly. `pin1 -2.5mm 1.9mm` in its `footprint` prints a dot there, and the order sheet
+names the pin beside it. A part that fits one way only, or whose pads are all the same to the circuit,
+gets no word.
+
 ### C050 - Firmware and microcontroller do not match
 
 A microcontroller without firmware, or firmware without a microcontroller. An empty
