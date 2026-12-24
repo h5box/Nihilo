@@ -14,6 +14,7 @@ nihilo-geom = { path = "crates/nihilo-geom" }
 nihilo-fab = { path = "crates/nihilo-fab" }
 nihilo-mech = { path = "crates/nihilo-mech" }
 nihilo-physics = { path = "crates/nihilo-physics" }
+nihilo-solid = { path = "crates/nihilo-solid" }
 nihilo-lab = { path = "crates/nihilo-lab" }
 nihilo-decompile = { path = "crates/nihilo-decompile" }
 nihilo-lang = { path = "crates/nihilo-lang" }
@@ -38,6 +39,17 @@ result_large_err = "allow"
 opt-level = 1
 # Backtraces with lines. Variables would triple the size of eighty test programs.
 debug = "line-tables-only"
+
+# The geometry kernel panics where it doubts itself when built with these, and returns an error
+# without. Nihilo checks what comes out either way.
+[profile.dev.package]
+arris-ops = { debug-assertions = false, opt-level = 3 }
+arris-geom = { debug-assertions = false, opt-level = 3 }
+arris-topo = { debug-assertions = false, opt-level = 3 }
+arris-math = { debug-assertions = false, opt-level = 3 }
+arris-mesh = { debug-assertions = false, opt-level = 3 }
+arris-check = { debug-assertions = false, opt-level = 3 }
+arris-io = { debug-assertions = false, opt-level = 3 }
 
 # `cargo build --profile profiling`, to see in which lines the time goes. They would make the
 # program that people install seven times as large.
