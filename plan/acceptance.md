@@ -17,9 +17,9 @@ docs/STATUS.md and in the report to the user.
 | **B** `nihilo -C examples/joint24 check`, `sim`, `redteam`, `fab` | no error; torque at stall within 5 % of the formula; four layers, routed by the program, KiCad without an error; every remark of `reviews/joint24.md` repaired or answered in docs/JOINT.md | `joint` |
 | **B** one test with the published image of KRC | firmware of others, unchanged, turns the simulated motor | `stm32-motor` |
 | **B** ten minutes at 10 A | the hottest part, from the physics stage, with the copper as it was routed | `power-physics` |
-| **C** `nihilo -C examples/arm6 check` | load of the bus, sums of currents, holding torques, and the proof of the stop with what it rests on | `machine` |
+| **C** `nihilo -C examples/arm6 check` | load of the bus, sums of currents, holding torques (with six joints B in place of three it says that the shoulder cannot hold them), and the proof of the stop with what it rests on | `machine` |
 | **C** `nihilo -C examples/arm6 motion` | MJCF that MuJoCo loads, with the same holding torques | `machine`, `dynamics` |
-| **C** `nihilo -C examples/arm6 sim` | six joints with six firmwares and the hub follow a path; one is blocked, one cable is cut, the stop is pressed. How many times slower than reality is said, whatever it is | `machine`, `runtime`, `joint`, `arm` |
+| **C** `nihilo -C examples/arm6 sim` | six axes, three joints B with their own firmware and three servos, follow a path as the hub says; one is blocked, one cable is cut, the stop is pressed. How many times slower than reality is said, whatever it is | `machine`, `runtime`, `joint`, `arm` |
 | **C** `nihilo -C examples/arm6 fab` | packages of all boards, cables, bodies, one list of what to buy with its price | `machine`, `layers`, `solids` |
 
 ## 2. Parts and chips
