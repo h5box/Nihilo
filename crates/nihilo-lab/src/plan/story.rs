@@ -175,6 +175,23 @@ pub fn forbidden(d: &Design, terminal: Option<PartId>) -> Vec<String> {
     never
 }
 
+/// The lines of a text that are still to come after somebody has heard this. A scenario waits
+/// for the end of all that was ever said, a jig for one new line after the other.
+pub fn new_lines(text: &str, heard: &str) -> Vec<String> {
+    let alike = |s: &str| {
+        let lines = s.lines().map(|l| l.trim_end_matches('\r')).filter(|l| !l.is_empty());
+        lines.map(|l| Line::of(l).pattern(|_| true)).collect::<Vec<_>>()
+    };
+    let (lines, heard) = (alike(text), alike(heard));
+    let known = |n: &usize| {
+        let last = heard.len().checked_sub(*n).map(|from| &heard[from..]);
+        // The text may begin in the middle of a line.
+        last.is_some_and(|last| last.iter().zip(&lines).enumerate().all(|(i, (h, l))| if i == 0 { h.ends_with(l) } else { h == l }))
+    };
+    let known = if lines.len() > 1 { (0..=lines.len()).rev().find(known).unwrap_or(0) } else { 0 };
+    lines[known..].to_vec()
+}
+
 /// A line of text cut into numbers and what is between them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Line {
@@ -220,6 +237,16 @@ impl Line {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lines_that_are_still_to_come() {
+        let all = "work running\r\nwork ready\r\nwork running";
+        assert_eq!(new_lines(all, "hello\r\nwork running\r\n"), ["work ready", "work running"]);
+        assert_eq!(new_lines(all, "hello\r\n"), ["work running", "work ready", "work running"]);
+        assert_eq!(new_lines("ready\nT=20.5", "all ready\nT=21.0\n"), Vec::<String>::new());
+        // One line may come again and again.
+        assert_eq!(new_lines("T=20.5\r\n", "T=20.5\r\n"), ["T={}"]);
+    }
 
     #[test]
     fn lines_are_cut_at_numbers() {

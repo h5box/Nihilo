@@ -267,7 +267,7 @@ firmware and of a person comes from the scenarios, and only from these:
 | `at .. send term "..."` | the jig types it, to the terminal that the scenarios have most to do with |
 | `at .. press sw`, `set sw.pressed` | the operator does it |
 | `set` of a temperature above 35 °C, of a humidity above the usual | hot air, or a breath, on that sensor |
-| `expect term "..."` between one act and the next | the jig waits for it, one and a half times as long |
+| `expect term "..."` between one act and the next | the jig waits for it, one and a half times as long; of several lines only for those that have not come before |
 | `expect` of a current through, or the light of, a LED or a sounder; `frequency`; `lit` of a display | the operator is asked what he sees or hears |
 
 - `at 0s set` of a part of `harness`, and `ambient` at 0 s, are skipped: the jig feeds the board.
