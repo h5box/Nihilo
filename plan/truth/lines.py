@@ -15,6 +15,8 @@ def port():
 def opened(name=None):
     s = serial.Serial()
     s.port, s.baudrate, s.timeout = name or port(), 115200, 0
+    # With none at all the first write fails on Windows while the port is quiet.
+    s.write_timeout = 2
     s.dtr = s.rts = False
     s.open()
     return s
