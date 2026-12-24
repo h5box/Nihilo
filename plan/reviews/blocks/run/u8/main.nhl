@@ -1,0 +1,34 @@
+// Every block at a voltage that its own brief allows, and that is not the one written at its port.
+use block/higher-of-two
+use block/load-cell
+use block/current-both-ways
+use block/temperature-limit
+use block/valve
+
+device Volts {
+    net CAR 12V amps 5A
+    net WALL 12V amps 5A
+    net BOTH 12V amps 5A
+    net AFTER 12V amps 5A
+    net V5 5V
+    net GND ground
+    two: HigherOfTwo
+    two.in_a -- CAR
+    two.in_b -- WALL
+    two.vout -- BOTH
+    two.gnd -- GND
+    amps: CurrentBothWays
+    amps.in -- BOTH
+    amps.out -- AFTER
+    amps.vcc -- V5
+    amps.gnd -- GND
+    scale: LoadCellInput
+    scale.vcc -- V5
+    scale.gnd -- GND
+    warm: TemperatureLimit
+    warm.vcc -- V5
+    warm.gnd -- GND
+    shut: Valve
+    shut.vin -- AFTER
+    shut.gnd -- GND
+}

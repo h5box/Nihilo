@@ -1,0 +1,4 @@
+[device]
+name = "gripper"
+version = "0.1.0"
+firmware = ["fw/main.c", "fw/bus.c", "fw/grip.c", "fw/teach.c", "fw/text.c"]
