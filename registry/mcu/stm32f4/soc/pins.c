@@ -188,7 +188,7 @@ static void port_sort(chip *c, int n) {
         if (mode == MODE_OUT && !pad_taken(c, pad))
             port->plain |= BIT(bit);
         bool wakes = exti_ports(c, bit) == (uint32_t)n && ((c->exti.rtsr | c->exti.ftsr) & BIT(bit));
-        if (mode == MODE_ALTERNATE || wakes)
+        if (mode == MODE_ALTERNATE || wakes || (pad == PA9 && usb_listens(c)))
             port->heard |= BIT(bit);
     }
 }
@@ -241,6 +241,8 @@ static void pad_level(nh_part *p, chip *c, int pad, bool high) {
     *raw = (uint16_t)(high ? *raw | bit : *raw & ~bit);
     if (pad_mode(c, pad) != MODE_ANALOG && high != sees(c, pad))
         pad_changes(p, c, pad, high);
+    if (pad == PA9 && usb_listens(c))
+        usb_wires(p, c);
 }
 
 /* ------------------------------------------------------------------- GPIO */

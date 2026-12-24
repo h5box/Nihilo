@@ -122,6 +122,8 @@ static void flash_store(nh_part *p, chip *c, uint32_t at, uint32_t value, int by
         return;
     }
     if (!(c->flash.cr & F_PG) || c->flash.cr & (F_LOCK | F_SER | F_MER)) {
+        if (!(c->flash.sr & F_PGSERR))
+            nh_note(p, "a write to the flash without PG in FLASH_CR does nothing but set PGSERR");
         flash_fails(p, c, F_PGSERR);
         return;
     }

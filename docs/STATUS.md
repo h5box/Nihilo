@@ -20,7 +20,7 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- Six types of microcontroller, the CH32V003, the ESP32-C3, the STM32G031, the STM32G431, the STM32G474 and the STM32F405. A device may have
+- Seven types of microcontroller, the CH32V003, the ESP32-C3, the STM32G031, the STM32G431, the STM32G474, the STM32F405 and the beginnings of an RP2354A. A device may have
   several, each with firmware of its own, which the simulator runs side by side. Two that both work all the time and never wait take
   turns every few instructions, which costs more than the instructions: two at 48 MHz that ask
   each other through a serial line without a pause ran 1.6 times as fast as real time on one core
@@ -254,9 +254,15 @@ which firmware is told of when it asks for another mode; the memory protection u
 debugging. An exclusive store fails only if an exception came between, and not because the address is
 another one than that of the load.
 
+Of the Cortex-M33 the secure state is all there is on a chip with the Security Extension. What leads out of it or asks
+for it is left out: `SG`, `BXNS`, `BLXNS`, the `TT` family and the instructions that hide floating-point registers are
+illegal instructions, and firmware that switches on the security attribution unit, gives interrupts to the
+other state or hides registers from it is told. The RP2354A has such a core.
+
 Cycles of these cores follow the tables of Arm's manuals and, for the M4, what they say of loads and stores
 that overlap; no chip was measured. A division counts the 12 cycles it takes at the most, a jump always 2 for
-filling the pipeline, and an access that is not aligned nothing extra. CoreMark, compiled with GCC 13
+filling the pipeline, and an access that is not aligned nothing extra. Arm publishes no cycles for the M33: it counts
+like the M4 with a division of 11 cycles, an estimate, and leaves out that it takes some pairs of instructions at once. CoreMark, compiled with GCC 13
 at -O3 and without wait states, comes to 2.1 per MHz on the M0+ and 2.6 on the M4. Arm published 1.8 to 2.5 for
 the first and 3.4 for the second, with its own compiler; how much of the gap is the compiler's is not
 known, so take the M4 as up to a quarter slower here than on the table.
@@ -276,17 +282,25 @@ boards with this chip that QEMU plays; QEMU knows neither clocks nor pins. ST's 
 in a test: SPI, I2C as controller and as target, both also by DMA, CAN, converters both ways, timers, the flash and both watchdogs. The model has the supply and its reset,
 NRST, BOOT0, the clock tree with its limits and wait states, pins with their interrupts, bit banding, CCM RAM,
 the six serial ports, all fourteen timers, both DMA controllers, the three converters with regular and injected
-groups, the two to analog, SPI as a controller, the three I2C units as controller and as target, both CAN controllers with their filters,
+groups, the two to analog, SPI as a controller, the three I2C units as controller and as target, both CAN controllers with their filters, OTG_FS as a device,
 both watchdogs, erasing and programming the flash, the Stop mode, and of RTC
 the calendar, the wake-up timer and the backup registers. Everything else is refused with a message:
-USB, Standby, option bytes, the loader of the maker, and noise and triangles of the DAC. Its output wakes up after the typical
+OTG_HS, OTG_FS as a host, Standby, option bytes, the loader of the maker, and noise and triangles of the DAC. Its output wakes up after the typical
 6.5 us and then follows at once, without its settling time of 3 us, and the 50 ohm behind its buffer are an estimate. Of I2C the SMBus mode is left out; how long the chip
 holds SDA behind the edge of SCL no document says, the model takes some 300 ns. The flash takes the typical times of the datasheet; what
 a loss of the supply leaves half erased or half programmed is made up. SPI has two data lines and no CRC, and
 its frame arrives with the last edge of the clock. Of CAN it leaves out the time triggered mode with its time stamps
 and a lost arbitration (ALST); a node that sleeps is woken by the end of a frame, not by its first bit, and since
 nobody tells what was wrong with a frame, the code of the last error is the likeliest one. Where CAN2 begins to count
-its filters the manual does not say; the model says at its own first bank. Of the serial ports it leaves out LIN, IrDA, smart
+its filters the manual does not say; the model says at its own first bank. USB has
+met no host but our own `world/computer`, which stands for Linux with a serial port. With
+TinyUSB, a driver of others (commit 2d09fd9b, its example `cdc_msc` with start-up code of ours), it is found as a serial
+port, echoes text and is found again after the plug has been out: tests/tinyusb.rs of nihilo-native, which needs a
+checkout named by `NIHILO_TINYUSB` and tries nothing without one. Where the manual is silent
+or stricter than that driver, the model follows the driver; soc/usb.c says where. OTG_FS leaves out the host,
+isochronous endpoints, the change of roles, waking the computer, the way out of stop mode by EXTI, and the current of
+its transceiver; VBUS counts from the level that a digital input takes for high. Its driver needs a crystal and stays
+silent without one, and its numbers 1209:0001 are for trials only. Of the serial ports it leaves out LIN, IrDA, smart
 cards, the synchronous mode and mute mode; of the timers DMA bursts, clearing an output by ETR, TIMx_OR and the
 trigger TRC; of DMA the flow control by a peripheral; of the converters those that work together (MULTI) and with it
 their common data register. A transfer of DMA takes five cycles, which is an estimate, and does not slow the core down. A
@@ -295,6 +309,21 @@ whether channel 4 of TIM8 starts converters while the outputs are off; the model
 takes TIM1 only. Settings (`hal_store.h`) take the last 256 KiB of the flash, because its sectors there are that large. The frequency of a crystal is a number in the source, `hse: 8MHz`: whether the
 chip is strong enough to start it is not computed. The current of the chip is interpolated between typical
 values with all peripherals off. How strongly it pulls NRST low is an estimate.
+
+**RP2354A.** Written from the datasheet of 19 November 2026 and, for what the ROM leaves behind, from its published source;
+never compared with a chip. The model has one of the two Cortex-M33, the RAM, the flash inside with its cache, the
+regulator for the core voltage with its coil and capacitors, brown-out, RUN, the ring oscillator, the crystal, both PLLs,
+the clocks with their limits and the frequency counter, the ticks, both timers, the watchdog, pins with their latches,
+overrides and interrupts, SIO without its interpolators, both UARTs, all slices of PWM and the converter. Everything
+else is refused with a message: the second core, PIO, DMA, USB, SPI, I2C, HSTX, the functions of the ROM, writing the
+flash, OTP, the random numbers, SHA-256, the coprocessors for GPIO and doubles, the RISC-V cores, the states of low power,
+and an image that the ROM would have to copy or that is not for the Arm cores. The ROM itself does not run: the model looks for the
+block that it looks for, says so when there is none, and starts the program after 3 ms. That time, the lock time
+of the PLLs, the current of a core that sleeps and how the regulator regulates are estimates; its ripple is left
+out. Every line that the cache fetches costs a whole command to the flash, 108 cycles of clk_sys as the ROM sets the interface up; lines in a row come
+sooner on the chip. A change of a clock's source takes no time. The pads have one resistance for all four
+strengths. The converter is exact: its errors, its noise and its input resistance, 100 kohm at least, are left out. A character
+reaches a UART half a bit late, when its stop bit is over.
 
 **ESP32-C3.** It has been compared with Espressif's emulator, with the manual, and in instructions, memory, SPI, one serial
 port, USB and the watchdog with a real chip (`plan/truth`). The

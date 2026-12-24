@@ -23,6 +23,7 @@
 #include "soc/dac.c"
 #include "soc/spi.c"
 #include "soc/can.c"
+#include "soc/usb.c"
 /* clang-format on */
 
 static void refuse(nh_part *p, const char *what) {
@@ -232,6 +233,8 @@ static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, in
             blocks[n].kind->write(p, c, blocks[n].n, addr - blocks[n].base, value & lanes(bytes), bytes);
     } else if (addr - FLASH_BASE < FLASH_BYTES) {
         flash_store(p, c, addr - FLASH_BASE, value, bytes);
+    } else if (addr < FLASH_BYTES && !(c->flash.cr & F_PG)) {
+        flash_store(p, c, addr, value, bytes);
     } else if (addr < FLASH_BYTES || addr >> 16 == 0x1fff) {
         refuse(p, "writing the flash at its second address, its option bytes or its OTP area");
     } else {
@@ -286,10 +289,15 @@ static void irq_share(nh_part *p, chip *c, int irq, int who, bool on) {
 
 /* ---------------------------------------------- what the runtime calls */
 
+/* DBGMCU lies among the registers of the core, but ST has put it there. */
+static bool of_debug(uint32_t addr) {
+    return addr >> 10 == 0xe0042000 >> 10;
+}
+
 uint32_t SOC_(_read)(nh_part *p, void *state, uint32_t addr, int bytes) {
     chip *c = state;
     begin(p, c);
-    if (nh_cortex_owns(addr)) {
+    if (nh_cortex_owns(addr) && !of_debug(addr)) {
         uint32_t value = nh_cortex_read(p, &arm, state, addr, bytes);
         plan(p, c);
         return value;
@@ -303,7 +311,7 @@ uint32_t SOC_(_read)(nh_part *p, void *state, uint32_t addr, int bytes) {
 void SOC_(_write)(nh_part *p, void *state, uint32_t addr, uint32_t value, int bytes) {
     chip *c = state;
     begin(p, c);
-    if (nh_cortex_owns(addr)) {
+    if (nh_cortex_owns(addr) && !of_debug(addr)) {
         nh_cortex_write(p, &arm, state, addr, value, bytes);
         plan(p, c);
         return;
@@ -398,8 +406,10 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
         usart_heard(p, c, talk, m);
     else if (talk < TALK_CAN)
         spi_heard(p, c, talk - TALK_SPI, m);
-    else
+    else if (talk < TALK_USB)
         can_heard(p, c, talk - TALK_CAN, m);
+    else
+        usb_heard(p, c, m);
     settle(p, c);
 }
 
@@ -409,7 +419,7 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
     int talk = port - NH_CHIP_PORT;
     if (talk < TALK_SPI)
         usart_sent(p, c, talk, m);
-    else if (talk >= TALK_CAN)
+    else if (talk >= TALK_CAN && talk < TALK_USB)
         can_sent(p, c, talk - TALK_CAN, m, good);
     settle(p, c);
 }

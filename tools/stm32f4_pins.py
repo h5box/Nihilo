@@ -38,6 +38,7 @@ KNOWN = {
     "SPI": "SCK|MISO|MOSI|NSS",
     "I2C": "SCL|SDA|SMBA",
     "CAN": "TX|RX",
+    "OTG_FS": "DM|DP|ID",
     "SYS": "JTMS_SWDIO|JTCK_SWCLK|JTDI|JTDO_SWO|JTRST",
 }
 
@@ -51,6 +52,12 @@ def pin_name(text):
     return m[0] if m else text
 
 
+def split(signal):
+    """The block and which of its signals"""
+    m = re.match(r"(OTG_[FH]S)_(.*)", signal)
+    return (m[1], m[2]) if m else tuple(signal.partition("_")[::2])
+
+
 def order(pin):
     return pin[1], int(pin[2:])
 
@@ -59,7 +66,7 @@ def read_pins(path):
     out = []
     for p in ET.parse(path).getroot():
         if local(p.tag) == "Pin":
-            signals = {s.get("Name") for s in p if local(s.tag) == "Signal"} - {"GPIO"}
+            signals = {s.get("Name").removeprefix("USB_") for s in p if local(s.tag) == "Signal"} - {"GPIO"}
             out.append((int(p.get("Position")), pin_name(p.get("Name")), signals))
     return sorted(out)
 
@@ -74,7 +81,7 @@ def read_functions(path):
             numbers = {int(m[1]) for v in s.iter() if (m := re.match(r"GPIO_AF(\d+)_", v.text or ""))}
             assert len(numbers) <= 1, (p.get("Name"), s.get("Name"), numbers)
             both = re.fullmatch(r"(TIM\d+)_CH1_ETR", s.get("Name"))
-            for name in [f"{both[1]}_CH1", f"{both[1]}_ETR"] if both else [s.get("Name")]:
+            for name in [f"{both[1]}_CH1", f"{both[1]}_ETR"] if both else [s.get("Name").removeprefix("USB_")]:
                 for number in numbers:
                     out[pin_name(p.get("Name")), re.sub(r"\W", "_", name)] = number
     return out
@@ -107,7 +114,7 @@ def package_text(pins, functions):
     free = {n: s if CELL[n] != "slow" else set() for _, n, s in pins if n in CELL and n not in KEPT}
 
     def worth(n):
-        kinds = r"(ADC\d_IN|DAC_OUT|USB_OTG_FS_D|CAN\d|SPI\d|I2C\d_S(DA|CL)|US?ART\d_[RT]X|TIM\d+_CH)"
+        kinds = r"(ADC\d_IN|DAC_OUT|OTG_FS_D|CAN\d|SPI\d|I2C\d_S(DA|CL)|US?ART\d_[RT]X|TIM\d+_CH)"
         return sum(1 for s in free[n] if re.match(kinds, s))
 
     def on(signal):
@@ -132,6 +139,8 @@ def package_text(pins, functions):
     lines += ["}", "function can tx rx {"]
     for unit in ("CAN1", "CAN2"):
         lines.append(f"    map {unit} {{ tx {' '.join(on(unit + '_TX'))}; rx {' '.join(on(unit + '_RX'))} }}")
+    lines += ["}", "function usbfs dp dm {"]
+    lines.append(f"    map OTG_FS {{ dp {' '.join(on('OTG_FS_DP'))}; dm {' '.join(on('OTG_FS_DM'))} }}")
     lines += ["}", "function pwm out {"]
     for timer in (1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14):
         for channel in range(1, 5):
@@ -172,7 +181,7 @@ def header(functions):
         "",
     ]
     for (pin, signal), number in sorted(functions.items(), key=lambda x: (x[0][1], order(x[0][0]))):
-        if re.fullmatch(r"(US?ART|CAN)\d_[TR]X|I2C\d_S(DA|CL)|SPI\d_(SCK|MOSI|MISO)|TIM\d+_(CH\dN?|BKIN)", signal):
+        if re.fullmatch(r"(US?ART|CAN)\d_[TR]X|I2C\d_S(DA|CL)|SPI\d_(SCK|MOSI|MISO)|OTG_FS_D[PM]|TIM\d+_(CH\dN?|BKIN)", signal):
             lines.append(f"#define HAL_AF_{signal}_{pin} {number}")
     return "\n".join(lines + ["", "#endif", ""])
 
@@ -188,7 +197,7 @@ def pads(functions, licence):
         "/* clang-format off */",
     ]
     for (pin, signal), number in sorted(functions.items(), key=lambda x: (order(x[0][0]), x[1], x[0][1])):
-        block, _, rest = signal.partition("_")
+        block, rest = split(signal)
         known = KNOWN.get(re.sub(r"\d+$", "", block))
         if known and re.fullmatch(known, rest):
             lines.append(f"PAD_AF({pin}, {number}, {block}, {rest})")

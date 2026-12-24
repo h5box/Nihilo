@@ -1,4 +1,5 @@
-//! Armv6-M (Cortex-M0+) and Armv7E-M with single precision floating point (Cortex-M4F).
+//! Armv6-M (Cortex-M0+), Armv7E-M with single precision floating point (Cortex-M4F) and Armv8-M Mainline
+//! with the same, the DSP extension and without the Security Extension (Cortex-M33).
 
 pub mod decode;
 pub mod float;
@@ -16,6 +17,7 @@ use decode::Place;
 pub enum Core {
     M0Plus,
     M4F,
+    M33,
 }
 
 impl Core {
@@ -24,6 +26,7 @@ impl Core {
         match name {
             "cortex-m0plus" => Some(Core::M0Plus),
             "cortex-m4" => Some(Core::M4F),
+            "cortex-m33" => Some(Core::M33),
             _ => None,
         }
     }
@@ -34,6 +37,7 @@ impl Core {
             Core::M0Plus => "--target=thumbv6m-none-eabi -mcpu=cortex-m0plus -mfloat-abi=soft",
             // errno: nobody reads it, and a root would be a call instead of an instruction.
             Core::M4F => "--target=thumbv7em-none-eabihf -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -fno-math-errno",
+            Core::M33 => "--target=thumbv8m.main-none-eabihf -mcpu=cortex-m33 -mfpu=fpv5-sp-d16 -mfloat-abi=hard -fno-math-errno",
         }
     }
 }
@@ -58,7 +62,7 @@ pub fn decode(core: Core, code: &[u8], at: u32, state: u8) -> Option<(Insn, u32)
     } else {
         decode::short(first, at, place(state))?
     };
-    if core == Core::M0Plus && !decode::is_small(&insn, long) {
+    if core == Core::M0Plus && !decode::is_small(&insn, long) || core != Core::M33 && decode::is_later(&insn) {
         return None;
     }
     Some((insn, if long { 4 } else { 2 }))
@@ -91,13 +95,18 @@ const M4F: Costs = Costs {
 /// Without a unit for floating point and without a division. Its pipeline has two stages.
 const M0_PLUS: Costs = Costs { multiply_long: 1, divide: 1, special: 3, barrier: 3, float_chain: 1, float_divide: 1, jump: 1, ..M4F };
 
+/// ESTIMATE: Arm publishes no cycles for this core. These are those of the Cortex-M4 with the division of
+/// 2 to 11 cycles. It takes some pairs of short instructions at once, which is not counted, so a program
+/// needs rather less than is said here.
+const M33: Costs = Costs { divide: 11, ..M4F };
+
 impl InstructionSet for Core {
     fn decode(&self, code: &[u8], at: u32, context: u8) -> Option<Inst> {
         let (insn, length) = decode(*self, code, at, context)?;
         let mut inst = lower::lower(*self, &insn, length, at, context);
-        if *self == Core::M4F {
+        if *self != Core::M0Plus {
             let next = code.get(length as usize..).and_then(|code| decode(*self, code, at.wrapping_add(length), inst.context));
-            inst.class = timing::class(&M4F, &insn, &inst, next.map(|(insn, _)| insn).as_ref());
+            inst.class = timing::class(&self.costs(), &insn, &inst, next.map(|(insn, _)| insn).as_ref());
         }
         Some(inst)
     }
@@ -108,11 +117,12 @@ impl InstructionSet for Core {
         match self {
             Core::M0Plus => M0_PLUS,
             Core::M4F => M4F,
+            Core::M33 => M33,
         }
     }
     fn elf(&self) -> (u32, u32) {
         // Version 5 of the interface; floating point in registers of its own.
-        (crate::elf::ARM, 0x0500_0000 | if *self == Core::M4F { 0x400 } else { 0x200 })
+        (crate::elf::ARM, 0x0500_0000 | if *self != Core::M0Plus { 0x400 } else { 0x200 })
     }
     fn alignment(&self) -> u32 {
         2

@@ -152,8 +152,15 @@ static int adc_bits(const adc *a) {
 static double channel_volts(nh_part *p, chip *c, int n, int channel) {
     int pad = channel < 16 ? adc_pads[n][channel] - 1 : -1;
     if (pad >= 0 && bonded(c, pad)) {
-        if (pad_mode(c, pad) != MODE_ANALOG)
-            nh_fault(p, PAD_FORMAT " is converted, but it is not in analog mode (RM 8.3.12)", PAD_NAME(pad));
+        /* RM 8.3.12 says what analog mode switches off, a buffer, an output and a pull, and nowhere that a converter
+         * needs that. What they do to the voltage of the net is in it already. */
+        if (pad_mode(c, pad) != MODE_ANALOG && !(c->adc[n].digital & BIT(channel))) {
+            c->adc[n].digital |= BIT(channel);
+            nh_note(p,
+                    PAD_FORMAT
+                    " is converted, but it is not in analog mode: its pull and output work against what is measured",
+                    PAD_NAME(pad));
+        }
         return nh_volts(p, c->pin_of[pad]);
     }
     /* 13.10 and 13.11; DS tables 69, 71 and 72. The die is as warm as the air. */

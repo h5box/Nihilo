@@ -8,6 +8,8 @@
 #define DWT_CTRL 0xe0001000u
 #define DWT_CYCCNT 0xe0001004u
 #define AIRCR 0xe000ed0cu
+#define DBGMCU 0xe0042000u
+#define FLASH 0x40023c00u
 enum { HSI, HSE, PLL };
 #define PLLON BIT(24)
 #define PLLRDY BIT(25)
@@ -195,6 +197,10 @@ TEST(resets) {
     set(MODER(A), 0xa8000001);
     set(0x20000100, 0x12345678);
     set(0x10000100, 0x9abcdef0);
+    /* DBGMCU: what goes on while a debugger halts the core outlives a reset (RM 38.16.3). */
+    CHECK((get(DBGMCU) & 0xfff) == 0x413);
+    set(DBGMCU + 0xc, 0xffffffff);
+    CHECK(get(DBGMCU + 0xc) == 0x70003);
     CHECK(bench_level(b, PIN_NRST));
     set(AIRCR, 0x05fa0004);
     CHECK(!bench_level(b, PIN_NRST));
@@ -207,6 +213,7 @@ TEST(resets) {
     CHECK(rig_runs());
     CHECK(get(RCC_CSR) == (BIT(26) | BIT(28)));
     CHECK(get(RCC_AHB1ENR) == BIT(20));
+    CHECK(get(DBGMCU + 0xc) == 0x70003);
     CHECK(get(0x20000100) == 0x12345678 && get(0x10000100) == 0x9abcdef0);
 
     set(RCC_CSR, BIT(24));
@@ -220,6 +227,18 @@ TEST(resets) {
 }
 
 /* RM table 2 */
+/* RM 3.6.4: without the standard sequence nothing is written, and a flag says so. */
+TEST(stray_write) {
+    rig_start();
+    uint32_t was = get(0x08000010);
+    CHECK(get(FLASH + 0x10) == 0x80000000 && get(FLASH + 0xc) == 0);
+    set(0x08000010, ~was);
+    set(0x00000010, ~was);
+    CHECK(get(0x08000010) == was && get(FLASH + 0xc) == BIT(7));
+    set(FLASH + 0xc, BIT(7));
+    CHECK(get(FLASH + 0xc) == 0);
+}
+
 TEST(boot_pin) {
     rig_new();
     bench_wire(b, PIN_BOOT0, NH_HIGH);
@@ -242,6 +261,7 @@ int main(void) {
     RUN(interrupt);
     RUN(clock_error);
     RUN(resets);
+    RUN(stray_write);
     RUN(boot_pin);
     return verdict();
 }

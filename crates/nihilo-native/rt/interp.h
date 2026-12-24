@@ -130,6 +130,7 @@ typedef enum {
     NH_STEP_WHOLE,   /* value: an address that has to be a multiple of 4 */
     NH_STEP_UNIT,    /* the floating-point unit has to be there, see no_float */
     NH_STEP_DIVISOR, /* value: what a division that follows divides by, see traps */
+    NH_STEP_LIMIT,   /* value: base and distance of what the stack pointer is about to be, see traps */
     NH_STEP_JUMP,
     NH_STEP_EVENT, /* sub: nh_cpu_event */
 } nh_step_kind;
@@ -456,6 +457,13 @@ NH_RARE uint32_t nh_image_read(nh_cpu *c, uint32_t from, uint32_t bytes);
 /* A division by 0 while the model wants to hear of it. */
 #define NH_DIVISOR(value, at)                                                                                          \
     if (__builtin_expect((value) == 0, 0) && c->traps & NH_TRAP_DIVISION) {                                            \
+        place = at;                                                                                                    \
+        goto strange;                                                                                                  \
+    }
+
+/* The stack pointer goes below its limit while the model watches that. */
+#define NH_LIMIT(value, at)                                                                                            \
+    if (__builtin_expect(c->traps & NH_TRAP_STACK, 0) && (value) < c->x[NH_LIMIT_REGISTER]) {                          \
         place = at;                                                                                                    \
         goto strange;                                                                                                  \
     }

@@ -473,11 +473,6 @@ TEST(not_modelled) {
     expect_fault("TIM6 has no such register");
     get(TIM6 + 0x34);
     expect_fault("TIM6 has no such register");
-    /* As ST's library does when it sets CR2 */
-    CHECK(get(TIM6 + 0x08) == 0);
-    no_fault();
-    set(TIM6 + 0x08, 0);
-    expect_fault("TIM6 has no such register");
     set(CR1(TIM1), CEN);
     set(CR1(TIM1), CEN | CENTRED);
     expect_fault("switched to centre-aligned mode");

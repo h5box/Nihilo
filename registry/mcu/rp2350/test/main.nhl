@@ -1,0 +1,104 @@
+// An RP2354A with its regulator, its crystal and its drivers: it blinks, answers at one serial port and hears
+// itself at another, with real instructions on the model of the chip.
+use mcu/rp2350
+use led/indicator
+use passive
+use rig
+use world/bench-supply
+use world/terminal
+
+device Rp2350Test {
+    board { rules { clearance 0.18mm } }
+    net V3V3 3.3V
+    net V1V1 1.1V
+    net QUIET 3.3V
+    net GND ground
+    mcu: Rp2354a(crystal: 12MHz)
+    mcu.IOVDD_1 -- V3V3
+    mcu.IOVDD_11 -- V3V3
+    mcu.IOVDD_20 -- V3V3
+    mcu.IOVDD_30 -- V3V3
+    mcu.IOVDD_38 -- V3V3
+    mcu.IOVDD_45 -- V3V3
+    mcu.QSPI_IOVDD -- V3V3
+    mcu.USB_OTP_VDD -- V3V3
+    mcu.ADC_AVDD -- V3V3
+    mcu.VREG_VIN -- V3V3
+    // The datasheet has 33 ohm here; the next that the registry has loses 10 mV.
+    mcu.VREG_AVDD -- QUIET -- filter: Res(47ohm) -- V3V3
+    mcu.VREG_LX -- coil: Coil3u3 -- V1V1
+    mcu.VREG_FB -- V1V1
+    mcu.DVDD_6 -- V1V1
+    mcu.DVDD_23 -- V1V1
+    mcu.DVDD_39 -- V1V1
+    mcu.VREG_PGND -- GND
+    mcu.GND -- GND
+    // The crystal has no model that swings: these only keep its pins free.
+    mcu.XIN -- c1: Cap(100pF) -- GND
+    mcu.XOUT -- c2: Cap(100pF) -- GND
+    mcu.out(blink) -- r: Res(1k) -- d: Led(red) -- GND
+    net KEY
+    mcu.in(key) -- KEY
+    mcu.uart(near, tx: GPIO4, rx: GPIO5).tx -- mcu.uart(near).rx
+
+    net HALF
+    KEY -- upper: Res(1k) -- HALF -- lower: Res(1k) -- GND
+    mcu.adc(level) -- KEY
+    mcu.adc(half) -- HALF
+    mcu.pwm(tone) -- load: Res(10k) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        hand: BenchSupply
+        hand.P -- KEY
+        hand.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial, tx: GPIO0, rx: GPIO1)
+    }
+}
+
+scenario talks for 300ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    // Of that the ROM takes 3 ms, clearing 504 KiB of RAM at 44 MHz most of the rest, and the crystal 4 ms.
+    expect term "ready after power\r\n" by 40ms
+    // The program writes and reads nearly all of the RAM.
+    expect term "memory good\r\n" by 60ms
+    at 100ms send term "abc\r"
+    expect term "heard abc" from 100ms to 110ms
+    at 130ms set hand.volts 3.3V
+    expect term "key 1" from 130ms to 135ms
+    expect frequency blink 99.9Hz..100.1Hz from 80ms
+    // DS table 1689: 3 % around 1.1 V
+    expect volts V1V1 1.067V..1.133V from 5ms
+}
+
+scenario drives for 200ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 2V
+    expect term "memory good\r\n" by 60ms
+    at 100ms send term "?\r"
+    expect term "level 2000 half 1000 mV near good" from 100ms to 115ms
+    expect frequency tone 999Hz..1001Hz from 80ms
+}
+
+// A supply that breaks down for a moment
+scenario browns-out for 200ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    expect term "ready after power\r\n" by 40ms
+    at 100ms set supply.volts 0.5V over 1ms
+    at 120ms set supply.volts 3.3V over 1ms
+    expect term "ready after power\r\n" from 120ms to 150ms
+}
+
+// A program that hangs is started again by the watchdog.
+scenario hangs for 400ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    at 100ms send term "!\r"
+    expect term "ready after watchdog\r\n" from 150ms to 260ms
+}

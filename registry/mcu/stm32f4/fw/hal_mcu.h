@@ -52,6 +52,11 @@
  * Of the usual rates all from 10 kbit/s to 1 Mbit/s but 800. Each bus has 14 filters for identifiers of either
  * length and room for 3 frames to be sent and HAL_CAN_BUFFER received ones to be fetched.
  *
+ * USB (hal_usb.h): needs a crystal, `hse`; without one the port stays silent and hal_usb_connected() is false.
+ * hal_usb_init() takes 25 ms. 512 bytes wait in each direction. The computer knows the device by the name of the
+ * source, by the number that each chip has, and by `usb-vendor` and `usb-product`: the numbers that stand there
+ * already are for trials only, whoever sells a device needs their own (https://pid.codes, or usb.org).
+ *
  * I2C: 21 to 400 kHz, up to 10 % slower than asked for. A transfer without a byte for 5 ms is given up.
  *
  * Settings (hal_store.h): the last two sectors of the flash, 256 KiB, which the program leaves free. Only one
@@ -93,6 +98,7 @@
 #define HAL_STORE_BYTES 2040
 #define HAL_STORE_MS 2100 /* DS8626 table 40: 2000 for the sector, 512 * 0.1, and for the checksums */
 #define HAL_HAS_CAN
+#define HAL_HAS_USB
 
 /* The port, 0 for A, times 16 plus the number of the pin. PA13 and PA14 are for the debugger. */
 typedef uint8_t hal_pin;
@@ -181,6 +187,10 @@ typedef struct {
     uint8_t unit;
 } hal_can;
 
+typedef struct {
+    hal_signal dp, dm;
+} hal_usb;
+
 #define HAL_PIN(pin) ((hal_pin)HAL_##pin)
 #define HAL_UART(tx, rx, unit) ((hal_uart){HAL_SIGNAL(tx, unit##_TX), HAL_SIGNAL(rx, unit##_RX), HAL_##unit})
 /* The name of the timer is joined here and not one macro deeper: a program may have a macro of that name. */
@@ -210,5 +220,6 @@ typedef struct {
 #define HAL_SPI(sck, mosi, miso, unit)                                                                                 \
     ((hal_spi){HAL_SIGNAL(sck, unit##_SCK), HAL_SIGNAL(mosi, unit##_MOSI), HAL_SIGNAL(miso, unit##_MISO), HAL_##unit})
 #define HAL_CAN(tx, rx, unit) ((hal_can){HAL_SIGNAL(tx, unit##_TX), HAL_SIGNAL(rx, unit##_RX), HAL_##unit})
+#define HAL_USBFS(dp, dm, unit) ((hal_usb){HAL_SIGNAL(dp, unit##_DP), HAL_SIGNAL(dm, unit##_DM)})
 
 #endif
