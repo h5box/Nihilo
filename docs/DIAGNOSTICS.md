@@ -518,7 +518,8 @@ command sent too early, a timing that was not kept. The real part may work, now 
 During a run a pin or a part was driven beyond the absolute maximum of its datasheet:
 voltage, current, current through the protection of a pin (5 mA where the datasheet says
 nothing), heat, or the temperature of the chip on the hottest day that `limits { ambient .. }`
-allows. Each is reported once, for the run in which it was worst.
+allows. Heat and average current are those of the worst second, however long the scenario goes
+on. Each is reported once, for the run in which it was worst.
 
 ### S004 - More supply current than allowed
 

@@ -18,7 +18,7 @@ pub mod session;
 pub use build::{Image, build, build_with};
 pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers};
 pub use judge::{Overload, findings, overloads};
-pub use run::run_scenario;
+pub use run::{Seconds, run_scenario};
 pub use session::{Injection, RunOptions, Session, SessionOptions, Snapshot};
 
 /// Files of the interfaces in `rt/`; every object of an executable sees them.

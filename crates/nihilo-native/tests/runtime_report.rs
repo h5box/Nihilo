@@ -84,7 +84,14 @@ fn every_number_in_its_place() {
     assert_eq!(n.supply, SupplyUse { avg_amps: 1.0 / 0.5, peak_amps: 2.0, joules: 3.0 });
     for (i, part) in n.parts.iter().enumerate() {
         let at = |place: usize| (100 * i + place) as f64;
-        let expected = PartStress { avg_amps: at(1) / 0.5, peak_amps: at(2), peak_volts: at(3), avg_watts: at(4) / 0.5, peak_watts: at(5) };
+        let expected = PartStress {
+            avg_amps: at(1) / 0.5,
+            peak_amps: at(2),
+            peak_volts: at(3),
+            avg_watts: at(4) / 0.5,
+            peak_watts: at(5),
+            ..PartStress::default()
+        };
         assert_eq!(*part, expected);
     }
     // Of the real parts, the pins that are neither ground nor passive nor loose.
