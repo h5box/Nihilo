@@ -1,0 +1,162 @@
+package "1.0.0"
+brief "Amass XT30, XT60, MR30: plugs for batteries and motors, 15 A and 35 A"
+// The maker's specifications of XT30PW, XT30PW(2+2), MR30PW and XT60PW-M30 (version 2025V0). Their
+// numbers are lower than the names promise: 15 A for a rise of less than 60 K after four hours, and
+// 35 A for one of up to 85 K. All hole patterns are seen from the component side.
+// The chamfered end of the housing is minus, the square one plus, so that a plug goes in one way
+// only. Whatever gives power has the covered contacts (F): with the pins on the battery, a key
+// makes the short circuit.
+// Neither contact comes first. The capacitors of a device are charged through the spark; above some
+// 100 uF they need something that limits the current, or a loop key.
+// The openings leave some 0.8 mm around the cable's half, whose grip is an estimate.
+
+part Xt30Plug {
+    class connector
+    brief "Amass XT30PW-M, lying, 15 A for good and 30 A for a minute; the pins, for the side that takes power"
+    pin PLUS PLUS passive max 15A
+    pin MINUS MINUS passive max 15A
+    // Pins of the housing.
+    pin M1 PEG1 no-connect
+    pin M2 PEG2 no-connect
+    rating { amps 15A; peak-amps 30A; volts 500V; ambient -20C..120C }
+    source {
+        maker "Changzhou Amass Electronics"; mpn "XT30PW-M30.G.Y"; lcsc "C431092"
+        cpl 0deg
+        price 0.3761USD; price 0.3281USD from 10; price 0.2833USD from 30
+        price 0.2577USD from 100; price 0.2417USD from 500; price 0.2273USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f40c503d729038bd14858056d73ccb74.pdf"
+    }
+    footprint "XT30PW-M" {
+        pad PLUS tht circle 3.5mm x 3.5mm at -2.5mm 0mm drill 1.9mm
+        pad MINUS tht circle 3.5mm x 3.5mm at 2.5mm 0mm drill 1.9mm
+        pad M1 tht circle 1.6mm x 1.6mm at -5.5mm 10mm drill 1mm
+        pad M2 tht circle 1.6mm x 1.6mm at 5.5mm 10mm drill 1mm
+        edge top 12.6mm
+        silk -5.6mm 0mm to -4.6mm 0mm
+        silk -5.1mm -0.5mm to -5.1mm 0.5mm
+        silk 4.6mm 0mm to 5.6mm 0mm
+    }
+    body 9.9mm x 13.85mm x 5mm at 0mm 6.125mm 0mm leads 3mm color "#e8b020"
+    opening plug 11.5mm x 6.5mm at 0mm 13.05mm 2.5mm
+}
+
+part Xt30Socket {
+    class connector
+    brief "Amass XT30PW-F, lying, 15 A for good and 30 A for a moment; the covered contacts, for the side that gives power"
+    pin PLUS PLUS passive max 15A
+    pin MINUS MINUS passive max 15A
+    // Pins of the housing.
+    pin M1 PEG1 no-connect
+    pin M2 PEG2 no-connect
+    rating { amps 15A; peak-amps 30A; volts 500V; ambient -20C..120C }
+    source {
+        maker "Changzhou Amass Electronics"; mpn "XT30PW-F20.G.Y"; lcsc "C2913282"
+        cpl 0deg
+        price 0.3345USD; price 0.3169USD from 10; price 0.2801USD from 30
+        price 0.2689USD from 100; price 0.2577USD from 500; price 0.2417USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/8e4f5fbe132d96575dda54e56e670896.pdf"
+    }
+    footprint "XT30PW-F" {
+        pad PLUS tht circle 3.5mm x 3.5mm at 2.5mm 0mm drill 1.9mm
+        pad MINUS tht circle 3.5mm x 3.5mm at -2.5mm 0mm drill 1.9mm
+        pad M1 tht circle 1.6mm x 1.6mm at -5.5mm 5mm drill 1mm
+        pad M2 tht circle 1.6mm x 1.6mm at 5.5mm 5mm drill 1mm
+        edge top 7.6mm
+        silk 4.6mm 0mm to 5.6mm 0mm
+        silk 5.1mm -0.5mm to 5.1mm 0.5mm
+        silk -5.6mm 0mm to -4.6mm 0mm
+    }
+    body 9.9mm x 14.9mm x 5mm at 0mm 6.65mm 0mm leads 2mm color "#e8b020"
+    opening plug 11.5mm x 6.5mm at 0mm 14.1mm 2.5mm
+}
+
+part Xt60Plug {
+    class connector
+    brief "Amass XT60PW-M, lying, 35 A; the pins, for the side that takes power"
+    pin PLUS PLUS passive max 35A
+    pin MINUS MINUS passive max 35A
+    // Pins of the housing.
+    pin M1 PEG1 no-connect
+    pin M2 PEG2 no-connect
+    rating { amps 35A; volts 80V; ambient -20C..120C }
+    source {
+        maker "Changzhou Amass Electronics"; mpn "XT60PW-M"; lcsc "C98732"
+        cpl 0deg
+        price 0.5922USD; price 0.5558USD from 10; price 0.4648USD from 250
+        price 0.4483USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e258adf1ce44622bb05a5787d35fc0fa.pdf"
+    }
+    footprint "XT60PW-M" {
+        pad PLUS tht circle 4.8mm x 4.8mm at 3.6mm 0mm drill 2.9mm
+        pad MINUS tht circle 4.8mm x 4.8mm at -3.6mm 0mm drill 2.9mm
+        pad M1 tht oval 1.5mm x 2.6mm at -6.75mm 6mm drill 0.8mm x 1.9mm
+        pad M2 tht oval 1.5mm x 2.6mm at 6.75mm 6mm drill 0.8mm x 1.9mm
+        edge top 15.9mm
+        silk 6.4mm 0mm to 7.4mm 0mm
+        silk 6.9mm -0.5mm to 6.9mm 0.5mm
+        silk -7.4mm 0mm to -6.4mm 0mm
+    }
+    body 15.5mm x 18.2mm x 8.4mm at 0mm 7.25mm 0mm leads 3.5mm color "#e8b020"
+    opening plug 17.4mm x 10.2mm at 0mm 16.35mm 4.2mm
+}
+
+part Mr30Plug {
+    class connector
+    brief "Amass MR30PW-M, lying, three contacts, 15 A for good and 30 A for a minute; the pins, on the motor"
+    pin 1 P1 passive max 15A
+    pin 2 P2 passive max 15A
+    pin 3 P3 passive max 15A
+    // Pins of the housing.
+    pin M1 PEG1 no-connect
+    pin M2 PEG2 no-connect
+    rating { amps 15A; peak-amps 30A; volts 500V; ambient -20C..120C }
+    source {
+        maker "Changzhou Amass Electronics"; mpn "MR30PW-M30.G.Y"; lcsc "C19268036"
+        cpl 0deg
+        price 0.4521USD; price 0.431USD from 10; price 0.3627USD from 50
+        price 0.3448USD from 100; price 0.3334USD from 500; price 0.3253USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/896f12f04b8835f31535d578c32418af.pdf"
+    }
+    footprint "MR30PW-M" {
+        pad 1 tht rect 2.9mm x 2.9mm at -3.5mm 0mm drill 1.9mm
+        pad 2 tht circle 2.9mm x 2.9mm at 0mm 0mm drill 1.9mm
+        pad 3 tht circle 2.9mm x 2.9mm at 3.5mm 0mm drill 1.9mm
+        pad M1 tht circle 1.6mm x 1.6mm at -6.5mm 10mm drill 1mm
+        pad M2 tht circle 1.6mm x 1.6mm at 6.5mm 10mm drill 1mm
+        edge top 12.6mm
+        pin1 -5.6mm 0mm
+    }
+    body 11.5mm x 13.85mm x 4.9mm at 0mm 6.125mm 0mm leads 3mm color "#e8b020"
+    opening plug 13mm x 6.5mm at 0mm 13.05mm 2.45mm
+}
+
+part Xt30Signal {
+    class connector
+    brief "Amass XT30PW(2+2)-M, lying, 15 A for good and 30 A for a minute, with two contacts for signals; the pins"
+    pin PLUS PLUS passive max 15A
+    pin MINUS MINUS passive max 15A
+    // The maker gives no current for these two; 1 A is an estimate for 0.6 mm square pins.
+    pin S1 S1 passive max 1A
+    pin S2 S2 passive max 1A
+    rating { amps 15A; peak-amps 30A; volts 500V; ambient -20C..120C }
+    source {
+        maker "Changzhou Amass Electronics"; mpn "XT30PW(2+2)-M.G.B"; lcsc "C19268030"
+        cpl 0deg
+        price 0.6155USD; price 0.578USD from 10; price 0.4816USD from 500
+        price 0.4621USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/8944965b55f2e42f32b9c15cf057ec85.pdf"
+    }
+    footprint "XT30PW-2+2-M" {
+        pad PLUS tht circle 3.5mm x 3.5mm at -5mm 0mm drill 1.9mm
+        pad MINUS tht circle 3.5mm x 3.5mm at 0mm 0mm drill 1.9mm
+        // The upper contact ends farther from the opening.
+        pad S1 tht oval 1.5mm x 1.4mm at 3.85mm -1.23mm drill 0.9mm
+        pad S2 tht oval 1.5mm x 1.4mm at 3.85mm -3.23mm drill 0.9mm
+        edge bottom 11.2mm
+        silk -8.1mm 0mm to -7.1mm 0mm
+        silk -7.6mm -0.5mm to -7.6mm 0.5mm
+        silk 2mm 1.4mm to 3mm 1.4mm
+    }
+    body 15.5mm x 12.53mm x 5.2mm at -0.75mm -5.465mm 0mm leads 1.9mm color "#202020"
+    opening plug 17mm x 6.7mm at -0.75mm -11.73mm 2.6mm
+}
