@@ -1487,14 +1487,18 @@ fn undisturbed(name: &str, d: &Device, script: &str) {
     for fidelity in BOTH {
         let plain = d.run(script, &[fidelity]);
         assert!(plain.error().is_none(), "{name}: {:?}", plain.error());
-        for (i, how) in [&["slice=1"][..], &["move=2"], &["ask=3"], &["slice=4", "move=5", "ask=6"]].into_iter().enumerate() {
+        for how in [&["slice=1"][..], &["move=2"], &["ask=3"], &["slice=4", "move=5", "ask=6"]] {
             let arguments: Vec<&str> = [fidelity].into_iter().chain(how.iter().copied()).collect();
-            let other = d.run(script, &arguments);
-            let first = plain.lines.iter().zip(&other.lines).position(|(a, b)| a != b);
-            if let Some(line) = first.or((plain.lines.len() != other.lines.len()).then_some(0)) {
-                panic!("{name} {arguments:?} differs in line {line} ({i}):\n{}\n{}", plain.lines[line], other.lines[line]);
-            }
+            alike(&format!("{name} {arguments:?}"), &plain, &d.run(script, &arguments));
         }
+    }
+}
+
+/// Both said the same, and left the same bytes.
+fn alike(what: &str, a: &Run, b: &Run) {
+    let first = a.lines.iter().zip(&b.lines).position(|(a, b)| a != b);
+    if let Some(line) = first.or((a.lines.len() != b.lines.len()).then_some(0)) {
+        panic!("{what} differs in line {line}:\n{}\n{}", a.lines[line], b.lines[line]);
     }
 }
 
@@ -1523,6 +1527,23 @@ fn nothing_depends_on_who_looks() {
     for (name, c) in all {
         let d = Device::at(&c.bench, c.celsius);
         undisturbed(&name, &d, &observed(&c, d.numbers.net_count()));
+    }
+}
+
+/// Nor does anything depend on what lay on the stack: a compiler that does not optimise
+/// stores records with whatever was in their holes, and leaves the same bytes.
+#[test]
+fn nothing_depends_on_what_lay_there() {
+    let plainly: Vec<&str> = HOST_FLAGS.iter().copied().chain(["-O0"]).collect();
+    let mut all = vec![("bus".into(), cases::bus()), ("sentinel".into(), cases::sentinel())];
+    all.extend(random::seeds(&[2, 5, 1036, 2001]).into_iter().map(|seed| (format!("circuit {seed}"), random::circuit(seed))));
+    for (name, c) in all {
+        let d = Device::at(&c.bench, c.celsius);
+        let other = Device::build(&c.bench.design, c.celsius, &plainly, &[]);
+        let script = observed(&c, d.numbers.net_count());
+        for fidelity in BOTH {
+            alike(&format!("{name} {fidelity}"), &d.run(&script, &[fidelity]), &other.run(&script, &[fidelity, "soil=1"]));
+        }
     }
 }
 
