@@ -549,7 +549,15 @@ assembler (`cpl`). KiCad turns a part on the solder side the other way round: it
 is `rot_deg` on F.Cu and `rot_deg + 180` on B.Cu.
 
 `nihilo_geom::place` says where a part may stand and how far a layout is from what the
-source wishes. The placer minimises that, `drc` and `check` report it.
+source wishes. The placer minimises that, `drc` and `check` report it. Beside the wishes and
+the length of all tracks it knows the loops of power stages, `layout/place/rings.rs`: from a
+supply through two switches in series, one of them a transistor, a shunt, ground and a
+capacitor. Which these are follows from the models of the parts. Each loop gets a capacitor
+of its own if there are enough that the source puts nowhere else.
+`manners.rs` keeps the transistors of such a loop 5 mm away from what is connected to an analog
+net, and regulators and transistors 10 mm away from a part with a stimulus `temperature`, where
+there is room; analog nets count more than others, those of a shunt most. These distances are
+taste, no rule: nothing reports when they are not kept.
 
 A side of the board and a layer of copper are two things. `Face`, top or bottom, is where a part
 stands, a letter is printed, the mask opens; `Copper(n)` is a layer of copper, 0 on the component

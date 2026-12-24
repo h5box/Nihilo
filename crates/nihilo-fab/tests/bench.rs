@@ -350,6 +350,18 @@ fn an_answer_is_drawn_and_judged() {
     assert_eq!(found[1].0 + 1, found[0].0, "one connection less is open: {found:?}");
 }
 
+/// Two parts of which one lies on the other: a choice for whoever solders the board, and no
+/// problem that has a solution.
+fn stacked(d: &Design, placements: &[Placement]) -> Option<(PartId, PartId)> {
+    let yard = |p: PartId| place::rect(placements.iter().find(|x| x.part == p).unwrap(), &d.footprint(p).courtyard).bounds();
+    place::clashes(d, placements).into_iter().filter(|c| c.2 == place::Clash::Floor).find_map(|(a, b, _)| {
+        let (x, y) = (yard(a), yard(b?));
+        let over = |k: fn((f64, f64)) -> f64| (k(x.max).min(k(y.max)) - k(x.min).max(k(y.min))).max(0.0);
+        let size = |r: &nihilo_geom::Rect| (r.max.0 - r.min.0) * (r.max.1 - r.min.1);
+        (over(|p| p.0) * over(|p| p.1) > 0.3 * size(&x).min(size(&y))).then_some((a, b?))
+    })
+}
+
 /// What a board of others is like, if it is of use here: neither too small nor too large,
 /// and with a placement that our rules allow, or nearly.
 fn described(v: &Value) -> Option<String> {
@@ -358,7 +370,7 @@ fn described(v: &Value) -> Option<String> {
     let parts = d.real_parts().count();
     let covered = 100.0 * devices::covered(d) / (d.board.width_mm * d.board.height_mm);
     let clashes = place::clashes(d, &f.placements).len();
-    if !(30..=450).contains(&parts) || covered > 85.0 || clashes * 15 > parts || f.drawn.0 == 0.0 {
+    if !(30..=450).contains(&parts) || covered > 85.0 || clashes * 15 > parts || f.drawn.0 == 0.0 || stacked(d, &f.placements).is_some() {
         return None;
     }
     let below = f.placements.iter().filter(|p| p.face == Face::Bottom).count();
