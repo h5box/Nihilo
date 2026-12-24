@@ -1,0 +1,4 @@
+[device]
+name = "current-both-ways"
+hardware = "main.nhl"
+firmware = ["main.c"]
