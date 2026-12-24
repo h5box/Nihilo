@@ -3,7 +3,7 @@
 
 use crate::stages::{hex, turn};
 use nihilo_ir::*;
-use nihilo_lang::{LOCK_FILE, MANIFEST_FILE, Project};
+use nihilo_lang::{LOCK_FILE, MANIFEST_FILE, Project, read_file};
 use nihilo_mech::Solid;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -129,7 +129,18 @@ fn files_below(root: &Path, mut dirs: Vec<String>) -> Vec<String> {
                 continue;
             }
             let name = if dir.is_empty() { file } else { format!("{dir}/{file}") };
-            if e.path().is_dir() { dirs.push(name) } else { names.push(name) }
+            let path = e.path();
+            if path.is_dir() {
+                // Not round and round through a link.
+                let to = path.canonicalize();
+                let here = root.join(&dir).canonicalize();
+                if to.is_ok_and(|to| here.is_ok_and(|here| !here.starts_with(to))) {
+                    dirs.push(name);
+                }
+            } else if path.is_file() || path.metadata().is_err() {
+                // A link to nowhere is a file that is missing; pipes and the like are none.
+                names.push(name)
+            }
         }
     }
     names.sort();
@@ -174,7 +185,7 @@ pub fn source_state(p: &Project) -> Result<Source, Diags> {
     names.dedup();
     let mut out = Source::new();
     for name in names {
-        match std::fs::read(p.root.join(&name)) {
+        match read_file(&p.root.join(&name)) {
             Ok(bytes) => out.insert(name, sha256(&bytes)),
             Err(e) => return Err(Diag::error("T001", format!("cannot read {name}: {e}")).into()),
         };
@@ -226,6 +237,22 @@ mod tests {
         std::fs::write(p.root.join("fw/b.h"), "").unwrap();
         assert_eq!(changed(&source, &source_state(&p).unwrap()), ["fw/b.h", "limits.h"]);
         assert_eq!(changed(&source, &source), [""; 0]);
+        std::fs::remove_dir_all(&p.root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn links_that_go_round() {
+        let p = project(
+            "round",
+            &[("nihilo.toml", "[device]\nname = \"x\"\n"), ("nihilo.lock", ""), ("hw/main.nhl", "device X { net GND ground }")],
+        );
+        for (to, name) in [(".", "hw/x"), (".", "hw/y"), ("/", "hw/all")] {
+            std::os::unix::fs::symlink(to, p.root.join(name)).unwrap();
+        }
+        assert_eq!(source_state(&p).unwrap().into_keys().collect::<Vec<_>>(), ["hw/main.nhl", "nihilo.lock", "nihilo.toml"]);
+        std::os::unix::fs::symlink("nowhere", p.root.join("hw/gone.nhl")).unwrap();
+        assert!(source_state(&p).is_err());
         std::fs::remove_dir_all(&p.root).unwrap();
     }
 

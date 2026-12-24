@@ -38,7 +38,7 @@ impl Sources {
 pub fn image(p: &Project, path: &str) -> Result<Vec<u8>, Diag> {
     let wrong = |why: &str| Diag::error("E002", format!("`firmware` in nihilo.toml: `{path}` {why}"));
     let file = inside("", path).ok_or_else(|| wrong("does not lie in the project").help("copy it into the project"))?;
-    let bytes = std::fs::read(p.root.join(&file)).map_err(|e| Diag::error("T001", format!("cannot read {file}: {e}")))?;
+    let bytes = nihilo_lang::read_file(&p.root.join(&file)).map_err(|e| Diag::error("T001", format!("cannot read {file}: {e}")))?;
     let is_hex = bytes.starts_with(b":") && bytes.iter().all(|b| b.is_ascii_hexdigit() || b":\r\n".contains(b));
     if bytes.starts_with(b"\x7fELF") || is_hex {
         let help = "it has to hold the bytes of the flash and nothing else; `objcopy -O binary` makes such a file";

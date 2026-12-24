@@ -369,8 +369,8 @@ The package is written beside the old one and then takes its place, completely o
 all: not while any stage reports an error, a scenario fails or an attack does more than it
 may. Files that somebody added to the old one, such as the results of tested boards, move
 on. `manifest.json` has the hash of every file in it and of every source file it was made
-from. `deploy` checks both, and that nothing was added, so nobody orders what was not verified, and stops there: money
-is spent by people.
+from. `deploy` checks both, and that nothing was added, so nobody orders what was not
+verified, and stops there: money is spent by people.
 
 ## Everything that needs many runs
 

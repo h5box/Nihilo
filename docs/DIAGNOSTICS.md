@@ -1165,3 +1165,8 @@ ones do not know the smallest RISC-V cores. Install them, or let the environment
 ### T011 - Interrupted
 
 Whoever started the command no longer waits for its result.
+
+### T012 - More errors than anybody reads
+
+After 1000 errors the others are only counted as this one. Repair the first ones: a bracket
+that is missing or a file of another kind makes thousands.
