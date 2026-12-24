@@ -53,7 +53,7 @@ fn footprint(s: &Scene, p: &Placement, k: &Keepout, out: &mut Faults) {
     let (path, a) = (&s.d.parts[p.part].path, &k.area);
     let whole = place::rect(p, &RectMm { x0: a.x0 + EPS_MM, y0: a.y0 + EPS_MM, x1: a.x1 - EPS_MM, y1: a.y1 - EPS_MM });
     let ways = ways_out(s.d, p, k);
-    for c in &s.copper[p.face.index()] {
+    for c in &s.copper[s.d.board.copper(p.face).index()] {
         let kept_out = match c.what {
             What::Pad(..) => false,
             What::Track(_) => k.tracks,

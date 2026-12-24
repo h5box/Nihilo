@@ -47,7 +47,7 @@ pub fn numbers(d: &Design, l: &Layout) -> Value {
     };
     let b = &d.board;
     json!({
-        "width": b.width_mm, "height": b.height_mm, "corner": b.corner_mm, "rules": b.rules,
+        "width": b.width_mm, "height": b.height_mm, "corner": b.corner_mm, "layers": b.layers, "rules": b.rules,
         "nets": d.nets.iter().map(|n| &n.name).collect::<Vec<_>>(),
         "kinds": d.nets.iter().map(|n| n.kind).collect::<Vec<_>>(),
         "parts": l.placements.iter().map(part).collect::<Vec<_>>(),
