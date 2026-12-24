@@ -743,7 +743,12 @@ Something can still give a net a voltage that `cuts` does not allow, above it or
   a motor too. One of a regulator has not;
 - a capacitor with an end that something moves, a pin, a contact or transistors that keep each other going, is a pump: with two
   diodes a pin that toggles holds a gate up for ever. Each end counts as lifted and lowered by the highest voltage there is.
-  Beside ground or a supply a capacitor does nothing, and what lives on one supply alone cannot lift that one;
+  Beside ground, a supply, a net that a few ohms join with one, or the output of a regulator that nothing switches a capacitor
+  does nothing; behind a diode nothing stands still, which is how a doubler works. What lives on one supply alone cannot lift
+  that one. What a pump inside a chip makes stands in its package (docs/LANGUAGE.md, "Parameters that the proof of a stop reads");
+- a motor or another coil between bridges, whose transistors have diodes to the supply and from ground, gives no more than that
+  supply. That it does not lift the supply itself is counted on, and J021 says so;
+- a chip looks at everything from its own ground pin: once a contact takes that away, what lifts it lifts all pins of the chip;
 - a diode lets back four times the current of its model, as on a board 20 degrees warmer: at 1 Mohm that of a Schottky diode opens a gate;
   a zener lets all through that is behind it, because microamperes come long before its voltage;
 - a pin has a diode to its supply, to each one of the chip if its package does not say which, and a regulator one from its output

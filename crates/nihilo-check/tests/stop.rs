@@ -25,6 +25,10 @@ const PARTS: &str = "package \"1.0.0\"\n\
     footprint \"D\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
     part Thin { class resistor; param ohms resistance 0.0125ohm; pin 1 A passive; pin 2 B passive; model { resistor r A B ohms ohms }\n\
     footprint \"F\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
+    part Lifts { class other; param pumps text \"UP: VM L H\"; param pumps-by voltage 13V; pin 1 VM power-in operating 4V..60V; pin 2 G ground\n\
+    pin 3 UP power-out operating 4V..80V; pin 4 L passive; pin 5 H passive\n\
+    footprint \"U\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm\n\
+    pad 4 circle 1mm x 1mm at 6mm 0mm; pad 5 circle 1mm x 1mm at 8mm 0mm } }\n\
     part Magnet { class other; pin 1 A passive; pin 2 B passive; model { inductor l A B henries 10mH dcr 70ohm }\n\
     footprint \"L\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
     part Zener { class diode; pin 1 A passive; pin 2 K passive; model { diode d A K is 1e-14A bv 5.1V }\n\
@@ -670,4 +674,73 @@ fn a_thin_ground_wire() {
     let button = "stop: Nc\nstop.A -- q2.G\n";
     let alone = alone("own-ground", &circuit.replace("q2.G -- j.A\n", button).replace("j.B", "stop.B"));
     assert!(alone.starts_with("J021") && !alone.contains("differ"), "{alone}");
+}
+
+/// The button is in the minus line of a chip and of a coil beside it. Once it opens, the coil lifts the ground of the chip to its
+/// supply, and the chip lifts what it only reads: 4 V of 5 V in ngspice.
+#[test]
+fn a_chip_whose_ground_is_taken_away() {
+    let gate = "net LOW\nLOW -- stop: Nc -- GND\nV3 -- coil: Res(100) -- LOW\nu: And2\nu.VCC -- V3\nu.GND -- LOW\nu.B -- V3\nu.A -- OUT\n\
+                OUT -- r: Res(1k) -- GND\n";
+    let said = alone("minus", gate);
+    assert!(said.starts_with("J020 b/OUT can still have 3.3V after halt"), "{said}");
+}
+
+/// The simplest machine: a relay whose coil the button takes from ground.
+#[test]
+fn a_button_on_the_minus_side_of_a_relay() {
+    let relay =
+        "net LOW\nk: Srd05\nk.COIL1 -- V\nk.COIL2 -- LOW\nLOW -- stop: Nc -- GND\nk.COM -- V\nk.NO -- OUT\nd: Rect\nd.A -- LOW\nd.B -- V\n";
+    let said = said_with("minus-relay", "use relay/srd", relay, "b/stop", "", "1V");
+    assert!(said.starts_with("J021"), "{said}");
+}
+
+/// What a pump in a chip makes stands in its package, and the capacitors that belong to it are no pumps of their own.
+#[test]
+fn a_pump_that_the_package_knows() {
+    let pump = |of: &str| {
+        format!(
+            "V3 -- stop: Nc -- k: Res(10k) -- GND\nu: {of}\nu.VM -- V\nu.G -- GND\nu.UP -- c: Cap(100nF) -- V\nu.L -- f: Cap(100nF) -- u.H\nu.UP -- r: Res(1k) -- OUT\n"
+        )
+    };
+    let known = alone("pumps", &pump("Lifts"));
+    assert!(known.starts_with("J020 b/OUT can still have 25V after halt"), "{known}");
+}
+
+/// A motor between two half bridges gives its supply nothing that J021 would not say; between a supply and one transistor it does.
+#[test]
+fn a_motor_between_two_bridges() {
+    let half = |n: &str, end: &str| {
+        format!(
+            "h{n}: Nfet\nh{n}.D -- VM\nh{n}.S -- {end}\nmcu.out(h{n}) -- h{n}.G\nl{n}: Nfet\nl{n}.D -- {end}\nl{n}.S -- GND\nmcu.out(l{n}) -- l{n}.G\n"
+        )
+    };
+    let bridge = format!("net VM\nV -- f: Thin -- VM\n{}{}w: Magnet\nw.A -- w1\nw.B -- w2\n", half("1", "w.A"), half("2", "w.B"))
+        .replace("V -- f: Thin -- VM\n", "f: Thin\nf.A -- V\nf.B -- VM\n")
+        .replace("w.A -- w1\nw.B -- w2\n", "");
+    let bridge = format!("w: Magnet\n{}", bridge.replace("w: Magnet\n", ""));
+    let said = alone("bridges", &format!("{ASIDE}{bridge}VM -- r: Res(1k) -- OUT"));
+    assert!(said.starts_with("J020 b/OUT can still have 12V after halt"), "{said}");
+}
+
+/// The doubler as everybody draws it: a diode from the supply, a pin that toggles behind a capacitor, a diode. 8.6 V of 5 V in
+/// ngspice; a diode keeps a net from falling and not from rising.
+#[test]
+fn a_doubler() {
+    let button =
+        "net Q\nV -- stop: Nc -- OUT\nd1: Rect\nd1.A -- V3\nd1.B -- Q\nd2: Rect\nd2.A -- Q\nd2.B -- OUT\nOUT -- r: Res(10k) -- GND\n";
+    let still = said_with("doubler-still", "", button, "b/stop", "", "4V");
+    assert!(still.starts_with("J021"), "{still}");
+    let beats = said_with("doubler", "", &format!("{button}mcu.out(beat) -- c: Cap(100nF) -- Q"), "b/stop", "", "4V");
+    assert!(beats.starts_with("J020"), "{beats}");
+}
+
+/// A supply whose plus lies at ground says nothing about what else hangs on ground.
+#[test]
+fn a_supply_the_other_way_round() {
+    let rail = RAIL.replace("mcu.out(on) -- q2.G\n", "q1.G -- q2.D\n").replace("Res(10k) -- GND", "Res(100k) -- GND");
+    let pump = "mcu.out(beat) -- c: Cap(100nF) -- d2.A\nd1: Rect\nd1.A -- GND\nd1.B -- d2.A\nd2: Rect\nd2.B -- q2.G";
+    let below = "net VM\nharness { low: Bench(12V); low.P -- GND; low.N -- VM }\n";
+    let said = alone("below", &format!("{below}{rail}V3 -- stop: Nc -- r3: Res(1k) -- q2.G\n{pump}"));
+    assert!(said.starts_with("J020"), "{said}");
 }

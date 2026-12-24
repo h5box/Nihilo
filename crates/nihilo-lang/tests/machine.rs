@@ -225,6 +225,34 @@ fn scenarios_that_make_no_sense() {
     compare(&table.map(|(line, says)| (line.to_string(), story(line), says)));
 }
 
+/// A device that is a product of its own does not have to lie below the machine that uses it.
+#[test]
+fn a_device_from_elsewhere() {
+    let dir = project("elsewhere");
+    let arm = dir.0.join("arm");
+    std::fs::create_dir_all(arm.join("hw")).unwrap();
+    std::fs::write(arm.join("hw/main.nhl"), "").unwrap();
+    let manifest = |devices: &str| {
+        std::fs::write(arm.join("nihilo.toml"), format!("[machine]\nname = \"arm\"\n[machine.devices]\n{devices}\n")).unwrap();
+    };
+    manifest("hub = \"../hub\"\n\"drives/one\" = \"../drives/one\"");
+    let m = machine(&arm, &whole(ARM, ""));
+    assert_eq!(m.places, ["hub", "drives/one"]);
+
+    manifest("hub = \"../hob\"");
+    let said = error(&arm, "use hub\nmachine A { }\n");
+    assert_eq!(
+        said,
+        "E010 there is no device in hub; `devices` in nihilo.toml says that it is in ../hob, and there is no ../hob/nihilo.toml"
+    );
+    let said = error(&arm, "use ../hub\nmachine A { }\n");
+    assert!(said.starts_with("L010"), "{said}");
+    // What is written for the machine would lie outside it.
+    manifest("\"../hub\" = \"../hub\"");
+    let Err(d) = Found::load(&arm) else { panic!("a name that leaves the machine") };
+    assert!(d.0[0].code == "E002" && d.0[0].message.contains("no name for a device"), "{d:?}");
+}
+
 #[test]
 fn devices_keep_their_own_mistakes() {
     let dir = project("devices");

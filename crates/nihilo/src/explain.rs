@@ -102,7 +102,7 @@ impl Explain {
         if what == BOARD {
             return None;
         }
-        let devices = Found::Machine(m.clone()).devices().into_iter().filter_map(|place| Project::load(&m.root.join(place)).ok());
+        let devices = Found::Machine(m.clone()).devices().into_iter().filter_map(|place| Project::load(&m.device_dir(&place)?).ok());
         let knows = |p: &Project| p.registry.get(what).is_some() || package_of(p, what).is_some() || header(p, what).is_some();
         Some(devices.into_iter().find(knows).unwrap_or_else(Project::detached))
     }

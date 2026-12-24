@@ -94,11 +94,11 @@ sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
 
 [packages."logic/gate"]
 version = "1.0.0"
-sha256 = "50120d4f410eb3ff38023e78bc40deb182da8fdf6a1a82711219e73de7a6aea7"
+sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "c966711be61d214da0cfcd17632729c270fb92e4eadcdbebb54963d92a6de2cc"
+sha256 = "615dc05d5ca7bf1ffee07305d644c4c5282309292dbd4a0f019063d4542c0779"
 
 [packages."model/converter"]
 version = "1.0.0"
@@ -106,7 +106,7 @@ sha256 = "f0cbc978f2b2d74a82ed8c520a2e7cc02c7073027c6569cab2da3a6eeb6c0d17"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "ccd6dc816fceb01be4c86a76d923dcfb5770e996fa9fb72b534f50833f88fd75"
+sha256 = "d7de67184db0ade8eb99ce15920bd1a7de845ef1a1d8acf05d9be69add4aa5c2"
 
 [packages."passive/electrolytic"]
 version = "1.0.0"
@@ -118,11 +118,11 @@ sha256 = "f8a11f02bace4b3cb4fd82068b95695dda0eb2d64b4c06bc1eac985ece20a2bf"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "286e4a2a8153b7e9467d6fef045490157685bc34a0de87c5fd98a1944d56584a"
+sha256 = "4353081a92072fa5cd946b9f7f8590fa3e693eee33a4de86f6181dd363bca69a"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "2990be2dbe6b15fe869c4c033dc031ce49ed25d5a283916d145bdd38663c99f5"
+sha256 = "58f6081d6b66578d9ae9bb960f4f50ad18690777052cb360f836b0d4e8757848"
 
 [packages."protection/tpd2s701"]
 version = "1.0.0"
@@ -130,7 +130,7 @@ sha256 = "e93348de0260ce0243ef839fcae2dd187760f88e019d078398df487e81f99475"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "3ddcf509a6f4a69c4f2b5172079a99efd6aeb3139631f963f557db3753b0078f"
+sha256 = "4b809c6c658e140f2a1929f7b84fd7af29a67e73e2d1900652b7340c7548ffdc"
 
 [packages.stop-button]
 version = "1.0.0"
@@ -142,7 +142,7 @@ sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
 
 [packages."world/computer"]
 version = "1.0.0"
-sha256 = "ff35b858ffcf18cd6324462378bee272957595d07b058cc4b2924302d7506f97"
+sha256 = "c566bd5da7fbe7053ce72b4eb46c00cc5520ef0199d2b80099b7261c2d28ea16"
 
 [packages."world/usb-host"]
 version = "1.0.0"

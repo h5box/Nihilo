@@ -1,0 +1,145 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."comms/can"]
+version = "1.0.0"
+sha256 = "d71d9befc358ce514009b07ab911ea120dc54ec0aae6417cc65ee373b660af7c"
+
+[packages."connector/amass"]
+version = "1.0.0"
+sha256 = "688182fc6d7927aeaefa2bc2c5fa94de77001f3189db6da416d4ef1fe3d7af7b"
+
+[packages."connector/jst-gh"]
+version = "1.0.0"
+sha256 = "03d6f9c9bd210e8470e344d349056a4c96e0820e732786498d86687144134949"
+
+[packages."crystal/smd3225"]
+version = "1.0.0"
+sha256 = "8b725ab818c71c50058a562e5777bbca0d3a128ece1e0fc81a326c76adb7ea16"
+
+[packages."diode/1n4148w"]
+version = "1.0.0"
+sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
+
+[packages."diode/esd5z5v0"]
+version = "1.0.0"
+sha256 = "9d1979830225fa9cf07a3c4731eaad935210cb0b58f6b9592c8a2f486c72203d"
+
+[packages."diode/schottky"]
+version = "1.0.0"
+sha256 = "fccda208a8bda9e0fb9c10e0d348c806c00e8a0fe228e5fea9bca27c778f39de"
+
+[packages."diode/smbj33a"]
+version = "1.0.0"
+sha256 = "31c2bdf69a1d8a48cff1b0ef83260304b8bc8dfafcb314a050ebdc820695a925"
+
+[packages."diode/zener"]
+version = "1.0.0"
+sha256 = "1530708f43fa3c2cbdb7101d5bb553a978cfb77e7dd2d93ccb9d6570a07131b7"
+
+[packages."encoder/magnetic"]
+version = "1.0.0"
+sha256 = "68a05c8888358844a9ffca31a2b31778dd0998dcd0e2c5243f00723cab06ebe7"
+
+[packages."firmware/foc"]
+version = "1.0.0"
+sha256 = "8e97458dcde9534b591d8ace50281c443b8698d70231057cc2783924981d2603"
+
+[packages."firmware/joint-can"]
+version = "1.0.0"
+sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
+
+[packages."gate-driver/drv8323"]
+version = "1.0.0"
+sha256 = "251d34e270c3164ffccc55b3bdc458b943444f1315bde34ddbf711a5f66ed8d8"
+
+[packages."inductor/fxl0630"]
+version = "1.0.0"
+sha256 = "88687daaafd34089917a77e7a613519d0e26380415db84650863856e460d2e51"
+
+[packages."led/indicator"]
+version = "1.0.0"
+sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
+
+[packages."logic/gate"]
+version = "1.0.0"
+sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
+
+[packages."mcu/stm32"]
+version = "0.1.0"
+sha256 = "615dc05d5ca7bf1ffee07305d644c4c5282309292dbd4a0f019063d4542c0779"
+
+[packages."model/contact"]
+version = "1.0.0"
+sha256 = "fd6ae9f3b0e67f3fa12c7e9da64c198decd0fc9120a8bcd72a00b5ce6c7df452"
+
+[packages."model/converter"]
+version = "1.0.0"
+sha256 = "f0cbc978f2b2d74a82ed8c520a2e7cc02c7073027c6569cab2da3a6eeb6c0d17"
+
+[packages."motor/brushless"]
+version = "1.0.0"
+sha256 = "96157823b25e9dde53789b6c93a04d04cdc3f3b1d274c4d362e8ae1545472c83"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "d7de67184db0ade8eb99ce15920bd1a7de845ef1a1d8acf05d9be69add4aa5c2"
+
+[packages."passive/hybrid"]
+version = "1.0.0"
+sha256 = "94856cf9d183128bfbea551693fc81d961098ad8f21a2d5016ad2e15c832b48e"
+
+[packages."passive/ntc"]
+version = "1.0.0"
+sha256 = "2e05186b7c2f153e91aaa07dd10261645015a960f3055a70f3b0927b7f57964e"
+
+[packages."passive/shunt"]
+version = "1.0.0"
+sha256 = "2dbce187d2e67411337786b3e9468ad589bcdae8c6839efaf2b0979fb845aad8"
+
+[packages."power/lm74502"]
+version = "1.0.0"
+sha256 = "4353081a92072fa5cd946b9f7f8590fa3e693eee33a4de86f6181dd363bca69a"
+
+[packages."power/lmr16030"]
+version = "1.0.0"
+sha256 = "58f6081d6b66578d9ae9bb960f4f50ad18690777052cb360f836b0d4e8757848"
+
+[packages."power/tlv702"]
+version = "1.0.0"
+sha256 = "54c185b09b9377231b847560a16e6ece4dab326b5008dc7ffe75b66f9acc1241"
+
+[packages.rig]
+version = "1.0.0"
+sha256 = "0f544be08c5827b24bb49ff9b2d4a2c0fc44dd13e5dc69d6f3ea7afa865ee771"
+
+[packages."switch/msk12c02"]
+version = "1.0.0"
+sha256 = "035fb0721cbc75141a279a57d85e7d059097ca44a93deb3047a9421f0589799e"
+
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[packages."world/can-node"]
+version = "1.0.0"
+sha256 = "6563e1c50ec0e2b8c07ab84af8171d2513ef430e2d25c842f88ad39e03c489de"
+
+[pins]
+"mcu.amps_u" = ["PA0"]
+"mcu.amps_v" = ["PA1"]
+"mcu.amps_w" = ["PA2"]
+"mcu.board_ntc" = ["PA4"]
+"mcu.drive" = ["PA8", "PB13", "PA9", "PB14", "PA10", "PB15"]
+"mcu.enable" = ["PB2"]
+"mcu.enc" = ["PB3", "PB5", "PA6", "PB7"]
+"mcu.led" = ["PB6"]
+"mcu.motor_ntc" = ["PA5"]
+"mcu.net" = ["PA12", "PA11"]
+"mcu.permit" = ["PC13"]
+"mcu.supply" = ["PA3"]
+"mcu.trip" = ["PB12"]
+"mcu.zero" = ["PB1"]
