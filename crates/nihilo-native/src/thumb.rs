@@ -1,0 +1,95 @@
+//! Armv6-M (Cortex-M0+) and Armv7E-M with single precision floating point (Cortex-M4F).
+
+pub mod decode;
+pub mod float;
+pub mod insn;
+pub mod lower;
+
+pub use insn::Insn;
+
+use crate::ops::{Costs, Inst, InstructionSet, Roles};
+
+use decode::Place;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Core {
+    M0Plus,
+    M4F,
+}
+
+/// The conditions that an IT hands out, B1.4.2: the condition of the next instruction in the upper four
+/// bits, and what is left of the mask below. 0 when nobody waits for one.
+pub fn advanced(state: u8) -> u8 {
+    if state & 7 == 0 { 0 } else { state & 0xe0 | state << 1 & 0x1f }
+}
+
+pub fn place(state: u8) -> Place {
+    Place { conditional: state & 15 != 0, last: state & 15 == 8 }
+}
+
+/// The instruction at the start of `code`, which stands at `at`, and its length in bytes.
+pub fn decode(core: Core, code: &[u8], at: u32, state: u8) -> Option<(Insn, u32)> {
+    let half = |i: usize| Some(u16::from_le_bytes([*code.get(i)?, *code.get(i + 1)?]));
+    let first = half(0)?;
+    let long = decode::is_long(first);
+    let insn = if long {
+        decode::long(u32::from(first) << 16 | u32::from(half(2)?), at, place(state))?
+    } else {
+        decode::short(first, at, place(state))?
+    };
+    if core == Core::M0Plus && !decode::is_small(&insn, long) {
+        return None;
+    }
+    Some((insn, if long { 4 } else { 2 }))
+}
+
+/// Cycles from the tables of instructions in the technical reference manuals of the cores: 3.3.1 of
+/// Arm DDI 0439 (Cortex-M4, r0p1) and its 7.2.3 for the floating-point unit, 3.3 of Arm DDI 0484
+/// (Cortex-M0+, r0p1). Where they give a range: a division takes 2 to 12 cycles, here always 12, and
+/// refilling the pipeline 1 to 3, here 2.
+const M4F: Costs = Costs {
+    skipped: 1,
+    simple: 1,
+    multiply: 1,
+    multiply_long: 2,
+    divide: 12,
+    load: [2, 1],
+    store: [2, 1],
+    special: 2,
+    barrier: 1,
+    event: 1,
+    float: 1,
+    float_multiply: 1,
+    float_chain: 3,
+    float_divide: 14,
+    jump: 2,
+};
+
+/// Without a unit for floating point and without a division. Its pipeline has two stages.
+const M0_PLUS: Costs = Costs { multiply_long: 1, divide: 1, special: 3, barrier: 3, float_chain: 1, float_divide: 1, jump: 1, ..M4F };
+
+impl InstructionSet for Core {
+    fn decode(&self, code: &[u8], at: u32, context: u8) -> Option<Inst> {
+        let (insn, length) = decode(*self, code, at, context)?;
+        Some(lower::lower(*self, &insn, length, at, context))
+    }
+    fn roles(&self) -> Roles {
+        Roles { stack: 13, frame: 7, link: 14 }
+    }
+    fn costs(&self) -> Costs {
+        match self {
+            Core::M0Plus => M0_PLUS,
+            Core::M4F => M4F,
+        }
+    }
+    fn elf(&self) -> (u32, u32) {
+        // Version 5 of the interface; floating point in registers of its own.
+        (crate::elf::ARM, 0x0500_0000 | if *self == Core::M4F { 0x400 } else { 0x200 })
+    }
+    fn alignment(&self) -> u32 {
+        2
+    }
+    fn headers(&self) -> &'static [(&'static str, &'static str)] {
+        &[("nh_thumb.h", include_str!("../rt/nh_thumb.h"))]
+    }
+}

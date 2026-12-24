@@ -208,6 +208,33 @@ instruction that stands anywhere in the image, that has an entry already. For RI
 `interp_rv32.h` decodes what does not; on other processors code that is made at run time is a fault
 that is told.
 
+### Cores by Arm
+
+What a Cortex-M has beside its instructions is the same in every chip: priorities and
+nesting of interrupts, stack frames with and without floating-point registers, the return
+from a handler, SysTick, sleep, faults, the registers from `0xe0000000` on. It is in
+`rt/nh_cortex.c`. A model of a chip begins its state with an `nh_cortex`, describes its core in
+an `nh_cortex_chip` and passes on what concerns the core; `rt/nh_cortex.h` shows how.
+Interrupts are lines with a level. The core notes them at once and takes them in
+`nh_cortex_look()`, where its registers may be changed.
+
+Every fault is told with what the firmware did, also if the firmware has a handler for it.
+A bus error comes after the instruction that caused it: `BFAR` is right, the saved `pc` may be a few
+instructions late. Entering a handler takes the cycles Arm names for memory without
+wait states: 12 (M4), 15 (M0+), 6 from one handler into the next, 29 when floating-point
+registers are stored at once; the way back takes 8, which is an estimate. The memory protection
+unit, trace and debugging are not modelled, and firmware that switches them on is told.
+
+`src/thumb.rs` decodes Armv6-M and Armv7E-M with single precision floating point, and
+`src/thumb/lower.rs` says what each instruction does in the operations of `src/ops.rs`. What an
+encoding must not be by Arm's manual (UNPREDICTABLE) is no instruction here. An IT hands its
+conditions on as the context of the next instruction. Bit 0 of a jump's target is turned round, so
+that a jump into the Arm state, which these cores do not have, goes to an odd address and is a fault.
+What takes more than a few operations - saturation, parallel arithmetic, floating point - is a pure
+function in `rt/nh_thumb.h`. The decoder is compared with LLVM's disassembler
+(`tests/thumb_decode.rs`), and all registers after each instruction with QEMU's
+(`tests/thumb_steps.rs`).
+
 ### Rust interface
 
 ```rust
