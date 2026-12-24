@@ -215,7 +215,8 @@ fn the_size_is_that_of_the_whole() {
         let v = nihilo(&dir.0, &["fab", "--draft"]);
         let said: Vec<String> =
             v["diagnostics"].as_array().unwrap().iter().filter(|d| d["code"] == "C032").map(|d| d["message"].to_string()).collect();
-        let size: Vec<f64> = v["result"]["size_mm"].as_array().unwrap_or_else(|| panic!("{v:#}")).iter().map(|x| x.as_f64().unwrap()).collect();
+        let size: Vec<f64> =
+            v["result"]["size_mm"].as_array().unwrap_or_else(|| panic!("{v:#}")).iter().map(|x| x.as_f64().unwrap()).collect();
         (size, said)
     };
     let (alone, said) = draft("size 100mm x 100mm x 50mm", "");
