@@ -32,7 +32,25 @@ pub fn short(d: &Design, r: &Results) -> String {
         }
     }
     let _ = writeln!(s, "test      finds {:.0} % of {} assembly mistakes", 100.0 * r.coverage.share(), r.coverage.faults.len());
+    if let Some(line) = unnoticed(d, &r.coverage) {
+        let _ = writeln!(s, "          {line}");
+    }
     s + &size_and_cost(d, &r.cost, r.enclosure.is_some())
+}
+
+/// Whole parts that a board may lack and pass all the same, by their names in the source. Of
+/// resistors and capacitors there are many, and the report has them.
+fn unnoticed(d: &Design, c: &Coverage) -> Option<String> {
+    const NAMED: usize = 6;
+    let missed = c.faults.iter().enumerate().filter(|(i, (_, step))| step.is_none() && !c.harmless.contains(i));
+    let names: Vec<&str> = missed
+        .filter_map(|(_, (f, _))| if let Fault::Missing { part } = f { Some(*part) } else { None })
+        .filter(|part| !matches!(d.def(*part).class, PartClass::Resistor | PartClass::Capacitor))
+        .map(|part| d.parts[part].path.as_str())
+        .collect();
+    let more = names.len().saturating_sub(NAMED);
+    let rest = if more > 0 { format!(" and {more} more") } else { String::new() };
+    (!names.is_empty()).then(|| format!("a board passes even without {}{rest}", names[..names.len() - more].join(", ")))
 }
 
 /// Outer size, where there is an enclosure, and price. `housed`: the enclosure could be
@@ -232,6 +250,9 @@ fn test(d: &Design, r: &Results, s: &mut String) {
         r.plan.probes.len(),
         r.coverage.faults.len()
     );
+    if let Some(line) = unnoticed(d, &r.coverage) {
+        let _ = writeln!(s, "\nWhole parts are among the rest: {line}.");
+    }
     let missed = r.coverage.faults.iter().enumerate().filter(|(_, (_, step))| step.is_none());
     let (idle, passes): (Vec<_>, Vec<_>) = missed.partition(|(i, _)| r.coverage.harmless.contains(i));
     if !passes.is_empty() {
@@ -259,6 +280,27 @@ pub fn fault(d: &Design, f: &Fault) -> String {
 mod tests {
     use super::*;
     use nihilo_lang::{Project, compile};
+
+    /// A percentage says nothing of a sensor that may be missing.
+    #[test]
+    fn whole_parts_that_nobody_misses() {
+        let sample = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel");
+        let d = compile(&Project::load(sample.as_ref()).unwrap()).design.unwrap();
+        let missing = |path: &str| Fault::Missing { part: d.part_by_path(path).unwrap() };
+        let faults = vec![
+            (missing("env"), None),
+            (missing("oled"), Some(3)),
+            (missing("rbleed"), None),
+            (missing("sw"), None),
+            (missing("link"), None),
+        ];
+        let c = Coverage { reasons: vec![String::new(); 5], faults, harmless: vec![4] };
+        assert_eq!(unnoticed(&d, &c).unwrap(), "a board passes even without env, sw");
+        assert_eq!(unnoticed(&d, &Coverage::default()), None);
+        let many = d.real_parts().map(|(part, _)| (Fault::Missing { part }, None)).collect();
+        let many = unnoticed(&d, &Coverage { faults: many, ..Coverage::default() }).unwrap();
+        assert!(many.split(", ").count() == 6 && many.ends_with(" more"), "{many}");
+    }
 
     fn results(d: &Design) -> Results {
         let part = |path: &str| d.part_by_path(path).unwrap();
