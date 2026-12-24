@@ -23,6 +23,9 @@ pub struct Design {
     pub functions: Vec<PinFunction>,
     pub buses: Vec<Bus>,
     pub board: BoardSpec,
+    /// Where the source says what holds for the whole device: the statements of `board` and
+    /// `rules` by their words, `hole 3` for [`BoardSpec::holes`], and `cost` of `limits`.
+    pub stated: BTreeMap<String, Span>,
     pub enclosure: Option<EnclosureSpec>,
     pub limits: Limits,
     pub firmware: FirmwareSpec,
@@ -33,6 +36,10 @@ pub struct Design {
 }
 
 impl Design {
+    /// Where the first of these words stands that the source has.
+    pub fn said(&self, words: &[&str]) -> Option<&Span> {
+        words.iter().find_map(|w| self.stated.get(*w))
+    }
     pub fn def(&self, part: PartId) -> &PartDef {
         &self.defs[self.parts[part].def]
     }

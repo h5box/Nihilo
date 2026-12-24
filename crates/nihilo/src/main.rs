@@ -1,5 +1,5 @@
 use clap::Parser;
-use nihilo::{Command, Context};
+use nihilo::{Command, Context, Outcome};
 use std::io::{ErrorKind, Write as _};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -26,8 +26,31 @@ enum Top {
     Mcp,
 }
 
+/// Whoever asked for JSON gets it for a command that cannot be read, too.
+fn misread(e: &clap::Error) -> ExitCode {
+    let as_json = std::env::args_os().skip(1).take_while(|a| a != "--").any(|a| a == "--json");
+    if !as_json || !e.use_stderr() {
+        e.exit();
+    }
+    let text = e.render().to_string();
+    let (message, more) = text.split_once("\n\n").unwrap_or((&text, ""));
+    let message = message.trim().strip_prefix("error: ").unwrap_or(message.trim());
+    let help = match more.trim() {
+        "" => "`nihilo --help` lists the commands",
+        more => more,
+    };
+    let diags = nihilo_ir::Diags(vec![nihilo_ir::Diag::error("E004", message).help(help)]);
+    let outcome = Outcome { diags, ..Outcome::default() };
+    let told = writeln!(std::io::stdout(), "{:#}", outcome.json(""));
+    // The code that clap gives, which tells a wrong call from a device with errors.
+    if told.is_ok() { ExitCode::from(2) } else { ExitCode::FAILURE }
+}
+
 fn main() -> ExitCode {
-    let cli = Cli::parse();
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(e) => return misread(&e),
+    };
     let command = match cli.command {
         Top::Command(c) => c,
         Top::Mcp => {

@@ -434,6 +434,22 @@ fn texts_can_be_printed() {
 }
 
 #[test]
+fn complaints_about_the_whole_have_a_place() {
+    let line = |code: &str, extra: &str| {
+        // A size is given once.
+        let base = if extra.contains("size") { BASE.replace("size 40mm x 40mm; ", "") } else { BASE.into() };
+        let source = format!("use checked\nuse chip/tiny\ndevice T {{ {base}\n{extra}\n}}");
+        let own = source[..source.find(extra).unwrap()].lines().count();
+        let found = check(&source).0.into_iter().find(|d| d.code == code).unwrap_or_else(|| panic!("no {code}"));
+        found.span.unwrap_or_else(|| panic!("{code} without a place")).line as usize - own
+    };
+    assert_eq!(line("C031", "board {\ncorner 1mm\nsize 12mm x 12mm\n}"), 3);
+    assert_eq!(line("C037", "board {\nrules {\ntrack 0.2mm\nclearance 0.01mm\n}\n}"), 4);
+    assert_eq!(line("C037", "board {\nsize 40mm x 40mm\ncopper 157.5um\n}"), 3);
+    assert_eq!(line("C043", "limits {\nquantity 5\ncost 0.01USD\n}"), 3);
+}
+
+#[test]
 fn chips_that_nobody_listens_to() {
     let said = |wires: &str| {
         let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nm: Meter\nm.VCC -- V3\nm.GND -- GND\n{wires}\n}}"));

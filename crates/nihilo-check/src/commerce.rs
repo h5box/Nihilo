@@ -47,13 +47,17 @@ pub fn check(f: &Facts, out: &mut Diags) {
                     "C043",
                     format!("the parts alone cost {total:.2} USD at {} pieces, the limit is {max:.2} USD", limits.quantity),
                 )
+                .at_opt(f.d.said(&["cost"]))
                 .data(serde_json::json!({ "parts_usd": total, "limit_usd": max })),
             );
         }
         let unknown: Vec<&str> = bom.iter().filter(|l| l.unit_usd.is_none()).flat_map(|l| &l.refdes).map(String::as_str).collect();
         if !unknown.is_empty() {
             let names = unknown.join(", ");
-            out.push(Diag::warning("C041", format!("no price is known for {names}, so the cost limit is not proven")));
+            out.push(
+                Diag::warning("C041", format!("no price is known for {names}, so the cost limit is not proven"))
+                    .at_opt(f.d.said(&["cost"])),
+            );
         }
     }
     match (f.d.mcu(), f.d.firmware.sources.is_empty()) {

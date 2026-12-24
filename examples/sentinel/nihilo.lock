@@ -26,7 +26,7 @@ sha256 = "8063a39f209bacb63d99de56eac7ff6df982ba538b56b3b9afdf68e1598e6be6"
 
 [packages."led/indicator"]
 version = "1.0.0"
-sha256 = "9f9f25bf24d31e51a1621fb8e57f4dc69a8260d62bc07a90f734f7fa2ae1f73c"
+sha256 = "4f077223952c0b8e149126aa7cdd2e49492f607427277703699fe7034759b552"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"

@@ -33,6 +33,8 @@ pub struct Catalog {
 /// Columns that hold names. `0805` is one, not eight hundred and five. An
 /// instance may ask for the first four: `Cap(100nF, footprint: "0805")`.
 const NAMES: &[&str] = &["footprint", "maker", "mpn", "lcsc", "datasheet", "as_of", "lifecycle"];
+/// Columns that say how to order a row, whatever the part is, see [`row_source`].
+const ORDERING: &[&str] = &["mpn", "maker", "lcsc", "usd", "basic", "footprint", "lifecycle", "datasheet", "as_of", "cpl"];
 const SELECTABLE: &[&str] = &["footprint", "maker", "mpn", "lcsc"];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -172,6 +174,7 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
     let mut cells: BTreeMap<String, PinDef> = BTreeMap::new();
     let mut mcu: Option<McuInfo> = None;
     let mut catalog_at: Option<Span> = None;
+    let mut program = String::new();
 
     once(block, PART_ONCE, diags);
     // Cells first, then pins, so that everything may be used before it is
@@ -183,7 +186,8 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
     let pins: Vec<Stmt> = [of("cell"), of("pin")].concat();
     let others: Vec<Stmt> = block.iter().filter(|s| !pins.iter().any(|p| p.span == s.span)).cloned().collect();
 
-    each_node(&pins, "a part", PART_WORDS, diags, |n, _, _| {
+    let mut pins_at = Vec::new();
+    each_node(&pins, "a part", PART_WORDS, diags, |n, at, _| {
         if n.head.text == "cell" {
             let mut a = Args::new(n);
             let cell = a.word("a cell name")?;
@@ -200,6 +204,7 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
             cells.insert(cell.to_string(), proto);
         } else {
             t.def.pins.push(pin(n, &cells)?);
+            pins_at.push(at.clone());
         }
         Ok(true)
     });
@@ -267,11 +272,14 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 let name = a.word("a stimulus name")?.to_string();
                 let arg = a.next("a default value")?;
                 let default = arg.num().ok_or_else(|| wrong(arg, "a default value"))?;
-                let range = match a.peek().map(|x| &x.value) {
-                    Some(Value::Range(..)) => Some(a.range(default.unit)?),
-                    _ => None,
+                let lacks = |what: &str| {
+                    let help = "for example `stimulus lux 0 0..65535 \"light on it\"`: scenarios, attacks and the test of finished boards go by it";
+                    Diag::error("E022", format!("stimulus {name} needs {what}")).at(&n.head.span).help(help)
                 };
-                let all = range.unwrap_or(Range::new(f64::NEG_INFINITY, f64::INFINITY));
+                let all = match a.peek().map(|x| &x.value) {
+                    Some(Value::Range(..)) => a.range(default.unit)?,
+                    _ => return Err(lacks("the range it may have")),
+                };
                 if !all.contains(default.value) {
                     return Err(wrong(arg, &format!("a value within {}", all.show(default.unit))));
                 }
@@ -287,8 +295,11 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 } else {
                     None
                 };
-                let brief = if a.peek().is_some() { a.string("a description")?.into() } else { String::new() };
-                def.stimuli.push(StimulusDef { name, default, range, bench, brief });
+                if a.peek().is_none() {
+                    return Err(lacks("words that say what it means"));
+                }
+                let brief = a.string("a description")?.into();
+                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, brief });
             }
             "model" => {
                 for s in n.block.iter().flatten() {
@@ -305,7 +316,8 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 if of.text(&name).is_none() {
                     return Err(missing_file(file, arg, pkg));
                 }
-                def.behavior = Some(behavior(n, file, &model_text(of, &name), def)?);
+                program = model_text(of, &name);
+                def.behavior = Some(behavior(n, file, &program, def)?);
             }
             "mcu" => mcu = Some(mcu_info(n, pkg, diags)),
             "footprint" => {
@@ -353,11 +365,15 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
             None => diags.push(Diag::error("E022", "`mcu` also needs a `behavior` with its peripheral model").at(&name.span)),
         }
     }
+    if of("class").is_empty() {
+        let help = format!("the checks and the parts list go by it: `class` and one of {}", listed(CLASSES));
+        diags.push(Diag::error("E022", format!("part {} has no class", name.text)).at(&name.span).help(help));
+    }
     let wrong = |diags: &Diags| diags.0[before..].iter().any(Diag::is_error);
     if !wrong(diags) {
-        finish(&mut t, name, diags);
+        finish(&mut t, name, &pins_at, diags);
         if let Some(at) = catalog_at {
-            t.check_catalog(&at, diags);
+            t.check_catalog(&at, &program, diags);
         }
     }
     t.broken = wrong(diags);
@@ -370,7 +386,7 @@ fn missing_file(file: &str, arg: &Arg, pkg: &Package) -> Diag {
 }
 
 /// Cross-field sanity: things that would otherwise surface as wrong hardware.
-fn finish(t: &mut PartTemplate, name: &Word, diags: &mut Diags) {
+fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags) {
     let def = &mut t.def;
     let mut complain = |code: &str, m: String, span: Option<&Span>| diags.push(Diag::error(code, m).at(span.unwrap_or(&name.span)));
     if def.pins.is_empty() {
@@ -397,6 +413,22 @@ fn finish(t: &mut PartTemplate, name: &Word, diags: &mut Diags) {
             }
         }
     }
+    for (i, p) in def.pins.iter().enumerate().filter(|(_, p)| p.kind.has_input()) {
+        let or = |t: Option<Threshold>, ratio| t.unwrap_or(Threshold { ratio, offset: 0.0 });
+        let (high, low) = (or(p.vih, 0.7), or(p.vil, 0.3));
+        let supply = p.supply.as_ref().and_then(|s| def.pins.iter().find(|q| q.name == *s)?.operating);
+        // Straight lines over the supply: if they cross within what it may be, one end shows it.
+        let ends = supply.map_or([1.0, 5.0], |r| [r.min, r.max]);
+        if let Some(v) = ends.into_iter().filter(|v| v.is_finite()).find(|v| high.at(*v) < low.at(*v) - 1e-9) {
+            let volts = |t: Threshold| format_si(t.at(v), Unit::Volt);
+            let supply = p.supply.as_ref().map_or(String::new(), |s| format!(" with {} at {s}", format_si(v, Unit::Volt)));
+            let text = format!("pin {} takes {} for high and {} for low{supply}, the wrong way round", p.name, volts(high), volts(low));
+            let given = if p.vih.is_some() && p.vil.is_some() { "" } else { "; one that is not given is 0.7 or 0.3 of the supply" };
+            let help = format!("`vih` is the lowest voltage that counts as high, `vil` the highest that counts as low{given}");
+            diags.push(Diag::error("E021", text).at(&pins_at[i]).help(help));
+        }
+    }
+    let mut complain = |code: &str, m: String, span: Option<&Span>| diags.push(Diag::error(code, m).at(span.unwrap_or(&name.span)));
     let twice = |what: &str, names: Vec<&str>| {
         let second = names.iter().enumerate().find(|(i, name)| names[..*i].contains(name));
         second.map(|(_, name)| format!("{what} {name} is defined twice"))
@@ -1174,6 +1206,7 @@ fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
                 };
                 let shape = a.one_of("a pad shape", PAD_SHAPES)?;
                 let (w, h) = a.size2()?;
+                round(shape, w, h, n)?;
                 a.eat("at");
                 let (x, y) = (a.mm()?, a.mm()?);
                 let drill = if a.eat("drill") { Some(drill(&mut a)?) } else { None };
@@ -1215,6 +1248,7 @@ fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
                 a.eat("pad");
                 let (w, h) = a.size2()?;
                 let shape = if a.peek().is_some() { a.one_of("a pad shape", PAD_SHAPES)? } else { PadShape::RoundRect };
+                round(shape, w, h, n)?;
                 let half = count / 2;
                 for i in 0..count {
                     let left = i < half;
@@ -1271,6 +1305,15 @@ fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
 
 pub const SIDES: &Words<Side> = &[("left", Side::Left), ("right", Side::Right), ("top", Side::Top), ("bottom", Side::Bottom)];
 
+/// A circle as wide as high. Of two sizes the factory would take one.
+fn round(shape: PadShape, w: f64, h: f64, n: &Syntax) -> Result<(), Diag> {
+    if shape != PadShape::Circle || w == h {
+        return Ok(());
+    }
+    let text = format!("a circle of {w} x {h} mm is none");
+    Err(Diag::error("E021", text).at(&n.head.span).help(format!("write `oval {w}mm x {h}mm`, or twice the same size")))
+}
+
 fn drill(a: &mut Args) -> Result<(f64, f64), Diag> {
     let w = a.size()?;
     if a.eat("x") { Ok((w, a.size()?)) } else { Ok((w, w)) }
@@ -1302,7 +1345,7 @@ impl PartTemplate {
 
     /// What the CSV file has to say: a value for every parameter it lists, and at
     /// least the principal one. A gap would match any request.
-    fn check_catalog(&self, at: &Span, diags: &mut Diags) {
+    fn check_catalog(&self, at: &Span, program: &str, diags: &mut Diags) {
         let c = &self.catalog;
         let mut complain = |m: String| diags.push(Diag::error("E023", format!("{}: {m}", c.file)).at(at));
         let Some(first) = self.params.first() else {
@@ -1311,6 +1354,27 @@ impl PartTemplate {
         if !c.columns.contains(&first.name) {
             return complain(format!("there is no column `{}`; it has {}", first.name, c.columns.join(", ")));
         }
+        if c.rows.is_empty() {
+            complain("it has a header and no line below, so there is nothing to order".into());
+        }
+        // A price under a misspelt name would be missing without a word.
+        let used = |name: &str| {
+            let in_model = |e: &ElementTemplate| e.params.iter().any(|(_, x, _)| matches!(x, Expr::Name(n) if n == name));
+            ORDERING.contains(&name)
+                || self.params.iter().any(|p| p.name == name)
+                || self.elements.iter().any(in_model)
+                || names(program, &format!("PARAM_{}", macro_name(name)))
+        };
+        for name in c.columns.iter().filter(|name| !used(name)) {
+            let known = ORDERING.iter().copied().chain(self.params.iter().map(|p| p.name.as_str()));
+            let near = closest(name, known).filter(|n| !c.columns.iter().any(|x| x == n));
+            let help = near.map_or_else(
+                || format!("rename it, use it in `model`, or leave it out; to be ordered by, there are {}", ORDERING.join(", ")),
+                |n| format!("did you mean `{n}`?"),
+            );
+            diags.push(Diag::error("E023", format!("{}: nothing uses the column `{name}`", c.file)).at(at).help(help));
+        }
+        let mut complain = |m: String| diags.push(Diag::error("E023", format!("{}: {m}", c.file)).at(at));
         for (row, line) in c.rows.iter().zip(&c.lines) {
             for p in self.params.iter().filter(|p| c.columns.contains(&p.name)) {
                 let fits = match (row.get(&p.name), p.unit) {
@@ -1737,10 +1801,11 @@ mod tests {
         let light = read(r#"lux 0 0..65535 bench 100..1000 "light on it""#).unwrap();
         assert_eq!((light.range, light.bench), (Some(Range::new(0.0, 65535.0)), Some(Range::new(100.0, 1000.0))));
         assert_eq!((light.default.value, &light.brief[..]), (0.0, "light on it"));
-        assert_eq!(read("lux 0").unwrap().bench, None);
-        for wrong in
-            ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V", "lux 0 bench"]
-        {
+        assert_eq!(read(r#"lux 0 0..1 "light on it""#).unwrap().bench, None);
+        for lacking in ["lux 0", "lux 0 0..1", "lux 0 bench", r#"lux 0 "light on it""#] {
+            assert_eq!(read(lacking).unwrap_err().code, "E022", "{lacking}");
+        }
+        for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");
         }
     }
@@ -1759,7 +1824,7 @@ mod tests {
     fn what_whoever_orders_has_to_know() {
         let source = |words: &str| {
             let text = format!(
-                r#"part U {{ pin 1 A passive; pin 2 B passive
+                r#"part U {{ class logic; pin 1 A passive; pin 2 B passive
                    footprint "f" {{ pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }}
                    source {{ maker "M"; mpn "N"; lcsc "C1"; {words} }} }}"#
             );
@@ -1777,7 +1842,7 @@ mod tests {
     #[test]
     fn dual_row_numbering_goes_round() {
         let (t, d) = template(
-            r#"part U { pin 1 A passive; pin 2 B passive; pin 3 C passive; pin 4 D passive
+            r#"part U { class logic; pin 1 A passive; pin 2 B passive; pin 3 C passive; pin 4 D passive
                footprint "so4" { dual 4 pitch 1mm span 5mm pad 1mm x 0.5mm } }"#,
             &[],
         );
@@ -1789,7 +1854,7 @@ mod tests {
     #[test]
     fn pads_and_pins_must_match() {
         let (_, d) = template(
-            r#"part U { pin 1 A passive; pin 3 B passive supply VX
+            r#"part U { class logic; pin 1 A passive; pin 3 B passive supply VX
                footprint "f" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm } }"#,
             &[],
         );

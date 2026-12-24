@@ -154,6 +154,8 @@ pub struct Elab<'p> {
     pub scenarios: Vec<Syntax>,
     pub brief: String,
     pub device_name: Option<Word>,
+    /// Where `board` and `limits` say what they say, see [`Design::stated`].
+    pub stated: BTreeMap<String, Span>,
     pub board: BoardSpec,
     /// Cleared by `test-points none` in `board`.
     pub wants_test_points: bool,
@@ -193,6 +195,7 @@ impl<'p> Elab<'p> {
             scenarios: Vec::new(),
             brief: String::new(),
             device_name: None,
+            stated: BTreeMap::new(),
             board: BoardSpec::default(),
             wants_test_points: true,
             loading: Vec::new(),
@@ -246,6 +249,10 @@ impl<'p> Elab<'p> {
             return;
         };
         self.device_name = device.args.first().and_then(|a| Some(Word { text: a.word()?.to_string(), span: a.span.clone() }));
+        if let (Some(arg), None) = (device.args.first(), &self.device_name) {
+            let d = wrong(arg, "the name of the device").help("a device takes no parameters: `device Lamp { .. }`");
+            self.diags.push(d);
+        }
         self.only_a_name(&device);
         let mut scope = Scope::default();
         self.block(device.block.as_deref().unwrap_or(&[]), &mut scope, true);
@@ -296,6 +303,11 @@ impl<'p> Elab<'p> {
         self.sources.insert(file.clone(), text);
         self.files.insert(file.clone(), FileScope { package: path.into(), uses: Vec::new() });
         let mut version = "0.0.0".to_string();
+        if !stmts.iter().any(|s| matches!(&s.kind, StmtKind::Node(n) if n.head.text == "package")) {
+            let start = Span { file: file.clone(), line: 1, col: 1, end_line: 1, end_col: 2 };
+            let help = "begin the file with `package \"1.0.0\"`; raise it when something changes that users of the package notice";
+            self.diags.push(Diag::error("E022", format!("the package {path} has no version")).at(&start).help(help));
+        }
         once(&stmts, &["package", "brief"], &mut self.diags);
         for s in &stmts {
             let StmtKind::Node(n) = &s.kind else {
@@ -661,6 +673,7 @@ impl<'p> Elab<'p> {
                 }
             }
             "board" if device => {
+                self.stated.insert("board".into(), n.head.span.clone());
                 for s in block {
                     let StmtKind::Node(b) = &s.kind else {
                         self.diags.push(Diag::error("E020", "unexpected statement in `board`").at(&s.span));
@@ -673,7 +686,7 @@ impl<'p> Elab<'p> {
                             Ok(())
                         }
                         "test-points" => test_points(b).map(|on| self.wants_test_points = on),
-                        _ => crate::device::board_statement(b, &mut self.board, &mut self.diags),
+                        _ => crate::device::board_statement(b, &s.span, &mut self.board, &mut self.stated, &mut self.diags),
                     };
                     if let Err(d) = r {
                         self.diags.push(d);
@@ -1068,6 +1081,7 @@ impl<'p> Elab<'p> {
     pub fn apply_places(&mut self, last: bool) {
         for p in std::mem::take(&mut self.places) {
             let hint = self.find_part(&p.part, &p.prefix).and_then(|(part, pin)| match pin {
+                _ if self.parts[part].template.def.is_virtual() => Err(self.off_the_board(part, &p.part.span)),
                 None => match self.hint(&p.hint, &p.prefix)? {
                     PlacementHint::Near { part: other, .. } | PlacementHint::Away { part: other, .. } if other == part => {
                         Err(Diag::error("E021", format!("{} cannot be placed by itself", self.parts[part].path)).at(&p.hint.head.span))
@@ -1153,7 +1167,17 @@ impl<'p> Elab<'p> {
     fn target(&self, a: &mut Args, prefix: &str) -> Result<(usize, Option<usize>), Diag> {
         let t = a.next("a part or pin")?;
         let Value::Path(p) = &t.value else { return Err(wrong(t, "a part or pin")) };
-        self.find_part(p, prefix)
+        let (part, pin) = self.find_part(p, prefix)?;
+        if self.parts[part].template.def.is_virtual() {
+            return Err(self.off_the_board(part, &t.span));
+        }
+        Ok((part, pin))
+    }
+
+    fn off_the_board(&self, part: usize, at: &Span) -> Diag {
+        Diag::error("E044", format!("{} stands in `harness`, it is not on the board", self.parts[part].path))
+            .at(at)
+            .help("name a part of the device, such as the connector that it is plugged into")
     }
 
     /// A part, or a pin of one, by the path that a statement within `prefix`
