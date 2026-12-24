@@ -295,6 +295,7 @@ pub fn drc(d: &Design, l: &Layout) -> Diags;
 /// Board files, their archive, and the lists for assembly and purchase, by path
 /// below `electronics/`.
 pub fn factory_files(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
+pub fn factory_files_with(d: &Design, l: &Layout, beside: &Beside) -> Vec<(String, Vec<u8>)>;
 /// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`.
 pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
 /// `plastic_cm3`: volume of the printed parts of one device.

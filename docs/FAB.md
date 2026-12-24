@@ -107,7 +107,7 @@ how the factory draws them are in neither; test points are bare copper.
 `purchase.csv` lists everything there is to buy for the quantity of the device: who fits
 it, `assembler` or `you`, how many a device needs, how many have to be bought, the price
 and its day, maker, numbers and data sheet. If both fit the same part, it is there twice,
-because they do not buy together. The screws of the enclosure are in it.
+because they do not buy together. The screws of the enclosure are in it, with their length.
 
 All three are CSV after RFC 4180, in UTF-8 without a mark at the beginning; lines end with
 carriage return and line feed, as those of the tools do that the factory recommends.
