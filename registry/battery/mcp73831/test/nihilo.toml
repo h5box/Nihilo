@@ -1,0 +1,4 @@
+[device]
+name = "mcp73831-test"
+version = "0.1.0"
+hardware = "main.nhl"
