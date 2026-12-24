@@ -369,7 +369,7 @@ pub fn run(d: &Design, sc: &Scenario) -> SimReport {
 }
 
 fn thinks(d: &Design) -> bool {
-    d.real_parts().any(|(id, _)| d.def(id).class == PartClass::Mcu)
+    d.mcus().next().is_some()
 }
 
 fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
@@ -379,15 +379,19 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
         parts: vec![PartStress::default(); d.parts.len()],
         nets: vec![NetStress::default(); d.nets.len()],
         supply: SupplyUse { avg_amps: 0.018_43 + 0.002 * sc.duration, peak_amps: 0.0871, joules: 0.0921 * end, ..SupplyUse::default() },
-        firmware: thinks(d).then_some(FirmwareUse {
-            busy: 0.183,
-            instructions: 21_000_000,
-            flash_bytes: 9_416,
-            flash_total: 16_384,
-            ram_bytes: 1_376,
-            ram_total: 2_048,
-            stack_bytes: 212,
-        }),
+        firmware: d
+            .mcus()
+            .map(|chip| FirmwareUse {
+                chip,
+                busy: 0.183,
+                instructions: 21_000_000,
+                flash_bytes: 9_416,
+                flash_total: 16_384,
+                ram_bytes: 1_376,
+                ram_total: 2_048,
+                stack_bytes: 212,
+            })
+            .collect(),
         ..NodeReport::default()
     };
     let mut wave = |net: Option<NetId>, points: Points| {

@@ -1,0 +1,8 @@
+# TI ZHCSF76B (SLVSCZ8), page 3
+pad,name,kind
+1,VIN,power-in
+2,GND,ground
+3,ON,input
+4,CT,analog
+5,QOD,passive
+6,VOUT,power-out

@@ -1,0 +1,66 @@
+package "1.0.0"
+brief "100 mA regulators for up to 30 V that take 2.5 uA, SOT-89"
+use passive
+
+// Holtek HT75xx-1, V2.81, pages 4, 5, 7 and 10. The tab is the input, not ground. The pass
+// transistor is modelled as a resistor that lets the typical 100 mA (3.3 V) or 150 mA (5 V) through
+// at 2 V of drop; that is also taken for the limit, since the maker states none. Line regulation is
+// the largest that he allows, all else typical.
+
+part Ht7533 {
+    class regulator
+    brief "HT7533-1, 3.3V, 100 mA, SOT-89"
+    pin 1 GND ground
+    pin 2 VIN power-in operating 4.3V..30V absolute -0.3V..33V
+    pin 3 VOUT power-out operating 3.201V..3.399V
+    need decoupling VIN 10uF within 6mm
+    need decoupling VOUT 10uF within 6mm
+    model { ldo reg VIN VOUT GND VIN volts 3.3V dropout_ohms 20ohm limit 100mA iq 2.5uA out_ohms 0.5ohm line 0.0066 }
+    rating { amps 100mA; watts 0.5W; theta-ja 200C/W; junction -40C..125C; ambient -40C..85C }
+    source {
+        maker "Holtek"; mpn "HT7533-1"; lcsc "C14289"
+        cpl 180deg
+        price 0.1321USD from 5; price 0.105USD from 50; price 0.0911USD from 150
+        price 0.0764USD from 1000; price 0.0724USD from 2000; price 0.0697USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/ac2531be7ef81eadd59508551a119a67.pdf"
+    }
+    // Three leads 1.5 mm apart on one side; the middle one is the metal under the body and the
+    // tab on the other side, 3.94 to 4.4 mm from tip to tip.
+    footprint "SOT-89-3" {
+        pad 1 rect 1.5mm x 0.9mm at -1.75mm 1.5mm
+        pad 2 rect 2.1mm x 0.9mm at -1.45mm 0mm
+        pad 2 rect 2.9mm x 1.9mm at 0.95mm 0mm
+        pad 3 rect 1.5mm x 0.9mm at -1.75mm -1.5mm
+        pin1 -2.2mm 2.3mm
+    }
+    body 2.5mm x 4.55mm x 1.5mm at 0.25mm 0mm 0mm color "#202020"
+}
+
+part Ht7550 {
+    class regulator
+    brief "HT7550-1, 5V, 100 mA, SOT-89"
+    pin 1 GND ground
+    pin 2 VIN power-in operating 6V..30V absolute -0.3V..33V
+    pin 3 VOUT power-out operating 4.85V..5.15V
+    need decoupling VIN 10uF within 6mm
+    need decoupling VOUT 10uF within 6mm
+    model { ldo reg VIN VOUT GND VIN volts 5V dropout_ohms 13ohm limit 150mA iq 2.5uA out_ohms 0.36ohm line 0.01 }
+    rating { amps 100mA; watts 0.5W; theta-ja 200C/W; junction -40C..125C; ambient -40C..85C }
+    source {
+        maker "Holtek"; mpn "HT7550-1"; lcsc "C16106"
+        cpl 180deg
+        price 0.1311USD from 5; price 0.1051USD from 50; price 0.0917USD from 150
+        price 0.0776USD from 1000; price 0.0738USD from 2000; price 0.0712USD from 5000
+        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C16106.pdf"
+    }
+    // Three leads 1.5 mm apart on one side; the middle one is the metal under the body and the
+    // tab on the other side, 3.94 to 4.4 mm from tip to tip.
+    footprint "SOT-89-3" {
+        pad 1 rect 1.5mm x 0.9mm at -1.75mm 1.5mm
+        pad 2 rect 2.1mm x 0.9mm at -1.45mm 0mm
+        pad 2 rect 2.9mm x 1.9mm at 0.95mm 0mm
+        pad 3 rect 1.5mm x 0.9mm at -1.75mm -1.5mm
+        pin1 -2.2mm 2.3mm
+    }
+    body 2.5mm x 4.55mm x 1.5mm at 0.25mm 0mm 0mm color "#202020"
+}

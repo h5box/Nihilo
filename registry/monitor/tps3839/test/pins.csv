@@ -1,0 +1,7 @@
+# TI SBVS193D, page 5
+pad,name,kind
+1,RESET,output
+2,NC,no-connect
+3,GND,ground
+4,VDD,power-in
+5,THERMAL PAD,ground

@@ -41,6 +41,10 @@ uint32_t ram(uint32_t addr);
 void event(int event, uint32_t arg);
 uint32_t csr(int csr, nh_csr_op op, uint32_t value);
 void line(int irq, bool on);
+/* NH_CPU_CORE with a special register and one of the core */
+void core(uint32_t what, uint32_t number, uint32_t reg);
+/* `bx` to somewhere without code; bit 0 is Thumb. */
+void bx(uint32_t to);
 /* The handler returns with `bx lr`. */
 void bx_lr(void);
 

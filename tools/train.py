@@ -199,8 +199,11 @@ def board(names):
         sys.exit("commit what is changed here first")
     git("fetch", "-q", "--prune", "origin")
     git("config", "rerere.enabled", "true")
+    git("config", "rerere.autoupdate", "true")
     if git("rev-list", "-1", f"HEAD..{MAIN}"):
         git("merge", "--no-edit", MAIN)
+    # Whoever played a package left files, which outlast it where a branch does not have it.
+    git("clean", "-fdxq", "registry", "examples")
     ready = {n: (t, s) for n, t, s in waiting()}
     # In the order asked for: whoever comes first has no conflicts.
     for name in names:
@@ -236,6 +239,7 @@ def check():
         ["cargo", "fmt", "--check"],
         ["clang-format-18", "--dry-run", "-Werror", *ours],
         ["cargo", "+1.100.0", "clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"],
+        ["cargo", "+1.89.0", "check", "--workspace", "--locked", "--target-dir", "target/oldest"],
         [sys.executable, ".github/parts.py", TRAIN, MAIN],
     ):
         r = subprocess.run(step, capture_output=True, text=True)
@@ -243,6 +247,9 @@ def check():
         if r.returncode:
             bad += 1
             print("\n".join((r.stdout + r.stderr).split("\n")[-40:]))
+    for line in git("grep", "-nE", "^(<{7}|>{7}) ", check=False).splitlines():
+        bad += 1
+        print(f"left over from a merge: {line}")
     codes = re.findall(r"^### ([A-Z]\d{3})\b", pathlib.Path("docs/DIAGNOSTICS.md").read_text(), re.M)
     for code, n in collections.Counter(codes).items():
         if n > 1:

@@ -1,0 +1,7 @@
+# Silergy AN_SY6280 Rev. 0.1, page 2
+pad,name,kind
+1,OUT,power-out
+2,GND,ground
+3,ISET,analog
+4,EN,input
+5,IN,power-in

@@ -1,11 +1,13 @@
 /* Moves the bodies of `machine` as the lines on standard input say, for the tests. */
-#include "nh_bodies.h"
+#include "nh_acts.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 extern const nh_machine machine;
+extern const nh_act acts[];
+extern const int acts_count;
 
 /* A loop that holds an angle, as MuJoCo's <position>. */
 static struct {
@@ -40,7 +42,7 @@ static void steps(long count, double h) {
         for (int k = 0; k < machine.links; k++) {
             if (servo[k].most <= 0)
                 continue;
-            double t = servo[k].kp * (servo[k].to - b->link[k].angle) - servo[k].kd * b->link[k].speed;
+            double t = servo[k].kp * (servo[k].to - b->link[k].rotor_angle) - servo[k].kd * b->link[k].rotor_speed;
             t = t > servo[k].most ? servo[k].most : t < -servo[k].most ? -servo[k].most : t;
             nh_bodies_motor(b, k, t / machine.link[k].ratio);
         }
@@ -98,6 +100,20 @@ int main(void) {
         } else if (!strcmp(what, "step")) {
             numbers(x, 2);
             steps((long)x[0], x[1]);
+        } else if (!strcmp(what, "play")) {
+            /* From second x[0], so many steps of so many microseconds. */
+            numbers(x, 3);
+            uint64_t us = (uint64_t)x[2], now = (uint64_t)(x[0] * 1e6 + 0.5);
+            for (long i = 0; i < (long)x[1]; i++, now += us) {
+                nh_acts_tell(acts, acts_count, now * 1000000, b);
+                nh_bodies_step(&machine, b, (double)us * 1e-6);
+            }
+        } else if (!strcmp(what, "turns")) {
+            numbers(x, 2);
+            nh_bodies_rotor(b, (int)x[0], x[1]);
+        } else if (!strcmp(what, "twist")) {
+            numbers(x, 2);
+            nh_bodies_twist(b, (int)x[0], x[1]);
         } else if (!strcmp(what, "keep")) {
             memcpy(kept, b, size);
         } else if (!strcmp(what, "back")) {
@@ -118,6 +134,31 @@ int main(void) {
             int k = (int)number();
             nh_bodies_shaft(&machine, b, k, &x[0], &x[1]);
             say(x, 2);
+        } else if (!strcmp(what, "feel")) {
+            double inertia[NH_LINKS], acceleration[NH_LINKS];
+            nh_bodies_feel(&machine, b, number(), inertia, acceleration);
+            say(inertia, machine.links);
+            say(acceleration, machine.links);
+        } else if (!strcmp(what, "drive")) {
+            /* A motor of so many ohms at so many volts, solved every `small` seconds. */
+            int k = (int)number();
+            numbers(x, 5);
+            double volts = x[0], ohms = x[1], kt = x[2], h = x[4] / (long)(x[4] / x[3] + 0.5), angle, speed;
+            for (long i = (long)number(); i > 0; i--) {
+                nh_lent lent[NH_LINKS];
+                nh_bodies_lend(&machine, b, x[4], lent);
+                angle = lent[k].angle, speed = lent[k].speed;
+                for (double t = 0; t < x[4] - 0.5 * h; t += h) {
+                    speed += h * (lent[k].torque + kt * (volts - kt * speed) / ohms) / lent[k].inertia;
+                    angle += h * speed;
+                }
+                nh_bodies_take(b, x[4], k, &lent[k], speed);
+                nh_bodies_step(&machine, b, x[4]);
+                double after;
+                nh_bodies_shaft(&machine, b, k, &angle, &after);
+                x[5] = after - speed;
+            }
+            say(&x[5], 1);
         } else if (!strcmp(what, "poses")) {
             double at[NH_LINKS][3], turn[NH_LINKS][4];
             nh_bodies_poses(&machine, b, at, turn);
@@ -125,6 +166,10 @@ int main(void) {
                 printf("%.17g %.17g %.17g %.17g %.17g %.17g %.17g ", at[k][0], at[k][1], at[k][2], turn[k][0],
                        turn[k][1], turn[k][2], turn[k][3]);
             printf("\n");
+        } else if (!strcmp(what, "touch")) {
+            numbers(x, 1);
+            nh_bodies_touch(&machine, b, (int)x[0], -1, x + 1);
+            say(x + 1, 3);
         } else if (!strcmp(what, "energy")) {
             nh_bodies_energy(&machine, b, &x[0], &x[1]);
             say(x, 2);

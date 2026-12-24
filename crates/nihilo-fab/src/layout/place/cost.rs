@@ -2,6 +2,7 @@
 //! is counted in millimetres of track.
 
 use super::model::{Contact, Freedom, Item, Model, Pose, ROW_REACH_MM, Stance, TieKind};
+use super::near::{Grid, Set};
 use super::room::Block;
 use super::support::Taken;
 use super::wires::{Wiring, run};
@@ -17,6 +18,8 @@ const ROUNDING_MM: f64 = 1e-6;
 const EXACT_MM: f64 = 0.0005;
 /// Per millimetre that is missing of the wished gap.
 const TIGHT: f64 = 1.0;
+/// The same between two of which one disturbs the other.
+const DISTURBED: f64 = 4.0;
 /// Two small parts in line.
 const ROW: f64 = 0.8;
 /// How far neighbours may be off a common line to be worth something.
@@ -77,6 +80,10 @@ pub struct Arrangement<'m, 'd> {
     hulls: Vec<Block>,
     /// Of every pair of items; on the diagonal between an item and the board.
     pairs: Vec<Cost>,
+    /// For every item: those with which it costs something.
+    paid: Vec<Set>,
+    /// Where the hulls are.
+    grid: Grid,
     ties: Vec<Cost>,
     /// How far parts reach into the places where the test jig holds the board.
     taken: Taken,
@@ -90,9 +97,24 @@ struct Trial {
     old: Vec<Pose>,
     /// The step that an item makes, one more than its index; 0 if it stays.
     moved: Vec<usize>,
+    /// For every step how far it goes, if the item is not turned.
+    shifts: Vec<Option<Point>>,
     pairs: Vec<(usize, Cost)>,
     ties: Vec<(usize, Cost)>,
     taken: Taken,
+    /// Those that may matter to the item that is looked at.
+    near: Set,
+}
+
+impl Trial {
+    /// Whether an item goes with the one that moves as number `k`, which changes nothing
+    /// between the two.
+    fn together(&self, k: usize, j: usize) -> bool {
+        let same = |a: f64, b: f64| (a - b).abs() < ROUNDING_MM;
+        self.moved[j] > 0
+            && self.moved[j] != k + 1
+            && matches!((self.shifts[k], self.shifts[self.moved[j] - 1]), (Some(a), Some(b)) if same(a.0, b.0) && same(a.1, b.1))
+    }
 }
 
 impl<'m, 'd> Arrangement<'m, 'd> {
@@ -104,13 +126,16 @@ impl<'m, 'd> Arrangement<'m, 'd> {
             wiring: Wiring::new(m, |item, contact| on_board(m, &poses, item, contact)),
             poses,
             pairs: vec![Cost::default(); items * items],
+            paid: vec![Set::new(items); items],
+            grid: Grid::new(items, m.board.width, m.board.height),
             ties: vec![Cost::default(); m.ties.len()],
             taken: Taken::default(),
-            trial: Trial { moved: vec![0; items], ..Trial::default() },
+            trial: Trial { moved: vec![0; items], near: Set::new(items), ..Trial::default() },
         };
         for i in 0..items {
+            a.grid.put(i, &a.hulls[i], true);
             for j in 0..items {
-                a.pairs[i * items + j] = a.between(i, j);
+                a.pay(i, j, a.between(i, j));
             }
         }
         for t in 0..m.ties.len() {
@@ -157,8 +182,11 @@ impl<'m, 'd> Arrangement<'m, 'd> {
     /// millimetre counts `weight`.
     pub fn step(&mut self, moves: &[(usize, Pose)], weight: f64, limit: f64) -> bool {
         self.trial.old.clear();
+        self.trial.shifts.clear();
         for (k, (i, p)) in moves.iter().enumerate() {
-            self.trial.old.push(self.poses[*i]);
+            let was = self.poses[*i];
+            self.trial.old.push(was);
+            self.trial.shifts.push((was.turn == p.turn).then_some((p.x - was.x, p.y - was.y)));
             self.trial.moved[*i] = k + 1;
             self.stand(*i, *p);
         }
@@ -178,7 +206,14 @@ impl<'m, 'd> Arrangement<'m, 'd> {
 
     fn stand(&mut self, i: usize, p: Pose) {
         self.poses[i] = p;
+        self.grid.put(i, &self.hulls[i], false);
         self.hulls[i] = self.m.items[i].stances[p.turn].hull.shifted(p.x, p.y);
+        self.grid.put(i, &self.hulls[i], true);
+    }
+
+    fn pay(&mut self, i: usize, j: usize, c: Cost) {
+        self.pairs[i * self.poses.len() + j] = c;
+        self.paid[i].put(j, c != Cost::default());
     }
 
     /// Calculates what a step changes, cheap things first, until it is clear that
@@ -192,18 +227,24 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         // What was paid so far for all that changes.
         for k in 0..moves.len() {
             let row = &self.pairs[moves[k].0 * items..][..items];
-            more -= row.iter().zip(&self.trial.moved).filter(|(_, m)| **m == 0 || **m > k).map(|(c, _)| price(*c)).sum::<f64>();
+            let later = |j: &usize| self.trial.moved[*j] == 0 || self.trial.moved[*j] > k && !self.trial.together(k, *j);
+            more -= self.paid[moves[k].0].iter().filter(later).map(|j| price(row[j])).sum::<f64>();
             more -= self.ties_from(moves, k).map(|t| price(self.ties[t])).sum::<f64>();
         }
         // From here on it only grows, but for rows of small parts.
         let hopeless = limit + 2.0 * ROW * moves.len() as f64;
-        for k in 0..moves.len() {
+        let mut near = std::mem::take(&mut self.trial.near);
+        let good = (0..moves.len()).all(|k| {
             let i = moves[k].0;
-            let hull = self.hulls[i];
-            for (j, reach) in m.reach(i).iter().enumerate() {
+            let (hull, reach) = (self.hulls[i], m.reach(i));
+            let (everywhere, farthest) = m.around(i);
+            near.copy(everywhere);
+            near.add(&self.paid[i]);
+            self.grid.gather(&hull, farthest, &mut near);
+            for j in near.iter() {
                 let earlier = (1..=k).contains(&self.trial.moved[j]);
                 let at = i * items + j;
-                if earlier || (hull.apart(&self.hulls[j]) >= *reach && self.pairs[at] == Cost::default()) {
+                if earlier || self.trial.together(k, j) || (hull.apart(&self.hulls[j]) >= reach[j] && self.pairs[at] == Cost::default()) {
                     continue;
                 }
                 let new = self.between(i, j);
@@ -217,9 +258,11 @@ impl<'m, 'd> Arrangement<'m, 'd> {
                 ties.push((t, new));
             }
             self.trial.ties = ties;
-            if more > hopeless {
-                return false;
-            }
+            more <= hopeless
+        });
+        self.trial.near = near;
+        if !good {
+            return false;
         }
         let poses = &self.poses;
         self.wiring.weigh(more, limit, |item, contact| on_board(m, poses, item, contact)).is_some()
@@ -253,16 +296,21 @@ impl<'m, 'd> Arrangement<'m, 'd> {
     fn ties_from<'a>(&'a self, moves: &[(usize, Pose)], k: usize) -> impl Iterator<Item = usize> + 'a {
         let later = move |i: usize| !(1..=k).contains(&self.trial.moved[i]);
         let own = self.m.ties_of[moves[k].0].iter().copied();
-        own.filter(move |t| later(self.m.ties[*t].a) && later(self.m.ties[*t].b))
+        own.filter(move |t| {
+            let t = &self.m.ties[*t];
+            later(t.a) && later(t.b) && t.others.iter().all(|i| later(*i))
+        })
     }
 
     /// Makes the last step real.
     fn accept(&mut self) {
         let items = self.poses.len();
-        for (at, c) in &self.trial.pairs {
-            self.pairs[*at] = *c;
-            self.pairs[at % items * items + at / items] = *c;
+        let pairs = std::mem::take(&mut self.trial.pairs);
+        for (at, c) in &pairs {
+            self.pay(at / items, at % items, *c);
+            self.pay(at % items, at / items, *c);
         }
+        self.trial.pairs = pairs;
         for (t, c) in &self.trial.ties {
             self.ties[*t] = *c;
         }
@@ -361,9 +409,9 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         if let (Some(layer), Some(dot)) = (pair.dots[1], &t.dot) {
             c += self.marked(dot, s, layer, (-dx, -dy));
         }
-        if pair.apart > 0.0 || pair.row {
+        if pair.apart > 0.0 || pair.aloof > 0.0 || pair.row {
             let between = gap(&s.yard, &t.yard).max(0.0);
-            c.soft += TIGHT * (pair.apart - between).max(0.0);
+            c.soft += TIGHT * (pair.apart - between).max(0.0) + DISTURBED * (pair.aloof - between).max(0.0);
             if pair.row && between < ROW_REACH_MM && (p.turn + q.turn) % 2 == 0 {
                 let off = dx.abs().min(dy.abs());
                 c.soft -= ROW * (1.0 - off / ROW_WIDTH_MM).max(0.0);
@@ -391,6 +439,11 @@ impl<'m, 'd> Arrangement<'m, 'd> {
             TieKind::Loop { out, back, weight } => {
                 let way = |(own, other): &(Vec<usize>, Vec<usize>)| self.closest((tie.a, own), (tie.b, other), run);
                 Cost { hard: 0.0, soft: weight * (way(out) + way(back)) }
+            }
+            TieKind::Ring { stops, weight } => {
+                let next = stops.iter().cycle().skip(1);
+                let ways = stops.iter().zip(next).map(|(a, b)| self.closest((a.0, &a.2), (b.0, &b.1), run));
+                Cost { hard: 0.0, soft: weight * ways.sum::<f64>() }
             }
         }
     }
