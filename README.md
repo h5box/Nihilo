@@ -141,6 +141,7 @@ nihilo view
 | `examples/wifi-lamp/` | 样例联网设备：服务器通过无线网络开关一盏灯（没有实物验证过） |
 | `examples/room-climate/` | 样例联网设备：把室温和湿度用 MQTT 报给服务器（没有实物验证过） |
 | `examples/lever/` | 样例整机：两块板、一根线、一个关节 |
+| `examples/walker/` | 十个总线舵机的双足：MuJoCo 管身体和地面，舵机、总线、板子和固件在这里跑（没有实物验证过） |
 | `docs/` | 语言、架构、工厂规则、物理模型、诊断代码、现状 |
 
 ```bash

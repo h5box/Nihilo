@@ -490,9 +490,10 @@ feel each other a millisecond late. That a servo and its joint count in the same
 calibrates an arm; no document of the arm says it. The arm touches nothing: not itself, not the table.
 
 There is an engine for links and joints, and robot descriptions in MJCF and URDF can be read and written,
-and the motors of a machine move them, see "Machines".
+and the motors of a machine move them, see "Machines". What the servos and the electronics of an
+SO-101 make of a controller that was tuned on ideal joints is in [CONTROLLER.md](CONTROLLER.md).
 
-- Reduced joints have been fitted to servos computed in tests, not yet to a board with its firmware. They know no
+- Reduced joints have been fitted to servos computed in tests, not to a board with its firmware; `nihilo fit` has, see there. They know no
   dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
   that shows as the distance that is reported with it.
 - The bodies of a machine take a gear that gives way as damped by a twentieth of the critical value, which is an estimate. What is lost
@@ -501,15 +502,20 @@ and the motors of a machine move them, see "Machines".
 - `nihilo step` moves a device or a machine on for a program outside, and `python/nihilo_gym` makes environments of
   Gymnasium of it. It plays bytes, stimuli, voltages and the joints of a machine, and has no camera; wires
   of cables cannot be cut there. Each environment is a process of its own, and none runs on a graphics card.
+- `python/nihilo_gym/limbs.py` puts bodies of MuJoCo on the servos of a device, up to fourteen joints of a tree, with
+  contacts. It has been compared with our own engine on an arm that touches nothing, and tried on a biped of our own
+  ([examples/walker](../examples/walker/README.md)), which nobody has built. Ten joints with their bus run at a third of real time.
 - `nihilo compare` lays what a real device wrote to its terminal beside what the simulated one writes and names what differs by more than
   `tolerances.txt` allows. It has been tried on simulated chips whose tables were bent on purpose, and it reads a file:
   nothing fetches the record from a device yet. The core of the CH32V003 wakes up between two edges of the clock of its
   units, so a number of cycles that its program measures is one more or less from time to time, which a real chip does not do.
 - `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
-  machines. It believes the masses of the description, does not see limits of the torque, and its
-  uncertainty is that of the scatter: what the model leaves out comes on top.
-- A film of the poses, torques, currents and temperatures over time plays in a page of its own. Who makes the film has to
-  hand over all of it: no simulation writes one yet, and `nihilo view` does not show it yet.
+  machines, one of them with its board, its firmware and models of real servos. It believes the masses of the description, and its
+  uncertainty is that of the scatter: what the model leaves out comes on top. That arm's servos set their voltage once in a
+  millisecond, and their rotors came out 14 to 20 % too light, their torques 2 to 13 % too small. In a test with motors that give out one
+  value was 0.7 % off and claimed to be five times better. A joint that carries nothing shows neither what its gear loses nor how
+  strong it is. A search takes two to four minutes on four cores.
+- `nihilo sim` writes a film of the poses and torques of a machine, a page of its own. `nihilo view` does not show it.
 - Links pass through each other, the table and the floor, except where pads and blocks were given: balls and corners
   against boxes and the ground, at most 32 contacts at a time. Edges do not meet edges, two round things do not meet, and a
   corner beside a block does not see it. No robot description brings pads along, and none is written out with them.
