@@ -170,8 +170,9 @@ that out: see on the first boards by how much.
 
 ## The page for people
 
-- It is in English and Chinese. Diagnostics, descriptions of parts and the texts of the source
-  stay in the language in which they were written.
+- It is in English and Chinese, and so is `test.py`, which leads through the test of finished
+  boards. Diagnostics, descriptions of parts and the texts of the source stay in the language in
+  which they were written. The sheets for the order and the jig are in English only.
 - It has been opened in Chromium only, in windows as small as a phone's too. No one has tried
   Firefox, Safari or a real phone.
 - The light of a lamp is estimated from its voltage at that moment. The current out of the supply
