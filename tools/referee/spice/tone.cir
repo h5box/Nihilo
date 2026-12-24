@@ -1,0 +1,26 @@
+buzzer driver at 2.7 kHz on 3.3 V
+.include common.inc
+vr v3 0 3.301
+vg pin 0 pulse(0 3.3 0 1n 1n 185.185u 370.37u)
+rdrv pin t 40
+rg t g 220
+rpd g 0 100k
+cp1 t 0 9p
+x1 n g 0 ao3400
+lz v3 l1 500u
+rz l1 n 16
+df n v3 d4148
+.tran 100n 7.4m 3.7m 100n
+.control
+run
+meas tran iavg avg i(vr)
+meas tran ipk max i(lz)
+meas tran imin min i(lz)
+meas tran vnmax max v(n)
+meas tran vnmin min v(n)
+meas tran vgmax max v(g)
+meas tran gr trig v(g) val=0.33 rise=2 targ v(g) val=2.97 rise=2
+meas tran gf trig v(g) val=2.97 fall=2 targ v(g) val=0.33 fall=2
+meas tran irms rms i(lz)
+.endc
+.end

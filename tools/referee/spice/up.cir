@@ -1,0 +1,43 @@
+power up from nothing, switch of the source closes at 10us
+.include common.inc
+vs raw0 0 5
+rs raw0 raw 0.05
+cb raw b1 10u ic=5
+rb b1 0 20m
+s1 raw vbus ctl 0 sw
+.model sw sw(vt=0.5 ron=0.15 roff=1meg)
+vc ctl 0 pwl(0 0 10u 0 10.001u 1)
+dt 0 vbus dtvs
+xcin vbus 0 mlcc c0=4.7u vh=7.55 esr=4.81m
+rtop vbus vs 100k
+rbot vs 0 47k
+rleak vs 0 3.3meg
+cs vs 0 100n
+* regulator: soft start 20us after enable at 1 V
+ven en0 0 0
+btar tar 0 v=3.3*min(1,max(0,v(tm)/20))
+bt 0 tm i=(v(vbus)>1)*1u
+ctm tm 0 1p ic=0
+rtm tm 0 1e15
+.param most=0.775 sh=0.073
+bldo vbus v3 i=max(0,min(min((v(tar)-v(v3))/7m,(v(vbus)-v(v3))/0.428),sh+(most-sh)*min(1,max(0,v(v3)/3.3))))
+biq vbus 0 i=55u*min(1,v(vbus)/0.5)
+xc1 v3 0 mlcc c0=10u vh=5.1 esr=2.97m
+xc7 v3 0 mlcc c0=10u vh=5.1 esr=2.97m
+xc3 v3 0 mlcc c0=0.2u vh=59.95 esr=10m
+rrst v3 rst 45k
+crst rst 0 100n
+rgnd v3 0 100k
+.tran 50n 400u 0 100n uic
+.control
+run
+meas tran t0 when v(vbus)=0.1 rise=1
+meas tran tb1 when v(vbus)=4.5 rise=1
+meas tran t1 when v(v3)=1 rise=1
+meas tran t2 when v(v3)=2.5 rise=1
+meas tran t3 when v(v3)=3.25 rise=1
+meas tran ipk max i(vs)
+meas tran ipk2 min i(vs)
+meas tran v3e find v(v3) at=390u
+.endc
+.end

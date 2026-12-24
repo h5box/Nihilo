@@ -1,0 +1,4 @@
+[device]
+name = "lampe"
+version = "0.1.0"
+firmware = ["fw/main.c"]

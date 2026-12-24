@@ -1,0 +1,65 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."connector/usb-c"]
+version = "1.0.0"
+sha256 = "e3652c3f3c2ca256580386f29d7e50d6978504e67c8d49341c8b5cf559b28abe"
+
+[packages."diode/smf5v0a"]
+version = "1.0.0"
+sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
+
+[packages."led/indicator"]
+version = "1.0.0"
+sha256 = "9f9f25bf24d31e51a1621fb8e57f4dc69a8260d62bc07a90f734f7fa2ae1f73c"
+
+[packages."led/ws2812b"]
+version = "1.0.0"
+sha256 = "6b981233b12e87124bf62e167548a6e1849d407de3db7593a280673e462ba6c5"
+
+[packages."logic/level-shift"]
+version = "1.0.0"
+sha256 = "0d70c98371a3084fd08be4c4005c6eb485c5627a148c203c697124eb45a0a8c6"
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "61ff667510c455ddf37c5f05178f8e7201c3ab771c167509d371d37a1f6f5bbb"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "804c61f8b32329c0b6c61b7048ddc546da2c5f576743aae77dcf52de400b40c5"
+
+[packages."power/ap2112k"]
+version = "1.0.0"
+sha256 = "f78e8a822896cee41381372a51e33ac1afdcfda7463a0893ba41d282baabb089"
+
+[packages."power/usb-c-3v3"]
+version = "1.0.0"
+sha256 = "9b158336a67d9203e22d72f073a6e03071c0e5bd410dfdf9ae8f10a38b8320b3"
+
+[packages."sensor/als-pt19"]
+version = "1.0.0"
+sha256 = "60bf421beb3a7e8ef316280cd2b72e426cfd44daf09a3109c8b205c283235fc1"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "3ec13c5f003db5358beaed11367d49d1caac7f25c1a9affbe2356266c573eed6"
+
+[packages."transistor/ao3400a"]
+version = "1.0.0"
+sha256 = "48f63c5cb47609ec6873cc2ba0336a521ce7c636fc825fd674897080e925cbb9"
+
+[packages."transistor/ao3401a"]
+version = "1.0.0"
+sha256 = "0e06615b76e1345f77b868927097c5df0cb6a5eae8f4d393388608b13ed91c07"
+
+[packages."world/usb-host"]
+version = "1.0.0"
+sha256 = "a166e96c680ddbd374e9c7490dfcab331787c2e91ff13513c6596681b929bdaf"
+
+[pins]
+"mcu.less" = ["PC1"]
+"mcu.light" = ["PA2"]
+"mcu.more" = ["PC2"]
+"mcu.power" = ["PC3"]
+"mcu.status" = ["PC0"]
+"mcu.strip" = ["PD2"]

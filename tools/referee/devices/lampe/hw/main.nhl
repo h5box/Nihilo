@@ -1,0 +1,121 @@
+// Lampe: three addressable lamps that switch themselves off in daylight.
+
+use passive
+use mcu/ch32v003
+use power/usb-c-3v3
+use led/indicator
+use led/ws2812b
+use logic/level-shift
+use switch/ts1187a
+use transistor/ao3400a
+use transistor/ao3401a
+use sensor/als-pt19
+use diode/smf5v0a
+use world/usb-host
+
+device Lampe {
+    brief "Night light with three colour lamps and a light sensor"
+
+    net VBUS 5V
+    net VLED 4.3V
+    net V3V3 3.3V
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    // The supply of the lamps is switched, so that dark lamps draw nothing.
+    qp: Ao3401a
+    // The lamps bear 5.3 V, a charger may give 5.5 V: the diode takes the difference.
+    qp.S -- dl: Smf5v0a -- VBUS
+    qp.D -- VLED
+    qp.S -- rgp: Res(10k) -- gate: TestPoint
+    qp.G -- gate.P
+    qn: Ao3400a
+    gate.P -- rs: Res(1k) -- qn.D
+    qn.S -- GND
+    mcu.out(power) -- rgn: Res(1k) -- qn.G
+    qn.G -- rpd: Res(100k) -- GND
+    VLED -- cl: Cap(1uF, volts: 25V) -- GND
+    VLED -- rbleed: Res(1k) -- GND
+
+    shift: LevelShift
+    shift.VCC -- VLED
+    shift.GND -- GND
+    mcu.pwm(strip) -- shift.A
+    a: Ws2812b
+    b: Ws2812b
+    c: Ws2812b
+    a.VDD -- VLED
+    b.VDD -- VLED
+    c.VDD -- VLED
+    a.VSS -- GND
+    b.VSS -- GND
+    c.VSS -- GND
+    shift.Y -- rdin: Res(330) -- a.DIN
+    a.DOUT -- b.DIN
+    b.DOUT -- c.DIN
+
+    V3V3 -- eye: AlsPt19 -- mcu.adc(light) -- rl: Res(10k) -- GND
+    mcu.adc(light) -- cf: Cap(10nF) -- GND
+
+    mcu.in(more) -- sw1: Button -- GND
+    mcu.in(less) -- sw2: Button -- GND
+    mcu.out(status) -- rled: Res(680) -- led: Led(red) -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+    }
+
+    board {
+        size 56mm x 34mm
+        corner 2mm
+        screws "M2" inset 3mm
+        color black
+        place usb.j edge left at 17mm
+        place a at 20mm 26mm
+        place b at 30mm 26mm rot 90deg
+        place c at 40mm 26mm rot 180deg
+        place sw1 at 40mm 8mm
+        place sw2 at 48mm 8mm
+        place eye at 50mm 24mm
+        text "+" near sw1.A
+    }
+
+    enclosure { wall 1.6mm; above 1.3mm; material "PLA" }
+
+    limits {
+        quantity 30
+        ambient 0C..40C
+        supply-current 250mA
+    }
+}
+
+scenario alive for 1.5s {
+    expect volts V3V3 3.2V..3.4V from 400ms
+    expect frequency status 4Hz..6Hz from 500ms
+}
+
+scenario night for 1.5s {
+    at 0s set eye.photocurrent 20uA
+    expect lit c 1.. by 500ms
+    expect color a "#200000".."#ff1010" by 500ms
+}
+
+scenario daylight for 1.5s {
+    at 600ms set eye.photocurrent 500uA
+    expect lit a 1.. by 500ms
+    expect volts VLED ..0.5V from 1.2s
+}
+
+scenario brighter for 1.5s {
+    at 600ms press sw1 for 80ms
+    expect color b "#004000".."#10ff10" by 1.2s
+}

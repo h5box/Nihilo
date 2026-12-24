@@ -1,0 +1,26 @@
+package "1.0.0"
+brief "Ambient light sensor"
+
+part AlsPt19 {
+    class sensor
+    brief "ALS-PT19, photo current grows with the light"
+    pin 1 C passive
+    pin 2 E passive
+    through C E
+    stimulus photocurrent 50uA 0A..500uA bench 20uA..200uA "current that the light lets through"
+    model { load eye C E amps photocurrent volts_min 0.4V }
+    rating { volts 5V; ambient -40C..85C }
+    source {
+        maker "Everlight"; mpn "ALS-PT19-315C/L177/TR8"; lcsc "C146233"
+        cpl 180deg
+        price 0.09USD from 5; price 0.06USD from 500
+        as-of "2026-12-23"; datasheet "https://example.com/als-pt19.pdf"
+    }
+    footprint "ALS-0603" {
+        pad 1 rect 0.8mm x 0.8mm at -0.8mm 0mm
+        pad 2 rect 0.8mm x 0.8mm at 0.8mm 0mm
+        pin1 -1.6mm 0mm
+    }
+    body 1.7mm x 0.8mm x 0.6mm color "#d0d0c0"
+    opening light 2mm x 2mm at 0mm 0mm 0.6mm
+}
