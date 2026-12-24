@@ -1871,12 +1871,19 @@ way by itself, `--like SCENARIO` begins as that scenario does at 0 s; a record t
 came over CAN is a list of frames as `candump` writes them, `702#1122` or `702##11122` at the end of a line: the
 characters in the frames of one identifier are put together.
 
+A computer may notice only two seconds after a reset that the USB port of the device was gone (Windows 11 took 2.1 s), and what is sent
+until then is lost: wait, or send the line again, until the box comes.
+
 ### H022 - The record names something that the design does not have
 
 An input of the box is called like the knob of the part it comes from, `sw.pressed` or `env.temperature`,
 or `ambient`; a command like the terminal in the harness from which it came. Only then does the replay know
 whom to give it to. The same code stands for a value outside the range of the knob: note it in the unit of
 the knob, and tell with `per_unit` how many of the noted numbers one unit is.
+
+It also stands for a start of the program from which the record cannot be played. A box may have several, for its RAM
+outlives a reset. The replay takes the last that came from outside, a supply or a reset, and says which others there are;
+`--start N` begins with one of those and ends before the next. What a program did before its watchdog bit belongs to the start before.
 
 ### H023 - The record is from another firmware
 

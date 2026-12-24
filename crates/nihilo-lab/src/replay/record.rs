@@ -7,6 +7,8 @@ use std::collections::BTreeMap;
 
 /// Beyond this a line is not from a black box.
 const LONGEST_LINE: usize = 400;
+/// `HAL_RESET_POWER` and `HAL_RESET_PIN` of hal.h: somebody outside has done it.
+const FROM_OUTSIDE: [i64; 2] = [0, 1];
 /// `BOX_CHANNELS` of black_box.h.
 const CHANNELS: usize = 30;
 
@@ -85,6 +87,12 @@ pub struct Boot {
     pub end: f64,
 }
 
+impl Boot {
+    pub fn is_from_outside(&self) -> bool {
+        FROM_OUTSIDE.contains(&self.cause)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Record {
     pub device: String,
@@ -94,6 +102,27 @@ pub struct Record {
     pub boots: Vec<Boot>,
     /// It was told to keep what it had.
     pub stopped: bool,
+}
+
+impl Record {
+    /// The command that put it where it was read, if the box had been told to keep what it had: the last that it knows.
+    pub fn put_away(&self) -> Option<&[u8]> {
+        let last = self.boots.last().filter(|_| self.stopped)?.changes.last()?;
+        match &last.what {
+            What::Text(t) if self.channels[last.channel].kind == Kind::Command => Some(t.trim_ascii_end()),
+            _ => None,
+        }
+    }
+
+    /// The boots with which a replay can begin: what the device did before does not matter to them.
+    pub fn beginnings(&self) -> Vec<usize> {
+        let mut all: Vec<usize> = (0..self.boots.len()).filter(|i| self.boots[*i].is_from_outside()).collect();
+        // The record does not go back any further.
+        if all.is_empty() {
+            all.push(0);
+        }
+        all
+    }
 }
 
 fn bad(line: usize, what: impl std::fmt::Display) -> Diag {

@@ -34,7 +34,7 @@ unplug it and plug it in again.
 | `store` | what the controller of the flash does while a sector is erased or a page written | `store-*` |
 | `store-many` | whether 80 blocks written one after the other are all kept | `store-*` |
 | `box` | what a black box keeps over a hung program, a watchdog and a reset, and what noting costs. `nihilo replay ../records/box-2-revision-0.4.txt` in `box` plays the chip's own record | `box-*` |
-| `box-flash` | whether a box that was put into the flash comes back whole after the watchdog, and how long that keeps the program. **No chip has been asked yet** | - |
+| `box-flash` | whether a box that was put into the flash comes back whole after the watchdog, and how long that keeps the program. In `box-flash`, `nihilo replay` plays the chip's own record, without the times before its lines | `box-flash-*` |
 | `speed` | every way to read the flash, and how fast it is. **The simulation refuses most of them**: it knows those that our own start-up code uses | `flash-reading-*` |
 | `soak` | hours of work: clock, beat, flash, settings, port; `PYTHONPATH=.. python soak.py LOG HOURS` listens | - |
 

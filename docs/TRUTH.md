@@ -54,8 +54,15 @@ begins with the very end of the stop bit is received whole.
 **A black box outlives a hang.** `box` keeps its notes in RAM that a reset leaves alone, with [firmware/black-box](../registry/firmware/black-box/package.nhl).
 The chip was made to hang, its watchdog bit, and the box told all five starts of two runs. `nihilo replay` plays that record to the simulated chip: all
 commands, levels and starts come at the same moments, and 20000 rounds of multiply and add take 1752 us in both. A thousand
-looks at a value that stays took 1690 us on the chip and 3121 us with a value that changes, 1.7 and 3.1 us each. The model is up to 14 % faster there:
+looks at a value that stays took 1690 us on the chip and 3121 us with a value that changes, 1.7 and 3.1 us each. The model is 7 % and 4 % faster there:
 a jump right behind the instruction that wrote its register, see below.
+
+**And goes the whole way back.** `box-flash` puts its box into the flash, hangs, and tells after the watchdog what lies there: whole, its sum
+right, with four starts in it, over which the RAM had kept it. Storing took 44 ms on the chip and 77 in the model, whose sector is
+erased too slowly. `nihilo replay` begins with each of the three starts that came from outside, the bite of the watchdog in one of them, and finds
+**nothing that differs**. With a resistor of 10 kohm drawn at the pin that the real board does not have, it says when the two part and
+names that resistor. Both are a test, `a_real_chip_does_the_same` in crates/nihilo/tests/replay.rs. The box notes the levels of one pin and the
+commands there, no quantity.
 
 ## Model and chip side by side
 

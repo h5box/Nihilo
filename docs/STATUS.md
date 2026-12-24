@@ -620,9 +620,9 @@ swings and reaches two, and with a third of it all eight.
 
 ## Records of real devices
 
-`nihilo replay` has been tried on records that simulated devices with a hidden defect have written, and on one of a real
-ESP32-C3 with nothing around it (`plan/truth/records/box-2-revision-0.4.txt`): there chip and simulation differ in how long three
-loops take, by up to 17 %, and in nothing else that the box notes. No record of a real device with sensors
+`nihilo replay` has been tried on records that simulated devices with a hidden defect have written, and on two of a real
+ESP32-C3 with nothing around it (docs/TRUTH.md). Of one, from its flash, nothing differs; in the other chip and simulation differ in how
+long two loops take, by 7 % and 4 %, and in nothing else that the box notes. No record of a real device with sensors
 or a motor has been played yet.
 
 - It explains a difference by one number of the design, one bad solder joint or one connection too many. Two defects at once,
