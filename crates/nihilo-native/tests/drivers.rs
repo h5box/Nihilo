@@ -28,7 +28,14 @@ struct Chip {
 }
 
 const CHIPS: &[Chip] = &[
-    Chip { name: "ch32v003", package: "mcu/ch32v003", define: "", wiring: "mcu: Ch32v003\nmcu.VDD -- V3V3\nmcu.VSS -- GND\n", trip: "", boots: 0 },
+    Chip {
+        name: "ch32v003",
+        package: "mcu/ch32v003",
+        define: "",
+        wiring: "mcu: Ch32v003\nmcu.VDD -- V3V3\nmcu.VSS -- GND\n",
+        trip: "",
+        boots: 0,
+    },
     Chip {
         name: "esp32c3",
         package: "mcu/esp32c3",
