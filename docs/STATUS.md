@@ -757,7 +757,7 @@ that out: see on the first boards by how much.
 - `assembly Drive` in it and `assembly Arm` in `link/arm-mj5208` go together step by step in the model. The masses of bearing 61800,
   magnet, inserts and of the screws in the servos are estimates, and so is the depth of the threads in motor and servo.
 - Nobody has built the links `link/arm-mj5208`. That nothing touches is computed at eight poses with all screws and
-  estimated plugs, without cables; how far the bearings of a drive and of a servo give way under a load beside their axis is not
+  estimated plugs, without boards and cables, whose room behind a drive is tried in the foot and the stand alone; how far the bearings of a drive and of a servo give way under a load beside their axis is not
   computed. A drive weighs about 1.7 kg, so three of them make an arm with small servos for the wrist: stretched out
   it asks 2.8 Nm of the shoulder, and 4.6 Nm with 0.5 kg at the flange. Six drives in a row could not lift themselves.
 - The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
