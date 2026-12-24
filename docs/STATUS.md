@@ -57,8 +57,12 @@ before you run it, like any other program. `check` runs nothing of it.
 
 **Circuit.** The equations are in `crates/nihilo-native/rt/analog.md`.
 
-- The elements `npn`, `pnp`, `opamp`, `sense` and `battery` have names and parameters but no
-  equations yet: a device that uses one is refused (`S014`).
+- A `battery` neither warms nor ages, and its voltage does not depend on which way it was charged. An
+  `opamp` or `sense` has one pole, no noise and no limit to its input voltage; without a supply its
+  output is held at vee by its resistance. An `npn` or `pnp` has constant capacitances, no storage
+  time and the same currents at every temperature.
+- No resistance is below 10 µΩ, and none before the base of a transistor below 0.1 Ω: smaller values
+  count as these.
 - A `bridge` has no switching losses: none from its edges, from the charge of its transistors or
   from the recovery of its diodes. Without `--exact` a bridge with a coil or a motor behind it does
   not switch at all but has the mean voltage and heat of a period; then the coil and the motor

@@ -28,9 +28,14 @@
 #define STRAY_SIEMENS 1e-12
 /* A net to which nothing is connected keeps its voltage for a while, too. */
 #define LEAST_FARADS 1e-15
-#define LEAST_OHMS 1e-3
+#define LEAST_OHMS 1e-5
+/* Of a bipolar transistor. Its other junction resistances are left out. */
+#define LEAST_BASE_OHMS 0.1
 /* Lowest forward voltage of the diodes in a bridge, V. */
 #define LEAST_VF 0.1
+/* Most terminals and most parameters of an element. */
+#define TERMINALS 6
+#define PARAMS 12
 #define TURN 6.283185307179586
 #define ROOT3_HALF 0.8660254037844386
 #define GUARD_VOLTS 0.65
@@ -102,6 +107,8 @@
 #define REMEMBERED 0.5
 /* Second step after a jump as long as nothing better is known, s. */
 #define FIRST_STEP 10e-12
+/* So much the voltage of a battery may fall while its cluster rests, V. */
+#define NAP_VOLTS 100e-6
 /* Longest step of the supplies, s. */
 #define SUPPLY_SECONDS 1e-3
 /* Shorter steps, s, draw their mean current. */
@@ -189,6 +196,8 @@ typedef struct cluster_state {
     nh_time counted; /* measured up to here */
     nh_time end;     /* of the step solved ahead, or NH_NEVER */
     nh_time corner;  /* where a ramp or a spark ends */
+    nh_time nap;     /* until then it may rest although a battery in it runs down */
+    double slip;     /* V by which that has fallen unseen since the last step */
     /* Closed form: v = goal + off exp(-(t - at) / tau), and goal from `arrives` on. */
     double goal, off, tau, per_tau;
     double left; /* of `off` when it was measured the last time, as a share */
@@ -491,6 +500,10 @@ typedef struct motor_state {
     double angle, speed; /* then: rad and rad/s of the shaft, which goes on in that way */
 } motor_state;
 
+typedef struct battery_state {
+    double amps; /* out of it, while its cluster rests */
+} battery_state;
+
 typedef struct injection_state {
     nh_injection what;
     nh_time start, end;
@@ -593,6 +606,7 @@ static int queue_length(void) {
     X(load_state, load, nh_design.loads)                                                                               \
     X(regulator_state, regulator, nh_design.regulators)                                                                \
     X(leg_state, leg, nh_design.legs)                                                                                  \
+    X(battery_state, battery, nh_design.batteries)                                                                     \
     X(motor_state, motor, nh_design.motors)                                                                            \
     X(injection_state, injection, nh_design.nets)                                                                      \
     X(param_state, param, nh_design.params)                                                                            \
@@ -835,7 +849,7 @@ static int net_at(int position) {
 static bool disconnected(const nh_circuit *c, const nh_element_def *e) {
     if (!e->harness)
         return false;
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < TERMINALS; i++)
         if (sparked(c, net_at(e->at[i])))
             return true;
     return false;
@@ -1018,7 +1032,7 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
     const nh_element_def *e = &nh_design.element[element];
     if (e->cluster < 0)
         return;
-    double *card = card_of(c) + e->card, p[10] = {0};
+    double *card = card_of(c) + e->card, p[PARAMS] = {0};
     for (int i = e->param; i < nh_design.params && nh_design.param_element[i] == element; i++)
         p[i - e->param] = param_at(c, i, t);
     bool open = disconnected(c, e);
@@ -1086,12 +1100,42 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
         *(nh_rotor *)card = (nh_rotor){.henries = at_least(p[1], 1e-15), .ohms = open ? 1e12 : p[0]};
         induce(c, e, t, &((nh_rotor *)card)->volts);
         break;
-    case NH_NPN:
-    case NH_PNP:
     case NH_OPAMP:
     case NH_SENSE:
-    case NH_BATTERY:
-        break; /* refused before there is a table */
+        *(nh_amp *)card = (nh_amp){.fast = p[1] * TURN,
+                                   .leak = p[1] * TURN / p[0],
+                                   .slew = p[2] > 0 ? p[2] : ALWAYS,
+                                   .vos = p[3],
+                                   .sinks = larger(p[4], 0),
+                                   .sources = larger(-p[4], 0),
+                                   .per_ohm = open ? 0 : 1 / at_least(p[5], LEAST_OHMS),
+                                   .low = p[6],
+                                   .high = p[7],
+                                   .amps = p[8] > 0 ? p[8] : ALWAYS,
+                                   .iq = p[9],
+                                   .half = e->kind == NH_OPAMP ? 0.5 : 0};
+        break;
+    case NH_BATTERY: {
+        nh_cell *b = (nh_cell *)card;
+        *b = (nh_cell){.ohms = open ? 1e12 : at_least(p[6], LEAST_OHMS),
+                       .r1 = p[7],
+                       .c1 = p[8],
+                       .coulombs = p[9],
+                       .charge = p[10],
+                       .both = p[11] >= 0.5};
+        memcpy(b->volts, p, sizeof b->volts);
+        break;
+    }
+    case NH_NPN:
+    case NH_PNP:
+        *(nh_bjt *)card = (nh_bjt){.is = open ? 1e-30 : p[0],
+                                   .bf = p[1],
+                                   .br = p[2],
+                                   .per_vaf = p[3] > 0 ? 1 / p[3] : 0,
+                                   .rb = at_least(p[4], LEAST_BASE_OHMS),
+                                   .cbe = p[5],
+                                   .cbc = p[6]};
+        break;
     }
 }
 
@@ -2616,9 +2660,46 @@ static int member(const nh_circuit *c, int k, int i) {
 static void count_steps(nh_circuit *c, int k, nh_time to);
 
 /* The supplies and everybody with them rest until t. */
+static double coil_ohms(const nh_circuit *c, int position);
+
+/* What a battery gives while its cluster rests from its last point to t. */
+static void drain(nh_circuit *c, int k, nh_time t) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    for (int i = d->elements; nh_design.batteries && i < d->elements + d->element_count; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        if (e->kind != NH_BATTERY)
+            continue;
+        double amps = battery_of(c)[e->slot].amps, more = amps * seconds(cluster_of(c)[k].at, t);
+        cluster_of(c)[k].slip += fabs(more) * coil_ohms(c, e->coil + 1);
+        x_of(c)[e->coil + 1] += more;
+        /* The next step goes on along this line. */
+        x1_of(c)[e->coil + 1] = x_of(c)[e->coil + 1] - amps * cluster_of(c)[k].span1;
+        x2_of(c)[e->coil + 1] = x1_of(c)[e->coil + 1] - amps * cluster_of(c)[k].span2;
+    }
+}
+
+/* Reads the currents of batteries from a step over REST_SECONDS, and how long nobody sees
+ * that they run down. */
+static void plan_nap(nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    cluster_state *s = &cluster_of(c)[k];
+    s->nap = NH_NEVER;
+    for (int i = d->elements; nh_design.batteries && i < d->elements + d->element_count; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        if (e->kind != NH_BATTERY)
+            continue;
+        double amps = (y_of(c)[e->coil + 1] - x_of(c)[e->coil + 1]) / REST_SECONDS;
+        battery_of(c)[e->slot].amps = amps;
+        double falls = fabs(amps) * coil_ohms(c, e->coil + 1);
+        if (falls > NAP_VOLTS / 1e6)
+            s->nap = earlier(s->nap, after(s->at, larger(NAP_VOLTS - s->slip, 0) / falls));
+    }
+}
+
 static void rest_until(nh_circuit *c, nh_time t) {
     for (int i = 0; i < group_size(c, 0); i++) {
         count_steps(c, member(c, 0, i), t);
+        drain(c, member(c, 0, i), t);
         cluster_of(c)[member(c, 0, i)].at = t;
     }
 }
@@ -4760,6 +4841,13 @@ static bool solve_group(nh_circuit *c, int k, nh_time end, bool euler, rails fro
 }
 
 static double coil_ohms(const nh_circuit *c, int position) {
+    const nh_element_def *e = &nh_design.element[nh_design.coil_at[position]];
+    if (e->kind == NH_OPAMP || e->kind == NH_SENSE || (e->kind == NH_BATTERY && position == e->coil))
+        return 1;
+    if (e->kind == NH_BATTERY) {
+        const nh_cell *b = (const nh_cell *)(card_of(c) + e->card);
+        return b->volts[5] / b->coulombs;
+    }
     /* The cards of coils and motors begin alike. */
     const nh_coil *coil = (const nh_coil *)(card_of(c) + nh_design.element[nh_design.coil_at[position]].card);
     return coil->dcr;
@@ -5286,6 +5374,7 @@ static void accept(nh_circuit *c, int k) {
     c->work += (uint64_t)(STEP_WORK + d->meter_count);
     count_steps(c, k, s->end);
     keep_readings(c, k);
+    s->slip = 0;
     const double *x = x_of(c), *y = y_of(c);
     s->still = true;
     for (int p = d->at; p < d->at + d->nodes; p++) {
@@ -5403,7 +5492,7 @@ static bool rests(nh_circuit *c, int k) {
     int n = group_size(c, k);
     for (int i = 0; i < n; i++) {
         const cluster_state *q = &cluster_of(c)[member(c, k, i)];
-        if (!q->still || q->busy || q->driven || q->order == 0)
+        if (!q->still || q->busy || q->driven || q->order == 0 || q->slip > 0.99 * NAP_VOLTS)
             return false;
     }
     if (!has_steady_supplies(c, k))
@@ -5435,8 +5524,11 @@ static bool rests(nh_circuit *c, int k) {
     s->skipped = 0;
     s->asked = s->step;
     s->patience = quiet ? 0 : s->patience < MOST_PATIENCE ? 2 * s->patience + 1 : MOST_PATIENCE;
+    s->nap = NH_NEVER;
     for (int i = 0; quiet && i < n; i++) {
         const nh_cluster_def *m = &nh_design.cluster[member(c, k, i)];
+        plan_nap(c, member(c, k, i));
+        s->nap = earlier(s->nap, cluster_of(c)[member(c, k, i)].nap);
         accept_readings(c, member(c, k, i));
         for (int p = m->at + m->nodes + m->coils; p < m->at + m->nodes + m->coils + m->rails; p++)
             x_of(c)[p] = y[p];
@@ -5566,6 +5658,7 @@ static void bring(nh_circuit *c, int k, nh_time t) {
     bool resting = s->end == NH_NEVER;
     if (resting) {
         count_steps(c, k, t);
+        drain(c, k, t);
         s->at = t;
     } else if (t == s->end) {
         accept(c, k);
@@ -5830,7 +5923,7 @@ static void set_drift(nh_circuit *c, int i, nh_time t) {
 }
 
 static void set_supply_due(nh_circuit *c, nh_time crossing) {
-    nh_time t = earlier(crossing, cluster_of(c)[0].end);
+    nh_time t = earlier(crossing, cluster_of(c)[0].rest ? cluster_of(c)[0].nap : cluster_of(c)[0].end);
     for (int i = 0; i < nh_design.taps; i++)
         t = earlier(t, tap_of(c)[i].drift);
     set_due(c, 0, t);
@@ -6483,7 +6576,7 @@ static void plan_steps(nh_circuit *c, int k) {
     }
     bound_steps(c, k);
     tell_steps(c, k);
-    set_cluster_due(c, k, aim(c, k, s->at));
+    set_cluster_due(c, k, s->rest ? earlier(s->nap, aim(c, k, s->at)) : aim(c, k, s->at));
 }
 
 static bool is_planned(const nh_circuit *c) {
@@ -6757,7 +6850,7 @@ static void touch_harness(nh_circuit *c, int net, nh_time t) {
     for (int i = 0; i < nh_design.elements; i++) {
         const nh_element_def *e = &nh_design.element[i];
         bool touches = false;
-        for (int j = 0; e->harness && e->cluster >= 0 && j < 4; j++)
+        for (int j = 0; e->harness && e->cluster >= 0 && j < TERMINALS; j++)
             touches |= e->at[j] && net_at(e->at[j]) == net;
         if (!touches)
             continue;
@@ -6815,7 +6908,7 @@ static void run_supply(nh_circuit *c, nh_time t) {
     }
     if (s->stale)
         return;
-    bool exchange = s->end <= t;
+    bool exchange = s->end <= t || (s->rest && s->nap <= t);
     for (int i = 0; i < nh_design.taps; i++)
         exchange |= due_at(c, tap_leaf(i)) <= t;
     if (exchange) {
@@ -6842,11 +6935,11 @@ static void run_signal(nh_circuit *c, int k, nh_time t) {
         return;
     if (s->closed && s->bend <= t)
         find_bend(c, k, t);
-    if (s->closed ? earlier(s->bend, s->piece) <= t : s->end <= t)
+    if (s->closed ? earlier(s->bend, s->piece) <= t : s->end <= t || (s->rest && s->nap <= t))
         interrupt(c, k, t);
     else
         /* On its way to a goal a net crosses each level once. */
-        set_cluster_due(c, k, s->closed ? next : aim(c, k, t));
+        set_cluster_due(c, k, s->closed ? next : earlier(aim(c, k, t), s->rest ? s->nap : NH_NEVER));
 }
 
 /* Everything that happens at time t, the supplies first. */
@@ -7204,6 +7297,25 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
 /* What flows in one of the coils of a cluster at t. */
 static double coil_amps(const nh_circuit *c, nh_time t, int position) {
     return value_at(c, nh_design.cluster_of[position], position, t);
+}
+
+double nh_circuit_charge(const nh_circuit *c, nh_time t, int param) {
+    if (param < 0 || param >= nh_design.params)
+        return 0;
+    const nh_element_def *e = &nh_design.element[nh_design.param_element[param]];
+    if (e->kind != NH_BATTERY || e->cluster < 0)
+        return 0;
+    const cluster_state *s = &cluster_of(c)[e->cluster];
+    if (s->stale && s->at < t) {
+        nh_circuit *copy = planned_copy(c);
+        double share = nh_circuit_charge(copy, t, param);
+        free(copy);
+        return share;
+    }
+    double used = coil_amps(c, t, e->coil + 1);
+    if (s->end == NH_NEVER && t > s->at)
+        used += battery_of(c)[e->slot].amps * seconds(s->at, t);
+    return param_at(c, e->param + 10, t) - used / param_at(c, e->param + 9, t);
 }
 
 double nh_circuit_torque(const nh_circuit *c, nh_time t, int param) {

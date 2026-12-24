@@ -77,6 +77,39 @@ shutdown.
 
 **load** `i = amps · clamp(2 (vp - vm) / volts_min - 1, 0, 1)`: nothing up to half of `volts_min`.
 
+**battery** `i = (u(share) - w - (vp - vm)) / ohms` out of `plus`, with
+
+```
+share = charge - used / coulombs      d used/dt = i
+c1 dw/dt = i - w / r1
+```
+
+`u` goes in straight lines through `v0` to `v100`, and from `v0` at a share of 0 to nothing at
+-0.01. With `charging < 0.5` no current flows into it. While its cluster rests the charge goes on
+falling with the last current, and after 0.1 mV the cluster takes a step again.
+
+**opamp**, **sense** An inner voltage `x` above vee, and behind it the resistance of the output:
+
+```
+dx/dt = 2 pi gbw · (vp - vm + vos) + 2 pi gbw / gain · (r - x)     at most slew either way
+low <= x <= (vcc - vee) - high
+iout  = (x - (vout - vee)) / ohms                                   at most amps either way
+```
+
+`r` is `vref - vee` for a `sense` and half of the supply for an `opamp`. What leaves the output comes
+from vcc, what enters it goes to vee. `iq`, and `ib` into each input, fade out below 1 V as for a load.
+Between two rounds the iteration stops at the first bend on its way.
+
+**npn** Transport model of Gummel and Poon without high injection, over the inner base voltage `u`:
+
+```
+f  = is · (exp((u - ve) / Vt) - 1)          r = is · (exp((u - vc) / Vt) - 1)
+ic = (f - r) · (1 - (u - vc) / vaf) - r/br  ib = f/bf + r/br    u = vb - rb · ib
+```
+
+`ib` is one exponential of `u`, so the omega function solves it in closed form. `rb` is at least
+0.1 ohm. `cbe` and `cbc` go from the outer base. **pnp** is the mirror image.
+
 **bridge** Each switch is its resistance, with a diode beside it that has `vf` at 1 A and the
 resistance of the switch in series. With `on < 0.5` only the diodes are left. The high side is closed for
 the share `duty` around the middle of each period, periods are counted from time 0, and whoever
@@ -325,7 +358,7 @@ All of these were seen in circuits put together at random, whose values no devic
   already gone. The voltage above the supply and the current through the protection come out
   too high (seeds 5306 and 5309).
 - `Fast` may be off by a tenth and more in the charge through an inductor where that is only
-  nanocoulombs (seeds 77 and 5695).
+  nanocoulombs (seeds 77, 1032 and 5695).
 - A load of 95 A on a supply that cannot deliver it may end the run with the diagnostic that
   there is no solution (seed 8268).
 - What may be missing from a supply net is reckoned by all its capacitance, also by that

@@ -92,6 +92,8 @@ void nh_circuit_inject(nh_circuit *c, nh_time t, int net, const nh_injection *wh
 bool nh_circuit_level(const nh_circuit *c, int pin);
 double nh_circuit_volts(const nh_circuit *c, nh_time t, int net);
 double nh_circuit_ambient_now(const nh_circuit *c, nh_time t);
+/* Share of its charge that a battery has left. `param` is any parameter of it. */
+double nh_circuit_charge(const nh_circuit *c, nh_time t, int param);
 /* What a motor applies to its shaft, N m. */
 double nh_circuit_torque(const nh_circuit *c, nh_time t, int param);
 

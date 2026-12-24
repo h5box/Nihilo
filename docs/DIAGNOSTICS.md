@@ -600,11 +600,6 @@ not overlap, and an image that starts where the flash does. The package of the
 microcontroller asks for something else, or the image holds more code than any
 microcontroller of this kind: millions of instructions.
 
-### S014 - The simulation does not know this circuit element yet
-
-A package uses an element that has its names and parameters in the language but no equations in
-the solver. docs/STATUS.md lists them. Everything that needs no simulation works with it.
-
 ### S020 - The simulation cannot go on
 
 The equations of the circuit have no solution at this moment, whatever the step. The
