@@ -160,7 +160,7 @@ fn a_machine_is_packed_with_all_its_devices() {
     let wires: Vec<&str> = cables.lines().skip(1).collect();
     assert!(wires.len() == 3 && wires.iter().all(|w| w.starts_with("lead,1,350,0.129,hub/out,P")), "{cables}");
     assert!(wires[0].ends_with(",pivot"), "{cables}");
-    assert!(text("units.csv").contains("tip,tip,arm,0,8,180,0.707,0.707,0,0,firmware/tip.bin,NUMBER=7"), "{}", text("units.csv"));
+    assert!(text("units.csv").contains("tip,tip,arm,0,7,180,0.707,-0.707,0,0,firmware/tip.bin,NUMBER=7"), "{}", text("units.csv"));
     for file in ["purchase.csv", "motion/lever.xml", "motion/lever.urdf"] {
         assert!(!read(file).is_empty(), "{file}");
     }

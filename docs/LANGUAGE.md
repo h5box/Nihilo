@@ -474,8 +474,8 @@ machine Arm {
 **Units.** `drive1: Joint24(NODE: 1)` is one use of the device whose source begins with
 `device Joint24`; use it as often as needed. Each unit is a circuit of its own. What stands in
 parentheses are macros for its firmware beside the `defines` of its project: numbers, words and
-texts, in the units that the firmware takes them for. `on` says on which link it sits and where,
-`mass` what it weighs there. `without bench` leaves out a part of the `harness` that stood for the
+texts, in the units that the firmware takes them for. `on` says on which link it sits and where the
+middle of the underside of its board is, `mass` what it weighs there. `without bench` leaves out a part of the `harness` that stood for the
 world while the device was tested alone, and that the machine now has for real.
 
 Everything in a unit has the name of the unit in front, in the source and in every report:
@@ -549,7 +549,7 @@ faster than 1 mrad/s or 1 mm/s.
 firmware of all units, their cables and what the motors move; nets and terminals have the name of
 their unit in front, as in `--wave tip/V5`. It writes what the joints did to
 `build/sim/SCENARIO/motion.csv`, with angles in radians, and an expectation that nothing can judge yet
-makes a scenario `NOT JUDGED`.
+makes a scenario `NOT JUDGED`. `nihilo view` shows every scenario as a film in `build/view.html`.
 
 ## What the compiler adds
 

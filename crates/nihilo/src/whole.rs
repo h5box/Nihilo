@@ -5,6 +5,8 @@ use crate::deploy::{compared, verified};
 use crate::fab::Fab;
 use crate::package::{DIR, MANIFEST, Package, Source, changed, sha256, source_state};
 use crate::sim::together;
+use crate::view::IN_PACKAGE;
+use crate::view::machine::page;
 use crate::{Context, Done, Outcome};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, Wire};
 use nihilo_ir::*;
@@ -29,7 +31,8 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     // It takes seconds where a package takes minutes.
     let scenarios: Vec<&MachineScenario> = m.scenarios.iter().filter(|_| !options.draft).collect();
     let mut played = Vec::new();
-    if !scenarios.is_empty() {
+    let mut shown = String::new();
+    if !options.draft {
         let ran = match together(&project.root, &c, m, &scenarios, &[], false, Fidelity::Exact, ctx)? {
             Ok(ran) => ran,
             Err(diags) => {
@@ -48,6 +51,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
             played.push((r.scenario.clone(), more.open.clone()));
         }
         complete &= ran.runs.len() == scenarios.len();
+        shown = page(m, &ran, true);
         out.diags.extend(ran.diags);
     }
     for used in &c.devices {
@@ -102,10 +106,11 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         }
     }
     p.add("order.md", "how to order and what is left to do", sheet(m, &images, &played).into_bytes());
+    p.add(IN_PACKAGE, "the machine in motion, for the person who decides", shown.into_bytes());
     let files = p.write_to(&project.root.join("build"))?;
     let _ = write!(
         out.text,
-        "{} {}: {} devices, {} units\nbuild/fab: {} files; order.md says how to order, `nihilo deploy` checks it once more\n",
+        "{} {}: {} devices, {} units\nbuild/fab: {} files; order.md says how to order, `nihilo deploy` checks it once more\nbuild/fab/report/view.html: the machine in motion\n",
         m.name,
         m.version,
         m.designs.len(),
@@ -368,6 +373,18 @@ fn sheet(m: &Machine, images: &[(usize, String)], played: &[(String, Vec<String>
     }
     s += "- The links are bodies with a mass. No drawing of them is in this package.\n";
     s
+}
+
+/// The page of a package that belongs to the present source.
+pub fn packaged_page(project: &MachineProject) -> Result<Option<Vec<u8>>, Diags> {
+    let c = nihilo_lang::compile_machine(project);
+    let build = project.root.join("build");
+    // Without a package there is none of its pages, and `compared` says why.
+    let good = compared(&build, || state(project, &c.devices)).is_ok_and(|(_, diags)| diags.0.is_empty());
+    let read = |_| {
+        std::fs::read(build.join(DIR).join(IN_PACKAGE)).map_err(|e| Diag::error("T001", format!("cannot read {IN_PACKAGE}: {e}")).into())
+    };
+    good.then_some(()).map(read).transpose()
 }
 
 pub fn deploy(project: &MachineProject) -> Done {

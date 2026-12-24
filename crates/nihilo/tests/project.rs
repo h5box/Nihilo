@@ -698,7 +698,7 @@ fn a_machine_is_checked_as_a_whole() {
 
     // 141.6 g of arm with their middle at 100 mm and a board at 180 mm, in the range up to 60 degrees.
     let v = nihilo(&dir.0, &["motion"]);
-    let by_hand = 9.80665 * (0.1296 * 0.1 + 0.012 * 0.18_f64.hypot(0.008)) * 60f64.to_radians().sin();
+    let by_hand = 9.80665 * (0.1296 * 0.1 + 0.012 * 0.18_f64.hypot(0.007)) * 60f64.to_radians().sin();
     let holds = v["result"]["joints"][0]["holds_torque"].as_f64().unwrap();
     assert!(v["ok"] == true && (holds / by_hand - 1.0).abs() < 0.03, "{by_hand} {v:#}");
     for name in ["lever.xml", "lever.urdf"] {
