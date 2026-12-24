@@ -1,0 +1,86 @@
+package "1.0.0"
+brief "What the customer already has, servos with their cables and the adapter: it exists in the simulation only"
+use servo/sts3215
+use firmware/sts-servo
+
+// The same part as Sts3215C018 of servo/sts3215, with its numbers and its behaviour. It stands in the harness, because
+// it is neither ordered nor paid with this board.
+part OwnedServo {
+    class harness
+    brief "Feetech STS3215-C018, 12 V, 2.94 Nm, belongs to the customer"
+    param id number 1
+    param angle number 0
+    param volts_max voltage 14V
+    param ohms resistance 4.062ohm
+    param kt number 2.226
+    param inertia number 0.02798
+    param friction number 0.2
+    param viscous number 0.03853
+    param loss ratio 52.3%
+    param gain number 0.1733
+    param speed number 4.94
+    param idle current 30mA
+    pin 1 GND ground
+    pin 2 VCC power-in operating 4V..14V
+    pin 3 SIGNAL bidir vih 2V vil 0.45V drive 50ohm
+    pin 4 OUT passive
+    port bus half { data SIGNAL }
+    port out shaft { shaft OUT }
+    stimulus torque 0 -0.1..0.1 "torque that the arm around it puts on the shaft, in Nm" // 0.1 Nm: 170 g at the tips
+    stimulus inertia 0 0..0.001 "inertia of the load, in kg m2"
+    stimulus low -36000 -36000..-180 "where the shaft runs against a stop, in degrees"
+    stimulus high 36000 180..36000 "where it runs against the other stop, in degrees"
+    stimulus temperature 25C 5C..40C "air around the servo"
+    behavior "servo/sts3215/sts3215.c" { symbol sts3215 }
+    driver "firmware/sts-servo/sts_servo.c" "firmware/sts-servo/sts_servo.h"
+}
+
+// One of the servos' own cables, 15 cm with a plug at each end. Pulled out (`connected`), or with a single
+// broken wire, which is worse: a servo that still has its 12 V goes on with what it was told last.
+part ServoCable {
+    class harness
+    brief "Cable of a bus servo: supply and data, ground is taken to stay"
+    pin 1 VCC_A passive
+    pin 2 VCC_B passive
+    pin 3 SIG_A passive
+    pin 4 SIG_B passive
+    pin 5 GND ground
+    stimulus connected 1 0..1 "cable plugged in"
+    stimulus data 1 0..1 passing "the data wire is whole"
+    stimulus supply 1 0..1 passing "the 12 V wire is whole"
+    model {
+        switch vcc VCC_A VCC_B ron 50mohm closed 1 // 15 cm there and back of 0.3 mm2 and two contacts, estimate
+        switch sig SIG_A SIG_B ron 50mohm closed 1
+        // A servo that is cut off still empties its own capacitors and does not float: estimate.
+        resistor drain VCC_B GND ohms 1kohm
+        resistor idle SIG_B GND ohms 100kohm
+    }
+    behavior "cable.c" { symbol servo_cable }
+}
+
+// A cable of the servos that a joint of the arm has bitten through: 12 V touches ground.
+part PinchedCable {
+    class harness
+    brief "Short circuit between the 12 V of the servos and ground"
+    pin 1 VCC passive
+    pin 2 GND passive
+    stimulus pinched 0 0..1 passing "the wires touch"
+    model { switch short VCC GND ron 100mohm closed 0 }
+    behavior "pinched.c" { symbol pinched_cable }
+}
+
+// The adapter, 12 V and 5 A, with a round plug. `Adapter` of world/adapter would do, but the red team cannot change its
+// voltage (R007), and that matters here. This one gives up above 7.5 A and tries again a second later.
+part OwnedAdapter {
+    class harness
+    brief "Adapter for the wall, 12 V, 5 A, belongs to the customer"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 12V 0V..24V "what the adapter gives"
+    stimulus connected 1 0..1 "its plug is in the board"
+    model {
+        supply mains inside N volts volts ohms 100mohm // two metres of 0.5 mm2 and the contacts, estimate
+        switch plug inside P ron 10mohm closed 1
+    }
+    behavior "adapter.c" { symbol adapter }
+}

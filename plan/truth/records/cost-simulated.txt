@@ -1,0 +1,31 @@
+empty loop: 4011
+4 nop: 8010
+8 nop of 2 bytes: 12010
+4 nop at odd halves: 10010
+4 sw: 12010
+4 lw: 12010
+4 of lw and what uses it: 16010
+4 of lw, another, what uses it: 20010
+4 of sw and lw of the same: 20010
+4 of sw and lw of another: 20010
+4 of lw and sw of what came: 20011
+4 of sw and add: 16011
+4 of lw and add: 16011
+4 lbu: 12011
+4 lw from flash: 12011
+4 of lw from flash and what uses it: 16011
+4 mul: 9011
+4 of mul and what uses it: 13011
+4 branches not taken: 8011
+4 branches to the next line: 16011
+4 branches to an odd half with 4 bytes: 24010
+4 branches to an odd half with 2 bytes: 20011
+4 jumps to the next line: 16011
+4 calls and returns: 40010
+lw of what a branch asks: 16010
+add of what a branch asks: 12011
+4 sltu and add: 12011
+hal_micros(): 31007
+box_note() of the same: 123008
+box_note() of another: 273009
+that is all

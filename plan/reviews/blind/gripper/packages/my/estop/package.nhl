@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "Red mushroom button that stays down until it is turned: its contact opens when it is hit"
+
+// CHINT NP2-BS542: red, 40 mm, latching, turn to release, one contact that is closed while the button is up.
+// Catalogue NP2, table of ratings: Ith 10 A; DC-13 0.6 A at 110 V and 0.3 A at 220 V, which are 66 W to break
+// under an inductive load, so 5.5 A at 12 V. Made for IEC/EN 60947-5-5, the standard of emergency stops.
+// Works at -5 C to 40 C, bears -30 C to 70 C. Fits a hole of 22 mm.
+part EmergencyStop {
+    class switch
+    off-board
+    brief "CHINT NP2-BS542, emergency stop, 40 mm, turn to release, 1 contact that opens"
+    mass 60g // estimate, the catalogue has no mass
+
+    pin 1 NC1 passive max 5.5A
+    pin 2 NC2 passive max 5.5A
+    through NC1 NC2
+
+    stimulus pressed 0 0..1 "somebody has hit the button; it stays down until it is turned"
+    model { switch contact NC1 NC2 ron 50mohm closed 1 } // 50 mohm: usual limit for a new contact, estimate
+    behavior "estop.c" { symbol estop }
+
+    rating { volts 250V; amps 5.5A; ambient -5C..40C }
+    source {
+        maker "CHINT"; mpn "NP2-BS542"; supplier "gys.cn, mgongkong.com (13.00 CNY)"
+        price 1.95USD // 13.00 CNY at 6.68 CNY for a dollar
+        as-of "2026-12-24"
+        datasheet "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/industrial-control/push-button/np2/catalog/NP2-PUSH-BUTTON-Catalog.pdf"
+        fitting "Two wires of 0.5 mm2 or more from its contact, marked NC, to the terminal E-STOP BUTTON of the board; either way round."
+    }
+}
