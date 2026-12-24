@@ -203,7 +203,7 @@ def board(names):
     git("config", "rerere.enabled", "true")
     git("config", "rerere.autoupdate", "true")
     if git("rev-list", "-1", f"HEAD..{MAIN}"):
-        git("merge", "--no-edit", MAIN)
+        git("merge", "--no-ff", "-m", f"Merge the main line\n\n{os.environ['TRAIN_TRAILER']}", MAIN)
     # Whoever played a package left files, which outlast it where a branch does not have it.
     git("clean", "-fdxq", "registry", "examples")
     ready = {n: (t, s) for n, t, s in waiting()}
