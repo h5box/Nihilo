@@ -795,7 +795,10 @@ needs lie beside it unnamed. Both may name a file of a package that this one use
 another button works like the one there is: `use switch/ts1187a` at the top, and in the part
 `behavior "switch/ts1187a/contact.c" { symbol button }` and
 `driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"`. Such a model expects the names
-of pins, elements and stimuli that its own part has. **`mcu { .. }`** makes the part a processor:
+of pins, elements and stimuli that its own part has. A model may also include a header of a
+package that its own one uses, by the full name: with `use model/regmap` at the top a chip that
+is a table of registers needs that table as `registers.csv`, `#include "model/regmap/regmap.h"`
+and what its registers mean; the header says how, `sensor/tmp117` is an example. **`mcu { .. }`** makes the part a processor:
 `isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup "a.c" "b.c";
 linker-script "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}" "programmer"`,
 the last one for whoever tests the finished boards: a command that everybody can get, and
