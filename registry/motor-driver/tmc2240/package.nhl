@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Silent driver for stepping motors up to 2.1 A rms and 36 V that needs no sense resistors, over SPI or one wire"
+use model/ignored
 use motor-driver/trinamic
 
 // After Analog Devices' datasheet, revision 0 of February 2022, which is marked preliminary.
@@ -52,6 +53,9 @@ part Tmc2240 {
     need decoupling VS 100nF within 5mm
     need decoupling VCC_IO 100nF within 5mm
     need decoupling VDD1V8 2.2uF within 4mm
+    // Page 14: CPO for 50 V.
+    need decoupling CPO to CPI 22nF within 5mm
+    need decoupling VCP to VS 1uF within 5mm
     // On one wire, let SDO_NAO lead to the address of the next chip or to a resistor: the check misses it otherwise.
     port spi SPI { sck SCK_AD1; mosi SDI_AD0; miso SDO_NAO; cs CSN_AD2; max 10MHz }
     port wire HALF { data DIAG1_SW }

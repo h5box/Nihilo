@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Full bridges for motors with brushes"
+use model/ignored
 
 // After TI's datasheet SLVSBA4C, revised in February 2014.
 
@@ -227,6 +228,8 @@ part Drv8833 {
     pin EP PAD ground
     need decoupling VM 10uF within 10mm
     need decoupling VINT 2.2uF within 4mm
+    // Page 3, for 16 V.
+    need decoupling VCP to VM 10nF within 5mm
     // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 200 mohm above and 160 mohm below are typical.
     // The datasheet has it at 85 C, less what a transistor gains until there.
     param high-ohms resistance 247mohm
@@ -415,6 +418,9 @@ part Drv8876 {
     pin 16 PMODE analog absolute -0.3V..5.75V operating 0V..5.5V
     pin EP PAD ground
     need decoupling VM 100nF within 5mm
+    // Page 10: CPL for the voltage of VM, VCP for 16 V.
+    need decoupling CPH to CPL 22nF within 5mm
+    need decoupling VCP to VM 100nF within 5mm
     // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 350 mohm are typical.
     param high-ohms resistance 420mohm
     param low-ohms resistance 420mohm

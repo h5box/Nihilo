@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Three half bridges in one chip for a brushless motor: DRV8313, DRV8316C, DRV8317H"
+use model/ignored
 
 // After the datasheet ZHCSAD6A, revised November 2012. Its table of pins calls pin 12 a ground;
 // drawing, table of the comparator and typical wiring make it COMPP, and 14, 20 and 28 the grounds.
@@ -45,6 +46,9 @@ part Drv8313 {
     port motor phases { u OUT1; v OUT2; w OUT3 }
     need decoupling VM 10uF within 10mm
     need decoupling V3P3OUT 1uF within 5mm
+    // Page 3: CP1 for 100 V, VCP for 16 V.
+    need decoupling CP1 to CP2 10nF within 5mm
+    need decoupling VCP to VM 100nF within 5mm
     // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 240 mohm are typical.
     // The datasheet has it at 85 C, by the typical growth.
     param high-ohms resistance 323mohm
@@ -137,6 +141,9 @@ part Drv8316c {
     need decoupling AVDD 1uF within 4mm
     need decoupling "VREF/ILIM" 100nF within 4mm
     need decoupling FB_BK 22uF within 10mm
+    // Page 19: CPL for twice VM, CP for 16 V.
+    need decoupling CPH to CPL 47nF within 5mm
+    need decoupling CP to VM 1uF within 5mm
     need pull-up nFAULT 5.1k
     need pull-up SDO 5.1k
     // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 47.5 mohm are typical.
@@ -282,6 +289,9 @@ part Drv8317h {
     need decoupling VIN_AVDD 100nF within 4mm
     need decoupling AVDD 2.2uF within 4mm
     need decoupling CSAREF 100nF within 4mm
+    // Pages 4 and 18: CPL for twice VM, CP for 16 V. The drawings on pages 55 and 59 have 47 nF and 100 nF.
+    need decoupling CPH to CPL 100nF within 5mm
+    need decoupling CP to VM 1uF within 5mm
     need pull-up nFAULT 5.1k
     // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 65 mohm are typical.
     param high-ohms resistance 78.5mohm

@@ -1,0 +1,127 @@
+# What a real chip said
+
+On 24 December 2026 firmware of this repository ran on a real chip: a real ESP32-C3 board on USB, revision v0.4 of the
+chip, 4 MiB of flash inside, a computer with Windows. Nothing was connected but the USB cable. The programs measure their
+own chip and say `name value`; the same image runs in the simulation. They stand in [examples/truth](../examples/truth/README.md),
+with what the chip answered in `records/` and a way to ask your own: one chip of one revision is little to go by.
+
+Nothing else has run on a real chip: no CH32V003, no STM32, no board that this compiler has made.
+
+## What it showed
+
+**A driver lost data.** `hal_store_write()` said that a block was kept, and it was not. While the flash erases or programs, the
+controller drops every command and leaves its buffer as it was, so the driver took its own old data for the answer of the flash.
+No simulation had shown it. The model does the same now, the old driver fails in it, and the new one writes "busy" into the
+buffer before every question.
+
+| 80 blocks of 8, 200 and 2040 bytes, `store-many` | kept | refused | said to be kept, but lost |
+|---|---|---|---|
+| the driver as it was | 0 | 51 | **29** |
+| the driver as it is | 80 | 0 | 0 |
+
+A first repair had been wrong: 8 of 8 blocks were right with it, by luck, and it took a run of hours to see that. Hence the
+rule: a repair counts when the old program fails in the same test.
+
+**The flash was read seven times slower than it can be.** The ROM leaves it at 20 MHz with one data line, 1171 cycles of 80 MHz
+for 32 bytes. The start-up code now takes 80 MHz and two lines, reads a pattern to see that it is right, and goes back if not.
+200 times 8 KiB were read like that without a wrong word. Forced to find its pattern wrong, it left everything as the ROM had it.
+
+| cycles for a line of 32 bytes | 20 MHz | 26.7 | 40 | 80 MHz | |
+|---|---|---|---|---|---|
+| 0x03, one line | **1175** | 882 | 593 | 253 of 2048 words wrong | what the ROM leaves |
+| 0x0B, one line | 1207 | 906 | 609 | 312 | |
+| 0x3B, two lines for the data | 697 | 523 | 354 | 184 | |
+| 0xBB, two lines for all | 633 | 475 | 322 | **168** | what the start-up code sets |
+| 0x6B, four lines for the data | 442 | 332 | 226 | 120 | not every flash is ready for it |
+| 0xEB, four lines for all | 362 | 272 | 186 | 100 | the same |
+
+**A clock held low stopped an I2C transfer after 1.17 s and not after 5 ms**, in both worlds: the driver counted with
+`hal_cycles()`, which stands still while the core sleeps. Repaired.
+
+**CAN with nobody else on the bus.** The real controller goes on trying for ever and never leaves the bus, as ISO 11898
+wants it. The simulated one did not hear its own pin and left the bus. Repaired.
+
+**The ROM does not wait until its greeting has left the serial port.** 32 to 76 characters are still to come when `main` begins.
+`hal_uart_init()` waits for them now; before, it cut them short.
+
+**RAM after a reset.** The ROM leaves 0x3fc80000 to 0x3fcde3ff as it was, and uses what is above. The linker script keeps the
+section `.noinit` below that.
+
+**Turning a wire round.** `hal_half_write()` of 8 bytes at 1 MBd took 6534 or 6535 cycles in 1998 of 2000 runs, 6400 of them the
+bits, also while the computer flooded the USB port. It lets go of the wire 6 or 7 cycles after the end was seen, and an answer that
+begins with the very end of the stop bit is received whole.
+
+**A black box outlives a hang.** `box` keeps its notes in RAM that a reset leaves alone, with [firmware/black-box](../registry/firmware/black-box/package.nhl).
+The chip was made to hang, its watchdog bit, and the box told all five starts of two runs. `nihilo replay` plays that record to the simulated chip: all
+commands, levels and starts come at the same moments, and 20000 rounds of multiply and add take 1752 us in both. A thousand
+looks at a value that stays took 1690 us on the chip and 3121 us with a value that changes, 1.7 and 3.1 us each. The model is up to 14 % faster there:
+a jump right behind the instruction that wrote its register, see below.
+
+## Model and chip side by side
+
+Cycles are those of a core of 80 MHz. What the model took before it was asked is there because other chips of this
+repository may be as far off.
+
+| | before | model | chip |
+|---|---|---|---|
+| load from RAM or from the cache; one more if the next instruction needs it | 2 | 1 | 1 |
+| store | 2 | 1 | 1 |
+| `j`, `jal`, `jr` | 3 | 2 | 2 |
+| branch that is taken | 3 | 3 | 3 |
+| one more for any of them that leads to an instruction of 4 bytes across two words | 0 | 1 | 1 |
+| `mulh` | 1 | 5 | 5 |
+| division: by 0xffffffff, 77, 7, 1, 0 | 1 | 3, 28, 32, 34, 35 | 3, 28, 32, 34, 35 |
+| `csrr mstatus` | 1 | 4 | 4 |
+| load from and store to a register of a unit | 2 | 4 and 5 | 4 and 5 |
+| the line that a full set of the cache gives up | the one not used for longest | the one that came first | the one that came first |
+| data across two words | refused | one more | one more |
+| a single character until the program knows of it, 9600 Bd | 333 723 | 246 202 | 246 289 |
+| a reading of the ADC | 1604 | 1474 | 1473 |
+| a word of 16 bits over SPI, 100 kHz and 1 MHz | 13 920 and 1512 | 14 948 and 1628 | 14 972 and 1652 |
+
+What was right from the start: the pages of the flash after a direct start, 40 to 200 bytes through a UART from 9600 Bd to 5 MBd,
+SPI in all four modes to 40 MHz, periods and widths of PWM from 10 Hz to 100 kHz, `hal_pulses()` to 25 ns, the codes that I2C
+gives when nobody answers or a wire is held low, the watchdog of 1000 ms (1.13 s; 1 to 1.25 are promised), `hal_sleep_ms()`, the
+reasons of resets, and USB with all its promises.
+
+How even a beat of 20 kHz is, in cycles between two calls of `hal_every()`; 4000 would be perfect:
+
+| `main` meanwhile | model | chip | chip, with the flash as slow as the ROM leaves it |
+|---|---|---|---|
+| does nothing | 3998 to 4002 | 3998 to 4001 | 3998 to 4002 |
+| divides | 3967 to 4014 | 3946 to 4042 | 3946 to 4042 |
+| reads constants that the cache does not hold | 3910 to 4132 | 3767 to 4120 | **2358 to 5895** |
+| switches interrupts off and on | 3994 to 4010 | 3992 to 4007 | 3992 to 4005 |
+| asks for the time | 3982 to 4030 | 3943 to 4056 | 3962 to 4005 |
+
+So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and no `const` tables.
+
+## What is still different
+
+- **What instructions take.** Of 93 short sequences in `cost` and `cost-more` 77 take the same to 1 %. The others: a constant from
+  flash costs code in flash one cycle more on the chip, since both want the cache; `fence` takes 4 and not 1, a write to `mscratch` 1 and not
+  4; `jr` one more right behind the instruction that wrote its register; a register of the RTC 24, one of SYSTEM or of the map of interrupts 2, and 4 in the model as for all units; code in RAM
+  that loads or stores waits now and then for the same memory, 0.28 cycles each on average.
+- **The rest of a line of the cache**: the core of the chip goes on as soon as the word is there that it waits for. In the
+  model, the next lines cost a little more, up to 6 % of a program that never finds what it needs.
+- **An erasure** takes 33.5 to 36 ms on this chip. The model takes the 70 ms that the datasheet calls typical, so
+  stores are quicker than simulated.
+- **Pins.** One that nobody holds reads 2 to 5 % of the range on the chip, and 0 in the model. The converter reads 1 to 5 steps
+  of 4095 at a pin driven low. Both pulls at once give half of the supply; the model reports a fault.
+- **SPI at 10 to 40 MHz** has up to 7 % longer pauses between words and blocks.
+- **A receiver that comes late.** Whoever switches the input of a UART to its pin within the first half of a start bit still gets the
+  character right on the chip. The model loses it, and wants an answer 16 cycles later than the chip does.
+- **I2C with its clock held low** is told of 4 % sooner in the model.
+- **USB.** This computer fetched 4096 bytes in 32.5 ms. After a reset by the watchdog it noticed the port missing mostly at
+  once, but sometimes 1 to 3.4 s later, and what the chip said meanwhile was lost. `world/computer` always notices at once.
+
+## What was not asked
+
+Lamps, I2C and CAN with a partner, the converter against a known voltage, the radio, currents, heat. All of it needs a wire
+or an instrument.
+
+## How to start a board after flashing
+
+The pins that say how to start are read at power-on and at a reset by the watchdog of the RTC, not at the reset that a computer
+asks for. A board that was plugged in with BOOT held, or whose flash was blank, stays with its loader after `esptool`, until
+`--after watchdog-reset` (esptool 5) or until it is plugged in again.

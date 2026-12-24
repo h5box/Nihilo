@@ -52,6 +52,10 @@ int main(void) {
             }
         }
         was = is;
+        if (hal_usb_given_up(BOARD_HOST)) {
+            say("given up\n");
+            hal_usb_replug(BOARD_HOST);
+        }
         for (int c; (c = hal_usb_get(BOARD_HOST)) >= 0;) {
             uint8_t byte = (uint8_t)c;
             if (byte == '#') {

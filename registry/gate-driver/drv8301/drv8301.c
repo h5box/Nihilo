@@ -11,6 +11,7 @@
  * chip, and with it OTW and OTSD; ripple of the pump; offset of the amplifiers, and so what
  * their calibration is for. */
 #include "buck.h"
+#include "model/ignored/ignored.h"
 #include "nh_model.h"
 
 #ifdef PIN_NSCS
@@ -123,6 +124,7 @@ typedef struct driver {
 
     buck buck;
     nh_time next; /* when all but the buck converter is due */
+    ignored ignored;
 } driver;
 
 static nh_time sooner(nh_time a, nh_time b) {
@@ -405,6 +407,13 @@ static void get_ready(nh_part *p, driver *d) {
     read_pins(p, d);
 }
 
+static nh_time ignores(nh_part *p, driver *d) {
+    static const char *const WHY[] = {0, "EN_GATE is low", "GVDD was too high, until EN_GATE has been low",
+                                      "an overcurrent is latched, until EN_GATE has been low"};
+    unsigned why = !nh_level(p, PIN_EN_GATE) ? 1 : d->high_rail ? 2 : d->latched ? 3 : 0;
+    return ignored_ask(p, &d->ignored, read_inputs(p) != 0, why, WHY);
+}
+
 static void go_on(nh_part *p, driver *d) {
     nh_time now = nh_now(p), next = NH_NEVER;
     if (d->mode != ASLEEP && d->low_at != NH_NEVER) {
@@ -448,6 +457,7 @@ static void go_on(nh_part *p, driver *d) {
         next = sooner(next, d->warned_to);
     else
         show(p, d);
+    next = sooner(next, ignores(p, d));
     d->next = next;
     nh_wake_at(p, sooner(next, buck_go_on(p, &d->buck)));
 }

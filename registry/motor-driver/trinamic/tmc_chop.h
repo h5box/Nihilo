@@ -6,6 +6,7 @@
 #ifndef TMC_CHOP_H
 #define TMC_CHOP_H
 
+#include "model/ignored/ignored.h"
 #include "nh_model.h"
 #include <math.h>
 
@@ -22,6 +23,11 @@ typedef struct leg {
 static inline nh_time earlier(nh_time a, nh_time b) {
     return a < b ? a : b;
 }
+
+/* Why steps move nothing, for `ignored`. */
+enum { WORKS, SLEEPS, DISABLED, NO_TOFF, SHORTED };
+static const char *const WHY[] = {0, "it slept", "its enable pin was high", "TOFF in CHOPCONF was 0",
+                                  "it was off after a short circuit"};
 
 enum { ON, SLOW1, BACK, SLOW2 };
 

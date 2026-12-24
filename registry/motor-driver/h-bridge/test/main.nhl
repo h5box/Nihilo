@@ -559,3 +559,24 @@ scenario cut-short-cycle-by-cycle for 15ms {
     expect volts i76.AMPS 1.5V..1.68V from 5ms
     expect pulses drv8876.nFAULT 198..202 from 5ms
 }
+
+// Page 13: with 51k at SR the BTN8982TA switches its high side on 15 us after the input and off after 9 us, with
+// next to nothing after 3.4 and 2.4 us. Of 50 us in each 100 us are left 44 us, and later 49 us: 24 V over 4 ohm
+// and the transistor are 2.64 A and 2.93 A, a little less for the diode.
+scenario slow-edges for 40ms {
+    set supply24.volts 24V
+    set supply5.volts 5V
+    set supply33.volts 3.3V
+    set rilim.ohms 33k
+    set rsr.ohms 51k
+    set h82.two 100%
+    set h82.hertz 10kHz
+    set h82.one 50%
+    set i82.ohms 4ohm
+    set i82.henries 10mH
+    expect volts i82.AMPS 2.55V..2.7V from 15ms to 20ms
+    at 20ms set h82.two 0%
+    at 20ms set rsr.ohms 1ohm
+    at 20.1ms set h82.two 100%
+    expect volts i82.AMPS 2.85V..3V from 35ms
+}

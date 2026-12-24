@@ -6,6 +6,7 @@
 #ifndef H_BRIDGE_H
 #define H_BRIDGE_H
 
+#include "model/ignored/ignored.h"
 #include "nh_model.h"
 #include <math.h>
 
@@ -61,6 +62,11 @@ static inline void leg_set(nh_part *p, const leg *l, uint8_t state) {
         return;
     nh_tune(p, l->high_closed, state == HIGH);
     nh_tune(p, l->low_closed, state == LOW);
+}
+
+/* Whether these two states of the legs would drive a motor. */
+static inline bool drives_with(uint8_t one, uint8_t two) {
+    return one != two && one != OFF && two != OFF;
 }
 
 static inline nh_time earlier(nh_time a, nh_time b) {

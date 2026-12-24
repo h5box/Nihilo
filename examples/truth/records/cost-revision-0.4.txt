@@ -1,5 +1,6 @@
 cost/ (9c11feb3) on a real ESP32-C3, revision 0.4, on a bought board that brings out IO0 to IO10, IO20 and IO21. Nothing was connected but its
 USB cable. 24 December 2026; flashed as the package says; the bench sent steps.json. Cycles are of 80 MHz.
+The program also timed the two box_note() of registry/firmware/black-box then.
 
 ESP-ROM:esp32c3-api1-20210207
 Build:Feb  7 2021

@@ -79,6 +79,22 @@ struct Finder<'a> {
     by_number: Vec<usize>,
 }
 
+/// Copper by the number of its net, with a pin that is on it.
+pub fn pin_on(board: &Board, found: &Found, library: &Library) -> BTreeMap<usize, (usize, usize)> {
+    let mut pin_on = BTreeMap::new();
+    for (p, part) in found.parts.iter().enumerate() {
+        let t = &library.types[part.ty];
+        for (pad, land) in t.footprint(part.footprint).pads.iter().zip(&part.fit.lands) {
+            let copper = land.and_then(|l| board.lands.pads[l].net);
+            let pin = t.def.pins.iter().position(|pin| pin.pads.contains(&pad.num));
+            if let (Some(copper), Some(pin)) = (copper, pin) {
+                pin_on.entry(copper).or_insert((p, pin));
+            }
+        }
+    }
+    pin_on
+}
+
 pub fn find(board: &Board, lists: Lists, writings: &[Writing], library: &mut Library, notes: &mut Diags) -> Found {
     let field = Field::new(&board.lands.pads, &board.holes);
     let spots = crate::register::register(&lists.parts, &field, board.outline.min, notes);
@@ -328,7 +344,8 @@ impl Finder<'_> {
             return;
         }
         // What the list says about it has been tried before.
-        let unknown = listed.is_some_and(|i| self.list[i].absent || !self.list[i].lcsc.is_empty() || !self.list[i].mpn.is_empty());
+        let another = |l: &Listed| l.absent || !l.lcsc.is_empty() || !l.mpn.is_empty() || values::is_product(&l.value);
+        let unknown = listed.is_some_and(|i| another(&self.list[i]));
         let one = types.len() == 1 && library.types[types[0].0].rows.is_empty();
         if unknown || !one {
             return;

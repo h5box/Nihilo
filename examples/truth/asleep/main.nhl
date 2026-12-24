@@ -1,12 +1,12 @@
-// A bare ESP32-C3 on the USB cable that feeds it: it measures itself and tells the computer.
+// A bare ESP32-C3 on the USB cable that feeds it: it keeps what the computer does with the port.
 
 use mcu/esp32c3
 use power/usb-c-3v3
 use world/computer
 use world/usb-host
 
-device Esp32c3More {
-    brief "A bare ESP32-C3 that answers a second round of questions"
+device Esp32c3Asleep {
+    brief "A bare ESP32-C3 that writes down when its computer sleeps"
 
     net VBUS 5V
     net V3V3 3.3V
@@ -44,27 +44,13 @@ device Esp32c3More {
     }
 }
 
-scenario flash for 2s {
-    at 500ms send pc "f"
-    expect pc "done" by 1.9s
-}
-scenario ways for 2s {
-    at 500ms send pc "w"
-    expect pc "done" by 1.9s
-}
-scenario divisions for 2s {
-    at 500ms send pc "d"
-    expect pc "done" by 1.9s
-}
-scenario beat for 8s {
-    at 500ms send pc "b"
-    expect pc "done" by 7.9s
-}
-scenario wires for 9s {
-    at 500ms send pc "i"
-    expect pc "done" by 8.9s
-}
-scenario unaligned for 2s {
-    at 500ms send pc "x"
-    expect pc "done" by 1.9s
+// The computer finds it, goes for two seconds and comes back.
+scenario away for 6s {
+    at 1s set pc.connected 0
+    at 3s set pc.connected 1
+    at 5s send pc "l"
+    expect pc "frames 0" by 5.5s
+    expect pc "reset 1" by 5.5s
+    expect pc never "given_up 1"
+    expect pc "done" by 5.5s
 }

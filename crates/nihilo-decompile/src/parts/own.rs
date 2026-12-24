@@ -287,7 +287,7 @@ pub fn row(l: &Listed, class: PartClass) -> Row {
         }
     };
     if let Some(r) = values::of_class(&l.value, class) {
-        set("value", r.value.map_or(String::new(), |v| values::written(v, class)));
+        set("value", r.value.map_or(String::new(), |v| values::written(if v == 0.0 { values::LINK_OHM } else { v }, class)));
         set("volts", r.volts.map_or(String::new(), |v| format!("{v}V")));
         set("tolerance", r.tolerance.map_or(String::new(), |v| format!("{}%", v * 100.0)));
     }

@@ -7,13 +7,13 @@
 
 没有画图界面。智能体改文本、看诊断、再编译；人只看结果，决定要不要花钱下单。
 
-**还没有一块板子真的进过工厂。** 固件在一块买来的 ESP32-C3 开发板上跑过，和仿真差在哪里都量了出来，记在 [examples/truth](examples/truth/README.md)；其余结论来自仿真，以及和第三方软件、和别人公布的测量的比对。哪些没有建模、哪些数字是假设的，都写在 [docs/STATUS.md](docs/STATUS.md)，下单前请先读它。
+**还没有一块板子真的进过工厂。** 固件在一块买来的 ESP32-C3 开发板上跑过，和仿真差在哪里都量了出来，记在 [docs/TRUTH.md](docs/TRUTH.md)；其余结论来自仿真，以及和第三方软件、和别人公布的测量的比对。哪些没有建模、哪些数字是假设的，都写在 [docs/STATUS.md](docs/STATUS.md)，下单前请先读它。
 
 > **In English.** Nihilo is a compiler for hardware, made for AI agents. One text source describes a device: circuit, board, enclosure, firmware and what it has to do. It compiles to a native
 > program that behaves like the device, and to the files a factory needs to build it. There is no editor to draw in. No board of ours has been
 > built yet. Its firmware has run on one real chip, an ESP32-C3 on a bought board; everything else comes from simulation, from comparing with other programs and from measurements that others have published. Today it knows two microcontrollers, the CH32V003 and the beginnings of the ESP32-C3, some 300 parts that one can order, boards with two or
 > four layers after the rules of JLCPCB, and printed enclosures. The documentation is in English:
-> [language](docs/LANGUAGE.md), [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md).
+> [language](docs/LANGUAGE.md), [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md), [what a real chip said](docs/TRUTH.md).
 
 ## 装
 

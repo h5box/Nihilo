@@ -140,6 +140,10 @@ scenario supply-fails for 10ms {
     set logic.volts 3.3V
     set stage.bench.volts 12V
     set stage.cmd.enable 1
+    set stage.cmd.duty-a 0%
+    set stage.cmd.duty-b 0%
+    set stage.cmd.duty-c 0%
+    at 5.2ms set stage.cmd.run 1
     at 5.5ms set stage.spi.word 6148
     at 6ms set stage.bench.volts 5.7V over 100us
     at 8ms set stage.bench.volts 12V over 100us
@@ -148,6 +152,9 @@ scenario supply-fails for 10ms {
     expect volts FAULT 3.2V..3.4V from 5.1ms to 6ms
     expect volts FAULT 0V..0.1V from 6.2ms to 8ms
     expect volts FAULT 3.2V..3.4V from 8.5ms
+    expect volts stage.u.GL_A 9.5V..11.5V from 5.5ms to 6ms
+    expect volts stage.u.GL_A -0.1V..0.1V from 6.3ms to 8ms
+    expect volts stage.u.GL_A 9.5V..11.5V from 8.5ms
     expect stage.spi "1800 " by 9.5ms
 }
 
@@ -169,6 +176,25 @@ scenario three-inputs for 8ms {
     expect volts stage.u.GL_A -0.1V..0.1V from 5.2ms to 6ms
     expect volts stage.u.GL_A 9.5V..11.5V from 6.5ms
     expect volts stage.u.GL_C 9.5V..11.5V from 6.5ms
+}
+
+// GATE_CURRENT 10b: 0.25 A up and 0.5 A down. The gates take 90 nC, so they need 360 ns and not 53 ns, and
+// 180 ns to go off again; nothing flows from one through the other.
+scenario gentle-gates for 9ms {
+    set logic.volts 3.3V
+    set stage.bench.volts 24V
+    set stage.cmd.enable 1
+    set stage.cmd.duty-a 0%
+    set stage.cmd.duty-b 0%
+    set stage.cmd.duty-c 0%
+    at 5.5ms set stage.spi.word 4098     // register 2
+    at 6ms set stage.cmd.run 1
+    at 7ms set stage.cmd.duty-a 50%
+    at 7ms set stage.cmd.duty-b 50%
+    at 7ms set stage.cmd.duty-c 50%
+    expect volts stage.u.GL_A 1V..8V from 6.0002ms to 6.00025ms
+    expect volts stage.u.GL_A 9.5V..11.5V from 6.6ms to 7ms
+    expect volts stage.u.SL_A -20mV..20mV from 7ms
 }
 
 // Figure 53 of SLVSB56C: from 0.45 to 1.45 A 85 mV down, back again 75 mV up, and 20 mV apart at rest. It begins

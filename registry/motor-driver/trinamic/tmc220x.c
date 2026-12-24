@@ -69,6 +69,7 @@ typedef struct chip {
     int size;                 /* of a step */
     nh_time stepped, period;  /* the last step, and the time between it and the one before; 0: unknown */
     double automatic, offset; /* of the voltage chopper: PWM_SCALE_AUTO and PWM_OFS_AUTO */
+    ignored ignored;
 } chip;
 
 static uint32_t bits(uint32_t value, int low, int count) {
@@ -280,7 +281,7 @@ static void go_on(nh_part *p, chip *s) {
     if (s->c[0].shorted || s->c[1].shorted)
         s->gstat |= 2;
     show(p, s, on);
-    nh_wake_at(p, next);
+    nh_wake_at(p, earlier(next, ignored_steps(p, &s->ignored, WHY)));
 }
 
 static void step(nh_part *p, chip *s) {
@@ -429,6 +430,12 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         s->w.address = ADDRESS(p);
         wire_edge(p, &s->w, high);
     } else if (pin == PIN_STEP && !s->vactual && (high || s->chopconf >> 29 & 1)) {
+        ignored_step(p, &s->ignored,
+                     ASLEEP(p)                            ? SLEEPS
+                     : nh_level(p, PIN_ENN)               ? DISABLED
+                     : !bits(s->chopconf, 0, 4)           ? NO_TOFF
+                     : s->c[0].shorted || s->c[1].shorted ? SHORTED
+                                                          : WORKS);
         step(p, s);
     }
     go_on(p, s);

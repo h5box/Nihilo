@@ -49,7 +49,16 @@ typedef struct chip {
 
     abn encoder;
     chain chain;
+    ignored ignored;
 } chip;
+
+static unsigned rests(nh_part *p, const chip *s) {
+    return !nh_level(p, PIN_SLEEPN)                 ? SLEEPS
+           : nh_level(p, PIN_DRV_ENN)               ? DISABLED
+           : s->live && !bits(s->e.chopconf, 0, 4)  ? NO_TOFF
+           : s->e.c[0].shorted || s->e.c[1].shorted ? SHORTED
+                                                    : WORKS;
+}
 
 static double reference_kohms(nh_part *p) {
     return nh_volts(p, PIN_IREF) / fmax(-nh_amps(p, ELEMENT_IREF), 1e-9) / 1000;
@@ -309,6 +318,7 @@ static void check_reference(nh_part *p) {
 
 static void go_on(nh_part *p, chip *s) {
     nh_time now = nh_now(p), next = now + clocks(&s->e, s->live ? 2048 : 1250);
+    nh_time told = ignored_steps(p, &s->ignored, WHY);
     bool sleeps = s->low_since != NH_NEVER && now >= s->low_since + PULSE_FILTER;
     if (s->low_since != NH_NEVER && !sleeps)
         next = earlier(next, s->low_since + PULSE_FILTER);
@@ -317,7 +327,7 @@ static void go_on(nh_part *p, chip *s) {
     else if (!s->live && !sleeps && supplied(p, s))
         reset(p, s);
     if (!s->live) {
-        nh_wake_at(p, sleeps ? NH_NEVER : next);
+        nh_wake_at(p, sleeps ? told : next);
         return;
     }
     if (now < s->awake_at) {
@@ -370,8 +380,13 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         go_on(p, s);
         return;
     }
-    if (!s->wide_awake)
+    if (pin == PIN_STEP && (high || s->e.chopconf >> 29 & 1))
+        ignored_step(p, &s->ignored, rests(p, s));
+    if (!s->wide_awake) {
+        if (pin == PIN_STEP)
+            go_on(p, s);
         return;
+    }
     if (!uart && (pin == PIN_CSN_AD2 || pin == PIN_SCK_AD1 || pin == PIN_SDI_AD0)) {
         if (pin == PIN_CSN_AD2)
             chain_select(p, &s->chain, PIN_SDO_NAO, s, high);

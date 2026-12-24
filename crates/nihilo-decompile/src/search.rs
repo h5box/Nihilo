@@ -98,7 +98,7 @@ impl<'a> Field<'a> {
 
     /// Every way the pattern lies on pads that `free` allows.
     pub fn fits(&self, pattern: &Footprint, slack: Slack, place: Where, free: &dyn Fn(usize) -> bool) -> Vec<Fit> {
-        let pads: Vec<(usize, &Pad)> = pattern.pads.iter().enumerate().filter(|(_, p)| p.kind.is_land()).collect();
+        let pads: Vec<(usize, &Pad)> = pattern.pads.iter().enumerate().filter(|(i, _)| is_seen(pattern, *i)).collect();
         // The pad furthest out and the one furthest from it: that fixes the angle best.
         let Some((first, second)) = anchors(&pads) else { return Vec::new() };
         let mut out: Vec<Fit> = Vec::new();
@@ -175,8 +175,8 @@ impl<'a> Field<'a> {
         let loose = 2.0 * slack.place + 0.01;
         let mut lands: Vec<Option<usize>> = Vec::with_capacity(pattern.pads.len());
         let mut pairs = Vec::new();
-        for p in &pattern.pads {
-            if !p.kind.is_land() {
+        for (i, p) in pattern.pads.iter().enumerate() {
+            if !is_seen(pattern, i) {
                 lands.push(None);
                 continue;
             }
@@ -241,6 +241,14 @@ pub fn placed(at: Point, rot: f64, layer: Face, p: Point) -> Point {
 /// Smallest turn from one angle to the other.
 pub fn turn(from: f64, to: f64) -> f64 {
     (to - from + 180.0).rem_euclid(360.0) - 180.0
+}
+
+/// Whether a pad of a pattern is one on the board. Several within a large one, which divide its solder paste, are not.
+pub fn is_seen(f: &Footprint, i: usize) -> bool {
+    let p = &f.pads[i];
+    let holds = |q: &Pad| (q.x - p.x).abs() + p.w / 2.0 < q.w / 2.0 + 0.001 && (q.y - p.y).abs() + p.h / 2.0 < q.h / 2.0 + 0.001;
+    let within = |q: &Pad| q.num == p.num && q.drill.is_none() && q.kind.is_land() && q.w * q.h > p.w * p.h && holds(q);
+    p.kind.is_land() && (p.drill.is_some() || !f.pads.iter().any(within))
 }
 
 fn anchors<'p>(pads: &[(usize, &'p Pad)]) -> Option<(&'p Pad, Option<&'p Pad>)> {
@@ -333,17 +341,24 @@ mod tests {
 
     /// Pads as the reader would find them for a pattern at a place.
     pub fn stamp(f: &Footprint, at: Point, rot: f64, layer: Face, lands: &mut Vec<Land>, holes: &mut Vec<Hole>) {
-        for p in &f.pads {
+        for (i, p) in f.pads.iter().enumerate() {
             let q = placed(at, rot, layer, (p.x, p.y));
             let spin = if layer == Face::Bottom { rot + 180.0 } else { rot };
             let hole = p.drill.map(|(w, h)| {
                 let (long, d) = ((w - h).abs() / 2.0, w.min(h));
                 let (x, y) = if w > h { (long, 0.0) } else { (0.0, long) };
                 let end = |s: f64| placed(at, rot, layer, (p.x + s * x, p.y + s * y));
-                holes.push(Hole { from: end(-1.0), to: end(1.0), diameter: d, plated: Some(p.kind.is_plated()), function: None });
+                holes.push(Hole {
+                    from: end(-1.0),
+                    to: end(1.0),
+                    diameter: d,
+                    plated: Some(p.kind.is_plated()),
+                    function: None,
+                    span: None,
+                });
                 holes.len() - 1
             });
-            if !p.kind.is_land() {
+            if !is_seen(f, i) {
                 continue;
             }
             let ring = drawn(p.shape, q, p.w, p.h, spin).polygon(0.001);

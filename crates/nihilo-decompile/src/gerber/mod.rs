@@ -24,6 +24,8 @@ pub struct Image {
     /// `.FileFunction` and its like, without the dot.
     pub attributes: Vec<(String, Vec<String>)>,
     pub problems: Vec<Problem>,
+    /// Line that turns dark and light of the whole image around (IPNEG).
+    pub inverted: Option<usize>,
 }
 
 /// Something in a file that is wrong or that this reader does not know.
@@ -288,7 +290,11 @@ impl Reader {
             "IP" if rest == "POS" => Ok(()),
             // The characters of the file are ASCII.
             "IC" if rest == "AS" => Ok(()),
-            "IP" => Err("the whole image is negative (IPNEG), which is not supported".into()),
+            "IP" if rest == "NEG" => {
+                self.image.inverted = Some(self.line);
+                Ok(())
+            }
+            "IP" => Err(format!("polarity `{rest}`")),
             "AS" if rest == "AXBY" => Ok(()),
             "IR" | "MI" | "OF" | "SF" if is_neutral(code, rest) => Ok(()),
             "AS" | "IR" | "MI" | "OF" | "SF" => Err(format!("`{block}` moves the whole image, which is not supported")),

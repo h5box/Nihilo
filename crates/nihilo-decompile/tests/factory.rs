@@ -5,7 +5,7 @@
 mod common;
 
 use common::compare::{compiled, difference, keep, keep_files, other_error, other_text, rendered, text};
-use common::devices::{design, sentinel, source};
+use common::devices::{design, example, sentinel, source};
 use common::kicad::{SETTINGS, plot};
 use common::scratch;
 use nihilo_fab::{LayoutOptions, factory_files, kicad_project, layout};
@@ -128,7 +128,86 @@ fn crowded_devices() {
     }
 }
 
+/// The same device with copper inside, from our own files and through KiCad.
+fn with_layers(seed: u64, layers: u8) {
+    let words = if layers == 6 { "layers 6; finish enig; size" } else { "layers 4; size" };
+    let old = design(&source(seed).replace("board { size", &format!("board {{ {words}")));
+    assert_eq!(old.board.layers, layers);
+    let Some(l) = laid_out(&old) else { return };
+    let name = format!("layers-{layers}-{seed}");
+    back(&name, &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{e}"));
+    for (setting, (way, ..)) in SETTINGS.iter().enumerate() {
+        match through_kicad(&name, &old, &l, setting) {
+            None => println!("KiCad is not installed: nothing compared"),
+            Some(result) => drop(result.unwrap_or_else(|e| panic!("{way}: {e}"))),
+        }
+    }
+}
+
+#[test]
+fn four_layers() {
+    with_layers(12, 4);
+}
+
+#[test]
+fn six_layers() {
+    with_layers(250, 6);
+}
+
 /// `cargo test --release -p nihilo-decompile --test factory -- --ignored --nocapture`;
+/// A lamp on boards that are no rectangle, with what is cut out of them.
+fn lamp(board: &str) -> String {
+    format!(
+        "use led/indicator\nuse passive\nuse connector/header\ndevice Lamp {{\n    net V5 5V\n    net GND ground\n    feed: Header4\n    \
+         feed.P1 -- V5\n    feed.P2 -- GND\n    V5 -- r: Res(1k) -- lamp: Led -- GND\n    board {{\n{board}\n    }}\n}}\n"
+    )
+}
+
+/// The outline and the pieces cut out come back from our own files, and from those that KiCad writes for our project.
+#[test]
+fn boards_that_are_no_rectangle() {
+    let boards = [
+        "circle 40mm\ncutout circle 6mm at 20mm 31mm",
+        // A slot aslant, a window, and a hole beside those for screws
+        "size 50mm x 36mm\ncorner 2mm\ncutout 8mm x 2mm at 38mm 27mm corner 1mm rot 30deg\ncutout 6mm x 4mm at 40mm 9mm corner 0.8mm\n\
+         cutout circle 5mm at 8mm 28mm",
+        // Round, sharp and slanting corners, and one inwards
+        "outline {\nat 0mm 0mm corner 3mm\nat 48mm 0mm\nat 48mm 20mm corner 4mm\nat 30mm 20mm corner 2mm\nat 30mm 38mm corner 1mm\n\
+         at 6mm 38mm\nat 0mm 32mm corner 1.5mm\n}",
+    ];
+    for (i, board) in boards.iter().enumerate() {
+        let old = design(&lamp(board));
+        let Some(l) = laid_out(&old) else { return };
+        let new = back(&format!("shape-{i}"), &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{e}"));
+        once_more(&format!("shape-{i}"), &new).unwrap_or_else(|e| panic!("{e}"));
+        for (setting, (name, ..)) in SETTINGS.iter().enumerate() {
+            if let Some(r) = through_kicad(&format!("shape-{i}"), &old, &l, setting) {
+                r.unwrap_or_else(|e| panic!("{name}: {e}"));
+            }
+        }
+    }
+}
+
+/// A board of this repository: the same parts, nets, outline and slots.
+fn comes_back(name: &str) {
+    let old = example(name);
+    let l = laid_out(&old).expect("it has files");
+    back(name, &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{name}: {e}"));
+}
+
+#[test]
+fn boards_with_a_radio() {
+    comes_back("room-climate");
+    comes_back("wifi-lamp");
+}
+
+/// 92 parts, among them transistors whose pads overlap, and servos on cables, of which the files know nothing.
+#[test]
+#[ignore = "takes a minute"]
+fn the_board_of_the_arm() {
+    comes_back("arm-driver");
+}
+
 /// NIHILO_SEEDS=10..20 picks devices.
 #[test]
 #[ignore = "takes minutes"]

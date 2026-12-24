@@ -172,14 +172,24 @@ fn a_record_stays_as_a_test() {
     assert!(shown(&dir.0, "field-day-1").contains("\n@end "));
 }
 
-const CHIP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../plan/truth/box");
+const CHIP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/truth/box");
 
 #[test]
 fn a_watchdog_is_in_the_record() {
     let dir = Dir::new("replay-chip");
-    for file in ["nihilo.toml", "main.c", "main.nhl"] {
+    for file in ["nihilo.toml", "main.nhl"] {
         std::fs::copy(Path::new(CHIP).join(file), dir.0.join(file)).unwrap();
     }
+    // Whether it hangs is a number in the flash, so that the better program has the same code at the same place: moved,
+    // it would take another time, and that is a difference, too.
+    const HANGS: &str = "static const volatile int hangs = 1;\n";
+    let source = std::fs::read_to_string(Path::new(CHIP).join("main.c")).unwrap();
+    let (before, after) = source.split_once("\n\n").unwrap();
+    let source = format!("{before}\n{HANGS}\n{after}");
+    let forever = "for (;;)\n                __asm__ volatile(\"\");";
+    assert_eq!(source.matches(forever).count(), 1);
+    let source = source.replace(forever, "while (hangs)\n                __asm__ volatile(\"\");");
+    std::fs::write(dir.0.join("main.c"), &source).unwrap();
     let v = run(&dir.0, &["sim", "day"]);
     let record = std::fs::read_to_string(dir.0.join("build/sim/day/pc.txt")).unwrap_or_else(|e| panic!("{e}: {v:#}"));
     std::fs::write(dir.0.join("it.box"), record).unwrap();
@@ -189,9 +199,7 @@ fn a_watchdog_is_in_the_record() {
     // The watchdog takes a second, of which the box knows nothing.
     assert!((8.9..9.1).contains(&r["seconds"].as_f64().unwrap()), "{r:#}");
     // Were the program a better one, it would not have hung.
-    let source = std::fs::read_to_string(dir.0.join("main.c")).unwrap();
-    std::fs::write(dir.0.join("main.c"), source.replace("for (;;)\n                __asm__ volatile(\"\");", "hal_delay_us(500000);"))
-        .unwrap();
+    std::fs::write(dir.0.join("main.c"), source.replace("hangs = 1", "hangs = 0")).unwrap();
     let v = run(&dir.0, &["replay", "it.box"]);
     assert_eq!(codes(&v), ["H025"], "{v:#}");
     let what = v["result"]["records"][0]["difference"]["what"].as_str().unwrap();
