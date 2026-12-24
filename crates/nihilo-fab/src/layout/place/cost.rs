@@ -17,7 +17,7 @@ const ROUNDING_MM: f64 = 1e-6;
 /// By less than this no wish is missed.
 const EXACT_MM: f64 = 0.0005;
 /// Per millimetre that is missing of the wished gap.
-const TIGHT: f64 = 1.0;
+pub const TIGHT: f64 = 1.0;
 /// The same between two of which one disturbs the other.
 const DISTURBED: f64 = 4.0;
 /// Two small parts in line.
@@ -411,7 +411,7 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         }
         if pair.apart > 0.0 || pair.aloof > 0.0 || pair.row {
             let between = gap(&s.yard, &t.yard).max(0.0);
-            c.soft += TIGHT * (pair.apart - between).max(0.0) + DISTURBED * (pair.aloof - between).max(0.0);
+            c.soft += self.m.tight * (pair.apart - between).max(0.0) + DISTURBED * (pair.aloof - between).max(0.0);
             if pair.row && between < ROW_REACH_MM && (p.turn + q.turn) % 2 == 0 {
                 let off = dx.abs().min(dy.abs());
                 c.soft -= ROW * (1.0 - off / ROW_WIDTH_MM).max(0.0);

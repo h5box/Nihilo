@@ -614,8 +614,13 @@ capacitor. Which these are follows from the models of the parts. Each loop gets 
 of its own if there are enough that the source puts nowhere else.
 `manners.rs` keeps the transistors of such a loop 5 mm away from what is connected to an analog
 net, and regulators and transistors 10 mm away from a part with a stimulus `temperature`, where
-there is room; analog nets count more than others, those of a shunt most. These distances are
+there is room; analog nets count more than others, those of a shunt still more
+and those of a crystal most, so that it gets the place at its pins. These distances are
 taste, no rule: nothing reports when they are not kept.
+
+If the best attempt leaves a few connections open, `layout` searches again with two, three and
+four and a half times the room between parts until none is open. Such a board takes several times
+as long. Where more than one of fifteen pads is without its connection it does not try.
 
 A side of the board and a layer of copper are two things. `Face`, top or bottom, is where a part
 stands, a letter is printed, the mask opens; `Copper(n)` is a layer of copper, 0 on the component

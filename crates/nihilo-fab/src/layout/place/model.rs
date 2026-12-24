@@ -2,7 +2,7 @@
 //! contacts, wishes.
 
 use super::alike::{Alike, alike};
-use super::cost::{CRAMPED, Cost, DEEP, HIDDEN, INSIDE, LOST, OVERHANG, SIDEWAYS, TOUCH_MM, unreadable};
+use super::cost::{CRAMPED, Cost, DEEP, HIDDEN, INSIDE, LOST, OVERHANG, SIDEWAYS, TIGHT, TOUCH_MM, unreadable};
 use super::manners::{Society, weight};
 use super::near::Set;
 use super::rings::rings;
@@ -253,6 +253,8 @@ pub struct Model<'a> {
     /// Letters that go with an item.
     pub letters_of: Vec<Vec<usize>>,
     pub alike: Vec<Alike>,
+    /// What a millimetre counts that is missing of the wished gap between two parts.
+    pub tight: f64,
     pairs: Vec<Pair>,
     /// Of every pair, for a quick look.
     reaches: Vec<f64>,
@@ -307,14 +309,24 @@ impl<'a> Model<'a> {
             ties_of,
             letters_of,
             alike: alike(d, &items),
+            tight: TIGHT,
             pairs: Vec::new(),
             reaches: Vec::new(),
-            everywhere: vec![Set::new(items.len()); items.len()],
-            farthest: vec![0.0; items.len()],
+            everywhere: Vec::new(),
+            farthest: Vec::new(),
             items,
         };
+        m.relate(parts);
+        m
+    }
+
+    /// Finds out what every two items have to do with each other.
+    fn relate(&mut self, parts: &[PartId]) {
+        let m = self;
         let n = m.items.len();
-        let society = Society::new(d, parts);
+        let society = Society::new(m.d, parts);
+        m.everywhere = vec![Set::new(n); n];
+        m.farthest = vec![0.0; n];
         m.pairs = (0..n * n).map(|k| m.relation(k / n, k % n, &society)).collect();
         m.reaches = m.pairs.iter().map(|p| p.reach).collect();
         for i in 0..n {
@@ -328,6 +340,19 @@ impl<'a> Model<'a> {
                 }
             }
         }
+    }
+
+    /// The same with so many times the room for tracks around every part.
+    pub fn with_room(&self, times: f64) -> Model<'a> {
+        let mut m = Model::new(self.d);
+        for (i, was) in m.items.iter_mut().zip(&self.items) {
+            i.apron *= times;
+            // What was given up stays so.
+            i.stances.iter_mut().zip(&was.stances).for_each(|(s, was)| s.cost = was.cost);
+        }
+        m.tight = TIGHT * times;
+        let parts: Vec<PartId> = m.items.iter().filter_map(|i| i.part).collect();
+        m.relate(&parts);
         m
     }
 
