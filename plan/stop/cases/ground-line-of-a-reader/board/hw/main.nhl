@@ -1,0 +1,29 @@
+use case/parts
+use logic/gate
+use relay/srd
+use connector/header
+use transistor/ao3401a
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    // The common line of relay, transistor and logic, which the button takes from ground.
+    net LOW
+    LOW -- stop: Mushroom -- GND
+    net OUT 5V
+    net Y
+    // The relay of a fan.
+    k: Srd05; k.COIL1 -- V5; k.COIL2 -- LOW
+    // The enable line of a drive.
+    q1: Ao3401a; q1.S -- V5; q1.D -- OUT
+    V5 -- r1: Res(10k) -- q1.G -- r2: Res(100) -- LOW
+    j: Header4; j.P1 -- OUT; j.P2 -- GND
+    OUT -- load: Res(1k) -- GND
+    // The logic only reads it.
+    g: And2; g.A -- OUT; g.B -- V5; g.VCC -- V5; g.GND -- LOW; g.Y -- Y
+    Y -- r3: Res(10k) -- GND
+}

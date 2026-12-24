@@ -1,0 +1,26 @@
+use case/parts
+use mcu/ch32v003
+use transistor/ao3400a, transistor/ao3401a
+use passive
+use world/bench-supply
+use relay/srd
+use diode/m7
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    mcu: Ch32v003; mcu.VDD -- V5; mcu.VSS -- GND
+    net V12 12V
+    harness { high: Fixed(12V); high.P -- V12; high.N -- GND }
+    net OUT 12V
+    // Firmware switches a relay, the button takes the supply from its coil.
+    net COILS 5V
+    V5 -- stop: Mushroom -- COILS
+    k: Srd05; k.COM -- V12; k.NO -- OUT; k.COIL1 -- COILS
+    q: Ao3400a; q.D -- k.COIL2; q.S -- GND
+    k.COIL2 -- d1: M7 -- COILS
+    mcu.out(heat) -- r1: Res(1k) -- q.G
+    q.G -- r2: Res(100k) -- GND
+    OUT -- load: Res(10k) -- GND
+}
