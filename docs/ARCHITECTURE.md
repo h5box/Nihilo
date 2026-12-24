@@ -390,6 +390,9 @@ changes with every release: its version is fixed, only `kernel.rs` names it, and
 passes its complete checker before anybody sees it. Of the crates that it brings along, the
 libraries for matrices contain `unsafe`, as `serde_json` does.
 
+`nihilo_lang/src/solid.rs` reads `solid` from the source. It finds the flat side that a hole starts
+in, and puts the `mount` of a part there; the rest is names and numbers.
+
 Enclosures and jigs stay with the slabs of `nihilo-mech`, which are faster and serve them well.
 
 ### From stages to a package

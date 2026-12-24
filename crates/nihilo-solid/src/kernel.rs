@@ -10,7 +10,7 @@ use arris::math::{Axis, Control, Frame, Isometry, Point2, Point3, Vec3};
 use arris::mesh::tessellate;
 use arris::ops::{self, BlendReason, BooleanReason, InputReason, OpError, Reason, measure, query};
 use arris::topo::provenance::{Role, SweepPart};
-use arris::topo::{Body, Edge, EntityId, FaceId, Model, Provenance, Shape};
+use arris::topo::{Body, Edge, EntityId, FaceId, Model, Orientation, Provenance, Shape};
 use nihilo_ir::solid::{Form, Loop, Outline, Pose};
 use std::collections::{BTreeMap, BTreeSet};
 use std::f64::consts::TAU;
@@ -149,13 +149,15 @@ impl Shaped {
         let mut tags = BTreeMap::new();
         for face in self.model.faces(body).map_err(|e| Refusal::Other(e.to_string()))? {
             let mut mine: BTreeSet<Tag> = self.tags.get(&face.id).cloned().unwrap_or_default();
-            for (_, origin) in how.origins(face.shape()) {
+            // What was cut away left faces that are turned round, and is recorded as such.
+            let both = [Orientation::Forward, Orientation::Reversed].map(|o| Shape::new(face.id, o));
+            for (_, origin) in both.into_iter().flat_map(|shape| how.origins(shape)) {
                 if let arris::topo::Origin::Entity(Shape { id: EntityId::Face(f), .. }) = origin {
                     mine.extend(self.tags.get(&f).into_iter().flatten());
                 }
             }
             if mine.is_empty() {
-                mine.extend(new);
+                mine.insert(new.ok_or_else(|| Refusal::Other(format!("{} comes from nowhere", face.id)))?);
             }
             tags.insert(face.id, mine);
         }

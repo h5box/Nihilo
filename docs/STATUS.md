@@ -156,9 +156,9 @@ that out: see on the first boards by how much.
 
 ## Parts that carry load
 
-- Brackets, links and flanges (`nihilo-solid`) can be made by a program, not yet from the text of
-  a source. Their volume, mass and inertia are exact; that somebody can make them, and that they
-  hold, is not examined yet.
+- The volume, mass and inertia of a `solid` are exact. That somebody can make it, and that it
+  holds, is not examined yet.
+- What is bought and sits in a solid is not in its mass. Fits are yours: a hole is as wide as you write it.
 - One radius or bevel for all edges of a feature. No threads, no bends of sheet metal.
 - Mass and inertia count the solid as full. Printed parts are mostly hollow inside.
 

@@ -152,6 +152,7 @@ pub struct Elab<'p> {
     /// Statements of the `device` block that need the finished netlist.
     pub deferred: Vec<Syntax>,
     pub scenarios: Vec<Syntax>,
+    solids: Vec<Syntax>,
     pub brief: String,
     pub device_name: Option<Word>,
     /// Where `board` and `limits` say what they say, see [`Design::stated`].
@@ -193,6 +194,7 @@ impl<'p> Elab<'p> {
             requests: Vec::new(),
             deferred: Vec::new(),
             scenarios: Vec::new(),
+            solids: Vec::new(),
             brief: String::new(),
             device_name: None,
             stated: BTreeMap::new(),
@@ -237,11 +239,12 @@ impl<'p> Elab<'p> {
                 "use" => self.use_statement(&n),
                 "part" | "module" => self.define(&n, "", "0"),
                 "scenario" => self.scenarios.push(n),
+                "solid" => self.solids.push(n),
                 "device" if device.is_some() => {
                     self.diags.push(Diag::error("E041", "a project has exactly one `device`").at(&n.head.span));
                 }
                 "device" => device = Some(n),
-                _ => self.diags.push(unknown(&n.head, &file, &["use", "device", "scenario", "part", "module"])),
+                _ => self.diags.push(unknown(&n.head, &file, &["use", "device", "solid", "scenario", "part", "module"])),
             }
         }
         let Some(device) = device else {
@@ -342,6 +345,28 @@ impl<'p> Elab<'p> {
             );
         }
         self.locked.insert(path.to_string(), LockedPackage { version, sha256 });
+    }
+
+    /// The solids beside the device.
+    pub fn solids(&mut self) -> Vec<nihilo_ir::solid::SolidSpec> {
+        let mut out: Vec<nihilo_ir::solid::SolidSpec> = Vec::new();
+        for n in std::mem::take(&mut self.solids) {
+            let mut diags = Diags::default();
+            let find = |name: &Word| match self.find_type(name)? {
+                TypeDef::Part(t) => Ok(t),
+                TypeDef::Module(_) => {
+                    Err(Diag::error("E021", format!("{} is a circuit, and no part to put into a solid", name.text)).at(&name.span))
+                }
+            };
+            if let Some(s) = crate::solid::solid(&n, &find, &mut diags) {
+                if out.iter().any(|x| x.name == s.name) {
+                    diags.push(Diag::error("E041", format!("solid {} is defined twice", s.name)).at(&n.head.span));
+                }
+                out.push(s);
+            }
+            self.diags.extend(diags);
+        }
+        out
     }
 
     fn only_a_name(&mut self, n: &Syntax) {

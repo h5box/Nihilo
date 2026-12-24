@@ -1,0 +1,501 @@
+//! `solid Bracket { .. }`: parts that carry load.
+//!
+//! All positions are in the axes of the solid. A hole or a bought part sits in a flat side of
+//! a feature, `in foot.top`; two coordinates say where, and the side gives the third.
+
+use crate::parser::{Arg, Instance, Node, Path, Stmt, StmtKind, Value, Word};
+use crate::partdef::PartTemplate;
+use crate::read::{Args, Words, each_node, once, quantity, unknown, wrong};
+use nihilo_ir::solid::{Between, Bought, Feature, Flat, Form, Loop, MATERIALS, Made, Material, Pose, SolidSpec, Work};
+use nihilo_ir::{Diag, Diags, Span, Unit};
+use std::rc::Rc;
+
+pub(crate) const SOLID_WORDS: &[&str] =
+    &["brief", "material", "made", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel"];
+/// What the `mount` of a part may ask of the solid it is put into.
+const MOUNT_WORDS: &[&str] = &["box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel"];
+const FORMS: &[&str] = &["box", "cylinder", "plate", "turned"];
+const MADE: &Words<Made> = &[("printed", Made::Printed), ("milled", Made::Milled)];
+const AXES: &Words<(usize, bool)> = &[("x", (0, true)), ("y", (1, true)), ("z", (2, true))];
+
+type Read<T> = Result<T, Diag>;
+/// Finds the part that a name in the source means.
+pub(crate) type FindPart<'a> = dyn Fn(&Word) -> Read<Rc<PartTemplate>> + 'a;
+
+/// Where statements stand: in the solid itself, or in the `mount` of a part that sits in a side.
+struct Frame {
+    /// `front.` in front of every name.
+    prefix: String,
+    pose: Pose,
+    /// How far the material reaches behind the side.
+    depth: Option<f64>,
+}
+
+struct Reader<'a> {
+    solid: SolidSpec,
+    find: &'a FindPart<'a>,
+}
+
+pub(crate) fn solid(n: &Node, find: &FindPart, diags: &mut Diags) -> Option<SolidSpec> {
+    let mut a = Args::new(n);
+    let name = match a.word("a name").and_then(|name| a.done().map(|()| name)) {
+        Ok(name) => name,
+        Err(d) => {
+            diags.push(d);
+            return None;
+        }
+    };
+    let before = diags.0.len();
+    let block = n.block.as_deref().unwrap_or(&[]);
+    once(block, &["brief", "material", "made", "color"], diags);
+    let mut r = Reader { solid: SolidSpec::new(name, ""), find };
+    let whole = Frame { prefix: String::new(), pose: Pose::default(), depth: None };
+    for s in block {
+        let done = match &s.kind {
+            StmtKind::Instance(i) => r.part(i, &s.span),
+            StmtKind::Node(n) => match r.setting(n) {
+                Ok(true) => Ok(()),
+                Ok(false) => r.feature(n, &s.span, &whole, "a solid", SOLID_WORDS),
+                Err(d) => Err(d),
+            },
+            StmtKind::Chain(_) => Err(Diag::error("E020", "there are no wires in a solid").at(&s.span)),
+        };
+        if let Err(d) = done {
+            diags.push(d);
+        }
+    }
+    let solid = r.solid;
+    let errors = diags.0[before..].iter().any(Diag::is_error);
+    (!errors).then_some(solid)
+}
+
+/// Whether the block of a `mount` can be read, on a face of its own.
+pub(crate) fn mount(part: &str, block: &[Stmt], diags: &mut Diags) {
+    let none = |_: &Word| Err(Diag::error("E020", "a mount holds no parts"));
+    let mut r = Reader { solid: SolidSpec::new(part, ""), find: &none };
+    let face = Frame { prefix: String::new(), pose: Pose::default(), depth: Some(1.0) };
+    each_node(block, "`mount`", MOUNT_WORDS, diags, |n, span, _| {
+        if !MOUNT_WORDS.contains(&n.head.text.as_str()) {
+            return Ok(false);
+        }
+        r.feature(n, span, &face, "`mount`", MOUNT_WORDS).map(|()| true)
+    });
+}
+
+impl Reader<'_> {
+    fn setting(&mut self, n: &Node) -> Read<bool> {
+        let mut a = Args::new(n);
+        match n.head.text.as_str() {
+            "brief" => _ = a.string("a text in quotes")?,
+            "made" => self.solid.made = a.one_of("a way to make it", MADE)?,
+            "color" => self.solid.color = a.colour()?,
+            "material" => {
+                let at = a.next("a material in quotes")?;
+                let known = at.str().and_then(Material::named).ok_or_else(|| {
+                    let names = MATERIALS.map(|m| format!("{:?}", m.name));
+                    wrong(at, "a material").help(format!("one of {}", names.join(", ")))
+                })?;
+                self.solid.material = known.name.into();
+            }
+            _ => return Ok(false),
+        }
+        a.done()?;
+        Ok(true)
+    }
+
+    fn push(&mut self, frame: &Frame, name: &str, work: Work, span: &Span) {
+        self.solid.features.push(Feature { name: format!("{}{name}", frame.prefix), work, span: Some(span.clone()) });
+    }
+
+    fn feature(&mut self, n: &Node, span: &Span, frame: &Frame, place: &str, words: &[&str]) -> Read<()> {
+        let mut a = Args::new(n);
+        match n.head.text.as_str() {
+            word if FORMS.contains(&word) => {
+                let (name, form, places) = self.form(word, n, &mut a, frame)?;
+                self.push(frame, name, Work::Add { form, places }, span);
+            }
+            "cut" => {
+                let at = a.next("a form to cut away")?;
+                let word = at.word().filter(|w| FORMS.contains(w));
+                let word = word.ok_or_else(|| wrong(at, "a form to cut away").help(format!("one of {}", FORMS.join(", "))))?;
+                let (name, form, places) = self.form(word, n, &mut a, frame)?;
+                self.push(frame, name, Work::Cut { form, places }, span);
+            }
+            "hole" => {
+                let (name, form, places) = self.hole(&mut a, frame)?;
+                self.push(frame, name, Work::Cut { form, places }, span);
+            }
+            word @ ("round" | "bevel") => {
+                let name = a.word("a name")?;
+                let size = a.size()?;
+                let edges = edges(&mut a, frame)?;
+                let work = if word == "round" { Work::Round { edges, radius: size } } else { Work::Bevel { edges, size } };
+                self.push(frame, name, work, span);
+            }
+            _ => return Err(unknown(&n.head, place, words)),
+        }
+        a.done()
+    }
+
+    fn form<'n>(&self, word: &str, n: &'n Node, a: &mut Args<'n>, frame: &Frame) -> Read<(&'n str, Form, Vec<Pose>)> {
+        let name = a.word("a name")?;
+        let form = match word {
+            "box" if a.eat("from") => {
+                let low = point(a)?;
+                let to = a.next("`to` and the other corner")?;
+                if to.word() != Some("to") {
+                    return Err(wrong(to, "`to` and the other corner"));
+                }
+                let high = point(a)?;
+                if (0..3).any(|i| high[i] <= low[i]) {
+                    return Err(Diag::error("E021", "the second corner is not beyond the first in every direction")
+                        .at(&to.span)
+                        .help("write the corner with the smaller numbers first"));
+                }
+                Form::Box { low, high }
+            }
+            "box" => {
+                let (w, d) = a.size2()?;
+                a.eat("x");
+                let h = a.size()?;
+                Form::Box { low: [-w / 2.0, -d / 2.0, 0.0], high: [w / 2.0, d / 2.0, h] }
+            }
+            "cylinder" => {
+                let (across, height) = a.size2()?;
+                Form::Cylinder { radius: across / 2.0, height }
+            }
+            "plate" => {
+                let height = a.size()?;
+                Form::Prism { outline: self.outline(n, false)?.into(), height }
+            }
+            _ => Form::Turned { outline: self.outline(n, true)?.into() },
+        };
+        if n.block.is_some() && !matches!(word, "plate" | "turned") {
+            return Err(Diag::error("E020", format!("`{word}` takes no block")).at(&n.head.span));
+        }
+        let mut at = Vec::new();
+        if a.eat("at") {
+            while a.peek().is_some_and(|p| p.num().is_some()) {
+                at.push(point(a)?);
+            }
+        }
+        if at.is_empty() {
+            at.push([0.0; 3]);
+        }
+        let mut turn = Pose::default();
+        if a.eat("along") {
+            let (axis, forwards) = axis(a)?;
+            turn = Pose::facing(axis, forwards);
+        }
+        while a.eat("turn") {
+            let (axis, forwards) = axis(a)?;
+            let mut about = [0.0; 3];
+            about[axis] = if forwards { 1.0 } else { -1.0 };
+            turn = turn.turned(about, quantity(a.next("an angle")?, Unit::Degree)?);
+        }
+        Ok((name, form, at.into_iter().map(|at_mm| Pose { at_mm, ..turn }.then(&frame.pose)).collect()))
+    }
+
+    /// `point 0mm 0mm round 3mm` makes a polygon, `circle 40mm at 0mm 0mm` something for the
+    /// line to go around.
+    fn outline(&self, n: &Node, turned: bool) -> Read<Loop> {
+        let head = &n.head.text;
+        let block = n.block.as_deref().unwrap_or(&[]);
+        let (mut corners, mut circles) = (Vec::new(), Vec::new());
+        for s in block {
+            let StmtKind::Node(p) = &s.kind else {
+                return Err(Diag::error("E020", format!("only plain statements are allowed in `{head}`")).at(&s.span));
+            };
+            let mut a = Args::new(p);
+            match p.head.text.as_str() {
+                "point" => {
+                    let at = [a.mm()?, a.mm()?];
+                    corners.push((at, if a.eat("round") { a.size()? } else { 0.0 }, &s.span));
+                }
+                "circle" => {
+                    let across = a.size()?;
+                    let (x, y) = a.at_or_origin()?;
+                    circles.push(([x, y], across / 2.0));
+                }
+                _ => return Err(unknown(&p.head, &format!("`{head}`"), &["point", "circle"])),
+            }
+            a.done()?;
+        }
+        let at = &n.head.span;
+        if !corners.is_empty() && !circles.is_empty() {
+            return Err(Diag::error("E021", format!("`{head}` has corners and circles"))
+                .at(at)
+                .help("a line goes either through points, or around circles; add the rest as another feature"));
+        }
+        if !circles.is_empty() {
+            return Loop::around(&circles).ok_or_else(|| Diag::error("E021", "these circles enclose nothing").at(at));
+        }
+        if corners.len() < 3 {
+            return Err(Diag::error("E021", format!("`{head}` needs an outline in its block"))
+                .at(at)
+                .help("at least three `point 0mm 0mm`, or one or more `circle 40mm at 0mm 0mm` to go around"));
+        }
+        if let Some((_, _, span)) = corners.iter().find(|c| turned && c.0[0] < 0.0) {
+            return Err(Diag::error("E021", "this point lies on the other side of the axis")
+                .at(span)
+                .help("the first number is the distance from the axis, the second the height"));
+        }
+        let points: Vec<([f64; 2], f64)> = corners.iter().map(|c| (c.0, c.1)).collect();
+        if let Some(i) = (0..points.len()).find(|i| points[*i].0 == points[(i + 1) % points.len()].0) {
+            return Err(Diag::error("E021", "this point is the same as the next one")
+                .at(corners[i].2)
+                .help("the outline closes by itself: leave out the second one"));
+        }
+        Loop::rounded(&points).map_err(|i| {
+            Diag::error("E021", "there is no room for this round corner")
+                .at(corners[i].2)
+                .help("its arc would begin beyond the next corner: make the radius smaller")
+        })
+    }
+
+    /// `hole mount 5.5mm in foot.top through at 30mm 8mm, 52mm 8mm`
+    fn hole<'n>(&self, a: &mut Args<'n>, frame: &Frame) -> Read<(&'n str, Form, Vec<Pose>)> {
+        let name = a.word("a name")?;
+        let across = a.size()?;
+        let (flat, name_of_side) = if a.eat("in") {
+            let (flat, name) = self.side(a.next("a side")?, frame)?;
+            (flat, name)
+        } else if let Some(depth) = frame.depth {
+            (Flat { out: frame.pose, depth }, "the side".to_string())
+        } else {
+            let at = a.next("`in` and the side it starts in")?;
+            return Err(wrong(at, "`in` and the side it starts in").help("for example `hole screw 3.4mm in foot.top through at 10mm 10mm`"));
+        };
+        let at = a.next("`through` or `depth`")?;
+        let depth = match at.word() {
+            Some("through") => flat.depth,
+            Some("depth") => a.size()?,
+            _ => {
+                return Err(
+                    wrong(at, "`through` or `depth`").help("`through` ends where the feature does; `depth 10mm` goes on into the next")
+                );
+            }
+        };
+        let mut outline = vec![[0.0, 0.0]];
+        // The head of a screw, sunk with a step or a cone of 90 degrees.
+        let at = a.peek();
+        let (step, cone) = (a.eat("head"), a.eat("cone"));
+        if step || cone {
+            let head = a.size()?;
+            let deep = if step {
+                let word = a.next("`depth`")?;
+                if word.word() != Some("depth") {
+                    return Err(wrong(word, "`depth` and how deep the head sits"));
+                }
+                a.size()?
+            } else {
+                (head - across) / 2.0
+            };
+            if head <= across || deep >= depth {
+                return Err(Diag::error("E021", format!("the head in {name_of_side} leaves nothing of the hole"))
+                    .at_opt(at.map(|a| &a.span))
+                    .help("it must be wider than the hole and less deep"));
+            }
+            outline.push([head / 2.0, 0.0]);
+            if step {
+                outline.push([head / 2.0, deep]);
+            }
+            outline.push([across / 2.0, deep]);
+        } else {
+            outline.push([across / 2.0, 0.0]);
+        }
+        outline.extend([[across / 2.0, depth], [0.0, depth]]);
+        let places = places(a, frame, &flat)?;
+        // Into the material, seen from outside.
+        let inwards = Pose::facing(2, false);
+        let places = places.into_iter().map(|p| inwards.then(&p)).collect();
+        let form = if step || cone {
+            Form::Turned { outline: Loop::polygon(&outline).into() }
+        } else {
+            Form::Cylinder { radius: across / 2.0, height: depth }
+        };
+        Ok((name, form, places))
+    }
+
+    /// A flat side of a feature that has one place, seen from outside.
+    fn side(&self, arg: &Arg, frame: &Frame) -> Read<(Flat, String)> {
+        let example = "for example `foot.top`";
+        let Some(path) = path(arg) else { return Err(wrong(arg, "a side of a feature").help(example)) };
+        let Some((name, side)) = path.rsplit_once('.') else {
+            return Err(wrong(arg, "a side of a feature").help(format!("say which one: `{path}.top`")));
+        };
+        let full = format!("{}{name}", frame.prefix);
+        let Some(feature) = self.solid.features.iter().find(|f| f.name == full) else {
+            let names: Vec<&str> = self.solid.features.iter().map(|f| f.name.as_str()).collect();
+            let known = if names.is_empty() { "add a form first".into() } else { format!("made before it are {}", names.join(", ")) };
+            return Err(Diag::error("E030", format!("no feature before this one is called {name}")).at(&arg.span).help(known));
+        };
+        let (form, places) = match &feature.work {
+            Work::Add { form, places } | Work::Cut { form, places } => (form, places),
+            _ => return Err(Diag::error("E021", format!("{name} has no flat side")).at(&arg.span)),
+        };
+        let Some(flat) = form.flat(side) else {
+            let sides = ["top", "bottom", "left", "right", "front", "back"].into_iter().filter(|s| form.flat(s).is_some());
+            let sides = sides.collect::<Vec<_>>().join(", ");
+            let d = Diag::error("E021", format!("{name} has no flat side {side}")).at(&arg.span);
+            return Err(d.help(if sides.is_empty() {
+                "a hole starts in a flat side; elsewhere use `cut cylinder .. along x`".into()
+            } else {
+                format!("its flat sides are {sides}; elsewhere use `cut cylinder .. along x`")
+            }));
+        };
+        let [one] = places[..] else {
+            return Err(Diag::error("E021", format!("{name} stands at {} places, so its side is not one", places.len()))
+                .at(&arg.span)
+                .help("make one feature for each place, or use `cut cylinder`"));
+        };
+        if let Work::Cut { .. } = feature.work {
+            return Err(Diag::error("E021", format!("{path} is where material was cut away"))
+                .at(&arg.span)
+                .help("start in the side of a form that was added, and go deeper"));
+        }
+        let flat = Flat { out: flat.out.then(&one), ..flat };
+        Ok((flat, path))
+    }
+
+    /// `front: Ball6811 { in bar.top at 0mm 0mm }`
+    fn part(&mut self, i: &Instance, span: &Span) -> Read<()> {
+        let t = (self.find)(&i.ty)?;
+        let Some(mount) = &t.mount else {
+            return Err(Diag::error("E021", format!("{} does not say how it is mounted", t.def.name))
+                .at(&i.ty.span)
+                .help("its package needs a `mount` block with the holes it wants"));
+        };
+        if !i.args.is_empty() {
+            return Err(Diag::error("E021", format!("{} takes no arguments in a solid", t.def.name)).at(&i.args[0].span));
+        }
+        let whole = Frame { prefix: String::new(), pose: Pose::default(), depth: None };
+        let mut sides = Vec::new();
+        for s in i.block.as_deref().unwrap_or(&[]) {
+            match &s.kind {
+                StmtKind::Node(n) if n.head.text == "in" => {
+                    let mut a = Args::new(n);
+                    let (flat, _) = self.side(a.next("a side")?, &whole)?;
+                    let mut turn = 0.0;
+                    let places = places(&mut a, &whole, &flat)?;
+                    if a.eat("turn") {
+                        turn = quantity(a.next("an angle")?, Unit::Degree)?;
+                    }
+                    a.done()?;
+                    let turn = Pose::default().turned([0.0, 0.0, 1.0], turn);
+                    sides.extend(places.into_iter().map(|p| (turn.then(&p), flat.depth)));
+                }
+                StmtKind::Node(n) => return Err(unknown(&n.head, "the place of a part", &["in"])),
+                _ => return Err(Diag::error("E020", "only `in` stands here").at(&s.span)),
+            }
+        }
+        let [(pose, depth)] = sides[..] else {
+            return Err(Diag::error("E021", format!("{} needs exactly one place", i.name.text))
+                .at(&i.name.span)
+                .help(format!("for example `{}: {} {{ in plate.top at 0mm 0mm }}`", i.name.text, i.ty.text)));
+        };
+        let frame = Frame { prefix: format!("{}.", i.name.text), pose, depth: Some(depth) };
+        for s in mount {
+            let StmtKind::Node(n) = &s.kind else { continue };
+            // What is wrong in it was said where the part is defined, except what depends on the side.
+            self.feature(n, span, &frame, "`mount`", MOUNT_WORDS)?;
+        }
+        self.solid.bought.push(Bought { name: i.name.text.clone(), package: t.def.package.clone(), part: t.def.name.clone(), pose });
+        Ok(())
+    }
+}
+
+/// `foot.top`, or `front.seat`.
+fn path(arg: &Arg) -> Option<String> {
+    if let Value::Path(p) = &arg.value { Path::dotted(p) } else { None }
+}
+
+fn point(a: &mut Args) -> Read<[f64; 3]> {
+    Ok([a.mm()?, a.mm()?, a.mm()?])
+}
+
+/// `x`, or `back x` for the other way: a dash belongs to numbers only.
+fn axis(a: &mut Args) -> Read<(usize, bool)> {
+    let back = a.eat("back");
+    let (axis, _) = a.one_of("an axis", AXES)?;
+    Ok((axis, !back))
+}
+
+/// Pairs of sides.
+fn edges(a: &mut Args, frame: &Frame) -> Read<Vec<Between>> {
+    let mut out = Vec::new();
+    while a.peek().is_some() {
+        let mut one = || {
+            let arg = a.next("the other side of the edge")?;
+            let p = path(arg).ok_or_else(|| wrong(arg, "a side").help("an edge is where two sides meet: `wall.right foot.top`"))?;
+            Ok(format!("{}{p}", frame.prefix))
+        };
+        out.push(Between(one()?, one()?));
+    }
+    Ok(out)
+}
+
+/// `at 10mm 10mm, 30mm 10mm`, `ring 6 across 48mm [start 30deg] [at ..]` or
+/// `grid 2 x 2 by 31mm x 31mm [at ..]`: poses on the side, z outwards.
+fn places(a: &mut Args, frame: &Frame, flat: &Flat) -> Read<Vec<Pose>> {
+    // Offsets on the side as somebody sees it who looks at it.
+    let mut pattern = vec![[0.0, 0.0]];
+    if a.eat("ring") {
+        let count = a.some("how many")?;
+        expect(a, "across")?;
+        let across = a.size()?;
+        let start = if a.eat("start") { quantity(a.next("an angle")?, Unit::Degree)? } else { 0.0 };
+        pattern = (0..count)
+            .map(|i| {
+                let angle = (start + 360.0 * f64::from(i) / f64::from(count)).to_radians();
+                [across / 2.0 * angle.cos(), across / 2.0 * angle.sin()]
+            })
+            .collect();
+    } else if a.eat("grid") {
+        let nx = a.some("how many")?;
+        a.eat("x");
+        let ny = a.some("how many")?;
+        expect(a, "by")?;
+        let (dx, dy) = a.size2()?;
+        let step = |i: u32, n: u32, d: f64| (f64::from(i) - f64::from(n - 1) / 2.0) * d;
+        pattern = (0..ny).flat_map(|j| (0..nx).map(move |i| [step(i, nx, dx), step(j, ny, dy)])).collect();
+    }
+    if pattern.len() > 1000 {
+        return Err(Diag::error("E021", "more than 1000 places").at_opt(a.peek().map(|p| &p.span)));
+    }
+    let out = flat.out;
+    let normal = out.direction([0.0, 0.0, 1.0]);
+    // The side of a mount has its own axes, and so has one that looks along none of the solid's.
+    let straight = (0..3).find(|i| frame.depth.is_none() && normal[*i].abs() == 1.0);
+    let mut middles = Vec::new();
+    if a.eat("at") {
+        while a.peek().is_some_and(|p| matches!(p.value, Value::Num(_))) {
+            let (u, v) = (a.mm()?, a.mm()?);
+            middles.push(match straight {
+                Some(axis) => {
+                    let mut p = [u, v, 0.0];
+                    p[axis..].rotate_right(1);
+                    p[axis] = out.at_mm[axis];
+                    p
+                }
+                None => out.point([u, v, 0.0]),
+            });
+        }
+    }
+    if middles.is_empty() {
+        middles.push(out.at_mm);
+    }
+    let face = match straight {
+        Some(axis) => Pose::facing(axis, normal[axis] > 0.0),
+        None => out,
+    };
+    Ok(middles
+        .iter()
+        .flat_map(|m| pattern.iter().map(|[x, y]| Pose { at_mm: Pose { at_mm: *m, ..face }.point([*x, *y, 0.0]), ..face }))
+        .collect())
+}
+
+fn expect(a: &mut Args, word: &str) -> Read<()> {
+    let at = a.next(&format!("`{word}`"))?;
+    if at.word() == Some(word) { Ok(()) } else { Err(wrong(at, &format!("`{word}`"))) }
+}

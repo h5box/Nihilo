@@ -16,4 +16,5 @@ nihilo-ir.workspace = true
 arris = { version = "=0.15.0", default-features = false }
 
 [dev-dependencies]
+nihilo-lang.workspace = true
 serde_json.workspace = true

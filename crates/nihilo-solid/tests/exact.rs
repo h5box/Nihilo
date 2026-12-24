@@ -28,7 +28,7 @@ fn bracket() -> (SolidSpec, f64) {
 /// (55 x 72 x 9) cut from above, and one for a 6001 (12 x 28 x 8) from below at the small end.
 fn link() -> (SolidSpec, f64) {
     let (ra, rb, d, h) = (42.0, 20.0, 120.0, 16.0);
-    let bar = Loop::belt([0.0; 2], ra, [d, 0.0], rb).unwrap();
+    let bar = Loop::around(&[([0.0; 2], ra), ([d, 0.0], rb)]).unwrap();
     let below = Pose::at(d, 0.0, 8.0).turned([1.0, 0.0, 0.0], 180.0);
     let s = SolidSpec::new("link", "#c0c0c0")
         .add("bar", Form::Prism { outline: bar.into(), height: h }, &[Pose::default()])
