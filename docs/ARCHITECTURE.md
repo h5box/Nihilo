@@ -80,7 +80,8 @@ recorded so far; several devices are several blocks; a snapshot saved by one
 process continues in another process of the same image. However long a run is, what is
 recorded of it stays below a hundred megabytes for each device: the longest curve keeps
 its beginning and what lies around steps, faults and verdicts, and becomes one pulse for
-every step of time in between; looks at displays become rarer. Models are written against
+every step of time in between; looks at displays become rarer. The text that terminals receive
+is the exception: all of it is kept, a byte for each byte sent. Models are written against
 `rt/nh_model.h`, processor models also against `rt/nh_cpu.h`; `rt/nh_circuit.h`
 separates the scheduler from the circuit. These headers are the contract; read
 them first.

@@ -232,6 +232,12 @@ int bench_i2c_read(bench *b, int port, uint8_t *bytes, int n) {
     return ack ? n : -1;
 }
 
+bool bench_i2c_general(bench *b, int port, uint8_t byte) {
+    bool ack = b->m->i2c_general(&b->part, moved(b), port, byte);
+    settle(b);
+    return ack;
+}
+
 const char *bench_said(const bench *b) {
     return b->said;
 }

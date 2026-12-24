@@ -28,7 +28,7 @@ static const struct heating {
 };
 enum { PRECISIONS = 3, HEATINGS = 6 };
 
-enum { READ_SERIAL = 0x89, SOFT_RESET = 0x94 };
+enum { READ_SERIAL = 0x89, SOFT_RESET = 0x94, GENERAL_RESET = 0x06 };
 
 /* Typical currents. */
 #define STARTING_AMPS 50e-6
@@ -45,6 +45,8 @@ enum { READ_SERIAL = 0x89, SOFT_RESET = 0x94 };
 #define TIME_CONSTANT 2.0
 
 #define LEAST_VOLTS 1.08
+#define FASTEST_VOLTS_PER_MS 20
+#define SLEW_TIME (10 * NH_US)
 #define HOTTEST_AIR 65
 #define HOTTEST_CHIP 125
 
@@ -64,6 +66,7 @@ typedef struct sensor {
     nh_time at;
     double heater_amps;
     nh_time on_since, heated, started;
+    double first_volts; /* of the supply when it came */
 
     uint32_t noise;
     uint8_t said; /* bits of the list below */
@@ -230,6 +233,15 @@ static void check_supply(nh_part *p, sensor *s) {
         nh_note(p, "supply of %.2f V, specified from %.2f V on", volts, LEAST_VOLTS);
 }
 
+/* Of the supply as it comes. Later changes are not watched. */
+static void check_slew(nh_part *p, sensor *s) {
+    double slew = (nh_volts(p, PIN_VDD) - s->first_volts) / ((double)SLEW_TIME / NH_MS);
+    if (slew > FASTEST_VOLTS_PER_MS)
+        nh_note(p,
+                "the supply comes at %.0f V/ms; more than %d may reset it: wait a millisecond before the first command",
+                slew, FASTEST_VOLTS_PER_MS);
+}
+
 static bool carry_out(nh_part *p, sensor *s, uint8_t code) {
     for (uint8_t i = 0; i < PRECISIONS; i++)
         if (PRECISION[i].code == code) {
@@ -275,10 +287,17 @@ static void power(nh_part *p, void *state, bool on) {
     s->noise = 0x5eed1234;
     s->at = s->started = nh_now(p);
     enter(p, s, STARTING, duration(p, 300, 1000, NH_US));
+    s->first_volts = nh_volts(p, PIN_VDD);
+    nh_wake_at(p, nh_now(p) + SLEW_TIME);
 }
 
 static void wake(nh_part *p, void *state) {
     sensor *s = state;
+    if (s->phase == STARTING && nh_now(p) < s->until) {
+        check_slew(p, s);
+        nh_wake_at(p, s->until);
+        return;
+    }
     if (s->phase == HEATING_UP) {
         start_measuring(p, s, 0); /* the heater stays on for it */
         return;
@@ -334,6 +353,15 @@ static uint8_t i2c_read(nh_part *p, void *state, int port) {
     return s->position < 6 ? s->answer[s->position++] : 0xff;
 }
 
+static bool i2c_general(nh_part *p, void *state, int port, uint8_t byte) {
+    sensor *s = state;
+    (void)port;
+    if (byte != GENERAL_RESET || s->phase == STARTING || s->phase == RESETTING)
+        return false;
+    soft_reset(p, s);
+    return true;
+}
+
 const nh_model sht40 = {
     .name = "sht40",
     .state_size = sizeof(sensor),
@@ -342,4 +370,5 @@ const nh_model sht40 = {
     .i2c_start = i2c_start,
     .i2c_write = i2c_write,
     .i2c_read = i2c_read,
+    .i2c_general = i2c_general,
 };
