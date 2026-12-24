@@ -655,6 +655,33 @@ fn places_and_texts_may_name_what_inference_adds() {
     assert!(error(&device(&format!("V3 -- r: Res(1k) -- GND\n{twice}")), "E041").starts_with("r already has its place"));
 }
 
+/// A connector that belongs a fixed way from another one, whatever is said first, also inside a
+/// module that is turned as a whole.
+#[test]
+fn places_from_another_part() {
+    let parts = "V3 -- a: Res(1k) -- GND\nV3 -- b: Res(1k) -- GND\nV3 -- c: Res(1k) -- GND\n";
+    let at = |d: &Design, path: &str| {
+        let at = |h: &PlacementHint| if let PlacementHint::At { x_mm, y_mm, rot_deg } = h { Some([*x_mm, *y_mm, *rot_deg]) } else { None };
+        d.parts[d.part_by_path(path).unwrap()].hints.iter().find_map(at).unwrap()
+    };
+    let near = |is: [f64; 3], wanted: [f64; 3]| assert!(is.iter().zip(wanted).all(|(a, b)| (a - b).abs() < 1e-9), "{is:?} {wanted:?}");
+    let d = design(&device(&format!(
+        "{parts} board {{ place c at 1mm 0mm rot 300deg from b; place b at 0mm -5mm rot 45deg from a; place a at 20mm 20mm rot 90deg }}"
+    )));
+    near(at(&d, "b"), [25.0, 20.0, 135.0]);
+    near(at(&d, "c"), [25.0 - 0.5f64.sqrt(), 20.0 + 0.5f64.sqrt(), 75.0]);
+
+    let module = "module Two {\nport a\nport b\na -- x: Res(1k) -- b\na -- y: Res(1k) -- b\nlayout { place y at 0mm -5mm from x }\n}\n";
+    let two = |place: &str| format!("{module}{}", device(&format!("t: Two\nt.a -- V3\nt.b -- GND\nboard {{ {place} }}")));
+    near(at(&design(&two("place t.x at 10mm 20mm")), "t.y"), [10.0, 15.0, 0.0]);
+
+    for (place, about) in
+        [("place t.x edge left", "t.x has no place yet"), ("place t.x bottom; place t.x at 10mm 20mm", "t.x is on the solder side")]
+    {
+        assert!(error(&two(place), "E021").starts_with(about), "{place}");
+    }
+}
+
 /// Parts inside modules and those that inference adds.
 #[test]
 fn other_values_for_parts_that_are_declared_elsewhere() {
@@ -1011,10 +1038,14 @@ fn classes_of_nets() {
     let net = |n: &str| &d.nets[d.net_by_name(n).unwrap()];
     assert_eq!((net("MOTOR").class.amps, net("MOTOR").reaches_volts()), (Some(10.0), Some(24.0)));
     assert_eq!((net("PHASE").class.amps, net("PHASE").reaches_volts(), net("PHASE").kind), (Some(20.0), Some(30.0), NetKind::Signal));
-    assert_eq!((d.pairs.len(), d.pairs[0].ohms), (1, 90.0));
+    assert_eq!((d.pairs.len(), d.pairs[0].ohms, d.pairs[0].skew_mm), (1, 90.0, 1.27));
+    let d = of("net A; net B; s: Res(1k); A -- s -- B; pair A B 85ohm within 0.127mm").design.unwrap();
+    assert_eq!((d.pairs[0].ohms, d.pairs[0].skew_mm), (85.0, 0.127));
     assert_eq!(d.pairs[0].nets.map(|n| d.nets[n].name.as_str()), ["A", "B"]);
     for (line, code) in [
         ("net A 24V volts 12V", "E021"),
+        ("net A; net B; pair A B 90ohm within 0mm", "E021"),
+        ("net A; net B; pair A B 90ohm 1mm", "E021"),
         ("net A 24V volts -30V", "E021"),
         ("net A volts 0V", "E021"),
         ("net A amps 0A", "E021"),

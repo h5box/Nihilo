@@ -131,6 +131,31 @@ fn parts_as_large_as_the_board() {
 }
 
 /// Beside the board, below it, and with nonsense for a power.
+/// A module of 4 W on a socket for surface mounting gives most of it to the air, as one on leads
+/// does that lead as much heat; on the board itself all of it warms the board.
+#[test]
+fn a_module_on_a_socket() {
+    let warm = |pad: &str, rating: &str, gap: f64| {
+        let d = design(&format!(
+            "part Socket {{ class connector; pin 1 P passive; {rating}
+                footprint \"SOCKET\" {{ pad 1 {pad}; courtyard 40mm x 30mm }}; body 40mm x 30mm x 10mm at 0mm 0mm {gap}mm leads 3mm }}
+            device T {{ net V 3.3V; net GND ground; s: Socket; s.P -- V; board {{ size 80mm x 60mm }} }}"
+        ));
+        let mut l = Layout::default();
+        put(&d, &mut l, &[("s", 40.0, 30.0, 0.0)]);
+        let r = heat(&d, &l, &[4.0], 25.0);
+        assert!(r.imbalance < 1e-3);
+        (r.parts[0].junction_c, r.parts[0].board_c)
+    };
+    // Brass of half the hole's 2 mm x 2 mm, 4 mm long, 110 W/mK: 18.2 K/W.
+    let leads = warm("tht rect 6mm x 6mm at 0mm 0mm drill 2mm", "", 4.0);
+    let socket = warm("rect 6mm x 6mm at 0mm 0mm", "rating { theta-jb 18.2C/W }", 4.0);
+    let flat = warm("rect 6mm x 6mm at 0mm 0mm", "rating { theta-jb 18.2C/W }", 0.0);
+    println!("inside and board: {leads:.1?} on leads, {socket:.1?} on a socket, {flat:.1?} on the board");
+    assert!((leads.0 - socket.0).abs() < 0.02 * (leads.0 - 25.0));
+    assert!(socket.0 < flat.0 - 40.0 && socket.1 < flat.1 - 40.0);
+}
+
 #[test]
 fn odd_places_and_powers() {
     let d = board((20.0, 20.0), (1.0, 1.0), 4);

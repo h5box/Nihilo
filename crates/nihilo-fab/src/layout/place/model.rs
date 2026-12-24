@@ -92,16 +92,19 @@ pub enum Freedom {
     Beside(usize),
 }
 
-/// Places at an edge: `start`, moved along it.
-#[derive(Clone, Copy, Debug)]
+/// Places at an edge: `start`, moved along it, and inwards where the edge is round.
+#[derive(Clone, Debug)]
 pub struct Rail {
     pub start: Pose,
     pub upright: bool,
+    dock: place::Dock,
+    board: (f64, f64),
 }
 
 impl Rail {
     pub fn at(&self, along: f64) -> Pose {
-        if self.upright { Pose { y: along, ..self.start } } else { Pose { x: along, ..self.start } }
+        let (x, y) = self.dock.at(along, self.board);
+        Pose { x, y, ..self.start }
     }
 }
 
@@ -540,9 +543,10 @@ fn at_origin(d: &Design, part: PartId, turn: usize) -> Placement {
 impl Freedom {
     fn of(d: &Design, part: PartId) -> Freedom {
         let rail = |side: Side| {
-            let p = place::at_edge(d, part, side, 0.0);
-            let start = Pose { x: p.x_mm, y: p.y_mm, turn: (p.rot_deg / 90.0) as usize % 4 };
-            Rail { start, upright: matches!(side, Side::Left | Side::Right) }
+            let (dock, board) = (place::Dock::new(d, part, side), (d.board.width_mm, d.board.height_mm));
+            let (x, y) = dock.at(0.0, board);
+            let start = Pose { x, y, turn: (dock.rot_deg / 90.0) as usize % 4 };
+            Rail { start, upright: dock.is_upright(), dock, board }
         };
         let wished = d.parts[part].hints.iter().find_map(|h| match h {
             PlacementHint::Edge { side, .. } => Some(*side),

@@ -217,7 +217,7 @@ fn classes(d: &Design, s: &mut String) {
         }
     }
     for p in &d.pairs {
-        let f = pair_form(b, p.ohms);
+        let f = pair_form(b, Copper(0), p.ohms);
         lines.push(format!(
             "{} and {}: tracks {} mm wide and {} mm apart have {:.0} ohm between them, {} mm above ground and with ground beside them; {} are asked for",
             d.nets[p.nets[0]].name,

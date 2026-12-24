@@ -518,9 +518,9 @@ in [FAB.md](FAB.md).
 Or the pads and holes of a footprint are closer to each other than `rules` or the copper
 allow. No layout can change that: ask for less, take thinner copper, or another part.
 
-Or a pad, its hole or the ring around it is narrower than the factory makes them. Land patterns
-of chips with 0.5 mm from pin to pin are often drawn with pads narrower than the 0.25 mm it asks
-for: make them wider in the package, and say there why they differ from the datasheet.
+Or a pad, its hole or the ring around it is narrower than the factory makes them. A pad has
+0.2 mm at least and as much copper as one of 0.25 mm x 0.25 mm: make it wider or longer in the
+package, and say there why it differs from the datasheet. Round lands for balls may have 0.2 mm, but below 0.25 mm the board has to have `finish enig`.
 
 ### C038 - A text that cannot be printed
 
@@ -921,7 +921,8 @@ less than 0.2 mm from where a plug passes the edge.
 The source says where a part or a text goes, and the layout does not do it; `misses_by_mm`
 tells by how much. A part on the solder side that nobody sent there counts as well: it costs a
 second pass at the factory. So does a socket that does not reach through the edge of the
-board, because no plug goes in. Relax the wish, or make room for it.
+board, because no plug goes in; a round edge is taken as the chord over the width of the socket.
+Relax the wish, or make room for it.
 
 As a note it names a part that is soldered by hand and has no designator on its side: whoever
 fits it cannot find its place on the board.
@@ -944,8 +945,10 @@ larger, or give the display its place with `rot 0deg` and let the other parts ma
 
 `pair A B 90ohm` asks for two tracks side by side whose width and gap follow from the stack-up;
 docs/FAB.md says how. Either no width and gap within `rules` gives so many ohms, or more than
-5 mm of the way are laid otherwise. It is a warning: with edges that take longer than the way there
-and back, as those of USB at 12 Mbit/s over a few centimetres, nothing comes of it.
+3 mm of the way for each of their pads are laid otherwise. Let the pads of both ends face each
+other in the same order, with room between them: `place` with `at` and `rot` for the parts at both
+ends and for what lies between. Where edges take longer than the way there and back, as
+those of USB at 12 Mbit/s over a few centimetres, nothing comes of it: leave `pair` out.
 
 ### F024 - A voltage taken at the wrong place
 
@@ -954,13 +957,23 @@ pads on a way that does not lead over that pad, so the current of others flows t
 voltage drop counts as measured. It needs a track of its own to the pad; areas of the net, ground
 included, keep away from the pin and the track.
 
-### F028 - Ceramic where the board bends
+### F025 - One signal of a pair is longer
 
-A ceramic capacitor of the size 1206 or larger is less than 5 mm from the edge of the board or
-from the head of a screw. Boards bend there, when they are broken out of the panel or screwed
-down. The capacitor cracks, nobody sees it, and later it is a short circuit. The compiler keeps
-away where it can. The distance is an estimate, and only capacitors whose model says that they
-lose capacitance under voltage are known to be ceramic.
+The two halves of a signal arrive one after the other, and what is left between them is noise. `pair
+A B 90ohm within 0.127mm` says how much they may differ; without it 1.27 mm, which suits USB 2.
+USB 3 and PCI Express want 0.127 mm. Measured from pad to pad along the shortest way.
+
+### F026 - A pair that changes the layer apart or alone
+
+The vias of a pair belong next to each other, and a via of ground belongs beside them: the current
+in the plane below has to come along to the other layer.
+
+### F027 - Nothing below a pair
+
+The current of a fast signal flows back in the plane next to it. Where that has a gap or a border
+between two supplies, it takes a detour, and the pair radiates and reflects. Counts on boards with more
+than two layers.
+
 
 ### F030 - Dearer than the limit
 

@@ -139,6 +139,7 @@ A net may say what its copper has to stand, and two of them that they belong tog
 net MOTOR 24V amps 10A               // carries 10 A for good
 net PHASE_A amps 20A volts 30V       // a signal that reaches 30 V
 pair USB_DP USB_DM 90ohm             // laid side by side, 90 ohm between them
+pair TX_P TX_N 85ohm within 0.127mm // one at most this much longer than the other
 sense amp.INP at shunt.A             // measures at this end of the shunt
 ```
 
@@ -201,6 +202,9 @@ board {
 }
 ```
 
+`place right at 0mm -34mm rot 90deg from left` counts from the middle of another part and turns with
+it: two sockets that take one module. The other part needs an `at` of its own.
+
 Round boards and pieces that are cut out:
 
 ```
@@ -231,7 +235,8 @@ The smallest coordinates are 0. `edge left` and its like mean the sides of the r
 
 Copper stays as far from a cut-out as from the edge, and no part reaches over it. A circle has its
 lower left corner where the square around it has one, and `edge bottom` is the lower side of that
-square: on a round board only a narrow part fits there, others get `at`.
+square. Where that side is round, a part stands as far inwards as its corners need, and a socket
+ends at the chord that is as long as the socket is wide; `at` moves both along the round edge.
 
 **`heatsink`** is anything that takes heat out of a side of the board: fins, the housing, the
 structure of a machine. It states the area that touches the board and its middle, its resistance

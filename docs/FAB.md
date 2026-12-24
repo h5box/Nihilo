@@ -147,7 +147,7 @@ go below the limit of the factory.
 | via, hole and pad | 0.3 and 0.6 | 0.15 and 0.25 |
 | ring around a plated hole | from the package | 0.18 |
 | ring of a via | half of what `via` is wider than its hole | 0.05 |
-| surface pad | from the package | 0.25 |
+| surface pad | from the package | 0.2 wide, and as much copper as 0.25 x 0.25; round 0.25, for balls 0.2 with `finish enig` |
 | copper to a hole of another net, plated or not | 0.2 | 0.2 |
 | copper inside to the hole of a pad of another net | 0.3 | 0.3 |
 | copper to board edge | 0.5 | 0.2 |
@@ -164,6 +164,10 @@ go below the limit of the factory.
 The factory etches boards of four and six layers a little finer, 0.09 and at 70 um 0.15. We
 keep to the limits of two layers: below 3.5 mil it charges a fifth more, and another of its
 pages wants 0.2 between tracks of 70 um on such boards.
+
+It writes "minimum SMD pad 0.25 x 0.25" and says that it assembles pins 0.35 apart, with 0.15
+between two pads. Both hold only if pads may be 0.2 wide, so we read the first as a size, not as
+a width. It has not told us so.
 
 The limits are those for copper of 35 um. Thicker copper is etched less finely:
 
@@ -404,12 +408,18 @@ written, without a jig.
   This is about sparks and leakage on a working board. It is not the insulation that protects
   people from mains voltage; no device here has any. The KiCad project has the same distances as
   rules of its own; a test holds both checks against each other, 0.01 mm to either side of the limit.
-- **Pairs**: the potential is solved in the cross section, with ground on the next layer below,
+- **Pairs**: the potential is solved in the cross section, for each layer on its own, with an
+  unbroken plane on the next layer, inside on both next ones,
   ground beside the pair as far away as `clearance`, and the solder mask as 0.02 mm with a
   permittivity of 3.8, which is a usual value and not the factory's. Two tracks as close as
   `clearance` allows get the width that gives the ohms; if `track` is too wide for that, they move
   apart. Tests compare the solution with Cohn's exact one for strips between two grounds (1955) and
-  with the formula of Hammerstad and Jensen for a single track (1980): within 1 %.
+  with the formula of Hammerstad and Jensen for a single track (1980): within 1 %; and for the
+  forms that boards of four and six layers get with `atlc`, a field solver of others: within 2 %.
+  They are laid before everything else, only in layers next to an unbroken plane of ground (on two
+  layers in both), with vias side by side and ground beside them, and with detours where one would
+  become longer by a quarter of what `within` allows. Leaving the form for up to 3 mm between two
+  places that have it, for vias or a detour, counts as part of the pair, and so do 3 mm for each pad.
 
 ## Cost
 

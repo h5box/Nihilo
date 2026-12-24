@@ -502,7 +502,7 @@ pub fn firmware(m: &Manifest, d: &Design, diags: &mut Diags) -> Vec<FirmwareSpec
 /// The nets that are laid side by side. A net can have only one other beside it.
 fn pairs(e: &mut Elab, g: &Groups) -> Vec<NetPair> {
     let mut out: Vec<NetPair> = Vec::new();
-    for (ends, ohms, at) in std::mem::take(&mut e.pairs) {
+    for (ends, [ohms, skew_mm], at) in std::mem::take(&mut e.pairs) {
         let ends = ends.map(|t| g.of[t]);
         let [Some(a), Some(b)] = ends else { continue };
         let name = |n: usize| &g.nets[n].name;
@@ -518,7 +518,7 @@ fn pairs(e: &mut Elab, g: &Groups) -> Vec<NetPair> {
             Some(what) => {
                 e.diags.push(Diag::error("E051", what).at(&at).help("write it as `pair USB_DP USB_DM 90ohm`, once for two signals"))
             }
-            None => out.push(NetPair { nets: [a, b], ohms, origin: Some(at) }),
+            None => out.push(NetPair { nets: [a, b], ohms, skew_mm, origin: Some(at) }),
         }
     }
     out

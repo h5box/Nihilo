@@ -659,6 +659,12 @@ much; others pay to pass. `layout/route/taps.rs` makes nets of
 their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then computes the areas from exact shapes, not
 from the grid.
 
+Before all others `layout/pairs.rs` lays the pairs of the source, and the router finds their tracks
+as copper that is there. `search` looks for one line in the middle, on a grid of 0.1 mm that begins
+where the two come together in front of their pads; it knows on which side of it each net lies, so it
+arrives in the right order. `draw` makes two tracks of it and lets the shorter one take detours.
+What finds no way is left to the router, and the check says what is wrong with it.
+
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again
 from the copper, so a layout that connects the wrong things cannot pass.

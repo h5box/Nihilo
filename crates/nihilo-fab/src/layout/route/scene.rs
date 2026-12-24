@@ -2,6 +2,7 @@
 
 use super::lines::Lines;
 use super::rooms::{Room, rooms};
+use crate::layout::pairs::Laid;
 use nihilo_geom::{Point, Shape, classes, place};
 use nihilo_ir::*;
 
@@ -14,6 +15,8 @@ pub const CLEAR_OF_KEEPOUT: f64 = 0.002;
 const ROUND_EDGE: f64 = 0.002;
 /// Between vias in the pad below a chip; closer ones hardly lead more heat (TI, SLOA122).
 const THERMAL_PITCH_MM: f64 = 1.0;
+/// What is shorter than this has no direction.
+const FLAT: f64 = 1e-6;
 /// How far a spoke reaches into the area, so that the two surely become one.
 const SPOKE_OVERLAP: f64 = 0.03;
 
@@ -96,6 +99,8 @@ pub enum Kind {
     /// A via in the pad below a chip, there before anything is routed. Areas are joined to
     /// it solidly.
     Via,
+    /// A track that was laid before.
+    Track,
 }
 
 /// A pad with copper.
@@ -235,6 +240,53 @@ impl<'a> Scene<'a> {
         s.rooms = rooms(d, &s);
         s.lines = Lines::new(&s);
         s
+    }
+
+    /// Copper that was laid before, as pads that are there already.
+    pub fn take(&mut self, laid: &Laid) {
+        let part = PartId::MAX;
+        for t in &laid.tracks {
+            let (dx, dy) = (t.to.0 - t.from.0, t.to.1 - t.from.1);
+            self.pads.push(Terminal {
+                net: Some(t.net),
+                part,
+                shape: Shape::stroke(t.from, t.to, t.width_mm),
+                at: ((t.from.0 + t.to.0) / 2.0, (t.from.1 + t.to.1) / 2.0),
+                size: ((dx * dx + dy * dy).sqrt() + t.width_mm, t.width_mm),
+                // Pairs run straight and at 45 degrees.
+                rot_deg: match (dx.abs() < FLAT, dy.abs() < FLAT) {
+                    (_, true) => 0.0,
+                    (true, _) => 90.0,
+                    _ if dx * dy > 0.0 => 45.0,
+                    _ => 135.0,
+                },
+                corner: t.width_mm / 2.0,
+                on: Sheets::one(t.layer),
+                kind: Kind::Track,
+                hot: false,
+                open: false,
+                arm: None,
+            });
+        }
+        for v in &laid.vias {
+            let at = (v.x_mm, v.y_mm);
+            self.pads.push(Terminal {
+                net: Some(v.net),
+                part,
+                shape: Shape::disc(at, v.diameter_mm),
+                at,
+                size: (v.diameter_mm, v.diameter_mm),
+                rot_deg: 0.0,
+                corner: v.diameter_mm / 2.0,
+                on: Sheets::ALL,
+                kind: Kind::Via,
+                hot: false,
+                open: false,
+                arm: None,
+            });
+            let keep = Some(self.board.rules.hole_clearance_mm);
+            self.holes.push(Drill { shape: Shape::disc(at, v.drill_mm), plated: true, net: Some(v.net), keep });
+        }
     }
 
     /// Whether the net that fills what is left does so in this layer.

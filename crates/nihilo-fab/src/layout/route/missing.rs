@@ -1,7 +1,7 @@
 //! Reads from the finished copper which pads are connected.
 
 use super::net::Sets;
-use super::scene::{Scene, Terminal};
+use super::scene::{Kind, Scene, Terminal};
 use crate::layout::pour::{Anchor, Fill, are_one};
 use nihilo_geom::{Shape, TOLERANCE_MM, point_segment, segments};
 use nihilo_ir::{Layout, NetId, Polygon, Track, Unrouted};
@@ -28,7 +28,7 @@ struct Copper<'a> {
 
 impl<'a> Copper<'a> {
     fn of(s: &'a Scene<'a>, l: &'a Layout, net: NetId) -> Self {
-        let pads: Vec<usize> = (0..s.pads.len()).filter(|i| s.pads[*i].net == Some(net)).collect();
+        let pads: Vec<usize> = (0..s.pads.len()).filter(|i| s.pads[*i].net == Some(net) && s.pads[*i].kind != Kind::Track).collect();
         let vias: Vec<usize> = (0..l.vias.len()).filter(|i| l.vias[*i].net == net).collect();
         let tracks: Vec<usize> = (0..l.tracks.len()).filter(|i| l.tracks[*i].net == net).collect();
         let sets = Sets::new(pads.len() + vias.len() + tracks.len());

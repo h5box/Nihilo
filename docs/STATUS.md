@@ -37,9 +37,8 @@ way there:
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
 - What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
-  and the rule check holds the distances and looks at pairs (F010, F023). Of these
-  the router reads `amps` only: it does not keep the larger distances by voltage, and lays no
-  pairs. A part whose pads are too small or too crowded for its current gets the width that there
+  and the rule check holds the distances and looks at pairs (F010, F023, F025 to
+  F027). The router reads `amps` and lays pairs, but does not keep the larger distances by voltage. A part whose pads are too small or too crowded for its current gets the width that there
   is room for; P003 tells how warm that becomes, and only where a run or `amps` lets it know the
   current. Of 24 made up boards with one or three half bridges and shunts, laid out by our own
   placer, which does not know of the areas, all were complete and without a fault, but copper got
@@ -49,6 +48,12 @@ way there:
   in P and N. What a machine of several boards costs can be calculated (`machine_cost`), but no
   command asks for it before there are machines. Pads of one part are
   taken to be as far apart as their voltage needs.
+- Pairs are laid on their own layer, and through the board where there is a second layer next to
+  ground: with two layers and with six, not with four, where the solder side has supplies above it.
+  Their pads have to stand at a multiple of 45 degrees. The arrangement of the parts does not know of
+  pairs: with parts left free the protector of a USB plug came to stand with its pads the wrong way
+  round. Give what a pair passes its place with `at` and `rot`. In a gap for equal length, at a via
+  and in front of pads the impedance is another one; how much is not calculated.
 - Impedance of pairs is calculated from the field in their cross section, within 1 % of published
   solutions; the solder mask in it is an estimate, no factory's test strip was measured, and such
   boards are not ordered with impedance control. No other field is solved: heat, edges and
