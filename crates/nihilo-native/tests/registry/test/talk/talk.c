@@ -220,6 +220,15 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
 }
 const nh_model pairdriver = {.name = "pair driver", .power = power, .edge = edge};
 
+/* Drives R itself while nothing is passed on to it, once, and says that again and again. */
+static void keep(nh_part *p, void *state, bool on) {
+    power(p, state, on);
+    if (on) {
+        nh_drive(p, PIN_R, NH_LOW);
+    }
+}
+const nh_model pairkeeper = {.name = "pair keeper", .power = keep, .edge = edge};
+
 #elif defined PARAM_RATE
 
 static void say(nh_part *p, queue *q) {
