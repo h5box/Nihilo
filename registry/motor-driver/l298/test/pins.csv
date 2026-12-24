@@ -1,0 +1,24 @@
+# STMicroelectronics L298 data sheet, no document number, January 2000, pages 2-3 and 12 (PowerSO20, JEDEC MO-166; the net of the slug is not stated)
+# Behind the outputs and the sense pins are transistors of the model's circuit: passive to us.
+pad,name,kind
+1,GND,ground
+2,Sense_A,passive
+3,NC,no-connect
+4,Out_1,passive
+5,Out_2,passive
+6,VS,power-in
+7,Input_1,input
+8,Enable_A,input
+9,Input_2,input
+10,GND,ground
+11,GND,ground
+12,VSS,power-in
+13,Input_3,input
+14,Enable_B,input
+15,Input_4,input
+16,Out_3,passive
+17,Out_4,passive
+18,NC,no-connect
+19,Sense_B,passive
+20,GND,ground
+EP,slug,passive

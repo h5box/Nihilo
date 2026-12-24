@@ -1,0 +1,75 @@
+// A clock is set shortly before the end of February in a leap year, rings at midnight, and goes on from a
+// cell while the board has no power. There is no package of a 32.768 kHz crystal yet: test points mark its place.
+use passive
+use mcu/ch32v003
+use diode/1n4148w
+use clock/pcf8563
+use world/bench-supply
+use world/terminal
+
+device Pcf8563Test {
+    net V3V3 3.3V
+    net VCELL 3V
+    net VCLOCK 3V
+    net GND ground
+    net INT
+    net WAVE
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    u: Pcf8563
+    d1: Diode4148
+    d1.A -- V3V3
+    d1.K -- VCLOCK
+    d2: Diode4148
+    d2.A -- VCELL
+    d2.K -- VCLOCK
+    u.VDD -- VCLOCK
+    u.VSS -- GND
+    u.OSCI -- t2: TestPoint
+    u.OSCO -- t1: TestPoint
+    mcu.i2c(bus) -- u.i2c
+    u.SDA -- rd: Res(4.7k) -- V3V3
+    u.SCL -- rc: Res(4.7k) -- V3V3
+    u.INT -- INT -- ri: Res(10k) -- V3V3
+    mcu.in(bell) -- INT
+    u.CLKOUT -- WAVE -- rw: Res(10k) -- V3V3
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        cell: BenchSupply
+        cell.P -- VCELL
+        cell.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario leapday for 9s {
+    at 0s { set supply.volts 3.3V; set cell.volts 3V }
+    // The firmware has switched the wave off.
+    expect volts WAVE 3.2V..3.4V from 400ms to 3.9s
+    expect term "never set" from 300ms to 400ms
+    expect term "2028-02-28 23:59:59" by 950ms
+    expect term "2028-02-29 00:00:00" by 1.95s
+    expect term "alarm" by 1.95s
+    // The timer, each two seconds from the start.
+    expect term "timer" from 2.3s to 2.5s
+    at 4s { set term.connected 0; set supply.volts 0V }
+    expect volts VCLOCK 1.8V..3V from 4.1s to 6.9s
+    at 7s { set supply.volts 3.3V; set term.connected 1 }
+    // The clock did not stop.
+    expect term "2028-02-29 00:00:05" by 7.3s
+    expect term "2028-02-29 00:00:06" by 8s
+}
+
+scenario forgetful for 3s {
+    at 0s { set supply.volts 3.3V; set cell.volts 0V }
+    expect term "never set" by 400ms
+    at 1s { set term.connected 0; set supply.volts 0V }
+    at 2s { set supply.volts 3.3V; set term.connected 1 }
+    expect term "never set" from 2s to 2.5s
+}

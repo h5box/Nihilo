@@ -179,6 +179,9 @@ pub struct NetStress {
     pub settled_at: Option<f64>,
     pub settled_min_volts: f64,
     pub settled_max_volts: f64,
+    /// Of a shaft: its highest speed in either direction, rad/s. 0 for what does not turn.
+    #[serde(default)]
+    pub fastest: f64,
 }
 
 /// Picture on a display.
@@ -201,6 +204,9 @@ impl Frame {
     }
 }
 
+/// So many moments a report names at which a watchdog has reset a chip.
+pub const BITES_TOLD: usize = 4;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FirmwareUse {
     /// The controller it runs on.
@@ -217,6 +223,12 @@ pub struct FirmwareUse {
     /// Whether it ever started a watchdog of the chip.
     #[serde(default)]
     pub watched: bool,
+    /// How often one has reset the chip because the program did not feed it.
+    #[serde(default)]
+    pub bites: u32,
+    /// When: the first ones, and in the last place the last one.
+    #[serde(default)]
+    pub bitten: [f64; BITES_TOLD],
 }
 
 /// Voltage over time, thinned out so that connecting the points stays within a
@@ -393,6 +405,13 @@ pub struct RailDrop {
     pub via: Option<ViaLoad>,
     #[serde(default)]
     pub second_via: Option<ViaLoad>,
+    /// Kelvin above the room where the copper of this net gets warmest by all currents of the board, if
+    /// that has been solved: only where the net by itself, on bare laminate, would get warm. The parts
+    /// give no heat then. And the same if the worst second lasted.
+    #[serde(default)]
+    pub solved_kelvin: Option<f64>,
+    #[serde(default)]
+    pub second_solved_kelvin: Option<f64>,
     #[serde(default)]
     pub paths: Paths,
 }
@@ -503,6 +522,9 @@ pub struct PhysicsReport {
     /// How soon that is too hot.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub endurance: Option<Endurance>,
+    /// Ten minutes after the load of `lasting` came to a board at rest under the usual one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ten_minutes: Option<ThermalReport>,
     pub rails: Vec<RailDrop>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shunts: Vec<ShuntReport>,

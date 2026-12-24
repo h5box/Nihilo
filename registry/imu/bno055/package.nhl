@@ -1,0 +1,112 @@
+package "1.0.0"
+brief "BNO055: nine axes and a controller that tells how the board stands in the world, over I2C"
+use imu/six-axis
+
+// After Bosch Sensortec's datasheet BST-BNO055-DS000-14, revision 1.4 of June 2016.
+part Bno055 {
+    class sensor
+    brief "Bosch BNO055, attitude as angles or a quaternion from nine axes, 100 a second, I2C, LGA-28 5.2x3.8"
+
+    // Page 12: 0.55 of VDDIO is enough above 2.7 V, 0.7 below. 0.6 V at most with 20 mA and 3 V.
+    cell io { supply VDDIO; vih 0.7; vil 0.25; drive 30ohm; over-supply 0.3V }
+    pin 1 PIN1 no-connect
+    pin 2 GND ground
+    // Before VDDIO or with it.
+    pin 3 VDD power-in operating 2.4V..3.6V absolute -0.3V..4.2V
+    // Low at the start: it stays in its boot loader. 10 kOhm to VDDIO.
+    pin 4 nBOOT_LOAD_PIN input cell io required
+    // Both on ground for I2C, the only one that the model has.
+    pin 5 PS1 input cell io required
+    pin 6 PS0 input cell io required
+    pin 7 PIN7 no-connect
+    pin 8 PIN8 no-connect
+    pin 9 CAP passive required
+    // Nothing goes there with I2C.
+    pin 10 BL_IND output cell io
+    pin 11 nRESET input cell io required
+    pin 12 PIN12 no-connect
+    pin 13 PIN13 no-connect
+    pin 14 INT output cell io
+    pin 15 PIN15 ground
+    pin 16 PIN16 ground
+    // It chooses the lowest bit of the address, high if open: on ground for the one below.
+    pin 17 COM3 input cell io pull 40k required
+    // On ground whichever way it talks.
+    pin 18 COM2 bidir cell io required
+    pin 19 COM1 bidir cell io required
+    pin 20 COM0 bidir cell io required
+    pin 21 PIN21 no-connect
+    pin 22 PIN22 no-connect
+    pin 23 PIN23 no-connect
+    pin 24 PIN24 no-connect
+    pin 25 GNDIO ground
+    // For a crystal of 32 kHz; open without one, which an input may be only with a pull: this one is made up.
+    pin 26 XOUT32 output cell io
+    pin 27 XIN32 input cell io pull 1M
+    pin 28 VDDIO power-in operating 1.7V..3.6V absolute -0.3V..3.6V
+    port i2c I2C { sda COM0; scl COM1; address 0x28; max 400kHz }
+    need decoupling VDD 100nF within 3mm
+    need decoupling VDDIO 100nF within 3mm
+    need decoupling CAP 100nF within 3mm
+
+    stimulus accel_x 0 -50..50 bench -0.2..0.2 "acceleration along x in g; 1 when x points up at rest"
+    stimulus accel_y 0 -50..50 bench -0.2..0.2 "acceleration along y in g; 1 when y points up at rest"
+    stimulus accel_z 1 -50..50 bench 0.95..1.05 "acceleration along z in g; 1 when the chip lies on its pads"
+    stimulus gyro_x 0 -3000..3000 bench 0..0 "rotation about x in degrees a second"
+    stimulus gyro_y 0 -3000..3000 bench 0..0 "rotation about y in degrees a second"
+    stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
+    stimulus field_x 0 -3000..3000 bench -20..20 "field along x in microtesla"
+    stimulus field_y 20 -3000..3000 bench 20..40 "field along y in microtesla"
+    stimulus field_z -45 -3000..3000 bench -50..-40 "field along z in microtesla"
+    stimulus temperature 25C -40C..85C "of the chip"
+    stimulus calibrated 3 0..3 "how far its calibration has come: 3 after the board was moved as section 3.11 asks for"
+    // What one piece differs from another in, until it is calibrated.
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 150 mg of the datasheet"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 3 degrees/s of the datasheet"
+    stimulus field_bias 0 -1..1 bench -1..1 "error without a field, as a share of the 40 uT of the datasheet"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
+    // One of its headers is that of the other sensors of motion.
+    behavior "imu/six-axis/bno055.c" { symbol bno055_model; supply VDDIO on 1.45V off 0.99V }
+    driver "bno055_drv.c" "bno055_drv.h" "imu/six-axis/imu_sample.h"
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Bosch Sensortec"; mpn "BNO055"; lcsc "C93216"
+        cpl 0deg
+        price 10.1299USD; price 8.8014USD from 10; price 7.9925USD from 30; price 7.3151USD from 100
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/168022cdd27346f29872a9a55e17f649.pdf"
+    }
+    // Page 102 has the leads, no lands: these are as wide and go on for 0.1 mm to the edge of the case.
+    footprint "LGA-28 5.2x3.8" {
+        pad 1 rect 0.25mm x 0.575mm at -2.25mm 1.6125mm
+        pad 2 rect 0.475mm x 0.25mm at -2.3625mm 0.75mm
+        pad 3 rect 0.475mm x 0.25mm at -2.3625mm 0.25mm
+        pad 4 rect 0.475mm x 0.25mm at -2.3625mm -0.25mm
+        pad 5 rect 0.475mm x 0.25mm at -2.3625mm -0.75mm
+        pad 6 rect 0.25mm x 0.575mm at -2.25mm -1.6125mm
+        pad 7 rect 0.25mm x 0.575mm at -1.75mm -1.6125mm
+        pad 8 rect 0.25mm x 0.575mm at -1.25mm -1.6125mm
+        pad 9 rect 0.25mm x 0.575mm at -0.75mm -1.6125mm
+        pad 10 rect 0.25mm x 0.575mm at -0.25mm -1.6125mm
+        pad 11 rect 0.25mm x 0.575mm at 0.25mm -1.6125mm
+        pad 12 rect 0.25mm x 0.575mm at 0.75mm -1.6125mm
+        pad 13 rect 0.25mm x 0.575mm at 1.25mm -1.6125mm
+        pad 14 rect 0.25mm x 0.575mm at 1.75mm -1.6125mm
+        pad 15 rect 0.25mm x 0.575mm at 2.25mm -1.6125mm
+        pad 16 rect 0.475mm x 0.25mm at 2.3625mm -0.75mm
+        pad 17 rect 0.475mm x 0.25mm at 2.3625mm -0.25mm
+        pad 18 rect 0.475mm x 0.25mm at 2.3625mm 0.25mm
+        pad 19 rect 0.475mm x 0.25mm at 2.3625mm 0.75mm
+        pad 20 rect 0.25mm x 0.575mm at 2.25mm 1.6125mm
+        pad 21 rect 0.25mm x 0.575mm at 1.75mm 1.6125mm
+        pad 22 rect 0.25mm x 0.575mm at 1.25mm 1.6125mm
+        pad 23 rect 0.25mm x 0.575mm at 0.75mm 1.6125mm
+        pad 24 rect 0.25mm x 0.575mm at 0.25mm 1.6125mm
+        pad 25 rect 0.25mm x 0.575mm at -0.25mm 1.6125mm
+        pad 26 rect 0.25mm x 0.575mm at -0.75mm 1.6125mm
+        pad 27 rect 0.25mm x 0.575mm at -1.25mm 1.6125mm
+        pad 28 rect 0.25mm x 0.575mm at -1.75mm 1.6125mm
+        pin1 -2.7mm 2.1mm
+        keepout 3.4mm x 1.8mm
+    }
+    body 5.2mm x 3.8mm x 1.13mm color "#303030"
+}

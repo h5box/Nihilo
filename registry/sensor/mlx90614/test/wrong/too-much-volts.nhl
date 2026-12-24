@@ -1,0 +1,21 @@
+// C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// The sensor bears 5 V, and gets a tenth more.
+use sensor/mlx90614
+use world/bench-supply
+
+device Wrong {
+    net VIN 5.5V
+    net GND ground
+    t: Mlx90614
+    t.VDD -- VIN
+    t.VSS -- GND
+    t.SDA -- VIN
+    t.SCL -- VIN
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

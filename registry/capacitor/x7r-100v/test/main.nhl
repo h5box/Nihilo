@@ -1,0 +1,24 @@
+// The product page gives 1 uF at 0 V and 0.526 uF at 42 V: 1 kohm makes 1 ms and 0.526 ms of that.
+use capacitor/x7r-100v
+use world/bench-touch
+
+device High {
+    net LINE
+    net GND ground
+    LINE -- c: Cap100v(1uF) -- GND
+    harness {
+        s: Source(1kohm)
+        s.P -- LINE
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario charge for 40ms {
+    at 0s set s.volts 0V
+    at 1ms set s.volts 1V
+    expect volts LINE 0.61V..0.65V from 1.99ms to 2.01ms
+    at 10ms set s.volts 42V
+    at 30ms set s.volts 43V
+    expect volts LINE 42.61V..42.65V from 30.52ms to 30.53ms
+}

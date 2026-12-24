@@ -1,6 +1,7 @@
 // Two servos on one wire, led by a small controller with nothing but a resistor between: it sends
-// through 1 kohm, against which a servo that answers wins. The servos pass over what is no packet, so
-// the same wire carries the words of the test to a terminal.
+// through 470 ohm, against which a servo that answers wins, and the pull-ups do not lift its low.
+// The servos pass over what is no packet, so the same wire carries the words of the test to a
+// terminal.
 use passive
 use mcu/ch32v003
 use firmware/sts-servo
@@ -16,7 +17,7 @@ device Sts3215Test {
     mcu: Ch32v003
     mcu.VDD -- V3V3
     mcu.VSS -- GND
-    mcu.uart(bus).tx -- rbus: Res(1k) -- DATA
+    mcu.uart(bus).tx -- rbus: Res(470) -- DATA
     mcu.uart(bus).rx -- DATA
     V3V3 -- rup: Res(10k) -- DATA
 
@@ -44,14 +45,16 @@ device Sts3215Test {
 
 // Both start where they are, 0 and 30 degrees, go to 90 and come to rest there.
 // Datasheet: 45 rpm without a load, so 90 degrees take a third of a second.
+// 1024 and 683 steps at the 5000 steps/s2 of a new servo take 0.90 s and 0.74 s.
 scenario moves for 1.5s {
     at 0s set logic.volts 3.3V
     at 0s set motors.volts 12V
     expect term "FOUND 1 at 2048" by 100ms
     expect term "FOUND 2 at 2389" by 100ms
-    expect term never "1 is there" to 350ms
-    expect term "1 is there" by 900ms
-    expect term "2 is there" by 700ms
+    expect term never "1 is there" to 900ms
+    expect term never "2 is there" to 740ms
+    expect term "1 is there" by 960ms
+    expect term "2 is there" by 800ms
     expect current one ..100mA from 1.2s
 }
 
@@ -64,7 +67,7 @@ scenario blocked for 4s {
     expect current one ..700mA from 3.2s
     expect term "1 says 32" from 1.8s to 3.5s
     expect term never "1 is there"
-    expect term "2 is there" by 700ms
+    expect term "2 is there" by 800ms
 }
 
 // Above 70 degrees it lets go by itself.

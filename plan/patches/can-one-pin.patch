@@ -1,0 +1,129 @@
+A controller of CAN whose TX and RX are the same pin reads back what it sends. Without that it takes its own frame for
+broken and leaves the bus; a real ESP32-C3 stays there, "error passive" (records/third-revision-0.4.txt). For `runtime`,
+whose file talk.c is; the test beside it fails without the line. From the root of the repository: git apply FILE
+
+diff --git a/crates/nihilo-native/rt/talk.c b/crates/nihilo-native/rt/talk.c
+index 42b56a2f..d5f54d3a 100644
+--- a/crates/nihilo-native/rt/talk.c
++++ b/crates/nihilo-native/rt/talk.c
+@@ -789,7 +789,8 @@ static void find_ways(nh_device *d, int from) {
+             }
+             ends_of(t, false, in);
+             ends_of(t, true, own);
+-            if ((i == out && in[0] == own[0] && !passes_on) || !view_of(d, t->kind, in, &v)) {
++            /* Half duplex does not hear itself; a controller of CAN reads back what it sends, also on the same pin. */
++            if ((i == out && in[0] == own[0] && !passes_on && !is_can(t)) || !view_of(d, t->kind, in, &v)) {
+                 continue;
+             }
+             nh_way w = behind(todo[done].way, seen(&v), 0);
+diff --git a/crates/nihilo-native/tests/esp32c3.rs b/crates/nihilo-native/tests/esp32c3.rs
+index 6772bd03..efb724ff 100644
+--- a/crates/nihilo-native/tests/esp32c3.rs
++++ b/crates/nihilo-native/tests/esp32c3.rs
+@@ -149,6 +149,20 @@ fn talks_on_a_can_bus() {
+     assert_eq!(chip, all, "{log:#?}");
+ }
+ 
++/// As plan/truth/records/third-revision-0.4.txt has it from a chip: 8 more for every attempt, which takes some 120 bits,
++/// until 128, and there it stays, "error passive", and goes on trying.
++#[test]
++fn nobody_acknowledges_a_controller_that_is_alone() {
++    let (said, log, _) = simulated("alone", include_str!("esp32c3/alone.nhl"), include_str!("esp32c3/alone.c"));
++    let errors = said.split("errors ").nth(1).unwrap().split("\r\n").next().unwrap();
++    let ours: Vec<i32> = errors.split(' ').map(|n| n.parse().unwrap()).collect();
++    let chip = (0..64).map(|i| if i == 0 { 0 } else { 128.min(8 * ((i + 2) / 3)) });
++    for (i, (ours, chip)) in ours.iter().zip(chip).enumerate() {
++        assert!((ours - chip).abs() <= 16, "after {} bits: {ours}, a chip {chip}: {said} {log:#?}", 40 * i);
++    }
++    assert!(said.contains("later 1 128 0\r\n"), "{said}");
++}
++
+ /// What tests/esp32c3/store.c says before anybody takes its supply away
+ fn settings_are_kept(said: &str) {
+     let calls = ["empty", "too long", "five", "other length", "nothing", "lengths", "after a reset", "first", "time"];
+diff --git a/crates/nihilo-native/tests/esp32c3/alone.c b/crates/nihilo-native/tests/esp32c3/alone.c
+new file mode 100644
+index 00000000..4d6ce60c
+--- /dev/null
++++ b/crates/nihilo-native/tests/esp32c3/alone.c
+@@ -0,0 +1,47 @@
++/* A CAN controller whose TX and RX are one pin: it hears itself, and nobody
++ * acknowledges. */
++#include "board.h"
++#include "esp32c3.h"
++#include "hal.h"
++#include "hal_can.h"
++#include "hal_timer.h"
++
++static void number(uint32_t value) {
++    char text[8];
++    int at = sizeof text;
++    text[--at] = 0;
++    do
++        text[--at] = (char)('0' + value % 10);
++    while (value /= 10);
++    text[--at] = ' ';
++    hal_uart_puts(BOARD_SERIAL, text + at);
++}
++
++int main(void) {
++    static const hal_can bus = {HAL_IO5, HAL_IO5};
++    hal_uart_init(BOARD_SERIAL, 115200);
++    hal_can_init(bus, 250000, 0);
++    IO_MUX_GPIO(HAL_IO5) |= FUN_IE;
++    hal_delay_us(1000);
++    hal_can_frame f = {.id = 0x123, .length = 8, .data = {1, 2, 3, 4, 5, 6, 7, 8}};
++    static uint8_t errors[64];
++    hal_can_send(bus, &f);
++    uint32_t from = hal_cycles();
++    for (uint32_t i = 0; i < sizeof errors; i++) {
++        while (hal_cycles() - from < 80 * 160 * i) { /* 40 bits */
++        }
++        errors[i] = (uint8_t)hal_can_status(bus).send_errors;
++    }
++    hal_uart_puts(BOARD_SERIAL, "errors");
++    for (uint32_t i = 0; i < sizeof errors; i++)
++        number(errors[i]);
++    hal_sleep_ms(50);
++    hal_can_health h = hal_can_status(bus);
++    hal_uart_puts(BOARD_SERIAL, "\r\nlater");
++    number((uint32_t)h.state);
++    number(h.send_errors);
++    number(h.receive_errors);
++    hal_uart_puts(BOARD_SERIAL, "\r\ndone\r\n");
++    for (;;)
++        hal_idle();
++}
+diff --git a/crates/nihilo-native/tests/esp32c3/alone.nhl b/crates/nihilo-native/tests/esp32c3/alone.nhl
+new file mode 100644
+index 00000000..03812118
+--- /dev/null
++++ b/crates/nihilo-native/tests/esp32c3/alone.nhl
+@@ -0,0 +1,27 @@
++use mcu/esp32c3
++use world/bench-supply
++use world/terminal
++
++device Alone {
++    net V3V3 3.3V
++    net GND ground
++    mcu: Esp32c3Mini1
++    mcu.3V3 -- V3V3
++    mcu.GND -- GND
++    V3V3 -- ren: Res(10k) -- mcu.EN
++    V3V3 -- r8: Res(10k) -- mcu.IO8
++
++    harness {
++        source: BenchSupply
++        source.P -- V3V3
++        source.N -- GND
++        term: Terminal(baud: 115200baud)
++        mcu.uart(serial).tx -- term.RX
++        mcu.uart(serial).rx -- term.TX
++    }
++}
++
++scenario talks for 1s {
++    set source.volts 3.3V
++    expect term "done" by 1s
++}

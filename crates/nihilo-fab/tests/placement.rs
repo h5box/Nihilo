@@ -146,7 +146,7 @@ fn bulky(board: &str, half: &str) -> Design {
 /// ceramic capacitors crack there, so they stay away; who puts them there is told.
 #[test]
 fn large_ceramics_stay_away_from_the_edge() {
-    let bends = |d: &Design, l: &Layout| drc(d, l).0.into_iter().find(|x| x.code == "F024");
+    let bends = |d: &Design, l: &Layout| drc(d, l).0.into_iter().find(|x| x.code == "F028");
     let d = bulky("place feed edge left", "8V");
     let mut mm = Vec::new();
     for seed in 1..=3 {

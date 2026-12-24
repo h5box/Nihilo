@@ -1,0 +1,11 @@
+# TI SNVSAU4A, page 3
+pad,name,kind
+1,GND,ground
+2,VIN,power-in
+3,EN,input
+4,RON,analog
+5,FB,analog
+6,PGOOD,open-drain
+7,BST,analog
+8,SW,power-out
+9,EP,ground

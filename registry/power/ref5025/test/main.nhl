@@ -29,7 +29,7 @@ device TRef5025Test {
 // Full load: the output stays within what the maker allows.
 scenario loaded for 30ms {
     set bench_a.volts 5V
-    at 15ms set load_a.amps 0.005A
+    at 15ms set load_a.amps 10mA
     expect volts OUT_A 2.4975V..2.5025V from 14ms
 }
 

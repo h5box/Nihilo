@@ -171,7 +171,22 @@ fn levels_of_a_signal() {
         }
         b.resistor("low", "IN", "GND", 1e3);
         b.element("c", Capacitor, &["IN", "GND"], &[("farads", 1e-9), kind[0], kind[1]]);
-        let u = b.chip("u", None, 0.0, 0.0, &[(input("P"), Some("IN")), (input("MEASURES"), Some("IN"))]);
+        // Of a comparator the levels hang on what it compares with. These are where the others are.
+        b.supply("REF", 3.3);
+        b.source("reference", "REF", 3.3, 0.01);
+        b.capacitor("steady", "REF", "GND", 1e-6);
+        let mut compares = PinDef { supply: Some("VREF".into()), ..input("COMPARES") };
+        for level in [&mut compares.vih, &mut compares.vil] {
+            *level = level.map(|l| Threshold { ratio: 1.0, offset: l.offset - 3.3 });
+        }
+        let pins = [
+            (input("P"), Some("IN")),
+            (input("MEASURES"), Some("IN")),
+            (compares, Some("IN")),
+            (pin("VREF", PinKind::PowerIn), Some("REF")),
+            (pin("VSS", PinKind::Ground), Some("GND")),
+        ];
+        let u = b.chip("u", None, 0.0, 0.0, &pins);
         b.design.functions.push(PinFunction {
             part: u,
             label: "level".into(),
@@ -203,7 +218,9 @@ fn levels_of_a_signal() {
             close("lowest high", n.lowest_high, 2.5, share);
             near("highest low", n.highest_low, 0.0, 1e-3);
             assert_eq!(p.doubtful, 3.0, "{way} {fidelity}");
-            assert_eq!(run.pin(d.pin("u.MEASURES")).doubtful, 0.0, "{way} {fidelity}");
+            for calm in ["u.MEASURES", "u.COMPARES"] {
+                assert_eq!(run.pin(d.pin(calm)).doubtful, 0.0, "{calm} {way} {fidelity}");
+            }
         }
     }
 }

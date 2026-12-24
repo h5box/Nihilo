@@ -1,0 +1,22 @@
+// C002 C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// The converter bears 4 V, and gets a tenth more.
+use sensor/max31855
+use world/bench-supply
+
+device Wrong {
+    net VIN 4.4V
+    net GND ground
+    t: Max31855K
+    t.VCC -- VIN
+    t.GND -- GND
+    t.CS -- VIN
+    t.SCK -- GND
+    t.TP -- c: Cap(10nF) -- t.TM
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

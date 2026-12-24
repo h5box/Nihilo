@@ -1,0 +1,35 @@
+# Maxim Integrated, MAX31865, 19-6478, Rev 3, 7/15, TQFN
+# PLUS and MINUS of a name are P and M here. 1.6 mA at the outputs are how their voltage is measured, no limit.
+part,what,pin,low,high,page
+Max31865,absolute,VDD,-0.3V,4.0V,2
+Max31865,absolute,DVDD,-0.3V,4.0V,2
+Max31865,absolute,FORCEP,-50V,50V,2
+Max31865,absolute,FORCE2,-50V,50V,2
+Max31865,absolute,FORCEM,-50V,50V,2
+Max31865,absolute,RTDINP,-50V,50V,2
+Max31865,absolute,RTDINM,-50V,50V,2
+Max31865,absolute,BIAS,-0.3V,,2
+Max31865,absolute,REFINP,-0.3V,,2
+Max31865,absolute,REFINM,-0.3V,,2
+Max31865,absolute,ISENSOR,-0.3V,,2
+Max31865,absolute,SDI,-0.3V,,2
+Max31865,absolute,SCLK,-0.3V,,2
+Max31865,absolute,CS,-0.3V,,2
+Max31865,absolute,SDO,-0.3V,,2
+Max31865,absolute,DRDY,-0.3V,,2
+Max31865,over-supply,BIAS,,0.3V,2
+Max31865,over-supply,REFINP,,0.3V,2
+Max31865,over-supply,REFINM,,0.3V,2
+Max31865,over-supply,ISENSOR,,0.3V,2
+Max31865,over-supply,SDI,,0.3V,2
+Max31865,over-supply,SCLK,,0.3V,2
+Max31865,over-supply,CS,,0.3V,2
+Max31865,over-supply,SDO,,0.3V,2
+Max31865,over-supply,DRDY,,0.3V,2
+Max31865,operating,VDD,3.0V,3.6V,2
+Max31865,operating,DVDD,3.0V,3.6V,2
+Max31865,max,BIAS,,5.75mA,3
+Max31865,ambient,,-40C,125C,2
+Max31865,junction,,,150C,2
+Max31865,theta-ja,,,29C/W,2
+Max31865,esd-hbm,,,2kV,2

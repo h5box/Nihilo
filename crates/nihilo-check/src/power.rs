@@ -31,9 +31,12 @@ fn silent(f: &Facts, id: PartId, out: &mut Diags) {
     let names = |open: &[usize]| open.iter().map(|i| def.pins[*i].name.as_str()).collect::<Vec<_>>().join(", ");
     let signals: Vec<usize> = (0..pins.len()).filter(signal).collect();
     let open = |all: &mut dyn Iterator<Item = usize>| all.filter(|i| pins[*i].is_none() && !told(i)).collect::<Vec<usize>>();
+    // The lines of a pair are passive, and to a socket or a module they are signals like the others.
+    let paired = matches!(def.class, PartClass::Connector | PartClass::Module)
+        && def.pins.iter().zip(pins).any(|(p, net)| p.kind == PinKind::Passive && net.is_some());
     if signals.iter().all(|i| pins[*i].is_none()) {
         let open = open(&mut signals.into_iter());
-        if !feeds && !open.is_empty() {
+        if !feeds && !paired && !open.is_empty() {
             let text = format!("{} has power, but nothing is wired to its signals: {}", f.path(id), names(&open));
             out.push(f.about(Diag::warning("C002", text), id).help("wire them, or leave the part out"));
         }

@@ -101,3 +101,19 @@ scenario overload for 1.6s {
     expect term "ALERT" by 1.55s
     expect term never "ERR"
 }
+
+// The registers as tables 7-5 to 7-24 give them after a reset; bit 1 of number 0b says that a result is ready.
+// Then 1 uA a step at 0.56 ohm: 13107.2e6 x 1e-6 x 0.56 is a SHUNT_CAL of 7340 (equation 2), 112.0125 mV are 358440 steps
+// of 312.5 nV, 4 bits from the right, the current is 200023 steps, and 4.776 W are 1492542 steps of 3.2 uW.
+scenario registers for 1.7s {
+    at 0ms set bench.volts 24V
+    set load.amps 200mA
+    expect term "reset 0000 fb68 1000 0000 0003 7fff 8000 7fff 0000 7fff ffff 5449 2281" by 0.2s
+    expect term " 02=1cac" by 1.6s
+    expect term " 04=578" by 1.6s
+    expect term " 05=1dd8" by 1.6s
+    expect term " 06=0c80" by 1.6s
+    expect term " 07=30d" by 1.6s
+    expect term " 08=16c" by 1.6s
+    expect term never "ERR"
+}

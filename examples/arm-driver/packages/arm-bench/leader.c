@@ -18,11 +18,13 @@ static void leader_wakes(nh_part *p, void *state, nh_time at);
 #undef nh_console
 #undef nh_wake_at
 
+/* No constant of an enum: it is more than an int holds, and on Windows an enum is no larger. */
+#define CYCLE (20 * NH_MS)
+
 enum {
     SERVOS = 6,
     BOARD = 200, /* guard.h */
     BOARD_STATE = 16,
-    CYCLE = 20 * NH_MS,
     BOARD_EVERY = 5, /* cycles */
     ROUND = 100,     /* cycles */
     BEHIND = 114,    /* steps, 10 degrees: a servo that is further away does not follow */
@@ -98,6 +100,14 @@ static void lead(nh_part *p, leader *l) {
     }
 }
 
+/* LeRobot does so whenever it connects: the factory's 50 is too gentle for a leader. */
+static void let_accelerate(nh_part *p, leader *l) {
+    uint8_t data[2 + 2 * SERVOS] = {85, 1};
+    for (int i = 0; i < SERVOS; i++)
+        data[2 + 2 * i] = (uint8_t)(i + 1), data[3 + 2 * i] = 254;
+    send(p, l, 254, 0x83, data, sizeof data);
+}
+
 static void ask_where(nh_part *p, leader *l) {
     send(p, l, 254, 0x82, (const uint8_t[]){56, 2, 1, 2, 3, 4, 5, 6}, 8);
 }
@@ -125,9 +135,26 @@ static void round_over(nh_part *p, leader *l) {
 static void told_by_board(nh_part *p, leader *l, const uint8_t *data) {
     static const char *const states[] = {"off", "running", "holding", "sinking"};
     static const char *const whys[] = {
-        "",           "emergency stop", "supply too low",  "supply too high", "too much current", "short circuit",
-        "is blocked", "is hot",         "answers no more", "garbled answers", "reports a fault",  "computer gone",
-        "asked for",  "no monitor",
+        "",
+        "emergency stop",
+        "supply too low",
+        "supply too high",
+        "too much current",
+        "short circuit",
+        "is blocked",
+        "is hot",
+        "answers no more",
+        "garbled answers",
+        "reports a fault",
+        "computer gone",
+        "asked for",
+        "no monitor",
+        "started anew",
+        "the supply broke down",
+        "the switch does not open",
+        "is made for less volts",
+        "supply too weak",
+        "too much for one socket",
     };
     if (l->board[0] == data[0] && l->board[1] == data[1] && l->board[2] == data[2])
         return;
@@ -137,7 +164,7 @@ static void told_by_board(nh_part *p, leader *l, const uint8_t *data) {
     if (data[2])
         snprintf(servo, sizeof servo, "servo %d ", data[2]);
     snprintf(text, sizeof text, "board %s%s%s%s", data[0] < 4 ? states[data[0]] : "?", data[1] ? ": " : "", servo,
-             data[1] < 14 ? whys[data[1]] : "?");
+             data[1] < sizeof whys / sizeof *whys ? whys[data[1]] : "?");
     say(p, text);
 }
 
@@ -197,6 +224,7 @@ static void cycle(nh_part *p, leader *l) {
     if (go && l->known < SERVOS) {
         l->round_from = l->cycle;
         l->worst = 0;
+        let_accelerate(p, l);
     }
     l->going = go;
     if (go && l->known == SERVOS)

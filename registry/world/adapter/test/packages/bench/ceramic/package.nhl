@@ -1,0 +1,22 @@
+package "1.0.0"
+brief "A capacitor that keeps its value under voltage, so that a formula can be compared"
+
+part Ceramic {
+    class harness
+    brief "10 uF with 5 mohm"
+    pin 1 P passive
+    pin 2 N passive
+    model { capacitor c P N farads 10uF esr 5mohm }
+}
+
+part PeakHold {
+    class harness
+    brief "Keeps the highest voltage that was at P"
+    pin 1 P passive
+    pin 2 N passive
+    pin 3 HELD passive
+    model {
+        diode d P HELD is 1e-9A n 0.05
+        capacitor c HELD N farads 10nF
+    }
+}

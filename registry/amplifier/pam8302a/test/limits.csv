@@ -1,0 +1,13 @@
+# Diodes PAM8302A, DS41333 Rev. 6 - 2, May 2021, MSOP-8
+part,what,pin,low,high,page
+Pam8302a,absolute,VDD,,6V,2
+Pam8302a,absolute,SD,-0.3V,,2
+Pam8302a,over-supply,SD,,0.3V,2
+Pam8302a,absolute,INP,-0.3V,,2
+Pam8302a,over-supply,INP,,0.3V,2
+Pam8302a,absolute,INN,-0.3V,,2
+Pam8302a,over-supply,INN,,0.3V,2
+Pam8302a,operating,VDD,2V,5.5V,3
+Pam8302a,theta-ja,,,180C/W,3
+Pam8302a,junction,,,150C,2
+Pam8302a,ambient,,-40C,85C,3

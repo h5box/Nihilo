@@ -117,7 +117,7 @@ fn windows_to_memory() {
         if path.ends_with("package.nhl") {
             let text = String::from_utf8(bytes).unwrap();
             let ram = "ram 2KiB at 0x20000000;";
-            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4; data-cache 64B line 16 ways 2; rewritable 4KiB;";
+            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4; data-cache 64B line 16 ways 2; rewritable 4KiB; cycles divide 32 load 1 load-use 1;";
             assert!(text.contains(ram));
             bytes = text.replace(ram, &format!("{ram} {more}")).into_bytes();
         }
@@ -132,6 +132,7 @@ fn windows_to_memory() {
     assert_eq!(mcu.cache, Some(MemoryCache { bytes: 1024, line: 32, ways: 4 }));
     assert_eq!(mcu.data_cache, Some(MemoryCache { bytes: 64, line: 16, ways: 2 }));
     assert_eq!(mcu.rewritable, 4096);
+    assert_eq!(mcu.cycles, Some(CoreCycles { divide: 32, load: 1, load_use: 1, ..Default::default() }));
     assert_eq!(mcu.windows, [window(0x1000_0000, 0x400, 0x2000_0400), window(0x800_0000, 0x4000, 0)]);
 }
 
@@ -142,6 +143,18 @@ fn package(text: &str, file: (&str, &str)) -> Vec<Diag> {
     project.registry.insert(Package { path: "a/b".into(), files });
     project.overlay.insert("hw/main.nhl".into(), "use a/b\ndevice T { net GND ground }".into());
     compile(&project).diags.0.into_iter().filter(Diag::is_error).collect()
+}
+
+#[test]
+fn a_library_that_cannot_be_meant() {
+    let said = |line: &str| {
+        let all = package(&format!("package \"1.0.0\"\n{line}\n"), ("a.c", ""));
+        all.iter().map(|d| format!("{} {}", d.code, d.message)).collect::<Vec<_>>()
+    };
+    assert!(said("driver \"a.c\"").is_empty());
+    assert_eq!(said("driver \"b.c\""), ["E023 package a/b has no file `b.c`"]);
+    assert_eq!(said("driver a.c"), ["E021 expected a file name in quotes, found `a.c`"]);
+    assert_eq!(said("driver"), ["E021 `driver` needs a file name in quotes"]);
 }
 
 #[test]
@@ -693,6 +706,33 @@ fn places_and_texts_may_name_what_inference_adds() {
     assert!(error(&device(&format!("V3 -- r: Res(1k) -- GND\n{twice}")), "E041").starts_with("r already has its place"));
 }
 
+/// A connector that belongs a fixed way from another one, whatever is said first, also inside a
+/// module that is turned as a whole.
+#[test]
+fn places_from_another_part() {
+    let parts = "V3 -- a: Res(1k) -- GND\nV3 -- b: Res(1k) -- GND\nV3 -- c: Res(1k) -- GND\n";
+    let at = |d: &Design, path: &str| {
+        let at = |h: &PlacementHint| if let PlacementHint::At { x_mm, y_mm, rot_deg } = h { Some([*x_mm, *y_mm, *rot_deg]) } else { None };
+        d.parts[d.part_by_path(path).unwrap()].hints.iter().find_map(at).unwrap()
+    };
+    let near = |is: [f64; 3], wanted: [f64; 3]| assert!(is.iter().zip(wanted).all(|(a, b)| (a - b).abs() < 1e-9), "{is:?} {wanted:?}");
+    let d = design(&device(&format!(
+        "{parts} board {{ place c at 1mm 0mm rot 300deg from b; place b at 0mm -5mm rot 45deg from a; place a at 20mm 20mm rot 90deg }}"
+    )));
+    near(at(&d, "b"), [25.0, 20.0, 135.0]);
+    near(at(&d, "c"), [25.0 - 0.5f64.sqrt(), 20.0 + 0.5f64.sqrt(), 75.0]);
+
+    let module = "module Two {\nport a\nport b\na -- x: Res(1k) -- b\na -- y: Res(1k) -- b\nlayout { place y at 0mm -5mm from x }\n}\n";
+    let two = |place: &str| format!("{module}{}", device(&format!("t: Two\nt.a -- V3\nt.b -- GND\nboard {{ {place} }}")));
+    near(at(&design(&two("place t.x at 10mm 20mm")), "t.y"), [10.0, 15.0, 0.0]);
+
+    for (place, about) in
+        [("place t.x edge left", "t.x has no place yet"), ("place t.x bottom; place t.x at 10mm 20mm", "t.x is on the solder side")]
+    {
+        assert!(error(&two(place), "E021").starts_with(about), "{place}");
+    }
+}
+
 /// Parts inside modules and those that inference adds.
 #[test]
 fn other_values_for_parts_that_are_declared_elsewhere() {
@@ -1086,10 +1126,14 @@ fn classes_of_nets() {
     let net = |n: &str| &d.nets[d.net_by_name(n).unwrap()];
     assert_eq!((net("MOTOR").class.amps, net("MOTOR").reaches_volts()), (Some(10.0), Some(24.0)));
     assert_eq!((net("PHASE").class.amps, net("PHASE").reaches_volts(), net("PHASE").kind), (Some(20.0), Some(30.0), NetKind::Signal));
-    assert_eq!((d.pairs.len(), d.pairs[0].ohms), (1, 90.0));
+    assert_eq!((d.pairs.len(), d.pairs[0].ohms, d.pairs[0].skew_mm), (1, 90.0, 1.27));
+    let d = of("net A; net B; s: Res(1k); A -- s -- B; pair A B 85ohm within 0.127mm").design.unwrap();
+    assert_eq!((d.pairs[0].ohms, d.pairs[0].skew_mm), (85.0, 0.127));
     assert_eq!(d.pairs[0].nets.map(|n| d.nets[n].name.as_str()), ["A", "B"]);
     for (line, code) in [
         ("net A 24V volts 12V", "E021"),
+        ("net A; net B; pair A B 90ohm within 0mm", "E021"),
+        ("net A; net B; pair A B 90ohm 1mm", "E021"),
         ("net A 24V volts -30V", "E021"),
         ("net A volts 0V", "E021"),
         ("net A amps 0A", "E021"),
@@ -1101,6 +1145,30 @@ fn classes_of_nets() {
     ] {
         let c = of(line);
         assert!(c.diags.0.iter().any(|d| d.code == code), "{line}: {:?}", c.diags);
+    }
+}
+
+/// Where a pin takes its voltage reaches the design; what makes no sense is refused.
+#[test]
+fn pins_that_sense() {
+    let shunt =
+        "net A; net B; sh: Res(1k); A -- sh -- B; m: Res(1k); m.A -- A; m.B -- B; l: Res(1k); A -- l -- GND; h: Res(1k); B -- h -- GND";
+    let of = |line: &str| run(&device(&format!("{shunt}; {line}")));
+    let c = of("sense m.A at sh.A; sense m.B at sh.B");
+    let d = c.design.unwrap_or_else(|| panic!("{:?}", c.diags));
+    let said: Vec<_> = d.taps.iter().map(|t| [d.pin_path(t.pin), d.pin_path(t.at)]).collect();
+    assert_eq!(said, [["m.A", "sh.A"], ["m.B", "sh.B"]]);
+    for (line, code, text) in [
+        ("sense m.A at sh.B", "E052", "m.A and sh.B are not connected"),
+        ("sense m.A at m.A", "E052", "m.A and m.A belong to the same part"),
+        ("sense m.A at sh.A; sense m.A at l.A", "E052", "m.A takes its voltage at two places"),
+        ("sense m.A at bench.X; harness { bench: Res(1k); bench.A -- A; bench.B -- B }", "E040", ""),
+        ("sense A at sh.A", "E021", ""),
+        ("sense m at sh.A", "E021", ""),
+        ("sense m.A sh.A", "E021", ""),
+    ] {
+        let c = of(line);
+        assert!(c.diags.0.iter().any(|d| d.code == code && d.message.contains(text)), "{line}: {:?}", c.diags);
     }
 }
 

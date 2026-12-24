@@ -143,8 +143,12 @@ static void adc_start(nh_part *p, chip *c, uint32_t value) {
     if (c->mux[MUX_PAD + channel] & (FUN_WPU | FUN_WPD) || pad_drives(p, c, channel) != NH_Z)
         nh_note(p, "IO%d is measured while the chip itself drives or pulls it", channel);
     c->adc_code = adc_code(p, c, channel);
-    /* TRM 34.2.3.4: 25 clocks. The waits before that, in APB_SARADC_FSM_WAIT, are left out. */
-    wait_for(c, WAIT_ADC, c->now + 25 * adc_tick(p, c));
+    /* TRM 34.2.3.4: 25 clocks. Before them the controller waits, by its own clock, for the two times in
+     * APB_SARADC_FSM_WAIT and 20 clocks that no document mentions: on a real chip a reading took 1605 cycles of
+     * 80 MHz, and 1029 without this. */
+    uint32_t waits = c->adc[ADC_FSM_WAIT], before = (waits & 0xff) + (waits >> 8 & 0xff) + 20;
+    nh_time controller = apb_period(c) * ((c->adc[ADC_CLKM] & 0xff) + 1);
+    wait_for(c, WAIT_ADC, c->now + before * controller + 25 * adc_tick(p, c));
 }
 
 static void adc_due(chip *c) {

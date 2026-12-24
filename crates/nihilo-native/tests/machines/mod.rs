@@ -48,6 +48,7 @@ impl Made {
     }
 
     /// A scenario in which something else happens too.
+    #[allow(dead_code)]
     pub fn with(&self, name: &str, more: &[(f64, MachineAction)]) -> MachineScenario {
         let mut sc = self.machine.scenarios.iter().find(|s| s.name == name).unwrap().clone();
         sc.steps.extend(more.iter().map(|(at, action)| MachineStep { at: *at, action: action.clone() }));

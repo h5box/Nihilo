@@ -383,6 +383,8 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
             .mcus()
             .map(|chip| FirmwareUse {
                 watched: true,
+                bites: 0,
+                bitten: Default::default(),
                 chip,
                 busy: 0.183,
                 instructions: 21_000_000,
@@ -580,6 +582,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
             second_at: None,
             via: None,
             second_via: None,
+            solved_kelvin: None,
+            second_solved_kelvin: None,
             paths: Paths::Fed,
         })
     });
@@ -620,6 +624,7 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         thermal: Some(thermal),
         lasting: None,
         endurance: None,
+        ten_minutes: None,
         rails: rails.collect(),
         shunts: Vec::new(),
         hot_loops: Vec::new(),

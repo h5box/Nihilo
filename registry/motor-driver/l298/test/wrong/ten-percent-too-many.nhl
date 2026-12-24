@@ -1,0 +1,56 @@
+// S003
+// A braked motor lifts VS to 55 V, which bears 50.
+use passive
+use motor-driver/l298
+use world/bench-supply
+use rig
+
+device TooMany {
+    net VM 24V
+    net V5 5V
+    net GND ground
+    ic: L298p
+    ic.VS -- VM
+    ic.VSS -- V5
+    ic.GND -- GND
+    ic.slug -- GND
+    ic.Sense_B -- GND
+    VM -- c1: Cap(100nF, volts: 50V) -- GND
+    V5 -- c2: Cap(100nF) -- GND
+
+    harness {
+        motor: HighSupply
+        motor.P -- VM
+        motor.N -- GND
+        logic: BenchSupply
+        logic.P -- V5
+        logic.N -- GND
+        shunt: Shunt
+        shunt.A -- ic.Sense_A
+        shunt.B -- GND
+        hands: Hands
+        hands.VCC -- V5
+        hands.GND -- GND
+        hands.IN1 -- ic.Input_1
+        hands.IN2 -- ic.Input_2
+        hands.EN -- ic.Enable_A
+        coil: Coil
+        coil.P -- ic.Out_1
+        coil.N -- ic.Out_2
+        coil.GND -- GND
+        meter: Meter
+        meter.X -- coil.AMPS
+        clamp: Diodes
+        clamp.P -- VM
+        clamp.N -- GND
+        clamp.X -- ic.Out_1
+        clamp.Y -- ic.Out_2
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 3ms {
+    set motor.volts 55V over 2ms
+    set logic.volts 5V
+    set shunt.ohms 0.5ohm
+}

@@ -50,7 +50,9 @@ typedef struct nh_step {
 /* Newton's rounds, 0 when they did not get anywhere. */
 typedef int nh_solver(const nh_step *s);
 
-#define NH_ROUNDS 20
+/* Of these the ones that go half their way bring little. The gauge for sixteen cells with everything around it takes
+ * more than 20 in its first step (registry/battery/bq76952/test). */
+#define NH_ROUNDS 40
 /* Every so many rounds one goes half its way: two points on both sides of a bend could send it to
  * each other for ever. Few steps take that long. */
 #define NH_PATIENCE 6
@@ -721,7 +723,7 @@ typedef struct nh_pin_def {
     bool guard_low, guard_supply, guard_fixed;
     bool harness, digital, open_drain;
     bool supplied;           /* `high` is a supply pin: tell how far above it goes */
-    bool lenient;            /* of an I2C port or a converter: doubts do not count */
+    bool lenient;            /* of an I2C port, a converter or a comparator: doubts do not count */
     int tie_high, tie_low;   /* or -1 */
     int heat, stage, enters; /* meters: heat of the part, output stage, current into its supply pin; or -1 */
     int draw_high, draw_low; /* meters of what it takes from there, or -1 */

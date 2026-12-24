@@ -50,7 +50,7 @@ device Magnetometer {
         done.X -- tmag5273.INT
     }
     // The balls of the MMC5603NJ leave no more room.
-    board { test-points none; rules { clearance 0.17mm } }
+    board { test-points none; rules { clearance 0.15mm } }
 }
 
 scenario tells-the-field for 400ms {

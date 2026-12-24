@@ -344,7 +344,7 @@ part Stm32f405rg {
         pad 62 roundrect 0.3mm x 1.2mm at -2.75mm 5.75mm
         pad 63 roundrect 0.3mm x 1.2mm at -3.25mm 5.75mm
         pad 64 roundrect 0.3mm x 1.2mm at -3.75mm 5.75mm
-        pin1 -5.75mm 4.55mm
+        pin1 -5.75mm 4.45mm
     }
     body 10mm x 10mm x 1.6mm color "#202020"
 }

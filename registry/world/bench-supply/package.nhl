@@ -1,6 +1,10 @@
 package "1.0.0"
 brief "Laboratory power supply"
 
+// Ideal: whatever the current, in both directions, there are 50 mohm behind the knob and no cable. That
+// is right for testing one part. A device should hang on `Adapter` of `world/adapter` or on a
+// `LithiumPack` of `world/battery-pack`, which end somewhere, have a cable, and in the case of the
+// adapter take nothing back from a motor.
 part BenchSupply {
     class harness
     brief "Adjustable supply"

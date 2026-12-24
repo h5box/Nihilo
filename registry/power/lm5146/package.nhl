@@ -1,0 +1,93 @@
+package "1.0.0"
+brief "Controller for step-down converters from 5.5 to 100 V with two transistors outside, 0.1 to 1 MHz, VQFN-20"
+use passive
+
+// Texas Instruments SNVSBV0A (LM5146), pages 4 to 58. Typical values. It switches the transistors on the board, so
+// every pulse is computed, in `fast` as well. The error amplifier is in the circuit with the parts around it. How fast
+// the clamp above COMP follows is not said: 1/8 of the way in a period up, 1/16 down while the current is limited, are
+// estimates. So is that 8 periods in a row without a limit end the count of 128 that leads to a pause.
+// Left out: a clock at SYNCIN and the one at SYNCOUT, which stays low; the thermal shutdown; that the current out of
+// ILIM grows with the temperature.
+part Lm5146 {
+    class regulator
+    brief "LM5146RGYR, VQFN-20"
+    // Above 1.2 V 10 uA flow out of it: a divider sets where it starts and stops. Below 0.4 V all is off.
+    pin 1 EN_UVLO input vih 1.2V vil 1.2V absolute -0.3V..100V required
+    // 10 kohm for 1 MHz, 100 kohm for 100 kHz.
+    pin 2 RT analog absolute -0.3V..6V required
+    pin 3 SS_TRK analog absolute -0.3V..6V required
+    pin 4 COMP analog absolute -0.3V..6V required
+    pin 5 FB analog absolute -0.3V..6V required
+    pin 6 AGND ground
+    pin 7 SYNCOUT output supply VCC drive 400ohm
+    // High: the current of the coil may flow back. Low or open: the low side opens before it does.
+    pin 8 SYNCIN input vih 2V vil 0.8V pull 20k absolute -0.3V..14V
+    pin 9 16 NC no-connect
+    pin 10 PGOOD open-drain vih 2V vil 0.8V drive 75ohm absolute -0.3V..14V
+    // Through a resistor to the drain of the low side, or to a shunt below it.
+    pin 11 ILIM analog absolute -1V..100V required
+    pin 12 PGND ground
+    pin 13 LO passive
+    // 7.5 V, or up to 13 V from outside.
+    pin 14 VCC power-out absolute -0.3V..14V
+    pin 17 BST passive absolute -0.3V..110V required
+    pin 18 HO passive
+    pin 19 SW passive absolute -1V..100V required
+    pin 20 VIN power-in operating 5.5V..100V absolute -0.3V..100V
+    pin 15,21 EP ground
+    need decoupling VIN 100nF within 5mm
+    need decoupling VCC 1uF within 5mm
+    model {
+        ldo bias VIN VCC AGND VIN volts 7.5V dropout_ohms 12.5ohm limit 50mA out_ohms 1ohm
+        diode boot VCC BST is 1e-9A n 1.7 rs 0.5ohm bv 120V
+        switch h_up BST HO ron 1.5ohm roff 1e8ohm
+        switch h_down HO SW ron 0.9ohm roff 1e8ohm closed 1
+        switch l_up VCC LO ron 1.5ohm roff 1e8ohm
+        switch l_down LO PGND ron 0.9ohm roff 1e8ohm closed 1
+        supply reference REF AGND volts 0V ohms 1kohm
+        opamp error REF FB COMP VCC AGND gain 5e4 gbw 6.5MHz ohms 100ohm low 0.2V high 2.5V
+        load soft VCC SS_TRK amps 0A volts_min 0.5V
+        switch discharge SS_TRK AGND ron 11ohm roff 1e9ohm closed 1
+        load drain SS_TRK AGND amps 0A volts_min 0.05V
+        load limit VCC ILIM amps 0A volts_min 0.5V
+        load hysteresis VCC EN_UVLO amps 0A volts_min 0.5V
+        supply timer RT AGND volts 1V ohms 10kohm
+        load self VIN AGND amps 13.5uA volts_min 1V
+        load floating BST SW amps 80uA volts_min 1V
+    }
+    behavior "lm5146.c" { symbol lm5146; supply VIN on 5V off 3V }
+    rating { theta-ja 36.8C/W; theta-jb 2.1C/W; junction -40C..150C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "LM5146RGYR"; lcsc "C3188679"
+        cpl 90deg
+        price 5.6282USD; price 5.0034USD from 10; price 4.6028USD from 30
+        price 4.2171USD from 100
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lm5146.pdf"
+    }
+    // The maker's land pattern, RGY0020B.
+    footprint "VQFN-20-3.5x4.5" {
+        pad 1 rect 0.25mm x 0.6mm at -0.75mm 2.15mm
+        pad 2 rect 0.6mm x 0.25mm at -1.65mm 1.75mm
+        pad 3 rect 0.6mm x 0.25mm at -1.65mm 1.25mm
+        pad 4 rect 0.6mm x 0.25mm at -1.65mm 0.75mm
+        pad 5 rect 0.6mm x 0.25mm at -1.65mm 0.25mm
+        pad 6 rect 0.6mm x 0.25mm at -1.65mm -0.25mm
+        pad 7 rect 0.6mm x 0.25mm at -1.65mm -0.75mm
+        pad 8 rect 0.6mm x 0.25mm at -1.65mm -1.25mm
+        pad 9 rect 0.6mm x 0.25mm at -1.65mm -1.75mm
+        pad 10 rect 0.25mm x 0.6mm at -0.75mm -2.15mm
+        pad 11 rect 0.25mm x 0.6mm at 0.75mm -2.15mm
+        pad 12 rect 0.6mm x 0.25mm at 1.65mm -1.75mm
+        pad 13 rect 0.6mm x 0.25mm at 1.65mm -1.25mm
+        pad 14 rect 0.6mm x 0.25mm at 1.65mm -0.75mm
+        pad 15 rect 0.6mm x 0.25mm at 1.65mm -0.25mm
+        pad 16 rect 0.6mm x 0.25mm at 1.65mm 0.25mm
+        pad 17 rect 0.6mm x 0.25mm at 1.65mm 0.75mm
+        pad 18 rect 0.6mm x 0.25mm at 1.65mm 1.25mm
+        pad 19 rect 0.6mm x 0.25mm at 1.65mm 1.75mm
+        pad 20 rect 0.25mm x 0.6mm at 0.75mm 2.15mm
+        pad 21 rect 1.7mm x 2.7mm at 0mm 0mm
+        pin1 -0.75mm 2.75mm
+    }
+    body 3.5mm x 4.5mm x 1mm color "#202020"
+}

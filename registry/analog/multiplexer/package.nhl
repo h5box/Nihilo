@@ -5,8 +5,7 @@ use passive
 // Signals up to the supply go both ways through the switch that the address closes. The resistance
 // goes with the supply; that it goes with the signal as well, with a hump in the middle, is left out:
 // the CD74HC4067 has its value over the whole range, the others that of the table.
-// Pads: SO-16 and SSOP-24 (JEDEC MS-012 and MO-150) as common land patterns; SC-70-6 from the
-// drawing DCK, leads 1.8 mm to 2.4 mm over all with feet of 0.26 mm to 0.46 mm.
+// Pads: SO-16 (JEDEC MS-012) as the common land pattern; SC-70-6 from the drawing DCK, leads 1.8 mm to 2.4 mm over all with feet of 0.26 mm to 0.46 mm.
 // CD4051B and CD4052B: the document gives no limit for VEE alone, only for VDD - VEE and VDD - VSS, and does not
 // say whether the channels belong to its "inputs". What stands here follows from the 20 V in between.
 // The junction temperature of the 1G3157 is an estimate, 150 C.
@@ -157,8 +156,11 @@ part Mux4067 {
     rating { theta-ja 63C/W; junction ..150C; ambient -55C..125C }
     behavior "multiplexer.c" { symbol multiplexer_model; supply VCC on 1.5V off 1.3V }
     source { cpl 270deg }
+    // The maker draws no land pattern for this package. IPC-7351, nominal, from the limits of MO-150 (page 27: 7.4 to 8.2 mm
+    // from tip to tip, feet 0.55 to 0.95 mm long, leads 0.22 to 0.38 mm wide); it gives a width of 0.49 mm, which is
+    // 0.45 mm here so that 0.2 mm stay between two pads.
     footprint "SSOP-24" {
-        dual 24 pitch 0.65mm span 7.2mm pad 1.75mm x 0.45mm
+        dual 24 pitch 0.65mm span 7mm pad 1.9mm x 0.45mm
         pin1 -4.5mm 4.3mm
     }
     body 5.3mm x 8.2mm x 2mm color "#202020"

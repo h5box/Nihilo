@@ -28,6 +28,8 @@
 #define STRAY_SIEMENS 1e-12
 /* A net to which nothing is connected keeps its voltage for a while, too. */
 #define LEAST_FARADS 1e-15
+/* So often a step is solved again because a protection has started or a load has changed its piece. */
+#define TRIES 20
 #define LEAST_OHMS 1e-5
 /* Of a bipolar transistor. Its other junction resistances are left out. */
 #define LEAST_BASE_OHMS 0.1
@@ -4891,7 +4893,7 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, rails from, con
                     .after = after,
                     .mutual = from == AS_TRIED && d->rails > 1 ? mutual : 0};
     bool moved = true;
-    for (int i = 0; moved && i < NH_ROUNDS; i++) {
+    for (int i = 0; moved && i < TRIES; i++) {
         if (k == 0 && c->joined && !ask_members(c, end, euler))
             return false;
         for (int j = 0; j < d->nodes; j++) {
@@ -4904,11 +4906,11 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, rails from, con
         count_solve(c, k);
         if (!d->solve(&step))
             return false;
-        moved = d->guarded && settle_guards(c, k, y_of(c), i < NH_ROUNDS / 2 ? LATE : 1e-6);
+        moved = d->guarded && settle_guards(c, k, y_of(c), i < TRIES / 2 ? LATE : 1e-6);
         /* As long as the current is not there yet it does not bend the way to the corner. */
         s->turn = moved ? smaller(s->turn, first_turn(c, k)) : s->turn;
         moved |= settle_loads(c, k);
-        moved |= k == 0 && c->joined && surprises_members(c, i < NH_ROUNDS / 2 ? TOGETHER : NH_STILL);
+        moved |= k == 0 && c->joined && surprises_members(c, i < TRIES / 2 ? TOGETHER : NH_STILL);
     }
     double sum = 0;
     for (int i = 0; i < unknown; i++)
@@ -6908,6 +6910,16 @@ static void change_element(nh_circuit *c, int element, nh_time t) {
     examine(c, k);
 }
 
+/* A bridge that switches takes most new values when its next period begins. */
+static void tell_leg(nh_circuit *c, int element, nh_time t) {
+    const nh_element_def *e = &nh_design.element[element];
+    leg_state *q = &leg_of(c)[e->slot];
+    if (q->next == NH_NEVER || t % q->period == 0 || param_at(c, e->param + LEG_ON, t) < 0.5)
+        turn_leg(c, element, t);
+    else
+        q->next = earlier(q->next, t - t % q->period + q->period);
+}
+
 static void switch_off(nh_circuit *c, int part, nh_time t) {
     const nh_part_def *d = &nh_design.part[part];
     part_state *p = &part_of(c)[part];
@@ -6927,9 +6939,12 @@ static void switch_off(nh_circuit *c, int part, nh_time t) {
         if (!param_of(c)[i].covered)
             continue;
         int element = nh_design.param_element[i];
-        if (nh_design.element[element].cluster >= 0)
-            disturb(c, nh_design.element[element].cluster, t);
+        const nh_element_def *e = &nh_design.element[element];
+        if (e->cluster >= 0)
+            disturb(c, e->cluster, t);
         param_of(c)[i].covered = false;
+        if (is_switching(c, e) && e->cluster >= 0)
+            tell_leg(c, element, t);
         change_element(c, element, t);
     }
     enqueue(c, GOES_OFF, part, 0, (nh_event){NH_EV_POWER, part, false});
@@ -7284,16 +7299,6 @@ void nh_circuit_load(nh_circuit *c, nh_time t, int pin, double amps) {
     catch_up(c, t);
     if (!c->failed)
         set_part_load(c, d->load, t, amps);
-}
-
-/* A bridge that switches takes most new values when its next period begins. */
-static void tell_leg(nh_circuit *c, int element, nh_time t) {
-    const nh_element_def *e = &nh_design.element[element];
-    leg_state *q = &leg_of(c)[e->slot];
-    if (q->next == NH_NEVER || t % q->period == 0 || param_at(c, e->param + LEG_ON, t) < 0.5)
-        turn_leg(c, element, t);
-    else
-        q->next = earlier(q->next, t - t % q->period + q->period);
 }
 
 void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time end, bool tuned) {

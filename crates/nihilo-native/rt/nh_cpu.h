@@ -91,6 +91,7 @@ typedef struct nh_cpu {
                          than WFI, WFE, CORE and MRET */
 
     bool watched;   /* the model sets it when a watchdog that the program has started counts */
+    bool bitten;    /* the model sets it when it resets the chip because a watchdog was not fed */
     uint32_t lags;  /* see nh_core_lags() */
     int64_t charge; /* what translated code takes for a wait state */
     uint32_t last;  /* what the word that counts is in the last cycle of what is left for it */
@@ -119,7 +120,6 @@ typedef struct nh_cpu {
     /* See nh_flash_store() and nh_flash_waits(). */
     int64_t own;         /* from here to the pages of the flash that the program has changed; 0 if there are none */
     nh_time flash_until; /* the core has not waited for the flash yet, which is busy until then; else 0 */
-    uint32_t in_ram;     /* whether the store that the model is told of stands in RAM */
 } nh_cpu;
 
 /* `access` of these: so many bytes at an address. */
@@ -129,9 +129,10 @@ static inline uint64_t nh_access(uint32_t address, int bytes) {
 
 /* Costs in cycles, the same for translated and interpreted code:
  *
- *   1  every instruction
- * + 1  a load or store
- * + 2  a taken branch, jal, jalr, mret
+ *   1  every instruction, or what the package of a RISC-V chip says in `cycles`; without that
+ *      a load or store takes 2, a taken branch, jal, jalr and mret 3. A load may take more if
+ *      the instruction behind it needs what was read, and a load or store more if it finds no
+ *      memory but a register of the chip. src/thumb.rs has the tables of Arm's cores
  * + wait  each 4-byte instruction and each taken jump, unless it runs from RAM
  * + fill  in front of an instruction in flash for each line of the cache in which it stands
  *         and that is not there, see nh_core_cache()
@@ -144,7 +145,8 @@ static inline uint64_t nh_access(uint32_t address, int bytes) {
  * An instruction that calls the SoC model pays them after the call, with the wait
  * states that are in force then. One that raises ECALL, EBREAK, ILLEGAL or a
  * MISALIGNED counts as one without access and jump, a BAD_FETCH as one of 2
- * bytes, or as the jump that stands at pc without its access and jump. */
+ * bytes, or as the jump that stands at pc without its access and jump. What a register of the
+ * chip takes longer than the RAM is paid behind the call, too. */
 
 /* With more, a block of translated code would take more than 64 cycles. */
 #define NH_WAIT_MAX 4
@@ -226,8 +228,9 @@ const nh_firmware *nh_firmware_of(const nh_part *p);
  * allows (`rewritable`). */
 void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes);
 void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes);
-/* The flash is busy until `until`. The core waits as soon as it needs code or data from it: at once, if
- * the store that the SoC is told of stands in flash itself. nh_cpu.flash_until is 0 from then on: at
+/* The flash is busy until `until`. The core waits as soon as it needs code or data from it: as soon as _write
+ * returns, if the store that the SoC is told of stands in flash itself. nh_now() does not move, so the rest of
+ * the callback and its alarms are as ever. nh_cpu.flash_until is 0 once the core waits: at
  * `until` it tells the model of a chip that gets nonsense instead whether that would have happened. */
 void nh_flash_waits(nh_part *p, nh_time until);
 /* For translated code: it needs the flash now. */
@@ -262,12 +265,14 @@ void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill);
 void nh_core_data_cache(nh_part *p, void *cache, size_t size, uint32_t fill, uint32_t wait);
 
 /* The chip resets itself or is reset by a pin or a watchdog: to be called whenever that happens, as a
- * program that hung (`nihilo faults`) runs again after it. */
+ * program that hung runs again after it. */
 void nh_core_reset(nh_part *p);
 
 /* Ends sleep. The core goes on at cpu->pc, `delay` after now or after the point
  * it has already reached, whichever is later: start-up, wake-up and interrupt
- * entry take time. After power-up the core stands still until the first call. */
+ * entry take time. After power-up the core stands still until the first call. While the
+ * program runs, as in _event, nh_now() moves along: only the few cycles of an exception
+ * may pass there. */
 void nh_core_resume(nh_part *p, nh_time delay);
 
 /* Firmware waits by reading a register again and again. A model that says, within

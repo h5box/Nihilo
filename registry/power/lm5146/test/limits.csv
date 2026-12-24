@@ -1,0 +1,19 @@
+# LM5146, SNVSBV0A, June 2021
+# Bears more for 20 ns: SW -5 V, LO -3 V, VCC to BST 7 V. PGOOD is meant for up to 13 V.
+part,what,pin,low,high,page
+Lm5146,absolute,VIN,-0.3V,100V,6
+Lm5146,absolute,SW,-1V,100V,6
+Lm5146,absolute,ILIM,-1V,100V,6
+Lm5146,absolute,EN_UVLO,-0.3V,100V,6
+Lm5146,absolute,VCC,-0.3V,14V,6
+Lm5146,absolute,FB,-0.3V,6V,6
+Lm5146,absolute,COMP,-0.3V,6V,6
+Lm5146,absolute,SS_TRK,-0.3V,6V,6
+Lm5146,absolute,RT,-0.3V,6V,6
+Lm5146,absolute,SYNCIN,-0.3V,14V,6
+Lm5146,absolute,BST,-0.3V,110V,6
+Lm5146,absolute,PGOOD,-0.3V,14V,6
+Lm5146,operating,VIN,5.5V,100V,7
+Lm5146,theta-ja,,,36.8C/W,7
+Lm5146,junction,,-40C,150C,7
+Lm5146,esd-hbm,,,2kV,6

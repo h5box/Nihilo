@@ -1,0 +1,100 @@
+package "1.0.0"
+brief "A power stage with a motor, and a model that runs the firmware in the place of a chip"
+use passive
+use gate-driver/drv8323
+use transistor/mosfet
+use motor/brushless
+use world/bench-supply
+use firmware/foc
+
+part Controller {
+    class harness
+    brief "A controller that runs firmware/foc, see played.c there"
+    pin 1 VREF power-in
+    pin 2 GND ground
+    pin 3 UH output supply VREF drive 50ohm
+    pin 4 UL output supply VREF drive 50ohm
+    pin 5 VH output supply VREF drive 50ohm
+    pin 6 VL output supply VREF drive 50ohm
+    pin 7 WH output supply VREF drive 50ohm
+    pin 8 WL output supply VREF drive 50ohm
+    pin 9 ENABLE output supply VREF drive 50ohm
+    pin 10 FAULT input supply VREF vih 0.7 vil 0.3
+    pin 11 SOU analog
+    pin 12 SOV analog
+    pin 13 SOW analog
+    pin 14 BUS analog
+    pin 15 SHAFT passive
+    pin 16 Q passive
+    pin 17 D passive
+    pin 18 OHMS passive
+    pin 19 HENRIES passive
+    pin 20 OFFSET passive
+    pin 21 STATE passive
+    port shaft SHAFT { shaft SHAFT }
+    param gain number 40
+    param shunt resistance 1mohm
+    param poles number 7
+    param kt number 0.0273
+    // Of a phase with transistor and shunt.
+    param ohms resistance 50mohm
+    param henries inductance 28.6uH
+    // What a leg loses of a pulse: 200 ns, and what gate driver and transistors take: found by a calibration
+    // on this rig, which takes seven seconds of its time and ten minutes of ours.
+    param dead time 406ns
+    // Degrees that the encoder says when the magnets lie along u.
+    param zero number 100
+    stimulus run 0 0..1 "follows the two currents"
+    stimulus calibrate 0 0..1 "measures the motor once"
+    stimulus amps 0A -30A..30A "current that makes torque"
+    stimulus along 0A -30A..30A "current along the magnets"
+    // 1 V is 10 A, 100 mohm, 10 uH, 10 electrical degrees; and the number of the fault.
+    model {
+        supply q Q GND volts 0V ohms 1ohm
+        supply d D GND volts 0V ohms 1ohm
+        supply r OHMS GND volts 0V ohms 1ohm
+        supply l HENRIES GND volts 0V ohms 1ohm
+        supply off OFFSET GND volts 0V ohms 1ohm
+        supply state STATE GND volts 0V ohms 1ohm
+    }
+    behavior "firmware/foc/played.c" { symbol foc_played; supply VREF on 2.5V off 2V }
+}
+
+part Shunt {
+    class resistor
+    brief "Shunt of 1 milliohm"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 1mohm }
+    source { mpn "any"; by-hand; price 0.1USD; as-of "2026-12-24" }
+    footprint "2512" {
+        pad 1 rect 1.5mm x 3.4mm at -2.9mm 0mm
+        pad 2 rect 1.5mm x 3.4mm at 2.9mm 0mm
+    }
+    body 6.4mm x 3.2mm x 0.6mm
+}
+
+// Turns the shaft at a speed, 0 included, however hard the motor pushes, or leaves it alone.
+part Brake {
+    class harness
+    brief "Holds a shaft, or turns it at a speed"
+    pin 1 SHAFT passive
+    pin 2 TORQUE passive
+    pin 3 GND ground
+    port shaft SHAFT { shaft SHAFT }
+    stimulus drives 0 0..1 "the shaft has the speed `hertz`"
+    stimulus hertz 0 -200..200 "turns in a second"
+    // 1 V is 0.1 Nm that the motor pushes with.
+    model { supply torque TORQUE GND volts 0V ohms 1ohm }
+    behavior "brake.c" { symbol brake_model }
+}
+
+part Short {
+    class harness
+    brief "A wire of half a metre that should not be there"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 0 0..1 "it touches"
+    model { inductor wire A m henries 0.5uH dcr 10mohm; switch s m B ron 5mohm closed closed }
+}

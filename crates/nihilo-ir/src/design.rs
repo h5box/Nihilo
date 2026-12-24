@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub type PartId = usize;
 pub type NetId = usize;
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Design {
     pub name: String,
     pub version: String,
@@ -26,6 +26,8 @@ pub struct Design {
     pub plugs: Vec<(PinRef, PinRef)>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pairs: Vec<NetPair>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub taps: Vec<Tap>,
     /// Index of the ground net.
     pub ground: NetId,
     pub functions: Vec<PinFunction>,
@@ -38,6 +40,8 @@ pub struct Design {
     pub limits: Limits,
     /// One for every controller that has any, in the order of the parts.
     pub firmware: Vec<FirmwareSpec>,
+    /// Of the packages in use, in the order of their names.
+    pub libraries: Vec<Library>,
     pub scenarios: Vec<Scenario>,
     pub search: SearchSpace,
     /// What inference added or decided, with reasons (`I` codes).
@@ -284,15 +288,16 @@ pub struct Part {
     pub inferred: Option<String>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum NetKind {
     Ground,
     Power,
+    #[default]
     Signal,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Net {
     pub name: String,
     pub kind: NetKind,
@@ -328,6 +333,29 @@ pub struct NetPair {
     pub nets: [NetId; 2],
     /// Impedance between the two.
     pub ohms: f64,
+    /// By how much one may be longer than the other.
+    #[serde(default = "NetPair::usual_skew")]
+    pub skew_mm: f64,
+    pub origin: Option<Span>,
+}
+
+impl NetPair {
+    /// 50 mil, what USB 2 allows: Texas Instruments, SPRAAR7J, appendix A. USB 3 and PCI
+    /// Express ask for a tenth of it.
+    pub const SKEW_MM: f64 = 1.27;
+
+    fn usual_skew() -> f64 {
+        Self::SKEW_MM
+    }
+}
+
+/// A pin that takes the voltage of its net at one other pin, such as the end of a shunt: its
+/// copper goes there alone and meets the rest of the net nowhere else.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Tap {
+    pub pin: PinRef,
+    /// On the same net, of another part.
+    pub at: PinRef,
     pub origin: Option<Span>,
 }
 
@@ -692,6 +720,14 @@ pub struct FirmwareSpec {
     pub defines: BTreeMap<String, String>,
 }
 
+/// Sources of a package that belong to no part.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Library {
+    pub package: String,
+    /// Paths inside the package, or of another one that it uses.
+    pub drivers: Vec<String>,
+}
+
 impl FirmwareSpec {
     /// The file with the bytes to be flashed that stands there in place of sources.
     pub fn image(&self) -> Option<&str> {
@@ -832,32 +868,6 @@ pub enum TextPlace {
     Near { part: PartId, pin: Option<usize> },
 }
 
-/// What takes heat out of one side of the board through a pad: fins, a housing, the structure
-/// of a machine. It has one temperature.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct HeatSink {
-    pub side: Face,
-    /// Middle and size of the area that touches the board.
-    pub x_mm: f64,
-    pub y_mm: f64,
-    pub width_mm: f64,
-    pub height_mm: f64,
-    /// From it to the air around the device, °C/W.
-    pub to_air: f64,
-    /// Of the pad between it and the board, all of its area taken together, °C/W.
-    pub through: f64,
-    /// Heat that others give it, a motor in the same housing for example.
-    pub watts: f64,
-}
-
-impl HeatSink {
-    /// The area that it touches.
-    pub fn area(&self) -> RectMm {
-        let (w, h) = (self.width_mm / 2.0, self.height_mm / 2.0);
-        RectMm { x0: self.x_mm - w, y0: self.y_mm - h, x1: self.x_mm + w, y1: self.y_mm + h }
-    }
-}
-
 /// Where two sides of an outline would meet, and the radius of the arc that joins them.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Corner {
@@ -891,6 +901,32 @@ impl Cutout {
 
     pub fn is_round(&self) -> bool {
         self.w_mm == self.h_mm && self.corner_mm >= self.w_mm / 2.0
+    }
+}
+
+/// What takes heat out of one side of the board through a pad: fins, a housing, the structure
+/// of a machine. It has one temperature.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct HeatSink {
+    pub side: Face,
+    /// Middle and size of the area that touches the board.
+    pub x_mm: f64,
+    pub y_mm: f64,
+    pub width_mm: f64,
+    pub height_mm: f64,
+    /// From it to the air around the device, °C/W.
+    pub to_air: f64,
+    /// Of the pad between it and the board, all of its area taken together, °C/W.
+    pub through: f64,
+    /// Heat that others give it, a motor in the same housing for example.
+    pub watts: f64,
+}
+
+impl HeatSink {
+    /// The area that it touches.
+    pub fn area(&self) -> RectMm {
+        let (w, h) = (self.width_mm / 2.0, self.height_mm / 2.0);
+        RectMm { x0: self.x_mm - w, y0: self.y_mm - h, x1: self.x_mm + w, y1: self.y_mm + h }
     }
 }
 

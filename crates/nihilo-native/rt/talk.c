@@ -159,11 +159,26 @@ int nh_talk_words(int part, int pin) {
             (t->pins[0] == pin || t->pins[1] == pin)) {
             return i;
         }
+        if (t->part == part && (t->kind == NH_UART || t->kind == NH_HALF) && nh_parts[part].model->heard &&
+            nh_pins[pin].input && (t->pins[0] == pin || t->pins[1] == pin)) {
+            return i;
+        }
     }
     return -1;
 }
 
+static bool is_told(const nh_device *d, int to);
+
+/* A model with edge() whose serial port nobody has set reads characters bit by bit itself. */
+static bool reads_bits(const nh_device *d, int port) {
+    const nh_talker *t = talker_at(d, port);
+    return !t->set && !t->deaf && nh_parts[nh_talkers[port].part].model->edge;
+}
+
 bool nh_talk_twice(const nh_device *d, int target) {
+    if (talker_at(d, target)->kind != NH_SPI) {
+        return reads_bits(d, target) && is_told(d, target);
+    }
     for (int i = 0; i < nh_board.talkers; i++) {
         const nh_talker *c = talker_at(d, i);
         if (c->clocked && c->kind == NH_SPI && way_at(d, i, target)->how != NOTHING) {
@@ -708,15 +723,20 @@ static void says_edges(nh_device *d, int from, int to) {
     }
 }
 
-/* Whether the port of this pin takes messages, or passes them on. */
+/* Whether the port of this pin takes messages, or passes them on. A transceiver that sleeps passes nothing on at any
+ * of its ports, and is woken by edges. */
 static bool takes_messages(const nh_device *d, int pin) {
     const nh_part_info *info = &nh_parts[nh_pins[pin].part];
+    bool passes = false;
+    for (int i = info->first_talker; i < info->first_talker + info->talkers; i++) {
+        passes |= talker_at(d, i)->to[0] >= 0 || talker_at(d, i)->to[1] >= 0;
+    }
     for (int i = info->first_talker; i < info->first_talker + info->talkers; i++) {
         const nh_talker *t = talker_at(d, i);
         int in[2];
         ends_of(t, false, in);
         bool knows = t->kind == NH_SPI ? info->model->spi != NULL : info->model->heard != NULL;
-        if (t->kind && in[0] == pin && (t->relays || knows)) {
+        if (t->kind && in[0] == pin && ((t->relays && passes) || knows)) {
             return true;
         }
     }
@@ -774,7 +794,8 @@ static void find_ways(nh_device *d, int from) {
             }
             ends_of(t, false, in);
             ends_of(t, true, own);
-            if ((i == out && in[0] == own[0] && !passes_on) || !view_of(d, t->kind, in, &v)) {
+            /* Half duplex does not hear itself; a controller of CAN reads back what it sends, also on the same pin. */
+            if ((i == out && in[0] == own[0] && !passes_on && !is_can(t)) || !view_of(d, t->kind, in, &v)) {
                 continue;
             }
             nh_way w = behind(todo[done].way, seen(&v), 0);
@@ -1179,6 +1200,9 @@ static void deliver_character(nh_device *d, int from, int to, const nh_msg *m, b
     double at = 0;
     for (int i = 0; i < 16 && receive(&w, &as, &at, &out); i++) {
         out.flags |= damaged ? NH_BAD : 0;
+        if (out.flags & NH_BAD) {
+            out.bit_ps = m->bit_ps;
+        }
         tell(d, to, &out);
         /* A model may have switched its receiver off meanwhile. */
         if (talker_at(d, to)->deaf) {
@@ -1278,7 +1302,7 @@ static void take_edge(nh_device *d, int i, bool high) {
                      0);
         return;
     }
-    if (t->deaf || !nh_parts[nh_talkers[i].part].model->heard) {
+    if (t->deaf || !nh_parts[nh_talkers[i].part].model->heard || reads_bits(d, i)) {
         return;
     }
     take_samples(t, d->now, !high);
@@ -1506,6 +1530,22 @@ static int bits_so_far(const nh_device *d, const nh_talker *c) {
     return bits < (nh_time)bits_of(&c->queue[0]) ? (int)bits : bits_of(&c->queue[0]);
 }
 
+/* Who is selected after the word has begun, as by a cs that falls together with it, answers from the next bit on.
+ * Until then the controller has read the wire as it is. */
+static void answers_from(nh_device *d, int from, int bit) {
+    nh_talker *c = talker_at(d, from);
+    for (int i = 0; i < nh_board.talkers; i++) {
+        if (way_at(d, from, i)->how != NOTHING && is_selected(d, i)) {
+            return;
+        }
+    }
+    int bits = bits_of(&c->queue[0]);
+    uint32_t before = c->wire ? c->samples : c->answer;
+    uint32_t first = (uint32_t)((1ull << bit) - 1), rest = (uint32_t)((1ull << (bits - bit)) - 1);
+    c->answer = before | (c->queue[0].flags & NH_LSB ? ~first : rest);
+    c->wire = false;
+}
+
 static void select_target(nh_device *d, int to, bool on) {
     nh_talker *t = talker_at(d, to);
     for (int i = 0; i < nh_board.talkers; i++) {
@@ -1515,6 +1555,9 @@ static void select_target(nh_device *d, int to, bool on) {
         }
         if (on) {
             t->fed = bits_so_far(d, c);
+            if (!t->selected && is_on(d, to) && nh_parts[nh_talkers[to].part].model->spi) {
+                answers_from(d, i, t->fed);
+            }
         } else if (t->selected) {
             clock_through(d, i, to, bits_so_far(d, c));
         }
@@ -2107,19 +2150,29 @@ bool nh_can_send(nh_part *p, int port) {
     return port_of(d, p, "nh_can_send", port, &i)->queued < NH_QUEUE;
 }
 
-bool nh_hearing(nh_part *p, int port) {
+/* Whether a message from here reaches a port that hears it (`heard`) or passes it on (`passed`). */
+static bool reaches(nh_part *p, const char *service, int port, bool heard, bool passed) {
     int i;
-    nh_device *d = nh_acting(p, "nh_hearing");
-    if (!port_of(d, p, "nh_hearing", port, &i)->kind || !p->on) {
+    nh_device *d = nh_acting(p, service);
+    if (!port_of(d, p, service, port, &i)->kind || !p->on) {
         return false;
     }
     know_ways(d, i);
     for (int k = 0; k < nh_board.talkers; k++) {
-        if (k != i && way_at(d, i, k)->how != NOTHING) {
+        const nh_way *way = way_at(d, i, k);
+        if (k != i && ((heard && way->how != NOTHING) || (passed && way->through))) {
             return true;
         }
     }
     return false;
+}
+
+bool nh_hearing(nh_part *p, int port) {
+    return reaches(p, "nh_hearing", port, true, true);
+}
+
+bool nh_passed_on(nh_part *p, int port) {
+    return reaches(p, "nh_passed_on", port, false, true);
 }
 
 void nh_listen(nh_part *p, int port, const nh_msg *as) {

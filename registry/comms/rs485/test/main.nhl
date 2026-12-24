@@ -1,8 +1,9 @@
-// Five transceivers and a node of the bench on one pair of wires. Resistors hold it at rest while nobody
+// Six transceivers and a node of the bench on one pair of wires. Resistors hold it at rest while nobody
 // talks; who raises DE has the word.
 use passive
 use comms/rs485
 use world/bench-supply
+use world/bench-touch
 use world/serial-node
 
 device Rs485Test {
@@ -97,7 +98,42 @@ device Rs485Test {
     f.D -- GND
     f.R -- FREER -- weak: Res(100k) -- GND
 
+    // The one that bears 70 V, with a node of the bench at the other end of its own pair.
+    net HARDA
+    net HARDB
+    net DEG
+    net TXG
+    net RXG
+    HARDA -- end5: Res(120) -- HARDB
+    HARDA -- end6: Res(120) -- HARDB
+    g: Thvd2450
+    g.VCC -- V5
+    g.GND -- GND
+    g.A -- HARDA
+    g.B -- HARDB
+    g.RE -- GND
+    g.DE -- DEG
+    g.D -- TXG
+    g.R -- RXG
+
     harness {
+        wrong_a: Touch
+        wrong_a.P -- HARDA
+        wrong_a.N -- GND
+        wrong_b: Touch
+        wrong_b.P -- HARDB
+        wrong_b.N -- GND
+        pg: PairNode(1000000baud)
+        pg.A -- HARDA
+        pg.B -- HARDB
+        pg.GND -- GND
+        deg: BenchSupply
+        deg.P -- DEG
+        deg.N -- GND
+        ng: SerialNode(1000000baud, volts: 5V)
+        ng.GND -- GND
+        ng.TX -- TXG
+        ng.RX -- RXG
         s5: BenchSupply
         s5.P -- V5
         s5.N -- GND
@@ -211,4 +247,22 @@ scenario levels for 8ms {
     expect volts B 0.5V..0.7V from 2.2ms to 4ms
     expect volts FREER 3.2V.. from 0.5ms to 5ms
     expect volts FREER ..0.1V from 5.1ms
+}
+
+// SLLSF20B, tables 6.1 and 6.7: 70 V on its wires do no harm, 3.3 V between them at 60 ohm, sure of an idle bus.
+scenario hard for 60ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set off.volts 0V; set deg.volts 0V }
+    at 1ms { set wrong_a.volts 70V; set wrong_a.touching 1 }
+    at 5ms set wrong_a.touching 0
+    at 6ms { set wrong_b.volts -70V; set wrong_b.touching 1 }
+    at 10ms set wrong_b.touching 0
+    expect volts RXG 4.8V..5V from 15ms to 30ms
+    at 20ms set deg.volts 5V
+    expect volts HARDA 4.1V..4.2V from 21ms to 30ms
+    expect volts HARDB 0.8V..0.9V from 21ms to 30ms
+    at 30ms send ng "hard"
+    at 35ms set deg.volts 0V
+    at 40ms send pg "back"
+    expect pg "hard" by 30.1ms
+    expect ng "back" by 40.1ms
 }

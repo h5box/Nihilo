@@ -1,0 +1,69 @@
+// C010
+use passive
+use power/lm5164
+use bench
+use world/bench-supply
+use world/bench-load
+
+// PGOOD is pulled up to the bus: 24 V at a pin that bears 14 V.
+device Wrong {
+    net MAIN 24V
+    net VOUT 12V
+    net SW
+    net FB
+    net BST
+    net GOOD
+    net RAMP
+    net RT
+    net GND ground
+
+    u: Lm5164
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.EP -- GND
+    u.SW -- SW
+    u.FB -- FB
+    u.EN -- MAIN
+    u.BST -- BST
+    MAIN -- up: Res(100k) -- GOOD
+    u.PGOOD -- GOOD
+    u.RON -- RT -- ron: Res(100k) -- GND
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(68uH, ohms: 100mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(453k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(49.9k)
+        lower.A -- FB
+        lower.B -- GND
+        more: BenchFarads(43uF)
+        more.A -- VOUT
+        more.B -- GND
+        cbst: BenchFarads(2.2nF)
+        cbst.A -- BST
+        cbst.B -- SW
+        ra: BenchOhms(453k)
+        ra.A -- SW
+        ra.B -- RAMP
+        ca: BenchFarads(3.3nF)
+        ca.A -- RAMP
+        ca.B -- VOUT
+        cb: BenchFarads(56pF)
+        cb.A -- RAMP
+        cb.B -- FB
+        main: BenchBus
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}

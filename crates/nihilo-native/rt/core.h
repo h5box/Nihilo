@@ -28,14 +28,18 @@
  * first. */
 typedef enum { NH_CLOSE, NH_STORY, NH_CIRCUIT, NH_SPIN, NH_TALK, NH_WAKE, NH_BODIES, NH_OPEN, NH_DUES } nh_due;
 
+enum { NH_BITES_TOLD = 4 };
+
 /* A processor core. `awake`: it has something to execute and executes it. */
 typedef struct nh_core {
     bool awake, held, stack_told;
     bool hung;  /* see nh_break() */
     bool wrote; /* its flash differs from the image */
     uint32_t sp_min;
-    bool watched;  /* a watchdog of the chip has run */
-    nh_time reach; /* it has come so far */
+    bool watched;                  /* a watchdog of the chip has run */
+    uint32_t bites;                /* how often one has reset the chip in this scenario */
+    nh_time bitten[NH_BITES_TOLD]; /* when, the first ones and the last */
+    nh_time reach;                 /* it has come so far */
     nh_time awake_since, awake_for;
     uint64_t instructions;
 } nh_core;
@@ -192,7 +196,8 @@ typedef struct nh_shaft {
     double angle, speed;
     double torque, inertia, dry, viscous; /* sums */
     double lowest, highest;
-    double rotor; /* what the parts say of the inertia */
+    double rotor;   /* what the parts say of the inertia */
+    double fastest; /* rad/s either way, since the statistics began */
     /* It belongs to bodies: then all that hangs on it has this inertia, with the rotor, and this torque. */
     bool lent;
     double lent_inertia, lent_torque;
@@ -461,6 +466,8 @@ void nh_core_power(nh_device *d, int core);
 /* A core that hung goes on. */
 void nh_core_goes_on(nh_device *d, int core);
 void nh_core_slept(nh_core *k);
+/* A watchdog has reset the chip. */
+void nh_core_bitten(nh_device *d, int core);
 /* After a callback of any part: that of a chip may have put its core to
  * sleep. */
 static inline void nh_core_settle(nh_device *d, int part) {
@@ -469,6 +476,9 @@ static inline void nh_core_settle(nh_device *d, int part) {
         nh_cpu *c = nh_cpu_at(d, core);
         nh_core *k = nh_core_at(d, core);
         c->steady = 0;
+        if (c->bitten) {
+            nh_core_bitten(d, core);
+        }
         if (k->awake && c->asleep) {
             nh_core_slept(k);
         }
@@ -577,8 +587,8 @@ void nh_talk_due(nh_device *d);
 void nh_talk_power(nh_device *d, int part);
 /* It is on, and its power() has returned. */
 void nh_talk_ready(nh_device *d, int part);
-/* The target of SPI that takes words at this clock or data pin, or -1; and whether the edges there are those
- * of words, which it gets as such. */
+/* The target of SPI that takes words at this clock or data pin, or the serial port that takes characters, or -1;
+ * and whether the edges there are those of a message, which it gets as such. */
 int nh_talk_words(int part, int pin);
 bool nh_talk_twice(const nh_device *d, int target);
 void nh_talk_edge(nh_device *d, int part, int pin, bool high);
@@ -613,6 +623,7 @@ extern const nh_mover nh_body;
 
 void nh_shaft_start(nh_device *d);
 nh_shaft nh_shaft_look(const nh_device *d, int net); /* as it is now */
+void nh_shaft_reset_stats(nh_device *d);
 /* From now on it goes on from here, with this inertia, and with this torque besides that of the parts. */
 void nh_shaft_lend(nh_device *d, int net, double angle, double speed, double inertia, double torque);
 /* What a part has said about its shafts is gone with its supply. */

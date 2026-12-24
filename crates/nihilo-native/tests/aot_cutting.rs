@@ -4,8 +4,8 @@
 
 mod cpu;
 
-use cpu::{ASKED, INTERPRETED, MIXED, directory, firmware, firmware_for, mcu, noise, random, simulator_for, waits};
-use nihilo_ir::{McuInfo, MemoryCache, MemoryWindow};
+use cpu::{ASKED, C3, INTERPRETED, MIXED, ODD, directory, firmware, firmware_for, mcu, noise, random, simulator_for, waits};
+use nihilo_ir::{CoreCycles, McuInfo, MemoryCache, MemoryWindow};
 use nihilo_native::Firmware;
 use nihilo_native::elf::Elf;
 use std::collections::BTreeSet;
@@ -121,6 +121,100 @@ fn loops_that_wait_through_a_cache() {
     }
 }
 
+/// The same on cores where a register of the chip takes longer than a word of the RAM, and loops
+/// look at either, or at both; and everything else that takes its own time there.
+#[test]
+fn cycles_of_the_package() {
+    let dir = directory("cutting-cycles");
+    let cache = Some(MemoryCache { bytes: 256, line: 32, ways: 8 });
+    for (seed, isa, cycles, cache) in [(1, "rv32ec", ODD, None), (2, "rv32imc", C3, cache), (3, "rv32imc", ODD, None)] {
+        let mcu = McuInfo { cycles: Some(cycles), cache, ..mcu(isa) };
+        let seen = cut(&mcu, &waiting_firmware(seed, isa, 16, 40), &dir, &format!("{isa}-{seed} waits"));
+        println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
+        cut(&mcu, &random_firmware(seed, isa), &dir, &format!("{isa}-{seed} at random"));
+    }
+    // Code that nobody has seen ahead of time takes what the same code takes that was translated.
+    noisy(5, McuInfo { cycles: Some(ODD), ..mcu("rv32imc") }, &dir);
+}
+
+/// Code that a program puts together while it runs is decoded elsewhere, and takes what the same
+/// code takes that was seen ahead of time.
+#[test]
+fn cycles_of_code_made_at_run_time() {
+    const NAMES: [&str; 21] = [
+        "nothing",
+        "sums",
+        "products",
+        "high",
+        "divisions",
+        "loads",
+        "used first",
+        "used second",
+        "used long",
+        "used later",
+        "used as data",
+        "used as address",
+        "used by branch",
+        "only written",
+        "only looks like it",
+        "into nothing",
+        "stores",
+        "units",
+        "jumps",
+        "branches",
+        "registers",
+    ];
+    // Beyond the call and the return, by the numbers of the package.
+    let expected = |c: &CoreCycles| -> [u32; 21] {
+        let c = [c.load, c.load_use, c.store, c.unit_load, c.unit_store, c.jump, c.branch, c.multiply_high, c.divide, c.csr];
+        let [load, using, store, unit_load, unit_store, jump, branch, high, divide, csr] = c.map(u32::from);
+        let used = load + using + 1;
+        let units = 2 * unit_load + using + 2 * unit_store + 2;
+        [
+            0,
+            5,
+            2,
+            4 * high,
+            4 * divide,
+            3 * load + 1,
+            used,
+            used,
+            used,
+            load + 2,
+            load + using + store,
+            store + 2 * load + using,
+            load + using + branch,
+            load + 1,
+            2 * load + csr + 2,
+            load + 1,
+            3 * store,
+            units,
+            3 * jump + 2,
+            2 * branch + 2,
+            3 * csr,
+        ]
+    };
+    for (isa, flags) in [("rv32imc", "-Os"), ("rv32im", "-O2")] {
+        let f = firmware(isa, flags, &[("kernels.c", include_str!("cpu/kernels.c"))]);
+        for cycles in [CoreCycles::default(), C3, ODD] {
+            for define in [&[][..], &[INTERPRETED]] {
+                let exe = simulator_for(&McuInfo { cycles: Some(cycles), ..mcu(isa) }, &f, define);
+                let out = Command::new(exe).args(["--wait", "0"]).output().unwrap();
+                assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+                let words: Vec<u32> = out.stdout.chunks(4).map(|w| u32::from_le_bytes(w.try_into().unwrap())).collect();
+                assert_eq!(words.len(), 2 * NAMES.len());
+                for (place, first) in [("flash", 0), ("RAM", 1)] {
+                    let took: Vec<u32> = words[first..].iter().step_by(2).map(|w| w - words[0]).collect();
+                    let wanted = expected(&cycles);
+                    for (i, name) in NAMES.iter().enumerate() {
+                        assert_eq!(took[i], wanted[i], "{name} in {place}, {isa} {define:?}, {cycles:?}");
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Firmware writes the flash behind itself: where its code stands decides when it waits, and
 /// nothing else.
 #[test]
@@ -206,15 +300,16 @@ fn at_every_moment() {
 fn noise_for_a_program() {
     let dir = directory("cutting-noise");
     for (seed, isa) in [(0, "rv32ec"), (4, "rv32im")] {
-        let seen = noisy(seed, isa, &dir);
+        let seen = noisy(seed, mcu(isa), &dir);
         println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
         assert!(seen.trace.iter().filter(|l| l.contains(" trap ")).count() > 1000 && seen.numbers.starts_with("code 42 "));
     }
 }
 
-fn noisy(seed: u64, isa: &str, dir: &Path) -> Seen {
+fn noisy(seed: u64, mcu: McuInfo, dir: &Path) -> Seen {
     // Little RAM, because each piece of a run gets a copy of it.
-    let mcu = McuInfo { ram_bytes: 0x2000, ..mcu(isa) };
+    let mcu = McuInfo { ram_bytes: 0x2000, ..mcu };
+    let isa = mcu.isa.as_str();
     let f = firmware_for(&mcu, &["-Os"], &[("noise.c", include_str!("cpu/noise.c")), ("bytes.s", &noise::noise(seed, isa, 400))]);
     let ways = [("translated", None), ("interpreted", Some(INTERPRETED)), ("mixed", Some(MIXED))];
     let ways = ways.map(|(how, define)| (format!("{isa}-{seed} {how}"), simulator_for(&mcu, &f, define.as_slice())));
@@ -323,7 +418,7 @@ fn noise_campaign() {
     let (from, to) = seeds.split_once("..").unwrap();
     for seed in from.parse().unwrap()..to.parse().unwrap() {
         let isa = ["rv32ec", "rv32imc", "rv32emc", "rv32i", "rv32im", "rv32e"][seed as usize % 6];
-        let seen = noisy(seed, isa, &dir);
+        let seen = noisy(seed, mcu(isa), &dir);
         println!("{isa}-{seed}: {}, {} events", seen.numbers, seen.trace.len());
     }
 }

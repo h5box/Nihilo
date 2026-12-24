@@ -1,0 +1,42 @@
+// C004
+use passive
+use monitor/ina180
+use bench
+use world/bench-supply
+use world/bench-load
+
+// A battery of ten cells: the inputs bear 26 V.
+device Wrong {
+    net BUS 36V
+    net LOAD 36V
+    net V5 5V
+    net OUT
+    net PUSH 36V
+    net GND ground
+    u: Ina180a3
+    u.VS -- V5 -- c1: Cap(100nF) -- GND
+    u.GND -- GND
+    u.IN_P -- BUS
+    u.IN_N -- LOAD
+    u.OUT -- OUT -- r1: Res(10k) -- GND
+    harness {
+        shunt: BenchOhms(10mohm)
+        shunt.A -- BUS
+        shunt.B -- LOAD
+        main: BenchSupply
+        main.P -- BUS
+        main.N -- GND
+        logic: BenchSupply
+        logic.P -- V5
+        logic.N -- GND
+        load: BenchLoad
+        load.P -- LOAD
+        load.N -- GND
+        motor: BenchLoad
+        motor.P -- PUSH
+        motor.N -- LOAD
+        push: BenchSupply
+        push.P -- PUSH
+        push.N -- GND
+    }
+}
