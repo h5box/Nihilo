@@ -163,9 +163,15 @@ board.
 Solder mask and silkscreen, heat that leaves through cables, screws and the floor, the breeze of
 a fan, the sun, neighbours of the device; heat that runs directly from the body of a part into
 the air or, under it, into the board; the time it takes. All but the sun and the neighbours make
-the result too hot. The watts are averages over a scenario: a load that is on for a tenth of it
-counts with a tenth of its heat, which is too cool for a device that may stay on. Write a scenario
-in which it does.
+the result too hot.
+
+The watts are averages over a scenario: a load that is on for a tenth of it counts with a tenth
+of its heat, which is too cool for a device that may stay on. So the same is solved once more
+with every part as hot as in its worst second, as if that went on for good (`lasting`). What
+breaks a limit only there is a warning: nobody can tell from a run whether it lasts. A scenario
+in which it does turns the warning into an error. A load that is on for less than two seconds may
+be cut in two by the seconds, which are counted from the start of the scenario, and then counts
+with a part of its power.
 
 ## Voltage lost in copper
 
@@ -190,11 +196,20 @@ power comes in, or else the strongest of the transistors, diodes, resistors and 
 lead to a net which is no supply by name. That net itself is not solved: give it a voltage,
 `net SWITCHED 5V`, if it carries much.
 
-The currents are averages over one scenario and add up to zero in every net: what the parts take
-comes out of the regulator or the connector that feeds them. Of all scenarios each net is
+The currents are averages over one scenario, or over one of its busy seconds: those in which a
+part, or all together, took clearly more than on average. They are what flowed at one time, so
+parts that take turns are not added up. Volts are lost at once, and a second with too few of
+them is an error like a whole scenario. The currents add up to zero in every net: what the parts
+take comes out of the regulator or the connector that feeds them. Of all these each net is
 reported with the one in which it loses most. The pin that keeps least above its `operating`
 minimum, `tightest`, need not be the one that loses most, and the copper gets warmest perhaps in
 yet another scenario, with `dense_amps` in the net: both are looked for in all of them.
+
+Copper does not get warm at once. The heat of 3 A in a track of 0.2 mm, spreading as from a line
+into laminate (0.4 W/mK, 1.9 MJ/m3K), warms it by some 45 K in the first second, a fifth of what
+IPC-2221 gives for good; other widths come to about the same share. So `amps_per_mm` is that of
+whole scenarios, and the densest copper of a busy second is told apart, as `second_per_mm` and
+`second_amps`, where it gets warmer: more than 30 K there are a warning.
 
 `amps_per_mm` is the largest current per width of copper, averaged over squares of 0.5 mm, at
 least 1 mm away from the pads and 0.5 mm from the holes at which currents enter: right at a pad
@@ -226,8 +241,8 @@ Nets that are no supply: what a transistor switches, a motor for instance, or wh
 fuse without a voltage of its own in the source. They are routed as narrow as signals and
 **nothing is said about their current**. Give such a net wide tracks by hand.
 
-Averages hide a load that is on for a part of the scenario only. While it is on, copper loses
-more than reported. A scenario in which it stays on shows that.
+What is on for less than a second counts with its average over that second: while it is on,
+copper loses more than reported.
 
 ## Edges
 

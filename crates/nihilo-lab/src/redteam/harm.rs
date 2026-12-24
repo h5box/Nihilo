@@ -180,6 +180,7 @@ mod tests {
             lines: Default::default(),
             log: Vec::new(),
             supply: SupplyUse::default(),
+            busy: Vec::new(),
             parts,
             pins: vec![pin],
             nets: vec![NetStress::default(); d.nets.len()],

@@ -118,10 +118,11 @@ joint that still conducts.
 - Heat, voltage drop, edges and emissions are steady-state estimates.
   docs/PHYSICS.md says how far each of them can be trusted; where a model is coarse it
   warns too early. Passing P005 is no proof of passing a test laboratory.
-- Heat and voltage drop take the current of a whole scenario on average. An alarm that sounds
-  for one second out of five counts with a fifth of its power, even if in the field it sounds
-  until somebody comes. Write a scenario in which it does so from start to end, at the highest
-  `ambient`: only then `P001` sees it.
+- Heat is judged by the average over a scenario. An alarm that sounds for one second out of
+  five, and in the field until somebody comes, is only a warning of `P001` or `P003`: too hot
+  if its worst second lasted. Write a scenario in which it sounds from start to end; then it
+  is an error. Lost volts (`P002`) count in every second. Seconds are counted from the start
+  of the scenario, so a load that is on for less than two may be seen in part only.
 - The compiler does not know the laws for selling a device: safety, radio, waste, batteries.
 
 ## Reading boards back

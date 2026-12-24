@@ -1,5 +1,5 @@
 //! What the runs of the simulator mean for heat and copper: averages over a
-//! scenario, which is what warms up and what lasts.
+//! scenario, which is what warms up, and over its worst seconds, which may last in the field.
 
 use nihilo_ir::*;
 use std::collections::BTreeMap;
@@ -19,30 +19,55 @@ pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64> {
     out
 }
 
+/// The same if the worst second of every part went on for good. None if that is no more.
+pub fn lasting_watts(d: &Design, runs: &[SimReport]) -> Option<Vec<f64>> {
+    let average = watts(d, runs);
+    let mut out = average.clone();
+    for n in runs.iter().flat_map(|r| &r.nodes) {
+        for (o, s) in out.iter_mut().zip(&n.parts) {
+            *o = o.max(s.second_watts);
+        }
+    }
+    let all: f64 = out.iter().sum();
+    out.iter().zip(&average).any(|(o, a)| o - a > ALIKE * all).then_some(out)
+}
+
 /// The currents of one net, per pin: what it takes out of the net, negative where it
 /// feeds it.
 pub(crate) type Currents = BTreeMap<PinRef, f64>;
 
-/// The currents of every supply net and of ground, scenario by scenario, the largest
-/// first. Scenarios in which every pin takes less than in an earlier one are left out.
-pub(crate) fn currents(d: &Design, runs: &[SimReport]) -> BTreeMap<NetId, Vec<Currents>> {
+/// What the currents are an average over.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Over {
+    Scenario,
+    Second,
+}
+
+/// The currents of every supply net and of ground, scenario by scenario and busy second by
+/// busy second, the largest first. Those in which every pin takes less than in an earlier one
+/// are left out, but no second stands for a scenario: it need not last.
+pub(crate) fn currents(d: &Design, runs: &[SimReport]) -> BTreeMap<NetId, Vec<(Over, Currents)>> {
     let through = |c: &Currents| c.values().filter(|a| **a > 0.0).sum::<f64>();
-    let mut all: BTreeMap<NetId, Vec<Currents>> = BTreeMap::new();
+    let mut all: BTreeMap<NetId, Vec<(Over, Currents)>> = BTreeMap::new();
     for n in runs.iter().flat_map(|r| &r.nodes) {
-        for (net, pins) in balanced(d, &n.parts) {
-            all.entry(net).or_default().push(pins);
+        let average: Vec<f64> = n.parts.iter().map(|s| s.avg_amps).collect();
+        for (over, amps) in [(Over::Scenario, &average)].into_iter().chain(n.busy.iter().map(|b| (Over::Second, b))) {
+            for (net, pins) in balanced(d, amps) {
+                all.entry(net).or_default().push((over, pins));
+            }
         }
     }
     for of_net in all.values_mut() {
-        of_net.sort_by(|a, b| through(b).total_cmp(&through(a)));
-        let mut kept: Vec<Currents> = Vec::new();
-        for c in std::mem::take(of_net) {
-            let covers = |k: &Currents| {
+        of_net.sort_by(|a, b| through(&b.1).total_cmp(&through(&a.1)));
+        let mut kept: Vec<(Over, Currents)> = Vec::new();
+        for (over, c) in std::mem::take(of_net) {
+            let covers = |(of, k): &(Over, Currents)| {
                 let slack = ALIKE * through(k);
-                c.iter().all(|(pin, a)| a.abs() <= k.get(pin).map_or(0.0, |x| x.abs()) + slack)
+                (*of == Over::Scenario || over == Over::Second)
+                    && c.iter().all(|(pin, a)| a.abs() <= k.get(pin).map_or(0.0, |x| x.abs()) + slack)
             };
             if !kept.iter().any(covers) {
-                kept.push(c);
+                kept.push((over, c));
             }
         }
         *of_net = kept;
@@ -53,8 +78,8 @@ pub(crate) fn currents(d: &Design, runs: &[SimReport]) -> BTreeMap<NetId, Vec<Cu
 /// The currents of a net add up to zero: what the parts take comes from the
 /// regulator that makes it or from the socket it enters the board by, and goes back
 /// there. Nets that nothing on the board feeds are left out.
-fn balanced(d: &Design, parts: &[PartStress]) -> BTreeMap<NetId, Currents> {
-    let amps = |part: PartId| parts.get(part).map_or(0.0, |s| s.avg_amps);
+fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, Currents> {
+    let amps = |part: PartId| amps.get(part).copied().unwrap_or(0.0);
     let rail = |pin: PinRef| d.parts[pin.part].pins[pin.pin].filter(|&n| d.nets[n].kind != NetKind::Signal);
     let mut nets: BTreeMap<NetId, Currents> = BTreeMap::new();
     let mut add = |pin: PinRef, amps: f64| {
@@ -180,11 +205,15 @@ mod tests {
         }
     }
 
+    fn averages(r: &SimReport) -> Vec<f64> {
+        r.nodes[0].parts.iter().map(|s| s.avg_amps).collect()
+    }
+
     #[test]
     fn everything_comes_from_the_socket_and_returns() {
         let d = sample();
         let nets =
-            balanced(&d, &one(&d, &[("mcu", 5e-3), ("oled", 8e-3), ("usb.ldo", 14e-3), ("rtop", 34e-6), ("rbot", 34e-6)]).nodes[0].parts);
+            balanced(&d, &averages(&one(&d, &[("mcu", 5e-3), ("oled", 8e-3), ("usb.ldo", 14e-3), ("rtop", 34e-6), ("rbot", 34e-6)])));
         for (net, pins) in &nets {
             let sum: f64 = pins.values().sum();
             assert!(sum.abs() < 1e-12, "{} {sum}", d.nets[*net].name);
@@ -214,7 +243,7 @@ mod tests {
         ];
         let all = currents(&d, &runs);
         let of = |net: &str| -> Vec<Vec<f64>> {
-            all[&d.net_by_name(net).unwrap()].iter().map(|c| c.values().filter(|a| **a > 0.0).copied().collect()).collect()
+            all[&d.net_by_name(net).unwrap()].iter().map(|c| c.1.values().filter(|a| **a > 0.0).copied().collect()).collect()
         };
         let mut both = of("V3V3");
         both.iter_mut().for_each(|c| c.sort_by(f64::total_cmp));
@@ -242,7 +271,7 @@ mod tests {
             let c = compile(&p);
             let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
             let amps = [("a", 36e-3), ("tvs", 1e-9), ("one", 36.5e-3), ("two", 36.5e-3)];
-            let nets = balanced(&d, &one(&d, &amps).nodes[0].parts);
+            let nets = balanced(&d, &averages(&one(&d, &amps)));
             let of = nets.get(&d.net_by_name("VLED").unwrap()).unwrap_or_else(|| panic!("nothing about VLED behind {link}"));
             let feeds: Vec<String> = of.iter().filter(|(_, a)| **a < 0.0).map(|(p, _)| d.pin_path(*p)).collect();
             assert!(of.values().sum::<f64>().abs() < 1e-12);

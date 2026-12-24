@@ -10,6 +10,58 @@ pub struct Seconds {
     counted: u64,
     /// By device and part: ampere-seconds and joules until then, and the most within a second.
     parts: Vec<Vec<[f64; 4]>>,
+    busy: Vec<Busy>,
+}
+
+/// Currents that differ by less than this share of all current are alike.
+const ALIKE: f64 = 0.02;
+
+/// The seconds of one device in which some part took most. No more than there are parts, and
+/// one for all together.
+#[derive(Default)]
+struct Busy {
+    seconds: Vec<Vec<f64>>,
+    /// By part, then for the sum: which of the seconds, and the magnitude.
+    most: Vec<(usize, f64)>,
+}
+
+fn magnitudes(amps: &[f64]) -> Vec<f64> {
+    let sum = amps.iter().map(|a| a.abs()).sum();
+    amps.iter().map(|a| a.abs()).chain([sum]).collect()
+}
+
+impl Busy {
+    fn count(&mut self, amps: Vec<f64>) {
+        let now = magnitudes(&amps);
+        self.most.resize(now.len(), (0, 0.0));
+        let slack = ALIKE * now[amps.len()];
+        let more: Vec<usize> = (0..now.len()).filter(|&i| now[i] > self.most[i].1 + slack).collect();
+        if more.is_empty() {
+            return;
+        }
+        more.iter().for_each(|&i| self.most[i] = (self.seconds.len(), now[i]));
+        self.seconds.push(amps);
+        let mut kept = Vec::new();
+        for (k, second) in std::mem::take(&mut self.seconds).into_iter().enumerate() {
+            let mut of_it = self.most.iter_mut().filter(|m| m.1 > 0.0 && m.0 == k).peekable();
+            if of_it.peek().is_some() {
+                of_it.for_each(|m| m.0 = kept.len());
+                kept.push(second);
+            }
+        }
+        self.seconds = kept;
+    }
+
+    /// Without those that the averages over the scenario cover.
+    fn beyond(&self, average: &[f64]) -> Vec<Vec<f64>> {
+        let average = magnitudes(average);
+        let more = |amps: &&Vec<f64>| {
+            let now = magnitudes(amps);
+            let slack = ALIKE * now[amps.len()];
+            now.iter().zip(&average).any(|(a, b)| *a > b + slack)
+        };
+        self.seconds.iter().filter(more).cloned().collect()
+    }
 }
 
 impl Seconds {
@@ -25,19 +77,26 @@ impl Seconds {
 
     fn count(&mut self, nodes: &[NodeReport]) {
         self.parts.resize(nodes.len(), Vec::new());
-        for (n, parts) in nodes.iter().zip(&mut self.parts) {
+        self.busy.resize_with(nodes.len(), Busy::default);
+        for ((n, parts), busy) in nodes.iter().zip(&mut self.parts).zip(&mut self.busy) {
+            let mut amps = Vec::with_capacity(n.parts.len());
             parts.resize(n.parts.len(), [0.0; 4]);
             for (p, [coulombs, joules, most_coulombs, most_joules]) in n.parts.iter().zip(parts) {
                 let until_now = [p.avg_amps, p.avg_watts].map(|average| average * self.counted as f64);
+                amps.push(until_now[0] - *coulombs);
                 *most_coulombs = most_coulombs.max(until_now[0] - *coulombs);
                 *most_joules = most_joules.max(until_now[1] - *joules);
                 [*coulombs, *joules] = until_now;
             }
+            busy.count(amps);
         }
     }
 
-    /// Notes the worst second in what `finish` returned.
+    /// Notes the worst seconds in what `finish` returned.
     pub fn note(&self, r: &mut SimReport) {
+        for (n, busy) in r.nodes.iter_mut().zip(&self.busy) {
+            n.busy = busy.beyond(&n.parts.iter().map(|p| p.avg_amps).collect::<Vec<_>>());
+        }
         for (p, most) in r.nodes.iter_mut().flat_map(|n| &mut n.parts).zip(self.parts.iter().flatten()) {
             (p.second_amps, p.second_watts) = (most[2], most[3]);
         }

@@ -756,8 +756,10 @@ part named is the one whose pad a contact touches. The reasons:
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in
-`limits` allows, with every part turning as much power into heat as in the hottest run. As a
-warning: it would with a rise that is a quarter larger, and the estimate can be that wrong.
+`limits` allows, with every part turning as much power into heat as in the hottest run, on
+average. As a warning: it would with a rise that is a quarter larger, and the estimate can be
+that wrong; or it would if the worst second of a scenario lasted. If it can last, like an alarm
+that sounds until somebody comes, write a scenario in which it does.
 Parts that heat themselves want more copper around their pads, less power, or a larger
 package. Parts that heat nothing are warmed by their neighbours or by the air in the
 enclosure.
@@ -767,13 +769,15 @@ enclosure.
 Copper between the source of a supply and a pin takes so much voltage that the pin gets less
 than its `operating` range asks for, or more than a tenth of the supply (a warning: 3 %, or a
 pin that gets too little only when the regulator makes the least that it promises). What
-ground loses counts too. Tracks need to be wider or shorter, or the net needs an area of
-copper. "No copper connects" means what it says: the layout is unfinished.
+ground loses counts too, and one second in which it happens is enough. Tracks need to be wider
+or shorter, or the net needs an area of copper. "No copper connects" means what it says: the
+layout is unfinished.
 
 ### P003 - Copper carries too much current
 
 The current per width of copper is so large that by IPC-2221 a track gets more than 30 K
-warmer than the board around it (a warning: 10 K). Make the narrowest part of the net's
+warmer than the board around it (a warning: 10 K, or 30 K if the worst second of a scenario
+lasted). Make the narrowest part of the net's
 tracks wider, use more than one via, or order thicker copper (`copper 70um`).
 
 ### P004 - An edge is too slow or a level too weak

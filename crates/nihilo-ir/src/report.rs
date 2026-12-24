@@ -60,6 +60,10 @@ pub struct NodeReport {
     pub supply: SupplyUse,
     /// Per part, parallel to `Design::parts`.
     pub parts: Vec<PartStress>,
+    /// Average amperes of every part, parallel to `parts`, in the seconds in which one of them
+    /// or all together took clearly more than over the whole scenario: what flows at one time.
+    #[serde(default)]
+    pub busy: Vec<Vec<f64>>,
     /// Every digital, analog and supply pin of real parts that is on a net.
     pub pins: Vec<PinStress>,
     /// Per net, parallel to `Design::nets`.
@@ -273,6 +277,11 @@ pub struct RailDrop {
     /// scenario that brings it about.
     pub amps_per_mm: f64,
     pub dense_amps: f64,
+    /// The same in the worst second of a scenario, where that is more. 0 where it is not.
+    #[serde(default)]
+    pub second_per_mm: f64,
+    #[serde(default)]
+    pub second_amps: f64,
 }
 
 /// Edge quality of a digital net, measured in simulation, 30 % to 70 %.
@@ -302,6 +311,10 @@ pub struct EmissionReport {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct PhysicsReport {
     pub thermal: Option<ThermalReport>,
+    /// The same if the worst second of every part went on for good. None where no part has a
+    /// second that is clearly worse than its scenario.
+    #[serde(default)]
+    pub lasting: Option<ThermalReport>,
     pub rails: Vec<RailDrop>,
     pub edges: Vec<EdgeReport>,
     pub emissions: Vec<EmissionReport>,

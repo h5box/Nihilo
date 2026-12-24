@@ -30,7 +30,7 @@ fn line(volts: &str, half_way: &str, width_mm: f64, extra: &str) -> (Design, Lay
 }
 
 fn found(d: &Design, rails: Vec<RailDrop>) -> Vec<(String, Severity, Vec<String>)> {
-    let r = PhysicsReport { thermal: None, rails, edges: Vec::new(), emissions: Vec::new() };
+    let r = PhysicsReport { rails, ..PhysicsReport::default() };
     findings(d, &r).0.into_iter().map(|f| (f.code, f.severity, f.subject)).collect()
 }
 
@@ -109,4 +109,124 @@ fn a_supply_at_its_lowest_loses_in_copper_too() {
         let said = found(&d, rails).into_iter().find(|f| f.0 == "P002" && f.2[1] == "half.V").map(|f| f.1);
         assert_eq!(said, wanted, "{least}");
     }
+}
+
+/// A lamp that works from `least` on and a heater, both at the end of one track.
+fn beside_a_heater(width_mm: f64, least: f64) -> (Design, Layout) {
+    let mut d = design(
+        "use passive\nuse led/ws2812b\nuse power/ap2112k\nuse connector/header
+        device T {
+            net VIN 5V; net V 3.3V; net GND ground; u: Ap2112k33; j: Header4
+            u.VIN -- VIN; u.EN -- VIN; u.VOUT -- V; u.GND -- GND; j.P1 -- VIN; j.P2 -- GND
+            lamp: Ws2812b; lamp.VDD -- V; lamp.VSS -- GND; heater: Res(22ohm); heater.A -- V; heater.B -- GND
+            board { size 100mm x 40mm }
+        }",
+    );
+    let vdd = pin(&d, "lamp.VDD");
+    let lamp = d.parts[vdd.part].def;
+    d.defs[lamp].pins[vdd.pin].operating = Some(Range { min: least, max: 5.5 });
+    let mut l = Layout::default();
+    put(&d, &mut l, &[("u", 10.0, 20.0, 0.0), ("j", 5.0, 5.0, 0.0), ("lamp", 90.0, 20.0, 0.0), ("heater", 80.0, 30.0, 0.0)]);
+    let pad = |path: &str| {
+        let r = pin(&d, path);
+        let pad = d.footprint(r.part).pads.iter().find(|p| d.pad_pin(r.part, p) == Some(r)).unwrap();
+        l.placement(r.part).unwrap().apply((pad.x, pad.y))
+    };
+    let (out, vdd, a) = (pad("u.VOUT"), pad("lamp.VDD"), pad("heater.A"));
+    for (from, to) in [(out, vdd), (vdd, a)] {
+        l.tracks.push(Track { net: net(&d, "V"), layer: Layer::Top, width_mm, from, to });
+    }
+    (d, l)
+}
+
+/// Five seconds. The lamp takes 10 mA all the time, the heater its current in each of the
+/// given seconds.
+fn on_for(d: &Design, amps: f64, seconds: usize) -> SimReport {
+    let mut run = quiet_run(d, 5.0);
+    let [lamp, heater, u] = ["lamp", "heater", "u"].map(|p| part(d, p));
+    let n = &mut run.nodes[0];
+    let watts = 0.125 * amps * amps;
+    let (share, on) = (seconds as f64 / 5.0, if seconds > 0 { amps } else { 0.0 });
+    n.parts[lamp] = PartStress { avg_amps: 0.01, second_amps: 0.01, ..PartStress::default() };
+    n.parts[heater] = PartStress {
+        avg_amps: share * on,
+        avg_watts: share * watts,
+        second_amps: on,
+        second_watts: if seconds > 0 { watts } else { 0.0 },
+        ..PartStress::default()
+    };
+    n.parts[u] = PartStress { avg_amps: 0.01 + share * on, second_amps: 0.01 + on, ..PartStress::default() };
+    if (1..5).contains(&seconds) {
+        let mut busy = vec![0.0; d.parts.len()];
+        (busy[lamp], busy[heater], busy[u]) = (0.01, on, 0.01 + on);
+        n.busy.push(busy);
+    }
+    run
+}
+
+fn judged(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<Diag> {
+    let heat = |watts: Vec<f64>| nihilo_physics::heat(d, l, &watts, d.limits.ambient_c.max);
+    let (thermal, lasting) = (Some(heat(watts(d, runs))), lasting_watts(d, runs).map(heat));
+    findings(d, &PhysicsReport { thermal, lasting, rails: rails(d, l, runs), ..PhysicsReport::default() }).0
+}
+
+/// Whether a pin or a net gets too little for sure.
+fn starved(found: &[Diag]) -> bool {
+    of(found, "P002").contains(&Severity::Error)
+}
+
+fn of(found: &[Diag], code: &str) -> Vec<Severity> {
+    found.iter().filter(|f| f.code == code).map(|f| f.severity).collect()
+}
+
+/// Volts are lost at once: whoever gets too few of them in one second out of five does not
+/// work then, whatever the average says.
+#[test]
+fn a_second_is_enough_to_lose_volts() {
+    let (d, l) = beside_a_heater(1.0, 3.25);
+    for (seconds, wanted) in [(0, false), (1, true), (5, true)] {
+        let found = judged(&d, &l, &[on_for(&d, 1.5, seconds)]);
+        assert_eq!(starved(&found), wanted, "{seconds}: {found:?}");
+    }
+    let rail = rails(&d, &l, &[on_for(&d, 1.5, 1)]).into_iter().find(|r| r.net == net(&d, "V")).unwrap();
+    assert!((rail.amps - 1.51).abs() < 1e-9 && rail.tightest.unwrap().0 == pin(&d, "lamp.VDD"), "{rail:?}");
+}
+
+/// Parts that take turns do not lose volts together.
+#[test]
+fn seconds_are_not_added_up() {
+    let (d, l) = beside_a_heater(1.0, 3.25);
+    let mut run = on_for(&d, 0.7, 1);
+    let [lamp, heater] = ["lamp", "heater"].map(|p| part(&d, p));
+    let n = &mut run.nodes[0];
+    (n.parts[lamp].avg_amps, n.parts[lamp].second_amps) = (0.14, 0.7);
+    n.busy[0][lamp] = 0.0;
+    assert!(!starved(&judged(&d, &l, &[run.clone()])));
+    run.nodes[0].busy[0][lamp] = 0.7;
+    assert!(starved(&judged(&d, &l, &[run.clone()])));
+    run.nodes[0].busy[0][heater] = 0.0;
+    assert!(!starved(&judged(&d, &l, &[run])));
+}
+
+/// Copper and parts take longer than a second to get as hot as they ever do. What is on for a
+/// moment is no error, but somebody has to know what happens if it stays on.
+#[test]
+fn heat_that_may_last_is_a_warning() {
+    let (d, l) = beside_a_heater(0.3, 3.0);
+    for (seconds, copper, part) in
+        [(0, None, None), (1, Some(Severity::Warning), Some(Severity::Warning)), (5, Some(Severity::Error), Some(Severity::Error))]
+    {
+        let found = judged(&d, &l, &[on_for(&d, 2.0, seconds)]);
+        assert_eq!(of(&found, "P003"), Vec::from_iter(copper), "{seconds}: {found:?}");
+        let board: Vec<&Diag> = found.iter().filter(|f| f.code == "P001" && f.subject == ["board"]).collect();
+        assert_eq!(board.iter().map(|f| f.severity).collect::<Vec<_>>(), Vec::from_iter(part), "{seconds}: {found:?}");
+        let said = found.iter().filter(|f| f.code != "P002" && f.message.contains("if ") && f.message.contains("lasted")).count();
+        assert_eq!(said, found.iter().filter(|f| f.code != "P002" && seconds == 1).count(), "{found:?}");
+    }
+    // A scenario in which it stays on says it for good, whatever the others say.
+    let found = judged(&d, &l, &[on_for(&d, 2.0, 1), on_for(&d, 2.0, 5)]);
+    assert_eq!(of(&found, "P003"), [Severity::Error]);
+    assert!(of(&found, "P001").iter().all(|s| *s == Severity::Error), "{found:?}");
+    // Nor does a harmless second say anything.
+    assert_eq!(judged(&d, &l, &[on_for(&d, 0.05, 1)]).len(), 0);
 }

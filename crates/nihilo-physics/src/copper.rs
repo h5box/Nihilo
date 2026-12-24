@@ -1,7 +1,7 @@
 //! Voltage lost in the copper of supply nets.
 
 use crate::judge;
-use crate::load::{Currents, currents};
+use crate::load::{Currents, Over, currents};
 use crate::network::Network;
 use crate::sheet::{Groups, Lattice, Sheet};
 use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, place, point_segment};
@@ -27,16 +27,30 @@ const NEAR_HOLE_MM: f64 = 0.5;
 /// loses most. The currents of a net are those of that one scenario, so what goes
 /// into a regulator and what comes out of it belong together. The tightest pin and the
 /// densest copper may be those of another scenario: each limit has its own worst case.
+/// Volts are lost at once, so a busy second counts for them like a scenario. Copper takes
+/// longer to get warm: what it carries in such a second is told apart.
 pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
-    let worst = |(net, scenarios): (NetId, Vec<Currents>)| {
-        let one = |c: &Currents| Some(Rail::new(d, l, net, &c.iter().map(|(p, a)| (*p, *a)).collect::<Vec<_>>())?.report(CELL_MM));
-        scenarios.iter().filter_map(one).reduce(|a, b| {
+    let worst = |(net, loads): (NetId, Vec<(Over, Currents)>)| {
+        let one = |(over, c): &(Over, Currents)| {
+            let r = Rail::new(d, l, net, &c.iter().map(|(p, a)| (*p, *a)).collect::<Vec<_>>())?.report(CELL_MM);
+            Some(match over {
+                Over::Scenario => r,
+                Over::Second => {
+                    RailDrop { second_per_mm: r.amps_per_mm, second_amps: r.dense_amps, amps_per_mm: 0.0, dense_amps: 0.0, ..r }
+                }
+            })
+        };
+        let all = loads.iter().filter_map(one).reduce(|a, b| {
             let mut worst = if b.worst_volts > a.worst_volts { b } else { a };
             worst.tightest = [a, b].into_iter().filter_map(|r| r.tightest).min_by(|x, y| spare(d, net, x).total_cmp(&spare(d, net, y)));
             let dense = if judge::warmth(d, &b) > judge::warmth(d, &a) { b } else { a };
             (worst.amps_per_mm, worst.dense_amps) = (dense.amps_per_mm, dense.dense_amps);
+            let dense = if judge::brief_warmth(d, &b) > judge::brief_warmth(d, &a) { b } else { a };
+            (worst.second_per_mm, worst.second_amps) = (dense.second_per_mm, dense.second_amps);
             worst
-        })
+        })?;
+        let more = judge::brief_warmth(d, &all) > judge::warmth(d, &all);
+        Some(if more { all } else { RailDrop { second_per_mm: 0.0, second_amps: 0.0, ..all } })
     };
     currents(d, runs).into_iter().filter_map(worst).collect()
 }
@@ -113,7 +127,17 @@ impl<'a> Rail<'a> {
         let tightest = used.clone().map(|(r, _)| (*r, drop(*r))).filter(|x| spare(self.d, self.net, x).is_finite());
         let tightest = tightest.min_by(|a, b| spare(self.d, self.net, a).total_cmp(&spare(self.d, self.net, b)));
         let amps = used.map(|(_, a)| a).sum();
-        RailDrop { net: self.net, amps, worst_volts, at, tightest, amps_per_mm: mesh.densest(&flows), dense_amps: amps }
+        RailDrop {
+            net: self.net,
+            amps,
+            worst_volts,
+            at,
+            tightest,
+            amps_per_mm: mesh.densest(&flows),
+            dense_amps: amps,
+            second_per_mm: 0.0,
+            second_amps: 0.0,
+        }
     }
 
     /// What a pin loses that no copper connects with the source.
