@@ -299,7 +299,24 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                     return Err(lacks("words that say what it means"));
                 }
                 let brief = a.string("a description")?.into();
-                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, brief });
+                let ask = if a.eat("ask") {
+                    let what = a.string("what to measure, in English")?.to_string();
+                    let what_zh = a.string("the same in Chinese")?.to_string();
+                    let Some(arg) = a.peek().filter(|_| a.eat("within")) else {
+                        let text = "`ask` does not say how far off the answer may be";
+                        return Err(Diag::error("E021", text)
+                            .at(&n.head.span)
+                            .help("for example `ask \"light on the bench\" \"台面照度\" within 50`"));
+                    };
+                    let within = a.next("how far off the answer may be").and_then(|x| crate::read::quantity(x, default.unit))?;
+                    if within < 0.0 {
+                        return Err(wrong(arg, "no less than 0"));
+                    }
+                    Some(Ask { what, what_zh, within })
+                } else {
+                    None
+                };
+                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, brief, ask });
             }
             "model" => {
                 for s in n.block.iter().flatten() {
@@ -1804,6 +1821,17 @@ mod tests {
         assert_eq!(read(r#"lux 0 0..1 "light on it""#).unwrap().bench, None);
         for lacking in ["lux 0", "lux 0 0..1", "lux 0 bench", r#"lux 0 "light on it""#] {
             assert_eq!(read(lacking).unwrap_err().code, "E022", "{lacking}");
+        }
+        let asked = read(r#"lux 0 0..65535 "light on it" ask "light on the bench" "台面照度" within 50"#).unwrap().ask.unwrap();
+        assert_eq!((&asked.what[..], &asked.what_zh[..], asked.within), ("light on the bench", "台面照度", 50.0));
+        for wrong in [
+            r#"ask "light""#,
+            r#"ask "light" "光""#,
+            r#"ask "light" "光" within"#,
+            r#"ask "light" "光" within 1V"#,
+            r#"ask "light" "光" within -1"#,
+        ] {
+            assert_eq!(read(&format!("lux 0 0..65535 \"light on it\" {wrong}")).unwrap_err().code, "E021", "{wrong}");
         }
         for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");

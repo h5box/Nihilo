@@ -562,6 +562,14 @@ of simulations:
    the error of a meter of the 3 1/2 digit class and a quarter of the spread, for what the
    models leave out, but never more than half the way to the reading of the nearest board with
    a fault.
+   A number that the firmware says and that follows the room gets a second range
+   (`plan/around.rs`, `TestPlan::compared`). What a person can measure beside the jig is what
+   packages mark with `ask`. A board with nominal values is tried at five values of each, which
+   gives the slope of the number and how far it leaves a straight line; what the slope explains is
+   taken out of the boards of the matrix, and the rest gets limits as above, plus `Ask::within`
+   times the slope. The number counts as following only if its slope moves it by more than what
+   is left. `test.py` shifts this range to the values it is told. `Coverage` does not count what
+   only this range finds, for the operator may have nothing to measure with.
 3. **Choice.** One board with each fault goes through the candidates. Steps are taken as they
    find most faults per second of the operator's time, and go again if the others find
    everything they do. A look at every display is always among them: nothing measures a picture,

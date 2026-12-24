@@ -1222,7 +1222,9 @@ stimulus lux 0 0..65535 bench 100..1000 "light on it"
 ```
 
 The limits then allow for all of that, and what depends on it is no step. For the property of a
-piece, such as the error of a sensor, that is its whole range. Leave it as it is where the
+piece, such as the error of a sensor, that is its whole range. If a person can measure it on the
+bench, add `ask` (see `stimulus` in the language reference): the test then holds what the board says
+against that, instead of letting pass whatever some bench could make it say. Leave it as it is where the
 value never differs from the start on a test bench, such as a fault that only a scenario
 brings.
 

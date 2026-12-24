@@ -324,6 +324,20 @@ pub struct StimulusDef {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bench: Option<Range>,
     pub brief: String,
+    /// It is the same for every board on the bench, and a person can tell what it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ask: Option<Ask>,
+}
+
+/// What a person at a test bench is asked to measure.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Ask {
+    /// "temperature of the air beside the jig"
+    pub what: String,
+    /// The same in Chinese.
+    pub what_zh: String,
+    /// The answer may be so far from what the part gets, in the unit of the stimulus.
+    pub within: f64,
 }
 
 /// Behavioural model written in C against `nh_model.h`.
