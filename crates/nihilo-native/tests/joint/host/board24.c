@@ -25,6 +25,7 @@ static struct {
     bool on, latched; /* of the timer */
     int waking;       /* periods until the gate driver is ready */
     int asleep;       /* periods since its enable went */
+    int trimmed;      /* periods for which its amplifiers have looked for their zero */
     bool broken;      /* it has seen a fault, and says so until it has slept */
     int miso;         /* 0 in order, 1 cut, 2 on ground */
     bool no_magnet;
@@ -56,6 +57,7 @@ static void driver(void) {
             H.broken = false;
         }
         H.waking = 20;
+        H.trimmed = 0;
     } else {
         H.asleep = 0;
         H.waking -= H.waking > 0;
@@ -88,13 +90,17 @@ static void pass(void) {
     bench_sense(&B, &in);
     hal_motor_sample s = {0};
     for (int k = 0; k < 3; k++) {
-        double out = 1.65 + 0.040 * (double)in.amps[k];
+        /* 2 mohm and 20 V/V. Up to 4 mV beside the zero, less after 100 us with CAL high; how much less is an
+         * assumption. As long as CAL is high the inputs are shorted. */
+        double off = k == 0 ? (H.trimmed > 2 ? 0.001 : 0.004) : 0;
+        double out = 1.65 + 20 * (off + (H.level[PIN_ZERO] ? 0 : 0.002 * (double)in.amps[k]));
         out = out < 0.25 ? 0.25 : out > 3.05 ? 3.05 : out; /* the amplifiers do not reach further */
         s.current[k] = code(awake() ? out : 0);
     }
     s.input[0] = code(B.bus * 6800 / 106800);
     s.input[1] = code(ntc(H.board_c, 3380));
     s.input[2] = code(ntc(H.motor_c, 3988));
+    H.trimmed += awake() && H.level[PIN_ZERO];
     if (H.step) {
         H.step(NULL, &s);
     }
@@ -325,6 +331,8 @@ static void ready(void) {
 
 static void test_new_board(void) {
     wait(0.2);
+    BETWEEN("periods for the zero of the amplifiers", H.trimmed, 3, 10);
+    IS("which are over", H.level[PIN_ZERO], false);
     torque(1);
     move(0.01);
     IS("refused without calibration", H.told.refused, true);

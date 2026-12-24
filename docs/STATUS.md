@@ -393,14 +393,13 @@ and across the magnets. An encoder that keeps saying the same valid angle looks 
 
 Of the gear, damping and moments of inertia are estimates; its stiffness is the same at every load, and nothing wears.
 
-The example of such a joint in the repository of Nihilo does not compile yet. Its source names parts that
-the registry does not have: shunts, an electrolytic capacitor and a thermistor, a surge clamp for 33 V, a
-buck converter and a crystal. The STM32G431 lacks the functions `bridge`, `spi` and `can` and what makes firmware
-run on it, the encoder has no shaft that a motor could turn, and a package without parts cannot bring its
-sources to a firmware. With stand-ins for all of these the firmware runs on the simulated chip, calibrates
-itself, holds its torque at stall and takes six attacks as its scenarios say; that is a trial and no test
-repeats it. Firmware that writes flash is not simulated, so a calibration is lost with the supply. The board
-is meant to be round, which the compiler cannot lay out yet; the source says a square of 60 mm.
+The example of such a joint in the repository of Nihilo does not compile yet. The registry lacks its
+buck converter and its shunts of 2 mohm, the encoder has no shaft that a motor could turn, and the STM32G431 lacks the
+functions `bridge`, `spi` and `can`. With stand-ins for these the firmware runs on the simulated chip, calibrates
+itself, holds torque at stall with 5, 10 and 20 A and does in eight attacks what its scenarios say; that is a trial
+and no test repeats it. Firmware that writes flash is not simulated, so a calibration is lost with the supply. The
+source asks for a round board, which the compiler cannot lay out yet. The line of the emergency stop is a single
+one: it takes the gates away without firmware, but nothing watches whether the chip behind it still works.
 
 ## The page for people
 

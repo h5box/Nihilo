@@ -159,11 +159,31 @@ calculated in six seconds with a hundredth of the heat capacity.
 `examples/joint24` as a whole, with the firmware on the simulated STM32G431, has run in a trial with stand-ins for
 the parts that are missing (docs/STATUS.md). In seven seconds of its time it calibrated itself over the bus: 50.6 mohm and
 28.7 uH, 7 pairs, 0.2 degrees beside the electrical zero, 419 ns lost of each pulse, against 49.4, 28.6, 7, 0 and about
-406. With 4.88 A at stall it pushed with 0.1332 Nm where kt times current is 0.1333.
+406. With 4.88 A at stall it pushed with 0.1332 Nm where kt times current is 0.1333. That was with shunts of 1 mohm. As the
+board stands now, with a calibration given over the bus, a brake that feels 0.0129 Nm of friction less than the magnets give:
+
+| | expected | at the brake |
+|---|---|---|
+| 10 A at stall, 4.1 Nm at the joint | 0.260 Nm | 0.259 to 0.260 Nm |
+| 20 A at stall, 8 Nm at the joint | 0.520 Nm | 0.518 to 0.519 Nm |
+| plug pulled at 240 rad/s of the motor, then a stop | supply below 34 V | 30.6 V |
 
 The same control, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred
-thousand periods. A period takes 1440 instructions, 1800 at most, of the 4250 cycles that `hal_motor.h` leaves
-at 170 MHz and 20 kHz.
+thousand periods. A period takes 1440 instructions, 1800 at most. `hal_motor.h` leaves 4250 cycles at 170 MHz and
+20 kHz, of which the converter, the way into the interrupt and one frame of the encoder take about 1600: a period in which
+everything is long comes close to the end. Duties that come late count one period later, which makes the current
+overshoot and nothing worse.
+
+## The board
+
+`examples/joint24` sits behind the motor. What it asks of whoever builds it in:
+
+- a magnet, magnetized across, on the axis of the motor, 0.5 to 2.5 mm above the encoder and within 0.5 mm of its middle;
+- a fuse of 15 A in the cable of the supply: nothing on the board switches off a supply that feeds a broken transistor;
+- pin 4 of the bus is the ground of the board. Supply and bus of a chain must have one ground, joined where the supply
+  comes from, so that no current of a motor finds its way through the thin wire of the bus;
+- the line of the emergency stop is closed, 3.3 V against pin 4, while the machine may move. Open or cut takes the gates away.
+  It is a single line through a single gate: a machine that can hurt somebody needs a switch in its supply as well.
 
 Not shown, not modelled:
 

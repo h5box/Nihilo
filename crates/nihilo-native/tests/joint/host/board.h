@@ -6,6 +6,7 @@
 
 enum {
     PIN_ENABLE,
+    PIN_ZERO,
     PIN_PERMIT,
     PIN_FAULT,
     PIN_LED,
@@ -20,6 +21,7 @@ enum {
 };
 
 #define BOARD_ENABLE ((hal_pin)PIN_ENABLE)
+#define BOARD_ZERO ((hal_pin)PIN_ZERO)
 #define BOARD_PERMIT ((hal_pin)PIN_PERMIT)
 #define BOARD_FAULT ((hal_pin)PIN_FAULT)
 #define BOARD_LED ((hal_pin)PIN_LED)
@@ -33,7 +35,6 @@ enum {
 #define BOARD_ENC ((hal_spi){0, 0, 0})
 #define BOARD_NET ((hal_can){0, 0})
 #define BOARD_DRIVE ((hal_motor){0})
-#define BOARD_SHUNT_U_MILLIOHMS 1
 #define BOARD_RTOP_OHMS 100000
 #define BOARD_RBOTTOM_OHMS 6800
 

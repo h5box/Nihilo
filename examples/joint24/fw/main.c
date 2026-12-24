@@ -13,10 +13,11 @@
 #define PWM_HERTZ 20000
 #define DEAD_NS 200
 
-/* GAIN of the DRV8323H on DVDD: 40 V/V around half of the supply. */
-#define SHUNT_GAIN 40.0f
+/* GAIN of the DRV8323H open: 20 V/V around half of the supply. */
+#define SHUNT_GAIN 20.0f
+#define SHUNT_OHMS 2e-3f
 #define SUPPLY_VOLTS 3.3f
-#define AMPS_FULL (SUPPLY_VOLTS / (SHUNT_GAIN * (float)BOARD_SHUNT_U_MILLIOHMS * 1e-3f))
+#define AMPS_FULL (SUPPLY_VOLTS / (SHUNT_GAIN * SHUNT_OHMS))
 #define BUS_FULL (SUPPLY_VOLTS * (float)(BOARD_RTOP_OHMS + BOARD_RBOTTOM_OHMS) / (float)BOARD_RBOTTOM_OHMS)
 
 /* Both have 10 kohm at 25 C, against a resistor of as many ohms to the supply. NCP18XH103F03RB on the board: B
@@ -27,6 +28,9 @@
 
 /* The gate driver is awake 1 ms after its enable, and asleep 1 ms after it is gone. */
 #define WAKE (PWM_HERTZ * 2 / 1000)
+/* Then its amplifiers look for their zero as long as CAL is high, which has to be 100 us. */
+#define ZERO_FROM 12
+#define ZERO_TO 6
 
 #define CAN_HERTZ 1000000
 #define CAN_FAST_HERTZ 5000000
@@ -35,15 +39,17 @@
 static const joint_config CONFIG = {
     .hertz = PWM_HERTZ,
     .delay = 0.5f, /* hal_motor.h */
-    /* The low sides are on for 2.5 us at least: what the amplifiers take to settle. */
+    /* The low sides are on for 2.5 us at least and the currents are sampled in the middle of that: the
+     * amplifiers settle within 0.6 us. */
     .duty_max = 0.95f,
     .amps_max = 20,
     .amps_trip = 32,
     .volts_min = 10,
     .volts_soft = 27,
-    .volts_max = 32,
-    .board_warm = 85,
-    .board_hot = 105,
+    .volts_max = 33,
+    /* Of the board beside the lower transistors. The controller bears 85 C around it. */
+    .board_warm = 70,
+    .board_hot = 85,
     /* mjbots mj5208: registry/motor/brushless says where each number comes from. */
     .poles = 7,
     .kt = 0.0273f,
@@ -52,8 +58,9 @@ static const joint_config CONFIG = {
     .winding_k_w = 0.5f,
     .winding_s = 20,
     .copper_ohms = 0.047f,
-    /* ANGLECOM is as old as nothing: the encoder makes up for its own delay. */
-    .encoder_age_s = 0,
+    /* The encoder makes up for its own delay. The angle is that of the period before, taken 8 us after its
+     * currents: read_encoder(). */
+    .encoder_age_s = 42e-6f,
     .encoder_hertz = 300,
     .ratio = 15,
     .torque_max = 8,
@@ -90,18 +97,26 @@ static bool whole(uint16_t frame) {
     return !(frame & FRAME_ERROR) && !(__builtin_popcount(frame) & 1);
 }
 
-/* Two frames: one for the state of the chip that the last period asked for, one for the angle now. A wire
- * that is cut reads as ones because of its pull-up, one on ground as zeros: the first has the bit
- * for an error, the second lacks the one for being ready. */
+/* A period has two frames. The first, always at the same moment, makes the chip take its angle and brings
+ * the state that was asked for before. The second brings that angle, and it is sent when the bridge has
+ * its orders: a period in which everything is long has no time to wait for it. So the next one uses it.
+ * A wire that is cut reads as ones because of its pull-up, one on ground as zeros: the state then has the
+ * bit for an error, or lacks the one for being ready. */
+static struct {
+    uint16_t asked, angle;
+} encoder;
+
 static bool read_encoder(uint32_t *turn) {
-    static uint16_t asked = 0;
     uint16_t state = hal_spi_exchange16(BOARD_ENC, BOARD_ENC_CS, READ_ANGLE);
-    bool fine =
-        asked == READ_DIAGNOSE && whole(state) && (state & OFFSETS_READY) && !(state & (FIELD_WEAK | CORDIC_OVERFLOW));
-    asked = asked == READ_DIAGNOSE && !whole(state) ? READ_ERRORS : READ_DIAGNOSE;
-    uint16_t angle = hal_spi_exchange16(BOARD_ENC, BOARD_ENC_CS, asked);
-    *turn = (uint32_t)(angle & 0x3fffu) << 18;
-    return fine && whole(angle);
+    bool fine = encoder.asked == READ_DIAGNOSE && whole(state) && (state & OFFSETS_READY) &&
+                !(state & (FIELD_WEAK | CORDIC_OVERFLOW));
+    encoder.asked = encoder.asked == READ_DIAGNOSE && !whole(state) ? READ_ERRORS : READ_DIAGNOSE;
+    *turn = (uint32_t)(encoder.angle & 0x3fffu) << 18;
+    return fine && whole(encoder.angle);
+}
+
+static void fetch_angle(void) {
+    encoder.angle = hal_spi_exchange16(BOARD_ENC, BOARD_ENC_CS, encoder.asked);
 }
 
 /* ------------------------------------------------- between main() and period() */
@@ -159,6 +174,7 @@ static void period(void *context, const hal_motor_sample *now) {
         rest = 2 * WAKE;
     }
     hal_pin_write(BOARD_ENABLE, rest <= WAKE);
+    hal_pin_write(BOARD_ZERO, rest <= ZERO_FROM && rest > ZERO_TO);
 
     joint_sense in = {
         .bus = (float)now->input[0] / 65535.0f * BUS_FULL,
@@ -184,6 +200,7 @@ static void period(void *context, const hal_motor_sample *now) {
         on = out.on;
         hal_motor_on(BOARD_DRIVE, on);
     }
+    fetch_angle();
     run_errand();
     __atomic_store_n(&periods, periods + 1, __ATOMIC_RELEASE);
 }
@@ -263,6 +280,7 @@ int main(void) {
     hal_init();
     hal_pin_mode(BOARD_ENABLE, HAL_OUT);
     hal_pin_write(BOARD_ENABLE, false);
+    hal_pin_mode(BOARD_ZERO, HAL_OUT);
     hal_pin_mode(BOARD_PERMIT, HAL_IN);
     hal_pin_mode(BOARD_LED, HAL_OUT);
     hal_pin_mode(BOARD_ENC_CS, HAL_OUT);
