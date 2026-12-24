@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "What goes through the air between two LoRa radios: whole frames, with their time, their strength and what disturbs them"

@@ -1,0 +1,19 @@
+# Ai-Thinker, Ra-01SH Specification V1.1: page 8 for the operating range of the module
+# Semtech, DS.SX1261-2.W.APP, revision 1.1, December 2017, for the chip: pages 14 and 21; the inputs from the table of levels
+part,what,pin,low,high,page
+Ra01sh,operating,3V3,2.7V,3.6V,8
+Ra01sh,ambient,,-40C,85C,8
+Ra01sh,absolute,3V3,-0.5V,3.9V,14
+Ra01sh,esd-hbm,,,2kV,14
+Ra01sh,absolute,RESET,-0.3V,,21
+Ra01sh,over-supply,RESET,,0.3V,21
+Ra01sh,absolute,SCK,-0.3V,,21
+Ra01sh,over-supply,SCK,,0.3V,21
+Ra01sh,absolute,MOSI,-0.3V,,21
+Ra01sh,over-supply,MOSI,,0.3V,21
+Ra01sh,absolute,NSS,-0.3V,,21
+Ra01sh,over-supply,NSS,,0.3V,21
+Ra01sh,max,DIO1,,2.5mA,21
+Ra01sh,max,DIO2,,2.5mA,21
+Ra01sh,max,BUSY,,2.5mA,21
+Ra01sh,max,MISO,,2.5mA,21

@@ -87,6 +87,10 @@ void bench_tell(bench *b, int port, const nh_msg *m);
 /* What the model has said with nh_listen(), or NULL */
 const nh_msg *bench_listens(const bench *b, int port);
 
+/* The last packet that went out with nh_radio(), and one that comes in. */
+const void *bench_aired(const bench *b, size_t *length);
+void bench_radio(bench *b, const void *bytes, size_t length);
+
 const char *bench_said(const bench *b); /* bytes given to nh_console() */
 const char *bench_log(const bench *b);  /* notes and faults, one per line */
 int bench_faults(const bench *b);

@@ -1,0 +1,90 @@
+// A small processor that writes down every frame it hears, and answers it.
+use mcu/ch32v003
+use radio/ra-01sh
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+use world/lora-node
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    r: Ra01sh
+    r.3V3 -- V3
+    r.GND -- GND
+    mcu.out(nss) -- r.NSS
+    mcu.out(sck) -- r.SCK
+    mcu.out(mosi) -- r.MOSI
+    mcu.in(miso) -- r.MISO
+    mcu.out(reset) -- r.RESET
+    mcu.in(busy) -- r.BUSY
+    mcu.in(dio1) -- r.DIO1
+    // The antenna is plugged into the socket on the module.
+    r.ANT -- ant: TestPoint
+    r.TXEN -- tx: TestPoint
+    r.DIO3 -- dio3: TestPoint
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+        far: LoraNode
+    }
+    board {
+        size 60mm x 45mm
+        place usb.j edge bottom
+        place j edge right
+        place dtx near j.P2 within 6mm
+    }
+    limits { quantity 100 }
+}
+
+// 14 dBm there, less 100 dB.
+scenario heard for 800ms {
+    expect term "ready" by 250ms
+    at 300ms send far "ping\n"
+    expect term " dBm ping" by 400ms
+    expect far "got 4" by 500ms
+    at 550ms send far "again\n"
+    expect term " dBm again" by 650ms
+    expect far "got 5" by 750ms
+    expect term never "ERR"
+}
+
+// It gets quieter until nothing arrives, and comes back.
+scenario farther for 1.6s {
+    at 200ms set far.loss 135
+    at 300ms send far "whisper\n"
+    // -121 dBm, and the noise of 125 kHz with -117.
+    expect term "-115 dBm whisper" by 400ms
+    expect far "got 7" by 500ms
+    at 550ms set far.loss 170
+    at 600ms send far "nobody\n"
+    at 750ms set far.loss 80
+    at 800ms send far "back\n"
+    expect term "-66 dBm back" by 900ms
+    expect far "got 4" by 1s
+    expect term never "nobody"
+    expect term never "ERR"
+}

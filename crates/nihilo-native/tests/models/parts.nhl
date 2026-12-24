@@ -33,6 +33,8 @@ use sensor/max31855
 use sensor/mlx90614
 use sensor/max31865
 use display/tsc2046
+use radio/ra-01sh
+use world/lora-node
 use switch/ec11e
 use relay/hf2150
 use relay/srd
@@ -94,6 +96,9 @@ device Parts {
     kiln: Max31855K
     kiln.VCC -- V3
     kiln.GND -- GND
+    lora: Ra01sh
+    lora.3V3 -- V3
+    lora.GND -- GND
     screen: Tsc2046
     screen.VCC -- V3
     screen.IOVDD -- V3
@@ -216,6 +221,7 @@ device Parts {
 
     harness {
         ear: Speaker
+        far: LoraNode
         host: UsbHost
         term: Terminal(115200baud)
         term.GND -- GND
