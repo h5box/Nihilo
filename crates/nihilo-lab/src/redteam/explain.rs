@@ -3,6 +3,7 @@
 
 use super::acts::What;
 use super::attack::{Attack, Cause, During, Move, volts};
+use super::device::Spared;
 use super::harm::{self, HEAT_SECONDS};
 use super::lists::{Facts, shown};
 use super::proof::Proof;
@@ -66,7 +67,8 @@ pub fn not_simulated(a: &Attack, why: &Diag) -> Diag {
 }
 
 /// Contacts that no spark was sent into.
-pub fn untouched(grounded: &[String], loose: &[String]) -> Option<Diag> {
+pub fn untouched(spared: &Spared) -> Option<Diag> {
+    let Spared { grounded, loose, inside } = spared;
     let mut parts = Vec::new();
     if !grounded.is_empty() {
         parts.push(format!("{} (on ground)", grounded.join(", ")));
@@ -74,11 +76,14 @@ pub fn untouched(grounded: &[String], loose: &[String]) -> Option<Diag> {
     if !loose.is_empty() {
         parts.push(format!("{} (not connected)", loose.join(", ")));
     }
+    if !inside.is_empty() {
+        parts.push(format!("{} (in the housing of the connector)", inside.join(", ")));
+    }
     let text = format!("contacts that were not struck: {}", parts.join("; "));
     (!parts.is_empty()).then(|| {
         Diag::note("R009", text)
             .help("a spark into ground lifts the whole device, which only a measurement on the finished one can judge")
-            .data(json!({ "ground": grounded, "open": loose }))
+            .data(json!({ "ground": grounded, "open": loose, "inside": inside }))
     })
 }
 

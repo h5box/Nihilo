@@ -745,6 +745,7 @@ for good in `rating { amps 500mA }`.
 | `max 20mA`, `leakage 1uA`, `capacitance 5pF` | current it may deliver, what flows into it, what it adds to its net |
 | `clamp-max 4mA` | what its clamp diodes bear for good; 5 mA where nothing is said |
 | `required` | must be wired even though nothing drives it |
+| `inside` | of a connector: ends in its housing, behind a transformer or at a lamp, where no plug reaches it. `fab` sends no spark there and mixes up no wires |
 
 Whatever reads a level needs a `supply`, or `vih` and `vil` in volts.
 

@@ -193,6 +193,8 @@ pub struct PinDef {
     pub farads: Option<f64>,
     /// Must be connected for the part to work even though nothing drives it.
     pub required: bool,
+    /// Of a connector: ends inside its housing, behind a transformer or at a lamp, where no plug reaches it.
+    pub inside: bool,
 }
 
 /// A named bundle of pins that speaks a known interface.

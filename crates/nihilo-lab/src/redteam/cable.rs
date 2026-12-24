@@ -147,6 +147,7 @@ fn ends(leads: usize) -> Vec<PinDef> {
         clamp_max_amps: None,
         farads: None,
         required: false,
+        inside: false,
     };
     (0..leads).flat_map(|n| [pin(format!("H{n}")), pin(format!("D{n}"))]).collect()
 }
@@ -226,7 +227,8 @@ pub fn pairs(d: &Design) -> Vec<Pair> {
         if d.def(part).ports.iter().any(|x| x.interface == Interface::Usb) {
             continue;
         }
-        let wired = |(pin, net): (usize, &Option<NetId>)| Some((d.pin_path(PinRef { part, pin }), net.filter(|n| *n != d.ground)?));
+        let mixes = |pin: usize, net: NetId| net != d.ground && !d.def(part).pins[pin].inside;
+        let wired = |(pin, net): (usize, &Option<NetId>)| Some((d.pin_path(PinRef { part, pin }), net.filter(|n| mixes(pin, *n))?));
         let contacts: Vec<(String, NetId)> = p.pins.iter().enumerate().filter_map(wired).collect();
         for w in contacts.windows(2) {
             let ((a, na), (b, nb)) = (&w[0], &w[1]);

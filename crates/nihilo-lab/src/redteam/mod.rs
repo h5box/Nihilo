@@ -99,7 +99,7 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
     crew.blame(&attacks, &mut report.attacks, w)?;
     let surface = &crew.facts.surface;
     if let Some(first) = report.attacks.iter_mut().find(|a| a.category == "esd") {
-        first.findings.extend(explain::untouched(&surface.grounded, &surface.loose));
+        first.findings.extend(explain::untouched(&surface.spared));
     }
     report.host_seconds = started.elapsed().as_secs_f64();
     Ok(report)

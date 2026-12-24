@@ -435,6 +435,10 @@ fn missing_file(file: &str, arg: &Arg, pkg: &Package) -> Diag {
 /// Cross-field sanity: things that would otherwise surface as wrong hardware.
 fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags) {
     let def = &mut t.def;
+    if let Some(p) = def.pins.iter().find(|p| p.inside && def.class != PartClass::Connector) {
+        let text = format!("pin {} is said to end inside a connector, and {} is none", p.name, def.name);
+        diags.push(Diag::error("E022", text).at(&name.span).help("leave out `inside`, or say `class connector`"));
+    }
     let mut complain = |code: &str, m: String, span: Option<&Span>| diags.push(Diag::error(code, m).at(span.unwrap_or(&name.span)));
     if def.pins.is_empty() {
         complain("E022", format!("part {} has no pins", def.name), None);
@@ -648,6 +652,7 @@ const PIN_ATTRS: &[&str] = &[
     "clamp-max",
     "capacitance",
     "required",
+    "inside",
 ];
 
 const OPENINGS: &Words<OpeningKind> = &[
@@ -735,6 +740,7 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
         "clamp-max" => p.clamp_max_amps = Some(a.positive(Unit::Ampere)?),
         "capacitance" => p.farads = Some(a.quantity(Unit::Farad)?),
         "required" => p.required = true,
+        "inside" => p.inside = true,
         _ => return Ok(false),
     }
     Ok(true)

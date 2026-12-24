@@ -375,6 +375,7 @@ fn pin(name: String, pad: String) -> PinDef {
         clamp_max_amps: None,
         farads: None,
         required: false,
+        inside: false,
     }
 }
 

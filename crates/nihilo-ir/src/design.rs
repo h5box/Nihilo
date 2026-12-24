@@ -1043,6 +1043,7 @@ impl PinDef {
             clamp_max_amps: None,
             farads: None,
             required: false,
+            inside: false,
         }
     }
 }
