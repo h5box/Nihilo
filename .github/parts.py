@@ -11,7 +11,7 @@ import pathlib
 import subprocess
 import sys
 
-EVERYTHING = ("main", "claude/trusting-ride-beymu0", "claude/nihilo-train")
+EVERYTHING = ("main", "claude/trusting-ride-beymu0", "claude/nihilo-campaigns")
 
 # What runs side by side, each part on a machine of its own.
 PARTS = {
@@ -39,6 +39,7 @@ SHOWS = [
     ("README", []),
     ("STATUS", []),
     ("CHARTER", []),
+    ("plan/", []),
 ]
 
 

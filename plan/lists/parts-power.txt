@@ -1,0 +1,111 @@
+PARTS-POWER: linear supplies, references, supervisors, power switches, switching converters, battery, USB PD, current sensing. Columns: order (1 first, 2 later) | maker's part number | maker | LCSC number | package as the supplier names it | function | needs | demonstrator (only where a demonstrator needs it).
+needs: "elements" = existing circuit elements; "elements + X" = also the new element X (solver session); "model X" = shared C model X; "own model" = C model for this part alone; "none" = geometry and pins only. Demonstrator: A arm driver, B 24 V joint, C hub and power board; "?" = concluded, not named by the research. [n left] = stock below 1000 on 2026-12-21. Every number was found in JLCPCB's part list of 2026-12-21; NO pin-out, limit or register was read from a datasheet yet. The supplier's package name is a hint only: take body, pitch, span and pad count from the maker's drawing. Refuse C9900... numbers (customer-supplied). The assembly angle belongs to the number, not to the package. Read values from datasheets, ship none of their text, drawings or SPICE models, and no KiCad or EasyEDA files.
+Families: AMS1117 in SOT-223; 3.3 V LDOs in SOT-23-5 (one footprint, pin-out per part); HT75xx and 78L05 in SOT-89; 78M05 and LM317 in DPAK; 2.5 V shunt references CJ431/TL431; converters = one model with topology, limits, reference, frequency and losses as columns; INA226/228/237 = register monitors in VSSOP-10; BQ76920/30/40 = one family in three packages by cell count; single-cell chargers; USB PD sinks.
+Models: owns "pwrsw", "supervisor", "converter" (on the solver session's new element "switching converter", held against ngspice), "bms", "charger", "protect", "pdsink". Needs "regmap" from parts-io (INA219/226/228/237/3221, MAX17048, BQ27220, BQ34Z100) and the new element op-amp (CJ431, TL431, INA180/181/240, ACS712/758, CC6920). LDOs, fixed references and FS8205A need nothing new: start there.
+Pitfalls: every TI number ending in DDAR is the same package (DDA, 8 pins and thermal pad), whether the supplier writes SO-8, SOIC-8-EP, ESOP-8 or HSOIC-8. BQ76952PFBR is C2862742; BQ7695201/02/03/04 (C5219019, C3038665, C2844281, C3682795) are variants: read the maker's device table first. INA228: 4 pieces in the list of 21 Dec, 924 in another index on 24 Dec; INA237 (10826) is the safe row. INA240: A1DR 7689 pieces, A2PWR 308, A2DR 5. TPS16630 had 2 pieces and is left out. A full 6S pack has 25.2 V, too close to the 28 V limit of TPS54331: B uses LMR16030. TPS54331 and LMR16030 need a catch diode outside (from memory, check): SS34 for A, SS210 (100 V) for B, both in parts-base. LM74502, LM5069, LM5146, BQ76952 and BQ25756 drive external N-MOSFETs (parts-motion).
+# first, for the demonstrators
+1 | AMS1117-3.3 | AMS | C6186 | SOT-223 | LDO 3.3 V 1 A | elements | A
+1 | TPS54331DR | TI | C9865 | SOIC-8 | buck 28 V 3 A | model converter | A
+1 | INA226AIDGSR | TI | C49851 | VSSOP-10 | 36 V power monitor I2C | model regmap | A
+1 | LM74502DDFR | TI | C3236215 | TSOT-23-8 | reverse polarity + load disconnect, ext. FETs, 65 V | model pwrsw | A
+1 | TLV70233DBVR | TI | C26833 | SOT-23-5 | LDO 3.3 V 300 mA | elements | B
+1 | LMR16030PDDAR | TI | C90665 | HSOIC-8 = TI DDA | buck 60 V 3 A | model converter | B
+1 | LM5069MM-2/NOPB | TI | C111822 | VSSOP-10-0.5mm | hot-swap controller 80 V | model pwrsw | C
+1 | BQ76952PFBR | TI | C2862742 | TQFP-48(7x7) | 3-16S battery monitor (BQ7695202 is C3038665) | model bms | C
+1 | BQ34Z100PWR-R2 | TI | C7220642 | TSSOP-14 | fuel gauge multi-cell (older -G1: C91302) | model regmap | C
+1 | TPS3823-33DBVR | TI | C7719 | SOT-23-5 | supervisor 2.93 V + watchdog 1.6 s | model supervisor | C
+1 | LM5146RGYR | TI | C3188679 | VQFN-20(3.5x4.5) | buck controller 100 V, ext. FETs | model converter | C
+1 | BQ25756RRVR | TI | C19272232 | VQFN-36(5x6) | buck-boost charger 1-14S, 70 V, I2C | model charger | C
+1 | INA228AIDGSR | TI | C2887910 | VSSOP-10 | 85 V 20-bit power monitor, counts energy [4 left] | model regmap | C
+# first
+1 | AMS1117-5.0 | AMS | C6187 | SOT-223 | LDO 5 V 1 A | elements
+1 | AMS1117-ADJ | UMW | C347224 | SOT-223 | LDO adjustable 1 A | elements
+1 | XC6206P332MR-G | Torex | C5446 | SOT-23-3L | LDO 3.3 V 200 mA, 1 uA | elements
+1 | ME6211C33M5G-N | Microne | C82942 | SOT-23-5 | LDO 3.3 V 500 mA | elements
+1 | HT7533-1 | Holtek | C14289 | SOT-89-3 | LDO 3.3 V 30 V in | elements
+1 | RT9013-33GB | Richtek | C47773 | SOT-23-5 | LDO 3.3 V 500 mA low noise | elements
+1 | TLV75533PDBVR | TI | C404027 | SOT-23-5 | LDO 3.3 V 500 mA | elements
+1 | LP5907MFX-3.3/NOPB | TI | C80670 | SOT-23-5 | LDO 3.3 V 250 mA low noise | elements
+1 | 78L05G-AB3-R | UTC | C71136 | SOT-89-3 | linear regulator 5 V 100 mA | elements
+1 | L78M05ABDT-TR | ST | C58069 | TO-252-2(DPAK) | linear regulator 5 V 500 mA | elements
+1 | CJ431 | CJ | C3113 | SOT-23 | shunt reference 2.5 V | elements + op-amp
+1 | REF3030AIDBZR | TI | C38423 | SOT-23 | reference 3.0 V | elements
+1 | REF5025AIDR | TI | C11341 | SOIC-8 | reference 2.5 V, 3 ppm/K | elements
+1 | TLV803SDBZR | TI | C132016 | SOT-23 | reset supervisor 2.93 V | model supervisor
+1 | TPS3839G33DQNR | TI | C128421 | X2-SON-4-EP(1x1) | reset supervisor 3.08 V, 150 nA [721 left] | model supervisor
+1 | TPS22918TDBVRQ1 | TI | C2653760 | SOT-23-6 | load switch 5.5 V 2 A | model pwrsw
+1 | SY6280AAC | Silergy | C55136 | SOT-23-5 | load switch, set current limit | model pwrsw
+1 | LM66100DCKR | TI | C2869734 | SC-70-6 | ideal diode 5.5 V 1.5 A | model pwrsw
+1 | TPS259474LRPWR | TI | C2864845 | VQFN-10-HR(2x2) | eFuse 23 V 5.5 A | model pwrsw
+1 | LM74700QDBVRQ1 | TI | C2941042 | SOT-23-6 | ideal diode controller 60 V | model pwrsw
+1 | TPS26600PWPR | TI | C544399 | HTSSOP-16-EP | eFuse 60 V 2 A | model pwrsw
+1 | TPS5430DDAR | TI | C9864 | SOIC-8-EP = TI DDA | buck 36 V 3 A | model converter
+1 | XL1509-5.0E1 | XLSEMI | C61063 | SOIC-8 | buck 40 V 2 A 5 V | model converter
+1 | MP1584EN-LF-Z | MPS | C15051 | SOIC-8-EP | buck 28 V 3 A 1.5 MHz | model converter
+1 | TPS563201DDCR | TI | C116592 | SOT-23-THIN-6 | buck 17 V 3 A synchronous | model converter
+1 | TPS54202DDCR | TI | C191884 | SOT-23-6 | buck 28 V 2 A synchronous | model converter
+1 | AP63205WU-7 | Diodes | C2071056 | TSOT-23-6 | buck 32 V 2 A 5 V | model converter
+1 | TLV62569DBVR | TI | C141836 | SOT-23-5 | buck 5.5 V 2 A | model converter
+1 | LMR33630ADDAR | TI | C841384 | ESOP-8 = TI DDA | buck 36 V 3 A synchronous | model converter
+1 | TPS54360BDDAR | TI | C524806 | SOIC-8-EP = TI DDA | buck 60 V 3.5 A | model converter
+1 | TPS54560BDDAR | TI | C1850354 | SO-8 = TI DDA | buck 60 V 5 A | model converter
+1 | LM5164DDAR | TI | C477928 | SO-8-EP = TI DDA | buck 100 V 1 A (48 V bus) | model converter
+1 | MT3608L | Aerosemi | C2932326 | SOT-23-6 | boost 28 V 2 A | model converter
+1 | TPS61023DRLR | TI | C919459 | SOT-563 | boost 5 V 3.7 A | model converter
+1 | TPS61088RHLR | TI | C87357 | VQFN-20-EP(3.6x4.6) | boost 12.6 V 10 A | model converter
+1 | TPS63020DSJR | TI | C15483 | VSON-14-EP(3x4) | buck-boost 4 A | model converter
+1 | B0505S-1WR3 | EVISUN | C7465178 | SIP,11.7x6mm | isolated 5 V to 5 V 1 W | model converter
+1 | K7805-1000R3 | YLPTEC | C2992391 | DIP,11.5x7.6mm | buck module 5 V 1 A | model converter
+1 | TP4056-42-ESOP8 | Toppower | C16581 | ESOP-8 | Li-ion charger 1 A | model charger
+1 | MCP73831T-2ACI/OT | Microchip | C424093 | SOT-23-5 | Li-ion charger 0.5 A | model charger
+1 | BQ24074RGTR | TI | C54313 | QFN-16-EP(3x3) | charger with power path 1.5 A | model charger
+1 | BQ25895RTWR | TI | C80200 | QFN-24-EP(4x4) | charger 5 A, I2C, boost | model charger
+1 | DW01A | PUOLOP | C351410 | SOT-23-6L | 1S protection | model protect
+1 | FS8205A | TECH PUBLIC | C2830320 | SOT-23-6 | dual N-MOS for 1S protection | elements
+1 | BQ7692000PWR | TI | C2871396 | TSSOP-20 | 3-5S battery monitor | model bms
+1 | BQ7693001DBTR | TI | C2862721 | TSSOP-30 | 6-10S battery monitor | model bms
+1 | BQ7694003DBTR | TI | C368606 | TSSOP-44-EP | 9-15S battery monitor (BQ76940) | model bms
+1 | MAX17048G+T10 | ADI/Maxim | C2682616 | DFN-8-EP(2x2) | fuel gauge 1S | model regmap
+1 | BQ27220YZFR | TI | C528617 | DSBGA-9 | fuel gauge 1S (BQ27220) | model regmap
+1 | INA180A3IDBVR | TI | C122882 | SOT-23-5 | current sense amplifier x100 | elements + op-amp
+1 | INA240A1DR | TI | C2060769 | SOIC-8 | PWM-proof current sense x20, 80 V (x50: A2PWR C129949) | elements + op-amp
+1 | INA219AIDCNR | TI | C87469 | SOT-23-8 | 26 V power monitor I2C | model regmap
+1 | INA237AIDGSR | TI | C2864837 | VSSOP-10-0.5mm | 85 V 16-bit power monitor (INA237) | model regmap
+1 | ACS712ELCTR-20A-T | Allegro | C10681 | SOIC-8 | Hall current sensor 20 A | elements + op-amp
+1 | CH224A | WCH | C42459160 | ESSOP-10 | USB PD sink, fixed voltage | model pdsink
+1 | HUSB238_002DD | Hynetek | C7471904 | DFN-10L(3x3) | USB PD sink, I2C | model pdsink
+1 | CH221K | WCH | C5125736 | SOT-23-6 | USB PD sink, SOT-23-6 (CH221K) | model pdsink
+# later
+2 | AMS1117-1.8 | UMW | C347220 | SOT-223 | LDO 1.8 V 1 A | elements
+2 | HT7550-1 | Holtek | C16106 | SOT-89-3 | LDO 5 V 30 V in | elements
+2 | RT9193-33GB | Richtek | C15651 | SOT-23-5 | LDO 3.3 V 300 mA low noise | elements
+2 | TLV70033DDCR | TI | C11337 | SOT-23-5 | LDO 3.3 V 200 mA | elements
+2 | SPX3819M5-L-3-3/TR | MaxLinear | C9055 | SOT-23-5 | LDO 3.3 V 500 mA | elements
+2 | LM317AG-TN3-R | UTC | C75510 | TO-252-2(DPAK) | linear regulator adjustable | elements
+2 | TPS7A4700RGWR | TI | C114839 | VQFN-20-EP(5x5) | LDO 36 V in, 4 uV noise | elements
+2 | TL431ACDBZR | TI | C350683 | SOT-23-3 | shunt reference 2.5 V | elements + op-amp
+2 | REF3033AIDBZR | TI | C36658 | SOT-23 | reference 3.3 V | elements
+2 | TPS25940AQRVCRQ1 | TI | C2155806 | QFN-20-EP(3x4) | eFuse 18 V 5 A | model pwrsw
+2 | XL1509-ADJE1 | XLSEMI | C74192 | SOIC-8 | buck 40 V 2 A adjustable | model converter
+2 | LM2596SX-5.0/NOPB | TI | C10002 | TO-263-5 | buck 40 V 3 A 5 V | model converter
+2 | MP2315GJ-Z | MPS | C45889 | TSOT-23-8 | buck 24 V 3 A synchronous | model converter
+2 | SY8089AAAC | Silergy | C78988 | SOT-23-5 | buck 5.5 V 2 A | model converter
+2 | TPS62130RGTR | TI | C43590 | QFN-16-EP(3x3) | buck 17 V 3 A 2.5 MHz | model converter
+2 | LMR14050SDDAR | TI | C155484 | SOIC-8-EP = TI DDA | buck 40 V 5 A | model converter
+2 | TPS61040DBVR | TI | C7722 | SOT-23-5 | boost 28 V 0.4 A | model converter
+2 | TPS63802DLAR | TI | C2845237 | VSON-10(2x3) | buck-boost 2 A | model converter
+2 | TPS55288RPMR | TI | C2864583 | VQFN-26-HR(3.5x4) | buck-boost 36 V 16 A, I2C | model converter
+2 | TPS60403DBVR | TI | C11338 | SOT-23-5 | inverting charge pump | model converter
+2 | TP4054-42-SOT25R | Toppower | C32574 | SOT-23-5 | Li-ion charger 0.5 A | model charger
+2 | BQ24650RVAR | TI | C53712 | VQFN-16-EP(3.6x3.6) | multi-cell charger controller | model charger
+2 | IP2326 | INJOINIC | C2832094 | VQFN-24-EP(4x4) | 2S/3S boost charger | model charger
+2 | IP5306 | INJOINIC | C181692 | ESOP-8 | power bank SoC | model charger
+2 | HY2213-BB3A | Hycon | C113632 | SOT-23-6 | cell balancer | model protect
+2 | INA181A2IDBVR | TI | C2058784 | SOT-23-6 | bidirectional current sense x50 | elements + op-amp
+2 | INA3221AIRGVR | TI | C181255 | QFN-16-EP(4x4) | 3-channel power monitor | model regmap
+2 | CC6920BSO-5A | Cross Chip | C2880430 | SOP-8 | Hall current sensor | elements + op-amp
+2 | STUSB4500QTR | ST | C2678061 | QFN-24-EP(4x4) | USB PD sink, NVM | model pdsink
+2 | FUSB302BMPX | onsemi | C132291 | WFQFN-14(2.5x2.5) | USB PD PHY | own model
+2 | BQ7791504PWR | TI | C2873309 | TSSOP-24 | 3-5S protector without controller, stackable [605 left] | model protect
+2 | BQ79616PAPRQ1 | TI | C3682338 | HTQFP-64(10x10) | 6-16S monitor, daisy chain | model bms
+2 | ACS758LCB-100B-PFF-T | Allegro | C82405 | CB-5 | Hall current sensor 100 A | elements + op-amp

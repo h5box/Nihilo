@@ -5,6 +5,9 @@ device and into everything a factory needs to build it. README.md says what it d
 docs/STATUS.md what it leaves out, docs/ARCHITECTURE.md how it is made and which contracts
 hold between the crates, docs/LANGUAGE.md what a source may say.
 
+Until 25 December 2026 many sessions work side by side: plan/README.md says who owns what, how
+work is handed over and which contracts the new parts are written against.
+
 ## The machine
 
     tools/setup.sh                        # referees: ngspice, QEMU, KiCad, OpenCASCADE; once, minutes

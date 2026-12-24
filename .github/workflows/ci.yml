@@ -17,8 +17,10 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
 
+# A push whose last commit begins with WIP only keeps work safe.
 jobs:
   style:
+    if: ${{ !startsWith(github.event.head_commit.message, 'WIP') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -37,6 +39,7 @@ jobs:
   # Many branches at a time share the machines, so each tests what it can have broken. The
   # merge train tests everything, and nothing gets into the main line without it.
   parts:
+    if: ${{ !startsWith(github.event.head_commit.message, 'WIP') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -51,7 +54,7 @@ jobs:
           BRANCH: ${{ github.event_name == 'pull_request' && 'main' || github.ref_name }}
         run: |
           matrix=$(python3 .github/parts.py "$BRANCH" origin/claude/trusting-ride-beymu0)
-          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=claude/nihilo-train&status=success&head_sha=$GITHUB_SHA"
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=claude/nihilo-campaigns&status=success&head_sha=$GITHUB_SHA"
           if [ "$(gh api "$runs" --jq .total_count)" -gt 0 ]; then
             echo "The merge train has tested this very commit."
             matrix='{"include": []}'
@@ -61,7 +64,7 @@ jobs:
 
   test:
     needs: parts
-    if: ${{ fromJSON(needs.parts.outputs.matrix).include[0] != null }}
+    if: ${{ needs.parts.outputs.matrix && fromJSON(needs.parts.outputs.matrix).include[0] != null }}
     name: ${{ matrix.part }}
     # The referees below are the versions of this release.
     runs-on: ubuntu-24.04
